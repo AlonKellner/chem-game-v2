@@ -103,6 +103,19 @@ double seen_nm(double nm, double decades) {
 	return nm + decades * purdy(nm);
 }
 
+// CIELAB (D65) of linear sRGB, by hand: lightness, chroma, hue (degrees)
+void cielab_of(const double rgb[3], double out[3]) {
+	const double x = 0.4124564 * rgb[0] + 0.3575761 * rgb[1] + 0.1804375 * rgb[2];
+	const double y = 0.2126729 * rgb[0] + 0.7151522 * rgb[1] + 0.0721750 * rgb[2];
+	const double z = 0.0193339 * rgb[0] + 0.1191920 * rgb[1] + 0.9503041 * rgb[2];
+	const auto f = [](double t) { return t > 216.0 / 24389.0 ? std::cbrt(t) : t * 24389.0 / 27.0 / 116.0 + 16.0 / 116.0; };
+	const double fx = f(x / 0.95047), fy = f(y), fz = f(z / 1.08883);
+	const double a = 500.0 * (fx - fy), b = 200.0 * (fy - fz), h = std::atan2(b, a) * 57.29577951308232;
+	out[0] = 116.0 * fy - 16.0;
+	out[1] = std::hypot(a, b);
+	out[2] = h < 0.0 ? h + 360.0 : h;
+}
+
 } // namespace
 
 TEST_CASE("display: the shoulder: below its knee a light as it is, the room's white at the display's signal data/display.json gives, its peak the display's white, brighter always shown brighter, its hue and chroma kept (Stage 1275)") {
@@ -142,6 +155,81 @@ TEST_CASE("display: the shoulder: below its knee a light as it is, the room's wh
 		REQUIRE(b[0] >= a[0]);
 		REQUIRE(b[0] <= a[0] * (1.001 + 1e-9));
 	}
+}
+
+TEST_CASE("display: the whitening (BT.2446-1 6.1.8, the user's C in request 1267): at or under the room's white a light as it is; past it its CIELAB lightness and hue kept, its chroma times 1 - (L* - 100) / (L* at the shoulder's peak - 100); at the peak a grey (Stage 1275)") {
+	const double peak = display()["shoulder"]["peak"].get<double>(), lmax = 116.0 * std::cbrt(peak) - 16.0;
+	// at or under the room's white (its luminance 1): as it is, to the last bit
+	for (const double v : { 0.0, 0.2, 0.73, 1.0 }) {
+		double c[3] = { v * 1.3, v * 0.9, v * 0.2 };
+		const double y = 0.2126729 * c[0] + 0.7151522 * c[1] + 0.0721750 * c[2];
+		if (y > 1.0) {
+			continue;
+		}
+		const double was[3] = { c[0], c[1], c[2] };
+		lab::optics_whiten(c);
+		CHECK(c[0] == was[0]);
+		CHECK(c[1] == was[1]);
+		CHECK(c[2] == was[2]);
+	}
+	// past it: a sodium-like orange and a lithium-like red, at 1.5 to 999 room whites
+	for (const double nm : { 589.0, 671.0, 535.0 }) {
+		for (const double y : { 1.5, 4.0, 40.0, 300.0, 999.0 }) {
+			double c[3];
+			spectral(nm, y, c);
+			double before[3], after[3];
+			cielab_of(c, before);
+			lab::optics_whiten(c);
+			cielab_of(c, after);
+			const double share = 1.0 - (before[0] - 100.0) / (lmax - 100.0);
+			// (the rule runs in single precision, as the GPU's: the limits first written, 1e-9 of L*, 1e-6 of chroma and of a
+			// degree of hue, were a double's; read 6e-8, 5e-5 and 0.011 degrees at 999 whites, its chroma 3e-4 of the light's)
+			CHECK(after[0] == doctest::Approx(before[0]).epsilon(1e-6));
+			// (the chroma within 1e-4 of the light's own: near the peak, where a few 1e-4 of it are left, a float's L*
+			// moves the share by some 1e-7, a large part of what is left; the gate read 1.6e-4 of what was left there)
+			CHECK(std::abs(after[1] - before[1] * share) < 1e-4 * before[1]);
+			if (after[1] > 1e-3) {
+				CHECK(std::abs(after[2] - before[2]) < 0.05);
+			}
+		}
+	}
+	double top[3];
+	spectral(589.0, peak, top);
+	lab::optics_whiten(top);
+	double lch[3];
+	cielab_of(top, lch);
+	MESSAGE("589 nm at the peak: chroma " << lch[1]);
+	CHECK(lch[1] < 1e-6 * lch[0]);
+}
+
+TEST_CASE("display: the whitening of a light the Bezold-Bruecke turn has taken past the spectral locus (its Z negative) keeps as much of its chroma, for its share, as the light before the turn on the locus: CIELAB's f carried past 0 as a signed cube root (Stage 1275)") {
+	// (Stage 1275, after reading the merged gate: Stage 82's sodium pixel shown 1, 0.915, 0.765, for 1, 0.985, 0.970)
+	// 589 nm at 984 room whites (Stage 82's pixel's light), and the same turned by Bezold-Bruecke as the screen turns it in
+	// a lit room (its 1 at 100 cd/m2, the room's white 100 cd/m2)
+	double on[3], turned[3];
+	spectral(589.0, 984.0, on);
+	std::copy(on, on + 3, turned);
+	lab::optics_bezold_bruecke(turned, 100.0, 100.0);
+	const auto z_of = [](const double *c) { return 0.0193339 * c[0] + 0.1191920 * c[1] + 0.9503041 * c[2]; };
+	MESSAGE("Z: on the locus " << z_of(on) << ", turned " << z_of(turned));
+	REQUIRE(z_of(on) > 0.0);
+	REQUIRE(z_of(turned) < 0.0);
+	// each one's OKLab chroma kept by the whitening, over its own share (1 - (L* - 100) / (L* at the peak - 100))
+	const double peak = display()["shoulder"]["peak"].get<double>(), lmax = 116.0 * std::cbrt(peak) - 16.0;
+	const auto kept = [&](const double *c) {
+		double w[3] = { c[0], c[1], c[2] }, before[3], after[3];
+		lch_of(c, before);
+		lab::optics_whiten(w);
+		lch_of(w, after);
+		const double y = 0.2126729 * c[0] + 0.7151522 * c[1] + 0.0721750 * c[2];
+		return after[1] / before[1] / (1.0 - (116.0 * std::cbrt(y) - 16.0 - 100.0) / (lmax - 100.0));
+	};
+	const double k_on = kept(on), k_turned = kept(turned);
+	MESSAGE("OKLab chroma kept over the share: on the locus " << k_on << ", turned " << k_turned);
+	// (the limit written before any number was read: within a factor 1.5 either way; CIELAB's straight part carried past
+	// 0, as built first, kept some 12 times as much)
+	CHECK(k_turned < 1.5 * k_on);
+	CHECK(k_turned > k_on / 1.5);
 }
 
 TEST_CASE("display: the pupil is Watson and Yellott's unified formula's, open to the room's white (Stage 1275)") {
@@ -232,7 +320,7 @@ TEST_CASE("display: Bezold-Bruecke moves nothing the display shows as it is, not
 	CHECK(std::abs(after[2] - before[2]) < 10.0);
 }
 
-TEST_CASE("display: the screen's pixel is its light through Bezold-Bruecke, the shoulder and the gamut, as the reference shows it (Stage 1275)") {
+TEST_CASE("display: the screen's pixel is its light through Bezold-Bruecke, the whitening, the shoulder and the gamut, as the reference shows it (Stage 1275)") {
 	// a sodium-like light at 40 room whites in a lit room: the display's pixel is less than the display's brightest in red
 	// (the shoulder) and of a hue nearer yellow than the light's own (Bezold-Bruecke: 25,000 trolands, the display's of
 	// it a few hundred)

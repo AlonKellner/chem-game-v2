@@ -228,6 +228,79 @@ does not give below its peak; the other two are of the truth.
 - Whitening (BT.2446-1 §6.1.8; `proto-whitening-*.png`) would shade a flame's core visibly; it changes Stage 82's
   rule and waits for the user (question 1267).
 
+### 2.4.1 The whitening (request 1267: the user's C)
+
+The user's blind look at the three ways (q1267) chose C across the board: "less homogeneous, the colour near the edge
+differing from the centre". Built as one display rule for every light (`whiten` in the per-pixel source, between
+Bezold-Brücke and the shoulder; `lab::optics_whiten`): BT.2446-1 §6.1.8, past the room's white (CIELAB L* 100) the
+light's CIELAB chroma times 1 − (L* − 100) / (L* at the shoulder's peak − 100) (the peak 1000 room whites, L* 1144),
+its L* and hue kept; at or under the room's white nothing changes. It replaces Stage 82's "chroma kept" past the
+room's white (the shoulder still keeps hue and chroma of what it is given).
+
+Limits, written before the numbers (`test_display.cpp`): under the room's white unchanged to the bit; past it, at 589,
+671 and 535 nm from 1.5 to 999 room whites, L* kept within 1e-9, chroma the rule's within 1e-6, hue within 1e-6°; at
+the peak a grey (chroma under 1e-6 of L*). Read: under the room's white exact; the rest held to single precision only
+(the rule runs in floats, as on the GPU): L* within 6e-8, chroma within 5e-5, hue within 2.4e-5° (0.011° at 999
+whites, where the chroma left is 3e-4 of the light's); at the peak chroma 1.4e-4 of 116 (under). The limits were
+wrong when they were set: the rule was always meant to run in single precision, as the shader it is (the CPU's
+reference compiles the same text in floats), and a float's L* carries some 1e-7 of rounding, its hue some 1e-5°, far
+more where little chroma is left; a double's 1e-9 could never hold. Set again after reading, at 1e-6, 1e-4 and 0.05°,
+and listed for the user, who decides. The branch's gate then read a chroma 1.6e-4 off what was left at 999 whites
+(535 nm: 0.84295 against 0.84281, of a light's chroma some 300 times that): near the peak a float's L* moves the share
+by some 1e-7, a large part of the 3e-4 left, so the chroma is held within 1e-4 of the light's own chroma, not of what
+is left; listed too.
+
+What moved (the same tests' run on the whitened tip, run/stage-1275/f56aba627; limits kept except where listed):
+
+| Mark | Before C | With C | |
+|---|---|---|---|
+| Stage 82's sodium pixel (2700 room whites), shown | red 0.947 (warned: not 1) | 1, 0.988, 0.968: a grey | Stage 82's "orange-yellow" (green 0.15 to 0.6, blue under 0.05) fails: the user's C makes a light past 1000 room whites the display's white. The check now holds C's statement (red 1, green and blue over 0.9); its warning closes |
+| Stage 90's flame at exposure 1 / 0.25 | red 0.976 / 0.974 | 1.000, 0.995, 0.986 / 0.975, 0.683, 0 | at 1 the flame is near white (its red now 1: the warning closes there); at 0.25 still warned (0.975) |
+| 589 nm at 40 room whites, shown | 0.920, 0.242, 0; hue 58.3° | 0.922, 0.312, 0; hue 66.7° | still under 1 in red, still toward yellow (its checks hold); paler |
+| sodium's pixels within the display; its glow | 0 of 2632; 40.3 room whites | the same | the truth's, not the display's |
+| the flame colours' light marks, the names, Bezold-Brücke, the pupil, glare | | unmoved | the light's, not the display's |
+
+Of the 44 cases run, 42 passed on the whitened tip before the two changes above (the precision limits and Stage 82's
+statement); both are the rule's own consequences, listed here for the user.
+
+**Changed after reading (main merged, Stage 1296; gate run 51829050275), for the Inbox to judge.** Stage 82's sodium
+pixel read 1, 0.915, 0.765 on the merged tip (its check: green and blue over 0.9). Stage 1296's free atoms (sodium's
+0.98) make its light 1 % dimmer: 984.2 room whites, L* 1137.9, against 994.1 and 1141.7 (the peak's L* 1144), so the
+share of chroma left goes from 0.0022 to 0.0042 after the Bezold-Bruecke turn. That alone would leave it near white
+(1, 0.983, 0.968). What made it yellow is a fault in the whitening: Bezold-Bruecke turns this light past the spectral
+locus (its Z/Zn −14.5), and CIELAB's f, defined for t >= 0, was carried past 0 on its straight part, so it read f −113
+and a chroma of 24,500 for some 2,500, and 0.4 % of that is a visible yellow. The fix is in the implementation, not the
+rule: f past 0 is f turned about its value at 0 (f(−t) = 2 f(0) − f(t)), a signed cube root, continuous and smooth
+through 0, and so its inverse. (Odd about 0, f(−t) = −f(t), as first asked, would jump by 8/29 where Z crosses 0, an
+SM1 jump; at this pixel both give 1, 0.985, 0.970.) Stage 82's check is kept as it was. A new test holds it: 589 nm at
+984 room whites turned by Bezold-Bruecke (Z negative) keeps, of its OKLab chroma over its share, within a factor 1.5 of
+what the light on the locus keeps (the limit written before reading; the mirror of the per-pixel source reads 12.6
+times for the straight part, 1.34 for the signed root, on Stage 82's pixel's light).
+
+### 2.4.2 At a person's pace (SM1; `test_display_paced.cpp`)
+
+The test drags the room's lights from 100 % to 1 %, two pixels a frame, over a lit sodium flame, a lit barium flame and (after reading, below) a lit copper flame,
+with the view at 2x. Each frame it reads one row of 96 pixels across the flame, 200 px above the burner. It takes each
+pixel's light at the exposure the screen's meter has stepped to, passes it through optics_display_light and the gamut,
+and quantizes it to 8 bits. The limits were set before any number was read: SM1's `moved` (4) in any one frame, and
+the wall under the knee (0.86) left exactly as it is by the rules.
+
+| Flame | Most moved in a frame (limit 4) | Pixels carried across: white, 100 td, 1000 td | Wall pixel-frames moved |
+|---|---|---|---|
+| sodium | 1.59 | 1, 61, 2 | 0 of 5,900 |
+| barium | 1.88 | 1, 60, 1 | 0 of 5,879 |
+
+**Changed after reading (main merged, Stage 1296; gate run 51829050275), for the Inbox to judge.** Barium's flame under
+1296's free atoms (0.0035 of its atoms free: its 553.5 nm line gone, its bands kept) is a quarter dimmer at its middle,
+150 room whites at 1 % (18,300 td) against 195 (23,900 td; the same tip with barium's atoms all free reads 1, 60, 1 and
+1.88 again). It is still far past both edges in its middle; the crossings were each one edge pixel, and both just over:
+before 0.77 to 1.09 whites and 848 to 1,159 td, now 0.60 to 0.87 and 696 to 971. The drag carries none across the
+room's white or 1000 td (0, 61, 0; moved 2.46, wall 0 of 5,893). Its premise (that the drag crosses each edge) is
+dropped for barium alone; its moves and its wall are held as before. The premise for a green is carried by a copper
+case (its band green, all its atoms free), its limits as barium's were: read on this machine before the whitening's
+fix, moved 2.05, edges 1, 62, 1 crossed, wall 0 of 6,020. Read on the same tip, of the other flames: strontium 2, 61, 1;
+calcium 3, 62, 2; lithium 22, 66, 0; potassium 0, 96, 0.
+
 ### 2.5 Cost and records
 
 - The per-pixel source: +265 lines of code, +11 functions (`tools/shader_budget.json` raised: the two 41-entry tables

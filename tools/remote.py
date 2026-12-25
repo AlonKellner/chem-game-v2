@@ -289,6 +289,15 @@ def ref_name(branch, sha):
     return f"run/{b}/{sha[:9]}"
 
 
+FILTERS = ("regex", "tc", "ltc", "lsf")  # (Stage 1453) a check that names what it runs
+
+
+def doctest_cases(text):
+    """(Stage 1453) The test cases doctest ran, summed over the summaries in TEXT (None: no summary at all)."""
+    found = [int(n) for n in re.findall(r"^\[doctest\] test cases: +(\d+) \|", text, re.M)]
+    return sum(found) if found else None
+
+
 def summary_of(statuses, expected):
     """The run's outcome in Markdown, and whether every shard passed: STATUSES the shards' status files,
     EXPECTED their (os, index) as planned (a shard with no status died)."""
@@ -305,6 +314,12 @@ def summary_of(statuses, expected):
         lines.append(f"- {s['os']} shard {s['index']}: {'ok' if good else '**FAILED**'}, {s.get('count', 0)} "
                      f"{s.get('unit', 'entries')} in {s.get('seconds', 0):.0f} s"
                      + (f"; failed: {', '.join(failed[:20])}" + (" ..." if len(failed) > 20 else "") if failed else ""))
+    # (Stage 1453) a filter that reached no test passed as "every shard passed" (TC= with LSF=: chem_tests given
+    # lab_tests' files, 0 cases): over the whole run, since one shard of several may rightly hold none
+    filtered = [s for s in statuses if s.get("filter")]
+    if filtered and sum(s.get("cases") or 0 if s.get("unit") == "filter" else s.get("count", 0) for s in filtered) == 0:
+        ok = False
+        lines.append(f"- **nothing matched the filter** ({filtered[0]['filter']}): no test case and no entry ran on any shard")
     head = "**remote: every shard passed**" if ok else "**remote: FAILED**"
     return "\n".join([head, ""] + lines) + "\n", ok
 
@@ -567,6 +582,14 @@ def gate_outcome(sha, head, state, url, no_wait, result, failures, sleep, most, 
         except (ci.Offline, OSError, ValueError, KeyError) as e:
             say(f"remote: its failures not read ({e})")
         return 1
+    if state == "ok":  # (Stage 1458) what it left out is said, and kept by run (ci.run_failures)
+        try:
+            import gate_cache
+            said = gate_cache.left_said(failures(url).get("left") or {}, ci.run_id_of(url))
+            if said:
+                say(f"remote: {said}")
+        except (ci.Offline, OSError, ValueError, KeyError) as e:
+            say(f"remote: what it left out not read ({e})")
     return 0 if state == "ok" else (0 if no_wait else 1)
 
 
@@ -1058,6 +1081,25 @@ def filter_matches(patterns, text):
                for p in patterns.split(",") if p)
 
 
+def lsf_pattern(lsf):
+    """(Stage 1314) -sf's patterns of LSF's files, a star before each: doctest matches a whole path, so `a.cpp,b.cpp` with one
+    star ran a.cpp's cases and passed over b.cpp's without a word (and two stars are as one)."""
+    return ",".join("*" + p.strip() for p in lsf.split(",") if p.strip())
+
+
+def lsf_unknown(lsf, files):
+    """(Stage 1314) Of LSF's names, those no test file of FILES matches: their cases would not run, and nothing would say so."""
+    return [p.strip() for p in lsf.split(",") if p.strip() and not any(filter_matches(lsf_pattern(p), f) for f in files)]
+
+
+def lsf_said(lsf, files):
+    """(Stage 1314) What LSF runs, by name: the test files matched, and the names that match none (none of their cases runs)."""
+    got = [f for f in sorted(files) if f.endswith(".cpp") and filter_matches(lsf_pattern(lsf), f)]
+    lost = lsf_unknown(lsf, files)
+    return f"LSF: {len(got)} test files: {', '.join(got) or 'none'}" + (
+        f"\n!! LSF: no test file is named {', '.join(lost)}: none of its cases runs" if lost else "")
+
+
 def files_of_filter(sources, tc="", lsf=""):
     """(Stage 901) Of SOURCES {file name: its text}, the files a doctest filter (-tc, -sf='*LSF') can run a case of, with
     those that hold none (doctest's main) and those with a case whose name cannot be read; [] (every file) where no
@@ -1068,7 +1110,7 @@ def files_of_filter(sources, tc="", lsf=""):
     for f, text in sorted(sources.items()):
         said = len(re.findall(r"\bTEST_CASE\w*\s*\(", text))
         names = [None if re.search(r'\\[^"\\]', n) else re.sub(r"\\(.)", r"\1", n[1:-1]) for n in CASE.findall(text)]
-        if lsf and said and not filter_matches("*" + lsf, f):
+        if lsf and said and not filter_matches(lsf_pattern(lsf), f):
             continue
         read = len(names) == said and None not in names
         found = bool(said) and (not tc or any(n is not None and filter_matches(tc, n) for n in names))
@@ -1111,7 +1153,7 @@ def parallel_now(shards, train=None, others=None):
         except Exception as e:
             print(f"remote: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", flush=True)
             return max(1, shards)
-        commit_gate.trains_first(api, shards)  # (Stage 1013)
+        # (Stage 1331) no hold here: a run of more than one job waited with the Mac's keeper (remote_hold.py, Stage 682)
     k, why = commit_gate.share_now(shards, api, own_run=os.environ.get("GITHUB_RUN_ID"), most=max(YIELD_PARALLEL, REMOTE_LEAST),
                                    train=train, held=others, least=min(max(1, shards), REMOTE_LEAST))
     print(f"remote: {why}", flush=True)
@@ -1242,6 +1284,8 @@ def runner_shard(os_, index):
     if plan.get("remote_sparse"):
         r["sparse"] = plan["remote_sparse"]  # (Stage 1113)
     status = {"os": os_, "index": index, "rc": 0, "failed": [], "count": 0}
+    if any(r.get(k) for k in FILTERS):  # (Stage 1453) judged over the whole run: did the filter reach any test?
+        status["filter"] = r.get("what") or "a filter"
     tree = tree_of(r)
     build = f"native/build-{tree}"
     asan_env = "CHEM_SWEEP_WORLDS=300 LAB_CHECK=0 " if tree == "asan" else ""
@@ -1249,9 +1293,10 @@ def runner_shard(os_, index):
     if plan.get("kind") == "filter":
         binary = plan["shards"][0][0]
         args = (f"-tc='{r['tc']}'" if r.get("tc") else "") + (f" -tc='{r['ltc']}'" if r.get("ltc") else "") + \
-            (f" -sf='*{r['lsf']}'" if r.get("lsf") else "")
+            (f" -sf='{lsf_pattern(r['lsf'])}'" if r.get("lsf") else "")
         status["rc"] = sh(f"{asan_env}{sparse}{build}/{binary} {args}", env, log)
         status["unit"], status["count"] = "filter", 1
+        status["cases"] = doctest_cases(open(log).read() if os.path.isfile(log) else "")  # (Stage 1453)
         if status["rc"]:
             status["failed"] = [f"{binary} {args}"]
     elif plan.get("kind") == "cmd":
@@ -1383,6 +1428,14 @@ def self_test_417():
                                            sleep=lambda s: None, most=60, say=said.append, **kw)
     assert run({"h": [("queued", "u"), ("running", "u"), ("ok", "u")]}) == 0
     assert run({"h": ("failed", "u")}) == 1 and any("x.1" in t for t in said)
+    # (Stage 1458) a gate that passed says what it left out, and is not failed by it, nor by GitHub away as it is asked
+    def away(url):
+        raise ci.Offline("away")
+    for failures, word in ((lambda url: {"left": {"limit": ["a"], "cover": ["b"]}}, "2 tests the change reaches were NOT run"),
+                           (lambda url: {"entries": {}}, ""), (away, "not read")):
+        said.clear()
+        assert gate_outcome("h", "h", "ok", "u/actions/runs/7/job/8", False, None, failures, None, 1, said.append) == 0
+        assert len(said) == 1 + bool(word) and word in said[-1], said
     # a documents' push ran no gate: its newest gated ancestor's
     said.clear()
     assert run({"h": ("none", ""), "p1": ("ok", "u1")}) == 0 and any("p1" in t and "newest gated" in t for t in said)
@@ -1639,6 +1692,13 @@ def self_test():
         except SystemExit:
             pass
     assert split({"kind": "check", "ltc": "journal*"}, listing, pats) == {"linux": None}
+    # (Stage 1314) several files, starred or not: each run, and one that is none of them said
+    two = {f"test_{k}.cpp": f'TEST_CASE("{k}") {{' for k in "abc"}
+    for said in ("test_a.cpp,test_b.cpp", "test_a.cpp,*test_b.cpp"):
+        assert files_of_filter(two, lsf=said) == ["test_a.cpp", "test_b.cpp"], said
+        assert all(filter_matches(lsf_pattern(said), f"/x/native/tests/game/test_{k}.cpp") for k in "ab"), said
+    assert lsf_pattern("test_a.cpp") == "*test_a.cpp" and lsf_unknown("test_a.cpp,test_z.cpp", two) == ["test_z.cpp"] and lsf_unknown("", two) == []
+    assert lsf_said("test_a.cpp,test_z.cpp", two).startswith("LSF: 1 test files: test_a.cpp\n!! LSF: no test file is named test_z.cpp")
     assert lsf_entry_prefix("test_state.cpp") == "lab_tests.state."
     # (Stage 901) the files a filter names, with doctest's main and one whose case's name is no plain string
     src = {"test_main.cpp": "#define DOCTEST_CONFIG_IMPLEMENT\n", "test_a.cpp": 'TEST_CASE("Journal: kept (Stage 1)") {}\nTEST_CASE("b") {}',
@@ -1696,6 +1756,21 @@ def self_test():
     text, ok = summary_of([{"os": "linux", "index": 0, "rc": 8, "failed": ["lab_tests.ui.2"], "count": 3, "seconds": 5}],
                           [("linux", 0)])
     assert not ok and "lab_tests.ui.2" in text
+    # (Stage 1453) a filter that ran nothing fails, judged over the run: the runs of 2026-12-25 that said they passed
+    none = "[doctest] test cases:    0 |    0 passed | 0 failed | 809 skipped\n"
+    assert doctest_cases(none) == 0 and doctest_cases("no summary") is None
+    assert doctest_cases(none + "[doctest] test cases:   12 |   12 passed\n") == 12
+    text, ok = summary_of([{"os": "linux", "index": 0, "rc": 0, "failed": [], "count": 1, "unit": "filter", "cases": 0,
+                            "filter": "check tc=tests: * lsf=test_shimmer.cpp"}], [("linux", 0)])
+    assert not ok and "nothing matched the filter" in text and "test_shimmer" in text, text
+    text, ok = summary_of([{"os": "linux", "index": i, "rc": 0, "failed": [], "count": n, "filter": "check regex=x"}
+                           for i, n in ((0, 0), (1, 3))], [("linux", 0), ("linux", 1)])
+    assert ok, "a shard of several with none is no failure"
+    text, ok = summary_of([{"os": "linux", "index": i, "rc": 0, "failed": [], "count": 0, "filter": "check regex=^nope$"}
+                           for i in (0, 1)], [("linux", 0), ("linux", 1)])
+    assert not ok and "nothing matched" in text
+    text, ok = summary_of([{"os": "linux", "index": 0, "rc": 0, "failed": [], "count": 0}], [("linux", 0)])
+    assert ok, "an unfiltered run is judged as before"
     text, ok = summary_of([{"os": "macos", "index": 0, "rc": 0, "failed": [], "count": 1, "seconds": 5}], [("macos", 0)])
     assert ok and "every shard passed" in text
     # the Mac's list parses (a pattern a line, comments after #)
@@ -1767,6 +1842,9 @@ def main(argv):
         return gate_share(*args)
     if cmd == "share" and len(args) == 5 and args[3] in ("--leave", "--only"):
         return gate_share(*args[:3], **{args[3][2:]: args[4]})
+    if cmd == "lsf" and len(args) == 1:  # (Stage 1314) make check LSF=: what it runs
+        print(lsf_said(args[0], os.listdir(os.path.join(ROOT, TEST_DIRS["lab_tests"]))))
+        return 0
     try:
         if cmd == "check":
             o = parse(args, {"os": str, "asan": bool, "area": str, "regex": str, "tc": str, "ltc": str, "lsf": str,
@@ -1778,10 +1856,15 @@ def main(argv):
                     return 0
                 o["regex"] = entries_regex(names)
                 o["entries_count"] = len(names)
+            if o.get("tc") and (o.get("ltc") or o.get("lsf")):  # (Stage 1453) one binary is built and run
+                raise SystemExit("remote: TC= filters chem_tests, LTC= and LSF= lab_tests: run them as two checks, or name "
+                                 "their ctest entries with RE= (each would have run nothing of the other's)")
             if o.get("area", "all") not in AREAS:
                 raise SystemExit(f"remote: no area {o['area']} ({', '.join(AREAS)})")
             what = "check " + " ".join(f"{k}={v}" for k, v in o.items() if k not in ("no_wait", "regex" if o.get("entries_count") else "")
                                        and v not in (None, ""))
+            if o.get("lsf"):
+                print(lsf_said(o["lsf"], os.listdir(os.path.join(ROOT, TEST_DIRS["lab_tests"]))), flush=True)
             if unfiltered(o) and THOROUGH != "1":
                 return branch_gate(no_wait=bool(o.get("no_wait")))
             req = {"version": 1, "kind": "check", "what": what.strip(), **{k: v for k, v in o.items() if k != "no_wait"}}

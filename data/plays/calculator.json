@@ -97,13 +97,13 @@
 			"button": "click"
 		},
 		{
-			"to": "notebook:ref:species",
+			"to": "notebook:ref:compendium",
 			"button": "click"
 		},
 		{
 			"frames": 30,
-			"mark": "species",
-			"shot": "reference-species"
+			"mark": "compendium",
+			"shot": "reference-compendium"
 		},
 		{
 			"frames": 30

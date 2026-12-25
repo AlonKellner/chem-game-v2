@@ -15,6 +15,7 @@
  * Stage 7: the lab, driven by commands.
  * Stage 9: the screen: a pointer in, a draw list out.
  * Stage 145: exports, a set of named files the host writes.
+ * Stage 1391: the calculator's prediction, a job off the frame.
  */
 #ifndef CHEM_API_H
 #define CHEM_API_H
@@ -46,6 +47,11 @@ CG_API int32_t cg_api_version(void);
 
 /* "chem-game-v2 <GAME_SPEC version>" */
 CG_API const char *cg_build_name(void);
+
+/* (Stage 1225, GAME_SPEC §4.1 "A model") The engine's version, "MAJOR.MINOR" ("1.0"): the laws' forms, the tables'
+ * formats and the interfaces a model fills. It moves apart from the build's (cg_build_name) and from a model's: a model
+ * declares the least engine it needs, and is read by an engine of its own MAJOR and of its own MINOR or more. */
+CG_API const char *cg_engine_version(void);
 
 /* (Stage 1240, GAME_SPEC §13.25) A string's width in pixels at `size` in a face (0 the regular, 1 the bold: a run's
  * CG_DRAW_TEXT w less one), as the screen measures it (lab/text_metrics.hpp: the sum of its characters' advances in the
@@ -439,6 +445,9 @@ typedef struct cg_optics {
 	int32_t carry_count;
 	uint64_t carry_from;
 	float carry_box[4];
+	/* Stage 1332 (GAME_SPEC §12.5 "A light past the display's white"): the angle a pass's pixel subtends at the eye of a
+	 * person at the bench, in degrees, for the eye's glare (cg_optics_glare_head); 0: none drawn. */
+	float eye_deg_per_px;
 } cg_optics;
 
 /* A host whose pass traces its rays live keeps each pixel's beams between frames
@@ -454,6 +463,26 @@ typedef struct cg_optics {
 
 /* Borrowed until the next call on this ui. */
 CG_API cg_status cg_ui_optics(cg_ui *ui, cg_optics *out);
+
+/* Stage 1332 (GAME_SPEC §12.5): the eye's glare, as a host's pass draws it (the per-pixel source's glare steps): its head
+ * (CG_OPTICS_GLARE_HEAD floats: each of its pyramid's levels' weights, fitted to CIE 135/1999's total glare equation as
+ * the reference has it at `deg_per_px` over a width x height picture; how many levels, at most CG_OPTICS_GLARE_MOST; the
+ * picture's size; its Gaussians' taps). */
+#define CG_OPTICS_GLARE_HEAD 24
+#define CG_OPTICS_GLARE_MOST 12
+CG_API cg_status cg_optics_glare_head(float deg_per_px, int32_t width, int32_t height, float *head, int32_t count);
+
+/* Stage 1332: a host's glare held to the reference (lab::optics_glare_veil): from its light past the display's white
+ * (`excess`, 3 floats a pixel, linear, as the eye takes it) and the veil it drew of it (`veil`, the same), width x height,
+ * at `deg_per_px`; on the row where that light is brightest, at 0.1, 0.3, 0.6, 1 and 2 degrees left of its first pixel
+ * past the white, the most the two veils' luminances stand apart, in a share of the reference's (`worst`), and each. */
+typedef struct cg_optics_glare_check {
+	uint32_t size; /* sizeof(cg_optics_glare_check), set by the caller */
+	int32_t row, edge; /* the row and its first pixel past the white (-1: none) */
+	float worst;
+	float drawn[5], reference[5]; /* at each angle (0 where it is off the picture) */
+} cg_optics_glare_check;
+CG_API cg_status cg_optics_glare_held(const float *excess, const float *veil, int32_t width, int32_t height, float deg_per_px, cg_optics_glare_check *out);
 
 /* A host's picture of the optical pass alone, the whole screen (width x height
  * pixels of 4 bytes, red first, rows from the top), settled, held to the
@@ -546,7 +575,10 @@ CG_API cg_status cg_ui_capture_picture(cg_ui *ui, const char *supply);
  * entry's bench and tutorial (null for none) inlined or a path, read by `read`: the file's text, borrowed
  * until the next call of it, or NULL for one it cannot read (`read` may be NULL when all are inlined). Each
  * is opened at once; CG_ERR_INVALID_ARGUMENT, with the reason in cg_last_error, for one that cannot be, and
- * nothing is taken. The top bar's "experiments" lists them. */
+ * nothing is taken. The top bar's "experiments" lists them. (Stage 1207, GAME_SPEC §13.7 "A model") Its "models"
+ * (chem-model/1 manifests beside it, data/models/<id>/model.json) are listed by the list's "models" after the
+ * official: `read` and `user` are kept to read a model's files when one is chosen, so `user` lives as long as the
+ * screen. */
 typedef const char *(*cg_read_file)(void *user, const char *path);
 CG_API cg_status cg_ui_experiments(cg_ui *ui, const char *catalogue_json, cg_read_file read, void *user);
 /* (Stage 1174, 1180; GAME_SPEC §13.7 Puzzles) The puzzles' catalogue (data/puzzles.json: chem-experiments/1 with its
@@ -566,7 +598,8 @@ CG_API cg_status cg_ui_choose(cg_ui *ui, const char *id);
 /* The id of the experiment shown, "" for none of the catalogue's; borrowed until the next call on this ui. */
 CG_API const char *cg_ui_experiment(cg_ui *ui);
 /* Progress through the experiments (Stage 55): a chem-progress/1 document, {"format", "done": [ids]}, of those
- * completed; borrowed until the next call on this ui. The host keeps it between runs and gives it back. */
+ * completed; borrowed until the next call on this ui. The host keeps it between runs and gives it back. (Stage 1277)
+ * It keeps what the player has met too, "met", "looked", "looked_new" (GAME_SPEC §13.27), each only when not empty. */
 CG_API const char *cg_ui_progress(cg_ui *ui);
 CG_API cg_status cg_ui_set_progress(cg_ui *ui, const char *progress_json);
 
@@ -843,6 +876,25 @@ CG_API int32_t cg_ui_locate(cg_ui *ui, const char *what, float *x, float *y);
  * (it opens), or one the open panels cover, the pointer left off them.
  * 0 when it is nowhere to be scrolled to. */
 CG_API int32_t cg_ui_reveal(cg_ui *ui, const char *what, float *x, float *y);
+
+/* ---- (Stage 1391, GAME_SPEC §13.32) the calculator's prediction: two substances and the conditions, what the bench
+ * itself does with them (a hidden test tube, the bench's own kernel), run on a worker thread of its own, off the frame.
+ * ASK_JSON: {"a": species, "b": species, "celsius": 25, "mol_a": 0.1, "mol_b": 0.1, "water_g": 1000, "seconds": 600,
+ * "add": "acid"|"base", "add_mol": 0.1} (all but a and b as given). TABLES: a loaded set (the job keeps it alive), or
+ * NULL: the build's. MET_JSON: a JSON array of the species the player has met (NULL: any may be asked; an unmet one is
+ * refused, an unmet product flagged). SOURCES_JSON: data/sources.json's text (NULL: each number's path alone). NULL,
+ * with cg_last_error, where the ask is no ask. */
+typedef struct cg_prediction cg_prediction;
+CG_API cg_prediction *cg_predict_start(const char *ask_json, const cg_tables *tables, const char *met_json, const char *sources_json);
+/* nonzero once it is done */
+CG_API int32_t cg_predict_done(const cg_prediction *prediction);
+/* its result as JSON ({"kind": "reacts"|"unknown"|"slow"|"back"|"refused", "said", "processes", ...}), waiting where
+ * it is not done; borrowed until the prediction is freed */
+CG_API const char *cg_predict_result(cg_prediction *prediction);
+/* the wall milliseconds it took (0 until done) */
+CG_API double cg_predict_ms(const cg_prediction *prediction);
+/* waits for it where it runs */
+CG_API void cg_predict_free(cg_prediction *prediction);
 
 #ifdef __cplusplus
 }

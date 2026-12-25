@@ -10,10 +10,13 @@ well formed. Two stages each add their entry at the top and the union keeps both
   the newest (2026-12-08: Stage 299's entry, put by hand below two newer versions, stopped the train for every stage).
 
   lint_changelog.py [CHANGELOG.md [GAME_SPEC.md]]
+  lint_changelog.py --markers [ROOT]   # (Stage 1300) no conflict marker in any tracked file: Stage 1249's merge left two in
+                                       # GAME_SPEC.md, and only CHANGELOG.md was read (2026-12-25)
   lint_changelog.py --self-test
 """
 import os
 import re
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -69,7 +72,30 @@ def spec_version_of(text):
     return m.group(1) if m else None
 
 
+def marked(root=ROOT):
+    """(Stage 1300) The lines of ROOT's tracked files that begin a conflict's side or end it: ["FILE:LINE:TEXT"]. (Not the bare
+    ======= between them, which underlines a heading as well.)"""
+    r = subprocess.run(["git", "grep", "-nIE", r"^(<<<<<<< |>>>>>>> |\|\|\|\|\|\|\| )"], cwd=root, capture_output=True, text=True)
+    if r.returncode not in (0, 1):
+        raise RuntimeError(f"git grep: {r.stderr.strip()}")  # (not read is not clean)
+    return r.stdout.splitlines()
+
+
+def self_test_marked():
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run(["git", "init", "-q", d], check=True)
+        with open(os.path.join(d, "a.md"), "w") as f:
+            f.write("Title\n=======\ntext <<<<<<< ours\n")
+        subprocess.run(["git", "add", "-A"], cwd=d, check=True)
+        assert marked(d) == [], marked(d)
+        with open(os.path.join(d, "a.md"), "a") as f:
+            f.write("kept\n=======\nkept too\n>>>>>>> theirs\n")
+        assert marked(d) == ["a.md:7:>>>>>>> theirs"], marked(d)
+
+
 def self_test():
+    self_test_marked()
     good = "# h\n\n## Unreleased (2026-11-29, Stage 118; x)\n\n- a\n\n## 0.114.0 (2026-11-29, Stage 114; y)\n\n- b\n"
     assert lint(good, "0.114.0") == [], lint(good, "0.114.0")
     assert lint(good.replace("Unreleased", "0.118.0"), "0.118.0") == []
@@ -93,6 +119,10 @@ def self_test():
 def main(argv):
     if argv[:1] == ["--self-test"]:
         return self_test()
+    if argv[:1] == ["--markers"]:
+        said = marked(*argv[1:2])
+        print("\n".join(f"a conflict marker: {x}" for x in said) or "no conflict marker in a tracked file")
+        return 1 if said else 0
     changelog = argv[0] if argv else os.path.join(ROOT, "CHANGELOG.md")
     spec = argv[1] if len(argv) > 1 else os.path.join(ROOT, "GAME_SPEC.md")
     errors = lint(open(changelog, encoding="utf-8").read(), spec_version_of(open(spec, encoding="utf-8").read()))

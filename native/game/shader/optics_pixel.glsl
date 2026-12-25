@@ -31,7 +31,7 @@
 //                            what it showed (3, linear); or what the room showed at 1x when last seen whole (4,
 //                            linear); x and y clamped to the screen (below: a view's change)
 
-const int HEADER_VECS = 60; // (Stage 319: its twelfth, how many sources of heat shimmer; Stage 380: from its thirteenth, their blocks; Stage 706: six vectors each)
+const int HEADER_VECS = 68; // (Stage 319: its twelfth, how many sources of heat shimmer; Stage 380: from its thirteenth, their blocks; Stage 706: six vectors each; Stage 721: seven)
 const int BODY_VECS = 13; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn; Stage 316: 11, its flocs; Stage 648: 12, a flame's parts)
 const int FLOCS_DRAWN = 11;
 const int MAX_BODIES = 256;
@@ -3459,6 +3459,17 @@ int map_steps(float bend, float nm) {
 }
 
 vec4 share(float u);
+
+// (Stage 1346, GAME_SPEC §12.2) Where a part of a band lies within one whole nanometre (its ends `lo_nm` and `hi_nm`, less
+// 380, to a cut's own precision: 22 halvings of the share, a sixteenth of a nanometre in the light's last entry), every
+// point reads it at its middle, the moving ones as the fixed estimate does: every row is straight between whole
+// nanometres, so its middle is its mean (Stage 498: a flame's lines are cut at each of theirs), and a point anywhere
+// else in it adds only scatter, a pixel's own (a line's two slopes, read at one offset, cancel but for the light's
+// fall across them: a flat flame's pixels stood apart by 1.6 on the eye metric). Elsewhere the moving point, `offset`.
+const float CUT_NM = 0.0625;
+float straight_point(float lo_nm, float hi_nm, float offset) {
+	return floor(lo_nm + CUT_NM) == floor(hi_nm - CUT_NM) && hi_nm - lo_nm <= 1.0 + 2.0 * CUT_NM ? 0.5 : offset;
+}
 
 // the wavelength at the share u of the light's energy; or `one_nm`, if one wavelength alone is asked for
 float nm_at(float u, float one_nm) {
@@ -9718,7 +9729,7 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 #endif
 				vec4 a = share(from);
 				vec4 c = share(to);
-				float nm_point = share(mix(from, to, offset)).x + 380.0;
+				float nm_point = share(mix(from, to, straight_point(a.x, c.x, offset))).x + 380.0;
 #ifdef OPTICS_CORRECTIONS_APART
 				// (Stage 221) a part of a kept beam's band read apart: its light (and its correction's, if it has one: the
 				// same place and turn as below) added to the pixel's estimate there, by the weight it has here (its
@@ -11026,7 +11037,7 @@ vec3 batch(Path q, int n, float offset, Cuts cuts) {
 			}
 			float hi = j < cuts.count && cuts.u[j] < band_hi ? cuts.u[j] : band_hi;
 			vec4 upto = share(hi);
-			sum = sum + vec3(upto.y - before.y, upto.z - before.z, upto.w - before.w) * flat_band_by(q, sp, wall, lo, hi, offset, 0.0);
+			sum = sum + vec3(upto.y - before.y, upto.z - before.z, upto.w - before.w) * flat_band_by(q, sp, wall, lo, hi, straight_point(before.x, upto.x, offset), 0.0);
 			before = upto;
 			lo = hi;
 			if (hi >= band_hi) {
@@ -11453,11 +11464,223 @@ vec3 shoulder(vec3 c) {
 	}
 	return c * (shoulder1(brightest) / brightest);
 }
+// The whitening (BT.2446-1 6.1.8; request 1267, the user's C): past the room's white (CIELAB L* 100), a light's CIELAB
+// chroma lowered by (L* - 100) / (L* at the shoulder's peak - 100), its L* and hue kept, so the brightest light the
+// display shows is a grey, as a bright light looks; at or under the room's white nothing changes (D65, sRGB's primaries)
+// (Stage 1275, after reading) CIELAB's f is defined for t >= 0; a light the Bezold-Bruecke turn has taken past the
+// spectral locus has a negative X or Z, where f's straight part, carried on, grew as t and not as its cube root (589 nm at
+// 984 room whites: Z/Zn -14.5 read as f -113, a chroma of 24 500 for some 2 500). Past 0, f is f's own turned about its
+// value at 0 (f(-t) = 2 f(0) - f(t)): a signed cube root, continuous and smooth through 0, and so its inverse
+float cielab_f1(float t) {
+	return t > 0.008856451679035631 ? pow(t, 1.0 / 3.0) : t * 7.787037037037037 + 0.13793103448275862;
+}
+float cielab_f(float t) {
+	return t >= 0.0 ? cielab_f1(t) : 0.27586206896551724 - cielab_f1(-t);
+}
+float cielab_back1(float f) {
+	return f > 0.20689655172413793 ? f * f * f : (f - 0.13793103448275862) / 7.787037037037037;
+}
+float cielab_back(float f) {
+	return f >= 0.13793103448275862 ? cielab_back1(f) : -cielab_back1(0.27586206896551724 - f);
+}
+vec3 whiten(vec3 c) {
+	float y = 0.2126729 * c.x + 0.7151522 * c.y + 0.0721750 * c.z;
+	if (!(y > 1.0)) {
+		return c;
+	}
+	float x = 0.4124564 * c.x + 0.3575761 * c.y + 0.1804375 * c.z;
+	float z = 0.0193339 * c.x + 0.1191920 * c.y + 0.9503041 * c.z;
+	float fx = cielab_f(x / 0.95047);
+	float fy = cielab_f(y);
+	float fz = cielab_f(z / 1.08883);
+	float lightness = 116.0 * fy - 16.0;
+	float most = 116.0 * pow(SHOULDER_PEAK, 1.0 / 3.0) - 16.0;
+	float share = max(1.0 - (lightness - 100.0) / (most - 100.0), 0.0);
+	float wx = 0.95047 * cielab_back(fy + (fx - fy) * share);
+	float wz = 1.08883 * cielab_back(fy + (fz - fy) * share);
+	return vec3(3.2404542 * wx - 1.5371385 * y - 0.4985314 * wz, -0.9692660 * wx + 1.8760108 * y + 0.0415560 * wz, 0.0556434 * wx - 0.2040259 * y + 1.0572252 * wz);
+}
 // what the display shows of a light as the eye takes it (linear, at its exposure): Bezold-Bruecke (its cd/m2 the room's
-// white's at the lights' level, over the exposure), the shoulder, the gamut
+// white's at the lights' level, over the exposure), the whitening, the shoulder, the gamut
 vec3 display_light(vec3 c) {
 	float adapting = 100.0 * clamp(display_level(), 1.0e-4, 1.0); // (as exposure_target takes it)
-	return gamut(shoulder(bezold_bruecke(c, adapting / max(display_exposure(), 1.0e-6), adapting)));
+	return gamut(shoulder(whiten(bezold_bruecke(c, adapting / max(display_exposure(), 1.0e-6), adapting))));
+}
+
+// ---- (Stage 1332, GAME_SPEC §12.5 "A light past the display's white") The eye's glare drawn: CIE 135/1999's veil of
+// the light past the display's white, on a pyramid. Its store, the includer's (glare_get, glare_set: a colour at an
+// index; glare_head: its head's numbers, GLARE_HEAD of them: each level's weight, the finest's narrower Gaussian's, how
+// many levels, the picture's width and height, the two Gaussians' taps):
+//   D  each level's light past the white (level 0 the picture's own), its pixels taken from the four by four under them
+//      by 1, 3, 3 and 1 eighths each way: the bilinear taking up's own reverse, which keeps where in a pixel a light
+//      lies (a mean of the two by two under it moved a light by up to half a coarse pixel: half its veil at 2 degrees);
+//   T  a level's light blurred across, by a Gaussian of 1.2 of its pixels (the finest's by one of 0.5 in F too);
+//   U  each level's veil (from level 1): its light blurred down too, weighted, and the coarser level's taken up again
+//      (bilinear between its pixels' middles; none outside the picture), the last level's alone.
+// The veil of a pixel is level 0's so made; its weights optics_glare_fit's (least squares to the reference's
+// Gaussians: lab::optics_glare_veil). A host runs each step over each pixel of its level in turn: glare_down from level
+// 1 up, glare_across and glare_upward from the last level down to 1, then glare_across and glare_veil at level 0.
+const int GLARE_MOST = 12;
+const int GLARE_TAPS = GLARE_MOST + 4; // (the head: the weights, the levels, w, h, then the taps)
+const int GLARE_REACH = 4;
+const int GLARE_FINE_REACH = 2;
+const int GLARE_HEAD = GLARE_TAPS + GLARE_REACH + GLARE_FINE_REACH + 2;
+int glare_levels() {
+	return int(glare_head(GLARE_MOST + 1));
+}
+int glare_w(int l) {
+	return (int(glare_head(GLARE_MOST + 2)) + (1 << l) - 1) >> l;
+}
+int glare_h(int l) {
+	return (int(glare_head(GLARE_MOST + 3)) + (1 << l) - 1) >> l;
+}
+// where level l begins in D; D's end (T's beginning: one level 0's size, then F's, then U's levels from 1)
+int glare_at(int l) {
+	int at = 0;
+	for (int k = 0; k < GLARE_MOST; k++) {
+		if (k >= l) {
+			break;
+		}
+		at += glare_w(k) * glare_h(k);
+	}
+	return at;
+}
+int glare_t() {
+	return glare_at(glare_levels());
+}
+int glare_f() {
+	return glare_t() + glare_w(0) * glare_h(0);
+}
+int glare_u(int l) {
+	return glare_f() + glare_w(0) * glare_h(0) + glare_at(l) - glare_at(1);
+}
+// the light past the display's white of a light as the eye takes it: past its brightest channel's 1, the colour scaled
+// to it is shown, the rest is its excess
+vec3 glare_excess(vec3 c) {
+	float b = max(c.x, max(c.y, c.z));
+	if (!(b > 1.0)) {
+		return vec3(0.0);
+	}
+	return c * (1.0 - 1.0 / b);
+}
+// level l's pixel (x, y) of D: the four by four under it, 1, 3, 3 and 1 eighths each way (none outside the picture)
+void glare_down(int l, int x, int y) {
+	int w = glare_w(l - 1);
+	int h = glare_h(l - 1);
+	int at = glare_at(l - 1);
+	vec3 sum = vec3(0.0);
+	for (int j = 0; j < 4; j++) {
+		for (int i = 0; i < 4; i++) {
+			int u = 2 * x - 1 + i;
+			int v = 2 * y - 1 + j;
+			if (u >= 0 && u < w && v >= 0 && v < h) {
+				float a = i == 0 || i == 3 ? 1.0 : 3.0;
+				float b = j == 0 || j == 3 ? 1.0 : 3.0;
+				sum = sum + glare_get(at + v * w + u) * (a * b);
+			}
+		}
+	}
+	glare_set(glare_at(l) + y * glare_w(l) + x, sum * (1.0 / 64.0));
+}
+// a Gaussian's tap at d: the head's (of 1.2 pixels to GLARE_REACH, or the fine one's of 0.5 to GLARE_FINE_REACH; each
+// over its taps' sum)
+float glare_tap(int d, bool fine) {
+	int a = d < 0 ? -d : d;
+	return glare_head(fine ? GLARE_TAPS + GLARE_REACH + 1 + a : GLARE_TAPS + a);
+}
+// a row's blur at (x, y) of a w-wide picture at `from`
+vec3 glare_row(int from, int w, int x, int y, bool fine) {
+	int reach = fine ? GLARE_FINE_REACH : GLARE_REACH;
+	vec3 sum = vec3(0.0);
+	for (int d = -GLARE_REACH; d <= GLARE_REACH; d++) {
+		int u = x + d;
+		if (d >= -reach && d <= reach && u >= 0 && u < w) {
+			sum = sum + glare_get(from + y * w + u) * glare_tap(d, fine);
+		}
+	}
+	return sum;
+}
+// and a column's
+vec3 glare_column(int from, int w, int h, int x, int y, bool fine) {
+	int reach = fine ? GLARE_FINE_REACH : GLARE_REACH;
+	vec3 sum = vec3(0.0);
+	for (int d = -GLARE_REACH; d <= GLARE_REACH; d++) {
+		int v = y + d;
+		if (d >= -reach && d <= reach && v >= 0 && v < h) {
+			sum = sum + glare_get(from + v * w + x) * glare_tap(d, fine);
+		}
+	}
+	return sum;
+}
+// level l's pixel across: into T (and at level 0, by the narrower Gaussian, into F)
+void glare_across(int l, int x, int y) {
+	int w = glare_w(l);
+	glare_set(glare_t() + y * w + x, glare_row(glare_at(l), w, x, y, false));
+	if (l == 0) {
+		glare_set(glare_f() + y * w + x, glare_row(glare_at(0), w, x, y, true));
+	}
+}
+// level l + 1's veil taken up to level l's pixel (x, y): bilinear between its pixels' middles, none outside
+vec3 glare_up(int l, int x, int y) {
+	if (l + 1 >= glare_levels()) {
+		return vec3(0.0);
+	}
+	int w = glare_w(l + 1);
+	int h = glare_h(l + 1);
+	int at = glare_u(l + 1);
+	float fx = (float(x) + 0.5) * 0.5 - 0.5;
+	float fy = (float(y) + 0.5) * 0.5 - 0.5;
+	int x0 = int(floor(fx));
+	int y0 = int(floor(fy));
+	float tx = fx - float(x0);
+	float ty = fy - float(y0);
+	vec3 sum = vec3(0.0);
+	for (int j = 0; j < 2; j++) {
+		for (int i = 0; i < 2; i++) {
+			int u = x0 + i;
+			int v = y0 + j;
+			if (u >= 0 && v >= 0 && u < w && v < h) {
+				float share = (i == 0 ? 1.0 - tx : tx) * (j == 0 ? 1.0 - ty : ty);
+				sum = sum + glare_get(at + v * w + u) * share;
+			}
+		}
+	}
+	return sum;
+}
+// level l's (from 1) pixel down: its veil into U
+void glare_upward(int l, int x, int y) {
+	int w = glare_w(l);
+	vec3 own = glare_column(glare_t(), w, glare_h(l), x, y, false) * glare_head(l);
+	glare_set(glare_u(l) + y * w + x, own + glare_up(l, x, y));
+}
+// level 0's pixel down: its veil
+vec3 glare_veil(int x, int y) {
+	int w = glare_w(0);
+	int h = glare_h(0);
+	return glare_column(glare_t(), w, h, x, y, false) * glare_head(0) + glare_column(glare_f(), w, h, x, y, true) * glare_head(GLARE_MOST) + glare_up(0, x, y);
+}
+// what a pixel shows with its veil: `seen` as it was shown (sRGB), `excess` its own light past the white (its light
+// again from it: the excess e of a light c is c (1 - 1 / b), b its brightest channel's, so b = 1 + e's brightest), at
+// the display's exposure; where the veil is none, as it was
+float glare_linear(float v) {
+	return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4);
+}
+vec4 glare_shown(vec4 seen, vec3 excess, vec3 veil) {
+	if (!(veil.x > 0.0 || veil.y > 0.0 || veil.z > 0.0) || !(seen.w > 0.0)) {
+		return seen;
+	}
+	float e = max(excess.x, max(excess.y, excess.z));
+	vec3 c = e > 0.0 ? excess * ((1.0 + e) / e) : vec3(glare_linear(seen.x), glare_linear(seen.y), glare_linear(seen.z));
+	vec3 t = c + veil;
+	// (under the shoulder's knee, and too dim for Bezold-Bruecke's 100 trolands, the display's rules leave a light as it
+	// is: shown at once, as display_light would)
+	float adapting = 100.0 * clamp(display_level(), 1.0e-4, 1.0);
+	float y = 0.2126729 * t.x + 0.7151522 * t.y + 0.0721750 * t.z;
+	if (max(t.x, max(t.y, t.z)) <= SHOULDER_KNEE && y * adapting / max(display_exposure(), 1.0e-6) * pupil_mm2(adapting) <= 100.0) {
+		return vec4(encode1(t.x), encode1(t.y), encode1(t.z), seen.w);
+	}
+	vec3 d = display_light(t);
+	return vec4(encode1(d.x), encode1(d.y), encode1(d.z), seen.w);
 }
 
 // the eye metric (GAME_SPEC §12.2), fitted to the user's marks: CIEDE2000 with lightness weighed double
@@ -12583,9 +12806,10 @@ vec4 wall_key() {
 #define OPTICS_NO_SHIMMER 1
 #endif
 const int SHIMMER_VEC = 11; // the header's: its x, how many sources of heat shimmer (Stage 380)
-const int SOURCE_BASE = 12; // each its block of SOURCE_VECS from here (lab/optics_scene.hpp: S_RECT, S_PLUME, S_MORE, S_WHERE, S_SIDE, S_TINT)
-const int SOURCE_VECS = 6;
+const int SOURCE_BASE = 12; // each its block of SOURCE_VECS from here (lab/optics_scene.hpp: S_RECT, S_PLUME, S_MORE, S_WHERE, S_SIDE, S_TINT, S_GROUND)
+const int SOURCE_VECS = 7;
 const int S_TINT = 5; // (Stage 706) the aid's: its colour, its opacity a unit of its column of index
+const int S_GROUND = 6; // (Stage 721) where a sinking plume lands (pixels; 0: none), and its layer over the bench there: radius, depth (half widths), deficit
 const int SOURCES_MOST = 8;
 const int SHIMMER_WAVES = 12;
 
@@ -12687,6 +12911,21 @@ float shimmer_side(vec4 sh, vec4 side, float s, float r, float x) {
 	return sh.y * 1.06666667 * sqrt(2.0 * r * d) * side.y * pow(1.0 - a, 2.5);
 }
 
+// (Stage 721, GAME_SPEC §12.5 A mouth's gas) a heavy gas's layer over the bench where its plume lands (S_GROUND): a
+// disc of its radius about its plume's axis, as deep as it, seen across: its deficit times its chord (eased to nothing
+// over its edge's tenth), its depth's profile eased from all of it at the bench to none at its top (m)
+float shimmer_layer(vec4 sh, vec4 ground, float u, float above) {
+	if (!(ground.y > 0.0) || !(ground.z > 0.0) || ground.w == 0.0) {
+		return 0.0;
+	}
+	float e = abs(u);
+	if (e >= ground.y || above >= ground.z) {
+		return 0.0;
+	}
+	float chord = 2.0 * sqrt(ground.y * ground.y - e * e) * shimmer_ease((ground.y - e) / (0.1 * ground.y));
+	return sh.y * ground.w * chord * shimmer_ease(1.0 - max(above, 0.0) / ground.z);
+}
+
 // a source's column of delta at the place p of the screen (m, at its true size), at the display's phase (with none: its
 // mean): a flame's, or (Stage 380) a vessel's outside's
 float shimmer_column(int src, vec2 p) {
@@ -12713,13 +12952,21 @@ float shimmer_column(int src, vec2 p) {
 		// its box)
 		float hand = over > 0.0 ? shimmer_ease(side.y != 0.0 ? over : over / 0.1) : 0.0;
 		float col = shimmer_side(sh, side, abs(u) - r, r, min(along, tall)) * (1.0 - hand);
-		if (hand > 0.0 && sm.y != 0.0 && over < sm.w) {
+		// (Stage 721) a sinking one's to where it lands, faded to nothing over its last half width there, and its layer
+		vec4 ground = scene_vec(at + S_GROUND);
+		float landed = 1.0;
+		if (cold && ground.x > 0.0) {
+			float to_ground = (ground.x - p.y) / half_w;
+			landed = shimmer_ease(to_ground / 0.5);
+			col = col + shimmer_layer(sh, ground, u, to_ground);
+		}
+		if (hand > 0.0 && sm.y != 0.0 && over < sm.w && landed > 0.0) {
 			PlumeAt pl = shimmer_plume(sh, sm, over, u);
 			float plume = pl.col * shimmer_ease((sm.w - over) / max(0.2 * sm.w, 1.0e-3));
 			if (t >= 0.0 && sm.x > 0.0) {
 				plume = plume * (1.0 + shimmer_ease(over / 0.5) * sm.x * shimmer_noise(u / pl.b, pl.travel, t, pl.speed * wh.z / pl.b, wh.z));
 			}
-			col = col + plume * hand;
+			col = col + plume * hand * landed;
 		}
 		return col;
 	}
@@ -12805,7 +13052,8 @@ bool shimmer_near(int src, vec2 p) {
 		bool cold = sm.y < 0.0 || (sm.y == 0.0 && side.y < 0.0);
 		float along = (cold ? p.y - rect.y : rect.y + rect.w - p.y) / half_w;
 		float tall = rect.w / half_w;
-		if (along < -1.0 / half_w || along > tall + max(reach, 1.0) + 1.0 / half_w) {
+		float lands = cold && scene_vec(at + S_GROUND).x > 0.0 ? (scene_vec(at + S_GROUND).x - rect.y) / half_w : 0.0; // (Stage 721: its layer's)
+		if (along < -1.0 / half_w || along > max(tall + max(reach, 1.0), lands) + 1.0 / half_w) {
 			return false;
 		}
 		float wide = 1.0 + (side.z > 0.0 ? side.z * pow(tall, 0.25) : 0.0);
@@ -12813,6 +13061,11 @@ bool shimmer_near(int src, vec2 p) {
 			float s = max((sh.z + min(along - tall + 1.0 / half_w, reach)) / max(sh.z, 1.0e-4), 0.2);
 			float e = sm.y * pow(s, -5.0 / 3.0);
 			wide = max(wide, 3.5 * sm.z * s * sqrt(max((1.0 + e) / (1.0 + sm.y), 0.0)));
+		}
+		// (Stage 721) and its layer over the bench where it lands
+		vec4 ground = scene_vec(at + S_GROUND);
+		if (cold && ground.x > 0.0 && ground.y > 0.0 && p.y <= ground.x + 1.0 && p.y >= ground.x - ground.z * half_w - 1.0) {
+			wide = max(wide, ground.y);
 		}
 		return dx <= wide * half_w + 1.0;
 	}

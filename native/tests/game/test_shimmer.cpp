@@ -362,7 +362,7 @@ TEST_CASE("measured: a Bunsen's heat is its gas burnt: methane's lower heating v
 	const chem::SpeciesTable &t = lab::builtin_table();
 	const double lhv = -(t.species(chem::builtin::carbon_dioxide).hf + 2.0 * t.species(chem::builtin::steam).hf - t.species(chem::builtin::methane).hf);
 	MESSAGE("methane's lower heating value " << lhv / 1000.0 << " kJ/mol");
-	CHECK(lhv == testing_support::within(802.3e3, 1.5e3, 0.0));
+	CHECK(lhv == testing_support::within(802.3e3, 1e-12, 1.5e3)); // (to 1.5 kJ/mol: Stage 1440, its share and margin had changed places)
 	// (its valve turns its gas and its air together: at 0 it is off; turned down, less gas with less air, lazier and
 	// brighter, its light's share toward a diffusion flame's)
 	const lab::shimmer::Heat open = lab::shimmer::bunsen_heat(1.0, t, 0.0), low = lab::shimmer::bunsen_heat(0.2, t, 0.0), off = lab::shimmer::bunsen_heat(0.0, t, 0.0), taken = lab::shimmer::bunsen_heat(1.0, t, 300.0);
@@ -467,8 +467,8 @@ TEST_CASE("shimmer: its plume's bend falls as it rises and spreads, to nothing a
 		for (const double d : { 1.5, 4.0, 9.0 }) {
 			frames.bend(scene, axis + d * hw_px, f.y - up, b);
 			frames.bend(scene, axis - d * hw_px, f.y - up, c);
-			CHECK(b[0] == testing_support::within(-c[0], 1e-3 * std::abs(b[0]) + 1e-9, 0.0));
-			CHECK(b[1] == testing_support::within(c[1], 1e-3 * std::abs(b[1]) + 1e-9, 0.0));
+			CHECK(b[0] == testing_support::within(-c[0], 1e-3, 1e-9)); // (Stage 1440: a thousandth, not a thousandth of the bend in px)
+			CHECK(b[1] == testing_support::within(c[1], 1e-3, 1e-9));
 		}
 	}
 	// its time's mean its mean: no sway, no lean (over 64 s in steps of an irrational part of a second)

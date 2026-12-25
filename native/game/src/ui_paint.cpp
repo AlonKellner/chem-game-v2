@@ -1,6 +1,7 @@
 // painting: parts, circuits, signals, slots, items, the room's overlays, the tutorial, the guide (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
+#include "lab/breath.hpp"
 
 namespace lab {
 
@@ -467,50 +468,9 @@ auto Ui::Impl::paint() -> void {
 		rect_fill(storage_thumb(), storage_scrolling ? INK : WALL_INK);
 	}
 	paint_room_overlays();
-	paint_falls(); // (Stage 1087: over the vessels and the air, under the panels)
 	room_paint = 0; // (the room seen closer: what of it lies past the view's part of the screen is not drawn, Stage 290)
 	paint_screen_own();
 	paint_pour_bar(); // (Stage 345: over everything while a hand pours)
-}
-
-// (Stage 1087, GAME_SPEC §11 A falling drop seen) Each drop in the air a mask over what is there: a capsule of its
-// absorption, darker at its head than its smear (laid twice: the whole, then its leading half); a clear liquid's a lens,
-// its rim dark (light turned away from the eye) about a bright middle
-auto Ui::Impl::paint_falls() -> void {
-	std::vector<float> xy;
-	const auto capsule = [&](float hx, float hy, float tx, float ty, float r, uint32_t color) {
-		float ux = hx - tx, uy = hy - ty;
-		float length = std::sqrt(ux * ux + uy * uy);
-		if (length < 0.5f) { // (no two of its points at one place)
-			ux = 0.0f, uy = 1.0f, length = 1.0f;
-			tx = hx, ty = hy - 0.5f;
-		}
-		ux /= length;
-		uy /= length;
-		constexpr int ARC = 8;
-		xy.clear();
-		for (int end = 0; end < 2; ++end) {
-			for (int k = 0; k <= ARC; ++k) {
-				const double a = PI * (static_cast<double>(k) / ARC - 0.5 + end);
-				const float c = static_cast<float>(chem::portable::cos(a)), s = static_cast<float>(chem::portable::sin(a));
-				xy.push_back((end == 0 ? hx : tx) + r * (c * ux - s * uy));
-				xy.push_back((end == 0 ? hy : ty) + r * (c * uy + s * ux));
-			}
-		}
-		polygon(xy.data(), xy.size(), color);
-	};
-	for (const FallingDrop &d : falls) {
-		if (d.lens) {
-			capsule(d.x, d.y, d.tail_x, d.tail_y, d.r, rgba(20, 32, 48, 80));
-			capsule(d.x, d.y, d.tail_x, d.tail_y, 0.55f * d.r, rgba(255, 255, 255, 120));
-			continue;
-		}
-		// (two layers of one share: the leading half's two come to the darkening, the tail's one to less)
-		const double dark = static_cast<double>(d.rgba & 0xff) / 255.0;
-		const uint32_t one = (d.rgba & 0xffffff00u) | static_cast<uint32_t>(std::lround(255.0 * (1.0 - std::sqrt(1.0 - dark))));
-		capsule(d.x, d.y, d.tail_x, d.tail_y, d.r, one);
-		capsule(d.x, d.y, 0.5f * (d.x + d.tail_x), 0.5f * (d.y + d.tail_y), d.r, one);
-	}
 }
 
 // (Stage 345, GAME_SPEC §13, To a mark; the user, 2026-12-08: "Basically it's a simplified view of the vessel itself,
@@ -528,6 +488,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	const uint32_t mark = held_back ? GOOD : BAR_WRITING;
 	const double held = view.items[static_cast<size_t>(drag)].held_ml(); // (Stage 475: its bed as it stands too)
 	paint_bar(*pour, std::min(bar_ml, held), bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", bar_ml * pour->scale), mark, GUIDE, bar_colours, bar_bed);
+	pour_said.target = bar_ml <= 0.0 ? std::string("to be left: none") : text_of("to be left: %.0f mL", bar_ml * pour->scale);
 	const std::optional<Bar> into = into_bar();
 	if (!into) {
 		return;
@@ -541,6 +502,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	const bool unmarked = !spills && into->g->nominal_ml > 0.0 && expected > into->g->nominal_ml / into->scale + 1e-9;
 	const uint32_t line = spills ? BAD : unmarked ? WARN : mark;
 	paint_bar(*into, std::min(expected, into->capacity), spills ? text_of("spills %.0f mL", over) : text_of("%.0f mL after", expected * into->scale), line, spills ? BAD : GUIDE, into_colours, into_bed);
+	into_said.target = spills ? text_of("the pour would spill %.0f mL", over) : text_of("after the pour: %.0f mL", expected * into->scale);
 	if (spills) {
 		const float cx = into->left + 0.5f * BAR_W, top = into->top();
 		polygon({ cx, top - 26, cx - 12, top - 5, cx + 12, top - 5 }, BAR_EDGE);
@@ -653,6 +615,12 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	for (auto it = bounds.rbegin(); it != bounds.rend(); ++it) {
 		note(bar.y_of(*it), text_of("%.0f mL", *it * bar.scale), BAR_WRITING);
 	}
+	BarSaid &told = bar.item == drag ? pour_said : into_said; // (Stage 1231) as painted, for who reads the screen
+	told.held = v.held_ml() * bar.scale;
+	told.bounds.clear();
+	for (size_t k = 0; k + 1 < bounds.size(); ++k) {
+		told.bounds.push_back(bounds[k] * bar.scale);
+	}
 	for (const Note &n : notes) {
 		if (n.y != ty) {
 			edged_line(right ? left + BAR_W : left - 4, n.y, 4, BAR_WRITING); // (a stub out of the bar: never over its numbers)
@@ -742,6 +710,36 @@ auto Ui::Impl::paint_speed() -> void {
 	text(r.x, r.y + r.h + 14, shown, paused ? DIM : INK, 14);
 }
 
+// (Stage 1220, GAME_SPEC §13.24) the person at the bench: their lungs' health and the room's air, each a bar that
+// empties; where one is empty it says so (LabView::unsafe; the bench stops for it with the hood's stage)
+auto Ui::Impl::paint_safety() -> void {
+	const auto bar = [&](bool room, double of, const std::string &label) {
+		const Rect r = safety_bar(room);
+		rect_fill(r, GRID);
+		const float wide = r.w * static_cast<float>(std::clamp(of, 0.0, 1.0));
+		if (wide > 0.0f) {
+			rect_fill(Rect{ r.x, r.y, wide, r.h }, of < lab::breath::law().danger_share ? BAD : of < lab::breath::law().warn_share ? WARN : GOOD);
+		}
+		// (the user, inbox q1149) the line a bar is well above: at four fifths of it, green, drawn over the fill
+		rect_fill(Rect{ r.x + 0.8f * r.w, r.y, 1.0f, r.h }, GOOD);
+		outline(r, DIM, 1);
+		// whose bar it is: beside it where its place is wide enough, else in it (the tree says it in words: ui_a11y)
+		if (safety_wide()) {
+			text(r.x + r.w + 6, r.y + r.h - 4, label, DIM, 14);
+		} else {
+			text(r.x + 4, r.y + r.h - 5, label, INK, 11);
+		}
+	};
+	// (the words are the tree's own: a11y's "not told" gap holds the screen to saying what it paints, and the tree says
+	// "your lungs' health" and "the room's air", whose words these are)
+	bar(false, view.lungs, "lungs");
+	bar(true, view.room_air, "air");
+	if (view.unsafe) { // where a bar is empty, said under them (the bench stops for it in the hood's stage)
+		text(safety_rect().x, safety_rect().y + safety_rect().h + 16,
+			view.lungs <= 0.0 ? "your lungs' health is gone" : "the room's air is past what is safe to work in", BAD, 14);
+	}
+}
+
 auto Ui::Impl::paint_screen_own() -> void {
 	if (author.on) {
 		paint_author(); // (Stage 220) the author's bar in the clock's place: the clock is held
@@ -750,6 +748,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 		paint_speed();
 		button(check_rect(), check_every_step ? "check every step: on" : "check every step: off", check_every_step);
 		button(reset_rect(), "reset");
+		paint_safety(); // (Stage 1220) the person's two bars
 	}
 	if (rec.on) {
 		paint_recorder_bar(); // (Stage 234) recording a tutorial: its bar after the notebook's
@@ -771,6 +770,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 	if (budget_ms > 0.0 && !paused && !held() && achieved < 0.9 * clock_speed()) {
 		text(1220, 40, "keeping " + speed_text(achieved), WALL_INK, 14);
 	}
+	paint_labels(); // (Stage 1245) over the room, under every panel
 	paint_booknotes(); // (Stage 679) over the room, under every panel opened by a press
 	if (!opened.empty()) {
 		paint_circuit();
@@ -787,6 +787,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 	if (chips_shown()) {
 		paint_panel(); // (Stage 738: pinned, or the hovered pair's)
 	}
+	paint_label_ring(); // (Stage 1246)
 	if (pouring && chip_from_ml >= 0.0 && drag >= 0 && pour_over >= 0) {
 		// (Stage 738) a chip held: what has gone, counted as it goes
 		const Rect r = rect(pour_over);
@@ -1159,10 +1160,10 @@ auto Ui::Impl::paint_tutorial() -> void {
 		y += 10;
 	} else {
 		lines(t.title, 40, INK, 22, 10);
-		lines(t.text, 46, INK, 17, 7);
+		paint_lesson(t.text_marked, t.text, 46, x, y, right - x, INK, 17, 7); // (Stage 1254, §13.26: its names in runs)
 		if (!t.why.empty()) {
 			y += 4;
-			lines(t.why, 54, DIM, 15, 6);
+			paint_lesson(t.why_marked, t.why, 54, x, y, right - x, DIM, 15, 6);
 		}
 		y += 4;
 		text(x, y + 14, tutor_clock(), WARN, 15);
@@ -1254,7 +1255,7 @@ auto Ui::Impl::box(std::string_view what, Rect &r) const -> bool {
 					buttons.push_back(notebook_rect(n + std::to_string(k)));
 				}
 			}
-			for (const char *n : { "calc:prev", "calc:next", "calc:note" }) {
+			for (const char *n : { "calc:prev", "calc:next", "calc:note", "calc:compendium" }) {
 				buttons.push_back(notebook_rect(n));
 			}
 			for (int k = 0; k < 8; ++k) {

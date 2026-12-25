@@ -1,0 +1,163 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 75 (Stage 1320; PUZZLE_WALKTHROUGHS.md, iteration 3): not that one. 0.3 g each of magnesium and aluminium, mixed, in two portions (3000 grains of each); 60 mmol of hydrochloric acid in 50 g of water; 100 mmol of caustic soda in 50 g; a burner; a funnel with paper over a flask: acid takes the magnesium and leaves the aluminium; hot caustic soda takes the aluminium and leaves the magnesium (R12 a7: 0.300 g of magnesium; aluminium 0.01 g after 15 min hot).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "mix_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				4,
+				23
+			],
+			"label": "grey metal powder",
+			"contents": {
+				"magnesium": {
+					"g": 0.3,
+					"particles": 3000
+				},
+				"aluminium": {
+					"g": 0.3,
+					"particles": 3000
+				}
+			}
+		},
+		{
+			"id": "mix_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				7,
+				23
+			],
+			"label": "grey metal powder",
+			"contents": {
+				"magnesium": {
+					"g": 0.3,
+					"particles": 3000
+				},
+				"aluminium": {
+					"g": 0.3,
+					"particles": 3000
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				11,
+				22
+			],
+			"label": "acid",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.06
+				}
+			}
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				16,
+				22
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.1
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				24,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				24,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				32,
+				22
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "magnesium",
+			"name": "the magnesium, clean",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "magnesium",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.28
+				},
+				{
+					"quantity": {
+						"what": "aluminium",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
+				}
+			]
+		}
+	]
+}

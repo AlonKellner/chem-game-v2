@@ -976,16 +976,38 @@ def points_checked(scratch, doubt, run=None, hold=None, build=True, who=None):
     stale = [i for i in doubt if i in counts and hold(scratch, i, counts[i], tool)]
     if not stale:
         return [], []
-    code, said = run([tool, "verify", *stale, "--record", "bench/verify"], scratch)
-    if code != 0 and not later(scratch, ", ".join(stale), said,
-                               lambda: run([tool, "verify", *stale, "--record", "bench/verify", "--approved"], scratch), who):
-        return stale, [f"{', '.join(stale)}: the golden record moved beyond its readings' resolution on the merged "
-                       f"build: {said[-300:]}"]
+    moved = points_recorded(scratch, stale, run, tool, who)
+    if moved:
+        return stale, moved
     code, said = parts_run(run, scratch, tool, stale)  # (Stage 873, 984)
     if code != 0:
         return stale, [f"{', '.join(stale)}: pace's parts not made: {said[-300:]}"]
     parts_said(scratch, said)
     return stale, []
+
+
+def points_recorded(scratch, ids, run, tool, who=None):
+    """(Stage 1447, docs/TDD_1447_POINTS_SIDE_BY_SIDE.md) IDS' records and points made again: [] or what moved, each named.
+    Each its own run, side by side, as recorded_fanned's (alum and solubility were made one after the other); one run of
+    them all where RECORDS_JOBS is 1 or one is asked. Each goes to its end whatever the other's says."""
+    def record(these, approved=False):
+        return run([tool, "verify", *these, "--record", "bench/verify"] + (["--approved"] if approved else []), scratch)
+    lock = threading.Lock()
+
+    def made(these):
+        code, said = record(these)
+        if code == 0:
+            return None
+        with lock:  # (the list for the user is one file)
+            if later(scratch, ", ".join(these), said, lambda: record(these, approved=True), who):
+                return None
+        return (f"{', '.join(these)}: the golden record moved beyond its readings' resolution on the merged "
+                f"build: {said[-300:]}")
+    if RECORDS_JOBS <= 1 or len(ids) < 2:
+        said = made(ids)
+        return [said] if said else []
+    done = fanned(ids, lambda i: made([i]), scratch=scratch)
+    return [done[i] for i in ids if done[i]]
 
 
 def committed(scratch, paths, subject):
@@ -1713,28 +1735,83 @@ def main_played(ids, base=None, tree=None, run=None):
 PACE_JOB = "gate (commit) / pace"
 
 
-def arm_paced(tip=None, gate=None, api=None):
-    """(Stage 1118) Whether the gate that judges TIP (train.own_gate's: that very run, not the branch's newest, so that a gate
-    asked again vouches for no other tip) passed its pace job: (True or False, what is said)."""
+def arm_job(tip=None, gate=None, api=None):
+    """(Stage 1118; its states, Stage 1323) Whether the gate that judges TIP (train.own_gate's: that very run, not the branch's newest, so that a gate
+    asked again vouches for no other tip) passed its pace job: {"state": passed, failed, running (the gate goes on and its
+    pace job has given no end) or none (no gate judges TIP), "said", "sha" the commit judged, "run", "job" their numbers}."""
+    got = {"state": "none", "sha": None, "run": None, "job": None}
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import ci
     import commit_gate
     if gate is None:
         import train
         gate = train.own_gate
-    _, sha, url, _ = gate(tip or out("rev-parse", "HEAD"))
+    verdict, sha, url, note = gate(tip or out("rev-parse", "HEAD"))
     if not sha or not url:
-        return False, "no gate judges this tip"
+        return {**got, "said": "no gate judges this tip"} if not note else {**got, "state": "failed", "said": f"its gate could not be asked ({note[:80]})"}
     run_id = commit_gate.run_number({"details_url": url})
     try:
         checks = (api or commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or ci.repo()))(f"commits/{sha}/check-runs?per_page=100")
     except (RuntimeError, OSError, ValueError) as e:
-        return False, f"its gate's jobs could not be asked ({str(e)[:80]})"
-    ends = [c.get("conclusion") for c in checks.get("check_runs", []) if c.get("name") == PACE_JOB and commit_gate.run_number(c) == run_id]
+        return {**got, "state": "failed", "said": f"its gate's jobs could not be asked ({str(e)[:80]})"}
+    mine = [c for c in checks.get("check_runs", []) if c.get("name") == PACE_JOB and commit_gate.run_number(c) == run_id]
+    ends = [c.get("conclusion") for c in mine]
+    got.update(sha=sha, run=run_id, job=mine[0].get("id") if mine else None)
     if "success" in ends:
-        return True, f"its gate held its pace on ARM ({url})"
-    return False, f"its gate's pace job {'ended ' + str(ends[0]) if ends and ends[0] else 'has not ended' if ends else 'did not run'}"
+        return {**got, "state": "passed", "said": f"its gate held its pace on ARM ({url})"}
+    going = verdict == "running" and not any(ends)
+    return {**got, "state": "running" if going else "failed", "said":
+            f"its gate's pace job {'ended ' + str(ends[0]) if ends and ends[0] else 'has not ended' if ends else 'did not run' if not going else 'has not begun'}"}
 
+
+def arm_paced(tip=None, gate=None, api=None):
+    """(Stage 1118) Whether the gate that judges TIP passed its pace job: (True or False, what is said)."""
+    got = arm_job(tip, gate, api)
+    return got["state"] == "passed", got["said"]
+
+
+def arm_counts(job, log=None):
+    """(Stage 1323) What the pace job JOB judged, from its log's lines (tools/check_pace.py hold): {"counted", "near", "mains"},
+    ids each; None where the log is not had or has no such line (a gate from before)."""
+    import ci
+    if not job:
+        return None
+    try:
+        text = log(job) if log else ci.gh("api", "--allow-escape-sequences", f"repos/{os.environ.get('GITHUB_REPOSITORY') or ci.repo()}/actions/jobs/{job}/logs")
+    except (ci.Offline, OSError, ValueError):
+        return None
+    lines = [json.loads(m) for m in re.findall(r"check_pace: arm (\{.*\})", text or "")]
+    return {k: sorted({i for l in lines for i in l.get(k, [])}) for k in ("counted", "near", "mains")} if lines else None
+
+
+def arm_near():
+    """(Stage 1323) Of this tip's passed pace job, the experiments too close to their ceiling for ARM to judge."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    return (arm_counts(arm_job()["job"]) or {}).get("near", [])
+
+
+def gate_will_count(job=None, others=None, on=None):
+    """(Stage 1323) Why this tip's count is left to its own gate, or "": the gate runs and its pace job has not ended, or no
+    gate judges the tip yet and other stages are queued: the conductor then asks its gate and boards it only once that passed
+    (train.own_gate; the pace job is part of the verdict). Alone in the queue it may board with none (train.gateless_tier)."""
+    job = job or arm_job()
+    if job["state"] == "running":
+        return "its gate runs and counts it on ARM, and it boards once that gate passes"
+    if job["state"] != "none":
+        return ""
+    if others is None:
+        import train
+        with train.Queue() as q:
+            others = [it for it in q.items if it["branch"] != branch()]
+    if not others:
+        return ""
+    if on is None:
+        import ci
+        try:
+            on = json.loads(ci.gh("api", f"repos/{ci.repo()}/actions/variables/CI_PACE_ARM")).get("value") == "1"
+        except (ci.Offline, OSError, ValueError):
+            on = False
+    return "other stages are queued: the conductor asks its gate, which counts it on ARM, before it boards" if on else ""
 
 def mac_uncounted(state=None, show=None):
     """(Stage 1118) The experiments of main that this Mac's own newest hold of it (tools/main_holds.py) counted nothing of:
@@ -1859,7 +1936,7 @@ def land_env():
 
 
 def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace, arm=arm_paced, unrated=pace_unrated,
-              played=main_played, owned_of=None, shorts_of=None):
+              played=main_played, owned_of=None, shorts_of=None, near=arm_near, later=gate_will_count):
     """(Stage 676) Whether the short experiments' instructions hold on this tree's build (make pace-hold, about a minute),
     where FILES, the branch's own, can move them. GitHub's runners count no instructions, and the commit gate's budget
     leaves the dearest experiments' records out: Stage 591 landed with hydrate at 2.9 times its cost and no gate said so.
@@ -1892,9 +1969,14 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace,
         only = owned
     if os.environ.get("LAND_PACE") is None and LAND_PACE_BRANCH == "0":  # (Stage 1118)
         passed, said = arm()
-        only = ([i for i in unrated() if owned is None or i in owned] if passed else (owned or []))
+        why = "" if passed else later()  # (Stage 1323)
+        if why:
+            print(f"land: the pace: {said}: not held on this Mac: {why}", flush=True)
+            return True
+        close = [i for i in near() if owned is None or i in owned] if passed else []
+        only = (list(dict.fromkeys([i for i in unrated() if owned is None or i in owned] + close)) if passed else (owned or []))
         print(f"land: the pace: {said}" + ("" if passed else ": held on this Mac")
-              + (f"; with no ratio there, held on this Mac: {', '.join(only)}" if only else ""), flush=True)
+              + (f"; with no ratio there, or within 2 % of a ceiling, held on this Mac: {', '.join(only)}" if only else ""), flush=True)
         if passed and not only:
             return True
     run = run or (lambda argv: subprocess.run(argv, cwd=ROOT, env=land_env()).returncode)  # (Stage 1238)
@@ -2578,6 +2660,41 @@ def self_test_798():
     assert released_copies_dropped(text, 675)[0] == text, "Stage N's own entry is never dropped"
 
 
+def self_test_1447():
+    """(Stage 1447) Two experiments' points made again at once, a run each, the pace parts after both and alone; one that
+    fails is named, the other made to its end; RECORDS_JOBS 1: one run of both."""
+    import tempfile
+    names = ("parted", "RECORDS_JOBS")
+    saved = {k: globals()[k] for k in names}
+    try:
+        globals()["parted"] = lambda rev, scratch: {"a": 2, "b": 2, "c": 1}
+        for jobs, bad in ((3, None), (3, "a"), (3, "b"), (1, None), (1, "a")):
+            globals()["RECORDS_JOBS"] = jobs
+            asked, live, most, lock, both = [], [], [], threading.Lock(), threading.Barrier(2)
+
+            def run(argv, cwd):
+                verify = argv[1] == "verify"
+                ids = tuple(argv[2:argv.index("--record")]) if verify else ("parts",)
+                with lock:
+                    live.append(ids)
+                    asked.append(ids)
+                    most.append(tuple(live))
+                if verify and jobs > 1:
+                    both.wait(20)  # (each waits for the other: one after the other never passes here)
+                with lock:
+                    live.remove(ids)
+                return (1, f"{bad} failed") if verify and bad in ids else (0, "")
+            with tempfile.TemporaryDirectory() as d:
+                got = points_checked(d, ["a", "b"], run, hold=lambda *a: ["does not hold"], build=False)
+            records = asked if bad else asked[:-1]
+            assert sorted(records) == ([("a",), ("b",)] if jobs > 1 else [("a", "b")]), (jobs, bad, asked)
+            assert bad or (asked[-1] == ("parts",) and most[-1] == (("parts",),)), ("the parts after both, alone", most)
+            assert got[0] == ["a", "b"] and len(got[1]) == bool(bad), got
+            assert not bad or got[1][0].startswith(f"{bad}: " if jobs > 1 else "a, b: "), got
+    finally:
+        globals().update(saved)
+
+
 def self_test_1082():
     """(Stage 1082) A train's records side by side: each its own run; one moved held to a side's record written from
     its tree; the person runs each into its own copy of data/times.json, merged; one moved beyond every side listed."""
@@ -2660,11 +2777,18 @@ def self_test_1023():
             ran.clear()
             LAND_PACE_BRANCH = "0"
             assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m2"), lambda: None,
-                             lambda: (True, "x"), lambda: []) and not ran
+                             lambda: (True, "x"), lambda: [], near=lambda: []) and not ran
+            # (Stage 1323) its gate counts it, or will: not here; a close count: here, alone
+            assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m3"), lambda: None,
+                             lambda: (False, "x"), lambda: [], later=lambda: "its gate runs") and not ran
+            assert pace_held(["native/game/src/kc.cpp"], lambda argv: ran.append(argv) or 0, True, tool, os.path.join(d, "m4"), lambda: None,
+                             lambda: (True, "x"), lambda: [], near=lambda: ["b"]) and any("ONLY=b" in a for a in ran), ran
+            ran.clear()
             # (Stage 1118) no pace job passed: the whole hold here; an experiment with no ratio on ARM: that one alone, and
             # a hold that failed is not kept; LAND_PACE=1 asks the whole of it, whatever ARM said
             full = lambda argv: ran.append(argv[2:]) or 0
-            held = lambda m, arm, left, r=full: pace_held(["native/game/src/kc.cpp"], r, True, tool, os.path.join(d, m), lambda: None, arm, lambda: left)
+            held = lambda m, arm, left, r=full: pace_held(["native/game/src/kc.cpp"], r, True, tool, os.path.join(d, m), lambda: None, arm, lambda: left,
+                                                             near=lambda: [], later=lambda: "")
             whole = lambda: any(a[0] == "pace-hold" and not any(x.startswith("ONLY=") for x in a) for a in ran)
             for k, said in enumerate(("no gate judges this tip", "its gate's pace job did not run", "its gate's pace job ended failure")):
                 ran.clear()
@@ -2684,6 +2808,20 @@ def self_test_1023():
             got = arm_paced("t", lambda t: ("passed", "s", page(7), ""), lambda path: {"check_runs": checks})
             assert got[0] is want, (checks, got)
         assert not arm_paced("t", lambda t: (None, None, None, ""), lambda path: {})[0]
+        # (Stage 1323) left to the gate only while it runs with no end of its pace job, or where one will be asked
+        state = lambda v, checks: arm_job("t", lambda t: (v, "s", page(7), ""), lambda path: {"check_runs": checks})
+        for v, checks, want in (("running", [], "running"), ("running", [job(7, None)], "running"), ("running", [job(7, "skipped")], "failed"),
+                                ("running", [job(7, "failure")], "failed"), ("running", [job(7, "success")], "passed"),
+                                ("passed", [], "failed"), ("failed", [job(7, "cancelled")], "failed")):
+            got = state(v, checks)
+            assert got["state"] == want and bool(gate_will_count(got, [], True)) == (want == "running"), (v, checks, got)
+        none = arm_job("t", lambda t: (None, None, None, ""), lambda path: {})
+        deaf = arm_job("t", lambda t: (None, None, None, "GitHub not answering"), lambda path: {})
+        assert gate_will_count(none, ["b"], True) and not gate_will_count(none, [], True) and not gate_will_count(none, ["b"], False)
+        assert deaf["state"] == "failed" and not gate_will_count(deaf, ["b"], True)
+        log = 'T check_pace: arm {"counted": ["a", "b"], "near": ["a"], "mains": []}\nT check_pace: arm {"counted": ["b"], "near": [], "mains": ["b"]}\n'
+        assert arm_counts(5, lambda j: log) == {"counted": ["a", "b"], "near": ["a"], "mains": ["b"]}
+        assert arm_counts(5, lambda j: "check_pace: 2 of 2 held: ok") is None and arm_counts(None) is None
         # with no ratio: a branch's new one is held here; one this Mac counted nothing of on main is not
         rows = {"experiments": {"a": {"work_all": 2}, "new": {"work_all": 1}, "endless": {"work_all": 1}}}
         kept = {"paces": [{"sha": "m", "figures": {"a": {}}}]}
@@ -2843,6 +2981,7 @@ def self_test(args):
     self_test_1127()
     self_test_1023()
     self_test_1059()
+    self_test_1447()
     self_test_1082()
     self_test_1203()
     self_test_1214()

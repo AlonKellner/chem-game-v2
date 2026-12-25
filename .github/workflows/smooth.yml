@@ -36,7 +36,7 @@ jobs:
             # what the last walk that ended said of this very commit stands: nothing is walked again, and its verdict is
             # this run's (one that judged nothing and passed would clear a red)
             last=$(gh run list -R "${{ github.repository }}" --workflow smooth.yml --branch main --status completed --limit 10 \
-              --json headSha,conclusion --jq '[.[] | select(.conclusion == "success" or .conclusion == "failure")][0] | select(. != null) | .headSha + " " + .conclusion')
+              --json headSha,conclusion --jq '[.[] | select(.conclusion == "success" or .conclusion == "failure")][0] | select(. != null) | .headSha + " " + .conclusion' || true)  # (Stage 1397) refused: not known, so it walks
             if [ "$last" = "$GITHUB_SHA success" ]; then echo "walked already: passed"; go=false; fi
             if [ "$last" = "$GITHUB_SHA failure" ]; then echo "walked already: failed, as it stands"; exit 1; fi
           fi
@@ -71,9 +71,9 @@ jobs:
     timeout-minutes: ${{ matrix.shard == 'long' && 190 || 150 }}
     strategy:
       fail-fast: false
-      max-parallel: ${{ fromJSON(vars.CI_RUNNERS || '20') >= 40 && 9 || 4 }}  # (Stage 722/729: every shard at once on 40 runners, 4 on twenty: vars.CI_RUNNERS)
+      max-parallel: 4  # (Stage 1310) not all nine: the long one takes 160 min alone, and the other eight end beside it, three at a time
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, long]  # (Stage 1136) long: the walks 75 minutes cut short (smooth_record.py LONG_WALKS)
+        shard: [long, 0, 1, 2, 3, 4, 5, 6, 7]  # (Stage 1136) long: the walks 75 minutes cut short (smooth_record.py LONG_WALKS)
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-linux

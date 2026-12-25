@@ -29,6 +29,9 @@ struct SavedLab {
 	// reactions as a simulation orders them (what every list by reaction is in), and their hash
 	std::vector<std::string> species_ids, rated, equilibria;
 	std::string tables;
+	// (Stage 1225, GAME_SPEC §4.1 "A model"; MODELS.md §6) the model it was made on, where not the official: the engine
+	// that made it, the model's id, version and identity (id "": the official model, any version)
+	std::string model_engine, model_id, model_version, model_hash;
 	std::vector<SavedCell> cells;
 	std::vector<chem::Edge> edges;
 	std::vector<double> heat, reaction, nucleation, work;
@@ -119,6 +122,8 @@ const Record<Binned> &binned_record();
 const Record<GoalTerm> &term_record();
 const Record<Item::Aloft> &aloft_record(); // (Stage 174) what has left a tip and not landed
 const Record<Item::Aloft::Part> &aloft_part_record(); // (Stage 208) what it is made of
+const Record<VesselLabel> &vessel_label_record(); // (Stage 1245)
+const Record<StartedSubstance> &started_substance_record(); // (Stage 1292)
 const Record<Item::Stratum> &stratum_record();
 const Record<Item::Stratum::Solid> &stratum_solid_record(); // (Stage 476) // (Stage 473) a deposit of what lies
 const Record<Lab::Impl::Puddle> &puddle_record(); // (Stage 265) a puddle on the floor

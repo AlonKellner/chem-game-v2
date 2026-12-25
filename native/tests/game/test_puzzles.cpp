@@ -3,6 +3,7 @@
 #include "lab/lab.hpp"
 #include "lab/a11y.hpp"
 #include "lab/conditions.hpp"
+#include "lab/glassware.hpp"
 #include "lab/hand.hpp"
 #include "lab/text_player.hpp"
 #include "lab/ui.hpp"
@@ -205,7 +206,7 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	click("menu:experiments");
 	REQUIRE(p.drawn("puzzles (" + n + ")"));
 	click("menu:puzzles");
-	CHECK(p.drawn("Puzzles: 0 of " + n + " solved; next: Three liquids, three cups"));
+	CHECK(p.drawn("Puzzles: 0 of " + n + " solved; next: 1. Three liquids, three cups")); // (Stage 1365: its number)
 	CHECK(p.drawn("introduction"));
 	CHECK(p.drawn("Pour it all, or a little at a time")); // its section's title
 	click("experiment:pour_apart");
@@ -243,7 +244,7 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	CHECK(all_met(p.ui->lab()));
 	CHECK(p.ui->puzzle_list()[0].solved);
 	click("menu:experiments"); // the list, on the puzzles' (a puzzle is shown)
-	CHECK(p.drawn("Puzzles: 1 of " + n + " solved; next: One cup short"));
+	CHECK(p.drawn("Puzzles: 1 of " + n + " solved; next: 2. One cup short")); // (Stage 1365: its number)
 	CHECK(p.drawn("solved"));
 	CHECK(p.drawn("next"));
 	float x = 0, y = 0;
@@ -253,49 +254,194 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	CHECK(p.drawn("with steps done"));
 }
 
-// (Stage 1228, Playtest A: "dragging a beaker onto a cup does nothing and says nothing ... two believed it had poured")
-TEST_CASE("puzzles: a beaker pressed, carried at a person's pace onto a cup and let go there is never silent: what it did, or a word on how to pour, is said (Stage 1228)") {
-	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/pour_apart.json"), why);
-	REQUIRE_MESSAGE(ui != nullptr, why);
-	const auto frames = [&](int n) {
-		for (int k = 0; k < n; ++k) {
-			ui->frame(lab::hand::FRAME_S);
+// (Stage 1228, Playtest A: "dragging a beaker onto a cup does nothing and says nothing ... two believed it had poured";
+// Stage 1248, the user's answer, 2026-12-24, q1182: "a drag carries too")
+TEST_CASE("puzzles: a beaker pressed and carried at a person's pace, held down, onto a cup and let go there asks what to pour, and poured by it; onto a free square, it stands there (Stages 1228, 1248)") {
+	for (const bool onto_cup : { true, false }) {
+		CAPTURE(onto_cup);
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/pour_apart.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		const auto frames = [&](int n) {
+			for (int k = 0; k < n; ++k) {
+				ui->frame(lab::hand::FRAME_S);
+			}
+		};
+		frames(10);
+		lab::hand::Point at{ 960.0f, 1000.0f };
+		uint32_t nth = 0;
+		const auto go = [&](float x, float y, bool down) {
+			for (const lab::hand::Point &p : lab::hand::reach(at, { x, y }, { 24.0f, 0.0, nth++ })) {
+				ui->pointer(p.x, p.y, down);
+				frames(1);
+				at = p;
+			}
+		};
+		const auto ml = [&](const char *id) {
+			const lab::LabView view = ui->lab().view(); // (held: an item of it is read)
+			const lab::ItemView *v = lab::item_of(view, id);
+			REQUIRE(v != nullptr);
+			return v->liquid_ml;
+		};
+		const lab::ItemView before = *lab::item_of(ui->lab().view(), "acid");
+		float ax = 0.0f, ay = 0.0f, tx = 0.0f, ty = 0.0f;
+		REQUIRE(ui->locate("item:acid", ax, ay));
+		// onto cup A, or onto a free square of the bench well away from the beaker (one where nothing stands: the pointer
+		// there names the square)
+		int sc = -1, sr = -1;
+		if (onto_cup) {
+			REQUIRE(ui->locate("item:cup_a", tx, ty));
+		} else {
+			std::string seen;
+			for (int r = 40; r >= 2 && sc < 0; r -= 2) { // (from the front of the bench back)
+				for (int c = 2; c <= 60 && sc < 0; c += 2) {
+					const std::string sq = "square:" + std::to_string(c) + "," + std::to_string(r);
+					float x = 0.0f, y = 0.0f;
+					const auto bare = [&](int cc, int rr) { // (where a beaker's footprint would lie: nothing there)
+						const std::string near = "square:" + std::to_string(cc) + "," + std::to_string(rr);
+						float nx = 0.0f, ny = 0.0f;
+						return ui->locate(near, nx, ny) && ui->name_at(nx, ny) == near;
+					};
+					bool free = true;
+					for (int dr = -6; dr <= 6 && free; dr += 2) {
+						for (int dc = -6; dc <= 6 && free; dc += 2) {
+							free = bare(c + dc, r + dr);
+						}
+					}
+					if (free && ui->locate(sq, x, y) && std::abs(x - ax) > 200.0f) {
+						sc = c;
+						sr = r;
+						tx = x;
+						ty = y;
+					}
+				}
+			}
+			{
+				float x = 0.0f, y = 0.0f;
+				seen = std::string("square:20,20 ") + (ui->locate("square:20,20", x, y) ? "at " + std::to_string(x) + "," + std::to_string(y) + " named " + ui->name_at(x, y) : "not located");
+			}
+			REQUIRE_MESSAGE(sc >= 0, seen);
 		}
-	};
-	frames(10);
-	lab::hand::Point at{ 960.0f, 1000.0f };
-	uint32_t nth = 0;
-	const auto go = [&](float x, float y, bool down) {
-		for (const lab::hand::Point &p : lab::hand::reach(at, { x, y }, { 24.0f, 0.0, nth++ })) {
-			ui->pointer(p.x, p.y, down);
-			frames(1);
-			at = p;
+		const double acid_ml = ml("acid"), cup_ml = ml("cup_a");
+		go(ax, ay, false);
+		frames(8);
+		ui->pointer(at.x, at.y, true); // pressed on the beaker
+		frames(6);
+		go(tx, ty, true); // carried there, held down
+		frames(8);
+		ui->pointer(at.x, at.y, false); // let go there
+		frames(30);
+		if (onto_cup) {
+			float px = 0.0f, py = 0.0f;
+			REQUIRE_MESSAGE(ui->locate("panel:pour", px, py), "nothing asked: " << ui->message());
+			go(px, py, false);
+			frames(8);
+			ui->pointer(at.x, at.y, true);
+			frames(4);
+			ui->pointer(at.x, at.y, false);
+			frames(60 * 15);
+			INFO("acid " << acid_ml << " -> " << ml("acid") << " mL, cup A " << cup_ml << " -> " << ml("cup_a") << " mL");
+			CHECK(acid_ml - ml("acid") > 1.0); // (a pour, not a liquid's evaporation)
+			CHECK(ml("cup_a") - cup_ml > 1.0);
+		} else {
+			const lab::LabView view = ui->lab().view();
+			const lab::ItemView *now = lab::item_of(view, "acid");
+			REQUIRE(now != nullptr);
+			INFO("at " << before.col << "," << before.row << " -> " << now->col << "," << now->row << " (" << now->place << ")");
+			CHECK(now->place == "bench");
+			CHECK((now->col != before.col || now->row != before.row));
+			INFO("onto square " << sc << "," << sr << "; said: " << ui->message());
+			CHECK(std::abs(now->col - sc) <= now->w); // (the square under the hand: the beaker's footprint over it, as it was held)
+			CHECK(std::abs(now->row - sr) <= now->h);
 		}
-	};
-	float ax = 0.0f, ay = 0.0f, cx = 0.0f, cy = 0.0f;
-	REQUIRE(ui->locate("item:acid", ax, ay));
-	REQUIRE(ui->locate("item:cup_a", cx, cy));
-	const auto ml = [&](const char *id) {
-		const lab::ItemView *v = lab::item_of(ui->lab().view(), id);
+	}
+}
+
+TEST_CASE("puzzles: the oil poured off the water by a hand pointed near the line between them on the pour bar, held there: the bar's target is the line, and the oil goes over with no water (Stage 1232)") {
+	// (the user, 2026-12-24: "the hand gestures should be good enough to point the hand at the layer between the layers
+	// and the pouring logic should round it automatically, so pouring exactly to the line should be trivial")
+	for (const float aim : { -14.0f, 0.0f, 14.0f }) { // (px off the line on the bar: under it in the water, on it, over it in the oil)
+		CAPTURE(aim);
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/pour_apart.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		const auto frames = [&](int n) {
+			for (int k = 0; k < n; ++k) {
+				ui->frame(lab::hand::FRAME_S);
+			}
+		};
+		frames(10);
+		lab::hand::Point at{ 960.0f, 1000.0f };
+		uint32_t nth = 0;
+		bool down = false;
+		const auto go = [&](float x, float y) {
+			for (const lab::hand::Point &p : lab::hand::reach(at, { x, y }, { 24.0f, 0.0, nth++ })) {
+				ui->pointer(p.x, p.y, down);
+				frames(1);
+				at = p;
+			}
+		};
+		const auto press = [&](bool d) {
+			down = d;
+			ui->pointer(at.x, at.y, down);
+			frames(6);
+		};
+		const auto g = [&](const char *id, const char *species) {
+			const lab::LabView view = ui->lab().view(); // (held: an item of it is read)
+			const lab::ItemView *v = lab::item_of(view, id);
+			REQUIRE(v != nullptr);
+			double sum = 0.0;
+			for (const lab::SubstanceView &s : v->contents) {
+				sum += s.species == species ? s.g : 0.0;
+			}
+			return sum;
+		};
+		float lx = 0.0f, ly = 0.0f, cx = 0.0f, cy = 0.0f;
+		REQUIRE(ui->locate("item:layers", lx, ly));
+		REQUIRE(ui->locate("item:cup_c", cx, cy));
+		const double oil = g("layers", "cyclohexane"), water = g("layers", "water");
+		{
+			std::string held;
+			const lab::LabView view = ui->lab().view();
+			for (const lab::SubstanceView &c : lab::item_of(view, "layers")->contents) {
+				held += " " + c.species + " " + std::to_string(c.g) + " g";
+			}
+			REQUIRE_MESSAGE(oil > 20.0, "the layers' beaker holds" << held);
+		}
+		go(lx, ly);
+		press(true); // a click: picked up
+		press(false);
+		go(cx, cy); // carried over cup C
+		press(true); // held: the pour bar
+		float bx = 0.0f, by = 0.0f;
+		REQUIRE(ui->locate("pourbar", bx, by));
+		const float foot = by + 150.0f;
+		// the line on the bar: what is left with the oil gone, the water (by the bar's scale: the 250 mL beaker's capacity to
+		// its brim, 300 px)
+		const lab::glass::Vessel *glass = lab::glass::find("beaker", 250);
+		REQUIRE(glass != nullptr);
+		const lab::LabView held = ui->lab().view();
+		const lab::ItemView *v = lab::item_of(held, "layers");
 		REQUIRE(v != nullptr);
-		return v->liquid_ml;
-	};
-	const double acid_ml = ml("acid"), cup_ml = ml("cup_a");
-	go(ax, ay, false);
-	frames(8);
-	ui->pointer(at.x, at.y, true); // pressed on the beaker
-	frames(6);
-	go(cx, cy, true); // carried onto the cup, held down
-	frames(8);
-	ui->pointer(at.x, at.y, false); // let go there
-	frames(30);
-	const bool poured = acid_ml - ml("acid") > 1.0 && ml("cup_a") - cup_ml > 1.0; // (a pour, not a liquid's evaporation)
-	const std::string said = ui->message();
-	INFO("poured: " << poured << "; said: \"" << said << "\"");
-	CHECK((poured || !said.empty()));
-	if (!poured) {
-		CHECK_MESSAGE(said.find("pour") != std::string::npos, said); // (how to pour, in a word)
+		REQUIRE(v->layers.size() == 2);
+		const double under = v->held_ml() - v->layers[0].solution_ml() - v->layers[0].solid_ml;
+		const float line = foot - static_cast<float>(under / glass->capacity() * 300.0);
+		go(at.x, line - aim);
+		for (int k = 0; k < 60 * 30 && g("cup_c", "cyclohexane") < oil - 1e-6; ++k) { // (held still, up to half a minute)
+			ui->pointer(at.x, at.y, true);
+			frames(1);
+			if (k == 30) {
+				float tx = 0.0f, ty = 0.0f;
+				REQUIRE(ui->locate("pourbar:target", tx, ty));
+				CHECK(std::fabs(ty - line) <= 1.5f); // (the target on the line, not where the hand is)
+			}
+		}
+		frames(120);
+		press(false);
+		frames(120);
+		INFO("oil " << oil << " g, water " << water << " g; in cup C: oil " << g("cup_c", "cyclohexane") << " g, water " << g("cup_c", "water") << " g");
+		CHECK(g("cup_c", "cyclohexane") >= 20.0); // (the puzzle's goal: oil in C, 20 g or more, water 0.5 g or less)
+		CHECK(g("cup_c", "water") <= 0.5);
 	}
 }
 

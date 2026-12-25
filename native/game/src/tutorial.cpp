@@ -161,15 +161,119 @@ void name_buttons(std::string_view text, std::vector<TutorialGesture> &gestures,
 struct Check {
 	std::string text;
 	bool wait = false;
+	bool kept = false; // (Stage 1339, GAME_SPEC §13.2) it must hold to the end: lost once passed, its step is gone back to
 	Cond when;
 };
 
 struct Step {
 	std::string part, title, text, why;
+	std::string text_marked, why_marked; // (Stage 1254) "" where it names none
 	std::vector<Check> checks;
 	std::vector<TutorialGesture> gestures;
 	std::vector<Watch> watches; // (Stage 404)
+	// (Stage 1363) its text's parts, and the checks each asks for (parts_asked)
+	std::vector<std::string> parts;
+	std::vector<std::vector<size_t>> asks;
 };
+
+// ---- what is left of a step (Stage 1363, GAME_SPEC §13.2 "What is left of a step")
+
+// a text's parts, in order: its sentences, and the clauses a ";" ends ("0.5 g" ends none: a stop is one a space follows)
+std::vector<std::string> parts_of(const std::string &text) {
+	std::vector<std::string> out;
+	size_t from = 0;
+	for (size_t i = 0; i < text.size(); ++i) {
+		const char c = text[i];
+		if ((c == '.' || c == ';' || c == '?' || c == '!') && (i + 1 == text.size() || text[i + 1] == ' ')) {
+			out.push_back(text.substr(from, i + 1 - from));
+			for (from = i + 1; from < text.size() && text[from] == ' '; ++from) {
+			}
+			i = from - 1;
+		}
+	}
+	if (from < text.size()) {
+		out.push_back(text.substr(from));
+	}
+	return out;
+}
+
+// the words that tell what a part or a check is of: none of fewer than three letters, nor a gesture's ("click", "pick"),
+// nor a plural's "s" ("burners" is "burner"s)
+std::vector<std::string> told_words(std::string_view s) {
+	static const std::set<std::string> PLAIN{ "its", "then", "click", "right", "pick", "into", "from", "for", "this", "that", "all", "not", "are", "has", "was", "each", "one" };
+	std::vector<std::string> out;
+	for (std::string w : words_of(s)) {
+		while (!w.empty() && w.back() == '.') {
+			w.pop_back();
+		}
+		if (w.size() > 3 && w.back() == 's' && w[w.size() - 2] != 's') {
+			w.pop_back();
+		}
+		if (w.size() >= 3 && !PLAIN.contains(w)) {
+			out.push_back(w);
+		}
+	}
+	std::sort(out.begin(), out.end());
+	out.erase(std::unique(out.begin(), out.end()), out.end());
+	return out;
+}
+
+// Each check asked for by the parts of the text that share the most of its words (each of them where two share as
+// many); a check that shares none, by no part
+void parts_asked(Step &s) {
+	s.parts = parts_of(s.text);
+	s.asks.assign(s.parts.size(), {});
+	std::vector<std::vector<std::string>> said;
+	for (const std::string &p : s.parts) {
+		said.push_back(told_words(p));
+	}
+	for (size_t c = 0; c < s.checks.size(); ++c) {
+		const std::vector<std::string> mine = told_words(s.checks[c].text);
+		int best = 0;
+		std::vector<size_t> at;
+		for (size_t k = 0; k < said.size(); ++k) {
+			const int n = shared(mine, said[k]);
+			if (n > best) {
+				best = n;
+				at = { k };
+			} else if (n == best && n > 0) {
+				at.push_back(k);
+			}
+		}
+		for (const size_t k : at) {
+			s.asks[k].push_back(c);
+		}
+	}
+}
+
+// The step's text without its parts done: a part is done where it asks for a check and every check it asks for holds.
+// Each part a sentence's that follows a stop or begins it, its last clause ended by a stop; the whole text where none is
+// done, or all are.
+std::string left_of(const Step &s, const std::vector<TutorialCheck> &checks) {
+	std::vector<const std::string *> kept;
+	for (size_t k = 0; k < s.parts.size(); ++k) {
+		const std::vector<size_t> &asks = s.asks[k];
+		const bool done = !asks.empty() && std::all_of(asks.begin(), asks.end(), [&](size_t c) { return c < checks.size() && checks[c].done; });
+		if (!done) {
+			kept.push_back(&s.parts[k]);
+		}
+	}
+	if (kept.size() == s.parts.size() || kept.empty()) {
+		return s.text;
+	}
+	std::string out;
+	for (const std::string *p : kept) {
+		const bool begins = out.empty() || out.back() == '.' || out.back() == '?' || out.back() == '!';
+		out += (out.empty() ? "" : " ") + *p;
+		if (char &first = out[out.size() - p->size()]; begins && first >= 'a' && first <= 'z') {
+			first = static_cast<char>(first - 'a' + 'A');
+		}
+	}
+	if (out.back() == ';') {
+		out.back() = '.';
+	}
+	return out;
+}
 
 // (Stage 404) a condition as what a run can watch each step: true, with its watches added, where it is an item's
 // species' mass, its temperature or a quantity of it compared with a value (one or two of these), or all of such;
@@ -430,15 +534,19 @@ struct Reader : CondReader {
 			return fail("a check is not {\"text\", \"when\"}");
 		}
 		for (const auto &[key, value] : j.items()) {
-			if (key != "text" && key != "when" && key != "wait") {
+			if (key != "text" && key != "when" && key != "wait" && key != "kept") {
 				return fail("a check has no key \"" + key + "\"");
 			}
 		}
 		if (j.contains("wait") && !j["wait"].is_boolean()) {
 			return fail("\"wait\" is not true or false");
 		}
+		if (j.contains("kept") && !j["kept"].is_boolean()) {
+			return fail("\"kept\" is not true or false");
+		}
 		out.text = j["text"].get<std::string>();
 		out.wait = j.value("wait", false);
+		out.kept = j.value("kept", false);
 		return cond(j["when"], out.when);
 	}
 
@@ -489,6 +597,7 @@ struct Tutorial::Impl {
 	TutorialView view;
 	std::vector<TutorialGesture> no_gestures;
 	std::shared_ptr<int64_t> began = std::make_shared<int64_t>(-1); // (Stage 151) when the step being followed began
+	std::string lost; // (Stage 1339) a kept check of a passed step that no longer holds: its step is followed again
 
 	void show_checks(const std::vector<Check> &list, const CondContext &x) {
 		view.checks.clear();
@@ -588,14 +697,20 @@ struct Tutorial::Impl {
 			const Step &s = steps[static_cast<size_t>(view.step)];
 			view.part = s.part;
 			view.title = s.title;
-			view.text = s.text;
+			view.text = lost.empty() ? s.text : "No longer so: " + lost + ". " + s.text; // (Stage 1339)
 			view.why = s.why;
+			view.text_marked = s.text_marked;
+			view.why_marked = s.why_marked;
 			show_checks(s.checks, x);
+			view.left = left_of(s, view.checks); // (Stage 1363)
 		} else {
 			view.part = title;
 			view.title = "The goal";
 			view.text.clear();
+			view.left.clear();
 			view.why.clear();
+			view.text_marked.clear();
+			view.why_marked.clear();
 			show_checks(goal, x);
 		}
 	}
@@ -666,10 +781,14 @@ std::unique_ptr<Tutorial> Tutorial::open(std::string_view tutorial_json, const L
 		s.title = j.value("title", "");
 		s.text = j.value("text", "");
 		s.why = j.value("why", "");
-		for (std::string *lesson : { &s.text, &s.why }) {
-			if (std::string no_name; !names_written(*lesson, table_of(bench.table), told_names, no_name)) {
+		for (const auto &[lesson, marked] : { std::pair{ &s.text, &s.text_marked }, std::pair{ &s.why, &s.why_marked } }) {
+			const bool names = lesson->find("{name:") != std::string::npos || lesson->find("{element:") != std::string::npos;
+			if (std::string no_name; !names_written(*lesson, table_of(bench.table), told_names, no_name, marked)) {
 				why = "the step \"" + s.title + "\": " + no_name;
 				return nullptr;
+			}
+			if (!names) {
+				marked->clear(); // (Stage 1254) a lesson naming none is painted as it always was
 			}
 		}
 		if (!r.checks(j["checks"], "checks", s.checks) || (s.checks.empty() && !r.fail("the step \"" + s.title + "\" has no checks"))) {
@@ -690,6 +809,7 @@ std::unique_ptr<Tutorial> Tutorial::open(std::string_view tutorial_json, const L
 				c.wait = true; // a step that asks for no gesture waits on the lab
 			}
 		}
+		parts_asked(s); // (Stage 1363)
 		s.watches = watches_of(s);
 		impl->steps.push_back(std::move(s));
 	}
@@ -859,6 +979,17 @@ void Tutorial::follow(const LabView &lv, const TutorialScreen &screen) {
 		}
 	}
 	const int count = static_cast<int>(m.steps.size());
+	// (Stage 1339, GAME_SPEC §13.2) a passed step's kept check that no longer holds: that step again, and it says so
+	for (int s = 0; s < std::min(m.view.step, count); ++s) {
+		const auto lost = std::find_if(m.steps[static_cast<size_t>(s)].checks.begin(), m.steps[static_cast<size_t>(s)].checks.end(),
+				[&](const Check &c) { return c.kept && !holds(c.when, x); });
+		if (lost != m.steps[static_cast<size_t>(s)].checks.end()) {
+			m.view.step = s;
+			m.lost = lost->text;
+			*m.began = lv.ticks;
+			break;
+		}
+	}
 	while (m.view.step < count) {
 		bool all = true;
 		for (const Check &c : m.steps[static_cast<size_t>(m.view.step)].checks) {
@@ -869,6 +1000,7 @@ void Tutorial::follow(const LabView &lv, const TutorialScreen &screen) {
 		}
 		++m.view.step;
 		*m.began = lv.ticks;
+		m.lost.clear();
 	}
 	m.fill(x);
 	if (m.view.step == count) {
@@ -893,6 +1025,7 @@ void Tutorial::restart() {
 	impl_->view.state = TutorialView::Running;
 	impl_->view.step = 0;
 	*impl_->began = -1;
+	impl_->lost.clear();
 	impl_->view.failure.clear();
 	impl_->view.results.clear();
 }

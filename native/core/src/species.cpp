@@ -464,6 +464,16 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 	std::iota(table.by_id_.begin(), table.by_id_.end(), 0);
 	std::sort(table.by_id_.begin(), table.by_id_.end(), [&](int32_t a, int32_t b) { return table.species_[static_cast<size_t>(a)].id < table.species_[static_cast<size_t>(b)].id; });
 	table.liquid_of_.resize(table.species_.size());
+	table.dissolved_of_.resize(table.species_.size());
+	for (size_t s = 0; s < table.species_.size(); ++s) {
+		const SpeciesDef &d = table.species_[s];
+		for (size_t l = 0; d.phase == Phase::Gas && table.dissolved_of_[s].index < 0 && l < table.species_.size(); ++l) {
+			const SpeciesDef &aq = table.species_[l];
+			if (aq.phase == Phase::Aqueous && !aq.retired && aq.atoms == d.atoms && aq.formula == d.formula) {
+				table.dissolved_of_[s] = SpeciesId{ static_cast<int32_t>(l) };
+			}
+		}
+	}
 	for (size_t s = 0; s < table.species_.size(); ++s) {
 		const SpeciesDef &d = table.species_[s];
 		for (size_t l = 0; d.phase == Phase::Gas && d.has_thermo && table.liquid_of_[s].index < 0 && l < table.species_.size(); ++l) {
@@ -759,7 +769,7 @@ std::optional<Reaction> Reaction::make(const SpeciesTable &table, std::string_vi
 			set_why(why, "reaction " + name + ": the driver of its rate is not one of its dissolved or gaseous reactants");
 			return std::nullopt;
 		}
-		for (const double v : { kinetics.prefactor, kinetics.activation, kinetics.nucleation, kinetics.nucleation_order, kinetics.secondary, kinetics.secondary_order, kinetics.nucleation_barrier }) {
+		for (const double v : { kinetics.prefactor, kinetics.activation, kinetics.nucleation, kinetics.nucleation_order, kinetics.secondary, kinetics.secondary_order, kinetics.nucleation_barrier, kinetics.growth_order }) {
 			if (!(v >= 0.0) || !(v - v == 0.0)) {
 				set_why(why, "reaction " + name + ": a rate's numbers are not negative and are finite");
 				return std::nullopt;

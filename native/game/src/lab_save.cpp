@@ -6,6 +6,8 @@
 #include "schema_check.hpp"
 #include "state_tables.hpp"
 
+#include "chemdata/model.hpp"
+
 #include <algorithm>
 #include <initializer_list>
 #include <iterator>
@@ -83,8 +85,15 @@ bool fold(json &items, std::vector<std::pair<std::string, json>> &held, const js
 		item["id"] = made.front();
 		return item;
 	};
+	// (Stage 1386) a tap put on a square by a command: its "at" what hangs over its sink, as the lab has it
+	const auto hung = [](json &item) {
+		if (item.value("kind", "") == "water_tap") {
+			item["hangs"] = true;
+		}
+	};
 	const auto put = [&](json item, const json &at) {
 		item["at"] = at;
+		hung(item);
 		items.push_back(std::move(item));
 		return true;
 	};
@@ -117,6 +126,7 @@ bool fold(json &items, std::vector<std::pair<std::string, json>> &held, const js
 			return false;
 		}
 		(*x)["at"] = c.at("at");
+		hung(*x);
 		return true;
 	}
 	if (what == "move" && made.empty() && only_keys(c, { "do", "items", "by" }) && c.contains("items") && c.contains("by") && square(c.at("by"))) {
@@ -219,6 +229,7 @@ std::unique_ptr<Lab> Lab::Impl::copied() const {
 	m.stamp = next_stamp(); // (Stage 68: no two labs' alike)
 	m.journal = nullptr; // (Stage 186: a copy is not journaled unless a journal is set on it)
 	m.cost_clock = nullptr;
+	m.after_step = nullptr; // (Stage 1306: bound to the original's command; a copy's own command sets its own)
 	m.cost_lab = m.cost_check = 0.0;
 	m.check = checks_allowed();
 	m.unchecked = false; // (Stage 1155: a copy checks)
@@ -278,6 +289,12 @@ state::SavedLab saved_of(const Lab::Impl &m) {
 	out.rated = ids.rated;
 	out.equilibria = ids.equilibria;
 	out.tables = ids.hash;
+	if (m.opened_model != nullptr) { // (Stage 1225, MODELS.md §6) a model not the official, named
+		out.model_engine = m.opened_model->engine;
+		out.model_id = m.opened_model->id;
+		out.model_version = m.opened_model->version;
+		out.model_hash = m.opened_model->hash;
+	}
 	for (int32_t c = 0; c < w.cell_count(); ++c) {
 		const CellId id{ c };
 		out.cells.push_back(state::SavedCell{ w.cell_name(id), w.meta(id), w.snapshot_cell(id) });
@@ -383,6 +400,9 @@ bool build_cells(World::Builder &b, const state::SavedLab &saved, size_t species
 		if (meta.ideal != 0) {
 			b.set_ideal(id, meta.ideal); // (Stage 270)
 		}
+		if (meta.layer_species[0] >= 0 || meta.layered != 0.0 || meta.layer_age != 0.0 || meta.layer_seen != 0.0) {
+			b.set_gas_layer(id, meta.layer_species, meta.gas_height, meta.gas_mouth, meta.gas_mixing, meta.layered, meta.layer_age, meta.layer_seen); // (Stage 753)
+		}
 	}
 	for (const Edge &e : saved.edges) {
 		b.add_edge_as(e);
@@ -461,7 +481,7 @@ void to_reactions(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::
 	};
 	const std::vector<std::string> added = missing(now, was), gone = missing(was, now);
 	if (!added.empty()) {
-		*told += "An older save: reactions new to the game since act in it from now on: " + named_reactions(added) + ".";
+		*told += (told->empty() ? "" : " ") + std::string("An older save: reactions new to the game since act in it from now on: ") + named_reactions(added) + ".";
 	}
 	if (!gone.empty()) {
 		*told += (told->empty() ? "" : " ") + std::string("Reactions of this save that the game does not have act in it no more: ") + named_reactions(gone) + ".";
@@ -470,8 +490,10 @@ void to_reactions(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::
 
 // (Stage 177) a save's lists by species laid in the lab's tables, by their ids: a cell's amounts and grains, what is
 // carried (its key's low 24 bits a species; a circuit's, what its interface is: left as it is, Stage 544), what each
-// item held as the notices saw it. A species the save holds and the tables have not is refused by name: what it is made
-// of and its charge are not known, so its matter can be neither kept nor left out with every total as it was.
+// item held as the notices saw it. (Stage 1225, MODELS.md §6: warned, never refused) A species the save holds and the
+// tables have not is left out, each list's rows of it with it, and told by name: what it is made of and its charge are
+// not known, so its matter can be neither kept nor laid elsewhere. The lab opened is a new world from there, and every
+// law holds from it (until a save carries its foreign species' rows: T-PACK-1).
 bool to_tables(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::string &why, std::string *told) {
 	to_reactions(top, m, ids, told);
 	const size_t saved = top.species_ids.size(), now = ids.species.size();
@@ -486,9 +508,16 @@ bool to_tables(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::str
 	for (size_t k = 0; k < saved; ++k) {
 		to[k] = m.table().find(top.species_ids[k]).index;
 	}
-	const auto unknown = [&](size_t k) {
-		why = "the save was made with other data: it holds \"" + top.species_ids[k] + "\", which the tables have not";
-		return false;
+	std::set<size_t> left; // (Stage 1225) the save's species the tables have not, of which it held something
+	const auto known = [&](int64_t k) {
+		if (k < 0 || static_cast<size_t>(k) >= saved) {
+			return false;
+		}
+		if (to[static_cast<size_t>(k)] < 0) {
+			left.insert(static_cast<size_t>(k));
+			return false;
+		}
+		return true;
 	};
 	for (state::SavedCell &cell : top.cells) {
 		SparseCounts &amount = cell.state.amount, &particles = cell.state.particles;
@@ -498,77 +527,82 @@ bool to_tables(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::str
 		}
 		SparseCounts a(now), p(now);
 		for (size_t k = either_from(amount, particles, 0); k < amount.size(); k = either_from(amount, particles, k + 1)) {
-			if (amount[k] != 0 || particles[k] != 0) {
-				if (to[k] < 0) {
-					return unknown(k);
-				}
+			if ((amount[k] != 0 || particles[k] != 0) && known(static_cast<int64_t>(k))) {
 				a[static_cast<size_t>(to[k])] = amount[k];
 				p[static_cast<size_t>(to[k])] = particles[k];
 			}
 		}
 		amount = std::move(a);
 		particles = std::move(p);
-		for (chem::Grade &g : cell.state.grades) { // (Stage 509)
-			if (g.species < 0 || static_cast<size_t>(g.species) >= saved || to[static_cast<size_t>(g.species)] < 0) {
+		std::vector<chem::Grade> grades; // (Stage 509)
+		for (chem::Grade &g : cell.state.grades) {
+			if (g.species < 0 || static_cast<size_t>(g.species) >= saved) {
 				why = "the save's cells do not match the species table";
 				return false;
 			}
-			g.species = to[static_cast<size_t>(g.species)];
+			if (known(g.species)) {
+				g.species = to[static_cast<size_t>(g.species)];
+				grades.push_back(g);
+			}
 		}
+		cell.state.grades = std::move(grades);
 		std::stable_sort(cell.state.grades.begin(), cell.state.grades.end(), [](const chem::Grade &x, const chem::Grade &y) { return x.species < y.species; });
 	}
+	for (const auto &[key, rest] : top.carried) {
+		if (Simulation::carries_species(key) && static_cast<size_t>(key & 0xffffu) >= saved) {
+			why = "the save's carried flows do not match the species table";
+			return false;
+		}
+	}
+	std::erase_if(top.carried, [&](const std::pair<uint64_t, double> &c) { return Simulation::carries_species(c.first) && !known(static_cast<int64_t>(c.first & 0xffffu)); });
 	for (auto &[key, rest] : top.carried) {
-		if (!Simulation::carries_species(key)) {
-			continue;
-		}
-		// (Stage 591) a wall face's knot over the species (bits 16 to 23), kept
-		const size_t k = static_cast<size_t>(key & 0xffffu);
-		if (k >= saved || to[k] < 0) {
-			return k < saved ? unknown(k) : (why = "the save's carried flows do not match the species table", false);
-		}
-		key = (key & ~uint64_t{ 0xffffu }) | static_cast<uint64_t>(to[k]);
-	}
-	for (auto &profile : top.profiles) { // (Stage 1041)
-		const size_t k = static_cast<size_t>(profile.species);
-		if (profile.species < 0 || k >= saved || to[k] < 0) {
-			return profile.species >= 0 && k < saved ? unknown(k) : (why = "the save's profiles do not match the species table", false);
-		}
-		profile.species = to[k];
-	}
-	for (auto &[edge, knots] : top.face_knots) { // (Stage 591) what lies at each face's knots, by species
-		for (auto &row : knots.lies) {
-			const size_t k = static_cast<size_t>(row.first);
-			if (row.first < 0 || k >= saved || to[k] < 0) {
-				why = "the save's wall faces do not match the species table";
-				return false;
-			}
-			row.first = to[k];
+		if (Simulation::carries_species(key)) { // (Stage 591) a wall face's knot over the species (bits 16 to 23), kept
+			key = (key & ~uint64_t{ 0xffffu }) | static_cast<uint64_t>(to[static_cast<size_t>(key & 0xffffu)]);
 		}
 	}
-	for (auto &x : m.items) { // (Stage 591) what lies at a wall's knots, by species (and outside, and on its floor outside)
-		const auto mapped = [&](int32_t &species) {
-			if (species < 0 || static_cast<size_t>(species) >= saved || to[static_cast<size_t>(species)] < 0) {
-				why = "the save's walls do not match the species table";
-				return false;
-			}
-			species = to[static_cast<size_t>(species)];
-			return true;
-		};
-		for (auto &row : x.lying) {
-			if (!mapped(row.first)) {
+	for (const auto &profile : top.profiles) { // (Stage 1041)
+		if (profile.species < 0 || static_cast<size_t>(profile.species) >= saved) {
+			why = "the save's profiles do not match the species table";
+			return false;
+		}
+	}
+	std::erase_if(top.profiles, [&](const auto &profile) { return !known(profile.species); });
+	for (auto &profile : top.profiles) {
+		profile.species = to[static_cast<size_t>(profile.species)];
+	}
+	// (Stage 591) what lies at each face's knots, by species; and at a wall's knots (and outside, and on its floor outside)
+	const auto laid = [&](auto &rows) {
+		for (const auto &row : rows) {
+			if (row.first < 0 || static_cast<size_t>(row.first) >= saved) {
 				return false;
 			}
 		}
-		for (auto &row : x.lying_out) {
-			if (!mapped(row.first)) {
-				return false;
-			}
+		std::erase_if(rows, [&](const auto &row) { return !known(row.first); });
+		for (auto &row : rows) {
+			row.first = to[static_cast<size_t>(row.first)];
 		}
-		for (auto &row : x.floor_out) {
-			if (!mapped(row.first)) {
-				return false;
-			}
+		return true;
+	};
+	for (auto &[edge, knots] : top.face_knots) {
+		if (!laid(knots.lies)) {
+			why = "the save's wall faces do not match the species table";
+			return false;
 		}
+	}
+	for (auto &x : m.items) {
+		if (!laid(x.lying) || !laid(x.lying_out) || !laid(x.floor_out)) {
+			why = "the save's walls do not match the species table";
+			return false;
+		}
+	}
+	if (!left.empty() && told != nullptr) {
+		std::string names;
+		size_t n = 0;
+		for (const size_t k : left) {
+			names += (n == 0 ? "" : n + 1 == left.size() ? " and " : ", ") + top.species_ids[k];
+			++n;
+		}
+		*told += (told->empty() ? "" : " ") + std::string("The save holds ") + names + ", which this model has not: left out, and the lab opened from here as a new world.";
 	}
 	if (!m.present.empty()) {
 		const size_t items = m.present.size() / saved;
@@ -659,6 +693,10 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 			why = why.empty() ? "the save has no bench" : why;
 			return nullptr;
 		}
+		if (told != nullptr) { // (Stage 1225, MODELS.md §6) made on another model: warned, never refused
+			const chemdata::ModelName made = top.model_id.empty() ? chemdata::official_name() : chemdata::ModelName{ top.model_engine, top.model_id, top.model_version, top.model_hash };
+			*told += model_warning("the save", made, model_of(impl->tables()));
+		}
 		if (!to_tables(top, *impl, ids, why, told)) { // (Stage 177) its lists by species, and by reaction, laid in the lab's tables
 			return nullptr;
 		}
@@ -696,6 +734,13 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 			if (x.place == Place::Trash && !x.retired && impl->trash_at(x.id) < 0) {
 				why = "the save holds \"" + x.id + "\" in a trash that does not list it";
 				return nullptr;
+			}
+		}
+		for (Item &x : impl->items) { // (Stage 1386) a save from before it: its tap's spout where it was
+			if (x.kind == Kind::WaterTap && !x.hangs) {
+				x.col += x.col >= 0 ? Impl::tap_shift_squares() : 0;
+				x.home_col += x.home_col >= 0 ? Impl::tap_shift_squares() : 0; // (where the trash puts it back)
+				x.hangs = true;
 			}
 		}
 		for (Item &x : impl->items) { // a save from before the slots: each in the first free one
