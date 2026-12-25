@@ -2724,6 +2724,7 @@ struct Ui::Impl {
 	std::vector<ListRow> list_rows() const; // the tab shown's (none on another)
 	float log_row_height(const LoggedReaction &r) const;
 	std::vector<typeset::Run> log_row_runs(const LoggedReaction &r) const;
+	std::string log_row_words(const LoggedReaction &r) const; // (Stage 1514) its equation in words, as it may be told (shown_as)
 	double list_height(int tab) const; // all its rows, px
 	bool list_rect(const std::string &name, Rect &r) const;
 	std::string bench_id() const;
