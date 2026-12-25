@@ -735,6 +735,13 @@ TEST_CASE("stream: a pour's stream is on its vessel's own layer at every frame, 
 					MESSAGE("step " << p.ui->tutorial()->view().step + 1 << " at " << p.screen_s << " s: " << now << " (stream/glass)");
 					seen_as[v.id + n] = now;
 				}
+				if (std::getenv("STREAM_DUMP") != nullptr && n == "~stream" && p.screen_s > 111.15 && p.screen_s < 111.45) { // (temporary)
+					std::ostringstream row;
+					for (int k = 0; k < L::BODY_VECS * 4; ++k) {
+						row << " " << p.ui->optics().table[static_cast<size_t>(L::HEADER_VECS + stream * L::BODY_VECS) * 4 + static_cast<size_t>(k)];
+					}
+					MESSAGE("dump " << p.screen_s << " body " << stream << ":" << row.str());
+				}
 				if (layer(stream) != layer(glass) && wrong.empty()) {
 					wrong = v.id + n + " on layer " + std::to_string(layer(stream)) + ", its glass on " + std::to_string(layer(glass)) + ", at step " + std::to_string(p.ui->tutorial()->view().step + 1);
 				}
