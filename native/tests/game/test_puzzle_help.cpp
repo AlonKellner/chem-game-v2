@@ -344,3 +344,38 @@ TEST_CASE("puzzle help: at a person's pace: the cabinet opened, every part's box
 	}
 	CHECK(parts >= 2);
 }
+
+// (Stage 1374, Playtest on e609e6874) one_burner: the salt's cup carried onto the burner (meant to heat it) said "the burner
+// burner is not lit", and, the burner lit, coloured its flame and said nothing; base_leaves' same gesture told how a vessel
+// is heated. Now what was done is said, its names once, and how a vessel is heated with it
+TEST_CASE("puzzle help: at a person's pace: a cup carried onto the burner tells what was done and how a vessel is heated, out or lit (Stage 1374)") {
+	std::unique_ptr<lab::Ui> ui = screen();
+	open_puzzle(*ui, "one_burner");
+	lab::HandPlayer p(std::move(ui), lab::TextLimits{}, "test");
+	const auto middle = [&](const std::string &name) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE_MESSAGE(reach::locate(p.ui(), name, x, y), "not on the screen: " << name);
+		return std::to_string(static_cast<int>(x)) + "," + std::to_string(static_cast<int>(y));
+	};
+	const auto onto_burner = [&]() {
+		p.act("move " + middle("item:salt") + " in 0.5");
+		p.act("click"); // taken up,
+		p.act("move " + middle("item:burner") + " in 0.6");
+		const std::string told = p.act("click"); // and onto the burner
+		p.act("wait 0.5");
+		return told;
+	};
+	const std::string out = onto_burner();
+	INFO("the burner out: " << out);
+	CHECK(out.find("burner burner") == std::string::npos);
+	CHECK(out.find("is not lit") != std::string::npos);
+	CHECK(out.find("To heat a vessel, pick up the burner") != std::string::npos);
+	std::string why;
+	REQUIRE_MESSAGE(p.ui().lab().command(R"({"do": "valve", "burner": "burner", "to": 1.0})", why), why);
+	REQUIRE_MESSAGE(p.ui().lab().command(R"({"do": "light", "burner": "burner"})", why), why);
+	p.act("wait 2");
+	const std::string lit = onto_burner();
+	INFO("the burner lit: " << lit);
+	CHECK(lit.find("flame test") != std::string::npos);
+	CHECK(lit.find("To heat a vessel, pick up the burner") != std::string::npos);
+}
