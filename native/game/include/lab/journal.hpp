@@ -6,6 +6,7 @@
 #include "lab/tables.hpp"
 
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -41,8 +42,10 @@ public:
 	void guided(const std::vector<double> &limits, double gas = -1.0); // (Stage 195: `gas` kept where set)
 	void failed(std::string_view why);
 
-	// the lab placed where another was (or the first): its save, why ("open", "load", "reset", "choose", "rollback")
-	void opened(const Lab &lab, std::string_view why);
+	// the lab placed where another was (or the first): its save, why ("open", "load", "reset", "choose", "rollback");
+	// (Stage 1482, GAME_SPEC §13.7 "A puzzle's report") the puzzle it is the bench of ("": none), written on the record
+	// ("puzzle") and kept as the scope of every record and procedure entry after it, to the next lab placed
+	void opened(const Lab &lab, std::string_view why, std::string_view puzzle = {});
 	// the lab's save and digest, where a replay seeks from
 	// (Stage 196) with the screen's work (chem-screen/1, as JSON) where a screen takes it; the replay reads the lab's alone
 	// (Stage 200) and the screen's frame (its clock, what it owes: JSON), where a screen replay seeks from
@@ -69,6 +72,9 @@ public:
 	// `choose` or `reset` begins it again), like ones in a row kept as one; not taken with the text
 	std::vector<ProcedureEntry> procedure() const;
 	void clear_procedure(); // (a screen's work placed: what it holds is the procedure before)
+	// (Stage 1482) every entry done on the puzzle's benches since the journal began, all its visits, never cleared by a
+	// placing (a puzzle's report counts it)
+	std::vector<ProcedureEntry> procedure_of(std::string_view puzzle) const;
 
 private:
 	void line(std::string text);
@@ -88,7 +94,15 @@ private:
 	std::vector<ProcedureEntry> procedure_;
 	int64_t commanding_ticks_ = -1;
 	std::vector<ProcedureEntry::Held> commanding_held_;
+	// (Stage 1482) the puzzle the lab placed last is the bench of ("": none), and each puzzle's entries, all its visits
+	std::string puzzle_;
+	std::map<std::string, std::vector<ProcedureEntry>, std::less<>> puzzles_;
 };
+
+// (Stage 1482, GAME_SPEC §13.7 "A puzzle's report") a puzzle's own journal from the whole: its header, then each run of
+// records from an `open` naming the puzzle to the next `open` that does not ("" where none names it). It begins at a lab
+// placed, with its save, so it replays alone
+std::string journal_of(std::string_view journal, std::string_view puzzle);
 
 // The replay (D5): a journal's records applied, in order, to a lab of its own, each held to what it recorded.
 class Replay {

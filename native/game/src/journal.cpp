@@ -146,6 +146,17 @@ void Journal::clear_procedure() {
 	procedure_.clear();
 }
 
+std::vector<ProcedureEntry> Journal::procedure_of(std::string_view puzzle) const {
+	(void)puzzle; // (Stage 1482: failing first)
+	return {};
+}
+
+std::string journal_of(std::string_view journal, std::string_view puzzle) {
+	(void)journal; // (Stage 1482: failing first)
+	(void)puzzle;
+	return {};
+}
+
 std::vector<ProcedureEntry> Journal::procedure() const {
 	const std::lock_guard<std::mutex> hold(mutex_);
 	return procedure_;
@@ -258,7 +269,8 @@ void Journal::failed(std::string_view why) {
 	line(json{ { "r", "fail" }, { "why", std::string(why) } }.dump());
 }
 
-void Journal::opened(const Lab &lab, std::string_view why) {
+void Journal::opened(const Lab &lab, std::string_view why, std::string_view puzzle) {
+	(void)puzzle; // (Stage 1482: failing first)
 	json r{ { "r", "open" }, { "why", std::string(why) }, { "ticks", lab.ticks() }, { "save", lab.save() }, { "digest", lab.digest() } };
 	const std::lock_guard<std::mutex> hold(mutex_);
 	digested_at_ = lab.ticks();

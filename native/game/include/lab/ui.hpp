@@ -93,6 +93,31 @@ struct PuzzleView {
 	bool operator==(const PuzzleView &) const = default;
 };
 
+// (Stage 1482, GAME_SPEC §13.7 "A puzzle's report") a puzzle closed, once a visit: solved (every one of its bench's goals
+// met), or left (another experiment's lab placed while it was not solved in this visit). Counted over the session's visits
+struct PuzzleReport {
+	struct GoalLine {
+		std::string id, name;
+		bool met = false;
+		std::vector<std::string> readings; // each term's at the close, as its slot paints it ("now 18 mL"; "-": none read)
+		bool operator==(const GoalLine &) const = default;
+	};
+	std::string puzzle, title; // its id; its number and title
+	std::string closed; // "solved" or "left"
+	bool solved = false; // progress has it solved, now or before
+	std::vector<GoalLine> goals; // its bench's (the game's), in slot order
+	double bench_s = 0.0; // the lab's clock run while it was shown, every reset's lab added in
+	double screen_s = 0.0; // the player's: the screen's clock while it was shown
+	// from its journal (Journal::procedure_of): its steps (like ones in a row kept as one), those refused, the undos (an
+	// undo's verb: "restore"); -1 where the screen does not record
+	int steps = -1, refused = -1, undos = -1;
+	bool operator==(const PuzzleReport &) const = default;
+};
+// the report in words, as its card shows it and the screen says it
+std::string puzzle_report_text(const PuzzleReport &report);
+// as chem-play-report/1's "puzzles" holds it (JSON)
+std::string puzzle_report_json(const PuzzleReport &report);
+
 class Ui {
 public:
 	// a bench, or (Stage 71) a lab's save (chem-save/2 or an older /1, the debug panel's export) as it was saved
@@ -330,6 +355,12 @@ public:
 	bool puzzles(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read = {});
 	std::vector<SectionView> sections() const;
 	std::vector<PuzzleView> puzzle_list() const; // each puzzle in the journey's order, solved where chem-progress/1 has it
+	// (Stage 1482, §13.7 "A puzzle's report") each puzzle closed since the screen opened, oldest first; the card of the last
+	// stands over the bench (`puzzle-report`, `puzzle-report:close`) until closed
+	std::vector<PuzzleReport> puzzle_reports() const;
+	// (Stage 1482) the puzzle's own journal: the screen's journal's header and each run of records from a lab placed as its
+	// bench (an `open` naming it) to the next that is not (lab::journal_of); "" where none is recorded
+	std::string puzzle_journal(std::string_view id) const;
 	// (Stage 223, GAME_SPEC §13.7 How far to trust it) an experiment's trust page (lab/trust.hpp), from the data the
 	// catalogue's reader gave beside it (simplifications.json, sources.json, instruments.json); none, with why, where it
 	// has no such experiment or the reader had no simplifications.json. A row of the experiments' list has its button

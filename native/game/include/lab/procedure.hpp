@@ -29,6 +29,7 @@ struct ProcedureEntry {
 	bool ok = true;
 	std::string reason; // refused: why, in English
 	std::vector<Held> held;
+	std::string puzzle; // (Stage 1482) the puzzle whose bench it was done on ("": the free bench, an experiment)
 	bool operator==(const ProcedureEntry &) const = default;
 };
 
