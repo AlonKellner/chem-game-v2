@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1330.11 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1343.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3998,7 +3998,11 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
     heap as far as it has risen (`Item::Lift`, saved, not digested). Between two pictures of the lab (a run, a command:
     a frame's steps, the ideal lab brought to its real lab's clock) no more of it than SM1's reach, a pixel, over the
     depth it rises through as the bench's fit draws it (`glass::fit_px_per_cm`): a rise is never drawn at once (the
-    bath's over 27 pictures).
+    bath's over 27 pictures). (Stage 693, `docs/TDD_693_HEAP_BY_ITS_HEIGHT.md`; the inbox, request 153) Nor does a
+    picture move either heap's height, the floor's or the one afloat, by more than that pixel: each heap's height bounded
+    by its free cone's, h = (3 s² V / π)^(1/3) at its slope s, the steepest a heap's top rises with its bulk
+    (`contents::heap_passes`). A heap's last part leaves, and its first arrives, over as many pictures as its height
+    asks (the 110 g of ice of the tests: 90 pictures, 1.5 s at 1x).
 - **A sediment's strata coloured** (Stage 476, `docs/TDD_476_STRATA_COLOURS.md`; T-LIQ-20 part 2; the user's choices,
   2026-12-14: picture only, bands by height). Each deposit holds its own solids (`Item::Stratum::solids`, each
   species' volume; saved, not digested): what newly lies is made of what was held up; a solid that leaves (dissolved,

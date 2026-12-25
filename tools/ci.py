@@ -27,7 +27,7 @@
       joined to this run's (tools/gate_cache.py union): the train runs only what its pre-lands did not pass
   ci.py trains-first N
       (Stage 1013; smooth.yml, before its N walks) returns once no job of a train's gate waits for a runner, 10 minutes at
-      most; a gate's and a remote run's plan hold so by themselves (commit_gate.trains_first)
+      most; main's gate holds so by itself (commit_gate.trains_first); a session's asks wait on its Mac (Stage 1331)
   ci.py early-results SHA TREE DIR
       (Stage 1010; gate.yml on land/train-moved*, before the plan) a train's tip its records moved, pushed at once:
       its early run's finished shards' results (results-TREE-full-linux-K) into DIR, merged into this run's state
@@ -158,8 +158,10 @@ def parallel_of(tree, ref, n, train=None, held=None, due=None):
             print(f"ci: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", file=sys.stderr)
             return n
     main_gate = tree == "core" and ref == "refs/heads/main"
-    if api is not None:
+    if api is not None and ref == "refs/heads/main":
         commit_gate.trains_first(api, n)  # (Stage 1013)
+    elif api is not None:  # (Stage 1331) a branch's gate never sleeps on a runner: a session's ask waited on its Mac
+        print("ci: not held here for the trains: a session's ask waits on the Mac first, the conductor's does not wait (Stage 1331)", file=sys.stderr)
     k, why = commit_gate.share_now(n, api, own_run=os.environ.get("GITHUB_RUN_ID"),
                                    most=SANITIZER_YIELD if tree == "asan" else None, train=train, held=held,
                                    least=SANITIZER_YIELD if tree == "asan" else MAIN_LEAST if main_gate
