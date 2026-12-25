@@ -659,10 +659,11 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	// its space (on a booknote, the screen's: a press there pins its panel)
 	// (Stage 738) the pair's chips over everything: a point on one is theirs, not an open panel's under it (a person's way
 	// to the menu about an element near Supplies crossed its booknote, and the press went to the cabinet)
+	m.label_leave(x, y); // (Stage 1246)
 	float names_x = x, names_y = y; // (Stage 1254) the names' cards are the screen's (the keys' press at a panel's name: its point there)
 	m.from_panel(names_x, names_y);
 	m.names_pointer(names_x, names_y);
-	if (!((m.panel || m.hovering_chips()) && m.chip_at(x, y))) {
+	if (!((m.panel || m.hovering_chips()) && m.chip_at(x, y)) && !m.label_at(x, y)) {
 		m.booknotes_hover(x, y);
 		m.to_panel(x, y, true); // (Stage 1191: the right button's details, still held, cover nothing: what lies under them is the press's)
 	}
@@ -3137,6 +3138,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		return i >= 0 && m.wipe_rect(i, r) && centre(r);
 	}
 	if (what.substr(0, 6) == "label:") { // (Stage 1245) a vessel's HUD label: the screen's own, at no view
+		if (const std::optional<Rect> chip = m.ring_chip(what)) { // (Stage 1246)
+			return centre(*chip);
+		}
 		const Impl::HudLabel *l = m.hud_label(what);
 		return l != nullptr && centre(l->rect());
 	}

@@ -788,6 +788,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 	if (chips_shown()) {
 		paint_panel(); // (Stage 738: pinned, or the hovered pair's)
 	}
+	paint_label_ring(); // (Stage 1246)
 	if (pouring && chip_from_ml >= 0.0 && drag >= 0 && pour_over >= 0) {
 		// (Stage 738) a chip held: what has gone, counted as it goes
 		const Rect r = rect(pour_over);
