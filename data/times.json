@@ -13,14 +13,14 @@
 			"minutes": 4
 		},
 		"alum": {
-			"screen_s": 1784.5,
+			"screen_s": 1750.7,
 			"reading_s": 395.5,
 			"minutes": 36
 		},
 		"ammine": {
-			"screen_s": 654.5,
+			"screen_s": 640.7,
 			"reading_s": 588.0,
-			"minutes": 21
+			"minutes": 20
 		},
 		"antacid": {
 			"screen_s": 195.2,
@@ -48,9 +48,9 @@
 			"minutes": 2
 		},
 		"boiling": {
-			"screen_s": 292.1,
+			"screen_s": 255.8,
 			"reading_s": 161.5,
-			"minutes": 8
+			"minutes": 7
 		},
 		"boiling_point": {
 			"screen_s": 64.1,
@@ -108,7 +108,7 @@
 			"minutes": 6
 		},
 		"copper_cycle": {
-			"screen_s": 99.6,
+			"screen_s": 100.6,
 			"reading_s": 245.0,
 			"minutes": 6
 		},
@@ -138,9 +138,9 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1543.0,
+			"screen_s": 1445.5,
 			"reading_s": 181.0,
-			"minutes": 29
+			"minutes": 27
 		},
 		"effusion": {
 			"screen_s": 376.4,
@@ -203,7 +203,7 @@
 			"minutes": 12
 		},
 		"gravimetric": {
-			"screen_s": 452.7,
+			"screen_s": 445.2,
 			"reading_s": 295.0,
 			"minutes": 12
 		},
@@ -213,7 +213,7 @@
 			"minutes": 10
 		},
 		"heating_curve": {
-			"screen_s": 138.2,
+			"screen_s": 136.9,
 			"reading_s": 259.5,
 			"minutes": 7
 		},
@@ -228,9 +228,9 @@
 			"minutes": 6
 		},
 		"hydrogen_volume": {
-			"screen_s": 3438.7,
+			"screen_s": 3072.4,
 			"reading_s": 126.5,
-			"minutes": 59
+			"minutes": 53
 		},
 		"iodide_electrolysis": {
 			"screen_s": 88.8,
@@ -268,9 +268,9 @@
 			"minutes": 4
 		},
 		"magnesium_oxide": {
-			"screen_s": 380.2,
+			"screen_s": 735.2,
 			"reading_s": 215.0,
-			"minutes": 10
+			"minutes": 16
 		},
 		"manometer": {
 			"screen_s": 17.0,
@@ -283,7 +283,7 @@
 			"minutes": 6
 		},
 		"mixtures": {
-			"screen_s": 119.8,
+			"screen_s": 117.3,
 			"reading_s": 142.0,
 			"minutes": 4
 		},
@@ -313,7 +313,7 @@
 			"minutes": 2
 		},
 		"oxygen_chlorate": {
-			"screen_s": 220.3,
+			"screen_s": 215.3,
 			"reading_s": 277.5,
 			"minutes": 8
 		},
@@ -413,9 +413,9 @@
 			"minutes": 10
 		},
 		"solubility": {
-			"screen_s": 6303.7,
+			"screen_s": 6797.5,
 			"reading_s": 381.5,
-			"minutes": 111
+			"minutes": 120
 		},
 		"solution_heat": {
 			"screen_s": 93.4,
@@ -423,7 +423,7 @@
 			"minutes": 6
 		},
 		"specific_heat": {
-			"screen_s": 200.8,
+			"screen_s": 199.6,
 			"reading_s": 175.5,
 			"minutes": 6
 		},
@@ -468,12 +468,12 @@
 			"minutes": 4
 		},
 		"thermometer": {
-			"screen_s": 130.8,
+			"screen_s": 119.6,
 			"reading_s": 121.0,
 			"minutes": 4
 		},
 		"thermometer_ideal": {
-			"screen_s": 41.2,
+			"screen_s": 38.7,
 			"reading_s": 123.5,
 			"minutes": 3
 		},
@@ -493,7 +493,7 @@
 			"minutes": 2
 		},
 		"triiodide": {
-			"screen_s": 800.3,
+			"screen_s": 801.5,
 			"reading_s": 600.5,
 			"minutes": 23
 		},
@@ -513,7 +513,7 @@
 			"minutes": 6
 		},
 		"yield": {
-			"screen_s": 111.6,
+			"screen_s": 110.6,
 			"reading_s": 221.0,
 			"minutes": 6
 		}
