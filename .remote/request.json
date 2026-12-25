@@ -1,0 +1,18 @@
+{
+ "branch": "stage-1326",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "$(find . -name lab_tests -type f -perm -u+x | head -n 1) -s -tc=\"hand player: a thing behind an open side panel*,hand player: at a person*pins its panel*\" > $OUT/{item}.json 2>&1; true",
+ "items": [
+  "t"
+ ],
+ "kind": "cmd",
+ "made": 1798224641,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "$(find . -name lab_tests -type f -perm -u+x | head -n 1) -s -tc=\"hand player: a thing behind an open side panel*,hand pl",
+ "worktree": "stage-1326"
+}
