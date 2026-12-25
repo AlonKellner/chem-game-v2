@@ -21,7 +21,7 @@ A refused command rolls the lab back to its copy (`lab_commands.cpp`: `impl_ = s
 Other things checked:
 - **1041's lab-side changes** keep no address but the glassware table's, which is static.
 - **The Galerkin's shared `WeakForm`** is a pure function of its key, so a copy sharing it reads the same numbers.
-- **Not covered:** older lab memos from before 1041 were not audited here.
+- **The audit** (the Inbox's ask): every member of Simulation, World and Lab::Impl that holds a pointer, a function or a view into its own object. None lets a copy read its original. One was latent: `Lab::Impl::after_step`, a function bound to the original's command, which `copied()` left set. Today it is overwritten before its only call (`cmd_pour`), and it is now cleared in a copy as `journal` and `cost_clock` are. The shared `models` (insert-only, under a mutex) and `Supply::made` (read under `viewing`) are safe.
 
 ## Test
 
