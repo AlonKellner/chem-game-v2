@@ -160,14 +160,7 @@ const Divider &divider() {
 	return data().divider;
 }
 
-double foot(const glass::Vessel &v) {
-	// (kept for the shapes glass::find keeps: asked of every wall cut)
-	static thread_local std::map<const glass::Vessel *, double> kept;
-	if (glass::kept(&v)) {
-		if (const auto at = kept.find(&v); at != kept.end()) {
-			return at->second;
-		}
-	}
+double foot_made(const glass::Vessel &v) {
 	// up from the inside's lowest point in steps of a thousandth of its height, to where its radius rises less than it
 	// climbs (no higher than half its height)
 	const double step = 1e-3 * v.height, most = v.floor + 0.5 * (v.height - v.floor);
@@ -175,10 +168,24 @@ double foot(const glass::Vessel &v) {
 	while (y + step < most && v.radius_inside(y + step) - v.radius_inside(std::max(y, v.floor + 1e-6 * v.height)) > step) {
 		y += step;
 	}
-	if (glass::kept(&v)) {
-		kept.emplace(&v, y);
-	}
 	return y;
+}
+
+// (Stage 924) kept for the thread, for EVERY vessel it is asked of, exactly as rings_kept has kept a wall's rings since
+// Stage 570: the walk above is up to 500 steps, each asking the inside's radius twice, and every wall this lab cuts asks
+// for it. What this replaces kept the answer only where glass::kept said so, which is only glass::find's own shapes, so
+// specific_heat, whose vessels are not those, walked all 500 steps for every wall of every step -- and paid glass::kept
+// twice over besides, which takes a lock and scans every vessel ever made whenever its 64 slots miss. That came to 3.36
+// times its recorded work at 100x, and this is what brings it back under.
+// Keyed on the vessel's address, which is rings_kept's own contract and not a new one: this file already keeps a whole
+// vector of rings per vessel that way, and rings are the more consequential of the two by far. I tried keying it on the
+// inside's chain instead, as Vessel::widest does, to be safe against an address freed and handed out again -- it made
+// twelve experiments dearer, not one cheaper, because a chain compared against 32 kept chains on every wall cut costs
+// more than the walk it saves. widest can afford that; a wall cut cannot.
+double foot(const glass::Vessel &v) {
+	static thread_local std::map<const glass::Vessel *, double> kept;
+	const auto at = kept.find(&v);
+	return at != kept.end() ? at->second : kept.emplace(&v, foot_made(v)).first->second;
 }
 
 const Membrane *membrane(std::string_view id) {

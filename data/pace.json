@@ -56,64 +56,76 @@
 			},
 			"parts": [
 				{
-					"all_steps": 5805,
-					"most_steps": 233,
-					"samples": 90,
+					"all_steps": 6047,
+					"most_steps": 234,
+					"samples": 94,
 					"work_all": 97848915270,
 					"work_most": 4159117536,
 					"x100": {
-						"all_steps": 1619,
-						"most_steps": 215,
-						"samples": 90,
+						"all_steps": 1715,
+						"most_steps": 216,
+						"samples": 94,
 						"work_all": 24968340781,
 						"work_most": 3601954831
 					},
-					"points": "672fbfd41471a76e20ea1945d9ab2ed1954b"
+					"points": "54af7221d999e3146da82f42a21286a78b91"
 				},
 				{
-					"all_steps": 4203,
-					"most_steps": 63,
-					"samples": 70,
+					"all_steps": 4020,
+					"most_steps": 60,
+					"samples": 67,
 					"work_all": 71886981473,
 					"work_most": 1181478520,
 					"x100": {
-						"all_steps": 769,
-						"most_steps": 16,
-						"samples": 70,
+						"all_steps": 723,
+						"most_steps": 15,
+						"samples": 67,
 						"work_all": 13100999651,
 						"work_most": 273853658
 					},
-					"points": "672fbfd41471a76e20ea1945d9ab2ed1954b"
+					"points": "54af7221d999e3146da82f42a21286a78b91"
 				},
 				{
-					"all_steps": 4080,
+					"all_steps": 3840,
 					"most_steps": 60,
-					"samples": 68,
-					"work_all": 64867034730,
+					"samples": 64,
+					"work_all": 63376003351,
 					"work_most": 967885047,
 					"x100": {
-						"all_steps": 668,
-						"most_steps": 10,
-						"samples": 68,
-						"work_all": 11394779953,
+						"all_steps": 640,
+						"most_steps": 11,
+						"samples": 64,
+						"work_all": 11291537909,
 						"work_most": 174505273
 					},
-					"points": "672fbfd41471a76e20ea1945d9ab2ed1954b"
+					"points": "54af7221d999e3146da82f42a21286a78b91"
 				},
 				{
-					"all_steps": 5778,
+					"all_steps": 5913,
 					"most_steps": 159,
-					"samples": 91,
-					"work_all": 128756189427,
+					"samples": 87,
+					"work_all": 124224725914,
 					"work_most": 4404879844,
 					"x100": {
 						"all_steps": 1368,
 						"most_steps": 155,
-						"samples": 91,
+						"samples": 87,
 						"work_all": 33608432840,
 						"work_most": 4285154889
 					},
-					"points": "672fbfd41471a76e20ea1945d9ab2ed1954b"
+					"points": "54af7221d999e3146da82f42a21286a78b91",
+					"owed": {
+						"why": "since Stage 924; Pack's 1345 (the film solve, landing with 773) and Stage 1387 (the floor ring's cost: a vessel's wall knots solved in fewer rounds) owe the fix, per q1398",
+						"most_steps": 279,
+						"work_all": 124224725914,
+						"work_most": 7421117447,
+						"x100": {
+							"all_steps": 1755,
+							"most_steps": 279,
+							"work_all": 36198477491,
+							"work_most": 7422243451
+						}
+					}
 				}
 			]
 		},
@@ -219,14 +231,14 @@
 			"most_steps": 63,
 			"samples": 9,
 			"worst": 307.6,
-			"work_all": 1404005830,
-			"work_most": 197627459,
+			"work_all": 1224176569,
+			"work_most": 184855648,
 			"x100": {
 				"all_steps": 120,
 				"most_steps": 17,
 				"samples": 9,
 				"worst": 1536.6,
-				"work_all": 266161636,
+				"work_all": 255239990,
 				"work_most": 37004324
 			}
 		},
@@ -251,15 +263,15 @@
 			"most_steps": 63,
 			"samples": 9,
 			"worst": 2096.4,
-			"work_all": 507290948,
-			"work_most": 65582361,
+			"work_all": 464122758,
+			"work_most": 59988021,
 			"x100": {
 				"all_steps": 106,
 				"most_steps": 12,
 				"samples": 9,
 				"worst": 10787.5,
-				"work_all": 84447659,
-				"work_most": 11127386
+				"work_all": 81289848,
+				"work_most": 10829970
 			}
 		},
 		"buffer": {
@@ -363,14 +375,14 @@
 			"most_steps": 655,
 			"samples": 15,
 			"worst": 66.2,
-			"work_all": 11343766812,
+			"work_all": 10294380972,
 			"work_most": 1348463403,
 			"x100": {
 				"all_steps": 4457,
 				"most_steps": 655,
 				"samples": 15,
 				"worst": 66.5,
-				"work_all": 9768819349,
+				"work_all": 8818111851,
 				"work_most": 1287778976
 			}
 		},
@@ -411,15 +423,15 @@
 			"most_steps": 663,
 			"samples": 21,
 			"worst": 17.8,
-			"work_all": 27938274667,
-			"work_most": 5107584908,
+			"work_all": 25406425074,
+			"work_most": 4101360905,
 			"x100": {
 				"all_steps": 2233,
 				"most_steps": 665,
 				"samples": 21,
 				"worst": 19.1,
-				"work_all": 19375164455,
-				"work_most": 4955295461
+				"work_all": 17692387305,
+				"work_most": 3842376987
 			}
 		},
 		"crystal_violet": {
@@ -507,7 +519,7 @@
 			"most_steps": 271,
 			"samples": 50,
 			"worst": 71.1,
-			"work_all": 19375085035,
+			"work_all": 18848383115,
 			"work_most": 1300171736,
 			"x100": {
 				"all_steps": 1740,
@@ -556,14 +568,14 @@
 			"samples": 16,
 			"worst": 6.3,
 			"work_all": 99220003538,
-			"work_most": 16039236765,
+			"work_most": 15987326510,
 			"x100": {
 				"all_steps": 4820,
 				"most_steps": 670,
 				"samples": 16,
 				"worst": 6.6,
 				"work_all": 86961030434,
-				"work_most": 15443623187
+				"work_most": 15400459224
 			}
 		},
 		"entropy": {
@@ -571,14 +583,14 @@
 			"most_steps": 477,
 			"samples": 51,
 			"worst": 25.1,
-			"work_all": 36963758420,
+			"work_all": 34962298650,
 			"work_most": 4007163586,
 			"x100": {
 				"all_steps": 2926,
 				"most_steps": 477,
 				"samples": 51,
 				"worst": 28.3,
-				"work_all": 19669308622,
+				"work_all": 16955779958,
 				"work_most": 3850873977
 			}
 		},
@@ -587,15 +599,15 @@
 			"most_steps": 66,
 			"samples": 272,
 			"worst": 9.8,
-			"work_all": 2516466154001,
-			"work_most": 10470669911,
+			"work_all": 65242504384,
+			"work_most": 523316643,
 			"x100": {
 				"all_steps": 1816,
 				"most_steps": 38,
 				"samples": 272,
 				"worst": 58.0,
-				"work_all": 268634108754,
-				"work_most": 1912417626
+				"work_all": 7228607255,
+				"work_most": 127740423
 			}
 		},
 		"extraction": {
@@ -667,7 +679,7 @@
 			"most_steps": 421,
 			"samples": 22,
 			"worst": 43.5,
-			"work_all": 18492628996,
+			"work_all": 18142245307,
 			"work_most": 2125740961,
 			"x100": {
 				"all_steps": 2482,
@@ -683,8 +695,8 @@
 			"most_steps": 109,
 			"samples": 5,
 			"worst": 132.7,
-			"work_all": 2874374448,
-			"work_most": 803418471,
+			"work_all": 2853694671,
+			"work_most": 802811356,
 			"x100": {
 				"all_steps": 323,
 				"most_steps": 100,
@@ -788,6 +800,13 @@
 				"worst": 454.4,
 				"work_all": 1355287289,
 				"work_most": 318684148
+			},
+			"owed": {
+				"why": "since Stage 924; Pack's 1345 (the film solve) and Stage 1387 (the floor ring's cost: a vessel's wall knots solved in fewer rounds) owe the fix, per q1398 and q1449",
+				"x100": {
+					"work_all": 1650373818,
+					"work_most": 404510275
+				}
 			}
 		},
 		"hydrogen_volume": {
@@ -795,14 +814,14 @@
 			"most_steps": 288,
 			"samples": 62,
 			"worst": 107.3,
-			"work_all": 16732170224,
+			"work_all": 15632947321,
 			"work_most": 872632540,
 			"x100": {
 				"all_steps": 1428,
 				"most_steps": 288,
 				"samples": 62,
 				"worst": 124.1,
-				"work_all": 4402621642,
+				"work_all": 4276259529,
 				"work_most": 800130851
 			}
 		},
@@ -843,15 +862,15 @@
 			"most_steps": 70,
 			"samples": 88,
 			"worst": 10.1,
-			"work_all": 769249555460,
-			"work_most": 9917466462,
+			"work_all": 67828508333,
+			"work_most": 1096638059,
 			"x100": {
 				"all_steps": 773,
 				"most_steps": 39,
 				"samples": 88,
 				"worst": 61.3,
-				"work_all": 90912494116,
-				"work_most": 2074043482
+				"work_all": 9305416863,
+				"work_most": 380269222
 			}
 		},
 		"job": {
@@ -924,22 +943,13 @@
 			"x100": {
 				"samples": 63,
 				"worst": 76.6,
-				"work_all": 11054654553,
-				"work_most": 1733838699,
+				"work_all": 10528912357,
+				"work_most": 1659618980,
 				"all_steps": 3805,
 				"most_steps": 555
 			},
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 16539618368,
-				"work_most": 1220598744,
-				"x100": {
-					"work_all": 8685052607,
-					"work_most": 1137369968
-				}
-			},
-			"work_all": 29903752210,
-			"work_most": 1817676042,
+			"work_all": 27961362286,
+			"work_most": 1743160537,
 			"work_why": "Stage 924: the floors take the flame, the crucible's carbon dioxide and hydroxide held step by step (the user, inbox request 695; owed to Mishap's cost stage)",
 			"all_steps": 6336,
 			"most_steps": 555
@@ -998,14 +1008,14 @@
 			"most_steps": 452,
 			"samples": 6,
 			"worst": 49.8,
-			"work_all": 6003754855,
+			"work_all": 5842456861,
 			"work_most": 2165536403,
 			"x100": {
 				"all_steps": 1156,
 				"most_steps": 452,
 				"samples": 6,
 				"worst": 52.1,
-				"work_all": 5129404205,
+				"work_all": 4844997142,
 				"work_most": 2072976983
 			}
 		},
@@ -1021,7 +1031,7 @@
 				"most_steps": 14,
 				"samples": 6,
 				"worst": 4997.0,
-				"work_all": 137982348,
+				"work_all": 137282749,
 				"work_most": 24722457
 			}
 		},
@@ -1062,15 +1072,15 @@
 			"most_steps": 66,
 			"samples": 4,
 			"worst": 188.7,
-			"work_all": 2064877546,
-			"work_most": 731931849,
+			"work_all": 1907651512,
+			"work_most": 675041066,
 			"x100": {
 				"all_steps": 51,
 				"most_steps": 15,
 				"samples": 4,
 				"worst": 634.8,
-				"work_all": 361473110,
-				"work_most": 137898284
+				"work_all": 333935218,
+				"work_most": 130875898
 			}
 		},
 		"oxygen_chlorate": {
@@ -1078,7 +1088,7 @@
 			"most_steps": 247,
 			"samples": 109,
 			"worst": 218.1,
-			"work_all": 16052558378,
+			"work_all": 15746574654,
 			"work_most": 464673893,
 			"x100": {
 				"all_steps": 1319,
@@ -1087,6 +1097,17 @@
 				"worst": 274.7,
 				"work_all": 2731022507,
 				"work_most": 412889915
+			},
+			"owed": {
+				"why": "since Stage 924; Pack's 1345 (the film solve) and Stage 1387 (the floor ring's cost: a vessel's wall knots solved in fewer rounds) owe the fix, per q1398 and q1449",
+				"most_steps": 319,
+				"work_all": 15746574654,
+				"work_most": 618568636,
+				"x100": {
+					"most_steps": 318,
+					"work_all": 2986778157,
+					"work_most": 577118966
+				}
 			}
 		},
 		"partial_molar_volume": {
@@ -1142,15 +1163,15 @@
 			"most_steps": 156,
 			"samples": 9,
 			"worst": 161.6,
-			"work_all": 2614685078,
-			"work_most": 629775521,
+			"work_all": 2022950654,
+			"work_most": 423437496,
 			"x100": {
 				"all_steps": 436,
 				"most_steps": 144,
 				"samples": 9,
 				"worst": 159.2,
-				"work_all": 1430070955,
-				"work_most": 524054719
+				"work_all": 851139815,
+				"work_most": 316417809
 			}
 		},
 		"qualitative": {
@@ -1215,6 +1236,13 @@
 				"worst": 208.5,
 				"work_all": 5746093221,
 				"work_most": 357139187
+			},
+			"owed": {
+				"why": "since Stage 924; Pack's 1345 (the film solve) and Stage 1387 (the floor ring's cost: a vessel's wall knots solved in fewer rounds) owe the fix, per q1398 and q1449",
+				"x100": {
+					"work_all": 7397607773,
+					"work_most": 461003935
+				}
 			}
 		},
 		"redox_titration": {
@@ -1254,14 +1282,14 @@
 			"most_steps": 63,
 			"samples": 56,
 			"worst": 473.0,
-			"work_all": 7223272669,
-			"work_most": 139191196,
+			"work_all": 6530715328,
+			"work_most": 128171955,
 			"x100": {
 				"all_steps": 360,
 				"most_steps": 12,
 				"samples": 56,
 				"worst": 2379.9,
-				"work_all": 789182424,
+				"work_all": 738332215,
 				"work_most": 21940230
 			}
 		},
@@ -1303,15 +1331,15 @@
 			"most_steps": 88,
 			"samples": 11,
 			"worst": 154.2,
-			"work_all": 4229630067,
-			"work_most": 580615557,
+			"work_all": 3813491602,
+			"work_most": 502311891,
 			"x100": {
 				"all_steps": 451,
 				"most_steps": 72,
 				"samples": 11,
 				"worst": 235.6,
-				"work_all": 2091012849,
-				"work_most": 400363808
+				"work_all": 1780713755,
+				"work_most": 322858367
 			}
 		},
 		"separating_funnel": {
@@ -1385,14 +1413,14 @@
 			"samples": 15,
 			"worst": 5.9,
 			"work_all": 102418049018,
-			"work_most": 16811008536,
+			"work_most": 16552953426,
 			"x100": {
 				"all_steps": 4842,
 				"most_steps": 702,
 				"samples": 15,
 				"worst": 6.2,
-				"work_all": 89874693388,
-				"work_most": 16261930038
+				"work_all": 89856781636,
+				"work_most": 16022046309
 			}
 		},
 		"solubility": {
@@ -1492,16 +1520,13 @@
 			"work_why": "Stage 692: raised to its figures under the inbox pace authority (q973, q1053, 2026-12-24): 692 mends T2 on a wet wall, its cost the 32 wall knots solved in the step; owed to Stage 1049, whose one wall shape replaces them",
 			"owed": {
 				"why": "Stage 693's rise above Stage 712's record, accepted under the inbox pace authority (q1161, 2026-12-24): a pour of all ends when its last is given, so the warm emptied cylinder dews as it cools; owed to Stage 1049 (Wall's wall shape), which brings it back under the record; its steps too (q1333, 2026-12-25), typed over the caps by hand until Stage 1361: the dew on the warm emptied cylinder at step 7 (The thermometer catching up) adds steps: 1327 in all and 104 at most, under q1161's 1431 and 156; at 100x 557 in all and 93 at most against Stage 712's 293 and 22; a debt owed to Stage 1049 under q1161, accepted by the inbox (q1333). 1049's TDD must list these 100x step ceilings among what it brings back.",
-				"work_all": 11231322594,
-				"work_most": 712968360,
+				"most_steps": 104,
 				"x100": {
+					"all_steps": 553,
+					"most_steps": 93,
 					"work_all": 4146511890,
-					"work_most": 623186584,
-					"all_steps": 557,
-					"most_steps": 93
-				},
-				"all_steps": 1327,
-				"most_steps": 104
+					"work_most": 623186584
+				}
 			}
 		},
 		"spectra": {
@@ -1514,26 +1539,26 @@
 				"most_steps": 12,
 				"samples": 9,
 				"worst": 26487.2,
-				"work_all": 21641041,
-				"work_most": 2412753
+				"work_all": 16464258,
+				"work_most": 1842576
 			},
-			"work_all": 153496493,
-			"work_most": 20423906
+			"work_all": 98133276,
+			"work_most": 15641578
 		},
 		"spin_a_solution": {
 			"all_steps": 6888,
 			"most_steps": 66,
 			"samples": 114,
 			"worst": 11.7,
-			"work_all": 785218759538,
-			"work_most": 7822277047,
+			"work_all": 23356508190,
+			"work_most": 425012258,
 			"x100": {
 				"all_steps": 762,
 				"most_steps": 15,
 				"samples": 114,
 				"worst": 96.6,
-				"work_all": 84402013762,
-				"work_most": 839863239
+				"work_all": 3626185293,
+				"work_most": 151959958
 			}
 		},
 		"spin_law": {
@@ -1558,15 +1583,15 @@
 			"most_steps": 154,
 			"samples": 9,
 			"worst": 152.5,
-			"work_all": 4244122862,
-			"work_most": 756675389,
+			"work_all": 3572475531,
+			"work_most": 547823183,
 			"x100": {
 				"all_steps": 551,
 				"most_steps": 146,
 				"samples": 9,
 				"worst": 156.8,
-				"work_all": 2517877743,
-				"work_most": 639765731
+				"work_all": 1799251726,
+				"work_most": 425183512
 			}
 		},
 		"standard_addition": {
@@ -1591,14 +1616,14 @@
 			"samples": 22,
 			"worst": 137.2,
 			"work_all": 10095151719,
-			"work_most": 597191073,
+			"work_most": 562042391,
 			"x100": {
 				"all_steps": 346,
 				"most_steps": 54,
 				"samples": 22,
 				"worst": 298.5,
-				"work_all": 1961985192,
-				"work_most": 280608893
+				"work_all": 1876914216,
+				"work_most": 236189873
 			}
 		},
 		"sulfate": {
@@ -1720,14 +1745,14 @@
 			"samples": 49,
 			"worst": 0.6,
 			"work_all": 366793063178,
-			"work_most": 187383794578,
+			"work_most": 186504835682,
 			"x100": {
 				"all_steps": 4005,
 				"most_steps": 673,
 				"samples": 49,
 				"worst": 0.6,
 				"work_all": 305183466032,
-				"work_most": 186599617485
+				"work_most": 185749057142
 			}
 		},
 		"vacuum": {
@@ -1735,14 +1760,14 @@
 			"most_steps": 63,
 			"samples": 70,
 			"worst": 279.3,
-			"work_all": 12495760052,
+			"work_all": 12337726483,
 			"work_most": 340681343,
 			"x100": {
 				"all_steps": 656,
 				"most_steps": 23,
 				"samples": 70,
 				"worst": 667.8,
-				"work_all": 2361144539,
+				"work_all": 2356685516,
 				"work_most": 110145654
 			}
 		},
@@ -1751,15 +1776,15 @@
 			"most_steps": 64,
 			"samples": 43,
 			"worst": 388.1,
-			"work_all": 7427152991,
-			"work_most": 209424359,
+			"work_all": 7009031102,
+			"work_most": 194494900,
 			"x100": {
 				"all_steps": 385,
 				"most_steps": 22,
 				"samples": 43,
 				"worst": 2096.8,
-				"work_all": 1330299644,
-				"work_most": 50449299
+				"work_all": 1260989792,
+				"work_most": 46548728
 			}
 		},
 		"vinegar": {
