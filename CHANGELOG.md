@@ -165,6 +165,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1407.3 (2026-12-25, Stage 1292; the later puzzle benches wear typed labels, and a wrong guess says what the vessel held at the start)
+
+- `docs/TDD_1292_LABEL_FOLLOW_UP.md`; R-LESSON-2. A solved mystery's "it held ..." gives what the vessel held when the
+  bench was opened. A mystery label on a bench that is not secret is warned of. Puzzles 6, 7, 8 and 10 to 14 wear typed
+  labels.
+
 ## 0.1407.2 (2026-12-24, Stage 1247; the puzzles' benches wear typed labels)
 
 - Puzzles 1, 2, 3, 5 and 22 wear Stage 1245's typed labels: a cup that is only a place wears a marker ("A") and its goal's own
