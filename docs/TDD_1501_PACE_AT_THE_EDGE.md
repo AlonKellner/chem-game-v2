@@ -56,3 +56,10 @@ No reading of the lab moves. `data/pace.json` gains text only (`paid.why`), no n
 - No threshold tuning: 3 % is the inbox's figure.
 - Parts' rows (`bench/verify/parts.json`) gain `paid` as their debts are paid from now on (`lowered_row` is theirs too), with no
   backfill from history.
+
+## Run
+
+`make pace-hold ONLY='rates magnesium_oxide fizz boyle'` on main's 5e6c02225 plus this stage, on this Mac:
+`!! pace: rates: at 100x's cap: work_most 0.45 G instructions, 1.26 of the record's 0.36 G ...; last owed by Stage 591`
+(q1523's miss, main's own, its owner now named); `magnesium_oxide` known, owed since Stage 591; none of the four at the
+edge (`check_pace: edge {}`).
