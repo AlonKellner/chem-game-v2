@@ -1,0 +1,13 @@
+{
+ "branch": "stage-890",
+ "kind": "check",
+ "lsf": "*test_crucible_lab.cpp,*test_mouth_turned.cpp,*test_shimmer_pool.cpp,*test_first_year_oxygen_chlorate.cpp,*test_trust.cpp",
+ "made": 1798207281,
+ "os_split": {
+  "linux": null
+ },
+ "tc": "*(Stage 830)*,*(Stage 890)*,*(Stage 721)*",
+ "version": 1,
+ "what": "check tc=*(Stage 830)*,*(Stage 890)*,*(Stage 721)* lsf=*test_crucible_lab.cpp,*test_mouth_turned.cpp,*test_shimmer_pool.cpp,*test_first_year_oxygen_chlorate.cpp,*test_trust.cpp",
+ "worktree": "stage-890"
+}
