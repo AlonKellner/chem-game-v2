@@ -776,6 +776,7 @@ private:
 	void drain_liquids();
 	void held_up(CellId layer, std::span<const SpeciesAmount> amounts, double m3); // (Stage 569) a shut vessel's liquid leaving: what its fall does against the vessel's pressure
 	void exchange_gases();
+	void settle_layers(); // (Stage 753) each gas's layer as the step ends: what came over it, what went, its mixing
 	template <typename Rate>
 	std::vector<double> burned_in(const Edge &e, const CellState &a, const CellState &b, double na, double nb, const Rate &rate_of) const; // (Stage 507) // (Stage 50) each gas down its mole fraction along an edge that exchanges it
 	// (Stage 425, GAME_SPEC §11 "Deposits") each gas of a reaction that deposits on walls, down its fraction's difference
