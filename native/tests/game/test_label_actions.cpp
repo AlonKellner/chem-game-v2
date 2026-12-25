@@ -315,3 +315,54 @@ TEST_CASE("label actions: at a person's pace the cursor carried to a goal label 
 	CHECK(worn(*ui).at("label:other:own").value == "your label: \"acid? no\"");
 	CHECK(ui->draw().text.find("acid? no") != std::string::npos);
 }
+
+TEST_CASE("label actions: a mystery poured away before the bench is solved still says what its cup held at the start, saved and loaded too (Stage 1292)") {
+	const json mystery = { { "type", "mystery" }, { "text", "sugar water" }, { "right", false } };
+	json c = cup("cup", 20, json::array({ mystery }));
+	c["contents"]["sodium_chloride"] = { { "g", 2 } };
+	json fuller = goal("other", 3);
+	fuller["terms"][0]["value"] = 30; // (more water than it starts with: met only once poured)
+	auto ui = screen(bench(json::array({ c, cup("other", 26) }), json::array({ fuller }), true));
+	lab::Lab &l = ui->lab();
+	std::string why;
+	frames(*ui, 260);
+	REQUIRE_FALSE(l.view().solved);
+	REQUIRE_MESSAGE(l.command(R"({"do": "pour", "from": "cup", "to": "other", "all": true})", why), why);
+	frames(*ui, 900);
+	REQUIRE(l.view().solved);
+	REQUIRE(l.view().items[0].liquid_ml < 1.0);
+	const std::string held = worn(*ui)["label:cup:mystery"].value;
+	CHECK(held.rfind("guess, wrong: \"sugar water\"; it held ", 0) == 0);
+	CHECK(held.find("H2O(l)  20.0000 g") != std::string::npos);
+	CHECK(held.find("NaCl(s)  2.0000 g") != std::string::npos);
+	CHECK(held.find("O2") == std::string::npos); // (no air: what the bench put in it)
+	const std::string saved = l.save();
+	auto again = lab::Lab::load(saved, why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(again->save() == saved);
+	const auto before = l.view().items[0].started, after = again->view().items[0].started;
+	REQUIRE(before.size() == 2);
+	REQUIRE(after.size() == before.size());
+	for (size_t k = 0; k < before.size(); ++k) {
+		CHECK(after[k].species == before[k].species);
+		CHECK(after[k].g == before[k].g);
+	}
+	CHECK(again->view().items[1].started.empty()); // (no mystery: nothing kept)
+}
+
+TEST_CASE("label actions: a mystery on a bench that is not secret is warned of by its item, and the bench opens (Stage 1292)") {
+	const json mystery = { { "type", "mystery" }, { "text", "water" }, { "right", true } };
+	for (const bool secret : { false, true }) {
+		CAPTURE(secret);
+		auto ui = screen(bench(json::array({ cup("jar", 20, json::array({ mystery })) }), json::array({ goal("jar", 3) }), secret));
+		size_t warned = 0;
+		for (const lab::Notice &n : ui->lab().view().notices) {
+			if (n.level == lab::Notice::Warning && n.item == "jar" && n.says.find("mystery label") != std::string::npos) {
+				CHECK(n.says.find("jar") != std::string::npos);
+				CHECK(n.says.find("not secret") != std::string::npos);
+				++warned;
+			}
+		}
+		CHECK(warned == (secret ? 0u : 1u));
+	}
+}

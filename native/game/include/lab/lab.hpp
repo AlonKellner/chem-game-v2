@@ -112,6 +112,14 @@ struct VesselLabel {
 	bool operator==(const VesselLabel &) const = default;
 };
 
+// (Stage 1292, GAME_SPEC §13.10) a species a vessel held as its bench was opened: kept where it wears a mystery label,
+// whose answer tells it
+struct StartedSubstance {
+	std::string species;
+	double mol = 0.0;
+	bool operator==(const StartedSubstance &) const = default;
+};
+
 struct ItemView {
 	std::string id;
 	std::string kind; // vessel, balloon, burner, tray, stopper, viewer (Stage 42), thermal (Stage 48), balance (Stage 50); a signal part: timer, monitor, alarm
@@ -558,6 +566,9 @@ struct ItemView {
 	std::string label;
 	std::string second_label; // (Stage 1170) the player's own, on any vessel
 	std::vector<VesselLabel> labels; // (Stage 1245) its declared labels, in order
+	// (Stage 1292) what it held as the bench was opened, its species, formulas, phases, moles and masses; empty but for a
+	// vessel with a mystery label
+	std::vector<SubstanceView> started;
 	std::optional<double> read_c, read_ph, read_ml, read_kpa; // (read_kpa: its gauge, Stage 54)
 	double read_lag_k = 0.0; // (Stage 111) how far its thermometer still lags what it follows, K (by the truth: none)
 	std::optional<double> read_us_cm; // its conductivity meter's (Stage 65)
