@@ -6,7 +6,9 @@
   King 1998's five routes, in minutes above pH 8 and hardly at all in acid. Within a factor of 3 at five of six measured points.
 - Known wrong: iron(II) at pH 7 in water with no carbonate goes 8 times too slowly.
 - A gas dissolved in a cell where nothing can use it no longer shortens the step.
-- `activity_series`'s iron(II) sulfate reads 0.03 of a pH lower, by a trace of rust; every other reading within its resolution.
+- 129 readings in eight experiments pass their resolution, none of a report's: most in `henry` (its flask 791 to 741 kPa, the air's oxygen dissolving)
+  and `triiodide`; `activity_series`'s iron(II) sulfate reads 0.03 of a pH lower, by a trace of rust.
+- Known wrong: in a film dried to the edge of the activity model's range iron(II) rusts at about half its rate.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
