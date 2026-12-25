@@ -173,7 +173,7 @@ TEST_CASE("mix tips whole: the text player cannot tip one named solid out of a m
 	const int before = t.actions();
 	const std::string refused = t.act("click panel:tip:pink_rock_salt");
 	CHECK(t.actions() == before); // nothing done
-	CHECK_MESSAGE(has(refused, "a hand cannot pick one solid out of a mix: tip the solid"), refused);
+	CHECK_MESSAGE(has(refused, "a mix goes as a mix, every solid in its share"), refused);
 	CHECK(lab::grams(item(t.ui(), "powder"), "pink_rock_salt") > 5.9);
 	took("click panel:tip:solid");
 	CHECK(lab::grams(item(t.ui(), "funnel"), "pink_rock_salt") == doctest::Approx(6.0).epsilon(1e-6));

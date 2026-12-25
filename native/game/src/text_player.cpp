@@ -151,7 +151,7 @@ bool TextPlayer::point(std::string_view name, float &x, float &y, std::string &w
 	}
 	if (!there && name.substr(0, 10) == "panel:tip:" && name != "panel:tip:solid" && find(tree, "panel:tip:solid") != nullptr) {
 		// (Stage 1511) one solid named out of a mixed heap
-		why = "\"" + std::string(name) + "\": a hand cannot pick one solid out of a mix: tip the solid (panel:tip:solid).";
+		why = "\"" + std::string(name) + "\": tip the solid (panel:tip:solid): a mix goes as a mix, every solid in its share.";
 		return false;
 	}
 	if (!there || !ui_->locate(name, x, y) || !std::isfinite(x) || !std::isfinite(y) || x < 0.0f || y < 0.0f || x > 1920.0f || y > 1080.0f) {

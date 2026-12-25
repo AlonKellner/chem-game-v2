@@ -18,7 +18,7 @@ makes it a mix, or tipping the heap by name would leave the trace behind, a sepa
 - The pour panel's press (`ui_press.cpp`): `tip:solid` sends `tip` with no `species` on every bench (the lab's own: the
   solids in proportion to their masses, Stage 50). Before, only by instruments or on a secret bench.
 - The text player (`text_player.cpp`): `click panel:tip:<species>` where the panel offers `panel:tip:solid` is refused:
-  "a hand cannot pick one solid out of a mix: tip the solid (panel:tip:solid)".
+  "tip the solid (panel:tip:solid): a mix goes as a mix, every solid in its share" (Screen's wording: what happens, not what cannot).
 - Every other player's route reads the same chips, so it closes with them: the keys and the element tree (`ui_names.cpp`),
   `Ui::locate`/`press` and the C API's `cg_ui_locate`, the hand player and `chem_tool play`, the plays. The lab's `tip ...
   species` command is unchanged; no player's route reaches it but through a chip.
