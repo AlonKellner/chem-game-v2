@@ -124,6 +124,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1383.0 (2026-12-25, Stage 1383; one rate limit of GitHub's is one wait)
+
+- `docs/TDD_1383_ONE_LIMIT_ONE_WAIT.md`. Tooling only. A limit met six times in 73 s no longer keeps every session waiting 15
+  minutes. A text with line breaks given to make (`make ask QUESTION=...`) reaches its tool whole.
+
 ## 0.1379.1 (2026-12-25, Stage 1357; a boiling two-layer beaker's front widens, its bubbles drawn to its surface)
 
 - A boil's bubbles blend a layered beaker's layers but no longer make its front a sharp step again each step: the front

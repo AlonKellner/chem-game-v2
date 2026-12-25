@@ -1770,6 +1770,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1343, `docs/TDD_1343_A_ROW_EACH.md`) `tools/errors.py`: a row for each request the Inbox has not looked at
 - (Stage 1360, `docs/TDD_1360_JUDGED_BY_ITS_TIME.md`) `land/main_known.json` keeps what main mended for a day (`mended`): a gate that
   began before is judged by it (`tools/train.py` `own_gate`, `tools/errors.py`)
+- (Stage 1383, `docs/TDD_1383_ONE_LIMIT_ONE_WAIT.md`) a rate limit met again in its own wait doesn't double the wait, and an
+  answer ends it within a minute (`tools/ci.py` `gh`)
 - (Stage 1318, `docs/TDD_1318_ONE_TRAIN_A_BRANCH.md`) `tools/train.py`'s `newer_entries`: a stacked train leaves the branches written in another
   conductor's lane locks
 - (Stage 626, `docs/TDD_626_ONE_CI_READER.md`) `tools/ci.py`'s `gh()` is the one reader every tool here asks GitHub through: reads cached for every session (`ci_reads/`, `CI_READS_TTL_S`), a rate limit a backoff all keep, the conductor (`CI_PRIORITY`) asked first; `ci.py reads` / `make ci-reads` its census; `no_github()` keeps self-tests off GitHub.
