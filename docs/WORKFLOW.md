@@ -473,7 +473,9 @@ nor is replaced by it.
   (what a land before 292 left), and a pre-land tree whose stage landed (its state, else its tree's branch, else its
   name). It never touches the train's tree, the verifier's, one outside `.claude/worktrees/` (a session's scratch:
   "elsewhere"), or one made or moved in the last three hours that is not a landed stage's ("fresh": a session's new
-  tree from main, a comparison's base); `list` says each. **A worktree on old shared tools is told**: at every make on
+  tree from main, a comparison's base); `list` says each. (Stage 1297) **`tools/worktrees.py clear`** says, and with `--yes`
+  clears, the build output (`native/build*`, what git ignores there) of trees not landed that nobody has touched for a day; the
+  tree, its branch and its work stay. **A worktree on old shared tools is told**: at every make on
   a branch, main's changes to the tools every worktree shares a state with (`slots.py`, `land.py`, `train.py`,
   `gate_queue.sh`, `gate_cache.py`, `verify_main.py`, `gpu_snapshot.py`, `worktrees.py`), an hour after the first:
   `!! the shared tools on main changed since this branch's (...): merge main`.
@@ -1345,7 +1347,9 @@ estimators' records still wait for `APPROVED=1`.
   a side from before Stage 147 is held line by line, as below.
 
 - (Stage 118) **The state is digested by what each cell holds**: each species a cell holds by its name, its amount
-  and its grains (`Lab::digest`), so a species added to the table, which no bench holds, moves no record.
+  and its grains (`Lab::digest`), so a species added to the table, which no bench holds, moves no record. (Stage 1215)
+  What each reaction did is digested by its cell and the reaction's id, so a reaction added, which no bench runs, moves none
+  either (lab_tests `tables: a substance or a reaction added ...`).
 - (Stage 118) **Each record's measured results beside it**, `bench/sessions/<name>.results.txt` (what
   `chem_tool run` prints from "measured after" on, without the rows of elements nought throughout; `make sessions`
   writes them). **After a merge of main** that changed a record on both sides (`tools/merge_golden.sh` marks it),

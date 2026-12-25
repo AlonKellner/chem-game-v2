@@ -166,6 +166,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -299,6 +303,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -398,6 +406,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
             },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
@@ -511,6 +523,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -583,6 +599,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -643,6 +663,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -695,6 +719,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -744,6 +772,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -784,6 +816,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -823,6 +859,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
             },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
@@ -868,6 +908,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -911,6 +955,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
             },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
@@ -957,6 +1005,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -996,6 +1048,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
             },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
@@ -1045,6 +1101,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -1084,6 +1144,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
             },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
@@ -1129,6 +1193,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -1168,6 +1236,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
             },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
@@ -1209,6 +1281,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -1248,6 +1324,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
             },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
@@ -1289,6 +1369,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -1328,6 +1412,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
             },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
@@ -1372,6 +1460,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
             },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",

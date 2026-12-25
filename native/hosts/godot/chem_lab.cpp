@@ -653,6 +653,15 @@ bool ChemLab::asleep() const {
 	return ui_ != nullptr && cg_ui_asleep(ui_) != 0;
 }
 
+double ChemLab::text_width(const godot::String &text, double size, int face) const {
+	return cg_text_width(text.utf8().get_data(), static_cast<float>(size), face);
+}
+
+double ChemLab::drawn_width(const godot::String &text, int size, int w) const {
+	const godot::Ref<godot::Font> font = screen_font(w);
+	return font.is_valid() ? font->get_string_size(text, godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0f, size).x : 0.0;
+}
+
 godot::String ChemLab::build_name() const {
 	return godot::String::utf8(cg_build_name());
 }
@@ -2214,6 +2223,8 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("paused"), &ChemLab::paused);
 	godot::ClassDB::bind_method(godot::D_METHOD("asleep"), &ChemLab::asleep);
 	godot::ClassDB::bind_method(godot::D_METHOD("build_name"), &ChemLab::build_name);
+	godot::ClassDB::bind_method(godot::D_METHOD("text_width", "text", "size", "face"), &ChemLab::text_width);
+	godot::ClassDB::bind_method(godot::D_METHOD("drawn_width", "text", "size", "w"), &ChemLab::drawn_width);
 	godot::ClassDB::bind_method(godot::D_METHOD("debug_report", "message"), &ChemLab::debug_report);
 	godot::ClassDB::bind_method(godot::D_METHOD("pointer", "x", "y", "down", "mods"), &ChemLab::pointer, DEFVAL(0));
 	godot::ClassDB::bind_method(godot::D_METHOD("frame", "seconds"), &ChemLab::frame);
@@ -2256,6 +2267,7 @@ void register_host() {
 
 void unregister_host() {
 	cg_set_log(nullptr, nullptr); // no log sink pointing into an unloaded library
+	release_fonts(); // (Stage 1240) the screen's font, before the engine's objects go
 }
 
 // (Stage 262, GAME_SPEC §13.18) accessibility: what the screen says of where the keyboard's focus moved, read aloud where
