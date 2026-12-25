@@ -101,24 +101,6 @@
   - **Seen**: the poured gas falls from the lip into what it is poured into; a heavy gas that reaches the bench spreads
     over it as a gravity current (Britter's), and the room's draughts mix it away.
 
-## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
-
-- A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
-  a press on the bar, or Enter on it after the arrows, fills it to that height (`docs/TDD_1400_TAP_STAND.md`). No record
-  moves.
-
-## Unreleased (2026-12-25, Stage 1398; a vessel held under the tap)
-
-- A vessel in hand, pressed over the tap, is held under its nozzle and filled to the line its bar is set to, as a pour by
-  hand is set (`docs/TDD_1398_TAP_HELD.md`); `fill {tap, item, to_ml}` the lab's half. Let go early, the tap shuts. No
-  record moves.
-
-## Unreleased (2026-12-25, Stage 1386; the tap facing the player)
-
-- The water tap is drawn as the player faces it (`docs/TDD_1386_TAP_FACING.md`): its footprint is what hangs over its
-  sink, its nozzle at its middle; its pillar behind what stands in the sink. A bench or save from before keeps its spout
-  where it was (its tap placed 4 squares along on load; the file itself untouched). No record moves.
-
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
 - `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:

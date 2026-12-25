@@ -46,3 +46,7 @@ the keys 518).
 
 The experiment is new: its digest record (`bench/verify/tap.jsonl`, the runners'), its pace and times (the Mac's) are
 new records, listed for the user (records land first, approved after).
+- Digest: made on the runners (run 51839925249).
+- Time (`data/times.json`): about 1 min, 26 s on the screen and 61 s reading.
+- Pace (`data/pace.json`, one survey on the Mac): 140 steps in 2 samples, its worst 428.8 lab seconds a CPU second (711.7 at
+  100x): far past the 10x floor.
