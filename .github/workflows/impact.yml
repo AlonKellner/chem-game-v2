@@ -126,7 +126,10 @@ jobs:
         with:
           name: kit-cov
           path: .ci
-      - run: tar -xzf .ci/kit.tgz
+      - name: the kit unpacked  # (Stage 1389: fetched once more where it arrived cut short)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/kit_unpack.sh "kit-cov"
       - env:
           GH_TOKEN: ${{ github.token }}
           N: ${{ join(fromJSON(needs.decide.outputs.shards), ' ') }}

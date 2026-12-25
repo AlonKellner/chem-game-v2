@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1389; a kit that arrives cut short is fetched once more)
+
+- `docs/TDD_1389_A_KIT_CUT_SHORT.md`. Tooling only. A shard whose build kit does not unpack fetches it once more
+  (`tools/ci/kit_unpack.sh`) before it fails; twice short fails as before.
+
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
 - `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:

@@ -1527,7 +1527,7 @@ def self_test_337():
               job("g / verdict", "failure", ["verdict"])], ok_results, True),
             ([job("g / build-linux", "failure", ["build"]), job("g / verdict", "failure", ["verdict"])], [], False),
             ([job("g / shard-linux (0)", "failure", ["run"]), setup_failed], shard_results[:1], False),
-            ([job("g / shard-linux (0)", "success"), job("g / shard-linux (1)", "failure", ["Run tar -xzf .ci/kit.tgz"])],
+            ([job("g / shard-linux (0)", "success"), job("g / shard-linux (1)", "failure", ["the kit unpacked"])],
              ok_results, False),
             ([job("g / shard-linux (0)", "success"), setup_failed,
               job("g / shard-linux (2)", "failure", ["run"])], ok_results, False),  # (one lost its results past setup)
