@@ -304,22 +304,23 @@
 		},
 		{
 			"title": "The flame clears",
-			"text": "Wait until the flame is its own blue again: the sodium burns away in a few seconds. Each test starts from a clean flame, so that what you see is only what the loop brings (speed the clock up if you like).",
+			"text": "Wait until the flame is clean: its own blue to your eye, and nothing of the sodium left that the viewer can see, which takes longer: the viewer is far keener than your eye (some twenty-five seconds; speed the clock up if you like). Each test starts from a clean flame, so that what you see is only what the loop brings.",
 			"checks": [
 				{
-					"text": "the flame its own blue again",
+					"text": "the flame clean, to the viewer too",
 					"when": {
 						"quantity": {
 							"item": "burner",
 							"what": "flame_umol"
 						},
 						"compare": "below",
-						"value": 0.005
+						"value": 0.0005
 					},
 					"wait": true
 				}
 			],
-			"play": []
+			"play": [],
+			"why": "A flame looks clean to the eye long before it is clean to the viewer, which still sees a line from a thousandth of the drop. Waiting until the viewer sees nothing of the last salt keeps its lines out of the next one's spectrum."
 		},
 		{
 			"title": "Lithium",
@@ -385,17 +386,17 @@
 		},
 		{
 			"title": "The flame clears",
-			"text": "Wait until the flame is its own blue again.",
+			"text": "Wait until the flame is clean again, to the viewer as well as to your eye.",
 			"checks": [
 				{
-					"text": "the flame its own blue again",
+					"text": "the flame clean, to the viewer too",
 					"when": {
 						"quantity": {
 							"item": "burner",
 							"what": "flame_umol"
 						},
 						"compare": "below",
-						"value": 0.005
+						"value": 0.0005
 					},
 					"wait": true
 				}
@@ -510,17 +511,17 @@
 		},
 		{
 			"title": "The flame clears",
-			"text": "Wait until the flame is its own blue again.",
+			"text": "Wait until the flame is clean again, to the viewer as well as to your eye.",
 			"checks": [
 				{
-					"text": "the flame its own blue again",
+					"text": "the flame clean, to the viewer too",
 					"when": {
 						"quantity": {
 							"item": "burner",
 							"what": "flame_umol"
 						},
 						"compare": "below",
-						"value": 0.005
+						"value": 0.0005
 					},
 					"wait": true
 				}
@@ -592,17 +593,17 @@
 		},
 		{
 			"title": "The flame clears",
-			"text": "Wait until the flame is its own blue again.",
+			"text": "Wait until the flame is clean again, to the viewer as well as to your eye.",
 			"checks": [
 				{
-					"text": "the flame its own blue again",
+					"text": "the flame clean, to the viewer too",
 					"when": {
 						"quantity": {
 							"item": "burner",
 							"what": "flame_umol"
 						},
 						"compare": "below",
-						"value": 0.005
+						"value": 0.0005
 					},
 					"wait": true
 				}
@@ -673,17 +674,17 @@
 		},
 		{
 			"title": "The flame clears",
-			"text": "Wait until the flame is its own blue again.",
+			"text": "Wait until the flame is clean again, to the viewer as well as to your eye.",
 			"checks": [
 				{
-					"text": "the flame its own blue again",
+					"text": "the flame clean, to the viewer too",
 					"when": {
 						"quantity": {
 							"item": "burner",
 							"what": "flame_umol"
 						},
 						"compare": "below",
-						"value": 0.005
+						"value": 0.0005
 					},
 					"wait": true
 				}
@@ -715,11 +716,11 @@
 					]
 				}
 			],
-			"why": "Barium monohydroxide's bands, 513 and 524 nm in the green and 488 nm in the blue-green, with barium's own atomic line at 553.5 nm standing sharp among them. Barium salts give green fireworks."
+			"why": "Barium monohydroxide's bands, 513 and 524 nm in the green and 488 nm in the blue-green, with barium chloride's beside them at 514 and 524 nm, and barium's own atomic line at 553.5 nm standing sharp among them. Barium salts give green fireworks."
 		},
 		{
 			"title": "Ba's band in the notebook",
-			"text": "In the notebook, write the label Ba and the wavelength of the viewer's peak: barium's own atomic line, sharper than the bands around it.",
+			"text": "In the notebook, write the label Ba and the wavelength of the viewer's peak: its green bands' brightest, barium chloride's 514 nm on its hydroxide's 513. Barium's own atomic line, the 554 among its lines, is sharp but fainter: the barium atoms in the flame take most of its light back.",
 			"checks": [
 				{
 					"text": "a wavelength written as Ba",
@@ -742,7 +743,7 @@
 					"click": "notebook:write:value"
 				},
 				{
-					"type": "554"
+					"type": "514"
 				},
 				{
 					"click": "notebook:write"
@@ -754,17 +755,17 @@
 		},
 		{
 			"title": "The flame clears",
-			"text": "Wait until the flame is its own blue again.",
+			"text": "Wait until the flame is clean again, to the viewer as well as to your eye.",
 			"checks": [
 				{
-					"text": "the flame its own blue again",
+					"text": "the flame clean, to the viewer too",
 					"when": {
 						"quantity": {
 							"item": "burner",
 							"what": "flame_umol"
 						},
 						"compare": "below",
-						"value": 0.005
+						"value": 0.0005
 					},
 					"wait": true
 				}
@@ -773,7 +774,7 @@
 		},
 		{
 			"title": "Copper",
-			"text": "Pick up the copper(II) sulfate and click the burner. A green again, but a different green: the viewer puts it at other wavelengths.",
+			"text": "Pick up the copper(II) sulfate and click the burner. A green again, but a different green: the viewer puts it at other wavelengths, and lists no sharp lines at all.",
 			"checks": [
 				{
 					"text": "copper in the flame",
@@ -796,7 +797,7 @@
 					]
 				}
 			],
-			"why": "Copper's green comes from copper monohydroxide, CuOH: bands from 505 to 546 nm, brightest at 546. Copper's own atoms are barely excited at this temperature."
+			"why": "Copper's green comes from copper monohydroxide, CuOH: bands from 505 to 546 nm, brightest at 546. Copper's own atoms are barely excited at this temperature: their lines, at 325 and 327 nm in the ultraviolet and 510 to 522 nm in the green, are too faint to show."
 		},
 		{
 			"title": "Cu's band in the notebook",
@@ -835,17 +836,17 @@
 		},
 		{
 			"title": "The flame clears",
-			"text": "Wait until the flame is its own blue again.",
+			"text": "Wait until the flame is clean again, to the viewer as well as to your eye.",
 			"checks": [
 				{
-					"text": "the flame its own blue again",
+					"text": "the flame clean, to the viewer too",
 					"when": {
 						"quantity": {
 							"item": "burner",
 							"what": "flame_umol"
 						},
 						"compare": "below",
-						"value": 0.005
+						"value": 0.0005
 					},
 					"wait": true
 				}
@@ -917,17 +918,17 @@
 		},
 		{
 			"title": "The flame clears",
-			"text": "Wait until the flame is its own blue again. A clean flame, before each unknown, so that what you see is only what it brings.",
+			"text": "Wait until the flame is clean again, to the viewer as well as to your eye. A clean flame, before each unknown, so that what you see is only what it brings.",
 			"checks": [
 				{
-					"text": "the flame its own blue again",
+					"text": "the flame clean, to the viewer too",
 					"when": {
 						"quantity": {
 							"item": "burner",
 							"what": "flame_umol"
 						},
 						"compare": "below",
-						"value": 0.005
+						"value": 0.0005
 					},
 					"wait": true
 				}
@@ -962,17 +963,17 @@
 		},
 		{
 			"title": "The flame clears",
-			"text": "Wait until the flame is its own blue again.",
+			"text": "Wait until the flame is clean again, to the viewer as well as to your eye.",
 			"checks": [
 				{
-					"text": "the flame its own blue again",
+					"text": "the flame clean, to the viewer too",
 					"when": {
 						"quantity": {
 							"item": "burner",
 							"what": "flame_umol"
 						},
 						"compare": "below",
-						"value": 0.005
+						"value": 0.0005
 					},
 					"wait": true
 				}
