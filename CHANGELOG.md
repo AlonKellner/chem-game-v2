@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1511; a mix tipped whole, a dish boiled dry says no water is left)
+
+- **A hand cannot pick one solid out of a mixed heap** (Playtest's finding: one press of "Tip pink_rock_salt" sorted a
+  mixed powder and solved puzzles 10, 13, 14, 23, 28, 51, 54, 62 and 75; the rule Puzzle's): from a vessel holding more
+  than one solid (walls aside) the pour panel's one tip chip is "the solid", all its solids together in proportion, on
+  every bench, secret or not; a vessel of one solid still names it. The text player is told why when it names one
+  ("a hand cannot pick one solid out of a mix: tip the solid"). The lab's own `tip` of a `species` is unchanged.
+  - The demo tutorial's two crystal tips are "tip in the solid" (the flask keeps a trace of malachite beside them).
+- **Boiled dry** (puzzle 27, read as "there was no salt"): "<id> boiled dry: no water is left", in place of "nothing is
+  left for crystals to grow from".
+- `docs/TDD_1511_MIX_TIPS_WHOLE.md`; `test_mix_tips_whole.cpp`. Records: the demo's walk and the notice's words may move.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
