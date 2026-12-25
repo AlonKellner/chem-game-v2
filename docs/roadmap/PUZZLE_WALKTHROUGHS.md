@@ -834,14 +834,14 @@ cannot tell "stopped" from "slow", and the chalk overshoots.
 ### 54. The chalk off the rust, with only a strong acid (R)
 **Asked:** the rust, with no chalk in it. *Bench: 0.5 g of rust and 1 g of chalk as one powder; 30 mL of strong hydrochloric acid, the only
 acid; table salt, saltpetre and vinegar's salt; a funnel, a flask. No vinegar.*
-**First:** 51 says vinegar, and there is none. Strong acid alone takes both: no rust left. Fill the acid with table salt (13): the rust is
-eaten all the same.
+**First:** 51 says vinegar, and there is none. Strong acid alone (pH −0.2) takes both: no rust left. Fill the acid with table salt (13): pH −0.6, and the
+rust is eaten all the same.
 **Then:** the weak acid is what they need. Vinegar's salt is half vinegar, as its formula says.
-**Solved:** 5 g of vinegar's salt into the strong acid, and the pH climbs from 0.5 to 4.6. It smells of vinegar. Now the powder: the chalk
+**Solved:** 5 g of vinegar's salt into the strong acid, and the pH climbs to 4.1. It smells of vinegar. Now the powder: the chalk
 fizzes away, and the rust lies whole. Filter: 0.50 g.
 *A strong acid pushes a weak one out of its salt, and is used up doing it. What is left is the weak acid.*
 
-**Run:** both (`a24`).
+**Run:** both (`a24`; Flow's Stage 1309, 2026-12-25: the paper keeps 0.50 g of rust and no chalk).
 
 **Section summary:** acids differ in how hard they bite (rust tells), and in how much they hold (chalk counts it). A sample tells how much a
 cup will take. A strong acid turns a weak one's salt back into the weak acid.
@@ -850,26 +850,27 @@ cup will take. A strong acid turns a weak one's salt back into the weak acid.
 
 ### 55. Clean chalk out of dirty chalk (R)
 **Asked:** at least 0.9 g of chalk with no sand in it. *Bench: 1 g of chalk with 1 g of sand mixed in; 50 mL of thin acid; washing soda
-dissolved in water; a burner; the cold bath; two funnels, two flasks.*
-**First:** acid takes the chalk and the paper keeps the sand (4, 7). Now the chalk is in the water. Cool it: nothing. Boil it down: a syrup,
+dissolved in water; a burner; the cold bath; a funnel, a flask, an empty beaker.*
+**First:** acid takes the chalk and the sand stays; the clear water is poured off into the beaker (4, 7). Now the chalk is in the water. Cool it: nothing. Boil it down: a syrup,
 no chalk.
 **Then:** it is not in there as chalk any more: part of it left as gas (35). Something has to bring that part back. Nobody has yet poured one
 clear water into another and expected a solid.
-**Solved:** pour in the soda water. The cup goes white at once. Filter: 0.92 g of chalk, no sand.
+**Solved:** pour in the soda water. The cup goes white at once: 0.92 g. Filter: 0.93 g of chalk, no sand.
 *What an acid has changed does not come back by itself. Two clear waters can make a solid.*
 
-**Run:** both (`a24`, barium sulfate in sand's place).
+**Run:** both (`a24`, barium sulfate in sand's place; Flow's Stage 1309, 2026-12-25, with real quartz for the sand, one funnel).
 
 ### 56. Pure water (R) (the user's 38)
 **Asked:** 50 mL of water, 99.99 % pure, from this acid. *Bench: 50 mL of thin sulfuric acid, twice; 50 mL of caustic soda; 50 mL of baryta
 water of the same strength; a funnel, a flask.*
-**First:** caustic soda, as always. pH 7, but the bar says 99.6 %: there is salt in it.
+**First:** caustic soda, as always. But the bar says 99.6 %: 0.23 g of sodium and 0.48 g of sulfate stay in the water.
 **Then:** acid and base always leave a salt (40), and a dissolved salt cannot be filtered. Unless their salt is one that does not dissolve
 (55).
-**Solved:** the baryta water into fresh acid. The cup goes thick and white. Filter: 99.99 %.
+**Solved:** the baryta water into fresh acid. The cup goes thick and white. Filter: 99.99 % and better (6 µmol of sulfate in 100 g).
+It reads pH 4.0, not 7: a trace of acid over, too little to spoil the purity.
 *Some salts dissolve in nothing. An acid and a base can wipe each other out completely.*
 
-**Run:** both.
+**Run:** both (Flow's Stage 1309, 2026-12-25).
 
 ### 57. Everything back (T)
 **Asked:** 3 g of table salt, 1 g of chalk and 0.5 g of rust in one powder. Hand in all three, each solid and alone. *Bench: water, vinegar,
