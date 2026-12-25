@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1290; puzzles 32, 37 and 38, a base undoes acid)
+
+- Three puzzles of part two, in two new sections: the chalk out of the salt with only acid (the caustic soda into the acid
+  first), acid or water (a little of each cup in a tube, a crumb of chalk), and acid, water or base (a second tube with
+  the jar's acid finds the base). `docs/TDD_1290_ACID_AND_BASE_PUZZLES.md`.
+
 ## Unreleased (2026-12-24, Stage 1281; puzzle 4, no room for water)
 
 - `docs/TDD_1281_NO_ROOM_FOR_WATER.md`. Chalk under a brim-full cup of water, and a little acid: pour the water off into
