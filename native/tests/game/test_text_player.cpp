@@ -284,7 +284,7 @@ TEST_CASE("text player: a square under a puzzle's help card is said to be under 
 	REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, beside), why);
 	REQUIRE_MESSAGE(ui->choose("pour_apart", why), why);
 	lab::TextPlayer t(std::move(ui), {}, "test");
-	REQUIRE(has(t.look(), "hint \"hint\""));
+	REQUIRE(has(t.look(), "walkthrough \"walk-through\", button")); // the help's card is up
 	int under = 0; // (the card stands at the top of the screen: some squares of the grid are behind it at any view)
 	for (int r = 0; r < 12; ++r) {
 		under += has(t.act("hover square:23," + std::to_string(r)), "is under the open puzzle help") ? 1 : 0;
