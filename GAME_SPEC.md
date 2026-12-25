@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1330.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1330.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -122,7 +122,10 @@ solution, then recover pure water and grow copper sulfate crystals.
     reaction or more: a reaction near its balance has a driver that is a small difference, changing by all of
     itself, and an extent of nothing; Stage 479, `docs/TDD_479_SOLID_BY_ITS_CELL.md`: a solid of the reaction by a
     hundredth of its cell at least, as a liquid's trace is, but the grains a surface law grows on or wears away: alum's
-    trihydrate, made from nothing as the crucible warmed, grew by the driver's own share a step and held it there),
+    trihydrate, made from nothing as the crucible warmed, grew by the driver's own share a step and held it there;
+    Stage 1205, `docs/TDD_1205_THE_LAST_OF_A_CRYSTAL.md`: such grains that shrank in the step beside a liquid are
+    held, here and in their amount, by a ten-thousandth of their cell at least: they are on their way to none; a metal
+    burning away keeps its own share, for its heat is read),
     and its nuclei a second alike, by how many the step's were of the particles
     there (Stage 585, `docs/TDD_585_NUCLEI_BY_THE_TRAPEZOID.md`: the nuclei a step bears are its rate as it began
     over the step and, as the step ends, half the rate's change more, the trapezoid an extent already had; so their
