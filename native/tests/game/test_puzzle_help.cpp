@@ -343,6 +343,7 @@ TEST_CASE("puzzle help: at a person's pace: the cabinet opened, every part's box
 		}
 	}
 	CHECK(parts >= 2);
+}
 
 // (Stage 1371, Playtest on e609e6874) a thing chosen, by a press that took it up and put it down or by the right button, and
 // the hand pointing at another thing: that one is told as it is with nothing chosen, its label with it. Before, only the
