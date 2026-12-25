@@ -170,7 +170,9 @@ std::string HandPlayer::screen(float x, float y, float w, float h) {
 			group = e.group;
 			out += "[" + group + "]\n";
 		}
-		out += told(e) + "\n";
+		// (Stage 1341) what a press at its place would meet instead of it
+		const std::string over = (e.state & a11y::Held) != 0 ? std::string() : ui_->covered(e.name);
+		out += told(e) + (over.empty() ? "" : ", under the open " + over) + "\n";
 	}
 	return (out.empty() ? "Nothing it can tell is there.\n" : out) + here();
 }

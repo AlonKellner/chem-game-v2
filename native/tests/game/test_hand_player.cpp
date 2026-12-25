@@ -155,6 +155,35 @@ TEST_CASE("hand player: what it tells under the pointer is what the screen has t
 	pointed(20);
 }
 
+TEST_CASE("hand player: a thing behind an open side panel is told to be under it, at the place told, until the panel shuts (Stage 1341)") {
+	Blind p("job"); // (its beaker stands behind the supplies panel at the opening view)
+	const auto line_of = [&](const std::string &words) {
+		std::istringstream in(p.say("screen"));
+		for (std::string line; std::getline(in, line);) {
+			if (has(line, words)) {
+				return line;
+			}
+		}
+		return std::string();
+	};
+	const std::string beaker = "\"mix, beaker\"", under = "under the open supplies panel";
+	const std::string open = line_of(beaker);
+	REQUIRE(open != "");
+	CHECK(!has(open, "under the open"));
+	const std::string at = p.place(beaker), tab = p.place("tab \"supplies\"");
+	p.say("move " + tab);
+	p.say("click"); // (pinned open)
+	p.say("move 1100,300");
+	CHECK_MESSAGE(has(line_of(beaker), under), line_of(beaker));
+	CHECK(!has(line_of("\"fe, bottle\""), "under the open")); // (far from it)
+	CHECK(!has(p.say("move " + at), "over item \"mix"));
+	p.say("move " + tab);
+	p.say("click"); // (let go)
+	p.say("move 1100,300");
+	CHECK_MESSAGE(!has(line_of(beaker), "under the open"), line_of(beaker));
+	CHECK(has(p.say("move " + at), "over item \"mix"));
+}
+
 TEST_CASE("hand player: a thing with nothing to call it is told as one, and the check for internal names finds one (Stage 1039)") {
 	Blind b("fizz");
 	const std::vector<lab::a11y::Element> tree = b.t->ui().elements();
