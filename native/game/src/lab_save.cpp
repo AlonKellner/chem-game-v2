@@ -221,6 +221,7 @@ std::unique_ptr<Lab> Lab::Impl::copied() const {
 	m.cost_clock = nullptr;
 	m.cost_lab = m.cost_check = 0.0;
 	m.check = checks_allowed();
+	m.unchecked = false; // (Stage 1155: a copy checks)
 	m.trial = false; // (a trial's copies are made so by their trial: Trial's copy)
 	m.broken = false;
 	m.failure = nullptr; // (Stage 822)
@@ -865,6 +866,9 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 	} else {
 		impl->sim->restore_tally(impl->restored_tally);
 		impl->restored_tally = {};
+	}
+	for (Goal &g : impl->goals) {
+		impl->goal_progress(g); // (Stage 1227) derived, not saved: from the terms' readings and where they began
 	}
 	return std::unique_ptr<Lab>(new Lab(std::move(impl)));
 }

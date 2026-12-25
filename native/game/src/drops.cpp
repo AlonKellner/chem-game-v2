@@ -24,7 +24,7 @@ constexpr double G = chem::STANDARD_GRAVITY; // m/s^2 (Stage 420: one constant)
 
 struct Data {
 	double fit[3] = { 0.0, 0.0, 0.0 };
-	double x_lo = 0.0, x_hi = 0.0, jets_k = 0.0, breaks_log = 0.0, ka = 0.0, seen = 1.0;
+	double x_lo = 0.0, x_hi = 0.0, jets_k = 0.0, breaks_log = 0.0, ka = 0.0;
 };
 const Data &data() {
 	static const Data made = [] {
@@ -38,7 +38,6 @@ const Data &data() {
 		d.jets_k = j.at("jets_k").get<double>();
 		d.breaks_log = j.at("breaks_log").get<double>();
 		d.ka = j.at("fastest_ka").get<double>();
-		d.seen = j.at("fall_absorbance_times").get<double>();
 		return d;
 	}();
 	return made;
@@ -67,10 +66,6 @@ Liquid of(const chem::SpeciesTable &table, const chem::CellState &cell, double k
 	out.density = density;
 	out.viscosity = chem::cell_liquid_viscosity(table, cell, kelvin);
 	return out;
-}
-
-double seen_absorbance() {
-	return data().seen;
 }
 
 namespace {

@@ -521,6 +521,10 @@ struct OpticsBody {
 	float angle = 0.0f, pivot_x = 0.0f, pivot_y = 0.0f;
 	int side = 1;
 	float vortex = 0.0f;
+	// (Stage 1190, GAME_SPEC §20 falling_drop) the share of its liquid's refraction it bends by (its index n drawn 1 + (n - 1)
+	// times it): a falling drop's, drawn long by what it fell in the frame, the share of the frame its ball is over a place
+	// it crosses (the rest of the frame that place is seen straight)
+	float bends = 1.0f;
 	bool flipped = false; // set upside down (Stage 27: a placed pour): its glass's rows from the other end
 	// A thing of the lab that is no vessel (GAME_SPEC §12.3, Stage 22): with no item, a shape made of what it
 	// reflects and what it emits, which bends nothing.
@@ -937,8 +941,10 @@ using OpticsRayOf = OpticsRay (*)(const OpticsScene &scene, double x, double y, 
 // O9 (GAME_SPEC §18, Stage 29): the pass's rays are the truth's. At the middle and the corner of every `step`th
 // pixel of [x0, x1) x [y0, y1), at three wavelengths, the pass's tracer and the truth's land their ray at the
 // same place and meet the same bodies with the same passing and the same chords; rays the two send different
-// ways (a ray that grazes a surface) are few. "" when it holds.
-std::string check_O9(const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, OpticsRayOf ray = nullptr);
+// ways (a ray that grazes a surface) are few. "" when it holds. (Stage 530; Stage 1100, the user's q1062) A ray
+// magnified past any tracer is excused only as far as the truth's own ray moves, started a millionth of a pixel of the
+// screen to one side: its landing, and (1100) its passing and its chords; `excused`, if given, counts such rays.
+std::string check_O9(const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, OpticsRayOf ray = nullptr, int64_t *excused = nullptr);
 
 // (Stage 167, T-REN-3's Phase 0: docs/TDD_167_RECOLOUR.md) What a pixel that bends light would lose if it kept its
 // correction rays' geometry (each ray's RayMet) as a few rays of a bin's mean geometry, coloured anew for a spectrum,

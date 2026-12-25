@@ -55,10 +55,6 @@ double growth(double ka);
 double fastest_ka();
 double thread_drop_cm(double radius_cm);
 
-// (Stage 1087, GAME_SPEC §11 A falling drop seen) how many times its liquid's own absorbance a falling drop's mask is
-// drawn at, so that it is seen (declared: data/drops.json, data/simplifications.json)
-double seen_absorbance();
-
 // (Stage 1186, GAME_SPEC §11 A splash) A drop's splash on a liquid's surface, as it is drawn `age_s` after the liquid
 // took it: its crater, its Worthington jet and the ring running out from it (data/splash.json: shapes fitted to
 // measured ones, declared; every length times `times` over the law's). Pure: the drop's diameter `across_cm`, its speed

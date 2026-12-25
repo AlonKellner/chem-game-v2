@@ -2031,6 +2031,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				Solutes solutes;
 				count_solutes(species_table, v.contents, v.solutes_mixing_ml, v.liquids_mixing_ml, solutes);
 				add_solutes(solutes, water_n, liquid_index);
+				if (body.bends < 1.0f) { // (Stage 1190: a falling drop's share of its liquid's refraction)
+					for (size_t i = 0; i < water_n.size(); ++i) {
+						liquid_index[i] = 1.0f + (liquid_index[i] - 1.0f) * std::max(body.bends, 0.0f);
+					}
+				}
 			}
 			liquid_n = metal ? -1.0 : liquid_index[static_cast<size_t>(589 - chem::optics::FIRST_NM)]; // (Stage 457: its solutes' with it)
 			for (int i = 0; i < LWIR_ROW; ++i) {
@@ -2594,7 +2599,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					head[1] = static_cast<float>(v.plume.nz);
 					head[2] = static_cast<float>(v.plume.left_cm);
 					head[3] = static_cast<float>(v.plume.cell_cm);
-					head[4] = static_cast<float>(drawn(l.liquid_level));
+					head[4] = static_cast<float>(drawn(l.liquid_level - v.plume.top_cm)); // (Stage 1190: a stirred one's from its cone)
 					head[5] = static_cast<float>(v.plume.cell_h_cm);
 					head[6] = static_cast<float>(v.plume.half_cm);
 					for (size_t k = 0; k < knots.size(); ++k) {
