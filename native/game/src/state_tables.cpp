@@ -539,7 +539,7 @@ Record<Item> make_item_record() {
 					.not_digested());
 	f.push_back(list<Item>("lift_strata", IN(lift.strata), stratum_record).when([](const Item &x) { return !x.lift.strata.empty(); }).since(650).not_digested());
 	// (Stage 1208) the lift as it is drawn (Item::shown): a lab saved mid-rise and opened again draws it on from where it was
-	f.push_back(tuple<Item>("shown_lift", { num<Item>("rise_s", IN(shown.rise_s)), num<Item>("elapsed_s", IN(shown.elapsed_s)), num<Item>("share", IN(shown.share)), whole<Item>("at", IN(shown.at)), num<Item>("from_m3", IN(shown.from_m3)) })
+	f.push_back(tuple<Item>("shown_lift", { num<Item>("rise_s", IN(shown.rise_s)), num<Item>("elapsed_s", IN(shown.elapsed_s)), num<Item>("share", IN(shown.share)), whole<Item>("at", IN(shown.at)) })
 					.when([](const Item &x) { return x.shown.rise_s > 0.0; })
 					.since(1208)
 					.not_digested());

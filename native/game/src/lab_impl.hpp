@@ -634,9 +634,6 @@ struct Item : Air {
 		std::vector<Stratum> strata;
 		uint64_t stamp = 0;
 		double shown_s = 0.0;
-		// (Stage 1208) drawn: what of what is off its floor already floated when it began (more let go from its floor while
-		// some of it floats: a second piece of a bath's bed); only the rest rises. 0: all of it
-		double from_m3 = 0.0;
 		// how far it has risen, 0 to 1
 		double rose() const { return rise_s > 0.0 ? std::min(elapsed_s / rise_s, 1.0) : 1.0; }
 		bool running() const { return rose() < 1.0; }

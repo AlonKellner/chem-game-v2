@@ -2581,8 +2581,7 @@ auto Lab::Impl::yet_to_rise(const Item &x, std::string_view species, double off_
 		return held(x.strata) > 0.0 ? off_m3 : 0.0; // (not yet followed off its floor: none of it risen)
 	}
 	const Item::Lift &l = drawn ? x.shown : x.lift;
-	const double fresh = l.from_m3 > 0.0 && x.off_m3 > 0.0 ? std::clamp(1.0 - l.from_m3 / x.off_m3, 0.0, 1.0) : 1.0; // (Stage 1208)
-	return l.running() && held(l.strata) > 0.0 ? off_m3 * fresh * (1.0 - (drawn ? l.drawn() : l.rose())) : 0.0;
+	return l.running() && held(l.strata) > 0.0 ? off_m3 * (1.0 - (drawn ? l.drawn() : l.rose())) : 0.0;
 }
 
 auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) -> void {
@@ -2685,16 +2684,6 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 		x.afloat.m3 = floored.off_m3;
 		if (!(most > 0.0) || !(x.lift.rise_s > 0.0)) {
 			x.lift = x.shown = Item::Lift{};
-		}
-	}
-	// (Stage 1208, GAME_SPEC §11 What floats) more let go from its floor while some of it floats (a bath's bed lets go of a
-	// second piece) rises as it is drawn too, from where it lay: the drawn lift made again for what more there is (what
-	// already floated drawn where it is), as the first. It was drawn afloat at once (freezing_point 11's bath, 35 mL)
-	if (x.afloat.m3 > 0.0 && x.off_m3 > 0.0 && floored.off_m3 > x.off_m3 && !x.shown.running()) {
-		double depth = 0.0;
-		const double rise = rise_seconds(x, &depth), px = depth * 100.0 * glass::fit_px_per_cm(cols, rows);
-		if (rise > 0.0) {
-			x.shown = Item::Lift{ rise, 0.0, px > SmoothMeasure{}.reach_px / 3.0 ? SmoothMeasure{}.reach_px / (3.0 * px) : 1.0, world().ticks(), x.strata, stamp, 0.0, x.off_m3 };
 		}
 	}
 	x.off_m3 = floored.off_m3;
