@@ -111,6 +111,73 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1317.4 (2026-12-25, Stage 1301; puzzles 39 and 40, the heat and the salt of acid and base)
+
+- Two puzzles of part two: hot without a fire (the caustic soda into the strong acid heats it, and the saltpetre the water
+  could not take dissolves) and salt from two that bite (each boiled alone stays a syrup; both together boil dry to 2.3 g
+  of table salt). `docs/TDD_1301_HEAT_AND_SALT_OF_ACID_AND_BASE.md`.
+
+## 0.1317.3 (2026-12-24, Stage 1248; a drag carries an item)
+
+- `docs/TDD_1248_DRAG_CARRIES.md`. The user (q1182, A): an item pressed, carried held down and let go is put down
+  there: onto a vessel, what to pour is asked; onto a free square, it stands there. A click to pick up and a click to
+  put down work as before. Stage 1228's "Nothing is dragged" message is gone. No record moves: no journal drags an
+  item (the recorder and the players carry by clicks).
+
+## 0.1317.2 (2026-12-25, Stage 1300; a part played alone ends at its point, or says that it missed it)
+
+- `docs/TDD_1300_A_PART_ENDS.md`. Tooling only: no behaviour of the lab and no record moves. A part of alum's or solubility's pace that missed its end
+  played on to the end of the experiment and read as three times as dear; now it stops, says so and is not recorded, and the parts are
+  held to their whole. Two conflict markers taken out of GAME_SPEC.md, and every tracked file is read for them (ctest `no_conflict_markers`).
+
+## 0.1317.1 (2026-12-24, Stage 1245; vessels wear typed labels, each shown large in the HUD at every zoom)
+
+- `docs/TDD_1245_LABEL_TYPES.md`; R-LESSON-2, q1181. A bench's vessel may declare `"labels"` (given, mystery,
+  marker); a goal that judges a vessel puts its goal label on it, ticked once met; the player's own label is one too.
+- Each is a HUD label, the same size at every zoom, above its vessel and tied to it by a line, kept clear of the
+  others, going with a carried vessel; told by the element tree (`label:<item>:<type>`). No record moves.
+
+## 0.1317.0 (2026-12-25, Stage 1317; the ARM pace ratios made again)
+
+- `docs/TDD_1317_RATIOS_MADE_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `tools/pace_arm.py ratios --write` makes `tools/ci/pace_arm.json` again from main's newest five tips counted on both machines.
+
+## 0.1315.0 (2026-12-25, Stage 1315; an entry of the data that main moved is there once after a merge)
+
+- `docs/TDD_1315_AN_ENTRY_ONCE.md`. Tooling only: no behaviour of the lab and no record moves. The merge of the data's JSON
+  (`tools/merge_tables.py`) no longer keeps an entry without a name twice where main moved it and the branch still had it.
+- Stage 1311's document put right (the run it was made for was cancelled by the conductor itself, rightly); its test holds
+  that such a run is never run once more, and the conductor logs at once that a train failed its local check.
+
+## 0.1314.0 (2026-12-25, Stage 1314; LSF names several test files and each is run)
+
+- `docs/TDD_1314_EACH_FILE_RUN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make check` and `make remote-check`: every file of `LSF=a.cpp,b.cpp` runs, the files are printed, and a name that is no test file is said.
+
+## 0.1311.3 (2026-12-25, Stage 1283; the circuit's Newton solve damped)
+
+- **The circuit's nodal solve no longer stalls** where a rod's metal and terminal are tied to the rest only by
+  interfaces at their limits: its step is held to 4 R T / F across each interface and diode (not each node), and its
+  line search keeps to the co-content's fall (the residual against the step), not the squares' (`docs/TDD_1283_CIRCUIT_SOLVE.md`).
+  Stage 1179's step 23 of the supply lab's split ended unsolved; a circuit left unsolved is now an invariant's failure.
+
+## 0.1311.2 (2026-12-25, Stage 1290; puzzles 32, 37 and 38, a base undoes acid)
+
+- Three puzzles of part two, in two new sections: the chalk out of the salt with only acid (the caustic soda into the acid
+  first), acid or water (a little of each cup in a tube, a crumb of chalk), and acid, water or base (a second tube with
+  the jar's acid finds the base). `docs/TDD_1290_ACID_AND_BASE_PUZZLES.md`.
+
+## 0.1311.1 (2026-12-25, Stage 1310; the smoothness walk leaves five runners to the lands)
+
+- `docs/TDD_1310_WALK_FOUR_AT_ONCE.md`. Tooling only: no behaviour of the lab, no limit and no record moves.
+- `smooth.yml`: four of its nine shards at once, the long one first.
+
+## 0.1311.0 (2026-12-25, Stage 1311; a train's cancelled run is no verdict)
+
+- `docs/TDD_1311_CANCELLED_IS_NO_VERDICT.md`. Tooling only: no behaviour of the lab and no record moves. A train's CI run
+  cancelled from outside is run once more on the same tip; cancelled again, its branches are queued as they were (they were
+  halved as if they had failed). A train's early run is ended, and its failed build seen, while GitHub calls the run queued.
+
 ## 0.1299.5 (2026-12-24, Stage 1231; a pour by hand is told)
 
 - `docs/TDD_1231_POUR_TOLD.md`. The element tree and what is said: no behaviour of the lab and no record moves; nothing drawn changes.

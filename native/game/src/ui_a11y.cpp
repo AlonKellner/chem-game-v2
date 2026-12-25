@@ -2,6 +2,7 @@
 // made from the screen's own names (what Ui::locate finds), the rectangles they are found at and what is painted in
 // them; each element's group the screen's region it lies in; an element under an open panel, or on a layer a press
 // does not reach (the list over the lab, the closing question over everything), left out.
+#include "lab/label_types.hpp"
 #include "lab/names.hpp"
 #include "lab/about.hpp"
 #include "lab/scan.hpp"
@@ -53,6 +54,9 @@ Layer layer_of(std::string_view name) {
 // a name's role, by its family
 a11y::Role role_of(std::string_view name) {
 	using a11y::Role;
+	if (starts(name, "label:")) {
+		return Role::Label; // (Stage 1245)
+	}
 	if (name == "hint:shown" || name == "walkthrough:text" || name == "summary:card") {
 		return Role::Region; // (Stage 1171) words to read
 	}
@@ -132,6 +136,9 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	const auto add = [&](std::string n) { out.push_back(std::move(n)); };
 	if (!puzzles.empty()) {
 		add("menu:puzzles"); // (Stage 1180)
+	}
+	for (const HudLabel &l : hud_labels) { // (Stage 1245)
+		add(l.name);
 	}
 	for (const char *n : { "menu:experiments", "menu:replays", "menu:packs", "menu:settings", "menu:author:new", "experiments:search", "journal:keep", "journal:discard", "minimised:yes", "minimised:no", "minimised:never",
 		     "replay:play", "replay:speed", "replay:back", "replay:track", "replay:next", "side:play", "side:speed", "side:sync", "side:back", "side:track" }) {
@@ -459,6 +466,12 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		e.name = name;
 		e.role = role_of(name);
 		e.group = a11y_group(name, r);
+		if (starts(name, "label:")) { // (Stage 1245) in its vessel's group, its words its type's
+			const HudLabel &l = *hud_label(name);
+			e.group = carrying && drag >= 0 && l.item == id(drag) ? "hand" : "bench";
+			e.label = a11y::words_of(l.item) + " label";
+			e.value = labels::spoken(labels::TYPES[static_cast<size_t>(l.type)], l.text, l.met);
+		}
 		if (!covered_by(name, r.cx(), r.cy()).empty()) {
 			continue; // (under an open panel)
 		}
@@ -517,7 +530,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
 				}
 			}
-		} else if (e.role != a11y::Role::Region) {
+		} else if (e.role != a11y::Role::Region && e.role != a11y::Role::Label) {
 			e.label = drawn_in(r);
 		}
 		if (starts(name, "relabel:") && relabel_of == name.substr(8)) { // (Stage 1170) being typed: a field
@@ -625,6 +638,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		e.state |= painted_on(r) ? a11y::On : 0u;
 		e.state |= kb_shown && kb_focus == name ? a11y::Focused : 0u;
 		e.actions = { "press" };
+		if (e.role == a11y::Role::Label) {
+			e.actions.clear(); // (Stage 1245: its ring of actions is Stage 1246's; no stop of Tab's)
+		}
 		if (of == ListLayer && starts(name, "summary:")) {
 			if (const SectionView *s = section_of(name.substr(8))) {
 				e.value = s->title; // (Stage 1171) whose summary
@@ -757,12 +773,29 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 	if (const auto names = first.find("names"), card = first.find("tutorial"); names != first.end() && card != first.end()) {
 		names->second = { card->second.first, card->second.second + 0.5f }; // (Stage 1254) a lesson's names next after its card: the panel the keys opened for it stays open
 	}
+	// (Stage 1245) the labels stand apart from the order's making, each then put after its vessel's element
+	std::vector<a11y::Element> worn;
+	std::erase_if(out, [&](a11y::Element &e) {
+		if (e.role != a11y::Role::Label) {
+			return false;
+		}
+		worn.push_back(std::move(e));
+		return true;
+	});
 	std::stable_sort(out.begin(), out.end(), [&](const a11y::Element &a, const a11y::Element &b) {
 		if (a.group != b.group) {
 			return std::pair{ first[a.group], a.group } < std::pair{ first[b.group], b.group };
 		}
 		return std::pair{ std::round(a.y / 8), a.x } < std::pair{ std::round(b.y / 8), b.x };
 	});
+	std::map<std::string, size_t> after; // (Stage 1245) a vessel's labels placed so far
+	for (a11y::Element &l : worn) {
+		const HudLabel &h = *hud_label(l.name);
+		const std::string item = "item:" + h.item;
+		auto at = std::find_if(out.begin(), out.end(), [&](const a11y::Element &e) { return e.name == item; });
+		const size_t k = at == out.end() ? out.size() : static_cast<size_t>(at - out.begin()) + 1 + after[h.item]++;
+		out.insert(out.begin() + static_cast<std::ptrdiff_t>(k), std::move(l));
+	}
 	return out;
 }
 
