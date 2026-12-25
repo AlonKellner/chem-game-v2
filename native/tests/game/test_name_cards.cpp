@@ -414,7 +414,11 @@ TEST_CASE("name cards: at a person's pace, the card is held while the pointer tr
 	hand.glide(nx, ny, 0.5);
 	hand.pause(0.6);
 	REQUIRE(hand.card("name:malachite") != nullptr);
-	hand.glide(nx, ny + 200.0f, 0.4);
+	{ // (Stage 1295) away past the card's far edge, on neither it nor the word, whatever the card's height
+		const lab::Ui::NameCardView *laid = hand.card("name:malachite");
+		const float below = laid->y > ny ? laid->y + laid->h + 40.0f : ny + 200.0f;
+		hand.glide(nx, below, 0.4);
+	}
 	hand.pause(0.4);
 	CHECK(hand.card("name:malachite") == nullptr);
 	// and Esc lets a pinned one go
