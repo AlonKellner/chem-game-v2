@@ -414,13 +414,15 @@ the hot salt keeps 1.6 g, the saltpetre 7 g.
 ### 23. Filter it hot (R) (before 28, the user's C)
 **Asked:** the sand, clean, with no saltpetre on it. *Bench: 14 g of saltpetre and 2 g of sand mixed; 20 mL of water; a burner; a funnel with
 paper; a flask.*
-**First:** water and stir: 6 g of saltpetre go, the rest stays with the sand. Filter: saltpetre crystals lie on the paper among the sand.
+**First:** water and stir: about 4 g of saltpetre go and the cup cools to 12 °C; 9.6 g stay with the sand. Filter: 9.5 g of saltpetre
+crystals lie on the paper among the sand.
 **Then:** the water has no room for all of it, and there is no more water. 21 made room another way.
-**Solved:** heat until the saltpetre is gone, and filter at once, while it is hot. The sand stays on the paper, clean. The water in the flask
+**Solved:** heat until the saltpetre is gone (by about 71 °C), and filter at once, while it is hot. The sand stays on the paper, clean: 2.0 g. The water in the flask
 grows crystals as it cools; that does not matter here.
 *What heat has dissolved stays dissolved only while it is hot. Filter before it cools.*
 
-**Run:** only written. Its parts were run: saltpetre into hot water (21), and a filter through hot water (iteration 2's C).
+**Run:** both. Built and run (Flow's Stage 1334, 2026-12-25): 14 g of saltpetre and 2 g of sand in 20 g of water; cold, 9.6 g undissolved
+and 9.5 g on the paper with the sand; heated to 71 °C, all dissolved, and filtered at once, 2.0 g of clean sand.
 
 **Section summary:** warm water has more room for saltpetre, hardly any more for salt. What heat dissolved stays only while it is hot.
 
@@ -438,7 +440,9 @@ in.
 **Solved:** stand the cup in the cold bath. Crystals grow from the grains until about 7 g lie there. Filter.
 *What has no room left comes out. Cold takes room away.*
 
-**Run:** only written for these amounts. Iteration 2 ran cooling a hot full cup by the room (`a21`).
+**Run:** only written for these amounts. Iteration 2 ran cooling a hot full cup by the room (`a21`). Held (Flow, 2026-12-25): in a
+1000 mL ice bath the cup reaches 0.3 °C, but the grains grow only from 0.30 to 0.60 g in an hour, where about 7 g should come out;
+it waits, with 25 and 28, on Chem's Stage 1294 (crystal growth and breeding).
 
 ### 25. The first crystal (R) (the user's 19)
 **Asked:** at least 5 g of saltpetre, solid. *Bench: saltpetre dissolved in 40 mL of water at room temperature, full but with no grain left; the
@@ -462,15 +466,16 @@ crop. So 25 and 28 stir after the seed, and give no minutes (a still cup that cr
 bottom; a funnel with paper; the cold bath; a burner.*
 **First:** the cold bath, as in 24. Nothing comes: salt hardly cares about heat or cold (22). The burner: the last grains go, the wrong way.
 **Then:** the salt cannot be made to leave the water. Can the water be made to leave the salt? In 15, water left the cup.
-**Solved:** the burner on, and do *not* stop when it boils. The water goes off as steam and the salt grows in the cup, 8 g of it by the time 10
+**Solved:** the burner on, and do *not* stop when it boils. The water goes off as steam and the salt grows in the cup, 9 g of it by the time 10
 mL are left. Filter it hot, or boil it dry.
 *What boils away leaves behind what does not. Sometimes heat gives back, sometimes cold.*
 
-**Run:** iteration 2's 20 (boiling dry). Only written: these amounts, and nothing in the cold.
+**Run:** both. Built and run (Flow's Stage 1334, 2026-12-25): half an hour in the ice bath (0.4 °C) leaves 0.31 g of salt solid, the
+grains it started with; boiled down to 10 g of water, 9.06 g of salt.
 
 ### 27. Which ones hold salt? (R)
 **Asked:** the three cups of salt water into the jug marked "salt water", the three of water into the jug marked "water". *Bench: six clear cups,
-filled to different heights; a dish; a burner.* A cup that is boiled away cannot go into its jug.
+filled to different heights (20, 30 and 40 g of salt water, 25, 35 and 15 g of water); a dish; a burner.* A cup that is boiled away cannot go into its jug.
 **First:** boil a cup: a white crust. Salt water, but the cup is gone, and the goal needs it.
 **Then:** the crust came from the water in the cup, all of it alike. A few drops are as much salt water as the whole cup.
 **Solved:** a few drops of each cup on the dish, boiled dry one at a time: a crust, or nothing. Then each cup into its jug.
@@ -478,7 +483,8 @@ filled to different heights; a dish; a burner.* A cup that is boiled away cannot
 
 A second road is just as deliberate: each cup's weight for its size (18, 19). Salt water is heavier for its size.
 
-**Run:** only written. Boiling dry was run in iteration 2's 20.
+**Run:** both. Built and run (Flow's Stage 1334, 2026-12-25; 1 M salt water): 2 mL of each, boiled dry in a 50 mL dish, leaves 0.117 g
+of crust from each salt cup and nothing from the water. A whole cup boiled leaves 1.14 g, and that cup is lost.
 
 ### 28. Both of them, solid and alone (T)
 **Asked:** 22 g of saltpetre and 10 g of table salt in one powder. Hand in 8 g or more of saltpetre and 5 g or more of salt, each pure. *Bench:
