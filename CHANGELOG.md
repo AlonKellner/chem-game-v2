@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1377; the guide foretells a rated reaction's heat as it takes it)
+
+- `docs/TDD_1377_RATED_HEAT_FORETOLD.md`. A rated reaction that takes heat (a hydrate's water driven off) is foretold
+  in the heat solve as a boil is (Stage 178's `hides_`), so its heat is no longer hidden to the step guide. Pays back
+  Stage 946's owed hydrate rows (q1393 B): on 946's tree hydrate's worst sample 664 steps to 394. On main alone no
+  experiment's worst sample was held by it: every pace row held, none dearer; every verify within its resolution.
+
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
 - `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:

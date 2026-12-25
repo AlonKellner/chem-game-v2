@@ -790,7 +790,10 @@ reactions to the step, gas activities, affinity and the affinity factor.
   cell's own state, with its own capacity, so a cell whose liquid has gone cannot pass its source. Water boiling
   over a burner at a clock of 100x boiled off 0.014 g off short steps' in twenty seconds, in 68 steps; it boils off
   0.0008 g off, in 27. A rated reaction's hiding (ice melting at its affinity's end) is not foretold: it is taken in
-  the step by the rated reactions' second pass (§7).
+  the step by the rated reactions' second pass (§7). Since Stage 1377 (`docs/TDD_1377_RATED_HEAT_FORETOLD.md`) a rated
+  reaction that takes heat is foretold too: a hydrate's water driven off goes as the heat comes, and left to the guide
+  as hidden heat it held a dish on a wall ring (Stage 946) to 664 steps where 394 read the same. One that gives heat (a
+  flare) goes at its own rate, not the heat's, and stays unforetold.
 - **Quantisation.** `Q` becomes whole quanta through the edge's carried remainder. The remainder
   is dropped when its heat changes sign. Below one quantum along an edge whose ends what is under a quantum would
   equalise, nothing moves and nothing is carried, so a world at rest is static.
