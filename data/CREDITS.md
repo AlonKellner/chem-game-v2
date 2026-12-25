@@ -859,6 +859,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [mcdowell2000iodine] McDowell (2000). The Distribution Constant of Iodine between Aqueous and Organic Phases. Journal of Chemical Education 77, 1213. https://doi.org/10.1021/ed077p1213
 - [mejia2008vle] Mejia; et al. (2008). Vapor–liquid equilibria and interfacial tensions for the ternary system acetone+2,2′-oxybis[propane]+cyclohexane and its constituent binary systems. Fluid Phase Equilibria 270, 75-86. https://doi.org/10.1016/j.fluid.2008.06.006
 - [merck2026iodine] Merck (2026). Iodine, product page MDA_CHEM-104760.
+- [mesmer1991ph] Mesmer; Holmes (1991). pH, definition and measurement at high temperatures (CONF-9108114-3). Oak Ridge National Laboratory. https://www.osti.gov/biblio/5388530
 - [meyerriecks2003color] Meyerriecks, W.; Kosanke, K. L. (2003). Color values and spectra of the principal emitters in colored flames. Journal of Pyrotechnics 18, 1-22. https://www.jpyro.co.uk/wp-content/uploads/j18_1_fglk1.pdf
 - [mhcc2005chlorate] Mt. Hood Community College (2005). Percent Potassium Chlorate in a Mixture (CH 104). https://mhchem.org/104/pdf104Labs/PercentKClO3.pdf
 - [mikron2026emissivity] Mikron (2026). [Infrared thermometry emissivity table].

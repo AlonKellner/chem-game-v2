@@ -8867,6 +8867,34 @@
 				"licence": "facts",
 				"checked": "OSTI's record and the report itself"
 			}
+		},
+		{
+			"id": "mesmer1991ph",
+			"type": "report",
+			"title": "pH, definition and measurement at high temperatures",
+			"author": [
+				{
+					"family": "Mesmer"
+				},
+				{
+					"family": "Holmes"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1991
+					]
+				]
+			},
+			"publisher": "Oak Ridge National Laboratory",
+			"number": "CONF-9108114-3",
+			"URL": "https://www.osti.gov/biblio/5388530",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the report itself"
+			}
 		}
 	]
 }

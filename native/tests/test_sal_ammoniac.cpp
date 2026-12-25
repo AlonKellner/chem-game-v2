@@ -111,6 +111,37 @@ TEST_CASE("measured: hydrogen chloride leaves hot water as Simonson and Palmer m
 	}
 }
 
+TEST_CASE("measured: hydrogen chloride over boiling salt water is the law's, with its acid's activity as Mesmer and Holmes give it: a trace (Stage 1364)") {
+	// The law apart from the tables: HCl(g) = H+ + Cl-, dG -35.93 and dH -74.85 kJ/mol, dCp -165.5 J/(mol K) at 25 C. The acid's mean
+	// activity coefficient at 100 C: 0.691 in 1 mol/kg of salt, measured (Mesmer and Holmes 1991, OSTI 5388530, Table V); 1.236 in
+	// 4.7, by the USGS's pitzer.dat, which gives 0.678 at 1. Held to 20 %. (The limits first written, before a source was in hand,
+	// were guesses: a coefficient of 0.5 to 1.1. The game passed them at 1 mol/kg and not at 4.7, where the source lies past them too)
+	const SpeciesTable &t = builtin_species();
+	const Reaction &r = builtin_reactions()[static_cast<size_t>(builtin::reaction::hydrogen_chloride_dissolution)];
+	const double kelvin = 373.15, acid = 1e-6;
+	const double constant = std::exp(35.93e3 / (GAS_CONSTANT * T0) + 74.85e3 / GAS_CONSTANT * (1.0 / kelvin - 1.0 / T0) - 165.5 / GAS_CONSTANT * (std::log(kelvin / T0) + T0 / kelvin - 1.0));
+	const struct {
+		double salt, coefficient;
+	} rows[] = { { 1.0, 0.691 }, { 4.7, 1.236 } };
+	for (const auto &row : rows) {
+		const double share = 1e-9;
+		World::Builder b(t);
+		const CellId cell = b.add_cell("brine");
+		b.set_amount(cell, builtin::water, mol(1.0 / 0.0180153)).set_amount(cell, builtin::sodium_ion, mol(row.salt)).set_amount(cell, builtin::chloride_ion, mol(row.salt + acid));
+		b.set_amount(cell, builtin::hydrogen_ion, mol(acid)).set_amount(cell, builtin::nitrogen, mol(1.0)).set_amount(cell, builtin::hydrogen_chloride, mol(share)).set_temperature(cell, kelvin);
+		std::string why;
+		auto world = b.build(&why);
+		REQUIRE_MESSAGE(world.has_value(), why);
+		bool defined = false;
+		const double a = affinity(t, world->snapshot_cell(cell), r.terms(), kelvin, defined);
+		REQUIRE(defined);
+		const double bar = P_ATMOSPHERE / 1e5 * share * std::exp(-a / (GAS_CONSTANT * kelvin));
+		const double law = acid * row.salt * row.coefficient * row.coefficient / constant;
+		MESSAGE(row.salt << " mol/kg: " << bar << " bar, the law's " << law);
+		CHECK(bar == doctest::Approx(law).epsilon(0.2));
+	}
+}
+
 TEST_CASE("measured: sal ammoniac's two gases press as its rows say, over Smith and Calvert's by a quarter: known wrong, its one crystal's (Stage 1364)") {
 	// Table VI, mmHg. The 4 % it is held to is missed (docs/TDD_1364, 3): what is held here is the miss itself, both ways
 	const struct {

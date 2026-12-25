@@ -147,3 +147,10 @@ The law, apart from the engine: from the textbook heats, entropies and heat capa
 the flask boils down, that is 1.5e-9 to 2.2e-9 mol; 1.1e-8 (3.8e-7 g) at the very most, at pH 5.6 throughout and 105 °C.
 
 Held to a measurement: `measured: hydrogen chloride leaves hot water as Simonson and Palmer measured it` (150 and 200 °C; -0.94 against -0.8 and -0.18 against 0.0 in the log, limit 0.2: the second passes narrowly, the game's is the lower).
+
+The user approved it (2026-12-25, "Recommendations approved"; question 1494, A, by the inbox): `chemsim_folder` lets the receiver hold at most 4e-7 g of chloride, and still no sodium; this run holds 8.0e-8.
+
+`measured: hydrogen chloride over boiling salt water is the law's ...` holds the balance itself at 100 °C, within 20 %: 0.91 of the law in 1 mol/kg of salt and 0.94 in 4.7. The acid's mean activity coefficient is 0.691 at 1 (Mesmer and
+Holmes 1991, measured) and 1.236 at 4.7 (`pitzer.dat`; 0.678 at 1). Its first limits, a guessed coefficient of 0.5 to 1.1 and 4e-7 g for all 76 g distilled at 105 °C from 4.7 mol/kg at 1e-6 of acid, failed at 4.7 (1.37 of the law with
+coefficients of 1, 1.21 allowed; 4.9e-7 g): the guess left out that an acid in strong brine is more active than the salt. So "3.8e-7 g at the very most" above is not the most: that corner gives 4.9e-7. The user's limit stands
+as approved, five times this run's reading.

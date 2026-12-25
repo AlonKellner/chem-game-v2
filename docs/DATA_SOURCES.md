@@ -6446,5 +6446,7 @@ listed few) and LB1's self-test `compendium: LB1 fires on a label no rule gives 
 - **Over hot water**: Simonson, Palmer and Carter 1994 (OSTI 889220), Fig. 4: the log of its distribution constant (mol per kg of steam over its ions' activities) at water's own vapour pressure, read off the
   plot: -0.8 at 150 °C, 0.0 at 200. The game: -0.94 and -0.18, held to 0.2, how finely the plot can be read. So boiling salt water gives off a trace of it. Their own paper of 1993 (Geochim. Cosmochim. Acta 57),
   50 to 350 °C, was not to be had: no measured value at 100 °C is in hand.
+- **Over boiling salt water**: the acid's mean activity coefficient at 100 °C, 0.691 in 1 mol/kg of salt: Mesmer and Holmes 1991 (OSTI 5388530), Table V, 0.01 mol/kg of acid; in 4.7 mol/kg 1.236, worked out from the
+  USGS's `pitzer.dat` (0.678 at 1). The game's pressure is 9 and 6 % under the law with them, held to 20 %.
 - **The salt's pressure**: Smith and Calvert 1914 (J. Am. Chem. Soc. 36, 1363), Table VI. The game is 15 to 26 % over it (docs/TDD_1364, 3; `sal_ammoniac_one_crystal`).
 - **What it does to the person**: NIOSH's Pocket Guide, npgd0332: a ceiling of 5 ppm, IDLH 50 ppm. (A NIOSH profile of 2025 gives an IDLH of 45 ppm; the Pocket Guide's is used, as for the other gases.)
