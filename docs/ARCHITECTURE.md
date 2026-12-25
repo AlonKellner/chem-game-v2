@@ -1153,6 +1153,19 @@ header. The clauses stage by stage follow, a section a layer.
   the list alone; `comp_open_rect` (a row's "›"); `card_laid` lays a card's "open the page", `names_shown` a nested card's,
   `names_press` opens it; the page in `locate_area`, `names_now`, the tree (`ui_a11y.cpp`: the group `page`, a grid that
   scrolls at its edge; `page:open:` in the names'). Tests: `test_compendium_pages.cpp`.
+- (Stage 1423, `docs/TDD_1423_STRUCTURE_PICTURES.md`, GAME_SPEC §13.26, §13.28, §18 ST1) `structures.hpp`,
+  `src/structures.cpp` (namespace `lab::structures`): `Atom`, `Bond`, `Count`, `Bracket`, `Picture`, `layout` (a SMILES's
+  2D layout: rings as regular polygons, chains zigzagged, a salt as its ions, a counted polyatomic ion bracketed),
+  `make_pictures` (`data/species.json`'s `smiles`, then `data/structures.json`'s PubChem rows), `pictures_json`,
+  `parse_pictures`, `builtin_pictures` (`data/structure_pictures.json` embedded in pieces as
+  `lab/structure_pictures_data.hpp`), `picture_of`, `check_ST1`, `bond_px` and the card's box (`CARD_BOX_W`, `CARD_BOX_H`,
+  `MAX_BOND_PX`, `MIN_CARD_BOND_PX`, `BOX_MARGIN_PX`). `chem_tool structures` (`hosts/headless/structures.cpp`; ctest
+  `structures_drift`); `tools/structures_fetch.py` (PubChem's PUG REST into the cache, then `data/structures.json`).
+  `name_cards.hpp`: `cards::Content::scientific`. `ui_impl.hpp`: `CardLaid::structure`, `card_structure`,
+  `card_of_structure`, `paint_structure` (`src/ui_name_cards.cpp`; from `paint_name_cards` and `paint_page`); the
+  picture in `card_laid` (its box 120 px, the formula's line under it), `page_now` (`page:structure:<species>`),
+  `locate_area` (`card:structure:<species>`), `screen_names`, the tree (`ui_a11y.cpp`: a region, "structure of ...").
+  Tests: `test_structures.cpp`, `test_structure_cards.cpp`.
 - (Stage 1391, `docs/TDD_1391_CALCULATOR.md`, GAME_SPEC §13.32, §18 CP1) `predict.hpp`, `src/predict.cpp` (namespace
   `lab::predict`): `Ask`, `read_ask`, `read_met`, `predict` (the hidden tube: a bench of a beaker and a carrier, the second
   poured or tipped in, run; `Kind` reacts, unknown (a), slow (b), back (c); `Result`, `Process`, `Formed`, `Cite`),

@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1423; a substance's structure on its card and its page)
+
+- **A name's card shows the substance's structure** (the compendium's row e; GAME_SPEC §13.26, §13.28): drawn at build
+  from its SMILES by the game's own 2D layout (`lab/structures.hpp`, `chem_tool structures`), in a 272 x 120 box with
+  bonds of at most 28 px, its formula on a line of its own under it; its page shows it too, a big dye's at full size
+  where its card shows the formula alone. An ionic solid is drawn as its ions, a counted polyatomic ion in brackets
+  ("3 [SO₄]²⁻"). Screen's review of 2026-12-25 built in. ST1 (GAME_SPEC §18) with its self-test.
+  - **PubChem's SMILES** (CC0) for 176 pictures, in `data/structures.json` (`tools/structures_fetch.py`), cited and
+    gated to their source; 95 substances left out, each with why (`docs/DATA_SOURCES.md`).
+  - **No record moves**: the SMILES live apart from `data/species.json`, and no record's bench opens a card.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
