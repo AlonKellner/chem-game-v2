@@ -857,14 +857,15 @@ constexpr double WALL_GRID_K = 0.01, WALL_GRID_CM = 1e-4, WALL_GRID_ACTIVITY = 1
 inline double gridded(double v, double step) {
 	return std::round(v / step) * step;
 }
-// (Stage 1375) a value on a grid of its own size: its mantissa to 14 bits (a share of 1/16384 at most), rounded to the
-// nearest: a conductance or a heat capacity, which span decades. (10 bits moved a bath's melt by 4 of its readings'
-// resolutions over the demo's lesson; 14 bits move none past a thirtieth of one)
+// (Stage 1375) a value on a grid of its own size: its mantissa to 20 bits (a share of 1e-6 at most), rounded to the
+// nearest: a conductance or a heat capacity, which span decades. (A coarser grid is a bias held over hours: 10 bits
+// moved a bath's melt by 4 of its readings' resolutions over the demo's lesson, 14 bits a sealed bottle's burst by
+// 0.04 s, its readings just after it by 3)
 inline double gridded_share(double v) {
 	if (!(std::fabs(v) < std::numeric_limits<double>::infinity()) || v == 0.0) {
 		return v;
 	}
-	constexpr uint64_t CUT = uint64_t{ 1 } << 38;
+	constexpr uint64_t CUT = uint64_t{ 1 } << 32;
 	return std::bit_cast<double>((std::bit_cast<uint64_t>(v) + CUT / 2) & ~(CUT - 1));
 }
 

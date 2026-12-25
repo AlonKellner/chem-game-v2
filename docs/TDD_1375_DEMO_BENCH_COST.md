@@ -49,11 +49,11 @@ under `Lab::run` (the counted steps) alone: the screen's views, played between t
 | Build | Whole lesson | From step 31 | A step from step 31 | Against main |
 |---|---|---|---|---|
 | 1345 (the base) | 91.91 G, 10,279 steps | 78.81 G, 6,674 steps | 11.81 M | 1.49x |
-| Rule 2 | 88.72 G | 75.77 G, 6,674 steps | 11.35 M (-0.46) | 1.43x |
-| Rule 1, the profile (and the knots' reads of it) | 86.32 G, 10,277 steps | 73.61 G, 6,672 steps | 11.03 M (-0.32) | 1.39x |
-| Rule 1, the strain | 84.70 G | 72.12 G, 6,672 steps | 10.81 M (-0.22) | 1.36x |
+| Rule 2 | 88.72 G (-3.19) | 75.77 G (-3.04) | 11.35 M (-0.46) | 1.43x |
+| Rule 1, the profile (and the knots' reads of it) | 87.06 G (-1.67), 10,277 steps | 74.30 G (-1.47), 6,672 steps | 11.14 M (-0.22) | 1.40x |
+| Rule 1, the strain | 84.98 G (-2.07) | 72.41 G (-1.89) | 10.85 M (-0.28) | 1.37x |
 
-In all, -1.00 M a step from step 31 on (-8.5 %), -7.2 G over the lesson.
+In all, -0.96 M a step from step 31 on (-8.1 %), -6.4 G of it from step 31 and -6.9 G over the whole lesson.
 
 ### Rule 2: pure geometry kept (bit-exact)
 
@@ -86,17 +86,22 @@ of its resolution, the same with the base build and with Rule 2's; so the base b
 
 - **Its profile** (`profile_wall`): each segment's inputs on the grid they are read at, before the profile is made of
   them: what passes in and out (W/K a metre) and what holds heat (J/K a metre) to a share of their own size
-  (`gridded_share`: the mantissa to 14 bits, 1/16384 at most), the temperatures they pass toward to WALL_GRID_K. The
+  (`gridded_share`: the mantissa to 20 bits, a millionth at most), the temperatures they pass toward to WALL_GRID_K. The
   profile is kept while those and its cells' temperatures (already on WALL_GRID_K) stand (`Item::profile_key`): a hit
   is the profile made again of the same numbers, so a loaded lab, which makes it fresh, makes the same one. Its hoop
   stress (`shock::hoop`) is read of a new profile alone (Stage 714's `profile_made`), so it follows.
-  A 10-bit grid saved 0.07 M a step more and moved the demo's bath's melt by 4 of its readings' resolutions (0.04 g
-  of ice over the lesson): what passes, rounded, is a bias held over hours. With 14 bits every reading of the six
-  experiments below stays within its resolution.
+  The grid's width is a bias held over hours, so it was chosen by what it moves: 10 bits (0.07 M a step cheaper than
+  14) moved the demo's bath's melt by 4 of its readings' resolutions (0.04 g of ice over the lesson); 14 bits moved the
+  pressure session's sealed bottle's burst 0.04 s sooner and its readings just after it by 3 resolutions; 20 bits move
+  none past a fifth of one and cost 0.03 M a step more than 14.
 - **Its strain** (`strain_walls`): skipped where its own cell, its rings and every cell its rings pass heat with stand
-  within a kelvin of where they stood at its last full read, and nothing is carried of a contact (the onsets under
-  0.05, as the "within a kelvin of the room" shortcut already asks): it stands as last read, hoop and all
-  (`Item::strain_read_k`, not saved: a loaded lab reads in full at once, as it reads its hoop).
+  within a kelvin of where they stood at its last full read, nothing is carried of a contact (the onsets under 0.05,
+  as the "within a kelvin of the room" shortcut already asks), and its ratio is far from its thresholds: under the
+  warning (or, warned, over its re-arming at 0.8 of it) and under a crack, by twice what a kelvin moves it through its
+  glass and along its wall (`stiffness + E alpha` over its strength). It stands as last read, hoop and all
+  (`Item::strain_read_k`, not saved: a loaded lab reads in full at once, as it reads its hoop). Without the margin
+  the demo's first warning (a strain's) came 0.3 to 0.74 s late, as the read waited for a kelvin's move; with it,
+  every warning is on time and the cost is the same to 0.01 M a step.
 - **Not built: the rest of `set_walls`' skip.** Its key is still each cell's revision (Stage 75), and each wet
   contact's read keeps its liquid's matter revision (Stage 256: `into_water` reads the liquid's own properties). The
   bath's ice melts, dews and swaps air every step, so the work runs every step; what is left of it is mostly reading
@@ -109,23 +114,22 @@ the inputs that moved were what passes in (in 75 % of them), the cells' temperat
 burner, the wash bottle cooling in the bath, the crucible) and what passes out. Those vessels warm or cool by more
 than 0.01 K a step; on that grid their profiles are new each step.
 
-**Its effect on digests**, held to the base build's records as above (every reading within its instrument's
-resolution but one session's):
+**Its effect on digests**, held to the base build's records as above: every digest moves, every reading within its
+instrument's resolution.
 
 | Experiment | Readings moved | The most, of its resolution | Which |
 |---|---|---|---|
-| demo | 1,856 | 0.30 | its first warning's time, 1796.56 s to 1796.87 s: the strain rule's (it moves nothing but the strain's notices; the profile alone moved it 0.03) |
-| alum | 2,173 | 0.70 | the bath's water and ice, 0.007 g |
-| copper_cycle | 1,405 | 3.4e-4 | the beaker's celsius |
-| titration | 145 | 6.9e-5 | the flask's pH |
-| activity_series | 490 | 5.0e-6 | |
-| separate | 237 | 3.1e-6 | |
-| demo session | 1,018 | 0.26 | its first warning's time |
-| pressure session | 241 | **2.97** | the bottle at the "wait" that ends at its burst (1283.2 s, 0.04 s earlier): its celsius 104.71 to 104.41, its nitrogen 0.2095 to 0.1995 g (1.0); every other reading within 0.04 |
+| alum | 2,068 | 0.17 | the bath's water, 439.3817 to 439.3834 g |
+| demo | 1,942 | 0.065 | the bath's ice, 27.5395 to 27.5389 g |
+| copper_cycle | 1,572 | 7.5e-4 | the funnel's water |
+| titration | 105 | 6.9e-5 | the flask's pH |
+| activity_series | 454 | 4.3e-6 | |
+| separate | 220 | 3.3e-5 | |
+| demo session | 984 | 0.0098 | the flask's crystals |
+| pressure session | 174 | 0.12 | the sealed bottle's celsius just after its burst |
 
-The pressure session's two are a threshold's: its bottle's burst 0.04 s sooner (within its time's resolution), read
-just after it while the bottle empties. The profile alone moves them (the strain rule adds nothing there). For the
-user (`make approvals`, once its records are made).
+The ice baths' melt is the largest: a bath's ice melts by what its walls pass over the whole lesson, so a grid's bias
+there is summed over hours (above). Each moved record is made again at the land (`make records`), within resolution.
 
 ### Rule 3: not built
 

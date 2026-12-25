@@ -109,8 +109,9 @@ auto Lab::Impl::strain_walls() -> void {
 			}
 		}
 		// (Stage 1375, its cost) its glass, its cells and every cell its rings pass heat with each within a kelvin of where
-		// they stood at its last read, and nothing carried of a contact: it stands as read then, its hoop along its wall too
-		// (a contact that comes meanwhile is read at the next read against the last, as an arrival)
+		// they stood at its last read, nothing carried of a contact, and far from its thresholds: it stands as read then,
+		// its hoop along its wall too (a contact that comes meanwhile is read at the next read against the last, as an
+		// arrival)
 		std::vector<std::pair<int32_t, double>> now_k;
 		{
 			const auto at = [&](CellId c) {
@@ -133,7 +134,11 @@ auto Lab::Impl::strain_walls() -> void {
 					}
 				}
 			}
-			bool still = !x.cracked && x.strain_seen && now_k.size() == x.strain_read_k.size();
+			// (and only where a kelvin's move either side cannot carry its ratio to a warning, back under one's re-arming, or
+			// to a crack: what a kelvin moves it through its glass and along its wall, twice)
+			const double margin = 2.0 * (stiff + m->young * m->expansion) / strength;
+			bool still = !x.cracked && x.strain_seen && now_k.size() == x.strain_read_k.size() && x.strain + margin < (x.strain_warned ? 1.0 : warn) &&
+				(!x.strain_warned || x.strain - margin >= 0.8 * warn);
 			for (size_t k = 0; k < now_k.size() && still; ++k) {
 				still = now_k[k].first == x.strain_read_k[k].first && std::fabs(now_k[k].second - x.strain_read_k[k].second) < 1.0;
 			}

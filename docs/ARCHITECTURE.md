@@ -1027,9 +1027,9 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1375, `docs/TDD_1375_DEMO_BENCH_COST.md`, GAME_SPEC §6 "The wall", §11 "Over the brim") what a shape alone
   decides, kept by the shape (`glass::kept`): `rivulet.hpp`: `foot` (`down`'s way walked once a shape); `walls.hpp`:
   `knot_inside`; `glass::find` keeps its last finds a thread. `lab_impl.hpp`: `puddle_shapes` (a puddle's shape by its
-  cell's revision), `gridded_share` (a value to 14 bits of its own size), `Item::profile_key` (a wall's profile kept
+  cell's revision), `gridded_share` (a value to 20 bits of its own size), `Item::profile_key` (a wall's profile kept
   while its inputs on their grid stand), `Item::knots_read`, `Item::strain_read_k` (strain stands while its glass and
-  what it touches move under a kelvin).
+  what it touches move under a kelvin, far from its thresholds).
 
 ## `native/capi/`
 
