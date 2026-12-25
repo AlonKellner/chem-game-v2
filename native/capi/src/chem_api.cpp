@@ -75,6 +75,7 @@ static_assert(sizeof(cg_draw_command) == sizeof(lab::DrawCommand));
 static_assert(CG_OPTICS_KEPT_VECS == lab::optics_layout::KEPT_VECS);
 static_assert(CG_OPTICS_RELAY_VECS == lab::optics_layout::RELAY_RECORD);
 static_assert(CG_OPTICS_RAY_POINTS == lab::optics_layout::RAY_POINTS);
+static_assert(CG_OPTICS_GLARE_HEAD == lab::OpticsGlare::HEAD && CG_OPTICS_GLARE_MOST == lab::OpticsGlare::MOST);
 static_assert(CG_RAY_LEVELS == lab::Detail::LEVELS);
 static_assert(offsetof(cg_draw_command, x) == offsetof(lab::DrawCommand, x));
 static_assert(offsetof(cg_draw_command, first) == offsetof(lab::DrawCommand, first));
@@ -851,6 +852,7 @@ void fill_optics(const lab::OpticsScene &scene, cg_optics *out) {
 	out->carry_count = scene.carry_count; // (Stage 578)
 	out->carry_from = scene.carry_from;
 	std::copy(scene.carry_box, scene.carry_box + 4, out->carry_box);
+	out->eye_deg_per_px = 0.0f; // (Stage 1332: no glare unless the screen gives the eye's angle)
 }
 
 void fill_draw(const lab::DrawList &list, cg_draw_list *out) {
@@ -941,6 +943,72 @@ cg_status cg_ui_optics(cg_ui *ui, cg_optics *out) {
 			}
 		}
 		out->view_moving = ui->ui->view_moving() ? 1 : 0;
+		out->eye_deg_per_px = static_cast<float>(ui->ui->eye_deg_per_px()); // (Stage 1332)
+		return CG_OK;
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+cg_status cg_optics_glare_head(float deg_per_px, int32_t width, int32_t height, float *head, int32_t count) {
+	if (head == nullptr || count != CG_OPTICS_GLARE_HEAD || width <= 0 || height <= 0) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_optics_glare_head: no head, its size not CG_OPTICS_GLARE_HEAD, or no picture");
+	}
+	try {
+		lab::optics_glare_head(lab::optics_glare_fit(deg_per_px, width, height), width, height, head);
+		return CG_OK;
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+cg_status cg_optics_glare_held(const float *excess, const float *veil, int32_t width, int32_t height, float deg_per_px, cg_optics_glare_check *out) {
+	if (excess == nullptr || veil == nullptr || out == nullptr || out->size < sizeof(cg_optics_glare_check) || width <= 0 || height <= 0 || !(deg_per_px > 0.0f)) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_optics_glare_held: null argument, no picture or angle, or the size is not set");
+	}
+	try {
+		const size_t n = static_cast<size_t>(width) * static_cast<size_t>(height);
+		// each pixel's light again from its excess (e = c (1 - 1 / b), b = 1 + e's brightest), for the reference
+		std::vector<double> rgb(n * 3, 0.0);
+		double most = 0.0;
+		out->row = -1;
+		out->edge = -1;
+		for (size_t i = 0; i < n; ++i) {
+			const double e = std::max({ excess[3 * i], excess[3 * i + 1], excess[3 * i + 2] });
+			for (int c = 0; c < 3 && e > 0.0; ++c) {
+				rgb[3 * i + static_cast<size_t>(c)] = excess[3 * i + static_cast<size_t>(c)] * (1.0 + e) / e;
+			}
+			if (e > most) {
+				most = e;
+				out->row = static_cast<int32_t>(i / static_cast<size_t>(width));
+			}
+		}
+		out->worst = 0.0f;
+		std::fill(out->drawn, out->drawn + 5, 0.0f);
+		std::fill(out->reference, out->reference + 5, 0.0f);
+		if (out->row < 0) {
+			return CG_OK;
+		}
+		for (int x = 0; x < width && out->edge < 0; ++x) {
+			const size_t i = static_cast<size_t>(out->row) * static_cast<size_t>(width) + static_cast<size_t>(x);
+			out->edge = std::max({ excess[3 * i], excess[3 * i + 1], excess[3 * i + 2] }) > 0.0f ? x : -1;
+		}
+		const std::vector<double> ref = lab::optics_glare_veil(rgb, width, height, deg_per_px);
+		const auto y_of = [](double r, double g, double b) { return 0.2126729 * r + 0.7151522 * g + 0.0721750 * b; };
+		const double angles[5] = { 0.1, 0.3, 0.6, 1.0, 2.0 };
+		for (int k = 0; k < 5; ++k) {
+			const int x = out->edge - static_cast<int>(std::lround(angles[k] / deg_per_px));
+			if (x < 0 || angles[k] / deg_per_px < 2.0) {
+				continue;
+			}
+			const size_t i = 3 * (static_cast<size_t>(out->row) * static_cast<size_t>(width) + static_cast<size_t>(x));
+			const double got = y_of(veil[i], veil[i + 1], veil[i + 2]), want = y_of(ref[i], ref[i + 1], ref[i + 2]);
+			out->drawn[k] = static_cast<float>(got);
+			out->reference[k] = static_cast<float>(want);
+			if (want > 0.0) {
+				out->worst = std::max(out->worst, static_cast<float>(std::abs(got - want) / want));
+			}
+		}
 		return CG_OK;
 	} catch (const std::exception &e) {
 		return fail(CG_ERR_INTERNAL, e.what());

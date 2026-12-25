@@ -501,6 +501,22 @@
 			"explain": "First: sort by weight. It fails: a big lump of iron outweighs a small lump of lead. Then: how big is a lump? In water it raises the level by its own volume. Solved: drop each into the measuring glass. It rises 5 or 10 mL. Weight divided by that rise gives 2.7 (aluminium), 7.9 (iron) or 11.3 (lead) g in each mL. There is one lump of aluminium, two of iron and two of lead. What a thing is shows in its weight for its size, not in its weight alone."
 		},
 		{
+			"id": "bead_hangs",
+			"title": "The bead that hangs",
+			"number": 19,
+			"summary": "Make the bead hang in the middle of the glass for ten minutes.",
+			"kind": "R",
+			"section": "room",
+			"bench": "puzzles/bead_hangs.json",
+			"tutorial": null,
+			"hints": [
+				"Pour salt water and water together into the glass and watch the bead. Where does it go?",
+				"The bead floats in what is heavier for its size than itself, and sinks in what is lighter. Mixed, the glass is one liquid, the same all through.",
+				"The heavier one first, then the lighter laid gently on top, down the wall: the bead rises to where they meet."
+			],
+			"explain": "First: mix salt water and water in the glass. The bead goes to the top or stays at the bottom, never the middle. Then: it floats in what is heavier for its size than itself (18) and sinks in what is lighter. The salt water is heavier than the bead, the water lighter. Solved: the salt water first, 20 mL, then the water poured gently on top, 20 mL. The bead rises off the floor to where they meet and stays there. A thing floats in what is heavier for its size than itself. Layers that are not stirred keep their places."
+		},
+		{
 			"id": "chalk_with_acid",
 			"title": "The chalk out of the salt, with only acid",
 			"number": 32,
