@@ -1,94 +1,119 @@
-# Stage 1296: the flames walk after 1195
+# Stage 1296: the flames walk after 1195 and 1222; each metal's free atoms
 
-Main's full run on 5fe189cf4 (run 51700853492, job 159824498363) failed `lab_tests.flames.1`: the walk through the
-flames experiment (`native/tests/game/test_flames.cpp`) read sodium 589, lithium 671, potassium 766, calcium "peak 766;
-lines 423, 766", strontium 682, barium 514, and stopped at "Cu's band in the notebook": the viewer listed no lines. Stage
-1195 (`docs/TDD_1195_FLAME_COLOURS.md`) had drawn the molecules' bands as their measured spectra and taken each resonance
-line back by its own atoms. Its physics is kept; the lesson and the walk are mended.
+Main's full run on 5fe189cf4 (run 51700853492, job 159824498363) failed `lab_tests.flames.1`. The walk through the
+flames experiment (`native/tests/game/test_flames.cpp`) read calcium as "peak 766; lines 423, 766" and stopped at "Cu's
+band in the notebook", where the viewer listed no lines. That was after Stage 1195 (`docs/TDD_1195_FLAME_COLOURS.md`:
+bands drawn as their measured spectra, resonance lines taken back by their own atoms). Stage 1222
+(`docs/TDD_1222_FLAME_SHAPE.md`: a line's light is Planck's law times its equivalent width, its depth taken from a
+photometer's feed) then landed. On main with it the walk read calcium 766, strontium 689, barium 728 and copper 554.
+1222 took every metal's atoms as all free and neutral; this stage gives each metal its measured free-atom fraction.
 
-## 1. The figures (each flame's glow at the burner's 2200 K, a loop's drop of 0.1 M, 2 umol; GitHub's runners)
+## 1. Each metal's free atoms (GAME_SPEC §12.5; `data/flame.json` "model" "free_atoms"; `lab::flame::free_fraction`)
 
-| Flame | The viewer's peak (its glow there) | Lines listed (of the peak) |
+Of a metal's atoms in the flame, only those free and neutral (beta) emit and take back its lines. The rest sit in its
+molecules (MOH, MO, MCl) or are ions, and the molecules' bands keep their Stage 1195 share. One law serves every
+element: beta multiplies both a line's depth and its atoms' emission. Sodium, the unit, has its own beta too.
+
+| Metal | beta | Source (how read) |
 |---|---|---|
-| Na | 589 (196.7) | 589 |
-| K | 770 (615.9) | 766 (0.74) |
-| Ca, its chloride | 625 (5.10) | 423 (0.84) |
-| Sr, its chloride | 682 (46.6) | 461 (0.14) |
-| Ba, its chloride | 514 (34.4) | 554 (0.72), 611, 650, 706, 728, 745, 767 (the six brightest listed) |
-| Cu (sulfate) | 546 (1.83) | none |
-| Ca with K left at 0.005 umol | 766 (6.34) | 423, 766 |
-| Ca with K left at 0.002 umol | 625 (5.10) | 423, 766 (0.50) |
-| Ca with K left at 0.0005 umol | 625 (5.10) | 423, 766 (0.12) |
+| Na | 0.98 | Halls, Spectrochim. Acta B 32 (1977) 397, air-acetylene: **abstract only** |
+| K | 0.85 | Halls 1977: **abstract only** (includes its ionisation) |
+| Li | 0.26 | Halls 1977: **abstract only** |
+| Cu | 1 | de Galan and Winefordner, JQSRT 7 (1967) 251: completely atomised, their reference element: **abstract only** |
+| Ba | 0.0035 | Saturday and Hieftje, Anal. Chem. 52 (1980) 786, air-acetylene: **its report's abstract only** (DTIC ADA066153, which refused this machine) |
+| Ca | 0.073 | Saturday and Hieftje's helium-oxygen-acetylene figures, 0.22 and 0.15 (Verma 2006, NASA NTRS 20060046631, Table 4: **full text**). Their mean is scaled to air-acetylene by barium's two figures (0.0035 / 0.0089, the 0.0089 **abstract only**) |
+| Sr | 0.073 | none read: taken as calcium's (`data/simplifications.json` `flame_free_atoms`) |
 
-## 2. Copper: bands alone, right by the cited spectra
+Not read (paywalled): de Galan and Winefordner's table, de Galan and Samaey 1970, and Alkemade et al.'s *Metal Vapours
+in Flames*. The bench's 2200 K methane flame is taken as air-acetylene's (some 2500 K). A cooler flame frees fewer of
+the alkaline earths' atoms: Verma's Table 6 (CEA) puts calcium's beta ten times lower at 2000 K than at 2400 K, so
+calcium's, strontium's and barium's lines may still be some times too bright here.
 
-Copper's flame is its CuOH's (and a sulfate's drop carries no chloride). Its resonance lines (324.7, 327.4 nm) are under the
-viewer's 380 nm. Its visible lines by Boltzmann's sum at 2200 K (the lines' data, `data/flame.json`): the 510.6 nm line,
-its brightest there (its upper level 30 784 cm^-1), is 2.9e-6 of sodium's thin light a mole; all its visible atoms 4.4e-6.
-At a drop that is some 0.002 in the glow against the bands' 0.79 at 510 nm: far under the viewer's rule for a line (three
-times the light 3 nm to either side). Before 1195 the bands were 4 nm spikes at their peaks, so the viewer listed band
-peaks as lines; read as the measured spectra they are, none stands out so. No line is right: Meyerriecks and Kosanke's
-copper flame is CuOH's bands, its atoms "barely excited" as the lesson says. The walk now holds copper's peak at 546 and
-that the viewer lists no lines.
+A fault fixed on the way: a line's share in `parts()` lacked beta while the element's total had it, so the lines got
+brighter (calcium's 423 went to 512). Both carry beta now.
 
-## 3. Calcium's 766: potassium left from the last step, the lesson's clean flame too lax for the viewer
+## 2. The figures (glow at 2200 K, a 1 umol drop: a 10 uL loop of 0.1 M; GitHub's runners)
 
-Calcium's own spectrum peaks at 625 (CaOH's band, CaCl's 621 beside it). The 766 is potassium: the step before calcium
-waits until the flame holds under 0.005 umol (a four-hundredth of a drop; ln 400 of the 3 s fade, some 18 s), what the eye
-calls clean. Potassium's lines, thin at that amount (none of their light taken back), put 6.34 in the 766 nanometre, over
-calcium's 5.10 at 625. 1195 moved this: calcium's light, a 4 nm spike before, is now spread over its measured bands.
+| Flame | 1222 (all free): peak, lines | 1296 (beta): peak, lines |
+|---|---|---|
+| Na | 589 (4664) | 589 (4618) |
+| K | 770 (17 900); 766 | 770 (16 500); 766 |
+| Li | 671 (8211) | 671 (4213) |
+| Ca, its chloride | **423** (137.5, its atoms); 423, 657 | **625** (116.8, CaOH); 423 (0.32 of the peak) |
+| Sr, its chloride | **689** (Sr's intercombination line) | **682** (1068, SrOH); 461 |
+| Ba, its chloride | **728** (an atomic line) | **514** (788, BaCl on BaOH); 554, 650, 706, 728, 745, 767 |
+| Cu (sulfate) | 546 (42.3), no lines | 546 (41.9), no lines |
 
-The lab is not wrong. The flame holds a drop's metal as long as its loop's salt lasts (`fade_s`, a 1/e of 3 s), each
-element alike; a loop held in the flame after a potassium salt does go on giving potassium's lines to an instrument long
-after the eye sees nothing (potassium's resonance doublet is among the strongest light a flame gives a mole, calcium's
-monohydroxide's bands spread a weaker light over some 100 nm). In the game potassium's 766 nanometre gives 1268 a
-micromole against calcium's band peak's 2.6, some 500 to 1. What was wrong is the lesson's clean flame: clean to the eye,
-while the next step reads the viewer.
+Copper is bands alone, which is right by the cited spectra. Its resonance lines (324.7 and 327.4 nm) lie under the
+viewer's 380 nm, and its visible lines at 2200 K are about 2.9e-6 of sodium's thin light per mole. The walk now holds
+copper's peak at 546 and checks that no line is listed.
 
-The mend, one rule for every "The flame clears": the flame is cleared to the viewer, under 0.0005 umol (a four-thousandth
-of a drop, some 25 s). The number from the worst pair the lesson can meet: potassium's residue (the brightest light a mole
-a drop leaves, its thin 766) under copper's peak (the faintest of the seven, 1.83): potassium at 0.0005 umol gives 0.63,
-a third of copper's peak, an eighth of calcium's. Calcium's step already says a faint 766 may linger: it does, listed at
-0.12 of the peak, as its text says. The unknowns, after the sodium and potassium mixture, are covered by the same rule.
+## 3. Calcium's 766: potassium left over, the lesson's clean flame too lax for the viewer
+
+The step before calcium waited until the flame held under 0.005 umol, which the eye calls clean. Potassium's thin
+lines, nothing taken back at that amount, outshine any band. Per mole, thin potassium gives about 6.6e11 at its 766
+nanometre, about 3 000 times calcium's band peak (117 per umol). At 0.005 umol potassium's 766 gives 1411; calcium's
+peak is 117.
+
+The lab is right: a loop held in a flame keeps giving potassium's line to an instrument long after the eye sees
+nothing. The lesson's clean flame was clean to the eye only, while the next step reads the viewer. A real flame test
+cleans the loop between salts and leaves the flame to clear. The lesson now clears to the threshold the physics needs:
+under **2e-5 umol**. That keeps potassium's residue, the brightest per mole, under a third of copper's peak (copper is
+the faintest of the seven, 41.9). At that amount potassium's 766 gives about 13: a tenth of calcium's peak, still
+listed, as calcium's step says ("a faint line at 766 nm may linger").
+
+Cost: each of the nine clears takes some 33 s instead of 16 s (ln 50 000 against ln 200 of the 3 s fade), about 2.5
+min of the lab's clock a run; times in Records.
 
 ## 4. The lesson (`data/tutorials/flames.json`)
 
-- Every "The flame clears": its check under 0.0005 umol (was 0.005), its text "Wait until the flame is clean again, to the
-  viewer as well as to your eye"; the first says why (a flame clean to the eye is not yet clean to the instrument; some
-  twenty-five seconds), its check named "the flame clean, to the viewer too".
-- Barium (1195 took its 553.5 nm line back to 0.08 of its thin light): the notebook step asked for the viewer's peak as
-  "barium's own atomic line"; the peak is its green bands' (BaCl's 514 on BaOH's 513). The step now asks for that, says the
-  554 among its lines is barium's own line, sharp but fainter (its atoms take its light back), and its play writes 514
-  (was 554). Barium's why names barium chloride's bands at 514 and 524 beside its hydroxide's.
-- Copper: its step says the viewer lists no sharp lines at all; its why, that its atoms' lines (325 and 327 nm in the
-  ultraviolet, 510 to 522 nm in the green) are too faint to show.
+- Every "The flame clears": its check is now under 2e-5 umol (was 0.005) and its text reads "Wait until the flame is
+  clean again, to the viewer as well as to your eye". The first one says why (the viewer still finds potassium's line
+  from a hundred-thousandth of a drop; some half a minute), and its check is named "the flame clean, to the viewer too".
+- Barium: the notebook step asked for the viewer's peak as "barium's own atomic line". The peak is its green bands'
+  (BaCl's 514 on BaOH's 513), so the step now asks for that. It says the 554 among its lines is barium's own, sharp
+  but fainter (few of its atoms are free; most sit in the molecules that make the green), and its play writes 514 (was
+  554). Barium's why names barium chloride's bands at 514 and 524.
+- Copper: its step says the viewer lists no sharp lines at all, and its why says its atoms' lines are too faint to show.
 
-Unchanged and still true: sodium's, lithium's and potassium's lines (the report's 589, 671, 766), calcium's 625 (its play's
-figure), strontium's 682 and its report question (bands at 606 and 682), copper's 546 and its report question (the green
-flame brightest at 546). Not 1195's, left as it was: the mixture's and the unknowns' texts name potassium's "766 and 770";
-the viewer lists 766 alone (770's nanometre is not three times 767's, where half of 766's light lies), as before 1195.
+Still true: sodium 589, lithium 671, potassium 766 (the report's), calcium 625 (its play's figure; "its own atomic line
+at 423 nm is weak"), strontium 682 (the report's "bands at 606 and 682"), copper 546 (the report's "brightest at 546").
+Left as it was, and not 1222's doing: the mixture's and the unknowns' texts name potassium's "766 and 770". The viewer
+lists only 766, because 770's nanometre is not three times 767's, where half of 766's light falls.
+
+## 5. Every salt against its limits (`test_flame_colours.cpp`, `test_flame_names.cpp`, `test_flame_brightness.cpp`)
+
+1195's colour limits and 1222's brightness limits are kept. All pass with beta: each salt's light within 0.02 and its
+drawn colour within 0.03, and the names hold.
+
+Sodium's light at a drop moves from 7.691 to 7.620 W/m²/sr (0.98 of its atoms free): `test_flame.cpp`'s figure is
+updated, the by-hand check (`test_flame_brightness.cpp`, the depth times beta) agrees.
+
+**Known wrong, awaiting the user** (limits kept, warned): `test_flame.cpp`'s "no grain" limits. Potassium's grain
+moves from 1.49 to **1.60** (limit 1.5) and sodium's to **4.54** (limit 4.5). Both stood close to their limits after
+1222. The cut that removed potassium's speckle (a line cut wherever the eye takes 1/1000 of its colour) already reads
+the shares after beta, and beta changes none of what passes it (GitHub's runners, at the test's first, sixth and
+last load). Potassium's eight lines stand at 0.010 to 0.37 of what the eye sees, all over the 1/1000, and are cut into
+the twelve pairs the cap allows. Sodium's D lines are cut, and its next lines stand at 1e-5, far under the cut, as they
+did. The grain grows because each line is less taken back (fewer free atoms, so a thinner line and a brighter one at the
+same load), not because a line is left to the points. The same rule cannot bring them back without a new knob (a
+thirteenth pair, or a finer cut), so both stay for the user.
+
+## 6. Not done
+
+- **A dip replacing the loop's load** (option B): dipping the loop in the next solution would dissolve the last salt's
+  crust, and only drop/volume (some 3e-4) of it would come back. That is a separate realism item, not built.
+- Beta at the bench's own temperature (a cooler flame frees fewer alkaline-earth atoms) and strontium's own figure.
 
 ## Tests
 
-| Test (`native/tests/game/test_flames.cpp`) | Holds |
+| Test | Holds |
 |---|---|
-| experiment flames: followed with its own gestures, strict, ... (Stage 90) | now also: each band's peak the step's figure to the viewer's nanometre (625, 682, 514, 546); copper's flame lists no lines |
-
-The walk's helpers read the viewer's readout once (`readout`), its lines where it lists any (`lines_in`) and its peak
-(`peak_seen`).
+| `test_flames.cpp` experiment flames: followed with its own gestures, strict, ... (Stage 90) | also: each band's peak is the step's figure to within a nanometre (625, 682, 514, 546); copper's flame lists no lines |
+| `test_flame_brightness.cpp` measured: each metal's free-atom fraction is its measured one in an air-acetylene flame, an alkaline earth measured only in a hotter flame scaled by barium's two (Stage 1296) | the table above |
+| `test_flame_brightness.cpp` measured: a loop carries 10 uL ... (Stage 1222) | potassium's depth by hand, times its 0.85 |
+| `test_flame.cpp` its glow keeps each line's light ... (Stage 82) | sodium's 7.620 |
 
 ## Records
 
-`flames` (`bench/verify/flames.jsonl`, `bench/verify/flames.readings.jsonl`), made again on GitHub's runners (`make
-verify-record ID=flames`, run 51705633486): its digests move from step 6, the first "The flame clears", on; the walk's
-end from step 9843 to 13571 (each of the nine clears some 414 steps, 6.9 s, longer: ln 10 of the 3 s fade). 3396
-readings moved, 23 beyond their resolution, listed for the user (`make approvals`): the open beakers' pH, some 0.035 lower
-at the unknowns (5.566 to 5.531, 3.5 of its resolution), and their conductivity (3.3 of its), from the room's carbon
-dioxide taken up and the water lost over the minute more the lesson now takes; every other reading within its resolution
-(the most, a beaker's temperature, 0.08 of it).
-
-Pace (`LOCAL=only REASON='records' make pace-hold ONLY=flames`): held, 1.016 of its record (the pace's run is the bench's
-own, not the lesson's waits).
-
-Time (`LOCAL=only REASON='records' make times-record ID=flames`): the person's run from about 16 to about 19 minutes
-(325 to 383 s on the screen, the nine clears' waits; 660 to 754 s reading, the new words).
+RECORDS_PLACEHOLDER
