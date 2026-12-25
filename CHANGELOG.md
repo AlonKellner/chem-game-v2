@@ -1,18 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1296; the flames walk after 1195)
-
-- `docs/TDD_1296_FLAMES_WALK.md`. Each metal's free atoms (GAME_SPEC §12.5): only a metal's free, neutral atoms emit and
-  take back its lines, their measured share in an air-acetylene flame (`data/flame.json` "free_atoms": Na 0.98, K 0.85,
-  Li 0.26, Cu 1, Ba 0.0035; calcium's from a hotter flame scaled by barium's two, 0.073; strontium as calcium's, declared).
-  Its molecules' bands keep their share. With all its atoms free (Stage 1222) calcium's flame peaked at its 423 nm line,
-  strontium's and barium's at atomic lines; now they peak at their bands (625, 682, 514), copper still bands alone (546,
-  no lines). Calcium's peak had read 766: potassium left from the step before, the flame cleared only to the eye. Every
-  "The flame clears" now waits until it is clean to the viewer too (2e-5 umol, potassium's residue under a third of
-  copper's peak; some 2.5 min more of the lab's clock a run); barium's notebook step asks for its bands' peak, 514;
-  copper's step says it lists no lines. The walk holds each band's peak to its step's figure. Known wrong, for the user:
-  test_flame.cpp's grain, potassium 1.60 (limit 1.5) and sodium 4.54 (4.5), warned.
-
 ## Unreleased (2026-12-25, Stage 1327; puzzles 35 and 74, the balloon kept full and red out of black)
 
 - Puzzle 35, fill the balloon, keep it full (the fizz of acid on chalk, the balloon on at once), and puzzle 74, red out
@@ -110,6 +97,19 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1347.9 (2026-12-25, Stage 1296; the flames walk after 1195)
+
+- `docs/TDD_1296_FLAMES_WALK.md`. Each metal's free atoms (GAME_SPEC §12.5): only a metal's free, neutral atoms emit and
+  take back its lines, their measured share in an air-acetylene flame (`data/flame.json` "free_atoms": Na 0.98, K 0.85,
+  Li 0.26, Cu 1, Ba 0.0035; calcium's from a hotter flame scaled by barium's two, 0.073; strontium as calcium's, declared).
+  Its molecules' bands keep their share. With all its atoms free (Stage 1222) calcium's flame peaked at its 423 nm line,
+  strontium's and barium's at atomic lines; now they peak at their bands (625, 682, 514), copper still bands alone (546,
+  no lines). Calcium's peak had read 766: potassium left from the step before, the flame cleared only to the eye. Every
+  "The flame clears" now waits until it is clean to the viewer too (2e-5 umol, potassium's residue under a third of
+  copper's peak; some 2.5 min more of the lab's clock a run); barium's notebook step asks for its bands' peak, 514;
+  copper's step says it lists no lines. The walk holds each band's peak to its step's figure. Known wrong, for the user:
+  test_flame.cpp's grain, potassium 1.60 (limit 1.5) and sodium 4.54 (4.5), warned.
 
 ## 0.1347.8 (2026-12-25, Stage 1344; steps the inbox accepts are owed beside the old cap)
 
