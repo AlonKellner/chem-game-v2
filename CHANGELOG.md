@@ -165,6 +165,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1407.0 (2026-12-25, Stage 1407; no train held for a set nobody makes)
+
+- **No train held for a set nobody makes** (tooling; `docs/TDD_1407_HELD_FOR_NOBODY.md`): a passed train waits for another lane's set
+  only while a conductor runs that lane; free for three looks a minute apart, the train lands.
+
 ## 0.1395.0 (2026-12-25, Stage 1395; a job that may fail is no failure)
 
 - **A job that may fail is no failure** (tooling; `docs/TDD_1395_JOBS_THAT_MAY_FAIL.md`): the conductor no longer stops a train's
