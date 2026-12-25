@@ -108,6 +108,43 @@ auto Lab::Impl::strain_walls() -> void {
 				continue;
 			}
 		}
+		// (Stage 1375, its cost) its glass, its cells and every cell its rings pass heat with each within a kelvin of where
+		// they stood at its last read, and nothing carried of a contact: it stands as read then, its hoop along its wall too
+		// (a contact that comes meanwhile is read at the next read against the last, as an arrival)
+		std::vector<std::pair<int32_t, double>> now_k;
+		{
+			const auto at = [&](CellId c) {
+				double t = 0.0;
+				if (c == room) {
+					t = world().meta(room).reservoir_temperature;
+				} else if (!sim->temperature(c, t)) {
+					t = 0.0;
+				}
+				now_k.emplace_back(c.index, t);
+			};
+			at(x.cell);
+			for (const CellId r : x.rings) {
+				at(r);
+				for (const int32_t e : world().edges_of(r)) {
+					const Edge &edge = world().edges()[static_cast<size_t>(e)];
+					const CellId other = edge.a == r ? edge.b : edge.a;
+					if (edge.open && edge.phases == PHASES_NONE && edge.conductance > 0.0 && (edge.off & heat_bit) == 0 && std::find(x.rings.begin(), x.rings.end(), other) == x.rings.end()) {
+						at(other);
+					}
+				}
+			}
+			bool still = !x.cracked && x.strain_seen && now_k.size() == x.strain_read_k.size();
+			for (size_t k = 0; k < now_k.size() && still; ++k) {
+				still = now_k[k].first == x.strain_read_k[k].first && std::fabs(now_k[k].second - x.strain_read_k[k].second) < 1.0;
+			}
+			for (size_t k = 0; k < 6 && still && k < x.onset.size(); ++k) {
+				still = x.onset[k] < 0.05;
+			}
+			if (still) {
+				continue;
+			}
+		}
+		x.strain_read_k = std::move(now_k);
 		const std::vector<walls::Ring> rings = rings_now(x, g);
 		std::vector<CellId> column{ x.cell };
 		for (const CellId c : layers_of(x)) {

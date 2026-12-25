@@ -45,6 +45,9 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <bit>
+#include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -395,6 +398,13 @@ struct Item : Air {
 	walls::Profile profile;
 	double profile_from = 0.0;
 	uint64_t profile_made = 0; // (Stage 714) how many times its profile was made: what its hoop stress was read of
+	// (Stage 1375, GAME_SPEC §6 "The wall") what its profile was made of, each on its grid: its segments and its cells'
+	// temperatures; the same, the profile stands
+	std::vector<double> profile_key;
+	// (Stage 1375) its profile at each whole knot's middle, as set_knots read it of the profile made `knots_read_of`th
+	// (NaN: not read)
+	std::vector<double> knots_read;
+	uint64_t knots_read_of = 0;
 	// (Stage 714, GAME_SPEC §6 "Glass that cracks") its glass's thermal stress over its strength now (read again each
 	// step), and the most it has been; each wall cell's onset on each face (inside, outside) carried (K), then its
 	// liquid's and its solid's contact's share of a step last step (`onset[2 k + f]`, `onset[6 + 4 k + 2 f + c]`, and the room it and all on that face with it took, `onset[18 + 4 k + 2 f + c]`; saved, so
@@ -403,6 +413,9 @@ struct Item : Air {
 	double strain = 0.0, strain_most = 0.0;
 	std::vector<double> onset;
 	uint64_t hoop_made = ~uint64_t{ 0 };
+	// (Stage 1375) at its last full read: each cell its glass passes heat with (its own, its rings', what they touch) and
+	// its temperature, K
+	std::vector<std::pair<int32_t, double>> strain_read_k;
 	double hoop_k = 0.0, hoop_cm = 0.0;
 	bool strain_seen = false, strain_warned = false;
 	// (Stage 714) cracked: where (cm over its base; at its floor, across it), when (ticks), at what share of its strength
@@ -843,6 +856,16 @@ inline double half_glass(const walls::Ring &r, const SpeciesDef &wall) {
 constexpr double WALL_GRID_K = 0.01, WALL_GRID_CM = 1e-4, WALL_GRID_ACTIVITY = 1e-6, WALL_GRID_PA = 0.01, WALL_GRID_SHARE = 1e-3;
 inline double gridded(double v, double step) {
 	return std::round(v / step) * step;
+}
+// (Stage 1375) a value on a grid of its own size: its mantissa to 14 bits (a share of 1/16384 at most), rounded to the
+// nearest: a conductance or a heat capacity, which span decades. (10 bits moved a bath's melt by 4 of its readings'
+// resolutions over the demo's lesson; 14 bits move none past a thirtieth of one)
+inline double gridded_share(double v) {
+	if (!(std::fabs(v) < std::numeric_limits<double>::infinity()) || v == 0.0) {
+		return v;
+	}
+	constexpr uint64_t CUT = uint64_t{ 1 } << 38;
+	return std::bit_cast<double>((std::bit_cast<uint64_t>(v) + CUT / 2) & ~(CUT - 1));
 }
 
 // (Stage 271, H3 off: `glass` false) the glass of no resistance, its film outside alone

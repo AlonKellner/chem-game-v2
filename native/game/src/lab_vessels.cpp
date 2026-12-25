@@ -317,17 +317,35 @@ auto Lab::Impl::profile_wall(Item &x, const glass::Vessel &g, const std::vector<
 		}
 		sg.outside = out_w;
 		sg.outside_k = out_w > 0.0 ? out_wk / out_w : 0.0;
+		// (Stage 1375, GAME_SPEC §6 "The wall") each on the grid it is read at: a temperature to WALL_GRID_K, what passes
+		// and what holds heat to a share of its own size (gridded_share), so that a profile kept by them is the one made
+		// of them again
+		sg.inside = gridded_share(sg.inside);
+		sg.outside = gridded_share(sg.outside);
+		sg.heat = gridded_share(sg.heat);
+		sg.inside_k = gridded(sg.inside_k, WALL_GRID_K);
+		sg.outside_k = gridded(sg.outside_k, WALL_GRID_K);
 		segments.push_back(sg);
 	}
 	const double split_m = (rings[1].to - g.floor) * 1e-2, length_m = (g.height - g.floor) * 1e-2;
 	// (WP3) held within its bounds at its knots' heights, where what lies on it is read, to half the grid its
 	// temperatures are read on
-	std::vector<double> reads;
-	for (const walls::Ring &r : walls::knots_of(g)) {
-		reads.push_back((0.5 * (r.from + r.to) - g.floor) * 1e-2);
+	// (Stage 1375) what it is made of the same on the grid (its glass's shape the same, its knots with it): it stands, and
+	// its hoop stress with it
+	std::vector<double> key{ ring_k[0], ring_k[1], ring_k[2], split_m, length_m, g.floor };
+	key.reserve(key.size() + 7 * segments.size());
+	for (const walls::Segment &sg : segments) {
+		key.insert(key.end(), { sg.length, sg.along, sg.inside, sg.inside_k, sg.outside, sg.outside_k, sg.heat });
 	}
-	x.profile = walls::Profile(std::move(segments), ring_k[0], split_m, ring_k[1], ring_k[2], std::move(reads), 0.5 * WALL_GRID_K);
-	++x.profile_made; // (Stage 714: its hoop stress read again)
+	if (key != x.profile_key || !(x.profile.length() > 0.0)) {
+		std::vector<double> reads;
+		for (const walls::Ring &r : walls::knots_of(g)) {
+			reads.push_back((0.5 * (r.from + r.to) - g.floor) * 1e-2);
+		}
+		x.profile = walls::Profile(std::move(segments), ring_k[0], split_m, ring_k[1], ring_k[2], std::move(reads), 0.5 * WALL_GRID_K);
+		x.profile_key = std::move(key);
+		++x.profile_made; // (Stage 714: its hoop stress read again)
+	}
 	x.profile_wet_k = ring_k[1];
 	x.profile_dry_k = ring_k[2];
 	x.profile_from = g.floor;
@@ -471,6 +489,10 @@ auto Lab::Impl::set_knots() -> void {
 		}
 		x.face_knots.clear();
 		const std::vector<walls::Ring> rings = rings_now(x, g);
+		if (x.knots_read_of != x.profile_made || x.knots_read.size() != N) {
+			x.knots_read.assign(N, std::numeric_limits<double>::quiet_NaN());
+			x.knots_read_of = x.profile_made;
+		}
 		const auto read = [&](EdgeId edge, size_t k, double from, double to, bool outer) {
 			if (edge.index < 0 || !(world().edges()[static_cast<size_t>(edge.index)].deposit > 0.0)) {
 				return;
@@ -481,9 +503,18 @@ auto Lab::Impl::set_knots() -> void {
 			for (size_t j = 0; j < N; ++j) {
 				const double a = std::max(from, knot_from(j)), b = std::min(to, knot_from(j + 1));
 				if (owner(j) == k && b > a) {
-					const double area = a == knot_from(j) && b == knot_from(j + 1) ? walls::knot_inside(*g, j) : walls::inside_between(*g, a, b); // (Stage 1375: a whole knot's kept)
+					const bool whole_knot = a == knot_from(j) && b == knot_from(j + 1);
+					const double area = whole_knot ? walls::knot_inside(*g, j) : walls::inside_between(*g, a, b); // (Stage 1375: a whole knot's kept)
 					const double mid = 0.5 * (a + b);
-					out.knots.push_back(FaceKnot{ area, std::max(x.profile.at((mid - x.profile_from) * 1e-2), 1.0) });
+					// (Stage 1375) a whole knot's middle read of the profile once for each profile made
+					double there = whole_knot ? x.knots_read[j] : std::numeric_limits<double>::quiet_NaN();
+					if (!(there == there)) {
+						there = x.profile.at((mid - x.profile_from) * 1e-2);
+						if (whole_knot) {
+							x.knots_read[j] = there;
+						}
+					}
+					out.knots.push_back(FaceKnot{ area, std::max(there, 1.0) });
 					which.push_back(j);
 					whole += area;
 				}
