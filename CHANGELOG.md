@@ -86,6 +86,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1284.0 (2026-12-24, Stage 1284; TDD_1278 corrected: dumas measured again)
+
+- `docs/TDD_1278_SCREEN_PASS_OPEN.md` corrected. Docs only: no behaviour of the lab and no record moves. Dumas's
+  waiting, measured twice more, costs 3.0 ms of screen pass (10 ms of passes), not 11.5 (31.6): the first run was an
+  outlier. A trial of the plumes' reach at a tenth of a pixel leaves its shimmer's tiles as they were.
+
 ## 0.1278.10 (2026-12-24, Stage 1271; each test that fails on main has a row of its own)
 
 - `docs/TDD_1271_A_ROW_FOR_EACH_TEST.md`. No behaviour of the lab and no record moves. `make errors` names each test that fails on main, not the
