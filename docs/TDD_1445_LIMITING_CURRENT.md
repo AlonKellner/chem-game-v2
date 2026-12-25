@@ -40,4 +40,15 @@ The roadmap's owners table names Critic for T-EVAL (Year1's handover, 2026-12-25
 
 ## 4. Records
 
-Listed here once the gate has run them (a current held by hydrogen ions' or iodide's reaching the rod moves; where neither is near its limit the change is the limit's term in Butler and Volmer's law).
+Every experiment's record held to this build on the runners (`make remote CMD='make verify-check' OS=linux`, run
+51846482390 on 901be49fd): **no reading moved beyond its resolution**; the train makes the digests again at the land.
+
+| Experiment | Readings moved | The most, of its resolution | Why |
+|---|---|---|---|
+| `iodide_electrolysis` | 22 | 0.0008 | iodide's limit at the anode, a third of what it was; its current is held far under it |
+
+The change is in `circuit.cpp` alone: an experiment with no circuit cannot move by it. The same run names 76 more
+digests as moved, 74 with no reading moved, `entropy` (572 readings, the most by 0.366 of its resolution) and
+`oxygen_chlorate` (121, by 0.0017): none holds a circuit, and `entropy` moves by the same 572 readings in Stage 1456's
+run (51846484091), another change on another base. They are the branch's base against the runners (main 2d4ae6d7e4,
+whose records the trains since have made again), not this stage's.
