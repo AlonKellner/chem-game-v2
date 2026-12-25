@@ -594,6 +594,7 @@ A table of an MIT-licensed library: its notice is in THIRD_PARTY.md.
 An open-access publication's table, Creative Commons Attribution 4.0.
 
 - `species.json`: (Stage 1307) its entropy from its acid's constant, ΔH of ionisation nought (none read): pK' 3.298 at 25.0 C in 0.10 mol/L of NaCl, by two forms and one constant through Goto's spectra at twelve pH, 350 to 650 nm (3.289 to 3.320 by halves of the range), taken to zero ionic strength, pK 3.431, by the game's own activities
+- `optics/methyl_orange_acid.csv`, `optics/methyl_orange_base.csv`: (Stage 1307) the shapes measured, Goto's spectra at twelve pH, 25 C, 0.10 mol/L of NaCl; the scale an estimate, 19,652 L/mol/cm for the yellow form at 464 nm: the median of three measured calibrations, 15,877 (Monteil et al. 2016), 19,652 (Ibrahim et al. 2023), 25,320 (Sabatini et al. 2021); nought past 595 and 570 nm
 - `estimators.json`: (Stage 519) Fuller, Schettler and Giddings's method: the equation as Langenberg, Carstens, Hupperich, Schweighoefer and Schurath 2020 print it (Atmos. Chem. Phys. 20, 3669, eqs. 9 and 10, CC BY 4.0; pressure in bar, as Dutta 2009 states, Stanford); the diffusion volumes, 19 constants, Fuller, Ensley and Giddings's (J. Phys. Chem. 73, 3679, 1969) as Gu, Cheng and Tang 2018's Table 1 prints them (R. Soc. Open Sci. 5, 171936, CC BY 4.0), every one the same; air's mean molar mass 28.96 g/mol
 
 ## CC BY-SA 4.0
@@ -780,6 +781,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [huber2004dodecane] Huber; Laesecke; Perkins (2004). Transport Properties ofn-Dodecane. Energy & Fuels 18, 968-975. https://doi.org/10.1021/ef034109e
 - [huber2009viscosity] Huber (2009). New International Formulation for the Viscosity of H2O. Journal of Physical and Chemical Reference Data 38, 101-125. https://doi.org/10.1063/1.3088050
 - [iapws2024ionization] International Association for the Properties of Water and Steam (2024). IAPWS R11-24: release on the ionization constant of water (IAPWS R11-24).
+- [ibrahim2023methylorange] Ibrahim, S. S.; et al. (2023). Prediction of Methyl Orange (MO) Toxicity and Minimizing Its Pollution in Aquatic Environment by Activated Carbon Adsorption. Iraqi Journal of Industrial Research 10(3), 99. http://ijoir.gov.iq/ijoir/index.php/jou/article/download/347/168
 - [iida2015metals] Iida; Guthrie (2015). The Thermophysical Properties of Metallic Liquids.
 - [ika2026stirbar] IKA (2026). [IKAFLON 25 magnetic stirring bar, listing].
 - [ingham1928solubility] Ingham (1928). [Solubility of sodium chloride in hydrochloric acid].
@@ -849,6 +851,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [mills2006tension] Mills; Su (2006). Review of surface tension data for metallic elements and alloys: Part 1 – Pure metals. International Materials Reviews 51, 329-351. https://doi.org/10.1179/174328006x102510
 - [miyamoto1990halates] Miyamoto; Woolley; Salomon (1990). IUPAC Solubility Data Series, volume 44 (Copper and Silver Halates) (44). Pergamon. https://srdata.nist.gov/solubility/IUPAC/SDS-44/SDS-44.pdf
 - [mohsennia2013permittivity] Mohsen-Nia; Amiri (2013). Measurement and modelling of static dielectric constants of aqueous solutions of methanol, ethanol and acetic acid at T= 293.15 K and 91.3 kPa. The Journal of Chemical Thermodynamics 57, 67-70. https://doi.org/10.1016/j.jct.2012.08.009
+- [monteil2016magnetic] Monteil; et al. (2016). An efficient recyclable magnetic material for the selective removal of organic pollutants. Beilstein Journal of Nanotechnology 7, 1447. https://doi.org/10.3762/bjnano.7.136
 - [moog2022lead] Moog, H. C. (2022). Thermodynamic Database for Pb and its compounds (qucosa:105466). THEREDA Journal. THEREDA. https://tubaf.qucosa.de
 - [morse1910evaporation] Morse (1910). On Evaporation from the Surface of a Solid Sphere. Preliminary Note. Proceedings of the American Academy of Arts and Sciences 45, 363. https://doi.org/10.2307/20022561
 - [mukerjee1971cmc] Mukerjee; Mysels (1971). Critical Micelle Concentrations of Aqueous Surfactant Systems (NSRDS-NBS 36). https://nvlpubs.nist.gov
@@ -896,6 +899,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [roelofsen1894solubility] Roelofsen (1894). [Solubility of potassium hydrogen tartrate with temperature].
 - [rommelfanger2022criterion] Rommelfanger; et al. (2022). A simple criterion and experiments for onset of flocculation in kaolin clay suspensions. https://doi.org/10.48550/arXiv.2203.15545
 - [roobottom1999radii] Roobottom (1999). Thermochemical Radii of Complex Ions. Journal of Chemical Education 76(11), 1570. https://doi.org/10.1021/ed076p1570
+- [sabatini2021microcapsules] Sabatini; et al. (2021). Design of New Polyacrylate Microcapsules to Modify the Water-Soluble Active Substances Release. Polymers 13, 809. https://doi.org/10.3390/polym13050809
 - [sakai1987cuprophan] Sakai (1987). Structural analysis of hollow fiber dialysis membranes for clinical use. JOURNAL OF CHEMICAL ENGINEERING OF JAPAN 20, 351-356. https://doi.org/10.1252/jcej.20.351
 - [sano1974mass] Sano; Yamaguchi; Adachi (1974). Mass transfer coefficients for suspended particles in agitated vessels and bubble columns. Journal of Chemical Engineering of Japan 7, 255-261. https://doi.org/10.1252/jcej.7.255
 - [sareyeddim1971cementation] Sareyed-Dim (1971). [Cementation of copper on iron] (T-1397). Colorado School of Mines.

@@ -94,7 +94,7 @@ too small to tell, and in the strongest acid it drifts to 2.8).
 
 But the red form would then absorb 142,000 L/mol/cm at 508 nm and the yellow one 81,000 at 464, oscillator strengths of 2.2 and 1.9 over the visible band. The
 dyes the game has, methyl red's two forms among them, are at 0.4 to 0.7. **The rule of section 5 did not foresee this, and it is departed from after its number
-was seen**: the concentration the paper states (1.0e-5 mol/L, diluted from 3.8e-3 in ethanol) cannot be the solution's; some three times that would be ordinary.
+was seen**: the concentration the paper states (1.0e-5 mol/L, diluted from 3.8e-3 in ethanol) is not credible beside those; some three times that would be ordinary.
 It is not corrected by guess: no factor of three is applied, and nothing of that paper's scale is used. Its agreement in shape and in pH stands.
 
 So the scale needs a source that measured it: a calibration line, or the concentration of the first dataset's own article. The same oscillator strength is asked
@@ -117,3 +117,15 @@ Three are few for a median, and they are 1.6 apart. The first is the most carefu
 median stays the rule and the sample is made larger, by one search fixed here before it is run: Europe PMC, open access, "methyl orange" with any of "molar
 absorptivity", "molar extinction coefficient", "molar absorption coefficient", "molar attenuation coefficient", and "calibration"; every paper of its first 200 whose
 full text PMC's open bucket gives, read by the same terms. What it adds is added, whichever way it moves the median, and no further search is made.
+
+## 8. The scale taken: 19,652 at 464 nm (2026-12-25)
+
+The search gave 47 papers, all read. Two more had measured lines of their own, and neither counts by the terms set before: 126,161 for the red form at 505 nm
+(Molecules 31, 3672, 2026; oscillator strength 1.9, its pH not stated) and about 7,700 for the yellow at 465 (PLoS Biology 2019, e3000321, its data file; 0.18).
+So the median of three is taken: **19,652 for the yellow form at 464 nm**, and by the dataset's shapes the red form's peak is 34,300 at 508. Oscillator strengths
+0.45 and 0.53.
+
+How sure it is: not very. The three run from 15,877 to 25,320, so it is an estimate, some -20 to +30 %. Every measurement met, the refused ones too, runs from
+5,700 to 81,000 in the yellow form's terms, and **the median of all seven is the same 19,652**: the terms did not choose it. Two laboratories find some three to
+four times more (Inagawa's, and the one of 126,161): that is not explained here. What it moves in the game is how deep the colour is at a given amount of dye,
+not its hue's change nor the pH it turns at.
