@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1402; what a secret bench keeps is its own data's)
+
+- `docs/TDD_1402_SECRET_RULES.md`. `limits.secret` may be a rule or a list of rules (items, hides: contents, mass,
+  volume, ph, pressure, conductivity). Puzzle 18 tells its lumps' weights again and keeps their room; a hand that reads
+  only the screen solves it by its walk-through.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
