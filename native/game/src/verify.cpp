@@ -487,12 +487,12 @@ bool Pupil::reach(const std::string &what, std::string &why, const std::string &
 			if (!square_of(target, square, why) || !reach(square, why, target)) {
 				return false;
 			}
+			{float a=0,b=0,c=0,d=0; ui->place_of(square,a,b); ui->locate("square:0,22",c,d); std::fprintf(stderr,"DBG square place %.0f,%.0f; square:0,22 at %.0f,%.0f\n",a,b,c,d);} std::fprintf(stderr,"DBG target place %.0f,%.0f locate %.0f,%.0f square %s at %.0f,%.0f focus %s\n",tx,ty,lx,ly,square.c_str(),qx,qy,focused_on(square)?"on square":"not"); }
 			if (focused_on(target)) {
 				return true;
 			}
 			if (ui->past_view(target)) {
-				{ float tx=0,ty=0,qx=0,qy=0,lx=0,ly=0; ui->place_of(target,tx,ty); ui->locate(square,qx,qy); ui->locate(target,lx,ly); {float a=0,b=0,c=0,d=0; ui->place_of(square,a,b); ui->locate("square:0,22",c,d); std::fprintf(stderr,"DBG square place %.0f,%.0f; square:0,22 at %.0f,%.0f\n",a,b,c,d);} std::fprintf(stderr,"DBG target place %.0f,%.0f locate %.0f,%.0f square %s at %.0f,%.0f focus %s\n",tx,ty,lx,ly,square.c_str(),qx,qy,focused_on(square)?"on square":"not"); }
-				why = "keys: still past the view at its square: " + target + where();
+				{ float tx=0,ty=0,qx=0,qy=0,lx=0,ly=0; ui->place_of(target,tx,ty); ui->locate(square,qx,qy); ui->locate(target,lx,ly); 				why = "keys: still past the view at its square: " + target + where();
 				return false;
 			}
 			continue;
