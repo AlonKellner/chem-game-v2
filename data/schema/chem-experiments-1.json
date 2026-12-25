@@ -154,6 +154,10 @@
         "explain": {
           "description": "(Stage 1174) a puzzle's optional walk-through of its solution",
           "type": "string"
+        },
+        "number": {
+          "description": "(Stage 1365) a puzzle's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md, shown before its title",
+          "type": "integer"
         }
       },
       "required": [

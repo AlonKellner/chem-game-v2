@@ -115,6 +115,7 @@
 		{
 			"id": "pour_apart",
 			"title": "Three liquids, three cups",
+			"number": 1,
 			"summary": "The acid in cup A, the water in cup B, the oil in cup C.",
 			"kind": "I",
 			"section": "pour",
@@ -130,6 +131,7 @@
 		{
 			"id": "one_cup_short",
 			"title": "One cup short",
+			"number": 2,
 			"summary": "The acid in cup A, the water in cup B, the oil in cup C, with no other cup.",
 			"kind": "R",
 			"section": "pour",
@@ -145,6 +147,7 @@
 		{
 			"id": "two_in_one",
 			"title": "Two in one cup",
+			"number": 3,
 			"summary": "Make both solids disappear.",
 			"kind": "I",
 			"section": "water_takes",
@@ -160,6 +163,7 @@
 		{
 			"id": "no_room",
 			"title": "No room for water",
+			"number": 4,
 			"summary": "Make the chalk disappear, and keep all of the water clean.",
 			"kind": "R",
 			"section": "water_takes",
@@ -175,6 +179,7 @@
 		{
 			"id": "nothing_takes",
 			"title": "What nothing takes",
+			"number": 5,
 			"summary": "Dissolve everything that will dissolve, and hand in what will not.",
 			"kind": "I",
 			"section": "water_takes",
@@ -190,6 +195,7 @@
 		{
 			"id": "wait_pour",
 			"title": "Wait before you pour",
+			"number": 6,
 			"summary": "All of the chalk, with no salt left in it.",
 			"kind": "R",
 			"section": "wait",
@@ -205,6 +211,7 @@
 		{
 			"id": "cloud",
 			"title": "The cloud that never settles",
+			"number": 7,
 			"summary": "40 mL of clear water.",
 			"kind": "R",
 			"section": "wait",
@@ -220,6 +227,7 @@
 		{
 			"id": "swap",
 			"title": "The swap",
+			"number": 8,
 			"summary": "Dissolve both.",
 			"kind": "T",
 			"section": "wait",
@@ -235,6 +243,7 @@
 		{
 			"id": "wrong_kept",
 			"title": "The wrong one kept",
+			"number": 10,
 			"summary": "Dry salt with no iodine in it.",
 			"kind": "R",
 			"section": "wait",
@@ -250,6 +259,7 @@
 		{
 			"id": "too_much_salt",
 			"title": "Too much salt",
+			"number": 11,
 			"summary": "Dissolve all of the salt.",
 			"kind": "I",
 			"section": "full",
@@ -265,6 +275,7 @@
 		{
 			"id": "two_small_cups",
 			"title": "Two solids, two small cups",
+			"number": 12,
 			"summary": "Dissolve both solids.",
 			"kind": "R",
 			"section": "full",
@@ -280,6 +291,7 @@
 		{
 			"id": "pink_washed",
 			"title": "The pink salt, washed",
+			"number": 13,
 			"summary": "At least 5 g of the pink salt, with no saltpetre on it.",
 			"kind": "R",
 			"section": "full",
@@ -295,6 +307,7 @@
 		{
 			"id": "pink_saved",
 			"title": "Save the pink salt",
+			"number": 14,
 			"summary": "The pink salt, solid.",
 			"kind": "T",
 			"section": "full",
@@ -310,6 +323,7 @@
 		{
 			"id": "water_three_ways",
 			"title": "Water three ways",
+			"number": 15,
 			"summary": "Boil one cup empty, and freeze the water in the tube.",
 			"kind": "I",
 			"section": "ice",
@@ -325,6 +339,7 @@
 		{
 			"id": "too_little_water",
 			"title": "Too little water",
+			"number": 21,
 			"summary": "Dissolve all of the saltpetre.",
 			"kind": "R",
 			"section": "heat",
@@ -340,6 +355,7 @@
 		{
 			"id": "one_burner",
 			"title": "One burner, a little water",
+			"number": 22,
 			"summary": "Dissolve each solid in its own cup.",
 			"kind": "R",
 			"section": "heat",
@@ -355,6 +371,7 @@
 		{
 			"id": "filter_hot",
 			"title": "Filter it hot",
+			"number": 23,
 			"summary": "The sand, clean, with no saltpetre on it.",
 			"kind": "R",
 			"section": "heat",
@@ -366,6 +383,7 @@
 		{
 			"id": "no_cold_bath",
 			"title": "Freeze it without the cold bath",
+			"number": 29,
 			"summary": "Freeze the water in the tube.",
 			"kind": "R",
 			"section": "cold",
@@ -381,6 +399,7 @@
 		{
 			"id": "cold_without_ice",
 			"title": "Cold without ice",
+			"number": 30,
 			"summary": "Cool this water below 12 °C.",
 			"kind": "R",
 			"section": "cold",
@@ -396,6 +415,7 @@
 		{
 			"id": "salt_fire",
 			"title": "Salt back, by the fire",
+			"number": 26,
 			"summary": "At least 5 g of table salt, solid.",
 			"kind": "R",
 			"section": "back",
@@ -407,6 +427,7 @@
 		{
 			"id": "hold_salt",
 			"title": "Which ones hold salt?",
+			"number": 27,
 			"summary": "The salt water cups into the salt water jug, the water cups into the water jug.",
 			"kind": "R",
 			"section": "back",
@@ -418,6 +439,7 @@
 		{
 			"id": "heavier_for_size",
 			"title": "Heavier for its size",
+			"number": 18,
 			"summary": "Sort the five lumps into aluminium, iron and lead.",
 			"kind": "R",
 			"section": "room",
@@ -429,6 +451,7 @@
 		{
 			"id": "chalk_with_acid",
 			"title": "The chalk out of the salt, with only acid",
+			"number": 32,
 			"summary": "All of the chalk, with no salt left in it.",
 			"kind": "I",
 			"section": "base",
@@ -444,6 +467,7 @@
 		{
 			"id": "spend_the_acid",
 			"title": "Spend the acid on the first pile",
+			"number": 33,
 			"summary": "At least 0.9 g of chalk with no salt in it.",
 			"kind": "R",
 			"section": "base",
@@ -455,6 +479,7 @@
 		{
 			"id": "count_the_acid",
 			"title": "Count the acid",
+			"number": 34,
 			"summary": "Dissolve both piles.",
 			"kind": "R",
 			"section": "base",
@@ -466,6 +491,7 @@
 		{
 			"id": "balloon_full",
 			"title": "Fill the balloon, keep it full",
+			"number": 35,
 			"summary": "A balloon still full when everything is back at room temperature.",
 			"kind": "R",
 			"section": "base",
@@ -477,6 +503,7 @@
 		{
 			"id": "lighter",
 			"title": "Lighter, with nothing poured away",
+			"number": 36,
 			"summary": "What is on the scales 2 g lighter, nothing poured off.",
 			"kind": "R",
 			"section": "base",
@@ -488,6 +515,7 @@
 		{
 			"id": "acid_or_water",
 			"title": "Acid or water?",
+			"number": 37,
 			"summary": "The acid into the jug marked acid, the water into the jug marked water.",
 			"kind": "I",
 			"section": "a_little",
@@ -503,6 +531,7 @@
 		{
 			"id": "acid_water_base",
 			"title": "Acid, water or base",
+			"number": 38,
 			"summary": "Each pair of cups into its own jug: acid, water, caustic soda.",
 			"kind": "R",
 			"section": "a_little",
@@ -518,6 +547,7 @@
 		{
 			"id": "hot_without_fire",
 			"title": "Hot without a fire",
+			"number": 39,
 			"summary": "Dissolve all of the saltpetre.",
 			"kind": "R",
 			"section": "a_little",
@@ -533,6 +563,7 @@
 		{
 			"id": "salt_from_two",
 			"title": "Salt from two that bite",
+			"number": 40,
 			"summary": "Make dry table salt.",
 			"kind": "R",
 			"section": "a_little",
@@ -548,6 +579,7 @@
 		{
 			"id": "four_clear_cups",
 			"title": "Four clear cups",
+			"number": 41,
 			"summary": "Acid, caustic soda, salt water and water, each into its jug.",
 			"kind": "T",
 			"section": "a_little",
@@ -559,6 +591,7 @@
 		{
 			"id": "blue_yellow_blue",
 			"title": "Blue, yellow, blue",
+			"number": 43,
 			"summary": "Make this cup blue, then yellow, then blue again.",
 			"kind": "I",
 			"section": "dye",
@@ -574,6 +607,7 @@
 		{
 			"id": "two_dyes",
 			"title": "Two dyes, six cups",
+			"number": 44,
 			"summary": "Each pair of cups into its own jug: acid, water, caustic soda.",
 			"kind": "R",
 			"section": "dye",
@@ -589,6 +623,7 @@
 		{
 			"id": "one_dye_a_little_base",
 			"title": "One dye, and a little base",
+			"number": 45,
 			"summary": "The two cups of acid and the two of water into their jugs.",
 			"kind": "R",
 			"section": "dye",
@@ -600,6 +635,7 @@
 		{
 			"id": "green",
 			"title": "Green",
+			"number": 48,
 			"summary": "Make this yellow cup green.",
 			"kind": "R",
 			"section": "dye",
@@ -611,6 +647,7 @@
 		{
 			"id": "rust_clean",
 			"title": "Rust, whole and clean",
+			"number": 51,
 			"summary": "The rust, with no chalk in it.",
 			"kind": "T",
 			"section": "strong_weak",
@@ -626,6 +663,7 @@
 		{
 			"id": "sharp_or_deep",
 			"title": "Sharp, or deep?",
+			"number": 52,
 			"summary": "Dissolve all of the chalk in one of the two cups, and hand that cup in.",
 			"kind": "R",
 			"section": "strong_weak",
@@ -641,6 +679,7 @@
 		{
 			"id": "chalk_off_rust",
 			"title": "The chalk off the rust, with only a strong acid",
+			"number": 54,
 			"summary": "The rust, with no chalk in it.",
 			"kind": "R",
 			"section": "strong_weak",
@@ -656,6 +695,7 @@
 		{
 			"id": "clean_chalk",
 			"title": "Clean chalk out of dirty chalk",
+			"number": 55,
 			"summary": "At least 0.9 g of chalk, with no sand in it.",
 			"kind": "R",
 			"section": "two_waters",
@@ -671,6 +711,7 @@
 		{
 			"id": "pure_water",
 			"title": "Pure water",
+			"number": 56,
 			"summary": "50 mL of water, 99.99 % pure, from this acid.",
 			"kind": "R",
 			"section": "two_waters",
@@ -686,6 +727,7 @@
 		{
 			"id": "everything_back",
 			"title": "Everything back",
+			"number": 57,
 			"summary": "Hand in the table salt, the chalk and the rust, each solid and alone.",
 			"kind": "T",
 			"section": "two_waters",
@@ -697,6 +739,7 @@
 		{
 			"id": "four_salts",
 			"title": "Four salts, four bottles",
+			"number": 58,
 			"summary": "Fill each cup with its salt in water, with no acid or base left in any.",
 			"kind": "R",
 			"section": "halves",
@@ -708,6 +751,7 @@
 		{
 			"id": "without_a_bubble",
 			"title": "Without a bubble",
+			"number": 60,
 			"summary": "Beaker A must hold the acid and the soda water mixed, with nothing lost.",
 			"kind": "R",
 			"section": "halves",
@@ -719,6 +763,7 @@
 		{
 			"id": "blue_no_base",
 			"title": "Blue, with no base",
+			"number": 61,
 			"summary": "Make this yellow cup blue.",
 			"kind": "R",
 			"section": "halves",
@@ -730,6 +775,7 @@
 		{
 			"id": "copper_from_dust",
 			"title": "The copper out of a grey dust",
+			"number": 62,
 			"summary": "The copper, clean.",
 			"kind": "R",
 			"section": "metals",
@@ -741,6 +787,7 @@
 		{
 			"id": "copper_from_blue",
 			"title": "Red copper out of blue crystals",
+			"number": 64,
 			"summary": "At least 0.5 g of red copper metal, handed in.",
 			"kind": "R",
 			"section": "metals",
@@ -752,6 +799,7 @@
 		{
 			"id": "blue_out",
 			"title": "The blue out of the water",
+			"number": 65,
 			"summary": "The blue on the paper, and the water clear.",
 			"kind": "R",
 			"section": "bases",
@@ -763,6 +811,7 @@
 		{
 			"id": "own_helper",
 			"title": "Make your own helper",
+			"number": 66,
 			"summary": "The copper still dissolved, all of it, with none of the iron and no new salt in the water.",
 			"kind": "R",
 			"section": "bases",
@@ -774,6 +823,7 @@
 		{
 			"id": "white_vanishes",
 			"title": "The white that vanishes",
+			"number": 67,
 			"summary": "At least 0.4 g of the white on the paper.",
 			"kind": "R",
 			"section": "bases",
@@ -785,6 +835,7 @@
 		{
 			"id": "too_much",
 			"title": "Too much, on purpose",
+			"number": 68,
 			"summary": "The rust alone on one paper and the white alone on the other.",
 			"kind": "R",
 			"section": "bases",
@@ -796,6 +847,7 @@
 		{
 			"id": "weak_base",
 			"title": "The base that cannot go too far",
+			"number": 69,
 			"summary": "At least 0.25 g of the white on the paper.",
 			"kind": "R",
 			"section": "bases",
@@ -807,6 +859,7 @@
 		{
 			"id": "base_leaves",
 			"title": "The base that leaves",
+			"number": 71,
 			"summary": "Table salt, dry, with no sal ammoniac in it.",
 			"kind": "R",
 			"section": "gases",
@@ -818,6 +871,7 @@
 		{
 			"id": "ammonia_keeps_copper",
 			"title": "Ammonia keeps the copper",
+			"number": 72,
 			"summary": "All of the iron on the paper as rust; all of the copper still dissolved, in the flask.",
 			"kind": "R",
 			"section": "gases",
@@ -829,6 +883,7 @@
 		{
 			"id": "blue_no_acid",
 			"title": "Blue water with no acid in it",
+			"number": 73,
 			"summary": "Blue water, as deep as this acid can make it, with no acid left.",
 			"kind": "R",
 			"section": "gases",
@@ -840,6 +895,7 @@
 		{
 			"id": "red_out_of_black",
 			"title": "Red out of black",
+			"number": 74,
 			"summary": "At least 0.4 g of clean red copper, handed in.",
 			"kind": "T",
 			"section": "gases",
@@ -851,6 +907,7 @@
 		{
 			"id": "not_that_one",
 			"title": "Not that one",
+			"number": 75,
 			"summary": "The magnesium, clean.",
 			"kind": "R",
 			"section": "gases",
@@ -862,6 +919,7 @@
 		{
 			"id": "three_metals",
 			"title": "Three metals in one water",
+			"number": 76,
 			"summary": "Hand in the brown, the blue and the white solid, each alone.",
 			"kind": "T",
 			"section": "gases",
@@ -873,6 +931,7 @@
 		{
 			"id": "copper_round",
 			"title": "Copper all the way round",
+			"number": 77,
 			"summary": "Take 1 g of copper dust all the way round and back, and hand in at least 0.9 g of red copper.",
 			"kind": "S",
 			"section": "gases",
