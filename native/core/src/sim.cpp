@@ -20,6 +20,7 @@
 #include <array>
 #include <cmath>
 #include <bit>
+#include <cstdio>
 #include <cstdlib>
 #include <cstdint>
 #include <utility>
@@ -6398,6 +6399,12 @@ void Simulation::run_processes() {
 			world_.own(part.part);
 			(this->*part.run)();
 			cost_lap(part.cost);
+			if (static const char *probe = std::getenv("CHEM_DEBUG_IONIC_CELL"); probe != nullptr) { // (debug, Stage 1381: exploring)
+				const int32_t c = std::atoi(probe);
+				if (c >= 0 && static_cast<size_t>(c) < world_.cell_count()) {
+					std::fprintf(stderr, "ionic step %llu after part %d: %.6f\n", static_cast<unsigned long long>(world_.step()), static_cast<int>(&part - &STEP_PARTS[0]), ionic_strength(world_.species(), world_.snapshot_cell(CellId{ c })));
+				}
+			}
 		}
 		world_.own(Process::None);
 		process_ = Process::Reaction;
