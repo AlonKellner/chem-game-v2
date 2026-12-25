@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1451; the pipette (a few drops) on puzzles 27 and 37)
+
+- **A tool: the pipette (a few drops)** (`docs/TDD_1451_PIPETTE_TOOL.md`; PUZZLE_WALKTHROUGHS iteration 4): the 0.2 mL pipette
+  on 27's and 37's benches, to take a little of a cup with nothing wasted. Both are solved with it, and on their secret benches
+  it tells no more than the cup it drew from. No record moves.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

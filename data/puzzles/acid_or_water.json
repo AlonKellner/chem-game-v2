@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 37 (Stage 1290; PUZZLE_WALKTHROUGHS.md, iteration 3): acid or water? Six clear cups, three of 1 M hydrochloric acid (75 mmol in all) and three of water (78 g), crumbs of chalk, six test tubes: a crumb in a cup spoils it; a crumb in 2 mL of it tells.",
+	"note": "Puzzle 37 (Stage 1290; PUZZLE_WALKTHROUGHS.md, iteration 3): acid or water? Six clear cups, three of 1 M hydrochloric acid (75 mmol in all) and three of water (78 g), crumbs of chalk, six test tubes: a crumb in a cup spoils it; a crumb in 2 mL of it tells. (Stage 1451) A pipette (a few drops): the 0.2 mL one, a tool to take a little of a cup with nothing wasted.",
 	"grid": [
 		56,
 		30
@@ -251,6 +251,19 @@
 				22
 			],
 			"label": "water"
+		},
+		{
+			"id": "pipette",
+			"kind": "vessel",
+			"glassware": "pipette",
+			"volume_ml": 0.2,
+			"wall": "glass",
+			"wall_g": 1,
+			"at": [
+				50,
+				20
+			],
+			"label": "pipette (a few drops)"
 		}
 	],
 	"goals": [

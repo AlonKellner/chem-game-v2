@@ -511,6 +511,8 @@ A second road is just as deliberate: each cup's weight for its size (18, 19). Sa
 
 **Run:** both. Built and run (Flow's Stage 1334, 2026-12-25; 1 M salt water): 2 mL of each, boiled dry in a 50 mL dish, leaves 0.117 g
 of crust from each salt cup and nothing from the water. A whole cup boiled leaves 1.14 g, and that cup is lost.
+With the pipette (a few drops) in their place (Flow's Stage 1451): 0.2 mL of each boiled dry leaves 11.5 mg of crust from a
+salt cup and none from water; the six cups gave 1.19 mL in all, not 12.
 
 ### 28. Both of them, solid and alone (T)
 **Asked:** 22 g of saltpetre and 10 g of table salt in one powder. Hand in 8 g or more of saltpetre and 5 g or more of salt, each pure. *Bench:
@@ -655,6 +657,8 @@ different heights, crumbs of chalk, six test tubes.* A cup with anything added t
 *Chalk finds acid. Test a little, keep the rest.*
 
 **Run:** both: a crumb in acid and in water (iteration 2's 4 and 27).
+With the pipette (a few drops) (Flow's Stage 1451): 0.2 mL of each on a 5 mg crumb in its tube eats it all in the acid
+(1 M) and leaves it whole in water.
 
 ### 38. Acid, water or base (R) (the user's 27)
 **Asked:** two cups of acid, two of water and two of caustic soda, each pair into its jug. *Bench: six clear cups at different heights,
