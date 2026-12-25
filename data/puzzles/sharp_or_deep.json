@@ -1,0 +1,163 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 52 (Stage 1308; PUZZLE_WALKTHROUGHS.md, iteration 3): sharp, or deep? 2 g of chalk; 50 mL of 0.2 M hydrochloric acid (10 mmol: a quarter of the chalk) and 50 mL of 1 M vinegar (50 mmol: all of it and more); two pinches of rust: rust tells how sour a cup is now, not how much acid is behind it. The goal is handed in: whichever cup holds all of the chalk dissolved.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "chalk",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				6,
+				23
+			],
+			"label": "chalk",
+			"contents": {
+				"calcium_carbonate": {
+					"g": 2,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "cup_a",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				11,
+				22
+			],
+			"label": "A",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.01
+				}
+			}
+		},
+		{
+			"id": "cup_b",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				16,
+				22
+			],
+			"label": "B",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"acetic_acid_aq": {
+					"mol": 0.05
+				}
+			}
+		},
+		{
+			"id": "rust_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				22,
+				23
+			],
+			"label": "a pinch of rust",
+			"contents": {
+				"iron_iii_hydroxide": {
+					"g": 0.02,
+					"particles": 1000
+				}
+			}
+		},
+		{
+			"id": "rust_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				25,
+				23
+			],
+			"label": "a pinch of rust",
+			"contents": {
+				"iron_iii_hydroxide": {
+					"g": 0.02,
+					"particles": 1000
+				}
+			}
+		},
+		{
+			"id": "t1",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				29,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t2",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				31,
+				23
+			],
+			"label": "tube"
+		}
+	],
+	"goals": [
+		{
+			"id": "dissolved",
+			"name": "all of the chalk dissolved in one cup",
+			"slot": 1,
+			"terms": [
+				{
+					"quantity": {
+						"what": "calcium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.0198
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		}
+	]
+}
