@@ -196,3 +196,10 @@ edge and type sizes.
    or only the handed-in ones, as proposed?
 6. **Open check, not this stage's**: does Storage's slot show its terms' "now" values on a secret bench (52)? It
    withholds them under `card_values: false` only; if `measure` reads the truth there, 52's slot tells calcium's moles.
+
+## Puzzle's review (2026-12-25)
+
+Approved for the user. A handed-in amount starts at 0 g (the data's intent: "at least 0.9 g" measures from an empty
+slot). The secret rule keys on `Limits::hides` per vessel and uses Stage 1517's `secret_class` (ui_paint.cpp: a term to
+§13.10's classes), not a second mapping: 1513 builds on 1517. Stage 1517 also mended a live leak found here: puzzle 52's
+slot drew its calcium amount.
