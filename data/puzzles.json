@@ -42,7 +42,7 @@
 			"id": "cold",
 			"title": "Cold from salt",
 			"summary": "Salt water freezes colder than water, and salt melts ice, taking heat from everything round it. Some solids take heat from the water as they dissolve.",
-			"explain": "Salt dissolved in water gets in the way of the water joining the ice, so salt water freezes below 0 °C. Ice with salt on it is therefore warmer than its new freezing point, and it melts. Melting takes heat, and with no burner that heat comes from the ice, the water and whatever stands in them, so they all cool; with enough ice and table salt the mixture can reach about −21 °C. Dissolving alone can cool too: pulling a crystal's ions apart costs energy, and the water round them gives back only part of it for some solids. Saltpetre takes much more heat from its water than table salt does."
+			"explain": "Salt dissolved in water gets in the way of the water joining the ice, so salt water freezes below 0 °C. Ice with salt on it is therefore warmer than its new freezing point, and it melts. Melting takes heat, and with no burner that heat comes from the ice, the water and whatever stands in them, so they all cool; with enough ice and table salt the mixture can go below −20 °C. Dissolving alone can cool too: pulling a crystal's ions apart costs energy, and the water round them gives back only part of it for some solids. Saltpetre takes much more heat from its water than table salt does."
 		}
 	],
 	"experiments": [
@@ -284,7 +284,7 @@
 				"Ice holds 0 °C, and water freezes at 0 °C, so nothing draws the last heat out. You have met a colder bath before: what did its label say was in it?",
 				"Tip the table salt into the bowl of ice, stir, and stand the tube in it."
 			],
-			"explain": "First: stand the tube in the ice. It cools to about 1.6 °C and stays there. Then: ice holds 0 °C, and water freezes at 0 °C, so nothing pulls the last heat out. The cold bath's label said \"ice and salt\". Solved: tip the salt into the ice and stir. The ice melts down, the bowl goes far below zero, to about −21 °C, and the water in the tube freezes. Salt water freezes colder than water. Salt melts ice, and the melting takes heat from everything round it."
+			"explain": "First: stand the tube in the ice. It cools to about 1.6 °C and stays there. Then: ice holds 0 °C, and water freezes at 0 °C, so nothing pulls the last heat out. The cold bath's label said \"ice and salt\". Solved: tip the salt into the ice and stir. The ice melts down, the bowl goes far below zero, below −20 °C, and the water in the tube freezes. Salt water freezes colder than water. Salt melts ice, and the melting takes heat from everything round it."
 		},
 		{
 			"id": "cold_without_ice",
