@@ -259,7 +259,7 @@ TEST_CASE("author: every bench of the game, its supplies taken out and its items
 		// the same digest where only moves were folded: a copy is made after the bench's own (its tray), and is in the
 		// ledger of what came out of supplies; a bench makes its items before its tray and supplies none
 		const bool own_setup = own > 0;
-		// (Stage 1364; the inbox's question 1452) lab.json's limewater alone is not held to the lab's: opened on the bench it draws in air
+		// (Stage 1364; question 1452, the user's) lab.json's limewater alone is not held to the lab's: opened on the bench it draws in air
 		// with the strong acid's vapour (107 units of chloride), which a copy taken, made by itself, does not. It is held below
 		const bool fumes = std::filesystem::path(path).filename() == "lab.json";
 		const json items = written_as_items(*l, path, !own_setup && l->view().supplies.empty(), fumes ? "limewater" : "");

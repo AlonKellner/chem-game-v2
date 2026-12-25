@@ -131,3 +131,9 @@ The gate held two that question 1427 did not name; the Inbox accepted both (ques
 The gate of 15:59 found 71 of the 1,534 kept settlings (`native/tests/data/corpus/settled.jsonl`, Stage 149) leaving another state: every one of a play with hydrochloric acid or a chloride, whose acid now has a gas to be in balance with. Each
 line's outcome is made again from the same cell, as Stages 539's, 850's and 1135's were; no cell is changed. 42 move by under a thousand quanta (1e-9 mol). The most are two of `lechatelier`'s, which now hold 8.9 µmol of hydrogen chloride as gas,
 and two all but dry crucibles of `sulfate`'s (3.5 µmol of water). With them the solve agrees with the settling to two quanta in 905 open cells, its floor of 901 as it was.
+
+## 11. Two tests of other stages (2026-12-25; question 1452, approved by the user)
+
+- Puzzle 40 (`test_puzzles_1301.cpp`): the 1 M acid boiled alone leaves nothing, as real hydrochloric acid does; the syrup of 2 g was there only because the acid had no gas to leave as. The puzzle and its text stand.
+- `test_author.cpp` (Stage 220): `lab.json`'s limewater alone is no longer held to the copy taken from the shelf, but to the same bench opened from its own source, still at two quanta: opened beside the concentrated acid it draws in air with
+  107 quanta of its vapour, which a copy made by itself does not. All 35 benches with something taken are held to their source as well, each at 0 quanta. No limit is widened.
