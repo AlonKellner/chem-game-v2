@@ -415,6 +415,7 @@
 		{
 			"id": "cold_back",
 			"title": "Saltpetre back, by the cold",
+			"number": 24,
 			"summary": "At least 5 g of saltpetre, solid.",
 			"kind": "R",
 			"section": "back",
@@ -426,6 +427,7 @@
 		{
 			"id": "first_crystal",
 			"title": "The first crystal",
+			"number": 25,
 			"summary": "At least 2 g of saltpetre, solid.",
 			"kind": "R",
 			"section": "back",
@@ -461,6 +463,7 @@
 		{
 			"id": "both_alone",
 			"title": "Both of them, solid and alone",
+			"number": 28,
 			"summary": "Hand in 8 g of saltpetre and 5 g of table salt, each with none of the other.",
 			"kind": "T",
 			"section": "back",
