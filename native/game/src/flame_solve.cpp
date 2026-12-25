@@ -163,9 +163,46 @@ namespace {
 // temperature, over its value at 2000 K; the soot's at 0.6 um (Stage 313), the burner's stream's (a salt carried in it)
 // at sodium's 589 nm, each metal's own lines weighed by its own levels where the lab draws it (lab/flame.hpp). Its box
 // reaches where its column passes GLOW_BOX of its most (data/simplifications.json "flame_salt_edge")
-constexpr double SOOT_UM = 0.6, GLOW_UM = 0.589, GLOW_BOX = 1e-5;
+constexpr double SOOT_UM = 0.6, GLOW_UM = 0.589, GLOW_BOX = 1e-5, GLOW_SIDE = 0.6;
 double thermal(double density, double um, double kelvin) {
 	return density * pm::exp(14387.77 / um / 2000.0 - 14387.77 / um / kelvin);
+}
+
+// (Stage 1293) its side as real salt flames are photographed (data/flame.json "salt_edge", docs/TDD_1332_GLARE.md §5): a
+// row's columns past where they fall to GLOW_SIDE of its most, outward, fall `per_m` decades a metre from there, a
+// profile of three numbers (its most, where it falls to that share, its rate) in place of the solver's own fall; its
+// cycle's harmonics there taken down with it where it is the less, never raised
+void glow_side(std::vector<double> &col, std::vector<std::vector<double>> &waves, int nr, int nz, double h, double per_m) {
+	for (int j = 0; j < nz; ++j) {
+		const auto at = [&](int i) -> double & { return col[static_cast<size_t>(i * nz + j)]; };
+		double most = 0.0;
+		for (int i = 0; i < nr; ++i) {
+			most = std::max(most, at(i));
+		}
+		int side = -1; // the last cell, outward, at or over GLOW_SIDE of its most
+		for (int i = nr - 1; i >= 0 && most > 0.0; --i) {
+			if (at(i) >= GLOW_SIDE * most) {
+				side = i;
+				break;
+			}
+		}
+		if (side < 0 || side + 1 >= nr) {
+			continue;
+		}
+		// where it crosses GLOW_SIDE of its most, between that cell's middle and the next's, by its logarithm
+		const double a = at(side), b = at(side + 1), edge = GLOW_SIDE * most;
+		const double cross = (side + 0.5) * h + (b > 0.0 && a > b ? h * pm::log(a / edge) / pm::log(a / b) : 0.0);
+		for (int i = side + 1; i < nr; ++i) {
+			const double was = at(i);
+			at(i) = edge * pm::exp(-per_m * ((i + 0.5) * h - cross) * 2.302585092994046);
+			const double down = was > at(i) ? at(i) / was : 1.0;
+			for (std::vector<double> &w : waves) {
+				if (!w.empty()) {
+					w[static_cast<size_t>(i * nz + j)] *= down;
+				}
+			}
+		}
+	}
 }
 
 // ---- the solver: an axisymmetric buoyant jet at low Mach number (GAME_SPEC §12.5)
@@ -1220,11 +1257,17 @@ Rung solve(const Data &d, const Stream &s, double param, const Body &body, int t
 			out.stoichiometric_m = (j + 1) * sv.h;
 		}
 	}
-	const std::vector<double> pm_ = projected(sv, sum_m), ps = projected(sv, sum_s), ph = projected(sv, sum_h, true), pg = projected(sv, sum_g);
+	const std::vector<double> pm_ = projected(sv, sum_m), ps = projected(sv, sum_s), ph = projected(sv, sum_h, true);
+	std::vector<double> pg = projected(sv, sum_g);
 	std::vector<std::array<std::vector<double>, 4>> pw(static_cast<size_t>(WAVES)); // (Stage 314) each harmonic's columns
+	std::vector<std::vector<double>> pw_g(static_cast<size_t>(WAVES));
 	for (int w = 0; w < WAVES && cycle; ++w) {
-		pw[static_cast<size_t>(w)] = { projected(sv, wave_m[static_cast<size_t>(w)]), projected(sv, wave_s[static_cast<size_t>(w)]), projected(sv, wave_h[static_cast<size_t>(w)], true),
-			projected(sv, wave_g[static_cast<size_t>(w)]) };
+		pw[static_cast<size_t>(w)] = { projected(sv, wave_m[static_cast<size_t>(w)]), projected(sv, wave_s[static_cast<size_t>(w)]), projected(sv, wave_h[static_cast<size_t>(w)], true), {} };
+		pw_g[static_cast<size_t>(w)] = projected(sv, wave_g[static_cast<size_t>(w)]);
+	}
+	glow_side(pg, pw_g, sv.Nr, sv.Nz, sv.h, d.salt_edge_per_m); // (Stage 1293) its side as photographed
+	for (int w = 0; w < WAVES && cycle; ++w) {
+		pw[static_cast<size_t>(w)][3] = std::move(pw_g[static_cast<size_t>(w)]);
 	}
 	// the inner cone: where Poiseuille's profile's speed normal to the front is the flame's speed, from the rim in
 	const int cone_n = 400;

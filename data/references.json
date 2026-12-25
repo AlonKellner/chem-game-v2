@@ -8124,6 +8124,72 @@
 			"DOI": "10.1021/ed081p1341"
 		},
 		{
+			"id": "skyr2024lithium",
+			"type": "graphic",
+			"title": "Flammenfärbung Lithium (Li)",
+			"author": [
+				{
+					"literal": "S k y r"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2024
+					]
+				]
+			},
+			"publisher": "Wikimedia Commons",
+			"URL": "https://commons.wikimedia.org/wiki/File:Flammenf%C3%A4rbung_Lithium_(Li).jpg",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						25
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy (Wikimedia Commons)",
+				"licence": "cc_by",
+				"checked": "the original file (1097 x 1755; Canon EOS 6D, 50 mm, f/3.2, 1/50 s, ISO 200, its EXIF by the Commons API), CC BY 4.0; a salt-coated rod in a mesh-head burner's flame, its side's fall measured on linear luminance (docs/TDD_1332_GLARE.md §5, 2026-12-25)"
+			}
+		},
+		{
+			"id": "skyr2024sodium",
+			"type": "graphic",
+			"title": "Flammenfärbung Natrium (Na)",
+			"author": [
+				{
+					"literal": "S k y r"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2024
+					]
+				]
+			},
+			"publisher": "Wikimedia Commons",
+			"URL": "https://commons.wikimedia.org/wiki/File:Flammenf%C3%A4rbung_Natrium_(Na).jpg",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						25
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy (Wikimedia Commons)",
+				"licence": "cc_by",
+				"checked": "the original file (1097 x 1755; Canon EOS 6D, 50 mm, f/3.2, 1/50 s, ISO 200, its EXIF by the Commons API), CC BY 4.0; a salt-coated rod in a mesh-head burner's flame, its side's fall measured on linear luminance (docs/TDD_1332_GLARE.md §5, 2026-12-25)"
+			}
+		},
+		{
 			"id": "thorin2023potassium",
 			"type": "article-journal",
 			"title": "Quantitative Tomographic Laser Absorption Imaging of Atomic Potassium during Combustion of Potassium Chloride Salt and Biomass",

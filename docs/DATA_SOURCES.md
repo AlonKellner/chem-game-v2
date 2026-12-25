@@ -6459,23 +6459,30 @@ the per-pixel source's `bezold_bruecke`, `shoulder` (`lab::optics_display_light`
 
 ## A salt's glow across the hot gas (Stage 1293)
 
-GAME_SPEC §12.5 "A flame's fields" (`docs/TDD_1293_SALT_GLOW.md`). No number of data: a law and a declared edge.
+GAME_SPEC §12.5 "A flame's fields" (`docs/TDD_1293_SALT_GLOW.md`). `data/flame.json` "field" "salt_edge"; the solver's
+`glow_side` (`src/flame_solve.cpp`).
 
 - **The law** (the soot's since Stage 313, now one function, `thermal` in `src/flame_solve.cpp`): what glows by heat is its
   density times the Boltzmann factor of its light, exp(-hc/(lambda k T)) over its value at 2000 K (Wien's ratio, c2
   14387.77 um K), at the gas's temperature (a methane flame's measured one by its mixture, Stage 535). The burner's
   stream, which carries a salt fed through the burner, glows by its density times its share of the gas (the mixture
   fraction) at sodium's 589 nm.
-- **No measured edge** (`data/simplifications.json` "flame_salt_edge"): looked for, a radial profile of a seeded flame's
-  emission or atoms across its edge with the air. Thorin, Paiva and Schmidt 2023 (`thorin2023potassium`, Anal. Chem. 95,
-  1140; open full text read through Europe PMC, 2026-12-25): atomic potassium by tomographic absorption at 770 nm over a
-  salt and a straw particle in a nitrogen-shrouded flat CH4/air flame (38 mm, phi 0.8); their images reach 14 mm of the
-  axis within an 18 mm flame, and no profile crosses the flame's edge with the air. A search for Abel-inverted sodium
-  emission across a Bunsen's edge found none. The edge is declared from the law: a 2.1 eV line's light falls a decade for
-  some 300 to 400 K near 1800 to 2200 K, so about a decade a millimetre across a mixing layer a few millimetres wide;
-  held within 0.5 to 1.5 decades a millimetre at mid-height. Gates: `salt glow: at a salt flame's mid-height its light
-  falls a decade a millimetre (0.5 to 1.5) into the air, ... (Stage 1293)` and `flame glow: a Bunsen's burner stream
-  glows where it is hot, ... (Stage 1293)`.
+- **Its side, measured on photographs: 0.8 decades a millimetre (0.5 to 1.3)**. Two photographs of real salt flames,
+  Skyr's sodium and lithium on Wikimedia Commons [@skyr2024sodium; @skyr2024lithium] (CC BY 4.0; Canon EOS 6D, 50 mm,
+  f/3.2, 1/50 s, ISO 200; each a 1097 x 1755 original), measured by Stage 1332 (`docs/TDD_1332_GLARE.md` §5, its
+  evidence and `scripts/photo_fall.py` in the cache's `evidence/stage-1332/`): linear luminance (sRGB decoded, the row's
+  background, its 5th percentile, taken off), the log10's least-squares slope where the light stands between 3 % and 60 %
+  of each row's peak, clipped pixels left out. Sodium beside the rod: 0.087 decades a px (0.080 to 0.107 with the low end
+  at 3, 10 or 20 %); lithium 0.058 to 0.085. The scale, from the burner's mesh head and the rod, 6 to 12 px a mm, is the
+  range's main uncertainty; the camera's focus, the flame's depth, flicker in 1/50 s, veiling glare and the tone curve
+  make at most about a quarter of it. The solver's own fall (the Boltzmann factor across its mixing layer, 0.9 to 1.1
+  decades a mm; main's mantle-spread salt light 1.45) is replaced past 60 % of each row's most by the measured rate.
+  Before (2026-12-25 morning) the edge was declared, about a decade a mm, for want of a measured profile: Thorin, Paiva
+  and Schmidt 2023 (`thorin2023potassium`, Anal. Chem. 95, 1140; open full text read through Europe PMC) image atomic
+  potassium only within a nitrogen-shrouded flat flame, and a search for Abel-inverted sodium emission across a Bunsen's
+  edge found none. Gate: `salt glow: a salt flame's light falls at its side 0.8 decades a millimetre as real salt flames
+  photographed do, measured on the drawn truth as the photographs were (Stage 1293)`, the same method applied to the
+  drawn truth's linear image.
 ## Free atoms in a flame (Stage 1296)
 GAME_SPEC §12.5. Read 2026-12-25 (`docs/TDD_1296_FLAMES_WALK.md`). `data/flame.json` "model" "free_atoms";
 `lab::flame::free_fraction`.

@@ -17,7 +17,7 @@ namespace lab::flame_field {
 // changes it, and every rung is solved again. Held by lab_tests' "flame_revision" (a sample of every kind of rung solved
 // again, to its last bit, whenever the solver's sources change) and by the weekly uncached run (every rung). Revision 1
 // is the source digest the rungs were keyed by before (Stage 481's), so no rung was solved again for it.
-inline constexpr const char *SOLVER_REVISION = "1f078581f968ff9f1722ad9668187f1892397af8215a9c82e812a0b179d58968"; // (Stage 1293: the fifth column)
+inline constexpr const char *SOLVER_REVISION = "f5779b25c5ad2dc58a60bd8339c91f6f882a9c7f5be5eb7548d8e56a7d477400"; // (Stage 1293: the fifth column, its side as photographed)
 
 // what lies along a line of sight through a flame, a channel each: its premixed inner cone (a Bunsen's, open to its
 // air), its mantle (the sheet where its fuel meets the air: its light the chemiluminescence of what burns there), its
@@ -109,6 +109,7 @@ struct Data {
 		return nullptr;
 	}
 	double puff_hz_sqrt_m = 1.5; // (Stage 314) Cetegen and Ahmed's (a steam cloud's puffs)
+	double salt_edge_per_m = 800.0; // (Stage 1293) a salt flame's light at its side: decades a metre past 60 % of its row's most (photographed)
 	double wick_kg_s = 0.0, wick_radius = 0.0;
 	// (Stage 1014) a spirit burner's: its flame solved with its flicker damped away (a wick's small flame in still air
 	// stands still), its domain its own least height (its soot ends inside it). What was read for them, apart from the
