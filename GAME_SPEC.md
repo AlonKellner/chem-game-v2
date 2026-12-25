@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1447.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1459.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5494,7 +5494,9 @@ of every ray through its area, and its colour is their average (a box filter).
       the liquid stands level to a lip a stream runs over (over a dry lip that holds, its edge
       comes down to the lip as a puddle's does, §11: a low bulge). The pouring vessel and its
       stream are a layer nearer the eye than what they pour into, held by a hand or by a command;
-      the stream ends on the surface it lands on.
+      the stream ends on the surface it lands on. A stream is always on its own vessel's layer, by
+      the one rule its glass is on (Stage 1354: a pipette's stream was the bench's while its glass was
+      the hand's, behind its own glass).
     An upside-down vessel's stream is a column, as before. (Stage 475; the user, 2026-12-14: "the pouring animation
     should look similar for now") A powder's leaves the lip as a liquid's does, one body along the same path from its
     lip's head and turn, as wide as it runs as it stands (its grains' own volume over their packing), its grains a
@@ -9629,6 +9631,13 @@ be edited): a level edited is another challenge (T-COM-1).
   pressure and conductivity, as `true`. A vessel keeps what any rule covering it keeps; the rest is told. Puzzle 18 tells
   its lumps' weights and keeps their room, and its glass tells its level. Every secret puzzle is played by what the
   screen tells, its walk-through the oracle (`test_secret_walkthroughs.cpp`).
+  (Stage 1419, P16, the user's answer of 2026-12-25) Puzzles 37, 38 and 41 read by instrument (`"readings":
+  "instruments"`): a cup's details give its pH meter's reading. 44 and 45, whose lesson is the dye, withhold pH
+  (`"instruments": {"ph": false}`): no pH is read or told on them.
+  (Stage 1424, q1471/q1472, R-LESSON-2: weight and temperature shown freely, secret or not) `true` keeps contents,
+  volume, ph, pressure and conductivity: a secret vessel tells its weight ("N g in it", by instrument too) and keeps its
+  room, as puzzle 18's lumps do, so a density is a road (18's method: a measuring glass's rise) and never read off two
+  numbers. No secret puzzle's vessel tells both (18's glass keeps its weight, its lumps their room).
 - **The player's own label** (Stage 1170). Any vessel, on any bench, takes a second label of the player's, at most 24
   characters (the command `relabel`, `{"item", "text"}`; empty clears it), shown under its first and spoken by the
   element tree; saved with the item, not digested. A goal may read it (Flow's `labelled` term, a later stage).
@@ -9651,6 +9660,9 @@ be edited): a level edited is another challenge (T-COM-1).
   `docs/TDD_1292_LABEL_FOLLOW_UP.md`; saved, not digested), whatever it holds by then. A given label and a marker have
   none. A mystery label on a bench that is not secret is never checked: the bench opens, with a warning naming the
   vessel.
+  (Stage 1416, q1464) A secret puzzle's vessels whose answer is the puzzle each wear a mystery label, the same guess on
+  each so that none gives itself away; solving the bench turns them over. First puzzle 27, Hold the salt: six cups, each
+  "salt water", right on the three that hold salt.
 - **A clamped vessel** (Stage 1199, `docs/TDD_1199_CLAMPED.md`; puzzle system 6, the user's 17: a puzzle's fixed cup,
   walkthrough 22). A vessel on the bench may say `"clamped": true`. It is never lifted or moved: `move` (alone or in a
   group), `place`, `stow`, `trash`, `weigh`, `insert`, `load`, `remove`, `invert`, `shake` and `stand` naming it are
