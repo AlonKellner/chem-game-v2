@@ -1,0 +1,13 @@
+{
+ "area": "lab",
+ "branch": "stage-1296",
+ "kind": "check",
+ "made": 1798171265,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^lab_tests\\.(flames|flame|flame_colours|flame_brightness|flame_names)\\.",
+ "version": 1,
+ "what": "check area=lab regex=^lab_tests\\.(flames|flame|flame_colours|flame_brightness|flame_names)\\.",
+ "worktree": "flames-walk"
+}

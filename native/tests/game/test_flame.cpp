@@ -20,6 +20,7 @@
 #include <cstdio>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -687,4 +688,55 @@ TEST_CASE("flame: a metal's lines show no grain: each is cut at its whole nanome
 	MESSAGE("potassium's red adds " << by_hand << " by hand, " << drawn[1] - drawn[0] << " drawn, " << truth[1] - truth[0] << " in the truth");
 	CHECK(drawn[1] - drawn[0] == doctest::Approx(by_hand).epsilon(0.15));
 	CHECK(truth[1] - truth[0] == doctest::Approx(by_hand).epsilon(0.1));
+}
+
+TEST_CASE("zz flames diag (Stage 1296)") {
+	const double T = 2200.15;
+	auto report = [&](const std::string &name, const std::vector<std::pair<std::string, double>> &load) {
+		const std::array<double, 401> c = lab::flame::glow(load, T);
+		int peak = 0;
+		for (int k = 1; k < 401; ++k) {
+			peak = c[static_cast<size_t>(k)] > c[static_cast<size_t>(peak)] ? k : peak;
+		}
+		std::string says;
+		for (int k = 3; k + 3 < 401; ++k) {
+			const double here = c[static_cast<size_t>(k)];
+			if (here >= c[static_cast<size_t>(k - 1)] && here > c[static_cast<size_t>(k + 1)] && here > 3.0 * std::max(c[static_cast<size_t>(k - 3)], c[static_cast<size_t>(k + 3)]) && here > 0.01 * c[static_cast<size_t>(peak)]) {
+				char b[64];
+				std::snprintf(b, sizeof b, " %d(%.3g)", 380 + k, here / c[static_cast<size_t>(peak)]);
+				says += b;
+			}
+		}
+		char b[160];
+		std::snprintf(b, sizeof b, "%s: peak %d (%.4g)", name.c_str(), 380 + peak, c[static_cast<size_t>(peak)]);
+		MESSAGE(b << " lines" << says);
+		return c;
+	};
+	const double d = 1e-6;
+	for (const char *el : { "Na", "K", "Li", "Ca", "Sr", "Ba", "Cu" }) {
+		MESSAGE(el << " beta " << lab::flame::free_fraction(el));
+	}
+	report("Na", { { "Na", d } });
+	report("K", { { "K", d } });
+	report("Li", { { "Li", d } });
+	report("Ca", { { "Ca", d }, { "Cl", 2 * d } });
+	report("Sr", { { "Sr", d }, { "Cl", 2 * d } });
+	report("Ba", { { "Ba", d }, { "Cl", 2 * d } });
+	report("Cu", { { "Cu", d } });
+	for (const double k : { 5e-9, 2e-9, 1e-9, 5e-10, 2e-10, 1e-10, 5e-11, 2e-11 }) {
+		char n[64];
+		std::snprintf(n, sizeof n, "Ca + K %.0e", k);
+		report(n, { { "Ca", d }, { "Cl", 2 * d }, { "K", k } });
+		std::snprintf(n, sizeof n, "Cu + K %.0e", k);
+		report(n, { { "Cu", d }, { "K", k } });
+		std::snprintf(n, sizeof n, "Cu + Ba %.0e", k);
+		report(n, { { "Cu", d }, { "Ba", k }, { "Cl", 2 * k } });
+		std::snprintf(n, sizeof n, "Cu + Na %.0e", k);
+		report(n, { { "Cu", d }, { "Na", k }, { "Cl", k } });
+	}
+	const auto ca = report("Ca bins", { { "Ca", d }, { "Cl", 2 * d } });
+	for (const int nm : { 423, 555, 593, 619, 621, 622, 625, 657 }) {
+		MESSAGE("  Ca " << nm << " " << ca[static_cast<size_t>(nm - 380)]);
+	}
+	FAIL("diag");
 }
