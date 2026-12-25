@@ -435,7 +435,7 @@ TEST_CASE("puddles: a water puddle evaporates into the room's air at a sessile d
 	// the lab's water at Hu and Larson's Figure 9 (25 C): its vapour's concentration at saturation, 2.32e-8 g/mm^3, and
 	// its diffusivity in air, 26.1 mm^2/s
 	const double room_k = 298.15;
-	const double saturated_g_m3 = lab::bubbles::saturation_pressure(room_k, &table) * 18.015 / (chem::GAS_CONSTANT * room_k);
+	const double saturated_g_m3 = lab::bubbles::saturation_pressure_in(room_k, chem::P_ATMOSPHERE, &table) * 18.015 / (chem::GAS_CONSTANT * room_k);
 	CHECK(saturated_g_m3 == doctest::Approx(23.2).epsilon(0.01));
 	CHECK(chem::gas_diffusion(table, chem::builtin::steam, room_k) == doctest::Approx(26.1e-6).epsilon(0.03));
 	auto ui = room_of(25.0, 38.0, "{\"water\": {\"g\": " + std::to_string(0.997 * (brim_ml(0.0720, 997.0) + 8.0)) + "}}");
@@ -446,8 +446,8 @@ TEST_CASE("puddles: a water puddle evaporates into the room's air at a sessile d
 	const double lost = (mol_of(p0.made, "water") - mol_of(p1.made, "water")) / seconds;
 	// the law at the puddle's own state, half way
 	const double k = 273.15 + 0.5 * (p0.made.celsius + p1.made.celsius), r = 0.5 * (p0.radius_cm + p1.radius_cm), h = 0.5 * (p0.thick_cm + p1.thick_cm);
-	const double over = lab::bubbles::saturation_pressure(k, &table) / (chem::GAS_CONSTANT * k);
-	const double far = 0.38 * lab::bubbles::saturation_pressure(room_k, &table) / (chem::GAS_CONSTANT * room_k);
+	const double over = lab::bubbles::saturation_pressure_in(k, chem::P_ATMOSPHERE, &table) / (chem::GAS_CONSTANT * k);
+	const double far = 0.38 * lab::bubbles::saturation_pressure_in(room_k, chem::P_ATMOSPHERE, &table) / (chem::GAS_CONSTANT * room_k);
 	const double d = chem::gas_diffusion(table, chem::builtin::steam, 0.5 * (k + room_k));
 	const double law = lab::surface::sessile_rate(r * 1e-2, lab::surface::cap_angle(r, h), d, over - far);
 	MESSAGE("a puddle of " << p0.made.liquid_ml << " mL, " << r << " cm round, " << h << " cm thick, at " << k - 273.15 << " C: loses " << lost << " mol/s; the law " << law << " (" << lost * 18.015 * 3600.0 << " g an hour)");

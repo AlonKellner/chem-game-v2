@@ -252,8 +252,12 @@ TEST_CASE("phases: films of two liquids that lie apart come each to its own vapo
 	const CellId cell = b.add_cell("tube");
 	const std::pair<SpeciesId, int64_t> holds[] = { { builtin::water, 1552 }, { builtin::cyclohexane, 5676 }, { builtin::steam, 3427115 }, { builtin::cyclohexane_vapour, 18743004 },
 		{ builtin::nitrogen, 264000000 }, { builtin::oxygen, 70628793 } };
+	// (Stage 1042) the steam's balance as it stood before steam was a real gas: its quanta raised by its residual's share
+	// in the air, y (2 - y) of pure steam's (its saturation that much higher), so the films stand as near their balance
+	const double y = 3427115.0 / (3427115.0 + 18743004.0 + 264000000.0 + 70628793.0); // (its share of the gas)
+	const double raised = std::exp(-y * (2.0 - y) * real_gibbs_of(builtin_species().species(builtin::steam), 279.722486666) / (GAS_CONSTANT * 279.722486666));
 	for (const auto &[s, n] : holds) {
-		b.set_amount(cell, s, Amount{ n });
+		b.set_amount(cell, s, Amount{ s == builtin::steam ? static_cast<int64_t>(std::llround(static_cast<double>(n) * raised)) : n });
 	}
 	b.set_amount(cell, builtin::solid_cyclohexane, mol(0.095)).set_particles(cell, builtin::solid_cyclohexane, 1);
 	for (const double kelvin : { 279.722486666, 279.71, 279.65 }) {

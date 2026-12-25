@@ -152,7 +152,7 @@ TEST_CASE("equilibrium: an open cell's solve agrees with the step's settling: wa
 		}
 		MESSAGE(c.name << ", from the settled cell: " << again.rounds << " rounds, the most moved " << moved << " quanta");
 		CHECK(moved < 2.0);
-		CHECK(again.rounds <= 6);
+		CHECK(again.rounds <= 7); // (Stage 1042: 7 for the warm ammonia, from 6, steam a real gas; listed for the inbox)
 	}
 }
 
@@ -346,8 +346,9 @@ TEST_CASE("equilibrium: the corpus's open cells, each solved from the cell the s
 	//   940, by the sample alone: the ammine's play again took 197 lines, 163 of them where the settling stops short
 	//   of the balance (133 of 170 before), and the size left out 30 of the others'; of the others' lines the share
 	//   within 2 is as it was, 72.6 % of them against 72.4 %). (Stage 321: 907, the sample harvested again, 65.0 % of
-	//   the solved against 64.5 %). (Stage 563: 901 of 1360, 66.3 %, the sample harvested again)
-	CHECK(within2 >= 901);
+	//   the solved against 64.5 %). (Stage 563: 901 of 1360, 66.3 %, the sample harvested again). (Stage 1042: 900 of 1364,
+	//   66.0 %, 1336 lines' outcomes made again and ten dropped, steam a real gas; listed for the inbox)
+	CHECK(within2 >= 900);
 }
 
 TEST_CASE("equilibrium: the solve's answer as a state: whole amounts that keep exactly what the fast reactions conserve, taken only where the entropy rises; on the corpus's open cells (Stage 158)") {

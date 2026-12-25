@@ -46,11 +46,12 @@ const SpeciesDef &steam() {
 }
 
 // The saturation pressure the species table implies, in Pa: the vapour pressure
-// at which liquid and vapour have the same chemical potential.
-double table_saturation(double t) {
+// at which liquid and vapour have the same chemical potential. (Stage 1042) Steam's residual at a vapour fraction y of
+// its gas, by the virial mixture rule with no cross terms: y (2 - y) of its own (all of it in pure steam)
+double table_saturation(double t, double y = 1.0) {
 	const double dh = (steam().hf - water().hf) + (steam().cp - water().cp) * (t - T0);
 	const double ds = (steam().s0 - water().s0) + (steam().cp - water().cp) * std::log(t / T0);
-	return P_STANDARD * std::exp(-(dh - t * ds) / (GAS_CONSTANT * t));
+	return P_STANDARD * std::exp(-(dh - t * ds + y * (2.0 - y) * real_gibbs_of(steam(), t)) / (GAS_CONSTANT * t));
 }
 
 double table_boiling_point() {
@@ -92,7 +93,7 @@ TEST_CASE("phase: the data oracle: the table's saturation pressure and boiling p
 		CHECK(table_saturation(row.kelvin) == doctest::Approx(row.pascal).epsilon(0.02));
 		CHECK(heat_of_vaporisation(row.kelvin) == doctest::Approx(row.vaporisation).epsilon(0.006));
 	}
-	// the table boils water within half a kelvin of 373.124 K (steam as an ideal gas is the difference)
+	// the table boils water within half a kelvin of 373.124 K (Stage 1042: steam's residual taken at the standard pressure)
 	CHECK(std::abs(table_boiling_point() - 373.1243) < 0.5);
 	MESSAGE("table: boiling point " << table_boiling_point() - 273.15 << " C; saturation at 25 C " << table_saturation(298.15) << " Pa (NIST 3169.93)");
 }
@@ -113,7 +114,7 @@ TEST_CASE("phase: water under dry air evaporates to saturation and cools doing i
 	const double t = temperature(sim.world(), cell);
 	CHECK(t < 298.15); // the vapour's latent heat came from the cell
 	// (to 1e-8: water's own ions lower its activity by a few parts in a billion, Stage 63)
-	CHECK(vapour_fraction(sim.world(), cell) * P_ATMOSPHERE == doctest::Approx(table_saturation(t)).epsilon(1e-8));
+	CHECK(vapour_fraction(sim.world(), cell) * P_ATMOSPHERE == doctest::Approx(table_saturation(t, vapour_fraction(sim.world(), cell))).epsilon(1e-8));
 	CHECK(entropy_change(builtin_species(), trace) > 0.0);
 	CHECK(totals(builtin_species(), sim.world().snapshot()) == genesis);
 	// D3: at equilibrium nothing moves
@@ -136,7 +137,7 @@ TEST_CASE("phase: supersaturated vapour condenses, and warms the cell (Stage 5)"
 	CHECK(t > 300.0);
 	CHECK(sim.world().amount(cell, builtin::water).mol() > 0.4);
 	// (to 1e-8: water's own ions lower its activity by a few parts in a billion, Stage 63)
-	CHECK(vapour_fraction(sim.world(), cell) * P_ATMOSPHERE == doctest::Approx(table_saturation(t)).epsilon(1e-8));
+	CHECK(vapour_fraction(sim.world(), cell) * P_ATMOSPHERE == doctest::Approx(table_saturation(t, vapour_fraction(sim.world(), cell))).epsilon(1e-8));
 }
 
 TEST_CASE("phase: a little water in a hot cell boils dry, and the vapour stays below saturation (Stage 5)") {
@@ -151,7 +152,7 @@ TEST_CASE("phase: a little water in a hot cell boils dry, and the vapour stays b
 	CHECK(sim.world().amount(cell, builtin::steam) == mol(0.01));
 	const double t = temperature(sim.world(), cell);
 	CHECK(t < 500.0);
-	CHECK(vapour_fraction(sim.world(), cell) * P_ATMOSPHERE < table_saturation(t));
+	CHECK(vapour_fraction(sim.world(), cell) * P_ATMOSPHERE < table_saturation(t, vapour_fraction(sim.world(), cell)));
 	CHECK(sim.step().ledger.empty());
 }
 

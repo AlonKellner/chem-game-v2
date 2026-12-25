@@ -752,7 +752,13 @@ TEST_CASE("tube: a column of water closed at its top over a dish stands as high 
 	const double stands = path.height(now[0].to) - level_of(sim, dish, area); // the column over the dish's surface
 	MESSAGE("the column " << stands << " m over the dish, its vapour at " << vapour << " Pa; (P_atm - p) / (rho g) = " << (P_ATMOSPHERE - vapour) / (density * GRAVITY));
 	CHECK(now[0].to == doctest::Approx(then).epsilon(1e-5)); // it stands
-	CHECK(vapour == doctest::Approx(3170.0).epsilon(0.03)); // water's vapour pressure at 25 C (IAPWS: 3169.9 Pa)
+	// water's vapour pressure at 25 C (IAPWS: 3169.9 Pa); (Stage 1042) the table's own of pure steam, its residual taken at
+	// one bar (T-GEN-13a: 3.8 % high here)
+	double kelvin = 0.0;
+	REQUIRE(w.temperature(now[1].cell, kelvin));
+	const SpeciesDef &liquid = w.species().species(builtin::water), &steam = w.species().species(builtin::steam);
+	const double dg = (steam.hf - liquid.hf) + (steam.cp - liquid.cp) * (kelvin - T0) - kelvin * ((steam.s0 - liquid.s0) + (steam.cp - liquid.cp) * std::log(kelvin / T0));
+	CHECK(vapour == doctest::Approx(P_STANDARD * std::exp(-(dg + real_gibbs_of(steam, kelvin)) / (GAS_CONSTANT * kelvin))).epsilon(0.03));
 	// (Stage 100: and what its end pulls with under its vapour, 4 sigma / D: 5.9 mm more)
 	CHECK(stands == doctest::Approx((P_ATMOSPHERE - vapour + 4.0 * surface_tension(T0) / bore) / (density * GRAVITY)).epsilon(2e-4));
 	CHECK(stands == doctest::Approx(10.04).epsilon(5e-3));

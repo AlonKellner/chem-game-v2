@@ -75,7 +75,7 @@ lab::ItemView item(const lab::LabView &v, const std::string &id) {
 // the room's air from its composition (79 % N2, 21 % O2; Stage 65: and 420 ppm of CO2; Stage 256: 45 % of water's
 // saturation at 20 C, the table's own, of the whole) at 1 atm and 20 C, kg/m^3
 double room_air() {
-	const double steam = 0.45 * lab::bubbles::saturation_pressure(293.15, &chem::builtin_species()) / 101325.0, co2 = 420e-6;
+	const double steam = 0.45 * lab::bubbles::saturation_pressure_in(293.15, 101325.0, &chem::builtin_species()) / 101325.0, co2 = 420e-6;
 	const double molar = (1.0 - steam) * ((1.0 - co2) * (0.79 * 28.0134 + 0.21 * 31.9988) + co2 * 44.0095) + steam * 18.0153;
 	return 101325.0 * molar * 1e-3 / (8.314462618 * 293.15);
 }

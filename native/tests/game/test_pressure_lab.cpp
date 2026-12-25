@@ -140,9 +140,12 @@ TEST_CASE("pressure: a flask stoppered while it boils, then cooled, falls below 
 	auto l = bench();
 	ok(*l, R"({"do": "heat", "burner": "burner", "vessel": "flask"})");
 	ok(*l, R"({"do": "valve", "burner": "burner", "to": 1})");
-	REQUIRE(run_until(*l, 900, [&] { return item(*l, "flask").celsius > 100.3; }) > 0.0);
+	// (Stage 1042, the user 2026-12-24) boiled a while by the water it has lost, 5 g, not by a temperature over its plateau
+	// (steam a real gas, it boils at 100.02 C): the air driven out by steam
+	REQUIRE(run_until(*l, 900, [&] { return item(*l, "flask").celsius > 99.5; }) > 0.0);
 	std::string why;
-	REQUIRE(l->advance(60 * 30, why)); // boiled for half a minute: the air driven out by steam
+	const double full_ml = item(*l, "flask").liquid_ml;
+	REQUIRE(run_until(*l, 900, [&] { return item(*l, "flask").liquid_ml < full_ml - 5.0; }) > 0.0);
 	ok(*l, R"({"do": "unheat", "burner": "burner"})");
 	ok(*l, R"({"do": "attach", "item": "stopper", "to": "flask"})");
 	REQUIRE(run_until(*l, 3600, [&] { return item(*l, "flask").celsius < 80.0; }) > 0.0);

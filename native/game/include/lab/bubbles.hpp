@@ -138,6 +138,9 @@ struct Bubbles {
 // The table's own saturation of water: its vapour pressure at a temperature, Pa, and the temperature at which a
 // solution of that activity boils under a pressure, K
 double saturation_pressure(double kelvin, const chem::SpeciesTable *table = nullptr);
+// (Stage 1042) the same in a gas of `total_pa` (the room's air): steam's residual there y (2 - y) of pure steam's, y its
+// share of the gas (the kernel's virial mixture rule, no cross terms), so a dilute vapour's saturation is nearly the ideal's
+double saturation_pressure_in(double kelvin, double total_pa, const chem::SpeciesTable *table = nullptr);
 double boiling_point(double pressure_pa, double water_activity, const chem::SpeciesTable *table = nullptr);
 
 Bubbles boil(const Floor &floor);

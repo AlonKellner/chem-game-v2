@@ -1513,7 +1513,8 @@ TEST_CASE("experiment boiling_point: followed with its own gestures, strict, the
 	MESSAGE("the solution flat at " << flat_at << " C, " << gap << " K above the water; now the water " << p.item("water").celsius << " C, the solution "
 					<< p.item("solution").celsius << " C");
 	CHECK(gap == doctest::Approx(0.96).epsilon(0.15)); // Clarke and Glew's 0.960 K at 1.00 mol/kg
-	CHECK(p.item("water").celsius == doctest::Approx(100.0).epsilon(0.002)); // (over its boil by its floor's heat, Stage 514)
+	// (over its boil by its floor's heat, Stage 514; Stage 1042: 99.72, its boil 100.02 with steam a real gas)
+	CHECK(p.item("water").celsius == doctest::Approx(99.7).epsilon(0.002));
 	CHECK(p.item("solution").celsius > 101.0); // its water boiled away, the rest stronger
 	report(p, { gap, gap / 2.0 });
 	CHECK(p.drawn("yours is within it"));

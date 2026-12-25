@@ -178,6 +178,18 @@ double saturation_pressure(double kelvin, const chem::SpeciesTable *table) {
 	return chem::P_STANDARD * chem::portable::exp(-(dh - kelvin * ds + real) / (chem::GAS_CONSTANT * kelvin));
 }
 
+double saturation_pressure_in(double kelvin, double total_pa, const chem::SpeciesTable *table) {
+	const chem::SpeciesTable &t = table_of(table);
+	const double rt = chem::GAS_CONSTANT * kelvin, real = chem::real_gibbs_of(steam(t), kelvin);
+	const double ideal = saturation_pressure(kelvin, &t) * chem::portable::exp(real / rt); // (its residual taken off)
+	double p = ideal;
+	for (int i = 0; i < 12; ++i) { // (y (2 - y) real / RT is a few hundredths at most: a fixed point in a few rounds)
+		const double y = total_pa > 0.0 ? std::min(p / total_pa, 1.0) : 1.0;
+		p = ideal * chem::portable::exp(-y * (2.0 - y) * real / rt);
+	}
+	return p;
+}
+
 double boiling_point(double pressure_pa, double water_activity, const chem::SpeciesTable *table) {
 	const chem::SpeciesTable *t = &table_of(table); // (found once: the root asks many times)
 	const double a = water_activity > 0.0 ? water_activity : 1.0;

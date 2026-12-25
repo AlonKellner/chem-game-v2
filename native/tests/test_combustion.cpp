@@ -94,7 +94,10 @@ TEST_CASE("combustion: a hot mixture burns out in a step, keeping every element 
 	const double cp = 2.0 * fuel * builtin_species().species(builtin::carbon_dioxide).cp + 3.0 * fuel * builtin_species().species(builtin::steam).cp +
 			0.79 * air * builtin_species().species(builtin::nitrogen).cp;
 	const double hf = 2.0 * fuel * builtin_species().species(builtin::carbon_dioxide).hf + 3.0 * fuel * builtin_species().species(builtin::steam).hf;
-	const double expected = T0 + (h - hf) / cp;
+	// (Stage 1042) and the steam's residual, a real gas: the mixture's n_steam^2 / n_gas of its own enthalpy, h0 + cp (T - T0)
+	const SpeciesDef &steam = builtin_species().species(builtin::steam);
+	const double n_steam = 3.0 * fuel, n_gas = 2.0 * fuel + n_steam + 0.79 * air, share = n_steam * n_steam / n_gas;
+	const double expected = T0 + (h - hf - share * steam.real_h0) / (cp + share * steam.real_cp);
 	double now = 0.0;
 	REQUIRE(sim.world().temperature(m.cell, now));
 	MESSAGE("burned out at " << now << " K (the table's own " << expected << " K)");

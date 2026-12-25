@@ -63,7 +63,7 @@ double gas_mol(const lab::LabView &view) {
 } // namespace
 
 TEST_CASE("room: its air holds water vapour at the bench's relative humidity, 45 % unless it says, of the table's own saturation at its temperature; an empty vessel starts with that air (Stage 256)") {
-	const double saturated = lab::bubbles::saturation_pressure(293.15) / 101325.0; // (one atmosphere, the room's unless a bench says)
+	const double saturated = lab::bubbles::saturation_pressure_in(293.15, 101325.0) / 101325.0; // (one atmosphere, the room's unless a bench says)
 	CHECK(saturated > 0.022);
 	CHECK(saturated < 0.024); // (water at 20 C: 2.34 kPa)
 	for (const auto &[room, share] : { std::pair<std::string, double>{ "", 0.45 }, { R"(, "humidity_pct": 60)", 0.60 }, { R"(, "humidity_pct": 0)", 0.0 } }) {

@@ -279,7 +279,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			why = "a room's humidity_pct is from 0 to 100";
 			return nullptr;
 		}
-		const double vapour = humidity * bubbles::saturation_pressure(room_kelvin, &table) / room_pa;
+		const double vapour = humidity * bubbles::saturation_pressure_in(room_kelvin, room_pa, &table) / room_pa; // (Stage 1042: in its air)
 		if (!(vapour < 0.5)) {
 			why = "a room's water vapour would be half its air or more: too hot a room for its pressure";
 			return nullptr;
