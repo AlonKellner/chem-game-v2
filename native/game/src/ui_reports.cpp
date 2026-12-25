@@ -345,6 +345,8 @@ auto Ui::Impl::paint_report() -> void {
 	}
 }
 
+std::string Ui::record_button(const std::string &what) { return Impl::record_name(what); } // (Stage 1342)
+
 auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect>> {
 	std::vector<std::pair<std::string, Rect>> out;
 	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None || report_active() || (carrying && drag >= 0)) {
