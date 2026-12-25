@@ -19,12 +19,13 @@ namespace chem::sediment {
 struct WeakForm {
 	double sb = 0.0, h = 0.0;
 	int n = 0;
-	std::vector<double> area, yq, aw, basis, slope, tslope, mass, k0, k1, k2;
+	std::vector<double> area, yq, aw, basis, slope, test, tslope, mass, k0, k1, k2;
+	int filled = 0; // (Stage 1287) the matrices' entries of the first `filled` modes summed: the rest as a step first needs them
 	// a linear step's K and factored M + gamma tau K (its n modes', for its sigma, d and part)
 	struct Map {
 		int n = 0, parts = 0;
 		double by = 0.0, per = 0.0, d = 0.0, tau = 0.0;
-		std::vector<double> stiff, lu;
+		std::vector<double> stiff, lu, explicit_k; // (Stage 1287: and (1 - gamma) tau K, the explicit stage's)
 		std::vector<int> swaps;
 	};
 	std::vector<Map> maps;
@@ -597,11 +598,11 @@ Galerkin galerkin_of(double sb, double h, int n, const std::function<double(doub
 	g.a[0] = h / norm0(sb, h); // (the mean is 1: the modes' means are nought)
 	constexpr int PANELS = 16;
 	const double width = h / PANELS;
+	std::vector<double> row(static_cast<size_t>(std::max(n, 1)));
 	for (int p = 0; p < PANELS; ++p) {
 		for (int q = 0; q < PARTS; ++q) {
 			const double y = (p + 0.5 + 0.5 * GAUSS_X[static_cast<size_t>(q)]) * width, wq = 0.5 * width * GAUSS_W[static_cast<size_t>(q)];
 			const double value = p_down(y) * exp(-sb * (y - h));
-			std::vector<double> row(static_cast<size_t>(std::max(n, 1)));
 			basis_row(sb, h, n, y, row.data(), nullptr, nullptr, nullptr);
 			for (int m = 1; m < n; ++m) {
 				g.a[static_cast<size_t>(m)] += wq * value * row[static_cast<size_t>(m)];
@@ -623,6 +624,29 @@ namespace {
 // sum whichever were made, so they are kept for more modes than it has, and a fit that adds two and takes them away
 // again reads them)
 constexpr int WEAK_PANELS = std::max(8, (MOST_GALERKIN + 1) / 2);
+
+// (Stage 1287) its matrices' entries of the first `upto` modes, those not summed yet: each entry the same sum over the
+// points, in their order, whenever it is made
+void weak_fill(WeakForm &w, int upto) {
+	const size_t uc = static_cast<size_t>(w.n), nq = w.yq.size(), from = static_cast<size_t>(w.filled), to = static_cast<size_t>(std::min(upto, w.n));
+	if (to <= from) {
+		return;
+	}
+	for (size_t q = 0; q < nq; ++q) {
+		const double aw = w.aw[q], y = w.yq[q];
+		for (size_t i = 0; i < to; ++i) {
+			const double ti = aw * w.test[q * uc + i], si = aw * w.tslope[q * uc + i];
+			for (size_t j = i < from ? from : 0; j < to; ++j) {
+				const double b = w.basis[q * uc + j];
+				w.mass[i * uc + j] += ti * b;
+				w.k0[i * uc + j] += si * w.slope[q * uc + j];
+				w.k1[i * uc + j] += si * b;
+				w.k2[i * uc + j] += si * y * b;
+			}
+		}
+	}
+	w.filled = static_cast<int>(to);
+}
 
 void galerkin_step_in(Galerkin &g, double d, double dt, const Sigma &sigma, const Section &section, const Linear *linear, const std::vector<double> *areas) {
 	const int n = static_cast<int>(g.a.size());
@@ -647,35 +671,23 @@ void galerkin_step_in(Galerkin &g, double d, double dt, const Sigma &sigma, cons
 		w->basis.resize(nq * uc);
 		w->slope.resize(nq * uc);
 		w->tslope.resize(nq * uc);
-		std::vector<double> test(nq * uc);
+		w->test.resize(nq * uc);
 		for (int p = 0; p < panels; ++p) {
 			for (int i = 0; i < PARTS; ++i) {
 				const size_t q = static_cast<size_t>(p) * PARTS + static_cast<size_t>(i);
 				const double y = (p + 0.5 + 0.5 * GAUSS_X[static_cast<size_t>(i)]) * h / panels;
 				w->yq[q] = y;
 				w->aw[q] = area[q] * 0.5 * GAUSS_W[static_cast<size_t>(i)] * h / panels;
-				basis_row(sb, h, cap, y, &w->basis[q * uc], &w->slope[q * uc], &test[q * uc], &w->tslope[q * uc]);
+				basis_row(sb, h, cap, y, &w->basis[q * uc], &w->slope[q * uc], &w->test[q * uc], &w->tslope[q * uc]);
 			}
 		}
 		w->mass.assign(uc * uc, 0.0);
 		w->k0.assign(uc * uc, 0.0);
 		w->k1.assign(uc * uc, 0.0);
 		w->k2.assign(uc * uc, 0.0);
-		for (size_t q = 0; q < nq; ++q) {
-			const double aw = w->aw[q], y = w->yq[q];
-			for (size_t i = 0; i < uc; ++i) {
-				const double ti = aw * test[q * uc + i], si = aw * w->tslope[q * uc + i];
-				for (size_t j = 0; j < uc; ++j) {
-					const double b = w->basis[q * uc + j];
-					w->mass[i * uc + j] += ti * b;
-					w->k0[i * uc + j] += si * w->slope[q * uc + j];
-					w->k1[i * uc + j] += si * b;
-					w->k2[i * uc + j] += si * y * b;
-				}
-			}
-		}
 		g.weak = std::move(w);
 	}
+	weak_fill(*g.weak, n);
 	const WeakForm &w = *g.weak;
 	const size_t uc = static_cast<size_t>(w.n);
 	const double lam1 = d * (PI * PI / (h * h) + sb * sb / 4.0);
@@ -692,7 +704,9 @@ void galerkin_step_in(Galerkin &g, double d, double dt, const Sigma &sigma, cons
 			}
 		}
 	};
-	// (sigma frozen at the part's start where it reads p)
+	// (sigma frozen at the part's start where it reads p; each point's flux shape, its slopes less sigma times its basis,
+	// made once for all its rows)
+	std::vector<double> flux(un);
 	const auto stiff_at = [&] {
 		stiff.assign(un * un, 0.0);
 		for (size_t q = 0; q < nq; ++q) {
@@ -701,10 +715,13 @@ void galerkin_step_in(Galerkin &g, double d, double dt, const Sigma &sigma, cons
 				p += w.basis[q * uc + m] * g.a[m];
 			}
 			const double sq = sigma(w.yq[q], p > 0.0 ? p : 0.0), awd = w.aw[q] * d;
+			for (size_t j = 0; j < un; ++j) {
+				flux[j] = w.slope[q * uc + j] - sq * w.basis[q * uc + j];
+			}
 			for (size_t i = 1; i < un; ++i) {
 				const double ti = awd * w.tslope[q * uc + i];
 				for (size_t j = 0; j < un; ++j) {
-					stiff[i * un + j] += ti * (w.slope[q * uc + j] - sq * w.basis[q * uc + j]);
+					stiff[i * un + j] += ti * flux[j];
 				}
 			}
 		}
@@ -723,6 +740,7 @@ void galerkin_step_in(Galerkin &g, double d, double dt, const Sigma &sigma, cons
 	const std::vector<double> *k_used = &stiff;
 	const std::vector<double> *lu_used = &lhs;
 	const std::vector<int> *swaps_used = &swaps;
+	const std::vector<double> *explicit_used = nullptr;
 	if (linear != nullptr) {
 		WeakForm &form = *g.weak;
 		WeakForm::Map *found = nullptr;
@@ -737,12 +755,17 @@ void galerkin_step_in(Galerkin &g, double d, double dt, const Sigma &sigma, cons
 			}
 			linear_stiff();
 			system();
-			form.maps.push_back(WeakForm::Map{ n, parts, linear->by, linear->per_metre, d, tau, stiff, lhs, swaps });
+			std::vector<double> explicit_k(un * un);
+			for (size_t c = 0; c < un * un; ++c) {
+				explicit_k[c] = (1.0 - gamma) * tau * stiff[c];
+			}
+			form.maps.push_back(WeakForm::Map{ n, parts, linear->by, linear->per_metre, d, tau, std::move(stiff), std::move(lhs), std::move(explicit_k), std::move(swaps) });
 			found = &form.maps.back();
 		}
 		k_used = &found->stiff;
 		lu_used = &found->lu;
 		swaps_used = &found->swaps;
+		explicit_used = &found->explicit_k;
 	}
 	for (int s = 0; s < parts; ++s) {
 		if (linear == nullptr) {
@@ -760,9 +783,18 @@ void galerkin_step_in(Galerkin &g, double d, double dt, const Sigma &sigma, cons
 		y1 = ma;
 		solved(*lu_used, *swaps_used, y1, n);
 		rhs = ma;
-		for (size_t i = 0; i < un; ++i) {
-			for (size_t j = 0; j < un; ++j) {
-				rhs[i] -= (1.0 - gamma) * tau * k_of[i * un + j] * y1[j];
+		if (explicit_used != nullptr) { // (the same products: (1 - gamma) tau K made once)
+			const std::vector<double> &e = *explicit_used;
+			for (size_t i = 0; i < un; ++i) {
+				for (size_t j = 0; j < un; ++j) {
+					rhs[i] -= e[i * un + j] * y1[j];
+				}
+			}
+		} else {
+			for (size_t i = 0; i < un; ++i) {
+				for (size_t j = 0; j < un; ++j) {
+					rhs[i] -= (1.0 - gamma) * tau * k_of[i * un + j] * y1[j];
+				}
 			}
 		}
 		solved(*lu_used, *swaps_used, rhs, n);
@@ -793,7 +825,7 @@ double galerkin_held(const Galerkin &g, const std::vector<double> &area, double 
 	}
 	const double h = g.h;
 	std::vector<double> ones(n, 0.0);
-	const bool kept = g.weak && g.weak->sb == g.sb && g.weak->h == h && static_cast<size_t>(g.weak->n) >= n && g.weak->area == area;
+	const bool kept = g.weak && g.weak->sb == g.sb && g.weak->h == h && static_cast<size_t>(g.weak->filled) >= n && g.weak->area == area;
 	std::vector<double> psi(kept ? 0 : n);
 	for (int p = 0; p < panels; ++p) {
 		for (int i = 0; i < PARTS; ++i) {
@@ -933,7 +965,7 @@ int galerkin_fit(Galerkin &g, double least) {
 	return static_cast<int>(g.a.size());
 }
 
-Rest equilibrium(double h, const Sigma &sigma) {
+Rest equilibrium(double h, const Sigma &sigma, bool depth_alone) {
 	Rest r{ h, std::vector<double>(RESTS + 1, 0.0) };
 	if (!(h > 0.0)) {
 		return r;
@@ -941,17 +973,31 @@ Rest equilibrium(double h, const Sigma &sigma) {
 	const double dy = h / RESTS;
 	const double s0 = sigma(0.5 * h, 1.0);
 	double top = std::fabs(s0 * h) < 1e-9 ? 0.0 : log(1.0 / grown(s0 * h)); // Boltzmann's at the top, the first guess
-	for (int round = 0; round < 8; ++round) {
-		// d ln p / dy = sigma(y, p) by Runge and Kutta's fourth order, then its mean by Simpson's
-		double ln = top;
+	// (Stage 1287) a sigma of depth alone: each step's Runge and Kutta sum the same in every round, made once (no p read)
+	std::array<double, RESTS> rise{};
+	for (int j = 0; depth_alone && j < RESTS; ++j) {
+		const double y = j * dy;
+		const double k1 = sigma(y, 1.0), k2 = sigma(y + 0.5 * dy, 1.0), k3 = k2, k4 = sigma(y + dy, 1.0);
+		rise[static_cast<size_t>(j)] = dy / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
+	}
+	const auto through = [&](double from) {
+		double ln = from;
 		r.ln_p[0] = ln;
 		for (int j = 0; j < RESTS; ++j) {
-			const double y = j * dy;
-			const double k1 = sigma(y, exp(ln)), k2 = sigma(y + 0.5 * dy, exp(ln + 0.5 * dy * k1)), k3 = sigma(y + 0.5 * dy, exp(ln + 0.5 * dy * k2));
-			const double k4 = sigma(y + dy, exp(ln + dy * k3));
-			ln += dy / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
+			if (depth_alone) {
+				ln += rise[static_cast<size_t>(j)];
+			} else {
+				const double y = j * dy;
+				const double k1 = sigma(y, exp(ln)), k2 = sigma(y + 0.5 * dy, exp(ln + 0.5 * dy * k1)), k3 = sigma(y + 0.5 * dy, exp(ln + 0.5 * dy * k2));
+				const double k4 = sigma(y + dy, exp(ln + dy * k3));
+				ln += dy / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
+			}
 			r.ln_p[static_cast<size_t>(j + 1)] = ln;
 		}
+	};
+	for (int round = 0; round < 8; ++round) {
+		// d ln p / dy = sigma(y, p) by Runge and Kutta's fourth order, then its mean by Simpson's
+		through(top);
 		double mean = 0.0;
 		for (int j = 0; j <= RESTS; ++j) {
 			mean += (j == 0 || j == RESTS ? 1.0 : (j % 2 == 1 ? 4.0 : 2.0)) * exp(r.ln_p[static_cast<size_t>(j)]);
@@ -960,15 +1006,7 @@ Rest equilibrium(double h, const Sigma &sigma) {
 		top -= log(mean);
 	}
 	// its last round's profile moved to the mean found
-	double ln = top;
-	r.ln_p[0] = ln;
-	for (int j = 0; j < RESTS; ++j) {
-		const double y = j * dy;
-		const double k1 = sigma(y, exp(ln)), k2 = sigma(y + 0.5 * dy, exp(ln + 0.5 * dy * k1)), k3 = sigma(y + 0.5 * dy, exp(ln + 0.5 * dy * k2));
-		const double k4 = sigma(y + dy, exp(ln + dy * k3));
-		ln += dy / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
-		r.ln_p[static_cast<size_t>(j + 1)] = ln;
-	}
+	through(top);
 	return r;
 }
 
