@@ -171,6 +171,71 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1407.0 (2026-12-25, Stage 1407; no train held for a set nobody makes)
+
+- **No train held for a set nobody makes** (tooling; `docs/TDD_1407_HELD_FOR_NOBODY.md`): a passed train waits for another lane's set
+  only while a conductor runs that lane; free for three looks a minute apart, the train lands.
+
+## 0.1395.0 (2026-12-25, Stage 1395; a job that may fail is no failure)
+
+- **A job that may fail is no failure** (tooling; `docs/TDD_1395_JOBS_THAT_MAY_FAIL.md`): the conductor no longer stops a train's
+  records, nor marks the train as failed, for a `compile` job, which gate.yml goes on without; and its early look forgives
+  main's known failure only in the tree main fails it in.
+
+## 0.1392.8 (2026-12-25, Stage 1378; a tap fills to a volume)
+
+- `fill {tap, to_ml, rate}` fills the vessel under a tap's spout to a volume and shuts it, eased as a hand does, what is
+  in the air counted, so no overshoot (`docs/TDD_1378_TAP_FILL.md`). No record moves.
+
+## 0.1392.7 (2026-12-25, Stage 1362; the which-is-which puzzles keep their answers)
+
+- `docs/TDD_1362_PUZZLE_MYSTERIES.md`. Puzzles 18, 27, 37, 38, 41, 44, 45 and 52 are secret (Stage 1170's limit), and
+  a secret vessel no longer tells its pH unmeasured (a meter's reading stays): a mystery cup or lump, chosen, names
+  nothing it holds in Details, the element tree or its actions.
+
+## 0.1392.6 (2026-12-25, Stage 1365; each puzzle shows its walk-through number)
+
+- `docs/TDD_1365_PUZZLE_NUMBERS.md`. A puzzle's `"number"` (chem-experiments/1) is shown before its title in the list
+  and on its card ("48. Green"), held to `docs/roadmap/PUZZLE_WALKTHROUGHS.md`, which comes to main still under the
+  user's review (q707).
+
+## 0.1392.5 (2026-12-25, Stage 1359; the lab's sound at the clock's speed: higher and faster and fading to 10x, lower and slower to 0.1x, a cue in its place)
+
+- `docs/TDD_1359_SOUND_AT_THE_CLOCKS_SPEED.md`. The user's design (2026-12-25): the lab's sound is a tape played at the
+  clock's speed, its pitch and pace the speed's exactly, fading by its distance from 1x on a log scale to none at 10x and
+  0.1x; a soft pink noise rising above 1x and a deep brown noise sinking below take its place, tied to no event. At 1x
+  sample for sample as before. Stage 1182's and 1189's speed tests (denser at 10x, held at 60x, rarer in slow motion)
+  give way to the new law's.
+
+## 0.1392.4 (2026-12-25, Stage 1384; a trickle from the water tap no longer stops the lab)
+
+- `docs/TDD_1384_ENTROPY_READ_FINELY.md`. Opened 2 to 5 % over a dry beaker, the tap broke T2 at its first step: the check
+  read the rounding of the main's temperature as entropy lost. It now counts in the heat that rounding leaves out. The
+  tolerance is as it was, and a microjoule taken from 90 L of water is seen. The kernel steps as before: no record moves.
+
+## 0.1392.3 (2026-12-25, Stage 1373; a sink under the tap)
+
+- Every water tap has a sink under its spout (`docs/TDD_1373_TAP_SINK.md`): what would land on the floor over it lands in
+  it, and it drains by an outlet's law through a 38 mm waste into a counted drain; its film dries as a puddle. The tap's
+  water with nothing under it, and a vessel run over in the sink, no longer make a puddle. No record moves.
+
+## 0.1392.2 (2026-12-25, Stage 1342; four faults Playtest's beginners found in the cards and labels)
+
+- `docs/TDD_1342_TUTORIAL_FAULTS.md`. Playtest's beginners on standard_addition and job (main bff954172): step 11 now
+  names its cuvette by its given label as the screen shows it (`the cuvette labelled "for x = 0.5"`; standard_addition,
+  job and ammine), not "the empty cuvette"; no given label on a bench or a puzzle says a vessel is empty (17 relabelled:
+  "for x = 0.5", "a gas syringe", "dish, dried", "flask A, its glass 120.00 g", ...), held by a test; a card names a
+  record button by the button's own text ("+ A" for "+ absorbance" in job, kc and standard_addition; "+ T", "+ density"
+  and "+ mass" in glassware and metal_unknown), held by a test over every card; a mark's check row reads "now 5.01 mL
+  short of the mark" or "over the mark", not "now -5.01 mL" (13 tutorials ask a pipette at its mark). No digest moves:
+  labels and cards' texts are not digested; the cards' reading times move within data/times.json's 1 %.
+
+## 0.1392.1 (2026-12-25, Stage 1350; the rekey case's span decided by what happens in it)
+
+- `docs/TDD_1350_REKEY_SPAN.md`. The Le Chatelier rekey case watches until a tube's change and the bath's have both come
+  (the user: "fix the span now"), so a timeline moved a little no longer changes what its 8 % judges. Said plainly: a
+  tube's change alone costs about 8.9 % today, owed under 8 %. No record moves.
+
 ## 0.1392.0 (2026-12-25, Stage 1392; one game lane)
 
 - **One game lane** (tooling; `docs/TDD_1392_ONE_GAME_LANE.md`): the conductor makes no second game train on main beside the

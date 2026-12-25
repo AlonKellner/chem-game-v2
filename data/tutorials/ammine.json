@@ -859,7 +859,7 @@
 		},
 		{
 			"title": "A cuvette of it",
-			"text": "Pick up the flask, right-click the empty cuvette, type 3.5 and click \"pour\".",
+			"text": "Pick up the flask, right-click the cuvette labelled \"for your sample\", type 3.5 and click \"pour\".",
 			"checks": [
 				{
 					"text": "the cuvette filled",
