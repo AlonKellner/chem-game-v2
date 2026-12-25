@@ -496,3 +496,32 @@ to establish with a measured source.
 What this stage does claim is narrower and holds: that a reacting surface is hotter than its gas, by a balance that is
 solved rather than stored, by an amount that rises with the piece and with the temperature, and that at 500 C over a
 17.5 mm lump that amount is 0.565 K and worth 1.69 % of the rate.
+
+## What moved in the one experiment it touches
+
+`make records` passed (exit 0) and moved exactly one golden record of the 103: `records_fan: 1/1 magnesium_oxide`, the
+one experiment whose rate this surface touches. `shares pending: no golden record moved past its shares`.
+
+348 readings moved, and they are two findings, not 348:
+
+| what | recorded | now | resolutions |
+| --- | --- | --- | --- |
+| the crucible's temperature, steps 10 and 11 | 1200.203 C | **1370.481 C** | 1703 |
+| the four warnings' first second, steps 17 to 20 | 1047.345 s | 1015.037 s | 32.31 |
+| the four warnings' second second, steps 17 to 20 | 1052.756 s | 1020.511 s | 32.25 |
+
+**The crucible is 170 K hotter, and that is the stage.** The fold -- the gas temperature above which no steady surface
+stands -- sits between 900 and 1000 C for a grain in air (the table above). This experiment takes its crucible to 1200
+C, which is *past the fold*: there the surface has no steady temperature to sit at, the rate goes to what the oxygen's
+arrival alone allows, and the heat that releases carries the crucible with it. 1200 C becomes 1370 C.
+
+That is the flare this stage is named for, showing up unbidden in an experiment written long before it. A burning
+magnesium ribbon really reaches some 2200 C, so 1370 is still well short of life -- but it moves the right way, for the
+right reason, and by an amount the balance predicts rather than one I chose.
+
+The warnings arriving 32 s earlier follow from the same thing: a hotter crucible dries and reaches its marks sooner.
+
+**These are beyond their resolution, so they are listed for the user and not quietly recorded** (`make approvals`; the
+tool said "listed for the user: the stage goes on"). Per the standing rule the stage lands first and the approval
+follows. A reading that moved by 1703 times its resolution is exactly the kind the user should see, and I would rather
+it were seen than averaged into a sentence about the rate being "a little faster".
