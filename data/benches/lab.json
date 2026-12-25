@@ -84,8 +84,8 @@
 			"wall_g": 40,
 			"contents": {
 				"quartz": {
-					"g": 0.3,
-					"particles": 3
+					"g": 0.002,
+					"particles": 1
 				}
 			}
 		},

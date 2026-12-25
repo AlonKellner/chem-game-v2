@@ -151,7 +151,7 @@
 			"title": "A boiling chip in the flask",
 			"text": "Pick up the chips, then right-click the flask. In the menu that opens, click \"tip in the quartz\".",
 			"why": "A fresh porous chip holds air in its pores: each pore starts bubbles, so the flask boils smoothly. Put one in before heating, never into a liquid already hot: it would set it off at once.",
-			"checks": [{"text": "the chips in the flask", "when": {"item": "flask", "species": "quartz", "above_g": 0.29}}],
+			"checks": [{"text": "a chip in the flask", "when": {"item": "flask", "species": "quartz", "above_g": 0.0019}}],
 			"play": [{"drag": ["item:chips", "item:flask"]}, {"click": "panel:tip:quartz"}]
 		},
 		{
