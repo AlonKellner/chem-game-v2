@@ -174,3 +174,26 @@ a cell's step cheaper for every cell in the lab, which is a kernel change and Sp
 improvise inside a stage about a floor's geometry. Nothing in these two stages wastes work that I can see: the ring is
 stepped like any other, and a run of the catalogue found no other mover. Speed profiles it on main once these land, as
 the inbox put it; both stages' pace parts are recorded at this cost, with the figures above beside them.
+
+## What this stage owes, in figures (the inbox, requests 1336 and 1352)
+
+Three costs, all the one cause -- the guided steps shorten where the gradient across a wall is steep, which is what the
+stage is for -- and each accepted by the inbox under its pace authority with the fix owed to Speed by name:
+
+| what | this stage | the cap kept until now | where |
+| --- | --- | --- | --- |
+| `solubility` part 2, work_all | 1.263 of its row (1.312 at 100x) | its own row | step 9 on, the sugar dissolving (q1336) |
+| `manometer` at 100x, all_steps | 111 | 81 | step 2, "Gently" (q1352) |
+| `manometer` at 100x, most_steps | 45 | 33 | the same |
+| `mountain` at 100x, most_steps | 16 | 14 | step 3, "It boils" (q1352) |
+
+The old caps are written beside the new ones in `data/pace.json` (`steps_why`, `work_why`) so that what is owed back
+stays readable from the record itself. **Owed to Speed**: the guided steps at 100x in the pressure experiments. The
+user expects 100x in every experiment, which is why the inbox took `manometer`'s 1.37 as a debt and not merely a cost.
+
+A note for whoever pays it back, because it cost me an hour: the three step figures had to be written into the row by
+hand, as Stage 693 wrote `specific_heat`'s (9110ef6db). No command writes a whole experiment's step caps --
+`write_work` updates the work keys only -- and the `owed` mechanism is tested solely inside the work branch, so a step
+overage can be neither recorded nor marked known however the inbox answers. Watch has the gap and agrees the cap should
+be kept with the accepted figure beside it as a debt; it changes how a limit is applied, so it goes to the inbox before
+it is built.

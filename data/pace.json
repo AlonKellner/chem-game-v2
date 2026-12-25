@@ -953,14 +953,15 @@
 				"worst": 981.7,
 				"work_all": 343674012,
 				"work_most": 146301967,
-				"all_steps": 81,
-				"most_steps": 33
+				"all_steps": 111,
+				"most_steps": 45
 			},
 			"work_all": 647489993,
 			"work_most": 245106083,
 			"work_why": "Stage 946: the flame on the walls it reaches (the user, inbox request 675)",
 			"all_steps": 189,
-			"most_steps": 63
+			"most_steps": 63,
+			"steps_why": "Stage 946: the wall profiles' guided steps shorten where the gradient across a wall is steep, and step 2 (Gently) is where manometer's wall does the most: at 100x 111 steps in all and 45 at most, over the caps of 81 and 33 kept until now (about 1.37 of each). Accepted under the inbox's pace authority (q1352, 2026-12-25) as this stage's purpose, with the fix owed to Speed by name: the guided steps at 100x in the pressure experiments. The old caps are named here so what is owed back stays readable."
 		},
 		"metal_unknown": {
 			"all_steps": 793,
@@ -1016,16 +1017,17 @@
 			"most_steps": 63,
 			"samples": 6,
 			"worst": 883.5,
-			"work_all": 753603533,
+			"work_all": 633123198,
 			"work_most": 134304328,
 			"x100": {
 				"all_steps": 74,
-				"most_steps": 14,
+				"most_steps": 16,
 				"samples": 6,
 				"worst": 4997.0,
-				"work_all": 137982348,
+				"work_all": 127693721,
 				"work_most": 24722457
-			}
+			},
+			"steps_why": "Stage 946: the same guided steps at step 3 (It boils): at 100x 16 steps at most, over the cap of 14 kept until now. Its all_steps is inside. Accepted under the inbox's pace authority (q1352, 2026-12-25), the fix owed to Speed with manometer's."
 		},
 		"nernst": {
 			"all_steps": 1068,
