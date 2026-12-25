@@ -8751,6 +8751,33 @@
 				"checked": "the source"
 			},
 			"URL": "http://jiangq.weebly.com/uploads/1/1/7/2/11725009/mmta061.pdf"
+		},
+		{
+			"id": "pubchem2026compound",
+			"type": "dataset",
+			"title": "PubChem: compound records (structures, ConnectivitySMILES)",
+			"publisher": "National Center for Biotechnology Information",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						25
+					]
+				]
+			},
+			"URL": "https://pubchem.ncbi.nlm.nih.gov",
+			"custom": {
+				"access": "database (PUG REST)",
+				"licence": "cc0"
+			}
 		}
 	]
 }
