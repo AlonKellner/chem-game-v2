@@ -49,7 +49,7 @@ Saltpetre is in: the puzzles `two_small_cups`, `cold_without_ice`, `pink_saved`,
 `entropy`, `nernst`; `bench/verify/` `solubility.points`, `alum.points`, `entropy.readings`; and the tests
 `test_solubility`, `test_volumes_mixing`, `test_soluble_salts`, `test_column_lab`, `test_names`, `test_puzzles`,
 `test_puzzles_1276`, `test_puzzles_1301`, `test_puzzles_1312`. Its solubility and thermodynamics are unchanged; only
-its crystals' growth and breeding move. What each of these read after the change: below.
+its crystals' growth and breeding move. None of these records moved: the branch gate's golden comparison on 179af2341 (run 51791810151) held them all.
 
 ## Puzzles 24, 25 and 28
 
