@@ -96,7 +96,7 @@ TEST_CASE("phase family: what it makes stands after all the data lists, each say
 	}
 	CHECK(set->species.size() - listed == 12); // (Stage 565: propane's, butane's, methanol's and propan-2-ol's solids too; Stage 582: three molten metals)
 	// each salt with a solubility has the family's precipitation, but one whose crystallising is listed at its own rate: that alone
-	const std::vector<std::pair<std::string, std::string>> by_hand = { { "potassium_hydrogen_tartrate", "potassium_hydrogen_tartrate_crystallization" } }; // (Stage 951)
+	const std::vector<std::pair<std::string, std::string>> by_hand = { { "potassium_hydrogen_tartrate", "potassium_hydrogen_tartrate_crystallization" }, { "potassium_nitrate", "potassium_nitrate_crystallization" } }; // (Stage 951; Stage 1294: saltpetre)
 	size_t salts = 0, listed_salts = 0;
 	for (const chemdata::SpeciesRow &row : set->species) {
 		if (!row.dissolves.given) {
