@@ -251,3 +251,13 @@ white outline of the focused vessel. Stage 679 built it; Stage 779 finishes the 
 nothing more is asked of the user before building. The smell card's words are placed against 779's screen: the
 booknotes at the screen's edges and the clock's pill and menu at the top right are kept clear like the HUD stacks
 (rule 2 of §4). Stage 1427's icon-row box (Screen) is provisional until its mock-ups are signed.
+
+### Stage 1427's icon row, as planned (Screen, 2026-12-25; provisional until its mock-ups are signed)
+
+From docs/TDD_1427_HUD_ICONS.md §2 on stage-1427: recommended B, chips 24 px high, 4 px apart, centred on the vessel's
+mouth, the row's foot 14 px above the mouth; four chips about 350 px wide, plus 28 px for Stage 1367's heat badge at
+the row's end. Fallback A where two rows would meet: 24×24 tiles, four in 108 px. The row is the lowest tier over
+the mouth, and Stage 1245's label stack begins above it. The box the smell card keeps 12 px clear of (rule 2 of §4)
+is labels plus row: top at mouth.y − 14 − 24 − (labels' height), width max(row, labels), bottom at mouth.y − 14. Sizes
+are screen pixels at every zoom, and the row follows a carried vessel; under the top bar it moves below the vessel
+(1427 §2), and the box moves with it. SC1's self-test includes a vessel near the top bar.
