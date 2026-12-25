@@ -651,6 +651,7 @@ int pace(int argc, char **argv) {
 	bool mid_first = false; // (a part from a point in a step's wait: that step's gestures made, its first sample taken)
 	int end_step = -1; // (a part that ends in a step's wait: where, by the lab's ticks)
 	int64_t end_ticks = -1;
+	bool missed_end = false; // (Stage 1300) the part never stood on its end: it stops at the first moment past it, and says so
 	std::vector<std::pair<int, int64_t>> mids; // (Stage 975) each point's mid step and ticks ({-1, -1}: at a step's end)
 	{
 		const std::string parts_text = read_file("bench/verify/parts.json");
@@ -769,6 +770,10 @@ int pace(int argc, char **argv) {
 			std::fprintf(stderr, "{\"i\": %d, \"step\": %lld, \"digest\": \"%s\"}\n", step - 1, static_cast<long long>(ui->lab().step()), ui->lab().digest().c_str());
 			passed = step;
 		}
+		if (end_step >= 0 && step > end_step) {
+			stopped = missed_end = true; // (Stage 1300) the step its end lies in is over, its end not reached
+			break;
+		}
 		if (step >= last) {
 			ended = "complete"; // (as far as asked)
 			break;
@@ -797,8 +802,9 @@ int pace(int argc, char **argv) {
 		int64_t next = start + static_cast<int64_t>(EVERY_S * lab::TICKS_PER_SECOND);
 		bool part_ended = false;
 		while (ui->tutorial()->view().step == step && ui->tutorial()->view().state == lab::TutorialView::Running) {
-			if (step == end_step && ui->lab().ticks() == end_ticks) {
+			if (step == end_step && ui->lab().ticks() >= end_ticks) {
 				part_ended = true; // (Stage 299) a part's end, in this step's wait (the run first stands there)
+				missed_end = ui->lab().ticks() != end_ticks; // (Stage 1300) or past it: the points are another build's
 				break;
 			}
 			if (split && cut < bounds.size() && mids[cut].first == step && ui->lab().ticks() >= mids[cut].second) {
@@ -889,6 +895,9 @@ int pace(int argc, char **argv) {
 	if (part >= 0) {
 		out["part"] = part; // (Stage 299)
 		out["parts_of"] = bounds.size() + 1;
+		if (missed_end) {
+			out["missed_end"] = ui->lab().ticks(); // (Stage 1300) the moment it stopped at
+		}
 		out["points"] = points_digest; // (the points it was played from: the record's parts are held to the same)
 	}
 	if (!converge_rows.empty()) {

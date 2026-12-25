@@ -452,6 +452,12 @@ def record_parts(run_paths, why=None, owed=None, beside=None, recut=None):
 			print(f"check_pace: !! {i}: no record, or not every part of {n} complete: {sorted(got)}")
 			bad += 1
 			continue
+		missed = [k for k in range(n) if got[k].get('missed_end')]
+		if missed:  # (Stage 1300) its cost is of another stretch than the points say (946, 1280: read as a part 3 times as dear)
+			print(f"check_pace: !! {i}: part {', '.join(map(str, missed))} never stood on the point it ends at: not recorded. The points are not "
+				  f"this build's (make verify-record ONLY={i}, then pace-parts), or a play resumed from a point is not the whole play")
+			bad += 1
+			continue
 		parts = [part_row(got[k]) for k in range(n)]
 		was = kept.get('parts') or []
 		if recut is not None:  # (Stage 940) a re-cut: its ceilings made again, held to main's build on this cut
@@ -1300,6 +1306,23 @@ def self_test():
 				if code != want or got[0]['work_all'] != ceiling or (want == 0) != ('work_why' in got[0]):
 					bad += 1
 					print(f"check_pace --self-test: re-cut recorded: {what}: {code}, {got[0]}")
+		finally:
+			PACE = saved_pace
+		try:  # (Stage 1300) a part that missed its end is not recorded, re-cut or not; one that stood on it is
+			PACE = os.path.join(d, 'pace.json')
+			for missed, recut, want in ((None, None, 0), (1, None, 1), (1, {'alum': [m, m]}, 1)):
+				json.dump({'rules': {'work_over': 0.25}, 'experiments': {'alum': {**m, 'parts': old_parts}}}, open(PACE, 'w'))
+				before = open(PACE).read()
+				with open(os.path.join(d, 'runs.jsonl'), 'w') as f:
+					for k in range(2):
+						f.write(json.dumps({**m, 'work_all': 50, 'id': 'alum', 'part': k, 'parts_of': 2, 'ended': 'complete', 'points': 'p',
+							**({'missed_end': True} if k == missed else {})}) + '\n')
+				said = io.StringIO()
+				with contextlib.redirect_stdout(said):
+					code = record_parts([os.path.join(d, 'runs.jsonl')], 'w', recut=recut)
+				if code != want or want and (open(PACE).read() != before or 'part 1 never stood' not in said.getvalue()):
+					bad += 1
+					print(f"check_pace --self-test: a part that missed its end: {missed}, {code}: {said.getvalue()}")
 		finally:
 			PACE = saved_pace
 	print('check_pace --self-test:', 'ok' if bad == 0 else f'{bad} wrong')
