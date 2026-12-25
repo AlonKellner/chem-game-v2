@@ -49,6 +49,7 @@ Protective equipment and a fume hood are no gestures on main (Mishap, 2026-12-25
   true; a script that does nothing, another thing, or shows nothing does not pass.
 - `test_gestures_1.cpp` to `_4.cpp`: each script played, a share each; what is on their screens is listed.
 - `test_puzzles_1209.cpp`: a spoilt bench's card is told, its words and its two buttons, and nothing under it.
+  Seen failing with the mend taken out (run 51844254969: one case of two, that check alone).
 - `test_hand_player.cpp`: a label pointed at is told, and pressed it opens.
 - `gestures_self_test`, `gestures_list` (ctest): what is owed and since when; the file as the tool writes it.
 - `errors_self_test`: `gesture_owed` fires past three days, with the reason where one is given, and not without.
