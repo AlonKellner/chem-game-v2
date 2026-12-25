@@ -1885,6 +1885,8 @@ struct Ui::Impl {
 	bool rotored(int index, Rect &at, bool &in_hand, float *off = nullptr) const;
 	void caps_follow();
 	float cap_share(const ItemView &v) const; // how much of its cap is drawn now (0 to 1)
+	// (Stage 1473) whether its cap is on as the lab has it: a screw cap, or a spirit burner's
+	static bool cap_on(const ItemView &v) { return v.screwed || (v.spirit && v.capped); }
 	void supports_follow(); // which are needed now: as hand_follow
 	bool unfolding() const; // whether any of them is on its way
 	// (Stage 61) the supplies' pictures, by what is drawn of each (picture_key); the one being captured apart (its
