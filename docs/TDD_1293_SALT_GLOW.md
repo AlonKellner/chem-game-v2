@@ -33,3 +33,15 @@ its own field. Flames are named by their position in the blind strip (1st to 8th
   potassium within a nitrogen-shrouded flat flame, within 14 mm of the axis of an 18 mm flame: no profile crosses its
   edge with the air. Declared from the law: a 2.1 eV line's light falls a decade for some 300 to 400 K near 1800 to
   2200 K, so about a decade a millimetre across a Bunsen's mixing layer of a few millimetres; held within 0.5 to 1.5.
+
+## 2. Tests (limits set before the numbers were read)
+
+`native/tests/game/test_salt_glow.cpp` (the screen: the flames bench, a loop's drop of sodium and of barium, the view at
+2x its first view and at rest, the row 200 px over the burner's mouth; the flame's own light the truth less the wall's,
+the shown light through Stage 1275's display) and `native/tests/game/test_flame_glow.cpp` (the Bunsen's field at its
+valve wide open and half open, at half its box's light's height). The screen's test builds on Stage 1275's tip and was
+run there first (`run/stage-1293-tip`); the field's needs the fifth channel.
+
+On Stage 1275's tip the screen measured 2.894 px a mm (view 4.93x). The view must be at rest and its scene made at it
+before `Ui::eye_deg_per_px` is read: read before, it is the scene's last view's (the test's first runs read 0.59 px a mm,
+the bench's first view's).
