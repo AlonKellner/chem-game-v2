@@ -8,6 +8,7 @@ header: each public header (native/*/include/, native/hosts/*/) is named in docs
     python3 -I tools/check_doc_tests.py              # the ctest doc_test_names
     python3 -I tools/check_doc_tests.py --self-test  # doc_test_names_self_test
 """
+import difflib
 import os
 import re
 import sys
@@ -82,6 +83,14 @@ def unmapped(architecture, headers):
     return [h for h in headers if not re.search(r"(?<![\w.])" + re.escape(os.path.basename(h)) + r"(?![\w])", architecture)]
 
 
+def nearest(citation, names):
+    """The test whose name is most like the citation (of those with its prefix), for whoever mends it on a train."""
+    prefix = citation.split(":", 1)[0] + ":"
+    same = [n for n in names if n.startswith(prefix)]
+    got = difflib.get_close_matches(citation, [n[: len(citation) + 20] for n in same], n=1, cutoff=0.0)
+    return next((n for n in same if got and n.startswith(got[0])), "")
+
+
 def self_test():
     names = names_of(['TEST_CASE("kinetics: halving the step at least halves the error (Stage 615)") {}',
                       'TEST_CASE("demo: the session reproduces its golden record, "\n\t"and its results (Stage 68)") {}'])
@@ -95,7 +104,8 @@ def self_test():
            "```\n`demo: in a fence is not read`\n```\n")
     bad = missing(doc, names)
     assert [c for _, c in bad] == ["kinetics: halving the step halves the error", "demo: a lab is a lab"], bad
-    assert bad[0][0] == 6, bad  # (its paragraph's first line)
+    assert bad[0][0] == 6, bad
+    assert nearest(bad[0][1], names).startswith("kinetics: halving the step at least"), nearest(bad[0][1], names)  # (its paragraph's first line)
     assert unmapped("`lab.hpp` (a lab), `ui.hpp`", ["a/lab.hpp", "a/ui.hpp", "a/sublab.hpp", "a/lab.hpp.in"]) == ["a/sublab.hpp", "a/lab.hpp.in"]
     print("doc_test_names: self-test ok")
     return 0
@@ -115,7 +125,8 @@ def main(argv):
     for rel in DOCS:
         with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
             for line, c in missing(fh.read(), names):
-                print(f"{rel}:{line}: no test is named `{c}`")
+                near = nearest(c, names)
+                print(f"{rel}:{line}: no test is named `{c}`" + (f"; the nearest: `{near}`" if near else ""))
                 failed += 1
     headers = []
     for d in HEADERS:
