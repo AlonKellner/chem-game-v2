@@ -3955,6 +3955,27 @@ bool Simulation::project(CellId cell) {
 	}
 	const SpeciesTable &table = world_.species();
 	const CellState &state = world_.snapshot_cell(cell);
+	struct Probed { // (debug, Stage 1381: exploring) CHEM_DEBUG_PROJECT=cell: its strength into and out of its projection
+		const Simulation &sim;
+		CellId cell;
+		bool on = false;
+		double in = 0.0;
+		uint64_t unsolved = 0;
+		~Probed() {
+			if (on) {
+				std::fprintf(stderr, "project step %llu cell %d: I %.6f -> %.6f, unsolved +%lld\n", static_cast<unsigned long long>(sim.world_.step()), cell.index, in,
+						ionic_strength(sim.world_.species(), sim.world_.snapshot_cell(cell)), static_cast<long long>(sim.unsolved_ - unsolved));
+			}
+		}
+		Probed(const Simulation &s_, CellId c_) : sim(s_), cell(c_) {}
+		Probed(const Probed &) = delete;
+		Probed &operator=(const Probed &) = delete;
+	} probed(*this, cell);
+	if (static const char *probe = std::getenv("CHEM_DEBUG_PROJECT"); probe != nullptr && std::atoi(probe) == cell.index) {
+		probed.on = true;
+		probed.in = ionic_strength(table, state);
+		probed.unsolved = unsolved_;
+	}
 	// (Stage 64) a cell as it was when it was last found at rest is at rest: what follows depends on nothing else
 	const auto c = static_cast<size_t>(cell.index);
 	if (rest_key_.size() <= c) {
