@@ -639,6 +639,12 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - `optics/permanganate.csv`: McBeath, Wilkinson and Graham 2020 (Chemosphere 251, 126626), the accepted manuscript's figure of the direct method's spectra (its chart data: nine standards 0.63 to 63.3 uM KMnO4, pH 7.2 phosphate, 1 cm, 450 to 600 nm at 0.5 nm), each half-nanometre fitted against concentration, the three about each whole nanometre averaged: 3269 at 525 nm (the paper's calibration line 3340); design: held at 450 nm's below it, to nought from 600 to 640 nm
 - `optics/triiodide.csv`, `optics/iodine_aq.csv`: Pursell and Pursell 2016 (J. Phys. Chem. A 120, 2144), Supporting Information Figure 1 read off its vector drawing: triiodide 380 to 480 nm (Chia 1958's 5990 at 400.6 nm and Pai, Li and Stephens 2024's 2376 at 430 within 3 %), iodine 380 to 650 nm (its Table S1's 725 at 459 and 491 at 500); design: triiodide's tail past 480 nm an exponential to the SI's 225 at 500 nm, nought past 650; iodine's past 650 nm falling as from 600 to 650
 
+## SIL Open Font License 1.1
+
+A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the game, its licence beside it (data/fonts/OFL.txt), its name unchanged, never sold by itself; its metrics read from it.
+
+- `font_metrics.json`: (Stage 1240) the screen's font's metrics: each face's units per em (head), ascender and descender (hhea), its .notdef's advance and each character's advance (hmtx through cmap), read by tools/font_metrics.py from Open Sans 3.003's static TTFs (data/fonts/OpenSans-SemiBold.ttf, OpenSans-Bold.ttf); ctest font_metrics_source holds the file to the fonts, and the Godot gate the widths to the host's within a pixel
+
 ## References
 
 (Written from `references.json`: each work a data/sources.json entry cites by id.)
@@ -837,6 +843,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [oiml2004d28] International Organization of Legal Metrology (2004). Conventional value of the result of weighing in air (OIML D 28) (OIML D 28).
 - [okamoto2019membrane] Okamoto; Lienhard (2019). How RO membrane permeability and other performance factors affect process cost and energy use: a review. Desalination 470, 114064. https://doi.org/10.1016/j.desal.2019.07.004
 - [omega2026emissivity] Omega (2026). [Infrared thermometry emissivity table].
+- [opensans2023] The Open Sans Project Authors (Google Fonts) (2023). Open Sans (static TTFs: OpenSans-SemiBold.ttf, OpenSans-Bold.ttf). (version 3.003). https://github.com/googlefonts/opensans/tree/bd7e37632246368c60fdcbd374dbf9bad11969b6/fonts/ttf (accessed 2026-12-24)
 - [osborne1913ethanol] Osborne; McKelvy; Bearce (1913). Density and thermal expansion of ethyl alcohol and of its mixtures with water. Bulletin of the Bureau of Standards 9, 327. https://doi.org/10.6028/bulletin.215
 - [pfaudler2026hohlglas] Pfaudler NORMAG (2026). Kapitel 5 Hohlglas (DURAN round bottom flasks, narrow neck, with beaded rim). https://gmmpfaudler.com/file/DURAN-Rundkolben--enghalsig-mit-Boerdelrand.pdf (accessed 2026-12-5)
 - [pham2008oxygenation] Pham, A. N.; Waite, T. D. (2008). Oxygenation of Fe(II) in natural waters revisited: Kinetic modeling approaches, rate constant estimation and the importance of various reaction pathways. Geochimica et Cosmochimica Acta 72(15), 3616-3630. https://doi.org/10.1016/j.gca.2008.05.032
