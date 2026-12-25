@@ -31,7 +31,8 @@ inline bool way_to(lab::Ui &ui, const std::string &what, float from_x, float fro
 		ui.pointer(bx, by, down);
 		if (ui.locate(what, x, y)) {
 			const float ex = x > bx ? note.x + note.w + 24.0f : note.x - 24.0f; // (into the panel beside it, on its side)
-			way = { { bx, by }, { ex, by }, { x, y } };
+			// (Stage 779: the clock's menu opens under its pill: into it downward)
+			way = y > note.y + note.h ? std::vector<std::array<float, 2>>{ { bx, by }, { bx, note.y + note.h + 12.0f }, { x, y } } : std::vector<std::array<float, 2>>{ { bx, by }, { ex, by }, { x, y } };
 			ui.pointer(from_x, from_y, down);
 			return true;
 		}
@@ -64,7 +65,11 @@ inline bool locate(lab::Ui &ui, const std::string &what, float &x, float &y) {
 		const float bx = note.x + note.w / 2.0f, by = note.y + note.h / 2.0f;
 		ui.pointer(bx, by, down);
 		if (ui.locate(what, x, y)) {
-			ui.pointer(x > bx ? note.x + note.w + 24.0f : note.x - 24.0f, by, down); // (into the panel beside it, on its side)
+			if (y > note.y + note.h) {
+				ui.pointer(bx, note.y + note.h + 12.0f, down); // (Stage 779: into the clock's menu, under its pill)
+			} else {
+				ui.pointer(x > bx ? note.x + note.w + 24.0f : note.x - 24.0f, by, down); // (into the panel beside it, on its side)
+			}
 			if (ui.locate(what, x, y)) {
 				return true;
 			}

@@ -1374,6 +1374,9 @@
         "fill_into": {
           "type": "integer"
         },
+        "held_under": {
+          "type": "integer"
+        },
         "label": {
           "type": "string"
         },

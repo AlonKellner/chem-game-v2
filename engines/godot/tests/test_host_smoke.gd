@@ -486,7 +486,7 @@ func test_the_game_resumes_where_it_was_left() -> void:
 	var path := "user://resume-test/resume.json"
 	var lab := _resuming(path)
 	await wait_process_frames(2)
-	var at := lab.locate("notebook")
+	var at := lab.reveal("notebook") # (Stage 779: in the clock's menu)
 	lab.pointer(at.x, at.y, true)
 	lab.pointer(at.x, at.y, false)
 	lab.frame(1.0 / 60.0)
@@ -628,7 +628,7 @@ func test_frames_advance_the_clock_and_keep_every_total() -> void:
 	assert_gt(int(JSON.parse_string(_lab.report())["step"]), int(report["step"]))
 
 func test_the_engines_mouse_reaches_the_screen() -> void:
-	var at := _lab.locate("pause")
+	var at := _lab.reveal("pause") # (Stage 779: in the clock's menu, opened from its pill)
 	var press := InputEventMouseButton.new()
 	press.button_index = MOUSE_BUTTON_LEFT
 	press.pressed = true
@@ -760,7 +760,7 @@ func test_a_level_pack_in_its_folder_is_listed_named_by_it() -> void: # (Stage 2
 
 func test_tab_moves_the_keyboards_focus_and_the_tree_is_published() -> void: # (Stage 262, GAME_SPEC §13.18)
 	var tree: Array = _lab.elements()
-	assert_gt(tree.size(), 10, "the screen's elements")
+	assert_gt(tree.size(), 4, "the screen's elements") # (Stage 779: the bar's controls in the clock's menu, shut)
 	var tab := InputEventKey.new()
 	tab.pressed = true
 	tab.keycode = KEY_TAB
@@ -786,6 +786,20 @@ func test_what_a_frames_pixels_asked_comes_back_to_a_lab_freed_meanwhile() -> vo
 	told.call(PackedByteArray())
 	lab.free()
 	assert_false(told.is_valid(), "and to nobody once it is freed")
+
+# (Stage 779; the user, 2026-12-23, inbox request 673: "21 Texture RIDs, 2112 ShapedTextDataAdvanced RIDs, 2 FontAdvanced
+# RIDs, 2176 ObjectDB instances leaked" at exit) a vessel hovered: its card painted, its bold texts and rounded looks with
+# it, a frame at a time; the suite's exit is held to leaving nothing (run_tests_parallel.sh)
+func test_a_hovered_vessels_card_is_painted_and_nothing_of_it_is_left_at_exit() -> void:
+	_done_something(_lab) # (a flask out of Supplies, on the bench: a supply's box has no card)
+	var at := _lab.reveal("item:flask") # (in sight first, as a hand brings it: Stage 290)
+	assert_ne(at, Vector2(-1, -1), "the flask on the screen")
+	for i in 12: # (the pointer brought over it, as a hand does, a frame a step)
+		_lab.pointer(960.0 + (at.x - 960.0) * i / 11.0, 140.0 + (at.y - 140.0) * i / 11.0, false)
+		await wait_process_frames(1)
+	await wait_seconds(0.5) # (a person's pause on it: the card shows once the pointer has stayed, by the clock, not frames)
+	await wait_process_frames(2)
+	assert_ne(_lab.locate("card-bar:flask@0.5"), Vector2(-1, -1), "its card painted, its bar on it")
 
 # (Stage 1079, GAME_SPEC §13.23) asleep: Z puts the screen to sleep; dozed, the host rests in Godot's low-processor
 # mode (nothing drawn new, input still taken at once); a key wakes it, and the host is as it was

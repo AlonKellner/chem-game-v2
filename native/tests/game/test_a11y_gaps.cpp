@@ -89,7 +89,6 @@ std::string differs(const std::map<std::string, int> &found, const std::set<std:
 // (the lists: what the tree does not tell today, # a number and * a thing's own name. They only fall: a gap mended is taken
 // out, and none is put in but with its reason in the TDD of the stage that makes it)
 const std::set<std::string> EVERYWHERE = {
-	"no name: speed:#",
 	"not told: #x",
 };
 
@@ -103,18 +102,13 @@ void held(const std::string &id, std::set<std::string> more) {
 
 TEST_CASE("a11y gaps: fizz's, no more than the list and no fewer (D28) (Stage 1054)") {
 	held("fizz", {
-		"not told: #:#", // (Stage 1120: from the list of everywhere, which galvanic_cell no longer needs)
-		"not told: #:#  CO#(aq) appeared in *",
 	});
 }
 
 TEST_CASE("a11y gaps: titration's, no more than the list and no fewer (D28) (Stage 1054)") {
 	held("titration", {
-		"not told: #:#", // (Stage 1120: from the list of everywhere, which galvanic_cell no longer needs)
 		"no name: cap:*@#",
 		"no name: panel:slider@#",
-		"not told: #:#  HSO#-(aq) is used up in *",
-		"not told: #:#  Na+(aq) appeared in *",
 		"not told: * into *",
 		"not told: about # mL, by hand",
 	});
@@ -124,18 +118,14 @@ TEST_CASE("a11y gaps: galvanic_cell's, no more than the list and no fewer (D28) 
 	held("galvanic_cell", {
 		"no name: panel:slider@#",
 		"no name: tubing:bridge",
-		"not told: *  # C",
 	});
 }
 
 TEST_CASE("a11y gaps: calorimeter's, no more than the list and no fewer (D28) (Stage 1054)") {
 	held("calorimeter", {
-		"not told: #:#", // (Stage 1120: from the list of everywhere, which galvanic_cell no longer needs)
 		"no name: divider:*",
 		"no name: panel:slider@#",
 		"no name: stir:*",
-		"not told: #:#  * is empty: nothing more..",
-		"not told: *  # C",
 		"not told: * into *",
 		"not told: about # mL, by hand",
 	});
@@ -144,6 +134,10 @@ TEST_CASE("a11y gaps: calorimeter's, no more than the list and no fewer (D28) (S
 TEST_CASE("a11y gaps: a label, a value and a word taken out are each found, and a number told finer than it is painted is told (Stage 1054)") {
 	pupil::Pupil p("data/benches/fizz.json", "data/tutorials/fizz.json");
 	p.frames(2);
+	float cx = 0.0f, cy = 0.0f;
+	REQUIRE(p.ui->locate("booknote:clock", cx, cy)); // (Stage 779: pause and the speed in the clock's menu, opened by its pill)
+	p.ui->pointer(cx, cy, false);
+	p.frames(30);
 	const std::vector<Element> tree = p.ui->elements();
 	const lab::DrawList &d = p.ui->draw();
 	const auto has = [&](const std::vector<Element> &t, Gap::Kind kind, const std::string &what) {

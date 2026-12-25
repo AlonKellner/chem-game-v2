@@ -3444,7 +3444,7 @@
               "const": "fill"
             },
             "item": {
-              "description": "(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`)",
+              "description": "(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`); (Stage 1398) with `tap`: a vessel held in hand under its spout, filled though its place on the bench is elsewhere",
               "type": "string"
             },
             "from": {

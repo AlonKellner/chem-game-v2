@@ -260,6 +260,7 @@ TEST_CASE("exposure: the lights dragged at a person's pace dim the room a decade
 	CHECK(ui->room_level() == doctest::Approx(0.01)); // (let go after a drag: no click's step)
 	CHECK(ui->optics().lights_level == doctest::Approx(0.01));
 	// pressed again and dragged right by about half a button's width (56 px): 1 % times 10^(56 / 110), to a whole per cent
+	REQUIRE(reach::locate(*ui, "lights", x, y)); // (Stage 779: its button in the clock's menu, shut as the hand went far left)
 	ui->pointer(x, y, false);
 	ui->pointer(x, y, true);
 	for (int f = 0; f < 28; ++f) {

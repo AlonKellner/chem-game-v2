@@ -82,6 +82,10 @@ struct Hand {
 	// to a thing where the screen shows it, and a click on it (a person's reach, a moment's rest)
 	void press(const std::string &what) {
 		float px = 0.0f, py = 0.0f;
+		if (!seen(what, px, py) && seen("booknote:clock", px, py)) { // (Stage 779) the notebook's button in the clock's menu: the hand by its pill first
+			glide(px, py, 0.4);
+			pause(0.2);
+		}
 		REQUIRE_MESSAGE(seen(what, px, py), what << " not on the screen");
 		glide(px, py, 0.4);
 		pause(0.1);
@@ -353,7 +357,7 @@ TEST_CASE("compendium: at a person's pace, a substance is met by handling its ve
 	const lab::Ui::NameCardView *c = hand.card("name:malachite");
 	REQUIRE(c != nullptr);
 	CHECK(c->share == doctest::Approx(1.0f));
-	CHECK(c->x + c->w <= 736.0f + 1.0f); // (the notebook's left edge: the card beside it)
+	CHECK(c->x + c->w <= 800.0f + 1.0f); // (the notebook's left edge: the card beside it; Stage 779: the booknotes narrower, the notebook at 800)
 	// the elements of its formula looked at by that: new
 	const std::vector<std::pair<std::string, bool>> looked = hand.ui->looked_elements();
 	CHECK(looked == std::vector<std::pair<std::string, bool>>{ { "C", true }, { "Cu", true }, { "H", true }, { "O", true } });
