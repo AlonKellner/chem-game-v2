@@ -19,15 +19,16 @@ start=$(date +%s)
 # (Stage 1405, docs/TDD_1405_A_HOME_OF_ITS_OWN.md) user:// in a home of the suite's own, empty and gone after it: in the player's, an
 # experiment they had authored lengthened the list the tests press, and the tests wrote among their saves and exports
 # What is removed at the end is what mktemp made and nothing else: with no home made, nothing runs and nothing is removed
-SUITE_MADE=$(mktemp -d "${TMPDIR:-/tmp}/chem_gut_home.XXXXXX") || SUITE_MADE=""
-ours() { case "$1" in "${TMPDIR:-/tmp}"/chem_gut_home.*/*|*..*) return 1 ;; "${TMPDIR:-/tmp}"/chem_gut_home.?*) [ -d "$1" ] ;; *) return 1 ;; esac; }
-if ! ours "$SUITE_MADE"; then
-	echo "!! no home made for the suite in ${TMPDIR:-/tmp} (mktemp gave '$SUITE_MADE'); not running it"
+# (the temp dir's path as it really is: macOS's ends in a slash, and on the // that made four tests failed; one mktemp keeps it, another not)
+SUITE_TMP=$(cd "${TMPDIR:-/tmp}" > /dev/null && pwd -P) || SUITE_TMP=""
+[ -n "$SUITE_TMP" ] && SUITE_HOME=$(mktemp -d "$SUITE_TMP/chem_gut_home.XXXXXX") || SUITE_HOME=""
+ours() { [ -n "$SUITE_TMP" ] && case "$1" in "$SUITE_TMP"/chem_gut_home.*/*|*..*) return 1 ;; "$SUITE_TMP"/chem_gut_home.?*) [ -d "$1" ] ;; *) return 1 ;; esac; }
+if ! ours "$SUITE_HOME"; then
+	echo "!! no home made for the suite in ${TMPDIR:-/tmp} (mktemp gave '$SUITE_HOME'); not running it"
 	exit 1
 fi
-trap 'ours "$SUITE_MADE" && rm -rf "$SUITE_MADE"' EXIT
-# its path as it really is: with macOS's TMPDIR, which ends in a slash, four tests failed on the double one
-SUITE_HOME=$(cd "$SUITE_MADE" && pwd -P) && [ -n "$SUITE_HOME" ] && mkdir -p "$SUITE_HOME/Library/Application Support" || exit 1
+trap 'ours "$SUITE_HOME" && rm -rf "$SUITE_HOME"' EXIT
+mkdir -p "$SUITE_HOME/Library/Application Support" || exit 1
 at_home() { env -u XDG_DATA_HOME HOME="$SUITE_HOME" "$@"; }
 # every script of the project parses
 for f in $(cd engines/godot && find tests $( [ -d scripts ] && echo scripts ) $( [ -d tools ] && echo tools ) -name "*.gd"); do

@@ -5,6 +5,7 @@
 set -uo pipefail
 SCRIPT="${1:-$(cd "$(dirname "$0")/.." && pwd)/run_tests_parallel.sh}"
 D=$(mktemp -d "${TMPDIR:-/tmp}/chem_suite_home_test.XXXXXX") && [ -n "$D" ] && [ -d "$D" ] || exit 1
+R=$(cd "$D" && pwd -P)  # as the script finds it
 trap 'rm -rf "$D"' EXIT
 bad=0
 fail() { echo "!! $1"; bad=1; }
@@ -43,16 +44,19 @@ fresh; chmod 500 "$D/tmp"
 if touch "$D/tmp/probe" 2>/dev/null; then rm -f "$D/tmp/probe"  # (root writes everywhere)
 else run "$D/tmp"; refused "a temp dir that can't be written" $?; fi
 chmod 700 "$D/tmp"
-for says in "" "$D/other" "$D/tmp/chem_gut_home.x/../../other" "$D/tmp/chem_gut_home.none"; do
+for says in "" "$R/other" "$R/tmp/chem_gut_home.x/../../other" "$R/tmp/chem_gut_home.none"; do
 	fresh; printf '#!/bin/sh\necho "%s"\n' "$says" > "$D/bin/mktemp"; chmod +x "$D/bin/mktemp"; mkdir "$D/tmp/chem_gut_home.x"
 	run "$D/tmp" PATH="$D/bin:$PATH"; refused "mktemp says '$says'" $?
 done
-for t in "$D/tmp" "$D/tmp/"; do
-	fresh; run "$t"; r=$?
+# (a mktemp that tidies a // in its template, as the runners' does, and one that keeps it)
+for t in "$R/tmp" "$R/tmp/" "$R//tmp"; do for tidy in "" 1; do
+	fresh
+	[ -z "$tidy" ] || { printf '#!/usr/bin/env bash\nexec "%s" "${@//\/\///}"\n' "$(command -v mktemp)" > "$D/bin/mktemp"; chmod +x "$D/bin/mktemp"; }
+	run "$t" PATH="$D/bin:$PATH"; r=$?
 	[ $r = 0 ] && [ -e "$D/ran" ] || { fail "a good run in $t: exits $r"; cat "$D/out"; }
 	[ -z "$(find "$D/tmp" -name 'chem_gut_home*')" ] || fail "a good run in $t: its home is left"
 	whole "a good run in $t"
-done
+done; done
 fresh; run "$D/tmp" NO_WRITE=1; [ $? != 0 ] || fail "nothing written in its home: it exits 0"
 whole "nothing written in its home"
 [ $bad = 0 ] && echo "suite_home: ok"
