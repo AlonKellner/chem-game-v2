@@ -57,7 +57,9 @@ auto Ui::Impl::follow_signs() -> void {
 		sign_more.clear();
 		signs_at = -1.0;
 	}
-	const double dt = signs_at < 0.0 ? 0.0 : std::max(0.0, a11y_clock - signs_at);
+	// (a frame's part of the fades, at most three 60 Hz frames': frames the screen spent elsewhere, a command's own run,
+	// stall a fade, never jump it)
+	const double dt = signs_at < 0.0 ? 0.0 : std::clamp(a11y_clock - signs_at, 0.0, 0.05);
 	signs_at = a11y_clock;
 	constexpr float D = signs::BADGE_PX, GAP = signs::BADGE_GAP;
 	std::vector<bool> met(sign_badges.size(), false);
