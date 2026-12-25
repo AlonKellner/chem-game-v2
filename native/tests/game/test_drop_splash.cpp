@@ -130,6 +130,7 @@ struct Watch {
 					}
 				}
 			}
+			MESSAGE("  aloft: head " << fd.y << " tail " << fd.tail_y << " r " << fd.r << ": " << out.displaced << " of " << out.px << " displaced (" << out.measured << " measured, mean " << out.mean() << " px)");
 			falling.push_back(out);
 		}
 	}
@@ -176,7 +177,7 @@ struct Watch {
 					++f.crater_px;
 					f.crater_changed += apart(shown(s, x, y), shown(without, x, y)) > SEEN ? 1 : 0;
 					const float qi = (static_cast<float>(x) + 0.5f - f.s.x) / std::max(half - WHOLE, 0.1f), vi = (static_cast<float>(y) + 0.5f - f.s.y) / std::max(depth - WHOLE, 0.1f);
-					if (clear && vi >= 0.0f && qi * qi + vi * vi <= 1.0f) {
+					if (vi >= 0.0f && qi * qi + vi * vi <= 1.0f) { // (held of a clear drop's; told of every one's)
 						f.crater_bent.at(s, without, x, y);
 					}
 				}
@@ -232,7 +233,7 @@ Law law_for(Drip &d) {
 void report(const Watch &w) {
 	for (const Frame &f : w.frames) {
 		MESSAGE("  frame " << f.since << ": noted " << f.noted << " age " << f.s.age_s * 1000.0 << " ms at (" << f.s.x << ", " << f.s.y << ") (column " << f.column << ", surface " << f.surface_at << "); crater " << f.s.depth << " px deep " << 2.0f * f.s.half
-				    << " wide (scene " << f.crater_depth_cm * 10.0 << " x " << 2.0 * f.crater_half_cm * 10.0 << " mm), changed " << f.crater_changed << " of " << f.crater_px << "; jet " << f.s.jet << " px (body " << f.jet_body << "), changed " << f.jet_changed << " of " << f.jet_px);
+				    << " wide (scene " << f.crater_depth_cm * 10.0 << " x " << 2.0 * f.crater_half_cm * 10.0 << " mm), changed " << f.crater_changed << " of " << f.crater_px << " (bent " << f.crater_bent.displaced << " of " << f.crater_bent.px << ", turned back " << f.crater_bent.turned << "); jet " << f.s.jet << " px (body " << f.jet_body << "), changed " << f.jet_changed << " of " << f.jet_px);
 	}
 }
 

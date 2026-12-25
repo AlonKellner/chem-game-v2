@@ -14,6 +14,16 @@
 
 namespace lab::trace {
 
+// (Stage 1186) what a core's surfaces turned back whole on this thread, by surface (its `which`: 10 a drop's crater)
+thread_local int64_t turned_whole_by[16] = {};
+int64_t turned_whole(int which, bool reset) {
+	const int64_t out = turned_whole_by[which & 15];
+	if (reset) {
+		std::fill(std::begin(turned_whole_by), std::end(turned_whole_by), 0);
+	}
+	return out;
+}
+
 namespace {
 
 double dot(const Vec3 &a, const Vec3 &b) {
@@ -906,6 +916,7 @@ Landing trace(const Shape &shape, Vec3 o, Vec3 u, double wall, const std::array<
 				}
 				const double cos_i = -dot(n, u), eta = n1 / n2, sin2 = eta * eta * (1.0 - cos_i * cos_i);
 				if (sin2 >= 1.0) {
+					++turned_whole_by[which & 15];
 					if (++turned > TURNS_MOST) {
 						break; // turned back once too often: it goes on as it is (below)
 					}
@@ -1199,6 +1210,7 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u, con
 				}
 				const double eta = n1 / n2, sin2 = eta * eta * (1.0 - cos_i * cos_i);
 				if (sin2 >= 1.0) {
+					++turned_whole_by[which & 15];
 					if (++turned > TURNS) {
 						ended = true;
 						break;

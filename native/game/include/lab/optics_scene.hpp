@@ -1020,7 +1020,7 @@ std::string check_O15(const OpticsScene &scene, OpticsPassageOf single = nullptr
 // what it tries.
 void optics_work(int64_t work[9], bool reset);
 // (Stage 1186) the rays a core's surface `which` (inside_crossing's: 10 a drop's crater) turned back whole on this thread
-// since the count was last reset, by the per-pixel source run on the CPU (optics_exact_ray and the rest)
+// since the count was last reset, by the truth's tracer (optics_exact_ray's: lab/optics_trace.hpp)
 int64_t optics_turned_whole(int which, bool reset);
 // Where a ray from p along u (the screen's pixels; z away from the eye, the bench's plane 0) comes to the scene's
 // room (Stage 33): 0, the wall, off the cells along its edges (`landing`: where); 1, another cell of another face;

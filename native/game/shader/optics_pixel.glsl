@@ -5635,9 +5635,6 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 				float ceta = c1 / c2;
 				float csin2 = ceta * ceta * (1.0 - ccos_i * ccos_i);
 				if (csin2 >= 1.0) {
-#ifdef OPTICS_TURN_HOOK
-					OPTICS_TURN_HOOK(which); // (Stage 1186: the CPU's count of what a core's surfaces turned back whole, by surface)
-#endif
 					turned = turned + 1;
 					if (turned > TRACE_TURNS) {
 						if (cut || !TRACE_CUTS) {
@@ -6194,9 +6191,6 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				float ceta = c1 / c2;
 				float csin2 = ceta * ceta * (1.0 - ccos_i * ccos_i);
 				if (csin2 >= 1.0) {
-#ifdef OPTICS_TURN_HOOK
-					OPTICS_TURN_HOOK(which); // (Stage 1186: the CPU's count of what a core's surfaces turned back whole, by surface)
-#endif
 					turned = turned + 1;
 					if (turned > turns) {
 						if (cut || !TRACE_CUTS) {

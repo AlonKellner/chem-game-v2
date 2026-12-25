@@ -209,6 +209,9 @@ Vec3 bend_way(const Bend &b, double share);
 // (turned back whole where that is too little: `turned`); `nudge` how far into the next half its index is asked
 Vec3 bend_on(const Inside &in, const Bend &b, const Vec3 &at, double floor, double ceiling, double nudge, bool &turned);
 
+// (Stage 1186) the rays a core's surface `which` (10: a drop's crater) turned back whole on this thread, in trace and
+// trace_group, since the count was last reset
+int64_t turned_whole(int which, bool reset);
 // What becomes of one ray.
 struct Landing {
 	bool lands = false; // it leaves the body going away from the eye, and reaches the wall

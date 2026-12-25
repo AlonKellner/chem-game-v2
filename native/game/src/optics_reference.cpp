@@ -2403,11 +2403,7 @@ int optics_room_exit(const OpticsScene &scene, const double p[3], const double u
 }
 
 int64_t optics_turned_whole(int which, bool reset) {
-	const int64_t out = shader::turned_whole[which & 15];
-	if (reset) {
-		std::fill(std::begin(shader::turned_whole), std::end(shader::turned_whole), 0);
-	}
-	return out;
+	return trace::turned_whole(which, reset);
 }
 
 void optics_work(int64_t work[9], bool reset) {

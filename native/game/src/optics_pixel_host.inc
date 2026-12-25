@@ -129,9 +129,6 @@ thread_local std::vector<BranchSeen> *branches_seen = nullptr;
 // what the tracer did on this thread (Stage 33; lab/optics_scene.hpp: optics_work)
 thread_local int64_t work_done[8] = {};
 #define OPTICS_WORK_HOOK(k) (++work_done[k])
-// (Stage 1186) what a core's surfaces turned back whole on this thread, by surface (inside_crossing's `which`)
-thread_local int64_t turned_whole[16] = {};
-#define OPTICS_TURN_HOOK(k) (++turned_whole[(k) & 15])
 #ifdef OPTICS_LIMITS_HOST
 // (Stage 465, docs/TDD_465_ZOOM_MEASURED.md) The limits study's build (the headless host's pass_limits.cpp: the
 // single-precision source again, in a namespace of its own): each of the source's study limits is what the environment
