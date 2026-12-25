@@ -972,6 +972,15 @@ double held_at(const glass::Vessel &vessel, double turn, int side) {
 	return below(vessel, turn, f.level((side < 0 ? -1.0 : 1.0) * lip.r, lip.y));
 }
 
+double heap_least(double bulk_cm3, double slope, double cm) {
+	if (!(bulk_cm3 > 0.0) || !(slope > 0.0) || !(cm > 0.0)) {
+		return 0.0;
+	}
+	const double k = PI / (3.0 * slope * slope); // (V = k h^3)
+	const double h = chem::portable::cbrt(bulk_cm3 / k) - cm;
+	return h > 0.0 ? k * h * h * h : 0.0;
+}
+
 double heap_passes(double bulk_cm3, double slope, double from, double cm) {
 	const double r = std::clamp(from, 0.0, 1.0);
 	if (!(bulk_cm3 > 0.0) || !(slope > 0.0) || !(cm > 0.0)) {
