@@ -205,6 +205,10 @@ double blend_seconds(double watts, double stirrer_m, double width_m, double dens
 // and the share of the way to one that two layers go in `seconds` (the rest falling as a logarithmic law: Fort and Jirout's
 // eq. 6), 1 - (1 - homogeneity)^(seconds / theta)
 double blend_share(double seconds, double theta);
+// (Stage 1380, GAME_SPEC §6 A front between two layers) a bubble column's liquid axial dispersion, m^2/s: Kato and
+// Nishiwaki's (FlowLaw::dispersion), E_L = u_G D_T (1 + b Fr^p) / (a Fr), Fr = u_G / sqrt(g D_T), u_G the gas's superficial
+// velocity (m/s) and D_T the column's diameter (m). None where no gas rises
+double axial_dispersion(double gas_m_s, double column_m);
 // (Stage 127) whether two layers' liquids meet at a boundary (GAME_SPEC §6, Layers of liquids that do not mix: taken
 // together they would stand as more than one liquid), as the column holds them apart
 bool liquids_apart(const SpeciesTable &table, const CellState &a, const CellState &b);

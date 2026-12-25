@@ -4169,6 +4169,37 @@
 			"issue": "2-3"
 		},
 		{
+			"id": "kato1971dispersion",
+			"type": "article-journal",
+			"title": "Longitudinal dispersion coefficient of liquid in bubble columns",
+			"author": [
+				{
+					"family": "Kato",
+					"given": "Yasuo"
+				},
+				{
+					"family": "Nishiwaki",
+					"given": "Akio"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1971
+					]
+				]
+			},
+			"container-title": "Kagaku Kogaku",
+			"DOI": "10.1252/kakoronbunshu1953.35.912",
+			"volume": "35",
+			"page": "912-916",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "kato1979aluminium",
 			"type": "article-journal",
 			"title": "Crystal structure of anhydrous aluminum sulfate",
@@ -9228,6 +9259,65 @@
 				"checked": "the source"
 			},
 			"URL": "http://jiangq.weebly.com/uploads/1/1/7/2/11725009/mmta061.pdf"
+		},
+		{
+			"id": "simonson1994vapor",
+			"type": "paper-conference",
+			"title": "Liquid-vapor partitioning of NaCl(aq) from concentrated brines at temperatures to 350 °C",
+			"author": [
+				{
+					"family": "Simonson"
+				},
+				{
+					"family": "Palmer"
+				},
+				{
+					"family": "Carter"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1994
+					]
+				]
+			},
+			"container-title": "Proceedings, Nineteenth Workshop on Geothermal Reservoir Engineering (Stanford), SGP-TR-147",
+			"page": "245-251",
+			"URL": "https://www.osti.gov/biblio/889220",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "OSTI's record and the report itself"
+			}
+		},
+		{
+			"id": "mesmer1991ph",
+			"type": "report",
+			"title": "pH, definition and measurement at high temperatures",
+			"author": [
+				{
+					"family": "Mesmer"
+				},
+				{
+					"family": "Holmes"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1991
+					]
+				]
+			},
+			"publisher": "Oak Ridge National Laboratory",
+			"number": "CONF-9108114-3",
+			"URL": "https://www.osti.gov/biblio/5388530",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the report itself"
+			}
 		}
 	]
 }
