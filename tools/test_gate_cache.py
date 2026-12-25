@@ -652,7 +652,13 @@ check("own: the entry that reads the changed data file", gate_cache.own_first(ru
 check("own: a changed test file's, mapped or new", gate_cache.own_first(
     run, reach, one, ["native/tests/game/test_beer.cpp", "native/tests/game/test_new.cpp", "native/tests/test_sim.cpp"], 9)[0] ==
       ["lab_tests.beer.0", "lab_tests.new.0", "chem_tests.sim"])
+walked, impact.walks = impact.walks, lambda f: False
 check("own: a data file many read is no entry's own", gate_cache.own_first(run, reach, one, ["data/wide.json"], 9) == ([], run, 0))
+impact.walks = lambda f: f == "native/tests/game/test_provenance.cpp"
+check("own: a file added to data/, in no row: the entry whose test walks a directory (Stage 1340)",
+      gate_cache.own_first(run, reach, one, ["data/models/dev/model.json"], 9)[0] == ["lab_tests.provenance.3"]
+      and gate_cache.own_first(run, reach, one, ["docs/new.json"], 9)[0] == [])
+impact.walks = walked
 check("own: past the seconds given, said", gate_cache.own_first(run, reach, one, [
     "native/tests/game/test_beer.cpp", "native/tests/test_sim.cpp"], 3)[1:] == (
         [n for n in run if n != "chem_tests.sim"], 1))

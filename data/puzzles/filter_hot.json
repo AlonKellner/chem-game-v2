@@ -1,0 +1,116 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 23 (Stage 1334; PUZZLE_WALKTHROUGHS.md, iteration 3): filter it hot. 14 g of saltpetre and 2 g of sand mixed; 20 g of water; a burner; a funnel with paper over a flask: cold water holds about 6 g of the saltpetre (31.6 g in 100 g at 20 C), hot water all of it.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "mix",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				4,
+				23
+			],
+			"label": "white crystals and sand",
+			"contents": {
+				"potassium_nitrate": {
+					"g": 14,
+					"particles": 1000000
+				},
+				"quartz": {
+					"g": 2,
+					"particles": 100000
+				}
+			}
+		},
+		{
+			"id": "cup",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				8,
+				22
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 20
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				20,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				20,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				30,
+				22
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "sand",
+			"name": "the sand, clean",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "quartz",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 1.9
+				},
+				{
+					"quantity": {
+						"what": "potassium_nitrate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.05
+				}
+			]
+		}
+	]
+}

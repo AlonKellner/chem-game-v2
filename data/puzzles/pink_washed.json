@@ -30,7 +30,17 @@
 					"g": 1,
 					"particles": 1000000
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "pink rock salt and saltpetre"
+				},
+				{
+					"type": "given",
+					"text": "pink: salt with a trace of iron oxide"
+				}
+			]
 		},
 		{
 			"id": "water",
@@ -48,7 +58,13 @@
 				"water": {
 					"g": 50
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
 		},
 		{
 			"id": "white",
@@ -67,7 +83,13 @@
 					"g": 30,
 					"particles": 1000000
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "white table salt"
+				}
+			]
 		},
 		{
 			"id": "funnel",

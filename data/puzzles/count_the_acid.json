@@ -1,0 +1,133 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 34 (Stage 1324; PUZZLE_WALKTHROUGHS.md, iteration 3): count the acid. 1 g of chalk under 30 g of water; 1 g of chalk under 170 g of water; the same 2.2 M hydrochloric acid in a cup of 3 mL and a cup of 17 mL: 20 mL is just enough for both piles, a tenth over (each gram of chalk takes 9.1 mL); matched to the water, the small pile keeps most of its gram.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "small",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				4,
+				23
+			],
+			"label": "chalk under a little water",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"calcium_carbonate": {
+					"g": 1,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "big",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				8,
+				22
+			],
+			"label": "chalk under a lot of water",
+			"contents": {
+				"water": {
+					"g": 170
+				},
+				"calcium_carbonate": {
+					"g": 1,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "acid_small",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				14,
+				23
+			],
+			"label": "acid",
+			"contents": {
+				"water": {
+					"g": 3
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.0066
+				}
+			}
+		},
+		{
+			"id": "acid_big",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				17,
+				23
+			],
+			"label": "the same acid",
+			"contents": {
+				"water": {
+					"g": 17
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.0374
+				}
+			}
+		}
+	],
+	"goals": [
+		{
+			"id": "small_gone",
+			"name": "the small pile gone",
+			"slot": 1,
+			"item": "small",
+			"terms": [
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		},
+		{
+			"id": "big_gone",
+			"name": "the big pile gone",
+			"slot": 2,
+			"item": "big",
+			"terms": [
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		}
+	]
+}

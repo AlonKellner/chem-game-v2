@@ -134,6 +134,17 @@ struct Stack {
 };
 Stack stack_of(const glass::Vessel &vessel, const std::vector<Deposit> &deposits);
 
+// (Stage 693, GAME_SPEC §11 What floats) A heap of `bulk_cm3` at its `slope` passing from where it lay to another heap (a
+// floor's to where it floats), `from` of it (0 to 1) passed: the most more of it that may pass with neither heap's height
+// moving by more than `cm`. Each heap's height its free cone's, h = (3 slope^2 V / pi)^(1/3): the steepest a heap's top
+// rises with its bulk (a cone in a vessel spreads to its walls, then rises slower), so the bound holds for any heap. A
+// heap's last part leaves, and its first arrives, over as many steps as its height asks. 1 - from where nothing bounds it
+// (no slope: a level layer, its top moving as its bulk does)
+double heap_passes(double bulk_cm3, double slope, double from, double cm);
+// (Stage 701, GAME_SPEC §11) the least bulk (cm^3) a free cone of BULK_CM3 at SLOPE may be drawn as a picture later, its
+// height fallen by no more than CM: what of a heap that goes (melts, dissolves) a picture still draws (0: no slope, nothing)
+double heap_least(double bulk_cm3, double slope, double cm);
+
 // The turn at which nothing is held below the lip (the vessel is poured out), and what it holds below its lip
 // at a turn.
 double full_tilt(const glass::Vessel &vessel, int side);

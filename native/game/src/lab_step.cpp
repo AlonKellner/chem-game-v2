@@ -721,7 +721,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 		sim->step(step_trace);
 		after = now();
 		const StepTrace &trace = step_trace;
-		const Violations violations = check_all(table(), trace, sim->equilibria());
+		const Violations violations = check_all(table(), trace, sim->equilibria(), &sim->equilibria_by());
 		checked = now();
 		if (!violations.empty()) {
 			return stop(why, violations[0]);
@@ -894,7 +894,12 @@ auto Lab::Impl::shatter(size_t i, double kpa) -> void {
 	}
 	// (Stage 265) the rest onto the floor under it, into the puddle there (off the bench: the tray's)
 	const int tray_at = find("tray");
-	const CellId onto = rest.empty() ? CellId{} : v.col >= 0 ? puddle_at(item_x_cm(v)) : tray_at >= 0 ? items[static_cast<size_t>(tray_at)].cell : CellId{};
+	// (Stage 1319) and where its puddle is not to be made yet (another burst in this step before it): by the tray, whose
+	// liquid goes on to the floor at the next step
+	CellId onto = rest.empty() || v.col < 0 ? CellId{} : puddle_at(item_x_cm(v));
+	if (!rest.empty() && onto.index < 0 && tray_at >= 0) {
+		onto = items[static_cast<size_t>(tray_at)].cell;
+	}
 	EdgeId spill;
 	const bool spills = onto.index >= 0 && world().connect(v.cell, onto, HANDLED, &spill) == Refusal::None;
 	if (!gas.empty()) {
