@@ -36,4 +36,32 @@ magnesium, nitrate and chloride, four salts crystallizing from it, at the activi
 
 ## Figures
 
-(to come: each experiment's pace before and after, against main's record)
+`chem_tool pace ID` at the 10x cap, in instructions (G); main's record is `data/pace.json` on main. The truly slower
+share (b) is what a run cost over its samples at main's cost a sample (main's work over its samples): the longer lesson's
+samples at main's pace are (a), unchanged here.
+
+| Experiment | main's record: work, longest sample | 773 at the gate (q1310) | 773 with its trace rule | 1345 | (b): 773 at the gate, 1345 |
+|---|---|---|---|---|---|
+| yield | 7.5 G, 0.59 G | 106.6 G, 30.6 G | 71.1 G, 8.43 G | 56.2 G, 6.52 G | 81.4 G, 31.8 G |
+| separate | 4.2 G, 0.58 G | 42.2 G, 2.88 G | 42.2 G, 2.88 G | 21.5 G, 1.13 G | 24.0 G, 3.3 G |
+| copper_cycle | 27.9 G, 5.11 G | 197.1 G, 23.6 G | 211.8 G, 22.7 G | 88.0 G, 5.68 G | 124.0 G, 15.0 G |
+| demo | 31.1 G, 1.05 G | 91.5 G, 2.77 G | 91.6 G, 2.77 G | 92.1 G, 2.79 G | 33.3 G, 33.9 G |
+| alum | 365.2 G, 4.41 G (233 steps) | | 435.4 G, 63.2 G (1531 steps) | 403.4 G, 56.0 G (1514 steps) | |
+
+copper_cycle's longest sample is main's own again ("It turns black", 5.68 G against 5.11 G): its cooling dish's worst
+sample (+420 s), 22.7 G, runs at 31 lab seconds a CPU second against 5.4, some 4 G, the settle still most of it (63 %):
+the film's few rounds a solve, a step. separate's cooling dish runs at 120 to 180 lab seconds a CPU second against 43.
+
+## What is left
+
+- **demo** is no film's: its samples run at the cap, each step's cost half again main's in the lab (`lab` 40 % of a
+  sample against main's 30 %): the bench's four new things (the suction flask and its pump, the crucible, the ice bath,
+  the wash) are stepped every step. A lab stage's, not the kernel's.
+- **yield**'s pour (379 steps a sample against main's 85) is the hot beaker's wet bed: its temperature and the funnel's
+  water hold the step, real transients of 1167's kept liquor on hot gauze.
+- **alum**'s burner step (1514 steps against the record's 233) is held by the step guide, not the settle: the dish's
+  carried acid liquor, 15 mg of water on a gram of alum (a quarter of its matter, no trace), heated fast; the guide holds
+  each species of it by its own share, and its aluminium hydroxo ion (172 quanta, 5e-6 of its aluminium) and hydrogen
+  ion, set by the solve again every step, hold it most (960 and 161 of 1514 steps). Measuring a species the fast solve
+  sets by its components' share would free it; that changes the guide for every solution (a titration's pH is such a
+  species), a stage of its own.
