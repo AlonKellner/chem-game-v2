@@ -561,6 +561,41 @@ auto Ui::Impl::supply_rects(int index, Rect &volts, Rect &amps) const -> bool {
 	return true;
 }
 
+// (Stage 1170, GAME_SPEC §13.1, R-LESSON-2) a chosen vessel's "label" button, and the field its own label is typed in
+auto Ui::Impl::relabel_rect(int index, Rect &r) const -> bool {
+	if (index < 0 || index >= static_cast<int>(view.items.size()) || index != selected || view.items[static_cast<size_t>(index)].kind != "vessel" || drag >= 0 || panel ||
+			draft.edit != Draft::None || report_active() || predict_shown() || rec.ending || author.on) {
+		return false;
+	}
+	r = relabel_of == id(index) ? Rect{ READOUT.x + 12, readout_top() + 38, READOUT.w - 24, 28 } : Rect{ READOUT.x + READOUT.w - 86, readout_top() + 40, 70, 24 };
+	return true;
+}
+
+// typed: at most 24 characters, Backspace deletes, Enter keeps it (empty clears), Escape leaves it as it was
+auto Ui::Impl::type_relabel(Ui::Key key, uint32_t codepoint) -> bool {
+	Rect r;
+	if (relabel_of.empty() || !relabel_rect(selected, r) || relabel_of != id(selected)) {
+		relabel_of.clear();
+		return false;
+	}
+	if (key == Ui::KeyText && codepoint >= 32 && codepoint < 127) {
+		if (relabel_text.size() < 24) {
+			relabel_text += static_cast<char>(codepoint);
+		}
+	} else if (key == Ui::KeyBackspace) {
+		if (!relabel_text.empty()) {
+			relabel_text.pop_back();
+		}
+	} else if (key == Ui::KeyEnter) {
+		act({ { "do", "relabel" }, { "item", relabel_of }, { "text", relabel_text } });
+		relabel_of.clear();
+	} else if (key == Ui::KeyEscape) {
+		relabel_of.clear();
+	}
+	refresh();
+	return true;
+}
+
 auto Ui::Impl::type_supply(Ui::Key key, uint32_t codepoint) -> bool {
 	// (Stage 151) a number typed while a supply is selected: its voltage or its current, set by a button
 	Rect v, a;
@@ -700,7 +735,7 @@ auto Ui::Impl::chip_names() const -> std::vector<std::string> {
 			}
 		}
 	}
-	for (const PairAction &x : lab::actions(a, b, view.instruments)) {
+	for (const PairAction &x : lab::actions(a, b, view.instruments || lab_view.secret)) {
 		if (x.chip && !(x.name == "invert" && guided() && !asks_click("panel:invert"))) {
 			names.push_back(x.name);
 		}
@@ -731,7 +766,7 @@ auto Ui::Impl::chip_words(const std::string &name) const -> std::string {
 	if (name == "cancel") {
 		return "cancel";
 	}
-	for (const PairAction &a : lab::actions(source, view.items[static_cast<size_t>(b_at)], view.instruments)) {
+	for (const PairAction &a : lab::actions(source, view.items[static_cast<size_t>(b_at)], view.instruments || lab_view.secret)) {
 		if (a.name == name) {
 			return a.label;
 		}
@@ -873,7 +908,7 @@ auto Ui::Impl::chips_hover(float sx, float sy, float x, float y) -> void {
 	chips_shut = t == chips_shut ? chips_shut : -1;
 	bool any = false;
 	if (t >= 0 && t != drag && t != chips_shut) {
-		for (const PairAction &a : lab::actions(view.items[static_cast<size_t>(drag)], view.items[static_cast<size_t>(t)], view.instruments)) {
+		for (const PairAction &a : lab::actions(view.items[static_cast<size_t>(drag)], view.items[static_cast<size_t>(t)], view.instruments || lab_view.secret)) {
 			any = any || a.chip;
 		}
 	}
@@ -916,7 +951,7 @@ auto Ui::Impl::chips_press(float, float) -> bool {
 	}
 	std::string on;
 	bool held = false;
-	const std::vector<PairAction> acts = lab::actions(view.items[static_cast<size_t>(drag)], view.items[static_cast<size_t>(hover_to)], view.instruments);
+	const std::vector<PairAction> acts = lab::actions(view.items[static_cast<size_t>(drag)], view.items[static_cast<size_t>(hover_to)], view.instruments || lab_view.secret);
 	for (const auto &[name, r] : chips()) {
 		if (r.has(x, y)) {
 			on = name;
@@ -1628,6 +1663,31 @@ auto Ui::Impl::bar_step(int way) -> void {
 	}
 }
 
+auto Ui::Impl::plain_name(int index) const -> std::string {
+	std::string name = index >= 0 && index < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(index)].id : std::string();
+	std::replace(name.begin(), name.end(), '_', ' ');
+	return name;
+}
+
+// (Stage 1231, GAME_SPEC §13.18) a pour by hand stops: at its target, all of it out but what its lip keeps, or let go and
+// what ran died away. Who sees the bar sees it stand still; said once, to who does not
+auto Ui::Impl::say_poured(double held, double runs_ml_s) -> void {
+	constexpr double STILL_ML_S = 0.05; // (its lip's last drops: not a pour)
+	if (segment_ml < 0.0) {
+		segment_ml = hand == Hand::Pours && runs_ml_s > STILL_ML_S ? pour_ml : -1.0;
+		return;
+	}
+	const bool stopped = hand == Hand::Return || ((hand == Hand::Pours || hand == Hand::Waits) && runs_ml_s <= STILL_ML_S);
+	if (!stopped) {
+		return;
+	}
+	const double gone = segment_ml - held, reads = bar_scale() > 0.0 ? bar_scale() : 1.0;
+	segment_ml = -1.0;
+	if (gone > BAR_NEAR_ML && drag >= 0 && pour_over >= 0) {
+		spoken += (spoken.empty() ? "" : ". ") + text_of("The pour has stopped: %.0f mL poured into ", gone * reads) + plain_name(pour_over) + text_of(", %.0f mL left in ", std::max(held, 0.0) * reads) + plain_name(drag);
+	}
+}
+
 auto Ui::Impl::hand_frame(double seconds) -> void {
 	const double rate = paused ? 0.0 : clock_speed(), lab_seconds = seconds * rate;
 	const ItemView *v = drag < static_cast<int>(view.items.size()) ? &view.items[static_cast<size_t>(drag)] : nullptr;
@@ -1780,6 +1840,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			}
 		}
 	}
+	say_poured(held, runs_ml_s);
 	tilt = std::min(1.0, std::max(0.0, tilt));
 	eased = std::min(1.0, std::max(0.0, eased));
 	if (lab_seconds > 0.0) {
@@ -1930,7 +1991,7 @@ auto Ui::Impl::stop_pouring() -> void {
 	pouring = false;
 	pour_over = -1;
 	tilt = eased = 0.0;
-	pour_since = back_since = wait_since = -1.0;
+	pour_since = back_since = wait_since = segment_ml = -1.0;
 	pour_to = 0.0;
 	bar_on = false; // (Stage 345)
 	hand = Hand::Approach;

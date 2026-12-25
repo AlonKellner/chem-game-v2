@@ -4,6 +4,7 @@
 // lamp's gas, a wall) is checked by its loader against the data, not listed here.
 #include "schema_check.hpp"
 #include "state_tables.hpp"
+#include "lab/label_types.hpp"
 
 #include <initializer_list>
 
@@ -38,6 +39,10 @@ struct K : Key {
 		for (const char *s : w) {
 			one_of.emplace_back(s);
 		}
+		return *this;
+	}
+	K &words(const std::vector<std::string> &w) { // (Stage 1245) a list made from a table
+		one_of = w;
 		return *this;
 	}
 	K &of_(const Object &o) {
@@ -152,10 +157,32 @@ const Object &shadow_made() {
 	return o;
 }
 
+// (Stage 1245) a declared label: its types are the table's that an item may name (lab/label_types.hpp)
+std::vector<std::string> declared_labels() {
+	std::vector<std::string> out;
+	for (const labels::Type &t : labels::TYPES) {
+		if (t.declared) {
+			out.emplace_back(t.name);
+		}
+	}
+	return out;
+}
+
+const Object &vessel_label() {
+	static const Object o{ .name = "a vessel's label",
+		.keys = {
+			K("type", STRING).req().words(declared_labels()).d("its type"),
+			K("text", STRING).req().d("its text, 1 to 40 characters"),
+			K("right", BOOL).d("a mystery's: whether its guess is right"),
+		} };
+	return o;
+}
+
 // What a vessel, a balloon and a stopper share: a wall, a loss, contents
 std::vector<Key> matter(std::initializer_list<Key> own) {
 	std::vector<Key> keys = {
 		K("label", STRING).d("(Stage 50) what it is called on its glass"),
+		K("labels", ARRAY).el(OBJECT).of_(vessel_label()).d("(Stage 1245) a vessel's typed labels, in order, each shown in the HUD"),
 		K("clamped", BOOL).d("(Stage 1199) clamped to the bench: never lifted or moved; poured from, poured into, heated and stirred where it stands"),
 		K("wall", STRING).req().d("its wall's species (one with a wall in data/species.json)"),
 		K("wall_g", NUMBER).req().u("g").d("its wall's mass"),
@@ -358,6 +385,7 @@ const Object &limits() {
 			K("report_truth", STRING).words({ "after_check", "never" }).d("a checked report's truth shown, or never"),
 			K("speed_most", NUMBER).in(1e-6, 1e6).u("x").d("the clock no faster"),
 			K("supplies", ARRAY).el(STRING).d("the cabinet only these, by id"),
+			K("secret", BOOL).d("(Stage 1170) true: a vessel tells its label and what an eye sees, not what it holds, until the goals are met; no debug panel meanwhile"),
 		},
 		.doc = "the strictest of a bench's, its tutorial's and its entry's holds while they are open" };
 	return o;
@@ -767,6 +795,11 @@ const Object &command() {
 			K("value", NUMBER).req().d("the number"),
 			K("unit", STRING).d("its unit"),
 		} };
+	static const Object relabel{ .name = "relabel",
+		.keys = {
+			K("item", STRING).req().d("(Stage 1170) a vessel"),
+			K("text", STRING).req().d("the player's own label, at most 24 characters; empty clears it"),
+		} };
 	static const Object rules{ .name = "rules",
 		.keys = {
 			K("limits", OBJECT).req().of_(limits()).d("(Stage 238, §13.13) the lab's rules from the settings: a file's limits, but its supplies"),
@@ -926,6 +959,7 @@ const Object &command() {
 			{ "untube", &untube },
 			{ "tubing", &tubing },
 			{ "note", &note },
+			{ "relabel", &relabel },
 			{ "rules", &rules },
 			{ "knob", &knob },
 			{ "preset", &preset },
