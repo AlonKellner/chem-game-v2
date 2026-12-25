@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1357; a boiling two-layer beaker's front widens, its bubbles drawn to its surface)
+
+- A boil's bubbles blend a layered beaker's layers but no longer make its front a sharp step again each step: the front
+  between the two layers widens as it boils (0.07 mm to 0.56 mm in the user's play) until the two are one. Bubbles
+  that reach the surface are drawn to the surface the boil swells the liquid to, where the sound hears them burst (they
+  stopped a centimetre short). GAME_SPEC 0.1347.7. `docs/TDD_1357_BOILING_FRONT_WIDENS.md`.
+
 ## Unreleased (2026-12-25, Stage 1327; puzzles 35 and 74, the balloon kept full and red out of black)
 
 - Puzzle 35, fill the balloon, keep it full (the fizz of acid on chalk, the balloon on at once), and puzzle 74, red out
