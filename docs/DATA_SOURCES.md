@@ -623,8 +623,9 @@ Densities give the molar volumes of solids and liquids (GAME_SPEC §6). Retrieve
 
 Check: each molar volume the build derives is the molar mass over these, the hydrates' included:
 `sources: molar masses are IUPAC's atomic weights, and molar volumes the cited densities`. The
-apparent molar volumes follow from the densities above within 3 %: `sources: the solutes' apparent
-molar volumes`.
+10 % solutions of copper sulfate and sulfuric acid are as dense as measured, by their ions' volumes and Pitzer's
+(Stage 427; Stage 1443: the citation mended): `sources: the 10 % solutions of copper sulfate and sulfuric acid are as
+dense at 20 C as measured`.
 
 | Wall | Cp (J/mol·K) | Source |
 |---|---|---|
@@ -3117,8 +3118,7 @@ whole number of cycles fits the pass's 64 s phase. That gives 15 Hz for the Buns
 spirit burner's wick. One frequency for each burner, whatever its flow: the correlation's frequency depends on the bore
 alone, so a turn of the valve never shifts the phase. The solver's own cycle (11.3 to 12.9 Hz, within 30 % of it) gives
 the shape of a puff, resampled to one cycle. Confidence: medium (the correlation's scatter is some 20 %). Held by
-`flame moves: a Bunsen's puffs are its cycle (its first three harmonics hold nineteen twentieths of its fluctuation and
-more), a flame with no cycle stands still, and it puffs at its bore's frequency to a 64th of a hertz`.
+`flame moves: a flame puffs where its first harmonics hold…` (its bore's frequency to a 64th of a hertz).
 
 **What counts as a cycle (design).** (Stage 336) A rung is drawn puffing where its solved fluctuation's frequency is
 within `field/cycle_near` (0.3) of its bore's, the correlation's: half again its scatter of some 20 %. Its cycle's
@@ -3127,7 +3127,7 @@ drawn. A fluctuation far from the bore's frequency (the spirit burner's at a thi
 the solver's noise, drawn still. (Stage 314's rule, the first three harmonics holding 0.8 of the fluctuation, held
 every Bunsen rung at 600 mL/min; at a laboratory burner's gas the lazy flame's puffs are less regular, its harmonics
 holding 0.1 to 0.85, and that rule would have stilled it at most settings: the user chose the repeating part drawn.)
-Held by `flame moves: a flame puffs where its solved fluctuation is near its bore's frequency ...`.
+Held by `flame moves: a flame puffs where its first harmonics hold…`.
 
 **What counts as a cycle, since Stage 488 (design).** The spirit burner's "noise" was the solver's step past its
 viscosity's stable limit (TDD 488); stable, its tall flames cycle at 11 to 13 Hz, their first three harmonics holding
@@ -3300,8 +3300,7 @@ table of quench distances, read 2026-12-08: a secondary figure, the table's own 
 measurements of head-on wall quenching), and a flame running along the wall stays farther off, so the value
 lies between the two. Its use: the mantle's, the soot's and the inner cone's light fade to nothing across it
 (the hot gas does not). Confidence: low (a secondary figure, halved by reasoning, not measured at a floor). Held by
-`flame: no flame lives within a cold floor's quench layer: its mantle's light at the floor is a small part of its
-brightest row's`.
+`flame: no flame lives at a cold floor: its light fades to nothing within half of methane in air's quenching distance of it`.
 
 **The floor ladder (design; retired, Stage 648).** A floored domain 16 bore radii wide (`field/floor_across`: what
 spreads along the floor leaves at its side), each Bunsen rung solved again at shares of its free box's height (0.85,
@@ -3323,8 +3322,7 @@ gap, and the flame under it is the one solved there`.
 `glassware.json`); in the pipeclay triangle the crucible's base, 30 mm across (`glassware.json`'s CoorsTek 66136)
 (`field/bench/gauze/bottom_mm`, `field/bench/crucible/bottom_mm`). The solver's domain under it is open at its top 60 mm
 over the bottom (`field/bench/above_mm`; at least `over`, 6 bore radii; at most its free box's top), and a crucible's 8
-bore radii past its side (`field/bench/side`). Held by `flame: what stands over a burner on the bench is a 250 mL beaker's
-bottom on its gauze and the crucible's base, as the glassware's own` and `flame: under what stands over it on the bench a
+bore radii past its side (`field/bench/side`). Held by `flame: what stands over a burner on the bench is a 250 mL beaker on its gauze and the crucible, each solved as the glassware draws it` and `flame: under what stands over it on the bench a
 flame spreads under its bottom, curls up a crucible's sides and is held under a gauze beside a beaker`. How far a free
 flame's tip passes the gap before it takes all of what is solved there (`field/bench/tip_mm`, 10 mm, design) is by
 measure: `docs/TDD_648_WHAT_A_FLAME_MEETS.md`, "The ease".
