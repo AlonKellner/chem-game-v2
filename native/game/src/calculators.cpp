@@ -262,7 +262,7 @@ struct UnitReader {
 	bool product(Dim &d, double &scale, bool inside) {
 		d = Dim{};
 		scale = 1.0;
-		bool under = false, any = false;
+		bool under = false, wanting = false; // a "/" waits for a factor
 		while (i < s.size()) {
 			if (space(s[i]) || s[i] == '*' || s[i] == '.') {
 				++i;
@@ -282,6 +282,7 @@ struct UnitReader {
 			if (s[i] == '/' || at(s, i, DIVIDE)) {
 				i += s[i] == '/' ? 1 : 2;
 				under = true;
+				wanting = true;
 				continue;
 			}
 			Dim fd;
@@ -291,9 +292,9 @@ struct UnitReader {
 			}
 			d = plus(d, fd, under ? -1 : 1);
 			scale = under ? scale / fs : scale * fs;
-			any = true;
+			wanting = false;
 		}
-		if (under && !any) {
+		if (wanting) {
 			why = "nothing under the line";
 			return false;
 		}
@@ -334,6 +335,7 @@ struct Node {
 	int slot = -1;
 	int a = -1, b = -1;
 	size_t from = 0, to = 0; // its text, bytes
+	size_t at = 0; // its operator's (a binary's, a sign's, a function's), else its own start
 };
 
 enum class Tok { Num, Var, Const, Fn, Plus, Minus, Mul, Div, Pow, LP, RP, End };
@@ -631,7 +633,7 @@ struct Compiler {
 			if (right < 0) {
 				return -1;
 			}
-			left = add({ .op = op.kind == Tok::Plus ? Op::Add : Op::Sub, .a = left, .b = right, .from = nodes[static_cast<size_t>(left)].from, .to = nodes[static_cast<size_t>(right)].to });
+			left = add({ .op = op.kind == Tok::Plus ? Op::Add : Op::Sub, .a = left, .b = right, .from = nodes[static_cast<size_t>(left)].from, .to = nodes[static_cast<size_t>(right)].to, .at = op.from });
 		}
 		return left;
 	}
@@ -651,7 +653,7 @@ struct Compiler {
 			if (right < 0) {
 				return -1;
 			}
-			left = add({ .op = op.kind == Tok::Mul ? Op::Mul : Op::Div, .a = left, .b = right, .from = nodes[static_cast<size_t>(left)].from, .to = nodes[static_cast<size_t>(right)].to });
+			left = add({ .op = op.kind == Tok::Mul ? Op::Mul : Op::Div, .a = left, .b = right, .from = nodes[static_cast<size_t>(left)].from, .to = nodes[static_cast<size_t>(right)].to, .at = op.from });
 		}
 		return left;
 	}
@@ -663,7 +665,7 @@ struct Compiler {
 			if (a < 0) {
 				return -1;
 			}
-			return op.kind == Tok::Plus ? a : add({ .op = Op::Neg, .a = a, .from = op.from, .to = nodes[static_cast<size_t>(a)].to });
+			return op.kind == Tok::Plus ? a : add({ .op = Op::Neg, .a = a, .from = op.from, .to = nodes[static_cast<size_t>(a)].to, .at = op.from });
 		}
 		return power();
 	}
@@ -673,12 +675,13 @@ struct Compiler {
 		if (base < 0 || peek().kind != Tok::Pow) {
 			return base;
 		}
+		const size_t op_at = toks[t].from;
 		++t;
 		const int exponent = unary();
 		if (exponent < 0) {
 			return -1;
 		}
-		return add({ .op = Op::Pow, .a = base, .b = exponent, .from = nodes[static_cast<size_t>(base)].from, .to = nodes[static_cast<size_t>(exponent)].to });
+		return add({ .op = Op::Pow, .a = base, .b = exponent, .from = nodes[static_cast<size_t>(base)].from, .to = nodes[static_cast<size_t>(exponent)].to, .at = op_at });
 	}
 
 	int primary() {
@@ -686,20 +689,20 @@ struct Compiler {
 		switch (tk.kind) {
 		case Tok::Num:
 			++t;
-			return add({ .op = Op::Num, .num = tk.num, .from = tk.from, .to = tk.to });
+			return add({ .op = Op::Num, .num = tk.num, .from = tk.from, .to = tk.to, .at = tk.from });
 		case Tok::Const:
 			++t;
-			return add({ .op = Op::Num, .num = tk.num, .dim = tk.dim, .from = tk.from, .to = tk.to });
+			return add({ .op = Op::Num, .num = tk.num, .dim = tk.dim, .from = tk.from, .to = tk.to, .at = tk.from });
 		case Tok::Var:
 			++t;
-			return add({ .op = Op::Var, .slot = tk.slot, .from = tk.from, .to = tk.to });
+			return add({ .op = Op::Var, .slot = tk.slot, .from = tk.from, .to = tk.to, .at = tk.from });
 		case Tok::Fn: {
 			++t; // its '(' is next (the lexer saw it)
 			const int inner = primary();
 			if (inner < 0) {
 				return -1;
 			}
-			return add({ .op = tk.fn, .a = inner, .from = tk.from, .to = nodes[static_cast<size_t>(inner)].to });
+			return add({ .op = tk.fn, .a = inner, .from = tk.from, .to = nodes[static_cast<size_t>(inner)].to, .at = tk.from });
 		}
 		case Tok::LP: {
 			++t;
@@ -769,8 +772,7 @@ struct Compiler {
 				return false;
 			}
 			if (!(a.dim == b.dim)) {
-				const size_t op_at = nodes[static_cast<size_t>(node.a)].to;
-				return fail(op_at, described(node.a, a) + (node.op == Op::Add ? " + " : " − ") + described(node.b, b) + ": " + words(a.dim) + " and " + words(b.dim) +
+				return fail(node.at, described(node.a, a) + (node.op == Op::Add ? " + " : " − ") + described(node.b, b) + ": " + words(a.dim) + " and " + words(b.dim) +
 										   (node.op == Op::Add ? " cannot be added" : " cannot be subtracted"));
 			}
 			const double sign = node.op == Op::Add ? 1.0 : -1.0;
@@ -785,15 +787,18 @@ struct Compiler {
 			const bool mul = node.op == Op::Mul;
 			out.dim = plus(a.dim, b.dim, mul ? 1 : -1);
 			out.konst = a.konst && b.konst && (mul || *b.konst != 0.0) ? std::optional<double>(mul ? *a.konst * *b.konst : *a.konst / *b.konst) : std::nullopt;
+			// the temperatures it counts: one side's, carried through a product (a temperature scaled by a ratio is one,
+			// as Charles's law takes it, R × T ÷ R is T); scaled by a plain number that names nothing (a mean); a product
+			// of two sides that count some is no point nor difference (NaN)
+			const bool a_has = a.weight != 0.0, b_has = b.weight != 0.0; // (NaN counts)
 			out.weight = 0.0;
-			// a temperature times or over a plain number: its points scaled by it where it names no value, else not known
-			const bool a_temp = a.dim == THETA && b.dim.none(), b_temp = mul && b.dim == THETA && a.dim.none();
-			if (a_temp || b_temp) {
-				const Type &temp = a_temp ? a : b, &factor = a_temp ? b : a;
-				if (temp.weight != 0.0) {
-					const bool scaled = factor.konst && *factor.konst != 0.0;
-					out.weight = scaled ? (mul ? temp.weight * *factor.konst : temp.weight / *factor.konst) : std::nan("");
-				}
+			if (a_has && b_has) {
+				out.weight = std::nan("");
+			} else if (a_has) {
+				const bool scaled = b.dim.none() && b.konst && *b.konst != 0.0;
+				out.weight = scaled ? (mul ? a.weight * *b.konst : a.weight / *b.konst) : a.weight;
+			} else if (b_has) {
+				out.weight = mul ? (a.dim.none() && a.konst && *a.konst != 0.0 ? b.weight * *a.konst : b.weight) : std::nan("");
 			}
 			return true;
 		}
@@ -820,8 +825,8 @@ struct Compiler {
 					}
 					out.dim.e[e] = static_cast<int8_t>(std::lround(x));
 				}
-				out.weight = p == 1.0 ? a.weight : 0.0;
 			}
+			out.weight = a.weight == 0.0 ? 0.0 : b.konst && *b.konst == 1.0 ? a.weight : std::nan("");
 			return true;
 		}
 		case Op::Log10:
@@ -846,7 +851,7 @@ struct Compiler {
 				}
 				out.dim.e[e] = static_cast<int8_t>(a.dim.e[e] / 2);
 			}
-			out.weight = 0.0;
+			out.weight = a.weight == 0.0 ? 0.0 : std::nan("");
 			out.konst = std::nullopt;
 			return true;
 		}
@@ -898,7 +903,7 @@ struct Compiler {
 bool value_of(std::string_view text, const Compiled &c, int k, const std::vector<std::optional<double>> &slots, double &out, std::string &why) {
 	const Node &node = c.nodes[static_cast<size_t>(k)];
 	const auto refuse = [&](const std::string &reason) {
-		why = "col " + std::to_string(column(text, node.from)) + ": " + reason;
+		why = "col " + std::to_string(column(text, node.at)) + ": " + reason;
 		return false;
 	};
 	double a = 0.0, b = 0.0;
@@ -968,28 +973,26 @@ bool value_of(std::string_view text, const Compiled &c, int k, const std::vector
 // whether a formula's dimension and its temperature points fit the stated unit; why not
 bool fits(const Compiled &c, const Unit &u, std::string &why) {
 	if (!(c.dim == u.dim)) {
-		why = "the formula gives " + words(c.dim) + (c.dim.none() ? "" : " (" + si(c.dim) + ")") + ", not " + words(u.dim) + " (" + (u.text.empty() ? "no unit" : u.text) + ")";
+		const std::string said = words(c.dim);
+		why = "the formula gives " + said + (c.dim.none() || said.rfind("a quantity in ", 0) == 0 ? "" : " (" + si(c.dim) + ")") + ", not " + words(u.dim) + " (" + (u.text.empty() ? "no unit" : u.text) + ")";
 		return false;
 	}
 	if (!(u.dim == THETA)) {
 		return true;
 	}
 	const double w = c.weight;
-	if (std::isnan(w)) {
-		why = "a temperature times a quantity that names a value is no temperature: state it in a unit other than " + u.text;
-		return false;
-	}
-	const bool one = std::fabs(w - 1.0) < 1e-9, nought = std::fabs(w) < 1e-9;
+	const bool known = !std::isnan(w), one = known && std::fabs(w - 1.0) < 1e-9, nought = known && std::fabs(w) < 1e-9;
+	const std::string sums = "the formula adds temperatures: a temperature and a difference add, or a mean, (a + b) ÷ 2";
 	if (u.difference && !nought) {
-		why = "the formula gives a temperature, not a difference: state it in °C or K";
+		why = one ? "the formula gives a temperature, not a difference: state it in °C or K" : !known ? "the formula multiplies temperatures: state it in K" : sums;
 		return false;
 	}
-	if (u.point && !u.difference && u.offset != 0.0 && !one) {
-		why = nought ? "the formula gives a difference of temperatures: state it in Δ°C or K" : "the formula adds temperatures: a temperature and a difference add, or a mean, (a + b) / 2";
+	if (u.point && u.offset != 0.0 && !one) { // °C: a temperature alone
+		why = nought ? "the formula gives a difference of temperatures (or a kelvin temperature by a law): state it in Δ°C or K" : !known ? "the formula multiplies temperatures: state it in K" : sums;
 		return false;
 	}
-	if (u.point && u.offset == 0.0 && !one && !nought) {
-		why = "the formula adds temperatures: a temperature and a difference add, or a mean, (a + b) / 2";
+	if (u.point && u.offset == 0.0 && known && !one && !nought) { // K: either, but no sum of temperatures
+		why = sums;
 		return false;
 	}
 	return true;

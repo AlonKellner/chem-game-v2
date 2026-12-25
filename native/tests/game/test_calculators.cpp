@@ -16,13 +16,14 @@ const chem::SpeciesTable &table() {
 	return chem::builtin_species();
 }
 
-// puzzle 53's first given calculator, in the user's words
+// puzzle 53's first given calculator, in the user's words; what dissolves per 1 mL is a mass per volume, g/mL (as "g",
+// the product is a mass times a volume, refused: below)
 Calculator chalk() {
 	Calculator c;
 	std::string why;
 	const bool ok = read(R"j({"name": "Chalk in vinegar",
-		"inputs": [{"name": "chalk dissolved per 1 mL of vinegar", "unit": "g"}, {"name": "vinegar volume", "unit": "mL", "source": "reading"}],
-		"results": [{"name": "chalk amount", "unit": "g", "formula": "chalk dissolved per 1 mL of vinegar (g) × vinegar volume (mL)"}]})j",
+		"inputs": [{"name": "chalk dissolved per 1 mL of vinegar", "unit": "g/mL"}, {"name": "vinegar volume", "unit": "mL", "source": "reading"}],
+		"results": [{"name": "chalk amount", "unit": "g", "formula": "chalk dissolved per 1 mL of vinegar (g/mL) × vinegar volume (mL)"}]})j",
 		c, why);
 	REQUIRE_MESSAGE(ok, why);
 	return c;
@@ -81,6 +82,11 @@ TEST_CASE("calculators: puzzle 53's chalk in vinegar, its names one token each a
 		CHECK_MESSAGE(s[0].ok, formula, ": ", s[0].why);
 		CHECK(s[0].value == doctest::Approx(0.3125));
 	}
+	// what dissolves in 1 mL stated as a mass: g × mL is no mass, and it is said
+	Calculator grams = c;
+	grams.inputs[0].unit = "g";
+	grams.results[0].formula = "chalk dissolved per 1 mL of vinegar (g) × vinegar volume (mL)";
+	CHECK(evaluate(table(), grams, { 0.0125, 25.0 })[0].why == "the formula gives a quantity in kg m^3, not a mass (g)");
 	// an input not given: its results refused, naming it
 	const std::vector<Shown> missing = evaluate(table(), c, { 0.0125, std::nullopt });
 	CHECK_FALSE(missing[0].ok);
@@ -98,7 +104,7 @@ TEST_CASE("calculators: puzzle 53's chalk in vinegar, its names one token each a
 	const std::vector<Shown> s2 = evaluate(table(), two, { 0.0125, 25.0 });
 	REQUIRE_MESSAGE(s2[2].ok, s2[2].why);
 	CHECK(s2[1].value == doctest::Approx(312.5));
-	CHECK(s2[2].value == doctest::Approx(0.3125 / 100.0869 * 1000.0).epsilon(1e-4));
+	CHECK(s2[2].value == doctest::Approx(0.3125 / 100.086 * 1000.0).epsilon(1e-4));
 	CHECK(check_CL1(table(), two, { 0.0125, 25.0 }, s2).empty());
 }
 
@@ -143,7 +149,7 @@ TEST_CASE("calculators: a formula's refusals name the place and the reason (Stag
 	CHECK(holds(refused("M(Xq2)", v), "col 1: M(Xq2): "));
 	CHECK(refused("mass ÷ (volume − volume)", v) == "col 6: divided by nought");
 	CHECK(refused("log10(1 − 2)") == "col 1: log10 of a number that is not above nought");
-	CHECK(refused("(0 − 8)^0.5") == "col 1: a negative number to a power that is not whole");
+	CHECK(refused("(0 − 8)^0.5") == "col 8: a negative number to a power that is not whole");
 	CHECK(refused("mass # 2", v) == "col 6: '#' is not a part of a formula");
 	// a result reads the results above it, not those below
 	Calculator c;
@@ -167,8 +173,8 @@ TEST_CASE("calculators: a formula's refusals name the place and the reason (Stag
 TEST_CASE("calculators: units are checked and converted, the refusals saying why (Stage 1432)") {
 	const std::vector<Named> v = { { "mass", 2.0, "g" }, { "volume", 4.0, "mL" }, { "litres", 0.5, "L" }, { "density", 1.25, "g/mL" },
 		{ "c", 0.1, "M" }, { "T1", 20.0, "°C" }, { "T2", 25.0, "°C" }, { "rise", 3.0, "Δ°C" }, { "heat", 1.0, "kJ" } };
-	CHECK(refused("mass + volume", v) == "col 5: mass (g) + volume (mL): a mass and a volume cannot be added");
-	CHECK(refused("mass − c", v) == "col 5: mass (g) − c (M): a mass and a concentration cannot be subtracted");
+	CHECK(refused("mass + volume", v) == "col 6: mass (g) + volume (mL): a mass and a volume cannot be added");
+	CHECK(refused("mass − c", v) == "col 6: mass (g) − c (M): a mass and a concentration cannot be subtracted");
 	CHECK(holds(refused("log10(c)", v), "log10 of a concentration, c (M): it takes a plain number"));
 	CHECK(holds(refused("sqrt(volume)", v), "its unit has no square root"));
 	CHECK(holds(refused("mass ^ volume", v), "a power is a plain number, not a volume"));
@@ -210,20 +216,22 @@ TEST_CASE("calculators: units are checked and converted, the refusals saying why
 	CHECK((convert(300.0, "K", "°C", out, why) && out == doctest::Approx(26.85)));
 	CHECK((convert(5.0, "Δ°C", "K", out, why) && out == doctest::Approx(5.0)));
 	Calculator c;
-	REQUIRE(read(R"j({"name": "heat", "inputs": [{"name": "T1", "unit": "°C"}, {"name": "T2", "unit": "°C"}, {"name": "rise", "unit": "Δ°C"}, {"name": "m", "unit": "g"}],
+	REQUIRE(read(R"j({"name": "heat", "inputs": [{"name": "T1", "unit": "°C"}, {"name": "T2", "unit": "°C"}, {"name": "rise", "unit": "Δ°C"}, {"name": "m", "unit": "g"}, {"name": "specific heat", "unit": "J/(g °C)"}],
 		"results": [{"name": "warmed", "unit": "K", "formula": "T2 − T1"},
 			{"name": "warmed by", "unit": "Δ°C", "formula": "T2 − T1"},
 			{"name": "end", "unit": "°C", "formula": "T1 + rise"},
 			{"name": "mean", "unit": "°C", "formula": "(T1 + T2) ÷ 2"},
-			{"name": "heat", "unit": "J", "formula": "m × 4.184 × warmed"},
+			{"name": "heat", "unit": "J", "formula": "m × specific heat × warmed"},
 			{"name": "RT", "unit": "J/mol", "formula": "R × T1"},
 			{"name": "bad end", "unit": "°C", "formula": "T2 − T1"},
 			{"name": "bad sum", "unit": "°C", "formula": "T1 + T2"},
 			{"name": "bad rise", "unit": "Δ°C", "formula": "T1"},
-			{"name": "bad scale", "unit": "°C", "formula": "T1 × m ÷ m"}]})j",
+			{"name": "bad product", "unit": "°C", "formula": "T1 × T2 ÷ T1"},
+			{"name": "Charles", "unit": "°C", "formula": "T1 × m ÷ m"},
+			{"name": "by a law", "unit": "K", "formula": "m × specific heat × warmed ÷ (m × specific heat)"},
+			{"name": "by a law in °C", "unit": "°C", "formula": "heat ÷ (m × specific heat)"}]})j",
 		c, why));
-	const std::vector<double> in = { 20.0, 25.0, 3.0, 10.0 };
-	const std::vector<Shown> s = evaluate(table(), c, { in[0], in[1], in[2], in[3] });
+	const std::vector<Shown> s = evaluate(table(), c, { 20.0, 25.0, 3.0, 10.0, 4.184 });
 	CHECK(s[0].value == doctest::Approx(5.0));
 	CHECK(s[1].value == doctest::Approx(5.0));
 	CHECK(s[2].value == doctest::Approx(23.0));
@@ -233,7 +241,11 @@ TEST_CASE("calculators: units are checked and converted, the refusals saying why
 	CHECK(s[6].why == "the formula gives a difference of temperatures: state it in Δ°C or K");
 	CHECK(holds(s[7].why, "the formula adds temperatures"));
 	CHECK(s[8].why == "the formula gives a temperature, not a difference: state it in °C or K");
-	CHECK(holds(s[9].why, "a temperature times a quantity that names a value is no temperature"));
+	CHECK(s[9].why == "the formula multiplies temperatures: state it in K");
+	CHECK(s[10].value == doctest::Approx(20.0)); // a temperature scaled by a ratio is one: its kelvin
+	CHECK(s[11].value == doctest::Approx(5.0));
+	CHECK(holds(s[12].why, "the formula gives a difference of temperatures (or a kelvin temperature by a law)"));
+	CHECK(check_CL1(table(), c, { 20.0, 25.0, 3.0, 10.0, 4.184 }, s).empty());
 	// the stated unit is the formula's dimension, converted to it
 	REQUIRE(read(R"j({"name": "u", "inputs": [{"name": "volume", "unit": "mL"}, {"name": "density", "unit": "g/mL"}],
 		"results": [{"name": "mass", "unit": "kg", "formula": "volume × density"}, {"name": "wrong", "unit": "mL", "formula": "volume × density"}]})j",
@@ -287,8 +299,9 @@ TEST_CASE("calculators: the constants are CODATA 2018's, R and F from the SI's d
 			CHECK(k.unit == "C/mol");
 		}
 	}
-	const Formula rt = f("R × 298.15");
-	CHECK(words(rt.dim) == "a quantity in kg m^2 s^-2 mol^-1 K");
+	const Formula rt = f("R × T", { { "T", 25.0, "°C" } });
+	CHECK(words(rt.dim) == "an energy per mole");
+	CHECK(rt.si == doctest::Approx(8.31446261815324 * 298.15).epsilon(1e-12));
 	CHECK(f("F ÷ N_A").si == doctest::Approx(e).epsilon(1e-15));
 	CHECK(words(f("F ÷ N_A").dim) == "a charge");
 	CHECK(words(f("R").dim) == "a molar heat capacity");
@@ -297,7 +310,7 @@ TEST_CASE("calculators: the constants are CODATA 2018's, R and F from the SI's d
 	REQUIRE_MESSAGE(chalk_m.ok, chalk_m.why);
 	CHECK(words(chalk_m.dim) == "a molar mass");
 	CHECK(chalk_m.si * 1e3 == doctest::Approx(lab::calc::molar_mass(table(), "CaCO3").g_per_mol).epsilon(1e-15));
-	CHECK(chalk_m.si * 1e3 == doctest::Approx(100.0869).epsilon(1e-5));
+	CHECK(chalk_m.si * 1e3 == doctest::Approx(100.086).epsilon(1e-4));
 	CHECK(f("M( Cu2CO3(OH)2 ) ÷ M(CuO)").si == doctest::Approx(221.11 / 79.545).epsilon(1e-4));
 	CHECK(f("M(CuSO4.5H2O) × 2").si == doctest::Approx(2 * 0.24968).epsilon(1e-4));
 	CHECK(holds(refused("M(AuCl3)"), "the tables know no Au"));

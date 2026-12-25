@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1422.10 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1432.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -10886,6 +10886,54 @@ This section is the prediction, the lab's side; the screen that draws it comes a
   it is the tube's run, step for step; a larger second beaker (1000 mL) moved the shares of processes at a surface (a
   solid dissolving or plated) past the tolerance in a few pairs: how a reagent goes in is part of what it does.
 
+### 13.34 The calculators: a form, typed formulas, units
+
+The calculators a puzzle gives and a player makes, stage A (Stage 1432, `docs/TDD_1432_CALCULATORS_FORM.md`; the
+user's puzzle 53, `docs/roadmap/CALCULATORS.md`, q1479, all seven recommendations approved). Engine-free and pure
+(`lab::calcs`, `lab/calculators.hpp`); nothing on the screen yet (stages C, D), and an input's source declared alone
+(stage B fills readings and shown properties, with CL2).
+
+- **One JSON form**, the same for a puzzle's and a player's: `{"name", "inputs": [{"name", "unit", "source"?}],
+  "results": [{"name", "unit", "formula"}]}`; a source is `typed` (as given), `reading` or `shown`. Read strictly: a key
+  it does not know is refused, naming where (`calculator.inputs[0].colour: not a key of a calculator's input`).
+- **Names.** A name is one or more words: it starts with a letter, holds no `+ - * / ^ = ( )` nor `× ÷ − ·`, its words
+  one space apart; its unit is apart from it (the label "chalk amount (g)" is the name "chalk amount" and the unit g).
+  The constants' symbols, the functions' names and `x` are taken; a calculator's names are each its own. In a formula
+  a name is one token whatever its words: the longest name that fits there and ends at a word's end (the spaces between
+  its words any run of spaces), followed, if it likes, by its own unit in brackets, which is read past; another unit
+  there is refused ("volume is in mL, not L"). A result reads the inputs and the results above it, never one below.
+- **Formulas**: numbers (`6.02e23`, `.5`), `+`, `−` (and `-`), `×` (and `*`, `·`, `x` alone), `÷` (and `/`), `^`
+  (right to left; a unary minus below it: −2^2 is −4), brackets, `log10`, `ln`, `exp`, `sqrt`, the constants R, F and N_A
+  (`data/calculators.json`: CODATA 2018's, exact from the SI's defining constants), and `M(formula)`, its molar mass by
+  the tables (§13.1, `lab::calc::molar_mass`). No two values side by side (no implicit ×). A refusal names its column
+  (in characters) and its reason: "col 6: two values side by side: put × or ÷ between them".
+- **Units** (the lab's: g kg mg µg; m cm mm µm nm km; L mL µL dL, cm3 or cm³; s ms min h; mol mmol µmol; M mM; K °C;
+  J kJ cal kcal; Pa kPa bar atm Torr; W N A C V Hz; % ppm; any product, quotient and whole power of them: `g/mL`,
+  `J/(mol K)`, `m^3`, `s-1`; all after a `/` is under the line, `J/mol K` is J/(mol K); "" or 1 a plain number). Each is
+  a dimension over the SI's kg m s mol K A and a size; the formula is worked in SI. `+` and `−` take one dimension
+  ("mass (g) + volume (mL): a mass and a volume cannot be added") and convert (mL with L); `×`, `÷` and whole powers make
+  new ones (mL × g/mL a mass); log10, ln and exp take a plain number, sqrt a unit with a square root; a quantity with a
+  unit takes a number as its power. A result's stated unit must be its formula's dimension ("the formula gives a mass
+  (kg), not a volume (mL)"); its value is converted to it.
+- **Temperatures.** °C or K alone is a temperature, a point on the scale (25 °C is 298.15 K); Δ°C and ΔK are
+  differences; inside a compound unit (J/(g °C)) a degree is a kelvin's size. A formula counts the temperatures in it:
+  a temperature less a temperature is a difference; a temperature and a difference add to a temperature; their mean,
+  (a + b) ÷ 2, is one. A result in °C must be a temperature, in Δ°C a difference, in K either; else it is refused, saying
+  which ("the formula gives a difference of temperatures: state it in Δ°C or K"). A temperature times a quantity uses
+  its kelvin (R × T).
+- **Names completed as typed** (`complete`): the longest end of what is typed that a name begins (any case), and the
+  names it begins: the inputs, the results above, the constants, the functions.
+- **Evaluation** (`evaluate`): the inputs' values each in its own unit; each result in order, in its stated unit, or
+  refused with why: a refusal of its formula or its unit, "needs a value for vinegar volume", divided by nought.
+- **The given calculators** (`data/calculators.json`, `lab::calcs::given`): Stage 58's sums in this form, held equal to
+  `lab::calc`'s by test: an amount from a mass (n = m ÷ M), a mass from an amount, making a solution (m = c V M), a
+  dilution (V1 = c2 V2 ÷ c1), the percent yield. A molar mass from a formula is `M(...)` in any formula (a formula is no
+  quantity an input holds). The limiting reagent stays the reaction view: a reaction is no input, and a least-of is no
+  formula's.
+- **The headless tool**: `chem_tool calc --file FILE [--calc NAME] | --given [NAME] | --formula TEXT [--unit U]`, with
+  `--set 'NAME=VALUE UNIT'` (a value in any unit of the input's dimension).
+- **CL1** (§18): every result holds to its formula.
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -11248,6 +11296,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | LB1 | A label is its rule's (Stage 1277; §13.27; `lab::compendium::check_LB1`, `lab/compendium.hpp`): every label a compendium row shows is one `data/labels.json` states, each in the rules' order, and every label the rules give the substance is shown, none missing; the gate reads the formula's rules (ion, element, oxide, hydrate) again from `data/species.json` and holds every substance of a puzzle's or an experiment's bench to a label, but a listed few. **Self-test:** fires on a label no rule gives and on a rule's label missing (`compendium: LB1 fires on ...`) | exact | 1277 |
 | PG1 | Every fact on a page has its source (Stage 1295; §13.28; `lab::page::check_PG1`, `lab/compendium_page.hpp`): each fact a compendium page shows stands on values of the data, and each of those has an entry of `data/sources.json` that is a claim (measured, calibrated or estimated) and names its source, every work it cites in `data/references.json` (an entry not yet migrated: its own words); a fact any of whose values lacks one is left off; held over every species' and every element's page. **Self-test:** fires on a value with no entry, a design's, an entry citing no work, a work not in the registry, an unmigrated entry with no words, and a fact on no value (`pages: PG1 fires on ...`) | exact | 1295 |
 | CP1 | The calculator's prediction is the bench's own (Stage 1391; §13.32; `lab::predict::check_CP1`, `lab/predict.hpp`): of two substances, each net process that joins them, seen on either side (1 % of its scarcer reactant and a micromole), is on the other by its key (the formulas it takes and forms, terms of at least 5 % of its largest), and their shares of their scarcer reactants are within 5 points, or a tenth of the larger; held over every pair the data's tutorials and puzzles mix (the calculator's hidden tube against a player's beakers poured together; 219 pairs), but those it does not ask (an ion alone; more than a beaker holds), each with why. **Self-test:** fires on a share moved past its tolerance, a process dropped from either side and a product added (`calculator: CP1 fires on ...`) | 5 points, or a tenth | 1391 |
+| CL1 | A calculator's result is its formula's (Stage 1432; §13.34; `lab::calcs::check_CL1`, `lab/calculators.hpp`): every result shown equals its formula evaluated over the inputs and the results shown above it, in its stated unit (within 1e-12 of it), its unit is the formula's dimension (a temperature's point or difference too), every name its formula names is there, and a result is refused only where its formula gives none; held over the given calculators at 400 sets of values and over puzzle 53's. **Self-test:** fires on a result's value moved, a unit of the wrong dimension, one of the right dimension not converted, a name that is not there, a result refused that its formula gives, a result shown over an earlier one moved, and a result missing (`calculators: CL1 holds ...`) | 1e-12, relative | 1432 |
 
 Full-model additions (§6): mechanical equilibrium at rest, booked work equals `∫P dV`.
 
