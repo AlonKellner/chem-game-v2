@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <fstream>
+#include <map>
 #include <sstream>
 #include <string>
 
@@ -48,6 +49,37 @@ TEST_CASE("state: a save from before Stage 177 loads to the lab it held, and sav
 		auto lab = lab::Lab::load(text, why);
 		REQUIRE_MESSAGE(lab != nullptr, why);
 		CHECK(lab->digest() == old.digest);
+		// (Stage 1280) THE DIGEST ALONE NO LONGER SAYS WHAT THIS CASE MEANS. The vent gives every lab an outdoors cell
+		// and an air_changes_per_h, so a save from before it loads to a state that is not byte for byte the one it held
+		// and its digest moves -- and a digest written down afresh would pass just as happily if the load had LOST
+		// something of theirs. So the promise is made here in what it is: everything the old save held, it still holds,
+		// in the same amount, outside the vent's own cell. A load that dropped a vessel's contents still fails.
+		{
+			const json before = json::parse(text), after = json::parse(lab->save());
+			const auto totals = [](const json &save, int skip) {
+				std::map<std::string, double> by_id;
+				const json &names = save.at("species");
+				int index = -1;
+				for (const json &cell : save.at("cells")) {
+					if (++index == skip) {
+						continue; // the vent's own outdoors cell, which is the one thing the migration adds
+					}
+					const json &amount = cell.at("amount");
+					for (size_t i = 0; i < amount.size() && i < names.size(); ++i) {
+						by_id[names[i].get<std::string>()] += amount[i].get<double>();
+					}
+				}
+				return by_id;
+			};
+			const int outdoors = after.at("bench").value("outdoors", -1);
+			CHECK_MESSAGE(outdoors >= 0, "the save of a loaded lab names its outdoors cell");
+			const std::map<std::string, double> was = totals(before, -1), now = totals(after, outdoors);
+			for (const auto &[id, mol] : was) {
+				const auto at = now.find(id);
+				REQUIRE_MESSAGE(at != now.end(), "the load lost every " << id << " the save held");
+				CHECK_MESSAGE(at->second == doctest::Approx(mol), "the load changed how much " << id << " is held");
+			}
+		}
 		auto again = lab::Lab::load(lab->save(), why); // as it saves now
 		REQUIRE_MESSAGE(again != nullptr, why);
 		CHECK(again->digest() == lab->digest());

@@ -589,6 +589,21 @@ auto Lab::Impl::goal_progress(Goal &g) const -> void {
 }
 
 auto Lab::Impl::detect_goals(bool quiet) -> void {
+	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench") a declared mistake: met once, the bench spoilt for good (until it is
+	// opened afresh), said once
+	for (Goal &g : spoils) {
+		if (g.for_s > 0.0) {
+			const bool holds = goal_holds(g);
+			g.since = !holds ? -1 : g.since >= 0 ? g.since : world().ticks();
+		}
+		g.met = goal_met(g);
+		if (g.met && !g.spoilt) {
+			g.spoilt = true;
+			if (!quiet) {
+				note(Notice::Warning, g.id, "the bench is spoilt: " + g.name);
+			}
+		}
+	}
 	for (Goal &g : goals) {
 		if (g.for_s > 0.0) { // (Stage 1169) since when its terms hold
 			const bool holds = goal_holds(g);
@@ -679,6 +694,33 @@ auto Lab::Impl::goals_json(bool exact) const -> json {
 		list.push_back(std::move(o));
 	}
 	return list;
+}
+
+auto Lab::Impl::spoils_json(bool exact) const -> json {
+	json list = json::array();
+	for (const Goal &g : spoils) {
+		json o = json::object();
+		state::goal_record().write(g, o, state::Ctx{ 1, exact });
+		list.push_back(std::move(o));
+	}
+	return list;
+}
+
+auto Lab::Impl::spoils_from(const json &list, std::string &why) -> bool {
+	if (!list.is_array()) {
+		why = "the save's spoils are not a list";
+		return false;
+	}
+	spoils.clear();
+	for (const json &x : list) {
+		Goal g;
+		if (!x.is_object() || !state::goal_record().read(x, g, state::Ctx{}, why)) {
+			why = why.empty() ? "the save holds a spoil that cannot be read" : why;
+			return false;
+		}
+		spoils.push_back(std::move(g));
+	}
+	return true;
 }
 
 auto Lab::Impl::goals_from(const json &list, int64_t count, std::string &why) -> bool {

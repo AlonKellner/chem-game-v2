@@ -18,8 +18,8 @@
 			"minutes": 37
 		},
 		"ammine": {
-			"screen_s": 655.7,
-			"reading_s": 588.0,
+			"screen_s": 654.5,
+			"reading_s": 589.5,
 			"minutes": 21
 		},
 		"antacid": {
@@ -118,9 +118,9 @@
 			"minutes": 14
 		},
 		"demo": {
-			"screen_s": 180.3,
-			"reading_s": 718.5,
-			"minutes": 15
+			"screen_s": 193.2,
+			"reading_s": 770.0,
+			"minutes": 16
 		},
 		"density_column": {
 			"screen_s": 59.7,
@@ -249,7 +249,7 @@
 		},
 		"job": {
 			"screen_s": 303.8,
-			"reading_s": 357.5,
+			"reading_s": 359.5,
 			"minutes": 11
 		},
 		"kc": {
@@ -449,7 +449,7 @@
 		},
 		"standard_addition": {
 			"screen_s": 285.1,
-			"reading_s": 340.5,
+			"reading_s": 343.5,
 			"minutes": 10
 		},
 		"standardise": {

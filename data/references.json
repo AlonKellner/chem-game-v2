@@ -2612,6 +2612,33 @@
 			"page": "18-27"
 		},
 		{
+			"id": "gala1980filtration",
+			"type": "report",
+			"title": "Filtration and Dewatering: Review of Literature",
+			"author": [
+				{
+					"family": "Gala"
+				},
+				{
+					"family": "Chiang"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1980
+					]
+				]
+			},
+			"publisher": "University of Pittsburgh for the U.S. Department of Energy, DOE/ET/14291-1",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			},
+			"URL": "https://www.osti.gov/servlets/purl/6995919"
+		},
+		{
 			"id": "galleguillos2003solubility",
 			"type": "article-journal",
 			"title": "Compositions, Densities, and Refractive Indices of Potassium Chloride + Ethanol + Water and Sodium Chloride + Ethanol + Water Solutions at (298.15 and 313.15) K",
@@ -3051,6 +3078,57 @@
 			}
 		},
 		{
+			"id": "haugen2023sands",
+			"type": "manuscript",
+			"title": "Physical variability in meter-scale laboratory CO2 injections in faulted geometries",
+			"author": [
+				{
+					"family": "Haugen"
+				},
+				{
+					"family": "Saló-Salgado"
+				},
+				{
+					"family": "Eikehaug"
+				},
+				{
+					"family": "Benali"
+				},
+				{
+					"family": "Both"
+				},
+				{
+					"family": "Storvik"
+				},
+				{
+					"family": "Folkvord"
+				},
+				{
+					"family": "Juanes"
+				},
+				{
+					"family": "Nordbotten"
+				},
+				{
+					"family": "Fernø"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "arXiv"
+			},
+			"DOI": "10.48550/arXiv.2301.07347",
+			"URL": "https://arxiv.org/abs/2301.07347"
+		},
+		{
 			"id": "hayduk1982diffusion",
 			"type": "article-journal",
 			"title": "Correlations for prediction of molecular diffusivities in liquids",
@@ -3101,6 +3179,44 @@
 				"access": "second-hand: as quoted in the doc",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "hernandezperez2025retention",
+			"type": "article-journal",
+			"title": "An innovative experimental device to quantify the water relative permeability and in situ water retention curves of unconsolidated porous media",
+			"author": [
+				{
+					"family": "Hernandez-Perez"
+				},
+				{
+					"family": "Schäfer"
+				},
+				{
+					"family": "Lehmann"
+				},
+				{
+					"family": "Piri"
+				},
+				{
+					"family": "Toussaint"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2025
+					]
+				]
+			},
+			"container-title": "Comptes Rendus. Géoscience",
+			"volume": "357",
+			"page": "475-488",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			},
+			"DOI": "10.5802/crgeos.315"
 		},
 		{
 			"id": "heyrovska2016mercury",

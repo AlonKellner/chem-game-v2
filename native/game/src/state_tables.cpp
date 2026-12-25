@@ -185,6 +185,13 @@ Record<VesselLabel> make_vessel_label_record() {
 										   truth<T>("right", &T::right, "right").when([](const T &l) { return l.right; }) });
 }
 
+// (Stage 1292) a species a mystery's vessel held as its bench was opened
+Record<StartedSubstance> make_started_substance_record() {
+	using T = StartedSubstance;
+	return Record<T>("what a vessel held as its bench was opened",
+			{ text<T>("species", &T::species, "species").always().req(), num<T>("mol", &T::mol, "mol").always().req() });
+}
+
 // (Stage 473, GAME_SPEC §11 A sediment as strata) a deposit of what lies: its solids' volume, where it arrived (a point
 // across the floor, or rain), how steep it stands
 Record<Item::Stratum> make_stratum_record() {
@@ -595,11 +602,19 @@ Record<Item> make_item_record() {
 			.when([](const Item &x) { return spins(x.kind) && x.run.running(); })
 			.since(468));
 	f.push_back(ref<Item>("windage", ITEM(windage)).when([](const Item &x) { return x.windage.index >= 0; }).since(468));
+	f.push_back(ref<Item>("sink", ITEM(sink)).when([](const Item &x) { return x.sink.index >= 0; }).since(1373)); // (a water tap's)
+	f.push_back(ref<Item>("drain", ITEM(drain)).when([](const Item &x) { return x.drain.index >= 0; }).since(1373));
+	f.push_back(ref<Item>("sink_vapour", ITEM(sink_vapour)).when([](const Item &x) { return x.sink_vapour.index >= 0; }).since(1373));
+	f.push_back(num<Item>("fill_to_ml", ITEM(fill_to_ml)).when([](const Item &x) { return x.fill_to_ml > 0.0; }).since(1378)); // (a tap's)
+	f.push_back(num<Item>("fill_most", ITEM(fill_most)).when([](const Item &x) { return x.fill_to_ml > 0.0; }).since(1378));
+	f.push_back(whole<Item>("fill_into", ITEM(fill_into)).when([](const Item &x) { return x.fill_to_ml > 0.0; }).since(1378));
 
 	// a vessel's label; a burette's stopcock and a thermometer by instruments (Stage 52)
 	f.push_back(text<Item>("label", ITEM(label)).not_digested());
 	// (Stage 1245) its declared labels
 	f.push_back(list<Item>("labels", ITEM(labels), vessel_label_record).when([](const Item &x) { return !x.labels.empty(); }).since(1245).not_digested());
+	// (Stage 1292) what a mystery's vessel held as the bench was opened
+	f.push_back(list<Item>("started", ITEM(started), started_substance_record).when([](const Item &x) { return !x.started.empty(); }).since(1292).not_digested());
 	// (Stage 1170) the player's own label
 	f.push_back(text<Item>("second_label", ITEM(second_label)).when([](const Item &x) { return !x.second_label.empty(); }).since(1170).not_digested());
 	f.push_back(num<Item>("stopcock", &Item::cap, "cap").when([](const Item &x) { return (outlet_of(x) != nullptr || x.kind == Kind::WaterTap) && x.pours_into < 0 && x.cap != 0.0; }).since(52));
@@ -1569,6 +1584,8 @@ Record<Goal> make_goal_record() {
 		text<Goal>("item", &Goal::item, "item").when([](const Goal &g) { return !g.item.empty(); }).since(1169),
 		num<Goal>("for_s", &Goal::for_s, "for_s").when([](const Goal &g) { return g.for_s > 0.0; }).since(1169),
 		whole<Goal>("since", &Goal::since, "since").when([](const Goal &g) { return g.for_s > 0.0; }).since(1169),
+		text<Goal>("hint", &Goal::hint, "hint").when([](const Goal &g) { return !g.hint.empty(); }).since(1209),
+		truth<Goal>("spoilt", &Goal::spoilt, "spoilt").when([](const Goal &g) { return g.spoilt; }).since(1209),
 		derived<Goal>({ "progress" }, "(Stage 1227) how near it is, worked out again from its terms' readings each step and after a load") });
 }
 
@@ -2013,6 +2030,12 @@ Record<Lab::Impl> make_bench_record() {
 			std::string why;
 			return j.is_object() && j.contains("list") && j.contains("made") && m.goals_from(j.at("list"), j.at("made").get<int64_t>(), why);
 		}).not_digested());
+	f.push_back(custom<M>(
+		"spoils", { "spoils" }, schema::ARRAY, nullptr, [](const M &m, const Ctx &ctx) { return m.spoils_json(ctx.exact); },
+		[](const json &j, M &m, const Ctx &) {
+			std::string why;
+			return m.spoils_from(j, why);
+		}).when([](const M &m) { return !m.spoils.empty(); }).since(1209).not_digested());
 	f.push_back(staged<SavedSupply>(
 		"supplies", &Staging::supplies, supply_record,
 		[](const M &m) {
@@ -2181,6 +2204,11 @@ const Record<Item::Aloft> &aloft_record() {
 }
 const Record<Item::Stratum::Solid> &stratum_solid_record() {
 	static const Record<Item::Stratum::Solid> record = make_stratum_solid_record();
+	return record;
+}
+
+const Record<StartedSubstance> &started_substance_record() {
+	static const Record<StartedSubstance> record = make_started_substance_record();
 	return record;
 }
 
