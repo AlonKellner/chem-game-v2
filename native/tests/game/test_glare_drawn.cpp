@@ -4,8 +4,9 @@
 //   (optics_glare_veil, held within a tenth of CIE 135/1999's equation) at 0.1 to 2 degrees from a light past the
 //   display's white, at the zoomed view's pixel (0.04 degrees) and at the bench's first view's (0.195; from a pixel out);
 // - the same beside a salt's flame at 1 % of the room's lights; and on the GPU (tools/glare_check.py, the same tenth);
-// - where nothing is past the display's white (the lit bench, its walls, its glass, the plain flame) the picture is
-//   the same to the byte;
+// - where nothing is past the display's white (the lit bench, its walls, its glass, its burner out) the picture is the
+//   same to the byte (the plain flame lit is past it: its inner cone's light, Stage 1332's first run found, so it has a
+//   veil of its own, measured below with no limit);
 // - the lights dragged at a person's pace over a lit salt's flame: the veil beside it moves by less than a quarter (in
 //   its logarithm) a frame, never at once (SM1).
 
@@ -166,11 +167,16 @@ TEST_CASE("glare drawn: beside a salt's flame at 1 % of the room's lights the pa
 	}
 }
 
-TEST_CASE("glare drawn: where nothing is past the display's white the picture is the same to the byte: the lit bench, its walls, its glass, the plain flame (Stage 1332)") {
-	auto ui = flames(nullptr);
+TEST_CASE("glare drawn: where nothing is past the display's white the picture is the same to the byte: the lit bench, its walls, its glass, its burner out (Stage 1332)") {
+	std::string why;
+	auto ui = lab::Ui::open(pupil::read("data/benches/flames.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int i = 0; i < 60; ++i) {
+		ui->frame(1.0 / 60.0);
+	}
 	float bx = 0.0f, by = 0.0f;
 	REQUIRE(ui->locate("item:burner", bx, by));
-	// the burner, its plain flame and the bench about it (its flask among them), at the first view
+	// the burner, out, and the bench about it (its flask among them), at the first view
 	const int w = 320, h = 240, x0 = static_cast<int>(bx) - w / 2, y0 = static_cast<int>(by) - h + 40;
 	const std::vector<double> rgb = region(*ui, x0, y0, w, h);
 	double most = 0.0;
@@ -234,4 +240,31 @@ TEST_CASE("glare drawn: the lights dragged at a person's pace over a lit salt's 
 	CHECK(ui->room_level() == doctest::Approx(0.01));
 	CHECK(before > first);
 	CHECK(worst <= A_FRAME);
+}
+
+TEST_CASE("glare drawn: a plain flame lit, its inner cone past the display's white: its veil and what it moves, measured (Stage 1332)") {
+	auto ui = flames(nullptr);
+	float bx = 0.0f, by = 0.0f;
+	REQUIRE(ui->locate("item:burner", bx, by));
+	const int w = 320, h = 240, x0 = static_cast<int>(bx) - w / 2, y0 = static_cast<int>(by) - h + 40;
+	const std::vector<double> rgb = region(*ui, x0, y0, w, h);
+	const lab::OpticsGlare g = lab::optics_glare_fit(ui->eye_deg_per_px(), w, h);
+	const std::vector<double> drawn = lab::optics_glare_drawn(rgb, w, h, g);
+	const std::vector<uint8_t> shown = lab::optics_picture(ui->optics(), x0, y0, w, h);
+	double most = 0.0, veil = 0.0;
+	int moved = 0, codes = 0;
+	for (size_t i = 0; i < ix(0, h, w); ++i) {
+		most = std::max({ most, rgb[3 * i], rgb[3 * i + 1], rgb[3 * i + 2] });
+		veil = std::max(veil, y_of(&drawn[3 * i]));
+		uint8_t px[4] = { shown[4 * i], shown[4 * i + 1], shown[4 * i + 2], shown[4 * i + 3] };
+		lab::optics_glare_shown(px, &rgb[3 * i], &drawn[3 * i], ui->optics().lights_level, lab::optics_exposure_target(ui->optics().lights_level));
+		int off = 0;
+		for (int k = 0; k < 3; ++k) {
+			off = std::max(off, std::abs(static_cast<int>(px[k]) - static_cast<int>(shown[4 * i + static_cast<size_t>(k)])));
+		}
+		moved += off > 0 ? 1 : 0;
+		codes = std::max(codes, off);
+	}
+	MESSAGE("the plain flame lit: its brightest channel " << most << " display whites; its veil at most " << veil << "; " << moved << " of " << w * h << " pixels moved, by " << codes << " codes at most");
+	CHECK(most > 1.0);
 }

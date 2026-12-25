@@ -60,11 +60,17 @@
 			"reached": 94,
 			"written_out": 16843
 		},
+		"GLARE": {
+			"functions": 54,
+			"instructions": 3460,
+			"reached": 54,
+			"written_out": 8803
+		},
 		"METER": {
-			"functions": 17,
-			"instructions": 1219,
-			"reached": 17,
-			"written_out": 1756
+			"functions": 22,
+			"instructions": 1324,
+			"reached": 22,
+			"written_out": 1858
 		},
 		"RELAY": {
 			"functions": 306,

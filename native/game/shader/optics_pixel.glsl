@@ -11620,7 +11620,15 @@ vec4 glare_shown(vec4 seen, vec3 excess, vec3 veil) {
 	}
 	float e = max(excess.x, max(excess.y, excess.z));
 	vec3 c = e > 0.0 ? excess * ((1.0 + e) / e) : vec3(glare_linear(seen.x), glare_linear(seen.y), glare_linear(seen.z));
-	vec3 d = display_light(c + veil);
+	vec3 t = c + veil;
+	// (under the shoulder's knee, and too dim for Bezold-Bruecke's 100 trolands, the display's rules leave a light as it
+	// is: shown at once, as display_light would)
+	float adapting = 100.0 * clamp(display_level(), 1.0e-4, 1.0);
+	float y = 0.2126729 * t.x + 0.7151522 * t.y + 0.0721750 * t.z;
+	if (max(t.x, max(t.y, t.z)) <= SHOULDER_KNEE && y * adapting / max(display_exposure(), 1.0e-6) * pupil_mm2(adapting) <= 100.0) {
+		return vec4(encode1(t.x), encode1(t.y), encode1(t.z), seen.w);
+	}
+	vec3 d = display_light(t);
 	return vec4(encode1(d.x), encode1(d.y), encode1(d.z), seen.w);
 }
 

@@ -6110,9 +6110,18 @@ per-pixel source's own (`bezold_bruecke`, `shoulder`, `display_light`; `lab::opt
   brightest channel, its hue and chroma kept (Stage 82's rule): the room's white at 95 % of the display's signal
   (BT.2408-9), 1000 room whites at the display's white, brighter flat. Below the knee (0.86) a light is as it was.
   The wall is shown through it too.
-- **Not drawn: the eye's glare** (CIE 135/1999's veil of the light past the display's white). A reference of it, CIE's
-  total glare equation as Gaussians on a pyramid (`lab::optics_glare_veil`), is held to the equation; drawing it is a
-  stage of its own, built only if the reference meets its limit (`data/simplifications.json` `display_glare`).
+- **The eye's glare** (Stage 1332, `docs/TDD_1332_GLARE.md`; `data/simplifications.json` `display_glare`): CIE
+  135/1999's veil of the light past the display's white, drawn over what the passes show, the frame's last pass (the
+  GPU's `GLARE`; the per-pixel source's glare steps). One rule for any light: each pixel's own light at the exposure it
+  is shown at, past its brightest channel's 1 (the colour scaled to 1 is shown, the rest its excess), on a pyramid of
+  means (each level half the one under it, to some 4 pixels across), each level blurred by a Gaussian of 1.2 of its
+  pixels (the finest by one of 0.5 too) and taken up again bilinearly, the levels' weights fitted by least squares to
+  the reference's sum of Gaussians (Stage 1275's `lab::optics_glare_veil`: CIE's total glare equation, age 25,
+  pigmentation 0.5, the person half a metre from the bench) at the eye's angle a pixel (`Ui::eye_deg_per_px`) over the
+  whole screen. A pixel is shown with its veil added to its light before the display's rules; where the veil is none,
+  as the passes showed it, to the byte: nothing past white, nothing changed. While the view moves, the light is the
+  anchor's where the view carries it from. Held: within a tenth of the reference at 0.1 to 2 degrees, on the CPU's
+  build and on the GPU (`make glare-check`).
 
 **A flame's fields (Stage 313; the roadmap's T-LIQ-6, R-LIQ-6).** A flame's shape is solved, not drawn
 (`lab/flame_field.hpp`; data `data/flame.json` "field"; `docs/DATA_SOURCES.md`, "A flame's fields (Stage 313)"):

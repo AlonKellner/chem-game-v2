@@ -21,6 +21,7 @@
 #include <atomic>
 #include <mutex>
 #include <thread>
+#include <string>
 #include <vector>
 
 namespace chem_godot {
@@ -34,7 +35,7 @@ public:
 	OpticsCompute(const OpticsCompute &) = delete;
 	OpticsCompute &operator=(const OpticsCompute &) = delete;
 
-	static constexpr int PASS_COUNT = 14; // (held to the passes' own count below: Stage 221 made thirteen, this said ten; Stage 430 fourteen)
+	static constexpr int PASS_COUNT = 15; // (held to the passes' own count below: Stage 221 made thirteen, this said ten; Stage 430 fourteen; Stage 1332 fifteen)
 	// Builds the passes from the per-pixel source; false (and why) where there is no RenderingDevice (the headless and
 	// Compatibility renderers) or no source. (Stage 197) The passes compile on threads of their own (Metal's compile
 	// of a pass is minutes when its cache has not the source, and Godot's Metal driver keeps no pipeline cache), so the
@@ -106,11 +107,20 @@ public:
 	// picture at 1x: what a view past the anchor's shows where some view showed it (where none has, the bare wall).
 	void anchor(const float view[4], const float room[4]);
 	void resample(const float now[4], const float from[4], const float room[4], bool rest);
-	// What the screen shows: an RGBA8 texture, sRGB-encoded, alpha 0 where no body is.
+	// (Stage 1332, GAME_SPEC §12.5 "A light past the display's white") The eye's glare over what the passes have shown, the
+	// frame's last: the light past the display's white (each pixel's own light at the exposure it is shown at; while the
+	// view moves, its anchor's at the place it is carried from, `moving`, the views as resample takes them), its veil on
+	// a pyramid fitted to CIE 135 (cg_optics_glare_head) at upload's eye_deg_per_px, the picture shown with it. With no
+	// glare pass yet, or no angle, what the passes showed, as it is.
+	void glare(const float now[4], const float from[4], const float room[4], bool moving);
+	void set_probe_mark(const std::string &mark) { probe_mark_ = mark; } // (LAB_GLARE_PROBE's lines name the play's mark)
+	// What the screen shows: an RGBA8 texture, sRGB-encoded, alpha 0 where no body is (Stage 1332: with the eye's glare;
+	// shown_pixels, what the passes showed).
 	godot::Ref<godot::Texture2DRD> shown() const { return shown_texture_; }
 
 private:
 	void release();
+	void probe_glare(); // (Stage 1332: LAB_GLARE_PROBE)
 	godot::RID image(godot::RenderingDevice::DataFormat format);
 	// the resample pass over the screen: 0 the view moving, 1 at rest, 2 the anchor folded into the room at 1x (Stage 330)
 	void dispatch_resample(const float now[4], const float from[4], const float room[4], int mode);
@@ -126,7 +136,7 @@ private:
 	// (and, Stage 42, a view's change: what the pixels show and hold carried from one view to another)
 	// (Stage 90: the meter and the exposure; Stage 114: the beams' and the corners' passes compiled with OPTICS_GROUPS, run
 	// only while a body stands in another)
-	enum Pass : int { SCREEN = 0, BEAMS = 1, CORNERS = 2, RESAMPLE = 3, METER = 4, EXPOSE = 5, BEAMS_GROUPS = 6, CORNERS_GROUPS = 7, BEAMS_LEAN = 8, BEAMS_GROUPS_LEAN = 9, CORRECT = 10, CORRECT_GROUPS = 11, FINISH = 12, RELAY = 13, PASSES = 14 }; // (Stage 201: the lean two; Stage 221: the corrections apart, and the pixels they finish; Stage 430: a beamed display's record stepped apart)
+	enum Pass : int { SCREEN = 0, BEAMS = 1, CORNERS = 2, RESAMPLE = 3, METER = 4, EXPOSE = 5, BEAMS_GROUPS = 6, CORNERS_GROUPS = 7, BEAMS_LEAN = 8, BEAMS_GROUPS_LEAN = 9, CORRECT = 10, CORRECT_GROUPS = 11, FINISH = 12, RELAY = 13, GLARE = 14, PASSES = 15 }; // (Stage 201: the lean two; Stage 221: the corrections apart, and the pixels they finish; Stage 430: a beamed display's record stepped apart)
 	static_assert(PASS_COUNT == PASSES, "PASS_COUNT (what the closing and the preparing say) is the passes' count");
 	struct Params {
 		int32_t frame, parity;
@@ -234,6 +244,14 @@ private:
 	godot::RID state_[4];
 	godot::RID bubbles_[2]; // (Stage 233) a pixel's bubbles as two colours: anim and tap (PixelState)
 	godot::RID shown_;
+	godot::RID seen_; // (Stage 1332) what the screen shows: what the passes showed, with the eye's glare
+	godot::RID glare_; // (its head, then its pyramid)
+	float glare_deg_ = 0.0f, glare_made_ = -1.0f; // (the eye's angle a pixel, and the head's)
+	int glare_levels_ = 0;
+	std::string probe_mark_;
+	bool metered_ = false; // (the frame's meter wrote the glare's light past the white)
+	bool glare_on() const;
+	static constexpr int GLARE_MOST = CG_OPTICS_GLARE_MOST;
 	godot::Ref<godot::Texture2DRD> shown_texture_;
 	uint64_t uploaded_ = 0, uploaded_wall_ = 0, uploaded_shapes_ = 0, uploaded_images_ = 0;
 	// (Stage 333) the room's wall past the screen (cg_optics' wall_tiles), after the wall's own table in its buffer: where,

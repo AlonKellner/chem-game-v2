@@ -128,6 +128,7 @@ std::vector<double> blur(const std::vector<double> &in, int w, int h, double sig
 // the mean over where the light lies in its level's pixel (each level a half of the one under it, its pixels' means;
 // blurred by the Gaussian's taps; taken up again bilinearly, none outside)
 constexpr int LINE = 8192;
+constexpr double FIELD_DEG = 30.0; // (Stage 1332) how far from a light its veil is drawn
 
 std::vector<double> taps(double sigma, int reach) {
 	std::vector<double> t(static_cast<size_t>(reach + 1));
@@ -209,16 +210,19 @@ OpticsGlare optics_glare_fit(double deg_per_px, int w, int h) {
 	if (w <= 0 || h <= 0 || !(deg_per_px > 0.0)) {
 		return g;
 	}
-	// levels until the coarsest is some 4 pixels across the picture's longer side
+	// (simplifications.json "display_glare") the veil drawn as far as the picture's diagonal or FIELD_DEG, the nearer:
+	// levels until the coarsest's Gaussian reaches it in three of its widths
+	const double reach = std::sqrt(static_cast<double>(w) * w + static_cast<double>(h) * h);
+	const double field = std::min(reach, FIELD_DEG / deg_per_px);
 	int levels = 1;
-	while (levels < OpticsGlare::MOST && (std::max(w, h) >> levels) >= 4) {
+	while (levels < OpticsGlare::MOST && 3.0 * OpticsGlare::SIGMA * static_cast<double>(1 << (levels - 1)) < field) {
 		++levels;
 	}
 	g.levels = levels;
 	g.deg_per_px = deg_per_px;
-	// the reference's veil of a light, its sum of Gaussians, at radii of 1 pixel to the picture's diagonal; each level's
-	// (and the finest's narrower Gaussian's) at the same radii along a row and along a diagonal, in its share of it
-	const double reach = std::sqrt(static_cast<double>(w) * w + static_cast<double>(h) * h);
+	// the reference's veil of a light, its sum of Gaussians (fitted to the picture's diagonal, as it draws it), at radii
+	// of 1 pixel to the field; each level's (and the finest's narrower Gaussian's) at the same radii along a row and along
+	// a diagonal, in its share of it
 	const Fit f = fit(deg_per_px, reach);
 	const auto reference = [&](double r) {
 		double sum = 0.0;
@@ -235,7 +239,7 @@ OpticsGlare optics_glare_fit(double deg_per_px, int w, int h) {
 	basis.push_back(OpticsGlare::MOST);
 	const size_t n = basis.size();
 	std::vector<double> ata(n * n, 0.0), atb(n, 0.0);
-	for (double r = 1.0; r <= std::min(reach, LINE / 2.0 - 1.0); r *= 1.1) {
+	for (double r = 1.0; r <= std::min(field, LINE / 2.0 - 1.0); r *= 1.1) {
 		for (int diagonal = 0; diagonal < 2; ++diagonal) {
 			const int dx = static_cast<int>(diagonal ? r / 1.4142135623730951 + 0.5 : r + 0.5), dy = diagonal ? dx : 0;
 			const double want = reference(std::sqrt(static_cast<double>(dx) * dx + static_cast<double>(dy) * dy));

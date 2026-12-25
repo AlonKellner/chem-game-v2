@@ -1,0 +1,23 @@
+{"format": "chem-play/1", "note": "Stage 1332: the eye's glare on the GPU (make glare-check, LAB_GLARE_PROBE): the bench lit, its burner out (nothing past the display's white: the picture the same with the glare and without it), its plain flame, then sodium's flame, lit and at 1 % of the room's lights, at twice the first view (the GPU's veil held to the reference's); pictures (LAB_SHOTS).", "steps": [
+	{"to": "menu:experiments", "button": "click"},
+	{"to": "experiment:free_lab", "button": "click"},
+	{"do": {"do": "place", "item": "burner", "at": [26, 24]}},
+	{"do": {"do": "place", "item": "sodium_chloride", "at": [18, 24]}},
+	{"to": "item:burner", "frames": 20},
+	{"frames": 7, "zoom": 1.104},
+	{"frames": 60},
+	{"frames": 120, "mark": "lit"},
+	{"frames": 20, "mark": "lit", "shot": "glare-bench-lit"},
+	{"do": {"do": "valve", "burner": "burner", "to": 1.0}},
+	{"frames": 120, "mark": "plain"},
+	{"frames": 20, "mark": "plain", "shot": "glare-plain-lit"},
+	{"do": {"do": "flame_test", "burner": "burner", "from": "sodium_chloride"}},
+	{"frames": 40, "mark": "salt", "shot": "glare-sodium-lit"},
+	{"to": "lights", "button": "click", "frames": 30},
+	{"to": "lights", "button": "click", "frames": 30},
+	{"to": "lights", "button": "click", "frames": 30},
+	{"to": "lights", "button": "click", "frames": 30},
+	{"to": "item:burner", "frames": 30},
+	{"frames": 60, "mark": "dim"},
+	{"frames": 20, "mark": "dim", "shot": "glare-sodium-dim"}
+]}
