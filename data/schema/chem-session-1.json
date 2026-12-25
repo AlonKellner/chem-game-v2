@@ -3074,7 +3074,7 @@
           }
         },
         "hides": {
-          "description": "(Stage 1402) what each keeps from its details; none named: contents, mass, ph, pressure and conductivity",
+          "description": "(Stage 1402) what each keeps from its details; none named: contents, volume, ph, pressure and conductivity (Stage 1424)",
           "type": "array",
           "items": {
             "type": "string",

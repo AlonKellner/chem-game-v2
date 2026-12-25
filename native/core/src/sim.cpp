@@ -2821,7 +2821,7 @@ void Simulation::overflow() {
 		}
 		double excess = held - std::max(top.column_volume + top.brim - top.swell, 0.0); // (Stage 264: and what stands over its brim; Stage 768: less its vapour's room)
 		if (!(excess > top.column_volume * 1e-9)) {
-			continue; // within what L1 allows: as it was
+			continue; // within what CL1 allows: as it was
 		}
 		excess += top.column_volume * 1e-10; // (Stage 88: to a ten-billionth under its volume, as a cell's own spill is: V2)
 		if (other == nullptr) {
@@ -2838,7 +2838,7 @@ void Simulation::overflow() {
 			}
 		}
 		// (Stage 88) what is left closes up: a spill that emptied a layer (a plunger pushed home on layered liquid)
-		// leaves none holding anything under an empty one (L1): each such layer moves up into the place, whole, with
+		// leaves none holding anything under an empty one (CL1): each such layer moves up into the place, whole, with
 		// all its energy; and the top is the size its layers leave
 		const auto holds = [&](CellId c) {
 			const CellState &x = world_.snapshot_cell(c);
