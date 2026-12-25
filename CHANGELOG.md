@@ -165,6 +165,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1434.9 (2026-12-25, Stage 1386; the tap facing the player)
+
+- The water tap is drawn as the player faces it (`docs/TDD_1386_TAP_FACING.md`): its footprint is what hangs over its
+  sink, its nozzle at its middle; its pillar behind what stands in the sink. A bench or save from before keeps its spout
+  where it was (its tap placed 4 squares along on load; the file itself untouched). No record moves.
+
 ## 0.1434.8 (2026-12-25, Stage 1371; the thing pointed at told by its label, whatever is chosen)
 
 - `docs/TDD_1371_TOLD_WHATEVER_CHOSEN.md`. Playtest: once a cup had been put down, pointing at another said "Nothing that

@@ -393,6 +393,13 @@ auto Ui::Impl::name_through(float x, float y, std::string_view begun, bool throu
 			best_area = area;
 		}
 	}
+	// (Stage 1386) a water tap's pillar, drawn below its footprint behind what stands in its sink: the tap's name where a
+	// press takes the tap there (item_at), the square's otherwise
+	if (carried.empty() && (best.empty() || starts(best, "square:"))) {
+		if (const int t = item_at(rx, ry, -1, true); t >= 0 && view.items[static_cast<size_t>(t)].kind == "water_tap") {
+			best = "item:" + id(t);
+		}
+	}
 	// a valued name's value, read back from the place
 	const size_t at = best.find('@');
 	const std::string family = best.substr(0, best.find(':') + 1), id = at == std::string::npos ? std::string() : best.substr(family.size(), at - family.size());

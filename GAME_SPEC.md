@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1434.8 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1434.9 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6853,6 +6853,13 @@ cabinet, unlimited). Items:
   while far from it, eased over its last second, never more let out in a step than is still wanted, what is still in the
   air between counted; shut within 0.05 mL, and said ("... filled to N mL from tap"). The vessel taken from under it:
   shut, and said. Its handle turned by hand lets the fill go. A save holds a fill under way.
+  (Stage 1386, the user's: "the tap drawn facing the player, spout from the back toward the viewer"; the inbox's q1399)
+  **Seen from the front**: its footprint is what hangs over its sink, 4 squares along the bench by 2, its nozzle at its
+  middle, the sink centred under it; vessels stand under it as a flask under a burette. Its pillar stands at the sink's
+  back down to the bench, behind what stands in the sink: a press there takes the vessel in front, the tap where nothing
+  is in front of its pillar. Its lever is level shut and turned up a quarter as it opens. A bench or a save from before,
+  its tap's `at` its foot's (no `hangs`), is placed so its spout stays where it was (4 squares along): what stood under
+  it stands under it still, and the bench is written back as it was; a tap placed since is written with `hangs`.
 - **density meter** (`density_meter`, Stage 474): a portable oscillating U-tube density meter, an Anton Paar DMA 35
   (`data/instruments.json`, from the maker's manual: 0 to 3 g/cm³ to 0.0001, within ±0.001; its sample's temperature
   to 0.1 °C within ±0.2 °C; 2 mL of a sample drawn by its pump; it measures at the sample's own temperature). An
