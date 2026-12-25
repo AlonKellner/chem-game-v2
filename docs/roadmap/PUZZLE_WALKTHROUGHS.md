@@ -470,7 +470,8 @@ crop. So 25 and 28 stir after the seed, and give no minutes (a still cup that cr
 
 On Chem's Stage 1294 (built, not landed; Flow, 2026-12-25): still and cold, the cup stays clear (0.05 g in an hour); the saltpetre's pinch
 and a stir, about 7 g in 10 to 15 minutes. But stirred with no seed it crashes (2.6 g at 5 minutes, 6 g at 10), so the salt's pinch
-and a stir gives 6 g, and the riddle falls. Asked of Chem whether that crash is physical. If it is, the riddle is kept by less excess
+and a stir gives 6 g, and the riddle falls. Chem judges the crash physical (a brine full near 20 °C stands some 20 K past saturation at 0 °C, and stirred saltpetre
+usually goes within several kelvin): the model stays. So the riddle is kept by less excess
 rather than by keeping the player's hands off: a bath or a fill that leaves the cup over-full enough to grow on a seed, not enough to
 crash when stirred (Flow to find it); only failing that, the pinches dropped in still, and the stir second.
 
