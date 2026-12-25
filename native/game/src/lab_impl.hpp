@@ -290,6 +290,10 @@ struct Air {
 	int lands_into = -1;
 	int64_t aired = -1; // (the step it was last seen to at: not saved)
 	double drips_m3_s = 0.0, streams_m3_s = 0.0;
+	// (Stage 1190, GAME_SPEC §13.4; the user: "the landing plume must draw for every drop") what of it landed in the step,
+	// by how it left: as drops, and as anything else (a stream's lengths), m^3 of the liquid; a landing is a drop's by its
+	// own arrival, whatever its tip does after it let go. For the screen alone, worked out again at each step
+	double landed_drops_m3 = 0.0, landed_else_m3 = 0.0;
 	double drop_for[4] = { 0.0, 0.0, 0.0, 0.0 }, drop_m3 = 0.0, jets_m3_s = 0.0, drop_rim_cm = 0.0;
 	// (a drain's rate, and so what is owed and what is aloft, is of the liquid itself: what is dissolved goes with it.
 	// `drop_share`: the liquid's share of a drop's volume, as of the last step)
@@ -591,7 +595,8 @@ struct Item : Air {
 	int landed_from = -1;
 	// (Stage 1027) a refractometer's or a density meter's: the vessel its sample was last drawn from ("": none)
 	std::string sampled_from;
-	// (Stage 716, GAME_SPEC §13.4) and that landing's speed (m/s), and whether it came as drops (its tip dripping)
+	// (Stage 716, GAME_SPEC §13.4) and that landing's speed (m/s), and whether it came as drops (Stage 1190: what landed
+	// was all drops when they left, Air::landed_drops_m3, not whether its tip drips as they land)
 	double landed_m_s = 0.0;
 	bool landed_drops = false;
 	// (Stage 560, GAME_SPEC §13 Shaken by hand) the power a hand shaking it gives each kilogram of its liquid, W/kg (0: not)

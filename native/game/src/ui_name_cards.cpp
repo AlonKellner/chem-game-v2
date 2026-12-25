@@ -94,6 +94,13 @@ auto Ui::Impl::card_laid(const cards::Content &c, float x, float y, float w) con
 		at += out.picture.h + 6.0f;
 	}
 	lines(c.under);
+	if (!c.page.empty()) { // (Stage 1295, §13.28) a quiet line under it all: its page in the compendium
+		typeset::Run link;
+		link.text = "open the page \xE2\x80\xBA";
+		link.color = cards::DIM;
+		link.hover = "page:open:" + c.page;
+		lines(std::vector<cards::Line>{ cards::Line{ { link }, 13.0f } });
+	}
 	out.h = at + CARD_PAD - y;
 	return out;
 }
@@ -118,12 +125,13 @@ auto Ui::Impl::names_shown() const -> std::vector<NameSpot> {
 	}
 	for (const NameCard &c : name_cards) {
 		cards::Content content;
-		if (!c.open || c.level != 0 || !card_content(c.name, content)) {
+		if (!c.open || c.level > 1 || !card_content(c.name, content)) {
 			continue;
 		}
 		for (const typeset::Laid &l : card_laid(content, c.at.x, c.at.y, c.at.w).runs) {
-			if (!l.run.hover.empty()) {
-				out.push_back(NameSpot{ l.run.hover, hover_box(l.run, l.at), 1 });
+			// a word's card: its names and its page's line; a nested one's: its page's line alone (Stage 1295)
+			if (!l.run.hover.empty() && (c.level == 0 || l.run.hover.starts_with("page:open:"))) {
+				out.push_back(NameSpot{ l.run.hover, hover_box(l.run, l.at), c.level + 1 });
 			}
 		}
 	}
@@ -276,6 +284,11 @@ auto Ui::Impl::names_press(float x, float y, bool may_take) -> bool {
 		for (auto it = words.rbegin(); it != words.rend(); ++it) {
 			if (!it->box.has(x, y)) {
 				continue;
+			}
+			if (it->name.starts_with("page:open:")) { // (Stage 1295, §13.28) "open the page": the compendium on it
+				open_page(it->name.substr(10));
+				names_unpin();
+				return true;
 			}
 			open_card(*it); // (a press opens it at once, pinned; a press on its word again lets it go)
 			for (NameCard &c : name_cards) {
