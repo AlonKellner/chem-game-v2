@@ -368,7 +368,7 @@ const Object &room() {
 			K("celsius", NUMBER).req().u("C").d("its temperature"),
 			K("kpa", NUMBER).in(1, 1000).u("kPa").d("(Stage 101) its pressure, fixed (one atmosphere unless given)"),
 			K("air_mol", NUMBER).u("mol").d("its air"),
-			K("co2_ppm", NUMBER).in(0, 100000).u("ppm").d("(Stage 65) its carbon dioxide, a share of its air by moles (0: none)"),
+			K("co2_ppm", NUMBER).in(0, 500000).u("ppm").d("(Stage 65) its carbon dioxide, a share of its air by moles (0: none)"),
 			K("humidity_pct", NUMBER).in(0, 100).u("%").d("(Stage 256) its air's water vapour, % of water's saturation at its temperature (45 unless given; 0: dry)"),
 		} };
 	return o;
@@ -698,9 +698,12 @@ const Object &command() {
 		} };
 	static const Object fill_to{ .name = "fill",
 		.keys = {
-			K("item", STRING).req().d("(Stage 52) a vessel with a mark"),
-			K("from", STRING).req().d("the vessel it is filled from"),
+			K("item", STRING).d("(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`)"),
+			K("from", STRING).d("the vessel it is filled from"),
 			K("at_mm", NUMBER).u("mm").d("(Stage 474) where its tip stands, over the vessel's inside floor: drawn from there by height"),
+			K("tap", STRING).d("(Stage 1378) a water tap: the vessel under its spout filled from it to `to_ml`, the tap shut as it is reached"),
+			K("to_ml", NUMBER).u("mL").d("(Stage 1378) the volume the vessel under the tap is filled to"),
+			K("rate", NUMBER).d("(Stage 1378) how far the tap opens at most, a share of full (1, 100 mL a second)"),
 		} };
 	static const Object under{ .name = "under",
 		.keys = {
@@ -1272,6 +1275,7 @@ const Object &experiments() {
 			K("section", STRING).d("(Stage 1174) a puzzle's section, by its id"),
 			K("hints", ARRAY).el(STRING).d("(Stage 1174) a puzzle's hints, asked for one at a time (session Puzzle's help layer)"),
 			K("explain", STRING).d("(Stage 1174) a puzzle's optional walk-through of its solution"),
+			K("number", INTEGER).d("(Stage 1365) a puzzle's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md, shown before its title"),
 		} };
 	static const Object section{ .name = "a section of the puzzles",
 		.keys = {

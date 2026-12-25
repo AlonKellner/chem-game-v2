@@ -593,6 +593,8 @@ nor is replaced by it.
   (Stage 736) **A lane with no train boards the oldest branch held for its own gate alone**, where every queued one is held.
   (Stage 743) **While a lane's train runs, a second lane of its kind takes the oldest boarding branch alone** (`land/train-2`,
   `land/train-tools-2`, 12 shards), gated beside it; `LAND_LANES=1`: one lane of each kind, as before.
+  (Stage 1392, `docs/TDD_1392_ONE_GAME_LANE.md`) The tooling's alone: the game has one lane, its next train stacked on the
+  one under way. `LAND_GAME_LANES=2`: a second game lane too.
   (Stage 687, `docs/TDD_687_STACKED_STAGES_WAIT.md`) **A stage made on another that has not landed waits for it**, or rides
   behind it in the same train: queue both and do nothing more. `LAND_BELOW=0`: never held so.
   (Stage 499, `docs/TDD_499_ONE_WAY_ABOARD.md`) A stacked train keeps the same rule. A gate is red once its build or

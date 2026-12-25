@@ -149,7 +149,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	}
 	// the pour's panel (Stage 738: its chips, pinned or the hovered pair's)
 	if (chips_shown()) {
-		for (const char *n : { "panel:pour", "panel:gentle", "panel:invert", "panel:cancel", "panel:mark", "panel:tube", "panel:attach", "panel:bridge", "panel:stand", "panel:amount",
+		for (const char *n : { "panel:pour", "panel:gentle", "panel:invert", "panel:cancel", "panel:mark", "panel:tube", "panel:attach", "panel:bridge", "panel:stand", "panel:heat", "panel:amount",
 				     "panel:slider@0.5" }) {
 			add(n);
 		}
