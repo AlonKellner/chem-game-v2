@@ -1,0 +1,540 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13, Stage 843; docs/CURRICULUM.md, first-year experiment 31) on data/benches/effusion.json: air, carbon dioxide, hydrogen, helium and an unknown gas each pushed out of a syringe through a pinhole by the same weight; the time from 80 to 30 mL is logged, the ratios held against Graham's square roots and the unknown's molar mass worked out.",
+	"title": "Experiment: Graham's law of effusion",
+	"bench": "../benches/effusion.json",
+	"goal": [
+		{
+			"text": "every element, mass and energy unchanged",
+			"when": {
+				"conserved": true
+			}
+		}
+	],
+	"steps": [
+		{
+			"part": "Predict",
+			"title": "Your guess",
+			"text": "Five syringes, each under the same 1000 g weight, each with the same pinhole on its nozzle: one holds air, one carbon dioxide, one hydrogen, one helium, one an unknown gas X. The air takes some time to push 50 mL out through its hole. Hydrogen's molar mass is 2.016 g/mol, air's 28.96. Type your guess of hydrogen's time as a share of air's (1: the same; 0.5: half as long), then click \"predict\".",
+			"why": "Graham (1846): gases at one pressure and temperature pass a small hole at speeds that go as 1 / sqrt(M).",
+			"play": [
+				{
+					"click": "predict:0"
+				},
+				{
+					"type": "0.3"
+				},
+				{
+					"click": "predict:make"
+				}
+			],
+			"checks": [
+				{
+					"text": "a prediction made",
+					"when": {
+						"predicted": 1
+					}
+				}
+			]
+		},
+		{
+			"title": "Log the air syringe",
+			"text": "Click the air syringe, then \"+ mL\". Open the notebook and click \"1 s\": it now notes the plunger every second. Close the notebook.",
+			"checks": [
+				{
+					"text": "its plunger logged",
+					"when": {
+						"item": "air_s",
+						"logging": "plunger_ml"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:air_s"
+				},
+				{
+					"click": "record:air_s:plunger_ml"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:1"
+				},
+				{
+					"click": "notebook"
+				}
+			],
+			"part": "Set the clock going",
+			"why": "The log's times are the lab's clock: a time is the difference of two of them, so it does not matter when a log starts."
+		},
+		{
+			"title": "Log the carbon dioxide syringe",
+			"text": "Click the carbon dioxide syringe, then \"+ mL\". Open the notebook and click \"1 s\": it now notes the plunger every second. Close the notebook.",
+			"checks": [
+				{
+					"text": "its plunger logged",
+					"when": {
+						"item": "co2",
+						"logging": "plunger_ml"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:co2"
+				},
+				{
+					"click": "record:co2:plunger_ml"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:1"
+				},
+				{
+					"click": "notebook"
+				}
+			]
+		},
+		{
+			"title": "Log the hydrogen syringe",
+			"text": "Click the hydrogen syringe, then \"+ mL\". Open the notebook and click \"1 s\": it now notes the plunger every second. Close the notebook.",
+			"checks": [
+				{
+					"text": "its plunger logged",
+					"when": {
+						"item": "h2",
+						"logging": "plunger_ml"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:h2"
+				},
+				{
+					"click": "record:h2:plunger_ml"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:1"
+				},
+				{
+					"click": "notebook"
+				}
+			]
+		},
+		{
+			"title": "Log the helium syringe",
+			"text": "Click the helium syringe, then \"+ mL\". Open the notebook and click \"1 s\": it now notes the plunger every second. Close the notebook.",
+			"checks": [
+				{
+					"text": "its plunger logged",
+					"when": {
+						"item": "he",
+						"logging": "plunger_ml"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:he"
+				},
+				{
+					"click": "record:he:plunger_ml"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:1"
+				},
+				{
+					"click": "notebook"
+				}
+			]
+		},
+		{
+			"title": "Log the unknown gas X syringe",
+			"text": "Click the unknown gas X syringe, then \"+ mL\". Open the notebook and click \"1 s\": it now notes the plunger every second. Close the notebook.",
+			"checks": [
+				{
+					"text": "its plunger logged",
+					"when": {
+						"item": "x",
+						"logging": "plunger_ml"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:x"
+				},
+				{
+					"click": "record:x:plunger_ml"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:1"
+				},
+				{
+					"click": "notebook"
+				}
+			]
+		},
+		{
+			"part": "Let them go",
+			"title": "Take the caps off",
+			"text": "Right-click each of the five syringes and click \"cap on\" to take its cap off. The weights push the gases out through the pinholes. Uncap them one after the other, without stopping.",
+			"why": "Capped, each plunger rests near 90 mL: the weight's push (9.8 N on 8.3 cm2) holds every gas at the same pressure, about 11 kPa over the room's. So the five runs differ only in the gas.",
+			"checks": [
+				{
+					"text": "air uncapped",
+					"when": {
+						"item": "air_s",
+						"capped": false
+					}
+				},
+				{
+					"text": "carbon dioxide uncapped",
+					"when": {
+						"item": "co2",
+						"capped": false
+					}
+				},
+				{
+					"text": "hydrogen uncapped",
+					"when": {
+						"item": "h2",
+						"capped": false
+					}
+				},
+				{
+					"text": "helium uncapped",
+					"when": {
+						"item": "he",
+						"capped": false
+					}
+				},
+				{
+					"text": "unknown gas X uncapped",
+					"when": {
+						"item": "x",
+						"capped": false
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:air_s"
+				},
+				{
+					"click": "screw:air_s"
+				},
+				{
+					"click": "item:co2"
+				},
+				{
+					"click": "screw:co2"
+				},
+				{
+					"click": "item:h2"
+				},
+				{
+					"click": "screw:h2"
+				},
+				{
+					"click": "item:he"
+				},
+				{
+					"click": "screw:he"
+				},
+				{
+					"click": "item:x"
+				},
+				{
+					"click": "screw:x"
+				}
+			]
+		},
+		{
+			"title": "Watch the plungers",
+			"text": "Wait until every plunger is below 30 mL. The slowest takes a few minutes; a faster clock speed helps.",
+			"checks": [
+				{
+					"text": "air below 30 mL",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "air_s",
+							"what": "plunger_ml"
+						},
+						"compare": "below",
+						"value": 29.5
+					}
+				},
+				{
+					"text": "carbon dioxide below 30 mL",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "co2",
+							"what": "plunger_ml"
+						},
+						"compare": "below",
+						"value": 29.5
+					}
+				},
+				{
+					"text": "hydrogen below 30 mL",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "h2",
+							"what": "plunger_ml"
+						},
+						"compare": "below",
+						"value": 29.5
+					}
+				},
+				{
+					"text": "helium below 30 mL",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "he",
+							"what": "plunger_ml"
+						},
+						"compare": "below",
+						"value": 29.5
+					}
+				},
+				{
+					"text": "unknown gas X below 30 mL",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "x",
+							"what": "plunger_ml"
+						},
+						"compare": "below",
+						"value": 29.5
+					}
+				}
+			]
+		},
+		{
+			"title": "Stop the logs",
+			"text": "For each syringe: click it, click \"+ mL\", open the notebook and click \"stop\", then close the notebook. In the notebook, plot each log against time: the time from 80 to 30 mL is what each gas took to let 50 mL out. Then work out helium's time over air's yourself, compare it with Graham's sqrt(4.003 / 28.96) = 0.372, and say to yourself how far off it is and why (nothing checks this: no measurement holds helium at a pinhole).",
+			"why": "Only the stretch from 80 to 30 mL is timed: it is the same for every gas, and it leaves out the first moment after uncapping and the plunger's end.",
+			"checks": [
+				{
+					"text": "air's log stopped",
+					"when": {
+						"not": {
+							"item": "air_s",
+							"logging": "plunger_ml"
+						}
+					}
+				},
+				{
+					"text": "carbon dioxide's log stopped",
+					"when": {
+						"not": {
+							"item": "co2",
+							"logging": "plunger_ml"
+						}
+					}
+				},
+				{
+					"text": "hydrogen's log stopped",
+					"when": {
+						"not": {
+							"item": "h2",
+							"logging": "plunger_ml"
+						}
+					}
+				},
+				{
+					"text": "helium's log stopped",
+					"when": {
+						"not": {
+							"item": "he",
+							"logging": "plunger_ml"
+						}
+					}
+				},
+				{
+					"text": "unknown gas X's log stopped",
+					"when": {
+						"not": {
+							"item": "x",
+							"logging": "plunger_ml"
+						}
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:air_s"
+				},
+				{
+					"click": "record:air_s:plunger_ml"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:unlog"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "item:co2"
+				},
+				{
+					"click": "record:co2:plunger_ml"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:unlog"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "item:h2"
+				},
+				{
+					"click": "record:h2:plunger_ml"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:unlog"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "item:he"
+				},
+				{
+					"click": "record:he:plunger_ml"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:unlog"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "item:x"
+				},
+				{
+					"click": "record:x:plunger_ml"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:unlog"
+				},
+				{
+					"click": "notebook"
+				}
+			]
+		}
+	],
+	"report": [
+		{
+			"label": "hydrogen's time over air's",
+			"unit": "",
+			"truth": "sqrt(2.016 / 28.96)",
+			"answer": "(x_below(time, h2.plunger_ml, 30) - x_below(time, h2.plunger_ml, 80)) / (x_below(time, air_s.plunger_ml, 30) - x_below(time, air_s.plunger_ml, 80))",
+			"tolerance": 0.108,
+			"relative": true,
+			"why": "Your two times from 80 to 30 mL, hydrogen's over air's. Graham: sqrt(2.016 / 28.96) = 0.264. Graham's law holds only roughly at this pinhole. It is a tiny channel (0.069 mm wide, 0.10 mm long), not a hole in a plate of no thickness: part of the weight's push goes to the gas's speed, which its molar mass sets (Graham), and part to friction against the walls, which its viscosity sets. The row allows 10.8 %: Buckingham and Edwards (1920) timed their hydrogen, with 1.6 % oxygen, through this hole 7.6 % slower over air than Graham says, and a log every second can be off by 1 s in each of your two times (3.2 %).",
+			"predict": true,
+			"ideal": 0.264
+		},
+		{
+			"label": "carbon dioxide's time over air's",
+			"unit": "",
+			"truth": "sqrt(44.01 / 28.96)",
+			"answer": "(x_below(time, co2.plunger_ml, 30) - x_below(time, co2.plunger_ml, 80)) / (x_below(time, air_s.plunger_ml, 30) - x_below(time, air_s.plunger_ml, 80))",
+			"tolerance": 0.042,
+			"relative": true,
+			"why": "Carbon dioxide's time over air's. Graham: sqrt(44.01 / 28.96) = 1.23. Graham's law holds only roughly at this pinhole. It is a tiny channel (0.069 mm wide, 0.10 mm long), not a hole in a plate of no thickness: part of the weight's push goes to the gas's speed, which its molar mass sets (Graham), and part to friction against the walls, which its viscosity sets. The row allows 4.2 %: Buckingham and Edwards (1920) timed carbon dioxide through this hole 2.9 % faster over air than Graham says, and a log every second can be off by 1 s in each of your two times (1.3 %)."
+		},
+		{
+			"label": "the unknown gas's molar mass, by Graham's law",
+			"unit": "g/mol",
+			"truth": "16.04",
+			"answer": "28.96 * ((x_below(time, x.plunger_ml, 30) - x_below(time, x.plunger_ml, 80)) / (x_below(time, air_s.plunger_ml, 30) - x_below(time, air_s.plunger_ml, 80))) * ((x_below(time, x.plunger_ml, 30) - x_below(time, x.plunger_ml, 80)) / (x_below(time, air_s.plunger_ml, 30) - x_below(time, air_s.plunger_ml, 80)))",
+			"tolerance": 0.186,
+			"relative": true,
+			"why": "Graham, turned round: M = 28.96 (t_X / t_air)^2. Graham's law holds only roughly at this pinhole. It is a tiny channel (0.069 mm wide, 0.10 mm long), not a hole in a plate of no thickness: part of the weight's push goes to the gas's speed, which its molar mass sets (Graham), and part to friction against the walls, which its viscosity sets. The row allows 18.6 %: the larger of Buckingham and Edwards' departures from Graham at this hole, 7.6 %, doubled as the ratio is squared (15.2 %), and twice the 1 s log's share of your two times (3.4 %). Bunsen used the method to weigh gases."
+		},
+		{
+			"label": "the unknown gas X is",
+			"single": true,
+			"choices": [
+				{
+					"label": "methane (16 g/mol)",
+					"truth": "1"
+				},
+				{
+					"label": "helium (4 g/mol)",
+					"truth": "0"
+				},
+				{
+					"label": "nitrogen (28 g/mol)",
+					"truth": "0"
+				},
+				{
+					"label": "butane (58 g/mol)",
+					"truth": "0"
+				}
+			],
+			"why": "Of these, the molar mass from your times is nearest methane's, 16 g/mol."
+		},
+		{
+			"label": "Why does Graham's law hold only roughly at this pinhole?",
+			"single": true,
+			"choices": [
+				{
+					"label": "viscosity matters as well as molar mass: the hole is a short narrow channel",
+					"truth": "1"
+				},
+				{
+					"label": "the gases react with the plate",
+					"truth": "0"
+				},
+				{
+					"label": "the syringe leaks",
+					"truth": "0"
+				},
+				{
+					"label": "Graham's law holds exactly here",
+					"truth": "0"
+				}
+			],
+			"why": "Graham's law holds only roughly at this pinhole. It is a tiny channel (0.069 mm wide, 0.10 mm long), not a hole in a plate of no thickness: part of the weight's push goes to the gas's speed, which its molar mass sets (Graham), and part to friction against the walls, which its viscosity sets."
+		}
+	]
+}

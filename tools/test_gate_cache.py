@@ -396,6 +396,10 @@ with tempfile.TemporaryDirectory() as home:
 
 # (Stage 372) an entry over the commit gate's limit that the change reaches runs all the same, the cheapest first
 cost = {"a.1": 30.0, "b.1": 200.0, "c.1": 60.0, "d.1": 900.0}.get
+untold1299 = lambda changed, most: gate_cache.untold_chosen(["b.1", "a.1"], changed, {"a.1": 20.0, "b.1": 120.0}.get, most)
+check("untold (Stage 1299): the cheapest run within the budget, the rest left; none for a change outside the game",
+      untold1299(["native/game/src/ui.cpp"], 100.0) == (["a.1"], ["b.1"]) and untold1299(None, 300.0) == (["a.1", "b.1"], [])
+      and untold1299(["tools/x.py"], 300.0) == ([], ["b.1", "a.1"]))
 chosen, over, took = gate_cache.reached_chosen([("b.1", "k"), ("a.1", "k"), ("d.1", "k"), ("c.1", "k")], cost, 300.0)
 check("reached: the cheapest first within the budget", (chosen, over, took) == (["a.1", "c.1", "b.1"], ["d.1"], 290.0))
 check("reached: none within a budget of nothing", gate_cache.reached_chosen([("a.1", "k")], cost, 0.0)[0] == [])
@@ -428,6 +432,16 @@ check("reached: an entry that sets up or needs a fixture is not run alone",
       and gate_cache.reached_key("f.2", {}, {"FIXTURES_REQUIRED": ["demo"]}, ["/x"], "/b", None, {}, [], {}, True) is None)
 check("reached: a script entry (no binary of the tree) is not",
       gate_cache.reached_key("s.1", {}, {}, ["/usr/bin/python3"], "/b", None, {}, [], {}, True) is None)
+
+# (Stage 1299) chem_tool_play_puzzle: a script that runs the tree's own tool and names nothing it reads is told apart
+with tempfile.TemporaryDirectory() as d:
+    d = os.path.realpath(d)
+    open(os.path.join(d, "chem_tool"), "w").write("x")
+    runs1299 = ["/bin/sh", "-c", f'"{d}/chem_tool" play pour_apart']
+    check("untold: a script that runs the tree's tool with no reads: label",
+          gate_cache.reached_key("p.1", {}, {}, runs1299, d, None, {}, [], {}, True) == "")
+    check("untold: a binary's entry the impact map has no row for",
+          gate_cache.reached_key("p.2", {}, {}, [os.path.join(d, "chem_tool")], d, None, {}, [], {}, True) == "")
 
 # (Stage 346) each entry's own time limit, from its cost: written at the end of ctest's file, made again each run
 # (Stage 379) the limits' bounds as the release tree's: the sanitizers' tree runs this with GATE_LIMIT_MAX_S=7200

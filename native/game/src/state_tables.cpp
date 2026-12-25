@@ -592,6 +592,8 @@ Record<Item> make_item_record() {
 
 	// a vessel's label; a burette's stopcock and a thermometer by instruments (Stage 52)
 	f.push_back(text<Item>("label", ITEM(label)).not_digested());
+	// (Stage 1170) the player's own label
+	f.push_back(text<Item>("second_label", ITEM(second_label)).when([](const Item &x) { return !x.second_label.empty(); }).since(1170).not_digested());
 	f.push_back(num<Item>("stopcock", &Item::cap, "cap").when([](const Item &x) { return outlet_of(x) != nullptr && x.pours_into < 0 && x.cap != 0.0; }).since(52));
 	f.push_back(num<Item>("thermometer", ITEM(read_kelvin)).when([](const Item &x) { return !std::isnan(x.read_kelvin); }).since(52));
 
@@ -1517,7 +1519,7 @@ Record<SavedTrial> make_trial_record() {
 Record<SavedSupply> make_supply_record() {
 	using S = SavedSupply;
 	return Record<S>("supply", { text<S>("id", &S::id, "id").always().req(), whole<S>("copies", &S::copies, "copies").always().req(),
-		plain<S>("bench", &S::bench, "bench", schema::OBJECT).always().req() });
+		plain<S>("bench", &S::bench, "bench", schema::OBJECT).always().req(), whole<S>("stock", &S::stock, "stock").when([](const S &s) { return s.stock >= 0; }) });
 }
 
 Record<SavedTubing> make_tubing_record() {
@@ -1835,6 +1837,8 @@ Record<Lab::Impl> make_bench_record() {
 			m.limits.sensing = j == "instruments";
 			return j.is_string();
 		}).since(214));
+	// (Stage 1170, R-LESSON-2) a secret bench solved: written once it is
+	f.push_back(truth<M>("solved", LAB(secret_solved)).when([](const M &m) { return m.secret_solved; }).since(1170).not_digested());
 	f.push_back(object<M>("notebook", { list<M>("pages", LAB(notebook), page_record), list<M>("loggers", LAB(loggers), logger_record) })
 			.when([](const M &m) { return !m.notebook.empty() || !m.loggers.empty(); })
 			.since(54)
@@ -1932,7 +1936,7 @@ Record<Lab::Impl> make_bench_record() {
 		[](const M &m) {
 			std::vector<SavedSupply> out;
 			for (const M::Supply &s : m.supplies) {
-				out.push_back(SavedSupply{ s.id, s.copies, s.alone });
+				out.push_back(SavedSupply{ s.id, s.copies, s.alone, s.stock });
 			}
 			return out;
 		},
@@ -2015,6 +2019,7 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "opened", "arranged", "arranged_made" }, "the bench a lab was opened from, the commands it took before any time passed (Stage 198) and what each made (Stage 220): Lab::bench's, not state; a save holds the lab itself"));
 	f.push_back(derived<M>({ "last_taken" }, "the last copy taken out of Supplies: a command's answer to the screen, right after it"));
 	f.push_back(derived<M>({ "restored_notices", "restored_tally" }, "what a load hands on to the step after it (the notices' tally)"));
+	f.push_back(derived<M>({ "sign_quarters", "sign_now" }, "(Stage 1165) the reaction signs' last lab second of extents, summed from each step's flows: a loaded lab's from its first step"));
 	f.push_back(derived<M>({ "read_view", "speciated", "in_water", "above_of", "above_version", "above_edges", "below_of", "shaped_with", "laws_view", "laws_view_of" }, "caches of what the state implies"));
 	f.push_back(derived<M>({ "inside_made" }, "(Stage 589) each species' grains' conductivity and its emittance, from the tables: made at the walls' first need"));
 	f.push_back(derived<M>({ "stood", "spilled_ml" }, "what the tubings saw stand, and the room's spilt liquid as told: found again as a lab loads (Stage 97)"));

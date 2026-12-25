@@ -125,6 +125,10 @@ auto Lab::Impl::to_storage(Item &x) -> void {
 
 auto Lab::Impl::take(size_t s, std::string &why) -> int {
 	Supply &sup = supplies[s];
+	if (sup.stock >= 0 && sup.copies >= sup.stock) { // (Stage 1206, GAME_SPEC §13.10) the bench gave all it gives
+		why = refuse("supply_none_left", "none of \"{id}\" is left: the bench gives {n}", { { "id", sup.id }, { "n", std::to_string(sup.stock) } });
+		return -1;
+	}
 	if (!boundary(why)) {
 		return -1;
 	}
@@ -520,6 +524,22 @@ auto Lab::Impl::goal_met(const Goal &g) const -> bool {
 	}
 	// (Stage 1169) held this long without a break, on the lab's clock (the clock's speed does not change it)
 	return g.for_s <= 0.0 || (g.since >= 0 && static_cast<double>(world().ticks() - g.since) >= g.for_s * TICKS_PER_SECOND - 0.5);
+}
+
+// (Stage 1170, GAME_SPEC §13, R-LESSON-2) a secret bench is opened once it has game goals and every one is met: a
+// latch, never shut again
+auto Lab::Impl::open_if_solved() -> void {
+	if (!secret_now()) {
+		return;
+	}
+	bool any = false;
+	for (const Goal &g : goals) {
+		if (g.game && !goal_met(g)) {
+			return;
+		}
+		any = any || g.game;
+	}
+	secret_solved = any;
 }
 
 // (Stage 1227, GAME_SPEC §13.5 "A goal's progress") a term's way from where it was first read to what it compares with:

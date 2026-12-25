@@ -1,6 +1,6 @@
 {
 	"format": "chem-flame/1",
-	"note": "Flame emission (GAME_SPEC §12, Stage 82): each element's neutral atom's lines in the visible, [air wavelength nm, A_ki 1/s, g_k, E_k cm-1] (Stage 520: the National Bureau of Standards' own printed tables; lithium's whole multiplets, a multiplet a row); a line's light from a flame at temperature T is proportional to g_k A_ki exp(-hc E_k / kT) h nu (Boltzmann's populations; the partition function the element's own, so only relative within an element). And each molecular emitter's bands, [nm, relative intensity], each emitter's strongest 100 (Meyerriecks and Kosanke, J. Pyrotechnics 18 (2003), Table 2: salt solutions sprayed into a propane flame). docs/DATA_SOURCES.md, 'Flame emission (Stage 82)'.",
+	"note": "Flame emission (GAME_SPEC \u00a712, Stage 82): each element's neutral atom's lines in the visible, [air wavelength nm, A_ki 1/s, g_k, E_k cm-1] (Stage 520: the National Bureau of Standards' own printed tables; lithium's whole multiplets, a multiplet a row); a line's light from a flame at temperature T is proportional to g_k A_ki exp(-hc E_k / kT) h nu (Boltzmann's populations; the partition function the element's own, so only relative within an element). And each molecular emitter's bands, [nm, relative intensity], each emitter's strongest 100 (Meyerriecks and Kosanke, J. Pyrotechnics 18 (2003), Table 2: salt solutions sprayed into a propane flame). docs/DATA_SOURCES.md, 'Flame emission (Stage 82)'.",
 	"lines": {
 		"Na": [
 			[
@@ -549,11 +549,106 @@
 				552,
 				4
 			]
+		],
+		"CaCl": [
+			[
+				581,
+				3
+			],
+			[
+				593,
+				45
+			],
+			[
+				605,
+				11
+			],
+			[
+				608,
+				14
+			],
+			[
+				619,
+				99
+			],
+			[
+				621,
+				100
+			],
+			[
+				633,
+				9
+			],
+			[
+				635,
+				8
+			]
+		],
+		"SrCl": [
+			[
+				624,
+				11
+			],
+			[
+				636,
+				55
+			],
+			[
+				648,
+				21
+			],
+			[
+				661,
+				90
+			],
+			[
+				674,
+				100
+			],
+			[
+				687,
+				11
+			],
+			[
+				700,
+				1
+			]
+		],
+		"BaCl": [
+			[
+				507,
+				8
+			],
+			[
+				514,
+				100
+			],
+			[
+				517,
+				21
+			],
+			[
+				521,
+				14
+			],
+			[
+				524,
+				99
+			],
+			[
+				532,
+				34
+			]
 		]
 	},
 	"model": {
-		"note": "How the flame's light is made of what is in it (Stage 82). Calibrated, not measured, but where stated: per_mol, the light of a mole of sodium in the flame at its 1927 C (the lab burner's) as the sum of its lines, in multiples of the room's light at 560 nm times nanometres, per pixel of path (a drop of 0.1 M, 2 umol, then far outshines the flame's own blue, as a sodium flame does); every element's atoms by the same Boltzmann sum over their lines (g_k A_ki exp(-hc E_k/kT) / lambda over the ground level's g, the partition function taken as it: measured lines, an approximated partition); band_light, each molecule's bands' light against sodium's atoms at the burner's temperature (the alkaline earths' and copper's flames are their monohydroxides' colours: Gaydon, Meyerriecks and Kosanke; calcium's and barium's 0.9 and 0.8 of their light there, strontium's 0.97 (its atoms mostly bound as SrOH: its 460.7 nm line a trace, its flame crimson), copper's half sodium's: its atoms are barely excited at 2200 K, its green its CuOH's), each band's light at another temperature by Boltzmann's factor for its photon; band_fwhm_nm, a band's width (their spectra's, a few nm); fade_s, how long a drop's metal lasts in the flame (the 1/e time of a loop's few seconds); drop_ml, what a loop carries. let_out (Stage 498), lines of an element whose stronger ones the flame takes back on their way out (a resonance line's light is absorbed by its own atoms): the light of `lines_nm` against that of the line at `against_nm`, as it was measured in a flame at `kelvin`. chloride_of (Stage 498), a metal's chloride beside its hydroxide: `light`, its bands' against the hydroxide's where the flame holds `at_umol` of chloride, and in proportion to it.",
-		"per_mol": 120000000.0,
+		"note": "How the flame's light is made of what is in it (Stage 82). Calibrated, not measured, but where stated. (Stage 1222) A line's light at the flame's middle is Planck's law at the flame's temperature times its equivalent width (a Doppler line's curve of growth at its depth there), against the room's white (D65 at the lab's 100 cd/m2): no factor set by eye. feed, a flame photometer's (Jenway PFP7's manual: uptake 2 to 6 mL/min, air 6 L/min; Harvey: as much as 95 % of a nebulised solution never reaches the flame): the free atoms the measured colour's depth asks for, against the feed's, are told (a check, not a factor). Every element's atoms by the same Boltzmann sum over their lines (g_k A_ki exp(-hc E_k/kT) / lambda over the ground level's g, the partition function taken as it: measured lines, an approximated partition); band_light, each molecule's bands' light against sodium's atoms at the burner's temperature, a loop's drop of 0.1 M in the flame (the alkaline earths' and copper's flames are their monohydroxides' colours: Gaydon, Meyerriecks and Kosanke; copper's atoms are barely excited at 2200 K, its green its CuOH's), each band's light at another temperature by Boltzmann's factor for its photon; fade_s, how long a drop's metal lasts in the flame (the 1/e time of a loop's few seconds, an estimate: data/simplifications.json); drop_ml, what a loop carries (Stage 1222: a 4 mm loop's 10 uL, Leica's; Albers and Fletcher's calibrated loops). (Stage 1195) A molecule's bands are its measured spectrum read at its peaks: straight between two peaks of one molecule within band_gap_nm of each other, falling to nought band_edge_nm past a peak with none so near (each peak's light the area of its own hat: Meyerriecks and Kosanke's Table 2 so read gives their Table 3's colours). taken_back: every line's light is taken back by its own atoms on its way out of the flame (its curve of growth: what leaves is the thin light times W(tau)/tau; Stage 1222: a Voigt line's, its damping `damping`, van Trigt, Hollander and Alkemade's measured a' at a temperature, as T to `power`, an element unmeasured `else`'s), tau at its centre 0.02654 f N over sqrt(pi) its Doppler width, N (Stage 1222) a photometer's feed (`feed`) of a `molar` solution through the bench burner's bore, all free and neutral (Stage 1195's fit to potassium's colour gone); a loop's drop is the feed's column; sodium's D lines so taken back at a drop are the unit of brightness; mass, each atom's (g/mol). chloride, a metal's chloride beside its hydroxide (`bands`: each metal's chloride's): where the flame holds `at_umol` of chloride, its chloride's strongest band's peak `peak` of its hydroxide's (copper's, measured; the others' taken as copper's), and in proportion to the chloride, the metal's band light in all kept.",
+		"feed": {
+			"uptake_ml_min": 4.0,
+			"reaching": 0.05,
+			"air_l_min": 6.0,
+			"room_k": 293.15
+		},
 		"ground_g": {
 			"Na": 2,
 			"K": 2,
@@ -569,17 +664,56 @@
 			"Ba": "BaOH",
 			"Cu": "CuOH"
 		},
-		"band_fwhm_nm": 4.0,
+		"band_edge_nm": 4.0,
+		"band_gap_nm": 60.0,
 		"fade_s": 3.0,
-		"drop_ml": 0.02,
+		"drop_ml": 0.01,
 		"band_light": {
 			"Ca": 0.56,
 			"Sr": 6.2,
 			"Ba": 4.3,
 			"Cu": 0.5
 		},
-		"let_out": {"K": {"lines_nm": [404.415, 404.721], "against_nm": 766.491, "ratio": 0.000186, "kelvin": 2173.15}},
-		"chloride_of": {"Cu": {"band": "CuCl", "light": 0.457, "at_umol": 8.0}}
+		"taken_back": {
+			"molar": 0.1
+		},
+		"damping": {
+			"measured": {
+				"Na": {
+					"a": 0.41,
+					"kelvin": 2389.15
+				},
+				"K": {
+					"a": 0.78,
+					"kelvin": 1964.15
+				},
+				"Li": {
+					"a": 0.29,
+					"kelvin": 1964.15
+				}
+			},
+			"power": -1.2,
+			"else": "Na"
+		},
+		"mass": {
+			"Na": 22.99,
+			"K": 39.098,
+			"Li": 6.94,
+			"Ca": 40.078,
+			"Sr": 87.62,
+			"Ba": 137.33,
+			"Cu": 63.546
+		},
+		"chloride": {
+			"peak": 0.25,
+			"at_umol": 4.0,
+			"bands": {
+				"Cu": "CuCl",
+				"Ca": "CaCl",
+				"Sr": "SrCl",
+				"Ba": "BaCl"
+			}
+		}
 	},
 	"bunsen": {
 		"note": "(Stage 514) a gas burner that burns its gas (GAME_SPEC \u00a77, A gas burner's flame; \u00a713, The Bunsen burner): its gas and its primary air the flame's field's (`field` `bunsen`), its gas burned as it comes. What its burnt gas carries is its methane's heat over its adiabatic rise from 25 C (`field` `fuels` `methane` `adiabatic_k`), W/K; what stands over it takes a share 1 - exp(-UA / C) of it, UA Sibulkin's stagnation-point coefficient (`spirit` `sibulkin`) times `over_laminar`, at the burnt gas's speed (its mixture's at the bore, and buoyancy's over the gap `gap_mm`) and breadth, falling along its outside as (1 + s / D)^-`fall`. Its zone: `zone_mol` of the room's air, what stands in its flame (its heat capacity alone matters, and only to how fast it lights); its main: `main_mol` of methane",
@@ -594,78 +728,562 @@
 		"zone_mol": 0.001,
 		"main_mol": 1000
 	},
-	"spirit": {"note": "(Stage 124) a spirit burner (GAME_SPEC §7, Burning in a flame; §13, The spirit burner): its bottle drains into its wick's top at Spalding's burning rate, m = 4 pi r (k/cp) ln(1 + B), r the wick's, while its flame is lit (its zone above the fuel's autoignition temperature); the flame's heat boils it there (wick_w_k), its vapour passing into the zone, a cell of the flame's gases open to the room's air, which it draws by diffusion (air_exchange_m: area over length); the vapour burns there by the gas law; the plume carries its heat into the room's air as the air it entrains would, plume_mol_s of it at air's heat capacity; a share of what it burns radiated away; a vessel over it heated as by a gas burner's flame (Stage 1096; `bunsen`): its fuel's vapour burnt, its burnt gas's heat over its adiabatic rise (`field` `fuels`), its speed and breadth from the wick and the bench's gap (`field` `spirit` `bench_gap_mm`), the floor and walls it washes taking 1 - exp(-UA / C) of it, UA Sibulkin's stagnation-point coefficient (`sibulkin`) times `bunsen`'s `over_laminar`, falling by its `fall`; its plume carries that much less. A match: its power into the zone for its seconds",
-		"b_number": 3.25, "film_k_over_cp_kg_m_s": 5.52e-5, "wick_radius_mm": 3.0, "autoignition_c": 363, "radiant_fraction": 0.22,
-		"zone_ml": 100.0, "wick_ml": 0.1, "wick_w_k": 0.01, "plume_mol_s": 0.000918, "air_exchange_m": 1.0, "bottle_ml": 60.0, "glass_g": 80.0,
-		"sibulkin": 0.763, "match_w": 50.0, "match_s": 1.0,
-		"wick_mm": 4.5, "wick_least_mm": 1.0, "wick_most_mm": 9.0,
-		"fuels": {"note": "(Stage 587) its other fuels: each its transfer number, its film, its autoignition, its radiant share and the air its plume takes; the rest its make's",
-			"methanol": {"b_number": 2.775, "film_k_over_cp_kg_m_s": 5.52e-5, "autoignition_c": 464, "radiant_fraction": 0.22, "plume_mol_s": 0.000579},
-			"isopropanol": {"b_number": 3.782, "film_k_over_cp_kg_m_s": 5.52e-5, "autoignition_c": 399, "radiant_fraction": 0.22, "plume_mol_s": 0.00116}}},
-	"cartridge": {"note": "(Stage 565) a cartridge burner (GAME_SPEC §7, A gas burner's flame; §13, The cartridge burner): its gas a liquid fuel's vapour (field \"cartridge\": its make's fuel, bore, gas wide open, least and primary air) from a rigid can of `can_ml` holding `fuel_g` of it and its vapour over it; its gas flows as a jet's, as the square root of its can's pressure over the room's, `gas_ml_min` at `rated_kpa` over it (its fuel's vapour pressure at `rated_c`, less one atmosphere); what boils its liquid is its can's heat, which the room's air gives back through `can_w_k`: so it cools and its flame weakens, and its flame goes out as it empties",
-		"can_ml": 450.0, "fuel_g": 190.0, "rated_c": 20.0, "rated_kpa": 106.2, "can_w_k": 0.3},
-	"meker": {"note": "(Stage 595) a Meker burner (GAME_SPEC §7, A gas burner's flame; §13, The Meker burner): a Bunsen's valve and air on the bench's gas main, its mouth a head of a grid of square holes (field \"meker\": a hole's width as its bore, its gas, its air; \"grid\": its head and the holes' pitch), over each hole a small premixed cone of all the air it needs; `gas_ml_min` of methane wide open, through every hole together. A flame passes down no hole narrower than its gas's quenching distance, the narrowest slit it passes (`quenching_mm`, its gas's stoichiometric mixture's): a grid's holes narrower than that, its flame cannot strike back through them; they light one another, so it holds over its head as one mouth, the head its bore",
-		"gas_ml_min": 2000, "quenching_mm": 2.54},
-	"safety": {"note": "(Stage 608) a gas burner's flame-failure device (GAME_SPEC §7, A flame's limits; §13, The safety burner): a thermocouple's tip in its flame's foot, its gas through a valve a spring shuts and a magnet holds open while the tip is hot. Its button pushes the valve open; held, its gas flows and is lit; once its tip is past `engage_f` (degrees F: the temperatures at which a heater's rod-and-tube thermocouple's valve engaged, their mean) its magnet holds it open; let go of its button before that, it shuts. Its flame out, its tip cools; under `drop_f` its magnet lets go and its gas is shut. Its tip a cap of Inconel 600 (`density`, `cp`, `k`), `diameter_mm` across, `length_mm` of it in the flame, its wall `wall_mm` thick, `to_base_mm` from its tip to where its tube is at the room's temperature; it takes heat from the gas it stands in by convection (a cylinder in that gas's stream, Churchill and Bernstein's; in still air, Churchill and Chu's; the two combined as their cubes), gives it to the room by its radiation (`emissivity`) and down its tube by conduction",
-		"engage_f": [300, 525], "drop_f": 250,
-		"diameter_mm": 6, "length_mm": 10, "wall_mm": 0.5, "to_base_mm": 25, "emissivity": 0.8,
-		"density": 8470, "cp": 444, "k": 14.9},
-	"field": {"note": "(Stage 313) A flame's fields (GAME_SPEC §12.5, A flame's fields): its shape solved ahead of time (lab/flame_field.hpp, chem_flamegen) as an axisymmetric buoyant jet at low Mach number on a grid of `cells` a bore's radius, `across` radii wide, twice Roper's height of its stream high (at least `least_high` radii, at most `most_high`); its gas a mixture fraction with Burke and Schumann's temperature (the corner smoothed by `corner` of its rise), its density the ideal gas's at that temperature and the mixture's molar mass; air's viscosity at the room (`air`) and its fuel's diffusivity in air, both as T^exponent (rho D as T^0.7); a step `courant` cells of its fastest flow; a `coflow` of air under it; the expansion left off in its top `sponge` share; settled for `settle_s`, then averaged for `average_s`. Its mantle's light where its mixture is stoichiometric, exp(-(ln phi / sheet)^2), times its scalar dissipation 2 D |grad Z|^2 (what burns there); (Stage 535) its soot (`soot`) formed at no more than its fuel's `soot_kg_m3_s` times the fuel's share of its stream (none where its stream is premixed under its rich limit), by its mixture (`form_phi`: the multiples of the stoichiometric where it is nought, most and nought) and its temperature (`form_k`), over 1 + (its scalar dissipation / `strain_per_s`)^2, none beside the burner's rim; burnt at `burn_kg_m3_s` by `burn_phi`, times `burn_per_k` a kelvin past `burn_from_k`; its temperature a methane flame's measured one by its mixture (`state`); its light its density times its mass fraction times Planck's ratio at 600 nm against 2000 K. `soot_checks`: NIST's steady methane flames, solved with the rungs, their flicker damped (the speeds drawn at `damp_per_s` to their mean over 1 / `mean_per_s`). A Bunsen: methane at `gas_ml_min` wide open, `least` of it at its least, its primary air `primary_air` of the stoichiometric times its valve, through a bore of `bore_mm`; open past the rich limit its premixed inner cone burns its stream to products at once (Burke and Schumann's rich branch), the cone a shell `cone_mm` thick where Poiseuille's profile's speed normal to it is the flame's speed, its light by that speed, ramped to nothing over `cone_fade` of phi short of the rich limit. A spirit burner: its wick's vapour at its boiling point at the share of its wick's rate. Drawn: `drawn` of its size, each channel by its emitter (`emitters`; its soot's by heat, Kirchhoff's; (Stage 498) its inner cone between `inner` and `inner_rich` by its mixture's C2* to CH* (`c2_ch`: the two's bands by phi, the last the rich emitter's), its mantle between a diffusion flame's and a premixed cone's by the cone's light), its light calibrated to Stage 82's cone (its light `was` from the one emitter to the other; `match`: the cone's radius and height, a Bunsen's growing by `height_open_mm` to its valve wide open, 12 and 12 + 30 valve px at 11.75 px/cm; a spirit burner's 7 and 34): its brightest line of sight as bright as the cone's (across its base) at the ladder's `reference` (a Bunsen's inner cone `inner_light` of that), its soot's `soot_light` times the cone's at its sootiest (a Bunsen's at `soot_at`; a spirit's `soot_share` of its light), its hot gas's long-wave the cone's. (Stage 314) Its cycle: its fields kept every 2 ms of its average, each frame's phase its share of the way between its light's rises through its mean, its first harmonics over its mean kept; (Stage 488) drawn puffing where its first three hold `cycle_held` of its fluctuation or more (less: drawn still), each burner at the mean of its puffing rungs' frequencies to a 64th of a hertz (none: `puff_hz_sqrt_m` over the square root of its bore (m), Cetegen and Ahmed's; a steam cloud's puffs too). (Stage 648) What stands over it on the bench: a vessel over a burner stands on a tripod's wire gauze, a crucible in its pipeclay triangle, either's bottom `bench_gap_mm` over the burner's mouth (the screen's: a vessel over a burner 94 px over the bench, a gas burner 26 px high, a spirit burner's wick 38 px, at 11.75 px a centimetre). Each rung whose free box reaches that gap is solved again under each (`bench`): a body as drawn (data/glassware.json's, held to it by a test), as wide as its bottom (`bottom_mm`: a 250 mL beaker's on the gauze, ISO 3819; the crucible's base) at the gap, as wide as its rim (`rim_mm`, none: its bottom's) `height_mm` over it, open air over its rim, its faces holding no speed, its light faded to nothing within half of methane in air's quenching distance between parallel plates of it (`quench_mm`: the gap two walls quench, so one wall's layer half of it); beside the beaker the gauze (`wire_gauze`: a laboratory gauze of 10 mesh, 24 SWG iron wire), the pressure it takes K = (1 - a^2) / a^2 (`law`: A Re^-P + B) of half the gas's density times its speed squared, a its open area ((M - b) / M)^2 and Re its wire's Reynolds number (Azizi 2019, eq. 12), the flame's light faded within the quench layer of it on both sides. Its domain open at its top, `above_mm` over the bottom (its free box's top at most, `over` bore radii at least; (inbox question 116) a rung whose box reaches that top solved again with it a quarter over its free box's top), as wide as `floor_across` radii (`side` radii past a crucible's side). A rung whose free box is short of the gap: its free rung. (Stage 320's floors at four shares of the free box's height, retired: nothing on the bench stood at another gap.)",
-		"cells": 6, "across": 5, "least_high": 16, "most_high": 48, "corner": 0.01, "coflow_m_s": 0.02, "sponge": 0.2, "settle_s": 0.8, "average_s": 1.0,
-		"puff_hz_sqrt_m": 1.5, "cycle_held": 0.4, "floor_across": 16, "quench_mm": 1.9,
-		"bench": {"gauze": {"bottom_mm": 70, "height_mm": 95, "gauze": true}, "crucible": {"bottom_mm": 30, "rim_mm": 50, "height_mm": 31}, "wire_gauze": {"mesh_mm": 2.54, "wire_mm": 0.559, "law": [10.76, 0.8213, 0.4537]}, "above_mm": 60, "side": 8, "over": 6, "tip_mm": 10},
-		"checks": [{"bore_mm": 3.3, "mg_s": 1.0}, {"bore_mm": 3.3, "mg_s": 3.0}],
-		"air": {"kelvin": 300, "molar_mass": 28.97, "oxygen": 0.233, "nu_m2_s": 1.6e-5, "exponent": 1.7}, "courant": 1.5,
+	"spirit": {
+		"note": "(Stage 124) a spirit burner (GAME_SPEC \u00a77, Burning in a flame; \u00a713, The spirit burner): its bottle drains into its wick's top at Spalding's burning rate, m = 4 pi r (k/cp) ln(1 + B), r the wick's, while its flame is lit (its zone above the fuel's autoignition temperature); the flame's heat boils it there (wick_w_k), its vapour passing into the zone, a cell of the flame's gases open to the room's air, which it draws by diffusion (air_exchange_m: area over length); the vapour burns there by the gas law; the plume carries its heat into the room's air as the air it entrains would, plume_mol_s of it at air's heat capacity; a share of what it burns radiated away; a vessel over it heated as by a gas burner's flame (Stage 1096; `bunsen`): its fuel's vapour burnt, its burnt gas's heat over its adiabatic rise (`field` `fuels`), its speed and breadth from the wick and the bench's gap (`field` `spirit` `bench_gap_mm`), the floor and walls it washes taking 1 - exp(-UA / C) of it, UA Sibulkin's stagnation-point coefficient (`sibulkin`) times `bunsen`'s `over_laminar`, falling by its `fall`; its plume carries that much less. A match: its power into the zone for its seconds",
+		"b_number": 3.25,
+		"film_k_over_cp_kg_m_s": 5.52e-05,
+		"wick_radius_mm": 3.0,
+		"autoignition_c": 363,
+		"radiant_fraction": 0.22,
+		"zone_ml": 100.0,
+		"wick_ml": 0.1,
+		"wick_w_k": 0.01,
+		"plume_mol_s": 0.000918,
+		"air_exchange_m": 1.0,
+		"bottle_ml": 60.0,
+		"glass_g": 80.0,
+		"sibulkin": 0.763,
+		"match_w": 50.0,
+		"match_s": 1.0,
+		"wick_mm": 4.5,
+		"wick_least_mm": 1.0,
+		"wick_most_mm": 9.0,
+		"fuels": {
+			"note": "(Stage 587) its other fuels: each its transfer number, its film, its autoignition, its radiant share and the air its plume takes; the rest its make's",
+			"methanol": {
+				"b_number": 2.775,
+				"film_k_over_cp_kg_m_s": 5.52e-05,
+				"autoignition_c": 464,
+				"radiant_fraction": 0.22,
+				"plume_mol_s": 0.000579
+			},
+			"isopropanol": {
+				"b_number": 3.782,
+				"film_k_over_cp_kg_m_s": 5.52e-05,
+				"autoignition_c": 399,
+				"radiant_fraction": 0.22,
+				"plume_mol_s": 0.00116
+			}
+		}
+	},
+	"cartridge": {
+		"note": "(Stage 565) a cartridge burner (GAME_SPEC \u00a77, A gas burner's flame; \u00a713, The cartridge burner): its gas a liquid fuel's vapour (field \"cartridge\": its make's fuel, bore, gas wide open, least and primary air) from a rigid can of `can_ml` holding `fuel_g` of it and its vapour over it; its gas flows as a jet's, as the square root of its can's pressure over the room's, `gas_ml_min` at `rated_kpa` over it (its fuel's vapour pressure at `rated_c`, less one atmosphere); what boils its liquid is its can's heat, which the room's air gives back through `can_w_k`: so it cools and its flame weakens, and its flame goes out as it empties",
+		"can_ml": 450.0,
+		"fuel_g": 190.0,
+		"rated_c": 20.0,
+		"rated_kpa": 106.2,
+		"can_w_k": 0.3
+	},
+	"meker": {
+		"note": "(Stage 595) a Meker burner (GAME_SPEC \u00a77, A gas burner's flame; \u00a713, The Meker burner): a Bunsen's valve and air on the bench's gas main, its mouth a head of a grid of square holes (field \"meker\": a hole's width as its bore, its gas, its air; \"grid\": its head and the holes' pitch), over each hole a small premixed cone of all the air it needs; `gas_ml_min` of methane wide open, through every hole together. A flame passes down no hole narrower than its gas's quenching distance, the narrowest slit it passes (`quenching_mm`, its gas's stoichiometric mixture's): a grid's holes narrower than that, its flame cannot strike back through them; they light one another, so it holds over its head as one mouth, the head its bore",
+		"gas_ml_min": 2000,
+		"quenching_mm": 2.54
+	},
+	"safety": {
+		"note": "(Stage 608) a gas burner's flame-failure device (GAME_SPEC \u00a77, A flame's limits; \u00a713, The safety burner): a thermocouple's tip in its flame's foot, its gas through a valve a spring shuts and a magnet holds open while the tip is hot. Its button pushes the valve open; held, its gas flows and is lit; once its tip is past `engage_f` (degrees F: the temperatures at which a heater's rod-and-tube thermocouple's valve engaged, their mean) its magnet holds it open; let go of its button before that, it shuts. Its flame out, its tip cools; under `drop_f` its magnet lets go and its gas is shut. Its tip a cap of Inconel 600 (`density`, `cp`, `k`), `diameter_mm` across, `length_mm` of it in the flame, its wall `wall_mm` thick, `to_base_mm` from its tip to where its tube is at the room's temperature; it takes heat from the gas it stands in by convection (a cylinder in that gas's stream, Churchill and Bernstein's; in still air, Churchill and Chu's; the two combined as their cubes), gives it to the room by its radiation (`emissivity`) and down its tube by conduction",
+		"engage_f": [
+			300,
+			525
+		],
+		"drop_f": 250,
+		"diameter_mm": 6,
+		"length_mm": 10,
+		"wall_mm": 0.5,
+		"to_base_mm": 25,
+		"emissivity": 0.8,
+		"density": 8470,
+		"cp": 444,
+		"k": 14.9
+	},
+	"field": {
+		"note": "(Stage 313) A flame's fields (GAME_SPEC \u00a712.5, A flame's fields): its shape solved ahead of time (lab/flame_field.hpp, chem_flamegen) as an axisymmetric buoyant jet at low Mach number on a grid of `cells` a bore's radius, `across` radii wide, twice Roper's height of its stream high (at least `least_high` radii, at most `most_high`); its gas a mixture fraction with Burke and Schumann's temperature (the corner smoothed by `corner` of its rise), its density the ideal gas's at that temperature and the mixture's molar mass; air's viscosity at the room (`air`) and its fuel's diffusivity in air, both as T^exponent (rho D as T^0.7); a step `courant` cells of its fastest flow; a `coflow` of air under it; the expansion left off in its top `sponge` share; settled for `settle_s`, then averaged for `average_s`. Its mantle's light where its mixture is stoichiometric, exp(-(ln phi / sheet)^2), times its scalar dissipation 2 D |grad Z|^2 (what burns there); (Stage 535) its soot (`soot`) formed at no more than its fuel's `soot_kg_m3_s` times the fuel's share of its stream (none where its stream is premixed under its rich limit), by its mixture (`form_phi`: the multiples of the stoichiometric where it is nought, most and nought) and its temperature (`form_k`), over 1 + (its scalar dissipation / `strain_per_s`)^2, none beside the burner's rim; burnt at `burn_kg_m3_s` by `burn_phi`, times `burn_per_k` a kelvin past `burn_from_k`; its temperature a methane flame's measured one by its mixture (`state`); its light its density times its mass fraction times Planck's ratio at 600 nm against 2000 K. `soot_checks`: NIST's steady methane flames, solved with the rungs, their flicker damped (the speeds drawn at `damp_per_s` to their mean over 1 / `mean_per_s`). A Bunsen: methane at `gas_ml_min` wide open, `least` of it at its least, its primary air `primary_air` of the stoichiometric times its valve, through a bore of `bore_mm`; open past the rich limit its premixed inner cone burns its stream to products at once (Burke and Schumann's rich branch), the cone a shell `cone_mm` thick where Poiseuille's profile's speed normal to it is the flame's speed, its light by that speed, ramped to nothing over `cone_fade` of phi short of the rich limit. A spirit burner: its wick's vapour at its boiling point at the share of its wick's rate. Drawn: `drawn` of its size, each channel by its emitter (`emitters`; its soot's by heat, Kirchhoff's; (Stage 498) its inner cone between `inner` and `inner_rich` by its mixture's C2* to CH* (`c2_ch`: the two's bands by phi, the last the rich emitter's), its mantle between a diffusion flame's and a premixed cone's by the cone's light), its light calibrated to Stage 82's cone (its light `was` from the one emitter to the other; `match`: the cone's radius and height, a Bunsen's growing by `height_open_mm` to its valve wide open, 12 and 12 + 30 valve px at 11.75 px/cm; a spirit burner's 7 and 34): its brightest line of sight as bright as the cone's (across its base) at the ladder's `reference` (a Bunsen's inner cone `inner_light` of that), its soot's `soot_light` times the cone's at its sootiest (a Bunsen's at `soot_at`; a spirit's `soot_share` of its light), its hot gas's long-wave the cone's. (Stage 314) Its cycle: its fields kept every 2 ms of its average, each frame's phase its share of the way between its light's rises through its mean, its first harmonics over its mean kept; (Stage 488) drawn puffing where its first three hold `cycle_held` of its fluctuation or more (less: drawn still), each burner at the mean of its puffing rungs' frequencies to a 64th of a hertz (none: `puff_hz_sqrt_m` over the square root of its bore (m), Cetegen and Ahmed's; a steam cloud's puffs too). (Stage 648) What stands over it on the bench: a vessel over a burner stands on a tripod's wire gauze, a crucible in its pipeclay triangle, either's bottom `bench_gap_mm` over the burner's mouth (the screen's: a vessel over a burner 94 px over the bench, a gas burner 26 px high, a spirit burner's wick 38 px, at 11.75 px a centimetre). Each rung whose free box reaches that gap is solved again under each (`bench`): a body as drawn (data/glassware.json's, held to it by a test), as wide as its bottom (`bottom_mm`: a 250 mL beaker's on the gauze, ISO 3819; the crucible's base) at the gap, as wide as its rim (`rim_mm`, none: its bottom's) `height_mm` over it, open air over its rim, its faces holding no speed, its light faded to nothing within half of methane in air's quenching distance between parallel plates of it (`quench_mm`: the gap two walls quench, so one wall's layer half of it); beside the beaker the gauze (`wire_gauze`: a laboratory gauze of 10 mesh, 24 SWG iron wire), the pressure it takes K = (1 - a^2) / a^2 (`law`: A Re^-P + B) of half the gas's density times its speed squared, a its open area ((M - b) / M)^2 and Re its wire's Reynolds number (Azizi 2019, eq. 12), the flame's light faded within the quench layer of it on both sides. Its domain open at its top, `above_mm` over the bottom (its free box's top at most, `over` bore radii at least; (inbox question 116) a rung whose box reaches that top solved again with it a quarter over its free box's top), as wide as `floor_across` radii (`side` radii past a crucible's side). A rung whose free box is short of the gap: its free rung. (Stage 320's floors at four shares of the free box's height, retired: nothing on the bench stood at another gap.)",
+		"cells": 6,
+		"across": 5,
+		"least_high": 16,
+		"most_high": 48,
+		"corner": 0.01,
+		"coflow_m_s": 0.02,
+		"sponge": 0.2,
+		"settle_s": 0.8,
+		"average_s": 1.0,
+		"puff_hz_sqrt_m": 1.5,
+		"cycle_held": 0.4,
+		"floor_across": 16,
+		"quench_mm": 1.9,
+		"bench": {
+			"gauze": {
+				"bottom_mm": 70,
+				"height_mm": 95,
+				"gauze": true
+			},
+			"crucible": {
+				"bottom_mm": 30,
+				"rim_mm": 50,
+				"height_mm": 31
+			},
+			"wire_gauze": {
+				"mesh_mm": 2.54,
+				"wire_mm": 0.559,
+				"law": [
+					10.76,
+					0.8213,
+					0.4537
+				]
+			},
+			"above_mm": 60,
+			"side": 8,
+			"over": 6,
+			"tip_mm": 10
+		},
+		"checks": [
+			{
+				"bore_mm": 3.3,
+				"mg_s": 1.0
+			},
+			{
+				"bore_mm": 3.3,
+				"mg_s": 3.0
+			}
+		],
+		"air": {
+			"kelvin": 300,
+			"molar_mass": 28.97,
+			"oxygen": 0.233,
+			"nu_m2_s": 1.6e-05,
+			"exponent": 1.7
+		},
+		"courant": 1.5,
 		"sheet": 0.25,
 		"soot": {
-			"form_phi": [1.05, 1.77, 2.15],
-			"form_k": [1375, 1625, 1825],
+			"form_phi": [
+				1.05,
+				1.77,
+				2.15
+			],
+			"form_k": [
+				1375,
+				1625,
+				1825
+			],
 			"burn_kg_m3_s": 0.85,
-			"burn_phi": [0.56, 0.84, 1.05],
+			"burn_phi": [
+				0.56,
+				0.84,
+				1.05
+			],
 			"burn_from_k": 1375,
 			"burn_per_k": 0.006,
 			"strain_per_s": 0.8,
 			"density_kg_m3": 1800,
 			"state": {
-				"phi": [0.142, 0.176, 0.229, 0.276, 0.316, 0.369, 0.444, 0.498, 0.564, 0.636, 0.72, 0.807, 0.873, 0.955, 1.06, 1.189, 1.302, 1.476, 1.62, 1.755, 1.945, 2.164, 2.364, 2.673, 2.982, 3.364],
-				"kelvin": [799, 930, 1043, 1144, 1259, 1414, 1498, 1655, 1793, 1886, 1961, 2046, 2076, 2047, 2004, 1913, 1852, 1804, 1730, 1683, 1627, 1579, 1535, 1490, 1446, 1407]
+				"phi": [
+					0.142,
+					0.176,
+					0.229,
+					0.276,
+					0.316,
+					0.369,
+					0.444,
+					0.498,
+					0.564,
+					0.636,
+					0.72,
+					0.807,
+					0.873,
+					0.955,
+					1.06,
+					1.189,
+					1.302,
+					1.476,
+					1.62,
+					1.755,
+					1.945,
+					2.164,
+					2.364,
+					2.673,
+					2.982,
+					3.364
+				],
+				"kelvin": [
+					799,
+					930,
+					1043,
+					1144,
+					1259,
+					1414,
+					1498,
+					1655,
+					1793,
+					1886,
+					1961,
+					2046,
+					2076,
+					2047,
+					2004,
+					1913,
+					1852,
+					1804,
+					1730,
+					1683,
+					1627,
+					1579,
+					1535,
+					1490,
+					1446,
+					1407
+				]
 			}
 		},
 		"soot_checks": {
 			"bore_mm": 11.1,
 			"damp_per_s": 30,
 			"mean_per_s": 12,
-			"flames": [{ "ml_s": 3.87, "coflow_m_s": 0.079 }, { "ml_s": 7.53, "coflow_m_s": 0.079 }, { "ml_s": 9.78, "coflow_m_s": 0.146 }]
+			"flames": [
+				{
+					"ml_s": 3.87,
+					"coflow_m_s": 0.079
+				},
+				{
+					"ml_s": 7.53,
+					"coflow_m_s": 0.079
+				},
+				{
+					"ml_s": 9.78,
+					"coflow_m_s": 0.146
+				}
+			]
 		},
 		"fuels": {
-			"methane": {"molar_mass": 16.04, "diffusivity_m2_s": 2.2e-5, "oxygen_per_fuel": 3.99, "air_mol_per_mol": 9.52, "adiabatic_k": 2226, "soot_kg_m3_s": 0.048,
-				"flame_speed": {"phi": [0.7, 1.0, 1.3], "cm_s": [15.6, 36.0, 24.7]}, "rich_limit_phi": 1.68, "cone_fade": 0.15},
-			"ethanol": {"molar_mass": 46.07, "diffusivity_m2_s": 1.2e-5, "oxygen_per_fuel": 2.084, "adiabatic_k": 2196, "soot_kg_m3_s": 0.048, "boils_k": 351.4},
-			"propane": {"molar_mass": 44.097, "diffusivity_m2_s": 1.14e-5, "oxygen_per_fuel": 3.628, "air_mol_per_mol": 23.81, "adiabatic_k": 2240, "soot_kg_m3_s": 0.048,
-				"flame_speed": {"phi": [0.7, 1.0, 1.3], "cm_s": [17.93, 41.38, 28.39]}, "rich_limit_phi": 2.83, "cone_fade": 0.15},
-			"butane": {"molar_mass": 58.123, "diffusivity_m2_s": 9.9e-6, "oxygen_per_fuel": 3.579, "air_mol_per_mol": 30.95, "adiabatic_k": 2246, "soot_kg_m3_s": 0.048,
-				"flame_speed": {"phi": [0.7, 1.0, 1.3], "cm_s": [17.39, 40.14, 27.54]}, "rich_limit_phi": 3.30, "cone_fade": 0.15},
-			"methanol": {"molar_mass": 32.042, "diffusivity_m2_s": 1.66e-5, "oxygen_per_fuel": 1.498, "adiabatic_k": 2151, "soot_kg_m3_s": 0, "boils_k": 337.8},
-			"isopropanol": {"molar_mass": 60.096, "diffusivity_m2_s": 1.04e-5, "oxygen_per_fuel": 2.396, "adiabatic_k": 2210, "soot_kg_m3_s": 0.048, "boils_k": 355.5}
+			"methane": {
+				"molar_mass": 16.04,
+				"diffusivity_m2_s": 2.2e-05,
+				"oxygen_per_fuel": 3.99,
+				"air_mol_per_mol": 9.52,
+				"adiabatic_k": 2226,
+				"soot_kg_m3_s": 0.048,
+				"flame_speed": {
+					"phi": [
+						0.7,
+						1.0,
+						1.3
+					],
+					"cm_s": [
+						15.6,
+						36.0,
+						24.7
+					]
+				},
+				"rich_limit_phi": 1.68,
+				"cone_fade": 0.15
+			},
+			"ethanol": {
+				"molar_mass": 46.07,
+				"diffusivity_m2_s": 1.2e-05,
+				"oxygen_per_fuel": 2.084,
+				"adiabatic_k": 2196,
+				"soot_kg_m3_s": 0.048,
+				"boils_k": 351.4
+			},
+			"propane": {
+				"molar_mass": 44.097,
+				"diffusivity_m2_s": 1.14e-05,
+				"oxygen_per_fuel": 3.628,
+				"air_mol_per_mol": 23.81,
+				"adiabatic_k": 2240,
+				"soot_kg_m3_s": 0.048,
+				"flame_speed": {
+					"phi": [
+						0.7,
+						1.0,
+						1.3
+					],
+					"cm_s": [
+						17.93,
+						41.38,
+						28.39
+					]
+				},
+				"rich_limit_phi": 2.83,
+				"cone_fade": 0.15
+			},
+			"butane": {
+				"molar_mass": 58.123,
+				"diffusivity_m2_s": 9.9e-06,
+				"oxygen_per_fuel": 3.579,
+				"air_mol_per_mol": 30.95,
+				"adiabatic_k": 2246,
+				"soot_kg_m3_s": 0.048,
+				"flame_speed": {
+					"phi": [
+						0.7,
+						1.0,
+						1.3
+					],
+					"cm_s": [
+						17.39,
+						40.14,
+						27.54
+					]
+				},
+				"rich_limit_phi": 3.3,
+				"cone_fade": 0.15
+			},
+			"methanol": {
+				"molar_mass": 32.042,
+				"diffusivity_m2_s": 1.66e-05,
+				"oxygen_per_fuel": 1.498,
+				"adiabatic_k": 2151,
+				"soot_kg_m3_s": 0,
+				"boils_k": 337.8
+			},
+			"isopropanol": {
+				"molar_mass": 60.096,
+				"diffusivity_m2_s": 1.04e-05,
+				"oxygen_per_fuel": 2.396,
+				"adiabatic_k": 2210,
+				"soot_kg_m3_s": 0.048,
+				"boils_k": 355.5
+			}
 		},
-		"cartridge": {"fuel": "butane", "bore_mm": 11, "gas_ml_min": 423.6, "least": 0.2, "primary_air": 0.85, "drawn": 1.0,
-			"ladder": [0.05, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0], "bench_gap_mm": 54.45, "reference": 1.0,
-			"sides": [{"name": "less", "toward": -1.0, "ladder": [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0]}, {"name": "more", "toward": 1.0, "most_high": 96, "ladder": [0.05, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9]}]},
-		"meker": {"fuel": "methane", "bore_mm": 2, "gas_ml_min": 20.6186, "least": 0.2, "primary_air": 1.0, "drawn": 1.0,
-			"ladder": [0.05, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0], "reference": 1.0,
+		"cartridge": {
+			"fuel": "butane",
+			"bore_mm": 11,
+			"gas_ml_min": 423.6,
+			"least": 0.2,
+			"primary_air": 0.85,
+			"drawn": 1.0,
+			"ladder": [
+				0.05,
+				0.15,
+				0.3,
+				0.45,
+				0.6,
+				0.75,
+				0.9,
+				1.0
+			],
 			"bench_gap_mm": 54.45,
-			"sides": [{"name": "less", "toward": -1.0, "ladder": [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0]}, {"name": "more", "toward": 1.0, "ladder": [0.05, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9]}],
-			"grid": {"head_mm": 32, "pitch_mm": 2.6}},
-		"bunsen": {"bore_mm": 13, "gas_ml_min": 1750, "least": 0.2, "primary_air": 0.85, "cone_mm": 0.3, "drawn": 1.0,
-			"ladder": [0.05, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0], "bench_gap_mm": 54.45, "reference": 1.0,
-			"sides": [{"name": "less", "toward": -1.0, "ladder": [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0]}, {"name": "more", "toward": 1.0, "most_high": 96, "ladder": [0.05, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9]}],
-			"match": {"radius_mm": 10.21, "height_mm": 10.21, "height_open_mm": 25.53, "inner_light": 1.5, "soot_light": 2, "soot_at": 0.05}},
-		"spirit": {"ladder": [0.3, 0.65, 1.0, 1.35], "bench_gap_mm": 51.05, "drawn": 1.0, "reference": 1.0,
-			"match": {"radius_mm": 5.96, "height_mm": 28.94, "soot_light": 2, "soot_share": 0.15},
-			"steady": true, "least_high": 32},
-		"spirit_methanol": {"spirit_fuel": "methanol", "ladder": [0.3, 0.65, 1.0, 1.35], "bench_gap_mm": 51.05, "drawn": 1.0},
-		"spirit_isopropanol": {"spirit_fuel": "isopropanol", "ladder": [0.3, 0.65, 1.0, 1.35], "bench_gap_mm": 51.05, "drawn": 1.0},
-		"emitters": {"inner": "flame_cone", "inner_rich": "flame_cone_rich", "mantle": "flame_diffusion", "mantle_premixed": "flame_mantle", "soot": "flame_soot", "was": ["flame_sooty", "flame_blue"]},
-		"c2_ch": {"phi": [0.9, 0.95, 1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45], "ratio": [0.255, 0.26, 0.283, 0.33, 0.392, 0.475, 0.613, 0.833, 1.11, 1.44, 1.77, 1.84]}
+			"reference": 1.0,
+			"sides": [
+				{
+					"name": "less",
+					"toward": -1.0,
+					"ladder": [
+						0.15,
+						0.3,
+						0.45,
+						0.6,
+						0.75,
+						0.9,
+						1.0
+					]
+				},
+				{
+					"name": "more",
+					"toward": 1.0,
+					"most_high": 96,
+					"ladder": [
+						0.05,
+						0.15,
+						0.3,
+						0.45,
+						0.6,
+						0.75,
+						0.9
+					]
+				}
+			]
+		},
+		"meker": {
+			"fuel": "methane",
+			"bore_mm": 2,
+			"gas_ml_min": 20.6186,
+			"least": 0.2,
+			"primary_air": 1.0,
+			"drawn": 1.0,
+			"ladder": [
+				0.05,
+				0.15,
+				0.3,
+				0.45,
+				0.6,
+				0.75,
+				0.9,
+				1.0
+			],
+			"reference": 1.0,
+			"bench_gap_mm": 54.45,
+			"sides": [
+				{
+					"name": "less",
+					"toward": -1.0,
+					"ladder": [
+						0.15,
+						0.3,
+						0.45,
+						0.6,
+						0.75,
+						0.9,
+						1.0
+					]
+				},
+				{
+					"name": "more",
+					"toward": 1.0,
+					"ladder": [
+						0.05,
+						0.15,
+						0.3,
+						0.45,
+						0.6,
+						0.75,
+						0.9
+					]
+				}
+			],
+			"grid": {
+				"head_mm": 32,
+				"pitch_mm": 2.6
+			}
+		},
+		"bunsen": {
+			"bore_mm": 13,
+			"gas_ml_min": 1750,
+			"least": 0.2,
+			"primary_air": 0.85,
+			"cone_mm": 0.3,
+			"drawn": 1.0,
+			"ladder": [
+				0.05,
+				0.15,
+				0.3,
+				0.45,
+				0.6,
+				0.75,
+				0.9,
+				1.0
+			],
+			"bench_gap_mm": 54.45,
+			"reference": 1.0,
+			"sides": [
+				{
+					"name": "less",
+					"toward": -1.0,
+					"ladder": [
+						0.15,
+						0.3,
+						0.45,
+						0.6,
+						0.75,
+						0.9,
+						1.0
+					]
+				},
+				{
+					"name": "more",
+					"toward": 1.0,
+					"most_high": 96,
+					"ladder": [
+						0.05,
+						0.15,
+						0.3,
+						0.45,
+						0.6,
+						0.75,
+						0.9
+					]
+				}
+			],
+			"match": {
+				"radius_mm": 10.21,
+				"height_mm": 10.21,
+				"height_open_mm": 25.53,
+				"inner_light": 1.5,
+				"soot_light": 2,
+				"soot_at": 0.05
+			}
+		},
+		"spirit": {
+			"ladder": [
+				0.3,
+				0.65,
+				1.0,
+				1.35
+			],
+			"bench_gap_mm": 51.05,
+			"drawn": 1.0,
+			"reference": 1.0,
+			"match": {
+				"radius_mm": 5.96,
+				"height_mm": 28.94,
+				"soot_light": 2,
+				"soot_share": 0.15
+			},
+			"steady": true,
+			"least_high": 32
+		},
+		"spirit_methanol": {
+			"spirit_fuel": "methanol",
+			"ladder": [
+				0.3,
+				0.65,
+				1.0,
+				1.35
+			],
+			"bench_gap_mm": 51.05,
+			"drawn": 1.0
+		},
+		"spirit_isopropanol": {
+			"spirit_fuel": "isopropanol",
+			"ladder": [
+				0.3,
+				0.65,
+				1.0,
+				1.35
+			],
+			"bench_gap_mm": 51.05,
+			"drawn": 1.0
+		},
+		"emitters": {
+			"inner": "flame_cone",
+			"inner_rich": "flame_cone_rich",
+			"mantle": "flame_diffusion",
+			"mantle_premixed": "flame_mantle",
+			"soot": "flame_soot",
+			"was": [
+				"flame_sooty",
+				"flame_blue"
+			]
+		},
+		"c2_ch": {
+			"phi": [
+				0.9,
+				0.95,
+				1.0,
+				1.05,
+				1.1,
+				1.15,
+				1.2,
+				1.25,
+				1.3,
+				1.35,
+				1.4,
+				1.45
+			],
+			"ratio": [
+				0.255,
+				0.26,
+				0.283,
+				0.33,
+				0.392,
+				0.475,
+				0.613,
+				0.833,
+				1.11,
+				1.44,
+				1.77,
+				1.84
+			]
+		}
 	}
 }
