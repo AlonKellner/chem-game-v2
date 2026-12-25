@@ -58,7 +58,8 @@ auto Ui::Impl::balloon_moved_cm(const glass::Vessel &a, const glass::Vessel &b) 
 			for (size_t k = 0; k + 1 < q.size(); ++k) {
 				const double dx = q[k + 1][0] - q[k][0], dy = q[k + 1][1] - q[k][1], len = dx * dx + dy * dy;
 				const double t = len > 0.0 ? std::clamp(((x[0] - q[k][0]) * dx + (x[1] - q[k][1]) * dy) / len, 0.0, 1.0) : 0.0;
-				near = std::min(near, std::hypot(x[0] - q[k][0] - t * dx, x[1] - q[k][1] - t * dy));
+				const double ex = x[0] - q[k][0] - t * dx, ey = x[1] - q[k][1] - t * dy;
+				near = std::min(near, std::sqrt(ex * ex + ey * ey));
 			}
 			most = std::max(most, near);
 		}
