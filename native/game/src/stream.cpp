@@ -155,7 +155,16 @@ double along_to(const Exit &exit, double under_cm) {
 }
 
 double front_seconds(double began_s, double ahead_s, double falls_s) {
-	return began_s + std::max(-ahead_s, 0.0) >= falls_s ? std::max(began_s + ahead_s, falls_s) : began_s + ahead_s;
+	const double behind = std::max(-ahead_s, 0.0);
+	if (behind <= 0.0 || began_s + behind < falls_s) {
+		return began_s + ahead_s; // (in the air, or the frame ahead: the frame's clock)
+	}
+	if (began_s >= falls_s) {
+		return std::max(began_s - behind, falls_s); // (landed by the lab)
+	}
+	// (Stage 1425, SM1) the lab lands it within the time the frame is behind: it comes down the rest of its way by then, at
+	// twice the lab's pace, from where the frame's clock had it (falls_s - 2 behind) to where it lands, never a leap
+	return 2.0 * began_s - falls_s;
 }
 
 } // namespace lab::stream

@@ -48,7 +48,8 @@ double along(const Exit &exit, double seconds, double from_cm_s = -1.0);
 double along_to(const Exit &exit, double under_cm);
 // (Stage 264, GAME_SPEC §11 Pouring) how long ago a bit's front left, drawn at a frame's clock `ahead` of the lab's
 // (below nought: behind it): the bit `began_s` ago by the lab, whose fall to where it lands takes `falls_s`. Landed by the
-// lab, it is drawn landed, though the frame is behind (the bit ahead of it is gone from the air)
+// lab, it is drawn landed, though the frame is behind (the bit ahead of it is gone from the air); within the time the
+// frame is behind it comes down the rest of its way at twice the lab's pace, never a leap (Stage 1425, SM1)
 double front_seconds(double began_s, double ahead_s, double falls_s);
 
 } // namespace lab::stream
