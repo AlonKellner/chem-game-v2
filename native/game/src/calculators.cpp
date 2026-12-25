@@ -741,9 +741,9 @@ struct Compiler {
 	std::string described(int k, const Type &ty) const {
 		const Node &node = nodes[static_cast<size_t>(k)];
 		const std::string said = trim(text.substr(node.from, node.to - node.from));
-		if (node.op == Op::Var) {
-			const std::string &u = scope.units[static_cast<size_t>(node.slot)].text;
-			return said.ends_with(")") || u.empty() ? said : said + " (" + u + ")";
+		if (node.op == Op::Var) { // its name and its unit, however it was written
+			const std::string &name = scope.names[static_cast<size_t>(node.slot)], &u = scope.units[static_cast<size_t>(node.slot)].text;
+			return u.empty() ? name : name + " (" + u + ")";
 		}
 		return ty.dim.none() ? said : said + " (" + si(ty.dim) + ")";
 	}

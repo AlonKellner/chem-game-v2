@@ -238,7 +238,7 @@ TEST_CASE("calculators: units are checked and converted, the refusals saying why
 	CHECK(s[3].value == doctest::Approx(22.5));
 	CHECK(s[4].value == doctest::Approx(209.2));
 	CHECK(s[5].value == doctest::Approx(8.314462618 * 293.15).epsilon(1e-9)); // R T in kelvin
-	CHECK(s[6].why == "the formula gives a difference of temperatures: state it in Δ°C or K");
+	CHECK(s[6].why == "the formula gives a difference of temperatures (or a kelvin temperature by a law): state it in Δ°C or K");
 	CHECK(holds(s[7].why, "the formula adds temperatures"));
 	CHECK(s[8].why == "the formula gives a temperature, not a difference: state it in °C or K");
 	CHECK(s[9].why == "the formula multiplies temperatures: state it in K");
@@ -268,7 +268,7 @@ TEST_CASE("calculators: names complete what is typed, the longest part that any 
 	CHECK(k.names == std::vector<std::string>{ "chalk dissolved per 1 mL of vinegar" });
 	k = complete(c, 0, "2 × ");
 	CHECK(k.names.size() == 2 + 3 + 5); // the inputs, the constants, the functions
-	CHECK(k.from == 4);
+	CHECK(k.from == std::string_view("2 × ").size());
 	CHECK(complete(c, 0, "vinegar volume × zz").names.empty());
 	// a result's completion holds the results above it, never its own or those below
 	Calculator two = c;
