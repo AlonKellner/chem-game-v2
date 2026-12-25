@@ -3,6 +3,8 @@
 #include <array>
 #include <cstdint>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 // SHA-256 (FIPS 180-4), for the state digest (GAME_SPEC §13): the same bytes
@@ -24,5 +26,14 @@ private:
 	size_t fill_ = 0;
 	uint64_t bits_ = 0;
 };
+
+// (Stage 1225, GAME_SPEC §4.1 "A model"; docs/roadmap/MODELS.md §5) a model's identity: the SHA-256 over its files'
+// bytes, never their parsed values, so the same files give it on every platform (the repository checks text out with
+// LF: .gitattributes). Each file in the byte order of its path: the path, a 0 byte, the file's length (8 bytes,
+// little-endian), its bytes. A name given twice is hashed once (the first text).
+std::string files_sha256(std::vector<std::pair<std::string, std::string>> files);
+// (Stage 1225) a model's manifest's identity, the hash it may record of itself: its bytes, with the hex digits of its
+// own "hash" (where it records one) read as '0's
+std::string manifest_sha256(std::string_view manifest);
 
 } // namespace lab

@@ -372,11 +372,15 @@ scan, haemoglobin (the user's choice, in place of serum albumin: it is seen), `s
 - **Why it is planned.** The user chose to plan it. Its scope is approved when taken. Stage 382's Open items (the
   headspace's profile, a plume that sinks) meet it.
 - **Taken by Torch** (the inbox, 2026-12-22: gas layers joined the plumes track, as its P3 after P1 = Stage 706 and P2).
+- **Built: Stage 753** (P3; the inbox's q286, on the user's behalf: one cell with a profile by height, not stacked
+  cells): a vessel's own gases lie as a layer at their end, read at its mouth; a jar tipped over a beaker pours into it.
 - **A finding for it** (Stage 706, 2026-12-22). A wet vessel's mouth has no buoyant exchange (`lab_vessels.cpp`'s
   `dry`: none while a liquid lies under its gas), so a gas over a liquid leaves by diffusion alone: a 250 mL beaker at
   36 % hydrogen over a gram of water sends 1 mL/s, where dry it sends 42 mL/s (Epstein's exchange) and empties in about
   two seconds, as it should. A gas made in a liquid (magnesium in acid, a carbonate in acid) is wet. P3 looks at it with
   the layers (a kernel change: records move, ASan before its land).
+  **Done in Stage 721** (P2; the user, 2026-12-22: "narrow the wet vessel rule as recommended"): a wet vessel's other
+  gases cross its mouth by buoyancy, its liquids' own vapours keep to diffusion (`Edge::damped`). P3 keeps the layers.
 
 ## 7. What every stage keeps
 

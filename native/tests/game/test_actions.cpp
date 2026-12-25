@@ -106,6 +106,17 @@ TEST_CASE("what a pair can do: what a drop does where there is no chip, one acti
 	CHECK(names(v, "plug", "scale").empty()); // put down beside it
 }
 
+TEST_CASE("what a pair can do: a spirit burner over a vessel is heat first, then stand it in, a chip each; a gas burner heats by its drop alone (Stage 783)") {
+	const lab::LabView v = view_of({ vessel("big", "beaker", 1000, 10, 20), { { "id", "lamp" }, { "kind", "spirit_burner" }, { "fuel_g", 30 }, { "at", { 28, 20 } } } });
+	const std::vector<lab::PairAction> a = lab::actions(item(v, "lamp"), item(v, "big"));
+	REQUIRE(a.size() == 2);
+	CHECK(a[0].name == "heat");
+	CHECK(a[1].name == "stand");
+	CHECK(a[0].chip);
+	CHECK(a[1].chip);
+	CHECK_FALSE(a[0].held);
+}
+
 namespace {
 
 std::unique_ptr<lab::Pupil> free_bench(const json &items) {
