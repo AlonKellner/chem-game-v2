@@ -665,7 +665,7 @@ struct Item : Air {
 	} lift;
 	// (Stage 1208) the lift as it is drawn: the lab's own (`lift`: what lies on its floor for its heat, Stage 766) as it rises by
 	// the clock and the lab's pictures, its `allow` unchanged (Stage 693); this one a third of its share a picture (its drawn share goes at most three times its way's in its
-	// middle), going on after the lab's has risen until it has; saved, not digested (a lab opened again). It goes on as it is
+	// middle), and its drawn share no more than Stage 693's `heap_passes` from where it was drawn (Lab::Impl::shown_on), going on after the lab's has risen until it has; saved, not digested (a lab opened again). It goes on as it is
 	// drawn: a view at a tick of its own a picture (`shown.stamp` that tick), whatever commands and runs made the frame's steps
 	mutable Lift shown;
 	// (Stage 701, GAME_SPEC §11 A heap that goes) its floor's heap as the picture before drew it (`was_ml`, cm^3 of its own;

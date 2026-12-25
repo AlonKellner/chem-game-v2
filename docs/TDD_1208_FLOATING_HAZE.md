@@ -102,7 +102,11 @@ the second drawn lift taken out) went for main's `rises`. `Going` reads the view
 lift; a lift moves no solids, so nothing lifted is drawn going. Owed to the gate: `float.11` reads its heaps from the
 view, which now follows the drawn lift, not the allowed one (if it fails, the drawn lift's share is bounded by
 `heap_passes` too); `float.10` and `float.12`; the walks of §4 were made without 693, so the bath rows may read
-otherwise.
+otherwise. By reading, uncapped it was a coin's toss: float.10 (Stage 693's case, the 10th in the file) asks each heap's free
+cone to move no more than 1.05 px a picture, and the drawn share's cube-root curve moves it up to 1.97 times its height
+(4.8 cm, 56 px) a third of 650's share (some 1/106) a picture: 1.03 to 1.07 px. So the drawn share is bounded by
+`heap_passes` too, from where it was drawn (`Lab::Impl::shown_on`, its `t` from the curve's inverse); `lifted_heap` is the
+heap both bounds read.
 
 ## 5. Phases
 

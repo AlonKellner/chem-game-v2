@@ -2087,6 +2087,23 @@ Solids graded(const Solids &up, double gain, const std::function<double(const st
 	}
 	return out;
 }
+// (Stage 693) the heap a lift moves: its solids' bulk as they lay, no more than what is off its floor now (`off_m3`, m^3; 0:
+// all of it), cm^3, at the slope of the deposit that held the most of them
+std::pair<double, double> lifted_heap(const Item::Lift &lift, double off_m3) {
+	double m3 = 0.0, most = 0.0, slope = 0.0;
+	for (const Item::Stratum &d : lift.strata) {
+		double in = 0.0;
+		for (const Item::Stratum::Solid &s : d.solids) {
+			in += s.m3;
+		}
+		m3 += in;
+		if (in > most) {
+			most = in;
+			slope = d.rain ? 0.0 : d.slope;
+		}
+	}
+	return { std::min(off_m3 > 0.0 ? off_m3 : m3, m3) * 1e6 / contents::PACKING, slope };
+}
 } // namespace
 
 auto Lab::Impl::falls_of(const Item &x, const Whole &all) const -> std::vector<double> {
@@ -2506,8 +2523,21 @@ auto Lab::Impl::shown_on(const Item &x) const -> void {
 	}
 	l.stamp = static_cast<uint64_t>(now);
 	const double since = static_cast<double>(std::max<int64_t>(now - l.at, 0)) / chem::TICKS_PER_SECOND;
+	const double before = l.elapsed_s, was = l.drawn();
 	l.elapsed_s += std::clamp(since, 0.0, l.share * l.rise_s);
 	l.at = now;
+	// (Stage 693's bound, on what is drawn) no more of it drawn risen a picture than moves the heap it leaves or the heap it comes
+	// to by SM1's reach at the bench's fit (contents::heap_passes, from its drawn share at the picture's start); the drawn
+	// share d at t of its way: (1 - t) / t = ((1 - d) / d)^(1/3)
+	if (l.running()) {
+		const auto [bulk, slope] = lifted_heap(l, floored_of(x).off_m3);
+		const double cm = SmoothMeasure{}.reach_px / glass::fit_px_per_cm(cols, rows);
+		const double most = was + contents::heap_passes(bulk, slope, was, cm); // (no slope, a level: 1, unbounded)
+		if (most < 1.0 && l.drawn() > most) {
+			const double t = most > 0.0 ? 1.0 / (1.0 + chem::portable::cbrt((1.0 - most) / most)) : 0.0;
+			l.elapsed_s = std::clamp(t * l.rise_s, before, l.elapsed_s);
+		}
+	}
 	if (!l.running()) {
 		l = Item::Lift{};
 	}
@@ -2773,19 +2803,7 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 	// to by SM1's reach at the bench's fit (contents::heap_passes): its solids' bulk as they lay, at the slope of the
 	// deposit that held the most of them
 	const auto allow_of = [&](const Item::Lift &lift) {
-		double m3 = 0.0, most = 0.0, slope = 0.0;
-		for (const Item::Stratum &d : lift.strata) {
-			double in = 0.0;
-			for (const Item::Stratum::Solid &s : d.solids) {
-				in += s.m3;
-			}
-			m3 += in;
-			if (in > most) {
-				most = in;
-				slope = d.rain ? 0.0 : d.slope;
-			}
-		}
-		const double bulk = std::min(floored.off_m3 > 0.0 ? floored.off_m3 : m3, m3) * 1e6 / contents::PACKING;
+		const auto [bulk, slope] = lifted_heap(lift, floored.off_m3);
 		const double cm = SmoothMeasure{}.reach_px / glass::fit_px_per_cm(cols, rows);
 		return std::min(lift.share, contents::heap_passes(bulk, slope, lift.rose(), cm));
 	};
