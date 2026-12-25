@@ -142,3 +142,55 @@ TEST_CASE("a surface never stands colder than its gas in this stage, and that is
 		}
 	}
 }
+
+TEST_CASE("the surface's temperature is solved to the same answer right up to where no answer stands (Stage 1356)") {
+	// Chem's question, and the one that matters most: the balance is solved with a fixed four steps of Newton's method,
+	// and near the fold -- the gas temperature above which no steady surface stands -- Newton on a flattening curve can
+	// crawl or overshoot. That fold is exactly where a flare is decided, so a poor answer there would show as a jump on
+	// a smoothness walk. This case walks the gas's temperature up to the fold and asks whether the answer the kernel
+	// gives actually solves the balance: the balance is written out again here, from the same physics and none of the
+	// kernel's code, and the residual it leaves is measured as a share of the heat the surface makes.
+	//
+	// What is NOT tested here is the Lewis approximation the kernel takes its conductivity by; that is a question about
+	// the physics, answered in the TDD against the air table (1.03 at 800 K), not about the solve.
+	const Reaction &r = shipped(builtin::reaction::magnesium_oxidation);
+	const Kinetics &k = r.kinetics();
+	const SpeciesDef &metal = builtin_species().species(builtin::magnesium);
+	double worst = 0.0, worst_at = 0.0, fold = 0.0;
+	for (double kelvin = 600.0; kelvin < 1600.0; kelvin += 5.0) {
+		const Surface s = look(kelvin);
+		if (s.ran_away) {
+			fold = kelvin;
+			MESSAGE("no steady surface stands at or above " << kelvin - 273.15 << " C (the fold)");
+			break;
+		}
+		if (!(s.surface > 0.0)) {
+			continue;
+		}
+		// the surface's own temperature, read back out of the rate the kernel gave
+		const double surface_kelvin = 1.0 / (1.0 / kelvin - std::log(s.surface / plain(kelvin)) * GAS_CONSTANT / k.activation);
+		REQUIRE(surface_kelvin >= kelvin * (1.0 - 1e-9));
+		if (surface_kelvin - kelvin < 1e-9) {
+			continue; // nothing to solve: the two are one temperature
+		}
+		// the balance again, from the physics: the heat it makes against conduction at Nusselt 2 and what it radiates
+		const double made = s.surface * 1.2032e6; // W/m^2 (2 MgO per unit extent, 601.6 kJ each)
+		const double k_gas = P_ATMOSPHERE / (GAS_CONSTANT * kelvin) * 29.0 * gas_diffusion(builtin_species(), builtin::oxygen, kelvin);
+		const double conducted = 2.0 * k_gas / s.d * (surface_kelvin - kelvin);
+		double emit = 0.0;
+		if (!metal.emittance.empty()) {
+			emit = metal.emittance.front().e; // (its rows are read by the kernel; here only whether any heat leaves this way)
+		}
+		const double radiated = emit * 5.670374419e-8 * (std::pow(surface_kelvin, 4.0) - std::pow(kelvin, 4.0));
+		const double residual = std::abs(made - conducted - radiated) / made;
+		if (residual > worst) {
+			worst = residual;
+			worst_at = kelvin;
+		}
+	}
+	MESSAGE("the worst residual below the fold: " << worst * 100.0 << " per cent, at " << worst_at - 273.15 << " C"
+												  << (fold > 0.0 ? "" : " (no fold found under 1327 C)"));
+	// the gas's mean molar heat capacity is taken as 29 J/mol K here, air's, where the kernel takes the cell's own, so a
+	// few per cent of the conduction is this test's own approximation: the limit allows for that and no more
+	CHECK(worst < 0.05);
+}

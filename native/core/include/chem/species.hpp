@@ -108,6 +108,12 @@ struct ViscosityPoint {
 	double pascal_seconds = 0.0;
 };
 
+// (Stage 1356) A solid's total hemispherical emittance at one temperature: what it radiates of a black body's.
+struct EmittancePoint {
+	double kelvin = 0.0;
+	double e = 0.0;
+};
+
 // The solvent's properties at one temperature (Stage 47: saturated liquid water, by the IAPWS releases since
 // Stage 675): its
 // density (kg/m^3), heat capacity (J/kg K), conductivity (W/m K), thermal diffusivity and kinematic viscosity
@@ -343,6 +349,11 @@ struct SpeciesDef {
 	// A wall's or a solid's thermal conductivity, W/m K (GAME_SPEC §6, Stage 53: a vessel's glass as rings that
 	// conduct along it; a powder's grains in a bed on a floor); 0: none given
 	double conductivity = 0.0;
+	// (Stage 1356, GAME_SPEC §7) A solid's total hemispherical emittance, by its temperature: what a reacting surface
+	// radiates away beside what the gas conducts from it. Over a lump it carries far more than conduction does, so a
+	// surface's temperature is not had without it. Rising temperature, interpolated and held flat past its ends;
+	// empty: none known, and such a surface radiates nothing (which makes it hotter than it is: said, not hidden)
+	std::vector<EmittancePoint> emittance;
 	// (Stage 63) a dissolved formula unit whose ions are species of their own: no reaction names it, and an amount of
 	// it (a bench's, an old save's) is taken as its ions
 	bool retired = false;

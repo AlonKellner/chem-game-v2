@@ -105,6 +105,28 @@ static double carried_as(const SpeciesTable &table, const CellState &cell, const
 	return more;
 }
 
+// (Stage 1356) a solid's emittance at a temperature: its rows read straight, held flat past their ends. Empty rows mean
+// none is known, and the surface then radiates nothing -- which leaves it hotter than it is, and is said in the TDD
+// rather than hidden behind a guess.
+// Stefan-Boltzmann, W/m^2 K^4 (CODATA 2018, as the lab's flame uses it)
+constexpr double STEFAN_BOLTZMANN = 5.670374419e-8;
+
+double emittance_at(const SpeciesDef &def, double kelvin) {
+	if (def.emittance.empty()) {
+		return 0.0;
+	}
+	if (kelvin <= def.emittance.front().kelvin) {
+		return def.emittance.front().e;
+	}
+	for (size_t i = 1; i < def.emittance.size(); ++i) {
+		const EmittancePoint &lo = def.emittance[i - 1], &hi = def.emittance[i];
+		if (kelvin <= hi.kelvin && hi.kelvin > lo.kelvin) {
+			return lo.e + (hi.e - lo.e) * (kelvin - lo.kelvin) / (hi.kelvin - lo.kelvin);
+		}
+	}
+	return def.emittance.back().e;
+}
+
 SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double temperature, double a, double dissipation, const CellMeta *meta, double pressure,
 		std::span<const Reaction> fast) {
 	if (!(pressure > 0.0)) {
@@ -224,6 +246,10 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		if (gas_mol > 0.0 && steps.surface > 0.0 && heat != 0.0) {
 			const double k_gas = pressure / rt * (cp_gas / gas_mol) * dg; // W/m K, by Lewis 1
 			const double h = 2.0 * k_gas / d; // W/m^2 K, Nusselt 2 on the grain
+			// (Stage 1356) and what it radiates away. Over a lump this carries far more than the conduction does -- a
+			// 17 mm lump of magnesium at 500 C loses some three quarters of its heat this way -- so a surface's
+			// temperature is not had without it. Its emittance is the solid's own, by its temperature.
+			const double emit = emittance_at(table.species(kinetics.in), temperature);
 			// Newton on gen(Ts) = h (Ts - T), the rate's own Arrhenius differentiated: four steps, a fixed count so that
 			// every machine walks it the same way (R-CORE-3), and enough while the rise is small
 			const double rate_t = steps.surface; // mol/m^2/s at the cell's own temperature
@@ -231,7 +257,10 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 				for (int step = 0; step < 4; ++step) {
 					const double at = rate_t * exp(kinetics.activation / rt - kinetics.activation / (GAS_CONSTANT * surface_kelvin));
 					const double gen = at * heat, slope = gen * kinetics.activation / (GAS_CONSTANT * surface_kelvin * surface_kelvin);
-					const double f = gen - h * (surface_kelvin - temperature), df = slope - h;
+					const double t4 = surface_kelvin * surface_kelvin * surface_kelvin * surface_kelvin;
+					const double away = emit * STEFAN_BOLTZMANN * (t4 - temperature * temperature * temperature * temperature);
+					const double d_away = 4.0 * emit * STEFAN_BOLTZMANN * t4 / surface_kelvin;
+					const double f = gen - h * (surface_kelvin - temperature) - away, df = slope - h - d_away;
 					if (!(df < 0.0)) { // the heat it makes outruns what leaves: no balance stands, and it runs away
 						surface_kelvin = HUGE_VAL;
 						break;

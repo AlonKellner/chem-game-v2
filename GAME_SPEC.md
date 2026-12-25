@@ -2057,6 +2057,15 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   - The affinity factor makes every reaction reversible and stops it at equilibrium.
 - **All reactions run concurrently.** There is no priority order. Competition for a reactant is
   resolved by the limiter of §4.5.
+- **A reacting surface has a temperature of its own** (Stage 1356). What a surface reaction gives off is given off at
+  the surface, not spread through the cell that holds it, so a solid reacting in a gas stands hotter than that gas and
+  its rate is reckoned where the reaction happens. The rise is a **balance, not a state**: its own heat against what the
+  gas carries away, at the Nusselt 2 that answers the Sherwood 2 of its transport step, with the gas's conductivity
+  taken from the diffusivity already in hand (Lewis near one). Nothing is stored at the surface, so the cell's energy
+  accounts are untouched. Where the balance has **no** solution the surface runs away -- this is **ignition, emergent
+  and never declared** -- and the two steps in series are then the transport's alone, so a runaway burns exactly as fast
+  as the gas reaches it and a vessel whose gas runs down stops burning, with no rule asking whether it is shut. *Demo
+  subset:* warming only; an endothermic surface does not yet cool.
 - **Stirring** speeds transport-limited rates, never equilibrium (Stage 57: by the dissipation it puts into the liquid,
   through the Sherwood number below; until then a factor, `mixing`, of 3 stirred).
 - **Catalysts and inhibitors** change `k`, continuously in their concentration.
