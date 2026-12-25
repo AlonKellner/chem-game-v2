@@ -186,7 +186,7 @@ TEST_CASE("nickel specks: the jumps named (Stage 1358)" * doctest::skip()) {
 
 // every pixel of the green bottle's rectangle (and a margin), frame by frame, at the renderer's first frame: what changes,
 // and what changes and comes back within two frames (a flicker), where SM1's samples (one in four pixels) may miss it
-TEST_CASE("nickel specks: pixels (Stage 1358)") {
+TEST_CASE("nickel specks: pixels (Stage 1358)" * doctest::skip()) {
 	namespace L = lab::optics_layout;
 	std::unique_ptr<lab::Ui> ui = opened();
 	const auto ticks_of = [&] { return ui->lab().view().ticks; };
@@ -234,6 +234,36 @@ TEST_CASE("nickel specks: pixels (Stage 1358)") {
 				}
 			}
 			MESSAGE("  frame " << f << ": changed " << changed << ", by much " << big << ", flicker " << flicker << where.str());
+		}
+	}
+}
+
+// the bottle's pictures, frame by frame, as raw sRGB bytes into $OUT (seen by eye)
+TEST_CASE("nickel specks: pictures (Stage 1358)" * doctest::skip()) {
+	std::unique_ptr<lab::Ui> ui = opened();
+	const char *out = std::getenv("OUT");
+	REQUIRE(out != nullptr);
+	const auto ticks_of = [&] { return ui->lab().view().ticks; };
+	const int x0 = 319, y0 = 380, w = 381, h = 220;
+	for (const double s0 : { 1200.0, 1300.0 }) {
+		while (static_cast<double>(ticks_of()) < s0 * 6.0e7) {
+			ui->frame(1.0 / 60.0);
+		}
+		for (int f = 0; f < 30; ++f) {
+			ui->frame(1.0 / 60.0);
+			const lab::OpticsScene &scene = ui->optics();
+			std::string bytes(static_cast<size_t>(w * h * 3), '\0');
+			for (int y = 0; y < h; ++y) {
+				for (int x = 0; x < w; ++x) {
+					double rgb[3];
+					lab::smooth_first(scene, x0 + x, y0 + y, rgb);
+					for (int c = 0; c < 3; ++c) {
+						const double v = std::clamp(rgb[c], 0.0, 1.0), srgb = v <= 0.0031308 ? 12.92 * v : 1.055 * std::pow(v, 1.0 / 2.4) - 0.055;
+						bytes[static_cast<size_t>((y * w + x) * 3 + c)] = static_cast<char>(static_cast<int>(std::lround(srgb * 255.0)));
+					}
+				}
+			}
+			std::ofstream(std::string(out) + "/f" + std::to_string(static_cast<int>(s0)) + "_" + std::to_string(f) + ".rgb", std::ios::binary) << bytes;
 		}
 	}
 }
