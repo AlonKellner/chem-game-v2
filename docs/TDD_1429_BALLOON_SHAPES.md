@@ -1,0 +1,128 @@
+# TDD 1429: a balloon's shapes, simulated
+
+GAME_SPEC §13 "A balloon's shape", §12.3 "A balloon is its rubber's shape". The user, walkthrough 20 (approved in the inbox,
+q1480, 2026-12-25): "We need a good ballon visualization to sell this, something which will look convincing enough, more
+than just a sphere. Perhaps we can model a balloon and create geometries in advance with a simulation? Calculate the
+gemoetries for difference volumes, then use those in runtime. ... we want the balloon transparency and optical properties
+to be just like any other beaker, and also change according to the stretch of the balloon (more volume stretches it
+thinner and it becomes less absorbing)."
+
+Not this stage: the burst (Stage 1430), and the rubber's pressure on the gas (Chem's later stage: the kernel's bag stays a
+slack cell at the room's pressure; the curve the simulation gives is below, for Chem).
+
+## The rubber
+
+An axisymmetric thin membrane of incompressible rubber, the Gent-Gent law of Mangan and Destrade 2015 [@mangan2015gent]
+(eq. 3.2) with their Table 1's constants fitted to Merritt and Weinhaus 1978's balloon [@merritt1978balloon]: c1 =
+27.65 kPa, c2 = 3851 Pa, Jm = 53.33. Its rest shape: a sphere of Merritt and Weinhaus's 1.9173 cm with an opening at its
+foot of the neck's radius, 5 mm (declared: `balloon_neck_rest`); its rim held at the mouth's outside radius.
+
+**The solver** (`lab/balloon_solve.hpp`, `settle`): the meridian as 96 frusta of equal rest length; the strain energy the
+law's over each frustum's rest volume, its stretches the frustum's length over its rest length (`l1`) and its middle radius
+over its rest one (`l2`); the balance the least of that energy at the volume held, the pressure its Lagrange multiplier.
+Newton's method on the Lagrangian (the gradient exact, its Hessian by differences of the gradient three nodes apart at once,
+a step halved till the imbalance lessens), to 1e-11 of the rest's forces. A first try, shooting Yang and Feng's equations
+along the meridian from the top to the rim (and from both ends to the middle), did not converge: the top's stretch
+decides the far end too sharply for Newton's differences. The weak form has no such trouble and gives the same balance.
+
+**The family on a mouth** (`chem_balloongen`, `data/balloon.json`): inflated on its own neck to 45 mL, its rim walked out to
+the mouth there in 20 steps, then down by 2 % steps while its pressure stays over 400 Pa (its least taut volume, some
+32 mL) and up while Newton's meets it (to some 3 L, where the law's limit nears: a meridian stretch of 6.6 at the neck).
+Each of the 48 stored volumes (1 to 4000 mL, geometric) is then solved from the walked shape under it. Under the least
+taut volume the rubber is a limp sleeve (declared: `balloon_limp_sleeve`): the least taut profile's heights times k, its
+radii k of its own and 1 - k of a flat disc's on the mouth, k found so it holds the volume. Past the most the law reaches,
+its last shape drawn out (it bursts by then: Stage 1430). Five mouths: 0.5, 1.0, 1.5, 2.0 and 2.5 cm (the lab's flasks'
+and tubes' outsides; the 250 mL conical flask's 1.7 cm). Some 12 s at build.
+
+## The few numbers
+
+Each shape is kept as 18 numbers (GAME_SPEC §6, cells and profiles: never a grid of points): its meridian's length, its
+angle from across along its length a Chebyshev series of 12 terms, its thinning `1 / (l1 l2)` a series of 5. The profile is
+that angle integrated from its top, its rim moved onto the mouth (the miss shared by the square of the length's share). At
+runtime (`balloon::profile`) the numbers are interpolated straight between the mouths and between the volumes by the
+volume's logarithm, drawn at 16 corners, each rounded by the arc that reaches halfway along its shorter piece (a curve whose
+direction turns smoothly); the heights are drawn out till the drawn inside holds the gas (twice: `balloon::vessel`). Its
+rubber's outside lies its thickness out along the normal, `h0 / (l1 l2)` there, `h0` the rubber's mass over its rest area
+at latex's 0.92 g/cm3 (0.47 mm for the palette's 2 g).
+
+**The fit's error** (limit written first: half a pixel, 0.043 cm): at worst 0.0145 cm (0.17 px), a limp sleeve's on the
+1 cm mouth; at worst 0.11 px of a simulated one.
+
+## The optics
+
+The balloon is drawn as a vessel's glass upside down (`OpticsBody::shaped`, `body.flipped`): its base its top, its brim its
+neck, traced by `trace::revolved` as any vessel's wall. Its rubber refracts with latex's index, Wood and Tilton 1949's
+pale crepe rubber at 25 C [@wood1949rubber] (n_D 1.519; `data/optics/media.json` "indices"), and reflects by Fresnel's law
+at each face as glass does. It absorbs by the latex curve (the calibrated colour of the medium "latex") over its own
+thickness: the curve is the rubber's at `curve_mm`, 0.47 mm, its rest thickness, so the wall's row per cm is the curve's
+optical depth over 0.047 cm. It replaces the ball's `(30 / radius_px)^2` screen-size thinning: a 3 L balloon's top is 0.047
+of its rest thickness, and passes the curve's transmittance to the power 0.047. The flat picture (no GPU) draws its outline.
+The screen's box for it is its profile's (`size_of`), on its mouth (`rect`).
+
+## Tests (`test_balloon.cpp`; every limit written before the number it holds was read)
+
+| test | limit | read |
+| --- | --- | --- |
+| the solver on a hemisphere at the source's radius and thickness against eq. 2.14 | 0.1 % at each stretch, 1.02 to 4.6 | 4e-5 |
+| its hump's top and trough | 0.03 of the stretch, 0.1 % of the pressure | top 1927.38 Pa at 1.40 (eq. 2.14: 1927.32 at 1.401), trough 1349.42 at 3.08 (1349.36 at 3.089) |
+| latex's index | Wood and Tilton's five rows exactly | exact |
+| the few numbers against each simulated shape, every node | half a pixel | 0.17 px |
+| a shape solved in the test against the stored one, 300 mL on a 1 cm mouth | half a pixel | 8.148 / 8.143 cm tall, 4.160 / 4.161 cm in radius |
+| the drawn inside's volume against the gas's, 4 mouths, 1 to 3000 mL | 1 % | within 0.05 % (its volume stepped by 0.05 %) |
+| the drawn rubber's own volume, taut, against 2 g at 0.92 g/cm3 (2.174 cm3) | 10 % | 2.142 to 2.190 cm3 |
+| its top thins as it fills, 40 to 3000 mL; 3 L's against its rest | falls each step; 0.03 to 0.08 | 0.047 |
+| SM1: 1 % more gas, its height, width and top's thickness | 2 % | 1.11 % (past the law's reach, drawn out), 1.19 % on the 2.4 cm mouth |
+| at a person's pace: the fizz fills it frame by frame at 60 Hz from slack past its rest volume (the demo's flask, its 1.7 cm mouth); its box and its top's thickness a frame | 2 px; 2 % | 0.2 to 60 mL in 298 frames: 1.38 px, 0.20 % |
+
+## The pressure-volume curve, for Chem
+
+The simulated shell's pressure over the room's (`balloon::stored`, `PRESSURE_PA`), the palette's 2 g balloon on a 1 cm mouth
+(on a 1.5 cm one within 5 % from 70 mL up). Not fed to the kernel.
+
+| mL | 34 | 41 | 49 | 58 | 69 | 82 | 98 | 140 | 199 | 283 | 403 | 574 | 817 | 1163 | 1655 | 1975 | 2356 | 2811 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Pa | 558 | 1096 | 1453 | 1664 | 1771 | 1808 | 1800 | 1718 | 1603 | 1493 | 1401 | 1339 | 1313 | 1345 | 1481 | 1628 | 1889 | 2405 |
+
+Its hump, 1.81 kPa at 82 mL, and its trough, 1.31 kPa near 0.8 L, are the source's thin sphere's scaled by the thickness
+(Merritt and Weinhaus's 0.5 mm gave 1.93 and 1.35 kPa) and moved by the neck. Feeding it to the kernel makes a balloon's gas
+1 to 2 % denser than the room's (declared until then: `balloon_rubber_at_one_atmosphere`).
+
+## What the source gives and what it does not
+
+- Merritt and Weinhaus's measured points are behind a paywall and were not read. The source test holds the solver to the
+  published fit (Mangan and Destrade's curve at their constants), not to the balloon.
+- Mangan and Destrade's text gives the Gent-Gent shear modulus as "5.8 kPa"; their constants give `2 (c1 + c2 / 3)` =
+  57.9 kPa, ten times that. It does not matter here: the shape depends on `Jm` and `c2 / c1` alone, the pressure on the
+  thickness times `c1`, which the fit fixes together (`H mu` some 29 N/m: 0.5 mm at 58 kPa, or 0.08 mm at latex's
+  350 kPa). Chem's reading of a factor of 2 (a `1/2` in W) is not the paper's: its W has none (eq. 3.2), and eq. 2.14 is
+  `P = delta W'(l) / l^2`.
+- **The rest pair** (declared: `balloon_rest_pair`): the rest radius is Merritt and Weinhaus's, the mass the palette's
+  2 g; no source found gives one real party balloon's rest size and mass together. They are not one balloon: by the fit at
+  some 350 kPa, Merritt and Weinhaus's sphere would weigh some 0.34 g. `h0` is one runtime number
+  (`rest_thickness_cm(wall_g)`, the item's own wall mass), so a later pair moves only the absorbance and the pressure.
+  Context only: makers list 9-inch balloons at 1.2 to 1.6 g, 10-inch at 1.5 to 2.2 g, 12-inch at 2.1 to 3.2 g (AIHUA,
+  Borun; no flat size); Bustos et al. 2016 measured walls 0.115 to 0.184 mm [@bustos2016latex].
+
+## Open questions (for Stage 1430, with Chem)
+
+- **A** (taken): Merritt and Weinhaus's 1.9173 cm rest sphere, `h0` 0.47 mm from the palette's 2 g. It matches Mangan and
+  Destrade's assumed 0.5 mm and changes no palette, but disagrees with the fit at latex's ~350 kPa (0.08 mm, 0.34 g).
+- **B**: their sphere with `h0 = H mu / mu_latex`, some 0.08 mm. It needs a cited latex modulus, and the optics' thickness
+  would then not follow the item's `wall_g`.
+- **C**: Bustos et al.'s pair, a 31 by 14 mm ellipsoid with walls of 0.115 to 0.184 mm (another rubber). Its rest volume,
+  some 3.2 mL, puts 3000 mL at a stretch of 9.8, past the Gent-Gent limit of 5.31: it needs a capacity of some 100 mL,
+  and records move.
+- **D** (for 1430): a 2 g balloon is a 10-inch one, some 8 L before it bursts, so the palette's 3000 mL is itself low.
+  1430 settles the rest pair with Chem before its burst by stretch.
+
+## Cost
+
+COST
+
+## Pictures
+
+PICTURES
+
+## Records
+
+No record is moved by this stage but the pictures a balloon is in: RECORDS

@@ -109,9 +109,10 @@ auto Ui::Impl::size_of(const ItemView &v, float &w, float &h) const -> void {
 		w = h = 20.0f;
 	} else if (v.kind == "balloon") {
 		// (Stage 1429, GAME_SPEC §13 A balloon's shape) its simulated shape at what it holds, on its mouth, at glassware's scale
-		const balloon::Profile p = balloon::profile(v.gas_ml + v.condensed_ml, balloon_mouth_cm(v));
-		w = static_cast<float>(2.0 * p.widest) * GLASS_PX_PER_CM;
-		h = static_cast<float>(p.height) * GLASS_PX_PER_CM;
+		// (its rubber's outside: what the optics draws in this box)
+		const std::shared_ptr<const glass::Vessel> shape = balloon_shape(v);
+		w = static_cast<float>(shape->diameter) * GLASS_PX_PER_CM;
+		h = static_cast<float>(shape->height) * GLASS_PX_PER_CM;
 	} else if (v.condenser) {
 		w = 44;
 		h = 120;
