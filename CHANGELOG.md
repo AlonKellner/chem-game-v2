@@ -4,7 +4,7 @@
 
 - `docs/TDD_1300_A_PART_ENDS.md`. Tooling only: no behaviour of the lab and no record moves. A part of alum's or solubility's pace that missed its end
   played on to the end of the experiment and read as three times as dear; now it stops, says so and is not recorded, and the parts are
-  held to their whole.
+  held to their whole. Two conflict markers taken out of GAME_SPEC.md, and every tracked file is read for them (ctest `no_conflict_markers`).
 
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 

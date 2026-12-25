@@ -28,6 +28,10 @@ hold 320 samples of 320, solubility's 113 of 114. In the 134 versions of `data/p
 more than 1.01 of their whole's samples, nor less than 0.94. None of the 150 branches last pushed is more than 5 % off. So no recorded row was
 made by the fault, and none is made again here.
 
+**Beside it: no conflict marker lands unseen.** Stage 1249's merge left `=======` and `>>>>>>> theirs` in GAME_SPEC.md (§ "A supply's
+stock"), and main took them at 02:28: only CHANGELOG.md was read for markers. No text was lost; the two lines are taken out, and
+`tools/lint_changelog.py --markers` (ctest `no_conflict_markers`) reads every tracked file.
+
 **Tests.** ctest `chem_tool_pace_end` (`tools/pace_end_check.py`): a part whose end is a moment nobody stands at stops there and says so; given
 the very moment it stopped at, it stops there and says nothing; one whose end lies in a step already over stops. `check_pace.py --self-test`: a
 part that missed its end is not recorded; the sums of 946's and 1280's parts are refused, main's is not.
