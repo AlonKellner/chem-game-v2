@@ -35,6 +35,7 @@ make lab-tests                  # one binary built (chem-tests, chem-tool, chems
 make quick                      # between commits: only what a change can affect (result cache)
 make gate                       # before every commit: core, ctest's fast tier (no entry over 10 s; GATE_FAST_S=0: all) within 30 s of the machine (GATE_TEST_BUDGET_S; 0: all), the extension, the Godot suite, goldens unchanged
 SKIP_GODOT=1 make gate          # every engine-free gate
+python3 -I tools/ci.py left RUN # (Stage 1458) the tests a branch's gate (its run on GitHub) left out: over the limit, or by the cover; left out is not passed
 make gates                      # optional (the stage's close is the commit gate; main's verification runs everything after a land): every entry (the long tier too), plus ASan+UBSan on the short entries; the step's cost in instructions against main's (Stage 75); the truth's comparisons every third sample; its cache takes only what passed at a merge gate (GATE_CACHE=0: everything)
 make gates-full                 # before a release: every sample, every entry under the sanitizers
 make pre-land                   # optional (Stage 306): main merged into a scratch copy, its fast tier, then CI's full gate on it, before the sign-off (15-30 min); for a stage whose merge with main is in doubt
@@ -770,7 +771,7 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 |---|---|
 | `make remote-check [AREA=core\|lab]` | (Stage 417) the branch's own commit gate on its pushed tip, waited for and said (its failures named; Stage 477: asked where none judges the tip): CI's gate runs the fast tier and the long entries the change reaches, merged with main; nothing more is run. An edit not committed, or a commit not pushed: said, nothing waited for |
 | `make remote-check [AREA=core\|lab] [RE=...] [ASAN=1] [SPARSE=n]` | named entries (RE, ASAN, SPARSE; or `THOROUGH=1` with none): every entry of the area (long ones too, the cache off), at every sample unless `SPARSE` (the sanitizers' every third; (Stage 1113) over 1000 entries, every third too: `SPARSE=1` or `THOROUGH=1` takes all) |
-| `make remote-check LTC='journal*' [LSF=test_ui.cpp] [ASAN=1]` / `TC=...` | one doctest filter in lab_tests / chem_tests. (Stage 789) Named entries or a filter on a clean, pushed tip run on its branch gate's tree (merged with the main it merged). They take its kit and do not build. An entries check runs at its sampling (3; `SPARSE=1` every sample) and only what the gate did not pass at the same key. Not with `THOROUGH=1`, `ASAN=1`, edits, or a tip not pushed |
+| `make remote-check LTC='journal*' [LSF=test_ui.cpp] [ASAN=1]` / `TC=...` | one doctest filter in lab_tests / chem_tests. (Stage 789) Named entries or a filter on a clean, pushed tip run on its branch gate's tree (merged with the main it merged). They take its kit and do not build. An entries check runs at its sampling (3; `SPARSE=1` every sample) and only what the gate did not pass at the same key. Not with `THOROUGH=1`, `ASAN=1`, edits, or a tip not pushed. (Stage 1453) TC= with LTC= or LSF= is refused (one binary is run: two checks, or RE=); a filtered check whose shards together ran no case or entry fails, naming its filter |
 | `tools/remote.py check --entries FILE` | the entries a file names (`make quick`'s rest) |
 | `native/build-core/chem_tool skips [ID...] [--steps A-B] [--all]` | (Stage 689) an experiment played with each gesture that sets a thing aside, opens, shuts or lets go left out: the steps that pass without it, and where the play is then stuck. Run it on a tutorial you write or change (2 to 100 s each) |
 | `make remote CMD='native/build-core/chem_tool verify {item}' ITEMS=@experiments` | a command for each item, the items dealt to the shards (`@experiments`, `@surveyed`, `@sessions`, or a list); `$OUT` a directory whose files come back; `BUILD=chem_tool,lab_tests\|all\|none` |
@@ -1149,7 +1150,7 @@ into it: without this each of their builds solved the flame fields again until m
   code before it, measured one after the other, three times each (`make pass-cost`).
 - **The replays of the demo that hold digests run unchecked**: the lab's state is the same checked or not
   (D1), and `lab_tests.demo_record` checks every invariant at every step of the same session. So the cases that
-  hold the record's digests (`lab: the demo session reproduces…`, `lab: a saved lab, loaded, continues…`)
+  hold the record's digests (`demo: the session reproduces…`, `lab: a saved lab, loaded, continues…`)
   and the screen's O2 scan through the demo do not check each step again.
 - Measured (Stage 40, M3 Pro, `docs/TDD_40_GATES.md`): `make gates` 614 s before (the release ctest 165 s,
   its last 100 s the one entry `lab_tests.optics` alone; then the sanitizers' 431 s, its last minutes the
@@ -1197,6 +1198,7 @@ In the reacting sweeps one world in three has a reaction of the equilibrium law,
 | `core_no_libm` | the core calls no C-library transcendental function |
 | `godot_adapter_includes` | the Godot adapter includes only `chem_api.h`, godot-cpp, the standard library, its own headers |
 | `gdscript_budget` | at most 300 lines of GDScript outside tests and addons |
+| `doc_test_names` | (Stage 1443) a test the living docs cite in backticks (GAME_SPEC.md, ARCHITECTURE, WORKFLOW, DATA_SOURCES, SESSIONS, REQUIREMENTS) is the start of a TEST_CASE's name; the map names every public header (`tools/check_doc_tests.py`) |
 | `godot_api_matches_binary` | the installed Godot's API equals the file godot-cpp generates bindings from |
 
 ## Comparing numbers (Stage 128)
