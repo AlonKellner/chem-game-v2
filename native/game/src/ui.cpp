@@ -1652,6 +1652,10 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 		x.kind = e.value("kind", "");
 		x.section = e.value("section", "");
 		x.explain = e.value("explain", "");
+		// (Stage 1365) its number in the walk-throughs, before its title: the user's notes, the reports and the docs use one
+		if (e.contains("number")) {
+			x.title = std::to_string(e.at("number").get<int64_t>()) + ". " + x.title;
+		}
 		for (const json &h : e.value("hints", json::array())) {
 			x.hints.push_back(h.get<std::string>());
 		}
