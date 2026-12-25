@@ -4,6 +4,7 @@
 // (GAME_SPEC §18: nothing on the bench changes at once; lab/smooth.hpp).
 #include "chem/world.hpp"
 #include "lab/colour.hpp"
+#include "lab/glassware.hpp"
 #include "chem/optics.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
@@ -102,7 +103,7 @@ TEST_CASE("nickel jump: the jump at lab 1319 s named, with Stage 1381 (probe)" *
 
 
 // the green bottle's view, frame by frame, across the jump (lab 1318.6 to 1319.4 s)
-TEST_CASE("nickel jump: the green bottle's view across lab 1319 s (probe)") {
+TEST_CASE("nickel jump: the green bottle's view across lab 1319 s (probe)" * doctest::skip()) {
 	std::unique_ptr<lab::Ui> ui = opened();
 	const auto lab_s = [&] { return static_cast<double>(ui->lab().view().ticks) / chem::TICKS_PER_SECOND; };
 	while (lab_s() < 1318.6) {
@@ -126,6 +127,37 @@ TEST_CASE("nickel jump: the green bottle's view across lab 1319 s (probe)") {
 				o << " " << x.species << ":" << x.phase << "=" << x.g;
 			}
 			MESSAGE(o.str());
+		}
+	}
+}
+
+// both windows: the thin film's threshold (Stage 1192) and the held-up solids (Torch's finding at 1177 s)
+TEST_CASE("nickel jump: both windows, the film and the haze (probe)") {
+	std::unique_ptr<lab::Ui> ui = opened();
+	const auto lab_s = [&] { return static_cast<double>(ui->lab().view().ticks) / chem::TICKS_PER_SECOND; };
+	for (const auto &[from, to] : std::vector<std::pair<double, double>>{ { 1177.3, 1177.8 }, { 1318.9, 1319.1 } }) {
+		while (lab_s() < from) {
+			ui->frame(1.0 / 60.0);
+		}
+		while (lab_s() < to) {
+			ui->frame(1.0 / 60.0);
+			for (const lab::ItemView &i : ui->lab().view().items) {
+				if (i.id != "green") {
+					continue;
+				}
+				const lab::glass::Vessel *g = lab::glass::find(i.glassware, i.nominal_ml);
+				const double r = g != nullptr ? g->radius_inside(g->floor + 1e-3) : 0.0;
+				double water = 0.0;
+				for (const lab::SubstanceView &x : i.contents) {
+					water += x.species == "water" && x.phase == 'l' ? x.g : 0.0;
+				}
+				std::ostringstream o;
+				o << "lab " << lab_s() << " water_g " << water << " floor_cm2 " << 3.14159265 * r * r << " film_mm " << (r > 0.0 ? 10.0 * water / 0.95 / (3.14159265 * r * r) : -1.0) << " boiling " << i.boiling
+				  << " bubble_mm " << i.bubble_mm << " number " << i.bubble_number << " end " << i.bubbles_end_cm << " suspended " << i.suspended << " shade " << i.flocs_shade << " cloud " << i.cloud_ml
+				  << " held_h " << i.held_by_height.size() << " held_sizes " << i.held_sizes.size() << " grain " << i.grain_um << " floc " << i.floc_um << " fine " << i.fine_share << " strata " << i.strata.size()
+				  << " sediment " << i.sediment_ml() << " C " << i.celsius;
+				MESSAGE(o.str());
+			}
 		}
 	}
 }
