@@ -359,12 +359,12 @@ TEST_CASE("puzzle help: at a person's pace: a cup carried onto the burner tells 
 		REQUIRE_MESSAGE(reach::locate(p.ui(), name, x, y), "not on the screen: " << name);
 		return std::to_string(static_cast<int>(x)) + "," + std::to_string(static_cast<int>(y));
 	};
-	const auto onto_burner = [&]() {
+	const auto onto_burner = [&]() { // (Playtest's gesture: the salt's cup dragged onto the burner)
 		p.act("move " + middle("item:salt") + " in 0.5");
-		p.act("click"); // taken up,
-		p.act("move " + middle("item:burner") + " in 0.6");
-		const std::string told = p.act("click"); // and onto the burner
-		p.act("wait 0.5");
+		p.act("press");
+		p.act("move " + middle("item:burner") + " in 0.8");
+		const std::string told = p.act("release");
+		p.act("wait 1");
 		return told;
 	};
 	const std::string out = onto_burner();
@@ -373,8 +373,7 @@ TEST_CASE("puzzle help: at a person's pace: a cup carried onto the burner tells 
 	CHECK(out.find("is not lit") != std::string::npos);
 	CHECK(out.find("To heat a vessel, pick up the burner") != std::string::npos);
 	std::string why;
-	REQUIRE_MESSAGE(p.ui().lab().command(R"({"do": "valve", "burner": "burner", "to": 1.0})", why), why);
-	REQUIRE_MESSAGE(p.ui().lab().command(R"({"do": "light", "burner": "burner"})", why), why);
+	REQUIRE_MESSAGE(p.ui().lab().command(R"({"do": "valve", "burner": "burner", "to": 1.0})", why), why); // (opened: lit)
 	p.act("wait 2");
 	const std::string lit = onto_burner();
 	INFO("the burner lit: " << lit);
