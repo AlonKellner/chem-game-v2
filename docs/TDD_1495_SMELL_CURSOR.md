@@ -242,3 +242,12 @@ Design values (no source; said in the code as such): the card's sizes, `SHOWN_LE
 No record, digest or session moves: the smell's layer is in no record's digest (decision 19) and the mode is off by
 default. ctest `doc_test_names`: the new header named in `docs/ARCHITECTURE.md`. The invariant SC1 enters GAME_SPEC §18
 with its self-test.
+
+## Addendum (2026-12-25, from Screen): decision 34's wait is over
+
+Decision 34 paused T-SMELL-7 "for the user's pick of the screen's layout (31)". The user picked it on 2026-12-21 in
+Screen's session (Stage 679): "I like the panel of B with the focus of A": panels behind booknotes and a thick
+white outline of the focused vessel. Stage 679 built it; Stage 779 finishes the booknotes and the clock's menu. So
+nothing more is asked of the user before building. The smell card's words are placed against 779's screen: the
+booknotes at the screen's edges and the clock's pill and menu at the top right are kept clear like the HUD stacks
+(rule 2 of §4). Stage 1427's icon-row box (Screen) is provisional until its mock-ups are signed.
