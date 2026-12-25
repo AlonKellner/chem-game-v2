@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1462; the notebook tells only the buttons it draws)
+
+- **The notebook tells a screen reader only what it draws** (Playtest): its log buttons were told nameless before any
+  reading was recorded, and "submit" and "merge", with no place, at a corner. `docs/TDD_1462_NOTEBOOK_TOLD_AS_DRAWN.md`.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
