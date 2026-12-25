@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1456; a crystal's saturation searched inside a bracket)
+
+- **A hydrate dissolving from a dilute solution no longer goes all at once** (the red team's finding C-11): the surface
+  law's search for the concentration at the crystal keeps a bracket. 60 g of Epsom salt under 50 g of water at 55 °C
+  lost 29 g and 7.8 K in one frame of a sixtieth of a second; it now gives up 0.06 g a second, the film's own pace.
+  - **Why**: a hydrate's affinity turns down past the hydrate's own composition; a Newton step that landed by that turn
+    was thrown anywhere, and the film's gap came out up to e^14 times the solution's own. Magnesium, zinc and iron(II)
+    sulfates' heptahydrates and calcium chloride's hexahydrate were out, by a tenth to many decades, from most dilute
+    solutions; sodium sulfate's decahydrate and the anhydrous salts were right.
+  - **What moves**: those hydrates' dissolving (slower, and steady). Where the old search converged its steps are the
+    same to the bit. The records it moved are in `docs/TDD_1456_SATURATION_SEARCH.md`.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

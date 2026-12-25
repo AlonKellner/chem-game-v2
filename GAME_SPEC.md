@@ -2174,7 +2174,12 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
     held: what the surface is at when transport alone limits. It is found from the affinity
     itself (Newton's steps in `ln n`, from the affinity's slope, until a step would move the gap
     by under 1%: one or two near equilibrium), so activity coefficients count as they do
-    everywhere (§10). An absent species is read from one quantum's worth; where another species
+    everywhere (§10). **The search keeps a bracket** (Stage 1456): the furthest point met this side of `C_eq` and the
+    nearest one past it; a step that would leave it, or that turns back this side of `C_eq`, is the bracket's middle
+    instead. A hydrate's affinity turns down past the hydrate's own composition (55.5 / n mol/kg for n waters: each mole
+    dissolved takes n of the water), so a step landing by that turn was thrown anywhere, and a dilute solution's `C_eq`
+    came out e^14 times its own. Where the affinity has no root under the turn (the hydrate melts in its own water),
+    `C_eq` is the turn: its own composition at its face. An absent species is read from one quantum's worth; where another species
     is absent and the affinity infinite, `C_eq` is 0 for what the direction uses up, and
     transport puts no limit on what it makes.
   - **Carried as what it is bound in too** (Stage 563). A molecule that dissolves whole and that a fast equilibrium binds one to
