@@ -14,7 +14,8 @@
 namespace {
 
 constexpr const char *BENCHES[] = { "pour_apart", "one_cup_short", "two_in_one", "nothing_takes", "one_burner", "wait_pour", "cloud", "swap",
-	"wrong_kept", "too_much_salt", "two_small_cups", "pink_washed", "pink_saved" };
+	"wrong_kept", "too_much_salt", "two_small_cups", "pink_washed", "pink_saved", "water_three_ways", "too_little_water", "no_cold_bath",
+	"cold_without_ice" };
 
 std::string read(const std::string &relative) {
 	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + relative);

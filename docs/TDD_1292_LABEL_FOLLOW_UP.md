@@ -57,3 +57,7 @@ second label of a type stands over the first).
 
 Stage 1240 (on main) has a member `Ui::Impl::shown_text`, which hid `ui_labels.cpp` (Stage 1245) its free function of that
 name: the merged tree did not build. The labels' one is `label_text` now.
+
+Added after Flow's Stage 1276 and 1265 landed (2026-12-25): water_three_ways (15: the bath "ice and salt", without the old label's
+temperature, which the engine does not yet reach truly), too_little_water (21), no_cold_bath (29) and cold_without_ice (30), each
+vessel a given label of its old label's words; the test's list holds all seventeen benches.
