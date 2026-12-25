@@ -50,12 +50,14 @@ struct SpeciesRow {
 	chem::Atoms atoms{};
 	bool has_thermo = false;
 	double hf = 0.0, cp = 0.0, s0 = 0.0; // J/mol, J/mol/K, J/mol/K
+	bool hf_estimated = false; // (Stage 1165) hf rests on an estimate: one of `estimated` it is made from
 	bool wall = false;
 	double density = 0.0; // g/cm^3; 0: none given
 	double molar_volume = 0.0; // m^3/mol, derived (a dissolved species: from volume_cm3)
 	double grain = 0.0; // m: a precipitate's grains (grain_um)
 	double air_diffusion = 0.0, air_exponent = 0.0, air_inverse_t = 0.0; // (Stage 129: and its reciprocal temperature's term, K) a gas's in the room's air: m^2/s at 298.15 K, and its exponent (Stage 50)
 	double conductivity = 0.0; // a wall's thermal conductivity, W/m K (Stage 53)
+	std::vector<chem::ViscosityPoint> viscosity; // (Stage 780) a gas's own viscosity by rising temperature, Pa s
 	std::vector<std::pair<int, int>> ions; // (ion, count): GAME_SPEC §4.6
 	bool retired = false; // (Stage 63) a formula unit whose ions are species now: an amount of it is taken as its ions
 	std::vector<std::pair<std::string, int>> basis_names; // (Stage 64) masters by formula, as species.json names them

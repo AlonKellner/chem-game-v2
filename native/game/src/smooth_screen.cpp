@@ -174,7 +174,13 @@ bool SmoothScreen::place(const Place &to) {
 		const Base &base = *to.base;
 		std::string why;
 		again_ = fresh_ ? fresh_() : nullptr;
-		if (!again_ || !base.lab || !again_->resume(base.lab->copy(), base.screen, why) || !again_->set_frame_debt(base.debt, why)) {
+		// (Stage 1155) its lab unchecked: each step it plays again was checked as the playing screen first played it, and a
+		// lab's state is the same checked or not (D1); the checks were a quarter of a replayed step (extraction's walk)
+		std::unique_ptr<Lab> lab = base.lab ? base.lab->copy() : nullptr;
+		if (lab) {
+			lab->set_unchecked(true);
+		}
+		if (!again_ || !lab || !again_->resume(std::move(lab), base.screen, why) || !again_->set_frame_debt(base.debt, why)) {
 			why_ = why_.empty() ? (why.empty() ? "no place to stand at" : why) : why_;
 			at_ = Place{};
 			return false;

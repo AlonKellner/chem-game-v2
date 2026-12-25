@@ -68,7 +68,7 @@ KINDS = {
     "flame": Kind("flame", "chem_flamegen", "data/flame.json", int(os.environ.get("FLAME_STORE_KEEP", "1500")), SOLVER_SOURCES,  # (rungs: some six of the solver's
                   [*SOLVER_SOURCES, "native/datagen/flamegen.cpp", "native/game/src/flame_solve_data.cpp", "data/flame.json"],  # versions, 90 kB each)
                   "--column", "flame", 40, store="-2"),  # (Stage 1002: the first store is the tools' from before Stage 761)
-    "plume": Kind("plume", "chem_plumegen", "data/drop_plume.json", 60,  # (runs: some three of the solver's versions)
+    "plume": Kind("plume", "chem_plumegen", "data/drop_plume.json", 120,  # (runs: some three of the solver's versions, 36 each since Stage 1146)
                   ["native/game/src/drop_plume_solve.cpp", "native/game/src/drop_plume_pack.cpp", "native/game/include/lab/drop_plume.hpp",
                    "native/core/src/math.cpp", "native/core/include/chem/math.hpp"],
                   ["native/game/src/drop_plume_solve.cpp", "native/game/src/drop_plume_pack.cpp", "native/game/include/lab/drop_plume.hpp",

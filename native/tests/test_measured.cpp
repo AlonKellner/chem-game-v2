@@ -455,8 +455,8 @@ TEST_CASE("measured: a camera's temperature from its signal round-trips to a mil
 	CHECK(below / optics::band_signal(295.0) == doctest::Approx(0.5).epsilon(1e-3));
 }
 
-TEST_CASE("measured: water's density is Kell's, within Lienhard's rows (Stage 67)") {
-	// Kell 1975, eq. 16 (data/solutions.json's density): air-free water at 1 atm, 0 to 150 C; held to Lienhard's Table A.3
+TEST_CASE("measured: water's density is Kell's, within IAPWS-IF97's rows (Stage 67)") {
+	// Kell 1975, eq. 16 (data/solutions.json's density): air-free water at 1 atm, 0 to 150 C; held to IAPWS-IF97's rows
 	// (data/solutions.json's solvent, saturated liquid: at 1 atm to 100 C, above it at its own vapour pressure), to the
 	// density's maximum, 999.972 kg/m^3 at 3.98 C, and to the table's 25 C density of water (data/species.json)
 	const SpeciesTable &table = builtin_species();

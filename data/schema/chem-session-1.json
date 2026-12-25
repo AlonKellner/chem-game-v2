@@ -2420,6 +2420,33 @@
         },
         {
           "type": "object",
+          "description": "relabel",
+          "properties": {
+            "do": {
+              "const": "relabel"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "(Stage 1170) a vessel",
+              "type": "string"
+            },
+            "text": {
+              "description": "the player's own label, at most 24 characters; empty clears it",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "rules",
           "properties": {
             "do": {
@@ -2996,6 +3023,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "secret": {
+          "description": "(Stage 1170) true: a vessel tells its label and what an eye sees, not what it holds, until the goals are met; no debug panel meanwhile",
+          "type": "boolean"
         }
       },
       "additionalProperties": false

@@ -47,6 +47,9 @@
         "remainders": {
           "$ref": "#/$defs/save_s_remainders"
         },
+        "profiles": {
+          "type": "array"
+        },
         "fronts": {
           "type": "array"
         },
@@ -556,6 +559,9 @@
         "sensing": {
           "type": "string"
         },
+        "solved": {
+          "type": "boolean"
+        },
         "notebook": {
           "$ref": "#/$defs/bench_s_notebook"
         },
@@ -825,6 +831,9 @@
         "burst": {
           "type": "boolean"
         },
+        "clamped": {
+          "type": "boolean"
+        },
         "col": {
           "type": "integer"
         },
@@ -847,6 +856,12 @@
           "type": "string"
         },
         "glassware": {
+          "type": "string"
+        },
+        "pinhole": {
+          "type": "string"
+        },
+        "weight_g": {
           "type": "string"
         },
         "nominal_ml": {
@@ -1278,6 +1293,9 @@
           "minimum": -1.0
         },
         "label": {
+          "type": "string"
+        },
+        "second_label": {
           "type": "string"
         },
         "stopcock": {

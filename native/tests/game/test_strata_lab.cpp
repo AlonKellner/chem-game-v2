@@ -668,3 +668,20 @@ TEST_CASE("strata: what floats is drawn where it floats: polypropylene's cream a
 	MESSAGE("at 550 nm: the cream " << reflects(static_cast<int>(table[1]) + key - 1) << ", all its solids mixed " << reflects(set));
 	CHECK(reflects(static_cast<int>(table[1]) + key - 1) > 1.5 * reflects(set));
 }
+
+// (Stage 1286, GAME_SPEC §6 Cells and profiles: one model, everywhere) a stratum is a deposit the one before it cannot
+// hold: a deposit like its neighbour (the same arrival, slope, solids and grains) is one with it, never a second; one
+// unlike stays its own (the test above: copper oxide under the copper hydroxide rained on it, Stage 476)
+TEST_CASE("strata: the same solid tipped twice onto the same point is one stratum, not two: a stratum splits only where a deposit differs (Stage 1286)") {
+	auto l = open(bench(beaker("jar", 4, R"({"copper_oxide": {"g": 4, "particles": 2000}})") + "," + beaker("dry", 10, "{}")));
+	wait(*l, 1);
+	ok(*l, R"({"do": "tip", "species": "copper_oxide", "from": "jar", "to": "dry", "g": 1})");
+	wait(*l, 30);
+	ok(*l, R"({"do": "tip", "species": "copper_oxide", "from": "jar", "to": "dry", "g": 1})");
+	wait(*l, 30);
+	const lab::ItemView dry = item(*l, "dry");
+	MESSAGE("dry:" << told(dry));
+	REQUIRE(dry.strata.size() == 1);
+	CHECK(dry.strata[0].cm3 == doctest::Approx(2.0 * OXIDE_CM3_G).epsilon(0.02));
+	CHECK(total(dry) == doctest::Approx(lies(dry)).epsilon(1e-4));
+}
