@@ -120,3 +120,27 @@ TEST_CASE("secret walk-throughs: a bench's secret rules are read, written back a
 	CHECK_FALSE(lab::limits_from(nlohmann::json::parse(R"({"secret": {"hides": ["colour"]}})"), l, why));
 	CHECK(why.find("colour") != std::string::npos);
 }
+
+TEST_CASE("secret walk-throughs: at a person's pace: puzzle 18's lump, the hand gliding to it and right-clicking, tells its weight and not its room (Stage 1402)") {
+	Hand h("heavier_for_size");
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(h.ui->locate("item:lump_3", x, y));
+	for (int f = 1; f <= 30; ++f) {
+		const float s = static_cast<float>(f) / 30.0f;
+		h.ui->pointer(960.0f + (x - 960.0f) * s, 700.0f + (y - 700.0f) * s, false);
+		h.ui->frame(1.0 / 60.0);
+	}
+	h.ui->pointer(x, y, true, lab::Ui::ModRight);
+	h.ui->frame(1.0 / 60.0);
+	h.ui->pointer(x, y, false, lab::Ui::ModRight);
+	std::string rows;
+	for (int f = 0; f < 20; ++f) {
+		h.ui->frame(1.0 / 60.0);
+		for (const lab::a11y::Element &e : h.ui->elements()) {
+			rows = e.name == "readout:rows" ? e.value : rows;
+		}
+		CHECK_MESSAGE(rows.find("aluminium") == std::string::npos, rows);
+		CHECK_MESSAGE(rows.find("mL solids and liquids") == std::string::npos, rows);
+	}
+	CHECK_MESSAGE(told(rows, "g in it") > 26.9, rows); // (27.0 g of aluminium, its weight told)
+}
