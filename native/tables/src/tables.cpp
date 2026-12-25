@@ -517,6 +517,7 @@ void read(const Files &files, TableSet &set) {
 		for (size_t i = 0; i < row.viscosity.size(); ++i) {
 			def.viscosity[i] = row.viscosity[i];
 		}
+		def.emittance = row.emittance; // (Stage 1356) a solid's, by its temperature
 		for (size_t i = 0; i < row.basis.size(); ++i) {
 			def.basis[i] = chem::BasisCount{ row.basis[i].first, row.basis[i].second };
 		}

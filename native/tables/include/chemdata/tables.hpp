@@ -5,6 +5,7 @@
 #include "chem/smiles.hpp"
 #include "chem/species.hpp"
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -58,6 +59,9 @@ struct SpeciesRow {
 	double air_diffusion = 0.0, air_exponent = 0.0, air_inverse_t = 0.0; // (Stage 129: and its reciprocal temperature's term, K) a gas's in the room's air: m^2/s at 298.15 K, and its exponent (Stage 50)
 	double conductivity = 0.0; // a wall's thermal conductivity, W/m K (Stage 53)
 	std::vector<chem::ViscosityPoint> viscosity; // (Stage 780) a gas's own viscosity by rising temperature, Pa s
+	// (Stage 1356) a solid's total hemispherical emittance by rising temperature (data/species.json's `emittance`);
+	// empty: none known, and such a surface radiates nothing
+	std::array<chem::EmittancePoint, chem::MAX_EMITTANCE> emittance{};
 	std::vector<std::pair<int, int>> ions; // (ion, count): GAME_SPEC §4.6
 	bool retired = false; // (Stage 63) a formula unit whose ions are species now: an amount of it is taken as its ions
 	std::vector<std::pair<std::string, int>> basis_names; // (Stage 64) masters by formula, as species.json names them
