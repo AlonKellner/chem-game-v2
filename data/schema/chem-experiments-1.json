@@ -269,6 +269,16 @@
         "model": {
           "description": "(Stage 1225, §4.1) the model it was made with, as the editor writes it (none: the official model, any version); on another it is warned of, and opens",
           "$ref": "#/$defs/model"
+        },
+        "tools": {
+          "description": "(Stage 1391, §13.32) the study aids it offers (none said: the calculator everywhere but in a puzzle)",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "calculator"
+            ]
+          }
         }
       },
       "required": [
@@ -4914,6 +4924,10 @@
         },
         "wait": {
           "description": "it waits on the lab, not on a gesture",
+          "type": "boolean"
+        },
+        "kept": {
+          "description": "it must hold to the end: lost once its step has passed, that step is followed again (Stage 1339)",
           "type": "boolean"
         }
       },

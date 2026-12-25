@@ -112,6 +112,14 @@ struct VesselLabel {
 	bool operator==(const VesselLabel &) const = default;
 };
 
+// (Stage 1292, GAME_SPEC §13.10) a species a vessel held as its bench was opened: kept where it wears a mystery label,
+// whose answer tells it
+struct StartedSubstance {
+	std::string species;
+	double mol = 0.0;
+	bool operator==(const StartedSubstance &) const = default;
+};
+
 // (Stage 1165, GAME_SPEC §13.24 Reaction signs) a net process in an item over the last lab second: of the kernel's
 // reactions that turned in its cells (reactions, salts dissolving and crystallizing, changes of phase), those that share
 // a species other than water and its ions (the hubs, which join nothing), summed. Its `changes`, the exact net change of
@@ -597,6 +605,9 @@ struct ItemView {
 	std::string label;
 	std::string second_label; // (Stage 1170) the player's own, on any vessel
 	std::vector<VesselLabel> labels; // (Stage 1245) its declared labels, in order
+	// (Stage 1292) what it held as the bench was opened, its species, formulas, phases, moles and masses; empty but for a
+	// vessel with a mystery label
+	std::vector<SubstanceView> started;
 	std::optional<double> read_c, read_ph, read_ml, read_kpa; // (read_kpa: its gauge, Stage 54)
 	double read_lag_k = 0.0; // (Stage 111) how far its thermometer still lags what it follows, K (by the truth: none)
 	std::optional<double> read_us_cm; // its conductivity meter's (Stage 65)
@@ -1125,6 +1136,19 @@ public:
 	std::optional<Reason> ideal_refusal() const;
 	// (Stage 300) how the ideal lab was made: its `shadow` command's "preset" and "knobs", as JSON; "" where there is none
 	std::string shadow_made() const;
+	// (Stage 1391, GAME_SPEC §13.32 The calculator) every step's reaction extents summed from now on (`on`; off: none
+	// kept), as the signs sum a lab second's (§13.24). Not state: no save or digest holds them, and the steps are
+	// the same kept or not
+	void keep_totals(bool on);
+	// the net processes of everything kept since keep_totals, over the cells of ITEMS (their own and their layers' as
+	// they stand), made as a sign is (§13.24): each `changes` and rate in mol/s over `seconds`, the time kept; `reacted`
+	// RS1's other side. Empty where nothing is kept
+	struct Kept {
+		std::vector<ReactionSign> processes;
+		std::vector<ReactionSign::Change> reacted;
+		double seconds = 0.0;
+	};
+	Kept kept(std::span<const std::string> items) const;
 
 	// the lab's state, opaque outside it (Stage 177: named, not complete, so the lab's own records can name it)
 	struct Impl;

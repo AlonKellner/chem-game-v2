@@ -184,6 +184,13 @@ Record<VesselLabel> make_vessel_label_record() {
 										   truth<T>("right", &T::right, "right").when([](const T &l) { return l.right; }) });
 }
 
+// (Stage 1292) a species a mystery's vessel held as its bench was opened
+Record<StartedSubstance> make_started_substance_record() {
+	using T = StartedSubstance;
+	return Record<T>("what a vessel held as its bench was opened",
+			{ text<T>("species", &T::species, "species").always().req(), num<T>("mol", &T::mol, "mol").always().req() });
+}
+
 // (Stage 473, GAME_SPEC §11 A sediment as strata) a deposit of what lies: its solids' volume, where it arrived (a point
 // across the floor, or rain), how steep it stands
 Record<Item::Stratum> make_stratum_record() {
@@ -605,6 +612,8 @@ Record<Item> make_item_record() {
 	f.push_back(text<Item>("label", ITEM(label)).not_digested());
 	// (Stage 1245) its declared labels
 	f.push_back(list<Item>("labels", ITEM(labels), vessel_label_record).when([](const Item &x) { return !x.labels.empty(); }).since(1245).not_digested());
+	// (Stage 1292) what a mystery's vessel held as the bench was opened
+	f.push_back(list<Item>("started", ITEM(started), started_substance_record).when([](const Item &x) { return !x.started.empty(); }).since(1292).not_digested());
 	// (Stage 1170) the player's own label
 	f.push_back(text<Item>("second_label", ITEM(second_label)).when([](const Item &x) { return !x.second_label.empty(); }).since(1170).not_digested());
 	f.push_back(num<Item>("stopcock", &Item::cap, "cap").when([](const Item &x) { return (outlet_of(x) != nullptr || x.kind == Kind::WaterTap) && x.pours_into < 0 && x.cap != 0.0; }).since(52));
@@ -2108,6 +2117,7 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "restored_notices", "restored_tally" }, "what a load hands on to the step after it (the notices' tally)"));
 	f.push_back(derived<M>({ "fuels_known", "critical_known" }, "(Stage 770) each spirit's fuel as its liquid's vapour, and the critical flame temperature: worked out once from the tables (caches)"));
 	f.push_back(derived<M>({ "sign_quarters", "sign_now" }, "(Stage 1165) the reaction signs' last lab second of extents, summed from each step's flows: a loaded lab's from its first step"));
+	f.push_back(derived<M>({ "sign_total" }, "(Stage 1391) the calculator's whole run of extents, summed from each step's flows since Lab::keep_totals: none in a save or a copy's state"));
 	f.push_back(derived<M>({ "read_view", "speciated", "in_water", "above_of", "above_version", "above_edges", "below_of", "shaped_with", "laws_view", "laws_view_of" }, "caches of what the state implies"));
 	f.push_back(derived<M>({ "inside_made" }, "(Stage 589) each species' grains' conductivity and its emittance, from the tables: made at the walls' first need"));
 	f.push_back(derived<M>({ "stood", "spilled_ml" }, "what the tubings saw stand, and the room's spilt liquid as told: found again as a lab loads (Stage 97)"));
@@ -2185,6 +2195,11 @@ const Record<Item::Aloft> &aloft_record() {
 }
 const Record<Item::Stratum::Solid> &stratum_solid_record() {
 	static const Record<Item::Stratum::Solid> record = make_stratum_solid_record();
+	return record;
+}
+
+const Record<StartedSubstance> &started_substance_record() {
+	static const Record<StartedSubstance> record = make_started_substance_record();
 	return record;
 }
 

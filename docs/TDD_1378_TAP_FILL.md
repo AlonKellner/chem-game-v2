@@ -24,7 +24,7 @@ required by the schema, the command naming what is missing.
 | test | what it holds |
 |---|---|
 | "tap fill: full open…" | 600 mL in a 1000 mL beaker: full open at 2 s, within 1.2 mL of it and never over 600.5, the tap shut and said once, nothing more after, none in the sink |
-| "tap fill: at a trickle…" | 40 mL at 10 mL a second at most, within 0.4 mL, never over 40.2 (5 mL a second held: below) |
+| "tap fill: at a trickle…" | 40 mL at 10 mL a second at most, within 0.4 mL, never over 40.2 (Stage 1406: and at 5 mL a second, since Stage 1384) |
 | "tap fill: with nothing under it…" | the refusals; the beaker taken away shuts it; the handle by hand lets it go |
 | "tap fill: saved mid-fill…" | the loaded lab fills on as the one not saved, the digest equal |
 
@@ -35,7 +35,7 @@ screen): the air cell's own liquid is what is there. A tap open 2 to 5 % over a 
 (Stage 1164's tap, not this stage's: the entropy of the main's 90 L cell taken as a difference, about ten rounding units
 over T2's tolerance with nothing to mask it): told to Chem (the kernel) and Watch (the ledger). Chem takes it as a stage of its own (by its sum, the main's temperature's
 rounding, a unit of its 1.43e9 J of heat, 8.1e-10 J/K at 20 C; T2 to count the heat its rounding lost, its limit as it
-is). The trickle gate at 5 mL a second is held for that stage, at Chem's word; this one's is at 10.
+is). The trickle gate at 5 mL a second is held for that stage, at Chem's word; this one's is at 10. (Stage 1384 mended it; Stage 1406 put the 5 mL a second case back.)
 
 ## Records
 

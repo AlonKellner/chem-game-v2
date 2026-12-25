@@ -370,7 +370,7 @@ def web_unresolved(folder):
 def fetch_web():
 	"""(Stage 251) The newest release run's web page of this branch (its artifact chem-game-web), into build/web."""
 	branch = subprocess.run(["git", "-C", ROOT, "branch", "--show-current"], capture_output=True, text=True).stdout.strip()
-	runs = subprocess.run(["gh", "run", "list", "--workflow", "release.yml", "--branch", branch, "--limit", "20", "--json", "databaseId,createdAt",
+	runs = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "ci.py"), "gh", "run", "list", "--workflow", "release.yml", "--branch", branch, "--limit", "20", "--json", "databaseId,createdAt",
 			"--jq", ".[].databaseId"], capture_output=True, text=True, cwd=ROOT).stdout.split()
 	dest = os.path.join(ROOT, "build", "web")
 	for run_id in runs:
