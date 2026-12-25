@@ -789,6 +789,33 @@ struct Parser {
 			++at;
 			return notebook_call(name, v);
 		}
+		// (Stage 1207, GAME_SPEC §13.7, A report's truth reads the model) a species' constant from its lab's own tables,
+		// by the species' id: cp(id), its heat capacity (J/mol K); molar_mass(id) (g/mol)
+		if (dot == std::string::npos && at < s.size() && s[at] == '(' && (name == "cp" || name == "molar_mass")) {
+			++at;
+			space();
+			size_t id_end = at;
+			while (id_end < s.size() && (std::isalnum(static_cast<unsigned char>(s[id_end])) || s[id_end] == '_')) {
+				++id_end;
+			}
+			const std::string id(s.substr(at, id_end - at));
+			at = id_end;
+			if (!closed()) {
+				return false;
+			}
+			const chem::SpeciesTable &table = table_of(view.table);
+			const chem::SpeciesId species = table.find(id);
+			if (!table.has(species)) {
+				why = refuse("not", "\"{name}\" is not there", { { "name", name + "(" + id + ")" } });
+				return false;
+			}
+			if (name == "cp" && !table.species(species).has_thermo) {
+				why = refuse("not_defined", "{name} of {v}: not defined", { { "name", name }, { "v", id } });
+				return false;
+			}
+			v = name == "cp" ? table.species(species).cp : static_cast<double>(table.molar_mass_ug(species)) / 1e6;
+			return true;
+		}
 		if (dot == std::string::npos && at < s.size() && s[at] == '(' && (name == "log10" || name == "ln" || name == "sqrt")) {
 			if (!factor(v)) {
 				return false;

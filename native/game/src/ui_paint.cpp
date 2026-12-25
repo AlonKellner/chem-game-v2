@@ -468,50 +468,9 @@ auto Ui::Impl::paint() -> void {
 		rect_fill(storage_thumb(), storage_scrolling ? INK : WALL_INK);
 	}
 	paint_room_overlays();
-	paint_falls(); // (Stage 1087: over the vessels and the air, under the panels)
 	room_paint = 0; // (the room seen closer: what of it lies past the view's part of the screen is not drawn, Stage 290)
 	paint_screen_own();
 	paint_pour_bar(); // (Stage 345: over everything while a hand pours)
-}
-
-// (Stage 1087, GAME_SPEC §11 A falling drop seen) Each drop in the air a mask over what is there: a capsule of its
-// absorption, darker at its head than its smear (laid twice: the whole, then its leading half); a clear liquid's a lens,
-// its rim dark (light turned away from the eye) about a bright middle
-auto Ui::Impl::paint_falls() -> void {
-	std::vector<float> xy;
-	const auto capsule = [&](float hx, float hy, float tx, float ty, float r, uint32_t color) {
-		float ux = hx - tx, uy = hy - ty;
-		float length = std::sqrt(ux * ux + uy * uy);
-		if (length < 0.5f) { // (no two of its points at one place)
-			ux = 0.0f, uy = 1.0f, length = 1.0f;
-			tx = hx, ty = hy - 0.5f;
-		}
-		ux /= length;
-		uy /= length;
-		constexpr int ARC = 8;
-		xy.clear();
-		for (int end = 0; end < 2; ++end) {
-			for (int k = 0; k <= ARC; ++k) {
-				const double a = PI * (static_cast<double>(k) / ARC - 0.5 + end);
-				const float c = static_cast<float>(chem::portable::cos(a)), s = static_cast<float>(chem::portable::sin(a));
-				xy.push_back((end == 0 ? hx : tx) + r * (c * ux - s * uy));
-				xy.push_back((end == 0 ? hy : ty) + r * (c * uy + s * ux));
-			}
-		}
-		polygon(xy.data(), xy.size(), color);
-	};
-	for (const FallingDrop &d : falls) {
-		if (d.lens) {
-			capsule(d.x, d.y, d.tail_x, d.tail_y, d.r, rgba(20, 32, 48, 80));
-			capsule(d.x, d.y, d.tail_x, d.tail_y, 0.55f * d.r, rgba(255, 255, 255, 120));
-			continue;
-		}
-		// (two layers of one share: the leading half's two come to the darkening, the tail's one to less)
-		const double dark = static_cast<double>(d.rgba & 0xff) / 255.0;
-		const uint32_t one = (d.rgba & 0xffffff00u) | static_cast<uint32_t>(std::lround(255.0 * (1.0 - std::sqrt(1.0 - dark))));
-		capsule(d.x, d.y, d.tail_x, d.tail_y, d.r, one);
-		capsule(d.x, d.y, 0.5f * (d.x + d.tail_x), 0.5f * (d.y + d.tail_y), d.r, one);
-	}
 }
 
 // (Stage 345, GAME_SPEC §13, To a mark; the user, 2026-12-08: "Basically it's a simplified view of the vessel itself,

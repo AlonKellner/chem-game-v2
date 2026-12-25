@@ -341,7 +341,7 @@ auto Ui::Impl::valve_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const bool cap = (v.kind == "vessel" && ((v.inverted && v.pours_into >= 0) || (has_outlet(v) && glass_of(v)->stopcock())))
 			|| (v.kind == "water_tap" && v.place == "bench"); // (Stage 1164)
-	if (index != selected || (v.kind != "burner" && !slider_kind(v.kind) && !cap) || (v.place != "bench" && v.place != "under" && !cap) || draft.edit != Draft::None) {
+	if (index != selected || (v.kind != "burner" && !slider_kind(v.kind) && !cap) || (v.place != "bench" && v.place != "under" && !(v.spirit && v.place == "in") && !cap) || draft.edit != Draft::None) {
 		return false;
 	}
 	r = Rect{ READOUT.x + 90, readout_top() + 96, 300, 18 };
@@ -640,7 +640,7 @@ auto Ui::Impl::spirit_rects(int index, Rect &light, Rect &snuff) const -> bool {
 		snuff = Rect{ READOUT.x + 190, air.y + 30, 90, 30 };
 		return v.valve > 0.0;
 	}
-	if (index != selected || !v.spirit || (v.place != "bench" && v.place != "under") || draft.edit != Draft::None) {
+	if (index != selected || !v.spirit || (v.place != "bench" && v.place != "under" && v.place != "in") || draft.edit != Draft::None) { // (Stage 783: stood in a vessel, lit and capped there too)
 		return false;
 	}
 	// (Stage 587) under its wick's slider
@@ -709,6 +709,14 @@ auto Ui::Impl::rests(const ItemView &v) -> bool {
 
 auto Ui::Impl::could_stand() const -> bool {
 	return chips_shown() && has_chip("stand");
+}
+
+auto Ui::Impl::offers_chips(int carried, int target) const -> bool {
+	if (carried < 0 || target < 0 || carried == target) {
+		return false;
+	}
+	const std::vector<PairAction> all = lab::actions(view.items[static_cast<size_t>(carried)], view.items[static_cast<size_t>(target)], view.instruments || lab_view.secret); // (Stage 1170: a secret bench's too)
+	return std::any_of(all.begin(), all.end(), [](const PairAction &a) { return a.chip; });
 }
 
 auto Ui::Impl::could_bridge() const -> bool {
@@ -930,9 +938,7 @@ auto Ui::Impl::chips_hover(float sx, float sy, float x, float y) -> void {
 	chips_shut = t == chips_shut ? chips_shut : -1;
 	bool any = false;
 	if (t >= 0 && t != drag && t != chips_shut) {
-		for (const PairAction &a : lab::actions(view.items[static_cast<size_t>(drag)], view.items[static_cast<size_t>(t)], view.instruments || lab_view.secret)) {
-			any = any || a.chip;
-		}
+		any = offers_chips(drag, t);
 	}
 	// shown once the hand has rested on it (CHIPS_REST_S): passed over on the way to another, none (they stood over the
 	// next element, and its press was theirs)
@@ -1025,6 +1031,10 @@ auto Ui::Impl::chip_hold_frame() -> void {
 }
 
 auto Ui::Impl::type_amount(Ui::Key key, uint32_t codepoint) -> void {
+	if (from >= 0 && view.items[static_cast<size_t>(from)].kind == "burner") { // (Stage 783: no amount to type)
+		panel = key != Ui::KeyEscape;
+		return;
+	}
 	if (key == Ui::KeyText && ((codepoint >= '0' && codepoint <= '9') || (codepoint == '.' && amount.find('.') == std::string::npos)) && amount.size() < 9 &&
 			allowed_text(amount + static_cast<char>(codepoint))) {
 		amount += static_cast<char>(codepoint);
@@ -1529,9 +1539,30 @@ auto Ui::Impl::bar_stops() const -> std::vector<double> {
 			stops.push_back(at);
 		}
 	}
+	for (const double at : bar_layers()) {
+		if (at > 0.0 && at < most) {
+			stops.push_back(at); // (Stage 1232) each boundary between its layers
+		}
+	}
 	stops.push_back(most);
 	std::sort(stops.begin(), stops.end());
 	return stops;
+}
+
+auto Ui::Impl::bar_layers() const -> std::vector<double> {
+	std::vector<double> at;
+	if (drag < 0 || drag >= static_cast<int>(view.items.size())) {
+		return at;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(drag)];
+	double left = v.held_ml();
+	for (size_t k = 0; k + 1 < v.layers.size(); ++k) { // (from the top down: the lowest has no boundary under it)
+		left -= v.layers[k].solution_ml() + v.layers[k].solid_ml;
+		if (left > 0.0) {
+			at.push_back(left);
+		}
+	}
+	return at;
 }
 
 auto Ui::Impl::bar_target(float y) const -> double {
@@ -1563,12 +1594,49 @@ auto Ui::Impl::bar_target(float y) const -> double {
 	for (const double at : stops) {
 		ys.push_back(y_on(at));
 	}
+	// (Stage 1232) a mark within a mark's lock of a boundary between layers is one with the boundary: it gives way to it
+	const std::vector<double> layers = bar_layers();
+	const auto beside_boundary = [&](double at, float at_y) {
+		for (const double b : layers) {
+			if (b > 0.0 && b < most && std::fabs(b - at) > 1e-9 && std::fabs(y_on(b) - at_y) <= SNAP_PX) {
+				return true;
+			}
+		}
+		return false;
+	};
 	float nearest = SNAP_PX + 1.0f;
 	for (size_t k = 0; k < stops.size(); ++k) {
 		const float off = std::fabs(y - ys[k]);
+		if (beside_boundary(stops[k], ys[k])) {
+			continue;
+		}
 		if (off <= lock_px(ys, k) && off < nearest) {
 			nearest = off;
 			ml = stops[k];
+		}
+	}
+	// (Stage 1232) a boundary between its layers locks from further: within LAYER_SNAP_PX, within half the way to the
+	// next boundary (a thin layer's two boundaries each keep their side of it), and up to either end (all of it, or none,
+	// is chosen past the bar's end); a mark the pointer is nearer to keeps it
+	std::vector<float> ends{ y_on(0.0), y_on(most) };
+	for (const double at : layers) {
+		ends.push_back(y_on(at));
+	}
+	float closest = nearest <= SNAP_PX ? nearest : LAYER_SNAP_PX + 1.0f; // (a mark locked onto: only nearer)
+	for (size_t k = 0; k < layers.size(); ++k) {
+		if (!(layers[k] > 0.0 && layers[k] < most)) {
+			continue;
+		}
+		const float at = ends[k + 2], off = std::fabs(y - at);
+		float reach = LAYER_SNAP_PX;
+		for (size_t j = 0; j < ends.size(); ++j) {
+			if (j != k + 2 && std::fabs(ends[j] - at) >= 1.0f) {
+				reach = std::min(reach, std::fabs(ends[j] - at) / (j < 2 ? 1.0f : 2.0f));
+			}
+		}
+		if (off <= reach && off < closest) {
+			closest = off;
+			ml = layers[k];
 		}
 	}
 	return ml;
@@ -1659,7 +1727,8 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	const double held = v != nullptr ? v->held_ml() : 0.0;
 	const bool liquid = held > 0.0;
 	const double runs_ml_s = v != nullptr ? v->pours_ml_s + v->drips_ml_s + v->pours_solid_ml_s / contents::PACKING : 0.0;
-	if (down && pour_since < 0.0) {
+	const bool held_here = down && pour_next < 0; // (Stage 1338: held over another vessel, the last pour is let go)
+	if (held_here && pour_since < 0.0) {
 		// pressed: it goes to where what it holds first leaves its lip, from wherever it is; (Stage 345) a liquid's bar
 		// stands with its foot at the press, nothing left in it its target, its second counted from now
 		pour_since = 0.0;
@@ -1697,7 +1766,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			}
 			begin_move(Hand::Approach, rate);
 		}
-	} else if (!down && (hand == Hand::Approach || hand == Hand::Pours || hand == Hand::Waits)) {
+	} else if (!held_here && (hand == Hand::Approach || hand == Hand::Pours || hand == Hand::Waits)) {
 		// let go: what runs dies away, and then (or at once, if nothing runs) upright and back to the hand; (Stage 345)
 		// its bar gone with the hand's hold
 		pour_since = -1.0;
@@ -1948,7 +2017,21 @@ auto Ui::Impl::put_back() -> void {
 	drag = -1;
 }
 
-auto Ui::Impl::stop_pouring() -> void {
+auto Ui::Impl::begin_pour(int target) -> bool {
+	const float mine = drawn(drag).cx(), its = rect(target).cx();
+	if (!act({ { "do", "hold" }, { "item", id(drag) }, { "over", id(target) } })) {
+		return false;
+	}
+	pouring = true;
+	pour_over = target;
+	pour_next = -1;
+	pour_side = its < mine ? -1 : 1;
+	tilt = eased = 0.0;
+	return true;
+}
+
+auto Ui::Impl::stop_pouring(bool tell) -> void {
+	pour_next = -1;
 	if (!pouring) {
 		return;
 	}
@@ -1961,7 +2044,9 @@ auto Ui::Impl::stop_pouring() -> void {
 	hand = Hand::Approach;
 	tilt_v = move_v = move_ev = 0.0;
 	reach_cm = reach_v = 0.0;
-	act({ { "do", "unpour" }, { "item", id(drag) } });
+	if (tell) {
+		act({ { "do", "unpour" }, { "item", id(drag) } });
+	}
 }
 
 } // namespace lab

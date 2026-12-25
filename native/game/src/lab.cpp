@@ -187,6 +187,7 @@ auto Lab::Impl::take_tables(const Tables &given, std::string &why) -> bool {
 		return false;
 	}
 	own_table = opened_table = given.species;
+	opened_model = given.model; // (Stage 1225)
 	take_reactions(std::vector<Reaction>(given.reactions.begin(), given.reactions.end()));
 	opened_reactions = own_reactions;
 	for (const Reaction &r : opened_reactions) { // (Stage 425) the gases that settle on a cold wall, each with its solid there
@@ -308,8 +309,8 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		// (Stage 65) the room's carbon dioxide, a share of its air by moles (`co2_ppm`): today's atmosphere's unless a
 		// bench says otherwise (0: none)
 		const double co2 = number(room, "co2_ppm", ROOM_CO2_PPM) * 1e-6;
-		if (!(co2 >= 0.0 && co2 < 0.1)) {
-			why = "a room's co2_ppm is from 0 to 100000";
+		if (!(co2 >= 0.0 && co2 <= 0.5)) { // (Stage 770: to half its air, a room a flame goes out in)
+			why = "a room's co2_ppm is from 0 to 500000";
 			return nullptr;
 		}
 		// (Stage 256, GAME_SPEC §6, The room's water) its air's water vapour, a share of it by moles: the relative
@@ -1133,11 +1134,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				why = "the bench's goal \"" + g.id + "\": " + why;
 				return nullptr;
 			}
-			// (Stage 1169) a vessel of the bench judged where it stands, and a time its terms must hold
+			// (Stage 1169) a vessel of the bench judged where it stands, and a time its terms must hold; (Stage 1327) or a
+			// balloon, by what it holds (gas_ml)
 			if (j.contains("item")) {
 				const int at = j.at("item").is_string() ? impl->find(j.at("item").get<std::string>()) : -1;
-				if (at < 0 || impl->items[static_cast<size_t>(at)].kind != Kind::Vessel) {
-					why = "the bench's goal \"" + g.id + "\": its \"item\" is a vessel of the bench";
+				if (at < 0 || (impl->items[static_cast<size_t>(at)].kind != Kind::Vessel && impl->items[static_cast<size_t>(at)].kind != Kind::Bag)) {
+					why = "the bench's goal \"" + g.id + "\": its \"item\" is a vessel or a balloon of the bench";
 					return nullptr;
 				}
 				g.item = j.at("item").get<std::string>();
