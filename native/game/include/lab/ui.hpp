@@ -132,6 +132,10 @@ public:
 	struct UndoKept;
 	std::shared_ptr<const UndoKept> undo_kept() const;
 	void set_undo_kept(const UndoKept *kept);
+	// (Stage 1436) whether the log has an action to undo (back) or to redo; and a replay's undo or redo begun past its
+	// log's start (a seek to a checkpoint): the lab its journal placed, from its save, recorded as the key it was
+	bool can_undo(bool back) const;
+	bool undo_to(std::string_view save, bool back, std::string &why);
 	// The view of the room (GAME_SPEC §13.1, Stage 42): a camera on the bench and the wall above it (Stage 290: the
 	// cabinet and the outbox stay as they are, with the top bar, the readout's column and the panels), from 1x (all of
 	// it) to 16x. Zoomed by `factor` about a point of the screen (what is under it stays under it), moved by a hand's

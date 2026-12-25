@@ -211,6 +211,33 @@ void Ui::set_undo_kept(const UndoKept *kept) {
 	}
 }
 
+bool Ui::can_undo(bool back) const {
+	impl_->collect();
+	return !(back ? impl_->undo_log : impl_->redo_log).empty();
+}
+
+bool Ui::undo_to(std::string_view save, bool back, std::string &why) {
+	Impl &m = *impl_;
+	m.collect();
+	std::shared_ptr<const Lab> placed = Lab::load(std::string(save), why, m.lab->tables());
+	if (!placed) {
+		return false;
+	}
+	m.recorded("k", { static_cast<double>(back ? KeyUndo : KeyRedo), 0.0 }); // (as the key: a replay of this replay does it again)
+	Impl::UndoEntry e;
+	e.lab = std::move(placed);
+	e.speed = m.speed;
+	e.paused = m.paused;
+	if (m.journal) {
+		e.procedure = m.journal->procedure();
+	}
+	e.what = "the last action";
+	(back ? m.undo_log : m.redo_log).push_back(std::move(e));
+	m.undo_step(back);
+	m.follow();
+	return true;
+}
+
 // (Stage 1436, §18 U1) an undo followed by a redo gives the lab as it was before the undo: its digest and its save
 std::string check_u1(const Lab &before_undo, const Lab &after_redo) {
 	if (before_undo.digest() != after_redo.digest()) {

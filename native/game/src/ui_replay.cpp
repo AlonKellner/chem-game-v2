@@ -441,6 +441,7 @@ bool ScreenReplay::begin_at(size_t n, std::string &why, bool by_save) {
 	frame_ = frames_before_[n];
 	seconds_ = seconds_before_[n];
 	hand_down_ = false;
+	from_checkpoint_ = !start;
 	if (start) {
 		at_ = n; // (its `open` held to the replaying screen's own)
 		show_bar();
@@ -521,7 +522,29 @@ bool ScreenReplay::step() {
 					ui_->pointer(hand_x_, hand_y_, hand_down_, static_cast<int>(p[3]));
 				} else if (r.contains("k")) {
 					const std::vector<double> k = r.at("k").get<std::vector<double>>();
-					ui_->key(static_cast<Ui::Key>(static_cast<int>(k[0])), static_cast<uint32_t>(k[1]));
+					const auto key = static_cast<Ui::Key>(static_cast<int>(k[0]));
+					// (Stage 1436) begun at a checkpoint, an undo or a redo that reaches past it: its screen's log does
+					// not hold the lab, and the journal's own `open` record of it gives it (its save), as seek_by_saves does
+					std::string placed_save;
+					if ((key == Ui::KeyUndo || key == Ui::KeyRedo) && from_checkpoint_ && !ui_->can_undo(key == Ui::KeyUndo)) {
+						const char *want = key == Ui::KeyUndo ? "undo" : "redo";
+						for (size_t j = at_ + 1; j < records_.size() && placed_save.empty(); ++j) {
+							const json o = json::parse(records_[j], nullptr, false);
+							if (o.is_object() && o.value("r", std::string()) == "open") {
+								if (o.value("why", std::string()) == want) {
+									placed_save = o.at("save").get<std::string>();
+								}
+								break; // (the next lab placed is its, or none is)
+							}
+							if (o.is_object() && o.value("r", std::string()) == "in") {
+								break; // (another input first: the undo placed nothing)
+							}
+						}
+					}
+					std::string why_not;
+					if (placed_save.empty() || !ui_->undo_to(placed_save, key == Ui::KeyUndo, why_not)) {
+						ui_->key(key, static_cast<uint32_t>(k[1]));
+					}
 				} else if (r.contains("z")) {
 					const std::vector<double> z = r.at("z").get<std::vector<double>>();
 					ui_->zoom(static_cast<float>(z[0]), static_cast<float>(z[1]), static_cast<float>(z[2]));

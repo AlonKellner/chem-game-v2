@@ -105,6 +105,7 @@ private:
 	int64_t furthest_ = 0; // the frames played, at most
 	float hand_x_ = 0.0f, hand_y_ = 0.0f;
 	bool hand_down_ = false;
+	bool from_checkpoint_ = false; // (Stage 1436) begun at a checkpoint: its screen's undo log empty there
 	bool load_runs(); // the record at `at_`, an `f`: its runs, not yet played (false: it is not one)
 	void show_bar();
 	bool playing_ = false, back_ = false, pressed_ = false, controls_ = true;
