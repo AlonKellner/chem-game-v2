@@ -5460,7 +5460,7 @@ def self_test_1392():
     import tempfile
     names = ("prepare", "gates", "settle", "cancel_run", "cancel_early", "outcome", "newer_entries", "scratch_dir", "STACK_POLL_S", "LAND_STACK",
              "STACK_KEEP", "boarded", "tools_print", "STOP_RETRY_S", "LAND_OWN_GATE", "main_now", "apart_from", "DIRECT", "GAME_LANES", "HANDED",
-             "LET_GO", "running_noted", "already_on_main", "behind_looked_at")
+             "LET_GO", "running_noted", "already_on_main", "behind_looked_at", "BATCH")
     saved, saved_out, was = {k: globals()[k] for k in names}, L.out, os.environ.get("LAND_STATE_DIR")
     here = L.out("rev-parse", "HEAD", cwd=ROOT)  # (a tip that is a commit: the round looks)
     entry = lambda n: {"branch": f"stage-{n}", "tip": here, "at": n, "stage": n}
@@ -5516,7 +5516,7 @@ def self_test_1392():
                              boarded=lambda es, aboard=(), **_: es, tools_print=lambda root=None: {}, STOP_RETRY_S=0, LAND_OWN_GATE="0",
                              main_now=lambda: "M", apart_from=lambda entries, theirs, main: entries, DIRECT="0", GAME_LANES=lanes,
                              HANDED=threading.Event(), LET_GO=[], running_noted=lambda *a, **k: None,
-                             already_on_main=lambda es, main: [], behind_looked_at=looked)
+                             already_on_main=lambda es, main: [], behind_looked_at=looked, BATCH="1")
             L.out = lambda *a, **k: "m" * 40
             try:
                 assert conduct(poll_s=0.01, lane_of=lambda e: "game") == 0
@@ -5525,6 +5525,7 @@ def self_test_1392():
             finally:
                 L.out = saved_out
         return trains, said, landed
+    self_test_506(game_lanes=1)  # (the handover: a game train an older conductor still runs is left its lane)
     try:
         trains, said, landed = run()
         assert trains == [([501, 502], train_ref(0), None), ([503, 504], train_ref(1), "0" * 40)], trains
@@ -8260,14 +8261,14 @@ def self_test_375():
                 os.environ["LAND_STATE_DIR"] = saved_dir
 
 
-def self_test_506():
+def self_test_506(game_lanes=2):
     """(Stage 506) Main's tools changed while the game lane's train runs: a new conductor takes the tooling lane at
     once, leaves the game's to the one before, and takes it once that ends; one push of main at a time over both."""
     import contextlib
     import io
     import tempfile
     with tempfile.TemporaryDirectory() as d:
-        saved = {k: globals()[k] for k in ("conduct_once", "tools_print", "STOP_RETRY_S", "LAND_OWN_GATE", "DIRECT")}
+        saved = {k: globals()[k] for k in ("conduct_once", "tools_print", "STOP_RETRY_S", "LAND_OWN_GATE", "DIRECT", "GAME_LANES")}
         saved_dir = os.environ.get("LAND_STATE_DIR")
         os.environ["LAND_STATE_DIR"] = d
         try:
@@ -8313,7 +8314,7 @@ def self_test_506():
                     tooling_landed.set()
                 return names
             globals().update(conduct_once=once, tools_print=lambda root=None: dict(tools), STOP_RETRY_S=0, LAND_OWN_GATE="0",
-                             DIRECT="0")  # (its thread may still be alive at the hand over: not this test's)
+                             GAME_LANES=game_lanes, DIRECT="0")  # (its thread may still be alive at the hand over: not this test's)
 
             def hand():
                 t = threading.Thread(target=lambda: rcs.append(conduct(poll_s=0.01, lane_of=lambda e: lanes[e["branch"]],
@@ -8327,7 +8328,9 @@ def self_test_506():
                     t.join(10)
             assert not over and len(seconds) == 1 and rcs == [0, 0], (over, rcs, said.getvalue())
             # (Stage 743) the game lane's held by the conductor before: stage-403 rides the second game lane beside it
-            assert order[0] == ("game", ["stage-401"]) and sorted(order[1:]) == [("game-2", ["stage-403"]), ("tools", ["stage-402"])], order
+            # (Stage 1392: with one game lane, the game lane's own once the conductor before ends)
+            third = ("game-2" if game_lanes > 1 else "game", ["stage-403"])
+            assert order[0] == ("game", ["stage-401"]) and sorted(order[1:]) == sorted([third, ("tools", ["stage-402"])]), order
             assert "this one ends with the game lane's train" in said.getvalue(), said.getvalue()
             assert all(lane_elsewhere(w) is None for w in LANES) and not CLAIMED
         finally:

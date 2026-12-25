@@ -40,7 +40,8 @@ on the one under way (Stage 309), as before: made on its tip, gated with its cha
 `self_test_1392` runs the conductor itself (`conduct`): the stacked train lands after the first; the first failed, the
 next train is the first's other and the stacked train's, and they land; 20 more queued, no train over `TRAIN_MOST` and
 none on game-2's refs over four whole rounds of the conductor beside the first gate; with two lanes, game-2 does take one
-in the same rounds. With `lane_off` ignored, or the bound taken out of `lane`, it fails.
+in the same rounds. `self_test_506` (the handover)
+runs for one game lane too: the train an older conductor still runs keeps the lane, and the next follows it. With `lane_off` ignored, or the bound taken out of `lane`, it fails.
 
 ## To be reported, a day after its land
 
