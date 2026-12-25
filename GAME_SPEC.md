@@ -496,7 +496,7 @@ applied at once, through the primitives. Each application:
 
 The price is a dependence on the order of application, of first order in the step: at the game's
 step it amounts to a time shift of about one step (measured: 0.2% of the amount at the steepest
-moment of the malachite decomposition, `kinetics: halving the step halves the error`). The orders
+moment of the malachite decomposition, `kinetics: halving the step at least halves the error…`). The orders
 are fixed, so the result is deterministic.
 
 An earlier draft evaluated every rate from one frozen start-of-step state and scaled competing
@@ -11012,8 +11012,8 @@ beyond what the oxide needs stays in the liquor, and is the reason to pour it of
 **Done when** the outbox holds a sealed balloon containing CO₂, a beaker of pure water, and a
 flask whose only solids and liquids are CuSO₄·5H₂O, with its measured mass, crystal count and
 size reported, and the world's totals of every element and of energy are the same integers as at
-the start. `lab: the demo session reproduces its golden record, and its results are what was
-measured` asserts each of these.
+the start. `demo: the session reproduces its golden record, its results are what was
+measured…` asserts each of these.
 
 **Status:** Stage 7: done headlessly, through the C API. Stage 9: playable in the Godot host,
 in flat colours; `ui: the three stages of the demo, played with the pointer alone` plays it
