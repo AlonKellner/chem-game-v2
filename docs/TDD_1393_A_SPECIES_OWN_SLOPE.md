@@ -57,3 +57,17 @@ coefficient's own slope on the diagonal, the rest as before.
   the quantum, and the air's steam grew 0 to 0.0122 mol from 0.0090 mol of liquid water (the dehydrations' water
   beside it). The case is retitled. The first case (dilute acid at 450 C, no way for the acid to leave) is still a
   diagnosis.
+- The golden records made again on the runners (`make verify-record`). Every experiment's readings are within their
+  resolution but copper_cycle's, listed for the user (`make approvals`):
+  - steps 12–14, the funnel: 60.284 to 60.535 C (2.51 of a resolution);
+  - step 14, the dish: 47.369 to 47.539 C (1.71);
+  - steps 15–16, the beaker: 42.300 to 42.175 C (1.25).
+  - **Its cause** (found before the ask, as Watch asked; one binary, the slope switched off and on):
+    - To step 11 the two runs differ only at the solve's own tolerance, the largest reading 0.36 of a resolution (a
+      conductivity, a part in 1e8).
+    - Step 12, "Until it has drained", waits for a condition. It ended at the lab's step 2281 with the slope and 2282
+      without, and every reading from then on is taken one step apart.
+    - The funnel, cooling as it drains, is a quarter of a degree from itself a step later.
+  - Not early rest: rest judged by the unshrunk step gives the same 60.536. Not the liquid-going test either: judged
+    by the unshrunk step, the same. Neither answer is the truer. The wait's end is a step either way, and the solve's
+    tolerance decides which.
