@@ -1179,264 +1179,571 @@
 				"burner": "burner"
 			}
 		],
-		"hold_salt": [
-			{
-				"do": "pour",
-				"from": "cup_1",
-				"to": "dish",
-				"ml": 2
-			},
-			{
-				"do": "heat",
-				"burner": "burner",
-				"vessel": "dish"
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0.1
-			},
-			{
-				"do": "wait_until",
-				"item": "dish",
-				"species": "water",
-				"below_g": 0.01,
-				"timeout": 3000
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0
-			},
-			{
-				"do": "unheat",
-				"burner": "burner"
-			},
-			{
-				"do": "wait",
-				"seconds": 60
-			},
-			{
-				"do": "pour",
-				"from": "cup_1",
-				"to": "jug_salt",
-				"all": true
-			},
-			{
-				"do": "pour",
-				"from": "cup_2",
-				"to": "dish",
-				"ml": 2
-			},
-			{
-				"do": "heat",
-				"burner": "burner",
-				"vessel": "dish"
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0.1
-			},
-			{
-				"do": "wait_until",
-				"item": "dish",
-				"species": "water",
-				"below_g": 0.01,
-				"timeout": 3000
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0
-			},
-			{
-				"do": "unheat",
-				"burner": "burner"
-			},
-			{
-				"do": "wait",
-				"seconds": 60
-			},
-			{
-				"do": "pour",
-				"from": "cup_2",
-				"to": "jug_water",
-				"all": true
-			},
-			{
-				"do": "pour",
-				"from": "cup_3",
-				"to": "dish",
-				"ml": 2
-			},
-			{
-				"do": "heat",
-				"burner": "burner",
-				"vessel": "dish"
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0.1
-			},
-			{
-				"do": "wait_until",
-				"item": "dish",
-				"species": "water",
-				"below_g": 0.01,
-				"timeout": 3000
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0
-			},
-			{
-				"do": "unheat",
-				"burner": "burner"
-			},
-			{
-				"do": "wait",
-				"seconds": 60
-			},
-			{
-				"do": "pour",
-				"from": "cup_3",
-				"to": "jug_salt",
-				"all": true
-			},
-			{
-				"do": "pour",
-				"from": "cup_4",
-				"to": "dish",
-				"ml": 2
-			},
-			{
-				"do": "heat",
-				"burner": "burner",
-				"vessel": "dish"
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0.1
-			},
-			{
-				"do": "wait_until",
-				"item": "dish",
-				"species": "water",
-				"below_g": 0.01,
-				"timeout": 3000
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0
-			},
-			{
-				"do": "unheat",
-				"burner": "burner"
-			},
-			{
-				"do": "wait",
-				"seconds": 60
-			},
-			{
-				"do": "pour",
-				"from": "cup_4",
-				"to": "jug_water",
-				"all": true
-			},
-			{
-				"do": "pour",
-				"from": "cup_5",
-				"to": "dish",
-				"ml": 2
-			},
-			{
-				"do": "heat",
-				"burner": "burner",
-				"vessel": "dish"
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0.1
-			},
-			{
-				"do": "wait_until",
-				"item": "dish",
-				"species": "water",
-				"below_g": 0.01,
-				"timeout": 3000
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0
-			},
-			{
-				"do": "unheat",
-				"burner": "burner"
-			},
-			{
-				"do": "wait",
-				"seconds": 60
-			},
-			{
-				"do": "pour",
-				"from": "cup_5",
-				"to": "jug_salt",
-				"all": true
-			},
-			{
-				"do": "pour",
-				"from": "cup_6",
-				"to": "dish",
-				"ml": 2
-			},
-			{
-				"do": "heat",
-				"burner": "burner",
-				"vessel": "dish"
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0.1
-			},
-			{
-				"do": "wait_until",
-				"item": "dish",
-				"species": "water",
-				"below_g": 0.01,
-				"timeout": 3000
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0
-			},
-			{
-				"do": "unheat",
-				"burner": "burner"
-			},
-			{
-				"do": "wait",
-				"seconds": 60
-			},
-			{
-				"do": "pour",
-				"from": "cup_6",
-				"to": "jug_water",
-				"all": true
-			},
-			{
-				"do": "wait",
-				"seconds": 10
+		"hold_salt": {
+			"ways": {
+				"by the crust": [
+					{
+						"do": "pour",
+						"from": "cup_1",
+						"to": "dish",
+						"ml": 2
+					},
+					{
+						"do": "heat",
+						"burner": "burner",
+						"vessel": "dish"
+					},
+					{
+						"do": "valve",
+						"burner": "burner",
+						"to": 0.1
+					},
+					{
+						"do": "wait_until",
+						"item": "dish",
+						"species": "water",
+						"below_g": 0.01,
+						"timeout": 3000
+					},
+					{
+						"do": "valve",
+						"burner": "burner",
+						"to": 0
+					},
+					{
+						"do": "unheat",
+						"burner": "burner"
+					},
+					{
+						"do": "wait",
+						"seconds": 60
+					},
+					{
+						"do": "pour",
+						"from": "cup_1",
+						"to": "jug_salt",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_2",
+						"to": "dish",
+						"ml": 2
+					},
+					{
+						"do": "heat",
+						"burner": "burner",
+						"vessel": "dish"
+					},
+					{
+						"do": "valve",
+						"burner": "burner",
+						"to": 0.1
+					},
+					{
+						"do": "wait_until",
+						"item": "dish",
+						"species": "water",
+						"below_g": 0.01,
+						"timeout": 3000
+					},
+					{
+						"do": "valve",
+						"burner": "burner",
+						"to": 0
+					},
+					{
+						"do": "unheat",
+						"burner": "burner"
+					},
+					{
+						"do": "wait",
+						"seconds": 60
+					},
+					{
+						"do": "pour",
+						"from": "cup_2",
+						"to": "jug_water",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_3",
+						"to": "dish",
+						"ml": 2
+					},
+					{
+						"do": "heat",
+						"burner": "burner",
+						"vessel": "dish"
+					},
+					{
+						"do": "valve",
+						"burner": "burner",
+						"to": 0.1
+					},
+					{
+						"do": "wait_until",
+						"item": "dish",
+						"species": "water",
+						"below_g": 0.01,
+						"timeout": 3000
+					},
+					{
+						"do": "valve",
+						"burner": "burner",
+						"to": 0
+					},
+					{
+						"do": "unheat",
+						"burner": "burner"
+					},
+					{
+						"do": "wait",
+						"seconds": 60
+					},
+					{
+						"do": "pour",
+						"from": "cup_3",
+						"to": "jug_salt",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_4",
+						"to": "dish",
+						"ml": 2
+					},
+					{
+						"do": "heat",
+						"burner": "burner",
+						"vessel": "dish"
+					},
+					{
+						"do": "valve",
+						"burner": "burner",
+						"to": 0.1
+					},
+					{
+						"do": "wait_until",
+						"item": "dish",
+						"species": "water",
+						"below_g": 0.01,
+						"timeout": 3000
+					},
+					{
+						"do": "valve",
+						"burner": "burner",
+						"to": 0
+					},
+					{
+						"do": "unheat",
+						"burner": "burner"
+					},
+					{
+						"do": "wait",
+						"seconds": 60
+					},
+					{
+						"do": "pour",
+						"from": "cup_4",
+						"to": "jug_water",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_5",
+						"to": "dish",
+						"ml": 2
+					},
+					{
+						"do": "heat",
+						"burner": "burner",
+						"vessel": "dish"
+					},
+					{
+						"do": "valve",
+						"burner": "burner",
+						"to": 0.1
+					},
+					{
+						"do": "wait_until",
+						"item": "dish",
+						"species": "water",
+						"below_g": 0.01,
+						"timeout": 3000
+					},
+					{
+						"do": "valve",
+						"burner": "burner",
+						"to": 0
+					},
+					{
+						"do": "unheat",
+						"burner": "burner"
+					},
+					{
+						"do": "wait",
+						"seconds": 60
+					},
+					{
+						"do": "pour",
+						"from": "cup_5",
+						"to": "jug_salt",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_6",
+						"to": "dish",
+						"ml": 2
+					},
+					{
+						"do": "heat",
+						"burner": "burner",
+						"vessel": "dish"
+					},
+					{
+						"do": "valve",
+						"burner": "burner",
+						"to": 0.1
+					},
+					{
+						"do": "wait_until",
+						"item": "dish",
+						"species": "water",
+						"below_g": 0.01,
+						"timeout": 3000
+					},
+					{
+						"do": "valve",
+						"burner": "burner",
+						"to": 0
+					},
+					{
+						"do": "unheat",
+						"burner": "burner"
+					},
+					{
+						"do": "wait",
+						"seconds": 60
+					},
+					{
+						"do": "pour",
+						"from": "cup_6",
+						"to": "jug_water",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 10
+					}
+				],
+				"by density (the pipette's 0.2 mL weighed in the dish)": [
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_1"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "dish",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"weigh": "dish",
+						"as": "cup_1"
+					},
+					{
+						"do": "pour",
+						"from": "dish",
+						"to": "jug_salt",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_2"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "dish",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"weigh": "dish",
+						"as": "cup_2"
+					},
+					{
+						"do": "pour",
+						"from": "dish",
+						"to": "jug_water",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_3"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "dish",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"weigh": "dish",
+						"as": "cup_3"
+					},
+					{
+						"do": "pour",
+						"from": "dish",
+						"to": "jug_salt",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_4"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "dish",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"weigh": "dish",
+						"as": "cup_4"
+					},
+					{
+						"do": "pour",
+						"from": "dish",
+						"to": "jug_water",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_5"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "dish",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"weigh": "dish",
+						"as": "cup_5"
+					},
+					{
+						"do": "pour",
+						"from": "dish",
+						"to": "jug_salt",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_6"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "dish",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"weigh": "dish",
+						"as": "cup_6"
+					},
+					{
+						"do": "pour",
+						"from": "dish",
+						"to": "jug_water",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"expect": {
+							"heavier": "cup_1",
+							"than": "cup_2",
+							"by_g": 0.004
+						}
+					},
+					{
+						"expect": {
+							"heavier": "cup_1",
+							"than": "cup_4",
+							"by_g": 0.004
+						}
+					},
+					{
+						"expect": {
+							"heavier": "cup_1",
+							"than": "cup_6",
+							"by_g": 0.004
+						}
+					},
+					{
+						"expect": {
+							"heavier": "cup_3",
+							"than": "cup_2",
+							"by_g": 0.004
+						}
+					},
+					{
+						"expect": {
+							"heavier": "cup_3",
+							"than": "cup_4",
+							"by_g": 0.004
+						}
+					},
+					{
+						"expect": {
+							"heavier": "cup_3",
+							"than": "cup_6",
+							"by_g": 0.004
+						}
+					},
+					{
+						"expect": {
+							"heavier": "cup_5",
+							"than": "cup_2",
+							"by_g": 0.004
+						}
+					},
+					{
+						"expect": {
+							"heavier": "cup_5",
+							"than": "cup_4",
+							"by_g": 0.004
+						}
+					},
+					{
+						"expect": {
+							"heavier": "cup_5",
+							"than": "cup_6",
+							"by_g": 0.004
+						}
+					},
+					{
+						"do": "pour",
+						"from": "cup_1",
+						"to": "jug_salt",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_2",
+						"to": "jug_water",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_3",
+						"to": "jug_salt",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_4",
+						"to": "jug_water",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_5",
+						"to": "jug_salt",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_6",
+						"to": "jug_water",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 10
+					}
+				]
 			}
-		],
+		},
 		"both_alone": [
 			{
 				"do": "tip",

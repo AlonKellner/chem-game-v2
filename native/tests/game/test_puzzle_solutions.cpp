@@ -10,6 +10,7 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -38,6 +39,17 @@ bool solved(lab::Ui &ui, const std::string &id) {
 		}
 	}
 	return false;
+}
+
+// what a vessel holds, its glass not counted (its weight as the screen tells it, g)
+double held_g(const lab::Lab &l, const std::string &id) {
+	double g = 0.0;
+	for (const lab::ItemView &it : l.view().items) {
+		for (const lab::SubstanceView &c : it.contents) {
+			g += it.id == id && !c.wall ? c.g : 0.0;
+		}
+	}
+	return g;
 }
 
 // what the goals and the vessels came to, where a solution falls short
@@ -77,27 +89,51 @@ TEST_CASE("puzzles: every puzzle the game lists has a solution, and it plays on 
 		if (!all.contains(p.id)) {
 			continue;
 		}
-		std::unique_ptr<lab::Ui> ui = screen();
-		std::string why;
-		REQUIRE_MESSAGE(ui->choose(p.id, why), p.id << ": " << why);
-		ui->frame(1.0 / 60.0);
-		REQUIRE_FALSE_MESSAGE(solved(*ui, p.id), p.title << " solved before it is played");
-		bool played = true;
-		for (nlohmann::json step : all.at(p.id)) {
-			// (a step marked "optional": one a hand takes only where it can, a solid tipped after only if some is left)
-			const bool optional = step.value("optional", false);
-			step.erase("optional");
-			if (!ui->lab().command(step.dump(), why) && !optional) {
-				played = false;
-				FAIL_CHECK(p.title << ": " << step.dump() << " refused: " << why);
-				break;
+		// (a puzzle may be solved more than one way: {"ways": {name: steps}}; each is held)
+		const nlohmann::json &given = all.at(p.id);
+		std::map<std::string, nlohmann::json> ways;
+		if (given.is_object()) {
+			for (const auto &[name, steps] : given.at("ways").items()) {
+				ways[name] = steps;
 			}
-			ui->frame(1.0 / 60.0);
+		} else {
+			ways[""] = given;
 		}
-		for (int f = 0; f < 10; ++f) {
+		for (const auto &[way, steps] : ways) {
+			const std::string called = p.title + (way.empty() ? std::string() : " (" + way + ")");
+			std::unique_ptr<lab::Ui> ui = screen();
+			std::string why;
+			REQUIRE_MESSAGE(ui->choose(p.id, why), p.id << ": " << why);
 			ui->frame(1.0 / 60.0);
+			REQUIRE_FALSE_MESSAGE(solved(*ui, p.id), called << " solved before it is played");
+			bool played = true;
+			std::map<std::string, double> weighed; // (a "weigh" step: what a vessel holds, as its weight tells it)
+			for (nlohmann::json step : steps) {
+				if (step.contains("weigh")) {
+					weighed[step.at("as").get<std::string>()] = held_g(ui->lab(), step.at("weigh").get<std::string>());
+					continue;
+				}
+				if (step.contains("expect")) { // (what the player reads off the weights: one heavier than another by so much)
+					const nlohmann::json &e = step.at("expect");
+					const double a = weighed[e.at("heavier").get<std::string>()], b = weighed[e.at("than").get<std::string>()];
+					CHECK_MESSAGE(a - b >= e.at("by_g").get<double>(), called << ": " << e.dump() << " but " << a << " g against " << b << " g");
+					continue;
+				}
+				// (a step marked "optional": one a hand takes only where it can, a solid tipped after only if some is left)
+				const bool optional = step.value("optional", false);
+				step.erase("optional");
+				if (!ui->lab().command(step.dump(), why) && !optional) {
+					played = false;
+					FAIL_CHECK(called << ": " << step.dump() << " refused: " << why);
+					break;
+				}
+				ui->frame(1.0 / 60.0);
+			}
+			for (int f = 0; f < 10; ++f) {
+				ui->frame(1.0 / 60.0);
+			}
+			CHECK_MESSAGE((!played || solved(*ui, p.id)), called << " (" << p.id << ") not solved by its solution:\n" << told(ui->lab()));
 		}
-		CHECK_MESSAGE((!played || solved(*ui, p.id)), p.title << " (" << p.id << ") not solved by its solution:\n" << told(ui->lab()));
 	}
 }
 

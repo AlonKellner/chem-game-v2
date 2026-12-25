@@ -596,6 +596,8 @@ weighing is another puzzle's road (19a), and this one is about a sample.* A cup 
 **Then:** the crust came from the water in the cup, all of it alike. A few drops are as much salt water as the whole cup.
 **Solved:** a few drops of each cup on the dish with the pipette, boiled dry one at a time: a crust, or nothing. Then each cup into its jug.
 The tags turn over: three ticks, three crosses.
+**A second way** (kept, the inbox's decision 2026-12-25): the pipette's 0.2 mL of each cup weighed in the dish, the salt
+cups a few mg heavier for the same drops. Both ways are held by the solvability check (Stage 1439, PZ1).
 *A little of a cup tells about all of it.*
 
 **Salt water or water, again and again** (the user's round 3): the same question comes back, each time by a new road, so that the road is
