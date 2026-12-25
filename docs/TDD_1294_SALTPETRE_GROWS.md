@@ -53,4 +53,17 @@ its crystals' growth and breeding move. What each of these read after the change
 
 ## Puzzles 24, 25 and 28
 
-A look only, after the model was fixed: never fitted. Below.
+A look only, after the model was fixed and approved: never fitted (benches as the walkthrough's, scratch, not committed).
+
+| puzzle | run | saltpetre out |
+|---|---|---|
+| 24 | 40 g of water, 12.5 g, 0.3 g of grains in 300, a 1000 mL ice bath, still | 0.47, 0.70, 0.95, 1.22, 1.50, 1.78 g at 10 to 60 min |
+| 24 | the same, stirred | 6.26 g at 10 min, 7.25 at 20, 7.58 at 40 |
+| 25 | 50 mL cup, no grain, a 250 mL ice bath, still | 2e-5, 0.001, 0.005, 0.013, 0.026, 0.046 g at 10 to 60 min |
+| 25 | the same, stirred from 5 min, unseeded | 0 at 150 s, 2.6 g at 300 s, 5.5 at 450, 6.0 at 600 |
+| 25 | the saltpetre's pinch (0.1 g in 1000), stirred | 6.5 g at 150 s, 7.0 at 600, 7.2 at 900 |
+| 28 | 22 g of saltpetre and 10 g of salt in 40 g of water from 65 C into ice, a grain, stirred | 12.6 g at 150 s, 14.5 at 900; no salt |
+
+28 fills; 24 fills stirred (its text, to Puzzle); 25's riddle holds still but a stirred unseeded cup crashes from
+the shared row's first specks (S about 2.3 at 0 °C): put to Chem (whether physical: saltpetre's own first crystals
+are still the stand-in's) and Puzzle (the riddle told still). The row was not touched.
