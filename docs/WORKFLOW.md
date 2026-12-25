@@ -46,6 +46,7 @@ make gpu-study RUN='./s.sh'     # (Stage 448) a study of many GPU runs holding t
 make land-check                 # what merging main would leave (every gate prints it as a line)
 make flame-fields               # (Stage 481) the flame fields' rungs the cache lacks (a change to the solver or its data) solved on the runners and kept here: the build then solves none
 make remote-check AREA=lab      # (Stage 210) the same on GitHub's runners (LTC=, TC=, RE=, ASAN=1; Linux): what would take this machine past 5 min; (Stage 417) with no filter, the branch's own CI gate waited for (THOROUGH=1: every entry at every sample)
+make core DEBUG_INFO=full       # (Stage 1355) this tree with every variable for a debugger (-g); without it functions, files and lines, a third of the bytes. Give it at each make: the next one without it builds the tree back
 make remote CMD='...{item}' ITEMS=@experiments   # a command per item in shards on the runners; files back in wip/remote/
 make local-waits                # every local run's wait and length (tools/slots.py report)
 make native                     # the Godot extension, data copy, import
@@ -956,7 +957,8 @@ which the train does (main's verification runs it as ever).
     but the conductor (`CI_PRIORITY=1`) is answered from the cache or waits.
   - **How old an answer** (Stage 676): ten minutes at most near the limit (`CI_READS_OLD_S`), any age in a backoff; a
     read asked `fresh=True` is never answered from the cache. What a branch's head is, is asked of git (`ls-remote`).
-  - **A session's own watch or loop** asks through `python3 -I tools/ci.py gh ARGS...`, never `gh` in a loop.
+  - **A session's own watch or loop** asks through `python3 -I tools/ci.py gh ARGS...`, never `gh` in a loop. (Stage 1385: ctest `gh_direct` holds the
+    repository's scripts to it; a script of your own: `python3 -I tools/gh_direct.py check FILE...` before it runs.)
     `remote.py wait` asks once a minute, a run waited for longer once in up to three.
   - **Who asked how much:** `make ci-reads [MINUTES=]`. `CI_READS=0` turns the reader off, and it is off on the
     runners.

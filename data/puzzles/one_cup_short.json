@@ -16,12 +16,22 @@
 				10,
 				22
 			],
-			"label": "A: holds water, wants the acid",
+			"label": "cup A",
 			"contents": {
 				"water": {
 					"g": 40
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "marker",
+					"text": "A"
+				},
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
 		},
 		{
 			"id": "cup_b",
@@ -34,12 +44,22 @@
 				20,
 				22
 			],
-			"label": "B: holds oil, wants the water",
+			"label": "cup B",
 			"contents": {
 				"cyclohexane": {
 					"g": 31
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "marker",
+					"text": "B"
+				},
+				{
+					"type": "given",
+					"text": "oil"
+				}
+			]
 		},
 		{
 			"id": "cup_c",
@@ -52,7 +72,7 @@
 				30,
 				22
 			],
-			"label": "C: holds acid, wants the oil",
+			"label": "cup C",
 			"contents": {
 				"water": {
 					"g": 40
@@ -60,7 +80,17 @@
 				"hydrochloric_acid_aq": {
 					"mol": 0.04
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "marker",
+					"text": "C"
+				},
+				{
+					"type": "given",
+					"text": "hydrochloric acid"
+				}
+			]
 		}
 	],
 	"goals": [

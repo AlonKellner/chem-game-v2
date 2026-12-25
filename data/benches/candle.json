@@ -1,0 +1,14 @@
+{
+	"format": "chem-bench/2",
+	"note": "A flame put out by carbon dioxide (GAME_SPEC §6 Gas layers, §7 A flame put out; Stage 783): a 2 L beaker of carbon dioxide (it lies in it, heavier than air), an empty 1 L beaker and a spirit burner. Stand the burner in the empty beaker (carry it there, the right button: stand it in), light it, and pour the carbon dioxide over it: it falls into the beaker, rises to the flame and puts it out.",
+	"grid": [56, 30],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 2000, "wall": "glass", "wall_g": 600, "at": [14, 22], "label": "carbon dioxide", "contents": {"carbon_dioxide": {"mol": 0.06}}},
+		{"id": "catch", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350, "at": [30, 22]},
+		{"id": "lamp", "kind": "spirit_burner", "fuel_g": 30, "at": [44, 22]}
+	]
+}
