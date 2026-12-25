@@ -650,7 +650,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				continue;
 			}
 			if (kind != "vessel" && kind != "balloon" && kind != "stopper") {
-				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter, supply, led, resistor, rack, centrifuge, refractometer, density_meter or black_card";
+				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter, supply, led, resistor, rack, centrifuge, refractometer, density_meter, black_card or water_tap";
 				return nullptr;
 			}
 			if (j.contains("label") && !j.at("label").is_string()) {
@@ -1134,11 +1134,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				why = "the bench's goal \"" + g.id + "\": " + why;
 				return nullptr;
 			}
-			// (Stage 1169) a vessel of the bench judged where it stands, and a time its terms must hold
+			// (Stage 1169) a vessel of the bench judged where it stands, and a time its terms must hold; (Stage 1327) or a
+			// balloon, by what it holds (gas_ml)
 			if (j.contains("item")) {
 				const int at = j.at("item").is_string() ? impl->find(j.at("item").get<std::string>()) : -1;
-				if (at < 0 || impl->items[static_cast<size_t>(at)].kind != Kind::Vessel) {
-					why = "the bench's goal \"" + g.id + "\": its \"item\" is a vessel of the bench";
+				if (at < 0 || (impl->items[static_cast<size_t>(at)].kind != Kind::Vessel && impl->items[static_cast<size_t>(at)].kind != Kind::Bag)) {
+					why = "the bench's goal \"" + g.id + "\": its \"item\" is a vessel or a balloon of the bench";
 					return nullptr;
 				}
 				g.item = j.at("item").get<std::string>();
@@ -1546,6 +1547,7 @@ LabView Lab::view() const {
 	out.seed = m.seed;
 	out.limits = m.limits; // (Stage 214)
 	out.secret = m.secret_now(); // (Stage 1170)
+	out.solved = m.secret_solved; // (Stage 1246)
 	out.knobs = std::map<std::string, bool>(m.knobs.begin(), m.knobs.end()); // (Stage 269)
 	for (const Lab::Impl::Area &a : m.areas) { // (Stage 360)
 		out.areas.push_back(LabView::AreaView{ a.col, a.row, a.w, a.h, std::map<std::string, bool>(a.knobs.begin(), a.knobs.end()) });

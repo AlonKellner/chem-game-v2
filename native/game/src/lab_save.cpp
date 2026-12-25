@@ -221,6 +221,7 @@ std::unique_ptr<Lab> Lab::Impl::copied() const {
 	m.stamp = next_stamp(); // (Stage 68: no two labs' alike)
 	m.journal = nullptr; // (Stage 186: a copy is not journaled unless a journal is set on it)
 	m.cost_clock = nullptr;
+	m.after_step = nullptr; // (Stage 1306: bound to the original's command; a copy's own command sets its own)
 	m.cost_lab = m.cost_check = 0.0;
 	m.check = checks_allowed();
 	m.unchecked = false; // (Stage 1155: a copy checks)

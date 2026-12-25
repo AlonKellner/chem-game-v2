@@ -277,6 +277,12 @@ std::optional<double> Lab::Impl::ph_in_water(const Item &item, const CellState &
 }
 
 auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit) const -> ItemView {
+	struct Restore {
+		bool &flag;
+		bool was;
+		~Restore() { flag = was; }
+	} restore{ unlit, unlit };
+	unlit = !lit;
 	const Impl &m = *this;
 	const SpeciesTable &table = m.table();
 	static const char PHASE[] = { 's', 'l', 'g', 'a' };
@@ -1135,6 +1141,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	} else {
 		v.celsius = m.world().meta(item.cell).reservoir_temperature - 273.15;
 	}
+	if (shaped && item.kind == Kind::Vessel) {
+		m.going_into(item, v); // (Stage 701)
+	}
 	if (shaped && holds_matter(item)) { // (Stage 1165, GAME_SPEC §13.24) what turned in it over the last lab second: the screen's view
 		signs_into(item, v);
 		const std::string rs1 = check_RS1(v); // (§18 RS1)
@@ -1175,6 +1184,7 @@ auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) co
 	f.bulk_c = kelvin - 273.15;
 	f.pressure_pa = pressure_pa(item);
 	f.water_activity = activity(table(), cell, builtin::water, &world().meta(on_floor));
+	f.water_kg = static_cast<double>(cell.amount[static_cast<size_t>(builtin::water.index)]) * chem::MOL_PER_QUANTUM * static_cast<double>(table().molar_mass_ug(builtin::water)) * 1e-9; // (Stage 1192)
 	if (layers) { // (Stage 1077) its layers from the floor up: each one's top, at the volume under it, and its temperature
 		std::vector<CellId> up = layers_of(item);
 		std::reverse(up.begin(), up.end());
@@ -1185,7 +1195,7 @@ auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) co
 			const Fill own = fill_of(table(), world().snapshot_cell(c), at, &world().meta(c));
 			if (own.defined && own.condensed > 0.0) {
 				under_m3 += own.condensed;
-				f.layers.push_back({ std::max(g->level(under_m3 * 1e6) - g->floor, 0.0) * 1e-2, at - 273.15 });
+				f.layers.push_back({ std::max(g->level(under_m3 * 1e6) - g->floor, 0.0) * 1e-2, at - 273.15, activity(table(), world().snapshot_cell(c), builtin::water, &world().meta(c)) });
 			}
 		}
 	}
@@ -1315,7 +1325,9 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 	v.bubble_extinction = b.extinction_floor * 0.01; // a cm
 	v.bubble_exponent = b.exponent;
 	v.gas_extinction = b.gas_extinction * 0.01;
-	v.bubbles_end_cm = b.end_m * 100.0;
+	// (Stage 1357) where they end: at the surface, the surface its vapour swells it to (Stage 768), as the sound hears them
+	// burst there; the column's own depth (b.end_m's) stopped the picture's short of it by the swell
+	v.bubbles_end_cm = b.surface && b.boiling ? std::max(v.depth_cm, b.end_m * 100.0) : b.end_m * 100.0;
 	// (Stage 233) each bubble's size, rise and number, for the picture
 	v.bubble_number = b.number_floor * 1e-6;
 	v.bubble_radius_cm = b.diameter_m * 50.0;

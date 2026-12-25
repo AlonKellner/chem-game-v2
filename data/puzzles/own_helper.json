@@ -1,0 +1,196 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 66 (Stage 1336; PUZZLE_WALKTHROUGHS.md, iteration 3): make your own helper. 50 g of a brownish water with 5 mmol of copper nitrate and 0.5 mmol of iron(III) nitrate; 0.2 M caustic soda; a jug of water; a funnel with paper over a flask, a second funnel over a second flask; cups: flakes of copper hydroxide made from a 10 mL sample, rinsed, take the iron out of the other 40 mL as rust and bring in nothing but copper.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				3,
+				22
+			],
+			"label": "brownish water with copper and iron in it",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"copper_nitrate_aq": {
+					"mol": 0.005
+				},
+				"iron_iii_nitrate_aq": {
+					"mol": 0.0005
+				}
+			}
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				8,
+				23
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.008
+				}
+			}
+		},
+		{
+			"id": "jug",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				12,
+				22
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 150
+				}
+			}
+		},
+		{
+			"id": "cup",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				17,
+				23
+			],
+			"label": "cup"
+		},
+		{
+			"id": "cup_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				20,
+				23
+			],
+			"label": "cup"
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				26,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				26,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "funnel_2",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				34,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask_2",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				34,
+				22
+			],
+			"label": "flask"
+		}
+	],
+	"goals": [
+		{
+			"id": "copper",
+			"name": "the copper, all of it, with none of the iron and no new salt",
+			"slot": 1,
+			"item": "flask_2",
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.0038
+				},
+				{
+					"quantity": {
+						"what": "iron_iii_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-06
+				},
+				{
+					"quantity": {
+						"what": "iron_hydroxo_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-06
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-05
+				}
+			]
+		}
+	]
+}

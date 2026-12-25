@@ -207,6 +207,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 		}
 		relabel_of.clear();
 	}
+	if (label_press(screen_px, screen_py)) {
+		return; // (Stage 1246) a HUD label, or a chip of its ring
+	}
 	if (chips_press(x, y)) {
 		return; // (Stage 738) a press on the hovered pair's chips, over everything: pinned, and theirs
 	}
@@ -635,6 +638,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 	if (Rect r; !carrying && relabel_rect(selected, r) && r.has(x, y)) { // (Stage 1170) its own label, to type
 		if (allowed_click("relabel:" + id(selected))) {
 			relabel_of = id(selected);
+			relabel_at.clear();
 			relabel_text = view.items[static_cast<size_t>(selected)].second_label;
 		}
 		return;
@@ -650,13 +654,17 @@ auto Ui::Impl::press(float x, float y) -> void {
 	if (carrying && drag >= 0) {
 		// a press while carrying (Stage 27): over a vessel it pours into, a held pour, or with the right button
 		// the full menu; anywhere else its release puts it down
-		if (pouring) {
-			return; // let go and pressed again before it was back in the hand: it tilts again
-		}
 		const int target = item_at(x, y, drag, true);
 		// (Stage 71) over its own place in the vessel it stands in: put down there, not poured into it
 		const ItemView &held = view.items[static_cast<size_t>(drag)];
 		const bool own = target >= 0 && !held.stands_in.empty() && view.items[static_cast<size_t>(target)].id == held.stands_in && own_place(drag, x, y);
+		if (pouring) {
+			// let go and pressed again before it was back in the hand: over the vessel it poured into, it tilts again; (Stage
+			// 1338, Playtest) over another it can pour into, it comes back first and pours there from the hand, never on
+			// into the one it left
+			pour_next = target != pour_over && !own && !(mods & Ui::ModRight) && !guided() && pours_into(drag, target) ? target : -1;
+			return;
+		}
 		if (!own && pours_into(drag, target)) {
 			if (mods & Ui::ModRight) {
 				if (guided() && !guided_drop(drag, target, x, y)) {
@@ -677,13 +685,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 				not_now(); // a tutorial pours by the menu, an amount
 				return;
 			}
-			const float mine = drawn(drag).cx(), its = rect(target).cx();
-			if (act({ { "do", "hold" }, { "item", id(drag) }, { "over", id(target) } })) {
-				pouring = true;
-				pour_over = target;
-				pour_side = its < mine ? -1 : 1;
-				tilt = eased = 0.0;
-			}
+			begin_pour(target);
 			return;
 		}
 		if (!(mods & Ui::ModRight)) {

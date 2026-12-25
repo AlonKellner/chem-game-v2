@@ -187,6 +187,125 @@ auto Lab::Impl::vortex(const Item &x) const -> double {
 	return x.share < 1.0 ? std::min(1.0, x.share * chem::portable::cbrt(x.swirl / x.share_energy)) : 1.0;
 }
 
+auto Lab::Impl::vortex(const Item &x, double extra_cm3) const -> double {
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	const double now = vortex(x);
+	if (!(extra_cm3 > 0.0) || g == nullptr || !(x.swirl > 0.0) || !(now > 0.0) || !(now < 1.0)) {
+		return now;
+	}
+	// (as vortex(x) has it, by the ratio of the share with that much more on its floor to the share as it is: the two
+	// alike as what is drawn going comes to nought)
+	double mixture = 0.0, sediment = 0.0;
+	lying_in(x, mixture, sediment);
+	const double as_is = contents::swirl(*g, turn_of(x), mixture, sediment, liquid_g(x), x.swirl).share;
+	const double more = contents::swirl(*g, turn_of(x), std::max(mixture - extra_cm3, 0.0), sediment + extra_cm3, liquid_g(x), x.swirl).share;
+	return as_is > 0.0 ? std::min(1.0, now * more / as_is) : now;
+}
+
+// (Stage 701, GAME_SPEC §11 A heap that goes) a heap on its floor that melts or dissolves is drawn going, its height falling
+// by no more than SM1's reach a picture (as Stage 693's lift): what of it a picture still draws past what is real is the
+// picture's alone (going_ml, its solids as last drawn for their colour, its strata as last drawn where none is left), and
+// the vortex hangs over it as it is drawn. A heap that grows is drawn as it is
+auto Lab::Impl::going_into(const Item &x, ItemView &v) const -> void {
+	Item::Going &g = x.going;
+	if (g.stamp != stamp) {
+		g.stamp = stamp;
+		g.was_ml = g.last_ml;
+		g.was_rest_ml = g.rest_ml;
+		g.was_mass_g = g.mass_g;
+		g.was_solid_g = g.solid_g;
+		g.was_solid_ml = g.solid_ml;
+	}
+	const double real = v.liquid_ml > 0.0 || v.solid_ml > 0.0 ? std::max(v.sediment_ml(), 0.0) : 0.0;
+	// (what went stayed in it, as a liquid or a solute: a heap poured or tipped out is gone at once, where it lands; its
+	// gases aside, which leave as they will)
+	double mass = 0.0, solid = 0.0;
+	for (const SubstanceView &s : v.contents) {
+		mass += s.wall || s.phase == 'g' ? 0.0 : s.g;
+		solid += s.phase == 's' && !s.wall ? s.g : 0.0;
+	}
+	const bool poured = g.was_solid_g - solid > 0.0 && g.was_mass_g - mass >= 0.5 * (g.was_solid_g - solid);
+	g.mass_g = mass;
+	g.solid_g = solid;
+	g.solid_ml = v.solid_ml;
+	// (a sludge looser than a heap: level, its height its bulk over the floor; as the scene's bulk, to a thousandth in its log)
+	const bool level = v.bed_share > 0.0 && v.bed_share < contents::PACKING && std::round(1000.0 * chem::portable::log(contents::PACKING / v.bed_share)) > 0.0;
+	// (only what left its solids is drawn going, never more than the picture before drew going and what went since: a heap
+	// stirred up into its liquid is drawn as it is held up)
+	const double went = std::max(g.was_solid_ml - v.solid_ml, 0.0) + g.was_rest_ml;
+	double drawn = real;
+	if (!level && !poured && went > 0.0 && real < g.was_ml && g.solids_ml > 0.0) {
+		const double cm = SmoothMeasure{}.reach_px / glass::fit_px_per_cm(cols, rows);
+		drawn = std::min(std::max(real, contents::heap_least(g.was_ml / contents::PACKING, contents::REPOSE * v.heaps(), cm) * contents::PACKING), real + went);
+	}
+	g.last_ml = drawn;
+	const double rest = drawn - real;
+	g.rest_ml = rest > 1e-9 ? rest : 0.0;
+	if (rest > 1e-9) {
+		v.going_ml = rest;
+		for (const SubstanceView &s : g.solids) {
+			SubstanceView out = s;
+			const double k = rest / g.solids_ml;
+			out.ml *= k;
+			out.g *= k;
+			out.mol *= k;
+			out.particles = static_cast<int64_t>(static_cast<double>(out.particles) * k);
+			v.going.push_back(std::move(out));
+		}
+		if (v.strata.empty() && !(v.off_ml > 0.0)) { // (with something afloat its sediment is its strata's: none added)
+			double cm3 = 0.0;
+			for (const ItemView::Stratum &d : g.strata) {
+				cm3 += d.cm3;
+			}
+			for (const ItemView::Stratum &d : g.strata) {
+				ItemView::Stratum out = d;
+				const double k = cm3 > 0.0 ? rest / cm3 : 0.0;
+				out.cm3 *= k;
+				for (auto &[species, of] : out.solids) {
+					of *= k;
+				}
+				for (double &n : out.grains) {
+					n *= k;
+				}
+				v.strata.push_back(std::move(out));
+			}
+		}
+		if (v.vortex > 0.0) {
+			v.vortex = vortex(x, rest);
+		}
+	}
+	if (real > 0.0) {
+		// (what goes is what left its solids since the picture before, each as much as went of it; where none went, all)
+		std::vector<SubstanceView> now, lost;
+		double now_ml = 0.0, lost_ml = 0.0;
+		for (const SubstanceView &s : v.contents) {
+			if (s.phase == 's' && !s.wall && s.ml > 0.0) {
+				now.push_back(s);
+				now_ml += s.ml;
+			}
+		}
+		for (const SubstanceView &was : g.solids) {
+			double left = 0.0;
+			for (const SubstanceView &s : now) {
+				left += s.species == was.species ? s.ml : 0.0;
+			}
+			if (was.ml - left > 1e-12) {
+				SubstanceView out = was;
+				const double k = (was.ml - left) / was.ml;
+				out.ml *= k;
+				out.g *= k;
+				out.mol *= k;
+				out.particles = static_cast<int64_t>(static_cast<double>(out.particles) * k);
+				lost_ml += out.ml;
+				lost.push_back(std::move(out));
+			}
+		}
+		g.solids = lost_ml > 0.0 && rest > 1e-9 ? std::move(lost) : std::move(now);
+		g.solids_ml = lost_ml > 0.0 && rest > 1e-9 ? lost_ml : now_ml;
+		g.strata = v.strata; // (none: none drawn going)
+	}
+}
+
 // (Stage 316) a solid of fewer grains than flocs::SETTLING_GRAINS: a lump, whole, lying whatever a suspension does
 static bool lump(const CellState &c, size_t s) {
 	return !(s < c.particles.size() && c.particles[s] >= flocs::SETTLING_GRAINS);
@@ -987,6 +1106,20 @@ auto Lab::Impl::graded_of(const Item &x) const -> Graded {
 		cells.assign(chains[0].rbegin(), chains[0].rend());
 	}
 	cells.push_back(x.cell);
+	// (Stage 1287) what is read of it is its lumps' alone (floored_of, rests_of, slabs_of): a column whose solids are all
+	// grains, a powder or a suspension, has none to place, and its liquid's density by height is not asked
+	const CellState every = whole(x);
+	bool lumps = false;
+	for (const CellId c : cells) {
+		const CellState &state = world().snapshot_cell(c);
+		for (size_t s = state.amount.first(); !lumps && s < state.amount.size(); s = state.amount.after(s)) {
+			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+			lumps = state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0 && lump(every, s);
+		}
+	}
+	if (!lumps) {
+		return out;
+	}
 	const size_t n = cells.size();
 	std::vector<double> foot(n + 1, 0.0), rho(n, 0.0);
 	std::vector<double> solid; // each solid's own volume in the whole column, m^3
@@ -1008,7 +1141,6 @@ auto Lab::Impl::graded_of(const Item &x) const -> Graded {
 	// (Stage 1041, GAME_SPEC §6 "Cells and profiles") where each solid's density is the liquid's, from the floor up: its band in
 	// the first layer whose liquid's density by height (its profile's) meets it (chem::sediment::band), at that layer's foot
 	// where the one under it was lighter, or at the surface
-	const CellState every = whole(x);
 	Simulation &column = const_cast<Simulation &>(*sim); // (its shapes read: a memo, nothing of its state)
 	const size_t species = solid.size();
 	std::vector<double> mark(species, 0.0);
@@ -1650,7 +1782,8 @@ auto Lab::Impl::follow_landings() -> void {
 		for (const Item &from : items) {
 			if (from.kind == Kind::Vessel && (from.pours_into == to || from.drains_to == to)) {
 				x.landed_from = static_cast<int>(&from - items.data());
-				x.landed_drops = from.drips_m3_s > 0.0 && !(from.streams_m3_s > 0.0);
+				// (Stage 1190) by what arrived: drops that left as drops, though its tap was shut as they fell
+				x.landed_drops = from.landed_drops_m3 > 0.0 && !(from.landed_else_m3 > 0.0);
 				break;
 			}
 		}
@@ -2595,14 +2728,35 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 	// (Stage 650) a lift rises by the clock since it was last followed, no more of it between two pictures of the lab than
 	// its share (Item::Lift); risen, its floor's strata as they lay let go. Back on its floor a moment
 	// (its liquid at the depth that bears it) it goes on by the clock, and rises on from there if it comes off again
+	// (Stage 693) a picture's share of a lift: its `share`, and no more than moves the heap it leaves or the heap it comes
+	// to by SM1's reach at the bench's fit (contents::heap_passes): its solids' bulk as they lay, at the slope of the
+	// deposit that held the most of them
+	const auto allow_of = [&](const Item::Lift &lift) {
+		double m3 = 0.0, most = 0.0, slope = 0.0;
+		for (const Item::Stratum &d : lift.strata) {
+			double in = 0.0;
+			for (const Item::Stratum::Solid &s : d.solids) {
+				in += s.m3;
+			}
+			m3 += in;
+			if (in > most) {
+				most = in;
+				slope = d.rain ? 0.0 : d.slope;
+			}
+		}
+		const double bulk = std::min(floored.off_m3 > 0.0 ? floored.off_m3 : m3, m3) * 1e6 / contents::PACKING;
+		const double cm = SmoothMeasure{}.reach_px / glass::fit_px_per_cm(cols, rows);
+		return std::min(lift.share, contents::heap_passes(bulk, slope, lift.rose(), cm));
+	};
 	const auto rises = [&] {
 		const int64_t now = world().ticks();
 		if (x.lift.stamp != stamp) {
 			x.lift.stamp = stamp;
 			x.lift.shown_s = 0.0;
+			x.lift.allow = allow_of(x.lift);
 		}
 		const double since = static_cast<double>(std::max<int64_t>(now - x.lift.at, 0)) / chem::TICKS_PER_SECOND;
-		const double by = std::clamp(since, 0.0, std::max(x.lift.share * x.lift.rise_s - x.lift.shown_s, 0.0));
+		const double by = std::clamp(since, 0.0, std::max(x.lift.allow * x.lift.rise_s - x.lift.shown_s, 0.0));
 		x.lift.elapsed_s += by;
 		x.lift.shown_s += by;
 		x.lift.at = now;
@@ -2627,6 +2781,7 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 			double depth = 0.0;
 			const double rise = rise_seconds(x, &depth), px = depth * 100.0 * glass::fit_px_per_cm(cols, rows);
 			x.lift = Item::Lift{ rise, 0.0, px > SmoothMeasure{}.reach_px ? SmoothMeasure{}.reach_px / px : 1.0, world().ticks(), x.strata, stamp, 0.0 };
+			x.lift.allow = allow_of(x.lift);
 		}
 		const std::vector<Item::Stratum> &lay = x.lift.rise_s > 0.0 ? x.lift.strata : x.strata;
 		// (Stage 645) it comes off its floor: the deposit that held the most of what floats now, as it lay
@@ -3088,6 +3243,7 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 	const bool lip = o.rim_cm < 0.0; // a pouring lip: no tip of its own, its liquid's own length the neck a drop leaves by
 	x.aired = now;
 	x.drips_m3_s = x.streams_m3_s = 0.0;
+	x.landed_drops_m3 = x.landed_else_m3 = 0.0;
 	// how long a fall from it to what is under it takes, for what leaves so: along its stream's own path (lab/stream.hpp)
 	// to the liquid there, as a pour's landing has it (set_landings)
 	const auto falls = [&](double all_ml_s, double from_cm_s) -> int64_t {
@@ -3326,6 +3482,9 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 			part = first < now + step ? 1.0 : 0.0;
 		}
 		(a.solid ? due_solids : due) += a.m3 * part;
+		if (!a.solid) {
+			(a.drop ? x.landed_drops_m3 : x.landed_else_m3) += a.m3 * part; // (Stage 1190) by how it left
+		}
 		if (!a.open && last <= now + step && (last > first || part > 0.0)) {
 			x.let_go = a.drop ? x.let_go : a.ended;
 			x.aloft.erase(x.aloft.begin() + static_cast<std::ptrdiff_t>(i));
@@ -3353,9 +3512,13 @@ auto Lab::Impl::air_lands() -> void {
 		// floor under it, in the puddle there: Stage 265)
 		int under = x.lands_into;
 		if (x.lands.index >= 0 && !world().edges()[static_cast<size_t>(x.lands.index)].open) {
-			x.lands = EdgeId{};
 			const double at_cm = x.col >= 0 ? item_x_cm(x) : 0.5 * static_cast<double>(cols) * glass::square_cm();
-			if (!x.aloft.empty() && world().connect_drain(x.aloft_cell, puddle_at(at_cm), &x.lands) != Refusal::None) {
+			const CellId onto = x.aloft.empty() ? CellId{} : puddle_at(at_cm);
+			if (!x.aloft.empty() && onto.index < 0) {
+				continue; // (Stage 1319) its puddle is made at the next step's boundary: aloft till then
+			}
+			x.lands = EdgeId{};
+			if (!x.aloft.empty() && world().connect_drain(x.aloft_cell, onto, &x.lands) != Refusal::None) {
 				x.lands = EdgeId{};
 			}
 			under = -1;
