@@ -50,7 +50,10 @@ The lab's vessels hold Pitzer's activities, which move each step's crossing by t
 own vessels (phase 3), limits set before the numbers from Davies' estimate: acetic acid half neutralised at 0.01 mol/kg
 (ionic strength 0.005), a step between charges 0 and 1, moves its base's share by about 0.02 (limit 0.03); dihydrogen
 and hydrogen phosphate half and half (ionic strength 0.02), charges 1 and 2, by about 0.10 (limit 0.13). Measured
-(Linux runner, run RUN_LIVE): LIVE_NUMBERS.
+(Linux runner, [run 51777834314](https://github.com/AlonKellner/chem-game-v2/actions/runs/51777834314)): acetic acid, the
+lab's pH 4.738, acetate 0.502 of the row against the chart's 0.483 there (0.019); phosphate, the lab's pH 7.010, hydrogen
+phosphate 0.498 against 0.393 (0.105). Both as Davies said, both within their limits, and both the way activities go
+(the charged form favoured).
 
 ## Measured beside the engine
 
@@ -59,7 +62,26 @@ its acid, with its reference (`data/references.json`) and what the source says; 
 already hold the species' free energies to. Copied into the chart as it is made, shown beside the engine's (the row's
 words, and on screen beside a single step's), never fitted to. lab_tests hold each within 0.04 of the engine's.
 
-ROWS_TABLE
+| Row | Forms | Engine pKa (tables' free energies) | Measured (data/acid_constants.json) | Colour change |
+|---|---|---|---|---|
+| sulfur dioxide | SO2(aq), HSO3-, SO3 2- | 1.857, 7.173 | 1.857, 7.172 (goldberg1985thermodynamics) | |
+| hydrogen sulfate | HSO4-, SO4 2- | 1.988 | 1.988 (phreeqc2026pitzer) | |
+| phosphoric acid | H3PO4 ... PO4 3- | 2.149, 7.199, 12.342 | 2.148, 7.198, 12.375 (nist2026srd46) | |
+| EDTA | H4Y ... Y 4- | 2.160, 3.119, 6.273, 10.948 | the same (nist2026srd46) | |
+| phthalic acid | C8H6O4 ... C8H4O4 2- | 2.949, 5.408 | none in data/ | |
+| tartaric acid | C4H6O6 ... C4H4O6 2- | 3.036, 4.366 | 3.036, 4.366 (goldberg2002thermodynamic) | |
+| acetic acid | CH3COOH, CH3COO- | 4.767 | 4.757 (nist2026srd46) | |
+| methyl red | HMR, MR- | 4.820 | none in data/ | 3.8 to 5.8 |
+| carbon dioxide | CO2(aq), HCO3-, CO3 2- | 6.371, 10.337 | 6.352, 10.329 (phreeqc2026pitzer) | |
+| hydrogen chromate | HCrO4-, CrO4 2- | 6.477 | 6.51 (nist2026srd46) | 5.5 to 7.5 |
+| eriochrome black T | H2In-, HIn 2-, In 3- | 7.344, 12.359 | none comparable (Lindstrom's at I = 0.1) | 6.3 to 8.3, 11.4 to 13.4 |
+| bromothymol blue | HIn-, In 2- | 7.500 | none in data/ | 6.5 to 8.5 |
+| hypochlorous acid | HOCl, OCl- | 7.641 | none in data/ | |
+| hypobromous acid | HOBr, OBr- | 8.534 | none in data/ | |
+| phenolphthalein | H2In, HIn-, In 2- | 9.050, 9.500 | none in data/ | 8.5 to 10.5 (the second step) |
+| ammonium | NH4+, NH3 | 9.258 | 9.252 (phreeqc2026pitzer) | |
+
+The largest gaps to the measured: HPO4 2- (−0.033) and HCrO4- (−0.033); every other within 0.02.
 
 Not in the file, as `data/references.json` has not their works yet (`docs/DATA_SOURCES.md`, "The acid chart"):
 phthalic acid's (Hamer, Pinching and Acree 1945: 2.950, 5.408), the indicators' (Tamura et al. 1996: 9.05, 9.50;
