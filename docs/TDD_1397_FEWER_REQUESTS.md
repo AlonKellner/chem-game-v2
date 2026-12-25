@@ -29,7 +29,17 @@ One difference: a stage's old pre-land run (`land/stage-N`) past the 100 newest 
 
 What is left is mostly the states themselves: 27 of the 33 are the artifacts' lists and downloads.
 
+## A refusal and the scheduled runs
+
+Two scheduled runs still failed on a refused request in their first step (left open by Stage 1394): the walk (`smooth.yml`)
+now goes on, not knowing whether this commit was walked, and the impact map (`impact.yml`) takes main's commit from the
+run itself, one request fewer.
+
 ## Test
+
+`self_test_1397_scheduled`: the first step of `platforms`, `samples`, `smooth` and `impact`, as written in the workflows, under a `gh`
+that refuses: each ends well with go=true and only name=value lines.
+
 
 `self_test_1397`: over 200 drawn pages, the page gives the runs the separate questions gave, or None; a refusal, or an
 empty answer, falls back; `train_states` over three stages, one not on the page, asks 5 questions. On GitHub, both ways

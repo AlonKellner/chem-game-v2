@@ -1276,6 +1276,7 @@ def self_test():
     self_test_626()
     self_test_1010()
     self_test_1397()
+    self_test_1397_scheduled()
     print("ci: self-test ok")
     return 0
 
@@ -1738,6 +1739,30 @@ def self_test_1397():
         asked.clear()
         got = branch_states("stage-7", "core", "commit", d, lambda p: {} if "/runs?branch=stage-7&" in p else look(p), fetch, lambda files: None)
         assert got == [("a train", 50), ("a train", 49), ("a train", 48), ("a train", 47)] and len(asked) == 1, (got, asked)
+
+
+def self_test_1397_scheduled():
+    """(Stage 1397) GitHub refusing every request (gh prints the error's JSON, exit 1): the first step of each scheduled run,
+    as its workflow has it, ends well, says go=true and writes only name=value lines."""
+    import tempfile
+    values = {"github.event_name": "schedule", "github.event.schedule": "0 0 * * *", "github.repository": "o/r", "github.sha": "a" * 40}
+    with tempfile.TemporaryDirectory() as d:
+        with open(os.path.join(d, "gh"), "w") as f:
+            f.write("""#!/bin/sh
+printf '{\n  "message": "API rate limit exceeded for installation."\n}\n'
+exit 1
+""")
+        os.chmod(os.path.join(d, "gh"), 0o755)
+        for name in ("platforms", "samples", "smooth", "impact"):
+            text = open(os.path.join(ROOT, ".github", "workflows", name + ".yml")).read()
+            step = re.search(r"      - id: d\n(?:        (?!run:).*\n)*        run: \|\n((?:          .*\n|\n)+)", text)
+            assert step, f"{name}.yml: its first step not found"
+            script = re.sub(r"\$\{\{ (.*?) \}\}", lambda m: values.get(m[1], "false"), step[1])
+            out = os.path.join(d, name)
+            got = subprocess.run(["bash", "-e", "-c", script], capture_output=True, text=True, cwd=d, timeout=60, env={
+                **os.environ, "PATH": d + os.pathsep + os.environ["PATH"], "GITHUB_OUTPUT": out, "GITHUB_SHA": "a" * 40})
+            lines = open(out).read().splitlines() if os.path.exists(out) else []
+            assert got.returncode == 0 and "go=true" in lines and all(re.match(r"\w+=", x) for x in lines), (name, lines, got)
 
 
 def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS, timed=None, own_ref=None,
