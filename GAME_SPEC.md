@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1291.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1291.8 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8886,6 +8886,12 @@ stand on.
     pressure and plunger read. Less water's vapour (2.34 kPa), the air's P V stands; the CO₂'s falls (828 kPa mL) as
     it dissolves (0.340 mmol). Its report: both falls, the CO₂ dissolved and Henry's constant from the readings (0.0385
     mol/(kg bar); the engine's 0.0391, Sander's compilation 0.0379).
+  - `effusion`, *Graham's law* (Stage 843; experiment 31, `docs/TDD_843_EFFUSION.md`): five gas syringes, each with
+    a pinhole and 1000 g on its plunger: air, carbon dioxide, hydrogen, helium and an unknown gas. Each plunger is
+    logged, the caps come off, and the time from 80 to 30 mL is read. Its report: hydrogen's and carbon dioxide's
+    times over air's against √(M / 28.96), the unknown's molar mass, which gas it is, and why Graham's law holds only
+    roughly here (friction, by viscosity). Its tolerances are Buckingham and Edwards' own departures from Graham at
+    this orifice and the 1 s log's share (10.8 %, 4.2 %, 18.6 %); helium's ratio is worked out but not checked.
   - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
     - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
       flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by
@@ -11011,3 +11017,4 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 1135) The dielectric constant of three liquids that mix is not measured here: the liquids' mole-fraction mean, and each measured pair's deviation from it times the square of the pair's share (Kohler's rule); of the pairs only ethanol and water's is measured, so acetone's with either is the mean | Not known for water, ethanol and acetone (no measurement of it found that could be read); the mean alone is as much as 11.9 over ethanol and water's own at x(ethanol) 0.4 |
 | (Stage 891) A sediment all in its pile is drawn with a flat section under it of what the lying solve leaves (some 0.1 um), and a thin sediment covers its floor by its depth's share (1 - e^-(phi 1.5/D h)): that residue covers a share of the floor beside the pile where none lies | A 3 g copper(II) oxide powder of 10 um grains, all in its cone in a 250 mL beaker (test_vortex): 0.7 % of its floor beside the cone drawn covered where none is |
 | (Stage 1196) Nickel sulfate's crystals dry by an estimated rate, not a measured one: each of three first-order steps peaks where one work measured it (134, 178 and 345 C at 5 C a minute), with energies of other works, the last two given to the steps in order by assumption; the monohydrate's heat of formation is its neighbours'. The dihydrate and the crystal's wetting of its own surface are left out | Near those temperatures some tens of degrees; at room temperature the rate is not known. The monohydrate's heat 4 kJ/mol (a standard deviation). No independent measurement checks it |
+| (Stage 843) Helium's and methane's flow through orifice No. 28 (the syringe's pinhole_28 plate) is held to no measurement; Stage 780 holds hydrogen and CO2 to Buckingham and Edwards | The engine's helium ratio departs from Graham by more than Buckingham and Edwards' departures for hydrogen and CO2; it is not checked |
