@@ -32,8 +32,11 @@
   room gathers the carbon dioxide everything gives off, open water takes it up as carbonic acid, and its ions are what
   a conductivity meter reads. Vented, the room's air sits at the outdoor level, so there is less of that acid and **the
   pH rises as the conductivity falls, by the one cause** (demo's beaker, pH 5.44196 -> 5.59008 while 1.31611 -> 0.93548
-  uS/cm). They move toward what water left in ordinary air actually reads, pH about 5.6 and 0.8-1.0 uS/cm, from a
-  sealed room's more acid figures. Listed for the user (`make approvals`).
+  uS/cm). The beaker lands where water left in ordinary air actually reads: at its 19.77 C the hydrogen ions of pH
+  5.5901 and their bicarbonate carry 0.939 uS/cm against the 0.9355 read. The pressure flask is the same chemistry hot
+  and not a saltier one -- 1.2031 uS/cm at pH 5.773 would be too much at 25 C, but it stands at 78.93 C, and the only
+  ions in it are the carbonic system, its hydrogen and bicarbonate equal as that acid alone gives. Listed for the user
+  (`make approvals`).
 - A save's amounts are held to the load's **by species index**, and the migration an old save goes through is pinned by
   its own arithmetic: t1's save keeps sulfuric acid and copper sulfate as molecules where the lab keeps them as ions,
   and the case checks two hydrogen ions for each sulfuric acid, a copper for each copper sulfate and a sulfate from

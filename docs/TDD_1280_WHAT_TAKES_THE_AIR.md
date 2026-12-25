@@ -303,10 +303,26 @@ outdoor level instead, so there is less carbonic acid in the water: **the pH ris
 by the one cause.** The pair `ethanol_rises` shows it in the seventeen too (conductivity 0.2751 -> 0.2251 uS/cm while
 pH 5.9074 -> 5.9949).
 
-**And they move TOWARD the book's own numbers**, which is the part worth the user's eye: water left in ordinary air
-settles at about **pH 5.6** and **0.8-1.0 uS/cm**. The sealed room had the demo's beaker at pH 5.44 and 1.32 uS/cm --
-more acid and more conducting than water in a real room ever is. Vented, it reads pH 5.59 and 0.935 uS/cm. The vent did
-not merely move these readings; it moved them to where a first-year's own beaker would sit.
+**And they move TOWARD the book's own numbers** -- but only the beaker may be read that way, and Watch was right to
+stop me giving the flask as plain water. The two are at different temperatures, which is the whole of the difference:
+
+| | its temperature | pH | reads | what H+ and bicarbonate carry there |
+|---|---|---|---|---|
+| demo, beaker (cmd 23) | 19.77 C | 5.5901 | 0.9355 uS/cm | **0.939** |
+| pressure, flask (cmd 17) | **78.93 C** | 5.773 | 1.2031 uS/cm | about 1.1 |
+
+The beaker is the clean case: water left in ordinary air settles at about **pH 5.6**, and at 19.8 C the hydrogen ions
+that pH implies (2.570 umol/L), with the bicarbonate they come with, carry 0.939 uS/cm against the 0.9355 read -- four
+parts in a thousand. The sealed room had it at pH 5.44 and 1.32 uS/cm, more acid and more conducting than water in a
+real room ever is. That reading moved to where a first-year's own beaker sits.
+
+The flask is **the same chemistry hot, not a different chemistry**. At pH 5.773 a 25 C reader would expect 0.67 uS/cm
+and finds 1.203, which looks like something else dissolved in it; it is not. The flask holds nothing but water and the
+air's own gases -- the only ions the record reads there are the carbonic system, and its hydrogen (1.484e-7 mol) and
+bicarbonate (1.369e-7 mol) are equal, as carbonic acid by itself gives -- but it stands at 78.93 C, where those ions
+carry close to twice what they carry at 25. So the flask is not evidence that the vent lands on the book's water-in-air
+figure; it is consistent with it once its own temperature is allowed for. (Earlier in the same session, at 100.4 C, the
+flask reads pH 6.147: at that temperature 6.14 is NEUTRAL water, not an acid one.)
 
 (One reading is worth naming though it needs no approval: the condenser's film of water, 0.0101 g -> 0.00064 g, 0.945
 of one resolution. It is sixteen times less water, and a balance still cannot see it -- less vapour in a vented room
