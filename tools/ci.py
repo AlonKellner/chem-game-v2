@@ -257,6 +257,9 @@ READS_OLD_S = float(os.environ.get("CI_READS_OLD_S", "600"))  # (Stage 676) over
 READS_SOFT = int(os.environ.get("CI_READS_SOFT", "60"))  # questions a minute from this machine before the rest wait
 # (Stage 676: 30 before, met by the waits of fifteen remote runs alone, with 4,870 of the hour's 5,000 left; 60 a minute
 # is 3,600 an hour, the rest the conductor's)
+# (Stage 1383, docs/TDD_1383_ONE_LIMIT_ONE_WAIT.md; Watch, 2026-12-25 11:47) A wait doubles where GitHub still refuses once it is
+# over, not where the conductor, which asks on in it, meets the same limit again: it met one five times in 73 s, and every session
+# waited 15 min while GitHub had 4,200 questions left for the hour. An answer in a wait leaves the first wait of it at most.
 BACKOFF_FIRST_S, BACKOFF_MOST_S = 60.0, 900.0
 READS_KEEP_S = 7200.0  # the log and the answers kept two hours
 PRIORITY = os.environ.get("CI_PRIORITY") == "1"  # the conductor's (tools/train.py conduct sets it)
@@ -419,8 +422,11 @@ def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
         if code != 0:
             if d and rate_limited(err):
                 was = _backoff(d)
-                step = min(BACKOFF_MOST_S, max(BACKOFF_FIRST_S, 2 * was.get("step", 0))
-                           if was.get("until", 0) > t - BACKOFF_MOST_S else BACKOFF_FIRST_S)
+                if was.get("until", 0) > t:  # (Stage 1383) the same limit, met again by the conductor in its wait
+                    step = was.get("step", BACKOFF_FIRST_S)
+                else:
+                    step = min(BACKOFF_MOST_S, max(BACKOFF_FIRST_S, 2 * was.get("step", 0))
+                               if was.get("until", 0) > t - BACKOFF_MOST_S else BACKOFF_FIRST_S)
                 _set_backoff(d, {"until": t + step, "step": step, "at": t, "who": who_asks()})
                 _reads_log(d, "limited", args, t)
                 if cached and not fresh:
@@ -430,8 +436,11 @@ def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
             raise Offline(err.strip() or f"gh {' '.join(args)}: {code}")
         if d:
             _reads_log(d, "asked", args, t)
-            if _backoff(d).get("until", 0) and _backoff(d).get("until", 0) <= t:
+            was = _backoff(d)
+            if was.get("until", 0) and was["until"] <= t:
                 _set_backoff(d, {})
+            elif was.get("until", 0) > t + BACKOFF_FIRST_S:  # (Stage 1383) GitHub answers again: the first wait at most is left
+                _set_backoff(d, {**was, "until": t + BACKOFF_FIRST_S})
         if key:
             try:
                 with open(key + f".{os.getpid()}", "w") as f:
@@ -1346,9 +1355,24 @@ def self_test_626():
                 assert False
             except Offline:
                 pass
-            assert _backoff(d)["step"] == 2 * BACKOFF_FIRST_S              # limited again within it: doubled
+            assert _backoff(d)["step"] == BACKOFF_FIRST_S                  # (Stage 1383) the same limit within it: not doubled
+            assert _backoff(d)["until"] == clock[0] + BACKOFF_FIRST_S      # ... and waited out from here
+            for _ in range(3):
+                clock[0] += BACKOFF_FIRST_S + 1                            # refused once a wait was over: each doubled
+                answers.append((1, "", "HTTP 429: too many requests"))
+                try:
+                    gh("api", "repos/o/r/limited-again", now=now)
+                    assert False
+                except Offline:
+                    pass
+                step = _backoff(d)["step"]
+                clock[0] += step - BACKOFF_FIRST_S
+            assert step == 8 * BACKOFF_FIRST_S, step
+            clock[0] -= step - 2 * BACKOFF_FIRST_S                         # well inside the last: an answer, and a minute is left
+            assert gh("api", "repos/o/r/conductor2", now=now) == "a"
+            assert _backoff(d)["until"] == clock[0] + BACKOFF_FIRST_S and _backoff(d)["step"] == step, _backoff(d)
             PRIORITY = False
-            clock[0] += 2 * BACKOFF_FIRST_S + 1
+            clock[0] += BACKOFF_FIRST_S + 1
             assert gh("api", "repos/o/r/after", now=now) == "a"           # the backoff over: asked, and cleared
             assert _backoff(d) == {}
             # another failure is no backoff
@@ -1492,6 +1516,19 @@ def self_test_337():
                                fetcher(results), cache=False)
         assert got["only_tests"] == only and got["entries"] == {"core": ["b"]}, (jobs, got)
         assert not got["infra"], (jobs, got)  # (an entry failed: never the runner's alone)
+    # (Stage 1395) 5757f3040's run, 2026-12-25 14:07: three compile jobs refused by GitHub's rate limit, which the run goes on
+    # without: nothing failed; and beside a shard's failed entries they are no failure of their own
+    refused = [job(f"g / compile ({k})", "failure", ["Run python3 -I tools/split_build.py due"]) for k in (1, 2, 3)]
+    for more, entries in (([job("g / shard-linux (0)", "success"), job("g / shard-linux (1)", "success")], {}),
+                          ([job("g / shard-linux (0)", "failure", ["run"]), job("g / shard-linux (1)", "success")], {"core": ["b"]})):
+        api = {"runs/9/jobs": {"jobs": refused + more}, "runs/9": {"head_sha": "h", "status": "completed"}}
+        got = run_failures(9, lambda p: next(v for k_, v in api.items() if p.split("?")[0].endswith(k_)),
+                           fetcher(shard_results if entries else [{"kind": "build-core", "ran": ["a"], "ok": ["a"]}] * 2), cache=False)
+        assert got["why"] == [] and {t: v for t, v in got["entries"].items() if v} == entries and not got["infra"], got
+    gate = os.path.join(ROOT, ".github", "workflows", "gate.yml")
+    if os.path.exists(gate):  # (a checkout of tools/ alone has none)
+        jobs_ = re.split(r"(?m)^  (?=[a-z][a-z-]*:$)", open(gate).read().split("\njobs:\n", 1)[1])
+        assert {j.split(":", 1)[0] for j in jobs_ if re.search(r"(?m)^    continue-on-error: true$", j)} == MAY_FAIL
     # (Stage 415) a shard that failed making its runner ready (12-10: apt's mirror, exit 100) is the runner's; a build's
     # failure, a failed entry or a shard lost after its setup is not
     ok_results = [{"kind": "build-core", "ran": ["a"], "ok": ["a"]}]
@@ -1901,6 +1938,9 @@ def branch_states(ref, tree, level, outdir, lookup=None, fetch=None, join=None, 
 # unchanged, a shard's own set-up) is not an entry's
 QUICK_STEP = "the quick checks first"  # (Stage 938, gate.yml)
 ENTRY_STEPS = {"build-linux": {QUICK_STEP}, "shard-linux": {"run"}, "verdict": {"merge", "verdict"}}
+# (Stage 1395, docs/TDD_1395_JOBS_THAT_MAY_FAIL.md; Watch, 2026-12-25 14:08) gate.yml's jobs that may fail (continue-on-error on the
+# job: the run and its verdict go on without them): no failure of a run. The self-test holds them to gate.yml
+MAY_FAIL = {"compile"}
 # (Stage 415) a job's steps that make a runner ready, before anything of the tree runs: a failure there (a mirror's
 # empty index, a runner lost at its start) is the runner's, never the branch's (run_failures' "infra")
 # (Stage 596) "Godot" is the Godot job's download of Godot (gate.yml): a runner made ready, as a checkout is
@@ -2739,7 +2779,7 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
         kind = job_kind(j.get("name", ""))
         if kind == "shard-linux" and j.get("conclusion") in ("success", "failure"):
             shards += 1
-        if j.get("conclusion") not in ("failure", "timed_out", "cancelled"):
+        if j.get("conclusion") not in ("failure", "timed_out", "cancelled") or kind in MAY_FAIL:
             continue
         steps = {s.get("name") for s in j.get("steps", []) if s.get("conclusion") in ("failure", "timed_out", "cancelled")}
         if j.get("conclusion") != "failure" or kind not in ENTRY_STEPS or not steps <= ENTRY_STEPS[kind]:
