@@ -17,7 +17,7 @@ A test case that prints a limit and does not hold it, or holds a looser one than
 | "known wrong" said in its comments or messages (a point skipped, a figure printed, a reversed check) | said |
 | a `known_wrong` list of looser limits | list |
 
-Measured on stage-1449's tree: 26 test cases, 15 ids. Before this stage nothing listed them: the Inbox's list of 13
+Measured on stage-1449's tree: 26 test cases, 15 ids; with Stage 1275 merged, 25 (flame's sodium drawn yellow is a CHECK again). Before this stage nothing listed them: the Inbox's list of 13
 WARNs and may_fails missed 13 more test cases that say their known wrong in prose.
 
 ## The registry and the lint
@@ -46,7 +46,7 @@ The user, 2026-12-25 (via the Inbox): recommendations approved, for the 13 of St
 
 | Id | Tests | Owner | Until |
 |---|---|---|---|
-| flame_salt_brightness | exposure, flame (sodium drawn), flame_brightness (two) | Torch | the display's highlight roll-off (request 1193 C) |
+| flame_salt_brightness | exposure, flame_brightness (two); flame's sodium drawn held since Stage 1275 (whitening C), its row dropped at the merge | Torch | the display's highlight roll-off (request 1193 C) |
 | potassium_flame_feed_depth | flame (violet beside red), flame_colours (pairs), flame_names | Torch | kept: "potassium reads purplish: the feed's depth unfitted, by choice (request 1217)" |
 | flame_zone_step_split | converge | Torch | T-BURN-14 |
 | front_two_cells | front | Chem | kept, in its §20 row's words |

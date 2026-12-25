@@ -90,19 +90,6 @@
    "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: known wrong until the highlight roll-off stage (request 1193 C)"
   },
   {
-   "id": "flame_salt_brightness",
-   "file": "native/tests/game/test_flame.cpp",
-   "case": "flame: a sodium flame is drawn yellow, and the spectral viewer sees its D lines (Stage 82)",
-   "kinds": [
-    "said",
-    "warn"
-   ],
-   "owner": "Torch",
-   "why": "the flame's pixel 2,700 times the display's white, shown 0.965",
-   "until": "the display's highlight roll-off for emitted light (request 1193 C), Torch's stage",
-   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: known wrong until the highlight roll-off stage (request 1193 C)"
-  },
-  {
    "id": "potassium_flame_feed_depth",
    "file": "native/tests/game/test_flame.cpp",
    "case": "measured: potassium's violet line beside its red gives Meyerriecks and Kosanke's lilac, and copper chloride's bands their blue (Stage 498)",
