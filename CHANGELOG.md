@@ -11,7 +11,8 @@
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
-  Krause from 0 to 40 °C. Nothing is oxidised by it yet.
+  Krause from 0 to 40 °C. Nothing is oxidised by it yet. A swirl that has died is forgotten, so a lab saved after it and
+  loaded goes on as the one that was not (D2).
 
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
