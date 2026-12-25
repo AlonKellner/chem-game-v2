@@ -283,12 +283,10 @@ void main() {
 	// pixels) was traced again in one frame
 	ask_buffer.total[12] = max(ask_buffer.total[8 - params.parity], ask_buffer.total[12] - ask_buffer.total[12] / 8u);
 	ask_buffer.total[15] = max(ask_buffer.total[14 - params.parity], ask_buffer.total[15] - ask_buffer.total[15] / 8u); // (Stage 583: and of them, those over another)
-	float brightest = 0.0;
 	for (int k = 0; k < METER_X * METER_Y; ++k) {
-		brightest = max(brightest, float(exposure_buffer.sums[k]) / (256.0 * 14400.0));
 		exposure_buffer.sums[k] = 0u;
 	}
-	float t = exposure_target(brightest, params.level);
+	float t = exposure_target(params.level); // (Stage 1222: the room's light alone, not the meter's brightest block)
 	float e = exposure_step(exposure_buffer.e > 0.0 ? exposure_buffer.e : 1.0, t, params.dt);
 	exposure_buffer.e = e;
 	exposure_buffer.target = t;
