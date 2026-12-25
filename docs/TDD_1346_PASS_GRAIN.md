@@ -93,7 +93,7 @@ each salt in turn, the room lit. Before is main's pass and after is this branch'
 - **GPU frame** (the windowed run, vsync off, `--audio-driver Dummy`): the lit marks' median is 2.70 ms before and
   2.70 ms after; the mean is 4.15 before and 4.03 after. The rule adds one comparison a part, which does not show in
   the frame time.
-- **Shader budget** (`tools/pass_budget.json`): 35 instructions more in each pass that reads bands.
+- **Shader budgets**: `tools/pass_budget.json`, 35 instructions more in each pass that reads bands; `tools/shader_budget.json`, 4 lines of code, 1 function (`straight_point`), and 5 written out in `step_pixel`.
 - **Records:** the CPU picture records (digests) of scenes with a flame's lines may move, since their settled pixels
   lose their noise. The branch's gate lists them, and any that moves within its resolution is made again and listed
   here.
