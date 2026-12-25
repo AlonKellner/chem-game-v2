@@ -636,10 +636,10 @@ TEST_CASE("flame: a metal's lines show no grain: each is cut at its whole nanome
 		}
 		MESSAGE(el << ": a pixel beside its neighbours " << grain << " at most, beside the truth " << off);
 		// (0.8 and 3.2, sodium's in a light ten times the room's; 6.5 and 15.7 with each line read at one point of its band;
-		// Stage 1222, potassium at the feed's depth: 50 with its 693 and 580 nm lines left to the points, 1.49 with them cut).
-		// KNOWN WRONG, awaiting the user (docs/TDD_1296_FLAMES_WALK.md): with each metal's free atoms alone (Stage 1296) its
-		// lines less taken back, potassium 1.60 and sodium 4.54; the limits kept, warned
-		WARN(grain < (el[0] == 'K' ? 1.5 : 4.5));
+		// Stage 1222, potassium at the feed's depth: 50 with its 693 and 580 nm lines left to the points, 1.49 with them cut;
+		// Stage 1296, each metal's free atoms alone, 1.60 and 4.54, the scatter of the moving points in a line's pieces.
+		// Stage 1346: every point reads a piece within one whole nanometre at its middle, docs/TDD_1346_PASS_GRAIN.md)
+		CHECK(grain < (el[0] == 'K' ? 1.5 : 4.5));
 		CHECK(off < 4.0);
 	}
 	// every metal's cuts, alone and together: each pair of some width (one of none drew black pixels on the GPU, its line's

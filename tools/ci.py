@@ -58,6 +58,8 @@
       superseded (a newer one on its branch before it landed, or its branch never landed); per land. Finished runs'
       jobs kept in ~/Library/Caches/chem-game-v2/ci_usage/ (read once)
 
+  ci.py left RUN
+      (Stage 1458) the tests a gate's change reaches that it did not run: over its time limit, or left out by the cover
   ci.py failures RUN
       (Stage 337) what a gate's run failed on, as JSON: each tree's failed entries (its shards' results), and whether
       every failure is an entry's (only_tests) or what else failed (why); a finished run's kept in ci_failures/
@@ -1518,6 +1520,14 @@ def self_test_337():
                                fetcher(results), cache=False)
         assert got["only_tests"] == only and got["entries"] == {"core": ["b"]}, (jobs, got)
         assert not got["infra"], (jobs, got)  # (an entry failed: never the runner's alone)
+        assert "left" not in got, got
+    # (Stage 1458) what the gate left out, from the one shard's results that say it
+    api = {"runs/9/jobs": {"jobs": [job("g / shard-linux (0)", "success"), job("g / shard-linux (1)", "success")]},
+           "runs/9": {"head_sha": "h", "status": "completed"}}
+    got = run_failures(9, lambda p: next(v for k_, v in api.items() if p.split("?")[0].endswith(k_)),
+                       fetcher([{"kind": "build-core", "ran": ["a"], "ok": ["a"], "left": {"limit": ["l"], "cover": ["z", "y"]}},
+                                {"kind": "build-core", "ran": ["b"], "ok": ["b"]}]), cache=False)
+    assert got["left"] == {"limit": ["l"], "cover": ["y", "z"]} and got["only_tests"], got
     # (Stage 1395) 5757f3040's run, 2026-12-25 14:07: three compile jobs refused by GitHub's rate limit, which the run goes on
     # without: nothing failed; and beside a shard's failed entries they are no failure of their own
     refused = [job(f"g / compile ({k})", "failure", ["Run python3 -I tools/split_build.py due"]) for k in (1, 2, 3)]
@@ -1542,7 +1552,7 @@ def self_test_337():
               job("g / verdict", "failure", ["verdict"])], ok_results, True),
             ([job("g / build-linux", "failure", ["build"]), job("g / verdict", "failure", ["verdict"])], [], False),
             ([job("g / shard-linux (0)", "failure", ["run"]), setup_failed], shard_results[:1], False),
-            ([job("g / shard-linux (0)", "success"), job("g / shard-linux (1)", "failure", ["Run tar -xzf .ci/kit.tgz"])],
+            ([job("g / shard-linux (0)", "success"), job("g / shard-linux (1)", "failure", ["the kit unpacked"])],
              ok_results, False),
             ([job("g / shard-linux (0)", "success"), setup_failed,
               job("g / shard-linux (2)", "failure", ["run"])], ok_results, False),  # (one lost its results past setup)
@@ -2929,7 +2939,11 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
     # (Stage 415) the run failed on its runners alone: no entry failed, and every job that failed did so making its
     # runner ready (a train runs those jobs once more and waits for them: TDD 415)
     infra = bool(why) and not any(entries.values()) and other == 0 and setup >= missing and ready > 0
-    out = {"entries": entries, "ran": ran, "flaky": flaky, "only_tests": not why, "infra": infra, "why": why,
+    left = {}  # (Stage 1458) reached and not run: by a limit, by the cover
+    for r_ in results:
+        for k, names in (r_.get("left") or {}).items():
+            left[k] = sorted(set(left.get(k, [])) | set(names))
+    out = {"entries": entries, "ran": ran, **({"left": left} if left else {}), "flaky": flaky, "only_tests": not why, "infra": infra, "why": why,
            "sha": info.get("head_sha", ""),
            "created_at": info.get("created_at", ""), "conclusion": info.get("conclusion")}
     if cache and info.get("status") == "completed":
@@ -3372,6 +3386,13 @@ def main(argv):
                     print(__doc__)
                     return 2
             return usage(since, json_out)
+        if argv[0] == "left" and len(argv) == 2:  # (Stage 1458)
+            got = run_failures(run_id_of(argv[1]) or argv[1]).get("left") or {}
+            for k in ("limit", "cover"):
+                print(f"{k}: {len(got.get(k, []))}")
+                for n in got.get(k, []):
+                    print(f"  {n}")
+            return 0
         if argv[0] == "failures" and len(argv) == 2:
             print(json.dumps(run_failures(argv[1]), indent=1))
             return 0

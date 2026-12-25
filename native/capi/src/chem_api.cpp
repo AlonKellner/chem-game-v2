@@ -10,6 +10,8 @@
 #include "lab/prism_demo.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
+#include "lab/predict.hpp"
+#include "chemdata/provenance.hpp"
 #include "lab/record.hpp"
 #include "lab/screen_replay.hpp"
 #include "lab/tables.hpp"
@@ -336,6 +338,79 @@ cg_lab *cg_lab_open_on(const cg_tables *tables, const char *bench_json) {
 
 void cg_lab_close(cg_lab *lab) {
 	delete lab;
+}
+
+// (Stage 1391, GAME_SPEC §13.32) a prediction on its worker: what it reads kept alive while it runs
+struct cg_prediction {
+	std::shared_ptr<const chemdata::TableSet> tables; // none: the build's
+	std::shared_ptr<const chemdata::Sources> sources;
+	std::unique_ptr<lab::predict::Job> job;
+	std::string text;
+	~cg_prediction() { job.reset(); } // (the job first: it reads the tables and the sources)
+};
+
+cg_prediction *cg_predict_start(const char *ask_json, const cg_tables *tables, const char *met_json, const char *sources_json) {
+	if (ask_json == nullptr || (tables != nullptr && !tables->set)) {
+		fail(CG_ERR_INVALID_ARGUMENT, "cg_predict_start: a null ask, or tables not loaded");
+		return nullptr;
+	}
+	try {
+		std::string why;
+		lab::predict::Ask ask;
+		if (!lab::predict::read_ask(ask_json, ask, why)) {
+			fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+			return nullptr;
+		}
+		std::optional<lab::compendium::Memory> met;
+		if (met_json != nullptr) {
+			met.emplace();
+			if (!lab::predict::read_met(met_json, *met, why)) {
+				fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+				return nullptr;
+			}
+		}
+		auto p = std::make_unique<cg_prediction>();
+		if (tables != nullptr) {
+			p->tables = tables->set;
+		}
+		if (sources_json != nullptr && !(p->sources = chemdata::read_sources(sources_json, chemdata::OFFICIAL, why))) {
+			fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+			return nullptr;
+		}
+		p->job = std::make_unique<lab::predict::Job>(ask, p->tables ? lab::tables_of(*p->tables) : lab::builtin_tables(), std::move(met), p->sources.get());
+		return p.release();
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+		return nullptr;
+	}
+}
+
+int32_t cg_predict_done(const cg_prediction *prediction) {
+	return prediction != nullptr && prediction->job && prediction->job->done() ? 1 : 0;
+}
+
+const char *cg_predict_result(cg_prediction *prediction) {
+	if (prediction == nullptr || !prediction->job) {
+		fail(CG_ERR_INVALID_ARGUMENT, "cg_predict_result: null prediction");
+		return nullptr;
+	}
+	try {
+		if (prediction->text.empty()) {
+			prediction->text = lab::predict::to_json(prediction->job->result());
+		}
+		return prediction->text.c_str();
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+		return nullptr;
+	}
+}
+
+double cg_predict_ms(const cg_prediction *prediction) {
+	return prediction != nullptr && prediction->job ? prediction->job->ms() : 0.0;
+}
+
+void cg_predict_free(cg_prediction *prediction) {
+	delete prediction;
 }
 
 cg_status cg_lab_command(cg_lab *lab, const char *command_json) {

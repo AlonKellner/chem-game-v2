@@ -3,6 +3,7 @@
 an experiment, kept per experiment, and made again by a run of that build.
 
   merge_records.py BASE OURS THEIRS PATH      # git's driver (%O %A %B %P): the result into OURS; 0 merged, 1 not
+  merge_records.py --newer OURS THEIRS PATH   # (Stage 1442) "ours" or "theirs": main's own of now, the other an older one
   merge_records.py --clear                    # the mark emptied: the marked experiments made again on the merged build
   merge_records.py --self-test
 
@@ -64,6 +65,29 @@ def mark(path, ids):
                 out.write(line + "\n")
     print(f"merge_records: {path}: {', '.join(ids)} changed on both sides: one side's kept, to be made again on the "
           f"merged build ({f})", file=sys.stderr)
+
+
+def git_out(*args):
+    r = subprocess.run(["git", *args], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def newer(ours, theirs, path):
+    """(Stage 1442, docs/TDD_1442_MAINS_OLDER_RECORD.md) "ours" or "theirs" where that side is PATH as main has it now and
+    the other is one main had before: neither side made it, and main's of now is the later. Else "" (both sides' own: one
+    kept and marked, as before). 2026-12-25: Stage 1368 held main's demo session of before a train, brought in by the
+    branch it stood on; merging main kept it, and its gate failed after half an hour."""
+    if not path or os.path.isabs(path):
+        return ""
+    o, t = git_out("hash-object", ours), git_out("hash-object", theirs)
+    if not o or not t or o == t:
+        return ""
+    for ref in ("origin/main", "main"):
+        now = git_out("rev-parse", "--verify", "-q", f"{ref}:{path}")
+        for side, one, other in (("ours", o, t), ("theirs", t, o)):
+            if now == one and git_out("log", "-1", "--format=%H", f"--find-object={other}", ref, "--", path):
+                return side
+    return ""
 
 
 def marked(text):
@@ -171,7 +195,14 @@ def driver(argv):
     v = VERIFY.search(path)
     if v:  # a golden record, its readings or points: ours kept, marked
         if read(ours) != read(theirs):
-            mark(path, [v.group(1)])
+            side = newer(ours, theirs, path)
+            if side == "theirs":
+                with open(ours, "w", encoding="utf-8", newline="") as f:
+                    f.write(open(theirs, encoding="utf-8", newline="").read())
+            if side:
+                print(f"merge_records: {path}: main's of now, the other side's being an older one of main's", file=sys.stderr)
+            else:
+                mark(path, [v.group(1)])
         return 0
     mt = tables()
     text, ids = merge_experiments(read(base), read(ours), read(theirs), main_is_ours=mt.on_main())
@@ -298,6 +329,9 @@ if __name__ == "__main__":
         f = mark_file()
         if os.path.exists(f):
             open(f, "w").close()
+        sys.exit(0)
+    if a[:1] == ["--newer"] and len(a) == 4:
+        print(newer(*a[1:]))
         sys.exit(0)
     if len(a) < 3:
         print(__doc__)
