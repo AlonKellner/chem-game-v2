@@ -71,9 +71,8 @@ not used here: Grenville's transitional regression (his 1992 Cranfield thesis, n
 thesis, Loughborough 2023, §3.1.4.3, read in full; Grenville co-wrote the paper from it, Chem. Eng. Res. Des. 205, 2024):
 Po^(1/3) Re = 183 / sqrt(Fo), Fo = μ θ95 / (ρ T²), ±17.4 %, for Po^(1/3) Re under 6440 (where it meets the turbulent
 law; no lower bound is stated), from baffled tanks with H = T. Written in the power that goes into the liquid, the power number leaves it
-(Stage 1505's TDD): for cup A at the floor some 24 s where the turbulent law gives 7, both with the liquid as deep as
-the cup is wide (33 s by the thesis's T^1.5 H^0.5 at its depth): the floor's stir blends three to five times slower than
-drawn. It would
+(Stage 1505's TDD): for cup A at the floor some 24 s where the turbulent law gives 6, both with the liquid as deep as
+the cup is wide (their ratio 6440 over the group, about 1,500): the floor's stir blends some four times slower than drawn. It would
 move every weak stir and every landing's blend, so it is its own stage, proposed after this one. Declared in §20
 (`stir_near_the_brim`), with the floor's power and the margin, the game's own.
 
