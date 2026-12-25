@@ -3698,9 +3698,60 @@ auto Ui::Impl::compose() -> void {
 			k = first; // (those are drawn)
 		}
 	}
-	// (Stage 1186) the splashes: not drawn yet (their tests first)
+	// (Stage 1186, GAME_SPEC §11 A splash) each drop gone from the air whose fall is over: the liquid has taken it, and its
+	// splash is drawn where it met the surface by the lab's time since (from nothing, the lab's tick it landed at), by the
+	// pass as the rest: its crater an ellipsoid of air hanging from that surface in its vessel's liquid (a stirred one's
+	// cone where the drop met it), then its Worthington jet, an ellipsoid of its drop's liquid standing on it, a layer
+	// nearer the eye as the drop fell. Gone at its end
 	if (records_falls) {
-		std::erase_if(splashes_due, [&](const SplashDue &l) { return !l.aloft; });
+		const double now = seconds_of_ticks(view.ticks), at = now + ahead;
+		std::erase_if(splashes_due, [&](const SplashDue &l) {
+			if (now < l.left) {
+				return true; // (the clock set back: a load, a reset)
+			}
+			if (l.aloft) {
+				return false;
+			}
+			const int into = item_index(l.into), left_from = item_index(l.from);
+			const double age = at - (l.left + l.falls);
+			const drops::Splash s = drops::splash(l.across_cm, l.cm_s, l.capillary_cm, std::max(age, 0.0));
+			if (into < 0 || left_from < 0 || now < l.left + l.falls - 1.0 / 30.0 || s.over) {
+				return true;
+			}
+			const ItemView &t = view.items[static_cast<size_t>(into)];
+			const glass::Vessel *g = t.glassware.empty() ? nullptr : glass::find(t.glassware, t.nominal_ml);
+			const int vb = vessel_body[static_cast<size_t>(into)];
+			if (g == nullptr || hidden(into) || vb < 0 || bodies[static_cast<size_t>(vb)].angle != 0.0f || bodies[static_cast<size_t>(vb)].flipped) {
+				return true;
+			}
+			const Rect r = seen(into);
+			const float column = r.cx() + l.aside, y = lands_at(into, r, column), level = lands_at(into, r, r.cx() + 0.5f * r.w + 1.0f);
+			const double per_cm = static_cast<double>(r.w) / (2.0 * g->widest()); // (its glass's pixels a cm)
+			// (no deeper than its liquid, no wider than its glass)
+			const double under = std::max(static_cast<double>(y - level) / per_cm, 0.0), from_floor = static_cast<double>(r.y + r.h - y) / per_cm - g->floor;
+			const double wide = std::max(g->radius_inside(static_cast<double>(r.y + r.h - y) / per_cm) - std::fabs(static_cast<double>(l.aside)) / per_cm, 0.0);
+			OpticsBody &body = bodies[static_cast<size_t>(vb)];
+			body.crater_half = static_cast<float>(std::min(s.half, wide));
+			body.crater_depth = static_cast<float>(std::min(s.depth, 0.9 * std::max(from_floor, 0.0)));
+			body.crater_x = static_cast<float>(static_cast<double>(l.aside) / per_cm);
+			body.crater_under = static_cast<float>(under);
+			if (s.jet > 0.0 && l.made) {
+				const double x = bench_cm_x(column), z = bench_cm_z(y);
+				blob(view.items[static_cast<size_t>(left_from)], l.from + "~jet", x, z + 0.5 * s.jet, 0.0, 1.0, 0.5 * s.jet, s.jet_half, s.jet_half, std::min(body.layer + 1, OPTICS_LAYERS - 1), l.made.get());
+			}
+			DropSplash d;
+			d.id = l.from + "~" + text_of("%.6f", l.left);
+			d.into = l.into;
+			d.x = column;
+			d.y = y;
+			d.depth = static_cast<float>(static_cast<double>(body.crater_depth) * per_cm);
+			d.half = static_cast<float>(static_cast<double>(body.crater_half) * per_cm);
+			d.jet = static_cast<float>(s.jet * per_cm);
+			d.jet_half = static_cast<float>(s.jet_half * per_cm);
+			d.age_s = std::max(age, 0.0);
+			splashes.push_back(std::move(d));
+			return false;
+		});
 	}
 	// (Stage 264, GAME_SPEC §11 Over the brim; §12) What ran over a vessel's brim, as a lip's liquid goes (the user,
 	// 2026-12-07): on the screen's right, from under its surface over the brim's top and down its outside's contour to
