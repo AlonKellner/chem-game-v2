@@ -8,6 +8,9 @@
   logarithmic, on the brightest channel: hue and chroma kept, Stage 82's rule): the room's white at 95 % of the signal
   (BT.2408-9), 1000 room whites the display's white. Below the knee (0.86) nothing changes; the bench's wall is as it
   was.
+- The whitening (BT.2446-1 §6.1.8; the user's C in request 1267): past the room's white a light's CIELAB chroma is
+  lowered toward a grey at the shoulder's peak (1000 room whites), its lightness and hue kept, before the shoulder;
+  one rule for every light (`whiten`, `lab::optics_whiten`).
 - Bezold-Brücke: a light the display cannot show as bright as it is shown of the hue the eye sees it at, by Purdy's
   measured shifts across 100 to 1000 trolands (Iwai, Oikawa and Motokawa's replot; a pupil by Watson and Yellott's
   unified formula), held past 1000; what is lit never moves. The salt flames' hues move by 2° of OKLab hue or less.
