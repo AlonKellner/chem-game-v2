@@ -71,14 +71,25 @@ so the check was written again to what the text says, not loosened.
   is placed at `lands_at` (a stirred liquid's cone there), its depth no more than 0.9 of the liquid under it, its width
   no more than the vessel's. None in a vessel turned or flipped, and none where the supply's picture is drawn alone.
   The plume under it is Stage 1190's, from the same frame: the two are drawn together.
-- **The drop's liquid lines its crater** (Worthington: the hollow lined with milk): while the crater is open the drop's
-  liquid, all of it, is a film over the crater's wall, between the crater's hemisphere and the one outside it that holds
-  the drop's volume more (`R_out^3 = R^3 + 2 a^3`). It is drawn as the plumes are, the length of each line of sight
-  through it on the plume's grid (band 0, the drop's liquid itself), each cell the mean over 36 lines (the film is
-  thinner than a cell). As the crater closes it is a hemisphere of the drop's volume, and the plume (Stage 1190) goes
-  on from there (`Flowing::Plume::from_s`), from its first frame. Without the lining, the crater's air took away the
-  dye where the drop went in: over stirred water the colour step from the drop to the plume was 0.18 (1190's limit 0.1).
-  A lens of the drop under the crater's floor, tried first, gave 0.153: seen across its width it was darker than the drop.
+- **The drop's liquid lines its crater** (Worthington: the hollow lined with milk; Yan and Tang 2023, a dyed water drop
+  stretched by the growing cavity into a continuous thin layer). At the landing it is the drop that fell; as the crater
+  opens a share of it, the share the crater's area is of its area at its deepest (declared), is a film over the
+  crater's wall (between the crater's hemisphere and the one outside it that holds that share more,
+  `R_out^3 = R^3 + 2 s a^3`), drawn as the plumes are (band 0 of the plume's grid, each cell the mean of 36 lines of
+  sight: the film is thinner than a cell). The rest is the drop flattened on the crater's floor, as wide as it is and
+  as much thinner as it has given to the film: a body of its liquid (`<from>~landed`), drawn as it fell, a layer nearer
+  the eye. As the crater closes the share given back shrinks with it, so at its close the drop is the ball just under
+  the surface, and the plume (Stage 1190, `Flowing::Plume::from_s`) goes on from there, from its first frame. Tried
+  before, each failing 1190's hand-over over stirred water: no lining (the crater's air took the dye away: colour step
+  0.18), a lens of the drop under the floor (0.153), an even film of all of it from the landing (0.32 at 1/120 s: by
+  4.5 ms the crater is 5.6 mm wide against a 4.1 mm drop), and the drop as a ball on the plume's grid (0.118, and into
+  still water 9 px wide against 13: a 4 mm ball is three of the grid's cells across, and its edges, averaged over a
+  cell, fall under the darkness the bench finds a body by).
+- **A drop the lab has taken in a step the frame is in** (SM1 at 1/120 s): the lab takes a drop at the end of the whole
+  1/60 s step its fall ends in, and a frame of 1/120 s can come before that end. Compose draws it on, from its
+  `SplashDue`, till its fall's end by the frame's own time; the plume and its lining wait for that end. Without it, the
+  frame showed neither drop nor splash (the hand-overs' `unseen`). A first version drew every drop in the air twice (the
+  test's new check, the drop noted once and moving at every frame, caught it).
 - **The speed it lands at** is the drop's own fall as drawn, from hanging at the tip to touching the surface where it
   lands (a stirred liquid's cone there): `sqrt(2 g h)`. The lab's own fall time, which 1190 draws the drop to keep,
   stands for one height for all three benches (some 4.5 cm, 0.94 m/s). Over stirred water the drop is drawn falling
@@ -163,6 +174,22 @@ Hand-overs (1190's limits, unchanged): into still water the colour step from the
 0.035, and the shut-burette case passes too. Over stirred water it is 0.153, with the width 5 px off (limit 3.5): by the
 first frame (4.5 ms) the crater, its front at half the drop's speed, is already 5.6 mm wide against a 4.1 mm drop, so
 a lining of it is wider than the drop, and seen across its width, darker. Without the lining the step was 0.18.
+
+### 5.1 At 1/120 s (the inbox's answer to q1312: A, and clear drops held to the refraction checks)
+
+Run 4c76219d0, every check of 1/120 s frames, the limits as written. Passing: the drop bodies (still, shut, stirred,
+specks), the splash's hand-overs into still and stirred water, the clear drop's hanging and jet checks and its falling
+share. Hand-overs: into still water the drop's last frame 13 px wide, 0.143 dark, the first under the surface 15 px,
+0.143 (colour step 0.010); over stirred water 14 px and 14 px, colour step 0.051 (limit 0.1, was 0.118 with the drop as
+a ball on the plume's grid and 0.32 with an even film from the landing). The drop is noted once a frame and moves at
+every frame. Failing, as written, awaiting the user (q1409): the crater changing a third of its pixels (still 29 %,
+stirred 21 %) and the clear crater turning a quarter of its pixels wholly back (19 %).
+
+Frames (strips in the run's shots), judged against Worthington: over stirred water the drop lands at the cone's foot,
+a hollow opens with the drop on its floor, the hollow lined and closing, the drop gathered as a ball under the surface,
+then a thin column of the drop's blue rising out of it and falling back, and the plume going on: his order, hollow,
+lining, column, gone. Into still water (We 45) the same without a column. Ethanol: an outlined crater, then a column of
+a few pixels.
 
 ## 6. Not done
 
