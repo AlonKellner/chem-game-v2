@@ -1,0 +1,202 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 68 (Stage 1316; PUZZLE_WALKTHROUGHS.md, iteration 3): too much, on purpose. 50 g of water with 4 mmol of zinc and 3 mmol of iron(III) nitrate; 50 mL of 1 M caustic soda; 50 mL of 1.2 M nitric acid; the first dye; two funnels with paper over two flasks: all of the soda keeps the rust and takes the white; acid gives the white back (R12 a7: rust 0.321 g, then white 0.369 of 0.398 g).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				3,
+				22
+			],
+			"label": "water with iron and zinc in it",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"zinc_nitrate_aq": {
+					"mol": 0.004
+				},
+				"iron_iii_nitrate_aq": {
+					"mol": 0.003
+				}
+			}
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				8,
+				22
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.05
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				13,
+				22
+			],
+			"label": "acid",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"nitric_acid_aq": {
+					"mol": 0.06
+				}
+			}
+		},
+		{
+			"id": "dye",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				18,
+				23
+			],
+			"label": "dye: yellow below pH 6, green between, blue above 7.6",
+			"contents": {
+				"water": {
+					"g": 10
+				},
+				"sodium_bromothymol_blue_aq": {
+					"mol": 1e-05
+				}
+			}
+		},
+		{
+			"id": "funnel_1",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				24,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask_1",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				24,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "funnel_2",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				30,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask_2",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				30,
+				22
+			],
+			"label": "flask"
+		}
+	],
+	"goals": [
+		{
+			"id": "rust",
+			"name": "the rust alone",
+			"slot": 1,
+			"item": "funnel_1",
+			"terms": [
+				{
+					"quantity": {
+						"what": "iron_iii_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.3
+				},
+				{
+					"quantity": {
+						"what": "zinc_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		},
+		{
+			"id": "white",
+			"name": "the white alone",
+			"slot": 2,
+			"item": "funnel_2",
+			"terms": [
+				{
+					"quantity": {
+						"what": "zinc_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.33
+				},
+				{
+					"quantity": {
+						"what": "iron_iii_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		}
+	]
+}
