@@ -165,6 +165,18 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1422.10 (2026-12-25, Stage 1391; the calculator: what two substances do, asked of the engine itself)
+
+- `docs/TDD_1391_CALCULATOR.md`, GAME_SPEC §13.32, §18 CP1 (the user's item 51; the inbox's q1384). Given two substances
+  and conditions (as given 25 °C, 0.1 mol/kg of each in 1 kg of water, 10 lab minutes), a hidden test tube on the
+  bench's own kernel (a fresh lab from a bench, the second substance poured or tipped in): its net processes as the
+  reaction signs make them, over the whole run, each with its equation, how far it went, its heat and what it forms;
+  where none joins the two, why not: (a) the lab knows no process that joins them, (b) one would, slowly (an hour at 25
+  and 80 °C), (c) it goes back (K from its own Gibbs energy). Only what was met may be asked; a job off the frame;
+  `"tools": ["calculator"]` on a bench (off by default in a puzzle); `cg_predict_*`, `chem_tool predict`. No screen
+  yet. No record moves: a lab keeps a whole run's extents only where asked (`Lab::keep_totals`), and nothing else
+  changes.
+
 ## 0.1422.9 (2026-12-25, Stage 1406; the tap's trickle case back)
 
 - The tap's fill to a volume is held at 5 mL a second as well as 10 (`docs/TDD_1406_TAP_TRICKLE.md`): the case Stage 1378

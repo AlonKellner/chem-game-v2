@@ -28,7 +28,7 @@ header. The clauses stage by stage follow, a section a layer.
   optics (`optics_scene.hpp`, `optics_trace.hpp`, `coat.hpp` (a vessel's dew, steam and frost drawn as a texture the pass makes), `native/game/shader/optics_pixel.glsl`: one per-pixel source for
   the GPU and the CPU), `tutorial.hpp`, `limits.hpp` (a level's rules: what a file keeps from view while it is open), `knobs.hpp` (the physics knobs: `data/knobs.json`, each phenomenon on or off as its ideal limit), `shadow.hpp` (a lab's ideal lab: one input, one clock, D32), `level.hpp` (a level's identity: SHA-256 over its files; what a replay's level is to its viewer), `conditions.hpp`, `signals.hpp`, `control.hpp`, instruments and glassware
   (`instruments.hpp`, `glassware.hpp`, `spectro.hpp`, `spectrometer.hpp`, `thermal.hpp`, `lamps.hpp`, `flame.hpp`; `flame_field.hpp`, a flame's shape solved at build time by `chem_flamegen` (`flame_solve.hpp`, the solver alone, Stage 481); `shimmer.hpp`, what its hot gas bends; `plume.hpp`, a plume whose heat is kept at every height; `drop_plume.hpp`, a drop's plume in a liquid solved at build time by `chem_plumegen`, `drop_plume_table.hpp` what the play reads of its table, Stage 716; `sound.hpp`, the lab's sounds, Stage 715; `shell.hpp`, a glass vessel's shell modes, Stage 745),
-  what lies in a vessel and what leaves it (`contents.hpp`, `surface.hpp`, `drops.hpp`, `stream.hpp`, `rivulet.hpp`, `walls.hpp`, `wall_profile.hpp`, `bubbles.hpp`), study aids (`notebook.hpp`, `calculator.hpp`,
+  what lies in a vessel and what leaves it (`contents.hpp`, `surface.hpp`, `drops.hpp`, `stream.hpp`, `rivulet.hpp`, `walls.hpp`, `wall_profile.hpp`, `bubbles.hpp`), study aids (`notebook.hpp`, `calculator.hpp`, `predict.hpp` (Stage 1391: the calculator's prediction, a hidden test tube),
   `planner.hpp`), the journal and its replays (`journal.hpp`, `screen_replay.hpp`; `library.hpp`, the replay library's reading of a journal; `compare.hpp`, two runs read by replay and compared; `side_by_side.hpp`, two replays on one transport), `text_player.hpp` (the game played by lines of text), `text_metrics.hpp` and `text_spans.hpp` (Stage 1240, `lab::typeset`: the screen's font measured by its advances, and text in runs: faces, subscripts, hover names, wrapping by width), `verify.hpp` (an experiment verified by playing it), `colour.hpp`, `mie.hpp` (a sphere's scattering by Mie's series; a powder's colour under a liquid), `view.hpp`, `search.hpp`, `play.hpp`, `actions.hpp` (Stage 738: what a thing in hand can do with what it is over, one rule for every player), `governor.hpp` (the frame's ray budget held to its cost), `pass_digest.hpp` (the optical pass's frames as a digest: what a change of the per-pixel source is held to), `smooth.hpp` and `smooth_screen.hpp` (nothing on the bench changes at once, SM1: a play walked frame by frame, a frame that moves the picture by much halved to a tick of the lab's clock; `chem_tool smooth`, `data/smooth.json` the declared exceptions), `tear.hpp` (what moves is shown where it is, O50: each frame of a move held to the truth of its scene, the pixels that show an earlier frame; `chem_tool study carry`, `bench/carry/` the record). `shock.hpp` (a vessel's glass under heat: its thermal stress, its strength and its crack; Stage 714).
 - `native/capi/` — `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
 - `native/hosts/headless/` — `chem_tool`: the game without an engine (`run`, `bench`, `capture`, `study <name>`, `play`, `verify`, `trust`, `levels`, `pack`).
@@ -1153,6 +1153,13 @@ header. The clauses stage by stage follow, a section a layer.
   the list alone; `comp_open_rect` (a row's "›"); `card_laid` lays a card's "open the page", `names_shown` a nested card's,
   `names_press` opens it; the page in `locate_area`, `names_now`, the tree (`ui_a11y.cpp`: the group `page`, a grid that
   scrolls at its edge; `page:open:` in the names'). Tests: `test_compendium_pages.cpp`.
+- (Stage 1391, `docs/TDD_1391_CALCULATOR.md`, GAME_SPEC §13.32, §18 CP1) `predict.hpp`, `src/predict.cpp` (namespace
+  `lab::predict`): `Ask`, `read_ask`, `read_met`, `predict` (the hidden tube: a bench of a beaker and a carrier, the second
+  poured or tipped in, run; `Kind` reacts, unknown (a), slow (b), back (c); `Result`, `Process`, `Formed`, `Cite`),
+  `to_json`, `held`, `processes_of`, `family`, `mark_joins`, `check_CP1`, `pairs_mixed` (`Pair`), `calculator_allowed`
+  (`Where`), `Job` (a worker thread of its own, 8 MB). `lab.hpp`: `Lab::keep_totals`, `Lab::kept` (`Lab::Kept`): every
+  step's extents kept for a whole run (`lab_impl.hpp`: `sign_total`, derived; `signs_of`, what `signs_into` now calls,
+  over any cells and any sums). Schema: `chem-bench/2`'s `tools`. Test: `test_predict.cpp`.
 - (Stage 1027, `docs/TDD_1027_READING_OF_ITS_SAMPLE.md`, GAME_SPEC §13.2) `lab.hpp`: `NoteEntry::of` (whose sample an
 - (Stage 1339, `docs/TDD_1339_KEPT_CHECKS.md`, GAME_SPEC §13.2) `src/tutorial.cpp`: a check's `kept` (`Check::kept`, its schema key in `src/schema_tables.cpp`); `Tutorial::Impl::lost`, the kept check of a passed step that no longer holds, gone back to in `follow` and leading the step's text in `fill`
   instrument read: `lab_items.cpp`'s `record_note`, by its kind's entry, `kinds.hpp`: `sample_of`); `lab_impl.hpp`: `Item::sampled_from` (`lab_samplers.cpp`);
@@ -1180,6 +1187,7 @@ header. The clauses stage by stage follow, a section a layer.
 ## `native/capi/`
 
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
+  Stage 1391: `cg_prediction` (`cg_predict_start`, `cg_predict_done`, `cg_predict_result`, `cg_predict_ms`, `cg_predict_free`): the calculator's prediction on its worker (`tests/capi/smoke.c` holds it).
   Stage 1225: `cg_engine_version` ("1.0", the engine's MAJOR.MINOR; `tests/capi/smoke.c` holds it). The Godot host includes this header alone (ctest `godot_adapter_includes`).
   Stage 1207: `cg_ui_experiments` keeps `read` and `user` (a model's files read when it is chosen): the host's lives as long as its screen.
   Stage 478: `cg_tables` (`cg_tables_new`, `cg_tables_add`, `cg_tables_load`, `cg_tables_species_count`, `cg_tables_reaction_count`, `cg_tables_hash`, `cg_tables_free`) and `cg_lab_open_on`: a lab on a table set read in play, its set kept by the lab.
@@ -1282,6 +1290,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 621) `study carry`: the tear's room is `Ui::view_room`; `MARK_MOST` 640000.
 - (Stage 695, `docs/TDD_695_WALKED_LEFT_TO_ITSELF.md`) `smooth ID`: an experiment with no tutorial walked by `lab::Pupil::watching_tutorial` (its catalogue entry's `watch_s`, 600 s where none).
 - (Stage 622) `study pass --limits` with `LAB_SECOND_RATIO=N` (the second colour by ratio while its changes count under N; 1 every one read) and `LAB_RATIO_STUDY` (each one by ratio held to the exact one: a `ratio` line a mark, its distances by quarters and by changes since a read, and O51; `pass_limits.cpp` `optics_ratio_report`).
+- (Stage 1391) `predict A B [--T C] [--mol-a MOL] [--mol-b MOL] [--water G] [--seconds S] [--add acid|base] [--add-mol MOL] [--data DIR]` (`predict.cpp`): the calculator's prediction through the C API, as JSON, with its milliseconds.
 - (Stage 715) `sound SCENES.json OUT.wav [--rate HZ]` (`sound.cpp`): the lab's sound of scenes given as key frames, a 1/60 s frame each, through `lab::sound::Mixer`, as a 16-bit stereo WAV (a maker's ear: the samples asked of the user).
 
 ## `native/hosts/chemsim/`
