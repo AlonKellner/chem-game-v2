@@ -170,6 +170,131 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1457.7 (2026-12-25, Stage 1409; a refused put-down says where the thing went back)
+
+- **A refused put-down says where the thing is** (Playtest round 3): a cuvette let go on m1's square said only `"m1"
+  stands there` and went back into the spectrophotometer's well unsaid. Now it adds `"m2" is back where it was, at
+  "spec"`, and the like for every place a thing goes back to (its square, its rack, the vessel it is on or in, Supplies).
+  - **No record moves**. docs/TDD_1409_PUT_BACK_SAID.md.
+
+## 0.1457.6 (2026-12-25, Stage 1419; the pH meter in puzzles 37, 38 and 41, none in 44 and 45)
+
+- `docs/TDD_1419_PUZZLE_METER.md`. The user's P16: the meter allowed where the lesson is not the dye.
+
+## 0.1457.5 (2026-12-25, Stage 1418; docs/TDD_1418_GRAIN_JOIN_LIMIT.md)
+
+- Saltpetre's grain join (Stage 1294) is held within the user's 15 % of the exact join (q1428: it reads 11 % at rest, 6 % stirred).
+
+## 0.1457.4 (2026-12-25, Stage 1354; a pour's stream on its vessel's own layer)
+
+- **A pour's stream is always on its own vessel's layer**: the glass and its stream took their layer by two rules, and in
+  sulfate's step 4 the pipette's stream was behind its own glass. Now one rule (`nearer_eye`). A behaviour change of the
+  screen only: no lab record moves. Sulfate's step 15 row, the backlog's lead, is not a layer's: it stands, its cause
+  narrowed in the TDD (Open).
+
+## 0.1457.3 (2026-12-25, Stage 1420; a stirred column's row holds what was left unweighed)
+
+- **The check of what gravity gave a stirred column reads the sum it was rounded from** (`docs/TDD_1420_UNWEIGHED_IN_ITS_ROW.md`): its row in the trace left out the part that weighs nothing in the ledger, so Z1 fired where that part, a
+  fiftieth of a quantum, carried the sum over a half (`lab_tests.column_lab.5` on a train). No state, record or limit changes.
+
+## 0.1457.2 (2026-12-25, Stage 1358; the user's nickel crystals looked at again)
+
+- `docs/TDD_1358_NICKEL_CRYSTALS_LOOK.md`. A test from the user's save: their bottle of nickel sulfate boiling down draws its bubbles to its surface (mended in Stage 1357). Their flickering specks are the renderer's grain on the growing heap (Screen's); the flame's jump at the crystals' onset is Torch's 1413; the lab's stop was Stage 1381. No behaviour changes.
+
+## 0.1457.1 (2026-12-25, Stage 1374; a cup carried onto an unlit burner is told how a vessel is heated)
+
+- `docs/TDD_1374_ONTO_THE_BURNER.md`. Playtest (one_burner): a cup dropped on the gas burner said "the burner burner is
+  not lit"; now the burner is named once and how a vessel is heated follows. Lit, the flame test is done, unsaid (a message
+  is a refusal's). No record moves.
+
+## 0.1457.0 (2026-12-25, Stage 1457; carried is landed)
+
+- **A stage that landed inside another is no longer told as left out** (tooling; `docs/TDD_1457_CARRIED_IS_LANDED.md`): the alarms and
+  the errors' ledger ask whether its tip is on main, not only whether a merge there has its name.
+
+## 0.1447.0 (2026-12-25, Stage 1447; two experiments' points made again side by side)
+
+- **Two experiments' points made again side by side** (tooling; `docs/TDD_1447_POINTS_SIDE_BY_SIDE.md`): a train that makes both alum's and
+  solubility's again waits about 5 minutes less for them.
+
+## 0.1442.1 (2026-12-25, Stage 1441; a row a session in the main checkout)
+
+- **A row a session in the main checkout** (tooling; `docs/TDD_1441_ONE_ROW_A_SESSION.md`): `make status` there no longer writes over
+  another session's line, and `make sessions-status` hides landed stages' older rows (`ALL=1` shows them).
+
+## 0.1442.0 (2026-12-25, Stage 1442; main's record of now, not an older one)
+
+- **A merge no longer keeps an old record of main's** (tooling; `docs/TDD_1442_MAINS_OLDER_RECORD.md`): where a branch's golden record
+  or session is only one main had before, main's of now is taken, and nothing is marked to be made again.
+
+## 0.1434.9 (2026-12-25, Stage 1386; the tap facing the player)
+
+- The water tap is drawn as the player faces it (`docs/TDD_1386_TAP_FACING.md`): its footprint is what hangs over its
+  sink, its nozzle at its middle; its pillar behind what stands in the sink. A bench or save from before keeps its spout
+  where it was (its tap placed 4 squares along on load; the file itself untouched). No record moves.
+
+## 0.1434.8 (2026-12-25, Stage 1371; the thing pointed at told by its label, whatever is chosen)
+
+- `docs/TDD_1371_TOLD_WHATEVER_CHOSEN.md`. Playtest: once a cup had been put down, pointing at another said "Nothing that
+  can be told changed"; now the thing pointed at is told by its label whatever is chosen. No record moves.
+
+## 0.1434.7 (2026-12-25, Stage 1402; what a secret bench keeps is its own data's)
+
+- `docs/TDD_1402_SECRET_RULES.md`. `limits.secret` may be a rule or a list of rules (items, hides: contents, mass,
+  volume, ph, pressure, conductivity). Puzzle 18 tells its lumps' weights again and keeps their room; a hand that reads
+  only the screen solves it by its walk-through.
+
+## 0.1434.6 (2026-12-25, Stage 1405; the Godot suite has a home of its own)
+
+- **The Godot suite has a home of its own** (tooling; `docs/TDD_1405_A_HOME_OF_ITS_OWN.md`): it no longer reads or writes the player's game
+  folder on the machine it runs on. An experiment authored there failed it; its saves and exports went among the player's.
+
+## 0.1434.5 (2026-12-25, Stage 1372; a little acid in the water spoils puzzle 2)
+
+- Puzzle 2's spoils follow from its goals (`docs/TDD_1372_GENTLE_SPOIL.md`): a cup with water above one cup's 40 g and
+  chloride above the water goal's 1 mmol is spoilt, so 2 mL of acid in the water's cup is caught (1209's 50 g and
+  2 mmol let it through); half a millilitre, and the acid waiting under the oil, are not. No record moves.
+
+## 0.1434.4 (2026-12-25, Stage 1403; the notebook's table begins under its erase and export buttons)
+
+- `docs/TDD_1403_TABLE_UNDER_ITS_BUTTONS.md`. Playtest (standard_addition): the table's first row was drawn over "export",
+  told "export 0.05 (written)"; it now begins under the buttons.
+
+## 0.1434.3 (2026-12-25, Stage 1404; the calculator's screen: what two substances do, on a substance's page)
+
+- `docs/TDD_1404_CALCULATOR_SCREEN.md`, GAME_SPEC §13.32 (the user's item 51; the inbox's q1384; Screen's review of the
+  mock-up). On a substance's page, beside Stage 1295's three calculators: "with …" picks a second substance met (a
+  search as the compendium's), the conditions with Stage 1391's defaults, how each goes in said plainly ("silver nitrate
+  in 0.9 kg of water; table salt poured in, dissolved in 0.1 kg of water"), and "work it out" runs Stage 1391's Job off
+  the frame: "working" past 0.3 s, the answer faded in and the parts under it eased (SM1). The answer: each net process
+  as an equation of names whose cards open, how far, its heat, what falls out or leaves; or why not in words, (a) the
+  lab's reach, (b) slow, an hour at 25 and 80 °C, (c) back, K against Q; every number with its source's marker; written
+  to the notebook. A product not yet met is a plain grey name (5.5 to 1); a press opens its card and meets it. Only where
+  `calculator_allowed` (a puzzle: with `"tools": ["calculator"]`). No eighth notebook tab (the row has 4 px left before
+  the ×): the calculator tab says where it is, with a link to the compendium. No record moves.
+
+## 0.1434.2 (2026-12-25, Stage 1353; puzzles 24, 25 and 28: saltpetre by the cold)
+
+- `docs/TDD_1353_SALTPETRE_BY_THE_COLD.md`. Three puzzles of part two on Stage 1294's saltpetre: 24, the cold and a stir
+  give some 7 g back on the grains left; 25, a pinch of salt starts nothing, one of saltpetre gives grams (8 g in 40 g of
+  water, a window); 28, saltpetre leaves in the cold on a seed, the salt when what came through is boiled to 7 mL.
+
+## 0.1434.1 (2026-12-25, Stage 1380; the bubbles that cross a front widen it)
+
+- **A boiling front widens where its bubbles cross it** (the user's look at Two layers, 2026-12-25: "the gradient to
+  grow larger"; the inbox's request): the front between two layers grows at an eddy diffusivity as well as a
+  molecule's, a bubble column's axial dispersion at the gas's speed across it (Kato and Nishiwaki 1971), no more than
+  the bubbles' work pays for. In the user's play the front stays a line for some two minutes while the lower layer
+  heats (its bubbles collapse below the front), then in the last 15 s widens on screen from 2.7 to 12.1 pixels and the
+  two layers become one. A heated layer's own convection leaves the front sharp: no source gives it a thickness (§20).
+  - **Records**: oxygen_chlorate's made again, within its resolution.
+
+## 0.1434.0 (2026-12-25, Stage 1434; no error is told to a session that is gone)
+
+- **Errors with no owner go to Watch** (tooling; `docs/TDD_1434_NO_RETIRED_OWNER.md`): the alarms, the ledger and the efficiency
+  report named Dev, a session closed since; the ledger's self-test now fails where it names one that is not open. A train
+  judged on its moved ref counts as its lane's, so a settled failure no longer comes back.
+
 ## 0.1422.10 (2026-12-25, Stage 1391; the calculator: what two substances do, asked of the engine itself)
 
 - `docs/TDD_1391_CALCULATOR.md`, GAME_SPEC §13.32, §18 CP1 (the user's item 51; the inbox's q1384). Given two substances

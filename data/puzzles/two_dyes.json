@@ -9,7 +9,10 @@
 		"celsius": 20
 	},
 	"limits": {
-		"secret": true
+		"secret": true,
+		"instruments": {
+			"ph": false
+		}
 	},
 	"items": [
 		{
