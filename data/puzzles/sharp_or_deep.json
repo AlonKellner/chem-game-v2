@@ -62,6 +62,13 @@
 				22
 			],
 			"label": "A",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "dissolves all the chalk",
+					"right": false
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 50
@@ -83,6 +90,13 @@
 				22
 			],
 			"label": "B",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "dissolves all the chalk",
+					"right": true
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 50
