@@ -933,7 +933,12 @@ struct Ui::Impl {
 	struct Side {
 		Drawer hover = Drawer::None; // the panel the pointer opened
 		Drawer pinned = Drawer::None; // the panel a press keeps open, while the pointer opens none on its side
+		Drawer resting = Drawer::None; // (Stage 1326) the booknote the pointer rests on, its panel not yet open
+		double rest_since = 0.0; // (notes_clock when it came there)
 	};
+	float note_px = -1.0f, note_py = -1.0f; // (Stage 1326) the pointer where booknotes_hover last saw it
+	double notes_clock = 0.0; // (Stage 1326) the screen's seconds, every frame's (a frame kept for the lab's batch too)
+	void booknotes_rest(double seconds); // (Stage 1326) with each frame: a booknote rested on BOOKNOTE_REST_S opens its panel
 	Side left_notes, right_notes;
 	bool held_in_menu = false; // (Stage 779) the pointer pressed in the clock's menu and still held: it stays open
 	Rect menu_opened{}; // (Stage 779) the panel a choice in the clock's menu opened: the hand moved onto it shuts the menu

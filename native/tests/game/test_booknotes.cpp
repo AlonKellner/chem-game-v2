@@ -38,10 +38,12 @@ bool seen(lab::Ui &ui, const std::string &name) {
 	return ui.locate(name, x, y);
 }
 
+// over a booknote, rested on as a hand rests (Stage 1326: its panel opens then)
 void over(lab::Ui &ui, const std::string &name) {
 	float x = 0.0f, y = 0.0f;
 	REQUIRE_MESSAGE(reach::locate(ui, name, x, y), name);
 	ui.pointer(x, y, false);
+	ui.hand_rests(lab::BOOKNOTE_REST_S);
 }
 
 void press(lab::Ui &ui, const std::string &name) {
@@ -130,6 +132,39 @@ TEST_CASE("booknotes: the pointer over a booknote opens its panel beside it; ove
 	over(*ui, "booknote:details");
 	CHECK_FALSE(seen(*ui, "search:storage"));
 	CHECK_FALSE(drawn_past_screen(ui->draw()));
+}
+
+// (Stage 1326, GAME_SPEC §13.1; the inbox, 2026-12-25: "a brushed tab should not snap open ... a real person's pointer
+// brushes tabs"; main's walks: carbonate_curve, demo, quota, the Supplies opened at a step's start and shut 70 ms after as
+// the tutorial's hand crossed its booknote) at a person's pace, frame by frame
+TEST_CASE("booknotes: a hand that brushes a booknote on its way, some 70 ms over it, opens no panel at any frame; one that rests there opens it (Stage 1326)") {
+	std::unique_ptr<lab::Ui> ui = opened();
+	const std::vector<lab::a11y::Element> tree = ui->elements();
+	const lab::a11y::Element *note = element(tree, "booknote:supplies");
+	REQUIRE(note != nullptr);
+	const float x = note->x + note->w / 2.0f;
+	const float step = note->h / 4.0f; // (over it four frames of 60 a second: 67 ms)
+	int over_frames = 0;
+	for (float y = note->y - 3.0f * step; y < note->y + note->h + 3.0f * step; y += step) {
+		ui->pointer(x, y, false);
+		ui->frame(1.0 / 60.0);
+		over_frames += y >= note->y && y < note->y + note->h ? 1 : 0;
+		INFO("y ", y);
+		CHECK_FALSE(seen(*ui, "search:supplies"));
+	}
+	CHECK(over_frames == 4);
+	// rested on: shut until the rest, open from it
+	const float y = note->y + note->h / 2.0f;
+	ui->pointer(x, y, false);
+	double rested = 0.0;
+	while (!seen(*ui, "search:supplies") && rested < 1.0) {
+		CHECK_FALSE(rested > lab::BOOKNOTE_REST_S + 1.0 / 60.0);
+		ui->frame(1.0 / 60.0);
+		rested += 1.0 / 60.0;
+	}
+	CHECK(seen(*ui, "search:supplies"));
+	CHECK(rested >= lab::BOOKNOTE_REST_S - 1e-9);
+	CHECK(rested <= lab::BOOKNOTE_REST_S + 1.0 / 60.0 + 1e-9);
 }
 
 TEST_CASE("booknotes: a press on a booknote pins its panel open whatever the pointer does; a press again lets it go (Stage 679)") {

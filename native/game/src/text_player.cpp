@@ -167,6 +167,9 @@ bool TextPlayer::reach(std::string_view name, bool down) {
 	ui_->pointer(x_, y_, down);
 	for (size_t i = 0; i + 1 < way.size(); i += 2) {
 		move(way[i], way[i + 1], down);
+		if (i == 0 && way.size() >= 4) { // (Stage 1326) on the booknote, rested on until its panel opens, as a hand that means it
+			frames(static_cast<int>(std::ceil(BOOKNOTE_REST_S / FRAME_S - 1e-9)));
+		}
 	}
 	return !way.empty();
 }

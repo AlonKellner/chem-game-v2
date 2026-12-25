@@ -236,6 +236,8 @@ auto Ui::Impl::panel_over(float x, float y, bool held) const -> Drawer {
 }
 
 auto Ui::Impl::booknotes_hover(float x, float y) -> void {
+	note_px = x;
+	note_py = y;
 	if (const Drawer d = drawer_in(x); d != Drawer::None) {
 		if (d != Drawer::Circuit) {
 			side_of(d).hover = d; // (a point of a panel's own space, as the keys press there: it stays open)
@@ -250,10 +252,19 @@ auto Ui::Impl::booknotes_hover(float x, float y) -> void {
 				over = d;
 			}
 		}
+		// (Stage 1326) over a booknote its panel opens once the pointer has rested there (booknotes_rest): one brushed on the
+		// way elsewhere opens nothing (the supplies' opened and shut in 70 ms at a tutorial step's start, a person's hand
+		// crossing its tab); while it rests, what is open on its side is kept
 		if (over != Drawer::None) {
-			side.hover = over;
+			if (over == side.hover) {
+				side.resting = Drawer::None;
+			} else if (side.resting != over) {
+				side.resting = over;
+				side.rest_since = notes_clock;
+			}
 			continue;
 		}
+		side.resting = Drawer::None;
 		if (side.hover == Drawer::None) {
 			continue;
 		}
@@ -274,6 +285,21 @@ auto Ui::Impl::booknotes_hover(float x, float y) -> void {
 		const Rect between{ hx, hy, std::max(open.x + open.w, tab.x + tab.w) - hx, std::max(open.y + open.h, tab.y + tab.h) - hy };
 		if (!reach.has(x, y) && !between.has(x, y) && !name_holds(side.hover, x, y)) {
 			side.hover = Drawer::None; // (Stage 1254: kept while a card of a name in it holds the pointer, or is pinned)
+		}
+	}
+}
+
+auto Ui::Impl::booknotes_rest(double seconds) -> void {
+	notes_clock += seconds > 0.0 ? seconds : 0.0;
+	for (Side *side : { &left_notes, &right_notes }) {
+		if (side->resting == Drawer::None) {
+			continue;
+		}
+		if (!booknote_rect(side->resting).has(note_px, note_py)) {
+			side->resting = Drawer::None;
+		} else if (notes_clock - side->rest_since >= BOOKNOTE_REST_S - 1e-9) {
+			side->hover = side->resting;
+			side->resting = Drawer::None;
 		}
 	}
 }

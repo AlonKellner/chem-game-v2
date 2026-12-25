@@ -3,7 +3,8 @@
 // (Stage 679, GAME_SPEC §13.1 "The lab across the screen, its panels behind booknotes") the way a hand reaches a name of
 // the screen as it is now, for a test's own hand that glides there a frame at a time: straight to it where it is on the
 // screen; in a shut panel, by the panel's booknote (over it the panel opens) and across into the panel (its reach keeps
-// it open); under an open panel, off the panels first (the top bar's empty part). Finding it moves the screen's pointer;
+// it open; Stage 1326: rested on until it opens, lab::BOOKNOTE_REST_S); under an open panel, off the panels
+// first (the top bar's empty part). Finding it moves the screen's pointer;
 // it is put back where the hand was, as the hand was (`down`), before the way is given.
 
 #include "lab/a11y.hpp"
@@ -29,6 +30,7 @@ inline bool way_to(lab::Ui &ui, const std::string &what, float from_x, float fro
 		}
 		const float bx = note.x + note.w / 2.0f, by = note.y + note.h / 2.0f;
 		ui.pointer(bx, by, down);
+		ui.hand_rests(lab::BOOKNOTE_REST_S); // (Stage 1326: its panel opens once the hand rests on it)
 		if (ui.locate(what, x, y)) {
 			const float ex = x > bx ? note.x + note.w + 24.0f : note.x - 24.0f; // (into the panel beside it, on its side)
 			// (Stage 779: the clock's menu opens under its pill: into it downward)
@@ -64,6 +66,7 @@ inline bool locate(lab::Ui &ui, const std::string &what, float &x, float &y) {
 	for (const lab::a11y::Element &note : notes) {
 		const float bx = note.x + note.w / 2.0f, by = note.y + note.h / 2.0f;
 		ui.pointer(bx, by, down);
+		ui.hand_rests(lab::BOOKNOTE_REST_S); // (Stage 1326: its panel opens once the hand rests on it)
 		if (ui.locate(what, x, y)) {
 			if (y > note.y + note.h) {
 				ui.pointer(bx, note.y + note.h + 12.0f, down); // (Stage 779: into the clock's menu, under its pill)
