@@ -109,6 +109,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1379.0 (2026-12-25, Stage 1379; branch gates and remote runs give way before a train's shards are made)
+
+- `docs/TDD_1379_BEFORE_THE_SHARDS.md`. Tooling only. A session's gate and a held remote run also wait, on the Mac and 10 min at most,
+  while a train's build that has run 5 min has not made its shards.
+
 ## 0.1361.3 (2026-12-24, Stage 1246; a focused label opens its ring of actions, and a solved mystery label says whether its guess was right)
 
 - `docs/TDD_1246_LABEL_ACTIONS.md`; R-LESSON-2, q1181. A HUD label is focused by a press or Tab: the ring of chips
