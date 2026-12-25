@@ -97,3 +97,8 @@ coefficient's own slope on the diagonal, the rest as before.
   (frames 0, 1, 10, 100, 300, 600, three plays in one process alike). The unfloored secant, rounding over rounding, is
   the one part of the change that could give a slope as large as it likes; with its floor, `sulfate` on 1364's tree is
   still 1.46 G (72.7 G in all), and the boil, residue and corpus tests pass here.
+- Records after the floor, made again on the runners: one experiment beyond its resolution, `ammine`, listed for the
+  user. Every step ends on the same lab step through step 21. Step 17's wash liquor in the crucible reads
+  931.43 µS/cm against 931.11 (64 of its resolution, 0.03 %). The suction drying (step 22) ends 8 steps later
+  (17806 against 17798), and from then on the bath's water is 0.088 g heavier (8.76 of its resolution). The salt
+  collected moves by 0.002 of its resolution. Nothing else moved beyond its resolution; the sessions moved within theirs.
