@@ -2060,10 +2060,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		if (solid_g > 0.0 && liquid_n >= 0.0 && !grains.empty() && !body.flipped && body.angle == 0.0f) {
 			const double around = v.liquid_ml > 0.0 && liquid_n > 1.0 ? liquid_n : 1.0;
 			double wet = 0.0, dry = 0.0, volume = 0.0, known_g = 0.0;
-			bool all = true, seen_through = false;
+			bool all = true, seen_through = true;
 			for (const Grains &gr : grains) {
-				all = all && gr.size_um > 0.0 && gr.particles > 0.0 && gr.darker == 1.0;
-				seen_through = seen_through || gr.n > 0.0;
+				all = all && gr.n > 0.0 && gr.size_um > 0.0 && gr.particles > 0.0 && gr.darker == 1.0;
 				const double d = gr.size_um * 1e-4, shadows = gr.particles * PI * d * d / 4.0;
 				wet += shadows * (gr.n > 0.0 ? mie::grain_transport(gr.n, gr.size_um, around, gr.inner) : 1.0);
 				dry += shadows * (gr.n > 0.0 ? mie::grain_transport(gr.n, gr.size_um, 1.0, gr.inner) : 1.0);
