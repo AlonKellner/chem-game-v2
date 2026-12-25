@@ -113,6 +113,7 @@ const uint JOBS_MOST = 393216u;
 const uint JOB_VECS = 6u;
 const uint PENDING_MOST = 65536u;
 float display_exposure() { return exposure_buffer.shown_e; }
+float display_level() { return params.level; } // (Stage 1275: the room's lights' level, its white 100 cd/m2 at 1)
 vec4 scene_vec(int i) { return scene_buffer.v[i]; }
 float row_value(int i) { return row_buffer.v[i]; }
 vec4 line_vec(int i) { return line_buffer.v[i]; }

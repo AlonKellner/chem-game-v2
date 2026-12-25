@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1500" viewBox="0 0 1500 1500"><rect width="1500" height="1500" fill="#f6f4ef"/>
+<text x="750.0" y="42" font-family="Helvetica, Arial" font-size="24" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">Labels by type: shape, attachment, colour and a sign, each alone enough to tell them apart</text>
+<path d="M75,170 L75,348 Q75,360 87,360 L213,360 Q225,360 225,348 L225,170" fill="none" stroke="#7d96a8" stroke-width="4"/>
+<rect x="78" y="260" width="144" height="97" fill="#cfe6f5" opacity="0.7"/>
+<text x="150" y="410" font-family="Helvetica, Arial" font-size="22" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">Given</text>
+<text x="150" y="436" font-family="Helvetica, Arial" font-size="15" fill="#555" text-anchor="middle" font-weight="normal" font-style="normal">printed white sticker, flat</text>
+<text x="150" y="458" font-family="Helvetica, Arial" font-size="15" fill="#555" text-anchor="middle" font-weight="normal" font-style="italic">what is already in it</text>
+<path d="M365,170 L365,348 Q365,360 377,360 L503,360 Q515,360 515,348 L515,170" fill="none" stroke="#7d96a8" stroke-width="4"/>
+<rect x="368" y="260" width="144" height="97" fill="#cfe6f5" opacity="0.7"/>
+<text x="440" y="410" font-family="Helvetica, Arial" font-size="22" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">Mystery</text>
+<text x="440" y="436" font-family="Helvetica, Arial" font-size="15" fill="#555" text-anchor="middle" font-weight="normal" font-style="normal">brown tag on a string, ?</text>
+<text x="440" y="458" font-family="Helvetica, Arial" font-size="15" fill="#555" text-anchor="middle" font-weight="normal" font-style="italic">a guess to check</text>
+<path d="M655,170 L655,348 Q655,360 667,360 L793,360 Q805,360 805,348 L805,170" fill="none" stroke="#7d96a8" stroke-width="4"/>
+<rect x="658" y="260" width="144" height="97" fill="#cfe6f5" opacity="0.7"/>
+<text x="730" y="410" font-family="Helvetica, Arial" font-size="22" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">Goal</text>
+<text x="730" y="436" font-family="Helvetica, Arial" font-size="15" fill="#555" text-anchor="middle" font-weight="normal" font-style="normal">blue card clipped to the rim, points in</text>
+<text x="730" y="458" font-family="Helvetica, Arial" font-size="15" fill="#555" text-anchor="middle" font-weight="normal" font-style="italic">what to put here</text>
+<path d="M945,170 L945,348 Q945,360 957,360 L1083,360 Q1095,360 1095,348 L1095,170" fill="none" stroke="#7d96a8" stroke-width="4"/>
+<text x="1020" y="410" font-family="Helvetica, Arial" font-size="22" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">Marker</text>
+<text x="1020" y="436" font-family="Helvetica, Arial" font-size="15" fill="#555" text-anchor="middle" font-weight="normal" font-style="normal">round yellow dot</text>
+<text x="1020" y="458" font-family="Helvetica, Arial" font-size="15" fill="#555" text-anchor="middle" font-weight="normal" font-style="italic">only a name</text>
+<path d="M1235,170 L1235,348 Q1235,360 1247,360 L1373,360 Q1385,360 1385,348 L1385,170" fill="none" stroke="#7d96a8" stroke-width="4"/>
+<rect x="1238" y="260" width="144" height="97" fill="#cfe6f5" opacity="0.7"/>
+<text x="1310" y="410" font-family="Helvetica, Arial" font-size="22" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">Your own</text>
+<text x="1310" y="436" font-family="Helvetica, Arial" font-size="15" fill="#555" text-anchor="middle" font-weight="normal" font-style="normal">masking tape, pencil</text>
+<text x="1310" y="458" font-family="Helvetica, Arial" font-size="15" fill="#555" text-anchor="middle" font-weight="normal" font-style="italic">the player's note (Stage 1170)</text>
+<rect x="65.0" y="278" width="170" height="44" fill="#ffffff" stroke="#333" stroke-width="2"/>
+<rect x="65.0" y="278" width="170" height="8" fill="#333"/>
+<text x="150" y="312" font-family="Helvetica, Arial" font-size="17" fill="#222" text-anchor="middle" font-weight="normal" font-style="normal">salt water, 5 %</text>
+<path d="M380,172 C400,192 370.0,270 394.0,300" fill="none" stroke="#8a6d3b" stroke-width="2" stroke-dasharray="1,0"/>
+<path d="M380.0,300 L396.0,278 L524.0,278 L524.0,322 L396.0,322 Z" fill="#e9d3a6" stroke="#8a6d3b" stroke-width="2"/>
+<circle cx="396.0" cy="300" r="4" fill="#fff" stroke="#8a6d3b"/>
+<circle cx="506.0" cy="300" r="14" fill="#8a6d3b"/>
+<text x="506.0" y="307" font-family="Helvetica, Arial" font-size="20" fill="#fff" text-anchor="middle" font-weight="bold" font-style="normal">?</text>
+<text x="446" y="306" font-family="Helvetica, Arial" font-size="17" fill="#4a3510" text-anchor="middle" font-weight="normal" font-style="italic">salt water</text>
+<path d="M724,156 L736,156 L736,274 L724,274 Z" fill="#888" stroke="#444" stroke-width="1.5"/>
+<rect x="720" y="152" width="20" height="10" fill="#444" rx="2"/>
+<path d="M646.5,274 L813.5,274 L813.5,318 L744,318 L730,334 L716,318 L646.5,318 Z" fill="#dcebf7" stroke="#1f5f8b" stroke-width="3"/>
+<circle cx="664.5" cy="296" r="10" fill="none" stroke="#1f5f8b" stroke-width="2.5"/><circle cx="664.5" cy="296" r="3.5" fill="#1f5f8b"/>
+<rect x="789.5" y="285" width="18" height="18" fill="#fff" stroke="#1f5f8b" stroke-width="2"/>
+<text x="732" y="302" font-family="Helvetica, Arial" font-size="15" fill="#1f5f8b" text-anchor="middle" font-weight="bold" font-style="normal">put lead here</text>
+<circle cx="1020" cy="330" r="21" fill="#f2c200" stroke="#333" stroke-width="2"/>
+<text x="1020" y="338" font-family="Helvetica, Arial" font-size="23" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">A</text>
+<polygon points="1255,283 1273,286 1292,281 1310,286 1328,281 1347,286 1365,283 1361,294 1368,305 1365,317 1347,314 1328,319 1310,314 1292,319 1273,314 1255,317 1259,305 1252,294" fill="#efe6c8" stroke="#b8a878" stroke-width="1.5" opacity="0.95"/>
+<path d="M1341.0,291 l14,14 l-3,3 l-14,-14 z" fill="#666"/>
+<text x="1302" y="306" font-family="Bradley Hand, Comic Sans MS, cursive" font-size="18" fill="#555" text-anchor="middle" font-weight="normal" font-style="italic">acid?</text>
+<text x="750.0" y="500" font-family="Helvetica, Arial" font-size="17" fill="#333" text-anchor="middle" font-weight="normal" font-style="normal">What a screen reader and the text player hear: the type's word first, so nothing depends on colour or shape</text>
+<text x="750.0" y="524" font-family="Menlo, monospace" font-size="15" fill="#555" text-anchor="middle" font-weight="normal" font-style="normal">given label: "salt water, 5 %" · guess, to check: "salt water?" · goal, not met: "put lead here (11.3 g/mL)" · marker: "A" · your label: "acid?"</text>
+<line x1="60" y1="560" x2="1440" y2="560" stroke="#ccc" stroke-width="2"/>
+<text x="750.0" y="598" font-family="Helvetica, Arial" font-size="19" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">Puzzle 1 (three liquids, three cups) with them: the goals are on the cups themselves (proposal C), so no cup's name says what is in it</text>
+<path d="M110,690 L110,868 Q110,880 122,880 L248,880 Q260,880 260,868 L260,690" fill="none" stroke="#7d96a8" stroke-width="4"/>
+<rect x="113" y="760" width="144" height="117" fill="#e8f4d9" opacity="0.7"/>
+<rect x="65.0" y="758" width="240" height="44" fill="#ffffff" stroke="#333" stroke-width="2"/>
+<rect x="65.0" y="758" width="240" height="8" fill="#333"/>
+<text x="185" y="792" font-family="Helvetica, Arial" font-size="17" fill="#222" text-anchor="middle" font-weight="normal" font-style="normal">hydrochloric acid, 1 M</text>
+<path d="M380,690 L380,868 Q380,880 392,880 L518,880 Q530,880 530,868 L530,690" fill="none" stroke="#7d96a8" stroke-width="4"/>
+<rect x="383" y="810" width="144" height="67" fill="#cfe6f5" opacity="0.75"/>
+<rect x="383" y="765" width="144" height="42" fill="#f4e3a1" opacity="0.75"/>
+<rect x="385.0" y="758" width="140" height="44" fill="#ffffff" stroke="#333" stroke-width="2"/>
+<rect x="385.0" y="758" width="140" height="8" fill="#333"/>
+<text x="455" y="792" font-family="Helvetica, Arial" font-size="17" fill="#222" text-anchor="middle" font-weight="normal" font-style="normal">oil on water</text>
+<path d="M700,690 L700,868 Q700,880 712,880 L838,880 Q850,880 850,868 L850,690" fill="none" stroke="#7d96a8" stroke-width="4"/>
+<circle cx="740" cy="845" r="21" fill="#f2c200" stroke="#333" stroke-width="2"/>
+<text x="740" y="853" font-family="Helvetica, Arial" font-size="23" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">A</text>
+<path d="M769,676 L781,676 L781,734 L769,734 Z" fill="#888" stroke="#444" stroke-width="1.5"/>
+<rect x="765" y="672" width="20" height="10" fill="#444" rx="2"/>
+<path d="M691.5,734 L858.5,734 L858.5,778 L789,778 L775,794 L761,778 L691.5,778 Z" fill="#dcebf7" stroke="#1f5f8b" stroke-width="3"/>
+<circle cx="709.5" cy="756" r="10" fill="none" stroke="#1f5f8b" stroke-width="2.5"/><circle cx="709.5" cy="756" r="3.5" fill="#1f5f8b"/>
+<rect x="834.5" y="745" width="18" height="18" fill="#fff" stroke="#1f5f8b" stroke-width="2"/>
+<text x="777" y="762" font-family="Helvetica, Arial" font-size="15" fill="#1f5f8b" text-anchor="middle" font-weight="bold" font-style="normal">the acid here</text>
+<path d="M970,690 L970,868 Q970,880 982,880 L1108,880 Q1120,880 1120,868 L1120,690" fill="none" stroke="#7d96a8" stroke-width="4"/>
+<circle cx="1010" cy="845" r="21" fill="#f2c200" stroke="#333" stroke-width="2"/>
+<text x="1010" y="853" font-family="Helvetica, Arial" font-size="23" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">B</text>
+<path d="M1039,676 L1051,676 L1051,734 L1039,734 Z" fill="#888" stroke="#444" stroke-width="1.5"/>
+<rect x="1035" y="672" width="20" height="10" fill="#444" rx="2"/>
+<path d="M957.0,734 L1133.0,734 L1133.0,778 L1059,778 L1045,794 L1031,778 L957.0,778 Z" fill="#dcebf7" stroke="#1f5f8b" stroke-width="3"/>
+<circle cx="975.0" cy="756" r="10" fill="none" stroke="#1f5f8b" stroke-width="2.5"/><circle cx="975.0" cy="756" r="3.5" fill="#1f5f8b"/>
+<rect x="1109.0" y="745" width="18" height="18" fill="#fff" stroke="#1f5f8b" stroke-width="2"/>
+<text x="1047" y="762" font-family="Helvetica, Arial" font-size="15" fill="#1f5f8b" text-anchor="middle" font-weight="bold" font-style="normal">the water here</text>
+<path d="M1240,690 L1240,868 Q1240,880 1252,880 L1378,880 Q1390,880 1390,868 L1390,690" fill="none" stroke="#7d96a8" stroke-width="4"/>
+<rect x="1243" y="835" width="144" height="42" fill="#f4e3a1" opacity="0.7"/>
+<circle cx="1280" cy="845" r="21" fill="#f2c200" stroke="#333" stroke-width="2"/>
+<text x="1280" y="853" font-family="Helvetica, Arial" font-size="23" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">C</text>
+<path d="M1309,676 L1321,676 L1321,734 L1309,734 Z" fill="#888" stroke="#444" stroke-width="1.5"/>
+<rect x="1305" y="672" width="20" height="10" fill="#444" rx="2"/>
+<path d="M1236.0,734 L1394.0,734 L1394.0,778 L1329,778 L1315,794 L1301,778 L1236.0,778 Z" fill="#dcebf7" stroke="#1f5f8b" stroke-width="3"/>
+<circle cx="1254.0" cy="756" r="10" fill="none" stroke="#1f5f8b" stroke-width="2.5"/><circle cx="1254.0" cy="756" r="3.5" fill="#1f5f8b"/>
+<rect x="1370.0" y="745" width="18" height="18" fill="#fff" stroke="#1f5f8b" stroke-width="2"/>
+<path d="M1373.0,754 L1378.0,760 L1386.0,747" fill="none" stroke="#1a7f37" stroke-width="3"/>
+<text x="1317" y="762" font-family="Helvetica, Arial" font-size="15" fill="#1f5f8b" text-anchor="middle" font-weight="bold" font-style="normal">the oil here</text>
+<text x="750.0" y="935" font-family="Helvetica, Arial" font-size="15" fill="#555" text-anchor="middle" font-weight="normal" font-style="normal">C's goal is met: its box is ticked, on the cup and in its goal slot alike (one goal, two places). The given labels stay true: a pour does not rewrite them.</text>
+<line x1="60" y1="985" x2="1440" y2="985" stroke="#ccc" stroke-width="2"/>
+<text x="750.0" y="1025" font-family="Helvetica, Arial" font-size="19" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">Once the bench is solved (Stage 1170's latch), every mystery tag turns over and tells whether the guess was right</text>
+<path d="M225,1080 L225,1258 Q225,1270 237,1270 L363,1270 Q375,1270 375,1258 L375,1080" fill="none" stroke="#7d96a8" stroke-width="4"/>
+<rect x="228" y="1170" width="144" height="97" fill="#cfe6f5" opacity="0.7"/>
+<path d="M220.0,1200 L236.0,1178 L380.0,1178 L380.0,1222 L236.0,1222 Z" fill="#e9d3a6" stroke="#8a6d3b" stroke-width="2"/>
+<circle cx="362.0" cy="1200" r="14" fill="#1a7f37"/>
+<path d="M355.0,1200 l5,6 l10,-12" fill="none" stroke="#fff" stroke-width="3.5"/>
+<text x="292" y="1206" font-family="Helvetica, Arial" font-size="17" fill="#4a3510" text-anchor="middle" font-weight="normal" font-style="italic">salt water</text>
+<text x="300" y="1300" font-family="Helvetica, Arial" font-size="15" fill="#555" text-anchor="middle" font-weight="normal" font-style="normal">heard: "guess, right: salt water"</text>
+<path d="M675,1080 L675,1258 Q675,1270 687,1270 L813,1270 Q825,1270 825,1258 L825,1080" fill="none" stroke="#7d96a8" stroke-width="4"/>
+<rect x="678" y="1170" width="144" height="97" fill="#cfe6f5" opacity="0.7"/>
+<path d="M665.0,1200 L681.0,1178 L835.0,1178 L835.0,1222 L681.0,1222 Z" fill="#e9d3a6" stroke="#8a6d3b" stroke-width="2"/>
+<circle cx="817.0" cy="1200" r="14" fill="#b42318"/>
+<path d="M811.0,1194 l12,12 M823.0,1194 l-12,12" stroke="#fff" stroke-width="3.5"/>
+<text x="742" y="1206" font-family="Helvetica, Arial" font-size="17" fill="#4a3510" text-anchor="middle" font-weight="normal" font-style="italic">sugar water</text>
+<text x="750" y="1300" font-family="Helvetica, Arial" font-size="15" fill="#555" text-anchor="middle" font-weight="normal" font-style="normal">heard: "guess, wrong: sugar water; it held salt water"</text>
+<path d="M1125,1080 L1125,1258 Q1125,1270 1137,1270 L1263,1270 Q1275,1270 1275,1258 L1275,1080" fill="none" stroke="#7d96a8" stroke-width="4"/>
+<rect x="1128" y="1170" width="144" height="97" fill="#e8f4d9" opacity="0.7"/>
+<path d="M1125.0,1200 L1141.0,1178 L1275.0,1178 L1275.0,1222 L1141.0,1222 Z" fill="#e9d3a6" stroke="#8a6d3b" stroke-width="2"/>
+<circle cx="1257.0" cy="1200" r="14" fill="#1a7f37"/>
+<path d="M1250.0,1200 l5,6 l10,-12" fill="none" stroke="#fff" stroke-width="3.5"/>
+<text x="1192" y="1206" font-family="Helvetica, Arial" font-size="17" fill="#4a3510" text-anchor="middle" font-weight="normal" font-style="italic">acid</text>
+<text x="1200" y="1300" font-family="Helvetica, Arial" font-size="15" fill="#555" text-anchor="middle" font-weight="normal" font-style="normal">heard: "guess, right: acid"</text>
+<text x="750.0" y="1345" font-family="Helvetica, Arial" font-size="16" fill="#333" text-anchor="middle" font-weight="normal" font-style="normal">Others, not drawn: a hazard label (red-bordered diamond, "corrosive"), for the safety track to decide. A vessel may wear several labels:</text>
+<text x="750.0" y="1370" font-family="Helvetica, Arial" font-size="16" fill="#333" text-anchor="middle" font-weight="normal" font-style="normal">a marker with a given label, or a marker with a goal. The goal card is the bench goal itself, never written twice; the player's tape goes on any vessel.</text>
+</svg>
