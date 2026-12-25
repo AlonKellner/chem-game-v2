@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1360.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1361.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -291,6 +291,34 @@ is shown, no longer its identity:
 - **A set a lab is opened on holds the build's species first, in the build's order,** its own after them, while the
   lab names some by the build's index (the room's air, a thermometer's mercury, glass). A lab refuses a set that
   does not, with the first species out of place (`lab::begins_as_builtin`). Roles in place of names lift it (T-FND-4).
+
+**A model** (Stage 1207; `docs/TDD_1207_MODEL_SWITCH.md`; `docs/roadmap/MODELS.md`). The data a lab runs on, named and
+versioned (a date and a counter, "2026.12.24.1"):
+- **The official model is the build's tables** (the data's files as `chem_datagen` embeds them), opened with no reading.
+- **Another is the official's files with the changes it declares:** its manifest (`chem-model/1`,
+  `data/models/<id>/model.json`: id, version, title, what it changes in words, its base, its patches) lists each change
+  as a path (a file, then its keys, as `data/sources.json`'s patterns name a value), what the base holds there, what the
+  model holds and why. The patches are applied as the files are read (`chemdata::load_model`), so a lab opens on the
+  model in play with no rebuild (a table set, above). A patch whose base holds another value than it says is applied and
+  warned of; one naming nothing is refused.
+- **A model's numbers are its own folder's:** each has its entry in the folder's `sources.json`, not in
+  `data/sources.json`, which is the official model's.
+- **The dev model** (`data/models/dev/`) is the official and one patch: solid aluminium's heat capacity +20 %, 24.2 to
+  29.04 J/mol K, shown by the specific heat experiment (§13.7).
+- **The engine's version and a model's identity** (Stage 1225; `docs/TDD_1225_MODEL_IDENTITY.md`; `docs/roadmap/MODELS.md`
+  §3.2-§6). Three version lines move apart: the build's (this document's `0.N.0`), the engine's and a model's.
+  - **The engine** is `MAJOR.MINOR`, from 1.0 (`chem/version.hpp`, `cg_engine_version`). MINOR moves where the engine
+    adds a field an old model need not have, an interface or an implementation, or changes a law's form so readings
+    move; MAJOR only where an assumption or an interface changes. A stage moves it by saying so; a test holds it.
+  - **A model declares the least engine it needs** (`"engine": "1.0"`): it is read by an engine of its own MAJOR and of
+    its own MINOR or more (`chemdata::engine_reads`). One that is not is listed with why ("needs engine 2.x; this is
+    1.0") and cannot be chosen; so is one whose data `chem_tables` refuses, in the reader's words.
+  - **A model's identity is the SHA-256 of its files' bytes,** never their parsed values (`lab::files_sha256`): the
+    official's the files its tables are read from, embedded at build (`chem::builtin_model_sha256`); another's its
+    manifest, its own `"hash"`'s digits read as 0s (`lab::manifest_sha256`). A manifest that records a hash its files no
+    longer give is listed "modified since it was made", and opens.
+  - **A save, a journal and a level name the model** (§13, Save and load; §13.9; §13.12). Another model, or a species
+    a save holds and the model lacks, is warned of and opens: never refused.
 
 **Where a value comes from** (Stage 510; `docs/TDD_510_PROVENANCE.md`). Every number in `data/` has one entry in
 `data/sources.json`, found by the value's path, and the entry says:
@@ -3642,12 +3670,15 @@ or thin stream forms drops, both in animation and in simulation, each drop shoul
   and the drop that rim gives by the same law is 0.07 mL of water. That rim is chosen, not measured: no source
   was read for a drop leaving a beaker's lip.
 - **A falling drop seen** (Stage 1087; the user: "I can't see the drops as they are falling and reaching the
-  surface"). A drop in the air from a tip or a lip is no body of the optical pass: the screen lays a mask over what is
-  there, the vessel and the air alike, a capsule along its path from where it was a frame's lab time before to where
-  it is (by the lab's own account of its fall, so that its foot meets the surface drawn under it as the lab lands it;
-  gone in the frame the liquid takes it). A coloured liquid's lets through what 3 times its absorbance over its width
-  does (declared, to be seen; §20); a clear one's is a lens, a dark rim about a bright middle; a liquid metal's a dark
-  silver. Read by nothing: no state, no instrument.
+  surface"). (Stage 1190; the user: "a sudden shift in colour, shape and size ... flat and cartoonish") A drop in the
+  air from a tip or a lip is the body that hung, of the optical pass as it was: its liquid's own colour through its own
+  thickness, its own volume, a clear one bending what is behind it; a layer nearer the eye than its vessel (the pass
+  meets one thing of a layer on a pixel's line, so a drop of the vessel's layer was hidden by the wall of the vessel it
+  falls into), so it is seen down to the surface. It is drawn long along its path by what it fell in
+  the frame's lab time, from where it was then to where it is (by the lab's own account of its fall, so that its foot
+  meets the surface drawn under it as the lab lands it, a stirred liquid's cone where the drop's upright crosses it;
+  gone in the frame the liquid takes it, when its plume's first frame is the drop just under that surface, §13.4).
+  Leaving it is the ball that hung, and it lengthens as it speeds up (§20). Read by nothing: no state, no instrument.
 - **Dripping, or a stream.** A tip of inside diameter D and outside D_o lets its liquid go as drops until the liquid
   leaves faster than its own free end is drawn back: at the Weber number `ρ V² D / γ = 4 (Bo_o / Bo) [1 + K Bo_o Bo −
   sqrt((1 + K Bo_o Bo)² − 1)]²`, `Bo = sqrt(ρ g D² / 2γ)` (Clanet and Lasheras; `K = 0.37`): `4 D_o / D` for a fine
@@ -4003,6 +4034,12 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
     by its free cone's, h = (3 s² V / π)^(1/3) at its slope s, the steepest a heap's top rises with its bulk
     (`contents::heap_passes`). A heap's last part leaves, and its first arrives, over as many pictures as its height
     asks (the 110 g of ice of the tests: 90 pictures, 1.5 s at 1x).
+  - **A heap that goes** (Stage 701, `docs/TDD_701_A_HEAP_THAT_GOES.md`; the user, inbox request 164): a heap on a floor
+    that melts or dissolves is drawn going, its height (its free cone's, as above) falling by no more than SM1's reach a
+    picture, however much of it a step took: what a picture draws past what is real (`ItemView::going_ml`, its solids
+    as last drawn for their colour, its strata where none is left) is the picture's alone, in no reading, condition or
+    record; the vortex hangs over the heap as it is drawn. A heap poured or tipped out (what left took its mass with it)
+    is gone at once, where it lands; a level sludge is drawn as it is.
 - **A sediment's strata coloured** (Stage 476, `docs/TDD_476_STRATA_COLOURS.md`; T-LIQ-20 part 2; the user's choices,
   2026-12-14: picture only, bands by height). Each deposit holds its own solids (`Item::Stratum::solids`, each
   species' volume; saved, not digested): what newly lies is made of what was held up; a solid that leaves (dissolved,
@@ -5497,10 +5534,13 @@ of every ray through its area, and its colour is their average (a box filter).
     not scale is run: its buoyant Reynolds number sqrt(g' a) a / nu (8, 25, 60), its ring's start over sqrt(g' a) (3,
     15), its floor in its radii (8, 16, 32): 18 runs, and (Stage 1146) the same 18 with g' under nought (g' = |g'| in
     these numbers, its sign the run's own), each drop the nearest of its own side in their logs. Each drop that lands (as
-    the lab's count of what landed grows while its tip drips; several in one step one plume of all of them) is drawn
-    by its age between its run's frames, its floor the vessel's, on the vessel's axis, stretched up to a twentieth and
-    leaning a little (its own); a vessel's drops summed on a grid over its liquid. It comes in over `ARRIVE_S` of the
-    lab's time, and fades as the vessel blends it (1 - 0.05^(t / theta) after t s, theta Stage 697's time by its
+    the lab's count of what landed grows by what left as drops (Stage 1190: by how it left, not by whether its tip still
+    drips as it lands); several in one step one plume of all of them) is drawn
+    by its age between its run's frames, its floor the vessel's, on the vessel's axis (Stage 1190: a tip's drops on the
+    tip's own upright, where they fell), stretched up to a twentieth and leaning a little (its own); a vessel's drops
+    summed on a grid over its liquid, the grid's top where they met the surface (Stage 1190: a stirred liquid's cone
+    there, not its level, its run the one for the depth under the cone). (Stage 1190, SM1) It is drawn whole from its landing, its run's first frame the drop that fell
+    (no longer coming in over `ARRIVE_S`), and fades as the vessel blends it (1 - 0.05^(t / theta) after t s, theta Stage 697's time by its
     stirrer as it turns or by the landing's own power, the shorter) and over its run's last fifth. Its colour is the
     kernel's: the lab's mixes of the drop's liquid and the liquid it lands in at the bands' shares, each taken to its
     balance by the solve that settles a cell (Stage 161), changing nothing (`Lab::mixed`); each band read by its
@@ -7398,7 +7438,14 @@ input to them, and a session script is a list of them.
       shake at the press keeps "all of it". Either way it locks onto **both vessels' marks** (and the foot, and what
       the vessel holds), placed on the bar it is read on: within `SNAP_PX` (6) of one, and within a third of the
       way to the next stop either side of it, so that two vessels' marks a few pixels apart leave room between them
-      for a target of one's own. The target unchanged for `STILL_S` (1 s) of the screen's clock (a move that leaves it
+      for a target of one's own. (Stage 1232; the user, 2026-12-24: "the hand gestures should be good enough to
+      point the hand at the layer between the layers and the pouring logic should round it automatically") A vessel
+      in hand that stands in layers stops as well at each **boundary between its layers** (what is left with the
+      layers over it poured out), and that stop locks from further: within `LAYER_SNAP_PX` (24), within half
+      the way to the next boundary, and up to either end (all of it or none is chosen past the bar's end), unless
+      the pointer is nearer a mark it locks onto; a mark within `SNAP_PX` of a boundary is one with it and gives way.
+      The pour itself runs as ever, to the target.
+      The target unchanged for `STILL_S` (1 s) of the screen's clock (a move that leaves it
       as it was, sideways or within a mark's lock, does not start the second again), a **segment** begins: the
       pour above, from what is in it to the target, in its five seconds. Held still from the press, the target is
       the foot and the pour is all of it, as before, a second later. The target changed while it pours, what runs
@@ -7622,8 +7669,9 @@ input to them, and a session script is a list of them.
     - their hash.
 
     Every list by species or by reaction in it is in those orders. A save made on another species table is laid
-    in the lab's by id, and a species it holds that the tables have not is refused by name: what it is made of and
-    its charge are not known, so it can be neither kept nor left out with every total as it was. A save is checked on
+    in the lab's by id. (Stage 1225: warned, never refused) A species it holds that the tables have not is left out,
+    and named as it opens: what it is made of and its charge are not known, so its matter can be neither kept nor laid
+    elsewhere; the lab opened is a new world from there, and every law holds from it. A save is checked on
     load against its declared format (§13.8). A `chem-save/1` save is turned into `/2` as it loads: its species are the
     tables' first (they only grow at their end), its reactions the lab's own, an item's kind and place by name; its
     lists by reaction, which name none, are read where they are as long as the lab's and begin at nought where not.
@@ -7634,6 +7682,11 @@ input to them, and a session script is a list of them.
     - no matter is in a reaction, so every total is the save's.
 
     The screen says which were added and which are gone, once, as the save opens; nothing is refused for them.
+  - **The model it was made on** (Stage 1225, §4.1 "A model"). A save on a model not the official names it
+    (`"model"`: the engine that made it, the model's id, version and hash; not digested); one on the official names
+    none, so its bytes are as before. Opened on another model (a save with none: the official, any version), it opens,
+    and the screen says so once: "The save was made on dev 2026.12.24.1 (engine 1.0); it opened on official
+    2026.12.24.1: readings may differ."
   - **A copy** (Stage 188, `docs/TDD_188_COPIES.md`): a lab copied as itself, without a save's text, is the same lab
     (its digest, its save) and goes on as it would; what is of the lab object and not of its state (its stamp, a
     journal, a cost clock, the checks, the step's length and the guide's limits) is as a load leaves it. A controller's
@@ -8719,6 +8772,20 @@ stand on.
   host reads it and hands the screen its text with a reader of the paths (`Ui::experiments`,
   `cg_ui_experiments`); every experiment is opened then, and a catalogue with one that cannot be
   is refused whole.
+- **Models** (Stage 1207, §4.1 "A model"). The catalogue's `"models"` names each model installed beside the official
+  (its manifest's path). The list's "models" shows them, the official first, the one the bench runs on marked
+  "[current]", each with what it changes and its patches. One chosen opens the bench again, fresh, on its tables (the
+  reset's opening: the tutorial from its first step, the report anew) and says so ("The bench opened again, fresh, on
+  the dev model (...)"); every lab the screen opens after it is on that model, until another is chosen. While the bench
+  runs on a model not the official, the top bar names it under the experiments' button. A model whose manifest is
+  refused is listed with why and cannot be chosen. (Stage 1225) So is one this engine does not read, or whose data the
+  reader refuses as it is first chosen (from then on); one modified since it was made is listed so, and opens.
+- **A level names its model** (Stage 1225, §4.1 "A model"). The editor writes the model a kept bench was made with in it
+  (`"model"`: id, version, hash), where it is not the official; a bench with none is the official's, any version, so no
+  level's identity moved (D20). A level opened on another model opens, and the top bar says so for a few seconds.
+- **A report's truth reads the model** (Stage 1207): an expression names a species' constants from its lab's own tables,
+  `cp(id)` (its heat capacity, J/mol K) and `molar_mass(id)` (g/mol), so a truth holds on any model; the specific heat
+  experiment's truth is written with them.
 - **On the screen.** The top bar's "experiments", over the cabinet, opens the list over the bench:
   each experiment's title and summary, the one shown marked. One clicked opens its bench and its
   tutorial in place of what is open; reset then starts that one again. The list is the player's
@@ -9280,6 +9347,12 @@ student collected leaves the game as files another program reads, so the data is
     record, the last that agreed and the checkpoint before it; `seek` goes from the last lab placed or checkpoint at
     or before a clock. Checked (`--check`), every step is held to every invariant. A journal names its build: another
     build's replay is advisory (a change of the steps changes what it replays to).
+  - **Its model** (Stage 1225, §4.1 "A model"). The header names the engine that ran it and the model its labs are on
+    (`engine`, `model`: id, version, hash). A replay is on the model chosen (`Replay::open(journal, why, tables)`; the
+    build's by default), and holds the journal to what it recorded only where it was made on that model under the same
+    engine (a journal with none: the official, any version). Under another, or on other tables, it plays to its end,
+    says "Made on dev 2026.12.24.1 (engine 1.0), played on official 2026.12.24.1 (engine 1.0): readings may differ,
+    and none is compared.", and fails on nothing it recorded (until Stage 1225 a journal of other tables was refused).
   - **The host** (Godot) records from its first frame into `user://journals/<date>_<time>.jsonl.part`, a file a run,
     appending each frame's text and flushing at a lab placed and a checkpoint; it is kept only with the player's
     approval (Stage 200, below). It stays on the machine. Not compressed: a save is 230 to 330 KB on the shipped
@@ -9413,6 +9486,11 @@ be edited): a level edited is another challenge (T-COM-1).
   then the text. A secret bench shows them: they are what their author wrote. (Stage 1342) A given label stays on its
   vessel all through, so it says what the vessel is for or what it was given ("for x = 0.5", "a gas syringe"), never
   that it is empty.
+- **A focused label's actions** (Stage 1246, `docs/TDD_1246_LABEL_ACTIONS.md`; R-LESSON-2). A press on a HUD label,
+  or Enter on it (Tab reaches it), opens the pair's ring of chips about it, fading over 0.15 s; its vessel is outlined.
+  It stays until the pointer leaves both, or Escape. The player's own label: edit (typed where it stands), remove. A
+  goal's: what counts, progress (a percent, "met"). A mystery: "a guess, to check" until the secret bench is solved;
+  then the label shows a tick, or a cross and what the vessel held. A given label and a marker have none.
 - **A clamped vessel** (Stage 1199, `docs/TDD_1199_CLAMPED.md`; puzzle system 6, the user's 17: a puzzle's fixed cup,
   walkthrough 22). A vessel on the bench may say `"clamped": true`. It is never lifted or moved: `move` (alone or in a
   group), `place`, `stow`, `trash`, `weigh`, `insert`, `load`, `remove`, `invert`, `shake` and `stand` naming it are
@@ -10538,7 +10616,7 @@ page (row d), and a list of all would tell what the player has not met.
   labels. The rows scroll by the wheel or a drag over them, and by the arrows from the keyboard, a row's height a notch,
   eased over `FOCUS_FADE_S` from where they are (SM1), never past the first row or the last; a row is never shrunk, one
   part out of the list fades over 14 px; a footer counts the rows below and says "substances not yet met stay hidden".
-  A press on a row pins its substance's card (row d's page will open from it).
+  A press on a row pins its substance's card; its "›" at the row's right end opens its page (§13.28, Stage 1295).
 - **Labels** (`data/labels.json`, `lab::compendium::labels_of`): each a rule over the species table's own facts, never a
   label written against a substance; the rules are the file's, in its order, from the IUPAC Gold Book (acid, base by the
   conjugate pair; ion, cation, anion, element) and Red Book (salt, hydroxide, oxide, hydrate; the collective names alkali
@@ -10549,6 +10627,53 @@ page (row d), and a list of all would tell what the player has not met.
   stop of Tab, the arrows between them, scrolling the list at its edge) are elements of the tree; a row's label is its
   name and its value the scientific name, formula, phase and labels in words; Enter on a row pins its card.
   `Ui::locate` finds each where it is wholly in the list.
+
+### 13.28 A substance's page and an element's page
+
+Each substance met and each element has a page in the compendium, opened in the list's place in the notebook's reference
+tab (Stage 1295, `docs/TDD_1295_COMPENDIUM_PAGES.md`; `docs/roadmap/COMPENDIUM.md` row d, its mock-ups D and F; the user,
+q1179: "It should have full details about it ... descriptions, properties, calculators, anything required to work with
+it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the list does (§13.27).
+
+- **Opened** (`Ui::compendium_page`, `ui_compendium_page.cpp`): from a name's card, its quiet last line "open the page ›"
+  (`page:open:<species>`, `page:open:element:<symbol>`; a nested element card's too); from a list row's "›" at its right
+  end (`compendium:open:<species>`; a press elsewhere on the row still pins its card); from a substance met on an
+  element's page (`page:goto:<species>`). A page read meets its substance, or looks at its element (§13.27). "‹ back"
+  (`page:back`) or Esc goes to the page it was opened from, then to the list, its scroll as it was left; the compendium's
+  page button pressed again goes to the list at once.
+- **A substance's page** (`lab::page::substance_page`, `lab/compendium_page.hpp`): its everyday and scientific names, its
+  formula in runs (§13.25), its phase and its labels as chips (a label's press: the list, filtered by it), "made of" each
+  element by name (a name of §13.26: its card, and from it the element's page), and a box where row e's structure will
+  go (the formula, large, until then). Then its properties, each row with its source's marker: the molar mass (from the
+  formula, standing on each element's standard atomic weight), the density of a solid or liquid, the standard enthalpy
+  of formation, entropy and heat capacity, a solid's or wall's heat conduction, a gas's own viscosity at 25 °C; and how it
+  dissolves, the model's own (`calc::crystallization_of`, `calc::solubility_of`): where its crystals neither grow nor
+  dissolve at 25 °C, in mol per kg of water, and, into ions, its solubility product from its terms' standard Gibbs
+  energies (`calc::log10_k_dissolving`), each standing on every term's enthalpy and entropy, or on a salt's given log K.
+  Melting and boiling, colour, hazards and a description are not in the rows the lab reads (left to rows d2 and f).
+- **Sources**: a fact is shown only where every value it stands on has a source: its entry in `data/sources.json` is a
+  claim (measured, calibrated or estimated; a design is no claim) and names its source, each work it cites
+  (`"refs"`) in `data/references.json`, or, for an entry not yet migrated to the registry (no `"refs"`, on
+  `data/references_todo.json`), its own words. Any other is left off, never filled in. A marker's press opens a box over
+  the page, faded in and out as a card is, with how the fact was worked out and each source in words: its class and its
+  works' short forms ("Wagman et al. (1982). The NBS tables ..."); the tree reads it unopened (the marker's value). Under
+  the page, its sources: the works its facts cite, each once, then the entries' own words. PG1. The sources are what the
+  game reads beside its catalogue (`sources.json`, `references.json`); a screen given none shows no fact.
+- **Calculators** (`lab/calculator.hpp`, the notebook's fields): grams and moles of this substance (either typed, the
+  other worked out); making a solution (mol/L × mL → g), warned where the concentration passes the model's solubility;
+  dilution (c1 V1 = c2 V2). Each writes its result to the notebook (`page:calc:note:<moles|solution|dilution>`), as the
+  notebook's calculator does.
+- **Reactions you have seen**: a titled hook only (`page:reactions`); its data (Stage 1165's reaction signs) is not on
+  this stage's base.
+- **An element's page** (`lab::page::element_page`): its name and symbol, its tile, its atomic number and standard atomic
+  weight (`data/elements.json`, IUPAC and CIAAW), and the substances met whose formula has it, each a name with its "›"
+  to its page. Its shells and configuration, and the periodic table, are row d2's.
+- **Scrolled** by the wheel, a drag and the arrows, 40 px a notch, eased over `FOCUS_FADE_S` from where it is (SM1); a
+  part out of the view fades over 14 px. `Ui::locate` finds a part only wholly in the view: `page:<species>` or
+  `page:element:<symbol>` (the page), `page:back`, `page:label:<l>`, `page:source:<fact>`, `page:cite:<fact>` (its open
+  box), `page:calc:<grams|moles|molarity|volume|stock|wanted|made>`, `page:calc:note:<...>`, `page:goto:<species>`,
+  `page:reactions`. In the element tree its parts are the group `page`, one stop of Tab, the arrows between them,
+  scrolling it at its edge; a card's "open the page" is in the names' group, Enter on it opens the page.
 
 ## 14. C API and hosts
 
@@ -10783,7 +10908,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D2 | Save, load, continue equals the uninterrupted run: the demo saved after every command (Stage 69; at six points until then), those in the middle of a step among them, reproduces its record to the next command, every invariant held; (Stage 202) and a lab whose metal fizzes in acid, its bubbles stirring its surface, copied and loaded mid-run goes on as it does, digest for digest (until then the save dropped the stirring and a loaded lab's first step went slower) | exact | 8, 202 |
 | D3 | A world at rest is bit-identical, carried remainders included: thermal rest after 1e5 steps (Stage 2), chemical equilibrium after 5e4 (Stage 3) | exact | 2–3 |
 | D4 | A session replay reproduces its record: the digest of the whole state after every command (`bench/sessions/demo.jsonl`; ctest `demo_session`). (Stage 147) Where a stage changes a digest, the record's readings say what moved: within each instrument's resolution, or beyond it (§13, A record's readings; `record: a reading moved within its resolution is told as within, one beyond it as beyond`, the self-test on a doctored record; ctest `session_record`) | exact; a reading by its resolution | 7 |
-| D5 | (Stage 186) A journal replays to its marks (§13.9): every record a journal holds is reproduced by replaying it, each command's outcome, reason and digest, each run's ticks, each lab placed's, checkpoint's and mark's digest and save, unchecked and checked (`lab_tests.journal`: the demo's bench at two speeds; the cost play through the screen, on its thread and on a thread of the steps' own; an experiment chosen; ctest `chem_tool_replay`). Its self-test: a run a tick too long, a command with a digit changed, a refused command that would run, a mark's save, each found at its record; with a command's digest only now and then, found at the next, after the last that agreed | exact | 186 |
+| D5 | (Stage 186) A journal replays to its marks (§13.9) (Stage 1225: under the model and engine it was made on; under another it plays, warned, compared with nothing): every record a journal holds is reproduced by replaying it, each command's outcome, reason and digest, each run's ticks, each lab placed's, checkpoint's and mark's digest and save, unchecked and checked (`lab_tests.journal`: the demo's bench at two speeds; the cost play through the screen, on its thread and on a thread of the steps' own; an experiment chosen; ctest `chem_tool_replay`). Its self-test: a run a tick too long, a command with a digit changed, a refused command that would run, a mark's save, each found at its record; with a command's digest only now and then, found at the next, after the last that agreed | exact | 186 |
 | D6 | (Stage 177) The lab's state is as declared (ctest `lab_state_declared`, `tools/check_lab_state.py` over `chem_tool state`): every member of an item's, a part's, a cell's, an edge's and the lab's own state is a declared field or named derived with what makes it again. Its self-test: a member added and declared nowhere, and a declaration taken away, are each found. A save made from the declarations loads to the same digest (D2). (Stage 181) The digest is made from the same declarations: a field declared digested is read by it, by construction | exact | 177, 181 |
 | D7 | (Stage 196) A resumed screen continues as the one it was taken of (§13.9): a screen's resume point opened in another screen, or placed on one that runs, gives the same lab (digest and save), the same tutorial's view and the same screen's work, and frame for frame under the same gestures the same again (`lab_tests.resume`: the demo's tutorial two steps in, the notebook on its calculator, the room zoomed, played on two steps; a report's answers and their export). Its self-test: a resume point with when its tutorial's step began or the notebook's row changed is found by the comparison; one of another tutorial, of a report of another length or with a key its format does not hold, is refused and the screen left as it was | exact | 196 |
 | D8 | (Stage 198) A lab written as a bench opens to it (§13, A bench written back): the same digest, the same save but for the notices' detector (what is news), the same bench written again, and both go on alike (`lab_tests.bench_of`: every bench of `data/benches`; the demo's arranged by four commands and stepped on; the free lab with supplies taken out and refused commands among them, stepped on; ctest `chem_tool_bench_out`). Its self-test: the arranged bench with its last command taken away opens to another digest | exact | 198 |
@@ -10905,6 +11030,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel, a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
 | NC1 | A name's card never comes or goes in one frame (Stage 1254; §13.26; `lab::cards::check_NC1`, `lab/name_cards.hpp`; SM1 on the screen's cards): its share shown, frame by frame, is within 0 and 1 and moves by no more than a frame's part of `FOCUS_FADE_S` (and a hundredth), from nothing before its first frame; held by the person-paced tests `name cards: at a person's pace, ...` over a card opened, travelled to, left and nested. **Self-test:** fires on a card come at once, one gone at once and a share past 1 (`name cards: NC1 holds a fade and fires on ...`) | 1/100 of the share | 1254 |
 | LB1 | A label is its rule's (Stage 1277; §13.27; `lab::compendium::check_LB1`, `lab/compendium.hpp`): every label a compendium row shows is one `data/labels.json` states, each in the rules' order, and every label the rules give the substance is shown, none missing; the gate reads the formula's rules (ion, element, oxide, hydrate) again from `data/species.json` and holds every substance of a puzzle's or an experiment's bench to a label, but a listed few. **Self-test:** fires on a label no rule gives and on a rule's label missing (`compendium: LB1 fires on ...`) | exact | 1277 |
+| PG1 | Every fact on a page has its source (Stage 1295; §13.28; `lab::page::check_PG1`, `lab/compendium_page.hpp`): each fact a compendium page shows stands on values of the data, and each of those has an entry of `data/sources.json` that is a claim (measured, calibrated or estimated) and names its source, every work it cites in `data/references.json` (an entry not yet migrated: its own words); a fact any of whose values lacks one is left off; held over every species' and every element's page. **Self-test:** fires on a value with no entry, a design's, an entry citing no work, a work not in the registry, an unmigrated entry with no words, and a fact on no value (`pages: PG1 fires on ...`) | exact | 1295 |
 
 Full-model additions (§6): mechanical equilibrium at rest, booked work equals `∫P dV`.
 
@@ -11030,7 +11156,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Simplification | Size of the error |
 |---|---|
 | Liquids that do not mix (Stage 99): τ held at every temperature, so a pair's solubilities are its 25 C ones; a salt does not change what one liquid dissolves of another (the flash reads the liquids alone); what is dissolved does not cross a boundary, but a dissolved species that is one substance with a liquid (iodine, Stage 572), and that by its activity alone, no salt nor ion; a stirrer or a shake makes drops of one in the other where two of them stand (Stage 560), none where three do, and no more than one layer of them a vessel; the drops are one size, a pair's merging two constants fitted to an alkane and water; what is poured out of a cloud parts at once; in a tube such liquids stay in the order they came; dodecane mixes ideally with ethanol and with acetone; a cell's surface tension is its liquids' mean by volume | Water dissolves as much oil hot as cold; a salt never passes into an oil; oil, water and mercury shaken together stand as three clear layers at once; a cloud's last drops go a little sooner than real ones, whose smallest linger; mercury over water in a wide tube would not fall through it (Stage 102) |
-| A falling drop (Stage 1087, §11): a flat mask over the picture, not a body of the optical pass: a capsule from where it was a frame's lab time before to where it is, at 3 times its liquid's absorbance over its width (to be seen); a clear liquid's a dark rim about a bright middle, bending nothing behind it; its suspended solid not drawn; over whatever stands in front of it | A coloured drop looks about three times as strong as it is; a clear drop neither bends nor mirrors what is behind it; a cloudy drop looks clear |
+| A falling drop (Stage 1087, §11; Stage 1190): the body that hung at the tip, falling, an ellipsoid of its own liquid drawn long along its way by what it fell in the frame's lab time (as wide as it is, so that a drop on screen for a few frames is seen), a layer nearer the eye than its vessel, bending by the share of the frame its ball is over a place it crosses (its index 1 + (n - 1) 2r / its drawn length), not as a rod of its length would; it does not oscillate, it has no neck or satellite as it leaves, and it enters the liquid with no crater, jet or splash: its plume's first frame is the drop just under the surface | A fast drop looks longer than it is (a 4.6 mm drop at 1 m/s some 2 cm long, as a person's eye smears it, not as a camera freezes it); a drop goes into the liquid as a ball, with no dimple or jet over it; under the vessel's rim it is drawn in front of the vessel's front wall, not bent by it (a wall seen straight on, as over the middle, shifts what is behind it by under a pixel); what is behind a streak is seen through a weaker lens, where a frame's light is the ball's image for 2r of its length and the place seen straight the rest (a blend, not a weaker lens: what lies behind is shifted and shrunk where it should be faded) |
 | The picture of liquids that do not mix (Stage 99; Stage 127: each stratum its own index, mercury under water a mirror, §12.3): layers that mix are one medium whose index runs through its bands (Stage 460: n² linear in each half of a band, by the colour's shares; a ray bent along its parabola in chords, 24 a shape at most, then straight); a ray's way in the liquid is coloured by the band where the pixel looks, at that height (Stage 455: a band's colour linear about its middle, its slope its neighbours' differences limited, so a gradient the column has resolved is drawn graded, a step it holds a step, a column's ends flat); a boundary is flat, with no meniscus; four strata a vessel at most, a split vessel's its left side's (its bands too: the right side's gradient bends as the left's); two liquids in one layer before they part bend by the clear ones' mean, a metal among them taking light by its extinction (4πk/λ); a tube's liquids bend by one index | Ethanol laid on water shows no reflection where they meet, only their gradient's bending; a ray slanting or bent through a graded column takes the colour of the height its pixel looks at for all its way; a ray bent past 24 chords in one vessel goes on straight; a thick layer beside a thin step the column holds is drawn flat to it, though its true profile reaches into it; a ray that goes down from clear oil into a blue solution and back shows the oil's colour for all its way; mercury's top under water is level, not domed, and wets the glass; a fifth liquid would bend as the fourth; for a step or two after mercury is poured into water the liquid is dark all through; water against mercury in one tube meet with no interface to a ray (Stage 102) |
 | A solution's index (Stage 460, §12.3): Lorentz and Lorenz, its liquids' (n² − 1)/(n² + 2) by their share of its volume and each solute's molar refraction a mole over its volume, additive at every concentration; the refractions the D line's at infinite dilution, at 25 C (Heydweiller's ions at 18 C; copper's fitted to its sulfate at a few tenths molar), each running across the visible as water's (n² − 1)/(n² + 2) does; in the long wave a solution is water; liquids mixed with each other by the same rule over the volume they fill together (Stage 558); a solute with no refraction found (HSO₄⁻, HCO₃⁻, the phosphates, MnO₄⁻, S₂O₃²⁻, the complexes) is left out, its volume too; the index is not a temperature's | Strong salt water's index is a little off its measured: sodium chloride's rise within about 1 %, copper sulfate's too, potassium nitrate's 3 to 7 % over; ethanol in water reads up to 0.001 high to 30 % by mass, more beyond; a coloured solution's index near its absorption band runs smooth where a real one swings; a bisulfate or permanganate solution bends light as water does; a warm solution bends as a cool one |
 | Dissolved sugar (Stage 558) is ideal: its activity is its concentration at every strength, its volume 212 cm³/mol at every strength, its heat nought; it is in no reaction, has no solid here (its jar is none), thickens no water, and does not turn into glucose and fructose in acid | Real sugar's activity coefficient rises by about 0.14 for each mol/kg, so a real 4 % solution spun to rest is some 2 to 3 % less steep and weighs the molecule that much light; its volume grows by 1 cm³/mol to 0.3 mol/kg (a density within 0.0004 g/cm³); a strong syrup is many times as viscous as water, and its sugar diffuses slower |

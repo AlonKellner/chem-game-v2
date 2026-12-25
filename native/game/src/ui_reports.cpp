@@ -664,6 +664,11 @@ auto Ui::Impl::begin(std::unique_ptr<Lab> again, const char *why) -> void {
 	if (std::string_view(why) != "author") {
 		author = Author{}; // (Stage 220) another lab opened: authoring ends (what was not kept, let go)
 	}
+	// (Stage 1338, Playtest: reset with a beaker in hand, the next click poured from it) another lab: the hand empty, what
+	// was in it the last lab's
+	stop_pouring(false);
+	carrying = putting_down = hand_held = panel = false;
+	drag = draining = -1;
 	lab.place(std::move(again), why); // (Stage 186: why, for a journal)
 	owed = 0.0;
 	message.clear();

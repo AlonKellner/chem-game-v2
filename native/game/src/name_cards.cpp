@@ -114,6 +114,7 @@ bool content_of(std::string_view name, const chem::SpeciesTable &table, Content 
 		out.under.push_back(Line{ { run("symbol " + e->symbol, INK) }, 15.0f });
 		out.under.push_back(Line{ { run("atomic number " + std::to_string(e->z), INK) }, 15.0f });
 		out.under.push_back(Line{ { run("standard atomic weight " + e->mass, INK) }, 15.0f });
+		out.page = "element:" + e->symbol;
 		out.said = e->name + "; symbol " + e->symbol + "; atomic number " + std::to_string(e->z) + "; standard atomic weight " + e->mass;
 		return true;
 	}
@@ -153,6 +154,7 @@ bool content_of(std::string_view name, const chem::SpeciesTable &table, Content 
 	if (!names.empty()) {
 		out.under.push_back(std::move(made));
 	}
+	out.page = id;
 	out.said = (everyday.empty() ? std::string() : everyday + "; ") + scientific + "; " + chem::written(formula) + (names.empty() ? std::string() : "; made of " + listed(names));
 	return true;
 }
