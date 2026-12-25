@@ -348,7 +348,15 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 					row.kinetics.orders[static_cast<size_t>(o)].order);
 			orders += one;
 		}
-		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count << (row.kinetics.walls ? ", true" : row.kinetics.nuclei_share > 0.0 || row.kinetics.catalyst_full > 0.0 || row.kinetics.share_order > 0.0 || row.kinetics.film > 0.0 ? ", false" : "");
+		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count;
+		if (row.kinetics.growth_order != 1.0) { // (Stage 1294) every field after the orders, to the growth's order
+			char tail[200];
+			std::snprintf(tail, sizeof tail, ", %s, %.17g, %.17g, %.17g, %.17g, %.17g", row.kinetics.walls ? "true" : "false", row.kinetics.nuclei_share,
+					row.kinetics.catalyst_full, row.kinetics.share_order, row.kinetics.film, row.kinetics.growth_order);
+			cpp << tail << " } },\n";
+			continue;
+		}
+		cpp << (row.kinetics.walls ? ", true" : row.kinetics.nuclei_share > 0.0 || row.kinetics.catalyst_full > 0.0 || row.kinetics.share_order > 0.0 || row.kinetics.film > 0.0 ? ", false" : "");
 		if (row.kinetics.nuclei_share > 0.0) {
 			char seed[40];
 			std::snprintf(seed, sizeof seed, ", %.17g", row.kinetics.nuclei_share);

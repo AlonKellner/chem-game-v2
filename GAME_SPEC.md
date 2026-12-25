@@ -2098,7 +2098,10 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
     order (`"driver_order"`, 1 unless the data says otherwise: ½ for copper oxide in sulfuric
     acid, and for magnesium oxide in hydrochloric acid (Stage 786, `docs/TDD_786_MGO_IN_ACID.md`: Segall, Smart and
     Turner's 1.2e-4 mol/m²/s at pH 1 and 30 °C, 57 kJ/mol; in water, its hydrogen ions a ten-millionth, it barely
-    goes));
+    goes)); (Stage 1294, `docs/TDD_1294_SALTPETRE_GROWS.md`) a crystal growing by a measured law of its own order,
+    `G = k σ^g`, takes `f(A)^g` (`"growth_order"`, 1 unless the data says otherwise: saltpetre's 1.32, Miller and
+    Rawlings 1994); its dissolving stays first order. In series with transport (`s t / (s + t)`) the join is then
+    approximate: for a 0.2 mm saltpetre grain at 1 % over saturation, 11 % over the exact join at rest, 6 % stirred;
   - **by transport** through the liquid, to the surface or away from it,
     `t = (Sh · D / d) · |C − C_eq| / ν`: `D` the carried species' diffusion coefficient, `d` the
     particles' diameter, `C` its concentration (mol per m³ of the solvent), `ν` its coefficient
