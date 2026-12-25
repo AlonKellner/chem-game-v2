@@ -214,3 +214,27 @@ own, as a vessel's glass is rings (Stage 53, 591): the general mechanism, no new
    (or the bench's contents only, for the tests). Does a torn balloon stay on its mouth (real shreds do) or come off, as now?
 9. **Taut or slack**: tension by the mouth's rest volume (proposed), or Griffith's tearing energy against the hole's size
    (needs a measured tearing energy of latex)?
+
+## Chem's review of the plan (2026-12-25, ~00:10 UTC)
+
+The two wall cells, linked like glass's rings, are the right form; build it.
+1. **The rest pair stays the declared conflict.** Neither burst reads the stiffness (that matters only once the
+   rubber's pressure reaches the gas: Chem's stage). The 2 g of rubber ties the pair, m = 4πR²h0ρ, so R is the one
+   free number and the hump's pressure goes as μm/R³. At R = 3 cm the same 2 g is 0.19 mm thick, and a soft rubber's
+   μ near 0.35 MPa (Chem, from memory, unsourced) gives some 2.8 kPa: the suspicion falls on the 1.9 cm, not the
+   pressure. What settles it is one paper's balloon with its mass, slack size and pressure curve. Not chased now.
+2. **Burst by stretch at the law's own limit, I1 = 3 + Jm.** No new number. Declared, with the capacity it gives
+   (about 3 L) beside a real balloon's if a measured burst can be read, and the note that a film stretched one way
+   goes much further (1153 %), so 5.31 is not read as a measurement.
+3. **Failure temperature 358 °C** (thermogravimetry, the sourced one), declared as an upper bound: a stretched film
+   surely fails sooner. The dry patch passes 180 → 358 °C in about 0.6 s, so it hardly shows. The right law is a
+   strength falling with temperature compared with the stress (Thomas & Whittle, around 1970, on rubber's tensile
+   rupture and a critical temperature: to be checked). **Open risk:** if that drop lies near 100–130 °C, the
+   balloon with water behind is no longer safe by a wide margin.
+4. **A stiff patch cell at long steps is fine** (conduction is implicit), if two things hold: the flame's heat into
+   the patch is inside that solve, not added before it, and the burst's moment is found inside the step, not at its
+   end. Test: the time to burst at 1x, 10x and 100x within one step of the 1x's; the wet patch never past 110 °C at
+   any of them.
+5. **The rubber's pressure stays in Chem's stage.** The slack hole leaks by density. Known limit: a burst balloon's
+   gas leaves without the push its rubber would have given.
+Screen leads the look (the ask goes through Screen); Chem reviews the physics once these tests are in.
