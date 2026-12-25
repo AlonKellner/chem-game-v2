@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1299; a long test whose reach nobody can tell runs before a land, or is named)
+
+- `docs/TDD_1299_REACH_NOT_TOLD.md`. Tooling only: no behaviour of the lab and no record moves.
+- `gate_cache.py`: such entries run, the cheapest first within 300 s (`GATE_UNTOLD_MOST_S`); the rest are named in the plan's log.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
