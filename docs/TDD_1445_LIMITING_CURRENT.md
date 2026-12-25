@@ -38,6 +38,15 @@ The 226 test cases of the circuit, electrolysis and the measured rows (`circuit*
 
 The roadmap's owners table names Critic for T-EVAL (Year1's handover, 2026-12-25).
 
+The new test holds the ratio of two ions' limits, so a factor common to both would pass it; the absolute size is held
+by copper's own row (Wilke, Eisenberg and Tobias's measured limiting current, `measured*`), whose `|ν|` is 1. The two
+together are the proof.
+
+The limit is taken from the first dissolved species of a side (so it was before this stage). No couple in
+`data/electrodes.json` has two on one side (zinc, copper, hydrogen, water to hydrogen, oxygen, water to oxygen,
+triiodide: a gas on a side with a dissolved species sets that direction's limit to nought first), so the rule is not
+reached today; a couple that has (permanganate with its hydrogen ions) would need the least of them.
+
 ## 4. Records
 
 Every experiment's record held to this build on the runners (`make remote CMD='make verify-check' OS=linux`, run
