@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1352; hints and walk-throughs for fourteen more puzzles)
+
+- Puzzles 62, 64 to 69 and 71 to 77 have hints and walk-throughs, and the sections metals, bases and gases their longer
+  explanations. Content only. `docs/TDD_1352_PUZZLE_HINTS.md`.
+
 ## Unreleased (2026-12-25, Stage 1327; puzzles 35 and 74, the balloon kept full and red out of black)
 
 - Puzzle 35, fill the balloon, keep it full (the fizz of acid on chalk, the balloon on at once), and puzzle 74, red out
