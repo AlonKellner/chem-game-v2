@@ -99,6 +99,16 @@
         "model": {
           "description": "(Stage 1225, §4.1) the model it was made with, as the editor writes it (none: the official model, any version); on another it is warned of, and opens",
           "$ref": "#/$defs/model"
+        },
+        "tools": {
+          "description": "(Stage 1391, §13.32) the study aids it offers (none said: the calculator everywhere but in a puzzle)",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "calculator"
+            ]
+          }
         }
       },
       "required": [

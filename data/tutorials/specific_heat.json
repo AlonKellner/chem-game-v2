@@ -352,7 +352,7 @@
 		},
 		{
 			"title": "The bath on the burner",
-			"text": "Pick up the burner and click the water bath, then open its valve fully.",
+			"text": "Pick up the burner and click the water bath; right-click the burner and open its valve fully.",
 			"checks": [
 				{
 					"text": "the burner under the bath, open",

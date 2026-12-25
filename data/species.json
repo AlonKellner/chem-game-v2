@@ -64,6 +64,8 @@
 		{"id": "bromothymol_blue_ion", "formula": "C27H27Br2O5S-1", "phase": "aq", "ions": {"C27H27Br2O5S-1": 1}, "basis": {"C27H26Br2O5S-2": 1, "H+1": 1}, "thermo": {"hf_kj": 0.0, "cp": 216.35, "s0": 143.5857}},
 		{"id": "methyl_red_ion", "formula": "C15H14N3O2-1", "phase": "aq", "ions": {"C15H14N3O2-1": 1}, "thermo": {"hf_kj": 0.0, "cp": 216.35, "s0": 0.0}},
 		{"id": "methyl_red_aq", "formula": "C15H15N3O2", "phase": "aq", "basis": {"C15H14N3O2-1": 1, "H+1": 1}, "thermo": {"hf_kj": 0.0, "cp": -0.0, "s0": 92.2777}},
+		{"id": "methyl_orange_ion", "formula": "C14H14N3O3S-1", "phase": "aq", "ions": {"C14H14N3O3S-1": 1}, "thermo": {"hf_kj": 0.0, "cp": 216.35, "s0": 0.0}},
+		{"id": "methyl_orange_aq", "formula": "C14H15N3O3S", "phase": "aq", "basis": {"C14H14N3O3S-1": 1, "H+1": 1}, "thermo": {"hf_kj": 0.0, "cp": -0.0, "s0": 65.6857}},
 		{"id": "sodium_bromothymol_blue_aq", "retired": true, "formula": "NaC27H27Br2O5S", "phase": "aq", "ions": {"Na+1": 1, "C27H27Br2O5S-1": 1}, "volume_cm3": -1.204, "thermo": {"hf_kj": -240.12, "cp": 46.4, "s0": 202.5857}},
 		{"id": "phthalate_ion", "formula": "C8H4O4-2", "phase": "aq", "ions": {"C8H4O4-2": 1}, "thermo": {"hf_kj": -751.9943, "cp": 432.7, "s0": 81.0559}},
 		{"id": "hydrogen_phthalate_ion", "formula": "C8H5O4-1", "phase": "aq", "ions": {"C8H5O4-1": 1}, "basis": {"C8H4O4-2": 1, "H+1": 1}, "thermo": {"hf_kj": -749.9203, "cp": 509.65, "s0": 191.5559}},
