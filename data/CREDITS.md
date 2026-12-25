@@ -53,6 +53,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `flocs.json`: (Stage 316) Ferguson and Church (2004), J. Sedimentary Research 74, 933: w = R g D^2 / (C1 nu + (0.75 C2 R g D^3)^0.5), C1 = 18 (Stokes'), C2 = 1.0 for natural grains (0.4 for smooth spheres)
 - `flocs.json`: (Stage 316) Richardson and Zaki (1954), Trans. Inst. Chem. Eng. 32, 35: a suspension filling phi of its liquid settles at (1 - phi)^n of a particle's free fall, n 4.65 at a particle Reynolds number under 0.2
 - `flocs.json`: (Stage 316) Kozeny (1927) and Carman (1937), Trans. Inst. Chem. Eng. 15, 150: a packed bed's permeability e^3 d^2 / (180 (1 - e)^2), e 0.37 randomly packed spheres' porosity; a gelled network of flocs drains at Darcy's speed through it, its mesh the flocs' size where they fill the liquid
+- `flocs.json`: (Stage 1167) Brownell and Katz's correlations for a packed bed drained of its liquid, as Gala and Chiang's review gives them: DOE/ET/14291-1, eqs 22 to 26, pp. 23-24: the height its pores stay full to, 0.275 tension / (weight K^0.5), and the film past it, (K weight / tension)^-0.264 / 86.3 of its pores. Held to six sands' water (Haugen and others, arXiv 2301.07347, tables 2 and 3) and two sands' pull at half drained (Hernandez-Perez and others 2025, C. R. Geoscience 357, 475, figure 5)
 - `plume.json`: (Stage 319) Heskestad's plume correlations as NIST TN 1889v1 (CFAST's technical reference, eqs. 3.16, 3.20 to 3.23) gives them: Delta T0 = min(900 K, 9.1 (T / (g c_p^2 rho^2))^(1/3) Q_c^(2/3) (z - z0)^(-5/3)), u0 = 3.4 (g / (c_p rho T))^(1/3) Q_c^(1/3) (z - z0)^(-1/3), sigma_DeltaT = 0.14 sqrt(T0 / T) (z - z0), sigma_u about 1.1 sigma_DeltaT, z0 = D (1.4 Q*^(2/5) - 1.02)
 - `plume.json`: (Stage 319) a round plume's centreline temperature fluctuation, its rms 0.38 of its mean excess (George, Alpert and Tamanini 1977, as Shabbir and George 1994, NASA TM 105955, report it)
 - `plume.json`: (Stage 319) a plume's eddies' integral length scale over its width: Papantoniou and List 1989 (J. Fluid Mech. 209, 151, table 4) some 10 % of the large scale; 0.10 to 0.21 of a Gaussian half width as read from it; taken 0.16
@@ -604,6 +605,8 @@ A table of an MIT-licensed library: its notice is in THIRD_PARTY.md.
 
 An open-access publication's table, Creative Commons Attribution 4.0.
 
+- `species.json`: (Stage 1307) its entropy from its acid's constant, ΔH of ionisation nought (none read): pK' 3.298 at 25.0 C in 0.10 mol/L of NaCl, by two forms and one constant through Goto's spectra at twelve pH, 350 to 650 nm (3.289 to 3.320 by halves of the range), taken to zero ionic strength, pK 3.431, by the game's own activities
+- `optics/methyl_orange_acid.csv`, `optics/methyl_orange_base.csv`: (Stage 1307) the shapes measured, Goto's spectra at twelve pH, 25 C, 0.10 mol/L of NaCl; the scale an estimate, 19,652 L/mol/cm for the yellow form at 464 nm: the median of three measured calibrations, 15,877 (Monteil et al. 2016), 19,652 (Ibrahim et al. 2023), 25,320 (Sabatini et al. 2021); nought past 595 and 570 nm
 - `estimators.json`: (Stage 519) Fuller, Schettler and Giddings's method: the equation as Langenberg, Carstens, Hupperich, Schweighoefer and Schurath 2020 print it (Atmos. Chem. Phys. 20, 3669, eqs. 9 and 10, CC BY 4.0; pressure in bar, as Dutta 2009 states, Stanford); the diffusion volumes, 19 constants, Fuller, Ensley and Giddings's (J. Phys. Chem. 73, 3679, 1969) as Gu, Cheng and Tang 2018's Table 1 prints them (R. Soc. Open Sci. 5, 171936, CC BY 4.0), every one the same; air's mean molar mass 28.96 g/mol
 
 ## CC BY-SA 4.0
@@ -766,6 +769,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [freeman1968catalysis] Freeman, E. S.; Rudloff, W. K. (1968). The catalysis of thermal decomposition and burning reactions of fuel-oxidant compositions (AD0832051). IIT Research Institute. https://archive.org/details/DTIC_AD0832051
 - [fukuda2019hydroxide] Fukuda; Favergeon; Koga (2019). Universal Kinetic Description for Thermal Decomposition of Copper(II) Hydroxide over Different Water Vapor Pressures. The Journal of Physical Chemistry C 123, 20903-20915. https://doi.org/10.1021/acs.jpcc.9b04704
 - [fuller1966method] Fuller; Schettler; Giddings (1966). New method for prediction of binary gas-phase diffusion coefficients. Industrial & Engineering Chemistry 58, 18-27. https://doi.org/10.1021/ie50677a007
+- [gala1980filtration] Gala; Chiang (1980). Filtration and Dewatering: Review of Literature. University of Pittsburgh for the U.S. Department of Energy, DOE/ET/14291-1. https://www.osti.gov/servlets/purl/6995919
 - [galleguillos2003solubility] Galleguillos; Taboada; Graber (2003). Compositions, Densities, and Refractive Indices of Potassium Chloride + Ethanol + Water and Sodium Chloride + Ethanol + Water Solutions at (298.15 and 313.15) K. Journal of Chemical & Engineering Data 48, 405-410. https://doi.org/10.1021/je020173z
 - [gallup2018mercury] Gallup (2018). The behavior of mercury in water, alcohols, monoethylene glycol and triethylene glycol II. Elemental mercury solubility in alcohols, ethers and acetone; gas plant mercury distribution; and speciation in monoethylene glycol solution. Fluid Phase Equilibria 477, 58-61. https://doi.org/10.1016/j.fluid.2018.08.014
 - [gerbaud1996tartrate] Gerbaud, V. (1996). [Thesis on potassium hydrogen tartrate's nucleation and growth] (tel-04287755). INP Toulouse. https://hal.science/tel-04287755
@@ -774,6 +778,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [goldberg1985thermodynamics] Goldberg, R. N.; Parker, V. B. (1985). Thermodynamics of solution of SO2(g) in water and of aqueous sulfur dioxide solutions. Journal of Research of the National Bureau of Standards 90, 341. https://doi.org/10.6028/jres.090.024
 - [goldberg2002thermodynamic] Goldberg; Kishore; Lennen (2002). Thermodynamic Quantities for the Ionization Reactions of Buffers. Journal of Physical and Chemical Reference Data 31, 231-370. https://doi.org/10.1063/1.1416902
 - [goldblatt1998manganese] Goldblatt, N. Z. (1998). The characterisation of Manganese (IV) compounds and the study of the thermal decomposition of Potassium Chlorate alone and with Mn(IV) and other oxides and salts. Brunel University. http://bura.brunel.ac.uk/handle/2438/5260
+- [goto2026indicators] Goto, S. (2026). Raw UV-vis absorption spectra of pH indicator dyes for singular-value analysis of overlapping chemical equilibria. (version 2). Mendeley Data. https://doi.org/10.17632/jp2j9hz6v9.2
 - [gottfried1932perchlorat] Gottfried, C.; Schusterius, C. (1932). Die Struktur von Kalium- und Ammoniumperchlorat. Zeitschrift für Kristallographie 84, 65-73. https://www.crystallography.net/cod/1010611.cif
 - [hagemann1999lead] Hagemann (1999). [Pitzer parameters and constants of lead(II) in salt solutions].
 - [halls1977atomisation] Halls, D. J. (1977). The efficiency of atomisation of sodium, potassium and lithium in the air—acetylene flame. Spectrochimica Acta Part B: Atomic Spectroscopy 32, 397-412. https://doi.org/10.1016/0584-8547(77)80025-6
@@ -782,9 +787,11 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [harper1913thermometer] Harper (1913). Thermometric lag. Bulletin of the Bureau of Standards 8(4), 659. https://doi.org/10.6028/bulletin.201
 - [harvey2016analytical] Harvey, D. (2016). Analytical Chemistry 2.1. DePauw University (LibreTexts). https://chem.libretexts.org/Bookshelves/Analytical_Chemistry/Analytical_Chemistry_2.1
 - [harvie1984mineral] Harvie; Moller; Weare (1984). The prediction of mineral solubilities in natural waters: The Na-K-Mg-Ca-H-Cl-SO4-OH-HCO3-CO3-CO2-H2O system to high ionic strengths at 25°C. Geochimica et Cosmochimica Acta 48, 723-751. https://doi.org/10.1016/0016-7037(84)90098-x
+- [haugen2023sands] Haugen; et al. (2023). Physical variability in meter-scale laboratory CO2 injections in faulted geometries. https://doi.org/10.48550/arXiv.2301.07347
 - [hayat2025sulfates] Hayat (2025). Study of sulfates thermal decomposition under the presence of in-situ generated reducing agents. PUC-Rio. https://www.maxwell.vrac.puc-rio.br/74376/74376.PDF
 - [hayduk1982diffusion] Hayduk; Minhas (1982). Correlations for prediction of molecular diffusivities in liquids. The Canadian Journal of Chemical Engineering 60(2), 295-299. https://doi.org/10.1002/cjce.5450600213
 - [hefter1989water] Hefter (1989). IUPAC Solubility Data Series, volume 37 (hydrocarbons with water). Pergamon.
+- [hernandezperez2025retention] Hernandez-Perez; et al. (2025). An innovative experimental device to quantify the water relative permeability and in situ water retention curves of unconsolidated porous media. Comptes Rendus. Géoscience 357, 475-488. https://doi.org/10.5802/crgeos.315
 - [heyrovska2016mercury] Heyrovska, R. (2016). Communication—A Linear Equation Relating Interfacial Tension and Isotension Potentials to Describe Asymmetry in Electrocapillary Curves. Journal of The Electrochemical Society 163, H639-H641. https://doi.org/10.1149/2.0301608jes
 - [ho1972conductivity] Ho; Powell; Liley (1972). Thermal Conductivity of the Elements. Journal of Physical and Chemical Reference Data 1, 279-421. https://doi.org/10.1063/1.3253100
 - [hoffler2017copper] Höffler (2017). [Pitzer parameters of copper sulfate solutions (Table 11)].
@@ -793,6 +800,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [huber2004dodecane] Huber; Laesecke; Perkins (2004). Transport Properties ofn-Dodecane. Energy & Fuels 18, 968-975. https://doi.org/10.1021/ef034109e
 - [huber2009viscosity] Huber (2009). New International Formulation for the Viscosity of H2O. Journal of Physical and Chemical Reference Data 38, 101-125. https://doi.org/10.1063/1.3088050
 - [iapws2024ionization] International Association for the Properties of Water and Steam (2024). IAPWS R11-24: release on the ionization constant of water (IAPWS R11-24).
+- [ibrahim2023methylorange] Ibrahim, S. S.; et al. (2023). Prediction of Methyl Orange (MO) Toxicity and Minimizing Its Pollution in Aquatic Environment by Activated Carbon Adsorption. Iraqi Journal of Industrial Research 10(3), 99. http://ijoir.gov.iq/ijoir/index.php/jou/article/download/347/168
 - [iida2015metals] Iida; Guthrie (2015). The Thermophysical Properties of Metallic Liquids.
 - [ika2026stirbar] IKA (2026). [IKAFLON 25 magnetic stirring bar, listing].
 - [ingham1928solubility] Ingham (1928). [Solubility of sodium chloride in hydrochloric acid].
@@ -862,6 +870,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [mills2006tension] Mills; Su (2006). Review of surface tension data for metallic elements and alloys: Part 1 – Pure metals. International Materials Reviews 51, 329-351. https://doi.org/10.1179/174328006x102510
 - [miyamoto1990halates] Miyamoto; Woolley; Salomon (1990). IUPAC Solubility Data Series, volume 44 (Copper and Silver Halates) (44). Pergamon. https://srdata.nist.gov/solubility/IUPAC/SDS-44/SDS-44.pdf
 - [mohsennia2013permittivity] Mohsen-Nia; Amiri (2013). Measurement and modelling of static dielectric constants of aqueous solutions of methanol, ethanol and acetic acid at T= 293.15 K and 91.3 kPa. The Journal of Chemical Thermodynamics 57, 67-70. https://doi.org/10.1016/j.jct.2012.08.009
+- [monteil2016magnetic] Monteil; et al. (2016). An efficient recyclable magnetic material for the selective removal of organic pollutants. Beilstein Journal of Nanotechnology 7, 1447. https://doi.org/10.3762/bjnano.7.136
 - [moog2022lead] Moog, H. C. (2022). Thermodynamic Database for Pb and its compounds (qucosa:105466). THEREDA Journal. THEREDA. https://tubaf.qucosa.de
 - [morse1910evaporation] Morse (1910). On Evaporation from the Surface of a Solid Sphere. Preliminary Note. Proceedings of the American Academy of Arts and Sciences 45, 363. https://doi.org/10.2307/20022561
 - [mukerjee1971cmc] Mukerjee; Mysels (1971). Critical Micelle Concentrations of Aqueous Surfactant Systems (NSRDS-NBS 36). https://nvlpubs.nist.gov
@@ -911,6 +920,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [roelofsen1894solubility] Roelofsen (1894). [Solubility of potassium hydrogen tartrate with temperature].
 - [rommelfanger2022criterion] Rommelfanger; et al. (2022). A simple criterion and experiments for onset of flocculation in kaolin clay suspensions. https://doi.org/10.48550/arXiv.2203.15545
 - [roobottom1999radii] Roobottom (1999). Thermochemical Radii of Complex Ions. Journal of Chemical Education 76(11), 1570. https://doi.org/10.1021/ed076p1570
+- [sabatini2021microcapsules] Sabatini; et al. (2021). Design of New Polyacrylate Microcapsules to Modify the Water-Soluble Active Substances Release. Polymers 13, 809. https://doi.org/10.3390/polym13050809
 - [sakai1987cuprophan] Sakai (1987). Structural analysis of hollow fiber dialysis membranes for clinical use. JOURNAL OF CHEMICAL ENGINEERING OF JAPAN 20, 351-356. https://doi.org/10.1252/jcej.20.351
 - [sano1974mass] Sano; Yamaguchi; Adachi (1974). Mass transfer coefficients for suspended particles in agitated vessels and bubble columns. Journal of Chemical Engineering of Japan 7, 255-261. https://doi.org/10.1252/jcej.7.255
 - [sareyeddim1971cementation] Sareyed-Dim (1971). [Cementation of copper on iron] (T-1397). Colorado School of Mines.

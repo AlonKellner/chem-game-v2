@@ -70,6 +70,7 @@ words, and on screen beside a single step's), never fitted to. lab_tests hold ea
 | EDTA | H4Y ... Y 4- | 2.160, 3.119, 6.273, 10.948 | the same (nist2026srd46) | |
 | phthalic acid | C8H6O4 ... C8H4O4 2- | 2.949, 5.408 | none in data/ | |
 | tartaric acid | C4H6O6 ... C4H4O6 2- | 3.036, 4.366 | 3.036, 4.366 (goldberg2002thermodynamic) | |
+| methyl orange (Stage 1307) | HMO, MO- | 3.431 | none in data/acid_constants.json (1307's 3.298 at 0.10 mol/L, its source) | 2.4 to 4.4 |
 | acetic acid | CH3COOH, CH3COO- | 4.767 | 4.757 (nist2026srd46) | |
 | methyl red | HMR, MR- | 4.820 | none in data/ | 3.8 to 5.8 |
 | carbon dioxide | CO2(aq), HCO3-, CO3 2- | 6.371, 10.337 | 6.352, 10.329 (phreeqc2026pitzer) | |
@@ -97,12 +98,15 @@ NBS's free energies alone: no measured pKa of theirs is read (the literature's 7
 other not, or each by a spectrum of its own; `data/optics/media.json`). So: phenolphthalein's second step (its two first
 forms colourless), bromothymol blue's, methyl red's, Eriochrome Black T's two (red, blue, orange) and hydrogen chromate's
 (orange to chromate's yellow): a rule, no list. Its range is its pKa ± 1, within 0 and 14 (the parent's design).
-**Methyl orange** (Stage 1307, signed and queued, not on main when this stage was made): its species and its equilibrium
-`methyl_orange_change` make a seventeenth row by the same rule, its pKa 3.43 from 1307's free energies and its change
-from pH 2.4 to 4.4, from 1307's colours (`data/optics/media.json`); none is added here. When both are on main,
-`data/acid_chart.json` is made again (`chem_tool acid-chart --write`) and `methyl_orange_aq` joined to the chart's entry
-in `data/sources.json` (its rows are named there, a new one entered by name). The tests list no closed set of indicators:
-they hold the six coloured and the colourless acids uncoloured, so a new indicator passes by the rule.
+**Methyl orange** (Stage 1307, Chem's, merged here from its branch while it rode the same train): its species and its
+equilibrium `methyl_orange_change` make a seventeenth row by the same rule, nothing listed by hand: its pKa 3.431 from
+1307's entropy (Goto's spectra, taken to zero ionic strength) and its change from pH 2.4 to 4.4, from 1307's colours
+(`data/optics/media.json`). The train of 2026-12-25 (run 51815376364) carried both, and AB1 found the chart one row
+short: the chart is made again with it (`chem_tool acid-chart --write`, on the runners) and `methyl_orange_aq` entered by
+name in the chart's entry in `data/sources.json`. No other row moved (main's newer stages changed no species, reaction,
+name or colour the chart reads). AB1 now names the rows a fresh making adds or drops, and the test says AB1's words where
+it fails. The tests list no closed set of indicators: they hold the six coloured and the colourless acids uncoloured, so
+a new indicator passes by the rule.
 **Marked** only once the player has met the indicator: a form of its row met. Then every row met shows it under its plot
 (a green bar over the range on the same axis, the indicator's name and the range), and says it in its words
 ("...; changes colour: phenolphthalein from pH 8.5 to 10.5"). A chromate met marks chromate's change as an indicator's:

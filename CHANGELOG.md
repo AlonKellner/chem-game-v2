@@ -8,7 +8,7 @@
   share of each of its forms stacked against pH from 0 to 14, each pKa a tick with its number, and, once an indicator
   is met, its colour change (its step's pKa plus or minus one) marked under every row with its name. The rows are the
   engine's own: each equilibrium that moves one hydrogen ion between two dissolved species is a step, the steps joined
-  by their forms a row (16: phosphoric acid's four forms, carbonic acid's three from dissolved CO2, ammonium and ammonia,
+  by their forms a row (17, methyl orange Stage 1307's: phosphoric acid's four forms, carbonic acid's three from dissolved CO2, ammonium and ammonia,
   EDTA's five, the indicators...); a metal's hydroxo ions stay the metal chart's. Each pKa is the tables' free energy at
   25 C, made at build by `chem_tool acid-chart` (`data/acid_chart.json`, embedded), held to a fresh making by AB1 (ctest
   `acid_chart_drift`). A measured pKa beside it where `data/acid_constants.json` (new, every number cited) holds one;
