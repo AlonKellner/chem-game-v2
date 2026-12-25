@@ -44,6 +44,7 @@
 #include "lab/thermal.hpp"
 #include "lab/tubing.hpp"
 #include "lab/view.hpp"
+#include "lab/name_cards.hpp"
 #include "lab/trust.hpp"
 #include "lab/times.hpp"
 #include "lab/palette.hpp"
@@ -946,6 +947,53 @@ struct Ui::Impl {
 	// one's left out (a line from the screen to one ends at its booknote); `list` stays as painted (the tree reads it)
 	const DrawList &onto_screen(const DrawList &painted);
 	DrawList shown_list;
+	// (Stage 1254, §13.26) names and their cards: each name painted (its hover run's box; `level` 0 a panel's text, in its
+	// space, 1 a card's, on the screen), and the cards open or fading, a word's (level 0) and a nested one over it (1)
+	struct NameSpot {
+		std::string name;
+		Rect box;
+		int level = 0;
+	};
+	std::vector<NameSpot> name_spots; // painted this frame (level 0; the cards' own are laid from them)
+	struct NameCard {
+		std::string name; // "name:<species>", "element:<symbol>"
+		Rect anchor; // its word on the screen
+		Rect at; // the card on the screen
+		int level = 0;
+		bool open = true, pinned = false;
+		float from = 0.0f; // its share when it last turned, at `since`
+		double since = 0.0;
+		Drawer drawer = Drawer::None; // the panel its word is in (level 0)
+		float share(double now) const { return cards::share(from, open, since, now); }
+	};
+	std::vector<NameCard> name_cards;
+	std::string name_resting; // the name the pointer rests on, since
+	double name_rest_since = 0.0;
+	float name_px = -1.0e9f, name_py = -1.0e9f; // the pointer on the screen
+	std::vector<std::string> tutor_plain; // the card's lines painted as runs, in words as `wrapped` gives them (the tree's rows)
+	static constexpr float NAME_CARD_W = 300.0f, ELEMENT_CARD_W = 250.0f, CARD_GAP = 12.0f, CARD_PAD = 14.0f;
+	void paint_lesson(const std::string &marked, const std::string &plain, size_t chars, float x, float &y, float width, uint32_t color, float size, float gap);
+	struct CardLaid { // a card's content where it is drawn: each run, its picture's box, its height
+		std::vector<typeset::Laid> runs;
+		Rect picture;
+		float h = 0.0f;
+	};
+	CardLaid card_laid(const cards::Content &c, float x, float y, float w) const;
+	std::vector<NameSpot> names_shown() const; // every name on the screen now: a panel's (where it is open), an open card's
+	void names_pointer(float x, float y); // the pointer on the screen
+	void names_follow(); // with each frame: a rest opens, leaving shuts, a word gone shuts
+	bool names_press(float x, float y, bool may_take); // a press on the screen: on a name or a card, pinned (taken); else unpinned
+	bool names_unpin(); // (Esc) false where none was pinned
+	bool names_moving() const; // a rest on a name counting to its card, or a card fading: the screen's clock is wanted each frame
+	bool card_covers(float x, float y) const; // a point of the screen under an open card (one fading out covers nothing)
+	// the nearest part of a name's area (`area`, the layout's; x, y its point on the screen, moved there) that `covered`
+	// leaves seen and name_at names; false for none
+	bool part_seen(std::string_view what, const Rect &area, float &x, float &y, const std::function<bool(float, float)> &covered) const;
+	static Rect hover_box(const typeset::Run &r, const typeset::Placed &p);
+	bool name_holds(Drawer d, float x, float y) const; // a card of a word in `d` holds the pointer there (its panel stays open)
+	bool name_card_at(float x, float y, std::string &name) const; // a point of the screen on a card: its name, or a name in it
+	void open_card(const NameSpot &word);
+	void paint_name_cards();
 	static constexpr ViewRoom VIEW_ROOM{ VIEWED.x, VIEWED.y, VIEWED.w, VIEWED.h };
 	bool zoomed() const { return vw != view_whole(VIEW_ROOM); }
 	// the view's alone: a point of the bench where the view shows it

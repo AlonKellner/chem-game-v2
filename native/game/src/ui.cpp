@@ -148,7 +148,8 @@ bool Ui::Impl::batch_done() {
 }
 
 bool Ui::Impl::at_rest() const {
-	return !(down || drag >= 0 || carrying || putting_down || pouring || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() || room_level != room_set); // (Stage 1222: the lights following the dimmer)
+	return !(down || drag >= 0 || carrying || putting_down || pouring || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
+		room_level != room_set || names_moving()); // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame)
 }
 
 void Ui::Impl::collect() {
@@ -657,6 +658,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	// its space (on a booknote, the screen's: a press there pins its panel)
 	// (Stage 738) the pair's chips over everything: a point on one is theirs, not an open panel's under it (a person's way
 	// to the menu about an element near Supplies crossed its booknote, and the press went to the cabinet)
+	float names_x = x, names_y = y; // (Stage 1254) the names' cards are the screen's (the keys' press at a panel's name: its point there)
+	m.from_panel(names_x, names_y);
+	m.names_pointer(names_x, names_y);
 	if (!((m.panel || m.hovering_chips()) && m.chip_at(x, y))) {
 		m.booknotes_hover(x, y);
 		m.to_panel(x, y, true); // (Stage 1191: the right button's details, still held, cover nothing: what lies under them is the press's)
@@ -728,6 +732,13 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			return;
 		}
 		if (down && !m.down && m.drag < 0 && m.booknote_press(x, y)) { // (Stage 679) a booknote pressed: its panel pinned, or let go
+			m.down = down;
+			m.px = x;
+			m.py = y;
+			return;
+		}
+		// (Stage 1254, §13.26) a press on a name or its card pins the card; anywhere else lets the cards go and goes on
+		if (down && !m.down && m.names_press(names_x, names_y, m.drag < 0 && !m.menu)) {
 			m.down = down;
 			m.px = x;
 			m.py = y;
@@ -1148,6 +1159,7 @@ void Ui::frame(double seconds) {
 		m.side_by->watch(seconds); // (Stage 250) side by side: their transport
 	}
 	m.say_settled(seconds); // (Stage 273) a focused reading said once it holds
+	m.names_follow(); // (Stage 1254) a name rested on opens its card; left, it goes
 	m.say_step(); // (Stage 685) and a tutorial's step as it comes
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
 	// with what the frames owe: a screen replay seeks from it
@@ -1343,6 +1355,8 @@ const DrawList &Ui::draw() {
 
 void Ui::Impl::draw_lab() {
 	Impl &m = *this;
+	m.name_spots.clear(); // (Stage 1254) the names as this frame paints them
+	m.tutor_plain.clear();
 	if (m.shown_scene) {
 		// the scene's own picture, and over it the experiments' button and list
 		m.list = m.shown_scene->draw();
@@ -1372,6 +1386,7 @@ void Ui::Impl::draw_lab() {
 		m.room_paint = 0;
 	}
 	m.paint_shown_text(); // (Stage 1240)
+	m.paint_name_cards(); // (Stage 1254) the names' cards, over the panels
 	m.paint_minimised(); // (Stage 1124)
 	m.paint_preparing(); // (Stage 197)
 	m.paint_focus(); // (Stage 262: over everything)
@@ -2049,6 +2064,10 @@ void Ui::key(Key key, uint32_t codepoint) {
 		impl_->bar_step(key == KeyUp ? 1 : -1);
 		return;
 	}
+	if (key == KeyEscape && impl_->names_unpin()) {
+		impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) }); // (Stage 1254) a pinned card let go
+		return;
+	}
 	if (impl_->a11y_key(*this, key, codepoint)) {
 		return; // (Stage 262) the keyboard's focus moved, or pressed (its press the pointer's, and recorded as it)
 	}
@@ -2288,29 +2307,12 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 		if (impl_->under_panel(x, y, false)) {
 			return false; // (Stage 679) under an open panel, or a booknote: not on the screen (Stage 1028: not the right button's details)
 		}
-		if (impl_->right_holds(x, y)) {
-			// (Stage 1191) where the right button's details, held, show something over its middle: a part of it they leave
-			// seen, as a hand goes for (the nearest of a few across it), and none, not on the screen
-			bool seen = false;
-			float best = std::numeric_limits<float>::infinity();
-			for (int j = 1; j < 8; ++j) {
-				for (int i = 1; i < 8; ++i) {
-					float sx = area.x + area.w * static_cast<float>(i) / 8.0f, sy = area.y + area.h * static_cast<float>(j) / 8.0f;
-					const bool in = Impl::in_view(sx, sy);
-					impl_->to_screen(sx, sy);
-					const float off = (sx - x) * (sx - x) + (sy - y) * (sy - y); // (squared: only compared)
-					if (off >= best || (in && !Impl::in_view(sx, sy)) || impl_->under_panel(sx, sy, false) || impl_->right_holds(sx, sy) || impl_->name_at(sx, sy, {}) != what) {
-						continue;
-					}
-					best = off;
-					seen = true;
-					x = sx;
-					y = sy;
-				}
-			}
-			if (!seen) {
-				return false;
-			}
+		// (Stage 1191) under the right button's held details, or (Stage 1254, Screen's review) a name's open card: a part of
+		// it they leave seen, as a hand goes for (the nearest of a few across it), and none, not on the screen (a press there
+		// would be theirs)
+		const auto covered = [&](float px, float py) { return impl_->right_holds(px, py) || impl_->card_covers(px, py); };
+		if (covered(x, y) && !impl_->part_seen(what, area, x, y, covered)) {
+			return false;
 		}
 	}
 	return impl_->from_panel(x, y); // (Stage 679) a panel's: where it is open; shut, not on the screen
@@ -2414,6 +2416,26 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			const typeset::Box b = typeset::box_of(l.run, l.at);
 			return centre(Rect{ b.x, b.y, b.w, b.h });
 		}
+	}
+	if (what.starts_with("name:") || what.starts_with("element:")) { // (Stage 1254, §13.26) a name painted: a panel's text's, in its space
+		for (const NameSpot &s : m.name_spots) {
+			if (s.name == what) {
+				return centre(s.box);
+			}
+		}
+		for (const NameSpot &s : m.names_shown()) { // (a card's, on the screen)
+			if (s.level == 1 && s.name == what) {
+				return centre(s.box);
+			}
+		}
+	}
+	if (what.starts_with("card:")) { // (Stage 1254) a name's card, open
+		for (const NameCard &c : m.name_cards) {
+			if (c.open && "card:" + c.name == what) {
+				return centre(c.at);
+			}
+		}
+		return false;
 	}
 	std::string_view rest;
 	if (after("booknote:", rest)) { // (Stage 679) a panel's booknote, on the screen's edge

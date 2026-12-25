@@ -153,6 +153,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `species.json`: none read: Kopp's rule from iron(II) hydroxide, its 89.1 J/K times 3/2 for its third hydroxide
 - `species.json`: the CRC Handbook's densities (PubChem's experimental properties; Ag2O, Zn(OH)2 and Co(OH)2 as Wikipedia's infoboxes give the CRC's), calcite's its specific gravity 2.71 (Stage 76)
 - `elements.json`: CIAAW's abridged standard atomic weights
+- `elements.json`: (Stage 1254) each element's atomic number as IUPAC's periodic table gives it, the same as the standard atomic weights' own table (Prohaska et al. 2022, Table 1)
 - `species.json`: NIST WebBook: CODATA, Chase; Richardson and Brown; Kiseleva et al.; ISO 3585
 - `species.json`: Atkins (NBS 1982); NBS 1982; the acid's Cp a stand-in
 - `species.json`: fitted to the CRC's solubility through the model's activities
@@ -791,6 +792,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [iso2005burettes] ISO (2005). [Burettes] (ISO 385:2005).
 - [iso2005cylinders] ISO (2005). [Graduated measuring cylinders] (ISO 4788:2005).
 - [iso2016bottles] ISO (2016). Laboratory glassware — Bottles — Part 1: Screw-neck bottles (ISO 4796-1:2016).
+- [iupac2022periodic] International Union of Pure and Applied Chemistry (2022). IUPAC Periodic Table of the Elements (dated 4 May 2022). https://iupac.org/what-we-do/periodic-table-of-elements/ (accessed 2026-12-24)
 - [janssen2006transport] Janssen; Warmoeskerken (2006). Transport phenomena data companion.
 - [jasper1972tension] Jasper (1972). The Surface Tension of Pure Liquid Compounds. Journal of Physical and Chemical Reference Data 1, 841-1010. https://doi.org/10.1063/1.3253106
 - [jced2006sucrose] American Chemical Society (2006). [Taylor-dispersion diffusion coefficients of aqueous sucrose at 298.15 K]. Journal of Chemical & Engineering Data. https://doi.org/10.1021/je0602061

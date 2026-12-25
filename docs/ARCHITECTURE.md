@@ -1062,6 +1062,17 @@ header. The clauses stage by stage follow, a section a layer.
   `Ui::show_text`; `ui_impl.hpp`: `ShownText`, `shown_text`, `paint_shown_text`, `text_in` (`src/ui_text.cpp`; a run's Text
   command's `w` 1 + its face, the screen's own 0), its hover runs in `locate_area` (`ui.cpp`) and `names_now` (`ui_names.cpp`). Tests:
   `test_text_spans.cpp`.
+- (Stage 1254, `docs/TDD_1254_NAME_CARDS.md`, GAME_SPEC §13.26) `name_cards.hpp`, `src/name_cards.cpp`: the elements' facts
+  (`ElementFacts`, `element_facts`, `element_of`, `elements_in`; `data/elements.json` embedded as `lab/elements_data.hpp`),
+  `lab::cards` (`REST_S`, `FADE_S`, `share`, `check_NC1`, `Content`, `content_of`: what a substance's card and an element's
+  say). `names.hpp`: `names_written` writes `{name:<species>|<words>}` as its words and keeps a lesson marked;
+  `tutorial.hpp`: `TutorialView::text_marked`, `why_marked`; `times.cpp`: the reading time counts a lesson's names as
+  written. `ui.hpp`: `Ui::NameCardView`, `Ui::name_cards`; `ui_impl.hpp`: `NameSpot`, `name_spots`, `NameCard`,
+  `name_cards`, `paint_lesson` (`paint_tutorial`'s step text and why), `card_laid`, `names_shown`, `names_follow` (from
+  `Ui::frame`), `names_press`, `names_unpin` (Esc), `name_holds` (`booknotes_hover`: a card holds its word's panel open),
+  `name_card_at` (`name_at`), `open_card`, `paint_name_cards` (`src/ui_name_cards.cpp`); the names in `locate_area`,
+  `names_now`, the tree (`ui_a11y.cpp`: the group `names`, a grid; a name's label and value its card's; `readout:rows`
+  reads a lesson in runs by its words). Tests: `test_name_cards.cpp`.
 - (Stage 1027, `docs/TDD_1027_READING_OF_ITS_SAMPLE.md`, GAME_SPEC §13.2) `lab.hpp`: `NoteEntry::of` (whose sample an
   instrument read: `lab_items.cpp`'s `record_note`, by its kind's entry, `kinds.hpp`: `sample_of`); `lab_impl.hpp`: `Item::sampled_from` (`lab_samplers.cpp`);
   `conditions.hpp`: `recorded_of`; `recorder.cpp` proposes it; `probe_in_flame` (the condition's, defined in
