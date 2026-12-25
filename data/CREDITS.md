@@ -516,7 +516,8 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `species.json`: (Stage 1282) Archer 1992's fit of its solubilities and of the steam over it, 298.15 K: S 162.51 +- 1.1 J/(mol K) (Table 2), and the 137 J/(mol K) his equation 28 takes for its heat capacity
 - `species.json`: (Stage 1282) so that this table's own salt and two waters make it with Archer 1992's fitted Gibbs energy, -0.0869 kJ/mol at 298.15 K: his salt's energy of solution, -9.040721, less its, -8.953775 +- 0.041 (Table 2): -997.718. Its own energy of solution here is -8.916, within his uncertainty. His Table 6 prints -997.24, which does not follow from its own Gibbs energy and entropy (0.7 kJ/mol apart)
 - `species.json`: (Stage 1282) 1.629 g/cm3 at 273 K: Archer 1992's (section 5), adjusted there to Adams and Gibson's line of pressure against temperature where salt, hydrohalite and brine meet; Adams and Gibson's own is 1.628
-- `reactions.json`: (Stage 1282) no rate read: every soluble salt's, as the estimators' `soluble_salt` has them
+- `reactions.json`: (Stage 1282) to the mean time before the first crystal in 10 mL of brine at rest at -18 C, 1.9, 2.2, 4.3 and 8.1 days at 15, 10, 8 and 5 % over saturation (Bode et al. 2015, supporting information, Table SI4-1), a power law through the four by least squares in the logarithms, with the engine's own S - 1 there. Their rate grew with time, the vials looked at more often went sooner, and there was no solid salt in them: none of that is in the law; at other temperatures it is carried by S alone
+- `reactions.json`: (Stage 1282) no growth rate read (Bode et al. 2015 measured it; the paper itself is not open): every soluble salt's, as the estimators' `soluble_salt` has them
 
 ## Works of the United States government
 
@@ -695,6 +696,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [beysens2006breath] Beysens (2006). Dew nucleation and growth. Comptes Rendus. Physique 7, 1082-1100. https://doi.org/10.1016/j.crhy.2006.10.020
 - [blairs2007sound] Blairs (2007). Review of data for velocity of sound in pure liquid metals and metalloids. International Materials Reviews 52, 321-344. https://doi.org/10.1179/174328007x212490
 - [blarez1891solubility] Blarez (1891). [Solubility of potassium hydrogen tartrate with temperature].
+- [bode2015hydrohalite] Bode; et al. (2015). Sodium Chloride Dihydrate Crystals: Morphology, Nucleation, Growth, and Inhibition. Crystal Growth & Design 15, 3166-3174. https://doi.org/10.1021/acs.cgd.5b00061
 - [boleve2007conductivity] Boleve; et al. (2007). Streaming potentials of granular media: Influence of the Dukhin and Reynolds numbers. Journal of Geophysical Research: Solid Earth 112, B08204. https://doi.org/10.1029/2006jb004673
 - [bond1960reduction] Bond; Clark (1960). Reduction of Cupric Oxide by Hydrogen. I. Fundamental Kinetics (ORNL-2815). Oak Ridge National Laboratory. https://www.osti.gov/biblio/4188430
 - [boudreau1997models] Boudreau (1997). Diagenetic Models and Their Implementation.

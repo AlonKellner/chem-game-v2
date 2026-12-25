@@ -1,13 +1,17 @@
 // Hydrohalite, NaCl.2H2O (GAME_SPEC §8, §9, Stage 1282): the solid a strong salt solution grows below about 0 C. Where it
 // meets ice in brine, and where it meets salt, held to the measurements Archer 1992 (JPCRD 21, 793) collects.
 #include "chem/builtin_ids.hpp"
+#include "chem/sim.hpp"
 #include "chem/thermo.hpp"
+#include "chem/world.hpp"
 #include "tables.hpp"
 
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <string>
 #include <utility>
+#include <vector>
 
 using namespace chem;
 
@@ -102,4 +106,44 @@ TEST_CASE("measured: hydrohalite takes days to come of cold brine at rest, as in
 		CHECK(mean < days * 1.5);
 		CHECK(mean > days / 1.5);
 	}
+}
+
+TEST_CASE("hydrohalite: with some of it there, ice and salt water settle where the three stand together, from the colder side, every invariant held (Stage 1282)") {
+	// 100 g of ice, 60 g of water with 6 mol/kg of salt and 10 g of salt grains at 247 K, on the side where ice meets plain salt;
+	// alone, with 2 g of hydrohalite in fine grains: it grows, its heat warms them all to the point of the test above
+	using namespace builtin;
+	const SpeciesTable &t = builtin_species();
+	const auto quanta = [](double mol) {
+		bool ok = false;
+		const Amount a = amount_from_mol(mol, ok);
+		REQUIRE(ok);
+		return a.quanta;
+	};
+	World::Builder b(t);
+	const CellId bath = b.add_cell("bath");
+	const auto grains = [&](SpeciesId s, double grams, int64_t pieces) {
+		b.set_amount(bath, s, Amount{ quanta(grams / (static_cast<double>(t.molar_mass_ug(s)) * 1e-6)) });
+		b.set_particles(bath, s, pieces);
+	};
+	b.set_amount(bath, water, Amount{ quanta(60.0 / 18.015) });
+	b.set_amount(bath, sodium_ion, Amount{ quanta(0.36) });
+	b.set_amount(bath, chloride_ion, Amount{ quanta(0.36) });
+	grains(ice, 100.0, 2000);
+	grains(sodium_chloride, 10.0, 250000);
+	grains(sodium_chloride_dihydrate, 2.0, 1000000);
+	b.set_temperature(bath, 247.0);
+	std::string why;
+	auto world = b.build(&why);
+	REQUIRE_MESSAGE(world.has_value(), why);
+	Simulation sim(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	const double point = meet(reaction::water_freezing, reaction::sodium_chloride_dihydrate_crystallization, 245.0, 262.0).first;
+	for (int step = 1; step <= 60 * 3600; ++step) {
+		const StepTrace trace = sim.step();
+		if (step % 36000 == 0) {
+			const Violations v = check_all(t, trace, sim.equilibria());
+			REQUIRE_MESSAGE(v.empty(), (v.empty() ? std::string() : v.front()));
+			MESSAGE(step / 3600 << " min: " << sim.world().temperature(bath) << " K");
+		}
+	}
+	CHECK(std::abs(sim.world().temperature(bath) - point) < 0.1);
 }

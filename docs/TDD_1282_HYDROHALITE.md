@@ -1,4 +1,4 @@
-# TDD: Stage 1282, hydrohalite: ice and salt meet at -21 C
+# TDD: Stage 1282, hydrohalite, the solid that ice and salt meet at -21 C with
 
 Ice and salt met at about -26 C, where a real bath of them stands at -21.1. The solid that sets that point was missing: hydrohalite, NaCl.2H2O, which a
 strong salt solution grows below about 0 C. (GAME_SPEC §20's row on ice said so; the inbox asked on 2026-12-24 why puzzle 29's bowl reads -22.9 C.)
@@ -23,15 +23,18 @@ solution. This table's salt is NBS's, 38 J/mol from Archer's, and the change bet
 the point by 0.66 K. It is now set by the difference between Archer's two solids, which is what that point measures. Both ways use only his fitted energies, none
 of the points above.
 
-## 3. What stands in the way: it does not come
+## 3. It does not come within the hour, and measurement agrees
 
-In the lab's own baths (`freezing_point`, `freezing_ideal`: 110 g of ice, 15 g of water, 40 g of salt, stirred) no hydrohalite forms, and they still go to
--26.4 C (2026-12-25). The equations have it (section 2); the borrowed rate starts next to no crystals of it, and one that starts, at a quantum's size and at
--26 C, grows too slowly to matter. So this stage is not done: it needs a measured rate of its own, or a source that says how a real bath behaves. The rate is
-not to be set so that the bath stops at -21 C.
+With every soluble salt's borrowed rate no hydrohalite came in the lab's baths (`freezing_point`, `freezing_ideal`: 110 g of ice, 15 g of water, 40 g of salt,
+stirred): they went on to -26.4 C as before. That looked like a fault of the rate. It is the other way about: Bode et al. 2015 waited 2 to 8 days for the first
+crystal in 10 mL of brine at -18 C, and by that the borrowed rate starts it 5 to 50 times too soon. Its nucleation is now set from their four points.
+
+So a fresh bath passes -21 C and stands where ice meets plain salt, a metastable point: -26 C here, near -27 as Drebushchak et al. 2017 saw solid mixtures melt.
+Puzzle 29's bowl at -22.9 C is not shown to be wrong. The limit of the gate, 1.5 times each measured mean, was set before the constants were.
 
 ## 4. Open
 
-- **How fast it comes** is not known: no rate was read, and every soluble salt's stands in. Bode et al. 2015 (the abstract alone read) call its nucleation
-  extremely low, so a real bath may cool past -21 C before it appears.
+- **A real bath was not found measured.** The vials held clear brine; a bath has grains of salt in it, and whether they start hydrohalite sooner is not known.
+- **Its growth** is every soluble salt's: Bode et al. measured it, in a paper that is not open.
+- The law has no memory: their rate grew with time.
 - Archer's Table 6 disagrees with itself on its heat of formation by 0.7 kJ/mol; his fitted energies (Table 2) are used.

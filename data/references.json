@@ -883,6 +883,53 @@
 			}
 		},
 		{
+			"id": "bode2015hydrohalite",
+			"type": "article-journal",
+			"title": "Sodium Chloride Dihydrate Crystals: Morphology, Nucleation, Growth, and Inhibition",
+			"author": [
+				{
+					"family": "Bode"
+				},
+				{
+					"family": "Pulles"
+				},
+				{
+					"family": "Lutz"
+				},
+				{
+					"family": "Poulisse"
+				},
+				{
+					"family": "Jiang"
+				},
+				{
+					"family": "Meijer"
+				},
+				{
+					"family": "van Enckevort"
+				},
+				{
+					"family": "Vlieg"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2015
+					]
+				]
+			},
+			"container-title": "Crystal Growth & Design",
+			"volume": "15",
+			"page": "3166-3174",
+			"custom": {
+				"access": "the supporting information alone (figshare, CC BY-NC); the paper's abstract",
+				"licence": "facts"
+			},
+			"DOI": "10.1021/acs.cgd.5b00061",
+			"URL": "https://acs.figshare.com/articles/journal_contribution/2153962"
+		},
+		{
 			"id": "boleve2007conductivity",
 			"type": "article-journal",
 			"title": "Streaming potentials of granular media: Influence of the Dukhin and Reynolds numbers",

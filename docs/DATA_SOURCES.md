@@ -6324,5 +6324,8 @@ J. Phys. Chem. Ref. Data 21 (1992) 793–829 (NIST's open copy), read on its pag
 - **Density** 1.629 g/cm³ at 273 K (section 5), adjusted there to Adams and Gibson's pressure line; their own 1.628.
 - **Held to** (Table 5, "Reported", the works Archer collects): ice, hydrohalite and brine meet at 251.55 to 252.34 K and 5.08 to 5.26 mol/kg (seven works); hydrohalite, salt and
   brine at 273.20 to 273.35 K and 5.89 to 6.103 mol/kg (seven works, five with a molality).
-- **Its growth is an estimate**: no rate read; every soluble salt's stands in. Bode et al. 2015 (Cryst. Growth Des. 15, 3166; the abstract alone read) call its nucleation "extremely low":
-  a real bath may cool past −21 °C before it comes.
+- **How it starts**: Bode et al. 2015 (Cryst. Growth Des. 15, 3166), read in its open supporting information (figshare 2153962): 10 mL of brine at rest at −18 ± 1 °C has its first
+  crystal after 1.9, 2.2, 4.3 and 8.1 days in the mean at 15, 10, 8 and 5 % over saturation (Table SI4-1, not shaken; shaken 2.0, 2.0, 2.2 and 7.4). The nucleation constants are
+  **calibrated** to those four. Not in the law: their rate grows with time, and vials looked at more often went sooner.
+- **How it grows is an estimate**: every soluble salt's rate stands in. Bode et al. measured facets' rates; the paper itself is not open.
+- **Ice and plain salt, without it**: Drebushchak, Ogienko and Yunoshev 2017 (Thermochim. Acta 647, 94; the abstract, by NIST's ThermoML) saw that mixture melt near −27 °C.
