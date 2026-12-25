@@ -48,6 +48,16 @@ solver's burnt gas does not cool up its plume (its hot channel, 1 - rho, is 0.99
 is its mixture's alone, no heat lost), and its stoichiometric sheet (the mantle) still stands at 4 % at 180 mm. To be
 found (the axis's mixture fraction and temperature by height, a solve with a diagnostic) before any record is made.
 
+### 0.3b Found: main's drawn side already falls 0.8 by the photographs' own method
+
+Main's truth (5e6c022252, the flames bench, zoom 2, 2.894 px a mm), measured as `photo_fall.py` measures a photograph
+(the evidence test, run here before Torch stopped it for its slots: the first three flames only): the 1st (plain)
+0.18 lit, 0.15 at 1 %; the 2nd 0.80 lit and at 1 % (0.65 to 0.99 over 50 sides); the 3rd 0.79 lit, 0.80 at 1 %. Stage
+1332's 1.45 for main was not this method (its 90-10 % width, 1.7 mm, is about 0.56 decades a mm by slope), so by the same
+method on both, main's salt flames already stand at the measured 0.8. What the revival changes is then the shape beyond
+the side (the plume, 0.3) and the light's place (the stream's glow, not the mantle's sheet), not the side's rate: to be
+put to the user before this stage goes on.
+
 ### 0.4 Owed (stopped 2026-12-25 23:35 UTC by Torch: one solve tomorrow, with QA's and Chem's data)
 
 - The rungs: solved ONCE, with (Torch, from QA and Chem's audit) ethanol's diffusivity 1.29e-5 m2/s (species.json's
