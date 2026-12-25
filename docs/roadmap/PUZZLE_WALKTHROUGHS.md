@@ -269,7 +269,7 @@ through the paper, so choose the liquid that takes what you do not want. A wet s
 
 ### 12. Two solids, two small cups (R)
 **Asked:** dissolve both solids. *Bench: 12 g of table salt, 8 g of saltpetre, two cups of 20 mL of water.*
-**First:** a cup for each. Both cups keep a rest: 4.9 g of salt in one, 2.6 g of saltpetre in the other.
+**First:** a cup for each. Both cups keep a rest: 4.9 g of salt in one, and saltpetre in the other (3.47 g on the engine, Flow's Stage 1259; this page once said 2.6 g).
 **Then:** both cups are full, and there is no more water. But full of *what*? In 3, 6 g of salt and 4 g of saltpetre fitted in one cup this size.
 That is exactly half of what is here.
 **Solved:** half of each solid into each cup. Both clear.
