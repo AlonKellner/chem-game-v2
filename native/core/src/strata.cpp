@@ -556,6 +556,7 @@ void Simulation::weigh_column(const Column &col, double before, double warmth, d
 		row.top = col.top;
 		row.before = before;
 		row.after = after;
+		row.unweighed = unweighed; // (Stage 1420: what the weight was rounded from, as below)
 		row.weight = weight;
 		row.cells.push_back(world_.stirs_cell());
 		row.shares.push_back(weight);

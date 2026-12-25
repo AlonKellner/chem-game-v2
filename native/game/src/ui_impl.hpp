@@ -1811,6 +1811,9 @@ struct Ui::Impl {
 	// 644): its axis off the whole pixel at each end, `whole_off`, and on its way between them by the way's own ease `e`
 	static float whole_off(const Rect &r) { return std::round(r.cx()) - r.cx(); }
 	static float axis_between(float from, float to, double e) { return from * static_cast<float>(1.0 - e) + to * static_cast<float>(e); }
+	// (Stage 1354) a vessel on the hand's layer, nearer the eye, drawn at r: in hand, held by the pour panel, held over
+	// another by a command to pour, or let go and not yet in its place; its glass and its stream alike
+	bool nearer_eye(int index, const Rect &r) const;
 	bool lands_in_hand(int index, const Rect &r) const; // on its way from a hand to the bench: the hand's layer's still
 	Rect landed(int index, const Rect &r) const; // `r`, where it stands, or the place on its way there
 	bool let_into(int index, const Landing &l) const; // (Stage 646) in a vessel it was not lifted out of: there from the first
@@ -3343,6 +3346,13 @@ struct Ui::Impl {
 	void put_back();
 	void stop_pouring(bool tell = true); // (Stage 1338: tell=false, another lab opened: nothing to tell this one)
 	void drop(int index, float x, float y);
+	// (Stage 1409, Playtest: the cuvette refused on m1's square went back into its well unsaid) the drop itself; drop() says,
+	// after a refusal that left the thing where it was, that it is back there and where
+	void drop_to(int index, float x, float y);
+	std::string back_where(int index) const;
+	void said_back(); // (acted, on a refusal: the put-down's thing where it was, said)
+	std::optional<ItemView> put_down; // the thing let go as it was, until the lab answers its put-down (beside the frame too)
+	int dropping = 0;
 
 	// ---- glass tubing (GAME_SPEC §13, Glass tubing; Stage 97): laid by clicks, taken off by a click on it and one on
 	// its button. The bench's plane in centimetres (x from its left edge, z up from its lowest row's foot, where a
