@@ -1854,12 +1854,12 @@ burner's temperature, its molecules' bands Meyerriecks and Kosanke's`.
   J. Pyrotechnics 18 (2003), Table 2: CaOH, SrOH, BaOH and CuOH, each band's peak and relative intensity (salt
   solutions in a propane flame); the peaks CaOH 625, SrOH 682, BaOH 513, CuOH 546 nm. Each band drawn as a Gaussian of
   4 nm FWHM (their spectra's widths).
-- **Calibrated** (not measured, to how a flame test looks): the light of a mole in the flame (`per_mol`: a fresh drop
-  of 0.1 M, about 2 µmol, far outshines the burner's own blue, as a sodium flame does), each molecule's bands' light against
+- **Calibrated** (not measured, to how a flame test looks): the light of a mole in the flame (`per_mol`, gone in Stage
+  1222: Planck's law times each line's width, "A salt flame's brightness (Stage 1222)"), each molecule's bands' light against
   sodium's atoms at the burner's 2200 K (Ca 0.56, Ba 4.3: 0.9 and 0.8 of their elements' light there; Sr 6.2, 0.97 of it, its atoms mostly
   bound as SrOH, its 460.7 nm line a trace and its flame crimson;
   Cu 0.5, its atoms barely excited at 2200 K, its green its CuOH's: their flames are their monohydroxides' colours,
-  Gaydon's and Meyerriecks and Kosanke's), at another temperature by Boltzmann's factor for each band's photon, a loop's drop (0.02 mL) and its metal's life in the flame (a 1/e time of 3 s).
+  Gaydon's and Meyerriecks and Kosanke's), at another temperature by Boltzmann's factor for each band's photon, a loop's drop (0.02 mL; Stage 1222: 0.01 mL, measured) and its metal's life in the flame (a 1/e time of 3 s; Stage 1222: an estimate).
 
 ## Filter crucible and drying oven (Stage 85)
 
@@ -3038,7 +3038,7 @@ line beside its red gives Meyerriecks and Kosanke's lilac, and copper chloride's
   Confidence: high.
 - **Its light beside the hydroxide's (measured, read off a figure)**: their Fig. 17, copper(II) chloride in water: its 436
   nm band a quarter (0.2 to 0.3) of the hydroxide's at 546, so 0.46 of its light in all. Its strength is not printed; taken
-  as their copper nitrate's, 0.2 M, so 8 umol of chloride in a loop's drop. In proportion to the chloride, the metal's light
+  as their copper nitrate's, 0.2 M, so 8 umol of chloride in a loop's drop (Stage 1222: 4 umol in a loop's 10 uL). In proportion to the chloride, the metal's light
   in all held. Confidence: low.
 - **Calibrated**: each emitter's `scale`, so that its luminance is that of the emitter before it.
 
@@ -6146,10 +6146,31 @@ little quiet in its top octaves). No new number. (Stage 978) `ears_m` is at the 
 zoom over the zoom, as a camera of a fixed angle stands to show what is shown, between `near_m` 0.5 m (a face over the
 bench) and `far_m` 4 m: design numbers, the inbox's q670 A and request 672.
 
+## Nickel sulfate's water (Stage 1196)
+
+NiSO₄·6H₂O loses its water in three steps, 6 → 4 → 1 → 0, as copper sulfate's. **The rates are an estimate, not a measured rate** (inbox q1120, q1121): no source
+that could be read gives a whole rate for one sample. Tests: `native/tests/test_nickel_dries.cpp`; `docs/TDD_1196_HYDRATES_LOSE_WATER.md`.
+
+- **Heats**: NBS 1982 (Wagman et al.), p. 2-167, read on the scanned page: NiSO₄·4H₂O(cr) −2104.1 kJ/mol, NiSO₄(cr) −872.91. The anhydrous salt's Cp 99.08 (Weller 1965)
+  and S° 101.3 J/(mol K) (Stuve, Ferrante and Ko 1978) as Archer 1999 (JPCRD 28, 1485), section 12, gives them, in place of NBS's 138 (of 1863) and 92 (an estimate).
+- **The tetrahydrate's entropy**, 207.6 J/(mol K), **calibrated** to the steam over it and the hexahydrate, log₁₀(p/Torr) = 9.34 − 2478 K/T, 313.15 to 327.15 K
+  (Köhler and Zäske 1964, as Archer's section 15 gives it).
+- **The monohydrate's heat is an estimate**: −1188.9 kJ/mol, the anhydrous salt's and the mean of what the first water adds in magnesium's (−317.2), zinc's (−321.69), copper's (−314.47),
+  manganese's (−311.25) and iron(II)'s (−315.29) sulfate, all NBS 1982 (pp. 2-139 to 2-263, read on the scanned pages): a standard deviation of 4 kJ/mol. Its entropy 134.6 likewise (Mg 34.8,
+  Zn 28.0, Cu 37); its Cp by copper's first water, 34; the tetrahydrate's Cp, 250, between its neighbours'.
+- **Densities**: the monohydrate 3.357 g/cm³, the synthetic crystal's cell (Handbook of Mineralogy, dwornikite); the anhydrous salt 4.01, Dimaras 1957's cell (COD 2310561); the
+  tetrahydrate 2.35 **estimated**, its molar volume between its neighbours'.
+- **Where each step peaks** (measured): DTG of powder at 5 °C/min, 134, 178 and 345 °C (Nandi, Deshpande and Kher 1979, as Manomenova, Rudneva and Voloshin 2016,
+  Russ. Chem. Rev. 85, 585, give it; they note that its atmosphere is not stated). Each prefactor is the first-order peak condition's.
+- **The energies**: the first 15 ± 2 kcal/mol (62.76 kJ/mol), of powder in vacuum at 35 to 50 °C (Thomas and Renshaw 1969, in the same review), measured there for the loss of
+  five waters. The others 117.0 and 179.0 kJ/mol, Tomaszewicz and Kotfica 2004, seen only as Hayat's thesis (PUC-Rio 2025, p. 66) quotes them, for "the respective stages": that these are
+  the dehydrations in order is **an assumption**. Near its peak a rate hardly depends on its energy; at room temperature it does.
+- **No independent check**: Hayat's own run contradicts itself (its curve loses 48 % of the mass by 190 °C, its table 35.7 % by 300; all the water is 41.1 %) and is not used.
+- **To replace when read**: Nandi 1979 (Thermochim. Acta 32, 143), Tomaszewicz and Kotfica 2004 (J. Therm. Anal. Calorim. 77, 25).
+- **Not modelled**: the solids taking water up from moist air; the dihydrate Koga and Tanaka 1994 (J. Phys. Chem. 98, 10521) found between the tetrahydrate and the monohydrate; the crystal wetting its own
+  surface as it dries; the oxide and sulfur trioxide it gives from some 700 °C.
 ## Names of lights (Stage 1152)
-
 GAME_SPEC §13.18. Read 2026-12-24. `data/light_names.json`; `lab::light_name`.
-
 K. L. Kelly, *Color designations for lights*, J. Res. NBS 31, 271 (1943), RP1565 (a US government work), from
 `https://nvlpubs.nist.gov/nistpubs/jres/31/jresv31n5p271_A1b.pdf`, **read** (8 pages). p. 272: 19 hue names and three of
 reduced saturation for self-luminous sources, no lightness modifiers, "intended to apply to a fairly wide range of
@@ -6157,27 +6178,119 @@ intensities"; brown and olive "not appropriate for self-luminous sources". p. 27
 chromaticity diagram, their constant-hue boundaries through illuminant C, a middle around it unnamed. p. 274, figure 1:
 the areas. p. 275, Table 1, "Proposed system": each hue's dominant (or complementary) wavelength at the centre of its
 range.
-
 **Read from a figure (measured).** The boundaries, the middle and the pinks' area are read from figure 1 on the scan
 rendered at six times its size, to about 0.005 in x and y; the paper gives no coordinates. **The game's choice**: the
 middle, which he leaves unnamed, the game calls white.
-
 **Held to the source's own numbers** (`measured: a light of each of Kelly's dominant wavelengths is named its hue (Stage
 1152)`): Table 1's nineteen centre wavelengths, each as a light of that wavelength (its complement's mixture for the
 purples).
 
-## The screen's font (Stage 1240)
+## What a gas does to the person at the bench (Stage 1220)
 
+GAME_SPEC §13.24. Read 2026-12-24. `data/breath.json`; `lab::breath`.
+
+NIOSH, *Pocket Guide to Chemical Hazards* (a US government work; each page reviewed 30 October 2019), **read** at
+`https://www.cdc.gov/niosh/npg/` for the four gases the lab makes that NIOSH gives limits for. Each page prints its
+"NIOSH REL" and "IDLH" lines, copied here as printed:
+
+| Gas | CAS | NIOSH REL | IDLH | Page |
+|---|---|---|---|---|
+| Ammonia | 7664-41-7 | `TWA 25 ppm (18 mg/m3) ST 35 ppm (27 mg/m3)` | `300 ppm` | `npgd0028.html` |
+| Chlorine | 7782-50-5 | `C 0.5 ppm (1.45 mg/m3) [15-minute]` | `10 ppm` | `npgd0115.html` |
+| Sulfur dioxide | 7446-09-5 | `TWA 2 ppm (5 mg/m3) ST 5 ppm (13 mg/m3)` | `100 ppm` | `npgd0575.html` |
+| Bromine | 7726-95-6 | `TWA 0.1 ppm (0.7 mg/m3) ST 0.3 ppm (2 mg/m3)` | `3 ppm` | `npgd0064.html` |
+
+The REL's long-term value (TWA) is `rel_ppm` and its short-term value (ST) `stel_ppm`. **The game's choice**: chlorine
+is given a fifteen-minute ceiling and no mean of its own, so that ceiling stands as both its limits, which is what a
+ceiling says: it is never to be passed. The IDLH is `idlh_ppm`.
+
+**Gases without limits here harm nothing**, and are said so on the bench. The lab's other gases (the burner's exhaust,
+carbon dioxide, the room's own air) wait for the room's ventilation (the fume hood's stage): a room that never changes
+its air would fail a long burn that a real room clears.
+
+**Held to the source's own numbers** (`measured: NIOSH's limits for the gases the lab makes, as its Pocket Guide prints
+them (Stage 1220)`): each gas's three values, and that a ceiling's gas has one value for both limits.
+
+**The lungs' bar** (`dose`) is the game's own law, no source: over a gas's short-term limit the bar falls by how far
+over it is as a share of the way to the IDLH, so air at the IDLH empties it in `empty_s` (30 s); under the long-term
+limit it fills again over `recover_s` (600 s); between them it stands. Gases add, as a mixture's exposures do (the
+additive rule). `warn_share` and `danger_share` are where the bench says so.
+## Salt flames held to their spectra (Stage 1195)
+GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flame.json` "bands", "model"; `lab::flame`.
+- **Meyerriecks and Kosanke**, "Color values and spectra of the principal emitters in colored flames", J. Pyrotechnics
+  18 (2003) 1–22, `https://www.jpyro.co.uk/wp-content/uploads/j18_1_fglk1.pdf` [@meyerriecks2003color], **read in full**
+  (Stage 82's source). A propane and air flame of an atomic-absorption burner, about 1900 C; solutions (Table 1: NaOH,
+  KNO₃ 0.10 M; Sr(NO₃)₂, Ca(NO₃)₂ 0.20 M; Ba(OH)₂ 0.10 M; CuCl₂) and the chlorides milled into perchloroethylene;
+  an Ocean Optics CHEM2000, 1.5 nm, its intensity calibrated on a tungsten-halogen lamp; each emitter's spectrum
+  isolated (the blank taken off, the others fitted away), each normalised to its own strongest peak (p. 6: "can be
+  compared within the same spectrum, but not between different spectra"). **Table 2** (measured): the monochlorides'
+  bands, CaCl 581–635 nm, SrCl 624–700 nm, BaCl 507–532 nm (`bands`). **Table 3** (measured, the references): each
+  emitter's CIE 1931 x, y: Na (0.576, 0.423); K both pairs (0.676, 0.238); CaOH (0.630, 0.369), CaCl (0.661, 0.338);
+  SrOH (0.679, 0.321), SrCl (0.720, 0.280); BaOH (0.066, 0.606, "approximated"), BaCl (0.094, 0.811); CuOH (0.290,
+  0.666); CuCl (0.156, 0.073). No lithium; no whole flame's colour; atomic Ca, Sr and Ba isolated but never set against
+  their molecules' bands. Their appendix's own column, potassium: 766 nm 100, 770 nm 78 (read from text whose columns
+  were rebuilt; fairly sure).
+- **A molecule's bands read as its spectrum** (calibrated, `band_edge_nm` 4, `band_gap_nm` 60): Table 2's peaks
+  straight between neighbours within 60 nm, to nought 4 nm past a lone one. So read, Table 2 gives Table 3's colours
+  within 0.02 in u'v' (CaOH 0.023, known wrong); drawn as Stage 82's 4 nm Gaussians at the peaks it gave CaOH 0.075 and
+  CuOH 0.044 off. Gate: `measured: each molecule's bands, read as its spectrum at its peaks, have the colour Meyerriecks
+  and Kosanke measured of it (Stage 1195)`.
+- **Lines taken back** (measured, `taken_back`, Stage 498's `let_out` made general; Stage 1222: its fit is gone, the
+  depth is a photometer's feed through the bore, "A salt flame's brightness (Stage 1222)"): a line's light leaving the flame is
+  its thin light times W(τ)/τ, a Doppler line's curve of growth; τ at its centre in proportion to the atoms in the flame,
+  g_k A_ki λ³ exp(−hc E_i/kT) √(M/T) over the ground level's g; its one scale set so that potassium's two pairs
+  together are Table 3's (0.676, 0.238) with a loop's drop of 0.1 M in the flame (τ of 766.5 nm about 11). It then
+  gives 766.5 against 769.9 nm 1.14 (thin 2; their appendix 1.28), and at a drop: Na's D lines 0.33 of their thin light,
+  Li 670.8 0.41, Ca 422.7 0.16, Sr 460.7 0.10, Ba 553.5 0.08 (against sodium's: Li ×1.06, Ca ×0.40, Sr ×0.33, Ba ×0.47).
+  Masses: CIAAW's abridged atomic weights [@prohaska2022weights]. Gate: `measured: potassium's lines, each taken back by
+  its own atoms, have the colour of both its pairs and its red doublet near Meyerriecks and Kosanke's 100 : 78 (Stage 1195)`.
+- **A chloride's bands beside its hydroxide's** (`chloride`): copper's measured share (Stage 498: its 436 nm band's peak
+  a quarter of the hydroxide's 546 nm one at 8 µmol of chloride), now as peaks, so its light 0.105 of the hydroxide's
+  there (it was 0.457 with every band one width); calcium's, strontium's and barium's chlorides **taken as copper's**
+  (none printed). A chloride salt's reference is the segment between its hydroxide's colour and its chloride's, so this
+  share moves no gate.
+- **The plain flame** (measured, a figure): Ito, Ihara, Tatsuta and Fujita, JSME Int. J. Ser. II 35, 287 (1992),
+  doi:10.1299/jsmeb1988.35.2_287 [@ito1992flame], **read** (a scan): a propane and air premixed flame's inner cone,
+  measured with a spectrometer and a Minolta CS-100; Fig. 2 read at about (0.205, 0.32) at an air ratio of 0.7 and
+  (0.20, 0.22) at 1.0, within some 0.01.
+- **Photographs** (not a gate): Wikimedia Commons' flame tests measured by the inbox
+  (`~/Library/Caches/chem-game-v2/evidence/flame-colours-2026-12-24/photo_stats.json`, each with its licence): cameras'
+  sRGB, uncalibrated and clipped; they scatter more than any limit here (barium from blue to yellow), so compared only.
+## A salt flame's brightness (Stage 1222)
+GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1222_FLAME_SHAPE.md`). `data/flame.json` "model"; `lab::flame`.
+- **No factor set by eye**: a line's light where the flame's mantle is thickest is Planck's law at the flame's temperature
+  times its equivalent width (a Voigt line's curve of growth), against the room's white (D65 at 100 cd/m²). Stage 82's
+  `per_mol` (1.2e8, set to how a flame test looks) is gone. Gate: `brightness: a flame's lines are Planck's law at its
+  temperature times each line's equivalent width, against the room's white (Stage 1222)`.
+- **The depth from the flame as it is fed** (request 1217, the user's (1)): the feed below, all free and neutral at the
+  burner's 2200 K, through the bench burner's 13 mm bore: 3.5e14 atoms/cm² for a loop's drop of 0.1 M. Stage 1195's
+  depth, fitted to potassium's measured colour (1.3e12, 0.0037 of it), is gone: no salt's colour sets a scale.
+- **Voigt wings** (measured, `damping`): van Trigt, Hollander and Alkemade, "Determination of the a'-parameter of
+  resonance lines in flames", JQSRT 5 (1965) 813–833 [@vantrigt1965damping], **read** (the scanned full text, Utrecht's
+  repository): a' = √ln2 times the Lorentz over the Doppler full widths (the standard a). Table 2, p. 827: sodium 0.41
+  ± 0.02 (air-acetylene, 2389 K; 0.38 in CO-air at 2200 K), potassium 0.78 ± 0.04 and lithium 0.29 ± 0.02 (CO-air,
+  1964 K); a' as T to the −1.1 to −1.3 (p. 829; −1.2 taken). Every line of an element takes its resonance line's;
+  calcium, strontium, barium and copper take sodium's (none measured; `data/simplifications.json`). Hofmann and Kohn's
+  and Behmenburg's cross sections (quoted in their Table 3) are about twice theirs: an open factor of 2.
+- **A loop's drop** (measured, `drop_ml` 0.01): a calibrated loop delivers 0.01 mL (Albers and Fletcher, J. Clin.
+  Microbiol. 18 (1983) 40–42 [@albers1983loop], the abstract). Stage 82's 0.02 mL was set by eye.
+- **A photometer's feed** (measured, `feed`): Jenway's PFP7 manual, p. 7 [@jenway2011pfp7] (the full text, its copy of
+  2011-10-05): sample uptake 2 to 6 mL/min (4 taken), air 6 L/min; Harvey, Analytical Chemistry 2.1, §10.4
+  [@harvey2016analytical]: as much as 95 % of a nebulised solution never reaches the flame (0.05 taken). Gate:
+  `measured: a loop carries 10 uL of its solution; a line's depth is a photometer's feed through the bench burner's
+  bore, its damping van Trigt's (Stage 1222)`.
+- **Estimated**: how long a loop's metal lasts in the flame (`fade_s`, a 1/e time of 3 s). No measurement found
+  (`data/simplifications.json` `flame_loop_feed`). The plain flame's own brightness stays calibrated: no absolute
+  luminance of a Bunsen flame was found (leads: DTIC AD0707720; Kathrotia et al., Appl. Phys. B 2012).
+## The screen's font (Stage 1240)
 GAME_SPEC §13.25. Read 2026-12-24. `data/fonts/` (the font files and `OFL.txt`), `data/font_metrics.json`;
 `lab::typeset::width` (`lab/text_metrics.hpp`).
-
 Open Sans, version 3.003 (The Open Sans Project Authors; Monotype's design), the static TTFs `OpenSans-SemiBold.ttf`
 and `OpenSans-Bold.ttf` and the licence `OFL.txt` from `https://github.com/googlefonts/opensans` at commit
 bd7e37632246368c60fdcbd374dbf9bad11969b6 ("Fix version number to v3.003", 2023-11-16), copied as they are. Under the
 SIL Open Font License 1.1: bundled with the game, the licence beside it, the name unchanged. SemiBold is the face Godot
 4.7 itself falls back to (`ThemeDB.fallback_font`: "Open Sans SemiBold", "Version 3.003; ttfautohint (v1.8.4)"); its
 string widths, measured in Godot at sizes 11 to 36 on six sample lines, are the bundled file's to the pixel.
-
 **Read from the files (measured).** `tools/font_metrics.py` reads each face's `head` (2048 units per em), `hhea`
 (ascender 2189, descender 600) and `hmtx` through `cmap` (format 4 or 12): the advance of every character of the game's
 blocks the face holds, and its .notdef's (1229: what a character it lacks, the arrows among them, is measured by).
