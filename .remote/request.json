@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1464-before",
+ "kind": "check",
+ "lsf": "test_stir_near_brim.cpp",
+ "made": 1798240485,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_stir_near_brim.cpp",
+ "worktree": "stage-1464-before"
+}
