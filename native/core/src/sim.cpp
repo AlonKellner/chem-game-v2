@@ -5495,8 +5495,19 @@ void Simulation::foretell_hidden() {
 void Simulation::begin_step() {
 	in_step_ = false;
 	halved_at_step_ = closure_halved_; // (Stage 132: the step's budget of halvings)
+	const auto probe_ionic = [this](const char *where) { // (debug, Stage 1381: exploring)
+		if (static const char *probe = std::getenv("CHEM_DEBUG_IONIC_CELL"); probe != nullptr) {
+			const int32_t c = std::atoi(probe);
+			if (c >= 0 && static_cast<int64_t>(c) < static_cast<int64_t>(world_.cell_count())) {
+				std::fprintf(stderr, "ionic step %llu %s: %.6f\n", static_cast<unsigned long long>(world_.step()), where, ionic_strength(world_.species(), world_.snapshot_cell(CellId{ c })));
+			}
+		}
+	};
+	probe_ionic("begin");
 	grow_columns(); // (Stage 47: before anything is sized by the cells)
+	probe_ionic("grown");
 	weigh_heads(); // (Stage 428: each layer's head, from its column as it stands)
+	probe_ionic("weighed");
 	if (world_.thermal()) {
 		world_.weigh_columns(); // (Stage 426: gravity's edge to each column's cells)
 	}
