@@ -700,6 +700,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [boudreau1997models] Boudreau (1997). Diagenetic Models and Their Implementation.
 - [brand2026intramark] BRAND (2026). [BLAUBRAND intraMARK disposable micropipettes, cat. 708757].
 - [brand2026stirbar] BRAND (2026). [PTFE-coated magnetic stirring bar 137120, 25 x 6 mm, listing].
+- [britter1979plume] Britter, R. E. (1979). The spread of a negatively buoyant plume in a calm environment. Atmospheric Environment 13(9), 1241-1247. https://doi.org/10.1016/0004-6981(79)90078-7
 - [brown1998structural] Brown, C. P.; Duda, R. O. (1998). A structural model for binaural sound synthesis. IEEE Transactions on Speech and Audio Processing 6(5), 476-488. https://doi.org/10.1109/89.709673
 - [buck2002ph] Buck (2002). Measurement of pH. Definition, standards, and procedures (IUPAC Recommendations 2002). Pure and Applied Chemistry 74, 2169-2200. https://doi.org/10.1351/pac200274112169
 - [buckingham1920efflux] Buckingham, E.; Edwards, J. D. (1920). Efflux of gases through small orifices (359). Scientific Papers of the Bureau of Standards 15, 573. https://doi.org/10.6028/nbsscipaper.023
@@ -710,6 +711,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [cantrel1997iodine] Cantrel; Chaouche; Chopin-Dumas (1997). Diffusion Coefficients of Molecular Iodine in Aqueous Solutions. Journal of Chemical & Engineering Data 42, 216-220. https://doi.org/10.1021/je960178u
 - [chase1998janaf] Chase (1998). NIST-JANAF Thermochemical Tables, 4th edition. https://janaf.nist.gov
 - [chemeo2026sucrose] Chemeo (2026). Sucrose - Water mixture data. https://www.chemeo.com/mid/11-166-f/Sucrose_Water (accessed 2026-12-23)
+- [cheng2011diffusion] Cheng, K.; et al. (2011). Modeling exposure close to air pollution sources in naturally ventilated residences: association of turbulent diffusion coefficient with air change rate. Environmental Science & Technology 45(9), 4016-4022. https://doi.org/10.1021/es103080p
 - [cheng2018dehydration] Cheng (2018). Thermal analysis and decomposition kinetics of the dehydration of copper sulfate pentahydrate. Journal of Thermal Analysis and Calorimetry 135, 2697-2703. https://doi.org/10.1007/s10973-018-7595-y
 - [chretien1929nacl] Chrétien (1929). [The system NaCl-Na2SO4-water].
 - [ciddor1996refractive] Ciddor, P. E. (1996). Refractive index of air: new equations for the visible and near infrared. Applied Optics 35, 1566. https://doi.org/10.1364/ao.35.001566
@@ -879,8 +881,10 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [pitzer1977sulfuric] Pitzer; Roy; Silvester (1977). Thermodynamics of electrolytes. 7. Sulfuric acid. Journal of the American Chemical Society 99(15), 4930-4936. https://doi.org/10.1021/ja00457a008
 - [pitzer1991activity] Pitzer (1991). Activity Coefficients in Electrolyte Solutions, 2nd edition. CRC Press.
 - [porciuncula2012aluminium] Porciuncula; et al. (2012). Production of hydrogen in the reaction between aluminum and water in the presence of NaOH and KOH. Brazilian Journal of Chemical Engineering 29, 337-348. https://doi.org/10.1590/s0104-66322012000200014
+- [preece2003cupburner] Preece, S.; Mackay, P.; Chattaway, A. (2003). The cup burner method: a parametric analysis of the factors influencing the reported extinguishing concentrations of inert gases. https://www.nist.gov/document/r0301577pdf
 - [prohaska2022atomic] Prohaska; et al. (2022). Standard atomic weights of the elements 2021 (IUPAC Technical Report). Pure and Applied Chemistry 94(5), 573-600. https://doi.org/10.1515/pac-2019-0603
 - [prohaska2022weights] Prohaska, T. (2022). Standard atomic weights of the elements 2021 (IUPAC Technical Report). Pure and Applied Chemistry 94, 573-600. https://doi.org/10.1515/pac-2019-0603
+- [prosen1945paraffin] Prosen, E. J.; Rossini, F. D. (1945). Heats of combustion and formation of the paraffin hydrocarbons at 25 °C (RP1642). Journal of Research of the National Bureau of Standards 34(3), 263-269. https://doi.org/10.6028/jres.034.013
 - [pubchem2026hsdb] National Center for Biotechnology Information (2026). PubChem: Hazardous Substances Data Bank records. (accessed 2026-12-17)
 - [pytzer2026] pytzer (2026). pytzer.
 - [querry1985optical] Querry (1985). Optical constants. CRDC-CR-85034. https://refractiveindex.info/?shelf=main&book=Fe2O3&page=Querry-o
@@ -905,6 +909,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [segall1978magnesium] Segall; Smart; Turner (1978). Ionic oxides: distinction between mechanisms and surface roughening effects in the dissolution of magnesium oxide. Journal of the Chemical Society, Faraday Transactions 1: Physical Chemistry in Condensed Phases 74, 2907. https://doi.org/10.1039/f19787402907
 - [seguin1975malachite] Seguin (1975). [Decomposition of malachite]. Canadian Mineralogist 13, 127.
 - [seidell1919solubilities] Seidell, A. (1919). Solubilities of Inorganic and Organic Compounds, 2nd edition. Van Nostrand.
+- [senecal2003cupburner] Senecal, J. A. (2003). Flame extinguishing concentration by the cup burner method: inert gas theory, performance & advancing the method (SP 984-1). , 1-12. NIST. https://www.nist.gov/document/r0301576pdf
 - [seward2005glass] Seward; Vascott (2005). High temperature glass melt property database. American Ceramic Society.
 - [shaw2006hydrocarbons] Shaw; Maczynski (2006). IUPAC-NIST Solubility Data Series. 81. Hydrocarbons with Water and Seawater—Revised and Updated. Part 10. C11 and C12 Hydrocarbons with Water. Journal of Physical and Chemical Reference Data 35, 153-203. https://doi.org/10.1063/1.2134730
 - [shedlovsky1932conductance] Shedlovsky (1932). An equation for electrolytic conductance. Journal of the American Chemical Society 54, 1405-1411. https://doi.org/10.1021/ja01343a019
@@ -923,6 +928,8 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [strickland1970cementation] Strickland; Lawson (1970). [Kinetics of metal cementation]. Proc. Aust. IMM.
 - [sun2019alum] Sun (2019). [Thermal decomposition of potassium alum]. Molecules 24, 363.
 - [takahashi1966iodine] Takahashi (1966). Experiments on Adsorption of Radioactive Iodine Vapor on Small Metallic Fume Particles. Journal of Nuclear Science and Technology 3, 401-403. https://doi.org/10.3327/jnst.3.401
+- [takahashi2005cupburner] Takahashi, F.; Linteris, G. T.; Katta, V. R. (2005). Physical and chemical aspects of cup-burner flame extinguishment. https://www.nist.gov/document/r0501586pdf
+- [takahashi2006cupburner] Takahashi, F.; Linteris, G. T.; Katta, V. R. (2006). Further studies of cup-burner flame extinguishment. https://www.nist.gov/document/r0601278pdf
 - [tang2014diffusion] Tang; Cox; Kalberer (2014). Compilation and evaluation of gas phase diffusion coefficients of reactive trace gases in the atmosphere: volume 1. Inorganic compounds. Atmospheric Chemistry and Physics 14, 9233-9247. https://doi.org/10.5194/acp-14-9233-2014
 - [tanimoto1963sulfate] Tanimoto; Kobayashi; Fujita (1963). Rate of Crystallization of Copper Sulfate Pentahydrate in an Agitated Vessel. Kagaku Kogaku (Chemical Engineering) 27, 424-428. https://doi.org/10.1252/kakoronbunshu1953.27.424
 - [tariq2014cyclohexane] Tariq; et al. (2014). Reference Correlation of the Viscosity of Cyclohexane from the Triple Point to 700 K and up to 110 MPa. Journal of Physical and Chemical Reference Data 43, 033101. https://doi.org/10.1063/1.4891103
