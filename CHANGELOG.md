@@ -86,6 +86,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1291.7 (2026-12-23, Stage 1091; the percent oxygen in potassium chlorate)
+
+- `docs/TDD_1091_PERCENT_OXYGEN.md`. A new first-year experiment: potassium chlorate heated in a crucible with a little manganese
+  dioxide to constant mass, weighed before and after; the loss is its oxygen, against 39.17 %.
+
 ## 0.1291.6 (2026-12-24, Stage 1195; salt flames held to their spectra)
 
 - `docs/TDD_1195_FLAME_COLOURS.md`. Each salt's flame is held to Meyerriecks and Kosanke's measured colours (J.
