@@ -83,8 +83,11 @@ TEST_CASE("puzzles: every puzzle the game lists has a solution, and it plays on 
 		ui->frame(1.0 / 60.0);
 		REQUIRE_FALSE_MESSAGE(solved(*ui, p.id), p.title << " solved before it is played");
 		bool played = true;
-		for (const nlohmann::json &step : all.at(p.id)) {
-			if (!ui->lab().command(step.dump(), why)) {
+		for (nlohmann::json step : all.at(p.id)) {
+			// (a step marked "optional": one a hand takes only where it can, a solid tipped after only if some is left)
+			const bool optional = step.value("optional", false);
+			step.erase("optional");
+			if (!ui->lab().command(step.dump(), why) && !optional) {
 				played = false;
 				FAIL_CHECK(p.title << ": " << step.dump() << " refused: " << why);
 				break;
