@@ -70,10 +70,10 @@ struct Hand {
 			frame();
 		}
 	}
-	void click() {
-		ui->pointer(x, y, true);
-		ui->frame(1.0 / 60.0);
-		ui->pointer(x, y, false);
+	void click() { // (each frame of it a frame of the hand's: a card watched is watched through it)
+		held = true;
+		frame();
+		held = false;
 		frame();
 	}
 	bool seen(const std::string &what, float &px, float &py) const {
