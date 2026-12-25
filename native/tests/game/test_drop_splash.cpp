@@ -151,6 +151,7 @@ struct Frame {
 	float column = 0.0f, surface_at = 0.0f, px_per_cm = 0.0f;
 	double at_s = 0.0; // its time from the frame the liquid took the drop (s)
 	Body liquid; // (a coloured drop's) its liquid under the surface where it met it: the ball, the lining, the plume, found by darkness as the hand-overs find it
+	std::string bodies; // (told) every body found there: rows, width, darkness
 };
 
 // the most any channel of two colours differs
@@ -241,7 +242,12 @@ struct Watch {
 		f.column = static_cast<float>(d.column), f.surface_at = sf.at, f.px_per_cm = sf.px_per_cm;
 		f.at_s = since * d.frame_s;
 		if (!clear) {
-			f.liquid = darkest(d.bodies(static_cast<int>(sf.at) - 2, static_cast<int>(sf.at + 4.0f * d.drop_px)));
+			// (under the surface: the jet stands on it, a body of its own)
+			const std::vector<Body> found = d.bodies(static_cast<int>(std::ceil(sf.at)) + 2, static_cast<int>(sf.at + 4.0f * d.drop_px));
+			f.liquid = darkest(found);
+			for (const Body &b : found) {
+				f.bodies += std::to_string(static_cast<int>(b.top)) + ".." + std::to_string(static_cast<int>(b.bottom)) + " w " + std::to_string(static_cast<int>(b.width)) + " d " + std::to_string(b.darkness()).substr(0, 5) + "; ";
+			}
 		}
 		for (const lab::DropSplash &n : d.p.ui->splashes()) {
 			if (n.into == d.beaker && n.id.rfind(d.burette + "~", 0) == 0) {
@@ -414,8 +420,10 @@ void held(const Watch &w, const Law &law, bool clear) {
 		for (size_t k = 1; k < w.frames.size() && w.frames[k].at_s <= 0.150 + 1.0e-9; ++k) {
 			const Body &a = w.frames[k - 1].liquid, &b = w.frames[k].liquid;
 			const double colour = colour_step(a, b);
-			const float wider = std::fabs(b.width - a.width), most = std::max(2.0f, 0.25f * a.width);
-			MESSAGE("  liquid at " << w.frames[k].at_s * 1000.0 << " ms: rows " << b.top << ".." << b.bottom << " width " << b.width << " dark " << b.darkness() << " (" << b.through[0] << " " << b.through[1] << " " << b.through[2] << "); step colour " << colour << " width " << wider << (colour < 0.1 && wider <= most ? "" : "  <- a step"));
+			// (a frame where it is under the darkness a body is found by, against the plain picture, has no width: it is held by
+			// its colour alone, its step from or to that picture)
+			const float wider = a.any && b.any ? std::fabs(b.width - a.width) : 0.0f, most = std::max(2.0f, 0.25f * a.width);
+			MESSAGE("  liquid at " << w.frames[k].at_s * 1000.0 << " ms: rows " << b.top << ".." << b.bottom << " width " << b.width << " dark " << b.darkness() << " (" << b.through[0] << " " << b.through[1] << " " << b.through[2] << "); step colour " << colour << " width " << wider << std::string(colour < 0.1 && wider <= most ? "" : "  <- a step") << "; all: " << w.frames[k].bodies);
 			stepped += colour < 0.1 && wider <= most ? 0 : 1;
 			CHECK(colour < 0.1);
 			CHECK(wider <= most);
@@ -465,6 +473,10 @@ void held(const Watch &w, const Law &law, bool clear) {
 void watch(const char *from, const char *into, bool stirred, bool clear, const char *shots, const char *what) {
 	Drip d(from, into, stirred);
 	d.frame_s = 1.0 / 120.0; // (the user, q1312 A: frames of 1/120 s, as the SM1 walk halves them)
+	{ // (its plume read as it sinks, down to the vessel's floor: over a stirred cone's foot the hand-overs' rows end some 7 mm under it)
+		const Box b = box(d.p.ui->optics(), d.beaker);
+		d.reach(static_cast<int>(b.y + b.h) - 2);
+	}
 	Watch w(d, clear);
 	Law law;
 	bool lawful = false;

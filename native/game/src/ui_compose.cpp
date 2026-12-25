@@ -657,6 +657,32 @@ auto Ui::Impl::plume_kept(const Flowing &f, const Flowing::Plume &p, double at) 
 	return e * e * (3.0 - 2.0 * e) * chem::portable::exp(-blended * 2.995732273553991); // (0.05^x: ln 20)
 }
 
+// (Stage 1186, SM1) where a drop's plume's own liquid (its run's band 0) is seen most at an age (in its time units): the row
+// it is most of across (a parabola through that row and the two beside it), down from its top, as a share of the run's
+// height, between the two frames about that age
+static double run_middle(const lab::drop_plume::Run &r, double age) {
+	if (r.ages.empty() || r.grid_z <= 0) {
+		return 0.0;
+	}
+	const auto upper = std::upper_bound(r.ages.begin(), r.ages.end(), age);
+	const size_t hi = std::min(static_cast<size_t>(upper - r.ages.begin()), r.ages.size() - 1), lo = hi > 0 ? hi - 1 : 0;
+	const double between = hi > lo ? std::clamp((age - r.ages[lo]) / (r.ages[hi] - r.ages[lo]), 0.0, 1.0) : 0.0;
+	std::vector<double> rows(static_cast<size_t>(r.grid_z), 0.0);
+	int most = 0;
+	for (int z = 0; z < r.grid_z; ++z) {
+		for (int x = 0; x < r.grid_x; ++x) {
+			rows[static_cast<size_t>(z)] += (1.0 - between) * r.column(lo, x, z, 0) + between * r.column(hi, x, z, 0);
+		}
+		most = rows[static_cast<size_t>(z)] > rows[static_cast<size_t>(most)] ? z : most;
+	}
+	double off = 0.0;
+	if (most > 0 && most + 1 < r.grid_z) {
+		const double a = rows[static_cast<size_t>(most - 1)], b = rows[static_cast<size_t>(most)], c = rows[static_cast<size_t>(most + 1)], curve = a - 2.0 * b + c;
+		off = curve < 0.0 ? std::clamp(0.5 * (a - c) / curve, -0.5, 0.5) : 0.0;
+	}
+	return (most + 0.5 + off) / r.grid_z;
+}
+
 // (Stage 716) a step's landings noted: what landed since the last step, while it came as drops into a liquid it mixes
 // with, heavier (it sinks) or (Stage 1146) lighter (it rises: its runs' g' under nought), a drop's plume (several drops in one step: one plume of all of them); those gone dropped; the blend time as the
 // step left it; the mixes taken again where they are due
@@ -3968,10 +3994,12 @@ auto Ui::Impl::compose() -> void {
 			// (Stage 1186, SM1) its plume, once its crater has closed: what of the drop's liquid it has been handed yet (the ball
 			// just under the surface holds the rest, drawn on till it has handed it all)
 			double handed = 1.0;
+			const Flowing::Plume *its = nullptr;
 			if (const auto fl = flowing.find(l.into); fl != flowing.end()) {
 				for (const Flowing::Plume &p : fl->second.plumes) {
 					if (std::fabs(p.landed_s - (l.left + l.falls)) < 1.0e-9) {
 						handed = p.handed(at);
+						its = &p;
 					}
 				}
 			}
@@ -3994,9 +4022,21 @@ auto Ui::Impl::compose() -> void {
 			OpticsBody &body = bodies[static_cast<size_t>(vb)];
 			if (handing) {
 				// (the ball the closed crater gathered its drop into, just under the surface where it met it, handing its liquid
-				// to its plume: as much smaller as it has handed, its edge as much fainter, a body of its liquid as it fell)
+				// to its plume: as much thinner as it has handed, what colours it a share of what it was, its edge as much
+				// fainter, a body of its liquid as it fell, its size kept (shrunk, it was drawn narrower than the plume that grew
+				// round it, and the plume came into sight about it at once))
+				// (where the plume's own liquid is seen most, since it began: the ball goes with it, from just under the surface,
+				// down to its vessel's floor)
 				const double its_r = 0.5 * l.across_cm, keeps = 1.0 - handed;
-				blob(view.items[static_cast<size_t>(left_from)], l.from + "~landed", bench_cm_x(column), bench_cm_z(y) - its_r, 0.0, -1.0, its_r * chem::portable::cbrt(keeps), its_r * chem::portable::cbrt(keeps), its_r * chem::portable::cbrt(keeps), std::min(body.layer + 1, OPTICS_LAYERS - 1), l.made.get(), keeps);
+				const double sunk = its != nullptr && its->run != nullptr && its->unit_s > 0.0 ? std::clamp((run_middle(*its->run, std::max(at - its->from_s, 0.0) / its->unit_s) - run_middle(*its->run, 0.0)) * std::max(from_floor, 0.0), 0.0, std::max(from_floor - 2.0 * its_r, 0.0)) : 0.0;
+				LayerView thinned = *l.made;
+				for (SubstanceView &c : thinned.contents) {
+					if (c.phase == 'a') {
+						c.mol *= keeps;
+						c.g *= keeps;
+					}
+				}
+				blob(view.items[static_cast<size_t>(left_from)], l.from + "~landed", bench_cm_x(column), bench_cm_z(y) - its_r - sunk, 0.0, -1.0, its_r, its_r, its_r, std::min(body.layer + 1, OPTICS_LAYERS - 1), &thinned, keeps);
 			}
 			if (s.over) {
 				return false; // (its splash over: its ball alone, above)

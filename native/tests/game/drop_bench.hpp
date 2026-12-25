@@ -197,6 +197,16 @@ struct Drip {
 		}
 		trace("the picture before");
 	}
+	// (Stage 1186) the rows read on down to `to` (a plume that sinks out of the rows the hand-overs read), the picture before
+	// the tap was opened there too: asked before it is opened
+	void reach(int to) {
+		const lab::OpticsScene &s = p.ui->optics();
+		laid = laid_over(p.ui->draw(), static_cast<float>(left), static_cast<float>(right), static_cast<float>(first_row), static_cast<float>(to));
+		for (int y = last_row + 1; y <= to; ++y) {
+			before.push_back({ seen(s, laid, column - 1, y), seen(s, laid, column, y), seen(s, laid, column + 1, y) });
+		}
+		last_row = std::max(last_row, to);
+	}
 	// (Stage 1186; the user, q1312 A: a drop's landing watched at frames of 1/120 s or less, as the SM1 walk halves them)
 	double frame_s = 1.0 / 60.0;
 	void run(int n) {
