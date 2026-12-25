@@ -56,64 +56,76 @@
 			},
 			"parts": [
 				{
-					"all_steps": 5864,
-					"most_steps": 233,
+					"all_steps": 5866,
+					"most_steps": 234,
 					"samples": 91,
 					"work_all": 98131921605,
 					"work_most": 4159117536,
 					"x100": {
-						"all_steps": 1601,
-						"most_steps": 215,
+						"all_steps": 1647,
+						"most_steps": 216,
 						"samples": 91,
 						"work_all": 24968340781,
 						"work_most": 3601954831
 					},
-					"points": "75b3ede666b5501b10c6f69f47a23c86b4e3"
-				},
-				{
-					"all_steps": 4142,
-					"most_steps": 62,
-					"samples": 69,
-					"work_all": 71886981473,
-					"work_most": 1181478520,
-					"x100": {
-						"all_steps": 760,
-						"most_steps": 22,
-						"samples": 69,
-						"work_all": 13100999651,
-						"work_most": 351491938
-					},
-					"points": "75b3ede666b5501b10c6f69f47a23c86b4e3"
+					"points": "5216b37c8bb4bdc5cd369849f2755780a421"
 				},
 				{
 					"all_steps": 4080,
 					"most_steps": 60,
 					"samples": 68,
-					"work_all": 64867034730,
+					"work_all": 71886981473,
+					"work_most": 1181478520,
+					"x100": {
+						"all_steps": 717,
+						"most_steps": 15,
+						"samples": 68,
+						"work_all": 13100999651,
+						"work_most": 262718347
+					},
+					"points": "5216b37c8bb4bdc5cd369849f2755780a421"
+				},
+				{
+					"all_steps": 3840,
+					"most_steps": 60,
+					"samples": 64,
+					"work_all": 63639534004,
 					"work_most": 967885047,
 					"x100": {
-						"all_steps": 670,
-						"most_steps": 10,
-						"samples": 68,
+						"all_steps": 647,
+						"most_steps": 11,
+						"samples": 64,
 						"work_all": 11394779953,
 						"work_most": 174505273
 					},
-					"points": "75b3ede666b5501b10c6f69f47a23c86b4e3"
+					"points": "5216b37c8bb4bdc5cd369849f2755780a421"
 				},
 				{
-					"all_steps": 5779,
+					"all_steps": 6036,
 					"most_steps": 159,
-					"samples": 91,
-					"work_all": 128756189427,
+					"samples": 89,
+					"work_all": 126673653747,
 					"work_most": 4404879844,
 					"x100": {
 						"all_steps": 1382,
 						"most_steps": 155,
-						"samples": 91,
+						"samples": 89,
 						"work_all": 33780375651,
 						"work_most": 4285154889
 					},
-					"points": "75b3ede666b5501b10c6f69f47a23c86b4e3"
+					"points": "5216b37c8bb4bdc5cd369849f2755780a421",
+					"owed": {
+						"why": "Stage 924's floor ring: a vessel's floor is the glass down to its foot, so a heated vessel has more wall knots to solve each step, and this, its LAST part (the one check_pace names 'part 3', counting from zero), is where alum's film dries. Owed to Pack's Stage 1345 (the film solve, 57 to 75 rounds where it should take few) and to Stage 1387 (the floor ring's knots, claimed for it). Accepted as owed by the inbox under its pace authority, q1398, 2026-12-25; the caps are main's own and stay. Speed has said 1377 is narrower than this and does not cover it. Once 1345 lands, this figure is measured again and lowered to what remains.",
+						"most_steps": 279,
+						"work_all": 126673653747,
+						"work_most": 7420670371,
+						"x100": {
+							"all_steps": 1790,
+							"most_steps": 279,
+							"work_all": 36811733219,
+							"work_most": 7416938028
+						}
+					}
 				}
 			]
 		},
