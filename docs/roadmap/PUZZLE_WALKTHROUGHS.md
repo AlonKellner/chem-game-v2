@@ -797,20 +797,26 @@ chalk, pinches of rust, eight test tubes.*
 ### 51. Rust, whole and clean (T) (the user's 34, now a test)
 **Asked:** the rust, with no chalk in it. *Bench: 0.5 g of rust and 1 g of chalk as one powder; strong hydrochloric acid, vinegar, water; a
 funnel, a flask.*
-**Solved:** the powder into vinegar. The chalk fizzes away, and all the rust lies there red. Filter: 0.5 g.
+**Solved:** the powder into vinegar, stirred. The chalk fizzes away, and all the rust lies there red. Filter: 0.49 g of rust, no chalk.
 *Uses 10 and 50: choose the liquid that takes what you do not want, and nothing else.*
 
-**Run:** both.
+The wrong liquids, as run: the strong acid takes the rust too (none on the paper); water takes neither (0.48 g of rust and 1.00 g of
+chalk on the paper).
+
+**Run:** both (Flow's Stage 1308, 2026-12-25: stirred, then poured by hand through the paper).
 
 ### 52. Sharp, or deep? (R) (the user's 35, second part)
 **Asked:** dissolve all of the chalk in one of the two cups. *Bench: 2 g of chalk; two cups of 50 mL, a thin strong acid and a thick vinegar;
 two pinches of rust.*
-**First:** which bites harder? Rust tells (50): it dissolves in the first cup and stays in the second. So the chalk goes in the first. A quarter of it is eaten, then nothing.
+**First:** which bites harder? Rust tells (50): it dissolves in 5 mL of the first (pH 0.8) and lies whole in the second (pH 2.4). So the
+chalk goes in the first. About a quarter of it is eaten (0.45 g), then nothing: 1.55 g lie there.
 **Then:** the rust told how sour the cup is *now*. It did not tell how much acid there is behind it (34).
 **Solved:** a fresh portion of chalk into the vinegar. It fizzes gently and keeps on until all 2 g are gone.
 *A strong acid shows all it has at once. A weak one holds most of it back, and lets it out as it is used.*
 
-**Run:** both.
+The goal is handed in (slot 1), so it does not name a cup, and the chalk spent in the first cup is no loss: the second portion is fresh.
+
+**Run:** both (Flow's Stage 1308, 2026-12-25).
 
 ### 53. Exactly enough (R) (the user's 35: measuring what an acid can take)
 **Asked:** put exactly enough chalk into the big cup: when it is over, no chalk lies there and no acid is left. *Bench: 200 mL of vinegar; a
