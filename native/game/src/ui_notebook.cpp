@@ -293,14 +293,14 @@ auto Ui::Impl::notebook_rect(const std::string &what) -> Rect {
 	// (Stage 58) the panel's tabs; the reference's pages; the calculator's kinds, its reaction's arrows, its note
 	for (int k = 0; k < TAB_COUNT; ++k) {
 		if (what == TABS[k]) {
-			if (k == LOG_TAB || k == CHART_TAB) { // (Stage 1173) after the planner, the first four where they were
-				return k == LOG_TAB ? Rect{ NOTEBOOK.x + 360, NOTEBOOK.y + 12, 66, 30 } : Rect{ NOTEBOOK.x + 430, NOTEBOOK.y + 12, 50, 30 };
+			if (list_tab(k)) { // (Stage 1173) after the planner, the first four where they were; (Stage 1368) the acids' after the metals'
+				return k == LOG_TAB ? Rect{ NOTEBOOK.x + 360, NOTEBOOK.y + 12, 66, 30 } : k == CHART_TAB ? Rect{ NOTEBOOK.x + 430, NOTEBOOK.y + 12, 50, 30 } : Rect{ NOTEBOOK.x + 484, NOTEBOOK.y + 12, 42, 30 };
 			}
 			return Rect{ NOTEBOOK.x + 20 + static_cast<float>(k) * 84, NOTEBOOK.y + 12, 80, 30 }; // (Stage 60: four)
 		}
 	}
-	if (what == "close") { // (Stage 1173: "×" in 40 by 30 at the panel's edge, room for the log's and the chart's tabs; never smaller)
-		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 46, NOTEBOOK.y + 12, 40, 30 };
+	if (what == "close") { // (Stage 1173: "×" in 40 by 30 at the panel's edge, never smaller; Stage 1368: the tabs' row full, its corner below)
+		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 46, NOTEBOOK.y + NOTEBOOK.h - 38, 40, 30 };
 	}
 	if (what == "erase") {
 		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 100, NOTEBOOK.y + 52, 80, 30 };
@@ -602,7 +602,7 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 		plan_press(x, y);
 		return NOTEBOOK.has(x, y);
 	}
-	if (notebook_tab == LOG_TAB || notebook_tab == CHART_TAB) {
+	if (list_tab(notebook_tab)) {
 		return NOTEBOOK.has(x, y); // (Stage 1173) rows to read: a press on them does nothing
 	}
 	if (notebook_tab == 2) {

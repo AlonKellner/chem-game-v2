@@ -613,9 +613,9 @@ auto Ui::Impl::paint_notebook() -> void {
 	}
 	rect_fill(NOTEBOOK, PANEL_FILL);
 	outline(NOTEBOOK, GLASS, 1);
-	static const char *const TAB_NAMES[] = { "notebook", "calculator", "reference", "planner", "reactions", "metals" };
+	static const char *const TAB_NAMES[] = { "notebook", "calculator", "reference", "planner", "reactions", "metals", "acids" };
 	for (int k = 0; k < TAB_COUNT; ++k) {
-		button(notebook_rect(TABS[k]), TAB_NAMES[k], notebook_tab == k, k == LOG_TAB || k == CHART_TAB ? 13.0f : 14.0f); // (Stage 58; Stage 1173: the log, the chart)
+		button(notebook_rect(TABS[k]), TAB_NAMES[k], notebook_tab == k, list_tab(k) ? 13.0f : 14.0f); // (Stage 58; Stage 1173: the log, the chart; Stage 1368: the acids)
 	}
 	{ // (Stage 1173) "×" in the middle of its 40 by 30, which a press takes whole; read aloud "close" (ui_a11y.cpp)
 		const Rect r = notebook_rect("close");
@@ -623,7 +623,7 @@ auto Ui::Impl::paint_notebook() -> void {
 		rect_fill(r, BUTTON);
 		text(r.x + (r.w - w) / 2.0f, r.y + r.h / 2.0f + size / 3.0f, "\u00d7", INK, size);
 	}
-	if (notebook_tab == LOG_TAB || notebook_tab == CHART_TAB) {
+	if (list_tab(notebook_tab)) {
 		paint_lists();
 		return;
 	}

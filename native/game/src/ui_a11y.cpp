@@ -76,7 +76,7 @@ a11y::Role role_of(std::string_view name) {
 		return Role::Row; // (Stage 1277) a compendium's row
 	}
 	if (starts(name, "experiment:") || starts(name, "library:row:") || starts(name, "library:chapter:") || starts(name, "compare:row:") || starts(name, "slot:") ||
-			starts(name, "notebook:reaction:") || starts(name, "notebook:metal:")) { // (Stage 1173: the log's rows, the chart's)
+			starts(name, "notebook:reaction:") || starts(name, "notebook:metal:") || starts(name, "notebook:acid:")) { // (Stage 1173: the log's rows, the chart's; Stage 1368: the acids')
 		return Role::Row;
 	}
 	if (starts(name, "item:") || starts(name, "drawer:") || (starts(name, "tubing:") && name != "tubing:new" && name.find(":off") == std::string_view::npos)) {
@@ -685,7 +685,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		for (const ListRow &row : listed) { // (Stage 1173, §13.29) a row of the reaction log or the metal chart: its words
 			if (name.size() == 9 + row.name.size() && name.compare(9, std::string::npos, row.name) == 0) {
-				e.label = row.metal != nullptr ? row.metal->name : "reaction seen";
+				e.label = row.metal != nullptr ? row.metal->name : row.acid != nullptr ? row.acid->name : "reaction seen";
 				e.value = row.said;
 				e.actions.clear();
 			}

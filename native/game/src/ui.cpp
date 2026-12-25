@@ -2071,7 +2071,7 @@ bool Ui::set_progress(std::string_view progress_json, std::string &why) {
 	impl_->memory = std::move(memory);
 	++impl_->memory_stamp;
 	impl_->reaction_log = std::move(log); // (Stage 1173)
-	impl_->log_scroll = impl_->chart_scroll = Impl::Scrolled{};
+	impl_->log_scroll = impl_->chart_scroll = impl_->acid_scroll = Impl::Scrolled{};
 	return true;
 }
 
@@ -3198,7 +3198,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (after("notebook:", rest)) {
 		// (Stage 58) on the tab that shows it: the calculator's, the reference's, the notebook's own
 		const std::string name(rest);
-		if (name.rfind("reaction:", 0) == 0 || name.rfind("metal:", 0) == 0 || name == "list") { // (Stage 1173) a row wholly in sight; the list
+		if (name.rfind("reaction:", 0) == 0 || name.rfind("metal:", 0) == 0 || name.rfind("acid:", 0) == 0 || name == "list") { // (Stage 1173) a row wholly in sight; the list (Stage 1368: the acids' too)
 			Rect row_box;
 			return m.notebook_open && m.list_rect(name, row_box) && centre(row_box);
 		}
