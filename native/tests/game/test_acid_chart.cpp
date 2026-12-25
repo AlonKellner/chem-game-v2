@@ -289,3 +289,124 @@ TEST_CASE("the acid chart: a row only for what was met, an indicator's colour ch
 	CHECK(copper.meet(t, "copper_ion"));
 	CHECK(lab::acid_rows_met(file, copper.met, t).empty());
 }
+
+TEST_CASE("the acid chart: at a person's pace: the acids tab shows a row once vinegar is handled, its curves and pKa, and phenolphthalein's change once it is (Stage 1368)") {
+	std::string why;
+	const char *const bench = R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
+		{"id": "sour", "at": [4, 4], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "contents": {"water": {"g": 100}, "acetic_acid_aq": {"mol": 0.01}}},
+		{"id": "pink", "at": [9, 4], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "contents": {"water": {"g": 100}, "phenolphthalein_aq": {"mol": 0.0001}}}]})";
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->frame(1.0 / 60.0);
+	float hx = 960.0f, hy = 540.0f;
+	const auto click = [&](const std::string &what) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), "not on the screen: " << what);
+		for (int f = 1; f <= 30; ++f) { // (the hand there over half a second)
+			const float s = static_cast<float>(f) / 30.0f;
+			ui->pointer(hx + (x - hx) * s, hy + (y - hy) * s, false);
+			ui->frame(1.0 / 60.0);
+		}
+		hx = x;
+		hy = y;
+		ui->pointer(x, y, true);
+		ui->frame(1.0 / 60.0);
+		ui->pointer(x, y, false);
+		ui->frame(1.0 / 60.0);
+	};
+	click("notebook");
+	click("notebook:tab:acids");
+	CHECK_FALSE(element(*ui, "notebook:acid:acetic_acid_aq")); // (nothing met yet)
+	// the tab after the metals', a 40 by 30 close where it fits, neither over another element of the panel on any tab
+	const std::optional<lab::a11y::Element> tab = element(*ui, "notebook:tab:acids"), metals = element(*ui, "notebook:tab:metals");
+	REQUIRE(tab);
+	REQUIRE(metals);
+	CHECK(tab->x >= metals->x + metals->w);
+	for (const char *t : { "notebook:tab:notebook", "notebook:tab:calculator", "notebook:tab:reference", "notebook:tab:planner", "notebook:tab:reactions", "notebook:tab:metals", "notebook:tab:acids" }) {
+		click(t);
+		const std::optional<lab::a11y::Element> close = element(*ui, "notebook:close");
+		REQUIRE(close);
+		CHECK(close->w >= 40.0f);
+		CHECK(close->h >= 30.0f);
+		CHECK(close->label == "close");
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name == close->name || e.group != close->group || e.w <= 0.0f || e.name == "notebook:list") {
+				continue;
+			}
+			INFO(t << ": " << e.name << " at " << e.x << ", " << e.y << " (" << e.w << " by " << e.h << ")");
+			CHECK_FALSE((e.x < close->x + close->w && close->x < e.x + e.w && e.y < close->y + close->h && close->y < e.y + e.h));
+		}
+	}
+	click("notebook");
+	click("item:sour"); // (the vessel handled: chosen)
+	click("notebook");
+	click("notebook:tab:acids");
+	const std::optional<lab::a11y::Element> row = element(*ui, "notebook:acid:acetic_acid_aq");
+	REQUIRE(row);
+	CHECK(row->role == lab::a11y::Role::Row);
+	CHECK(row->label == "acetic acid");
+	CHECK(row->value.rfind("acetic acid: CH3COOH below pH 4.77", 0) == 0);
+	CHECK(row->value.find("pKa 4.77") != std::string::npos);
+	CHECK(row->value.find("colour") == std::string::npos);
+	// drawn in it: its pKa's number over its tick, the axis's 0, 7 and 14, its two forms' curves (lines across the plot)
+	const auto drawn = [&](const lab::a11y::Element &in, std::set<std::string> &texts, int &lines) {
+		const lab::DrawList &d = ui->draw();
+		texts.clear();
+		lines = 0;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.y < in.y || c.y > in.y + in.h + 4.0f) {
+				continue;
+			}
+			if (c.type == lab::DrawCommand::Text) {
+				texts.insert(std::string(d.text.c_str() + c.first));
+			} else if (c.type == lab::DrawCommand::Line && c.x >= in.x && c.w <= in.x + in.w) {
+				++lines;
+			}
+		}
+	};
+	std::set<std::string> texts;
+	int lines = 0;
+	drawn(*row, texts, lines);
+	CHECK(texts.count("4.77") == 1);
+	CHECK(texts.count("14") == 1);
+	CHECK(lines >= 2 * 20); // (each form's curve, in pieces across 0 to 14)
+	// phenolphthalein handled: its own row, and its change marked on vinegar's
+	click("notebook");
+	click("item:pink");
+	click("notebook");
+	click("notebook:tab:acids");
+	REQUIRE(element(*ui, "notebook:acid:phenolphthalein_aq"));
+	const std::optional<lab::a11y::Element> marked = element(*ui, "notebook:acid:acetic_acid_aq");
+	REQUIRE(marked);
+	CHECK(marked->value.find("changes colour: phenolphthalein from pH 8.5 to 10.5") != std::string::npos);
+	drawn(*marked, texts, lines);
+	CHECK(texts.count("phenolphthalein") == 1);
+	// kept with progress: another screen given it shows the rows with nothing handled
+	std::unique_ptr<lab::Ui> other = lab::Ui::open(bench, why);
+	REQUIRE_MESSAGE(other != nullptr, why);
+	REQUIRE_MESSAGE(other->set_progress(ui->progress(), why), why);
+	ui.swap(other);
+	hx = 960.0f;
+	hy = 540.0f;
+	click("notebook");
+	click("notebook:tab:acids");
+	CHECK(element(*ui, "notebook:acid:acetic_acid_aq").has_value());
+	// scrolled by the wheel, eased: no frame moves a row by more than a quarter notch
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(*ui, "notebook:list", x, y));
+	ui->pointer(x, y, false);
+	ui->frame(1.0 / 60.0);
+	const float top = element(*ui, "notebook:acid:acetic_acid_aq")->y;
+	ui->zoom(x, y, 0.9f); // (a notch down)
+	float was = top, most = 0.0f;
+	for (int f = 0; f < 60; ++f) {
+		ui->frame(1.0 / 60.0);
+		const std::optional<lab::a11y::Element> e = element(*ui, "notebook:acid:acetic_acid_aq");
+		if (!e) {
+			break; // (scrolled out of the list's whole sight)
+		}
+		most = std::max(most, std::fabs(e->y - was));
+		was = e->y;
+	}
+	CHECK(most <= 15.0f);
+}
