@@ -164,16 +164,19 @@ struct Drip {
 
 	Drip(const std::string &from, const std::string &into, bool settle) : burette(from), beaker(into) {
 		open(p);
-		p.click("item:" + burette);
-		run(30);
+		run(1);
 		// (closer, as a person looks at one drop: four times, about the beaker's top two fifths, so that the tip, a stirred
 		// cone's foot and the plume under it are all on the screen; about its mouth, a deep cone's foot was off it)
+		// (Stage 1186: before the burette is pressed, whose details then open over the bench's right: a zoom about a point
+		// under them is refused, and the ethanol's beaker, the bench's rightmost but one, stood there unzoomed)
 		{
 			const lab::OpticsScene &s = p.ui->optics();
 			const Box b = box(s, beaker);
 			const char *zoom = std::getenv("DROP_ZOOM"); // (a look at another zoom: DROP_ZOOM=1)
 			p.ui->zoom(b.x + 0.5f * b.w, b.y + 0.4f * b.h, zoom != nullptr ? static_cast<float>(std::atof(zoom)) : 4.0f);
 		}
+		p.click("item:" + burette);
+		run(29);
 		trace("opened");
 		run(settle ? 60 * 9 : 30); // (a stirred vortex has come to its size: TDD 716 §5.3's some 7 s)
 		trace("settled");

@@ -64,6 +64,9 @@ struct Watch {
 				f.s = n;
 			}
 		}
+		if (f.noted) { // (the surface where the splash is, its own column: a stirred cone's slope is steep at its foot)
+			f.surface_at = surface(s, d.beaker, f.s.x).at;
+		}
 		const Box b = box(s, d.beaker);
 		const double *lie = &s.shapes_exact[static_cast<size_t>(b.body) * L::SHAPE_BLOCK * 4];
 		f.crater_half_cm = lie[L::CRATER_LIE];
