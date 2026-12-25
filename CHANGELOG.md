@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1426; a bed's strata keep their grains)
+
+- `docs/TDD_1426_STRATA_KEEP_THEIR_GRAINS.md`. A crystallising bed's strata no longer lose all but a billionth of their
+  grains a step (the user's nickel bottle: grain sizes past a metre, then infinite, read by each stratum's packing). What the
+  strata hold over the solid's count comes from a stratum that lost some by the share that went with it, the rest from every
+  stratum alike.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
