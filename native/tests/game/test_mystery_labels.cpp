@@ -178,7 +178,7 @@ TEST_CASE("mystery labels: puzzles 37 and 45's cups each wear the guess \"acid\"
 			CAPTURE(cup);
 			const std::string name = "label:" + cup + ":mystery";
 			REQUIRE(seen.count(name) == 1);
-			CHECK(seen.at(name).value.find(std::string("\"") + m.guess + "\"") != std::string::npos); // the same words on each
+			CHECK(seen.at(name).value.find(m.guess) != std::string::npos); // the same words on each (unquoted until answered, as 27's)
 			CHECK(seen.at(name).value.find("right") == std::string::npos);
 			CHECK(seen.at(name).value.find("wrong") == std::string::npos);
 		}
