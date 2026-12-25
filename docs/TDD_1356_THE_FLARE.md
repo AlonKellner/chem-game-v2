@@ -99,15 +99,21 @@ radiation at an emittance of 0.3:
 The surface settles at the first Ts above the air's Ta where loss catches gen. Where no such Ts exists, it runs away:
 that is ignition, and it is emergent, exactly as A1 intends. Solving it over a ribbon's plausible thicknesses:
 
-| ribbon | h at 800 K, W/m^2 K | flares at (air) | its surface just below |
-| --- | --- | --- | --- |
-| 0.15 mm | 764 | 895 C | 973 C |
-| 0.30 mm | 382 | 844 C | 920 C |
-| 1.00 mm | 115 | 775 C | 843 C |
-| 3.00 mm | 38 | 734 C | 791 C |
+| ribbon | h at 800 K, W/m^2 K | flares at (air) |
+| --- | --- | --- |
+| 0.15 mm | 764 | 836 C |
+| 0.30 mm | 382 | 789 C |
+| **0.45 mm** (the game's own grains) | 255 | **765 C** |
+| 1.00 mm | 115 | 725 C |
+| 3.00 mm | 38 | 686 C |
 
 **Every one of these is far outside the limit written above** (470 to 560 C), and above even the 650 C of a massive
 piece. Thinner ribbon is worse, not better, because conduction away goes as 1/d faster than anything else.
+
+(These are the corrected figures. The table first written here read 895, 844, 775 and 734 C, because I took the
+reaction's heat as 602 kJ per mole of oxide while the law's extent is **per reaction**, which makes two of them: 1204
+kJ. It is the same halving Chem had already caught in the rate, and I made it twice. Chem's independent sum gives 764 C
+at 0.45 mm against my 765 -- the two agree to a degree once the heat is right.)
 
 ### Why, and why it is not a bug in the arithmetic
 
