@@ -94,4 +94,19 @@ The branch's gate failed Stage 1404's test of the calculator's screen: blue vitr
 
 ## 6. Records
 
-Listed here once the gate has run them.
+Made again on GitHub's runners on the merged tip 65cf08ab9c (run 51861619878), each held to the one kept before.
+Every other record stood (the all-records check before the merge).
+
+| record | readings moved | the largest move | |
+|---|---|---|---|
+| `ammine` | 7316 | the beaker's conductivity at step 4 (ammonia in): 2502.78 to 2461.87 uS/cm, 3.27 of its resolution; at step 5 1970.31 to 1949.91, 2.07; every other under 0.15 | **beyond its resolution: made, and listed for the user** (`make approvals`) |
+| `buffer` | 496 | the buffer's conductivity at step 5: 22720.28 to 22747.82 uS/cm (0.12 %) | within its resolution: made again |
+| `sulfate` | 195 | the barium beaker's conductivity at step 26: 49476.4632 to 49476.4639 uS/cm | within its resolution: made again |
+| `capillary` | 1 | the report's water kept in the 0.5 mm tube, in its sixteenth figure | within its resolution: made again |
+
+Why `ammine` moves: its step 4 pours 6 M ammonia over 2.50 g of copper sulfate pentahydrate crystals, a hydrate
+dissolving from a dilute solution, the fault's own case (§2). How much of it has dissolved by the end of steps 4 and 5
+differs (the conductivity 1.6 % and 1.0 % lower); from step 6 on, with all of it dissolved, no reading is past 0.15 of
+its resolution. The other three were not traced reading by reading: each holds a crystal with a dissolved species
+(the buffer's salts, barium sulfate, the capillary's none: its one reading moves in its sixteenth figure, a sum's
+order), and a search one of whose steps was refused before goes on now (§3).
