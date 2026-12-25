@@ -118,6 +118,22 @@ rather than mended at the cost of moving every digest again. If it is ever wante
 saved field (it cannot be re-derived at load, the air having changed since the bench was read) and the flow is set
 once instead of each step.
 
+## q1171's third condition: is any experiment made impossible?
+
+No. The condition the user set on this track is that no experiment that works today stops working, which is not the
+same as no reading moving — the vent moves a great many readings on purpose. The gate answers it: on the mended build
+every experiment gate, every session and every walk passes, and the only two entries that fail are `credits_drift`
+(a generated file, since written) and `pace_points` (records to be made). Each experiment still reaches its own goals
+with the room's air changing around it.
+
+What the moved readings are, in the demo's worst case: the beaker's conductivity 1.3212 to 0.9395 uS/cm and its pH
+5.4450 to 5.5930, 57.8 and 2.9 resolutions. Those are the beaker's own readings, not the world's totals. A boiled
+beaker in a ventilated room keeps evaporating, because the room's air never saturates, and it takes back less of what
+it gave off, because the room's air is carried outside; so it ends a little lower in dissolved gas and a little nearer
+neutral. That is ventilation behaving as it should, and it is why the bars of §13.24 can fall and then fill again.
+`alum`'s bath moves most of all (437.3 g of water to 441.4, 22.9 g of ice to 18.7, 413 resolutions): the vent keeps
+replacing the cold air over the ice with air at the room's temperature, so more of the ice melts.
+
 ## Records
 
 The digests this branch committed **stand**, and it is worth saying why, since they were called void here first. The
