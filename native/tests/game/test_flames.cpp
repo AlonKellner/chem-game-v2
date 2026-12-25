@@ -218,7 +218,7 @@ TEST_CASE("flames: a flame's load is measured whole or one element's, a tutorial
 	}
 	REQUIRE(p.ui->lab().command(R"({"do": "flame_test", "burner": "burner", "from": "sodium"})", bad));
 	lab::Quantity na{ "burner", "flame_umol", "Na" }, k{ "burner", "flame_umol", "K" }, all{ "burner", "flame_umol", "g" };
-	CHECK(*lab::measure(p.ui->lab().view(), na) > 1.0);
+	CHECK(*lab::measure(p.ui->lab().view(), na) > 0.5); // (Stage 1222: a loop's 10 uL of 0.1 M, 1 umol)
 	CHECK(*lab::measure(p.ui->lab().view(), k) == 0.0);
 	CHECK(*lab::measure(p.ui->lab().view(), all) == doctest::Approx(*lab::measure(p.ui->lab().view(), na)));
 }

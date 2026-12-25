@@ -102,6 +102,31 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1299.1 (2026-12-24, Stage 1222; a salt flame by its real brightness, its salt load, a room dimmer)
+
+- `docs/TDD_1222_FLAME_SHAPE.md`. A salt flame's light is Planck's law at its temperature times each line's equivalent
+  width where its mantle is thickest (sodium's drop 40 room whites). It falls from there as the mantle's column does, so
+  flames are translucent and shaped, the inner cone showing through the dimmer ones. No factor is set by eye: `per_mol`
+  is gone; a loop carries a calibrated loop's 10 µL (Albers and Fletcher); every line's depth is a photometer's feed
+  (Jenway's PFP7, Harvey's 5 %) through the bench burner's 13 mm bore, Stage 1195's fit to potassium's colour removed
+  (inbox request 1217); each line has Voigt wings at van Trigt, Hollander and Alkemade's measured dampings. Potassium
+  shows lilac (0.016 off the plain flame); its colour 0.073 off Meyerriecks and Kosanke's, known wrong (request 1217).
+  Calcium, strontium, strontium's bands' share, sodium's brightness and Stage 82's sodium pixel moved past their limits:
+  warned, awaiting the user (the TDD's §2.1.2). A flame's lines are cut where the eye takes a thousandth of their
+  colour, twelve pairs, so potassium's flame shows no grain.
+- The eye adapts to the room's light alone: the wall no longer darkens beside a sodium or barium flame.
+- The top bar's lights are a dimmer: dragged 1 % to 100 % (a decade per button's width), stepped by a click, the room
+  following over a quarter of a second. As it is dimmed the eye opens as Ferwerda et al.'s cones do (1 % shows the room
+  at 0.14 of its full light, against 0.08 before).
+- Known wrong: in a lit room a sodium flame's core is brighter than the display's white and drawn flat (281 of its 2632
+  pixels within the display); barium's and strontium's more so. This waits for a highlight roll-off for emitted light, a stage of its own with the Bezold-Brücke rule (request 1193).
+  The plain flame's own brightness and a loop's 3 s are still estimates (§20).
+
+## 0.1299.0 (2026-12-25, Stage 1299; a long test whose reach nobody can tell runs before a land, or is named)
+
+- `docs/TDD_1299_REACH_NOT_TOLD.md`. Tooling only: no behaviour of the lab and no record moves.
+- `gate_cache.py`: such entries run, the cheapest first within 300 s (`GATE_UNTOLD_MOST_S`); the rest are named in the plan's log.
+
 ## 0.1297.15 (2026-12-24, Stage 1276; puzzles 21, 29 and 30, heat makes room and cold from salt)
 
 - `docs/TDD_1276_HEAT_AND_COLD_FROM_SALT.md`. "Too little water" (heat makes room for saltpetre), and a new section,
