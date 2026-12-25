@@ -352,3 +352,19 @@ TEST_CASE("stir near the brim: puzzle 4 solved with cup A stirred all along: its
 	MESSAGE("puzzle 4, cup A stirred: both goals met " << met_s << " s after the acid went onto the chalk");
 	CHECK(met_s > 0.0); // (the limit, set before the reading: the puzzle's own test's ten minutes)
 }
+
+TEST_CASE("stir near the brim: probe: a 50 mL beaker's vortex by share, its rise and depth (Stage 1464)") {
+	const lab::glass::Vessel *g = lab::glass::find("beaker", 50.0);
+	REQUIRE(g != nullptr);
+	for (double ml : { 50.0, 55.0, 60.0, 65.0, 70.0 }) {
+		const lab::contents::Lying still = lab::contents::lying(*g, 0.0, ml, 0.0, 0.0, 1);
+		const lab::contents::Swirl free = lab::contents::swirl(*g, 0.0, ml, 0.0, ml, std::min(0.015, lab::contents::swirl(*g, 0.0, ml, 0.0, ml, 0.0).most));
+		std::ostringstream o;
+		o << ml << " mL: lip " << still.lip_level << ", still " << still.liquid_level << " (head " << still.head << "), free share " << free.share << ";";
+		for (double s : { 0.1, 0.2, 0.4, 0.6, 0.8, 1.0 }) {
+			const lab::contents::Lying t = lab::contents::lying(*g, 0.0, ml, 0.0, s, 1);
+			o << " s" << s << ": rise " << 10.0 * (t.liquid_level - still.liquid_level) << " mm, depth " << 10.0 * t.vortex.height << " mm, head " << 10.0 * t.head << ";";
+		}
+		MESSAGE(o.str());
+	}
+}
