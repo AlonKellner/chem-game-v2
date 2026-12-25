@@ -60,6 +60,9 @@ a11y::Role role_of(std::string_view name) {
 		}
 		return Role::Label; // (Stage 1245)
 	}
+	if (starts(name, "card:structure:") || starts(name, "page:structure:")) {
+		return Role::Region; // (Stage 1423) a structure picture: looked at, not pressed
+	}
 	if (name == "hint:shown" || name == "walkthrough:text" || name == "summary:card") {
 		return Role::Region; // (Stage 1171) words to read
 	}
@@ -671,6 +674,14 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			for (const NameCard &c : name_cards) {
 				e.state |= c.open && c.pinned && c.name == name ? a11y::On : 0u;
 			}
+		}
+		if (starts(name, "card:structure:") || starts(name, "page:structure:")) { // (Stage 1423) a structure picture, by its substance's name
+			cards::Content content;
+			const std::string species = name.substr(name.find(':', 5) + 1);
+			const bool known = cards::content_of("name:" + species, table_of(view.table), content);
+			e.label = "structure of " + (known ? content.scientific : a11y::words_of(species));
+			const std::string::size_type made = content.said.find("; made of");
+			e.value = known ? content.said.substr(0, made) : std::string(); // (its names and formula, as its card says them)
 		}
 		if (starts(name, "page:source:")) { // (Stage 1295) a fact's source marker: its sources in words, whether its box is open or not
 			e.label = "source";

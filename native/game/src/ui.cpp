@@ -2552,6 +2552,16 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			}
 		}
 	}
+	if (what.starts_with("card:structure:")) { // (Stage 1423, §13.26) an open card's structure picture
+		const Impl::NameCard *c = m.card_of_structure(what.substr(15));
+		if (c == nullptr) {
+			return false;
+		}
+		cards::Content content;
+		cards::content_of(c->name, table_of(m.view.table), content);
+		const Impl::CardLaid laid = m.card_laid(content, c->at.x, c->at.y, c->at.w);
+		return laid.structure != nullptr && centre(laid.picture);
+	}
 	if (what.starts_with("card:")) { // (Stage 1254) a name's card, open
 		for (const NameCard &c : m.name_cards) {
 			if (c.open && "card:" + c.name == what) {

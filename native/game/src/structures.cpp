@@ -717,6 +717,7 @@ chemdata::Molecule sub_molecule(const chemdata::Molecule &m, const Part &part) {
 }
 
 constexpr double GAP = 0.7; // between parts, in bond lengths
+constexpr double BRACKET_W = 0.25, BRACKET_PAD = 0.12, CHARGE_W = 0.24; // a bracket's room; over and under its ion; a charge's character
 constexpr double MARGIN = 0.1;
 
 } // namespace
@@ -785,27 +786,48 @@ bool layout(std::string_view smiles, Picture &out, std::string &why) {
 	// laid side by side, centred on one line (y up while laid)
 	double x = 0.0, top = 0.0, bottom = 0.0;
 	std::vector<std::pair<Drawn, double>> laid; // each part and its shift across
+	std::vector<std::pair<size_t, Bracket>> brackets; // (laid while y is up) each by the part it holds
 	for (const Group &g : groups) {
 		Drawn d = draw_part(m, parts[g.part]);
 		const double mid = 0.5 * (d.box.u + d.box.d);
+		// (Screen's review) a counted polyatomic ion in brackets, its charge outside them: "3 [SO4]2-"
+		const bool bracketed = g.n > 1 && g.charge != 0 && parts[g.part].atoms.size() > 1;
 		if (g.n > 1) {
 			const double w = CHAR_W * static_cast<double>(std::to_string(g.n).size());
 			out.counts.push_back(Count{ g.n, x + 0.5 * w, -0.0 });
-			x += w + (parts[g.part].atoms.size() > 1 ? 0.35 : 0.15); // (a count before a molecule stands clear of its first label)
+			x += w + (bracketed ? 0.15 : parts[g.part].atoms.size() > 1 ? 0.35 : 0.15); // (a count before a molecule stands clear of its first label)
+		}
+		Bracket b;
+		if (bracketed) {
+			b.x0 = x;
+			x += BRACKET_W;
+			b.y1 = d.box.d - mid - BRACKET_PAD;
+			b.y0 = d.box.u - mid + BRACKET_PAD;
+			b.charge = g.charge;
 		}
 		const double shift = x - d.box.l;
 		for (Atom &a : d.atoms) {
 			a.y -= mid;
 			a.times = g.n;
 		}
-		top = std::max(top, d.box.u - mid);
-		bottom = std::min(bottom, d.box.d - mid);
-		x += d.box.r - d.box.l + GAP;
+		top = std::max(top, d.box.u - mid + (bracketed ? BRACKET_PAD : 0.0));
+		bottom = std::min(bottom, d.box.d - mid - (bracketed ? BRACKET_PAD : 0.0));
+		x += d.box.r - d.box.l;
+		if (bracketed) {
+			x += BRACKET_W;
+			b.x1 = x;
+			const std::string said = (std::abs(g.charge) > 1 ? std::to_string(std::abs(g.charge)) : std::string()) + "+";
+			x += CHARGE_W * static_cast<double>(said.size()); // (its charge, small, after the closing bracket)
+			brackets.emplace_back(laid.size(), b);
+		}
+		x += GAP;
 		laid.emplace_back(std::move(d), shift);
 	}
 	x -= GAP;
+	std::vector<int> bases;
 	for (auto &[d, shift] : laid) {
 		const int base = static_cast<int>(out.atoms.size());
+		bases.push_back(base);
 		for (Atom a : d.atoms) {
 			a.x = thousandth(a.x + shift + MARGIN);
 			a.y = thousandth(top - a.y + MARGIN); // (y down from the top)
@@ -822,6 +844,16 @@ bool layout(std::string_view smiles, Picture &out, std::string &why) {
 	for (Count &c : out.counts) {
 		c.x = thousandth(c.x + MARGIN);
 		c.y = thousandth(top + MARGIN);
+	}
+	for (auto &[at, b] : brackets) {
+		b.first = bases[at];
+		b.last = bases[at] + static_cast<int>(laid[at].first.atoms.size()) - 1;
+		b.x0 = thousandth(b.x0 + MARGIN);
+		b.x1 = thousandth(b.x1 + MARGIN);
+		const double up = b.y0, down = b.y1;
+		b.y0 = thousandth(top - up + MARGIN);
+		b.y1 = thousandth(top - down + MARGIN);
+		out.brackets.push_back(b);
 	}
 	out.w = thousandth(x + 2.0 * MARGIN);
 	out.h = thousandth(top - bottom + 2.0 * MARGIN);
@@ -869,6 +901,23 @@ std::string check_ST1(const Picture &picture, const chem::SpeciesTable &table) {
 	for (const Bond &b : picture.bonds) {
 		if (b.a < 0 || b.b < 0 || b.a >= n || b.b >= n || b.a == b.b) {
 			return "ST1: a bond of " + picture.smiles + " joins no two of its atoms";
+		}
+	}
+	for (const Bracket &b : picture.brackets) { // (a bracket round its ion: its atoms inside, its charge theirs)
+		if (b.first < 0 || b.last < b.first || b.last >= n) {
+			return "ST1: a bracket of " + picture.smiles + " holds none of its atoms";
+		}
+		int held = 0;
+		for (int i = b.first; i <= b.last; ++i) {
+			const Atom &a = picture.atoms[static_cast<size_t>(i)];
+			held += a.charge;
+			if (a.x < b.x0 || a.x > b.x1 || a.y < b.y0 || a.y > b.y1) {
+				return "ST1: an atom of " + picture.smiles + " lies outside its bracket";
+			}
+		}
+		if (held != b.charge) {
+			std::snprintf(buf, sizeof buf, "ST1: %s's bracket says %d, its atoms' charges %d", picture.smiles.c_str(), b.charge, held);
+			return buf;
 		}
 	}
 	for (int i = 0; i < n; ++i) {
@@ -962,7 +1011,8 @@ std::string pictures_json(const std::vector<Picture> &pictures) {
 					  "chem_tool structures --write, never by hand; the ctest structures_drift holds it to a fresh making, ST1 to its species. "
 					  "In bond lengths from the top left, y down. atoms: [symbol, x, y, charge, hydrogens, shown, the side its hydrogens are "
 					  "written (r right, l left), its part's count]; bonds: [atom, atom, order, a double's second line (0 centred, 1 left of the "
-					  "first to the second, -1 right)]; counts: [n, x, y] before a part drawn once for several.\",\n\t\"pictures\": [\n";
+					  "first to the second, -1 right)]; counts: [n, x, y] before a part drawn once for several; brackets: [first atom, last atom, "
+					  "left, top, right, bottom, charge] round a counted polyatomic ion, its charge written outside them, not on its atoms.\",\n\t\"pictures\": [\n";
 	for (size_t i = 0; i < pictures.size(); ++i) {
 		const Picture &p = pictures[i];
 		nlohmann::json ids = p.species;
@@ -983,6 +1033,12 @@ std::string pictures_json(const std::vector<Picture> &pictures) {
 		for (size_t c = 0; c < p.counts.size(); ++c) {
 			const Count &k = p.counts[c];
 			out += (c > 0 ? ", " : "") + std::string("[") + std::to_string(k.n) + ", " + number(k.x) + ", " + number(k.y) + "]";
+		}
+		out += "],\n\t\t\t\"brackets\": [";
+		for (size_t c = 0; c < p.brackets.size(); ++c) {
+			const Bracket &k = p.brackets[c];
+			out += (c > 0 ? ", " : "") + std::string("[") + std::to_string(k.first) + ", " + std::to_string(k.last) + ", " + number(k.x0) + ", " + number(k.y0) + ", " +
+					number(k.x1) + ", " + number(k.y1) + ", " + std::to_string(k.charge) + "]";
 		}
 		out += std::string("]}") + (i + 1 < pictures.size() ? "," : "") + "\n";
 	}
@@ -1024,6 +1080,10 @@ bool parse_pictures(std::string_view text, std::vector<Picture> &out, std::strin
 			for (const nlohmann::json &c : j.at("counts")) {
 				p.counts.push_back(Count{ c.at(0).get<int>(), c.at(1).get<double>(), c.at(2).get<double>() });
 			}
+			for (const nlohmann::json &c : j.value("brackets", nlohmann::json::array())) {
+				p.brackets.push_back(Bracket{ c.at(0).get<int>(), c.at(1).get<int>(), c.at(2).get<double>(), c.at(3).get<double>(), c.at(4).get<double>(), c.at(5).get<double>(),
+						c.at(6).get<int>() });
+			}
 			out.push_back(std::move(p));
 		}
 	} catch (const nlohmann::json::exception &e) {
@@ -1033,8 +1093,11 @@ bool parse_pictures(std::string_view text, std::vector<Picture> &out, std::strin
 	return true;
 }
 
-float bond_px(const Picture &, float, float) {
-	return 0.0f; // (stub: Stage 1423's screen to come)
+float bond_px(const Picture &picture, float w, float h) {
+	if (!(picture.w > 0.0) || !(picture.h > 0.0)) {
+		return MAX_BOND_PX;
+	}
+	return std::min({ MAX_BOND_PX, (w - 2.0f * BOX_MARGIN_PX) / static_cast<float>(picture.w), (h - 2.0f * BOX_MARGIN_PX) / static_cast<float>(picture.h) });
 }
 
 const std::vector<Picture> &builtin_pictures() {

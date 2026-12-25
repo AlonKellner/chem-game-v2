@@ -110,6 +110,7 @@ bool content_of(std::string_view name, const chem::SpeciesTable &table, Content 
 		}
 		out.element = e;
 		out.label = e->name;
+		out.scientific = e->name;
 		out.over.push_back(Line{ { run(e->name, ACCENT, typeset::Face::Bold) }, 20.0f });
 		out.under.push_back(Line{ { run("symbol " + e->symbol, INK) }, 15.0f });
 		out.under.push_back(Line{ { run("atomic number " + std::to_string(e->z), INK) }, 15.0f });
@@ -134,6 +135,7 @@ bool content_of(std::string_view name, const chem::SpeciesTable &table, Content 
 	}
 	const std::string everyday = n != nullptr ? n->everyday : std::string();
 	out.label = everyday.empty() ? scientific : everyday;
+	out.scientific = scientific;
 	out.over.push_back(Line{ { run(out.label, ACCENT, typeset::Face::Bold) }, 20.0f });
 	if (!everyday.empty()) {
 		out.over.push_back(Line{ { run(scientific, INK) }, 15.0f });

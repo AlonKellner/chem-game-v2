@@ -64,6 +64,7 @@ struct Content {
 	std::vector<typeset::Run> formula; // a substance's picture: its formula, at level 0
 	const ElementFacts *element = nullptr; // an element's tile
 	std::string label; // the name in words, as the tree says it
+	std::string scientific; // (Stage 1423) its scientific name: "acetic acid" (an element's: its name)
 	std::string said; // its facts in words, as the tree tells them ("chalk; calcium carbonate; CaCO3; made of calcium, carbon and oxygen")
 	std::string page; // (Stage 1295, §13.28) the compendium's page it leads to: "<species>" or "element:<symbol>"
 };

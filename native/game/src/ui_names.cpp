@@ -273,6 +273,11 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 			add(s.name); // (Stage 1254, §13.26) the names painted, a panel's and an open card's
 		}
 	}
+	for (const NameCard &c : name_cards) {
+		if (c.name.starts_with("name:") && card_of_structure(std::string_view(c.name).substr(5)) == &c) {
+			add("card:structure:" + c.name.substr(5)); // (Stage 1423) an open card's structure picture
+		}
+	}
 	return out;
 }
 

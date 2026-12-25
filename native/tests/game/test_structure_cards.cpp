@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -52,7 +53,7 @@ struct Hand {
 		ui->draw();
 		cards = ui->name_cards();
 	}
-	void glide(float tx, float ty, double seconds) {
+	void glide(float tx, float ty, double seconds, const std::function<void()> &each = {}) {
 		const float ax = x, ay = y;
 		const int n = std::max(1, static_cast<int>(std::lround(seconds * 60.0)));
 		for (int k = 1; k <= n; ++k) {
@@ -61,6 +62,9 @@ struct Hand {
 			x = ax + (tx - ax) * s;
 			y = ay + (ty - ay) * s;
 			frame();
+			if (each) {
+				each();
+			}
 		}
 	}
 	void pause(double seconds) {
@@ -153,10 +157,10 @@ Bonds bonds_in(const lab::DrawList &d, const Box &in, float card_x = -1.0f, floa
 	return out;
 }
 
-// the first text painted that reads `text`: its baseline's start, or none
-std::optional<std::pair<float, float>> text_at(const lab::DrawList &d, const std::string &text) {
+// the first text painted in `in` that reads `text`: its baseline's start, or none
+std::optional<std::pair<float, float>> text_at(const lab::DrawList &d, const std::string &text, const Box &in) {
 	for (const lab::DrawCommand &c : d.commands) {
-		if (c.type == lab::DrawCommand::Text && c.first >= 0 && static_cast<size_t>(c.first) < d.text.size() && d.text.c_str() + c.first == text) {
+		if (c.type == lab::DrawCommand::Text && in.has(c.x, c.y) && c.first >= 0 && static_cast<size_t>(c.first) < d.text.size() && d.text.c_str() + c.first == text) {
 			return std::pair{ c.x, c.y };
 		}
 	}
@@ -194,11 +198,11 @@ TEST_CASE("structure cards: at a person's pace, resting on a substance's name op
 	CHECK(b.longest <= lab::structures::MAX_BOND_PX + 0.5f);
 	CHECK(b.longest >= 0.6f * lab::structures::MAX_BOND_PX); // (a bond's line, shortened only at a label)
 	// its labels: the hydroxyl's and the carbonyl's oxygens, in the box
-	const std::optional<std::pair<float, float>> oh = text_at(hand.ui->draw(), "O");
+	const std::optional<std::pair<float, float>> oh = text_at(hand.ui->draw(), "O", box_of(c));
 	REQUIRE(oh.has_value());
 	CHECK(pic.has(oh->first, oh->second));
 	// the formula on its own line under the box, never over it (Screen's review: over its corner it crowded a label)
-	const std::optional<std::pair<float, float>> formula = text_at(hand.ui->draw(), "CH");
+	const std::optional<std::pair<float, float>> formula = text_at(hand.ui->draw(), "CH", box_of(c));
 	REQUIRE(formula.has_value());
 	CHECK(formula->second > pic.y + pic.h);
 	CHECK(box_of(c).has(formula->first, formula->second));
@@ -298,8 +302,7 @@ TEST_CASE("structure cards: at a person's pace, the picture fades in and out wit
 	}
 	REQUIRE_MESSAGE(pic.has_value(), "the card's picture never named");
 	CHECK(shares.back() == doctest::Approx(1.0f));
-	hand.glide(300.0f, 900.0f, 0.3); // (away: the card fades out)
-	look();
+	hand.glide(300.0f, 900.0f, 0.3, look); // (away: the card fades out)
 	for (int k = 0; k < 40; ++k) {
 		hand.frame();
 		look();

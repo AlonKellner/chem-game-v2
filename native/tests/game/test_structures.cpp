@@ -147,6 +147,29 @@ TEST_CASE("structures: a salt is drawn as its ions, cations first, like parts on
 	CHECK(p.counts[0].n == 5);
 	CHECK(p.atoms[0].x < p.atoms[1].x);
 	CHECK(p.atoms[1].x < p.counts[0].x);
+	CHECK(p.brackets.empty()); // (one sulfate: no brackets)
+}
+
+TEST_CASE("structures: a counted polyatomic ion is drawn once in brackets, its count before them and its charge outside, as 3 [SO4]2- (Stage 1423)") {
+	const lab::structures::Picture p = laid("[O-]S(=O)(=O)[O-].[Al+3].[O-]S(=O)(=O)[O-].[Al+3].[O-]S(=O)(=O)[O-]");
+	REQUIRE(p.atoms.size() == 1 + 5);
+	REQUIRE(p.counts.size() == 2); // 2 Al, 3 sulfate
+	REQUIRE(p.brackets.size() == 1);
+	const lab::structures::Bracket &b = p.brackets[0];
+	CHECK(b.first == 1);
+	CHECK(b.last == 5);
+	CHECK(b.charge == -2);
+	CHECK(p.counts[1].n == 3);
+	CHECK(p.counts[1].x < b.x0); // (the count before the bracket)
+	for (int i = b.first; i <= b.last; ++i) {
+		const lab::structures::Atom &a = p.atoms[static_cast<size_t>(i)];
+		CHECK(a.x > b.x0);
+		CHECK(a.x < b.x1);
+		CHECK(a.y > b.y0);
+		CHECK(a.y < b.y1);
+	}
+	CHECK(b.x1 < p.w); // (room for its charge after it)
+	CHECK(laid("[Na+].[Na+].[O-]S(=O)(=O)[O-]").brackets.empty()); // (a counted ion of one atom: as written, Na+)
 }
 
 TEST_CASE("structures: data/structure_pictures.json is the layout made again, and every picture holds ST1 (Stage 1423)") {
@@ -169,7 +192,7 @@ TEST_CASE("structures: data/structure_pictures.json is the layout made again, an
 	CHECK(lab::structures::picture_of("latex") == nullptr); // (a polymer: left out)
 }
 
-TEST_CASE("structures: ST1 fires on an atom dropped, a hydrogen dropped, a charge turned, a part's count changed, a bond to nothing and two atoms on one place (Stage 1423)") {
+TEST_CASE("structures: ST1 fires on an atom dropped, a hydrogen dropped, a charge turned, a part's count changed, a bond to nothing, two atoms on one place and a bracket not its ion's (Stage 1423)") {
 	const chem::SpeciesTable &table = lab::builtin_table();
 	lab::structures::Picture good = laid("O.O.O.O.O.[O-]S(=O)(=O)[O-].[Cu+2]");
 	good.species = { "copper_sulfate_pentahydrate" };
@@ -196,5 +219,15 @@ TEST_CASE("structures: ST1 fires on an atom dropped, a hydrogen dropped, a charg
 	CHECK(lab::structures::check_ST1(p, table).rfind("ST1", 0) == 0);
 	p = good;
 	p.species = { "copper_sulfate_monohydrate" };
+	CHECK(lab::structures::check_ST1(p, table).rfind("ST1", 0) == 0);
+	// a bracket's charge turned, and an atom of its ion moved out of it
+	lab::structures::Picture alum = laid("[O-]S(=O)(=O)[O-].[Al+3].[O-]S(=O)(=O)[O-].[Al+3].[O-]S(=O)(=O)[O-]");
+	alum.species = { "aluminium_sulfate_aq" };
+	REQUIRE(lab::structures::check_ST1(alum, table).empty());
+	p = alum;
+	p.brackets[0].charge = -1;
+	CHECK(lab::structures::check_ST1(p, table).rfind("ST1", 0) == 0);
+	p = alum;
+	p.atoms[static_cast<size_t>(p.brackets[0].last)].x = p.brackets[0].x1 + 0.5;
 	CHECK(lab::structures::check_ST1(p, table).rfind("ST1", 0) == 0);
 }
