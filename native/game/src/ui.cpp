@@ -812,13 +812,10 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				m.slide(x);
 			} else if (m.speed_drag) {
 				m.set_speed(x);
-<<<<<<< HEAD
 			} else if (m.valve_drag >= 0 && m.knob_turning) {
 				m.turn_knob(screen_x, screen_y); // (Stage 779: the screen's, as its card is)
-=======
 			} else if (m.lights_drag) {
 				m.lights_slide(x); // (Stage 1222)
->>>>>>> origin/main
 			} else if (m.valve_drag >= 0) {
 				m.turn(x);
 			} else if (m.plunging >= 0) {
@@ -1148,11 +1145,8 @@ void Ui::frame(double seconds) {
 		return; // (Stage 1079) asleep: nothing runs, the lab's clock stands
 	}
 	++m.frames_made; // (Stage 244)
-<<<<<<< HEAD
 	m.hud_hover_settle(); // (Stage 779) a pointer at rest: its card follows it with every frame, painted or not (a text player's)
-=======
 	m.lights_ease(seconds); // (Stage 1222) the room's lights follow the dimmer
->>>>>>> origin/main
 	if (m.beside_running()) { // (Stage 527) a command that runs the lab's time, beside the frames
 		m.frame_beside(*this, seconds);
 		return;
