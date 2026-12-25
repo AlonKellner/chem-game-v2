@@ -1100,6 +1100,8 @@ struct Ui::Impl {
 			double bed_share = 0.5;
 			double wet_ml = 0.0, liquid_ml = 0.0; // (emptied: what it held beyond its solids that went with them, of it liquid)
 			double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0; // (and its surface's shape on the glass, as it was)
+			bool seen = true; // (Stage 1147) its own move seen; else kept only with a tip of the same solids at the same moment seen
+			bool held_over = false; // (Stage 1147) its vessel held over another by a command as the tip began: its grains' stream on that layer
 		}; // (block: it went as one piece: drawn one as it goes) // (bare: from or to no solid at all: a pile from nothing, its height as its volume's cube root) // (of: each species' gain; under nought: loss)
 		std::vector<Heaped> heaped;
 		// (Stage 758, SM1; the user, 2026-12-22: "as the liquid collects at the bottom of the other side, the layer gets
@@ -1918,6 +1920,10 @@ struct Ui::Impl {
 	};
 	std::map<std::string, Watched> parts_watched;
 	static std::vector<std::pair<std::string, std::string>> value_parts(const std::string &value);
+	// (Stage 1274) the foot of the lowest control or drawing painted since the details' lines began: the next line stands
+	// ROW_GAP under it, whatever its kind left for it
+	float details_foot = 0.0f;
+	static constexpr float ROW_GAP = 6.0f;
 	float readings_y = 0.0f; // (Stage 686) where the readout's readings of the item it shows begin, under its controls: as last painted
 	// (Stage 679, GAME_SPEC §13.1) what may be told of a vessel, the one door (ui_readout.cpp): a line of the readout, or
 	// its spectrum's place
@@ -2338,6 +2344,17 @@ struct Ui::Impl {
 	static Rect lights_button() { return Rect{ 1550, 14, 110, 36 }; }
 	static constexpr double LIGHT_LEVELS[] = { 1.0, 0.3, 0.1, 0.03, 0.01 };
 	double room_level = 1.0;
+	// (Stage 1222) the lights a dimmer: where they are set (`room_set`, 1 % to 100 %), the room drawn at `room_level`, which
+	// follows it in its logarithm over some 0.25 s (SM1); a click steps it as Stage 90's did, a drag along the button moves
+	// it a decade a button's width (right brighter), from where it was set at the press
+	double room_set = 1.0;
+	bool lights_drag = false, lights_moved = false;
+	float lights_from_x = 0.0f;
+	double lights_from = 1.0;
+	static constexpr double LIGHTS_LEAST = 0.01, LIGHTS_EASE_S = 0.08, LIGHTS_PX_PER_DECADE = 110.0;
+	void lights_slide(float x);
+	void lights_let_go();
+	void lights_ease(double seconds);
 	// step, export, up, down, close; and (Stage 46) the infrared view's switch, beside the panel's title
 	static Rect debug_rect(int k) { return k == 5 ? Rect{ DEBUG.x + 390, DEBUG.y + 12, 110, 30 } : Rect{ DEBUG.x + 20 + static_cast<float>(k) * 98, DEBUG.y + 56, 90, 30 }; }
 	static constexpr const char *DEBUG_BUTTONS[] = { "step", "export", "up", "down", "close", "infrared" };
@@ -2435,6 +2452,9 @@ struct Ui::Impl {
 	}
 	// (Stage 1028, Playtest: "putting a burner under a vessel works only by clicking the burner onto the vessel, and no
 	// refusal says so") said by every refusal about a burner and a vessel
+	// (Stage 1228, Playtest: a beaker pressed, dragged onto a cup and let go there did nothing and said nothing) said where
+	// an item is dragged and let go away from its place: a click carries it
+	inline static const std::string CARRY_HOW = "Nothing is dragged: click an item to pick it up, then click where it goes. Clicked onto a vessel, it asks what to pour into it.";
 	inline static const std::string HEAT_HOW = "To heat a vessel, pick up the burner and click it onto the vessel: it goes under it, on a stand.";
 	// (Stage 1047, Playtest: a part set on a taken square in a step that asks a free one answered "Not now" ~8 times) what
 	// a step asked to be set on a free square, set on one something stands on: what stands there, and the step's ask
@@ -2518,6 +2538,11 @@ struct Ui::Impl {
 	bool hold_rects(int index, Rect &hold, Rect &free) const;
 	bool supply_rects(int index, Rect &volts, Rect &amps) const; // its two set buttons, while it is selected on the bench
 	bool type_supply(Ui::Key key, uint32_t codepoint);
+	// (Stage 1170, R-LESSON-2) the player's own label on the chosen vessel: its button by the readout's title, or while
+	// it is typed its field over that row; the vessel typed for ("": none) and what is typed
+	std::string relabel_of, relabel_text;
+	bool relabel_rect(int index, Rect &r) const;
+	bool type_relabel(Ui::Key key, uint32_t codepoint);
 	static constexpr float INVERTED_GAP = 24; // an upside-down vessel's mouth above the mouth it pours into
 	// the square of an item's footprint its body's centre is on, as it would stand on the bench
 	void body_square(int index, int &c, int &r) const;
@@ -2808,6 +2833,21 @@ struct Ui::Impl {
 	static Rect pause_rect() { return Rect{ 270, 14, 96, 36 }; }
 	static Rect check_rect() { return Rect{ 704, 14, 200, 36 }; }
 	static Rect reset_rect() { return Rect{ 916, 14, 80, 36 }; } // (Stage 55: narrower, for the notebook's button)
+	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person's two bars, in the top bar past the reset button: their lungs'
+	// health and what the room's air is worth, each full at 1 and empty at 0
+	// (Stage 1220) the person's two bars: where they stand is this one rect, and the bars, what the screen says is
+	// where (Ui::locate) and the names it tells all follow it, so a stage that lays the screen out again moves them by
+	// changing it alone. Today the top bar's one free place: the recorder's buttons end at 1432 and the lights' begin at
+	// 1550 (the clock's text and "keeping" stand at 1120 and 1220, the notebook's button to 1110). Interim, by the
+	// inbox's q1260 and Screen's word: their labelled pair goes in a pill left of the clock once Stage 779 takes the top
+	// bar away, by giving this rect the pill's place (220 px wide and the words fit beside the bars).
+	static Rect safety_rect() { return Rect{ 1436, 6, 110, 52 }; }
+	static Rect safety_bar(bool room) {
+		const Rect r = safety_rect();
+		return Rect{ r.x, r.y + (room ? 26.0f : 4.0f), r.w, 18 };
+	}
+	static bool safety_wide() { return safety_rect().w >= 200.0f; } // room for the words beside the bars, not in them
+	void paint_safety();
 	// (Stage 290) the view's own buttons, in its top right corner (the screen's, over the bench): "whole" back to 1x while
 	// zoomed (Stage 42: the top bar's), "fit" back to the experiment's first view where the view is not it
 	static Rect view_rect() { return Rect{ VIEWED.x + VIEWED.w - 70, VIEWED.y + 6, 64, 28 }; }
@@ -3112,6 +3152,9 @@ struct Ui::Impl {
 	// (Stage 214, GAME_SPEC §13.10) a kind's quantities a sensing part may read: by a file's sensing, those an instrument
 	// reads of the item
 	std::vector<std::string> quantities_sensed(QuantityKind kind) const {
+		if (lab_view.secret && kind == QuantityKind::Material) {
+			return {}; // (Stage 1170) a secret vessel's substances are not offered
+		}
 		std::vector<std::string> all = quantities_of_kind(sensed(), kind);
 		if (!lab_view.limits.sensing) {
 			return all;
@@ -3299,6 +3342,7 @@ struct Ui::Impl {
 	void button(const Rect &r, const std::string &label, bool on = false, float size = 18) {
 		rect_fill(r, on ? BUTTON_ON : BUTTON);
 		text(r.x + (size < 18 ? 6 : 10), r.y + r.h / 2 + size / 3, label, INK, size);
+		details_foot = std::max(details_foot, r.y + r.h);
 	}
 
 	// a signal part (§13.3): its name, its state, a lamp lit while it signals, its port

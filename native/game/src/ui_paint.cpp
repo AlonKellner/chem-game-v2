@@ -1,6 +1,7 @@
 // painting: parts, circuits, signals, slots, items, the room's overlays, the tutorial, the guide (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
+#include "lab/breath.hpp"
 
 namespace lab {
 
@@ -263,13 +264,21 @@ auto Ui::Impl::paint_slots() -> void {
 				text(r.x + 6, y, line, WALL_INK, 10);
 				y += 12;
 			}
-			std::string says = std::string(op_name(t.comparison.op)) + " " + shown(t.quantity, t.comparison.a);
+			// (Stage 1223) a colour by name, in plain words: "is blue", "is not blue"
+			std::string says = t.quantity.what == "colour" || t.quantity.what == "labelled" ? "is " + shown(t.quantity, meets(t.comparison, 1.0, std::nullopt) ? 1.0 : 0.0) : std::string(op_name(t.comparison.op)) + " " + shown(t.quantity, t.comparison.a);
 			text(r.x + 6, y, says, WALL_INK, 10);
 			y += 12;
 			if (!held.empty() && view.limits.card_values) { // (Stage 214: none where the open file keeps card values)
 				const std::optional<double> now = measure(view, Quantity{ held, t.quantity.what, t.quantity.measure });
 				const bool ok = now && meets(t.comparison, *now, std::nullopt);
-				text(r.x + 6, y, "now " + (now ? shown(t.quantity, *now) : std::string("-")), ok ? GOOD : WARN, 10);
+				const auto it = std::find_if(view.items.begin(), view.items.end(), [&](const ItemView &v) { return v.id == held; });
+				const bool words = t.quantity.what == "colour" || t.quantity.what == "labelled"; // (Stage 1223: the colour it is; 1249: its label)
+				const ItemView *in = words && it != view.items.end() ? &*it : nullptr;
+				const std::string is = in == nullptr || !now ? (now ? shown(t.quantity, *now) : std::string("-"))
+								   : t.quantity.what == "colour"	? colour_named(*in)
+								   : in->second_label.empty()	   ? std::string("unlabelled")
+																   : "\"" + in->second_label + "\"";
+				text(r.x + 6, y, "now " + is, ok ? GOOD : WARN, 10);
 				y += 12;
 			}
 		}
@@ -419,7 +428,13 @@ auto Ui::Impl::paint() -> void {
 		ruled(box.x, box.y, box.x, box.y + box.h);
 		ruled(box.x + box.w, box.y, box.x + box.w, box.y + box.h);
 	}
-	text(CABINET.x + 16, CABINET.y + 24, "supplies", WALL_INK); // (Stage 61: never runs out)
+	text(CABINET.x + 16, CABINET.y + 24, "supplies", WALL_INK); // (Stage 61: never runs out, but for a stock: Stage 1206)
+	for (int i = supply_base; i < static_cast<int>(view.items.size()) && capture_only.empty(); ++i) { // (Stage 1206) a stock's count
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if (const std::optional<Rect> box = v.left >= 0 ? cabinet_box(slot(i, "cabinet")) : std::nullopt) {
+			text(box->x + 4, box->y + box->h - 6, v.left == 0 ? "none left" : std::to_string(v.left) + " left", v.left == 0 ? DIM : WALL_INK);
+		}
+	}
 	paint_search(1);
 	paint_parts(); // (Stage 241) its tabs, and the parts after its supplies
 	if (cabinet_most_from() > 0) {
@@ -728,6 +743,36 @@ auto Ui::Impl::paint_speed() -> void {
 	text(r.x, r.y + r.h + 14, shown, paused ? DIM : INK, 14);
 }
 
+// (Stage 1220, GAME_SPEC §13.24) the person at the bench: their lungs' health and the room's air, each a bar that
+// empties; where one is empty it says so (LabView::unsafe; the bench stops for it with the hood's stage)
+auto Ui::Impl::paint_safety() -> void {
+	const auto bar = [&](bool room, double of, const std::string &label) {
+		const Rect r = safety_bar(room);
+		rect_fill(r, GRID);
+		const float wide = r.w * static_cast<float>(std::clamp(of, 0.0, 1.0));
+		if (wide > 0.0f) {
+			rect_fill(Rect{ r.x, r.y, wide, r.h }, of < lab::breath::law().danger_share ? BAD : of < lab::breath::law().warn_share ? WARN : GOOD);
+		}
+		// (the user, inbox q1149) the line a bar is well above: at four fifths of it, green, drawn over the fill
+		rect_fill(Rect{ r.x + 0.8f * r.w, r.y, 1.0f, r.h }, GOOD);
+		outline(r, DIM, 1);
+		// whose bar it is: beside it where its place is wide enough, else in it (the tree says it in words: ui_a11y)
+		if (safety_wide()) {
+			text(r.x + r.w + 6, r.y + r.h - 4, label, DIM, 14);
+		} else {
+			text(r.x + 4, r.y + r.h - 5, label, INK, 11);
+		}
+	};
+	// (the words are the tree's own: a11y's "not told" gap holds the screen to saying what it paints, and the tree says
+	// "your lungs' health" and "the room's air", whose words these are)
+	bar(false, view.lungs, "lungs");
+	bar(true, view.room_air, "air");
+	if (view.unsafe) { // where a bar is empty, said under them (the bench stops for it in the hood's stage)
+		text(safety_rect().x, safety_rect().y + safety_rect().h + 16,
+			view.lungs <= 0.0 ? "your lungs' health is gone" : "the room's air is past what is safe to work in", BAD, 14);
+	}
+}
+
 auto Ui::Impl::paint_screen_own() -> void {
 	if (author.on) {
 		paint_author(); // (Stage 220) the author's bar in the clock's place: the clock is held
@@ -736,6 +781,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 		paint_speed();
 		button(check_rect(), check_every_step ? "check every step: on" : "check every step: off", check_every_step);
 		button(reset_rect(), "reset");
+		paint_safety(); // (Stage 1220) the person's two bars
 	}
 	if (rec.on) {
 		paint_recorder_bar(); // (Stage 234) recording a tutorial: its bar after the notebook's

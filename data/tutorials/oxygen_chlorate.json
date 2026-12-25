@@ -1,0 +1,571 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13.7, Stage 1091; docs/TDD_1091_PERCENT_OXYGEN.md) on data/benches/oxygen_chlorate.json: the percent oxygen in potassium chlorate.",
+	"title": "Experiment: the oxygen in potassium chlorate",
+	"bench": "../benches/oxygen_chlorate.json",
+	"report": [
+		{
+			"label": "the potassium chlorate",
+			"unit": "g",
+			"truth": "122.548 * (crucible.potassium_chloride.mol + crucible.potassium_chlorate.mol + crucible.potassium_perchlorate.mol)",
+			"answer": "entry(scale.reads_g, 3) - entry(scale.reads_g, 2)",
+			"tolerance": 0.001,
+			"why": "The third weighing less the second: the crucible with the chlorate less the crucible with the catalyst alone."
+		},
+		{
+			"label": "the oxygen it lost",
+			"unit": "g",
+			"truth": "47.997 * crucible.potassium_chloride.mol - 15.999 * crucible.potassium_perchlorate.mol",
+			"answer": "entry(scale.reads_g, 3) - entry(scale.reads_g, 5)",
+			"tolerance": 0.001,
+			"why": "The third weighing less the last: what left the crucible is the oxygen."
+		},
+		{
+			"label": "the percent oxygen in potassium chlorate",
+			"unit": "%",
+			"truth": "100 * 47.997 / 122.548",
+			"answer": "100 * (entry(scale.reads_g, 3) - entry(scale.reads_g, 5)) / (entry(scale.reads_g, 3) - entry(scale.reads_g, 2))",
+			"tolerance": 0.43,
+			"why": "The oxygen lost over the chlorate taken, as a percentage. KClO3 is 122.55 g/mol and holds three oxygens, 48.00 g: 39.17 %. Low results in a real lab come from chlorate not all come apart (heat again, to constant mass); high ones from water in the solids or powder thrown out."
+		}
+	],
+	"steps": [
+		{
+			"part": "Weighing in",
+			"title": "The lid on the crucible",
+			"text": "Pick up the lid and click the crucible.",
+			"checks": [
+				{
+					"text": "the lid on the crucible",
+					"when": {
+						"item": "lid",
+						"on": "crucible"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:lid",
+						"item:crucible"
+					]
+				}
+			]
+		},
+		{
+			"title": "Weighed empty",
+			"text": "Pick up the crucible, lid and all, and click the balance. Right-click the balance and click \"+ mass\": the first weighing.",
+			"why": "Every mass in this experiment is a difference of two weighings of the same crucible and lid, so their own mass, and the balance's zero, drop out.",
+			"checks": [
+				{
+					"text": "the crucible on the balance",
+					"when": {
+						"item": "scale",
+						"under": "crucible"
+					}
+				},
+				{
+					"text": "its mass recorded (1)",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_count": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:crucible",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		},
+		{
+			"title": "The lid off",
+			"text": "Take the lid off: pick it up and click a free square of the bench.",
+			"checks": [
+				{
+					"text": "the lid on the bench",
+					"when": {
+						"item": "lid",
+						"place": "bench"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:lid",
+						"square:30,28"
+					]
+				}
+			]
+		},
+		{
+			"title": "The catalyst",
+			"text": "Pick up the black manganese dioxide, right-click the crucible, type 0.5 and click \"tip 0.5 g of the solid\".",
+			"why": "Manganese dioxide is a catalyst: with it the chlorate gives up its oxygen at a far lower heat, and it is all still there at the end, so its mass drops out of the differences too.",
+			"checks": [
+				{
+					"text": "manganese dioxide in the crucible",
+					"when": {
+						"item": "crucible",
+						"species": "manganese_dioxide",
+						"above_g": 0.4
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:dioxide",
+						"item:crucible"
+					]
+				},
+				{
+					"type": "0.5"
+				},
+				{
+					"click": "panel:tip:solid"
+				}
+			]
+		},
+		{
+			"title": "Weighed with the catalyst",
+			"text": "Put the lid back on and record what the balance reads: the second weighing.",
+			"checks": [
+				{
+					"text": "the lid on",
+					"when": {
+						"item": "lid",
+						"on": "crucible"
+					}
+				},
+				{
+					"text": "its mass recorded (2)",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_count": 2
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:lid",
+						"item:crucible"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		},
+		{
+			"title": "The lid off again",
+			"text": "Pick up the lid and click a free square of the bench.",
+			"checks": [
+				{
+					"text": "the lid on the bench",
+					"when": {
+						"item": "lid",
+						"place": "bench"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:lid",
+						"square:30,28"
+					]
+				}
+			]
+		},
+		{
+			"title": "About 1.5 g of potassium chlorate",
+			"text": "Pick up the potassium chlorate, right-click the crucible, type 1.5 and click \"tip 1.5 g of the solid\".",
+			"why": "A hand never takes exactly what it aims at: the balance says what you took. Potassium chlorate is a strong oxidiser: never heat it with anything that burns, and wear goggles.",
+			"checks": [
+				{
+					"text": "potassium chlorate in the crucible",
+					"when": {
+						"item": "crucible",
+						"species": "potassium_chlorate",
+						"above_g": 1.2
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:chlorate",
+						"item:crucible"
+					]
+				},
+				{
+					"type": "1.5"
+				},
+				{
+					"click": "panel:tip:solid"
+				}
+			]
+		},
+		{
+			"title": "Weighed with the chlorate",
+			"text": "Put the lid back on and record what the balance reads: the third weighing.",
+			"checks": [
+				{
+					"text": "the lid on",
+					"when": {
+						"item": "lid",
+						"on": "crucible"
+					}
+				},
+				{
+					"text": "its mass recorded (3)",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_count": 3
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:lid",
+						"item:crucible"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		},
+		{
+			"part": "Heating",
+			"title": "Gently, 8 minutes",
+			"text": "Pick up the crucible and click a free square of the bench; pick up the burner and click the crucible to set it under it; open its valve to about a quarter. Click 60x on the clock. Keep it so for 8 minutes of the lab's time.",
+			"why": "Heated gently first, the oxygen leaves slowly and nothing is thrown out of the crucible. The lid stays on, a little ajar (its hole), to keep the powder in and let the gas out.",
+			"checks": [
+				{
+					"text": "the burner under the crucible, a low flame",
+					"when": {
+						"all": [
+							{
+								"item": "burner",
+								"under": "crucible"
+							},
+							{
+								"item": "burner",
+								"valve_at_least": 0.15
+							},
+							{
+								"item": "burner",
+								"valve_at_most": 0.4
+							}
+						]
+					}
+				},
+				{
+					"text": "8 minutes over the flame",
+					"when": {
+						"step_s": 480
+					},
+					"wait": true
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:crucible",
+						"square:26,22"
+					]
+				},
+				{
+					"drag": [
+						"item:burner",
+						"item:crucible"
+					]
+				},
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@0.25"
+				},
+				{
+					"click": "speed:60"
+				}
+			]
+		},
+		{
+			"title": "Strongly, 12 minutes",
+			"text": "Open the valve fully and heat for 12 minutes more.",
+			"why": "2 KClO3 -> 2 KCl + 3 O2: the oxygen leaves as gas and the white potassium chloride stays with the black dioxide.",
+			"checks": [
+				{
+					"text": "the valve fully open",
+					"when": {
+						"all": [
+							{
+								"item": "burner",
+								"under": "crucible"
+							},
+							{
+								"item": "burner",
+								"valve_at_least": 0.9
+							},
+							{
+								"item": "burner",
+								"valve_at_most": 1.0
+							}
+						]
+					}
+				},
+				{
+					"text": "12 minutes over the flame",
+					"when": {
+						"step_s": 720
+					},
+					"wait": true
+				}
+			],
+			"play": [
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@1"
+				}
+			]
+		},
+		{
+			"title": "Off the heat, cold",
+			"text": "Shut the valve, pick up the burner and click a free square away from the crucible, and wait until the crucible reads the room's temperature.",
+			"why": "A warm crucible reads light: the warm air in it and rising round it lifts it. Weigh only what is at the room's temperature.",
+			"checks": [
+				{
+					"text": "the burner closed and away",
+					"when": {
+						"all": [
+							{
+								"item": "burner",
+								"valve_at_most": 0.0
+							},
+							{
+								"item": "burner",
+								"place": "bench"
+							}
+						]
+					}
+				},
+				{
+					"text": "the crucible at the room's temperature",
+					"when": {
+						"item": "crucible",
+						"below_c": 22
+					},
+					"wait": true
+				}
+			],
+			"play": [
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@0"
+				},
+				{
+					"drag": [
+						"item:burner",
+						"square:20,25"
+					]
+				}
+			]
+		},
+		{
+			"part": "To constant mass",
+			"title": "Weighed after the first heating",
+			"text": "Pick up the crucible, lid and all, click the balance and record it: the fourth weighing.",
+			"checks": [
+				{
+					"text": "the crucible on the balance",
+					"when": {
+						"item": "scale",
+						"under": "crucible"
+					}
+				},
+				{
+					"text": "its mass recorded (4)",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_count": 4
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:crucible",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		},
+		{
+			"title": "Heated again, 10 minutes",
+			"text": "Back to the bench, the burner under it, its valve fully open, for 10 minutes.",
+			"why": "Whether all the oxygen has gone is not seen by looking: heat again and weigh again. A mass that no longer falls (within 5 mg) says it is done.",
+			"checks": [
+				{
+					"text": "the burner under the crucible, open",
+					"when": {
+						"all": [
+							{
+								"item": "burner",
+								"under": "crucible"
+							},
+							{
+								"item": "burner",
+								"valve_at_least": 0.9
+							},
+							{
+								"item": "burner",
+								"valve_at_most": 1.0
+							}
+						]
+					}
+				},
+				{
+					"text": "10 minutes over the flame",
+					"when": {
+						"step_s": 600
+					},
+					"wait": true
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:crucible",
+						"square:26,22"
+					]
+				},
+				{
+					"drag": [
+						"item:burner",
+						"item:crucible"
+					]
+				},
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@1"
+				}
+			]
+		},
+		{
+			"title": "Cold again",
+			"text": "Shut the valve, pick up the burner and click a free square away from the crucible, and wait until the crucible is at the room's temperature.",
+			"checks": [
+				{
+					"text": "the burner closed and away",
+					"when": {
+						"all": [
+							{
+								"item": "burner",
+								"valve_at_most": 0.0
+							},
+							{
+								"item": "burner",
+								"place": "bench"
+							}
+						]
+					}
+				},
+				{
+					"text": "the crucible at the room's temperature",
+					"when": {
+						"item": "crucible",
+						"below_c": 22
+					},
+					"wait": true
+				}
+			],
+			"play": [
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@0"
+				},
+				{
+					"drag": [
+						"item:burner",
+						"square:20,25"
+					]
+				}
+			]
+		},
+		{
+			"title": "Weighed after the second heating",
+			"text": "Pick up the crucible, click the balance and record it: the fifth weighing. It should be within 5 mg of the fourth.",
+			"checks": [
+				{
+					"text": "the crucible on the balance",
+					"when": {
+						"item": "scale",
+						"under": "crucible"
+					}
+				},
+				{
+					"text": "its mass recorded (5)",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_count": 5
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:crucible",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		}
+	]
+}
