@@ -125,3 +125,9 @@ The gate held two that question 1427 did not name; the Inbox accepted both (ques
 - `sulfate`, step 22, the same crucible out to cool: 1.15 G, now 1.59 on the runner (1.51 on this Mac). The joint solve is 27 % of it, so Stage 1393 may win back only part.
 - `qualitative`: a sample of 14 steps where 12 were recorded, 92 for 84 in all, its slowest speed 468x for 475x. What holds the steps is the dissolved carbon dioxide of the open acid bottle; that its acid's gas is the reason is a
   reading of that, not traced. Owed by Chem, to be traced in the stage that pays.
+
+## 10. The settlings' corpus (2026-12-25)
+
+The gate of 15:59 found 71 of the 1,534 kept settlings (`native/tests/data/corpus/settled.jsonl`, Stage 149) leaving another state: every one of a play with hydrochloric acid or a chloride, whose acid now has a gas to be in balance with. Each
+line's outcome is made again from the same cell, as Stages 539's, 850's and 1135's were; no cell is changed. 42 move by under a thousand quanta (1e-9 mol). The most are two of `lechatelier`'s, which now hold 8.9 µmol of hydrogen chloride as gas,
+and two all but dry crucibles of `sulfate`'s (3.5 µmol of water). With them the solve agrees with the settling to two quanta in 905 open cells, its floor of 901 as it was.
