@@ -165,6 +165,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1434.8 (2026-12-25, Stage 1371; the thing pointed at told by its label, whatever is chosen)
+
+- `docs/TDD_1371_TOLD_WHATEVER_CHOSEN.md`. Playtest: once a cup had been put down, pointing at another said "Nothing that
+  can be told changed"; now the thing pointed at is told by its label whatever is chosen. No record moves.
+
 ## 0.1434.7 (2026-12-25, Stage 1402; what a secret bench keeps is its own data's)
 
 - `docs/TDD_1402_SECRET_RULES.md`. `limits.secret` may be a rule or a list of rules (items, hides: contents, mass,
