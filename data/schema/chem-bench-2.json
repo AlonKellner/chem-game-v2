@@ -59,6 +59,13 @@
             "$ref": "#/$defs/goal"
           }
         },
+        "spoils": {
+          "description": "(Stage 1209, §13.5) the mistakes that spoil the bench, each with its hint",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/spoil"
+          }
+        },
         "setup": {
           "description": "(Stage 79) commands run once it is set out",
           "type": "array",
@@ -123,7 +130,7 @@
           "description": "(Stage 65) its carbon dioxide, a share of its air by moles (0: none) [ppm]",
           "type": "number",
           "minimum": 0.0,
-          "maximum": 100000.0
+          "maximum": 500000.0
         },
         "humidity_pct": {
           "description": "(Stage 256) its air's water vapour, % of water's saturation at its temperature (45 unless given; 0: dry) [%]",
@@ -1833,6 +1840,46 @@
       ],
       "additionalProperties": false
     },
+    "spoil": {
+      "type": "object",
+      "description": "a spoil",
+      "properties": {
+        "id": {
+          "description": "its name, unique among goals, spoils and items",
+          "type": "string"
+        },
+        "name": {
+          "description": "what the mistake is called, said when it spoils the bench",
+          "type": "string"
+        },
+        "hint": {
+          "description": "the hint offered when it spoils the bench",
+          "type": "string"
+        },
+        "terms": {
+          "description": "one to eight terms, all to be met: then the bench is spoilt",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/goal_s_term"
+          }
+        },
+        "item": {
+          "description": "a vessel of the bench judged where it stands",
+          "type": "string"
+        },
+        "for_s": {
+          "description": "spoilt once its terms have held this long without a break, on the lab's clock [s]",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "hint",
+        "terms"
+      ],
+      "additionalProperties": false
+    },
     "command": {
       "type": "object",
       "description": "a lab command (GAME_SPEC §13), by its do",
@@ -3383,7 +3430,7 @@
               "const": "fill"
             },
             "item": {
-              "description": "(Stage 52) a vessel with a mark",
+              "description": "(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`)",
               "type": "string"
             },
             "from": {
@@ -3393,12 +3440,22 @@
             "at_mm": {
               "description": "(Stage 474) where its tip stands, over the vessel's inside floor: drawn from there by height [mm]",
               "type": "number"
+            },
+            "tap": {
+              "description": "(Stage 1378) a water tap: the vessel under its spout filled from it to `to_ml`, the tap shut as it is reached",
+              "type": "string"
+            },
+            "to_ml": {
+              "description": "(Stage 1378) the volume the vessel under the tap is filled to [mL]",
+              "type": "number"
+            },
+            "rate": {
+              "description": "(Stage 1378) how far the tap opens at most, a share of full (1, 100 mL a second)",
+              "type": "number"
             }
           },
           "required": [
-            "do",
-            "item",
-            "from"
+            "do"
           ],
           "additionalProperties": false
         },

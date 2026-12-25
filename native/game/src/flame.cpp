@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <regex>
 
 namespace lab::flame {
 
@@ -63,6 +64,14 @@ struct Data {
 	Bunsen meker; // (Stage 595)
 	Safety safety; // (Stage 608)
 	std::map<std::string, Spirit> spirits; // (Stage 587) the spirit burner's other fuels
+	// (Stage 770) the measured limits the critical flame temperature is taken from: carbon dioxide's share at each, and
+	// each fuel (a species of the table's, or its own formula and enthalpy of formation)
+	struct Limit {
+		std::string species;
+		Fuel own;
+		double co2 = 0.0;
+	};
+	std::vector<Limit> limits;
 };
 
 // (Stage 1195) what of a line's light leaves a flame whose atoms take it back, at its optical depth `tau` at its centre
@@ -418,8 +427,28 @@ const Data &data() {
 			o.spirit.match_w = s.at("match_w").get<double>();
 			o.spirit.match_s = s.at("match_s").get<double>();
 			o.spirit.wick_mm = s.at("wick_mm").get<double>(); // (Stage 587)
+			o.spirit.outside_diameter = s.at("outside_mm").at("diameter").get<double>() * 1e-3; // (Stage 783)
+			o.spirit.outside_height = s.at("outside_mm").at("height").get<double>() * 1e-3;
 			o.spirit.wick_least_mm = s.at("wick_least_mm").get<double>();
 			o.spirit.wick_most_mm = s.at("wick_most_mm").get<double>();
+			if (s.contains("extinction")) { // (Stage 770)
+				for (const auto &[name, f] : s.at("extinction").at("limits").items()) {
+					Data::Limit l;
+					l.co2 = f.at("co2").get<double>();
+					if (f.contains("formula")) {
+						const std::string formula = f.at("formula").get<std::string>();
+						const std::regex atom("([A-Z][a-z]?)([0-9]*)");
+						for (auto it = std::sregex_iterator(formula.begin(), formula.end(), atom); it != std::sregex_iterator(); ++it) {
+							const double n = (*it)[2].length() > 0 ? std::stod((*it)[2].str()) : 1.0;
+							(*it)[1] == "C" ? l.own.c += n : (*it)[1] == "H" ? l.own.h += n : (*it)[1] == "O" ? l.own.o += n : 0.0;
+						}
+						l.own.hf = f.at("hf_kj").get<double>() * 1e3;
+					} else {
+						l.species = name;
+					}
+					o.limits.push_back(l);
+				}
+			}
 			if (s.contains("fuels")) { // (Stage 587) each other fuel's own; the rest its make's
 				for (const auto &[name, f] : s.at("fuels").items()) {
 					if (!f.is_object()) {
@@ -770,6 +799,92 @@ const Spirit *spirit_of(const std::string &fuel) {
 	}
 	const auto found = data().spirits.find(fuel);
 	return found != data().spirits.end() ? &found->second : nullptr;
+}
+
+// (Stage 770, GAME_SPEC §7 A flame put out)
+bool fuel_of(const chem::SpeciesTable &table, chem::SpeciesId id, Fuel &out) {
+	if (!table.has(id) || !table.species(id).has_thermo) {
+		return false;
+	}
+	const chem::SpeciesDef &d = table.species(id);
+	const std::string formula(d.formula);
+	Fuel f;
+	const std::regex atom("([A-Z][a-z]?)([0-9]*)");
+	for (auto it = std::sregex_iterator(formula.begin(), formula.end(), atom); it != std::sregex_iterator(); ++it) {
+		const double n = (*it)[2].length() > 0 ? std::stod((*it)[2].str()) : 1.0;
+		if ((*it)[1] == "C") {
+			f.c += n;
+		} else if ((*it)[1] == "H") {
+			f.h += n;
+		} else if ((*it)[1] == "O") {
+			f.o += n;
+		} else {
+			return false;
+		}
+	}
+	if (!(f.oxygen() > 0.0)) {
+		return false;
+	}
+	f.hf = d.hf; // (a gas's; a liquid's own vapour is the table's gas of the same formula: the caller names it)
+	out = f;
+	return true;
+}
+
+double adiabatic_k(const chem::SpeciesTable &table, const Fuel &fuel, const std::vector<double> &x, double kelvin) {
+	const chem::SpeciesDef &co2 = table.species(chem::builtin::carbon_dioxide), &steam = table.species(chem::builtin::steam);
+	const size_t o2 = static_cast<size_t>(chem::builtin::oxygen.index);
+	if (o2 >= x.size() || !(x[o2] > 0.0) || !(fuel.oxygen() > 0.0)) {
+		return 0.0;
+	}
+	const double drawn = fuel.oxygen() / x[o2]; // mol of the gas a mole of the fuel draws
+	// what is heated: what it makes, and the gas's others (its oxygen burnt)
+	double heated = fuel.c * co2.cp + 0.5 * fuel.h * steam.cp;
+	for (size_t s = 0; s < x.size(); ++s) {
+		if (s != o2 && x[s] > 0.0) {
+			heated += drawn * x[s] * table.species(chem::SpeciesId{ static_cast<int32_t>(s) }).cp;
+		}
+	}
+	const double released = fuel.hf - fuel.c * co2.hf - 0.5 * fuel.h * steam.hf; // J a mole of it (oxygen's none)
+	return heated > 0.0 ? kelvin + released / heated : 0.0;
+}
+
+std::vector<double> air_with_co2(const chem::SpeciesTable &table, double co2) {
+	std::vector<double> x(static_cast<size_t>(table.species_count()), 0.0);
+	x[static_cast<size_t>(chem::builtin::nitrogen.index)] = 0.79 * (1.0 - co2);
+	x[static_cast<size_t>(chem::builtin::oxygen.index)] = 0.21 * (1.0 - co2);
+	x[static_cast<size_t>(chem::builtin::carbon_dioxide.index)] += co2;
+	return x;
+}
+
+double critical_k(const chem::SpeciesTable &table) {
+	double sum = 0.0;
+	int n = 0;
+	for (const Data::Limit &l : data().limits) {
+		Fuel f = l.own;
+		if (!l.species.empty() && !fuel_of(table, table.find(l.species), f)) {
+			continue;
+		}
+		sum += adiabatic_k(table, f, air_with_co2(table, l.co2), 298.15);
+		++n;
+	}
+	return n > 0 ? sum / n : 0.0;
+}
+
+double co2_limit(const chem::SpeciesTable &table, const Fuel &fuel) {
+	const double critical = critical_k(table);
+	const auto t = [&](double co2) { return adiabatic_k(table, fuel, air_with_co2(table, co2), 298.15); };
+	if (!(t(0.0) > critical)) {
+		return 0.0;
+	}
+	if (t(0.999) > critical) {
+		return 1.0;
+	}
+	double lo = 0.0, hi = 0.999;
+	for (int i = 0; i < 60; ++i) {
+		const double mid = 0.5 * (lo + hi);
+		(t(mid) > critical ? lo : hi) = mid;
+	}
+	return 0.5 * (lo + hi);
 }
 
 double wick_share(const Spirit &s, double mm) {

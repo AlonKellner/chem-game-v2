@@ -4,6 +4,9 @@
 
 #include "lab/sound.hpp"
 #include "lab/flame_field.hpp"
+#include "lab/shimmer.hpp"
+#include "lab/gas_share.hpp"
+#include "lab/smell.hpp"
 #include "lab/knobs.hpp"
 #include "lab/drops.hpp"
 #include "lab/drop_plume.hpp"
@@ -593,6 +596,17 @@ struct Ui::Impl {
 	static Rect mini_box() { return Rect{ mini_card().x + 140, mini_card().y + 196, 30, 30 }; }
 	bool mini_press(float x, float y, bool pressed);
 	void paint_minimised();
+	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench") a declared mistake met: its card, the mistake named and its hint, and
+	// "start again" (the bench fresh, as the clock's reset opens it) or "go on" (the card away, the bench as it is); the
+	// spoils told (gone on from), the press that answered it
+	std::set<std::string> spoils_told;
+	bool spoil_release = false;
+	static Rect spoil_card() { return Rect{ 560, 340, 800, 330 }; }
+	static Rect spoil_button(bool again) { return Rect{ spoil_card().x + (again ? 140.0f : 420.0f), spoil_card().y + 250, 240, 50 }; }
+	const Goal *spoil_shown() const;
+	bool spoil_press(float x, float y, bool pressed);
+	void paint_spoilt();
+	void reset_bench(); // (the clock's reset, Stage 148; Stage 1209: a spoilt bench's fresh start)
 	// (Stage 1240, §13.25) the text in runs Ui::show_text shows, as laid out; painted over everything but the focus
 	struct ShownText {
 		std::vector<typeset::Run> runs;
@@ -1348,8 +1362,16 @@ struct Ui::Impl {
 		bool moving = false;
 		cloud::Settle settle; // (Stage 664) the source as it is drawn, and the view's ticks it was last asked at
 		int64_t at = -1;
+		cloud::Source shown; // (Stage 706) that source, as this frame draws it (its vessel's shimmer reads its gases)
+		shimmer::Pool pool; // (Stage 721) its heavy gas's layer over the bench, and the view's ticks it was last stepped at
+		int64_t pool_at = -1;
+		std::vector<std::pair<int32_t, double>> pool_excess; // (Stage 813) what its pool holds over the room's, as it landed
 	};
 	std::map<std::string, CloudField> cloud_fields;
+	// (Stage 813, T-SMELL-6) each open mouth as the plumes' reader takes it (lab/gas_share.hpp), as the last frame placed
+	// it, and the screen's pixels a metre there
+	std::vector<gas_share::Emitter> gas_emitters;
+	float gas_px_m = 0.0f;
 	std::map<std::string, OpticsPrint> prints; // (Stage 345) each vessel's print as the pass is given it (its body's own)
 	// (Stage 902) when the screen first showed each vessel's crack (its clock, s; one made before its first look, long
 	// before), and whether it has looked yet
@@ -2205,8 +2227,8 @@ struct Ui::Impl {
 	bool label_press(float x, float y); // the screen's point: a press on a label or its ring, true where it was one
 	void label_leave(float x, float y); // the pointer out of both: closed
 	void paint_label_ring();
-	std::string held_words(const ItemView &v, bool grams) const; // what a vessel holds, as the readout tells it
-	static std::vector<std::string> held_lines(const ItemView &v);
+	std::string held_words(const std::vector<SubstanceView> &contents, bool grams) const; // as the readout tells contents
+	static std::vector<std::string> held_lines(const std::vector<SubstanceView> &contents);
 	std::vector<int> focus_chosen() const; // the chosen that are outlined: not what is in hand, nor what the panel pours
 	void focus_follow(); // the chosen as they are now, and when they changed
 	void paint_focus_outline();
@@ -2700,9 +2722,15 @@ struct Ui::Impl {
 	float screen_px = 0.0f, screen_py = 0.0f; // (Stage 779) the pointer on the screen, unzoomed: where the cards are
 	bool details_by_right = false; // (Stage 1028) the details opened by the right button on an item, held until visited
 	float right_x = -1.0f, right_y = -1.0f; // (Stage 1191) where the right button opened them: the pointer there has not yet gone to them
+	// (Stage 1363, Playtest: "Not now" said the whole step with its crucible already weighed, and a player weighed it again
+	// until they gave up) what the step asks still, said by every refusal: its text without the parts done (§13.2)
+	std::string asks_still() const {
+		const TutorialView &t = tutorial->view();
+		return t.left == t.text ? "The tutorial asks: " + t.text : "Still to do: " + t.left;
+	}
 	bool not_now() {
 		const TutorialView &t = tutorial->view();
-		message = tutorial->waiting() ? "Not now: wait for the lab (" + t.title + ")" : "Not now. The tutorial asks: " + t.text;
+		message = tutorial->waiting() ? "Not now: wait for the lab (" + t.title + ")" : "Not now. " + asks_still();
 		if (carrying && drag >= 0 && drag < static_cast<int>(view.items.size()) && view.items[static_cast<size_t>(drag)].kind == "burner") {
 			message += " " + HEAT_HOW; // (Stage 1028, Playtest: a burner set on the square under a crucible)
 		}
@@ -2715,7 +2743,7 @@ struct Ui::Impl {
 	// a step asked to be set on a free square, set on one something stands on: what stands there, and the step's ask
 	bool not_free(int target) {
 		const std::string there = target < static_cast<int>(view.items.size()) ? "\"" + id(target) + "\" stands there" : "something stands there";
-		message = there + ": set it on a free square. The tutorial asks: " + tutorial->view().text;
+		message = there + ": set it on a free square. " + asks_still();
 		return false;
 	}
 	bool allowed_click(const std::string &what) { return !guided() || asks_click(what) || (frees(what) && may_clear()) || not_now(); }
@@ -3148,6 +3176,9 @@ struct Ui::Impl {
 	bool could_join() const;
 	// a vessel that could stand in the other: glassware both, the other the larger
 	bool could_stand() const;
+	// (Stage 738) whether the pair has a chip at all (lab::actions)
+	bool offers_chips(int carried, int target) const;
+	bool taken_off(int index); // (Stage 783)
 	// the solids of the vessel being emptied, each with its button; by instruments (Stage 50) one button for them all,
 	// "solid", which names none of them
 	std::vector<std::pair<std::string, Rect>> tip_buttons() const;
