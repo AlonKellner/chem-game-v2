@@ -14,6 +14,14 @@ Na 22.990 (Stage 43, the same table); Cl 35.45, K 39.098, P 30.974, Br 79.904 (S
 Check: each molar mass the build derives is these summed by the formula (water 18.015, the
 pentahydrate 249.677): `sources: molar masses are IUPAC's atomic weights`.
 
+**Atomic numbers** (`data/elements.json`, `z`; Stage 1254, the element's hover card, GAME_SPEC §13.26): each element's
+atomic number and its name as the IUPAC Periodic Table of the Elements (dated 4 May 2022,
+iupac.org/what-we-do/periodic-table-of-elements/) gives them, the same as the standard atomic weights' own table (Prohaska
+et al. 2022, *Pure Appl. Chem.* 94, 573, Table 1): H 1, He 2, Li 3, C 6, N 7, O 8, Na 11, Mg 12, Al 13, Si 14, P 15, S 16,
+Cl 17, K 19, Ca 20, Cr 24, Mn 25, Fe 26, Co 27, Ni 28, Cu 29, Zn 30, Br 35, Sr 38, Ag 47, I 53, Cs 55, Ba 56, Hg 80,
+Pb 82; the names in IUPAC's spelling (aluminium, caesium, sulfur). Check: `sources: atomic numbers are IUPAC's periodic
+table's (Stage 1254)`, each element's number written out in the test against the file.
+
 **Every number in `data/` has an entry in `data/sources.json`** saying whether it is measured
 (with the tests that hold it to its source and the phrases of its row here), calibrated (why, and
 its row here) or a choice of the game's design; `tools/check_sources.py` (the ctest entries
@@ -960,6 +968,17 @@ how long a liquid left alone keeps turning, 1.5 s.
 The work the turning dissipates is the game's (above: 0.01 W while it turns, its energy decaying over 1.5 s
 after); the mixing reads that dissipation, so a column mixes as the turning builds and dies away.
 
+## Boiling and heating mix a layered column (Stage 1192)
+
+| What | Value | Source | Held by |
+|---|---|---|---|
+| Gas rising through a liquid layer: its work on the layer | `rho g V h` a layer it rises through, V its volume there (`R T / P` a mole), h the layer's height; 0.2 of it raises the column's potential energy (Linden 1979, as a stirrer's: above, Stage 49) | W.-D. Deckwer, 1992, *Bubble Column Reactors* (Wiley): the power input of a bubble column, `P / V_L = rho_L g u_G` (u_G the gas's superficial velocity), the gas's buoyant work on the liquid it rises through (a statement of energy, as later reviews give it; the book not read). Confidence: the work exact (an energy balance); the share that mixes Linden's, ± 25 % | `column: gas rising through a layered column stirs it as a stirrer's work, Linden's 0.2 of rho g V h in each layer it rises through`: 1 mL of nitrogen through 60 mL of water over 80 mL of copper sulfate, within 10 % |
+| A layer heated from below entraining the layer over it across their density step | `w_e / w* = A / Ri*`, A = 0.25 (`PENETRATIVE_ENTRAINMENT`, `native/core/src/strata.cpp`); `w* = (B h)^(1/3)`, `B = g alpha F / (rho c_p)`, `Ri* = g' h / w*^2`: the column's potential energy rises by `A / 2 g alpha Q h / c_p` a second (`penetrative_power`) | J. W. Deardorff, G. E. Willis and B. H. Stockton, 1980, "Laboratory studies of the entrainment zone of a convectively mixed layer", *J. Fluid Mech.* 100, 41–64: "For typical Ri* values occurring in the atmosphere, the dimensionless entrainment rate is found to be given satisfactorily by 0·25 (Ri*)^-1, although an (Ri*)^(-3/2) dependence cannot be ruled out by the present data" (the abstract, read 2026-12-24; the full text not read, so the range of Ri* it spans is not known here); a two-layer set-up, a mixed layer under a buoyancy step (as later authors describe it). The ratio of the interface's buoyancy flux to the floor's, the same A, is about 0.2 in the atmosphere (Ball 1960; Tennekes 1973; as reviews report them). Confidence: low for a beaker: H. Jonker's review (2008) reports saline two-layer tanks giving A near 0.02, a tenth of this, and the law's range in Ri* is not known; a heated layer's entrainment here may be some ten times too fast. Boiling's bubbles, a hundred thousand times stronger in the user's beaker, mix it first | `measured: a layer heated from below entrains the layer over it at Deardorff, Willis and Stockton's w_e / w* = 0.25 / Ri*`: `penetrative_power` against the law's own form for three heights, three fluxes and two steps, to 1e-12 |
+
+Neither acts on a column that is neither heated nor bubbling: a cold column's layers stay as diffusion leaves them. The
+entrainment acts in a uniform field only (the law's tank; a spun tube's gradient stands unstirred), and raises no more than
+the heat through the layer can pay for, `q (1 - T / T_other)` a link (Carnot).
+
 ## A pour's stream: a jet's entrainment and how far it plunges (Stage 51)
 
 | What | Value | Source | Held by |
@@ -1854,12 +1873,12 @@ burner's temperature, its molecules' bands Meyerriecks and Kosanke's`.
   J. Pyrotechnics 18 (2003), Table 2: CaOH, SrOH, BaOH and CuOH, each band's peak and relative intensity (salt
   solutions in a propane flame); the peaks CaOH 625, SrOH 682, BaOH 513, CuOH 546 nm. Each band drawn as a Gaussian of
   4 nm FWHM (their spectra's widths).
-- **Calibrated** (not measured, to how a flame test looks): the light of a mole in the flame (`per_mol`: a fresh drop
-  of 0.1 M, about 2 µmol, far outshines the burner's own blue, as a sodium flame does), each molecule's bands' light against
+- **Calibrated** (not measured, to how a flame test looks): the light of a mole in the flame (`per_mol`, gone in Stage
+  1222: Planck's law times each line's width, "A salt flame's brightness (Stage 1222)"), each molecule's bands' light against
   sodium's atoms at the burner's 2200 K (Ca 0.56, Ba 4.3: 0.9 and 0.8 of their elements' light there; Sr 6.2, 0.97 of it, its atoms mostly
   bound as SrOH, its 460.7 nm line a trace and its flame crimson;
   Cu 0.5, its atoms barely excited at 2200 K, its green its CuOH's: their flames are their monohydroxides' colours,
-  Gaydon's and Meyerriecks and Kosanke's), at another temperature by Boltzmann's factor for each band's photon, a loop's drop (0.02 mL) and its metal's life in the flame (a 1/e time of 3 s).
+  Gaydon's and Meyerriecks and Kosanke's), at another temperature by Boltzmann's factor for each band's photon, a loop's drop (0.02 mL; Stage 1222: 0.01 mL, measured) and its metal's life in the flame (a 1/e time of 3 s; Stage 1222: an estimate).
 
 ## Filter crucible and drying oven (Stage 85)
 
@@ -3038,7 +3057,7 @@ line beside its red gives Meyerriecks and Kosanke's lilac, and copper chloride's
   Confidence: high.
 - **Its light beside the hydroxide's (measured, read off a figure)**: their Fig. 17, copper(II) chloride in water: its 436
   nm band a quarter (0.2 to 0.3) of the hydroxide's at 546, so 0.46 of its light in all. Its strength is not printed; taken
-  as their copper nitrate's, 0.2 M, so 8 umol of chloride in a loop's drop. In proportion to the chloride, the metal's light
+  as their copper nitrate's, 0.2 M, so 8 umol of chloride in a loop's drop (Stage 1222: 4 umol in a loop's 10 uL). In proportion to the chloride, the metal's light
   in all held. Confidence: low.
 - **Calibrated**: each emitter's `scale`, so that its luminance is that of the emitter before it.
 
@@ -6185,10 +6204,38 @@ middle, which he leaves unnamed, the game calls white.
 1152)`): Table 1's nineteen centre wavelengths, each as a light of that wavelength (its complement's mixture for the
 purples).
 
+## What a gas does to the person at the bench (Stage 1220)
+
+GAME_SPEC §13.24. Read 2026-12-24. `data/breath.json`; `lab::breath`.
+
+NIOSH, *Pocket Guide to Chemical Hazards* (a US government work; each page reviewed 30 October 2019), **read** at
+`https://www.cdc.gov/niosh/npg/` for the four gases the lab makes that NIOSH gives limits for. Each page prints its
+"NIOSH REL" and "IDLH" lines, copied here as printed:
+
+| Gas | CAS | NIOSH REL | IDLH | Page |
+|---|---|---|---|---|
+| Ammonia | 7664-41-7 | `TWA 25 ppm (18 mg/m3) ST 35 ppm (27 mg/m3)` | `300 ppm` | `npgd0028.html` |
+| Chlorine | 7782-50-5 | `C 0.5 ppm (1.45 mg/m3) [15-minute]` | `10 ppm` | `npgd0115.html` |
+| Sulfur dioxide | 7446-09-5 | `TWA 2 ppm (5 mg/m3) ST 5 ppm (13 mg/m3)` | `100 ppm` | `npgd0575.html` |
+| Bromine | 7726-95-6 | `TWA 0.1 ppm (0.7 mg/m3) ST 0.3 ppm (2 mg/m3)` | `3 ppm` | `npgd0064.html` |
+
+The REL's long-term value (TWA) is `rel_ppm` and its short-term value (ST) `stel_ppm`. **The game's choice**: chlorine
+is given a fifteen-minute ceiling and no mean of its own, so that ceiling stands as both its limits, which is what a
+ceiling says: it is never to be passed. The IDLH is `idlh_ppm`.
+
+**Gases without limits here harm nothing**, and are said so on the bench. The lab's other gases (the burner's exhaust,
+carbon dioxide, the room's own air) wait for the room's ventilation (the fume hood's stage): a room that never changes
+its air would fail a long burn that a real room clears.
+
+**Held to the source's own numbers** (`measured: NIOSH's limits for the gases the lab makes, as its Pocket Guide prints
+them (Stage 1220)`): each gas's three values, and that a ceiling's gas has one value for both limits.
+
+**The lungs' bar** (`dose`) is the game's own law, no source: over a gas's short-term limit the bar falls by how far
+over it is as a share of the way to the IDLH, so air at the IDLH empties it in `empty_s` (30 s); under the long-term
+limit it fills again over `recover_s` (600 s); between them it stands. Gases add, as a mixture's exposures do (the
+additive rule). `warn_share` and `danger_share` are where the bench says so.
 ## Salt flames held to their spectra (Stage 1195)
-
 GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flame.json` "bands", "model"; `lab::flame`.
-
 - **Meyerriecks and Kosanke**, "Color values and spectra of the principal emitters in colored flames", J. Pyrotechnics
   18 (2003) 1–22, `https://www.jpyro.co.uk/wp-content/uploads/j18_1_fglk1.pdf` [@meyerriecks2003color], **read in full**
   (Stage 82's source). A propane and air flame of an atomic-absorption burner, about 1900 C; solutions (Table 1: NaOH,
@@ -6207,7 +6254,8 @@ GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flam
   within 0.02 in u'v' (CaOH 0.023, known wrong); drawn as Stage 82's 4 nm Gaussians at the peaks it gave CaOH 0.075 and
   CuOH 0.044 off. Gate: `measured: each molecule's bands, read as its spectrum at its peaks, have the colour Meyerriecks
   and Kosanke measured of it (Stage 1195)`.
-- **Lines taken back** (measured, `taken_back`, Stage 498's `let_out` made general): a line's light leaving the flame is
+- **Lines taken back** (measured, `taken_back`, Stage 498's `let_out` made general; Stage 1222: its fit is gone, the
+  depth is a photometer's feed through the bore, "A salt flame's brightness (Stage 1222)"): a line's light leaving the flame is
   its thin light times W(τ)/τ, a Doppler line's curve of growth; τ at its centre in proportion to the atoms in the flame,
   g_k A_ki λ³ exp(−hc E_i/kT) √(M/T) over the ground level's g; its one scale set so that potassium's two pairs
   together are Table 3's (0.676, 0.238) with a loop's drop of 0.1 M in the flame (τ of 766.5 nm about 11). It then
@@ -6227,6 +6275,32 @@ GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flam
 - **Photographs** (not a gate): Wikimedia Commons' flame tests measured by the inbox
   (`~/Library/Caches/chem-game-v2/evidence/flame-colours-2026-12-24/photo_stats.json`, each with its licence): cameras'
   sRGB, uncalibrated and clipped; they scatter more than any limit here (barium from blue to yellow), so compared only.
+## A salt flame's brightness (Stage 1222)
+GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1222_FLAME_SHAPE.md`). `data/flame.json` "model"; `lab::flame`.
+- **No factor set by eye**: a line's light where the flame's mantle is thickest is Planck's law at the flame's temperature
+  times its equivalent width (a Voigt line's curve of growth), against the room's white (D65 at 100 cd/m²). Stage 82's
+  `per_mol` (1.2e8, set to how a flame test looks) is gone. Gate: `brightness: a flame's lines are Planck's law at its
+  temperature times each line's equivalent width, against the room's white (Stage 1222)`.
+- **The depth from the flame as it is fed** (request 1217, the user's (1)): the feed below, all free and neutral at the
+  burner's 2200 K, through the bench burner's 13 mm bore: 3.5e14 atoms/cm² for a loop's drop of 0.1 M. Stage 1195's
+  depth, fitted to potassium's measured colour (1.3e12, 0.0037 of it), is gone: no salt's colour sets a scale.
+- **Voigt wings** (measured, `damping`): van Trigt, Hollander and Alkemade, "Determination of the a'-parameter of
+  resonance lines in flames", JQSRT 5 (1965) 813–833 [@vantrigt1965damping], **read** (the scanned full text, Utrecht's
+  repository): a' = √ln2 times the Lorentz over the Doppler full widths (the standard a). Table 2, p. 827: sodium 0.41
+  ± 0.02 (air-acetylene, 2389 K; 0.38 in CO-air at 2200 K), potassium 0.78 ± 0.04 and lithium 0.29 ± 0.02 (CO-air,
+  1964 K); a' as T to the −1.1 to −1.3 (p. 829; −1.2 taken). Every line of an element takes its resonance line's;
+  calcium, strontium, barium and copper take sodium's (none measured; `data/simplifications.json`). Hofmann and Kohn's
+  and Behmenburg's cross sections (quoted in their Table 3) are about twice theirs: an open factor of 2.
+- **A loop's drop** (measured, `drop_ml` 0.01): a calibrated loop delivers 0.01 mL (Albers and Fletcher, J. Clin.
+  Microbiol. 18 (1983) 40–42 [@albers1983loop], the abstract). Stage 82's 0.02 mL was set by eye.
+- **A photometer's feed** (measured, `feed`): Jenway's PFP7 manual, p. 7 [@jenway2011pfp7] (the full text, its copy of
+  2011-10-05): sample uptake 2 to 6 mL/min (4 taken), air 6 L/min; Harvey, Analytical Chemistry 2.1, §10.4
+  [@harvey2016analytical]: as much as 95 % of a nebulised solution never reaches the flame (0.05 taken). Gate:
+  `measured: a loop carries 10 uL of its solution; a line's depth is a photometer's feed through the bench burner's
+  bore, its damping van Trigt's (Stage 1222)`.
+- **Estimated**: how long a loop's metal lasts in the flame (`fade_s`, a 1/e time of 3 s). No measurement found
+  (`data/simplifications.json` `flame_loop_feed`). The plain flame's own brightness stays calibrated: no absolute
+  luminance of a Bunsen flame was found (leads: DTIC AD0707720; Kathrotia et al., Appl. Phys. B 2012).
 ## The screen's font (Stage 1240)
 GAME_SPEC §13.25. Read 2026-12-24. `data/fonts/` (the font files and `OFL.txt`), `data/font_metrics.json`;
 `lab::typeset::width` (`lab/text_metrics.hpp`).
@@ -6242,3 +6316,33 @@ blocks the face holds, and its .notdef's (1229: what a character it lacks, the a
 ctest `font_metrics_source` holds the file to the fonts (their SHA-256 too); `font_metrics_source_self_test` proves the
 check fires. **Held to the host** (`engines/godot/tests/test_text_widths.gd`): the native widths of sample lines in each
 face and size are Godot's `get_string_size` within a pixel, as the host draws them (kerning off).
+
+## The compendium's labels (Stage 1277)
+
+GAME_SPEC §13.27. Read 2026-12-24. `data/labels.json`; `lab::compendium::labels_of` (`lab/compendium.hpp`). No number:
+each label is a rule over facts `data/species.json` already holds with their sources (a species' phase, charge, atoms,
+ions and basis), never a label written against a substance; a label whose rule cannot be stated from them is left off.
+
+- **acid, base**: the Gold Book's *Brønsted acid* (a hydron donor, doi 10.1351/goldbook.B00744) and *Brønsted base* (a
+  hydron acceptor, 10.1351/goldbook.B00745), found by their *conjugate acid–base pair* in the table: a dissolved species
+  is an acid where another (or water, the solvent the bases are written over) has its basis less one or more hydrogen
+  ions, a base where another has it with more. A retired formula unit (Stage 63: its ions together, no one entity) is
+  labelled by its partners and is no partner itself. IUPAC, *Compendium of Chemical Terminology*, 5th ed., online
+  version 5.0.0, 2025, doi 10.1351/goldbook [@iupac2025goldbook]. *ion, cation, anion* (a charge, its sign) and *element*
+  (one element, no charge) are the Gold Book's terms.
+- **salt, hydroxide, oxide, hydrate** and the collective names **alkali metal, alkaline earth metal, halogen, noble gas**:
+  IUPAC, *Nomenclature of Inorganic Chemistry: IUPAC Recommendations 2005* (the Red Book), N. G. Connelly, T. Damhus,
+  R. M. Hartshorn, A. T. Hutton (eds.), RSC Publishing, 2005, ISBN 0-85404-438-8 [@connelly2005red]. A salt: a neutral
+  compound of the table's own cation and anion particles (no hydrogen ion, no hydroxide), a dissolved one by its ions, a
+  solid by its formula less its water of hydration (one or two kinds of cation, one of anion, their charges cancelling);
+  a hydroxide the same with hydroxide ions alone; an oxide a binary compound of oxygen and one element other than
+  hydrogen; a hydrate a compound written with its water after a centred dot (the Red Book's addition compounds). The
+  collective names' elements as IR-3.5 lists them: alkali metals Li, Na, K, Rb, Cs, Fr; alkaline earth metals Be, Mg,
+  Ca, Sr, Ba, Ra; halogens F, Cl, Br, I, At; noble gases He, Ne, Ar, Kr, Xe, Rn.
+- **Left off**: *metal* (which elements are metals is no fact of the tables; the collective names cover two groups of
+  them, not copper or zinc) and *organic* (a C–H bond is a structure's, and only 21 species have one, SMILES: row e's
+  structures will let it be stated).
+
+Check: `compendium: the labels' gate: every substance's labels follow from the rules read again from data/species.json,
+...` (the formula's rules read again from the file; every substance of a puzzle's or an experiment's bench labelled, but a
+listed few) and LB1's self-test `compendium: LB1 fires on a label no rule gives ...`.

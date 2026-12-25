@@ -1,0 +1,137 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 62 (Stage 1313; PUZZLE_WALKTHROUGHS.md, iteration 3): the copper out of a grey dust. 0.5 g of iron dust and 0.5 g of copper dust, mixed, both 30 um (4.5 and 3.9 million grains); 50 mL of water; 50 mL of 1 M hydrochloric acid; a burner; a funnel with paper over a flask: hot acid takes the iron in minutes, cold acid in hours, copper never (the rate is mild steel's in 1 M HCl, Diki et al. 2021, Stage 92).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "dust",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				6,
+				22
+			],
+			"label": "grey dust",
+			"contents": {
+				"iron": {
+					"g": 0.5,
+					"particles": 4500000
+				},
+				"copper": {
+					"g": 0.5,
+					"particles": 3900000
+				}
+			}
+		},
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				12,
+				23
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 50
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				15,
+				23
+			],
+			"label": "hydrochloric acid",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.05
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				24,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				24,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				32,
+				22
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "copper",
+			"name": "the copper, clean",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.48
+				},
+				{
+					"quantity": {
+						"what": "iron",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.005
+				}
+			]
+		}
+	]
+}
