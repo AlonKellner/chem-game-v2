@@ -569,7 +569,9 @@ pile, clean.
 *Acid is used up by what it eats. Spend it on purpose, and it is harmless.*
 
 **Run:** only written as a whole. Its parts were run: 3 g of chalk in 20 mL of acid leaves 2.0 g at pH 6.1, and a crumb in that liquid lies
-whole (`a22`).
+whole (`a22`). Built and run (Flow's Stage 1335, 2026-12-25; 30 mL of 0.6 M acid, 18 mmol): poured straight on
+the second pile, 0.10 g of its chalk is left. Spent on the first pile, the acid ends at pH 6.06 with 0.10 g of chalk left there; poured
+off onto the second pile, stirred and poured off: 1.00 g of chalk, no salt.
 
 ### 34. Count the acid (R) (the user's 25)
 **Asked:** dissolve both piles. *Bench: 1 g of chalk under 30 mL of water; 1 g of chalk under 170 mL of water; one cup of 3 mL of acid and one
@@ -679,7 +681,9 @@ four cups, eight test tubes, crumbs of chalk, a dish, a burner. No dye.*
 different, so it cannot be told by how full it is. The salt water is thin enough that its weight for its size does not give it away
 (19's road).
 
-**Run:** only written as a whole. Its parts were run in 27, 37 and 38.
+**Run:** only written as a whole. Its parts were run in 27, 37 and 38. Built and run (Flow's Stage 1335, 2026-12-25; 1 M acid 25 g, 1 M caustic soda 35 g, 0.5 M salt
+water 30 g, water 20 g; eight tubes, three spare): 3 mL of each with a 20 mg crumb of chalk, only the acid fizzes; 3 mL of each other
+cup with 2 mL of the acid and a crumb, the soda lies still and the other two fizz; 2 mL of the salt water boiled dry leaves a crust.
 
 ### 42. Clean up the spill (S)
 **Asked:** the sand clean and dry, and the spilled acid made into salt you can hand in. *Bench: 20 g of sand that acid was spilled on, a jar of
@@ -737,7 +741,9 @@ lives.
 yellow: the drop was used up.
 *What a test cannot see, you can make it see.*
 
-**Run:** only written. One drop must be enough to turn water blue and far too little for the acid; the amounts are to be set on the engine.
+**Run:** only written. One drop must be enough to turn water blue and far too little for the acid; the amounts are to be set on the engine. Built and run (Flow's Stage 1335, 2026-12-25; 0.01 M acid, the first dye 0.5 mL in each 3 mL tube):
+the dye alone, water 0.5 % blue and acid 0.0003 %, all four yellow; a 0.05 mL drop of 0.1 M soda (5 µmol) turns water 99.98 % blue at
+pH 11.2, and the acid stays yellow at pH 2.2. One drop is enough.
 
 ### 46. Ten times thinner (I) (the user's 34: dilution)
 **Asked:** a cup of acid of pH 2. *Bench: 50 mL of acid at pH 1; a jug of water; a measuring glass; cups of 100 mL.*
@@ -763,17 +769,24 @@ is 1 mL.*
 of water; a measuring glass; cups of 100 mL.*
 **First:** caustic soda, a little at a time. Yellow, yellow, blue. The smallest pour the hand can make is already far too much.
 **Then:** the drop is too strong, not too big. Make each drop weaker. 47 made something a thousand times thinner in steps.
-**Solved:** thin the caustic soda ten thousand times, in two steps of a hundred. Pour that slowly: yellow, yellow-green, green. Stop. There is
-now room for about 0.7 mL either way, enough for a held pour.
+**Solved:** thin the caustic soda ten thousand times, in two steps of a hundred. Pour that slowly: yellow, yellow-green, green. Stop.
 *When the step is too coarse, thin what you pour.*
 
 **Why the old 32 worked, and why it is gone** (the user's question). In iteration 2, chalk added to the acid until it stopped left the water at
 pH 6.1. That lies inside this dye's green band, 6.0 to 7.6. It is real chemistry, but it is a coincidence of this acid and this dye: a player
 could not have reasoned it out. This puzzle replaces it with a road the player can reason through.
 
-A thinner acid alone also turns green (pH 4 thinned a hundred times is pH 6). That road is just as deliberate, and it is allowed.
+A thinner acid alone does not turn green on the engine: the lab's water holds the air's carbon dioxide (pH 5.3), so thinning the acid ends
+near 5.3 to 6, yellow.
 
-**Run:** only written. The band is narrow for a strong acid and a strong base; the 0.7 mL is reckoned, not run.
+**Run:** both. Built and run (Flow's Stage 1335, 2026-12-25): the strong soda's smallest pour (0.05 mL of 1 M) takes the cup to pH 11.0,
+blue. Thinned ten thousand times, the soda needs 67 mL to reach pH 6.3, and the cup then stays in the label's band (6.0 to 7.6) for 30 mL
+more at least. The 0.7 mL above was reckoned for pure water: the air's carbon dioxide in the lab's water buffers soda this thin, as real
+water does, and the room is far wider.
+
+**Open (asked of the inbox by Flow, a look):** over that first part of the band the dye is only 3 to 6.5 % blue, and may look yellow, not
+green. The puzzle asks for green as the eye sees it, so the goal should be the dye's visibly green part (about
+pH 6.8 to 7.4, a third to two thirds blue), not the label's whole band: thinned soda reaches it with more pouring.
 
 ### 49. White salt, with no colour in it (R)
 **Asked:** dry table salt, white and pure. *Bench: a cup of hydrochloric acid and a bottle of caustic soda, both secret, so their pH is hidden;
