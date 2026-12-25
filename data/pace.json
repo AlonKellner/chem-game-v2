@@ -348,14 +348,14 @@
 			"x100": {
 				"samples": 8,
 				"worst": 458.7,
-				"work_all": 751831181,
-				"work_most": 215796760,
+				"work_all": 872619918,
+				"work_most": 243107625,
 				"all_steps": 159,
 				"most_steps": 45
 			},
-			"work_all": 2707502650,
-			"work_most": 376632531,
-			"work_why": "Stage 830: oxygen dissolves in the bath's water, 45 steps for 37 in the worst sample at 100x (the inbox, on the user's behalf, 2026-12-23, request 728; owed to the cost work)",
+			"work_all": 3179389269,
+			"work_most": 468326343,
+			"work_why": "Stage 830: oxygen dissolves in the bath's water, 45 steps for 37 in the worst sample at 100x (the inbox, on the user's behalf, 2026-12-23, request 728; owed to the cost work); Stage 890 with 830: dissolved oxygen is one more gas in each equilibrium solve of water (the inbox, on the user's behalf, 2026-12-25, question 1349, A; owed to the speed work: the dissolved gas in the solver)",
 			"all_steps": 531,
 			"most_steps": 82,
 			"steps_why": "Stage 830: oxygen dissolves in the bath's water; the worst sample 74 to 82 steps, and 40 to 45 at 100x (the user, 2026-12-23, inbox q694); at 100x 143 to 159 in all (the inbox, on the user's behalf, 2026-12-24, question 1059; T-CORE-19)"
@@ -382,16 +382,17 @@
 			"most_steps": 655,
 			"samples": 6,
 			"worst": 35.0,
-			"work_all": 11004507017,
-			"work_most": 2468312434,
+			"work_all": 12443949732,
+			"work_most": 3058106916,
 			"x100": {
 				"all_steps": 2584,
 				"most_steps": 655,
 				"samples": 6,
 				"worst": 38.7,
-				"work_all": 10191570011,
-				"work_most": 2372895600
-			}
+				"work_all": 11573721730,
+				"work_most": 2951331818
+			},
+			"work_why": "Stage 890 with 830: dissolved oxygen is one more gas in each equilibrium solve of water (the inbox, on the user's behalf, 2026-12-25, question 1349, A; owed to the speed work: the dissolved gas in the solver)"
 		},
 		"conductivity": {
 			"all_steps": 974,

@@ -145,4 +145,11 @@ Every record made again with today's main (cdec415bb: Stages 712, 1041, 1252 and
 | freezing_point 4, alum 2, antacid 2, ksp 2, syringes 2 | 12 | 2.1 | ice, ethanol run through, pH, water |
 
 Pace: `spin_law`'s total at the ordinary step is written at 11.95 G instructions (9.43 before): 19 % is Stage 1041's rotor (accepted in
-request 1227), 4 % this stage's dissolved oxygen (the inbox, question 1317). Every other short experiment is held.
+request 1227), 4 % this stage's dissolved oxygen (the inbox, question 1317).
+
+`charles` and `combustion_ideal` were at the edge of the 25 % margin (1.243 and 1.244 of their records on the Mac, just over it on
+GitHub's runner). Main of that night was at 1.145 and 1.108; this stage adds 16 % to the worst step of `charles` (30 % at 100x) and
+12 % to that of `combustion_ideal`, whose steps are as many and each dearer: water holds one more gas in each equilibrium solve.
+Both records are written at this stage's cost (the inbox, question 1349, A). They were inside the margin on the Mac, so
+`make pace-work` left them as they were: the figures are `make pace-hold`'s of this build, put in by hand. **Owed to the speed
+work: the dissolved gas in the equilibrium solver.** Every other short experiment is held.
