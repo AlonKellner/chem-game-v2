@@ -5,12 +5,22 @@
 #include "lab/contents.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
+#include "lab/smooth.hpp"
+#include "lab/smooth_screen.hpp"
+#include "lab/ui.hpp"
+#include "reach.hpp"
 #include "pupil.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <array>
+#include <fstream>
+#include <functional>
+#include <sstream>
+#include <utility>
+#include <vector>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -47,6 +57,72 @@ nlohmann::json wait_s(double s) {
 const char *FILLING = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20}, "items": [
 	{"id": "cup", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [10, 23],
 	 "contents": {"water": {"g": 40}}},
+	{"id": "jug", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [26, 22],
+	 "contents": {"water": {"g": 100}}}]})";
+
+
+// A hand at a person's pace (as test_ui_candle.cpp's, Stage 783): the pointer glides over frames of 1/60 s, rests about a
+// second between gestures, holds its button a tenth of a second in a click. `frame` plays one frame.
+struct PacedHand {
+	static constexpr int GLIDE = 45, REST = 60, PRESS = 6;
+	lab::Ui &ui;
+	std::function<void()> frame;
+	float x = 960.0f, y = 20.0f;
+	bool down = false;
+
+	PacedHand(lab::Ui &screen, std::function<void()> play) :
+			ui(screen), frame(std::move(play)) {}
+
+	void frames(int n) {
+		for (int k = 0; k < n; ++k) {
+			ui.pointer(x, y, down, 0);
+			frame();
+			REQUIRE_MESSAGE(!ui.lab().failed(), ui.message());
+		}
+	}
+	void rest() { frames(REST); }
+	void glide_to(float to_x, float to_y) {
+		const float from_x = x, from_y = y;
+		for (int k = 1; k <= GLIDE; ++k) {
+			const float t = static_cast<float>(k) / static_cast<float>(GLIDE);
+			x = from_x + (to_x - from_x) * t;
+			y = from_y + (to_y - from_y) * t;
+			frames(1);
+		}
+	}
+	void glide(const std::string &what) {
+		std::vector<std::array<float, 2>> way;
+		REQUIRE_MESSAGE(reach::way_to(ui, what, x, y, down, way), "not on the screen: " << what);
+		for (const auto &point : way) {
+			glide_to(point[0], point[1]);
+		}
+	}
+	void press(bool held) {
+		down = held;
+		frames(1);
+	}
+	void click(const std::string &what) {
+		rest();
+		glide(what);
+		frames(PRESS);
+		press(true);
+		frames(PRESS);
+		press(false);
+	}
+};
+
+std::string repo_text(const std::string &relative) {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + relative);
+	REQUIRE_MESSAGE(static_cast<bool>(in), relative);
+	std::ostringstream out;
+	out << in.rdbuf();
+	return out.str();
+}
+
+// a 50 mL beaker of 64 g of water, its stirred vortex clear of its margin, beside a 250 mL one of 100 g to fill it from
+const char *NEAR = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20}, "items": [
+	{"id": "cup", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [10, 23],
+	 "contents": {"water": {"g": 64}}},
 	{"id": "jug", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [26, 22],
 	 "contents": {"water": {"g": 100}}}]})";
 
@@ -162,4 +238,72 @@ TEST_CASE("stir near the brim: a 50 mL cup filled slowly while stirred: its vort
 	CHECK(rim_step <= STEP_CM);
 	CHECK(nearest <= -MARGIN_CM);
 	CHECK(lost < 0.01);
+}
+
+TEST_CASE("stir near the brim: on the screen, a stirred 50 mL cup filled from a jug held over it at a person's pace, from clear of its margin to its brim: nothing on the bench changes at once (SM1), and nothing goes over its lip (Stage 1464)") {
+	std::vector<lab::SmoothExcluded> declared;
+	std::vector<std::string> excluded;
+	std::string refused;
+	REQUIRE_MESSAGE(lab::smooth_excluded(repo_text("data/smooth.json"), declared, refused), refused);
+	for (const lab::SmoothExcluded &e : declared) {
+		excluded.push_back(e.id);
+	}
+	double clock_ms = 0.0;
+	const auto clock = [&clock_ms] { return clock_ms += 0.25; };
+	const auto open = [&] {
+		std::string why;
+		auto u = lab::Ui::open(NEAR, why);
+		REQUIRE_MESSAGE(u != nullptr, why);
+		u->set_clock(clock);
+		return u;
+	};
+	auto ui = open();
+	std::unique_ptr<lab::SmoothScreen> screen;
+	std::unique_ptr<lab::SmoothWalk> walk;
+	bool walking = false;
+	int played = 0;
+	PacedHand hand(*ui, [&] {
+		if (walking) {
+			walk->frame(1.0 / 60.0);
+		} else {
+			ui->frame(1.0 / 60.0);
+		}
+		++played;
+	});
+	REQUIRE(ui->speed() == 1.0);
+	hand.click("stir:cup");
+	hand.frames(10 * 60); // (its vortex turned up)
+	REQUIRE(item(ui->lab(), "cup").stirred);
+	const lab::ItemView roomy = item(ui->lab(), "cup");
+	hand.click("item:jug");
+	hand.rest();
+	REQUIRE_FALSE(ui->hand_busy());
+	screen = std::make_unique<lab::SmoothScreen>(*ui, open);
+	walk = std::make_unique<lab::SmoothWalk>(*screen, lab::SmoothMeasure{}, excluded);
+	walking = true;
+	hand.glide("item:cup");
+	hand.press(true);
+	// the limit, set before any reading: a minute of the screen held to fill it
+	const int pressed = played;
+	while (played - pressed < 60 * 60 && water_g(ui->lab(), "cup") < 74.0) {
+		hand.frames(1);
+	}
+	const double filled_g = water_g(ui->lab(), "cup"), filled_s = (played - pressed) / 60.0;
+	hand.press(false);
+	hand.frames(3 * 60);
+	walk->finish();
+	walking = false;
+	const lab::ItemView full = item(ui->lab(), "cup");
+	const lab::SmoothReport &report = walk->report();
+	for (const lab::SmoothFound &f : report.found) {
+		MESSAGE("changed at once at " << f.screen_s << " s (lab " << f.lab_s << "): the tile at " << f.move.x << "," << f.move.y << ", " << f.move.tiles << " tiles, body " << f.move.body);
+	}
+	MESSAGE("with room, its vortex's share " << roomy.vortex << " at " << lab::grams(roomy, "water") << " g; filled to " << filled_g << " g in " << filled_s << " s held; three seconds after, " << full.vortex << " and " << lab::grams(full, "water") << " g; " << report.frames << " frames walked, " << report.found.size() << " found, " << report.unresolved << " unresolved");
+	CHECK(roomy.vortex > 0.5);
+	CHECK(filled_g >= 74.0);
+	CHECK(lab::grams(full, "water") > filled_g - 0.05);
+	CHECK(full.vortex < 1e-3);
+	CHECK(screen->failure() == "");
+	CHECK(report.shown > 0);
+	CHECK(report.found.empty());
 }
