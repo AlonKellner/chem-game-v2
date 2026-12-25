@@ -1,13 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1232; the pour bar's target locks onto the line between layers)
-
-- `docs/TDD_1232_POUR_TO_THE_LINE.md`. The user (2026-12-24): pouring exactly to the line should be trivial. A vessel
-  in hand that stands in layers has a stop at each boundary between them on its pour bar, locking from 24 px (half
-  the way to the next boundary at most, up to an end) unless the pointer is nearer a mark; a mark beside a boundary
-  gives way to it. Puzzle 1's oil goes over with no water from a hand
-  14 px off the line. The pour stays physical; no record moves (the screen's target only).
-
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
 - `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:
@@ -116,6 +108,14 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1361.2 (2026-12-24, Stage 1232; the pour bar's target locks onto the line between layers)
+
+- `docs/TDD_1232_POUR_TO_THE_LINE.md`. The user (2026-12-24): pouring exactly to the line should be trivial. A vessel
+  in hand that stands in layers has a stop at each boundary between them on its pour bar, locking from 24 px (half
+  the way to the next boundary at most, up to an end) unless the pointer is nearer a mark; a mark beside a boundary
+  gives way to it. Puzzle 1's oil goes over with no water from a hand
+  14 px off the line. The pour stays physical; no record moves (the screen's target only).
 
 ## 0.1361.1 (2026-12-22, Stage 701; a heap that goes, a pixel a picture)
 
