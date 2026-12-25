@@ -1,0 +1,5 @@
+given {"do": "weigh", "balance": "scale", "item": "lamp", "onto": true}
+move <item:scale>
+click right
+move <record:scale:reads_g>
+click

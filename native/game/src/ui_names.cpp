@@ -280,6 +280,13 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 // volume (plunger:<id>@<mL>); an item carried is put on what stands on the bench, not on itself or what is stored
 // (Stage 1191) where the details the right button opened, not yet gone to, hold nothing: what lies under them, as a
 // press there shuts them and goes on to it (Ui::Impl::press), and as `locate` finds it there (under_panel)
+std::vector<std::string> Ui::take_commands() {
+	impl_->collect();
+	const std::set<std::string> seen = impl_->commands_seen.value_or(std::set<std::string>());
+	impl_->commands_seen.emplace();
+	return { seen.begin(), seen.end() };
+}
+
 auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::string {
 	std::string named = name_through(x, y, begun, false);
 	if (named.empty() && under_details_by_right(Drawer::Details) && drawer_shown(Drawer::Details) && panel_open(Drawer::Details).has(x, y)) {

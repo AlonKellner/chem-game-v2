@@ -2757,6 +2757,7 @@ struct Ui::Impl {
 	};
 	std::vector<InTheWay> in_the_way;
 	std::string last_take; // the last supply taken out, as its command
+	std::optional<std::set<std::string>> commands_seen; // (Stage 1438) Ui::take_commands: none until it is asked
 	bool clearing = false; // a gesture not asked for, its next command taken only where it clears
 	bool cleared = false; // it did: the rest of the gesture is its own
 	static constexpr size_t MOST_IN_THE_WAY = 4;

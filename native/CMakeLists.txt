@@ -1425,6 +1425,9 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME usage_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/usage.py --self-test)
     # (Stage 849) tools/errors.py: the ledger of what is red, stuck or wasting: every kind fires on its signal alone
     add_test(NAME errors_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/errors.py --self-test)
+    # (Stage 1438) tools/gestures.py: what is owed and since when, and data/gestures.json as it writes it
+    add_test(NAME gestures_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gestures.py --self-test)
+    add_test(NAME gestures_list COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gestures.py check)
     # (Stage 1125) one maintenance of the shared repository at a time
     add_test(NAME git_upkeep_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/git_upkeep.py --self-test)
     # (Stage 686) the game kept open between a session's shell calls, played by text

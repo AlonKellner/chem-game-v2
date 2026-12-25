@@ -1,0 +1,4 @@
+move <item:lamp>
+click
+move <item:scale>
+click

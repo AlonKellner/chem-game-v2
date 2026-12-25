@@ -1,0 +1,4 @@
+key tab
+key down
+key right
+key left

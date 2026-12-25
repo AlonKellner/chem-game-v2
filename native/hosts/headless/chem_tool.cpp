@@ -23,7 +23,8 @@ int record(int argc, char **argv); // replay.cpp (Stage 186)
 int replay(int argc, char **argv); // replay.cpp (Stage 186)
 int verify(int argc, char **argv); // verify.cpp (Stage 199)
 int skips(int argc, char **argv); // skips.cpp (Stage 689)
-int play(int argc, char **argv); // play.cpp (Stage 686)
+int play(int argc, char **argv);
+int gestures(int argc, char **argv); // gestures.cpp (Stage 1438)
 int trust(int argc, char **argv); // trust.cpp (Stage 223)
 int provenance(int argc, char **argv); // provenance.cpp (Stage 510)
 int estimate(int argc, char **argv); // estimate.cpp (Stage 519)
@@ -92,6 +93,7 @@ int usage() {
 						 "             --unknowns: each unknown at its points, played strict (Stage 203);\n"
 						 "             --record, --check DIR: the strict run's golden record, a step a line (Stage 204);\n"
 						 "             --times FILE: each person run's time kept in FILE (chem-times/1); --times-check FILE: held to it (Stage 229)\n"
+						 "  gestures [ID...] [--say] [--at EXPERIMENT --script FILE]  each gesture's script (data/gestures.json) played by hand, and what of the screen no row has (Stage 1438)\n"
 						 "  trust [ID...] [--data DIR] [--format html|md|tex|docx] [--out DIR]  each experiment's trust page (all where none is named; Stage 223, D16)\n"
 						 "  smooth ID... [--frames N] [--shots DIR] [--json]  an experiment played as a person plays it (one with no tutorial watched, left to itself: Stage 695) and walked for what changes at once (SM1; Stage 526, GAME_SPEC 12.8)\n"
 						 "  shares [ID...] [--data DIR] [--record|--check|--drift FILE] [--golden DIR] [--jobs N] [--budget S]  each reason's share of each experiment's report items (Stage 332, D34)\n"
@@ -144,6 +146,9 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "play") == 0) {
 		return play(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "gestures") == 0) {
+		return gestures(argc - 2, argv + 2);
 	}
 	if (std::strcmp(argv[1], "trust") == 0) {
 		return trust(argc - 2, argv + 2);

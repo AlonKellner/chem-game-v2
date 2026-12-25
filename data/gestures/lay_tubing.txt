@@ -1,0 +1,10 @@
+move <booknote:supplies>
+move <tubing:new>
+click
+move <tubing-point:80,8.2>
+click
+move <tubing-point:80,26>
+click
+move <tubing-point:110,26>
+click
+key enter

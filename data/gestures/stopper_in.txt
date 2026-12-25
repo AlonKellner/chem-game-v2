@@ -1,0 +1,4 @@
+move <item:stopper>
+click
+move <item:funnel>
+click

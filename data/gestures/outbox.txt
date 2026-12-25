@@ -1,0 +1,5 @@
+move <item:beaker>
+click
+move <booknote:storage>
+move <slot:1>
+click

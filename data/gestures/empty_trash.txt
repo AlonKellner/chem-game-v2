@@ -1,0 +1,4 @@
+given {"do": "trash", "item": "jar"}
+move <booknote:supplies>
+move <trash:empty>
+click

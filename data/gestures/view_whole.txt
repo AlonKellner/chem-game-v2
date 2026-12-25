@@ -1,0 +1,2 @@
+move <view:whole>
+click

@@ -43,6 +43,8 @@ nothing). Kinds:
   repo_upkeep     (Stage 1131) the shared git repository not tidied (tools/git_upkeep.py), or many maintenances of it at once
   local_overrun   a run that holds the Mac OVERRUN_S past its estimate and OVERRUN_X times it
   local_hung      a run waiting LOCAL_HUNG_S for the Mac's slots, neither queued nor running (2026-12-22: 8 h 39 min)
+  gesture_owed    (Stage 1438) gestures of the screen on main no beginner has played for tools/gestures.py's OWED_DAYS, with
+                  why where Playtest has said it
   slots_refused   REFUSED_MOST runs or more refused the Mac's slots in the last hour
   session_stuck   an idle session nothing will wake (tools/stuck.py)
   source_unread   a source of this ledger that could not be read for SOURCE_S
@@ -129,7 +131,7 @@ READ_EVERY_S = 150.0
 GONE_READS = 2
 BY_HAND = ("reported", "main_fails")   # (Stage 1022) closed by errors.py fixed alone
 BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "hold_cycle", "lane_idle")   # the Inbox is told at once
-TOOL_OWNER = {"train_failed": "Flow", "land_held": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "lane_idle": "Flow", "repo_upkeep": "Watch", "gate_loop": "Flow",
+TOOL_OWNER = {"train_failed": "Flow", "land_held": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "lane_idle": "Flow", "repo_upkeep": "Watch", "gesture_owed": "Playtest", "gate_loop": "Flow",
               "main_unverified": "Flow", "slots_refused": "Dev", "local_hung": "Dev", "local_overrun": "?", "alarm_open": "Inbox", "asks_open": "Inbox", "source_unread": "Watch"}
 MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms", "samples")  # (Stage 893: Windows, Linux, the web)
 RENAMED = {"dev-cycle": "Dev", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
@@ -681,6 +683,21 @@ def upkeep_now(now):
 	return of_upkeep(int(said.split()[0]), len(re.findall(r"^\S*git (?:\S+ )*?maintenance run", ps, re.M)), now)
 
 
+def of_gestures(late, now):
+	"""(Stage 1438) One row of the gestures LATE: [(tools/gestures.py's row, since when it is owed)], the oldest first."""
+	if not late:
+		return {}
+	why = sorted({r["owed_why"] for r, _ in late if r.get("owed_why")})
+	return {"gesture_owed": error("gesture_owed", late[0][1], f"{len(late)} gestures no beginner has played, the oldest for {(now - late[0][1]) / 24 / HOUR:.1f} days: "
+	    f"{', '.join(r['id'] for r, _ in late[:6])}{' ...' if len(late) > 6 else ''} (make gestures)" + (f". Playtest: {'; '.join(why)}" if why else ""))}
+
+
+def gestures_now(now):
+	import gestures
+	there, first = gestures.on_main()
+	return of_gestures(gestures.late(there, first, now) if there else [], now)
+
+
 def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None, over=()):
 	"""The Mac: main's holds after a land, the slots' refusals (their times), the sessions nothing will wake."""
 	out = {}
@@ -837,13 +854,14 @@ def gather(now):
 	       [h["at"] for h in lines_of(os.path.join(c, "slots", "history.jsonl")) if h.get("rc") == 75 and h.get("at")], stuck.stuck(now), now, local_waits(c), shutil.disk_usage(c).free / 2**30,
 	       overruns(local_holders(), now)))
 	source("repo", None, lambda: upkeep_now(now))
+	source("gestures", None, lambda: gestures_now(now))
 	return one_cause(out, queue), read
 
 
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land", "land_held": "land",
              "conductor_down": "land", "lane_idle": "lanes", "main_fails": "main_fails", "main_entry": "main_known", "hold_cycle": "cycles", "queued_behind": "behind", "signed_idle": "inbox", "alarm_open": "inbox", "asks_open": "inbox", "main_hold": "machine",
-             "repo_upkeep": "repo", "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
+             "repo_upkeep": "repo", "gesture_owed": "gestures", "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
 
 # --- the ledger
@@ -1302,6 +1320,9 @@ def self_test():
 	fires("disk_low", of_machine({}, [], [], now, free_gb=2.4), of_machine({}, [], [], now, free_gb=60), of_machine({}, [], [], now))
 	fires("repo_upkeep", of_upkeep(9000, 110, now), of_upkeep(9000, 1, now), of_upkeep(0, 0, now))
 	fires("repo_upkeep", of_upkeep(30000, 0, now), of_upkeep(12000, 2, now))
+	due = {"id": "pour_to_a_line", "owed_why": "the plays went to the puzzles"}
+	fires("gesture_owed", of_gestures([(due, now - 100 * HOUR)], now), of_gestures([], now))
+	assert "the plays went to the puzzles" in of_gestures([(due, now - 100 * HOUR)], now)["gesture_owed"]["what"]
 	fires("slots_refused", of_machine({}, [now - i for i in range(120)], [], now), of_machine({}, [now - i for i in range(50)], [], now),
 	      of_machine({}, [now - 2 * HOUR] * 500, [], now))
 	py = "/usr/bin/python3 -I tools/slots.py run --slots 6 --name core -- cmake"

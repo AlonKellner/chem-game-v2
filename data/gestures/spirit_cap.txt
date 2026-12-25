@@ -1,0 +1,5 @@
+given {"do": "light", "burner": "lamp"}
+move <item:lamp>
+click right
+move <snuff:lamp>
+click

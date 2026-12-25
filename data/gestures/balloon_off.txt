@@ -1,0 +1,5 @@
+given {"do": "attach", "item": "balloon", "to": "flask"}
+move <item:balloon>
+click
+move <square:12,24>
+click

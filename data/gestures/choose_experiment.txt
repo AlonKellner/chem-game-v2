@@ -1,0 +1,4 @@
+move <menu:experiments>
+click
+move <experiment:boiling>
+click

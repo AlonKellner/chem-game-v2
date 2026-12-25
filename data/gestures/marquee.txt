@@ -1,0 +1,4 @@
+move <square:15,20>
+press
+move <square:34,28>
+release

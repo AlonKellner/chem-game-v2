@@ -1,0 +1,81 @@
+// Every gesture of the screen is listed, and its script does it (Stage 1438, GAME_SPEC §13.21; lab/gestures.hpp)
+#include "lab/gestures.hpp"
+#include "lab/lab.hpp"
+#include "pupil.hpp"
+
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <filesystem>
+#include <set>
+#include <string>
+#include <vector>
+
+namespace {
+
+namespace gestures = lab::gestures;
+
+std::optional<std::string> data(const std::string &path) {
+	return pupil::read("data/" + path);
+}
+
+gestures::List listed() {
+	std::string why;
+	std::optional<gestures::List> list = gestures::read(pupil::read("data/gestures.json"), why);
+	REQUIRE_MESSAGE(list.has_value(), why);
+	return *list;
+}
+
+gestures::Played played(const std::string &at, const std::string &script, const std::vector<std::string> &marks) {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = gestures::open(at, data, why);
+	REQUIRE_MESSAGE(ui != nullptr, at << ": " << why);
+	lab::HandPlayer player(std::move(ui), {}, "test");
+	return gestures::play(player, script, marks);
+}
+
+bool has(const std::vector<std::string> &lines, const std::string &part) {
+	return std::any_of(lines.begin(), lines.end(), [&](const std::string &l) { return l.find(part) != std::string::npos; });
+}
+
+} // namespace
+
+// (the scripts' own entries, a share each: test_gestures_1.cpp ... play them)
+TEST_CASE("gestures: every row has its script, and every script its row (Stage 1438)") {
+	std::set<std::string> ids;
+	for (const gestures::Row &row : listed().rows) {
+		ids.insert(row.id);
+		CHECK_MESSAGE(std::filesystem::exists(std::string(CHEM_REPO_ROOT) + "/data/gestures/" + row.id + ".txt"), row.id << ": no data/gestures/" << row.id << ".txt");
+	}
+	for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/gestures")) {
+		CHECK_MESSAGE(ids.count(f.path().stem().string()) == 1, f.path().filename().string() << " is no row's");
+	}
+}
+
+TEST_CASE("gestures: a command of the lab's or a control in no row, an excuse no longer true and a mark of no command are each told (Stage 1438)") {
+	gestures::List list;
+	list.rows.push_back({ "stir_it", "stir", "fizz", 1, { "click stir", "do stir" } });
+	list.no_gesture["do wait"] = "the clock's";
+	CHECK(gestures::unlisted(list, { "stir", "wait" }, { "stir" }).empty());
+	CHECK(has(gestures::unlisted(list, { "stir", "wait", "pour" }, { "stir" }), "\"do pour\" is in no row"));
+	CHECK(has(gestures::unlisted(list, { "stir", "wait" }, { "stir", "valve" }), "\"valve\" is in no row"));
+	CHECK(has(gestures::unlisted(list, { "wait" }, { "stir" }), "\"do stir\" is no command"));
+	list.not_played["do stir"] = "later";
+	CHECK(has(gestures::unlisted(list, { "stir", "wait" }, { "stir" }), "\"do stir\" is excused, and a row has it"));
+}
+
+TEST_CASE("gestures: a script whose gesture does nothing, does another thing, or is told another thing does not pass (Stage 1438)") {
+	const std::string stirs = "move <item:flask>\nclick\n";
+	CHECK(played("fizz", stirs, { "click item" }).ok);
+	const gestures::Played other = played("fizz", stirs, { "drag item" });
+	CHECK(!other.ok);
+	CHECK_MESSAGE(other.why.find("never did \"drag item\"") != std::string::npos, other.why);
+	const gestures::Played told = played("fizz", stirs + "says a thing it does not say\n", { "click item" });
+	CHECK(!told.ok);
+	CHECK_MESSAGE(told.why.find("line 3") != std::string::npos, told.why);
+	const gestures::Played gone = played("fizz", "move <item:nothing_here>\nclick\n", { "click nothing" });
+	CHECK(!gone.ok);
+	CHECK_MESSAGE(gone.why.find("is not on the screen") != std::string::npos, gone.why);
+	CHECK(!played("fizz", "release\n", {}).ok);
+	CHECK(!played("fizz", "move 700,300\ngiven {\"do\": \"wait\", \"seconds\": 1}\n", {}).ok);
+}

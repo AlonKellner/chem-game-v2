@@ -452,6 +452,11 @@ alarms:
 .PHONY: errors
 errors:
 	@python3 -I tools/errors.py $(if $(filter 1,$(WAIT)),wait $(if $(MOST),--most $(MOST),),list)
+# (Stage 1438) the screen's gestures a beginner has still to play (tools/gestures.py); PLAYED='a,b' RESULT=passed|failed
+# NOTE='the finding (Stage N)' MAIN=sha: what was played; WHY='...' OWED='a,b': why they are owed still
+.PHONY: gestures
+gestures:
+	@python3 -I tools/gestures.py $(if $(PLAYED),played '$(PLAYED)' $(RESULT) $(if $(MAIN),--main $(MAIN),) $(if $(NOTE),--note '$(NOTE)',),$(if $(OWED),why '$(OWED)' '$(WHY)',owed))
 # (Stage 448) what one session tells the others without a message (tools/peers.py): a stage number claimed (the next
 # free, or N=; TOPIC=, WHO=), the numbers claimed, the lands (every make says those since its last)
 .PHONY: claim claims news gpu-study

@@ -10457,6 +10457,22 @@ finish this way what the named way finishes has met something a player who does 
 - **The hand moves as a person's** (`lab/hand.hpp`): eased, bowed a little, past its place a little and back, its time by
   the distance and the size of what it goes to. The same lines are the same frames, and the journal replays (D9).
 
+#### Every gesture
+
+(Stage 1438, `docs/TDD_1438_EVERY_GESTURE.md`; the user, 2026-12-25: "every single hand gesture feature is tested by a
+playtester ... using the hand gesture CLI"; D36) `data/gestures.json` holds a row a gesture of the screen: what it does in a
+player's words, the stage that made or last changed it, the experiment it is tried in, and the marks it leaves.
+
+- **A mark** is what the hand did as the player by hand sees it: a press by its way and the family of the thing it went
+  down on ("click item", "right item", "drag valve", "hold item"), a key, the wheel, the pan; and each command the lab took
+  of the screen ("do pour").
+- **Nothing is left out**: every command of the lab's and every family of the screen's named things is in a row's marks,
+  or is excused by name with a reason (`no_gesture`: no hand does it; `not_played`: the player by hand cannot yet).
+- **Every row has a script**, `data/gestures/<id>.txt`: lines of the player by hand, a place written as what stands there,
+  so that a layout moved breaks none. A gate plays each and holds it to its row's marks.
+- **A beginner plays every row**: given the aim and never the gesture, on a build of main. A row is owed from the day it
+  reaches main until it is played as of its stage; owed fails no gate, and past three days is an error of the ledger.
+
 ### 13.22 Sound
 
 (Stage 715, `docs/TDD_715_SOUND_PATH.md`; R-SOUND-1, T-SOUND-1) The lab is heard as well as seen: what a vessel's
@@ -11148,6 +11164,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D32 | (Stage 300) A pair's clocks are one and its input one (§13.20): after every command and every run of a lab with an ideal lab, the ideal lab's clock is the real lab's, tick for tick, and the ideal lab was given every command the real lab was but a wait, `shadow` and one addressed to one lab (`lab::check_D32`; its self-test a pair whose ideal lab ran alone, and one given a command alone) | exact | 300 |
 | D34 | (Stage 332) Each reason's share adds up (§13.7 Each reason's share): for each measured item of each experiment of `data/shares.json`, its shares and the method's own add to its real value (`f(∅)`, to a millionth of its largest term); each knob of its reasons is named once, a player's, a group's, a subject or untouched, and is a knob of the catalogue; each experiment has a player for each share (`lab::shares::check_D34`; ctest `shares_drift`; its self-test a share changed, and a knob named twice) | exact | 332 |
 | D35 | (Stage 686) A play by text is a play (§13.21): every name `look` gives is the element tree's and every name off the screen is refused, changing nothing; a play's journal replays through a screen with every lab record reproduced (D9); and what the player is told holds none of the tutorial's stored gestures; (Stage 1039) nor, by hand, any element's internal name (`lab_tests.hand_player`: an experiment played to its end from the answers' text alone) | exact | 686 |
+| D36 | (Stage 1438) Every gesture is listed and does what it says (§13.21, Every gesture): every command of the lab's and every family of named things on the screens the scripts go through is in a row of `data/gestures.json` or excused with a reason, an excuse no longer true is told, and each row's script, played by hand, leaves its marks (`lab::gestures::unlisted`, `play`; their own tests: a command, a control and a mark of nothing each told, a script that does another thing not passed) | exact | 1438 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |

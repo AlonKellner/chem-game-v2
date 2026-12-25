@@ -1,0 +1,4 @@
+move <item:burette>
+click
+move <item:flask>
+click

@@ -1,0 +1,3 @@
+move <booknote:supplies>
+move <item:flask>
+key escape

@@ -1,0 +1,5 @@
+given {"do": "attach", "item": "stopper", "to": "funnel"}
+move <item:funnel>
+click
+type s
+wait 1

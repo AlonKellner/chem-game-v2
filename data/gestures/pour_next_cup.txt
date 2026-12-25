@@ -1,0 +1,10 @@
+move <item:oil>
+click
+move <item:flask_a>
+press
+wait 1
+release
+move <item:flask_b>
+press
+wait 1.5
+release

@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1438; every gesture of the screen listed and played by hand)
+
+- **Every gesture has a row and a script** (the user, 2026-12-25: "every single hand gesture feature is tested by a
+  playtester"): `data/gestures.json`, `data/gestures/`. A command of the lab's or a control of the screen's in no row
+  fails a gate (GAME_SPEC §13.21, D36), and so does a script whose gesture no longer works.
+- **What a beginner has still to play** is told by `make gestures`, and is an error of the ledger after three days.
+- The player by hand can click with the shift key held (`click shift`).
+- No record moves: a game played by a person keeps no marks.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

@@ -1,0 +1,4 @@
+move <item:flask>
+wheel up 5
+move <view:fit>
+click

@@ -1,0 +1,3 @@
+move <item:flask>
+wheel up 5
+key view

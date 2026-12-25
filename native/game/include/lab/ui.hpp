@@ -660,6 +660,9 @@ public:
 	// a tutorial's gesture names it; `from` where a drag began, "" for a press (a probe's: a place within an item, a
 	// plunger's: a volume; an item carried: what stands on the bench)
 	std::string name_at(float x, float y, std::string_view from = {}) const;
+	// (Stage 1438, GAME_SPEC §13.21) the lab's commands the screen gave and the lab took since it was last asked, each
+	// once, in their names' order: kept only once asked for (lab/gestures.hpp; a game played by a person keeps none)
+	std::vector<std::string> take_commands();
 
 	// (Stage 183) the screen's own, named by its kinds' entries (native/game/src/ui_kinds.hpp); complete only there
 	struct Impl;

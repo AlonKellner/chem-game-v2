@@ -1,0 +1,4 @@
+move <speed:1>
+press
+move <speed:100>
+release

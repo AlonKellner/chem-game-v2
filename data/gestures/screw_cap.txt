@@ -1,0 +1,4 @@
+move <item:tube_a>
+click right
+move <screw:tube_a>
+click

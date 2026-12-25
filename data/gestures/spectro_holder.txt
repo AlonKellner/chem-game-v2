@@ -1,0 +1,4 @@
+move <item:spec1>
+click right
+move <cell:spec1>
+click

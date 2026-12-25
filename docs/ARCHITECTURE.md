@@ -776,6 +776,10 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1039, `docs/TDD_1039_PLAYED_BY_HAND.md`) `hand_player.hpp` (GAME_SPEC §13.21, "By hand"; D35): `HandPlayer`, a
   `TextPlayer` told places in place of names (`--hand`); `hand.hpp`, a hand's way from one place to another, a point a
   frame. Tests: `test_hand_player.cpp`, `test_hand.cpp`.
+- (Stage 1438, `docs/TDD_1438_EVERY_GESTURE.md`) `gestures.hpp` (GAME_SPEC §13.21, "Every gesture"; D36): `gestures::read`, `unlisted`,
+  `open` and `play`, the list `data/gestures.json` and its scripts `data/gestures/`; `HandPlayer::marks`, what the hand did;
+  `Ui::take_commands`. `hosts/headless/gestures.cpp` (`chem_tool gestures`); `tools/gestures.py` (`make gestures`), what a
+  beginner has still to play, read by `tools/errors.py`. Tests: `test_gestures.cpp`.
 - (Stage 1054, `docs/TDD_1054_WHAT_THE_TREE_DOES_NOT_TELL.md`) `a11y_gaps.hpp` (GAME_SPEC §13.18; D28): `gaps`, what is painted
   and the element tree does not tell; `painted_words`, `named`, which the text players read by too. Tests: `test_a11y_gaps.cpp`.
 - (Stage 1151, `docs/TDD_1151_WHAT_LIES_OVER_IT.md`) `src/ui_a11y.cpp`: `Ui::covered` and `covered_by`, the open panel over a thing of the

@@ -1,0 +1,6 @@
+move <item:jar>
+click
+move <item:flask>
+click right
+move <panel:tip:malachite>
+click

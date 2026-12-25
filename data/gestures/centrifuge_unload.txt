@@ -1,0 +1,5 @@
+given {"do": "load", "centrifuge": "centrifuge", "item": "tube_a"}
+move <item:centrifuge>
+click right
+move <unload:centrifuge>
+click

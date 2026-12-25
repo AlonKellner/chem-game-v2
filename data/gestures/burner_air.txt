@@ -1,0 +1,8 @@
+given {"do": "heat", "burner": "burner", "vessel": "beaker"}
+given {"do": "valve", "burner": "burner", "to": 0.6}
+move <item:burner>
+click right
+move <collar:burner@0.2>
+press
+move <collar:burner@0.8>
+release

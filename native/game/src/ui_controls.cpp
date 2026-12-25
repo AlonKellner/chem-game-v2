@@ -1065,6 +1065,9 @@ auto Ui::Impl::act(const json &command) -> bool {
 	if (ok) {
 		cleared = cleared || tried;
 		clearing = false;
+		if (commands_seen) {
+			commands_seen->insert(command.value("do", "")); // (Stage 1438)
+		}
 		if (command.value("do", "") == "take") {
 			last_take = text;
 		}

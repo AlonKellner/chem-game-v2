@@ -1,0 +1,6 @@
+move <item:jar>
+click
+move <square:18,23>
+click
+move <item:flask>
+click shift

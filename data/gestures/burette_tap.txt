@@ -1,0 +1,4 @@
+move <item:burette>
+click right
+move <cap:burette@0.3>
+click

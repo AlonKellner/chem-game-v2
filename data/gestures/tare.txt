@@ -1,0 +1,4 @@
+move <item:scale>
+click right
+move <tare:scale>
+click

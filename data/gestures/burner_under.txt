@@ -1,0 +1,5 @@
+given {"do": "place", "item": "burner", "at": [40, 26]}
+move <item:burner>
+click
+move <item:beaker>
+click
