@@ -549,6 +549,38 @@ auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bo
 					c.cell >= 0 ? world().cell_name(CellId{ c.cell }).c_str() : "", c.species >= 0 ? std::string(table().species(SpeciesId{ c.species }).id).c_str() : c.species == -1 ? "T" : c.species == -3 ? "pinned" : "hidden", seconds_of_ticks(guide));
 		}
 	}
+	// (debug, Stage 1381: exploring) CHEM_DEBUG_MATTER=name: that cell's ionic strength, its liquid, and grams in by process and edge
+	if (static const char *probe = std::getenv("CHEM_DEBUG_MATTER"); probe != nullptr) {
+		const StepFlows &f = sim->flows();
+		const std::span<const Edge> edges = world().edges();
+		for (int32_t c = 0; c < static_cast<int32_t>(world().cell_count()); ++c) {
+			if (world().cell_name(CellId{ c }) != probe) {
+				continue;
+			}
+			const chem::CellState &st = world().snapshot_cell(CellId{ c });
+			double water = 0.0;
+			for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
+				water += table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == chem::Phase::Liquid ? static_cast<double>(st.amount[s]) : 0.0;
+			}
+			std::fprintf(stderr, "matter cell %d step %lld t %.5f h %.5f ok %d I %.6f liquid %.6g |", c, static_cast<long long>(world().step()), seconds_of_ticks(world().ticks()), seconds_of_ticks(h), ok ? 1 : 0,
+					chem::ionic_strength(table(), st), water);
+			for (size_t e = 0; e < edges.size(); ++e) {
+				const bool a = edges[e].a.index == c, b = edges[e].b.index == c;
+				for (size_t p = 0; p < chem::PROCESSES && (a || b) && (e + 1) * chem::PROCESSES <= f.grams.size(); ++p) {
+					const double g = f.grams[e * chem::PROCESSES + p] * (b ? 1.0 : -1.0);
+					if (g != 0.0) {
+						std::fprintf(stderr, " %s p%zu %.4g g;", world().cell_name(b ? edges[e].a : edges[e].b).c_str(), p, g);
+					}
+				}
+			}
+			for (size_t r = 0; r < f.reactions; ++r) {
+				if (const int64_t x = f.extent_of(static_cast<size_t>(c), r); x != 0) {
+					std::fprintf(stderr, " r%zu %lld;", r, static_cast<long long>(x));
+				}
+			}
+			std::fprintf(stderr, "\n");
+		}
+	}
 	// (debug, Stage 213) CHEM_DEBUG_CELL=name: that cell's energy in by process over the step (W), its temperature
 	if (static const char *probe = std::getenv("CHEM_DEBUG_CELL"); probe != nullptr && ok) {
 		const StepFlows &f = sim->flows();
