@@ -193,7 +193,7 @@
 		},
 		{
 			"title": "Wide open",
-			"text": "Drag the valve wide open. The flame turns blue: with air mixed in, the gas burns clean, and the blue comes from molecular fragments of the burning gas, not from any metal.",
+			"text": "Right-click the burner and drag its valve wide open. The flame turns blue: with air mixed in, the gas burns clean, and the blue comes from molecular fragments of the burning gas, not from any metal.",
 			"checks": [
 				{
 					"text": "the valve wide open",
