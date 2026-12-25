@@ -6412,6 +6412,8 @@ void Simulation::step(StepTrace &trace) {
 		trace.weighed = weighed_; // (Stage 426)
 		trace.blended = blended_; // (Stage 697)
 		trace.thickened = thickened_; // (Stage 909)
+		trace.layered = layered_; // (Stage 1041: with what a command made between the steps)
+		trace.layers_traced = true;
 		trace.pumped = pumped_; // (Stage 101)
 		trace.deposited = deposited_; // (Stage 425)
 		trace.burned = burned_; // (Stage 514)
@@ -6423,6 +6425,7 @@ void Simulation::step(StepTrace &trace) {
 		trace.seconds = step_seconds_;
 		trace.ticks = world_.ticks(); // (Stage 444: the clock as it ends)
 	}
+	layered_.clear(); // (Stage 1041: the next trace's from here, a command's between the steps among them)
 	if (checking_) {
 		const Violations violations = check_all(world_.species(), trace, equilibria_, &fast_by_);
 		CHEM_ASSERT(violations.empty(), violations.empty() ? "" : violations[0].c_str());
