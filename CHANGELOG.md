@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1520; a script entry is keyed by its own script)
+
+- Tooling (docs/TDD_1520_ITS_OWN_SCRIPT.md; QA's Q-22): the gate's result cache keys an entry with `reads:` labels by the scripts it runs and
+  what they import too. `remote_self_test` had been skipped by two gates whose stages changed `tools/remote.py`.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
