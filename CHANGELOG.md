@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1353; puzzles 24, 25 and 28: saltpetre by the cold)
+
+- `docs/TDD_1353_SALTPETRE_BY_THE_COLD.md`. Three puzzles of part two on Stage 1294's saltpetre: 24, the cold and a stir
+  give some 7 g back on the grains left; 25, a pinch of salt starts nothing, one of saltpetre gives grams (8 g in 40 g of
+  water, a window); 28, saltpetre leaves in the cold on a seed, the salt when what came through is boiled to 7 mL.
+
 ## Unreleased (2026-12-25, Stage 1294; saltpetre grows and breeds by its own measured laws)
 
 - `docs/TDD_1294_SALTPETRE_GROWS.md`. GAME_SPEC §7: a surface law's `growth_order` (a crystal growing takes its

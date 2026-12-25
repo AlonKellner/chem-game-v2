@@ -394,6 +394,28 @@
 			"explain": "First: salt made the ice cold, so salt goes in. It dissolves, and the water only reaches about 18 °C. Then: that cold came from the ice melting, and there is no ice. But a cup has gone cold before with no ice near it: the saltpetre's. Solved: tip the saltpetre into the water and stir. Within two minutes it is at about 10 °C. Some solids take heat from the water as they dissolve."
 		},
 		{
+			"id": "cold_back",
+			"title": "Saltpetre back, by the cold",
+			"summary": "At least 5 g of saltpetre, solid.",
+			"kind": "R",
+			"section": "back",
+			"bench": "puzzles/cold_back.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "first_crystal",
+			"title": "The first crystal",
+			"summary": "At least 2 g of saltpetre, solid.",
+			"kind": "R",
+			"section": "back",
+			"bench": "puzzles/first_crystal.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "salt_fire",
 			"title": "Salt back, by the fire",
 			"summary": "At least 5 g of table salt, solid.",
@@ -411,6 +433,17 @@
 			"kind": "R",
 			"section": "back",
 			"bench": "puzzles/hold_salt.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "both_alone",
+			"title": "Both of them, solid and alone",
+			"summary": "Hand in 8 g of saltpetre and 5 g of table salt, each with none of the other.",
+			"kind": "T",
+			"section": "back",
+			"bench": "puzzles/both_alone.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
