@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1292; the later puzzle benches wear typed labels, and a wrong guess says what the vessel held at the start)
-
-- `docs/TDD_1292_LABEL_FOLLOW_UP.md`; R-LESSON-2. A solved mystery's "it held ..." gives what the vessel held when the
-  bench was opened. A mystery label on a bench that is not secret is warned of. Puzzles 6, 7, 8 and 10 to 14 wear typed
-  labels.
-
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
@@ -170,6 +164,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1388.4 (2026-12-25, Stage 1292; the later puzzle benches wear typed labels, and a wrong guess says what the vessel held at the start)
+
+- `docs/TDD_1292_LABEL_FOLLOW_UP.md`; R-LESSON-2. A solved mystery's "it held ..." gives what the vessel held when the
+  bench was opened. A mystery label on a bench that is not secret is warned of. Puzzles 6, 7, 8 and 10 to 14 wear typed
+  labels.
 
 ## 0.1388.3 (2026-12-24, Stage 1247; the puzzles' benches wear typed labels)
 
