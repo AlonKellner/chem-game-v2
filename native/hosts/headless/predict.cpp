@@ -49,7 +49,7 @@ int predict(int argc, char **argv) {
 	}
 	std::string ask = "{\"a\": " + quoted(argv[0]) + ", \"b\": " + quoted(argv[1]);
 	std::filesystem::path data = "data";
-	for (int i = 2; i < argc; ++i) {
+	for (int i = 2; i < argc; i += 2) { // (each option and its value)
 		const char *key = nullptr;
 		if (std::strcmp(argv[i], "--T") == 0) {
 			key = "celsius";
@@ -83,7 +83,6 @@ int predict(int argc, char **argv) {
 		} else {
 			return usage();
 		}
-		++i;
 	}
 	ask += "}";
 	std::string sources;
