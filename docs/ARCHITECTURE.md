@@ -1820,6 +1820,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1405, `docs/TDD_1405_A_HOME_OF_ITS_OWN.md`) `run_tests_parallel.sh`: the Godot suite's `user://` is a home of its own, not the
   player's game folder
 - (Stage 1415, `docs/TDD_1415_NO_REMEMBERED_ANSWERS.md`) `tools/train.py` `MERGE`: a stage merged into the train without git's `rerere`
+- (Stage 1459, `docs/TDD_1459_A_SPLIT_PLAY_OWED.md`) `tools/check_pace.py` `whole_again`: a split experiment's whole and parts recorded, owed
 - (Stage 1457, `docs/TDD_1457_CARRIED_IS_LANDED.md`) `tools/alarms.py` `tips_on_main`: a branch on main under another stage's name
 - (Stage 1442, `docs/TDD_1442_MAINS_OLDER_RECORD.md`) `tools/merge_records.py` `newer`: main's record of now over an older one of main's
 - (Stage 1434, `docs/TDD_1434_NO_RETIRED_OWNER.md`) `tools/errors.py` `TOOL_OWNER`, `tools/alarms.py`: owners are sessions that are open
@@ -1945,6 +1946,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1009, `docs/TDD_1009_THE_TARGET.md`) `tools/efficiency.py`, `make efficiency`: landings per usage week (docs/WORKFLOW.md, "The target").
 - (Stage 1111, `docs/TDD_1111_SPEC_20_WRITTEN_AGAIN.md`) `tools/merge_tables.py` `WRITTEN_FROM`: a data file merged from both sides marks the document written from it (§20).
 - (Stage 1040, `docs/TDD_1040_REFERENCES.md`) `tools/references.py` (ctest `references`): `data/references.json`, the works cited by id (`refs`, `[@id]`); `data/references_todo.json` only shrinks; `cite KEY IDS` migrates an entry.
+- (Stage 1453, `docs/TDD_1453_A_CHECK_THAT_RAN_NOTHING.md`) `tools/remote.py`: a filtered check (TC, LTC, LSF, RE) whose shards together ran no test case or entry fails, naming its filter; TC= with LTC=/LSF= refused.
 - (Stage 1046, `docs/TDD_1046_CITATIONS_BATCH_1.md`) `references.py`'s `findable`: where a reader finds each work; batch 1 migrated (655 left).
 - (Stage 1098, `docs/TDD_1098_SESSION_RESULTS_MERGED.md`) `.gitattributes`: `bench/sessions/*.results.txt merge=golden`.
 - (Stage 1097, `docs/TDD_1097_CREDITS_WRITTEN_AGAIN.md`) `.gitattributes`: `data/CREDITS.md merge=budget`; `tools/train.py` `BUDGET_WRITERS` writes it again on a merge.
