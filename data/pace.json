@@ -1530,7 +1530,7 @@
 			"most_steps": 63,
 			"samples": 28,
 			"worst": 171.6,
-			"work_all": 9427740464,
+			"work_all": 11955996149,
 			"work_most": 514485870,
 			"x100": {
 				"all_steps": 328,
@@ -1540,7 +1540,7 @@
 				"work_all": 1963726099,
 				"work_most": 91050407
 			},
-			"work_why": "Stage 1041: the spun tube one cell with its profile, its modes stepped while the rotor changes speed (the inbox provisionally on the users behalf, 2026-12-24, request 1227)"
+			"work_why": "Stage 890: the rotor cost of Stage 1041 (the inbox, q1227) and dissolved oxygen, Stage 830, one more species in every water (the inbox, q1317, 2026-12-25); the rotor spin-up is owed by Speed"
 		},
 		"standard": {
 			"all_steps": 882,

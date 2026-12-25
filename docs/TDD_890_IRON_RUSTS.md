@@ -130,3 +130,19 @@ the steps are the same, digest for digest.
   of it answers. Held beside the solve at every call of four experiments: the same answer each time.
 - **A drying film rusted at once**: the solve of a drying film's crystals took in every reaction that makes a solid of the solution, and so this stage's five oxidations, to their balance. Now those at a crystal's
   surface alone. Held by `rusting: a film drying at the edge ...`: 441 nmol of rust in 300 s before, none now.
+
+## Made again on the main of 2026-12-25
+
+Every record made again with today's main (cdec415bb: Stages 712, 1041, 1252 and the rest) and with Stage 830's film solved once
+(`TDD_830`). Of 113,967 readings 131 pass their resolution against that main, none a report's; 52 traces are gone. By experiment:
+
+| Experiment | Readings | The most, of its resolution | |
+|---|---|---|---|
+| henry | 16 | 497 | the flask's pressure, 790.6 to 740.9 kPa: Stage 830's, the air's oxygen dissolves |
+| triiodide | 64 | 41 | the drained funnel, 0.147 to 0.116 mL: Stage 712 had moved main's from 0.117; with 890 it is as it was before 712 |
+| ammine | 32 | 15.8 | the ice bath under the suction flask, 0.16 g of 290 |
+| activity_series | 7 | 3.1 | two pH readings, 5.719 to 5.687 |
+| freezing_point 4, alum 2, antacid 2, ksp 2, syringes 2 | 12 | 2.1 | ice, ethanol run through, pH, water |
+
+Pace: `spin_law`'s total at the ordinary step is written at 11.95 G instructions (9.43 before): 19 % is Stage 1041's rotor (accepted in
+request 1227), 4 % this stage's dissolved oxygen (the inbox, question 1317). Every other short experiment is held.
