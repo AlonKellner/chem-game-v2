@@ -2739,7 +2739,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					const double open = std::clamp(v.heaps(), 0.0, 1.0);
 					for (size_t k = 0; k < slabs.size() && k < static_cast<size_t>(SLABS_MOST); ++k) {
 						double &lo = lie[SLABS_LIE + 2 * static_cast<int>(k)], &hi = lie[SLABS_LIE + 2 * static_cast<int>(k) + 1];
-						lo = lo < lie[15] ? lo + (std::min(lie[15], hi) - lo) * open : lo;
+						lo = lo < lie[15] ? drawn(lo + (std::min(lie[15], hi) - lo) * open) : lo; // (drawn: held while it moves by less than shows)
 						if (!(hi > lo)) {
 							lo = hi = 0.0;
 						}
@@ -2747,7 +2747,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					// and so is its heap's cone, from as high as its slabs are
 					double &from = lie[RAFT_LIE + 6];
 					if (lie[RAFT_LIE] > 0.0 && from < lie[15]) {
-						from += (std::min(lie[15], lie[RAFT_LIE + 3] + lie[RAFT_LIE]) - from) * open;
+						from = drawn(from + (std::min(lie[15], lie[RAFT_LIE + 3] + lie[RAFT_LIE]) - from) * open);
 					}
 				}
 				if (!l.liquid) {
