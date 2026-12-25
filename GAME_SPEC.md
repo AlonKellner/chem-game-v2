@@ -5474,7 +5474,9 @@ of every ray through its area, and its colour is their average (a box filter).
       the liquid stands level to a lip a stream runs over (over a dry lip that holds, its edge
       comes down to the lip as a puddle's does, §11: a low bulge). The pouring vessel and its
       stream are a layer nearer the eye than what they pour into, held by a hand or by a command;
-      the stream ends on the surface it lands on.
+      the stream ends on the surface it lands on. A stream is always on its own vessel's layer, by
+      the one rule its glass is on (Stage 1354: held still over the crucible, the beaker's glass was
+      the hand's and its stream the bench's, behind it, until the hand let go: faint to bright at once).
     An upside-down vessel's stream is a column, as before. (Stage 475; the user, 2026-12-14: "the pouring animation
     should look similar for now") A powder's leaves the lip as a liquid's does, one body along the same path from its
     lip's head and turn, as wide as it runs as it stands (its grains' own volume over their packing), its grains a

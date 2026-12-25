@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1354; a pour's stream on its vessel's own layer)
+
+- **A pour's stream is always on its own vessel's layer** (SM1, main's sulfate 15 row): held still over the crucible after
+  the hand's pour, the beaker's glass was on the hand's layer and its stream on the bench's, behind that glass, until the
+  hand let go, when the stream went from faint to bright at once. The glass and its stream now take their layer by one
+  rule (`nearer_eye`). A behaviour change of the screen only: no lab record moves.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

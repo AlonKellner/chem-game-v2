@@ -1740,6 +1740,9 @@ struct Ui::Impl {
 	// 644): its axis off the whole pixel at each end, `whole_off`, and on its way between them by the way's own ease `e`
 	static float whole_off(const Rect &r) { return std::round(r.cx()) - r.cx(); }
 	static float axis_between(float from, float to, double e) { return from * static_cast<float>(1.0 - e) + to * static_cast<float>(e); }
+	// (Stage 1354) a vessel on the hand's layer, nearer the eye, drawn at r: in hand, held by the pour panel, held over
+	// another by a command to pour, or let go and not yet in its place; its glass and its stream alike
+	bool nearer_eye(int index, const Rect &r) const;
 	bool lands_in_hand(int index, const Rect &r) const; // on its way from a hand to the bench: the hand's layer's still
 	Rect landed(int index, const Rect &r) const; // `r`, where it stands, or the place on its way there
 	bool let_into(int index, const Landing &l) const; // (Stage 646) in a vessel it was not lifted out of: there from the first
