@@ -7552,6 +7552,122 @@
 			"DOI": "10.5194/acp-8-5017-2008"
 		},
 		{
+			"id": "halls1977atomisation",
+			"type": "article-journal",
+			"title": "The efficiency of atomisation of sodium, potassium and lithium in the air—acetylene flame",
+			"author": [
+				{
+					"family": "Halls",
+					"given": "D. J."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1977
+					]
+				]
+			},
+			"container-title": "Spectrochimica Acta Part B: Atomic Spectroscopy",
+			"volume": "32",
+			"page": "397-412",
+			"DOI": "10.1016/0584-8547(77)80025-6",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "the abstract alone (as a search quotes it): beta 0.98, 0.85 and 0.26 for Na, K and Li in the air-acetylene flame; Crossref (2026-12-25)"
+			}
+		},
+		{
+			"id": "degalan1967free",
+			"type": "article-journal",
+			"title": "Measurement of the free atom fraction of 22 elements in an acetylene-air flame",
+			"author": [
+				{
+					"family": "de Galan",
+					"given": "L."
+				},
+				{
+					"family": "Winefordner",
+					"given": "J. D."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1967
+					]
+				]
+			},
+			"container-title": "Journal of Quantitative Spectroscopy and Radiative Transfer",
+			"volume": "7",
+			"page": "251-260",
+			"DOI": "10.1016/0022-4073(67)90068-4",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "the abstract alone: copper completely atomised in the acetylene-air flame, proposed as its reference; its table not read; Crossref (2026-12-25)"
+			}
+		},
+		{
+			"id": "saturday1980free",
+			"type": "article-journal",
+			"title": "Measurement and comparison of relative free-atom fractions in the helium-oxygen-acetylene and air-acetylene flames",
+			"author": [
+				{
+					"family": "Saturday",
+					"given": "K. A."
+				},
+				{
+					"family": "Hieftje",
+					"given": "G. M."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1980
+					]
+				]
+			},
+			"container-title": "Analytical Chemistry",
+			"volume": "52",
+			"page": "786-792",
+			"DOI": "10.1021/ac50056a004",
+			"URL": "https://apps.dtic.mil/sti/pdfs/ADA066153.pdf",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "the report's abstract as a search quotes it: barium 0.0089 (helium-oxygen-acetylene) and 0.0035 (air-acetylene); calcium 0.22 and 0.15 (helium-oxygen-acetylene, two oxidant-to-fuel ratios) as Verma 2006, Table 4, quotes them; Crossref (2026-12-25)"
+			}
+		},
+		{
+			"id": "verma2006free",
+			"type": "report",
+			"title": "Calculation of Free-Atom Fractions in Hydrocarbon-Fueled Rocket Engine Plume",
+			"author": [
+				{
+					"family": "Verma",
+					"given": "Satyajit"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2006
+					]
+				]
+			},
+			"publisher": "NASA Stennis Space Center",
+			"number": "NTRS 20060046631",
+			"URL": "https://ntrs.nasa.gov/citations/20060046631",
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov",
+				"checked": "the full text: Table 4, Saturday and Hieftje's beta in the helium-oxygen-acetylene flame at 2750 K (Ca 0.22 at O/F 1.368, 0.15 at 1.758) beside CEA's; Table 6, CEA's beta for Ca in CH4-O2 (2026-12-25)"
+			}
+		},
+		{
 			"id": "vantrigt1965damping",
 			"type": "article-journal",
 			"title": "Determination of the a'-parameter of resonance lines in flames",

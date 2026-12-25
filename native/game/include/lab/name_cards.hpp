@@ -65,6 +65,7 @@ struct Content {
 	const ElementFacts *element = nullptr; // an element's tile
 	std::string label; // the name in words, as the tree says it
 	std::string said; // its facts in words, as the tree tells them ("chalk; calcium carbonate; CaCO3; made of calcium, carbon and oxygen")
+	std::string page; // (Stage 1295, §13.28) the compendium's page it leads to: "<species>" or "element:<symbol>"
 };
 // NAME "name:<species>" (a species the table has, with a row in data/names.json, else its id's words) or
 // "element:<symbol>"; false for any other, or a species or symbol not had

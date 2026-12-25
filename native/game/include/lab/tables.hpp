@@ -5,10 +5,12 @@
 #include <cstdint>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace chemdata {
 struct TableSet; // chemdata/tables.hpp
+struct ModelName; // chemdata/tables.hpp
 }
 
 // A lab's tables (GAME_SPEC §13, A lab's tables; Stage 148, docs/TDD_148_TABLES.md): the species table and the
@@ -23,6 +25,9 @@ namespace lab {
 struct Tables {
 	const chem::SpeciesTable *species = nullptr;
 	std::span<const chem::Reaction> reactions;
+	// (Stage 1225, GAME_SPEC §4.1 "A model") the model they are of, kept with the species table (a set's own: tables_of);
+	// null, the build's own, the official model
+	const chemdata::ModelName *model = nullptr;
 };
 
 // the build's own (the core's built-in species table and reaction list): what a lab is opened on unless it is given others
@@ -40,6 +45,19 @@ struct TableIds {
 	std::string hash;
 };
 TableIds table_ids(const Tables &tables);
+
+// (Stage 1225, GAME_SPEC §4.1 "A model"; docs/roadmap/MODELS.md §6) the model a lab's tables are of: theirs, else the
+// official model (chemdata::official_name)
+chemdata::ModelName model_of(const Tables &tables);
+// "dev 2026.12.24.1"
+std::string model_words(const chemdata::ModelName &model);
+// one model, under one engine: the same identity (its files' hash; where either has none, the same id and version)
+// and the same engine MAJOR.MINOR. What a journal's digests are compared under alone
+bool same_model(const chemdata::ModelName &a, const chemdata::ModelName &b);
+// what is said where something `what` ("the save", "the journal", "the level") made on `made` opens on `on`: "" where
+// they are one model; else "The save was made on dev 2026.12.24.1 (engine 1.0); it opened on official 2026.12.24.1:
+// readings may differ." Warned, never refused (MODELS.md §6)
+std::string model_warning(std::string_view what, const chemdata::ModelName &made, const chemdata::ModelName &on);
 
 // `*table`, or the built-in table where it is null, each such fallback counted. Null is a view made by hand (a test's,
 // a demo's): every view a Lab makes names its table, so the lab's own paths never fall back.
