@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1420; a stirred column's row holds what was left unweighed)
+
+- **The check of what gravity gave a stirred column reads the sum it was rounded from** (`docs/TDD_1420_UNWEIGHED_IN_ITS_ROW.md`): its row in the trace left out the part that weighs nothing in the ledger, so Z1 fired where that part, a
+  fiftieth of a quantum, carried the sum over a half (`lab_tests.column_lab.5` on a train). No state, record or limit changes.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
