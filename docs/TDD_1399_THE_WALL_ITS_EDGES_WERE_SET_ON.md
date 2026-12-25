@@ -83,3 +83,16 @@ with no wall set yet.
 
 The comparison is exact, not within a tolerance, and the test pins that: the splits are **copied**, never recomputed,
 so two that differ in the twelfth digit differ because they are different cuts.
+
+**What the check costs, said before the records are made.** It walks the bench's vessels once more on every step that
+is both checked and traceable -- the same loop, under the same condition, as CR1's beside it, so it is one extra pass
+over at most a bench's worth of items, and none at all in ordinary play, which is neither checked nor traceable. It
+should not move a digest (it reads two derived fields and writes nothing), and it should not move a timing record
+either, but a verify run is exactly the kind of run it does touch. If a pace or times reading moves, this is where it
+came from, and it is the honest place to look first rather than after the fact.
+
+**It cannot fire on a sound lab.** Worth stating, because a check that stops the game on a false reading is worse than
+the fault it guards. In the paired branch both fields are assigned from the same `x.split_set`, so they are the same
+double, bit for bit -- not two computations of one number. In the fallback branch `set_at` is -1, which the check
+skips. A vessel whose strain has never been read leaves both at -1, and the step's own filter drops retired and burst
+vessels. So the only way WS1 speaks is the mismatch it is there to catch.
