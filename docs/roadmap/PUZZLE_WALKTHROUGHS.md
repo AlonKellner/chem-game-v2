@@ -516,14 +516,17 @@ of crust from each salt cup and nothing from the water. A whole cup boiled leave
 **First:** dissolve it and boil it dry. Both come back, mixed.
 **Solved:**
 1. Heat until all of it is dissolved (65 °C). Cool, put in the grain and stir. Filter: 9.5 g of saltpetre, no salt in it.
-2. Boil the water that came through until only about 10 mL are left. Hot water still has room for all of the saltpetre, but not for the salt:
+2. Boil the water that came through until only about 7 mL are left. Hot water still has room for all of the saltpetre, but not for the salt:
    the salt falls out while the cup boils.
 3. Filter it hot (23): 6.9 g of salt, no saltpetre in it.
 
 *Uses 21 to 26: the saltpetre leaves in the cold, the salt in the heat.*
 
 **Run:** both, as iteration 2 ran them. The seeded crop waits on Chem's Stage 1294, as 25 does; the grain is stirred in. On Chem's Stage 1294 (built, not landed; Flow, 2026-12-25): the grain stirred in after cooling from 65 °C,
-12.6 g in 150 s and 14.5 g in 15 minutes, with no salt in it.
+12.6 g in 150 s and 14.5 g in 15 minutes, with no salt in it. Flow's Stage 1353 (2026-12-25, on 1294): dissolved at 67 °C,
+cooled in ice, seeded and stirred 15 minutes, 14.5 g of saltpetre with no salt. Boiled to 10 g of water only 4.0 g of salt came out (the
+flask boils at 128 °C with 7.5 g of saltpetre still in it, and that keeps more salt dissolved); boiled to 7 g (120 °C), 7.35 g of salt and
+no saltpetre, filtered hot 7.39 g: hence "about 7 mL"
 
 **Section summary:** a full liquid gives back what it has no room for. Cold takes room from saltpetre; boiling takes the water from salt. A
 crystal needs a first crystal of its own kind. A few drops tell about a whole cup.
