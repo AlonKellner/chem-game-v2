@@ -109,12 +109,28 @@ TEST_CASE("stir near the brim: a 50 mL cup filled to its brim, stirred a minute,
 	CHECK(most_j > 0.0);
 }
 
-TEST_CASE("stir near the brim: a 50 mL cup filled slowly while stirred: its vortex as before while it has room, less as it fills, none at the brim, and never a step; nothing goes over its lip (Stage 1464)") {
+// its vortex's depth as drawn, cm
+double vortex_cm(const lab::ItemView &v) {
+	const lab::glass::Vessel *g = lab::glass::find("beaker", 50.0);
+	REQUIRE(g != nullptr);
+	const double sediment = v.sediment_ml(), mixture = v.liquid_ml + v.solid_ml - sediment;
+	return lab::contents::lying(*g, 0.0, mixture, sediment, v.vortex, 1).vortex.height;
+}
+
+// (the step's limit, set before its numbers were read (a second time: the first was on the vortex's share, which is of
+// its energy, and goes to nought as the root of the room left while what is drawn goes as the room): what is drawn moves
+// in a frame by no more than half a millimetre past what the pour itself moved the surface by (a pixel of the bench
+// is 0.8 mm)
+constexpr double STEP_CM = 0.05;
+
+TEST_CASE("stir near the brim: a 50 mL cup filled slowly while stirred: its vortex as before while it has room, less as it fills, none at the brim, and what is drawn never steps; nothing goes over its lip (Stage 1464)") {
 	auto l = bench(FILLING);
 	must(*l, stir("cup"));
 	must(*l, wait_s(10.0));
-	const double roomy = item(*l, "cup").vortex;
-	double last = roomy, step = 0.0, lost = 0.0;
+	const lab::ItemView first = item(*l, "cup");
+	const double roomy = first.vortex;
+	double share = roomy, depth = vortex_cm(first), rim = over_lip_cm(first, first.vortex), still = over_lip_cm(first, 0.0);
+	double share_step = 0.0, depth_step = 0.0, rim_step = 0.0, lost = 0.0, nearest = -1e9;
 	int pours = 0;
 	for (; pours < 200 && water_g(*l, "cup") < 74.0; ++pours) {
 		const double was = water_g(*l, "cup");
@@ -122,19 +138,28 @@ TEST_CASE("stir near the brim: a 50 mL cup filled slowly while stirred: its vort
 		const double poured = water_g(*l, "cup") - was;
 		for (int f = 0; f < 15; ++f) {
 			must(*l, wait_s(1.0 / 60.0));
-			const double now = item(*l, "cup").vortex;
-			if (std::fabs(now - last) > 0.02) {
-				MESSAGE("a step: at " << water_g(*l, "cup") << " g, pour " << pours << " frame " << f << ": " << last << " to " << now << ", its turning " << item(*l, "cup").swirl_j << " J of " << item(*l, "cup").swirl_most_j);
+			const lab::ItemView c = item(*l, "cup");
+			const double d = vortex_cm(c), r = over_lip_cm(c, c.vortex), s0 = over_lip_cm(c, 0.0);
+			if (std::fabs(d - depth) > 0.5 * STEP_CM || std::fabs((r - rim) - (s0 - still)) > 0.5 * STEP_CM) {
+				MESSAGE("at " << water_g(*l, "cup") << " g, pour " << pours << " frame " << f << ": its share " << share << " to " << c.vortex << ", its depth " << 10.0 * depth << " to " << 10.0 * d << " mm, its rim " << -10.0 * rim << " to " << -10.0 * r << " mm under the lip (still, " << -10.0 * still << " to " << -10.0 * s0 << ")");
 			}
-			step = std::max(step, std::fabs(now - last));
-			last = now;
+			share_step = std::max(share_step, std::fabs(c.vortex - share));
+			depth_step = std::max(depth_step, std::fabs(d - depth));
+			rim_step = std::max(rim_step, std::fabs((r - rim) - (s0 - still)));
+			nearest = std::max(nearest, r);
+			share = c.vortex;
+			depth = d;
+			rim = r;
+			still = s0;
 		}
 		lost = std::max(lost, was + poured - water_g(*l, "cup"));
 	}
-	MESSAGE("with room, its vortex's share " << roomy << "; at " << water_g(*l, "cup") << " g after " << pours << " pours, " << last << "; its largest step in a sixtieth of a second " << step << "; the most a pour's quarter second lost " << lost << " g");
+	MESSAGE("with room, its vortex's share " << roomy << " (" << 10.0 * vortex_cm(first) << " mm deep); at " << water_g(*l, "cup") << " g after " << pours << " pours, " << share << "; its largest steps in a sixtieth of a second: the share " << share_step << ", the depth " << 10.0 * depth_step << " mm, the rim past the surface's own " << 10.0 * rim_step << " mm; its rim at the nearest " << -10.0 * nearest << " mm under the lip; the most a pour's quarter second lost " << lost << " g");
 	CHECK(roomy > 0.5);
 	CHECK(water_g(*l, "cup") >= 74.0);
-	CHECK(last < 1e-3);
-	CHECK(step < 0.05);
+	CHECK(share < 1e-3);
+	CHECK(depth_step <= STEP_CM);
+	CHECK(rim_step <= STEP_CM);
+	CHECK(nearest <= -MARGIN_CM);
 	CHECK(lost < 0.01);
 }
