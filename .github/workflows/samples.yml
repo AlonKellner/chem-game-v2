@@ -66,5 +66,8 @@ jobs:
         with:
           name: kit-core-every
           path: .ci
-      - run: tar -xzf .ci/kit.tgz
+      - name: the kit unpacked  # (Stage 1389: fetched once more where it arrived cut short)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/kit_unpack.sh "kit-core-every"
       - run: python3 -I tools/free_play.py native/build-core/chem_tool
