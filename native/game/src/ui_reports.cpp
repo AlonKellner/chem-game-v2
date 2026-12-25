@@ -363,10 +363,10 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 		whats.assign(kind->reads.begin(), kind->reads.end()); // (Stage 140, 110, 151; Stage 183 its lab entry's readings)
 	} else if (v.kind == "vessel") {
 		whats.emplace_back("celsius");
-		if (v.ph && !lab_view.secret) { // (Stage 1362: nor its pH as told, unmeasured)
+		if (v.ph && !(lab_view.secret && lab_view.limits.hides(v.id, "ph"))) { // (Stage 1362: nor its pH as told, unmeasured; Stage 1402: as its bench says)
 			whats.emplace_back("ph");
 		}
-		if (v.us_cm && !lab_view.secret) { // (Stage 1170: not of a secret vessel)
+		if (v.us_cm && !(lab_view.secret && lab_view.limits.hides(v.id, "conductivity"))) { // (Stage 1170: not of a secret vessel; Stage 1402: as its bench says)
 			whats.emplace_back("us_cm"); // (Stage 65)
 		}
 		if (v.thermometer) {
@@ -383,7 +383,7 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 		// for one of them)
 		const bool cloud = !v.sealed && v.cloud_ml >= 0.0 && (!view.instruments || v.read_cloud_ml);
 		const bool boundary = v.boundary_ml >= 0.0 && (!view.instruments || v.read_boundary_ml); // (Stage 560)
-		if (cloud || boundary || !lab_view.secret) { // (Stage 1170: no pressure of a secret vessel)
+		if (cloud || boundary || !(lab_view.secret && lab_view.limits.hides(v.id, "pressure"))) { // (Stage 1170: no pressure of a secret vessel; Stage 1402: as its bench says)
 			whats.emplace_back(cloud ? "cloud_ml" : boundary ? "boundary_ml" : "kpa");
 		}
 	}

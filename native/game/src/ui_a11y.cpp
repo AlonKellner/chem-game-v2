@@ -81,6 +81,12 @@ a11y::Role role_of(std::string_view name) {
 	if (starts(name, "page:calc:") && !starts(name, "page:calc:note:")) {
 		return Role::TextField; // (Stage 1295) a page's calculator's field
 	}
+	if (name == "page:predict:search") {
+		return Role::TextField; // (Stage 1404) the calculator's search of what was met
+	}
+	if (name == "page:predict:result" || name == "page:predict:working") {
+		return Role::Region; // (Stage 1404) its answer, in words
+	}
 	if (starts(name, "page:") && name != "page:back") { // (Stage 1295) the page itself ("page:<species>", "page:element:<symbol>"), its words
 		const std::string_view rest = starts(name, "page:element:") ? name.substr(13) : name.substr(5);
 		if (rest.find(':') == std::string_view::npos) {
@@ -411,7 +417,8 @@ bool Ui::Impl::a11y_grid(std::string_view group) {
 
 auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::Element> {
 	// (Stage 1349) the vessel the hand is over while it carries something (on the bench, never what it carries)
-	const int carried_over = carrying && drag >= 0 ? item_at(px, py, drag, true) : -1;
+	// (Stage 1349) what the hand is over while it carries something; (Stage 1371) or with nothing in it, whatever is chosen
+	const int pointed_at = carrying && drag >= 0 ? item_at(px, py, drag, true) : hover;
 	std::vector<a11y::Element> out;
 	std::set<std::string> seen;
 	const int layer = a11y_layer();
@@ -543,7 +550,8 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			// vessel's through the one door, what may be told of it (`told_of`), with its label first
 			// (Stage 1349, Playtest round 2) and what the hand is over while it carries something: told as with an empty
 			// hand (the readout tells what is carried; the hand chooses where it goes)
-			if (std::vector<Told> told; (told_shown == i || i == carried_over) && told_of(i, told)) {
+			// (Stage 1371, Playtest) and what the hand points at while another is chosen (the readout tells the one chosen)
+			if (std::vector<Told> told; (told_shown == i || i == pointed_at) && told_of(i, told)) {
 				std::string label;
 				for (const Told &t : told) {
 					if (t.spectrum || t.text.empty()) {
@@ -681,6 +689,37 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		if (starts(name, "page:calc:") && !starts(name, "page:calc:note:")) {
 			const auto f = page_fields.find(name.substr(10));
 			e.value = f == page_fields.end() ? std::string() : f->second;
+		}
+		if (starts(name, "page:predict:")) { // (Stage 1404, §13.32) the calculator's parts, in words
+			const std::string part = name.substr(13);
+			if (part == "with") {
+				e.label = "with";
+				e.value = pred_with.empty() ? std::string("none chosen: press to search what you have met") : pred_name(pred_with);
+				e.state |= pred_picking ? a11y::On : 0u;
+			} else if (part == "search") {
+				e.label = "search what you have met";
+				e.value = pred_query;
+			} else if (starts(part, "pick:")) {
+				e.label = pred_name(part.substr(5));
+			} else if (part == "run") {
+				e.label = "work it out";
+				e.value = pred_with.empty() ? std::string("choose the second substance first") : pred_name(page_open) + " with " + pred_name(pred_with);
+			} else if (starts(part, "add:")) {
+				const std::string what = part.substr(4);
+				e.label = "added: " + (what == "none" ? std::string("nothing") : what == "acid" ? std::string("hydrochloric acid") : std::string("sodium hydroxide"));
+				e.state |= (what == "none" ? pred_add.empty() : pred_add == what) ? a11y::On : 0u;
+			} else if (starts(part, "unmet:")) {
+				e.label = pred_name(part.substr(6));
+				e.value = "not yet met: press to open its card";
+			} else if (part == "note") {
+				e.label = "write it in the notebook";
+			} else if (part == "working") {
+				e.label = "working it out";
+				e.value = "the lab runs a hidden test tube";
+			} else if (part == "result") {
+				e.label = "the calculator's answer";
+				e.value = page_now().pred_said;
+			}
 		}
 		if (starts(name, "page:goto:") || starts(name, "page:open:") || starts(name, "compendium:open:")) { // (Stage 1295) a page opened by it: whose, in words
 			const std::string page_of_it = name.substr(starts(name, "compendium:open:") ? 16 : 10);

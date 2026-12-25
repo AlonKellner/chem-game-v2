@@ -1083,15 +1083,15 @@
 			"all_steps": 6814,
 			"most_steps": 247,
 			"samples": 109,
-			"worst": 218.1,
-			"work_all": 16052558378,
-			"work_most": 464673893,
+			"worst": 190.7,
+			"work_all": 15421084635,
+			"work_most": 463172910,
 			"x100": {
 				"all_steps": 1319,
 				"most_steps": 245,
 				"samples": 109,
-				"worst": 274.7,
-				"work_all": 2731022507,
+				"worst": 247.7,
+				"work_all": 2685209949,
 				"work_most": 412889915
 			}
 		},
