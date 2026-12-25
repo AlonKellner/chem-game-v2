@@ -159,7 +159,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			std::snprintf(point, sizeof point, "%sViscosityPoint{ %.17g, %.17g }", i ? ", " : " ", v.kelvin, v.pascal_seconds);
 			cpp << point;
 		}
-		cpp << " } }, " << tested << " },\n";
+		cpp << " } }, " << tested << (row.hf_estimated ? ", true" : ", false") << " },\n"; // (Stage 1165: hf_estimated)
 	}
 	cpp << "};\n\n// the solution model (GAME_SPEC §10): data/solutions.json\nconstexpr IonDef IONS[] = {\n";
 	for (const chem::IonDef &ion : solution.ions) {

@@ -2,6 +2,7 @@
 #include "lab_impl.hpp"
 #include "kinds.hpp"
 #include "schema_check.hpp"
+#include "lab/label_types.hpp"
 
 #include "chem/builtin_ids.hpp"
 #include "chem/grades.hpp"
@@ -56,6 +57,46 @@ size_t times_at(std::string_view says) {
 		--k;
 	}
 	return k < digits_end && k >= 2 && says[k - 1] == '(' && says[k - 2] == ' ' ? k - 2 : std::string_view::npos;
+}
+
+// (Stage 1245, GAME_SPEC §13.10) an item's "labels": a vessel's, each of a type an item may name, with its text of 1 to
+// TEXT_MOST characters, and "right" only where its type asks
+bool labels_from(const nlohmann::json &j, const std::string &kind, std::vector<VesselLabel> &out, std::string &why) {
+	if (kind != "vessel" || !j.is_array()) {
+		why = "\"labels\" are a list, on a vessel";
+		return false;
+	}
+	for (const nlohmann::json &l : j) {
+		if (!l.is_object() || !l.contains("type") || !l.at("type").is_string() || !l.contains("text") || !l.at("text").is_string()) {
+			why = "a label has a \"type\" and a \"text\"";
+			return false;
+		}
+		VesselLabel made{ l.at("type").get<std::string>(), l.at("text").get<std::string>(), false };
+		const int at = labels::index_of(made.type);
+		if (at < 0 || !labels::TYPES[static_cast<size_t>(at)].declared) {
+			why = "a label of an unknown type \"" + made.type + "\": it is";
+			for (const labels::Type &t : labels::TYPES) {
+				if (t.declared) {
+					why += " " + std::string(t.name);
+				}
+			}
+			return false;
+		}
+		const auto characters = std::count_if(made.text.begin(), made.text.end(), [](char c) { return (static_cast<unsigned char>(c) & 0xc0) != 0x80; });
+		if (characters < 1 || static_cast<size_t>(characters) > labels::TEXT_MOST) {
+			why = "a label's text is 1 to " + std::to_string(labels::TEXT_MOST) + " characters";
+			return false;
+		}
+		if (l.contains("right")) {
+			if (!labels::TYPES[static_cast<size_t>(at)].asks || !l.at("right").is_boolean()) {
+				why = "\"right\" is true or false, of a mystery label";
+				return false;
+			}
+			made.right = l.at("right").get<bool>();
+		}
+		out.push_back(std::move(made));
+	}
+	return true;
 }
 
 } // namespace
@@ -381,6 +422,14 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				Impl::Supply s;
 				s.id = item.id;
 				s.spec = j;
+				if (j.contains("stock")) { // (Stage 1206) how many copies the bench gives
+					if (!j.at("stock").is_number_integer() || j.at("stock").get<int64_t>() < 0 || j.at("stock").get<int64_t>() > 1000000) {
+						why = "the supply \"" + item.id + "\": a stock is a whole number of copies, 0 or more";
+						return nullptr;
+					}
+					s.stock = j.at("stock").get<int>();
+					s.spec.erase("stock"); // (its template is a bench of one thing on a square)
+				}
 				impl->supplies.push_back(std::move(s));
 				continue;
 			}
@@ -600,14 +649,22 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				continue;
 			}
 			if (kind != "vessel" && kind != "balloon" && kind != "stopper") {
-				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter, supply, led, resistor, rack, centrifuge, refractometer, density_meter or black_card";
+				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter, supply, led, resistor, rack, centrifuge, refractometer, density_meter, black_card or water_tap";
 				return nullptr;
 			}
 			if (j.contains("label") && !j.at("label").is_string()) {
 				why = "item \"" + item.id + "\": a label is text";
 				return nullptr;
 			}
+			if (j.contains("stock")) { // (Stage 1206) a stock is a supply's
+				why = "item \"" + item.id + "\": a stock is a supply's (a thing with no square)";
+				return nullptr;
+			}
 			item.label = j.value("label", ""); // what it is called on its glass (Stage 50)
+			if (j.contains("labels") && !labels_from(j.at("labels"), kind, item.labels, why)) { // (Stage 1245)
+				why = "item \"" + item.id + "\": " + why;
+				return nullptr;
+			}
 			if (j.contains("clamped") && (!j.at("clamped").is_boolean() || !j.contains("at"))) { // (Stage 1199)
 				why = "item \"" + item.id + "\": \"clamped\" is true or false, of a thing on the bench";
 				return nullptr;
@@ -1076,11 +1133,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				why = "the bench's goal \"" + g.id + "\": " + why;
 				return nullptr;
 			}
-			// (Stage 1169) a vessel of the bench judged where it stands, and a time its terms must hold
+			// (Stage 1169) a vessel of the bench judged where it stands, and a time its terms must hold; (Stage 1327) or a
+			// balloon, by what it holds (gas_ml)
 			if (j.contains("item")) {
 				const int at = j.at("item").is_string() ? impl->find(j.at("item").get<std::string>()) : -1;
-				if (at < 0 || impl->items[static_cast<size_t>(at)].kind != Kind::Vessel) {
-					why = "the bench's goal \"" + g.id + "\": its \"item\" is a vessel of the bench";
+				if (at < 0 || (impl->items[static_cast<size_t>(at)].kind != Kind::Vessel && impl->items[static_cast<size_t>(at)].kind != Kind::Bag)) {
+					why = "the bench's goal \"" + g.id + "\": its \"item\" is a vessel or a balloon of the bench";
 					return nullptr;
 				}
 				g.item = j.at("item").get<std::string>();
@@ -1342,6 +1400,7 @@ LabView Lab::view() const {
 		v.id = s.id;
 		v.place = "supplies";
 		v.col = v.row = -1;
+		v.left = s.stock >= 0 ? std::max(s.stock - s.copies, 0) : -1; // (Stage 1206)
 		out.supplies.push_back(std::move(v));
 		out.copies.push_back(s.copies);
 	}
@@ -1439,6 +1498,7 @@ LabView Lab::view() const {
 	out.loggers = m.loggers;
 	out.seed = m.seed;
 	out.limits = m.limits; // (Stage 214)
+	out.secret = m.secret_now(); // (Stage 1170)
 	out.knobs = std::map<std::string, bool>(m.knobs.begin(), m.knobs.end()); // (Stage 269)
 	for (const Lab::Impl::Area &a : m.areas) { // (Stage 360)
 		out.areas.push_back(LabView::AreaView{ a.col, a.row, a.w, a.h, std::map<std::string, bool>(a.knobs.begin(), a.knobs.end()) });
@@ -1462,6 +1522,10 @@ LabView Lab::view() const {
 	}
 	out.reaction_laws = m.laws_view;
 	out.air_kg_m3 = m.air_density();
+	out.lungs = m.lungs; // (Stage 1220) the person at the bench
+	double breathed_harm = 0.0; // (its harm is the step's, not the view's)
+	out.room_air = m.breathed_air(breathed_harm);
+	out.unsafe = m.unsafe();
 	{
 		const chem::CellState &air = m.world().snapshot_cell(m.air);
 		for (size_t s = air.amount.first(); s < air.amount.size(); s = air.amount.after(s)) {

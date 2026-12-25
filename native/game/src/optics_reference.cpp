@@ -2486,8 +2486,8 @@ static void displayed(const OpticsScene &scene, double rgb[3]) {
 	}
 }
 
-double optics_exposure_target(double brightest, double level) {
-	return shader::exposure_target(brightest, level);
+double optics_exposure_target(double level) {
+	return shader::exposure_target(level);
 }
 
 double optics_exposure_step(double exposure, double target, double dt) {

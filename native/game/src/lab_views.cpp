@@ -277,6 +277,12 @@ std::optional<double> Lab::Impl::ph_in_water(const Item &item, const CellState &
 }
 
 auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit) const -> ItemView {
+	struct Restore {
+		bool &flag;
+		bool was;
+		~Restore() { flag = was; }
+	} restore{ unlit, unlit };
+	unlit = !lit;
 	const Impl &m = *this;
 	const SpeciesTable &table = m.table();
 	static const char PHASE[] = { 's', 'l', 'g', 'a' };
@@ -965,6 +971,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			// (Stage 405, §13.19 "The readings' knobs": its offsets nought where I1a is off, its glass's where I1d is, every
 			// digit where I1b is, no lag where I1c is)
 			v.label = item.label;
+			v.second_label = item.second_label; // (Stage 1170)
+			v.labels = item.labels; // (Stage 1245)
 			using knobs::Knob;
 			const instruments::Meter t = instruments::thermometer(), ph = instruments::ph_meter();
 			const bool lags = m.knob_on(item, Knob::ReadingLag);
@@ -1133,6 +1141,11 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	} else {
 		v.celsius = m.world().meta(item.cell).reservoir_temperature - 273.15;
 	}
+	if (shaped && holds_matter(item)) { // (Stage 1165, GAME_SPEC §13.24) what turned in it over the last lab second: the screen's view
+		signs_into(item, v);
+		const std::string rs1 = check_RS1(v); // (§18 RS1)
+		CHEM_ASSERT(rs1.empty(), rs1.c_str());
+	}
 	return v;
 }
 
@@ -1168,6 +1181,7 @@ auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) co
 	f.bulk_c = kelvin - 273.15;
 	f.pressure_pa = pressure_pa(item);
 	f.water_activity = activity(table(), cell, builtin::water, &world().meta(on_floor));
+	f.water_kg = static_cast<double>(cell.amount[static_cast<size_t>(builtin::water.index)]) * chem::MOL_PER_QUANTUM * static_cast<double>(table().molar_mass_ug(builtin::water)) * 1e-9; // (Stage 1192)
 	if (layers) { // (Stage 1077) its layers from the floor up: each one's top, at the volume under it, and its temperature
 		std::vector<CellId> up = layers_of(item);
 		std::reverse(up.begin(), up.end());
@@ -1178,7 +1192,7 @@ auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) co
 			const Fill own = fill_of(table(), world().snapshot_cell(c), at, &world().meta(c));
 			if (own.defined && own.condensed > 0.0) {
 				under_m3 += own.condensed;
-				f.layers.push_back({ std::max(g->level(under_m3 * 1e6) - g->floor, 0.0) * 1e-2, at - 273.15 });
+				f.layers.push_back({ std::max(g->level(under_m3 * 1e6) - g->floor, 0.0) * 1e-2, at - 273.15, activity(table(), world().snapshot_cell(c), builtin::water, &world().meta(c)) });
 			}
 		}
 	}

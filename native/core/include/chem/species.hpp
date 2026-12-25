@@ -364,6 +364,9 @@ struct SpeciesDef {
 	std::array<ViscosityPoint, MAX_GAS_VISCOSITY> viscosity{};
 	// (Stage 880) a salt: where its dissolving was held to measurements
 	TestedRange tested{};
+	// (Stage 1165, GAME_SPEC §13.24) its formation enthalpy rests on an estimate the build made (chemdata's `estimated`):
+	// a heat read from it is not known
+	bool hf_estimated = false;
 	// (Stage 108) a liquid: which of the table's liquids it is (0: water's, or none of its own); a solute: 0 (it grows
 	// with water). Set by the table from its solution model, never entered.
 	int32_t liquid = 0;

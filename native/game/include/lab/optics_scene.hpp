@@ -1394,11 +1394,12 @@ struct OpticsParity {
 };
 inline constexpr double OPTICS_PARITY_COVER = 0.02;
 OpticsParity optics_compare(const OpticsScene &scene, const uint8_t *rgba, int w, int h);
-// (Stage 90) The display's exposure, the per-pixel source's own: what the brightest of the 16 x 9 blocks' mean light (in
-// shares of the room's white at its lights' level) and that level ask of it, min(1 / brightest, 1) between level / 64
-// and 8 level, and one frame's step toward it (closing in 0.1 s, opening in 0.7 s). `optics_meter`: the blocks' mean light of a picture in
-// linear light (a 1920 x 1080 rgb array, row by row), the brightest.
-double optics_exposure_target(double brightest, double level);
+// (Stage 90) The display's exposure, the per-pixel source's own: what the room's lights' level asks of it (Stage 1222: the
+// eye adapts to the room's light alone, not to a flame in its view: level t(100) / t(100 level), t Ferwerda et al.'s cone
+// threshold at the room's white's cd/m2), and one frame's step toward it
+// (closing in 0.1 s, opening in 0.7 s). `optics_meter`: the blocks' mean light of a picture in linear light (a 1920 x 1080
+// rgb array, row by row), the brightest (Stage 90's meter; Stage 1222: no longer what the exposure follows).
+double optics_exposure_target(double level);
 double optics_exposure_step(double exposure, double target, double dt);
 double optics_meter(const std::vector<double> &linear_rgb, int w, int h);
 

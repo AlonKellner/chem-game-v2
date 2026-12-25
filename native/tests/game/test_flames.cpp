@@ -12,6 +12,7 @@
 #include "pupil.hpp"
 
 #include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -51,19 +52,37 @@ void follow_to(Pupil &p, const std::string &title) {
 	REQUIRE(p.tutorial().title == title);
 }
 
-// the viewer's lines, read on its readout once it has read every nanometre (the flame held: a step that asks for a
-// gesture holds the clock)
-std::string lines_seen(Pupil &p) {
+// the viewer's readout once it has read every nanometre (the flame held: a step that asks for a gesture holds the clock)
+std::string readout(Pupil &p) {
 	p.click("item:viewer");
 	for (int f = 0; f < 1800 && (f < 30 || !p.drawn("settled: every nanometre")); ++f) {
 		p.ui->frame(1.0 / 60.0);
 		p.ui->optics(); // (the probe reads in the optical pass)
 		p.ui->draw();
 	}
-	const std::string text = p.ui->draw().text;
+	return p.ui->draw().text;
+}
+
+// its lines ("" where it lists none: a flame of bands alone, Stage 1296)
+std::string lines_in(const std::string &text) {
 	const size_t at = text.find("lines at");
+	return at == std::string::npos ? std::string() : text.substr(at, text.find(" nm", at) - at);
+}
+
+std::string lines_seen(Pupil &p) {
+	const std::string lines = lines_in(readout(p));
+	REQUIRE(!lines.empty());
+	return lines;
+}
+
+// its peak, nm
+int peak_seen(const std::string &text) {
+	size_t at = text.find("peak ");
+	while (at != std::string::npos && !(at + 5 < text.size() && text[at + 5] >= '0' && text[at + 5] <= '9')) {
+		at = text.find("peak ", at + 1);
+	}
 	REQUIRE(at != std::string::npos);
-	return text.substr(at, text.find(" nm", at) - at);
+	return std::stoi(text.substr(at + 5));
 }
 
 } // namespace
@@ -86,22 +105,22 @@ TEST_CASE("experiment flames: followed with its own gestures, strict, the viewer
 	const std::string potassium = lines_seen(p);
 	MESSAGE("potassium: " << potassium);
 	CHECK((potassium.find("766") != std::string::npos || potassium.find("767") != std::string::npos));
-	// the bands' peaks: calcium, strontium, barium, copper
-	for (const char *const step : { "Ca's band in the notebook", "Sr's band in the notebook", "Ba's band in the notebook", "Cu's band in the notebook" }) {
+	// the bands' peaks: calcium, strontium, barium, copper, each its own (Stage 1296: the step's, the play's figure, to the
+	// nanometre the viewer reads to; calcium's not the last trace of potassium's 766, the flame cleared to the viewer),
+	// copper's flame bands alone, no line listed (its atoms' visible lines too faint at the flame's temperature)
+	const struct {
+		const char *step;
+		int peak;
+	} BANDS[] = { { "Ca's band in the notebook", 625 }, { "Sr's band in the notebook", 682 }, { "Ba's band in the notebook", 514 }, { "Cu's band in the notebook", 546 } };
+	for (const auto &[step, peak] : BANDS) {
 		follow_to(p, step);
-		p.click("item:viewer");
-		for (int f = 0; f < 1800 && (f < 30 || !p.drawn("settled: every nanometre")); ++f) {
-			p.ui->frame(1.0 / 60.0);
-			p.ui->optics();
-			p.ui->draw();
+		const std::string text = readout(p);
+		const int seen = peak_seen(text);
+		MESSAGE(std::string(step) << ": peak " << seen << "; " << (lines_in(text).empty() ? "no lines" : lines_in(text)));
+		CHECK(std::abs(seen - peak) <= 1);
+		if (std::string(step) == "Cu's band in the notebook") {
+			CHECK(lines_in(text).empty());
 		}
-		const std::string text = p.ui->draw().text;
-		size_t at = text.find("peak ");
-		while (at != std::string::npos && !(at + 5 < text.size() && text[at + 5] >= '0' && text[at + 5] <= '9')) {
-			at = text.find("peak ", at + 1);
-		}
-		REQUIRE(at != std::string::npos);
-		MESSAGE(std::string(step) << ": " << text.substr(at, text.find(':', at) - at) << "; " << lines_seen(p));
 	}
 	// the mixture: yellow, and potassium's lines beside sodium's
 	follow_to(p, "The mixture's lines in the notebook");
@@ -199,7 +218,7 @@ TEST_CASE("flames: a flame's load is measured whole or one element's, a tutorial
 	}
 	REQUIRE(p.ui->lab().command(R"({"do": "flame_test", "burner": "burner", "from": "sodium"})", bad));
 	lab::Quantity na{ "burner", "flame_umol", "Na" }, k{ "burner", "flame_umol", "K" }, all{ "burner", "flame_umol", "g" };
-	CHECK(*lab::measure(p.ui->lab().view(), na) > 1.0);
+	CHECK(*lab::measure(p.ui->lab().view(), na) > 0.5); // (Stage 1222: a loop's 10 uL of 0.1 M, 1 umol)
 	CHECK(*lab::measure(p.ui->lab().view(), k) == 0.0);
 	CHECK(*lab::measure(p.ui->lab().view(), all) == doctest::Approx(*lab::measure(p.ui->lab().view(), na)));
 }

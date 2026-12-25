@@ -13,7 +13,7 @@
 			"minutes": 4
 		},
 		"alum": {
-			"screen_s": 1780.7,
+			"screen_s": 1784.5,
 			"reading_s": 395.5,
 			"minutes": 36
 		},
@@ -142,6 +142,11 @@
 			"reading_s": 181.0,
 			"minutes": 29
 		},
+		"effusion": {
+			"screen_s": 376.4,
+			"reading_s": 254.0,
+			"minutes": 11
+		},
 		"electroplating": {
 			"screen_s": 662.7,
 			"reading_s": 158.5,
@@ -173,9 +178,9 @@
 			"minutes": 4
 		},
 		"flames": {
-			"screen_s": 325.2,
-			"reading_s": 660.0,
-			"minutes": 16
+			"screen_s": 450.2,
+			"reading_s": 761.0,
+			"minutes": 20
 		},
 		"freezing_ideal": {
 			"screen_s": 36.9,
@@ -307,6 +312,11 @@
 			"reading_s": 93.0,
 			"minutes": 2
 		},
+		"oxygen_chlorate": {
+			"screen_s": 220.3,
+			"reading_s": 277.5,
+			"minutes": 8
+		},
 		"partial_molar_volume": {
 			"screen_s": 56.8,
 			"reading_s": 152.0,
@@ -413,7 +423,7 @@
 			"minutes": 6
 		},
 		"specific_heat": {
-			"screen_s": 180.8,
+			"screen_s": 200.8,
 			"reading_s": 175.5,
 			"minutes": 6
 		},
@@ -483,7 +493,7 @@
 			"minutes": 2
 		},
 		"triiodide": {
-			"screen_s": 801.5,
+			"screen_s": 800.3,
 			"reading_s": 600.5,
 			"minutes": 23
 		},

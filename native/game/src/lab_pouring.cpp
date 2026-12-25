@@ -987,6 +987,20 @@ auto Lab::Impl::graded_of(const Item &x) const -> Graded {
 		cells.assign(chains[0].rbegin(), chains[0].rend());
 	}
 	cells.push_back(x.cell);
+	// (Stage 1287) what is read of it is its lumps' alone (floored_of, rests_of, slabs_of): a column whose solids are all
+	// grains, a powder or a suspension, has none to place, and its liquid's density by height is not asked
+	const CellState every = whole(x);
+	bool lumps = false;
+	for (const CellId c : cells) {
+		const CellState &state = world().snapshot_cell(c);
+		for (size_t s = state.amount.first(); !lumps && s < state.amount.size(); s = state.amount.after(s)) {
+			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+			lumps = state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0 && lump(every, s);
+		}
+	}
+	if (!lumps) {
+		return out;
+	}
 	const size_t n = cells.size();
 	std::vector<double> foot(n + 1, 0.0), rho(n, 0.0);
 	std::vector<double> solid; // each solid's own volume in the whole column, m^3
@@ -1008,7 +1022,6 @@ auto Lab::Impl::graded_of(const Item &x) const -> Graded {
 	// (Stage 1041, GAME_SPEC §6 "Cells and profiles") where each solid's density is the liquid's, from the floor up: its band in
 	// the first layer whose liquid's density by height (its profile's) meets it (chem::sediment::band), at that layer's foot
 	// where the one under it was lighter, or at the surface
-	const CellState every = whole(x);
 	Simulation &column = const_cast<Simulation &>(*sim); // (its shapes read: a memo, nothing of its state)
 	const size_t species = solid.size();
 	std::vector<double> mark(species, 0.0);
@@ -2595,14 +2608,35 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 	// (Stage 650) a lift rises by the clock since it was last followed, no more of it between two pictures of the lab than
 	// its share (Item::Lift); risen, its floor's strata as they lay let go. Back on its floor a moment
 	// (its liquid at the depth that bears it) it goes on by the clock, and rises on from there if it comes off again
+	// (Stage 693) a picture's share of a lift: its `share`, and no more than moves the heap it leaves or the heap it comes
+	// to by SM1's reach at the bench's fit (contents::heap_passes): its solids' bulk as they lay, at the slope of the
+	// deposit that held the most of them
+	const auto allow_of = [&](const Item::Lift &lift) {
+		double m3 = 0.0, most = 0.0, slope = 0.0;
+		for (const Item::Stratum &d : lift.strata) {
+			double in = 0.0;
+			for (const Item::Stratum::Solid &s : d.solids) {
+				in += s.m3;
+			}
+			m3 += in;
+			if (in > most) {
+				most = in;
+				slope = d.rain ? 0.0 : d.slope;
+			}
+		}
+		const double bulk = std::min(floored.off_m3 > 0.0 ? floored.off_m3 : m3, m3) * 1e6 / contents::PACKING;
+		const double cm = SmoothMeasure{}.reach_px / glass::fit_px_per_cm(cols, rows);
+		return std::min(lift.share, contents::heap_passes(bulk, slope, lift.rose(), cm));
+	};
 	const auto rises = [&] {
 		const int64_t now = world().ticks();
 		if (x.lift.stamp != stamp) {
 			x.lift.stamp = stamp;
 			x.lift.shown_s = 0.0;
+			x.lift.allow = allow_of(x.lift);
 		}
 		const double since = static_cast<double>(std::max<int64_t>(now - x.lift.at, 0)) / chem::TICKS_PER_SECOND;
-		const double by = std::clamp(since, 0.0, std::max(x.lift.share * x.lift.rise_s - x.lift.shown_s, 0.0));
+		const double by = std::clamp(since, 0.0, std::max(x.lift.allow * x.lift.rise_s - x.lift.shown_s, 0.0));
 		x.lift.elapsed_s += by;
 		x.lift.shown_s += by;
 		x.lift.at = now;
@@ -2627,6 +2661,7 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 			double depth = 0.0;
 			const double rise = rise_seconds(x, &depth), px = depth * 100.0 * glass::fit_px_per_cm(cols, rows);
 			x.lift = Item::Lift{ rise, 0.0, px > SmoothMeasure{}.reach_px ? SmoothMeasure{}.reach_px / px : 1.0, world().ticks(), x.strata, stamp, 0.0 };
+			x.lift.allow = allow_of(x.lift);
 		}
 		const std::vector<Item::Stratum> &lay = x.lift.rise_s > 0.0 ? x.lift.strata : x.strata;
 		// (Stage 645) it comes off its floor: the deposit that held the most of what floats now, as it lay
@@ -3220,6 +3255,10 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 		made_of(a, left);
 		x.aloft.push_back(a);
 	};
+	// (Stage 1279, GAME_SPEC §4.3) the air's cell is made, and its drains joined, at a step's boundary only: after a
+	// command's transfers (already the next step's, in its ledger) a vessel that has no air cell yet lets nothing leave
+	// in this step; what would have left is owed, and leaves in the next, its cell made at that step's boundary
+	const bool waits = into.index >= 0 && x.aloft_cell.index < 0 && world().mid_step();
 	if (o.law > 0.0) {
 		// its liquid's drop and the rate it leaves as a stream at: worked out again when the liquid or the tip has changed
 		const drops::Liquid of = drops::of(table(), world().snapshot_cell(liquid), kelvin(liquid));
@@ -3236,7 +3275,9 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 		}
 		x.drop_share = o.share > 0.0 && o.share <= 1.0 ? o.share : 1.0;
 		const double drop = x.drop_m3 * x.drop_share; // (of the liquid itself)
-		if (!(x.drop_m3 > 0.0) || o.law >= x.jets_m3_s * x.drop_share) {
+		if (waits && (!(x.drop_m3 > 0.0) || o.law >= x.jets_m3_s * x.drop_share)) {
+			x.owed_m3 += o.law * dt; // (Stage 1279) a stream begins at the next step, with this one's owed
+		} else if (!(x.drop_m3 > 0.0) || o.law >= x.jets_m3_s * x.drop_share) {
 			// a stream (or what is no liquid, which hangs from nothing): and with it what was owed
 			const double leaves = o.law * dt + x.owed_m3;
 			x.owed_m3 = 0.0;
@@ -3250,11 +3291,11 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 				x.owed_began = now; // (Stage 264, the user 2026-12-08: a lip's drop begins, and is on its way to leaving)
 			}
 			x.owed_m3 += o.law * dt;
-			if ((x.owed_m3 >= drop || overdue) && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
+			if (!waits && (x.owed_m3 >= drop || overdue) && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
 				drop_leaves(drop);
 			}
 		}
-	} else if (o.edge && overdue && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
+	} else if (o.edge && overdue && !waits && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
 		drop_leaves(x.drop_m3 * x.drop_share); // (Stage 265) nothing more comes to a coat's foot: what hangs there leaves in its time
 	} else if (lip && x.owed_m3 > 0.0) {
 		// nothing passes over a lip: what stood out over it is drawn back behind it (at a tip, what hangs, hangs)
@@ -3263,13 +3304,13 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 	if (!(x.owed_m3 > 0.0)) {
 		x.owed_began = -1;
 	}
-	if (o.solids > 0.0 && !(o.law > 0.0)) {
+	if (o.solids > 0.0 && !(o.law > 0.0) && !waits) {
 		stream_leaves(o.solids * dt, o.solids * dt, true); // a powder alone: its stream
 	}
 	// the air between: a cell of its own, made when first something leaves; its drains from the vessel and into the
 	// one under it (the first before the second, so that what a long step lets go can land in it)
 	const bool anything = exits > 0.0 || o.solids > 0.0 || !x.aloft.empty();
-	if (anything && into.index >= 0) {
+	if (anything && into.index >= 0 && !waits) {
 		if (x.aloft_cell.index < 0) {
 			Refusal why = Refusal::None;
 			CellMeta aloft_meta = world().open_meta();
@@ -3347,9 +3388,13 @@ auto Lab::Impl::air_lands() -> void {
 		// floor under it, in the puddle there: Stage 265)
 		int under = x.lands_into;
 		if (x.lands.index >= 0 && !world().edges()[static_cast<size_t>(x.lands.index)].open) {
-			x.lands = EdgeId{};
 			const double at_cm = x.col >= 0 ? item_x_cm(x) : 0.5 * static_cast<double>(cols) * glass::square_cm();
-			if (!x.aloft.empty() && world().connect_drain(x.aloft_cell, puddle_at(at_cm), &x.lands) != Refusal::None) {
+			const CellId onto = x.aloft.empty() ? CellId{} : puddle_at(at_cm);
+			if (!x.aloft.empty() && onto.index < 0) {
+				continue; // (Stage 1319) its puddle is made at the next step's boundary: aloft till then
+			}
+			x.lands = EdgeId{};
+			if (!x.aloft.empty() && world().connect_drain(x.aloft_cell, onto, &x.lands) != Refusal::None) {
 				x.lands = EdgeId{};
 			}
 			under = -1;
