@@ -146,7 +146,14 @@ there is summed over hours (above). Each moved record is made again at the land 
   test_shell, test_crucible_lab, test_pressure_lab, test_copy, test_soot, test_resting_lab: 162 of 163 cases passed. The
   one failed, test_puddles' "an acetone puddle ... in dry air it is gone within the hour" (gone in 4200 s, not 3600),
   fails the same with the base's sources (1345's tip, built here: gone in 4200 s, its coldest -36.95 C): not this
-  stage's.
+  stage's. (1345 merged again carries its fix: it passes below.)
+- Rule 4, on 1345 merged again: `chem_tool verify ID --modes strict --check` against that tip's own records (demo,
+  separate, copper_cycle, alum, yield, titration, buffer, activity_series) and the demo session: above. On GitHub's
+  runners, chem_tests' invariants, equilibrium (its new case: a brine ten microkelvin warmer rests unsolved, a kelvin
+  warmer is solved again, a retable forgets), guide_dry_grains, corpus, film_settle and alum: 74 entries passed; lab_tests'
+  test_puddles, test_filter_cake, test_tutorial, test_guided, test_copy and test_bath (a copy and a save, loaded, go on
+  as the lab: D2 with what each solve left saved) in one run: 68 of 68 cases passed. `data/schema/chem-save-2.json`
+  written again (`"solved"`).
 
 ### Rule 3: not built
 
@@ -196,7 +203,21 @@ breaks P1 (a cell left off its balance by a whole quantum: the demo's flask, wat
 
 **Its saving** (`chem_tool pace ID -v`, the whole lesson, instructions; the merged tip with and without rule 4):
 
-FIGURES_TABLE
+| Experiment | Without rule 4 | With it | Saving |
+|---|---|---|---|
+| demo, the whole lesson | 86.31 G, 10,277 steps | 84.93 G | -1.38 G (-1.6 %) |
+| demo, from step 31 | 73.79 G, 6,672 steps: 11.06 M a step | 72.79 G: 10.91 M a step | -1.00 G, -0.15 M a step (-1.4 %) |
+| yield | 57.47 G, 4,586 steps | 56.90 G | -0.58 G (-1.0 %) |
+| separate | 20.36 G, 3,313 steps | 20.16 G | -0.20 G (-1.0 %) |
+| copper_cycle | 78.07 G, 4,637 steps: 16.84 M a step | 64.64 G: 13.94 M a step | -13.44 G (-17.2 %) |
+| alum, to step 19 | 194.80 G, 12,004 steps | 193.43 G | -1.38 G (-0.7 %) |
+| alum, the whole lesson | 394.65 G, 19,168 steps | 390.89 G | -3.76 G (-1.0 %) |
+
+copper_cycle's is the large one: its solutions hold many fast equilibria together (copper's ammines and hydroxide,
+ammonia's protonation, the carbonates, water's ionisation), so a near cell's solve there is dear, and its cells stand
+near their balance for many steps between gestures. The demo's near cells are cheap to solve (water and its salt, the
+bath's ice): rule 4 gives it 0.15 M a step of the 3.1 M it is over main's, not the 1.2 to 1.5 the draft read off the
+solve's share of a profile.
 
 **Its effect on digests**, held to the merged tip's own records without rule 4 (`verify ID --modes strict --record`
 by it, `--check` with the rule):
@@ -217,6 +238,12 @@ take the most: a bath's ice melts by what its cell's settling takes each step, s
 leaves a joint balance to the reactions' own quanta. (alum's figure is the measuring build's, the rule behind a switch:
 the built one gives every other experiment's the same to the reading, and its own alum check ran past this machine's
 five minutes while it was full.)
+
+What is left of rule 4's ground: the demo's dear solves are of cells that moved past the floor or have a reaction to
+move (a bath's ice melting, a wash cooling, air swapped): 103,000 and 143,000 of its 413,000 asked. Solving those
+cheaper (a solve warm-started from the last one's answer, or the step's settling for a cell with one reaction to
+move) is the solver's own work, not a rest; and asking every reaction to rest costs 5,400 instructions a cell, which a
+cheaper test (the affinities of all at once, of one activity evaluation) could cut.
 
 ### Left, outside these rules
 
