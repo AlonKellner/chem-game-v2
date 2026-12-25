@@ -159,14 +159,16 @@ TEST_CASE("help fold: the card turned back midway goes from where it had got to,
 		const lab::DrawList &d = h.ui->draw();
 		int alpha = 0;
 		for (const lab::DrawCommand &c : d.commands) {
-			if (c.type == lab::DrawCommand::Rect && c.x <= tx && tx <= c.x + c.w && c.y <= ty + 60.0f && ty + 60.0f <= c.y + c.h && c.h > 60.0f) {
-				alpha = static_cast<int>(c.color & 0xffu); // the card, under its tab
+			// the card: the panels' fill, its left edge its tab's, reaching below the tab (none painted: folded)
+			if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0x383838u && std::abs(c.x - (tx - 60.0f)) < 1.0f && c.y + c.h > ty + 60.0f) {
+				alpha = static_cast<int>(c.color & 0xffu);
 			}
 		}
 		return alpha;
 	};
-	h.ui->pointer(tx, ty, false); // onto the tab: it opens
 	int last = card_alpha();
+	CHECK(last == 0); // folded
+	h.ui->pointer(tx, ty, false); // onto the tab: it opens
 	const int step = 255 / 12 + 2; // (a frame's share of 0.2 s, and rounding)
 	for (int f = 0; f < 30; ++f) {
 		if (f == 6) {
