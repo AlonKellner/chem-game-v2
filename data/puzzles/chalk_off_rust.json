@@ -1,0 +1,166 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 54 (Stage 1309; PUZZLE_WALKTHROUGHS.md, iteration 3): the chalk off the rust, with only a strong acid. 0.5 g of rust and 1 g of chalk as one powder; 30 mL of hydrochloric acid (0.05 mol), the only acid; 5 g each of table salt, saltpetre and sodium acetate; a funnel with paper over a flask: the acetate (0.061 mol) turns the strong acid into vinegar, pH 4.6 (R13 a24).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "powder",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				6,
+				22
+			],
+			"label": "rust and chalk",
+			"contents": {
+				"iron_iii_hydroxide": {
+					"g": 0.5,
+					"particles": 100000
+				},
+				"calcium_carbonate": {
+					"g": 1,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				11,
+				22
+			],
+			"label": "strong hydrochloric acid",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.05
+				}
+			}
+		},
+		{
+			"id": "salt",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				17,
+				23
+			],
+			"label": "table salt",
+			"contents": {
+				"sodium_chloride": {
+					"g": 5,
+					"particles": 5000
+				}
+			}
+		},
+		{
+			"id": "saltpetre",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				20,
+				23
+			],
+			"label": "saltpetre",
+			"contents": {
+				"potassium_nitrate": {
+					"g": 5,
+					"particles": 5000
+				}
+			}
+		},
+		{
+			"id": "acetate",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				23,
+				23
+			],
+			"label": "vinegar's salt (sodium acetate)",
+			"contents": {
+				"sodium_acetate": {
+					"g": 5,
+					"particles": 5000
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				32,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				32,
+				22
+			],
+			"label": "flask"
+		}
+	],
+	"goals": [
+		{
+			"id": "rust",
+			"name": "the rust, with no chalk",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "iron_iii_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.45
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		}
+	]
+}
