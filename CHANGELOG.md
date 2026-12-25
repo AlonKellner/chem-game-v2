@@ -105,6 +105,61 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1330.0 (2026-12-25, Stage 1330; a replaced tip's gate is cancelled)
+
+- `docs/TDD_1330_A_REPLACED_GATE_ENDS.md`. Tooling only. A branch queued at a newer tip no longer keeps its older gate
+  running, nor waits for it. The conductor's list of gates asked is kept on disk now, as Stage 852 meant.
+
+## 0.1325.8 (2026-12-25, Stage 1309; puzzles 54, 55 and 56, two clear waters make a solid)
+
+- Three puzzles: the chalk off the rust with only a strong acid (vinegar's salt turns it into vinegar), clean chalk out
+  of dirty chalk (the soda water brings the dissolved chalk back) and pure water (baryta leaves a salt that does not
+  dissolve); puzzle 52 gets a fresh portion of chalk. `docs/TDD_1309_TWO_CLEAR_WATERS.md`.
+
+## 0.1325.7 (2026-12-24, Stage 1192; two layers boil to their surface, and boiling mixes them)
+
+- `docs/TDD_1192_TWO_LAYERS_BOIL_AND_MIX.md`. The user's Two layers: its bubbles no longer stop at a hard line under the
+  surface (each layer boils at its own boiling point), and a boil mixes its layers: bubbles stir them as a stirrer does,
+  the layer on a flame entrains the one over it past convection's onset (Deardorff, Willis and Stockton), and steam
+  condenses in the first layer under its boiling point. A dry floor draws no bubbles.
+
+## 0.1325.6 (2026-12-25, Stage 1306; a copied simulation's memos start empty)
+
+- `chem::Memo<T>`: Stage 1041's six memos (places, shapes, densities, tables, factors, ideals) start empty in a copy of the simulation. A lab rolled back to its copy after a refused command built them from its freed original's columns: a use after free in `Simulation::placed`, caught by main's sanitizers. A test plays a refused command mid-spin against a twin. docs/TDD_1306_MEMOS_START_EMPTY.md.
+
+## 0.1325.5 (2026-12-24, Stage 1234; the water tap says what its main holds)
+
+- `docs/TDD_1234_THE_MAINS_WATER.md`. The tap's card says that its main holds 90 L, and its readout how much is left.
+
+## 0.1325.4 (2026-12-24, Stage 1164; a water tap)
+
+- `docs/TDD_1164_WATER_TAP.md`, GAME_SPEC §13 "water tap". A new kind on the bench, `water_tap`: its cell the water main's
+  (90 L, counted), its handle `cap`, its water through the air into what stands under its spout, or onto the floor. No
+  bench there is has one: no record moves.
+
+## 0.1325.3 (2026-12-25, Stage 1308; puzzles 51 and 52, strong acids and weak ones)
+
+- Two puzzles in a new section, "Strong acids and weak ones": rust, whole and clean (vinegar takes the chalk and leaves
+  the rust) and sharp, or deep? (rust says the strong acid bites harder, but the vinegar has more behind it).
+  `docs/TDD_1308_STRONG_AND_WEAK_ACIDS.md`.
+
+## 0.1325.2 (2026-12-25, Stage 1302; hints and walk-throughs for puzzles 15, 21, 29 and 30)
+
+- Puzzles 15 (water three ways), 21 (too little water), 29 (freeze it without the cold bath) and 30 (cold without ice)
+  have three hints and a walk-through each, and the sections "Ice, water and steam" and "Cold from salt" their longer
+  explanations, in `data/puzzles.json`. Content only; no record moves. `docs/TDD_1302_PUZZLE_HINTS.md`.
+
+## 0.1325.1 (2026-12-25, Stage 1305; puzzles 43 and 44, the dyes)
+
+- Two puzzles in a new section, "pH and the dye": blue, yellow, blue (the colour follows the pH) and two dyes, six cups
+  (bromothymol blue finds the bases, methyl red the acids). `docs/TDD_1305_THE_DYES.md`.
+
+## 0.1325.0 (2026-12-25, Stage 1325; a gate nobody waits for counts no more)
+
+- `docs/TDD_1325_A_GATE_NOBODY_WAITS_FOR.md`. Tooling only. The conductor's cap of six branch gates counts only those
+  whose tip is queued still; five stale ones kept every newly queued stage's gate from being asked. A branch held for
+  the cap is said so in the log.
+
 ## 0.1318.0 (2026-12-25, Stage 1318; a branch rides one train, over two conductors as well)
 
 - `docs/TDD_1318_ONE_TRAIN_A_BRANCH.md`. Tooling only. A stacked train leaves the branches of a train that an ending

@@ -978,17 +978,30 @@ GATES_AHEAD = int(os.environ.get("LAND_GATES_AHEAD", "12"))
 CAPPED = "capped"
 
 
-def gates_in_flight(gate=None, now=None):
-    """(Stage 807) The tips whose own gate this conductor asked, within OWN_GATE_WAIT_S, not yet judged."""
+def queued_tips():
+    """(Stage 1325) The tips the queue holds now."""
+    with Queue() as q:
+        return {e.get("tip") for e in q.items}
+
+
+def gates_in_flight(gate=None, now=None, tips=None):
+    """(Stage 807) The tips whose own gate this conductor asked, within OWN_GATE_WAIT_S, not yet judged. (Stage 1325)
+    Of those the queue holds still (TIPS): a branch out of it, or queued at a newer tip, waits for that gate no more."""
     gate = gate or own_gate
     now = time.time() if now is None else now
-    return [t for t, at in list(OWN_GATE_ASKED.items())
-            if now - at < OWN_GATE_WAIT_S and gate(t)[0] in (None, "running")]
+    asked = [t for t, at in list(OWN_GATE_ASKED.items()) if now - at < OWN_GATE_WAIT_S]
+    tips = (queued_tips() if tips is None else tips) if asked else ()
+    return [t for t in asked if t in tips and gate(t)[0] in (None, "running")]
 
 
-def capped_ask(b, tip, gate=None, ask=None, now=None):
+CAPPED_NOW = set()  # (Stage 1325) the tips held for the cap, their gates not asked: said so, not as running
+
+
+def capped_ask(b, tip, gate=None, ask=None, now=None, tips=None):
     """(Stage 807) ask_gate, unless GATES_MOST gates run already: then CAPPED (true: its entry held for it)."""
-    if tip not in OWN_GATE_ASKED and GATES_MOST > 0 and len(gates_in_flight(gate, now)) >= GATES_MOST:
+    CAPPED_NOW.discard(tip)
+    if tip not in OWN_GATE_ASKED and GATES_MOST > 0 and len(gates_in_flight(gate, now, tips)) >= GATES_MOST:
+        CAPPED_NOW.add(tip)
         return CAPPED
     return (ask or ask_gate)(b, tip)
 
@@ -1164,7 +1177,26 @@ def self_test_1198():
                 os.environ["LAND_STATE_DIR"] = was
 
 
-def ask_gate(b, tip, api=None, ask=None, now=None, path=None):
+CANCEL_REPLACED = os.environ.get("LAND_CANCEL_REPLACED", "1")  # 0: a replaced tip's gate runs to its end
+
+
+def replaced_cancelled(b, tip, asked, cancel=None):
+    """(Stage 1330; the inbox's follow-up to 1325) B's gate was dispatched on TIP, as no earlier one judges it: those the
+    conductors ASKED on B's earlier tips and still unfinished are cancelled. GitHub runs one gate a branch at a time, so
+    TIP's would wait for them too. A gate a session asked itself is left. The tips whose gates were cancelled."""
+    if CANCEL_REPLACED != "1" or not asked:
+        return []
+    try:
+        gone = (cancel or ci.cancel_replaced)(b, tip, set(asked) - {tip})
+    except Exception as e:  # (it runs to its end, as before)
+        log(f"{b}: its replaced gates not cancelled ({type(e).__name__}: {str(e)[:80]})")
+        return []
+    for t in gone:
+        log(f"{b}: its gate on {t[:9]} cancelled: the branch is queued at {tip[:9]}")
+    return gone
+
+
+def ask_gate(b, tip, api=None, ask=None, now=None, path=None, cancel=None):
     """(Stage 477) TIP's own gate asked on B (stage.yml dispatched; once a tip, not waited for): whether it was.
     (Stage 852, docs/TDD_852_ASKED_ONCE.md; Watch, 2026-12-22 23:55) once a tip across conductors too: OWN_GATE_ASKED
     lived in memory alone, and each new conductor asked stage-703's gate on 740662c15 again (13 times from 21:05), each
@@ -1172,7 +1204,8 @@ def ask_gate(b, tip, api=None, ask=None, now=None, path=None):
     now = time.time() if now is None else now
     if LAND_OWN_GATE == "0" or DRY or tip in OWN_GATE_ASKED:
         return tip in OWN_GATE_ASKED
-    if ask is None or path:
+    kept = ask is None or bool(path)  # (Stage 1330: asked again below, where `ask` was set by then: nothing was ever kept)
+    if kept:
         at = asked_on_disk(path, now).get(tip)
         if at is not None:  # (Stage 852) another conductor, or this one before its re-exec, asked it
             OWN_GATE_ASKED[tip] = at
@@ -1187,9 +1220,11 @@ def ask_gate(b, tip, api=None, ask=None, now=None, path=None):
     log(f"{b}: {got[3]}")
     if got[0] is None:
         on = signed_on(b, tip, got[3])  # (Stage 1116)
-        return ask_gate(b, on, api, ask, now, path) if on else False
+        return ask_gate(b, on, api, ask, now, path, cancel) if on else False
     OWN_GATE_ASKED[tip] = now
-    if ask is None or path:
+    if kept:
+        if got[0] == "asked":
+            replaced_cancelled(b, tip, asked_on_disk(path, now), cancel)
         try:
             asked_kept(tip, now, path)
         except OSError as e:
@@ -1663,6 +1698,8 @@ def boarded(entries, aboard=(), idle=False):
             HELD_SAID[e["branch"]] = e["tip"]
             log(f"{e['branch']}: " + (f"GitHub does not answer for its own gate on {e['tip'][:9]}: held until it does "
                                       f"(at most {OWN_GATE_SILENT_S / 60:.0f} min)" if e["tip"] in OWN_GATE_SILENT else
+                                      f"its own gate on {e['tip'][:9]} not asked yet, {GATES_MOST} run already: held till one ends"
+                                      if e["tip"] in CAPPED_NOW else
                                       f"its own gate runs on {e['tip'][:9]}: held for it (at most {OWN_GATE_WAIT_S / 60:.0f} min)"))
     return board
 
@@ -7952,6 +7989,24 @@ def self_test_852():
             OWN_GATE_ASKED.clear()  # (past OWN_GATE_WAIT_S: asked again)
             assert ask_gate("stage-1", "t1", api=object(), ask=fake, now=1000.0 + OWN_GATE_WAIT_S + 1, path=path)
             assert asked == ["t1", "t1"], asked
+            # (Stage 1330) as the conductor calls it, no path and no ask given: kept on disk; and B queued at t2, its gate
+            # asked: t1's, asked by a conductor, is cancelled; none where t2 is judged already, or LAND_CANCEL_REPLACED=0
+            import commit_gate
+            real, gone = (commit_gate.ask, globals()["asked_path"], globals()["CANCEL_REPLACED"]), []
+            cancel = lambda b, tip, tips: (gone.append((b, tip, tips)), sorted(tips))[1]
+            OWN_GATE_ASKED.clear()
+            try:
+                commit_gate.ask, globals()["asked_path"] = fake, lambda: os.path.join(d, "real.json")
+                assert ask_gate("stage-1", "t1", api=object(), now=1000.0, cancel=cancel) and not gone
+                assert asked_on_disk(None, 1001.0) == {"t1": 1000.0}, asked_on_disk(None, 1001.0)
+                assert ask_gate("stage-1", "t2", api=object(), now=1010.0, cancel=cancel)
+                assert gone == [("stage-1", "t2", {"t1"})], gone
+                commit_gate.ask = lambda api, b, tip, wait=False: ("running", tip, None, "its gate runs")
+                assert ask_gate("stage-1", "t3", api=object(), now=1020.0, cancel=cancel) and len(gone) == 1, gone
+                globals()["CANCEL_REPLACED"] = "0"
+                assert replaced_cancelled("stage-1", "t4", {"t1": 1.0}, cancel) == [] and len(gone) == 1, gone
+            finally:
+                commit_gate.ask, globals()["asked_path"], globals()["CANCEL_REPLACED"] = real
     finally:
         OWN_GATE_ASKED.clear()
         OWN_GATE_ASKED.update(saved[0])
@@ -9328,11 +9383,15 @@ def self_test_807():
         asked = []
         running = lambda t: ("running", None, None, None) if t in OWN_GATE_ASKED else (None, None, None, None)
         fake_ask = lambda b, tip: (asked.append(b), OWN_GATE_ASKED.__setitem__(tip, time.time()), True)[2]
-        assert capped_ask("a", "A", running, fake_ask) is True and capped_ask("b", "B", running, fake_ask) is True
-        assert capped_ask("c", "C", running, fake_ask) == CAPPED and asked == ["a", "b"], asked
+        tips = {"A", "B", "C", "T1", "T2", "T3"}
+        assert capped_ask("a", "A", running, fake_ask, tips=tips) is True and capped_ask("b", "B", running, fake_ask, tips=tips) is True
+        assert capped_ask("c", "C", running, fake_ask, tips=tips) == CAPPED and asked == ["a", "b"], asked
         q = [{"branch": f"stage-{n}", "stage": n, "tip": f"T{n}", "at": time.time() + n} for n in (1, 2, 3)]
-        board, held, out = boarding(q, gate=running, asker=lambda b, tip: capped_ask(b, tip, running, fake_ask))
+        board, held, out = boarding(q, gate=running, asker=lambda b, tip: capped_ask(b, tip, running, fake_ask, tips=tips))
         assert not board and len(held) == 3 and asked == ["a", "b"], (board, held, asked)
+        # (Stage 1325) a's branch is out of the queue, or queued at a newer tip: its gate, running still, counts no more
+        assert "C" in CAPPED_NOW and capped_ask("c", "C", running, fake_ask, tips=tips - {"A"}) is True, asked
+        assert asked == ["a", "b", "c"] and "C" not in CAPPED_NOW and gates_in_flight(running, tips={"B"}) == ["B"], asked
         OWN_GATE_ASKED.clear()
         asked.clear()
         q[2]["priority"] = 1
