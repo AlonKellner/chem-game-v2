@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1388.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1388.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9563,7 +9563,10 @@ be edited): a level edited is another challenge (T-COM-1).
   or Enter on it (Tab reaches it), opens the pair's ring of chips about it, fading over 0.15 s; its vessel is outlined.
   It stays until the pointer leaves both, or Escape. The player's own label: edit (typed where it stands), remove. A
   goal's: what counts, progress (a percent, "met"). A mystery: "a guess, to check" until the secret bench is solved;
-  then the label shows a tick, or a cross and what the vessel held. A given label and a marker have none.
+  then the label shows a tick, or a cross and what it held when the bench was opened (Stage 1292,
+  `docs/TDD_1292_LABEL_FOLLOW_UP.md`; saved, not digested), whatever it holds by then. A given label and a marker have
+  none. A mystery label on a bench that is not secret is never checked: the bench opens, with a warning naming the
+  vessel.
 - **A clamped vessel** (Stage 1199, `docs/TDD_1199_CLAMPED.md`; puzzle system 6, the user's 17: a puzzle's fixed cup,
   walkthrough 22). A vessel on the bench may say `"clamped": true`. It is never lifted or moved: `move` (alone or in a
   group), `place`, `stow`, `trash`, `weigh`, `insert`, `load`, `remove`, `invert`, `shake` and `stand` naming it are

@@ -3,6 +3,7 @@
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
 
 #include <fstream>
 #include <map>
@@ -11,6 +12,10 @@
 #include <tuple>
 
 namespace {
+
+constexpr const char *BENCHES[] = { "pour_apart", "one_cup_short", "two_in_one", "nothing_takes", "one_burner", "wait_pour", "cloud", "swap",
+	"wrong_kept", "too_much_salt", "two_small_cups", "pink_washed", "pink_saved", "water_three_ways", "too_little_water", "no_cold_bath",
+	"cold_without_ice" };
 
 std::string read(const std::string &relative) {
 	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + relative);
@@ -63,8 +68,32 @@ TEST_CASE("puzzle labels: puzzle 2's cups say what they hold, and none says what
 }
 
 TEST_CASE("puzzle labels: every puzzle bench opens, and each of its vessels wears a label (Stage 1247)") {
-	for (const char *bench : { "pour_apart", "one_cup_short", "two_in_one", "nothing_takes", "one_burner" }) {
+	for (const char *bench : BENCHES) {
 		const auto l = labels_of(bench);
 		CHECK_MESSAGE(!l.empty(), bench);
 	}
+}
+
+TEST_CASE("puzzle labels: no declared label on any puzzle bench says what is wanted (Stage 1292)") {
+	for (const char *bench : BENCHES) {
+		const nlohmann::json j = nlohmann::json::parse(read(std::string("data/puzzles/") + bench + ".json"));
+		for (const nlohmann::json &item : j.at("items")) {
+			for (const nlohmann::json &l : item.value("labels", nlohmann::json::array())) {
+				const std::string text = l.at("text").get<std::string>();
+				CHECK_MESSAGE(text.find("want") == std::string::npos, bench << ": " << text);
+			}
+		}
+	}
+}
+
+TEST_CASE("puzzle labels: the later benches say what their vessels hold, the pink salt why it is pink (Stage 1292)") {
+	const auto swap = labels_of("swap");
+	CHECK(swap.at("label:salt_in_acid:marker") == "marker: \"A\"");
+	CHECK(swap.at("label:salt_in_acid:given") == "given label: \"salt in acid\"");
+	CHECK(swap.at("label:flask_b:marker") == "marker: \"B\"");
+	const auto pink = labels_of("pink_saved");
+	CHECK(pink.at("label:powder:given") == "given label: \"pink rock salt, chalk and saltpetre\"");
+	CHECK(pink.at("label:powder:given:2") == "given label: \"pink: salt with a trace of iron oxide\"");
+	const auto wait = labels_of("wait_pour");
+	CHECK(wait.count("label:empty:given") == 0);
 }
