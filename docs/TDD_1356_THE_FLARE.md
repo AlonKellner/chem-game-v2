@@ -1,0 +1,79 @@
+# Stage 1356: the flare -- a reacting surface has a temperature of its own
+
+T-MISHAP, after Stage 924. GAME_SPEC §13.25 and the invariant catalogue (§18). The inbox's question 1369, answered A1,
+B1, C1, D, E with six conditions, on the user's behalf; the user's own q1247 before it ("Land 924 now ... Mishap flare
+stage (real ignition) mends them and the three vacuous converge tests").
+
+## What is wrong today
+
+`data/reactions.json`'s `magnesium_oxidation` already has the law and the heat -- a surface law, 148 kJ/mol of
+activation, a 1.018e6 prefactor, 602 kJ given per mole of oxide -- and its own text already describes ignition as
+something that ought to *emerge*: "the heat it gives heats it further, until it bursts into a white flame and burns as
+fast as air reaches it". It does not emerge, because that heat is given to the whole cell that holds the metal --
+crucible, contents and air together -- so the ribbon's own surface never runs away. Stage 924 measured the
+consequence: after the lid is lifted, 0.00452 mol of metal is left where the row asks for under 0.00051, and main
+passes only by standing 60 K hotter. Chem's three `converge` tests are named for a flare and check no burning at all.
+
+## The figures this stage is held to, written before it is built
+
+Condition (3) of q1369: the sourced figures A1 should predict, and the limits, **before** anything runs. If the model
+lands outside them it is reported, not pulled to them.
+
+### Ignition: 510 C, and it is not the 650 C this track has been repeating
+
+The number I asserted in my own question, and that Stage 924's TDD and the reaction's own text repeat, is **wrong for
+a ribbon**. 650 C is the figure for *massive* magnesium, where ignition sits near its melting point; it comes from
+torch-flame testing of commercial bulk metal. What `crucible_lab` burns is a **ribbon**, and for a ribbon the figure is
+some 140 K lower.
+
+NOAA's CAMEO Chemicals datasheet for magnesium (Office of Response and Restoration, National Ocean Service, NOAA;
+CAMEO Chemicals version 3.1.0 rev 1; read 25 December 2026), under Hazards, Air & Water Reactions, citing
+[Magnesium Standard 1967 p. 4]:
+
+> "Magnesium ribbon and fine magnesium shavings can be ignited at air temperatures of about 950°F and very finely
+> divided powder has been ignited at air temperatures below 900°F."
+
+950 °F is **510 °C**. The same page's Physical Properties gives "Autoignition Temperature: 883°F (USCG, 1999)", 473 °C,
+attributed to no particular form. Note what the 950 °F figure measures: the temperature of the **air** that will ignite
+a ribbon, not the metal's own surface. That is the right shape for this model, whose question is exactly what the
+surrounding gas has to be doing before a surface runs away.
+
+**The limit.** A ribbon in air, warmed slowly, flares at an air temperature between **470 and 560 C** -- CAMEO's two
+figures as the bracket, 473 C to 510 C, with 50 K of room above for a model that is not a rising-temperature
+apparatus. Below 450 C it must not flare; above 600 C it must.
+
+### The flame: no single measured figure exists, so no limit is set for it
+
+I looked for one and will not invent it. Published values for burning magnesium disagree by method and by form: about
+1340 C from a nineteenth-century measurement, 2740 K from a multiwavelength pyrometer on a powder explosion (a
+particle's temperature, not a flame's), 3100 K as a thermodynamic adiabatic limit, and 3900 K as a colour temperature
+whose authors attribute the gap to non-equilibrium and unknown emissivity. A commonly quoted 3100 C is the adiabatic
+calculation, not a measurement of a ribbon.
+
+So the flame's temperature is this model's **output**, not its input, and the TDD will print what it gives. What the
+stage does hold it to is arithmetic from numbers the game already cites: the surface may not pass the adiabatic limit
+its own enthalpy and heat capacities allow, and it must stand far enough above the ignition figure that the flame
+carries itself when the burner is taken away. "Over 2000 C", which Stage 924's TDD and the reaction's text both claim,
+is **not** a sourced figure and this stage stops repeating it.
+
+### What else the model must satisfy
+
+- (1) The surface temperature is a few-parameter profile on the solid's own cell -- the cells-and-profiles rule -- and
+  **every** surface-law reaction gains it, not magnesium alone.
+- Its heat is inside the cell's conserved energy: no new sink, no new source. A named check in the catalogue with a
+  self-test that fires on a corrupted trace.
+- (2) The oxygen reaching the surface comes from the gas cell's own transfer law, so a shut crucible and an open one
+  differ by physics and not by a rule: the shut one eats its oxygen and goes on to nitrogen, which `crucible_lab`
+  already tests.
+- (5) Stage 924's three rows go back live at their old limits.
+- (6) The profile is evaluated only where a surface law runs, and pace is held.
+
+## Order of work
+
+1. This document, with the figures above. (Done first, as condition 3 asks.)
+2. The citation: CAMEO added to `data/references.json`, the ignition figure to `data/sources.json` with a gate test at
+   the source's own conditions, and a row in `docs/DATA_SOURCES.md`.
+3. A failing test for the flare: a ribbon in air at 600 C flares and burns away; at 400 C it does not.
+4. The profile in the kernel, then the invariant and its self-test.
+5. 924's three rows live again; Chem asked before its `converge` tests gain their "the metal burned" rows.
+6. Records, pace, the ask.
