@@ -259,7 +259,8 @@ TEST_CASE("puzzle help: at a person's pace: a second press over another cup as t
 		std::unique_ptr<lab::Ui> ui = screen();
 		open_puzzle(*ui, "pour_apart");
 		lab::HandPlayer h(std::move(ui), lab::TextLimits{}, "test");
-		// (Stage 779: the cups found where the screen draws them, not at a view's fixed pixels: the closer view moved them)
+		// (Stage 779: the cups found where the screen draws them, not at a view's fixed pixels: the closer view moved them;
+		// and the hand goes to cup A at a person's pace, as the clock's menu the puzzle was opened from shuts as it leaves)
 		const auto at = [&](const char *name) {
 			float x = 0.0f, y = 0.0f;
 			REQUIRE_MESSAGE(reach::locate(h.ui(), name, x, y), "not on the screen: " << name);
@@ -267,7 +268,7 @@ TEST_CASE("puzzle help: at a person's pace: a second press over another cup as t
 		};
 		const std::string a = at("item:cup_a"), bb = at("item:cup_b"), cc = at("item:cup_c");
 		std::string all;
-		for (const std::string &line : { "move " + a, std::string("click"), "move " + cc + " in 0.6", std::string("press"), std::string("wait 3"), std::string("release") }) {
+		for (const std::string &line : { "move " + a + " in 0.5", std::string("click"), "move " + cc + " in 0.6", std::string("press"), std::string("wait 3"), std::string("release") }) {
 			all += h.act(line);
 		}
 		if (again) {
