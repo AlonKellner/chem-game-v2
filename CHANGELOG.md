@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1480; commas on a substance's page)
+
+- **A substance's page lists what it is made of with commas**, as its card does ("made of copper, oxygen").
+  `docs/TDD_1480_PAGE_MADE_OF_COMMAS.md`.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
