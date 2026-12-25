@@ -1,11 +1,16 @@
 // The reference tables a bench gives (Stage 1433, GAME_SPEC §13.35, §18 RT1): lab/reference_tables.hpp.
 #include "lab/reference_tables.hpp"
 
+#include "lab/acid_chart.hpp"
 #include "lab/calculator.hpp"
+#include "lab/colour.hpp"
+#include "lab/colour_names.hpp"
 #include "lab/compendium.hpp"
 #include "lab/name_cards.hpp"
 #include "lab/tables.hpp"
 
+#include "chem/math.hpp"
+#include "chem/optics.hpp"
 #include "chem/species.hpp"
 #include "chem/thermo.hpp"
 #include "chem/world.hpp"
@@ -186,24 +191,157 @@ RefTable solubility(const Tables &tables, const chemdata::Sources *sources, cons
 	return t;
 }
 
-// (declared) the tables whose data the build does not yet hold
-RefTable dyes() {
+std::string signed_text(const char *format, double x) {
+	std::string out = printed_with(format, x);
+	if (!out.empty() && out[0] == '-') {
+		out = "\xE2\x88\x92" + out.substr(1); // (a minus, not a hyphen)
+	}
+	return out;
+}
+
+// the words of the designs a number rests on, for its `how`
+std::string designs_said(const std::vector<std::string> &designs) {
+	if (designs.empty()) {
+		return {};
+	}
+	std::string out = "; resting on the game's own conventions (not cited): ";
+	for (size_t k = 0; k < designs.size(); ++k) {
+		out += (k > 0 ? ", " : "") + designs[k];
+	}
+	return out;
+}
+
+// (Stage 1433, from Stage 1368's acid chart) each step of the engine's acids and bases whose two forms the optics colour
+// differently: its acid form's colour, its base form's, and the pH it changes over (its pKa, the engine's own, +- 1); a
+// step whose two colours have one name (hydrogen chromate's: both yellow) is left off, said in left_off
+RefTable dyes(const Tables &tables, const chemdata::Sources *sources, const page::Works &works) {
+	const chem::SpeciesTable &table = *tables.species;
 	RefTable t;
 	t.which = Table::dyes;
 	t.title = "Dyes' colours";
-	t.heading = "each indicator's colour in acid and in base, and the pH it changes over";
-	t.columns = { Column{ "in acid", "" }, Column{ "in base", "" }, Column{ "changes", "pH" } };
-	t.waits = "waits for Stage 1368's acid chart (lab/acid_chart.hpp, data/acid_chart.json): each indicator's colours and change range, the engine's own spectra";
+	t.heading = "each indicator's colour in acid and in base, and the pH it changes over, at 25 " + std::string(DEGREES) + "C";
+	t.columns = { Column{ "in acid", "", true }, Column{ "in base", "", true }, Column{ "changes over", "pH" } };
+	const AcidChart &chart = builtin_acid_chart();
+	const std::string colour_how = "the model's own: daylight through it as the bench's optics have it (data/optics/media.json), at the strength that takes its strongest absorbance to " + printed_with("%.0f", DYE_PEAK_ABSORBANCE) + ", named as the readout names a liquid's colour";
+	for (const AcidRow &row : chart.rows) {
+		size_t changes = 0;
+		for (const AcidStep &step : row.steps) {
+			changes += step.colour ? 1 : 0;
+		}
+		size_t k = 0;
+		for (const AcidStep &step : row.steps) {
+			if (!step.colour || !table.has(table.find(step.acid)) || !table.has(table.find(step.base))) {
+				continue;
+			}
+			++k;
+			const std::string in_acid = dye_colour(table, step.acid), in_base = dye_colour(table, step.base);
+			if (in_acid == in_base) { // (its spectra differ, but a reader would see one colour by its name: no dye to them)
+				t.left_off.push_back(step.acid + ": its two forms' colours are both " + in_acid);
+				continue;
+			}
+			Row r{ step.acid, step.acid, changes > 1 ? row.name + ", its " + (k == 1 ? "first" : k == 2 ? "second" : "third") + " change" : row.name, {} };
+			r.cells.push_back(page::Fact{ "acid_colour", "in acid", in_acid, colour_how, {} });
+			r.cells.push_back(page::Fact{ "base_colour", "in base", in_base, colour_how, {} });
+			std::vector<std::string> paths, designs;
+			gibbs_paths(step.acid, sources, paths, designs);
+			gibbs_paths(step.base, sources, paths, designs);
+			gibbs_paths("hydrogen_ion", sources, paths, designs);
+			const double from = std::max(step.pka - AcidChart::CHANGE_HALF, 0.0), to = std::min(step.pka + AcidChart::CHANGE_HALF, chart.most_ph);
+			std::vector<page::Fact> one;
+			if (page::keep(page::fact("change", "changes over", "pH " + printed_with("%.1f", from) + " to " + printed_with("%.1f", to), paths, sources,
+								   "the model's own: its pKa at 25 " + std::string(DEGREES) + "C, " + printed_with("%.2f", step.pka) + ", from its two forms' standard free energies (Stage 1368's acid chart), plus and minus one" + designs_said(designs)),
+						works, one, t.left_off)) {
+				r.cells.push_back(std::move(one.front()));
+			} else {
+				r.cells.push_back(page::Fact{ "change", "changes over", "", "", {} });
+			}
+			t.rows.push_back(std::move(r));
+		}
+	}
 	return t;
 }
 
-RefTable metals() {
+// (Stage 1433) each metal the tables hold as a solid element and as a bare ion in water: the ion it goes into water as
+// most willingly (of its ions, the least standard potential), the electrons it gives up, and that potential; the rows in
+// the order of their potentials, the most willing (the least) first. The engine's own: its standard free energies
+RefTable metals(const Tables &tables, const chemdata::Sources *sources, const page::Works &works) {
+	const chem::SpeciesTable &table = *tables.species;
 	RefTable t;
 	t.which = Table::metals;
 	t.title = "Metals' willingness";
-	t.heading = "the order in which metals go into water as ions, most willing first";
-	t.columns = { Column{ "order", "" }, Column{ "electrons given up", "" }, Column{ "standard potential", "V" } };
-	t.waits = "waits for Stage 1173's metal chart (lab/metal_chart.hpp): the order from the engine's own reactions with acid, and the sourced standard potentials";
+	t.heading = "the order in which metals go into water as ions, most willing first, at 25 " + std::string(DEGREES) + "C";
+	t.columns = { Column{ "goes into water as", "", true }, Column{ "standard potential", "V" } };
+	const auto symbol_of = [](std::string_view formula, int &charge) {
+		size_t n = formula.size() > 1 && formula[1] >= 'a' && formula[1] <= 'z' ? 2 : 1;
+		if (formula.empty() || formula[0] < 'A' || formula[0] > 'Z') {
+			return std::string();
+		}
+		const std::string symbol(formula.substr(0, n));
+		charge = 0;
+		if (n == formula.size()) {
+			return symbol;
+		}
+		if (formula[n] != '+' || n + 1 >= formula.size()) {
+			return std::string();
+		}
+		for (size_t k = n + 1; k < formula.size(); ++k) {
+			if (formula[k] < '0' || formula[k] > '9') {
+				return std::string();
+			}
+			charge = charge * 10 + (formula[k] - '0');
+		}
+		return symbol;
+	};
+	struct Found {
+		Row row;
+		double volts = 0.0;
+	};
+	std::vector<Found> found;
+	for (const compendium::Row &c : substances(table)) {
+		const chem::SpeciesDef &metal = table.species(table.find(c.species));
+		int none = 0;
+		const std::string symbol = symbol_of(metal.formula, none);
+		if (metal.phase != chem::Phase::Solid || metal.wall || symbol.empty() || none != 0 || !metal.has_thermo) {
+			continue;
+		}
+		// its ions: each bare cation of it in water; it goes in as the one of least potential
+		const chem::SpeciesDef *ion = nullptr;
+		double volts = 0.0;
+		for (const chem::SpeciesDef &d : table.all_species()) {
+			int charge = 0;
+			if (d.phase != chem::Phase::Aqueous || d.retired || !d.has_thermo || symbol_of(d.formula, charge) != symbol || charge <= 0) {
+				continue;
+			}
+			const double e = standard_potential(table, d.id, metal.id);
+			if (std::isfinite(e) && (ion == nullptr || e < volts)) {
+				ion = &d;
+				volts = e;
+			}
+		}
+		if (ion == nullptr) {
+			continue;
+		}
+		Row r{ c.species, c.species, c.first, {} };
+		r.cells.push_back(page::Fact{ "ion", "goes into water as", chem::written(ion->formula) + ", giving up " + std::to_string(ion->charge) + (ion->charge == 1 ? " electron" : " electrons"), "the model's own: of its ions in the tables, the one it goes into water as most willingly (the least standard potential)", {} });
+		std::vector<std::string> paths, designs;
+		gibbs_paths(ion->id, sources, paths, designs);
+		gibbs_paths(metal.id, sources, paths, designs);
+		gibbs_paths("hydrogen", sources, paths, designs);
+		gibbs_paths("hydrogen_ion", sources, paths, designs);
+		std::vector<page::Fact> one;
+		if (page::keep(page::fact("potential", "standard potential", signed_text("%.2f", volts) + " V", paths, sources,
+							   "the model's own: " + std::string(chem::written(ion->formula)) + " + " + std::to_string(ion->charge) + "/2 H2 -> " + std::string(metal.formula) + " + " + std::to_string(ion->charge) + " H+, its standard free energy at 25 " + std::string(DEGREES) + "C over -nF" + designs_said(designs)),
+					works, one, t.left_off)) {
+			r.cells.push_back(std::move(one.front()));
+		} else {
+			r.cells.push_back(page::Fact{ "potential", "standard potential", "", "", {} });
+		}
+		found.push_back(Found{ std::move(r), volts });
+	}
+	std::stable_sort(found.begin(), found.end(), [](const Found &a, const Found &b) { return a.volts < b.volts; });
+	for (Found &f : found) {
+		t.rows.push_back(std::move(f.row));
+	}
 	return t;
 }
 
@@ -241,8 +379,8 @@ RefTable make(Table which, const Tables &tables, const chemdata::Sources *source
 	switch (which) {
 	case Table::densities: return densities(tables, sources, works);
 	case Table::solubility: return solubility(tables, sources, works);
-	case Table::dyes: return dyes();
-	case Table::metals: return metals();
+	case Table::dyes: return dyes(tables, sources, works);
+	case Table::metals: return metals(tables, sources, works);
 	}
 	return RefTable{};
 }
@@ -264,6 +402,57 @@ std::string unknown_rows(const RefTable &table, std::span<const std::string> nam
 
 bool model_own(const page::Fact &cell) {
 	return !cell.how.empty();
+}
+
+void gibbs_paths(std::string_view species, const chemdata::Sources *sources, std::vector<std::string> &paths, std::vector<std::string> &designs) {
+	for (const char *key : { "thermo/hf_kj", "thermo/s0" }) {
+		std::string p = page::species_path(species, key);
+		const chemdata::SourceEntry *e = sources != nullptr ? sources->of(p) : nullptr;
+		if (e != nullptr && e->kind == chemdata::ValueClass::Design) {
+			designs.push_back(std::move(p));
+		} else if (std::find(paths.begin(), paths.end(), p) == paths.end()) {
+			paths.push_back(std::move(p));
+		}
+	}
+}
+
+double standard_potential(const chem::SpeciesTable &table, std::string_view ion, std::string_view metal) {
+	const chem::SpeciesId i = table.find(ion), m = table.find(metal), h2 = table.find("hydrogen"), h = table.find("hydrogen_ion");
+	if (!table.has(i) || !table.has(m) || !table.has(h2) || !table.has(h)) {
+		return std::nan("");
+	}
+	const double kelvin = 298.15;
+	const auto g = [&](chem::SpeciesId s) {
+		const chem::SpeciesDef &d = table.species(s);
+		return d.has_thermo ? d.hf - kelvin * d.s0 : std::nan("");
+	};
+	const int n = table.species(i).charge;
+	if (n <= 0) {
+		return std::nan("");
+	}
+	const double dg = g(m) + n * g(h) - g(i) - 0.5 * n * g(h2); // M^n+ + n/2 H2 -> M + n H+
+	return -dg / (n * chem::FARADAY);
+}
+
+std::string dye_colour(const chem::SpeciesTable &table, std::string_view species) {
+	const chem::SpeciesId id = table.find(species);
+	const chem::optics::Media &media = table.media();
+	if (!table.has(id) || media.kind(id) != chem::optics::Kind::Absorb) {
+		return "colourless";
+	}
+	const chem::optics::Spectrum &eps = media.spectrum(id);
+	double most = 0.0;
+	for (const double e : eps) {
+		most = std::max(most, e);
+	}
+	if (!(most > 0.0)) {
+		return "colourless";
+	}
+	chem::optics::Spectrum through{};
+	for (size_t k = 0; k < eps.size(); ++k) {
+		through[k] = chem::portable::pow(10.0, -DYE_PEAK_ABSORBANCE * eps[k] / most);
+	}
+	return colour_name(to_lab(chem::optics::colour(through))).name;
 }
 
 const Given::Named *Given::table(Table t) const {
@@ -389,12 +578,22 @@ std::string check_RT1(const RefTable &t, const chem::SpeciesTable &table, const 
 			return of + r.key + " (" + r.name + ") is not named as a kind of substance (" + r.species + ")";
 		}
 		std::vector<page::Fact> shown;
-		for (const page::Fact &c : r.cells) {
-			if (!c.value.empty()) {
-				shown.push_back(c);
+		size_t cells = 0;
+		for (size_t k = 0; k < r.cells.size(); ++k) {
+			const page::Fact &c = r.cells[k];
+			if (c.value.empty()) {
+				continue;
 			}
+			++cells;
+			if (k < t.columns.size() && t.columns[k].words) {
+				if (!model_own(c)) { // (words: the model's own, saying how; no number in them to cite)
+					return of + r.key + ": its " + t.columns[k].label + " says not how the model makes it";
+				}
+				continue;
+			}
+			shown.push_back(c);
 		}
-		if (shown.empty()) {
+		if (cells == 0) {
 			return of + r.key + " shows no number";
 		}
 		if (const std::string pg1 = page::check_PG1(shown, works); !pg1.empty()) {

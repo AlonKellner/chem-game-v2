@@ -1,14 +1,17 @@
 // Stage 1433: the reference tables a bench gives (GAME_SPEC §13.35, §18 RT1; docs/roadmap/REFERENCE_TABLES.md stage
 // RT-A; docs/TDD_1433_REFERENCE_TABLES.md). Four tables made from the data and the model, never typed in: densities
 // (each solid's and liquid's own sourced number, and salt water at three strengths, the bench's own solution density),
-// how much of each salt water takes at 0, 20, 60 and 100 C (the model's own equilibrium), and the dyes' colours and the
-// metals' willingness (declared: they wait for Stages 1368's and 1173's charts). A bench's "tools" gives them, each with
-// the rows it names; a puzzle only those it gives.
+// how much of each salt water takes at 0, 20, 60 and 100 C (the model's own equilibrium), the dyes' colours (Stage 1368's
+// acid chart's colour changes, each form's colour by the bench's optics) and the metals' willingness (the engine's own
+// standard potentials, most willing first). A bench's "tools" gives them, each with the rows it names; a puzzle only
+// those it gives.
 #include "chem/species.hpp"
 #include "chem/thermo.hpp"
 #include "chem/world.hpp"
 #include "chemdata/provenance.hpp"
+#include "lab/acid_chart.hpp"
 #include "lab/calculator.hpp"
+#include "lab/metal_chart.hpp"
 #include "lab/compendium_page.hpp"
 #include "lab/lab.hpp"
 #include "lab/predict.hpp"
@@ -208,16 +211,93 @@ TEST_CASE("reference tables: how much of each salt water takes at 0, 20, 60 and 
 	MESSAGE("solubility: " << t.rows.size() << " salts; table salt at 20 C " << c20.value << ", saltpetre at 0 and 100 C " << saltpetre->cells[0].value << ", " << saltpetre->cells[3].value);
 }
 
-TEST_CASE("reference tables: the dyes' colours and the metals' willingness are declared, waiting for their charts (Stage 1433)") {
-	for (const Table which : { Table::dyes, Table::metals }) {
-		const RefTable &t = made(which);
-		CHECK(t.rows.empty());
-		CHECK_FALSE(t.waits.empty());
-		CHECK_FALSE(t.heading.empty());
-		CHECK_FALSE(t.columns.empty());
+TEST_CASE("reference tables: the dyes' colours, each indicator's in acid and in base and the pH it changes over, from the acid chart (Stage 1433)") {
+	const RefTable &t = made(Table::dyes);
+	CHECK(t.waits.empty());
+	REQUIRE(t.columns.size() == 3);
+	CHECK(t.columns[0].words);
+	CHECK(t.columns[1].words);
+	CHECK_FALSE(t.columns[2].words);
+	// every colour change of Stage 1368's chart whose two colours have two names is a row, keyed by its acid form, in the
+	// chart's order; hydrogen chromate's (both yellow) is left off
+	const chem::SpeciesTable &table = *lab::builtin_tables().species;
+	std::vector<std::string> steps;
+	size_t alike = 0;
+	for (const lab::AcidRow &row : lab::builtin_acid_chart().rows) {
+		for (const lab::AcidStep &step : row.steps) {
+			if (step.colour) {
+				const bool same = lab::reftab::dye_colour(table, step.acid) == lab::reftab::dye_colour(table, step.base);
+				alike += same ? 1 : 0;
+				if (!same) {
+					steps.push_back(step.acid);
+				}
+			}
+		}
 	}
-	CHECK(has(made(Table::dyes).waits, "1368"));
-	CHECK(has(made(Table::metals).waits, "1173"));
+	CHECK(keys_of(t) == steps);
+	CHECK(t.left_off.size() == alike);
+	CHECK(alike == 1);
+	CHECK(t.row("hydrogen_chromate_ion") == nullptr);
+	REQUIRE(t.rows.size() >= 5);
+	// the colours as the bench's optics make them, named as the readout names them: methyl orange red in acid and
+	// yellow in base, phenolphthalein colourless in acid and pink to purple in base, bromothymol blue yellow then blue
+	const auto colours = [&](const char *key) {
+		const lab::reftab::Row *r = t.row(key);
+		REQUIRE_MESSAGE(r != nullptr, key);
+		MESSAGE(std::string(key) << ": " << r->cells[0].value << " / " << r->cells[1].value << " / " << r->cells[2].value);
+		return std::pair<std::string, std::string>(r->cells[0].value, r->cells[1].value);
+	};
+	const auto [mo_acid, mo_base] = colours("methyl_orange_aq");
+	CHECK((has(mo_acid, "red") || has(mo_acid, "pink")));
+	CHECK((has(mo_base, "yellow") || has(mo_base, "orange")));
+	const auto [ph_acid, ph_base] = colours("phenolphthalein_ion");
+	CHECK(ph_acid == "colourless");
+	CHECK((has(ph_base, "pink") || has(ph_base, "purple") || has(ph_base, "red")));
+	const auto [bb_acid, bb_base] = colours("bromothymol_blue_ion");
+	CHECK(has(bb_acid, "yellow"));
+	CHECK(has(bb_base, "blue"));
+	// the change: the chart's pKa +- 1, standing on the forms' entropies (each measured: the indicators' constants), their
+	// enthalpies anchored by design and said, never cited
+	const lab::reftab::Row *mo = t.row("methyl_orange_aq");
+	CHECK(mo->cells[2].value == "pH 2.4 to 4.4");
+	CHECK(lab::reftab::model_own(mo->cells[2]));
+	CHECK(has(mo->cells[2].how, "conventions"));
+	CHECK(std::any_of(mo->cells[2].sources.begin(), mo->cells[2].sources.end(), [](const lab::page::Source &s) { return s.path == "species.json/species/methyl_orange_aq/thermo/s0"; }));
+	CHECK(t.row("phenolphthalein_ion")->cells[2].value == "pH 8.5 to 10.5");
+}
+
+TEST_CASE("reference tables: the metals' willingness, most willing first, each with the electrons it gives up and its standard potential, the engine's own (Stage 1433)") {
+	const RefTable &t = made(Table::metals);
+	CHECK(t.waits.empty());
+	// the activity series by the tables' own free energies: magnesium, aluminium, zinc, iron, lead, copper, silver
+	CHECK(keys_of(t) == std::vector<std::string>{ "magnesium", "aluminium", "zinc", "iron", "lead", "copper", "silver" });
+	const std::pair<const char *, const char *> want[] = { { "magnesium", "Mg2+, giving up 2 electrons" }, { "iron", "Fe2+, giving up 2 electrons" }, { "silver", "Ag+, giving up 1 electron" }, { "aluminium", "Al3+, giving up 3 electrons" } };
+	for (const auto &[key, words] : want) {
+		const lab::reftab::Row *r = t.row(key);
+		REQUIRE(r != nullptr);
+		CHECK(r->cells[0].value == words);
+		MESSAGE(std::string(key) << ": " << r->cells[1].value);
+	}
+	// each potential within 0.05 V of the measured (Bard, Parsons and Jordan 1985: Mg -2.37, Al -1.66, Zn -0.762, Fe
+	// -0.447, Pb -0.126, Cu 0.342, Ag 0.800; the band set before the numbers were seen)
+	const chem::SpeciesTable &table = *lab::builtin_tables().species;
+	const std::pair<const char *, double> measured[] = { { "magnesium", -2.37 }, { "aluminium", -1.66 }, { "zinc", -0.762 }, { "iron", -0.447 }, { "lead", -0.126 }, { "copper", 0.342 }, { "silver", 0.800 } };
+	const char *ions[] = { "magnesium_ion", "aluminium_ion", "zinc_ion", "iron_ii_ion", "lead_ion", "copper_ion", "silver_ion" };
+	for (size_t k = 0; k < 7; ++k) {
+		CHECK_MESSAGE(lab::reftab::standard_potential(table, ions[k], measured[k].first) == doctest::Approx(measured[k].second).epsilon(0.05 / std::fabs(measured[k].second)), measured[k].first);
+	}
+	const lab::reftab::Row *zinc = t.row("zinc");
+	CHECK(zinc->cells[1].value == "\xE2\x88\x92" "0.76 V");
+	CHECK(std::any_of(zinc->cells[1].sources.begin(), zinc->cells[1].sources.end(), [](const lab::page::Source &s) { return s.path == "species.json/species/zinc_ion/thermo/hf_kj"; }));
+	CHECK(has(zinc->cells[1].how, "hydrogen_ion")); // (H+'s nought, a convention: said, not cited)
+	// every metal of Stage 1173's chart the tables hold as a solid is a row
+	for (const lab::MetalRow &m : lab::builtin_metal_chart().rows) {
+		for (const chem::SpeciesDef &d : table.all_species()) {
+			if (d.phase == chem::Phase::Solid && d.formula == m.element) {
+				CHECK_MESSAGE(t.row(d.id) != nullptr, m.element);
+			}
+		}
+	}
 }
 
 TEST_CASE("reference tables: a bench's tools give each table, all its rows or those it names; in a puzzle only those given (Stage 1433)") {
@@ -310,6 +390,12 @@ TEST_CASE("reference tables: RT1 fires on an unsourced row, a row the bench did 
 		c.value.clear();
 	}
 	CHECK(has(lab::reftab::check_RT1(bad, table, works, &named, {}), "shows no number"));
+	// a colour that says not how the model made it
+	RefTable dyes = made(Table::dyes);
+	REQUIRE(!dyes.rows.empty());
+	REQUIRE(lab::reftab::check_RT1(dyes, table, works, nullptr, {}).empty());
+	dyes.rows[0].cells[0].how.clear();
+	CHECK(has(lab::reftab::check_RT1(dyes, table, works, nullptr, {}), "says not how"));
 	// a row the bench did not name
 	const std::vector<std::string> fewer{ "aluminium", "iron", "lead", "water" };
 	CHECK(has(lab::reftab::check_RT1(good, table, works, &fewer, {}), "salt water"));
@@ -350,5 +436,5 @@ TEST_CASE("reference tables: a table printed, its heading, its rows and their so
 	CHECK(has(text, "salt water, 20 %"));
 	CHECK(has(text, "model"));
 	CHECK_FALSE(has(text, "lead"));
-	CHECK(has(lab::reftab::printed(made(Table::metals), data_works()), "1173"));
+	CHECK(has(lab::reftab::printed(made(Table::metals), data_works()), "magnesium | Mg2+, giving up 2 electrons"));
 }

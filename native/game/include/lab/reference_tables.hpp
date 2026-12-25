@@ -40,6 +40,9 @@ bool table_named(std::string_view name, Table &out);
 inline constexpr std::array<double, 4> SOLUBILITY_C = { 0.0, 20.0, 60.0, 100.0 };
 // the densities' temperature, C: the table's molar volumes are at 25 C, and the bench's solution density there
 inline constexpr double DENSITY_C = 25.0;
+// (dyes) each form's colour is daylight through it at the strength that takes its strongest absorbance to this, over a
+// tube's width: the hue it shows where it is plain to see, the table's choice
+inline constexpr double DYE_PEAK_ABSORBANCE = 1.0;
 // the solutions the densities table shows, each a salt dissolved in water at mass percents (the strengths a row is
 // made at, the table's choice; the density at each the model's own, chem::liquid_density, as the bench has it)
 struct Solution {
@@ -52,6 +55,9 @@ inline constexpr std::array<Solution, 1> SOLUTIONS = { Solution{ "salt water", "
 struct Column {
 	std::string label; // "density", "20 °C"
 	std::string unit; // "g/mL"
+	// (dyes, metals) a column of words, not numbers: what the engine shows or names (a colour by daylight, the ion a metal
+	// goes into water as), each the model's own, with how it is made; no number stands in it, so none is cited
+	bool words = false;
 };
 struct Row {
 	std::string key; // what a bench names it by: its species' id, or a solution's key ("salt water")
@@ -66,7 +72,7 @@ struct RefTable {
 	std::vector<Column> columns;
 	std::vector<Row> rows;
 	std::vector<std::string> left_off; // "<key>: why" for each cell the data has that was left off for want of a source
-	std::string waits; // a table declared whose data is not yet in the build: what it waits for ("" where made)
+	std::string waits; // a table declared whose data is not yet in the build: what it waits for ("" where made; none now)
 	const Row *row(std::string_view key) const; // the first of KEY's rows; null where none
 };
 
@@ -78,6 +84,16 @@ RefTable given_rows(RefTable table, std::span<const std::string> named);
 std::string unknown_rows(const RefTable &table, std::span<const std::string> named);
 // one cell's value is the model's own computation (else a value of the data as given)
 bool model_own(const page::Fact &cell);
+// (dyes, metals) what a species' standard free energy at 25 C stands on, appended to PATHS: its entropy and its enthalpy
+// of formation, each by its path; one whose entry is a design (the game's own choice: a convention, H+'s nought, an
+// element's; an anchor, an indicator's form with no heat of ionisation) is not cited but said, in DESIGNS ("<path>")
+void gibbs_paths(std::string_view species, const chemdata::Sources *sources, std::vector<std::string> &paths, std::vector<std::string> &designs);
+// (metals) a metal's standard potential, V, for its ion ION and the solid METAL: M^n+ + n/2 H2(g) -> M(s) + n H+, its
+// standard free energy over -n F at 25 C, from the tables' own enthalpies and entropies (NaN where a term has none)
+double standard_potential(const chem::SpeciesTable &table, std::string_view ion, std::string_view metal);
+// (dyes) a dissolved species' colour by daylight, named as the readout names a liquid's (ISCC-NBS Level 2), at
+// DYE_PEAK_ABSORBANCE; "colourless" where it absorbs no visible light
+std::string dye_colour(const chem::SpeciesTable &table, std::string_view species);
 
 // ---- what a bench gives (its "tools"): the calculator and the tables, each with the rows it names
 enum class Where { free_lab, tutorial, puzzle };
@@ -98,7 +114,7 @@ Given given(std::string_view bench_json, Where where);
 std::vector<std::string> vessels_of(std::string_view bench_json);
 
 // ---- RT1 (§18): every row stands on sourced data or the model's own computation (each cell shown passes PG1, and a row
-// shows at least one); a bench's table shows only the rows it names (NAMED, where given); a row is a kind of substance (a
+// shows at least one; a cell of a column of words is the model's own, saying how); a bench's table shows only the rows it names (NAMED, where given); a row is a kind of substance (a
 // species of TABLE, keyed by its id or as a solution of it), never what one vessel holds (a row keyed otherwise is
 // refused, and named as a vessel where its key or name is one of VESSELS). "" where it holds
 std::string check_RT1(const RefTable &t, const chem::SpeciesTable &table, const page::Works &works, const std::vector<std::string> *named, std::span<const std::string> vessels);
