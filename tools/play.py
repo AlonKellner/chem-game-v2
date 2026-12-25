@@ -179,6 +179,8 @@ def closed(name, home=HOME):
     except (OSError, ValueError):
         raise PlayError(f"no report was written in {d}") from None
     lines = [f"{j['title']}: {j.get('tutorial', 'no tutorial')}, {j.get('steps_passed', 0)} of {j.get('steps', 0)} steps, {j['actions']} actions"]
+    if "solved" in j:
+        lines[0] = f"{j['title']}: a puzzle, {'solved' if j['solved'] else 'not solved'}, {j['actions']} actions"
     if j.get("at_step"):
         lines.append(f"it stood at: {j['at_step']}")
     for kind, title in (("stuck", "could not do it"), ("confused", "did not understand it"), ("bug", "a bug"), ("note", "a note")):
@@ -225,6 +227,10 @@ def self_test():
                 raise AssertionError(bad)
             except PlayError:
                 pass
+        for solved, words in ((True, "Cups: a puzzle, solved, 9 actions"), (False, "Cups: a puzzle, not solved, 9 actions")):
+            with open(os.path.join(home, "v", "report.json"), "w", encoding="utf-8") as f:
+                json.dump({"title": "Cups", "solved": solved, "actions": 9, "told": [], "journal": "j"}, f)
+            assert closed("v", home).splitlines()[0] == words, "(Stage 1218) a puzzle's report says if it was solved"
     print("play: ok")
 
 
