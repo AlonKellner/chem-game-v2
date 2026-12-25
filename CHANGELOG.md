@@ -98,6 +98,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1330.7 (2026-12-25, Stage 1298; the puzzle play's test counts any number of puzzles)
+
+- `docs/TDD_1298_ANY_NUMBER_OF_PUZZLES.md`. Tooling only: no behaviour of the lab and no record moves. ctest
+  `chem_tool_play_puzzle` (Stage 1218) wanted "1 of 2 solved" and failed on main once more puzzles landed: it wants one
+  solved of however many there are. It names what it reads, so a gate that leaves long entries out can see that new
+  puzzles reach it.
+
 ## 0.1330.6 (2026-12-24, Stage 1230; the text player says which side panel lies over a thing)
 
 - `docs/TDD_1230_BEHIND_A_PANEL.md`. The text player alone: no behaviour of the lab and no record moves.
