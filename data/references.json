@@ -977,6 +977,38 @@
 			"DOI": "10.1351/pac200274112169"
 		},
 		{
+			"id": "buckingham1920efflux",
+			"type": "article-journal",
+			"title": "Efflux of gases through small orifices",
+			"author": [
+				{
+					"family": "Buckingham",
+					"given": "E."
+				},
+				{
+					"family": "Edwards",
+					"given": "J. D."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1920
+					]
+				]
+			},
+			"container-title": "Scientific Papers of the Bureau of Standards",
+			"volume": "15",
+			"number": "359",
+			"page": "573",
+			"DOI": "10.6028/nbsscipaper.023",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "bugajski1986magnesium",
 			"type": "article-journal",
 			"title": "Dissolution kinetics of MgO in aqueous, acidic media",
@@ -2167,6 +2199,66 @@
 			}
 		},
 		{
+			"id": "freeman1967oxides",
+			"type": "report",
+			"title": "The catalytic activity of metal oxides on thermal decomposition reactions",
+			"author": [
+				{
+					"family": "Freeman",
+					"given": "E. S."
+				},
+				{
+					"family": "Rudloff",
+					"given": "W. K."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1967
+					]
+				]
+			},
+			"publisher": "IIT Research Institute",
+			"number": "AD0814879",
+			"URL": "https://archive.org/details/DTIC_AD0814879",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			}
+		},
+		{
+			"id": "freeman1968catalysis",
+			"type": "report",
+			"title": "The catalysis of thermal decomposition and burning reactions of fuel-oxidant compositions",
+			"author": [
+				{
+					"family": "Freeman",
+					"given": "E. S."
+				},
+				{
+					"family": "Rudloff",
+					"given": "W. K."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1968
+					]
+				]
+			},
+			"publisher": "IIT Research Institute",
+			"number": "AD0832051",
+			"URL": "https://archive.org/details/DTIC_AD0832051",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			}
+		},
+		{
 			"id": "fukuda2019hydroxide",
 			"type": "article-journal",
 			"title": "Universal Kinetic Description for Thermal Decomposition of Copper(II) Hydroxide over Different Water Vapor Pressures",
@@ -2455,6 +2547,36 @@
 				"access": "open copy",
 				"licence": "facts",
 				"checked": "the source"
+			}
+		},
+		{
+			"id": "gottfried1932perchlorat",
+			"type": "article-journal",
+			"title": "Die Struktur von Kalium- und Ammoniumperchlorat",
+			"author": [
+				{
+					"family": "Gottfried",
+					"given": "C."
+				},
+				{
+					"family": "Schusterius",
+					"given": "C."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1932
+					]
+				]
+			},
+			"container-title": "Zeitschrift für Kristallographie",
+			"volume": "84",
+			"page": "65-73",
+			"URL": "https://www.crystallography.net/cod/1010611.cif",
+			"custom": {
+				"access": "second-hand: the cell as the Crystallography Open Database gives it (COD 1010611)",
+				"licence": "facts"
 			}
 		},
 		{
@@ -4876,6 +4998,34 @@
 			"custom": {
 				"access": "maker's sheet",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "opensans2023",
+			"type": "software",
+			"title": "Open Sans (static TTFs: OpenSans-SemiBold.ttf, OpenSans-Bold.ttf)",
+			"publisher": "The Open Sans Project Authors (Google Fonts)",
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"version": "3.003",
+			"URL": "https://github.com/googlefonts/opensans/tree/bd7e37632246368c60fdcbd374dbf9bad11969b6/fonts/ttf",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "database (github.com/googlefonts/opensans, the font files themselves)",
+				"licence": "ofl"
 			}
 		},
 		{

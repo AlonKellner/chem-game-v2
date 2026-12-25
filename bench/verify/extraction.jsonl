@@ -4,7 +4,7 @@
 {"digest":"55c257109dfd14f12d2c8745b23c73270efadb907e54351233edd3a4b70cc827","do":"step 4: Stopper it","i":3,"step":434}
 {"digest":"6803f4a2882e67c5d7fb13adb96993be445d618b83464bee55f9de8e26ee881d","do":"step 5: Shake it","i":4,"step":730}
 {"digest":"f24a4be3b467809dfb497e3329f82e7d1e8a9fe093cac5e40a7f502bc7414619","do":"step 6: Let it clear","i":5,"step":1578}
-{"digest":"ef1161481ea560bfa2bbc15ee32f56ed499cddfa0192ab16a43b1e9fd9ff4223","do":"step 7: Over beaker A","i":6,"step":1578}
+{"digest":"8c0b213b921e90366b5ce63aaac3dde0aa0b3c397dda03145666a215b9de8d0f","do":"step 7: Over beaker A","i":6,"step":1578}
 {"digest":"d510acebcfd54b38ad65119e6a55260a25146701deda7fe8756ba3872a211564","do":"step 8: The stopper out","i":7,"step":1578}
 {"digest":"82ba0dfcf2eb7ead71835f518d2aa4c432b0ef7fbe3e6f9c25f079fe96c52053","do":"step 9: Open the tap","i":8,"step":2896}
 {"digest":"0ad28d5eaae1a45f2ee2ce668a4e3147df1c9dd43a9ae24679d1f9a72f3f6865","do":"step 10: Slowly now","i":9,"step":2896}
@@ -15,7 +15,7 @@
 {"digest":"80cca58bac7d20b6985fb3d95c539529017ddef1d8f367442c2ca8551a566934","do":"step 15: Stopper it","i":14,"step":5199}
 {"digest":"8a5ed28f33d36a81cb9bfc0adc8f44e46d1395d3577af4e2ca29797107bf2bcc","do":"step 16: Shake it","i":15,"step":5475}
 {"digest":"0e56608f3f93c7ca8be4f69689297f8a6fec8bad765f45596cdda050248e42c3","do":"step 17: Let it clear","i":16,"step":6101}
-{"digest":"cdea3cbc449be0bac7c1b3d8bc939928781edf696b124156dd9942816008fd14","do":"step 18: Over beaker B","i":17,"step":6101}
+{"digest":"3d2bca48254f5fd1da12956d02da5ca34a09421667006fb595fa780a75c7bce1","do":"step 18: Over beaker B","i":17,"step":6101}
 {"digest":"13ef1a77fcac7c9b501b60f14b2b521c76ed2a13c997715ef5c64435c8b5ae27","do":"step 19: The stopper out","i":18,"step":6101}
 {"digest":"b045308c6548ed2dc52c96f4437e0e36aa498b48f613ff10fabde20d08151866","do":"step 20: Open the tap","i":19,"step":7475}
 {"digest":"e2a316accef358dd2a04596eaf13a826efda2e4435277206d893f89b89d32415","do":"step 21: Slowly now","i":20,"step":7475}
@@ -27,7 +27,7 @@
 {"digest":"dc0b3a9c1c1e9a75fab683f77a7659bddf9e25c3b63c9d1f31ac5826af3f6414","do":"step 27: Stopper it","i":26,"step":9804}
 {"digest":"2032b9b469cb2afefc959dfbf68d1983e75b6798be8c23e92304b4464b44897c","do":"step 28: Shake it","i":27,"step":10080}
 {"digest":"875b81fdbffa9a41d85338f111bb762f2360e66a666eff5718efde2972c3f551","do":"step 29: Let it clear","i":28,"step":10706}
-{"digest":"9bdef50215e2a717a02731735b5ffbae1136d5d530b2eb6ca971e97880595bf1","do":"step 30: Over beaker B","i":29,"step":10706}
+{"digest":"07125e52b661fff66404aad1726864752c431144f04ed48e8ba684ffd85c99e8","do":"step 30: Over beaker B","i":29,"step":10706}
 {"digest":"9dcb905c133fd99e2e46ac1b39abf66df52353281c26ba6f597d504d6f8b556d","do":"step 31: The stopper out","i":30,"step":10706}
 {"digest":"112e4c7e574207145ecb419a5d2e77b4a33f23767b30a5d0084a64a8f982178f","do":"step 32: Open the tap","i":31,"step":12058}
 {"digest":"8f693550e566496636c83f1a116afdef374d12ded830d1733c62a3443eca0257","do":"step 33: Slowly now","i":32,"step":12058}
