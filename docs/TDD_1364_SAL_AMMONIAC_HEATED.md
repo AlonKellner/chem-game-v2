@@ -82,3 +82,17 @@ Told, not held (no limit was set for it): the stronger acids. 5.041 mol/kg reads
 `data/` was turned to any of these.
 
 **Dissolving reaches past the salt**: every solution with hydrogen and chloride ions now has some of the gas over it. Which records and speeds that moves is measured next, before the Inbox is asked.
+
+## 6. What it costs: one sample of `sulfate` (2026-12-25)
+
+That experiment's barium chloride stands in 0.1 M hydrochloric acid. Its dried crucible is left with some four to eleven quanta of water (1e-12 mol each) and one or two of chloride and hydrogen chloride. The joint
+solve (GAME_SPEC §8) of that cell takes 89 rounds, then a second one takes its 64 and gives up. On this Mac, the dearest sample's work, the experiment's whole work, and its slowest speed (10x needs 27.8):
+
+| Build | Dearest sample | Whole | Slowest |
+|---|---|---|---|
+| Without the gas (Stage 1167's) | 1.39 G | 71.1 G | 55x |
+| With it | 3.05 G | 78.1 G | 42x |
+| With it, and the trial below | 2.98 G | 75.6 G | 45x |
+
+**Tried and taken out**: the solver's cure for a swing (Stage 297, a secant step) made to work after cut steps too. It ends that cell's endless swing (12 solves given up in the experiment's recorded cells, then 6). It does
+not lessen the rounds in all (2149, then 2214), and it is a change to every cell's solver for one part in forty of this sample. What is owed is a joint solve that is quick on a cell of a few quanta.
