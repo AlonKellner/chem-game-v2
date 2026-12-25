@@ -652,9 +652,9 @@
 			"hints": [
 				"Tip the saltpetre into the acid, then add the water. Watch the cup's temperature and what stays at the bottom.",
 				"Water makes room, but there is not enough of it, and there is no burner. You have seen two liquids grow warm when they meet.",
-				"With the saltpetre and the water in the acid's cup, pour in the strong caustic soda."
+				"With the saltpetre and the water in the acid's cup, pour in the strong caustic soda, stir, and give it a few minutes."
 			],
-			"explain": "First: in the acid alone, 21 g of saltpetre will not go. Add the water: the cup falls to 10 °C and 13.3 g still lie there. Then: heat makes room too, and there is no fire. But a base poured into an acid grows warm. Solved: pour the strong caustic soda into the cup. It turns hot, about 48 °C, and the last grain goes. When acid and base undo each other, the heat they give is a tool."
+			"explain": "First: in the acid alone, 21 g of saltpetre will not go. Add the water: the cup falls to 10 °C and 13.3 g still lie there. Then: heat makes room too, and there is no fire. But a base poured into an acid grows warm. Solved: pour the strong caustic soda into the cup and stir. It turns hot, about 48 °C, and in a few minutes the last grain goes. When acid and base undo each other, the heat they give is a tool."
 		},
 		{
 			"id": "salt_from_two",
@@ -876,7 +876,7 @@
 			"hints": [
 				"Pour the soda water into the acid and watch. Then think what the bubbles carried away.",
 				"Whichever is poured in meets a great deal of the other. A drop of acid falling into soda meets far more soda than it can use up.",
-				"Pour the acid out of A into C. Pour the soda water into A. Then pour the acid back into A slowly, in short bursts."
+				"Pour all of the acid out of A into C (the pour bar's slider to the end). Pour the soda water into A. Then pour the acid back into A slowly, in short bursts."
 			],
 			"explain": "First: soda water into the acid. It fizzes, and what leaves as gas is lost. Then: swap which one is poured. Solved: put the acid into C, the soda into A, and give the acid back a little at a time. Not one bubble. With soda all round it, each drop takes washing soda, Na2CO3, only halfway, to baking soda, NaHCO3, and there is a little less acid than soda. What is poured into what matters: washing soda takes acid in two steps, and only the second one fizzes."
 		},
