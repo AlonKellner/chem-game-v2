@@ -300,6 +300,10 @@ configure_file(game/about_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/about_dat
 file(READ "${CHEM_DATA_DIR}/knobs.json" CHEM_KNOBS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/knobs.json")
 configure_file(game/knobs_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/knobs_data.hpp" @ONLY)
+# What a gas does to the person at the bench (data/breath.json, GAME_SPEC §13.24, Stage 1220), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/breath.json" CHEM_BREATH_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/breath.json")
+configure_file(game/breath_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/breath_data.hpp" @ONLY)
 # The lights' colour names' areas (data/light_names.json, GAME_SPEC §13.18, Stage 1152), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/light_names.json" CHEM_LIGHT_NAMES_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/light_names.json")
@@ -809,6 +813,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 1298) what it reads, by file too: a land's gate leaves an entry over its limit to main's unless its labels say
     # the change reaches it (tools/gate_cache.py reached_key, reached_by)
     set_property(TEST chem_tool_play_puzzle APPEND PROPERTY LABELS "reads:data" "reads:data/puzzles.json" "reads:native/tests/headless/puzzle_1.txt")
+    # (Stage 1300) a part played alone ends at its point, or at the first moment past it, and says that it missed it
+    add_test(NAME chem_tool_pace_end COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/../tools/pace_end_check.py $<TARGET_FILE:chem_tool>)
+    set_property(TEST chem_tool_pace_end APPEND PROPERTY LABELS "reads:data" "reads:bench/verify" "reads:tools/pace_end_check.py")
     # (Stage 223) every experiment's trust page written, in HTML and in Word (D16); an id not in the catalogue refused
     add_test(NAME chem_tool_trust COMMAND sh -c "rm -rf trust_pages && \"$<TARGET_FILE:chem_tool>\" trust --data ../../data --out trust_pages --format html && test $(ls trust_pages | wc -l) -ge 80 && grep -q 'How far to trust it' trust_pages/trust_beer.html && \"$<TARGET_FILE:chem_tool>\" trust beer --data ../../data --out trust_pages --format docx && test -s trust_pages/trust_beer.docx && ! \"$<TARGET_FILE:chem_tool>\" trust no_such_experiment --data ../../data --out trust_pages")
     set_property(TEST chem_tool_trust APPEND PROPERTY LABELS "reads:data")
@@ -1354,6 +1361,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME merge_lines_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_lines.py --self-test)
     add_test(NAME changelog_form COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/lint_changelog.py)
     add_test(NAME changelog_form_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/lint_changelog.py --self-test)
+    # (Stage 1300) no conflict marker in any tracked file (no reads: label on purpose: whatever changed, it runs)
+    add_test(NAME no_conflict_markers COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/lint_changelog.py --markers)
     # (Stage 643) a CI job's partial checkout holds every script it runs and every one of tools/ those import
     add_test(NAME workflow_imports COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/workflow_imports.py ${CHEM_REPO_ROOT})
     set_tests_properties(workflow_imports PROPERTIES LABELS "reads:.github/workflows;reads:tools")

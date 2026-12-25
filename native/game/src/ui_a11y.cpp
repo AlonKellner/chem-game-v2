@@ -2,6 +2,7 @@
 // made from the screen's own names (what Ui::locate finds), the rectangles they are found at and what is painted in
 // them; each element's group the screen's region it lies in; an element under an open panel, or on a layer a press
 // does not reach (the list over the lab, the closing question over everything), left out.
+#include "lab/label_types.hpp"
 #include "lab/names.hpp"
 #include "lab/about.hpp"
 #include "lab/scan.hpp"
@@ -9,6 +10,7 @@
 #include "lab/colour_names.hpp"
 #include "lab/flame.hpp"
 #include "chem/optics.hpp"
+#include "lab/breath.hpp"
 #include "ui_impl.hpp"
 #include "ui_kinds.hpp"
 
@@ -52,6 +54,9 @@ Layer layer_of(std::string_view name) {
 // a name's role, by its family
 a11y::Role role_of(std::string_view name) {
 	using a11y::Role;
+	if (starts(name, "label:")) {
+		return Role::Label; // (Stage 1245)
+	}
 	if (name == "hint:shown" || name == "walkthrough:text" || name == "summary:card") {
 		return Role::Region; // (Stage 1171) words to read
 	}
@@ -72,6 +77,9 @@ a11y::Role role_of(std::string_view name) {
 	}
 	if (starts(name, "item:") || starts(name, "drawer:") || (starts(name, "tubing:") && name != "tubing:new" && name.find(":off") == std::string_view::npos)) {
 		return Role::Item;
+	}
+	if (starts(name, "safety:")) { // (Stage 1220) the person's two bars: read, not pressed
+		return Role::Region;
 	}
 	if (name == "cabinet" || name == "trash" || name == "outbox") { // (Stage 1120, Playtest q1013: the notebook and the notices are pressed: buttons)
 		return Role::Region;
@@ -128,6 +136,9 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	const auto add = [&](std::string n) { out.push_back(std::move(n)); };
 	if (!puzzles.empty()) {
 		add("menu:puzzles"); // (Stage 1180)
+	}
+	for (const HudLabel &l : hud_labels) { // (Stage 1245)
+		add(l.name);
 	}
 	for (const char *n : { "menu:experiments", "menu:replays", "menu:packs", "menu:settings", "menu:author:new", "experiments:search", "journal:keep", "journal:discard", "minimised:yes", "minimised:no", "minimised:never",
 		     "replay:play", "replay:speed", "replay:back", "replay:track", "replay:next", "side:play", "side:speed", "side:sync", "side:back", "side:track" }) {
@@ -268,6 +279,36 @@ auto Ui::Impl::covered_by(std::string_view name, float x, float y) const -> std:
 		}
 	}
 	return {};
+}
+
+// (Stage 1231, D28) the bars of a pour by hand, while they are painted: what is in each, its liquids' boundaries, the
+// target, and its scale (what its foot and its top read), so that a pointer's height on it can be reckoned
+auto Ui::Impl::bars_told(std::vector<a11y::Element> &out) const -> void {
+	const auto tell = [&](const char *name, const char *label, const std::optional<Bar> &bar, const BarSaid &said) {
+		if (!bar) {
+			return;
+		}
+		a11y::Element e;
+		e.name = name;
+		e.role = a11y::Role::Region;
+		e.group = "pour";
+		e.label = label + plain_name(bar->item);
+		// (the part of it on the screen, and what its two ends read: a bar may run past the screen's foot)
+		const Rect r = bar->box();
+		const float top = std::clamp(r.y, 0.0f, 1080.0f), foot = std::clamp(r.y + r.h, 0.0f, 1080.0f);
+		e.x = r.x;
+		e.y = top;
+		e.w = r.w;
+		e.h = foot - top;
+		e.value = text_of("%.0f mL in it", said.held);
+		for (const double at : said.bounds) {
+			e.value += text_of("; a boundary at %.0f mL", at);
+		}
+		e.value += "; " + said.target + text_of("; its foot %.0f mL, its top %.0f mL", std::max(0.0, bar->ml_at(foot)) * bar->scale, bar->ml_at(top) * bar->scale);
+		out.push_back(std::move(e));
+	};
+	tell("bar:pour", "pour bar, ", pour_bar(), pour_said);
+	tell("bar:into", "target bar, ", into_bar(), into_said);
 }
 
 auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::string {
@@ -422,6 +463,12 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		e.name = name;
 		e.role = role_of(name);
 		e.group = a11y_group(name, r);
+		if (starts(name, "label:")) { // (Stage 1245) in its vessel's group, its words its type's
+			const HudLabel &l = *hud_label(name);
+			e.group = carrying && drag >= 0 && l.item == id(drag) ? "hand" : "bench";
+			e.label = a11y::words_of(l.item) + " label";
+			e.value = labels::spoken(labels::TYPES[static_cast<size_t>(l.type)], l.text, l.met);
+		}
 		if (!covered_by(name, r.cx(), r.cy()).empty()) {
 			continue; // (under an open panel)
 		}
@@ -480,7 +527,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
 				}
 			}
-		} else if (e.role != a11y::Role::Region) {
+		} else if (e.role != a11y::Role::Region && e.role != a11y::Role::Label) {
 			e.label = drawn_in(r);
 		}
 		if (starts(name, "relabel:") && relabel_of == name.substr(8)) { // (Stage 1170) being typed: a field
@@ -561,6 +608,18 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 													 : "its gas's valve shut: press to hold";
 			}
 		}
+		if (starts(name, "safety:")) { // (Stage 1220, GAME_SPEC 13.24) the bar in words: whose it is and how much is left
+			const bool whose_room = name == "safety:room";
+			const double left = whose_room ? view.room_air : view.lungs;
+			e.label = whose_room ? "the room's air" : "your lungs' health";
+			char at[96];
+			std::snprintf(at, sizeof at, "%.0f %% of itself%s", 100.0 * left,
+					left <= 0.0                                ? ", gone"
+							: left < lab::breath::law().danger_share ? ", in danger"
+							: left < lab::breath::law().warn_share   ? ", warned"
+																	 : "");
+			e.value = at;
+		}
 		if (starts(name, "speed:")) {
 			char at[32];
 			std::snprintf(at, sizeof at, "%gx", speed_now()); // (the clock's speed: the slider's value)
@@ -569,6 +628,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		e.state |= painted_on(r) ? a11y::On : 0u;
 		e.state |= kb_shown && kb_focus == name ? a11y::Focused : 0u;
 		e.actions = { "press" };
+		if (e.role == a11y::Role::Label) {
+			e.actions.clear(); // (Stage 1245: its ring of actions is Stage 1246's; no stop of Tab's)
+		}
 		if (of == ListLayer && starts(name, "summary:")) {
 			if (const SectionView *s = section_of(name.substr(8))) {
 				e.value = s->title; // (Stage 1171) whose summary
@@ -648,6 +710,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			out.push_back(std::move(e));
 		}
 	}
+	if (layer == LabLayer) {
+		bars_told(out); // (Stage 1231)
+	}
 	// the bench's squares, one grid (its cells "square:c,r")
 	if (layer == LabLayer && view.cols > 0) {
 		a11y::Element g;
@@ -687,12 +752,29 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			it->second = { y, x };
 		}
 	}
+	// (Stage 1245) the labels stand apart from the order's making, each then put after its vessel's element
+	std::vector<a11y::Element> worn;
+	std::erase_if(out, [&](a11y::Element &e) {
+		if (e.role != a11y::Role::Label) {
+			return false;
+		}
+		worn.push_back(std::move(e));
+		return true;
+	});
 	std::stable_sort(out.begin(), out.end(), [&](const a11y::Element &a, const a11y::Element &b) {
 		if (a.group != b.group) {
 			return std::pair{ first[a.group], a.group } < std::pair{ first[b.group], b.group };
 		}
 		return std::pair{ std::round(a.y / 8), a.x } < std::pair{ std::round(b.y / 8), b.x };
 	});
+	std::map<std::string, size_t> after; // (Stage 1245) a vessel's labels placed so far
+	for (a11y::Element &l : worn) {
+		const HudLabel &h = *hud_label(l.name);
+		const std::string item = "item:" + h.item;
+		auto at = std::find_if(out.begin(), out.end(), [&](const a11y::Element &e) { return e.name == item; });
+		const size_t k = at == out.end() ? out.size() : static_cast<size_t>(at - out.begin()) + 1 + after[h.item]++;
+		out.insert(out.begin() + static_cast<std::ptrdiff_t>(k), std::move(l));
+	}
 	return out;
 }
 
