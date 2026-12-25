@@ -20,7 +20,7 @@ merge (410adea591^1) with only 783's walk change put in.
 | solution_heat 1, 3; vacuum 1, 6, 7; entropy 2; specific_heat 11 (131.6, 106.2) | found | gone | (as solution_heat 1, vacuum 1, entropy 2) | the parts drawn in Supplies, shut as the hand leaves it with one | Stage 1326's (the inbox's ruling, TDD_1326: panels slide in and out) |
 | combustion_ideal 5 (79) | found | gone | found | lamp/flame: the cap whole and the flame gone in one frame | this stage's: mended below |
 | spectra 2, 5, 7, 9 | found | gone | found | each lamp's tube (lamp_h, lamp_he, lamp_hg, lamp_ne) as the probe goes on it | Screen's |
-| rates 6, 7, 13, 14, 20 (a25, a35, a45) | found | gone | ROWS_RATES | the cuvettes | Screen's (a vessel's) |
+| rates 6, 7, 13, 14, 20 (a25, a35, a45) | found | gone | found (a25 6 and 7, 77.4; the walk stopped at 471 s) | the cuvettes | Screen's (a vessel's) |
 | effusion 8 | found | gone | ROWS_EFFUSION | air_s/handle (a syringe's plunger handle) | ROWS_EFFUSION_WHOSE |
 | henry 2, specific_heat 16, vacuum 15, batch_settling 3 | ROWS_REST | | | | |
 
