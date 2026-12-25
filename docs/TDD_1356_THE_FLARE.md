@@ -201,3 +201,35 @@ So the Fassell test goes in **expected to fail at 10 atm**, with all three press
 asserting only that each is higher than the one before and no temperatures at all. `driver_order` is not touched. If a
 measured order turns up it goes in and the test is expected to pass; until then it is held known-wrong with its numbers
 printed. A gate test written to fail is worth more than one written around the failure.
+
+## The limit the user set, and what CAMEO's miss now means
+
+The limits at the top of this document were missed, were reported as missed, and were **not** moved by me or by Chem:
+replacing a limit after seeing a result is the one thing "limits are set before numbers" forbids, so neither of us
+could do it. It went to the user as what it was -- that I had chosen a weak source and the model misses it -- and the
+user's own word, through the inbox on 2026-12-25 at 11:25, was **"Switch, recommendation approved"**.
+
+So the gate is now held to a measured specimen at its own conditions, in the project's usual shape:
+
+**Manakari, Gupta and co-workers 2017** (PMC5615652; through Han et al. 2020's review, J. Magnes. Alloys 8, 329):
+a **2 x 2 x 1 mm** piece of pure magnesium in a thermogravimetric analyser, **10 C/min**, **purified air at 50
+mL/min**, ignition taken at the sudden mass gain, **590 C** as the **mean of four runs**. A 2 x 2 x 2 mm piece gives
+**609 C**.
+
+**The tolerance, written before the built model is run** (the user's condition 1): the source reports a mean of four
+runs. The spread of those four is being asked of Chem, who has the paper; if the paper gives none, this document will
+say that it gives none rather than invent one, and the tolerance will be stated as the gap between the two specimens
+the review itself reports -- 590 and 609 C for pieces differing only in thickness, so **19 K** is the smallest spread
+the literature itself distinguishes, and the model is held to **590 C within 25 K** at the source's specimen. Chem's
+sum for exactly that specimen gives 589 to 658 C over the emittance range, so this is a limit the model may well still
+miss at the top of that range; if it does, it is reported.
+
+**CAMEO's 510 C is not deleted** (condition 3). It stays in `docs/DATA_SOURCES.md` and at the top of this document, as
+a known miss with the model's own figure beside it. What changed is its standing, and the honest statement of why: a
+safety datasheet that gives no method, no specimen, no heating rate and no atmosphere, whose sentence is "can be
+ignited at" -- which may mean an igniter was applied -- is not a figure a model can be held to, and I should not have
+chosen it as the limit in the first place. Manakari's is. The difference between them, 80 K, is itself worth recording:
+it is what "the same quantity" means across two sources, one of which states its conditions.
+
+Fassell's pressure test stays as agreed, held known-wrong until a measured oxygen order exists (condition 5), and
+Manakari 2017 and Han 2020 go in the registry (condition 4).
