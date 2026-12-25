@@ -881,6 +881,10 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 		// work a flow out of that 0 and stop the vent of every save ever written by this stage. Checked rather than
 		// assumed: the save/load rule (lab.14.x) is what would have caught it, and it is a case in test_vent.cpp.
 		impl->set_vent();
+		// (Stage 1280, q1429) and the person is told, because the room they come back to is not the room they left: it
+		// vents now, so what it has been holding since they saved will thin out as they watch. An Event, not a Warning:
+		// nothing is wrong and nothing of theirs is lost.
+		impl->note(Notice::Event, "", "this lab was saved before the room had a vent: it is ventilated from now on");
 	}
 	for (size_t c = 0; c < top.cells.size(); ++c) { // (Stage 79) the pistons
 		const Piston &p = top.cells[c].meta.piston;

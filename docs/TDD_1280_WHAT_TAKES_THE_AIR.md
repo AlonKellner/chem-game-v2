@@ -280,3 +280,81 @@ That is the honest shape of this stage's effect on the pressure experiment: the 
 the bottle still bursts where it burst, to well within what the instruments can read. The room's vent changes what the
 room's air holds; it does not move this experiment's thresholds. The digest moved because the world has a new cell, an
 edge and two fields in it -- not because the experiment came out differently.
+
+## A save from before the vent (the crash Watch found, and q1429's answer)
+
+Watch found the gate's `lab_tests.layers_boil_line.2` crashing with SIGSEGV on a Linux runner at
+061ef2755, where it opens the user's own two-layer save. **Every local run passed**, including that
+exact ctest entry in 0.61 s.
+
+The cause is a save written before this stage. Such a save carries no `outdoors` and no `vent`
+field, so both ids stay at `CellId`'s own `-1`, and `Lab::view()`'s `gases_of` handed that `-1` to
+`World::snapshot_cell`, which indexed its vector with **no check at all**:
+`cells_[static_cast<size_t>(-1)]` reads off the FRONT of the array. Undefined, and it behaves by
+machine: on this Mac the memory happens to be readable and it returns harmless rubbish, on a Linux
+runner it faults. That is the whole of why a Mac could not see it.
+
+My first reading of it was wrong and worth recording: I saw `add_cell("outdoors")` standing
+unconditionally at `lab.cpp:395` and told Watch the mechanism might not hold. It does —
+**`Lab::load` never calls `Lab::build`**, so that line never runs for a save. Right about the line,
+wrong about which function reaches it.
+
+Reproduced on a Linux runner BEFORE mending (run 51794957341:
+`test_layers_boil_line.cpp:38: FATAL ERROR: test case CRASHED: SIGSEGV`), so the guard is not a
+plaster over something unproven; with it, the same filter passes.
+
+**q1429 chose option B**: the save is migrated as it opens, not merely guarded. `Lab::load` now adds
+the outdoors cell, its edge and the vent when the fields are absent, before the checks against
+cells, and works `room_m3` out there. The outside is a hundred rooms of the SAME ATMOSPHERE AND NONE
+OF THE FUMES (`OUTSIDE_ROOMS`, named once in `lab_impl.hpp` because `Lab::build` and `Lab::load` must
+agree), at the room's own temperature — which the save carries exactly, the room being a reservoir
+(`lab.cpp:307`), in `meta.reservoir_temperature`.
+
+Two faults of my own inside that migration, both found by measuring rather than by reading:
+
+- **The vent had no flow.** The outdoors read `1133.1922995913` mol at load and
+  `1133.1922995913` after half an hour — the same to thirteen figures. `set_vent()` was never called.
+- **Calling `set_vent()` for every save would have been far worse.** `room_m3` is `Derived` and
+  saved nowhere, so it stands at 0 for a save that already carries its vent; working a flow out of
+  that 0 would have STOPPED THE VENT OF EVERY SAVE THIS STAGE HAS EVER WRITTEN. It is gated behind
+  `vent_made`, so only the vent this load just made is given a flow. The save/load rule (lab.14.x) is
+  what would have caught it; it is now a case in `test_vent.cpp`.
+
+q1429 also asked for the load to say so, and it does: an **Event**, not a Warning, since nothing is
+wrong and nothing of theirs is lost — "this lab was saved before the room had a vent: it is
+ventilated from now on". The room they come back to is not the room they left, and what it has held
+since they saved will thin out as they watch.
+
+### An assertion of mine that proved nothing
+
+My first new case passed **with and without the guard**, 124 assertions either way: I checked by
+removing the guard instead of assuming. A green tick there would have implied cover it does not give.
+The case that does hold the behaviour asserts the experiment's own gases reach the outside
+(1133.19 → 1182.04 mol); an earlier draft asserted only that `outdoors_mol.count("nitrogen") == 1`,
+which passes whether the vent works or not, and I nearly left it at that. The room's TOTAL cannot be
+asserted to fall at all: that save is boiling, and its air grows 1000.67 → 1030.37 mol regardless.
+
+## The kernel's own fault, and the 1014 reads behind it (Stage 1408, Chem)
+
+q1429 asked for the kernel bug to be fixed in this stage by name, so `snapshot_cell` now asserts its
+index (`CHEM_ASSERT`, with a case in `test_error_sink.cpp` that provokes both a `-1` and a
+past-the-end id and reads them back through the sink).
+
+Switched on, it fired **1014 times** across three test cases that have nothing to do with the vent:
+`set_checking`'s D1 case, "a salt bridge taken off", and the Daniell multimeter. All three passed
+before and after, for the same reason 1280 passed locally.
+
+I offered Chem the wrong lead — "a thing removed, its id left at `-1`" matched my own fault, so I
+guessed the salt bridge's teardown and offered to take it as Stage 110's. **Chem found it in one
+line**: `Lab::Impl::past_tested` (Stage 880, the warning when a salt goes past where its dissolving
+was tested) reads the cell before it asks whether there is one, and an item with no cell of its own
+passes `-1`. They proved it by compiling every caller with a check naming file and line, which is a
+better instrument than reading test names.
+
+Their three-line mend is carried here (`ea2c3f6a47`, authorship kept) rather than landed separately,
+and it had to be: **`CHEM_ASSERT` aborts whenever `CHEM_ASSERT_ABORTS` is set**, which is any build
+with `NDEBUG` off, so landing the assert alone would abort every debug build of those two files on
+the first of the 1014. I had the assert on a branch for an afternoon without seeing that, because the
+RelWithDebInfo build I measured in only reports and carries on — which is exactly why I counted 1014
+firings instead of meeting one abort. Verified together here: **1014 → 0, three cases, 47 assertions,
+all pass.**

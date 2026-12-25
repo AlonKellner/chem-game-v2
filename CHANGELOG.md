@@ -21,6 +21,21 @@
   in that order on purpose -- a stop before there is a way to keep the air clean would make an experiment that works
   today impossible, which q1171's third condition forbids.
 - `docs/ARCHITECTURE.md` says `breath.json` where it still said `exposure.json` (Stage 1220 renamed it).
+- **A save from before the vent is given one as it opens** (q1429's option B), not merely guarded: `Lab::load` adds the
+  outdoors cell, its edge and the vent when the fields are absent and works `room_m3` out there, and says so in an
+  Event, "this lab was saved before the room had a vent: it is ventilated from now on". A hundred rooms of the same
+  atmosphere and none of the fumes (`OUTSIDE_ROOMS`), at the room's own temperature, which a save carries exactly
+  because the room is a reservoir. **Found as a SIGSEGV on a Linux runner by Watch**, in the gate's
+  `lab_tests.layers_boil_line.2`, where every local run passed: such a save leaves `outdoors` and `vent` at `CellId`'s
+  own `-1`, and `World::snapshot_cell` indexed its vector with no check, reading off the front of it -- rubbish on a
+  Mac, a fault on Linux. Reproduced on a runner before mending, and the same filter passes after.
+- **`World::snapshot_cell` asserts its index** (q1429 asked for the kernel's own bug in this stage), with a case in
+  `test_error_sink.cpp` for both a `-1` and a past-the-end id through the error sink. It fired 1014 times in three
+  cases that have nothing to do with the vent, which is Chem's **Stage 1408** (`Lab::Impl::past_tested` read a cell
+  before asking whether there was one; an item with no cell of its own passes `-1`): their mend is carried in this
+  stage rather than landed apart, because `CHEM_ASSERT` aborts in any build with `NDEBUG` off, so the assert alone
+  would abort every debug build of those files. Together: 1014 firings to 0.
+
 
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 

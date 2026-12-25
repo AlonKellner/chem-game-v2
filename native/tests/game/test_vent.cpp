@@ -300,3 +300,23 @@ TEST_CASE("the vent: a save from before this stage, saved again, reloads to the 
 	REQUIRE_MESSAGE(old_save->advance(60 * 60, why), why);
 	CHECK(again->save() == old_save->save()); // and they go on in step
 }
+
+TEST_CASE("the room's vent: a save from before this stage says so as it opens (Stage 1280)") {
+	// (q1429 asked for the load's notice: the room they come back to is not the room they left, so it says so)
+	std::string why;
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/native/tests/data/two_layers_boil_hard_line.json");
+	REQUIRE(static_cast<bool>(in));
+	std::ostringstream text;
+	text << in.rdbuf();
+	const nlohmann::json held = nlohmann::json::parse(text.str());
+	const std::unique_ptr<lab::Lab> l = lab::Lab::load(held.at("save").get<std::string>(), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	bool said = false;
+	for (const lab::Notice &n : l->view().notices) {
+		if (n.says.find("ventilated from now on") != std::string::npos) {
+			said = true;
+			CHECK(n.level == lab::Notice::Event); // nothing is wrong: not a warning
+		}
+	}
+	CHECK(said);
+}
