@@ -579,7 +579,9 @@ nor is replaced by it.
   in the main checkout, a push, and the verifier told. Lands go one at a time (a lock).
 - **`make conflicts B=stage-N [ONTO='stage-M ...']`** (Stage 1479): the files a merge of that branch would leave in
   conflict, with main and with each named branch merged into main before it; tried in no worktree, no mark left. Never a
-  bare `git merge-tree`: the merge drivers write "make again" marks into the git directory it runs in.
+  bare `git merge-tree`: the merge drivers write "make again" marks into the git directory it runs in. (Stage 1516) And
+  the lines the merge with main would lose with no conflict (`merge: !! ...`, exit 1); ctest `merges_keep_lines`
+  (`tools/land.py merges-lost`, among the quick checks) holds every merge on the branch since main to the same.
 - **`make land-check`**: what merging main would leave (git's merge-tree with the drivers), and a hint where git
   merges silently wrong (the scene file's size assert when both sides grew `OpticsScene`). Every gate prints it.
   (Stage 357) It also merges the branch with each queued branch as the train would (onto main and the ones before it)

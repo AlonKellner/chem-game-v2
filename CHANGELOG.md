@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1516; a merge loses no line, and a gate just asked is waited for)
+
+- **The `added` merge driver keeps both blocks** (ledger Q-21): two blocks added at one place are kept whole unless the
+  same whole. A line is dropped for being in the other's block only in lists named `added-lines` in `.gitattributes`.
+  1475's merge with main had dropped an `endforeach()` of `native/CMakeLists.txt` with no conflict.
+- **A merge that lost a line is named**: ctest `merges_keep_lines` (among the quick checks) and `make conflicts`.
+- **A gate just asked is waited for** (ledger Q-15): "none" is believed after 60 s, not at once.
+- `docs/TDD_1516_A_MERGE_LOSES_NO_LINE.md`. No record moves.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

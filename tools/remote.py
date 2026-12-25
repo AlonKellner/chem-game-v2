@@ -417,6 +417,9 @@ def local_listing():
 THOROUGH = os.environ.get("REMOTE_THOROUGH", "0")
 GATE_BACK = 10      # how far back the branch's first parent is looked through for a gated commit (a documents' push runs none)
 GATE_POLL_S = 60  # (Stage 626)
+# (Stage 1516, ledger Q-15) a gate just asked whose run GitHub has not yet listed reads "none": waited for this long before
+# "none" is believed (1481's gate wait said "none" and failed at once; asked again, the same run was found)
+NONE_GRACE_S = 60
 
 
 def unfiltered(o):
@@ -561,12 +564,16 @@ def branch_gate(no_wait=False, git_=None, result=None, failures=None, sleep=time
     return gate_outcome(sha, head, state, url, no_wait, result, failures, sleep, most, say)
 
 
-def gate_outcome(sha, head, state, url, no_wait, result, failures, sleep, most, say, whose="the branch's gate"):
-    """(Stage 417) SHA's commit gate waited for (MOST seconds), said with its failures: 0 passed, 1 failed, 3 offline."""
-    end = time.time() + most
-    while state in ("queued", "running") and not no_wait and time.time() < end:
-        sleep(GATE_POLL_S)
+def gate_outcome(sha, head, state, url, no_wait, result, failures, sleep, most, say, whose="the branch's gate",
+                 now=time.time):
+    """(Stage 417) SHA's commit gate waited for (MOST seconds), said with its failures: 0 passed, 1 failed, 3 offline.
+    (Stage 1516) A "none" while waited for is believed only after NONE_GRACE_S of it."""
+    end, none_since = now() + most, None
+    while not no_wait and now() < end and (state in ("queued", "running")
+                                           or (state == "none" and now() - none_since < NONE_GRACE_S)):
+        sleep(GATE_POLL_S if state != "none" else min(GATE_POLL_S, NONE_GRACE_S / 4))
         state, url = result(sha)
+        none_since = (none_since or now()) if state == "none" else None
     say(f"remote: {whose} on {sha[:9]}" + (f" ({head[:9]}'s newest gated)" if sha != head else "")
         + f": {state} {url}")
     if state == "offline":
@@ -1436,6 +1443,18 @@ def self_test_417():
         said.clear()
         assert gate_outcome("h", "h", "ok", "u/actions/runs/7/job/8", False, None, failures, None, 1, said.append) == 0
         assert len(said) == 1 + bool(word) and word in said[-1], said
+    # (Stage 1516) a run GitHub lists late: "none" for a while, then found; "none" past the grace: believed
+    clock = [0.0]
+    def tick(s):
+        clock[0] += s
+    seq = [("none", ""), ("none", ""), ("running", "u"), ("ok", "u")]
+    said.clear()
+    assert gate_outcome("h", "h", "queued", "", False, lambda sha: seq.pop(0), lambda url: {}, tick, 3600, said.append,
+                        now=lambda: clock[0]) == 0 and not seq and "ok" in said[-1], said
+    clock[0], said[:] = 0.0, []
+    assert gate_outcome("h", "h", "queued", "", False, lambda sha: ("none", ""), lambda url: {}, tick, 3600, said.append,
+                        now=lambda: clock[0]) == 1 and NONE_GRACE_S <= clock[0] <= NONE_GRACE_S + GATE_POLL_S, clock
+    assert ": none" in said[-1], said
     # a documents' push ran no gate: its newest gated ancestor's
     said.clear()
     assert run({"h": ("none", ""), "p1": ("ok", "u1")}) == 0 and any("p1" in t and "newest gated" in t for t in said)
