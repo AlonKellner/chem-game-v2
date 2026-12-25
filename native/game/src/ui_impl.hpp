@@ -970,7 +970,7 @@ struct Ui::Impl {
 	double name_rest_since = 0.0;
 	float name_px = -1.0e9f, name_py = -1.0e9f; // the pointer on the screen
 	std::vector<std::string> tutor_plain; // the card's lines painted as runs, in words as `wrapped` gives them (the tree's rows)
-	static constexpr float CARD_W = 300.0f, ELEMENT_CARD_W = 250.0f, CARD_GAP = 12.0f, CARD_PAD = 14.0f;
+	static constexpr float NAME_CARD_W = 300.0f, ELEMENT_CARD_W = 250.0f, CARD_GAP = 12.0f, CARD_PAD = 14.0f;
 	void paint_lesson(const std::string &marked, const std::string &plain, size_t chars, float x, float &y, float width, uint32_t color, float size, float gap);
 	struct CardLaid { // a card's content where it is drawn: each run, its picture's box, its height
 		std::vector<typeset::Laid> runs;

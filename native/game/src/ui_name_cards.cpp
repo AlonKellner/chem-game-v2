@@ -178,7 +178,7 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 			}
 		}
 	}
-	const float w = word.name.starts_with("element:") ? ELEMENT_CARD_W : CARD_W;
+	const float w = word.name.starts_with("element:") ? ELEMENT_CARD_W : NAME_CARD_W;
 	const float h = card_laid(content, 0.0f, 0.0f, w).h;
 	const bool to_left = away.cx() >= 960.0f;
 	float x = to_left ? away.x - CARD_GAP - w : away.x + away.w + CARD_GAP;
