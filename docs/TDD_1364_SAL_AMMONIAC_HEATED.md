@@ -154,3 +154,6 @@ The user approved it (2026-12-25, "Recommendations approved"; question 1494, A, 
 Holmes 1991, measured) and 1.236 at 4.7 (`pitzer.dat`; 0.678 at 1). Its first limits, a guessed coefficient of 0.5 to 1.1 and 4e-7 g for all 76 g distilled at 105 °C from 4.7 mol/kg at 1e-6 of acid, failed at 4.7 (1.37 of the law with
 coefficients of 1, 1.21 allowed; 4.9e-7 g): the guess left out that an acid in strong brine is more active than the salt. So "3.8e-7 g at the very most" above is not the most: that corner gives 4.9e-7. The user's limit stands
 as approved, five times this run's reading.
+
+What the 20 % rests on: judgement, chosen after the readings, not the sources' own uncertainty. The two sets differ at 1 mol/kg by 1.9 % in the coefficient, 3.9 % in the pressure; the game is 9 % under there, outside that. The heats' and the
+activity model's own errors at 100 °C are not worked out. So the band waits for the user (the inbox's question on it, 2026-12-25).
