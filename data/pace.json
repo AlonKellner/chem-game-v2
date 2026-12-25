@@ -56,76 +56,64 @@
 			},
 			"parts": [
 				{
-					"all_steps": 5866,
-					"most_steps": 234,
-					"samples": 91,
-					"work_all": 98131921605,
+					"all_steps": 5805,
+					"most_steps": 233,
+					"samples": 90,
+					"work_all": 97848915270,
 					"work_most": 4159117536,
 					"x100": {
-						"all_steps": 1647,
-						"most_steps": 216,
-						"samples": 91,
+						"all_steps": 1619,
+						"most_steps": 215,
+						"samples": 90,
 						"work_all": 24968340781,
 						"work_most": 3601954831
 					},
-					"points": "5216b37c8bb4bdc5cd369849f2755780a421"
+					"points": "672fbfd41471a76e20ea1945d9ab2ed1954b"
+				},
+				{
+					"all_steps": 4203,
+					"most_steps": 63,
+					"samples": 70,
+					"work_all": 71886981473,
+					"work_most": 1181478520,
+					"x100": {
+						"all_steps": 769,
+						"most_steps": 16,
+						"samples": 70,
+						"work_all": 13100999651,
+						"work_most": 273853658
+					},
+					"points": "672fbfd41471a76e20ea1945d9ab2ed1954b"
 				},
 				{
 					"all_steps": 4080,
 					"most_steps": 60,
 					"samples": 68,
-					"work_all": 71886981473,
-					"work_most": 1181478520,
-					"x100": {
-						"all_steps": 717,
-						"most_steps": 15,
-						"samples": 68,
-						"work_all": 13100999651,
-						"work_most": 262718347
-					},
-					"points": "5216b37c8bb4bdc5cd369849f2755780a421"
-				},
-				{
-					"all_steps": 3840,
-					"most_steps": 60,
-					"samples": 64,
-					"work_all": 63639534004,
+					"work_all": 64867034730,
 					"work_most": 967885047,
 					"x100": {
-						"all_steps": 647,
-						"most_steps": 11,
-						"samples": 64,
+						"all_steps": 668,
+						"most_steps": 10,
+						"samples": 68,
 						"work_all": 11394779953,
 						"work_most": 174505273
 					},
-					"points": "5216b37c8bb4bdc5cd369849f2755780a421"
+					"points": "672fbfd41471a76e20ea1945d9ab2ed1954b"
 				},
 				{
-					"all_steps": 6036,
+					"all_steps": 5778,
 					"most_steps": 159,
-					"samples": 89,
-					"work_all": 126673653747,
+					"samples": 91,
+					"work_all": 128756189427,
 					"work_most": 4404879844,
 					"x100": {
-						"all_steps": 1382,
+						"all_steps": 1368,
 						"most_steps": 155,
-						"samples": 89,
-						"work_all": 33780375651,
+						"samples": 91,
+						"work_all": 33608432840,
 						"work_most": 4285154889
 					},
-					"points": "5216b37c8bb4bdc5cd369849f2755780a421",
-					"owed": {
-						"why": "Stage 924's floor ring: a vessel's floor is the glass down to its foot, so a heated vessel has more wall knots to solve each step, and this, its LAST part (the one check_pace names 'part 3', counting from zero), is where alum's film dries. Owed to Pack's Stage 1345 (the film solve, 57 to 75 rounds where it should take few) and to Stage 1387 (the floor ring's knots, claimed for it). Accepted as owed by the inbox under its pace authority, q1398, 2026-12-25; the caps are main's own and stay. Speed has said 1377 is narrower than this and does not cover it. Once 1345 lands, this figure is measured again and lowered to what remains.",
-						"most_steps": 279,
-						"work_all": 126673653747,
-						"work_most": 7420670371,
-						"x100": {
-							"all_steps": 1790,
-							"most_steps": 279,
-							"work_all": 36811733219,
-							"work_most": 7416938028
-						}
-					}
+					"points": "672fbfd41471a76e20ea1945d9ab2ed1954b"
 				}
 			]
 		},
@@ -822,14 +810,14 @@
 			"all_steps": 452,
 			"most_steps": 132,
 			"samples": 5,
-			"worst": 142.9,
+			"worst": 135.7,
 			"work_all": 2920782677,
 			"work_most": 837009320,
 			"x100": {
 				"all_steps": 307,
 				"most_steps": 132,
 				"samples": 5,
-				"worst": 143.4,
+				"worst": 134.8,
 				"work_all": 1653106729,
 				"work_most": 704153722
 			}
@@ -1487,15 +1475,15 @@
 			}
 		},
 		"specific_heat": {
-			"all_steps": 1327,
-			"most_steps": 104,
+			"all_steps": 1183,
+			"most_steps": 63,
 			"samples": 19,
 			"worst": 126.0,
 			"work_all": 11231322594,
 			"work_most": 712968360,
 			"x100": {
-				"all_steps": 557,
-				"most_steps": 93,
+				"all_steps": 293,
+				"most_steps": 22,
 				"samples": 19,
 				"worst": 450.9,
 				"work_all": 2460668569,
@@ -1503,15 +1491,18 @@
 			},
 			"work_why": "Stage 692: raised to its figures under the inbox pace authority (q973, q1053, 2026-12-24): 692 mends T2 on a wet wall, its cost the 32 wall knots solved in the step; owed to Stage 1049, whose one wall shape replaces them",
 			"owed": {
-				"why": "Stage 693's rise above Stage 712's record, accepted under the inbox pace authority (q1161, 2026-12-24): a pour of all ends when its last is given, so the warm emptied cylinder dews as it cools; owed to Stage 1049 (Wall's wall shape), which brings it back under the record",
+				"why": "Stage 693's rise above Stage 712's record, accepted under the inbox pace authority (q1161, 2026-12-24): a pour of all ends when its last is given, so the warm emptied cylinder dews as it cools; owed to Stage 1049 (Wall's wall shape), which brings it back under the record; its steps too (q1333, 2026-12-25), typed over the caps by hand until Stage 1361: the dew on the warm emptied cylinder at step 7 (The thermometer catching up) adds steps: 1327 in all and 104 at most, under q1161's 1431 and 156; at 100x 557 in all and 93 at most against Stage 712's 293 and 22; a debt owed to Stage 1049 under q1161, accepted by the inbox (q1333). 1049's TDD must list these 100x step ceilings among what it brings back.",
 				"work_all": 11231322594,
 				"work_most": 712968360,
 				"x100": {
 					"work_all": 4146511890,
-					"work_most": 623186584
-				}
-			},
-			"steps_why": "Stage 693: the dew on the warm emptied cylinder at step 7 (The thermometer catching up) adds steps: 1327 in all and 104 at most, under q1161's 1431 and 156; at 100x 557 in all and 93 at most against Stage 712's 293 and 22; a debt owed to Stage 1049 under q1161, accepted by the inbox (q1333). 1049's TDD must list these 100x step ceilings among what it brings back."
+					"work_most": 623186584,
+					"all_steps": 557,
+					"most_steps": 93
+				},
+				"all_steps": 1327,
+				"most_steps": 104
+			}
 		},
 		"spectra": {
 			"all_steps": 567,

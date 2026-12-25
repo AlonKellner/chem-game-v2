@@ -659,10 +659,11 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	// its space (on a booknote, the screen's: a press there pins its panel)
 	// (Stage 738) the pair's chips over everything: a point on one is theirs, not an open panel's under it (a person's way
 	// to the menu about an element near Supplies crossed its booknote, and the press went to the cabinet)
+	m.label_leave(x, y); // (Stage 1246)
 	float names_x = x, names_y = y; // (Stage 1254) the names' cards are the screen's (the keys' press at a panel's name: its point there)
 	m.from_panel(names_x, names_y);
 	m.names_pointer(names_x, names_y);
-	if (!((m.panel || m.hovering_chips()) && m.chip_at(x, y))) {
+	if (!((m.panel || m.hovering_chips()) && m.chip_at(x, y)) && !m.label_at(x, y)) {
 		m.booknotes_hover(x, y);
 		m.to_panel(x, y, true); // (Stage 1191: the right button's details, still held, cover nothing: what lies under them is the press's)
 	}
@@ -1194,8 +1195,17 @@ void Ui::frame(double seconds) {
 		if (m.tilt != before) {
 			m.act({ { "do", "pour" }, { "from", m.id(m.drag) }, { "rate", m.tilt } });
 		}
-		if (!m.down && !(m.tilt > 0.0) && !(m.eased > 0.0)) {
+		if (!m.down) {
+			m.pour_next = -1; // (Stage 1338: let go before it was back: nothing poured where the hand went)
+		}
+		if ((!m.down || m.pour_next >= 0) && !(m.tilt > 0.0) && !(m.eased > 0.0)) {
+			// back in the hand; (Stage 1338) held over another vessel meanwhile: it pours there from the hand, if the hand
+			// is over it still
+			const int next = m.pour_next;
 			m.stop_pouring();
+			if (next >= 0 && m.down && m.item_at(m.px, m.py, m.drag, true) == next && m.pours_into(m.drag, next)) {
+				m.begin_pour(next);
+			}
 		}
 	}
 	m.shake_frame(seconds); // (Stage 560)
@@ -1381,11 +1391,6 @@ void Ui::Impl::draw_lab() {
 		m.paint_flat();
 	} else if (m.rays_unready()) { // (Stage 349) the pass leaves its rectangles plain: their bodies flat over it
 		m.paint_flat(true);
-	}
-	if (m.flat || m.rays_unready()) { // (Stage 1087: the drops over what was painted flat)
-		m.room_paint = 2;
-		m.paint_falls();
-		m.room_paint = 0;
 	}
 	m.paint_shown_text(); // (Stage 1240)
 	m.paint_name_cards(); // (Stage 1254) the names' cards, over the panels
@@ -1775,10 +1780,17 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 		return false;
 	}
 	m.builtin = std::move(out);
+	m.read_models(doc, read); // (Stage 1207) the models it names, and its reader kept to read one chosen
 	// (Stage 223) what the trust page reads beside the game's catalogue, where the reader has it
 	m.trust_data = trust::Data{};
 	m.sources_read.reset();
+	m.references_text.clear(); // (Stage 1295, §13.28) and the works the sources cite, for a page's source markers
+	m.works_read.reset();
+	m.page_kept.key.clear();
 	if (read) {
+		if (const std::optional<std::string> text = read("references.json")) {
+			m.references_text = *text;
+		}
 		for (auto [name, into] : { std::pair{ "simplifications.json", &m.trust_data.simplifications }, std::pair{ "sources.json", &m.trust_data.sources },
 				 std::pair{ "instruments.json", &m.trust_data.instruments }, std::pair{ "times.json", &m.trust_data.times },
 				 std::pair{ "shares.json", &m.trust_data.shares } }) { // (Stage 332: shares)
@@ -1797,6 +1809,10 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 	}
 	m.join_catalogue();
 	return true;
+}
+
+std::string Ui::model() const {
+	return impl_->models[static_cast<size_t>(impl_->model_k)].model.id;
 }
 
 // (Stage 220, GAME_SPEC §13.11) the author's own catalogue (user://authored/experiments.json): listed after the game's
@@ -2167,6 +2183,12 @@ void Ui::zoom(float x, float y, float factor) {
 		return;
 	}
 	Impl &m = *impl_;
+	if (m.page_shown() && Impl::PAGE_VIEW.has(x, y)) { // (Stage 1295) a page: the wheel scrolls it, from where it is
+		if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
+			m.page_scroll_by(factor > 1.0f ? -40.0f : 40.0f);
+		}
+		return;
+	}
 	if (m.compendium_shown() && Impl::COMP_LIST.has(x, y)) { // (Stage 1277) the compendium's rows: the wheel scrolls them, a row a notch
 		if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
 			m.comp_scroll_by(factor > 1.0f ? -Impl::COMP_ROW : Impl::COMP_ROW);
@@ -2202,6 +2224,12 @@ void Ui::pan(float dx, float dy) {
 	if (m.menu) { // and a trackpad's two fingers scroll it (Stage 78)
 		if (std::isfinite(dy)) {
 			m.menu_panned(dy);
+		}
+		return;
+	}
+	if (m.page_shown() && Impl::PAGE_VIEW.has(m.name_px, m.name_py)) { // (Stage 1295) and a trackpad's two fingers
+		if (std::isfinite(dy)) {
+			m.page_scroll_by(-dy);
 		}
 		return;
 	}
@@ -2335,6 +2363,38 @@ double Ui::speed() const {
 bool Ui::paused() const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->paused;
+}
+
+std::map<std::string, double> Ui::gases_at(float x, float y, float radius) const {
+	// (Stage 813, T-SMELL-6) the room's air's fractions, and every mouth's share of its excess (lab/gas_share.hpp)
+	std::map<std::string, double> out;
+	const LabView &view = impl_->view;
+	if (view.table == nullptr) {
+		return out;
+	}
+	const chem::SpeciesTable &t = *view.table;
+	double total = 0.0;
+	for (const auto &[species, mol] : view.air_mol) {
+		total += mol;
+	}
+	std::vector<double> room(static_cast<size_t>(t.species_count()), 0.0), at;
+	for (const auto &[species, mol] : view.air_mol) {
+		if (const chem::SpeciesId id = t.find(species); t.has(id) && total > 0.0) {
+			room[static_cast<size_t>(id.index)] = mol / total;
+		}
+	}
+	const float px_m = impl_->gas_px_m > 0.0f ? impl_->gas_px_m : Impl::GLASS_PX_PER_CM * 100.0f;
+	gas_share::fractions_at(room, impl_->gas_emitters, x / px_m, -y / px_m, radius / px_m, at);
+	for (size_t s = 0; s < at.size(); ++s) {
+		if (at[s] > 0.0) {
+			out[std::string(t.species(chem::SpeciesId{ static_cast<int32_t>(s) }).id)] = at[s];
+		}
+	}
+	return out;
+}
+
+smell::Point Ui::smell_at(float x, float y, float radius, const Smells *smells) const {
+	return smell::of_air(gases_at(x, y, radius), smells);
 }
 
 bool Ui::locate(std::string_view what, float &x, float &y) const {
@@ -2644,8 +2704,12 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "menu:replays") {
 		return m.menu && !m.catalogue.empty() && centre(Impl::replays_button());
 	}
+	if (what == "menu:models" || what.rfind("models:", 0) == 0) { // (Stage 1207, §13.7 "A model") the list's models panel
+		Rect r;
+		return m.models_rect(what, r) && centre(r);
+	}
 	if (what == "menu:puzzles") { // (Stage 1180) the list's puzzles, or back to the experiments
-		return m.menu && !m.puzzles.empty() && !m.menu_replays && !m.menu_settings && !m.menu_packs && centre(Impl::puzzles_button());
+		return m.menu && !m.puzzles.empty() && !m.menu_replays && !m.menu_settings && !m.menu_packs && !m.menu_models && centre(Impl::puzzles_button());
 	}
 	if (what == "menu:packs" || what.rfind("packs:", 0) == 0) { // (Stage 245, §13.15) the list's packs panel
 		Rect r;
@@ -3101,6 +3165,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		return i >= 0 && m.wipe_rect(i, r) && centre(r);
 	}
 	if (what.substr(0, 6) == "label:") { // (Stage 1245) a vessel's HUD label: the screen's own, at no view
+		if (const std::optional<Rect> chip = m.ring_chip(what)) { // (Stage 1246)
+			return centre(*chip);
+		}
 		const Impl::HudLabel *l = m.hud_label(what);
 		return l != nullptr && centre(l->rect());
 	}
@@ -3155,7 +3222,22 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			}
 		}
 		Rect r;
+		if (rest.starts_with("open:")) { // (Stage 1295) a row's "›", at its right end
+			return m.comp_row_rect(rest.substr(5), r) && centre(Impl::comp_open_rect(r));
+		}
 		return rest.find(':') == std::string_view::npos && m.comp_row_rect(rest, r) && centre(r);
+	}
+	if (what.starts_with("page:open:")) { // (Stage 1295, §13.28) a card's "open the page", on the screen
+		for (const NameSpot &s : m.names_shown()) {
+			if (s.name == what) {
+				return centre(s.box);
+			}
+		}
+		return false;
+	}
+	if (what.starts_with("page:")) { // (Stage 1295) a page's part, all within its view; the page itself
+		Rect r;
+		return m.page_locate(what, r) && centre(r);
 	}
 	if (what == "notebook") { // (Stage 54)
 		return centre(Impl::notebook_button());
@@ -3196,7 +3278,8 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	// (Stage 686) each found where paint_panel draws it: no button of the menu's unseen in the element tree; and, with no
 	// liquid left, where the tutorial's step asks for it ("pour it all again": the press sets the vessel back, Stage 256)
-	const bool pours = m.view.items[static_cast<size_t>(m.pair_from())].liquid_ml > 0.0;
+	const ItemView &source = m.view.items[static_cast<size_t>(m.pair_from())];
+	const bool pours = source.kind != "burner" && source.liquid_ml > 0.0; // (Stage 783: a burner's fuel is not poured)
 	const auto pours_or_asked = [&](const char *click) { return pours || (m.tutorial && m.asks_click(click)); };
 	if (what == "panel:pour") {
 		return pours_or_asked("panel:pour") && centre(m.pour_button());
@@ -3205,7 +3288,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		return pours_or_asked("panel:gentle") && centre(m.gentle_button());
 	}
 	if (what == "panel:invert") {
-		return (!m.guided() || m.asks_click("panel:invert")) && centre(m.invert_button());
+		return m.has_chip("invert") && centre(m.invert_button()); // (Stage 738: the chips hide it in a guided step that does not ask)
 	}
 	if (what == "panel:cancel") {
 		return centre(m.cancel_button());
@@ -3222,8 +3305,11 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "panel:stand") { // (Stage 71)
 		return m.could_stand() && centre(m.stand_button());
 	}
+	if (what == "panel:heat") { // (Stage 783)
+		return m.has_chip("heat") && centre(m.chip_rect("heat"));
+	}
 	if (what == "panel:amount") { // (Stage 50)
-		return m.panel && centre(m.amount_field());
+		return m.panel && m.view.items[static_cast<size_t>(m.pair_from())].kind != "burner" && centre(m.amount_field());
 	}
 	if (pours_or_asked("panel:slider@") && after("panel:slider@", rest)) {
 		const Rect r = m.pour_slider();
