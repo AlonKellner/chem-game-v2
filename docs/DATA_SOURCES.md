@@ -6349,6 +6349,27 @@ GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1222_FLAME_SHAPE.md`). `data/flame.
 - **Estimated**: how long a loop's metal lasts in the flame (`fade_s`, a 1/e time of 3 s). No measurement found
   (`data/simplifications.json` `flame_loop_feed`). The plain flame's own brightness stays calibrated: no absolute
   luminance of a Bunsen flame was found (leads: DTIC AD0707720; Kathrotia et al., Appl. Phys. B 2012).
+## Free atoms in a flame (Stage 1296)
+
+GAME_SPEC §12.5. Read 2026-12-25 (`docs/TDD_1296_FLAMES_WALK.md`). `data/flame.json` "model" "free_atoms";
+`lab::flame::free_fraction`.
+
+- **Of a metal's atoms in the flame, those free and neutral** (beta) alone emit and take back its lines; the rest are in its
+  molecules (MOH, MO, MCl) or ions, whose bands keep their Stage 1195 share. Stage 1222 took every metal's atoms all free.
+- **Measured, air-acetylene**: sodium 0.98, potassium 0.85, lithium 0.26: D. J. Halls, Spectrochim. Acta B 32 (1977)
+  397–412 [@halls1977atomisation], **the abstract alone** (as a search quotes it); copper completely atomised: de Galan
+  and Winefordner, JQSRT 7 (1967) 251–260 [@degalan1967free], **the abstract alone** (copper their flame's reference);
+  barium 0.0035: Saturday and Hieftje, Anal. Chem. 52 (1980) 786–792 [@saturday1980free], **its report's abstract**
+  (DTIC ADA066153, refused to this machine; as a search quotes it).
+- **Measured, helium-oxygen-acetylene (2750 K)**: barium 0.0089 (the same abstract); calcium 0.22 and 0.15 at two
+  oxidant-to-fuel ratios, as Verma 2006 (NASA, NTRS 20060046631) [@verma2006free], **read in full**, quotes Saturday and
+  Hieftje in his Table 4. Calcium's in air-acetylene: their mean times barium's air-acetylene over its helium-oxygen-
+  acetylene (0.393): 0.073. Strontium: none read, taken as calcium's (`data/simplifications.json` `flame_free_atoms`).
+- **Not read**: de Galan and Winefordner's table (22 elements), de Galan and Samaey 1970 (27 elements), Alkemade et al.'s
+  Metal Vapours in Flames (1982): paywalled. The bench's methane flame at 2200 K is taken as air-acetylene's (some 2500
+  K): a cooler flame frees fewer of the alkaline earths' atoms (Verma's Table 6, CEA: calcium's beta ten times less at
+  2000 K than at 2400 K in methane-oxygen). Gate: `measured: each metal's free-atom fraction is its measured one in an
+  air-acetylene flame, an alkaline earth measured only in a hotter flame scaled by barium's two (Stage 1296)`.
 ## The screen's font (Stage 1240)
 GAME_SPEC §13.25. Read 2026-12-24. `data/fonts/` (the font files and `OFL.txt`), `data/font_metrics.json`;
 `lab::typeset::width` (`lab/text_metrics.hpp`).

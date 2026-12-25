@@ -88,6 +88,10 @@
         "shadow": {
           "description": "(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run",
           "$ref": "#/$defs/shadow"
+        },
+        "model": {
+          "description": "(Stage 1225, §4.1) the model it was made with, as the editor writes it (none: the official model, any version); on another it is warned of, and opens",
+          "$ref": "#/$defs/model"
         }
       },
       "required": [
@@ -4530,6 +4534,29 @@
           ]
         }
       },
+      "additionalProperties": false
+    },
+    "model": {
+      "type": "object",
+      "description": "(Stage 1225) a model by its id, version and identity",
+      "properties": {
+        "id": {
+          "description": "its id (\"official\", \"dev\")",
+          "type": "string"
+        },
+        "version": {
+          "description": "its version: a date and a counter (\"2026.12.24.1\")",
+          "type": "string"
+        },
+        "hash": {
+          "description": "its identity: the SHA-256 of its files (none: any of that version)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
       "additionalProperties": false
     }
   }

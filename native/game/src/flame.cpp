@@ -52,6 +52,9 @@ struct Data {
 	// (Stage 1222) a flame photometer's feed: its solution's uptake (mL/min), the share of it that reaches the flame, its
 	// air (L/min) and the room's temperature that air is metered at (K)
 	double feed_ml_min = 0.0, feed_reaching = 0.0, feed_air_l_min = 0.0, feed_room_k = 0.0;
+	// (Stage 1296) each element's free-atom fraction, beta: of its atoms in the flame, those free and neutral (the rest in its
+	// molecules, MOH, MO, MCl, or ions), which alone emit and take back its lines
+	std::map<std::string, double> free;
 	// (Stage 1195) a line's optical depth at its centre per unit of its strength (line_strength) and per mol of its atoms
 	// in the flame; a loop's drop of the measured solution in the flame (mol); sodium's light so taken back there, the unit
 	double drop_mol = 0.0;
@@ -187,6 +190,12 @@ double line_strength(double mass, double ground_g, const std::array<double, 4> &
 
 const Data &data();
 
+// (Stage 1296) an element's free-atom fraction (1 where none is given: an element shown by no molecule)
+double free_share(const std::string &el) {
+	const auto found = data().free.find(el);
+	return found == data().free.end() ? 1.0 : found->second;
+}
+
 double damping(const std::string &el, const std::array<double, 4> &, double kelvin) {
 	const Data &d = data();
 	auto found = d.damping.find(el);
@@ -274,6 +283,33 @@ const Data &data() {
 			}
 		}
 		o.fade = m.at("fade_s").get<double>();
+		{
+			// (Stage 1296) the free-atom fractions measured in an air-acetylene flame; an element measured only in a hotter
+			// flame, that flame's (the mean of its figures) times the ratio of the two flames' for the element measured in
+			// both (`by`); one with neither, another's (`like`)
+			const nlohmann::json &f = m.at("free_atoms");
+			for (const auto &[el, b] : f.at("beta").items()) {
+				o.free[el] = b.get<double>();
+			}
+			const nlohmann::json &hot = f.at("hotter");
+			const auto mean = [](const nlohmann::json &v) {
+				double sum = 0.0;
+				for (const auto &x : v) {
+					sum += x.get<double>();
+				}
+				return sum / static_cast<double>(v.size());
+			};
+			const std::string by = hot.at("by").get<std::string>();
+			const double ratio = o.free.at(by) / mean(hot.at("beta").at(by));
+			for (const auto &[el, v] : hot.at("beta").items()) {
+				if (o.free.count(el) == 0) {
+					o.free[el] = mean(v) * ratio;
+				}
+			}
+			for (const auto &[el, other] : f.at("like").items()) {
+				o.free[el] = o.free.at(other.get<std::string>());
+			}
+		}
 		{
 			const nlohmann::json &f = m.at("feed");
 			o.feed_ml_min = f.at("uptake_ml_min").get<double>();
@@ -469,11 +505,13 @@ const Taken &taken() {
 		const double dnu = doppler_nm((*d2)[0], o.mass.at("Na"), REFERENCE_K) / (*d2)[0] * 2.99792458e10 / lam_cm; // Hz
 		const double tau = 0.026540 * f * n_cm3 * path_cm / (SQRT_PI_ * dnu); // (a resonance line: its lower level the ground)
 		out.depth = tau / (o.drop_mol * line_strength(o.mass.at("Na"), o.ground_g.at("Na"), *d2, REFERENCE_K));
+		// (Stage 1296) `depth` is a mol of free atoms'; sodium's drop holds beta of it free
+		const double na_free = o.drop_mol * free_share("Na");
 		double sum = 0.0;
 		for (const std::array<double, 4> &l : o.lines.at("Na")) {
-			sum += l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / REFERENCE_K) / l[0] * kept(out.depth * o.drop_mol * line_strength(o.mass.at("Na"), o.ground_g.at("Na"), l, REFERENCE_K), damping("Na", l, REFERENCE_K));
+			sum += l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / REFERENCE_K) / l[0] * kept(out.depth * na_free * line_strength(o.mass.at("Na"), o.ground_g.at("Na"), l, REFERENCE_K), damping("Na", l, REFERENCE_K));
 		}
-		out.sodium = sum / o.ground_g.at("Na");
+		out.sodium = free_share("Na") * sum / o.ground_g.at("Na");
 		double lum = 0.0;
 		for (size_t k = 0; k < chem::optics::d65().size(); ++k) {
 			lum += chem::optics::d65()[k] * chem::optics::ybar()[k];
@@ -481,7 +519,7 @@ const Taken &taken() {
 		const double white = chem::optics::d65()[180] * ROOM_WHITE_CD_M2 / 683.002 / lum; // W / (m^2 sr nm) at 560 nm
 		double na = 0.0;
 		for (const std::array<double, 4> &l : o.lines.at("Na")) {
-			const double depth = out.depth * o.drop_mol * line_strength(o.mass.at("Na"), o.ground_g.at("Na"), l, REFERENCE_K);
+			const double depth = out.depth * na_free * line_strength(o.mass.at("Na"), o.ground_g.at("Na"), l, REFERENCE_K);
 			na += chem::optics::planck(l[0], REFERENCE_K) * doppler_nm(l[0], o.mass.at("Na"), REFERENCE_K) * SQRT_PI_ * depth * kept(depth, damping("Na", l, REFERENCE_K));
 		}
 		out.per_mol = na / white / o.drop_mol;
@@ -492,18 +530,18 @@ const Taken &taken() {
 
 double line_kept(const std::string &el, const std::array<double, 4> &l, double kelvin, double mol) {
 	const Data &d = data();
-	return kept(taken().depth * (mol >= 0.0 ? mol : d.drop_mol) * line_strength(d.mass.at(el), d.ground_g.at(el), l, kelvin), damping(el, l, kelvin));
+	return kept(taken().depth * free_share(el) * (mol >= 0.0 ? mol : d.drop_mol) * line_strength(d.mass.at(el), d.ground_g.at(el), l, kelvin), damping(el, l, kelvin));
 }
 
 // Boltzmann's sum over an element's lines at T: sum of g_k A_ki exp(-hc E_k / kT) / lambda, over its ground level's g,
-// each line's as much as leaves the flame (Stage 1195)
+// each line's as much as leaves the flame (Stage 1195); (Stage 1296) of its free atoms alone
 double atom_sum(const std::string &el, double kelvin, double mol) {
 	const Data &d = data();
 	double sum = 0.0;
 	for (const auto &l : d.lines.at(el)) {
 		sum += l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / kelvin) / l[0] * line_kept(el, l, kelvin, mol);
 	}
-	return sum / d.ground_g.at(el);
+	return free_share(el) * sum / d.ground_g.at(el);
 }
 
 } // namespace
@@ -542,10 +580,14 @@ double optical_depth(const std::string &element, double nm, double kelvin, doubl
 	}
 	for (const std::array<double, 4> &l : found->second) {
 		if (l[0] == nm) {
-			return taken().depth * (mol >= 0.0 ? mol : d.drop_mol) * line_strength(d.mass.at(element), d.ground_g.at(element), l, kelvin);
+			return taken().depth * free_share(element) * (mol >= 0.0 ? mol : d.drop_mol) * line_strength(d.mass.at(element), d.ground_g.at(element), l, kelvin);
 		}
 	}
 	return 0.0;
+}
+
+double free_fraction(const std::string &element) {
+	return free_share(element);
 }
 
 double fade_s() {
@@ -606,7 +648,7 @@ std::vector<Part> parts(const std::string &el, double kelvin, double chloride_mo
 	}
 	const double total = brightness(el, kelvin, chloride_mol, mol);
 	for (const auto &l : d.lines.at(el)) {
-		out.push_back(Part{ l[0], 0.0, l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / kelvin) / l[0] * line_kept(el, l, kelvin, mol) / d.ground_g.at(el) / taken().sodium / total });
+		out.push_back(Part{ l[0], 0.0, free_share(el) * l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / kelvin) / l[0] * line_kept(el, l, kelvin, mol) / d.ground_g.at(el) / taken().sodium / total }); // (Stage 1296: its free atoms')
 	}
 	for (const BandLight &b : band_lights(el, kelvin, chloride_mol)) {
 		out.push_back(Part{ b.nm, 0.5 * (b.left + b.right), b.light / total, b.left, b.right });
