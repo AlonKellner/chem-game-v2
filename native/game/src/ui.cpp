@@ -1,4 +1,5 @@
 // Ui: opening, the pointer, keys, the frame, the draw list and every query of the screen (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include <limits>
 #include "lab/scan.hpp"
 #include "ui_kinds.hpp"
 
@@ -658,7 +659,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	// to the menu about an element near Supplies crossed its booknote, and the press went to the cabinet)
 	if (!((m.panel || m.hovering_chips()) && m.chip_at(x, y))) {
 		m.booknotes_hover(x, y);
-		m.to_panel(x, y);
+		m.to_panel(x, y, true); // (Stage 1191: the right button's details, still held, cover nothing: what lies under them is the press's)
 	}
 	if (m.tutor_rec) {
 		m.tutor_rec->pointer(x, y, down, (mods & ModRight) != 0); // (Stage 234) named before the screen takes it
@@ -1357,6 +1358,7 @@ void Ui::Impl::draw_lab() {
 		m.paint_falls();
 		m.room_paint = 0;
 	}
+	m.paint_shown_text(); // (Stage 1240)
 	m.paint_minimised(); // (Stage 1124)
 	m.paint_preparing(); // (Stage 197)
 	m.paint_focus(); // (Stage 262: over everything)
@@ -2260,7 +2262,8 @@ bool Ui::locate(std::string_view what, float &x, float &y) const {
 
 bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
-	if (!impl_->locate(what, x, y)) {
+	Rect area{};
+	if (!impl_->locate_area(what, x, y, &area)) {
 		return false;
 	}
 	if (impl_->room_name(what)) {
@@ -2271,6 +2274,30 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 		}
 		if (impl_->under_panel(x, y, false)) {
 			return false; // (Stage 679) under an open panel, or a booknote: not on the screen (Stage 1028: not the right button's details)
+		}
+		if (impl_->right_holds(x, y)) {
+			// (Stage 1191) where the right button's details, held, show something over its middle: a part of it they leave
+			// seen, as a hand goes for (the nearest of a few across it), and none, not on the screen
+			bool seen = false;
+			float best = std::numeric_limits<float>::infinity();
+			for (int j = 1; j < 8; ++j) {
+				for (int i = 1; i < 8; ++i) {
+					float sx = area.x + area.w * static_cast<float>(i) / 8.0f, sy = area.y + area.h * static_cast<float>(j) / 8.0f;
+					const bool in = Impl::in_view(sx, sy);
+					impl_->to_screen(sx, sy);
+					const float off = (sx - x) * (sx - x) + (sy - y) * (sy - y); // (squared: only compared)
+					if (off >= best || (in && !Impl::in_view(sx, sy)) || impl_->under_panel(sx, sy, false) || impl_->right_holds(sx, sy) || impl_->name_at(sx, sy, {}) != what) {
+						continue;
+					}
+					best = off;
+					seen = true;
+					x = sx;
+					y = sy;
+				}
+			}
+			if (!seen) {
+				return false;
+			}
 		}
 	}
 	return impl_->from_panel(x, y); // (Stage 679) a panel's: where it is open; shut, not on the screen
@@ -2368,6 +2395,12 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			return false;
 		}
 		return centre(j.r);
+	}
+	for (const typeset::Laid &l : m.shown_text.laid) { // (Stage 1240, §13.25) a hover run of Ui::show_text's: its box
+		if (!l.run.hover.empty() && l.run.hover == what) {
+			const typeset::Box b = typeset::box_of(l.run, l.at);
+			return centre(Rect{ b.x, b.y, b.w, b.h });
+		}
 	}
 	std::string_view rest;
 	if (after("booknote:", rest)) { // (Stage 679) a panel's booknote, on the screen's edge
