@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1415; the train merges without git's remembered answers)
+
+- **A Version line settled the second time too** (tooling; `docs/TDD_1415_NO_REMEMBERED_ANSWERS.md`): the conductor's merges no longer
+  use git's `rerere`, by which a stage was left out of a train made again as a conflict it did not have.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

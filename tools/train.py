@@ -2062,6 +2062,10 @@ def start_follow(tip, pending=None, running=None, start=None):
 # (`versioned`, from the train's tip so far), so the train's is kept. 2026-12-14: Stage 491 left out twice so, its
 # merge with main holding 0.489.0 against the train's 0.482.0.
 VERSION_LINE = re.compile(r"^Version \d+\.\d+\.\d+\b")
+# (Stage 1415, docs/TDD_1415_NO_REMEMBERED_ANSWERS.md) without git's rerere, on wherever .git/rr-cache is: the same Version
+# lines met a second time were filled in from the first settling and left unmerged, no hunk to settle: seven stages left out
+# of a train in two days
+MERGE = ("-c", "rerere.enabled=false", "merge")
 
 
 def version_hunks_settled(text):
@@ -2305,7 +2309,7 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
                                                             f"{L.out('merge-base', 'HEAD', tip, cwd=scratch)}..{tip}", cwd=scratch))
             msg = f"Stage {n}: main merged" + (f" (Stages {', '.join(landed)})" if landed else "")
             # (Stage 359) by the train's attributes, the branch's own aside: the newest rules, the drivers registered
-            r = sh(*L.attrs(scratch, tip), "merge", "--no-ff", "--no-edit", "-m", msg, tip, cwd=scratch)
+            r = sh(*L.attrs(scratch, tip), *MERGE, "--no-ff", "--no-edit", "-m", msg, tip, cwd=scratch)
             if r.returncode != 0 and versions_settled(scratch):
                 log(f"{b}: its merge met the train's Version line alone (GAME_SPEC.md): the train's kept")
                 r = sh("commit", "-q", "--no-edit", cwd=scratch)
@@ -10495,17 +10499,21 @@ def self_test_492():
         g("checkout", "-q", "main"); g("checkout", "-qb", "branch")
         put("# s\n\nVersion 0.2.0 (h).\n\n" + "x\n" * 20 + "end, edited\n")
         g("commit", "-qam", "branch")
-        assert g("merge", "--no-ff", "--no-edit", "-m", "m", "train").returncode != 0
-        assert versions_settled(d), "a Version line alone: not settled"
-        assert g("commit", "-q", "--no-edit").returncode == 0
-        got = open(os.path.join(d, "GAME_SPEC.md")).read()
-        assert "Version 0.3.0" in got and "end, edited" in got and "<<<" not in got, got
+        # (Stage 1415) where git keeps the answers to conflicts (rerere), and the train is made again: each time the same
+        os.makedirs(os.path.join(d, ".git", "rr-cache"))
+        for again in range(3):
+            g("checkout", "-q", "--detach", "branch")
+            assert g(*MERGE, "--no-ff", "--no-edit", "-m", "m", "train").returncode != 0
+            assert versions_settled(d), f"a Version line alone: not settled, time {again + 1}"
+            assert g("commit", "-q", "--no-edit").returncode == 0
+            got = open(os.path.join(d, "GAME_SPEC.md")).read()
+            assert "Version 0.3.0" in got and "end, edited" in got and "<<<" not in got, got
         g("checkout", "-q", "main"); g("checkout", "-qb", "both")
         put("# s\n\nVersion 0.2.0 (h).\n\n" + "x\n" * 20 + "end, mine\n")
         g("commit", "-qam", "both")
         g("checkout", "-q", "train"); put("# s\n\nVersion 0.3.0 (h).\n\n" + "x\n" * 20 + "end, theirs\n")
         g("commit", "-qam", "train 2"); g("checkout", "-q", "both")
-        assert g("merge", "--no-ff", "--no-edit", "-m", "m", "train").returncode != 0
+        assert g(*MERGE, "--no-ff", "--no-edit", "-m", "m", "train").returncode != 0
         assert not versions_settled(d), "another conflict beside the Version line: settled"
         g("merge", "--abort")
     finally:
