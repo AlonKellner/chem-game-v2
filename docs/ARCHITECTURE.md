@@ -1667,6 +1667,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 954, `docs/TDD_954_HELD_AGAIN.md`) `tools/errors.py`: `COMES_BACK`, the kinds whose acknowledgement outlives a gap.
 - (Stage 964, `docs/TDD_964_HELD_TRAINS_SEEN.md`) `tools/errors.py`: `held_trains`, and the kind `land_held`.
 - (Stage 960, `docs/TDD_960_PRUNE_CAREFULLY.md`) `tools/worktrees.py`: `said_trees`, `named`, `own_files`: what a prune keeps beside work not committed.
+- (Stage 1300, `docs/TDD_1300_A_PART_ENDS.md`) `chem_tool pace --part`: `missed_end`; `tools/check_pace.py`: `parts_sum_apart`; `tools/pace_end_check.py`.
 - (Stage 1297, `docs/TDD_1297_BUILDS_CLEARED.md`) `tools/worktrees.py`: `clear` (`clearable`, `touched_at`, `builds_of`, `cleared`): the build output of trees untouched for a day.
 - (Stage 949, `docs/TDD_949_BLAME_KEPT.md`) `tools/smooth_blame.py`: its part file written after each probe, `among` the stages left, `SKIPS_MOST`.
 - (Stage 931, `docs/TDD_931_NEW_CAUSE_DUE.md`) `tools/errors.py`: an error's `causes`, and those `known` at its acknowledgement.

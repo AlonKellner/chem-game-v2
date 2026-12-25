@@ -92,6 +92,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1317.2 (2026-12-25, Stage 1300; a part played alone ends at its point, or says that it missed it)
+
+- `docs/TDD_1300_A_PART_ENDS.md`. Tooling only: no behaviour of the lab and no record moves. A part of alum's or solubility's pace that missed its end
+  played on to the end of the experiment and read as three times as dear; now it stops, says so and is not recorded, and the parts are
+  held to their whole. Two conflict markers taken out of GAME_SPEC.md, and every tracked file is read for them (ctest `no_conflict_markers`).
+
 ## 0.1317.1 (2026-12-24, Stage 1245; vessels wear typed labels, each shown large in the HUD at every zoom)
 
 - `docs/TDD_1245_LABEL_TYPES.md`; R-LESSON-2, q1181. A bench's vessel may declare `"labels"` (given, mystery,
