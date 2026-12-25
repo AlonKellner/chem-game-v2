@@ -2876,8 +2876,8 @@ void Simulation::overflow() {
 				below += f.defined ? f.condensed : 0.0;
 			}
 		}
-		const double size = top.column_volume - below;
-		if (size > 0.0 && size != top.volume) {
+		const double size = top_size(top.column_volume, below); // (Stage 1515: down to nought)
+		if (size != top.volume) {
 			const Refusal refused = world_.resize_column_top(col.top, size);
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 			thermal_valid_[static_cast<size_t>(col.top.index)] = 0;

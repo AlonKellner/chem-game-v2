@@ -1632,6 +1632,14 @@ Violations check_CL1(const SpeciesTable &table, const StepTrace &trace) {
 		}
 		// (Stage 264: an open top holds its brim's over the column's volume, as overflow() lets it)
 		const double holds = m.sealed ? m.column_volume : std::max(m.column_volume + m.brim - m.swell, 0.0); // (Stage 768)
+		// (Stage 1515) layers that hold the column's volume or more (liquid in the brim band) leave its top no room: it is
+		// not left at a size it had before (a hundredth of the column: a step's own change of its layers is far under it)
+		if (!m.sealed && m.column_volume > 0.0 && held - (own.defined ? own.condensed : 0.0) >= m.column_volume && m.volume > 0.01 * m.column_volume) {
+			char buffer[240];
+			std::snprintf(buffer, sizeof buffer, "CL1: step %lld: column %lld of %.6g m^3 has a top of %.6g m^3 over layers that hold %.6g m^3: they leave it none",
+					static_cast<long long>(trace.step), static_cast<long long>(top), m.column_volume, m.volume, held - (own.defined ? own.condensed : 0.0));
+			out.push_back(buffer);
+		}
 		if (m.column_volume > 0.0 && (m.volume > m.column_volume * (1.0 + 1e-12) || held > holds * (1.0 + 1e-9))) {
 			char buffer[240];
 			std::snprintf(buffer, sizeof buffer, "CL1: step %lld: column %lld of %.6g m^3 has a top of %.6g m^3 and holds %.6g m^3 of solids and liquids", static_cast<long long>(trace.step),

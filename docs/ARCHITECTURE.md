@@ -1710,6 +1710,7 @@ header. The clauses stage by stage follow, a section a layer.
   `reveal` do.
 - (Stage 245) `pack.hpp` (`src/pack.cpp`): a level pack, a zip of stored entries (`lab/zip.hpp`): `read_pack` (its
 - (Stage 1420, `docs/TDD_1420_UNWEIGHED_IN_ITS_ROW.md`) `src/strata.cpp`: `weigh_column`'s row of a stirred column holds `unweighed`, as every other row does.
+- (Stage 1515, `docs/TDD_1515_TOP_SIZED_TO_NOUGHT.md`) `chem/sim.hpp`: `top_size(column_volume, below)` is the one rule for a column's top cell's size (`stratify`, `sideways`, `overflow`): what its layers leave, and the smallest a cell may have where they leave none; CL1 holds it (`invariants.cpp`).
   name's characters, every path inside it and once, `experiments.json` by its schema, every file it names there; a
   compressed entry refused), `make_pack` (from `PackLevel`s: the catalogue, `<id>/bench.json`, `<id>/tutorial.json`,
   `replays/<id>-<n>.jsonl`, in a fixed order), `pack_id`. `ui`: `Ui::pack` (`Impl::pack_list`: `parse_catalogue` over

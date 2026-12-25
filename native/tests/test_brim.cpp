@@ -197,6 +197,58 @@ TEST_CASE("brim: a column's top holds its column's volume and its brim; CL1 hold
 	CHECK(!check_CL1(w.species(), last).empty());
 }
 
+TEST_CASE("brim: layers standing in a column's brim band leave its top no room: it draws no air, and CL1 fires on a top left at the vessel's size (Stage 1515)") {
+	// (Stage 1515, the red team's C-21) a 50 mL beaker (74.55 mL to its rim, 6 mL more under its brim): 76 mL of a
+	// 1 mol/kg sucrose solution in its layer, 1 mL of water in its top, the top still the whole vessel's size (as the
+	// lab leaves it when it moves a pour's landing into a layer). The top was sized only where its layers left it some
+	// room; they leave none here, so it kept 74.55 mL and the step's filling drew 73.5 mL of the room's air into a
+	// beaker that is full. The limits, set before the first run: the top's gas under 1e-6 mol (73.5 mL is 3e-3), at the
+	// first step and after a second of them; every invariant held
+	constexpr double RIM = 74.55e-6, BRIM = 6e-6; // m^3
+	World::Builder b(builtin_species());
+	const CellId air = b.add_cell("air");
+	const CellId top = b.add_rigid_cell("beaker", RIM);
+	const CellId coat = b.add_cell("coat");
+	const SpeciesDef &water = builtin_species().species(builtin::water);
+	b.set_amount(air, builtin::nitrogen, mol(10.0)).set_temperature(air, 293.15);
+	b.add_edge(top, air, PHASES_GAS);
+	b.set_amount(top, builtin::water, mol(1e-6 / water.molar_volume)).set_temperature(top, 293.15);
+	const CellId layer = b.add_layer_cell("beaker layer 1");
+	b.add_column_edge(layer, top);
+	b.set_amount(layer, builtin::water, mol(62.6 / 18.01528)).set_amount(layer, builtin::sucrose_aq, mol(0.0626)).set_temperature(layer, 293.15);
+	b.set_column(top, 3.14159265358979 * 0.021 * 0.021, RIM);
+	b.set_spill(air);
+	b.set_spill_to(top, coat);
+	std::string why;
+	auto built = b.build(&why);
+	REQUIRE_MESSAGE(built.has_value(), why);
+	Simulation sim(std::move(*built), {});
+	World &w = sim.world();
+	REQUIRE(w.set_brim(top, BRIM) == Refusal::None);
+	const auto gas_mol = [&]() {
+		double n = 0.0;
+		const CellState state = w.snapshot_cell(top);
+		for (size_t s = 0; s < state.amount.size(); ++s) {
+			n += w.species().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM : 0.0;
+		}
+		return n;
+	};
+	StepTrace last;
+	for (int i = 0; i < 60; ++i) {
+		last = sim.step();
+		const Violations v = check_all(w.species(), last, sim.equilibria());
+		REQUIRE_MESSAGE(v.empty(), "step " << i << ": " << v[0]);
+		if (i == 0 || i == 59) {
+			MESSAGE("step " << i << ": the top of " << w.meta(top).volume * 1e6 << " mL holds " << gas_mol() << " mol of gas");
+			CHECK(gas_mol() < 1e-6);
+		}
+	}
+	// CL1's self-test: the top left at the vessel's size over layers that fill it
+	REQUIRE(check_CL1(w.species(), last).empty());
+	last.meta[static_cast<size_t>(top.index)].volume = RIM;
+	CHECK(!check_CL1(w.species(), last).empty());
+}
+
 TEST_CASE("brim: a warm solution far past its vessel (a plunger pushed home) spills to its volume, read again at the temperature the spill leaves: V2 held (Stage 411)") {
 	// (Stage 411) a syringe's 2.8 mL of warm carbonated water pushed home to 0.57 mL: its ions some thousand quanta, each
 	// rounded, the spill's excess heat was not its share's and moved the rest's temperature by some 3e-7 K, its water

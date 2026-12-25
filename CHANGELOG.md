@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1515; a full beaker holds no air)
+
+- **A beaker filled past its rim's volume no longer holds a beakerful of air** (the red team's finding C-21, found by
+  the fuzzer). A vessel's top cell was given the size its layers leave it only where they left some. With the liquid
+  standing in the brim band (at or over the rim's volume, under the brim) they leave none, and the top kept the size it
+  last had: once a pour's landing had been moved into a layer, the whole vessel's. The room's air filled it: 73.6 mL of
+  air in a 74.55 mL beaker holding 76.3 mL of liquid.
+  - **What it did**: water evaporated into air that was not there (1.2 mg in an eighth of a second), the surface cooled
+    by 0.4 K in one step (4.4 K under a gentle pour), and an overflow in that state left V1 failing. With a gentle pour
+    no invariant saw it, for the minute watched.
+  - **Now**: one rule (`top_size`) at the three places a top is sized: what the layers leave, and where they leave
+    none the smallest size a cell may have.
+  - **CL1 holds it**: a top over layers that hold the vessel's volume or more is no larger than a hundredth of it; its
+    self-test fires on a top put back to the vessel's size.
+  - **What moves**: any bench whose vessel stands filled into its brim band. The records it moved are in
+    `docs/TDD_1515_TOP_SIZED_TO_NOUGHT.md`.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

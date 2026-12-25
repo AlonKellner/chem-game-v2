@@ -7,6 +7,7 @@
 #include "chem/error.hpp"
 #include "chem/world.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <array>
 #include <functional>
@@ -259,6 +260,13 @@ struct Memo : T {
 	}
 	Memo &operator=(Memo &&) noexcept = default;
 };
+
+// (Stage 1515) The size a column's top cell is given, m^3: what its layers leave of the column. Where they leave none
+// (its liquid standing in the brim band, at or over the rim's volume) it is the smallest a cell may have, never the
+// size it last had: a top left at the whole vessel's size drew that much of the room's air over a full beaker.
+inline double top_size(double column_volume, double below) {
+	return std::max(column_volume - below, 1e-9 * column_volume);
+}
 
 class Simulation {
 public:

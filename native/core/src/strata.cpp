@@ -4636,8 +4636,9 @@ void Simulation::stratify(const Column &col) {
 		const Fill f = fill_of(table, state(i), volume_kelvin(i), &world_.open_meta());
 		below += f.defined ? f.condensed : 0.0;
 	}
-	const double size = top.column_volume - below;
-	if (size != top.volume && size > 0.0) {
+	// (Stage 1515) down to nought: layers standing in the brim band leave the top none (top_size)
+	const double size = top_size(top.column_volume, below);
+	if (size != top.volume) {
 		const Refusal refused = world_.resize_column_top(col.top, size);
 		CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 	}
@@ -6017,8 +6018,8 @@ void Simulation::sideways() {
 				below += f.defined ? f.condensed : 0.0;
 			}
 		}
-		const double size = top.column_volume - below;
-		if (size != top.volume && size > 0.0) {
+		const double size = top_size(top.column_volume, below); // (Stage 1515: down to nought)
+		if (size != top.volume) {
 			const Refusal refused = world_.resize_column_top(sd.top, size);
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 		}
