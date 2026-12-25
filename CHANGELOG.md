@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1398; a vessel held under the tap)
+
+- A vessel in hand, pressed over the tap, is held under its nozzle and filled to the line its bar is set to, as a pour by
+  hand is set (`docs/TDD_1398_TAP_HELD.md`); `fill {tap, item, to_ml}` the lab's half. Let go early, the tap shuts. No
+  record moves.
+
 ## Unreleased (2026-12-25, Stage 1386; the tap facing the player)
 
 - The water tap is drawn as the player faces it (`docs/TDD_1386_TAP_FACING.md`): its footprint is what hangs over its

@@ -99,7 +99,7 @@ auto Ui::Impl::body_set(size_t b) const -> int {
 // 381) and the target bar's, the vessel it pours into
 auto Ui::Impl::bar_capture(const std::vector<OpticsBody> &bodies) -> void {
 	using namespace optics_layout;
-	if (!pouring || !bar_on || drag < 0 || drag >= static_cast<int>(view.items.size())) {
+	if (!(pouring || tap_fill >= 0) || !bar_on || drag < 0 || drag >= static_cast<int>(view.items.size())) {
 		return;
 	}
 	const auto capture = [&](int index, std::vector<uint32_t> &colours, uint32_t &bed) {

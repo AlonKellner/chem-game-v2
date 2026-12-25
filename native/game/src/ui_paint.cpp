@@ -524,6 +524,12 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	if (!pour) {
 		return;
 	}
+	if (tap_fill >= 0) { // (Stage 1398) what it is to hold: waiting its second, or filling to it
+		const uint32_t line = tap_running ? BAR_WRITING : GOOD;
+		paint_bar(*pour, bar_ml, text_of("%.0f mL after", bar_ml * pour->scale), line, GUIDE, bar_colours, bar_bed);
+		pour_said.target = text_of("to be held: %.0f mL", bar_ml * pour->scale);
+		return;
+	}
 	// the target: waiting its second, or pouring to it
 	const bool held_back = hand != Hand::Pours;
 	const uint32_t mark = held_back ? GOOD : BAR_WRITING;

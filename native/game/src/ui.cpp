@@ -148,7 +148,7 @@ bool Ui::Impl::batch_done() {
 }
 
 bool Ui::Impl::at_rest() const {
-	return !(down || drag >= 0 || carrying || putting_down || pouring || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
+	return !(down || drag >= 0 || carrying || putting_down || pouring || tap_fill >= 0 || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
 		room_level != room_set || names_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame)
 		(comp_from != comp_to && a11y_clock - comp_since < 0.5)); // (Stage 1277: the compendium's rows scrolling)
 }
@@ -757,7 +757,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			x = layout_x(m.vw, Impl::VIEW_ROOM, x);
 			y = layout_y(m.vw, Impl::VIEW_ROOM, y);
 		}
-		if (!m.panel) {
+		if (!m.panel && m.tap_fill < 0) { // (Stage 1398: nor held under a tap)
 			m.hand_held = false; // (Stage 647: the panel closed)
 		}
 		const bool pressed = down && !m.down, released = !down && m.down;
@@ -794,7 +794,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		const float was_y = m.pointer_screen_y;
 		m.pointer_screen_y = screen_y;
 		m.pointer_screen_x = screen_x;
-		if (m.pouring && m.bar_on && down && screen_y != was_y) {
+		if ((m.pouring || m.tap_fill >= 0) && m.bar_on && down && screen_y != was_y) { // (Stage 1398: or a tap's fill)
 			m.bar_follow(screen_y); // (Stage 345) a hand's pour: the bar's target at the pointer's height on the screen, as it moves
 		}
 		if (pressed) {
@@ -886,6 +886,8 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				// carried (Stage 27): let go, a pour by hand turns back upright (Stage 31: the frames bring it back, and
 				// it ends in the hand); a click puts it down, on its own place too
 				if (m.pouring) {
+				} else if (m.tap_fill >= 0) {
+					m.end_tap_fill(); // (Stage 1398) let go under the tap: shut, and back to the hand
 				} else if (m.putting_down) {
 					m.putting_down = false;
 					m.lands(); // (Stage 547)
@@ -1207,6 +1209,7 @@ void Ui::frame(double seconds) {
 			}
 		}
 	}
+	m.tap_fill_frame(seconds); // (Stage 1398)
 	m.shake_frame(seconds); // (Stage 560)
 	int64_t cut = -1; // (Stage 200) the ticks run, where the frame was cut short of what it owed
 	if ((m.paused || m.lab->failed() || m.held()) && seconds > 0.0) {
@@ -2115,7 +2118,7 @@ void Ui::key(Key key, uint32_t codepoint) {
 	if (!impl_->keep_question.empty()) {
 		return; // (Stage 200: no key while the closing question stands)
 	}
-	if (impl_->pouring && impl_->bar_on && (key == KeyUp || key == KeyDown)) {
+	if ((impl_->pouring || impl_->tap_fill >= 0) && impl_->bar_on && (key == KeyUp || key == KeyDown)) { // (Stage 1398: or a tap's)
 		// (Stage 345) a hand's pour bar: its target a mark up or down, its second again (recorded: a replay's pour is it)
 		impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) });
 		impl_->bar_step(key == KeyUp ? 1 : -1);
@@ -2333,12 +2336,12 @@ bool Ui::hand_busy() const {
 	impl_->hand_follow();
 	impl_->supports_follow(); // (Stage 547: a stand that a gesture just now called for is on its way)
 	const Impl &m = *impl_;
-	return m.down || m.drag >= 0 || m.carrying || m.putting_down || m.pouring || m.tilt > 0.0 || m.eased > 0.0 || m.plunging >= 0 || m.back_since >= 0.0 || m.unfolding();
+	return m.down || m.drag >= 0 || m.carrying || m.putting_down || m.pouring || m.tap_fill >= 0 || m.tilt > 0.0 || m.eased > 0.0 || m.plunging >= 0 || m.back_since >= 0.0 || m.unfolding();
 }
 
 bool Ui::working() const {
 	const Impl &m = *impl_;
-	return m.down || m.drag >= 0 || m.carrying || m.putting_down || m.pouring || m.tilt > 0.0 || m.eased > 0.0 || m.plunging >= 0 || m.back_since >= 0.0 || m.unfolding() || view_moving();
+	return m.down || m.drag >= 0 || m.carrying || m.putting_down || m.pouring || m.tap_fill >= 0 || m.tilt > 0.0 || m.eased > 0.0 || m.plunging >= 0 || m.back_since >= 0.0 || m.unfolding() || view_moving();
 }
 
 double Ui::speed() const {
@@ -2590,8 +2593,8 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "tutorial:strict") {
 		return m.strict_shown() && centre(Impl::strict_rect());
 	}
-	if (what == "bar:pour" || what == "bar:into") { // (Stage 1231) a pour's bars, while a hand pours
-		const std::optional<Impl::Bar> bar = what == "bar:pour" ? m.pour_bar() : m.into_bar();
+	if (what == "bar:pour" || what == "bar:into" || what == "bar:tap") { // (Stage 1231) a pour's bars, while a hand pours; (Stage 1398) a tap's
+		const std::optional<Impl::Bar> bar = what == "bar:into" ? m.into_bar() : (what == "bar:tap") == (m.tap_fill >= 0) ? m.pour_bar() : std::nullopt;
 		if (!bar) {
 			return false;
 		}
@@ -2859,6 +2862,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			}
 		}
 		return false;
+	}
+	if (after("held:", rest)) { // (Stage 1398) the item in hand where it is drawn now, on its way and held (SM1's tests)
+		const int i = index_of(rest);
+		return i >= 0 && i == m.drag && centre(m.drawn(i));
 	}
 	if (after("item:", rest)) {
 		const int i = index_of(rest);

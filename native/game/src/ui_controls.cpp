@@ -1447,6 +1447,9 @@ auto Ui::Impl::bar_anchor() -> void {
 }
 
 auto Ui::Impl::pour_bar() const -> std::optional<Bar> {
+	if (tap_fill >= 0) {
+		return tap_bar(); // (Stage 1398)
+	}
 	if (!pouring || !bar_on || drag < 0 || drag >= static_cast<int>(view.items.size())) {
 		return std::nullopt;
 	}
@@ -1503,6 +1506,9 @@ auto Ui::Impl::bar_y_of(double ml) const -> float {
 }
 
 auto Ui::Impl::bar_target_y() const -> float {
+	if (tap_fill >= 0) {
+		return bar_y_of(bar_ml); // (Stage 1398: what it is to hold)
+	}
 	// the target where it is drawn: on what the vessel holds (a pour's last drops may leave a little under the target)
 	const double held = drag >= 0 && drag < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(drag)].held_ml() : bar_ml;
 	return bar_y_of(std::min(bar_ml, held));
@@ -1516,6 +1522,9 @@ auto Ui::Impl::into_target_y() const -> float {
 auto Ui::Impl::bar_stops() const -> std::vector<double> {
 	// what is to be left in the vessel in hand: its foot (all of it out), what it holds now, each of its marks, and each
 	// mark of what it pours into at what would leave it there; each within those two
+	if (tap_fill >= 0) {
+		return tap_bar_stops(); // (Stage 1398)
+	}
 	std::vector<double> stops;
 	const std::optional<Bar> pour = pour_bar();
 	if (!pour) {
@@ -1542,6 +1551,9 @@ auto Ui::Impl::bar_stops() const -> std::vector<double> {
 }
 
 auto Ui::Impl::bar_target(float y) const -> double {
+	if (tap_fill >= 0) {
+		return tap_bar_target(y); // (Stage 1398)
+	}
 	const std::optional<Bar> pour = pour_bar();
 	if (!pour) {
 		return 0.0;
@@ -1625,6 +1637,10 @@ auto Ui::Impl::bar_step(int way) -> void {
 		bar_still_s = 0.0;
 	}
 	bar_armed = true;
+	if (tap_fill >= 0) { // (Stage 1398)
+		spoken = text_of("%.0f mL to be held", bar_ml * bar_scale());
+		return;
+	}
 	spoken = bar_ml <= 0.0 ? std::string("pour all of it") : text_of("%.0f mL to be left", bar_ml * bar_scale());
 	if (const std::optional<Bar> into = into_bar()) {
 		double over = 0.0;
@@ -1878,6 +1894,7 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 		}
 		r.x = hand_x() - grab_x; // (Stage 647: where the hand holds it)
 		r.y = hand_y() - grab_y + shake_offset(index); // (Stage 560)
+		tap_drawn(index, r); // (Stage 1398) held under a tap's nozzle
 		if (hand_held && to >= 0 && to < supply_base && to != index) {
 			// (Stage 647) the panel asking, its foot over the other's mouth: what it is put in goes down into it from there
 			const float over = seen(to).y - 4.0f - r.h;
