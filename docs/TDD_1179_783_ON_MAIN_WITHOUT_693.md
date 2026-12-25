@@ -8,6 +8,8 @@ expected!"), with its stack (721, 753, 770, 813), on today's main.
 and a revert of it would undo 693's commits when 693 lands. So the stack's top is carried here instead: branched from
 977a50f9e (783 with main merged, no commit of 675 or 693), its generated files (GAME_SPEC §20, CREDITS, budgets) written
 again on this base. `stage-783` stays as it is and is not queued; 675 and 693 land after this, their records made on top.
+(2026-12-25) 693 landed first after all (9c2e146bf): main merged here with it, without a conflict (the files they
+share, `lab_commands.cpp` and `lab_impl.hpp`, changed in other lines), and this stack's records made again on top of it.
 
 Records: made once on main after the game train carrying Stages 1037, 1124, 1026, 1028 and 1137 lands (alum, ammine,
 copper_cycle, iodide_electrolysis, activity_series, carbonate as the merges mark them; the demo session; alum's pace parts
@@ -37,13 +39,13 @@ the funnel's glass is strained past half, at 253.3 s, which main's run never giv
 ## Records made again on today's main (2026-12-25)
 
 Main's records of the marked experiments taken whole, then made again on this branch's build: the digests on the runners (run
-51750206616, on main bff954172 with Stage 1283's solve), alum's points and the demo session on the Mac. Against main's
+51759307193, on main 6d4601830: Stage 1283's solve, and Stage 693 landed), alum's points and the demo session on the Mac. Against main's
 records:
 
 | Experiment | Moved | Beyond its resolution |
 |---|---|---|
 | copper_cycle | 862 | 58, listed for the user (below) |
-| alum | 2685 | 59, listed for the user (below) |
+| alum | 2561 | 59, listed for the user (below) |
 | activity_series | 820 | none (the most 0.94 of one: a1's temperature, 42.18 to 42.27 C) |
 | carbonate | 32 | none (0.32: the dish, 436.38 to 436.35 C) |
 | ammine | digest alone | none |
