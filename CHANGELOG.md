@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1354; a pour's stream on its vessel's own layer)
-
-- **A pour's stream is always on its own vessel's layer**: the glass and its stream took their layer by two rules, and in
-  sulfate's step 4 the pipette's stream was behind its own glass. Now one rule (`nearer_eye`). A behaviour change of the
-  screen only: no lab record moves. Sulfate's step 15 row, the backlog's lead, is not a layer's: it stands, its cause
-  narrowed in the TDD (Open).
-
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
@@ -171,6 +164,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1457.4 (2026-12-25, Stage 1354; a pour's stream on its vessel's own layer)
+
+- **A pour's stream is always on its own vessel's layer**: the glass and its stream took their layer by two rules, and in
+  sulfate's step 4 the pipette's stream was behind its own glass. Now one rule (`nearer_eye`). A behaviour change of the
+  screen only: no lab record moves. Sulfate's step 15 row, the backlog's lead, is not a layer's: it stands, its cause
+  narrowed in the TDD (Open).
 
 ## 0.1457.3 (2026-12-25, Stage 1420; a stirred column's row holds what was left unweighed)
 
