@@ -231,7 +231,8 @@ does not give below its peak; the other two are of the truth.
 ### 2.5 Cost and records
 
 - The per-pixel source: +265 lines of code, +11 functions (`tools/shader_budget.json` raised: the two 41-entry tables
-  are most of it). Bezold-Brücke runs only where a pixel is past Purdy's 100 trolands and past the display's own; the
+  are most of it); compiled (`tools/pass_budget.json`), +12 functions and about 715 SPIR-V instructions in each pass
+  that shows a pixel, the finishing pass from 7055 to 7747 (+10 %: it was the smallest). Bezold-Brücke runs only where a pixel is past Purdy's 100 trolands and past the display's own; the
   shoulder is a compare where a pixel is under its knee.
 - No golden record holds pictures, so none moves.
 
