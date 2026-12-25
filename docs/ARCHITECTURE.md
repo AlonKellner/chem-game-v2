@@ -1141,6 +1141,14 @@ header. The clauses stage by stage follow, a section a layer.
   (`Where`), `Job` (a worker thread of its own, 8 MB). `lab.hpp`: `Lab::keep_totals`, `Lab::kept` (`Lab::Kept`): every
   step's extents kept for a whole run (`lab_impl.hpp`: `sign_total`, derived; `signs_of`, what `signs_into` now calls,
   over any cells and any sums). Schema: `chem-bench/2`'s `tools`. Test: `test_predict.cpp`.
+- (Stage 1404, `docs/TDD_1404_CALCULATOR_SCREEN.md`, GAME_SPEC §13.32) `predict.hpp`: `refused`, `how_added`, `terms_of`
+  (`Term`), `facts_of` (each number a `page::Fact`), `shown`, `note_of` (`Note`). `ui_impl.hpp`: the calculator's state
+  (`pred_with`, its search `pred_picking`/`pred_query`, `pred_add`, `pred_job`, `pred_dropped`, `pred_result`, the
+  eased height `pred_h_from`/`pred_h_to`), `PagePart::Runs`/`Toggle`/`Button`/`Working` and `layer` (the answer's, and
+  what is under it, moved by `pred_shift`), `PageKept::pred_h`/`pred_facts`/`pred_said`; `src/ui_predict.cpp`: `pred_lay`
+  (from `page_now`), `pred_follow` (each frame, from `Ui::frame`), `pred_press`, `pred_part_press`, `pred_type`,
+  `pred_paint`, `pred_unmet_press`, `pred_write`, `pred_offered`; `page_cite_text` reads the answer's facts too;
+  `notebook:calc:compendium` (`ui_aids.cpp`, `ui_notebook.cpp`). Test: `test_calculator_screen.cpp`.
 - (Stage 1027, `docs/TDD_1027_READING_OF_ITS_SAMPLE.md`, GAME_SPEC §13.2) `lab.hpp`: `NoteEntry::of` (whose sample an
   instrument read: `lab_items.cpp`'s `record_note`, by its kind's entry, `kinds.hpp`: `sample_of`); `lab_impl.hpp`: `Item::sampled_from` (`lab_samplers.cpp`);
   `conditions.hpp`: `recorded_of`; `recorder.cpp` proposes it; `probe_in_flame` (the condition's, defined in

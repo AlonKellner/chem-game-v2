@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1404; the calculator's screen: what two substances do, on a substance's page)
+
+- `docs/TDD_1404_CALCULATOR_SCREEN.md`, GAME_SPEC §13.32 (the user's item 51; the inbox's q1384; Screen's review of the
+  mock-up). On a substance's page, beside Stage 1295's three calculators: "with …" picks a second substance met (a
+  search as the compendium's), the conditions with Stage 1391's defaults, how each goes in said plainly ("silver nitrate
+  in 0.9 kg of water; table salt poured in, dissolved in 0.1 kg of water"), and "work it out" runs Stage 1391's Job off
+  the frame: "working" past 0.3 s, the answer faded in and the parts under it eased (SM1). The answer: each net process
+  as an equation of names whose cards open, how far, its heat, what falls out or leaves; or why not in words, (a) the
+  lab's reach, (b) slow, an hour at 25 and 80 °C, (c) back, K against Q; every number with its source's marker; written
+  to the notebook. A product not yet met is a plain grey name (5.5 to 1); a press opens its card and meets it. Only where
+  `calculator_allowed` (a puzzle: with `"tools": ["calculator"]`). No eighth notebook tab (the row has 4 px left before
+  the ×): the calculator tab says where it is, with a link to the compendium. No record moves.
+
 ## Unreleased (2026-12-25, Stage 1391; the calculator: what two substances do, asked of the engine itself)
 
 - `docs/TDD_1391_CALCULATOR.md`, GAME_SPEC §13.32, §18 CP1 (the user's item 51; the inbox's q1384). Given two substances
