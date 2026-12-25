@@ -385,6 +385,9 @@ struct Strip {
 struct Handovers {
 	Body hung, left, last_aloft, first_plume;
 	int frames_aloft = 0, unseen = 0;
+	// (Stage 1186, SM1 at 1/120 s) frames in the air where the screen had the drop more than once, and where it stood
+	// still (its head where it was the frame before)
+	int doubled = 0, stood = 0;
 	float fell_last = 0.0f; // how far the drop moved in the frame before it landed (px)
 	float surface_at = 0.0f, level = 0.0f, above_surface = 0.0f;
 	std::vector<std::pair<int, double>> plume_dark; // the plume's summed absorbance down the column, by frames from its landing
@@ -435,6 +438,7 @@ inline Handovers follow(Drip &d, const std::string &shots, int plume_frames, boo
 	trace("its drop near its size");
 	const double held = d.landed();
 	Body was_hung, was_aloft;
+	float last_head = 0.0f;
 	bool fell = false, landed = false;
 	int since_landed = 0;
 	for (int f = 0; f < 60 * 20 * fine && since_landed < plume_frames * fine; ++f) {
@@ -470,6 +474,19 @@ inline Handovers follow(Drip &d, const std::string &shots, int plume_frames, boo
 				}
 			}
 			++out.frames_aloft;
+			{
+				int noted = 0;
+				float head = 0.0f;
+				for (const lab::FallingDrop &fd : d.p.ui->falling_drops()) {
+					if (fd.id.rfind(d.burette + "~drop", 0) == 0) {
+						++noted;
+						head = std::max(head, fd.y);
+					}
+				}
+				out.doubled += noted > 1 ? 1 : 0;
+				out.stood += out.frames_aloft > 1 && head <= last_head ? 1 : 0;
+				last_head = head;
+			}
 			if (std::getenv("DROP_TRACE") != nullptr) { // (where the screen places it, where the pass has its body, what is seen at its middle)
 				for (const lab::FallingDrop &fd : d.p.ui->falling_drops()) {
 					const int b = lab::optics_body(s, fd.id);
@@ -641,6 +658,9 @@ inline void held(const Handovers &h) {
 	CHECK(std::fabs(h.left.width - h.hung.width) <= std::max(2.0f, 0.25f * h.hung.width));
 	CHECK(std::fabs(h.left.tall() - h.hung.tall()) <= std::max(2.0f, 0.25f * h.hung.tall()));
 	CHECK(std::fabs(h.left.middle - h.hung.middle) <= 0.5f * h.hung.tall() + 2.0f);
+	// (Stage 1186) in the air: the drop drawn once, and moving at every frame
+	CHECK(h.doubled == 0);
+	CHECK(h.stood == 0);
 	// air to plume: seen in the very frame the drop is gone, its colour and size, where the drop met the surface
 	CHECK(h.unseen == 0);
 	REQUIRE(h.last_aloft.any);

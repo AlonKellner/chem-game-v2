@@ -1032,16 +1032,16 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 				// growing cavity stretches the drop's mass into a continuous thin layer over it) its drop at the crater's floor,
 				// stretched over the crater's wall as the crater opens, all of its liquid: a share of it a film over the wall
 				// (between the crater's hemisphere and the one outside it that holds that share more, R_out^3 = R^3 + 2 s a^3),
-				// the share the crater's area is of its area at its deepest (declared), the rest a ball of the drop's size
-				// under the floor (as the crater closes, gathered again into the ball just under the surface, where its run goes
-				// on). Seen through, the length of its line of sight in it (band 0: the drop's liquid itself), each cell's the
+				// the share the crater's area is of its area at its deepest (declared), the rest the drop flattened on the
+				// floor, as wide as the drop and as much thinner as it has given to the film (an oblate spheroid; as the crater
+				// closes, gathered again into the ball just under the surface, where its run goes on). Seen through, the length of its line of sight in it (band 0: the drop's liquid itself), each cell's the
 				// mean over a few lines through it (a film thinner than a cell)
 				const drops::Splash sp = drops::splash(p.across_cm, p.cm_s, p.capillary_cm, std::max(now_s - p.landed_s, 0.0));
 				const double r_in = sp.half, spread = sp.most > 0.0 ? std::clamp(r_in * r_in / (sp.most * sp.most), 0.0, 1.0) : 0.0;
 				const double a3 = p.a_cm * p.a_cm * p.a_cm, r_out = chem::portable::cbrt(r_in * r_in * r_in + 2.0 * spread * a3);
-				const double ball = p.a_cm * chem::portable::cbrt(1.0 - spread), ball_at = r_in + ball; // (its radius, and its middle's depth)
+				const double ball = p.a_cm * (1.0 - spread), ball_at = r_in + ball; // (its half height, and its middle's depth)
 				constexpr int SUB = 6;
-				for (int z = 0; z < PLUME_NZ && z * grid.cell_h_cm < std::max(r_out, ball_at + ball); ++z) {
+				for (int z = 0; z < PLUME_NZ && z * grid.cell_h_cm < std::max(r_out, ball_at + ball); ++z) { // (the drop's, as wide as it is)
 					for (int x = 0; x < PLUME_NX; ++x) {
 						double sum = 0.0;
 						for (int j = 0; j < SUB; ++j) {
@@ -1052,7 +1052,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 									sum += 2.0 * (std::sqrt(std::max(r_out * r_out - rho2, 0.0)) - std::sqrt(std::max(r_in * r_in - rho2, 0.0)));
 								}
 								const double off = deep - ball_at;
-								sum += 2.0 * std::sqrt(std::max(ball * ball - across * across - off * off, 0.0));
+								if (ball > 0.0) {
+									sum += 2.0 * std::sqrt(std::max(p.a_cm * p.a_cm - across * across - off * off * (p.a_cm * p.a_cm) / (ball * ball), 0.0));
+								}
 							}
 						}
 						const double column = sum / (SUB * SUB);
@@ -3466,7 +3468,8 @@ auto Ui::Impl::compose() -> void {
 		if (records_falls) {
 			const double lab_s = seconds_of_ticks(view.ticks);
 			for (const SplashDue &l : splashes_due) {
-				if (l.from == v.id && !l.aloft && l.kept && lab_s >= l.left && lab_s + its_ahead < l.left + l.falls) {
+				const bool lab_has = std::any_of(v.aloft.begin(), v.aloft.end(), [&](const ItemView::Aloft &a) { return std::fabs(lab_s - a.began_s - l.left) < 1.0e-6; });
+				if (l.from == v.id && l.kept && !lab_has && lab_s >= l.left && lab_s + its_ahead < l.left + l.falls) {
 					with_landing.push_back(l.was);
 					with_landing.back().began_s = with_landing.back().ended_s = lab_s - l.left;
 				}
