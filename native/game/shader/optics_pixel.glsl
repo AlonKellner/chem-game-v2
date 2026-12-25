@@ -3971,7 +3971,7 @@ int inside_medium(int block, vec3 p) {
 	// stands on its top slab: over that, its cone in place of its floor's pile's (nothing of the floor's stands there)
 	vec4 r0 = shape_vec(block + 18);
 	vec4 r1 = shape_vec(block + 19);
-	bool raft = r0.x > 0.0 && level > r0.w;
+	bool raft = r0.x > 0.0 && level > max(r0.w, r1.z); // (Stage 1208: from r1's z, in a bed seen through)
 	float base = raft ? r0.w : b5.z;
 	float height = raft ? r0.x : b5.w;
 	vec4 cone = raft ? vec4(r1.x, r1.y, r0.y, r0.z) : vec4(b6.z, b6.w, b6.x, b6.y);
@@ -4403,8 +4403,11 @@ vec2 inside_crossing(int block, vec3 o, vec3 u, float within) {
 		if (r0.x > 0.0) {
 			vec4 r1 = shape_vec(block + 19);
 			vec2 meets = cone_meets(o, u, up, vec2(r1.x, r1.y), r0.y, r0.z, 1.0 - (level - r0.w) / r0.x, -rising / r0.x);
-			best = raft_met(meets.x, level - r0.w, rising, r0.x, best);
-			best = raft_met(meets.y, level - r0.w, rising, r0.x, best);
+			best = raft_met(meets.x, level - max(r0.w, r1.z), rising, r0.x - max(r1.z - r0.w, 0.0), best);
+			best = raft_met(meets.y, level - max(r0.w, r1.z), rising, r0.x - max(r1.z - r0.w, 0.0), best);
+			if (r1.z > r0.w && abs(rising) > 1.0e-14) { // (Stage 1208) where it is cut
+				best = inside_nearer(block, o, u, (r1.z - level) / rising, 1.0, best);
+			}
 		}
 	}
 	vec4 strata = shape_vec(block + 10);

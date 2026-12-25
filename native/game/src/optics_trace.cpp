@@ -462,7 +462,7 @@ int medium_at(const Inside &in, const Vec3 &p) {
 	}
 	// (Stage 645, GAME_SPEC §11 What floats) what floats stands over its liquid's surface by what of it is lighter than what
 	// it displaces: a slab holds its level over the surface too, and the heap it stood as on its floor stands on it
-	if (in.liquid && in.raft > 0.0 && level > in.raft_level && level - in.raft_level <= in.raft && in_cone(in.raft_x, in.raft_y, in.raft_across, in.raft_deep, 1.0 - (level - in.raft_level) / in.raft)) {
+	if (in.liquid && in.raft > 0.0 && level > std::max(in.raft_level, in.raft_from) && level - in.raft_level <= in.raft && in_cone(in.raft_x, in.raft_y, in.raft_across, in.raft_deep, 1.0 - (level - in.raft_level) / in.raft)) {
 		return SEDIMENT;
 	}
 	for (size_t k = 0; in.liquid && in.slabs_over && level > in.liquid_level && k < in.slab_to.size(); ++k) {
@@ -558,6 +558,10 @@ int inside_crossings(const Inside &in, const Vec3 &o, const Vec3 &u, double t[IN
 	}
 	if (in.liquid && in.raft > 0.0) { // (Stage 645) the heap of what floats
 		cone(9, in.raft_x, in.raft_y, in.raft_across, in.raft_deep, 1.0 - (level - in.raft_level) / in.raft, -rising / in.raft);
+		if (in.raft_from > in.raft_level && std::fabs(rising) > 1.0e-14) { // (Stage 1208) where it is cut
+			t[count] = (in.raft_from - level) / rising;
+			which[count++] = 1;
+		}
 	}
 	if (edged(in)) {
 		// (Stage 165) Its surface's edge. Over the footprint the surface is a height over the level that changes only

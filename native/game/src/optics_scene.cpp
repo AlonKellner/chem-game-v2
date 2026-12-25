@@ -2720,7 +2720,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							const double flat = holds(slabs[k]->from_ml + contents::below(*made, lie[3], alone.solid_level)), lift = flat - alone.solid_level;
 							lie[SLABS_LIE + 2 * static_cast<int>(k) + 1] = drawn(flat);
 							lie[RAFT_LIE + 3] = drawn(flat);
-							lie[RAFT_LIE + 6] = static_cast<double>(k);
+							lie[RAFT_LIE + 6] = drawn(flat); // (Stage 1208) the level it is drawn from: its base, but in a bed seen through
 							lie[RAFT_LIE] = drawn(alone.pile.height);
 							lie[RAFT_LIE + 1] = drawn(alone.pile.across);
 							lie[RAFT_LIE + 2] = drawn(alone.pile.deep);
@@ -2743,6 +2743,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						if (!(hi > lo)) {
 							lo = hi = 0.0;
 						}
+					}
+					// and so is its heap's cone, from as high as its slabs are
+					double &from = lie[RAFT_LIE + 6];
+					if (lie[RAFT_LIE] > 0.0 && from < lie[15]) {
+						from += (std::min(lie[15], lie[RAFT_LIE + 3] + lie[RAFT_LIE]) - from) * open;
 					}
 				}
 				if (!l.liquid) {
