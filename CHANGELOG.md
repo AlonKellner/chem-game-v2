@@ -172,6 +172,80 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1422.10 (2026-12-25, Stage 1391; the calculator: what two substances do, asked of the engine itself)
+
+- `docs/TDD_1391_CALCULATOR.md`, GAME_SPEC §13.32, §18 CP1 (the user's item 51; the inbox's q1384). Given two substances
+  and conditions (as given 25 °C, 0.1 mol/kg of each in 1 kg of water, 10 lab minutes), a hidden test tube on the
+  bench's own kernel (a fresh lab from a bench, the second substance poured or tipped in): its net processes as the
+  reaction signs make them, over the whole run, each with its equation, how far it went, its heat and what it forms;
+  where none joins the two, why not: (a) the lab knows no process that joins them, (b) one would, slowly (an hour at 25
+  and 80 °C), (c) it goes back (K from its own Gibbs energy). Only what was met may be asked; a job off the frame;
+  `"tools": ["calculator"]` on a bench (off by default in a puzzle); `cg_predict_*`, `chem_tool predict`. No screen
+  yet. No record moves: a lab keeps a whole run's extents only where asked (`Lab::keep_totals`), and nothing else
+  changes.
+
+## 0.1422.9 (2026-12-25, Stage 1406; the tap's trickle case back)
+
+- The tap's fill to a volume is held at 5 mL a second as well as 10 (`docs/TDD_1406_TAP_TRICKLE.md`): the case Stage 1378
+  held for Chem's Stage 1384, which mended the second-law check for a tap barely open. No behaviour changes; no record
+  moves.
+
+## 0.1422.8 (2026-12-25, Stage 1346; a flat flame reads flat)
+
+- **A part of a band within one whole nanometre is read at its middle by every point** (GAME_SPEC §12.2, item 2; the
+  follow-up q1347 A owed to Stage 1296): the screen pass's moving points no longer wander inside a flame line's pieces,
+  where every row is straight and the middle is the mean. A flat flame's pixels stood apart by the moving points'
+  scatter there; now they read alike.
+  - **The grain checks hold at their limits again** (`test_flame.cpp`, set at Stages 498 and 1222, never widened):
+    potassium 1.60 to 0.27 (limit 1.5), sodium 4.54 to 0.08 (limit 4.5); Stage 1296's known-wrong marks are taken off.
+  - **Measured first** (`docs/TDD_1346_PASS_GRAIN.md`): a point's scatter in a line's pieces is 200 (potassium) and
+    4,000 (sodium) times the rest of the band's; the noise a point carries falls from 32 to 2 (potassium) and from 130
+    to 0.009 (sodium) on the eye metric squared.
+
+## 0.1422.7 (2026-12-25, Stage 1401; a layer about to go no longer stops the lab)
+
+- **Three liquids in one vessel, one of them just enough to form its own layer, are split rightly** (`docs/TDD_1401_A_LAYER_ABOUT_TO_GO.md`): water carrying mercury poured onto dodecane over water stopped the lab (T1, 2.3e-8 J/K; found by
+  Year1). Within three quanta of the mercury's last layer the other two liquids' split was left unfinished. No tolerance changed.
+
+## 0.1422.6 (2026-12-25, Stage 1381; a puddle dried at the activity model's range)
+
+- `docs/TDD_1381_PUDDLE_AT_THE_RANGE.md`. The user's bottle of nickel sulfate boiled down on a burner no longer stops the
+  lab with 10 g of water left: the puddle on the floor beside it evaporated past the activity model's range as a step
+  began (X3, 20.03). Its evaporation stops at the range, as the kernel's rated changes do; the step's settling then
+  dries it with its salt.
+
+## 0.1422.5 (2026-12-25, Stage 1294; saltpetre grows and breeds by its own measured laws)
+
+- `docs/TDD_1294_SALTPETRE_GROWS.md`. GAME_SPEC §7: a surface law's `growth_order` (a crystal growing takes its
+  surface's factor to a measured law's power; dissolving stays first order). Saltpetre has its own crystallisation:
+  Miller and Rawlings 1994's growth (σ^1.32, held at 30 °C within 2.3 %), Helt and Larson's 31 kJ/mol (second-hand;
+  Rolfs's faces at 15 °C a check: 75.6 nm/s inside 70–120), and their breeding (σ^1.78) through two declared numbers
+  (kv 1, 0.3 W/kg). Chem reviewed the model; the breeding's law was the Inbox's choice.
+
+## 0.1422.4 (2026-12-25, Stage 1394; a refused GitHub request fails no step)
+
+- **A refused GitHub request fails no step** (tooling; `docs/TDD_1394_A_REFUSED_REQUEST.md`): what a workflow's command prints
+  goes to the step's outputs by `tools/ci/outputs.sh`, its name=value lines alone; main's commit is asked of git, which no
+  request limit counts.
+
+## 0.1422.3 (2026-12-25, Stage 1307; methyl orange, a dye that is red only in strong acid)
+
+- `docs/TDD_1307_METHYL_ORANGE.md`. An indicator of two forms: its constant from Goto 2026's spectra at twelve pH (pK' 3.298
+  at 25 C in 0.10 mol/L of salt; the game reads 3.299), each form's spectrum the same data's. How deep the colour is, is an
+  estimate, the median of three calibrations. For puzzle 44. No supply of the free lab holds it yet.
+
+## 0.1422.2 (2026-12-25, Stage 1389; a kit that arrives cut short is fetched once more)
+
+- `docs/TDD_1389_A_KIT_CUT_SHORT.md`. Tooling only. A shard whose build kit does not unpack fetches it once more
+  (`tools/ci/kit_unpack.sh`) before it fails; twice short fails as before.
+
+## 0.1422.1 (2026-12-25, Stage 1363; a burner's valve named by its right-click, and Not now says what is left)
+
+- Two Playtest findings. A step that opens a burner's valve says to right-click the burner (demo step 30 and twelve
+  others in eight tutorials), held by a check over every tutorial. "Not now" and the screen's other refusals and
+  reminders say only what is left of a step: its parts whose checks all hold are left out (oxygen_chlorate's "Weighed
+  empty", the crucible on the balance: only the "+ mass"). GAME_SPEC §13.2. `docs/TDD_1363_TUTORIAL_STEPS.md`.
+
 ## 0.1422.0 (2026-12-25, Stage 1422; the conductor starts by itself after a restart)
 
 - **A queue nobody works is started again** (tooling; `docs/TDD_1422_STARTED_AGAIN.md`): the banner of every make, which said that no
