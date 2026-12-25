@@ -319,9 +319,9 @@ does the temperature fall further.
 **Run:** both (`a22`: empty after 415 s at 100.2 °C; the tube 10 g of ice at −21 °C). Only written: the pause at 0 °C as seen.
 
 ### 16. Two thermometers that wait (R) (the user's 15)
-**Asked:** hold the tube at exactly 0 °C, and the cup at exactly 100 °C, both for five minutes. *Bench: a tube of water at 20 °C, a cup of 40
+**Asked:** hold the tube's water at 0 °C and still liquid, and the cup at 100 °C, both for five minutes. *Bench: a tube of water at 20 °C, a cup of 40
 mL of water, the cold bath, a bowl of crushed ice, a burner with one setting.*
-**First:** the tube in the cold bath. It falls through 0 °C and keeps falling, to −20 °C. For the cup, the burner, taken off just before 100
+**First:** the tube in the cold bath. It stops at 0 °C, but ice grows in it: the water freezes (29), and once it is ice it falls on. For the cup, the burner, taken off just before 100
 °C. The cup cools again at once.
 **Then:** in 15 the temperature stood still twice by itself: while ice grew, and while water boiled. It held because the water was changing.
 **Solved:** the tube in the bowl of ice, which melts at 0 °C and stays there while ice is left. The cup on the burner until it boils, and left
@@ -329,6 +329,12 @@ boiling: 40 mL is enough for more than five minutes (15: 30 mL lasted seven).
 *Ice and water together hold 0 °C. Boiling water holds 100 °C. A change of state is a thermostat.*
 
 **Run:** only written. Its parts were run: ice alone holds a tube at 1.6 °C (`a22`), and boiling held 100.2 °C (`a22`).
+
+**Held (Flow, 2026-12-25; the Inbox agreed).** Two findings on the engine. (a) The tube in the bowl's slush levels off 1.35 to 1.4 °C
+above the bowl, stirred or not; Wall is looking for a source before calling it a fault. Until then the goal's band round 0 °C waits.
+(b) The salt bath holds the tube at 0.00 °C for 8 minutes while it freezes: real, and a thermostat too. So the goal asks for the water
+*still liquid* (no ice in the tube) as well as 0 °C: the freezing road fails it, the ice bowl's road meets it. The lesson is unchanged,
+and the freezing road is no longer a wrong reading of it: the player sees ice grow in the tube.
 
 **Section summary:** water is ice, water or steam. While it changes, its temperature waits: at 0 °C melting or freezing, at 100 °C boiling.
 
@@ -607,7 +613,9 @@ acid, a dish of 6 g of chalk, an empty cup.*
 *A gas has weight. What leaves as gas takes it with it.*
 
 **Run:** only written. The weight of a vessel's contents is read from what it holds; `contents_g` read 0 in R11, so the screen's weight is
-needed (`PUZZLES.md` §7).
+needed (`PUZZLES.md` §7). Built and run (Flow's Stage 1336, 2026-12-25; 50 g of 2 M acid, 6 g of chalk): poured cup to cup and back,
+the balance reads 133.55 g and 133.55 g; the chalk into the acid, 2.24 g lighter, 1.0 g of chalk left. The goal counts the cup's air
+(about 0.3 g).
 
 **Section summary:** a base undoes an acid, and they grow warm. pH says how sour: 7 is neither, below it acid, above it base. An acid is used
 up by what it eats. Count the acid, not its water. The fizz is a gas, and a gas has weight.
@@ -1055,7 +1063,10 @@ the other 40 mL and stir. The rust stays solid, the blue flakes go into the wate
 Filter: rust and the spare flakes on the paper.
 *To bring in nothing new, make the helper from what you already have.*
 
-**Run:** only written. Iteration 2's 46 ran blue flakes into the brownish water; making the flakes from a sample is new.
+**Run:** only written. Iteration 2's 46 ran blue flakes into the brownish water; making the flakes from a sample is new. Built and run (Flow's Stage 1336, 2026-12-25; 5 mmol of copper and 0.5 mmol of iron(III) nitrate in 50 g):
+soda straight in, the brown water from pH 2.45 to 4.4 with 7.5 mL of 0.2 M: the iron out, but 1.5 mmol of sodium left in. The sample:
+10 mL with 12 mL of the soda, 0.097 g of blue flakes and 0.009 g of rust; rinsed twice with 20 mL, no sodium; into the other 40 mL, the
+iron out within 10 minutes at pH 5.2; filtered, 4.6 mmol of copper.
 
 ### 67. The white that vanishes (R)
 **Asked:** the white solid from this clear water. *Bench: 50 mL of clear water with zinc in it, 50 mL of caustic soda, 60 mL of thin acid, a
@@ -1208,10 +1219,13 @@ white together, no blue yet. All three handed in: met.
 **Asked:** take 1 g of copper dust all the way round and back, and hand in at least 0.9 g of red copper. *Bench: copper dust, sulfuric acid,
 caustic soda, iron dust, hydrochloric acid, a burner, a dish, funnels, flasks.*
 **Solved:** burn it black (63). Into acid: blue (63). Caustic soda: blue flakes (65). Filter, flakes into acid: blue again. Iron dust: red
-copper (64). Acid for the spare iron (74). Filter: 0.92 g.
+copper (64). Acid for the spare iron (74). Filter: 1.00 g.
 *Uses 63 to 74. The copper went through five forms and came home.*
 
-**Run:** only written.
+**Run:** only written. Built and run (Flow's Stage 1337, 2026-12-25): 1 g of dust burns fully black in 15 minutes at full (1.25 g of copper
+oxide); the black dissolves in 20 mmol of sulfuric acid only hot (near 92 °C, as in 74); 45 mmol of soda brings down 1.53 g of flakes;
+40 mmol of hydrochloric acid takes them back to blue; 1.2 g of iron dust in an hour, 1.00 g of copper with 0.30 g of iron; 40 mmol of
+hydrochloric acid at 85 °C for 20 minutes eats the iron: 1.00 g of copper.
 
 **Section summary:** a gas that hurts goes in the hood, with gloves, goggles and a mask. Ammonia holds copper in the water. To use up acid
 and bring nothing in, give it more than it can eat of what you want. Plan with the notebook and the chart.
