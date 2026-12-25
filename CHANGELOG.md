@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1497; a list's doc that is gone, by name)
+
+- **doc_test_names names a doc or folder it lists that is gone** (QA, after Stage 1443; Watch's note;
+  `docs/TDD_1497_A_LIST_THAT_IS_GONE.md`): one line each, with the list that names it and what to do, where a renamed
+  doc gave a traceback.
+  - **No game change, no record moves**: tooling.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
