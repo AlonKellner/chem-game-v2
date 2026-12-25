@@ -277,6 +277,15 @@ const OpticsScene &SmoothScreen::scene() {
 	return now_->optics();
 }
 
+std::vector<std::string> SmoothScreen::things() {
+	Ui *half = now_->side_screen(half_);
+	std::vector<std::string> ids;
+	for (const ItemView &v : (half != nullptr ? *half : *now_).lab().view().items) {
+		ids.push_back(v.id);
+	}
+	return ids;
+}
+
 double SmoothScreen::lab_s() const {
 	return static_cast<double>(now_->lab().ticks()) / chem::TICKS_PER_SECOND;
 }
