@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1409; a refused put-down says where the thing went back)
+
+- **A refused put-down says where the thing is** (Playtest round 3): a cuvette let go on m1's square said only `"m1"
+  stands there` and went back into the spectrophotometer's well unsaid. Now it adds `"m2" is back where it was, at
+  "spec"`, and the like for every place a thing goes back to (its square, its rack, the vessel it is on or in, Supplies).
+  - **No record moves**. docs/TDD_1409_PUT_BACK_SAID.md.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

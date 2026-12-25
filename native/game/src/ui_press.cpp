@@ -4,6 +4,58 @@
 namespace lab {
 
 auto Ui::Impl::drop(int index, float x, float y) -> void {
+	// (Stage 1409, GAME_SPEC §13.1) a put-down the lab refused leaves the thing where it was: said, after the refusal, with
+	// where (before, only the refusal: '"m1" stands there', and the cuvette back in its well unsaid)
+	const bool outer = dropping == 0 && index >= 0 && index < supply_base;
+	const ItemView was = index >= 0 && index < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(index)] : ItemView{};
+	const int refused_before = refusals;
+	++dropping;
+	drop_to(index, x, y);
+	--dropping;
+	const int now = outer && refusals > refused_before && !message.empty() ? item_index(was.id) : -1;
+	if (now < 0 || now >= supply_base) {
+		return;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(now)];
+	if (v.place != was.place || v.col != was.col || v.row != was.row || v.on != was.on || v.held_by != was.held_by || v.held_at != was.held_at || v.stands_in != was.stands_in) {
+		return; // it went elsewhere: what the refusal said is all
+	}
+	const std::string where = back_where(now);
+	if (!where.empty()) {
+		message += (message.back() == '.' ? " " : ". ") + ("\"" + v.id + "\" is back where it was, " + where);
+	}
+}
+
+auto Ui::Impl::back_where(int index) const -> std::string {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const auto named = [&](int at) { return "\"" + view.items[static_cast<size_t>(at)].id + "\""; };
+	for (size_t b = 0; b < view.items.size(); ++b) {
+		if (view.items[b].place == "under" && view.items[b].under == index) {
+			return "at " + named(static_cast<int>(b)); // (a balance's pan, a spectrophotometer's well)
+		}
+	}
+	if (v.held_by >= 0) {
+		return "in " + named(v.held_by);
+	}
+	if (v.place == "on" && v.on >= 0) {
+		return "on " + named(v.on);
+	}
+	if (v.place == "in" && !v.stands_in.empty()) {
+		return "in \"" + v.stands_in + "\"";
+	}
+	if (v.place == "under" && v.under >= 0) {
+		return "under " + named(v.under);
+	}
+	if (v.place == "bench") {
+		return "on its square";
+	}
+	if (v.place == "cabinet") {
+		return "in Supplies";
+	}
+	return "";
+}
+
+auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 	if (author_drop(index, x, y)) {
 		return; // (Stage 220) authoring: an item of the file to the cabinet (a supply), the outbox or the trash (out of it)
 	}
