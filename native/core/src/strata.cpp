@@ -2946,15 +2946,22 @@ void Simulation::stratify(const Column &col) {
 		if (!liquid(i) || !liquid(i - 1)) {
 			continue;
 		}
-		double in_j = 0.0;
+		// in_j the heat in, and carnot the most work it can do: each link's heat q across its temperatures, q (1 - T / T_other),
+		// the layer's temperature times the entropy that link makes, so the plumes never raise more than the heat's own
+		// flow pays for (T2: a layer barely warmer than its floor, in a strong field, stirs as much as that and no more)
+		double in_j = 0.0, carnot = 0.0;
 		for (const int32_t e : world_.edges_of(col.cells[i])) {
 			const Edge &edge = world_.edges()[static_cast<size_t>(e)];
 			const size_t at_e = static_cast<size_t>(e) * PROCESSES + static_cast<size_t>(Process::Heat);
 			if (edge.column || at_e >= flows_.energy.size()) {
 				continue;
 			}
-			const double q = static_cast<double>(flows_.energy[at_e]) * JOULE_PER_QUANTUM;
-			in_j += edge.b == col.cells[i] ? q : -q;
+			const double q = static_cast<double>(flows_.energy[at_e]) * JOULE_PER_QUANTUM, q_in = edge.b == col.cells[i] ? q : -q;
+			in_j += q_in;
+			double other_k = 0.0;
+			if (q_in != 0.0 && world_.temperature(edge.b == col.cells[i] ? edge.a : edge.b, other_k) && other_k > 0.0) {
+				carnot += std::max(q_in * (1.0 - kelvin(i) / other_k), 0.0);
+			}
 		}
 		double d = 0.0, warmer = 0.0;
 		const Thermal &t = thermal(col.cells[i]);
@@ -2972,7 +2979,7 @@ void Simulation::stratify(const Column &col) {
 		if (!(w.k > 0.0 && w.nu > 0.0 && w.alpha > 0.0) || !(g * alpha * flux * h * h * h * h / (w.k * w.nu * w.alpha) > RAYLEIGH_ONSET)) {
 			continue;
 		}
-		convected += penetrative_power(in_j / step_seconds_, alpha, h, cp, g) * step_seconds_; // J this step
+		convected += std::min(penetrative_power(in_j / step_seconds_, alpha, h, cp, g) * step_seconds_, carnot); // J this step
 	}
 	if (convected > 0.0) {
 		// (as the bubbles': its plumes' work is the heat passing through it, a heat engine's the ledger holds no work of, so
