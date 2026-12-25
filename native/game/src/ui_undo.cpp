@@ -6,6 +6,7 @@
 #include "ui_impl.hpp"
 
 #include <algorithm>
+#include <map>
 
 namespace lab {
 
@@ -160,6 +161,15 @@ auto Ui::Impl::undo_step(bool back) -> void {
 	if (onto.size() > UNDO_MOST) {
 		onto.erase(onto.begin());
 	}
+	// (SM1) where each item on the bench is drawn now: one that stands elsewhere after it glides there from here, by the
+	// way a put-down settles (landings, as an instrument moved under what is on it does: Stage 557)
+	std::map<std::string, Rect> drawn_was;
+	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+		const std::string &place = view.items[static_cast<size_t>(i)].place;
+		if (place == "bench" || place == "on" || place == "under" || place == "in") {
+			drawn_was[id(i)] = landed(i, rect(i));
+		}
+	}
 	const int64_t back_by = lab->ticks() - e.lab->ticks(); // (a redo's goes forward: under nought)
 	rebase_flows(flowing, back_by);
 	rebase_flows(other_face.flowing, back_by);
@@ -171,6 +181,14 @@ auto Ui::Impl::undo_step(bool back) -> void {
 	paused = e.paused;
 	owed = 0.0;
 	refresh();
+	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+		const auto was = drawn_was.find(id(i));
+		const std::string &place = view.items[static_cast<size_t>(i)].place;
+		const bool stands = place == "bench" || place == "on" || place == "under" || place == "in";
+		if (was != drawn_was.end() && stands && (was->second.x != rect(i).x || was->second.y != rect(i).y)) {
+			landings[id(i)] = Landing{ was->second, clock, 0.0, false, {} };
+		}
+	}
 	int chosen = -1; // the action's items chosen, as Stage 34's undo chose what came back
 	for (const std::string &one : e.items) {
 		if (const int at = item_index(one); at >= 0 && chosen < 0) {
