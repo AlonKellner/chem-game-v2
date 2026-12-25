@@ -92,6 +92,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1299.0 (2026-12-25, Stage 1299; a long test whose reach nobody can tell runs before a land, or is named)
+
+- `docs/TDD_1299_REACH_NOT_TOLD.md`. Tooling only: no behaviour of the lab and no record moves.
+- `gate_cache.py`: such entries run, the cheapest first within 300 s (`GATE_UNTOLD_MOST_S`); the rest are named in the plan's log.
+
 ## 0.1297.15 (2026-12-24, Stage 1276; puzzles 21, 29 and 30, heat makes room and cold from salt)
 
 - `docs/TDD_1276_HEAT_AND_COLD_FROM_SALT.md`. "Too little water" (heat makes room for saltpetre), and a new section,
