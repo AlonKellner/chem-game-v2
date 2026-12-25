@@ -1180,8 +1180,17 @@ void Ui::frame(double seconds) {
 		if (m.tilt != before) {
 			m.act({ { "do", "pour" }, { "from", m.id(m.drag) }, { "rate", m.tilt } });
 		}
-		if (!m.down && !(m.tilt > 0.0) && !(m.eased > 0.0)) {
+		if (!m.down) {
+			m.pour_next = -1; // (Stage 1338: let go before it was back: nothing poured where the hand went)
+		}
+		if ((!m.down || m.pour_next >= 0) && !(m.tilt > 0.0) && !(m.eased > 0.0)) {
+			// back in the hand; (Stage 1338) held over another vessel meanwhile: it pours there from the hand, if the hand
+			// is over it still
+			const int next = m.pour_next;
 			m.stop_pouring();
+			if (next >= 0 && m.down && m.item_at(m.px, m.py, m.drag, true) == next && m.pours_into(m.drag, next)) {
+				m.begin_pour(next);
+			}
 		}
 	}
 	m.shake_frame(seconds); // (Stage 560)

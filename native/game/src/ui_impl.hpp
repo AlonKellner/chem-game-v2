@@ -1285,6 +1285,10 @@ struct Ui::Impl {
 	// (0) to the pouring place (1); `pour_side`: the lip it pours from, the one nearer the other's axis.
 	bool pouring = false;
 	int pour_over = -1, pour_side = 1;
+	// (Stage 1338, Playtest) pressed over another vessel as the last pour comes back: what it goes to once it is back in
+	// the hand, the button still held there (a press while it comes back is the last pour's again only over its own)
+	int pour_next = -1;
+	bool begin_pour(int target); // a held pour over the target begun from the hand (false: the lab refused it)
 	double tilt = 0.0, eased = 0.0;
 	// (Stage 174, GAME_SPEC §13, A hand's pace; the user, 2026-12-05: "I want pours to take 5 lab seconds from the
 	// moment I press the mouse button ... the approach to make the surface meet the lip ... as quick as possible
@@ -3025,7 +3029,7 @@ struct Ui::Impl {
 	bool pours_into(int carried, int target) const;
 	// what is in hand is set back on its place, as it was
 	void put_back();
-	void stop_pouring();
+	void stop_pouring(bool tell = true); // (Stage 1338: tell=false, another lab opened: nothing to tell this one)
 	void drop(int index, float x, float y);
 
 	// ---- glass tubing (GAME_SPEC §13, Glass tubing; Stage 97): laid by clicks, taken off by a click on it and one on

@@ -294,3 +294,46 @@ TEST_CASE("puzzle help: at a person's pace: a second press over another cup as t
 		CHECK(ml("cup_b") > 1.0);           // and the second press poured into B
 	}
 }
+
+// (Stage 1338, Playtest on bff954172) reset empties the hand: puzzle 1, the oil and water taken up, reset clicked, the acid
+// clicked and cup A held five seconds: the acid was never taken up, and 77 mL of oil and water went into A
+TEST_CASE("puzzle help: at a person's pace: reset with a beaker in hand leaves the hand empty; the next click takes up what it is on (Stage 1338)") {
+	std::unique_ptr<lab::Ui> ui = screen();
+	open_puzzle(*ui, "pour_apart");
+	const auto ml = [&](const char *id) {
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			if (v.id == id) {
+				return v.liquid_ml;
+			}
+		}
+		return -1.0;
+	};
+	const auto frames = [&](double s) {
+		for (int i = 0; i < static_cast<int>(s * 60.0 + 0.5); ++i) {
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	const double layers = ml("layers"), acid = ml("acid");
+	REQUIRE(layers > 1.0);
+	REQUIRE(acid > 1.0);
+	click(*ui, "item:layers");
+	frames(0.5);
+	click(*ui, "reset");
+	frames(0.5);
+	click(*ui, "item:acid");
+	frames(0.5);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:cup_a", x, y));
+	for (int i = 1; i <= 30; ++i) { // (the hand to cup A over half a second)
+		ui->pointer(x, y, false);
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(x, y, true);
+	frames(5.0);
+	ui->pointer(x, y, false);
+	frames(3.0);
+	INFO("A " << ml("cup_a") << " mL, the acid " << ml("acid") << " (was " << acid << "), the layers " << ml("layers") << " (was " << layers << ")");
+	CHECK(ml("layers") == doctest::Approx(layers).epsilon(0.01)); // none of the oil and water poured
+	CHECK(ml("cup_a") > 1.0);                                    // the acid into A
+	CHECK(ml("acid") < acid - 1.0);
+}
