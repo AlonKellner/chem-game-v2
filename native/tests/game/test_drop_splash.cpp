@@ -148,19 +148,24 @@ struct Watch {
 			if (fd.id.rfind(d.burette + "~", 0) != 0) {
 				continue;
 			}
-			// (as compose draws it: an ellipsoid about the middle of its head and tail, as long as the two apart and its
-			// width more, as wide as the drop; a tip's falls upright)
+			// (its drawn outline: the body the pass draws it as, an ellipsoid upright in its rectangle on the screen, read from
+			// the scene itself, not from the screen's note of it, which can be a frame apart from the scene's)
+			const int body = lab::optics_body(s, fd.id);
+			if (body < 0) {
+				continue;
+			}
+			const float *rect = &s.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::RECT) * 4];
+			const float cx = rect[0] + 0.5f * rect[2], cy = rect[1] + 0.5f * rect[3], across = 0.5f * rect[2], along = 0.5f * rect[3];
 			Refraction out;
-			const float cx = 0.5f * (fd.x + fd.tail_x), cy = 0.5f * (fd.y + fd.tail_y), along = fd.r + 0.5f * std::fabs(fd.tail_y - fd.y);
 			for (int y = static_cast<int>(std::floor(cy - along)); y <= static_cast<int>(std::ceil(cy + along)); ++y) {
-				for (int x = static_cast<int>(std::floor(cx - fd.r)); x <= static_cast<int>(std::ceil(cx + fd.r)); ++x) {
-					const float q = (static_cast<float>(x) + 0.5f - cx) / std::max(fd.r - WHOLE, 0.1f), v = (static_cast<float>(y) + 0.5f - cy) / std::max(along - WHOLE, 0.1f);
+				for (int x = static_cast<int>(std::floor(cx - across)); x <= static_cast<int>(std::ceil(cx + across)); ++x) {
+					const float q = (static_cast<float>(x) + 0.5f - cx) / std::max(across - WHOLE, 0.1f), v = (static_cast<float>(y) + 0.5f - cy) / std::max(along - WHOLE, 0.1f);
 					if (q * q + v * v <= 1.0f) {
 						out.at(s, empty, x, y, d.beaker);
 					}
 				}
 			}
-			MESSAGE("  aloft: head " << fd.y << " tail " << fd.tail_y << " r " << fd.r << ": " << out.displaced << " of " << out.px << " displaced (" << out.measured << " measured, mean " << out.mean() << " px)");
+			MESSAGE("  aloft: head " << fd.y << " tail " << fd.tail_y << " r " << fd.r << "; its body " << rect[0] << " " << rect[1] << " " << rect[2] << " x " << rect[3] << ": " << out.displaced << " of " << out.px << " displaced (" << out.measured << " measured, mean " << out.mean() << " px)");
 			falling.push_back(out);
 		}
 	}
