@@ -22,5 +22,18 @@ first), its scripts' parse check too. The home's path is written as it really is
 four tests fail. Two suites at once pass, each in its own. It fails if nothing was written there, so a Godot that finds the player's folder another way is noticed. Windows keeps
 `user://` by `APPDATA`: as before there, where only GitHub's runners run it.
 
+## Only what mktemp made is removed
+
+The first version (0e04254fa) took the home as `$(cd "$(mktemp -d ...)" && pwd -P)`. The inbox's review found that with
+`mktemp` failing (a full disk, a wrong `TMPDIR`) `cd ""` stays where it is: the home was the repository, and the exit trap
+removed it. It never happened. Now `mktemp`'s own output is kept and must be a directory `chem_gut_home.*` in `TMPDIR`;
+otherwise the script exits 1 before Godot is run, and the trap asks the same of the path again before it removes it.
+
+ctest `suite_home` (`tools/test_suite_home.sh`) runs the script in a throwaway project with a stand-in for Godot: `TMPDIR`
+not there, not writable, `mktemp` answering nothing, another folder, a path with `..`, a home that is not there (each: exits
+nonzero, Godot not run, no file touched); a good run, with and without `TMPDIR`'s last slash (passes, its home gone); nothing
+written in the home (fails). Given the first version it fails at the first five, the project or the folder beside it removed,
+and at the sixth, Godot having run.
+
 **Not looked into**: whether a player with authored experiments has to scroll to reach their own replays. The test says only
 that the row is not in view at once.

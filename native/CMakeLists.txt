@@ -1361,6 +1361,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 118) merging main without hand work: the drivers in a scratch repository, and CHANGELOG.md as git's
     # union leaves it (docs/WORKFLOW.md, "Merging main")
     add_test(NAME merge_drivers COMMAND bash ${CHEM_REPO_ROOT}/tools/test_merge_drivers.sh)
+    # (Stage 1405) run_tests_parallel.sh: the Godot suite's home made and removed; not made, nothing run and nothing removed
+    add_test(NAME suite_home COMMAND bash ${CHEM_REPO_ROOT}/tools/test_suite_home.sh)
+    set_property(TEST suite_home APPEND PROPERTY LABELS "reads:run_tests_parallel.sh" "reads:tools/test_suite_home.sh")
     # (Stage 275) both sides' added lines kept in the documents each stage adds to; an edit by both stays a conflict
     add_test(NAME merge_changelog_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_changelog.py --self-test)
     add_test(NAME merge_records_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_records.py --self-test)
