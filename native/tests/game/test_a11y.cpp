@@ -719,6 +719,9 @@ TEST_CASE("a11y: at a person's pace, a notebook entry is not drawn over its eras
 	q.frames(2);
 	lab::HandPlayer p(std::move(q.ui), lab::TextLimits{}, "test");
 	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(p.ui(), "booknote:clock", x, y)); // (Stage 779) the notebook in the clock's menu: its pill first
+	p.act("move " + std::to_string(static_cast<int>(x)) + "," + std::to_string(static_cast<int>(y)) + " in 0.4");
+	p.act("wait 0.4");
 	REQUIRE(reach::locate(p.ui(), "notebook", x, y));
 	p.act("move " + std::to_string(static_cast<int>(x)) + "," + std::to_string(static_cast<int>(y)) + " in 0.6");
 	p.act("click");
