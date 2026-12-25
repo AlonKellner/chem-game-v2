@@ -65,3 +65,6 @@ Kuzmin's pan is not used to set it: that would be fitting to one case.
 
 **To settle in the kernel, not yet decided:** a wall takes a deposit from one gas only (`Kinetics::walls`, "one solid to one gas, each once"). The white solid on cool glass needs a wall that takes two
 gases together, in the salt's proportion. Until it is built, no text may say the white solid comes back on cool surfaces.
+
+**Built (the sum alone).** `spreading_rate`, `test_spreading.cpp`: one gas against its closed form, two against their quadratic, to 1e-10. Iodine keeps its closed form in the code, so its numbers
+cannot move; no other reaction in `data/` reaches the widened branch (the magnesium ones have a gas driver and return before it). Not yet run in a cell: that waits for hydrogen chloride's rows.
