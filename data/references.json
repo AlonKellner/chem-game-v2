@@ -2730,6 +2730,32 @@
 			}
 		},
 		{
+			"id": "goto2026indicators",
+			"type": "dataset",
+			"title": "Raw UV-vis absorption spectra of pH indicator dyes for singular-value analysis of overlapping chemical equilibria",
+			"author": [
+				{
+					"family": "Goto",
+					"given": "Satoru"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "Mendeley Data",
+			"version": "2",
+			"custom": {
+				"access": "the files, by a person's download",
+				"licence": "CC BY 4.0"
+			},
+			"DOI": "10.17632/jp2j9hz6v9.2",
+			"URL": "https://data.mendeley.com/datasets/jp2j9hz6v9/2"
+		},
+		{
 			"id": "gottfried1932perchlorat",
 			"type": "article-journal",
 			"title": "Die Struktur von Kalium- und Ammoniumperchlorat",
