@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 44 (Stage 1305; PUZZLE_WALKTHROUGHS.md, iteration 3): two dyes, six cups. Two cups each of 1 M hydrochloric acid, water and 1 M caustic soda; bromothymol blue, whose label gives where it changes; methyl red, whose label gives its colours only (red below pH 4.4, yellow above 6.2; the walkthrough's second dye, with methyl red in methyl orange's place, the engine having no methyl orange); twelve test tubes. The first dye splits the bases off; the second, the acids.",
+	"note": "Puzzle 44 (Stage 1305; PUZZLE_WALKTHROUGHS.md, iteration 3): two dyes, six cups. Two cups each of 1 M hydrochloric acid, water and 1 M caustic soda; bromothymol blue, whose label gives where it changes; methyl orange (Stage 1431, Chem's Stage 1307; methyl red before it), as its sodium salt (sold so: the dye's acid met by as much caustic soda), whose label gives its colours only; twelve test tubes. The first dye splits the bases off; the second, the acids: in it water and caustic soda are one colour.",
 	"grid": [
 		56,
 		30
@@ -316,8 +316,11 @@
 				"water": {
 					"g": 10
 				},
-				"methyl_red_aq": {
-					"mol": 2e-07
+				"methyl_orange_aq": {
+					"mol": 2e-06
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 2e-06
 				}
 			}
 		},
