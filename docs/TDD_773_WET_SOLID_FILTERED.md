@@ -68,6 +68,29 @@ record's longest command and 1.7 times its whole. With the tip made dry, alum is
 general trial (species under the guide's floor not holding the step) moved nothing. The debt is owed to an optimisation
 stage: a film that is only a trace of its vessel held by the vessel's measure, its dissolved species too.
 
+### Alum's warning 3 (the inbox's question, 2026-12-25)
+
+Under 773, alum's record gains a third warning. All three are on the porcelain crucible, at "Until its water is gone"
+(tutorial step 25), in the order below. The texts were read from a strict play of 773's tip on GitHub's runners,
+with a print of each notice (run 51759202073; the print was in a throwaway probe, never committed).
+
+| | at (lab s) | says |
+|---|---|---|
+| 1 | 12571.0 | the alum crystals are losing their water as steam: they are too hot or too dry |
+| 2 | 12585.2 | dish's glass is strained: 51 % of what cracks it (the heat through its glass) |
+| 3 | 12596.5 | the last water is leaving the alum: burnt alum is left |
+
+The new one, 3, is the reaction `alum_trihydrate_dehydration`'s own notice (data/reactions.json, level warning).
+
+**A player is meant to get it.** The step's check is "burnt alum left": no potassium alum and no 3-hydrate in the
+crucible. Step 24's why says that past some 250 C the last three waters go and white burnt alum is left. The warning
+says just what the lesson asks the player to do.
+
+Main's record has warnings 1 and 2 only, about 3,350 lab s later (15921.8 and 15967.3). Under 773 the crystals come
+off the frit nearly dry, holding only their measured share of liquor, not the funnel's wet heap. So the crucible
+dries and heats sooner, and the last water's leaving is fast enough to be said. Why main's play never says it is not
+traced here: its step passes on the same check.
+
 ## The pace, split (the inbox's q1310)
 
 Watch read the gate's pace check: besides alum, yield, separate, copper_cycle and the demo were dearer than their records.
