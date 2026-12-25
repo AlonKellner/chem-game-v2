@@ -1914,6 +1914,7 @@ void ChemLab::optics_frame() {
 			anchored_ = true;
 		}
 		compute_.resample(optics.view_now, anchor_view_, optics.room, false);
+		compute_.glare(optics.view_now, anchor_view_, optics.room, true); // (Stage 1332: the eye's glare, the frame's last)
 		pass_ms_ = static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - composed) / 1000.0;
 		static const int moving_tear_step = std::getenv("LAB_TEAR") != nullptr ? std::atoi(std::getenv("LAB_TEAR")) : 0;
 		if (moving_tear_step > 0) {
@@ -1936,6 +1937,8 @@ void ChemLab::optics_frame() {
 		}
 		compute_.run(optics_budget_, true);
 	}
+	compute_.set_probe_mark(mark_.utf8().get_data());
+	compute_.glare(optics.view, optics.view, optics.room, false); // (Stage 1332: the eye's glare, the frame's last)
 	// (Stage 511: by the object's id and the method's name, which Godot looks up when the totals come, some frames on;
 	// callable_mp keeps the pointer, and a lab freed meanwhile was called through it)
 	compute_.ask_back(godot::Callable(this, "rays_told"));
@@ -2089,6 +2092,7 @@ void ChemLab::side_optics_frame() {
 				side_anchored_[k] = true;
 			}
 			pass->resample(optics.view_now, side_anchor_view_[k], optics.room, false);
+			pass->glare(optics.view_now, side_anchor_view_[k], optics.room, true); // (Stage 1332)
 			passed();
 			continue;
 		}
@@ -2098,6 +2102,7 @@ void ChemLab::side_optics_frame() {
 		}
 		pass->set_frame_seconds(frame_seconds_); // (Stage 280)
 		pass->run(optics_budget_);
+		pass->glare(optics.view, optics.view, optics.room, false); // (Stage 1332)
 		passed();
 	}
 }

@@ -57,6 +57,7 @@ make web-serve                  # (Stage 251) the branch's newest web page (rele
 make screenshots                # pictures of the host through the demo -> build/screenshots (one with a vessel held over another), the GPU's settled optical pass against the truth on the eye metric (O4; `LAB_O4_PRINT=1`: each pixel off, with what its frames come to on the CPU in double and in single precision) and its cost (headless first, then a window for a few seconds, time-limited)
 make pass-cost                  # the optical pass's cost on the GPU (Stage 33): a play (data/plays/cost.json: settled, a vessel carried, poured by hand, stirred) timed mark by mark, then every history starting again; headless first, then a window, time-limited
 LAB_SHOTS=$PWD/build/screenshots make pass-cost PLAY=data/plays/viewer.json   # the spectral viewer and the room's view on the GPU, timed, with pictures (Stage 42)
+make glare-check                # (Stage 1332) the eye's glare on the GPU: its veil read back and held to the CPU's reference within a tenth, the lit bench with nothing past white the same to the byte (data/plays/glare.json; pictures in build/glare)
 make pass-cpu-profile           # (Stage 247) where the pass's time goes on the CPU, by the per-pixel source's functions (a sampler on the study, a tree of its own; ONLY=viewer one play)
 make pass-coverage              # (Stage 252) what of the per-pixel source the study's plays run (the coverage tree's chem_tool, one thread); TRY=data/plays/a.json: what a further play would add
 make shader-profile             # (Stage 259) every pass of the optical shader compiled off the GPU (glslang, spirv-opt) as the Godot host assembles it: what each holds, its main written out as its device meets it; PASS=, WITH=1, STUB=f,g (ctest shader_compiles holds the counts: tools/pass_budget.json, `tools/pass_compile.py --write` where a stage adds to a pass)
@@ -1150,7 +1151,7 @@ into it: without this each of their builds solved the flame fields again until m
   code before it, measured one after the other, three times each (`make pass-cost`).
 - **The replays of the demo that hold digests run unchecked**: the lab's state is the same checked or not
   (D1), and `lab_tests.demo_record` checks every invariant at every step of the same session. So the cases that
-  hold the record's digests (`lab: the demo session reproduces…`, `lab: a saved lab, loaded, continues…`)
+  hold the record's digests (`demo: the session reproduces…`, `lab: a saved lab, loaded, continues…`)
   and the screen's O2 scan through the demo do not check each step again.
 - Measured (Stage 40, M3 Pro, `docs/TDD_40_GATES.md`): `make gates` 614 s before (the release ctest 165 s,
   its last 100 s the one entry `lab_tests.optics` alone; then the sanitizers' 431 s, its last minutes the
@@ -1198,6 +1199,7 @@ In the reacting sweeps one world in three has a reaction of the equilibrium law,
 | `core_no_libm` | the core calls no C-library transcendental function |
 | `godot_adapter_includes` | the Godot adapter includes only `chem_api.h`, godot-cpp, the standard library, its own headers |
 | `gdscript_budget` | at most 300 lines of GDScript outside tests and addons |
+| `doc_test_names` | (Stage 1443) a test the living docs cite in backticks (GAME_SPEC.md, ARCHITECTURE, WORKFLOW, DATA_SOURCES, SESSIONS, REQUIREMENTS) is the start of a TEST_CASE's name; the map names every public header (`tools/check_doc_tests.py`) |
 | `godot_api_matches_binary` | the installed Godot's API equals the file godot-cpp generates bindings from |
 
 ## Comparing numbers (Stage 128)
@@ -1208,6 +1210,8 @@ value equals its own Approx at no tolerance (two lines of the vendored `native/e
 both doubles exactly.
 - A quantity whose truth is zero, or a count of whole quanta, says its absolute margin:
   `testing_support::within(x, share, margin)` (`native/tests/support/approx.hpp`), not a bare `.scale()`.
+  (Stage 1440) A share is a part of the value, in (0, 1), and a margin is not negative: `within` fails the check that
+  asks for anything else (a share of 1500 once held a heat to nothing).
 - A tolerance is what the claim allows and says why (rounding, single precision, a quantum, the source's own
   uncertainty); a gap past it is the model's or the claim's to settle, never a wider epsilon without a reason.
 - Expectations from the tables, not rounded constants (a molar mass, pi): a test's own 18.015 is good to 3e-5.
