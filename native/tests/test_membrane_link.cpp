@@ -2,7 +2,7 @@
 // is a membrane stands with its mouth in a beaker's water, sucrose inside. Water crosses by its chemical potential, its
 // dp the inner's head over its membrane less the beaker's over the mouth's height: at rest the inner stands over the
 // beaker by its osmotic pressure (sigma 1), a leaking solute's rise comes and goes (Visking's terms), and with the knob
-// M13 off the levels come level. L3 holds the link's structure. Every invariant holds.
+// M13 off the levels come level. CL3 holds the link's structure. Every invariant holds.
 #include "tables.hpp"
 #include "chem/builtin_ids.hpp"
 #include "chem/invariants.hpp"
@@ -243,7 +243,7 @@ TEST_CASE("a membrane between two vessels: refused on one vessel, on a split ves
 	CHECK(o.sim->untie_mouth(o.inner) == Refusal::BadValue);
 }
 
-TEST_CASE("L3: a membrane edge within one vessel, to a third vessel, left open after an untie, or a mouth of no area fires it (Stage 900)") {
+TEST_CASE("CL3: a membrane edge within one vessel, to a third vessel, left open after an untie, or a mouth of no area fires it (Stage 900)") {
 	Osmometer o = osmometer(250.0, 0.005, 2.0, 2e-6, 0.03);
 	CellMeta::Divider d = membrane_of(1e-6);
 	d.holds_above_g = 100.0;
@@ -251,7 +251,7 @@ TEST_CASE("L3: a membrane edge within one vessel, to a third vessel, left open a
 	o.sim->set_checking(true);
 	const StepTrace good = o.sim->step();
 	const SpeciesTable &table = builtin_species();
-	REQUIRE(check_L3(table, good).empty());
+	REQUIRE(check_CL3(table, good).empty());
 	const auto membrane_edge = [](CellId a, CellId b) {
 		Edge e{ a, b, PHASES_LIQUID, true, 0.0 };
 		e.membrane = true;
@@ -259,16 +259,16 @@ TEST_CASE("L3: a membrane edge within one vessel, to a third vessel, left open a
 	};
 	StepTrace within = good;
 	within.edges.push_back(membrane_edge(o.inner_layers[0], o.inner_layers[1]));
-	CHECK_FALSE(check_L3(table, within).empty());
+	CHECK_FALSE(check_CL3(table, within).empty());
 	StepTrace third = good;
 	third.edges.push_back(membrane_edge(o.inner_layers[0], CellId{ 0 })); // (the room's air)
-	CHECK_FALSE(check_L3(table, third).empty());
+	CHECK_FALSE(check_CL3(table, third).empty());
 	StepTrace untied = good;
 	untied.meta[static_cast<size_t>(o.inner.index)].mouth = CellMeta::Mouth{};
-	CHECK_FALSE(check_L3(table, untied).empty());
+	CHECK_FALSE(check_CL3(table, untied).empty());
 	StepTrace no_area = good;
 	no_area.meta[static_cast<size_t>(o.inner.index)].mouth.area = 0.0;
-	CHECK_FALSE(check_L3(table, no_area).empty());
+	CHECK_FALSE(check_CL3(table, no_area).empty());
 	StepTrace column = good;
 	for (Edge &e : column.edges) {
 		if (e.open && e.membrane) {
@@ -276,5 +276,5 @@ TEST_CASE("L3: a membrane edge within one vessel, to a third vessel, left open a
 			break;
 		}
 	}
-	CHECK_FALSE(check_L3(table, column).empty());
+	CHECK_FALSE(check_CL3(table, column).empty());
 }

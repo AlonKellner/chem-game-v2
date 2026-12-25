@@ -1,6 +1,6 @@
-# TDD 1432: the calculators' form: typed formulas, units checked and converted, CL1
+# TDD 1432: the calculators' form: typed formulas, units checked and converted, CA1
 
-GAME_SPEC §13.34, §18 CL1. Stage A of the calculators the player builds (`docs/roadmap/CALCULATORS.md`; the user's
+GAME_SPEC §13.34, §18 CA1. Stage A of the calculators the player builds (`docs/roadmap/CALCULATORS.md`; the user's
 puzzle 53, third round; q1479, the seven recommendations approved on 2026-12-25). Engine-free and pure: nothing on the
 screen (stages C and D, with Screen), and an input's source declared alone (stage B fills it, with CL2 and the ±).
 
@@ -8,7 +8,7 @@ screen (stages C and D, with Screen), and an input's source declared alone (stag
 |---|---|---|
 | 1 | `lab/calculators.hpp`: the JSON form (`read`, `write`), names (`valid_name`), `problems` | `test_calculators.cpp` (lab_tests) |
 | 2 | Units: `parse_unit`, `convert`, `words`, `si`; formulas parsed and their dimensions checked; `evaluate`, `evaluate_formula` | `test_calculators.cpp` |
-| 3 | `complete`; the constants and `M(formula)`; CL1 and its self-test | `test_calculators.cpp` |
+| 3 | `complete`; the constants and `M(formula)`; CA1 and its self-test | `test_calculators.cpp` |
 | 4 | `data/calculators.json`: CODATA 2018's R, F, N_A; Stage 58's sums as the given calculators, equal to `lab::calc` | `test_calculators.cpp`; ctest `data_sources` |
 | 5 | `chem_tool calc` | ctest `chem_tool_calc` |
 
@@ -83,13 +83,13 @@ tables lack).
 case), and every name it begins, in order: the inputs, the results above, the constants, the functions. After an
 operator or a space, every name. Pure: the screen (stage C) replaces from `from`.
 
-## CL1: a result is its formula's
+## CA1: a result is its formula's
 
-`check_CL1(table, calc, inputs, shown)` evaluates each result again over the inputs and the results **shown** above it
+`check_CA1(table, calc, inputs, shown)` evaluates each result again over the inputs and the results **shown** above it
 (each held alone, so a moved earlier value shows in the later one), and fires where a result shown differs from it by
 more than 1e-12 (relative), where one is shown that its formula cannot give (a name not there, a unit of the wrong
 dimension or a point/difference mismatch), where one is refused that its formula gives, or where the count differs. The
-self-test (`calculators: CL1 holds ...`) fires it on each. `chem_tool calc` runs it on its output (exit 3 where it
+self-test (`calculators: CA1 holds ...`) fires it on each. `chem_tool calc` runs it on its output (exit 3 where it
 fires).
 
 ## The given calculators
@@ -122,5 +122,5 @@ and Stage 58's `lab::calc` is unchanged. No golden is added.
 - `calculators: names complete what is typed, the longest part that any name begins (Stage 1432)`
 - `calculators: the constants are CODATA 2018's, R and F from the SI's defining constants, and M(formula) the tables' molar mass (Stage 1432)`
 - `calculators: the given calculators are Stage 58's sums, equal to them over many values (Stage 1432)`
-- `calculators: CL1 holds a calculator's results to its formulas and fires on one corrupted (Stage 1432)`
+- `calculators: CA1 holds a calculator's results to its formulas and fires on one corrupted (Stage 1432)`
 - ctest `chem_tool_calc`: a given calculator over values in other units, a formula in a unit asked, a refusal (g + mL).

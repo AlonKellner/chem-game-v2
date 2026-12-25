@@ -822,7 +822,7 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME chem_tool_tables COMMAND chem_tool tables)
     # (Stage 1432, GAME_SPEC §13.34) chem_tool calc: a given calculator over values set in other units, a formula alone in a
     # unit asked, and a refusal saying why (g + mL)
-    add_test(NAME chem_tool_calc COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" calc --given 'Making a solution' --set 'concentration=0.1 M' --set 'volume=0.25 L' --set 'molar mass=249.68 g/mol' > calc_given.txt && grep -q '\"value\": 6.24' calc_given.txt && grep -q '\"CL1\": \"holds\"' calc_given.txt && \"$<TARGET_FILE:chem_tool>\" calc --formula '2 x M(CaCO3)' --unit g/mol | grep -q '\"value\": 200.17' && ! \"$<TARGET_FILE:chem_tool>\" calc --formula 'a + b' --set 'a=1 g' --set 'b=1 mL' > calc_refused.txt && grep -q 'a mass and a volume cannot be added' calc_refused.txt")
+    add_test(NAME chem_tool_calc COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" calc --given 'Making a solution' --set 'concentration=0.1 M' --set 'volume=0.25 L' --set 'molar mass=249.68 g/mol' > calc_given.txt && grep -q '\"value\": 6.24' calc_given.txt && grep -q '\"CA1\": \"holds\"' calc_given.txt && \"$<TARGET_FILE:chem_tool>\" calc --formula '2 x M(CaCO3)' --unit g/mol | grep -q '\"value\": 200.17' && ! \"$<TARGET_FILE:chem_tool>\" calc --formula 'a + b' --set 'a=1 g' --set 'b=1 mL' > calc_refused.txt && grep -q 'a mass and a volume cannot be added' calc_refused.txt")
     # (Stage 745, GAME_SPEC §13.22) data/glass_modes.json, every glassware size's shell modes, is the solver's table made again
     add_test(NAME glass_modes_drift COMMAND chem_tool glass-modes --check ${CHEM_REPO_ROOT}/data/glass_modes.json)
     # (Stage 1173, GAME_SPEC §13.29, §18 MC1) data/metal_chart.json, the notebook's metal chart, is the engine's speciation made again
@@ -1030,6 +1030,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 158, Stage 160) and with its open cells settled by the step's own settling alone (LAB_SOLVE=0: the lab's
     # solve off), every invariant checked at every step: the way that stays for what the solve leaves is kept working
     add_test(NAME pressure_session_unsolved COMMAND chem_tool run ../../data/sessions/pressure.json --quiet)
+    # (Stage 1446) a bench with a balance run to its closing report, not quiet: the results printed by each item, a kind
+    # reported by its components among them (it aborted on the balance's row, which has no "submitted")
+    add_test(NAME chem_tool_run_balance COMMAND chem_tool run ../../native/tests/data/sessions/balance.json)
     set_property(TEST pressure_session_unsolved PROPERTY ENVIRONMENT "LAB_SOLVE=0")
     # (Stage 465) the study's limits on a ray (LAB_NODES and the rest, `chem_tool study pass --limits`): none asked, the
     # single build's frames; one asked, fewer rays
@@ -1272,6 +1275,13 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME simplifications_drift_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/simplifications.py --self-test)
     foreach(t simplifications_drift simplifications_drift_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/simplifications.py" "reads:data/simplifications.json" "reads:GAME_SPEC.md")
+    endforeach()
+    # (Stage 1443) the living docs cite only tests that exist (tools/check_doc_tests.py): a renamed or removed TEST_CASE
+    # left GAME_SPEC.md, docs/DATA_SOURCES.md and docs/WORKFLOW.md naming eight tests that were not there
+    add_test(NAME doc_test_names COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_doc_tests.py)
+    add_test(NAME doc_test_names_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_doc_tests.py --self-test)
+    foreach(t doc_test_names doc_test_names_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_doc_tests.py" "reads:GAME_SPEC.md" "reads:docs" "reads:native/tests" "reads:native/core/include" "reads:native/game/include" "reads:native/tables/include" "reads:native/capi/include" "reads:native/hosts")
     endforeach()
     # one gate at a time on the machine: the queue every worktree's heavy runs wait in (docs/WORKFLOW.md)
     add_test(NAME gate_queue COMMAND bash ${CHEM_REPO_ROOT}/tools/test_gate_queue.sh)

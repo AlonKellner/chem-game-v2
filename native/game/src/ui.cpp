@@ -2318,6 +2318,10 @@ void Ui::set_pass_scale(float s) {
 	impl_->pass_scale = std::clamp(s, 0.125f, 1.0f); // (the next scene made is at it)
 }
 
+double Ui::eye_deg_per_px() const {
+	return optics_eye_deg_per_px(impl_->glass_px_per_cm() * scene_view().scale * pass_scale());
+}
+
 float Ui::pass_scale() const {
 	return impl_->face_parent != nullptr ? impl_->face_parent->pass_scale : impl_->pass_scale; // (Stage 301: a half's, its screen's)
 }

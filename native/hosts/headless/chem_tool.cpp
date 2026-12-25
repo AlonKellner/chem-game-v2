@@ -106,7 +106,7 @@ int usage() {
 						 "             what the bench does with two substances, in the calculator's hidden test tube (Stage 1391)\n"
 						 "  reference densities|solubility|dyes|metals [--bench FILE] [--data DIR]  a reference table, each number with its source; --bench: as that bench gives it (Stage 1433)\n"
 						 "  calc --file FILE [--calc NAME] | --given [NAME] | --formula TEXT [--unit U], [--set 'NAME=VALUE UNIT']...\n"
-						 "             a calculator in the one JSON form, evaluated, each result in its unit and held by CL1; or a formula (Stage 1432)\n"
+						 "             a calculator in the one JSON form, evaluated, each result in its unit and held by CA1; or a formula (Stage 1432)\n"
 						 "  pack make DIR NAME [ID ...]  NAME.zip, a level pack of DIR's catalogue; pack check FILE.zip  each level as the game reads it (Stage 245, D24)\n");
 	return 2;
 }

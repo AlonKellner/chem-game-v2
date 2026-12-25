@@ -12,7 +12,7 @@
 // The calculators a puzzle gives and a player makes (GAME_SPEC §13.34, Stage 1432; docs/roadmap/CALCULATORS.md, the
 // user's q1479; docs/TDD_1432_CALCULATORS_FORM.md), pure and engine-free. A calculator is data in one JSON form: its
 // name, its inputs (each a name, a unit and a source) and its results (each a name, a unit and a formula over the
-// inputs and the results above it). Formulas are typed; units are checked and converted; CL1 (§18) holds each result to
+// inputs and the results above it). Formulas are typed; units are checked and converted; CA1 (§18) holds each result to
 // its formula.
 namespace lab::calcs {
 
@@ -115,9 +115,9 @@ struct Formula {
 };
 Formula evaluate_formula(const chem::SpeciesTable &table, std::string_view formula, const std::vector<Named> &values);
 
-// CL1 (§18): every result shown equals its formula evaluated over the inputs and the results shown above it, in its
+// CA1 (§18): every result shown equals its formula evaluated over the inputs and the results shown above it, in its
 // stated unit (within 1e-12 of it, relative), and its unit is the formula's dimension; every name a formula names is
-// there; a result refused is one whose formula cannot be evaluated. "" where it holds, else a message starting "CL1"
-std::string check_CL1(const chem::SpeciesTable &table, const Calculator &calc, const std::vector<std::optional<double>> &inputs, const std::vector<Shown> &shown);
+// there; a result refused is one whose formula cannot be evaluated. "" where it holds, else a message starting "CA1"
+std::string check_CA1(const chem::SpeciesTable &table, const Calculator &calc, const std::vector<std::optional<double>> &inputs, const std::vector<Shown> &shown);
 
 } // namespace lab::calcs

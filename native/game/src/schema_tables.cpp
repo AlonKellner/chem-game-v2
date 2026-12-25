@@ -396,7 +396,7 @@ const Object &limits() {
 	static const Object secret{ .name = "a secret rule",
 		.keys = {
 			K("items", ARRAY).el(STRING).d("(Stage 1402) the vessels it covers, by id; none named: all"),
-			K("hides", ARRAY).el(STRING).words({ "contents", "mass", "volume", "ph", "pressure", "conductivity" }).d("(Stage 1402) what each keeps from its details; none named: contents, mass, ph, pressure and conductivity"),
+			K("hides", ARRAY).el(STRING).words({ "contents", "mass", "volume", "ph", "pressure", "conductivity" }).d("(Stage 1402) what each keeps from its details; none named: contents, volume, ph, pressure and conductivity (Stage 1424)"),
 		} };
 	static const Object o{ .name = "a file's limits",
 		.keys = {
