@@ -174,3 +174,19 @@ Seven records were made again on main of 14:53 (a01ebe8a8) with the mend. Agains
 
 Stage 1292 landed after 890's gate: a mystery's answer lists what its vessel held as the bench was opened (`test_label_actions.cpp`: "no air: what the bench put in it"). 830 gives the water its air's oxygen in the same place, so the answer
 listed O2 too, on the train 2cc83b55a. The oxygen the air gave is left out of that list; the vessel holds it as before. The same train's Z1 in a stirred column was no fault of 890's (Stage 1420).
+
+## Made again with 1420 and 1364 (2026-12-25)
+
+Main of 19:11 (da959a7ec) merged, and two signed stages still queued: 1420 (Z1 in a stirred column, which this stage alone sets off) and 1364 (sal ammoniac heated: both rewrite `settled.jsonl`; 63 of its lines made again on the merged
+kernel, from the same cells). Every record made again on the runners. Against main, 164 readings pass their resolution, none a report's. 35 of them are 1364's own, already listed there (`copper_cycle` 31, `antacid` 2,
+`lechatelier` and `sulfate` 1 each). This stage's 129:
+
+| Experiment | Readings | The most, of its resolution | |
+|---|---|---|---|
+| henry | 16 | 497 | the flask's pressure, 790.6 to 740.9 kPa: the air's oxygen dissolves |
+| triiodide | 64 | 41 | the drained funnel's conductivity, 177 to 140 uS/cm |
+| ammine | 30 | 2.1 | the ice bath, 0.02 g of 170 |
+| activity_series | 7 | 3.1 | pH, 5.719 to 5.687 |
+| freezing_point 6, alum 2, syringes 2, ksp 2 | 12 | 2.6 | ice and water in a bath, pH |
+
+`separate`, `heating_curve` and `gravimetric` had moved far from this branch's older records; against main they pass no resolution: that was Stage 1167's wet solids.
