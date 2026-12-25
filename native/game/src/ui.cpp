@@ -150,7 +150,8 @@ bool Ui::Impl::batch_done() {
 bool Ui::Impl::at_rest() const {
 	return !(down || drag >= 0 || carrying || putting_down || pouring || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
 		room_level != room_set || names_moving() || signs_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
-		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || lists_moving()); // (Stage 1277: the compendium's rows scrolling; Stage 1173: the log's and the chart's lists easing)
+		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || lists_moving() || // (Stage 1277: the compendium's rows scrolling; Stage 1173: the log's and the chart's lists easing)
+		pred_moving()); // (Stage 1404: the calculator's job running, its answer easing in)
 }
 
 void Ui::Impl::collect() {
@@ -1169,6 +1170,7 @@ void Ui::frame(double seconds) {
 	m.say_settled(seconds); // (Stage 273) a focused reading said once it holds
 	m.follow_signs(); // (Stage 1367) each vessel's reaction signs to its badges, faded
 	m.names_follow(); // (Stage 1254) a name rested on opens its card; left, it goes
+	m.pred_follow(); // (Stage 1404) the calculator's answer taken as it comes, its height eased
 	m.meet_frame(); // (Stage 1277) what a handled vessel holds, met
 	m.say_step(); // (Stage 685) and a tutorial's step as it comes
 	m.ease_lists(seconds); // (Stage 1173) the notebook's log and chart scrolled, eased

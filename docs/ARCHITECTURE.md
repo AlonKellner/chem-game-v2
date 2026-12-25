@@ -1182,6 +1182,14 @@ header. The clauses stage by stage follow, a section a layer.
   `paint_ptable` (`src/ui_ptable.cpp`); `comp_search` narrower by the switch; `compendium_shown` the list alone; an open
   slot's element spot no name of `names_now`; the slots in `locate_area`, `names_now`, the tree (`ui_a11y.cpp`: the group
   `periodic table`, a grid). Tests: `test_periodic_table.cpp`.
+- (Stage 1404, `docs/TDD_1404_CALCULATOR_SCREEN.md`, GAME_SPEC §13.32) `predict.hpp`: `refused`, `how_added`, `terms_of`
+  (`Term`), `facts_of` (each number a `page::Fact`), `shown`, `note_of` (`Note`). `ui_impl.hpp`: the calculator's state
+  (`pred_with`, its search `pred_picking`/`pred_query`, `pred_add`, `pred_job`, `pred_dropped`, `pred_result`, the
+  eased height `pred_h_from`/`pred_h_to`), `PagePart::Runs`/`Toggle`/`Button`/`Working` and `layer` (the answer's, and
+  what is under it, moved by `pred_shift`), `PageKept::pred_h`/`pred_facts`/`pred_said`; `src/ui_predict.cpp`: `pred_lay`
+  (from `page_now`), `pred_follow` (each frame, from `Ui::frame`), `pred_press`, `pred_part_press`, `pred_type`,
+  `pred_paint`, `pred_unmet_press`, `pred_write`, `pred_offered`; `page_cite_text` reads the answer's facts too;
+  `notebook:calc:compendium` (`ui_aids.cpp`, `ui_notebook.cpp`). Test: `test_calculator_screen.cpp`.
 - (Stage 1027, `docs/TDD_1027_READING_OF_ITS_SAMPLE.md`, GAME_SPEC §13.2) `lab.hpp`: `NoteEntry::of` (whose sample an
 - (Stage 1339, `docs/TDD_1339_KEPT_CHECKS.md`, GAME_SPEC §13.2) `src/tutorial.cpp`: a check's `kept` (`Check::kept`, its schema key in `src/schema_tables.cpp`); `Tutorial::Impl::lost`, the kept check of a passed step that no longer holds, gone back to in `follow` and leading the step's text in `fill`
   instrument read: `lab_items.cpp`'s `record_note`, by its kind's entry, `kinds.hpp`: `sample_of`); `lab_impl.hpp`: `Item::sampled_from` (`lab_samplers.cpp`);

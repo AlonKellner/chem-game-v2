@@ -10895,7 +10895,8 @@ mock-up). It goes with the notebook, as the list and the pages do (§13.27, §13
 ### 13.32 The calculator: what two substances do
 Given two substances it tells their reaction (Stage 1391, `docs/TDD_1391_CALCULATOR.md`; the user's item 51: "a chemistry
 calculator, which given two molecules tells me their reaction"; the inbox's q1384, as recommended, with its conditions).
-This section is the prediction, the lab's side; the screen that draws it comes after.
+The prediction is the lab's side (Stage 1391); its screen, on a substance's page, is Stage 1404's (below).
+
 - **It asks the engine, not a table of rules** (`lab::predict::predict`, `lab/predict.hpp`): a hidden test tube is a
   fresh `Lab`, opened from a bench as any bench is, on the tables the bench runs on. The first substance (and an acid or
   a base added, where asked: hydrochloric acid, sodium hydroxide) in the water of a beaker, in a room at the asked
@@ -10944,6 +10945,41 @@ This section is the prediction, the lab's side; the screen that draws it comes a
   as the tube splits it, the second poured into the first (a solid tipped), run to the same time. With the same glassware
   it is the tube's run, step for step; a larger second beaker (1000 mL) moved the shares of processes at a surface (a
   solid dissolving or plated) past the tolerance in a few pairs: how a reagent goes in is part of what it does.
+- **Its screen: on a substance's page** (Stage 1404, `docs/TDD_1404_CALCULATOR_SCREEN.md`, `ui_predict.cpp`; the inbox's
+  q1384, Screen's review of its mock-up). Beside §13.28's three calculators, a box "what it does with another substance":
+  "with …" (`page:predict:with`) opens a search over the substances met, as the compendium's (`page:predict:search`,
+  each choice `page:predict:pick:<species>`; an ion, a gas, water and the page's own are not offered), faded in and out as a
+  card; the conditions, Stage 1391's defaults shown (`page:calc:celsius` 25, `page:calc:minutes` 10, `page:calc:water` 1
+  kg, `page:calc:mol_a` and `page:calc:mol_b` 0.1, the added `page:predict:add:none|acid|base` with `page:calc:add_mol`
+  0.1); how each goes in, said plainly as the tube sets it out ("silver nitrate in 0.9 kg of water; table salt poured in,
+  dissolved in 0.1 kg of water"; a solid "tipped in, as a solid"). A chosen toggle is drawn in the accent's outline, the
+  filled green kept for the action, "work it out" (`page:predict:run`). A page whose own substance may not be asked (an
+  ion, a gas, water) says why in the box. No notebook tab: with Stage 1368's short tabs the row ends 4 px before the
+  close ×, so the calculator tab carries one line instead, "what one substance does with another: on its page (the
+  compendium)", its last word a link to the compendium (`notebook:calc:compendium`).
+- **Run off the frame**: "work it out" starts a `Job` with the player's memory and the sources. Past 0.3 s of the screen's
+  clock with no answer, "working it out" fades in (`page:predict:working`, a turning quarter); the answer fades in where it
+  was (0.3 s) and the parts under the box move as its height eases, at most 420 px a second (7 px a frame), never at once
+  (SM1). Asked again or the page left before it is done, a job is let finish beside the frame and dropped, never waited
+  for: the bench never stalls on it.
+- **The answer** (`page:predict:result`, a region of the tree holding all of it in words): "They react", then each net
+  process that joins the two and was seen: its equation with "->" (no drawn arrow is on this base), each term a name of
+  §13.26 (a met substance, its card on a rest) or, not yet met, a plain grey name (`page:predict:unmet:<species>`, 5.5 to 1
+  against its box, its formula in the same grey); its ionic form; how far it went, its heat (gives out, takes in, or not
+  known), what falls out or leaves, and the liquid's colour by daylight before and after. Or why not, in words: (a)
+  "Nothing the lab knows joins them" ("the reach of this lab's engine, not a claim about nature"), (b) "It would go, but
+  slowly" (its equation; how far in an hour at 25 °C and at 80 °C), (c) "It would go back" (its equation; K at the asked
+  temperature against Q in the tube). Every number carries §13.28's source marker (`page:source:predict:<share|heat>:<n>`,
+  `predict:reach`, `predict:cold`, `predict:hot`, `predict:k`, `predict:q`; `lab::predict::facts_of`): how it was worked
+  out and its works from the registry; a value it stands on with no entry is named, and the number still shown (it is the
+  engine's own). "write it in the notebook" (`page:predict:note`) writes its line (`predict::note_of`: the two formulas, how
+  far it went, or for (b) the hour at 80 °C, for (c) log10 K), told once to the tree.
+- **A product not yet met** is named in plain grey, with no card on a rest; a press on it (or Enter) opens its card,
+  pinned, which meets it (§13.27: a card opened is read), and from the next frame it is a name of §13.26 where it stood, its
+  card following that word. The tree's value of a grey name: "not yet met: press to open its card".
+- **Where offered**: only where `calculator_allowed(bench)` is true (a puzzle shows the box only with `"tools":
+  ["calculator"]`); the free lab and the tutorials always.
+
 ### 13.29 The reaction log and the metal chart
 Two tabs of the notebook for planning before trying (puzzle system 12; the user's answers, inbox question 1089,
 2026-12-24; Stage 1173, `docs/TDD_1173_REACTION_LOG_AND_METAL_CHART.md`): "reactions", every process the player has seen,
@@ -11009,6 +11045,7 @@ changes colour.
 - **Accessible**: each row wholly in sight is an element of the tree (`notebook:acid:<its most acid form>`, a row),
   its label its name, its value its forms and pKa in words ("acetic acid: CH3COOH below pH 4.77, CH3COO- above; pKa
   4.77, measured 4.76 (nist2026srd46)") and the colour changes marked on it.
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
