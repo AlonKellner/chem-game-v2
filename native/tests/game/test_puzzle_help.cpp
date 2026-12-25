@@ -249,11 +249,11 @@ TEST_CASE("puzzle help: at a person's pace: a second press over another cup as t
 		open_puzzle(*ui, "pour_apart");
 		lab::HandPlayer h(std::move(ui), lab::TextLimits{}, "test");
 		std::string all;
-		for (const std::string line : { "move 661,877", "click", "move 1558,877 in 0.6", "press", "wait 3", "release" }) {
+		for (const char *line : { "move 661,877", "click", "move 1558,877 in 0.6", "press", "wait 3", "release" }) {
 			all += h.act(line);
 		}
 		if (again) {
-			for (const std::string line : { std::string("move 1259,877 in ") + move_s, std::string("press"), std::string("wait 4"), std::string("release") }) {
+			for (const std::string &line : { std::string("move 1259,877 in ") + move_s, std::string("press"), std::string("wait 4"), std::string("release") }) {
 				all += h.act(line);
 			}
 		}
