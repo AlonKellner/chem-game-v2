@@ -2365,31 +2365,13 @@ auto Lab::Impl::set_exchanges() -> void {
 	}
 }
 
-// (Stage 1280, GAME_SPEC §13.25) the room's air as a volume: its gases' moles at the room's own pressure and
-// temperature (n R T / P), which is what a rate of air changes is a rate of
-auto Lab::Impl::room_air_m3() const -> double {
-	const chem::CellState &held = world().snapshot_cell(air);
-	double mol = 0.0;
-	for (size_t s = held.amount.first(); s < held.amount.size(); s = held.amount.after(s)) {
-		if (table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas && held.amount[s] > 0) {
-			mol += static_cast<double>(held.amount[s]) * MOL_PER_QUANTUM;
-		}
-	}
-	double kelvin = 0.0;
-	if (!world().temperature(air, kelvin)) {
-		return 0.0;
-	}
-	const double pa = world().room_pressure();
-	return !(mol > 0.0) || !(kelvin > 0.0) || !(pa > 0.0) ? 0.0 : mol * chem::GAS_CONSTANT * kelvin / pa;
-}
-
 // (Stage 1280) the vent: an edge's convection is a volume a second, so the room's own volume times its changes a second
 // carries its air out and the outdoors' in, and its gases approach the outdoors' as a ventilated room's do
 auto Lab::Impl::set_vent() -> void {
 	if (vent.index < 0) {
 		return;
 	}
-	const double flow = air_changes_per_h <= 0.0 ? 0.0 : room_air_m3() * air_changes_per_h / 3600.0;
+	const double flow = air_changes_per_h <= 0.0 ? 0.0 : room_m3 * air_changes_per_h / 3600.0;
 	const double was = world().edges()[static_cast<size_t>(vent.index)].convection;
 	if (std::fabs(flow - was) > 1e-6 * std::max(flow, was)) {
 		world().set_convection(vent, flow);

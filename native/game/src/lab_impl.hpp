@@ -1155,6 +1155,9 @@ struct Lab::Impl {
 	CellId outdoors;
 	EdgeId vent{ -1 };
 	double air_changes_per_h = hood::room().changes_per_h; // (Stage 1280) a save without the field: the room's own
+	// (Stage 1280) the room's own volume, m^3, from its bench's air at its temperature. What the vent moves is this,
+	// six times an hour: a fan moves a volume, and a room's does not change with what stands in it
+	double room_m3 = 0.0;
 	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person at the bench: the lungs' bar, full at 1 and empty at 0 (state),
 	// what the room's air is worth now (1 clean, 0 at the long-term limits; from the air each step, not state), and the
 	// level each has spoken at, so it is said once (0 nothing, 1 warned, 2 in danger)
@@ -1844,7 +1847,6 @@ struct Lab::Impl {
 	// (Stage 1280, GAME_SPEC §13.25) the vent's flow this step: the room's own air, as a volume, times the changes an
 	// hour the bench keeps, m^3/s (0 where its room is sealed)
 	void set_vent();
-	double room_air_m3() const;
 	// (Stage 111) a cell's gas's density at the room's pressure, kg/m^3 (0: no gas)
 	double gas_density(CellId cell) const;
 	// (Stage 85) what a filter crucible's frit and cake keep of their liquid, drained, m^3: its frit's own and its cake's

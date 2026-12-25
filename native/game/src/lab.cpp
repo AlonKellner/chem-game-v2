@@ -386,6 +386,11 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			why = "a room's air_changes_per_h is 0 (sealed) or from " + std::to_string(hood::room().least) + " to " + std::to_string(hood::room().most);
 			return nullptr;
 		}
+		// (Stage 1280) the room's volume, once: the bench's air at the room's own pressure and temperature. The vent
+		// moves this six times an hour, as a fan moves a volume; it is not read again from the air standing in the room,
+		// which would make a world's edge change at every step and cost every short experiment its caches (Watch's
+		// finding on spectra, 1.9 times main's, 2026-12-25)
+		impl->room_m3 = room_pa > 0.0 ? air_mol * chem::GAS_CONSTANT * room_kelvin / room_pa : 0.0;
 		impl->outdoors = b.add_cell("outdoors");
 		air_of(impl->outdoors, 100.0 * air_mol);
 		b.set_temperature(impl->outdoors, room_kelvin);
@@ -1124,6 +1129,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			return nullptr;
 		}
 	}
+	impl->set_vent(); // (Stage 1280) the vent's flow, once: the room's volume times its changes an hour
 	impl->genesis = totals(table, impl->world().snapshot());
 	// each supply's template (Stage 61): a bench of it alone, in the same room, built as the bench would build it
 	// (Stage 188: once in the process, while a lab holds it)
