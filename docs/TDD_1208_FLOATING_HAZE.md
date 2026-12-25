@@ -89,6 +89,21 @@ Next: what floats under its surface drawn in its bed's own haze, as asked (quest
 haze"), not vanishing: its slabs' and its cone's parts under its surface a chord of the bed's wet scattering in
 `bed_depth` (shared by the pass and the truth), the bed's code written while all of it floats too.
 
+### 4.2 Main merged over Stages 693 and 701 (2026-12-25)
+
+Main brought Stage 693's bound of the lab's lift (`Item::Lift::allow`: a picture's share no more than moves either heap's
+free cone by SM1's reach, `contents::heap_passes`) and Stage 701's `Item::Going` (a heap dissolving away drawn going). 693
+does not do what the drawn lift is for: it bounds the lab's own lift, its state (the floor's heat reads it), a share a lab
+stamp (a run, a command: many a frame at fast forward), where the drawn lift goes on by views, a third of its share a
+picture, along `Lift::drawn`. Both are kept: the lab's lift rises by 693's `allow`, and the drawn lift is made from it
+(`allow` set first, then `shown` copied, its share a third of SM1's reach over the depth); every picture (`slabs_of`, the
+strata in `item_view`, `yet_to_rise(.., true)`) reads `shown`, as before. 1208's `rise_of` (one lift's step, left from
+the second drawn lift taken out) went for main's `rises`. `Going` reads the view's sediment, so it follows the drawn
+lift; a lift moves no solids, so nothing lifted is drawn going. Owed to the gate: `float.11` reads its heaps from the
+view, which now follows the drawn lift, not the allowed one (if it fails, the drawn lift's share is bounded by
+`heap_passes` too); `float.10` and `float.12`; the walks of §4 were made without 693, so the bath rows may read
+otherwise.
+
 ## 5. Phases
 
 | Phase | What | State |
