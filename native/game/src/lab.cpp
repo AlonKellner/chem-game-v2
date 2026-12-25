@@ -427,11 +427,17 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				air_of(impl->hood, room_pa * m3 / (GAS_CONSTANT * room_kelvin));
 				b.set_temperature(impl->hood, room_kelvin);
 				b.add_edge(impl->hood, impl->room, PHASES_NONE, 1000.0);
-				// the face draws the room's air in, the duct takes the hood's out: both carry a volume a second, as the
-				// vent does (Stage 1280). A hood as wide as its cells, at the opening's own height
+				// The face draws the room's air in and the duct takes the hood's out, each a volume a second -- but a
+				// hood's fan moves air ONE WAY, where an edge's `convection` is a volume that crosses each way (as the
+				// room's vent is, Stage 1280, where either way is the same clean air). A two-way face would hand the
+				// hood's fumes straight back to the room, which is the one thing a hood is for. So each is a PUMP, the
+				// bell jar's own mechanism (Stage 101): it sweeps a volume a second of one cell's gas into another, and
+				// an edge it pumps along is no gas path, so nothing diffuses back up it. Two in series, drawing the same
+				// volume, leave the hood's own air neither gathering nor emptying.
 				const double drawn = hood::drawn_m3_s(static_cast<double>(cells) * square_m, hood::face().h_m);
-				impl->hood_face = b.add_edge(impl->air, impl->hood, PHASES_GAS, drawn);
-				impl->hood_duct = b.add_edge(impl->hood, impl->outdoors, PHASES_GAS, drawn);
+				impl->hood_face = b.add_edge(impl->air, impl->hood, PHASES_NONE, 0.0);
+				impl->hood_duct = b.add_edge(impl->hood, impl->outdoors, PHASES_NONE, 0.0);
+				impl->hood_draw = drawn;
 			}
 		}
 
@@ -1156,6 +1162,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		}
 	}
 	impl->repoint_mouths(); // (Stage 101: what a bench stands under a bell jar opens to its air)
+	impl->set_hood(); // (Stage 1329: its fan, drawing at the face and up the duct)
 	impl->repoint_places(); // (Stage 1329: and what stands in the hood gives off up its duct)
 	// (Stage 100) each thermometer's glass fitted and its stem made (a supply's template is its bulb alone: its stem is
 	// made where it is taken to)

@@ -1154,6 +1154,9 @@ struct Lab::Impl {
 	// `hood_from` is -1 where the bench has none.
 	CellId hood;
 	EdgeId hood_face{ -1 }, hood_duct{ -1 };
+	// (Stage 1329) what its fan sweeps, m^3/s: the same at the face and up the duct, so the hood's own air neither
+	// gathers nor empties. 0: no hood
+	double hood_draw = 0.0;
 	int hood_from = -1, hood_to = -1;
 	// the air at a place on the bench: the hood's where the hood is over it, the room's everywhere else. One rule for
 	// every path that reaches the air by a place rather than through a vessel's mouth (q1334's part D)
@@ -1847,6 +1850,7 @@ struct Lab::Impl {
 	// (Stage 1280, GAME_SPEC §13.25) the vent's flow this step: the room's own air, as a volume, times the changes an
 	// hour the bench keeps, m^3/s (0 where its room is sealed)
 	void set_vent();
+	void set_hood(); // (Stage 1329) its fan, set once at its bench's opening
 	double room_air_m3() const;
 	// (Stage 111) a cell's gas's density at the room's pressure, kg/m^3 (0: no gas)
 	double gas_density(CellId cell) const;

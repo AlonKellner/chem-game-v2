@@ -2437,6 +2437,18 @@ auto Lab::Impl::room_air_m3() const -> double {
 
 // (Stage 1280) the vent: an edge's convection is a volume a second, so the room's own volume times its changes a second
 // carries its air out and the outdoors' in, and its gases approach the outdoors' as a ventilated room's do
+// (Stage 1329, GAME_SPEC §13.25) the hood's fan, set once: it sweeps the drawn volume of the room's air in at the face
+// and the same volume of the hood's out up the duct. A pump and not a convection, because a fan moves air one way and a
+// convection crosses both; an edge a pump sweeps along is no gas path, so what is given off in the hood cannot diffuse
+// back into the room.
+auto Lab::Impl::set_hood() -> void {
+	if (hood_face.index < 0 || hood_duct.index < 0 || !(hood_draw > 0.0)) {
+		return;
+	}
+	world().set_pump(hood_face, hood_draw, 0.0, 1.0, EdgeId{ -1 });
+	world().set_pump(hood_duct, hood_draw, 0.0, 1.0, EdgeId{ -1 });
+}
+
 auto Lab::Impl::set_vent() -> void {
 	if (vent.index < 0) {
 		return;

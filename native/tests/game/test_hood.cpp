@@ -63,6 +63,8 @@ TEST_CASE("the hood: what is given off inside it never reaches the room (Stage 1
 	// the same beaker of the same solution for the same ten minutes: in the room it fouls the air, in the hood it does
 	// not. `air_mol` is the room's own air, so the hood's contents are not in it
 	const double fouled = ppm_in(*outside, "ammonia"), clean = ppm_in(*inside, "ammonia");
+	MESSAGE("col 2: " << fouled << " ppm in the room; col 50: " << clean << " ppm; hood from "
+						<< inside->view().hood_from << " to " << inside->view().hood_to);
 	CHECK(fouled > 0.0);
 	CHECK(clean < 0.01 * fouled);
 }
