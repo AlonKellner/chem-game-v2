@@ -1,0 +1,24 @@
+{
+ "branch": "HEAD",
+ "build": [
+  "chem_tool"
+ ],
+ "command": "timeout 3000 $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} > $OUT/walk.txt 2>&1 || echo \"{item}: exit $?\"",
+ "items": [
+  "rates",
+  "effusion",
+  "henry",
+  "specific_heat",
+  "vacuum",
+  "batch_settling"
+ ],
+ "kind": "cmd",
+ "made": 1798238922,
+ "os_split": {
+  "linux": null
+ },
+ "shards": 6,
+ "version": 1,
+ "what": "timeout 3000 $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} > $OUT/walk.txt 2>&1 || echo \"{item}",
+ "worktree": "setdown-jump"
+}
