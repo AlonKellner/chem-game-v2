@@ -242,6 +242,10 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 	if (type_relabel(key, codepoint)) {
 		return; // (Stage 1170) a vessel's label, being typed
 	}
+	if (key == Ui::KeyEscape && open_ring() != nullptr) {
+		close_ring(); // (Stage 1246)
+		return;
+	}
 	if (type_tutor(key, codepoint)) {
 		return; // (Stage 237) the tutorial's texts
 	}
@@ -259,6 +263,12 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 	}
 	if (type_search(key, codepoint)) {
 		return; // a search's field (Stage 61)
+	}
+	if (type_page(key, codepoint)) {
+		return; // (Stage 1295) a page's calculators' fields; Esc back
+	}
+	if (type_compendium(key, codepoint)) {
+		return; // (Stage 1277) the compendium's search
 	}
 	if (type_predict(key, codepoint) || type_report(key, codepoint)) {
 		return; // a prediction's field (Stage 55), the report's (Stage 54)
@@ -325,8 +335,8 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 	if (draft.edit == Draft::None) {
 		if (key == Ui::KeyText && (codepoint == '[' || codepoint == ']' || codepoint == '-' || codepoint == '=' || codepoint == '+')) {
 			// (Stage 174; the user, 2026-12-05: "I want to be able to speed up and down time with a keyboard shortcut")
-			// the clock's speed to the slider's next stop: ] or + faster, [ or - slower; the player's at any time, as
-			// the slider is (a hand at work still runs at real time at the most)
+			// the clock's speed to its next stop, 1, 2, 5 a decade (Stage 1421): ] or + faster, [ or - slower; the
+			// player's at any time, as the slider is (a hand at work still runs at real time at the most)
 			step_speed(codepoint == '[' || codepoint == '-' ? -1 : 1);
 			return;
 		}

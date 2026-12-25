@@ -125,13 +125,14 @@ TEST_CASE("flame: its glow keeps each line's light and its centre, as a multiple
 	for (int k = 0; k < 401; ++k) {
 		light += g[static_cast<size_t>(k)] * room[static_cast<size_t>(k)] / room[180]; // back to the room's white at 560 nm
 	}
-	// (Stage 1222) all of it: Planck's law times its lines' widths (Voigt lines at the feed's depth), 7.691 W/m2/sr
-	// (test_flame_brightness.cpp's by hand), over the room's white at 560 nm (D65 at 100 cd/m2)
+	// (Stage 1222) all of it: Planck's law times its lines' widths (Voigt lines at the feed's depth), 7.620 W/m2/sr
+	// (test_flame_brightness.cpp's by hand; Stage 1296: of sodium's atoms 0.98 free, 7.691 all), over the room's white at
+	// 560 nm (D65 at 100 cd/m2)
 	double lum = 0.0;
 	for (size_t k = 0; k < room.size(); ++k) {
 		lum += room[k] * chem::optics::ybar()[k];
 	}
-	CHECK(light * room[180] * 100.0 / 683.002 / lum == doctest::Approx(7.6908).epsilon(0.001));
+	CHECK(light * room[180] * 100.0 / 683.002 / lum == doctest::Approx(7.6204).epsilon(0.001));
 	// the D lines' light centred where they are (most of it in them): between 588.995 and 589.592
 	double d = 0.0, dm = 0.0;
 	for (int k = 208; k <= 210; ++k) {
@@ -218,16 +219,18 @@ TEST_CASE("flame: a sodium flame is drawn yellow, and the spectral viewer sees i
 	MESSAGE("the flame's pixel: with sodium " << with[0] << " " << with[1] << " " << with[2] << ", without " << without[0] << " " << without[1] << " " << without[2]);
 	CHECK(with[0] > 1.5 * with[2]);
 	CHECK(with[1] > 1.2 * with[2]);
-	// shown (Stage 82: brighter than the display, scaled by its brightest channel): a saturated orange-yellow, its red
-	// the display's brightest, green a fraction of it, no blue
+	// shown (Stage 82: brighter than the display, scaled by its brightest channel; Stage 1275: through the display's
+	// Bezold-Bruecke, whitening and shoulder first, as the screen shows it). Stage 82 held it a saturated orange-yellow
+	// (green 0.15 to 0.6 of red, blue under 0.05), its chroma kept; the user's choice C (request 1267: BT.2446-1's
+	// whitening) lowers a light's chroma past the room's white to a grey at 1000 room whites, and this pixel is 2700 (two
+	// drops at the feed's depth, Stage 1222): shown the display's white, a grey (Stage 1275: 1, 0.988, 0.968; before C
+	// its red 0.947)
+	lab::optics_display_light(with, 1.0, 1.0);
 	lab::gamut_map(with);
 	MESSAGE("shown: " << with[0] << " " << with[1] << " " << with[2]);
-	// KNOWN WRONG, awaiting the user (Stage 1222, docs/TDD_1222_FLAME_SHAPE.md): two drops at the feed's depth, the pixel
-	// 2700 times the display's white (blue -125), shown 0.965; the limit kept, warned
-	WARN(with[0] == doctest::Approx(1.0).epsilon(0.01));
-	CHECK(with[1] > 0.15);
-	CHECK(with[1] < 0.6);
-	CHECK(with[2] < 0.05);
+	CHECK(with[0] == doctest::Approx(1.0).epsilon(0.01));
+	CHECK(with[1] > 0.9);
+	CHECK(with[2] > 0.9);
 }
 
 TEST_CASE("measured: a flame's lines are its sources' at the burner's temperature, its molecules' bands Meyerriecks and Kosanke's (Stage 82, 520)") {
@@ -632,7 +635,11 @@ TEST_CASE("flame: a metal's lines show no grain: each is cut at its whole nanome
 			}
 		}
 		MESSAGE(el << ": a pixel beside its neighbours " << grain << " at most, beside the truth " << off);
-		CHECK(grain < (el[0] == 'K' ? 1.5 : 4.5)); // (0.8 and 3.2, sodium's in a light ten times the room's; 6.5 and 15.7 with each line read at one point of its band; Stage 1222, potassium at the feed's depth: 50 with its 693 and 580 nm lines left to the points, 1.49 with them cut)
+		// (0.8 and 3.2, sodium's in a light ten times the room's; 6.5 and 15.7 with each line read at one point of its band;
+		// Stage 1222, potassium at the feed's depth: 50 with its 693 and 580 nm lines left to the points, 1.49 with them cut;
+		// Stage 1296, each metal's free atoms alone, 1.60 and 4.54, the scatter of the moving points in a line's pieces.
+		// Stage 1346: every point reads a piece within one whole nanometre at its middle, docs/TDD_1346_PASS_GRAIN.md)
+		CHECK(grain < (el[0] == 'K' ? 1.5 : 4.5));
 		CHECK(off < 4.0);
 	}
 	// every metal's cuts, alone and together: each pair of some width (one of none drew black pixels on the GPU, its line's

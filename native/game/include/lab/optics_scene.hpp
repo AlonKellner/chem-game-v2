@@ -91,8 +91,11 @@ inline constexpr int MAX_BODIES = 256;
 // vessel's S_WHERE's y its outside's radius at its foot (its plume begins at its top, or a cold one's at its foot).
 // (Stage 706) S_TINT the aid's (a mouth's gas, GAME_SPEC §12.5): its colour, and its opacity a unit of its column of
 // index (none: 0)
-inline constexpr int SHIMMER_VEC = 11, SOURCE_BASE = 12, SOURCE_VECS = 6, SOURCES_MOST = 8;
-inline constexpr int S_RECT = 0, S_PLUME = 1, S_MORE = 2, S_WHERE = 3, S_SIDE = 4, S_TINT = 5;
+// (Stage 721) S_GROUND where a sinking plume lands (pixels: the bench's row under it, or a vessel's mouth it falls
+// into; 0: none), and the layer it spreads into over the bench there: its radius and depth (half widths) and its
+// density's deficit (as drawn: negative)
+inline constexpr int SHIMMER_VEC = 11, SOURCE_BASE = 12, SOURCE_VECS = 7, SOURCES_MOST = 8;
+inline constexpr int S_RECT = 0, S_PLUME = 1, S_MORE = 2, S_WHERE = 3, S_SIDE = 4, S_TINT = 5, S_GROUND = 6;
 inline constexpr int HEADER_VECS = SOURCE_BASE + SOURCES_MOST * SOURCE_VECS; // (the sixth's w, Stage 61: where the wall behind glass begins in the wall's table)
 inline constexpr double FACE_X = 131072.0, FACE_STRIDE = 65536.0, FACE_Y = 131072.0;
 inline constexpr int BODY_VECS = 13; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn; Stage 316: 11, its flocs; Stage 648: 12, a flame's parts)
@@ -521,6 +524,10 @@ struct OpticsBody {
 	float angle = 0.0f, pivot_x = 0.0f, pivot_y = 0.0f;
 	int side = 1;
 	float vortex = 0.0f;
+	// (Stage 1190, GAME_SPEC §20 falling_drop) the share of its liquid's refraction it bends by (its index n drawn 1 + (n - 1)
+	// times it): a falling drop's, drawn long by what it fell in the frame, the share of the frame its ball is over a place
+	// it crosses (the rest of the frame that place is seen straight)
+	float bends = 1.0f;
 	bool flipped = false; // set upside down (Stage 27: a placed pour): its glass's rows from the other end
 	// A thing of the lab that is no vessel (GAME_SPEC §12.3, Stage 22): with no item, a shape made of what it
 	// reflects and what it emits, which bends nothing.
@@ -608,6 +615,10 @@ struct OpticsBody {
 	// z; all 0: none): on a flame's first body, or a vessel's
 	std::array<double, 15> shimmer{};
 	std::array<double, 4> shimmer_tint{}; // (Stage 706) the aid's (S_TINT: lab/shimmer.hpp's Shape::tint; none: 0)
+	// (Stage 721) S_GROUND's (its row in pixels, its layer's radius, depth and deficit), and its shimmer's box where not
+	// its own (pixels: a tipped vessel's lip, its gas falling from it; w 0: its own)
+	std::array<double, 4> shimmer_ground{};
+	std::array<float, 4> shimmer_box{};
 	// (Stage 313) what it gives off by heat (Kirchhoff, GAME_SPEC §12.4): an emitter's light (a flame's soot: a multiple
 	// of the room's light a pixel of path, as `light` is), which it absorbs over Planck's law at its `kelvin` and emits
 	// by that law (so it darkens what is behind it as much as it emits)
@@ -1402,6 +1413,48 @@ OpticsParity optics_compare(const OpticsScene &scene, const uint8_t *rgba, int w
 double optics_exposure_target(double level);
 double optics_exposure_step(double exposure, double target, double dt);
 double optics_meter(const std::vector<double> &linear_rgb, int w, int h);
+// (Stage 1275, GAME_SPEC §12.5 "A light past the display's white") After the spectrum and its colorimetry, what the
+// display does with a light as the eye takes it (linear sRGB at its exposure, the room's white 1), the per-pixel
+// source's own: Bezold-Bruecke (a light seen of a hue nearer yellow or blue by Purdy's shifts across 100 to 1000
+// trolands, between its own retinal illuminance, `cd_m2` the cd/m2 of its 1 through a pupil open to `adapting_cd_m2`,
+// and the display's of it; its OKLab lightness and chroma kept; optics_pupil_mm2 Watson and Yellott's pupil), then the
+// shoulder (past a knee, its brightest channel rolled off toward the display's white, BT.2446-1 Method C's form; hue
+// and chroma kept), both before the gamut (gamut_map); between them optics_whiten (BT.2446-1 6.1.8, request 1267's C:
+// past the room's white, CIELAB chroma lowered toward a grey at the shoulder's peak, L* and hue kept);
+// optics_display_light the three in turn at the room's lights' level and the display's exposure.
+double optics_pupil_mm2(double adapting_cd_m2);
+void optics_bezold_bruecke(double rgb[3], double cd_m2, double adapting_cd_m2);
+void optics_shoulder(double rgb[3]);
+void optics_whiten(double rgb[3]);
+void optics_display_light(double rgb[3], double level, double exposure);
+// (Stage 1275, GAME_SPEC §12.5 "A light past the display's white") The eye's glare: the veil each pixel of a picture
+// takes from the light past the display's white about it (`rgb`, linear, as the eye takes it: in the display's whites,
+// w x h, row by row), CIE 135/1999's total glare equation as a sum of Gaussians blurred on a pyramid; and the angle a
+// pixel subtends at the eye, `px_per_cm` pixels a centimetre of the bench (a person at the bench, half a metre from what
+// is shown at its own scale; Ui::eye_deg_per_px the view's).
+std::vector<double> optics_glare_veil(const std::vector<double> &rgb, int w, int h, double deg_per_px);
+double optics_eye_deg_per_px(double px_per_cm);
+// (Stage 1332, GAME_SPEC §12.5 "A light past the display's white") The eye's glare drawn, as the GPU's pass draws it
+// (the per-pixel source's glare, compiled as C++): the light past the display's white on a pyramid of `levels` (each a
+// half of the one under it, its pixels' means), each blurred by a Gaussian of GLARE_SIGMA of its pixels (the finest by
+// GLARE_FINE too) and taken up again, weighted (optics_glare_fit: least squares to optics_glare_veil's sum of Gaussians,
+// the reference's, at `deg_per_px` over a w x h picture). optics_glare_drawn: the veil of a picture (as optics_glare_veil
+// reads it); optics_glare_shown: a pixel as shown (sRGB, `rgba`) with its veil, its own light `rgb` (linear, as the eye
+// takes it), at the room's lights' `level` and the display's `exposure`: where the veil is none, as it was.
+struct OpticsGlare {
+	static constexpr int MOST = 12; // levels, at most
+	static constexpr int REACH = 4, FINE_REACH = 2; // the Gaussians' taps, each side
+	static constexpr double SIGMA = 1.2, FINE = 0.5; // their widths, in their level's pixels
+	static constexpr int HEAD = MOST + 4 + REACH + FINE_REACH + 2; // (the per-pixel source's GLARE_HEAD)
+	int levels = 0; // none: no glare
+	double deg_per_px = 0.0;
+	float weight[MOST + 1] = {}; // each level's; the last, the finest level's narrower Gaussian
+};
+OpticsGlare optics_glare_fit(double deg_per_px, int w, int h);
+// the pass's head (the per-pixel source's glare_head): the weights, the levels, w and h, the Gaussians' taps
+void optics_glare_head(const OpticsGlare &glare, int w, int h, float head[OpticsGlare::HEAD]);
+std::vector<double> optics_glare_drawn(const std::vector<double> &rgb, int w, int h, const OpticsGlare &glare);
+void optics_glare_shown(uint8_t rgba[4], const double rgb[3], const double veil[3], double level, double exposure);
 
 // ---- invariants (GAME_SPEC §18): "" or the failure, starting with its id
 

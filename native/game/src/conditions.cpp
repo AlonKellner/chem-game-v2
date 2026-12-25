@@ -254,7 +254,7 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		return !has(k->reads) ? std::nullopt : q.what == "volts" ? v->volts : q.what == "amps" ? v->amps : std::nullopt;
 	}
 	for (const KindDef &other : kind_defs()) { // (Stage 184) what another kind reads, or is set to: none of this one
-		if (has(other.reads) || has(other.settings)) {
+		if ((has(other.reads) || has(other.settings)) && !(v->kind == "vessel" && q.what == "tap")) { // (Stage 1164: a vessel's own too)
 			return std::nullopt;
 		}
 	}
@@ -1315,6 +1315,10 @@ std::string now_of(const Cond &c, const CondContext &x) {
 	if (c.quantity) {
 		const Quantity q = quantity_of(c);
 		if (const std::optional<double> v = measure(x.view, q)) {
+			if (q.what == "mark_off_ml") { // (Stage 1342) "5.01 mL short of the mark", not "-5.01 mL"; thousandths within 0.01
+				const std::string off = fmt(std::fabs(*v) >= 0.01 ? "%.2f" : "%.3f", std::fabs(*v));
+				return off == "0.000" ? std::string("at the mark") : off + (*v < 0.0 ? " mL short of the mark" : " mL over the mark");
+			}
 			return shown(q, *v);
 		}
 	}

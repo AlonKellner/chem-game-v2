@@ -31,7 +31,7 @@ bool starts(std::string_view s, std::string_view prefix) {
 enum Layer : int { LabLayer = 0, ListLayer = 1, ReplayLayer = 2, QuestionLayer = 3, SideLayer = 4 };
 
 Layer layer_of(std::string_view name) {
-	if (name == "journal:keep" || name == "journal:discard" || name == "minimised:yes" || name == "minimised:no" || name == "minimised:never") {
+	if (name == "journal:keep" || name == "journal:discard" || name == "minimised:yes" || name == "minimised:no" || name == "minimised:never" || name == "spoilt:again" || name == "spoilt:on") {
 		return QuestionLayer;
 	}
 	if (starts(name, "side:")) {
@@ -43,7 +43,7 @@ Layer layer_of(std::string_view name) {
 	if (name == "summary:more" || name == "summary:close" || name == "summary:card") {
 		return LabLayer; // (Stage 1171) the card's; a section's own name is the list's
 	}
-	for (const char *p : { "summary:", "menu:", "experiment:", "experiments:", "trust:", "packs:", "settings:", "library:", "compare:", "replay:" }) {
+	for (const char *p : { "summary:", "menu:", "experiment:", "experiments:", "trust:", "packs:", "models:", "settings:", "library:", "compare:", "replay:" }) { // (Stage 1207: models)
 		if (starts(name, p)) {
 			return ListLayer;
 		}
@@ -55,6 +55,9 @@ Layer layer_of(std::string_view name) {
 a11y::Role role_of(std::string_view name) {
 	using a11y::Role;
 	if (starts(name, "label:")) {
+		if (name.ends_with(":edit") || name.ends_with(":remove") || name.ends_with(":counts") || name.ends_with(":progress")) {
+			return Role::Button; // (Stage 1246) its ring's chips
+		}
 		return Role::Label; // (Stage 1245)
 	}
 	if (name == "hint:shown" || name == "walkthrough:text" || name == "summary:card") {
@@ -66,10 +69,28 @@ a11y::Role role_of(std::string_view name) {
 	if (name.find('@') != std::string_view::npos || starts(name, "speed:") || starts(name, "plunger:") || name == "replay:track" || name == "side:track") {
 		return Role::Slider;
 	}
-	for (const char *f : { "search:", "experiments:search", "packs:name", "author:name", "panel:amount", "notebook:write:", "notebook:calc:field:", "notebook:plan:target",
+	for (const char *f : { "search:", "compendium:search", "experiments:search", "packs:name", "author:name", "panel:amount", "notebook:write:", "notebook:calc:field:", "notebook:plan:target",
 		     "notebook:plan:grams", "notebook:plan:purity", "library:filter", "settings:name", "edit:name", "edit:says", "edit:seconds", "edit:value", "volts:", "amps:" }) {
 		if (starts(name, f)) {
 			return Role::TextField;
+		}
+	}
+	if (starts(name, "compendium:") && name.find(':', 11) == std::string_view::npos && name != "compendium:search") {
+		return Role::Row; // (Stage 1277) a compendium's row
+	}
+	if (starts(name, "page:calc:") && !starts(name, "page:calc:note:")) {
+		return Role::TextField; // (Stage 1295) a page's calculator's field
+	}
+	if (name == "page:predict:search") {
+		return Role::TextField; // (Stage 1404) the calculator's search of what was met
+	}
+	if (name == "page:predict:result" || name == "page:predict:working") {
+		return Role::Region; // (Stage 1404) its answer, in words
+	}
+	if (starts(name, "page:") && name != "page:back") { // (Stage 1295) the page itself ("page:<species>", "page:element:<symbol>"), its words
+		const std::string_view rest = starts(name, "page:element:") ? name.substr(13) : name.substr(5);
+		if (rest.find(':') == std::string_view::npos) {
+			return Role::Region;
 		}
 	}
 	if (starts(name, "experiment:") || starts(name, "library:row:") || starts(name, "library:chapter:") || starts(name, "compare:row:") || starts(name, "slot:")) {
@@ -137,10 +158,19 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	if (!puzzles.empty()) {
 		add("menu:puzzles"); // (Stage 1180)
 	}
+	if (spoil_shown() != nullptr) {
+		add("spoilt:again"); // (Stage 1209)
+		add("spoilt:on");
+	}
 	for (const HudLabel &l : hud_labels) { // (Stage 1245)
 		add(l.name);
+		if (const LabelRing *ring = open_ring(); ring != nullptr && ring->label == l.name) { // (Stage 1246)
+			for (std::string &n : ring_names(l)) {
+				add(std::move(n));
+			}
+		}
 	}
-	for (const char *n : { "menu:experiments", "menu:replays", "menu:packs", "menu:settings", "menu:author:new", "experiments:search", "journal:keep", "journal:discard", "minimised:yes", "minimised:no", "minimised:never",
+	for (const char *n : { "menu:experiments", "menu:replays", "menu:packs", "menu:models", "menu:settings", "menu:author:new", "experiments:search", "journal:keep", "journal:discard", "minimised:yes", "minimised:no", "minimised:never",
 		     "replay:play", "replay:speed", "replay:back", "replay:track", "replay:next", "side:play", "side:speed", "side:sync", "side:back", "side:track" }) {
 		add(n);
 	}
@@ -155,6 +185,13 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	}
 	if (menu && menu_packs) {
 		for (const InspectWidget &w : packs_layout()) {
+			if (!w.name.empty()) {
+				add(w.name);
+			}
+		}
+	}
+	if (menu && menu_models) { // (Stage 1207)
+		for (const InspectWidget &w : models_layout()) {
 			if (!w.name.empty()) {
 				add(w.name);
 			}
@@ -322,10 +359,19 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 		if (starts(name, "compare:row:")) {
 			return "comparison rows";
 		}
-		return starts(name, "packs:") ? "packs" : starts(name, "settings:") ? "settings" : "list";
+		return starts(name, "packs:") ? "packs" : starts(name, "models:") ? "models" : starts(name, "settings:") ? "settings" : "list"; // (Stage 1207: models)
 	}
 	if (layer_of(name) != LabLayer) {
 		return layer_of(name) == ReplayLayer ? "replay" : layer_of(name) == SideLayer ? "side by side" : "question";
+	}
+	if (starts(name, "name:") || starts(name, "element:") || starts(name, "card:") || starts(name, "page:open:")) {
+		return "names"; // (Stage 1254, §13.26) the names on the screen, one stop of Tab, the arrows between them (Stage 1295: a card's "open the page")
+	}
+	if (starts(name, "page:")) {
+		return "page"; // (Stage 1295, §13.28) a page's parts: one stop of Tab, the arrows between them, scrolling it at its edge
+	}
+	if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) {
+		return "compendium rows"; // (Stage 1277, §13.27) its rows: one stop of Tab, the arrows between them
 	}
 	const float x = r.cx(), y = r.cy();
 	for (const auto &[region, at] : a11y_regions()) {
@@ -365,10 +411,13 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 // whether an element of a group is a grid's (one stop of Tab, the arrows within it)
 bool Ui::Impl::a11y_grid(std::string_view group) {
 	return group == "bench" || group == "cabinet" || group == "storage" || group == "list rows" || group == "library rows" || group == "comparison rows" ||
-			group == "cabinet tabs";
+			group == "cabinet tabs" || group == "names" || group == "compendium rows" || group == "page";
 }
 
 auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::Element> {
+	// (Stage 1349) the vessel the hand is over while it carries something (on the bench, never what it carries)
+	// (Stage 1349) what the hand is over while it carries something; (Stage 1371) or with nothing in it, whatever is chosen
+	const int pointed_at = carrying && drag >= 0 ? item_at(px, py, drag, true) : hover;
 	std::vector<a11y::Element> out;
 	std::set<std::string> seen;
 	const int layer = a11y_layer();
@@ -463,11 +512,21 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		e.name = name;
 		e.role = role_of(name);
 		e.group = a11y_group(name, r);
-		if (starts(name, "label:")) { // (Stage 1245) in its vessel's group, its words its type's
+		const bool chip = starts(name, "label:") && ring_chip(name).has_value();
+		if (chip) { // (Stage 1246) a chip of the focused label's ring
+			const HudLabel &l = *hud_label(open_ring()->label);
+			const std::string action = name.substr(name.rfind(':') + 1);
+			e.group = "bench";
+			e.label = ring_words(l, action);
+			e.value = ring_value(l, action);
+		} else if (starts(name, "label:")) { // (Stage 1245) in its vessel's group, its words its type's
 			const HudLabel &l = *hud_label(name);
 			e.group = carrying && drag >= 0 && l.item == id(drag) ? "hand" : "bench";
 			e.label = a11y::words_of(l.item) + " label";
 			e.value = labels::spoken(labels::TYPES[static_cast<size_t>(l.type)], l.text, l.met);
+			if (l.answered) { // (Stage 1246) a solved bench's mystery: its answer
+				e.value = std::string("guess, ") + (l.right ? "right" : "wrong") + ": \"" + l.text + "\"" + (l.right ? std::string() : "; it held " + l.held);
+			}
 		}
 		if (!covered_by(name, r.cx(), r.cy()).empty()) {
 			continue; // (under an open panel)
@@ -488,7 +547,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			// (Stage 273) what the readout's first line under its title says, where it shows this item; (Stage 679) a
 			// vessel's through the one door, what may be told of it (`told_of`), with its label first
-			if (std::vector<Told> told; told_shown == i && told_of(i, told)) {
+			// (Stage 1349, Playtest round 2) and what the hand is over while it carries something: told as with an empty
+			// hand (the readout tells what is carried; the hand chooses where it goes)
+			// (Stage 1371, Playtest) and what the hand points at while another is chosen (the readout tells the one chosen)
+			if (std::vector<Told> told; (told_shown == i || i == pointed_at) && told_of(i, told)) {
 				std::string label;
 				for (const Told &t : told) {
 					if (t.spectrum || t.text.empty()) {
@@ -527,8 +589,11 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
 				}
 			}
-		} else if (e.role != a11y::Role::Region && e.role != a11y::Role::Label) {
+		} else if (e.role != a11y::Role::Region && !starts(name, "label:")) {
 			e.label = drawn_in(r);
+			if (e.label.empty() && (starts(name, "drawer:") || name == "tubing:new")) {
+				e.label = drawn_in(Rect{ r.x, r.y + r.h, r.w, 20.0f }); // (Stage 1338, Playtest) a cabinet's part: named under its box, as painted
+			}
 		}
 		if (starts(name, "relabel:") && relabel_of == name.substr(8)) { // (Stage 1170) being typed: a field
 			e.role = a11y::Role::TextField;
@@ -608,6 +673,67 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 													 : "its gas's valve shut: press to hold";
 			}
 		}
+		if (cards::Content content; (starts(name, "name:") || starts(name, "element:")) && cards::content_of(name, table_of(view.table), content)) {
+			e.label = content.label; // (Stage 1254, §13.26) a name, told with its card's facts; pinned, on
+			e.value = content.said;
+			for (const NameCard &c : name_cards) {
+				e.state |= c.open && c.pinned && c.name == name ? a11y::On : 0u;
+			}
+		}
+		if (starts(name, "page:source:")) { // (Stage 1295) a fact's source marker: its sources in words, whether its box is open or not
+			e.label = "source";
+			e.value = page_cite_text(name.substr(12));
+			e.state |= page_cite_open && "page:source:" + page_cite == name ? a11y::On : 0u;
+		}
+		if (starts(name, "page:calc:") && !starts(name, "page:calc:note:")) {
+			const auto f = page_fields.find(name.substr(10));
+			e.value = f == page_fields.end() ? std::string() : f->second;
+		}
+		if (starts(name, "page:predict:")) { // (Stage 1404, §13.32) the calculator's parts, in words
+			const std::string part = name.substr(13);
+			if (part == "with") {
+				e.label = "with";
+				e.value = pred_with.empty() ? std::string("none chosen: press to search what you have met") : pred_name(pred_with);
+				e.state |= pred_picking ? a11y::On : 0u;
+			} else if (part == "search") {
+				e.label = "search what you have met";
+				e.value = pred_query;
+			} else if (starts(part, "pick:")) {
+				e.label = pred_name(part.substr(5));
+			} else if (part == "run") {
+				e.label = "work it out";
+				e.value = pred_with.empty() ? std::string("choose the second substance first") : pred_name(page_open) + " with " + pred_name(pred_with);
+			} else if (starts(part, "add:")) {
+				const std::string what = part.substr(4);
+				e.label = "added: " + (what == "none" ? std::string("nothing") : what == "acid" ? std::string("hydrochloric acid") : std::string("sodium hydroxide"));
+				e.state |= (what == "none" ? pred_add.empty() : pred_add == what) ? a11y::On : 0u;
+			} else if (starts(part, "unmet:")) {
+				e.label = pred_name(part.substr(6));
+				e.value = "not yet met: press to open its card";
+			} else if (part == "note") {
+				e.label = "write it in the notebook";
+			} else if (part == "working") {
+				e.label = "working it out";
+				e.value = "the lab runs a hidden test tube";
+			} else if (part == "result") {
+				e.label = "the calculator's answer";
+				e.value = page_now().pred_said;
+			}
+		}
+		if (starts(name, "page:goto:") || starts(name, "page:open:") || starts(name, "compendium:open:")) { // (Stage 1295) a page opened by it: whose, in words
+			const std::string page_of_it = name.substr(starts(name, "compendium:open:") ? 16 : 10);
+			cards::Content content;
+			const bool known = cards::content_of(page_of_it.starts_with("element:") ? page_of_it : "name:" + page_of_it, table_of(view.table), content);
+			e.label = "open the page of " + (known ? content.label : page_of_it);
+		}
+		if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) { // (Stage 1277) a row: its name, told as words
+			for (const compendium::Row &row : comp().rows) {
+				if (name == "compendium:" + row.species) {
+					e.label = row.first;
+					e.value = compendium::said(row);
+				}
+			}
+		}
 		if (starts(name, "safety:")) { // (Stage 1220, GAME_SPEC 13.24) the bar in words: whose it is and how much is left
 			const bool whose_room = name == "safety:room";
 			const double left = whose_room ? view.room_air : view.lungs;
@@ -627,9 +753,18 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		e.state |= painted_on(r) ? a11y::On : 0u;
 		e.state |= kb_shown && kb_focus == name ? a11y::Focused : 0u;
+		if (starts(name, "booknote:")) { // (Stage 1349, Playtest round 2) its panel pinned open or not, told: a pin is a press's own
+			for (const bool left : { true, false }) {
+				for (const Drawer d : booknotes(left)) {
+					if (name.substr(9) == booknote_name(d)) {
+						e.value = side_of(d).pinned == d ? "pinned open: a press unpins it" : drawer_shown(d) ? "open, not pinned" : "shut, not pinned";
+					}
+				}
+			}
+		}
 		e.actions = { "press" };
-		if (e.role == a11y::Role::Label) {
-			e.actions.clear(); // (Stage 1245: its ring of actions is Stage 1246's; no stop of Tab's)
+		if (starts(name, "label:") && name.ends_with(":answer")) {
+			e.actions.clear(); // (Stage 1246: shown, not pressed)
 		}
 		if (of == ListLayer && starts(name, "summary:")) {
 			if (const SectionView *s = section_of(name.substr(8))) {
@@ -687,8 +822,16 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 	// needs what they say, not their first line alone): one region, its value the rows in order
 	if (layer == LabLayer) {
 		std::string rows;
+		bool plain_said = false;
 		for (const DrawCommand &c : drawn.commands) {
 			if (c.type != DrawCommand::Text || !READOUT.has(c.x + 1.0f, c.y)) {
+				continue;
+			}
+			if (c.w >= 1.0f) { // (Stage 1254) a lesson painted in runs: its words, as its lines were painted before
+				for (const std::string &l : plain_said ? std::vector<std::string>() : tutor_plain) {
+					rows += (rows.empty() ? "" : "; ") + l;
+				}
+				plain_said = true;
 				continue;
 			}
 			const std::string t(drawn.text.data() + c.first, static_cast<size_t>(c.count));
@@ -752,10 +895,13 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			it->second = { y, x };
 		}
 	}
+	if (const auto names = first.find("names"), card = first.find("tutorial"); names != first.end() && card != first.end()) {
+		names->second = { card->second.first, card->second.second + 0.5f }; // (Stage 1254) a lesson's names next after its card: the panel the keys opened for it stays open
+	}
 	// (Stage 1245) the labels stand apart from the order's making, each then put after its vessel's element
 	std::vector<a11y::Element> worn;
 	std::erase_if(out, [&](a11y::Element &e) {
-		if (e.role != a11y::Role::Label) {
+		if (!e.name.starts_with("label:")) {
 			return false;
 		}
 		worn.push_back(std::move(e));
@@ -768,12 +914,25 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		return std::pair{ std::round(a.y / 8), a.x } < std::pair{ std::round(b.y / 8), b.x };
 	});
 	std::map<std::string, size_t> after; // (Stage 1245) a vessel's labels placed so far
+	std::vector<a11y::Element> ringed; // (Stage 1246) the ring's chips, after their label
+	std::erase_if(worn, [&](a11y::Element &e) {
+		if (hud_label(e.name) != nullptr) {
+			return false;
+		}
+		ringed.push_back(std::move(e));
+		return true;
+	});
 	for (a11y::Element &l : worn) {
 		const HudLabel &h = *hud_label(l.name);
 		const std::string item = "item:" + h.item;
 		auto at = std::find_if(out.begin(), out.end(), [&](const a11y::Element &e) { return e.name == item; });
 		const size_t k = at == out.end() ? out.size() : static_cast<size_t>(at - out.begin()) + 1 + after[h.item]++;
 		out.insert(out.begin() + static_cast<std::ptrdiff_t>(k), std::move(l));
+	}
+	if (const LabelRing *ring = open_ring()) {
+		auto at = std::find_if(out.begin(), out.end(), [&](const a11y::Element &e) { return e.name == ring->label; });
+		at = at == out.end() ? out.end() : at + 1;
+		out.insert(at, std::make_move_iterator(ringed.begin()), std::make_move_iterator(ringed.end()));
 	}
 	return out;
 }
@@ -1043,6 +1202,9 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		kb_pressing = false;
 		kb_plunging = false;
 	}
+	if (const LabelRing *ring = open_ring(); ring != nullptr && !starts(name, ring->label)) {
+		close_ring(); // (Stage 1246) the focus gone on
+	}
 	kb_focus = name;
 	kb_shown = true;
 	kb_point_on = false; // (Stage 288: a fine point's, moved again from the square's middle)
@@ -1075,7 +1237,7 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 			e = &x;
 		}
 	}
-	if (e != nullptr && a11y_grid(e->group) && (e->group != "bench" || square)) {
+	if (e != nullptr && a11y_grid(e->group) && !starts(name, "label:") && (e->group != "bench" || square)) {
 		kb_in_group[e->group] = name; // (Stage 288: the bench's square, not a control of its item's: Tab comes back to the grid)
 	}
 	Rect r;
@@ -1234,7 +1396,7 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		if ((e.state & a11y::Held) != 0 || (e.actions.empty() && e.name != "tutorial:card")) {
 			continue; // (Stage 685: the tutorial's words are one stop, its card, which says them all)
 		}
-		if (!a11y_grid(e.group) || grids.insert(e.group).second) {
+		if (starts(e.name, "label:") || !a11y_grid(e.group) || grids.insert(e.group).second) { // (Stage 1246: a label, its own)
 			stops.push_back(i);
 		}
 	}
@@ -1242,7 +1404,7 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		for (int k = 0; i >= 0 && k < static_cast<int>(stops.size()); ++k) {
 			const a11y::Element &s0 = tree[static_cast<size_t>(stops[static_cast<size_t>(k)])];
 			const a11y::Element &e = tree[static_cast<size_t>(i)];
-			if (stops[static_cast<size_t>(k)] == i || (a11y_grid(e.group) && s0.group == e.group)) {
+			if (stops[static_cast<size_t>(k)] == i || (a11y_grid(e.group) && s0.group == e.group && !starts(s0.name, "label:") && !starts(e.name, "label:"))) {
 				return k;
 			}
 		}
@@ -1255,7 +1417,7 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	const auto enter_stop = [&](int k) {
 		const a11y::Element &e = tree[static_cast<size_t>(stops[static_cast<size_t>(k)])];
 		std::string target = e.name;
-		if (a11y_grid(e.group)) {
+		if (a11y_grid(e.group) && !starts(e.name, "label:")) { // (Stage 1246: a label is its own stop)
 			const auto kept = kb_in_group.find(e.group);
 			const int kept_at = kept == kb_in_group.end() ? -1 : index_of(kept->second);
 			if (kept_at >= 0 && tree[static_cast<size_t>(kept_at)].group == e.group && !square_covered(kept->second)) { // (still there: not taken up, nor moved)
@@ -1450,9 +1612,15 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		return true;
 	}
 	if (e.role == a11y::Role::Slider && starts(e.name, "speed:")) {
-		const uint32_t speed_key = dx < 0 || dy > 0 ? '-' : '='; // (the speed's own keys: a step slower, a step faster; recorded as they are)
-		recorded("k", { static_cast<double>(Ui::KeyText), static_cast<double>(speed_key) });
-		type(Ui::KeyText, speed_key);
+		// a stop of the slider slower or faster, pressed as a pointer would press it there (Stage 1421: the slider's
+		// stops, each power of ten, 60x and 600x; the keys [ and ] step 1, 2, 5 a decade)
+		const double next = speed_slider_stop(speed_now(), dx < 0 || dy > 0 ? -1 : 1);
+		const float x = speed_x(next), y = SPEED_TRACK.cy();
+		kb_pressing = true;
+		ui.pointer(x, y, false);
+		ui.pointer(x, y, true);
+		ui.pointer(x, y, false);
+		kb_pressing = false;
 		char said[48];
 		std::snprintf(said, sizeof said, "speed, %gx", speed_now()); // (what the clock is now: said as the slider moves)
 		spoken = said;
@@ -1493,6 +1661,16 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 			const int was = cabinet_from;
 			cabinet_scroll(dy);
 			spoken = cabinet_from == was ? std::string(dy > 0 ? "the cabinet's end" : "the cabinet's start") : std::string(dy > 0 ? "scrolled down" : "scrolled up");
+		} else if (e.group == "page" && dy != 0) {
+			// (Stage 1295) past a page's last part in sight (or its first): it scrolls, as the wheel does
+			const float was = page_to;
+			page_scroll_by(static_cast<float>(dy) * 40.0f);
+			spoken = page_to == was ? std::string(dy > 0 ? "the page's end" : "the page's start") : std::string(dy > 0 ? "scrolled down" : "scrolled up");
+		} else if (e.group == "compendium rows" && dy != 0) {
+			// (Stage 1277) past the compendium's last row in sight (or its first): it scrolls a row, as the wheel does
+			const float was = comp_to;
+			comp_scroll_by(static_cast<float>(dy) * COMP_ROW);
+			spoken = comp_to == was ? std::string(dy > 0 ? "the list's end" : "the list's start") : std::string(dy > 0 ? "scrolled down" : "scrolled up");
 		}
 		return true;
 	}
@@ -1555,6 +1733,16 @@ std::string Ui::take_spoken() {
 
 std::string Ui::covered(std::string_view name) const {
 	float x = 0.0f, y = 0.0f;
+	if (impl_->a11y_layer() == LabLayer && impl_->room_name(name) && place_of(name, x, y)) {
+		// (Stage 1230) a booknote's panel, pinned open over it: Ui::locate finds nothing there, and the tree still has the thing
+		impl_->to_screen(x, y);
+		if (const Impl::Drawer d = impl_->panel_over(x, y, false); d != Impl::Drawer::None) {
+			return d == Impl::Drawer::Circuit ? "circuit" : std::string(Impl::booknote_name(d)) + " panel";
+		}
+		if (impl_->help_at(x, y)) {
+			return "puzzle help"; // (Stage 1171's card, as a11y_regions names it)
+		}
+	}
 	return impl_->a11y_layer() == LabLayer && locate(name, x, y) ? impl_->covered_by(name, x, y) : std::string();
 }
 

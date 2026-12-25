@@ -1,0 +1,132 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 33 (Stage 1335; PUZZLE_WALKTHROUGHS.md, iteration 3): spend the acid on the first pile. Two piles, each 3 g of table salt and 1 g of chalk; 30 mL of 0.6 M hydrochloric acid (18 mmol: 0.9 g of chalk's worth), the only liquid; two empty cups; no base: the acid spent on the first pile is salt water, which takes the second pile's salt and leaves its chalk (iteration 2's a22: 3 g of chalk in 20 mL of 1 M acid leaves 2.0 g at pH 6.1, and a crumb in that liquid lies whole).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "pile_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				4,
+				22
+			],
+			"label": "white powder: salt and chalk",
+			"contents": {
+				"sodium_chloride": {
+					"g": 3,
+					"particles": 1000000
+				},
+				"calcium_carbonate": {
+					"g": 1,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "pile_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				9,
+				22
+			],
+			"label": "white powder: salt and chalk",
+			"contents": {
+				"sodium_chloride": {
+					"g": 3,
+					"particles": 1000000
+				},
+				"calcium_carbonate": {
+					"g": 1,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				14,
+				23
+			],
+			"label": "hydrochloric acid",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.018
+				}
+			}
+		},
+		{
+			"id": "cup_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				19,
+				22
+			],
+			"label": "cup"
+		},
+		{
+			"id": "cup_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				24,
+				22
+			],
+			"label": "cup"
+		}
+	],
+	"goals": [
+		{
+			"id": "chalk",
+			"name": "at least 0.9 g of chalk with no salt in it",
+			"slot": 1,
+			"item": "pile_2",
+			"terms": [
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.9
+				},
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		}
+	]
+}

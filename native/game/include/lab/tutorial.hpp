@@ -66,6 +66,12 @@ struct TutorialView {
 	int steps = 0;
 	std::string part; // "Stage 1: gas from malachite"
 	std::string title, text, why;
+	// (Stage 1254, GAME_SPEC §13.26) the step's text and why with their names kept, "{name:<species>|<words>}", for the
+	// card's runs; "" where it names none (what is read, said and searched is `text` and `why`, the words alone)
+	std::string text_marked, why_marked;
+	// (Stage 1363, GAME_SPEC §13.2 "What is left of a step") the step's text without its parts whose checks all hold: what
+	// "Not now" and the screen's other reminders say; the whole text while no part is done
+	std::string left;
 	std::vector<TutorialCheck> checks;
 	std::string failure; // why it failed
 	std::vector<std::string> results; // what was made, measured, once complete

@@ -177,6 +177,7 @@ bool solve_circuit(const std::vector<CircuitBranch> &branches, size_t nodes, std
 	if (unknowns > 0 && unknowns <= 256) {
 		std::vector<double> f, jac, step;
 		residual(v, f);
+		double hold = 4.0 * GAS_CONSTANT * T0 / FARADAY; // the most a step moves an interface or a diode, V (below)
 		for (int round = 0; round < NEWTON_ROUNDS && !solved; ++round) {
 			double worst = 0.0, largest = 0.0;
 			for (const double r : f) {
@@ -224,6 +225,9 @@ bool solve_circuit(const std::vector<CircuitBranch> &branches, size_t nodes, std
 			// to the rest only by interfaces at their limits: a Newton step of some 1e8 V on them scaled the whole step to
 			// nothing, its squares' falls at rounding's floor: the supply lab's split, Stage 1179's step 23; and the potentials
 			// a few volts from the first guess took a round a tenth of a volt)
+			// (Stage 1303) The hold is a first caution, not the law: it doubles after each round it held whole, and halves with
+			// the step (never under its first). A supply asked for more than its electrodes pass goes to its voltage, tens of
+			// volts of it over one interface at its limit: at a tenth of a volt a round, 30 V was not reached in a hundred
 			const auto moved = [&](size_t n) { return index[n] != SIZE_MAX ? step[index[n]] : 0.0; };
 			double most = 0.0;
 			for (const Branch &b : branches) {
@@ -231,8 +235,8 @@ bool solve_circuit(const std::vector<CircuitBranch> &branches, size_t nodes, std
 					most = std::max(most, std::abs(moved(b.p) - moved(b.q)));
 				}
 			}
-			const double limit = 4.0 * GAS_CONSTANT * T0 / FARADAY;
-			double scale = most > limit ? limit / most : 1.0;
+			const bool held = most > hold;
+			double scale = held ? hold / most : 1.0, took_of = 1.0;
 			std::vector<double> next(v), g;
 			bool took = false;
 			for (int half = 0; half < 40 && !took; ++half) {
@@ -248,9 +252,12 @@ bool solve_circuit(const std::vector<CircuitBranch> &branches, size_t nodes, std
 					v = next;
 					f = g;
 					took = true;
+				} else {
+					took_of *= 0.5;
 				}
 				scale *= 0.5;
 			}
+			hold = took_of < 1.0 ? std::max(4.0 * GAS_CONSTANT * T0 / FARADAY, hold * took_of) : held ? 2.0 * hold : hold;
 			if (!took) {
 				break; // (no step lowers it: rounding's floor; the stalled solve's rule below judges it)
 			}
@@ -552,7 +559,9 @@ void Simulation::conduct() {
 			// each way's limit, by what it uses (§9): an ion by its reaching a vertical surface by natural convection over
 			// its height; a gas, none (Stage 139: no gas is dissolved, so a couple runs only the way that makes its gas);
 			// a solid or the solvent, no limit
-			const auto convected = [&](SpeciesId species) {
+			// (Stage 1445) the ion's flux times the charge one of it carries through the couple, n F / |nu|: Faraday's law
+			// at the surface (2 H+ a molecule, 3 I- a triiodide)
+			const auto convected = [&](SpeciesId species, int32_t ions) {
 				const SolventPoint water = cell_liquid_at(table, cell, kelvin);
 				const double rho = column_density(c.layer, kelvin);
 				const double d_ion = ion_diffusion(table, static_cast<size_t>(table.species(species).ions[0].ion), kelvin);
@@ -563,7 +572,7 @@ void Simulation::conduct() {
 				const ConvectionLaw &law = table.electrodes().convection();
 				const double sh = law.a * pow(sc * gr, law.power);
 				const double c_ion = std::max(molality(table, probe, species), 1e-6) * 1000.0; // mol/m^3 (a kilogram of water a litre)
-				return static_cast<double>(half.electrons()) * FARADAY * d_ion * c_ion * sh / h;
+				return static_cast<double>(half.electrons()) / static_cast<double>(ions < 0 ? -ions : ions) * FARADAY * d_ion * c_ion * sh / h;
 			};
 			for (const bool reduction : { true, false }) {
 				double limit = NO_LIMIT;
@@ -575,7 +584,7 @@ void Simulation::conduct() {
 					if (d.phase == Phase::Gas) {
 						limit = 0.0;
 					} else if (d.phase == Phase::Aqueous && limit == NO_LIMIT) {
-						limit = convected(t.species);
+						limit = convected(t.species, t.nu);
 					}
 				}
 				(reduction ? b.limit_c : b.limit_a) = limit;

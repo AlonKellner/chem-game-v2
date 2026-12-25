@@ -65,7 +65,7 @@
 		{
 			"part": "Unknown A",
 			"title": "Weigh A",
-			"text": "Pick up the dish with unknown A and click the balance. Right-click the balance and click \"+ g\".",
+			"text": "Pick up the dish with unknown A and click the balance. Right-click the balance and click \"+ mass\".",
 			"checks": [
 				{
 					"text": "the dish on the balance",
@@ -213,7 +213,7 @@
 		{
 			"part": "Unknown B",
 			"title": "Weigh B",
-			"text": "Pick up the dish with unknown B and click the balance. Right-click the balance and click \"+ g\".",
+			"text": "Pick up the dish with unknown B and click the balance. Right-click the balance and click \"+ mass\".",
 			"checks": [
 				{
 					"text": "the dish on the balance",

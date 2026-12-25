@@ -66,6 +66,7 @@ const Object &command();
 const Object &screen_work();
 const Object &bench();
 const Object &tutorial();
+const Object &model_named(); // (Stage 1225)
 
 // ---- the bench (chem-bench/2, /1; Lab::open, lab.cpp) --------------------------------------------------------------
 
@@ -269,6 +270,8 @@ const Object &item() {
 		} };
 	static const Object refractometer{ .name = "an Abbe refractometer" }; // (Stage 474)
 	static const Object density_meter{ .name = "a portable density meter" }; // (Stage 474)
+	static const Object water_tap{ .name = "a water tap on its main", // (Stage 1164)
+		.keys = { K("hangs", BOOL).d("(Stage 1386) its \"at\" is where what hangs over its sink is, its nozzle at its middle; none: a bench from before, its \"at\" its foot's, its spout reach_squares past it, placed so its spout stays there") } };
 	static const Object supply{ .name = "a bench supply",
 		.keys = {
 			K("volts", NUMBER).u("V").d("(Stage 151) its voltage at the start, 0 to 30"),
@@ -307,6 +310,7 @@ const Object &item() {
 			{ "density_meter", &density_meter },
 			{ "ultracentrifuge", &ultracentrifuge },
 			{ "analytical_ultracentrifuge", &analytical },
+			{ "water_tap", &water_tap },
 		},
 		.doc = "an item of equipment (GAME_SPEC §13), by its kind" };
 	return o;
@@ -376,13 +380,27 @@ const Object &hood() {
 	return o;
 }
 
+// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench") a mistake the bench declares
+const Object &spoil() {
+	static const Object o{ .name = "a spoil",
+		.keys = {
+			K("id", STRING).req().d("its name, unique among goals, spoils and items"),
+			K("name", STRING).req().d("what the mistake is called, said when it spoils the bench"),
+			K("hint", STRING).req().d("the hint offered when it spoils the bench"),
+			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met: then the bench is spoilt"),
+			K("item", STRING).d("a vessel of the bench judged where it stands"),
+			K("for_s", NUMBER).u("s").d("spoilt once its terms have held this long without a break, on the lab's clock"),
+		} };
+	return o;
+}
+
 const Object &room() {
 	static const Object o{ .name = "the bench's room",
 		.keys = {
 			K("celsius", NUMBER).req().u("C").d("its temperature"),
 			K("kpa", NUMBER).in(1, 1000).u("kPa").d("(Stage 101) its pressure, fixed (one atmosphere unless given)"),
 			K("air_mol", NUMBER).u("mol").d("its air"),
-			K("co2_ppm", NUMBER).in(0, 100000).u("ppm").d("(Stage 65) its carbon dioxide, a share of its air by moles (0: none)"),
+			K("co2_ppm", NUMBER).in(0, 500000).u("ppm").d("(Stage 65) its carbon dioxide, a share of its air by moles (0: none)"),
 			K("humidity_pct", NUMBER).in(0, 100).u("%").d("(Stage 256) its air's water vapour, % of water's saturation at its temperature (45 unless given; 0: dry)"),
 			K("air", OBJECT).of_(room_air()).d("(Stage 1280) what its air already holds, a gas's mol each"),
 			K("air_changes_per_h", NUMBER).in(0, 12).u("1/h").d("(Stage 1280, GAME_SPEC §13.25) its vent: the times its whole air is changed an hour (OSHA's 4 to 12; 0 seals the room; six unless given)"),
@@ -394,6 +412,11 @@ const Object &room() {
 // (Stage 231: a seed per student or per group, and its names, retired)
 const Object &limits() {
 	static const Object withheld{ .name = "instruments withheld", .free = BOOL, .doc = "a quantity's name (ph, us_cm, celsius, ...): false, none of it shown or noted" };
+	static const Object secret{ .name = "a secret rule",
+		.keys = {
+			K("items", ARRAY).el(STRING).d("(Stage 1402) the vessels it covers, by id; none named: all"),
+			K("hides", ARRAY).el(STRING).words({ "contents", "mass", "volume", "ph", "pressure", "conductivity" }).d("(Stage 1402) what each keeps from its details; none named: contents, volume, ph, pressure and conductivity (Stage 1424)"),
+		} };
 	static const Object o{ .name = "a file's limits",
 		.keys = {
 			K("debug", BOOL).d("false: no debug panel, no export from it"),
@@ -404,7 +427,7 @@ const Object &limits() {
 			K("report_truth", STRING).words({ "after_check", "never" }).d("a checked report's truth shown, or never"),
 			K("speed_most", NUMBER).in(1e-6, 1e6).u("x").d("the clock no faster"),
 			K("supplies", ARRAY).el(STRING).d("the cabinet only these, by id"),
-			K("secret", BOOL).d("(Stage 1170) true: a vessel tells its label and what an eye sees, not what it holds, until the goals are met; no debug panel meanwhile"),
+			K("secret", BOOL | OBJECT | ARRAY).of_(secret).el(OBJECT).d("(Stage 1170) true: a vessel tells its label and what an eye sees, not what it holds, until the goals are met; no debug panel meanwhile. (Stage 1402) Or a rule, or a list of rules: what each covers and keeps"),
 		},
 		.doc = "the strictest of a bench's, its tutorial's and its entry's holds while they are open" };
 	return o;
@@ -422,12 +445,15 @@ const Object &bench() {
 			K("hood", OBJECT | NUL).of_(hood()).d("(Stage 1329, §13.25) its fume hood over some of its squares; null for none"),
 			K("items", ARRAY).req().el(OBJECT).of_(item()).d("its equipment; one with no square is a supply"),
 			K("goals", ARRAY).el(OBJECT).of_(goal()).d("(§13.5) the game's goals"),
+			K("spoils", ARRAY).el(OBJECT).of_(spoil()).d("(Stage 1209, §13.5) the mistakes that spoil the bench, each with its hint"),
 			K("setup", ARRAY).el(OBJECT).of_(command()).d("(Stage 79) commands run once it is set out"),
 			K("limits", OBJECT).of_(limits()).d("(Stage 214) what it keeps from view while it is open"),
 			K("knobs", OBJECT).of_(knob_settings()).d("(Stage 269, §13.19) its knobs: each phenomenon on, or off as its ideal limit"),
 			K("areas", ARRAY).el(OBJECT).of_(area()).d("(Stage 360, §13.19) its areas: knobs over the bench's for what stands in each; the later over one it overlaps"),
 			K("laws", OBJECT).of_(law_settings()).d("(Stage 386, §7) its reactions' laws where it sets them, over its tables' and K1's"),
 			K("shadow", OBJECT).of_(shadow_made()).d("(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run"),
+			K("model", OBJECT).of_(model_named()).d("(Stage 1225, §4.1) the model it was made with, as the editor writes it (none: the official model, any version); on another it is warned of, and opens"),
+			K("tools", ARRAY).el(STRING).words({ "calculator" }).d("(Stage 1391, §13.32) the study aids it offers (none said: the calculator everywhere but in a puzzle)"),
 		},
 		.doc = "chem-bench/2 (GAME_SPEC §13): the room, the items and what they hold" };
 	return o;
@@ -714,9 +740,12 @@ const Object &command() {
 		} };
 	static const Object fill_to{ .name = "fill",
 		.keys = {
-			K("item", STRING).req().d("(Stage 52) a vessel with a mark"),
-			K("from", STRING).req().d("the vessel it is filled from"),
+			K("item", STRING).d("(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`)"),
+			K("from", STRING).d("the vessel it is filled from"),
 			K("at_mm", NUMBER).u("mm").d("(Stage 474) where its tip stands, over the vessel's inside floor: drawn from there by height"),
+			K("tap", STRING).d("(Stage 1378) a water tap: the vessel under its spout filled from it to `to_ml`, the tap shut as it is reached"),
+			K("to_ml", NUMBER).u("mL").d("(Stage 1378) the volume the vessel under the tap is filled to"),
+			K("rate", NUMBER).d("(Stage 1378) how far the tap opens at most, a share of full (1, 100 mL a second)"),
 		} };
 	static const Object under{ .name = "under",
 		.keys = {
@@ -1163,6 +1192,7 @@ const Object &check_() {
 			K("text", STRING).req().d("what the player reads (a fail's: what went wrong)"),
 			K("when", OBJECT).req().of_(condition()).d("what holds"),
 			K("wait", BOOL).d("it waits on the lab, not on a gesture"),
+			K("kept", BOOL).d("it must hold to the end: lost once its step has passed, that step is followed again (Stage 1339)"),
 		} };
 	return o;
 }
@@ -1288,6 +1318,7 @@ const Object &experiments() {
 			K("section", STRING).d("(Stage 1174) a puzzle's section, by its id"),
 			K("hints", ARRAY).el(STRING).d("(Stage 1174) a puzzle's hints, asked for one at a time (session Puzzle's help layer)"),
 			K("explain", STRING).d("(Stage 1174) a puzzle's optional walk-through of its solution"),
+			K("number", INTEGER).d("(Stage 1365) a puzzle's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md, shown before its title"),
 		} };
 	static const Object section{ .name = "a section of the puzzles",
 		.keys = {
@@ -1302,6 +1333,7 @@ const Object &experiments() {
 			K("note", STRING).d(NOTE),
 			K("sections", ARRAY).el(OBJECT).of_(section).d("(Stage 1174) the puzzles' sections, in the journey's order"),
 			K("experiments", ARRAY).req().el(OBJECT).of_(entry).d("the experiments, in the list's order"),
+			K("models", ARRAY).el(STRING).d("(Stage 1207) the models installed beside the official, each its chem-model/1 manifest's path"),
 		},
 		.doc = "chem-experiments/1 (GAME_SPEC §13.7)" };
 	return o;
@@ -1438,7 +1470,7 @@ const Object &times() {
 const Object &smooth() {
 	static const Object cause{ .name = "a cause excluded",
 		.keys = {
-			K("id", STRING).req().words({ "room_lights", "displays" }).d("the cause, as the game knows it (lab::smooth_known_causes)"),
+			K("id", STRING).req().words({ "room_lights", "displays", "indicator_lamps" }).d("the cause, as the game knows it (lab::smooth_known_causes)"),
 			K("what", STRING).req().d("what it is"),
 			K("why", STRING).req().d("why what it changes may change at once"),
 		} };
@@ -1540,6 +1572,18 @@ const Object &session() {
 	return o;
 }
 
+// (Stage 1225, GAME_SPEC §4.1 "A model"; MODELS.md §6) the model a journal's labs are on, or a level was made with
+const Object &model_named() {
+	static const Object o{ .name = "a model",
+		.keys = {
+			K("id", STRING).req().d("its id (\"official\", \"dev\")"),
+			K("version", STRING).req().d("its version: a date and a counter (\"2026.12.24.1\")"),
+			K("hash", STRING).d("its identity: the SHA-256 of its files (none: any of that version)"),
+		},
+		.doc = "(Stage 1225) a model by its id, version and identity" };
+	return o;
+}
+
 // (Stage 186, GAME_SPEC §13.9) the lab journal: its header, then a record a line (lab/journal.hpp)
 const Object &journal() {
 	static const Object o{ .name = "a journal's header",
@@ -1550,6 +1594,8 @@ const Object &journal() {
 			K("host", STRING).req().d("what recorded it: a host, chem_tool, a test"),
 			K("arch", STRING).req().d("the machine's architecture"),
 			K("player", STRING).d("(Stage 238) the player's name, as the settings give it (none: anonymous)"),
+			K("engine", STRING).d("(Stage 1225) the engine that ran its labs, MAJOR.MINOR (none: an older journal, any)"),
+			K("model", OBJECT).of_(model_named()).d("(Stage 1225) the model its labs are on (none: an older journal, the official model, any version)"),
 		},
 		.doc = "chem-journal/1 (Stage 186): everything done to a lab, a record a line after this header" };
 	return o;

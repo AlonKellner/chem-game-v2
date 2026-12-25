@@ -1,5 +1,6 @@
-// A drop falling from a tip is seen (Stage 1087, GAME_SPEC §11 A falling drop seen): a mask over the burette's tip's air
-// and the beaker, from the tip to the surface, gone in the very frame the liquid takes it.
+// A drop falling from a tip is seen (Stage 1087, GAME_SPEC §11 A falling drop seen): from the tip to the surface, gone in
+// the very frame the liquid takes it. (Stage 1190: the pass's own body, the one that hung, drawn long by its frame's
+// fall; no mask laid over the pass.)
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
@@ -189,12 +190,23 @@ Fallen drip(lab::Ui &ui, const std::string &shots) {
 		const Box tip = box(scene, "burette");
 		const float column = tip.x + 0.5f * tip.w, from = tip.y + tip.h, to = surface_row(scene, "beaker");
 		REQUIRE(to > from);
-		const std::vector<Mask> now = masks(ui.draw(), column, from + 1.0f, to + 2.0f);
+		// (Stage 1190) nothing laid over the pass; each drop the screen places is a body of the pass, its liquid's own
+		CHECK(masks(ui.draw(), column, from + 1.0f, to + 2.0f).empty());
+		std::vector<Mask> now;
+		for (const lab::FallingDrop &d : ui.falling_drops()) {
+			if (d.id.rfind("burette~drop", 0) != 0) {
+				continue;
+			}
+			CHECK(lab::optics_body(scene, d.id) >= 0);
+			Mask m;
+			m.rgba = d.lens ? 0xffffffffu : d.rgba;
+			m.left = std::min(d.x, d.tail_x) - d.r, m.right = std::max(d.x, d.tail_x) + d.r;
+			m.top = std::min(d.y, d.tail_y) - d.r, m.bottom = std::max(d.y, d.tail_y) + d.r;
+			now.push_back(m);
+		}
 		const double holds = liquid_ml(ui, "beaker");
 		const bool grew = holds > held + 0.01;
 		held = holds;
-		// (no shape of the pass moves through the air: the fall is a mask)
-		CHECK(lab::optics_body(scene, "burette~drop1") < 0);
 		if (grew) {
 			// (it is gone in the frame the liquid takes it, and was on the surface's edge the frame before)
 			++out.landings;
@@ -249,7 +261,7 @@ TEST_CASE("falling drop: person-paced, a burette's drops of water into a beaker 
 	CHECK(out.tinted == 0);
 }
 
-TEST_CASE("falling drop: a copper sulfate solution's drop is a blue mask, its liquid's absorbance, not a lens (Stage 1087)") {
+TEST_CASE("falling drop: a copper sulfate solution's drop is blue, its liquid's absorbance, not clear (Stage 1087)") {
 	auto ui = bench(R"({"water": {"g": 30}, "copper_sulfate_aq": {"mol": 0.015}})");
 	const Fallen out = drip(*ui, "copper_sulfate");
 	MESSAGE("landed " << out.landings << ", seen " << out.seen_frames << " frames, colour " << std::hex << out.colour);

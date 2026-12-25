@@ -3,6 +3,7 @@
 #include "lab/lab.hpp"
 #include "lab/a11y.hpp"
 #include "lab/conditions.hpp"
+#include "lab/glassware.hpp"
 #include "lab/hand.hpp"
 #include "lab/text_player.hpp"
 #include "lab/ui.hpp"
@@ -205,7 +206,7 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	click("menu:experiments");
 	REQUIRE(p.drawn("puzzles (" + n + ")"));
 	click("menu:puzzles");
-	CHECK(p.drawn("Puzzles: 0 of " + n + " solved; next: Three liquids, three cups"));
+	CHECK(p.drawn("Puzzles: 0 of " + n + " solved; next: 1. Three liquids, three cups")); // (Stage 1365: its number)
 	CHECK(p.drawn("introduction"));
 	CHECK(p.drawn("Pour it all, or a little at a time")); // its section's title
 	click("experiment:pour_apart");
@@ -243,7 +244,7 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	CHECK(all_met(p.ui->lab()));
 	CHECK(p.ui->puzzle_list()[0].solved);
 	click("menu:experiments"); // the list, on the puzzles' (a puzzle is shown)
-	CHECK(p.drawn("Puzzles: 1 of " + n + " solved; next: One cup short"));
+	CHECK(p.drawn("Puzzles: 1 of " + n + " solved; next: 2. One cup short")); // (Stage 1365: its number)
 	CHECK(p.drawn("solved"));
 	CHECK(p.drawn("next"));
 	float x = 0, y = 0;
@@ -356,6 +357,94 @@ TEST_CASE("puzzles: a beaker pressed and carried at a person's pace, held down, 
 	}
 }
 
+TEST_CASE("puzzles: the oil poured off the water by a hand pointed near the line between them on the pour bar, held there: the bar's target is the line, and the oil goes over with no water (Stage 1232)") {
+	// (the user, 2026-12-24: "the hand gestures should be good enough to point the hand at the layer between the layers
+	// and the pouring logic should round it automatically, so pouring exactly to the line should be trivial")
+	for (const float aim : { -14.0f, 0.0f, 14.0f }) { // (px off the line on the bar: under it in the water, on it, over it in the oil)
+		CAPTURE(aim);
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/pour_apart.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		const auto frames = [&](int n) {
+			for (int k = 0; k < n; ++k) {
+				ui->frame(lab::hand::FRAME_S);
+			}
+		};
+		frames(10);
+		lab::hand::Point at{ 960.0f, 1000.0f };
+		uint32_t nth = 0;
+		bool down = false;
+		const auto go = [&](float x, float y) {
+			for (const lab::hand::Point &p : lab::hand::reach(at, { x, y }, { 24.0f, 0.0, nth++ })) {
+				ui->pointer(p.x, p.y, down);
+				frames(1);
+				at = p;
+			}
+		};
+		const auto press = [&](bool d) {
+			down = d;
+			ui->pointer(at.x, at.y, down);
+			frames(6);
+		};
+		const auto g = [&](const char *id, const char *species) {
+			const lab::LabView view = ui->lab().view(); // (held: an item of it is read)
+			const lab::ItemView *v = lab::item_of(view, id);
+			REQUIRE(v != nullptr);
+			double sum = 0.0;
+			for (const lab::SubstanceView &s : v->contents) {
+				sum += s.species == species ? s.g : 0.0;
+			}
+			return sum;
+		};
+		float lx = 0.0f, ly = 0.0f, cx = 0.0f, cy = 0.0f;
+		REQUIRE(ui->locate("item:layers", lx, ly));
+		REQUIRE(ui->locate("item:cup_c", cx, cy));
+		const double oil = g("layers", "cyclohexane"), water = g("layers", "water");
+		{
+			std::string held;
+			const lab::LabView view = ui->lab().view();
+			for (const lab::SubstanceView &c : lab::item_of(view, "layers")->contents) {
+				held += " " + c.species + " " + std::to_string(c.g) + " g";
+			}
+			REQUIRE_MESSAGE(oil > 20.0, "the layers' beaker holds" << held);
+		}
+		go(lx, ly);
+		press(true); // a click: picked up
+		press(false);
+		go(cx, cy); // carried over cup C
+		press(true); // held: the pour bar
+		float bx = 0.0f, by = 0.0f;
+		REQUIRE(ui->locate("pourbar", bx, by));
+		const float foot = by + 150.0f;
+		// the line on the bar: what is left with the oil gone, the water (by the bar's scale: the 250 mL beaker's capacity to
+		// its brim, 300 px)
+		const lab::glass::Vessel *glass = lab::glass::find("beaker", 250);
+		REQUIRE(glass != nullptr);
+		const lab::LabView held = ui->lab().view();
+		const lab::ItemView *v = lab::item_of(held, "layers");
+		REQUIRE(v != nullptr);
+		REQUIRE(v->layers.size() == 2);
+		const double under = v->held_ml() - v->layers[0].solution_ml() - v->layers[0].solid_ml;
+		const float line = foot - static_cast<float>(under / glass->capacity() * 300.0);
+		go(at.x, line - aim);
+		for (int k = 0; k < 60 * 30 && g("cup_c", "cyclohexane") < oil - 1e-6; ++k) { // (held still, up to half a minute)
+			ui->pointer(at.x, at.y, true);
+			frames(1);
+			if (k == 30) {
+				float tx = 0.0f, ty = 0.0f;
+				REQUIRE(ui->locate("pourbar:target", tx, ty));
+				CHECK(std::fabs(ty - line) <= 1.5f); // (the target on the line, not where the hand is)
+			}
+		}
+		frames(120);
+		press(false);
+		frames(120);
+		INFO("oil " << oil << " g, water " << water << " g; in cup C: oil " << g("cup_c", "cyclohexane") << " g, water " << g("cup_c", "water") << " g");
+		CHECK(g("cup_c", "cyclohexane") >= 20.0); // (the puzzle's goal: oil in C, 20 g or more, water 0.5 g or less)
+		CHECK(g("cup_c", "water") <= 0.5);
+	}
+}
+
 // (Stage 1242) puzzle 22, one burner and a little water: the walkthrough's two ways, as R11 ran them (q1.py d). Its cups
 // are clamped (Stage 1199): the water goes to the salt and the fire to the saltpetre, not the other way round
 TEST_CASE("puzzles: 22, one burner and a little water: the water to the salt and the fire to the saltpetre solves it; the other way round leaves both rests (Stage 1242)") {
@@ -366,6 +455,7 @@ TEST_CASE("puzzles: 22, one burner and a little water: the water to the salt and
 		must(*l, pour("water", right ? "salt" : "saltpetre"));
 		must(*l, nlohmann::json{ { "do", "wait" }, { "seconds", 900 } });
 		const char *hot = right ? "saltpetre" : "salt";
+		must(*l, nlohmann::json{ { "do", "unheat" }, { "burner", "burner" } }); // (Stage 1471: it starts under the salt cup)
 		must(*l, nlohmann::json{ { "do", "heat" }, { "burner", "burner" }, { "vessel", hot } });
 		must(*l, nlohmann::json{ { "do", "valve" }, { "burner", "burner" }, { "to", 0.2 } });
 		must(*l, nlohmann::json{ { "do", "wait_until" }, { "item", hot }, { "above_c", right ? 60 : 80 }, { "timeout", 2000 } });

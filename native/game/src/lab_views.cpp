@@ -277,6 +277,12 @@ std::optional<double> Lab::Impl::ph_in_water(const Item &item, const CellState &
 }
 
 auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit) const -> ItemView {
+	struct Restore {
+		bool &flag;
+		bool was;
+		~Restore() { flag = was; }
+	} restore{ unlit, unlit };
+	unlit = !lit;
 	const Impl &m = *this;
 	const SpeciesTable &table = m.table();
 	static const char PHASE[] = { 's', 'l', 'g', 'a' };
@@ -666,6 +672,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.oven = item.oven;
 	if (item.kind == Kind::Burner) {
 		v.vessel_w = m.vessel_w(item); // (Stage 319)
+		if (item.stands_in >= 0 && item.place == Place::In) { // (Stage 783) a burner stood in a vessel
+			v.stands_in = m.items[static_cast<size_t>(item.stands_in)].id;
+		}
 	}
 	if (!item.rings.empty()) {
 		const std::array<double, 3> outside = m.outside_air(item); // (Stage 380)
@@ -967,6 +976,20 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			v.label = item.label;
 			v.second_label = item.second_label; // (Stage 1170)
 			v.labels = item.labels; // (Stage 1245)
+			for (const StartedSubstance &s : item.started) { // (Stage 1292)
+				const SpeciesId id = table.find(s.species);
+				if (!table.has(id)) {
+					continue;
+				}
+				const SpeciesDef &def = table.species(id);
+				SubstanceView row;
+				row.species = s.species;
+				row.formula = chem::written(def.formula);
+				row.phase = PHASE[static_cast<int>(def.phase)];
+				row.mol = s.mol;
+				row.g = s.mol * static_cast<double>(table.molar_mass_ug(id)) * 1e-6;
+				v.started.push_back(std::move(row));
+			}
 			using knobs::Knob;
 			const instruments::Meter t = instruments::thermometer(), ph = instruments::ph_meter();
 			const bool lags = m.knob_on(item, Knob::ReadingLag);
@@ -1135,6 +1158,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	} else {
 		v.celsius = m.world().meta(item.cell).reservoir_temperature - 273.15;
 	}
+	if (shaped && item.kind == Kind::Vessel) {
+		m.going_into(item, v); // (Stage 701)
+	}
 	if (shaped && holds_matter(item)) { // (Stage 1165, GAME_SPEC §13.24) what turned in it over the last lab second: the screen's view
 		signs_into(item, v);
 		const std::string rs1 = check_RS1(v); // (§18 RS1)
@@ -1175,6 +1201,7 @@ auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) co
 	f.bulk_c = kelvin - 273.15;
 	f.pressure_pa = pressure_pa(item);
 	f.water_activity = activity(table(), cell, builtin::water, &world().meta(on_floor));
+	f.water_kg = static_cast<double>(cell.amount[static_cast<size_t>(builtin::water.index)]) * chem::MOL_PER_QUANTUM * static_cast<double>(table().molar_mass_ug(builtin::water)) * 1e-9; // (Stage 1192)
 	if (layers) { // (Stage 1077) its layers from the floor up: each one's top, at the volume under it, and its temperature
 		std::vector<CellId> up = layers_of(item);
 		std::reverse(up.begin(), up.end());
@@ -1185,7 +1212,7 @@ auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) co
 			const Fill own = fill_of(table(), world().snapshot_cell(c), at, &world().meta(c));
 			if (own.defined && own.condensed > 0.0) {
 				under_m3 += own.condensed;
-				f.layers.push_back({ std::max(g->level(under_m3 * 1e6) - g->floor, 0.0) * 1e-2, at - 273.15 });
+				f.layers.push_back({ std::max(g->level(under_m3 * 1e6) - g->floor, 0.0) * 1e-2, at - 273.15, activity(table(), world().snapshot_cell(c), builtin::water, &world().meta(c)) });
 			}
 		}
 	}
@@ -1315,7 +1342,9 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 	v.bubble_extinction = b.extinction_floor * 0.01; // a cm
 	v.bubble_exponent = b.exponent;
 	v.gas_extinction = b.gas_extinction * 0.01;
-	v.bubbles_end_cm = b.end_m * 100.0;
+	// (Stage 1357) where they end: at the surface, the surface its vapour swells it to (Stage 768), as the sound hears them
+	// burst there; the column's own depth (b.end_m's) stopped the picture's short of it by the swell
+	v.bubbles_end_cm = b.surface && b.boiling ? std::max(v.depth_cm, b.end_m * 100.0) : b.end_m * 100.0;
 	// (Stage 233) each bubble's size, rise and number, for the picture
 	v.bubble_number = b.number_floor * 1e-6;
 	v.bubble_radius_cm = b.diameter_m * 50.0;
@@ -1387,6 +1416,11 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 	}
 	cloud::Source &src = v.cloud;
 	src.table = &table(); // (Stage 478)
+	// (Stage 813) its gas at its mouth's height, by its layer (§6 Gas layers): what the plumes' reader sends
+	std::vector<double> at_mouth;
+	if (!world().gas_at(x.cell, in, world().meta(x.cell).gas_mouth, at_mouth)) {
+		at_mouth.clear();
+	}
 	src.mouth_m = 0.01 * g->mouth();
 	if (x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind == Kind::Stopper && items[static_cast<size_t>(x.holds)].bore_mm > 0.0) {
 		src.mouth_m = 0.5e-3 * items[static_cast<size_t>(x.holds)].bore_mm; // (through its stopper's bore)
@@ -1468,16 +1502,16 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 		}
 		const double xa = static_cast<double>(in.amount[s]) * MOL_PER_QUANTUM / na, xb = static_cast<double>(out.amount[s]) * MOL_PER_QUANTUM / nb;
 		const double diffusion = e.exchange > 0.0 ? chem::gas_diffusion(t, id, mean_k) : 0.0;
-		const double mol_s = ((diffusion > 0.0 ? diffusion * c * e.exchange : 0.0) + c_q * e.convection) * (xa - xb) + settled * xa;
+		const double mol_s = ((diffusion > 0.0 ? diffusion * c * e.exchange : 0.0) + c_q * e.convection_of(id)) * (xa - xb) + settled * xa; // (Stage 721)
 		if (!(mol_s > 0.0)) {
 			continue;
 		}
 		const double mass = static_cast<double>(t.molar_mass_ug(id)) * 1e-9;
 		// (Stage 382) its heat and lightness by diffusion and settling; the buoyant exchange's are its whole gas's, below
-		const double own = std::max(mol_s - c_q * e.convection * (xa - xb), 0.0);
+		const double own = std::max(mol_s - c_q * e.convection_of(id) * (xa - xb), 0.0);
 		src.sensible_w += own * d.cp * (tin - tout);
 		src.light_kg_s += own * (air_molar - mass);
-		src.gases.push_back(cloud::Source::Gas{ id.index, mol_s, xa, xb });
+		src.gases.push_back(cloud::Source::Gas{ id.index, mol_s, xa, xb, at_mouth.size() > s ? at_mouth[s] : xa });
 		// a liquid's vapour: the table's liquid of the same atoms
 		if (const SpeciesId l = t.liquid_of(id); t.has(l) && !frozen_on_the_line(t, t.species(l), std::max(tin, tout))) {
 			const chem::SpeciesDef &liquid = t.species(l);

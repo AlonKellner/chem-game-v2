@@ -97,6 +97,7 @@ int SmoothScreen::keep() {
 			base->lab = playing_.lab().copy();
 			base->screen = playing_.screen_work();
 			base->debt = playing_.frame_debt();
+			base->booknotes = playing_.booknotes_open();
 			base->x = x_;
 			base->y = y_;
 			base->mods = mods_;
@@ -185,6 +186,7 @@ bool SmoothScreen::place(const Place &to) {
 			at_ = Place{};
 			return false;
 		}
+		again_->set_booknotes_open(base.booknotes); // (Stage 783: before its pointer, which keeps a panel open only if it is)
 		adown_ = false;
 		amods_ = base.mods;
 		ax_ = base.x;
@@ -273,6 +275,15 @@ const OpticsScene &SmoothScreen::scene() {
 		return half->optics();
 	}
 	return now_->optics();
+}
+
+std::vector<std::string> SmoothScreen::things() {
+	Ui *half = now_->side_screen(half_);
+	std::vector<std::string> ids;
+	for (const ItemView &v : (half != nullptr ? *half : *now_).lab().view().items) {
+		ids.push_back(v.id);
+	}
+	return ids;
 }
 
 double SmoothScreen::lab_s() const {

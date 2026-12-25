@@ -1,0 +1,367 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 58 (Stage 1312; PUZZLE_WALKTHROUGHS.md, iteration 3): four salts, four bottles. 40 mL each of 1 M hydrochloric acid, nitric acid, caustic soda and caustic potash, enough for two cups each; four cups, labelled NaCl, KCl, NaNO3 and KNO3: each cup its metal's base and its other half's acid, 20 mL of each.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "hcl",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				3,
+				23
+			],
+			"label": "HCl",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.04
+				}
+			}
+		},
+		{
+			"id": "hno3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				7,
+				23
+			],
+			"label": "HNO3",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"nitric_acid_aq": {
+					"mol": 0.04
+				}
+			}
+		},
+		{
+			"id": "naoh",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				11,
+				23
+			],
+			"label": "NaOH",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.04
+				}
+			}
+		},
+		{
+			"id": "koh",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				15,
+				23
+			],
+			"label": "KOH",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"potassium_hydroxide_aq": {
+					"mol": 0.04
+				}
+			}
+		},
+		{
+			"id": "cup_nacl",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				22,
+				22
+			],
+			"label": "NaCl"
+		},
+		{
+			"id": "cup_kcl",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				27,
+				22
+			],
+			"label": "KCl"
+		},
+		{
+			"id": "cup_nano3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				32,
+				22
+			],
+			"label": "NaNO3"
+		},
+		{
+			"id": "cup_kno3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				37,
+				22
+			],
+			"label": "KNO3"
+		}
+	],
+	"goals": [
+		{
+			"id": "nacl",
+			"name": "NaCl: its salt, the acid and the base spent on each other",
+			"slot": 1,
+			"item": "cup_nacl",
+			"terms": [
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.019
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.019
+				},
+				{
+					"quantity": {
+						"what": "potassium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				},
+				{
+					"quantity": {
+						"what": "nitrate_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				},
+				{
+					"quantity": {
+						"what": "ph"
+					},
+					"compare": "at_least",
+					"value": 2
+				},
+				{
+					"quantity": {
+						"what": "ph"
+					},
+					"compare": "at_most",
+					"value": 12
+				}
+			]
+		},
+		{
+			"id": "kcl",
+			"name": "KCl: its salt, the acid and the base spent on each other",
+			"slot": 2,
+			"item": "cup_kcl",
+			"terms": [
+				{
+					"quantity": {
+						"what": "potassium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.019
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.019
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				},
+				{
+					"quantity": {
+						"what": "nitrate_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				},
+				{
+					"quantity": {
+						"what": "ph"
+					},
+					"compare": "at_least",
+					"value": 2
+				},
+				{
+					"quantity": {
+						"what": "ph"
+					},
+					"compare": "at_most",
+					"value": 12
+				}
+			]
+		},
+		{
+			"id": "nano3",
+			"name": "NaNO3: its salt, the acid and the base spent on each other",
+			"slot": 3,
+			"item": "cup_nano3",
+			"terms": [
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.019
+				},
+				{
+					"quantity": {
+						"what": "nitrate_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.019
+				},
+				{
+					"quantity": {
+						"what": "potassium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				},
+				{
+					"quantity": {
+						"what": "ph"
+					},
+					"compare": "at_least",
+					"value": 2
+				},
+				{
+					"quantity": {
+						"what": "ph"
+					},
+					"compare": "at_most",
+					"value": 12
+				}
+			]
+		},
+		{
+			"id": "kno3",
+			"name": "KNO3: its salt, the acid and the base spent on each other",
+			"slot": 4,
+			"item": "cup_kno3",
+			"terms": [
+				{
+					"quantity": {
+						"what": "potassium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.019
+				},
+				{
+					"quantity": {
+						"what": "nitrate_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.019
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				},
+				{
+					"quantity": {
+						"what": "ph"
+					},
+					"compare": "at_least",
+					"value": 2
+				},
+				{
+					"quantity": {
+						"what": "ph"
+					},
+					"compare": "at_most",
+					"value": 12
+				}
+			]
+		}
+	]
+}
