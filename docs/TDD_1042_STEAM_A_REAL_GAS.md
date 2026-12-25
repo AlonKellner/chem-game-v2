@@ -137,8 +137,9 @@ pressure) is wrong for a dilute vapour: steam in air at 20 C would take ln phi =
   - **The corpus** (`native/tests/data/corpus/settled.jsonl`): 1336 of its 1534 settlings leave another state (humid air's
     steam a real gas, its residual reaching every gas beside it); each line's outcome made again from the same cell, as
     Stages 539, 850 and 1135 did. Ten no longer move at all, their cells at rest as they stand: dropped. The solve's floors
-    on it: within two quanta of the settling 900 of 1364 (901 of 1360 before, 66.0 % against 66.3 %), and ammonia over
-    warm water takes 7 rounds from its settled state (6): both listed for the inbox.
+    on it hold as they were: within two quanta of the settling 902 of 1364 (the floor 901), at most 6 rounds from a
+    settled state. (With the tangent's heat capacity they had slipped, to 900 and
+    7.)
 
 ## Open
 
