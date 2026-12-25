@@ -165,6 +165,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1388.8 (2026-12-25, Stage 1355; a build tree at 37 % of its size)
+
+- `docs/TDD_1355_A_SMALLER_TREE.md`. Tooling only. The lab is linked from its objects, with no archive holding each a second time,
+  and a build keeps functions, files and lines for a debugger, not every variable (`DEBUG_INFO=full` keeps them). One tree: 2,318
+  to 868 MB.
+
 ## 0.1388.7 (2026-12-24, Stage 1167; a wet solid keeps its liquid when poured off)
 
 - `docs/TDD_1167_WET_SOLIDS.md`. What lies on a vessel's floor keeps the liquid of its pores when the rest is poured off:
