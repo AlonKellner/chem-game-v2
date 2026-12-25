@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1321; puzzle 76, three metals in one water)
-
-- Puzzle 76, three metals in one water: brown, blue and white handed in each alone, by too much caustic soda, acid
-  back, ammonia and strong caustic soda. Puzzle 67's acid cup holds enough to pass the white's thickest, so all of it
-  loses the white. `docs/TDD_1321_THREE_METALS.md`.
-
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
@@ -97,6 +91,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1330.10 (2026-12-25, Stage 1321; puzzle 76, three metals in one water)
+
+- Puzzle 76, three metals in one water: brown, blue and white handed in each alone, by too much caustic soda, acid
+  back, ammonia and strong caustic soda. Puzzle 67's acid cup holds enough to pass the white's thickest, so all of it
+  loses the white. `docs/TDD_1321_THREE_METALS.md`.
 
 ## 0.1330.9 (2026-12-25, Stage 1303; a supply asked for too much runs at its voltage)
 
