@@ -179,3 +179,56 @@ No digest moves: undo is the screen's, and no bench's play presses Ctrl+Z. A jou
 The user: "recommendations approved". So: undo winds the lab's clock back to before the action; undoing past a secret
 puzzle's solve hides its vessels again, the solve itself stays kept; the keys and the clock's menu only, no buttons on
 the top bar; the notebook and the report untouched by undo; 64 actions remembered.
+
+## Build status (2026-12-25 ~23:55 UTC)
+
+Built without a single local build or test run (the machine was overloaded): every changed C++ file passed a
+`-fsyntax-only` check with the tree's warnings as errors, except `native/hosts/godot/chem_lab.cpp` (unchecked). Nothing
+has run. The first real build and `make check LSF=test_undo.cpp`, `LSF=test_ui.cpp` (the trash case), then
+`LTC="*replay*"` and `LTC="*smooth*"` come first.
+
+**Done** (`native/game/src/ui_undo.cpp`, new):
+
+- The log (`Ui::Impl::UndoEntry`: a shared `Lab::copy`, speed, paused, the journal's procedure, the action's words and
+  items), 64 each way. A gesture is counted in `Ui::pointer` (a press) and `Ui::key` (every key but undo and redo);
+  `act()` copies the lab before the gesture's first command and keeps it only if the command ran; `act_beside` opens it
+  too. A reset (the top bar's button), pause/play, the speed slider, the speed keys and the debug panel's single step
+  open an entry before they change anything. A new entry drops the redo branch. Stage 188's rollbacks (`settle_fresh`,
+  the supply dropped onto equipment) drop the gesture's entry and give the redo branch back.
+- `begin` clears the log for every placing but a reset (so open, choose, author, a model, load); `set_screen_work` (both
+  resumes) clears it.
+- Undo/redo: a hand at work let go first (as `begin` does), the current lab copied onto the other stack, the entry's lab
+  placed by a copy (`lab.place(..., "undo"|"redo")`: the journal's `open` record with its save, the screen's notes kept as
+  for a rollback), `Journal::set_procedure`, speed and paused restored, the items chosen, the notice "Undone: the pour
+  of acid into cup a." / "Nothing to undo." in `message` (the tests read `Ui::message()`, and the debug panel's and the
+  infrared toggle's words go there too; Stage 34's "the trash is empty" did). A strict tutorial refuses (`not_now`).
+  `done` is never touched.
+- SM1: each vessel's eases (`flowing`, both faces) rebased by the ticks the lab went back, so `note_flows` does not start
+  them over; an item standing elsewhere glides from where it was drawn by a `Landing` (as an instrument moved does). The
+  fades of items in one lab only are not built.
+- Journal: schema words `undo` and `redo` (`schema_tables.cpp` and `data/schema/chem-journal-record.json`);
+  `Journal::set_procedure`.
+- Keys: `CG_KEY_REDO = 13` (`cg_ui_key` accepts it); the Godot host sends redo for Ctrl/Cmd+Shift+Z and Ctrl+Y (Shift
+  checked first); the key names `redo` (and `undo` in plays) in `text_player.cpp`, `hand_player.cpp`, `play.cpp`.
+- Stage 34's trash undo is gone into the log (`ui_input.cpp`); `test_ui.cpp`'s last check now undoes on to "Nothing to
+  undo." and the beaker where the bench began.
+- `SmoothScreen` copies the log into a screen it places (`Ui::undo_kept`, `set_undo_kept`; the labs shared, so a base is
+  cheap). `ScreenReplay` begun at a checkpoint places an undo or redo its log cannot reach from the journal's next
+  `open` record (`Ui::can_undo`, `Ui::undo_to`).
+- U1: `lab::check_u1` (`lab/ui.hpp`), its test and self-test in `test_undo.cpp`; GAME_SPEC §13.1 "Undo" and the §18 row;
+  CHANGELOG, ARCHITECTURE, R-UI-5 (half met).
+
+**Left:**
+
+- Run everything. Most likely to fail first: (1) whether a click that only chooses gives a command (it would open an
+  entry and an undo would seem to do nothing); (2) puzzle 1's pour by its panel: whether the carry onto the cup commands
+  something of its own (then the pour is one undo, the carry another: the tests still hold); (3) the replays' digests
+  (D2: a copy and its save's load go on the same); (4) the trash case's count of actions (under 64).
+- The memory budget is not measured (30 vessels, 64 actions, peak RSS); the deflated-save fallback is not built.
+- The fades over `RESTORE_S` for an item in only one of the two labs; the glide uses the put-down's ease, not a
+  minimum-jerk `RESTORE_S`.
+- The SM1 walk over test (a)'s play (on main after the land, by the rule).
+- The user's decision names "the clock's menu": there is no such menu on the screen today; the keys are the only way in
+  (no top-bar buttons, as decided). To ask if a menu entry is meant.
+- `undo_to` cannot know the clock's settings or the procedure of an entry made before a checkpoint: it keeps the
+  current ones.
