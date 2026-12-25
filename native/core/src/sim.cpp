@@ -6350,7 +6350,9 @@ void Simulation::guide_after() {
 				// 0.23 J/K, took the steam's condensing at 31 W, 0.13 J a step of 1/240 s against 0.1 J: held at the
 				// least for fifteen seconds, its readings within a resolution of themselves without it
 				// (docs/TDD_471_PINNED_AT_THE_LEAST.md)
-				const double pinned_share = foretold * std::fabs(guide_heat_[c]) / g.capacity / std::max({ HIDDEN, guide_limits_.pinned * drive, guide_limits_.hidden_joules / std::max(g.capacity, column_capacity[c]) });
+				// (Stage 838) a whole vessel's top, its gas alone, against its column's capacity as its hidden heat is: the
+				// steam its boil brings condensing in its gas held a boiling beaker's top to a quarter of its steps
+				const double pinned_share = foretold * std::fabs(guide_heat_[c]) / capacity / std::max({ HIDDEN, guide_limits_.pinned * drive, guide_limits_.hidden_joules / capacity });
 				const double least_step = static_cast<double>(STEP_TICKS) / 4.0 / TICKS_PER_SECOND;
 				if (pinned_share * least_step <= step_seconds_) {
 					note(pinned_share, -3);
