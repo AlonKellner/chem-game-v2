@@ -56,7 +56,7 @@ BUILD_ASAN := native/build-asan
 # (Stage 1355) DEBUG_INFO=full: a debugger's variables too (-g); without it functions, files and lines alone, a third of the bytes
 DEBUG_SET = -DCHEM_DEBUG_INFO=$(or $(DEBUG_INFO),lines)
 
-.PHONY: alarms ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool chemsim land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
+.PHONY: alarms ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool chemsim land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost glare-check prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -218,6 +218,7 @@ check_re_lab := ^lab|^capi
 check_hint = make remote-check $(if $(filter-out all,$(AREA)),AREA=$(AREA),)$(if $(TC), TC='$(TC)',)$(if $(LTC), LTC='$(LTC)',)$(if $(LSF), LSF='$(LSF)',)
 check: $(if $(TC),chem-tests,$(if $(LTC)$(LSF),lab-tests,core))
 ifneq ($(TC),)
+	@[ -z "$(LTC)$(LSF)" ] || { echo "!! TC= filters chem_tests, LTC= and LSF= lab_tests: run them as two checks (Stage 1453)" >&2; exit 2; }
 	@$(SLOT) --slots 2 --kind test --name "chem_tests -tc=$(TC)" --hint "$(check_hint)" --away "$(check_hint)" -- \
 		tools/doctest_run.sh $(BUILD_CORE)/chem_tests -tc="$(TC)" $(if $(filter 0,$(SKIP)),--no-skip,)
 else ifneq ($(LTC)$(LSF),)
@@ -226,7 +227,7 @@ else ifneq ($(LTC)$(LSF),)
 		tools/doctest_run.sh $(BUILD_CORE)/lab_tests $(if $(LTC),-tc="$(LTC)",) $(if $(LSF),-sf="*$(subst $(comma),$(comma)*,$(LSF))",) $(if $(filter 0,$(SKIP)),--no-skip,)
 else
 	@$(SLOT) --slots $(CTEST_JOBS) --kind test --name "check $(AREA)" --hint "$(check_hint)" -- \
-		$(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure -R '$(check_re_$(AREA))'
+		$(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure --no-tests=error -R '$(check_re_$(AREA))'
 endif
 
 # (Stage 210) the same on GitHub's runners instead of this machine (tools/remote.py; docs/WORKFLOW.md "Remote runs"):
@@ -833,7 +834,7 @@ ask-wait:
 status:
 	@python3 -I tools/status.py set --doing $(call text,DOING) --waiting $(call text,WAITING) --who $(call text,WHO)
 status-clear:
-	@python3 -I tools/status.py clear
+	@python3 -I tools/status.py clear --who $(call text,WHO)
 usage:
 	@python3 -I tools/usage.py $(if $(TOP),--top $(TOP)) $(if $(SINCE),--since $(SINCE))
 # (Stage 1009, docs/WORKFLOW.md "The target") landings per usage week, now: what every session maximises
@@ -898,13 +899,14 @@ pace-parts: core
 # work_most; macOS counts them, the same within 0.3 % under any load). pace-hold: every short experiment's held to its
 # ceiling, about a minute (ONLY='a b': those). pace-work: the ceilings written, a lower one as it is, a dearer one only
 # with WHY='Stage N: what it pays for (the user, DATE)' (kept beside it; the user's alone to accept) or OWED='since Stage N; NAME owes the fix' (the ceiling stays)
+# (Stage 1459) WHOLE=1: one in parts whose play is another than its record's, accepted dearer: its whole, then its parts
 .PHONY: pace-hold pace-work
 pace-hold: chem-tool
 	@$(SLOT) --slots $$(python3 -I tools/check_pace.py --slots-for $(JOBS) $(ONLY)) --kind test --name "pace-hold$(ONLY_KEY)" \
 		--hint "make pace-hold ONLY='hydrate fizz': some alone" -- python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
 pace-work: chem-tool
 	@$(SLOT) --slots $(JOBS) --kind test --name "pace-work$(ONLY_KEY)" --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
-		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))
+		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(filter 1,$(WHOLE)),--whole) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))
 times-check: core
 	@$(SLOT) --slots 1 --kind test --name times-check --hint "make remote CMD='make times-check' OS=linux" -- \
 		$(BUILD_CORE)/chem_tool verify --times-check data/times.json > $(BUILD_CORE)/times_check.txt 2>&1; c=$$?; \
@@ -963,6 +965,15 @@ play-ready: native
 	@echo "play-ready: built; make run opens the game"
 	@# (Stage 477) the branch's gate asked on its pushed tip (none runs on a push), beside the user's look
 	@python3 -I tools/commit_gate.py ask --no-wait || true
+
+# (Stage 1332) The eye's glare on the GPU held to the reference (data/plays/glare.json, LAB_GLARE_PROBE; tools/glare_check.py):
+# under a plain flame lit the picture the same with it and without it, beside sodium's flame at 1 % the GPU's veil within a
+# tenth of the reference's. Headless first (the play alone), then the GPU's window (never shown), time-limited.
+glare-check: native
+	mkdir -p build/glare
+	$(SNAP) sh -c 'perl -e "alarm 60; exec @ARGV" $(GODOT) --headless --path "$$GPU_PROJECT" -s tools/play.gd -- $(CURDIR)/data/plays/glare.json && \
+		LAB_GLARE_PROBE=20 LAB_SHOTS=$(CURDIR)/build/glare LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 600; exec @ARGV" $(GODOT) --disable-vsync --path "$$GPU_PROJECT" -s tools/play.gd -- $(CURDIR)/data/plays/glare.json' 2>&1 | tee build/glare/run.log
+	python3 -I tools/glare_check.py build/glare/run.log
 
 # The optical pass's cost on the GPU (Stage 33): a play (data/plays/cost.json: settled, a vessel carried, poured
 # by hand, stirred), each mark's frames timed, then frames where every pixel's history starts again. Headless

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <optional>
 #include <set>
@@ -27,6 +28,29 @@ struct Limits {
 	// (Stage 1170, R-LESSON-2) true: a vessel tells its label and what an eye sees, not what it holds, until the bench's
 	// goals are met
 	bool secret = false;
+	// (Stage 1402) a secret bench's own choice, from its data: rules, each the vessels it covers (none named: all) and what
+	// they keep from their details: "contents" (what it holds, its spectrum, where its numbers come from), "mass" (its
+	// contents' weight), "volume" (how much room its solids and liquids take), "ph", "pressure", "conductivity" (none named:
+	// secret_default()). A vessel keeps what any rule covering it keeps; anything else is told. No rules: one of all.
+	struct SecretRule {
+		std::vector<std::string> items;
+		std::set<std::string> hides;
+		bool covers(const std::string &item) const { return items.empty() || std::find(items.begin(), items.end(), item) != items.end(); }
+		bool operator==(const SecretRule &) const = default;
+	};
+	std::vector<SecretRule> secret_rules;
+	static const std::set<std::string> &secret_words();
+	static const std::set<std::string> &secret_default();
+	// whether the vessel `item` keeps `what` from its details
+	bool hides(const std::string &item, const std::string &what) const {
+		if (!secret) {
+			return false;
+		}
+		if (secret_rules.empty()) {
+			return secret_default().count(what) > 0;
+		}
+		return std::any_of(secret_rules.begin(), secret_rules.end(), [&](const SecretRule &r) { return r.covers(item) && (r.hides.empty() ? secret_default() : r.hides).count(what) > 0; });
+	}
 
 	bool operator==(const Limits &) const = default;
 	bool none() const { return *this == Limits{}; }

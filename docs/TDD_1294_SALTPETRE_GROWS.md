@@ -36,7 +36,7 @@ about 4 mg a minute, and stirring bred nothing. The fix is KNO₃'s own measured
 | measured: growth at 30 C | the surface step at 0.5, 1, 2, 4 % over the model's saturation, σ taken literally, within 10 % of G/2 ρ/M | 1.016, 1.010, 0.999, 0.977 |
 | 15 C and 0 C (Rolfs's check) | a face at 1 % and 15 °C inside 50–150 nm/s (Rolfs: 70–120); sets nothing | 75.6 nm/s; 46.4 at 0 °C |
 | seeds settle | 1 % over, 0.5 g of seeds: to 5 % of the excess in 10 min, never under saturation, invariants clean | S_a − 1 0.0081 → 0.0033 (1 min) → 1.8e-5 (10 min) |
-| grain of 0.2 mm | the series join against the exact join of an order 1.32, reported with no limit (below) | at rest 0.26 of G (exact 0.23, 11 %); 0.3 W/kg 0.77 (0.73, 6 %) |
+| grain of 0.2 mm | the series join against the exact join of an order 1.32, within 15 %, the user's (Stage 1418, below) | at rest 0.26 of G (exact 0.23, 11 %); 0.3 W/kg 0.77 (0.73, 6 %) |
 | breeding | the row to Miller and Rawlings' law through its declared numbers, within 10 % (not an independent measurement) | 1218 against 1215 at 1 %; 4140 against 4172 at 2 % |
 
 The engine's S_a − 1 at Miller and Rawlings' literal σ is 0.810 σ (the activity coefficients), taken from the engine
@@ -81,4 +81,4 @@ KNO₃ has its own nucleation (Puzzle told).
 
 The grain join is reported, with no limit: a 15 % was first chosen after its first run read 11 % and 6 % (it first
 held 50 %), and a limit set after its numbers is the user's word (the inbox on q1428, option b). The series join cannot
-exceed the surface step (checked); the user's answer sets its limit in a later stage.
+exceed the surface step (checked). The user approved 15 % (q1428, 2026-12-25): Stage 1418 holds it there.
