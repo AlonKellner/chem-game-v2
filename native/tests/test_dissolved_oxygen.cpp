@@ -96,3 +96,37 @@ TEST_CASE("steps: oxygen going into water never sets the step's length, its gas 
 		CHECK((sim.changed().species == dissolved.index) == carbonic);
 	}
 }
+
+TEST_CASE("steps: a dissolved gas is held as closely as the ions it makes count: carbon dioxide at 1 % a step in water, at 2 % in an acid (Stage 1476)") {
+	using namespace builtin;
+	bool ok = false;
+	double share[2] = {}, moved[2] = {};
+	for (const bool acid : { false, true }) {
+		World::Builder b(builtin_species());
+		const CellId room = b.add_cell("room");
+		const CellId flask = b.add_rigid_cell("flask", 1e-3);
+		b.set_amount(room, nitrogen, amount_from_mol(40.0, ok));
+		b.set_amount(flask, water, amount_from_mol(0.5 / 0.018015, ok));
+		b.set_amount(flask, nitrogen, amount_from_mol(0.016, ok));
+		b.set_amount(flask, carbon_dioxide, amount_from_mol(0.0043, ok));
+		b.set_amount(flask, carbon_dioxide_aq, amount_from_mol(0.0017, ok)); // some of what the water will hold
+		if (acid) { // 0.1 mol/kg
+			b.set_amount(flask, hydrogen_ion, amount_from_mol(0.05, ok));
+			b.set_amount(flask, chloride_ion, amount_from_mol(0.05, ok));
+		}
+		b.set_temperature(room, 298.15).set_temperature(flask, 298.15);
+		std::string why;
+		auto world = b.build(&why);
+		REQUIRE_MESSAGE(world, why);
+		Simulation sim(*world, std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+		sim.set_guiding(true);
+		sim.step();
+		REQUIRE(sim.changed().species == carbon_dioxide_aq.index); // it, and no other, would hold the step
+		const double is = sim.world().amount(flask, carbon_dioxide_aq).mol();
+		moved[acid] = std::fabs(is - 0.0017) / std::max(is, 0.0017);
+		share[acid] = sim.changed().share;
+	}
+	REQUIRE(moved[0] > 0.0);
+	CHECK(share[0] == doctest::Approx(moved[0] / 0.01).epsilon(1e-6));
+	CHECK(share[1] == doctest::Approx(moved[1] / 0.02).epsilon(1e-6));
+}

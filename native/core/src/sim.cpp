@@ -5698,6 +5698,10 @@ void Simulation::guide_before() {
 		// of each side's is not there, it cannot run (rusting, where there is no iron)
 		guide_follows_.assign(guide_dissolved_gas_.size(), -1);
 		guide_needs_.assign(guide_dissolved_gas_.size(), {});
+		guide_ions_.assign(guide_dissolved_gas_.size(), {});
+		guide_reads_.assign(guide_dissolved_gas_.size(), {});
+		guide_acid_ = species_table.find("hydrogen_ion").index;
+		guide_base_ = species_table.find("hydroxide_ion").index;
 		for (const std::vector<Reaction> *all : { &reactions_, &equilibria_ }) {
 			for (const Reaction &r : *all) {
 				for (size_t k = 0; k < r.terms().size(); ++k) {
@@ -5709,12 +5713,25 @@ void Simulation::guide_before() {
 						guide_follows_[s] = r.terms()[1 - k].species.index; // (its own exchange)
 						continue;
 					}
+					std::vector<int32_t> ions; // (Stage 1476) those it makes: on the side it is not on
+					for (const Term &term : r.terms()) {
+						if ((term.nu < 0) != (r.terms()[k].nu < 0) && species_table.species(term.species).charge != 0) {
+							ions.push_back(term.species.index);
+						}
+					}
+					const bool only_ions = all == &equilibria_ && !ions.empty();
+					if (only_ions) {
+						guide_ions_[s].push_back(std::move(ions));
+					}
 					for (const bool consumed : { true, false }) {
 						std::vector<int32_t> needs;
 						for (const Term &term : r.terms()) {
 							if ((term.nu < 0) == consumed && static_cast<size_t>(term.species.index) != s && species_table.species(term.species).phase != Phase::Liquid) {
 								needs.push_back(term.species.index);
 							}
+						}
+						if (!only_ions) {
+							guide_reads_[s].push_back(needs);
 						}
 						guide_needs_[s].push_back(std::move(needs));
 					}
@@ -5780,6 +5797,25 @@ void Simulation::guide_after() {
 		});
 	};
 	const auto dissolved_gas = [&](size_t s, const auto &there) { return s < guide_dissolved_gas_.size() && guide_dissolved_gas_[s] != 0 && !alone(s, there); };
+	// (Stage 1476) the share a dissolved gas may change by: its own is held close for the ions it makes, which a pH and a
+	// conductivity read, so by as much as those are of the water's own two (in an acid carbon dioxide makes next to none, and is
+	// as any solute); in full where a rated reaction, or one that makes no ion, can run on it
+	const auto dissolved_limit = [&](size_t s, const auto &there, const auto &count) {
+		const double close = std::min(SHARE, guide_limits_.dissolved_gas);
+		if (guide_acid_ < 0 || guide_base_ < 0 || std::any_of(guide_reads_[s].begin(), guide_reads_[s].end(), [&](const std::vector<int32_t> &needs) { return std::all_of(needs.begin(), needs.end(), [&](int32_t other) { return there(static_cast<size_t>(other)); }); })) {
+			return close;
+		}
+		int64_t made = 0;
+		for (const std::vector<int32_t> &ions : guide_ions_[s]) {
+			int64_t least = INT64_MAX; // (the scarcest of them is as far as it went)
+			for (const int32_t ion : ions) {
+				least = std::min(least, static_cast<int64_t>(count(static_cast<size_t>(ion))));
+			}
+			made = std::max(made, least);
+		}
+		const auto water = static_cast<double>(count(static_cast<size_t>(guide_acid_)) + count(static_cast<size_t>(guide_base_)));
+		return static_cast<double>(made) * SHARE <= close * water ? SHARE : made > 0 ? std::min(SHARE, close * std::max(1.0, water / static_cast<double>(made))) : close;
+	};
 	changed_ = Change{};
 	const size_t cells = std::min(guide_cells_.size(), static_cast<size_t>(world_.cell_count()));
 	// (Stage 441) the heat the walls' dew drew from a gas its own liquid holds (Deposited::held), J: its liquid evaporated
@@ -6377,7 +6413,7 @@ void Simulation::guide_after() {
 				if (s < n && now[s] != g.amount[s] && counted(c, s)) {
 					const bool is_gas = table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas;
 					const double gas_limit = is_gas ? gas_share(c, s, liquid_in(s, now)) : SHARE;
-					const double limit = is_gas ? gas_limit : loose ? loosely : dissolved_gas(s, here) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
+					const double limit = is_gas ? gas_limit : loose ? loosely : dissolved_gas(s, here) ? dissolved_limit(s, here, [&](size_t other) { return now[other]; }) : SHARE;
 					const double d = std::fabs(static_cast<double>(now[s] - g.amount[s]));
 					if (is_gas && burned_here(static_cast<int32_t>(c), sp)) {
 						continue; // (Stage 515: burned as its mouth brought it: noted above by what crossed)
@@ -6479,7 +6515,7 @@ void Simulation::guide_after() {
 				const auto l = bit >= 0 ? static_cast<size_t>(guide_vapour_liquid_[static_cast<size_t>(bit)]) : SIZE_MAX;
 				const bool liquid_here = l < species && (sums[l * 2] > 0 || sums[l * 2 + 1] > 0);
 				const auto here = [&](size_t other) { return sums[other * 2 + 1] > 0; };
-				const double limit = is_gas ? gas_share(static_cast<size_t>(tops[group]), s, liquid_here) : loose ? loosely : dissolved_gas(s, here) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
+				const double limit = is_gas ? gas_share(static_cast<size_t>(tops[group]), s, liquid_here) : loose ? loosely : dissolved_gas(s, here) ? dissolved_limit(s, here, [&](size_t other) { return sums[other * 2 + 1]; }) : SHARE;
 				const int64_t of = is_gas ? std::max(whole_gas, std::max(was, is)) : std::max(was, is);
 				const double share = std::fabs(static_cast<double>(is - was)) / (limit * std::max(is_gas ? floor : trace_floor(s, floor, total, static_cast<int32_t>(tops[group]), is < was, wet), static_cast<double>(of)));
 				if (share > changed_.share) {

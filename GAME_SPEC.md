@@ -2891,7 +2891,7 @@ at PHREEQC's measured constant: 0.1 mol/kg of the acid holds 0.073 mol/kg of bis
   `docs/TDD_830_DISSOLVED_OXYGEN.md`) Oxygen too: 8.3 mg in a litre under air at 25 °C.
 - **Dissolved oxygen rusts iron** (Stage 890, `docs/TDD_890_IRON_RUSTS.md`): the metal to iron(II) and hydroxide at 0.000848 mol/m²/s for a molal of
   oxygen (NISTIR 90-4266, 23 °C), in series with its transport; iron(II) to iron(III) hydroxide by the sum over Fe²⁺, FeOH⁺, Fe(OH)₂, Fe(CO₃)₂²⁻ and
-  Fe(CO₃)(OH)⁻ (King 1998): hardly at all in acid, in minutes above pH 8. A dissolved gas that nothing in its cell can use does not limit the step.
+  Fe(CO₃)(OH)⁻ (King 1998): hardly at all in acid, in minutes above pH 8. A dissolved gas that nothing in its cell can use does not limit the step. (Stage 1476) One that only makes ions is held as closely as those ions count beside the water's own two: 1 % a step in water, 2 % (any solute's) in an acid, where carbon dioxide makes next to none.
 - **The indicators** are weak acids whose forms absorb as measured (their spectra read from published plots):
   phenolphthalein colourless to pH 8, pink above 9.5; bromothymol blue yellow, green near 7, blue; methyl red red to
   yellow about 5. Each is a trace beside what it reads, and in pure water a trace of it is itself the acid.
