@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1470; puzzle 19a, heavier water)
-
-- **Puzzle 19a, heavier water** (`docs/TDD_1470_HEAVIER_WATER.md`): four cups alike, 50 mL each, two of salt water and two of
-  water; only the scale tells them, 3.6 g apart. A puzzle's number may carry the walk-throughs' letter ("19a"), until the one
-  renumbering. No record moves.
-
 ## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
 
 - `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1. The user's item 53 (the inbox's answer to question 1384): a
@@ -220,6 +214,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1504.1 (2026-12-25, Stage 1470; puzzle 19a, heavier water)
+
+- **Puzzle 19a, heavier water** (`docs/TDD_1470_HEAVIER_WATER.md`): four cups alike, 50 mL each, two of salt water and two of
+  water; only the scale tells them, 3.6 g apart. A puzzle's number may carry the walk-throughs' letter ("19a"), until the one
+  renumbering. No record moves.
 
 ## 0.1504.0 (2026-12-25, Stage 1504; the bead puzzle's entry says it names no work)
 
