@@ -6763,8 +6763,8 @@ cabinet, unlimited). Items:
   line follows the pointer, and a press there fills the vessel to that height (`fill {tap, to_ml}`), the tap shutting
   itself, said once; a press at or under what it holds shuts the tap. The fill goes on with the hand away; the bar stays
   while it runs. By the keys the bar shows at once with the focus on the vessel's square; it is a stop of that square
-  (`fill:<id>`, a slider), reached by Tab: Up and Down step its line a mark, Enter fills, Esc goes back to the square
-  (the fill running on).
+  (`fill:<id>`, a slider), reached by Tab: Up and Down step its line a mark, Enter fills, and while it fills Enter
+  stops it (said: "The tap stopped: N mL in ..."); Esc goes back to the square (the fill running on).
 - **density meter** (`density_meter`, Stage 474): a portable oscillating U-tube density meter, an Anton Paar DMA 35
   (`data/instruments.json`, from the maker's manual: 0 to 3 g/cm³ to 0.0001, within ±0.001; its sample's temperature
   to 0.1 °C within ±0.2 °C; 2 mL of a sample drawn by its pump; it measures at the sample's own temperature). An

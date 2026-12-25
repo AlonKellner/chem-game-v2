@@ -2122,7 +2122,7 @@ void Ui::key(Key key, uint32_t codepoint) {
 	if (impl_->stand_keyed() && (key == KeyEnter || (key == KeyText && codepoint == ' '))) {
 		// (Stage 1400) a standing vessel's fill bar, its keys' stop: Enter fills it to its line (recorded, as the arrows are)
 		impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) });
-		impl_->stand_fill(impl_->bar_ml);
+		impl_->stand_fill(impl_->stand_running ? 0.0 : impl_->bar_ml); // (Screen: while it runs, Enter stops it)
 		return;
 	}
 	if ((((impl_->pouring || impl_->tap_fill >= 0) && impl_->bar_on) || impl_->stand_keyed()) && (key == KeyUp || key == KeyDown)) { // (Stage 1398, 1400: or a tap's)

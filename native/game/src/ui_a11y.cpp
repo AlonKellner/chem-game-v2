@@ -331,8 +331,8 @@ auto Ui::Impl::bars_told(std::vector<a11y::Element> &out) const -> void {
 		e.y = r.y;
 		e.w = r.w;
 		e.h = r.h;
-		const double line = stand_running ? stand_to : bar_ml;
-		e.value = text_of("%.0f mL in it; to be held: %.0f mL", view.items[static_cast<size_t>(stand_vessel)].held_ml() * stand->scale, line * stand->scale);
+		const double in = view.items[static_cast<size_t>(stand_vessel)].held_ml() * stand->scale;
+		e.value = stand_running ? text_of("%.0f mL in it; filling to %.0f mL: Enter stops it", in, stand_to * stand->scale) : text_of("%.0f mL in it; to be held: %.0f mL", in, bar_ml * stand->scale);
 		out.push_back(std::move(e));
 	}
 }

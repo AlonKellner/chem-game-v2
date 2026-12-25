@@ -20,8 +20,10 @@ menu key.
 - **By the keys**: the focus on the vessel's square shows the bar at once. The bar is a stop of that square, after the
   vessel's own (`fill:<id>`, role slider, group the bench's; its value "N mL in it; to be held: M mL"), so Tab reaches
   it. Focused there: Up and Down step its line a mark (`bar_step`, as a pour's, recorded as keys are), Enter or the space
-  fills to it (recorded), Esc goes back to the square. **Esc leaves the fill running**: hands-free, the fill is the
-  tap's own and ends at its line; to stop it, Down to what it holds and Enter (the tap shut).
+  fills to it (recorded); **while it fills, Enter stops it** (session Screen's: the tap shut, said once, "The tap
+  stopped: N mL in <vessel>"; its value then "filling to M mL: Enter stops it"), and Down to what it holds and Enter
+  does too. Esc goes back to the square and leaves the fill running: hands-free, the fill is the tap's own and ends at
+  its line.
 - `locate`: `bar:tap` is the tap's bar, held (1398) or standing (1400); `fill:<id>` is the standing one's stop.
 
 ## What a reading means
@@ -32,11 +34,12 @@ the marks read it: a 250 mL beaker filled "to 175 mL" holds 169 mL of water, its
 
 ## Tests
 
-- `test_ui_tap_stand.cpp` (a person's pace, 2): the pointer rested on the beaker under the tap shows its bar (none
+- `test_ui_tap_stand.cpp` (a person's pace, 3): the pointer rested on the beaker under the tap shows its bar (none
   with the hand elsewhere); over to the bar's middle and pressed, the hand away, it fills to the line (175 by its
   marks, within 1 %), the tap shut, said once, the bar gone, nothing more runs. By the keys: the focus on its square
   shows the bar; Tab to `fill:beaker`, Up twice (nothing runs), Enter: filled to the second stop by its marks (50),
-  said once; Esc back to `square:21,16`.
+  said once; Esc back to `square:21,16`. Up to its brim, Enter, half a second, Enter again: the tap shut within 6
+  frames, short of the line, "The tap stopped" said once and no "Filled", nothing more runs.
 - Run alongside: `test_ui_tap_held.cpp` (4), `test_ui_tap_front.cpp` (5), `ui: *pour*` (33), `ui: *bar*` (21), `*keys*` (19).
 
 ## Records

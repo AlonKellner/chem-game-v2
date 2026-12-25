@@ -133,3 +133,34 @@ TEST_CASE("tap stand: by the keys, the focus on its square shows its bar, Tab re
 	b.frames(4);
 	CHECK(b.ui->focused() == "square:21,16");
 }
+
+TEST_CASE("tap stand: by the keys, Enter on its stop while it fills stops it short of the line, said once (Stage 1400, Screen's)") {
+	Bench b;
+	b.ui->focus("square:21,16");
+	b.frames(4);
+	for (int k = 0; k < 6 && b.ui->focused() != "fill:beaker"; ++k) {
+		b.ui->key(lab::Ui::KeyTab);
+		b.frames(4);
+	}
+	REQUIRE(b.ui->focused() == "fill:beaker");
+	for (int k = 0; k < 20; ++k) { // up to its brim
+		b.ui->key(lab::Ui::KeyUp);
+		b.frames(2);
+	}
+	b.ui->key(lab::Ui::KeyEnter);
+	b.frames(30); // half a second
+	REQUIRE(b.item("water_tap").cap > 0.0);
+	b.ui->key(lab::Ui::KeyEnter); // stopped
+	b.frames(6);
+	CHECK(b.item("water_tap").cap == 0.0);
+	b.frames(120);
+	CAPTURE(b.said);
+	const double got = b.item("beaker").liquid_ml;
+	CHECK(got > 1.0);
+	CHECK(got < 100.0);
+	CHECK(b.said.find("The tap stopped") != std::string::npos);
+	CHECK(b.said.find("The tap stopped") == b.said.rfind("The tap stopped"));
+	CHECK(b.times_said() == 0); // (not filled to its line)
+	b.frames(120);
+	CHECK(b.item("beaker").liquid_ml == doctest::Approx(got));
+}

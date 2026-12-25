@@ -289,11 +289,14 @@ auto Ui::Impl::stand_fill(double ml) -> void {
 		return;
 	}
 	const ItemView &v = view.items[static_cast<size_t>(stand_vessel)], &t = view.items[static_cast<size_t>(stand_tap)];
-	if (ml <= v.held_ml() + BAR_NEAR_ML) { // at or under what it holds: the tap shut, if it runs
+	if (ml <= v.held_ml() + BAR_NEAR_ML) { // at or under what it holds: the tap shut, if it runs; said once
 		if (stand_running || t.cap > 0.0) {
 			act({ { "do", "cap" }, { "item", t.id }, { "to", 0.0 } });
+			const double scale = v.print_scale > 0.0 ? v.print_scale : 1.0;
+			spoken += (spoken.empty() ? "" : ". ") + text_of("The tap stopped: %.0f mL in ", v.held_ml() * scale) + plain_name(stand_vessel);
 		}
 		stand_running = false;
+		bar_ml = v.held_ml();
 		return;
 	}
 	stand_to = ml;
