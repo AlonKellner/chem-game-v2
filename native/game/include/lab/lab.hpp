@@ -112,6 +112,14 @@ struct VesselLabel {
 	bool operator==(const VesselLabel &) const = default;
 };
 
+// (Stage 1292, GAME_SPEC §13.10) a species a vessel held as its bench was opened: kept where it wears a mystery label,
+// whose answer tells it
+struct StartedSubstance {
+	std::string species;
+	double mol = 0.0;
+	bool operator==(const StartedSubstance &) const = default;
+};
+
 // (Stage 1165, GAME_SPEC §13.24 Reaction signs) a net process in an item over the last lab second: of the kernel's
 // reactions that turned in its cells (reactions, salts dissolving and crystallizing, changes of phase), those that share
 // a species other than water and its ions (the hubs, which join nothing), summed. Its `changes`, the exact net change of
@@ -163,6 +171,7 @@ struct ItemView {
 	bool inverted = false;
 	double tilt = 0.0, cap = 0.0;
 	std::string runs_into; // (Stage 1164) a water tap: what stands under its spout, its water's ("": the floor)
+	double sink_ml = 0.0, drained_ml = 0.0; // (Stage 1373) a water tap: what stands in its sink, and what has gone down its drain
 	// what a held pour's tilt is in the room (Stage 31): the vessel's turn about its lip, radians (its tilt's share
 	// of the turn at which it is poured out), and how far its liquid stands over the lip, cm (0 or less: not at it)
 	double turn = 0.0, head_cm = 0.0;
@@ -332,6 +341,11 @@ struct ItemView {
 	// place floating at its surface is under it by its solids' weight over what their volume of its liquid weighs
 	// (Archimedes), the rest over it. Its liquid's surface stands as its liquid and what is under it hold
 	double over_ml = 0.0;
+	// (Stage 701, GAME_SPEC §11 A heap that goes) the picture's alone: what of its floor's heap has gone since the picture
+	// before (melted, dissolved) and is drawn yet, cm^3 of its own, so the heap's height falls by no more than SM1's reach a
+	// picture; and its solids as they were last drawn (their colour). In no reading, no condition and no other part of it
+	double going_ml = 0.0;
+	std::vector<SubstanceView> going;
 	// what lies on its floor, cm^3 of its own
 	double sediment_ml() const {
 		if (!(off_ml > 0.0)) {
@@ -534,6 +548,7 @@ struct ItemView {
 	struct Plume {
 		int nx = 0, nz = 0;
 		double left_cm = 0.0, cell_cm = 0.0, cell_h_cm = 0.0, half_cm = 0.0;
+		double top_cm = 0.0; // (Stage 1190) how far under the level its grid begins: where its drops met a stirred surface
 		std::vector<float> columns;
 		std::vector<LayerView> mixes;
 	};
@@ -590,6 +605,9 @@ struct ItemView {
 	std::string label;
 	std::string second_label; // (Stage 1170) the player's own, on any vessel
 	std::vector<VesselLabel> labels; // (Stage 1245) its declared labels, in order
+	// (Stage 1292) what it held as the bench was opened, its species, formulas, phases, moles and masses; empty but for a
+	// vessel with a mystery label
+	std::vector<SubstanceView> started;
 	std::optional<double> read_c, read_ph, read_ml, read_kpa; // (read_kpa: its gauge, Stage 54)
 	double read_lag_k = 0.0; // (Stage 111) how far its thermometer still lags what it follows, K (by the truth: none)
 	std::optional<double> read_us_cm; // its conductivity meter's (Stage 65)
@@ -826,6 +844,8 @@ struct LabView {
 	Limits limits; // (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view
 	// (Stage 1170, R-LESSON-2) its vessels are secret now: the limit holds and its goals have not been met
 	bool secret = false;
+	// (Stage 1246) the latch: a secret bench once solved
+	bool solved = false;
 	// (Stage 214; Stage 1170: none while secret) whether the screen offers the debug panel
 	bool debug_allowed() const { return limits.debug && !secret; }
 	std::map<std::string, bool> knobs; // (Stage 269, GAME_SPEC §13.19) the bench's knobs: those off

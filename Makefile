@@ -9,7 +9,14 @@ NCPU := $(shell sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)
 # swaps): 4 until its library exists
 # (Stage 678) $(call text,NAME): what was given as NAME=, letter by letter, one word of the shell: "$(NAME)" lost the
 # "$1" of "$10 a month" to make, and ran what stood between backquotes
-text = '$(subst ','\'',$(value $(1)))'
+# (Stage 1383) a line break too, from the environment (CHEM_NL): make ended the command at it, and the shell said
+# "unexpected EOF while looking for matching `'", which read as the apostrophe's fault
+define CHEM_NL
+
+
+endef
+export CHEM_NL
+text = '$(subst $(CHEM_NL),'"$$CHEM_NL"',$(subst ','\'',$(value $(1))))'
 JOBS ?= $(shell echo $$(( $(NCPU) / 2 )))
 GODOTCPP_LIB := $(wildcard native/build/bin/libgodot-cpp*.a)
 JOBS_EXT ?= $(if $(GODOTCPP_LIB),$(JOBS),4)

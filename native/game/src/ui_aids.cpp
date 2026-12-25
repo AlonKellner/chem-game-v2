@@ -327,7 +327,11 @@ auto Ui::Impl::paint_reference() -> void {
 			text(x0, y, std::string(table.element(e).symbol) + text_of("  %.3f g/mol", static_cast<double>(table.element(e).mass_ug_per_mol) * 1e-6), INK, 14);
 		}
 	} else if (reference_page == 1) {
-		paint_compendium(); // (Stage 1277, §13.27) the substances met, in place of the species' table (their properties: row d's page)
+		if (page_shown()) {
+			paint_page(); // (Stage 1295, §13.28) a substance's or an element's page, in the list's place
+		} else {
+			paint_compendium(); // (Stage 1277, §13.27) the substances met, in place of the species' table
+		}
 	} else if (reference_page == 2) {
 		float y = y0;
 		for (const chem::Reaction &r : lab_reactions()) {

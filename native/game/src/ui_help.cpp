@@ -90,6 +90,7 @@ auto Ui::Impl::help_layout() const -> std::vector<HelpPart> {
 		button_at("summary:close", "close", 80, "");
 		row_end();
 	} else {
+		words("", "", { e->title }, GUIDE); // (Stage 1365) its number and title: "48. Green"
 		const auto seen = hints_seen.find(e->id);
 		const int shown = std::min(seen == hints_seen.end() ? 0 : seen->second, static_cast<int>(e->hints.size()));
 		const auto asked = walk_seen.find(e->id);
