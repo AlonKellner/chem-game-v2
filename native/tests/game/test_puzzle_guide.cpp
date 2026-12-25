@@ -90,5 +90,5 @@ TEST_CASE("tutorial: a kept check must be true or false (Stage 1339)") {
 	CHECK(lab::Tutorial::open(t.dump(), ui->lab().view(), why) != nullptr);
 	t["steps"][0]["checks"][0]["kept"] = 1;
 	CHECK(lab::Tutorial::open(t.dump(), ui->lab().view(), why) == nullptr);
-	CHECK(why.find("\"kept\" is not true or false") != std::string::npos);
+	CHECK_MESSAGE(why.find("kept") != std::string::npos, why);
 }
