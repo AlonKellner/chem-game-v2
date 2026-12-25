@@ -1,0 +1,180 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 65 (Stage 1316; PUZZLE_WALKTHROUGHS.md, iteration 3): the blue out of the water. 50 g of water with 5 mmol of copper sulfate; caustic soda (12 mmol in 30 g of water, a little more than the copper's 10); acid (20 mmol in 30 g); an ice bath; a funnel with paper over a flask, a second flask: the soda brings the copper out as blue flakes, which the paper keeps; acid puts them back.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "blue",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				4,
+				22
+			],
+			"label": "blue water",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"copper_sulfate_aq": {
+					"mol": 0.005
+				}
+			}
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				9,
+				23
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.012
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				12,
+				23
+			],
+			"label": "acid",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.02
+				}
+			}
+		},
+		{
+			"id": "bath",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				16,
+				22
+			],
+			"celsius": 0,
+			"label": "ice bath",
+			"contents": {
+				"ice": {
+					"g": 100,
+					"particles": 2000
+				},
+				"water": {
+					"g": 15
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				24,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				24,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "flask_2",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				29,
+				22
+			],
+			"label": "flask"
+		}
+	],
+	"goals": [
+		{
+			"id": "flakes",
+			"name": "the blue on the paper",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.45
+				}
+			]
+		},
+		{
+			"id": "clear",
+			"name": "clear water",
+			"slot": 2,
+			"item": "flask",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 60
+				},
+				{
+					"quantity": {
+						"what": "copper_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-05
+				}
+			]
+		}
+	]
+}
