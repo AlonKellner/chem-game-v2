@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1328; the last four entries without citations are cited)
+
+- `docs/TDD_1328_CITED_BEFORE_THE_DAY.md`. The effusion and percent-oxygen experiments and the first puzzles name their
+  works by id, two of them new to the registry and to the credits. No number moves.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
