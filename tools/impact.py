@@ -644,6 +644,34 @@ class Deps:
 GENERATED_SOURCES = (".cpp", ".cc", ".c")
 
 
+# (Stage 1340, docs/TDD_1340_A_NEW_FILE_IS_READ.md) A test that walks data/ (its source names a directory_iterator) reads
+# each file there, one added since it was mapped too, which its row in the map cannot name: its pass from before the file
+# stood, and Stage 1207's data/models/dev/model.json failed provenance.2 on its train first
+_walks, _under = {}, {}
+
+
+def walks(test_file):
+    """Whether TEST_FILE (from the root) walks a directory."""
+    path = os.path.join(ROOT, test_file) if test_file else None
+    if path not in _walks:
+        try:
+            _walks[path] = path is not None and b"directory_iterator" in open(path, "rb").read()
+        except OSError:
+            _walks[path] = False
+    return _walks[path]
+
+
+def walked_unmapped(test_file, data):
+    """The files of data/ that DATA (a row's) does not hold, each with its content's hash, where TEST_FILE walks; else []."""
+    if not walks(test_file):
+        return []
+    if ROOT not in _under:
+        _under[ROOT] = sorted(os.path.relpath(os.path.join(d, f), ROOT).replace(os.sep, "/")
+                              for d, _, files in os.walk(os.path.join(ROOT, "data")) for f in files if not f.startswith("."))
+    held = set(data)
+    return [f"W {f} {sha_file(os.path.join(ROOT, f))}\n" for f in _under[ROOT] if f not in held]
+
+
 def key_of(entry, impact, deps, args, environment, env, also=()):
     """An entry's key by its reach, or None: no map, an old map, or its test file changed since it was mapped."""
     m = impact.get(entry)
@@ -665,6 +693,8 @@ def key_of(entry, impact, deps, args, environment, env, also=()):
         h.update(f"G {os.path.relpath(g, deps.build)} {sha_file(g)}\n".encode())
     for d in sorted(set(m["data"]) | set(also)):  # (Stage 772: ALSO, the files a script entry's labels say it reads)
         h.update(f"D {d} {sha_read(entry, d)}\n".encode())
+    for line in walked_unmapped(m.get("test_file"), m["data"]):
+        h.update(line.encode())
     return h.hexdigest()
 
 
@@ -694,6 +724,8 @@ def case_key_of(entry, impact, deps, args, environment, env):
             h.update(f"G {os.path.relpath(g, deps.build)} {sha_file(g)}\n".encode())
     for d in sorted(m["data"]):
         h.update(f"D {d} {sha_file(os.path.join(ROOT, d))}\n".encode())
+    for line in walked_unmapped(test_file, m["data"]):
+        h.update(line.encode())
     return h.hexdigest()
 
 

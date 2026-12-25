@@ -1200,10 +1200,10 @@ auto Ui::Impl::paint_tutorial() -> void {
 		y += 10;
 	} else {
 		lines(t.title, 40, INK, 22, 10);
-		lines(t.text, 46, INK, 17, 7);
+		paint_lesson(t.text_marked, t.text, 46, x, y, right - x, INK, 17, 7); // (Stage 1254, §13.26: its names in runs)
 		if (!t.why.empty()) {
 			y += 4;
-			lines(t.why, 54, DIM, 15, 6);
+			paint_lesson(t.why_marked, t.why, 54, x, y, right - x, DIM, 15, 6);
 		}
 		y += 4;
 		text(x, y + 14, tutor_clock(), WARN, 15);
