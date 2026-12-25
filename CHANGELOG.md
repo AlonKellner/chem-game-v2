@@ -7,6 +7,8 @@
   added or changed asked nothing. `tools/check_source_changes.py`, in every branch's commit gate (the verdict job),
   compares data/ with main's merge base: a changed list, table or value under a measured, calibrated or estimated entry
   needs that entry's text changed too, its rows printed beside it. Its self-test is a ctest; `make source-changes`.
+  - `flame.json`'s chloride `at_umol` entry now says what Stage 1222 left unsaid: the chloride in a loop's 10 uL drop of
+    0.2 M CuCl2 (no number changes).
   - **No record moves**: tooling alone.
 
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)

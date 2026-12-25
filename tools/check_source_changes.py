@@ -111,6 +111,25 @@ def changed_rows(before, after):
     return ([after] if after is not None else []), ([before] if before is not None else [])
 
 
+def own_source(row, base_rows):
+    """Whether ROW (canonical JSON) holds a non-empty "source" that no row of BASE_ROWS (a Counter of them) had: a
+    changed value beside its row's unchanged source does not."""
+    try:
+        mine = json.loads(row)
+    except ValueError:
+        return False  # a CSV's line
+    if not isinstance(mine, dict) or not isinstance(mine.get("source"), str) or not mine["source"].strip():
+        return False
+    for other in (base_rows or {}):
+        try:
+            theirs = json.loads(other)
+        except ValueError:
+            continue
+        if isinstance(theirs, dict) and spaced(str(theirs.get("source", ""))) == spaced(mine["source"]):
+            return False
+    return True
+
+
 def judge(base_files, base_registry, head_files, head_registry):
     """(failures, notes): each a list of lines."""
     bu, hu = units(base_files), units(head_files)
@@ -138,8 +157,13 @@ def judge(base_files, base_registry, head_files, head_registry):
         what = (f"    {unit}: {len(added)} row(s) added or changed, {len(removed)} removed or changed"
                 + (f" (the first {SHOWN} of each shown, {more} more)" if more > 0 else ""))
         lines = [what] + rows + [f"      its entry ({kind}): {spaced(text)[:300]}" for kind, text in entries.values()]
-        if held and not said and added:  # (rows only taken away ask no source: what stays is what was sourced)
-            fails += lines + ["      !! its entry is unchanged in this branch: say the rows' source or their range in it"]
+        # (rows only taken away ask no source: what stays is what was sourced; Chem's rule, 2026-12-25: a row that says
+        # its own source, one no row of the list had, says it, so a new row from a paper the list cites names its table)
+        unsaid = [r for r in added if not own_source(r, bu.get(unit))]
+        if held and not said and unsaid:
+            fails += lines + ["      !! its entry is unchanged in this branch: say the rows' source in it, or give each new or "
+                              "changed row a \"source\" of its own that no row of this list had (a paper the list "
+                              "already cites: name its table or page)"]
         else:
             notes += lines
     return fails, notes
@@ -254,6 +278,21 @@ def self_test():
         del o["liquids.json"]["liquids"][0]["viscosity"][1]
     failed, _ = judge(base, reg, with_(gone), reg)
     assert not failed, "a row taken away asks no source:\n" + "\n".join(failed)
+    pairs = {"solutions.json": {"pairs": [{"cation": "Na+1", "anion": "Cl-1", "beta0": 0.0765, "source": "pitzer.dat"}]}}
+    preg = {"entries": [{"data": ["solutions.json/pairs/#/*"], "measured": "PHREEQC v3 pitzer.dat"}]}
+    def added(source):
+        out = json.loads(json.dumps(pairs))
+        out["solutions.json"]["pairs"].append({"cation": "K+1", "anion": "Br-1", "beta0": 0.0569, "source": source})
+        return out
+    assert not judge(pairs, preg, added("PHREEQC v3 pitzer.dat (Stage 898)"), preg)[0], "Stage 898's rows say their source"
+    failed, _ = judge(pairs, preg, added("pitzer.dat"), preg)
+    assert failed and "name its table or page" in failed[-1], "a neighbour's source copied says nothing"
+    assert judge(pairs, preg, added(""), preg)[0], "an empty source says nothing"
+    moved = json.loads(json.dumps(pairs))
+    moved["solutions.json"]["pairs"][0]["beta0"] = 0.08
+    assert judge(pairs, preg, moved, preg)[0], "a new value beside its row's unchanged source says nothing"
+    moved["solutions.json"]["pairs"][0]["source"] = "pitzer.dat, revised 2019"
+    assert not judge(pairs, preg, moved, preg)[0], "the value and its row's source changed together"
     print("data_source_changes: self-test ok")
     return 0
 
