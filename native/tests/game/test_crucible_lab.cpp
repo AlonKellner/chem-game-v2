@@ -141,6 +141,44 @@ TEST_CASE("crucible: its lid lifted ten seconds over a full flame, the ribbon fl
 	CHECK(mol_in(lifted, "magnesium_oxide") == doctest::Approx(all).epsilon(0.05));
 }
 
+// (Stage 924) THE FLARE, TIMED, as the tutorial itself waits for it. The three rows above read the crucible after a
+// fixed run and so they say WHAT it reached, never HOW LONG it took; the goldens cannot see it either, because a
+// reading is taken when a step gives way, so the same oxide reached far later reads almost the same. That is how a
+// crucible that no longer lights went unnoticed until its pace cap caught it.
+// This asks the question the player asks. magnesium_oxide's step 10 ("The flare: Wait while it burns") holds until the
+// crucible keeps under 5 mg of magnesium (`below_g` 0.005, data/tutorials/magnesium_oxide.json), so the time to reach
+// 5 mg with the lid off IS the length of that step, and the length of that step is what a player waits through.
+// THE LIMIT IS MAIN'S OWN AND WAS WRITTEN BEFORE THIS BRANCH WAS RUN ON IT. In main's play at this branch's merge
+// base (da959a7ec, `chem_tool pace magnesium_oxide -v`), step 10 took two samples -- the guide samples a waiting step
+// every 60 s of the lab's time -- so main crosses 5 mg within 120 s of the lid coming off. The limit below is 180 s,
+// that bound and half again. It is not widened for anything this branch does.
+// WHERE IT STANDS. On this branch alone it FAILS, and it should: the crucible does not light, and the step runs to the
+// hour this case allows for measuring it. It carries no should_fail, because it is not a row to be marked and quietly
+// unmarked -- q1513 (the inbox, 2026-12-25, option A) has 924 landing carried by Stage 1356, magnesium's own ignition,
+// and the pair is what is gated. This is the case 1356 turns green, and the one that would have caught this a day
+// earlier had it existed.
+TEST_CASE("crucible: the flare is over within main's own minutes -- 5 mg of magnesium left, as the tutorial's own step waits for (Stage 924)") {
+	auto l = open(bench());
+	must(*l, R"({"do": "attach", "item": "lid", "to": "crucible"})");
+	must(*l, R"({"do": "heat", "burner": "burner", "vessel": "crucible"})");
+	must(*l, R"({"do": "valve", "burner": "burner", "to": 1.0})");
+	run(*l, 240.0); // (Stage 514: four minutes under a full flame takes it past 700 C, as the tutorial has it)
+	const double hot = item(*l, "crucible").wall_c.front();
+	must(*l, R"({"do": "detach", "item": "lid"})"); // (step 9: the lid off, and it STAYS off through step 10)
+	const double left_at_5mg = 0.005 / 24.305; // mol of magnesium: the tutorial's own below_g
+	double waited = 0.0;
+	const double most = 3600.0; // (an hour: long enough that a crucible which never lights is measured, not timed out)
+	while (waited < most && mol_in(item(*l, "crucible"), "magnesium") > left_at_5mg) {
+		run(*l, 5.0);
+		waited += 5.0;
+	}
+	const lab::ItemView c = item(*l, "crucible");
+	MESSAGE("the lid off at " << hot << " C, under 5 mg of magnesium after " << waited << " s of the lab's time (main, at "
+							  << "the merge base, within 120 s); " << 1e3 * 24.305 * mol_in(c, "magnesium") << " mg left, its floor "
+							  << c.wall_c.front() << " C");
+	CHECK(waited <= 180.0);
+}
+
 TEST_CASE("measured: a hot vessel's mouth exchanges its gas by buoyancy at Epstein's Froude number, 0.055 for a thin opening; Heiselberg measured 0.050 in air at full scale (Stage 111)") {
 	// (Epstein 1988, as Cooper, NISTIR 5384, Eqs. 16 and 51, and Heiselberg 2009 quote it: Q = Fr D^2 (g D drho / rho_mean)^1/2;
 	// Heiselberg 2009, full-scale air, 0.035 <= L/D <= 0.115: Fr about 0.050)
