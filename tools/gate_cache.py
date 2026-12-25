@@ -100,6 +100,9 @@ LEVEL = os.environ.get("GATE_LEVEL", "commit")
 # has not passed at that key (the change reaches it: its sources, headers, data), the cheapest first, S seconds of
 # their measured cost at most; CI's commit gate (tools/ci/gate_env.sh). 0 (the default): every entry over a limit left
 REACHED_MOST_S = float(os.environ.get("GATE_REACHED_MOST_S", "0") or 0)
+# (Stage 1299) GATE_UNTOLD_MOST_S=S: of those over a limit whose reach nobody can tell, the cheapest run within S seconds of
+# their cost, and the rest are named. Counted alone, chem_tool_play_puzzle reached main failing and unseen (2026-12-25)
+UNTOLD_MOST_S = float(os.environ.get("GATE_UNTOLD_MOST_S", "300") or 0)
 MUST_LINE = "Gate-Must:"
 MUST_CHARS = re.compile(r"[A-Za-z0-9_.|()^$\\]+")
 
@@ -638,7 +641,8 @@ def reached_by(reached, changed, reads):
 
 def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_cache):
     """(Stage 372) An entry over a limit, its key where the change reaches it: keyed by what it reaches (the impact
-    map has it), not passed at that key, and setting up no fixture (an entry that needs one runs it). Else None."""
+    map has it), not passed at that key, and setting up no fixture (an entry that needs one runs it). Else None; (Stage 1299) "" where it runs a binary
+    of the tree and nothing tells what it reaches: a script with no reads: label, or no row of the map's."""
     import impact
     if props.get("FIXTURES_SETUP") or props.get("FIXTURES_REQUIRED"):
         return None
@@ -646,15 +650,26 @@ def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_ca
     if not (cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep)):
         # (Stage 772) or a script that runs one (an experiment's golden record): a stage runs its own experiments' replays
         also = [l[6:] for l in (props.get("LABELS") or []) if l.startswith("reads:")]
-        if not cmd or not also or not tree_binaries(cmd[1:], build):
+        if not cmd or not tree_binaries(cmd[1:], build):
             return None
+        if not also:
+            return ""
         also = [r for r in also if os.path.isfile(os.path.join(ROOT, r))]
     reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env, also)
     case = None if also else impact.case_key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)  # (Stage 919)
     key = (["reach:" + reach] if reach else []) + (["case:" + case] if case else [])
     if not key:
-        return None
+        return ""
     return None if use_cache and passed(cache, entry_of(build, name), key) else key
+
+
+def untold_chosen(untold, changed, cost_of, most):
+    """(Stage 1299) Of UNTOLD, the long entries nothing tells the reach of: (those that run, the cheapest within MOST
+    seconds; the rest). None where the change is no file of GAME's (CHANGED; None: not known, taken for one)."""
+    if changed is not None and not any(f.startswith(GAME) for f in changed):
+        return [], list(untold)
+    chosen, over, _ = reached_chosen([(n, "") for n in untold], cost_of, most)
+    return chosen, over
 
 
 _outside = {}
@@ -782,6 +797,7 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         if impact_map:
             deps = impact.Deps(build)
     reached = []  # (Stage 372) over a limit, reached by the change: (name, key)
+    untold = []  # (Stage 1299) over a limit, and nothing tells what it reaches
     for t in listing["tests"]:
         name = t["name"]
         if regex and not re.search(regex, name):
@@ -795,6 +811,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
                 if REACHED_MOST_S > 0 and too_long(name) and deps is not None else None
             if key:
                 reached.append((name, key))
+            elif key == "":
+                untold.append(name)
             else:
                 left.append(name)
             continue
@@ -835,8 +853,15 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
                 skipped.append(name)
                 continue
         run.append(name)
+    cost_of = lambda n: max([m.get(n, 0.0) for m, _ in measured] + [UNMEASURED_S])
+    if untold:  # (Stage 1299)
+        chosen, over = untold_chosen(untold, changed_since(os.environ.get("GATE_BASE")), cost_of, UNTOLD_MOST_S)
+        run += chosen
+        left += over
+        print(f"gate_cache: {len(untold)} entries over the limit that nothing tells the reach of (no reads: label, or no row in "
+              f"the impact map): {len(chosen)} run" + (f" ({', '.join(chosen)})" if chosen else "")
+              + (f"; left to main's gate: {', '.join(over)}" if over else ""), flush=True)
     if reached:  # (Stage 372) the long entries the change reaches: the cheapest first, within GATE_REACHED_MOST_S
-        cost_of = lambda n: max([m.get(n, 0.0) for m, _ in measured] + [UNMEASURED_S])
         labels = {t["name"]: next((p["value"] for p in t.get("properties", []) if p["name"] == "LABELS"), []) or []
                   for t in listing["tests"]}
         reached, before = reached_by(reached, changed_since(os.environ.get("GATE_BASE")), lambda n: list(impact_map.get(n, {}).get("data", []))

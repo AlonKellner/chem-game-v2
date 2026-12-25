@@ -473,7 +473,9 @@ nor is replaced by it.
   (what a land before 292 left), and a pre-land tree whose stage landed (its state, else its tree's branch, else its
   name). It never touches the train's tree, the verifier's, one outside `.claude/worktrees/` (a session's scratch:
   "elsewhere"), or one made or moved in the last three hours that is not a landed stage's ("fresh": a session's new
-  tree from main, a comparison's base); `list` says each. **A worktree on old shared tools is told**: at every make on
+  tree from main, a comparison's base); `list` says each. (Stage 1297) **`tools/worktrees.py clear`** says, and with `--yes`
+  clears, the build output (`native/build*`, what git ignores there) of trees not landed that nobody has touched for a day; the
+  tree, its branch and its work stay. **A worktree on old shared tools is told**: at every make on
   a branch, main's changes to the tools every worktree shares a state with (`slots.py`, `land.py`, `train.py`,
   `gate_queue.sh`, `gate_cache.py`, `verify_main.py`, `gpu_snapshot.py`, `worktrees.py`), an hour after the first:
   `!! the shared tools on main changed since this branch's (...): merge main`.

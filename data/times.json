@@ -142,6 +142,11 @@
 			"reading_s": 181.0,
 			"minutes": 29
 		},
+		"effusion": {
+			"screen_s": 376.4,
+			"reading_s": 254.0,
+			"minutes": 11
+		},
 		"electroplating": {
 			"screen_s": 662.7,
 			"reading_s": 158.5,
@@ -488,7 +493,7 @@
 			"minutes": 2
 		},
 		"triiodide": {
-			"screen_s": 801.5,
+			"screen_s": 800.3,
 			"reading_s": 600.5,
 			"minutes": 23
 		},
