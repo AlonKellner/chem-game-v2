@@ -108,3 +108,12 @@ where one form holds over 95 % (above pH 4.6 for the yellow, below 2.0 for the r
 others does not count, nor one with an oscillator strength outside 0.3 to 1.2 (section 6). A path of 1 cm is taken where a common cuvette is used and none is
 stated, and it is said. Of several, the median is taken, and their spread is its error. Seen before this was written: a helper's list of six numbers out of search
 summaries, 12,000 to 25,100, none of them read in its paper; and that a calibration at 464 nm is in Iraqi J. Ind. Res. 2023, not its value.
+
+**The first papers read**, by that rule: 25,320 at 465 nm (Sabatini and others 2021, water at pH 5.5, 0.5 to 20 umol/L, R2 0.99997), 19,652 at 464 nm (Iraqi J.
+Ind. Res. 10(3), 2023, water, to 0.12 mmol/L, R2 0.9934) and 15,877 at 465 nm (Monteil and others 2016, water at pH 14, to 0.095 mmol/L, R2 0.9963). Not counted:
+24,570 (Nagar and others 2019: given with a citation), 5,680 (its oscillator strength is 0.13), 20,800 and 74,000 (stated, not measured there).
+
+Three are few for a median, and they are 1.6 apart. The first is the most careful line, but a rule of care written now would be written knowing its value. So the
+median stays the rule and the sample is made larger, by one search fixed here before it is run: Europe PMC, open access, "methyl orange" with any of "molar
+absorptivity", "molar extinction coefficient", "molar absorption coefficient", "molar attenuation coefficient", and "calibration"; every paper of its first 200 whose
+full text PMC's open bucket gives, read by the same terms. What it adds is added, whichever way it moves the median, and no further search is made.
