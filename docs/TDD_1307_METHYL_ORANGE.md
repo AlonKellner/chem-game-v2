@@ -39,5 +39,9 @@ No number is chosen yet: no primary paper could be opened from here, and nothing
   Fleming and Lantzke, Aust. J. Chem. 26 (1973) 1005–1014 (constants from 5 to 50 C, with the heat of ionisation, by a search's
   summary). Their terms (25 C read, ionic strength stated) are to be seen in the papers themselves; then the rule above chooses.
 - **The colours.** Inagawa, Saito, Sasaki and Uehara, Data in Brief 31 (2020) 105998, is said to hold spectra at several pH. Its
-  concentration, path length, range and licence are not read: the pages refuse a machine.
-- **What is needed:** those three opened by a person. Until then puzzle 44 keeps methyl red.
+  range is not read yet (below).
+- **A dataset that may serve for both** (the inbox's lead, later on 2026-12-25): Goto and others, "Raw UV-vis absorption spectra of pH indicator dyes",
+  Mendeley Data, 10.17632/jp2j9hz6v9.2, CC BY 4.0: methyl orange's spectra at many pH, 25.0 ± 0.1 C, ionic strength 0.10 mol/L (NaCl), 10 mm cells. By its
+  description it meets terms 1 to 4; its file is not opened yet (the site asks for a person). By rule 6 it is taken if the two papers above cannot be read.
+- **Inagawa 2020 is open** after all (Europe PMC; CC BY): spectra at several pH in acetate, 1.0e-5 mol/L, 1 cm.
+- **What is needed:** that one file, downloaded by a person. Until then puzzle 44 keeps methyl red.
