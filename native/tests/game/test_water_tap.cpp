@@ -165,3 +165,19 @@ TEST_CASE("water tap: it says what its main still holds, and that is less by wha
 	must(*l, R"({"do": "wait", "seconds": 2})");
 	CHECK(full - 0.001 * item(*l, "tap").liquid_ml == doctest::Approx(0.2).epsilon(0.05)); // 100 mL a second for two seconds
 }
+
+TEST_CASE("water tap: a trickle into a dry beaker breaks no law, from a drip to the full stream (Stage 1384)") {
+	// Flow's: at 0.02 and 0.05 of the way T2 stopped the lab at its first step, by the main's own rounding
+	for (const double cap : { 0.01, 0.02, 0.03, 0.05, 0.07, 0.1, 0.2, 0.5, 1.0 }) {
+		CAPTURE(cap);
+		std::string why;
+		auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "tap", "kind": "water_tap", "at": [5, 18]},
+			{"id": "big", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350, "at": [10, 20]}]})", why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		l->set_checking(true);
+		must(*l, R"({"do": "cap", "item": "tap", "to": )" + std::to_string(cap) + "}");
+		must(*l, R"({"do": "wait", "seconds": 5})");
+		CHECK(item(*l, "big").condensed_ml > 0.0);
+	}
+}
