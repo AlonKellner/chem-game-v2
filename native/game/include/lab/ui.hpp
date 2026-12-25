@@ -6,12 +6,14 @@
 #include "lab/lab.hpp"
 #include "lab/level.hpp"
 #include "lab/procedure.hpp"
+#include "lab/smell.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/spectrometer.hpp"
 #include "lab/text_spans.hpp"
 #include "lab/tutorial.hpp"
 #include "lab/view.hpp"
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -501,6 +503,10 @@ public:
 	void replay_frame(double seconds, int64_t cut);
 	std::string frame_debt() const;
 	bool set_frame_debt(std::string_view text, std::string &why);
+	// (Stage 783, GAME_SPEC §13.1) which booknote panel each side holds open, by the pointer and by a pin: no save holds
+	// it (a resumed screen's panels are shut); a walk's screen placed where another stood is given it (lab/smooth_screen.hpp)
+	std::array<int, 4> booknotes_open() const;
+	void set_booknotes_open(const std::array<int, 4> &open);
 	void set_replaying(bool on);
 	bool replaying() const;
 	// the screen's clock between the journal's checkpoints (five minutes, as opened; a test's shorter)
@@ -644,6 +650,12 @@ public:
 	//   author:name   author:keep   author:leave (the author's bar, in the clock's place while authoring) (Stage 220)
 	// false when it is not on the screen now.
 	bool locate(std::string_view what, float &x, float &y) const;
+	// (Stage 813, T-SMELL-6; GAME_SPEC §12.5 A mouth's gas at a point) the gases at a point of the screen (its pixels, as
+	// `locate`'s), their mean over a disc of `radius` pixels: each gas's mole fraction, by species name, the room's air's
+	// and every open mouth's share of its excess there (its plume, the room's dispersal, its pool) as the last frame
+	// placed them; and the smell of them by a table of smells (lab/smells.hpp: none, nothing smells)
+	std::map<std::string, double> gases_at(float x, float y, float radius) const;
+	smell::Point smell_at(float x, float y, float radius, const Smells *smells) const;
 	// (Stage 290) where a name lies in the screen's layout as at 1x, whether or not the view shows it (the bench's past
 	// the view among them): the way from one name to another, as the arrows take it (a play's "arrows_to")
 	bool place_of(std::string_view what, float &x, float &y) const;
