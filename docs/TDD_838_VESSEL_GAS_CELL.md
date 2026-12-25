@@ -37,3 +37,18 @@ the gas a cell of its own over its liquid, the liquid to it an exchange rated at
 | Test | What it holds |
 |---|---|
 | `test_headspace.cpp` | separating_funnel: flask_b's first cyclohexane above 18 C, no solid |
+
+## 3. What the gas-only top found (2026-12-25), each from a probe of the failing step
+
+With the top its gas alone, a vessel's liquid stands in its layers, and five paths of the kernel met layers they had not met:
+
+| Failure | Cause | Mend (no limit widened) |
+|---|---|---|
+| torricelli X3, step 412 (18.5 to 27.75) | the jar's top kept a 3-quanta film beside a quantum of mercury; `within_range` counted every liquid as room for the ions, the ionic strength only the solvent | `range_steps` and `within_range` by the solvent's weight, as `cell_mixtures` reads the ionic strength (thermo.cpp) |
+| pressure session X3, cell 19 (18.5 to 55.5) | a brine layer's surface evaporated past the activity model's range (`deposit_on_walls`) | a brine's surface gives no further than `within_range`, as a cell's settling and a puddle's evaporation (Stage 1381) |
+| qualitative P1, step 33 (neutralisation, 35 kJ/mol) | Stage 1192 kept a CO2 bubble's steam in the tube's first layer as subcooled; the speck (77 215 quanta) made the layer's solve stall ("the rounds take next to nothing of their steps") and the reaction-by-reaction rounds cycled 1717 quanta a round through silver carbonate and carbonate's hydrolysis; solved without the speck, it converged | a bubble of a gas that does not condense carries each vapour at its saturation, holds / (1 - holds) of the rest; only what is past that stops (strata.cpp) |
+| pressure session cmd 2: 1718 steps, not 255 | the same 129 s as main; the column group's steam, the first layer's step's worth of boil against the top's gas, held the step to 0.03 to 0.06 s in a 2-cycle | a column's boiling vapour (a liquid of it in the group, most of its gas) measured by its fraction of the group's gas, Stage 998's rule for a cell (sim.cpp guide); cmd 2 1072 steps to 455, the session 4926 to 2935 |
+| pressure session T3 at step 2446 (with the longer steps) | the bottle's first layer dried to a quantum of water and one of steam, its energy in whole nanojoules no temperature | a layer's last liquid goes whole where what it would leave has less heat capacity than 1 nJ/K: its vapour at its enthalpy (WD1's row), the rest a column move of its own |
+
+The guide's `pinned` share of a whole vessel's top is taken against its column's capacity (its hidden heat is the column's to
+misjudge): boiling at 100x 93 steps to 15 (record 17).
