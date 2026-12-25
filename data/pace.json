@@ -1178,7 +1178,8 @@
 				"why": "since Stage 1364; Chem owes the fix: the open acid bottle, its dissolved carbon dioxide followed in more steps now that the acid gives off its gas (read from what holds the steps, not traced; the inbox, question 1444, A, 2026-12-25)",
 				"x100": {
 					"all_steps": 92,
-					"most_steps": 14
+					"most_steps": 14,
+					"work_most": 184484069
 				}
 			}
 		},

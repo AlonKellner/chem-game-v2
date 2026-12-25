@@ -157,3 +157,8 @@ as approved, five times this run's reading.
 
 What the 20 % rests on: judgement, chosen after the readings, not the sources' own uncertainty. The two sets differ at 1 mol/kg by 1.9 % in the coefficient, 3.9 % in the pressure; the game is 9 % under there, outside that. The heats' and the
 activity model's own errors at 100 °C are not worked out. So the band waits for the user (the inbox's question on it, 2026-12-25).
+
+The user approved the 20 % band (2026-12-25, "Recommendations approved"; question 1502, A, by the inbox): written as judgement; the game's 9 % in weak brine and 6 % in strong are a known miss, C-18 in the review ledger, for Critic to trace.
+
+`qualitative` at 100x, a third row owed beside the old ceiling (request 1521): its dearest frame costs 1.251 of its record's instructions, 1.25 allowed. Main had crept from 1.00 to 1.06 since the record; this stage made it 1.23, and
+the last merge of main 1.251. Chem pays, with the two rows of question 1444.
