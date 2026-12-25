@@ -6383,3 +6383,12 @@ temperature, not a flame's) to 3100 K (a thermodynamic adiabatic limit) and 3900
 attribute the gap to non-equilibrium and unknown emissivity). The widely quoted 3100 C is the calculation, not a
 measurement. The model's flame temperature is therefore reported as an output in `docs/TDD_1356_THE_FLARE.md` and
 bounded by nothing but the arithmetic of numbers already cited here.
+
+## Magnesium's emittance (Stage 1356)
+
+**The oxide's (measured, weak).** Total emissivity 0.550 at 227 °C and 0.200 at 826 °C, read as linear between them and held past them: Transmetra's "Table of Emissivity of Various
+Surfaces for Infrared Thermometry" (read 2026-12-25). It names three works for the whole table (the CRC Handbook, Battelle's DMIC Report 177, Honeywell's Thermal Radiation
+Properties Survey) and none for this row, and calls its values a best first setting. At 500 °C it gives 0.39. Confidence: low.
+
+**The metal's (design).** Magnesium hot in air wears its oxide, so its surface radiates as the oxide does. The bare metal's own was not found; a bright metal radiates less, so a
+fresh surface is hotter than the game has it until its skin has formed. Not the infrared camera's 0.9 (`media.json`), which is a band's at some ten microns and no total.

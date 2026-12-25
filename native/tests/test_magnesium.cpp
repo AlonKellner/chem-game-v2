@@ -239,3 +239,14 @@ TEST_CASE("measured: aluminium and lead reflect their measured n + k by Fresnel:
 	CHECK(at(builtin::aluminium, 550) == doctest::Approx(0.916).epsilon(0.005));
 	CHECK(at(builtin::lead, 550) == doctest::Approx(0.66).epsilon(0.02));
 }
+
+TEST_CASE("measured: magnesium and its oxide radiate as Transmetra's table has the oxide, 0.55 at 227 C to 0.20 at 826 C (Stage 1356)") {
+	for (const SpeciesId id : { builtin::magnesium, builtin::magnesium_oxide }) {
+		const auto &rows = builtin_species().species(id).emittance;
+		REQUIRE(rows.size() == 2);
+		CHECK(rows[0].kelvin == doctest::Approx(227.0 + 273.15));
+		CHECK(rows[0].e == doctest::Approx(0.55));
+		CHECK(rows[1].kelvin == doctest::Approx(826.0 + 273.15));
+		CHECK(rows[1].e == doctest::Approx(0.20));
+	}
+}

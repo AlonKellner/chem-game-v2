@@ -8305,6 +8305,25 @@
 				"checked": "the source"
 			},
 			"URL": "http://jiangq.weebly.com/uploads/1/1/7/2/11725009/mmta061.pdf"
+		},
+		{
+			"id": "transmetra2026emissivity",
+			"type": "webpage",
+			"title": "Table of Emissivity of Various Surfaces for Infrared Thermometry",
+			"publisher": "Transmetra",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"URL": "https://www.transmetra.ch/images/transmetra_pdf/publikationen_literatur/pyrometrie-thermografie/emissivity_table.pdf",
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts",
+				"checked": "the source; undated, the year is when it was read (2026-12-25)"
+			}
 		}
 	]
 }

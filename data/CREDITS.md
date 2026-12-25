@@ -514,6 +514,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `reactions.json`: (Stage 1196) Tomaszewicz and Kotfica 2004 (Coats-Redfern), read only as Hayat's thesis quotes them: 58.5, 117.0 and 179.0 kJ/mol "for the respective stages", which it does not name. That they are the three dehydrations in order is an assumption
 - `reactions.json`: (Stage 1196) to the DTG peaks of powder heated at 5 C a minute, 134, 178 and 345 C (Nandi, Deshpande and Kher 1979, as Russ. Chem. Rev. 85, 585 gives them; the atmosphere not stated), by the first-order peak condition, with the energies above
 - `reactions.json`: (Stage 1196) no source read: every soluble salt's, as the estimators' `soluble_salt` has them
+- `species.json`: magnesium oxide's total emissivity, 0.550 at 227 C to 0.200 at 826 C, read as linear between: Transmetra's table for infrared thermometry, which names the CRC Handbook, Battelle's DMIC Report 177 and Honeywell's Thermal Radiation Properties Survey for the whole of it and none for the row; weak. Magnesium metal takes its oxide's (design): hot in air it wears its white skin; the bare metal's, read nowhere, is lower (Stage 1356)
 
 ## Works of the United States government
 
@@ -933,6 +934,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [thompson2004crystalviolet] Thompson; Ting (2004). A Simple, Inexpensive Water-Jacketed Cuvette for the Spectronic 20. Journal of Chemical Education 81, 1341. https://doi.org/10.1021/ed081p1341
 - [toolbox2026airviscosity] Engineering ToolBox (2026). Air - Dynamic and Kinematic Viscosity. (accessed 2026-11-27)
 - [toolbox2026dielectric] Engineering ToolBox (2026). [Table of liquids' dielectric constants]. (accessed 2026-11-28)
+- [transmetra2026emissivity] Transmetra (2026). Table of Emissivity of Various Surfaces for Infrared Thermometry. https://www.transmetra.ch/images/transmetra_pdf/publikationen_literatur/pyrometrie-thermografie/emissivity_table.pdf
 - [trittschack2013brucite] Trittschack; Grobety; Brodard (2013). Kinetics of the chrysotile and brucite dehydroxylation reaction: a combined non-isothermal/isothermal thermogravimetric analysis and high-temperature X-ray powder diffraction study. Physics and Chemistry of Minerals 41, 197-214. https://doi.org/10.1007/s00269-013-0638-9
 - [urbinavillalba2013charge] Urbina-Villalba; Di Scipio; García-Valera (2013). [Charge of surfactant-covered oil drops]. https://arxiv.org/abs/1401.1088
 - [urrejola2011copper] Urrejola; Sanchez; Hervello (2011). Solubilities of Sodium, Potassium, and Copper(II) Sulfates in Ethanol−Water Solutions. Journal of Chemical & Engineering Data 56, 2687-2691. https://doi.org/10.1021/je100979d
