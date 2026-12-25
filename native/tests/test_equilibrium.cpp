@@ -822,3 +822,54 @@ TEST_CASE("equilibrium: a cell whose liquid goes whole is answered without it, w
 		CHECK(std::all_of(atoms.begin(), atoms.end(), [](int64_t change) { return change == 0; }));
 	}
 }
+
+TEST_CASE("equilibrium: a cell near what its last solve left rests unsolved while no fast reaction would move a quantum, and is solved again past the guide's floor of it; a retable forgets what was kept (Stage 1375)") {
+	// GAME_SPEC §8 "Taken": a mole of water with a hundredth of a mole of salt in it, a mole of water beside it, heat alone
+	// passing between them
+	using namespace builtin;
+	const SpeciesTable &table = builtin_species();
+	World::Builder b(table);
+	const CellId brine = b.add_cell("brine"), beside = b.add_cell("beside");
+	const EdgeId edge = b.add_edge(brine, beside, PHASES_NONE, 1.0);
+	b.set_amount(brine, water, Amount{ 1000000000000 });
+	b.set_amount(brine, sodium_ion, Amount{ 10000000000 });
+	b.set_amount(brine, chloride_ion, Amount{ 10000000000 });
+	b.set_amount(beside, water, Amount{ 1000000000000 });
+	b.set_temperature(brine, 298.15);
+	b.set_temperature(beside, 298.15);
+	std::string why;
+	std::optional<World> world = b.build(&why);
+	REQUIRE_MESSAGE(world, why);
+	const std::vector<Reaction> reactions(builtin_reactions().begin(), builtin_reactions().end());
+	Simulation sim(std::move(*world), reactions);
+	sim.set_checking(false);
+	sim.set_solving(true);
+	const auto solves = [&] { return sim.solved() + sim.unsolved(); };
+	const auto at = static_cast<size_t>(brine.index);
+	const auto warm = [&](int64_t quanta) { REQUIRE(sim.world().transfer(edge, beside, {}, Energy{ quanta }) == Refusal::None); };
+	sim.settle_cell(brine); // its first solve: its water's ions made
+	REQUIRE(solves() >= 1);
+	REQUIRE(sim.solved_at().size() > at);
+	REQUIRE(sim.solved_at()[at].known);
+	CHECK(sim.solved_at()[at].amount == sim.world().snapshot_cell(brine).amount);
+
+	// ten microkelvin's heat in (75 J/K): within GUIDE_KELVIN of its solve, and water's ionisation moves its affinity by
+	// some 0.002 J/mol, a thousandth of what a quantum of its 1,800 quanta of hydrogen ion moves it by. It rests
+	const uint64_t before = solves();
+	warm(753000);
+	const CellState warmed = sim.world().snapshot_cell(brine);
+	sim.settle_cell(brine);
+	CHECK(solves() == before);
+	CHECK(sim.world().snapshot_cell(brine) == warmed);
+
+	// a kelvin's more: past GUIDE_KELVIN of its last solve, solved again, and what it left kept
+	warm(75300000000);
+	sim.settle_cell(brine);
+	CHECK(solves() == before + 1);
+	REQUIRE(sim.solved_at()[at].known);
+	CHECK(sim.solved_at()[at].amount == sim.world().snapshot_cell(brine).amount);
+
+	// a knob's laws taken: what was kept is of the others
+	REQUIRE(sim.retable(table, reactions));
+	CHECK(sim.solved_at().empty());
+}

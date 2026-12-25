@@ -46,6 +46,14 @@ struct SavedLab {
 	std::vector<Profile> profiles;
 	std::vector<double> bubbling; // (Stage 202) by cell: what its bubbles stir it by on the next step, W/kg
 	std::vector<int32_t> sized; // (Stage 441) the sealed vessels sized as they stand, by their tops' cells
+	// (Stage 1375) each open cell as its last solve left it (Simulation::solved_at): the cell, its temperature, the
+	// pressure the solve read, and each species it held by its place and amount
+	struct Solved {
+		int32_t cell = -1;
+		double kelvin = 0.0, pressure = 0.0;
+		std::vector<std::pair<int32_t, int64_t>> amount;
+	};
+	std::vector<Solved> solved;
 	// (Stage 591) each wall face's knots as the world reads them: set before each step, kept by one set before it where
 	// a step goes on from a save mid-way (a face's knots are refused mid-step, as its conductance)
 	std::vector<std::pair<int32_t, chem::FaceKnots>> face_knots;

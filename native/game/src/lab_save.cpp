@@ -306,6 +306,14 @@ state::SavedLab saved_of(const Lab::Impl &m) {
 	out.extent = out.flows.extents();
 	out.bubbling = m.sim->bubbling(); // (Stage 202)
 	out.sized = m.sim->sized_tops(); // (Stage 441)
+	const std::vector<chem::Simulation::SolvedAt> &solved = m.sim->solved_at(); // (Stage 1375)
+	for (size_t c = 0; c < solved.size(); ++c) {
+		if (solved[c].known) {
+			state::SavedLab::Solved at{ static_cast<int32_t>(c), solved[c].kelvin, solved[c].pressure, {} };
+			solved[c].amount.each([&](size_t k, int64_t n) { at.amount.emplace_back(static_cast<int32_t>(k), n); });
+			out.solved.push_back(std::move(at));
+		}
+	}
 	for (size_t e = 0; e < m.world().edges().size(); ++e) { // (Stage 591; a closed edge's, a trashed vessel's, are read by no step)
 		if (const chem::FaceKnots *k = m.world().face_knots(EdgeId{ static_cast<int32_t>(e) }); k != nullptr && m.world().edges()[e].open) {
 			out.face_knots.emplace_back(static_cast<int32_t>(e), *k);
@@ -801,6 +809,23 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 		impl->sim->restore_bubbling(std::move(top.bubbling));
 	}
 	impl->sim->restore_sized(top.sized); // (Stage 441: before anything touches its cells)
+	if (!top.solved.empty()) { // (Stage 1375: D2, a cell near its last solve rests as it would have)
+		std::vector<chem::Simulation::SolvedAt> solved(static_cast<size_t>(impl->world().cell_count()));
+		const auto species = static_cast<size_t>(impl->world().species().species_count());
+		for (const state::SavedLab::Solved &at : top.solved) {
+			if (at.cell < 0 || static_cast<size_t>(at.cell) >= solved.size()) {
+				continue; // (a cell the world has not: solved afresh)
+			}
+			chem::Simulation::SolvedAt &kept = solved[static_cast<size_t>(at.cell)];
+			kept = chem::Simulation::SolvedAt{ true, chem::SparseCounts(species), at.kelvin, at.pressure };
+			for (const auto &[k, n] : at.amount) {
+				if (k >= 0 && static_cast<size_t>(k) < species) {
+					kept.amount[static_cast<size_t>(k)] = n;
+				}
+			}
+		}
+		impl->sim->restore_solved_at(std::move(solved));
+	}
 	for (state::SavedTubing &st : stage.tubings) { // (Stage 97) glass tubing: each tube made again of its cells and edges
 		Impl::Tubing t = std::move(st.tubing);
 		std::vector<CellId> row;

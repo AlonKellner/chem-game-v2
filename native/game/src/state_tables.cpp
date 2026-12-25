@@ -1481,6 +1481,46 @@ Record<SavedLab> make_saved_record() {
 				return true;
 			})
 			.since(1041));
+	// (Stage 1375, GAME_SPEC §8 "Taken") each open cell as its last solve left it: a cell near it rests unsolved, so a
+	// loaded lab rests where the one saved would have (D2). Not digested, as the face knots: what the cells hold is, and
+	// this decides only whether a cell near it is solved again
+	f.push_back(custom<L>(
+			"solved", { "solved" }, schema::ARRAY, [](const L &l) { return !l.solved.empty(); },
+			[](const L &l, const Ctx &) {
+				json out = json::array();
+				for (const L::Solved &at : l.solved) {
+					json held = json::array();
+					for (const auto &[k, n] : at.amount) {
+						held.push_back({ k, n });
+					}
+					out.push_back({ at.cell, bits(at.kelvin), bits(at.pressure), std::move(held) });
+				}
+				return out;
+			},
+			[](const json &j, L &l, const Ctx &) {
+				if (!j.is_array()) {
+					return false;
+				}
+				for (const json &a : j) {
+					if (!a.is_array() || a.size() != 4 || !a.at(0).is_number_integer() || !a.at(3).is_array()) {
+						return false;
+					}
+					L::Solved at{ a.at(0).get<int32_t>(), 0.0, 0.0, {} };
+					if (!from_bits(a.at(1), at.kelvin) || !from_bits(a.at(2), at.pressure)) {
+						return false;
+					}
+					for (const json &h : a.at(3)) {
+						if (!h.is_array() || h.size() != 2 || !h.at(0).is_number_integer() || !h.at(1).is_number_integer()) {
+							return false;
+						}
+						at.amount.emplace_back(h.at(0).get<int32_t>(), h.at(1).get<int64_t>());
+					}
+					l.solved.push_back(std::move(at));
+				}
+				return true;
+			})
+			.since(1375)
+			.not_digested());
 	// (Stage 1041) Stage 546's fronts, its 512-part grid's shares, gone with it: never written, read past (an older save
 	// loads, its column's profiles made again from its cells, uniform from its last mixing where it held a front)
 	f.push_back(custom<L>(

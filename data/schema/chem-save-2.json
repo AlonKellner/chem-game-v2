@@ -53,6 +53,9 @@
         "profiles": {
           "type": "array"
         },
+        "solved": {
+          "type": "array"
+        },
         "fronts": {
           "type": "array"
         },

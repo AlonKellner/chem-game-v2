@@ -430,6 +430,18 @@ public:
 	// a save holds which, and a loaded lab skips where the lab it was saved from would have
 	std::vector<int32_t> sized_tops() const;
 	void restore_sized(const std::vector<int32_t> &tops);
+	// (Stage 1375, GAME_SPEC §8 "Taken") each open cell as its last solve left it, by cell (known: solved, open since):
+	// while it stays within the guide's floor of that (each species by GUIDE_FLOOR of its matter or GUIDE_QUANTA, none
+	// come or gone, its temperature by GUIDE_KELVIN, its pressure by GUIDE_FLOOR) and no fast reaction would move a
+	// quantum, its solve rests. State, as the sized tops are: a save holds it, and a loaded lab rests where the lab it
+	// was saved from would have
+	struct SolvedAt {
+		bool known = false;
+		SparseCounts amount;
+		double kelvin = 0.0, pressure = 0.0;
+	};
+	const std::vector<SolvedAt> &solved_at() const { return solved_at_; }
+	void restore_solved_at(std::vector<SolvedAt> solved) { solved_at_ = std::move(solved); }
 	static uint64_t carry_key(Process process, int32_t edge, int32_t species) {
 		return (static_cast<uint64_t>(process) << 56) | (static_cast<uint64_t>(static_cast<uint32_t>(edge) & 0xffffffu) << 24) | (static_cast<uint64_t>(species) & 0xffffffu);
 	}
@@ -1208,15 +1220,7 @@ private:
 	ExcessRest *rest_of(CellId cell);
 	// (Stage 64) each cell's state when project() last found nothing to move: the same state is at rest again, exactly
 	std::vector<ThermalKey> rest_key_;
-	// (Stage 1375, GAME_SPEC §8 "Taken") each open cell as its last solve left it: while it stays within the guide's
-	// floor of that (each species by GUIDE_FLOOR of its matter or GUIDE_QUANTA, none come or gone, GUIDE_KELVIN, its
-	// pressure by GUIDE_FLOOR), the step's own settling takes it and the solve rests
-	struct SolvedAt {
-		bool known = false;
-		SparseCounts amount;
-		double kelvin = 0.0, pressure = 0.0;
-	};
-	std::vector<SolvedAt> solved_at_;
+	std::vector<SolvedAt> solved_at_; // (Stage 1375: solved_at() above)
 	// each edge's 1 - exp(-G h / C) as last worked out, and for which G and C (Stage 53: the same again, exactly)
 	std::map<uint64_t, double> carried_;
 	std::vector<uint64_t> carrying_; // (the keys carried in this step: the others dropped as it ends)
