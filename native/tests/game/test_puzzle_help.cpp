@@ -252,8 +252,9 @@ TEST_CASE("puzzle help: at a person's pace: after a cup is taken up and put down
 				return std::to_string(static_cast<int>(e.x + e.w / 2)) + "," + std::to_string(static_cast<int>(e.y + e.h / 2));
 			}
 		}
-		FAIL("not on the screen: " << name);
-		return std::string();
+		float x = 0.0f, y = 0.0f; // (a square of the bench: no element of its own)
+		REQUIRE_MESSAGE(reach::locate(p.ui(), name, x, y), "not on the screen: " << name);
+		return std::to_string(static_cast<int>(x)) + "," + std::to_string(static_cast<int>(y));
 	};
 	const auto value = [&](const std::string &name) {
 		for (const lab::a11y::Element &e : p.ui().elements()) {
