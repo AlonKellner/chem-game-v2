@@ -1153,6 +1153,9 @@ struct Lab::Impl {
 	// face draws the room's air in, its duct carries it outside; what is given off inside it never reaches the room.
 	// `hood_from` is -1 where the bench has none.
 	CellId hood;
+	// (Stage 1329) where the duct lets its air go: a stack's, above the roof and away from the room's own intake, so
+	// what a hood takes away never comes back in. -1: no hood
+	CellId stack{ -1 };
 	EdgeId hood_face{ -1 }, hood_duct{ -1 };
 	// (Stage 1329) what its fan sweeps, m^3/s: the same at the face and up the duct, so the hood's own air neither
 	// gathers nor empties. 0: no hood

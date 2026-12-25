@@ -825,6 +825,9 @@ struct LabView {
 	// (Stage 1280, GAME_SPEC §13.25) what is outside the building, mol of each gas: where the vent takes the room's air
 	// (nothing is destroyed by it, C1), and the clean air the room draws back in
 	std::map<std::string, double> outdoors_mol;
+	// (Stage 1329, §13.25) what the hood's stack holds, mol by gas: what its duct has taken above the roof. Empty: no
+	// hood on this bench
+	std::map<std::string, double> stack_mol;
 	// (Stage 1329) what the hood's own air holds, mol of each gas: empty where the bench has no hood. What is given off
 	// inside it is here and on its way outside, never in `air_mol`
 	std::map<std::string, double> hood_mol;

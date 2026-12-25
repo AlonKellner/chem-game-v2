@@ -435,8 +435,19 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				// an edge it pumps along is no gas path, so nothing diffuses back up it. Two in series, drawing the same
 				// volume, leave the hood's own air neither gathering nor emptying.
 				const double drawn = hood::drawn_m3_s(static_cast<double>(cells) * square_m, hood::face().h_m);
+				// The duct does NOT discharge into the air the room breathes. A stack takes a hood's air above the roof
+				// and away from the building's fresh-air intake -- that separation is what every code requires and what
+				// every lab is built to -- so a hood's own air never comes back in at the window. With one outdoors for
+				// both, the room re-breathed its own exhaust diluted a hundredfold and the hood held its fumes in only
+				// 62 times over, where it should hold them altogether. So the stack is a cell of its own, and what goes
+				// up it stays there: nothing in the game gives the outdoors weather, a wind or a place, and until it
+				// does, a stack that leads nowhere back is truer than one that leads to the window.
+				impl->stack = b.add_cell("stack");
+				air_of(impl->stack, air_mol);
+				b.set_temperature(impl->stack, room_kelvin);
+				b.add_edge(impl->stack, impl->room, PHASES_NONE, 1000.0);
 				impl->hood_face = b.add_edge(impl->air, impl->hood, PHASES_NONE, 0.0);
-				impl->hood_duct = b.add_edge(impl->hood, impl->outdoors, PHASES_NONE, 0.0);
+				impl->hood_duct = b.add_edge(impl->hood, impl->stack, PHASES_NONE, 0.0);
 				impl->hood_draw = drawn;
 			}
 		}
@@ -1625,6 +1636,9 @@ LabView Lab::view() const {
 		};
 		gases_of(m.air, out.air_mol);
 		gases_of(m.outdoors, out.outdoors_mol); // (Stage 1280) where the vent takes it
+		if (m.stack.index >= 0) {
+			gases_of(m.stack, out.stack_mol); // (Stage 1329) where the hood's duct takes it
+		}
 		out.hood_from = m.hood_from;
 		out.hood_to = m.hood_to;
 		if (m.hood_from >= 0) {

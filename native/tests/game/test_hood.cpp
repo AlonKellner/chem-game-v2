@@ -104,8 +104,8 @@ TEST_CASE("the hood: the gas is outside the building, not gone (C1, Stage 1329)"
 	// the room's air is clean, and the ammonia is accounted for: some in the hood, the rest already outside. The
 	// kernel's own C1 asserts through every step of a debug build besides, so this is the reading, not the proof.
 	const double in_hood = l->view().hood_mol.count("ammonia") ? l->view().hood_mol.at("ammonia") : 0.0;
-	const double out = l->view().outdoors_mol.count("ammonia") ? l->view().outdoors_mol.at("ammonia") : 0.0;
-	MESSAGE("the hood holds ", in_hood, " mol and the outdoors ", out);
+	const double out = l->view().stack_mol.count("ammonia") ? l->view().stack_mol.at("ammonia") : 0.0;
+	MESSAGE("the hood holds " << in_hood << " mol and the stack " << out);
 	CHECK(in_hood + out > 0.0);
 
 	// and it is not that nothing evaporated: a hood draws air over the solution, so it gives off at least as much as
