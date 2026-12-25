@@ -1690,6 +1690,8 @@ header. The clauses stage by stage follow, a section a layer.
   asked by the conductor, is cancelled when its new tip's is asked
 - (Stage 1340, `docs/TDD_1340_A_NEW_FILE_IS_READ.md`) `tools/impact.py`'s `walked_unmapped`: the keys of a test that walks
   a directory hold the files of `data/` added since the map; `tools/gate_cache.py` runs the readers of changed data beside the cover
+- (Stage 1355, `docs/TDD_1355_A_SMALLER_TREE.md`) `native/CMakeLists.txt`: `chem_lab` names the objects of `chem_lab_objects` and what
+  they need; there is no libchem_lab.a. `native/cmake/fp.cmake`: `CHEM_DEBUG_INFO`, `lines` or `full`
 - (Stage 1347, `docs/TDD_1347_BEHIND_THE_SECOND_LANE.md`) `tools/train.py`'s `second_stacks`: the second lane stacks a train on its
   remade set while the first lane of its kind has none
 - (Stage 1343, `docs/TDD_1343_A_ROW_EACH.md`) `tools/errors.py`: a row for each request the Inbox has not looked at
