@@ -1619,8 +1619,9 @@ def recent_trains(ref):
 
 
 # (Stage 1010) a game train's tip its records moved, pushed at once beside its early run (tools/train.py moved_ref)
-MOVED_REFS = ("land/train-moved", "land/train-moved2", "land/train-moved-2")
-TRAIN_REFS = ("land/train", "land/train2", "land/train-tools", "land/train-tools2", "land/train-2", "land/train-tools-2") + MOVED_REFS  # (Stage 309) a train, and one stacked on it; (Stage 375) the tooling lane's; (Stage 743) the second lanes'
+MOVED_REFS = ("land/train-moved", "land/train-moved2", "land/train-moved-2", "land/train-moved-22")  # (Stage 1347) ...-22: stacked in the second lane
+TRAIN_REFS = ("land/train", "land/train2", "land/train-tools", "land/train-tools2", "land/train-2", "land/train-tools-2",
+              "land/train-22", "land/train-tools-22") + MOVED_REFS  # (Stage 309) a train, and one stacked on it; (Stage 375) the tooling lane's; (Stage 743) the second lanes'
 
 
 def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS, timed=None, own_ref=None,
@@ -1758,7 +1759,7 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
 
 # (Stage 903, docs/TDD_903_TRAINS_PASSES.md) the trains whose passes a branch's gate starts from: the newest of the game's
 # lanes (a tooling train runs next to nothing, and its state holds none of what the game's passed)
-GAME_REFS = ("land/train", "land/train2", "land/train-2") + MOVED_REFS  # (Stage 1010) the moved tips' too
+GAME_REFS = ("land/train", "land/train2", "land/train-2", "land/train-22") + MOVED_REFS  # (Stage 1010) the moved tips' too
 BRANCH_TRAINS = 4
 BRANCH_RUNS = 3  # (Stage 305) a branch's newest finished runs looked in for its gate state
 

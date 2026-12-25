@@ -92,6 +92,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1347.0 (2026-12-25, Stage 1347; stages ride behind a set remade in the second lane)
+
+- `docs/TDD_1347_BEHIND_THE_SECOND_LANE.md`. Tooling only. While a set made again gates in the second game lane and the first
+  has no train, the stages held for that set ride stacked behind it. A refused ask for a branch's gate is made again once a minute.
+
 ## 0.1343.6 (2026-12-25, Stage 1324; puzzles 18 and 34, heavier for its size and count the acid)
 
 - Puzzle 18, heavier for its size (five metal lumps sorted by weight over the water each raises), in a new section
