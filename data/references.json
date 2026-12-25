@@ -977,6 +977,34 @@
 			}
 		},
 		{
+			"id": "britter1979plume",
+			"type": "article-journal",
+			"title": "The spread of a negatively buoyant plume in a calm environment",
+			"author": [
+				{
+					"family": "Britter",
+					"given": "R. E."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1979
+					]
+				]
+			},
+			"container-title": "Atmospheric Environment",
+			"volume": "13",
+			"issue": "9",
+			"page": "1241-1247",
+			"DOI": "10.1016/0004-6981(79)90078-7",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "Crossref; the abstract's front radius by a search's summary (2026-12-25), the full text not read"
+			}
+		},
+		{
 			"id": "brown1998structural",
 			"type": "article-journal",
 			"title": "A structural model for binaural sound synthesis",
@@ -1251,6 +1279,59 @@
 			"custom": {
 				"access": "database",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "cheng2011diffusion",
+			"type": "article-journal",
+			"title": "Modeling exposure close to air pollution sources in naturally ventilated residences: association of turbulent diffusion coefficient with air change rate",
+			"author": [
+				{
+					"family": "Cheng",
+					"given": "K.-C."
+				},
+				{
+					"family": "Acevedo-Bolton",
+					"given": "V."
+				},
+				{
+					"family": "Jiang",
+					"given": "R.-T."
+				},
+				{
+					"family": "Klepeis",
+					"given": "N. E."
+				},
+				{
+					"family": "Ott",
+					"given": "W. R."
+				},
+				{
+					"family": "Fringer",
+					"given": "O. B."
+				},
+				{
+					"family": "Hildemann",
+					"given": "L. M."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2011
+					]
+				]
+			},
+			"container-title": "Environmental Science & Technology",
+			"volume": "45",
+			"issue": "9",
+			"page": "4016-4022",
+			"DOI": "10.1021/es103080p",
+			"URL": "https://web.stanford.edu/~fringer/publications/cheng-etal-est-2011.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref; Table 1: K 0.00190 m2/s at 0.17 air changes an hour (2026-12-25)"
 			}
 		},
 		{
@@ -2503,6 +2584,33 @@
 			"page": "18-27"
 		},
 		{
+			"id": "gala1980filtration",
+			"type": "report",
+			"title": "Filtration and Dewatering: Review of Literature",
+			"author": [
+				{
+					"family": "Gala"
+				},
+				{
+					"family": "Chiang"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1980
+					]
+				]
+			},
+			"publisher": "University of Pittsburgh for the U.S. Department of Energy, DOE/ET/14291-1",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			},
+			"URL": "https://www.osti.gov/servlets/purl/6995919"
+		},
+		{
 			"id": "galleguillos2003solubility",
 			"type": "article-journal",
 			"title": "Compositions, Densities, and Refractive Indices of Potassium Chloride + Ethanol + Water and Sodium Chloride + Ethanol + Water Solutions at (298.15 and 313.15) K",
@@ -2942,6 +3050,57 @@
 			}
 		},
 		{
+			"id": "haugen2023sands",
+			"type": "manuscript",
+			"title": "Physical variability in meter-scale laboratory CO2 injections in faulted geometries",
+			"author": [
+				{
+					"family": "Haugen"
+				},
+				{
+					"family": "Saló-Salgado"
+				},
+				{
+					"family": "Eikehaug"
+				},
+				{
+					"family": "Benali"
+				},
+				{
+					"family": "Both"
+				},
+				{
+					"family": "Storvik"
+				},
+				{
+					"family": "Folkvord"
+				},
+				{
+					"family": "Juanes"
+				},
+				{
+					"family": "Nordbotten"
+				},
+				{
+					"family": "Fernø"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "arXiv"
+			},
+			"DOI": "10.48550/arXiv.2301.07347",
+			"URL": "https://arxiv.org/abs/2301.07347"
+		},
+		{
 			"id": "hayduk1982diffusion",
 			"type": "article-journal",
 			"title": "Correlations for prediction of molecular diffusivities in liquids",
@@ -2992,6 +3151,44 @@
 				"access": "second-hand: as quoted in the doc",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "hernandezperez2025retention",
+			"type": "article-journal",
+			"title": "An innovative experimental device to quantify the water relative permeability and in situ water retention curves of unconsolidated porous media",
+			"author": [
+				{
+					"family": "Hernandez-Perez"
+				},
+				{
+					"family": "Schäfer"
+				},
+				{
+					"family": "Lehmann"
+				},
+				{
+					"family": "Piri"
+				},
+				{
+					"family": "Toussaint"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2025
+					]
+				]
+			},
+			"container-title": "Comptes Rendus. Géoscience",
+			"volume": "357",
+			"page": "475-488",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			},
+			"DOI": "10.5802/crgeos.315"
 		},
 		{
 			"id": "heyrovska2016mercury",
@@ -5841,6 +6038,39 @@
 			"DOI": "10.1590/s0104-66322012000200014"
 		},
 		{
+			"id": "preece2003cupburner",
+			"type": "paper-conference",
+			"title": "The cup burner method: a parametric analysis of the factors influencing the reported extinguishing concentrations of inert gases",
+			"author": [
+				{
+					"family": "Preece",
+					"given": "S."
+				},
+				{
+					"family": "Mackay",
+					"given": "P."
+				},
+				{
+					"family": "Chattaway",
+					"given": "A."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2003
+					]
+				]
+			},
+			"event-title": "Halon Options Technical Working Conference (HOTWC), Albuquerque, NM, 13-15 May 2003",
+			"URL": "https://www.nist.gov/document/r0301577pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Table 2: CO2 for n-heptane 22.2 +- 0.5 % at 40 L/min of air with the agent (2026-12-25)"
+			}
+		},
+		{
 			"id": "prohaska2022atomic",
 			"type": "article-journal",
 			"title": "Standard atomic weights of the elements 2021 (IUPAC Technical Report)",
@@ -5951,6 +6181,40 @@
 			"custom": {
 				"access": "unstated",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "prosen1945paraffin",
+			"type": "article-journal",
+			"title": "Heats of combustion and formation of the paraffin hydrocarbons at 25 °C",
+			"author": [
+				{
+					"family": "Prosen",
+					"given": "E. J."
+				},
+				{
+					"family": "Rossini",
+					"given": "F. D."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1945
+					]
+				]
+			},
+			"container-title": "Journal of Research of the National Bureau of Standards",
+			"volume": "34",
+			"issue": "3",
+			"page": "263-269",
+			"number": "RP1642",
+			"DOI": "10.6028/jres.034.013",
+			"URL": "https://nvlpubs.nist.gov/nistpubs/jres/34/jresv34n3p263_A1b.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "n-heptane -44.89 +- 0.19 kcal/mol, the WebBook's -187.8 +- 0.79 kJ/mol (2026-12-25)"
 			}
 		},
 		{
@@ -6592,6 +6856,34 @@
 			}
 		},
 		{
+			"id": "senecal2003cupburner",
+			"type": "paper-conference",
+			"title": "Flame extinguishing concentration by the cup burner method: inert gas theory, performance & advancing the method",
+			"author": [
+				{
+					"family": "Senecal",
+					"given": "J. A."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2003
+					]
+				]
+			},
+			"event-title": "Halon Options Technical Working Conference (HOTWC), Albuquerque, NM, 13-15 May 2003",
+			"publisher": "NIST",
+			"number": "SP 984-1",
+			"page": "1-12",
+			"URL": "https://www.nist.gov/document/r0301576pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Table 3: CO2 for n-heptane measured 20.7 and 20.9 % (2026-12-25)"
+			}
+		},
+		{
 			"id": "seward2005glass",
 			"type": "book",
 			"title": "High temperature glass melt property database",
@@ -7088,6 +7380,72 @@
 			"DOI": "10.3327/jnst.3.401"
 		},
 		{
+			"id": "takahashi2005cupburner",
+			"type": "paper-conference",
+			"title": "Physical and chemical aspects of cup-burner flame extinguishment",
+			"author": [
+				{
+					"family": "Takahashi",
+					"given": "F."
+				},
+				{
+					"family": "Linteris",
+					"given": "G. T."
+				},
+				{
+					"family": "Katta",
+					"given": "V. R."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2005
+					]
+				]
+			},
+			"event-title": "Halon Options Technical Working Conference (HOTWC), Albuquerque, NM, 24-26 May 2005",
+			"URL": "https://www.nist.gov/document/r0501586pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "CO2 for methane 15.7 +- 0.6 % by volume (2026-12-25)"
+			}
+		},
+		{
+			"id": "takahashi2006cupburner",
+			"type": "paper-conference",
+			"title": "Further studies of cup-burner flame extinguishment",
+			"author": [
+				{
+					"family": "Takahashi",
+					"given": "F."
+				},
+				{
+					"family": "Linteris",
+					"given": "G. T."
+				},
+				{
+					"family": "Katta",
+					"given": "V. R."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2006
+					]
+				]
+			},
+			"event-title": "Halon Options Technical Working Conference (HOTWC), Albuquerque, NM, 16-18 May 2006",
+			"URL": "https://www.nist.gov/document/r0601278pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "CO2 for n-heptane 19.2 +- 0.8 % at 25 L/min of air (2026-12-25)"
+			}
+		},
+		{
 			"id": "tang2014diffusion",
 			"type": "article-journal",
 			"title": "Compilation and evaluation of gas phase diffusion coefficients of reactive trace gases in the atmosphere: volume 1. Inorganic compounds",
@@ -7550,6 +7908,122 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.5194/acp-8-5017-2008"
+		},
+		{
+			"id": "halls1977atomisation",
+			"type": "article-journal",
+			"title": "The efficiency of atomisation of sodium, potassium and lithium in the air—acetylene flame",
+			"author": [
+				{
+					"family": "Halls",
+					"given": "D. J."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1977
+					]
+				]
+			},
+			"container-title": "Spectrochimica Acta Part B: Atomic Spectroscopy",
+			"volume": "32",
+			"page": "397-412",
+			"DOI": "10.1016/0584-8547(77)80025-6",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "the abstract alone (as a search quotes it): beta 0.98, 0.85 and 0.26 for Na, K and Li in the air-acetylene flame; Crossref (2026-12-25)"
+			}
+		},
+		{
+			"id": "degalan1967free",
+			"type": "article-journal",
+			"title": "Measurement of the free atom fraction of 22 elements in an acetylene-air flame",
+			"author": [
+				{
+					"family": "de Galan",
+					"given": "L."
+				},
+				{
+					"family": "Winefordner",
+					"given": "J. D."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1967
+					]
+				]
+			},
+			"container-title": "Journal of Quantitative Spectroscopy and Radiative Transfer",
+			"volume": "7",
+			"page": "251-260",
+			"DOI": "10.1016/0022-4073(67)90068-4",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "the abstract alone: copper completely atomised in the acetylene-air flame, proposed as its reference; its table not read; Crossref (2026-12-25)"
+			}
+		},
+		{
+			"id": "saturday1980free",
+			"type": "article-journal",
+			"title": "Measurement and comparison of relative free-atom fractions in the helium-oxygen-acetylene and air-acetylene flames",
+			"author": [
+				{
+					"family": "Saturday",
+					"given": "K. A."
+				},
+				{
+					"family": "Hieftje",
+					"given": "G. M."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1980
+					]
+				]
+			},
+			"container-title": "Analytical Chemistry",
+			"volume": "52",
+			"page": "786-792",
+			"DOI": "10.1021/ac50056a004",
+			"URL": "https://apps.dtic.mil/sti/pdfs/ADA066153.pdf",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "the report's abstract as a search quotes it: barium 0.0089 (helium-oxygen-acetylene) and 0.0035 (air-acetylene); calcium 0.22 and 0.15 (helium-oxygen-acetylene, two oxidant-to-fuel ratios) as Verma 2006, Table 4, quotes them; Crossref (2026-12-25)"
+			}
+		},
+		{
+			"id": "verma2006free",
+			"type": "report",
+			"title": "Calculation of Free-Atom Fractions in Hydrocarbon-Fueled Rocket Engine Plume",
+			"author": [
+				{
+					"family": "Verma",
+					"given": "Satyajit"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2006
+					]
+				]
+			},
+			"publisher": "NASA Stennis Space Center",
+			"number": "NTRS 20060046631",
+			"URL": "https://ntrs.nasa.gov/citations/20060046631",
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov",
+				"checked": "the full text: Table 4, Saturday and Hieftje's beta in the helium-oxygen-acetylene flame at 2750 K (Ca 0.22 at O/F 1.368, 0.15 at 1.758) beside CEA's; Table 6, CEA's beta for Ca in CH4-O2 (2026-12-25)"
+			}
 		},
 		{
 			"id": "vantrigt1965damping",

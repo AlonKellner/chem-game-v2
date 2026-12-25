@@ -187,3 +187,30 @@ loosened; the fault stays open on the ledger under Screen.
 - **1206's stock counts** are written in the cabinet's boxes; 779's cabinet has no ruled edges.
 - **The a11y gaps**: the focus card paints neither the range nor the cell's line, so "not told: #-# nm" (titration,
   calorimeter) and "not told: *  # C" (galvanic_cell) leave the gaps' lists.
+
+## 12. The gate after main merged (Stages 1232, 1246, 1350 and others on main; 2026-12-25)
+
+The branch gate on f4b6c6bbe failed on six entries, each 779's own (all pass on main's trains of 11:12 and 11:57):
+
+- `verify_keys.galvanic_cell`, then `verify_keys.effusion` (step 9, "Stop the logs"): the bench seen closer, the keys' view
+  must show what a press takes. `Ui::Impl::reveal` holds a square's whole cell in the view (an item's middle as before);
+  the focus on a square brings the point a press takes its item by clear of a booknote or a panel (effusion's air syringe:
+  its square clear of the storage's tab, its body under it, so Enter opened Storage); and that point is one the screen
+  names the item at (`nearest_own`: the hydrogen syringe's plunger lay over its body's middle and its square's, so the
+  press was the plunger's, which the tutorial refused). Both keys walks pass.
+- `lab_tests.next_body.10` (Stage 1100's O9 case): its probe was the pixel (917, 699), where the ice bath's excused ray lay
+  at main's default view. It now finds the bath's first pixel with an excused ray, row by row and then by halving the row
+  ((792, 747) at 779's view), and holds it to the same checks and limits: the probe moved, nothing loosened (the inbox,
+  2026-12-25).
+- `lab_tests.rekey.2`: passes with main's Stage 1350 merged (its window decided by events): 3,128 traced of 59,239 read
+  (5.3 %, under its 8 %).
+- Three person runs' screen times made again (each within its minute): combustion_ideal 31.7 -> 35.4 s, freezing_ideal
+  36.9 -> 43.5 s, sedimentation_velocity 55.5 -> 62.5 s; before them beer, divider, kc and solution_heat (138 -> 152.6,
+  12.1 -> 14.1, 119.2 -> 135.5, 93.4 -> 106.4 s).
+
+Then the gate on d94f02d03 found six of main's newer tests pressing the bar's "notebook" or "experiments", which 779
+puts in the clock's menu: `lab_tests.compendium_pages.6`-`.9` (Stage 1295's press helper: the hand by the clock's pill
+first, as test_compendium's), `lab_tests.hand_player.6` (Stage 1341: the blind player rests on the pill before it looks
+for the notebook's button, and again to shut it) and `chem_tool_play_puzzle` (Stage 1218's script: `hover
+booknote:clock` before `click menu:experiments`; the text player opens no menu by itself, so that a name not on the screen
+still costs no frame, D35). Every check kept.

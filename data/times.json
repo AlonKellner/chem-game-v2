@@ -18,8 +18,8 @@
 			"minutes": 37
 		},
 		"ammine": {
-			"screen_s": 685.9,
-			"reading_s": 588.0,
+			"screen_s": 654.5,
+			"reading_s": 589.5,
 			"minutes": 21
 		},
 		"antacid": {
@@ -98,7 +98,7 @@
 			"minutes": 4
 		},
 		"combustion_ideal": {
-			"screen_s": 38.1,
+			"screen_s": 35.4,
 			"reading_s": 142.5,
 			"minutes": 3
 		},
@@ -118,9 +118,9 @@
 			"minutes": 14
 		},
 		"demo": {
-			"screen_s": 196.2,
-			"reading_s": 718.5,
-			"minutes": 15
+			"screen_s": 193.2,
+			"reading_s": 770.0,
+			"minutes": 16
 		},
 		"density_column": {
 			"screen_s": 58.7,
@@ -178,12 +178,12 @@
 			"minutes": 4
 		},
 		"flames": {
-			"screen_s": 320.6,
-			"reading_s": 660.0,
-			"minutes": 16
+			"screen_s": 450.2,
+			"reading_s": 761.0,
+			"minutes": 20
 		},
 		"freezing_ideal": {
-			"screen_s": 46.5,
+			"screen_s": 43.5,
 			"reading_s": 176.5,
 			"minutes": 4
 		},
@@ -248,9 +248,9 @@
 			"minutes": 7
 		},
 		"job": {
-			"screen_s": 339.2,
-			"reading_s": 357.5,
-			"minutes": 12
+			"screen_s": 303.8,
+			"reading_s": 359.5,
+			"minutes": 11
 		},
 		"kc": {
 			"screen_s": 138.6,
@@ -373,7 +373,7 @@
 			"minutes": 4
 		},
 		"sedimentation_velocity": {
-			"screen_s": 65.9,
+			"screen_s": 62.5,
 			"reading_s": 161.0,
 			"minutes": 4
 		},
@@ -448,9 +448,9 @@
 			"minutes": 4
 		},
 		"standard_addition": {
-			"screen_s": 317.1,
-			"reading_s": 340.5,
-			"minutes": 11
+			"screen_s": 285.1,
+			"reading_s": 343.5,
+			"minutes": 10
 		},
 		"standardise": {
 			"screen_s": 133.3,

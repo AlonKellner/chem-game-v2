@@ -180,6 +180,52 @@ TEST_CASE("hand player: what it tells under the pointer is what the screen has t
 	pointed(20);
 }
 
+TEST_CASE("hand player: a thing behind an open side panel is told to be under it, at the place told, until the panel shuts (Stage 1341)") {
+	Blind p("job"); // (its beaker stands behind the supplies panel at the opening view)
+	const auto line_of = [&](const std::string &words) {
+		std::istringstream in(p.say("screen"));
+		for (std::string line; std::getline(in, line);) {
+			if (has(line, words)) {
+				return line;
+			}
+		}
+		return std::string();
+	};
+	const std::string beaker = "\"mix, beaker\"", under = "under the open supplies panel";
+	const std::string open = line_of(beaker);
+	REQUIRE(open != "");
+	CHECK(!has(open, "under the open"));
+	const std::string at = p.place(beaker), tab = p.place("tab \"supplies\"");
+	p.say("move " + tab);
+	p.say("click"); // (pinned open)
+	p.say("move 1100,300");
+	CHECK_MESSAGE(has(line_of(beaker), under), line_of(beaker));
+	CHECK(!has(line_of("\"fe, bottle\""), "under the open")); // (far from it)
+	CHECK(!has(p.say("move " + at), "over item \"mix"));
+	p.say("move " + tab);
+	p.say("click"); // (let go)
+	p.say("move 1100,300");
+	CHECK_MESSAGE(!has(line_of(beaker), "under the open"), line_of(beaker));
+	CHECK(has(p.say("move " + at), "over item \"mix"));
+}
+
+TEST_CASE("hand player: over the open notebook the pointer is told to be over it, never over the bench's square behind it (Stage 1341)") {
+	Blind p("standard_addition");
+	CHECK(has(p.say("move 1100,650"), "over the bench's square"));
+	p.menu(); // (Stage 779: the notebook's button in the clock's menu, which a hand opens first)
+	const std::string book = p.place("button \"notebook");
+	p.say("move " + book);
+	p.say("click");
+	const std::string over = p.say("move 1100,650");
+	CHECK_MESSAGE(has(over, "over the open notebook"), over);
+	CHECK(!has(over, "bench's square"));
+	CHECK(has(p.say("move 400,600"), "over the bench's square")); // (beside it the bench is pressed)
+	p.menu(); // (Stage 779: by the clock's pill again)
+	p.say("move " + p.place("button \"notebook"));
+	p.say("click"); // (shut)
+	CHECK(has(p.say("move 1100,650"), "over the bench's square"));
+}
+
 TEST_CASE("hand player: a thing with nothing to call it is told as one, and the check for internal names finds one (Stage 1039)") {
 	Blind b("fizz");
 	const std::vector<lab::a11y::Element> tree = b.t->ui().elements();
@@ -187,4 +233,58 @@ TEST_CASE("hand player: a thing with nothing to call it is told as one, and the 
 	CHECK(leaked(b.t->look(), tree) == "");
 	CHECK(b.menu() != ""); // (Stage 779: pause in the clock's menu)
 	CHECK(has(b.t->look(), "button \"pause\"")); // (one word is a label, drawn as it is)
+}
+
+// (Stage 1349, Playtest round 2 on bff954172) with something in the hand, the hand on a vessel tells what it is over, as
+// with an empty hand: job's player took up the iron's pipette and pointed at the cuvettes, and was told "Nothing that can
+// be told changed" over both (an empty hand: "empty cuvette, for x = 0.5"); holding something is when one chooses where
+// to pour
+TEST_CASE("hand player: at a person's pace: with a pipette in hand, pointing at each cuvette tells which it is, its label as with an empty hand (Stage 1349)") {
+	Blind b("job");
+	const auto middle = [&](const char *name) { // (where the screen has it: a hand points there)
+		for (const lab::a11y::Element &e : b.t->ui().elements()) {
+			if (e.name == name) {
+				return std::to_string(static_cast<int>(e.x + e.w / 2)) + "," + std::to_string(static_cast<int>(e.y + e.h / 2));
+			}
+		}
+		FAIL("not on the screen: " << name);
+		return std::string();
+	};
+	const std::string m5 = middle("item:m5"), m1 = middle("item:m1");
+	const std::string empty = b.say("move " + m5);
+	INFO("an empty hand on m5: " << empty);
+	REQUIRE(has(empty, "x = 0.5"));
+	b.say("move " + m1);
+	b.say("move " + middle("item:pfe")); // the iron's pipette taken up
+	b.say("click");
+	for (const auto &[at, words] : { std::pair{ m5, "x = 0.5" }, std::pair{ m1, "x = 0.1" } }) {
+		const std::string told = b.say("move " + at);
+		INFO("with the pipette, on " << words << ": " << told);
+		CHECK(has(told, words));
+		CHECK_FALSE(has(told, "Nothing that can be told changed"));
+	}
+}
+
+// (Stage 1349, Playtest round 2 on bff954172) a side panel pinned is told: an open panel and a pinned one both read
+// "selected", and the press that pins or unpins said nothing changed; job's player pinned the supplies unknowing, and
+// they covered step 5's beaker
+TEST_CASE("hand player: at a person's pace: the press on a booknote that pins its panel says it is pinned, and the press that unpins says so (Stage 1349)") {
+	Blind b("job");
+	std::string at;
+	for (const lab::a11y::Element &e : b.t->ui().elements()) {
+		if (e.name == "booknote:supplies") {
+			at = std::to_string(static_cast<int>(e.x + e.w / 2)) + "," + std::to_string(static_cast<int>(e.y + e.h / 2));
+		}
+	}
+	REQUIRE_FALSE(at.empty());
+	const std::string over = b.say("move " + at);
+	INFO("the hand on it: " << over);
+	CHECK_FALSE(has(over, "pinned open"));
+	const std::string pinned = b.say("click");
+	INFO("pressed: " << pinned);
+	CHECK(has(pinned, "pinned open"));
+	const std::string unpinned = b.say("click");
+	INFO("pressed again: " << unpinned);
+	CHECK_FALSE(has(unpinned, "Nothing that can be told changed"));
+	CHECK(has(unpinned, "not pinned"));
 }

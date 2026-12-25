@@ -1687,7 +1687,7 @@
               "const": "fill"
             },
             "item": {
-              "description": "(Stage 52) a vessel with a mark",
+              "description": "(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`)",
               "type": "string"
             },
             "from": {
@@ -1697,12 +1697,22 @@
             "at_mm": {
               "description": "(Stage 474) where its tip stands, over the vessel's inside floor: drawn from there by height [mm]",
               "type": "number"
+            },
+            "tap": {
+              "description": "(Stage 1378) a water tap: the vessel under its spout filled from it to `to_ml`, the tap shut as it is reached",
+              "type": "string"
+            },
+            "to_ml": {
+              "description": "(Stage 1378) the volume the vessel under the tap is filled to [mL]",
+              "type": "number"
+            },
+            "rate": {
+              "description": "(Stage 1378) how far the tap opens at most, a share of full (1, 100 mL a second)",
+              "type": "number"
             }
           },
           "required": [
-            "do",
-            "item",
-            "from"
+            "do"
           ],
           "additionalProperties": false
         },

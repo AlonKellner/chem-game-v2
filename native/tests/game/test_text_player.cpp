@@ -272,10 +272,10 @@ TEST_CASE("text player: a cup behind the storage panel, pinned open, is said to 
 	CHECK(has(t.act("click item:cup_b"), "is under the open storage panel"));
 	CHECK(has(t.act("hover item:nothing"), "There is no \"item:nothing\""));
 	took(t, "click booknote:storage"); // (let go; the pointer still on it, so it stays open until the pointer leaves)
-	CHECK(has(took(t, "hover item:cup_b"), "B: holds oil, wants the water"));
+	CHECK(has(took(t, "hover item:cup_b"), "cup B")); // (Stage 1247: its label as relabelled)
 	took(t, "hover booknote:storage"); // (looked at alone, never pinned)
 	took(t, "hover item:cup_a");
-	CHECK(has(t.look(), "A: holds water, wants the acid")); // (its reading told already, the pointer over it on its way to the booknote)
+	CHECK(has(t.look(), "cup A")); // (Stage 1247: its label as relabelled; its reading told already, the pointer over it on its way to the booknote)
 	CHECK(!has(t.look(), "slot:1")); // (off the panel, which shut)
 	took(t, "hover booknote:storage");
 	took(t, "wheel item:cup_b up 1");
@@ -579,7 +579,8 @@ TEST_CASE("pour told: puzzle 1's oil poured off its water by hand from the words
 	// its foot nothing, its top the brim: the pointer to a millilitre over the boundary
 	const std::string aimed = took(t, to(over_x, y + 0.5 * h - (boundary + 1.0) / brim * h));
 	INFO(aimed);
-	const std::string left = std::to_string(std::lround(boundary + 1.0)) + " mL";
+	// (Stage 1232) a hand pointed a millilitre off the liquids' boundary: the bar's target snaps to the boundary itself
+	const std::string left = std::to_string(std::lround(boundary)) + " mL";
 	CHECK(has(aimed, "to be left: " + left));
 	const std::string poured = took(t, "wait 20");
 	INFO(poured);

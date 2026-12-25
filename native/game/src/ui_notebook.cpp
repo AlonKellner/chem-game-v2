@@ -615,12 +615,18 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 	if (notebook_tab == 2) {
 		for (int k = 0; k < 4; ++k) {
 			if (notebook_rect(std::string("ref:") + PAGES[k]).has(x, y)) {
+				if (k == 1 && reference_page == 1 && !page_open.empty()) { // (Stage 1295) the compendium again: its list
+					page_trail.clear();
+					page_back_to();
+				}
 				reference_page = k;
 				comp_focus = false;
 				return true;
 			}
 		}
-		if (compendium_shown()) {
+		if (page_shown()) {
+			page_press(x, y); // (Stage 1295, §13.28) a page's parts
+		} else if (compendium_shown()) {
 			comp_press(x, y); // (Stage 1277, §13.27) its search, its chips, a row
 		}
 		return NOTEBOOK.has(x, y);

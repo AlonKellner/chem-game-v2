@@ -6,12 +6,14 @@
 #include "lab/lab.hpp"
 #include "lab/level.hpp"
 #include "lab/procedure.hpp"
+#include "lab/smell.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/spectrometer.hpp"
 #include "lab/text_spans.hpp"
 #include "lab/tutorial.hpp"
 #include "lab/view.hpp"
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -70,10 +72,10 @@ struct DrawList {
 
 class SideBySide; // (Stage 250: lab/side_by_side.hpp)
 
-// (Stage 1087, GAME_SPEC §11 Drops, A falling drop seen) A drop in the air from a tip or a lip, as the screen masks what
-// is behind it: a capsule `r` about the way from its tail (where it was a frame's lab time ago) to its head, in screen
-// pixels, `rgba` what it lets through of white at DROP seen times its absorbance (its alpha the darkening), or a clear
-// liquid's (`lens`): a dark rim about a bright middle
+// (Stage 1087, GAME_SPEC §11 Drops, A falling drop seen) A drop in the air from a tip or a lip, as the screen places it
+// (Stage 1190: the pass draws it, the body that hung; nothing is laid over the pass): a capsule `r` about the way from
+// its tail (where it was a frame's lab time ago) to its head, in screen pixels, `rgba` what its liquid lets through of
+// white over its width at its own absorbance (its alpha the darkening), or a clear liquid's (`lens`)
 struct FallingDrop {
 	std::string id; // "<vessel>~drop<n>"
 	float x = 0.0f, y = 0.0f, tail_x = 0.0f, tail_y = 0.0f, r = 0.0f;
@@ -324,7 +326,14 @@ public:
 	// the entry shown in sight. While it is open the keys are its field's: each typed word must start one of an
 	// entry's words (its id's, title's, summary's and its "keywords"' if it has them; lab/search.hpp), Enter opens
 	// the first row left, Escape clears the query or, with none, closes the list; closed, the query is let go.
+	// (Stage 1207, GAME_SPEC §13.7 "A model"; docs/TDD_1207_MODEL_SWITCH.md) The catalogue's "models" (each a chem-model/1
+	// manifest's path beside it, chemdata/model.hpp) are listed by the list's "models" panel after the official (the
+	// build's tables): one chosen opens the bench again, fresh, on its tables, read then through `read` (the official's
+	// files, its patches applied as they are read) and kept; the top bar names it while it is not the official. So
+	// `read`, and what it reads by, is kept as long as the screen is: a host's reader lives as long as its screen.
 	bool experiments(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read = {});
+	// (Stage 1207) the id of the model the bench runs on ("official": the build's own tables)
+	std::string model() const;
 	// (Stage 1174, GAME_SPEC §13.7 Puzzles; puzzle system 1) the puzzles' catalogue (data/puzzles.json, chem-experiments/1
 	// with "sections"): every entry a puzzle with its kind and a section the catalogue has; each opened here as an
 	// experiment is, and the catalogue refused whole where one is not. Their own list (the inbox's answer to q1084)
@@ -455,6 +464,9 @@ public:
 	std::vector<std::string> met_substances() const;
 	std::vector<std::pair<std::string, bool>> looked_elements() const;
 	std::vector<std::string> compendium_rows() const;
+	// (Stage 1295, GAME_SPEC §13.28) the compendium's page shown in the list's place: "<species>", "element:<symbol>", or ""
+	// (the list, or the compendium not shown)
+	std::string compendium_page() const;
 	// The item selected ("" for none): the last one chosen.
 	std::string selected() const;
 	// Everything selected, in the order it was chosen (§13.1).
@@ -492,6 +504,18 @@ public:
 	void replay_frame(double seconds, int64_t cut);
 	std::string frame_debt() const;
 	bool set_frame_debt(std::string_view text, std::string &why);
+	// (Stage 783, GAME_SPEC §13.1) which booknote panel each side holds open, by the pointer and by a pin: no save holds
+	// it (a resumed screen's panels are shut); a walk's screen placed where another stood is given it (lab/smooth_screen.hpp)
+	// (Stage 1326) and each slid panel's share of the way in (Supplies, Storage), and a rest on a booknote begun: the
+	// booknote (0: none) and how long since, a side each
+	struct Booknotes {
+		std::array<int, 4> open{};
+		std::array<double, 2> drawn{};
+		std::array<int, 2> resting{};
+		std::array<double, 2> rested_s{};
+	};
+	Booknotes booknotes_open() const;
+	void set_booknotes_open(const Booknotes &notes);
 	void set_replaying(bool on);
 	bool replaying() const;
 	// the screen's clock between the journal's checkpoints (five minutes, as opened; a test's shorter)
@@ -574,6 +598,8 @@ public:
 	// "tex" (the lab report; md also the report's answers), "csv", "json" (the data), "svg" (the plot); every one at
 	// first. Set by the panel's boxes, or by the host from what the player chose before (unknown names ignored).
 	static const std::vector<std::string> &export_format_names();
+	// (Stage 1342) the text of the readout's record button of a quantity's `what` ("absorbance": "+ A"), as a card names it
+	static std::string record_button(const std::string &what);
 	// (Stage 238, GAME_SPEC §13.13) The player's preferences (chem-settings/1): their name (in each journal's header
 	// from then on), the lab's steps on a thread, the frame governor, a session's journal as the game closes (ask,
 	// always, never), the export's formats. The host keeps them between runs and applies its own; take_settings_changed:
@@ -635,6 +661,12 @@ public:
 	//   author:name   author:keep   author:leave (the author's bar, in the clock's place while authoring) (Stage 220)
 	// false when it is not on the screen now.
 	bool locate(std::string_view what, float &x, float &y) const;
+	// (Stage 813, T-SMELL-6; GAME_SPEC §12.5 A mouth's gas at a point) the gases at a point of the screen (its pixels, as
+	// `locate`'s), their mean over a disc of `radius` pixels: each gas's mole fraction, by species name, the room's air's
+	// and every open mouth's share of its excess there (its plume, the room's dispersal, its pool) as the last frame
+	// placed them; and the smell of them by a table of smells (lab/smells.hpp: none, nothing smells)
+	std::map<std::string, double> gases_at(float x, float y, float radius) const;
+	smell::Point smell_at(float x, float y, float radius, const Smells *smells) const;
 	// (Stage 290) where a name lies in the screen's layout as at 1x, whether or not the view shows it (the bench's past
 	// the view among them): the way from one name to another, as the arrows take it (a play's "arrows_to")
 	bool place_of(std::string_view what, float &x, float &y) const;

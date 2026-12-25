@@ -346,6 +346,31 @@ auto Ui::Impl::panels_slide(double seconds) -> void {
 	}
 }
 
+Ui::Booknotes Ui::booknotes_open() const {
+	const Impl &m = *impl_;
+	Booknotes out;
+	out.open = { static_cast<int>(m.left_notes.hover), static_cast<int>(m.left_notes.pinned), static_cast<int>(m.right_notes.hover), static_cast<int>(m.right_notes.pinned) };
+	out.drawn = { m.drawn_share[static_cast<size_t>(Impl::Drawer::Supplies)], m.drawn_share[static_cast<size_t>(Impl::Drawer::Storage)] };
+	out.resting = { static_cast<int>(m.left_notes.resting), static_cast<int>(m.right_notes.resting) };
+	out.rested_s = { m.notes_clock - m.left_notes.rest_since, m.notes_clock - m.right_notes.rest_since };
+	return out;
+}
+
+void Ui::set_booknotes_open(const Booknotes &notes) {
+	Impl &m = *impl_;
+	m.collect();
+	m.left_notes = { static_cast<Impl::Drawer>(notes.open[0]), static_cast<Impl::Drawer>(notes.open[1]) };
+	m.right_notes = { static_cast<Impl::Drawer>(notes.open[2]), static_cast<Impl::Drawer>(notes.open[3]) };
+	// (Stage 1326) and where they stand in their slide, and a rest on a booknote begun: a walk's screen placed mid-slide
+	// draws the panel where the one it stands for drew it, and opens it when that one would
+	m.drawn_share[static_cast<size_t>(Impl::Drawer::Supplies)] = notes.drawn[0];
+	m.drawn_share[static_cast<size_t>(Impl::Drawer::Storage)] = notes.drawn[1];
+	m.left_notes.resting = static_cast<Impl::Drawer>(notes.resting[0]);
+	m.right_notes.resting = static_cast<Impl::Drawer>(notes.resting[1]);
+	m.left_notes.rest_since = m.notes_clock - notes.rested_s[0];
+	m.right_notes.rest_since = m.notes_clock - notes.rested_s[1];
+}
+
 auto Ui::Impl::booknote_press(float x, float y) -> bool {
 	for (const bool left : { true, false }) {
 		for (const Drawer d : booknotes(left)) {
@@ -1132,6 +1157,16 @@ std::vector<int> Ui::Impl::focus_chosen() const {
 	for (const int i : group) {
 		if (i != drag && !(alongside.on && i == alongside.drag) && visible(i)) {
 			now.push_back(i);
+		}
+	}
+	if (const LabelRing *ring = open_ring()) { // (Stage 1246) a focused label's vessel
+		for (const HudLabel &l : hud_labels) {
+			if (l.name == ring->label) {
+				const int i = item_index(l.item);
+				if (i >= 0 && i != drag && std::find(now.begin(), now.end(), i) == now.end()) {
+					now.push_back(i);
+				}
+			}
 		}
 	}
 	return now;
