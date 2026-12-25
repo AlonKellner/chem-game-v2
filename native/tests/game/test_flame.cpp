@@ -70,7 +70,8 @@ constexpr double HC_K = 1.438776877; // cm K
 
 TEST_CASE("flame: each line's share is Boltzmann's at the flame's temperature, its source's A and g; a molecule's bands carry their share (Stage 82)") {
 	const double T = 1927.0 + 273.15;
-	const std::vector<lab::flame::Part> na = lab::flame::parts("Na", T);
+	// (Stage 1195) thin: no atoms in the flame to take its lines back (a drop's taken back: test_flame_colours.cpp)
+	const std::vector<lab::flame::Part> na = lab::flame::parts("Na", T, 0.0, 0.0);
 	double total = 0.0;
 	for (const lab::flame::Part &p : na) {
 		total += p.share;
@@ -92,12 +93,13 @@ TEST_CASE("flame: each line's share is Boltzmann's at the flame's temperature, i
 	CHECK(far / d2 == doctest::Approx((6.0 * 1.31e7 * std::exp(-HC_K * 34549.0 / T) / 568.821) / (4.0 * 6.3e7 * std::exp(-HC_K * 16973.0 / T) / 588.995)).epsilon(1e-9));
 	CHECK(far / d2 < 1e-4);
 	// strontium: its SrOH bands carry 0.97 of its light at the burner's temperature (calibrated: its atoms mostly bound
-	// as SrOH, its flame crimson), its atoms' lines the rest
+	// as SrOH, its flame crimson), its atoms' lines the rest; (Stage 1195) its 460.7 nm line taken back by its own atoms,
+	// 0.99
 	double banded = 0.0;
 	for (const lab::flame::Part &p : lab::flame::parts("Sr", T)) {
 		banded += p.fwhm > 0.0 ? p.share : 0.0;
 	}
-	CHECK(banded == doctest::Approx(0.97).epsilon(0.01));
+	CHECK(banded == doctest::Approx(0.99).epsilon(0.005));
 	// copper: its atoms barely excited at 2200 K, its light its CuOH's, half sodium's
 	CHECK(lab::flame::brightness("Cu", T) == doctest::Approx(0.5).epsilon(0.01));
 	// a hotter flame is brighter; calcium's atoms (its resonance line higher) a tenth of sodium's or less, its light
@@ -114,14 +116,14 @@ TEST_CASE("flame: each line's share is Boltzmann's at the flame's temperature, i
 
 TEST_CASE("flame: its glow keeps each line's light and its centre, as a multiple of the room's light (Stage 82)") {
 	const double T = 2200.15;
-	const std::array<double, 401> g = lab::flame::glow({ { "Na", 1e-6 } }, T);
+	const std::array<double, 401> g = lab::flame::glow({ { "Na", 2e-6 } }, T); // (Stage 1195: a loop's drop of 0.1 M, the unit)
 	const chem::optics::Spectrum &room = chem::optics::d65();
 	double light = 0.0;
 	for (int k = 0; k < 401; ++k) {
 		light += g[static_cast<size_t>(k)] * room[static_cast<size_t>(k)] / room[180]; // back to the room's white at 560 nm
 	}
-	// all of it: per_mol (1.2e8) times a micromole, sodium's brightness 1 at the burner's temperature
-	CHECK(light == doctest::Approx(120.0).epsilon(1e-9));
+	// all of it: per_mol (1.2e8) times two micromoles, sodium's brightness 1 at the burner's temperature
+	CHECK(light == doctest::Approx(240.0).epsilon(1e-9));
 	// the D lines' light centred where they are (most of it in them): between 588.995 and 589.592
 	double d = 0.0, dm = 0.0;
 	for (int k = 208; k <= 210; ++k) {
@@ -153,11 +155,12 @@ TEST_CASE("flame: a flame test fills a lit burner's flame with what the drop car
 	// it fades: after 3 s, e^-1 of it
 	ok(*l, R"({"do": "wait", "seconds": 3})");
 	CHECK(load_of(item(*l, "burner"), "Na") == doctest::Approx(na * std::exp(-1.0)).epsilon(0.02));
-	// two metals at once; water adds nothing
+	// two metals at once; water adds nothing; (Stage 1195) strontium's chloride comes with it, its SrCl's bands shown
 	ok(*l, R"({"do": "flame_test", "burner": "burner", "from": "strontium"})");
 	ok(*l, R"({"do": "flame_test", "burner": "burner", "from": "water"})");
 	CHECK(load_of(item(*l, "burner"), "Sr") > 0.0);
-	CHECK(item(*l, "burner").flame_load.size() == 2);
+	CHECK(load_of(item(*l, "burner"), "Cl") > 0.0);
+	CHECK(item(*l, "burner").flame_load.size() == 3);
 	// a save keeps what is in the flame, and the digest follows it
 	const std::string saved = l->save();
 	auto again = lab::Lab::load(saved, why);
@@ -243,13 +246,14 @@ TEST_CASE("measured: a flame's lines are its sources' at the burner's temperatur
 	CHECK(strongest("Sr", true) == doctest::Approx(682.0));
 	CHECK(strongest("Ba", true) == doctest::Approx(513.0));
 	CHECK(strongest("Cu", true) == doctest::Approx(546.0));
-	// the alkalis' doublets 2 : 1 (their upper levels' g, 4 against 2, as a thin flame shows them)
+	// the alkalis' doublets 2 : 1 (their upper levels' g, 4 against 2, as a thin flame shows them: Stage 1195, none of
+	// their atoms to take them back)
 	double d2 = 0.0, d1 = 0.0, k2 = 0.0, k1 = 0.0;
-	for (const lab::flame::Part &p : lab::flame::parts("Na", T)) {
+	for (const lab::flame::Part &p : lab::flame::parts("Na", T, 0.0, 0.0)) {
 		d2 += std::abs(p.nm - 588.995) < 0.01 ? p.share : 0.0;
 		d1 += std::abs(p.nm - 589.592) < 0.01 ? p.share : 0.0;
 	}
-	for (const lab::flame::Part &p : lab::flame::parts("K", T)) {
+	for (const lab::flame::Part &p : lab::flame::parts("K", T, 0.0, 0.0)) {
 		k2 += std::abs(p.nm - 766.490) < 0.01 ? p.share : 0.0;
 		k1 += std::abs(p.nm - 769.896) < 0.01 ? p.share : 0.0;
 	}
@@ -444,11 +448,12 @@ TEST_CASE("measured: potassium's violet line beside its red gives Meyerriecks an
 	MESSAGE("copper chloride " << blue[0] << ", " << blue[1]);
 	CHECK(blue[0] == doctest::Approx(0.156).epsilon(0.03));
 	CHECK(std::abs(blue[1] - 0.073) < 0.035);
-	// their Fig. 17, copper(II) chloride in water: its band at 436 nm a quarter of the hydroxide's at 546
+	// their Fig. 17, copper(II) chloride in water: its band at 436 nm a quarter of the hydroxide's at 546 (Stage 1195: the
+	// peaks, each band's light over its hat's width)
 	const auto at = [](const std::vector<lab::flame::Part> &parts, double nm) {
 		double share = 0.0;
 		for (const lab::flame::Part &p : parts) {
-			share += p.fwhm > 0.0 && p.nm == nm ? p.share : 0.0;
+			share += p.fwhm > 0.0 && p.nm == nm ? p.share / p.fwhm : 0.0;
 		}
 		return share;
 	};

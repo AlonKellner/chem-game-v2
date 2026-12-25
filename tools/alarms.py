@@ -147,8 +147,18 @@ def save(path, value):
 	os.replace(path + f".{os.getpid()}", path)
 
 
-def note_known(known, main_tip, now=None):
-	"""(the conductor, tools/train.py main_known) main's known failures as read, for the check to use."""
+def older_main(tip, than):
+	"""(Stage 1289) Whether TIP is a commit of main before THAN."""
+	return bool(tip and than and tip != than) and subprocess.run(["git", "-C", ROOT, "merge-base", "--is-ancestor", tip, than],
+	                                                             capture_output=True).returncode == 0
+
+
+def note_known(known, main_tip, now=None, older=older_main):
+	"""(the conductor, tools/train.py main_known) main's known failures as read, for the check to use. (Stage 1289) Those read
+	for a train on an older main are that train's alone: not written over a newer main's (kept.1, mended at 00:00 on
+	2026-12-25 and passed by main's run, was written back at 00:15 from the main before it, and its alarm rang anew)."""
+	if older(main_tip, load(known_path(), {}).get("tip")):
+		return
 	try:
 		save(known_path(), {"at": now or time.time(), "tip": main_tip, "known": known})
 	except OSError:
@@ -641,8 +651,27 @@ def self_test_1018():
 			os.environ["LAND_LANDING"] = saved
 
 
+def self_test_1289():
+	"""(Stage 1289) An older main's known failures are not written over a newer one's; the same one's and a newer one's are."""
+	import tempfile
+	global land_dir
+	saved, order = land_dir, ["a", "b", "c"]
+	older = lambda tip, than: tip in order and than in order and order.index(tip) < order.index(than)
+	with tempfile.TemporaryDirectory() as d:
+		land_dir = lambda: d
+		try:
+			kept = lambda known, tip: note_known(known, tip, older=older) or load(known_path(), {})["known"]
+			assert kept({"x": {}}, "b") == {"x": {}} and kept({}, "b") == {}, "the same main read again"
+			assert kept({"x": {}}, "a") == {}, "an older main"
+			assert kept({"y": {}}, "c") == {"y": {}} and kept({}, None) == {} and kept({"z": {}}, "a") == {"z": {}}, "no tip said: written"
+		finally:
+			land_dir = saved
+	assert not older_main("a", "a") and not older_main(None, "a") and not older_main("a", None)
+
+
 def self_test():
 	self_test_1018()
+	self_test_1289()
 	import tempfile
 	global land_dir
 	saved = land_dir
