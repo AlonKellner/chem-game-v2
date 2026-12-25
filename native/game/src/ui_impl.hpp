@@ -1244,6 +1244,12 @@ struct Ui::Impl {
 	bool pred_whole(const Rect &r) const; // a part of the answer (on the screen) shown whole: faded in, above the foot
 	mutable std::string pred_offer_key; // (pred_offered's, kept by the bench and whether a puzzle is shown)
 	mutable bool pred_offer = true;
+	// (Stage 1486, §13.35; RT-B) the reference tab's pages as the bench gives them (lab::reftab::given, the one rule for
+	// every aid): every page in the free lab and the tutorials; in a puzzle the compendium and the tables given. Kept by
+	// what decides it, as pred_offered is
+	std::vector<std::string> ref_pages() const;
+	mutable std::string ref_pages_key;
+	mutable std::vector<std::string> ref_pages_kept;
 	std::map<std::string, Rect> pred_unmet_boxes; // each grey name's box as painted: its card's word once met
 	static constexpr ViewRoom VIEW_ROOM{ VIEWED.x, VIEWED.y, VIEWED.w, VIEWED.h };
 	bool zoomed() const { return vw != view_whole(VIEW_ROOM); }

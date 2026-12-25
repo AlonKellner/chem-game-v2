@@ -17,7 +17,7 @@ shows).
 | Phase | What | Test |
 |---|---|---|
 | 0 | The tests first, failing, against stubs (`Ui::reference_pages`, `Ui::reference_page`: `ui_reference.cpp`) | `test_reference_pages.cpp` (lab_tests) |
-| 1 | The strip: the pages a bench gives (`reftab::given`), word-wide buttons; Stage 58's solubility page becomes the table | case 1 |
+| 1 | The strip: the pages a bench gives (`reftab::given`), word-wide buttons; Stage 58's solubility page becomes the table. **Begun:** `Impl::ref_pages` / `Ui::reference_pages` (which pages; not yet drawn) | case 1 |
 | 2 | A table's page: title, heading, columns with units, rows (names of §13.26), source markers; scrolled as the compendium is | cases 2, 3, 6 |
 | 2b | The dyes at two strengths (Chem): RT-A's dyes table gains each form's strong colour and its `note` | case 8; `test_reference_tables.cpp`'s dyes case |
 | 3 | The metals' "why"; the page change's fade (SM1) | cases 4, 5 |
