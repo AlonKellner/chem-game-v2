@@ -10752,7 +10752,8 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
   the face draws, in the raised level.
 - **Its card** opens once the pointer has rested `REST_S` (0.3 s) on the name (`lab/name_cards.hpp`), beside it on the
   side away from the panel it is read in (left of the details' tutorial card), clamped to the screen and over no part of
-  that panel. It fades in and out over `FOCUS_FADE_S`, and a card turned while fading turns back from where it is (SM1,
+  that panel; a word on the screen outside the panels opens its card where it meets no vessel standing on the bench: the
+  other side, else over the word, else under it (Stage 1423, Screen's review). It fades in and out over `FOCUS_FADE_S`, and a card turned while fading turns back from where it is (SM1,
   NC1). It is held while the pointer is on its word, on it, or between the two (the panel the word is in held open with
   it), pinned by a press on either, and let go by a press anywhere else or Esc; left, it fades out. One card is open at
   a level: a new one shuts the last, and where it opens over the room on the side of the details the right button
@@ -10762,7 +10763,7 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
   for the pointer is its run's, `NAME_PAD_Y` (3 px) more above and under. `Ui::show_text`'s names open cards as a
   panel's do.
 - **What it says**: a substance's everyday name (where one is in use, `data/names.json`) and its scientific name; its
-  picture; "made of" and each element of its formula by name. No property table (the compendium's rows c and d).
+  picture; "made of" and each element of its formula by name, commas between them. No property table (the compendium's rows c and d).
 - **Its picture** (Stage 1423, `docs/TDD_1423_STRUCTURE_PICTURES.md`; row e; Screen's review of 2026-12-25): its
   structure, laid out at build from its SMILES by the game's own 2D layout (`lab/structures.hpp`, never placed by hand;
   `data/species.json`'s `smiles`, else PubChem's in `data/structures.json`, ST1), drawn in a 272 x 120 box with bonds of

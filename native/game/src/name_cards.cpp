@@ -143,7 +143,13 @@ bool content_of(std::string_view name, const chem::SpeciesTable &table, Content 
 	out.formula = typeset::formula_runs(formula, INK, 0);
 	Line made{ { run("made of", DIM) }, 15.0f };
 	std::vector<std::string> names;
-	for (const std::string &symbol : elements_in(formula)) {
+	const std::vector<std::string> symbols = elements_in(formula);
+	for (const std::string &symbol : symbols) {
+		if (!names.empty()) { // (Stage 1423, Screen's find) a comma after the name before, on its line, no name's part
+			typeset::Run comma = run(",", DIM);
+			comma.glued = true;
+			made.runs.push_back(std::move(comma));
+		}
 		const ElementFacts *e = element_of(symbol);
 		const std::string word = e != nullptr && !e->name.empty() ? e->name : symbol;
 		names.push_back(word);

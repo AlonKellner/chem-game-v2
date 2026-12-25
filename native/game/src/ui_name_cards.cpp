@@ -234,8 +234,34 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 		x = to_left ? away.x + away.w + CARD_GAP : away.x - CARD_GAP - w; // (no room on that side: the other)
 	}
 	x = std::clamp(x, 4.0f, 1916.0f - w);
-	const float y = std::clamp(word.box.y - CARD_PAD, ROOM.y + 4.0f, 1076.0f - h);
+	const float top = ROOM.y + 4.0f, bottom = 1076.0f;
+	const float y = std::clamp(word.box.y - CARD_PAD, top, bottom - h);
 	card.at = Rect{ x, y, w, h };
+	// (Stage 1423, Screen's review: a card 40 px taller with its structure) never over a vessel on the bench, as a sign's
+	// panel is never over its vessel (a word on the screen, not in a panel): where the side it opens on would meet one, the other side, then over its word, then
+	// under it, each on the screen and off its word; none free, the side as before
+	std::vector<Rect> vessels;
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if ((v.place == "bench" || v.place == "under") && visible(i) && !hidden(i)) {
+			vessels.push_back(on_screen(i == drag ? taken(drawn(i)) : seen(i)));
+		}
+	}
+	const auto meets = [](const Rect &a, const Rect &b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; };
+	const auto free = [&](const Rect &r) {
+		return r.x >= 4.0f && r.x + r.w <= 1916.0f && r.y >= top && r.y + r.h <= bottom && !meets(r, word.box) &&
+				std::none_of(vessels.begin(), vessels.end(), [&](const Rect &v) { return meets(r, v); });
+	};
+	const bool by_word = word.level == 0 && card.drawer == Drawer::None && !(notebook_open && NOTEBOOK.has(word.box.cx(), word.box.cy())); // (a panel's word's card stays beside its panel)
+	if (by_word && !free(card.at)) {
+		const float other = to_left ? away.x + away.w + CARD_GAP : away.x - CARD_GAP - w, under_x = std::clamp(word.box.x - CARD_PAD, 4.0f, 1916.0f - w);
+		for (const Rect &r : { Rect{ other, y, w, h }, Rect{ under_x, word.box.y - CARD_GAP - h, w, h }, Rect{ under_x, word.box.y + word.box.h + CARD_GAP, w, h } }) {
+			if (free(r)) {
+				card.at = r;
+				break;
+			}
+		}
+	}
 	// (one card a side) the details the right button opened and holds, where this card opens on their side over the room
 	if (word.level == 0 && details_by_right && card.drawer != Drawer::Details && card.at.cx() >= 960.0f) {
 		details_by_right = false;

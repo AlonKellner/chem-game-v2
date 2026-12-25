@@ -28,18 +28,33 @@ identity (`tables/src/phases.cpp`, `estimate.cpp`): writing PubChem's there woul
 - `structure cards: at a person's pace, a substance with no picture, and a big dye whose bonds would be under 16 px, show the formula alone on the card (Stage 1423)`
 - `structure cards: at a person's pace, a substance's page shows its picture, a big dye's at full size (Stage 1423)`
 - `structure cards: at a person's pace, the picture fades in and out with its card, every frame from the rest, no frame's jump (SM1) (Stage 1423)`
-- `structure cards: at a person's pace, a card with a picture opened by a name low on the screen, beside a vessel, stays whole in view and off its name (Stage 1423)`
+- `structure cards: at a person's pace, a card with a picture opened by a name low on the screen, beside a vessel, stays whole in view, off its name and off the vessel (Stage 1423)`
+- `structure cards: at a person's pace, a card's "made of" line puts commas between the element names, none in a name's box (Stage 1423)`
 
 **Screen's review (2026-12-25)**, each built in:
 
 1. The 272 x 120 box stays. The card is 40 px taller (and a formula line), and stays placed as Stage 1254's is: beside
-   its word, clamped whole into the screen, never over the name it is the card of (the test of a name at the screen's
-   foot beside a vessel).
+   its word, clamped whole into the screen, never over the name it is the card of. **Off the vessel too** (Screen's
+   pre-check, after the first sign-off): the person-paced case was extended first, a name just right and just left of the
+   bench's lowest vessel (the flask, in the right half of the screen), at its middle's height and its foot, the card's
+   box checked against the vessel's drawn rectangle. **It failed**: a name right of the flask opened its card on the
+   left, away from the screen's middle side as Stage 1254 places it, over the flask (the card at x 1077, the flask from
+   1177). The fix (`open_card`): for a word on the screen, not in a panel or the notebook, the card goes where it meets no
+   vessel standing on the bench and not its word: the side as before, else the other side, else over its word, else under
+   it, each whole on the screen; none free, the side as before. The case passes on every placement. Stage 1254's case
+   `name cards: ... an item under an open card is located at a part of it the card leaves seen ...` set its card over the
+   jar by a name just left of it, which now has a free place: its name stands where it has none (the other side past the
+   screen's left edge, the jar over and under it), and the jar is found at its top, above the card, where it was at its
+   left; what it holds is unchanged.
 2. Brackets round a counted ion's picture, the charge outside and the count before them: `3 [SO₄]²⁻`.
 3. Below a 16 px bond the card shows the formula alone; the substance's page shows the big dye's picture at full size
    (bonds of 28 px where its box, 120 to 320 px tall, lets them). Today two: phenolphthalein (15.6 px) and crystal
    violet chloride (14.4 px).
 4. The formula on its own line under the picture box, not over its corner (in phenolphthalein it crowded the OH).
+5. (Screen's pre-check) "made of aluminium sulfur oxygen" had no commas: the card's line (`cards::content_of`) now puts a
+   comma, a run glued to the name before it and no part of its box, between the element names: "made of aluminium,
+   sulfur, oxygen" (`structure cards: at a person's pace, a card's "made of" line puts commas ...`). The compendium
+   page's "made of" line (`ui_compendium_page.cpp`) is left as it was.
 
 **Choices.** Bonds at most 28 px (the box's default; small molecules are not blown up). Labels 0.55 of a bond, from 9 to
 15 px. Element colours in labels (O, N, S, P, halogens; carbon and hydrogen the card's ink), the bonds the ink. A hydrate's

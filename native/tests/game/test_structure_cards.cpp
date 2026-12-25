@@ -323,31 +323,72 @@ TEST_CASE("structure cards: at a person's pace, the picture fades in and out wit
 	CHECK(fading >= 14); // (some nine frames in, nine out)
 }
 
-TEST_CASE("structure cards: at a person's pace, a card with a picture opened by a name low on the screen, beside a vessel, stays whole in view and off its name (Stage 1423)") {
+TEST_CASE("structure cards: at a person's pace, a card with a picture opened by a name low on the screen, beside a vessel, stays whole in view, off its name and off the vessel (Stage 1423)") {
 	Hand hand;
-	// the bench's first vessel on the screen, and a line naming chalk beside it, at the screen's foot
+	// the bench's lowest vessel on the screen, its drawn rectangle as the tree has it before any card covers it
 	std::optional<lab::a11y::Element> vessel;
 	for (const lab::a11y::Element &e : hand.ui->elements()) {
-		if (!vessel && e.role == lab::a11y::Role::Item && e.name.rfind("item:", 0) == 0) {
+		if (e.role == lab::a11y::Role::Item && e.name.rfind("item:", 0) == 0 && e.w > 0.0f && (!vessel || e.y + e.h > vessel->y + vessel->h)) {
 			vessel = e;
 		}
 	}
 	REQUIRE(vessel.has_value());
-	const float lx = std::clamp(vessel->x + vessel->w + 12.0f, 20.0f, 1400.0f);
-	for (const float ly : { 1050.0f, 990.0f }) {
-		CAPTURE(ly);
-		hand.show("calcium_carbonate", "chalk", lx, ly);
-		const lab::Ui::NameCardView c = hand.rest_on("name:calcium_carbonate");
-		float px = 0.0f, py = 0.0f;
-		REQUIRE(hand.seen("card:structure:calcium_carbonate", px, py));
-		CHECK(c.y >= 0.0f);
-		CHECK(c.y + c.h <= 1080.0f); // (whole on the screen, its last line too)
-		CHECK(c.x >= 0.0f);
-		CHECK(c.x + c.w <= 1920.0f);
-		const std::optional<lab::a11y::Element> name = hand.element("name:calcium_carbonate");
-		REQUIRE(name.has_value());
-		CHECK_FALSE(overlaps(box_of(c), box_of(*name))); // (never over the name it is the card of)
-		hand.glide(300.0f, 500.0f, 0.5);
-		hand.pause(0.5);
+	float vx = 0.0f, vy = 0.0f;
+	REQUIRE(hand.ui->locate(vessel->name, vx, vy)); // (where the screen draws it)
+	const Box drawn = box_of(*vessel);
+	REQUIRE(drawn.has(vx, vy));
+	const lab::typeset::Box word = [&] {
+		for (const lab::typeset::Laid &l : lab::typeset::lay_block(lab::typeset::markup("Some {name:calcium_carbonate|chalk} here.", lab::builtin_table()), 0.0f, 0.0f, 18.0f, 400.0f)) {
+			if (l.run.hover == "name:calcium_carbonate") {
+				return lab::typeset::box_of(l.run, l.at);
+			}
+		}
+		return lab::typeset::Box{};
+	}();
+	REQUIRE(word.w > 0.0f);
+	// the line beside the vessel, its name just right of it and just left of it, at its middle's height and at its foot
+	for (const bool right : { true, false }) {
+		for (const float ly : { drawn.y + drawn.h / 2.0f, std::min(drawn.y + drawn.h - 4.0f, 1060.0f) }) {
+			CAPTURE(right);
+			CAPTURE(ly);
+			const float lx = right ? drawn.x + drawn.w + 12.0f - word.x : drawn.x - 12.0f - word.x - word.w;
+			hand.show("calcium_carbonate", "chalk", lx, ly);
+			const lab::Ui::NameCardView c = hand.rest_on("name:calcium_carbonate");
+			float px = 0.0f, py = 0.0f;
+			REQUIRE(hand.seen("card:structure:calcium_carbonate", px, py));
+			CHECK(c.y >= 0.0f);
+			CHECK(c.y + c.h <= 1080.0f); // (whole on the screen, its last line too)
+			CHECK(c.x >= 0.0f);
+			CHECK(c.x + c.w <= 1920.0f);
+			const std::optional<lab::a11y::Element> name = hand.element("name:calcium_carbonate");
+			REQUIRE(name.has_value());
+			CHECK_FALSE(overlaps(box_of(c), box_of(*name))); // (never over the name it is the card of)
+			CHECK_FALSE_MESSAGE(overlaps(box_of(c), drawn), "the card at " << c.x << ", " << c.y << " (" << c.w << " x " << c.h << ") over " << vessel->name << " at " << drawn.x << ", " << drawn.y << " (" << drawn.w << " x " << drawn.h << ")");
+			hand.glide(960.0f, 200.0f, 0.5);
+			hand.pause(0.5);
+		}
 	}
+}
+
+TEST_CASE("structure cards: at a person's pace, a card's \"made of\" line puts commas between the element names, none in a name's box (Stage 1423)") {
+	lab::cards::Content content;
+	REQUIRE(lab::cards::content_of("name:aluminium_sulfate_aq", lab::builtin_table(), content));
+	REQUIRE_FALSE(content.under.empty());
+	std::string line;
+	for (const lab::typeset::Run &r : content.under.front().runs) {
+		line += (r.glued || line.empty() ? "" : " ") + r.text;
+		if (!r.hover.empty()) {
+			CHECK(r.text.find(',') == std::string::npos);
+		}
+	}
+	CHECK(line == "made of aluminium, sulfur, oxygen");
+	Hand hand;
+	hand.show("aluminium_sulfate_aq", "this", 600.0f, 300.0f);
+	const lab::Ui::NameCardView c = hand.rest_on("name:aluminium_sulfate_aq");
+	int commas = 0;
+	const lab::DrawList &d = hand.ui->draw();
+	for (const lab::DrawCommand &k : d.commands) {
+		commas += k.type == lab::DrawCommand::Text && box_of(c).has(k.x, k.y) && std::string(d.text.c_str() + k.first) == "," ? 1 : 0;
+	}
+	CHECK(commas == 2);
 }
