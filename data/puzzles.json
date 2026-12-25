@@ -48,13 +48,13 @@
 			"id": "back",
 			"title": "Cold gives back, fire gives back",
 			"summary": "What boils away leaves behind what does not. A little of a cup tells about all of it.",
-			"explain": ""
+			"explain": "Water holds only so much of a dissolved solid, and how much can change with temperature. Saltpetre is far more soluble in hot water than in cold, so cooling brings much of it out, while table salt stays near 36 g in 100 g of water. For salt the way back is to remove the water: it boils off as steam, and the salt, which does not boil away, is left behind. A dissolved solid is also spread evenly through its water, so a few drops boiled dry show what the whole cup holds."
 		},
 		{
 			"id": "room",
 			"title": "How much room",
 			"summary": "What a thing is shows in its weight for its size, not in its weight alone. A lump in water raises it by its own volume.",
-			"explain": ""
+			"explain": "Every solid and liquid takes up room, its volume. Density is the weight of each unit of volume: water has about 1 g in each mL, aluminium 2.7 g, iron 7.9 g and lead 11.3 g. A lump that sinks pushes the water up by exactly its own volume, so a marked glass measures even an odd shape. Weight changes with how much you have, but density does not, so it helps tell what a thing is."
 		},
 		{
 			"id": "base",
@@ -90,7 +90,7 @@
 			"id": "halves",
 			"title": "A salt is two halves",
 			"summary": "A salt is half its acid and half its base, and once dissolved the halves part. What is poured into what can matter. A salt takes the side of its stronger parent.",
-			"explain": ""
+			"explain": "When a salt dissolves it comes apart into two kinds of ions, one that can be traced to a base, such as sodium, and one to an acid, such as chloride. If both parents are strong, neither half reacts with water and the solution is near neutral. If the acid is weak, as with washing soda's carbonic acid, its half takes hydrogen ions from water and leaves hydroxide, so the salt acts as a base. Carbonate takes hydrogen ions in two steps: first it becomes bicarbonate, and only the second step gives carbon dioxide."
 		},
 		{
 			"id": "metals",
@@ -360,8 +360,12 @@
 			"section": "heat",
 			"bench": "puzzles/filter_hot.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Tip the mix into the water, stir, and filter it. Look at what lies on the paper, and watch the thermometer.",
+				"The saltpetre on the paper is what the water had no room for, and there is no more water. You have made room in water before.",
+				"Heat the cup with both solids in it until the saltpetre is gone, at about 71 °C, and pour it through the funnel at once, while it is hot."
+			],
+			"explain": "First: water and stir. The cup cools to 12 °C, 9.6 g of saltpetre stay with the sand, and they end up on the paper together. Then: there is no more water, but warm water has more room. Solved: heat until the saltpetre is gone, by about 71 °C, and filter at once. The paper keeps 2 g of clean sand. Crystals growing later in the flask do no harm. What heat has dissolved stays dissolved only while it is hot: filter before it cools."
 		},
 		{
 			"id": "no_cold_bath",
@@ -401,8 +405,12 @@
 			"section": "back",
 			"bench": "puzzles/salt_fire.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try the ice bath and the burner, one at a time. Does either give you much more solid salt?",
+				"Cold and heat hardly change how much salt water can hold. If the salt will not leave the water, think what else could leave.",
+				"Put the burner under the cup and keep boiling until only about 10 mL of water are left, or none. Leave the salt in the cup."
+			],
+			"explain": "First: stand the cup in the ice bath. After half an hour only 0.31 g of salt lie solid, the grains it began with. Then: salt hardly cares about cold or heat, but water can be boiled away. Solved: put the burner under the cup and do not stop when it boils. Steam goes off and salt grows at the bottom: about 9 g by the time 10 mL are left. It stays in the cup. What boils away leaves behind what does not: sometimes heat gives back, sometimes cold."
 		},
 		{
 			"id": "hold_salt",
@@ -412,8 +420,12 @@
 			"section": "back",
 			"bench": "puzzles/hold_salt.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Boil one cup over the burner and see what stays. Then think about whether that cup can still go into its jug.",
+				"A cup boiled away is lost to its jug. But the salt is spread all through the water, so you need not boil the whole cup to see it.",
+				"Pour a few drops of each cup into the dish, one cup at a time, and boil it dry: a new white crust means salt water. Then pour each cup into its jug."
+			],
+			"explain": "First: boil a whole cup. A white crust shows it was salt water, but the cup is gone and the jug goes short. Then: a few drops are just the same mixture as the whole cup. Solved: put about 2 mL of each cup in the dish and boil it dry, one at a time. Salt water leaves a crust, water leaves nothing. An old crust stays in the dish, so look for more of it. Then pour each cup into its jug. A little of a cup tells about all of it."
 		},
 		{
 			"id": "heavier_for_size",
@@ -423,8 +435,12 @@
 			"section": "room",
 			"bench": "puzzles/heavier_for_size.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Sort the lumps by weight, and see whether the trays accept it. Then drop one lump into the measuring glass and watch the water.",
+				"Weight tells how much there is as well as what it is. The trays' labels give the grams in each mL, so you need each lump's mL.",
+				"Put each lump into the measuring glass, read how far the water rises, divide its weight by that, and put it in the tray with that figure."
+			],
+			"explain": "First: sort by weight. It fails: a big lump of iron outweighs a small lump of lead. Then: how big is a lump? In water it raises the level by its own volume. Solved: drop each into the measuring glass. It rises 5 or 10 mL. Weight divided by that rise gives 2.7 (aluminium), 7.9 (iron) or 11.3 (lead) g in each mL. There is one lump of aluminium, two of iron and two of lead. What a thing is shows in its weight for its size, not in its weight alone."
 		},
 		{
 			"id": "chalk_with_acid",
@@ -449,8 +465,12 @@
 			"section": "base",
 			"bench": "puzzles/spend_the_acid.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Pour the acid onto one pile and watch. What does the fizz leave behind, and what has the liquid become?",
+				"There is no base to tame the acid. But acid is used up by what it eats, and after that it is only salt water.",
+				"Pour all the acid onto the left pile and stir until the fizz stops. Let it settle, pour the liquid onto the right pile, stir, settle and pour off."
+			],
+			"explain": "First: acid straight onto the pile you want to keep, and only 0.1 g of its chalk is left. Then: acid used up on chalk is no longer acid. Solved: spend it on the left pile first. It fizzes, slows and stops at about pH 6, with a little chalk still lying there. Let it settle and pour the liquid onto the right pile. It takes the salt and leaves the chalk. Stir, settle and pour off: 1.00 g of clean chalk. Acid is used up by what it eats. Spend it on purpose, and it is harmless."
 		},
 		{
 			"id": "count_the_acid",
@@ -460,8 +480,12 @@
 			"section": "base",
 			"bench": "puzzles/count_the_acid.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Give the little cup of acid to the chalk with little water and the big one to the chalk with much water. Which chalk is left?",
+				"Both piles are 1 g. Water does nothing to chalk, so each pile needs the same share of the acid, however much water it lies in.",
+				"Pour 7 mL from the big acid cup into the small one, so each holds 10 mL, then pour one acid cup onto each pile."
+			],
+			"explain": "First: match the small acid to the small cup and the big acid to the big one. The big cup's chalk goes, but the small cup keeps 0.67 g. Then: the water eats no chalk. Equal piles need equal acid. Solved: pour 7 mL from the big acid cup into the small one, so each holds 10 mL. Pour one onto each pile, and both go. There is only a tenth to spare. Count the acid, not the water it is in."
 		},
 		{
 			"id": "balloon_full",
@@ -471,8 +495,12 @@
 			"section": "base",
 			"bench": "puzzles/balloon_full.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Put the balloon on the empty flask and warm it. Watch the balloon, then let the flask cool.",
+				"Hot air shrinks again. You need something that is still a gas at room temperature. What did the chalk do every time acid ate it?",
+				"Pour the acid into the flask, put the balloon on first, and only then tip in the chalk. The gas is made the moment the chalk lands."
+			],
+			"explain": "First: warm the air in the flask. The balloon swells, but at 90 °C it holds only 68 mL, and cooled it hangs empty. Then: acid on chalk fizzes. Where does the fizz go? Solved: acid in the flask, balloon on, then the chalk. It swells to about 235 mL at 20 °C and stays up. The balloon must be on before the chalk goes in: chalk first leaves it empty. The fizz is a new substance, a gas, carbon dioxide."
 		},
 		{
 			"id": "lighter",
@@ -482,8 +510,12 @@
 			"section": "base",
 			"bench": "puzzles/lighter.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Weigh the cup of acid on the balance. Pour it from cup to cup and back, and weigh it again.",
+				"Pouring takes nothing away. Something has to leave without being poured, and you have seen a fizz fill a balloon.",
+				"Tip the chalk into the acid, in the acid's own cup, stir, and wait until the fizz has taken at least 2 g."
+			],
+			"explain": "First: pour from cup to cup. The balance reads the same: nothing has left. Then: what could leave without being poured? The fizz was a substance, so it must weigh something. Solved: tip the chalk into the acid in its own cup and stir. While it fizzes the weight falls, and it ends about 2.2 g lighter than the acid and chalk were, with about 1 g of chalk left. A gas has weight. What leaves as gas takes its weight with it."
 		},
 		{
 			"id": "acid_or_water",
@@ -553,8 +585,12 @@
 			"section": "a_little",
 			"bench": "puzzles/four_clear_cups.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Keep the cups clean and test a little of each in a tube. Which one can a crumb of chalk pick out?",
+				"Once a cup has a name it is a tool. What could the one you know do to an unknown so that the chalk answers again? And what does boiling show?",
+				"Chalk finds the acid. Add some of that acid and a crumb to each other cup's sample: the one that lies still is soda. Boil drops of the last two dry."
+			],
+			"explain": "First: a crumb in a little of each. Only the acid fizzes. Then: a cup you have named is a tool. Solved: in fresh tubes put a little of each other cup, some of that acid, and a crumb. Where the chalk lies still, the acid was used up: caustic soda. Boil a few drops of each of the last two dry. A crust is salt water, nothing is water. Pour each cup into its jug. Test a little, and let each answer help with the next."
 		},
 		{
 			"id": "blue_yellow_blue",
@@ -594,8 +630,12 @@
 			"section": "dye",
 			"bench": "puzzles/one_dye_a_little_base.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try the dye in a little of each cup. Can it tell any of them apart?",
+				"The dye only shows a base. So add a very little base yourself, and see in which cups it survives.",
+				"Put a little of each cup in its own tube with dye, then one drop of caustic soda in each: blue is water, still yellow is acid."
+			],
+			"explain": "First: the dye in a little of each. All four are yellow. Then: the dye cannot see acid, but acid uses up base. Solved: one drop of caustic soda in each dyed tube. Where there is only water, the drop has nothing to undo and the tube turns blue. Where there is acid, the drop is used up and the tube stays yellow. Pour the two acid cups into the acid jug and the two water cups into the water jug. What a test cannot see, you can make it see."
 		},
 		{
 			"id": "green",
@@ -605,8 +645,12 @@
 			"section": "dye",
 			"bench": "puzzles/green.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Add the smallest pour of caustic soda you can to the cup, stir and watch. What colour does it go?",
+				"That pour is not too big, it is too strong. Make each drop weaker before it goes into the cup.",
+				"Put 1 mL of soda into 99 mL of water, stir, and add that to the yellow cup in the smallest pours, stirring, until it is clearly green. Hand it in then."
+			],
+			"explain": "First: caustic soda straight in. The smallest pour takes the cup to pH 11, blue. Then: thin what you pour. Solved: mix 1 mL of soda with 99 mL of water. Add it in pours of 0.05 mL, stirring. The goal is pH 6.8 to 7.4, past the first tinge of green; about 0.7 to 0.95 mL gets there. Hand it in soon: the cup takes up carbon dioxide from the air and drifts back down. When the step is too coarse, thin what you pour."
 		},
 		{
 			"id": "rust_clean",
@@ -691,8 +735,12 @@
 			"section": "two_waters",
 			"bench": "puzzles/everything_back.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Think what each of your liquids does to each of the three solids on its own. Which would you use first?",
+				"Water takes only the salt. A weak acid takes the chalk and leaves the rust. What acid has taken, washing soda can bring down again.",
+				"Water, then pour off and boil that dry. Vinegar on the rest: the rust stays. All the washing soda into the vinegar water, and filter out the chalk."
+			],
+			"explain": "First: strong acid early takes chalk and rust together, and soda brings both down as one mud. Then: let each solid leave by its own door. Solved: stir the powder in water and pour it through a funnel; keep the salt water. Put vinegar on what stayed: the chalk goes, 0.5 g of rust stays. Pour off through a second funnel, add all the washing soda, and filter 1 g of chalk. Boil the salt water dry: 3 g of salt. What acid has changed comes back only by a second change."
 		},
 		{
 			"id": "four_salts",
@@ -702,8 +750,12 @@
 			"section": "halves",
 			"bench": "puzzles/four_salts.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Mix any one acid with any one base in a cup. A salt is made, but is it the one on the label?",
+				"A salt's formula names its parts. The metal, Na or K, can only come from one bottle of base, and Cl or NO3 from one acid.",
+				"Into each cup pour 20 mL of the base with its metal and 20 mL of the acid with its other half: KNO3 is KOH and HNO3."
+			],
+			"explain": "First: any acid with any base makes a salt, but not always the one asked for. Then: K comes only from KOH, and NO3 only from HNO3. Solved: NaCl from NaOH and HCl, KCl from KOH and HCl, NaNO3 from NaOH and HNO3, KNO3 from KOH and HNO3, 20 mL of each. Every bottle is used exactly twice, and no acid or base is left over. A salt is half its acid and half its base, and its formula says which."
 		},
 		{
 			"id": "without_a_bubble",
@@ -713,8 +765,12 @@
 			"section": "halves",
 			"bench": "puzzles/without_a_bubble.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Pour the soda water into the acid and watch. Then think what the bubbles carried away.",
+				"Whichever is poured in meets a great deal of the other. A drop of acid falling into soda meets far more soda than it can use up.",
+				"Pour the acid out of A into C. Pour the soda water into A. Then pour the acid back into A slowly, in short bursts."
+			],
+			"explain": "First: soda water into the acid. It fizzes, and what leaves as gas is lost. Then: swap which one is poured. Solved: put the acid into C, the soda into A, and give the acid back a little at a time. Not one bubble. With soda all round it, each drop takes washing soda, Na2CO3, only halfway, to baking soda, NaHCO3, and there is a little less acid than soda. What is poured into what matters: washing soda takes acid in two steps, and only the second one fizzes."
 		},
 		{
 			"id": "blue_no_base",
@@ -724,8 +780,12 @@
 			"section": "halves",
 			"bench": "puzzles/blue_no_base.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try the solids in the cup. Which of them change the colour at all, and how far?",
+				"Salts are not all alike. Think which acid and which base each one came from, and which of the two parents is stronger.",
+				"Tip all of the washing soda into the cup, stir, and wait for the fizz to end."
+			],
+			"explain": "First: chalk takes away some of the acid. The vinegar climbs from pH 2.4 to 6.6, turns greenish and stops, with chalk left lying. Table salt and saltpetre leave it yellow. Then: washing soda is a salt whose acid half is only a weak gas, so its base half wins. Solved: tip it in. It fizzes, and when the fizz ends the cup is blue, at about pH 9.2. A salt takes the side of its stronger parent: washing soda is a salt and a base."
 		},
 		{
 			"id": "copper_from_dust",
