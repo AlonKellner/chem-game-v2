@@ -10630,6 +10630,39 @@ and "metals", a row for each metal met so far.
 - **Scrolled** by the wheel over the list, a notch 60 px, eased by the screen's clock (a time constant of 0.12 s): no
   row moves at once. A row logged while the tab is open comes on top and what was shown eases down to make room; a row
   leaving the list fades as it goes, gone with half of it out.
+
+### 13.30 The acid chart
+A tab of the notebook for how an acid or a base answers its surroundings (the user's item 53, the inbox's answer to
+question 1384; Stage 1368, `docs/TDD_1368_ACID_CHART.md`): "acids", after "metals", a row for each acid or base met so
+far, the share of each of its forms against pH from 0 to 14, each pKa marked, and where an indicator the player has met
+changes colour.
+- **Its rows are the engine's** (`lab/acid_chart.hpp`): each equilibrium of the simulation (`Kinetics::Law::Equilibrium`)
+  whose terms besides water, H+ and OH- are one dissolved species on each side, and which moves one hydrogen ion between
+  them (an acid giving it, a base taking it by OH-), is a step; the steps joined by their forms make a row, the most
+  acid form first (H3PO4, H2PO4-, HPO4 2-, PO4 3-; NH4+, NH3; CO2(aq), HCO3-, CO3 2-). None is listed by hand. A form
+  holding an element the tables hold as a bare cation (a metal's hydroxo ions) is the metal chart's (§13.29). A row is
+  named by its most acid form's scientific name, an ion's without "ion".
+- **Each pKa is the engine's own**: the step's standard free energy at 25 °C from the species table (ΔfH − T S°, water
+  counted where the step takes it) over RT ln 10, to three decimals. A pKa measured, where `data/acid_constants.json`
+  holds one with its reference, is shown beside it; the engine is never fitted to it.
+- **The shares are the ideal dilute solution's**: each step's ratio 10^(pH − pKa), the shares whole at every pH. The
+  lab's vessels hold the ions' activities: a step between charges 0 and 1 crosses a few hundredths of a pH unit lower
+  in a 0.01 mol/kg vessel, one between charges 1 and 2 about two tenths (held to the lab's live speciation in lab_tests).
+- **An indicator's colour change**: a step whose two forms the optics colour differently (one absorbs and the other
+  not, or each by a spectrum of its own: `data/optics/media.json`) changes colour over its pKa ± 1. Once the player has
+  met the indicator (one of its forms), its range is marked under every row, with its name.
+- **Met** is the compendium's memory (§13.27): a row is shown once one of its forms is met, or a formula unit whose ions
+  hold one (a card's sodium bicarbonate brings carbonic acid's row).
+- **Made at build, never in play**: `chem_tool acid-chart --write` writes `data/acid_chart.json`, embedded with
+  `data/acid_constants.json`; AB1 holds it to a fresh making (ctest `acid_chart_drift`, and lab_tests).
+- **On the screen**: each row its name and its forms' formulas in runs (§13.25); a plot 0 to 14, its forms' shares
+  stacked (the most acid at the bottom, warm to cool), each form's formula where it is half or more; each pKa a tick
+  with its number over it; the axis's 0, 7 and 14; a line a colour change met, its range a bar with its indicator's name.
+  Scrolled by the wheel, eased, as §13.29's lists. The tabs' row is full (the first four stand where the records' hands
+  find them): the notebook's close, its "×" in 40 by 30, stands at the panel's bottom right corner, under the lists.
+- **Accessible**: each row wholly in sight is an element of the tree (`notebook:acid:<its most acid form>`, a row),
+  its label its name, its value its forms and pKa in words ("acetic acid: CH3COOH below pH 4.77, CH3COO- above; pKa
+  4.77, measured 4.76 (nist2026srd46)") and the colour changes marked on it.
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -10982,6 +11015,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | I1 | A reading is its truth within its stated error (Stage 50; `lab/instruments.hpp`): every vessel's thermometer, pH meter and (Stage 65) conductivity meter within its accuracy and half its resolution of the truth; its marks within their error of the liquid's volume and half a mark; every balance's display within its linearity and half its readability of its load's conventional mass less its tare. It fires on an offset drawn past its accuracy, and on a reading rounded to the wrong resolution | the instrument's error | 50 |
 | RS1 | A vessel's signs add up to what its reactions did (Stage 1165; §13.24; `lab::check_RS1`, `lab/lab.hpp`): over the last lab second, the net changes of a vessel's reaction signs, summed species by species, are the net change its cells' reaction extents made (Σ ν × extent, `ItemView::reacted`); checked as each screen's view is made, the self-test corrupts a sign's change, drops a sign, and moves the kernel's change | a billionth of the largest | 1165 |
 | MC1 | The metal chart is the engine's (Stage 1173; §13.29; `lab::check_MC1`, `lab/metal_chart.hpp`): `data/metal_chart.json`, made again from the tables' equilibria, has the same rows, ions and solids in the same order, each edge's pH within 0.01 of the file's (both there or neither) and the same ammonia note (ctest `metal_chart_drift`, lab_tests); the self-test moves a row's edge by 0.05, an amphoteric metal's by 0.2 and drops it, drops a row, and turns a note | 0.01 pH | 1173 |
+| AB1 | The acid chart is the engine's (Stage 1368; §13.30; `lab::check_AB1`, `lab/acid_chart.hpp`): `data/acid_chart.json`, made again from the tables' equilibria and free energies, has the same rows, forms and steps in the same order, each pKa within 0.01 of the file's, each step's colour change and measured pKa (`data/acid_constants.json`'s) the same (ctest `acid_chart_drift`, lab_tests); the self-test moves a pKa by 0.05, drops a row, swaps a row's forms, turns a colour change and moves a measured pKa | 0.01 | 1368 |
 | S1 | No NaN or infinity in any output | exact | 2 |
 | TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel (a drawn mark's, Stage 1173's arrow, its fixed width in em on the same 64th), a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
 | NC1 | A name's card never comes or goes in one frame (Stage 1254; §13.26; `lab::cards::check_NC1`, `lab/name_cards.hpp`; SM1 on the screen's cards): its share shown, frame by frame, is within 0 and 1 and moves by no more than a frame's part of `FOCUS_FADE_S` (and a hundredth), from nothing before its first frame; held by the person-paced tests `name cards: at a person's pace, ...` over a card opened, travelled to, left and nested. **Self-test:** fires on a card come at once, one gone at once and a share past 1 (`name cards: NC1 holds a fade and fires on ...`) | 1/100 of the share | 1254 |
