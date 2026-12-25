@@ -601,6 +601,16 @@ struct Ui::Impl {
 	static Rect mini_box() { return Rect{ mini_card().x + 140, mini_card().y + 196, 30, 30 }; }
 	bool mini_press(float x, float y, bool pressed);
 	void paint_minimised();
+	// (Stage 1240, §13.25) the text in runs Ui::show_text shows, as laid out; painted over everything but the focus
+	struct ShownText {
+		std::vector<typeset::Run> runs;
+		float x = 0.0f, y = 0.0f, size = 18.0f, width = 0.0f;
+		std::vector<typeset::Laid> laid;
+	};
+	ShownText shown_text;
+	void paint_shown_text();
+	// a run's text drawn in its face (the Text command's w 1 + its face: 1 the regular, 2 the bold; the screen's own text 0)
+	void text_in(float x, float y, const std::string &s, uint32_t color, float size, typeset::Face face);
 	bool sleep_frame(double seconds);
 	bool woken(bool pressed = false);
 	void fall_asleep();
@@ -1144,6 +1154,8 @@ struct Ui::Impl {
 			double bed_share = 0.5;
 			double wet_ml = 0.0, liquid_ml = 0.0; // (emptied: what it held beyond its solids that went with them, of it liquid)
 			double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0; // (and its surface's shape on the glass, as it was)
+			bool seen = true; // (Stage 1147) its own move seen; else kept only with a tip of the same solids at the same moment seen
+			bool held_over = false; // (Stage 1147) its vessel held over another by a command as the tip began: its grains' stream on that layer
 		}; // (block: it went as one piece: drawn one as it goes) // (bare: from or to no solid at all: a pile from nothing, its height as its volume's cube root) // (of: each species' gain; under nought: loss)
 		std::vector<Heaped> heaped;
 		// (Stage 758, SM1; the user, 2026-12-22: "as the liquid collects at the bottom of the other side, the layer gets

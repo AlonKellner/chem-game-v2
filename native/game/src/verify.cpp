@@ -308,7 +308,7 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 		why = "not on the screen: " + g.what + where();
 		return false;
 	}
-	if (g.what.rfind("item:", 0) == 0) {
+	if (g.what.rfind("item:", 0) == 0 || g.what.rfind("supply:", 0) == 0) { // (Stage 1206: a supply by its own name, as an item)
 		// an item is carried (Stage 27): a click picks it up, it follows the pointer, a click puts it down (onto a vessel
 		// it pours into, with the right button: the menu); a click on it alone, put back where it was
 		ui->pointer(x0, y0, true);
@@ -327,7 +327,7 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 		}
 		move(px, py, x1, y1, false);
 		// (Stage 691) with the button the card names: where a card and the game part, the person is stuck as a player is
-		const int mods = g.drag && (g.button == TutorialGesture::Unnamed ? carried_onto_vessel(g.what.substr(5), g.to) : g.button == TutorialGesture::Right) ? Ui::ModRight : 0;
+		const int mods = g.drag && (g.button == TutorialGesture::Unnamed ? carried_onto_vessel(g.what.substr(g.what.find(':') + 1), g.to) : g.button == TutorialGesture::Right) ? Ui::ModRight : 0;
 		ui->pointer(x1, y1, true, mods);
 		frame(1.0 / 60.0);
 		ui->pointer(x1, y1, false, mods);
@@ -418,7 +418,7 @@ const a11y::Element *element_starting(const std::vector<a11y::Element> &tree, co
 
 // (Stage 241) a name the cabinet may hold out of sight (lab::scroll_to's)
 bool in_cabinet(const std::string &what) {
-	return begins(what, "item:") || begins(what, "drawer:") || what == "tubing:new";
+	return begins(what, "item:") || begins(what, "supply:") || begins(what, "drawer:") || what == "tubing:new";
 }
 
 // a group the arrows move within (Ui's a11y_grid: one stop of Tab)
@@ -690,11 +690,14 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 			const std::optional<ItemView> v = item(id);
 			return !v ? value : begins(g.what, "valve:") ? v->valve : begins(g.what, "collar:") ? v->air : begins(g.what, "nm:") ? v->nm : begins(g.what, "scan:") ? v->scan.mm : v->cap;
 		};
+		// (Stage 1091) the step's asks all met on the way, its lab's wait begun: a person stops there (a further press is
+		// refused, "Not now: wait for the lab"), as the pointer's one drag ends on its value
+		const auto met = [&] { return done() || (ui->tutorial() != nullptr && ui->tutorial()->waiting()); };
 		double was = now();
 		// (Stage 572) a setting said rounded (whole millilitres by a vessel's marks) can say the same after a press that moved it:
 		// the slider's end is three presses in a row that say nothing new
 		int same = 0;
-		for (int n = 0; n < 400 && std::fabs(was - value) > 1e-12 && !done(); ++n) {
+		for (int n = 0; n < 400 && std::fabs(was - value) > 1e-12 && !met(); ++n) {
 			press(was < value ? Ui::KeyRight : Ui::KeyLeft);
 			const double is = now();
 			if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {
@@ -705,7 +708,7 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 				continue;
 			}
 			if (is == was || (is - value) * (was - value) <= 0.0) {
-				if (std::fabs(is - value) > std::fabs(was - value) && !done()) {
+				if (std::fabs(is - value) > std::fabs(was - value) && !met()) {
 					press(is < value ? Ui::KeyRight : Ui::KeyLeft); // (past it: back to the nearer stop)
 				}
 				break;
@@ -815,7 +818,7 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 	if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {
 		std::fprintf(stderr, "keys: drop %s on %s (focus %s) message '%s'\n", g.what.c_str(), to.c_str(), ui->focused().c_str(), ui->message().c_str());
 	}
-	const bool onto = begins(g.what, "item:") && (g.button == TutorialGesture::Unnamed ? carried_onto_vessel(g.what.substr(5), g.to) : g.button == TutorialGesture::Right);
+	const bool onto = begins(g.what, "item:") && (g.button == TutorialGesture::Unnamed ? carried_onto_vessel(g.what.substr(g.what.find(':') + 1), g.to) : g.button == TutorialGesture::Right);
 	press(onto ? Ui::KeyMenu : Ui::KeyEnter); // onto a vessel it pours into: the menu
 	return true;
 }

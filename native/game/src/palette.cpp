@@ -48,7 +48,7 @@ json jar_amount(const chem::SpeciesTable &table, std::string_view species) {
 	case chem::Phase::Solid:
 		for (const json &fine : jars.at("solid").at("own_grains")) { // (Stage 1166: a clay is sold as its own fine grains)
 			const chem::SpeciesDef &def = table.species(id);
-			if (fine == species && def.grain > 0.0) {
+			if (fine.get_ref<const std::string &>() == species && def.grain > 0.0) { // (Stage 1216: a json beside a string_view is ambiguous on Windows)
 				const double g = jars.at("solid").at("g").get<double>(), m3 = g / (static_cast<double>(table.molar_mass_ug(id)) * 1e-6) * def.molar_volume;
 				return { { "g", g }, { "particles", static_cast<int64_t>(m3 / (3.14159265358979323846 / 6.0 * def.grain * def.grain * def.grain)) } };
 			}
