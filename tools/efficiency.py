@@ -28,8 +28,8 @@ def resets(now):
 
 
 RESET, WINDOW_START = resets(int(time.time()))
-EXPECTED = ["Wall", "Screen", "Pack", "Torch", "Artifact", "Year1", "Sep", "Mishap", "Sound", "Dev", "Flow",
-            "Gate", "Chem", "Watch", "Puzzle"]  # sessions the user keeps open; edit when one is closed or created
+EXPECTED = ["Wall", "Screen", "Pack", "Torch", "Artifact", "Year1", "Sep", "Mishap", "Sound", "Flow",
+            "Gate", "Chem", "Watch", "Puzzle", "Playtest"]  # sessions the user keeps open; edit when one is closed or created
 
 # thresholds
 GAME_6H_MIN = 6          # fewer game stages than this in 6 h: alert (under 1 an hour)

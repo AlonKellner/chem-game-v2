@@ -173,9 +173,11 @@ Flash flash(int n, const Matrix &tau, const Matrix &g, const std::array<std::arr
 			if (moving == 0) {
 				break;
 			}
-			// H d = -slope over the candidates that move (Gauss and Jordan's elimination, a pivot at each)
+			// H d = -slope over the candidates that move (Gauss and Jordan's elimination, a pivot at each). (Stage 1401) One at no
+			// share that its own slope would let grow, and the step of all of them together takes under nought, is held as well
+			// and the rest solved again: a step cut to nothing by it left the others short of their least
 			Row d{};
-			{
+			for (bool again = true; again && moving > 0;) {
 				Matrix m = h;
 				Row rhs{};
 				for (int p = 0; p < phases; ++p) {
@@ -215,6 +217,16 @@ Flash flash(int n, const Matrix &tau, const Matrix &g, const std::array<std::arr
 					// (two candidates of one composition make H singular: then down the slope alone)
 					d[static_cast<size_t>(p)] = held[static_cast<size_t>(p)] ? 0.0 : solved ? rhs[static_cast<size_t>(p)] / m[static_cast<size_t>(p)][static_cast<size_t>(p)] : -slope[static_cast<size_t>(p)];
 				}
+				again = false;
+				for (int p = 0; p < phases; ++p) {
+					if (!held[static_cast<size_t>(p)] && !(beta[static_cast<size_t>(p)] > 0.0) && d[static_cast<size_t>(p)] < 0.0) {
+						held[static_cast<size_t>(p)] = again = true;
+						--moving;
+					}
+				}
+			}
+			if (moving == 0) {
+				break;
 			}
 			// no share under nought; then shorter while Q does not fall
 			double length = 1.0;

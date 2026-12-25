@@ -229,8 +229,23 @@ def rc_env():
     return sorted((k, v) for k, v in os.environ.items() if k.startswith(("CHEM_", "LAB_")))
 
 
+_libs = {}
+
+
 def linked_libs(binary, build):
-    """The shared libraries of BUILD_DIR the binary links (the C API's)."""
+    """The shared libraries of BUILD_DIR the binary links (the C API's). (Stage 1385) Asked once a binary as it stands: a plan
+    asked for each entry that runs it."""
+    try:
+        st = os.stat(binary)
+        key = (binary, build, st.st_mtime_ns, st.st_size)
+    except OSError:
+        return linked_libs_read(binary, build)
+    if key not in _libs:
+        _libs[key] = linked_libs_read(binary, build)
+    return list(_libs[key])
+
+
+def linked_libs_read(binary, build):
     try:
         out = subprocess.run(["otool", "-L", binary], capture_output=True, text=True).stdout
     except FileNotFoundError:
