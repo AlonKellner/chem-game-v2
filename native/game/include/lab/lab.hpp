@@ -332,6 +332,11 @@ struct ItemView {
 	// place floating at its surface is under it by its solids' weight over what their volume of its liquid weighs
 	// (Archimedes), the rest over it. Its liquid's surface stands as its liquid and what is under it hold
 	double over_ml = 0.0;
+	// (Stage 701, GAME_SPEC §11 A heap that goes) the picture's alone: what of its floor's heap has gone since the picture
+	// before (melted, dissolved) and is drawn yet, cm^3 of its own, so the heap's height falls by no more than SM1's reach a
+	// picture; and its solids as they were last drawn (their colour). In no reading, no condition and no other part of it
+	double going_ml = 0.0;
+	std::vector<SubstanceView> going;
 	// what lies on its floor, cm^3 of its own
 	double sediment_ml() const {
 		if (!(off_ml > 0.0)) {
@@ -827,6 +832,8 @@ struct LabView {
 	Limits limits; // (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view
 	// (Stage 1170, R-LESSON-2) its vessels are secret now: the limit holds and its goals have not been met
 	bool secret = false;
+	// (Stage 1246) the latch: a secret bench once solved
+	bool solved = false;
 	// (Stage 214; Stage 1170: none while secret) whether the screen offers the debug panel
 	bool debug_allowed() const { return limits.debug && !secret; }
 	std::map<std::string, bool> knobs; // (Stage 269, GAME_SPEC §13.19) the bench's knobs: those off
