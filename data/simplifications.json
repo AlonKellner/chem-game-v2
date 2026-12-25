@@ -1998,6 +1998,15 @@
 			"touches": [["species:helium", "glassware:gas_syringe"], ["species:methane", "glassware:gas_syringe"]],
 			"text": "(Stage 843) Helium's and methane's flow through orifice No. 28 (the syringe's pinhole_28 plate) is held to no measurement; Stage 780 holds hydrogen and CO2 to Buckingham and Edwards",
 			"error": "The engine's helium ratio departs from Graham by more than Buckingham and Edwards' departures for hydrogen and CO2; it is not checked"
+		},
+		{
+			"id": "water_tap_pure",
+			"about": "model",
+			"touches": [
+				"species:water"
+			],
+			"text": "(Stage 1164) A water tap's water is pure, at the room's temperature. A town's tap water carries some hundreds of milligrams of salts a litre (calcium, sodium, hydrogencarbonate, chloride) and comes from its main colder than the room",
+			"error": "What is rinsed with it and dried is left without the few tenths of a gram of salts a litre that real tap water leaves; its conductivity is pure water's, not some hundreds of uS/cm"
 		}
 	]
 }

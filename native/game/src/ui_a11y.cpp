@@ -1595,6 +1595,16 @@ std::string Ui::take_spoken() {
 
 std::string Ui::covered(std::string_view name) const {
 	float x = 0.0f, y = 0.0f;
+	if (impl_->a11y_layer() == LabLayer && impl_->room_name(name) && place_of(name, x, y)) {
+		// (Stage 1230) a booknote's panel, pinned open over it: Ui::locate finds nothing there, and the tree still has the thing
+		impl_->to_screen(x, y);
+		if (const Impl::Drawer d = impl_->panel_over(x, y, false); d != Impl::Drawer::None) {
+			return d == Impl::Drawer::Circuit ? "circuit" : std::string(Impl::booknote_name(d)) + " panel";
+		}
+		if (impl_->help_at(x, y)) {
+			return "puzzle help"; // (Stage 1171's card, as a11y_regions names it)
+		}
+	}
 	return impl_->a11y_layer() == LabLayer && locate(name, x, y) ? impl_->covered_by(name, x, y) : std::string();
 }
 

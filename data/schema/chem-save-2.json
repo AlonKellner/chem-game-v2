@@ -778,7 +778,8 @@
             "density_meter",
             "ultracentrifuge",
             "analytical_ultracentrifuge",
-            "black_card"
+            "black_card",
+            "water_tap"
           ]
         },
         "place": {
