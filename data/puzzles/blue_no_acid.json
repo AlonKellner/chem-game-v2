@@ -1,0 +1,143 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 73 (Stage 1320; PUZZLE_WALKTHROUGHS.md, iteration 3): blue water with no acid in it. 60 g of water with 10 mmol of sulfuric acid; 2 g of black copper oxide (25 mmol, far too much); caustic soda; a burner; a funnel with paper over a flask: what stops by itself uses up the acid (R12 a8: just enough, 0.8 g, leaves pH 2.1; too much leaves 1.21 g over, pH 3.7, 9.95 of 10 mmol of copper in the water).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				4,
+				22
+			],
+			"label": "acid",
+			"contents": {
+				"water": {
+					"g": 60
+				},
+				"sulfuric_acid_aq": {
+					"mol": 0.01
+				}
+			}
+		},
+		{
+			"id": "black",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				9,
+				23
+			],
+			"label": "black copper powder",
+			"contents": {
+				"copper_oxide": {
+					"g": 2,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				12,
+				23
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.01
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				20,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				20,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				30,
+				22
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "blue",
+			"name": "deep blue water, no acid left",
+			"slot": 1,
+			"item": "flask",
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.009
+				},
+				{
+					"quantity": {
+						"what": "ph"
+					},
+					"compare": "at_least",
+					"value": 3.3
+				},
+				{
+					"quantity": {
+						"what": "copper_oxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.005
+				}
+			]
+		}
+	]
+}

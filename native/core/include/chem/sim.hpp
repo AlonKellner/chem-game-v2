@@ -79,6 +79,9 @@ inline constexpr double GUIDE_TRACE = 0.01;
 // as the dish cools, gone out by it, a third of itself each step) changes by its share of this part a step; the room's
 // carbon dioxide (four hundred) and what a reaction makes keep their own
 inline constexpr double GUIDE_GAS_TRACE = 1.0e-4;
+// (Stage 1205) the same for a solid with a surface law while it shrinks where there is a liquid to dissolve in: the last of
+// a crystal, which no balance reads. Growing, or with no liquid (a metal burning away), it keeps its own share
+inline constexpr double GUIDE_SOLID_TRACE = 1.0e-4;
 // (Stage 620) the part of what its cell held of a rate's own species (its driver's) as a step began that the step's extent
 // took for the rate to have spent it, 1 - e^-2 (two of its e-folds): its driver as the step ends is then what was brought
 // in the step, and the guide reads it no more (Simulation::guide_after). A spirit lamp's vapour, burnt as its wick boils
@@ -136,6 +139,12 @@ double jet_entrains(double flux, double speed);
 // How far a jet of momentum flux `momentum` (m^4/s^2) driven into a denser liquid plunges, m, against its buoyancy
 // flux `buoyancy` (g' times its volume flux, m^4/s^3): 2.46 M^(3/4) B^(-1/2) (Turner 1966's forced fountain)
 double fountain_reach(double momentum, double buoyancy);
+// (Stage 1192, GAME_SPEC §6 Mixed by work) The power a layer heated from below spends entraining the layer over it across
+// their density step, W: its plumes' interface buoyancy flux A times its floor's B = g alpha F / (rho c_p) (Deardorff,
+// Willis and Stockton 1980: w_e / w* = A / Ri*, Ri* = g' h / w*^2, w*^3 = B h, so g' w_e = A B), mixed through its height
+// h: A / 2 g alpha Q h / c_p, `heat_w` the heat into its floor (W), `alpha` its liquid's expansion (1/K), `height` (m),
+// `specific_heat` (J/kg K), `field` the gravity there (m/s^2). Independent of the step and of the area
+double penetrative_power(double heat_w, double alpha, double height, double specific_heat, double field);
 // (Stage 112, GAME_SPEC §6, Side by side) a vessel split into a left and a right column at `share` of its round
 // cross-section (the left's, at every height): the partition's offset from the axis over the radius (-1 to 1, the
 // left of it the share), and its length across a cross-section of `area`, m
@@ -228,6 +237,23 @@ struct Settled {
 enum class Cost : uint8_t { Begin, Guide, Size, Pistons, React, Circuit, Heat, Work, Pump, Drain, Exchange, Stratify, Tubes, Ports, Closure, Equilibria, Overflow, Close };
 inline constexpr size_t COSTS = 18;
 const char *cost_name(Cost part);
+
+// (Stage 1306) a memo: what is made again from the world wherever it is missing, never state. A copy of one starts empty, so
+// no copy of a simulation (a lab's, kept to roll a refused command back) reads what its original holds: addresses into the
+// original's columns, or functions bound to it, freed when it goes. A move keeps it (what it points into moves with it).
+template <class T>
+struct Memo : T {
+	Memo() = default;
+	Memo(const Memo &) : T() {}
+	Memo(Memo &&) noexcept = default;
+	Memo &operator=(const Memo &other) {
+		if (this != &other) {
+			static_cast<T &>(*this) = T();
+		}
+		return *this;
+	}
+	Memo &operator=(Memo &&) noexcept = default;
+};
 
 class Simulation {
 public:
@@ -909,7 +935,7 @@ private:
 	};
 	Shapes *shapes_of(CellId layer);
 	double solvent_profile(CellId layer, const Shapes *shapes, const CellState &c, size_t k, double height, const std::map<int32_t, double> *others = nullptr);
-	std::map<int32_t, Shapes> shapes_;
+	Memo<std::map<int32_t, Shapes>> shapes_;
 	// (Stage 1041) a layer's density at its band's RESTS + 1 heights, memoised per tick as its shapes are (a band read by
 	// the picture, the floor and the stirrer in one frame)
 	struct Densities {
@@ -919,7 +945,7 @@ private:
 		std::vector<double> rho;
 		std::map<int32_t, std::vector<double>> grid; // (each profiled species' at the RESTS + 1 heights, as the band first reads past the floor)
 	};
-	std::map<int32_t, Densities> densities_;
+	Memo<std::map<int32_t, Densities>> densities_;
 	// what a layer needs read once: its column's place, its thickness and the field at its middle
 	struct Placed {
 		const Column *column = nullptr;
@@ -937,7 +963,7 @@ private:
 		std::vector<uint64_t> revisions; // (its column's cells', then its top's)
 		Placed at{};
 	};
-	std::vector<PlacedMemo> placed_memo_;
+	Memo<std::vector<PlacedMemo>> placed_memo_;
 	bool placed(CellId layer, Placed &out);
 	// (Stage 1041) a layer's table of a species' rest exponent at a unit field by its concentration over the layer's
 	// mean (its amounts read to four figures and its temperature to a hundredth of a kelvin: made again only where they
@@ -949,8 +975,8 @@ private:
 	// and its liquid's slow change with temperature, to a part in 1e6 over a kelvin)
 	Table table_of(const CellState &cell, double kelvin, int32_t species);
 	const Table &table_at(const CellState &cell, int64_t kelvin, int32_t species);
-	std::map<std::vector<int64_t>, Table> tables_;
-	std::map<std::vector<int64_t>, std::pair<std::vector<double>, std::vector<double>>> factors_; // (Stage 1041) exponents_of's slopes, by their key: at no pressure, and per pascal
+	Memo<std::map<std::vector<int64_t>, Table>> tables_;
+	Memo<std::map<std::vector<int64_t>, std::pair<std::vector<double>, std::vector<double>>>> factors_; // (Stage 1041) exponents_of's slopes, by their key: at no pressure, and per pascal
 	struct Ideals {
 		bool set = false;
 		uint64_t revision = 0;
@@ -960,7 +986,7 @@ private:
 		bool has_terms = false;
 		SparseCounts amount; // (its key: the amounts it was made of, with its temperature and room)
 	};
-	std::map<int32_t, Ideals> ideals_; // (Stage 1041) exponents_of's ideal ones, a layer's
+	Memo<std::map<int32_t, Ideals>> ideals_; // (Stage 1041) exponents_of's ideal ones, a layer's
 	// (`own`: the species' exponent in the field now at the layer's middle by volume, where the caller has it: a dilute
 	// one's is that field's alone, no table made)
 	sediment::Sigma sigma_of(const Placed &at, const CellState &cell, double kelvin, int32_t species, double a0, double w2, double own = 0.0);

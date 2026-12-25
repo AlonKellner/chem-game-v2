@@ -177,6 +177,7 @@ bool solve_circuit(const std::vector<CircuitBranch> &branches, size_t nodes, std
 	if (unknowns > 0 && unknowns <= 256) {
 		std::vector<double> f, jac, step;
 		residual(v, f);
+		double hold = 4.0 * GAS_CONSTANT * T0 / FARADAY; // the most a step moves an interface or a diode, V (below)
 		for (int round = 0; round < NEWTON_ROUNDS && !solved; ++round) {
 			double worst = 0.0, largest = 0.0;
 			for (const double r : f) {
@@ -224,6 +225,9 @@ bool solve_circuit(const std::vector<CircuitBranch> &branches, size_t nodes, std
 			// to the rest only by interfaces at their limits: a Newton step of some 1e8 V on them scaled the whole step to
 			// nothing, its squares' falls at rounding's floor: the supply lab's split, Stage 1179's step 23; and the potentials
 			// a few volts from the first guess took a round a tenth of a volt)
+			// (Stage 1303) The hold is a first caution, not the law: it doubles after each round it held whole, and halves with
+			// the step (never under its first). A supply asked for more than its electrodes pass goes to its voltage, tens of
+			// volts of it over one interface at its limit: at a tenth of a volt a round, 30 V was not reached in a hundred
 			const auto moved = [&](size_t n) { return index[n] != SIZE_MAX ? step[index[n]] : 0.0; };
 			double most = 0.0;
 			for (const Branch &b : branches) {
@@ -231,8 +235,8 @@ bool solve_circuit(const std::vector<CircuitBranch> &branches, size_t nodes, std
 					most = std::max(most, std::abs(moved(b.p) - moved(b.q)));
 				}
 			}
-			const double limit = 4.0 * GAS_CONSTANT * T0 / FARADAY;
-			double scale = most > limit ? limit / most : 1.0;
+			const bool held = most > hold;
+			double scale = held ? hold / most : 1.0, took_of = 1.0;
 			std::vector<double> next(v), g;
 			bool took = false;
 			for (int half = 0; half < 40 && !took; ++half) {
@@ -248,9 +252,12 @@ bool solve_circuit(const std::vector<CircuitBranch> &branches, size_t nodes, std
 					v = next;
 					f = g;
 					took = true;
+				} else {
+					took_of *= 0.5;
 				}
 				scale *= 0.5;
 			}
+			hold = took_of < 1.0 ? std::max(4.0 * GAS_CONSTANT * T0 / FARADAY, hold * took_of) : held ? 2.0 * hold : hold;
 			if (!took) {
 				break; // (no step lowers it: rounding's floor; the stalled solve's rule below judges it)
 			}

@@ -1000,6 +1000,58 @@ TEST_CASE("flame: a flask heated over a lit spirit burner, its wick up and its b
 	CHECK(wide >= free_wide - 1.0f);
 }
 
+TEST_CASE("water tap: at a person's pace, chosen and its handle dragged open in Details, its stream falls into the dish slid under it, frame by frame, and dragged shut it stops (Stage 1164)") {
+	Hand hand(true, "data/benches/lab.json");
+	std::string why;
+	auto tapped = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "tap", "kind": "water_tap", "at": [14, 9]},
+		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350, "at": [30, 17]}]})", why);
+	REQUIRE_MESSAGE(tapped != nullptr, why);
+	hand.ui = std::move(tapped);
+	hand.ui->set_clock([&hand] { return hand.clock_ms; });
+	hand.ui->whole_view();
+	hand.pause(0.5);
+	hand.move_to("item:tap", 50);
+	hand.pause(0.3);
+	hand.down = true;
+	hand.mods = lab::Ui::ModRight;
+	hand.frame();
+	hand.pause(0.1);
+	hand.down = false;
+	hand.frame();
+	hand.mods = 0;
+	hand.pause(0.4);
+	CHECK(hand.item("tap").runs_into.empty()); // (the dish is not under it yet)
+	hand.must(R"({"do": "place", "item": "dish", "at": [18, 14]})");
+	CHECK(hand.item("tap").runs_into == "dish");
+	hand.move_to("valve:tap@0.4", 50); // its handle's slider in Details
+	hand.down = true;
+	hand.frame();
+	hand.pause(0.6);
+	const double open = hand.item("tap").cap;
+	hand.down = false;
+	hand.frame();
+	CHECK(open == doctest::Approx(0.4).epsilon(0.05));
+	float bx = 0.0f, by = 0.0f;
+	CHECK(hand.ui->locate("record:tap:tap", bx, by)); // the notebook takes how far open it is, not its main's mL
+	CHECK_FALSE(hand.ui->locate("record:tap:liquid_ml", bx, by));
+	double was = hand.item("dish").liquid_ml;
+	int back = 0;
+	for (int f = 0; f < 90; ++f) { // it only rises, in every frame
+		hand.frame();
+		const double ml = hand.item("dish").liquid_ml;
+		back += ml < was - 0.01 ? 1 : 0;
+		was = ml;
+	}
+	CHECK(back == 0);
+	CHECK(was > 20.0);
+	hand.must(R"({"do": "cap", "item": "tap", "to": 0})");
+	hand.pause(1.0);
+	const double shut = hand.item("dish").liquid_ml;
+	hand.pause(0.5);
+	CHECK(hand.item("dish").liquid_ml == doctest::Approx(shut).epsilon(1e-3));
+}
+
 TEST_CASE("names: at a person's pace, a jar pointed at and chosen has its substance's everyday and scientific names and its formula read in Details, frame by frame, and they stay while the pointer goes there (Stage 1163)") {
 	Hand hand;
 	hand.must(R"({"do": "place", "item": "jar", "at": [22, 21]})");
