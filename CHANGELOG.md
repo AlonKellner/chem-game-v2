@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1267; hints and walk-throughs for puzzles 3, 5 and 22)
-
-- Puzzles 3 (two in one cup), 5 (what nothing takes) and 22 (one burner, a little water) have three hints and a
-  walk-through each, and the sections "What water takes, and what it leaves" and "Heat makes room" their longer
-  explanations, in `data/puzzles.json`, shown by Stage 1171's help card. Content only; no record moves.
-  `docs/TDD_1267_PUZZLE_HINTS.md`.
-
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
@@ -92,6 +85,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1297.7 (2026-12-24, Stage 1267; hints and walk-throughs for puzzles 3, 5 and 22)
+
+- Puzzles 3 (two in one cup), 5 (what nothing takes) and 22 (one burner, a little water) have three hints and a
+  walk-through each, and the sections "What water takes, and what it leaves" and "Heat makes room" their longer
+  explanations, in `data/puzzles.json`, shown by Stage 1171's help card. Content only; no record moves.
+  `docs/TDD_1267_PUZZLE_HINTS.md`.
 
 ## 0.1297.6 (2026-12-24, Stage 1228; a drag let go away from its place says how an item is carried)
 
