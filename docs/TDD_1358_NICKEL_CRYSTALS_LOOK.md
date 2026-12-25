@@ -24,14 +24,16 @@ How the specks were found (the exploring commit 7bbdad859, kept for Screen):
 
 ## Test
 
-`test_nickel_specks.cpp`: the user's save played at a person's pace for a minute of frames, the bottle boiling throughout. No boiling frame's bubbles end short of the surface (the limit, 0, was set before the play was read).
+`test_nickel_specks.cpp`: the user's save played at a person's pace for a minute of frames, the bottle boiling throughout. Every boiling frame's bubbles end at the drawn surface (`depth_cm`, swollen by its vapour) to a pixel's width, 0.05 cm. The limit was set before the play was read.
 
 - **On main with Stage 1357:** 3,600 boiling frames, none short.
 - **On main before 1357:** see §Fails first.
 
+A first form held the view's `bubbles_surface` alone. It passed before 1357 too: the flag was right, and only where the picture ended them was short.
+
 ## Fails first
 
-(filled from the run on the branch stage-1358-before: the same test on the main this stage began from)
+The same test on the main this stage began from (before Stage 1357, a look on a branch never landed) fails: all 3,600 boiling frames are short of the surface, by up to 0.63 cm, the swell.
 
 ## Records
 
