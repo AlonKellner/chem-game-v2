@@ -137,7 +137,7 @@ auto Ui::Impl::composed(LabView made, const std::string &query, const std::strin
 		if (only.empty() && tab != themes::All && !themes::in(themes::of(s, !made.limits.withholds("ph")), tab)) {
 			continue; // (Stage 241) of another tab's theme
 		}
-		if (all || (only.empty() ? lab::search::matches(query, lab::search::keywords(s)) : s.id == only)) {
+		if (all || (only.empty() ? lab::search::matches(query, lab::search::keywords(s, {}, made.secret)) : s.id == only)) {
 			made.items.push_back(s);
 			made.items.back().place = "cabinet";
 		}
@@ -173,7 +173,7 @@ auto Ui::Impl::refresh() -> void {
 	if (!tab_shown(cabinet_tab)) {
 		cabinet_tab = themes::All; // (a bench with none of its theme)
 	}
-	debug_open = debug_open && lab_view.limits.debug; // (Stage 214, GAME_SPEC §13.10) shut where the open file withholds it
+	debug_open = debug_open && lab_view.debug_allowed(); // (Stage 214, GAME_SPEC §13.10) shut where the open file withholds it
 	if (!opened.empty() && item_index(opened) < 0) {
 		opened.clear(); // the open circuit was given back, or scrapped
 	}

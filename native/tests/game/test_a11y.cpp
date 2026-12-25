@@ -9,6 +9,7 @@
 #include "pupil.hpp"
 #include "reach.hpp"
 
+#include <algorithm>
 #include <doctest/doctest.h>
 
 #include <nlohmann/json.hpp>
@@ -690,7 +691,15 @@ TEST_CASE("a11y: a vessel's value in the tree is what the readout draws of it, t
 			std::string part, value = e->value.substr(0, e->value.find("; colour: "));
 			for (std::istringstream in(value); std::getline(in, part, ';');) {
 				part.erase(0, part.find_first_not_of(' '));
-				CHECK_MESSAGE(drawn.find("|" + part + "|") != std::string::npos, std::string(bench) << " " << item.name << ": \"" << part << "\" not drawn");
+				// (Stage 1163) a name in quotes is drawn over as many lines as it takes, one under the other: those lines, whole
+				bool shown = drawn.find("|" + part + "|") != std::string::npos;
+				if (!shown && part.size() > 2 && part.front() == '"' && part.back() == '"') {
+					std::string lines = drawn;
+					std::replace(lines.begin(), lines.end(), '|', ' ');
+					const size_t at = lines.find(" " + part + " ");
+					shown = at != std::string::npos && drawn[at] == '|' && drawn[at + part.size() + 1] == '|';
+				}
+				CHECK_MESSAGE(shown, std::string(bench) << " " << item.name << ": \"" << part << "\" not drawn");
 			}
 			++told;
 		}
