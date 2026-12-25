@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1392; one game lane)
-
-- **One game lane** (tooling; `docs/TDD_1392_ONE_GAME_LANE.md`): the conductor makes no second game train on main beside the
-  first; the next is stacked on it. Two made on main voided each other: of the 39 under way when the other lane's landed
-  first, none landed. `LAND_GAME_LANES=2`: as before.
-
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
@@ -170,6 +164,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1392.0 (2026-12-25, Stage 1392; one game lane)
+
+- **One game lane** (tooling; `docs/TDD_1392_ONE_GAME_LANE.md`): the conductor makes no second game train on main beside the
+  first; the next is stacked on it. Two made on main voided each other: of the 39 under way when the other lane's landed
+  first, none landed. `LAND_GAME_LANES=2`: as before.
 
 ## 0.1388.1 (2026-12-24, Stage 1179; Stage 783 on main without 693)
 
