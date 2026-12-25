@@ -2728,6 +2728,19 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						}
 					}
 				}
+				// (Stage 1208, GAME_SPEC §11 What floats) what floats of a bed seen through (Stage 490: crushed ice in its melt) is
+				// seen through under its surface as its bed is, all but vanishing: each slab of it only over its waterline, white in
+				// air as the bed's top is. Drawn opaque under its surface too, ice rising from its bed turned white as it went
+				// (freezing_point 11)
+				if (bed > 0.0 && l.liquid) {
+					for (size_t k = 0; k < slabs.size() && k < static_cast<size_t>(SLABS_MOST); ++k) {
+						double &lo = lie[SLABS_LIE + 2 * static_cast<int>(k)], &hi = lie[SLABS_LIE + 2 * static_cast<int>(k) + 1];
+						lo = std::max(lo, lie[15]);
+						if (!(hi > lo)) {
+							lo = hi = 0.0;
+						}
+					}
+				}
 				if (!l.liquid) {
 					slabs.clear();
 				}
