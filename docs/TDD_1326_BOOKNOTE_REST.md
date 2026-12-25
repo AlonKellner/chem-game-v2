@@ -72,7 +72,17 @@ friend's replay plays a recorded take from the Supplies as recorded (its rest jo
 
 | Record | Moved |
 |---|---|
-| `data/times.json` | (made again; listed at the ask) |
+| `data/times.json` | made again on the runners (`records_fan.py times`, every experiment's person run): 120 lines, each a few seconds of screen time more (a rest and a slide at each panel a person reaches); minutes the same where the gate held them (boiling_point 4, divider 2, kc 4, manometer 1, mountain 2, salts_ph 4, spectra 3) |
+
+**Walks.** Group A's 23 experiments and oxygen_chlorate walked on the branch (at 36fb2e707, where the details slid too):
+nearly all of the 49 rows gone (antacid 5/15, battery 7, buffer, carbonate_curve, copper_cycle 13, demo, quota,
+redox_titration, separate and the rest). Seven stood with every panel sliding, so not a panel's: gravimetric and sulfate
+17/19 (78: body 37 mid-bench), hydrogen_volume and molar_volume 4 (72.4), battery 5 (131.6: a wire lead gone at once as the
+resistor goes in): given back to Watch's list. buffer, redox_titration, antacid and separate walked again on the narrowed
+branch (the details not sliding): no row of the screen's own, so none of group A was the details.
+
+**Gate.** faecce675d: every entry of the stage's own passes, the host's suite too; next_body.10, rekey.2 and
+verify_keys.effusion fail on Stage 779's own gate as well (Screen's).
 
 ## Open
 
