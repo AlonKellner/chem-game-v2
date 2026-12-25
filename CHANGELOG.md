@@ -204,6 +204,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1407.11 (2026-12-25, Stage 1397; fewer GitHub requests a gate)
+
+- **Fewer GitHub requests a gate** (tooling; `docs/TDD_1397_FEWER_REQUESTS.md`): a gate's plan reads one page of a workflow's
+  newest runs where it asked for each train ref's and each stage's: a train's step 33 requests, 74 before, a branch's 14,
+  29 before, the same states found. The runners have 1,000 an hour for the whole repository. `CI_ONE_PAGE=0`: as before.
+
 ## 0.1407.10 (2026-12-24, Stage 1209; a spoilt bench and its fresh start)
 
 - `docs/TDD_1209_SPOILT_BENCH.md`. A bench may declare `"spoils"`, mistakes with a goal's terms and a hint: once one is
