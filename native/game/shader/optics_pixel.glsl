@@ -11139,8 +11139,9 @@ float hue_degrees(float b, float a) {
 // the room's white 100 cd/m2 at the lights' level, through a pupil open to the room's white: Watson and Yellott 2012)
 // and the pixel's as shown (at most the display's white, 100 cd/m2, a player's pupil open to it), where the light's is
 // the more (what the display shows brighter than it is, the eye's adaptation, Stage 1222, is not taken back). Under
-// 100 trolands none; past 1000 held at the decade's (not carried past Purdy's range). Compounded in quarters of a decade: a colour's
-// OKLab hue is a spectral light's, moved as that light's would be, its lightness and chroma kept. A hue past the
+// 100 trolands none; past 1000 held at the decade's (not carried past Purdy's range); between, its share of his shift
+// (straight in the logarithm). A colour's OKLab hue is a spectral light's, moved as that light's would be, its
+// lightness and chroma kept. A hue past the
 // spectrum's ends (the purples) moves as its ends do, by its place between them.
 // the spectrum's OKLab hue (degrees) at 460 + 5 i nm (the CIE 1931 observer's)
 float bb_hue(int i) {
@@ -11366,7 +11367,7 @@ vec3 bezold_bruecke(vec3 c, float cd, float adapting) {
 		return c;
 	}
 	float decades = max(purdy_decades(y * cd * pupil_mm2(adapting)) - purdy_decades(min(y, 1.0) * 100.0 * pupil_mm2(100.0)), 0.0);
-	if (!(decades > 0.0)) {
+	if (!(decades > 1.0e-6)) { // (a light at the display's white, the last bits of its sum apart)
 		return c;
 	}
 	vec3 lab = to_oklab(c);
@@ -11380,16 +11381,7 @@ vec3 bezold_bruecke(vec3 c, float cd, float adapting) {
 	float moved;
 	if (h <= h_violet && h >= h_red) {
 		float nm = bb_nm_of(h);
-		int steps = int(floor(abs(decades) * 4.0)) + 1;
-		float step = decades / float(max(steps, 1));
-		for (int k = 0; k < 32; k++) {
-			if (k >= steps) {
-				break;
-			}
-			float half_nm = nm + 0.5 * step * bb_shift_at(nm);
-			nm = clamp(nm + step * bb_shift_at(half_nm), 460.0, 660.0);
-		}
-		moved = bb_hue_at(nm);
+		moved = bb_hue_at(clamp(nm + decades * bb_shift_at(nm), 460.0, 660.0));
 	} else {
 		// the purples: their place from the red end (0) round to the violet (1), each end's rate of hue a decade
 		float from_red = h < h_red ? h_red - h : h_red + 360.0 - h;

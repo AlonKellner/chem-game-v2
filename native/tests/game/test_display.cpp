@@ -98,13 +98,9 @@ double decades_by_hand(double y, double cd, double adapting) {
 	return std::max(in_range(y * cd * pupil_by_hand(adapting)) - in_range(std::min(y, 1.0) * 100.0 * pupil_by_hand(100.0)), 0.0);
 }
 
-// the wavelength a spectral light of `nm` is seen as, moved by `decades` of Purdy's shift, compounded finely
+// the wavelength a spectral light of `nm` is seen as, moved by `decades` (of Purdy's one) of his shift there
 double seen_nm(double nm, double decades) {
-	const int n = 4000;
-	for (int i = 0; i < n; ++i) {
-		nm += decades / n * purdy(nm);
-	}
-	return nm;
+	return nm + decades * purdy(nm);
 }
 
 } // namespace

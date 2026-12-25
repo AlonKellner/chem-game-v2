@@ -157,9 +157,11 @@ written before the numbers it holds were read. Flames are named by position (1st
   - the display adds only what it cannot give: the decades of Purdy's range by which the light's retinal illuminance
     passes the pixel's as shown (a 100 cd/m² display, a pupil open to it), never negative (the exposure's brightening
     is the eye's adaptation, Stage 1222, not taken back). What is lit never moves at any level of the lights;
-  - the shift compounded in quarters of a decade on the 5 nm tables (the spectrum's OKLab hue from the CIE 1931
-    observer, Purdy's shifts between his points), the colour's OKLab lightness and chroma kept; the purples move as the
-    spectrum's ends do.
+  - a share of Purdy's shift at the colour's wavelength as the decades are of his one (straight in the logarithm), on
+    the 5 nm tables (the spectrum's OKLab hue from the CIE 1931 observer, Purdy's shifts between his points), the
+    colour's OKLab lightness and chroma kept; the purples move as the spectrum's ends do. (Compounding it within the
+    decade, as the first version did, took 589 nm only 5.2 nm, not Purdy's 6.2 there: the test held to his figure
+    caught it.)
   - A first version compounded the shift over the decades past the adapted white (up to 2.8 for a flame at 1 %): the
     7th and 8th turned lime, the 3rd and 6th pure red. Torch asked for Purdy's own variable and range instead.
 - **Glare**: CIE 135/1999's total glare equation (eq. 8, as van den Berg et al. 2013 quote it; age 25, pigmentation
