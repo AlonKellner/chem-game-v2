@@ -45,6 +45,12 @@
 			"explain": ""
 		},
 		{
+			"id": "room",
+			"title": "How much room",
+			"summary": "What a thing is shows in its weight for its size, not in its weight alone. A lump in water raises it by its own volume.",
+			"explain": ""
+		},
+		{
 			"id": "base",
 			"title": "A base undoes acid",
 			"summary": "Caustic soda undoes an acid: where they meet they grow warm, and what is left is salt water.",
@@ -299,12 +305,34 @@
 			"explain": ""
 		},
 		{
+			"id": "heavier_for_size",
+			"title": "Heavier for its size",
+			"summary": "Sort the five lumps into aluminium, iron and lead.",
+			"kind": "R",
+			"section": "room",
+			"bench": "puzzles/heavier_for_size.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "chalk_with_acid",
 			"title": "The chalk out of the salt, with only acid",
 			"summary": "All of the chalk, with no salt left in it.",
 			"kind": "I",
 			"section": "base",
 			"bench": "puzzles/chalk_with_acid.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "count_the_acid",
+			"title": "Count the acid",
+			"summary": "Dissolve both piles.",
+			"kind": "R",
+			"section": "base",
+			"bench": "puzzles/count_the_acid.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""

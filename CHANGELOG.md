@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1324; puzzles 18 and 34, heavier for its size and count the acid)
+
+- Puzzle 18, heavier for its size (five metal lumps sorted by weight over the water each raises), in a new section
+  "How much room"; puzzle 34, count the acid (shared by the piles, not by their water).
+  `docs/TDD_1324_WEIGHT_FOR_SIZE_AND_COUNT_THE_ACID.md`.
+
 ## Unreleased (2026-12-25, Stage 1321; puzzle 76, three metals in one water)
 
 - Puzzle 76, three metals in one water: brown, blue and white handed in each alone, by too much caustic soda, acid
