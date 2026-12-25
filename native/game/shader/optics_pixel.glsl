@@ -11453,11 +11453,37 @@ vec3 shoulder(vec3 c) {
 	}
 	return c * (shoulder1(brightest) / brightest);
 }
+// The whitening (BT.2446-1 6.1.8; request 1267, the user's C): past the room's white (CIELAB L* 100), a light's CIELAB
+// chroma lowered by (L* - 100) / (L* at the shoulder's peak - 100), its L* and hue kept, so the brightest light the
+// display shows is a grey, as a bright light looks; at or under the room's white nothing changes (D65, sRGB's primaries)
+float cielab_f(float t) {
+	return t > 0.008856451679035631 ? pow(t, 1.0 / 3.0) : t * 7.787037037037037 + 0.13793103448275862;
+}
+float cielab_back(float f) {
+	return f > 0.20689655172413793 ? f * f * f : (f - 0.13793103448275862) / 7.787037037037037;
+}
+vec3 whiten(vec3 c) {
+	float y = 0.2126729 * c.x + 0.7151522 * c.y + 0.0721750 * c.z;
+	if (!(y > 1.0)) {
+		return c;
+	}
+	float x = 0.4124564 * c.x + 0.3575761 * c.y + 0.1804375 * c.z;
+	float z = 0.0193339 * c.x + 0.1191920 * c.y + 0.9503041 * c.z;
+	float fx = cielab_f(x / 0.95047);
+	float fy = cielab_f(y);
+	float fz = cielab_f(z / 1.08883);
+	float lightness = 116.0 * fy - 16.0;
+	float most = 116.0 * pow(SHOULDER_PEAK, 1.0 / 3.0) - 16.0;
+	float share = max(1.0 - (lightness - 100.0) / (most - 100.0), 0.0);
+	float wx = 0.95047 * cielab_back(fy + (fx - fy) * share);
+	float wz = 1.08883 * cielab_back(fy + (fz - fy) * share);
+	return vec3(3.2404542 * wx - 1.5371385 * y - 0.4985314 * wz, -0.9692660 * wx + 1.8760108 * y + 0.0415560 * wz, 0.0556434 * wx - 0.2040259 * y + 1.0572252 * wz);
+}
 // what the display shows of a light as the eye takes it (linear, at its exposure): Bezold-Bruecke (its cd/m2 the room's
-// white's at the lights' level, over the exposure), the shoulder, the gamut
+// white's at the lights' level, over the exposure), the whitening, the shoulder, the gamut
 vec3 display_light(vec3 c) {
 	float adapting = 100.0 * clamp(display_level(), 1.0e-4, 1.0); // (as exposure_target takes it)
-	return gamut(shoulder(bezold_bruecke(c, adapting / max(display_exposure(), 1.0e-6), adapting)));
+	return gamut(shoulder(whiten(bezold_bruecke(c, adapting / max(display_exposure(), 1.0e-6), adapting))));
 }
 
 // the eye metric (GAME_SPEC §12.2), fitted to the user's marks: CIEDE2000 with lightness weighed double

@@ -1408,11 +1408,13 @@ double optics_meter(const std::vector<double> &linear_rgb, int w, int h);
 // trolands, between its own retinal illuminance, `cd_m2` the cd/m2 of its 1 through a pupil open to `adapting_cd_m2`,
 // and the display's of it; its OKLab lightness and chroma kept; optics_pupil_mm2 Watson and Yellott's pupil), then the
 // shoulder (past a knee, its brightest channel rolled off toward the display's white, BT.2446-1 Method C's form; hue
-// and chroma kept), both before the gamut (gamut_map); optics_display_light the two in turn at the room's lights'
-// level and the display's exposure.
+// and chroma kept), both before the gamut (gamut_map); between them optics_whiten (BT.2446-1 6.1.8, request 1267's C:
+// past the room's white, CIELAB chroma lowered toward a grey at the shoulder's peak, L* and hue kept);
+// optics_display_light the three in turn at the room's lights' level and the display's exposure.
 double optics_pupil_mm2(double adapting_cd_m2);
 void optics_bezold_bruecke(double rgb[3], double cd_m2, double adapting_cd_m2);
 void optics_shoulder(double rgb[3]);
+void optics_whiten(double rgb[3]);
 void optics_display_light(double rgb[3], double level, double exposure);
 // (Stage 1275, GAME_SPEC §12.5 "A light past the display's white") The eye's glare: the veil each pixel of a picture
 // takes from the light past the display's white about it (`rgb`, linear, as the eye takes it: in the display's whites,

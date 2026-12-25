@@ -2501,8 +2501,14 @@ void optics_shoulder(double rgb[3]) {
 	rgb[0] = shader::to_double(c.x), rgb[1] = shader::to_double(c.y), rgb[2] = shader::to_double(c.z);
 }
 
+void optics_whiten(double rgb[3]) {
+	const shader::vec3 c = shader::whiten(shader::vec3(rgb[0], rgb[1], rgb[2]));
+	rgb[0] = shader::to_double(c.x), rgb[1] = shader::to_double(c.y), rgb[2] = shader::to_double(c.z);
+}
+
 void optics_display_light(double rgb[3], double level, double exposure) {
 	optics_bezold_bruecke(rgb, 100.0 * level / std::max(exposure, 1e-6), 100.0 * level);
+	optics_whiten(rgb);
 	optics_shoulder(rgb);
 }
 
