@@ -259,12 +259,19 @@ TEST_CASE("puzzle help: at a person's pace: a second press over another cup as t
 		std::unique_ptr<lab::Ui> ui = screen();
 		open_puzzle(*ui, "pour_apart");
 		lab::HandPlayer h(std::move(ui), lab::TextLimits{}, "test");
+		// (Stage 779: the cups found where the screen draws them, not at a view's fixed pixels: the closer view moved them)
+		const auto at = [&](const char *name) {
+			float x = 0.0f, y = 0.0f;
+			REQUIRE_MESSAGE(reach::locate(h.ui(), name, x, y), "not on the screen: " << name);
+			return std::to_string(static_cast<int>(x)) + "," + std::to_string(static_cast<int>(y));
+		};
+		const std::string a = at("item:cup_a"), bb = at("item:cup_b"), cc = at("item:cup_c");
 		std::string all;
-		for (const char *line : { "move 661,877", "click", "move 1558,877 in 0.6", "press", "wait 3", "release" }) {
+		for (const std::string &line : { "move " + a, std::string("click"), "move " + cc + " in 0.6", std::string("press"), std::string("wait 3"), std::string("release") }) {
 			all += h.act(line);
 		}
 		if (again) {
-			for (const std::string &line : { std::string("move 1259,877 in ") + move_s, std::string("press"), std::string("wait 4"), std::string("release") }) {
+			for (const std::string &line : { "move " + bb + " in " + move_s, std::string("press"), std::string("wait 4"), std::string("release") }) {
 				all += h.act(line);
 			}
 		}
