@@ -100,3 +100,8 @@ instructions a second):
 copper_cycle's dearest step, 109 M instructions, is some 7 ms on the steps' own thread (Stage 164), under a 60 Hz frame's
 16.7 ms even were it the frame's own.
 
+## The third wash (the user, 2026-12-25)
+
+The third wash's 2.5 % stays on the known-wrong list for now (the frit drains while a portion is still being poured). A
+wash portion poured before the pump draws is modelled later, as a stage of its own.
+
