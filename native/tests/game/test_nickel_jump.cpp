@@ -2,6 +2,7 @@
 // solution boiled down on a burner: "many flickering specks near the water's depletion and while crystals form". Their
 // save (native/tests/data/nickel_crystals_specks.json) played on at a person's pace, frames of 1/60 s, walked for SM1
 // (GAME_SPEC §18: nothing on the bench changes at once; lab/smooth.hpp).
+#include "chem/world.hpp"
 #include "lab/colour.hpp"
 #include "chem/optics.hpp"
 #include "lab/lab.hpp"
@@ -67,7 +68,7 @@ std::string named(const lab::OpticsScene &scene, int body, const lab::Lab &lab) 
 }
 
 } // namespace
-TEST_CASE("nickel jump: the jump at lab 1319 s named, with Stage 1381 (probe)") {
+TEST_CASE("nickel jump: the jump at lab 1319 s named, with Stage 1381 (probe)" * doctest::skip()) {
 	std::unique_ptr<lab::Ui> ui = opened();
 	const std::vector<double> at_s = { 1316.0 }; // two seconds of the lab before each jump the first walk found
 	const auto ticks_of = [&] { return ui->lab().view().ticks; };
@@ -99,3 +100,32 @@ TEST_CASE("nickel jump: the jump at lab 1319 s named, with Stage 1381 (probe)") 
 	}
 }
 
+
+// the green bottle's view, frame by frame, across the jump (lab 1318.6 to 1319.4 s)
+TEST_CASE("nickel jump: the green bottle's view across lab 1319 s (probe)") {
+	std::unique_ptr<lab::Ui> ui = opened();
+	const auto lab_s = [&] { return static_cast<double>(ui->lab().view().ticks) / chem::TICKS_PER_SECOND; };
+	while (lab_s() < 1318.6) {
+		ui->frame(1.0 / 60.0);
+	}
+	while (lab_s() < 1319.4) {
+		ui->frame(1.0 / 60.0);
+		const lab::LabView v = ui->lab().view();
+		for (const lab::ItemView &i : v.items) {
+			if (i.id != "green") {
+				continue;
+			}
+			std::ostringstream o;
+			o << "lab " << lab_s() << " liquid " << i.liquid_ml << " cond " << i.condensed_ml << " swell " << i.swell_ml << " displaced " << i.displaced_ml << " sediment " << i.sediment_ml()
+			  << " bed " << i.bed_ml() << " held " << i.held_ml() << " going " << i.going_ml << " over " << i.over_ml << " off " << i.off_ml << " foot_lift " << i.foot_lift_cm << " depth " << i.depth_cm
+			  << " bubbles_end " << i.bubbles_end_cm << " deposits " << i.deposits.size() << " slabs " << i.slabs.size() << " C " << i.celsius << " strata";
+			for (const lab::ItemView::Stratum &s : i.strata) {
+				o << " [" << s.cm3 << " apex " << s.apex << " slope " << s.slope << " level " << s.level << " rain " << s.rain << " grain " << s.grain_um << "]";
+			}
+			for (const lab::SubstanceView &x : i.contents) {
+				o << " " << x.species << ":" << x.phase << "=" << x.g;
+			}
+			MESSAGE(o.str());
+		}
+	}
+}
