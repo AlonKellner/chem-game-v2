@@ -450,6 +450,10 @@ there. (The other way round, salt water onto water, they mix and the bead sinks.
 
 **Run:** on the engine (Chem, 2026-12-25): the bead rests at the boundary (20.0 mL) within 10 s and is still there after an hour (19.94 mL);
 salt water poured onto water mixes, and the bead sinks to the floor. Iteration 3's stirred form is gone.
+Built as a puzzle (Flow's Stage 1465, `data/puzzles/bead_hangs.json`): 20 mL of the 26 % salt water, then 20 mL of water poured
+gently: the bead rests at 22.6 mL, the top of the salt water's layer, for ten minutes and more (the goal: between the 15 and 25 mL
+marks for 600 s). Stirred half and half, and water first with the salt water laid over it, it lies on the floor. The matched mix
+(all the cup's salt water and 0.29/0.71 of it of water, stirred) sends it to the top (40.9 mL): no second way on the engine.
 
 ### 19a. Heavier water (R) (new, the user's round 3 on 27)
 **Asked:** the salt water cups into their jug, the water cups into theirs. *Bench: four cups, each holding exactly 50 mL, two of salt water and
