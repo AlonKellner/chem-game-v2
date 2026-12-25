@@ -1594,6 +1594,16 @@ bool Lab::Impl::cmd_tare(const json &c, std::string &why) {
 		return false;
 	}
 	scale.tare = gross_g(scale);
+	// (Stage 1460) the vessel on its pan and its level by its marks: what has gone into it since rose its level so far
+	scale.tare_under = -1;
+	scale.tare_ml = std::numeric_limits<double>::quiet_NaN();
+	if (scale.under >= 0) {
+		const ItemView v = item_view(items[static_cast<size_t>(scale.under)], false, false);
+		if (v.read_ml) {
+			scale.tare_under = scale.under;
+			scale.tare_ml = *v.read_ml;
+		}
+	}
 	return true;
 }
 

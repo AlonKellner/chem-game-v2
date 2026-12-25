@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1460; the density jar)
+
+- **The density jar** (`docs/TDD_1460_DENSITY_JAR.md`; PUZZLE_WALKTHROUGHS iteration 4, a tool for 18): a balance tared with a
+  vessel on its pan keeps the vessel's level, and its readout says beside the grams how far it rose: "reads 27.00 g, +10 mL".
+  Not where the bench keeps the vessel's volume. Puzzle 18's glass stands on a balance, tared. No record moves.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
