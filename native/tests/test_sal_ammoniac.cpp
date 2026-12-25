@@ -60,7 +60,7 @@ TEST_CASE("measured: hydrogen chloride over hydrochloric acid at 25 C is Bates a
 	// Table I, mmHg at 25 C. The limit, 7 %, written before the first run: the ions' activity is held to 2 % up to 3 mol/kg
 	// (Stage 64), twice in the pressure, and the paper's own mean deviation is 2.8 %. Stronger, nothing holds the activity:
 	// told, not held
-	const Reaction &r = builtin_reactions()[static_cast<size_t>(reaction::hydrogen_chloride_dissolution)];
+	const Reaction &r = builtin_reactions()[static_cast<size_t>(builtin::reaction::hydrogen_chloride_dissolution)];
 	const struct {
 		double m, mmhg;
 	} rows[] = { { 3.240, 0.00780 }, { 5.041, 0.0557 }, { 7.148, 0.385 }, { 9.990, 4.260 } };
