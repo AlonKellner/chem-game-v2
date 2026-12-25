@@ -81,9 +81,9 @@ auto Ui::Impl::works() const -> const page::Works & {
 
 auto Ui::Impl::page_now() const -> const PageKept & {
 	const chem::SpeciesTable &table = table_of(view.table);
-	const chemdata::Sources *sources = sources_now();
+	const chemdata::Sources *known = sources_now();
 	const page::Works &w = works();
-	const std::string key = page_open + "#" + std::to_string(memory_stamp) + "#" + std::to_string(table.serial()) + "#" + std::to_string(reinterpret_cast<uintptr_t>(sources)) + "#" +
+	const std::string key = page_open + "#" + std::to_string(memory_stamp) + "#" + std::to_string(table.serial()) + "#" + std::to_string(reinterpret_cast<uintptr_t>(known)) + "#" +
 			std::to_string(w.short_form.size());
 	PageKept &k = page_kept;
 	if (k.key == key) {
@@ -132,7 +132,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 	if (starts(page_open, "element:")) {
 		// (§13.28) an element's page (mock-up F, without its shells: row d2's data)
 		k.element = true;
-		if (!page::element_page(table, sources, w, page_open.substr(8), memory.met, k.el)) {
+		if (!page::element_page(table, known, w, page_open.substr(8), memory.met, k.el)) {
 			return k;
 		}
 		k.facts = k.el.facts;
@@ -159,7 +159,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		return k;
 	}
 	// (§13.28) a substance's page (mock-up D)
-	if (!page::substance_page(table, lab_reactions(), sources, w, page_open, k.sub)) {
+	if (!page::substance_page(table, lab_reactions(), known, w, page_open, k.sub)) {
 		return k;
 	}
 	k.facts = k.sub.facts;

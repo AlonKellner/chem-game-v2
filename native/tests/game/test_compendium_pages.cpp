@@ -150,6 +150,21 @@ struct Hand {
 		click();
 		pause(0.3);
 	}
+	// a row's "›" pressed, the list scrolled down to it first by a person's wheel where it is below
+	void open_row(const std::string &species) {
+		float px = 0.0f, py = 0.0f;
+		const std::vector<std::string> rows = ui->compendium_rows();
+		for (int notch = 0; notch < 60 && !rows.empty() && !seen("compendium:open:" + species, px, py) && !seen("compendium:" + rows.front(), px, py); ++notch) {
+			ui->zoom(1100.0f, 600.0f, 1.1f); // (up to the top first)
+			pause(0.12);
+		}
+		for (int notch = 0; notch < 60 && !seen("compendium:open:" + species, px, py); ++notch) {
+			ui->zoom(1100.0f, 600.0f, 1.0f / 1.1f);
+			pause(0.12);
+		}
+		pause(0.3);
+		press("compendium:open:" + species);
+	}
 	std::string notebook_csv() const {
 		for (const lab::exports::File &f : ui->exports()) {
 			if (f.name == "notebook.csv") {
@@ -305,7 +320,7 @@ TEST_CASE("pages: at a person's pace, grams typed into a page's calculator give 
 	Hand hand;
 	hand.remember(many());
 	hand.open_compendium();
-	hand.press("compendium:open:calcium_carbonate");
+	hand.open_row("calcium_carbonate");
 	REQUIRE(hand.ui->compendium_page() == "calcium_carbonate");
 	// down to the calculators, a person's wheel
 	float px = 0.0f, py = 0.0f;
@@ -341,7 +356,7 @@ TEST_CASE("pages: at a person's pace, a fact's source marker opens its cited wor
 	Hand hand;
 	hand.remember(many());
 	hand.open_compendium();
-	hand.press("compendium:open:water");
+	hand.open_row("water");
 	REQUIRE(hand.ui->compendium_page() == "water");
 	std::string told;
 	for (const lab::a11y::Element &e : hand.ui->elements()) {
@@ -365,7 +380,7 @@ TEST_CASE("pages: at a person's pace, the solution calculator warns past what th
 	Hand hand;
 	hand.remember(many());
 	hand.open_compendium();
-	hand.press("compendium:open:barium_sulfate");
+	hand.open_row("barium_sulfate");
 	REQUIRE(hand.ui->compendium_page() == "barium_sulfate");
 	float px = 0.0f, py = 0.0f;
 	for (int notch = 0; notch < 30 && !hand.seen("page:calc:note:solution", px, py); ++notch) {
@@ -383,7 +398,7 @@ TEST_CASE("pages: at a person's pace, the solution calculator warns past what th
 	CHECK(hand.drawn("this will not all go in"));
 	// a soluble one, at a little: no warning
 	hand.press("page:back");
-	hand.press("compendium:open:copper_sulfate_pentahydrate");
+	hand.open_row("copper_sulfate_pentahydrate");
 	for (int notch = 0; notch < 30 && !hand.seen("page:calc:note:solution", px, py); ++notch) {
 		hand.ui->zoom(1100.0f, 600.0f, 1.0f / 1.1f);
 		hand.pause(0.2);
@@ -399,7 +414,7 @@ TEST_CASE("pages: at a person's pace, an element's page lists the substances met
 	Hand hand;
 	hand.remember({ "copper", "copper_sulfate_pentahydrate", "copper_oxide", "water", "malachite" });
 	hand.open_compendium();
-	hand.press("compendium:open:copper_oxide");
+	hand.open_row("copper_oxide");
 	REQUIRE(hand.ui->compendium_page() == "copper_oxide");
 	// its "made of" copper: a name, its card's "open the page" the element's
 	hand.open_by_card("element:Cu", "element:Cu");
