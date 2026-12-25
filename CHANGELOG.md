@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1434; no error is told to a session that is gone)
-
-- **Errors with no owner go to Watch** (tooling; `docs/TDD_1434_NO_RETIRED_OWNER.md`): the alarms, the ledger and the efficiency
-  report named Dev, a session closed since; the ledger's self-test now fails where it names one that is not open. A train
-  judged on its moved ref counts as its lane's, so a settled failure no longer comes back.
-
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
@@ -170,6 +164,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1434.0 (2026-12-25, Stage 1434; no error is told to a session that is gone)
+
+- **Errors with no owner go to Watch** (tooling; `docs/TDD_1434_NO_RETIRED_OWNER.md`): the alarms, the ledger and the efficiency
+  report named Dev, a session closed since; the ledger's self-test now fails where it names one that is not open. A train
+  judged on its moved ref counts as its lane's, so a settled failure no longer comes back.
 
 ## 0.1422.10 (2026-12-25, Stage 1391; the calculator: what two substances do, asked of the engine itself)
 
