@@ -1665,6 +1665,42 @@ struct Ui::Impl {
 	static constexpr float LAYER_SNAP_PX = 24;
 	static float lock_px(const std::vector<float> &ys, size_t k); // how near to stop k (of those at heights ys) the pointer locks onto it
 	void paint_pour_bar();
+	// (Stage 1398, GAME_SPEC §13 water tap, held under it; ui_tap.cpp) a vessel in hand held under a water tap's spout and
+	// filled to its bar's line, the pour bar's gesture with the tap the target: pressed over the tap, the vessel goes
+	// under its nozzle (over HAND_S) and stands still there (hand_held); its bar beside it, the line what it is to hold;
+	// held still STILL_S, the tap fills it to the line; moved, the tap shut until it holds again; let go, the tap shut and
+	// the vessel back to the hand over HAND_S. Its own state, not the pour's hand (a fill has no tilt)
+	int tap_fill = -1; // the tap, while a hand holds a vessel under it
+	bool tap_running = false, tap_seen_open = false;
+	double tap_run_to = 0.0, tap_held_at = -1.0e9, tap_left_at = -1.0e9;
+	Rect tap_from{}, tap_left_rect{}; // where it was drawn as it went to the nozzle, and as it was let go
+	int tap_left_item = -1;
+	static constexpr float NOZZLE_GAP = 6.0f; // the vessel's mouth under the nozzle, pixels
+	bool begin_tap_fill(int tap);
+	void tap_fill_frame(double seconds);
+	void end_tap_fill(bool tell = true); // (tell: its tap shut, if it was filling)
+	std::optional<Bar> tap_bar() const;
+	double tap_bar_target(float y) const;
+	std::vector<double> tap_bar_stops() const;
+	Rect under_nozzle(const Rect &r) const; // where a vessel drawn at r stands held under the nozzle
+	// (Stage 1400, the tap track's T5, hands-free) a vessel standing under a tap, nothing in hand: its bar shown once the
+	// pointer has rested on it CHIPS_REST_S (at once for the keys' focus on its square), the line where the pointer is over
+	// the bar; a press there fills it to that line (`fill {tap, to_ml}`); by the keys its stop `fill:<id>` (a slider of
+	// its square, after the vessel by Tab), Up and Down its line a mark (bar_step), Enter fills
+	int stand_tap = -1, stand_vessel = -1, stand_hover = -1;
+	double stand_hover_since = -1.0e9, stand_to = -1.0;
+	bool stand_running = false, stand_seen_open = false;
+	float stand_preview_y = -1.0f; // the pointer's height over its bar, the screen's (none: under nought)
+	int bar_vessel() const { return tap_fill >= 0 ? drag : stand_vessel; }
+	int bar_tap() const { return tap_fill >= 0 ? tap_fill : stand_tap; }
+	bool stand_keyed() const { return tap_fill < 0 && stand_vessel >= 0 && kb_focus == "fill:" + id(stand_vessel); }
+	int tap_over(int vessel) const; // the tap that runs into it now (-1: none)
+	std::optional<Bar> bar_beside(int vessel, int tap) const;
+	double bar_line(const Bar &bar, double has, float y) const; // a height on the bar, as a line locked onto its stops
+	void tap_stand_frame(double seconds);
+	bool press_stand_bar(); // a press on its bar: filled to it
+	void stand_fill(double ml); // filled to ml (at or under what it holds: the tap shut)
+	void tap_drawn(int index, Rect &r) const; // (in drawn) on its way to the nozzle, held there, or back to the hand
 	// (Stage 1231, GAME_SPEC §13.18, D28) the bars told: each as it was last painted, a region where it stands; and once a
 	// pour by hand stops, what went over and what is left, said
 	struct BarSaid {

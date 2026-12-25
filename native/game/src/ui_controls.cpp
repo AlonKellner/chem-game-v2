@@ -318,6 +318,34 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 			}
 			continue;
 		}
+		// (Stage 1386) a water tap's pillar, behind what stands in its sink: the tap's where nothing in front of it is there,
+		// and with nothing carried (what is carried over it is over the sink's squares, in front of it)
+		if (const ItemView &t = view.items[static_cast<size_t>(i)]; t.kind == "water_tap" && place == "bench" && !r.has(x, y)) {
+			if (except >= 0) {
+				continue;
+			}
+			Rect pillar = tap_pillar(rect(i)); // (its margin on every side, as the rects in front of it have theirs: those win)
+			pillar.x -= m;
+			pillar.y -= m;
+			pillar.w += 2 * m;
+			pillar.h += 2 * m;
+			bool covered = false;
+			for (int o = 0; o < static_cast<int>(view.items.size()) && !covered && pillar.has(x, y); ++o) {
+				const std::string &op = view.items[static_cast<size_t>(o)].place;
+				if (o != i && o != except && view.items[static_cast<size_t>(o)].kind != "tray" && visible(o) && (op == "in") == in_front) {
+					Rect c = rect(o);
+					c.x -= m;
+					c.y -= m;
+					c.w += 2 * m;
+					c.h += 2 * m;
+					covered = c.has(x, y);
+				}
+			}
+			if (pillar.has(x, y) && !covered) {
+				return i;
+			}
+			continue;
+		}
 		if (r.has(x, y)) {
 			// (Stage 124) what stands on an instrument is in front of it: a spirit burner on a balance's pan, within the
 			// balance's rectangle, is the burner
@@ -1451,6 +1479,9 @@ auto Ui::Impl::bar_anchor() -> void {
 }
 
 auto Ui::Impl::pour_bar() const -> std::optional<Bar> {
+	if (tap_fill >= 0) {
+		return tap_bar(); // (Stage 1398)
+	}
 	if (!pouring || !bar_on || drag < 0 || drag >= static_cast<int>(view.items.size())) {
 		return std::nullopt;
 	}
@@ -1507,6 +1538,9 @@ auto Ui::Impl::bar_y_of(double ml) const -> float {
 }
 
 auto Ui::Impl::bar_target_y() const -> float {
+	if (tap_fill >= 0) {
+		return bar_y_of(bar_ml); // (Stage 1398: what it is to hold)
+	}
 	// the target where it is drawn: on what the vessel holds (a pour's last drops may leave a little under the target)
 	const double held = drag >= 0 && drag < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(drag)].held_ml() : bar_ml;
 	return bar_y_of(std::min(bar_ml, held));
@@ -1520,6 +1554,9 @@ auto Ui::Impl::into_target_y() const -> float {
 auto Ui::Impl::bar_stops() const -> std::vector<double> {
 	// what is to be left in the vessel in hand: its foot (all of it out), what it holds now, each of its marks, and each
 	// mark of what it pours into at what would leave it there; each within those two
+	if (tap_fill >= 0 || stand_keyed()) {
+		return tap_bar_stops(); // (Stage 1398; Stage 1400 a standing vessel's)
+	}
 	std::vector<double> stops;
 	const std::optional<Bar> pour = pour_bar();
 	if (!pour) {
@@ -1567,6 +1604,9 @@ auto Ui::Impl::bar_layers() const -> std::vector<double> {
 }
 
 auto Ui::Impl::bar_target(float y) const -> double {
+	if (tap_fill >= 0) {
+		return tap_bar_target(y); // (Stage 1398)
+	}
 	const std::optional<Bar> pour = pour_bar();
 	if (!pour) {
 		return 0.0;
@@ -1687,6 +1727,11 @@ auto Ui::Impl::bar_step(int way) -> void {
 		bar_still_s = 0.0;
 	}
 	bar_armed = true;
+	if (tap_fill >= 0 || stand_keyed()) { // (Stage 1398; 1400)
+		const std::optional<Bar> bar = tap_bar();
+		spoken = text_of("%.0f mL to be held", bar_ml * (bar ? bar->scale : 1.0));
+		return;
+	}
 	spoken = bar_ml <= 0.0 ? std::string("pour all of it") : text_of("%.0f mL to be left", bar_ml * bar_scale());
 	if (const std::optional<Bar> into = into_bar()) {
 		double over = 0.0;
@@ -1940,6 +1985,7 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 		}
 		r.x = hand_x() - grab_x; // (Stage 647: where the hand holds it)
 		r.y = hand_y() - grab_y + shake_offset(index); // (Stage 560)
+		tap_drawn(index, r); // (Stage 1398) held under a tap's nozzle
 		if (hand_held && to >= 0 && to < supply_base && to != index) {
 			// (Stage 647) the panel asking, its foot over the other's mouth: what it is put in goes down into it from there
 			const float over = seen(to).y - 4.0f - r.h;
@@ -2032,6 +2078,7 @@ auto Ui::Impl::begin_pour(int target) -> bool {
 }
 
 auto Ui::Impl::stop_pouring(bool tell) -> void {
+	end_tap_fill(tell); // (Stage 1398, Screen's review: every way a hand's pour ends, a tap's fill ends too: Esc, put back, another lab)
 	pour_next = -1;
 	if (!pouring) {
 		return;

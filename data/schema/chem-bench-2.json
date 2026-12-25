@@ -1556,6 +1556,10 @@
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
+            },
+            "hangs": {
+              "description": "(Stage 1386) its \"at\" is where what hangs over its sink is, its nozzle at its middle; none: a bench from before, its \"at\" its foot's, its spout reach_squares past it, placed so its spout stays there",
+              "type": "boolean"
             }
           },
           "required": [
@@ -3430,7 +3434,7 @@
               "const": "fill"
             },
             "item": {
-              "description": "(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`)",
+              "description": "(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`); (Stage 1398) with `tap`: a vessel held in hand under its spout, filled though its place on the bench is elsewhere",
               "type": "string"
             },
             "from": {

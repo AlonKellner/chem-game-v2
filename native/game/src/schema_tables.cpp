@@ -270,7 +270,8 @@ const Object &item() {
 		} };
 	static const Object refractometer{ .name = "an Abbe refractometer" }; // (Stage 474)
 	static const Object density_meter{ .name = "a portable density meter" }; // (Stage 474)
-	static const Object water_tap{ .name = "a water tap on its main" }; // (Stage 1164)
+	static const Object water_tap{ .name = "a water tap on its main", // (Stage 1164)
+		.keys = { K("hangs", BOOL).d("(Stage 1386) its \"at\" is where what hangs over its sink is, its nozzle at its middle; none: a bench from before, its \"at\" its foot's, its spout reach_squares past it, placed so its spout stays there") } };
 	static const Object supply{ .name = "a bench supply",
 		.keys = {
 			K("volts", NUMBER).u("V").d("(Stage 151) its voltage at the start, 0 to 30"),
@@ -713,7 +714,7 @@ const Object &command() {
 		} };
 	static const Object fill_to{ .name = "fill",
 		.keys = {
-			K("item", STRING).d("(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`)"),
+			K("item", STRING).d("(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`); (Stage 1398) with `tap`: a vessel held in hand under its spout, filled though its place on the bench is elsewhere"),
 			K("from", STRING).d("the vessel it is filled from"),
 			K("at_mm", NUMBER).u("mm").d("(Stage 474) where its tip stands, over the vessel's inside floor: drawn from there by height"),
 			K("tap", STRING).d("(Stage 1378) a water tap: the vessel under its spout filled from it to `to_ml`, the tap shut as it is reached"),

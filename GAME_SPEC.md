@@ -6842,6 +6842,28 @@ cabinet, unlimited). Items:
   while far from it, eased over its last second, never more let out in a step than is still wanted, what is still in the
   air between counted; shut within 0.05 mL, and said ("... filled to N mL from tap"). The vessel taken from under it:
   shut, and said. Its handle turned by hand lets the fill go. A save holds a fill under way.
+  (Stage 1386, the user's: "the tap drawn facing the player, spout from the back toward the viewer"; the inbox's q1399)
+  **Seen from the front**: its footprint is what hangs over its sink, 4 squares along the bench by 2, its nozzle at its
+  middle, the sink centred under it; vessels stand under it as a flask under a burette. Its pillar stands at the sink's
+  back down to the bench, behind what stands in the sink: a press there takes the vessel in front, the tap where nothing
+  is in front of its pillar. Its lever is level shut and turned up a quarter as it opens. A bench or a save from before,
+  its tap's `at` its foot's (no `hangs`), is placed so its spout stays where it was (4 squares along): what stood under
+  it stands under it still, and the bench is written back as it was; a tap placed since is written with `hangs`.
+  (Stage 1398, the inbox's q1372: "follow the pour bar's gesture exactly") **Held under it**: `fill {tap, item, to_ml}`
+  fills `item`, an open vessel a hand holds under the spout, wherever it stands on the bench, as one standing there is
+  filled; it is what the tap runs into until the fill ends or the handle is turned (a hand shutting it), then let go
+  (saved, `held_under`). On the screen a vessel in hand pressed over the tap goes under its nozzle (over a hand's 0.15
+  s) and stays there while the button is held; its bar stands beside it, on its side away from the pillar, its line
+  what it will hold (dragged from the press, or a mark at a time by the arrows; it starts at what it holds). Held still
+  the bar's second, the tap fills it to the line and shuts itself, said once ("Filled from the tap to N mL"); moved,
+  the tap is shut until it is still again; let go early, the tap is shut and the vessel goes back to the hand.
+  (Stage 1400, the inbox's q1372: "rest opens bar, press fills; keys: arrows + Enter") **Hands-free**: with nothing in
+  hand, the pointer rested a moment (0.3 s) on a vessel the tap runs into shows the same bar beside it; over the bar its
+  line follows the pointer, and a press there fills the vessel to that height (`fill {tap, to_ml}`), the tap shutting
+  itself, said once; a press at or under what it holds shuts the tap. The fill goes on with the hand away; the bar stays
+  while it runs. By the keys the bar shows at once with the focus on the vessel's square; it is a stop of that square
+  (`fill:<id>`, a slider), reached by Tab: Up and Down step its line a mark, Enter fills, and while it fills Enter
+  stops it (said: "The tap stopped: N mL in ..."); Esc goes back to the square (the fill running on).
 - **density meter** (`density_meter`, Stage 474): a portable oscillating U-tube density meter, an Anton Paar DMA 35
   (`data/instruments.json`, from the maker's manual: 0 to 3 g/cm³ to 0.0001, within ±0.001; its sample's temperature
   to 0.1 °C within ±0.2 °C; 2 mL of a sample drawn by its pump; it measures at the sample's own temperature). An

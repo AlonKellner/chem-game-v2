@@ -703,6 +703,7 @@ void step_fill(Lab::Impl &m, Item &x) {
 		x.cap = 0.0;
 		x.fill_to_ml = 0.0;
 		x.fill_into = -1;
+		x.held_under = -1;
 		m.note(Notice::Event, x.id, x.id + ": shut, nothing to fill under its spout");
 		return;
 	}
@@ -715,6 +716,7 @@ void step_fill(Lab::Impl &m, Item &x) {
 		m.note(Notice::Event, x.id, v.id + text_of(" filled to %.0f mL from ", x.fill_to_ml) + x.id);
 		x.fill_to_ml = 0.0;
 		x.fill_into = -1;
+		x.held_under = -1;
 		return;
 	}
 	x.cap = std::min({ x.fill_most, std::max(left / (full * FILL_EASE_S), FILL_LEAST), left / (full * m.sim->step_seconds()) });
@@ -814,7 +816,7 @@ const KindDef KINDS[] = {
 		.words = { "ultracentrifuge", "analytical", "centrifuge", "spin", "rotor", "sedimentation", "svedberg", "protein", "scan" }, .measure = measure_analytical,
 		.theme = "instruments", .places = 4 },
 	// (Stage 1164, GAME_SPEC §13 water tap) a cold tap on the water main, its cell the main's
-	{ .kind = Kind::WaterTap, .name = "water_tap", .w = 3, .h = 12, .cell = true, .reads = { "tap" }, .build = build_tap, .view = view_tap, .report = report_tap,
+	{ .kind = Kind::WaterTap, .name = "water_tap", .w = 4, .h = 2, .cell = true, .reads = { "tap" }, .build = build_tap, .view = view_tap, .report = report_tap,
 		.a = "a water tap", .commands = {}, .words = { "tap", "faucet", "water", "sink", "main", "rinse", "wash" }, .measure = measure_tap, .step = step_tap, .theme = "glass" },
 };
 
@@ -884,12 +886,21 @@ bool kind_size(std::string_view kind, int &w, int &h) {
 
 } // namespace lab_impl
 
-// how far down from its top its spout's mouth is, squares: what stands under it is no taller
+// how far down from its top its spout's mouth is, squares: what stands under it is no taller (Stage 1386: its footprint's
+// foot, what hangs over its sink)
 constexpr int TAP_CLEARS_SQUARES = 2;
 
-// (Stage 1164, GAME_SPEC §13 water tap) where its spout's mouth is along the bench, cm
+// (Stage 1164, GAME_SPEC §13 water tap) where its spout's mouth is along the bench, cm: (Stage 1386, the user's "facing
+// the player") its footprint is what hangs over its sink, its nozzle at its middle
 double Lab::Impl::spout_x_cm(const Item &tap) const {
-	return (static_cast<double>(tap.col + tap.w) + instruments::water_tap().reach_squares) * glass::square_cm();
+	return (static_cast<double>(tap.col) + 0.5 * static_cast<double>(tap.w)) * glass::square_cm();
+}
+
+// (Stage 1386, the inbox's q1399) a bench or a save from before it: its tap's "at" its foot's, 3 squares wide, its spout
+// reach_squares past it. Placed so its spout stays where it was: what stood under it stands under it still
+int Lab::Impl::tap_shift_squares() {
+	constexpr int OLD_FOOT_W = 3;
+	return OLD_FOOT_W + static_cast<int>(instruments::water_tap().reach_squares) - 2; // (the new footprint's half, 4 / 2)
 }
 
 double Lab::Impl::sink_floor_cm2() {
@@ -912,7 +923,21 @@ bool Lab::Impl::fill_from_tap(const json &c, std::string &why) {
 		why = refuse("fill_rate_share", "\"rate\" is how far the tap opens at most, a share of full: more than nought, at most 1");
 		return false;
 	}
+	int held = -1; // (Stage 1398) a vessel held in hand under its spout: filled there, wherever it stands
+	if (c.contains("item")) {
+		if (!item(c, "item", Kind::Vessel, held, why)) {
+			return false;
+		}
+		const Item &h = items[static_cast<size_t>(held)];
+		if (h.screwed || h.burst || h.mouth.index < 0 || h.holds >= 0 || h.place != Place::Bench) {
+			why = refuse("fill_held_shut", "\"{id}\" is not open on the bench to be held under a tap", { { "id", h.id } });
+			return false;
+		}
+	}
+	const int was = t.held_under;
+	t.held_under = held;
 	const int under = t.place == Place::Bench ? under_tap(t) : -1;
+	t.held_under = was;
 	if (under < 0) {
 		why = refuse("tap_nothing_under_spout", "nothing open stands under the spout of \"{id}\"", { { "id", t.id } });
 		return false;
@@ -931,6 +956,7 @@ bool Lab::Impl::fill_from_tap(const json &c, std::string &why) {
 	t.fill_to_ml = to_ml;
 	t.fill_most = most;
 	t.fill_into = under;
+	t.held_under = held;
 	return true;
 }
 
@@ -945,6 +971,12 @@ CellId Lab::Impl::sink_at(double x_cm) const {
 }
 
 int Lab::Impl::under_tap(const Item &tap) const {
+	if (tap.held_under >= 0 && tap.held_under < static_cast<int>(items.size())) { // (Stage 1398) held in hand under it
+		const Item &h = items[static_cast<size_t>(tap.held_under)];
+		if (h.kind == Kind::Vessel && h.place == Place::Bench && h.holds < 0 && !h.screwed && !h.burst && h.mouth.index >= 0) {
+			return tap.held_under;
+		}
+	}
 	const double at = spout_x_cm(tap) / glass::square_cm();
 	int best = -1;
 	for (size_t i = 0; i < items.size(); ++i) {

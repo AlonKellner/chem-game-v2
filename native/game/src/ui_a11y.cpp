@@ -67,7 +67,7 @@ a11y::Role role_of(std::string_view name) {
 	if (starts(name, "booknote:") || starts(name, "tab:") || (starts(name, "notebook:") && (name == "notebook:notes" || name == "notebook:calc" || name == "notebook:ref" || name == "notebook:plan" || name == "notebook:export"))) {
 		return Role::Tab;
 	}
-	if (name.find('@') != std::string_view::npos || starts(name, "speed:") || starts(name, "plunger:") || name == "replay:track" || name == "side:track") {
+	if (name.find('@') != std::string_view::npos || starts(name, "fill:") || starts(name, "speed:") || starts(name, "plunger:") || name == "replay:track" || name == "side:track") {
 		return Role::Slider;
 	}
 	for (const char *f : { "search:", "compendium:search", "experiments:search", "packs:name", "author:name", "panel:amount", "notebook:write:", "notebook:calc:field:", "notebook:plan:target",
@@ -342,8 +342,24 @@ auto Ui::Impl::bars_told(std::vector<a11y::Element> &out) const -> void {
 		e.value += "; " + said.target + text_of("; its foot %.0f mL, its top %.0f mL", std::max(0.0, bar->ml_at(foot)) * bar->scale, bar->ml_at(top) * bar->scale);
 		out.push_back(std::move(e));
 	};
-	tell("bar:pour", "pour bar, ", pour_bar(), pour_said);
+	tell(tap_fill >= 0 ? "bar:tap" : "bar:pour", tap_fill >= 0 ? "fill bar, " : "pour bar, ", pour_bar(), pour_said); // (Stage 1398: a tap's)
 	tell("bar:into", "target bar, ", into_bar(), into_said);
+	if (const std::optional<Bar> stand = tap_fill < 0 && stand_vessel >= 0 ? tap_bar() : std::nullopt) {
+		// (Stage 1400, Screen's) a standing vessel's fill bar: a slider of its square, its value the line
+		a11y::Element e;
+		e.name = "fill:" + id(stand_vessel);
+		e.role = a11y::Role::Slider;
+		e.group = "bench";
+		e.label = "fill from the tap, " + plain_name(stand_vessel);
+		const Rect r = stand->box();
+		e.x = r.x;
+		e.y = r.y;
+		e.w = r.w;
+		e.h = r.h;
+		const double in = view.items[static_cast<size_t>(stand_vessel)].held_ml() * stand->scale;
+		e.value = stand_running ? text_of("%.0f mL in it; filling to %.0f mL: Enter stops it", in, stand_to * stand->scale) : text_of("%.0f mL in it; to be held: %.0f mL", in, bar_ml * stand->scale);
+		out.push_back(std::move(e));
+	}
 }
 
 auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::string {

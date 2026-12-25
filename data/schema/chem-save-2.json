@@ -1350,6 +1350,9 @@
           "type": "integer",
           "minimum": -1.0
         },
+        "hangs": {
+          "type": "boolean"
+        },
         "sink": {
           "type": "integer",
           "minimum": -1.0
@@ -1369,6 +1372,9 @@
           "type": "string"
         },
         "fill_into": {
+          "type": "integer"
+        },
+        "held_under": {
           "type": "integer"
         },
         "label": {

@@ -218,6 +218,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 	if (draft.edit == Draft::None && knob_press(screen_px, screen_py)) {
 		return;
 	}
+	if (!(mods & Ui::ModRight) && press_stand_bar()) {
+		return; // (Stage 1400) a press on a standing vessel's fill bar: filled to it
+	}
 	if (framing >= 0 && frame_in_hand) {
 		drop_frame(framing, x, y); // a frame in hand (Stage 48): this press is where it goes
 		return;
@@ -670,6 +673,10 @@ auto Ui::Impl::press(float x, float y) -> void {
 		// (Stage 71) over its own place in the vessel it stands in: put down there, not poured into it
 		const ItemView &held = view.items[static_cast<size_t>(drag)];
 		const bool own = target >= 0 && !held.stands_in.empty() && view.items[static_cast<size_t>(target)].id == held.stands_in && own_place(drag, x, y);
+		// (Stage 1398) pressed over a water tap with a vessel in hand: held under its nozzle, filled to its bar's line
+		if (!pouring && tap_fill < 0 && !(mods & Ui::ModRight) && target >= 0 && target < supply_base && view.items[static_cast<size_t>(target)].kind == "water_tap" && begin_tap_fill(target)) {
+			return;
+		}
 		if (pouring) {
 			// let go and pressed again before it was back in the hand: over the vessel it poured into, it tilts again; (Stage
 			// 1338, Playtest) over another it can pour into, it comes back first and pours there from the hand, never on
