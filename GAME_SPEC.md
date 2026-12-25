@@ -2585,7 +2585,7 @@ The solve's answer is made a state, and a step can take it:
   (Stage 1345) A round's step that would take a cell within the range past its edge is taken only to the edge and the
   cell held there from the next round (a film at the edge, stepped past it by the ideal slope, came back in a score of
   part steps); a cell stands past the edge only by more than the numbers can tell (a part in 1e12 of the range's sums).
-  A speck of liquid, fewer than 1000 quanta, is left to the step's own settling: no solution the activity model can say.
+  A speck of liquid holding ions, fewer than 1000 quanta, is left to the step's own settling: no solution the activity model can say.
 - **In the step** (`Simulation::set_solving`; Stage 160: on as a simulation is made and as a lab opens): an open cell that
   is neither sealed nor pressed is settled by `World::settle` (§4.3) with the whole state's change, where the
   step's settling would take its fast reactions one by one. The change is told in the step's flows as whole
