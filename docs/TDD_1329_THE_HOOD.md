@@ -224,3 +224,73 @@ The shape faults (one, two, five) were not findable by reading the code, because
 The thing that actually broke the deadlock was a test that **prints the quantities it is judging** rather than only
 asserting about them. "The hood holds 0.0287 and the stack 0" is a diagnosis; `CHECK(clean < 0.01 * fouled)` failing at
 0.152 against 0.0946 is only a complaint, and it sent me looking in the wrong place twice.
+
+**That count was wrong when it was written.** Five became eight remote runs, and what ended it was not a run: see
+"Three more runs, and the two minutes that ended them" below, and the cost section under it.
+
+## Three more runs, and the two minutes that ended them
+
+The section above was written after the fifth run and called the shape "finally right". It was not. Three more remote
+runs followed, and then the thing that actually worked, which was not a run at all.
+
+**Six: a sash with the diffusion of an open hole.** The fan now worked -- the hood held 0 mol and the stack had all of
+it -- and the room still took 1/62 of what it would have. The leak was the sash, to which I had given the plain
+diffusion of its opening: area over a square's depth, some 15 m of conductance, against which a fan of a fraction of a
+cubic metre a second cannot win. That is not how a face works. A gas crossing a face against air coming the other way
+decays over a length D/m_s, so what diffuses out is the plain opening times exp(-Pe), Pe = m_s * depth / D. **One
+formula, no special case**: a face of no speed draws nothing and its sash is a plain hole (Pe 0, exp 1); a face at
+OSHA's own speed passes nothing back (Pe 850); a weak fan sits honestly between -- 4e-8 of a hole at a centimetre a
+second, 0.18 of one at a millimetre. D is a gas in air at room temperature, about 2e-5 m^2/s, and because the factor
+underflows above roughly a centimetre a second, a factor of two either way in D changes nothing.
+
+**Seven: a face with no conduit is not an opening at all -- it is one gas volume.** The Peclet factor barely moved the
+number: 0.15287 ppm became 0.15214, where the test asks for a hundredth of the room's 9.46. The hood held 0 mol and the
+stack 6.8e-5 while the room gained 0.0147, so the fumes were not diffusing out of the sash; they were never leaving by
+diffusion. `world.hpp:178` had said so in one line all along, and I had read it for the conduit's sake and not for
+mine: "with one, each end keeps its own pressure and it is no gas path; with none, what crosses runs to **one pressure
+at once**". So the sash was given a conduit of its own, its bore the circle of its opening.
+
+**Eight: a change that makes no difference to fifteen digits.** The conduit did not move the room's figure either:
+0.15214147439205244 ppm before it and 0.15214147439205244 after, identical to fifteen digits, with no refusal logged
+and no assertion fired. **A change that makes no difference to fifteen digits is a change to something that was never
+in the path** -- three runs in a row I had changed the face, and the last two had changed nothing. So the next run
+diagnosed instead of fixing: both cases printed where the ammonia actually sits, in the room, the hood, the stack and
+outdoors, with and without a hood. My own TDD says, two sections up, that a test which prints the quantities it judges
+is what broke the last deadlock, and I had gone back to reading a ratio anyway. The figures said at once what no ratio
+could: of 0.0147 mol given off, about 2e-4 sat in the room, the hood and the stack together, and the rest had left
+through the **room's own vent** (Stage 1280) to outdoors, in both labs. The accounting was wrong, not the hood.
+
+**Then it was built locally, and two faults fell out in two minutes.** Both physical, neither findable from a ratio:
+
+- **The hood was an elastic cell.** A fan on an elastic cell does not lower its pressure, it *shrinks* it. The hood
+  held 0 mol of gas in all -- a hard vacuum, where a beaker gives off almost nothing (5.7e-8 mol in 600 s against the
+  room's 9.5e-3) and a cell's temperature has no meaning. Which is exactly what `T3`'s "cell is not above 0 K" had been
+  telling me **five runs earlier**. A fume hood is a box of a fixed size: rigid, at the volume this stage already
+  computes, so pumping it lowers its pressure and air comes in through the sash.
+- **With the hood rigid, the fan emptied the room**, 1000 mol to 0 in 200 s, because it throws 0.17 m^3/s out of the
+  building and nothing put it back. Every real lab must return the same air or the room goes to a negative pressure and
+  its doors will not open. So the building's make-up air is a pump from outdoors at the fan's own rate.
+
+**And one more, found the same way.** A vessel's mouth opens to the air it stands in, and a burner's own air moves with
+it, when it is carried *along* the bench. `stand` has repointed since Stage 101; `place`, which is what a drag along
+the bench ends in, never did. So a beaker set down inside the hood went on giving off into the room exactly as if it
+had never moved: the room's ammonia came to 0.00324689283 mol either way, **the same to ten figures as a lab whose
+beaker never left the bench**, which is how the fault was found.
+
+### What eight remote runs cost, against two minutes of a local build
+
+This is the lesson of the stage, and it is worth more than the hood.
+
+Eight remote round trips, each returning about one bit of information about a four-line question, and three of them
+returning none at all, because the thing I was changing was not in the path. Then one local build, and two physical
+faults in two minutes -- after which the stage was right.
+
+The remote runner is the correct tool for a gate, which must run where CI runs. It is the wrong tool for a diagnosis.
+A run that answers "still 0.152" tells me almost nothing and costs ten minutes; a local build that prints where every
+mole sits tells me everything and costs one. **When three runs in a row do not move the number, stop running and start
+printing**, and when the question is physical -- is this cell rigid, where does this air come from -- build it here.
+
+Two of the faults had been shouting their own names for five runs: `T3`'s "cell is not above 0 K" was the elastic hood,
+and `world.hpp:178` was the sash, in one sentence, in a file I had already read for another reason. An assertion that
+fires with a message naming the physical condition is worth more than any amount of re-running, and I ignored two of
+them while waiting on runners.
