@@ -40,95 +40,95 @@
 			}
 		},
 		"alum": {
-			"all_steps": 19922,
+			"all_steps": 19923,
 			"most_steps": 233,
 			"samples": 320,
-			"worst": 24.3,
-			"work_all": 378135969011,
-			"work_most": 4444188730,
+			"worst": 22.1,
+			"work_all": 365203832671,
+			"work_most": 4404937032,
 			"x100": {
-				"all_steps": 4407,
+				"all_steps": 4440,
 				"most_steps": 215,
 				"samples": 320,
-				"worst": 25.6,
-				"work_all": 86123790476,
-				"work_most": 4327852787
+				"worst": 26.5,
+				"work_all": 83360326170,
+				"work_most": 4287867074
 			},
 			"parts": [
 				{
-					"all_steps": 6104,
+					"all_steps": 6525,
 					"most_steps": 233,
-					"samples": 95,
-					"work_all": 107143302771,
-					"work_most": 4150963398,
+					"samples": 102,
+					"work_all": 111666213448,
+					"work_most": 4157611042,
 					"x100": {
-						"all_steps": 1655,
+						"all_steps": 1784,
 						"most_steps": 215,
-						"samples": 95,
-						"work_all": 26679741081,
-						"work_most": 3557034119
+						"samples": 102,
+						"work_all": 28087228735,
+						"work_most": 3581120963
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "838d619fb79a73a140c03c590cdc400673b2"
 				},
 				{
-					"all_steps": 4200,
+					"all_steps": 4620,
 					"most_steps": 60,
-					"samples": 70,
-					"work_all": 78080048503,
-					"work_most": 1288177844,
+					"samples": 77,
+					"work_all": 77401107828,
+					"work_most": 1156282869,
 					"x100": {
-						"all_steps": 743,
+						"all_steps": 775,
 						"most_steps": 15,
-						"samples": 70,
-						"work_all": 13860615138,
-						"work_most": 277414774
+						"samples": 77,
+						"work_all": 13350757206,
+						"work_most": 255047442
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "838d619fb79a73a140c03c590cdc400673b2"
 				},
 				{
 					"all_steps": 3900,
 					"most_steps": 60,
 					"samples": 65,
-					"work_all": 66437991071,
-					"work_most": 1043181324,
+					"work_all": 62107790372,
+					"work_most": 971846591,
 					"x100": {
-						"all_steps": 652,
+						"all_steps": 662,
 						"most_steps": 11,
 						"samples": 65,
-						"work_all": 11931363826,
-						"work_most": 197125304
+						"work_all": 11275726491,
+						"work_most": 186864990
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "838d619fb79a73a140c03c590cdc400673b2"
 				},
 				{
-					"all_steps": 5719,
+					"all_steps": 4758,
 					"most_steps": 159,
-					"samples": 90,
-					"work_all": 134252317949,
-					"work_most": 4584431278,
+					"samples": 74,
+					"work_all": 112663299198,
+					"work_most": 4400945408,
 					"x100": {
-						"all_steps": 1359,
+						"all_steps": 1194,
 						"most_steps": 155,
-						"samples": 90,
-						"work_all": 35022085921,
-						"work_most": 4466893637
+						"samples": 74,
+						"work_all": 30578680652,
+						"work_most": 4280019412
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "838d619fb79a73a140c03c590cdc400673b2"
 				}
 			]
 		},
 		"ammine": {
-			"all_steps": 6572,
+			"all_steps": 6557,
 			"most_steps": 350,
 			"samples": 91,
-			"worst": 9.6,
+			"worst": 8.7,
 			"work_all": 247458488495,
 			"work_most": 10238323319,
 			"x100": {
-				"all_steps": 3757,
+				"all_steps": 3676,
 				"most_steps": 350,
 				"samples": 91,
-				"worst": 12.5,
+				"worst": 10.0,
 				"work_all": 104890205944,
 				"work_most": 9586137381
 			}
@@ -407,18 +407,18 @@
 			}
 		},
 		"copper_cycle": {
-			"all_steps": 2881,
+			"all_steps": 2689,
 			"most_steps": 663,
 			"samples": 21,
-			"worst": 17.8,
-			"work_all": 27938274667,
+			"worst": 18.0,
+			"work_all": 27466288650,
 			"work_most": 5107584908,
 			"x100": {
-				"all_steps": 2233,
+				"all_steps": 2045,
 				"most_steps": 665,
 				"samples": 21,
-				"worst": 19.1,
-				"work_all": 19375164455,
+				"worst": 17.4,
+				"work_all": 19360313760,
 				"work_most": 4955295461
 			}
 		},
@@ -439,33 +439,40 @@
 			}
 		},
 		"demo": {
-			"all_steps": 6011,
+			"all_steps": 6433,
 			"most_steps": 374,
-			"samples": 72,
-			"worst": 95.0,
+			"samples": 76,
+			"worst": 81.5,
 			"work_all": 31065688956,
 			"work_most": 1052976803,
 			"x100": {
 				"all_steps": 2963,
 				"most_steps": 374,
-				"samples": 72,
-				"worst": 83.3,
-				"work_all": 10194689521,
+				"samples": 76,
+				"worst": 77.9,
+				"work_all": 13250060651,
 				"work_most": 886505631
+			},
+			"work_why": "Stage 1167: the lesson is longer, dry crystals need a filter, four more steps (the inbox, question 1126, 2026-12-24)",
+			"owed": {
+				"why": "Stage 1167: at 100x the lesson is four gestures longer, dry crystals need a filter (accepted under the inbox pace authority, q1126 and q1389, 2026-12-25); owed to Speed's steps work",
+				"x100": {
+					"all_steps": 3261
+				}
 			}
 		},
 		"density_column": {
 			"all_steps": 704,
 			"most_steps": 66,
 			"samples": 11,
-			"worst": 106.2,
+			"worst": 83.8,
 			"work_all": 8993472781,
 			"work_most": 902150825,
 			"x100": {
 				"all_steps": 267,
 				"most_steps": 29,
 				"samples": 11,
-				"worst": 260.9,
+				"worst": 222.2,
 				"work_all": 2628334855,
 				"work_most": 294807765
 			}
@@ -599,19 +606,19 @@
 			}
 		},
 		"extraction": {
-			"all_steps": 7048,
+			"all_steps": 7049,
 			"most_steps": 655,
 			"samples": 53,
-			"worst": 4.6,
+			"worst": 4.2,
 			"work_all": 202891371961,
-			"work_most": 23563982420,
+			"work_most": 22747970995,
 			"x100": {
-				"all_steps": 5202,
+				"all_steps": 5203,
 				"most_steps": 655,
 				"samples": 53,
-				"worst": 4.9,
+				"worst": 4.3,
 				"work_all": 127238315259,
-				"work_most": 22843480673
+				"work_most": 22070808769
 			}
 		},
 		"fizz": {
@@ -743,19 +750,19 @@
 			}
 		},
 		"heating_curve": {
-			"all_steps": 2712,
+			"all_steps": 2486,
 			"most_steps": 586,
 			"samples": 20,
-			"worst": 40.1,
-			"work_all": 12137420687,
-			"work_most": 2232597695,
+			"worst": 45.5,
+			"work_all": 10479826522,
+			"work_most": 1908451973,
 			"x100": {
-				"all_steps": 2058,
+				"all_steps": 1794,
 				"most_steps": 586,
 				"samples": 20,
-				"worst": 37.5,
-				"work_all": 8337080543,
-				"work_most": 2149698841
+				"worst": 45.8,
+				"work_all": 6398094050,
+				"work_most": 1839831740
 			}
 		},
 		"henry": {
@@ -810,14 +817,14 @@
 			"all_steps": 452,
 			"most_steps": 132,
 			"samples": 5,
-			"worst": 142.9,
+			"worst": 135.7,
 			"work_all": 2920782677,
 			"work_most": 837009320,
 			"x100": {
 				"all_steps": 307,
 				"most_steps": 132,
 				"samples": 5,
-				"worst": 143.4,
+				"worst": 134.8,
 				"work_all": 1653106729,
 				"work_most": 704153722
 			}
@@ -1269,14 +1276,14 @@
 			"most_steps": 63,
 			"samples": 43,
 			"worst": 345.2,
-			"work_all": 8489526581,
-			"work_most": 227740493,
+			"work_all": 7865257891,
+			"work_most": 209203536,
 			"x100": {
 				"all_steps": 278,
 				"most_steps": 12,
 				"samples": 43,
 				"worst": 1577.8,
-				"work_all": 1123880824,
+				"work_all": 942991331,
 				"work_most": 30688852
 			},
 			"work_why": "Stage 1041: the spun tube one cell with its profile, its modes stepped while the rotor changes speed (the inbox provisionally on the users behalf, 2026-12-24, request 1227)"
@@ -1298,33 +1305,33 @@
 			}
 		},
 		"separate": {
-			"all_steps": 787,
-			"most_steps": 88,
 			"samples": 11,
 			"worst": 154.2,
-			"work_all": 4229630067,
-			"work_most": 580615557,
 			"x100": {
-				"all_steps": 451,
-				"most_steps": 72,
 				"samples": 11,
 				"worst": 235.6,
-				"work_all": 2091012849,
-				"work_most": 400363808
-			}
+				"work_all": 1893107656,
+				"work_most": 400363808,
+				"all_steps": 451,
+				"most_steps": 72
+			},
+			"work_all": 3887589517,
+			"work_most": 490660027,
+			"all_steps": 787,
+			"most_steps": 88
 		},
 		"separating_funnel": {
 			"all_steps": 2981,
 			"most_steps": 670,
 			"samples": 16,
-			"worst": 21.3,
+			"worst": 19.2,
 			"work_all": 26223391829,
 			"work_most": 5109503811,
 			"x100": {
 				"all_steps": 2409,
 				"most_steps": 670,
 				"samples": 16,
-				"worst": 21.6,
+				"worst": 19.7,
 				"work_all": 20053304409,
 				"work_most": 4948847786
 			}
@@ -1335,14 +1342,14 @@
 			"samples": 10,
 			"worst": 143.2,
 			"work_all": 5092089309,
-			"work_most": 700888699,
+			"work_most": 617254198,
 			"x100": {
 				"all_steps": 249,
 				"most_steps": 38,
 				"samples": 10,
 				"worst": 244.4,
 				"work_all": 1735460747,
-				"work_most": 366019983
+				"work_most": 300934636
 			},
 			"work_why": "Stage 1041: the spun tube one cell with its profile, its modes stepped while the rotor changes speed (the inbox provisionally on the users behalf, 2026-12-24, request 1227)"
 		},
@@ -1488,7 +1495,20 @@
 				"work_all": 2460668569,
 				"work_most": 197585099
 			},
-			"work_why": "Stage 692: raised to its figures under the inbox pace authority (q973, q1053, 2026-12-24): 692 mends T2 on a wet wall, its cost the 32 wall knots solved in the step; owed to Stage 1049, whose one wall shape replaces them"
+			"work_why": "Stage 692: raised to its figures under the inbox pace authority (q973, q1053, 2026-12-24): 692 mends T2 on a wet wall, its cost the 32 wall knots solved in the step; owed to Stage 1049, whose one wall shape replaces them",
+			"owed": {
+				"why": "Stage 693's rise above Stage 712's record, accepted under the inbox pace authority (q1161, 2026-12-24): a pour of all ends when its last is given, so the warm emptied cylinder dews as it cools; owed to Stage 1049 (Wall's wall shape), which brings it back under the record; its steps too (q1333, 2026-12-25), typed over the caps by hand until Stage 1361: the dew on the warm emptied cylinder at step 7 (The thermometer catching up) adds steps: 1327 in all and 104 at most, under q1161's 1431 and 156; at 100x 557 in all and 93 at most against Stage 712's 293 and 22; a debt owed to Stage 1049 under q1161, accepted by the inbox (q1333). 1049's TDD must list these 100x step ceilings among what it brings back.",
+				"work_all": 11231322594,
+				"work_most": 712968360,
+				"x100": {
+					"work_all": 4146511890,
+					"work_most": 623186584,
+					"all_steps": 557,
+					"most_steps": 93
+				},
+				"all_steps": 1327,
+				"most_steps": 104
+			}
 		},
 		"spectra": {
 			"all_steps": 567,
@@ -1528,14 +1548,14 @@
 			"samples": 28,
 			"worst": 171.6,
 			"work_all": 9427740464,
-			"work_most": 514485870,
+			"work_most": 411547504,
 			"x100": {
 				"all_steps": 328,
 				"most_steps": 13,
 				"samples": 28,
 				"worst": 839.1,
-				"work_all": 1963726099,
-				"work_most": 91050407
+				"work_all": 1725495576,
+				"work_most": 75322527
 			},
 			"work_why": "Stage 1041: the spun tube one cell with its profile, its modes stepped while the rotor changes speed (the inbox provisionally on the users behalf, 2026-12-24, request 1227)"
 		},
@@ -1588,17 +1608,17 @@
 			}
 		},
 		"sulfate": {
-			"all_steps": 7740,
+			"all_steps": 7729,
 			"most_steps": 186,
 			"samples": 82,
-			"worst": 68.4,
+			"worst": 60.9,
 			"work_all": 67243386201,
 			"work_most": 1312808910,
 			"x100": {
-				"all_steps": 5404,
+				"all_steps": 5387,
 				"most_steps": 186,
 				"samples": 82,
-				"worst": 74.2,
+				"worst": 63.2,
 				"work_all": 36525902491,
 				"work_most": 1151677473
 			}

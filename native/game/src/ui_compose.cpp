@@ -1895,6 +1895,8 @@ auto Ui::Impl::compose() -> void {
 	std::vector<FlameHeat> flame_heats;
 	std::map<size_t, shimmer::Wall> vessel_walls;
 	std::map<size_t, shimmer::Mouth> vessel_mouths; // (Stage 706) what each one's open mouth sends, by its body
+	std::vector<std::pair<size_t, std::string>> body_who; // (Stage 783) a body made by `thing` and its item
+	gas_emitters.clear(); // (Stage 813)
 	const auto thing = [&](const std::string &who, const char *role, OpticsBody::Shape shape, Rect r, float size, const char *surface, const char *light, bool in_hand) {
 		OpticsBody b;
 		b.shape = shape;
@@ -1908,6 +1910,7 @@ auto Ui::Impl::compose() -> void {
 		b.layer = in_hand ? 1 : 0;
 		b.id = std::hash<std::string>{}(who + "/" + role);
 		bodies.push_back(b);
+		body_who.emplace_back(bodies.size() - 1, who); // (Stage 783) whose it is
 		return bodies.size() - 1;
 	};
 	const auto bar = [&](const std::string &who, const char *role, float x0, float y0, float x1, float y1, float width, const char *surface, bool in_hand) {
@@ -2066,14 +2069,39 @@ auto Ui::Impl::compose() -> void {
 	// out (lab/cloud.hpp), made again only where its key moved (cloud::rounded: a cloud's pixels keep their history while
 	// what is sent moves by less); one Cone over its box, its fog
 	// the haze it turns the room's light back by, its puffs at its mouth's frequency
-	const auto cloud_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, float ks, bool in_hand) {
+	// (Stage 664, SM1) what a vessel's mouth sends as it is drawn, settled at the frame's time
+	const auto settled = [&](const ItemView &v) -> const cloud::Source & {
 		CloudField &held = cloud_fields[v.id];
 		if (held.at < 0 || view.ticks < held.at) {
 			held.settle.reset();
 			held.at = view.ticks;
 		}
-		const cloud::Source src = cloud::rounded(held.settle.shown(v.cloud, static_cast<double>(view.ticks - held.at) / static_cast<double>(TICKS_PER_SECOND))); // (Stage 664, SM1)
+		held.shown = cloud::rounded(held.settle.shown(v.cloud, static_cast<double>(view.ticks - held.at) / static_cast<double>(TICKS_PER_SECOND)));
 		held.at = view.ticks;
+		return held.shown;
+	};
+	// (Stage 721, GAME_SPEC §12.5 A mouth's gas) a heavy gas's landing `fall_m` under where its plume begins, its layer
+	// stepped to the frame's time: S_GROUND's (its row `ground_y`, its layer's radius, depth (half widths) and deficit,
+	// as drawn); none where it does not land on the bench (`spreads` false: only its row, where it falls in)
+	const auto ground_of = [&](const ItemView &v, const shimmer::Wall &w, const shimmer::Mouth &m, float ground_y, double fall_m, bool spreads) {
+		CloudField &held = cloud_fields[v.id];
+		const double dt = held.pool_at >= 0 && view.ticks >= held.pool_at ? static_cast<double>(view.ticks - held.pool_at) / static_cast<double>(TICKS_PER_SECOND) : 0.0;
+		if (held.pool_at < 0 || view.ticks < held.pool_at) {
+			held.pool = shimmer::Pool{};
+		}
+		held.pool_at = view.ticks;
+		shimmer::spread(held.pool, spreads ? shimmer::landing_of(w, view.room_celsius + 273.15, m, fall_m) : shimmer::Landing{}, dt);
+		std::array<double, 4> g{ static_cast<double>(ground_y), 0.0, 0.0, 0.0 };
+		if (spreads && held.pool.any()) {
+			g[1] = held.pool.radius_m / w.half_width_m;
+			g[2] = held.pool.depth_m() / w.half_width_m;
+			g[3] = held.pool.delta() * held.pool.shown;
+		}
+		return g;
+	};
+	const auto cloud_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, float ks, bool in_hand) {
+		CloudField &held = cloud_fields[v.id];
+		const cloud::Source src = settled(v);
 		const uint64_t h = cloud::key(src);
 		if (held.key != h) {
 			held.cloud = cloud::make(src, std::hash<std::string>{}(v.id));
@@ -2179,12 +2207,79 @@ auto Ui::Impl::compose() -> void {
 				// wall's heat is (not as the cloud settles it: that reads how often the screen was made, and the thread's first
 				// frame, made over the first view as well, showed another flask's mouth than the frame without it)
 				if (const auto wall = vessel_walls.find(at_body); wall != vessel_walls.end()) {
-					const shimmer::Mouth mouth = shimmer::mouth_of(cloud::rounded(v.cloud));
-					if (mouth.any()) {
+					const shimmer::Mouth mouth = shimmer::mouth_of(cloud::rounded(v.cloud)); // (at the step: Stage 706's fix)
+					if (mouth.any() || cloud_fields[v.id].pool.any()) {
 						vessel_mouths[at_body] = mouth;
 						const shimmer::Shape shape = shimmer::of_wall(wall->second, view.room_celsius + 273.15, mouth);
 						bodies[at_body].shimmer = (pref_gas_aid ? shape.aided() : shape).slots();
 						bodies[at_body].shimmer_tint = pref_gas_aid ? shape.tint : std::array<double, 4>{};
+						// (Stage 721) standing on the bench, its heavy gas's layer about its foot
+						bodies[at_body].shimmer_ground = ground_of(v, wall->second, mouth, r.y + r.h, 0.0, v.place == "bench");
+						// (Stage 813, T-SMELL-6) and the plumes' reader's: where its mouth is, what it sends, its pool
+						const float px_m = ks * GLASS_PX_PER_CM * 100.0f;
+						const double room_k = view.room_celsius + 273.15, cp = plume::constants().cp;
+						const cloud::Source &sent = cloud_fields[v.id].shown;
+						CloudField &held = cloud_fields[v.id];
+						gas_share::Emitter e;
+						e.x = r.cx() / px_m;
+						e.y = -r.y / px_m;
+						e.radius_m = mouth.radius_m;
+						e.out_m3_s = mouth.out_m3_s;
+						e.plume_w = wall->second.convective_w + mouth.heat_w - mouth.heavy_kg_s * cp * room_k;
+						e.room_k = room_k;
+						e.foot_x = e.pool_x = e.x;
+						e.foot_y = -(r.y + r.h) / px_m;
+						e.foot_radius_m = wall->second.foot_m;
+						e.floor_y = v.place == "bench" ? e.foot_y : e.foot_y - 1.0;
+						for (const cloud::Source::Gas &g : sent.gases) {
+							if (g.x_top != g.x_room) {
+								e.excess.emplace_back(g.species, g.x_top - g.x_room);
+							}
+						}
+						if (shimmer::landing_of(wall->second, room_k, mouth, 0.0).q_m3_s > 0.0) {
+							held.pool_excess = e.excess; // (what lands now: its mouth's)
+						}
+						if (held.pool.any()) {
+							e.pool_radius_m = held.pool.radius_m;
+							e.pool_depth_m = held.pool.depth_m();
+							e.pool_share = held.pool.share();
+							e.pool_excess = held.pool_excess;
+						}
+						gas_emitters.push_back(std::move(e));
+						gas_px_m = px_m;
+					}
+				}
+			}
+			// (Stage 721, GAME_SPEC §12.5 A mouth's gas) tipped, what its mouth sends leaves over its rim: a heavy gas over
+			// its lip, falling from there to what it is poured into; a light one from its rim's highest point, rising
+			if (const glass::Vessel *g = glass_of(v); g != nullptr && v.kind == "vessel" && i < supply_base && body.angle != 0.0f && !body.flipped && (!v.cloud.gases.empty() || cloud_fields.contains(v.id))) {
+				const shimmer::Mouth mouth = shimmer::mouth_of(settled(v));
+				const double room_k = view.room_celsius + 273.15;
+				const double heavy = mouth.heavy_kg_s - mouth.heat_w / (1005.0 * room_k);
+				if (mouth.any() && heavy != 0.0) {
+					const float px_m = ks * GLASS_PX_PER_CM * 100.0f;
+					// (its outflow over the lip half its mouth's height as it is tipped, Linden's: as wide as half that)
+					const double half_m = std::max(0.5 * (mouth.radius_m > 0.0 ? mouth.radius_m : g->widest() * 1e-2) * std::fabs(chem::portable::sin(static_cast<double>(body.angle))), 2e-3);
+					const shimmer::Wall lip{ 1e-3, half_m, half_m, half_m, room_k, 0.0 };
+					shimmer::Shape shape = shimmer::of_wall(lip, room_k, mouth);
+					if (shape.half_width_m > 0.0) {
+						shape.side_delta = shape.side_growth = 0.0; // (no wall: no sides' layer, its plume whole from the lip)
+						const float c = static_cast<float>(chem::portable::cos(static_cast<double>(body.angle))), sn = static_cast<float>(chem::portable::sin(static_cast<double>(body.angle)));
+						const auto turned_at = [&](float x, float y) { return std::array<float, 2>{ body.pivot_x + (x - body.pivot_x) * c - (y - body.pivot_y) * sn, body.pivot_y + (x - body.pivot_x) * sn + (y - body.pivot_y) * c }; };
+						// (the rim's other end as tipped: the higher of its two turns is the one it has)
+						const float far_x = r.cx() - static_cast<float>(body.side) * 0.5f * r.w;
+						std::array<float, 2> top = turned_at(far_x, r.y);
+						const float hw = static_cast<float>(half_m) * px_m, hh = 1e-3f * px_m;
+						const float x = heavy > 0.0 ? body.pivot_x + static_cast<float>(body.side) * hw : top[0], y = heavy > 0.0 ? body.pivot_y : top[1];
+						OpticsBody &b = bodies[at_body];
+						b.shimmer = (pref_gas_aid ? shape.aided() : shape).slots();
+						b.shimmer_box = { x - hw, y - hh, 2.0f * hw, hh };
+						b.shimmer_tint = pref_gas_aid ? shape.tint : std::array<double, 4>{};
+						// (into what it is poured into: to its mouth)
+						const int into = v.pours_into;
+						if (heavy > 0.0 && into >= 0 && into < static_cast<int>(view.items.size())) {
+							b.shimmer_ground = ground_of(v, lip, mouth, seen(into).y, 0.0, false);
+						}
 					}
 				}
 			}
@@ -2817,6 +2912,23 @@ auto Ui::Impl::compose() -> void {
 			}
 		}
 	}
+	// (Stage 783) a burner standing in a vessel: its bodies (its bottle, its flame) in it, as a vessel's
+	for (size_t i = 0; i < view.items.size(); ++i) {
+		const ItemView &v = view.items[i];
+		if (v.kind != "burner" || v.place != "in" || v.stands_in.empty() || (static_cast<int>(i) == drag && hand_has(drag))) {
+			continue;
+		}
+		for (size_t o = 0; o < view.items.size(); ++o) {
+			if (view.items[o].id == v.stands_in && vessel_body[o] >= 0) {
+				for (const auto &[k, who] : body_who) {
+					if (who == v.id && k < bodies.size()) {
+						bodies[k].within = vessel_body[o];
+					}
+				}
+				break;
+			}
+		}
+	}
 	// supports that come with the glassware (§13, Stage 27): metal, bodies of the pass like everything that takes
 	// space; they hold, and change nothing else
 
@@ -3422,10 +3534,10 @@ auto Ui::Impl::compose() -> void {
 			// (Stage 1147) how far its grains fall as they are drawn: from its foot over what it is held over; one not over it, from a
 			// lip's gap over that vessel's mouth (as its stream is drawn, below) down to the surface they land on. Timed by its
 			// foot's height alone, a residue tipped from the bench fell 2 cm in its time, and the rest of its drawn fall was cut
-			// as its tip ended (separate 7, by 80.9)
+			// as its tip ended (separate 7, by 80.9). (Stage 1190) on the surface under the column it falls from, a stirred one's cone
 			const Rect into_r = seen(into);
 			const float from_row = h.held_over ? seen(i).y + seen(i).h : into_r.y - LIP_GAP;
-			const double fall_cm = std::max(static_cast<double>(lands_at(into, into_r, into_r.cx()) - from_row) / ppc, 2.0);
+			const double fall_cm = std::max(static_cast<double>(lands_at(into, into_r, seen(i).cx()) - from_row) / ppc, 2.0);
 			ItemView::Aloft a;
 			a.solid = true;
 			a.falls_s = std::sqrt(2.0 * fall_cm / contents::GRAVITY); // (Stage 1147: GRAVITY is in cm/s^2; a metre's fall was taken, a tenth as long)
@@ -3509,7 +3621,7 @@ auto Ui::Impl::compose() -> void {
 				tap_mouth(from_r, axis, tip_row);
 			}
 		}
-		const float land = into >= 0 ? lands_at(into, to_r, axis) : from_r.y + from_r.h; // (Stage 1190: on the surface where its axis meets it, a stirred one's cone; a tap's with nothing under it: the floor)
+		const float land = into >= 0 ? lands_at(into, to_r, axis) : from_r.y + from_r.h; // (Stage 1190: on the surface where its axis meets it, a stirred one's cone; Stage 1164: a tap's with nothing under it, the floor)
 		const auto row_at = [&](double turn) { return turn > 0.0 ? tip_row + lip_dx * static_cast<float>(chem::portable::sin(side * turn)) + lip_dy * static_cast<float>(chem::portable::cos(side * turn)) : tip_row; };
 		const double axis_x = bench_cm_x(axis);
 		const double tip_bore = tap ? 0.1 * instruments::water_tap().bore_mm : v.inverted ? made->cap_bore * std::sqrt(std::max(v.cap, 1.0e-6) * 0.61) : made->tip_bore > 0.0 ? made->tip_bore : 0.3;
