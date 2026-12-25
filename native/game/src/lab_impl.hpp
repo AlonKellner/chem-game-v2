@@ -1149,6 +1149,15 @@ struct Lab::Impl {
 	// room's gases approach the outdoors' as exp(-rate * t), which is what a well mixed room's do)
 	CellId outdoors;
 	EdgeId vent{ -1 };
+	// (Stage 1329, GAME_SPEC §13.25) the fume hood: a chamber over the bench's rightmost cells, open at the front. Its
+	// face draws the room's air in, its duct carries it outside; what is given off inside it never reaches the room.
+	// `hood_from` is -1 where the bench has none.
+	CellId hood;
+	EdgeId hood_face{ -1 }, hood_duct{ -1 };
+	int hood_from = -1, hood_to = -1;
+	// the air at a place on the bench: the hood's where the hood is over it, the room's everywhere else. One rule for
+	// every path that reaches the air by a place rather than through a vessel's mouth (q1334's part D)
+	CellId air_at(int col) const;
 	double air_changes_per_h = hood::room().changes_per_h; // (Stage 1280) a save without the field: the room's own
 	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person at the bench: the lungs' bar, full at 1 and empty at 0 (state),
 	// what the room's air is worth now (1 clean, 0 at the long-term limits; from the air each step, not state), and the

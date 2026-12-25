@@ -33,6 +33,25 @@ non-mandatory "National Research Council Recommendations Concerning Chemical Hyg
 | the hood's face | "hood face velocity should be adequate (typically 60-100 lfm)" | C.4(g) | `hood.face_m_s_least` 0.3048, `hood.face_m_s_most` 0.508, the hood's own 0.4064 (80 lfm) |
 | the hood a person is owed | "A laboratory hood with 2.5 linear feet of hood space per person" | C.4(b) Hoods | `hood.space_per_person_m` 0.762 |
 
+**The opening the face is crossed at** is in no part of OSHA's appendix, and the hood's draw needs one: a speed over a
+face is m/s, and a flow is m^3/s, so without a height there is no amount of air to move. The nearest thing to a source
+is a design guideline that states the height at which its own face velocity is measured, and that is where Stage 1329
+takes it from -- an institution's guideline rather than a national standard, which is said plainly here because it is a
+weaker source than the rest of this file:
+
+North Carolina State University, *Design and Construction Guidelines, Division 23: Laboratory and Industrial
+Ventilation Systems*, revised 3 January 2022 (`ncstate2022ventilation`; read 25 December 2026), Chemical Hood Design
+Requirements.
+
+| what | the document's own words | where | in `data/hood.json` |
+| --- | --- | --- | --- |
+| the hood's working opening | "A mechanical sash stop is required to limit the maximum vertical sash height at 18\"" | E, Chemical Hood Design Requirements, 5 | `hood.face_h_m` 0.4572 (18 in) |
+| the same height, in its own velocity | "Chemical hoods shall be designed to provide a continuous face velocity of 110 fpm at a sash height of 18\"" | E, 16 | -- the height this guideline's own face velocity is quoted at; its 100 fpm balance point is 0.508 m/s, the top of OSHA's range |
+
+Two things to keep honest about it. The guideline is one university's, so it says what a hood is built to there, not
+what every hood is; and its own face velocity (110 fpm designed, 100 balanced) is faster than the 80 lfm this game
+draws at, which is OSHA's middle. The number taken is the **height alone**; the speed stays OSHA's.
+
 The room's **size** is no number of this file: the room is whatever air the bench itself holds (`room.air_mol`, 1000 mol
 by default, which is 24.0 m^3 at the room's own pressure and temperature), and the vent is told as a share of that air a
 second, so a bench of any size changes its air at the same rate. The test also crosses the face against a maker's hood:

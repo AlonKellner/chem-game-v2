@@ -1044,13 +1044,22 @@ auto Lab::Impl::open_mouth(Item &x) -> void {
 	world().connect(x.cell, gas_around(x), PHASES_GAS, &x.mouth);
 }
 
+// (Stage 1329, GAME_SPEC §13.25) the air at a place on the bench: the hood's where the hood stands over it, the room's
+// everywhere else. One rule, by place, for every path that reaches the air without passing a vessel's mouth -- a
+// spirit burner's vent, a burner's zone, a puddle, a torn bag -- and for a vessel standing in no chamber (q1334's D).
+auto Lab::Impl::air_at(int col) const -> CellId {
+	return hood_from >= 0 && col >= hood_from && col < hood_to ? hood : air;
+}
+
 auto Lab::Impl::gas_around(const Item &x) const -> CellId {
 	for (int k = x.stands_in, hops = 0; k >= 0 && hops < static_cast<int>(items.size()); k = items[static_cast<size_t>(k)].stands_in, ++hops) {
 		if (chamber_of(items[static_cast<size_t>(k)]) != nullptr) {
 			return items[static_cast<size_t>(k)].cell;
 		}
 	}
-	return air;
+	// no chamber over it: the air where it stands, which is the hood's inside the hood (a vessel's own column, its
+	// middle, so a vessel half in and half out breathes where most of it is)
+	return air_at(x.col >= 0 ? x.col + x.w / 2 : -1);
 }
 
 auto Lab::Impl::repoint_mouths() -> void {

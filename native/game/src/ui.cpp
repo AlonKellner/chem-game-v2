@@ -2430,6 +2430,18 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		covers(CABINET);
 		return true;
 	}
+	if (what == "hood") { // (Stage 1329) the fume hood, where it stands on the bench: the middle of the cells it covers
+		if (m.view.hood_from < 0 || m.view.hood_to <= m.view.hood_from) {
+			return false; // (a bench with none: there is nothing to find)
+		}
+		const float sq = square();
+		const Rect r{ BENCH.x + static_cast<float>(m.view.hood_from) * sq, BENCH.y,
+			static_cast<float>(m.view.hood_to - m.view.hood_from) * sq, static_cast<float>(m.view.rows) * sq };
+		x = r.cx();
+		y = r.cy();
+		covers(r);
+		return true;
+	}
 	if (what == "cabinet:scroll") { // (where the wheel scrolls the cabinet's rows: lab::scroll_to)
 		if (m.menu || m.shown_scene) {
 			return false;

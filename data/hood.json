@@ -10,6 +10,7 @@
 		"face_m_s": 0.4064,
 		"face_m_s_least": 0.3048,
 		"face_m_s_most": 0.508,
-		"space_per_person_m": 0.762
+		"space_per_person_m": 0.762,
+		"face_h_m": 0.4572
 	}
 }

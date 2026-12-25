@@ -154,7 +154,8 @@ auto Lab::Impl::set_puddles() -> void {
 		// As the step begins, as a pour's is: moved after it, the world's ledger would hold it until the next step closed,
 		// and refuse every command's change of an edge between
 		if (p.vapour.index < 0) {
-			const Refusal joined = world().connect(p.cell, air, PHASES_GAS, &p.vapour);
+			// (Stage 1329) a puddle gives off where it lies: the hood's air inside the hood, the room's outside it
+			const Refusal joined = world().connect(p.cell, air_at(static_cast<int>(p.x_cm / glass::square_cm())), PHASES_GAS, &p.vapour);
 			CHEM_ASSERT(joined == Refusal::None, refusal_text(joined));
 		}
 		for (size_t n = 0; n < changes.size() && p.vapour.index >= 0; ++n) {

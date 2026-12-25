@@ -1,5 +1,25 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1329; the fume hood)
+
+- `docs/TDD_1329_THE_HOOD.md`. GAME_SPEC §13.25, T-SAFE-2's second half (q1334, answered within the user's q1149 (4)).
+  A hood over the bench's rightmost cells, drawing the room's air in at its face and sending it out of the building up
+  its duct: what is given off inside it never reaches the room. No mechanism of its own either -- it is a chamber, as a
+  bell jar has been since Stage 101, with Stage 1280's edges on both sides of it.
+- **One rule, by place.** `Impl::air_at(col)` is the air at a place on the bench: the hood's where the hood stands over
+  it, the room's everywhere else. A vessel in no chamber, a spirit burner's zone and bottle vent, a gas burner's zone
+  and plume, a puddle, and a torn bag all ask it, so none of the four paths that reach the air without passing a
+  vessel's mouth has a rule of its own (q1334's part D). Carrying a vessel in or out needs no new code: `repoint_mouths`
+  already moves a mouth when the air around a vessel changes.
+- The bench declares it (`"hood": {"col": C, "cols": N}`, `null` for none) and the default is sourced, not chosen: as
+  wide as OSHA says a person at the bench is owed (0.762 m, C.4(b)), which is 22 of the 56 cells.
+- The height of its face is a cited number of its own, because OSHA gives the speed air crosses a face at but never the
+  opening it crosses: 0.4572 m, the 18-inch sash stop of NC State University's Design and Construction Guidelines,
+  Division 23 (`data/hood.json` `face_h_m`). An institution's guideline, weaker than the rest of that file, and
+  `docs/DATA_SOURCES.md` says so; only the height is taken from it, the speed stays OSHA's.
+- The screen draws a frame around its cells with teeth along its open front and the word "hood" above, so it reads by
+  its shape and not its colour (q1334's C1), and `Ui::locate("hood")` finds it by name.
+
 ## Unreleased (2026-12-24, Stage 1280; the room's air is changed)
 
 - `docs/TDD_1280_WHAT_TAKES_THE_AIR.md`. GAME_SPEC §13.25, T-SAFE-2 (q1171's first condition: the room's size and its

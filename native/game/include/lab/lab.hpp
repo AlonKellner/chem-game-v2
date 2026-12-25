@@ -825,6 +825,12 @@ struct LabView {
 	// (Stage 1280, GAME_SPEC §13.25) what is outside the building, mol of each gas: where the vent takes the room's air
 	// (nothing is destroyed by it, C1), and the clean air the room draws back in
 	std::map<std::string, double> outdoors_mol;
+	// (Stage 1329) what the hood's own air holds, mol of each gas: empty where the bench has no hood. What is given off
+	// inside it is here and on its way outside, never in `air_mol`
+	std::map<std::string, double> hood_mol;
+	// (Stage 1329) the cells the hood stands over, [hood_from, hood_to): both -1 where the bench has none. The screen
+	// draws it around them, which is how a player knows a vessel is inside it (q1334's C1)
+	int hood_from = -1, hood_to = -1;
 	Limits limits; // (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view
 	// (Stage 1170, R-LESSON-2) its vessels are secret now: the limit holds and its goals have not been met
 	bool secret = false;

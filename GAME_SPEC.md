@@ -10465,6 +10465,26 @@ This is what §13.24's "it fills only as the room's air is changed" was waiting 
   same rate and holds its own amount.
 - **A bench may start fouled** (`room.air`, mol by gas): a room already worked in, so a stage need not boil a thing to
   study what the vent does with it.
+
+**The fume hood** (Stage 1329, `docs/TDD_1329_THE_HOOD.md`; the Inbox's q1334, within the user's q1149 (4)) is the
+other half of it: a part of the bench, over its rightmost cells, that takes what is given off inside it out of the
+building instead of into the room.
+- **It is a chamber**, as a bell jar is (§13, Stage 101), so a vessel standing in it breathes the hood's own air and
+  nesting comes free. Its two edges are the vent's again: the **face** draws the room's air in, the **duct** sends the
+  hood's out, each carrying a volume a second.
+- **It always draws** (`data/hood.json`, `lab::hood::drawn_m3_s`): its width times the height of its working opening
+  times OSHA's face velocity (C.4(g), 0.4064 m/s). The **opening's height** is the one number here OSHA does not give,
+  and it is cited on its own (NC State University's Design and Construction Guidelines, Division 23: a sash stop at 18
+  inches, 0.4572 m) and marked in `docs/DATA_SOURCES.md` as the weaker source it is. A sash the player moves waits for
+  T-SAFE-5; until then the opening is the hood's own.
+- **The bench declares it** (`"hood": {"col": C, "cols": N}`; `null` for a bench with none). Saying nothing gets a hood
+  as wide as OSHA says a person at the bench is owed (C.4(b), 0.762 m), at the right edge.
+- **The air at a place** (`Impl::air_at`) is the whole mechanism: the hood's air where the hood stands over that
+  column, the room's everywhere else. Every path that reaches the air without passing a vessel's mouth -- a spirit
+  burner's zone, plume and bottle vent, a gas burner's zone and plume, a puddle, a torn bag -- asks that one question,
+  so none of them keeps a rule of its own, and carrying a vessel in or out moves its mouth by the bell jar's own path.
+- **The player knows by where it stands**: the screen draws a frame around its cells with teeth along its open front,
+  a shape rather than a colour, and nothing is marked on the vessel.
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its

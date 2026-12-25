@@ -15,10 +15,12 @@ struct Room {
 };
 const Room &room();
 
-// the hood's face: the speed air crosses it at, the range OSHA calls typical (C.4(g)), and the width of hood a person
-// at the bench is owed (C.4(b))
+// the hood's face: the speed air crosses it at, the range OSHA calls typical (C.4(g)), the width of hood a person
+// at the bench is owed (C.4(b)), and the height of its working opening (Stage 1329, NC State's Division 23)
 struct Face {
 	double m_s = 0.0, least = 0.0, most = 0.0, space_per_person_m = 0.0;
+	// (Stage 1329) the opening the face is crossed at: the sash stop's own height, 18 in (data/hood.json face_h_m)
+	double h_m = 0.0;
 };
 const Face &face();
 

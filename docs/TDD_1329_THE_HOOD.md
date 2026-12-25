@@ -38,3 +38,69 @@ first player to stand a burner in the hood and still foul the room meets a known
 
 To be written. The stop with its bench reset is the other half of T-SAFE-2 and comes after the hood, never before it:
 a stop with no way to keep the air clean would make an experiment that works today impossible (q1171).
+
+## What q1334 settled, and what was built from it
+
+The inbox answered within the user's q1149 (4): **A1**, the hood a part of the bench the bench itself declares, never
+carried; **B1**, always drawing at the sourced face velocity, the sash left to T-SAFE-5; **C1**, the player knows by
+where it stands, the hood drawn around its cells, never colour alone, the outline given a shape of its own; and for
+**D**, one general rule rather than four -- whatever enters the air inside the hood's cells goes up its duct, by place,
+whatever path brought it there.
+
+### Where it stands, and how wide
+
+The bench says: `"hood": {"col": C, "cols": N}`, or `"hood": null` for a bench with none; saying nothing gets the
+default. The default is **not a number chosen by eye**: it is as wide as OSHA says a person at the bench is owed,
+`space_per_person_m` 0.762 m (29 CFR 1910.1450 App A, C.4(b), cited since Stage 1280), in the bench's own squares --
+0.762 / 0.034043 m, so **22 of the 56 cells**, at the right edge. The inbox's picture said "four cells" of a bench
+drawn sixteen wide; the real grid is 56, so four would be 13.6 cm of hood, too narrow for a beaker. Taking the width
+from the datum rather than scaling the sketch keeps the one number in it sourced.
+
+### The height of its face, which OSHA does not give
+
+A speed across a face is m/s; a draw is m^3/s; so the face needs an area, and OSHA's appendix gives the speed and the
+width but never the opening's height. It is now a cited number of its own: **0.4572 m, 18 inches**, from North
+Carolina State University's *Design and Construction Guidelines, Division 23*, whose Chemical Hood Design Requirements
+say "A mechanical sash stop is required to limit the maximum vertical sash height at 18\"" and "Chemical hoods shall
+be designed to provide a continuous face velocity of 110 fpm at a sash height of 18\"". An institution's guideline is
+a weaker source than the rest of `data/hood.json`, so `docs/DATA_SOURCES.md` says so in those words, and only the
+**height** is taken from it -- the speed stays OSHA's 0.4064 m/s, not NC State's faster 110 or 100 fpm.
+
+That gives a hood 0.749 m by 0.457 m, 0.342 m^2 of face, drawing **0.139 m^3/s** at OSHA's speed -- about 295 cfm, and
+three and a half times the whole room's vent (0.04 m^3/s at 6 changes an hour on 24 m^3 of air), which is as it should
+be: a hood moves far more air than the room does.
+
+### One rule, by place
+
+`Impl::air_at(col)` is the whole of part D: **the hood's air where the hood stands over that column, the room's air
+everywhere else.** Five places ask it, and no path has a rule of its own:
+
+| what reaches the air | where it asks |
+| --- | --- |
+| a vessel standing in no chamber | `gas_around`, after the `stands_in` walk fails (`lab_vessels.cpp`) |
+| a spirit burner's zone, plume and bottle vent | `lab.cpp`, where the burner is built |
+| a gas burner's zone and plume | `lab.cpp`, the same |
+| a puddle on the bench | `lab_puddles.cpp`, by the puddle's own `x_cm` |
+| a torn bag | already `gas_around`, so it came free |
+
+Nesting comes free with it: a tube in a beaker in the hood breathes the hood, because the chamber walk runs first and
+the place is asked only at its end. And carrying a vessel in or out needs no new code -- `repoint_mouths` already moves
+a mouth when the air around a vessel changes, which is how a bell jar has worked since Stage 101.
+
+### What it looks like
+
+`ui_paint.cpp` draws a frame around the cells and a row of teeth along its open front, with the word "hood" above it:
+a shape, not a colour, as C1 asks. `Ui::locate("hood")` finds it by name, so the screen is tested natively like the
+rest of it, and `LabView::hood_from/hood_to` is what both of those read.
+
+## Tests
+
+- `test_hood_law.cpp`: the new number at the guideline's own conditions -- 18 inches as metres, the face a person is
+  owed, the draw that follows, and no opening drawing nothing rather than everything.
+- `test_hood.cpp`: a bench has a hood as wide as a person is owed; a beaker of ammonia solution inside it leaves the
+  room's air clean while the same beaker on the left fouls it; a bench that says `null` has none; a hood off the edge
+  of the bench is refused; and the ammonia is in the hood and the outdoors, not destroyed (C1), and no less of it
+  leaves the beaker for being inside one.
+- `test_hood_carry.cpp`, at a person's pace: the player finds the hood by name on the screen, picks the beaker up,
+  walks it across the bench a frame at a time, sets it down inside -- and from then the room gains no more, while the
+  hood's own air does; carried out again, the room begins to gain once more.

@@ -42,3 +42,26 @@ TEST_CASE("measured: OSHA's laboratory air, the room's changes and the hood's fa
 		CHECK(lab::hood::drawn_m3_s(-1.0, 0.5) == doctest::Approx(0.0));
 	}
 }
+
+// (Stage 1329) The hood's working opening, held to the guideline that states it: NC State's Division 23 requires a sash
+// stop at 18 inches and measures its own face velocity there (data/sources.json hood.json/hood/face_h_m).
+TEST_CASE("measured: the hood's working sash opening (Stage 1329)") {
+	const lab::hood::Face &f = lab::hood::face();
+	CHECK(f.h_m == doctest::Approx(0.4572).epsilon(1e-9)); // 18 inches, the sash stop's own height
+	CHECK(f.h_m == doctest::Approx(18.0 * 0.0254).epsilon(1e-9)); // the same number as inches made metres
+
+	// at the guideline's own conditions: a hood as wide as a person is owed, drawing at OSHA's face velocity
+	const double owed_m = f.space_per_person_m;
+	const double drawn = lab::hood::drawn_m3_s(owed_m, f.h_m);
+	CHECK(drawn == doctest::Approx(owed_m * f.h_m * f.m_s).epsilon(1e-12));
+	// 0.762 m by 0.4572 m is 0.3484 m^2 of face; at 0.4064 m/s that is 0.1416 m^3/s, 300 cfm, which is the order a
+	// hood of this width is built to move
+	CHECK(drawn == doctest::Approx(0.1416).epsilon(0.01));
+
+	// NC State balances at 100 fpm, the top of OSHA's range: the same opening, the faster face, a fifth more air
+	CHECK(100.0 * 0.00508 == doctest::Approx(f.most).epsilon(1e-9));
+
+	// no opening draws nothing rather than everything (a sash shut, or a bench with no hood at all)
+	CHECK(lab::hood::drawn_m3_s(owed_m, 0.0) == 0.0);
+	CHECK(lab::hood::drawn_m3_s(0.0, f.h_m) == 0.0);
+}

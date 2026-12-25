@@ -1,34 +1,6 @@
 {
 	"references": [
 		{
-			"id": "osha1990chemhygiene",
-			"type": "standard",
-			"title": "National Research Council Recommendations Concerning Chemical Hygiene in Laboratories (Non-Mandatory), 29 CFR 1910.1450 Appendix A",
-			"authority": "Occupational Safety and Health Administration",
-			"issued": {
-				"date-parts": [
-					[
-						1990
-					]
-				]
-			},
-			"URL": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1450AppA",
-			"custom": {
-				"access": "open copy",
-				"licence": "us_gov",
-				"checked": "its own text, read in full"
-			},
-			"accessed": {
-				"date-parts": [
-					[
-						2026,
-						12,
-						24
-					]
-				]
-			}
-		},
-		{
 			"id": "abdallah2026zinc",
 			"type": "article-journal",
 			"title": "Pyrrolysine as an ecologically friendly corrosion inhibitor for zinc in 1.0 M HCl solution: a blend of theoretical and experimental perspectives",
@@ -369,7 +341,7 @@
 		{
 			"id": "archer1990dielectric",
 			"type": "article-journal",
-			"title": "The Dielectric Constant of Water and Debye-Hückel Limiting Law Slopes",
+			"title": "The Dielectric Constant of Water and Debye-H\u00fcckel Limiting Law Slopes",
 			"author": [
 				{
 					"family": "Archer"
@@ -1103,7 +1075,7 @@
 					"family": "Bugajski"
 				},
 				{
-					"family": "Gamsjäger"
+					"family": "Gamsj\u00e4ger"
 				}
 			],
 			"issued": {
@@ -1113,7 +1085,7 @@
 					]
 				]
 			},
-			"container-title": "Monatshefte für Chemie Chemical Monthly",
+			"container-title": "Monatshefte f\u00fcr Chemie Chemical Monthly",
 			"volume": "117",
 			"page": "763-772",
 			"custom": {
@@ -1313,7 +1285,7 @@
 			"title": "[The system NaCl-Na2SO4-water]",
 			"author": [
 				{
-					"family": "Chrétien"
+					"family": "Chr\u00e9tien"
 				}
 			],
 			"issued": {
@@ -1716,7 +1688,7 @@
 		{
 			"id": "dai2011alum",
 			"type": "article-journal",
-			"title": "Thermal Performance and Dehydration Kinetics of KAl(SO4)2•12H2O as Phase Change Material",
+			"title": "Thermal Performance and Dehydration Kinetics of KAl(SO4)2\u202212H2O as Phase Change Material",
 			"author": [
 				{
 					"family": "Dai"
@@ -1776,7 +1748,7 @@
 		{
 			"id": "davis2025calorimetry",
 			"type": "article-journal",
-			"title": "Green Calorimetry through 3D Printing─Coffee Cup Calorimetry",
+			"title": "Green Calorimetry through 3D Printing\u2500Coffee Cup Calorimetry",
 			"author": [
 				{
 					"family": "Davis"
@@ -2720,7 +2692,7 @@
 					]
 				]
 			},
-			"container-title": "Zeitschrift für Kristallographie",
+			"container-title": "Zeitschrift f\u00fcr Kristallographie",
 			"volume": "84",
 			"page": "65-73",
 			"URL": "https://www.crystallography.net/cod/1010611.cif",
@@ -2779,7 +2751,7 @@
 		{
 			"id": "hamer1972activity",
 			"type": "article-journal",
-			"title": "Osmotic Coefficients and Mean Activity Coefficients of Uni-univalent Electrolytes in Water at 25°C",
+			"title": "Osmotic Coefficients and Mean Activity Coefficients of Uni-univalent Electrolytes in Water at 25\u00b0C",
 			"author": [
 				{
 					"family": "Hamer"
@@ -2860,7 +2832,7 @@
 		{
 			"id": "harvie1984mineral",
 			"type": "article-journal",
-			"title": "The prediction of mineral solubilities in natural waters: The Na-K-Mg-Ca-H-Cl-SO4-OH-HCO3-CO3-CO2-H2O system to high ionic strengths at 25°C",
+			"title": "The prediction of mineral solubilities in natural waters: The Na-K-Mg-Ca-H-Cl-SO4-OH-HCO3-CO3-CO2-H2O system to high ionic strengths at 25\u00b0C",
 			"author": [
 				{
 					"family": "Harvie"
@@ -2966,7 +2938,7 @@
 		{
 			"id": "heyrovska2016mercury",
 			"type": "article-journal",
-			"title": "Communication—A Linear Equation Relating Interfacial Tension and Isotension Potentials to Describe Asymmetry in Electrocapillary Curves",
+			"title": "Communication\u2014A Linear Equation Relating Interfacial Tension and Isotension Potentials to Describe Asymmetry in Electrocapillary Curves",
 			"author": [
 				{
 					"family": "Heyrovska",
@@ -3028,7 +3000,7 @@
 			"title": "[Pitzer parameters of copper sulfate solutions (Table 11)]",
 			"author": [
 				{
-					"family": "Höffler"
+					"family": "H\u00f6ffler"
 				}
 			],
 			"issued": {
@@ -3278,7 +3250,7 @@
 		{
 			"id": "iso1984burettes",
 			"type": "standard",
-			"title": "[Burettes — Part 2: Burettes for which no waiting time is specified]",
+			"title": "[Burettes \u2014 Part 2: Burettes for which no waiting time is specified]",
 			"issued": {
 				"date-parts": [
 					[
@@ -3296,7 +3268,7 @@
 		{
 			"id": "iso1985beakers",
 			"type": "standard",
-			"title": "Laboratory glassware — Beakers",
+			"title": "Laboratory glassware \u2014 Beakers",
 			"issued": {
 				"date-parts": [
 					[
@@ -3332,7 +3304,7 @@
 		{
 			"id": "iso1997flasks",
 			"type": "standard",
-			"title": "Laboratory glassware — Narrow-necked boiling flasks",
+			"title": "Laboratory glassware \u2014 Narrow-necked boiling flasks",
 			"issued": {
 				"date-parts": [
 					[
@@ -3350,7 +3322,7 @@
 		{
 			"id": "iso1997funnels",
 			"type": "standard",
-			"title": "[Laboratory glassware — Filter funnels]",
+			"title": "[Laboratory glassware \u2014 Filter funnels]",
 			"issued": {
 				"date-parts": [
 					[
@@ -3368,7 +3340,7 @@
 		{
 			"id": "iso1998borosilicate",
 			"type": "standard",
-			"title": "Borosilicate glass 3.3 — Properties",
+			"title": "Borosilicate glass 3.3 \u2014 Properties",
 			"number": "ISO 3585:1998",
 			"authority": "International Organization for Standardization",
 			"publisher": "ISO",
@@ -3387,7 +3359,7 @@
 		{
 			"id": "iso2002testtubes",
 			"type": "standard",
-			"title": "[Laboratory glassware — Test tubes]",
+			"title": "[Laboratory glassware \u2014 Test tubes]",
 			"issued": {
 				"date-parts": [
 					[
@@ -3441,7 +3413,7 @@
 		{
 			"id": "iso2016bottles",
 			"type": "standard",
-			"title": "Laboratory glassware — Bottles — Part 1: Screw-neck bottles",
+			"title": "Laboratory glassware \u2014 Bottles \u2014 Part 1: Screw-neck bottles",
 			"issued": {
 				"date-parts": [
 					[
@@ -3677,7 +3649,7 @@
 		{
 			"id": "kamihama2012vle",
 			"type": "article-journal",
-			"title": "Isobaric Vapor–Liquid Equilibria for Ethanol + Water + Ethylene Glycol and Its Constituent Three Binary Systems",
+			"title": "Isobaric Vapor\u2013Liquid Equilibria for Ethanol + Water + Ethylene Glycol and Its Constituent Three Binary Systems",
 			"author": [
 				{
 					"family": "Kamihama"
@@ -3898,7 +3870,7 @@
 		{
 			"id": "kohler1960ternary",
 			"type": "article-journal",
-			"title": "Zur Berechnung der thermodynamischen Daten eines ternären Systems aus den zugehörigen binären Systemen",
+			"title": "Zur Berechnung der thermodynamischen Daten eines tern\u00e4ren Systems aus den zugeh\u00f6rigen bin\u00e4ren Systemen",
 			"author": [
 				{
 					"family": "Kohler"
@@ -3912,12 +3884,12 @@
 				]
 			},
 			"custom": {
-				"access": "second-hand: via Djordjević et al. 2013, eq. 15",
+				"access": "second-hand: via Djordjevi\u0107 et al. 2013, eq. 15",
 				"licence": "facts",
 				"checked": "Crossref"
 			},
 			"DOI": "10.1007/bf00899814",
-			"container-title": "Monatshefte für Chemie",
+			"container-title": "Monatshefte f\u00fcr Chemie",
 			"volume": "91",
 			"page": "738-740"
 		},
@@ -3927,10 +3899,10 @@
 			"title": "[Steam pressures over nickel sulfate's hydrates]",
 			"author": [
 				{
-					"family": "Köhler"
+					"family": "K\u00f6hler"
 				},
 				{
-					"family": "Zäske"
+					"family": "Z\u00e4ske"
 				}
 			],
 			"issued": {
@@ -3940,7 +3912,7 @@
 					]
 				]
 			},
-			"container-title": "Zeitschrift für anorganische und allgemeine Chemie",
+			"container-title": "Zeitschrift f\u00fcr anorganische und allgemeine Chemie",
 			"volume": "331",
 			"page": "1",
 			"custom": {
@@ -4036,7 +4008,7 @@
 		{
 			"id": "ku2005vle",
 			"type": "article-journal",
-			"title": "Isobaric vapor–liquid equilibria for mixtures of acetone, ethanol, and 2,2,4-trimethylpentane at 101.3kPa",
+			"title": "Isobaric vapor\u2013liquid equilibria for mixtures of acetone, ethanol, and 2,2,4-trimethylpentane at 101.3kPa",
 			"author": [
 				{
 					"family": "Ku"
@@ -4319,7 +4291,7 @@
 		{
 			"id": "lichty1903solubility",
 			"type": "article-journal",
-			"title": "The solubility of the chloride, the bromide, and the iodide of lead, in water, at temperatures from 0° upward.",
+			"title": "The solubility of the chloride, the bromide, and the iodide of lead, in water, at temperatures from 0\u00b0 upward.",
 			"author": [
 				{
 					"family": "Lichty",
@@ -4346,7 +4318,7 @@
 		{
 			"id": "liebhafsky1932peroxide",
 			"type": "article-journal",
-			"title": "The catalytic decomposition of hydrogen peroxide by the iodine-iodide couple at 25°",
+			"title": "The catalytic decomposition of hydrogen peroxide by the iodine-iodide couple at 25\u00b0",
 			"author": [
 				{
 					"family": "Liebhafsky"
@@ -4554,7 +4526,7 @@
 		{
 			"id": "marcus1991ionic",
 			"type": "article-journal",
-			"title": "Thermodynamics of solvation of ions. Part 5.—Gibbs free energy of hydration at 298.15 K",
+			"title": "Thermodynamics of solvation of ions. Part 5.\u2014Gibbs free energy of hydration at 298.15 K",
 			"author": [
 				{
 					"family": "Marcus"
@@ -4643,7 +4615,7 @@
 					]
 				]
 			},
-			"publisher": "Instituto Superior Técnico, Universidade de Lisboa",
+			"publisher": "Instituto Superior T\u00e9cnico, Universidade de Lisboa",
 			"custom": {
 				"access": "open copy",
 				"licence": "facts",
@@ -4654,7 +4626,7 @@
 		{
 			"id": "masse1980iodate",
 			"type": "article-journal",
-			"title": "Préparation chimique et structure cristalline de l'iodate d'argent AgIO3",
+			"title": "Pr\u00e9paration chimique et structure cristalline de l'iodate d'argent AgIO3",
 			"author": [
 				{
 					"family": "Masse"
@@ -4709,7 +4681,7 @@
 		{
 			"id": "mejia2008vle",
 			"type": "article-journal",
-			"title": "Vapor–liquid equilibria and interfacial tensions for the ternary system acetone+2,2′-oxybis[propane]+cyclohexane and its constituent binary systems",
+			"title": "Vapor\u2013liquid equilibria and interfacial tensions for the ternary system acetone+2,2\u2032-oxybis[propane]+cyclohexane and its constituent binary systems",
 			"author": [
 				{
 					"family": "Mejia"
@@ -4838,7 +4810,7 @@
 		{
 			"id": "mills2006tension",
 			"type": "article-journal",
-			"title": "Review of surface tension data for metallic elements and alloys: Part 1 – Pure metals",
+			"title": "Review of surface tension data for metallic elements and alloys: Part 1 \u2013 Pure metals",
 			"author": [
 				{
 					"family": "Mills"
@@ -5010,7 +4982,7 @@
 					"family": "Mulero"
 				},
 				{
-					"family": "Cachadiña"
+					"family": "Cachadi\u00f1a"
 				},
 				{
 					"family": "Parra"
@@ -5052,6 +5024,36 @@
 			"custom": {
 				"access": "second-hand: through NSRDS-NBS 36",
 				"licence": "us_gov"
+			}
+		},
+		{
+			"id": "ncstate2022ventilation",
+			"type": "standard",
+			"title": "Design and Construction Guidelines, Division 23: Laboratory and Industrial Ventilation Systems",
+			"authority": "North Carolina State University, Office of Finance and Administration",
+			"issued": {
+				"date-parts": [
+					[
+						2022,
+						1,
+						3
+					]
+				]
+			},
+			"URL": "https://facilities.ofa.ncsu.edu/files/2024/06/23_Division_LabIndustrialVentilation_2022-01-03.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "its own text: the two sentences quoted, read from the document's Chemical Hood Design Requirements"
+			},
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						25
+					]
+				]
 			}
 		},
 		{
@@ -5543,6 +5545,34 @@
 			"DOI": "10.6028/bulletin.215"
 		},
 		{
+			"id": "osha1990chemhygiene",
+			"type": "standard",
+			"title": "National Research Council Recommendations Concerning Chemical Hygiene in Laboratories (Non-Mandatory), 29 CFR 1910.1450 Appendix A",
+			"authority": "Occupational Safety and Health Administration",
+			"issued": {
+				"date-parts": [
+					[
+						1990
+					]
+				]
+			},
+			"URL": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1450AppA",
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov",
+				"checked": "its own text, read in full"
+			},
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			}
+		},
+		{
 			"id": "pfaudler2026hohlglas",
 			"type": "webpage",
 			"title": "Kapitel 5 Hohlglas (DURAN round bottom flasks, narrow neck, with beaded rim)",
@@ -5760,7 +5790,7 @@
 					"family": "Benefield"
 				},
 				{
-					"family": "Böhlke"
+					"family": "B\u00f6hlke"
 				},
 				{
 					"family": "Chesson"
@@ -5775,7 +5805,7 @@
 					"family": "Dunn"
 				},
 				{
-					"family": "Gröning"
+					"family": "Gr\u00f6ning"
 				},
 				{
 					"family": "Holden"
@@ -6006,7 +6036,7 @@
 		{
 			"id": "reinders1947vle",
 			"type": "article-journal",
-			"title": "Vapour‐liquid equilibria in ternary systems. VI. The system water‐acetone‐chloroform",
+			"title": "Vapour\u2010liquid equilibria in ternary systems. VI. The system water\u2010acetone\u2010chloroform",
 			"author": [
 				{
 					"family": "Reinders"
@@ -6053,7 +6083,7 @@
 					]
 				]
 			},
-			"publisher": "Institutionelles Repositorium der Leibniz Universität Hannover",
+			"publisher": "Institutionelles Repositorium der Leibniz Universit\u00e4t Hannover",
 			"DOI": "10.15488/4740",
 			"URL": "https://www.crystallography.net/cod/3000226.cif",
 			"custom": {
@@ -6524,7 +6554,7 @@
 		{
 			"id": "shaw2006hydrocarbons",
 			"type": "article-journal",
-			"title": "IUPAC-NIST Solubility Data Series. 81. Hydrocarbons with Water and Seawater—Revised and Updated. Part 10. C11 and C12 Hydrocarbons with Water",
+			"title": "IUPAC-NIST Solubility Data Series. 81. Hydrocarbons with Water and Seawater\u2014Revised and Updated. Part 10. C11 and C12 Hydrocarbons with Water",
 			"author": [
 				{
 					"family": "Shaw"
@@ -6601,7 +6631,7 @@
 		{
 			"id": "shock1988calculation",
 			"type": "article-journal",
-			"title": "Calculation of the thermodynamic and transport properties of aqueous species at high pressures and temperatures: Correlation algorithms for ionic species and equation of state predictions to 5 kb and 1000°C",
+			"title": "Calculation of the thermodynamic and transport properties of aqueous species at high pressures and temperatures: Correlation algorithms for ionic species and equation of state predictions to 5 kb and 1000\u00b0C",
 			"author": [
 				{
 					"family": "Shock"
@@ -6752,7 +6782,7 @@
 		{
 			"id": "sotiriadou2023ethanol",
 			"type": "article-journal",
-			"title": "Reference Correlation for the Viscosity of Ethanol from the Triple Point to 620 K and Pressures Up to 102 MPa",
+			"title": "Reference Correlation for the Viscosity of Ethanol from the Triple Point to 620\u00a0K and Pressures Up to 102\u00a0MPa",
 			"author": [
 				{
 					"family": "Sotiriadou"
@@ -7346,7 +7376,7 @@
 					"family": "Di Scipio"
 				},
 				{
-					"family": "García-Valera"
+					"family": "Garc\u00eda-Valera"
 				}
 			],
 			"issued": {
@@ -7365,7 +7395,7 @@
 		{
 			"id": "urrejola2011copper",
 			"type": "article-journal",
-			"title": "Solubilities of Sodium, Potassium, and Copper(II) Sulfates in Ethanol−Water Solutions",
+			"title": "Solubilities of Sodium, Potassium, and Copper(II) Sulfates in Ethanol\u2212Water Solutions",
 			"author": [
 				{
 					"family": "Urrejola"
@@ -7566,7 +7596,7 @@
 		{
 			"id": "vonende1901solubility",
 			"type": "article-journal",
-			"title": "Über das Verhalten der Bleisalze in Lösungen",
+			"title": "\u00dcber das Verhalten der Bleisalze in L\u00f6sungen",
 			"author": [
 				{
 					"family": "von Ende"
@@ -7585,7 +7615,7 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1002/zaac.19010260110",
-			"container-title": "Zeitschrift für anorganische Chemie",
+			"container-title": "Zeitschrift f\u00fcr anorganische Chemie",
 			"volume": "26",
 			"page": "129-166"
 		},
@@ -7980,7 +8010,7 @@
 		{
 			"id": "wu2022magnesium",
 			"type": "article-journal",
-			"title": "The oxidation behavior of Mg-Er binary alloys at 500 ℃",
+			"title": "The oxidation behavior of Mg-Er binary alloys at 500 \u2103",
 			"author": [
 				{
 					"family": "Wu"
@@ -8030,7 +8060,7 @@
 		{
 			"id": "yu2022crystalviolet",
 			"type": "article-journal",
-			"title": "Liquid–liquid phase reaction between crystal violet and sodium hydroxide: kinetic study and precipitate analysis",
+			"title": "Liquid\u2013liquid phase reaction between crystal violet and sodium hydroxide: kinetic study and precipitate analysis",
 			"author": [
 				{
 					"family": "Yu"
@@ -8148,7 +8178,7 @@
 		{
 			"id": "zhu2006copper",
 			"type": "article-journal",
-			"title": "Brief review of oxidation kinetics of copper at 350 °C to 1050 °C",
+			"title": "Brief review of oxidation kinetics of copper at 350 \u00b0C to 1050 \u00b0C",
 			"author": [
 				{
 					"family": "Zhu"

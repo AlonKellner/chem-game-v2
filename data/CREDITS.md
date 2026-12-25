@@ -513,6 +513,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `reactions.json`: (Stage 1196) Tomaszewicz and Kotfica 2004 (Coats-Redfern), read only as Hayat's thesis quotes them: 58.5, 117.0 and 179.0 kJ/mol "for the respective stages", which it does not name. That they are the three dehydrations in order is an assumption
 - `reactions.json`: (Stage 1196) to the DTG peaks of powder heated at 5 C a minute, 134, 178 and 345 C (Nandi, Deshpande and Kher 1979, as Russ. Chem. Rev. 85, 585 gives them; the atmosphere not stated), by the first-order peak condition, with the energies above
 - `reactions.json`: (Stage 1196) no source read: every soluble salt's, as the estimators' `soluble_salt` has them
+- `hood.json`: North Carolina State University's Design and Construction Guidelines, Division 23 (Laboratory and Industrial Ventilation Systems), Chemical Hood Design Requirements: "A mechanical sash stop is required to limit the maximum vertical sash height at 18\"" and "Chemical hoods shall be designed to provide a continuous face velocity of 110 fpm at a sash height of 18\"". The hood's working opening is therefore that 18 inches, 0.4572 m. OSHA's appendix gives the speed air crosses a face at but no opening to cross, and a draw in m^3/s needs an area; a design guideline that states the height at which its own face velocity is measured is the nearest thing to a source for it. An institution's guideline, not a national standard: said so here and in docs/DATA_SOURCES.md.
 
 ## Works of the United States government
 
@@ -851,6 +852,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [mukerjee1971cmc] Mukerjee; Mysels (1971). Critical Micelle Concentrations of Aqueous Surfactant Systems (NSRDS-NBS 36). https://nvlpubs.nist.gov
 - [mulero2012tension] Mulero; Cachadiña; Parra (2012). Recommended Correlations for the Surface Tension of Common Fluids. Journal of Physical and Chemical Reference Data 41, 043105. https://doi.org/10.1063/1.4768782
 - [mysels1965cmc] Mysels (1965). [CMC of sodium dodecyl sulfate in 0.2 M salt].
+- [ncstate2022ventilation] North Carolina State University, Office of Finance and Administration (2022). Design and Construction Guidelines, Division 23: Laboratory and Industrial Ventilation Systems. https://facilities.ofa.ncsu.edu/files/2024/06/23_Division_LabIndustrialVentilation_2022-01-03.pdf (accessed 2026-12-25)
 - [nicol2018cupric] Nicol; Akilan (2018). The kinetics of the dissolution of chrysocolla in acid solutions. Hydrometallurgy 178, 7-11. https://doi.org/10.1016/j.hydromet.2018.04.001
 - [nicol2018malachite] Nicol (2018). The kinetics of the dissolution of malachite in acid solutions. Hydrometallurgy 177, 214-217. https://doi.org/10.1016/j.hydromet.2018.03.017
 - [nie2016magnesium] Nie; Schoenitz; Dreizin (2016). Oxidation of Magnesium: Implication for Aging and Ignition. The Journal of Physical Chemistry C 120, 974-983. https://doi.org/10.1021/acs.jpcc.5b08848

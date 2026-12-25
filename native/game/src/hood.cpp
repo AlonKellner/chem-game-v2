@@ -19,7 +19,7 @@ const Face &face() {
 	static const Face made = [] {
 		const nlohmann::json j = nlohmann::json::parse(hood_data::HOOD_JSON).at("hood");
 		return Face{ j.at("face_m_s").get<double>(), j.at("face_m_s_least").get<double>(), j.at("face_m_s_most").get<double>(),
-			j.at("space_per_person_m").get<double>() };
+			j.at("space_per_person_m").get<double>(), j.at("face_h_m").get<double>() };
 	}();
 	return made;
 }

@@ -391,6 +391,20 @@ auto Ui::Impl::paint_under() -> void {
 	for (int r = 0; r <= view.rows; ++r) {
 		ruled(BENCH.x, BENCH.y + static_cast<float>(r) * sq, BENCH.x + static_cast<float>(view.cols) * sq, BENCH.y + static_cast<float>(r) * sq);
 	}
+	// (Stage 1329, GAME_SPEC §13.25) the fume hood, drawn around the cells it stands over: a frame, and over its top a
+	// row of teeth for the air it draws in, so it reads as a hood by its shape and not by its colour alone (q1334's C1)
+	if (view.hood_from >= 0 && view.hood_to > view.hood_from) {
+		const float x0 = BENCH.x + static_cast<float>(view.hood_from) * sq;
+		const float x1 = BENCH.x + static_cast<float>(view.hood_to) * sq;
+		const float y1 = BENCH.y + static_cast<float>(view.rows) * sq;
+		outline(Rect{ x0, BENCH.y, x1 - x0, y1 - BENCH.y }, WALL_INK, 2.0f);
+		// the face's teeth along the open front, each a tooth wide and a third of a square tall: the air comes in here
+		const float tooth = std::max(sq / 3.0f, 3.0f);
+		for (float x = x0 + tooth; x + tooth <= x1; x += 2.0f * tooth) {
+			rect_fill(Rect{ x, y1 - tooth, tooth, tooth }, WALL_INK);
+		}
+		text(x0 + 4, BENCH.y - 8, "hood", WALL_INK, 14);
+	}
 	// (Stage 679) the panels over the room, under the pass (what stands in them is the pass's): each its own wall, the
 	// room's ruling not continued over it (laid out in its own space: onto the screen where it is open)
 	room_paint = 0;

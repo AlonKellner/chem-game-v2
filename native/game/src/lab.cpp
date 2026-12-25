@@ -392,6 +392,49 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		b.add_edge(impl->outdoors, impl->room, PHASES_NONE, 1000.0);
 		impl->vent = b.add_edge(impl->air, impl->outdoors, PHASES_GAS, 0.0);
 
+		// (Stage 1329, GAME_SPEC §13.25) the fume hood: a chamber over the bench's rightmost cells. A bench says where
+		// and how wide ("hood": {"col": C, "cols": N}); it says nothing and gets the default, as wide as OSHA says a
+		// person at the bench is owed (C.4(b), 0.762 m); "hood": null and it has none. Air crosses its face at OSHA's
+		// own speed (C.4(g)) and leaves up its duct, so what is given off inside it never reaches the room.
+		{
+			const double square_m = 0.01 * glass::square_cm();
+			int cells = static_cast<int>(std::lround(hood::face().space_per_person_m / square_m));
+			int col = impl->cols - cells;
+			bool any = true;
+			if (bench.contains("hood")) {
+				const json &h = bench.at("hood");
+				if (h.is_null()) {
+					any = false; // (a bench that says it has none: every path stays on the room)
+				} else if (h.is_object()) {
+					cells = h.contains("cols") ? h.at("cols").get<int>() : cells;
+					col = h.contains("col") ? h.at("col").get<int>() : impl->cols - cells;
+				} else {
+					why = "a bench's hood is an object (\"col\", \"cols\") or null for none";
+					return nullptr;
+				}
+			}
+			if (any && (cells <= 0 || col < 0 || col + cells > impl->cols)) {
+				why = "a bench's hood stands on the bench, at least one cell of it wide";
+				return nullptr;
+			}
+			if (any) {
+				impl->hood_from = col;
+				impl->hood_to = col + cells;
+				impl->hood = b.add_cell("hood");
+				// its own air: the cells it stands over, as deep as the bench and as tall as its working opening
+				const double m3 = static_cast<double>(cells) * static_cast<double>(impl->rows) * square_m * square_m * hood::face().h_m;
+				// the air such a box holds at the room's own temperature and pressure (PV = nRT, as a burner's zone)
+				air_of(impl->hood, room_pa * m3 / (GAS_CONSTANT * room_kelvin));
+				b.set_temperature(impl->hood, room_kelvin);
+				b.add_edge(impl->hood, impl->room, PHASES_NONE, 1000.0);
+				// the face draws the room's air in, the duct takes the hood's out: both carry a volume a second, as the
+				// vent does (Stage 1280). A hood as wide as its cells, at the opening's own height
+				const double drawn = hood::drawn_m3_s(static_cast<double>(cells) * square_m, hood::face().h_m);
+				impl->hood_face = b.add_edge(impl->air, impl->hood, PHASES_GAS, drawn);
+				impl->hood_duct = b.add_edge(impl->hood, impl->outdoors, PHASES_GAS, drawn);
+			}
+		}
+
 		if (bench.contains("readings")) { // (Stage 50)
 			const json &r = bench.at("readings");
 			if (!r.is_string() || (r.get<std::string>() != "truth" && r.get<std::string>() != "instruments")) {
@@ -584,11 +627,11 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				b.set_temperature(item.spirit.fuel, room_kelvin);
 				Edge air;
 				air.a = item.cell;
-				air.b = impl->air;
+				air.b = impl->air_at(item.col + item.w / 2); // (Stage 1329) the air where it stands: the hood's inside it
 				air.phases = PHASES_GAS;
 				air.exchange = s.air_exchange;
 				item.spirit.air = b.add_edge_as(air);
-				item.spirit.plume = b.add_edge(item.cell, impl->air, PHASES_NONE, s.plume_mol_s * impl->plume_cp());
+				item.spirit.plume = b.add_edge(item.cell, impl->air_at(item.col + item.w / 2), PHASES_NONE, s.plume_mol_s * impl->plume_cp());
 				item.spirit.radiates = b.add_edge(item.cell, impl->room, PHASES_NONE, 0.0);
 				b.add_edge(item.spirit.wick, item.cell, PHASES_GAS, s.wick_w_k); // its vapour into the zone; the zone's heat boils it
 				// (Stage 483) its zone and its wick's top are what its fuel passes through, the wick fed its step's fuel at
@@ -597,7 +640,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				// does not measure them (CellMeta::passing); what they heat and what they burn it does
 				b.set_passing(item.cell);
 				b.set_passing(item.spirit.wick);
-				b.add_edge(item.spirit.fuel, impl->air, PHASES_GAS); // the bottle's vent
+				b.add_edge(item.spirit.fuel, impl->air_at(item.col + item.w / 2), PHASES_GAS); // the bottle's vent (Stage 1329: where it stands)
 				Edge feed;
 				feed.a = item.spirit.fuel;
 				feed.b = item.spirit.wick;
@@ -658,12 +701,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 					item.gas.main = b.add_rigid_cell(item.id + ".main", make.can_volume);
 					b.set_amount(item.gas.main, liquid, amount(fuel_mol));
 					b.set_amount(item.gas.main, gas, amount((make.rated_pa + room_pa) * (make.can_volume - fuel_m3) / (GAS_CONSTANT * room_kelvin)));
-					b.add_edge(item.gas.main, impl->air, PHASES_NONE, make.can_w_k);
+					b.add_edge(item.gas.main, impl->air_at(item.col + item.w / 2), PHASES_NONE, make.can_w_k);
 				}
 				b.set_temperature(item.gas.main, room_kelvin);
 				item.gas.ideal = b.add_reservoir(item.id + ".ideal", j.at("celsius").get<double>() + 273.15);
-				item.gas.air = b.add_edge(item.cell, impl->air, PHASES_GAS);
-				item.gas.plume = b.add_edge(item.cell, impl->air, PHASES_NONE, 0.0);
+				item.gas.air = b.add_edge(item.cell, impl->air_at(item.col + item.w / 2), PHASES_GAS); // (Stage 1329) a burner's zone, by place
+				item.gas.plume = b.add_edge(item.cell, impl->air_at(item.col + item.w / 2), PHASES_NONE, 0.0);
 				item.gas.radiates = b.add_edge(item.cell, impl->room, PHASES_NONE, 0.0);
 				Edge feed;
 				feed.a = item.gas.main;
@@ -1574,6 +1617,11 @@ LabView Lab::view() const {
 		};
 		gases_of(m.air, out.air_mol);
 		gases_of(m.outdoors, out.outdoors_mol); // (Stage 1280) where the vent takes it
+		out.hood_from = m.hood_from;
+		out.hood_to = m.hood_to;
+		if (m.hood_from >= 0) {
+			gases_of(m.hood, out.hood_mol); // (Stage 1329) the hood's own air, on its way up the duct
+		}
 	}
 	out.mass_g = now.mass.grams();
 	out.energy_j = static_cast<double>(now.energy) * JOULE_PER_QUANTUM;

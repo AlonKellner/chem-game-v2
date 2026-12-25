@@ -1724,6 +1724,14 @@ Record<Lab::Impl> make_bench_record() {
 	// to it. Both are the world's own and saved with its cells and edges; these say which they are
 	f.push_back(ref<M>("outdoors", LAB(outdoors)).since(1280));
 	f.push_back(ref<M>("vent", LAB(vent)).since(1280));
+	// (Stage 1329) the fume hood: its cell, the face that draws the room's air in and the duct that takes it outside.
+	// All three are the world's own; these say which they are. `hood_from` -1 is a bench with no hood, so a save
+	// without the pair is a lab without one, which is what the fields' defaults already mean
+	f.push_back(ref<M>("hood", LAB(hood)).since(1329));
+	f.push_back(ref<M>("hood_face", LAB(hood_face)).since(1329));
+	f.push_back(ref<M>("hood_duct", LAB(hood_duct)).since(1329));
+	f.push_back(num<M>("hood_from", LAB(hood_from)).when([](const M &m) { return m.hood_from >= 0; }).since(1329));
+	f.push_back(num<M>("hood_to", LAB(hood_to)).when([](const M &m) { return m.hood_to >= 0; }).since(1329));
 	f.push_back(ref<M>("room", LAB(room)).always().req());
 	f.push_back(custom<M>(
 		"room_pa", { "world.room_pressure" }, schema::STRING, [](const M &m) { return m.world().room_pressure() != P_ATMOSPHERE; },
