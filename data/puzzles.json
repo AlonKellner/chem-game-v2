@@ -519,6 +519,7 @@
 		{
 			"id": "heavier_water",
 			"title": "Heavier water",
+			"number": "19a",
 			"summary": "The salt water cups into their jug, the water cups into theirs.",
 			"kind": "R",
 			"section": "room",

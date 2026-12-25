@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <string>
@@ -77,7 +78,7 @@ TEST_CASE("puzzles: 19a, heavier water: each cup on the scale; the heavier two a
 	double g[4] = {};
 	for (int i = 0; i < 4; ++i) {
 		g[i] = weighed(*l, cups[i]);
-		MESSAGE(cups[i] << ": " << g[i] << " g, " << item(*l, cups[i]).liquid_ml << " mL as the lab reads it");
+		MESSAGE(std::string(cups[i]) << ": " << g[i] << " g, " << item(*l, cups[i]).liquid_ml << " mL as the lab reads it");
 	}
 	const double middle = (*std::min_element(g, g + 4) + *std::max_element(g, g + 4)) / 2.0;
 	for (int i = 0; i < 4; ++i) {
@@ -104,7 +105,7 @@ TEST_CASE("puzzles: 19a, heavier water: a cup chosen tells neither what it holds
 		}
 		std::string low = line;
 		std::transform(low.begin(), low.end(), low.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-		for (const char *w : { "salt", "sodium", "chloride", "nacl", "53.5", "103.5" }) {
+		for (const char *w : { "salt", "sodium", "chloride", "nacl", "53.5", "133.5" }) {
 			CHECK_MESSAGE(low.find(w) == std::string::npos, "\"" << w << "\" in: " << line);
 		}
 	}
@@ -115,7 +116,31 @@ TEST_CASE("puzzles: 19a, heavier water: a cup chosen tells neither what it holds
 	choose(*ui, "item:scale");
 	bool told = false;
 	for (const std::string &line : said(*ui)) {
-		told = told || line.find("reads 103.5") != std::string::npos;
+		told = told || line.find("reads 133.4") != std::string::npos;
 	}
 	CHECK(told);
+}
+
+TEST_CASE("puzzle numbers: a puzzle put between two is numbered with its letter, \"19a\"; any other string is refused (Stage 1470)") {
+	const auto data_file = [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); };
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	nlohmann::json catalogue = nlohmann::json::parse(pupil::read("data/puzzles.json"));
+	REQUIRE_MESSAGE(ui->puzzles(catalogue.dump(), why, data_file), why);
+	const auto listed = ui->puzzle_list();
+	const auto mine = std::find_if(listed.begin(), listed.end(), [](const lab::PuzzleView &v) { return v.id == "heavier_water"; });
+	REQUIRE(mine != listed.end());
+	CHECK(mine->title == "19a. Heavier water");
+	for (const char *bad : { "19A", "a", "19ab", "" }) {
+		CAPTURE(bad);
+		for (nlohmann::json &e : catalogue["experiments"]) {
+			if (e["id"] == "heavier_water") {
+				e["number"] = bad;
+			}
+		}
+		std::unique_ptr<lab::Ui> other = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+		REQUIRE(other != nullptr);
+		CHECK_FALSE(other->puzzles(catalogue.dump(), why, data_file));
+	}
 }

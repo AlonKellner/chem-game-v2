@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1470; puzzle 19a, heavier water)
+
+- **Puzzle 19a, heavier water** (`docs/TDD_1470_HEAVIER_WATER.md`): four cups alike, 50 mL each, two of salt water and two of
+  water; only the scale tells them, 3.6 g apart. A puzzle's number may carry the walk-throughs' letter ("19a"), until the one
+  renumbering. No record moves.
+
 ## Unreleased (2026-12-25, Stage 1465; puzzle 19, the bead that hangs)
 
 - **Puzzle 19, the bead that hangs** (`docs/TDD_1465_BEAD_HANGS.md`): full salt water, then water laid gently over it, and a nylon

@@ -1,17 +1,17 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 19a (Stage 1470; PUZZLE_WALKTHROUGHS.md, iteration 4): heavier water. Four clear cups, each holding 50 mL, alike in height: two of 10 % salt water (1.071 g/mL at 20 C: 53.54 g, 5.354 g of salt) and two of water (49.91 g); a top-loading balance; two jugs whose labels give each one's grams in each mL. The cups tell neither what they hold nor their weight, until they stand on the scale.",
+	"note": "Puzzle 19a (Stage 1470; PUZZLE_WALKTHROUGHS.md, iteration 4): heavier water. Four clear 250 mL cups, each holding 50 mL, alike in height: two of 10 % salt water (1.071 g/mL at 20 C: 53.54 g, 5.354 g of salt) and two of water (49.91 g); a top-loading balance; two jugs whose labels give each one's grams in each mL. The cups tell neither what they hold nor their weight, until they stand on the scale.",
 	"grid": [56, 30],
 	"room": {"celsius": 20},
 	"limits": {"secret": [{"hides": ["contents", "ph", "pressure", "conductivity", "mass"]}]},
 	"items": [
-		{"id": "cup_1", "kind": "vessel", "glassware": "beaker", "volume_ml": 100, "wall": "glass", "wall_g": 50, "at": [3, 23], "label": "a clear cup", "contents": {"water": {"g": 48.18}, "sodium_chloride_aq": {"mol": 0.09161}}},
-		{"id": "cup_2", "kind": "vessel", "glassware": "beaker", "volume_ml": 100, "wall": "glass", "wall_g": 50, "at": [7, 23], "label": "a clear cup", "contents": {"water": {"g": 49.91}}},
-		{"id": "cup_3", "kind": "vessel", "glassware": "beaker", "volume_ml": 100, "wall": "glass", "wall_g": 50, "at": [11, 23], "label": "a clear cup", "contents": {"water": {"g": 49.91}}},
-		{"id": "cup_4", "kind": "vessel", "glassware": "beaker", "volume_ml": 100, "wall": "glass", "wall_g": 50, "at": [15, 23], "label": "a clear cup", "contents": {"water": {"g": 48.18}, "sodium_chloride_aq": {"mol": 0.09161}}},
-		{"id": "scale", "kind": "balance", "model": "top_loading", "at": [22, 27]},
-		{"id": "jug_salt", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [32, 22], "label": "salt water: 1.07 g in each mL"},
-		{"id": "jug_water", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [38, 22], "label": "water: 1.00 g in each mL"}
+		{"id": "cup_1", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [3, 22], "label": "a clear cup", "contents": {"water": {"g": 48.18}, "sodium_chloride_aq": {"mol": 0.09161}}},
+		{"id": "cup_2", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [9, 22], "label": "a clear cup", "contents": {"water": {"g": 49.91}}},
+		{"id": "cup_3", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [15, 22], "label": "a clear cup", "contents": {"water": {"g": 49.91}}},
+		{"id": "cup_4", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [21, 22], "label": "a clear cup", "contents": {"water": {"g": 48.18}, "sodium_chloride_aq": {"mol": 0.09161}}},
+		{"id": "scale", "kind": "balance", "model": "top_loading", "at": [28, 27]},
+		{"id": "jug_salt", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [38, 22], "label": "salt water: 1.07 g in each mL"},
+		{"id": "jug_water", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [44, 22], "label": "water: 1.00 g in each mL"}
 	],
 	"goals": [
 		{"id": "salt", "name": "the salt water in its jug", "slot": 1, "item": "jug_salt", "terms": [{"quantity": {"what": "water", "measure": "g"}, "compare": "at_least", "value": 90}, {"quantity": {"what": "chloride_ion", "measure": "mol"}, "compare": "at_least", "value": 0.17}]},
