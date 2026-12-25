@@ -306,8 +306,6 @@ TEST_CASE("pages: at a person's pace, a name's card says \"open the page\", and 
 	CHECK(hand.drawn("molar mass"));
 	CHECK(hand.drawn("100.086 g/mol"));
 	CHECK(hand.drawn("CALCULATORS"));
-	CHECK(hand.drawn("REACTIONS YOU HAVE SEEN"));
-	CHECK(hand.drawn("SOURCES"));
 	// its labels as chips; read, it is met
 	CHECK(hand.seen("page:label:salt", px, py));
 	const std::vector<std::string> met = hand.ui->met_substances();
@@ -318,6 +316,19 @@ TEST_CASE("pages: at a person's pace, a name's card says \"open the page\", and 
 	hand.glide(300.0f, 900.0f, 0.4);
 	hand.pause(0.3);
 	CHECK(hand.ui->name_at(cx + 225.0f, cy + 300.0f) == "page:calcium_carbonate"); // (beside the solution's box, at the page's right)
+	// down the page, a person's wheel over it: the reactions' hook, then its sources (the works its facts cite)
+	for (int notch = 0; notch < 40 && !hand.seen("page:reactions", px, py); ++notch) {
+		hand.ui->zoom(cx, cy, 1.0f / 1.1f);
+		hand.pause(0.15);
+	}
+	CHECK(hand.drawn("REACTIONS YOU HAVE SEEN"));
+	for (int notch = 0; notch < 10; ++notch) {
+		hand.ui->zoom(cx, cy, 1.0f / 1.1f);
+		hand.pause(0.15);
+	}
+	hand.pause(0.4);
+	CHECK(hand.drawn("SOURCES"));
+	CHECK(hand.drawn("Prohaska et al. (2022)"));
 }
 
 TEST_CASE("pages: at a person's pace, grams typed into a page's calculator give the substance's moles, as lab/calculator.hpp works them out, written to the notebook (Stage 1295)") {
