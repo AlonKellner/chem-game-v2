@@ -66,5 +66,11 @@
 	"grenville": {
 		"note": "(Stage 697) the blend time of miscible liquids in a stirred vessel, Grenville and Nienow 2003 (Handbook of Industrial Mixing, ch. 9, pp. 507-542), as Fort and Jirout 2011 (Chem. Process Eng. 32, 311, eq. 1) quote it: n theta_95 Po^(1/3) (D/T)^2 = 5.20, the standard deviation of the constant 10 %, a single high-speed impeller in the turbulent regime, the liquid as deep as the vessel is wide (H/T = 1); its homogeneity 95 %",
 		"constant": 5.2, "homogeneity": 0.95
+	},
+	"kato": {
+		"note": "(Stage 1380) a bubble column's liquid axial dispersion, Kato and Nishiwaki 1971 (Kagaku Kogaku 35, 912-916, eq. 11, its holdup factor (eps_G / eps_G*)^alpha taken as one): u_G D_T / E_L = pe Fr / (1 + froude Fr^power), Fr = u_G / sqrt(g D_T), u_G the gas's superficial velocity and D_T the column's diameter; fitted to columns 4 to 90 cm across (their own 6.6, 12.2 and 21.4 cm), Fr 0.004 to 0.4, air and water",
+		"pe": 13.0,
+		"froude": 6.5,
+		"power": 0.8
 	}
 }
