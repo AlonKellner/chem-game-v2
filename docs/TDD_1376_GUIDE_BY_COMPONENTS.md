@@ -173,8 +173,14 @@ separate's two points more over a resolution are "Washed" and "Until it has drai
 water 0.1 g): their steps are the same (84 -> 84), and they begin from another state (the drained funnel ended 0.1 g
 apart). The funnel's drain at the cap stands 9.5 to 13 resolutions from short steps on the base already (steps 5 to
 7): the drain's own sensitivity at the cap, not the rule's; a stage of its own (the drain at the cap) if it is to go.
-alum's survey is long (its 260 points): on GitHub's runners, `tools/converge_survey.py --remote linux alum`, before the
-sign-off.
+alum's survey is long (its 261 points), so it is run on GitHub's runners with `tools/converge_survey.py --remote linux alum`.
+The base's run is done (`stage-1345`'s tip 8ba3d73d7b, Linux, 28 min): 261 points, steps 6339, 4413 and 2729 at the
+1x, 3x and 10x caps, short steps' spread 1.60. The worst point beyond the spread is 7.09, 8.58 and 19.85 resolutions,
+and 152 points stand over one resolution at 1x. Its worst is step 19 ("Dry on the suction", the crucible's
+temperature, 7.27 C against 6.55 C), which the rule does not reach. The stage's run is owed. Its first attempt lost
+its runner 59 min into the shard and left no outcome. The second was withdrawn before it reached the runners, when the
+Inbox stopped runner jobs for the night (2026-12-25). Before the sign-off, run it again and compare it with the base's
+rows point by point.
 
 ## Risks
 
