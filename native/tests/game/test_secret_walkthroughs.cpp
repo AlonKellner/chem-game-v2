@@ -112,10 +112,11 @@ TEST_CASE("secret walk-throughs: a bench's secret rules are read, written back a
 	CHECK(again == l);
 	lab::Limits plain;
 	REQUIRE(lab::limits_from(nlohmann::json::parse(R"({"secret": true})"), plain, why));
-	CHECK(plain.hides("b", "mass")); // (true: contents, mass, ph, pressure, conductivity)
-	CHECK_FALSE(plain.hides("b", "volume"));
+	CHECK_FALSE(plain.hides("b", "mass")); // (true: contents, volume, ph, pressure, conductivity; Stage 1424, q1472)
+	CHECK(plain.hides("b", "volume"));
 	const lab::Limits both = lab::strictest(l, plain);
-	CHECK(both.hides("b", "mass"));
+	CHECK(both.hides("b", "volume"));
+	CHECK_FALSE(both.hides("b", "mass"));
 	CHECK(both.hides("a", "volume"));
 	CHECK_FALSE(lab::limits_from(nlohmann::json::parse(R"({"secret": {"hides": ["colour"]}})"), l, why));
 	CHECK(why.find("colour") != std::string::npos);
@@ -143,4 +144,25 @@ TEST_CASE("secret walk-throughs: at a person's pace: puzzle 18's lump, the hand 
 		CHECK_MESSAGE(rows.find("mL solids and liquids") == std::string::npos, rows);
 	}
 	CHECK_MESSAGE(told(rows, "g in it") > 26.9, rows); // (27.0 g of aluminium, its weight told)
+}
+
+TEST_CASE("secret walk-throughs: no secret puzzle's vessel tells both its weight and its room, so its density is a road, not a reading; its weight is told (Stage 1424)") {
+	// (q1472: weight to 0.01 g beside room to 0.01 mL is density to 0.001 g/mL: salt water, acid, caustic soda and water told
+	// apart by reading two numbers, puzzle 18's lesson for nothing)
+	for (const char *puzzle : { "hold_salt", "heavier_for_size", "acid_or_water", "acid_water_base", "four_clear_cups", "two_dyes", "one_dye_a_little_base", "sharp_or_deep" }) {
+		CAPTURE(puzzle);
+		Hand h(puzzle);
+		bool weighed = false;
+		for (const lab::ItemView &v : h.ui->lab().view().items) {
+			if (v.kind != "vessel" || v.contents.empty()) {
+				continue;
+			}
+			CAPTURE(v.id);
+			const std::string d = h.details(v.id);
+			const bool weight = !std::isnan(told(d, "g in it")), room = !std::isnan(told(d, "mL solids and liquids"));
+			CHECK_MESSAGE(!(weight && room), d);
+			weighed = weighed || weight;
+		}
+		CHECK(weighed);
+	}
 }
