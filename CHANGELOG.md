@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1358; the user's nickel crystals looked at again)
+
+- `docs/TDD_1358_NICKEL_CRYSTALS_LOOK.md`. A test from the user's save: their bottle of nickel sulfate boiling down draws its bubbles to its surface (mended in Stage 1357). Their flickering specks are the renderer's grain on the growing heap (Screen's); the flame's jump at the crystals' onset is Torch's 1413; the lab's stop was Stage 1381. No behaviour changes.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
