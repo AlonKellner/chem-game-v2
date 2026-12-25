@@ -552,9 +552,9 @@ Gated at its source's conditions in `native/tests/game/test_foam.cpp`; every ste
 
 ## Every landing drawn (Stage 1087)
 
-`data/drops.json` `fall_absorbance_times` (design, not measured): a falling drop's mask is drawn at 3 times its liquid's
-own absorbance over its width. A 4.6 mm drop is on screen for a few frames; at its own absorbance a dilute solution's is
-not seen. The inbox's answer to question 980 on the user's behalf; the user judges it at the look.
+`data/drops.json` `fall_absorbance_times` (design, not measured) was a falling drop's mask drawn at 3 times its
+liquid's own absorbance over its width. (Stage 1190: removed. The drop is the pass's own body, at its liquid's own
+absorbance through its own thickness, as it hung; the user found the darker mask "flat and cartoonish".)
 
 ## Nickel sulfate (Stage 47)
 

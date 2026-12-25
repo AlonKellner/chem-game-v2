@@ -524,6 +524,10 @@ struct OpticsBody {
 	float angle = 0.0f, pivot_x = 0.0f, pivot_y = 0.0f;
 	int side = 1;
 	float vortex = 0.0f;
+	// (Stage 1190, GAME_SPEC §20 falling_drop) the share of its liquid's refraction it bends by (its index n drawn 1 + (n - 1)
+	// times it): a falling drop's, drawn long by what it fell in the frame, the share of the frame its ball is over a place
+	// it crosses (the rest of the frame that place is seen straight)
+	float bends = 1.0f;
 	bool flipped = false; // set upside down (Stage 27: a placed pour): its glass's rows from the other end
 	// A thing of the lab that is no vessel (GAME_SPEC §12.3, Stage 22): with no item, a shape made of what it
 	// reflects and what it emits, which bends nothing.
