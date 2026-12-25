@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1327; puzzles 35 and 74, the balloon kept full and red out of black)
+
+- Puzzle 35, fill the balloon, keep it full (the fizz of acid on chalk, the balloon on at once), and puzzle 74, red out
+  of black (iron as the helper, its spare eaten by warm acid). A bench goal may now name a balloon, judged by its gas.
+  `docs/TDD_1327_BALLOON_AND_RED_OUT_OF_BLACK.md`.
+
 ## Unreleased (2026-12-25, Stage 1324; puzzles 18 and 34, heavier for its size and count the acid)
 
 - Puzzle 18, heavier for its size (five metal lumps sorted by weight over the water each raises), in a new section

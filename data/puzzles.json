@@ -338,6 +338,17 @@
 			"explain": ""
 		},
 		{
+			"id": "balloon_full",
+			"title": "Fill the balloon, keep it full",
+			"summary": "A balloon still full when everything is back at room temperature.",
+			"kind": "R",
+			"section": "base",
+			"bench": "puzzles/balloon_full.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "acid_or_water",
 			"title": "Acid or water?",
 			"summary": "The acid into the jug marked acid, the water into the jug marked water.",
@@ -597,6 +608,17 @@
 			"kind": "R",
 			"section": "gases",
 			"bench": "puzzles/blue_no_acid.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "red_out_of_black",
+			"title": "Red out of black",
+			"summary": "At least 0.4 g of clean red copper, handed in.",
+			"kind": "T",
+			"section": "gases",
+			"bench": "puzzles/red_out_of_black.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
