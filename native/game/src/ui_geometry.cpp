@@ -1,6 +1,7 @@
 // squares, sizes, viewers, probes, flames, cameras, plungers, frames (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
+#include "lab/balloon.hpp"
 #include "lab/conditions.hpp"
 #include "lab/flame_field.hpp"
 
@@ -16,6 +17,27 @@ auto Ui::Impl::body_square(int index, int &c, int &r) const -> void {
 	size_of(v, w, h);
 	c = std::clamp(static_cast<int>(static_cast<float>(v.w) * square() / 2 / square()), 0, v.w - 1);
 	r = std::clamp(static_cast<int>((static_cast<float>(v.h) * square() - stand_px() - h / 2) / square()), 0, v.h - 1);
+}
+
+auto Ui::Impl::balloon_mouth_cm(const ItemView &v) const -> double {
+	if (v.place == "on" && v.on >= 0 && static_cast<size_t>(v.on) < view.items.size()) {
+		if (const glass::Vessel *g = glass_of(view.items[static_cast<size_t>(v.on)]); g != nullptr) {
+			return std::max(g->radius_outside(g->height), balloon::neck_cm());
+		}
+	}
+	return balloon::neck_cm();
+}
+
+auto Ui::Impl::rubber_g(const ItemView &v) -> double {
+	double g = 0.0;
+	for (const SubstanceView &s : v.contents) {
+		g += s.wall ? s.g : 0.0;
+	}
+	return g;
+}
+
+auto Ui::Impl::balloon_shape(const ItemView &v) const -> std::shared_ptr<const glass::Vessel> {
+	return v.kind == "balloon" && !v.burst ? balloon::vessel(v.gas_ml + v.condensed_ml, balloon_mouth_cm(v), rubber_g(v)) : nullptr;
 }
 
 auto Ui::Impl::height_y(int vessel, double mm, float &y) const -> bool {
@@ -83,9 +105,13 @@ auto Ui::Impl::size_of(const ItemView &v, float &w, float &h) const -> void {
 	} else if (v.kind == "stopper") { // a rubber bung (Stage 28)
 		w = 24;
 		h = 16;
+	} else if (v.kind == "balloon" && v.burst) {
+		w = h = 20.0f;
 	} else if (v.kind == "balloon") {
-		const double r = v.burst ? 10.0 : std::fmin(90.0, 14.0 + 6.0 * chem::portable::cbrt(v.gas_ml + v.condensed_ml));
-		w = h = static_cast<float>(2.0 * r);
+		// (Stage 1429, GAME_SPEC §13 A balloon's shape) its simulated shape at what it holds, on its mouth, at glassware's scale
+		const balloon::Profile p = balloon::profile(v.gas_ml + v.condensed_ml, balloon_mouth_cm(v));
+		w = static_cast<float>(2.0 * p.widest) * GLASS_PX_PER_CM;
+		h = static_cast<float>(p.height) * GLASS_PX_PER_CM;
 	} else if (v.condenser) {
 		w = 44;
 		h = 120;

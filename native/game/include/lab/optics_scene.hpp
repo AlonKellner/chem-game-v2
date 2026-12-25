@@ -392,6 +392,7 @@ struct OpticsScene {
 	// each body's glassware, if it is made as one (GAME_SPEC §12.3, Stage 24): its whole shape, which the truth
 	// traces (null: a cylinder, a prism, a ball, a thing of the lab)
 	std::vector<const glass::Vessel *> vessels;
+	std::vector<std::shared_ptr<const glass::Vessel>> shaped; // (Stage 1429) the bodies' own shapes among them, kept while drawn
 	// The shapes (GAME_SPEC §12.3, Stage 29): each bending body's surfaces, as the tracer's patches, for the
 	// renderer that traces its rays live: vec4s, as native/game/shader/optics_pixel.glsl lays them out (where
 	// each body's begins, then each shape once). They change with a body's kind, size or glass, not its place.
@@ -646,6 +647,9 @@ struct OpticsBody {
 	// along, not on the layout's nearest whole pixel (GAME_SPEC §12.3), from which it goes and to which it comes
 	bool on_its_way = false;
 	float axis_off = 0.0f;
+	// (Stage 1429, GAME_SPEC §13 A balloon's shape) a shape of its own, made by the screen for what it holds now: a balloon's
+	// rubber as a vessel's glass, upside down (lab/balloon.hpp); traced as glassware is
+	std::shared_ptr<const glass::Vessel> shaped = nullptr;
 };
 
 inline constexpr int OPTICS_LAYERS = 6;

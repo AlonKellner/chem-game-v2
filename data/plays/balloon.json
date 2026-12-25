@@ -1,0 +1,31 @@
+{
+	"format": "chem-play/1",
+	"note": "(Stage 1429, GAME_SPEC §13 A balloon's shape) the demo's balloon on the flask filling with the malachite's gas: its rubber traced as a vessel's wall. make pass-times PLAY=data/plays/balloon.json BASE=main: what its shape costs the GPU.",
+	"steps": [
+		{"to": "item:flask", "button": "click"},
+		{"to": "square:25,27", "frames": 2, "button": "click"},
+		{"to": "item:jar", "button": "click"},
+		{"to": "square:18,28", "frames": 2, "button": "click"},
+		{"to": "item:jar", "button": "click"},
+		{"to": "item:flask", "frames": 2, "button": "right"},
+		{"to": "panel:tip:malachite", "button": "click"},
+		{"to": "item:acid", "button": "click"},
+		{"to": "square:21,27", "frames": 2, "button": "click"},
+		{"frames": 60},
+		{"to": "item:acid", "button": "click"},
+		{"to": "item:flask", "frames": 90},
+		{"button": "down"},
+		{"frames": 360},
+		{"button": "up"},
+		{"to": "square:21,27", "frames": 30, "button": "click"},
+		{"frames": 120, "mark": "before"},
+		{"to": "item:balloon", "button": "click"},
+		{"to": "item:flask", "frames": 30, "button": "click"},
+		{"frames": 120, "mark": "small", "shot": "balloon-small"},
+		{"to": "speed:600", "button": "click"},
+		{"frames": 200, "mark": "filling", "shot": "balloon-filling-1"},
+		{"frames": 200, "mark": "filling", "shot": "balloon-filling-2"},
+		{"frames": 200, "mark": "filling", "shot": "balloon-filling-3"},
+		{"frames": 300, "mark": "full", "shot": "balloon-full"}
+	]
+}
