@@ -165,6 +165,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1479.3 (2026-12-25, Stage 1472; tooling: a command too long for Windows)
+
+- `docs/TDD_1472_A_LONG_COMMAND.md`. Main's Windows build failed since methyl orange's spectra: the renderer's key took its
+  79 files in the command itself, past the 8191 characters Windows takes. The lists go by a file; the key is the same. A
+  ctest (`custom_command_length`) holds every generated command to 4000 characters, on any machine.
+
 ## 0.1479.2 (2026-12-25, Stage 1471; puzzles 22, 24 and 34 as round 3 has them)
 
 - `docs/TDD_1471_ROUND3_BENCHES.md`: 22 starts with its burner under the wrong cup; 24 has no burner; 34's four cups are clamped.

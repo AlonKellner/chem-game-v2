@@ -1830,6 +1830,8 @@ header. The clauses stage by stage follow, a section a layer.
   player's game folder
 - (Stage 1415, `docs/TDD_1415_NO_REMEMBERED_ANSWERS.md`) `tools/train.py` `MERGE`: a stage merged into the train without git's `rerere`
 - (Stage 1459, `docs/TDD_1459_A_SPLIT_PLAY_OWED.md`) `tools/check_pace.py` `whole_again`: a split experiment's whole and parts recorded, owed
+- (Stage 1472, `docs/TDD_1472_A_LONG_COMMAND.md`) `native/cmake/renderer_key.cmake` takes its lists by a file (`LISTS`); `tools/command_length.py`: no generated
+  command near what Windows's cmd.exe takes (ctest `custom_command_length`)
 - (Stage 1457, `docs/TDD_1457_CARRIED_IS_LANDED.md`) `tools/alarms.py` `tips_on_main`: a branch on main under another stage's name
 - (Stage 1442, `docs/TDD_1442_MAINS_OLDER_RECORD.md`) `tools/merge_records.py` `newer`: main's record of now over an older one of main's
 - (Stage 1434, `docs/TDD_1434_NO_RETIRED_OWNER.md`) `tools/errors.py` `TOOL_OWNER`, `tools/alarms.py`: owners are sessions that are open
