@@ -62,7 +62,8 @@ The ask: reference tables as a bench tool, shown when a puzzle gives one:
 ## Stages
 1. RT-A, engine-free: the four tables made from data and the model; the bench's `"tools"` field; RT1;
    `chem_tool reference <table>`. **Built** (Stage 1433, `docs/TDD_1433_REFERENCE_TABLES.md`, GAME_SPEC §13.35, RT1):
-   densities and solubility made; dyes and metals declared, empty until Stages 1368's and 1173's charts land (Year1
-   finishes them after that merge).
+   all four made: densities, solubility, the dyes' colours (Stage 1368's acid chart, colours by name) and the metals'
+   willingness (the engine's own standard potentials: 1173's chart orders the hydroxides' pH, not willingness, and
+   `data/electrodes.json` holds no potentials).
 2. RT-B, the screen: the pages in the reference tab (mock-up to Screen first, person-paced tests first).
 3. Puzzle: puzzles name their tables ("How much room", 63a, ...).

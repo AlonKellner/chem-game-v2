@@ -1180,8 +1180,10 @@ header. The clauses stage by stage follow, a section a layer.
   `src/reference_tables.cpp` (namespace `lab::reftab`): `Table`, `TABLE_NAMES`, `name_of`, `table_named`, `SOLUBILITY_C`,
   `DENSITY_C`, `Solution`, `SOLUTIONS`; `RefTable` (`Column`, `Row`, `waits`), `make` (densities: each solid's and
   liquid's own sourced density, salt water by `chem::liquid_density`; solubility: `calc::solubility_of` at each
-  temperature in g of what dissolves; dyes and metals declared, waiting for Stages 1368's and 1173's charts),
-  `given_rows`, `unknown_rows`, `model_own`; `Given`, `given` (a bench's `"tools"`, read for every aid: the calculator
+  temperature in g of what dissolves; dyes: each colour change of `builtin_acid_chart`, its forms' colours by
+  `dye_colour` (`DYE_PEAK_ABSORBANCE`); metals: by `standard_potential`, the tables' own free energies, least first;
+  `Column::words`, a column the model's own words), `given_rows`, `unknown_rows`, `model_own`, `gibbs_paths` (a free
+  energy's sourced paths, its designs named apart); `Given`, `given` (a bench's `"tools"`, read for every aid: the calculator
   and each table with its rows; `Where`), `vessels_of`, `check_RT1`, `printed`. `predict.hpp`: `Where` is
   `reftab::Where`, `calculator_allowed` is `given(...).calculator`. `compendium_page.hpp`: `fact`, `keep`,
   `species_path`, `dissolving_paths` (the page's own, now shared; a salt given by its measured solubility stands on those

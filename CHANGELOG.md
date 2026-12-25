@@ -7,12 +7,15 @@
   unit and its source by the compendium page's rule (a value as given, or the model's own computation): densities
   ("g in each mL, at 25 °C": every solid's and liquid's own sourced density to the data's own places; salt water at 5, 10
   and 20 %, the bench's own `chem::liquid_density`) and solubility ("g in 100 g of water" at 0, 20, 60 and 100 °C, the
-  model's own equilibrium; Stage 58's copper sulfate one row). The dyes' and metals' tables are declared, empty until
-  Stages 1368's and 1173's charts land. A bench's `"tools"` takes `"reference:<table>"`, or `{"reference:<table>":
+  model's own equilibrium; Stage 58's copper sulfate one row), the dyes' colours (each colour change of Stage 1368's
+  acid chart: its two forms' colours by the bench's optics, the pH it changes over) and the metals' willingness (the
+  engine's own standard potentials from the tables' free energies, most willing first: magnesium −2.36 V to silver
+  0.80 V, each within 0.05 V of the measured; Stage 1173's chart orders the hydroxides' pH, not willingness). A bench's `"tools"` takes `"reference:<table>"`, or `{"reference:<table>":
   [rows]}`; one rule for every aid (a puzzle only what it gives). RT1, `chem_tool reference <table> [--bench FILE]`. No
   screen yet (RT-B).
-- Found on the way: a salt given by its measured solubility (saltpetre, the nitrates, most sulfate hydrates) now shows
-  its solubility on its compendium page, standing on those rows (it was left off as unsourced); the model's solubility
+- Found on the way, a change players will see: the 45 salts given by a measured solubility curve (saltpetre, the
+  nitrates, most sulfate hydrates) now show their solubility and solubility product on their compendium pages, standing
+  on those rows (they were left off as unsourced); the model's solubility
   is found up to 16 mol/kg (from 10 the search jumped to 100 and found none: caesium chloride, saltpetre hot). No record
   moves: nothing the lab steps reads the tables, the pages or the solubility search.
 

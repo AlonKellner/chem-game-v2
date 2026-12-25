@@ -17,8 +17,9 @@ of the notebook's reference tab).
 
 Each is made from the tables a lab is opened on and the data's sources (`lab::reftab::make(which, tables, sources,
 works)`); nothing is typed in for a table. A table has a title, a heading that says what its numbers are, its columns
-(each with a unit), its rows, what was left off for want of a source, and, for one declared whose data is not yet in the
-build, what it waits for.
+(each with a unit; a column of words, the dyes' colours and the ion a metal goes in as, says so), its rows, and what was
+left off and why. (`waits`, a table declared whose data is not yet in the build, is kept for the next table; none
+waits now.)
 
 A row is a kind of substance: a species of the tables (its key the species' id, its name its first name, §13.26), or a
 solution of one at a stated strength (its key the solution's name, "salt water"; its species its salt's). It is never
@@ -64,14 +65,66 @@ its behaviour the same).
   anhydrous salt's both (copper sulfate under its blue crystals, and the anhydrous salt's own metastable equilibrium,
   261 g at 20 °C): each is the model's own; which a puzzle shows is its own choice of rows.
 
-### Dyes' colours, metals' willingness: declared
+### Dyes' colours
 
-Both charts they come from are not on main while this stage is built: Stage 1368's acid chart (`lab/acid_chart.hpp`,
-`data/acid_chart.json`) and Stage 1173's metal chart (`lab/metal_chart.hpp`). Each table is declared with its title,
-heading and columns, no rows, and `waits` saying which stage it waits for; `chem_tool reference dyes|metals` prints
-that. Year1 fills them after the two land: dyes, each indicator's acid colour, base colour and change range from the
-acid chart; metals, the chart's order, most willing first, with the "why" (electrons given up, the standard potential
-where sourced data has it, never typed in).
+Made after Stage 1367's branch was merged in (it carries Stage 1368's acid chart and Stage 1173's metal chart). Each
+step of the acid chart (`lab/acid_chart.hpp`) whose two forms the optics colour differently (`AcidStep::colour`) is a
+row, keyed by its acid form's species, in the chart's order:
+
+- **In acid, in base:** each form's colour, the model's own: daylight through it as the bench's optics have it
+  (`data/optics/media.json`'s spectra), at the strength that takes its strongest absorbance to 1
+  (`DYE_PEAK_ABSORBANCE`), named as the readout names a liquid's colour (ISCC-NBS Level 2, `colour_name`); a form that
+  absorbs nothing is "colourless". A column of words: no number in it to cite, so RT1 asks only that it says how the
+  model made it (`Column::words`).
+- **Changes over:** the chart's pKa ± 1 (`AcidChart::CHANGE_HALF`), clipped to 0–14. It stands on the two forms' and
+  H+'s entropies and enthalpies of formation. An entry that is a design (H+'s nought, an indicator form's anchor) is
+  not cited but named in the cell's `how` ("resting on the game's own conventions"); the measured entropies (Tamura,
+  Shimada and Hasegawa, Ramette, Goto, Lindstrom) are cited.
+- A step whose two colours have one name is left off and said in `left_off`: hydrogen chromate's (its two spectra differ,
+  but both are named yellow).
+
+Six rows:
+
+| indicator | in acid | in base | changes over |
+|---|---|---|---|
+| methyl orange | purplish pink | yellow | pH 2.4 to 4.4 |
+| methyl red | purplish pink | greenish yellow | pH 3.8 to 5.8 |
+| eriochrome black T, its first change | purplish pink | blue | pH 6.3 to 8.3 |
+| eriochrome black T, its second change | blue | yellowish pink | pH 11.4 to 13.4 |
+| bromothymol blue | yellow | blue | pH 6.5 to 8.5 |
+| phenolphthalein | colourless | purple | pH 8.5 to 10.5 |
+
+### Metals' willingness
+
+Stage 1173's metal chart is not a willingness series. Its rows are the metal ions in the order of `forms_ph`, the pH at
+which each one's hydroxide comes down (iron(III) at 2.06 first, aluminium, copper, zinc, ..., magnesium at 9.56,
+calcium at 12.7). That order is not the order in which the metals go into water (it puts copper before zinc and
+magnesium near the end). `data/electrodes.json` holds half-reactions and their kinetics, but no standard potentials.
+So the table takes its order from the engine's own free energies:
+
+- **Rows:** each solid element of the tables that has thermo and a bare cation in water with thermo (the formula's
+  symbol, `+n`): magnesium, aluminium, zinc, iron, lead, copper, silver. This covers every metal of 1173's chart that
+  the tables hold as a solid (tested).
+- **Goes into water as:** of its ions, the one with the least standard potential (Fe2+ over Fe3+), and the electrons it
+  gives up ("Mg2+, giving up 2 electrons"). A column of words, the model's own.
+- **Standard potential:** M^n+ + n/2 H2 → M + n H+, ΔG° at 25 °C from the tables' hf and s0, over −nF
+  (`reftab::standard_potential`). It stands on the ion's, the metal's and H2's sourced thermo (NBS; CODATA). H+'s
+  nought is a convention: named, not cited.
+- **Order:** by that potential, the least (most willing) first.
+
+| metal | goes into water as | E° here | E° measured (Bard, Parsons, Jordan 1985) |
+|---|---|---|---|
+| magnesium | Mg2+, 2 electrons | −2.36 V | −2.37 |
+| aluminium | Al3+, 3 electrons | −1.68 V | −1.66 |
+| zinc | Zn2+, 2 electrons | −0.76 V | −0.762 |
+| iron | Fe2+, 2 electrons | −0.41 V | −0.447 |
+| lead | Pb2+, 2 electrons | −0.13 V | −0.126 |
+| copper | Cu2+, 2 electrons | 0.34 V | 0.342 |
+| silver | Ag+, 1 electron | 0.80 V | 0.800 |
+
+The test holds each potential within 0.05 V of the measured value, a band set before the numbers were seen. Iron's is
+the farthest (0.037 V), from the NBS's Fe2+ row. The order is 63a's Mg > Zn > Fe > Cu, with aluminium, lead and silver
+in their places.
 
 ## A bench's tools
 
@@ -109,6 +162,9 @@ named as a vessel (by key, and by an item's label text), and a row that is no su
   the data gives them, so their solubility stood on paths no entry names, and was left off, on the compendium's pages too.
   `dissolving_paths` now names the rows and the heats (`dissolves/molality/#`, `dissolves/kj`, `dissolves/cp` where it
   has an entry): those salts' solubility (and solubility product) now shows on their pages and in the table.
+  **A change players will see** (Puzzle's line): the 45 salts the data gives by a measured solubility curve
+  (`dissolves/molality` in `data/species.json`) now show their solubility and solubility product on their compendium
+  pages, where before those facts were missing.
 - **The model's solubility missed salts between 10 and 16 mol/kg.** `calc::solubility_of` searched from 1e-10 mol/kg by
   tenfolds; from 10 it went to 100, past the activity model's range, where the affinity turns back, and returned none
   (caesium chloride at 20 °C, sal ammoniac and saltpetre at 60 °C). The last step is now to 16 itself
@@ -125,7 +181,7 @@ None moves: nothing the lab steps, saves or digests reads the tables, and `calcu
 same way (no bench of the data says any). The compendium page's helpers moved into its header with their code the
 same. The two behaviours found on the way (a measured salt's solubility shown on its page; the search to 16 mol/kg)
 change only what the compendium's pages and these tables show: no session, experiment or play opens such a page, and
-the lab's steps never call the search. Run: `test_reference_tables.cpp` (7 cases), `test_compendium_pages.cpp`,
+the lab's steps never call the search. Run: `test_reference_tables.cpp` (8 cases), `test_compendium_pages.cpp`,
 `test_calculator.cpp`, `test_schema.cpp`, `test_predict.cpp`'s tools case and ctest `chem_tool_reference` on the
 runners; the branch's commit gate.
 
@@ -133,17 +189,20 @@ runners; the branch's commit gate.
 
 - `reference tables: densities, each solid's and liquid's own sourced number to its own places, salt water the bench's own (Stage 1433)`
 - `reference tables: how much of each salt water takes at 0, 20, 60 and 100 C, the model's own; Stage 58's copper sulfate is one row (Stage 1433)`
-- `reference tables: the dyes' colours and the metals' willingness are declared, waiting for their charts (Stage 1433)`
+- `reference tables: the dyes' colours, each indicator's in acid and in base and the pH it changes over, from the acid chart (Stage 1433)`
+- `reference tables: the metals' willingness, most willing first, each with the electrons it gives up and its standard potential, the engine's own (Stage 1433)`
 - `reference tables: a bench's tools give each table, all its rows or those it names; in a puzzle only those given (Stage 1433)`
 - `reference tables: RT1 holds on every table, whole and as each bench of the data gives it (Stage 1433)`
 - `reference tables: RT1 fires on an unsourced row, a row the bench did not name, a row naming a vessel and a row that is no substance (Stage 1433)`
+  (and a colour that says not how the model made it)
 - `reference tables: a table printed, its heading, its rows and their sources (Stage 1433)`
-- ctest `chem_tool_reference`: the densities whole and as a bench gives them, the solubility, a declared table, a table
-  the bench does not give and one that is none.
+- ctest `chem_tool_reference`: the densities whole and as a bench gives them, the solubility, the metals (magnesium
+  first) and the dyes, a table the bench does not give and one that is none.
 
 ## Left out
 
 - The screen (RT-B): the notebook's reference pages, their hover cards and the puzzle card's "given: a table of
   densities"; Screen pre-checks a mock-up first.
-- The dyes' and metals' rows (above).
+- The dyes' colours as swatches (RT-B: the screen renders them as the bench does); here they are names.
+- The metals' chart (1173) itself is unchanged: its order is the hydroxides' pH, which this table does not use.
 - Puzzles naming their tables (the design's stage 3, Puzzle's).
