@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1411; the periodic table, the compendium's row d2)
+
+- **The compendium has a periodic table** (GAME_SPEC §13.33; `docs/roadmap/COMPENDIUM.md` row d2, the user's six answers
+  of q1211; Screen's review of its mock-up): a switch, "substances · periodic table", turns the notebook's compendium
+  from its list to the table and back, the one fading into the other.
+  - **118 slots**, the standard eighteen columns with the lanthanides and actinides in two rows below (group 3's place in
+    periods 6 and 7 a dim "57–71" and "89–103"). A hidden slot is "?" and its outline, nothing of its element (PT1, a new
+    invariant).
+  - **A slot opens on a look**: a card of a substance whose formula has the element, the element's own card or its page
+    (Stage 1277's memory, kept with progress as it was: old files load, every slot hidden). It shows the element's
+    number, symbol and name, only where its number has its source (Stage 1295's rule); it fades open, with a "new" dot
+    until the pointer or the keys' focus rests on it.
+  - **A rest** on an open slot opens its element's card; **a press or Enter** its page, and back comes to the table. In
+    the element tree each slot is `ptable:<z>`, one stop of Tab, the arrows slot to slot; a hidden one is told as "hidden
+    element".
+  - The reference's "elements" page no longer clears the elements' "new" (1277's stand-in for this table).
+  - **No record moves**: nothing on a bench changes, and no walk opens the table.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

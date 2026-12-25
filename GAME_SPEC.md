@@ -10739,7 +10739,7 @@ page (row d), and a list of all would tell what the player has not met.
   player handles (held, carried, poured from or into, or picked out), as the readout would tell it (a wall, or a
   dissolved trace under 0.05 mg, is not), or when its name is on a card the player reads (a card opened, by rest or
   press; and the names the card shows). An element is looked at when a card of a substance whose formula has it opens, or
-  the element's own; looked at, it is new until the elements' page is seen (row d2's). Both are kept with progress
+  the element's own; looked at, it is new until its slot in the periodic table is seen (§13.33, Stage 1411). Both are kept with progress
   (§13.1's Progress, `chem-progress/1`). A substance not met is in no row and no count; a name of it in a lesson still
   opens its card.
 - **The page** (`Ui::compendium_rows`, `ui_compendium.cpp`): its title "Compendium: substances you have met (N)"; a search
@@ -10802,13 +10802,48 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   this stage's base.
 - **An element's page** (`lab::page::element_page`): its name and symbol, its tile, its atomic number and standard atomic
   weight (`data/elements.json`, IUPAC and CIAAW), and the substances met whose formula has it, each a name with its "›"
-  to its page. Its shells and configuration, and the periodic table, are row d2's.
+  to its page. Its shells and configuration are row d2's; the periodic table is §13.33's.
 - **Scrolled** by the wheel, a drag and the arrows, 40 px a notch, eased over `FOCUS_FADE_S` from where it is (SM1); a
   part out of the view fades over 14 px. `Ui::locate` finds a part only wholly in the view: `page:<species>` or
   `page:element:<symbol>` (the page), `page:back`, `page:label:<l>`, `page:source:<fact>`, `page:cite:<fact>` (its open
   box), `page:calc:<grams|moles|molarity|volume|stock|wanted|made>`, `page:calc:note:<...>`, `page:goto:<species>`,
   `page:reactions`. In the element tree its parts are the group `page`, one stop of Tab, the arrows between them,
   scrolling it at its edge; a card's "open the page" is in the names' group, Enter on it opens the page.
+
+### 13.33 The periodic table
+
+The compendium's other view: the periodic table, every slot hidden until its element is looked at (Stage 1411,
+`docs/TDD_1411_PERIODIC_TABLE.md`; `docs/roadmap/COMPENDIUM.md` row d2; the user, 2026-12-24: "another view of the atom
+pages ... unlockable like in games where there are hidden slots", and the six answers of q1211; Screen's review of its
+mock-up). It goes with the notebook, as the list and the pages do (§13.27, §13.28).
+
+- **The switch** over the list's place, "substances · periodic table" (`compendium:view:substances`,
+  `compendium:view:table`), at the right of the list's search field, its chosen half drawn as a chosen filter chip is.
+  Turned, the view going fades out as the other fades in over `FOCUS_FADE_S`, from where it is (SM1); the names of the
+  one going are no names of the screen. No list of elements exists (§13.27's "elements" chip filters substances), so
+  the switch has two halves. A page opened from the table goes back to it.
+- **The slots** (`lab::ptable`, `lab/periodic_table.hpp`; `ui_ptable.cpp`): all 118 by atomic number in the standard
+  eighteen columns, the lanthanides and actinides in two rows below them, named at their left, and group 3's place in
+  periods 6 and 7 a dim "57–71" and "89–103", numbers only. A hidden slot is "?" and its outline, nothing of its element
+  (PT1). An open slot shows its atomic number, symbol and name (`data/elements.json`) in one tile colour, and only where
+  its atomic number has its source (§13.28's rule, `lab::page::sourced`; the name is the same table's, IUPAC's); an
+  element the file has not stays hidden. The view's title "Compendium: periodic table", "N of 118 found", and its foot
+  says what the marks mean.
+- **Opened by a look** (q1211, 2): a slot opens when its element is looked at (§13.27: a card of a substance whose
+  formula has it, the element's own card, its page), kept with progress as `looked`. The first time it is drawn new it
+  fades from its "?" to its element over `ptable::OPEN_FADE_S` (0.5 s); one seen before is open at once.
+- **New until seen** (q1211, 3): a slot looked at has a "new" dot (`looked_new`) until the pointer, or the keys' focus,
+  rests on it `REST_S`, or its page is opened from it (`compendium::Memory::seen`); the dot then fades out over
+  `FOCUS_FADE_S`. No sound. The reference's "elements" page (periods 1 to 4, the tables' elements) sees no slot.
+- **Pressed**: a rest on an open slot opens its element's card (§13.26: the slot a name of the screen, its card beside
+  the notebook); a press, or Enter, opens its page (`page:element:<symbol>`, §13.28) and sees it. A hidden slot does
+  nothing.
+- **Accessible**: each slot is an element of the tree, `ptable:<z>`, the group `periodic table`, one stop of Tab, the
+  arrows slot to slot by the grid's rule; an open one's label its name and its value "Cu, atomic number 29, standard
+  atomic weight 63.546; new; press for its page", a hidden one's "hidden element" and "not found yet: ...", never its
+  element. Group 3's two places are regions, `ptable:lanthanides` and `ptable:actinides`, "lanthanides, 57 to 71: the
+  rows below". The switch's halves are buttons, On when chosen. `Ui::locate` finds each while the table is shown;
+  `Ui::compendium_view` and `Ui::periodic_table` tell the view and every slot as drawn (its share and its dot's).
 
 ## 14. C API and hosts
 
@@ -11171,6 +11206,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | NC1 | A name's card never comes or goes in one frame (Stage 1254; §13.26; `lab::cards::check_NC1`, `lab/name_cards.hpp`; SM1 on the screen's cards): its share shown, frame by frame, is within 0 and 1 and moves by no more than a frame's part of `FOCUS_FADE_S` (and a hundredth), from nothing before its first frame; held by the person-paced tests `name cards: at a person's pace, ...` over a card opened, travelled to, left and nested. **Self-test:** fires on a card come at once, one gone at once and a share past 1 (`name cards: NC1 holds a fade and fires on ...`) | 1/100 of the share | 1254 |
 | LB1 | A label is its rule's (Stage 1277; §13.27; `lab::compendium::check_LB1`, `lab/compendium.hpp`): every label a compendium row shows is one `data/labels.json` states, each in the rules' order, and every label the rules give the substance is shown, none missing; the gate reads the formula's rules (ion, element, oxide, hydrate) again from `data/species.json` and holds every substance of a puzzle's or an experiment's bench to a label, but a listed few. **Self-test:** fires on a label no rule gives and on a rule's label missing (`compendium: LB1 fires on ...`) | exact | 1277 |
 | PG1 | Every fact on a page has its source (Stage 1295; §13.28; `lab::page::check_PG1`, `lab/compendium_page.hpp`): each fact a compendium page shows stands on values of the data, and each of those has an entry of `data/sources.json` that is a claim (measured, calibrated or estimated) and names its source, every work it cites in `data/references.json` (an entry not yet migrated: its own words); a fact any of whose values lacks one is left off; held over every species' and every element's page. **Self-test:** fires on a value with no entry, a design's, an entry citing no work, a work not in the registry, an unmigrated entry with no words, and a fact on no value (`pages: PG1 fires on ...`) | exact | 1295 |
+| PT1 | A hidden slot of the periodic table shows nothing of its element (Stage 1411; §13.33; `lab::ptable::check_PT1`, `lab/periodic_table.hpp`): no word drawn in a hidden slot's rectangle, nor its tree's label or value, is its element's symbol, name or standard atomic weight (any element `data/elements.json` has of its number); held on the screen with every element of the file looked at but four, each slot's drawn text and tree words. **Self-test:** fires on a hidden slot told by its name, its symbol drawn and its weight drawn (`periodic table: PT1 holds ... and fires on ...`) | exact | 1411 |
 
 Full-model additions (§6): mechanical equilibrium at rest, booked work equals `∫P dV`.
 

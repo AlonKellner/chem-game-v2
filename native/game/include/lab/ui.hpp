@@ -441,7 +441,7 @@ public:
 	// `chem-progress/1` document {"format", "done": [ids]}; the host keeps it between runs and gives it back. The
 	// list marks each done, and the next in the catalogue's order. set_progress refuses a document that is not one.
 	// (Stage 1277, GAME_SPEC §13.27) it keeps, too, the substances met ("met": species ids) and the elements looked at
-	// ("looked": symbols; "looked_new": those not yet seen in the elements' table), each written only once it has one, so
+	// ("looked": symbols; "looked_new": those whose slot in the periodic table is not yet seen, Stage 1411), each written only once it has one, so
 	// a file without them (an older one) reads as nothing met yet.
 	std::string progress() const;
 	bool set_progress(std::string_view progress_json, std::string &why);
