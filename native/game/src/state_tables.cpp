@@ -1672,6 +1672,10 @@ Record<Lab::Impl> make_bench_record() {
 		}).since(404));
 	f.back().absent([](M &m) { m.last_watch = M::LastWatch{}; });
 	f.push_back(ref<M>("air", LAB(air)).always().req());
+	// (Stage 1280, GAME_SPEC §13.25) the vent: the cell outside the building and the edge that carries the room's air
+	// to it. Both are the world's own and saved with its cells and edges; these say which they are
+	f.push_back(ref<M>("outdoors", LAB(outdoors)).since(1280));
+	f.push_back(ref<M>("vent", LAB(vent)).since(1280));
 	f.push_back(ref<M>("room", LAB(room)).always().req());
 	f.push_back(custom<M>(
 		"room_pa", { "world.room_pressure" }, schema::STRING, [](const M &m) { return m.world().room_pressure() != P_ATMOSPHERE; },
