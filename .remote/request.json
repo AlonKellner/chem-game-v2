@@ -1,0 +1,15 @@
+{
+ "branch": "stage-1346",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "native/build-core/lab_tests -tc=\"*grain of a flat flame*\" 2>&1 | grep -E \"MESSAGE|ERROR|test cases\"; native/build-core/lab_tests -sf=\"*test_flame.cpp\" 2>&1 | grep -E \"grain|ERROR|FAILED|test cases\"",
+ "kind": "cmd",
+ "made": 1798207200,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "native/build-core/lab_tests -tc=\"*grain of a flat flame*\" 2>&1 | grep -E \"MESSAGE|ERROR|test cases\"; native/build-core/l",
+ "worktree": "pass-grain"
+}
