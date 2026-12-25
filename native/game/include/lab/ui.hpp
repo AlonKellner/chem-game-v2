@@ -409,6 +409,18 @@ public:
 		int level = 0;
 	};
 	std::vector<NameCardView> name_cards() const;
+	// (Stage 1367, GAME_SPEC §13.24 Reaction signs) the reaction signs' badges now, lit or fading: its name
+	// ("sign:<vessel>:<n>", n its slot in its vessel's row), its vessel, its equation as written, its badge on the screen
+	// (its box: a press there is the sign's), the share of it shown (0 to 1: signs::FADE_S as its process starts and stops,
+	// HAND_FADE_S as its vessel is carried), whether its process runs, and whether it takes the pointer now. Its panel is a
+	// name card of that name (name_cards)
+	struct SignView {
+		std::string name, vessel, equation;
+		float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
+		float share = 0.0f;
+		bool running = false, takes = false;
+	};
+	std::vector<SignView> signs() const;
 	bool press(std::string_view name, bool menu = false);
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene

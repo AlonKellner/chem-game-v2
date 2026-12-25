@@ -104,6 +104,10 @@ bool control_of(std::string_view name, std::string_view id) {
 	if (colon == std::string_view::npos || starts(name, "item:") || starts(name, "square:") || id.empty()) {
 		return false;
 	}
+	if (starts(name, "sign:")) { // (Stage 1367) a vessel's reaction sign, "sign:<vessel>:<n>": after its own controls
+		const std::string_view rest = name.substr(5);
+		return rest.substr(0, rest.rfind(':')) == id;
+	}
 	std::string_view rest = name.substr(colon + 1);
 	rest = rest.substr(0, rest.find('@'));
 	while (!rest.empty()) {
@@ -329,6 +333,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	}
 	if (layer_of(name) != LabLayer) {
 		return layer_of(name) == ReplayLayer ? "replay" : layer_of(name) == SideLayer ? "side by side" : "question";
+	}
+	if (starts(name, "sign:")) {
+		return "bench"; // (Stage 1367, §13.24) a vessel's reaction sign: Tab comes to it after its vessel's controls
 	}
 	if (starts(name, "name:") || starts(name, "element:") || starts(name, "card:")) {
 		return "names"; // (Stage 1254, §13.26) the names on the screen, one stop of Tab, the arrows between them
@@ -619,6 +626,13 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		if (cards::Content content; (starts(name, "name:") || starts(name, "element:")) && cards::content_of(name, table_of(view.table), content)) {
 			e.label = content.label; // (Stage 1254, §13.26) a name, told with its card's facts; pinned, on
+			e.value = content.said;
+			for (const NameCard &c : name_cards) {
+				e.state |= c.open && c.pinned && c.name == name ? a11y::On : 0u;
+			}
+		}
+		if (cards::Content content; starts(name, "sign:") && card_content(name, content)) {
+			e.label = content.label; // (Stage 1367, §13.24) a sign: its equation as written (hidden products not named), its heat
 			e.value = content.said;
 			for (const NameCard &c : name_cards) {
 				e.state |= c.open && c.pinned && c.name == name ? a11y::On : 0u;

@@ -33,6 +33,7 @@
 
 #include "lab/calculator.hpp"
 #include "lab/compendium.hpp"
+#include "lab/sign_cards.hpp"
 #include "lab/planner.hpp"
 #include "lab/search.hpp"
 #include "lab/about.hpp"
@@ -965,6 +966,7 @@ struct Ui::Impl {
 		float from = 0.0f; // its share when it last turned, at `since`
 		double since = 0.0;
 		Drawer drawer = Drawer::None; // the panel its word is in (level 0)
+		bool entered = false; // (Stage 1367) a sign's: the pointer has been in its badge, its panel or the gap since it opened
 		float share(double now) const { return cards::share(from, open, since, now); }
 	};
 	std::vector<NameCard> name_cards;
@@ -995,6 +997,38 @@ struct Ui::Impl {
 	bool name_card_at(float x, float y, std::string &name) const; // a point of the screen on a card: its name, or a name in it
 	void open_card(const NameSpot &word);
 	void paint_name_cards();
+	// what a card says: a name's or an element's (cards::content_of), or (Stage 1367) a reaction sign's panel
+	bool card_content(std::string_view name, cards::Content &out) const;
+	// ---- (Stage 1367, GAME_SPEC §13.24) reaction signs (ui_signs.cpp): each running net process of a vessel on the bench a
+	// badge beside its top-right corner, in the screen's pixels at every zoom, a row of SHOWN_MOST and a "+n"; faded in and
+	// out over signs::FADE_S as it starts or stops running, over HAND_FADE_S as its vessel is carried or leaves the view.
+	// Its slot is kept while it is lit or fading: a badge never moves along its row. Its panel is a card (level 0)
+	struct SignBadge {
+		std::string name, vessel, key; // name "sign:<vessel>:<slot>"; key signs::key_of
+		int slot = 0;
+		ReactionSign sign; // as last made (a sign stopped keeps its last words while it fades)
+		bool lit = false; // running now
+		bool up = false; // its vessel on the bench, not carried, in the view, its badge under no panel
+		float lit_share = 0.0f, hand_share = 0.0f;
+		Rect box, vessel_at; // its badge and its vessel, on the screen
+		float share() const { return lit_share * hand_share; }
+		bool takes() const { return lit && up && slot < signs::SHOWN_MOST && share() > 0.0f; } // the pointer's and the tree's
+	};
+	struct SignMore { // a vessel's "+n": its signs lit past the row's
+		std::string vessel;
+		int n = 0;
+		Rect box;
+		float share = 0.0f;
+	};
+	std::vector<SignBadge> sign_badges;
+	std::vector<SignMore> sign_more;
+	double signs_at = -1.0; // the screen's clock as they were last followed (under nought: never)
+	const Lab *signs_of = nullptr; // the lab they were followed for
+	void follow_signs(); // with each frame: each vessel's signs to its badges, their places and their fades
+	void paint_signs();
+	const SignBadge *sign_badge(std::string_view name) const; // a badge by its name; none
+	bool signs_moving() const; // a badge fading: the screen's clock wanted each frame
+	Rect sign_card_place(const SignBadge &b, float w, float h) const; // its panel: over its badge, else beside its row, else under; never over its vessel
 	// ---- (Stage 1277, §13.27) the compendium: what the player has met, kept with progress, and the reference's list of it
 	compendium::Memory memory;
 	uint64_t memory_stamp = 0; // moved whenever the memory, the search or a filter changes (the list's rows are kept by it)
