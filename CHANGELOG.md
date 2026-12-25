@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1295; a substance's page and an element's page)
+
+- `docs/TDD_1295_COMPENDIUM_PAGES.md`, GAME_SPEC 0.1251.4: §13.28, §18 PG1 (the compendium's row d,
+  `docs/roadmap/COMPENDIUM.md`). No record moves.
+- A substance's page, in the compendium's place in the notebook: opened from a name's card ("open the page ›"), a list
+  row's "›", or a substance met on an element's page; "‹ back" or Esc to the page before, then the list where it was. Its
+  names, formula, phase and labels (chips that filter the list), its elements by name, the formula large where its
+  structure will go; its properties, each with its source's marker (a box with the cited works' short forms): molar
+  mass, density, enthalpy of formation, entropy, heat capacity, heat conduction, a gas's viscosity, and how it dissolves
+  by the model (its solubility at 25 °C and solubility product). A fact whose source is missing is left off.
+- Its calculators: grams and moles, making a solution (warned past the model's solubility), dilution; each writes its
+  result to the notebook. "Reactions you have seen" is a titled hook until the reaction signs land.
+- An element's page: name, symbol, atomic number and standard atomic weight with their sources, and the substances met
+  with it, each opening its page.
+- `data/references.json` is read beside the catalogue, as `data/sources.json`; a source entry keeps its `refs`. The
+  calculator finds a solid's way into water and its solubility, a sparing salt's too.
+
 ## Unreleased (2026-12-24, Stage 1277; the compendium's list)
 
 - `docs/TDD_1277_COMPENDIUM_LIST.md`, GAME_SPEC 0.1251.3: §13.27, §18 LB1, the progress format's new fields (the
