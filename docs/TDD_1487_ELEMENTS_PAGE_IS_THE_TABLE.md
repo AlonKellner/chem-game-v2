@@ -135,3 +135,7 @@ No GUT test of the Godot host names the page (`engines/godot/tests`: none), nor 
 flags: `test_elements_page.cpp`, `test_calculator.cpp`, `test_compendium.cpp`, `test_periodic_table.cpp`, `ui_aids.cpp`,
 `ui_notebook.cpp`, `ui_ptable.cpp`). Not yet run: `make lab-tests` was refused by the slots (8.9 min here, past 300 s),
 and no runner was started. Owed before the ask: the files listed under "Tests that change", in one remote run.
+
+## Screen's review (2026-12-25)
+
+**Retire the compendium's switch to the periodic table.** Each tab is then one view, with no second route to the same state, and 1411's tests reach the table through the tab. Nothing is renamed. The build follows: drop the switch's "periodic table" choice, and move 1411's tests to the tab.
