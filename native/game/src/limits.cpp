@@ -34,7 +34,63 @@ bool flag(const json &j, const char *key, bool &out, std::string &why) {
 	return true;
 }
 
+// (Stage 1402) "secret": true, or a rule (what it covers and keeps), or a list of rules
+bool secret_rule(const json &v, Limits::SecretRule &r, std::string &why) {
+	if (!v.is_object()) {
+		why = "a file's limits: \"secret\" is true or false, a rule of \"items\" and \"hides\", or a list of rules";
+		return false;
+	}
+	for (const auto &[key, list] : v.items()) {
+		if ((key != "items" && key != "hides") || !list.is_array()) {
+			why = "a file's limits: a secret rule has \"items\" and \"hides\", each a list";
+			return false;
+		}
+		for (const json &w : list) {
+			if (!w.is_string() || (key == "hides" && Limits::secret_words().count(w.get<std::string>()) == 0)) {
+				why = "a file's limits: a secret rule's " + key + " names " + w.dump() + (key == "hides" ? ": not contents, mass, volume, ph, pressure or conductivity" : ": not an item's id");
+				return false;
+			}
+			if (key == "items") {
+				r.items.push_back(w.get<std::string>());
+			} else {
+				r.hides.insert(w.get<std::string>());
+			}
+		}
+	}
+	return true;
+}
+
+bool secret_of(const json &j, Limits &l, std::string &why) {
+	if (!j.contains("secret")) {
+		return true;
+	}
+	const json &v = j.at("secret");
+	if (v.is_boolean()) {
+		l.secret = v.get<bool>();
+		return true;
+	}
+	l.secret = true;
+	for (const json &one : v.is_array() ? v : json::array({ v })) {
+		Limits::SecretRule r;
+		if (!secret_rule(one, r, why)) {
+			return false;
+		}
+		l.secret_rules.push_back(std::move(r));
+	}
+	return true;
+}
+
 } // namespace
+
+const std::set<std::string> &Limits::secret_words() {
+	static const std::set<std::string> words{ "contents", "mass", "volume", "ph", "pressure", "conductivity" };
+	return words;
+}
+
+const std::set<std::string> &Limits::secret_default() {
+	static const std::set<std::string> hidden{ "contents", "mass", "ph", "pressure", "conductivity" }; // (Stage 1170, 1362)
+	return hidden;
+}
 
 bool limits_from(const json &j, Limits &out, std::string &why) {
 	Limits l;
@@ -43,7 +99,7 @@ bool limits_from(const json &j, Limits &out, std::string &why) {
 		return false;
 	}
 	bool report_never = false;
-	if (!flag(j, "debug", l.debug, why) || !flag(j, "secret", l.secret, why) || !word(j, "readings", "truth", "instruments", l.instruments, why) ||
+	if (!flag(j, "debug", l.debug, why) || !secret_of(j, l, why) || !word(j, "readings", "truth", "instruments", l.instruments, why) ||
 			!flag(j, "card_values", l.card_values, why) || !word(j, "sensing", "truth", "instruments", l.sensing, why) ||
 			!word(j, "report_truth", "after_check", "never", report_never, why)) {
 		return false;
@@ -99,8 +155,21 @@ json limits_json(const Limits &l) {
 	if (!l.debug) {
 		j["debug"] = false;
 	}
-	if (l.secret) {
+	if (l.secret && l.secret_rules.empty()) {
 		j["secret"] = true; // (Stage 1170)
+	} else if (l.secret) {
+		json rules = json::array(); // (Stage 1402)
+		for (const Limits::SecretRule &r : l.secret_rules) {
+			json o = json::object();
+			if (!r.items.empty()) {
+				o["items"] = r.items;
+			}
+			if (!r.hides.empty()) {
+				o["hides"] = r.hides;
+			}
+			rules.push_back(o);
+		}
+		j["secret"] = rules.size() == 1 ? rules[0] : rules;
 	}
 	if (l.instruments) {
 		j["readings"] = "instruments";
@@ -135,6 +204,13 @@ Limits strictest(const Limits &a, const Limits &b) {
 	l.debug = a.debug && b.debug;
 	l.instruments = a.instruments || b.instruments;
 	l.secret = a.secret || b.secret; // (Stage 1170)
+	// (Stage 1402) the stricter: every rule of either (a secret with no rules of its own, one of all)
+	for (const Limits *one : { &a, &b }) {
+		if (one->secret) {
+			const std::vector<Limits::SecretRule> its = one->secret_rules.empty() ? std::vector<Limits::SecretRule>{ Limits::SecretRule{} } : one->secret_rules;
+			l.secret_rules.insert(l.secret_rules.end(), its.begin(), its.end());
+		}
+	}
 	l.withheld = a.withheld;
 	l.withheld.insert(b.withheld.begin(), b.withheld.end());
 	l.card_values = a.card_values && b.card_values;
