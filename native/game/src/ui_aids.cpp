@@ -299,7 +299,7 @@ auto Ui::Impl::paint_calculator() -> void {
 }
 
 auto Ui::Impl::paint_reference() -> void {
-	static const char *const NAMES[] = { "elements", "species", "reactions", "solubility" };
+	static const char *const NAMES[] = { "elements", "compendium", "reactions", "solubility" };
 	for (int k = 0; k < 4; ++k) {
 		button(notebook_rect(std::string("ref:") + PAGES[k]), NAMES[k], reference_page == k, 13);
 	}
@@ -329,26 +329,7 @@ auto Ui::Impl::paint_reference() -> void {
 			text(x0, y, std::string(table.element(e).symbol) + text_of("  %.3f g/mol", static_cast<double>(table.element(e).mass_ug_per_mol) * 1e-6), INK, 14);
 		}
 	} else if (reference_page == 1) {
-		float y = y0 + 20;
-		text(x0, y, "formula", DIM, 13);
-		text(x0 + 170, y, "phase", DIM, 13);
-		text(x0 + 220, y, "M g/mol", DIM, 13);
-		text(x0 + 300, y, "Hf kJ/mol", DIM, 13);
-		text(x0 + 385, y, "S J/mol K", DIM, 13);
-		text(x0 + 455, y, "Cp", DIM, 13);
-		static const char *const PHASES[] = { "s", "l", "g", "aq" };
-		for (int s = 0; s < table.species_count(); ++s) {
-			const chem::SpeciesDef &d = table.species(chem::SpeciesId{ s });
-			y += 21;
-			text(x0, y, chem::written(d.formula) + (d.wall ? " (wall)" : ""), INK, 13);
-			text(x0 + 170, y, PHASES[static_cast<int>(d.phase) & 3], DIM, 13);
-			text(x0 + 220, y, text_of("%.2f", static_cast<double>(table.molar_mass_ug(chem::SpeciesId{ s })) * 1e-6), INK, 13);
-			if (d.has_thermo) {
-				text(x0 + 300, y, text_of("%.2f", d.hf / 1000.0), INK, 13);
-				text(x0 + 385, y, text_of("%.2f", d.s0), INK, 13);
-				text(x0 + 455, y, text_of("%.1f", d.cp), INK, 13);
-			}
-		}
+		paint_compendium(); // (Stage 1277, §13.27) the substances met, in place of the species' table (their properties: row d's page)
 	} else if (reference_page == 2) {
 		float y = y0;
 		for (const chem::Reaction &r : lab_reactions()) {

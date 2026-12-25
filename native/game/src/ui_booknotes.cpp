@@ -272,8 +272,8 @@ auto Ui::Impl::booknotes_hover(float x, float y) -> void {
 		}
 		const float hx = std::min(open.x, tab.x), hy = std::min(open.y, tab.y);
 		const Rect between{ hx, hy, std::max(open.x + open.w, tab.x + tab.w) - hx, std::max(open.y + open.h, tab.y + tab.h) - hy };
-		if (!reach.has(x, y) && !between.has(x, y)) {
-			side.hover = Drawer::None;
+		if (!reach.has(x, y) && !between.has(x, y) && !name_holds(side.hover, x, y)) {
+			side.hover = Drawer::None; // (Stage 1254: kept while a card of a name in it holds the pointer, or is pinned)
 		}
 	}
 }
