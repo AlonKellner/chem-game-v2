@@ -1,0 +1,208 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 28 (Stage 1353; PUZZLE_WALKTHROUGHS.md, iteration 3): both of them, solid and alone. 22 g of saltpetre and 10 g of table salt in one powder; 40 g of water; a burner; an ice bath; a pinch of saltpetre; two funnels with paper over two flasks: hot water holds all of both; cold, the saltpetre leaves on a seed and the salt stays; boiled down to 10 g, the water keeps the saltpetre left and gives the salt back.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "powder",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				3,
+				23
+			],
+			"label": "white powder: two salts",
+			"contents": {
+				"potassium_nitrate": {
+					"g": 22,
+					"particles": 100000
+				},
+				"sodium_chloride": {
+					"g": 10,
+					"particles": 100000
+				}
+			}
+		},
+		{
+			"id": "cup",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				7,
+				22
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 40
+				}
+			}
+		},
+		{
+			"id": "bath",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 1000,
+			"wall": "glass",
+			"wall_g": 230,
+			"at": [
+				14,
+				20
+			],
+			"celsius": 0,
+			"label": "ice bath",
+			"contents": {
+				"ice": {
+					"g": 300,
+					"particles": 6000
+				},
+				"water": {
+					"g": 100
+				}
+			}
+		},
+		{
+			"id": "saltpetre_grain",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				24,
+				23
+			],
+			"label": "a pinch of saltpetre",
+			"contents": {
+				"potassium_nitrate": {
+					"g": 0.1,
+					"particles": 1000
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				29,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				31,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "funnel_2",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				35,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask_2",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				37,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				46,
+				22
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "saltpetre",
+			"name": "8 g of saltpetre, with no salt",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "potassium_nitrate",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 8
+				},
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.1
+				}
+			]
+		},
+		{
+			"id": "salt",
+			"name": "5 g of table salt, with no saltpetre",
+			"slot": 2,
+			"item": "funnel_2",
+			"terms": [
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 5
+				},
+				{
+					"quantity": {
+						"what": "potassium_nitrate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.1
+				}
+			]
+		}
+	]
+}
