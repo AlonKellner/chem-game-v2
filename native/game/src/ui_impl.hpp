@@ -933,7 +933,7 @@ struct Ui::Impl {
 		Drawer pinned = Drawer::None; // the panel a press keeps open, while the pointer opens none on its side
 	};
 	Side left_notes, right_notes;
-	bool menu_chosen = false; // (Stage 779) a choice in the clock's menu opened a panel of its own: the menu shuts as the hand moves on
+	Rect menu_opened{}; // (Stage 779) the panel a choice in the clock's menu opened: the hand moved onto it shuts the menu
 	static bool on_left(Drawer d) { return d == Drawer::Supplies || d == Drawer::Storage; }
 	const Side &side_of(Drawer d) const { return on_left(d) ? left_notes : right_notes; }
 	Side &side_of(Drawer d) { return on_left(d) ? left_notes : right_notes; }

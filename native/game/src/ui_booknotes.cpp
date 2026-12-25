@@ -236,7 +236,7 @@ auto Ui::Impl::under_panel(float x, float y, bool held) const -> bool {
 
 auto Ui::Impl::booknotes_hover(float x, float y) -> void {
 	if (const Drawer d = drawer_in(x); d != Drawer::None) {
-		if (d != Drawer::Circuit && !(d == Drawer::Menu && menu_chosen)) { // (Stage 779: the menu, a choice made, not again)
+		if (d != Drawer::Circuit) {
 			side_of(d).hover = d; // (a point of a panel's own space, as the keys press there: it stays open)
 		}
 		return;

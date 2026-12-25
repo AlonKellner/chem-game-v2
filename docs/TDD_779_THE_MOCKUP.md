@@ -167,12 +167,12 @@ loosened; the fault stays open on the ledger under Screen.
 ## 11. After main merged again (Stages 1028, 1151, 1180, 1191, 1206, 1240 on main)
 
 - **A choice in the clock's menu that opens a panel of its own** (the notices, the notebook, debug) shuts the menu
-  on the hand's next move, wherever the hand goes. The menu is a card that would otherwise lie over what it opened.
-  `lab_tests.text_player.12` (Stage 1151) found the case: the close press on the notices went to the menu's
-  experiments button. The menu does not shut at the click itself, because the release belongs to the choice: the
-  recorder named a click on "notebook" released over the bench a drag (about 30 tutorials, `lab_tests.recorder.1`).
-  The menu does not open again until the hand is back on the pill, or has left the menu's space. The experiments'
-  list belongs to the menu, so choosing it keeps the menu open.
+  when the hand moves onto that panel. The menu's card lies over the notices: `lab_tests.text_player.12` (Stage
+  1151) found the close press on the notices going to the menu's experiments button. The menu does not shut at the
+  click itself, because the release belongs to the choice: the recorder named a click on "notebook" released over the
+  bench a drag (about 30 tutorials, `lab_tests.recorder.1`). It does not shut on just any move either, since a
+  person's next click is often in the menu again (flames' lights, mixtures' speed). The experiments' list belongs to
+  the menu, so choosing it keeps the menu open.
 - **The first view** (`default_view`) fits what is placed between the booknotes' columns, so the storage tab, at the
   bench's height, does not cover the bench's edge.
 - **A hand goes for the part of an item that is seen** where a booknote's tab is named at its middle (`Ui::locate`,

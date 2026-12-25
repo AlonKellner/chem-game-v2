@@ -658,19 +658,17 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	// its space (on a booknote, the screen's: a press there pins its panel)
 	// (Stage 738) the pair's chips over everything: a point on one is theirs, not an open panel's under it (a person's way
 	// to the menu about an element near Supplies crossed its booknote, and the press went to the cabinet)
-	if (m.menu_chosen && !down && !m.down) {
-		// (Stage 779) the clock's menu, a panel of its own chosen there: shut as the hand moves on (not at the click's
-		// release, which is the choice's own), until the hand is back on the clock's pill or
-		// gone from the menu's space
-		if (Impl::booknote_rect(Impl::Drawer::Menu).has(x, y)) {
-			m.menu_chosen = false; // (on the pill again: as before)
-		} else {
-			if (m.right_notes.pinned != Impl::Drawer::Menu && m.right_notes.hover == Impl::Drawer::Menu) {
+	if (m.menu_opened.w > 0.0f && !down && !m.down) {
+		// (Stage 779) the clock's menu, a panel of its own chosen there: where that panel lies under the menu's card, the
+		// hand moved onto it shuts the menu (the panel is what it went for; not at the click's release, the choice's own).
+		// Back on the pill, or the menu shut, as before
+		if (Impl::booknote_rect(Impl::Drawer::Menu).has(x, y) || m.right_notes.hover != Impl::Drawer::Menu) {
+			m.menu_opened = Rect{};
+		} else if (m.menu_opened.has(x, y)) {
+			if (m.right_notes.pinned != Impl::Drawer::Menu) {
 				m.right_notes.hover = Impl::Drawer::None;
 			}
-			if (Impl::drawer_in(x) != Impl::Drawer::Menu) {
-				m.menu_chosen = false; // (shut, and gone from the menu's space: its space opens it again)
-			}
+			m.menu_opened = Rect{};
 		}
 	}
 	if (!((m.panel || m.hovering_chips()) && m.chip_at(x, y))) {
@@ -796,11 +794,12 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			const bool in_menu = m.drawer_in(x) == Impl::Drawer::Menu && m.right_notes.pinned != Impl::Drawer::Menu;
 			const std::array<bool, 3> was{ m.notices_open, m.notebook_open, m.debug_open }; // (the experiments' list: the menu's own)
 			m.press(x, y);
-			if (in_menu && was != std::array<bool, 3>{ m.notices_open, m.notebook_open, m.debug_open }) {
-				// (Stage 779) a choice in the clock's menu that opens a panel of its own (the notices, the notebook, debug)
-				// shuts the menu once the hand moves on from the click (booknotes_hover's caller), as
-				// a menu's choice does: it would lie over what it opened
-				m.menu_chosen = true;
+			if (in_menu && !was[0] && m.notices_open) {
+				m.menu_opened = NOTICES; // (Stage 779: the one the menu's card lies over; the notebook and debug open apart from it)
+			} else if (in_menu && !was[1] && m.notebook_open) {
+				m.menu_opened = NOTEBOOK;
+			} else if (in_menu && !was[2] && m.debug_open) {
+				m.menu_opened = DEBUG;
 			}
 		} else if (down) {
 			if (m.storage_scrolling) {
