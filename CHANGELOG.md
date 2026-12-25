@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1231; a pour by hand is told)
-
-- `docs/TDD_1231_POUR_TOLD.md`. The element tree and what is said: no behaviour of the lab and no record moves; nothing drawn changes.
-- While a hand pours, its two bars are regions of the tree: what is in each, its liquids' boundaries, the target, the scale.
-- A pour by hand that stops is said once: how much went over, how much is left.
-
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
@@ -97,6 +91,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1299.5 (2026-12-24, Stage 1231; a pour by hand is told)
+
+- `docs/TDD_1231_POUR_TOLD.md`. The element tree and what is said: no behaviour of the lab and no record moves; nothing drawn changes.
+- While a hand pours, its two bars are regions of the tree: what is in each, its liquids' boundaries, the target, the scale.
+- A pour by hand that stops is said once: how much went over, how much is left.
 
 ## 0.1299.4 (2026-12-25, Stage 1285; hints and walk-throughs for puzzles 6, 7, 8 and 10 to 14)
 
