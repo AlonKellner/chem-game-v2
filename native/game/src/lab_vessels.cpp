@@ -658,6 +658,11 @@ auto Lab::Impl::follow_knots() -> std::string {
 			const auto lay = [&](size_t j, double quanta) {
 				(*all)[j] += quanta;
 				(*outs)[j] += outside ? quanta : 0.0;
+				// (Stage 1042) a take of all that lay there leaves nought, not its rounding below it (-2.8e-17 quanta on
+				// a syringe's wall, which a save then refused: what lies is never below nought)
+				for (double *v : { &(*all)[j], &(*outs)[j] }) {
+					*v = *v < 0.0 && *v > -1e-12 ? 0.0 : *v;
+				}
 				at->rows.push_back(walls::SideRow{ j, outside, quanta });
 			};
 			const auto found = x.face_knots.find(d.edge.index);
