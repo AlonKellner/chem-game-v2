@@ -1,0 +1,15 @@
+{
+ "branch": "stage-1293-tip",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "native/build-core/lab_tests -sf=\"*test_salt_glow.cpp\" 2>&1 | grep -E \"MESSAGE|ERROR|values|test cases\"",
+ "kind": "cmd",
+ "made": 1798165063,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "native/build-core/lab_tests -sf=\"*test_salt_glow.cpp\" 2>&1 | grep -E \"MESSAGE|ERROR|values|test cases\"",
+ "worktree": "salt-glow-tip"
+}
