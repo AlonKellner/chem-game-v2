@@ -53,3 +53,25 @@ TEST_CASE("notebook: at a person's pace, opened with a reading recorded, every b
 	INFO(told);
 	CHECK(told.find("\"5 s\"") != std::string::npos);
 }
+
+// (Stage 1462, Playtest on stage-1438: fizz freshly opened, the notebook opened by hand, four "button (no name)" where the
+// log's buttons stand once a reading is recorded) with no reading, they are drawn nowhere and told nowhere
+TEST_CASE("notebook: at a person's pace, opened with no reading recorded, tells no button that is not drawn (Stage 1462)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/fizz.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::HandPlayer p(std::move(ui), lab::TextLimits{}, "test");
+	p.act("move " + middle(p.ui(), "notebook") + " in 0.5");
+	const std::string told = p.act("click");
+	INFO(told);
+	CHECK(told.find("(no name)") == std::string::npos);
+	p.act("wait 0.5");
+	for (const lab::a11y::Element &e : p.ui().elements()) {
+		CAPTURE(e.name);
+		CHECK(e.name.rfind("notebook:log:", 0) != 0);
+		CHECK(e.name != "notebook:unlog");
+		if (e.name.rfind("notebook:", 0) == 0 && e.role == lab::a11y::Role::Button) {
+			CHECK(lab::a11y::named(e));
+		}
+	}
+}
