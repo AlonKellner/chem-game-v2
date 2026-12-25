@@ -1037,6 +1037,15 @@ private:
 	ExcessRest *rest_of(CellId cell);
 	// (Stage 64) each cell's state when project() last found nothing to move: the same state is at rest again, exactly
 	std::vector<ThermalKey> rest_key_;
+	// (Stage 1375, GAME_SPEC §8 "Taken") each open cell as its last solve left it: while it stays within the guide's
+	// floor of that (each species by GUIDE_FLOOR of its matter or GUIDE_QUANTA, none come or gone, GUIDE_KELVIN, its
+	// pressure by GUIDE_FLOOR), the step's own settling takes it and the solve rests
+	struct SolvedAt {
+		bool known = false;
+		SparseCounts amount;
+		double kelvin = 0.0, pressure = 0.0;
+	};
+	std::vector<SolvedAt> solved_at_;
 	// each edge's 1 - exp(-G h / C) as last worked out, and for which G and C (Stage 53: the same again, exactly)
 	std::map<uint64_t, double> carried_;
 	std::vector<uint64_t> carrying_; // (the keys carried in this step: the others dropped as it ends)

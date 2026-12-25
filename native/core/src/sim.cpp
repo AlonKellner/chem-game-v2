@@ -36,6 +36,7 @@ bool Simulation::retable(const SpeciesTable &table, std::vector<Reaction> reacti
 		return false;
 	}
 	rests_.clear(); // (Stage 1053: what was kept was of the other table)
+	solved_at_.clear(); // (Stage 1375: a knob's laws solved again)
 	take_reactions(std::move(reactions));
 	return true;
 }
@@ -3920,6 +3921,29 @@ bool Simulation::project(CellId cell) {
 	}
 	int rounds = 0;
 	bool joined = false;
+	// how far one fast reaction goes from the cell as it is, and which way: the last quantum before its affinity would
+	// change sign (reach), none where it has nothing to go with or stands; no further than `most` quanta
+	const auto reach_of = [&](const Reaction &reaction, bool &forward, int64_t most) -> int64_t {
+		if (feasible_extent(state, reaction.terms(), true) == 0 && feasible_extent(state, reaction.terms(), false) == 0) {
+			return 0; // none of what it would consume, either way
+		}
+		if (stands(table, mixtures(cell), reaction.terms())) {
+			return 0; // (Stage 63) past the activity model's range: among dissolved species alone, it stands
+		}
+		const AffinityProbe probe(table, state, reaction.terms(), thermal(cell), &world_.meta(cell), mixtures(cell));
+		double a = 0.0;
+		if (!probe.at(0.0, a) || a == 0.0 || a != a) {
+			return 0;
+		}
+		forward = a > 0.0;
+		// (Stage 85) no further than the activity model's range: a solution it would take past it stands at its edge.
+		// (Stage 256) One past it already (a quantum's rounding) is taken no further, as a rated reaction's (Stage
+		// 130): its water boiled away to the last quantum, its solid dissolved into that
+		const int64_t feasible = feasible_extent(state, reaction.terms(), forward);
+		const int64_t ranged = mixtures(cell).ionic > MOST_IONIC_STRENGTH ? (strengthens(table, reaction.terms(), forward) ? 0 : feasible)
+																		   : within_range(table, mixtures(cell), reaction.terms(), forward, feasible);
+		return reach(probe, forward, std::min(ranged, most), forward ? a : -a);
+	};
 	// (Stage 158) an open cell by its solve, where solving is on: the whole of its fast equilibria at once
 	if (solving_) {
 		const CellMeta &m = world_.meta(cell);
@@ -3933,7 +3957,54 @@ bool Simulation::project(CellId cell) {
 			speck_liquid += d.phase == Phase::Liquid && !d.wall ? state.amount[s2] : 0;
 		}
 		const bool a_speck = speck_liquid > 0 && speck_liquid < GUIDE_QUANTA;
-		if (!thermal(cell).sealed && !pressed && !a_speck) {
+		// (Stage 1375, GAME_SPEC §8 "Taken") a cell within the guide's floor of what its last solve left (each species by
+		// GUIDE_FLOOR of the cell's matter or GUIDE_QUANTA, none come from nothing or gone, its temperature by GUIDE_KELVIN,
+		// the pressure the solve reads by GUIDE_FLOOR of it) is asked first, reaction by reaction, whether any would move a
+		// quantum: none would, it rests unsolved. Measured from the last solve, not the last step: a slow drift is solved
+		// once it has passed the floor. A sealed or pressed cell, or a speck, is solved afresh once it is open again
+		const bool solvable = !thermal(cell).sealed && !pressed && !a_speck;
+		if (solved_at_.size() <= c) {
+			solved_at_.resize(c + 1);
+		}
+		const double pressure = m.layer && !m.reservoir && m.head != 0.0 ? m.room + m.head : m.room; // (as the solve reads it)
+		const auto near_solved = [&] {
+			const SolvedAt &at = solved_at_[c];
+			const Thermal &now = thermal(cell);
+			if (!at.known || !now.defined || std::fabs(now.temperature - at.kelvin) > GUIDE_KELVIN || std::fabs(pressure - at.pressure) > GUIDE_FLOOR * at.pressure ||
+					at.amount.size() != state.amount.size()) {
+				return false;
+			}
+			int64_t total = 0;
+			for (size_t s2 = state.amount.first(); s2 < state.amount.size(); s2 = state.amount.after(s2)) {
+				total += state.amount[s2];
+			}
+			const double floor = std::max(GUIDE_FLOOR * static_cast<double>(total), static_cast<double>(GUIDE_QUANTA));
+			for (size_t s2 = either_from(at.amount, state.amount, 0); s2 < state.amount.size(); s2 = either_from(at.amount, state.amount, s2 + 1)) {
+				const int64_t was = at.amount[s2], is = state.amount[s2];
+				if ((was == 0) != (is == 0) || std::fabs(static_cast<double>(is - was)) > floor) {
+					return false;
+				}
+			}
+			return true;
+		};
+		if (!solvable) {
+			solved_at_[c].known = false;
+		}
+		const auto still = [&] {
+			fast_by_.mark(state.amount, could_);
+			for (size_t e = next_bit(could_.data(), equilibria_.size(), 0); e < equilibria_.size(); e = next_bit(could_.data(), equilibria_.size(), e + 1)) {
+				bool forward = false;
+				if (reach_of(equilibria_[e], forward, 1) != 0) { // (a quantum: whether it moves at all)
+					return false;
+				}
+			}
+			return true;
+		};
+		if (solvable && near_solved() && still()) {
+			at_rest();
+			return false;
+		}
+		if (solvable) {
 			// a settling taken: its change made, a new solid as its grains, its extents told as the flows (§13.6); `place`: each
 			// of its solver's reactions' place among the flows
 			const auto take = [&](const Settling &settling, const auto &place) {
@@ -4088,6 +4159,16 @@ bool Simulation::project(CellId cell) {
 					break;
 				}
 			}
+			{
+				SolvedAt &at = solved_at_[c]; // (Stage 1375) what the solve left, where it answered
+				const Thermal &now = thermal(cell);
+				at.known = answered && !speck && now.defined;
+				if (at.known) {
+					at.amount = state.amount;
+					at.kelvin = now.temperature;
+					at.pressure = pressure;
+				}
+			}
 			if (answered && !speck && (rest || moved)) {
 				if (rest) {
 					at_rest();
@@ -4134,25 +4215,8 @@ bool Simulation::project(CellId cell) {
 				continue; // nothing changed since it was probed, or since it moved
 			}
 			seen_[e] = version;
-			if (feasible_extent(state, reaction.terms(), true) == 0 && feasible_extent(state, reaction.terms(), false) == 0) {
-				continue; // none of what it would consume, either way
-			}
-			if (stands(table, mixtures(cell), reaction.terms())) {
-				continue; // (Stage 63) past the activity model's range: among dissolved species alone, it stands
-			}
-			const AffinityProbe probe(table, state, reaction.terms(), thermal(cell), &world_.meta(cell), mixtures(cell));
-			double a = 0.0;
-			if (!probe.at(0.0, a) || a == 0.0 || a != a) {
-				continue;
-			}
-			const bool forward = a > 0.0;
-			// (Stage 85) no further than the activity model's range: a solution it would take past it stands at its edge.
-			// (Stage 256) One past it already (a quantum's rounding) is taken no further, as a rated reaction's (Stage
-			// 130): its water boiled away to the last quantum, its solid dissolved into that
-			const int64_t feasible = feasible_extent(state, reaction.terms(), forward);
-			const int64_t ranged = mixtures(cell).ionic > MOST_IONIC_STRENGTH ? (strengthens(table, reaction.terms(), forward) ? 0 : feasible)
-																			   : within_range(table, mixtures(cell), reaction.terms(), forward, feasible);
-			const int64_t size = reach(probe, forward, ranged, forward ? a : -a);
+			bool forward = false;
+			const int64_t size = reach_of(reaction, forward, INT64_MAX);
 			if (size != 0) {
 				// a solid that appears out of the solution comes as its grains (a precipitate, Stage 44), not one lump
 				std::array<SpeciesId, MAX_TERMS> appears{};
