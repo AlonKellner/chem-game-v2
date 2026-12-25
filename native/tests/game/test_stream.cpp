@@ -745,6 +745,8 @@ TEST_CASE("stream: a pour's stream is on its vessel's own layer at every frame, 
 	pupil::play_as_person(p, 3600.0);
 	CHECK(streams > 10);
 	CHECK_MESSAGE(wrong.empty(), wrong);
+}
+
 // (Stage 1425, SM1: sulfate's step 15 walked, the rest of the solid's stream, tipped, lit the crucible's mouth at once: its
 // front, drawn a frame's time behind the lab's, leapt to the surface the moment the lab landed it) a bit's front, drawn at
 // any frame's clock, comes down without a leap: its drawn time no faster than twice the lab's, and landed when the lab lands
