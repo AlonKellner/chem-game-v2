@@ -1764,6 +1764,8 @@ header. The clauses stage by stage follow, a section a layer.
   began before is judged by it (`tools/train.py` `own_gate`, `tools/errors.py`)
 - (Stage 1383, `docs/TDD_1383_ONE_LIMIT_ONE_WAIT.md`) a rate limit met again in its own wait doesn't double the wait, and an
   answer ends it within a minute (`tools/ci.py` `gh`)
+- (Stage 1395, `docs/TDD_1395_JOBS_THAT_MAY_FAIL.md`) `tools/ci.py` `MAY_FAIL`: gate.yml's jobs that may fail, no failure of a run nor of a
+  train's early look (`tools/train.py` `failed_jobs`, `early_fatal`)
 - (Stage 1318, `docs/TDD_1318_ONE_TRAIN_A_BRANCH.md`) `tools/train.py`'s `newer_entries`: a stacked train leaves the branches written in another
   conductor's lane locks
 - (Stage 626, `docs/TDD_626_ONE_CI_READER.md`) `tools/ci.py`'s `gh()` is the one reader every tool here asks GitHub through: reads cached for every session (`ci_reads/`, `CI_READS_TTL_S`), a rate limit a backoff all keep, the conductor (`CI_PRIORITY`) asked first; `ci.py reads` / `make ci-reads` its census; `no_github()` keeps self-tests off GitHub.
