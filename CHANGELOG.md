@@ -165,6 +165,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1442.0 (2026-12-25, Stage 1442; main's record of now, not an older one)
+
+- **A merge no longer keeps an old record of main's** (tooling; `docs/TDD_1442_MAINS_OLDER_RECORD.md`): where a branch's golden record
+  or session is only one main had before, main's of now is taken, and nothing is marked to be made again.
+
 ## 0.1434.9 (2026-12-25, Stage 1386; the tap facing the player)
 
 - The water tap is drawn as the player faces it (`docs/TDD_1386_TAP_FACING.md`): its footprint is what hangs over its

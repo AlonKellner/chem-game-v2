@@ -1816,6 +1816,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1405, `docs/TDD_1405_A_HOME_OF_ITS_OWN.md`) `run_tests_parallel.sh`: the Godot suite's `user://` is a home of its own, not the
   player's game folder
 - (Stage 1415, `docs/TDD_1415_NO_REMEMBERED_ANSWERS.md`) `tools/train.py` `MERGE`: a stage merged into the train without git's `rerere`
+- (Stage 1442, `docs/TDD_1442_MAINS_OLDER_RECORD.md`) `tools/merge_records.py` `newer`: main's record of now over an older one of main's
 - (Stage 1434, `docs/TDD_1434_NO_RETIRED_OWNER.md`) `tools/errors.py` `TOOL_OWNER`, `tools/alarms.py`: owners are sessions that are open
 - (Stage 1422, `docs/TDD_1422_STARTED_AGAIN.md`) `tools/train.py` `started_again`: a make starts the conductor of a queue nobody works
 - (Stage 1395, `docs/TDD_1395_JOBS_THAT_MAY_FAIL.md`) `tools/ci.py` `MAY_FAIL`: gate.yml's jobs that may fail, no failure of a run nor of a
