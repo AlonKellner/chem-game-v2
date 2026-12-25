@@ -179,12 +179,21 @@ auto Lab::Impl::detect(bool quiet) -> void {
 			if (!was && g >= 0.001) {
 				was = 1;
 				if (!quiet && !by_hand) {
-					note(Notice::Event, x.id, named(t, s) + " appeared in " + x.id);
+					// (Stage 1170, R-LESSON-2) a secret vessel's by what an eye sees of it
+					if (!secret_now()) {
+						note(Notice::Event, x.id, named(t, s) + " appeared in " + x.id);
+					} else if (def.phase != Phase::Aqueous) {
+						note(Notice::Event, x.id, (def.phase == Phase::Solid ? "a solid" : "a liquid") + std::string(" appeared in ") + x.id);
+					}
 				}
 			} else if (was && g < 0.0001) {
 				was = 0;
 				if (!quiet && !by_hand) {
-					note(Notice::Event, x.id, named(t, s) + " is used up in " + x.id);
+					if (!secret_now()) {
+						note(Notice::Event, x.id, named(t, s) + " is used up in " + x.id);
+					} else if (def.phase == Phase::Solid) {
+						note(Notice::Event, x.id, "a solid is gone from " + x.id); // (Stage 1170)
+					}
 				}
 			}
 		}
@@ -203,7 +212,7 @@ auto Lab::Impl::detect(bool quiet) -> void {
 			const Reaction &reaction = sim->rated()[r];
 			if (!on && mol >= 1e-7) {
 				on = 1;
-				if (!quiet) {
+				if (!quiet && !secret_now()) { // (Stage 1170: its text may name what is there)
 					const ReactionNote *n = reaction_note(reaction); // (Stage 478: its own texts, or the built-in ones by its id)
 					const std::string says = n != nullptr && !n->says.empty() ? std::string(n->says) : std::string(reaction.id()) + " began";
 					note(static_cast<Notice::Level>(n != nullptr ? n->level : 0), x.id, x.id + ": " + says);
@@ -220,7 +229,7 @@ auto Lab::Impl::detect(bool quiet) -> void {
 				// §7): it goes on. A reaction that stops (at its balance, with nothing to go with) carries nothing
 			} else if (on == 2) {
 				on = 0;
-				if (!quiet) {
+				if (!quiet && !secret_now()) {
 					std::string name(reaction.id());
 					std::replace(name.begin(), name.end(), '_', ' ');
 					note(Notice::Detail, x.id, x.id + ": " + name + " stopped");
@@ -276,7 +285,9 @@ auto Lab::Impl::detect(bool quiet) -> void {
 		}
 		// a pour running, stopping, and its vessel run dry (Stage 28)
 		if (!quiet) { // (a bench that opens past a range is told at its first reading)
-			past_tested(x, its);
+			if (!secret_now()) { // (Stage 1170: it names the salt)
+				past_tested(x, its);
+			}
 		}
 		if (x.kind == Kind::Vessel) {
 			double rate = 0.0;
@@ -783,6 +794,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 		note(Notice::Danger, "", why + ": the lab stopped");
 		return false;
 	}
+	open_if_solved(); // (Stage 1170)
 	burst_balloons();
 	cost_check += checked - after;
 	cost_lab += (before - began) + (now() - checked);

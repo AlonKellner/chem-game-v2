@@ -86,6 +86,14 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1297.10 (2026-12-24, Stage 1170; a secret bench's vessels tell their labels, not what they hold, until it is solved)
+
+- `docs/TDD_1170_SECRET_VESSELS.md`; R-LESSON-2, puzzle system 3. `"limits": {"secret": true}`: a vessel tells its label,
+  what an eye sees and its temperature, never what it holds (readout, element tree, text player, search, notices, chips,
+  the lab report), until every game goal is met at once; then it tells all, for good (a saved latch).
+- Any vessel takes the player's own second label (`relabel`, at most 24 characters), typed on its readout.
+- On a secret bench a goal of the player's own names no substance. No record moves.
+
 ## 0.1297.9 (2026-12-24, Stage 1165; each vessel's running reactions, their equations and heat, in the lab's view)
 
 - `docs/TDD_1165_REACTION_SIGNS.md`, GAME_SPEC §13.24, §18 RS1. The lab's side alone (phase 1): the screen draws
