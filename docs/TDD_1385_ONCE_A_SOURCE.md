@@ -18,14 +18,22 @@ A profile of the plan on the Mac (3,903 entries, on `build-core`) found the same
 
 (The profile's own cost inflates both; the measured times are below.)
 
-MEASURED
+Measured on the Mac, the same tree and the same 3,903 entries, one after the other with no profiler: 388 s before, 27 s after. The two
+plans are the same in entries, shards, order, costs and binaries. Of their 3,589 keys three differ (`references`,
+`references_self_test`, `workflow_imports`): their `reads:` labels take in `tools/`, whose two changed files were put in the tree for the
+second plan. Every other key is the same.
+
+On a runner the two stretches were 112 s, so that is the most the plan step can win there. To be read off the first gates after the
+land.
 
 ## GitHub through one reader
 
 On 2026-12-25 at 11:47 UTC GitHub refused the Mac's reads, and every session and the conductor stood off until 12:03. Two minutes
 before, a session's own measuring script had read about 390 job lists straight from GitHub, past `tools/ci.py`, whose pace and cache
 every session shares (Stage 626). The hourly quota was not used up (4,216 of 5,000 left), so the cause is probably GitHub's limit on
-bursts; it is not proved. Meanwhile a train's verdict was not read, and a gate that had been asked was not seen.
+bursts; it is not proved. GitHub's first refusal set a wait of
+60 s; the conductor, which asks on in a wait, was refused five times more by 11:48:16, and each doubled the wait, to its cap of 15
+minutes (Watch's finding, mended in Stage 1383). Meanwhile a train's verdict was not read, and a gate that had been asked was not seen.
 
 `tools/gh_direct.py check` (ctest `gh_direct`, its self-test first) fails on a Python or shell script of the repository, or the
 Makefile, that calls `gh` or GitHub's API address outside `tools/ci.py`. `ALLOWED` holds the eight kinds that stood before it, all
