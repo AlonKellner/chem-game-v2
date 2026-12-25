@@ -450,6 +450,10 @@ there. (The other way round, salt water onto water, they mix and the bead sinks.
 
 **Run:** on the engine (Chem, 2026-12-25): the bead rests at the boundary (20.0 mL) within 10 s and is still there after an hour (19.94 mL);
 salt water poured onto water mixes, and the bead sinks to the floor. Iteration 3's stirred form is gone.
+Built as a puzzle (Flow's Stage 1465, `data/puzzles/bead_hangs.json`): 20 mL of the 26 % salt water, then 20 mL of water poured
+gently: the bead rests at 22.6 mL, the top of the salt water's layer, for ten minutes and more (the goal: between the 15 and 25 mL
+marks for 600 s). Stirred half and half, and water first with the salt water laid over it, it lies on the floor. The matched mix
+(all the cup's salt water and 0.29/0.71 of it of water, stirred) sends it to the top (40.9 mL): no second way on the engine.
 
 ### 19a. Heavier water (R) (new, the user's round 3 on 27)
 **Asked:** the salt water cups into their jug, the water cups into theirs. *Bench: four cups, each holding exactly 50 mL, two of salt water and
@@ -606,7 +610,9 @@ Some puzzles make a measurement easy, others keep it behind an instrument; the b
 
 **Run:** both. Built and run (Flow's Stage 1334, 2026-12-25; 1 M salt water): 2 mL of each, boiled dry in a 50 mL dish, leaves 0.117 g
 of crust from each salt cup and nothing from the water. A whole cup boiled leaves 1.14 g, and that cup is lost. The tags: Stage 1416. Only
-written: the pipette, and the weights kept (a rule of the bench's own, Stage 1402).
+written: the weights kept (a rule of the bench's own, Stage 1402).
+With the pipette (a few drops) in their place (Flow's Stage 1451): 0.2 mL of each boiled dry leaves 11.5 mg of crust from a
+salt cup and none from water; the six cups gave 1.19 mL in all, not 12.
 
 ### 27a. Full or not (T) (new, the user's round 3)
 **Asked:** the cups of full salt water into one jug, the cups of water into the other. *Bench: four clear cups, alike in height; a pipette; a
@@ -774,6 +780,8 @@ different heights, crumbs of chalk, six test tubes.* A cup with anything added t
 *Chalk finds acid. Test a little, keep the rest.*
 
 **Run:** both: a crumb in acid and in water (iteration 2's 4 and 27).
+With the pipette (a few drops) (Flow's Stage 1451): 0.2 mL of each on a 5 mg crumb in its tube eats it all in the acid
+(1 M) and leaves it whole in water.
 
 **Round 3:** a pipette for the samples, a few drops each, nothing spilled (as in 27). The meter reads here (P16): the lesson is the
 sample, and the meter is one honest way to test it.
