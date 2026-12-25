@@ -12,6 +12,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
@@ -193,12 +194,15 @@ TEST_CASE("nickel specks: pixels (Stage 1358)") {
 		while (static_cast<double>(ticks_of()) < s0 * 6.0e7) {
 			ui->frame(1.0 / 60.0);
 		}
+		ui->frame(1.0 / 60.0);
 		const lab::OpticsScene &first = ui->optics();
 		const int body = lab::optics_body(first, "green");
 		REQUIRE(body >= 0);
 		const float *r = &first.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::RECT) * 4];
-		const int x0 = static_cast<int>(r[0]) - 8, y0 = static_cast<int>(r[1]) - 8, w = static_cast<int>(r[2]) + 16, h = static_cast<int>(r[3]) + 16;
-		MESSAGE("lab " << s0 << " s: the bottle at " << x0 << "," << y0 << " " << w << "x" << h);
+		MESSAGE("lab " << s0 << " s: the bottle's rect " << r[0] << " " << r[1] << " " << r[2] << " " << r[3]);
+		const int x0 = std::clamp(static_cast<int>(std::floor(std::min(r[0], r[0] + r[2]))) - 8, 0, 1919), y0 = std::clamp(static_cast<int>(std::floor(std::min(r[1], r[1] + r[3]))) - 8, 0, 1079);
+		const int w = std::clamp(static_cast<int>(std::fabs(r[2])) + 16, 1, 400), h = std::clamp(static_cast<int>(std::fabs(r[3])) + 16, 1, 600);
+		MESSAGE("  read at " << x0 << "," << y0 << " " << w << "x" << h);
 		std::vector<std::vector<lab::CieLab>> frames;
 		const int FRAMES = 30;
 		for (int f = 0; f < FRAMES; ++f) {
