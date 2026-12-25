@@ -1058,6 +1058,25 @@ def filter_matches(patterns, text):
                for p in patterns.split(",") if p)
 
 
+def lsf_pattern(lsf):
+    """(Stage 1314) -sf's patterns of LSF's files, a star before each: doctest matches a whole path, so `a.cpp,b.cpp` with one
+    star ran a.cpp's cases and passed over b.cpp's without a word (and two stars are as one)."""
+    return ",".join("*" + p.strip() for p in lsf.split(",") if p.strip())
+
+
+def lsf_unknown(lsf, files):
+    """(Stage 1314) Of LSF's names, those no test file of FILES matches: their cases would not run, and nothing would say so."""
+    return [p.strip() for p in lsf.split(",") if p.strip() and not any(filter_matches(lsf_pattern(p), f) for f in files)]
+
+
+def lsf_said(lsf, files):
+    """(Stage 1314) What LSF runs, by name: the test files matched, and the names that match none (none of their cases runs)."""
+    got = [f for f in sorted(files) if f.endswith(".cpp") and filter_matches(lsf_pattern(lsf), f)]
+    lost = lsf_unknown(lsf, files)
+    return f"LSF: {len(got)} test files: {', '.join(got) or 'none'}" + (
+        f"\n!! LSF: no test file is named {', '.join(lost)}: none of its cases runs" if lost else "")
+
+
 def files_of_filter(sources, tc="", lsf=""):
     """(Stage 901) Of SOURCES {file name: its text}, the files a doctest filter (-tc, -sf='*LSF') can run a case of, with
     those that hold none (doctest's main) and those with a case whose name cannot be read; [] (every file) where no
@@ -1068,7 +1087,7 @@ def files_of_filter(sources, tc="", lsf=""):
     for f, text in sorted(sources.items()):
         said = len(re.findall(r"\bTEST_CASE\w*\s*\(", text))
         names = [None if re.search(r'\\[^"\\]', n) else re.sub(r"\\(.)", r"\1", n[1:-1]) for n in CASE.findall(text)]
-        if lsf and said and not filter_matches("*" + lsf, f):
+        if lsf and said and not filter_matches(lsf_pattern(lsf), f):
             continue
         read = len(names) == said and None not in names
         found = bool(said) and (not tc or any(n is not None and filter_matches(tc, n) for n in names))
@@ -1249,7 +1268,7 @@ def runner_shard(os_, index):
     if plan.get("kind") == "filter":
         binary = plan["shards"][0][0]
         args = (f"-tc='{r['tc']}'" if r.get("tc") else "") + (f" -tc='{r['ltc']}'" if r.get("ltc") else "") + \
-            (f" -sf='*{r['lsf']}'" if r.get("lsf") else "")
+            (f" -sf='{lsf_pattern(r['lsf'])}'" if r.get("lsf") else "")
         status["rc"] = sh(f"{asan_env}{sparse}{build}/{binary} {args}", env, log)
         status["unit"], status["count"] = "filter", 1
         if status["rc"]:
@@ -1639,6 +1658,13 @@ def self_test():
         except SystemExit:
             pass
     assert split({"kind": "check", "ltc": "journal*"}, listing, pats) == {"linux": None}
+    # (Stage 1314) several files, starred or not: each run, and one that is none of them said
+    two = {f"test_{k}.cpp": f'TEST_CASE("{k}") {{' for k in "abc"}
+    for said in ("test_a.cpp,test_b.cpp", "test_a.cpp,*test_b.cpp"):
+        assert files_of_filter(two, lsf=said) == ["test_a.cpp", "test_b.cpp"], said
+        assert all(filter_matches(lsf_pattern(said), f"/x/native/tests/game/test_{k}.cpp") for k in "ab"), said
+    assert lsf_pattern("test_a.cpp") == "*test_a.cpp" and lsf_unknown("test_a.cpp,test_z.cpp", two) == ["test_z.cpp"] and lsf_unknown("", two) == []
+    assert lsf_said("test_a.cpp,test_z.cpp", two).startswith("LSF: 1 test files: test_a.cpp\n!! LSF: no test file is named test_z.cpp")
     assert lsf_entry_prefix("test_state.cpp") == "lab_tests.state."
     # (Stage 901) the files a filter names, with doctest's main and one whose case's name is no plain string
     src = {"test_main.cpp": "#define DOCTEST_CONFIG_IMPLEMENT\n", "test_a.cpp": 'TEST_CASE("Journal: kept (Stage 1)") {}\nTEST_CASE("b") {}',
@@ -1767,6 +1793,9 @@ def main(argv):
         return gate_share(*args)
     if cmd == "share" and len(args) == 5 and args[3] in ("--leave", "--only"):
         return gate_share(*args[:3], **{args[3][2:]: args[4]})
+    if cmd == "lsf" and len(args) == 1:  # (Stage 1314) make check LSF=: what it runs
+        print(lsf_said(args[0], os.listdir(os.path.join(ROOT, TEST_DIRS["lab_tests"]))))
+        return 0
     try:
         if cmd == "check":
             o = parse(args, {"os": str, "asan": bool, "area": str, "regex": str, "tc": str, "ltc": str, "lsf": str,
@@ -1782,6 +1811,8 @@ def main(argv):
                 raise SystemExit(f"remote: no area {o['area']} ({', '.join(AREAS)})")
             what = "check " + " ".join(f"{k}={v}" for k, v in o.items() if k not in ("no_wait", "regex" if o.get("entries_count") else "")
                                        and v not in (None, ""))
+            if o.get("lsf"):
+                print(lsf_said(o["lsf"], os.listdir(os.path.join(ROOT, TEST_DIRS["lab_tests"]))), flush=True)
             if unfiltered(o) and THOROUGH != "1":
                 return branch_gate(no_wait=bool(o.get("no_wait")))
             req = {"version": 1, "kind": "check", "what": what.strip(), **{k: v for k, v in o.items() if k != "no_wait"}}

@@ -48,11 +48,19 @@ std::array<double, NM> glow(const std::vector<std::pair<std::string, double>> &e
 // bins and the slopes the pass reads between them), those that overlap merged, at most `most`, the brightest; the
 // pass cuts its bands there, so each spike is read by a point of its own every frame and none is missed. (Stage 498)
 // While `most` allows, a run is given as pairs a nanometre apart, so it is cut at each of its whole nanometres: the glow
-// is straight between them, and a band's middle is its mean.
-std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::string, double>> &elements_mol, double kelvin, int most = 8);
-// how long a drop's metal lasts in a flame (s, its 1/e time) and what a loop carries of a solution (mL)
+// is straight between them, and a band's middle is its mean. (Stage 1222) Twelve by default: their 24 cuts the pass's
+// most (potassium's four runs, split, at the feed's depth).
+std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::string, double>> &elements_mol, double kelvin, int most = 12);
+// how long a drop's metal lasts in a flame (s, its 1/e time) and what a loop carries of a solution (mL: Stage 1222, a
+// 4 mm loop's 10 uL)
 double fade_s();
 double drop_ml();
+// (Stage 1222) a line's optical depth at its centre (the line `nm` of an element's lines, its Doppler profile's) at the
+// flame's middle, `mol` of the element in the flame (negative: a loop's drop of 0.1 M): from a flame photometer's feed
+// (data/flame.json's "feed") through the bench burner's bore, no salt's colour fitted; and its Voigt damping there, its
+// Lorentz half width over its Doppler 1/e width (data/flame.json's "damping")
+double optical_depth(const std::string &element, double nm, double kelvin, double mol = -1.0);
+double damping_of(const std::string &element, double nm, double kelvin);
 
 // (Stage 124) A spirit burner's flame (GAME_SPEC §7, Burning in a flame; §13, The spirit burner; data/flame.json's
 // "spirit")
