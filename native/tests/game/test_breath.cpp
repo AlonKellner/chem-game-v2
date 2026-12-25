@@ -74,6 +74,37 @@ TEST_CASE("breath: a bench of clean air leaves the person's two bars full, and s
 	CHECK(l->view().conserved);
 }
 
+// (Stage 1280, from Critic's triage of the approvals by way of the inbox) THE WARNING'S WORDS MUST FIT A ROOM WHERE
+// NOTHING BOILS. The room-air warning advised "Keep what you boil out of it", but the case that raises it oftenest is
+// ammine's, where nothing boils at all: a bottle of ammonia solution stands open and evaporates. The words now name
+// what is actually giving the gas off. The room here is SEALED (`air_changes_per_h` 0), because vented at the lab's
+// own rate this bench no longer reaches the bar -- which is this stage's other half.
+TEST_CASE("breath: the room-air warning says what gives the gas off, in a room where nothing boils (Stage 1280)") {
+	auto l = open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000, "air_changes_per_h": 0}, "items": [
+		{"id": "bottle", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
+			"contents": {"water": {"g": 100}, "ammonia_aq": {"mol": 1.0}}}
+	]})");
+	bool warned = false;
+	for (int minute = 1; minute <= 90 && !warned; ++minute) {
+		run(*l, 60.0);
+		warned = said(*l, "The room's air is down to") || said(*l, "The room's air is gone");
+	}
+	REQUIRE_MESSAGE(warned, "a sealed room over an open bottle of ammonia reaches the bar");
+	for (const lab::Notice &n : l->view().notices) {
+		if (n.says.find("The room's air") != std::string::npos) {
+			MESSAGE("the warning says: " << n.says);
+			CHECK_MESSAGE(n.says.find("boil") == std::string::npos, "nothing boils here, so the warning must not say boil");
+			CHECK(n.says.find("giving it off") != std::string::npos);
+		}
+	}
+	// (nothing was heated: the bottle stands at the room's own temperature throughout, which is what "no boil" means)
+	for (const lab::ItemView &it : l->view().items) {
+		if (it.id == "bottle") {
+			CHECK(it.celsius < 25.0);
+		}
+	}
+}
+
 TEST_CASE("breath: ammonia boiled in the open empties the room's air bar within a gram of it, and the lungs' with it; the warnings are said once each (Stage 1220)") {
 	auto l = open(boiling(1.0));
 	ok(*l, R"({"do": "heat", "burner": "burner", "vessel": "pot"})");

@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <fstream>
 #include <map>
+#include <vector>
 #include <sstream>
 #include <string>
 
@@ -32,11 +33,12 @@ std::string read(const std::string &relative) {
 struct Old {
 	const char *file;
 	const char *digest;
+	bool dissociates = false; // (an old save whose aqueous MOLECULES the lab now keeps as ions: its indices cannot be compared)
 };
 const Old OLD[] = {
-	{ "native/tests/data/saves/chem-save-1/demo_1.json", "cbbc6e72d18ce39eb4ebde4216966151a584174344970b797aa91fbda177ecd2" }, // the demo saved after its first command
-	{ "native/tests/data/saves/chem-save-1/demo_25.json", "fde72f430040e1a4c920225d970e9cab6b8c08c7a82837e21cf24c83461be6b2" }, // the demo near its end (Stage 256: 8e1e06b7... before; the room's water. Stage 544: df1b9a12...; its lists by 48 reactions no longer read as another number's)
-	{ "bench/states/t1_expulsion_rounding.json", "f9ee42c31d7fbe68fa5981a119d7bd2f31736565aaffdb0e8e226fe1e8e1b111" }, // (Stage 12) a save of fifteen species (Stage 544: b5986316... before, as the demo's)
+	{ "native/tests/data/saves/chem-save-1/demo_1.json", "dc5aad3876492cc454b4ecf2dc8bac3626e0a2840b093ed32ed1bd65c3e0c1df" }, // the demo saved after its first command
+	{ "native/tests/data/saves/chem-save-1/demo_25.json", "a81dd5434a6a6968572153b8be85a6efa30d23e84620f431468f67a1e2c58e26" }, // the demo near its end (Stage 256: 8e1e06b7... before; the room's water. Stage 544: df1b9a12...; its lists by 48 reactions no longer read as another number's)
+	{ "bench/states/t1_expulsion_rounding.json", "d1c0a431976a956f40e611ec457d74fdd98b3b4d483e3343ffc91623dc355cdf", true }, // (Stage 12) a save of fifteen species (Stage 544: b5986316... before, as the demo's)
 };
 
 } // namespace
@@ -56,20 +58,28 @@ TEST_CASE("state: a save from before Stage 177 loads to the lab it held, and sav
 		// in the same amount, outside the vent's own cell. A load that dropped a vessel's contents still fails.
 		{
 			const json before = json::parse(text), after = json::parse(lab->save());
+			// A save's "species" is the COUNT the table held when it was written (212 for the demo's saves, 15 for
+			// t1's), not a list of names: `amount` is indexed by the species' own id. So the sums below are kept by
+			// index, and the old save's indices still mean what they meant because new species are appended and never
+			// inserted. (This read it as a list of names at first and threw json type_error.305 on every old save --
+			// found by Watch on the gate of 3a618a941, and the fault was this reader's, not the lab's loader.)
 			const auto totals = [](const json &save, int skip) {
-				std::map<std::string, double> by_id;
-				const json &names = save.at("species");
+				std::vector<double> by_index;
 				int index = -1;
 				for (const json &cell : save.at("cells")) {
 					if (++index == skip) {
 						continue; // the vent's own outdoors cell, which is the one thing the migration adds
 					}
 					const json &amount = cell.at("amount");
-					for (size_t i = 0; i < amount.size() && i < names.size(); ++i) {
-						by_id[names[i].get<std::string>()] += amount[i].get<double>();
+					REQUIRE(amount.is_array());
+					if (by_index.size() < amount.size()) {
+						by_index.resize(amount.size(), 0.0);
+					}
+					for (size_t i = 0; i < amount.size(); ++i) {
+						by_index[i] += amount[i].get<double>();
 					}
 				}
-				return by_id;
+				return by_index;
 			};
 			// (Stage 1280, for the ask) what the vent moved in this save, field by field: the digest it now has, and
 			// every key that differs between the save as it stands on disk and the save the loaded lab writes.
@@ -99,11 +109,56 @@ TEST_CASE("state: a save from before Stage 177 loads to the lab it held, and sav
 			}
 			const int outdoors = after.at("bench").value("outdoors", -1);
 			CHECK_MESSAGE(outdoors >= 0, "the save of a loaded lab names its outdoors cell");
-			const std::map<std::string, double> was = totals(before, -1), now = totals(after, outdoors);
-			for (const auto &[id, mol] : was) {
-				const auto at = now.find(id);
-				REQUIRE_MESSAGE(at != now.end(), "the load lost every " << id << " the save held");
-				CHECK_MESSAGE(at->second == doctest::Approx(mol), "the load changed how much " << id << " is held");
+			const std::vector<double> was = totals(before, -1), now = totals(after, outdoors);
+			if (old.dissociates) {
+				// (Stage 1280) THE MIGRATION ITSELF, PINNED. t1's save predates the ions: it holds sulfuric_acid_aq and
+				// copper_sulfate_aq as molecules, and the lab keeps those as hydrogen, copper and sulfate ions. Nothing
+				// is lost in the change, and here is the arithmetic that says so, from the save's own numbers:
+				//   2 H+ per H2SO4, Cu2+ per CuSO4, and one sulfate from each of them.
+				const double acid = 204774460234.0, copper_sulfate = 45225535845.0; // the save's own, by its indices 7 and 8
+				CHECK(was[7] == doctest::Approx(acid));
+				CHECK(was[8] == doctest::Approx(copper_sulfate));
+				CHECK(now[20] == doctest::Approx(2.0 * acid));			 // hydrogen_ion: two for each sulfuric acid
+				CHECK(now[22] == doctest::Approx(copper_sulfate));		 // copper_ion: one for each copper sulfate
+				CHECK(now[23] == doctest::Approx(acid + copper_sulfate).epsilon(1e-7)); // sulfate_ion: one from each
+				CHECK(now[7] == 0.0);
+				CHECK(now[8] == 0.0);
+			}
+			REQUIRE_MESSAGE(now.size() >= was.size(), "the load writes fewer species than the save held");
+			// WHAT A LOAD MAY AND MAY NOT DO TO WHAT IT HOLDS. It may move a species to another index (the table has
+			// grown from 212 or 15 to 371) and it may DISSOCIATE what an old save kept as a molecule: t1's save holds
+			// sulfuric_acid_aq and copper_sulfate_aq, and the lab now keeps those as hydrogen, copper and sulfate ions.
+			// What it may not do is empty a vessel that held something. So the promise is made twice over: no cell that
+			// held matter comes back empty, and where the save's own indices still mean what they meant (the two demo
+			// saves, whose every index matches to the digit) every amount is unchanged.
+			for (size_t i = 0; i < was.size(); ++i) {
+				if (old.dissociates) {
+					break; // (its molecules become ions below, by their own arithmetic)
+				}
+				CHECK_MESSAGE(now[i] == doctest::Approx(was[i]), "species " << i << ": the load changed how much is held");
+			}
+			{ // no vessel is emptied by a load, whatever the table did since
+				int index = -1, held = 0, kept = 0;
+				for (const json &cell : before.at("cells")) {
+					++index;
+					double there = 0.0;
+					for (const json &a : cell.at("amount")) {
+						there += a.get<double>();
+					}
+					if (there <= 0.0) {
+						continue;
+					}
+					++held;
+					double still = 0.0;
+					const json &now_cell = after.at("cells")[static_cast<size_t>(index >= outdoors ? index + 1 : index)];
+					for (const json &a : now_cell.at("amount")) {
+						still += a.get<double>();
+					}
+					if (still > 0.0) {
+						++kept;
+					}
+				}
+				CHECK_MESSAGE(held == kept, "the load emptied " << (held - kept) << " of the " << held << " cells that held something");
 			}
 		}
 		auto again = lab::Lab::load(lab->save(), why); // as it saves now

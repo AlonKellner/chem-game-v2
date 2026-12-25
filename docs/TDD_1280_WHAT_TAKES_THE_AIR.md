@@ -255,7 +255,7 @@ breathed out some of its air would vent more slowly, which no fan does.
 stage's own author sees its tests pass and calls it done; what this one cost elsewhere took somebody whose work is
 looking.
 
-## The sessions' records, and what the vent did NOT move
+## The sessions' records, and what the vent did NOT move (that title is withdrawn below: it moves 42 readings)
 
 The gate failed three entries -- `chemsim_run`, `chem_tool_tables_in_play` and `pressure_session` -- which are one
 record wearing three names: `bench/sessions/pressure.jsonl` was not this build's.
@@ -271,15 +271,46 @@ and its edge, both in the world, and the two new fields `outdoors` and `vent`, w
 can only show in later commands. (`room_m3` is not in it: at that commit it was declared nowhere, so it was in no table
 and the digest never read it; it is declared `Derived` now, which the digest does not read either.)
 
-**And the readings -- the part worth knowing.** The record was made again on a tip holding Stage 1357's boil, and
-**every reading stayed within its instrument's resolution**: 306 moved in the pressure session, the most by **0.133 of
-one resolution**, and 1026 in the demo session, the most by 0.00916. Nothing anywhere in the pass went beyond its
-resolution, so **nothing here needs the user's approval**.
+**And the readings -- WITHDRAWN, 2026-12-25, and the third time one base fooled me.** I wrote here that *every
+reading stayed within its instrument's resolution*: 306 moved in the pressure session, the most by 0.133 of one, and
+1026 in the demo session, the most by 0.00916; and that **nothing here needs the user's approval**. That is wrong, and
+the fault is the one this document already records twice over: **the base was the branch's own record copy, made with
+the vent in it at 09:56.** A vented run held to a vented record moves barely at all. Held to MAIN's own records, which
+is the comparison that means anything, the same two sessions move like this:
 
-That is the honest shape of this stage's effect on the pressure experiment: the stopper still pops where it popped and
-the bottle still bursts where it burst, to well within what the instruments can read. The room's vent changes what the
-room's air holds; it does not move this experiment's thresholds. The digest moved because the world has a new cell, an
-edge and two fields in it -- not because the experiment came out differently.
+| session | readings moved | BEYOND their resolution | the worst |
+|---|---|---|---|
+| pressure | 403 | **24** | 46.05 of one |
+| demo | 1217 | **18** | 57.84 of one |
+
+So this stage **does** move the sessions' readings past what their instruments can read, 42 of them, and they **do**
+need the user's approval. Both are queued (`make approvals`, under `stage-1280`). The sentence about the stopper
+popping where it popped still holds -- no threshold moved, nothing bursts at a different place -- but it was never the
+whole account, and I should not have written "nothing needs approval" from a figure measured against my own output.
+
+**What moved, and why it is one thing and not forty-two.** Every reading that went beyond its resolution, in both
+sessions and in the seventeen experiments alike, is either a **conductivity** or a **pH**, in the same cells, moving in
+the directions that go together:
+
+| where | pH | conductivity |
+|---|---|---|
+| pressure, flask | 5.65265 -> **5.77300** (12.03) | 1.56304 -> **1.20315** uS/cm (46.05) |
+| demo, beaker | 5.44196 -> **5.59008** (14.81) | 1.31611 -> **0.93548** uS/cm (57.84) |
+
+A sealed room's air gathers the carbon dioxide that everything in it gives off; open water takes that up as carbonic
+acid, and the ions it comes apart into are what a conductivity meter reads. Vent the room and its air sits at the
+outdoor level instead, so there is less carbonic acid in the water: **the pH rises and the conductivity falls, together,
+by the one cause.** The pair `ethanol_rises` shows it in the seventeen too (conductivity 0.2751 -> 0.2251 uS/cm while
+pH 5.9074 -> 5.9949).
+
+**And they move TOWARD the book's own numbers**, which is the part worth the user's eye: water left in ordinary air
+settles at about **pH 5.6** and **0.8-1.0 uS/cm**. The sealed room had the demo's beaker at pH 5.44 and 1.32 uS/cm --
+more acid and more conducting than water in a real room ever is. Vented, it reads pH 5.59 and 0.935 uS/cm. The vent did
+not merely move these readings; it moved them to where a first-year's own beaker would sit.
+
+(One reading is worth naming though it needs no approval: the condenser's film of water, 0.0101 g -> 0.00064 g, 0.945
+of one resolution. It is sixteen times less water, and a balance still cannot see it -- less vapour in a vented room
+leaves less to condense.)
 
 ## A save from before the vent (the crash Watch found, and q1429's answer)
 

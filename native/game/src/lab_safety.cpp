@@ -78,7 +78,10 @@ auto Lab::Impl::breathe(double seconds) -> void {
 		said = level;
 	};
 	spoke(lungs, lungs_said, "Your lungs' health", ". Breathe cleaner air and it comes back");
-	spoke(room_now, room_said, "The room's air", ". Keep what you boil out of it");
+	// (Stage 1280) not "keep what you BOIL out of it": the case that raises this oftenest is a bottle standing open
+	// and evaporating, where nothing boils at all (Critic's triage of the approvals, by way of the inbox, 2026-12-25).
+	// The words name what is giving the gas off, whichever way it is giving it off.
+	spoke(room_now, room_said, "The room's air", ". Stopper or take out what is giving it off");
 }
 
 } // namespace lab
