@@ -91,8 +91,11 @@ inline constexpr int MAX_BODIES = 256;
 // vessel's S_WHERE's y its outside's radius at its foot (its plume begins at its top, or a cold one's at its foot).
 // (Stage 706) S_TINT the aid's (a mouth's gas, GAME_SPEC §12.5): its colour, and its opacity a unit of its column of
 // index (none: 0)
-inline constexpr int SHIMMER_VEC = 11, SOURCE_BASE = 12, SOURCE_VECS = 6, SOURCES_MOST = 8;
-inline constexpr int S_RECT = 0, S_PLUME = 1, S_MORE = 2, S_WHERE = 3, S_SIDE = 4, S_TINT = 5;
+// (Stage 721) S_GROUND where a sinking plume lands (pixels: the bench's row under it, or a vessel's mouth it falls
+// into; 0: none), and the layer it spreads into over the bench there: its radius and depth (half widths) and its
+// density's deficit (as drawn: negative)
+inline constexpr int SHIMMER_VEC = 11, SOURCE_BASE = 12, SOURCE_VECS = 7, SOURCES_MOST = 8;
+inline constexpr int S_RECT = 0, S_PLUME = 1, S_MORE = 2, S_WHERE = 3, S_SIDE = 4, S_TINT = 5, S_GROUND = 6;
 inline constexpr int HEADER_VECS = SOURCE_BASE + SOURCES_MOST * SOURCE_VECS; // (the sixth's w, Stage 61: where the wall behind glass begins in the wall's table)
 inline constexpr double FACE_X = 131072.0, FACE_STRIDE = 65536.0, FACE_Y = 131072.0;
 inline constexpr int BODY_VECS = 13; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn; Stage 316: 11, its flocs; Stage 648: 12, a flame's parts)
@@ -612,6 +615,10 @@ struct OpticsBody {
 	// z; all 0: none): on a flame's first body, or a vessel's
 	std::array<double, 15> shimmer{};
 	std::array<double, 4> shimmer_tint{}; // (Stage 706) the aid's (S_TINT: lab/shimmer.hpp's Shape::tint; none: 0)
+	// (Stage 721) S_GROUND's (its row in pixels, its layer's radius, depth and deficit), and its shimmer's box where not
+	// its own (pixels: a tipped vessel's lip, its gas falling from it; w 0: its own)
+	std::array<double, 4> shimmer_ground{};
+	std::array<float, 4> shimmer_box{};
 	// (Stage 313) what it gives off by heat (Kirchhoff, GAME_SPEC §12.4): an emitter's light (a flame's soot: a multiple
 	// of the room's light a pixel of path, as `light` is), which it absorbs over Planck's law at its `kelvin` and emits
 	// by that law (so it darkens what is behind it as much as it emits)
