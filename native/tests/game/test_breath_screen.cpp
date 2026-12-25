@@ -60,7 +60,7 @@ Bar painted(lab::Ui &ui, const std::string &name) {
 
 } // namespace
 
-TEST_CASE("breath: a person at the screen sees both bars full, and watches the room's own empty as ammonia boils in the open beside it (Stage 1220)") {
+TEST_CASE("breath: at a person's pace, both bars full, and the room's own emptying as ammonia boils in the open beside it (Stage 1220)") {
 	std::string why;
 	// a person's second at a clean bench, sixty frames of it: both bars whole, and painted as one another
 	auto clean = lab::Ui::open(CLEAN, why);
