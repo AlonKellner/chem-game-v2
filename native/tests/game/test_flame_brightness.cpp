@@ -185,7 +185,9 @@ TEST_CASE("measured: a loop carries 10 uL of its solution; a line's depth is a p
 	const double column = n * 1.3; // atoms / cm^2
 	const double lam = 766.491e-7, f = 1.4992 * lam * lam * 4.0 * 3.87e7 / 2.0;
 	const double width_hz = std::sqrt(2.0 * K_B * T / (39.098 * AMU)) * 100.0 / lam;
-	const double tau = 0.02654 * f * column / (std::sqrt(3.14159265358979323846) * width_hz);
+	// (Stage 1296) of its atoms, its free ones alone (Halls 1977: 0.85 of potassium's free in an air-acetylene flame)
+	CHECK(lab::flame::free_fraction("K") == doctest::Approx(0.85));
+	const double tau = 0.02654 * f * column * 0.85 / (std::sqrt(3.14159265358979323846) * width_hz);
 	MESSAGE("potassium's 766.5 nm at a loop's drop: depth " << lab::flame::optical_depth("K", 766.491, T) << ", by hand " << tau << " (" << column << " atoms/cm2)");
 	CHECK(lab::flame::optical_depth("K", 766.491, T) == doctest::Approx(tau).epsilon(0.02));
 	// van Trigt, Hollander and Alkemade (1965), Table 2: a' 0.41 for sodium (air-acetylene, 2389 K), 0.78 for potassium
@@ -194,6 +196,18 @@ TEST_CASE("measured: a loop carries 10 uL of its solution; a line's depth is a p
 	CHECK(lab::flame::damping_of("K", 766.491, 1964.15) == doctest::Approx(0.78));
 	CHECK(lab::flame::damping_of("Li", 670.78, 1964.15) == doctest::Approx(0.29));
 	CHECK(lab::flame::damping_of("K", 766.491, 2200.15) == doctest::Approx(0.78 * std::pow(2200.15 / 1964.15, -1.2)));
+}
+
+TEST_CASE("measured: each metal's free-atom fraction is its measured one in an air-acetylene flame, an alkaline earth measured only in a hotter flame scaled by barium's two (Stage 1296)") {
+	// Halls 1977 (sodium, potassium, lithium), de Galan and Winefordner 1967 (copper, completely), Saturday and Hieftje 1980
+	// (barium); calcium Saturday and Hieftje's helium-oxygen-acetylene pair's mean times barium's air over its helium-oxygen
+	CHECK(lab::flame::free_fraction("Na") == doctest::Approx(0.98));
+	CHECK(lab::flame::free_fraction("K") == doctest::Approx(0.85));
+	CHECK(lab::flame::free_fraction("Li") == doctest::Approx(0.26));
+	CHECK(lab::flame::free_fraction("Cu") == doctest::Approx(1.0));
+	CHECK(lab::flame::free_fraction("Ba") == doctest::Approx(0.0035));
+	CHECK(lab::flame::free_fraction("Ca") == doctest::Approx(0.5 * (0.22 + 0.15) * 0.0035 / 0.0089));
+	CHECK(lab::flame::free_fraction("Sr") == doctest::Approx(lab::flame::free_fraction("Ca")));
 }
 
 TEST_CASE("brightness: a salt's flame at its middle is as bright as its glow there, and falls from it; most of a sodium flame within the display (Stage 1222)") {
