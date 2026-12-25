@@ -47,6 +47,9 @@
         "remainders": {
           "$ref": "#/$defs/save_s_remainders"
         },
+        "profiles": {
+          "type": "array"
+        },
         "fronts": {
           "type": "array"
         },
