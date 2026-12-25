@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1361.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1383.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1476,7 +1476,8 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   over the middles' distance. No steep step splits a layer, nor (Stage 1041) a field: a field-ordered layer is one cell
   with its profile (§6 What is dissolved in a field). A link ages where the same two layers stay
   neighbours, its age carried with them; a layer made, an overturn, stirring or a stream's entrainment sets it to
-  nought. A parcel landing between two front-joined layers (Stage 704) mixes into the nearer and thickens the front:
+  nought. (Stage 1357, `docs/TDD_1357_BOILING_FRONT_WIDENS.md`) A boil's bubbles blend the layers they rise through
+  (Stage 1192) and set no front to nought: it ages on, wider as it boils, until the blend makes the two one. A parcel landing between two front-joined layers (Stage 704) mixes into the nearer and thickens the front:
   its age grows by what a front of the parcel's thickness takes. A save from before the stage loads its column links
   `SETTLED`. **FP1** (§18).
 - **Its field** (Stage 420; T-SEP-1, `docs/roadmap/SEPARATION.md`; `docs/TDD_420_FIELD.md`). A column feels its
@@ -4120,7 +4121,8 @@ Bunsen). Bumping (a superheated liquid that flashes) is a row of its own; foam (
   264's way (its coat, its rivulet down the outside, to the burner and the floor's puddles), its heat with it. The
   coat is made as the swollen liquid comes to the brim.
 - **Seen**: the liquid is drawn swollen (its level as its liquid and its swell would stand together), its bubbles up to
-  its swollen surface.
+  its swollen surface (Stage 1357: where they reach the surface, `ItemView::bubbles_end_cm` is that surface, as the
+  sound hears them burst at it; it was the unswollen column's, a centimetre short in the user's boil).
 - **Warned of, never refused** (the user's standing rule): heated hard enough that, once it boils, its swell would
   pass its brim, before it boils: "heated this hard, the tube boils over once it boils: it holds 12 mL, and boils over
   past 7 mL" (the most it could hold so heated, found by halving); boiling, its swollen level within 1 cm of its brim:

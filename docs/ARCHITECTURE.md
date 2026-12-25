@@ -253,6 +253,8 @@ header. The clauses stage by stage follow, a section a layer.
   under its boiling point (`SUBCOOLED_SHARE`, `move`'s `kept`); its bubbles' work (`rose`, `bubbled`) a stirrer's power in
   the blend; `sim.hpp`'s `penetrative_power` (Deardorff, Willis and Stockton's entrainment, `PENETRATIVE_ENTRAINMENT`) past
   Rayleigh's onset (`RAYLEIGH_ONSET`), the floor's layer alone; both unweighed.
+  Stage 1357 (`docs/TDD_1357_BOILING_FRONT_WIDENS.md`): `src/strata.cpp`'s `stirred_up` is a stirrer's, a shake's or a
+  stream's alone: a boil's bubbles blend and leave each front ageing.
 
 - (Stage 478, tables loaded in play, `docs/TDD_478_TABLES_IN_PLAY.md`) `species.hpp`: a table's `media()` and `electrodes()` (each attached once, shared by its copies; none: no medium, no material), its names owned (`names_`); `ReactionTexts` and `Reaction::texts()` (a reaction's note and written terms, kept by one made again of it); `HalfReaction` without its table (`on_metal` by its own `solid_`); `CouplePath`, `CoupleKinetics`, `ElectrodeMaterial`, `ConvectionLaw` (from `circuit.hpp`) and `Electrodes` (half-reactions, materials, convection: one object, never copied).
   `optics.hpp`: `MediaDef` (per species: kind, spectrum, lines, fine rule, index, density, extinction, refraction, long-wave rows; the named lists) and `Media` (`src/media.cpp`); `builtin_media()`; the per-species free functions answer by the build's table's.
@@ -516,6 +518,8 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 1192 (`docs/TDD_1192_TWO_LAYERS_BOIL_AND_MIX.md`): `bubbles::Floor::layers`' third value (a layer's water
   activity) and `water_kg`; `boil()` reads each layer's own boiling point (`saturation_at`) and draws no departing bubbles
   from a film shallower than one.
+  Stage 1357 (`docs/TDD_1357_BOILING_FRONT_WIDENS.md`): `ItemView::bubbles_end_cm` (`lab_views.cpp`), where a boil's
+  bubbles reach the surface, is its swollen surface (`depth_cm`), which the picture and the sound both read.
   Stage 670 (outside dew dries, `docs/TDD_670_OUTSIDE_DEW_DRIES.md`): `Simulation::deposit_on_walls` (`sim.cpp`): a face read at its knots gives back by what lies at them, not by its ring's wet face.
   Stage 680 (the walls' pace, `docs/TDD_680_WALL_PROFILE_PACE.md`): `wall_profile.cpp`'s `Profile::each_part` (the parts every sum over a wall is read by) and each solved piece's waves kept in it; `glassware.cpp`'s `radius_kept` (a kept vessel's radii, a slot a height on each thread).
   Stage 692 (a wall's vapour in the heat step, `docs/TDD_692_WALL_VAPOUR_HEAT.md`): `Simulation::plan_wall_heat` (`sim.cpp`) makes each face's vapour exchange links of `conduct_heat_once`'s network (`list_faces`, `weigh_vapour` shared with `deposit_on_walls`), solved again about each cell's mean; `StepTrace::vapour_heat` and `dew` (`world.hpp`) for T1 (`invariants.cpp`).
@@ -1744,6 +1748,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1340, `docs/TDD_1340_A_NEW_FILE_IS_READ.md`) `tools/impact.py`'s `walked_unmapped`: the keys of a test that walks
   a directory hold the files of `data/` added since the map; `tools/gate_cache.py` runs the readers of changed data beside the cover
 - (Stage 1344, `docs/TDD_1344_STEPS_OWED.md`) `tools/check_pace.py`: `owed` holds steps too, the old cap kept, no margin over them
+- (Stage 1379, `docs/TDD_1379_BEFORE_THE_SHARDS.md`) `tools/commit_gate.py`'s `trains_wanting`: trains' jobs that wait and builds near their
+  end, which a session's gate and `tools/remote_hold.py` give way to
 - (Stage 1347, `docs/TDD_1347_BEHIND_THE_SECOND_LANE.md`) `tools/train.py`'s `second_stacks`: the second lane stacks a train on its
   remade set while the first lane of its kind has none
 - (Stage 1343, `docs/TDD_1343_A_ROW_EACH.md`) `tools/errors.py`: a row for each request the Inbox has not looked at
@@ -1751,6 +1757,8 @@ header. The clauses stage by stage follow, a section a layer.
   gated meanwhile, settled only where every branch of that set is in main; `running_noted`: what each lane gates (`train.running.json`).
 - (Stage 1360, `docs/TDD_1360_JUDGED_BY_ITS_TIME.md`) `land/main_known.json` keeps what main mended for a day (`mended`): a gate that
   began before is judged by it (`tools/train.py` `own_gate`, `tools/errors.py`)
+- (Stage 1383, `docs/TDD_1383_ONE_LIMIT_ONE_WAIT.md`) a rate limit met again in its own wait doesn't double the wait, and an
+  answer ends it within a minute (`tools/ci.py` `gh`)
 - (Stage 1318, `docs/TDD_1318_ONE_TRAIN_A_BRANCH.md`) `tools/train.py`'s `newer_entries`: a stacked train leaves the branches written in another
   conductor's lane locks
 - (Stage 626, `docs/TDD_626_ONE_CI_READER.md`) `tools/ci.py`'s `gh()` is the one reader every tool here asks GitHub through: reads cached for every session (`ci_reads/`, `CI_READS_TTL_S`), a rate limit a backoff all keep, the conductor (`CI_PRIORITY`) asked first; `ci.py reads` / `make ci-reads` its census; `no_github()` keeps self-tests off GitHub.
