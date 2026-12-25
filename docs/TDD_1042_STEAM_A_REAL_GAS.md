@@ -199,9 +199,14 @@ Stage 1192), each compared with main's record:
 
 ## Open
 
-- **One boiling point** (Stage 1410, claimed): the lab's bubble boil and the kernel's differ by some 0.9 K on the demo's
-  copper sulfate solution (100.92 °C against 100.03 °C), two models of one boiling point. The lab is to read the
-  kernel's.
+- **One boiling point** (Stage 1410, dropped, q1488): the lab's bubble boil and the kernel's are one already. A probe of
+  the demo's pointer play (the chip in) reads the flask every 10 s: in the long boil from 1466 s the bulk is the lab's
+  boiling point to 0.001 K at every reading (100.693, 100.802, ... 105.731 °C as the solution concentrates). The 0.9 K
+  at 996 s (bulk 100.03 °C, the lab's boil 100.92 °C) is air: the flask's gas was still 3 % air (steam 0.969 of it), and
+  the kernel holds its liquid at that steam's dew point (a_w · p_sat = 0.969 atm); the flame went off at 1020 s before
+  the air was out. Open for Chem (and Critic, against a source; the inbox's lead, not a stage of Wall's): a flask heated
+  from its floor boils where p_sat reaches the total pressure and its head, its bubbles pure vapour, while its headspace
+  still holds air; the kernel's one cell holds the bulk at the headspace steam's dew point instead.
 - **The solve at a phase boundary's last microkelvin** (found above): a cell held within a few microkelvin of its own
   boiling point can fail to rest. Not seen in a record; a candidate for the solve's rest test (a move under the
   quanta its energy's rounding can carry).
