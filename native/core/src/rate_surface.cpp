@@ -347,7 +347,22 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		}
 		ratio = -1e300;
 	}
-	for (int i = 0; i < 8 && ratio > -1e300; ++i) {
+	// (Stage 1456) The search stays inside a bracket. `way`: C_eq lies over C (the crystal gives the species up) or under
+	// it (it is used up); `near`, the furthest point met this side of C_eq whose slope led on, `far` the nearest one
+	// past it, or this side of it with its slope turned back: a hydrate's affinity turns down past the hydrate's own
+	// composition, 55.5 / n mol/kg, each mole dissolved taking n of the water, so a step that lands by that turn was
+	// thrown anywhere (magnesium sulfate heptahydrate at 55 C from 0.08 mol/kg: to e^14 times it). A step that leaves
+	// the bracket, or turns back this side of C_eq, is the bracket's middle instead, and the search then goes on by its
+	// own rule to 40 rounds. No root under the turn (the hydrate melts in its own water): the turn itself, its own
+	// composition at its face. Where no step is refused, the steps are as they were, to the bit; a start whose own
+	// slope is turned back is searched as before
+	const double way = used ? -1.0 : 1.0;
+	double near = 0.0, far = HUGE_VAL; // way * ratio
+	bool open = true, halved = false; // the bracket kept; a step refused
+	for (int i = 0; i < (halved ? 40 : 8) && ratio > -1e300; ++i) {
+		if (at == 0.0) {
+			break;
+		}
 		const double from = static_cast<double>(here.amount[x]);
 		const int64_t dn = here.amount[x] / 1000000 > 0 ? here.amount[x] / 1000000 : 1;
 		const CellState held = here;
@@ -355,10 +370,30 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		const double moved = affinity(table, here, reaction.terms(), temperature, defined, meta);
 		here = held;
 		const double slope = (moved - at) / log((from + static_cast<double>(dn)) / from); // J/mol per unit of ln n
-		if (!defined || !(slope != 0.0) || slope != slope) {
+		const bool sloped = defined && slope != 0.0 && slope == slope;
+		double step = sloped ? -at / slope : 0.0;
+		if (open) {
+			const bool before = (at > 0.0) == forward; // this side of C_eq
+			const bool onward = sloped && (before ? way * step > 0.0 : way * step < 0.0);
+			const double v = way * ratio;
+			if (before && onward) {
+				near = v > near ? v : near;
+			} else if (i == 0) {
+				open = false;
+			} else {
+				far = v < far ? v : far;
+			}
+			if (open) {
+				const double to = way * (ratio + step);
+				if (!onward || !(to > near) || !(to < far)) {
+					step = way * 0.5 * (near + far) - ratio;
+					halved = true;
+				}
+			}
+		}
+		if (!open && !sloped) {
 			return steps;
 		}
-		const double step = -at / slope;
 		ratio += step;
 		if (ratio > 700.0) {
 			return steps; // it carries away far faster than the surface could make it
