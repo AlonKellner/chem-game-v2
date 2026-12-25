@@ -115,6 +115,11 @@ Its hump, 1.81 kPa at 82 mL, and its trough, 1.31 kPa near 0.8 L, are the source
 - **D** (for 1430): a 2 g balloon is a 10-inch one, some 8 L before it bursts, so the palette's 3000 mL is itself low.
   1430 settles the rest pair with Chem before its burst by stretch.
 
+**Known gap** (the renderer): a later branch's light (Stage 133: what a surface beyond the first turns back, its few per cent)
+is read without its glass's absorption: the path in the glass is carried for a ray's own records and a beam's, not for its
+later branch's (`bpass`, `nabs`). A balloon's inner reflections show untinted, a few per cent of its light. Ordinary glass
+takes nothing in the visible, so only an absorbing wall (latex) shows it.
+
 ## Cost
 
 **CPU**: a shape is made in 0.06 ms (its volume stepped by 0.05 %, kept; no paths' table, which took some 100 ms of a
@@ -260,10 +265,27 @@ from the one it holds (`test_balloon.cpp`, limit 0.26 px).
 | filling (600x) | 10.69 | 7.25 | +3.44 | apart +3.31, full +0.99, lean +0.25, screen -0.22 |
 | full (still) | 6.78 | 6.74 | +0.04, overlap | |
 
-The hold does not reach the filling's cost: its shape no longer changes there (filling's three shots, 400 frames apart, show
-one size), yet its pixels are listed for the full and apart passes every frame as before (8,471 against the ball's 4,531).
-Not yet found what moves them; likely what the balloon holds (its gas at 600x), a traced pixel coloured again through the
-full pass where a ball's layers were coloured in the lean one (a guess, not measured). **Stopped here for the user's choice** (Torch), as with the glare's 2 ms.
+What re-draws them (Torch: find the input). On the CPU's frames over the balloon at 600x (the fizz bench, after 240 frames at
+1x and 200 at 600x; the GPU's lean, idle, turn and rest rules on), each frame: nothing of the balloon's own scene (its
+table's vec4s, its rows, its shape block) changes, nor any of its pixels' content keys (3,025 sampled), until its held
+shape lets go; the scene's phase (bubbles) is not it (fixed, the same work). What was not held was its shape key (every
+kept record not held said so, OPTICS_KEEP_HOOK 1): the gas shrinks there by 0.013 mL a frame (446 mL, dissolving), the
+shape's volume steps by 0.05 % (0.22 mL), and the hold let go at almost every step. Its measure was wrong: the outline's
+radius compared at one depth from the brim, which near the top, where the outline turns level, reads a top a hair lower
+as the width of a chord. Now a point's distance to the other outline's nearest piece (`balloon_moved_cm`): at the test's
+view it lets go about once in 40 frames (each time the box moves 0.03 px), and at a person's pace the fizz at 1x holds 55
+of 298 frames, the drawn shape at most 0.12 px from the one it holds (limit 0.26).
+
+That did not move the GPU's filling: 10.35 (10.26 to 11.28) against the ball's 7.18 (6.92 to 7.31), +3.17 ms; small
++0.52 (17.65 against 17.13), still +0.11, empty -0.02. The full pass still steps 8,471 pixels a frame (4,531 the ball's:
+those are the scene's own, its fizzing flask's, not the ball's), apart +3.29 and full +1.05 ms. On the CPU the balloon's
+pixels in a frozen scene settle (pixels stepped in full: 10,378, 5,122, 1,613, 530 at frames 20, 60, 100, 120); in the
+live one, with no re-trace and no restart, they do not (9,897, 8,892, 8,041, 5,886), and a re-trace's restart takes some
+120 frames of corrections to settle again. **Not found** what keeps them stepping while the scene runs; next to test: the
+screen's squares they share with the flask, whose content changes every frame (a tile at rest is looked at again when its
+squares change, Stage 550), and the frames' rays' budget shared with it.
+
+**Stopped here for the user's choice** (Torch), as with the glare's 2 ms.
 
 ## Pictures
 

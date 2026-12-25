@@ -36,17 +36,36 @@ auto Ui::Impl::rubber_g(const ItemView &v) -> double {
 	return g;
 }
 
-// (Stage 1429) how far the outline of one balloon's rubber is from another's, cm: the most either moves, both held at their
-// brim (the mouth they are on), their outside's radius compared at the same depth from it, and their tops
+// (Stage 1429) how far the outline of one balloon's rubber is from another's, cm: the most any point of either lies from the
+// other's (each as a line through its outside's radius at depths from its brim, the mouth both are held at, and its top;
+// a point's distance to the other line's nearest piece, so that near its top, where the outline turns level, a top a hair
+// higher is a hair away, not the width its radius at one depth would say)
 auto Ui::Impl::balloon_moved_cm(const glass::Vessel &a, const glass::Vessel &b) -> double {
-	constexpr int SAMPLES = 48;
-	const double deep = std::min(a.height, b.height);
-	double most = std::abs(a.height - b.height);
-	for (int k = 0; k <= SAMPLES; ++k) {
-		const double s = deep * k / SAMPLES;
-		most = std::max(most, std::abs(a.radius_outside(a.height - s) - b.radius_outside(b.height - s)));
-	}
-	return most;
+	constexpr int SAMPLES = 64;
+	const auto outline = [](const glass::Vessel &v) {
+		std::array<std::array<double, 2>, SAMPLES + 2> p{};
+		for (int k = 0; k <= SAMPLES; ++k) {
+			const double u = static_cast<double>(k) / SAMPLES, s = v.height * (1.0 - (1.0 - u) * (1.0 - u)); // (closer near the top)
+			p[static_cast<size_t>(k)] = { v.radius_outside(v.height - std::min(s, v.height * (1.0 - 1e-9))), s };
+		}
+		p[SAMPLES + 1] = { 0.0, v.height };
+		return p;
+	};
+	const auto from = [](const std::array<std::array<double, 2>, SAMPLES + 2> &p, const std::array<std::array<double, 2>, SAMPLES + 2> &q) {
+		double most = 0.0;
+		for (const std::array<double, 2> &x : p) {
+			double near = 1e30;
+			for (size_t k = 0; k + 1 < q.size(); ++k) {
+				const double dx = q[k + 1][0] - q[k][0], dy = q[k + 1][1] - q[k][1], len = dx * dx + dy * dy;
+				const double t = len > 0.0 ? std::clamp(((x[0] - q[k][0]) * dx + (x[1] - q[k][1]) * dy) / len, 0.0, 1.0) : 0.0;
+				near = std::min(near, std::hypot(x[0] - q[k][0] - t * dx, x[1] - q[k][1] - t * dy));
+			}
+			most = std::max(most, near);
+		}
+		return most;
+	};
+	const auto pa = outline(a), pb = outline(b);
+	return std::max(from(pa, pb), from(pb, pa));
 }
 
 auto Ui::Impl::balloon_shape(const ItemView &v) const -> std::shared_ptr<const glass::Vessel> {
