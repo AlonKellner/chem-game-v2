@@ -99,3 +99,12 @@ It is not corrected by guess: no factor of three is applied, and nothing of that
 
 So the scale needs a source that measured it: a calibration line, or the concentration of the first dataset's own article. The same oscillator strength is asked
 of whatever is found, as a check: 0.3 to 1.2 for each form's visible band, written here before any is read.
+
+## 7. How the scale is chosen (2026-12-25, before the papers below are read)
+
+One form's absorption at one wavelength is enough: the dataset's shapes give the other's. A value counts if the paper measured it itself, in water with no other
+solvent, surfactant or catalyst, against weighed concentrations, by a line (slope and R2 printed, or its points) or at a stated concentration and path, at a pH
+where one form holds over 95 % (above pH 4.6 for the yellow, below 2.0 for the red) or in plain water (the sodium salt's, near neutral). A value quoted from
+others does not count, nor one with an oscillator strength outside 0.3 to 1.2 (section 6). A path of 1 cm is taken where a common cuvette is used and none is
+stated, and it is said. Of several, the median is taken, and their spread is its error. Seen before this was written: a helper's list of six numbers out of search
+summaries, 12,000 to 25,100, none of them read in its paper; and that a calibration at 464 nm is in Iraqi J. Ind. Res. 2023, not its value.
