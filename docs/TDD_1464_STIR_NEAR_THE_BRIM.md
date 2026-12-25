@@ -66,8 +66,13 @@ Puzzle 4's cup A (a 50 mL beaker 40.4 mm inside, 70 g of water some 5.5 cm deep,
 in 1.4 s; at the floor, by the same law, about 6.2 s (the power's ratio to the minus third, 4.5). That law,
 Grenville and Nienow's turbulent one, holds above an impeller Reynolds number of ten thousand (Fořt and Jirout 2011,
 p. 315, as they cite it); at the floor the bar turns at some 2.4 turns a second, a Reynolds number of about 1,400
-(Chem's reckoning, its power number taken as 1). Below the law's range a weak stir blends too fast, by how much is not
-known until a law for that flow is sourced: no primary source for one could be read. Declared in §20
+(Chem's reckoning, its power number taken as 1). Below the law's range a weak stir blends too fast. A law for that flow was found late, and is
+not used here: Grenville's transitional regression (his 1992 Cranfield thesis, not reached), as Yu sets it out (PhD
+thesis, Loughborough 2023, §3.1.4.3, read in full; Grenville co-wrote the paper from it, Chem. Eng. Res. Des. 205, 2024):
+Po^(1/3) Re = 183 / sqrt(Fo), Fo = μ θ95 / (ρ T²), ±17.4 %, for Po^(1/3) Re under 6440 (where it meets the turbulent
+law; no lower bound is stated), from baffled tanks with H = T. For cup A (Po taken as 1, H/T 1.36 by its T^1.5 H^0.5) it
+gives some 33 s where the turbulent law gives 7: the floor's stir blends about five times slower than drawn. It would
+move every weak stir and every landing's blend, so it is its own stage, proposed after this one. Declared in §20
 (`stir_near_the_brim`), with the floor's power and the margin, the game's own.
 
 ## 4. Tests
