@@ -493,8 +493,8 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 		} else {
 			told(joined({ !limits.withholds("celsius") ? text_of("%.2f C", v.celsius) : std::string(),
 					v.kind == "vessel" && !secret && !limits.withholds("kpa") ? text_of("%.1f kPa", v.pressure_kpa) : std::string(),
-					v.ph && !limits.withholds("ph") ? text_of("pH %.2f", *v.ph) : std::string(),
-					v.us_cm && !secret && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.us_cm) : std::string() }));
+					v.ph && !secret && !limits.withholds("ph") ? text_of("pH %.2f", *v.ph) : std::string(),
+					v.us_cm && !secret && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.us_cm) : std::string() })); // (Stage 1362: a secret vessel's pH as told, unmeasured, is its answer told; a meter's reading stays)
 		}
 		if (v.kind == "vessel") {
 			told("colour: " + (colour_said(i).empty() ? std::string("reading") : colour_said(i)), DIM, 15); // (Stage 273, §13.18)

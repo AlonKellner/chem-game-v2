@@ -7,7 +7,8 @@
 // between two keys each source's numbers are drawn straight from one to the next (a source in one key alone is in
 // that key's span alone), a scene a 1/60 s frame, as the screen gives them; (Stage 745) "strikes": blows on glass, each
 // in the frame of its "t" (lab::sound::Strike's fields), on a source of that frame; (Stage 948) "ears": the cursor's
-// sweep, each source heard at its "at" by two ears.
+// sweep, each source heard at its "at" by two ears; (Stage 1359) "speeds": the clock's speed from each "t" on ("x"), as
+// a key sets it: heard at it, its events as often as the clock's (to 60x, as the screen gives them).
 #include "lab/sound.hpp"
 
 #include <nlohmann/json.hpp>
@@ -210,7 +211,18 @@ int sound(int argc, char **argv) {
 				scene.releases.push_back(lab::sound::Release{ k.value("id", "vessel"), k.value("pa", 0.0), k.value("seconds", 0.0) });
 			}
 		}
+		// (Stage 1359) the clock's speed in this frame: the last "speeds" key at or before it
+		double speed = 1.0;
+		for (const json &k : scenes.value("speeds", json::array())) {
+			if (k.value("t", 0.0) <= t) {
+				speed = k.value("x", 1.0);
+			}
+		}
+		for (lab::sound::Source &s : scene.sources) {
+			s.events_x = std::min(speed, lab::sound::data().events_speed_most);
+		}
 		mixer.set_scene(scene);
+		mixer.set_speed(speed);
 		// (Stage 948) "ears": {"from": [x, y], "to": [x, y]}: the cursor drawn straight across the scenes, the ears a head
 		// apart about it, ears_m in front of the bench (m)
 		if (scenes.contains("ears")) {

@@ -57,6 +57,16 @@ const Data &data() {
 		o.glide_s = j.at("glide_s").get<double>();
 		o.events_speed_most = j.at("events_speed_most").get<double>(); // (Stage 1182)
 		o.gain_glide_s = j.at("gain_glide_s").get<double>();
+		if (j.contains("speed")) { // (Stage 1359)
+			const auto &v = j.at("speed");
+			o.speed_silent_x = v.at("silent_x").get<double>();
+			o.speed_glide_s = v.at("glide_s").get<double>();
+			o.cue_pa = v.at("cue").at("pa").get<double>();
+			o.cue_hz = v.at("cue").at("pink_hz").get<double>();
+			o.brown_hz = v.at("cue").at("brown_hz").get<double>();
+			o.cue_power = v.at("cue").at("power").get<double>();
+			o.cue_fall_db = v.at("cue").at("fall_db").get<double>();
+		}
 		const auto &c = j.at("column");
 		o.air_sound = j.at("air_sound_m_s").get<double>();
 		o.column_end = c.at("end").get<double>();
@@ -444,8 +454,12 @@ void Mixer::set_ears(const Ears &ears) {
 	ears_ = ears;
 }
 
+void Mixer::set_speed(double speed) {
+	speed_to_ = speed > 0.0 && std::isfinite(speed) ? speed : 1.0;
+}
+
 bool Mixer::silent() const {
-	return releases_due_.empty() && reverb_peak_ == 0.0 && rings_.empty() && pulses_.empty() && blows_.empty() && knocks_.empty() && clicks_.empty() && strikes_due_.empty() && bursts_.empty() && pops_due_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
+	return speed_log_ == 0.0 && speed_mid_ == 0.0 && speed_to_ == 1.0 && releases_due_.empty() && reverb_peak_ == 0.0 && rings_.empty() && pulses_.empty() && blows_.empty() && knocks_.empty() && clicks_.empty() && strikes_due_.empty() && bursts_.empty() && pops_due_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
 }
 
 void Mixer::Resonator::tune(double hz, double q, double gain_at, int rate) {
@@ -545,10 +559,158 @@ void Mixer::spawn_collapse(size_t slot, double radius, int rate) {
 	++collapses_made_;
 }
 
+// (Stage 1359, GAME_SPEC §13.22 "At the clock's speed"; the user, 2026-12-25: "play sounds at 1x, then make it higher
+// pitch and faster as we increase the play speed, but also lower the volume, until it's fully muted at 10x, and the same
+// thing for slower speeds"; "the pitch to rise with the speed exactly"; when they mute, "some soft pink noise which gets
+// more extremely soft and high as we go up the scale, and a deep brown noise which gets more extremely deep and low as we
+// go down") the lab's sound as a tape played at the clock's speed, fading out by its distance from 1x on a log scale, and
+// the speed's own cue fading in as it does
 void Mixer::render(float *lr, int frames, int rate) {
 	if (frames <= 0 || rate <= 0) {
 		return;
 	}
+	const Data &d = data();
+	const double to = chem::portable::log(speed_to_);
+	if (speed_log_ == 0.0 && speed_mid_ == 0.0 && to == 0.0 && tape_.empty()) {
+		events_scale_ = 1.0;
+		render_lab(lr, frames, rate); // (at 1x: as it was, sample for sample)
+		return;
+	}
+	constexpr int CHUNK = 64;
+	const double glide = 1.0 - chem::portable::exp(-2.0 * CHUNK / static_cast<double>(rate) / std::max(d.speed_glide_s, 1e-3));
+	const double top = chem::portable::log(std::max(d.speed_silent_x, 1.0 + 1e-9));
+	const double gain_glide = 1.0 - chem::portable::exp(-CHUNK / static_cast<double>(rate) / d.gain_glide_s);
+	std::vector<float> made;
+	for (int n0 = 0; n0 < frames; n0 += CHUNK) {
+		const int count = std::min(CHUNK, frames - n0);
+		float *out = lr + 2 * static_cast<size_t>(n0);
+		// (two glides, one after the other: the speed leaves where it was as gently as it comes to where it goes)
+		speed_mid_ += (to - speed_mid_) * glide;
+		speed_log_ += (speed_mid_ - speed_log_) * glide;
+		if (std::abs(to - speed_log_) < 1e-3 && std::abs(to - speed_mid_) < 1e-3) { // (a tenth of a percent of the speed: there)
+			speed_log_ = speed_mid_ = to;
+		}
+		if (speed_log_ == 0.0 && speed_mid_ == 0.0) { // at 1x again: what the tape holds, then the lab's sound as it is made
+			int k = 0;
+			for (auto i = static_cast<size_t>(tape_at_); k < count && 2 * i + 1 < tape_.size(); ++k, ++i) {
+				out[2 * k] = tape_[2 * i];
+				out[2 * k + 1] = tape_[2 * i + 1];
+			}
+			tape_.clear();
+			tape_at_ = 0.0;
+			fold_.fill(0.0);
+			events_scale_ = 1.0;
+			if (k < count) {
+				render_lab(out + 2 * static_cast<size_t>(k), count - k, rate);
+			}
+			continue;
+		}
+		const double r = chem::portable::exp(speed_log_), ungated = std::clamp(1.0 - std::abs(speed_log_) / top, 0.0, 1.0);
+		const double g = ungated < 1e-9 ? 0.0 : ungated; // (0.1x's logarithm a rounding short of 10x's)
+		// (its events as often a second of tape as the lab makes them a second of its own: the scene's events_x the
+		// clock's, at once; the tape, read at the speed as it glides, has them heard as often as it is read fast)
+		events_scale_ = 1.0 / speed_to_;
+		if (g > 0.0) {
+			if (tape_.empty()) {
+				tape_.assign(2, 0.0f);
+				tape_at_ = 1.0;
+			}
+			const auto need = static_cast<size_t>(std::ceil(tape_at_ + count * r)) + 3;
+			if (need > tape_.size() / 2) {
+				const size_t more = need - tape_.size() / 2;
+				made.assign(2 * more, 0.0f);
+				render_lab(made.data(), static_cast<int>(more), rate);
+				if (r > 1.0) { // (what it holds over the speed's Nyquist, held under it before it is read faster)
+					const double half = PI * std::min(0.45 / r, 0.45), w = chem::portable::sin(half) / chem::portable::cos(half);
+					static constexpr std::array<double, 2> Q{ 0.54119610, 1.30656296 };
+					for (size_t sec = 0; sec < 2; ++sec) {
+						const double k1 = w * w, k2 = w / Q[sec], a0 = 1.0 + k2 + k1;
+						const double b0 = k1 / a0, b1 = 2.0 * k1 / a0, a1 = 2.0 * (k1 - 1.0) / a0, a2 = (1.0 - k2 + k1) / a0;
+						for (size_t ch = 0; ch < 2; ++ch) {
+							double *z = &fold_[sec * 8 + ch * 4];
+							for (size_t i = ch; i < made.size(); i += 2) {
+								const double x = made[i], y = b0 * x + b1 * z[0] + b0 * z[1] - a1 * z[2] - a2 * z[3];
+								z[1] = z[0];
+								z[0] = x;
+								z[3] = z[2];
+								z[2] = y;
+								made[i] = static_cast<float>(y);
+							}
+						}
+					}
+				}
+				tape_.insert(tape_.end(), made.begin(), made.end());
+			}
+			for (int k = 0; k < count; ++k) {
+				const auto i = static_cast<size_t>(tape_at_);
+				const double f = tape_at_ - static_cast<double>(i);
+				for (size_t ch = 0; ch < 2; ++ch) {
+					const double p0 = tape_[2 * (i - 1) + ch], p1 = tape_[2 * i + ch], p2 = tape_[2 * (i + 1) + ch], p3 = tape_[2 * (i + 2) + ch];
+					const double y = p1 + 0.5 * f * (p2 - p0 + f * (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3 + f * (3.0 * (p1 - p2) + p3 - p0)));
+					out[2 * static_cast<size_t>(k) + ch] = static_cast<float>(g * y);
+				}
+				tape_at_ += r;
+			}
+			const auto used = static_cast<size_t>(tape_at_);
+			if (used > 1) {
+				tape_.erase(tape_.begin(), tape_.begin() + 2 * static_cast<std::ptrdiff_t>(used - 1));
+				tape_at_ -= static_cast<double>(used - 1);
+			}
+		} else { // (silent: the lab's sound waits, as it was, for the speed to come back toward 1x)
+			std::fill(out, out + 2 * count, 0.0f);
+			tape_.clear();
+			tape_at_ = 0.0;
+			fold_.fill(0.0);
+			gain_ += (gain_to_ - gain_) * gain_glide;
+		}
+		// the speed's cue: pink noise in a band above 1x (Kellet's three poles; a band of constant Q holds its power as it
+		// moves), brown below (white noise summed, leaking, under a corner)
+		const double decades = std::abs(speed_log_) / chem::portable::log(10.0), past = std::max(0.0, std::abs(speed_log_) - top) / chem::portable::log(10.0);
+		const double level = d.cue_pa * (1.0 - g) * chem::portable::pow(10.0, -d.cue_fall_db * past / 20.0);
+		if (level > 0.0 && gain_ > 0.0) {
+			const double scale = level * gain_ / d.full_scale_pa;
+			const double hz = (speed_log_ > 0.0 ? d.cue_hz : d.brown_hz) * chem::portable::pow(10.0, (speed_log_ > 0.0 ? 1.0 : -1.0) * d.cue_power * decades);
+			const double w = 2.0 * PI * std::min(hz, 0.45 * rate) / rate;
+			const double alpha = chem::portable::sin(w) / (2.0 * 0.7), a0 = 1.0 + alpha;
+			const double b0 = alpha / a0, a1 = -2.0 * chem::portable::cos(w) / a0, a2 = (1.0 - alpha) / a0;
+			const double lp = 1.0 - chem::portable::exp(-w);
+			for (int k = 0; k < count; ++k) {
+				cue_noise_ ^= cue_noise_ << 13;
+				cue_noise_ ^= cue_noise_ >> 7;
+				cue_noise_ ^= cue_noise_ << 17;
+				const double white = static_cast<double>(cue_noise_ >> 11) * (2.0 / 9007199254740992.0) - 1.0;
+				double y = 0.0;
+				if (speed_log_ > 0.0) {
+					pink_[0] = 0.99765 * pink_[0] + white * 0.0990460;
+					pink_[1] = 0.96300 * pink_[1] + white * 0.2965164;
+					pink_[2] = 0.57000 * pink_[2] + white * 1.0526913;
+					const double pink = pink_[0] + pink_[1] + pink_[2] + white * 0.1848;
+					y = b0 * pink - b0 * cue_bp_[1] - a1 * cue_bp_[2] - a2 * cue_bp_[3];
+					cue_bp_[1] = cue_bp_[0];
+					cue_bp_[0] = pink;
+					cue_bp_[3] = cue_bp_[2];
+					cue_bp_[2] = y;
+					y *= 0.6; // (its band's rms near one)
+				} else {
+					brown_ = (brown_ + 0.02 * white) / 1.02;
+					brown_lp_ += (brown_ - brown_lp_) * lp;
+					y = brown_lp_ * 11.0; // (its rms as the pink band's at the same distance from 1x)
+				}
+				for (size_t ch = 0; ch < 2; ++ch) {
+					out[2 * static_cast<size_t>(k) + ch] = static_cast<float>(std::clamp(static_cast<double>(out[2 * static_cast<size_t>(k) + ch]) + y * scale, -0.999, 0.999));
+				}
+			}
+		}
+	}
+}
+
+void Mixer::render_lab(float *lr, int frames, int rate) {
+	if (frames <= 0 || rate <= 0) {
+		return;
+	}
+	// (Stage 1359) its events a second of its own: on tape, the scene's (the clock's, at once) over the speed's (the tape
+	// glides them in); at 1x the scene's, gliding (Stage 1182)
+	const auto events_of = [&](const auto &t) { return events_scale_ != 1.0 ? t.to.events_x * events_scale_ : t.now.events_x; };
 	const Data &d = data();
 	const double dt = 1.0 / rate;
 	const double glide = 1.0 - chem::portable::exp(-BLOCK * dt / d.glide_s);
@@ -738,7 +900,7 @@ void Mixer::render(float *lr, int frames, int rate) {
 			if (!t.used) {
 				continue;
 			}
-			t.steam_due -= t.now.steam_per_s * t.now.events_x * dt;
+			t.steam_due -= t.now.steam_per_s * events_of(t) * dt;
 			while (t.steam_due <= 0.0) {
 				t.steam_due += exponential();
 				// (Stage 733) one crushed under the boiling point grows only so large before it collapses
@@ -764,19 +926,19 @@ void Mixer::render(float *lr, int frames, int rate) {
 					}
 				}
 			}
-			t.gas_due -= t.now.gas_per_s * t.now.events_x * dt;
+			t.gas_due -= t.now.gas_per_s * events_of(t) * dt;
 			while (t.gas_due <= 0.0) {
 				t.gas_due += exponential();
 				spawn_ring(k, t.now.gas_radius_m, rate);
 			}
 			// (Stage 725) a stream's air, its bubbles' sizes by their own law; drops one after another, each its bubble
 			const double jet = jet_bubbles_per_s(t.now.jet_ml_s, t.now.jet_m_s, t.now.jet_fall_m);
-			t.jet_due -= jet * t.now.events_x * dt;
+			t.jet_due -= jet * events_of(t) * dt;
 			while (t.jet_due <= 0.0) {
 				t.jet_due += exponential();
 				spawn_ring(k, power_radius(uniform(), d.jet_least_m, d.jet_most_m, d.jet_exponent), rate);
 			}
-			t.drop_due -= t.now.drops_per_s * t.now.events_x * dt;
+			t.drop_due -= t.now.drops_per_s * events_of(t) * dt;
 			while (t.drop_due <= 0.0) {
 				t.drop_due += 0.9 + 0.2 * uniform(); // (a tip's drops nearly regular)
 				if (uniform() < d.drop_share) {
@@ -859,7 +1021,7 @@ void Mixer::render(float *lr, int frames, int rate) {
 			if (!t.used || !(t.now.grains_per_s > 0.0) || !(t.now.grain_pa_s > 0.0)) {
 				continue;
 			}
-			const double mean = t.now.grains_per_s * t.now.events_x * dt;
+			const double mean = t.now.grains_per_s * events_of(t) * dt;
 			double count = 0.0;
 			if (mean < 30.0) {
 				t.grain_due -= mean;

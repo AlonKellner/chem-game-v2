@@ -1350,6 +1350,27 @@
           "type": "integer",
           "minimum": -1.0
         },
+        "sink": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "drain": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "sink_vapour": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "fill_to_ml": {
+          "type": "string"
+        },
+        "fill_most": {
+          "type": "string"
+        },
+        "fill_into": {
+          "type": "integer"
+        },
         "label": {
           "type": "string"
         },

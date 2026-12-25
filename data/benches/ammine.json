@@ -296,7 +296,7 @@
 			"wall": "glass",
 			"wall_g": 4,
 			"at": [12, 23],
-			"label": "empty"
+			"label": "for your sample"
 		},
 		{
 			"id": "spec",
