@@ -65,15 +65,15 @@ auto Ui::Impl::puzzle_beside(int k, int step) const -> int {
 
 // open: out of sequence, solved, the first, after a solved one, or no later than the one the player was let in up to
 auto Ui::Impl::puzzle_lock(int k) const -> std::string {
-	if (!in_order || k < 0 || k >= static_cast<int>(catalogue.size()) || !catalogue[static_cast<size_t>(k)].puzzle || done.count(catalogue[static_cast<size_t>(k)].id) != 0) {
+	if (!puzzles_in_order || k < 0 || k >= static_cast<int>(catalogue.size()) || !catalogue[static_cast<size_t>(k)].puzzle || done.count(catalogue[static_cast<size_t>(k)].id) != 0) {
 		return {};
 	}
 	const int before = puzzle_beside(k, -1);
 	if (before < 0 || done.count(catalogue[static_cast<size_t>(before)].id) != 0) {
 		return {};
 	}
-	for (int j = k; j >= 0 && !reached.empty(); j = puzzle_beside(j, 1)) {
-		if (catalogue[static_cast<size_t>(j)].id == reached) {
+	for (int j = k; j >= 0 && !sequence_reached.empty(); j = puzzle_beside(j, 1)) {
+		if (catalogue[static_cast<size_t>(j)].id == sequence_reached) {
 			return {};
 		}
 	}
@@ -88,7 +88,7 @@ auto Ui::Impl::open_in_order(int k, std::string &why) -> bool {
 	if (!open_experiment(k, why)) {
 		return false;
 	}
-	if (in_order && catalogue[static_cast<size_t>(k)].puzzle) {
+	if (puzzles_in_order && catalogue[static_cast<size_t>(k)].puzzle) {
 		// (Stage 1435) said once, as it opens: its number and title, and its goals
 		std::string goals;
 		for (const Goal &g : view.goals) {
@@ -289,7 +289,7 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 		return true;
 	}
 	if (menu_puzzles && !menu_models && !menu_packs && !menu_settings && !menu_replays && order_button().has(x, y)) {
-		in_order = !in_order; // (Stage 1435) the puzzles in sequence, or all open
+		puzzles_in_order = !puzzles_in_order; // (Stage 1435) the puzzles in sequence, or all open
 		return true;
 	}
 	const Rect t = menu_track();
@@ -426,7 +426,7 @@ auto Ui::Impl::paint_menu() -> void {
 		const int solved = static_cast<int>(std::count_if(puzzles.begin(), puzzles.end(), [&](const Experiment &e) { return done.count(e.id) != 0; }));
 		text(r.x + 20, r.y + 60,
 			text_of("Puzzles: %.0f of %.0f solved", solved, static_cast<double>(puzzles.size())) + (next >= 0 ? "; next: " + catalogue[static_cast<size_t>(next)].title : std::string()), DIM, 15);
-		button(order_button(), in_order ? "in order: on" : "in order: off", in_order, 15); // (Stage 1435)
+		button(order_button(), puzzles_in_order ? "in order: on" : "in order: off", puzzles_in_order, 15); // (Stage 1435)
 	} else {
 		text(r.x + 20, r.y + 60,
 			text_of("%.0f of %.0f with steps done", finished, lessons) + (next >= 0 ? "; next: " + catalogue[static_cast<size_t>(next)].title : std::string()), DIM, 15);

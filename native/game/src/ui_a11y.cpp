@@ -729,8 +729,8 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			e.actions.clear(); // (Stage 1246: shown, not pressed)
 		}
 		if (name == "menu:puzzles:order") { // (Stage 1435) the sequence, in words
-			e.value = in_order ? "on: a puzzle opens once the one before it is solved" : "off: every puzzle open";
-			e.state |= in_order ? a11y::On : 0u;
+			e.value = puzzles_in_order ? "on: a puzzle opens once the one before it is solved" : "off: every puzzle open";
+			e.state |= puzzles_in_order ? a11y::On : 0u;
 		}
 		if (of == ListLayer && starts(name, "experiment:")) { // (Stage 1435) a puzzle's row: solved, open or locked, and why
 			for (int k = 0; k < static_cast<int>(catalogue.size()); ++k) {

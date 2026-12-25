@@ -490,8 +490,8 @@ struct Ui::Impl {
 	int next_puzzle() const; // the first in the journey's order not solved; -1 for none
 	// (Stage 1435, §13.7 "In sequence") the puzzles in order: one opens once the one before it is solved (or the player was
 	// let in so far: `reached`, chem_tool play's start); next and previous on the puzzle's card. Kept in chem-progress/1
-	bool in_order = false;
-	std::string reached;
+	bool puzzles_in_order = false;
+	std::string sequence_reached;
 	int puzzle_beside(int k, int step) const; // the puzzle before (-1) or after (+1) k in the journey's order; -1 for none
 	std::string puzzle_lock(int k) const; // "" where k is open, else "locked: solve <the one before> first"
 	bool open_in_order(int k, std::string &why); // k opened, where it is open; else why not

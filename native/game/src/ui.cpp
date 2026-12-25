@@ -2011,11 +2011,11 @@ std::string Ui::progress() const {
 		done.push_back(id);
 	}
 	nlohmann::json out{ { "format", "chem-progress/1" }, { "done", done } };
-	if (impl_->in_order) {
+	if (impl_->puzzles_in_order) {
 		out["in_order"] = true; // (Stage 1435) the puzzles in sequence, and where the player was let in
 	}
-	if (!impl_->reached.empty()) {
-		out["reached"] = impl_->reached;
+	if (!impl_->sequence_reached.empty()) {
+		out["reached"] = impl_->sequence_reached;
 	}
 	// (Stage 1277, §13.27) the compendium's memory, each field only once it holds one: a file of an older game, or of one
 	// that met nothing, is as it was
@@ -2078,8 +2078,8 @@ bool Ui::set_progress(std::string_view progress_json, std::string &why) {
 		why = "progress's \"in_order\" is true or false, its \"reached\" a puzzle's id";
 		return false;
 	}
-	impl_->in_order = j.value("in_order", false);
-	impl_->reached = j.value("reached", std::string());
+	impl_->puzzles_in_order = j.value("in_order", false);
+	impl_->sequence_reached = j.value("reached", std::string());
 	impl_->done = std::move(done);
 	impl_->memory = std::move(memory);
 	++impl_->memory_stamp;

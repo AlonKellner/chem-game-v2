@@ -39,7 +39,7 @@ auto Ui::Impl::help_layout() const -> std::vector<HelpPart> {
 	}
 	const SectionView *section = summary_of.empty() ? nullptr : section_of(summary_of);
 	const Experiment *e = puzzle_shown() ? &catalogue[static_cast<size_t>(shown_k)] : nullptr;
-	const bool sequence = e != nullptr && in_order; // (Stage 1435) next and previous, on the puzzle's card
+	const bool sequence = e != nullptr && puzzles_in_order; // (Stage 1435) next and previous, on the puzzle's card
 	if (section == nullptr && (e == nullptr || (e->hints.empty() && e->explain.empty() && !sequence))) {
 		return out;
 	}
