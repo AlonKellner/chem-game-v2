@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1301; puzzles 39 and 40, the heat and the salt of acid and base)
+
+- Two puzzles of part two: hot without a fire (the caustic soda into the strong acid heats it, and the saltpetre the water
+  could not take dissolves) and salt from two that bite (each boiled alone stays a syrup; both together boil dry to 2.3 g
+  of table salt). `docs/TDD_1301_HEAT_AND_SALT_OF_ACID_AND_BASE.md`.
+
 ## Unreleased (2026-12-25, Stage 1290; puzzles 32, 37 and 38, a base undoes acid)
 
 - Three puzzles of part two, in two new sections: the chalk out of the salt with only acid (the caustic soda into the acid

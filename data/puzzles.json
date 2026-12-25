@@ -288,6 +288,28 @@
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
+		},
+		{
+			"id": "hot_without_fire",
+			"title": "Hot without a fire",
+			"summary": "Dissolve all of the saltpetre.",
+			"kind": "R",
+			"section": "a_little",
+			"bench": "puzzles/hot_without_fire.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "salt_from_two",
+			"title": "Salt from two that bite",
+			"summary": "Make dry table salt.",
+			"kind": "R",
+			"section": "a_little",
+			"bench": "puzzles/salt_from_two.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
 		}
 	]
 }
