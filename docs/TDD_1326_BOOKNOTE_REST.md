@@ -81,6 +81,13 @@ redox_titration, separate and the rest). Seven stood with every panel sliding, s
 resistor goes in): given back to Watch's list. buffer, redox_titration, antacid and separate walked again on the narrowed
 branch (the details not sliding): no row of the screen's own, so none of group A was the details.
 
+**A quick click on a tab (the merge with 1341 and 1349).** Their hand-player tests move to the supplies tab and click at
+once. Sliding in, the cabinet is drawn over its own tab for the middle of its slide (its left edge at `60 - (1 - e) 572`),
+and a press is taken by a panel (`to_panel`) before a booknote (`booknote_press`): the click went to the cabinet and pinned
+nothing (the second click, the slide settled, pinned it: the pin read inverted). Now a sliding panel does not take a point
+of a booknote's own rect (`Impl::on_booknote`, in `to_panel` and `panel_over`); a settled one is as before (the clock's
+menu still covers the details' tab where it does). The two tests, unchanged, are the fail-first.
+
 **Gate.** faecce675d: every entry of the stage's own passes, the host's suite too; next_body.10, rekey.2 and
 verify_keys.effusion fail on Stage 779's own gate as well (Screen's).
 
