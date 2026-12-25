@@ -1758,6 +1758,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 991, `docs/TDD_991_WON_BACK_WHOLE.md`) `tools/main_holds.py` `won_back`, BACK: a pace alarm held to the tip before it; `check_pace.py` hold's figures line.
 - (Stage 1025, `docs/TDD_1025_PLUNGER_BY_NAME.md`) `lab/text_player`: a slider's setting by its bare name (`plunger:co2@65`).
 - (Stage 1201, `docs/TDD_1201_HELD_BY_NAME.md`) `lab/text_player`: `hold NAME SECONDS`, a button kept down.
+- (Stage 1230, `docs/TDD_1230_BEHIND_A_PANEL.md`) `Ui::covered` names an open side panel too (`Impl::panel_over`).
 - (Stage 1231, `docs/TDD_1231_POUR_TOLD.md`) `ui_a11y`: a pour's bars in the tree (`bars_told`, as `paint_bar` last had them); `ui_controls`: its stop said (`say_poured`).
 - (Stage 1218, `docs/TDD_1218_PUZZLES_BY_TEXT.md`) `native/hosts/headless/`: `play` and `replay --screen` read `puzzles.json` beside the catalogue.
 - (Stage 1005, `docs/TDD_1005_CCACHE_ROOM.md`) `native/CMakeLists.txt`: the shared ccache 80G, its size in its ccache.conf.
