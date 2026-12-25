@@ -672,6 +672,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.oven = item.oven;
 	if (item.kind == Kind::Burner) {
 		v.vessel_w = m.vessel_w(item); // (Stage 319)
+		if (item.stands_in >= 0 && item.place == Place::In) { // (Stage 783) a burner stood in a vessel
+			v.stands_in = m.items[static_cast<size_t>(item.stands_in)].id;
+		}
 	}
 	if (!item.rings.empty()) {
 		const std::array<double, 3> outside = m.outside_air(item); // (Stage 380)
@@ -1399,6 +1402,11 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 	}
 	cloud::Source &src = v.cloud;
 	src.table = &table(); // (Stage 478)
+	// (Stage 813) its gas at its mouth's height, by its layer (§6 Gas layers): what the plumes' reader sends
+	std::vector<double> at_mouth;
+	if (!world().gas_at(x.cell, in, world().meta(x.cell).gas_mouth, at_mouth)) {
+		at_mouth.clear();
+	}
 	src.mouth_m = 0.01 * g->mouth();
 	if (x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind == Kind::Stopper && items[static_cast<size_t>(x.holds)].bore_mm > 0.0) {
 		src.mouth_m = 0.5e-3 * items[static_cast<size_t>(x.holds)].bore_mm; // (through its stopper's bore)
@@ -1480,16 +1488,16 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 		}
 		const double xa = static_cast<double>(in.amount[s]) * MOL_PER_QUANTUM / na, xb = static_cast<double>(out.amount[s]) * MOL_PER_QUANTUM / nb;
 		const double diffusion = e.exchange > 0.0 ? chem::gas_diffusion(t, id, mean_k) : 0.0;
-		const double mol_s = ((diffusion > 0.0 ? diffusion * c * e.exchange : 0.0) + c_q * e.convection) * (xa - xb) + settled * xa;
+		const double mol_s = ((diffusion > 0.0 ? diffusion * c * e.exchange : 0.0) + c_q * e.convection_of(id)) * (xa - xb) + settled * xa; // (Stage 721)
 		if (!(mol_s > 0.0)) {
 			continue;
 		}
 		const double mass = static_cast<double>(t.molar_mass_ug(id)) * 1e-9;
 		// (Stage 382) its heat and lightness by diffusion and settling; the buoyant exchange's are its whole gas's, below
-		const double own = std::max(mol_s - c_q * e.convection * (xa - xb), 0.0);
+		const double own = std::max(mol_s - c_q * e.convection_of(id) * (xa - xb), 0.0);
 		src.sensible_w += own * d.cp * (tin - tout);
 		src.light_kg_s += own * (air_molar - mass);
-		src.gases.push_back(cloud::Source::Gas{ id.index, mol_s, xa, xb });
+		src.gases.push_back(cloud::Source::Gas{ id.index, mol_s, xa, xb, at_mouth.size() > s ? at_mouth[s] : xa });
 		// a liquid's vapour: the table's liquid of the same atoms
 		if (const SpeciesId l = t.liquid_of(id); t.has(l) && !frozen_on_the_line(t, t.species(l), std::max(tin, tout))) {
 			const chem::SpeciesDef &liquid = t.species(l);
