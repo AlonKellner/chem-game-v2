@@ -350,7 +350,9 @@ TEST_CASE("puzzle help: at a person's pace: the cabinet opened, every part's box
 // is heated. Now what was done is said, its names once, and how a vessel is heated with it
 TEST_CASE("puzzle help: at a person's pace: a cup carried onto the burner tells what was done and how a vessel is heated, out or lit (Stage 1374)") {
 	std::unique_ptr<lab::Ui> ui = screen();
-	open_puzzle(*ui, "one_burner");
+	std::string chosen;
+	REQUIRE_MESSAGE(ui->choose("one_burner", chosen), chosen); // (far down the puzzles' list: chosen by its name)
+	ui->frame(1.0 / 60.0);
 	lab::HandPlayer p(std::move(ui), lab::TextLimits{}, "test");
 	const auto middle = [&](const std::string &name) {
 		float x = 0.0f, y = 0.0f;
