@@ -98,6 +98,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1330.4 (2026-12-25, Stage 1320; puzzles 71, 72, 73 and 75, gases that hurt)
+
+- Four puzzles in a new section, "Gases that hurt, and the hood": the base that leaves (caustic soda pushes ammonia out
+  of sal ammoniac), ammonia keeps the copper, blue water with no acid in it (too much black uses up the acid) and not
+  that one (hot caustic soda takes aluminium and leaves magnesium). `docs/TDD_1320_GASES_THAT_HURT.md`.
+
 ## 0.1330.3 (2026-12-25, Stage 1316; puzzles 65, 67, 68 and 69, bases bring metals out)
 
 - Four puzzles in a new section, "Bases bring metals out, acids take them back": the blue out of the water, the white

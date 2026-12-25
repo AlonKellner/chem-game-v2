@@ -91,6 +91,12 @@
 			"title": "Bases bring metals out, acids take them back",
 			"summary": "A base brings a metal out of its water as a solid; acid puts it back. Some solids live only between too little base and too much. A weak base cannot go too far.",
 			"explain": ""
+		},
+		{
+			"id": "gases",
+			"title": "Gases that hurt, and the hood",
+			"summary": "A strong base pushes a weak one out of its salt, and a weak base that is a gas boils away. Ammonia holds copper in the water. Too much of what you want uses up an acid. A base eats metals too, and not the same ones.",
+			"explain": ""
 		}
 	],
 	"experiments": [
@@ -598,6 +604,50 @@
 			"kind": "R",
 			"section": "bases",
 			"bench": "puzzles/weak_base.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "base_leaves",
+			"title": "The base that leaves",
+			"summary": "Table salt, dry, with no sal ammoniac in it.",
+			"kind": "R",
+			"section": "gases",
+			"bench": "puzzles/base_leaves.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "ammonia_keeps_copper",
+			"title": "Ammonia keeps the copper",
+			"summary": "All of the iron on the paper as rust; all of the copper still dissolved, in the flask.",
+			"kind": "R",
+			"section": "gases",
+			"bench": "puzzles/ammonia_keeps_copper.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "blue_no_acid",
+			"title": "Blue water with no acid in it",
+			"summary": "Blue water, as deep as this acid can make it, with no acid left.",
+			"kind": "R",
+			"section": "gases",
+			"bench": "puzzles/blue_no_acid.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "not_that_one",
+			"title": "Not that one",
+			"summary": "The magnesium, clean.",
+			"kind": "R",
+			"section": "gases",
+			"bench": "puzzles/not_that_one.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
