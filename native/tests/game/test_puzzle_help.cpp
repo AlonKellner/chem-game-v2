@@ -1,5 +1,6 @@
 // The puzzles' help (GAME_SPEC §13.7 Puzzles, Stage 1171): hints one at a time, the walk-through after a question, a
 // section's summary once its puzzles are all solved, and puzzle 1's guided steps.
+#include "lab/a11y_gaps.hpp"
 #include "lab/lab.hpp"
 #include "lab/tutorial.hpp"
 #include "lab/ui.hpp"
@@ -336,4 +337,26 @@ TEST_CASE("puzzle help: at a person's pace: reset with a beaker in hand leaves t
 	CHECK(ml("layers") == doctest::Approx(layers).epsilon(0.01)); // none of the oil and water poured
 	CHECK(ml("cup_a") > 1.0);                                    // the acid into A
 	CHECK(ml("acid") < acid - 1.0);
+}
+
+// (Stage 1338, Playtest on bff954172) the cabinet's parts are named in the tree as under their boxes: puzzle 1's cabinet
+// read six "item (no name)" and one "button (no name)", their names painted under them (the timer's, the tubing's)
+TEST_CASE("puzzle help: at a person's pace: the cabinet opened, every part's box and the glass tubing's is named as it is painted (Stage 1338)") {
+	std::unique_ptr<lab::Ui> ui = screen();
+	open_puzzle(*ui, "pour_apart");
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(*ui, "booknote:supplies", x, y));
+	for (int i = 0; i < 20; ++i) { // (the hand on its booknote: the cabinet opens)
+		ui->pointer(x, y, false);
+		ui->frame(1.0 / 60.0);
+	}
+	int parts = 0;
+	for (const lab::a11y::Element &e : ui->elements()) {
+		if (e.name.rfind("drawer:", 0) == 0 || e.name == "tubing:new") {
+			++parts;
+			INFO(e.name << " reads \"" << e.label << "\"");
+			CHECK(lab::a11y::named(e));
+		}
+	}
+	CHECK(parts >= 2);
 }
