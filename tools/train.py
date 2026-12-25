@@ -4570,11 +4570,19 @@ def self_test_1212():
             globals()["protected_path"] = saved
 
 
-def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=None, most_s=None, carried=(), during=None):
+# (Stage 1407, docs/TDD_1407_HELD_FOR_NOBODY.md) a train is held for another lane's set only while some conductor runs that lane: none
+# at NOBODY_LOOKS looks a minute apart, and it lands. On 2026-12-25 at 14:52 a conductor handing over held its passed train
+# for the set of a second lane it no longer ran, and the next conductor, of one game lane (Stage 1392), waited for that train's lane
+# to make the set: 20 minutes with no game train, 90 but for a hand
+NOBODY_LOOKS = 3
+
+
+def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=None, most_s=None, carried=(), during=None,
+                   runs=None):
     """(Stage 892) A passed train of lane WHICH (TIP on MAIN_TIP) held before its land while another lane's remade train
     changes its files too, until that one lands or leaves the queue (PROTECT_MOST_S at most). Seconds held. (Stage 1388)
-    DURING(that lane, the seconds held) at each look."""
-    changed_of = changed_of or changed
+    DURING(that lane, the seconds held) at each look. (Stage 1407) RUNS(lane): its train's branches, None where nobody's."""
+    changed_of, runs, nobody = changed_of or changed, runs or lane_elsewhere, 0
     own = set(changed_of(main_tip, tip)) - set(VERSION_FILES)
     def queued_now():
         with Queue() as q:
@@ -4597,9 +4605,46 @@ def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=
             said = hit[0]
             log(f"the train {tip[:9]}: passed; held until the {hit[0]} lane's train, made again before, lands "
                 f"(both change {', '.join(hit[1][:4])}) (Stage 892)")
+        nobody = nobody + 1 if runs(hit[0]) is None else 0  # (a lane's lock, this process's own too)
+        if nobody >= NOBODY_LOOKS:
+            log(f"the train {tip[:9]}: held {time.time() - t0:.0f} s for the {hit[0]} lane's set, and no conductor runs that lane: "
+                "lands now (Stage 1407)")
+            return time.time() - t0
         if during is not None:
             during(hit[0], time.time() - t0)
         sleep(60)
+
+
+@beside
+def self_test_1407():
+    """(Stage 1407) A train is held while the set's lane runs, however long; let go at the third look in a row that finds it run by
+    nobody; a lane idle for a look or two between its trains holds it on. The lane's real lock tells: held here, or free."""
+    import tempfile
+    saved, was = {k: globals()[k] for k in ("protected_against", "dearer", "log")}, os.environ.get("LAND_STATE_DIR")
+
+    def held(ran):
+        left, slept = list(ran), []
+        globals()["protected_against"] = lambda *a, **k: ("game-2", ["x"]) if left else None
+        protected_wait("game", "T", "M", sleep=slept.append, queued_of=set, changed_of=lambda a, b: [], runs=lambda w: left.pop(0))
+        return len(slept)
+    try:
+        globals().update(dearer=lambda *a: None, log=lambda m: None)
+        assert held([["stage-1"]] * 9) == 9, "its lane runs: to the set's end"
+        assert held([None] * 9) == 2, "nobody's: let go at the third look"
+        assert held([None, None, ["stage-1"], None, None, ["stage-1"]]) == 6, "between two trains of it"
+        assert held([["stage-1"], None, None, None, ["stage-1"]]) == 3
+        with tempfile.TemporaryDirectory() as d:
+            os.environ["LAND_STATE_DIR"] = d
+            lock = lane_taken("game-2", ["stage-1"])
+            assert lane_elsewhere("game-2") == ["stage-1"], "this conductor's own lane is run"
+            lock.close()
+            assert lane_elsewhere("game-2") is None
+    finally:
+        globals().update(saved)
+        if was is None:
+            os.environ.pop("LAND_STATE_DIR", None)
+        else:
+            os.environ["LAND_STATE_DIR"] = was
 
 
 # (Stage 1388, docs/TDD_1388_GATED_WHILE_HELD.md; the inbox's yes, 2026-12-25) a held train is made again on the other lane's set
