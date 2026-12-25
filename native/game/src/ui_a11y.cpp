@@ -1471,7 +1471,14 @@ bool Ui::press(std::string_view name, bool menu) {
 	impl_->collect();
 	Rect r;
 	if (!impl_->kb_rect(std::string(name), r)) {
-		return false;
+		// (Stage 779) a control of the clock's menu, shut: pressed by name, the menu opened for it, as Tab's focus on it opens it
+		Impl::Side &side = impl_->right_notes;
+		const Impl::Drawer was = side.hover;
+		side.hover = Impl::Drawer::Menu;
+		if (was == Impl::Drawer::Menu || !impl_->kb_rect(std::string(name), r)) {
+			side.hover = was;
+			return false;
+		}
 	}
 	focus(name);
 	if (role_of(name) != a11y::Role::TextField || menu) {

@@ -671,8 +671,14 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.menu_opened = Rect{};
 		}
 	}
+	const float unpanelled_x = x; // (Stage 779: a drag begun in a panel follows the screen's point when it leaves it)
+	if (!down) {
+		m.held_in_menu = false;
+	}
 	if (!((m.panel || m.hovering_chips()) && m.chip_at(x, y))) {
-		m.booknotes_hover(x, y);
+		if (!(down && m.held_in_menu)) { // (Stage 779) a press begun in the clock's menu, held: the menu stays while it is dragged
+			m.booknotes_hover(x, y);
+		}
 		m.to_panel(x, y, true); // (Stage 1191: the right button's details, still held, cover nothing: what lies under them is the press's)
 	}
 	if (m.tutor_rec) {
@@ -793,7 +799,11 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		if (pressed) {
 			const bool in_menu = m.drawer_in(x) == Impl::Drawer::Menu && m.right_notes.pinned != Impl::Drawer::Menu;
 			const std::array<bool, 3> was{ m.notices_open, m.notebook_open, m.debug_open }; // (the experiments' list: the menu's own)
+			m.held_in_menu = m.drawer_in(x) == Impl::Drawer::Menu;
 			m.press(x, y);
+			if (m.lights_drag) {
+				m.lights_from_x = unpanelled_x; // (Stage 779: the dimmer's drag measured on the screen, in its menu or out of it)
+			}
 			if (in_menu && !was[0] && m.notices_open) {
 				m.menu_opened = NOTICES; // (Stage 779: the one the menu's card lies over; the notebook and debug open apart from it)
 			} else if (in_menu && !was[1] && m.notebook_open) {
@@ -815,7 +825,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			} else if (m.valve_drag >= 0 && m.knob_turning) {
 				m.turn_knob(screen_x, screen_y); // (Stage 779: the screen's, as its card is)
 			} else if (m.lights_drag) {
-				m.lights_slide(x); // (Stage 1222)
+				m.lights_slide(unpanelled_x); // (Stage 1222; Stage 779: the screen's point, as its press's)
 			} else if (m.valve_drag >= 0) {
 				m.turn(x);
 			} else if (m.plunging >= 0) {
