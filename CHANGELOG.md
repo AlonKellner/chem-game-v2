@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1313; puzzles 62 and 64, which metals acid takes)
+
+- Two puzzles in a new section, "Which metals acid takes": the copper out of a grey dust (hot acid takes the iron and
+  leaves the copper) and red copper out of blue crystals (iron dust puts the copper out). `docs/TDD_1313_WHICH_METALS_ACID_TAKES.md`.
+
 ## Unreleased (2026-12-25, Stage 1312; puzzles 57, 58, 60 and 61, a salt is two halves)
 
 - Four puzzles: everything back (each solid by a different door), four salts from four bottles, without a bubble (the
