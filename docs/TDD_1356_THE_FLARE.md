@@ -216,13 +216,33 @@ a **2 x 2 x 1 mm** piece of pure magnesium in a thermogravimetric analyser, **10
 mL/min**, ignition taken at the sudden mass gain, **590 C** as the **mean of four runs**. A 2 x 2 x 2 mm piece gives
 **609 C**.
 
-**The tolerance, written before the built model is run** (the user's condition 1): the source reports a mean of four
-runs. The spread of those four is being asked of Chem, who has the paper; if the paper gives none, this document will
-say that it gives none rather than invent one, and the tolerance will be stated as the gap between the two specimens
-the review itself reports -- 590 and 609 C for pieces differing only in thickness, so **19 K** is the smallest spread
-the literature itself distinguishes, and the model is held to **590 C within 25 K** at the source's specimen. Chem's
-sum for exactly that specimen gives 589 to 658 C over the emittance range, so this is a limit the model may well still
-miss at the top of that range; if it does, it is reported.
+**The tolerance, written before the built model is run** (the user's condition 1). The paper gives one. Table 1, pure
+magnesium, **590 +- 1.2 C**, four replicates, the specimen 99.9 per cent turnings melted, cast and extruded, 2.1 per
+cent porous; the paper does not say whether the +- is a standard deviation, an error or a range, so it is quoted as
+printed and read as none of the three. Condition 1 says the tolerance comes from the source's own spread, so the limit
+is **590 +- 1.2 C**, and if the model misses it the row is held known-wrong with its figure printed.
+
+I first wrote "590 C within 25 K" here, reasoning from the 19 K between the review's two specimens. **That was me
+widening a limit on my own authority, which is the one thing this document exists to prevent**, and Chem caught it
+within the hour. 1.2 C is what the source says; a wider figure would be a new decision, and a new decision belongs to
+the inbox and the user, asked **before** the run and never after a miss. It has been asked (q1377), with the reason
+that argues for it: 1.2 C is how well one instrument repeats itself, not how well a model can know the quantity --
+Chem's diffusivity alone carries 11 per cent, worth some 5 C, the constant heat capacity about 5 C more, and the oxide
+skin is left out entirely -- while different laboratories' pure magnesium spreads from 590 to about 640 C in Han's own
+review. Until that is answered the limit stands at the source's 1.2 C.
+
+For the 609 C specimen (2 x 2 x 2 mm) Han's review gives the number alone and no spread, so none is claimed.
+
+**The figure the model is expected to give is not written here yet, and deliberately so.** The sheet's heat split
+between metal and gas is derived from the two conduction paths (below); that derivation goes in this document *before*
+it is evaluated, so that knowing 590 cannot steer it. For scale only, and not as a prediction: Chem's sum with the
+measured diffusivity and the emittance table, at 1 mm, gives 589 C if all the flame's heat returns to the metal and
+618 to 623 C if half does. Where the derived split lands inside or outside that range is the stage's own result.
+
+**Two conditions of the measurement the sum does not reproduce**, to be said plainly beside whatever the model gives:
+the air **flows** at 50 mL/min and the piece sits in a pan, so Nusselt 2 for a body in still gas is an approximation
+there; and the instrument reads the temperature **beside the pan**, so the figure compared is the **gas's**, never the
+metal's.
 
 **CAMEO's 510 C is not deleted** (condition 3). It stays in `docs/DATA_SOURCES.md` and at the top of this document, as
 a known miss with the model's own figure beside it. What changed is its standing, and the honest statement of why: a
