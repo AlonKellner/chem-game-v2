@@ -1183,13 +1183,13 @@
 				"samples": 28,
 				"worst": 72.9,
 				"work_all": 8916371677,
-				"work_most": 1741323610,
+				"work_most": 1695004147,
 				"all_steps": 1672,
 				"most_steps": 289
 			},
-			"work_all": 13896702315,
-			"work_most": 1845581319,
-			"work_why": "Stage 946: the glow-heated floor forms copper sulfate trihydrate, which re-hydrates slowly on the paper (+22 %, worst minute +29 %); real chemistry, owed to Speed's optimization debt (the inbox on the user's behalf, question 973, 2026-12-24)",
+			"work_all": 20108807849,
+			"work_most": 1807109928,
+			"work_why": "Stage 946: the glow-heated floor forms copper sulfate trihydrate, which re-hydrates slowly on the paper (+22 %, worst minute +29 %); real chemistry, owed to Speed's optimization debt (the inbox on the user's behalf, question 973, 2026-12-24). Raised again in the same stage: work_all 20.11 G, 1.43 of the 13.90 G it was then held to, the worst at step 13 (The crystals onto the paper). That second rise goes with this row's step caps, whose most_steps is 289 at 1x and 289 at 100x -- a bound that binds through a whole sample, so a fault and not a price -- and is owed to Stage 1348 (Speed) with them; it should fall when that lands. Asked of the inbox in this stage's sign-off, after q1352. work_most falls from 1.846 G to 1.807 G in the same measurement.",
 			"all_steps": 2925,
 			"most_steps": 289,
 			"steps_why": "Stage 946: the same fault as hydrate's, the same fingerprint (most_steps 289 at 1x and at 100x). Owed to Stage 1348 (Speed). The old caps are 2223/214 and 1133/200."

@@ -237,11 +237,37 @@ Nothing of this stage touches `native/core`: the guide and the pinned rule of St
 `mixtures` at 100x all_steps 315 (283), `specific_heat` at 100x most_steps 27 (22, which Stage 693 raises to 93 for
 its own reason, so whichever lands second keeps the larger and that line can go).
 
-**`quota`'s work as well**: `work_all` 19.92 G instructions, **1.43** of its record's 13.90 G and a 25 per cent
-margin, its worst at step 13 ("The crystals onto the paper"). That follows the step fault above rather than standing
-apart from it, and should fall with it when 1348 lands.
+**`quota`'s work as well**: `work_all` **20.11 G** instructions, 1.43 of the 13.90 G it was held to, the worst at step
+13 ("The crystals onto the paper"); `work_most` *falls* in the same measurement, 1.846 G to 1.807 G. The ceiling is
+written by `make pace-work`, which keeps the row's earlier reason beside the new one -- this is the second rise in the
+same stage, the first being the trihydrate re-hydrating on the paper (+22 %, q973), and the second going with the step
+fault above rather than standing apart from it. Both are owed to Stage 1348 (Speed) and should fall when it lands.
 
 All of these figures are written into `data/pace.json` by hand with the old caps beside them in `steps_why`, as Stage
 693 wrote `specific_heat`'s (9110ef6db), because no command writes a whole experiment's step caps and the `owed`
 mechanism is tested only inside the work branch. Stage 1344 (Watch) closes that gap and moves these into `owed` with
 the old caps restored; whichever of 1344 and this stage lands second does the moving.
+
+## The rekey ceiling, 9.11 per cent (Screen's, outstanding at the ask)
+
+`test_rekey.cpp:367`, the Le Chatelier case (`data/benches/lab.json` whole, driven by `data/plays/tubes.json` to its
+"close" mark), holds that at a change no more than 8 per cent of the pixels read are traced again. This stage reaches
+**9.11** (164400 traced of 144432 read). Its own comment records where the number came from: Stage 221's main traced
+some 17 per cent, the mechanism brought it to some 4, and 8 was set as the ceiling above that.
+
+It is a true cost of the stage, not an artifact:
+- `CHECK(beside == 0)` passes in the same run, so every pixel traced again does pass rows that genuinely changed.
+  Nothing is traced spuriously; there are simply more changed rows.
+- the one number this stage adds to a ring's view is already quantised (`gridded(covers[k], WALL_GRID_SHARE)`), and
+  `outside_read` is declared derived (`state_tables.cpp:664`), so it enters no digest and no key as a raw float.
+- the cause is the stage's subject. That tube stands in a bath over a burner, and the flame now reaches its walls: the
+  rings' temperatures move where before they followed the bath, and a round bottom's floor ring reaches up to the
+  bowl's top (`walls::foot`), so the wall is divided differently. Rows that used to sit still now change.
+
+**The 8 is not moved here.** Limits are written before the numbers are seen, and widening one after seeing 9.11 is
+loosening it, whoever does the widening. Screen owns the mechanism and agrees: a wall ring well below a glow changes
+nothing that can be seen, so the rekey should mark rows changed only when the temperature changes what is seen, one
+key below the visible-emission threshold. Screen has claimed that mend as a stage of its own and asked either to hold
+this land until it is in, or to land with the figures named and the mend owned. I have offered a third way -- that the
+mend stack on `stage-946`, since it needs these walls to be measurable at all, so one train carries both and main
+never sees the red -- and the choice is the inbox's, not mine.
