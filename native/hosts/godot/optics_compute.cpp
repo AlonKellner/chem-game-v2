@@ -269,7 +269,7 @@ void main() {
 		if (params.apart != 0) {
 			vec3 e = glare_excess(light * display_exposure());
 			glare_set(at.y * glare_w(0) + at.x, e);
-			if (e.x > 0.0 && glare_args.any == 0u) {
+			if (max(e.x, max(e.y, e.z)) > 0.0 && glare_args.any == 0u) { // (any channel: a green light's red is none, or under it)
 				atomicMax(glare_args.any, 1u);
 			}
 		}
@@ -371,7 +371,7 @@ void main() {
 		}
 		vec3 e = glare_excess(c * display_exposure());
 		glare_set(y * glare_w(0) + x, e);
-		if (e.x > 0.0 && glare_args.any == 0u) {
+		if (max(e.x, max(e.y, e.z)) > 0.0 && glare_args.any == 0u) { // (any channel: a green light's red is none, or under it)
 			atomicMax(glare_args.any, 1u);
 		}
 	} else if (params.mode == 5) {
