@@ -881,6 +881,11 @@
 				"seconds": 900
 			},
 			{
+				"do": "unheat",
+				"burner": "burner",
+				"optional": true
+			},
+			{
 				"do": "heat",
 				"burner": "burner",
 				"vessel": "saltpetre"
