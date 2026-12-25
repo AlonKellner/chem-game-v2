@@ -197,9 +197,9 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 		p.frames(10);
 	};
 	click("menu:experiments");
-	REQUIRE(p.drawn("puzzles (9)"));
+	REQUIRE(p.drawn("puzzles (11)"));
 	click("menu:puzzles");
-	CHECK(p.drawn("Puzzles: 0 of 9 solved; next: Three liquids, three cups"));
+	CHECK(p.drawn("Puzzles: 0 of 11 solved; next: Three liquids, three cups"));
 	CHECK(p.drawn("introduction"));
 	CHECK(p.drawn("Pour it all, or a little at a time")); // its section's title
 	click("experiment:pour_apart");
@@ -237,7 +237,7 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	CHECK(all_met(p.ui->lab()));
 	CHECK(p.ui->puzzle_list()[0].solved);
 	click("menu:experiments"); // the list, on the puzzles' (a puzzle is shown)
-	CHECK(p.drawn("Puzzles: 1 of 9 solved; next: One cup short"));
+	CHECK(p.drawn("Puzzles: 1 of 11 solved; next: One cup short"));
 	CHECK(p.drawn("solved"));
 	CHECK(p.drawn("next"));
 	float x = 0, y = 0;
@@ -446,4 +446,42 @@ TEST_CASE("puzzles: 7, the cloud that never settles: poured through the paper th
 	pour_by_hand(*bad, "cloudy", "empty", 10);
 	MESSAGE("waited ten minutes and poured: " << grams_in(*bad, "empty", "kaolinite") << " g of clay went over");
 	CHECK(grams_in(*bad, "empty", "kaolinite") > 0.1);
+}
+
+// (Stage 1259) puzzles 11 and 12, a liquid gets full
+TEST_CASE("puzzles: 11, too much salt: in one cup nearly 3 g stay however long it is stirred; the second cup poured in, all goes (Stage 1259)") {
+	auto l = bench_of("data/puzzles/too_much_salt.json");
+	must(*l, tip("salt", "cup", "sodium_chloride"));
+	must(*l, stir("cup"));
+	must(*l, wait_s(900));
+	MESSAGE("one cup: " << grams_in(*l, "cup", "sodium_chloride") << " g of salt lies there");
+	CHECK(grams_in(*l, "cup", "sodium_chloride") > 2.0);
+	CHECK_FALSE(l->view().goals[0].met);
+	must(*l, pour("more", "cup"));
+	must(*l, wait_s(600));
+	CHECK(all_met(*l));
+}
+
+TEST_CASE("puzzles: 12, two solids, two small cups: a cup for each keeps a rest of both; half of each in each cup, both clear (Stage 1259)") {
+	auto bad = bench_of("data/puzzles/two_small_cups.json");
+	must(*bad, tip("salt", "cup_1", "sodium_chloride"));
+	must(*bad, tip("saltpetre", "cup_2", "potassium_nitrate"));
+	must(*bad, stir("cup_1"));
+	must(*bad, stir("cup_2"));
+	must(*bad, wait_s(900));
+	MESSAGE("a cup for each: " << grams_in(*bad, "cup_1", "sodium_chloride") << " g of salt and " << grams_in(*bad, "cup_2", "potassium_nitrate") << " g of saltpetre left");
+	CHECK(grams_in(*bad, "cup_1", "sodium_chloride") > 3.0);
+	CHECK(grams_in(*bad, "cup_2", "potassium_nitrate") > 1.0);
+	auto good = bench_of("data/puzzles/two_small_cups.json");
+	const auto half = [](const char *from, const char *to, const char *species, double g) {
+		return nlohmann::json{ { "do", "tip" }, { "from", from }, { "to", to }, { "species", species }, { "g", g } };
+	};
+	must(*good, half("salt", "cup_1", "sodium_chloride", 6));
+	must(*good, half("saltpetre", "cup_1", "potassium_nitrate", 4));
+	must(*good, tip("salt", "cup_2", "sodium_chloride"));
+	must(*good, tip("saltpetre", "cup_2", "potassium_nitrate"));
+	must(*good, stir("cup_1"));
+	must(*good, stir("cup_2"));
+	must(*good, wait_s(1200));
+	CHECK(all_met(*good));
 }
