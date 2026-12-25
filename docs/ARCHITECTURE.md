@@ -1063,6 +1063,7 @@ header. The clauses stage by stage follow, a section a layer.
   command's `w` 1 + its face, the screen's own 0), its hover runs in `locate_area` (`ui.cpp`) and `names_now` (`ui_names.cpp`). Tests:
   `test_text_spans.cpp`.
 - (Stage 1027, `docs/TDD_1027_READING_OF_ITS_SAMPLE.md`, GAME_SPEC §13.2) `lab.hpp`: `NoteEntry::of` (whose sample an
+- (Stage 1339, `docs/TDD_1339_KEPT_CHECKS.md`, GAME_SPEC §13.2) `src/tutorial.cpp`: a check's `kept` (`Check::kept`, its schema key in `src/schema_tables.cpp`); `Tutorial::Impl::lost`, the kept check of a passed step that no longer holds, gone back to in `follow` and leading the step's text in `fill`
   instrument read: `lab_items.cpp`'s `record_note`, by its kind's entry, `kinds.hpp`: `sample_of`); `lab_impl.hpp`: `Item::sampled_from` (`lab_samplers.cpp`);
   `conditions.hpp`: `recorded_of`; `recorder.cpp` proposes it; `probe_in_flame` (the condition's, defined in
   `ui_geometry.cpp` by the screen's `flame_rect`).
