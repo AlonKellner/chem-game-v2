@@ -127,6 +127,18 @@ bool tap(Ui &ui, const std::string &what, std::string &missed) {
 			return false;
 		}
 	}
+	if (what.rfind("fill:", 0) == 0 && !ui.locate(what, x, y)) {
+		// (Stage 1412) a standing vessel's fill bar is shown once a hand has rested on the vessel: there first, a moment
+		const std::string vessel = "item:" + what.substr(5, what.find('@') == std::string::npos ? std::string::npos : what.find('@') - 5);
+		if (!ui.locate(vessel, x, y)) {
+			missed = vessel;
+			return false;
+		}
+		ui.pointer(x, y, false);
+		for (int k = 0; k < 24; ++k) {
+			ui.frame(1.0 / 60.0);
+		}
+	}
 	if (what.rfind("experiment:", 0) == 0 || what.rfind("trust:", 0) == 0 || !ui.locate(what, x, y)) {
 		scroll_to(ui, what); // a row of the list scrolled out of sight is scrolled to, as a hand does (Stage 78; its trust button, 223; Stage 241: the cabinet's, in its tab; Stage 290: the bench's past the view)
 	}

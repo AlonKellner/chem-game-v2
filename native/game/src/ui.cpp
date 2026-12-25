@@ -1564,6 +1564,11 @@ bool Ui::strict() const {
 	return impl_->strict;
 }
 
+bool Ui::clock_held() const {
+	impl_->collect();
+	return impl_->held();
+}
+
 std::optional<doc::Document> Ui::trust_page(std::string_view id, std::string &why) const {
 	const Impl &m = *impl_;
 	if (m.trust_data.simplifications.empty()) {
@@ -2600,12 +2605,20 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "tutorial:strict") {
 		return m.strict_shown() && centre(Impl::strict_rect());
 	}
-	if (after("fill:", rest)) { // (Stage 1400) a standing vessel's fill bar, its keys' stop
-		const std::optional<Impl::Bar> bar = m.tap_fill < 0 && m.stand_vessel >= 0 && m.id(m.stand_vessel) == rest ? m.tap_bar() : std::nullopt;
+	if (after("fill:", rest)) { // (Stage 1400) a standing vessel's fill bar, its keys' stop; (Stage 1412) `fill:<id>@<mL>` a height on it, by its marks
+		const size_t at = rest.find('@');
+		const std::string_view vessel = rest.substr(0, at);
+		const std::optional<Impl::Bar> bar = m.tap_fill < 0 && m.stand_vessel >= 0 && m.id(m.stand_vessel) == vessel ? m.tap_bar() : std::nullopt;
 		if (!bar) {
 			return false;
 		}
 		covers(bar->box());
+		if (at != std::string_view::npos) {
+			const double ml = std::atof(std::string(rest.substr(at + 1)).c_str()) / bar->scale;
+			x = bar->box().cx();
+			y = bar->y_of(std::clamp(ml, 0.0, bar->capacity));
+			return true;
+		}
 		return centre(bar->box());
 	}
 	if (what == "bar:pour" || what == "bar:into" || what == "bar:tap") { // (Stage 1231) a pour's bars, while a hand pours; (Stage 1398) a tap's

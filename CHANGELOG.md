@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1412; the tap's experiment)
+
+- A new experiment, "Filling from the tap": a beaker standing under the tap filled to its 500 mark from its bar, then a
+  smaller one set in its place filled to 150, by pointer and by keys. The user's tap bench from before the sink loads
+  with its sink (`docs/TDD_1412_TAP_EXPERIMENT.md`). Its records are new.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
