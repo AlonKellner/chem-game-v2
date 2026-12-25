@@ -95,6 +95,11 @@ public:
 	bool asleep() const; // (Stage 1079) the screen asleep, the host resting
 
 	godot::String build_name() const;
+	// (Stage 1240, GAME_SPEC §13.25) a string's width at a size: as the screen measures it in a face (0 regular, 1 bold;
+	// cg_text_width), and as this host draws it in the font a Text command's w names (0 the screen's own text, 1 a run's
+	// regular, 2 a run's bold; its get_string_size): the 1 px gate holds a run's one to the other
+	double text_width(const godot::String &text, double size, int face) const;
+	double drawn_width(const godot::String &text, int size, int w) const;
 	// the library's self-check (cg_debug_report): the message reaches push_error
 	int debug_report(const godot::String &message);
 
@@ -325,6 +330,10 @@ private:
 	int probe_ = -1;
 	uint64_t probe_usec_ = 0, probe_frames_ = 0;
 	void sleep_probe(uint64_t now);
+	// (Stage 1193) `-- --minimise-probe`: the window minimised and shown again by the host itself, what it saw said
+	int mini_probe_ = -1;
+	uint64_t mini_usec_ = 0, mini_said_ = 0;
+	void minimise_probe(uint64_t now);
 	int smoke_frames_ = 0; // (Stage 239) `-- --smoke`: an exported game's check, a line said and a quit after these frames
 	void poll_optics();
 	void quit_game();

@@ -666,6 +666,13 @@
 			"tutorial": "tutorials/magnesium_oxide.json"
 		},
 		{
+			"id": "oxygen_chlorate",
+			"title": "The oxygen in potassium chlorate",
+			"summary": "Potassium chlorate heated in a crucible with a little manganese dioxide until its mass no longer falls, weighed before and after: the mass lost is its oxygen, 39 % of it. The dioxide is all still there.",
+			"bench": "benches/oxygen_chlorate.json",
+			"tutorial": "tutorials/oxygen_chlorate.json"
+		},
+		{
 			"id": "alum",
 			"title": "Alum from aluminium",
 			"summary": "Aluminium foil dissolved in potassium hydroxide, hydrogen off; sulfuric acid, which brings down aluminium hydroxide and takes it up again; alum crystals out in an ice bath, filtered, washed with ethanol, dried on the suction and weighed: the percent yield. A guess first.",

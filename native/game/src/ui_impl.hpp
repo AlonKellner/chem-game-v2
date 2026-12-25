@@ -473,6 +473,12 @@ struct Ui::Impl {
 	bool keep_release = false;
 	std::vector<std::pair<std::string, std::string>> journals_listed;
 	bool menu_replays = false;
+	// (Stage 1180, GAME_SPEC §13.7 Puzzles) the list shows the puzzles, in the journey's order, not the experiments; its
+	// button where the list's title was, with any puzzles
+	bool menu_puzzles = false;
+	static Rect puzzles_button() { return Rect{ menu_rect().x + 16, menu_rect().y + 14, 136, 34 }; }
+	int next_puzzle() const; // the first in the journey's order not solved; -1 for none
+	const SectionView *section_of(const std::string &id) const;
 	// ---- (Stage 243, GAME_SPEC §13.14; ui_library.cpp) the replay library: each journal's summary and folder, the
 	// rows (a level played in a journal a row) as sorted and filtered, the chapters of one, the page; the folders of
 	// others' replays (kept in the settings)
@@ -573,12 +579,23 @@ struct Ui::Impl {
 	// (Stage 1124) when the window is minimised: "ask" (asleep, asked when it is shown again), "pause" (asleep), "run";
 	// the question's card, its "don't ask again" box, the press that answered it; whether minimising put it to sleep
 	std::string pref_minimised = "ask";
+	bool window_out = false; // (Stage 1193) the host's window out of sight, as Ui::window last said
 	bool mini_asking = false, mini_never = false, mini_release = false, mini_slept = false;
 	static Rect mini_card() { return Rect{ 560, 380, 800, 270 }; }
 	static Rect mini_button(bool yes) { return Rect{ mini_card().x + (yes ? 140.0f : 420.0f), mini_card().y + 120, 240, 50 }; }
 	static Rect mini_box() { return Rect{ mini_card().x + 140, mini_card().y + 196, 30, 30 }; }
 	bool mini_press(float x, float y, bool pressed);
 	void paint_minimised();
+	// (Stage 1240, §13.25) the text in runs Ui::show_text shows, as laid out; painted over everything but the focus
+	struct ShownText {
+		std::vector<typeset::Run> runs;
+		float x = 0.0f, y = 0.0f, size = 18.0f, width = 0.0f;
+		std::vector<typeset::Laid> laid;
+	};
+	ShownText shown_text;
+	void paint_shown_text();
+	// a run's text drawn in its face (the Text command's w 1 + its face: 1 the regular, 2 the bold; the screen's own text 0)
+	void text_in(float x, float y, const std::string &s, uint32_t color, float size, typeset::Face face);
 	bool sleep_frame(double seconds);
 	bool woken(bool pressed = false);
 	void fall_asleep();
@@ -911,7 +928,7 @@ struct Ui::Impl {
 	Rect panel_open(Drawer d) const; // where it is on the screen, open
 	// a point of the screen within an open panel: moved into its space (true); a point of a panel's space: moved onto the
 	// screen where the panel is open (true), left as it is where it is shut (false)
-	bool to_panel(float &x, float &y) const;
+	bool to_panel(float &x, float &y, bool through_right = false) const;
 	bool from_panel(float &x, float &y) const;
 	static Rect booknote_rect(Drawer d);
 	static const char *booknote_name(Drawer d); // "supplies", "storage", "details": its name is "booknote:" and it
@@ -920,6 +937,9 @@ struct Ui::Impl {
 	bool booknote_press(float x, float y);
 	static bool booknote_at(float x, float y);
 	bool under_panel(float x, float y, bool held = true) const; // a point of the screen within an open panel, or on a booknote
+	bool under_details_by_right(Drawer d) const; // (Stage 1191) the details the right button opened, not yet gone to
+	bool at_right_press(float x, float y) const; // (Stage 1191) where the right button opened them, within a press's wobble
+	bool right_holds(float x, float y) const; // (Stage 1191) the details the right button opened hold something at this point of the screen
 	void paint_booknotes();
 	// the draw list as the host is given it: the commands painted in an open panel's space moved onto the screen, a shut
 	// one's left out (a line from the screen to one ends at its booknote); `list` stays as painted (the tree reads it)
@@ -1080,6 +1100,8 @@ struct Ui::Impl {
 			double bed_share = 0.5;
 			double wet_ml = 0.0, liquid_ml = 0.0; // (emptied: what it held beyond its solids that went with them, of it liquid)
 			double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0; // (and its surface's shape on the glass, as it was)
+			bool seen = true; // (Stage 1147) its own move seen; else kept only with a tip of the same solids at the same moment seen
+			bool held_over = false; // (Stage 1147) its vessel held over another by a command as the tip began: its grains' stream on that layer
 		}; // (block: it went as one piece: drawn one as it goes) // (bare: from or to no solid at all: a pile from nothing, its height as its volume's cube root) // (of: each species' gain; under nought: loss)
 		std::vector<Heaped> heaped;
 		// (Stage 758, SM1; the user, 2026-12-22: "as the liquid collects at the bottom of the other side, the layer gets
@@ -1667,7 +1689,14 @@ struct Ui::Impl {
 		std::string pack;
 		nlohmann::json entry;
 		std::string bench_file;
+		// (Stage 1174, GAME_SPEC §13.7 Puzzles) a puzzle's kind ("I", "R", "T", "S"), section, hints and walk-through
+		std::string kind, section;
+		std::vector<std::string> hints;
+		std::string explain;
+		bool puzzle = false; // (Stage 1180) of the puzzles' catalogue: listed in their own list, not the experiments'
 	};
+	std::vector<Experiment> puzzles; // (Stage 1174) the puzzles' catalogue, as the host gave it: their own list
+	std::vector<SectionView> sections; // (Stage 1174) its sections, in the journey's order
 	// (Stage 220) the catalogue as the host gave it, and the author's own (listed after it, under "Yours"); `catalogue` is
 	// the two together
 	std::vector<Experiment> builtin, yours;
@@ -1841,6 +1870,7 @@ struct Ui::Impl {
 	std::string a11y_group(std::string_view name, const Rect &r) const;
 	static bool a11y_grid(std::string_view group);
 	std::vector<a11y::Element> elements_now(const DrawList &drawn) const;
+	std::string covered_by(std::string_view name, float x, float y) const; // (Stage 1151)
 	std::string kb_focus; // (an element's name; the bench's: "square:c,r")
 	bool kb_plunging = false; // (Stage 278) a plunger's handle held by the keys, at kb_plunge_ml
 	double kb_plunge_ml = 0.0;
@@ -2383,6 +2413,7 @@ struct Ui::Impl {
 	// refused, with what the step asks for instead
 	float screen_px = 0.0f, screen_py = 0.0f; // (Stage 779) the pointer on the screen, unzoomed: where the cards are
 	bool details_by_right = false; // (Stage 1028) the details opened by the right button on an item, held until visited
+	float right_x = -1.0f, right_y = -1.0f; // (Stage 1191) where the right button opened them: the pointer there has not yet gone to them
 	bool not_now() {
 		const TutorialView &t = tutorial->view();
 		message = tutorial->waiting() ? "Not now: wait for the lab (" + t.title + ")" : "Not now. The tutorial asks: " + t.text;
@@ -3306,6 +3337,7 @@ struct Ui::Impl {
 	bool locate_area(std::string_view what, float &x, float &y, Rect *area) const;
 	std::vector<std::string> names_now() const;
 	std::string name_at(float x, float y, std::string_view from) const;
+	std::string name_through(float x, float y, std::string_view from, bool through_right) const; // (Stage 1191)
 
 	// the signals' names on the screen (Ui::locate): the parts' boxes, ports, the editor, the readout's buttons
 	bool signal_rect(std::string_view what, Rect &out) const;
