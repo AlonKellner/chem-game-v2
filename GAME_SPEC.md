@@ -9683,6 +9683,10 @@ be edited): a level edited is another challenge (T-COM-1).
   volume, ph, pressure and conductivity: a secret vessel tells its weight ("N g in it", by instrument too) and keeps its
   room, as puzzle 18's lumps do, so a density is a road (18's method: a measuring glass's rise) and never read off two
   numbers. No secret puzzle's vessel tells both (18's glass keeps its weight, its lumps their room).
+  (Stage 1517, Screen's find) Nor does a goal's slot: what is handed in tells no live value ("now ...") of a term
+  whose class its vessel keeps (a species' amount or a spectrum: contents; a mark in mL: volume; pH; pressure;
+  conductivity); a colour by name, a label, a temperature and the apparatus' settings are told (puzzle 52's slot, its
+  calcium untold).
 - **The player's own label** (Stage 1170). Any vessel, on any bench, takes a second label of the player's, at most 24
   characters (the command `relabel`, `{"item", "text"}`; empty clears it), shown under its first and spoken by the
   element tree; saved with the item, not digested. A goal may read it (Flow's `labelled` term, a later stage).

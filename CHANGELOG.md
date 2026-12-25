@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1517; a secret bench's goal slot tells no live value it keeps)
+
+- **A goal's slot keeps a secret** (Screen's find while designing Stage 1513's goal strip; GAME_SPEC §13.10): Storage's
+  slot told "now 0.0198 mol" of what was handed in, under `card_values` alone, so puzzle 52's cup told its calcium.
+  Now a term's live line is drawn only where the bench does not keep its class (`secret_class` in `ui_paint.cpp`:
+  contents, volume, ph, pressure, conductivity, mass; a colour, a label, a temperature, the apparatus' settings free;
+  anything else contents). Tests: `test_goals.cpp`, 52's cup carried by hand to its slot (no "now"), and the bench made
+  plain (a "now"). No record moves. `docs/TDD_1517_SLOT_KEEPS_SECRET.md`.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
