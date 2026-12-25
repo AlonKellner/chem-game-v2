@@ -19,3 +19,6 @@ golden records played at a person's pace (1,243 s). To run them all would cost a
 
 What is left open: an entry over the budget still reaches main unseen by its train, as do those long entries the change reaches that
 do not fit in Stage 372's own budget.
+
+**On GitHub** (this stage's own gate, 51707060208): 24 such entries told by name, `chem_tool_play_puzzle` among them; none ran, as this
+stage changes no file of the game. That a game stage's train runs the cheapest of them is shown by the self-test alone so far.
