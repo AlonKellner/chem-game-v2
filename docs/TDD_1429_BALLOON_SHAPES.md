@@ -117,11 +117,35 @@ Its hump, 1.81 kPa at 82 mL, and its trough, 1.31 kPa near 0.8 L, are the source
 
 ## Cost
 
-COST
+**CPU**: a shape is made in 0.06 ms (its volume stepped by 0.05 %, kept; no paths' table, which took some 100 ms of a
+vessel's making), its profile for the screen's box in 0.05 ms.
+
+**GPU** (`make pass-times PLAY=data/plays/balloon.json WITH='LAB_BALLOON_BALL=1'`, three turns about, the governor off, each
+pass ended and waited for; the fizz experiment's balloon on its flask at twice the fit; the ball the stage replaces as the
+other version, through a knob kept out of the commits). A mark's passes summed, ms:
+
+| mark | the shape | the ball | apart |
+| --- | --- | --- | --- |
+| empty (on the flask, slack) | 5.47 | 5.53 | -0.06, overlap |
+| small (the fizz at 1x: a new shape every frame) | 19.01 | 17.00 | +2.0 |
+| filling (600x) | 17.04 | 7.42 | +9.6 |
+| full (still, some 0.6 L) | 7.45 | 7.07 | +0.38, overlap |
+
+The plan's limit was 0.5 ms at 120 Hz. Still, the shape is within the turns' spread of the ball; while it changes, 2 to
+10 ms more, in the full and apart passes over two to three times the pixels listed (11,932 against 4,531 filling): the
+balloon's rectangle meets the flask's, so the two bend as one complex (`bends_in`, Stage 114), and a new shape every frame
+has the flask traced again with it. (At 16 times the fit, the flask filling the screen: +25 ms.)
+
+**The look** (the pictures): the traced rubber is drawn dark grey, with the bench's grid bent across it as through a
+solid lens, and red speckle where it meets the flask's mouth, not the latex's colour; the ball was red and clear. Not yet
+found why (the rubber's two faces some 0.06 mm apart may trap rays the walk follows between them).
+
+**Stopped here for a decision** (the brief's Q5); the options are in the report to the coordinator.
 
 ## Pictures
 
-PICTURES
+`~/Library/Caches/chem-game-v2/evidence/stage-1429/`: `before_ball/` and `after_shape/`, each at the play's shots (empty,
+small, filling 1 to 3, full), the fizz experiment at twice the fit.
 
 ## Records
 

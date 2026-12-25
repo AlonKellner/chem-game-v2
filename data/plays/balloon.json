@@ -1,6 +1,6 @@
 {
 	"format": "chem-play/1",
-	"note": "(Stage 1429, GAME_SPEC §13 A balloon's shape) the fizz experiment's balloon on its flask, seen 2.4 times closer, filling with the malachite's gas: its rubber traced as a vessel's wall. make pass-times PLAY=data/plays/balloon.json: what its shape costs the GPU; SHOTS=dir: its pictures as it fills.",
+	"note": "(Stage 1429, GAME_SPEC §13 A balloon's shape) the fizz experiment's balloon on its flask, seen twice as close, filling with the malachite's gas: its rubber traced as a vessel's wall. make pass-times PLAY=data/plays/balloon.json: what its shape costs the GPU; SHOTS=dir: its pictures as it fills.",
 	"steps": [
 		{"to": "menu:experiments", "button": "click"},
 		{"to": "experiment:fizz", "button": "click"},
@@ -8,9 +8,6 @@
 		{"do": {"do": "attach", "item": "balloon", "to": "flask"}},
 		{"frames": 60},
 		{"to": "item:flask", "frames": 30},
-		{"frames": 2, "zoom": 1.25},
-		{"frames": 2, "zoom": 1.25},
-		{"frames": 2, "zoom": 1.25},
 		{"frames": 2, "zoom": 1.25},
 		{"frames": 120, "mark": "empty", "shot": "balloon-empty"},
 		{"do": {"do": "tip", "species": "malachite", "from": "jar", "to": "flask", "all": true}},
