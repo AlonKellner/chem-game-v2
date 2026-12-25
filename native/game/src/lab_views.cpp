@@ -277,6 +277,12 @@ std::optional<double> Lab::Impl::ph_in_water(const Item &item, const CellState &
 }
 
 auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit) const -> ItemView {
+	struct Restore {
+		bool &flag;
+		bool was;
+		~Restore() { flag = was; }
+	} restore{ unlit, unlit };
+	unlit = !lit;
 	const Impl &m = *this;
 	const SpeciesTable &table = m.table();
 	static const char PHASE[] = { 's', 'l', 'g', 'a' };

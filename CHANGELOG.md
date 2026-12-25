@@ -98,6 +98,18 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1347.7 (2026-12-25, Stage 1287; the rotor experiments' pace, the same numbers)
+
+- `docs/TDD_1287_ROTOR_PACE.md`. Stage 1041's three rotor experiments made cheaper, every number read as it was:
+  `graded_of` asks no density by height where no solid is a lump (its places are read for lumps alone); a layer's
+  shapes and densities kept within a tick through a brim's revision (`Simulation::LayerReads`); a species' exponent
+  table's rows made as first read (`TableRows`); a dilute species' rest read once at each depth; the weak form's entries
+  made as a step first needs them; a reading's view makes no scan's colours; the step's check reads the kept equilibria
+  index. Instructions (G, all / most): spin_law 11.30 / 0.50 to 10.08 / 0.412, settle_or_spin 5.95 / 0.71 to
+  5.449 / 0.614, sedimentation_velocity 8.49 / 0.228 to 7.843 / 0.205; each within a quarter of its record before 1041.
+  Ceilings written down (`make pace-work`). This stage moves no digest (five main itself moved, beer, divider, kc,
+  salts_ph and spectra, every reading the same, left to main).
+
 ## 0.1347.6 (2026-12-25, Stage 1341; the hand player is told what a panel hides)
 
 - `docs/TDD_1341_UNDER_A_PANEL_BY_HAND.md`. `screen`, for a player by hand, lists a thing behind an open side panel as
