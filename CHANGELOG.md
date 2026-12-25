@@ -2,13 +2,16 @@
 
 ## Unreleased (2026-12-25, Stage 1296; the flames walk after 1195)
 
-- `docs/TDD_1296_FLAMES_WALK.md`. The flames experiment after Stage 1195's measured spectra: copper's flame is bands alone
-  (its atoms' visible lines some 0.002 against its bands' 0.79), so the walk reads the viewer's no lines there and holds
-  its peak, 546. Calcium's peak read 766: potassium left from the step before, the flame cleared only to the eye (0.005
-  umol, whose thin 766 outshines calcium's spread bands). Every "The flame clears" now waits until the flame is clean to
-  the viewer too (0.0005 umol, potassium's residue under copper's, the faintest, peak); barium's notebook step asks for
-  its bands' peak, 514 (its 553.5 nm line, taken back by its own atoms, is no longer the peak); copper's step says it lists
-  no lines. The walk holds each band's peak to its step's figure.
+- `docs/TDD_1296_FLAMES_WALK.md`. Each metal's free atoms (GAME_SPEC §12.5): only a metal's free, neutral atoms emit and
+  take back its lines, their measured share in an air-acetylene flame (`data/flame.json` "free_atoms": Na 0.98, K 0.85,
+  Li 0.26, Cu 1, Ba 0.0035; calcium's from a hotter flame scaled by barium's two, 0.073; strontium as calcium's, declared).
+  Its molecules' bands keep their share. With all its atoms free (Stage 1222) calcium's flame peaked at its 423 nm line,
+  strontium's and barium's at atomic lines; now they peak at their bands (625, 682, 514), copper still bands alone (546,
+  no lines). Calcium's peak had read 766: potassium left from the step before, the flame cleared only to the eye. Every
+  "The flame clears" now waits until it is clean to the viewer too (2e-5 umol, potassium's residue under a third of
+  copper's peak; some 2.5 min more of the lab's clock a run); barium's notebook step asks for its bands' peak, 514;
+  copper's step says it lists no lines. The walk holds each band's peak to its step's figure. Known wrong, for the user:
+  test_flame.cpp's grain, potassium 1.60 (limit 1.5) and sodium 4.54 (4.5), warned.
 
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
