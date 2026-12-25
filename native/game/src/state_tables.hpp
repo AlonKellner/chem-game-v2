@@ -65,6 +65,7 @@ struct SavedSupply {
 	std::string id;
 	int copies = 0;
 	json bench;
+	int stock = -1; // (Stage 1206) how many copies the bench gives (-1: no end)
 };
 
 // glass tubing (Stage 97): the lab's tubing, and its tube's cells and edges in the world, adopted once it is built
