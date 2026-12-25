@@ -235,6 +235,8 @@ does not give below its peak; the other two are of the truth.
   that shows a pixel, the finishing pass from 7055 to 7747 (+10 %: it was the smallest). Bezold-Brücke runs only where a pixel is past Purdy's 100 trolands and past the display's own; the
   shoulder is a compare where a pixel is under its knee.
 - No golden record holds pictures, so none moves.
+- `make pace-hold` (the kernel's instructions, untouched by the display): 84 of 88 held, the two over (magnesium_oxide
+  1.30, specific_heat 1.42) known since Stage 591 and owed by Wall.
 
 ### 2.6 Next
 
