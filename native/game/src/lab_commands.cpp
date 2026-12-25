@@ -401,6 +401,13 @@ bool Lab::Impl::cmd_place(const json &c, std::string &why) {
 	x.col = col;
 	x.row = row;
 	leave_balances(thing, was); // lifted off a balance, which stays where it stood (Stage 50)
+	// (Stage 1329) CARRIED ALONG THE BENCH INTO THE HOOD OR OUT OF IT: a vessel's mouth opens to the air it stands in
+	// now, and a burner's own air moves with it. Without this a beaker set down inside the hood went on giving off into
+	// the room exactly as if it had never moved -- the room's ammonia came to 0.00324689283 mol either way, the same to
+	// ten figures as a lab whose beaker never left the bench, which is how the fault was found. `stand` has repointed
+	// since Stage 101; `place`, which is what a drag along the bench ends in, never did.
+	repoint_places();
+	repoint_mouths();
 	return true;
 }
 
