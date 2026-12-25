@@ -124,7 +124,9 @@ const Thermo &thermo_of(const SpeciesTable &table, const StepTrace &trace, const
 	t.t_ok = temperature_of(table, trace, state, cell, t.kelvin);
 	if (t.t_ok && t.kelvin > 0.0 && finite(t.kelvin)) {
 		t.s_ok = true;
-		t.s = trace.meta[cell].reservoir ? static_cast<double>(now.energy) * JOULE_PER_QUANTUM / t.kelvin : entropy(table, now, t.kelvin, &meta);
+		// (Stage 1384) its entropy at the energy it holds, not at what its temperature rounds that to
+		t.s = trace.meta[cell].reservoir ? static_cast<double>(now.energy) * JOULE_PER_QUANTUM / t.kelvin
+										 : entropy(table, now, t.kelvin, &meta) + heat_unread(table, now, t.kelvin, &meta) / t.kelvin;
 	}
 	k.table = &table;
 	k.state = now;
@@ -1048,7 +1050,8 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 			}
 			const Thermal was = thermal_state(table, replay.cells[from], meta_at(from)), is = thermal_state(table, after, meta_at(from));
 			if (was.defined && is.defined) {
-				const double s0 = entropy(table, replay.cells[from], was.temperature, meta_at(from)), s1 = entropy(table, after, is.temperature, meta_at(from));
+				const double s0 = entropy(table, replay.cells[from], was.temperature, meta_at(from)) + heat_unread(table, replay.cells[from], was.temperature, meta_at(from)) / was.temperature;
+				const double s1 = entropy(table, after, is.temperature, meta_at(from)) + heat_unread(table, after, is.temperature, meta_at(from)) / is.temperature;
 				if (s1 < s0 - (1e-9 + 4e-16 * (std::fabs(s0) + std::fabs(s1))) && out.size() < MAX_MESSAGES) {
 					char buffer[200];
 					std::snprintf(buffer, sizeof buffer, "T1: step %lld: transform %lld settles a cell to less entropy, by %.6g J/K", static_cast<long long>(trace.step),
