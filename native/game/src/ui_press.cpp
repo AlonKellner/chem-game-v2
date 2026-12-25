@@ -538,6 +538,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 		return;
 	}
 	if (reset_rect().has(x, y)) {
+		undo_gesture(true); // (Stage 1436: an action of its own, whatever is in hand: the reset empties it)
 		undo_mark("the reset"); // (Stage 1436: undoing it gives back the lab as it stood)
 		reset_bench();
 		return;

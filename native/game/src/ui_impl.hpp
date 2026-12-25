@@ -904,7 +904,15 @@ struct Ui::Impl {
 	uint64_t entry_gesture = 0; // the gesture whose entry is the log's top (0: none of a gesture still going)
 	bool undo_opens() const; // whether a command now opens an entry
 	void undo_push(UndoEntry entry); // an action's entry: the log's top, what could be redone dropped
-	void undo_gesture() { ++gesture_n; } // a gesture begins: its first command opens an entry
+	// a gesture begins: its first command opens an entry. Not while the hand is at work (a thing carried, held over a
+	// vessel with its panel open, poured by hand): what it does then is the gesture that took it up's, so an entry is
+	// never a lab with something in hand (a hold's pour begun), which no screen could stand at
+	bool undo_hand_busy() const { return carrying || panel || hand_held || (pouring && drag >= 0); }
+	void undo_gesture(bool forced = false) {
+		if (forced || !undo_hand_busy()) {
+			++gesture_n;
+		}
+	}
 	UndoEntry undo_now(std::string what) const; // the lab, the clock and the procedure as they stand
 	void undo_mark(const std::string &what); // the gesture's entry, opened where it has none
 	void undo_named(const json &command); // a command of the gesture's: its words and its items, the entry's

@@ -191,7 +191,10 @@ has run. The first real build and `make check LSF=test_undo.cpp`, `LSF=test_ui.c
 
 - The log (`Ui::Impl::UndoEntry`: a shared `Lab::copy`, speed, paused, the journal's procedure, the action's words and
   items), 64 each way. A gesture is counted in `Ui::pointer` (a press) and `Ui::key` (every key but undo and redo);
-  `act()` copies the lab before the gesture's first command and keeps it only if the command ran; `act_beside` opens it
+  no gesture begins while the hand is at work (`undo_hand_busy`: a thing carried, a panel open over a vessel, held, a
+  pour by hand), so a carry, its hold, the pour panel's amount and pour are one action and no entry is a lab with a pour
+  begun (a reset still begins its own); `act()` copies the lab before the gesture's first command and keeps it only if
+  the command ran; `act_beside` opens it
   too. A reset (the top bar's button), pause/play, the speed slider, the speed keys and the debug panel's single step
   open an entry before they change anything. A new entry drops the redo branch. Stage 188's rollbacks (`settle_fresh`,
   the supply dropped onto equipment) drop the gesture's entry and give the redo branch back.
