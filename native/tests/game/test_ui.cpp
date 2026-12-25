@@ -687,7 +687,7 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	CHECK(crystals / (crystals + p.grams("flask", "malachite") + p.grams("flask", "copper_oxide")) > 0.999);
 	well_formed(p.ui->draw());
 	MESSAGE("played with the pointer: " << p.grams("balloon", "carbon_dioxide") << " g of CO2, " << p.grams("beaker", "water") << " g of water, " << crystals
-										<< " g of crystals, in " << view.step / 60 << " s");
+										<< " g of crystals, " << 100.0 * lab::purity(p.item("flask"), "copper_sulfate_pentahydrate") << " % pure (the goal's measure), in " << view.step / 60 << " s");
 }
 
 TEST_CASE("ui: the pour slider's end is all of it, and a play's slider@1 lands on the track (Stage 572)") {
