@@ -252,6 +252,7 @@ const Object &item() {
 			K("id", STRING).req().d("its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)"),
 			K("at", ARRAY).el(INTEGER).len(2).d("the square [column, row] it stands on; none: a supply (Stage 61)"),
 			K("size", ARRAY).el(INTEGER).len(2).d("its footprint [columns, rows] (chem-bench/2)"),
+			K("stock", INTEGER).d("(Stage 1206) a supply: how many copies the cabinet gives (none: no end)"),
 			K("knobs", OBJECT).of_(knob_settings()).d("(Stage 269, §13.19) its own knobs, over its bench's"),
 		},
 		.variant = "kind",
