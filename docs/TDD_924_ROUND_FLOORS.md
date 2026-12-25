@@ -224,9 +224,26 @@ should have measured first:
 | vacuum, `most_steps` at 100x | 23 | 23 | **26** (+13 %) |
 
 Main holds its records exactly, to the step, on all three (`check_pace: 3 of 3 experiments' instructions held to
-data/pace.json: ok`). So the rise is this stage's, and the cause is the round floor itself rather than the cache that
-made it cheap to ask for: a floor that is round changes a vessel's wall cells, and the adaptive stepper subdivides more
-where the geometry it is given varies more. That is the stage's own cost and it is a behaviour change, not a fault.
+data/pace.json: ok`). So the rise is this stage's. **What in it raises them is not yet measured**, and the sentence that
+stood here -- that the stepper subdivides more where the geometry varies more -- was a guess of the same kind as the one
+above, written as though it were a finding. It is struck. Chem put the better question: WHICH cell holds the step, and
+is it one the round floor cut thin?
+
+`chem_tool pace ID -v` answers it, step by step, naming the cell and the species that holds each one. On main, at the
+merge base, over the whole stretch to step 18, every holder is chemistry and not a wall:
+
+| main's step | steps (ordinary cap) | what holds it |
+|---|---|---|
+| 1-5 (the lid, the weighings, the ribbon) | 63 | `water carbon_dioxide_aq` |
+| 6-8 (over the burner, time sped up, red hot) | 555 | -- (the play's own pace) |
+| 9-10 (the lid lifted, the flare) | 63, then 70 | `crucible magnesium_nitride` |
+| 11-12 (the lid back, until it is all oxide) | 235 | `crucible magnesium_nitride` |
+| 15 (a few drops of water) | 111 | `crucible bicarbonate_ion` |
+| 16-17 (heated again, dry) | 311 | `crucible steam` |
+
+So on main the steps are held by what is dissolving, nitriding, carbonating and steaming -- by the chemistry. Whether
+this stage's floors put a wall cell in that column, and at which step the +3316 enter, is the measurement this section
+is waiting on; the same run on this branch is what will say. Until it has run, no cause is claimed here.
 
 What that leaves is a question and not a fix of mine to make: a cap is not widened by the session that went over it,
 and these three were recorded before these numbers were seen. Stage 1344 (found on Stage 946, this session's own) gives
