@@ -27,7 +27,7 @@ One rule, `Impl::nearer_eye(index, rect)`, the glass's own, used for the glass a
 
 | Test | What it holds |
 |---|---|
-| `stream: a pour's stream is on its vessel's own layer at every frame, sulfate played as a person plays it to its washing (Stage 1354)` | each frame of sulfate's person run to its 15th step, every stream body of a vessel (`ID~stream`, `ID~tailN`, `ID~footstreamN`) is on `ID`'s layer; failed first on main (the pipette, step 4) |
+| `stream: a pour's stream is on its vessel's own layer at every frame, sulfate played at a person's pace to its washing (Stage 1354)` | each frame of sulfate's person run to its 15th step, every stream body of a vessel (`ID~stream`, `ID~tailN`, `ID~footstreamN`) is on `ID`'s layer; failed first on main (the pipette, step 4) |
 
 ## Records
 

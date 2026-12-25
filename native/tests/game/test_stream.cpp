@@ -704,7 +704,7 @@ TEST_CASE("stream: a burette opened wide: its stream's front falls from its tip 
 // (Stage 1354, SM1: sulfate's step 15 walked, a pour's thin stream from the beaker still in hand over the crucible went
 // from faint, behind the glass of the hand's layer, to bright, on it, all at once) a pour's stream is on its vessel's
 // layer at every frame, whatever the hand does: held and moved, held and still, let go, poured by a command
-TEST_CASE("stream: a pour's stream is on its vessel's own layer at every frame, sulfate played as a person plays it to its washing (Stage 1354)") {
+TEST_CASE("stream: a pour's stream is on its vessel's own layer at every frame, sulfate played at a person's pace to its washing (Stage 1354)") {
 	pupil::Pupil p("data/benches/sulfate.json", "data/tutorials/sulfate.json");
 	const auto layer = [&](int body) { return p.ui->optics().table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::REFRACT) * 4 + 1]; };
 	int streams = 0;
