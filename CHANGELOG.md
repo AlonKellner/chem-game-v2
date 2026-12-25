@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1344; steps the inbox accepts are owed beside the old cap)
-
-- `docs/TDD_1344_STEPS_OWED.md`. Tooling only. A rise in steps that is accepted no longer replaces the pace record's cap:
-  it stands beside it as a debt, held to the very figure accepted.
-
 ## Unreleased (2026-12-25, Stage 1327; puzzles 35 and 74, the balloon kept full and red out of black)
 
 - Puzzle 35, fill the balloon, keep it full (the fizz of acid on chalk, the balloon on at once), and puzzle 74, red out
@@ -102,6 +97,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1347.8 (2026-12-25, Stage 1344; steps the inbox accepts are owed beside the old cap)
+
+- `docs/TDD_1344_STEPS_OWED.md`. Tooling only. A rise in steps that is accepted no longer replaces the pace record's cap:
+  it stands beside it as a debt, held to the very figure accepted.
 
 ## 0.1347.7 (2026-12-25, Stage 1287; the rotor experiments' pace, the same numbers)
 
