@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1288; a layer's shapes stand through a move of its solids alone)
+
+- `docs/TDD_1288_SHAPES_STAND.md`. Speed: the rotor experiments' pace debts from Stage 1041 (q1277), a part paid
+  back. A field-ordered layer's profile shapes, and the densities read from them, are no longer made again within a
+  tick when only its solids moved: the same liquid, temperature and place, and no trace across the composition keys'
+  cut. Every record as it was, bit for bit; spin_law's worst sample 516 M to 484 M instructions, settle_or_spin's 701 M
+  to 692 M.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move

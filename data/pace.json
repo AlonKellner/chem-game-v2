@@ -1303,14 +1303,14 @@
 			"samples": 10,
 			"worst": 157.5,
 			"work_all": 5092089309,
-			"work_most": 700888699,
+			"work_most": 691875219,
 			"x100": {
 				"all_steps": 249,
 				"most_steps": 38,
 				"samples": 10,
 				"worst": 321.7,
 				"work_all": 1735460747,
-				"work_most": 366019983
+				"work_most": 361242135
 			},
 			"work_why": "Stage 1041: the spun tube one cell with its profile, its modes stepped while the rotor changes speed (the inbox provisionally on the users behalf, 2026-12-24, request 1227)"
 		},
@@ -1496,14 +1496,14 @@
 			"samples": 28,
 			"worst": 235.2,
 			"work_all": 9427740464,
-			"work_most": 514485870,
+			"work_most": 484106915,
 			"x100": {
 				"all_steps": 328,
 				"most_steps": 13,
 				"samples": 28,
 				"worst": 857.8,
-				"work_all": 1963726099,
-				"work_most": 91142283
+				"work_all": 1895177757,
+				"work_most": 85871209
 			},
 			"work_why": "Stage 1041: the spun tube one cell with its profile, its modes stepped while the rotor changes speed (the inbox provisionally on the users behalf, 2026-12-24, request 1227)"
 		},
