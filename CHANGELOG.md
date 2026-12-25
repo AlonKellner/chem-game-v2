@@ -92,6 +92,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1317.4 (2026-12-25, Stage 1301; puzzles 39 and 40, the heat and the salt of acid and base)
+
+- Two puzzles of part two: hot without a fire (the caustic soda into the strong acid heats it, and the saltpetre the water
+  could not take dissolves) and salt from two that bite (each boiled alone stays a syrup; both together boil dry to 2.3 g
+  of table salt). `docs/TDD_1301_HEAT_AND_SALT_OF_ACID_AND_BASE.md`.
+
 ## 0.1317.3 (2026-12-24, Stage 1248; a drag carries an item)
 
 - `docs/TDD_1248_DRAG_CARRIES.md`. The user (q1182, A): an item pressed, carried held down and let go is put down
