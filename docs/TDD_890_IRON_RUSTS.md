@@ -133,15 +133,16 @@ the steps are the same, digest for digest.
 
 ## Made again on the main of 2026-12-25
 
-Every record made again with today's main (cdec415bb: Stages 712, 1041, 1252 and the rest) and with Stage 830's film solved once
-(`TDD_830`). Of 113,967 readings 131 pass their resolution against that main, none a report's; 52 traces are gone. By experiment:
+Every record made again with today's main (7317ed816: Stages 712, 1041, 1205, 1252, 1303 and the rest) and with Stage 830's film solved once
+(`TDD_830`). Of 113,983 readings 135 pass their resolution against that main, none a report's; 51 traces are gone. By experiment:
 
 | Experiment | Readings | The most, of its resolution | |
 |---|---|---|---|
 | henry | 16 | 497 | the flask's pressure, 790.6 to 740.9 kPa: Stage 830's, the air's oxygen dissolves |
 | triiodide | 64 | 41 | the drained funnel, 0.147 to 0.116 mL: Stage 712 had moved main's from 0.117; with 890 it is as it was before 712 |
-| ammine | 32 | 15.8 | the ice bath under the suction flask, 0.16 g of 290 |
+| ammine | 32 | 4.0 | the ice bath under the suction flask, 0.04 g of 170 |
 | activity_series | 7 | 3.1 | two pH readings, 5.719 to 5.687 |
+| separate | 4 | 7.3 | water in the flask, 0.07 g of 41 |
 | freezing_point 4, alum 2, antacid 2, ksp 2, syringes 2 | 12 | 2.1 | ice, ethanol run through, pH, water |
 
 Pace: `spin_law`'s total at the ordinary step is written at 11.95 G instructions (9.43 before): 19 % is Stage 1041's rotor (accepted in
