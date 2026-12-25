@@ -439,13 +439,17 @@ in.
 
 ### 25. The first crystal (R) (the user's 19)
 **Asked:** at least 5 g of saltpetre, solid. *Bench: saltpetre dissolved in 40 mL of water at room temperature, full but with no grain left; the
-cold bath; a funnel; a dish with one grain of table salt, a dish with one grain of saltpetre.*
+cold bath; a funnel; a dish with a pinch of table salt, a dish with a pinch of saltpetre (a pinch, not one grain: see the run).*
 **First:** the cold bath, as in 24. Nothing comes. The water is cold, and still clear: it holds more than it should.
-**Then:** what was different in 24? The grains at the bottom. And on the bench are two dishes with one grain each.
-**Solved:** the salt's grain: nothing. The saltpetre's grain: crystals run out from it, and about 6 g lie there a few minutes later. Filter.
+**Then:** what was different in 24? The grains at the bottom. And on the bench are two dishes with a pinch each.
+**Solved:** the salt's pinch: nothing. The saltpetre's pinch: crystals run out from it, and grams lie there a few minutes later. Take the cup out
+of the bath, and filter.
 *A crystal needs one of its own kind to start on.*
 
-**Run:** both, as iteration 2's 19 (heated and cooled beforehand). Only written: that it stays clear in the cold bath, and these amounts.
+**Run:** Flow, 2026-12-24 (puzzle system 1): unseeded, the cold full water stays clear (0.00003 g in 40 min in ice), and the salt's grain
+starts nothing: the riddle holds. But the saltpetre's seed grows far too slowly at 0 °C: one grain 2 mg in 20 min, a pinch (0.1 g in 1000
+grains) 0.18 g in 20 min, against the grams a real seeded cup gives in minutes. Asked of Chem: whether crystal growth near 0 °C is too slow.
+25 waits on that, and so does 28 (a seeded crop of 9.5 g). The cup must come out of the bath before it is poured.
 
 ### 26. Salt back, by the fire (R) (the user's 20)
 **Asked:** at least 5 g of table salt, solid. *Bench: table salt dissolved in 40 mL of water at room temperature, with a few grains left at the
