@@ -5,7 +5,7 @@ tightening), list the rest; the two Stage 35 `may_fail` tests and every WARN wit
 user. No limit is loosened; no record moves.
 
 Measured: every `WARN` and `may_fail` site in the tests, their files run whole on a Linux runner on main at 2d4ae6d7e
-(run 51840780305, 127 lab_tests and 10 chem_tests cases), then the promoted ones again on today's main.
+(run 51840780305, 127 lab_tests and 10 chem_tests cases), then the promoted ones again on today's main (run 51847007879: all hold; calcium within the plain limit, so off the list).
 
 ## Held again (WARN to CHECK)
 
@@ -14,6 +14,7 @@ Measured: every `WARN` and `may_fail` site in the tests, their files run whole o
 | `test_smooth_screen.cpp` "tipped in" | a heap's first grain drew the floor's whole sheet in one frame | inbox q547 |
 | `test_flame.cpp` strontium's bands' share 0.99 within 0.5 % | 0.976 with the feed's depth and Voigt wings | Stage 1222 |
 | `test_flame_colours.cpp` calcium's and strontium's light off their references | 0.0239 each | Stage 1222 |
+| `test_flame_colours.cpp` calcium off its known-wrong list too: 0.0193 from its reference on today's main, inside the plain 0.02 (strontium 0.0069); the test's own check asked for it | listed at 0.023 | Stage 1195 |
 
 ## Still failing on main (listed for the Inbox)
 

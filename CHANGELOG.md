@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1449; known-wrong limits that hold again are held)
+
+- **Three warned limits are held again** (QA, the findings ledger's Q-3; the Inbox's word;
+  `docs/TDD_1449_KNOWN_WRONGS_HELD_AGAIN.md`): a heap's first grain no longer draws the floor's whole sheet in one frame
+  (q547), strontium's flame bands carry 0.99 of its light, and calcium's and strontium's flame light are back within
+  their limits (Stage 1222's): each is a CHECK again, and calcium is off the flame colours' known-wrong list. The
+  thirteen still failing are listed for the user with their decisions.
+  - **No record moves**: tests alone, tightened.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
