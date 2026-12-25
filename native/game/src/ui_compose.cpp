@@ -2971,18 +2971,70 @@ auto Ui::Impl::compose() -> void {
 		y = e.y + 0.02f * e.h;
 		return true;
 	};
-	for (const auto &[a, b] : view.leads) {
-		float ox = 0.0f, oy = 0.0f, ex = 0.0f, ey = 0.0f;
-		bool red = false;
-		if (!lead_end(a, ox, oy, red) || !lead_end(b, ex, ey, red)) {
-			continue;
+	// (Stage 1495, SM1) each as drawn (leads_shown): put on, it grows from its first end over LEAD_S of the screen's clock;
+	// taken off, or an end of it no longer drawn, it is drawn back into that end from where it last lay, and is gone
+	// after. Composed alone for a supply's picture, the leads are as the lab has them and nothing is brought on.
+	const bool leads_move = capture_only.empty();
+	const bool leads_known = leads_looked;
+	if (leads_move) {
+		leads_looked = true;
+		for (auto &[key, l] : leads_shown) {
+			l.on = false;
 		}
-		const float sag = (6.0f + 0.06f * static_cast<float>(chem::portable::hypot(ox - ex, oy - ey))) * px_scale();
+	}
+	const auto lead_brought = [&](LeadShown &l) {
+		const double d = std::max(0.0, clock - l.screen_s) / LEAD_S;
+		l.share = l.on ? std::min(1.0, l.share + d) : std::max(0.0, l.share - d);
+		l.screen_s = clock;
+	};
+	const auto lead_bars = [&](const std::string &who, const LeadShown &l) {
+		const float sag = (6.0f + 0.06f * static_cast<float>(chem::portable::hypot(l.ox - l.ex, l.oy - l.ey))) * px_scale();
+		const float t_from = 1.0f - static_cast<float>(l.share); // (t runs from its second end, 0, to its first, 1: what is drawn is from here to 1)
 		static const char *const LEAD[] = { "lead 0", "lead 1", "lead 2", "lead 3", "lead 4", "lead 5" };
 		for (int k = 0; k < 6; ++k) {
-			const float t0 = static_cast<float>(k) / 6.0f, t1 = static_cast<float>(k + 1) / 6.0f;
-			bar(a + ":" + b, LEAD[k], ex + (ox - ex) * t0, ey + (oy - ey) * t0 + sag * 4.0f * t0 * (1.0f - t0), ex + (ox - ex) * t1, ey + (oy - ey) * t1 + sag * 4.0f * t1 * (1.0f - t1),
-					3.0f * px_scale(), red ? "lead_red" : "lead_black", false);
+			const float t1 = static_cast<float>(k + 1) / 6.0f, t0 = std::max(static_cast<float>(k) / 6.0f, t_from);
+			if (!(t1 > t0)) {
+				continue;
+			}
+			bar(who, LEAD[k], l.ex + (l.ox - l.ex) * t0, l.ey + (l.oy - l.ey) * t0 + sag * 4.0f * t0 * (1.0f - t0), l.ex + (l.ox - l.ex) * t1,
+					l.ey + (l.oy - l.ey) * t1 + sag * 4.0f * t1 * (1.0f - t1), 3.0f * px_scale(), l.red ? "lead_red" : "lead_black", false);
+		}
+	};
+	for (const auto &[a, b] : view.leads) {
+		LeadShown now;
+		if (!lead_end(a, now.ox, now.oy, now.red) || !lead_end(b, now.ex, now.ey, now.red)) {
+			continue;
+		}
+		const std::string who = a + ":" + b;
+		if (!leads_move) {
+			now.share = 1.0;
+			lead_bars(who, now);
+			continue;
+		}
+		const auto [at, made] = leads_shown.try_emplace(who);
+		LeadShown &l = at->second;
+		if (made) {
+			l.share = leads_known ? 0.0 : 1.0;
+			l.screen_s = clock;
+		}
+		now.share = l.share;
+		now.screen_s = l.screen_s;
+		now.on = true;
+		l = now;
+		lead_brought(l);
+		lead_bars(who, l);
+	}
+	if (leads_move) {
+		for (auto at = leads_shown.begin(); at != leads_shown.end();) {
+			if (!at->second.on) {
+				lead_brought(at->second);
+				if (!(at->second.share > 0.0)) {
+					at = leads_shown.erase(at);
+					continue;
+				}
+				lead_bars(at->first, at->second);
+			}
+			++at;
 		}
 	}
 	const size_t after_probes = bodies.size();

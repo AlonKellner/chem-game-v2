@@ -1453,6 +1453,18 @@ struct Ui::Impl {
 		ItemView lit; // as it last burned: going out, it is drawn as that, not as what is capped or shut
 	};
 	std::map<std::string, FlameShown> flames_shown;
+	// (Stage 1495, GAME_SPEC §12.8 SM1) each lead as the screen last drew it, by its ends ("a:b"): where its ends were, its
+	// colour, and the share of it drawn: grown from its first end (a) as it is put on, drawn back into it as it is taken
+	// off (where it last lay), each over LEAD_S of the screen's clock (the lab's would put it on whole: a command runs at
+	// once); a lead on the bench at the screen's first look is drawn whole
+	static constexpr double LEAD_S = 0.25;
+	struct LeadShown {
+		float ox = 0.0f, oy = 0.0f, ex = 0.0f, ey = 0.0f;
+		bool red = false, on = false;
+		double share = 0.0, screen_s = 0.0;
+	};
+	std::map<std::string, LeadShown> leads_shown;
+	bool leads_looked = false;
 	struct CloudField { // (Stage 369) each vessel's steam: its cloud at what its mouth sends out (rounded), and its key
 		uint64_t key = 0;
 		cloud::Cloud cloud;
@@ -2551,6 +2563,8 @@ struct Ui::Impl {
 		// (Stage 664) each lab's flames and clouds as last drawn: what they come from, and go to, is their own lab's
 		std::map<std::string, FlameField> flame_fields;
 		std::map<std::string, FlameShown> flames_shown;
+		std::map<std::string, LeadShown> leads_shown; // (Stage 1495)
+		bool leads_looked = false;
 		std::map<std::string, CloudField> cloud_fields;
 		std::map<std::string, CameraState> cameras;
 		std::deque<OpticsRelay> relays_at_view;

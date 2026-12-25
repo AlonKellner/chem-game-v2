@@ -45,6 +45,8 @@ auto Ui::Impl::swap_face() -> void {
 	swap(flame_spikes, f.flame_spikes);
 	swap(flame_fields, f.flame_fields); // (Stage 664: a body points into its own face's; a map swapped keeps its places)
 	swap(flames_shown, f.flames_shown);
+	swap(leads_shown, f.leads_shown); // (Stage 1495)
+	swap(leads_looked, f.leads_looked);
 	swap(cloud_fields, f.cloud_fields);
 	swap(cameras, f.cameras);
 	swap(relays_at_view, f.relays_at_view);

@@ -1846,3 +1846,84 @@ TEST_CASE("smooth: a burette carried at a person's pace and let go over a flask 
 	CHECK(std::fabs(bx - fx) < 200.0f); // (it went over the flask)
 	CHECK(most == 0);
 }
+
+// (Stage 1495, GAME_SPEC §12.8 SM1) battery's step 5 (bench/smooth/battery.json's row, "the screen's own"): the LED's
+// leads taken off and the resistor's put on. A lead taken off was gone from the next frame, its six bars at once; one put
+// on came whole. Now each is drawn over LEAD_S of the screen's clock: back into its first end from where it lay, and grown
+// from its first end, never more than a tenth of its length in a frame at 60 Hz.
+TEST_CASE("smooth: at a person's pace, battery's step 5: a lead taken off is drawn back into its end over a quarter of a second and is gone after, and one put on grows from its first end, never a tenth of it in a frame (Stage 1495)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/battery.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	for (const char *c : { R"({"do": "stand", "item": "zinc1", "in": "pot1"})", R"({"do": "stand", "item": "copper1", "in": "pot1"})",
+				 R"({"do": "stand", "item": "zinc2", "in": "pot2"})", R"({"do": "stand", "item": "copper2", "in": "pot2"})",
+				 R"({"do": "lead", "a": "zinc1", "b": "led.cathode"})", R"({"do": "lead", "a": "zinc2", "b": "copper1"})",
+				 R"({"do": "lead", "a": "copper2", "b": "led.anode"})" }) {
+		REQUIRE_MESSAGE(ui->lab().command(c, why), c << ": " << why);
+	}
+	const double frame = 1.0 / 60.0;
+	namespace L = lab::optics_layout;
+	// a lead's length as drawn: its bars' (each "a:b/lead k"), end to end
+	const auto drawn = [&](const std::string &who) {
+		const lab::OpticsScene &scene = ui->optics();
+		double length = 0.0;
+		for (int k = 0; k < 6; ++k) {
+			const float tag = static_cast<float>(1 + (std::hash<std::string>{}(who + "/lead " + std::to_string(k)) % ((1u << 20) - 1)));
+			for (int b = 0; !scene.table.empty() && b < static_cast<int>(scene.table[0]); ++b) {
+				const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4;
+				if (scene.table[at + static_cast<size_t>(L::IDS) * 4] == tag) {
+					const float *more = &scene.table[at + static_cast<size_t>(L::MORE) * 4];
+					length += std::hypot(static_cast<double>(more[2] - more[0]), static_cast<double>(more[3] - more[1]));
+				}
+			}
+		}
+		return length;
+	};
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	const double whole = drawn("copper2:led.anode");
+	REQUIRE(whole > 20.0);
+	CHECK(drawn("zinc2:copper1") > 20.0); // (the lead between the pots, and the cathode's, stay as they are)
+	// taken off: drawn back into its first end, frame by frame
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "unlead", "a": "copper2", "b": "led.anode"})", why), why);
+	int frames_shown = 0;
+	double before = whole, most_step = 0.0;
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(frame);
+		const double now = drawn("copper2:led.anode");
+		most_step = std::max(most_step, std::fabs(now - before));
+		before = now;
+		if (!(now > 0.0)) {
+			break;
+		}
+		++frames_shown;
+	}
+	MESSAGE("taken off, the lead of " << whole << " px was drawn " << frames_shown << " frames more, by " << most_step << " px a frame at most");
+	CHECK(frames_shown >= 10); // (0.25 s at 60 frames a second, give or take a frame)
+	CHECK(frames_shown <= 20);
+	CHECK(before == 0.0); // (and gone after)
+	CHECK(most_step <= 0.1 * whole);
+	CHECK(drawn("zinc2:copper1") > 20.0);
+	// put on: grown from its first end
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "lead", "a": "copper2", "b": "r.a"})", why), why);
+	std::vector<double> grown;
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(frame);
+		grown.push_back(drawn("copper2:r.a"));
+	}
+	const double put = grown.back();
+	REQUIRE(put > 20.0);
+	double rise = grown.front();
+	int frames_growing = 0;
+	for (size_t k = 0; k < grown.size(); ++k) {
+		rise = std::max(rise, std::fabs(grown[k] - (k == 0 ? 0.0 : grown[k - 1])));
+		frames_growing += grown[k] < put * (1.0 - 1e-6) ? 1 : 0;
+	}
+	MESSAGE("put on, the lead of " << put << " px grew over " << frames_growing << " frames, by " << rise << " px a frame at most");
+	CHECK(grown.front() <= 0.1 * put);
+	CHECK(rise <= 0.1 * put);
+	CHECK(frames_growing >= 10);
+	CHECK(frames_growing <= 20);
+}
