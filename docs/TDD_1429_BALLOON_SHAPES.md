@@ -163,6 +163,48 @@ band past a pixel is 241 pixel rows wide (of its 360), a 300 mL one's 74. Where 
 not: **option 1 loses a visible shift of what is seen through a small balloon from about 2x up** (4.5x on a 1080p window).
 Stopped again here, as Torch asked.
 
+(Read again with (d) below: the table is one crossing's shift. A ray crosses the rubber twice, and the two shifts all but
+cancel, so the unbent shell's loss is not that shift but the turn (d) finds.)
+
+### Option (d) weighed: the parallel plate's shift at each crossing (Torch, 2026-12-25)
+
+**The ratio.** The wall is 0.022 mm (3 L) to 0.47 mm (slack) against a radius of curvature of 19 mm (slack) to 89 mm (3 L):
+`t / R` at most 0.5 / 19 = 0.026 (slack 0.023, 60 mL 0.012, 300 mL 0.0021, 3 L 0.00025).
+
+**The shift cancels.** For a body of revolution seen across its axis the surface's normal at the far crossing is the near
+one's mirrored in the screen's plane, so the far plate's shift is the near one's reversed: the net is the shift's change
+over the shift itself, 0.0017 mm at `b/R` 0.6 and 0.020 mm at 0.95 (slack; one crossing's 0.11 and 0.31 mm).
+
+**The error it allows is a turn, and it is not small.** The faces are concentric, not parallel: in the wall a ray goes
+`t tan(theta_t)` sideways, over which the normal turns by that over `R`, so each crossing turns the ray by
+`(t / R)(tan(theta) - tan(theta_t))` to first order, outward at both crossings, the two adding (a concentric meniscus is a
+weak negative lens). The plate keeps the ray's direction and drops that turn, which the wall 37.5 cm behind the placed layer
+(half a bench's 750 mm, Stage 319) turns into a shift. The exact tracer (a sphere's two concentric surfaces, four
+refractions at n 1.519; first order 2(t/R)(tan - tan_t) beside it) on a slack balloon:
+
+| `b / R` | 0.3 | 0.6 | 0.8 | 0.9 | 0.95 |
+| --- | --- | --- | --- | --- | --- |
+| turn, exact | 0.31 deg | 0.88 | 2.01 | 3.92 | 7.27 |
+| turn, first order | 0.30 deg | 0.85 | 1.89 | 3.53 | 5.95 |
+
+What the plate model then misses on the wall, by the half-rows of the balloon (pixel rows from its axis) past a layout
+pixel, and the most:
+
+| balloon (`t`, `R`) | 1x | 2x | 4x | 16x |
+| --- | --- | --- | --- | --- |
+| slack (0.44 mm, 1.9 cm) | 19 of 22, 76 px | 41 of 44, 245 px | 84 of 89, 365 px | 346 of 357, 2222 px |
+| 60 mL (0.30 mm, 2.5 cm) | 22 of 29, 39 px | 50 of 58 | 108 of 117 | 456 of 470 |
+| 300 mL (0.09 mm, 4.2 cm) | 13 of 49, 9 px | 44 of 98 | 130 of 197 | 712 of 789, 552 px |
+| 3 L (0.022 mm, 8.9 cm) | 1 of 104, 1 px | 10 of 209 | 50 of 418 | 723 of 1673, 144 px |
+
+So (d)'s premise does not hold: the ray's direction does change, by degrees near a small balloon's rim, and the test Torch
+asked for (the drawn shift within a pixel of the truth's on a slack balloon at 16x) would fail on 346 of 357 half-rows,
+and at 1x already on 19 of 22. The bent grid the traced shape showed ("Look") is this turn, not a fault. **Stopped here,
+before building (d).** What would hold: the shell's turn drawn without a trace group (the backdrop read where the turned
+ray meets the wall, from the local shape's two curvatures and the exact concentric-shell angles; first order is 10% short at
+0.9, 1.5 px at 1x), what stands behind the balloon seen straight; or the traced shell kept, in a complex of its own where
+it overlaps nothing that bends.
+
 ## Pictures
 
 `~/Library/Caches/chem-game-v2/evidence/stage-1429/`: `before_ball/` and `after_shape/`, each at the play's shots (empty,
