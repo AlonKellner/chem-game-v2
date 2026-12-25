@@ -129,3 +129,16 @@ How sure it is: not very. The three run from 15,877 to 25,320, so it is an estim
 5,700 to 81,000 in the yellow form's terms, and **the median of all seven is the same 19,652**: the terms did not choose it. Two laboratories find some three to
 four times more (Inagawa's, and the one of 126,161): that is not explained here. What it moves in the game is how deep the colour is at a given amount of dye,
 not its hue's change nor the pH it turns at.
+
+## After the sign-off: a pinned test that read the table's order (2026-12-25)
+
+A train failed on `a membrane's crossing, pinned` (Stage 900): it folds every amount of a split vessel into one number, each with its species' place in the table. The dye's two rows stand in the middle of
+`data/species.json`, so every later species' place moved, and the number with it. The branch's own gate does not run that entry.
+
+The test now folds the species' id in place of its place. That the crossing did not move, on builds made without and with new species:
+
+| Build | By place | By id |
+|---|---|---|
+| Stage 1167's, its species main's own | 16768116745455686852, 7993839227395172918, 13800877074852068631 (main's pins) | 7955602694360152168, 1300218545333918446, 14121148713665144103 |
+| This stage's, the dye in the middle | 10028178900071305952, 13667219911867260626, 18214573880419679831 | the same three |
+| Stages 890's and 1364's, one species more at the end | main's pins | the same three |
