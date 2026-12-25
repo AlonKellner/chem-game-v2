@@ -578,8 +578,8 @@ auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bo
 					}
 				}
 			}
-			static std::map<int32_t, chem::CellState> was;
-			if (const auto kept = was.find(c); kept != was.end() && kept->second.amount.size() == st.amount.size()) {
+			static std::map<int32_t, chem::CellState> probed;
+			if (const auto kept = probed.find(c); kept != probed.end() && kept->second.amount.size() == st.amount.size()) {
 				chem::CellState d = st;
 				std::ostringstream moved;
 				for (size_t s = 0; s < st.amount.size(); ++s) {
@@ -591,7 +591,7 @@ auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bo
 				}
 				std::fprintf(stderr, " came I %.6f [%s];", chem::ionic_strength(table(), d), moved.str().c_str());
 			}
-			was[c] = st;
+			probed[c] = st;
 			for (size_t r = 0; r < f.reactions; ++r) {
 				if (const int64_t x = f.extent_of(static_cast<size_t>(c), r); x != 0) {
 					std::fprintf(stderr, " r%zu %lld;", r, static_cast<long long>(x));
