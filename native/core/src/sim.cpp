@@ -3809,6 +3809,16 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 								}
 							}
 						}
+						// (Stage 838, §18 X3; Stage 256) a brine's surface gives no further than the activity model's range, as the
+						// cell's own settling and a puddle's evaporation (Stage 1381) go: a solution its giving takes past it stands at
+						// its edge, and one past it already goes no further (the pressure session's bottle's last film, 18.5 to 55.5)
+						if (brine) {
+							const CellMixtures mixed = cell_mixtures(table, on);
+							q = mixed.ionic > MOST_IONIC_STRENGTH ? (strengthens(table, reaction.terms(), true) ? 0 : q) : within_range(table, mixed, reaction.terms(), true, q);
+							if (q <= 0) {
+								continue;
+							}
+						}
 						left -= q;
 						const int64_t had = on.amount[static_cast<size_t>(solid.index)];
 						const SpeciesAmount as_gas[] = { SpeciesAmount{ vapour, Amount{ q } } };
