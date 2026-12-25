@@ -197,3 +197,51 @@ hand, as Stage 693 wrote `specific_heat`'s (9110ef6db). No command writes a whol
 overage can be neither recorded nor marked known however the inbox answers. Watch has the gap and agrees the cap should
 be kept with the accepted figure beside it as a debt; it changes how a limit is applied, so it goes to the inbox before
 it is built.
+
+## oxygen_chlorate's crucible, 45 K hotter (the inbox, from the approvals list)
+
+Asked because the approvals list has it and this document did not: `oxygen_chlorate`'s `crucible celsius` reads
+**555.3 -> 579.1 C** at step 9 ("Gently, 8 minutes") and **635.6 -> 680.9 C** at steps 10 and 13 ("Strongly, 12
+minutes", "Heated again"). 454 resolutions at the larger.
+
+It is right, and it is the stage itself. A flame does not meet a crucible at its floor alone: it wraps the outside of
+the walls, and `heat_walls` now joins the burner to the wet and the dry ring (`lab_burner.cpp`) instead of leaving the
+flame's heat to reach the body through the floor. A crucible of solid with no liquid in it has its dry ring in the
+flame over most of its height, so more of the flame's heat arrives than before and the crucible settles hotter.
+
+The figures say the same: **+24 K gently and +45 K strongly**. The rise scales with the flame, which is what a wall
+path predicts and what a changed floor alone would not. 680.9 C under a strong Bunsen is where a crucible belongs (a
+blue flame reaches well past 1000 C and a crucible in one glows), so the old 635.6 C was the low reading and this is
+the correction, not a drift.
+
+## The step caps (the inbox, after q1352)
+
+Five more experiments are over their step caps, found by Watch counting every short experiment on this tip with Stage
+1344's tool. They divide into a fault and a cost.
+
+**A fault, owed to Stage 1348 (Speed)**: `hydrate` and `quota` step at a bound that binds through a whole sample.
+
+| | all / most | at 100x all / most | the caps kept until now |
+| --- | --- | --- | --- |
+| `hydrate` | 3480 / 664 | 1545 / 664 | 2992 / 250, at 100x 1088 / 247 |
+| `quota` | 2925 / 289 | 1672 / 289 | 2223 / 214, at 100x 1133 / 200 |
+
+The fingerprint is that `most_steps` **does not move between 1x and 100x** (664 and 664; 289 and 289) while
+`all_steps` nearly halves. A sample whose step count ignores the speed target is one where a constraint binds for its
+whole length, not one that is merely dearer. `hydrate`'s is step 7, "Until it is white", the water leaving the
+crystals over a flame; `quota`'s behaves alike. Naming the cell that holds the step needs the guide's `changed_`
+(`sim.cpp:6016`) visible, which no tool can read today, so Speed owns it as **Stage 1348** and measures on this tip.
+Nothing of this stage touches `native/core`: the guide and the pinned rule of Stage 471 are main's exactly.
+
+**The wall ring's general cost**, the same debt as the rest: `magnesium_oxide` all_steps 8473 (cap 6336),
+`mixtures` at 100x all_steps 315 (283), `specific_heat` at 100x most_steps 27 (22, which Stage 693 raises to 93 for
+its own reason, so whichever lands second keeps the larger and that line can go).
+
+**`quota`'s work as well**: `work_all` 19.92 G instructions, **1.43** of its record's 13.90 G and a 25 per cent
+margin, its worst at step 13 ("The crystals onto the paper"). That follows the step fault above rather than standing
+apart from it, and should fall with it when 1348 lands.
+
+All of these figures are written into `data/pace.json` by hand with the old caps beside them in `steps_why`, as Stage
+693 wrote `specific_heat`'s (9110ef6db), because no command writes a whole experiment's step caps and the `owed`
+mechanism is tested only inside the work branch. Stage 1344 (Watch) closes that gap and moves these into `owed` with
+the old caps restored; whichever of 1344 and this stage lands second does the moving.
