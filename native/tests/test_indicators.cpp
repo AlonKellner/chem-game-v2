@@ -148,3 +148,48 @@ TEST_CASE("indicators: each turns across its range: phenolphthalein pink only in
 		CHECK(alone < 0.9);
 	}
 }
+
+TEST_CASE("measured: methyl orange's constant at the dataset's own salt, 0.10 mol/L of sodium chloride at 25 C (Stage 1307)") {
+	// Goto 2026 (Mendeley Data jp2j9hz6v9, version 2): spectra at twelve pH, 25.0 C, 0.10 mol/L of NaCl. Two forms and one constant
+	// for every wavelength from 350 to 650 nm give pK' 3.298, 3.289 to 3.320 by halves of the range (docs/TDD_1307, sections 3 and 4):
+	// the limits here, set before the engine's first run
+	using namespace builtin;
+	const double t = 298.15;
+	for (const double acid : { 1e-4, 5e-4, 3e-3 }) {
+		Cell c;
+		c.put(sodium_chloride_aq, 0.1 - acid).put(hydrochloric_acid_aq, acid).put(methyl_orange_aq, 1e-6);
+		const CellState s = testing::settled(c.state, t);
+		double p = 0.0;
+		REQUIRE(ph(builtin_species(), s, t, p));
+		const double apparent = p - std::log10(mol_of(s, methyl_orange_ion) / mol_of(s, methyl_orange_aq));
+		MESSAGE("methyl orange at pH " << p << ", ionic strength " << ionic_strength(builtin_species(), s) << ": its apparent pK " << apparent);
+		CHECK(apparent > 3.289);
+		CHECK(apparent < 3.320);
+	}
+}
+
+TEST_CASE("measured: methyl orange's forms absorb as Goto's spectra, on the median calibration's scale (Stage 1307)") {
+	// Goto 2026: the red form's peak at 508 nm, 1.746 of the yellow one's at 464, the two alike at 471; Ibrahim et al. 2023: the yellow
+	// 19,652 L/mol/cm at 464 nm, between Monteil et al. 2016's 15,877 and Sabatini et al. 2021's 25,320. The tables stand every 5 nm
+	using namespace builtin;
+	const auto red = peak(methyl_orange_aq), yellow = peak(methyl_orange_ion);
+	CHECK(std::abs(red.first - 508) <= 3);
+	CHECK(std::abs(yellow.first - 464) <= 3);
+	CHECK(yellow.second == doctest::Approx(19652.0).epsilon(0.01));
+	CHECK(red.second / yellow.second == doctest::Approx(1.746).epsilon(0.01));
+	const optics::Spectrum &r = optics::spectrum(methyl_orange_aq), &y = optics::spectrum(methyl_orange_ion);
+	CHECK(r[468 - 380] < y[468 - 380]);
+	CHECK(r[474 - 380] > y[474 - 380]);
+}
+
+TEST_CASE("indicators: methyl orange is red in strong acid and yellow in water and in base alike (Stage 1307)") {
+	using namespace builtin;
+	const double t = 298.15;
+	const auto red = [&](Cell c) {
+		const CellState s = testing::settled(c.put(methyl_orange_aq, 1e-5).state, t);
+		return mol_of(s, methyl_orange_aq) / (mol_of(s, methyl_orange_aq) + mol_of(s, methyl_orange_ion));
+	};
+	CHECK(red(Cell().put(hydrochloric_acid_aq, 0.1)) > 0.98);
+	CHECK(red(Cell().put(sodium_chloride_aq, 0.1)) < 0.05); // the dye's own acid is all there is
+	CHECK(red(Cell().put(sodium_hydroxide_aq, 0.01)) < 1e-6);
+}
