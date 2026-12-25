@@ -58,7 +58,11 @@ lab::ItemView item(const lab::Lab &l, const std::string &id) {
 // the warnings the lab has noted of an item
 int warnings(const lab::Lab &l, const std::string &id) {
 	const lab::LabView v = l.view();
-	return static_cast<int>(std::count_if(v.notices.begin(), v.notices.end(), [&](const lab::Notice &n) { return n.level == lab::Notice::Warning && n.item == id; }));
+	int told = 0; // (Stage 1105) how often: a warning told again folds into the one before (Stage 1029)
+	for (const lab::Notice &n : v.notices) {
+		told += n.level == lab::Notice::Warning && n.item == id ? lab::notice_times(n.says) : 0;
+	}
+	return told;
 }
 
 // the room at 20 C; a conical flask of 100 g of water and a stopper that holds (a kilonewton), a burner; an open beaker

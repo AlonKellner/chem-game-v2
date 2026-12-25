@@ -21,7 +21,8 @@
 #include "lab/spectro.hpp"
 #include "lab/tables.hpp"
 
-#include "chem/builtin_ids.hpp"
+// (Stage 968) nothing here includes chem/builtin_ids.hpp: a new species rewrites it, and every file it reaches is compiled
+// again. A source that names a species includes it itself
 #include "chem/circuit.hpp"
 #include "chem/equilibrium.hpp"
 #include "chem/error.hpp"
@@ -76,11 +77,7 @@ inline namespace lab_impl {
 
 // (Stage 112, GAME_SPEC §6, Side by side) a porous divider (data/walls.json): its slab's thickness and formation factor,
 // its conductivity Zehner and Schlünder's bed of glass spheres at its porosity in water at a temperature
-inline chem::CellMeta::Divider porous_divider(const chem::SpeciesTable &table, double kelvin) {
-	const walls::Divider &d = walls::divider();
-	return chem::CellMeta::Divider{ d.thickness_m, d.formation,
-		walls::bed_conductivity(chem::solvent_at(table, kelvin).k, table.species(chem::builtin::glass).conductivity, d.porosity, walls::SPHERES) };
-}
+chem::CellMeta::Divider porous_divider(const chem::SpeciesTable &table, double kelvin); // (lab.cpp)
 
 // (Stage 785, GAME_SPEC §6 A membrane) a membrane (data/walls.json "membranes") as a divider: its slab's heat at the
 // water's own conductivity (a wet film a fraction of a micrometre thick)
@@ -242,7 +239,7 @@ constexpr PhaseMask HANDLED = static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(P
 // (Stage 110) an electrode: a metal rod, a cell of its metal, that stands in a vessel's liquid; a multimeter: an
 // instrument of two terminals (its com and its v), no cell, no edge
 // (Stage 423) a rack: a test-tube rack, an instrument that holds vessels at its places (kinds.cpp: its entry's `places`)
-enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge, Refractometer, DensityMeter, Ultracentrifuge, Analytical };
+enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge, Refractometer, DensityMeter, Ultracentrifuge, Analytical, BlackCard, WaterTap };
 // (Stage 508) a machine with a rotor: a bench centrifuge, an ultracentrifuge; its rotor's laws (lab/centrifuge.hpp)
 inline bool spins(Kind k) { return k == Kind::Centrifuge || k == Kind::Ultracentrifuge || k == Kind::Analytical; }
 inline const centrifuge::Rotor &rotor_of(Kind k) { return k == Kind::Analytical ? centrifuge::analytical() : k == Kind::Ultracentrifuge ? centrifuge::ultra() : centrifuge::rotor(); }
@@ -293,6 +290,10 @@ struct Air {
 	int lands_into = -1;
 	int64_t aired = -1; // (the step it was last seen to at: not saved)
 	double drips_m3_s = 0.0, streams_m3_s = 0.0;
+	// (Stage 1190, GAME_SPEC §13.4; the user: "the landing plume must draw for every drop") what of it landed in the step,
+	// by how it left: as drops, and as anything else (a stream's lengths), m^3 of the liquid; a landing is a drop's by its
+	// own arrival, whatever its tip does after it let go. For the screen alone, worked out again at each step
+	double landed_drops_m3 = 0.0, landed_else_m3 = 0.0;
 	double drop_for[4] = { 0.0, 0.0, 0.0, 0.0 }, drop_m3 = 0.0, jets_m3_s = 0.0, drop_rim_cm = 0.0;
 	// (a drain's rate, and so what is owed and what is aloft, is of the liquid itself: what is dissolved goes with it.
 	// `drop_share`: the liquid's share of a drop's volume, as of the last step)
@@ -303,6 +304,12 @@ struct Item : Air {
 	std::string id;
 	Kind kind = Kind::Vessel;
 	CellId cell; // a vessel's or a bag's contents; a burner's flame
+	CellId sink, drain; // (Stage 1373) a water tap's sink, and what has gone down its drain (counted); none in a save from before it
+	EdgeId sink_vapour; // (Stage 1373) its sink's gas's edge to the room's air, as a puddle's (Stage 350)
+	// (Stage 1378) a water tap filling the vessel under it (`fill_into`, its index) to `fill_to_ml` (0: none), open at most
+	// `fill_most` of full
+	double fill_to_ml = 0.0, fill_most = 1.0;
+	int fill_into = -1;
 	// pouring (Stage 47): 0 nothing yet; 1 it has laid its liquid on the other's as a layer of its own (Stage 51: every
 	// pour, its stream then mixing in what it entrains); and whether it runs down the wall (a gentle pour: it lands
 	// at no speed), for a scripted pour's while
@@ -353,6 +360,12 @@ struct Item : Air {
 	// the one not saved); whether it was warned of boiling over before it boiled, of coming near its brim, and boiled over
 	double swell = 0.0;
 	bool boil_warned = false, boil_near = false, boiled_over = false;
+	// (Stage 881, GAME_SPEC §11 Foam) the foam a soap in its liquid holds up on it as it boils, m^3 (its gas and its
+	// films; in its swell, its gas share, and what passes its brim runs over), and whether it was warned of coming near
+	// its brim and foamed over (saved)
+	double foam = 0.0;
+	double foam_swell = 0.0; // (its part of `swell`: what the boiling's own swell grows from is the rest)
+	bool foam_near = false, foamed_over = false;
 	// (Stage 989, its cost) a liquid this vessel holds no more than, and a heat under which it does not boil over (warn_boil_over)
 	double boil_safe_cm3 = -1.0, boil_safe_w = 0.0;
 	// (Stage 802, GAME_SPEC §11 "Bumping") its water's air: what of it boiling stripped (mol of water, its share), its
@@ -586,7 +599,10 @@ struct Item : Air {
 	// step it landed in (W, its kinetic energy a second), with the stream's width as it landed (cm: its flow over its speed)
 	double landed_m3 = 0.0, landed_w = 0.0, landed_cm = 0.0;
 	int landed_from = -1;
-	// (Stage 716, GAME_SPEC §13.4) and that landing's speed (m/s), and whether it came as drops (its tip dripping)
+	// (Stage 1027) a refractometer's or a density meter's: the vessel its sample was last drawn from ("": none)
+	std::string sampled_from;
+	// (Stage 716, GAME_SPEC §13.4) and that landing's speed (m/s), and whether it came as drops (Stage 1190: what landed
+	// was all drops when they left, Air::landed_drops_m3, not whether its tip drips as they land)
 	double landed_m_s = 0.0;
 	bool landed_drops = false;
 	// (Stage 560, GAME_SPEC §13 Shaken by hand) the power a hand shaking it gives each kilogram of its liquid, W/kg (0: not)
@@ -622,23 +638,40 @@ struct Item : Air {
 	// rises through as the bench's fit draws it. So it never rises at once, however long a step or a frame's steps, or the
 	// ideal lab's brought to its real lab's clock (§13.20). Its floor's strata as they lay then, drawn with what has not
 	// yet risen. The picture's alone (what floats is off its floor at once for every step and reading): saved, not
-	// digested (`stamp` and `shown_s` not saved: a loaded lab's next picture is another)
+	// digested (`stamp` and `shown_s` not saved: a loaded lab's next picture is another). (Stage 693) Nor does a picture move
+	// either heap's height, the floor's or the one afloat, by more than that pixel: a heap's last part leaves, and its first
+	// arrives, over as many pictures as its height asks (`allow`)
 	struct Lift {
 		double rise_s = 0.0, elapsed_s = 0.0, share = 1.0;
 		int64_t at = 0;
 		std::vector<Stratum> strata;
 		uint64_t stamp = 0;
 		double shown_s = 0.0;
+		// (Stage 693) this picture's share of it: `share`, or less where a heap's height asks more pictures
+		// (contents::heap_passes, from where it had risen at the picture's start); not saved, as `shown_s`
+		double allow = 0.0;
 		// how far it has risen, 0 to 1
 		double rose() const { return rise_s > 0.0 ? std::min(elapsed_s / rise_s, 1.0) : 1.0; }
 		bool running() const { return rose() < 1.0; }
 	} lift;
+	// (Stage 701, GAME_SPEC §11 A heap that goes) its floor's heap as the picture before drew it (`was_ml`, cm^3 of its own;
+	// `last_ml` this picture's, `stamp` its), its solids and its strata as last drawn with any of it real: the picture's
+	// alone (ItemView::going_ml), a cache neither saved nor digested (a loaded lab's next picture draws what is)
+	struct Going {
+		uint64_t stamp = 0;
+		double was_ml = 0.0, last_ml = 0.0, solids_ml = 0.0;
+		double mass_g = 0.0, solid_g = 0.0, was_mass_g = 0.0, was_solid_g = 0.0; // (its contents' and its solids' mass: what went stayed in it)
+		double solid_ml = 0.0, was_solid_ml = 0.0, rest_ml = 0.0, was_rest_ml = 0.0; // (its solids' volume; what was drawn going)
+		std::vector<SubstanceView> solids;
+		std::vector<ItemView::Stratum> strata;
+	};
+	mutable Going going;
 	double point_m3 = 0.0, point_u = 0.0;
 	std::vector<Stratum::Solid> tipped; // (Stage 500) what of each solid, and its grains: theirs, not their solid's mean
 	// (Stage 485, GAME_SPEC §6 Floating and banding) its solids that rest off its floor, m^3: what floats, and what lies on
 	// a denser liquid (0: none, and its sediment is all its solids but what is held up; else its strata)
 	double off_m3 = 0.0;
-	mutable double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
+	mutable double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0, attaches = 1.0;
 	// (Stage 500) whether what they are read from is of more than one solid; the field its bed packs in (m/s^2); and the share
 	// its cloud came to lie at where it filled its flocs' network in the step (0: it did not)
 	mutable bool many = false;
@@ -649,6 +682,7 @@ struct Item : Air {
 	bool submitted = false;
 	int slot = 0; // in the outbox: its slot, 1 to 6 (GAME_SPEC §13.5)
 	Place place = Place::Cabinet;
+	bool clamped = false; // (Stage 1199, GAME_SPEC §13.10) clamped to the bench: never lifted or moved (a puzzle's fixed vessel)
 	// emptied out of the trash (Stage 61): it has left the world (its cells retired) and is no longer an item; kept
 	// so that indices stand and its id is never given again
 	bool retired = false;
@@ -671,6 +705,10 @@ struct Item : Air {
 	// (Stage 111) a lid (a crucible's): it rests on a mouth up to this across, mm, rather than sealing a neck; 0: a stopper
 	double lid_mm = 0.0;
 	bool screwed = false;
+	// (Stage 780, GAME_SPEC §6) a gas syringe's pinhole plate on its nozzle (data/glassware.json: pinholes; none: its
+	// nozzle alone), and a weight on its plunger, g: pressing it in with a steady force while no hand or clamp holds it
+	std::string pinhole;
+	double weight_g = 0.0;
 	// a viewer (Stage 42): where its probe is fixed (ItemView: probe_on, probe_room, probe_u, probe_v)
 	std::string probe_on;
 	bool probe_room = false;
@@ -678,6 +716,8 @@ struct Item : Air {
 	ThermalSettings thermal; // a thermal camera (Stage 48): its frame and settings
 	// a balance (Stage 50): its model (data/instruments.json) and its tare, a conventional mass, g; a vessel's label
 	std::string model, label;
+	std::string second_label; // (Stage 1170) the player's own, `relabel`'s
+	std::vector<VesselLabel> labels; // (Stage 1245) the bench's declared ones
 	double tare = 0.0;
 	// a vessel's thermometer by instruments (Stage 52): what it reads, K, following its vessel with its own lag; NaN until
 	// it has read anything
@@ -762,6 +802,15 @@ inline Conduit nozzle_alone(const glass::Vessel &g) {
 	c.count = 1;
 	return c;
 }
+// (Stage 780) a syringe's nozzle and, where it carries one, its pinhole plate after it: what any gas in it leaves by
+inline Conduit nozzle_alone(const glass::Vessel &g, const Item &x) {
+	Conduit c = nozzle_alone(g);
+	if (const glass::Pinhole *hole = x.pinhole.empty() ? nullptr : glass::pinhole(x.pinhole); hole != nullptr) {
+		c.pieces[1] = Piece{ hole->bore * 1e-2, hole->plate * 1e-2 };
+		c.count = 2;
+	}
+	return c;
+}
 inline Conduit stopcock_of(const glass::Vessel &g) { // (Stage 101) a bell jar's stopcock, open
 	Conduit c;
 	c.pieces[0] = Piece{ g.stopcock_bore * 1e-2, g.stopcock_length * 1e-2 };
@@ -802,7 +851,7 @@ struct Binned {
 
 // (Stage 177) a double as its bits: bits() and from_bits() are state.hpp's, with the codecs that write the save
 
-const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge", "refractometer", "density_meter", "ultracentrifuge", "analytical_ultracentrifuge" };
+const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge", "refractometer", "density_meter", "ultracentrifuge", "analytical_ultracentrifuge", "black_card", "water_tap" };
 const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in", "held" };
 
 // A wall's glass (Stage 53): whether it loses to the room by its own outside (its species' conductivity and emittance
@@ -971,6 +1020,7 @@ struct Lab::Impl {
 	// (a world's and a view's pointer to one stays good)
 	const SpeciesTable *opened_table = nullptr;
 	std::vector<Reaction> opened_reactions;
+	const chemdata::ModelName *opened_model = nullptr; // (Stage 1225) the model they are of (null: the official), the caller's as its table
 	std::vector<std::pair<SpeciesId, SpeciesId>> deposits; // (Stage 425) of them: a gas that settles on a cold wall, its solid there
 	std::vector<std::vector<int32_t>> deposits_of; // (Stage 441) by species: the places in `deposits` that name it, ascending
 	struct Models {
@@ -1003,6 +1053,7 @@ struct Lab::Impl {
 	// (Stage 525) which of own_reactions are a change of phase of one species to one gas (a liquid's, a dissolved gas's):
 	// what a puddle's surface is asked of
 	std::vector<size_t> phase_changes;
+	std::vector<std::pair<size_t, int32_t>> tested_salts; // (Stage 880) and which put a salt together out of its ions whose row says where that was tested
 	void take_reactions(std::vector<Reaction> reactions); // own_reactions, and those
 	mutable std::shared_ptr<const std::vector<LabView::LawView>> laws_view; // the view's list, kept while what it says stands:
 	mutable std::string laws_view_of; // own_laws as it was made of, and K1
@@ -1015,8 +1066,8 @@ struct Lab::Impl {
 	static std::vector<Reaction> given(const SpeciesTable &table, const std::vector<Reaction> &r, const std::string &want);
 	// takes what it is opened on; false, with the reason: no species table, or a reaction of another
 	bool take_tables(const Tables &given, std::string &why);
-	Tables tables() const { return Tables{ opened_table, opened_reactions }; }
-	Tables run_tables() const { return Tables{ own_table, own_reactions }; }
+	Tables tables() const { return Tables{ opened_table, opened_reactions, opened_model }; }
+	Tables run_tables() const { return Tables{ own_table, own_reactions, opened_model }; }
 	std::span<const Reaction> reactions() const { return own_reactions; }
 	// a view of nothing that names the lab's table (what a quantity's label reads a species' name by)
 	LabView named_view() const {
@@ -1044,6 +1095,7 @@ struct Lab::Impl {
 		json alone; // the bench of it alone its template is made of (what a save keeps)
 		std::shared_ptr<const Pattern> made;
 		int copies = 0;
+		int stock = -1; // (Stage 1206, GAME_SPEC §13.10) how many copies the bench gives (-1: no end)
 	};
 	std::vector<Supply> supplies;
 	// (Stage 198, GAME_SPEC §13, A bench written back) the bench the lab was opened from (null: loaded from a save), and
@@ -1110,14 +1162,30 @@ struct Lab::Impl {
 	// (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view: the screen's limits, and
 	// `sensing` (monitors, controllers and goals by instruments: Impl::reading)
 	Limits limits;
+	// (Stage 1170, R-LESSON-2) a secret bench's goals were met: its vessels tell what they hold from then on
+	bool secret_solved = false;
+	void open_if_solved();
+	bool secret_now() const { return limits.secret && !secret_solved; }
 	// the notebook (Stage 54): what was recorded, and the loggers
 	std::vector<NoteEntry> notebook;
 	std::vector<NoteLogger> loggers;
 	CellId air;
 	CellId room;
+	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person at the bench: the lungs' bar, full at 1 and empty at 0 (state),
+	// what the room's air is worth now (1 clean, 0 at the long-term limits; from the air each step, not state), and the
+	// level each has spoken at, so it is said once (0 nothing, 1 warned, 2 in danger)
+	double lungs = 1.0; // (the room's air is read from the air itself: breathed_air, LabView::room_air)
+	int lungs_said = 0, room_said = 0;
+	void breathe(double seconds);
+	double breathed_air(double &harm) const; // what the air does to them over a step (src/lab_safety.cpp)
+	bool unsafe() const {
+		double harm = 0.0;
+		return lungs <= 0.0 || breathed_air(harm) <= 0.0;
+	}
 	CellId mains; // what does the stirrers' work (Stage 32); none in a save from before it
 	Totals genesis;
 	bool check = checks_allowed();
+	bool unchecked = false; // (Stage 1155) set_unchecked's: no check, whatever is asked
 	// (Stage 149) a host's clock for a step's cost by its parts (none: nothing measured), and what the lab's own
 	// passes around the core's step and its checks of a trace have taken. Not state.
 	const std::function<void()> *after_step = nullptr; // (Stage 527; while Lab::command runs one that steps: not state)
@@ -1178,10 +1246,20 @@ struct Lab::Impl {
 	std::vector<uint8_t> running; // item * reaction with a rate law: it runs there (1; Stage 514: 2, nothing moved in the last reading)
 	std::vector<uint8_t> boiling, full; // per item
 	std::vector<uint8_t> pressed, flowing; // per item (Stage 28): a sealed vessel near what gives way; a pour running
+	std::vector<std::string> untested; // (Stage 880) "vessel|salt": told that it is past the range its dissolving was tested in
 	std::vector<double> water_g; // per item (Stage 28): its liquid water at the last reading
 	std::vector<uint8_t> touched; // per item: matter moved in or out by hand since the last reading
 	double tray_g = 0.0; // what the tray held at the last reading
 	bool restored_notices = false; // a load found them in its save
+	// (Stage 1165, GAME_SPEC §13.24 Reaction signs) each cell's reactions' extents (StepFlows::extent, summed as each step
+	// ends), a quarter of a lab-second a slot (READ_EVERY), the last lab second's and the quarter filling: `sign_now`
+	struct SignQuarter {
+		std::vector<chem::SparseCounts> extent; // by cell, then the simulation's reaction (rated, then the equilibria)
+		double seconds = 0.0; // the steps' summed
+	};
+	static constexpr size_t SIGN_QUARTERS = 5;
+	std::array<SignQuarter, SIGN_QUARTERS> sign_quarters;
+	size_t sign_now = 0;
 
 	const SpeciesTable &table() const { return *own_table; } // (Stage 148: the world's own, sim->world().species())
 	// (Stage 589, GAME_SPEC §6 "What lies in a vessel") what a vessel's walls meet of what lies in it, by species, made
@@ -1250,6 +1328,8 @@ struct Lab::Impl {
 	int held_in(int slot) const;
 	// met now: a slot holds an item, and every term holds of it
 	bool goal_met(const Goal &g) const;
+	void goal_progress(Goal &g) const; // (Stage 1227)
+	bool goal_holds(const Goal &g) const; // (Stage 1169) its terms, now, of what it judges
 	// a goal becoming met, or no longer met, is news
 	void detect_goals(bool quiet);
 	// a goal's terms, read: a quantity of what is handed in, compared
@@ -1379,6 +1459,7 @@ struct Lab::Impl {
 	int trash_at(const std::string &id) const;
 	// the first of a command's names that is in the trash
 	bool names_trashed(const json &c, std::string &id) const;
+	bool names_clamped(const json &c, std::string &id) const; // (Stage 1199) what the command would lift, clamped
 	// A part into the trash, with all it holds: out of the lab's parts, its settings kept. Its wires and rigs come
 	// off the lab and are kept beside it, those to anything outside it too (Stage 38: until then those were taken
 	// off for good, as `scrap` takes them). It signals nothing there: its signal off, an alarm quiet, a monitor's
@@ -1449,6 +1530,10 @@ struct Lab::Impl {
 	// does where the depth under it is the same. Stage 36: a turning liquid's energy changes at every step, and a
 	// share is a dozen searches of how the contents lie)
 	double vortex(const Item &x) const;
+	// (Stage 701) and with EXTRA_CM3 more of its solids on its floor, the picture's (not cached)
+	double vortex(const Item &x, double extra_cm3) const;
+	// (Stage 701) its floor's heap that goes, drawn going: V's going_ml and going (and its strata where none is left)
+	void going_into(const Item &x, ItemView &v) const;
 	// A stirred liquid's turning, each step (GAME_SPEC §11, Stage 32). The stirrer does work on the liquid, which
 	// the mains give (the ledger's entry: it is heat in the liquid once the turning has died down, and the liquid
 	// is taken to have it at once). The turning's energy: dE/dt = P - E / tau, never more than the liquid can
@@ -1590,11 +1675,16 @@ struct Lab::Impl {
 	static constexpr double PUDDLE_W_M2K = 100.0; // a puddle's heat to the plate under it, per m^2 (a design number)
 	static constexpr double PUDDLE_LEAST_CM = 0.01; // a liquid that wets the floor wholly spreads no thinner (a design number)
 	// the puddle whose round holds `x_cm` (the nearest where several do), or one made there (none free: the nearest)
-	CellId puddle_at(double x_cm);
+	CellId puddle_at(double x_cm); // (Stage 1319) none where it would be a new one after a command's transfers: next step's
 	// a puddle's round on the floor, cm: its liquid's pool (Stage 165) of what it holds (0: nothing)
 	double puddle_radius_cm(const Puddle &p) const;
 	// where on the floor what leaves an item lands: its centre along the bench, and its right silhouette's foot
 	double item_x_cm(const Item &x) const;
+	double spout_x_cm(const Item &tap) const; // (Stage 1164)
+	int under_tap(const Item &tap) const; // (Stage 1164) what its water runs into: the highest open vessel its spout stands over, or none
+	CellId sink_at(double x_cm) const; // (Stage 1373) the sink of a tap on the bench whose span holds the place, or none
+	bool fill_from_tap(const json &c, std::string &why); // (Stage 1378) `fill` from a tap to a volume
+	static double sink_floor_cm2(); // (Stage 1373) a tap's sink's floor
 	// a puddle's shape on the floor of `ml` of what `cell` holds: its round and its thickness, cm (none: nought)
 	void puddle_shape(CellId cell, double ml, double &radius_cm, double &thick_cm) const;
 	// After a step: what came to the tray with no place of its own to the floor's middle; puddles that touch, one;
@@ -1776,6 +1866,9 @@ struct Lab::Impl {
 	void set_exchanges();
 	// (Stage 111) a cell's gas's density at the room's pressure, kg/m^3 (0: no gas)
 	double gas_density(CellId cell) const;
+	double gas_density_without(CellId cell, const std::array<int32_t, 4> &without, double kelvin) const; // (Stage 721)
+	double gas_density_at_mouth(CellId cell, double kelvin) const; // (Stage 753: its gas as its layer has it at its mouth)
+	bool heavy_layer(CellId cell) const; // (Stage 753: its layer's gases heavier than the room's air)
 	// (Stage 85) what a filter crucible's frit and cake keep of their liquid, drained, m^3: its frit's own and its cake's
 	// pores full (the cake's solids' volume at its porosity)
 	double cake_keeps_m3(const Item &x, const glass::Vessel &g) const;
@@ -1788,6 +1881,7 @@ struct Lab::Impl {
 	// its match's power, its light's conductance (its radiant fraction of what it burns), the vessel over it's by
 	// Sibulkin's law; whether one is lit (its zone above its fuel's autoignition, its cap off, or a match at it)
 	void set_spirits();
+	double plume_cp() const; // air's heat capacity, the table's, J/(mol K): what a spirit burner's plume entrains
 	// (Stage 514, lab_burner.cpp) each Bunsen's gas and its flame's conductances for the step: what stands over it, its
 	// plume, its light; its edge to the vessel over it led from its flame or, its gas's burning off, from its ideal body
 	void set_burners();
@@ -1807,9 +1901,24 @@ struct Lab::Impl {
 	CellId flame_cell(const Item &x) const;
 	// what it heats, in kelvin: the vessel's floor over it, or where its wall holds no heat (H2 off) its contents
 	double heated_k(const Item &x) const;
+	double reached_m2(const flame::Flame &f, const Item &v) const; // (Stage 1096: any burner's)
 	void follow_spirits(); // (Stage 302) each spirit burner's account of its step's heat
 	void set_exhausts(); // (Stage 302, H10) each spirit burner's exhaust: the edge its gases give their heat along first
 	bool spirit_lit(const Item &x) const;
+	// (Stage 770, GAME_SPEC §7 A flame put out) whether the gas a spirit burner's zone draws (what its air edge leads
+	// to, read at its flame's height) puts its flame out: its fuel's vapour burnt with it, from that gas's temperature,
+	// short of the critical flame temperature (lab/flame.hpp); and where its flame stands over that gas's floor, m
+	bool spirit_starved(const Item &x) const;
+	// (Stage 783, GAME_SPEC §6) an item's outside as it stands in a vessel: its glass's; a spirit burner's, its bottle and
+	// collar as a cylinder (flame.json spirit.outside_mm); none for anything else
+	const glass::Vessel *outside_glass(const Item &x) const;
+	// (Stage 783) the gas a burner's flame draws: the vessel it stands in (its gas), else what a vessel's mouth would open to
+	CellId burner_gas(const Item &x) const;
+	// (Stage 783) each spirit burner's zone's air moved to the gas it stands in, its plume to the air over its vessel's mouth
+	void repoint_burners();
+	double spirit_flame_z(const Item &x) const;
+	mutable std::map<int32_t, std::pair<bool, flame::Fuel>> fuels_known; // (Stage 770) a liquid's vapour as a fuel, by the liquid
+	mutable double critical_known = 0.0;
 	// the heat its fuel gives burned to carbon dioxide and steam, J/mol (the table's)
 	double spirit_heat_j_mol() const;
 	// (Stage 587) a spirit burner's make, its fuel's; its fuel's liquid; its heat of burning, J/mol (its liquid's to
@@ -1863,8 +1972,15 @@ struct Lab::Impl {
 	// the detectors' reading of the state, written as notices where it changed;
 	// with `quiet`, only read (the bench as it opens, or loads)
 	void detect(bool quiet);
+	// (Stage 1165, GAME_SPEC §13.24) the step's extents added to the quarter filling (each step, the cells a reaction turned
+	// in alone); the next quarter begun (each quarter of a lab-second); an item's signs, its heat and what its reactions
+	// did, from its cells' last lab second (ItemView::reactions, reactions_w, reacted)
+	void tally_signs();
+	void next_sign_quarter();
+	void signs_into(const Item &x, ItemView &v) const;
 
 	json water_bits() const;
+	void past_tested(const Item &x, const std::vector<CellId> &its); // (Stage 880)
 	json notices_json(bool exact) const;
 	bool notices_from(const json &j, std::string &why);
 	std::vector<int64_t> restored_tally; // put back once the simulation is made
@@ -1993,6 +2109,10 @@ struct Lab::Impl {
 	double walls_heat_in(const Item &x, double floor_w) const; // (Stage 867) and with its walls', as a boil-over's warning reads it
 	double heat_in(const Item &x) const;
 	void warn_boil_over(Item &x, const glass::Vessel &g, double liquid_cm3, double in_w); // (Stage 768's warning, Stage 867 its own)
+	// (Stage 881) how long a soap's foam on its liquid holds its gas, s: the foam's lifetime, as far as its soap reaches its
+	// critical micelle concentration (none: nought); and the step of its foam: held up by its steam, collapsing, over its brim
+	double foam_life_s(const Item &x, double liquid_m3, double kelvin) const;
+	double foam_step(Item &x, const glass::Vessel &g, double liquid_m3, double swell_m3, double steam_m3_s, double kelvin);
 	bool floor_now(const Item &item, double kelvin, bubbles::Floor &f) const;
 	void cloud_into(const Item &item, ItemView &v) const; // (Stage 369) what its mouth sends out
 
@@ -2085,7 +2205,7 @@ struct Lab::Impl {
 	struct Set {
 		bool rising = false;
 		double lying_m3 = -1.0, cloud_m3 = 0.0, bed_share = 0.0, floc_m = 0.0;
-		double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
+		double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0, attaches = 1.0;
 		double beyond_m3 = 0.0; // (its band: the bulk past it, under a sinking set's, over a rising set's; derived)
 		// (Stage 500) a sinking set's vessel, whose strata and tip say what of each solid is held up and its grains; and whether
 		// its solids are of several kinds of grain (Item::many)
@@ -2304,6 +2424,8 @@ struct Lab::Impl {
 	void layers_into(const Item &x, ItemView &v) const;
 	void drops_into(const Item &x, ItemView &v) const; // (Stage 560)
 	void fronts_into(const Item &x, ItemView &v) const; // (Stage 546)
+	mutable bool contents_only = false; // (Stage 1041) a view asked for its contents alone (load_of): no slabs made
+	mutable bool unlit = false; // (Stage 1287) a view asked for a reading that is no colour (item_view's lit): no scan's colours made
 	LayerView cell_layer(CellId c) const; // (Stage 97) one cell as a layer
 	// (Stage 716) what a stream from `from` and the liquid of `into` it lands in make at each share of the stream's (Lab::mixed)
 	std::vector<LayerView> mixed(const Item &into, const Item &from, std::span<const double> shares) const;
@@ -2388,6 +2510,8 @@ struct Lab::Impl {
 	bool knob_on(const Item &x, knobs::Knob k) const;
 	bool any_knob() const;
 	void set_knobs();
+	void set_ideal_of(const Item &x); // (Stage 909) its vessel's ideal limits, in its cell and its layers
+	void set_ideals(); // (Stage 909) every vessel's, at the step's head: before a pour lands
 	double pump_efficiency(const Item &jar) const;
 	// (Stage 271) a vessel's wall's knobs off (WallIdeal); a massless ring's temperature, steady between what it
 	// touches by the conductances it has (its own where it touches nothing); the lab's bath (H6 off: a reservoir at the
@@ -2506,6 +2630,7 @@ struct Lab::Impl {
 	bool cmd_untube(const json &c, std::string &why);
 	bool cmd_tubing(const json &c, std::string &why);
 	bool cmd_note(const json &c, std::string &why);
+	bool cmd_relabel(const json &c, std::string &why); // (Stage 1170)
 	bool cmd_rules(const json &c, std::string &why); // (Stage 238)
 	bool cmd_knob(const json &c, std::string &why); // (Stage 269)
 	bool cmd_preset(const json &c, std::string &why); // (Stage 271)

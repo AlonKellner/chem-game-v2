@@ -52,6 +52,20 @@ std::vector<chem::Term> dissolved_as(const TableSet &set, const SpeciesRow &row,
 	return out;
 }
 
+// (Stage 827) a complex of a cation and an anion (its basis holds both, beside any hydrogen ions): PbCl+, FeSCN 2+. No
+// salt is made of one: lead chloride goes into the solution as Pb 2+ and 2 Cl-, though PbCl+ and Cl- are fewer
+bool pairs_ions(const SpeciesRow &row) {
+	bool cation = false, anion = false;
+	for (const auto &[name, count] : row.basis_names) {
+		const size_t sign = name.find_last_of("+-");
+		if (count > 0 && sign != std::string::npos && name != "H+1") {
+			cation = cation || name[sign] == '+';
+			anion = anion || name[sign] == '-';
+		}
+	}
+	return cation && anion;
+}
+
 } // namespace
 
 // a formula's text before its waters, and how many they are: "CuSO4.5H2O"; nought waters where a '.' joins anything else
@@ -89,7 +103,8 @@ std::optional<Constitution> constitution_of(const TableSet &set, const SpeciesRo
 	}
 	std::vector<int> candidates;
 	for (size_t i = 0; i < set.ions.size(); ++i) {
-		if (set.ions[i].charge != 0 && dissolved[i] >= 0 && dry.find(bare(set.ions[i].name)) != std::string::npos) {
+		if (set.ions[i].charge != 0 && dissolved[i] >= 0 && dry.find(bare(set.ions[i].name)) != std::string::npos &&
+				!pairs_ions(set.species[static_cast<size_t>(dissolved[i])])) {
 			candidates.push_back(static_cast<int>(i));
 		}
 	}
@@ -207,6 +222,50 @@ void read_dissolves(const json &s, SpeciesRow &row, const std::string &file) {
 	}
 }
 
+// (Stage 880) "tested": where a salt's dissolving was held to measurements, for the lab to say when a vessel is past it
+void read_tested(const json &s, SpeciesRow &row, const std::string &file) {
+	if (!s.contains("tested")) {
+		return;
+	}
+	const json &j = s.at("tested");
+	const auto wrong = [&](const std::string &what) { fail(file, "species " + row.id + ": tested " + what); };
+	if (!row.dissolves.given) {
+		wrong("is a solid's with a \"dissolves\": the range that was held to measurements");
+	}
+	if (!j.is_object() || j.empty() || j.contains("ion") != j.contains("molality")) {
+		wrong("gives celsius [from, to], or an ion and the most molality of it, or both");
+	}
+	for (const auto &[name, v] : j.items()) {
+		if (name == "celsius") {
+			if (!v.is_array() || v.size() != 2 || !v[0].is_number() || !v[1].is_number() || !(v[0].get<double>() < v[1].get<double>())) {
+				wrong("has a celsius that is not [from, to]");
+			}
+			row.tested.least_c = v[0].get<double>();
+			row.tested.most_c = v[1].get<double>();
+		} else if (name == "ion" && v.is_string()) {
+			row.tested_ion = v.get<std::string>();
+		} else if (name == "molality" && v.is_number() && v.get<double>() > 0.0) {
+			row.tested.most_molal = v.get<double>();
+		} else {
+			wrong("has \"" + name + "\", not one of its (celsius, ion, molality)");
+		}
+	}
+}
+
+// (its ion's row, once every row is there)
+void find_tested(TableSet &set, const std::string &file) {
+	for (SpeciesRow &row : set.species) {
+		if (row.tested_ion.empty()) {
+			continue;
+		}
+		const auto at = std::find_if(set.species.begin(), set.species.end(), [&](const SpeciesRow &r) { return r.id == row.tested_ion; });
+		if (at == set.species.end() || at->phase->phase != chem::Phase::Aqueous) {
+			fail(file, "species " + row.id + ": tested names \"" + row.tested_ion + "\", no dissolved species of the table");
+		}
+		row.tested.ion = static_cast<int32_t>(at - set.species.begin());
+	}
+}
+
 void add_salts(const Files &files, TableSet &set) {
 	if (std::none_of(set.species.begin(), set.species.end(), [](const SpeciesRow &r) { return r.dissolves.given; })) {
 		return;
@@ -242,6 +301,7 @@ void add_salts(const Files &files, TableSet &set) {
 			}
 			hf += t.nu * part.hf;
 			s0 += t.nu * part.s0;
+			row.hf_estimated = row.hf_estimated || part.hf_estimated; // (Stage 1165)
 		}
 		const double gibbs = -chem::GAS_CONSTANT * T25 * LN10 * row.dissolves.log_k;
 		if (row.dissolves.heat) { // (its heat measured: its entropy is what gives the constant)
@@ -253,6 +313,7 @@ void add_salts(const Files &files, TableSet &set) {
 			row.hf = hf - (gibbs + T25 * (s0 - row.s0));
 			if (row.dissolves.molality.size() < 2) { // (its curve's slope says it otherwise: saturate_salts)
 				row.estimated.emplace_back("s0", "volume_entropy");
+				row.hf_estimated = true; // (Stage 1165: its enthalpy is what that entropy gives the constant)
 			}
 		}
 		if (!(row.s0 > 0.0) && row.dissolves.molality.empty()) {

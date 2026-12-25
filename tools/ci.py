@@ -25,6 +25,12 @@
       (Stage 285; gate.yml on land/train) the train's stages (its merges since main: "Merge Stage N"), each one's last
       passed pre-land run on land/stage-N, its gate state (the artifact gate-state-TREE-full) into DIR/<run>/, then
       joined to this run's (tools/gate_cache.py union): the train runs only what its pre-lands did not pass
+  ci.py trains-first N
+      (Stage 1013; smooth.yml, before its N walks) returns once no job of a train's gate waits for a runner, 10 minutes at
+      most; main's gate holds so by itself (commit_gate.trains_first); a session's asks wait on its Mac (Stage 1331)
+  ci.py early-results SHA TREE DIR
+      (Stage 1010; gate.yml on land/train-moved*, before the plan) a train's tip its records moved, pushed at once:
+      its early run's finished shards' results (results-TREE-full-linux-K) into DIR, merged into this run's state
   ci.py branch-states REF TREE LEVEL DIR
       (Stage 305; gate.yml on a stage's branch or its pre-land) the branch's newest runs' gate states (the artifact
       gate-state-TREE-LEVEL; a pre-land's land/stage-N also its stage-N's commit gate's) joined to this run's: the
@@ -152,6 +158,10 @@ def parallel_of(tree, ref, n, train=None, held=None, due=None):
             print(f"ci: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", file=sys.stderr)
             return n
     main_gate = tree == "core" and ref == "refs/heads/main"
+    if api is not None and ref == "refs/heads/main":
+        commit_gate.trains_first(api, n)  # (Stage 1013)
+    elif api is not None:  # (Stage 1331) a branch's gate never sleeps on a runner: a session's ask waited on its Mac
+        print("ci: not held here for the trains: a session's ask waits on the Mac first, the conductor's does not wait (Stage 1331)", file=sys.stderr)
     k, why = commit_gate.share_now(n, api, own_run=os.environ.get("GITHUB_RUN_ID"),
                                    most=SANITIZER_YIELD if tree == "asan" else None, train=train, held=held,
                                    least=SANITIZER_YIELD if tree == "asan" else MAIN_LEAST if main_gate
@@ -247,6 +257,9 @@ READS_OLD_S = float(os.environ.get("CI_READS_OLD_S", "600"))  # (Stage 676) over
 READS_SOFT = int(os.environ.get("CI_READS_SOFT", "60"))  # questions a minute from this machine before the rest wait
 # (Stage 676: 30 before, met by the waits of fifteen remote runs alone, with 4,870 of the hour's 5,000 left; 60 a minute
 # is 3,600 an hour, the rest the conductor's)
+# (Stage 1383, docs/TDD_1383_ONE_LIMIT_ONE_WAIT.md; Watch, 2026-12-25 11:47) A wait doubles where GitHub still refuses once it is
+# over, not where the conductor, which asks on in it, meets the same limit again: it met one five times in 73 s, and every session
+# waited 15 min while GitHub had 4,200 questions left for the hour. An answer in a wait leaves the first wait of it at most.
 BACKOFF_FIRST_S, BACKOFF_MOST_S = 60.0, 900.0
 READS_KEEP_S = 7200.0  # the log and the answers kept two hours
 PRIORITY = os.environ.get("CI_PRIORITY") == "1"  # the conductor's (tools/train.py conduct sets it)
@@ -409,8 +422,11 @@ def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
         if code != 0:
             if d and rate_limited(err):
                 was = _backoff(d)
-                step = min(BACKOFF_MOST_S, max(BACKOFF_FIRST_S, 2 * was.get("step", 0))
-                           if was.get("until", 0) > t - BACKOFF_MOST_S else BACKOFF_FIRST_S)
+                if was.get("until", 0) > t:  # (Stage 1383) the same limit, met again by the conductor in its wait
+                    step = was.get("step", BACKOFF_FIRST_S)
+                else:
+                    step = min(BACKOFF_MOST_S, max(BACKOFF_FIRST_S, 2 * was.get("step", 0))
+                               if was.get("until", 0) > t - BACKOFF_MOST_S else BACKOFF_FIRST_S)
                 _set_backoff(d, {"until": t + step, "step": step, "at": t, "who": who_asks()})
                 _reads_log(d, "limited", args, t)
                 if cached and not fresh:
@@ -420,8 +436,11 @@ def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
             raise Offline(err.strip() or f"gh {' '.join(args)}: {code}")
         if d:
             _reads_log(d, "asked", args, t)
-            if _backoff(d).get("until", 0) and _backoff(d).get("until", 0) <= t:
+            was = _backoff(d)
+            if was.get("until", 0) and was["until"] <= t:
                 _set_backoff(d, {})
+            elif was.get("until", 0) > t + BACKOFF_FIRST_S:  # (Stage 1383) GitHub answers again: the first wait at most is left
+                _set_backoff(d, {**was, "until": t + BACKOFF_FIRST_S})
         if key:
             try:
                 with open(key + f".{os.getpid()}", "w") as f:
@@ -675,6 +694,79 @@ def cancel_landed(sha, runs=None, inside=None, cancel=None):
         print(f"ci: {branch} landed: its gate {r['id']} cancelled (main's own runs the same tests)", file=sys.stderr)
         gone.append(branch)
     return gone
+
+
+def cancel_replaced(branch, tip, asked, runs=None, cancel=None):
+    """(Stage 1330) BRANCH's unfinished gates (stage.yml) on the commits ASKED, the conductor's own asking, but TIP's:
+    cancelled. RUNS() the branch's newest runs; CANCEL(id). The commits whose gates were."""
+    runs = runs or (lambda: json.loads(gh(
+        "api", f"repos/{repo()}/actions/workflows/stage.yml/runs?branch={branch}&per_page=20")).get("workflow_runs", []))
+    cancel = cancel or (lambda id_: gh("run", "cancel", str(id_), "-R", repo()))
+    gone = []
+    for r in runs():
+        head = r.get("head_sha") or ""
+        if r.get("status") == "completed" or r.get("head_branch") != branch or head == tip or head not in asked:
+            continue
+        try:
+            cancel(r["id"])
+        except Exception as e:  # ended meanwhile
+            print(f"ci: {branch}'s gate {r['id']} not cancelled ({str(e)[:120]})", file=sys.stderr)
+            continue
+        gone.append(head)
+    return gone
+
+
+CACHE_KEPT_S = 3600  # (Stage 1007) an older cache stays this long beside its successor: a job may be reading it
+
+
+def caches_spent(caches, now):
+    """(Stage 1007) Of main's compiler CACHES (GitHub's rows) those a newer one of the same kind replaced CACHE_KEPT_S ago
+    or more: a restore takes a kind's newest, so they are read no more. GitHub keeps 10 GB a repository and drops what was
+    read longest ago: 3.2 GB of these were kept on 2026-12-23, and Windows', read every six hours, was not."""
+    kinds = {}
+    for c in caches:
+        m = re.fullmatch(r"(ccache(?:-[a-z]+)+)-[0-9a-f].*", c.get("key") or "")
+        if m and c.get("ref") == "refs/heads/main":
+            kinds.setdefault(m.group(1), []).append(c)
+    out = []
+    for rows in kinds.values():
+        rows.sort(key=lambda c: c["created_at"], reverse=True)
+        made = iso_s(rows[0]["created_at"][:19] + "Z")  # (a cache's time has fractions)
+        out += rows[1:] if now - made >= CACHE_KEPT_S else rows[2:]
+    return out
+
+
+def caches_trim(now=None, caches=None, delete=None):
+    """(Stage 1007) caches_spent's, deleted (main.yml, after a land)."""
+    if caches is None:
+        caches = json.loads(gh("api", f"repos/{repo()}/actions/caches?per_page=100&key=ccache-&ref=refs/heads/main")).get("actions_caches", [])
+    delete = delete or (lambda id_: gh("api", "-X", "DELETE", f"repos/{repo()}/actions/caches/{id_}"))
+    gone = []
+    for c in caches_spent(caches, now or time.time()):
+        try:
+            delete(c["id"])
+            gone.append(c["key"])
+        except Exception as e:  # (gone meanwhile)
+            print(f"ci: cache {c['key']} not deleted ({str(e)[:120]})", file=sys.stderr)
+    print(f"ci: caches-trim: {len(gone)} replaced by a newer: {', '.join(gone) or 'none'}")
+    return gone
+
+
+def self_test_1007():
+    """(Stage 1007) The older caches of a kind go once the newest has stood an hour; kinds apart, main's alone."""
+    row = lambda id_, key, at, ref="refs/heads/main": {"id": id_, "key": key, "created_at": f"2026-12-23T{at}:52.644405Z", "ref": ref}
+    rows = [row(1, "ccache-linux-20261223-3", "12:00"), row(2, "ccache-linux-20261223-4", "16:20"),
+            row(3, "ccache-ext-linux-20261223-4", "16:34"), row(4, "ccache-windows-51371895609-1", "17:25"),
+            row(5, "ccache-windows-51300000000-1", "09:44"), row(6, "ccache-windows-51200000000-1", "03:44"),
+            row(7, "ccache-linux-20261223-2", "08:00", "refs/heads/x"), row(8, "gate-state-core-full-1-1", "01:00")]
+    now = iso_s("2026-12-23T18:00:00Z")
+    # (Windows' newest is 35 min old: the one before it is kept yet, the third not)
+    assert sorted(c["id"] for c in caches_spent(rows, now)) == [1, 6], caches_spent(rows, now)
+    import contextlib
+    import io
+    asked = []
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert caches_trim(now, rows, asked.append) == ["ccache-linux-20261223-3", "ccache-windows-51200000000-1"] and asked == [1, 6]
 
 
 def main_red(runs=None, jobs=None):
@@ -967,6 +1059,30 @@ def workflow_faults(flows):
     return out
 
 
+def self_test_1010():
+    """(Stage 1010) A moved tip's run takes its early run's finished shards: the run on its train's ref under it, not one
+    on another tip, and nothing off a moved ref."""
+    import contextlib, io, tempfile
+    api = {"branch=land/train-2&": {"workflow_runs": [{"id": 7, "head_sha": "other"}, {"id": 5, "head_sha": "early"}]},
+           "compare/other...tip": {"behind_by": 3, "ahead_by": 2}, "compare/early...tip": {"behind_by": 0, "ahead_by": 1},
+           "runs/5/artifacts": {"artifacts": [{"name": "results-core-full-linux-0"}, {"name": "results-core-full-linux-3"},
+                                              {"name": "results-asan-full-linux-1"}, {"name": "gate-state-core-full"},
+                                              {"name": "results-core-full-linux-9", "expired": True}]}}
+    look = lambda path: next(v for k, v in api.items() if k in path)
+    merged = []
+
+    def fetch(run, name, d):
+        os.makedirs(d, exist_ok=True)
+        open(os.path.join(d, name[-1] + ".json"), "w").write("{}")
+    with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+        got = early_results("tip", "core", d, "refs/heads/land/train-moved-2", look, fetch, merged.extend)
+        assert got == [(5, ["results-core-full-linux-0", "results-core-full-linux-3"])], got
+        assert sorted(os.path.basename(f) for f in merged) == ["0.json", "3.json"], merged
+        assert early_results("tip", "core", d, "refs/heads/land/train-2", look, fetch, merged.extend) == []
+    assert "land/train-moved" in TRAIN_REFS and "land/train-moved-2" in GAME_REFS
+    assert objects_who("land/train-moved2") == "train"
+
+
 def self_test():
     self_test_682()
     """The pure parts: a check's name, a run's id, a land's gated run, the shadow's folding and agreement."""
@@ -1045,7 +1161,7 @@ def self_test():
                                                         {"id": 91, "created_at": "2026-12-08T08:00:00Z"}]},
                # (Stage 309) a stacked train's run, between the two
                "branch=land/train2&": {"workflow_runs": [{"id": 95, "created_at": "2026-12-08T09:00:00Z"}]},
-               "branch=land/train-tools": {}, "branch=land/train-2": {},  # (Stage 375) the tooling lane's trains: none here
+               "branch=land/train-tools": {}, "branch=land/train-2": {}, "branch=land/train-moved": {},  # (Stage 375) the tooling lane's trains: none here
                # (Stage 346) each stage's own commit gate: a cancelled one passed over, the newest finished taken
                "branch=stage-7&": {"workflow_runs": [{"id": 78, "conclusion": "cancelled"}, {"id": 77, "conclusion": "failure"}]},
                "branch=stage-8&": {"workflow_runs": []}}
@@ -1065,7 +1181,7 @@ def self_test():
         assert timed == [[os.path.join(d, "times-77", "gate_cache.json")]], timed
     with tempfile.TemporaryDirectory() as d:  # (Stage 298) a pre-land: no stages of its own, the newest trains' states
         api = {"commits?sha=main": [], "compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
-               "branch=land/train&": {"workflow_runs": [{"id": 92}]}, "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}}
+               "branch=land/train&": {"workflow_runs": [{"id": 92}]}, "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}, "branch=land/train-moved": {}}
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
@@ -1075,7 +1191,7 @@ def self_test():
         api = {"commits?sha=main": [], "compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
                "branch=land/train&status=cancelled": {"workflow_runs": [{"id": 93, "created_at": "2026-12-08T12:00:00Z"}]},
                "branch=land/train&": {"workflow_runs": [{"id": 92, "created_at": "2026-12-08T10:00:00Z"}]},
-               "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}}
+               "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}, "branch=land/train-moved": {}}
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
@@ -1085,7 +1201,7 @@ def self_test():
         # six trains' states (a carried train's among them, its tip not main's), its ref's own
         trains = [{"id": 170 + k, "created_at": f"2026-12-14T1{k}:00:00Z"} for k in reversed(range(8))]  # (newest first)
         api = {"commits?sha=main": [], "compare": {"commits": []}, "branch=land/train&status=success": {"workflow_runs": trains},
-               "branch=land/train&status=cancelled": {}, "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}}
+               "branch=land/train&status=cancelled": {}, "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}, "branch=land/train-moved": {}}
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("m", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
                                lambda files: None, recent=recent_trains("refs/heads/main"), timed=lambda files: None,
@@ -1097,7 +1213,7 @@ def self_test():
                "branch=land/stage-9&": {"workflow_runs": []},
                "branch=land/train2&status=completed": {"workflow_runs": [{"id": 300}, {"id": 296, "conclusion": "failure"}]},
                "branch=land/train&": {"workflow_runs": [{"id": 92, "created_at": "2026-12-08T10:00:00Z"}]},
-               "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}, "branch=stage-9&": {}}
+               "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}, "branch=land/train-moved": {}, "branch=stage-9&": {}}
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
@@ -1114,7 +1230,7 @@ def self_test():
                                        "Merge Stage 23: d", "Merge Stage 24: too old"), "compare": {"commits": msg("Merge Stage 7: a")},
                "branch=land/stage-7&": {}, "branch=stage-7&": {"workflow_runs": [{"id": 77, "conclusion": "success"}]},
                **{f"branch=stage-{n}&": {"workflow_runs": [{"id": 77, "conclusion": "success"}] if n == 20 else []} for n in (20, 21, 22, 23)},
-               "branch=land/train&": {}, "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}}
+               "branch=land/train&": {}, "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=land/train-2": {}, "branch=land/train-moved": {}}
         asked, joined = [], []
 
         def look(path):
@@ -1151,11 +1267,14 @@ def self_test():
     self_test_391()
     self_test_893()
     self_test_857()
+    self_test_1007()
     self_test_642()
     self_test_393()
     self_test_486()
     self_test_543()
+    self_test_996()
     self_test_626()
+    self_test_1010()
     print("ci: self-test ok")
     return 0
 
@@ -1236,9 +1355,24 @@ def self_test_626():
                 assert False
             except Offline:
                 pass
-            assert _backoff(d)["step"] == 2 * BACKOFF_FIRST_S              # limited again within it: doubled
+            assert _backoff(d)["step"] == BACKOFF_FIRST_S                  # (Stage 1383) the same limit within it: not doubled
+            assert _backoff(d)["until"] == clock[0] + BACKOFF_FIRST_S      # ... and waited out from here
+            for _ in range(3):
+                clock[0] += BACKOFF_FIRST_S + 1                            # refused once a wait was over: each doubled
+                answers.append((1, "", "HTTP 429: too many requests"))
+                try:
+                    gh("api", "repos/o/r/limited-again", now=now)
+                    assert False
+                except Offline:
+                    pass
+                step = _backoff(d)["step"]
+                clock[0] += step - BACKOFF_FIRST_S
+            assert step == 8 * BACKOFF_FIRST_S, step
+            clock[0] -= step - 2 * BACKOFF_FIRST_S                         # well inside the last: an answer, and a minute is left
+            assert gh("api", "repos/o/r/conductor2", now=now) == "a"
+            assert _backoff(d)["until"] == clock[0] + BACKOFF_FIRST_S and _backoff(d)["step"] == step, _backoff(d)
             PRIORITY = False
-            clock[0] += 2 * BACKOFF_FIRST_S + 1
+            clock[0] += BACKOFF_FIRST_S + 1
             assert gh("api", "repos/o/r/after", now=now) == "a"           # the backoff over: asked, and cleared
             assert _backoff(d) == {}
             # another failure is no backoff
@@ -1508,7 +1642,10 @@ def recent_trains(ref):
     return RECENT_MAIN if ref == "refs/heads/main" else RECENT_TRAINS
 
 
-TRAIN_REFS = ("land/train", "land/train2", "land/train-tools", "land/train-tools2", "land/train-2", "land/train-tools-2")  # (Stage 309) a train, and one stacked on it; (Stage 375) the tooling lane's; (Stage 743) the second lanes'
+# (Stage 1010) a game train's tip its records moved, pushed at once beside its early run (tools/train.py moved_ref)
+MOVED_REFS = ("land/train-moved", "land/train-moved2", "land/train-moved-2", "land/train-moved-22")  # (Stage 1347) ...-22: stacked in the second lane
+TRAIN_REFS = ("land/train", "land/train2", "land/train-tools", "land/train-tools2", "land/train-2", "land/train-tools-2",
+              "land/train-22", "land/train-tools-22") + MOVED_REFS  # (Stage 309) a train, and one stacked on it; (Stage 375) the tooling lane's; (Stage 743) the second lanes'
 
 
 def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS, timed=None, own_ref=None,
@@ -1646,9 +1783,72 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
 
 # (Stage 903, docs/TDD_903_TRAINS_PASSES.md) the trains whose passes a branch's gate starts from: the newest of the game's
 # lanes (a tooling train runs next to nothing, and its state holds none of what the game's passed)
-GAME_REFS = ("land/train", "land/train2", "land/train-2")
+GAME_REFS = ("land/train", "land/train2", "land/train-2", "land/train-22") + MOVED_REFS  # (Stage 1010) the moved tips' too
 BRANCH_TRAINS = 4
 BRANCH_RUNS = 3  # (Stage 305) a branch's newest finished runs looked in for its gate state
+
+
+EARLY_BACK = 4  # (Stage 1010) the records' commits a moved tip is at most past its early run's
+
+
+def early_results(sha, tree, outdir, ref=None, lookup=None, fetch=None, merge=None):
+    """(Stage 1010) A tip its records moved (REF a moved ref, MOVED_REFS): its early run (on its train's own ref, on an
+    ancestor of SHA at most EARLY_BACK commits back), and what that run's shards have finished by now
+    (results-TREE-full-linux-K, each uploaded at its shard's end) merged into this run's state as the verdict merges
+    them (gate_cache merge-state), so the plan leaves what they passed: [(run, [artifact])]. A shard that ends after the
+    plan saves nothing. A pass is of its key: an entry whose inputs the records moved runs again."""
+    ref = os.environ.get("GITHUB_REF", "") if ref is None else ref
+    name = ref[len("refs/heads/"):] if ref.startswith("refs/heads/") else ref
+    if name not in MOVED_REFS:
+        return []
+    base = name.replace("land/train-moved", "land/train", 1)
+    r = os.environ.get("GITHUB_REPOSITORY") or repo()
+    lookup = lookup or (lambda path: json.loads(gh("api", path)))
+    fetch = fetch or (lambda run, n, d: gh("run", "download", str(run), "-R", r, "-n", n, "-D", d))
+
+    def merge_default(files):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import gate_cache
+        return gate_cache.merge_state(files)
+    merge = merge or merge_default
+    try:
+        runs = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={base}&per_page=3").get("workflow_runs") or []
+    except Offline as e:
+        print(f"ci: early-results: {base}'s runs not read ({e})", flush=True)
+        return []
+    for w in runs:
+        head = w.get("head_sha")
+        if not head or not w.get("id") or head == sha:
+            continue
+        try:
+            cmp = lookup(f"repos/{r}/compare/{head}...{sha}")
+        except Offline:
+            continue
+        if cmp.get("behind_by") != 0 or not 0 < int(cmp.get("ahead_by") or 0) <= EARLY_BACK:
+            continue
+        try:
+            arts = lookup(f"repos/{r}/actions/runs/{w['id']}/artifacts?per_page=100").get("artifacts") or []
+        except Offline as e:
+            print(f"ci: early-results: run {w['id']}'s artifacts not read ({e})", flush=True)
+            return []
+        names = sorted(a["name"] for a in arts if str(a.get("name", "")).startswith(f"results-{tree}-full-linux-")
+                       and not a.get("expired"))
+        files = []
+        for n in names:
+            d = os.path.join(outdir, n)
+            try:
+                fetch(w["id"], n, d)
+            except Offline as e:
+                print(f"ci: early-results: {n} not had ({e})", flush=True)
+                continue
+            files += sorted(os.path.join(d, f) for f in os.listdir(d) if f.endswith(".json")) if os.path.isdir(d) else []
+        if files:
+            merge(files)  # (its 1 where an entry failed: a failure is the early run's, not this one's)
+        print(f"ci: early-results: the early run {w['id']} on {head[:9]}: {len(names)} shards finished, "
+              f"{len(files)} results merged", flush=True)
+        return [(w["id"], names)]
+    print(f"ci: early-results: no early run on {base} under {sha[:9]}", flush=True)
+    return []
 
 
 def branch_states(ref, tree, level, outdir, lookup=None, fetch=None, join=None, own=None):
@@ -1830,7 +2030,97 @@ def objects_wanted(ref, tree, stages=()):
     return out + [(f"objects-{tree}-stage-{n}", 1) for n in stages]
 
 
-def objects_take(ref, sha, tree, cache, lookup=None, fetch=None, own=None, now=time.time):
+OBJECT_LOOKED = 30  # (Stage 996) the trains' newest builds the nearest are chosen of
+
+
+def sources_weight(files):
+    """(Stage 996) What compiling anew for FILES may cost, as a number: a header, or the species' lists every source of
+    them is made from, as twenty sources."""
+    return sum(20 if f.endswith((".hpp", ".h", ".inc")) or f in ("data/species.json", "data/reactions.json") else 1
+               for f, _ in files if f.startswith("native/") or f.endswith(".json"))
+
+
+def nearest_builds(mine, trees, most):
+    """(Stage 996) Of TREES ([(run, {(file, blob)} or None)], the newest first) the MOST a build of the files MINE takes the
+    objects of: the one most like it, then each time the one that holds most of what those taken do not; the newer of two
+    alike. The two newest were taken: on 2026-12-23 a train built for 25 minutes beside its own twin's objects, two files
+    apart, a tooling train's newer by minutes."""
+    known, taken, left = [(k, run, t) for k, (run, t) in enumerate(trees) if t], [], set(mine)
+    while known and len(taken) < most:
+        best = min(known, key=lambda c: (sources_weight(left - c[2]), sources_weight(mine ^ c[2]), c[0]))
+        known.remove(best)
+        taken.append(best[1])
+        left -= best[2]
+    return taken + [run for run, t in trees if run not in taken][:most - len(taken)]
+
+
+def trees_of(shas, url=None):
+    """(Stage 996) {sha: {(file, blob)}} of native/ and data/ at each of SHAS, their file lists alone fetched (no contents)
+    into a repository of its own, thrown away; one that cannot be had is left out."""
+    import tempfile
+    url = url or f"https://github.com/{os.environ.get('GITHUB_REPOSITORY') or repo()}"
+    out = {}
+    with tempfile.TemporaryDirectory() as d:
+        def git(*args):
+            return subprocess.run(["git", "-C", d, *args], capture_output=True, text=True, timeout=60,
+                                  env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+        try:
+            git("init", "-q", "--bare", ".")
+            get = ("fetch", "-q", "--depth=1", "--filter=blob:none", url)
+            if git(*get, *shas).returncode != 0:  # (one gone refuses them all)
+                for sha in shas:
+                    git(*get, sha)
+            for sha in shas:
+                got = git("ls-tree", "-r", sha, "native", "data")
+                if got.returncode == 0:
+                    out[sha] = {(line.split("\t", 1)[1], line.split()[2]) for line in got.stdout.splitlines()}
+        except (OSError, subprocess.TimeoutExpired) as e:
+            print(f"ci: objects-take: the builds' files not read ({str(e)[:120]})", flush=True)
+    return out
+
+
+def tree_here():
+    """(Stage 996) {(file, blob)} of native/ and data/ as checked out (a branch's merge with main too: the index)."""
+    got = subprocess.run(["git", "ls-files", "-s", "native", "data"], cwd=ROOT, capture_output=True, text=True)
+    return {(line.split("\t", 1)[1], line.split()[1]) for line in got.stdout.splitlines()}
+
+
+def objects_picked(ref, sha, tree, lookup, own, trees=None, here=None):
+    """The builds whose objects a build of REF at SHA takes: ([(artifact name, run)], {run: its commit}), those most
+    like what is checked out first (Stage 996)."""
+    r = os.environ.get("GITHUB_REPOSITORY") or repo()
+    stages = []
+    if ref in TRAIN_REFS:
+        try:
+            commits = lookup(f"repos/{r}/compare/main...{sha}").get("commits", [])
+            stages = train_stages([c.get("commit", {}).get("message", "") for c in commits])
+        except Offline as e:
+            print(f"ci: objects-take: the train's stages not read ({e})", flush=True)
+    picked, of = [], {}
+    for name, most in objects_wanted(ref, tree, stages):
+        try:
+            had = lookup(f"repos/{r}/actions/artifacts?name={name}&per_page={OBJECT_LOOKED}").get("artifacts") or []
+        except Offline as e:
+            print(f"ci: objects-take: {name}: not asked ({e})", flush=True)
+            continue
+        runs, at = [], {}
+        for a in sorted(had, key=lambda a: a.get("created_at") or "", reverse=True):
+            w = a.get("workflow_run") or {}
+            if a.get("expired") or not w.get("id") or str(w["id"]) == own or w["id"] in runs:
+                continue
+            if w.get("head_repository_id") != w.get("repository_id"):  # (a fork's run: none of ours)
+                continue
+            runs.append(w["id"])
+            at[w["id"]] = w.get("head_sha") or ""
+        if len(runs) > most and all(at.values()):  # (Stage 996)
+            files = (trees or trees_of)([at[run] for run in runs])
+            runs = nearest_builds((here or tree_here)(), [(run, files.get(at[run])) for run in runs], most)
+        picked += [(name, run) for run in runs[:most]]
+        of.update({run: at[run] for run in runs[:most]})
+    return picked, of
+
+
+def objects_take(ref, sha, tree, cache, lookup=None, fetch=None, own=None, now=time.time, trees=None, here=None):
     """The wanted builds' objects put into the compiler cache CACHE: [(name, run)]. An object is keyed by all it is
     compiled of, so another build's is right or not used. Whatever cannot be had is left: the build compiles it."""
     import tarfile
@@ -1850,29 +2140,7 @@ def objects_take(ref, sha, tree, cache, lookup=None, fetch=None, own=None, now=t
     fetch = fetch or fetch_default
     own = str(own if own is not None else os.environ.get("GITHUB_RUN_ID", ""))
     os.makedirs(cache, exist_ok=True)
-    stages = []
-    if ref in TRAIN_REFS:
-        try:
-            commits = lookup(f"repos/{r}/compare/main...{sha}").get("commits", [])
-            stages = train_stages([c.get("commit", {}).get("message", "") for c in commits])
-        except Offline as e:
-            print(f"ci: objects-take: the train's stages not read ({e})", flush=True)
-    picked = []
-    for name, most in objects_wanted(ref, tree, stages):
-        try:
-            had = lookup(f"repos/{r}/actions/artifacts?name={name}&per_page=10").get("artifacts") or []
-        except Offline as e:
-            print(f"ci: objects-take: {name}: not asked ({e})", flush=True)
-            continue
-        runs = []
-        for a in sorted(had, key=lambda a: a.get("created_at") or "", reverse=True):
-            w = a.get("workflow_run") or {}
-            if a.get("expired") or not w.get("id") or str(w["id"]) == own or w["id"] in runs:
-                continue
-            if w.get("head_repository_id") != w.get("repository_id"):  # (a fork's run: none of ours)
-                continue
-            runs.append(w["id"])
-        picked += [(name, run) for run in runs[:most]]
+    picked, _ = objects_picked(ref, sha, tree, lookup, own, trees, here)
     taken = []
     with tempfile.TemporaryDirectory() as tmp:
         def get(one):
@@ -1949,9 +2217,9 @@ def self_test_543():
                 open(path, "w").write(text)
                 os.utime(path, (at, at))
             api = {"compare/main...s": {"commits": [{"commit": {"message": "Merge Stage 7: x"}}]},
-                   "artifacts?name=objects-core-train&per_page=10": {"artifacts": [
+                   "artifacts?name=objects-core-train&per_page=30": {"artifacts": [
                        mark(1, "1"), mark(2, "2"), mark(3, "3"), mark(4, "4", expired=True), mark(5, "5", repo=2), mark(9, "9")]},
-                   "artifacts?name=objects-core-stage-7&per_page=10": {"artifacts": [mark(6, "1")]}}
+                   "artifacts?name=objects-core-stage-7&per_page=30": {"artifacts": [mark(6, "1")]}}
 
             def lookup(path):
                 return next(v for k, v in api.items() if path.endswith(k))
@@ -1987,6 +2255,39 @@ def self_test_543():
             os.environ.pop("GITHUB_REPOSITORY")
         else:
             os.environ["GITHUB_REPOSITORY"] = saved
+
+
+def self_test_996():
+    """(Stage 996) The builds nearest to what is built give their objects, not the newest; files read by commit."""
+    import tempfile
+    f = lambda **k: {(n.replace("__", "/").replace("_", "."), v) for n, v in k.items()}
+    mine = f(native__a_cpp="1", native__b_cpp="1", native__h_hpp="1", data__x_json="1")
+    other = f(native__a_cpp="1", native__b_cpp="1", native__h_hpp="2", data__x_json="1")   # (a header apart)
+    near = f(native__a_cpp="2", native__b_cpp="1", native__h_hpp="1", data__x_json="1")    # (a source apart)
+    far = f(native__a_cpp="1", native__b_cpp="9", native__h_hpp="3", data__x_json="9")
+    assert nearest_builds(mine, [(3, other), (2, far), (1, near)], 1) == [1]
+    # the second the one with what the first has not (a.cpp), the newer of two that have it as well as each other
+    assert nearest_builds(mine, [(5, far), (4, other), (3, other), (1, near)], 2) == [1, 4]
+    assert nearest_builds(mine, [(5, far), (4, mine), (3, mine)], 1) == [4]
+    assert nearest_builds(mine, [(5, None), (4, None), (3, near)], 2) == [3, 5]  # (not read: the newest)
+    assert nearest_builds(mine, [(5, None), (4, None), (3, None)], 2) == [5, 4]
+    with tempfile.TemporaryDirectory() as d:
+        git = lambda *a: subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *a], capture_output=True,
+                                        text=True, check=True).stdout.strip()
+        git("init", "-q", ".")
+        git("config", "uploadpack.allowAnySHA1InWant", "true")
+        shas = []
+        for text in ("one", "two"):
+            for p in ("native/a.cpp", "data/x.json", "docs/n.md"):
+                os.makedirs(os.path.join(d, os.path.dirname(p)), exist_ok=True)
+                open(os.path.join(d, p), "w").write(text if p != "data/x.json" else "same")
+            git("add", "-A")
+            git("commit", "-qm", text)
+            shas.append(git("rev-parse", "HEAD"))
+        got = trees_of([shas[0], "0" * 40, shas[1]], url="file://" + d)
+        assert sorted(got) == sorted(shas), got  # (one that is gone leaves the others)
+        assert {n for n, _ in got[shas[0]] ^ got[shas[1]]} == {"native/a.cpp"}, got
+    assert any(n == "native/CMakeLists.txt" for n, _ in tree_here())
 
 
 def self_test_682():
@@ -2200,7 +2501,7 @@ def self_test_903():
         ref = re.search(r"branch=([^&]+)", path)[1]
         if ref == "stage-9":
             return {"workflow_runs": [{"id": 90}]}
-        return {"workflow_runs": [{"id": i, "created_at": t} for i, t in at[ref]] if "status=success" in path else []}
+        return {"workflow_runs": [{"id": i, "created_at": t} for i, t in at.get(ref, [])] if "status=success" in path else []}
 
     def fetch(run, name, out):
         if run == 5:
@@ -2247,6 +2548,12 @@ def self_test_857():
         asked.append(id_)
     assert cancel_landed("m", runs=lambda: runs, inside=lambda c: c == "in", cancel=cancel) == ["stage-7", "stage-8"]
     assert asked == [1, 3]
+    # (Stage 1330) a branch queued at a newer tip: its unfinished gates the conductor asked on older ones, and no others
+    row = lambda i, head, status="queued", b="stage-7": {"id": i, "head_branch": b, "head_sha": head, "status": status}
+    runs, asked[:] = [row(1, "old"), row(2, "new", "in_progress"), row(3, "older", "in_progress"), row(4, "sessions"),
+                      row(6, "old", "completed"), row(7, "old", b="stage-8"), row(5, "ended")], []
+    assert cancel_replaced("stage-7", "new", {"old", "older", "new", "ended"}, runs=lambda: runs, cancel=cancel) == ["old", "older"]
+    assert asked == [1, 3], asked
 
 
 def self_test_642():
@@ -2514,6 +2821,9 @@ def landed_stages(since, until, log=None):
     return list(reversed(re.findall(r"^Merge Stage (\d+)", log(since, until), re.M)))
 
 
+NEWEST_JUDGED = None
+
+
 def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None, depth=KNOWN_RUNS, first_parent=None, before=None, say=None):
     """(Stage 337) Main's known failures: the entries the newest finished run of each of main's verifications
     (KNOWN_WORKFLOWS) on main up to MAIN_SHA failed, {entry: {"workflow", "tree", "run", "since" (the first of its
@@ -2525,6 +2835,7 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
     failures = failures or (lambda run: run_failures(run, lookup=None))
     ancestor = ancestor or (lambda a, b: subprocess.run(["git", "-C", ROOT, "merge-base", "--is-ancestor", a, b],
                                                        capture_output=True).returncode == 0)
+    global NEWEST_JUDGED
     known, newest_runs = {}, []
     for wf in KNOWN_WORKFLOWS:
         # (Stage 849) 100 read and DEPTH of those that finished kept: 33 cancelled in a row (2026-12-22) hid ghost.1
@@ -2555,6 +2866,8 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
                         "stages": landed_stages(passed, since["head_sha"], log)}
                 if n not in known or info["since_at"] < known[n]["since_at"]:
                     known[n] = info
+    # (Stage 1360) when main's newest judged run began (the earliest, of its workflows): what it cleared was mended by then
+    NEWEST_JUDGED = min((w.get("created_at", "") for w in newest_runs), default="") or None
     shown = remote_known(main_sha, r, lookup, failures, first_parent)
     if shown is None:  # (Stage 678) not read: what they last showed stands, a day at most (forgiven's own bound)
         shown = {n: i for n, i in ((before or known_before)() or {}).items() if i.get("workflow") == "remote.yml"}
@@ -2841,6 +3154,9 @@ def main(argv):
         if argv[0] == "train-states" and len(argv) == 4:
             train_states(*argv[1:], recent=recent_trains(os.environ.get("GITHUB_REF", "")))
             return 0
+        if argv[0] == "early-results" and len(argv) == 4:  # (Stage 1010)
+            early_results(*argv[1:])
+            return 0
         if argv[0] == "branch-states" and len(argv) == 5:
             branch_states(*argv[1:])
             return 0
@@ -2867,11 +3183,19 @@ def main(argv):
             name = objects_pack(*argv[1:])
             print(f"name={name or ''}")
             return 0 if name else 1
+        if argv[:1] == ["trains-first"] and len(argv) == 2:  # (Stage 1013)
+            sys.path.insert(0, os.path.join(ROOT, "tools"))
+            import commit_gate
+            commit_gate.trains_first(commit_gate.gh_api(repo()), int(argv[1]))
+            return 0
         if argv == ["backstop-owed"]:
             print("true" if backstop_owed(lambda p: json.loads(gh("api", f"repos/{repo()}/{p}"))) else "false")
             return 0
         if argv[0] == "cancel-landed" and len(argv) == 2:
             cancel_landed(argv[1])
+            return 0
+        if argv[0] == "caches-trim" and len(argv) == 1:
+            caches_trim()
             return 0
         if argv[0] == "main-red" and len(argv) == 1:
             red, run = main_red()

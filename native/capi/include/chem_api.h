@@ -47,6 +47,16 @@ CG_API int32_t cg_api_version(void);
 /* "chem-game-v2 <GAME_SPEC version>" */
 CG_API const char *cg_build_name(void);
 
+/* (Stage 1225, GAME_SPEC §4.1 "A model") The engine's version, "MAJOR.MINOR" ("1.0"): the laws' forms, the tables'
+ * formats and the interfaces a model fills. It moves apart from the build's (cg_build_name) and from a model's: a model
+ * declares the least engine it needs, and is read by an engine of its own MAJOR and of its own MINOR or more. */
+CG_API const char *cg_engine_version(void);
+
+/* (Stage 1240, GAME_SPEC §13.25) A string's width in pixels at `size` in a face (0 the regular, 1 the bold: a run's
+ * CG_DRAW_TEXT w less one), as the screen measures it (lab/text_metrics.hpp: the sum of its characters' advances in the
+ * bundled font): what a host's own measure of a run, drawn as CG_DRAW_TEXT says, is held to (its 1 px gate). */
+CG_API double cg_text_width(const char *utf8, float size, int32_t face);
+
 /* The message of the calling thread's last failed call ("" if none). */
 CG_API const char *cg_last_error(void);
 
@@ -299,7 +309,10 @@ enum {
 	CG_DRAW_LINE = 2, /* from (x, y) to (w, h); width */
 	CG_DRAW_POLYGON = 3, /* points[2 * first .. 2 * (first + count)): filled */
 	CG_DRAW_CIRCLE = 4, /* centre x, y; radius w: filled */
-	CG_DRAW_TEXT = 5, /* text + first, count bytes (also NUL-ended); baseline starts at x, y; size h */
+	CG_DRAW_TEXT = 5, /* text + first, count bytes (also NUL-ended); baseline starts at x, y; size h; (Stage 1240) w its
+	                     font (data/fonts/, Open Sans, kerning off): 0 the screen's own text, SemiBold as Godot draws its
+	                     fallback; 1 a run in the regular face (SemiBold), 2 a run in the bold (Bold), each glyph placed on
+	                     a quarter pixel at every size, so a run is as wide as its advances (cg_text_width) */
 	CG_DRAW_IMAGE = 6 /* (Stage 61) images[first] stretched over x, y, w, h: a picture the screen paints */
 };
 
@@ -538,9 +551,17 @@ CG_API cg_status cg_ui_capture_picture(cg_ui *ui, const char *supply);
  * entry's bench and tutorial (null for none) inlined or a path, read by `read`: the file's text, borrowed
  * until the next call of it, or NULL for one it cannot read (`read` may be NULL when all are inlined). Each
  * is opened at once; CG_ERR_INVALID_ARGUMENT, with the reason in cg_last_error, for one that cannot be, and
- * nothing is taken. The top bar's "experiments" lists them. */
+ * nothing is taken. The top bar's "experiments" lists them. (Stage 1207, GAME_SPEC §13.7 "A model") Its "models"
+ * (chem-model/1 manifests beside it, data/models/<id>/model.json) are listed by the list's "models" after the
+ * official: `read` and `user` are kept to read a model's files when one is chosen, so `user` lives as long as the
+ * screen. */
 typedef const char *(*cg_read_file)(void *user, const char *path);
 CG_API cg_status cg_ui_experiments(cg_ui *ui, const char *catalogue_json, cg_read_file read, void *user);
+/* (Stage 1174, 1180; GAME_SPEC §13.7 Puzzles) The puzzles' catalogue (data/puzzles.json: chem-experiments/1 with its
+ * "sections", every entry a puzzle with its "kind" and "section"), read as cg_ui_experiments reads one. The list's
+ * "puzzles" button shows them in their own list, in the journey's order: the next marked, each solved a quiet mark
+ * (kept in cg_ui_progress). CG_ERR_INVALID_ARGUMENT, with the reason, for one refused; nothing is taken. */
+CG_API cg_status cg_ui_puzzles(cg_ui *ui, const char *catalogue_json, cg_read_file read, void *user);
 /* (Stage 199, GAME_SPEC §13.7, Verified by playing) The catalogue's experiments verified by playing them: the
  * catalogue opened whole, then the experiment `id` (NULL: every one) checked, opened and its tutorial played to its
  * end in each of `modes` ("strict,person,free"; (Stage 288) "keys" too; NULL: the first three), files inlined or read by `read` as
@@ -553,7 +574,8 @@ CG_API cg_status cg_ui_choose(cg_ui *ui, const char *id);
 /* The id of the experiment shown, "" for none of the catalogue's; borrowed until the next call on this ui. */
 CG_API const char *cg_ui_experiment(cg_ui *ui);
 /* Progress through the experiments (Stage 55): a chem-progress/1 document, {"format", "done": [ids]}, of those
- * completed; borrowed until the next call on this ui. The host keeps it between runs and gives it back. */
+ * completed; borrowed until the next call on this ui. The host keeps it between runs and gives it back. (Stage 1277)
+ * It keeps what the player has met too, "met", "looked", "looked_new" (GAME_SPEC §13.27), each only when not empty. */
 CG_API const char *cg_ui_progress(cg_ui *ui);
 CG_API cg_status cg_ui_set_progress(cg_ui *ui, const char *progress_json);
 
@@ -604,6 +626,22 @@ CG_API int cg_ui_speak(cg_ui *ui);
  * every sample exactly 0 where nothing sounds. It waits for nothing. Ask for what the audio device will take next,
  * each frame (the host plays it as it is; it holds no game logic). Returns 0, or -1 for a bad argument. */
 CG_API int cg_ui_sound(cg_ui *ui, float *lr, int32_t frames, int32_t rate);
+/* (Stage 1079, GAME_SPEC §13.23) Asleep, the player away. cg_ui_watch_idle(1): a person plays in this window, so it
+ * falls asleep after the settings' `sleep_min` with no input (never while a play runs). cg_ui_sleep(1): asleep now (a
+ * window minimised); 0: awake. cg_ui_asleep: 1 where it sleeps (its veil drawn whole, the sound silent): the host's cue
+ * to draw nothing new and rest (its frames do nothing) until an input, which only wakes it, or cg_ui_sleep(0). */
+CG_API void cg_ui_watch_idle(cg_ui *ui, int32_t on);
+CG_API void cg_ui_sleep(cg_ui *ui, int32_t on);
+CG_API int cg_ui_asleep(cg_ui *ui);
+/* (Stage 1124, GAME_SPEC §13.23) The host's window minimised (1) or shown again (0): asleep or running on as the
+ * player's setting `minimised` says ("ask": asleep, and asked once shown again whether it should pause when minimised,
+ * the answer kept as the setting where its box is ticked). cg_ui_asking_minimised: 1 while that question stands. */
+CG_API void cg_ui_minimised(cg_ui *ui, int32_t on);
+CG_API int cg_ui_asking_minimised(cg_ui *ui);
+/* (Stage 1193) The host's window as it is, each frame: minimised (its mode, 1) and drawn (1: it can be drawn; 0: hidden,
+ * as macOS's Cmd+H leaves it, or covered whole). Out of sight either way is minimised (cg_ui_minimised); in sight behind
+ * another app it runs on. */
+CG_API void cg_ui_window(cg_ui *ui, int32_t minimised, int32_t drawn);
 CG_API void cg_ui_key(cg_ui *ui, int32_t key, uint32_t codepoint);
 
 /* The view of the room (GAME_SPEC §13.1, Stage 42; Stage 290: the bench's alone, the cabinet and the outbox fixed,

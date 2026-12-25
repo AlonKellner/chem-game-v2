@@ -23,9 +23,42 @@ namespace lab {
 // its landing ends: on the bench's wood, a rack's, a burner's or balance's metal, or into another vessel, whose glass
 // rings too), shut by a stopper (at the brim, soft), burst. Paused, none: the sound glides to silence as the picture
 // stands
+// (Stage 948) where an item sounds, m: its footprint's middle across the bench and up from its floor, in the bench's
+// placed layer
+std::array<double, 3> Ui::Impl::sound_place(const ItemView &v) const {
+	const double per_m = glass_px_per_cm() * 100.0;
+	if (!(per_m > 0.0)) {
+		return {};
+	}
+	const Rect r = foot(v);
+	return { (r.x + 0.5 * r.w - BENCH.x) / per_m, (BENCH.y + BENCH.h - (r.y + 0.5 * r.h)) / per_m, 0.0 };
+}
+
+// (Stage 948) the listener's ears: in the room ears_m in front of the bench's placed layer, at the cursor's height, a
+// head apart about its place across the bench (the bench's middle while the cursor is off it)
+sound::Ears Ui::Impl::sound_ears() const {
+	sound::Ears e;
+	const double per_m = glass_px_per_cm() * 100.0;
+	if (!(per_m > 0.0)) {
+		return e;
+	}
+	const bool over = hand_px >= BENCH.x && hand_px <= BENCH.x + BENCH.w && hand_py >= BENCH.y && hand_py <= BENCH.y + BENCH.h;
+	const double x = ((over ? hand_px : BENCH.x + 0.5f * BENCH.w) - BENCH.x) / per_m, y = (BENCH.y + BENCH.h - (over ? hand_py : BENCH.y + 0.5f * BENCH.h)) / per_m;
+	const sound::Data &d = sound::data();
+	e.on = true;
+	// (Stage 978) ears_m at the experiment's opening view; zoomed from it, as far as a camera of a fixed angle stands to
+	// show what is shown: nearer zoomed in, farther zoomed out, between near_m and far_m (the mixer glides them there)
+	const double zoom = vw.scale > 0.0f ? static_cast<double>(vw.scale) : 1.0;
+	const double opening = sound_opening > 0.0f ? static_cast<double>(sound_opening) : 1.0;
+	const double z = std::clamp(d.ears_m * opening / zoom, std::min(d.near_m, d.ears_m), std::max(d.far_m, d.ears_m));
+	e.left = { x - 0.5 * d.head_m, y, z };
+	e.right = { x + 0.5 * d.head_m, y, z };
+	return e;
+}
+
 auto Ui::Impl::sound_scene() const -> sound::Scene {
 	sound::Scene out;
-	if (!lab || shown_scene || paused || view.cols <= 0) {
+	if (!lab || shown_scene || paused || sleep_state != Sleep::Awake || view.cols <= 0) { // (Stage 1079: dozing, it glides to silence)
 		return out;
 	}
 	constexpr double GRAVITY_CM_S2 = chem::STANDARD_GRAVITY * 100.0, PI = 3.14159265358979323846;
@@ -41,6 +74,7 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		sound::Source &s = each[i];
 		s.id = v.id;
 		s.pan = std::clamp(2.0 * (v.col + 0.5 * v.w) / view.cols - 1.0, -1.0, 1.0);
+		s.at = sound_place(v);
 		const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
 		if (g != nullptr) { // its open column over its liquid, its mouth (none shut)
 			column_cm[i] = std::max(g->height - g->level(v.condensed_ml + v.displaced_ml), 0.0);
@@ -87,10 +121,9 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		const double under_cm = 1.0 + column_cm[k];
 		const double ml_s = v.pours_ml_s + v.drains_ml_s;
 		if (ml_s > 0.0) {
-			double left_cm_s = 0.0;
-			for (const ItemView::Aloft &a : v.aloft) {
-				left_cm_s = a.open && !a.drop && !a.solid ? a.cm_s : left_cm_s;
-			}
+			// (Stage 956) its speed from its fall alone: a stream's aloft `cm_s` is its rate (m3/s), not a speed (read as one
+			// since Stage 725: some 1e-5 cm/s, so nothing); the lip's own, some 0.3 m/s, is 2 % of the landing's
+			const double left_cm_s = 0.0;
 			s.jet_ml_s += ml_s;
 			s.jet_m_s = std::sqrt(left_cm_s * left_cm_s + 2.0 * GRAVITY_CM_S2 * under_cm) * 1e-2;
 			s.jet_fall_m = under_cm * 1e-2;
@@ -113,6 +146,9 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		sound::Source &s = each[i];
 		s.id = v.id;
 		s.pan = std::clamp(2.0 * (v.col + 0.5 * v.w) / view.cols - 1.0, -1.0, 1.0);
+		// (Stage 948) a burner under a vessel stands where it is drawn: under that vessel's foot
+		const bool under = v.place == "under" && v.under >= 0 && static_cast<size_t>(v.under) < count;
+		s.at = sound_place(under ? view.items[static_cast<size_t>(v.under)] : v);
 		const bool shows = v.flame_shows();
 		if (shows || v.struck_back) {
 			s.flame_w = std::max(v.released_w, 0.0);
@@ -205,6 +241,9 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		k.id = v.id;
 		k.pa_s = pa_s;
 		k.contact_s = contact_s;
+		if (at < 0.0) { // (Stage 980) set down: the vessel's own stop, as a sphere of its size set down from set_down_cm
+			k.knock_pa = sound::knock_pa(v.nominal_ml * 1e-6, std::sqrt(2.0 * chem::STANDARD_GRAVITY * d.set_down_cm * 1e-2), contact_s, &k.knock_s);
+		}
 		// (Stage 832) each mode by its swing where it is struck over its modal mass (as the reference's); at its brim (a
 		// stopper, a burst) every mode; set down, its foot's whole ring its axisymmetric ones, leaning the rest
 		const double lean = chem::portable::sin(d.tilt_rad);
@@ -254,6 +293,93 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		strike(in, blow(i), contact, -1.0); // (set into another: both ring, each its own modes, by the blow of the one set in)
 	}
 	sound_landings = std::move(landing_now);
+	const auto shut_before = sound_shut; // (Stage 959: as it was the frame before)
+	const auto gas_before = sound_gas;
+	// (Stage 956) a solid's grains landing in a vessel, falling 1 cm over its brim and down its open column as a stream
+	// does: into its liquid, their splash; onto its glass, each grain a blow on its floor (a point of it: every mode by its
+	// swing at its foot over its modal mass) as its momentum over a set-down's
+	const auto grains_into = [&](int j, double g_s, double ml_s, double particles_s) {
+		if (j < 0 || static_cast<size_t>(j) >= count || view.items[static_cast<size_t>(j)].kind != "vessel" || !(g_s > 0.0) || !(ml_s > 0.0)) {
+			return;
+		}
+		const ItemView &v = view.items[static_cast<size_t>(j)];
+		sound::Source &s = each[static_cast<size_t>(j)];
+		const double m_s = std::sqrt(2.0 * GRAVITY_CM_S2 * (1.0 + column_cm[static_cast<size_t>(j)])) * 1e-2;
+		if (v.condensed_ml > 0.0 && v.liquid_kg_m3 > 0.0) {
+			s.grains_ml_s += ml_s;
+			s.grains_m_s = m_s;
+			s.grains_kg_m3 = 1000.0 * g_s / ml_s;
+			sounds[static_cast<size_t>(j)] = 1;
+			return;
+		}
+		if (!(particles_s > 0.0) || v.glassware.empty()) {
+			return;
+		}
+		const shell::Wall w = shell::wall(v.glassware, v.nominal_ml, s.wall_fill, 1000.0);
+		for (size_t m = 0; m < s.grain_weight.size() && m < w.hz.size(); ++m) {
+			s.grain_weight[m] = w.base[m] * (w.mass[m] > 0.0 && reference_mass > 0.0 ? reference_mass / w.mass[m] : 1.0);
+		}
+		s.grains_per_s += particles_s;
+		s.grain_pa_s = sound::grain_pa_s(g_s / particles_s, m_s);
+		// (Stage 965) each grain's own tick, by its floor's glass (its thickness; a vessel's wall where none is given)
+		s.grain_tick_pa_s = sound::tick_pa_s(g_s / particles_s, m_s, v.floor_mm > 0.0 ? v.floor_mm : std::max(v.wall_mm, 1.0));
+		sounds[static_cast<size_t>(j)] = 1;
+	};
+	// a powder poured: its stream's rate (what it began at) of the solids it holds, their grains as they lie in it
+	for (size_t i = 0; i < count; ++i) {
+		const ItemView &v = view.items[i];
+		double m3_s = 0.0;
+		for (const ItemView::Aloft &a : v.aloft) {
+			m3_s += a.open && a.solid && !a.drop ? a.cm_s : 0.0;
+		}
+		double g = 0.0, ml = 0.0, n = 0.0;
+		for (const SubstanceView &c : v.contents) {
+			if (c.phase == 's' && !c.wall && c.g > 0.0) {
+				g += c.g;
+				ml += c.ml;
+				n += static_cast<double>(c.particles);
+			}
+		}
+		if (m3_s > 0.0 && ml > 0.0) {
+			const double ml_s = m3_s * 1e6;
+			grains_into(v.lands_into, g * ml_s / ml, ml_s, n * ml_s / ml);
+		}
+	}
+	// a heap tipped out (Stage 720, the screen's): while it lands, from its fall's end over its leaving's time
+	for (size_t i = 0; i < count; ++i) {
+		const auto f = flowing.find(view.items[i].id);
+		if (f == flowing.end()) {
+			continue;
+		}
+		for (const Flowing::Heaped &h : f->second.heaped) {
+			if (h.gained) {
+				continue;
+			}
+			int into = -1;
+			for (size_t j = 0; j < count && into < 0; ++j) {
+				const auto o = j != i ? flowing.find(view.items[j].id) : flowing.end();
+				if (o != flowing.end() && std::any_of(o->second.heaped.begin(), o->second.heaped.end(), [&](const Flowing::Heaped &k) { return k.gained && k.since == h.since; })) {
+					into = static_cast<int>(j);
+				}
+			}
+			if (into < 0) {
+				continue;
+			}
+			double g = 0.0, ml = 0.0, n = 0.0;
+			for (const SubstanceView &c : h.of) {
+				if (c.phase == 's' && c.g < 0.0) {
+					g -= c.g;
+					ml -= c.ml;
+					n -= static_cast<double>(c.particles);
+				}
+			}
+			const double falls_s = std::sqrt(2.0 * (1.0 + column_cm[static_cast<size_t>(into)]) / GRAVITY_CM_S2);
+			const double leaves_s = std::max(TIP_S - falls_s, 0.5 * TIP_S), t = eased_s(h.at) - falls_s;
+			if (t >= 0.0 && t < leaves_s && g > 0.0) {
+				grains_into(into, g / leaves_s, ml / leaves_s, n / leaves_s);
+			}
+		}
+	}
 	for (size_t i = 0; i < count; ++i) {
 		const ItemView &v = view.items[i];
 		if (v.kind != "vessel") {
@@ -264,6 +390,7 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 			strike(static_cast<int>(i), d.strike_pa_s, d.contact_soft_s, 1.0);
 		}
 		sound_shut[v.id] = v.shut;
+		sound_gas[v.id] = { v.pressure_kpa, v.gas_ml }; // (Stage 959)
 	}
 	if (sound_events != static_cast<size_t>(-1)) {
 		for (size_t e = std::min(sound_events, view.events.size()); e < view.events.size(); ++e) {
@@ -274,10 +401,73 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 				if (view.events[e].rfind("the " + view.items[i].id + " cracked", 0) == 0) {
 					sound_cracks[view.items[i].id] = { -1.0, 0 }; // (Stage 894) heard below, where it cracked
 				}
+				// (Stage 959) a stopper popped: its vessel the one that was shut and is open now; its gas as it was the frame
+				// before, let out over the time the stopper takes to clear its grip
+				if (view.items[i].kind == "stopper" && view.events[e].rfind("the " + view.items[i].id + " popped", 0) == 0) {
+					for (size_t k = 0; k < count; ++k) {
+						const ItemView &v = view.items[k];
+						const auto was = shut_before.find(v.id);
+						const auto gas = gas_before.find(v.id);
+						const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+						if (v.kind != "vessel" || v.shut || was == shut_before.end() || !was->second || gas == gas_before.end() || g == nullptr) {
+							continue;
+						}
+						// the room's pressure: an open vessel's own (the popped one's, in the frame it opens, not yet)
+						double room_pa = 101325.0;
+						for (const ItemView &o : view.items) {
+							if (o.kind == "vessel" && !o.sealed && o.id != v.id) {
+								room_pa = o.pressure_kpa * 1e3;
+								break;
+							}
+						}
+						const double m3 = sound::released_m3(gas->second.second * 1e-6, gas->second.first * 1e3, room_pa);
+						const double seconds = sound::stopper_out_s(std::max(view.items[i].wall_g, 0.0) * 1e-3, gas->second.first * 1e3 - room_pa, g->mouth() * 1e-2);
+						if (m3 > 0.0 && seconds > 0.0) {
+							out.releases.push_back(sound::Release{ v.id, sound::release_pa(m3, seconds), seconds });
+							sounds[k] = 1;
+						}
+					}
+				}
 			}
 		}
 	}
 	sound_events = view.events.size();
+	// (Stage 1011) a stopper pulled out by hand: a vessel shut the frame before (not by a cap), open now, not popped: as
+	// the stopper slid out sealed, the gas under it grew by its neck's share (adiabatic: dP = gamma p dV / V); clearing
+	// its rim, the air rushes in through the gap the hand opens (and what was over the room's pressure goes out)
+	for (size_t k = 0; k < count; ++k) {
+		const ItemView &v = view.items[k];
+		const auto was = shut_before.find(v.id);
+		const auto gas = gas_before.find(v.id);
+		const auto capped = sound_screwed.find(v.id);
+		const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+		const bool popped = std::any_of(out.releases.begin(), out.releases.end(), [&](const sound::Release &r) { return r.id == v.id; });
+		if (v.kind != "vessel" || v.shut || popped || was == shut_before.end() || !was->second || gas == gas_before.end() || g == nullptr ||
+				(capped != sound_screwed.end() && capped->second) || !(gas->second.second > 0.0)) {
+			continue;
+		}
+		const double r = 0.5 * g->mouth() * 1e-2, p = gas->second.first * 1e3, v_m3 = gas->second.second * 1e-6;
+		const double swept = PI * r * r * d.stopper_grip_m;
+		double room_pa = 101325.0;
+		for (const ItemView &o : view.items) {
+			if (o.kind == "vessel" && !o.sealed && o.id != v.id) {
+				room_pa = o.pressure_kpa * 1e3;
+				break;
+			}
+		}
+		// slid out sealed, its gas over v + swept at p (v / (v + swept))^gamma; cleared, back to the room's pressure: what
+		// passes its mouth the change in its gas's volume as it does (in, where it was under the room's)
+		const double after = v_m3 + swept, under = p * chem::portable::pow(v_m3 / after, d.gamma);
+		const double m3 = std::abs(after * (chem::portable::pow(under / room_pa, 1.0 / d.gamma) - 1.0)), dp = std::abs(room_pa - under);
+		const double seconds = sound::pulled_s(m3, dp, r);
+		if (m3 > 0.0 && seconds > 0.0) {
+			out.releases.push_back(sound::Release{ v.id, sound::release_pa(m3, seconds), seconds });
+			sounds[k] = 1;
+		}
+	}
+	for (size_t i = 0; i < count; ++i) {
+		sound_screwed[view.items[i].id] = view.items[i].screwed;
+	}
 	// (Stage 894) glass cracking: as it cracks, a click and its wall's modes struck where it cracked, by a burst's blow as
 	// the root of its crack's share of its wall's round there (a crack's energy as its length); as its crack grows, its
 	// ticks
@@ -312,8 +502,13 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 			out.pops.push_back(sound::Pop{ v.id, d.crack_click_pa * d.crack_tick, d.crack_click_s });
 		}
 	}
+	// (Stage 1182; the user, 2026-12-24: "Slowdown or speedup don't affect sound, but they should") its events as often as
+	// the clock makes them: at 10x ten times as many bubbles, in slow motion fewer, each at its own pitch; past
+	// events_speed_most as at it (the user's choice, q1104: B, with A's slow motion; Stage 1189)
+	const double events_x = std::min(clock_speed(), sound::data().events_speed_most);
 	for (size_t i = 0; i < count; ++i) {
 		if (sounds[i] != 0) {
+			each[i].events_x = events_x;
 			out.sources.push_back(std::move(each[i]));
 		}
 	}
@@ -326,7 +521,9 @@ void Ui::sound(float *lr, int frames, int rate) {
 		return;
 	}
 	m.mixer.set_scene(m.sound_scene());
+	m.mixer.set_ears(m.sound_ears());
 	m.mixer.set_volume(m.pref_volume, m.pref_mute);
+	m.mixer.set_speed(m.clock_speed()); // (Stage 1359) heard at the clock's speed
 	m.mixer.render(lr, frames, rate);
 }
 

@@ -4,6 +4,8 @@
 #include "lab/reasons.hpp"
 #include "schema_check.hpp"
 
+#include <set>
+
 namespace lab {
 
 namespace {
@@ -11,6 +13,7 @@ namespace {
 enum : unsigned {
 	TRASH_OK = 1u, // it may name what is in the trash (Stage 34: what takes it out, a wait, a rig taken off it)
 	WAITS = 2u, // a wait: the lab's time runs (Lab::command's guide)
+	LIFTS = 4u, // (Stage 1199) it lifts or moves what it names: refused for a clamped vessel
 };
 
 // (Stage 180, GAME_SPEC §13) the commands a bench takes, each once: its name, its handler, its marks. In the order
@@ -24,10 +27,10 @@ const Command COMMANDS[] = {
 	{ "wait", &Lab::Impl::cmd_wait, TRASH_OK | WAITS },
 	{ "wait_until", &Lab::Impl::cmd_wait_until, TRASH_OK | WAITS },
 	{ "take", &Lab::Impl::cmd_take, 0 },
-	{ "place", &Lab::Impl::cmd_place, TRASH_OK },
-	{ "move", &Lab::Impl::cmd_move, 0 },
-	{ "stow", &Lab::Impl::cmd_stow, TRASH_OK },
-	{ "trash", &Lab::Impl::cmd_trash, TRASH_OK },
+	{ "place", &Lab::Impl::cmd_place, TRASH_OK | LIFTS },
+	{ "move", &Lab::Impl::cmd_move, LIFTS },
+	{ "stow", &Lab::Impl::cmd_stow, TRASH_OK | LIFTS },
+	{ "trash", &Lab::Impl::cmd_trash, TRASH_OK | LIFTS },
 	{ "empty_trash", &Lab::Impl::cmd_empty_trash, TRASH_OK },
 	{ "restore", &Lab::Impl::cmd_restore, TRASH_OK },
 	{ "part", &Lab::Impl::cmd_part, 0 },
@@ -97,6 +100,7 @@ const Command COMMANDS[] = {
 	{ "untube", &Lab::Impl::cmd_untube, 0 },
 	{ "tubing", &Lab::Impl::cmd_tubing, 0 },
 	{ "note", &Lab::Impl::cmd_note, 0 },
+	{ "relabel", &Lab::Impl::cmd_relabel, 0 }, // (Stage 1170)
 	{ "rules", &Lab::Impl::cmd_rules, 0 },
 	{ "knob", &Lab::Impl::cmd_knob, TRASH_OK },
 	{ "preset", &Lab::Impl::cmd_preset, TRASH_OK },
@@ -112,6 +116,9 @@ const Command COMMANDS[] = {
 	{ "ungoal", &Lab::Impl::cmd_goal, 0 },
 	{ "submit", &Lab::Impl::cmd_submit, 0 },
 };
+
+// (Stage 1199) the other commands that lift what they name: onto a balance, into a holder or a rotor, turned over, shaken
+const std::set<std::string, std::less<>> LIFTED{ "weigh", "insert", "load", "invert", "shake", "remove", "stand" };
 
 const Command *command_of(std::string_view name) {
 	for (const Command &command : COMMANDS) {
@@ -151,6 +158,11 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 	}
 	if (command == nullptr) {
 		why = refuse("no_command", "there is no command \"{what}\"", { { "what", what } });
+		return false;
+	}
+	// (Stage 1199, GAME_SPEC §13.10) a clamped vessel is never lifted or moved: poured, heated and stirred where it stands
+	if (std::string id; ((command->marks & LIFTS) != 0 || LIFTED.count(what) != 0) && names_clamped(c, id)) {
+		why = refuse("clamped_not_lifted", "\"{id}\" is clamped to the bench: it is poured, heated and stirred where it stands", { { "id", id } });
 		return false;
 	}
 	return (this->*command->handler)(c, why);
@@ -1156,6 +1168,10 @@ bool Lab::Impl::cmd_heat(const json &c, std::string &why) {
 		why = refuse("lamp_heats_nothing", "\"{id}\" is a lamp: it heats nothing", { { "id", flame.id } });
 		return false;
 	}
+	if (flame.stands_in >= 0 && flame.place == Place::In) { // (Stage 783) a burner standing in a vessel heats nothing over it
+		why = refuse("take_out_first", "\"{id}\" {value}: take it out first", { { "id", flame.id }, { "value", "stands in a vessel" } });
+		return false;
+	}
 	for (const Item &o : items) { // (Stage 124) a spirit burner weighed goes under nothing until it is off the balance
 		if (o.under == burner && stands_under(o.kind)) {
 			why = refuse("stands_take_off_first", "\"{id}\" stands on \"{id2}\": take it off first", { { "id", flame.id }, { "id2", o.id } });
@@ -1962,8 +1978,9 @@ bool Lab::Impl::cmd_unpour(const json &c, std::string &why) {
 
 // `cap` (GAME_SPEC §13)
 bool Lab::Impl::cmd_cap(const json &c, std::string &why) {
-	int thing = -1;
-	if (!item(c, "item", Kind::Vessel, thing, why) || refuse_tied(items[static_cast<size_t>(thing)], why)) { // (Stage 900)
+	int thing = c.contains("item") && c.at("item").is_string() ? find(c.at("item").get<std::string>()) : -1;
+	const bool tap = thing >= 0 && items[static_cast<size_t>(thing)].kind == Kind::WaterTap; // (Stage 1164) its handle
+	if (!item(c, "item", tap ? Kind::WaterTap : Kind::Vessel, thing, why) || refuse_tied(items[static_cast<size_t>(thing)], why)) { // (Stage 900)
 		return false;
 	}
 	const double to = number(c, "to", -1.0);
@@ -2084,20 +2101,31 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 		x.gentle = gentle; // (down the wall: it lands at no speed, Stage 51)
 		const int64_t most = static_cast<int64_t>((wanted / full_rate + 60.0) / sim->step_seconds());
 		x.tilt = full_rate / tilted;
+		const bool all = c.value("all", false);
 		double ran = 0.0; // what the drain was given to run: its rate's volume each step, not what evaporation took
 		for (int64_t k = 0; k < most; ++k) {
 			Item &y = items[static_cast<size_t>(from)];
-			const double left = wanted - ran, there = liquid_m3(y);
+			// (Stage 693) "all" is all there is at its last steps, not what was there at the start: a liquor that gained (a
+			// salt dissolving, a vapour taken up) while it ran out goes with the rest. Its last is all there is then, given at
+			// once, and the pour ends there: what condenses after (a dew on its glass) is not run after. Its last step is
+			// given a whole step's volume, not the volume measured before it: the drain takes what is there when it runs,
+			// so no hair of a solution is left in the emptied glass (a nanogram cell its equilibria then solve every step)
+			const double there = liquid_m3(y), step = full_rate * sim->step_seconds();
+			const bool last = all && wanted - ran <= step;
+			const double left = last ? std::max(there, step) : wanted - ran;
 			if (!(left > wanted * 1e-9) || there <= 0.0) {
 				break;
 			}
 			y.pour_left_m3 = left;
-			ran += std::min({ full_rate * sim->step_seconds(), left, there });
+			ran += std::min({ step, left, there });
 			if (!step_once(why)) {
 				return false;
 			}
 			if (after_step != nullptr) {
 				(*after_step)(); // (Stage 527)
+			}
+			if (last && there <= step) {
+				break; // its last, all of it, given in one step
 			}
 		}
 		items[static_cast<size_t>(from)].pour_left_m3 = -1.0;
@@ -2271,6 +2299,9 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 // `fill` (GAME_SPEC §13)
 bool Lab::Impl::cmd_fill(const json &c, std::string &why) {
 	const std::string what = c.at("do").get<std::string>();
+	if (c.contains("tap")) {
+		return fill_from_tap(c, why); // (Stage 1378)
+	}
 	// to the mark (Stage 52): a pipette draws, a volumetric flask is made up, from a vessel's liquid with what is
 	// dissolved in it, until its own stands at its mark (its true volume there, within its class's tolerance)
 	int thing = -1, from = -1;
@@ -2422,13 +2453,17 @@ bool Lab::Impl::cmd_stand(const json &c, std::string &why) {
 	if (what == "stand") {
 		// (Stage 71, GAME_SPEC §6) a vessel stood in another, upright on its floor: what it displaces raises the other's
 		// layers and its level, and each of its rings faces each of the other's cells it overlaps
+		// (Stage 783) or anything with an outside (outside_glass: a spirit burner, its bottle), as a vessel stands
 		int inner = -1, outer = -1;
-		if (!item(c, "item", Kind::Vessel, inner, why) || !item(c, "in", Kind::Vessel, outer, why)) {
+		const bool burner = c.contains("item") && c.at("item").is_string() && find(c.at("item").get<std::string>()) >= 0 &&
+			outside_glass(items[static_cast<size_t>(find(c.at("item").get<std::string>()))]) != nullptr &&
+			items[static_cast<size_t>(find(c.at("item").get<std::string>()))].kind == Kind::Burner;
+		if (!item(c, "item", burner ? Kind::Burner : Kind::Vessel, inner, why) || !item(c, "in", Kind::Vessel, outer, why)) {
 			return false;
 		}
 		Item &i = items[static_cast<size_t>(inner)];
 		Item &o = items[static_cast<size_t>(outer)];
-		const glass::Vessel *gi = glass::find(i.glassware, i.nominal_ml), *go = glass::find(o.glassware, o.nominal_ml);
+		const glass::Vessel *gi = outside_glass(i), *go = glass::find(o.glassware, o.nominal_ml);
 		if (inner == outer || gi == nullptr || go == nullptr) {
 			why = refuse("vessel_stands_another_each_piece_glassware", "a vessel stands in another, each a piece of glassware");
 			return false;
@@ -2438,7 +2473,7 @@ bool Lab::Impl::cmd_stand(const json &c, std::string &why) {
 		}
 		// (Stage 79) one standing in another vessel moves from that one into this
 		const bool moving = i.place == Place::In && i.stands_in >= 0 && i.stands_in != outer;
-		if ((i.place != Place::Bench && !moving) || joined(i) || i.pours_into >= 0 || i.inverted || fixed_under(inner) >= 0 || i.drains_to >= 0 || outlet_of(i)) {
+		if ((i.place != Place::Bench && !moving) || joined(i) || i.pours_into >= 0 || i.inverted || fixed_under(inner) >= 0 || i.drains_to >= 0 || outlet_of(i) || (burner && i.under >= 0)) {
 			why = refuse("cannot_moved_joined_something", "\"{id}\" cannot be moved as it is: it is joined to something", { { "id", i.id } });
 			return false;
 		}
@@ -2474,7 +2509,7 @@ bool Lab::Impl::cmd_stand(const json &c, std::string &why) {
 		int beside = 0;
 		for (const Item &other : items) {
 			if (other.stands_in == outer && !other.retired) {
-				const glass::Vessel *g = glass::find(other.glassware, other.nominal_ml);
+				const glass::Vessel *g = outside_glass(other);
 				across += g != nullptr ? g->diameter * g->diameter : 0.0;
 				++beside;
 			}
@@ -2636,8 +2671,11 @@ bool Lab::Impl::cmd_attach(const json &c, std::string &why) {
 				return false;
 			}
 			EdgeId joint;
-			world().connect(x.cell, v.cell, PHASES_GAS | phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous), &joint);
-			world().set_conduit(joint, nozzle_alone(*syringe_of(x)), 1); // (Stage 79, 89: its nozzle, at its foot, in the vessel's neck)
+			// (Stage 79, 89: its nozzle, at its foot, in the vessel's neck; Stage 780: its pinhole, made with it)
+			if (world().connect(x.cell, v.cell, PHASES_GAS | phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous), nozzle_alone(*syringe_of(x), x), 1, &joint) != Refusal::None) {
+				why = refuse("not_room_s_pressure_yet", "\"{id}\" is not at the room's pressure yet", { { "id", v.id } });
+				return false;
+			}
 			if (world().disconnect(v.mouth) != Refusal::None) {
 				world().disconnect(joint);
 				why = refuse("not_room_s_pressure_yet", "\"{id}\" is not at the room's pressure yet", { { "id", v.id } });
@@ -3246,6 +3284,20 @@ bool Lab::Impl::cmd_note(const json &c, std::string &why) {
 	return true;
 }
 
+// `relabel` (Stage 1170, GAME_SPEC §13, R-LESSON-2): the player's own label on a vessel; empty clears it
+bool Lab::Impl::cmd_relabel(const json &c, std::string &why) {
+	int i = -1;
+	if (!c.contains("text") || !c.at("text").is_string() || c.at("text").get<std::string>().size() > 24) {
+		why = refuse("relabel_item_text_most_24", "a relabel is {{\"item\" (a vessel), \"text\" (at most 24 characters)}}");
+		return false;
+	}
+	if (!item(c, "item", Kind::Vessel, i, why)) {
+		return false;
+	}
+	items[static_cast<size_t>(i)].second_label = c.at("text").get<std::string>();
+	return true;
+}
+
 // `rules` (Stage 238, GAME_SPEC §13.13): the rules the player sets in the free lab or a level of their own, from the
 // settings: the lab's limits but its supplies (what the cabinet holds is not a rule the panel sets), and its readings.
 // What is locked in a published level is the screen's: the command is the lab's, and journalled like any
@@ -3259,6 +3311,7 @@ bool Lab::Impl::cmd_rules(const json &c, std::string &why) {
 		return false;
 	}
 	next.supplies = limits.supplies;
+	next.secret = next.secret || limits.secret; // (Stage 1170) a bench's secret is no rule the panel lifts
 	limits = next;
 	instruments = next.instruments;
 	return true;
@@ -3346,6 +3399,16 @@ bool Lab::Impl::cmd_goal(const json &c, std::string &why) {
 	if (!terms_from(c.value("terms", json()), g.terms, why)) {
 		return false;
 	}
+	// (Stage 1170, R-LESSON-2) on a secret bench a goal of the player's own names no substance: it would tell what a
+	// vessel holds
+	if (secret_now()) {
+		for (const GoalTerm &t : g.terms) {
+			if (table().has(table().find(t.quantity.what))) {
+				why = refuse("secret_goal_names_no_substance", "a secret bench: a goal of your own names no substance ({what})", { { "what", t.quantity.what } });
+				return false;
+			}
+		}
+	}
 	if (there >= 0) {
 		g.id = goals[static_cast<size_t>(there)].id;
 		g.met = goals[static_cast<size_t>(there)].met;
@@ -3375,12 +3438,18 @@ bool Lab::Impl::cmd_submit(const json &c, std::string &why) {
 			why = refuse("refused_2", "{value}{id}\"", { { "value", text_of("slot %.0f holds \"", slot) }, { "id", items[static_cast<size_t>(held_in(slot))].id } });
 			return false;
 		}
-	} else { // the first free slot without a goal, else the first free one
+		if (const int g = goal_in(slot); g >= 0 && !goals[static_cast<size_t>(g)].item.empty()) { // (Stage 1169)
+			why = refuse("slot_goal_judged_on_bench", "slot {slot} shows a goal judged on the bench's \"{id}\": nothing is handed in there",
+				{ { "slot", std::to_string(slot) }, { "id", goals[static_cast<size_t>(g)].item } });
+			return false;
+		}
+	} else { // the first free slot without a goal, else the first free one (never one whose goal is a bench vessel's)
 		for (int k = 1; k <= OUTBOX_SLOTS && slot == 0; ++k) {
 			slot = held_in(k) < 0 && goal_in(k) < 0 ? k : 0;
 		}
 		for (int k = 1; k <= OUTBOX_SLOTS && slot == 0; ++k) {
-			slot = held_in(k) < 0 ? k : 0;
+			const int g = goal_in(k);
+			slot = held_in(k) < 0 && (g < 0 || goals[static_cast<size_t>(g)].item.empty()) ? k : 0;
 		}
 		if (slot == 0) {
 			why = refuse("outbox_full_every_slot_holds_something", "the outbox is full: every slot holds something");
@@ -3607,13 +3676,14 @@ bool Lab::command_run(std::string_view command_json, std::string &why) {
 	if (!ran && before) {
 		// (Stage 196) what is of the lab object and not of what it holds goes on with it: whether it checks, its journal
 		// (the refusal and what follows recorded, D5), the step's length, the guide's limits, the cost's clock
-		const bool checking = impl_->check;
+		const bool checking = impl_->check, unchecked = impl_->unchecked; // (Stage 1155: and whether it never checks)
 		Journal *journal = impl_->journal;
 		const int64_t step_ticks = impl_->sim->step_ticks();
 		const chem::Simulation::GuideLimits limits = impl_->sim->guide_limits();
 		double (*cost_clock)() = impl_->cost_clock;
 		impl_ = std::move(before->impl_);
 		impl_->check = checking;
+		impl_->unchecked = unchecked;
 		impl_->journal = journal;
 		impl_->sim->set_step_ticks(step_ticks);
 		impl_->sim->set_guide_limits(limits);

@@ -26,15 +26,16 @@ std::string read(const std::string &relative) {
 }
 
 // a chem-save/1 save, as the game wrote it before Stage 177, and the digest of the lab it held (Stage 181: the digest
-// made from the records; before it, d8be22ca..., 58c279d5..., 84eabd85...)
+// made from the records; before it, d8be22ca..., 58c279d5..., 84eabd85...; Stage 1215: its reactions by cell and name, their count not digested:
+// 053ad509..., e3af8efd..., 72f5c596... before)
 struct Old {
 	const char *file;
 	const char *digest;
 };
 const Old OLD[] = {
-	{ "native/tests/data/saves/chem-save-1/demo_1.json", "053ad509ce9d25cfc4de04ddd1b584d6acffeec43b3370d61947979d4a44b690" }, // the demo saved after its first command
-	{ "native/tests/data/saves/chem-save-1/demo_25.json", "e3af8efd6b094669099a94a8154985baf80d4b49b23b6c6a5f60d132054c5e0a" }, // the demo near its end (Stage 256: 8e1e06b7... before; the room's water. Stage 544: df1b9a12...; its lists by 48 reactions no longer read as another number's)
-	{ "bench/states/t1_expulsion_rounding.json", "72f5c59693c728f12c8c57b60ca7ad7d83a34aa529667708ff9728a3d517ef52" }, // (Stage 12) a save of fifteen species (Stage 544: b5986316... before, as the demo's)
+	{ "native/tests/data/saves/chem-save-1/demo_1.json", "cbbc6e72d18ce39eb4ebde4216966151a584174344970b797aa91fbda177ecd2" }, // the demo saved after its first command
+	{ "native/tests/data/saves/chem-save-1/demo_25.json", "fde72f430040e1a4c920225d970e9cab6b8c08c7a82837e21cf24c83461be6b2" }, // the demo near its end (Stage 256: 8e1e06b7... before; the room's water. Stage 544: df1b9a12...; its lists by 48 reactions no longer read as another number's)
+	{ "bench/states/t1_expulsion_rounding.json", "f9ee42c31d7fbe68fa5981a119d7bd2f31736565aaffdb0e8e226fe1e8e1b111" }, // (Stage 12) a save of fifteen species (Stage 544: b5986316... before, as the demo's)
 };
 
 } // namespace
@@ -54,7 +55,7 @@ TEST_CASE("state: a save from before Stage 177 loads to the lab it held, and sav
 	}
 }
 
-TEST_CASE("state: a save names its species by id: one made on the tables in another order loads to the same lab, and one holding a species the tables have not is refused by name (Stage 177)") {
+TEST_CASE("state: a save names its species by id: one made on the tables in another order loads to the same lab, and one holding a species the tables have not is left out and named (Stage 177; Stage 1225)") {
 	std::string why;
 	auto lab = lab::Lab::load(read("native/tests/data/saves/chem-save-1/demo_25.json"), why);
 	REQUIRE_MESSAGE(lab != nullptr, why);
@@ -87,7 +88,8 @@ TEST_CASE("state: a save names its species by id: one made on the tables in anot
 	REQUIRE_MESSAGE(reordered != nullptr, why);
 	CHECK(reordered->digest() == lab->digest());
 	CHECK(reordered->save() == lab->save()); // saved again, on the lab's own tables
-	// a species the tables have not: refused by its name where a cell holds it, read where none does
+	// a species the tables have not: (Stage 1225: warned, never refused) left out and named where a cell holds it, read
+	// where none does
 	json unknown = saved;
 	unknown["species"].push_back("unobtainium");
 	auto unheld = lab::Lab::load(unknown.dump(), why);
@@ -96,8 +98,11 @@ TEST_CASE("state: a save names its species by id: one made on the tables in anot
 	unknown["cells"][1]["amount"].get_ref<json::array_t &>().resize(n + 1, 0);
 	unknown["cells"][1]["particles"].get_ref<json::array_t &>().resize(n + 1, 0);
 	unknown["cells"][1]["amount"][n] = 7;
-	CHECK(lab::Lab::load(unknown.dump(), why) == nullptr);
-	CHECK(why.find("unobtainium") != std::string::npos);
+	std::string told;
+	auto held = lab::Lab::load(unknown.dump(), why, lab::builtin_tables(), &told);
+	REQUIRE_MESSAGE(held != nullptr, why);
+	CHECK_MESSAGE(told.find("unobtainium, which this model has not: left out") != std::string::npos, told);
+	CHECK(held->digest() == lab->digest()); // (what is left is the lab as saved)
 }
 
 namespace {

@@ -24,6 +24,11 @@ another's, and the weekly uncached run solves each again and holds the kept one 
 
 (Stage 716) And a drop's plumes' runs (--kind plume: chem_plumegen, data/drop_plume.json, the cache's plume-rungs, the
 store's refs/store/plume-rungs), the same way: each solved once on a runner (a run a shard), kept, shared and pulled.
+
+(Stage 1002, docs/TDD_1002_THE_STORE_IS_CHECKED.md) What this Mac shared is held to the store, not remembered: the rungs'
+names are noted with the inputs' key, and before a runner builds they are looked for in the store; dropped since, they are
+shared again. And the flames' store is refs/store/flame-rungs-2: a branch with the tool from before Stage 761 kept 300 rungs
+or its own tree's alone, which emptied the store of main's; its shares go to the old ref, which nothing here reads.
 """
 import glob
 import hashlib
@@ -46,10 +51,11 @@ RUNG = re.compile(r"[0-9a-f]{64}\.rung")
 class Kind:
     """(Stage 716) what is solved ahead and kept: the flames' rungs, or a drop's plumes' runs."""
 
-    def __init__(self, name, gen, data, store_keep, sources, inputs, shard, make, minutes):
+    def __init__(self, name, gen, data, store_keep, sources, inputs, shard, make, minutes, store=""):
         self.name, self.gen, self.data, self.store_keep = name, gen, data, store_keep
-        self.sub, self.ref = f"{name}-rungs", f"refs/store/{name}-rungs"  # (Stage 505) not a branch: no workflow runs on it
-        self.shared = os.path.expanduser(f"~/Library/Caches/chem-game-v2/{name}_shared")  # the inputs the store holds
+        self.sub, self.ref = f"{name}-rungs", f"refs/store/{name}-rungs{store}"  # (Stage 505) not a branch: no workflow runs on it
+        # the inputs the store was given (Stage 1002: beside it, in .d, each one's rungs' names)
+        self.shared = os.path.expanduser(f"~/Library/Caches/chem-game-v2/{name}_shared{store}")
         self.sources, self.inputs, self.shard, self.make, self.minutes = sources, inputs, shard, make, minutes
 
 
@@ -61,8 +67,8 @@ KINDS = {
     # (Stage 761) 1500, not 300: one version of the solver is 184 rungs now, so 300 held less than two (FLAME_STORE_KEEP)
     "flame": Kind("flame", "chem_flamegen", "data/flame.json", int(os.environ.get("FLAME_STORE_KEEP", "1500")), SOLVER_SOURCES,  # (rungs: some six of the solver's
                   [*SOLVER_SOURCES, "native/datagen/flamegen.cpp", "native/game/src/flame_solve_data.cpp", "data/flame.json"],  # versions, 90 kB each)
-                  "--column", "flame", 40),
-    "plume": Kind("plume", "chem_plumegen", "data/drop_plume.json", 60,  # (runs: some three of the solver's versions)
+                  "--column", "flame", 40, store="-2"),  # (Stage 1002: the first store is the tools' from before Stage 761)
+    "plume": Kind("plume", "chem_plumegen", "data/drop_plume.json", 120,  # (runs: some three of the solver's versions, 36 each since Stage 1146)
                   ["native/game/src/drop_plume_solve.cpp", "native/game/src/drop_plume_pack.cpp", "native/game/include/lab/drop_plume.hpp",
                    "native/core/src/math.cpp", "native/core/include/chem/math.hpp"],
                   ["native/game/src/drop_plume_solve.cpp", "native/game/src/drop_plume_pack.cpp", "native/game/include/lab/drop_plume.hpp",
@@ -117,11 +123,36 @@ def shared_already(key, path=None, k=FLAME):
     return os.path.exists(path) and key in open(path).read().split()
 
 
-def note_shared(key, path=None, k=FLAME):
+def note_shared(key, path=None, k=FLAME, names=()):
+    """KEY's inputs shared, and the rungs' NAMES they are (dropped, below)."""
     path = path or k.shared
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "a") as f:
-        f.write(key + "\n")
+    os.makedirs(path + ".d", exist_ok=True)
+    with open(os.path.join(path + ".d", key), "w") as f:
+        f.write("\n".join(names) + "\n")
+    if not shared_already(key, path):
+        with open(path, "a") as f:
+            f.write(key + "\n")
+
+
+def forget_shared(key, path=None, k=FLAME):
+    path = path or k.shared
+    keys = [x for x in open(path).read().split() if x != key]
+    with open(path + ".part", "w") as f:
+        f.write("".join(x + "\n" for x in keys))
+    os.replace(path + ".part", path)
+
+
+def dropped(key, path=None, url=None, k=FLAME):
+    """(Stage 1002) How many of the rungs noted for KEY the store holds no longer; a note with no names counts as one."""
+    try:
+        names = open(os.path.join((path or k.shared) + ".d", key)).read().split()
+    except OSError:
+        names = []
+    if not names:
+        return 1
+    with tempfile.TemporaryDirectory() as t:
+        there = set(Store(url or origin(), os.path.join(t, "store"), k).fetch())
+    return sum(n not in there for n in names)
 
 
 def origin():
@@ -236,18 +267,28 @@ def share_tree(build, k=FLAME):
     print(f"flame_fields: {n} of this tree's {len(held)} {k.name} rungs were new to the store ({k.ref})"
           + (f"; {len(left)} columns solved by nobody yet" if left else ""))
     if not left:
-        note_shared(inputs_key(k=k), k=k)
+        note_shared(inputs_key(k=k), k=k, names=[os.path.basename(f) for f in held])
     return left
 
 
-def share_here(solve_too=False, say=print, root=ROOT, run=None, key=None, path=None, k=FLAME):
+def share_here(solve_too=False, say=print, root=ROOT, run=None, key=None, path=None, k=FLAME, url=None):
     """Before a runner builds this tree (its gate, a remote run, its land): its rungs in the store. Nothing is done where
-    these inputs' were shared already. SOLVE_TOO: the columns nobody solved are, on the runners, once (a build that
+    these inputs' were shared already and the store holds them still (Stage 1002). SOLVE_TOO: the columns nobody solved are, on the runners, once (a build that
     lacks them all takes some 40 minutes to solve them, each of its two trees its own). Never stops its caller."""
     try:
         key = key or inputs_key(root, k)
-        if shared_already(key, path, k) or os.environ.get("FLAME_SHARE", "1") == "0":
+        if os.environ.get("FLAME_SHARE", "1") == "0":
             return True
+        if shared_already(key, path, k):
+            try:
+                lost = dropped(key, path, url, k)
+            except (OSError, RuntimeError, subprocess.SubprocessError) as e:
+                say(f"the {k.name}s' store not read ({e}): taken as it was noted")
+                return True
+            if not lost:
+                return True
+            say(f"{lost} of the {k.name}s' rungs shared from here are no longer in the store: shared again (Stage 1002)")
+            forget_shared(key, path, k)
         say(f"the {k.name}s' solver or its data changed: their rungs shared with GitHub's builds first (Stage 505)")
         r = (run or (lambda target: subprocess.run(["make", "-s", target], cwd=root)))(f"{k.make}-fields" if solve_too else f"{k.make}-share")
         if shared_already(key, path, k):
@@ -374,10 +415,22 @@ def self_test_store():
         assert pull_said_fails_nothing(t)
         # before a runner builds: nothing where these inputs were shared; a failure said, its caller not stopped
         path, ran, said = os.path.join(t, "x", "shared"), [], []
-        done = lambda rc, key=None: (lambda target: (ran.append(target), note_shared(key, path) if key else None,
+        done = lambda rc, key=None: (lambda target: (ran.append(target), note_shared(key, path, names=[name("e"), name("f")]) if key else None,
                                                      subprocess.CompletedProcess([], rc))[-1])
-        assert share_here(say=said.append, run=done(0, "k1"), key="k1", path=path) and ran == ["flame-share"]
-        assert share_here(say=said.append, run=done(0), key="k1", path=path) and ran == ["flame-share"] and len(said) == 1
+        assert share_here(say=said.append, run=done(0, "k1"), key="k1", path=path, url=url) and ran == ["flame-share"]
+        assert share_here(say=said.append, run=done(0), key="k1", path=path, url=url) and ran == ["flame-share"] and len(said) == 1
+        # (Stage 1002) another tree's share drops them: seen, and shared again; a failure to share is not taken for shared
+        assert share(files("1234", "other"), url, most=4) and "e" not in stored()
+        assert dropped("k1", path, url) == 2
+        assert not share_here(say=said.append, run=done(2), key="k1", path=path, url=url) and "2 of the flames'" in said[1]
+        assert not shared_already("k1", path) and ran == ["flame-share"] * 2
+        again = lambda target: (share(files("ef"), url), done(0, "k1")(target))[-1]
+        assert share_here(say=said.append, run=again, key="k1", path=path, url=url) and dropped("k1", path, url) == 0
+        assert share_here(say=said.append, run=done(2), key="k1", path=path, url=url) and len(ran) == 3
+        assert dropped("noted before", path, url) == 1         # (a note with no names: shared once more)
+        assert share_here(say=said.append, run=done(2), key="k1", path=path, url=os.path.join(t, "no-such.git")) and len(ran) == 3
+        assert "not read" in said[-1]                          # (offline: its caller goes on)
+        assert STORE_REF == "refs/store/flame-rungs-2" and SHARED.endswith("flame_shared-2")  # (an old tool's ref is not read)
         assert not share_here(True, say=said.append, run=done(2), key="k2", path=path) and ran[-1] == "flame-fields"
         assert "exit 2" in said[-1] and "40 minutes" in said[-1]
     a = inputs_key()

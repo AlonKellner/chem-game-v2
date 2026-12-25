@@ -34,12 +34,15 @@
 		{ "id": "thistle_funnel", "kind": "vessel", "glassware": "thistle_funnel", "volume_ml": 25, "wall": "glass", "wall_g": 30 },
 		{ "id": "sector_cell", "kind": "vessel", "glassware": "sector_cell", "volume_ml": 0.45, "wall": "glass", "wall_g": 1.5 },
 		{ "id": "rack", "kind": "rack" },
+		{ "id": "black_card", "kind": "black_card" },
 		{ "id": "centrifuge", "kind": "centrifuge" },
 		{ "id": "ultracentrifuge", "kind": "ultracentrifuge" },
 		{ "id": "analytical_ultracentrifuge", "kind": "analytical_ultracentrifuge" },
 		{ "id": "refractometer", "kind": "refractometer" },
 		{ "id": "density_meter", "kind": "density_meter" },
+		{ "id": "water_tap", "kind": "water_tap" },
 		{ "id": "gas_syringe", "kind": "vessel", "glassware": "gas_syringe", "volume_ml": 100, "wall": "glass", "wall_g": 60, "plunger_ml": 100, "capped": true },
+		{ "id": "gas_syringe_pinhole", "kind": "vessel", "glassware": "gas_syringe", "volume_ml": 100, "wall": "glass", "wall_g": 60, "plunger_ml": 0, "pinhole": "pinhole_28", "weight_g": 1000 },
 		{ "id": "thermometer", "kind": "vessel", "glassware": "thermometer", "volume_ml": 0.6, "wall": "glass", "wall_g": 0.5 },
 		{ "id": "balloon", "kind": "balloon", "wall": "latex", "wall_g": 2, "loss": 0.5, "capacity_ml": 3000 },
 		{ "id": "stopper", "kind": "stopper", "wall": "latex", "wall_g": 8, "hold_n": 30, "loss": 0.1 },
@@ -69,7 +72,7 @@
 		{ "id": "resistor", "kind": "resistor", "ohms": 10 }
 	],
 	"jars": {
-		"solid": { "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "g": 5, "particles": 2500000 },
+		"solid": { "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "g": 5, "particles": 2500000, "own_grains": ["kaolinite"] },
 		"liquid": { "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "g": 100 },
 		"aqueous": { "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 250, "water_g": 249, "mol": 0.025, "heavy_g_mol": 10000, "heavy_g": 1},
 		"gas": { "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "mol": 0.01 }

@@ -29,6 +29,9 @@
         "tables": {
           "type": "string"
         },
+        "model": {
+          "$ref": "#/$defs/save_s_model"
+        },
         "cells": {
           "type": "array",
           "items": {
@@ -46,6 +49,9 @@
         },
         "remainders": {
           "$ref": "#/$defs/save_s_remainders"
+        },
+        "profiles": {
+          "type": "array"
         },
         "fronts": {
           "type": "array"
@@ -85,6 +91,31 @@
       "required": [
         "rated",
         "equilibria"
+      ],
+      "additionalProperties": false
+    },
+    "save_s_model": {
+      "type": "object",
+      "description": "save's model",
+      "properties": {
+        "engine": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "hash": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "engine",
+        "id",
+        "version",
+        "hash"
       ],
       "additionalProperties": false
     },
@@ -269,6 +300,17 @@
         },
         "grades": {
           "type": "array"
+        },
+        "gas_layer_at": {
+          "type": "array"
+        },
+        "gas_layer": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 3,
+          "maxItems": 3
         }
       },
       "required": [
@@ -313,6 +355,9 @@
         },
         "age": {
           "type": "string"
+        },
+        "front": {
+          "type": "array"
         },
         "frozen": {
           "type": "boolean"
@@ -359,6 +404,12 @@
           "type": "string"
         },
         "convection": {
+          "type": "string"
+        },
+        "buoyant": {
+          "type": "array"
+        },
+        "damped_share": {
           "type": "string"
         },
         "deposit": {
@@ -538,6 +589,15 @@
         "hands": {
           "type": "integer"
         },
+        "lungs": {
+          "type": "string"
+        },
+        "lungs_said": {
+          "type": "integer"
+        },
+        "room_said": {
+          "type": "integer"
+        },
         "knobs": {
           "type": "object"
         },
@@ -552,6 +612,9 @@
         },
         "sensing": {
           "type": "string"
+        },
+        "solved": {
+          "type": "boolean"
         },
         "notebook": {
           "$ref": "#/$defs/bench_s_notebook"
@@ -677,6 +740,9 @@
         },
         "ticks": {
           "type": "integer"
+        },
+        "of": {
+          "type": "string"
         }
       },
       "required": [
@@ -756,7 +822,9 @@
             "refractometer",
             "density_meter",
             "ultracentrifuge",
-            "analytical_ultracentrifuge"
+            "analytical_ultracentrifuge",
+            "black_card",
+            "water_tap"
           ]
         },
         "place": {
@@ -818,6 +886,9 @@
         "burst": {
           "type": "boolean"
         },
+        "clamped": {
+          "type": "boolean"
+        },
         "col": {
           "type": "integer"
         },
@@ -840,6 +911,12 @@
           "type": "string"
         },
         "glassware": {
+          "type": "string"
+        },
+        "pinhole": {
+          "type": "string"
+        },
+        "weight_g": {
           "type": "string"
         },
         "nominal_ml": {
@@ -1004,6 +1081,18 @@
           "type": "boolean"
         },
         "boiled_over": {
+          "type": "boolean"
+        },
+        "foam": {
+          "type": "string"
+        },
+        "foam_swell": {
+          "type": "string"
+        },
+        "foam_near": {
+          "type": "boolean"
+        },
+        "foamed_over": {
           "type": "boolean"
         },
         "stirs": {
@@ -1258,7 +1347,37 @@
           "type": "integer",
           "minimum": -1.0
         },
+        "sink": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "drain": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "sink_vapour": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "fill_to_ml": {
+          "type": "string"
+        },
+        "fill_most": {
+          "type": "string"
+        },
+        "fill_into": {
+          "type": "integer"
+        },
         "label": {
+          "type": "string"
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/vessel_s_label"
+          }
+        },
+        "second_label": {
           "type": "string"
         },
         "stopcock": {
@@ -1284,6 +1403,9 @@
         },
         "knobs": {
           "type": "object"
+        },
+        "sampled_from": {
+          "type": "string"
         }
       },
       "required": [
@@ -1536,6 +1658,26 @@
         "stop_s",
         "coast",
         "from"
+      ],
+      "additionalProperties": false
+    },
+    "vessel_s_label": {
+      "type": "object",
+      "description": "a vessel's label",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "right": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "text"
       ],
       "additionalProperties": false
     },

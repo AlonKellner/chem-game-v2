@@ -2,7 +2,7 @@
 // A vessel's wall as rings (GAME_SPEC §6, Stage 53), pure: a glassware vessel's glass cut into its floor and rings up
 // to its brim, each one's glass and areas from the vessel's shape; and how fast a wall passes heat to what it
 // touches: natural convection on a vertical wall (Churchill and Chu, as Lienhard eqs. 8.13a-b give them), into a
-// liquid (water's properties, data/solutions.json's solvent) or into air (data/walls.json: Lienhard's Table A.6).
+// liquid (water's properties, data/solutions.json's solvent) or into air (data/walls.json: Lemmon and Jacobsen's).
 #include "lab/glassware.hpp"
 
 #include <string_view>
@@ -57,7 +57,7 @@ double inside_between(const glass::Vessel &vessel, double from, double to);
 // above it)
 double nusselt(double rayleigh, double prandtl);
 
-// air at 1 atm at a temperature (Lienhard's Table A.6, linear between its rows, held beyond them)
+// air at 1 atm at a temperature (Lemmon and Jacobsen 2004's, tools/water_air.py; linear between its rows, held beyond them)
 struct Air {
 	double k = 0.0, nu = 0.0, alpha = 0.0, pr = 0.0;
 };
@@ -86,7 +86,7 @@ double into_air(double height_m, double wall_k, double fluid_k);
 // vapour's diffusion coefficient): the analogy of heat and mass transfer at low rates, Chilton and Colburn's
 // h / (g_m c_p) = Le^(2/3) (Lienhard eq. 11.73), g_m = rho h_m
 double mass_coefficient(double h, double rho_cp, double lewis);
-// the same for a vapour of diffusion coefficient `diffusion` (m^2/s) in air at a temperature (its Table A.6's)
+// the same for a vapour of diffusion coefficient `diffusion` (m^2/s) in air at a temperature (its rows')
 double mass_coefficient_in_air(double h, double kelvin, double diffusion);
 
 // (Stage 441, GAME_SPEC §11 "Deposits") a liquid's condensate on a face (data/walls.json: dew): the share of the face
@@ -148,6 +148,13 @@ double exchange_flow(double width_m, double depth_m, double rho_below, double rh
 // round vent: the net flow an orifice's (C_D 0.61) at that pressure, V_flood = C_D C_s (g drho D^5 / rho_below)^1/2;
 // what is left 1 - (V / V_flood)^2, nought at and past it
 double exchange_left(double net_m3_s, double width_m, double rho_below, double rho_above);
+// (Stage 721, GAME_SPEC §6) Through a round mouth whose plane is turned `turn` (rad) from upright (pi: upside down), m^3/s
+// each way: the larger of Epstein's through it level, the side under it the lighter (weighted by |cos turn|: upright as
+// exchange_flow, bit for bit), and the orifice's exchange over its height (the doorway's, Linden 1999: each side's fluid
+// through the half where it presses harder, at Cd's orifice speed (2 g' z)^1/2 from the neutral plane at its middle; for a
+// circle of radius a its height a sin(turn) across: Q = 2 B Cd (2 g' sin turn)^1/2 a^5/2, B = (1/2) B(3/4, 3/2) =
+// 0.47928), g' = g |rho_inside - rho_room| / rho_mean
+double exchange_flow_turned(double width_m, double depth_m, double rho_inside, double rho_room, double turn);
 
 // A powder bed's effective thermal conductivity, W/m K: Zehner and Schlünder's (1970) stagnant bed, its grains of
 // conductivity `solid` in a fluid of `fluid` (the gas, or the liquid over them), its porosity `porosity`, its shape

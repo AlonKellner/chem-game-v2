@@ -27,6 +27,9 @@ inline constexpr double STEP_SECONDS = 1.0 / 60.0;
 inline constexpr int64_t STEP_TICKS = 1'000'000;
 inline constexpr double TICKS_PER_SECOND = 6.0e7;
 inline constexpr double ticks_seconds(int64_t ticks) { return static_cast<double>(ticks) / TICKS_PER_SECOND; }
+// (Stage 909, GAME_SPEC §6) a front's age, s, so long that its profile is wider than any column: two layers exchange as
+// their middles' law has them (a field's split halves; a column's edge loaded from a save made before the stage)
+inline constexpr double SETTLED = 1e12;
 
 struct CellId {
 	int32_t index = -1;
@@ -114,6 +117,14 @@ struct SizeShare {
 };
 
 // A connection between two cells: what may pass, and how well it conducts heat.
+// (Stage 1045, GAME_SPEC §7 "Reactions on an overlap") what a rated reaction of the two dissolved species a and b has reacted
+// in a front between two layers since the front was made, mol/m^2, in the upper layer and in the lower
+struct FrontUse {
+	SpeciesId a, b;
+	double upper = 0.0, lower = 0.0;
+	bool operator==(const FrontUse &) const = default;
+};
+
 struct Edge {
 	CellId a;
 	CellId b;
@@ -162,6 +173,23 @@ struct Edge {
 	// (Stage 111, GAME_SPEC §6) Gas exchanged by buoyancy: the volume a second that crosses each way (m^3/s, at the two
 	// cells' mean temperature; a hot vessel's mouth to the room's air), in the same relaxation as the diffusion's; 0: none
 	double convection = 0.0;
+	// (Stage 721, GAME_SPEC §6; the user, 2026-12-22) where `damped_share` is under 1, the gases that cross by buoyancy
+	// at all of it (-1: no more), every other at that share alone: a wet vessel's own gases beyond the room's air cross
+	// at all of it, its air and its liquids' vapours as before (its gas held at their saturation, buoyancy would carry
+	// them off faster than they evaporate, and its warm air with them: the 2026-12-01 rule's reason, kept)
+	std::array<int32_t, 4> buoyant{ -1, -1, -1, -1 };
+	double damped_share = 1.0;
+	double convection_of(SpeciesId id) const {
+		if (!(damped_share < 1.0)) {
+			return convection;
+		}
+		for (const int32_t d : buoyant) {
+			if (d == id.index) {
+				return convection;
+			}
+		}
+		return convection * damped_share;
+	}
 	// (Stage 89, GAME_SPEC §6, Flow between vessels) What holds back what crosses it: round pieces in series from a to b
 	// (chem/conduit.hpp: a nozzle, a tube, a nozzle), its law from their geometry. With one, each end keeps its own
 	// pressure and it is no gas path (a vessel open to the room only through it is sealed from the room); with none,
@@ -179,8 +207,10 @@ struct Edge {
 	// overturns sideways (Simulation::sideways); never a gas path, never a column's edge
 	bool side = false;
 	// (Stage 112) a side edge's gradient: how long the two layers it joins have faced each other, as two liquids met at a
-	// sharp step would have, s (each species' profile across it an error function of variance 2 D age)
+	// sharp step would have, s (each species' profile across it an error function of variance 2 D age). (Stage 909) A
+	// column's edge between two layers keeps its front's the same way (SETTLED: none to speak of, the middles' law)
 	double age = 0.0;
+	std::vector<FrontUse> front = {}; // (Stage 1045) a column's edge's: what has reacted in its front, as old as its age (none: nothing)
 	// (Stage 95, GAME_SPEC §6, Tubes) A tube's own: a run between two neighbours of its row of cells, or the edge at
 	// one of its ends to a vessel's cell (`b`; `port_b` the port's height over that vessel's floor). No gas path (it
 	// carries a conduit of its bore for that: what crosses is the tube's law's, not that conduit's). -1: none.
@@ -334,6 +364,17 @@ struct CellMeta {
 	// what it entrains of the layers under it up into the top. Set by whoever
 	// pours, before each step; a rate the column reads, not state.
 	double landing = 0.0;
+	// (Stage 753, GAME_SPEC §6 Gas layers) A gas's layer, one cell with a profile by height (the user's rule of
+	// 2026-12-19: never many cells). Set by whoever holds the vessel, before each step (rates, not state): the gases
+	// that lie as a layer (`layer_species`, up to four; -1: no more), the height of its gas from its floor (its liquid's
+	// surface, or its bottom) to its highest point (`gas_height`, m; 0: none, the cell mixed), its mouth's height over
+	// that floor (`gas_mouth`, m: what its gas exchange reads its gas at) and how fast its layer is mixed into the rest
+	// (`gas_mixing`, 1/s: a warm floor's convection, a hand, a stirrer). State: of those gases, `layered` mol lie as the
+	// layer, at the end their weight takes them to (heavy: the floor; light: the top), `layer_age` s since they lay
+	// (its edge's width sqrt(pi D age)), and `layer_seen` mol of them were there as the last exchange began
+	std::array<int32_t, 4> layer_species{ -1, -1, -1, -1 };
+	double gas_height = 0.0, gas_mouth = 0.0, gas_mixing = 0.0;
+	double layered = 0.0, layer_age = 0.0, layer_seen = 0.0;
 	// (Stage 420, GAME_SPEC §6 Its field) A column's acceleration down its depth, on its top: `field` at its liquid's
 	// surface, m/s^2, and `field_gradient` its rise a metre deeper, 1/s^2 (a swing bucket's w^2 sin^2 theta). Set by
 	// whoever holds the vessel, before each step; a rate the column reads, not state. Standard gravity until set.
@@ -803,6 +844,24 @@ struct Blended {
 };
 
 // One step as the invariants see it (chem/invariants.hpp).
+// (Stage 909) a column link's front thickened by a parcel landing beside it: its age since, for FP1
+struct Thickened {
+	EdgeId edge;
+	double age = 0.0;
+};
+
+// (Stage 1041, GAME_SPEC §18 CC1) what changed a column's count of layer cells (those under its top that hold anything):
+// a pour landing, a new phase, two liquids parting, a merge (an overturn's or two alike), or, what CC1 forbids, a field's
+// or a front's split
+// (`Divided`: a vessel split by a partition, each layer sharing with the one beside it, Stage 112)
+enum class LayeredBy : uint8_t { Pour, Phase, Parting, Merge, Divided, Field, Front };
+// a column's count of layer cells, `top` its top, before and after what changed it
+struct Layered {
+	CellId top;
+	int32_t cells_before = 0, cells_after = 0;
+	LayeredBy why = LayeredBy::Pour;
+};
+
 struct StepTrace {
 	uint64_t step = 0;
 	Snapshot before;
@@ -832,6 +891,10 @@ struct StepTrace {
 	std::vector<Fell> fell; // (Stage 98) and what fell through a lighter slug, for Z1
 	std::vector<Weighed> weighed; // (Stage 426) and each column's weight, for Z1
 	std::vector<Blended> blended; // (Stage 697) and each stirred column's blending, for BL1
+	std::vector<double> ages_before; // (Stage 909) every edge's front's age as the step began, for FP1
+	std::vector<Thickened> thickened; // (Stage 909) and each front a landing thickened, for FP1
+	std::vector<Layered> layered; // (Stage 1041) and each change of a column's count of layer cells, for CC1
+	bool layers_traced = false; // (Stage 1041) set by the simulation, whose step records `layered`: CC1 holds it to them
 	int64_t ticks = 0; // (Stage 444) the world's clock as the step ends, for SD2
 	std::vector<Pumped> pumped; // (Stage 101) and what each pump moved, for U1
 	std::vector<Conducted> conducted; // (Stage 110) and each circuit as it was solved, for J1 to J4
@@ -841,6 +904,10 @@ struct StepTrace {
 	// (Stage 615) and each cell whose heat the heat solve took as a source over the step (a flame's zone, a burner's feed,
 	// a reaction far from its balance), with that heat (J): for T1, which takes its network's extremes with and without it
 	std::vector<std::pair<int32_t, double>> sourced;
+	// (Stage 692) and the heat the solve took for each wall's faces' vapour, which the Exchange moves after it (J into each
+	// cell), and where each such vapour stood (its dew point, by the cell it met, K): T1 takes each such cell's end with its
+	// heat, against its network's extremes with those
+	std::vector<std::pair<int32_t, double>> vapour_heat, dew;
 };
 
 // Why a call changed nothing.
@@ -926,6 +993,9 @@ public:
 		// (Stage 474: a save's column's field history: the field it is in, CellMeta::field_since and its held field)
 		Builder &set_held(CellId top, double now, double now_gradient, int64_t field_since, double field, double gradient, double age, int64_t ticks);
 		Builder &set_ideal(CellId cell, uint16_t ideal); // (Stage 270: the ideal limits its rates are read at, CellMeta::ideal)
+		// (Stage 753: a save's gas layer, as its world held it: its gases, its gas's height, its mouth's, its mixing, and what
+		// lay as it, its age and what was seen, CellMeta::layer_species to layer_seen)
+		Builder &set_gas_layer(CellId cell, const std::array<int32_t, 4> &species, double height, double mouth, double mixing, double layered, double age, double seen);
 		// (Stage 94) a reservoir marked gravity's (a saved world's), and a cell's floor's height, m
 		Builder &set_gravity(CellId cell);
 		Builder &set_passing(CellId cell); // (Stage 174) a cell its liquid only passes through (a saved world's)
@@ -1110,6 +1180,10 @@ public:
 	// that an edge may be added at any time: a step's trace holds the edges as
 	// they are at its end, and one added during it is among them.
 	Refusal connect(CellId a, CellId b, PhaseMask phases, EdgeId *made = nullptr, double conductance = 0.0);
+	// (Stage 780) an edge made with its conduit and its feet at once (as `set_conduit` sets them), so it is never a
+	// gas path, not for a step: a sealed vessel given a nozzle or a pinhole to the room stays sealed, at its own
+	// pressure. Refused as `connect` and as `set_conduit` (BadValue, WouldSeal); refused, it is made shut
+	Refusal connect(CellId a, CellId b, PhaseMask phases, const Conduit &conduit, uint8_t foot, EdgeId *made = nullptr, double conductance = 0.0);
 	Refusal connect_drain(CellId from, CellId to, EdgeId *made = nullptr);
 	// A column grows (GAME_SPEC §6, Stage 47): a layer cell added under `lower` (the column's bottom: its top, or its
 	// last layer), empty, joined to it by a column's edge; between steps only, never inside a step's processes (a
@@ -1123,7 +1197,8 @@ public:
 	// top) to the top and every side edge of its layers closed. Refused while any of them holds anything.
 	Refusal unsplit(CellId head);
 	Refusal set_divider(CellId layer, const CellMeta::Divider &divider); // (Stage 112) a split vessel's layer's
-	Refusal set_age(EdgeId edge, double age); // (Stage 112) a side edge's gradient's age, s, at any time (no topology); (Stage 110) a tube's run's or a port's; (Stage 900) a membrane's
+	Refusal set_age(EdgeId edge, double age, std::vector<FrontUse> front = {}); // (Stage 112) a side edge's gradient's age, s, at any time (no topology); (Stage 110) a tube's run's or a port's; (Stage 900) a membrane's; (Stage 909) a column's; (Stage 1045) and what has reacted in its front, none where none is given
+	Refusal use_front(EdgeId edge, const FrontUse &use); // (Stage 1045) so much more has reacted in its front
 	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") a column's top's mouth a membrane in another column's
 	// liquid (CellMeta::mouth): refused for one top twice, either not a vessel's column's top, either split or frozen, the
 	// other's mouth into this one, a mouth tied elsewhere already, a height outside the other's column, an area not above
@@ -1170,6 +1245,9 @@ public:
 	Refusal set_exchange(EdgeId edge, double exchange);
 	// (Stage 111) an edge's gas exchange by buoyancy, m^3/s each way (0: none); between steps
 	Refusal set_convection(EdgeId edge, double convection);
+	// (Stage 721) the gases it carries by buoyancy at all of it (Edge::buoyant: -1, no more), every other at `share`
+	// (0 to 1); between steps
+	Refusal set_damped(EdgeId edge, const std::array<int32_t, 4> &buoyant, double share);
 	// (Stage 425) a wall's face to a gas (Edge::deposit), m^3/s (0: none); between steps; refused on an edge with a
 	// phase, or one that is a column's, a side's, a tube's, a conduit's or a pump's
 	Refusal set_deposit(EdgeId edge, double deposit);
@@ -1286,6 +1364,19 @@ public:
 	Refusal set_stirrer(CellId cell, double metres);
 	// the speed what drains into a cell lands at, m/s (Stage 51): at any time (a rate, as a drain's)
 	Refusal set_landing(CellId cell, double speed);
+	// (Stage 753) a gas cell's layer: its gases (-1: no more; each a gas of the table), its gas's height and its mouth's
+	// over its floor (m, finite, at least nought; the mouth no higher than the gas) and its mixing (1/s, at least nought):
+	// at any time (rates, as a stirrer's). A height of nought mixes it (its layer gone); its gases named anew, what it
+	// holds of them is its mean, mixed (only what comes after lies), or `laid`, all of it lies (a bench as set out)
+	Refusal set_gas_layer(CellId cell, const std::array<int32_t, 4> &species, double height, double mouth, double mixing, bool laid = false);
+	// (Stage 753) its gas's share by species at `z` m over its gas's floor, by its layer (its whole cell's mean where it
+	// has none): `out` sized to the table's species, mole fractions of its gas (nought where none). False: no gas
+	bool gas_at(CellId cell, const CellState &state, double z, std::vector<double> &out) const;
+	// (Stage 753) the same as a step of `seconds` from now reads it: its layer's mean over the step at its rates, what of
+	// its gases came since the last step ended (`state` holds more of them than was seen) as coming evenly over it
+	bool gas_at_over(CellId cell, const CellState &state, double z, double seconds, std::vector<double> &out) const;
+	// (Stage 753) its layer settled as a step ends, over the step's `seconds`, its state then (Simulation's, once a step)
+	void settle_layer(CellId cell, const CellState &state, double seconds);
 	// (Stage 420) a column's field on its top: `surface` m/s^2 at its liquid's surface (above nought, finite), rising by
 	// `gradient` 1/s^2 a metre deeper (at least nought, finite): at any time (a rate, as a stirrer's)
 	Refusal set_field(CellId top, double surface, double gradient);

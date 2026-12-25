@@ -65,7 +65,7 @@
 		{
 			"part": "Unknown A",
 			"title": "Weigh A",
-			"text": "Pick up the dish with unknown A and click the balance. Right-click the balance and click \"+ g\".",
+			"text": "Pick up the dish with unknown A and click the balance. Right-click the balance and click \"+ mass\".",
 			"checks": [
 				{
 					"text": "the dish on the balance",
@@ -79,6 +79,7 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
+						"recorded_of": "dish_a",
 						"recorded_count": 1
 					}
 				}
@@ -140,6 +141,7 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
+						"recorded_of": "dish_a",
 						"recorded_count": 2
 					}
 				},
@@ -211,7 +213,7 @@
 		{
 			"part": "Unknown B",
 			"title": "Weigh B",
-			"text": "Pick up the dish with unknown B and click the balance. Right-click the balance and click \"+ g\".",
+			"text": "Pick up the dish with unknown B and click the balance. Right-click the balance and click \"+ mass\".",
 			"checks": [
 				{
 					"text": "the dish on the balance",
@@ -225,7 +227,8 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
-						"recorded_count": 3
+						"recorded_of": "dish_b",
+						"recorded_count": 1
 					}
 				}
 			],
@@ -286,7 +289,8 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
-						"recorded_count": 4
+						"recorded_of": "dish_b",
+						"recorded_count": 2
 					}
 				},
 				{
@@ -445,6 +449,13 @@
 			"text": "Watch A: a metal more reactive than iron puts the iron out of its solution as grey metal on itself. Iron would change nothing here. Right-click the beaker and click \"stir\", then click \"10x\" at the top: the iron comes slowly on one lump.",
 			"why": "A displaces iron, so it is more reactive than iron: iron could not put itself out of its own solution.",
 			"checks": [
+				{
+					"text": "the beaker stirred",
+					"when": {
+						"item": "iron_sulfate",
+						"stirred": true
+					}
+				},
 				{
 					"text": "iron formed in the beaker",
 					"wait": true,

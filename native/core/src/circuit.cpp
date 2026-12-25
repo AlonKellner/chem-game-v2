@@ -3,6 +3,7 @@
 // branch passing more current at more voltage); then its half-reactions, its ions' migration by their transport
 // numbers and its energy are applied at once through the third primitive (World::conduct), in whole quanta.
 #include "chem/circuit.hpp"
+#include "chem/error.hpp"
 #include "chem/math.hpp"
 #include "chem/sim.hpp"
 #include "chem/thermo.hpp"
@@ -33,20 +34,7 @@ constexpr int NEWTON_ROUNDS = 100;
 // (Stage 151) the Newton step's floor of conductance on each node, S: its direction only (the residual is the law's)
 constexpr double NEWTON_FLOOR = 1e-9;
 
-struct Branch {
-	enum class Kind : uint8_t { Resistor, Interface, Supply, Diode };
-	Kind kind = Kind::Resistor;
-	size_t p = 0, q = 0; // current from p to q
-	double ohms = 0.0, emf = 0.0; // a resistor: (V_p - V_q - emf) / ohms
-	double volts = 0.0, amps = 0.0; // a supply, p its positive: -amps tanh((volts - (V_p - V_q)) / (ohms amps))
-	double saturation = 0.0, thermal_v = 0.0; // (Stage 140) a diode's junction, p its anode: saturation (e^((V_p - V_q) / thermal_v) - 1)
-	// an interface, p its metal's node, q its surface's: its anodic current at eta = V_p - V_q - e_eq
-	double e_eq = 0.0, i0 = 0.0, area = 0.0, alpha_c = 0.5, alpha_a = 0.5, limit_c = NO_LIMIT, limit_a = NO_LIMIT, kelvin = 298.15;
-	size_t interface = 0; // Conducted::interfaces' index
-	size_t segment = 0; // a liquid segment's: Conducted::segments' index + 1 (0: a lead or a meter, or an access)
-	bool load = false; // a lead's or a meter's: its heat goes to the room
-	size_t liquid_a = 0, liquid_b = 0; // a segment's or an access's cells (nodes' cells), for its heat
-};
+using Branch = CircuitBranch; // (Stage 1283: the header's, for solve_circuit)
 
 void interface_law(const Branch &b, double eta, double &i, double &slope) {
 	i = interface_current(b.i0, b.alpha_c, b.alpha_a, b.limit_c, b.limit_a, b.kelvin, eta, &slope);
@@ -145,6 +133,153 @@ struct UnionFind {
 };
 
 } // namespace
+
+// (Stage 1283) the nodal solve (GAME_SPEC §9), Simulation::conduct's, apart: Newton's on the node potentials from a first
+// guess, its line search on the network's co-content (a convex function, the residual its gradient)
+bool solve_circuit(const std::vector<CircuitBranch> &branches, size_t nodes, std::vector<double> &v) {
+	UnionFind parts(nodes);
+	for (const Branch &b : branches) {
+		parts.join(b.p, b.q);
+	}
+	v.assign(nodes, 0.0);
+	std::vector<size_t> index(nodes, SIZE_MAX); // a free node's unknown
+	size_t unknowns = 0;
+	for (size_t n = 0; n < nodes; ++n) {
+		if (parts.root(n) != n) {
+			index[n] = unknowns++;
+		}
+	}
+	// a first guess: each surface at its layer's, each metal at its first interface's equilibrium over its layer
+	for (const Branch &b : branches) {
+		if (b.kind == Branch::Kind::Interface && v[b.p] == 0.0) {
+			v[b.p] = b.e_eq;
+		}
+	}
+	const auto residual = [&](const std::vector<double> &at, std::vector<double> &out) {
+		out.assign(unknowns, 0.0);
+		double norm = 0.0;
+		for (const Branch &b : branches) {
+			double s = 0.0;
+			const double i = branch_current(b, at, s);
+			if (index[b.p] != SIZE_MAX) {
+				out[index[b.p]] += i;
+			}
+			if (index[b.q] != SIZE_MAX) {
+				out[index[b.q]] -= i;
+			}
+		}
+		for (const double r : out) {
+			norm += r * r;
+		}
+		return norm;
+	};
+	bool solved = unknowns == 0;
+	if (unknowns > 0 && unknowns <= 256) {
+		std::vector<double> f, jac, step;
+		residual(v, f);
+		double hold = 4.0 * GAS_CONSTANT * T0 / FARADAY; // the most a step moves an interface or a diode, V (below)
+		for (int round = 0; round < NEWTON_ROUNDS && !solved; ++round) {
+			double worst = 0.0, largest = 0.0;
+			for (const double r : f) {
+				worst = std::max(worst, std::abs(r));
+			}
+			for (const Branch &b : branches) { // (Stage 155) the tolerance by the currents: rounding's floor at 0.3 A
+				double slope = 0.0;
+				largest = std::max(largest, std::abs(branch_current(b, v, slope)));
+			}
+			if (worst < std::max(CURRENT_TOLERANCE, CURRENT_SHARE * largest)) {
+				solved = true;
+				break;
+			}
+			jac.assign(unknowns * unknowns, 0.0);
+			for (const Branch &b : branches) {
+				double s = 0.0;
+				branch_current(b, v, s);
+				const size_t ip = index[b.p], iq = index[b.q];
+				if (ip != SIZE_MAX) {
+					jac[ip * unknowns + ip] += s;
+					if (iq != SIZE_MAX) {
+						jac[ip * unknowns + iq] -= s;
+					}
+				}
+				if (iq != SIZE_MAX) {
+					jac[iq * unknowns + iq] += s;
+					if (ip != SIZE_MAX) {
+						jac[iq * unknowns + ip] -= s;
+					}
+				}
+			}
+			// (Stage 151) a node no branch gives a slope at (every couple at it blocked that way, a supply at its current's
+			// limit) has a singular row: a little conductance on the diagonal sets its step; the residual is the law's own
+			for (size_t u = 0; u < unknowns; ++u) {
+				jac[u * unknowns + u] += NEWTON_FLOOR;
+			}
+			step = f;
+			if (!solve_dense(jac, step, unknowns)) {
+				break;
+			}
+			// (Stage 1283) at most 4 R T / F across an interface or a diode a round (what their exponentials read), then
+			// halved while it passes the co-content's least along it: every branch's current rises with its voltage, so the
+			// co-content is convex, the residual f its gradient, and a step d that keeps f(next) . d >= 0 lowers it. (A node's
+			// potential held to 4 R T / F, and the residual's squares judging, stalled where a metal and its terminal were tied
+			// to the rest only by interfaces at their limits: a Newton step of some 1e8 V on them scaled the whole step to
+			// nothing, its squares' falls at rounding's floor: the supply lab's split, Stage 1179's step 23; and the potentials
+			// a few volts from the first guess took a round a tenth of a volt)
+			// (Stage 1303) The hold is a first caution, not the law: it doubles after each round it held whole, and halves with
+			// the step (never under its first). A supply asked for more than its electrodes pass goes to its voltage, tens of
+			// volts of it over one interface at its limit: at a tenth of a volt a round, 30 V was not reached in a hundred
+			const auto moved = [&](size_t n) { return index[n] != SIZE_MAX ? step[index[n]] : 0.0; };
+			double most = 0.0;
+			for (const Branch &b : branches) {
+				if (b.kind == Branch::Kind::Interface || b.kind == Branch::Kind::Diode) {
+					most = std::max(most, std::abs(moved(b.p) - moved(b.q)));
+				}
+			}
+			const bool held = most > hold;
+			double scale = held ? hold / most : 1.0, took_of = 1.0;
+			std::vector<double> next(v), g;
+			bool took = false;
+			for (int half = 0; half < 40 && !took; ++half) {
+				for (size_t n = 0; n < nodes; ++n) {
+					next[n] = index[n] != SIZE_MAX ? v[n] - scale * step[index[n]] : v[n];
+				}
+				residual(next, g);
+				double along = 0.0;
+				for (size_t u = 0; u < unknowns; ++u) {
+					along += g[u] * step[u];
+				}
+				if (along >= 0.0) {
+					v = next;
+					f = g;
+					took = true;
+				} else {
+					took_of *= 0.5;
+				}
+				scale *= 0.5;
+			}
+			hold = took_of < 1.0 ? std::max(4.0 * GAS_CONSTANT * T0 / FARADAY, hold * took_of) : held ? 2.0 * hold : hold;
+			if (!took) {
+				break; // (no step lowers it: rounding's floor; the stalled solve's rule below judges it)
+			}
+		}
+	}
+	if (!solved && unknowns > 0) {
+		// (Stage 155) a solve that stalls (a network of a hundred nodes, its line search at rounding's floor) is taken
+		// where its every node passes on its currents within a hundred-millionth of the largest
+		std::vector<double> g;
+		residual(v, g);
+		double worst = 0.0, largest = 0.0;
+		for (const double r : g) {
+			worst = std::max(worst, std::abs(r));
+		}
+		for (const Branch &b : branches) {
+			double slope = 0.0;
+			largest = std::max(largest, std::abs(branch_current(b, v, slope)));
+		}
+		solved = worst < CURRENT_STALLED * largest;
+	}
+	return solved;
+}
 
 // an electron on the hydrogen scale (GAME_SPEC §9): half a hydrogen molecule less a hydrogen ion, each at its
 // standard state and `kelvin`, its Gibbs energy (J/mol; `enthalpy` its enthalpy); nought in a table without them
@@ -612,124 +747,11 @@ void Simulation::conduct() {
 		branches.push_back(b);
 	}
 	// ---- the solve: one node of each connected part held at nought
-	UnionFind parts(nodes);
-	for (const Branch &b : branches) {
-		parts.join(b.p, b.q);
-	}
-	std::vector<double> v(nodes, 0.0);
-	std::vector<size_t> index(nodes, SIZE_MAX); // a free node's unknown
-	size_t unknowns = 0;
-	for (size_t n = 0; n < nodes; ++n) {
-		if (parts.root(n) != n) {
-			index[n] = unknowns++;
-		}
-	}
-	// a first guess: each surface at its layer's, each metal at its first interface's equilibrium over its layer
-	for (const Branch &b : branches) {
-		if (b.kind == Branch::Kind::Interface && v[b.p] == 0.0) {
-			v[b.p] = b.e_eq;
-		}
-	}
-	const auto residual = [&](const std::vector<double> &at, std::vector<double> &out) {
-		out.assign(unknowns, 0.0);
-		double norm = 0.0;
-		for (const Branch &b : branches) {
-			double s = 0.0;
-			const double i = branch_current(b, at, s);
-			if (index[b.p] != SIZE_MAX) {
-				out[index[b.p]] += i;
-			}
-			if (index[b.q] != SIZE_MAX) {
-				out[index[b.q]] -= i;
-			}
-		}
-		for (const double r : out) {
-			norm += r * r;
-		}
-		return norm;
-	};
-	bool solved = unknowns == 0;
-	if (unknowns > 0 && unknowns <= 256) {
-		std::vector<double> f, jac, step;
-		double norm = residual(v, f);
-		for (int round = 0; round < NEWTON_ROUNDS && !solved; ++round) {
-			double worst = 0.0, largest = 0.0;
-			for (const double r : f) {
-				worst = std::max(worst, std::abs(r));
-			}
-			for (const Branch &b : branches) { // (Stage 155) the tolerance by the currents: rounding's floor at 0.3 A
-				double slope = 0.0;
-				largest = std::max(largest, std::abs(branch_current(b, v, slope)));
-			}
-			if (worst < std::max(CURRENT_TOLERANCE, CURRENT_SHARE * largest)) {
-				solved = true;
-				break;
-			}
-			jac.assign(unknowns * unknowns, 0.0);
-			for (const Branch &b : branches) {
-				double s = 0.0;
-				branch_current(b, v, s);
-				const size_t ip = index[b.p], iq = index[b.q];
-				if (ip != SIZE_MAX) {
-					jac[ip * unknowns + ip] += s;
-					if (iq != SIZE_MAX) {
-						jac[ip * unknowns + iq] -= s;
-					}
-				}
-				if (iq != SIZE_MAX) {
-					jac[iq * unknowns + iq] += s;
-					if (ip != SIZE_MAX) {
-						jac[iq * unknowns + ip] -= s;
-					}
-				}
-			}
-			// (Stage 151) a node no branch gives a slope at (every couple at it blocked that way, a supply at its current's
-			// limit) has a singular row: a little conductance on the diagonal sets its step; the residual is the law's own
-			for (size_t u = 0; u < unknowns; ++u) {
-				jac[u * unknowns + u] += NEWTON_FLOOR;
-			}
-			step = f;
-			if (!solve_dense(jac, step, unknowns)) {
-				break;
-			}
-			// at most 4 R T / F a node a round, then halved while the residual does not fall
-			double most = 0.0;
-			for (const double d : step) {
-				most = std::max(most, std::abs(d));
-			}
-			const double limit = 4.0 * GAS_CONSTANT * T0 / FARADAY;
-			double scale = most > limit ? limit / most : 1.0;
-			std::vector<double> next(v), g;
-			for (int half = 0; half < 40; ++half) {
-				for (size_t n = 0; n < nodes; ++n) {
-					next[n] = index[n] != SIZE_MAX ? v[n] - scale * step[index[n]] : v[n];
-				}
-				const double tried = residual(next, g);
-				if (tried < norm || half == 39) {
-					v = next;
-					f = g;
-					norm = tried;
-					break;
-				}
-				scale *= 0.5;
-			}
-		}
-	}
-	if (!solved && unknowns > 0) {
-		// (Stage 155) a solve that stalls (a network of a hundred nodes, its line search at rounding's floor) is taken
-		// where its every node passes on its currents within a hundred-millionth of the largest
-		std::vector<double> g;
-		residual(v, g);
-		double worst = 0.0, largest = 0.0;
-		for (const double r : g) {
-			worst = std::max(worst, std::abs(r));
-		}
-		for (const Branch &b : branches) {
-			double slope = 0.0;
-			largest = std::max(largest, std::abs(branch_current(b, v, slope)));
-		}
-		solved = worst < CURRENT_STALLED * largest;
-	}
+	std::vector<double> v;
+	const bool solved = solve_circuit(branches, nodes, v);
+	// (Stage 1283) a circuit not solved is seen, not passed over: no current this step, an invariant's failure (debug
+	// builds stop; release reports and goes on)
+	CHEM_ASSERT(solved, "a circuit's nodal solve did not balance its nodes: no current this step (GAME_SPEC §9)");
 	if (!solved) {
 		conducted_.push_back(std::move(record)); // (no current this step: J3 finds what it can of it)
 		return;
@@ -1167,6 +1189,11 @@ void Simulation::conduct() {
 	}
 	for (const Leg &leg : legs) { // (Stage 161: the guide's: a rate read these cells)
 		for (const CellId end : { leg.a, leg.b }) {
+			// (Stage 1016) and what each implies is derived again, as after transfer() and transform(): the heat solve
+			// that follows began at the temperatures from before the current's heat (T1, T-CORE-18)
+			if (end.index >= 0 && static_cast<size_t>(end.index) < thermal_valid_.size()) {
+				thermal_valid_[static_cast<size_t>(end.index)] = 0;
+			}
 			if (end.index >= 0 && static_cast<size_t>(end.index) < guide_conducted_.size() && leg.kind != Leg::Kind::Energy) {
 				guide_conducted_[static_cast<size_t>(end.index)] = 1;
 			}

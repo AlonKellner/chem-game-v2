@@ -1,0 +1,477 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 38 (Stage 1290; PUZZLE_WALKTHROUGHS.md, iteration 3): acid, water or base. Six clear cups, two of 1 M hydrochloric acid, two of water, two of 2 M caustic soda; crumbs of chalk, a jar of 1 M acid, twelve test tubes: chalk finds the acid; 2 mL of a still cup and 2 mL of the jar's acid find the base, where a crumb then lies whole (R13, a22: pH 9.7).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"limits": {
+		"secret": true
+	},
+	"items": [
+		{
+			"id": "c1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				1,
+				23
+			],
+			"label": "cup",
+			"contents": {
+				"water": {
+					"g": 25
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.05
+				}
+			}
+		},
+		{
+			"id": "c2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				4,
+				23
+			],
+			"label": "cup",
+			"contents": {
+				"water": {
+					"g": 20
+				}
+			}
+		},
+		{
+			"id": "c3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				7,
+				23
+			],
+			"label": "cup",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.03
+				}
+			}
+		},
+		{
+			"id": "c4",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				10,
+				23
+			],
+			"label": "cup",
+			"contents": {
+				"water": {
+					"g": 22
+				}
+			}
+		},
+		{
+			"id": "c5",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				13,
+				23
+			],
+			"label": "cup",
+			"contents": {
+				"water": {
+					"g": 28
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.056
+				}
+			}
+		},
+		{
+			"id": "c6",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				16,
+				23
+			],
+			"label": "cup",
+			"contents": {
+				"water": {
+					"g": 24
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.024
+				}
+			}
+		},
+		{
+			"id": "t1",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				20,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t2",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				21,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t3",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				22,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t4",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				23,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t5",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				24,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t6",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				25,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t7",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				26,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t8",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				27,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t9",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				28,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t10",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				29,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t11",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				30,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t12",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				31,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "chalk",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				33,
+				23
+			],
+			"label": "crumbs of chalk",
+			"contents": {
+				"calcium_carbonate": {
+					"g": 1,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "jar",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				36,
+				22
+			],
+			"label": "acid",
+			"contents": {
+				"water": {
+					"g": 100
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.1
+				}
+			}
+		},
+		{
+			"id": "jug_acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				40,
+				22
+			],
+			"label": "acid"
+		},
+		{
+			"id": "jug_water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				44,
+				22
+			],
+			"label": "water"
+		},
+		{
+			"id": "jug_base",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				48,
+				22
+			],
+			"label": "caustic soda"
+		}
+	],
+	"goals": [
+		{
+			"id": "acid",
+			"name": "the acid, and nothing else",
+			"slot": 1,
+			"item": "jug_acid",
+			"terms": [
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.048
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				},
+				{
+					"quantity": {
+						"what": "calcium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				}
+			]
+		},
+		{
+			"id": "water",
+			"name": "the water, and nothing else",
+			"slot": 2,
+			"item": "jug_water",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 32
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				},
+				{
+					"quantity": {
+						"what": "calcium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				}
+			]
+		},
+		{
+			"id": "base",
+			"name": "the caustic soda, and nothing else",
+			"slot": 3,
+			"item": "jug_base",
+			"terms": [
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.085
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				},
+				{
+					"quantity": {
+						"what": "calcium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				}
+			]
+		}
+	]
+}

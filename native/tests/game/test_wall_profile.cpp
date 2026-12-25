@@ -174,6 +174,37 @@ TEST_CASE("wall profile: WP1 holds a wall's profile to its cells, continuous at 
 	CHECK(lab::walls::check_WP1(at, leaking, mean, split, l, 330.0, 318.0).find("WP1: the brim passes") == 0);
 }
 
+TEST_CASE("wall profile: a split a rounding away from where a stretch of wall ends is that end, with no sliver of wall cut between them (Stage 992)") {
+	// a syringe's wall as a random play met it: wet to 5.9641 cm, its air over it; the stretches' lengths add up to
+	// 4e-14 m short of the split, or past it
+	const double wet = 0.059641, dry = 0.089859, along = 2.9e-4;
+	const auto stretch = [&](double length, double exchange, double far) {
+		Segment s;
+		s.length = length;
+		s.along = along;
+		s.heat = 300.0;
+		s.outside = exchange;
+		s.outside_k = far;
+		return s;
+	};
+	const std::vector<Segment> wall{ stretch(wet, 1.35, 318.1), stretch(dry, 0.87, 293.15) };
+	const Profile exact(wall, 293.95, wet, 293.95, 293.95);
+	const double g = exact.admittance_w_k(1);
+	CHECK(g > 0.02);
+	CHECK(g < 0.05); // (along (m wet + m dry), some 0.036 W/K)
+	for (const double off : { 4e-14, -4e-14, 9e-13, -9e-13 }) {
+		CAPTURE(off);
+		const Profile p(wall, 293.95, wet + off, 293.95, 293.95);
+		CHECK(p.split() == exact.split());
+		CHECK(p.admittance_w_k(1) == g); // (a sliver's, its along over its length: 7e9 W/K)
+		CHECK(p.heat(0.05) == exact.heat(0.05));
+		CHECK(lab::walls::check_WP1(p, 293.95, 293.95).empty());
+	}
+	// a split that is not at an end is cut where it is
+	const Profile apart(wall, 293.95, wet + 1e-6, 293.95, 293.95);
+	CHECK(apart.split() == wet + 1e-6);
+}
+
 TEST_CASE("wall profile: WP3, a crucible's wall warmed fast from its foot lies between what it touches and holds, where its cells' own sources alone took its rim below the room, and WP3 fires on that (Stage 591)") {
 	// 2.85 cm of porcelain over a burner: its floor at 447 C, its wet wall (1.9 mm, by a bed) at 410 C, its dry wall
 	// at 79 C (its gas inside at 270 C, h 10; the room outside at 20 C, h 10): the dry wall's one source, which brings

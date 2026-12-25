@@ -82,6 +82,31 @@ rate move a state that is always at equilibrium for its fast reactions. The rede
 - **GAME_SPEC's principles:** conservation as an equality of whole numbers through the three primitives; one table
   of truth; every process reversible in form; every number with its source and its licence (T-LIC-1); layers and
   rings as full cells; the engine a host.
+- **Cells and profiles: one model, everywhere** (the user, 2026-12-23; Stage 1048; GAME_SPEC §6 "Cells and profiles"
+  in the user's words). Its governing principle, the user's: "I do believe that layers, cells and profiles should be
+  minimal and have minimal representations. I just don't want to overcomplicate any of them while being nonrealistic."
+  The fewest cells, parameters and the simplest connection that stay realistic; one is added only where a measurement
+  shows the simpler form misses a limit written first. A cell is its bounds, its whole numbers, and a few-parameter
+  internal profile of a known shape; a link carries the gradient between two cells; transport, readings and reactions
+  are computed on the shape (closed form, or quadrature whose points hold no state). No stored fine grid (cells under
+  another name), no path special to a field or a device. A cell splits only where its shape cannot hold its state, by a
+  measured test: a new phase, a packing at a sourced fraction, a parting by miscibility, or the shape's fit residual
+  past a bound written first. It merges where one shape fits both, and never splits by steepness alone. Each kernel
+  design names its profile family, its number of parameters, and its split and merge tests with their bounds.
+  The stored grids still to fold into it (2026-12-23; each its owner):
+  - Stage 444's and 508's field split (cells by a field) and Stage 546's 512-part Lamm grid (`lamm::PARTS`, saved): Sep,
+    Stage 1041.
+  - Stage 591's 32 wall knots for dew and deposit (`walls::KNOTS`: `Item::lying`, `FaceKnots`, saved): Wall, Stage 1049.
+  - Stage 1045's link grid: withdrawn before it was built (Chem: one number per reaction on the link).
+  - Stage 265's rivulet way, 32 cells of liquid on a wall (`rivulet::WAY_CELLS`, `Way::m3`, likely not saved): Wall, Stage 1049 (with the knots: one front position and one film thickness).
+  - Stage 473's sediment strata (`Item::strata`, at most `STRATA_MOST`, 4): measured in Stage 1286, and they ARE the one
+    model: each stratum is a few-parameter shape (its solids, volume, apex, slope, packing, grains). A new one splits off
+    only where a deposit arrives that its neighbour cannot hold: other solids, other grains (Stage 500's
+    `grains_apart`), another arrival (a point or rain), or another slope. Like neighbours merge (`alike`), and past the cap
+    the two thinnest join. No fold is needed; the test "the same solid tipped twice onto the same point is one stratum"
+    holds it.
+  - GAME_SPEC §6 "Grown as it needs" (Stage 47): layers grown where a steep step wants one, a split by steepness: Sep,
+    Stage 909 (its step-splitting removed); the bullet marked superseded once 909 lands.
 - **The same bits on arm64, x86-64 and wasm, on one thread and on several.** The build has forbidden fused
   multiply-adds since Stage 0 (`native/cmake/fp.cmake`). Another player's journal replayed on any machine (T-COM-3;
   the server of T-EXP-7 dropped in Stage 231) and a shadow lab "on one thread and on

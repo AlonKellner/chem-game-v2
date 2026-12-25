@@ -18,17 +18,58 @@
           "description": "a note for the file's reader, read by nothing",
           "type": "string"
         },
+        "sections": {
+          "description": "(Stage 1174) the puzzles' sections, in the journey's order",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/section_of_the_puzzles"
+          }
+        },
         "experiments": {
           "description": "the experiments, in the list's order",
           "type": "array",
           "items": {
             "$ref": "#/$defs/experiment"
           }
+        },
+        "models": {
+          "description": "(Stage 1207) the models installed beside the official, each its chem-model/1 manifest's path",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
         "format",
         "experiments"
+      ],
+      "additionalProperties": false
+    },
+    "section_of_the_puzzles": {
+      "type": "object",
+      "description": "a section of the puzzles",
+      "properties": {
+        "id": {
+          "description": "its name",
+          "type": "string"
+        },
+        "title": {
+          "description": "its title: its lesson",
+          "type": "string"
+        },
+        "summary": {
+          "description": "the short summary at its end",
+          "type": "string"
+        },
+        "explain": {
+          "description": "the longer explanation, if wanted",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title"
       ],
       "additionalProperties": false
     },
@@ -95,6 +136,35 @@
         "from": {
           "description": "(Stage 236) a copy's: the level it was made from",
           "$ref": "#/$defs/level"
+        },
+        "kind": {
+          "description": "(Stage 1174) a puzzle's kind: introduction, riddle, test, show-off",
+          "type": "string",
+          "enum": [
+            "I",
+            "R",
+            "T",
+            "S"
+          ]
+        },
+        "section": {
+          "description": "(Stage 1174) a puzzle's section, by its id",
+          "type": "string"
+        },
+        "hints": {
+          "description": "(Stage 1174) a puzzle's hints, asked for one at a time (session Puzzle's help layer)",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "explain": {
+          "description": "(Stage 1174) a puzzle's optional walk-through of its solution",
+          "type": "string"
+        },
+        "number": {
+          "description": "(Stage 1365) a puzzle's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md, shown before its title",
+          "type": "integer"
         }
       },
       "required": [
@@ -188,6 +258,10 @@
         "shadow": {
           "description": "(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run",
           "$ref": "#/$defs/shadow"
+        },
+        "model": {
+          "description": "(Stage 1225, §4.1) the model it was made with, as the editor writes it (none: the official model, any version); on another it is warned of, and opens",
+          "$ref": "#/$defs/model"
         }
       },
       "required": [
@@ -219,7 +293,7 @@
           "description": "(Stage 65) its carbon dioxide, a share of its air by moles (0: none) [ppm]",
           "type": "number",
           "minimum": 0.0,
-          "maximum": 100000.0
+          "maximum": 500000.0
         },
         "humidity_pct": {
           "description": "(Stage 256) its air's water vapour, % of water's saturation at its temperature (45 unless given; 0: dry) [%]",
@@ -266,6 +340,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -273,6 +351,17 @@
             "label": {
               "description": "(Stage 50) what it is called on its glass",
               "type": "string"
+            },
+            "labels": {
+              "description": "(Stage 1245) a vessel's typed labels, in order, each shown in the HUD",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/vessel_s_label"
+              }
+            },
+            "clamped": {
+              "description": "(Stage 1199) clamped to the bench: never lifted or moved; poured from, poured into, heated and stirred where it stands",
+              "type": "boolean"
             },
             "wall": {
               "description": "its wall's species (one with a wall in data/species.json)",
@@ -340,6 +429,18 @@
               "description": "(Stage 79) a syringe's nozzle capped; (Stage 101) a bell jar's stopcock shut",
               "type": "boolean"
             },
+            "pinhole": {
+              "description": "(Stage 780) a gas syringe's pinhole plate on its nozzle (data/glassware.json: pinholes)",
+              "type": "string"
+            },
+            "weight_g": {
+              "description": "(Stage 780) a weight on a gas syringe's plunger, pressing it in [g]",
+              "type": "number"
+            },
+            "fill": {
+              "description": "(Stage 780) the gas that fills what its contents leave, its species by their mole fractions, where the room's air would (a syringe filled from a cylinder)",
+              "$ref": "#/$defs/fill"
+            },
             "membrane": {
               "description": "(Stage 900) a membrane tied over its mouth, by its name (data/walls.json's membranes): stood in another's liquid, its mouth there",
               "type": "string"
@@ -383,6 +484,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -390,6 +495,17 @@
             "label": {
               "description": "(Stage 50) what it is called on its glass",
               "type": "string"
+            },
+            "labels": {
+              "description": "(Stage 1245) a vessel's typed labels, in order, each shown in the HUD",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/vessel_s_label"
+              }
+            },
+            "clamped": {
+              "description": "(Stage 1199) clamped to the bench: never lifted or moved; poured from, poured into, heated and stirred where it stands",
+              "type": "boolean"
             },
             "wall": {
               "description": "its wall's species (one with a wall in data/species.json)",
@@ -479,6 +595,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -486,6 +606,17 @@
             "label": {
               "description": "(Stage 50) what it is called on its glass",
               "type": "string"
+            },
+            "labels": {
+              "description": "(Stage 1245) a vessel's typed labels, in order, each shown in the HUD",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/vessel_s_label"
+              }
+            },
+            "clamped": {
+              "description": "(Stage 1199) clamped to the bench: never lifted or moved; poured from, poured into, heated and stirred where it stands",
+              "type": "boolean"
             },
             "wall": {
               "description": "its wall's species (one with a wall in data/species.json)",
@@ -587,6 +718,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -659,6 +794,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -719,6 +858,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -771,6 +914,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -820,6 +967,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -860,6 +1011,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -899,6 +1054,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
             },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
@@ -944,6 +1103,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -987,6 +1150,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
             },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
@@ -1033,6 +1200,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -1072,6 +1243,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
             },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
@@ -1121,6 +1296,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -1160,6 +1339,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
             },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
@@ -1205,6 +1388,54 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "a black card on a foot",
+          "properties": {
+            "kind": {
+              "const": "black_card"
+            },
+            "id": {
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
+              "type": "string"
+            },
+            "at": {
+              "description": "the square [column, row] it stands on; none: a supply (Stage 61)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "description": "its footprint [columns, rows] (chem-bench/2)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -1244,6 +1475,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
             },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
@@ -1285,6 +1520,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -1325,6 +1564,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -1364,6 +1607,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
             },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
@@ -1409,6 +1656,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
@@ -1431,6 +1682,50 @@
             "id"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "a water tap on its main",
+          "properties": {
+            "kind": {
+              "const": "water_tap"
+            },
+            "id": {
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
+              "type": "string"
+            },
+            "at": {
+              "description": "the square [column, row] it stands on; none: a supply (Stage 61)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "description": "its footprint [columns, rows] (chem-bench/2)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -1441,6 +1736,34 @@
       "additionalProperties": {
         "type": "boolean"
       }
+    },
+    "vessel_s_label": {
+      "type": "object",
+      "description": "a vessel's label",
+      "properties": {
+        "type": {
+          "description": "its type",
+          "type": "string",
+          "enum": [
+            "given",
+            "mystery",
+            "marker"
+          ]
+        },
+        "text": {
+          "description": "its text, 1 to 40 characters",
+          "type": "string"
+        },
+        "right": {
+          "description": "a mystery's: whether its guess is right",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "text"
+      ],
+      "additionalProperties": false
     },
     "contents": {
       "type": "object",
@@ -1571,6 +1894,14 @@
       ],
       "additionalProperties": false
     },
+    "fill": {
+      "type": "object",
+      "description": "a gas's species by their mole fractions (any scale)",
+      "properties": {},
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
     "goal": {
       "type": "object",
       "description": "a goal",
@@ -1595,6 +1926,14 @@
           "items": {
             "$ref": "#/$defs/goal_s_term"
           }
+        },
+        "item": {
+          "description": "(Stage 1169) a vessel of the bench judged where it stands (a jug); its slot shows the goal and takes no hand-in",
+          "type": "string"
+        },
+        "for_s": {
+          "description": "(Stage 1169) met once its terms have held this long without a break, on the lab's clock [s]",
+          "type": "number"
         }
       },
       "required": [
@@ -2424,6 +2763,10 @@
               "description": "the rack (one of a rack and a centrifuge)",
               "type": "string"
             },
+            "black_card": {
+              "description": "(Stage 945) or the black card: a tube stood before it, as in a rack",
+              "type": "string"
+            },
             "centrifuge": {
               "description": "(Stage 468) or the centrifuge, its lid open: a centrifuge tube held in its rotor",
               "type": "string"
@@ -2460,6 +2803,10 @@
             },
             "rack": {
               "description": "the rack (one of a rack and a centrifuge)",
+              "type": "string"
+            },
+            "black_card": {
+              "description": "(Stage 945) or the black card",
               "type": "string"
             },
             "centrifuge": {
@@ -3206,7 +3553,7 @@
               "const": "fill"
             },
             "item": {
-              "description": "(Stage 52) a vessel with a mark",
+              "description": "(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`)",
               "type": "string"
             },
             "from": {
@@ -3216,12 +3563,22 @@
             "at_mm": {
               "description": "(Stage 474) where its tip stands, over the vessel's inside floor: drawn from there by height [mm]",
               "type": "number"
+            },
+            "tap": {
+              "description": "(Stage 1378) a water tap: the vessel under its spout filled from it to `to_ml`, the tap shut as it is reached",
+              "type": "string"
+            },
+            "to_ml": {
+              "description": "(Stage 1378) the volume the vessel under the tap is filled to [mL]",
+              "type": "number"
+            },
+            "rate": {
+              "description": "(Stage 1378) how far the tap opens at most, a share of full (1, 100 mL a second)",
+              "type": "number"
             }
           },
           "required": [
-            "do",
-            "item",
-            "from"
+            "do"
           ],
           "additionalProperties": false
         },
@@ -3730,6 +4087,29 @@
             "do",
             "label",
             "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "relabel",
+          "properties": {
+            "do": {
+              "const": "relabel"
+            },
+            "item": {
+              "description": "(Stage 1170) a vessel",
+              "type": "string"
+            },
+            "text": {
+              "description": "the player's own label, at most 24 characters; empty clears it",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "text"
           ],
           "additionalProperties": false
         },
@@ -4255,6 +4635,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "secret": {
+          "description": "(Stage 1170) true: a vessel tells its label and what an eye sees, not what it holds, until the goals are met; no debug panel meanwhile",
+          "type": "boolean"
         }
       },
       "additionalProperties": false
@@ -4330,6 +4714,29 @@
           ]
         }
       },
+      "additionalProperties": false
+    },
+    "model": {
+      "type": "object",
+      "description": "(Stage 1225) a model by its id, version and identity",
+      "properties": {
+        "id": {
+          "description": "its id (\"official\", \"dev\")",
+          "type": "string"
+        },
+        "version": {
+          "description": "its version: a date and a counter (\"2026.12.24.1\")",
+          "type": "string"
+        },
+        "hash": {
+          "description": "its identity: the SHA-256 of its files (none: any of that version)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
       "additionalProperties": false
     },
     "tutorial": {
@@ -4498,6 +4905,10 @@
           "description": "(Stage 85) a viewer's probe rests on this",
           "type": "string"
         },
+        "probe_in_flame": {
+          "description": "(Stage 1027) a viewer's probe rests in this burner's flame, over its mouth",
+          "type": "string"
+        },
         "on": {
           "description": "it sits on this",
           "type": "string"
@@ -4508,6 +4919,10 @@
         },
         "drains_to": {
           "description": "it drains to this",
+          "type": "string"
+        },
+        "held_by": {
+          "description": "(Stage 1026) it stands in a place of this holder: a rack, a black card, a centrifuge",
           "type": "string"
         },
         "logging": {
@@ -4525,6 +4940,10 @@
         "recorded_count": {
           "description": "at least this many records",
           "type": "integer"
+        },
+        "recorded_of": {
+          "description": "(Stage 1027) only the records read of this item's sample: on the pan, in the well, or drawn from it",
+          "type": "string"
         },
         "noted_count": {
           "description": "(Stage 56) at least this many numbers noted",
@@ -5069,7 +5488,7 @@
     },
     "result": {
       "type": "object",
-      "description": "a quantity's (quantity) or a species' (item, species) line",
+      "description": "a quantity's (quantity), a species' (item, species) or a report row's (report) line",
       "properties": {
         "label": {
           "description": "its label",
@@ -5097,12 +5516,17 @@
               "least",
               "most",
               "now",
+              "recorded",
               "g",
               "purity",
               "gas_share",
               "crystals"
             ]
           }
+        },
+        "report": {
+          "description": "(Stage 1032) a report row's label: its truth shown",
+          "type": "string"
         }
       },
       "required": [

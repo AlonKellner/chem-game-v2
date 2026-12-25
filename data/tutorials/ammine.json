@@ -43,7 +43,8 @@
 							},
 							{
 								"item": "scale",
-								"recorded": "reads_g"
+								"recorded": "reads_g",
+								"recorded_of": "crucible"
 							}
 						]
 					}
@@ -619,6 +620,7 @@
 							{
 								"item": "scale",
 								"recorded": "reads_g",
+								"recorded_of": "crucible",
 								"recorded_count": 2
 							}
 						]
@@ -727,7 +729,8 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
-						"recorded_count": 3
+						"recorded_of": "vol",
+						"recorded_count": 1
 					}
 				}
 			],
@@ -856,7 +859,7 @@
 		},
 		{
 			"title": "A cuvette of it",
-			"text": "Pick up the flask, right-click the empty cuvette, type 3.5 and click \"pour\".",
+			"text": "Pick up the flask, right-click the cuvette labelled \"for your sample\", type 3.5 and click \"pour\".",
 			"checks": [
 				{
 					"text": "the cuvette filled",
@@ -993,6 +996,7 @@
 					"when": {
 						"item": "spec",
 						"recorded": "absorbance",
+						"recorded_of": "s1",
 						"recorded_count": 1
 					}
 				}
@@ -1064,7 +1068,8 @@
 					"when": {
 						"item": "spec",
 						"recorded": "absorbance",
-						"recorded_count": 2
+						"recorded_of": "s2",
+						"recorded_count": 1
 					}
 				}
 			],
@@ -1127,7 +1132,8 @@
 					"when": {
 						"item": "spec",
 						"recorded": "absorbance",
-						"recorded_count": 3
+						"recorded_of": "s3",
+						"recorded_count": 1
 					}
 				}
 			],
@@ -1190,7 +1196,8 @@
 					"when": {
 						"item": "spec",
 						"recorded": "absorbance",
-						"recorded_count": 4
+						"recorded_of": "s4",
+						"recorded_count": 1
 					}
 				}
 			],
@@ -1247,7 +1254,8 @@
 					"when": {
 						"item": "spec",
 						"recorded": "absorbance",
-						"recorded_count": 5
+						"recorded_of": "sample",
+						"recorded_count": 1
 					}
 				}
 			],

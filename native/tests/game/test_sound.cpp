@@ -1,5 +1,6 @@
 // The lab's sounds (GAME_SPEC §13.22, Stage 715): a bubble's ring and a collapse held to their sources at the sources'
 // conditions (docs/DATA_SOURCES.md, "The lab's sounds (Stage 715)"); the mixer's S1 (§18); a bench's sound from its view.
+#include "lab/glassware.hpp"
 #include "lab/shell.hpp"
 #include "lab/sound.hpp"
 #include "lab/flame_field.hpp"
@@ -9,10 +10,13 @@
 #include <doctest/doctest.h>
 
 #include <array>
+#include <functional>
 #include <cmath>
 #include <string>
 #include <sstream>
 #include <vector>
+
+#include <algorithm>
 
 using namespace lab::sound;
 
@@ -125,7 +129,7 @@ TEST_CASE("sound: a fizzing vessel sounds, louder as its gas comes faster, as ma
 	const auto heard = [](double per_s, uint64_t &rings) {
 		Mixer m;
 		m.set_volume(1.0, false);
-		m.set_scene(Scene{ { fizzing(per_s) }, {}, {} });
+		m.set_scene(Scene{ { fizzing(per_s) }, {}, {}, {} });
 		render(m, 0.5); // (its rate glides up)
 		const uint64_t before = m.rings_made();
 		const std::vector<float> x = render(m, 2.0);
@@ -142,7 +146,7 @@ TEST_CASE("sound: a fizzing vessel sounds, louder as its gas comes faster, as ma
 	// taken away: its rate glides to none, its rings ring out, then exact zeros (and no step on the way: SM1)
 	Mixer m;
 	m.set_volume(1.0, false);
-	m.set_scene(Scene{ { fizzing(2000.0) }, {}, {} });
+	m.set_scene(Scene{ { fizzing(2000.0) }, {}, {}, {} });
 	const std::vector<float> on = render(m, 1.0);
 	m.set_scene(Scene{});
 	const std::vector<float> off = render(m, 2.0);
@@ -161,7 +165,7 @@ TEST_CASE("sound: the same scenes make the same samples, however the host asks f
 	const auto made = [](int chunk) {
 		Mixer m;
 		m.set_volume(0.7, false);
-		m.set_scene(Scene{ { fizzing(800.0) }, {}, {} });
+		m.set_scene(Scene{ { fizzing(800.0) }, {}, {}, {} });
 		std::vector<float> out(2 * RATE);
 		for (int at = 0; at < RATE; at += chunk) {
 			const int n = std::min(chunk, RATE - at);
@@ -178,7 +182,7 @@ TEST_CASE("sound: muted, it glides to exact zeros; the volume's gain its square 
 	const auto level = [](double volume) {
 		Mixer m;
 		m.set_volume(volume, false);
-		m.set_scene(Scene{ { fizzing(300.0) }, {}, {} });
+		m.set_scene(Scene{ { fizzing(300.0) }, {}, {}, {} });
 		render(m, 0.5);
 		return rms(render(m, 1.0));
 	};
@@ -187,7 +191,7 @@ TEST_CASE("sound: muted, it glides to exact zeros; the volume's gain its square 
 	CHECK(half / full == doctest::Approx(0.25).epsilon(0.02)); // (the same bubbles: one seed; tanh all but linear here)
 	Mixer m;
 	m.set_volume(1.0, false);
-	m.set_scene(Scene{ { fizzing(300.0) }, {}, {} });
+	m.set_scene(Scene{ { fizzing(300.0) }, {}, {}, {} });
 	render(m, 0.5);
 	m.set_volume(1.0, true);
 	const std::vector<float> muting = render(m, 0.5);
@@ -207,14 +211,14 @@ TEST_CASE("sound: a subcooled boil clicks as its steam bubbles collapse; the rol
 	s.subcooled_pa = 30e3; // (the bulk at about 90 C)
 	Mixer subcooled;
 	subcooled.set_volume(1.0, false);
-	subcooled.set_scene(Scene{ { s }, {}, {} });
+	subcooled.set_scene(Scene{ { s }, {}, {}, {} });
 	render(subcooled, 1.0);
 	CHECK(subcooled.collapses_made() > 100);
 	s.steam_surface = 1.0;
 	s.subcooled_pa = 0.0;
 	Mixer rolling;
 	rolling.set_volume(1.0, false);
-	rolling.set_scene(Scene{ { s }, {}, {} });
+	rolling.set_scene(Scene{ { s }, {}, {}, {} });
 	const std::vector<float> x = render(rolling, 1.0);
 	CHECK(rolling.collapses_made() == 0);
 	CHECK(rolling.rings_made() > 100);
@@ -344,7 +348,7 @@ TEST_CASE("sound: a pour sounds while it runs, rung by its vessel's column; it s
 	s.jet_fall_m = 0.08;
 	s.column_m = 0.08;
 	s.mouth_m = 0.03;
-	m.set_scene(Scene{{s}, {}, {}});
+	m.set_scene(Scene{{s}, {}, {}, {}});
 	const std::vector<float> pouring = render(m, 1.0);
 	CHECK(rms(pouring) > 1e-3);
 	CHECK(check_AU1(pouring.data(), static_cast<int>(pouring.size() / 2), static_cast<int>(pouring.size() / 2)) == "");
@@ -357,7 +361,7 @@ TEST_CASE("sound: a pour sounds while it runs, rung by its vessel's column; it s
 	Source t = fizzing(0.0, "flask");
 	t.drops_per_s = 4.0;
 	t.drop_radius_m = 2.3e-3;
-	drip.set_scene(Scene{{t}, {}, {}});
+	drip.set_scene(Scene{{t}, {}, {}, {}});
 	render(drip, 10.0);
 	CHECK(drip.rings_made() > 10);
 	CHECK(drip.rings_made() < 40);
@@ -463,7 +467,7 @@ TEST_CASE("sound: a heated beaker's boil starts quiet, sings louder as its bulk 
 		s.wall_hz = lab::shell::wall("beaker", 250.0, s.wall_fill, 970.0).hz;
 		Mixer m;
 		m.set_volume(0.5, false);
-		m.set_scene(Scene{{s}, {}, {}});
+		m.set_scene(Scene{{s}, {}, {}, {}});
 		render(m, 0.5);
 		const std::vector<float> x = render(m, 4.0);
 		// its share under about 500 Hz (a one-pole low pass of the left channel) and its crest (peak over rms)
@@ -502,7 +506,7 @@ TEST_CASE("sound: a blow on glass rings its wall's modes and dies away; a harder
 		k.weight = { 1.0, 1.0, 1.0, 1.0 };
 		Mixer m;
 		m.set_volume(1.0, false);
-		m.set_scene(Scene{{s}, {k}, {}});
+		m.set_scene(Scene{{s}, {k}, {}, {}});
 		out = render(m, 0.5);
 		m.set_scene(Scene{});
 		const std::vector<float> rest = render(m, 4.0);
@@ -609,8 +613,8 @@ TEST_CASE("sound: a burner's flame roars at its own pitch and falls to exact sil
 	Mixer blue, yellow;
 	blue.set_volume(0.5, false);
 	yellow.set_volume(0.5, false);
-	blue.set_scene(Scene{ { burner(1.0) }, {}, {} });
-	yellow.set_scene(Scene{ { burner(0.0) }, {}, {} });
+	blue.set_scene(Scene{ { burner(1.0) }, {}, {}, {} });
+	yellow.set_scene(Scene{ { burner(0.0) }, {}, {}, {} });
 	render(blue, 0.5);
 	render(yellow, 0.5);
 	const std::vector<float> b = render(blue, 4.0), y = render(yellow, 4.0);
@@ -626,11 +630,11 @@ TEST_CASE("sound: a burner's flame roars at its own pitch and falls to exact sil
 	// a pop on a burning burner (its volume and its roar risen first)
 	Mixer m;
 	m.set_volume(0.5, false);
-	m.set_scene(Scene{ { burner(1.0) }, {}, {} });
+	m.set_scene(Scene{ { burner(1.0) }, {}, {}, {} });
 	const std::vector<float> before = render(m, 1.0);
-	m.set_scene(Scene{ { burner(1.0) }, {}, { Pop{ "burner", data().pop_pa, 0.0 } } });
+	m.set_scene(Scene{ { burner(1.0) }, {}, { Pop{ "burner", data().pop_pa, 0.0 } }, {} });
 	const std::vector<float> lit = render(m, 0.05);
-	m.set_scene(Scene{ { burner(1.0) }, {}, {} });
+	m.set_scene(Scene{ { burner(1.0) }, {}, {}, {} });
 	const std::vector<float> after = render(m, 0.5);
 	MESSAGE("a pop " << 20.0 * std::log10(rms(lit)) << " dBFS over 50 ms, its roar " << 20.0 * std::log10(rms(after)));
 	CHECK(rms(lit) > 2.0 * rms(after));
@@ -719,43 +723,104 @@ TEST_CASE("sound: a gas burner roars by Smith and Kilham's law: a Bunsen wide op
 	}
 }
 
-TEST_CASE("sound: a set-down's blow is its momentum: a test tube set down is softer than a beaker, its floor drumming (Stage 832)") {
-	// the loudest frame after a vessel of the palette's is carried and set down on the bench
-	const auto set_down = [](const char *item) {
-		std::string why;
-		auto ui = lab::Ui::open(std::string(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [)") + item + "]}", why);
-		REQUIRE_MESSAGE(ui != nullptr, why);
-		ui->whole_view();
-		std::vector<float> out(2 * 800);
-		const auto frame = [&]() {
-			ui->frame(1.0 / 60.0);
-			ui->sound(out.data(), 800, RATE);
-			return rms(out);
-		};
-		for (int k = 0; k < 10; ++k) {
-			frame();
-		}
-		const lab::LabView v = ui->lab().view();
-		double wall = 0.0;
-		for (const lab::ItemView &i : v.items) {
-			wall = i.id == "v" ? i.wall_g : wall;
-		}
-		float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
-		REQUIRE(ui->locate("item:v", x0, y0));
-		REQUIRE(ui->locate("square:18,7", x1, y1));
-		ui->pointer(x0, y0, true);
-		frame();
-		for (int k = 1; k <= 10; ++k) {
-			ui->pointer(x0 + (x1 - x0) * static_cast<float>(k) / 10.0f, y0 + (y1 - y0) * static_cast<float>(k) / 10.0f, true);
-			frame();
-		}
-		ui->pointer(x1, y1, false);
-		double heard = 0.0;
-		for (int k = 0; k < 60; ++k) {
-			heard = std::max(heard, frame());
-		}
-		return std::pair<double, double>{ heard, wall };
+// (Stage 812) the loudest frame after a vessel of the palette's is carried and set down on the bench, and its wall's
+// glass, g (Stage 965: a beaker set down is what a salt's tip is heard beside)
+static std::pair<double, double> set_down(const char *item) {
+	std::string why;
+	auto ui = lab::Ui::open(std::string(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [)") + item + "]}", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	std::vector<float> out(2 * 800);
+	const auto frame = [&]() {
+		ui->frame(1.0 / 60.0);
+		ui->sound(out.data(), 800, RATE);
+		return rms(out);
 	};
+	for (int k = 0; k < 10; ++k) {
+		frame();
+	}
+	const lab::LabView v = ui->lab().view();
+	double wall = 0.0;
+	for (const lab::ItemView &i : v.items) {
+		wall = i.id == "v" ? i.wall_g : wall;
+	}
+	float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+	REQUIRE(ui->locate("item:v", x0, y0));
+	REQUIRE(ui->locate("square:18,7", x1, y1));
+	ui->pointer(x0, y0, true);
+	frame();
+	for (int k = 1; k <= 10; ++k) {
+		ui->pointer(x0 + (x1 - x0) * static_cast<float>(k) / 10.0f, y0 + (y1 - y0) * static_cast<float>(k) / 10.0f, true);
+		frame();
+	}
+	ui->pointer(x1, y1, false);
+	double heard = 0.0;
+	for (int k = 0; k < 60; ++k) {
+		heard = std::max(heard, frame());
+	}
+	return std::pair<double, double>{ heard, wall };
+}
+
+// (Stage 980) the samples (left ear) from a vessel's release on the bench on, after it is carried there at a person's pace
+static std::vector<float> set_down_heard(const char *item) {
+	std::string why;
+	auto ui = lab::Ui::open(std::string(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [)") + item + "]}", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	std::vector<float> out(2 * 800), left;
+	const auto frame = [&](bool keep) {
+		ui->frame(1.0 / 60.0);
+		ui->sound(out.data(), 800, RATE);
+		for (size_t n = 0; keep && n < 800; ++n) {
+			left.push_back(out[2 * n]);
+		}
+	};
+	for (int k = 0; k < 10; ++k) {
+		frame(false);
+	}
+	float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+	REQUIRE(ui->locate("item:v", x0, y0));
+	REQUIRE(ui->locate("square:18,7", x1, y1));
+	ui->pointer(x0, y0, true);
+	frame(false);
+	for (int k = 1; k <= 10; ++k) {
+		ui->pointer(x0 + (x1 - x0) * static_cast<float>(k) / 10.0f, y0 + (y1 - y0) * static_cast<float>(k) / 10.0f, true);
+		frame(false);
+	}
+	ui->pointer(x1, y1, false);
+	for (int k = 0; k < 30; ++k) {
+		frame(true);
+	}
+	return left;
+}
+
+TEST_CASE("sound: a beaker set down is heard on the physical scale: its own stop's knock (a sphere of its size, its acceleration noise) and its glass's ring after it, the ring as recordings of glass set down hear it beside the knock (Stage 980)") {
+	const std::vector<float> x = set_down_heard(R"({"id": "v", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 7], "contents": {}})");
+	size_t at = 0;
+	for (size_t n = 0; n < x.size(); ++n) {
+		at = std::abs(x[n]) > std::abs(x[at]) ? n : at;
+	}
+	const double knock = std::abs(x[at]);
+	const size_t ms = RATE / 1000;
+	REQUIRE(at + 40 * ms < x.size());
+	double ring = 0.0;
+	for (size_t n = at + 10 * ms; n < at + 40 * ms; ++n) {
+		ring += static_cast<double>(x[n]) * static_cast<double>(x[n]) / static_cast<double>(30 * ms);
+	}
+	const double ring_db = 10.0 * std::log10(ring) - 20.0 * std::log10(knock);
+	double knock_s = 0.0;
+	const double pa = knock_pa(250e-6, std::sqrt(2.0 * 9.80665 * 0.01), 5e-4, &knock_s);
+	MESSAGE("an empty 250 mL beaker set down on wood: its knock " << pa << " Pa at 0.5 m over " << knock_s * 1e3 << " ms, heard at " << 20.0 * std::log10(knock) << " dBFS (left ear); its ring 10 to 40 ms after it " << ring_db << " dB under the knock's peak");
+	CHECK(pa == doctest::Approx(1.04).epsilon(0.05)); // (rho0 a^3 cos U'' / (2 r c), a 3.9 cm, U'' 8.7e6 m/s^3)
+	// (four CC0 recordings' clean set-downs, measured as here: -13 dB the median, -7 to -23. Past a drive whose ring's
+	// first swing passes the knock, the measure tends to the ring's own (its first swing over its later rms, -13 dB):
+	// what the recordings fix is a ring at least as large as the knock, not its drive; the drive is where its first
+	// swing is the knock's)
+	CHECK(ring_db > -23.0);
+	CHECK(ring_db < -7.0);
+}
+
+TEST_CASE("sound: a set-down's blow is its momentum: a test tube set down is softer than a beaker, its floor drumming (Stage 832)") {
 	const auto [tube, tube_g] = set_down(R"({"id": "v", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [10, 7], "contents": {}})");
 	const auto [empty, empty_g] = set_down(R"({"id": "v", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 7], "contents": {}})");
 	const auto [full, full_g] = set_down(R"({"id": "v", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 7], "contents": {"water": {"g": 200}}})");
@@ -818,4 +883,672 @@ TEST_CASE("sound: glass that cracks is heard: a click and its wall struck where 
 	CHECK(at > 1e-3);         // (over 60 dB under full scale)
 	CHECK(rises >= 2);        // (its ticks)
 	CHECK(whole_most == 0.0); // (the same pour into glass that holds: nothing)
+}
+
+TEST_CASE("sound: at a person's pace, a stopper pulled out of a flask by hand is heard: the air under it rushing in as it clears its neck, the flask's column ringing after; pushed back in, its knock on the brim; then silence (Stage 1011)") {
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "flask", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "conical_flask", "wall_g": 100, "at": [10, 7], "contents": {"water": {"g": 100}}},
+		{"id": "stopper", "kind": "stopper", "wall": "latex", "wall_g": 8, "hold_n": 30, "loss": 0.1, "at": [16, 7]}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "attach", "item": "stopper", "to": "flask"})", why), why);
+	std::vector<float> out(2 * 800);
+	const auto peak = [&]() {
+		ui->frame(1.0 / 60.0);
+		ui->sound(out.data(), 800, RATE);
+		double most = 0.0;
+		for (const float x : out) {
+			most = std::max(most, static_cast<double>(std::abs(x)));
+		}
+		return most;
+	};
+	double quiet = 0.0;
+	for (int k = 0; k < 120; ++k) {
+		quiet = peak(); // (the push-in's ring gone)
+	}
+	const auto shut = [&]() {
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			if (v.id == "flask") {
+				return v.shut;
+			}
+		}
+		return false;
+	};
+	REQUIRE(shut());
+	// pulled: the stopper taken up, carried away over a third of a second, set down on a free square (it comes off its
+	// flask as it is set down there)
+	float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+	REQUIRE(ui->locate("item:stopper", x0, y0));
+	REQUIRE(ui->locate("square:18,7", x1, y1));
+	ui->pointer(x0, y0, false); // (taken up by a click, carried, set down by a click: the screen's carry)
+	ui->pointer(x0, y0, true);
+	ui->pointer(x0, y0, false);
+	peak();
+	for (int k = 1; k <= 20; ++k) {
+		ui->pointer(x0 + (x1 - x0) * static_cast<float>(k) / 20.0f, y0 + (y1 - y0) * static_cast<float>(k) / 20.0f, false);
+		peak();
+	}
+	ui->pointer(x1, y1, true);
+	ui->pointer(x1, y1, false);
+	double pulled = 0.0;
+	for (int k = 0; k < 10; ++k) {
+		pulled = std::max(pulled, peak());
+	}
+	REQUIRE_FALSE(shut());
+	// by the law: a 250 mL flask's 150 mL of air, its neck's 1.5 cm slid out sealed, then let in
+	const lab::glass::Vessel *g = lab::glass::find("conical_flask", 250.0);
+	REQUIRE(g != nullptr);
+	const double r = 0.5 * g->mouth() * 1e-2, swept = 3.14159265358979323846 * r * r * 0.015, v = 150e-6;
+	const double under = 101325.0 * std::pow(v / (v + swept), 1.4);
+	const double m3 = (v + swept) * (1.0 - std::pow(under / 101325.0, 1.0 / 1.4));
+	const double seconds = pulled_s(m3, 101325.0 - under, r);
+	MESSAGE("pulled: " << m3 * 1e6 << " mL let in over " << seconds * 1e3 << " ms (" << (101325.0 - under) * 1e-3 << " kPa under), " << release_pa(m3, seconds) << " Pa at 0.5 m; its peak sample " << pulled << " (" << quiet << " before)");
+	CHECK(pulled > 0.1); // (some 90 dB SPL at 0.5 m by the law: plainly heard at the opening view's 2 m)
+	CHECK(pulled > 100.0 * std::max(quiet, 1e-6));
+	std::vector<float> after(2 * 48000);
+	for (int k = 0; k < 120; ++k) {
+		peak();
+	}
+	ui->sound(after.data(), 48000, RATE);
+	CHECK(check_AU1(after.data(), 48000, 48000).empty());
+}
+
+TEST_CASE("sound: a stoppered flask heated till its stopper pops is heard popping: its gas let out as the stopper clears its grip, a pulse over the burner's roar, its column ringing after (Stage 959)") {
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "flask", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "conical_flask", "wall_g": 100, "at": [10, 7], "contents": {"water": {"g": 100}}},
+		{"id": "stopper", "kind": "stopper", "wall": "latex", "wall_g": 8, "hold_n": 30, "loss": 0.1},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "attach", "item": "stopper", "to": "flask"})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "flask"})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
+	const auto flask = [&] {
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			if (v.id == "flask") {
+				return v;
+			}
+		}
+		return lab::ItemView{};
+	};
+	const double gives = flask().gives_way_kpa;
+	for (const lab::ItemView &v : ui->lab().view().items) {
+		if (v.id == "stopper") {
+			CHECK(v.wall_g == doctest::Approx(8.0).epsilon(0.01)); // (its own mass, as its view gives it)
+		}
+	}
+	for (int s = 0; s < 900 && flask().pressure_kpa < gives - 4.0; ++s) {
+		REQUIRE_MESSAGE(ui->lab().advance(60, why), why);
+	}
+	REQUIRE(flask().sealed);
+	std::vector<float> out(2 * 800);
+	double before = 0.0, popped = 0.0, kpa = 0.0, gas_ml = 0.0;
+	bool open = false;
+	for (int k = 0; k < 60 * 120 && !open; ++k) {
+		kpa = flask().pressure_kpa;
+		gas_ml = flask().gas_ml;
+		ui->frame(1.0 / 60.0);
+		ui->sound(out.data(), 800, RATE);
+		double peak = 0.0;
+		for (const float x : out) {
+			peak = std::max(peak, static_cast<double>(std::abs(x)));
+		}
+		open = !flask().sealed;
+		(open ? popped : before) = peak;
+	}
+	REQUIRE(open);
+	const double m3 = released_m3(gas_ml * 1e-6, kpa * 1e3, 101325.0), seconds = stopper_out_s(8e-3, kpa * 1e3 - 101325.0, 0.0161);
+	MESSAGE("popped at " << kpa << " kPa, " << gas_ml << " mL of gas: " << m3 * 1e6 << " mL let out over " << seconds * 1e3 << " ms, " << release_pa(m3, seconds) << " Pa at 0.5 m; the frame's peak sample " << popped << " (the roar's before it " << before << ")");
+	CHECK(m3 * 1e6 == doctest::Approx(gas_ml * (std::pow(kpa / 101.325, 1.0 / 1.4) - 1.0)).epsilon(0.02));
+	CHECK(popped > 4.0 * before); // (heard over the roar: 12 dB)
+	CHECK(popped <= 0.8913); // (the inbox's q634 B: physical, its peak brought down to -1 dBFS by the limiter)
+	CHECK(popped > 0.85);
+}
+
+// (Stage 948) the left ear's sound and the right's over some frames: each's rms, and the lag (samples) by which the
+// right ear's follows the left's (their cross-correlation's peak within a head's 0.6 ms; negative: the right's first)
+struct Heard {
+	double left = 0.0, right = 0.0;
+	int lag = 0;
+};
+static Heard ears_heard(lab::Ui &ui, int frames, const std::function<void(int)> &each = {}) {
+	std::vector<float> out(2 * 800), all;
+	for (int k = 0; k < frames; ++k) {
+		if (each) {
+			each(k);
+		}
+		ui.frame(1.0 / 60.0);
+		ui.sound(out.data(), 800, RATE);
+		all.insert(all.end(), out.begin(), out.end());
+	}
+	Heard h;
+	const size_t n = all.size() / 2;
+	for (size_t i = 0; i < n; ++i) {
+		h.left += static_cast<double>(all[2 * i]) * all[2 * i];
+		h.right += static_cast<double>(all[2 * i + 1]) * all[2 * i + 1];
+	}
+	h.left = std::sqrt(h.left / static_cast<double>(n));
+	h.right = std::sqrt(h.right / static_cast<double>(n));
+	double best = -1.0e300;
+	for (int lag = -30; lag <= 30; ++lag) {
+		double c = 0.0;
+		for (size_t i = 30; i + 30 < n; ++i) {
+			c += static_cast<double>(all[2 * i]) * all[2 * static_cast<size_t>(static_cast<long>(i) + lag) + 1];
+		}
+		if (c > best) {
+			best = c;
+			h.lag = lag;
+		}
+	}
+	return h;
+}
+
+TEST_CASE("sound: at a person's pace, the cursor moved across the bench while a burner roars: heard from its right, then ahead, then from its left, never a step; a beaker poured into another at half tilt heard from two metres (Stage 948)") {
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "from", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [3, 7], "contents": {"water": {"g": 200}}},
+		{"id": "into", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 7], "contents": {"water": {"g": 10}}},
+		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [12, 7], "contents": {"water": {"g": 150}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "beaker"})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
+	const float y = 440.0f + 0.5f * static_cast<float>(lab::glass::BENCH_H_PX), x0 = 401.0f, x1 = 400.0f + static_cast<float>(lab::glass::BENCH_W_PX) - 1.0f;
+	ui->pointer(x0, y, false);
+	ears_heard(*ui, 60); // (its roar risen)
+	// four seconds from the bench's left end to its right, a frame's move at a time; each sixth of a second's lag and
+	// balance: two metres out, the bench spans some 25 degrees, heard by when it reaches each ear (up to 0.1 ms, 5
+	// samples), its levels a few tenths of a decibel apart
+	std::vector<int> lags;
+	std::vector<double> balance;
+	for (int w = 0; w < 24; ++w) {
+		const Heard h = ears_heard(*ui, 10, [&](int k) {
+			const double u = (w * 10 + k) / 239.0;
+			ui->pointer(static_cast<float>(x0 + (x1 - x0) * u), y, false);
+		});
+		REQUIRE(h.left > 0.0);
+		lags.push_back(h.lag);
+		balance.push_back(20.0 * std::log10(h.right / h.left));
+	}
+	std::ostringstream said;
+	for (size_t i = 0; i < lags.size(); ++i) {
+		said << " " << lags[i] << " (" << std::round(balance[i] * 10.0) / 10.0 << ")";
+	}
+	MESSAGE("the right ear's lag behind the left, samples (its level over the left's, dB), as the cursor crosses:" << said.str());
+	CHECK(lags.front() < -2); // (the burner on the cursor's right: the right ear first)
+	CHECK(lags.back() > 2); // (on its left)
+	for (size_t i = 1; i < lags.size(); ++i) {
+		CHECK(std::abs(lags[i] - lags[i - 1]) <= 2); // (SM1: no step)
+		CHECK(std::abs(balance[i] - balance[i - 1]) < 1.0);
+	}
+	// the burner off; the beaker poured at half tilt (its stream at about 10 mL/s), the cursor over the bench's middle
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 0})", why), why);
+	ui->pointer(0.5f * (x0 + x1), y, false);
+	ears_heard(*ui, 120);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "hold", "item": "from", "over": "into"})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "from", "rate": 0.6})", why), why);
+	const Heard pour = ears_heard(*ui, 120);
+	double ml_s = 0.0;
+	for (const lab::ItemView &i : ui->lab().view().items) {
+		ml_s = i.id == "from" ? i.pours_ml_s : ml_s;
+	}
+	MESSAGE("poured at " << ml_s << " mL/s, heard at " << 20.0 * std::log10(pour.left) << " and " << 20.0 * std::log10(pour.right) << " dBFS (left, right), the right ear " << -pour.lag << " samples first");
+	CHECK(ml_s > 5.0);
+	CHECK(pour.left > 0.0);
+	CHECK(pour.lag < 0); // (the beaker it lands in stands right of the cursor)
+}
+
+TEST_CASE("sound: at a person's pace, zoomed in on a roaring burner's beaker from the experiment's opening view: heard nearer as a camera stands nearer, 6 dB a doubling of the zoom, never a step, no nearer than half a metre; the whole view farther, no farther than 4 m (Stage 978)") {
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [12, 7], "contents": {"water": {"g": 150}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "beaker"})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
+	float x = 0, y = 0; // (the experiment's opening view: the ears at 2 m)
+	REQUIRE(ui->locate("item:beaker", x, y));
+	ui->pointer(x, y, false);
+	ears_heard(*ui, 60); // (its roar risen)
+	// every 100 ms window's level (six frames, their power's mean), each notch at a window's start: a roar flickers a few
+	// dB a frame, a window holds it to some 1 dB; an ear moved at once would put a notch's whole 6 dB between two windows,
+	// a glide of 100 ms spreads it over three
+	std::vector<double> windows, levels;
+	const auto window = [&]() {
+		double power = 0.0;
+		for (int k = 0; k < 6; ++k) {
+			const Heard h = ears_heard(*ui, 1);
+			power += 0.5 * (h.left * h.left + h.right * h.right) / 6.0;
+		}
+		windows.push_back(10.0 * std::log10(power));
+	};
+	const auto settled = [&]() {
+		double sum = 0.0;
+		for (int k = 0; k < 5; ++k) {
+			window();
+			sum += std::pow(10.0, windows.back() / 10.0) / 5.0;
+		}
+		levels.push_back(10.0 * std::log10(sum));
+	};
+	settled();
+	// three notches of the wheel at the pointer, each doubling the zoom, a second apart
+	for (int notch = 0; notch < 3; ++notch) {
+		ui->zoom(x, y, 2.0f);
+		for (int k = 0; k < 5; ++k) {
+			window();
+		}
+		settled();
+	}
+	// back to the whole view (its button: the view at once, the ears gliding after it): farther (as far as the opening
+	// zoom, up to 4x, over 1), no farther than 4 m
+	const size_t notched = windows.size();
+	ui->whole_view();
+	for (int k = 0; k < 5; ++k) {
+		window();
+	}
+	settled();
+	std::ostringstream said, each;
+	for (const double l : levels) {
+		said << " " << std::round(l * 10.0) / 10.0;
+	}
+	MESSAGE("the roar at the opening view, then zoomed 2x, 4x, 8x from it, then the whole view, dBFS:" << said.str());
+	CHECK(levels[1] - levels[0] == doctest::Approx(6.0).epsilon(0.25)); // (2 m to 1 m: 1 / r, the room's reverberation aside)
+	CHECK(levels[2] - levels[1] == doctest::Approx(6.0).epsilon(0.25)); // (1 m to 0.5 m)
+	CHECK(std::abs(levels[3] - levels[2]) < 2.0); // (no nearer than 0.5 m: without the floor 6 dB more; the roar wanders some 1 dB a half second as its water heats)
+	CHECK(levels[4] < levels[0] + 1.0); // (the whole view no nearer than the opening's 2 m)
+	CHECK(levels[4] > levels[0] - 8.0); // (no farther than 4 m: 6 dB under 2 m, the wander aside)
+	double most = 0.0;
+	for (size_t i = 1; i < notched; ++i) { // (the wheel's notches)
+		most = std::max(most, std::abs(windows[i] - windows[i - 1]));
+		each << " " << std::round(windows[i] * 10.0) / 10.0;
+	}
+	MESSAGE("the most a window's level moved from the last's: " << most << " dB; every window's:" << each.str());
+	CHECK(most < 4.5); // (SM1: the ears glide there, no step heard)
+}
+
+TEST_CASE("sound: two ears a head apart: a source to the left is louder and sooner in the left ear; twice as far, half the pressure; its room's reverberation dies to exact silence (Stage 948)") {
+	const auto heard = [](double x, double z) {
+		Mixer m;
+		Source s;
+		s.id = "burner";
+		s.flame_w = 950.0;
+		s.flame_air = 1.0;
+		s.roar_hz = 300.0;
+		s.at = { x, 0.1, 0.0 };
+		Ears e;
+		e.on = true;
+		e.left = { -0.075, 0.1, z };
+		e.right = { 0.075, 0.1, z };
+		m.set_ears(e);
+		m.set_scene(Scene{ { s }, {}, {}, {} });
+		render(m, 0.5);
+		std::vector<float> out = render(m, 1.0);
+		double l = 0.0, r = 0.0;
+		for (size_t i = 0; i + 1 < out.size(); i += 2) {
+			l += static_cast<double>(out[i]) * out[i];
+			r += static_cast<double>(out[i + 1]) * out[i + 1];
+		}
+		m.set_scene(Scene{});
+		const std::vector<float> after = render(m, 6.0);
+		CHECK(check_AU1(after.data(), static_cast<int>(after.size() / 2), static_cast<int>(after.size() / 2) - RATE) == "");
+		CHECK(m.silent());
+		return std::array<double, 2>{ std::sqrt(l), std::sqrt(r) };
+	};
+	const std::array<double, 2> left = heard(-1.0, 1.0), near = heard(0.0, 1.0), far = heard(0.0, 2.0);
+	MESSAGE("a roar a metre to the left: left ear " << 20.0 * std::log10(left[0] / left[1]) << " dB over the right; ahead at 1 m and 2 m: " << 20.0 * std::log10(near[0] / far[0]) << " dB apart");
+	CHECK(left[0] > 1.2 * left[1]);
+	CHECK(near[0] == doctest::Approx(near[1]).epsilon(0.02));
+	CHECK(20.0 * std::log10(near[0] / far[0]) == doctest::Approx(6.0).epsilon(0.25)); // (1 / r, the reverberation's share aside)
+}
+
+TEST_CASE("sound: a head between the ears: a roar 2 m to the left comes to the right ear round the head, between Woodworth's 0.66 ms and Kuhn's 0.77 ms after the left; ahead, to both at once (Stage 1102)") {
+	// (GAME_SPEC §13.22) the head a sphere of Brown and Duda's radius, 8.75 cm, its middle the ears'; the lag found as the
+	// peak of the two ears' cross-correlation
+	const auto lag = [](double x, double z) {
+		Mixer m;
+		Source s;
+		s.id = "burner";
+		s.flame_w = 950.0;
+		s.flame_air = 1.0;
+		s.roar_hz = 300.0;
+		s.at = { x, 0.1, z };
+		Ears e;
+		e.on = true;
+		e.left = { -0.0875, 0.1, 0.0 };
+		e.right = { 0.0875, 0.1, 0.0 };
+		m.set_ears(e);
+		m.set_scene(Scene{ { s }, {}, {}, {} });
+		render(m, 0.5);
+		const std::vector<float> out = render(m, 1.0);
+		int best = 0;
+		double most = -1.0;
+		for (int k = -60; k <= 60; ++k) { // (the right ear's lag behind the left, in samples)
+			double sum = 0.0;
+			const size_t n = out.size() / 2;
+			for (size_t i = 60; i + 60 < n; ++i) {
+				sum += static_cast<double>(out[2 * i]) * out[2 * static_cast<size_t>(static_cast<long>(i) + k) + 1];
+			}
+			if (sum > most) {
+				most = sum;
+				best = k;
+			}
+		}
+		return best;
+	};
+	const double woodworth = 0.0875 / 343.0 * (3.141592653589793 / 2.0 + 1.0) * RATE; // (a / c (theta + sin theta), far off: 31.5 samples)
+	const int left = lag(-2.0, 0.0), right = lag(2.0, 0.0), ahead = lag(0.0, 2.0);
+	MESSAGE("lag 2 m left " << left << " samples, right " << right << ", ahead " << ahead << "; Woodworth's far off " << woodworth << ", Kuhn's low-pitch " << 3.0 * 0.0875 / 343.0 * RATE << ", the ears straight 0.175 m apart " << 0.175 / 343.0 * RATE);
+	// between a sphere's two limits: Woodworth's at high pitches (the path round the head) and Kuhn's at low ones, 3 a / c
+	// sin theta (J. Acoust. Soc. Am. 62 (1977) 157): the path, and the shelves' own delays (tau (1 - alpha) each ear)
+	const double kuhn = 3.0 * 0.0875 / 343.0 * RATE;
+	CHECK(left >= std::floor(woodworth));
+	CHECK(left <= std::ceil(kuhn) + 1);
+	CHECK(right == -left);
+	CHECK(ahead == 0);
+}
+
+TEST_CASE("sound: a heap tipped out is heard as it lands: its grains rattling an empty beaker's glass by their momentum (a fine powder all but silent, coarse grains louder by their mass), or splashing into its water; silent while it falls and after (Stage 956)") {
+	const auto tipped = [](const std::string &particles, const std::string &into) {
+		std::string why;
+		auto ui = lab::Ui::open(std::string(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [3, 9], "contents": {"malachite": {"g": 2, "particles": )") + particles + R"(}}},
+			{"id": "into", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [14, 7], "contents": )" + into + "}]}", why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		std::vector<float> out(2 * 800);
+		for (int k = 0; k < 30; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, RATE);
+		}
+		const double before = rms(out);
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "jar", "to": "into", "all": true})", why), why);
+		std::vector<double> frames;
+		for (int k = 0; k < 60; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, RATE);
+			frames.push_back(rms(out));
+		}
+		std::vector<float> after;
+		for (int k = 0; k < 300; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, RATE);
+			after.insert(after.end(), out.begin(), out.end());
+		}
+		CHECK(check_AU1(after.data(), static_cast<int>(after.size() / 2), static_cast<int>(after.size() / 2) - 60 * 800) == "");
+		CHECK(before == 0.0);
+		const double loudest = *std::max_element(frames.begin(), frames.end());
+		const int first = static_cast<int>(std::find_if(frames.begin(), frames.end(), [](double r) { return r > 0.0; }) - frames.begin());
+		MESSAGE("2 g of malachite as " << particles << " grains tipped into " << into << ": first heard frame " << first << ", loudest " << 20.0 * std::log10(std::max(loudest, 1e-12)) << " dBFS");
+		CHECK(first >= 2); // (its grains first fall: some 0.1 s to the beaker's floor or water)
+		CHECK(loudest > 0.0);
+		return 20.0 * std::log10(std::max(loudest, 1e-12));
+	};
+	const double fine = tipped("1000000", "{}"), coarse = tipped("6600", "{}"), wet = tipped("1000000", R"({"water": {"g": 100}})");
+	// on glass the grains' sound's power as their count times each's momentum squared: the same mass in grains 150 times as
+	// heavy, 150 times it (22 dB)
+	CHECK(coarse - fine == doctest::Approx(21.8).epsilon(0.15));
+	CHECK(wet > -50.0); // (into water: its splash, as a stream's)
+	// (Stage 965) each grain's own tick on the glass, the glass's near field: a salt's size plainly heard on a dry beaker's
+	// floor (by Heckl's plate some 36 dB SPL at 0.5 m), a fine powder some 20 dB under it
+	// (Stage 980: every sound on one physical scale: a beaker set down rings some 76 dB SPL at 0.5 m, the salt's ticks some
+	// 36 by the plate's law: quieter than it, by less than 45 dB; a level the listener's place moves alike)
+	const double beaker = 20.0 * std::log10(set_down(R"({"id": "v", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 7], "contents": {}})").first);
+	MESSAGE("an empty 250 mL beaker set down " << beaker << " dBFS");
+	CHECK(coarse < beaker);
+	CHECK(coarse > beaker - 45.0);
+	CHECK(fine < coarse - 15.0);
+}
+
+TEST_CASE("sound: a vessel's events come as often as the clock makes them: ten times the bubbles and drops at 10x, a tenth at 0.1x; its steady splash as it is (Stage 1182)") {
+	const auto rings = [](Source s, double x) {
+		Mixer m;
+		s.events_x = x;
+		m.set_scene(Scene{ { s }, {}, {}, {} });
+		render(m, 0.5); // (its rates glide up)
+		const uint64_t before = m.rings_made();
+		render(m, 2.0);
+		return static_cast<double>(m.rings_made() - before);
+	};
+	// a fizz of 200 bubbles a lab second: 400, 4000 and 40 in 2 s, within five of their deviations
+	CHECK(std::abs(rings(fizzing(200.0), 1.0) - 400.0) < 5.0 * 20.0);
+	CHECK(std::abs(rings(fizzing(200.0), 10.0) - 4000.0) < 5.0 * 63.0);
+	CHECK(std::abs(rings(fizzing(200.0), 0.1) - 40.0) < 5.0 * 6.3);
+	// drops nearly regular: 4 a lab second, 80 in 2 s at 10x (each rings by its share)
+	Source t = fizzing(0.0);
+	t.drops_per_s = 4.0;
+	t.drop_radius_m = 2.3e-3;
+	const double drops = rings(t, 10.0);
+	CHECK(drops > 30.0);
+	CHECK(drops < 90.0);
+	// a stream too slow to take air down: its splash alone, sample for sample the same at any speed
+	Source s = fizzing(0.0, "beaker");
+	s.jet_ml_s = 15.0;
+	s.jet_m_s = 0.1;
+	s.jet_fall_m = 0.001;
+	const auto splash = [&](double x) {
+		Mixer m;
+		Source o = s;
+		o.events_x = x;
+		m.set_scene(Scene{ { o }, {}, {}, {} });
+		return render(m, 1.0);
+	};
+	const std::vector<float> one = splash(1.0);
+	CHECK(rms(one) > 0.0);
+	CHECK(one == splash(10.0));
+}
+
+namespace {
+
+// the power of the left ear's sound in a band about HZ (a band-pass of quality 2, Bristow-Johnson's biquad)
+double band_power(const std::vector<float> &lr, double hz) {
+	const double w = 2.0 * 3.14159265358979323846 * hz / RATE, alpha = std::sin(w) / (2.0 * 2.0), a0 = 1.0 + alpha;
+	const double b0 = alpha / a0, b2 = -alpha / a0, a1 = -2.0 * std::cos(w) / a0, a2 = (1.0 - alpha) / a0;
+	double x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0, sum = 0.0;
+	for (size_t i = 0; i < lr.size(); i += 2) {
+		const double x = lr[i], y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
+		x2 = x1;
+		x1 = x;
+		y2 = y1;
+		y1 = y;
+		sum += y * y;
+	}
+	return lr.empty() ? 0.0 : sum / static_cast<double>(lr.size() / 2);
+}
+
+} // namespace
+
+namespace {
+
+// (Stage 1359) a mixer's sound of a scene heard at a speed, its events as often as the clock makes them (events_x), after
+// its speed and rates glided in
+std::vector<float> at_speed(const std::vector<Source> &sources, double speed, double seconds) {
+	Mixer m;
+	std::vector<Source> each = sources;
+	for (Source &s : each) {
+		s.events_x = speed;
+	}
+	m.set_scene(Scene{ each, {}, {}, {} });
+	m.set_speed(speed);
+	render(m, 1.5);
+	return render(m, seconds);
+}
+
+// how often the left ear's sound crosses nought, a second: its pitch's measure
+double crossings(const std::vector<float> &lr) {
+	double n = 0.0;
+	for (size_t i = 2; i < lr.size(); i += 2) {
+		n += (lr[i] >= 0.0f) != (lr[i - 2] >= 0.0f) ? 1.0 : 0.0;
+	}
+	return n / (static_cast<double>(lr.size() / 2) / RATE);
+}
+
+} // namespace
+
+TEST_CASE("sound: at the clock's speed the lab's sound is a tape played at it: its pitch the speed's exactly, its loudness falling with the speed's distance from 1x on a log scale, none at 10x and at 0.1x (the user, 2026-12-25; Stage 1359)") {
+	// 3 mm bubbles, ringing near 1.1 kHz: at 5x still under what the ear hears
+	const double hz = ring(3e-3, 998.2, 1.0e-6, 101325.0).hz;
+	CAPTURE(hz);
+	Source big = fizzing(200.0);
+	big.gas_radius_m = 3e-3;
+	const std::vector<Source> fizz{ big };
+	// at 1x as it was: no speed set and 1x alike, sample for sample
+	{
+		Mixer a, b;
+		a.set_scene(Scene{ fizz, {}, {}, {} });
+		b.set_scene(Scene{ fizz, {}, {}, {} });
+		b.set_speed(1.0);
+		CHECK(render(a, 1.0) == render(b, 1.0));
+	}
+	const std::vector<float> one = at_speed(fizz, 1.0, 2.0);
+	// its bubbles' ring at the speed times their pitch: at 2x an octave up, at 0.5x an octave down
+	const std::vector<float> two = at_speed(fizz, 2.0, 2.0), half = at_speed(fizz, 0.5, 2.0);
+	CHECK(band_power(two, 2.0 * hz) > 3.0 * band_power(two, hz));
+	CHECK(band_power(half, 0.5 * hz) > 3.0 * band_power(half, hz));
+	CHECK(band_power(one, hz) > 3.0 * band_power(one, 2.0 * hz));
+	// its power at its own pitch, as (1 - |log10 speed|)^2 of 1x's: a tape played fast rings as often and as briefly, the
+	// same power
+	const auto lab_power = [&](double speed) {
+		const std::vector<float> x = at_speed(fizz, speed, 2.0);
+		return band_power(x, speed * hz) / band_power(one, hz);
+	};
+	for (const double speed : { 2.0, 5.0, 0.5, 0.2 }) {
+		const double g = 1.0 - std::abs(std::log10(speed));
+		CAPTURE(speed);
+		CHECK(lab_power(speed) == doctest::Approx(g * g).epsilon(0.4));
+	}
+	CHECK(lab_power(2.0) > lab_power(5.0));
+	CHECK(lab_power(0.5) > lab_power(0.2));
+	// at 10x and 0.1x none of its bubbles ring: its sound waits
+	for (const double speed : { 10.0, 0.1, 60.0, 0.01 }) {
+		Mixer m;
+		Source s = big;
+		s.events_x = speed;
+		m.set_scene(Scene{ { s }, {}, {}, {} });
+		m.set_speed(speed);
+		render(m, 2.5);
+		const uint64_t before = m.rings_made();
+		render(m, 1.0);
+		CAPTURE(speed);
+		CHECK(m.rings_made() == before);
+	}
+}
+
+TEST_CASE("sound: the clock's speed has a cue of no event: none at 1x; above it soft pink noise, higher and softer the faster past 10x; below it deep brown noise, lower the slower; in as the lab's sound fades (the user, 2026-12-25; Stage 1359)") {
+	const std::vector<Source> none;
+	CHECK(all_zero(at_speed(none, 1.0, 1.0)));
+	std::vector<double> up_level, up_pitch, down_level, down_pitch;
+	for (const double speed : { 2.0, 5.0, 10.0, 60.0, 600.0, 6000.0 }) {
+		const std::vector<float> x = at_speed(none, speed, 2.0);
+		up_level.push_back(rms(x));
+		up_pitch.push_back(crossings(x));
+	}
+	for (const double speed : { 0.5, 0.2, 0.1, 0.01, 0.001 }) {
+		const std::vector<float> x = at_speed(none, speed, 2.0);
+		down_level.push_back(rms(x));
+		down_pitch.push_back(crossings(x));
+	}
+	CAPTURE(up_level[0]);
+	CAPTURE(up_level[2]);
+	CAPTURE(up_level[5]);
+	CAPTURE(up_pitch[0]);
+	CAPTURE(up_pitch[5]);
+	CAPTURE(down_pitch[0]);
+	CAPTURE(down_pitch[4]);
+	// in as the lab's fades: louder to 10x (and 0.1x), then softer a decade at a time past them
+	CHECK(up_level[0] > 0.0);
+	CHECK(up_level[1] > up_level[0]);
+	CHECK(up_level[2] > up_level[1]);
+	CHECK(up_level[3] < up_level[2]);
+	CHECK(up_level[4] < up_level[3]);
+	CHECK(up_level[5] < up_level[4]);
+	CHECK(down_level[1] > down_level[0]);
+	CHECK(down_level[2] > down_level[1]);
+	CHECK(down_level[4] <= down_level[2]);
+	// higher the faster, lower the slower; the slow cue under the fast one's at every speed
+	for (size_t k = 1; k < up_pitch.size(); ++k) {
+		CHECK(up_pitch[k] > up_pitch[k - 1]);
+	}
+	for (size_t k = 1; k < down_pitch.size(); ++k) {
+		CHECK(down_pitch[k] < down_pitch[k - 1]);
+	}
+	CHECK(down_pitch[0] < up_pitch[0]);
+	// soft: under -30 dBFS at its loudest
+	CHECK(20.0 * std::log10(up_level[2]) < -30.0);
+	CHECK(20.0 * std::log10(down_level[2]) < -30.0);
+	// muted with the rest
+	Mixer m;
+	m.set_volume(1.0, true);
+	m.set_speed(10.0);
+	render(m, 1.0);
+	CHECK(all_zero(render(m, 1.0)));
+}
+
+TEST_CASE("sound: a dense fizz as the clock's speed goes from 1x to 10x and back, and to 0.1x and back: what is heard fades, a tenth of a second moving it by under a third of the fizz's level at 1x (from silence to full in no less than 0.3 s), never silent; at 10x and 0.1x the cue alone (SM1; the user, 2026-12-25; Stage 1359)") {
+	Mixer m;
+	Source s = fizzing(20000.0);
+	m.set_scene(Scene{ { s }, {}, {}, {} });
+	render(m, 1.0);
+	std::vector<double> windows; // (each tenth of a second's rms)
+	for (const double speed : { 10.0, 1.0, 0.1, 1.0 }) {
+		Source o = s;
+		o.events_x = speed;
+		m.set_scene(Scene{ { o }, {}, {}, {} });
+		m.set_speed(speed);
+		for (int k = 0; k < 20; ++k) {
+			windows.push_back(rms(render(m, 0.1)));
+		}
+	}
+	const double full = windows[39];
+	double worst = 0.0;
+	size_t at = 0;
+	for (size_t k = 1; k < windows.size(); ++k) {
+		const double moved = std::abs(windows[k] - windows[k - 1]) / full;
+		if (moved > worst) {
+			worst = moved;
+			at = k;
+		}
+	}
+	CAPTURE(at);
+	CAPTURE(full);
+	CAPTURE(windows[19]);
+	CAPTURE(windows[59]);
+	CHECK(worst < 1.0 / 3.0);
+	CHECK(*std::min_element(windows.begin(), windows.end()) > 0.0);
+	// at 10x and 0.1x, settled: the cue, at least 20 dB under the fizz at 1x
+	CHECK(windows[19] < 0.1 * full);
+	CHECK(windows[59] < 0.1 * windows[79]);
+}
+
+TEST_CASE("sound: at a person's pace, a fizzing beaker as the clock's keys go from 1x to 10x and back, and to 0.1x: heard at every frame, quieter at 10x and at 0.1x, as loud again at 1x (the user, 2026-12-25; Stage 1359)") {
+	const std::string bench = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [10, 7],
+		"contents": {"water": {"g": 48.1}, "sulfuric_acid_aq": {"mol": 0.05}, "malachite": {"g": 2, "particles": 1000000}}}]})";
+	std::string why;
+	auto ui = lab::Ui::open(bench, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	std::vector<float> out(2 * 800);
+	std::vector<double> power(5, 0.0);
+	// a key a second: 1x, then 10x, then back to 1x, then 0.1x, then 1x again
+	const char *keys = " ][[]";
+	for (int k = 0; k < 300; ++k) {
+		if (k % 60 == 0 && keys[k / 60] != ' ') {
+			ui->key(lab::Ui::KeyText, static_cast<uint32_t>(keys[k / 60]));
+		}
+		ui->frame(1.0 / 60.0);
+		ui->sound(out.data(), 800, RATE);
+		REQUIRE(check_AU1(out.data(), 800, 800) == "");
+		const double r = rms(out);
+		if (k > 20) {
+			REQUIRE_MESSAGE(r > 0.0, "frame " << k << " silent");
+		}
+		if (k % 60 >= 40) { // (each second's last third: the speed glided in)
+			power[static_cast<size_t>(k / 60)] += r * r;
+		}
+	}
+	CAPTURE(power[0]);
+	CAPTURE(power[1]);
+	CAPTURE(power[3]);
+	CHECK(power[1] < 0.25 * power[0]);
+	CHECK(power[3] < 0.25 * power[2]);
+	CHECK(power[2] > 0.25 * power[0]);
+	CHECK(power[4] > 0.25 * power[0]);
 }

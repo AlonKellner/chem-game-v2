@@ -75,7 +75,10 @@ void readout_meter(Ui::Impl &ui, const KindReadout &o) {
 	const auto &[row, y, v, showing] = o;
 	// (Stage 110) what it reads, and what its leads are clipped to
 	// (Stage 405, I1b off: two places more)
-	row(v.place != "bench" ? "off: put it on the bench to read" : v.volts ? text_of(v.read_exact ? "reads %.5f V" : "reads %.3f V", *v.volts) : "a lead off: it reads nothing", v.volts ? INK : DIM, 18);
+	// (Stage 1120, Playtest e3: "a lead off" said above the mA it reads) read on its mA input, it says that alone
+	if (v.place != "bench" || v.volts || !v.amps) {
+		row(v.place != "bench" ? "off: put it on the bench to read" : v.volts ? text_of(v.read_exact ? "reads %.5f V" : "reads %.3f V", *v.volts) : "a lead off: it reads nothing", v.volts ? INK : DIM, 18);
+	}
 	if (v.amps) {
 		row(text_of(v.read_exact ? "on its mA input: %.4f mA" : "on its mA input: %.2f mA", 1000.0 * *v.amps), INK, 18); // (Stage 151)
 	}
@@ -527,6 +530,33 @@ void readout_rack(Ui::Impl &ui, const KindReadout &o) {
 	row(any ? "carry a tube off it to take it out; carry the rack and they go with it" : "carry a tube onto it to stand it in the place under it", DIM, 14);
 }
 
+// ------------------------------------------------------------- a black card (Stage 945)
+
+// (Stage 945, GAME_SPEC §13 black card) a black matte card on a foot, 20.4 by 17 cm (the rack's six places, five squares
+// tall, a test tube's height): the card behind what stands in its places (a positive depth), its foot's rail under them
+constexpr float CARD_W = 240, CARD_H = 200;
+
+void body_black_card(Ui::Impl &, const KindBody &b) {
+	const auto &[thing, bar, bodies, who, v, r, ks, in_hand, index] = b;
+	const instruments::Rack rack = instruments::rack();
+	const float s = r.w / CARD_W, wire = static_cast<float>(rack.wire_mm) * 1.175f * s;
+	thing(who, "card", OpticsBody::Slab, r, 3.0f * s, "black_card", nullptr, in_hand);
+	// (pixels farther from the eye: behind its tubes' axes, by their half width and a wire)
+	bodies.back().depth = 0.5f * static_cast<float>(rack.hole_mm) * 1.175f * s + wire;
+	bar(who, "foot", r.x, r.y + r.h - 0.5f * wire, r.x + r.w, r.y + r.h - 0.5f * wire, wire, "burner_metal", in_hand);
+}
+
+void readout_black_card(Ui::Impl &ui, const KindReadout &o) {
+	const auto &[row, y, v, showing] = o;
+	bool any = false;
+	for (size_t p = 0; p < v.places.size(); ++p) {
+		const int held = v.places[p];
+		any = any || held >= 0;
+		row(text_of("place %.0f: ", static_cast<double>(p + 1)) + (held >= 0 ? ui.view.items[static_cast<size_t>(held)].id : std::string("free")), held >= 0 ? INK : DIM, 15);
+	}
+	row(any ? "carry a tube off it to take it away; carry the card and they go with it" : "carry a tube onto it to stand it before the card", DIM, 14);
+}
+
 // ------------------------------------------------------------- a centrifuge (Stage 468)
 
 // (Stage 468, GAME_SPEC §13 centrifuge) a bench centrifuge, 366 mm wide and 257 mm tall (data/centrifuges.json) at 11.75
@@ -692,6 +722,40 @@ void readout_density_meter(Ui::Impl &ui, const KindReadout &o) {
 	}
 }
 
+// (Stage 1164, GAME_SPEC §13 water tap) a cold tap on its swan neck, its foot 3 squares wide and 41 cm tall at 11.75 pixels
+// a centimetre (design, a laboratory bench outlet's shape): its foot, its pillar, its arm out past its foot, its nozzle
+// down, and its handle, turned as far as it is open
+constexpr float TAP_W = 120, TAP_H = 480;
+
+void body_water_tap(Ui::Impl &, const KindBody &b) {
+	const auto &[thing, bar, bodies, who, v, at, ks, in_hand, index] = b;
+	const Rect &r = at;
+	const float s = r.w / TAP_W, x = r.x + 0.5f * r.w;
+	float mx = 0, my = 0;
+	tap_mouth(r, mx, my);
+	thing(who, "foot", OpticsBody::Slab, Rect{ r.x + 20 * s, r.y + r.h - 16 * s, r.w - 40 * s, 16 * s }, 5.0f * s, "powder_grey", nullptr, in_hand);
+	thing(who, "pillar", OpticsBody::Slab, Rect{ x - 11 * s, r.y + 12 * s, 22 * s, r.h - 28 * s }, 6.0f * s, "powder_grey", nullptr, in_hand);
+	thing(who, "arm", OpticsBody::Slab, Rect{ x - 11 * s, r.y + 8 * s, mx + 8 * s - (x - 11 * s), 16 * s }, 7.0f * s, "powder_grey", nullptr, in_hand);
+	thing(who, "nozzle", OpticsBody::Slab, Rect{ mx - 8 * s, r.y + 16 * s, 16 * s, my - (r.y + 16 * s) }, 3.0f * s, "powder_grey", nullptr, in_hand);
+	// its handle: across its pillar shut, up as it opens
+	const float turn = static_cast<float>(v.cap), w = (46 - 26 * turn) * s, h = (12 + 26 * turn) * s;
+	thing(who, "handle", OpticsBody::Slab, Rect{ x - 0.5f * w, r.y + 0.36f * r.h - 0.5f * h, w, h }, 5.0f * s, "powder_dark", nullptr, in_hand);
+	// (Stage 1373) its sink's rim, set in the bench about its spout (its span, 40 pixels a square)
+	if (!in_hand) {
+		const float half = 0.5f * static_cast<float>(instruments::water_tap().sink_squares) * 40.0f * s;
+		thing(who, "sink", OpticsBody::Slab, Rect{ mx - half, r.y + r.h - 3 * s, 2 * half, 6 * s }, 2.0f * s, "powder_dark", nullptr, in_hand);
+	}
+}
+
+void readout_water_tap(Ui::Impl &, const KindReadout &o) {
+	const auto &[row, y, v, showing] = o;
+	const double ml_s = v.cap * instruments::water_tap().full_ml_s;
+	row(v.cap > 0.0 ? text_of("open: %.0f mL a second", ml_s) : std::string("shut"), INK, 18);
+	row(v.runs_into.empty() ? std::string(v.cap > 0.0 ? "nothing open stands under its spout: its water runs into its sink" : "nothing open stands under its spout: its water would run into its sink") : "over " + v.runs_into, DIM, 15);
+	row(text_of("its sink: %.0f mL in it, %.1f L down its drain", v.sink_ml, 0.001 * v.drained_ml), DIM, 15); // (Stage 1373)
+	row(v.liquid_ml > 0.0 ? text_of("the water main: pure water, %.1f L of it left", 0.001 * v.liquid_ml) : std::string("the water main is empty"), v.liquid_ml > 0.0 ? DIM : WARN, 15); // (Stage 1234)
+}
+
 void drop_density_meter(Ui::Impl &ui, const ItemView &v, const ItemView &t) {
 	// (Stage 474) carried onto a vessel: its pump draws a sample from it
 	if (t.kind == "vessel") {
@@ -714,11 +778,13 @@ const UiKind KINDS[] = {
 	{ .name = "led", .w = LED_W, .h = LED_H, .jacks = jacks_led, .body = body_led, .readout = readout_led },
 	{ .name = "resistor", .w = RESISTOR_W, .h = RESISTOR_H, .jacks = jacks_resistor, .body = body_resistor, .readout = readout_resistor },
 	{ .name = "rack", .w = RACK_W, .h = RACK_H, .body = body_rack, .readout = readout_rack }, // (Stage 423)
+	{ .name = "black_card", .w = CARD_W, .h = CARD_H, .body = body_black_card, .readout = readout_black_card }, // (Stage 945)
 	{ .name = "centrifuge", .w = CENTRIFUGE_W, .h = CENTRIFUGE_H, .body = body_centrifuge, .readout = readout_centrifuge, .record = "rpm" }, // (Stage 468)
 	{ .name = "ultracentrifuge", .w = ULTRA_W, .h = ULTRA_H, .body = body_centrifuge, .readout = readout_centrifuge, .record = "rpm" }, // (Stage 508)
 	{ .name = "analytical_ultracentrifuge", .w = ULTRA_W, .h = ULTRA_H, .body = body_centrifuge, .readout = readout_centrifuge }, // (Stage 546: each of its readings recorded)
 	{ .name = "refractometer", .w = REFRACTOMETER_W, .h = REFRACTOMETER_H, .body = body_refractometer, .readout = readout_refractometer, .record = "nd" }, // (Stage 474)
 	{ .name = "density_meter", .w = DENSITY_W, .h = DENSITY_H, .body = body_density_meter, .readout = readout_density_meter, .drop = drop_density_meter, .record = "g_cm3" },
+	{ .name = "water_tap", .w = TAP_W, .h = TAP_H, .body = body_water_tap, .readout = readout_water_tap }, // (Stage 1164)
 };
 
 } // namespace
@@ -734,6 +800,12 @@ const UiKind *ui_kind(std::string_view kind) {
 
 std::span<const UiKind> ui_kinds() {
 	return KINDS;
+}
+
+void tap_mouth(const Rect &r, float &x, float &y) {
+	const float square = r.w / 3.0f; // (its foot is 3 squares: kinds.cpp)
+	x = r.x + r.w + static_cast<float>(instruments::water_tap().reach_squares) * square;
+	y = r.y + 1.6f * square;
 }
 
 inline namespace ui_impl {

@@ -140,9 +140,11 @@ namespace {
 // dilution's tutorial with the third beaker's volume recorded at its end, and a report of it
 nlohmann::json recorded(const nlohmann::json &item) {
 	nlohmann::json t = nlohmann::json::parse(text("tutorials/dilution.json"));
-	nlohmann::json &play = t.at("steps").back().at("play");
-	play.push_back({ { "click", "item:thousandth" } });
-	play.push_back({ { "click", "record:thousandth:liquid_ml" } });
+	// (Stage 1047) recorded in a step of its own, as the experiments do: once the last step is done the report is drawn in
+	// the readout's place, and no record button is there to press
+	t.at("steps").push_back({ { "title", "Its volume" }, { "text", "Record the third beaker's volume." },
+			{ "checks", nlohmann::json::array({ { { "text", "its volume recorded" }, { "when", { { "item", "thousandth" }, { "recorded", "liquid_ml" } } } } }) },
+			{ "play", nlohmann::json::array({ { { "click", "item:thousandth" } }, { { "click", "record:thousandth:liquid_ml" } } }) } });
 	t["report"] = nlohmann::json::array({ item });
 	return t;
 }

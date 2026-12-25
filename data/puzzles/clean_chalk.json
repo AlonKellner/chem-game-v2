@@ -1,0 +1,176 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 55 (Stage 1309; PUZZLE_WALKTHROUGHS.md, iteration 3): clean chalk out of dirty chalk. 1 g of chalk with 1 g of sand (quartz); 50 mL of 0.5 M hydrochloric acid; 30 mL of water with 0.012 mol of washing soda; a burner; an ice bath; an empty beaker; a funnel with paper over a flask: the acid takes the chalk, the sand stays; the soda water brings the chalk back (R13 a24: 0.92 g).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "cup",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				4,
+				22
+			],
+			"label": "chalk with sand in it",
+			"contents": {
+				"calcium_carbonate": {
+					"g": 1,
+					"particles": 1000000
+				},
+				"quartz": {
+					"g": 1,
+					"particles": 100000
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				9,
+				23
+			],
+			"label": "thin acid",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.025
+				}
+			}
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				12,
+				23
+			],
+			"label": "washing soda water",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"sodium_carbonate_aq": {
+					"mol": 0.012
+				}
+			}
+		},
+		{
+			"id": "clear",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				16,
+				22
+			],
+			"label": "beaker"
+		},
+		{
+			"id": "bath",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				21,
+				22
+			],
+			"celsius": 0,
+			"label": "ice bath",
+			"contents": {
+				"ice": {
+					"g": 100,
+					"particles": 2000
+				},
+				"water": {
+					"g": 15
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				28,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				28,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				38,
+				22
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "chalk",
+			"name": "clean chalk",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.9
+				},
+				{
+					"quantity": {
+						"what": "quartz",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		}
+	]
+}

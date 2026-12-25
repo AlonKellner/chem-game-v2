@@ -31,7 +31,7 @@
 //                            what it showed (3, linear); or what the room showed at 1x when last seen whole (4,
 //                            linear); x and y clamped to the screen (below: a view's change)
 
-const int HEADER_VECS = 60; // (Stage 319: its twelfth, how many sources of heat shimmer; Stage 380: from its thirteenth, their blocks; Stage 706: six vectors each)
+const int HEADER_VECS = 68; // (Stage 319: its twelfth, how many sources of heat shimmer; Stage 380: from its thirteenth, their blocks; Stage 706: six vectors each; Stage 721: seven)
 const int BODY_VECS = 13; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn; Stage 316: 11, its flocs; Stage 648: 12, a flame's parts)
 const int FLOCS_DRAWN = 11;
 const int MAX_BODIES = 256;
@@ -42,7 +42,7 @@ const int GRID_SLOTS = 31; // a square's bodies, at most
 const int GRID_VECS = 8; // a square's vec4s: its count, then its bodies
 const int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
 const int STOOD_BASE = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS; // (Stage 518) where bodies moved, then each body's surroundings' signature before
-const int LAY_BASE = STOOD_BASE + 3 + MAX_BODIES / 2; // (Stage 553) each body's signature before what lies in it moved, then its surroundings'
+const int LAY_BASE = STOOD_BASE + 4 + MAX_BODIES / 2; // (Stage 553) each body's signature before what lies in it moved, then its surroundings'
 const int BENT_BASE = LAY_BASE + MAX_BODIES / 2; // (Stage 564) each body's shape's tag before a slight move of its index, its surroundings' signature, and that as the scene before had it
 const int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4); // (Stage 550) what each square says of itself: two numbers, two squares a vec4
 const int CARRY_BASE = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2; // (Stage 578) the bodies that moved straight since the scene before: how many, that scene; then each's body and how far
@@ -341,40 +341,6 @@ float field_up(float up, float kind) {
 	return kind > 3.5 ? sqrt(clamp(up, 0.0, 1.0)) : up;
 }
 
-// (Stage 648) a field's four channels' columns at p in its box (thing_at's, every channel at once): read between its
-// cells' centres, at the phase where one is drawn
-vec4 field_columns(vec4 form, vec4 rect, vec4 more, vec2 p) {
-	float from_axis = p.x - (rect.x + rect.z * 0.5);
-	float half_w = max(rect.z * 0.5, 1.0e-3);
-	float up = (rect.y + rect.w - p.y) / max(rect.w, 1.0e-3);
-	float row_half = more.y > 3.5 ? field_row_half(half_w, up, form.z) : half_w;
-	up = field_up(up, more.y);
-	float fx = clamp(field_across(from_axis, row_half, more.y) * float(FIELD_X) - 0.5, 0.0, float(FIELD_X - 1));
-	float fz = clamp(up * float(FIELD_Z) - 0.5, 0.0, float(FIELD_Z - 1));
-	int i = min(int(fx), FIELD_X - 2);
-	int j = min(int(fz), FIELD_Z - 2);
-	float ax = fx - float(i);
-	float az = fz - float(j);
-	int at = int(more.x + 0.5) + j * FIELD_X + i;
-	vec4 column = (image_vec(at) * (1.0 - az) + image_vec(at + FIELD_X) * az) * (1.0 - ax) + (image_vec(at + 1) * (1.0 - az) + image_vec(at + FIELD_X + 1) * az) * ax;
-	if (field_moving) {
-		column = column + field_waves(int(more.x + 0.5), i, j, ax, az); // (Stage 314: at a phase)
-	}
-	return column;
-}
-
-// which of a field's channels a code reads (MORE's z: its visible channel, and 4 times one more than its long-wave's),
-// in the range the pass is read in: one of four, or none (-1; none in the long-wave: no long-wave light)
-int field_channel(float code) {
-	int c = int(code + 0.5);
-	return band_range == 1 ? c / 4 - 1 : c - 4 * (c / 4);
-}
-
-// a channel's column of a field's four (none: nought), none under nought
-float field_of(vec4 columns, int channel) {
-	return channel >= 0 ? max(columns[channel], 0.0) : 0.0;
-}
-
 // (Stage 345, GAME_SPEC §12.3 A vessel's print) its block from more.x in the images (optics_scene.cpp): a head (how many
 // strokes, the way up its vessel's axis, the longest a stroke reaches along it), a second (half a stroke's width, where
 // its first begins along the axis, its buckets' length, how many), its buckets (each the first stroke that begins at or
@@ -518,13 +484,32 @@ vec2 thing_at(vec4 form, vec4 rect, vec4 more, vec2 p) {
 		// channels), read between the cells' centres; its channel more.z's (in the long-wave its fourth part's, less
 		// one: none under nought), times more.w (pixels of path a unit)
 		float half_w = max(rect.z * 0.5, 1.0e-3);
+		float up = (rect.y + rect.w - p.y) / max(rect.w, 1.0e-3);
+		float row_half = more.y > 3.5 ? field_row_half(half_w, up, form.z) : half_w;
+		up = field_up(up, more.y);
 		float in_box = min(half_w - abs(from_axis), min(p.y - rect.y, rect.y + rect.w - p.y));
 		int code = int(more.z + 0.5);
 		int channel = band_range == 1 ? code / 4 - 1 : code - 4 * (code / 4);
 		if (channel < 0 || in_box < 0.0) {
 			return vec2(in_box, 0.0);
 		}
-		return vec2(in_box, field_of(field_columns(form, rect, more, p), channel) * more.w);
+		float fx = clamp(field_across(from_axis, row_half, more.y) * float(FIELD_X) - 0.5, 0.0, float(FIELD_X - 1));
+		float fz = clamp(up * float(FIELD_Z) - 0.5, 0.0, float(FIELD_Z - 1));
+		int i = min(int(fx), FIELD_X - 2);
+		int j = min(int(fz), FIELD_Z - 2);
+		float ax = fx - float(i);
+		float az = fz - float(j);
+		int at = int(more.x + 0.5) + j * FIELD_X + i;
+		vec4 pick = vec4(channel == 0 ? 1.0 : 0.0, channel == 1 ? 1.0 : 0.0, channel == 2 ? 1.0 : 0.0, channel == 3 ? 1.0 : 0.0);
+		float v00 = dot(image_vec(at), pick);
+		float v10 = dot(image_vec(at + 1), pick);
+		float v01 = dot(image_vec(at + FIELD_X), pick);
+		float v11 = dot(image_vec(at + FIELD_X + 1), pick);
+		float column = (1.0 - ax) * ((1.0 - az) * v00 + az * v01) + ax * ((1.0 - az) * v10 + az * v11);
+		if (field_moving) {
+			column = column + dot(field_waves(int(more.x + 0.5), i, j, ax, az), pick); // (Stage 314: at a phase)
+		}
+		return vec2(in_box, max(column, 0.0) * more.w);
 	}
 	float reach = rect.z * 0.5 * (form.w > 0.5 ? 1.0 : clamp((p.y - rect.y) / max(rect.w, 1.0e-3), 0.0, 1.0));
 	float inside = min(reach - abs(from_axis), min(p.y - rect.y, rect.y + rect.w - p.y));
@@ -1591,7 +1576,10 @@ CoatSeen coat_seen(int start, vec2 p, float fine) {
 	return kind < 1.5 ? coat_drops(start, p, fine) : coat_crystals(start, p, fine);
 }
 
-Layer layer_at(int i, vec2 p, float across, float up) {
+// (Stage 941) `parted`: a flame's parts' paths read too (Stage 648, FLAME_PARTS), where a pixel's path, a beam's layer and a
+// slot's need them (layer_at); the tracer's other places ask only what a ray meets (its cover, its solid, its liquid:
+// layer_bare)
+Layer layer_of(int i, vec2 p, float across, float up, bool parted) {
 	Layer l;
 	l.body = i + 256 * set_of(i);
 	l.depth_cm = 0.0;
@@ -1670,45 +1658,44 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 			field_factors(bubble_phase * cycle.y, bubble_span * cycle.y);
 			field_moving = true;
 		}
-		if (field) {
-			// (Stage 648, GAME_SPEC §12.5 A flame's fields) a field: every channel read at once at each place, its own
-			// channel's path and a flame's parts' each apart (its first part's carried in its wall, its second's in its gas:
-			// a flame's have neither), the layer's path all of them (flame_parts)
-			vec4 parts = cycle.z > 0.5 ? scene_vec(at + FLAME_PARTS) : vec4(0.0);
-			int own_channel = field_channel(more.z);
-			int channel_one = cycle.z > 0.5 ? field_channel(parts.x - float(FIELD_PART_SETS * (int(parts.x + 0.5) / FIELD_PART_SETS))) : -1;
-			int channel_two = cycle.z > 1.5 ? field_channel(parts.z - float(FIELD_PART_SETS * (int(parts.z + 0.5) / FIELD_PART_SETS))) : -1;
-			float half_w = max(rect.z * 0.5, 1.0e-3);
-			float one = 0.0;
-			float two = 0.0;
-			for (int j = 0; j < 4; j++) {
-				for (int k = 0; k < 4; k++) {
-					vec2 at_k = vec2(p.x + (float(k) - 1.5) * 0.25 * across, p.y + (float(j) - 1.5) * 0.25 * up);
-					float in_box = min(half_w - abs(at_k.x - (rect.x + rect.z * 0.5)), min(at_k.y - rect.y, rect.y + rect.w - at_k.y));
-					float share_k = clamp(in_box / fine + 0.5, 0.0, 1.0);
-					covered = covered + share_k;
-					if (in_box >= 0.0 && share_k > 0.0) {
-						vec4 c = field_columns(form, rect, more, at_k);
-						glowing = glowing + field_of(c, own_channel) * more.w * share_k;
-						one = one + field_of(c, channel_one) * parts.y * share_k;
-						two = two + field_of(c, channel_two) * parts.w * share_k;
-					}
-				}
+		// (Stage 648, GAME_SPEC §12.5 A flame's fields) and a flame's parts, its other channels (FLAME_PARTS: each its set and
+		// code, its scale; FLAME_CYCLE.z of them), where asked: each one's path by the same 4 x 4 places after its own, apart
+		// (its first part's carried in its wall, its second's in its gas: a flame's have neither), the layer's path all of
+		// them (flame_parts). (Stage 941) All by one loop whose length the compiler cannot see (16 a channel: i is never
+		// under nought), so thing_at is written out once where this is inlined, not sixteen times a channel: written out, and
+		// every channel read at once and picked by index, the full redraw took some 4.5 ms in 26 more than before Stage 648
+		int places = 16 * (1 + (parted && field ? int(cycle.z + 0.5) : 0)) + min(i, 0);
+		float sum = 0.0;
+		for (int t = 0; t < places; t++) {
+			int part = t / 16;
+			vec4 read = more;
+			if (part > 0) {
+				vec4 parts = scene_vec(at + FLAME_PARTS);
+				float set_code = part == 1 ? parts.x : parts.z;
+				read.z = set_code - float(FIELD_PART_SETS * (int(set_code + 0.5) / FIELD_PART_SETS));
+				read.w = part == 1 ? parts.y : parts.w;
 			}
-			l.wall = one / 16.0;
-			l.gas_cm = two / 16.0;
-			glowing = glowing + one + two;
-		} else {
-			for (int j = 0; j < 4; j++) {
-				for (int k = 0; k < 4; k++) {
-					vec2 at_k = vec2(p.x + (float(k) - 1.5) * 0.25 * across, p.y + (float(j) - 1.5) * 0.25 * up);
-					vec2 seen = thing_at(form, rect, more, at_k);
-					float share_k = clamp(seen.x / fine + 0.5, 0.0, 1.0);
-					covered = covered + share_k;
-					glowing = glowing + seen.y * share_k;
+			vec2 at_k = vec2(p.x + (float(t % 4) - 1.5) * 0.25 * across, p.y + (float((t / 4) % 4) - 1.5) * 0.25 * up);
+			vec2 seen = thing_at(form, rect, read, at_k);
+			float share_k = clamp(seen.x / fine + 0.5, 0.0, 1.0);
+			if (part == 0) {
+				covered = covered + share_k;
+			}
+			sum = sum + seen.y * share_k;
+			if (t % 16 == 15) {
+				if (part == 0) {
+					glowing = sum;
+				} else if (part == 1) {
+					l.wall = sum;
+				} else {
+					l.gas_cm = sum;
 				}
+				sum = 0.0;
 			}
 		}
+		glowing = glowing + l.wall + l.gas_cm;
+		l.wall = l.wall / 16.0;
+		l.gas_cm = l.gas_cm / 16.0;
 		field_moving = false;
 		l.cover = covered / 16.0;
 		l.solid = form.x < 4.5 ? l.cover : 0.0;
@@ -1791,6 +1778,16 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 		l.body = i + 256 * cloud_set(i); // (Stage 487: none of it its sediment, what it holds up's colour)
 	}
 	return l;
+}
+
+// a body's layer at p, a flame's parts' paths in it (layer_of)
+Layer layer_at(int i, vec2 p, float across, float up) {
+	return layer_of(i, p, across, up, true);
+}
+
+// (Stage 941) and without them: what the tracer asks of a body a ray meets (its cover, its solid, its liquid)
+Layer layer_bare(int i, vec2 p, float across, float up) {
+	return layer_of(i, p, across, up, false);
 }
 
 float wall_span(int profile, float a, float b);
@@ -1977,9 +1974,11 @@ int wall_from(vec2 p, bool glass) {
 bool of_view(int body) {
 	return !in_panel(body) && scene_vec(HEADER_VECS + body * BODY_VECS + 5).y < 0.5;
 }
-// hidden from this ray (a sensor's), or a panel's under what is in hand at p, or the bench's beyond the view (Stage 290)
+// hidden from this ray (a sensor's), or a panel's under what is in hand at p, or the bench's beyond the view (Stage 290);
+// (Stage 1130, SM1) what is in hand too beyond the view but over the panels, which it is carried over: over the top bar it
+// is hidden as all else, so that letting it go (its layer the view's at once) shows nothing there change
 bool hidden_at(int body, vec2 p) {
-	return hidden(body) || (in_panel(body) && hand_over(p)) || (of_view(body) && beyond_view(p));
+	return hidden(body) || (in_panel(body) && hand_over(p)) || (!in_panel(body) && beyond_view(p) && (of_view(body) || !in_panels(p)));
 }
 
 float key_summed(float own, float looks, float shape, float shapes, float content) {
@@ -2392,7 +2391,8 @@ float tube_along(int s, vec2 at);
 // (Stage 455, GAME_SPEC §12.1 "A column drawn graded") and its colour run on into a neighbour's: its profile linear about
 // its middle, its slope limited by its neighbours' (lab/optics_scene.cpp), read as its neighbour's share there, the
 // band's `alpha` toward it of (z - middle) / (its middle - the band's); a boundary of liquids that do not mix, a tube's
-// slug against the next and a column's ends a step. `b` the neighbour's set (-1: none), `w` its share.
+// slug against the next and a column's ends a step. `b` the neighbour's set (-1: none), `w` its share. (Stage 955) A
+// front between two layers (an `alpha` below 0, its profile's scale) runs on by its error function about their boundary.
 struct Band {
 	int a;
 	int b;
@@ -2432,10 +2432,11 @@ Band band_in(int body, int rows, int table, vec2 p) {
 	at.a = int(row_value(e)) * ROWS_PER_SET * ROW;
 	float middle = row_value(e + 3);
 	float alpha = row_value(e + (z < middle ? 4 : 5));
-	if (alpha > 0.0) {
+	if (alpha != 0.0) {
 		int beside = z < middle ? e - BAND_STRIDE : e + BAND_STRIDE; // (a share is none at the column's ends)
 		at.b = int(row_value(beside)) * ROWS_PER_SET * ROW;
-		at.w = alpha * clamp((z - middle) / (row_value(beside + 3) - middle), 0.0, 1.0);
+		// (Stage 955) a front between the two (its scale -alpha, cm): the neighbour's share 0.5 erfc(|z - boundary| / l)
+		at.w = alpha > 0.0 ? alpha * clamp((z - middle) / (row_value(beside + 3) - middle), 0.0, 1.0) : 0.5 * erfc_of(abs(z - row_value(e + (z < middle ? 1 : 2))) / -alpha);
 	}
 	return at;
 }
@@ -3602,6 +3603,23 @@ bool lies_in(int body) {
 	return shape_vec(body * SHAPE_BLOCK).z > 0.5;
 }
 
+// (Stage 891, GAME_SPEC §11 A thin sediment covers by its depth) an opaque sediment lying level over its floor (its flag's
+// fraction over 1: the share of the floor it leaves open, over COVER_SPAN) covers a cell of the floor COVER_CELL_CM
+// across where the cell's number is over that share: as many of them as its grains' shadows cover, the pixel the mean
+// of its places (lab/optics_trace.cpp: covers, the same)
+const float COVER_SPAN = 0.49;
+const float COVER_CELL_CM = 0.002;
+const int COVER_SEED = 891;
+bool covers(float flag, vec2 up, vec3 p) {
+	if (!(flag > 1.0) || flag > 1.5) {
+		return true;
+	}
+	float open = (flag - 1.0) / COVER_SPAN;
+	int i = int(floor((p.x * up.y - p.y * up.x) / COVER_CELL_CM));
+	int j = int(floor(p.z / COVER_CELL_CM));
+	return coat_unit(coat_hash(COVER_SEED, 0, i, j)) >= open;
+}
+
 // What is at a place in a body's core (Stage 30): its liquid (2), the air over it (3), or its sediment (4). Its
 // liquid lies under a level of the room, less the vortex's cone hanging from that surface; its sediment under
 // another, and in the pile's cone standing on it. A cone's base is an ellipse about its middle, as wide as the
@@ -3958,7 +3976,7 @@ int inside_medium(int block, vec3 p) {
 	float height = raft ? r0.x : b5.w;
 	vec4 cone = raft ? vec4(r1.x, r1.y, r0.y, r0.z) : vec4(b6.z, b6.w, b6.x, b6.y);
 	// (Stage 554: one grown into a block (b4's w over 1.5) lies to a level of its vessel's own, up its frame)
-	if ((b4.w > 0.5 && (b4.w > 1.5 ? p.y : level) <= b5.z) || ((raft || b4.w > 0.5) && height > 0.0 && level - base <= height && inside_cone(p, up, vec2(cone.x, cone.y), cone.z, cone.w, 1.0 - (level - base) / height))) {
+	if ((b4.w > 0.5 && (b4.w > 1.5 ? p.y : level) <= b5.z && covers(b4.w, up, p)) || ((raft || b4.w > 0.5) && height > 0.0 && level - base <= height && inside_cone(p, up, vec2(cone.x, cone.y), cone.z, cone.w, 1.0 - (level - base) / height))) {
 		return 4;
 	}
 	// (Stage 165) under its surface, where that is not level; a pool, within its footprint
@@ -4233,6 +4251,12 @@ vec2 ring_meets(float a0, float a1, float w0, float w1, float r) {
 // along the ray, the places where it enters and leaves that ring and the footprint part stretches in each of which
 // it crosses the surface once at most but for a graze. In each, and in its halves, a change of side is found and
 // halved to the place.
+// (Stage 1100, O9) half the bracket the edge's crossing was last found to (26 halvings): the crossing is within it of the
+// point told, on either side. A ray that leaves that point (turned back, or on through it) is as far off the edge as that
+// along the way it came, and comes back across it within that over how steeply it leaves: no crossing nearer than that
+// is told, the next search's own start (edge_skip, taken by it). At a grazing turn one was, a crossing of no length.
+OPTICS_THREAD float edge_settle = 0.0;
+OPTICS_THREAD float edge_skip = 0.0;
 vec2 edge_crossing(int block, vec3 o, vec3 u, float level, float rising, vec2 nearest) {
 	vec2 best = nearest;
 	vec4 b3 = shape_vec(block + 3);
@@ -4240,7 +4264,8 @@ vec2 edge_crossing(int block, vec3 o, vec3 u, float level, float rising, vec2 ne
 	// where the ray is between the lowest and the highest the surface stands (a pool: from its floor)
 	float lowest = b3.w + e0.y;
 	float highest = b3.w + e0.z;
-	float from = TRACE_NEAR;
+	float from = max(TRACE_NEAR, edge_skip);
+	edge_skip = 0.0;
 	float to = best.x;
 	if (abs(rising) > 1.0e-14) {
 		float t_low = (lowest - level) / rising;
@@ -4323,6 +4348,7 @@ vec2 edge_crossing(int block, vec3 o, vec3 u, float level, float rising, vec2 ne
 				float into_at = w0 + w1 * at;
 				if (at > TRACE_NEAR && at < best.x && (e0.x < 1.5 || along_at * along_at + into_at * into_at <= 1.0)) {
 					best = vec2(at, 7.0);
+					edge_settle = 0.5 * (hi - lo);
 				}
 			}
 			here = stop;
@@ -5555,6 +5581,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 					r.pass = r.pass * cr;
 					u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
 					r.route = r.route * uint(31) + uint(2 * (100 + which)) + uint(600);
+					edge_skip = which == 7 ? 2.0 * edge_settle : 0.0; // (Stage 1100) the edge not met again within its own error
 					continue;
 				}
 				float ceta = c1 / c2;
@@ -5570,6 +5597,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 					}
 					u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
 					r.route = r.route * uint(31) + uint(2 * (100 + which) + 1);
+					edge_skip = which == 7 ? 2.0 * edge_settle : 0.0; // (Stage 1100) the edge not met again within its own error
 					continue;
 				}
 				float ccos_t = sqrt(1.0 - csin2);
@@ -5598,6 +5626,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 				u = vec3(ceta * u.x + ck * cn.x, ceta * u.y + ck * cn.y, ceta * u.z + ck * cn.z);
 				here = beyond;
 				r.route = r.route * uint(31) + uint(2 * (100 + which));
+				edge_skip = which == 7 ? edge_settle * (1.0 + ccos_i / max(ccos_t, 1.0e-6)) : 0.0; // (Stage 1100) the edge not met again within its own error
 				continue;
 			}
 		}
@@ -6108,6 +6137,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 					r.g_pass[e] = r.g_pass[e] * cr;
 					u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
 					r = route_mark(r, e, uint(2 * (100 + which)) + uint(600));
+					edge_skip = which == 7 ? 2.0 * edge_settle : 0.0; // (Stage 1100) the edge not met again within its own error
 					continue;
 				}
 				float ceta = c1 / c2;
@@ -6123,6 +6153,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 					}
 					u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
 					r = route_mark(r, e, uint(2 * (100 + which) + 1));
+					edge_skip = which == 7 ? 2.0 * edge_settle : 0.0; // (Stage 1100) the edge not met again within its own error
 					continue;
 				}
 				float ccos_t = sqrt(1.0 - csin2);
@@ -6153,6 +6184,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				u = vec3(ceta * u.x + ck * cn.x, ceta * u.y + ck * cn.y, ceta * u.z + ck * cn.z);
 				here[e] = float(beyond);
 				r = route_mark(r, e, uint(2 * (100 + which)));
+				edge_skip = which == 7 ? edge_settle * (1.0 + ccos_i / max(ccos_t, 1.0e-6)) : 0.0; // (Stage 1100) the edge not met again within its own error
 				continue;
 			}
 		}
@@ -7317,7 +7349,7 @@ float stood_before(Path q) {
 	if (q.refractor < 0) {
 		return 0.0;
 	}
-	float was = scene_vec(STOOD_BASE + 3 + q.refractor / 4)[q.refractor % 4];
+	float was = scene_vec(STOOD_BASE + 4 + q.refractor / 4)[q.refractor % 4];
 	if (bent_waits(vec2(q.x, q.y)) && scene_vec(BENT_BASE + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4] > -0.5) {
 		was = scene_vec(BENT_BASE + MAX_BODIES / 2 + q.refractor / 4)[q.refractor % 4]; // (Stage 564)
 	}
@@ -7574,7 +7606,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 					}
 					if (!bends) {
 						vec3 box = box_meet(k, lp, lu, zk, false);
-						if (box.x > 1.0e-3 && box.x < best && layer_at(k, vec2(box.y, box.z), 1.0e-3, 1.0e-3).cover > 0.5) {
+						if (box.x > 1.0e-3 && box.x < best && layer_bare(k, vec2(box.y, box.z), 1.0e-3, 1.0e-3).cover > 0.5) {
 							best = box.x;
 							which = k;
 							where_best = vec2(box.y, box.z);
@@ -7793,7 +7825,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 						spans = spans | span_bit(b);
 						float zb = body_z(b);
 						vec2 wb = vec2(ap.x + (zb - ap.z) * au.x / au.z, ap.y + (zb - ap.z) * au.y / au.z);
-						Layer l = layer_at(b, wb, 1.0e-3, 1.0e-3);
+						Layer l = layer_bare(b, wb, 1.0e-3, 1.0e-3);
 						bool solid = met_solid(met, b);
 						if (lies_in(b)) {
 							// what lies in it is traced (Stage 30): its sediment is where a ray ends, not a heap drawn over it
@@ -7941,7 +7973,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 					continue;
 				}
 #endif
-				Layer l = layer_at(k, at_k, 1.0e-3, 1.0e-3);
+				Layer l = layer_bare(k, at_k, 1.0e-3, 1.0e-3);
 				// (Stage 441: a coat's texture by what it stops there, a mist's mean too: a thin one covers under a half of its place)
 				vec4 form_l = scene_vec(HEADER_VECS + k * BODY_VECS + 1);
 				bool mist = form_l.x > 3.5 && form_l.x < 4.5 && form_l.w < -1.5 && l.solid > 0.0;
@@ -8456,11 +8488,17 @@ void corner_step(vec2 corner) {
 		if (was.w != key.y) {
 			corner_put(at + 2, vec4(was.x, was.y, key.x, key.y));
 		}
-		// where the bodies are as they were: what lies in them too, or changed only on rows its ray does not pass
+		// where the bodies are as they were: what lies in them too, or changed only on rows its ray does not pass, a row and a
+		// quarter of its ray's own spread left between, as a pixel's kept beams leave (Stage 1213: what lies on a row is read a
+		// row beside it; by 0.05 px, a corner kept where the pixels it serves are traced again)
 		if (passed.z == content.x) {
 			return;
 		}
-		if (passed.z == content.y && (passed.y < passed.x || passed.y + 0.05 < zone.x || passed.x - 0.05 > zone.y)) {
+		// (Stage 1233) but not while its tile waits for a liquid's slight move (Stage 564): its key is held as it was, the
+		// rays it keeps were traced through the index before, and a pixel it serves traced again would read them, not the
+		// rays of now
+		float beside = 1.0 + 0.25 * max(passed.y - passed.x, 0.0);
+		if (passed.z == content.y && !bent_waits(corner) && (passed.y < passed.x || passed.y + beside < zone.x || passed.x - beside > zone.y)) {
 			corner_put(at + 3, vec4(passed.x, passed.y, content.x, passed.w));
 			return;
 		}
@@ -9095,6 +9133,9 @@ vec2 beam_shade(Beam b, Spots sp, bool found, vec4 wp, float nm) {
 		float glow = glow_of(body, start, vec2(met.z, met.w), 1.0e-3, 1.0e-3, nm, l.solid);
 		float colour = row_at(start + ROW, nm);
 		float scatter = spot.haze >= 2 ? mix(colour, row_at(start + BUBBLE_ROW * ROW, nm), white_at(body, seen_at.x, seen_at.y, depth_cm)) : colour;
+		// (Stage 941) read in the order body_does's arguments were before Stage 648 (what its glass takes, then its liquid):
+		// read first, a body's depth was held through more of the pass
+		float glass_row = row_at(start + 2 * ROW, nm);
 		float per_cm = liquid_read(spot.wet, body, nm);
 		float depth = per_cm * depth_cm + gas_depth(l, start, nm);
 		if (record < -0.5 && flame_parted(l)) {
@@ -9102,7 +9143,7 @@ vec2 beam_shade(Beam b, Spots sp, bool found, vec4 wp, float nm) {
 			glow = f.x;
 			depth = f.y;
 		}
-		vec2 does = body_does(l, colour, scatter, glow, row_at(start + 2 * ROW, nm), depth, pass, absorbed, room, mirror, heat_read(spot.warm, nm));
+		vec2 does = body_does(l, colour, scatter, glow, glass_row, depth, pass, absorbed, room, mirror, heat_read(spot.warm, nm));
 		sum = sum + a * does.y;
 		a = a * does.x;
 	}
@@ -9468,6 +9509,11 @@ vec2 slot_does(vec4 slot, vec2 where, float absorbed, vec2 mirror, float nm, flo
 	}
 	int start = sediment_set(body, bent ? slot.y : (l.solid > 0.0 ? 3.0 : 1.0)) * ROWS_PER_SET * ROW; // (Stage 476: where it ended in its sediment, its stratum's; Stage 487: none of it, what it holds up's)
 	float glow = glow_of(body, start, where, 1.0e-3, 1.0e-3, nm, l.solid);
+	// (Stage 941) read in the order body_does's arguments were before Stage 648 (its colour, its haze's, what its glass takes,
+	// then its liquid): its liquid read first, a body's depth was held through haze_colour
+	float colour = row_at(start + ROW, nm);
+	float scatter = haze_colour(body, start, seen_at.x, seen_at.y, bent ? slot.w : l.depth_cm, nm);
+	float glass_row = row_at(start + 2 * ROW, nm);
 	float per_cm = liquid_at(body, start, nm, where);
 	float depth = per_cm * (bent ? slot.w : l.depth_cm + l.glowing) + gas_depth(l, start, nm);
 	if (!bent && flame_parted(l)) {
@@ -9475,7 +9521,7 @@ vec2 slot_does(vec4 slot, vec2 where, float absorbed, vec2 mirror, float nm, flo
 		glow = f.x;
 		depth = f.y;
 	}
-	return body_does(l, row_at(start + ROW, nm), haze_colour(body, start, seen_at.x, seen_at.y, bent ? slot.w : l.depth_cm, nm), glow, row_at(start + 2 * ROW, nm), depth, bent ? slot.z : 1.0, bent ? absorbed : 0.0, room, mirror, heat_of(body, start, where, nm)); // (Stage 584: a flat thing's mirror, a crystal's face's, too)
+	return body_does(l, colour, scatter, glow, glass_row, depth, bent ? slot.z : 1.0, bent ? absorbed : 0.0, room, mirror, heat_of(body, start, where, nm)); // (Stage 584: a flat thing's mirror, a crystal's face's, too)
 }
 
 // (Stage 169) What a later branch brings to the body whose surface turned it, coloured now: by its share, that body's doing
@@ -10374,7 +10420,7 @@ vec4 key_stood(Path q, vec4 key) {
 	if (lay_stood(q, key)) {
 		return q.key;
 	}
-	float looks = scene_vec(STOOD_BASE + 3 + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4];
+	float looks = scene_vec(STOOD_BASE + 4 + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4];
 	if (looks < -0.5 || key.w != key_around(q, looks, stood_before(q)) || !record_stands(q, kept_vec(kept_slot), floor(q.x) + 1920.0 * floor(q.y))) {
 		return key;
 	}
@@ -11743,7 +11789,16 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 				// back. (One whose rays move at every frame, beside a carried tube, takes no batch between: the third frame, it starts again)
 				bool young = points < SETTLED_POINTS;
 				float moved_by = apart(prox, now);
-				bool halved = rays_moved && (young ? points >= 0.75 && moved_by < 0.01 : moved_by < 0.25);
+				// (Stage 1241) One whose rays moved at its tile's turn to a slight move of an index (Stage 564: a liquid's surface
+				// drawn anew by a fraction of a pixel) has its history halved too, however far its estimate moved: it waited,
+				// idle, while the colour along its rays changed, and that change came with the turn; one stepped every frame
+				// took the colour by the drift rule and the turn's move as a halving (kept.1 on 946: started again, its young
+				// history a frame's noise redder than the fresh run's)
+				float waited = scene_vec(STOOD_BASE + 3).x;
+				float waits_now = max(scene_vec(STOOD_BASE + 1).w, 0.0);
+				float first = lift_first(vec2(q.x, q.y));
+				bool bent_turn = waited > 0.0 && !(first < 1.0 - waited) && first < 1.0 - waits_now;
+				bool halved = rays_moved && (bent_turn || (young ? points >= 0.75 && moved_by < 0.01 : moved_by < 0.25));
 				rays_moved = rays_moved && !halved;
 				if (s.key.z == q.key.z && points > 0.0) {
 					float moved = apart(prox, now);
@@ -12163,21 +12218,35 @@ vec3 relay_light(Path q) {
 // picture at the screen's pixels (GAME_SPEC §12.3), which a host scales as one, so the wall seen through glass
 // and beside it cannot part
 
-// The display's exposure (Stage 90, GAME_SPEC §12.2): the eye adapting as a pupil does, metered from the picture itself
-// (16 x 9 blocks, the brightest block's mean light), what the screen multiplies the pass's light by before it is brought
-// into the display's gamut. The pass's light is in shares of the room's white at its lights' level (what emits light of
-// its own the brighter against them as they are dimmed), so its picture of the room is the same at any level: 1 with
-// nothing brighter than the room's white, under 1 where something outshines it; the eye opens no wider than 8 times the
-// room's full light allows, nor closes past a 64th of it (between level / 64 and 8 level). The host keeps it
+// The display's exposure (Stage 90, GAME_SPEC §12.2): the eye adapting as a pupil does, what the screen multiplies the
+// pass's light by before it is brought into the display's gamut. The pass's light is in shares of the room's white at
+// its lights' level (what emits light of its own the brighter against them as they are dimmed), so its picture of the
+// room is the same at any level. (Stage 1222) The eye adapts to the room's light alone, not to a small light in its view
+// (a flame, a lamp): the room's white shown at 1 at its full light (100 cd/m2, ROOM_WHITE_CD_M2), and as it is dimmed the
+// cones open as Ferwerda et al. (1996, eq. 4; [@ferwerda1996adaptation]) give their threshold: the room shown at level t(100) / t(100 level) of
+// its full light (1, 0.78, 0.52, 0.28 and 0.14 at 100, 30, 10, 3 and 1 %); the rods are not modelled. The host keeps it
 // (`display_exposure`).
 const int METER_X = 16;
 const int METER_Y = 9;
 float meter_luminance(vec3 c) {
 	return 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z;
 }
-// what the brightest block's mean light (shares of the room's white at its lights' level) and that level ask of it
-float exposure_target(float brightest, float level) {
-	return clamp(min(1.0 / max(brightest, 1.0e-6), 1.0), level / 64.0, 8.0 * level);
+// the cones' threshold (cd/m2) at an adaptation luminance, its logarithm: Ferwerda et al.'s eq. 4, of its logarithm
+float cone_threshold_log(float log_l) {
+	if (log_l <= -2.6) {
+		return -0.72;
+	}
+	if (log_l >= 1.9) {
+		return log_l - 1.255;
+	}
+	return pow(0.249 * log_l + 0.65, 2.7) - 0.72;
+}
+// what the room's lights' level asks of it
+float exposure_target(float level) {
+	float l = clamp(level, 1.0e-4, 1.0);
+	float log_full = 2.0; // (the room's white at its full light, 100 cd/m2)
+	float log_l = log_full + log(l) / log(10.0);
+	return l * exp((cone_threshold_log(log_full) - cone_threshold_log(log_l)) * log(10.0));
 }
 // a frame's step toward it, in its logarithm: closing in 0.1 s, opening in 0.7 s (most of the way in 0.3 s and 2 s)
 float exposure_step(float e, float target, float dt) {
@@ -12221,9 +12290,10 @@ vec4 wall_key() {
 #define OPTICS_NO_SHIMMER 1
 #endif
 const int SHIMMER_VEC = 11; // the header's: its x, how many sources of heat shimmer (Stage 380)
-const int SOURCE_BASE = 12; // each its block of SOURCE_VECS from here (lab/optics_scene.hpp: S_RECT, S_PLUME, S_MORE, S_WHERE, S_SIDE, S_TINT)
-const int SOURCE_VECS = 6;
+const int SOURCE_BASE = 12; // each its block of SOURCE_VECS from here (lab/optics_scene.hpp: S_RECT, S_PLUME, S_MORE, S_WHERE, S_SIDE, S_TINT, S_GROUND)
+const int SOURCE_VECS = 7;
 const int S_TINT = 5; // (Stage 706) the aid's: its colour, its opacity a unit of its column of index
+const int S_GROUND = 6; // (Stage 721) where a sinking plume lands (pixels; 0: none), and its layer over the bench there: radius, depth (half widths), deficit
 const int SOURCES_MOST = 8;
 const int SHIMMER_WAVES = 12;
 
@@ -12325,6 +12395,21 @@ float shimmer_side(vec4 sh, vec4 side, float s, float r, float x) {
 	return sh.y * 1.06666667 * sqrt(2.0 * r * d) * side.y * pow(1.0 - a, 2.5);
 }
 
+// (Stage 721, GAME_SPEC §12.5 A mouth's gas) a heavy gas's layer over the bench where its plume lands (S_GROUND): a
+// disc of its radius about its plume's axis, as deep as it, seen across: its deficit times its chord (eased to nothing
+// over its edge's tenth), its depth's profile eased from all of it at the bench to none at its top (m)
+float shimmer_layer(vec4 sh, vec4 ground, float u, float above) {
+	if (!(ground.y > 0.0) || !(ground.z > 0.0) || ground.w == 0.0) {
+		return 0.0;
+	}
+	float e = abs(u);
+	if (e >= ground.y || above >= ground.z) {
+		return 0.0;
+	}
+	float chord = 2.0 * sqrt(ground.y * ground.y - e * e) * shimmer_ease((ground.y - e) / (0.1 * ground.y));
+	return sh.y * ground.w * chord * shimmer_ease(1.0 - max(above, 0.0) / ground.z);
+}
+
 // a source's column of delta at the place p of the screen (m, at its true size), at the display's phase (with none: its
 // mean): a flame's, or (Stage 380) a vessel's outside's
 float shimmer_column(int src, vec2 p) {
@@ -12351,13 +12436,21 @@ float shimmer_column(int src, vec2 p) {
 		// its box)
 		float hand = over > 0.0 ? shimmer_ease(side.y != 0.0 ? over : over / 0.1) : 0.0;
 		float col = shimmer_side(sh, side, abs(u) - r, r, min(along, tall)) * (1.0 - hand);
-		if (hand > 0.0 && sm.y != 0.0 && over < sm.w) {
+		// (Stage 721) a sinking one's to where it lands, faded to nothing over its last half width there, and its layer
+		vec4 ground = scene_vec(at + S_GROUND);
+		float landed = 1.0;
+		if (cold && ground.x > 0.0) {
+			float to_ground = (ground.x - p.y) / half_w;
+			landed = shimmer_ease(to_ground / 0.5);
+			col = col + shimmer_layer(sh, ground, u, to_ground);
+		}
+		if (hand > 0.0 && sm.y != 0.0 && over < sm.w && landed > 0.0) {
 			PlumeAt pl = shimmer_plume(sh, sm, over, u);
 			float plume = pl.col * shimmer_ease((sm.w - over) / max(0.2 * sm.w, 1.0e-3));
 			if (t >= 0.0 && sm.x > 0.0) {
 				plume = plume * (1.0 + shimmer_ease(over / 0.5) * sm.x * shimmer_noise(u / pl.b, pl.travel, t, pl.speed * wh.z / pl.b, wh.z));
 			}
-			col = col + plume * hand;
+			col = col + plume * hand * landed;
 		}
 		return col;
 	}
@@ -12443,7 +12536,8 @@ bool shimmer_near(int src, vec2 p) {
 		bool cold = sm.y < 0.0 || (sm.y == 0.0 && side.y < 0.0);
 		float along = (cold ? p.y - rect.y : rect.y + rect.w - p.y) / half_w;
 		float tall = rect.w / half_w;
-		if (along < -1.0 / half_w || along > tall + max(reach, 1.0) + 1.0 / half_w) {
+		float lands = cold && scene_vec(at + S_GROUND).x > 0.0 ? (scene_vec(at + S_GROUND).x - rect.y) / half_w : 0.0; // (Stage 721: its layer's)
+		if (along < -1.0 / half_w || along > max(tall + max(reach, 1.0), lands) + 1.0 / half_w) {
 			return false;
 		}
 		float wide = 1.0 + (side.z > 0.0 ? side.z * pow(tall, 0.25) : 0.0);
@@ -12451,6 +12545,11 @@ bool shimmer_near(int src, vec2 p) {
 			float s = max((sh.z + min(along - tall + 1.0 / half_w, reach)) / max(sh.z, 1.0e-4), 0.2);
 			float e = sm.y * pow(s, -5.0 / 3.0);
 			wide = max(wide, 3.5 * sm.z * s * sqrt(max((1.0 + e) / (1.0 + sm.y), 0.0)));
+		}
+		// (Stage 721) and its layer over the bench where it lands
+		vec4 ground = scene_vec(at + S_GROUND);
+		if (cold && ground.x > 0.0 && ground.y > 0.0 && p.y <= ground.x + 1.0 && p.y >= ground.x - ground.z * half_w - 1.0) {
+			wide = max(wide, ground.y);
 		}
 		return dx <= wide * half_w + 1.0;
 	}

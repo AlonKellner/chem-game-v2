@@ -9,7 +9,14 @@ NCPU := $(shell sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)
 # swaps): 4 until its library exists
 # (Stage 678) $(call text,NAME): what was given as NAME=, letter by letter, one word of the shell: "$(NAME)" lost the
 # "$1" of "$10 a month" to make, and ran what stood between backquotes
-text = '$(subst ','\'',$(value $(1)))'
+# (Stage 1383) a line break too, from the environment (CHEM_NL): make ended the command at it, and the shell said
+# "unexpected EOF while looking for matching `'", which read as the apostrophe's fault
+define CHEM_NL
+
+
+endef
+export CHEM_NL
+text = '$(subst $(CHEM_NL),'"$$CHEM_NL"',$(subst ','\'',$(value $(1))))'
 JOBS ?= $(shell echo $$(( $(NCPU) / 2 )))
 GODOTCPP_LIB := $(wildcard native/build/bin/libgodot-cpp*.a)
 JOBS_EXT ?= $(if $(GODOTCPP_LIB),$(JOBS),4)
@@ -77,7 +84,7 @@ chemsim-dist: chemsim
 #   make pass-ab BASE=main PICTURE=1        # ... or the same picture (no pixel over WITHIN=1 on the eye metric)
 #   make pass-ab BASE=main WHOLE=1          # BASE built whole (Stage 242 on), not its shader in this tree
 pass-study: chem-tool
-	@$(SLOT) --slots 6 --kind test --name "study pass" -- $(BUILD_CORE)/chem_tool study pass $(if $(ONLY),--only $(ONLY),)
+	@$(SLOT) --slots 6 --kind test --name "study pass$(ONLY_KEY)" -- $(BUILD_CORE)/chem_tool study pass $(if $(ONLY),--only $(ONLY),)
 # (Stage 312) what composing the optical scene costs the CPU, a play's marks (a census play: build/census/plays/)
 .PHONY: compose-study
 compose-study: chem-tool
@@ -171,6 +178,16 @@ compile-cost: native
 #   make census [ONLY=capillary,lechatelier] [CENSUS_S=120] [READ=1]
 # (Stage 537) CLOSE=1: each experiment's busiest vessel seen 2.4 and 6 times closer after a person's first minute
 .PHONY: census
+# (Stage 1079) the game asleep against awake: CPU, frames, and a key's waking (a window, silent, alone on the GPU)
+.PHONY: sleep-cost
+sleep-cost: native
+	@python3 -I tools/sleep_cost.py --godot $(GODOT)
+# (Stage 1193, GAME_SPEC §13.23) the game minimised, hidden (Cmd+H) and put behind another app in a window on macOS, what
+# its host made of each held (tools/minimise_probe.py: two time-limited silent runs, a minute; System Events moves it).
+# A ONE-OFF, never a gate's or the train's: its windows come to the front (the user, 2026-12-24); test_sleep.cpp holds it
+.PHONY: minimise-probe
+minimise-probe: native
+	@python3 -I tools/slots.py run --slots 2 --kind gpu --name minimise-probe -- python3 -I tools/minimise_probe.py $(GODOT)
 census: native
 	@python3 -I tools/census.py --godot $(GODOT) $(if $(ONLY),--only $(ONLY),) $(if $(CENSUS_S),--seconds $(CENSUS_S),) $(if $(filter 1,$(READ)),--read,) $(if $(filter 1,$(CLOSE)),--close,) $(if $(filter 1,$(PACED)),--paced,)
 pass-times: native
@@ -184,7 +201,7 @@ pass-times: native
 #   make check                      # every entry
 #   make check AREA=core|lab        # chem_tests | lab_tests and the C API
 #   make check TC="conservation*"   # chem_tests -tc=<filter> (--no-skip with SKIP=0)
-#   make check LTC="journal*"       # (Stage 190) lab_tests -tc=<filter>; LSF="test_ui.cpp": its -sf=*<file>
+#   make check LTC="journal*"       # (Stage 190) lab_tests -tc=<filter>; LSF="test_ui.cpp[,test_b.cpp]": its -sf=*<file>, each
 # (Stage 190) a filter builds its binary alone (chem-tests, lab-tests), not the whole tree
 AREA ?= all
 TC ?=
@@ -202,8 +219,9 @@ ifneq ($(TC),)
 	@$(SLOT) --slots 2 --kind test --name "chem_tests -tc=$(TC)" --hint "$(check_hint)" --away "$(check_hint)" -- \
 		tools/doctest_run.sh $(BUILD_CORE)/chem_tests -tc="$(TC)" $(if $(filter 0,$(SKIP)),--no-skip,)
 else ifneq ($(LTC)$(LSF),)
+	$(if $(LSF),@python3 -I tools/remote.py lsf "$(LSF)",)
 	@$(SLOT) --slots 2 --kind test --name "lab_tests -tc=$(LTC) -sf=$(LSF)" --hint "$(check_hint)" --away "$(check_hint)" -- \
-		tools/doctest_run.sh $(BUILD_CORE)/lab_tests $(if $(LTC),-tc="$(LTC)",) $(if $(LSF),-sf="*$(LSF)",) $(if $(filter 0,$(SKIP)),--no-skip,)
+		tools/doctest_run.sh $(BUILD_CORE)/lab_tests $(if $(LTC),-tc="$(LTC)",) $(if $(LSF),-sf="*$(subst $(comma),$(comma)*,$(LSF))",) $(if $(filter 0,$(SKIP)),--no-skip,)
 else
 	@$(SLOT) --slots $(CTEST_JOBS) --kind test --name "check $(AREA)" --hint "$(check_hint)" -- \
 		$(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure -R '$(check_re_$(AREA))'
@@ -405,10 +423,12 @@ impact-map: cov-build
 # into a scratch copy and its fast tier run (in the background, while the user tests); at the sign-off, main
 land-check:
 	@python3 -I tools/land.py check
-# (Stage 358) the shader's budgets written again on this tree's source (after a merge marked them: tools/merge_budget.sh)
+# (Stage 358) the shader's budgets written again on this tree's source (after a merge marked them: tools/merge_budget.sh);
+# (Stage 1097) and data/CREDITS.md on its data
 .PHONY: budgets
 budgets:
-	@python3 -I tools/check_shader_budget.py --write && python3 -I tools/pass_compile.py --write && tools/merge_budget.sh --clear
+	@python3 -I tools/check_shader_budget.py --write && python3 -I tools/pass_compile.py --write && \
+		python3 -I tools/credits.py --write && python3 -I tools/simplifications.py --write && tools/merge_budget.sh --clear
 # (Stage 359) the experiments a merge marked (both sides made their records: tools/merge_records.py), their golden
 # records (within their readings' resolutions), times and pace floors made again on this tree's build, the mark emptied
 .PHONY: remake
@@ -460,11 +480,12 @@ pre-land:
 	JOBS=$(JOBS) python3 -I tools/land.py pre
 land:
 	@python3 -I tools/records_scope.py check
-	JOBS=$(JOBS) LAND_PRIORITY=$(PRIORITY) LAND_LANE_OF=$(LANE) python3 -I tools/land.py land
+	JOBS=$(JOBS) LAND_PRIORITY=$(PRIORITY) LAND_LANE_OF=$(LANE) LAND_WITH=$(WITH) LAND_CARRIES=$(CARRIES) python3 -I tools/land.py land
 # (Stage 371) a queued branch's priority, the user's say: the highest queued make the next train of their own
 land-priority:
 	@python3 -I tools/train.py priority $(B) $(P)
-# (Stage 987) a queued branch out of the queue by its owner: make land-out B=stage-N WHY='...' [WHO=]
+# (Stage 987) a queued branch out of the queue by its owner: make land-out B=stage-N WHY='...' [WHO=]; (Stage 1224) one
+# the train put out (a conflict, a failure): withdrawn, its alarm ended
 land-out:
 	@test -n "$(B)" -a -n "$(WHY)" || { echo "land-out: B=stage-N WHY='...' (WHO= your session)"; exit 2; }
 	@python3 -I tools/train.py out $(B) "$(or $(WHO),$(USER))" "$(WHY)"
@@ -527,27 +548,32 @@ verify-check: core
 # records as one run over the catalogue, in a fifth of the time
 RECORD_JOBS ?= $(JOBS)
 RECORDS_REMOTE ?= 1
+# (Stage 1318) ONLY='a b' names the same as ID=a,b, as it does for pace-parts: it was ignored without a word, and every record made
+empty :=
+space := $(empty) $(empty)
+RECORD_IDS = $(if $(strip $(ID)),$(ID),$(subst $(space),$(comma),$(strip $(ONLY))))
 # (Stage 801; the user, 2026-12-22, inbox q371) on GitHub's runners by default, the records written back here (the lab is
 # Linux's bit for bit, Stage 257); LOCAL=only: on this Mac, as before. Times and pace stay the Mac's
 ifeq ($(if $(filter only,$(LOCAL)),,$(RECORDS_REMOTE)),1)
 verify-record:
-	@mkdir -p bench/verify; python3 -I tools/records_fan.py remote $(if $(ID),--ids $(ID)) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt 2>&1; c=$$?; \
+	@mkdir -p bench/verify; python3 -I tools/records_fan.py remote $(if $(RECORD_IDS),--ids $(RECORD_IDS)) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt 2>&1; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
 		if [ $$c != 0 ]; then echo "!! a run failed (or, with APPROVED=0, a reading moved beyond its resolution: kept); LOCAL=only: on this Mac"; exit 1; fi; \
 		echo "verify-record: the digests made on the runners; a parted experiment's points are the Mac's: make records makes them here (LOCAL=only ID=...)"
 else
 verify-record: core
 	@mkdir -p bench/verify; $(SLOT) --slots $(RECORD_JOBS) --kind test --name verify-record --hint "it writes records, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
-		python3 -I tools/records_fan.py record $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) $(if $(ID),--ids $(ID)) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt; c=$$?; \
+		python3 -I tools/records_fan.py record $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) $(if $(RECORD_IDS),--ids $(RECORD_IDS)) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
 		if [ $$c != 0 ]; then echo "!! a run failed (or, with APPROVED=0, a reading moved beyond its resolution: kept)"; exit 1; fi
 endif
 
 # (Stage 229, GAME_SPEC §13.7) each experiment's time at a person's pace: its person run's (the screen's seconds, its
-# cards' reading) kept in data/times.json, or held to it (the same minutes; within a tenth, 3)
+# cards' reading) kept in data/times.json, or held to it (the same minutes; within a tenth, 3). (Stage 1000) ID=a,b: those
+# alone (make records: the stage's own, its tutorials', or every one where the screen's person run changed)
 times-record: core
 	@$(SLOT) --slots $(RECORD_JOBS) --kind test --name times-record --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
-		python3 -I tools/records_fan.py times $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) > $(BUILD_CORE)/times_record.txt; c=$$?; \
+		python3 -I tools/records_fan.py times $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) $(if $(ID),--ids $(ID)) > $(BUILD_CORE)/times_record.txt; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/times_record.txt; [ $$c = 0 ]
 # (Stage 519, GAME_SPEC §4.1 "Estimators") each estimator's hold-out on the data's own rows kept in bench/estimates/
 # (ctest estimates_holdout holds it); a method gone worse than its record is refused until the user approved (APPROVED=1)
@@ -791,7 +817,7 @@ shares-smoke: core
 # escalated WHY='...', make inbox-filtered (what it brought to the user), make inbox-user ID= VERDICT=signed|rejected|
 # note NOTE='...' (the user's own), make inbox-verdicts
 ask:
-	@$(if $(filter-out signoff,$(or $(KIND),signoff)),true,python3 -I tools/records_scope.py check) && python3 -I tools/inbox.py ask --summary $(call text,SUMMARY) --look $(call text,LOOK) --question $(call text,QUESTION) --evidence $(call text,EVIDENCE) --kind $(or $(KIND),signoff)
+	@$(if $(filter-out signoff,$(or $(KIND),signoff)),true,python3 -I tools/records_scope.py check) && $(if $(RUNS_SAID),RUNS_SAID=1 )python3 -I tools/inbox.py ask --summary $(call text,SUMMARY) --look $(call text,LOOK) --question $(call text,QUESTION) --evidence $(call text,EVIDENCE) --kind $(or $(KIND),signoff) $(if $(INCOMPLETE),--incomplete $(call text,INCOMPLETE))
 # (Stage 609, docs/TDD_609_QUESTIONS_TO_THE_INBOX.md; the user, 2026-12-20) every question for the user is asked of the
 # inbox first: make ask KIND=question SUMMARY='...' QUESTION='the options, your recommendation' [LOOK=], then make ask-wait
 # ID=n (0: answered, its answer; one the inbox brings to the user is waited for: they answer through it, Stage 617)
@@ -808,6 +834,9 @@ status-clear:
 	@python3 -I tools/status.py clear
 usage:
 	@python3 -I tools/usage.py $(if $(TOP),--top $(TOP)) $(if $(SINCE),--since $(SINCE))
+# (Stage 1009, docs/WORKFLOW.md "The target") landings per usage week, now: what every session maximises
+efficiency:
+	@python3 -I tools/efficiency.py
 sessions-status:
 	@python3 -I tools/status.py show $(if $(filter 1,$(ALL)),--all)
 # (Stage 730) the idle sessions whose wait has ended (or that nothing would wake): for the Inbox to wake them
@@ -837,7 +866,7 @@ records:
 		&& python3 -I tools/records_scope.py keep \
 		&& parted="$$(python3 -I tools/records_scope.py own --parted)" && { [ -z "$$parted" ] || [ "$(LOCAL)" = only ] || $(MAKE) -s verify-record LOCAL=only REASON='records: the points of parted experiments are the Mac s' ID="$$parted" $(if $(APPROVED),APPROVED=$(APPROVED)); } \
 		&& ids="$$(python3 -I tools/records_scope.py own)" && { [ -z "$$ids" ] || $(MAKE) -s pace-parts LOCAL=only REASON='records' ONLY="$$ids"; } \
-		&& $(MAKE) -s times-record LOCAL=only REASON='records' \
+		&& times="$$(python3 -I tools/records_scope.py times)" && { [ -z "$$times" ] || $(MAKE) -s times-record LOCAL=only REASON='records' $$([ "$$times" = all ] || echo ID="$$times"); } \
 		&& $(MAKE) -s shares-pending \
 		&& $(if $(filter 0,$(SMOKE)),true,$(MAKE) -s shares-smoke)
 # (Stage 545, GAME_SPEC §12.8, SM1) what changes at once in each experiment, walked on the runners (some 7 runner-hours
@@ -853,10 +882,14 @@ smooth-record:
 comma := ,
 # (Stage 940; the user's re-cut rule, inbox q529) RECUT=1 ONLY='ids' WHY='the user's words': a re-cut's part ceilings
 # made again, each held to main's build played on this tree's cut (25 %), WHY written beside them; the whole judges it
+# (Stage 1063; Playtest's 1039, the inbox: make pace-hold ONLY='hydrate fizz' was refused on the whole catalogue's 437 s)
+# a run of some experiments alone is its own key in the slots' history, by how many it names: estimated as such runs
+# are, not as the whole catalogue's (none yet: not refused on an estimate)
+ONLY_KEY = $(if $(strip $(ONLY) $(ID)), [$(words $(ONLY) $(subst $(comma), ,$(ID))) only])
 pace-parts: core
 	@$(if $(filter 1,$(RECUT)),{ [ -n "$(ONLY)$(ID)" ] && [ -n "$(WHY)" ] || { echo "make pace-parts RECUT=1: ONLY='ids' and WHY='the user's words' both" >&2; exit 2; }; } \
 		&& beside="$$(python3 -I tools/train.py main-parts $(ONLY) $(subst $(comma), ,$(ID)))" && [ -n "$$beside" ] &&) \
-	$(SLOT) --slots 4 --kind test --name pace-parts --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
+	$(SLOT) --slots 4 --kind test --name "pace-parts$(ONLY_KEY)" --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
 		python3 -I tools/check_pace.py --make-parts $(BUILD_CORE)/chem_tool $(ONLY) $(subst $(comma), ,$(ID)) \
 		$(if $(filter 1,$(RECUT)),--recut "$$beside" --why $(call text,WHY))
 # (Stage 676, docs/TDD_676_PACE_IN_INSTRUCTIONS.md) an experiment's cost in instructions (data/pace.json, work_all and
@@ -865,10 +898,10 @@ pace-parts: core
 # with WHY='Stage N: what it pays for (the user, DATE)' (kept beside it; the user's alone to accept) or OWED='since Stage N; NAME owes the fix' (the ceiling stays)
 .PHONY: pace-hold pace-work
 pace-hold: chem-tool
-	@$(SLOT) --slots $(JOBS) --kind test --name pace-hold --hint "make pace-hold ONLY='hydrate fizz': some alone" -- \
-		python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
+	@$(SLOT) --slots $$(python3 -I tools/check_pace.py --slots-for $(JOBS) $(ONLY)) --kind test --name "pace-hold$(ONLY_KEY)" \
+		--hint "make pace-hold ONLY='hydrate fizz': some alone" -- python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
 pace-work: chem-tool
-	@$(SLOT) --slots $(JOBS) --kind test --name pace-work --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
+	@$(SLOT) --slots $(JOBS) --kind test --name "pace-work$(ONLY_KEY)" --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
 		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))
 times-check: core
 	@$(SLOT) --slots 1 --kind test --name times-check --hint "make remote CMD='make times-check' OS=linux" -- \

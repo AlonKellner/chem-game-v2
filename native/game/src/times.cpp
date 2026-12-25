@@ -1,8 +1,12 @@
 // Each experiment's time at a person's pace (Stage 229, GAME_SPEC §13.7; docs/TDD_229_GROUPS.md)
 #include "lab/times.hpp"
 
+#include "lab/names.hpp"
+#include "lab/tables.hpp"
+
 #include <algorithm>
 #include <cmath>
+#include <set>
 
 #include <nlohmann/json.hpp>
 
@@ -31,11 +35,16 @@ double reading_seconds(std::string_view tutorial_json) {
 		return 0.0;
 	}
 	size_t n = 0;
+	std::set<const SubstanceName *> told; // (Stage 1254, §13.26) a lesson's names counted as the card writes them in words
 	if (t.contains("steps") && t.at("steps").is_array()) {
 		for (const json &s : t.at("steps")) {
 			for (const char *key : { "title", "text", "why" }) {
 				if (s.is_object() && s.contains(key) && s.at(key).is_string()) {
-					n += words(s.at(key).get<std::string>());
+					std::string text = s.at(key).get<std::string>(), no_name;
+					if (std::string kept = text; !names_written(text, builtin_table(), told, no_name)) {
+						text = std::move(kept); // (one the tables have not: as it stands; the tutorial is refused for it anyway)
+					}
+					n += words(text);
 				}
 			}
 		}
@@ -86,11 +95,16 @@ std::string times_json(const std::map<std::string, ExperimentTime> &times) {
 }
 
 int time_compare(const ExperimentTime &kept, const ExperimentTime &now) {
-	const int a = kept.minutes(), b = now.minutes();
-	if (a == b) {
-		return 0;
-	}
-	return std::abs(a - b) <= std::max(1, static_cast<int>(std::lround(0.1 * a))) ? 3 : 1;
+	// (Stage 936) the seconds, not the minutes: Stage 679 lengthened every person run (median 11 %, manometer 12.3 to
+	// 17.0 s) and the minutes alone called it "the same", so the kept file went stale unasked. Each of the screen's and
+	// the reading's seconds: the same to the file's tenth of a second (0); within a tenth of what is kept (3: kept again
+	// by --times); beyond it (1)
+	const auto moved = [](double was, double is) {
+		const double by = std::abs(is - was);
+		return by < 0.05 ? 0 : by <= 0.1 * was ? 3 : 1;
+	};
+	const int screen = moved(kept.screen_s, now.screen_s), reading = moved(kept.reading_s, now.reading_s);
+	return screen == 1 || reading == 1 ? 1 : std::max(screen, reading);
 }
 
 } // namespace lab

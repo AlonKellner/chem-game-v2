@@ -36,6 +36,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ALARM_KNOWN_H = float(os.environ.get("ALARM_KNOWN_H", "3"))
 ALARM_OUT_H = float(os.environ.get("ALARM_OUT_H", "3"))
+# (Stage 1003; Flow's measure of 2026-12-23: six signed stages (701, 880, 939, 951, 924, 946) queued 4 to 23 h behind
+# bases nobody had queued: 827, 675, 693) a queued branch held behind a base not queued, past ALARM_HELD_H
+ALARM_HELD_H = float(os.environ.get("ALARM_HELD_H", "1"))
 ALARM_AGAIN_H = float(os.environ.get("ALARM_AGAIN_H", "24"))
 ALARM_OLDEST_H = 72.0  # a branch out longer than three days is let go (the train's banner's own horizon)
 PENDING_MOST_H = float(os.environ.get("ALARM_PENDING_MOST_H", "6"))  # a newer run waited for this long at most
@@ -56,7 +59,40 @@ def asked_path():
 	"""(Stage 728) Every alarm put to the Inbox, {key: {"raised", "id", "what"}}: a file of its own, which a worktree on
 	older tools (a make there checks too, with its own alarms.py) never rewrites: requests 200, 209, 231 and 235 asked the
 	same rows four times as such a make dropped the alarm from alarms.json."""
-	return os.path.join(land_dir(), "alarms_asked.json")
+	return os.path.join(SCRATCH or land_dir(), "alarms_asked.json")
+
+
+# (Stage 1018; the inbox, after 1018's first build put 105 false alarms in the live inbox from a make in its worktree) a
+# checkout whose alarms.py or inbox.py is not main's (an unlanded branch's, or one on older tools) writes to a scratch
+# inbox and ledger of its own, never the live ones: only main's tools, or a branch landing (LAND_LANDING=1), write there
+SCRATCH = ""
+LIVE_TOOLS = ("tools/alarms.py", "tools/inbox.py")
+
+
+def live_tools(blob=None, main_blob=None):
+	"""(Stage 1018) Whether these tools may write to the live inbox and ledger: main's own (LIVE_TOOLS, blob for blob),
+	or a branch landing."""
+	if os.environ.get("LAND_LANDING") == "1":
+		return True
+	blob = blob or (lambda f: subprocess.run(["git", "hash-object", os.path.join(ROOT, f)], capture_output=True,
+	                                         text=True).stdout.strip())
+	main_blob = main_blob or (lambda f: subprocess.run(["git", "rev-parse", "-q", "--verify", f"origin/main:{f}"], cwd=ROOT,
+	                                                   capture_output=True, text=True).stdout.strip())
+	try:
+		return all(blob(f) and blob(f) == main_blob(f) for f in LIVE_TOOLS)
+	except OSError:
+		return False
+
+
+def scratch_inbox():
+	"""(Stage 1018) This checkout's own inbox and ledger, where its tools are not main's: their directory, set."""
+	global SCRATCH
+	name = re.sub(r"[^A-Za-z0-9._-]", "-", subprocess.run(["git", "symbolic-ref", "--short", "-q", "HEAD"], cwd=ROOT,
+	                                                       capture_output=True, text=True).stdout.strip() or "detached")
+	SCRATCH = os.path.join(os.path.dirname(land_dir()), "inbox-scratch", name)
+	os.makedirs(SCRATCH, exist_ok=True)
+	os.environ["CHEM_INBOX"] = SCRATCH
+	return SCRATCH
 
 
 def same_alarm(what):
@@ -85,7 +121,7 @@ def asked_before(key, what, now, asked=None, requests=None):
 
 
 def state_path():
-	return os.path.join(land_dir(), "alarms.json")
+	return os.path.join(SCRATCH or land_dir(), "alarms.json")
 
 
 def known_path():
@@ -111,10 +147,42 @@ def save(path, value):
 	os.replace(path + f".{os.getpid()}", path)
 
 
-def note_known(known, main_tip, now=None):
-	"""(the conductor, tools/train.py main_known) main's known failures as read, for the check to use."""
+def older_main(tip, than):
+	"""(Stage 1289) Whether TIP is a commit of main before THAN."""
+	return bool(tip and than and tip != than) and subprocess.run(["git", "-C", ROOT, "merge-base", "--is-ancestor", tip, than],
+	                                                             capture_output=True).returncode == 0
+
+
+MENDED_H = 24.0  # (Stage 1360) how long what main mended still excuses a gate that ran before
+
+
+def mended_of(prev, known, now, until):
+	"""(Stage 1360, docs/TDD_1360_JUDGED_BY_ITS_TIME.md) What main failed and passes now: {entry: its row, "mended_at" (when
+	read) and "until": a run begun before then may have had main's failure in it}. PREV: main_known.json as it stands."""
+	was, out = prev.get("known"), {}
+	for n, i in {**(prev.get("mended") or {}), **{n: {**i, "mended_at": now, "until": until or now} for n, i in
+	             (was.items() if isinstance(was, dict) else ()) if isinstance(i, dict)}}.items():
+		if n not in known and now - i.get("mended_at", 0) < MENDED_H * 3600 and not i.get("expired"):
+			out[n] = i
+	return out
+
+
+def mended_then(got, began):
+	"""(Stage 1360) {entry: its row} of GOT's (main_known.json) mended ones that main still failed for a run begun at BEGAN."""
+	return {n: i for n, i in (got.get("mended") or {}).items() if began and began < i.get("until", 0)}
+
+
+def note_known(known, main_tip, now=None, older=older_main, until=None):
+	"""(the conductor, tools/train.py main_known) main's known failures as read, for the check to use. (Stage 1289) Those read
+	for a train on an older main are that train's alone: not written over a newer main's (kept.1, mended at 00:00 on
+	2026-12-25 and passed by main's run, was written back at 00:15 from the main before it, and its alarm rang anew).
+	(Stage 1360) UNTIL: when main's newest judged run began: what leaves the list here is kept as mended (`mended_of`)."""
+	prev = load(known_path(), {})
+	if older(main_tip, prev.get("tip")):
+		return
 	try:
-		save(known_path(), {"at": now or time.time(), "tip": main_tip, "known": known})
+		at = now or time.time()
+		save(known_path(), {"at": at, "tip": main_tip, "known": known, "mended": mended_of(prev, known, at, until)})
 	except OSError:
 		pass
 
@@ -220,14 +288,23 @@ def known_alarms(known, now, claims, lands_since=lambda sha: None, pending=lambd
 	return out
 
 
-def out_alarms(states, queued, now, claims):
-	"""Branches left out of the queue past ALARM_OUT_H, not queued again: [(key, owner branches, summary, question)]."""
+def out_alarms(states, queued, now, claims, landed=None):
+	"""Branches left out of the queue past ALARM_OUT_H, not queued again: [(key, owner branches, summary, question)].
+	(Stage 1261) Not one whose stage has LANDED ({n: when}, `landed_stages`) since it was left out, on whatever branch: 914 landed
+	as stage-914-alone at 2026-12-24 00:00, and stage-914, stopped seven hours before, was told of 27 h out. One left out after
+	its stage's land (more work on it) is told as before. (Stage 1264) Nor one taken out as "renamed stage-N" while stage-N
+	is queued, or has landed since: stage-recfix, queued as stage-1191, was told of 3.1 h out on 2026-12-24."""
 	out = []
 	for b, s in sorted(states.items()):
 		what, at = s.get("train"), s.get("train_at", 0)
 		if what not in OUT or b in queued or not (ALARM_OUT_H * 3600 <= now - at <= ALARM_OLDEST_H * 3600):
 			continue
 		m = re.search(r"(\d+)", b)
+		if m and (landed or {}).get(int(m.group(1)), 0) > at:
+			continue
+		new = re.search(r"\brenamed (stage-(\d+)\S*?)(?=[;,.)\s]|$)", s.get("train_hint") or "")
+		if new and (new.group(1) in queued or (landed or {}).get(int(new.group(2)), 0) > at):
+			continue
 		owner = owner_said(int(m.group(1)), claims) if m else b
 		out.append((f"out:{b}:{int(at)}", [b], f"ALARM: {b} out of the queue for {(now - at) / 3600:.1f} h ({what}: "
 		            f"{(s.get('train_hint') or '')[:200]}){' ' + s['train_url'] if s.get('train_url') else ''}. "
@@ -236,14 +313,90 @@ def out_alarms(states, queued, now, claims):
 	return out
 
 
+ALARM_UNQUEUED_H = 0.5  # (Stage 1018; the inbox's answer to q734)
+
+
+ALARM_UNQUEUED_OLDEST_H = 24.0  # (a sign-off older is the owner's to have dropped, or the inbox's to have seen)
+
+
+def unqueued_alarms(signed, states, queued, now, claims, landed=()):
+	"""(Stage 1018) Stages signed off past ALARM_UNQUEUED_H and not queued since (SIGNED: [(branch, stage, signed at)]; no
+	land state of theirs since, and not in the queue): [(key, owner branches, summary, question)]."""
+	out = []
+	for b, n, at in signed:
+		s = states.get(b) or {}
+		if b in queued or s.get("train_at", 0) >= at or not (ALARM_UNQUEUED_H * 3600 <= now - at <= ALARM_UNQUEUED_OLDEST_H * 3600):
+			continue
+		if n in landed:  # (a landed stage's state is cleaned after: it is never unqueued)
+			continue
+		out.append((f"unqueued:{b}:{int(at)}", [b], f"ALARM: {b} signed off {(now - at) / 3600:.1f} h ago and not "
+		            f"queued. Owner: {owner_said(n, claims) if n else b}.", "Tell the owner to make land (the sign-off "
+		            "queues the tip asked itself, Stage 1018; this one moved on or could not be queued); or bring it to the user."))
+	return out
+
+
+def landed_stages():
+	"""(Stage 1018) The stages merged into main in its last four days: {n: when, the last time} (Stage 1261)."""
+	try:
+		got = subprocess.run(["git", "log", "origin/main", "--merges", "--since=4 days ago", "--format=%ct %s"], cwd=ROOT,
+		                     capture_output=True, text=True, timeout=60).stdout
+		return {int(n): int(at) for at, n in reversed(re.findall(r"^(\d+) Merge Stage (\d+)", got, re.M))}  # (newest first: the last kept)
+	except (OSError, subprocess.SubprocessError):
+		return {}
+
+
+def signed_requests(now):
+	"""(Stage 1018) The inbox's signed sign-offs of the last ALARM_OLDEST_H: [(branch, stage, signed at)]."""
+	try:
+		import inbox
+		got = []
+		for e in inbox.requests():
+			if inbox.kind_of(e) != "signoff" or not e.get("branch"):
+				continue
+			if not (e.get("status") == "signed" or (e.get("status") == "escalated" and e.get("provisional"))):
+				continue
+			at = max([h.get("at", 0) for h in e.get("history", []) if h.get("verdict") in ("signed", "escalated")] or [0])
+			if at and now - at <= ALARM_UNQUEUED_OLDEST_H * 3600:
+				got.append((e["branch"], e.get("stage"), at))
+		newest = {}
+		for b, n, at in got:  # the newest sign-off of a branch alone
+			newest[b] = max(newest.get(b, (b, n, 0)), (b, n, at), key=lambda x: x[2])
+		return list(newest.values())
+	except Exception:
+		return []
+
+
+def held_alarms(states, queued, now, claims):
+	"""(Stage 1003) Queued branches held past ALARM_HELD_H behind a base that is not queued (the conductor's train_held,
+	"made on Stage N, ..., Stage M not queued"): [(key, owner branches, summary, question)], the base's owners first."""
+	out = []
+	for b, s in sorted(states.items()):
+		held, at = s.get("train_held") or "", s.get("train_held_at", 0)
+		if b not in queued or "not queued" not in held or not (ALARM_HELD_H * 3600 <= now - at <= ALARM_OLDEST_H * 3600):
+			continue
+		gone = re.search(r", (Stage [\d, ]+) not queued", held)
+		bases = [int(x) for x in re.findall(r"\d+", gone.group(1))] if gone else []
+		owners = [f"stage-{n}" for n in bases] + [b]
+		said = ", ".join(owner_said(n, claims) for n in bases)
+		out.append((f"held:{b}:{int(at)}", owners, f"ALARM: {b}, signed and queued, held {(now - at) / 3600:.1f} h behind "
+		            f"{said or held}, not queued: it lands only when they do.", "Tell the bases' owners to make land on "
+		            "them, or to take " + b + " out (make land-out) and land it on main alone; or bring it to the user."))
+	return out
+
+
 def smooth_alarms(state, claims):
 	"""(Stage 657) The rows of a red walk by their owners, while main's newest walk (STATE's walk) is red:
-	[(key, owner branches, summary, question)]."""
+	[(key, owner branches, summary, question)]. (Stage 1268) Only the newest walk's own: an attribution of an older walk
+	says what main was. On 2026-12-24 the rows of 12-22 were told, as every attribution since had been cancelled at its limit
+	(which tools/errors.py now tells: main_unverified). Nor a row "standing" (Stage 1269's word: in the walk before too, told then);
+	the new rows no search placed are told with why (too many to search)."""
 	blame, walk = (state or {}).get("blame"), (state or {}).get("walk")
-	if not blame or not walk or walk[1] != "failure":
+	if not blame or not walk or walk[1] != "failure" or str(blame.get("run")) != str(walk[0]):
 		return []
 	groups = {}
 	for r in blame.get("rows", []):
+		if r.get("standing"):
+			continue
 		if r.get("stage"):
 			who = f"stage-{r['stage']}"
 		elif r.get("first"):
@@ -262,7 +415,7 @@ def smooth_alarms(state, claims):
 			where = f"first at {first['first'][:9]} ({first.get('subject', '')[:80]})"
 		else:
 			owner, owners = "Dev (no land placed: older than the walks read, or its bisect skipped)", []
-			where = "not placed"
+			where = f"not placed ({first['why']})" if first.get("why") else "not placed"
 		rows_said = "; ".join(f"{r['id']} {r['kind']} {r['said']}" for r in rows[:4]) + (
 			f"; and {len(rows) - 4} more" if len(rows) > 4 else "")
 		out.append((f"smooth:{str(blame.get('bad', ''))[:12]}:{who}", owners,
@@ -407,10 +560,17 @@ def gather(now, known_reader=None, pending=None, smooth_reader=None):
 				save(smooth_path(), smooth)
 			except OSError:
 				pass
+	on_main = landed_stages()
 	alarms = known_alarms(cached.get("known"), now, claims, lands_since_of, pending or pending_run, reached_by) + out_alarms(
-		states, queued, now, claims) + smooth_alarms(smooth, claims)
+		states, queued, now, claims, on_main) + held_alarms(states, queued, now, claims) + smooth_alarms(smooth, claims) + unqueued_alarms(
+		signed_requests(now), states, queued, now, claims, on_main)
 	import pace_daily  # (Stage 678) a long experiment dearer than its record, found by the daily hold
 	alarms += pace_daily.alarm(pace_daily.state(), lambda n: owner_said(n, claims))
+	import errors  # (Stage 1044) queued branches that hold each other
+	try:
+		alarms += errors.cycle_alarms(errors.hold_cycles(load(os.path.join(d, "queue.json"), [])), lambda b: owner_said(int(re.sub(r"\D", "", b) or 0), claims))
+	except Exception as e:  # (the other alarms are said all the same; the errors' ledger says a source it cannot read)
+		print(f"alarms: the queue's holds not read ({type(e).__name__}: {e})", file=sys.stderr)
 	return alarms, claims
 
 
@@ -441,6 +601,8 @@ def check(now=None, force=False, known_reader=None, ask=None, status=None, say=N
 	"""At most once in CHECK_EVERY_S on the machine (FORCE: now): the alarms that hold kept (alarms.json), those due put
 	to the Inbox. The alarms that hold."""
 	now = time.time() if now is None else now
+	if ask is None and not SCRATCH and not live_tools():  # (Stage 1018) a branch's own tools: its scratch inbox alone
+		scratch_inbox()
 	path = state_path()
 	with open(path + ".lock", "a") as lock:
 		try:
@@ -496,7 +658,56 @@ def banner(branch, now=None, say=None):
 	return 0
 
 
+def self_test_1018():
+	"""(Stage 1018) Only main's tools, or a branch landing, write to the live inbox."""
+	saved = os.environ.pop("LAND_LANDING", None)
+	try:
+		assert live_tools(lambda f: "a", lambda f: "a")
+		assert not live_tools(lambda f: "a" if f.endswith("inbox.py") else "b", lambda f: "a"), "a branch's alarms.py"
+		assert not live_tools(lambda f: "a", lambda f: ""), "no main to compare with"
+		os.environ["LAND_LANDING"] = "1"
+		assert live_tools(lambda f: "b", lambda f: "a"), "a branch landing"
+	finally:
+		os.environ.pop("LAND_LANDING", None)
+		if saved is not None:
+			os.environ["LAND_LANDING"] = saved
+
+
+def self_test_1289():
+	"""(Stage 1289) An older main's known failures are not written over a newer one's; the same one's and a newer one's are."""
+	import tempfile
+	global land_dir
+	saved, order = land_dir, ["a", "b", "c"]
+	older = lambda tip, than: tip in order and than in order and order.index(tip) < order.index(than)
+	with tempfile.TemporaryDirectory() as d:
+		land_dir = lambda: d
+		try:
+			kept = lambda known, tip: note_known(known, tip, older=older) or load(known_path(), {})["known"]
+			assert kept({"x": {}}, "b") == {"x": {}} and kept({}, "b") == {}, "the same main read again"
+			assert kept({"x": {}}, "a") == {}, "an older main"
+			# (Stage 1360) 2026-12-25 09:31: main passed chem_tool_play_puzzle, and gates of 06:30 that failed on it were judged red
+			save(known_path(), {})
+			note_known({"p": {"tree": "core"}, "old": {"expired": True}}, "b", now=1000.0, older=older)
+			note_known({}, "c", now=2000.0, older=older, until=1500.0)
+			got = load(known_path(), {})
+			assert set(got["mended"]) == {"p"} == set(mended_then(got, 1400.0)) and mended_then(got, 1600.0) == {} == mended_then(got, None), got
+			note_known({}, "c", now=2000.0 + 3600, older=older, until=5000.0)
+			assert load(known_path(), {})["mended"]["p"]["until"] == 1500.0, "kept as it was"
+			note_known({"p": {}}, "c", now=6000.0, older=older)
+			assert load(known_path(), {})["mended"] == {}, "failed again: main's known"
+			note_known({}, "c", now=6000.0, older=older)
+			note_known({}, "c", now=6000.0 + 25 * 3600, older=older)
+			assert load(known_path(), {})["mended"] == {}, "a day at most"
+			save(known_path(), {"at": 1, "tip": "b", "known": {}})
+			assert kept({"y": {}}, "c") == {"y": {}} and kept({}, None) == {} and kept({"z": {}}, "a") == {"z": {}}, "no tip said: written"
+		finally:
+			land_dir = saved
+	assert not older_main("a", "a") and not older_main(None, "a") and not older_main("a", None)
+
+
 def self_test():
+	self_test_1018()
+	self_test_1289()
 	import tempfile
 	global land_dir
 	saved = land_dir
@@ -553,6 +764,30 @@ def self_test():
 	          "stage-613": {"train": "conflict", "train_at": t0 - 5 * 86400}}              # let go after three days
 	out = out_alarms(states, {"stage-610"}, t0, claims)
 	assert [o[1] for o in out] == [["stage-605"]] and "Dense" in out[0][2] and "4.0 h" in out[0][2], out
+	# (Stage 1261) its stage landed since, on another branch: not told; landed before it was left out, or another stage: told
+	assert out_alarms(states, {"stage-610"}, t0, claims, {605: t0 - 3600}) == []
+	assert [out_alarms(states, {"stage-610"}, t0, claims, l) for l in ({605: t0 - 5 * 3600}, {606: t0 - 3600}, {})] == [out] * 3
+	# (Stage 1264) a branch renamed: silent while the new one is queued or has landed since, told where it is neither
+	ren = {"stage-recfix": {"train": "stopped", "train_at": t0 - 4 * 3600,
+	                        "train_hint": "taken out of the queue by Screen: renamed stage-1191; queued again by its land"}}
+	assert out_alarms(ren, {"stage-1191"}, t0, claims) == out_alarms(ren, set(), t0, claims, {1191: t0 - 3600}) == []
+	assert [len(out_alarms(ren, q, t0, claims, l)) for q, l in ((set(), {}), ({"stage-119"}, {}), (set(), {1191: t0 - 5 * 3600}))] == [1] * 3
+	# (Stage 1003) held behind a base not queued, past ALARM_HELD_H: told, the base's owner first; waiting for one
+	# queued, or held under the hour, or not queued itself: not
+	held = {"stage-701": {"train": "queued", "train_held": "made on Stage 616, 692, Stage 616 not queued: make land on it",
+	                      "train_held_at": t0 - 5 * 3600},
+	        "stage-702": {"train": "queued", "train_held": "made on Stage 692, not landed: waits for it", "train_held_at": t0 - 5 * 3600},
+	        "stage-703": {"train": "queued", "train_held": "made on Stage 616, Stage 616 not queued: make land on it",
+	                      "train_held_at": t0 - 600},
+	        "stage-704": {"train": "failed", "train_held": "made on Stage 616, Stage 616 not queued", "train_held_at": t0 - 5 * 3600}}
+	got = held_alarms(held, {"stage-701", "stage-702", "stage-703"}, t0, claims)
+	assert [g[1] for g in got] == [["stage-616", "stage-701"]] and "Stage 616 (Torch" in got[0][2] and "5.0 h" in got[0][2], got
+	# (Stage 1018) signed and not queued past ALARM_UNQUEUED_H: told to its owner; queued, landed since, or under it: not
+	signed = [("stage-801", 801, t0 - 3600), ("stage-802", 802, t0 - 3600), ("stage-803", 803, t0 - 3600),
+	          ("stage-804", 804, t0 - 600), ("stage-805", 805, t0 - 5 * 86400)]
+	got = unqueued_alarms(signed + [("stage-806", 806, t0 - 3600)], {"stage-803": {"train": "landed", "train_at": t0 - 60}},
+	                      {"stage-802"}, t0, claims, landed={806})
+	assert [g[1] for g in got] == [["stage-801"]] and "1.0 h" in got[0][2] and got[0][0].startswith("unqueued:"), got
 	# raised once; not again while open; again after the Inbox answered it, once ALARM_AGAIN_H passed
 	with tempfile.TemporaryDirectory() as d:
 		land_dir = lambda: d
@@ -635,6 +870,11 @@ def self_test():
 	assert "a train's own commit" in got[0][2] and "not placed" in got[2][2], got
 	assert smooth_alarms({"blame": blame, "walk": [8, "success"]}, claims) == []  # (main's newest walk passed)
 	assert smooth_alarms({"walk": [7, "failure"]}, claims) == []
+	stood = [dict(r, standing=True) for r in blame["rows"][:3]] + [dict(blame["rows"][3], standing=False, why="too many to search")]
+	left = smooth_alarms({"blame": dict(blame, rows=stood), "walk": [7, "failure"]}, claims)  # (Stage 1268: the new row alone)
+	assert len(left) == 1 and "1 rows" in left[0][2] and "not placed (too many to search)" in left[0][2], left
+	assert smooth_alarms({"blame": blame, "walk": [8, "failure"]}, claims) == []  # (Stage 1268: an older walk's rows)
+	assert smooth_alarms({"blame": dict(blame, run="7"), "walk": [7, "failure"]}, claims) == got  # (blame.json has it as text)
 	with tempfile.TemporaryDirectory() as d:
 		land_dir = lambda: d
 		try:

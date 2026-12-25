@@ -72,6 +72,11 @@ inline Data rung_data(const Data &d, const std::vector<SpiritMake> &spirits, con
 	if (most_high > 0.0) {
 		own.most_high = most_high;
 	}
+	// (Stage 1014) a spirit burner's domain its own least height
+	if (d.spirit_least_high > 0.0 && (base == "spirit" || lamp != nullptr)) {
+		own.least_high = d.spirit_least_high;
+		own.most_high = std::max(own.most_high, own.least_high);
+	}
 	return own;
 }
 inline Stream rung_stream(const Data &d, const std::vector<SpiritMake> &spirits, const std::string &kind, const std::string &base, bool side, double gas, double param) {

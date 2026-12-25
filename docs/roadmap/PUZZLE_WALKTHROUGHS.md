@@ -1,5 +1,7 @@
 # The puzzles, solved step by step
 
+**Still under the user's review** (q707, iteration 3): this file is on main (Stage 1365) because the game shows each puzzle's number from it ("48. Green", held by `test_puzzle_numbers.cpp`); its design is not closed. A puzzle's number changes only with the user's word. `PUZZLES.md` and the research notes it names are on the branch `stage-677` until that stage lands; this file's edits go on there and land with it.
+
 **Stage:** 677. **Iteration 3** (2026-12-23), written from the user's notes on iteration 2 (`Puzzle_Feedback.md`, beside this file). The
 principles are in `PUZZLES.md` §2 (P1 to P19). The amounts that were played on the engine by script are in `research/R11` to `R13`. Nobody has
 played any puzzle on the screen yet.

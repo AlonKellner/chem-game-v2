@@ -322,6 +322,44 @@ TEST_CASE("invariants: heat flowing uphill is detected though energy is conserve
 	CHECK_FALSE(has(v, "C5"));
 }
 
+TEST_CASE("invariants: T2 reads a cell of 5000 mol of water as finely as its whole amounts stand: nothing made, nothing read; a microjoule taken, seen (Stage 1384)") {
+	// 90 L of water (a tap's main) and a little of it in another cell at its own temperature: water from the one into the
+	// other makes no entropy but its quanta's rounding (1e-9 J over 293 K). The cell's heat is what is left of its energy
+	// less 1.43e9 J of formation, a rounding unit of which is 2.4e-7 J, 8e-10 J/K at 20 C. The limit, set before the first
+	// run: 5e-10 J/K, some eight units of the entropies' own sums (3.5e5 J/K), under half of what T2 lets by
+	bool ok = false;
+	World::Builder b(builtin_species());
+	const CellId big = b.add_cell("main"), small = b.add_cell("cup");
+	b.set_amount(big, builtin::water, amount_from_mol(5000.0, ok)).set_temperature(big, 293.15);
+	b.set_amount(small, builtin::water, amount_from_mol(0.5, ok)).set_temperature(small, 293.15);
+	auto world = b.build();
+	REQUIRE(world.has_value());
+	Simulation sim(std::move(*world));
+	const StepTrace still = sim.step();
+	REQUIRE(still.thermal);
+	const auto w = static_cast<size_t>(builtin::water.index);
+	const SpeciesDef &def = builtin_species().species(builtin::water);
+	const auto from = static_cast<size_t>(big.index), to = static_cast<size_t>(small.index);
+	const double kelvin = thermal_state(builtin_species(), still.before.cells[to]).temperature;
+	double most = 0.0;
+	int missed = 0;
+	for (int i = 1; i <= 200; ++i) {
+		StepTrace t = still;
+		const int64_t n = 1234567891 * static_cast<int64_t>(i); // 1.2 mmol and up, to 0.25 mol
+		const int64_t carried = std::llround(static_cast<double>(n) * 1e-3 * (def.hf + def.cp * (kelvin - T0)));
+		t.after.cells[from].amount[w] -= n;
+		t.after.cells[to].amount[w] += n;
+		t.after.cells[from].energy -= carried;
+		t.after.cells[to].energy += carried;
+		most = std::max(most, std::fabs(entropy_change(builtin_species(), t)));
+		t.after.cells[from].energy -= 1000; // 1 uJ gone: 3.4e-9 J/K
+		missed += check_T2(builtin_species(), t).empty() ? 1 : 0;
+	}
+	MESSAGE("the most read of a move that makes none: " << most << " J/K");
+	CHECK(most < 5e-10);
+	CHECK(missed == 0);
+}
+
 TEST_CASE("invariants: entropy destroyed outside the ledger is detected: T2 (Stage 2)") {
 	StepTrace t = clean_thermal();
 	t.after.cells[0].energy += 500000000000; // 500 J from the cold cell to the hot one, unrecorded
@@ -575,6 +613,7 @@ TEST_CASE("invariants: P1 takes a direction with no more left than its slack as 
 	// dissolution had 13 quanta of hydrogen ion to go with, four of extent, at 21 kJ/mol: the check asked the direction
 	// spent after four quanta, found one quantum of the ion left and an affinity still, and named it. (Stage 297) The
 	// film is the tables' before potassium sulfate and its acid salt: with them it crystallizes off the edge
+	// (Stage 944) and before aluminium sulfate and burnt alum, which dry it the same way
 	const struct {
 		const char *id;
 		int64_t quanta;
@@ -595,7 +634,7 @@ TEST_CASE("invariants: P1 takes a direction with no more left than its slack as 
 	REQUIRE(world.has_value());
 	std::vector<Reaction> reactions;
 	for (const Reaction &r : shipped_reactions()) {
-		if (r.id() != "potassium_sulfate_crystallization" && r.id() != "potassium_bisulfate_crystallization") {
+		if (r.id() != "potassium_sulfate_crystallization" && r.id() != "potassium_bisulfate_crystallization" && r.id() != "aluminium_sulfate_crystallization" && r.id() != "burnt_alum_crystallization") {
 			reactions.push_back(r);
 		}
 	}

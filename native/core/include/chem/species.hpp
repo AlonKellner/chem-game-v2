@@ -63,6 +63,8 @@ struct IonCount {
 // (Stage 64) one master species of a dissolved species' basis, and how many of it (negative: given up, as OH-
 // gives up a hydrogen ion)
 inline constexpr int MAX_BASIS = 4; // per species
+// (Stage 780) a gas's own viscosity: the rows it may have
+inline constexpr int MAX_GAS_VISCOSITY = 12; // per species
 struct BasisCount {
 	int32_t species = -1;
 	int32_t count = 0;
@@ -106,7 +108,8 @@ struct ViscosityPoint {
 	double pascal_seconds = 0.0;
 };
 
-// The solvent's properties at one temperature (Stage 47: saturated liquid water, Lienhard's Table A.3): its
+// The solvent's properties at one temperature (Stage 47: saturated liquid water, by the IAPWS releases since
+// Stage 675): its
 // density (kg/m^3), heat capacity (J/kg K), conductivity (W/m K), thermal diffusivity and kinematic viscosity
 // (m^2/s), Prandtl number and thermal expansion (1/K).
 struct SolventPoint {
@@ -293,6 +296,16 @@ struct SolutionDef {
 	std::vector<LiquidVolumeDef> liquid_volumes{};
 };
 
+// (Stage 880) Where a salt's dissolving was held to measurements: from and to, C (none: both 0), and up to what molality of
+// one ion of the solution (a species, an acid's hydrogen ion: -1 none). Nothing in the kernel reads it: the lab says where a
+// vessel goes past it, and refuses nothing
+struct TestedRange {
+	double least_c = 0.0, most_c = 0.0;
+	int32_t ion = -1;
+	double most_molal = 0.0;
+	constexpr bool any() const { return most_c > least_c || ion >= 0; }
+};
+
 struct SpeciesDef {
 	std::string_view id; // "water"
 	std::string_view formula; // "H2O"
@@ -338,6 +351,15 @@ struct SpeciesDef {
 	// None: a master of its own (H+, Na+, CO3 2-, acetate). A retired unit's is its ions'. What `formula_units`
 	// reads matter by.
 	std::array<BasisCount, MAX_BASIS> basis{};
+	// (Stage 780, GAME_SPEC §6) a gas: its own viscosity by rising temperature (Pa s at a dilute gas's pressure), read
+	// between rows in ln mu against ln T and on along its ends' slopes; rows end at the first of kelvin 0; none: air's
+	// (chem/thermo.hpp, gas_viscosity_of)
+	std::array<ViscosityPoint, MAX_GAS_VISCOSITY> viscosity{};
+	// (Stage 880) a salt: where its dissolving was held to measurements
+	TestedRange tested{};
+	// (Stage 1165, GAME_SPEC §13.24) its formation enthalpy rests on an estimate the build made (chemdata's `estimated`):
+	// a heat read from it is not known
+	bool hf_estimated = false;
 	// (Stage 108) a liquid: which of the table's liquids it is (0: water's, or none of its own); a solute: 0 (it grows
 	// with water). Set by the table from its solution model, never entered.
 	int32_t liquid = 0;
@@ -409,7 +431,7 @@ struct RateOrder {
 };
 inline constexpr int32_t MAX_ORDERS = 4;
 struct Kinetics {
-	enum class Law : uint8_t { None, FirstOrder, Equilibrium, Surface, Solution, Gas };
+	enum class Law : uint8_t { None, FirstOrder, Equilibrium, Surface, Solution, Gas, Autocatalytic, Scale };
 	Law law = Law::None;
 	SpeciesId in;
 	double prefactor = 0.0; // FirstOrder: 1/s. Surface: mol/m^2/s
@@ -433,6 +455,17 @@ struct Kinetics {
 	// its solid on any wall colder than the gas's saturation over it, and a wall's deposit sublimes back into a gas under
 	// it (Simulation::deposit_on_walls; the lab sets each wall's coefficient, World::set_deposit)
 	bool walls = false;
+	// Autocatalytic (Stage 914): dx/dt = k (nuclei_share + x)(1 - x), x the share of `in` already become `driver`, the solid it makes
+	double nuclei_share = 0.0;
+	// FirstOrder (Stage 911): a solid catalyst, its `driver`: k goes with the driver's share of the moles of the solids that
+	// react, to `driver_order`, up to `catalyst_full`, past which more does no more; with none of it nothing goes
+	double catalyst_full = 0.0;
+	// FirstOrder (Stage 1037): k goes with `in`'s own share of the moles of the reaction's solids too, to this power (1: second
+	// order in a melt that keeps its moles, chlorate disproportionating); 0: not at all
+	double share_order = 0.0;
+	// Scale (Stage 1168): `in`, a metal, under a coat of `driver`, its oxide: the depth of metal turned, squared, grows by
+	// k t (prefactor m^2/s), through a skin of `film` metres of metal turned before it was heated
+	double film = 0.0;
 };
 
 constexpr Kinetics first_order(SpeciesId in, double prefactor, double activation) {
@@ -604,6 +637,8 @@ public:
 	// (Stage 525) the liquid a gas is the vapour of: the table's first of the same atoms with thermodynamic data and a
 	// volume; none where it has none
 	SpeciesId liquid_of(SpeciesId gas) const { return has(gas) ? liquid_of_[static_cast<size_t>(gas.index)] : SpeciesId{}; }
+	// (Stage 721) a gas's dissolved form, of its atoms (ammonia's ammonia_aq); none: -1
+	SpeciesId dissolved_of(SpeciesId gas) const { return has(gas) ? dissolved_of_[static_cast<size_t>(gas.index)] : SpeciesId{}; }
 	// (Stage 383) which table this is: a number of its own, drawn when it is made and again for each copy (a copy may be
 	// changed after, as idealised() changes one's model): what a memo of a function of the table and amounts is keyed by
 	uint64_t serial() const { return serial_.value; }
@@ -626,6 +661,7 @@ private:
 	std::vector<SpeciesId> of_particle_; // (Stage 525)
 	std::vector<int32_t> by_id_; // (Stage 525) the species in the order of their ids, what find() looks in
 	std::vector<SpeciesId> liquid_of_; // (Stage 525) by species
+	std::vector<SpeciesId> dissolved_of_; // (Stage 721) by species
 	// (Stage 478) the table's own copy of every name its rows view (an element's symbol, a species' id and formula, an
 	// ion's name): make() takes them in, so the texts a table was made from need not outlive it; shared by its copies
 	std::shared_ptr<const std::string> names_;
