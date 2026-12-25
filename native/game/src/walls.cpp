@@ -171,17 +171,23 @@ double foot_made(const glass::Vessel &v) {
 	return y;
 }
 
-// (Stage 924) kept for the thread, for EVERY vessel it is asked of, exactly as rings_kept has kept a wall's rings since
-// Stage 570: the walk above is up to 500 steps, each asking the inside's radius twice, and every wall this lab cuts asks
-// for it. What this replaces kept the answer only where glass::kept said so, which is only glass::find's own shapes, so
-// specific_heat, whose vessels are not those, walked all 500 steps for every wall of every step -- and paid glass::kept
-// twice over besides, which takes a lock and scans every vessel ever made whenever its 64 slots miss. That came to 3.36
-// times its recorded work at 100x, and this is what brings it back under.
-// Keyed on the vessel's address, which is rings_kept's own contract and not a new one: this file already keeps a whole
-// vector of rings per vessel that way, and rings are the more consequential of the two by far. I tried keying it on the
-// inside's chain instead, as Vessel::widest does, to be safe against an address freed and handed out again -- it made
-// twelve experiments dearer, not one cheaper, because a chain compared against 32 kept chains on every wall cut costs
-// more than the walk it saves. widest can afford that; a wall cut cannot.
+// (Stage 924) kept for the thread, for every vessel it is asked of: the walk above is up to 500 steps, each asking the
+// inside's radius twice, and every wall this lab cuts asks for it.
+// WHAT THE COST WAS. What this replaces kept the same answer, but only after asking glass::kept(&v) whether it might --
+// once to look the answer up and again to write it down. That question is not free: it is a 64-slot thread_local cache
+// and, whenever those slots miss, a mutex and a scan of every vessel ever made (glassware.cpp:757-769). Taking the
+// question away is the whole of this mend, and it is what brings specific_heat back under its ceiling from 3.36 times
+// its recorded work at 100x. (An earlier draft of this comment said specific_heat's vessels were not glass::find's own
+// shapes and so were never kept at all. That was wrong: they are find's, every one. The cost was asking, not walking.)
+// WHY THE ADDRESS IS A SAFE KEY, which is the only thing that makes this sound. Every vessel a wall is cut for comes
+// from glass::find (lab_impl.hpp's syringe_of, thermometer_of, outlet_of and the rest all call it), and find pushes
+// what it makes into a static vector of unique_ptr that is never emptied (glassware.cpp:772-797), so a vessel lives as
+// long as the program and its address is never handed out again. Checked, not assumed: an assertion that every vessel
+// reaching here satisfies glass::kept fired 0 times over specific_heat's cases on a runner, and the figure a wrong
+// floor would move is unmoved -- magnesium_oxide reads all_steps 9652 with this cache and 9652 with no cache at all.
+// I tried keying it on the inside's chain instead, as Vessel::widest does, so that a freed address could not matter --
+// it made twelve experiments dearer, not one cheaper, because a chain compared against 32 kept chains on every wall cut
+// costs more than the walk it saves. widest can afford that; a wall cut cannot.
 double foot(const glass::Vessel &v) {
 	static thread_local std::map<const glass::Vessel *, double> kept;
 	const auto at = kept.find(&v);
