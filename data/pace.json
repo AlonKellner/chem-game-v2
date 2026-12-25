@@ -59,14 +59,14 @@
 					"all_steps": 6104,
 					"most_steps": 233,
 					"samples": 95,
-					"work_all": 107144961312,
-					"work_most": 4154075327,
+					"work_all": 107143302771,
+					"work_most": 4150963398,
 					"x100": {
 						"all_steps": 1655,
 						"most_steps": 215,
 						"samples": 95,
-						"work_all": 26688376137,
-						"work_most": 3562811719
+						"work_all": 26679741081,
+						"work_most": 3557034119
 					},
 					"points": "0149825ddec17b512132d4452b9382af9538"
 				},
@@ -74,14 +74,14 @@
 					"all_steps": 4200,
 					"most_steps": 60,
 					"samples": 70,
-					"work_all": 78149000220,
-					"work_most": 1289608505,
+					"work_all": 78080048503,
+					"work_most": 1288177844,
 					"x100": {
 						"all_steps": 743,
 						"most_steps": 15,
 						"samples": 70,
-						"work_all": 13869949160,
-						"work_most": 277449400
+						"work_all": 13860615138,
+						"work_most": 277414774
 					},
 					"points": "0149825ddec17b512132d4452b9382af9538"
 				},
@@ -89,8 +89,8 @@
 					"all_steps": 3900,
 					"most_steps": 60,
 					"samples": 65,
-					"work_all": 66479105647,
-					"work_most": 1043618679,
+					"work_all": 66437991071,
+					"work_most": 1043181324,
 					"x100": {
 						"all_steps": 652,
 						"most_steps": 11,
@@ -101,13 +101,13 @@
 					"points": "0149825ddec17b512132d4452b9382af9538"
 				},
 				{
-					"all_steps": 5718,
+					"all_steps": 5719,
 					"most_steps": 159,
 					"samples": 90,
 					"work_all": 134252317949,
 					"work_most": 4584431278,
 					"x100": {
-						"all_steps": 1358,
+						"all_steps": 1359,
 						"most_steps": 155,
 						"samples": 90,
 						"work_all": 35022085921,
@@ -169,14 +169,14 @@
 			"all_steps": 1069,
 			"most_steps": 66,
 			"samples": 17,
-			"worst": 83.7,
+			"worst": 113.5,
 			"work_all": 16350649116,
 			"work_most": 1030922035,
 			"x100": {
 				"all_steps": 344,
 				"most_steps": 40,
 				"samples": 17,
-				"worst": 207.0,
+				"worst": 230.6,
 				"work_all": 4011730693,
 				"work_most": 426015010
 			},
@@ -458,14 +458,14 @@
 			"all_steps": 704,
 			"most_steps": 66,
 			"samples": 11,
-			"worst": 106.8,
+			"worst": 106.2,
 			"work_all": 8993472781,
 			"work_most": 902150825,
 			"x100": {
 				"all_steps": 267,
 				"most_steps": 29,
 				"samples": 11,
-				"worst": 315.5,
+				"worst": 260.9,
 				"work_all": 2628334855,
 				"work_most": 294807765
 			}
@@ -602,7 +602,7 @@
 			"all_steps": 7048,
 			"most_steps": 655,
 			"samples": 53,
-			"worst": 4.7,
+			"worst": 4.6,
 			"work_all": 202891371961,
 			"work_most": 23563982420,
 			"x100": {
@@ -810,14 +810,14 @@
 			"all_steps": 452,
 			"most_steps": 132,
 			"samples": 5,
-			"worst": 92.6,
+			"worst": 142.9,
 			"work_all": 2920782677,
 			"work_most": 837009320,
 			"x100": {
 				"all_steps": 307,
 				"most_steps": 132,
 				"samples": 5,
-				"worst": 128.8,
+				"worst": 143.4,
 				"work_all": 1653106729,
 				"work_most": 704153722
 			}
@@ -1317,14 +1317,14 @@
 			"all_steps": 2981,
 			"most_steps": 670,
 			"samples": 16,
-			"worst": 21.1,
+			"worst": 21.3,
 			"work_all": 26223391829,
 			"work_most": 5109503811,
 			"x100": {
 				"all_steps": 2409,
 				"most_steps": 670,
 				"samples": 16,
-				"worst": 22.6,
+				"worst": 21.6,
 				"work_all": 20053304409,
 				"work_most": 4948847786
 			}
@@ -1474,21 +1474,31 @@
 			}
 		},
 		"specific_heat": {
-			"all_steps": 1183,
-			"most_steps": 63,
+			"all_steps": 1327,
+			"most_steps": 104,
 			"samples": 19,
 			"worst": 126.0,
 			"work_all": 11231322594,
 			"work_most": 712968360,
 			"x100": {
-				"all_steps": 293,
-				"most_steps": 22,
+				"all_steps": 557,
+				"most_steps": 93,
 				"samples": 19,
 				"worst": 450.9,
 				"work_all": 2460668569,
 				"work_most": 197585099
 			},
-			"work_why": "Stage 692: raised to its figures under the inbox pace authority (q973, q1053, 2026-12-24): 692 mends T2 on a wet wall, its cost the 32 wall knots solved in the step; owed to Stage 1049, whose one wall shape replaces them"
+			"work_why": "Stage 692: raised to its figures under the inbox pace authority (q973, q1053, 2026-12-24): 692 mends T2 on a wet wall, its cost the 32 wall knots solved in the step; owed to Stage 1049, whose one wall shape replaces them",
+			"owed": {
+				"why": "Stage 693's rise above Stage 712's record, accepted under the inbox pace authority (q1161, 2026-12-24): a pour of all ends when its last is given, so the warm emptied cylinder dews as it cools; owed to Stage 1049 (Wall's wall shape), which brings it back under the record",
+				"work_all": 11231322594,
+				"work_most": 712968360,
+				"x100": {
+					"work_all": 4146511890,
+					"work_most": 623186584
+				}
+			},
+			"steps_why": "Stage 693: the dew on the warm emptied cylinder at step 7 (The thermometer catching up) adds steps: 1327 in all and 104 at most, under q1161's 1431 and 156; at 100x 557 in all and 93 at most against Stage 712's 293 and 22; a debt owed to Stage 1049 under q1161, accepted by the inbox (q1333). 1049's TDD must list these 100x step ceilings among what it brings back."
 		},
 		"spectra": {
 			"all_steps": 567,

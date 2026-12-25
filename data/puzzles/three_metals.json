@@ -1,0 +1,336 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 76 (Stage 1321; PUZZLE_WALKTHROUGHS.md, iteration 3): three metals in one water. 50 g of water with 3 mmol each of iron(III) and copper nitrate and aluminium chloride; caustic soda (35 mmol in 50 g); acid (50 mmol in 50 g) and a small cup of acid (20 mmol in 30 g); ammonia (80 mmol in 30 g); strong caustic soda (30 mmol in 30 g); the first dye; two funnels with paper over two flasks, a third flask: too much caustic soda keeps brown and blue and takes the white; acid gives the white back; acid takes brown and blue, ammonia brings the brown down and holds the blue; strong caustic soda pushes the ammonia aside and the blue falls at once (R12 a16: rust 0.321, white 0.234, blue 0.292 g; boiled, the blue goes black). Its goals are handed in. The hood and gear of the walkthrough are not in the lab yet.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				3,
+				22
+			],
+			"label": "coloured water with three metals in it",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"iron_iii_nitrate_aq": {
+					"mol": 0.003
+				},
+				"copper_nitrate_aq": {
+					"mol": 0.003
+				},
+				"aluminium_chloride_aq": {
+					"mol": 0.003
+				}
+			}
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				8,
+				22
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.035
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				13,
+				22
+			],
+			"label": "acid",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.05
+				}
+			}
+		},
+		{
+			"id": "acid_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				18,
+				23
+			],
+			"label": "acid",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.02
+				}
+			}
+		},
+		{
+			"id": "ammonia",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				21,
+				23
+			],
+			"label": "ammonia",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"ammonia_aq": {
+					"mol": 0.08
+				}
+			}
+		},
+		{
+			"id": "strong",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				24,
+				23
+			],
+			"label": "strong caustic soda",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.03
+				}
+			}
+		},
+		{
+			"id": "dye",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				27,
+				23
+			],
+			"label": "dye: yellow below pH 6, green between, blue above 7.6",
+			"contents": {
+				"water": {
+					"g": 10
+				},
+				"sodium_bromothymol_blue_aq": {
+					"mol": 1e-05
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				33,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				33,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "funnel_2",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				39,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask_2",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				39,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "flask_3",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				44,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				50,
+				22
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "brown",
+			"name": "the brown solid, alone",
+			"slot": 1,
+			"terms": [
+				{
+					"quantity": {
+						"what": "iron_iii_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.3
+				},
+				{
+					"quantity": {
+						"what": "copper_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "aluminium_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		},
+		{
+			"id": "blue",
+			"name": "the blue solid, alone",
+			"slot": 2,
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.25
+				},
+				{
+					"quantity": {
+						"what": "iron_iii_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "aluminium_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		},
+		{
+			"id": "white",
+			"name": "the white solid, alone",
+			"slot": 3,
+			"terms": [
+				{
+					"quantity": {
+						"what": "aluminium_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.19
+				},
+				{
+					"quantity": {
+						"what": "iron_iii_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "copper_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		}
+	]
+}

@@ -32,6 +32,7 @@
 #include "lab/tables.hpp"
 
 #include "lab/calculator.hpp"
+#include "lab/compendium.hpp"
 #include "lab/planner.hpp"
 #include "lab/search.hpp"
 #include "lab/about.hpp"
@@ -44,6 +45,7 @@
 #include "lab/thermal.hpp"
 #include "lab/tubing.hpp"
 #include "lab/view.hpp"
+#include "lab/name_cards.hpp"
 #include "lab/trust.hpp"
 #include "lab/times.hpp"
 #include "lab/palette.hpp"
@@ -937,6 +939,7 @@ struct Ui::Impl {
 	bool booknote_press(float x, float y);
 	static bool booknote_at(float x, float y);
 	bool under_panel(float x, float y, bool held = true) const; // a point of the screen within an open panel, or on a booknote
+	Drawer panel_over(float x, float y, bool held) const; // (Stage 1230) the open panel a point of the screen is within
 	bool under_details_by_right(Drawer d) const; // (Stage 1191) the details the right button opened, not yet gone to
 	bool at_right_press(float x, float y) const; // (Stage 1191) where the right button opened them, within a press's wobble
 	bool right_holds(float x, float y) const; // (Stage 1191) the details the right button opened hold something at this point of the screen
@@ -945,6 +948,96 @@ struct Ui::Impl {
 	// one's left out (a line from the screen to one ends at its booknote); `list` stays as painted (the tree reads it)
 	const DrawList &onto_screen(const DrawList &painted);
 	DrawList shown_list;
+	// (Stage 1254, §13.26) names and their cards: each name painted (its hover run's box; `level` 0 a panel's text, in its
+	// space, 1 a card's, on the screen), and the cards open or fading, a word's (level 0) and a nested one over it (1)
+	struct NameSpot {
+		std::string name;
+		Rect box;
+		int level = 0;
+	};
+	std::vector<NameSpot> name_spots; // painted this frame (level 0; the cards' own are laid from them)
+	struct NameCard {
+		std::string name; // "name:<species>", "element:<symbol>"
+		Rect anchor; // its word on the screen
+		Rect at; // the card on the screen
+		int level = 0;
+		bool open = true, pinned = false;
+		float from = 0.0f; // its share when it last turned, at `since`
+		double since = 0.0;
+		Drawer drawer = Drawer::None; // the panel its word is in (level 0)
+		float share(double now) const { return cards::share(from, open, since, now); }
+	};
+	std::vector<NameCard> name_cards;
+	std::string name_resting; // the name the pointer rests on, since
+	double name_rest_since = 0.0;
+	float name_px = -1.0e9f, name_py = -1.0e9f; // the pointer on the screen
+	std::vector<std::string> tutor_plain; // the card's lines painted as runs, in words as `wrapped` gives them (the tree's rows)
+	static constexpr float NAME_CARD_W = 300.0f, ELEMENT_CARD_W = 250.0f, CARD_GAP = 12.0f, CARD_PAD = 14.0f;
+	void paint_lesson(const std::string &marked, const std::string &plain, size_t chars, float x, float &y, float width, uint32_t color, float size, float gap);
+	struct CardLaid { // a card's content where it is drawn: each run, its picture's box, its height
+		std::vector<typeset::Laid> runs;
+		Rect picture;
+		float h = 0.0f;
+	};
+	CardLaid card_laid(const cards::Content &c, float x, float y, float w) const;
+	std::vector<NameSpot> names_shown() const; // every name on the screen now: a panel's (where it is open), an open card's
+	void names_pointer(float x, float y); // the pointer on the screen
+	void names_follow(); // with each frame: a rest opens, leaving shuts, a word gone shuts
+	bool names_press(float x, float y, bool may_take); // a press on the screen: on a name or a card, pinned (taken); else unpinned
+	bool names_unpin(); // (Esc) false where none was pinned
+	bool names_moving() const; // a rest on a name counting to its card, or a card fading: the screen's clock is wanted each frame
+	bool card_covers(float x, float y) const; // a point of the screen under an open card (one fading out covers nothing)
+	// the nearest part of a name's area (`area`, the layout's; x, y its point on the screen, moved there) that `covered`
+	// leaves seen and name_at names; false for none
+	bool part_seen(std::string_view what, const Rect &area, float &x, float &y, const std::function<bool(float, float)> &covered) const;
+	static Rect hover_box(const typeset::Run &r, const typeset::Placed &p);
+	bool name_holds(Drawer d, float x, float y) const; // a card of a word in `d` holds the pointer there (its panel stays open)
+	bool name_card_at(float x, float y, std::string &name) const; // a point of the screen on a card: its name, or a name in it
+	void open_card(const NameSpot &word);
+	void paint_name_cards();
+	// ---- (Stage 1277, §13.27) the compendium: what the player has met, kept with progress, and the reference's list of it
+	compendium::Memory memory;
+	uint64_t memory_stamp = 0; // moved whenever the memory, the search or a filter changes (the list's rows are kept by it)
+	void meet(std::string_view species); // a species met, its elements not (a look is a card's)
+	void meet_frame(); // each frame: what a vessel the player handles holds on the bench, met; the elements' table seen
+	void meet_card(const std::string &name); // a card opened (read): its substance met, its elements looked at
+	std::string comp_query;
+	bool comp_focus = false; // the search field typed into
+	int comp_filter = 0; // compendium::FILTERS'
+	std::string comp_label; // a label chip chosen; "" none
+	float comp_from = 0.0f, comp_to = 0.0f; // the list's scroll, px: shown from `from` toward `to` since `comp_since` (SM1)
+	double comp_since = 0.0;
+	static constexpr float COMP_ROW = 44.0f, COMP_HEAD = 26.0f, COMP_FADE_PX = 14.0f;
+	static constexpr Rect COMP_LIST{ NOTEBOOK.x + 20, NOTEBOOK.y + 280, NOTEBOOK.w - 40, 692 };
+	static Rect comp_search() { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 132, NOTEBOOK.w - 40, 32 }; }
+	bool compendium_shown() const { return notebook_open && notebook_tab == 2 && reference_page == 1; }
+	struct CompEntry { // a line of the list: a letter's head or a row, at `y` from the list's top
+		bool head = false;
+		size_t row = 0; // (a row's) its index in comp_rows()
+		char letter = '#';
+		float y = 0.0f, h = 0.0f;
+	};
+	struct CompKept {
+		uint64_t stamp = ~0ull, serial = 0;
+		std::vector<compendium::Row> rows;
+		std::vector<CompEntry> entries;
+		std::vector<std::string> labels; // the labels any met substance has, in the rules' order: their chips
+		size_t met = 0; // the substances met that a row may show
+		float height = 0.0f;
+	};
+	mutable CompKept comp_kept;
+	const CompKept &comp() const; // the list as it stands (kept by memory_stamp and the table)
+	std::vector<std::pair<std::string, Rect>> comp_chips() const; // "compendium:filter:<chip>", "compendium:label:<label>"
+	float comp_scroll() const; // the scroll shown now
+	float comp_most() const { return std::max(0.0f, comp().height - COMP_LIST.h); }
+	void comp_scroll_by(float by);
+	void comp_changed(); // the rows changed (a search, a chip): back to the top
+	Rect comp_entry_rect(const CompEntry &e) const; // where it is drawn now
+	float comp_shown(const Rect &r) const; // how much of it shows: 1 within the list, fading to 0 COMP_FADE_PX past its edge
+	bool comp_row_rect(std::string_view species, Rect &r) const; // a row all within the list: where; false otherwise
+	bool comp_press(float x, float y);
+	bool type_compendium(Ui::Key key, uint32_t codepoint);
+	void paint_compendium();
 	static constexpr ViewRoom VIEW_ROOM{ VIEWED.x, VIEWED.y, VIEWED.w, VIEWED.h };
 	bool zoomed() const { return vw != view_whole(VIEW_ROOM); }
 	// the view's alone: a point of the bench where the view shows it
@@ -1962,6 +2055,23 @@ struct Ui::Impl {
 	std::string focus_ring_key(const std::vector<int> &parts, float width) const;
 	std::vector<int> focus_now, focus_before; // the chosen, as last painted, and before that (fading out)
 	double focus_changed_at = -1.0e9;
+	// (Stage 1245, GAME_SPEC §13.10) a vessel's HUD labels (ui_labels.cpp), in the screen's pixels at every zoom: each
+	// held from its vessel's mouth (ax, ay) by (dx, dy), its middle and its foot, which ease as the labels are placed anew
+	struct HudLabel {
+		std::string name, item, text; // name: "label:<item>:<type>", with ":2" for a second of its type
+		int type = 0; // lab::labels::TYPES'
+		bool met = false, gone = false; // gone: no longer worn, fading where it was
+		float w = 0.0f, h = 0.0f, dx = 0.0f, dy = 0.0f, ax = 0.0f, ay = 0.0f, alpha = 0.0f, tick = 0.0f;
+		bool ringed = false; // the pair's ring of chips lies over it
+		Rect rect() const { return Rect{ ax + dx - w / 2, ay + dy - h, w, h }; }
+	};
+	std::vector<HudLabel> hud_labels;
+	double hud_labels_at = -1.0; // the screen's clock as they were last placed (under nought: never)
+	const Lab *hud_labels_of = nullptr; // the lab they were placed for: another's come at once, as its bench does
+	void follow_labels();
+	void paint_labels();
+	bool label_covered(const Rect &r) const; // under an open panel: not drawn, not told
+	const HudLabel *hud_label(std::string_view name) const; // one that is shown; none
 	std::vector<int> focus_chosen() const; // the chosen that are outlined: not what is in hand, nor what the panel pours
 	void focus_follow(); // the chosen as they are now, and when they changed
 	void paint_focus_outline();
@@ -2144,7 +2254,7 @@ struct Ui::Impl {
 	// ---- the notebook (GAME_SPEC §13.1, Stage 54): its button, its panel's table, plot and logger
 	static Rect notebook_button() { return Rect{ 1006, 14, 104, 36 }; } // after reset, before the clock (Stage 55: not over it)
 	static constexpr const char *TABS[] = { "tab:notebook", "tab:calculator", "tab:reference", "tab:planner" };
-	static constexpr const char *PAGES[] = { "elements", "species", "reactions", "solubility" };
+	static constexpr const char *PAGES[] = { "elements", "compendium", "reactions", "solubility" }; // (Stage 1277: the species' table became the compendium)
 	static constexpr const char *KINDS[] = { "mass", "moles", "solution", "dilution", "reaction" };
 	// close, erase; x, its transform, y, its transform, fit; log every 1, 5, 30 s, stop (Stage 234: Ui::name_at's too)
 	static constexpr const char *NOTE_BUTTONS[] = { "close", "erase", "x", "tx", "y", "ty", "fit", "log:1", "log:5", "log:30", "unlog" };
@@ -2341,7 +2451,7 @@ struct Ui::Impl {
 		// (Stage 546: each by its own name: a multimeter's volts, a rotor's speed and an index all said mL)
 		static constexpr std::pair<const char *, const char *> NAMES[] = { { "celsius", "+ T" }, { "reading_c", "+ T" }, { "ph", "+ pH" }, { "us_cm", "+ uS/cm" }, { "reads_g", "+ mass" },
 			{ "kpa", "+ kPa" }, { "absorbance", "+ A" }, { "volts", "+ V" }, { "amps", "+ A" }, { "nm", "+ nm" }, { "rpm", "+ rpm" }, { "nd", "+ index" }, { "g_cm3", "+ density" },
-			{ "front_mm", "+ front" }, { "spread_mm", "+ spread" }, { "scan_mm", "+ radius" }, { "cloud_ml", "+ cloud" }, { "boundary_ml", "+ boundary" } };
+			{ "front_mm", "+ front" }, { "spread_mm", "+ spread" }, { "scan_mm", "+ radius" }, { "cloud_ml", "+ cloud" }, { "boundary_ml", "+ boundary" }, { "tap", "+ tap" } };
 		for (const auto &[its, name] : NAMES) {
 			if (what == its) {
 				return name;
@@ -2464,9 +2574,6 @@ struct Ui::Impl {
 	}
 	// (Stage 1028, Playtest: "putting a burner under a vessel works only by clicking the burner onto the vessel, and no
 	// refusal says so") said by every refusal about a burner and a vessel
-	// (Stage 1228, Playtest: a beaker pressed, dragged onto a cup and let go there did nothing and said nothing) said where
-	// an item is dragged and let go away from its place: a click carries it
-	inline static const std::string CARRY_HOW = "Nothing is dragged: click an item to pick it up, then click where it goes. Clicked onto a vessel, it asks what to pour into it.";
 	inline static const std::string HEAT_HOW = "To heat a vessel, pick up the burner and click it onto the vessel: it goes under it, on a stand.";
 	// (Stage 1047, Playtest: a part set on a taken square in a step that asks a free one answered "Not now" ~8 times) what
 	// a step asked to be set on a free square, set on one something stands on: what stands there, and the step's ask
