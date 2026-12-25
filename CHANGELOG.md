@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1504; the bead puzzle's entry says it names no work)
-
-- **`puzzles/bead_hangs.json`'s entry in `data/sources.json` has its `refs`** (none: a design, as every other puzzle's).
-  Without them ctest `references` fails from 2026-12-26 01:00 UTC, when its grace ends. No value, reading or limit moves.
-
 ## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
 
 - `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1. The user's item 53 (the inbox's answer to question 1384): a
@@ -219,6 +214,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1504.0 (2026-12-25, Stage 1504; the bead puzzle's entry says it names no work)
+
+- **`puzzles/bead_hangs.json`'s entry in `data/sources.json` has its `refs`** (none: a design, as every other puzzle's).
+  Without them ctest `references` fails from 2026-12-26 01:00 UTC, when its grace ends. No value, reading or limit moves.
 
 ## 0.1480.2 (2026-12-25, Stage 1461; a conduction network of any size conducts)
 
