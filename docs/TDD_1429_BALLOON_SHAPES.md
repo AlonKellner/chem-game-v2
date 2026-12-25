@@ -136,11 +136,9 @@ The plan's limit was 0.5 ms at 120 Hz. Still, the shape is within the turns' spr
 balloon's rectangle meets the flask's, so the two bend as one complex (`bends_in`, Stage 114), and a new shape every frame
 has the flask traced again with it. (At 16 times the fit, the flask filling the screen: +25 ms.)
 
-**The look** (the pictures): the traced rubber is drawn dark grey, with the bench's grid bent across it as through a
-solid lens, and red speckle where it meets the flask's mouth, not the latex's colour; the ball was red and clear. Not yet
-found why (the rubber's two faces some 0.06 mm apart may trap rays the walk follows between them).
-
-**Stopped here for a decision** (the brief's Q5); the options are in the report to the coordinator.
+**The look** (the pictures): the traced rubber is drawn dark grey, with the bench's grid bent across it, and red speckle
+where it meets the flask's mouth, not the latex's colour; the ball was red and clear. Both are explained under "A complex
+of its own" below: the bent grid is the rubber's lens, and the grey a limit of the GPU's spectrum.
 
 ### Option 1 weighed: the rubber as a thin shell, unbent (Torch, 2026-12-25)
 
@@ -204,6 +202,41 @@ before building (d).** What would hold: the shell's turn drawn without a trace g
 ray meets the wall, from the local shape's two curvatures and the exact concentric-shell angles; first order is 10% short at
 0.9, 1.5 px at 1x), what stands behind the balloon seen straight; or the traced shell kept, in a complex of its own where
 it overlaps nothing that bends.
+
+### A complex of its own (Torch, 2026-12-25)
+
+**The lens.** The rubber is a concentric meniscus: its two faces curve together, `t` apart. A ray crossing it goes
+`t tan(theta_t)` sideways in it, over which the normal turns by that over `R`, so it leaves turned outward by
+`(t / R)(tan(theta) - tan(theta_t))`; it crosses twice, and the turns add. A weak negative lens strongest at the rim: on a
+slack balloon (0.44 mm on 1.9 cm) the exact tracer turns a ray 3.9 degrees at 0.9 of the radius and 7.3 at 0.95, and the
+bench's grid 37.5 cm behind is seen bent outward across it, as a real clear balloon shows. A 300 mL balloon (0.09 mm on
+4.2 cm) turns rays a fifth as far; a 3 L one about a fiftieth.
+
+**Its own complex.** A shaped balloon joins no other body's complex (`optics_compose`: a shaped body is skipped when
+complexes are joined); it is traced by itself, and what its rays reach behind it they reach as any complex's do. Measured
+as before (three turns, against the ball, ms a mark):
+
+| mark | the shape, own complex | the ball | apart | where (shape less ball) |
+| --- | --- | --- | --- | --- |
+| empty | 5.57 | 5.43 | +0.14, overlap | |
+| small (the fizz at 1x) | 17.94 | 17.01 | +0.93 | apart +1.45, corners +0.56, screen -0.11 |
+| filling (600x) | 11.12 | 7.64 | +3.48 | apart +3.37, full +1.18, lean +0.27, screen -0.17 |
+| full (still) | 7.12 | 7.13 | +0.01, overlap | |
+
+Joined to the flask it cost +2.0 and +9.6 ms; by itself +0.9 and +3.5, still over the 0.5 ms limit while the balloon
+changes. Where the time goes: the pixels listed for the full and apart passes, 8,470 against the ball's 4,530 filling
+(45,686 jobs against 22,866): a new shape every frame retraces every pixel of the balloon (some 260 px across at 6.2x),
+and its kept beams are of no use. Still it costs nothing more than the ball.
+
+**The grey.** Not the tracer: the CPU's frames (four spectral nodes) and the truth give the latex's red at 60 mL (at the
+balloon's middle, of the room's light behind: 0.05 at 450 nm, 0.07 at 550 and 0.85 at 650, in both). The GPU's default
+limits (the user's of 2026-12-14, `LAB_NODES=1`) read a beam's surfaces at one spectral node. The rubber's absorption is in
+its glass's absorption per cm, which the tracer folds into what the surfaces pass (Stage 46 had glass clear in the
+visible, so a pass was all but flat across the spectrum), and one node makes it one number for every wavelength: grey.
+With `LAB_NODES=4` the same play shows the balloon red-brown (`pass-times WITH='LAB_NODES=4'`; the full mark +5 ms,
+every vessel's beams at four nodes). The fix is to read the rubber's absorption at each wavelength, as a liquid's is from
+its chord: its path in the rubber carried with the beam (a new value in each record), or its absorbance as its layer's wall
+(`l.wall`, read at each wavelength as the ball's was) from its local thickness and slant. Not yet built.
 
 ## Pictures
 

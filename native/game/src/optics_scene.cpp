@@ -1395,6 +1395,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// its cut touches it there and is no member for that (two vessels joined by one tube in the placed layer would
 			// be one complex of five; across the cut, flat and seen edge on, the tube goes on as it is)
 			const bool cut = resolved[i].tubing != nullptr && resolved[i].tubing == resolved[j].tubing && (stands_in(i) >= 0 || stands_in(j) >= 0);
+			// (Stage 1429) a balloon's rubber is a complex of its own: it stands on its vessel's mouth and in nothing, and what
+			// its rays reach behind it they reach as any complex's do; traced with its vessel, every change of either
+			// traced both again
+			if (resolved[i].shaped != nullptr || resolved[j].shaped != nullptr) {
+				continue;
+			}
 			if (bends_in(j) && resolved[j].layer == resolved[i].layer && (stands_in(i) == static_cast<int>(j) || stands_in(j) == static_cast<int>(i) || (!cut && overlaps(i, j)))) {
 				joined[find(i)] = find(j);
 			}
