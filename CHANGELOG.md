@@ -24,6 +24,12 @@
   `tools/shader_budget.json` written: one line of code, `corner_step` one more line written out.
   `docs/TDD_1213_CORNER_BESIDE.md`.
 
+## Unreleased (2026-12-24, Stage 1223; a goal by a colour's name)
+
+- `docs/TDD_1223_COLOUR_BY_NAME.md`. A quantity `"colour"` measured by an ISCC-NBS name ("blue"): 1 where daylight
+  through a vessel's liquid is named so (as the readout names it), 0 where not. Goals ask it ("is purplish blue", "is not
+  yellowish pink" on the slot), and so may monitors and conditions (puzzle system 2). No record moves.
+
 ## Unreleased (2026-12-24, Stage 1242; puzzle 22, one burner and a little water)
 
 - `docs/TDD_1242_ONE_BURNER.md`. Puzzle 22 in the game's catalogue, in a new section "Heat makes room": two cups clamped
@@ -91,6 +97,67 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1297.15 (2026-12-24, Stage 1276; puzzles 21, 29 and 30, heat makes room and cold from salt)
+
+- `docs/TDD_1276_HEAT_AND_COLD_FROM_SALT.md`. "Too little water" (heat makes room for saltpetre), and a new section,
+  "Cold from salt": "Freeze it without the cold bath" (salt in ice) and "Cold without ice" (saltpetre dissolving). No
+  record moves.
+
+## 0.1297.14 (2026-12-24, Stage 1266; the puzzles' sources name their works, and puzzle 10 puts its funnel on last)
+
+- `docs/TDD_1266_PUZZLE_REFS_AND_THE_FUNNEL.md`. The puzzle entries of `data/sources.json` since 1253 gain `"refs": []`.
+  Puzzle 10's test puts its funnel on its flask just before the pour, clear of a pour's CHEM_ASSERT (told to Watch).
+  No behaviour of the lab changes, and no record moves.
+
+## 0.1297.13 (2026-12-25, Stage 1286; a sediment's strata measured against the one model)
+
+- REDESIGN §3: Stage 473's strata are already the one model's cells. Each is a few-parameter pile, split only where a deposit differs (its solids, grains, arrival or slope), and merged where alike. Nothing to fold. A test holds that the same solid tipped twice onto one point is one stratum. docs/TDD_1286_STRATA_ONE_MODEL.md.
+
+## 0.1297.12 (2026-12-24, Stage 1279; an outlet's air cell made at a step's boundary)
+
+- `docs/TDD_1279_AIR_AT_THE_BOUNDARY.md`. After a command's transfers, a vessel that would first let something fall lets
+  nothing leave in that step; its air cell is made, and what it owed leaves, at the next step's boundary. Puzzle 10's funnel
+  on its flask no longer makes the world refuse its topology mid-step (Flow's find).
+
+## 0.1297.11 (2026-12-24, Stage 1249; a goal by the player's own label)
+
+- `docs/TDD_1249_LABELLED.md`. A quantity `"labelled"` measured by the words a label may be ("acid|hydrochloric acid"):
+  1 where the player's own label (Stage 1170) is one of them, case and spaces aside. A secret bench's goal can ask the
+  player to name a vessel for what it holds. No record and no schema moves.
+
+## 0.1297.10 (2026-12-24, Stage 1170; a secret bench's vessels tell their labels, not what they hold, until it is solved)
+
+- `docs/TDD_1170_SECRET_VESSELS.md`; R-LESSON-2, puzzle system 3. `"limits": {"secret": true}`: a vessel tells its label,
+  what an eye sees and its temperature, never what it holds (readout, element tree, text player, search, notices, chips,
+  the lab report), until every game goal is met at once; then it tells all, for good (a saved latch).
+- Any vessel takes the player's own second label (`relabel`, at most 24 characters), typed on its readout.
+- On a secret bench a goal of the player's own names no substance. No record moves.
+
+## 0.1297.9 (2026-12-24, Stage 1165; each vessel's running reactions, their equations and heat, in the lab's view)
+
+- `docs/TDD_1165_REACTION_SIGNS.md`, GAME_SPEC §13.24, §18 RS1. The lab's side alone (phase 1): the screen draws
+  nothing new.
+- Each vessel's view lists its net processes over the last lab second, from the kernel's own extents: the reactions that
+  share a species other than water and its ions summed into one (chalk in hydrochloric acid one sign, not six), each
+  with its equation in least whole numbers, in ions and in formula units (its ions paired with the vessel's most
+  plentiful spectators: CaCO3(s) + 2 HCl(aq) -> CaCl2(aq) + CO2(g) + H2O(l)), its rate, its heat per mole and the watts
+  it gives now (not known where a formation enthalpy is missing or estimated), and whether it runs (0.1 % of its
+  scarcer consumed species a lab minute, and a micromole); and the vessel's total watts.
+- A species' formation enthalpy the build estimated is marked (`SpeciesDef::hf_estimated`). RS1: a vessel's signs add up
+  to what its reactions did. No record moves.
+
+## 0.1297.8 (2026-12-24, Stage 1274; in the details, no line is drawn over a control or a drawing)
+
+- `docs/TDD_1274_NOTHING_OVER_A_LINE.md`. The screen alone: no golden record moves. A line of the details stands under the
+  buttons and the spectrum over it: 966 overlaps on 690 items of the benches before, none now.
+
+## 0.1297.7 (2026-12-24, Stage 1267; hints and walk-throughs for puzzles 3, 5 and 22)
+
+- Puzzles 3 (two in one cup), 5 (what nothing takes) and 22 (one burner, a little water) have three hints and a
+  walk-through each, and the sections "What water takes, and what it leaves" and "Heat makes room" their longer
+  explanations, in `data/puzzles.json`, shown by Stage 1171's help card. Content only; no record moves.
+  `docs/TDD_1267_PUZZLE_HINTS.md`.
 
 ## 0.1297.6 (2026-12-24, Stage 1228; a drag let go away from its place says how an item is carried)
 

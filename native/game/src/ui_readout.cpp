@@ -302,6 +302,7 @@ auto Ui::Impl::paint_spectrum(const ItemView &v, float x, float y) -> void {
 	}
 	text(x + w + 8, y + 12, top > 1.0 ? text_of("A %.1f", top) : std::string("A 1"), DIM, 11);
 	text(x + w + 8, y + h, "380-780 nm", DIM, 11);
+	details_foot = std::max(details_foot, y + h);
 }
 
 // (Stage 546, GAME_SPEC §13 analytical ultracentrifuge, Its scan) absorbance up against radius along, the axis of rotation to
@@ -405,11 +406,20 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 		return false;
 	}
 	const auto told = [&](const std::string &s, uint32_t color = INK, float size = 17) { out.push_back(Told{ s, color, size, false }); };
+	// (Stage 1170, R-LESSON-2) the player's own label, under its own; a secret vessel tells no more than an eye and a
+	// thermometer find
+	const bool secret = lab_view.secret;
+	const auto told_second = [&] {
+		if (!v.second_label.empty()) {
+			told("your label: \"" + v.second_label + "\"", INK, 16);
+		}
+	};
 	if (v.kind == "vessel" && v.glassware == "thermometer") {
 		// (Stage 100) a mercury thermometer: what its own thread reads on its scale
 		if (!v.label.empty()) {
 			told("\"" + v.label + "\"", INK, 16);
 		}
+		told_second();
 		if (v.burst) {
 			told("broken: its glass burst", WARN, 15);
 		} else if (v.thermometer) {
@@ -431,6 +441,7 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 				told(line, INK, 16);
 			}
 		}
+		told_second();
 		// (Stage 214, GAME_SPEC §13.10) a quantity the open file withholds: no part of the line
 		const Limits &limits = lab_view.limits;
 		const auto joined = [](std::vector<std::string> parts) {
@@ -444,17 +455,17 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 			// (Stage 405, I1b off: two places more)
 			told(joined({ v.read_c && !limits.withholds("celsius") ? text_of(v.read_exact ? "thermometer %.3f C" : "thermometer %.1f C", *v.read_c) : std::string(),
 					v.read_ph && !limits.withholds("ph") ? text_of(v.read_exact ? "pH meter %.4f" : "pH meter %.2f", *v.read_ph) : std::string(),
-					v.read_us_cm && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.read_us_cm) : std::string() })); // (Stage 65: its conductivity meter's)
+					v.read_us_cm && !secret && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.read_us_cm) : std::string() })); // (Stage 65: its conductivity meter's)
 		} else {
 			told(joined({ !limits.withholds("celsius") ? text_of("%.2f C", v.celsius) : std::string(),
-					v.kind == "vessel" && !limits.withholds("kpa") ? text_of("%.1f kPa", v.pressure_kpa) : std::string(),
+					v.kind == "vessel" && !secret && !limits.withholds("kpa") ? text_of("%.1f kPa", v.pressure_kpa) : std::string(),
 					v.ph && !limits.withholds("ph") ? text_of("pH %.2f", *v.ph) : std::string(),
-					v.us_cm && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.us_cm) : std::string() }));
+					v.us_cm && !secret && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.us_cm) : std::string() }));
 		}
 		if (v.kind == "vessel") {
 			told("colour: " + (colour_said(i).empty() ? std::string("reading") : colour_said(i)), DIM, 15); // (Stage 273, §13.18)
 		}
-		if (!v.spectrum.empty()) { // (Stage 288, §13.18) its liquid's absorbance from 380 to 780 nm, and its peak
+		if (!v.spectrum.empty() && !secret) { // (Stage 288, §13.18) its liquid's absorbance from 380 to 780 nm, and its peak
 			out.push_back(Told{ "", DIM, 15.0f, true }); // (its absorbance, drawn: SPECTRUM_H)
 			told(peak_words(v.peak_nm, v.peak_a), DIM, 15);
 		}
@@ -523,6 +534,9 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 		told(v.kind == "vessel" ? text_of("%.1f mL gas, %.2f mL solids and liquids", v.gas_ml, v.condensed_ml)
 							   : text_of("%.1f mL of %.0f mL", v.gas_ml + v.condensed_ml, v.capacity_ml));
 		for (const SubstanceView &s : v.contents) {
+			if (secret) {
+				break; // (Stage 1170) what it holds is not told
+			}
 			if (s.wall || (s.phase == 'a' && s.g < 0.00005)) {
 				continue; // (Stage 63) a dissolved trace that reads nothing here: water's own ions, a hydrolysis's
 			}
@@ -563,7 +577,9 @@ auto Ui::Impl::paint_readout() -> void {
 		return;
 	}
 	float y = tutorial ? TUTOR.y + TUTOR.h + 30 : READOUT.y + 30;
+	details_foot = 0.0f;
 	const auto row = [&](const std::string &s, uint32_t color = INK, float size = 17) {
+		y = std::max(y, details_foot + ROW_GAP + 0.8f * size); // (Stage 1274) y is its baseline: its letters stand under what is drawn over it
 		text(READOUT.x + 16, y, s, color, size);
 		y += size + 8;
 	};
@@ -686,6 +702,15 @@ auto Ui::Impl::paint_readout() -> void {
 	} else if (showing >= 0) {
 		const ItemView &v = view.items[static_cast<size_t>(showing)];
 		row(v.id + " (" + v.kind + (v.condenser ? ", condenser" : "") + ", " + v.place + ")", INK, 20);
+		if (Rect r; relabel_rect(showing, r)) { // (Stage 1170) the player's own label: its button, or its field
+			if (relabel_of == v.id) {
+				rect_fill(r, rgba(30, 30, 30));
+				outline(r, GUIDE, 2);
+				text(r.x + 8, r.y + 20, "your label: " + relabel_text + "_", INK, 16);
+			} else {
+				button(r, "label", false, 14);
+			}
+		}
 		// its controls, while it is selected (GAME_SPEC §13.1: not on the bench)
 		Rect control;
 		if (valve_rect(showing, control)) {
@@ -843,30 +868,32 @@ auto Ui::Impl::paint_readout() -> void {
 		row("the right button on a supply: what it is", DIM, 15); // (Stage 246)
 	}
 	if (showing >= supply_base && showing < static_cast<int>(view.items.size()) && about_of == "item:" + id(showing)) {
-		described(about::of(view.items[static_cast<size_t>(showing)])); // (Stage 246) under what it holds
-		// (Stage 510, GAME_SPEC §4.1 Where a value comes from) and where the numbers of what it holds come from: each
-		// substance's own, the first three
-		if (!sources_read && !trust_data.sources.empty()) {
-			std::string why;
-			sources_read = chemdata::read_sources(trust_data.sources, chemdata::OFFICIAL, why);
-		}
-		int told = 0;
-		for (const SubstanceView &s : view.items[static_cast<size_t>(showing)].contents) {
-			if (!sources_read || s.wall || s.phase == 'g' || (s.phase == 'a' && s.g < 0.00005) || told >= 3) {
-				continue;
+		if (!lab_view.secret) { // (Stage 1170) neither what it is nor where its numbers come from
+			described(about::of(view.items[static_cast<size_t>(showing)])); // (Stage 246) under what it holds
+			// (Stage 510, GAME_SPEC §4.1 Where a value comes from) and where the numbers of what it holds come from: each
+			// substance's own, the first three
+			if (!sources_read && !trust_data.sources.empty()) {
+				std::string why;
+				sources_read = chemdata::read_sources(trust_data.sources, chemdata::OFFICIAL, why);
 			}
-			const std::vector<std::string> lines = provenance::lines_of(*sources_read, s.species);
-			if (lines.empty()) {
-				continue;
-			}
-			if (told++ == 0) {
-				y += 10;
-				row("where its numbers come from", INK, 17);
-			}
-			row(s.formula + (s.phase == 'a' ? " (aq)" : ""), DIM, 15);
-			for (const std::string &line : lines) {
-				for (const std::string &part : wrapped(line, 52)) {
-					row("  " + part, DIM, 15);
+			int told = 0;
+			for (const SubstanceView &s : view.items[static_cast<size_t>(showing)].contents) {
+				if (!sources_read || s.wall || s.phase == 'g' || (s.phase == 'a' && s.g < 0.00005) || told >= 3) {
+					continue;
+				}
+				const std::vector<std::string> lines = provenance::lines_of(*sources_read, s.species);
+				if (lines.empty()) {
+					continue;
+				}
+				if (told++ == 0) {
+					y += 10;
+					row("where its numbers come from", INK, 17);
+				}
+				row(s.formula + (s.phase == 'a' ? " (aq)" : ""), DIM, 15);
+				for (const std::string &line : lines) {
+					for (const std::string &part : wrapped(line, 52)) {
+						row("  " + part, DIM, 15);
+					}
 				}
 			}
 		}
@@ -1092,7 +1119,7 @@ auto Ui::Impl::paint_panel() -> void {
 		outline(field, amount.empty() ? GRID : GUIDE, amount.empty() ? 1.0f : 2.0f);
 		text(field.x + 8, field.y + 21, amount.empty() ? (amount_in_ml() ? "type mL" : "type g") : amount + (amount_in_ml() ? " mL" : " g") + "_", amount.empty() ? DIM : INK, 15);
 	}
-	const std::vector<PairAction> acts = lab::actions(source, view.items[static_cast<size_t>(b_at)], view.instruments);
+	const std::vector<PairAction> acts = lab::actions(source, view.items[static_cast<size_t>(b_at)], view.instruments || lab_view.secret);
 	for (const auto &[name, r] : ring.chips) {
 		button(r, chip_words(name));
 		for (const PairAction &a : acts) {

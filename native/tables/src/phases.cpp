@@ -7,7 +7,9 @@
 #include "chem/world.hpp"
 #include "chemdata/estimate.hpp"
 
+#include <algorithm>
 #include <cmath>
+#include <initializer_list>
 #include <map>
 #include <optional>
 
@@ -162,6 +164,14 @@ void level(const SpeciesRow &from, double kelvin, double joule, double gas_bar, 
 	const double dt = kelvin - T25, l = chem::log(kelvin / T25);
 	to.has_thermo = true;
 	to.hf = from.hf + (from.cp - to.cp) * dt + joule;
+	// (Stage 1165, GAME_SPEC §13.24) its enthalpy rests on an estimate where any of what makes it does: the other phase's
+	// enthalpy or heat capacity, its own heat capacity, the change's temperature or heat
+	const auto estimated = [](const SpeciesRow &row, std::initializer_list<const char *> whats) {
+		return std::any_of(row.estimated.begin(), row.estimated.end(), [&](const std::pair<std::string, std::string> &e) {
+			return std::any_of(whats.begin(), whats.end(), [&](const char *w) { return e.first == w; });
+		});
+	};
+	to.hf_estimated = from.hf_estimated || estimated(from, { "cp" }) || estimated(to, { "cp", "melts", "fusion", "boils", "vaporization" });
 	to.s0 = from.s0 + (from.cp - to.cp) * l + joule / kelvin + (gas_bar > 0.0 ? chem::GAS_CONSTANT * chem::log(gas_bar) : 0.0);
 }
 
