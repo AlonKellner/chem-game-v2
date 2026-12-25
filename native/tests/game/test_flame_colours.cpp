@@ -337,8 +337,7 @@ TEST_CASE("measured: potassium's lines, each taken back by its own atoms, have t
 
 TEST_CASE("measured: each salt's flame, as the optics draws it, has its measured colour: its light within 0.02 in u'v', drawn on a dark ground within 0.03 (Stage 1195)") {
 	const auto refs = references();
-	// known wrong, past a limit: calcium (its CaOH's bands so read 0.022 off their colour) and copper (its CuOH's so
-	// read, 0.020 off theirs)
+	// known wrong, past a limit (flame_band_ratios): copper (its CuOH's bands so read, 0.020 off their colour)
 	const std::map<std::string, double> known_wrong = { { "copper", 0.021 } }; // (Stage 1449: calcium off it, 0.0193 on main)
 	// (Stage 1449) calcium and strontium held again: known wrong from Stage 1222 (docs/TDD_1222_FLAME_SHAPE.md: 0.0239
 	// off each with the feed's depth and Voigt wings), their limits kept; they hold on main at 2d4ae6d7e
