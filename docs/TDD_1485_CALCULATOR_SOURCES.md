@@ -186,3 +186,9 @@ existing bench, play or session records; a check that a session's notebook moves
    calculator's `"source"` fence its input (a puzzle testing the reading)?
 4. (Screen) A details line taken into the notebook by its "+" before it is picked (phase 6), or a details line offered
    in the picker directly (a pick that must then be checked at its moment)?
+
+## Screen's answer on question 4 (2026-12-25)
+
+Screen chose (a), the notebook road. A secret vessel's details line is taken into the notebook with "+" first: one road, with the reading kept as it was taken, as a person's notebook does. The picker then lists only notebook quantities, so its tree and its keyboard path are one list.
+
+Phase 6 adds the notebook quantity `contents_g`. "+" on a secret vessel's line takes only what that line shows (Limits): the weight as the line rounds and words it, never more than the screen told. That rule gets a test, and a case in CA2's self-test (a `contents_g` more precise than its line).
