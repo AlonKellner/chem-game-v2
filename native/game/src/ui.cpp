@@ -3220,6 +3220,18 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		const int n = std::atoi(std::string(rest).c_str());
 		return n >= 0 && n < static_cast<int>(m.predicted_items().size()) && centre(Impl::guess_field(n));
 	}
+	if (what.starts_with("compendium:view:")) { // (Stage 1411, §13.33) the compendium's switch, over the list or the table
+		for (const auto &[name, r] : m.comp_switch()) {
+			if (name == what) {
+				return m.comp_views_shown() && centre(r);
+			}
+		}
+		return false;
+	}
+	if (what.starts_with("ptable:")) { // (Stage 1411) a slot of the periodic table, while it is shown
+		Rect r;
+		return m.pt_locate(what, r) && centre(r);
+	}
 	if (after("compendium:", rest)) { // (Stage 1277, §13.27) the compendium's, while its page is shown: a row all in its list
 		if (!m.compendium_shown()) {
 			return false;
