@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1331; a run that yields to a train waits on no runner)
-
-- `docs/TDD_1331_YIELD_ON_THE_MAC.md`. Tooling only: no behaviour of the lab, no test and no limit moves.
-- A session's ask of its gate waits on its Mac while a train's jobs wait for a runner, 10 minutes at most; a gate the conductor asks does
-  not wait; no branch gate and no remote run sleeps on a runner.
-
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
@@ -97,6 +91,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1331.0 (2026-12-25, Stage 1331; a run that yields to a train waits on no runner)
+
+- `docs/TDD_1331_YIELD_ON_THE_MAC.md`. Tooling only: no behaviour of the lab, no test and no limit moves.
+- A session's ask of its gate waits on its Mac while a train's jobs wait for a runner, 10 minutes at most; a gate the conductor asks does
+  not wait; no branch gate and no remote run sleeps on a runner.
 
 ## 0.1330.10 (2026-12-25, Stage 1321; puzzle 76, three metals in one water)
 
