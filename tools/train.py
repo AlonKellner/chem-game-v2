@@ -1177,7 +1177,26 @@ def self_test_1198():
                 os.environ["LAND_STATE_DIR"] = was
 
 
-def ask_gate(b, tip, api=None, ask=None, now=None, path=None):
+CANCEL_REPLACED = os.environ.get("LAND_CANCEL_REPLACED", "1")  # 0: a replaced tip's gate runs to its end
+
+
+def replaced_cancelled(b, tip, asked, cancel=None):
+    """(Stage 1330; the inbox's follow-up to 1325) B's gate was dispatched on TIP, as no earlier one judges it: those the
+    conductors ASKED on B's earlier tips and still unfinished are cancelled. GitHub runs one gate a branch at a time, so
+    TIP's would wait for them too. A gate a session asked itself is left. The tips whose gates were cancelled."""
+    if CANCEL_REPLACED != "1" or not asked:
+        return []
+    try:
+        gone = (cancel or ci.cancel_replaced)(b, tip, set(asked) - {tip})
+    except Exception as e:  # (it runs to its end, as before)
+        log(f"{b}: its replaced gates not cancelled ({type(e).__name__}: {str(e)[:80]})")
+        return []
+    for t in gone:
+        log(f"{b}: its gate on {t[:9]} cancelled: the branch is queued at {tip[:9]}")
+    return gone
+
+
+def ask_gate(b, tip, api=None, ask=None, now=None, path=None, cancel=None):
     """(Stage 477) TIP's own gate asked on B (stage.yml dispatched; once a tip, not waited for): whether it was.
     (Stage 852, docs/TDD_852_ASKED_ONCE.md; Watch, 2026-12-22 23:55) once a tip across conductors too: OWN_GATE_ASKED
     lived in memory alone, and each new conductor asked stage-703's gate on 740662c15 again (13 times from 21:05), each
@@ -1185,7 +1204,8 @@ def ask_gate(b, tip, api=None, ask=None, now=None, path=None):
     now = time.time() if now is None else now
     if LAND_OWN_GATE == "0" or DRY or tip in OWN_GATE_ASKED:
         return tip in OWN_GATE_ASKED
-    if ask is None or path:
+    kept = ask is None or bool(path)  # (Stage 1330: asked again below, where `ask` was set by then: nothing was ever kept)
+    if kept:
         at = asked_on_disk(path, now).get(tip)
         if at is not None:  # (Stage 852) another conductor, or this one before its re-exec, asked it
             OWN_GATE_ASKED[tip] = at
@@ -1200,9 +1220,11 @@ def ask_gate(b, tip, api=None, ask=None, now=None, path=None):
     log(f"{b}: {got[3]}")
     if got[0] is None:
         on = signed_on(b, tip, got[3])  # (Stage 1116)
-        return ask_gate(b, on, api, ask, now, path) if on else False
+        return ask_gate(b, on, api, ask, now, path, cancel) if on else False
     OWN_GATE_ASKED[tip] = now
-    if ask is None or path:
+    if kept:
+        if got[0] == "asked":
+            replaced_cancelled(b, tip, asked_on_disk(path, now), cancel)
         try:
             asked_kept(tip, now, path)
         except OSError as e:
@@ -7967,6 +7989,24 @@ def self_test_852():
             OWN_GATE_ASKED.clear()  # (past OWN_GATE_WAIT_S: asked again)
             assert ask_gate("stage-1", "t1", api=object(), ask=fake, now=1000.0 + OWN_GATE_WAIT_S + 1, path=path)
             assert asked == ["t1", "t1"], asked
+            # (Stage 1330) as the conductor calls it, no path and no ask given: kept on disk; and B queued at t2, its gate
+            # asked: t1's, asked by a conductor, is cancelled; none where t2 is judged already, or LAND_CANCEL_REPLACED=0
+            import commit_gate
+            real, gone = (commit_gate.ask, globals()["asked_path"], globals()["CANCEL_REPLACED"]), []
+            cancel = lambda b, tip, tips: (gone.append((b, tip, tips)), sorted(tips))[1]
+            OWN_GATE_ASKED.clear()
+            try:
+                commit_gate.ask, globals()["asked_path"] = fake, lambda: os.path.join(d, "real.json")
+                assert ask_gate("stage-1", "t1", api=object(), now=1000.0, cancel=cancel) and not gone
+                assert asked_on_disk(None, 1001.0) == {"t1": 1000.0}, asked_on_disk(None, 1001.0)
+                assert ask_gate("stage-1", "t2", api=object(), now=1010.0, cancel=cancel)
+                assert gone == [("stage-1", "t2", {"t1"})], gone
+                commit_gate.ask = lambda api, b, tip, wait=False: ("running", tip, None, "its gate runs")
+                assert ask_gate("stage-1", "t3", api=object(), now=1020.0, cancel=cancel) and len(gone) == 1, gone
+                globals()["CANCEL_REPLACED"] = "0"
+                assert replaced_cancelled("stage-1", "t4", {"t1": 1.0}, cancel) == [] and len(gone) == 1, gone
+            finally:
+                commit_gate.ask, globals()["asked_path"], globals()["CANCEL_REPLACED"] = real
     finally:
         OWN_GATE_ASKED.clear()
         OWN_GATE_ASKED.update(saved[0])
