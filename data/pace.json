@@ -56,64 +56,64 @@
 			},
 			"parts": [
 				{
-					"all_steps": 6104,
-					"most_steps": 233,
-					"samples": 95,
-					"work_all": 107144961312,
+					"all_steps": 5566,
+					"most_steps": 234,
+					"samples": 86,
+					"work_all": 100258487968,
 					"work_most": 4154075327,
 					"x100": {
-						"all_steps": 1655,
-						"most_steps": 215,
-						"samples": 95,
-						"work_all": 26688376137,
+						"all_steps": 1583,
+						"most_steps": 216,
+						"samples": 86,
+						"work_all": 26026369112,
 						"work_most": 3562811719
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "146657391be4dc3cee05a433ec55cfff1b8f"
 				},
 				{
-					"all_steps": 4200,
+					"all_steps": 4140,
 					"most_steps": 60,
-					"samples": 70,
+					"samples": 69,
 					"work_all": 78149000220,
 					"work_most": 1289608505,
 					"x100": {
-						"all_steps": 743,
+						"all_steps": 745,
 						"most_steps": 15,
-						"samples": 70,
+						"samples": 69,
 						"work_all": 13869949160,
 						"work_most": 277449400
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "146657391be4dc3cee05a433ec55cfff1b8f"
 				},
 				{
-					"all_steps": 3900,
+					"all_steps": 3840,
 					"most_steps": 60,
-					"samples": 65,
+					"samples": 64,
 					"work_all": 66479105647,
 					"work_most": 1043618679,
 					"x100": {
-						"all_steps": 652,
+						"all_steps": 643,
 						"most_steps": 11,
-						"samples": 65,
+						"samples": 64,
 						"work_all": 11931363826,
 						"work_most": 197125304
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "146657391be4dc3cee05a433ec55cfff1b8f"
 				},
 				{
-					"all_steps": 5718,
-					"most_steps": 159,
-					"samples": 90,
-					"work_all": 134252317949,
-					"work_most": 4584431278,
+					"all_steps": 5758,
+					"most_steps": 123,
+					"samples": 92,
+					"work_all": 128055004843,
+					"work_most": 3391947695,
 					"x100": {
-						"all_steps": 1358,
-						"most_steps": 155,
-						"samples": 90,
-						"work_all": 35022085921,
-						"work_most": 4466893637
+						"all_steps": 1323,
+						"most_steps": 119,
+						"samples": 92,
+						"work_all": 30278361332,
+						"work_most": 3389977007
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "146657391be4dc3cee05a433ec55cfff1b8f"
 				}
 			]
 		},
@@ -1415,49 +1415,50 @@
 			},
 			"parts": [
 				{
-					"all_steps": 2454,
+					"all_steps": 2393,
 					"most_steps": 107,
-					"samples": 37,
+					"samples": 36,
 					"work_all": 24378111655,
 					"work_most": 991105975,
 					"x100": {
-						"all_steps": 664,
+						"all_steps": 653,
 						"most_steps": 84,
-						"samples": 37,
+						"samples": 36,
 						"work_all": 5513402440,
 						"work_most": 662191002
 					},
-					"points": "31716cc87ade7a416b08758a"
+					"points": "18f2a93b846766b6c5ad9538"
 				},
 				{
-					"all_steps": 2421,
+					"all_steps": 2359,
 					"most_steps": 63,
-					"samples": 39,
+					"samples": 38,
 					"work_all": 22616109600,
 					"work_most": 612334581,
 					"x100": {
-						"all_steps": 484,
-						"most_steps": 20,
-						"samples": 39,
+						"all_steps": 473,
+						"most_steps": 18,
+						"samples": 38,
 						"work_all": 3839222296,
-						"work_most": 153381230
+						"work_most": 150668231
 					},
-					"points": "31716cc87ade7a416b08758a"
+					"points": "18f2a93b846766b6c5ad9538"
 				},
 				{
-					"all_steps": 2298,
+					"all_steps": 2732,
 					"most_steps": 63,
-					"samples": 37,
-					"work_all": 22691218567,
+					"samples": 44,
+					"work_all": 28651325869,
 					"work_most": 723158498,
 					"x100": {
-						"all_steps": 505,
-						"most_steps": 33,
-						"samples": 37,
-						"work_all": 4198775213,
-						"work_most": 265152016
+						"all_steps": 624,
+						"most_steps": 28,
+						"samples": 44,
+						"work_all": 5508541574,
+						"work_most": 252575851
 					},
-					"points": "31716cc87ade7a416b08758a"
+					"points": "18f2a93b846766b6c5ad9538",
+					"work_why": "Stage 946: the wall profiles' guided steps, in the dissolving steps where they do their work (inbox q1336, accepted under its pace authority, 2026-12-25: solubility part 2 at 1.26 of its row, 1.31 at 100x, measured honestly after Stage 1300; the earlier 3.60 and 3.12 were the part overrun, not a cost)"
 				}
 			]
 		},
