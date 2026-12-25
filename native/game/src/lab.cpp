@@ -620,6 +620,11 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				return nullptr;
 			}
 			item.label = j.value("label", ""); // what it is called on its glass (Stage 50)
+			if (j.contains("clamped") && (!j.at("clamped").is_boolean() || !j.contains("at"))) { // (Stage 1199)
+				why = "item \"" + item.id + "\": \"clamped\" is true or false, of a thing on the bench";
+				return nullptr;
+			}
+			item.clamped = j.value("clamped", false);
 			item.kind = kind == "vessel" ? Kind::Vessel : kind == "stopper" ? Kind::Stopper : Kind::Bag;
 			item.hold_n = item.kind == Kind::Stopper ? number(j, "hold_n", 30.0) : 0.0;
 			item.bore_mm = item.kind == Kind::Stopper ? number(j, "bore_mm", 0.0) : 0.0; // (Stage 108)
