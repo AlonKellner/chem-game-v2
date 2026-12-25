@@ -114,6 +114,9 @@ TEST_CASE("steps: a dissolved gas is held as closely as the ions it makes count:
 		if (acid) { // 0.1 mol/kg
 			b.set_amount(flask, hydrogen_ion, amount_from_mol(0.05, ok));
 			b.set_amount(flask, chloride_ion, amount_from_mol(0.05, ok));
+		} else { // the ions its 0.0034 mol/kg makes, sqrt(4.3e-7 x 0.0034): they are not made in the step
+			b.set_amount(flask, hydrogen_ion, amount_from_mol(1.9e-5, ok));
+			b.set_amount(flask, bicarbonate_ion, amount_from_mol(1.9e-5, ok));
 		}
 		b.set_temperature(room, 298.15).set_temperature(flask, 298.15);
 		std::string why;
