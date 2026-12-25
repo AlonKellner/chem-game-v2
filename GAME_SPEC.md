@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1459.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1459.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -608,7 +608,7 @@ in a cell, or along an edge, moves nothing there. This is the redesign's "a mask
 - **What the checks allow.** A check that asks for what a process does passes by where that process is held off:
   - P1: a cell's fast equilibria;
   - V1 and V2: an open rigid cell exactly full, its overflow held off;
-  - L1, and L2's shares: a column's layers.
+  - CL1, and CL2's shares: a column's layers.
 
 **K0** (§18) holds the rest: no entry a part held off made crosses an edge it is held off along, nor changes a cell it
 is held off in.
@@ -904,7 +904,7 @@ end; `data/solutions.json`'s `density`). Water grows by 4.0% from 25 to 100 °C 
 modelled). Every volume of a liquid is read at its cell's temperature: a vessel's fill and level,
 its overflow (a brim-full vessel warmed spills what its liquid grows by), what fits in it, a drain's
 and a pour's volume (at the giver's), a column's layers and its top's size, concentrations in mol/m³,
-and V1, V2, V3 and L1. An open cell's energy is unchanged: its liquid's work against the room is in
+and V1, V2, V3 and CL1. An open cell's energy is unchanged: its liquid's work against the room is in
 its `Cp`.
 
 **Overflow.** A world may name one elastic cell where spills go (the bench's tray). A rigid cell
@@ -1799,9 +1799,9 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   long-wave emissivity tabled, else its hemispherical emittance from its long-wave n + ik (water's: 0.96, Lienhard's
   Table 10.1), else a metal's the tabled metals' median, any other's 0.9. So aluminium shot in a porcelain crucible
   melts over a burner.
-- **L1** (§18) holds a column together.
+- **CL1** (§18; L1 until Stage 1444) holds a column together.
 - **Its overflow** (Stage 71): a column that holds more than its vessel (another stood in it, its liquids grown)
-  spills its excess from its topmost liquid down, past what L1 allows and no sooner.
+  spills its excess from its topmost liquid down, past what CL1 allows and no sooner.
 - **A vessel in a vessel** (Stage 71; `docs/TDD_71_ICE.md`; asked for by the user, 2026-11-27: "each ring interacts
   with the layers it touches, heat transfer is by layer/ring, not full vessel to full vessel"; "the inner vessel
   should change the volume integral of the outer vessel, such that each layer is displaced the correct amount,
@@ -2021,7 +2021,7 @@ partition's length that chord (`split_chord`).
   a drain leaves from one side's lowest layer; a conduit's end in it (the closure, Stage 89) is both sides', what stands at
   its port ordered by height over them. Saved and loaded with its shares, sides, holds and side edges (a lab with
   none saves and digests as before).
-- **L2** (§18) holds a split vessel's sides together.
+- **CL2** (§18; L2 until Stage 1444) holds a split vessel's sides together.
 
 **Gas exchanged at an open mouth** (Stage 50; asked for by the user, 2026-11-25, as the weighing experiments showed
 a dish keeping its own carbon dioxide and steam). Gas moved only by bulk flow until Stage 50; now an open vessel's
@@ -3880,7 +3880,7 @@ user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage
   the brim as the surface's shape over the mouth, its middle level and its edge the law's arc down to the brim's
   outer edge (the pass draws a vessel's liquid inside its glass alone: TDD_264 Open); a turned vessel's rivulet.
 - **Kept.** Every quantum is in the vessel, on its wall, in the air or where it landed (M1, E1); the vessel holds
-  its own and its brim's (V2), a column's top too (L1); nothing jumps as a vessel fills past its brim or turns
+  its own and its brim's (V2), a column's top too (CL1); nothing jumps as a vessel fills past its brim or turns
   (H3). Saved (the cell's `brim` and `spill_to`, the vessel's `coat`) and digested; a lab
   in which nothing ever went over a brim saves and digests as before.
 
@@ -11131,7 +11131,7 @@ Each invariant is a named pure check over a step trace (`chem/invariants.hpp`: `
   renderer's truth against the 1 nm colour, at five concentrations and two chords), the
   renderer's frames settling on the truth, with `O4` holding the GPU's settled picture to it.
 - **UX5. A refusal explains itself.** A refused action reports its reason and leaves the state
-  untouched. **Tested as:** `L1`, `lab: a refused command says why and changes nothing` (19
+  untouched. **Tested as:** `RF1`, `lab: a refused command says why and changes nothing` (19
   refusals).
 - **UX6. Heat goes downhill.** Nothing warms above the hottest thing it touches without a reaction
   releasing heat. **Tested as:** `T1`, and the extremes of temperature on every step of
@@ -11240,7 +11240,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | M4 | (Stage 116, 117; the user's contract, "converged") A session played in guided steps (§3, The step's length) reads as at short steps: every converge scenario (`data/converge/`), after each command, what an instrument reads of each vessel within its resolution (or the model's own spread at short steps) of its run at 1/120 s; the gate holds a set of them (`converge` cases), `chem_tool converge SESSION 1/120 0` every one. It fires on a guide whose limits are a hundredfold. (Stage 173, `docs/TDD_173_CONVERGED_AT_100X.md`) The same is measured, not held, of every experiment: ten seconds from each of its points at the 100x step's cap against short steps and their own spread (`chem_tool pace --converge`, `tools/converge_survey.py`); a stage that changes the guide shows that table before and after | convergence | 116–117, 173 |
 | K1 | Table-derived values agree with literature within stated tolerances. Stage 2: water's heat of vaporisation at 25 °C. Stage 3: malachite's decomposition is endothermic and becomes spontaneous between 25 and 127 °C. Stage 5: water's saturation pressure within 2% and heat of vaporisation within 0.6% of NIST from 25 to 100 °C; boiling point within 0.5 K. Stage 6: copper sulfate's solubility within 1.5% of the handbook from 0 to 100 °C (the dissolved salt's two numbers were fitted to those five points); water's ebullioscopic constant within 3%. Stage 19: the solubility within 3% of the handbook from 0 to 100 °C (three numbers fitted to the eleven points from 0 to 90 °C); copper sulfate's mean activity coefficient at saturation (1.41 mol/kg, 25 °C) within 4% of the two measurements; the acid's osmotic coefficient and water activity within 2% of Staples to 5 mol/kg; the pentahydrate giving way to the trihydrate under its saturated solution within 3 K of the measured 95.9 °C; the acid lowering the salt's solubility; a neutral solute's ebullioscopic constant still within 3% | data oracle | 2–6, 19 |
 | R1 | Reports are pure functions of state | exact | 7 |
-| L1 | A refused command leaves the lab as it was, apart from the at most one step that takes it to a step boundary | exact | 7 |
+| RF1 | A refused command leaves the lab as it was (L1 until Stage 1444), apart from the at most one step that takes it to a step boundary | exact | 7 |
 | O1 | Transmittance is within [0, 1]: in the renderer's scene every optical depth is at least 0, every reflectance within [0, 1], every line has a width | exact | 10 |
 | O2 | No wavelength of a pixel (each nanometre from 380 to 780, the spectra's own points; Stage 40) comes out brighter than the brightest of the backdrop, what is drawn on it, the room in front and the room's white, and what the scene's bodies emit there (a glowing solid's or a lamp's light where it is seen, glowing gas's for each pixel of the longest path through it, a flame's field's its most column; Stage 22: emission is in the pass; Stage 313: and what each gives off by heat, Planck's law at its temperature or its parts' hottest) | exact | 10, 22, 40, 313 |
 | O3 | Random spectra of every shape (§12.2's test set, 1,500, deterministic) are shown within the eye's threshold: settled, none visible and a mean of at most 0.25; the first frame after a change, at most 1 in 200 visible. It fires on batches of 2 points | tolerance | 10 |
@@ -11303,9 +11303,9 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | AU1 | The sound is bounded and a silent bench silent (Stage 715; §13.22; `lab::sound::check_AU1`, `lab/sound.hpp`): every sample the mixer writes is finite and within [-1, 1], and once the scene has been empty (or muted) for its glide every sample is exactly 0. **Self-test:** fires on a sample past full scale and on one sounding on a silent bench; passes a bench of six vessels fizzing faster than any of the game's | exact | 715 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
-| L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |
-| L2 | A vessel split side by side is a left and a right column under its one top, every layer of each on its column's side at its share, the two shares the whole; neither side holds more than its share of the vessel while the other holds anything; a side edge joins two layers of one vessel on its two sides (Stage 112) | exact | 112 |
-| L3 | A column's mouth set in another's liquid is into another vessel's top, neither split nor frozen, at a height within it, its area and its membrane's L_p above nought; an open membrane edge joins a cell of such a mouth's column to a cell of the column it stands in, liquid alone, never a column's edge or a side's (Stage 900) | exact | 900 |
+| CL1 | A vessel's column holds together (L1 until Stage 1444): the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |
+| CL2 | A vessel split side by side is a left and a right column under its one top (L2 until Stage 1444), every layer of each on its column's side at its share, the two shares the whole; neither side holds more than its share of the vessel while the other holds anything; a side edge joins two layers of one vessel on its two sides (Stage 112) | exact | 112 |
+| CL3 | A column's mouth set in another's liquid (L3 until Stage 1444) is into another vessel's top, neither split nor frozen, at a height within it, its area and its membrane's L_p above nought; an open membrane edge joins a cell of such a mouth's column to a cell of the column it stands in, liquid alone, never a column's edge or a side's (Stage 900) | exact | 900 |
 | FP1 | A front's age is a front's (Stage 909; `chem/invariants.hpp`, §6 A front between two layers): every edge's age is finite and at least nought, and nought but on a column, side, tube or aqueous edge; no step ages one past its seconds, a column link's taken from the oldest of its column's as the step began or a landing thickened (it rides with its layers), another's from its own; an age of `SETTLED` or more is not held to this. It fires on a negative age, an age on a gas edge and an age grown past the step | exact | 909 |
 | CC1 | A column's cells are made only by what makes a layer (Stage 1041; `chem/invariants.hpp`, §6 A front kept inside a layer): a column's count of layer cells, those under its top that hold anything, rises in a step by no more than its recorded pours landing, new phases and partings raised it (`StepTrace::layered`; merges lower it), and no front and no field makes one. It fires on a count risen with no change recorded and on a change a field or a front made; no field split remains (Stage 1041), so it never fires on a run | exact | 1041 |
 | H3 | A liquid's surface does not jump (Stage 165; `lab/surface.hpp`, `lab/contents.hpp`; R-LIQ-8). As a vessel fills, a hundredth of its volume at a step, where its surface stands at its middle and at its edge and how far it reaches each move by no more than half again what a level surface's moves and a little (0.01 cm, 0.02 cm, 0.04 cm and a hundredth of its reach); a pool comes to its floor's end and goes over to the level surface with no step (Stage 215: upright, one surface whose foot slides along the glass, as a round-bottomed flask, a test tube and a beaker fill from a drop: each step within half again what a level surface's middle and its cut's half width move, and a little); as a vessel turns, 0.004 rad at a step, each end's edge moves by under 0.02 cm. For water, mercury and a liquid that spreads | as stated | 165 |
