@@ -433,6 +433,7 @@ TEST_CASE("compendium: at a person's pace, the wheel scrolls the rows from where
 	REQUIRE(hand.seen("compendium:" + watched, wx, wy));
 	hand.glide(wx + 80.0f, wy, 0.4); // (the pointer over the list, still)
 	const float start = wy;
+	const lab::View bench = hand.ui->view(); // (Screen's review) the wheel over the page is the page's: the bench's view never moves
 	// three notches down, a person's wheel (a notch every tenth of a second): each frame it moves a little
 	std::vector<float> ys{ start };
 	for (int notch = 0; notch < 3; ++notch) {
@@ -451,6 +452,7 @@ TEST_CASE("compendium: at a person's pace, the wheel scrolls the rows from where
 		ys.push_back(py);
 	}
 	CHECK(py == doctest::Approx(start - 3.0f * 44.0f)); // (three rows)
+	CHECK(hand.ui->view() == bench);
 	int moving = 0;
 	for (size_t k = 1; k < ys.size(); ++k) {
 		CHECK_MESSAGE(std::fabs(ys[k] - ys[k - 1]) <= 10.0f, "a frame's jump of " << std::fabs(ys[k] - ys[k - 1]) << " px at frame " << k);
