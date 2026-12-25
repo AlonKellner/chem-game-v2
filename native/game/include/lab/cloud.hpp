@@ -75,6 +75,9 @@ struct Source {
 	struct Gas {
 		int32_t species = -1;
 		double mol_s = 0.0, x_mouth = 0.0, x_room = 0.0;
+		// (Stage 813) its fraction at the mouth's height, by the vessel's layer (§6 Gas layers): what the plumes' reader
+		// sends (lab/gas_share.hpp); not in the cloud's key, so no picture moves by it
+		double x_top = 0.0;
 	};
 	std::vector<Gas> gases;
 	// (Stage 478) the table those indices are of (lab/tables.hpp: none named, the built-in one): what a gas does to light

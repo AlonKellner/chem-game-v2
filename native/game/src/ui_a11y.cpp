@@ -43,7 +43,7 @@ Layer layer_of(std::string_view name) {
 	if (name == "summary:more" || name == "summary:close" || name == "summary:card") {
 		return LabLayer; // (Stage 1171) the card's; a section's own name is the list's
 	}
-	for (const char *p : { "summary:", "menu:", "experiment:", "experiments:", "trust:", "packs:", "settings:", "library:", "compare:", "replay:" }) {
+	for (const char *p : { "summary:", "menu:", "experiment:", "experiments:", "trust:", "packs:", "models:", "settings:", "library:", "compare:", "replay:" }) { // (Stage 1207: models)
 		if (starts(name, p)) {
 			return ListLayer;
 		}
@@ -77,6 +77,15 @@ a11y::Role role_of(std::string_view name) {
 	}
 	if (starts(name, "compendium:") && name.find(':', 11) == std::string_view::npos && name != "compendium:search") {
 		return Role::Row; // (Stage 1277) a compendium's row
+	}
+	if (starts(name, "page:calc:") && !starts(name, "page:calc:note:")) {
+		return Role::TextField; // (Stage 1295) a page's calculator's field
+	}
+	if (starts(name, "page:") && name != "page:back") { // (Stage 1295) the page itself ("page:<species>", "page:element:<symbol>"), its words
+		const std::string_view rest = starts(name, "page:element:") ? name.substr(13) : name.substr(5);
+		if (rest.find(':') == std::string_view::npos) {
+			return Role::Region;
+		}
 	}
 	if (starts(name, "experiment:") || starts(name, "library:row:") || starts(name, "library:chapter:") || starts(name, "compare:row:") || starts(name, "slot:")) {
 		return Role::Row;
@@ -151,7 +160,7 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 			}
 		}
 	}
-	for (const char *n : { "menu:experiments", "menu:replays", "menu:packs", "menu:settings", "menu:author:new", "experiments:search", "journal:keep", "journal:discard", "minimised:yes", "minimised:no", "minimised:never",
+	for (const char *n : { "menu:experiments", "menu:replays", "menu:packs", "menu:models", "menu:settings", "menu:author:new", "experiments:search", "journal:keep", "journal:discard", "minimised:yes", "minimised:no", "minimised:never",
 		     "replay:play", "replay:speed", "replay:back", "replay:track", "replay:next", "side:play", "side:speed", "side:sync", "side:back", "side:track" }) {
 		add(n);
 	}
@@ -166,6 +175,13 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	}
 	if (menu && menu_packs) {
 		for (const InspectWidget &w : packs_layout()) {
+			if (!w.name.empty()) {
+				add(w.name);
+			}
+		}
+	}
+	if (menu && menu_models) { // (Stage 1207)
+		for (const InspectWidget &w : models_layout()) {
 			if (!w.name.empty()) {
 				add(w.name);
 			}
@@ -333,13 +349,16 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 		if (starts(name, "compare:row:")) {
 			return "comparison rows";
 		}
-		return starts(name, "packs:") ? "packs" : starts(name, "settings:") ? "settings" : "list";
+		return starts(name, "packs:") ? "packs" : starts(name, "models:") ? "models" : starts(name, "settings:") ? "settings" : "list"; // (Stage 1207: models)
 	}
 	if (layer_of(name) != LabLayer) {
 		return layer_of(name) == ReplayLayer ? "replay" : layer_of(name) == SideLayer ? "side by side" : "question";
 	}
-	if (starts(name, "name:") || starts(name, "element:") || starts(name, "card:")) {
-		return "names"; // (Stage 1254, §13.26) the names on the screen, one stop of Tab, the arrows between them
+	if (starts(name, "name:") || starts(name, "element:") || starts(name, "card:") || starts(name, "page:open:")) {
+		return "names"; // (Stage 1254, §13.26) the names on the screen, one stop of Tab, the arrows between them (Stage 1295: a card's "open the page")
+	}
+	if (starts(name, "page:")) {
+		return "page"; // (Stage 1295, §13.28) a page's parts: one stop of Tab, the arrows between them, scrolling it at its edge
 	}
 	if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) {
 		return "compendium rows"; // (Stage 1277, §13.27) its rows: one stop of Tab, the arrows between them
@@ -382,7 +401,7 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 // whether an element of a group is a grid's (one stop of Tab, the arrows within it)
 bool Ui::Impl::a11y_grid(std::string_view group) {
 	return group == "bench" || group == "cabinet" || group == "storage" || group == "list rows" || group == "library rows" || group == "comparison rows" ||
-			group == "cabinet tabs" || group == "names" || group == "compendium rows";
+			group == "cabinet tabs" || group == "names" || group == "compendium rows" || group == "page";
 }
 
 auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::Element> {
@@ -556,6 +575,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 		} else if (e.role != a11y::Role::Region && !starts(name, "label:")) {
 			e.label = drawn_in(r);
+			if (e.label.empty() && (starts(name, "drawer:") || name == "tubing:new")) {
+				e.label = drawn_in(Rect{ r.x, r.y + r.h, r.w, 20.0f }); // (Stage 1338, Playtest) a cabinet's part: named under its box, as painted
+			}
 		}
 		if (starts(name, "relabel:") && relabel_of == name.substr(8)) { // (Stage 1170) being typed: a field
 			e.role = a11y::Role::TextField;
@@ -641,6 +663,21 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			for (const NameCard &c : name_cards) {
 				e.state |= c.open && c.pinned && c.name == name ? a11y::On : 0u;
 			}
+		}
+		if (starts(name, "page:source:")) { // (Stage 1295) a fact's source marker: its sources in words, whether its box is open or not
+			e.label = "source";
+			e.value = page_cite_text(name.substr(12));
+			e.state |= page_cite_open && "page:source:" + page_cite == name ? a11y::On : 0u;
+		}
+		if (starts(name, "page:calc:") && !starts(name, "page:calc:note:")) {
+			const auto f = page_fields.find(name.substr(10));
+			e.value = f == page_fields.end() ? std::string() : f->second;
+		}
+		if (starts(name, "page:goto:") || starts(name, "page:open:") || starts(name, "compendium:open:")) { // (Stage 1295) a page opened by it: whose, in words
+			const std::string page_of_it = name.substr(starts(name, "compendium:open:") ? 16 : 10);
+			cards::Content content;
+			const bool known = cards::content_of(page_of_it.starts_with("element:") ? page_of_it : "name:" + page_of_it, table_of(view.table), content);
+			e.label = "open the page of " + (known ? content.label : page_of_it);
 		}
 		if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) { // (Stage 1277) a row: its name, told as words
 			for (const compendium::Row &row : comp().rows) {
@@ -1562,6 +1599,11 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 			const int was = cabinet_from;
 			cabinet_scroll(dy);
 			spoken = cabinet_from == was ? std::string(dy > 0 ? "the cabinet's end" : "the cabinet's start") : std::string(dy > 0 ? "scrolled down" : "scrolled up");
+		} else if (e.group == "page" && dy != 0) {
+			// (Stage 1295) past a page's last part in sight (or its first): it scrolls, as the wheel does
+			const float was = page_to;
+			page_scroll_by(static_cast<float>(dy) * 40.0f);
+			spoken = page_to == was ? std::string(dy > 0 ? "the page's end" : "the page's start") : std::string(dy > 0 ? "scrolled down" : "scrolled up");
 		} else if (e.group == "compendium rows" && dy != 0) {
 			// (Stage 1277) past the compendium's last row in sight (or its first): it scrolls a row, as the wheel does
 			const float was = comp_to;

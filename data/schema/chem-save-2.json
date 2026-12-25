@@ -29,6 +29,9 @@
         "tables": {
           "type": "string"
         },
+        "model": {
+          "$ref": "#/$defs/save_s_model"
+        },
         "cells": {
           "type": "array",
           "items": {
@@ -88,6 +91,31 @@
       "required": [
         "rated",
         "equilibria"
+      ],
+      "additionalProperties": false
+    },
+    "save_s_model": {
+      "type": "object",
+      "description": "save's model",
+      "properties": {
+        "engine": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "hash": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "engine",
+        "id",
+        "version",
+        "hash"
       ],
       "additionalProperties": false
     },
@@ -272,6 +300,17 @@
         },
         "grades": {
           "type": "array"
+        },
+        "gas_layer_at": {
+          "type": "array"
+        },
+        "gas_layer": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 3,
+          "maxItems": 3
         }
       },
       "required": [
@@ -365,6 +404,12 @@
           "type": "string"
         },
         "convection": {
+          "type": "string"
+        },
+        "buoyant": {
+          "type": "array"
+        },
+        "damped_share": {
           "type": "string"
         },
         "deposit": {
@@ -1301,6 +1346,27 @@
         "windage": {
           "type": "integer",
           "minimum": -1.0
+        },
+        "sink": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "drain": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "sink_vapour": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "fill_to_ml": {
+          "type": "string"
+        },
+        "fill_most": {
+          "type": "string"
+        },
+        "fill_into": {
+          "type": "integer"
         },
         "label": {
           "type": "string"
