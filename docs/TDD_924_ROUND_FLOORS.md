@@ -282,9 +282,39 @@ step lasted:
     main        step 10 (The flare), then +60 s                  -- 2 samples, about a minute
     this stage  step 10 (The flare) ... +3000 s, +3060 s, +3120 s -- 53 samples, fifty-two minutes
 
-So this is not a stepping cost at all. **On this branch the ribbon's flare lasts fifty-two minutes of lab time where
-main's lasts one**, and the extra steps are that duration being stepped through. A magnesium ribbon burns in seconds.
-That is a fault in what the lab does, not a price to be owed in `data/pace.json`, and the pace cap is what found it.
+So this is not a stepping cost at all: **step 10 takes fifty-two minutes of the lab's time on this branch where main
+takes one**, and the extra steps are that duration being stepped through.
+
+**And it is the thing this stage already knows about, measured and answered a day before I went looking for it.** The
+section at the head of this document has it: with round floors the crucible stands some 60 K cooler -- its floor 714.0 C
+where main has 773.9 -- and magnesium, which has no ignition of its own in the kernel but only a rate that rises with
+the heat, stops flaring; lifted for ten seconds it burns 3.0 mg where main burns 82.7. The user answered that as inbox
+request 1247 on 2026-12-24, option A: this stage lands with those rows marked known-wrong, **their limits untouched**,
+and the flare stage -- magnesium's own ignition, Stage 1356 -- takes the mark off.
+
+Step 10's fifty-two minutes is that same fact seen from the other end. The step waits for the magnesium to fall under
+5 mg; a ribbon that no longer flares gets there by slow oxidation instead of by burning, and slow oxidation of a tenth
+of a gram takes the best part of an hour. **So of the two readings the steps could not tell apart, it is the second**:
+the ribbon does not burn fifty times slower all along -- it hardly flares at all, which is what was measured yesterday
+at 3.0 mg against 82.7, and the remnant oxidises slowly. I wrote "about fifty times slower" and then "a fault, not a
+price"; both were wrong, and the measurement that settles it was already in `test_crucible_lab.cpp` above the
+`should_fail` the user granted.
+
+What that leaves for the three step counts is therefore neither a fault to mend here nor a cap of mine to widen: it is
+a consequence of a state the user has already accepted for this stage, and it has a named payer -- the same Stage 1356
+that takes the `should_fail` off will restore the flare, and with it the minute. That is what is asked, and it is asked
+of the inbox because a cap is not widened by the session that went over it.
+
+**What that does NOT yet say** (Chem, who read the tutorial while I was writing "the flare lasts fifty-two minutes"):
+step 10 does not time the burning. Its check is `{"item": "crucible", "species": "magnesium", "below_g": 0.005}` --
+it waits until under 5 mg of magnesium is left. Fifty-two minutes to reach that can be either of two quite different
+things, and the steps cannot tell them apart:
+
+1. it burns slowly the whole way, about fifty times slower than main; or
+2. it flares as main's does, goes out with a little more than 5 mg left, and that remnant oxidises slowly.
+
+"Fifty times slower" was my words for the first of those, written as though the second were ruled out. It is not. The
+run that separates them is in the section below.
 
 Why the records barely moved while this happened (310 readings, the worst 2.6 of its resolution) also follows: the
 chemistry still arrives where it arrived, and the readings are taken when the step gives way, so a flare that takes
