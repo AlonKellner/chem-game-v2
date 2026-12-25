@@ -1,15 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1461; a conduction network of any size conducts)
-
-- **Heat conducts through more than 64 joined cells** (the red team's finding C-12). A network over 64 cells was skipped
-  by the heat's solve and conducted nothing at all: a 2 L beaker of water at 80 °C warmed fifteen test tubes standing
-  in it to 71 °C in five minutes, and left sixteen at 20.0 °C, its own glass no longer conducting either.
-  - **The mend**: the same direct solve at any size (each row's bits in as many words of 64 as its network needs). A
-    network of 64 cells or fewer is solved in the same order, to the bit.
-  - **What moves**: benches whose joined cells pass 64, which stood still before; listed in
-    `docs/TDD_1461_LARGE_NETWORKS.md`.
-
 ## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
 
 - `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1. The user's item 53 (the inbox's answer to question 1384): a
@@ -224,6 +214,16 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1480.2 (2026-12-25, Stage 1461; a conduction network of any size conducts)
+
+- **Heat conducts through more than 64 joined cells** (the red team's finding C-12). A network over 64 cells was skipped
+  by the heat's solve and conducted nothing at all: a 2 L beaker of water at 80 °C warmed fifteen test tubes standing
+  in it to 71 °C in five minutes, and left sixteen at 20.0 °C, its own glass no longer conducting either.
+  - **The mend**: the same direct solve at any size (each row's bits in as many words of 64 as its network needs). A
+    network of 64 cells or fewer is solved in the same order, to the bit.
+  - **What moves**: benches whose joined cells pass 64, which stood still before; listed in
+    `docs/TDD_1461_LARGE_NETWORKS.md`.
 
 ## 0.1480.1 (2026-12-25, Stage 1452; one home each for water's surface tension and borosilicate glass)
 
