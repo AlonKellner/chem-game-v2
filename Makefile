@@ -56,7 +56,7 @@ BUILD_ASAN := native/build-asan
 # (Stage 1355) DEBUG_INFO=full: a debugger's variables too (-g); without it functions, files and lines alone, a third of the bytes
 DEBUG_SET = -DCHEM_DEBUG_INFO=$(or $(DEBUG_INFO),lines)
 
-.PHONY: alarms ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool chemsim land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
+.PHONY: alarms ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool chemsim land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost glare-check prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -965,6 +965,15 @@ play-ready: native
 	@echo "play-ready: built; make run opens the game"
 	@# (Stage 477) the branch's gate asked on its pushed tip (none runs on a push), beside the user's look
 	@python3 -I tools/commit_gate.py ask --no-wait || true
+
+# (Stage 1332) The eye's glare on the GPU held to the reference (data/plays/glare.json, LAB_GLARE_PROBE; tools/glare_check.py):
+# under a plain flame lit the picture the same with it and without it, beside sodium's flame at 1 % the GPU's veil within a
+# tenth of the reference's. Headless first (the play alone), then the GPU's window (never shown), time-limited.
+glare-check: native
+	mkdir -p build/glare
+	$(SNAP) sh -c 'perl -e "alarm 60; exec @ARGV" $(GODOT) --headless --path "$$GPU_PROJECT" -s tools/play.gd -- $(CURDIR)/data/plays/glare.json && \
+		LAB_GLARE_PROBE=20 LAB_SHOTS=$(CURDIR)/build/glare LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 600; exec @ARGV" $(GODOT) --disable-vsync --path "$$GPU_PROJECT" -s tools/play.gd -- $(CURDIR)/data/plays/glare.json' 2>&1 | tee build/glare/run.log
+	python3 -I tools/glare_check.py build/glare/run.log
 
 # The optical pass's cost on the GPU (Stage 33): a play (data/plays/cost.json: settled, a vessel carried, poured
 # by hand, stirred), each mark's frames timed, then frames where every pixel's history starts again. Headless
