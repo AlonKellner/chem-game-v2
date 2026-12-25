@@ -1779,6 +1779,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1347, `docs/TDD_1347_BEHIND_THE_SECOND_LANE.md`) `tools/train.py`'s `second_stacks`: the second lane stacks a train on its
   remade set while the first lane of its kind has none
 - (Stage 1343, `docs/TDD_1343_A_ROW_EACH.md`) `tools/errors.py`: a row for each request the Inbox has not looked at
+- (Stage 1388, `docs/TDD_1388_GATED_WHILE_HELD.md`) `train.py` `Early`, `held_settled`: a held train made again on the set it waits for and
+  gated meanwhile, settled only where every branch of that set is in main; `running_noted`: what each lane gates (`train.running.json`).
 - (Stage 1360, `docs/TDD_1360_JUDGED_BY_ITS_TIME.md`) `land/main_known.json` keeps what main mended for a day (`mended`): a gate that
   began before is judged by it (`tools/train.py` `own_gate`, `tools/errors.py`)
 - (Stage 1383, `docs/TDD_1383_ONE_LIMIT_ONE_WAIT.md`) a rate limit met again in its own wait doesn't double the wait, and an
