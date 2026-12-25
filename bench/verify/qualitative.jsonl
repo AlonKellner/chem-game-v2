@@ -1,8 +1,8 @@
-{"digest":"0579e8962ab12e52b210e45a1d821909857ca373adede6f68b6f66d1e8d64054","do":"step 1: Four samples of the unknown","i":0,"step":32}
-{"digest":"8777dfae38a153b7d337ec892a74ce91f058adf0d2778508154cc170182e399c","do":"step 2: Chloride: silver nitrate","i":1,"step":35}
-{"digest":"19edea69eb38baf4b9ba8ab4e5448ab40507e218ec3eb4b7328c26d63361186e","do":"step 3: Sulfate: barium chloride","i":2,"step":38}
-{"digest":"6c6ad366ef7d5ca5c28b790df902544d67c8b4823d9f8ba54d3c80bae9a09515","do":"step 4: Carbonate: acid","i":3,"step":41}
-{"digest":"8b67ec0182b75c6ca29a0e960678b7f47cb44416e892003edeb63cfa72a06bd0","do":"step 5: Sodium hydroxide","i":4,"step":44}
-{"digest":"d9f5798cf6dc76a1a3b49fccf97a2e0f5fc8c5f90233ca31a878dbb9bbe742a4","do":"step 6: Light the burner","i":5,"step":44}
-{"digest":"cd07b7b3ce03cdfa6537351f10016efb3885d68b216492ecea62e5308a94b6af","do":"step 7: The flame test","i":6,"step":44}
-{"digest":"cd07b7b3ce03cdfa6537351f10016efb3885d68b216492ecea62e5308a94b6af","do":"the report","i":7,"step":44}
+{"digest":"1c9bbf6159f1c59178200f29899ecf513b0520ff8dff0e496be3d1ae823a028a","do":"step 1: Four samples of the unknown","i":0,"step":32}
+{"digest":"1fcebc856a69f7b1f58e39d6f78d9c23c8ff4c14530b10e488a382041703b7b3","do":"step 2: Chloride: silver nitrate","i":1,"step":35}
+{"digest":"6156c2b5ac70b51a9257f4d72d6440fc73f0e77d89d79e453bcf78bd7a7ab30f","do":"step 3: Sulfate: barium chloride","i":2,"step":38}
+{"digest":"02316116718d70ee1c47d021277adaf1d77b756539739c64e01ac822c0ece8c5","do":"step 4: Carbonate: acid","i":3,"step":41}
+{"digest":"b3c3044c5e0f186429852c8bfd48620be416a12fe114be3a57faee114fc64134","do":"step 5: Sodium hydroxide","i":4,"step":44}
+{"digest":"8d124ee5121532c5826e6982e4f8f7f7e7eb3f0caea003eff98ad0138a6af691","do":"step 6: Light the burner","i":5,"step":44}
+{"digest":"0140a9d9f8d3108d0ffdbf25dd1a4b838bac9dfda980a4077a191cefc7b9ef4d","do":"step 7: The flame test","i":6,"step":44}
+{"digest":"0140a9d9f8d3108d0ffdbf25dd1a4b838bac9dfda980a4077a191cefc7b9ef4d","do":"the report","i":7,"step":44}
