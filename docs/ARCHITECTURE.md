@@ -1935,6 +1935,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1231, `docs/TDD_1231_POUR_TOLD.md`) `ui_a11y`: a pour's bars in the tree (`bars_told`, as `paint_bar` last had them); `ui_controls`: its stop said (`say_poured`).
 - (Stage 1349, `docs/TDD_1349_TOLD_WHILE_HELD.md`) `ui_a11y`: the vessel under a hand that carries something told through the one door (`carried_over`); a booknote's value its panel pinned or not.
 - (Stage 1371, `docs/TDD_1371_TOLD_WHATEVER_CHOSEN.md`) `ui_a11y`: the item pointed at told through the one door whatever is chosen (`pointed_at`).
+- (Stage 1454, `docs/TDD_1454_CAMERA_PALETTE_NAMES.md`) `ui_geometry`: a camera palette button's words made from its palette's name, not a list in another order.
 - (Stage 1338, `docs/TDD_1338_POUR_WHERE_THE_HAND_IS.md`) `ui_controls`: a pour by hand begun (`begin_pour`) and, pressed over another vessel as it comes back, begun there once back (`pour_next`); `ui_reports`: another lab opened, the hand emptied.
 - (Stage 1409, `docs/TDD_1409_PUT_BACK_SAID.md`) `ui_press`: `drop` wraps the drop itself (`drop_to`); the thing as it was (`put_down`) until the lab answers, beside the frame too; a refusal `acted` takes that left it there adds where (`said_back`, `back_where`, from the view's relations).
 - (Stage 1218, `docs/TDD_1218_PUZZLES_BY_TEXT.md`) `native/hosts/headless/`: `play` and `replay --screen` read `puzzles.json` beside the catalogue.
