@@ -1,4 +1,5 @@
 // the view's mapping, probes' readings, the readout, the editor's and the panel's paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "lab/names.hpp"
 #include "lab/actions.hpp"
 #include "lab/shock.hpp"
 #include "lab/scan.hpp"
@@ -301,6 +302,7 @@ auto Ui::Impl::paint_spectrum(const ItemView &v, float x, float y) -> void {
 	}
 	text(x + w + 8, y + 12, top > 1.0 ? text_of("A %.1f", top) : std::string("A 1"), DIM, 11);
 	text(x + w + 8, y + h, "380-780 nm", DIM, 11);
+	details_foot = std::max(details_foot, y + h);
 }
 
 // (Stage 546, GAME_SPEC §13 analytical ultracentrifuge, Its scan) absorbance up against radius along, the axis of rotation to
@@ -401,12 +403,9 @@ std::vector<std::string> Ui::Impl::held_lines(const ItemView &v) {
 		if (s.wall || (s.phase == 'a' && s.g < 0.00005)) {
 			continue; // (Stage 63) a dissolved trace that reads nothing here: water's own ions, a hydrolysis's
 		}
-		const std::string phase = s.phase == 'a' ? "aq" : std::string(1, s.phase);
-		std::string line = s.formula + "(" + phase + ")" + text_of("  %.4f g", s.g);
-		if (s.particles > 0) {
-			line += text_of("  %.0f particles, %.0f um", static_cast<double>(s.particles), s.size_um);
+		for (std::string &line : content_rows(s)) { // (Stage 1163) its names for a reader, before its formula
+			out.push_back(std::move(line));
 		}
-		out.push_back(std::move(line));
 	}
 	return out;
 }
@@ -461,6 +460,10 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 		const bool measured = view.instruments && v.kind == "vessel";
 		if (!v.label.empty()) {
 			told("\"" + v.label + "\"", INK, 16);
+		} else if (const std::string made = measured ? std::string() : made_label(v); !made.empty()) { // (Stage 1163)
+			for (const std::string &line : wrapped("\"" + made + "\"", 48)) {
+				told(line, INK, 16);
+			}
 		}
 		told_second();
 		// (Stage 214, GAME_SPEC §13.10) a quantity the open file withholds: no part of the line
@@ -590,7 +593,9 @@ auto Ui::Impl::paint_readout() -> void {
 		return;
 	}
 	float y = tutorial ? TUTOR.y + TUTOR.h + 30 : READOUT.y + 30;
+	details_foot = 0.0f;
 	const auto row = [&](const std::string &s, uint32_t color = INK, float size = 17) {
+		y = std::max(y, details_foot + ROW_GAP + 0.8f * size); // (Stage 1274) y is its baseline: its letters stand under what is drawn over it
 		text(READOUT.x + 16, y, s, color, size);
 		y += size + 8;
 	};

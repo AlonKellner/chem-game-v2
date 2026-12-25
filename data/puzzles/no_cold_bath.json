@@ -1,0 +1,99 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 29 (Stage 1276; PUZZLE_WALKTHROUGHS.md, iteration 3): freeze it without the cold bath. A tube of 10 mL of water, a bowl of 110 g of crushed ice with 15 g of meltwater at 0 C, a jar of 40 g of table salt (R11 a22, D): ice alone holds the tube above 0 C; salt stirred into the ice takes the bowl to about -21 C.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "bowl",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				26,
+				22
+			],
+			"celsius": 0,
+			"label": "crushed ice",
+			"contents": {
+				"ice": {
+					"g": 110,
+					"particles": 2000
+				},
+				"water": {
+					"g": 15
+				}
+			}
+		},
+		{
+			"id": "tube",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				33,
+				23
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 10
+				}
+			}
+		},
+		{
+			"id": "salt",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				18,
+				23
+			],
+			"label": "table salt",
+			"contents": {
+				"sodium_chloride": {
+					"g": 40,
+					"particles": 1000000
+				}
+			}
+		}
+	],
+	"goals": [
+		{
+			"id": "frozen",
+			"name": "the tube's water frozen",
+			"slot": 1,
+			"item": "tube",
+			"terms": [
+				{
+					"quantity": {
+						"what": "ice",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 9.5
+				},
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.5
+				}
+			]
+		}
+	]
+}
