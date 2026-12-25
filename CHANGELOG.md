@@ -1,9 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1419; the pH meter in puzzles 37, 38 and 41, none in 44 and 45)
-
-- `docs/TDD_1419_PUZZLE_METER.md`. The user's P16: the meter allowed where the lesson is not the dye.
-
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
@@ -168,6 +164,10 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1457.6 (2026-12-25, Stage 1419; the pH meter in puzzles 37, 38 and 41, none in 44 and 45)
+
+- `docs/TDD_1419_PUZZLE_METER.md`. The user's P16: the meter allowed where the lesson is not the dye.
 
 ## 0.1457.5 (2026-12-25, Stage 1418; docs/TDD_1418_GRAIN_JOIN_LIMIT.md)
 
