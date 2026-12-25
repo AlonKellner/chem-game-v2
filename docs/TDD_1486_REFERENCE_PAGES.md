@@ -200,3 +200,17 @@ as Stage 58's pages. Records that hold a screen's work are re-made only if they 
 - Puzzles naming their tables (the design's stage 3, Puzzle's): no puzzle of the data gives a table yet, so the tests
   give one to `pour_apart` by the bench reader, as Stage 1404's calculator test does.
 - Calculators C/D themselves: they reuse the strip, the scroller and the rows' tree.
+
+## Screen's review (2026-12-25), to build to
+
+The answers to the questions above. A choice the user would notice still goes through Puzzle and the Inbox.
+
+1. **The tab strip is two rows, grouped.** What has been met (elements, compendium, reactions) sits above; the tables (densities, solubility, dyes, metals) sit below. Targets are at least 24 px, with at least 8 px between them. Seven buttons on one row in 490 px leave no margin for a larger font or a translation, and the second row leaves room for the calculators.
+2. **In a puzzle, elements and reactions go,** through the bench's tools and limits: the general rule the calculator tab uses, not a special case for puzzles.
+3. **Units sit dim under each column's label.** The tree reads "density, g/mL".
+4. **One source marker per row.** Its box lists each cell's source, and the tree tells the row's sources.
+5. **A puzzle's "given:" line goes on its help card,** where its givens are told, with a link that opens the page. The menu entry stays short.
+6. **The dyes have two columns, "few drops" and "strong".** Comparing down a column is the use.
+7. **The metals' "why" is a button with its state in the tree** ("why, shut"). It is shut by default, and opening it eases (SM1).
+
+The compendium's scroller is made general and shared, not copied.
