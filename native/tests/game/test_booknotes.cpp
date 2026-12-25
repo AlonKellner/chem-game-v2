@@ -236,8 +236,8 @@ TEST_CASE("booknotes: while a panel slides in, a press where it is not yet drawn
 	CHECK(ui->name_at(sx, sy) == "search:supplies");
 }
 
-// (Stage 1326, Screen's review) the keys are no brush: the focus on a booknote opens its panel at once, sliding in as it comes
-TEST_CASE("booknotes: the keys' focus on a booknote opens its panel within a frame, no rest, and it slides in (Stage 1326)") {
+// (Stage 1326, Screen's review) the keys are no brush: the focus on a booknote opens its panel at once, where it settles
+TEST_CASE("booknotes: the keys' focus on a booknote opens its panel within a frame, no rest, drawn where it settles (Stage 1326)") {
 	std::unique_ptr<lab::Ui> ui = opened();
 	ui->focus("booknote:supplies");
 	ui->frame(1.0 / 60.0);
@@ -249,7 +249,7 @@ TEST_CASE("booknotes: the keys' focus on a booknote opens its panel within a fra
 		ui->frame(1.0 / 60.0);
 	}
 	const std::vector<float> &u = ui->optics().table;
-	CHECK(u[6 * 4] + u[6 * 4 + 2] > edge);
+	CHECK(u[6 * 4] + u[6 * 4 + 2] == doctest::Approx(edge)); // (no slide: the keys' panel where it settles from its first frame)
 }
 
 // (Stage 1326, the inbox's control test of the look) a press on a booknote, at a person's pace, opens it at once (pinned:

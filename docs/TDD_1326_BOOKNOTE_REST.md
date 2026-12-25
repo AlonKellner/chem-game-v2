@@ -55,7 +55,7 @@ The hand's path is unchanged: a person's pointer brushes tabs, and the screen do
 | a hand that brushes a booknote ... opens no panel at any frame; one that rests there opens it | a 67 ms crossing of the Supplies' tab, four frames over it, opens nothing; a rest opens it at 0.15 s, within a frame. Failed first on 779 (a frame over the tab: open) |
 | a panel opened slides in from its edge over frames ... and slides back as it shuts | the pass's own rectangle of the Supplies: no step past a fifth of its travel, at least 10 frames each way |
 | while a panel slides in, a press where it is not yet drawn is the bench's | 0.1 s into the slide the search box's settled place is not the search box; settled, it is |
-| the keys' focus on a booknote opens its panel within a frame | no rest for the keys; it slides in |
+| the keys' focus on a booknote opens its panel within a frame | no rest for the keys, no slide |
 | a hand that comes to a booknote and presses it at once ... opens its panel within a frame | the control of the look: open by a press, no rest |
 | a beaker dragged onto the Storage booknote and let go at once ends as it does let go there after a rest | Stage 1248's carry: a drop before the rest goes where one after it does |
 
