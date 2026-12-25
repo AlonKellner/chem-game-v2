@@ -654,8 +654,10 @@ auto Ui::Impl::paint_notebook() -> void {
 	if (view.instruments) {
 		text(NOTEBOOK.x + 20, NOTEBOOK.y + 64, "by instruments: what they read", DIM, 13);
 	}
-	// the table: the newest at the foot, as written
-	float y = NOTEBOOK.y + 80;
+	// the table: the newest at the foot, as written; (Stage 1403, Playtest: its first row's value was drawn over "export", told
+	// "export 0.05 (written)") under the erase and export buttons (their foot at NOTEBOOK.y + 82), its ten rows over the plot's
+	// axes (NOTEBOOK.y + 316)
+	float y = NOTEBOOK.y + 100;
 	const size_t shown_rows = 10, first = view.notebook.size() > shown_rows ? view.notebook.size() - shown_rows : 0;
 	for (size_t i = first; i < view.notebook.size(); ++i) {
 		const NoteEntry &e = view.notebook[i];

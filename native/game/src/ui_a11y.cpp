@@ -433,7 +433,8 @@ bool Ui::Impl::a11y_grid(std::string_view group) {
 
 auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::Element> {
 	// (Stage 1349) the vessel the hand is over while it carries something (on the bench, never what it carries)
-	const int carried_over = carrying && drag >= 0 ? item_at(px, py, drag, true) : -1;
+	// (Stage 1349) what the hand is over while it carries something; (Stage 1371) or with nothing in it, whatever is chosen
+	const int pointed_at = carrying && drag >= 0 ? item_at(px, py, drag, true) : hover;
 	std::vector<a11y::Element> out;
 	std::set<std::string> seen;
 	const int layer = a11y_layer();
@@ -566,7 +567,8 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			// vessel's through the one door, what may be told of it (`told_of`), with its label first
 			// (Stage 1349, Playtest round 2) and what the hand is over while it carries something: told as with an empty
 			// hand (the readout tells what is carried; the hand chooses where it goes)
-			if (std::vector<Told> told; (told_shown == i || i == carried_over) && told_of(i, told)) {
+			// (Stage 1371, Playtest) and what the hand points at while another is chosen (the readout tells the one chosen)
+			if (std::vector<Told> told; (told_shown == i || i == pointed_at) && told_of(i, told)) {
 				std::string label;
 				for (const Told &t : told) {
 					if (t.spectrum || t.text.empty()) {
