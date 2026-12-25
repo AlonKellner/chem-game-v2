@@ -48,3 +48,20 @@ measured law has 337.6. B, summed the same way, reads 2 to 8 % under (0.956 of t
 350 °C, for one more substance and one more reaction. The simpler model is taken. The 4 % stays the limit, the test says the miss by its figures, and `data/simplifications.json` gets its
 line: one row for the salt's two crystals, its heat capacity constant. What would mend it for every substance is a heat capacity that grows with temperature, a matter for the kernel, not
 for this salt. The change of crystal at 184 °C, and the heat it takes, is not in the game.
+
+## 4. The rate, chosen before it is built or run (2026-12-25)
+
+**The law is the one iodine sublimes by** (Stage 382, GAME_SPEC §7 Surface law): the crystals' surface step and the vapour's spreading through the gas round the grains, in series. It is
+written for a solid with one gas. With two, today's code falls through to the branch for a substance that melts, and in a dry cell the surface step alone sets the pace.
+
+**Widened, one sum for any number of gases.** At a rate J (mol/(m² s) of the reaction) each gas i stands at the surface at c_i + ν_i J d / (2 D_i), d the grain's diameter and D_i the gas's own
+diffusion. The spreading's rate is the J at which those concentrations are at the equilibrium: Σ ν_i ln(1 + ν_i J d / (2 D_i c_i)) = A / RT, one root, the left side rising with J. With one gas it is
+today's formula, 2 D (c_eq − c) / (ν d), so iodine's numbers must not move. Tests before the code: one gas reads as it did; two gases of one D from none of either give sqrt(K); the slower gas, hydrogen
+chloride, holds the faster back; ammonia already in the air holds the salt back.
+
+**The surface step: a sticking coefficient of one**, as iodine's, declared an estimate. The evidence is against it: Chaiken's abstract has the frequency factor some 10⁴ low. No coefficient was found
+as a number, and none is made up from an abstract. So the game's salt leaves at the fastest the air lets it, and a real one may be slower. It goes in `data/simplifications.json`.
+Kuzmin's pan is not used to set it: that would be fitting to one case.
+
+**To settle in the kernel, not yet decided:** a wall takes a deposit from one gas only (`Kinetics::walls`, "one solid to one gas, each once"). The white solid on cool glass needs a wall that takes two
+gases together, in the salt's proportion. Until it is built, no text may say the white solid comes back on cool surfaces.
