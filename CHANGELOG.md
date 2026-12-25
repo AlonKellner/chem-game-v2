@@ -13,7 +13,7 @@
   met. The rows are the engine's own speciation at 0.01 mol/kg and 25 C, made at build by `chem_tool metal-chart`
   (`data/metal_chart.json`, embedded), held to a fresh making by MC1 (ctest `metal_chart_drift`) and to the lab's live
   vessels. `data/` holds no measured precipitation pH, so none is shown. The notebook's first four tabs stand where they
-  were; "close" is narrowed to the panel's edge. No record moves.
+  were; "close" is a 40 by 30 "×" at the panel's edge, named "close" for the accessibility tree. No record moves.
 
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 

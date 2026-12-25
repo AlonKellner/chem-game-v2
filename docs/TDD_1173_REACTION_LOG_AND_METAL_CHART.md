@@ -51,9 +51,12 @@ px, within the list's height; where it is drawn eases to it by the screen's cloc
 what is left a 60 Hz frame). A row logged while the tab is open goes on top: the drawn place is moved by its height
 (and the target too, where the list is scrolled away from its top), so what was shown stands where it was and eases down
 to make room. A row leaving the list fades as it goes (whole while wholly in it, gone with half of it out): no row comes
-or goes at once, and no row is cut. Measured in the person-paced test: three notches eight frames apart move a row by
-at most about 11 px in a frame (11.2 px on Linux) and 180 px in all; a process logged with the tab open moves the rows
-under it under 15 px a frame (the test's limit for both).
+or goes at once, and no row is cut. Measured in the person-paced test (Linux runner, run 51728798802), both at the 0.12 s time constant, whose 60 Hz frame
+moves 13 % (1 - e^(-1/7.2)) of what is left: the wheel, three notches eight frames apart, moves a row by 11.2 px in its
+worst frame and 180 px in all; the push-down, the rows the chalk's tip logs while the tab is open coming on top, moves the
+rows under it by 14.0 px in its worst frame (13 % of the ~108 px of rows that arrived in one frame; a one-line row is
+54 px, so that was two rows at once). The test's
+limit for both is 15 px a frame, a quarter notch.
 
 ## The metal chart
 
@@ -116,7 +119,9 @@ TDD says where the engine and the measurement differ. The engine is never fitted
 **What was met** (`lab::MetMemory`, small and in one place so Stage 1277's compendium memory can take it over): the elements and
 species of each vessel the player handles: chosen (`selected`) or carried (`drag`), as each view is taken, and each item
 a command through `Ui::Impl::act` names (as it was, and as it is after). A vessel's wall is not met. Kept with progress as
-"met": `{"elements": [symbols], "species": [ids]}`, written only where it holds something. A row is shown once its
+"met": `{"elements": [symbols], "species": [ids]}`, written only where it holds something. (Stage 1277's compendium
+keeps its own "met", the substances met; the coordinator joins the two keys after 1277 lands, so the format is left as
+it is here.) A row is shown once its
 element is met.
 
 **The ammonia note** is shown only once the player has met ammonia (a species of formula NH3, in water or as gas): puzzle
@@ -131,12 +136,15 @@ note under it ("dissolves again in strong base", the ammonia note, a measured pH
 14; dissolves in much ammonia (as its ammine)". The wheel scrolls it as the log.
 
 **The tabs' row.** The first four tabs stand where they were (tutorials click them by name, and the verify records play
-them); "reactions" (66 px) and "metals" (50 px) follow the planner, their labels at 13 px, and "close" is narrowed to 40
-px at the panel's right edge, its label at 13 px.
+them); "reactions" (66 px) and "metals" (50 px) follow the planner, their labels at 13 px. The close button is "×" at
+22 px in the middle of a 40 by 30 rect at the panel's right edge (Screen's conditions, 2026-12-25: its press area at
+least 40 by 30, the drawn rect itself; "×", never a squeezed word); the accessibility tree names it "close". The test
+`... at a person's pace: the notebook's close ...` checks its size, its "×" and its name, and that the hand, gliding to
+it over half a second and pressing, shuts the notebook.
 
 ## Records
 
 No save, digest or export holds the log or what was met (progress, the host's, does). No verify digest moves: the lab
-is only read. The notebook's close button moved 34 px right (its middle) and its label shrank: a screenshot with the notebook open
+is only read. The notebook's close button moved 34 px right (its middle) and is drawn "×" in place of "close": a screenshot with the notebook open
 (main's `make screenshots`) would show it; none of the O4 set opens the notebook. Checked: nothing in `bench/`,
 `data/times.json` or `data/pace.json` changed.
