@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1350; the rekey case's span decided by what happens in it)
-
-- `docs/TDD_1350_REKEY_SPAN.md`. The Le Chatelier rekey case watches until a tube's change and the bath's have both come
-  (the user: "fix the span now"), so a timeline moved a little no longer changes what its 8 % judges. Said plainly: a
-  tube's change alone costs about 8.9 % today, owed under 8 %. No record moves.
-
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
@@ -170,6 +164,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1392.1 (2026-12-25, Stage 1350; the rekey case's span decided by what happens in it)
+
+- `docs/TDD_1350_REKEY_SPAN.md`. The Le Chatelier rekey case watches until a tube's change and the bath's have both come
+  (the user: "fix the span now"), so a timeline moved a little no longer changes what its 8 % judges. Said plainly: a
+  tube's change alone costs about 8.9 % today, owed under 8 %. No record moves.
 
 ## 0.1392.0 (2026-12-25, Stage 1392; one game lane)
 
