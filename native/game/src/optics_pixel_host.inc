@@ -78,6 +78,10 @@ inline vec4 scene_vec(int i) {
 inline real display_exposure() {
 	return static_cast<real>(current->exposure);
 }
+// (Stage 1275) the room's lights' level the scene is shown at (its white 100 cd/m2 at 1)
+inline real display_level() {
+	return static_cast<real>(current->lights_level);
+}
 inline real row_value(int i) {
 	return current->rows[static_cast<size_t>(i)];
 }
