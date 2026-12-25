@@ -33,4 +33,4 @@ they import most of the landing tools. Reading the scripts adds about 3 s to a s
 
 `tools/test_gate_cache.py`, on a small repository and ctest's own list of it: a change of the script, of a module it imports inside a
 function, of one that module imports, and of a script named by path is no hit, with the labels on something else; a change of a script
-nobody uses is one. On the code before, the four fail.
+neither entry uses is a hit. On the code before, the four fail.
