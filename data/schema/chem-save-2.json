@@ -50,6 +50,9 @@
         "remainders": {
           "$ref": "#/$defs/save_s_remainders"
         },
+        "profiles": {
+          "type": "array"
+        },
         "fronts": {
           "type": "array"
         },
@@ -851,6 +854,9 @@
           "type": "boolean"
         },
         "burst": {
+          "type": "boolean"
+        },
+        "clamped": {
           "type": "boolean"
         },
         "col": {

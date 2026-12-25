@@ -298,8 +298,8 @@ state::SavedLab saved_of(const Lab::Impl &m) {
 	for (const auto &[key, rest] : m.sim->carried()) {
 		out.carried.emplace_back(key, rest);
 	}
-	for (const auto &[of, share] : m.sim->fronts()) { // (Stage 546)
-		out.fronts.push_back({ of.first, of.second, share });
+	for (const auto &[of, modes] : m.sim->profiles()) { // (Stage 1041)
+		out.profiles.push_back({ of.first, of.second, modes.field, modes.gradient, modes.shape.sb, modes.shape.h, modes.shape.a });
 	}
 	out.flows = m.sim->flows();
 	out.extent = out.flows.extents();
@@ -548,15 +548,15 @@ bool to_tables(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::str
 			key = (key & ~uint64_t{ 0xffffu }) | static_cast<uint64_t>(to[static_cast<size_t>(key & 0xffffu)]);
 		}
 	}
-	for (const auto &front : top.fronts) { // (Stage 546)
-		if (front.species < 0 || static_cast<size_t>(front.species) >= saved) {
-			why = "the save's fronts do not match the species table";
+	for (const auto &profile : top.profiles) { // (Stage 1041)
+		if (profile.species < 0 || static_cast<size_t>(profile.species) >= saved) {
+			why = "the save's profiles do not match the species table";
 			return false;
 		}
 	}
-	std::erase_if(top.fronts, [&](const auto &front) { return !known(front.species); });
-	for (auto &front : top.fronts) {
-		front.species = to[static_cast<size_t>(front.species)];
+	std::erase_if(top.profiles, [&](const auto &profile) { return !known(profile.species); });
+	for (auto &profile : top.profiles) {
+		profile.species = to[static_cast<size_t>(profile.species)];
 	}
 	// (Stage 591) what lies at each face's knots, by species; and at a wall's knots (and outside, and on its floor outside)
 	const auto laid = [&](auto &rows) {
@@ -786,12 +786,12 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 	if (!top.carried.empty()) { // (Stage 116)
 		impl->sim->restore_carried(std::map<uint64_t, double>(top.carried.begin(), top.carried.end()));
 	}
-	if (!top.fronts.empty()) { // (Stage 546)
-		Simulation::Fronts fronts;
-		for (auto &f : top.fronts) {
-			fronts[{ f.top, f.species }] = std::move(f.share);
+	if (!top.profiles.empty()) { // (Stage 1041; a save's Stage 546 fronts are read and dropped)
+		Simulation::Profiles profiles;
+		for (auto &f : top.profiles) {
+			profiles[{ f.cell, f.species }] = Simulation::Modes{ f.field, f.gradient, chem::sediment::Galerkin{ f.sb, f.h, std::move(f.a) } };
 		}
-		impl->sim->restore_fronts(std::move(fronts));
+		impl->sim->restore_profiles(std::move(profiles));
 	}
 	if (!top.bubbling.empty()) { // (Stage 202: D2)
 		impl->sim->restore_bubbling(std::move(top.bubbling));
@@ -871,6 +871,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 		Impl::Supply s;
 		s.id = st.id;
 		s.copies = st.copies;
+		s.stock = st.stock; // (Stage 1206)
 		s.alone = st.bench;
 		s.spec = s.alone.at("items").at(0);
 		s.spec.erase("at");
@@ -892,6 +893,9 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 	} else {
 		impl->sim->restore_tally(impl->restored_tally);
 		impl->restored_tally = {};
+	}
+	for (Goal &g : impl->goals) {
+		impl->goal_progress(g); // (Stage 1227) derived, not saved: from the terms' readings and where they began
 	}
 	return std::unique_ptr<Lab>(new Lab(std::move(impl)));
 }
