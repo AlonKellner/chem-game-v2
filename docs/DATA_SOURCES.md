@@ -623,8 +623,9 @@ Densities give the molar volumes of solids and liquids (GAME_SPEC §6). Retrieve
 
 Check: each molar volume the build derives is the molar mass over these, the hydrates' included:
 `sources: molar masses are IUPAC's atomic weights, and molar volumes the cited densities`. The
-apparent molar volumes follow from the densities above within 3 %: `sources: the solutes' apparent
-molar volumes`.
+10 % solutions of copper sulfate and sulfuric acid are as dense as measured, by their ions' volumes and Pitzer's
+(Stage 427; Stage 1443: the citation mended): `sources: the 10 % solutions of copper sulfate and sulfuric acid are as
+dense at 20 C as measured`.
 
 | Wall | Cp (J/mol·K) | Source |
 |---|---|---|
@@ -1566,6 +1567,18 @@ Phenolphthalein, bromothymol blue and methyl red, and phthalic acid (KHP's). Rea
   then). 0.05 mol/kg
   KHP reads pH 3.987 against IUPAC's primary standard 4.005 (`measured: phthalic acid's constants`), K⁺ with hydrogen
   phthalate given no Pitzer pair.
+
+## Methyl orange (Stage 1307)
+
+- **Its constant**: Goto 2026, Mendeley Data 10.17632/jp2j9hz6v9, version 2 (CC BY 4.0), spectra in water at twelve pH from 2 to 7, 25.0 ± 0.1 °C, 0.10 mol/L of NaCl, 10 mm cells.
+  Two forms and one constant through every nanometre from 350 to 650 give pK' 3.298 (3.289 to 3.320 by halves of the range); how it is read was written before it was computed
+  (`docs/TDD_1307_METHYL_ORANGE.md`). At zero ionic strength 3.431, by the game's own activities; the gate holds the game to 3.289 to 3.320 at the dataset's salt.
+- **Its colours**: the shapes are the same dataset's (red's peak 508 nm, yellow's 464, crossing at 471). The scale is **an estimate**: the yellow form 19,652 L/mol/cm at 464 nm, the
+  median of three measured calibrations in water, 15,877 (Monteil et al. 2016, pH 14), 19,652 (Ibrahim et al. 2023) and 25,320 (Sabatini et al. 2021, pH 5.5); the red form is then
+  34,300 at 508. Some −20 to +30 %. Refused by terms written before: 5,680 and about 7,700 (too weak for the band), and Inagawa et al. 2020's stated 1.0 × 10⁻⁵ mol/L and a
+  126,161 at 505 nm (too strong); the median of all seven is the same.
+- **No heat of ionisation is read**: its colour does not move with temperature, as the other indicators' does not.
+- **Diffusion** 4.3 × 10⁻¹⁰ m²/s, both forms, estimated: the mean of the Wilke–Chang and Hayduk–Minhas correlations (5.23 and 3.30), Le Bas's volume 330 cm³/mol.
 
 ## Ice (Stage 71)
 
@@ -3105,8 +3118,7 @@ whole number of cycles fits the pass's 64 s phase. That gives 15 Hz for the Buns
 spirit burner's wick. One frequency for each burner, whatever its flow: the correlation's frequency depends on the bore
 alone, so a turn of the valve never shifts the phase. The solver's own cycle (11.3 to 12.9 Hz, within 30 % of it) gives
 the shape of a puff, resampled to one cycle. Confidence: medium (the correlation's scatter is some 20 %). Held by
-`flame moves: a Bunsen's puffs are its cycle (its first three harmonics hold nineteen twentieths of its fluctuation and
-more), a flame with no cycle stands still, and it puffs at its bore's frequency to a 64th of a hertz`.
+`flame moves: a flame puffs where its first harmonics hold…` (its bore's frequency to a 64th of a hertz).
 
 **What counts as a cycle (design).** (Stage 336) A rung is drawn puffing where its solved fluctuation's frequency is
 within `field/cycle_near` (0.3) of its bore's, the correlation's: half again its scatter of some 20 %. Its cycle's
@@ -3115,7 +3127,7 @@ drawn. A fluctuation far from the bore's frequency (the spirit burner's at a thi
 the solver's noise, drawn still. (Stage 314's rule, the first three harmonics holding 0.8 of the fluctuation, held
 every Bunsen rung at 600 mL/min; at a laboratory burner's gas the lazy flame's puffs are less regular, its harmonics
 holding 0.1 to 0.85, and that rule would have stilled it at most settings: the user chose the repeating part drawn.)
-Held by `flame moves: a flame puffs where its solved fluctuation is near its bore's frequency ...`.
+Held by `flame moves: a flame puffs where its first harmonics hold…`.
 
 **What counts as a cycle, since Stage 488 (design).** The spirit burner's "noise" was the solver's step past its
 viscosity's stable limit (TDD 488); stable, its tall flames cycle at 11 to 13 Hz, their first three harmonics holding
@@ -3288,8 +3300,7 @@ table of quench distances, read 2026-12-08: a secondary figure, the table's own 
 measurements of head-on wall quenching), and a flame running along the wall stays farther off, so the value
 lies between the two. Its use: the mantle's, the soot's and the inner cone's light fade to nothing across it
 (the hot gas does not). Confidence: low (a secondary figure, halved by reasoning, not measured at a floor). Held by
-`flame: no flame lives within a cold floor's quench layer: its mantle's light at the floor is a small part of its
-brightest row's`.
+`flame: no flame lives at a cold floor: its light fades to nothing within half of methane in air's quenching distance of it`.
 
 **The floor ladder (design; retired, Stage 648).** A floored domain 16 bore radii wide (`field/floor_across`: what
 spreads along the floor leaves at its side), each Bunsen rung solved again at shares of its free box's height (0.85,
@@ -3311,8 +3322,7 @@ gap, and the flame under it is the one solved there`.
 `glassware.json`); in the pipeclay triangle the crucible's base, 30 mm across (`glassware.json`'s CoorsTek 66136)
 (`field/bench/gauze/bottom_mm`, `field/bench/crucible/bottom_mm`). The solver's domain under it is open at its top 60 mm
 over the bottom (`field/bench/above_mm`; at least `over`, 6 bore radii; at most its free box's top), and a crucible's 8
-bore radii past its side (`field/bench/side`). Held by `flame: what stands over a burner on the bench is a 250 mL beaker's
-bottom on its gauze and the crucible's base, as the glassware's own` and `flame: under what stands over it on the bench a
+bore radii past its side (`field/bench/side`). Held by `flame: what stands over a burner on the bench is a 250 mL beaker on its gauze and the crucible, each solved as the glassware draws it` and `flame: under what stands over it on the bench a
 flame spreads under its bottom, curls up a crucible's sides and is held under a gauze beside a beaker`. How far a free
 flame's tip passes the gap before it takes all of what is solved there (`field/bench/tip_mm`, 10 mm, design) is by
 measure: `docs/TDD_648_WHAT_A_FLAME_MEETS.md`, "The ease".
@@ -5944,6 +5954,40 @@ What the experiment `entropy` is held beside (its report's ideals; no input of t
 - **Counted by concentration** the four beakers of ICT's curve (Stage 563) give 41.3 kJ/mol and 158 J/(mol K); the
   model's, full up to 2.8 °C sooner at 8 g in 10 g (9 % more held, inside Stage 563's 15 %), 46.6 and 176.
 
+## Saltpetre's crystals grow and breed (Stage 1294)
+
+Saltpetre, KNO₃, has a crystallisation of its own (`reactions.json` `potassium_nitrate_crystallization`), in place of the
+soluble salts' shared stand-in (copper sulfate pentahydrate's, Stage 563), which is unchanged for every other salt.
+- **Its growth** (measured): Miller and Rawlings 1994, AIChE J. 40(8), 1312–1327, Table 4 (four seeded batch cooling
+  runs, a 3 L jacketed vessel, about 32 to 28 °C, 180–212 µm seeds): G = exp(8.849) S^1.32, S = (C − Csat)/Csat, C in g
+  of KNO₃ a g of water. **The paper prints no unit**; G in µm/min, held twice: its own Table 5 (seeds grown from 212 µm
+  to 895–1042 µm over its 80-minute runs; G integrated over its supersaturation curves in µm/min gives 930–1125 µm, any
+  other unit sizes from centimetres to kilometres), and Nagy and Braatz 2003, AIChE J. 49(7), 1776, Table 1, "Nominal
+  Kinetic Parameters of the KNO₃ System (Miller and Rawlings, 1994)", which prints µm/min and particles/(cm³ min). G is
+  a size's growth: each face moves at G/2. The surface step's prefactor **calibrated** to 3.573e5 mol/(m² s) with its
+  own growth order 1.32 (Stage 1294's `growth_order`), so the model at 0.5, 1, 2 and 4 % over its own saturation at
+  30 °C is Miller and Rawlings' within 2.3 %, their S applied literally (the engine's S_a − 1 is 0.81 S there, the
+  activity coefficients'). Their G was measured stirred and so holds some transport; the model adds its own in series
+  (as alum's, Stage 130), and the join of a 1.32 order with a linear transport is approximate: a 0.2 mm grain at 1 %
+  and 30 °C grows at 0.26 of their G at rest (the exact join 0.23, 11 % under it) and 0.77 at 0.3 W/kg (0.73, 6 %). Medium confidence.
+- **Its temperature** (estimated, second-hand): 31 kJ/mol, Helt and Larson 1977, AIChE J. 23(6), 826 (KNO₃ in an MSMPR
+  crystalliser, 10 to 25 °C), the original not read: as Taboada, Graber and Bastías 1999 (SciELO, open) and Linnikov et
+  al. 2013 (Crystal Structure Theory and Applications 2, 16) quote it. The sources span 24.5 to 63.5 kJ/mol; KNO₃'s own
+  in the puzzles' range, chosen over copper sulfate's 58.79, which left Rolfs's faces 2 to 3 times faster. Check:
+  Rolfs, Lacmann and Kipp 1997 (J. Cryst. Growth 171, 174; as Centurier-Harris's UCT MSc thesis, 2000, Table 5,
+  reprints them), single faces at 15 °C about 70 to 120 nm/s at 1 %: the model 75.6 nm/s; at 0 °C 46.4 nm/s.
+- **Its breeding** (measured law, two numbers declared): Miller and Rawlings' B = exp(17.142) S^1.78 µ3, particles a
+  minute a cm³ (a g) of water, µ3 the crystals' L³ a g of water. Mapped on the game's secondary × (stirring W per kg) ×
+  (kg of crystals) × (S_a − 1)^order: secondary 1.069e9, order 1.78, with **two declared numbers that set the rate
+  within about ×10**: the shape factor kv = 1 (L³ the crystal's volume; none for KNO₃ read: a prism's is 0.5 to 1) and
+  their vessel's stirring 0.3 W/kg (not stated in the paper; a 3 L laboratory crystalliser's, between 0.1 and 1).
+  Their law has no stirring term; the game's proportion to the stirring's power is its own (`simplifications.json`
+  `kno3_breeding_stirring`). Two more: their B per cm³ joined to µ3 per g of water as per g of water (per cm³ of their
+  solution, about 1.2 more); and a new crystal born at one quantum, not at their unstated L0 (the count the same). The
+  breeding gate holds the row to their law through these numbers; it is not a measurement of its own. The fallback named: copper sulfate pentahydrate's 1.2e11, order 1.7 (alum's), some 170
+  times this at 1 % and 0.3 W/kg.
+- **Its first crystals** (design): the shared row's primary nucleation, 0.3269 and 3.109, so a clear cup is as before.
+
 ## Copper's cells, diluted (Stage 673)
 
 - **Nernst's slope** for two electrons at 25 °C: R T ln 10 / 2F = 29.58 mV a decade (the constants CODATA's). The model, in
@@ -5965,6 +6009,19 @@ stir bar turning in an unbaffled beaker swirls more than it blends; no measured 
 the law is taken for it as for an impeller of the bar's length, so a beaker's blending here is likely faster than a
 real one's. The game's stirring power is its own (Stage 49), and the blend time reads it through the law. A pour's
 jet mixes by its own law (Stage 51), not by this one.
+
+## A boiling front widens (Stage 1380)
+
+| Value | Used | Source | Test | Confidence |
+|---|---|---|---|---|
+| A bubble column's liquid axial dispersion (`data/flow.json`, `kato`: 13, 6.5, 0.8) | u_G D_T / E_L = 13 Fr / (1 + 6.5 Fr^0.8), Fr = u_G / √(g D_T), the holdup factor (ε_G / ε_G*)^α taken as one (`axial_dispersion`, `native/core/src/strata.cpp`): the eddy diffusivity of a front the gas crosses | Kato and Nishiwaki 1971, "Longitudinal dispersion coefficient of liquid in bubble columns", *Kagaku Kogaku* 35, 912–916 (doi 10.1252/kakoronbunshu1953.35.912; J-STAGE's open scan, eq. 11 read from p. 915): their 6.6, 12.2 and 21.4 cm columns and others' to 90 cm, Fr 0.004 to 0.4, air and water | `measured: a bubble column's liquid axial dispersion is Kato and Nishiwaki's (Stage 1380)`: their Fig. 6 (12.2 cm, u_G 2 to 7 cm/s, E_L some 130 to 215 cm²/s) within 25 % | measured |
+
+Kato and Nishiwaki 1971 (cited above) is in its source's own range only in part: a beaker is some 6 to 10 cm across, within their
+columns', but a boil's gas crosses a front at a few cm/s for seconds, not a column's steady flow, and the front is a
+density step, which no bubble column has. The work bound (GAME_SPEC §6 A front between two layers) holds it to what
+the bubbles pay for at the blend's MIXING_EFFICIENCY (Linden's 0.2). Declared (GAME_SPEC §20
+`front_widened_by_bubbles_alone`): no source gives the thickness of a front a heated layer's convection erodes, so
+none is modelled.
 
 ## The lab's sounds (Stage 715)
 
@@ -6369,11 +6426,39 @@ GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1222_FLAME_SHAPE.md`). `data/flame.
 - **Estimated**: how long a loop's metal lasts in the flame (`fade_s`, a 1/e time of 3 s). No measurement found
   (`data/simplifications.json` `flame_loop_feed`). The plain flame's own brightness stays calibrated: no absolute
   luminance of a Bunsen flame was found (leads: DTIC AD0707720; Kathrotia et al., Appl. Phys. B 2012).
-## Free atoms in a flame (Stage 1296)
 
+## Bezold-Bruecke (Stage 1275)
+
+GAME_SPEC §12.5 "A light past the display's white". Read 2026-12-24 (`docs/TDD_1275_FLAME_EDGES.md`). `data/display.json`;
+the per-pixel source's `bezold_bruecke`, `shoulder` (`lab::optics_display_light`).
+
+- **Bezold-Bruecke** (measured, `bezold_bruecke`): Purdy, "Spectral hue as a function of intensity", Am. J. Psychol. 43
+  (1931) 541–559 [@purdy1931bezold], not read: his shifts for a tenfold rise, 100 to 1000 trolands, as Iwai, Oikawa and
+  Motokawa replot them, "Hue shift with intensity (Bezold-Bruecke phenomenon) as studied by the 'zeta-method'", Tohoku
+  J. Exp. Med. 74 (1961) 76–87 [@iwai1961bezold], **read** (J-STAGE's scan): Fig. 6, p. 85, read by eye to about 1 nm
+  (590 nm −6.5; 550 nm and 630 to 650 nm scattered); invariant 474, 506 and 571 nm (p. 86). Applied across Purdy's
+  own range only, 100 to 1000 trolands (held past it), between the light's retinal illuminance and the display's of it.
+  Gate: `display: Bezold-Bruecke: a spectral light is moved by Purdy's shifts across 100 to 1000 trolands, ...`.
+  Boynton and Gordon 1965 (JOSA 55, 78) only by its abstract.
+- **The pupil**: Watson and Yellott, "A unified formula for light-adapted pupil size", J. Vis. 12(10):12 (2012)
+  [@watson2012pupil], not read itself (its page refused): its formula as the CVD package for R implements it (Stanley
+  and Davies' 7.75 − 5.75 (F/846)^0.41 / ((F/846)^0.41 + 2) at F = L a, both eyes; the age term (y − 28.58)(0.02132 −
+  0.009562 D)). A field of 3600 deg², an eye of 25 (`data/simplifications.json` `display_bezold_bruecke`). Gate:
+  `display: the pupil is Watson and Yellott's unified formula's, open to the room's white (Stage 1275)`.
+- **The shoulder** (design): the form of Report ITU-R BT.2446-1 (2021) Method C [@itu2021bt2446], **read** (§6.1, eqs
+  5–8): linear to a knee, then k2 ln(Y/Y_ip − k3) + k4, continuous in slope; on a pixel's brightest channel (not its
+  luminance, as Method C's: so its hue and chroma are kept, Stage 82's way). The room's white at 95 % of the signal, where
+  Report ITU-R BT.2408-9 (2026) §7.7 [@itu2026bt2408] (**read**) says down-mappers increasingly put reference white; 1000
+  room whites at the display's white (`peak`). Gate: `display: the shoulder: below its knee a light as it is, ...`.
+- **The eye's glare** (the reference, not drawn): CIE 135/1999's total glare equation [@cie1999glare] (eq. 8), not read
+  itself: quoted in full in van den Berg, Franssen, Kruijt and Coppens, "History of ocular straylight measurement: A
+  review", Z. Med. Phys. 23 (2013) 6–20 [@vandenberg2013straylight], **read** (its appendix). Age 25, pigmentation 0.5,
+  the person half a metre from the bench (`data/simplifications.json` `display_glare`). Gate: `glare: the eye's veil of a
+  small light past the display's white is CIE 135's total glare equation at 0.1 to 2 degrees, within a tenth (Stage
+  1275)`.
+## Free atoms in a flame (Stage 1296)
 GAME_SPEC §12.5. Read 2026-12-25 (`docs/TDD_1296_FLAMES_WALK.md`). `data/flame.json` "model" "free_atoms";
 `lab::flame::free_fraction`.
-
 - **Of a metal's atoms in the flame, those free and neutral** (beta) alone emit and take back its lines; the rest are in its
   molecules (MOH, MO, MCl) or ions, whose bands keep their Stage 1195 share. Stage 1222 took every metal's atoms all free.
 - **Measured, air-acetylene**: sodium 0.98, potassium 0.85, lithium 0.26: D. J. Halls, Spectrochim. Acta B 32 (1977)

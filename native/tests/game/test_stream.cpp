@@ -7,6 +7,7 @@
 #include "lab/signals.hpp"
 #include "lab/stream.hpp"
 #include "lab/ui.hpp"
+#include "pupil.hpp"
 #include "reach.hpp"
 
 #include <doctest/doctest.h>
@@ -17,6 +18,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -699,6 +701,50 @@ TEST_CASE("stream: a burette opened wide: its stream's front falls from its tip 
 	CHECK_FALSE(ui->lab().failed());
 }
 
+// (Stage 1354, SM1: sulfate's step 15 walked, a pour's thin stream from the beaker still in hand over the crucible went
+// from faint, behind the glass of the hand's layer, to bright, on it, all at once) a pour's stream is on its vessel's
+// layer at every frame, whatever the hand does: held and moved, held and still, let go, poured by a command
+TEST_CASE("stream: a pour's stream is on its vessel's own layer at every frame, sulfate played at a person's pace to its washing (Stage 1354)") {
+	pupil::Pupil p("data/benches/sulfate.json", "data/tutorials/sulfate.json");
+	const auto layer = [&](int body) { return p.ui->optics().table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::REFRACT) * 4 + 1]; };
+	int streams = 0;
+	std::string wrong;
+	std::map<std::string, std::string> seen_as;
+	p.on_frame = [&](double seconds) {
+		p.ui->frame(seconds);
+		const lab::OpticsScene &scene = p.ui->optics();
+		for (const lab::ItemView &v : p.ui->lab().view().items) {
+			const int glass = lab::optics_body(scene, v.id);
+			if (glass < 0) {
+				continue;
+			}
+			// its stream, the tails a pour left behind it, and a foot's streams (ui_compose's run_of names)
+			std::vector<std::string> names = { "~stream" };
+			for (int k = 0; k < 8; ++k) {
+				names.push_back("~tail" + std::to_string(k));
+				names.push_back("~footstream" + std::to_string(k));
+			}
+			for (const std::string &n : names) {
+				const int stream = lab::optics_body(scene, v.id + n);
+				if (stream < 0) {
+					continue;
+				}
+				++streams;
+				const std::string now = v.id + n + " " + std::to_string(static_cast<int>(layer(stream))) + "/" + std::to_string(static_cast<int>(layer(glass)));
+				if (std::getenv("LAYER_PRINT") != nullptr && seen_as[v.id + n] != now) {
+					MESSAGE("step " << p.ui->tutorial()->view().step + 1 << " at " << p.screen_s << " s: " << now << " (stream/glass)");
+					seen_as[v.id + n] = now;
+				}
+				if (layer(stream) != layer(glass) && wrong.empty()) {
+					wrong = v.id + n + " on layer " + std::to_string(layer(stream)) + ", its glass on " + std::to_string(layer(glass)) + ", at step " + std::to_string(p.ui->tutorial()->view().step + 1);
+				}
+			}
+		}
+	};
+	p.last_step = 14; // (its 15th: washed)
+	pupil::play_as_person(p, 3600.0);
+	CHECK(streams > 10);
+	CHECK_MESSAGE(wrong.empty(), wrong);
 // (Stage 1425, SM1: sulfate's step 15 walked, the rest of the solid's stream, tipped, lit the crucible's mouth at once: its
 // front, drawn a frame's time behind the lab's, leapt to the surface the moment the lab landed it) a bit's front, drawn at
 // any frame's clock, comes down without a leap: its drawn time no faster than twice the lab's, and landed when the lab lands

@@ -370,7 +370,7 @@
 		},
 		{
 			"id": "filter_hot",
-			"title": "Filter it hot",
+			"title": "While it is warm",
 			"number": 23,
 			"summary": "The sand, clean, with no saltpetre on it.",
 			"kind": "R",
@@ -417,6 +417,30 @@
 			"explain": "First: salt made the ice cold, so salt goes in. It dissolves, and the water only reaches about 18 °C. Then: that cold came from the ice melting, and there is no ice. But a cup has gone cold before with no ice near it: the saltpetre's. Solved: tip the saltpetre into the water and stir. Within two minutes it is at about 10 °C. Some solids take heat from the water as they dissolve."
 		},
 		{
+			"id": "cold_back",
+			"title": "Saltpetre back, by the cold",
+			"number": 24,
+			"summary": "At least 5 g of saltpetre, solid.",
+			"kind": "R",
+			"section": "back",
+			"bench": "puzzles/cold_back.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "first_crystal",
+			"title": "The first crystal",
+			"number": 25,
+			"summary": "At least 2 g of saltpetre, solid.",
+			"kind": "R",
+			"section": "back",
+			"bench": "puzzles/first_crystal.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "salt_fire",
 			"title": "Salt back, by the fire",
 			"number": 26,
@@ -449,6 +473,18 @@
 			"explain": "First: boil a whole cup. A white crust shows it was salt water, but the cup is gone and the jug goes short. Then: a few drops are just the same mixture as the whole cup. Solved: put about 2 mL of each cup in the dish and boil it dry, one at a time. Salt water leaves a crust, water leaves nothing. An old crust stays in the dish, so look for more of it. Then pour each cup into its jug. A little of a cup tells about all of it."
 		},
 		{
+			"id": "both_alone",
+			"title": "Both of them, solid and alone",
+			"number": 28,
+			"summary": "Hand in 8 g of saltpetre and 5 g of table salt, each with none of the other.",
+			"kind": "T",
+			"section": "back",
+			"bench": "puzzles/both_alone.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "heavier_for_size",
 			"title": "Heavier for its size",
 			"number": 18,
@@ -463,6 +499,22 @@
 				"Put each lump into the measuring glass, read how far the water rises, divide its weight by that, and put it in the tray with that figure."
 			],
 			"explain": "First: sort by weight. It fails: a big lump of iron outweighs a small lump of lead. Then: how big is a lump? In water it raises the level by its own volume. Solved: drop each into the measuring glass. It rises 5 or 10 mL. Weight divided by that rise gives 2.7 (aluminium), 7.9 (iron) or 11.3 (lead) g in each mL. There is one lump of aluminium, two of iron and two of lead. What a thing is shows in its weight for its size, not in its weight alone."
+		},
+		{
+			"id": "bead_hangs",
+			"title": "The bead that hangs",
+			"number": 19,
+			"summary": "Make the bead hang in the middle of the glass for ten minutes.",
+			"kind": "R",
+			"section": "room",
+			"bench": "puzzles/bead_hangs.json",
+			"tutorial": null,
+			"hints": [
+				"Pour salt water and water together into the glass and watch the bead. Where does it go?",
+				"The bead floats in what is heavier for its size than itself, and sinks in what is lighter. Mixed, the glass is one liquid, the same all through.",
+				"The heavier one first, then the lighter laid gently on top, down the wall: the bead rises to where they meet."
+			],
+			"explain": "First: mix salt water and water in the glass. The bead goes to the top or stays at the bottom, never the middle. Then: it floats in what is heavier for its size than itself (18) and sinks in what is lighter. The salt water is heavier than the bead, the water lighter. Solved: the salt water first, 20 mL, then the water poured gently on top, 20 mL. The bead rises off the floor to where they meet and stays there. A thing floats in what is heavier for its size than itself. Layers that are not stirred keep their places."
 		},
 		{
 			"id": "chalk_with_acid",
@@ -652,9 +704,9 @@
 			"hints": [
 				"Put a little of each cup in its own tube and try the first dye. Which cups can it not tell apart?",
 				"The first dye only says base or not base. The second changes somewhere else: you know which cups are base, so see what they do with it.",
-				"Use the first dye to find the two caustic sodas. Try the second dye on the other four: the two that turn full red are acid, the other two water."
+				"Use the first dye to find the two caustic sodas. Try the second dye on the other four: the two that turn red are acid, the other two water."
 			],
-			"explain": "First: the first dye in a little of each. Two turn blue, the bases; four turn yellow, all alike. Then: that dye changes at one point, and acid and water lie on the same side of it. Solved: try the second dye in fresh tubes of those four. Two turn full red, the acids. Water turns only orange-yellow. Pour each cup into its jug. A dye answers one question; two dyes with different questions box the answer in."
+			"explain": "First: the first dye in a little of each. Two turn blue, the bases; four turn yellow, all alike. Then: that dye changes at one point, and acid and water lie on the same side of it. Solved: try the second dye in fresh tubes of those four. Two turn red, the acids. Water stays yellow, the same yellow as the caustic soda in it. Pour each cup into its jug. A dye answers one question; two dyes with different questions box the answer in."
 		},
 		{
 			"id": "one_dye_a_little_base",
@@ -802,7 +854,7 @@
 		},
 		{
 			"id": "without_a_bubble",
-			"title": "Without a bubble",
+			"title": "Which into which",
 			"number": 60,
 			"summary": "Beaker A must hold the acid and the soda water mixed, with nothing lost.",
 			"kind": "R",
@@ -818,7 +870,7 @@
 		},
 		{
 			"id": "blue_no_base",
-			"title": "Blue, with no base",
+			"title": "The stronger half",
 			"number": 61,
 			"summary": "Make this yellow cup blue.",
 			"kind": "R",
@@ -978,7 +1030,7 @@
 		},
 		{
 			"id": "blue_no_acid",
-			"title": "Blue water with no acid in it",
+			"title": "More than it can eat",
 			"number": 73,
 			"summary": "Blue water, as deep as this acid can make it, with no acid left.",
 			"kind": "R",

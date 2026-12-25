@@ -1409,6 +1409,24 @@
 			"DOI": "10.1364/ao.35.001566"
 		},
 		{
+			"id": "cie1999glare",
+			"type": "standard",
+			"title": "CIE 135/1-6:1999, CIE collection 1999: Vision and colour, physical measurement of light and radiation: Disability glare",
+			"publisher": "Commission Internationale de l'Eclairage",
+			"issued": {
+				"date-parts": [
+					[
+						1999
+					]
+				]
+			},
+			"number": "CIE 135:1999",
+			"custom": {
+				"access": "second-hand: its equations quoted in full by van den Berg et al. 2013",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "cie2007led",
 			"type": "standard",
 			"title": "CIE 127:2007, Measurement of LEDs",
@@ -2838,6 +2856,32 @@
 			}
 		},
 		{
+			"id": "goto2026indicators",
+			"type": "dataset",
+			"title": "Raw UV-vis absorption spectra of pH indicator dyes for singular-value analysis of overlapping chemical equilibria",
+			"author": [
+				{
+					"family": "Goto",
+					"given": "Satoru"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "Mendeley Data",
+			"version": "2",
+			"custom": {
+				"access": "open copy",
+				"licence": "cc_by"
+			},
+			"DOI": "10.17632/jp2j9hz6v9.2",
+			"URL": "https://data.mendeley.com/datasets/jp2j9hz6v9/2"
+		},
+		{
 			"id": "gottfried1932perchlorat",
 			"type": "article-journal",
 			"title": "Die Struktur von Kalium- und Ammoniumperchlorat",
@@ -3191,6 +3235,35 @@
 			"DOI": "10.5802/crgeos.315"
 		},
 		{
+			"id": "helt1977effects",
+			"type": "article-journal",
+			"title": "Effects of temperature on the crystallization of potassium nitrate by direct measurement of supersaturation",
+			"author": [
+				{
+					"family": "Helt"
+				},
+				{
+					"family": "Larson"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1977
+					]
+				]
+			},
+			"container-title": "AIChE Journal",
+			"volume": "23",
+			"page": "822-830",
+			"DOI": "10.1002/aic.690230608",
+			"custom": {
+				"access": "second-hand: via Linnikov et al. 2013 and Taboada, Graber and Bastias 1999 (the original paywalled, not read)",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "heyrovska2016mercury",
 			"type": "article-journal",
 			"title": "Communication—A Linear Equation Relating Interfacial Tension and Isotension Potentials to Describe Asymmetry in Electrocapillary Curves",
@@ -3403,6 +3476,45 @@
 				"access": "unstated",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "ibrahim2023methylorange",
+			"type": "article-journal",
+			"title": "Prediction of Methyl Orange (MO) Toxicity and Minimizing Its Pollution in Aquatic Environment by Activated Carbon Adsorption",
+			"author": [
+				{
+					"family": "Ibrahim",
+					"given": "Salwan Sufyan"
+				},
+				{
+					"family": "Adnan",
+					"given": "Safauldeen"
+				},
+				{
+					"family": "Manati",
+					"given": "Ammar Salim"
+				},
+				{
+					"family": "Hammud",
+					"given": "Kafa Khalaf"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"container-title": "Iraqi Journal of Industrial Research",
+			"volume": "10",
+			"issue": "3",
+			"page": "99",
+			"custom": {
+				"access": "open copy",
+				"licence": "cc_by"
+			},
+			"URL": "http://ijoir.gov.iq/ijoir/index.php/jou/article/download/347/168"
 		},
 		{
 			"id": "iida2015metals",
@@ -3770,6 +3882,83 @@
 			}
 		},
 		{
+			"id": "itu2021bt2446",
+			"type": "report",
+			"title": "Report ITU-R BT.2446-1: Methods for conversion of high dynamic range content to standard dynamic range content and vice-versa",
+			"publisher": "International Telecommunication Union",
+			"issued": {
+				"date-parts": [
+					[
+						2021
+					]
+				]
+			},
+			"number": "BT.2446-1",
+			"URL": "https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-BT.2446-1-2021-PDF-E.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the full text: section 6.1, Method C's tone curve (eqs 5-8: linear to a knee, then k2 ln(Y / Y_ip - k3) + k4, continuous in slope), pp. 18-23 (2026-12-24)"
+			}
+		},
+		{
+			"id": "itu2026bt2408",
+			"type": "report",
+			"title": "Report ITU-R BT.2408-9: Guidance for operational practices in HDR television production",
+			"publisher": "International Telecommunication Union",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"number": "BT.2408-9",
+			"URL": "https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-BT.2408-9-2026-PDF-E.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the full text: section 7.7, p. 44: down-mappers put reference white at about 95 % of the SDR signal (2026-12-24)"
+			}
+		},
+		{
+			"id": "iwai1961bezold",
+			"type": "article-journal",
+			"title": "Hue shift with intensity (Bezold-Bruecke phenomenon) as studied by the \"zeta-method\"",
+			"author": [
+				{
+					"family": "Iwai",
+					"given": "Eiichi"
+				},
+				{
+					"family": "Oikawa",
+					"given": "Keiki"
+				},
+				{
+					"family": "Motokawa",
+					"given": "Koiti"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1961
+					]
+				]
+			},
+			"container-title": "The Tohoku Journal of Experimental Medicine",
+			"volume": "74",
+			"page": "76-87",
+			"URL": "https://www.jstage.jst.go.jp/article/tjem1920/74/1/74_1_76/_pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the scanned full text: Fig. 6, p. 85, Purdy's shifts for 100 to 1000 trolands replotted, read by eye to about 1 nm; the invariant wavelengths 474, 506 and 571 nm, p. 86 (2026-12-24)"
+			},
+			"issue": "1",
+			"DOI": "10.1620/tjem.74.76"
+		},
+		{
 			"id": "janssen2006transport",
 			"type": "book",
 			"title": "Transport phenomena data companion",
@@ -4012,6 +4201,37 @@
 			"volume": "16",
 			"page": "229-262",
 			"issue": "2-3"
+		},
+		{
+			"id": "kato1971dispersion",
+			"type": "article-journal",
+			"title": "Longitudinal dispersion coefficient of liquid in bubble columns",
+			"author": [
+				{
+					"family": "Kato",
+					"given": "Yasuo"
+				},
+				{
+					"family": "Nishiwaki",
+					"given": "Akio"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1971
+					]
+				]
+			},
+			"container-title": "Kagaku Kogaku",
+			"DOI": "10.1252/kakoronbunshu1953.35.912",
+			"volume": "35",
+			"page": "912-916",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
 		},
 		{
 			"id": "kato1979aluminium",
@@ -5099,6 +5319,35 @@
 			}
 		},
 		{
+			"id": "miller1994model",
+			"type": "article-journal",
+			"title": "Model identification and control strategies for batch cooling crystallizers",
+			"author": [
+				{
+					"family": "Miller"
+				},
+				{
+					"family": "Rawlings"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1994
+					]
+				]
+			},
+			"container-title": "AIChE Journal",
+			"volume": "40",
+			"page": "1312-1327",
+			"DOI": "10.1002/aic.690400805",
+			"custom": {
+				"access": "open copy (a course's posted scan of the full text), read for numbers: Table 4, Table 5, the runs' conditions",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "millero2007activity",
 			"type": "article-journal",
 			"title": "The activity coefficients of Fe(III) hydroxide complexes in NaCl and NaClO4 solutions",
@@ -5214,6 +5463,41 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1016/j.jct.2012.08.009"
+		},
+		{
+			"id": "monteil2016magnetic",
+			"type": "article-journal",
+			"title": "An efficient recyclable magnetic material for the selective removal of organic pollutants",
+			"author": [
+				{
+					"family": "Monteil"
+				},
+				{
+					"family": "Bar"
+				},
+				{
+					"family": "Bee"
+				},
+				{
+					"family": "Villemin"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2016
+					]
+				]
+			},
+			"container-title": "Beilstein Journal of Nanotechnology",
+			"volume": "7",
+			"page": "1447",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			},
+			"DOI": "10.3762/bjnano.7.136",
+			"URL": "https://doi.org/10.3762/bjnano.7.136"
 		},
 		{
 			"id": "moog2022lead",
@@ -5345,6 +5629,36 @@
 				"access": "second-hand: through NSRDS-NBS 36",
 				"licence": "us_gov"
 			}
+		},
+		{
+			"id": "nagy2003robust",
+			"type": "article-journal",
+			"title": "Robust nonlinear model predictive control of batch processes",
+			"author": [
+				{
+					"family": "Nagy"
+				},
+				{
+					"family": "Braatz"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2003
+					]
+				]
+			},
+			"container-title": "AIChE Journal",
+			"volume": "49",
+			"page": "1776-1786",
+			"DOI": "10.1002/aic.690490715",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"URL": "https://web.mit.edu/braatzgroup/58_Robust_nonlinear_model_predictive_control_of_batch_processes.pdf"
 		},
 		{
 			"id": "nicol2018cupric",
@@ -6244,6 +6558,33 @@
 			}
 		},
 		{
+			"id": "purdy1931bezold",
+			"type": "article-journal",
+			"title": "Spectral hue as a function of intensity",
+			"author": [
+				{
+					"family": "Purdy",
+					"given": "D. McL."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1931
+					]
+				]
+			},
+			"container-title": "The American Journal of Psychology",
+			"volume": "43",
+			"page": "541-559",
+			"custom": {
+				"access": "second-hand: replotted by Iwai et al. 1961, Fig. 6",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.2307/1415157"
+		},
+		{
 			"id": "pytzer2026",
 			"type": "software",
 			"title": "pytzer",
@@ -6516,6 +6857,38 @@
 			}
 		},
 		{
+			"id": "rolfs1997crystallization",
+			"type": "article-journal",
+			"title": "Crystallization of potassium nitrate (KNO3) in aqueous solution I. Growth kinetics of the pure system",
+			"author": [
+				{
+					"family": "Rolfs"
+				},
+				{
+					"family": "Lacmann"
+				},
+				{
+					"family": "Kipp"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1997
+					]
+				]
+			},
+			"container-title": "Journal of Crystal Growth",
+			"volume": "171",
+			"page": "174-182",
+			"DOI": "10.1016/s0022-0248(96)00430-7",
+			"custom": {
+				"access": "second-hand: via Centurier-Harris 2000, UCT MSc thesis, Table 5",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "rommelfanger2022criterion",
 			"type": "manuscript",
 			"title": "A simple criterion and experiments for onset of flocculation in kaolin clay suspensions",
@@ -6580,6 +6953,53 @@
 			"volume": "76",
 			"page": "1570",
 			"issue": "11"
+		},
+		{
+			"id": "sabatini2021microcapsules",
+			"type": "article-journal",
+			"title": "Design of New Polyacrylate Microcapsules to Modify the Water-Soluble Active Substances Release",
+			"author": [
+				{
+					"family": "Sabatini"
+				},
+				{
+					"family": "Pellicano"
+				},
+				{
+					"family": "Farina"
+				},
+				{
+					"family": "Pargoletti"
+				},
+				{
+					"family": "Annunziata"
+				},
+				{
+					"family": "Ortenzi"
+				},
+				{
+					"family": "Stori"
+				},
+				{
+					"family": "Cappelletti"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2021
+					]
+				]
+			},
+			"container-title": "Polymers",
+			"volume": "13",
+			"page": "809",
+			"custom": {
+				"access": "open copy",
+				"licence": "cc_by"
+			},
+			"DOI": "10.3390/polym13050809",
+			"URL": "https://doi.org/10.3390/polym13050809"
 		},
 		{
 			"id": "sakai1987cuprophan",
@@ -8026,6 +8446,46 @@
 			}
 		},
 		{
+			"id": "vandenberg2013straylight",
+			"type": "article-journal",
+			"title": "History of ocular straylight measurement: A review",
+			"author": [
+				{
+					"family": "van den Berg",
+					"given": "T. J. T. P."
+				},
+				{
+					"family": "Franssen",
+					"given": "L."
+				},
+				{
+					"family": "Kruijt",
+					"given": "B."
+				},
+				{
+					"family": "Coppens",
+					"given": "J. E."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2013
+					]
+				]
+			},
+			"container-title": "Zeitschrift fuer Medizinische Physik",
+			"volume": "23",
+			"page": "6-20",
+			"DOI": "10.1016/j.zemedi.2012.10.009",
+			"URL": "https://nin.nl/wp-content/uploads/sites/2/2025/08/History-of-ocular-straylight-measurement-A-review-1.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the full text: its appendix quotes CIE 135/1999's total glare equation (its eq. 8) in full, with age and pigmentation (2026-12-24); Crossref"
+			}
+		},
+		{
 			"id": "vantrigt1965damping",
 			"type": "article-journal",
 			"title": "Determination of the a'-parameter of resonance lines in flames",
@@ -8272,6 +8732,38 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1039/c8sm01472h"
+		},
+		{
+			"id": "watson2012pupil",
+			"type": "article-journal",
+			"title": "A unified formula for light-adapted pupil size",
+			"author": [
+				{
+					"family": "Watson",
+					"given": "Andrew B."
+				},
+				{
+					"family": "Yellott",
+					"given": "John I."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2012
+					]
+				]
+			},
+			"container-title": "Journal of Vision",
+			"volume": "12",
+			"issue": "10",
+			"page": "12",
+			"DOI": "10.1167/12.10.12",
+			"custom": {
+				"access": "second-hand: its formula as the CVD package for R (Gama, CRAN 1.0.2) implements it, the paper's page refused",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
 		},
 		{
 			"id": "weier2024yamdb",
