@@ -53,7 +53,10 @@ bubbles up to its swollen surface".
 
 ## Records
 
-(Filled at the records' run.)
+Made on the runners (`make records`, after main's merge): one experiment moved, iodide_electrolysis, one reading beyond its
+resolution (listed for the user): the beaker's conductivity at its fourth reading, 56,733.5 µS/cm to 56,734.7, the gas off
+its electrodes now leaving the front between its layers to age (the reading Stage 1192 moved, from 56,734.7, back).
+Every other record, the pace and the times as they were.
 
 ## Found
 
