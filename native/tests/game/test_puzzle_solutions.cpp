@@ -97,3 +97,22 @@ TEST_CASE("puzzles: every puzzle the game lists has a solution, and it plays on 
 		CHECK_MESSAGE((!played || solved(*ui, p.id)), p.title << " (" << p.id << ") not solved by its solution:\n" << told(ui->lab()));
 	}
 }
+
+TEST_CASE("puzzles: PZ1 fires: a solution cut short, or a step the bench refuses, does not solve its puzzle (Stage 1439)") {
+	const nlohmann::json solutions = nlohmann::json::parse(pupil::read("native/tests/data/puzzle_solutions.json"));
+	nlohmann::json cut = solutions.at("solutions").at("pour_apart");
+	REQUIRE(cut.size() >= 2);
+	cut.erase(cut.end() - 2, cut.end()); // (the last pour and its wait gone)
+	std::unique_ptr<lab::Ui> ui = screen();
+	std::string why;
+	REQUIRE(ui->choose("pour_apart", why));
+	for (const nlohmann::json &step : cut) {
+		REQUIRE_MESSAGE(ui->lab().command(step.dump(), why), why);
+		ui->frame(1.0 / 60.0);
+	}
+	for (int f = 0; f < 10; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK_FALSE(solved(*ui, "pour_apart"));
+	CHECK_FALSE(ui->lab().command(R"({"do": "pour", "from": "no_such_cup", "to": "cup_a", "all": true})", why)); // (refused: the check fails it)
+}

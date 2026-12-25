@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1439; every puzzle can be solved, PZ1)
+
+- `docs/TDD_1439_PUZZLES_SOLVABLE.md`, GAME_SPEC §13.7 and §18 PZ1: every listed puzzle's walk-through as commands
+  (`native/tests/data/puzzle_solutions.json`), played on the game's own bench to the puzzle solved.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
