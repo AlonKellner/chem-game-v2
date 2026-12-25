@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1311; a train's cancelled run is no verdict)
-
-- `docs/TDD_1311_CANCELLED_IS_NO_VERDICT.md`. Tooling only: no behaviour of the lab and no record moves. A train's CI run
-  cancelled from outside is run once more on the same tip; cancelled again, its branches are queued as they were (they were
-  halved as if they had failed). A train's early run is ended, and its failed build seen, while GitHub calls the run queued.
-
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
@@ -97,6 +91,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1311.0 (2026-12-25, Stage 1311; a train's cancelled run is no verdict)
+
+- `docs/TDD_1311_CANCELLED_IS_NO_VERDICT.md`. Tooling only: no behaviour of the lab and no record moves. A train's CI run
+  cancelled from outside is run once more on the same tip; cancelled again, its branches are queued as they were (they were
+  halved as if they had failed). A train's early run is ended, and its failed build seen, while GitHub calls the run queued.
 
 ## 0.1299.5 (2026-12-24, Stage 1231; a pour by hand is told)
 
