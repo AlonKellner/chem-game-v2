@@ -1,0 +1,169 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 12 (Stage 1259; PUZZLE_WALKTHROUGHS.md, iteration 3): two solids, two small cups. 12 g of table salt, 8 g of saltpetre, two cups of 20 mL of water: a cup for each keeps a rest of both, half of each in each cup dissolves all (puzzle 3: 6 g and 4 g in one such cup).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "salt",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				6,
+				23
+			],
+			"label": "table salt",
+			"contents": {
+				"sodium_chloride": {
+					"g": 12,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "saltpetre",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				12,
+				23
+			],
+			"label": "saltpetre",
+			"contents": {
+				"potassium_nitrate": {
+					"g": 8,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "cup_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				20,
+				23
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 20
+				}
+			}
+		},
+		{
+			"id": "cup_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				28,
+				23
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 20
+				}
+			}
+		}
+	],
+	"goals": [
+		{
+			"id": "cup_1_clear",
+			"name": "nothing left lying in the first cup",
+			"slot": 1,
+			"item": "cup_1",
+			"terms": [
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
+				},
+				{
+					"quantity": {
+						"what": "potassium_nitrate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
+				}
+			]
+		},
+		{
+			"id": "cup_2_clear",
+			"name": "nothing left lying in the second cup",
+			"slot": 2,
+			"item": "cup_2",
+			"terms": [
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
+				},
+				{
+					"quantity": {
+						"what": "potassium_nitrate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
+				}
+			]
+		},
+		{
+			"id": "salt_used",
+			"name": "all the salt used",
+			"slot": 3,
+			"item": "salt",
+			"terms": [
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
+				}
+			]
+		},
+		{
+			"id": "saltpetre_used",
+			"name": "all the saltpetre used",
+			"slot": 4,
+			"item": "saltpetre",
+			"terms": [
+				{
+					"quantity": {
+						"what": "potassium_nitrate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
+				}
+			]
+		}
+	]
+}

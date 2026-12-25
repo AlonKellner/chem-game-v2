@@ -5095,6 +5095,34 @@
 			}
 		},
 		{
+			"id": "opensans2023",
+			"type": "software",
+			"title": "Open Sans (static TTFs: OpenSans-SemiBold.ttf, OpenSans-Bold.ttf)",
+			"publisher": "The Open Sans Project Authors (Google Fonts)",
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"version": "3.003",
+			"URL": "https://github.com/googlefonts/opensans/tree/bd7e37632246368c60fdcbd374dbf9bad11969b6/fonts/ttf",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "database (github.com/googlefonts/opensans, the font files themselves)",
+				"licence": "ofl"
+			}
+		},
+		{
 			"id": "osborne1913ethanol",
 			"type": "article-journal",
 			"title": "Density and thermal expansion of ethyl alcohol and of its mixtures with water",

@@ -555,6 +555,42 @@ def dequeued(items, branches):
     return [it for it in items if it["branch"] not in branches]
 
 
+def dequeued_at(items, entries):
+    """(Stage 1273) (ITEMS without ENTRIES at the tips they boarded with, the branches queued since at another tip: those
+    stay, with their state). On 2026-12-24 at 22:26 a train that had left out 693, 1228 and 1232 at 21:51 ended, and dropped
+    them by name, though each had been mended and queued again meanwhile."""
+    tips = {e["branch"]: e["tip"] for e in entries}
+    newer = {it["branch"] for it in items if it["branch"] in tips and it["tip"] != tips[it["branch"]]}
+    return [it for it in items if it["branch"] not in tips or it["branch"] in newer], newer
+
+
+def on_one_left(e, left, under=None, holds=None):
+    """(Stage 1273) The branch of LEFT [(entry, why, what)] that E is made on, at a tip E does not hold whole; or None. E
+    would land that stage's older half under its own name: 701 rode on 2026-12-24 with 693 as it had been the day before,
+    after 693 itself was left out. One that holds the left tip whole goes on (Stage 1060)."""
+    holds = holds or (lambda top, base: L.git("merge-base", "--is-ancestor", base, top, check=False).returncode == 0)
+    for x, _, _ in left:
+        try:
+            if made_on(x, e, under) and not holds(e["tip"], x["tip"]):
+                return x["branch"]
+        except (OSError, ValueError, KeyError, RuntimeError, subprocess.CalledProcessError) as err:
+            log(f"{e['branch']}: whether it is made on {x['branch']} not read ({type(err).__name__}: {str(err)[:80]})")
+    return None
+
+
+@beside
+def self_test_1273():
+    """(Stage 1273) A branch left out is dropped at the tip it boarded with alone; one made on a branch left out waits."""
+    e = lambda n, tip: {"branch": f"stage-{n}", "stage": n, "tip": tip}
+    items = [e(693, "new"), e(1228, "old"), e(5, "a")]
+    assert dequeued_at(items, [e(693, "old"), e(1228, "old"), e(7, "x")]) == ([items[0], items[2]], {"stage-693"})
+    under = lambda o: {"stage-701": {"693", "701"}, "stage-9": {"9"}}[o["branch"]]
+    left = [(e(1228, "t"), "conflict", []), (e(693, "new"), "version", [])]
+    assert on_one_left(e(701, "x"), left, under, lambda top, base: False) == "stage-693"
+    assert on_one_left(e(701, "x"), left, under, lambda top, base: True) is None, "held whole: carried"
+    assert on_one_left(e(9, "x"), left, under, lambda top, base: False) is None and on_one_left(e(701, "x"), [], under) is None
+
+
 def queued_again(items, carried):
     """(Stage 355) The branches a train carried that were queued again at another tip while it ran: {branch: tip}."""
     now = {it["branch"]: it["tip"] for it in items}
@@ -1798,7 +1834,12 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
             log(f"the train {tip[:9]}: made again on main as it is, {now[:9]} (it was formed on {main_tip[:9]})")
             main_tip = REBASED[scratch] = now
     es = [e for e, _ in carried]
-    bad = bisect_whose(es, main_tip, scratch, run, hold) if LAND_BISECT == "1" and len(es) >= 3 else None  # (Stage 1004)
+    only = failed_ids(why, ids_of(doubt, carried) + ids_of(marked, carried))  # (Stage 1270)
+    bad = bisect_whose(es, main_tip, scratch, run, hold, only=only) if LAND_BISECT == "1" and len(es) >= 3 else None  # (Stage 1004)
+    if bad is not None and out_since_boarded(bad["branch"]):  # (Stage 1270)
+        log(f"the train {tip[:9]}: {bad['branch']} taken out of the queue while it was searched: made a train again without it")
+        tip, carried, more = make_train([e for e in es if e is not bad], main_tip, scratch, False, run, hold)
+        return tip, carried, left + more
     if bad is not None:
         rest = [e for e in es if e is not bad]
         log(f"the train {tip[:9]}: bisected: {bad['branch']}'s merge brings it: left out; "
@@ -1818,20 +1859,44 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
 LAND_BISECT = os.environ.get("LAND_BISECT", "1")
 
 
-def bisect_whose(entries, main_tip, scratch, run=None, hold=None, merged=None, check=None):
+def failed_ids(why, marked):
+    """(Stage 1270) The experiments the failures WHY name ("ID, ID: what moved"), where every one names only some of
+    MARKED (the ids the train's merges marked or put in doubt); None otherwise (a build that failed): all are checked."""
+    got = []
+    for w in why:
+        m = re.match(r"([A-Za-z0-9_]+(?:, [A-Za-z0-9_]+)*): ", w)
+        ids = m.group(1).split(", ") if m else []
+        if not ids or not set(ids) <= set(marked):
+            return None
+        got += ids
+    return list(dict.fromkeys(got)) or None
+
+
+def bisect_whose(entries, main_tip, scratch, run=None, hold=None, merged=None, check=None, only=None, is_out=None):
     """(Stage 1004) The entry of ENTRIES whose merge first brings the train's failure (every entry merged fails), by
-    halves; None where a prefix left a branch out (searched merge by merge instead)."""
+    halves; None where a prefix left a branch out (searched merge by merge instead). (Stage 1270) ONLY: the experiments
+    that failed, the only ones each check makes again (2026-12-24: separate alone had failed, and each check made some
+    80 experiments' records again, half an hour). One of ENTRIES taken out of the queue meanwhile (IS_OUT) ends the
+    search: it is given back, as the merges skip it (Stage 1099), and the last branch in line would be blamed for it."""
     merged = merged or merged_train
+    is_out = is_out or out_since_boarded
     check = check or (lambda c, d, m: points_once(scratch, main_tip, c, d, m, run, hold)[1] if (d or m) else [])
+    some = lambda pairs: pairs if only is None else [(e, k) for e, k in ((e, [i for i in ids if i in only]) for e, ids in pairs) if k]
     lo, hi, n = 0, len(entries), 0
-    while hi - lo > 1:
+    while True:
+        out = next((e for e in entries if is_out(e["branch"])), None)
+        if out is not None:
+            log(f"bisecting: {out['branch']} taken out of the queue: searched no further ({n} checks)")
+            return out
+        if hi - lo <= 1:
+            break
         mid = (lo + hi) // 2
         _, carried, left, doubt, marked = merged(entries[:mid], main_tip, scratch, False, run, hold)
         if left:
             log(f"bisecting: the first {mid} merged with {len(left)} left out: searched merge by merge")
             return None
         n += 1
-        failed = bool(check(carried, doubt, marked))
+        failed = bool(check(carried, some(doubt), some(marked)))
         log(f"bisecting: the first {mid} ({entries[mid - 1]['branch']} last) " + ("fail" if failed else "hold"))
         lo, hi = (lo, mid) if failed else (mid, hi)
     log(f"bisecting: {entries[lo]['branch']} in {n} checks of {len(entries)} merges")
@@ -2159,6 +2224,10 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
         b, n = e["branch"], e["stage"]
         if out_since_boarded(b):  # (Stage 1099)
             log(f"{b}: taken out of the queue since it boarded: not merged, the train made without it")
+            continue
+        base = on_one_left(e, left)  # (Stage 1273)
+        if base:
+            log(f"{b}: made on {base}, left out of this train, and does not hold its tip whole: not merged, queued still")
             continue
         L.git("checkout", "--detach", "-q", e["tip"], cwd=scratch)
         mark = os.path.join(git_dir, "golden_rerecord")
@@ -4867,7 +4936,12 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, 
             pass
         elif keep:
             log(f"the train's early run on {pushed[0][:9]}: {early_kept(pushed[0])}")
+    with Queue() as q:  # (Stage 1273) one mended and queued again since: its new tip stays, and its state
+        q.items, newer = dequeued_at(q.items, [e for e, _, _ in left])
     for e, why, what in left:
+        if e["branch"] in newer:
+            log(f"{e['branch']}: {why} at {e['tip'][:9]}: left out; queued again since at another tip: that one stays queued")
+            continue
         hint = {"conflict": "merge main in by hand (the drivers do the bookkeeping), then make land again",
                 "records": records_hint(what),
                 "build": "the merged build its records are made on failed (train_files: its last lines): merge main "
@@ -4879,8 +4953,6 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, 
         # knows no other outcome by that name, and would wait on
         outcome(e["branch"], "failed" if why == "build" else why, train_files=what, train_hint=hint)
         log(f"{e['branch']}: {why} ({', '.join(what)[:200]}): left out")
-    with Queue() as q:
-        q.items = dequeued(q.items, {e["branch"] for e, _, _ in left})
     if not carried:
         return None
     names = [e["branch"] for e, _ in carried]
@@ -8294,6 +8366,29 @@ def self_test_1004_bisect():
         finally:
             globals()["log"] = saved
         assert got is es[bad] and len(checks) == 3, (bad, got, checks)
+    # (Stage 1270) 2026-12-24: separate alone failed, 1167's, and 1167 was taken out while the search went on
+    seen, gone = [], set()
+    def merged(entries, main_tip, scratch, per_entry, run=None, hold=None):
+        c = [(e, None) for e in entries if e["branch"] not in gone]
+        return "T", c, [], [(e, ["alum"]) for e, _ in c], [(e, ["yield", "separate"]) for e, _ in c[1:]]
+    def check(c, d, m):
+        seen.append((ids_of(d, c), ids_of(m, c)))
+        if len(seen) == leave_at:
+            gone.add("stage-6")
+        return ["separate: x"] if any(e is es[6] for e, _ in c) else []
+    saved = globals()["log"]
+    globals()["log"] = lambda t: None
+    try:
+        for leave_at, checks in ((9, 3), (1, 1), (3, 3)):
+            seen, gone = [], set()
+            got = bisect_whose(es, "M", "s", merged=merged, check=check, only=["separate"], is_out=lambda b: b in gone)
+            assert got is es[6] and len(seen) == checks and all(d == [] and m == ["separate"] for d, m in seen), (got, seen)
+    finally:
+        globals()["log"] = saved
+    marks = ["separate", "alum", "yield"]
+    assert failed_ids(["separate: the pace floor not made: separate: work_most 1.58"], marks) == ["separate"]
+    assert failed_ids(["alum, yield: pace over: x", "alum: y"], marks) == ["alum", "yield"]
+    assert failed_ids([f"{L.BUILD_FAILED}: x: y"], marks) is None and failed_ids(["kc: z"], marks) is None and failed_ids([], marks) is None
     saved = globals()["log"]
     globals()["log"] = lambda t: None
     try:

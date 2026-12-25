@@ -245,8 +245,20 @@ void drift_terms(const SpeciesTable &table, const CellState &cell, double temper
 // (Stage 444) each species' rest exponent in a cell's liquid in a field `field` m/s^2, 1/m: sigma = (M - v rho) a / RT,
 // its buoyant weight a metre down over RT (its rest, c ~ e^(-sigma z) up from a floor); an ion's with the field that holds
 // its salt together, sum z c sigma / sum z^2 c (a 1:1 salt's ions each half the salt's); nought for what is not
-// dissolved nor liquid, and all nought with no liquid
-std::vector<double> rest_exponents(const SpeciesTable &table, const CellState &cell, double temperature, double volume, double field);
+// dissolved nor liquid, and all nought with no liquid. (Stage 1041) Each over d ln a / d ln c (a salt's ions' mean activity
+// as their amounts scale together): the slope of ln c at rest, not of ln a (caesium chloride's at 1.7 g/mL 1.51 times less)
+// `over` Pa over its room: its partial volume's rise with it flattens it (Hearst, Ifft and Vinograd's eq. 8). `factors`, where
+// given: each species' d ln a / d ln c (1 where it is not read), by which its diffusion is the faster (D d ln a / d ln c).
+// `slopes`, where given: the species whose d ln a / d ln c is read (an ion's, where any ion's is); the others' left ideal
+// `terms`, where given: the drift terms it read, for its caller's own use. `per_pa`, where given (with `factors`): each
+// slope's two parts apart, at no pressure (`factors`) and its rise per pascal over the room (`per_pa`), the slope at P
+// their sum factors + P per_pa (the potential is straight in its pressure), unjudged (NaN where the read failed) and
+// the exponents left ideal
+std::vector<double> rest_exponents(const SpeciesTable &table, const CellState &cell, double temperature, double volume, double field, double over = 0.0,
+		std::vector<double> *factors = nullptr, const std::vector<char> *slopes = nullptr, DriftTerms *terms = nullptr, std::vector<double> *per_pa = nullptr);
+// (Stage 1041) the field that holds a cell's ions together in a field `field` m/s^2, per metre in F/RT's units: sum z c sigma
+// / sum z^2 c of their buoyant exponents (nought with no ions): over a layer h at rest, its sedimentation potential h RT/F
+double ions_held(const SpeciesTable &table, const CellState &cell, double temperature, double volume, double field);
 // (Stage 444, GAME_SPEC §6 "What is dissolved in a field") Mason and Weaver's closed form (1924): a closed layer of
 // height h, uniform when it was last mixed `age` seconds ago, of a species of rest exponent sigma (1/m) and diffusion d
 // (m^2/s): its concentration `z` m over the layer's floor, over its mean. Its rest, sigma h e^(-sigma z) / (1 - e^(-sigma h)),
