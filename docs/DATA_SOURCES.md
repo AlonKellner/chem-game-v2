@@ -960,6 +960,17 @@ how long a liquid left alone keeps turning, 1.5 s.
 The work the turning dissipates is the game's (above: 0.01 W while it turns, its energy decaying over 1.5 s
 after); the mixing reads that dissipation, so a column mixes as the turning builds and dies away.
 
+## Boiling and heating mix a layered column (Stage 1192)
+
+| What | Value | Source | Held by |
+|---|---|---|---|
+| Gas rising through a liquid layer: its work on the layer | `rho g V h` a layer it rises through, V its volume there (`R T / P` a mole), h the layer's height; 0.2 of it raises the column's potential energy (Linden 1979, as a stirrer's: above, Stage 49) | W.-D. Deckwer, 1992, *Bubble Column Reactors* (Wiley): the power input of a bubble column, `P / V_L = rho_L g u_G` (u_G the gas's superficial velocity), the gas's buoyant work on the liquid it rises through (a statement of energy, as later reviews give it; the book not read). Confidence: the work exact (an energy balance); the share that mixes Linden's, ± 25 % | `column: gas rising through a layered column stirs it as a stirrer's work, Linden's 0.2 of rho g V h in each layer it rises through`: 1 mL of nitrogen through 60 mL of water over 80 mL of copper sulfate, within 10 % |
+| A layer heated from below entraining the layer over it across their density step | `w_e / w* = A / Ri*`, A = 0.25 (`PENETRATIVE_ENTRAINMENT`, `native/core/src/strata.cpp`); `w* = (B h)^(1/3)`, `B = g alpha F / (rho c_p)`, `Ri* = g' h / w*^2`: the column's potential energy rises by `A / 2 g alpha Q h / c_p` a second (`penetrative_power`) | J. W. Deardorff, G. E. Willis and B. H. Stockton, 1980, "Laboratory studies of the entrainment zone of a convectively mixed layer", *J. Fluid Mech.* 100, 41–64: "For typical Ri* values occurring in the atmosphere, the dimensionless entrainment rate is found to be given satisfactorily by 0·25 (Ri*)^-1, although an (Ri*)^(-3/2) dependence cannot be ruled out by the present data" (the abstract, read 2026-12-24; the full text not read, so the range of Ri* it spans is not known here); a two-layer set-up, a mixed layer under a buoyancy step (as later authors describe it). The ratio of the interface's buoyancy flux to the floor's, the same A, is about 0.2 in the atmosphere (Ball 1960; Tennekes 1973; as reviews report them). Confidence: low for a beaker: H. Jonker's review (2008) reports saline two-layer tanks giving A near 0.02, a tenth of this, and the law's range in Ri* is not known; a heated layer's entrainment here may be some ten times too fast. Boiling's bubbles, a hundred thousand times stronger in the user's beaker, mix it first | `measured: a layer heated from below entrains the layer over it at Deardorff, Willis and Stockton's w_e / w* = 0.25 / Ri*`: `penetrative_power` against the law's own form for three heights, three fluxes and two steps, to 1e-12 |
+
+Neither acts on a column that is neither heated nor bubbling: a cold column's layers stay as diffusion leaves them. The
+entrainment acts in a uniform field only (the law's tank; a spun tube's gradient stands unstirred), and raises no more than
+the heat through the layer can pay for, `q (1 - T / T_other)` a link (Carnot).
+
 ## A pour's stream: a jet's entrainment and how far it plunges (Stage 51)
 
 | What | Value | Source | Held by |
@@ -6185,10 +6196,38 @@ middle, which he leaves unnamed, the game calls white.
 1152)`): Table 1's nineteen centre wavelengths, each as a light of that wavelength (its complement's mixture for the
 purples).
 
+## What a gas does to the person at the bench (Stage 1220)
+
+GAME_SPEC §13.24. Read 2026-12-24. `data/breath.json`; `lab::breath`.
+
+NIOSH, *Pocket Guide to Chemical Hazards* (a US government work; each page reviewed 30 October 2019), **read** at
+`https://www.cdc.gov/niosh/npg/` for the four gases the lab makes that NIOSH gives limits for. Each page prints its
+"NIOSH REL" and "IDLH" lines, copied here as printed:
+
+| Gas | CAS | NIOSH REL | IDLH | Page |
+|---|---|---|---|---|
+| Ammonia | 7664-41-7 | `TWA 25 ppm (18 mg/m3) ST 35 ppm (27 mg/m3)` | `300 ppm` | `npgd0028.html` |
+| Chlorine | 7782-50-5 | `C 0.5 ppm (1.45 mg/m3) [15-minute]` | `10 ppm` | `npgd0115.html` |
+| Sulfur dioxide | 7446-09-5 | `TWA 2 ppm (5 mg/m3) ST 5 ppm (13 mg/m3)` | `100 ppm` | `npgd0575.html` |
+| Bromine | 7726-95-6 | `TWA 0.1 ppm (0.7 mg/m3) ST 0.3 ppm (2 mg/m3)` | `3 ppm` | `npgd0064.html` |
+
+The REL's long-term value (TWA) is `rel_ppm` and its short-term value (ST) `stel_ppm`. **The game's choice**: chlorine
+is given a fifteen-minute ceiling and no mean of its own, so that ceiling stands as both its limits, which is what a
+ceiling says: it is never to be passed. The IDLH is `idlh_ppm`.
+
+**Gases without limits here harm nothing**, and are said so on the bench. The lab's other gases (the burner's exhaust,
+carbon dioxide, the room's own air) wait for the room's ventilation (the fume hood's stage): a room that never changes
+its air would fail a long burn that a real room clears.
+
+**Held to the source's own numbers** (`measured: NIOSH's limits for the gases the lab makes, as its Pocket Guide prints
+them (Stage 1220)`): each gas's three values, and that a ceiling's gas has one value for both limits.
+
+**The lungs' bar** (`dose`) is the game's own law, no source: over a gas's short-term limit the bar falls by how far
+over it is as a share of the way to the IDLH, so air at the IDLH empties it in `empty_s` (30 s); under the long-term
+limit it fills again over `recover_s` (600 s); between them it stands. Gases add, as a mixture's exposures do (the
+additive rule). `warn_share` and `danger_share` are where the bench says so.
 ## Salt flames held to their spectra (Stage 1195)
-
 GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flame.json` "bands", "model"; `lab::flame`.
-
 - **Meyerriecks and Kosanke**, "Color values and spectra of the principal emitters in colored flames", J. Pyrotechnics
   18 (2003) 1–22, `https://www.jpyro.co.uk/wp-content/uploads/j18_1_fglk1.pdf` [@meyerriecks2003color], **read in full**
   (Stage 82's source). A propane and air flame of an atomic-absorption burner, about 1900 C; solutions (Table 1: NaOH,
@@ -6228,11 +6267,8 @@ GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flam
 - **Photographs** (not a gate): Wikimedia Commons' flame tests measured by the inbox
   (`~/Library/Caches/chem-game-v2/evidence/flame-colours-2026-12-24/photo_stats.json`, each with its licence): cameras'
   sRGB, uncalibrated and clipped; they scatter more than any limit here (barium from blue to yellow), so compared only.
-
 ## A salt flame's brightness (Stage 1222)
-
 GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1222_FLAME_SHAPE.md`). `data/flame.json` "model"; `lab::flame`.
-
 - **No factor set by eye**: a line's light where the flame's mantle is thickest is Planck's law at the flame's temperature
   times its equivalent width (a Voigt line's curve of growth), against the room's white (D65 at 100 cd/m²). Stage 82's
   `per_mol` (1.2e8, set to how a flame test looks) is gone. Gate: `brightness: a flame's lines are Planck's law at its

@@ -1,0 +1,94 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 60 (Stage 1312; PUZZLE_WALKTHROUGHS.md, iteration 3): without a bubble. Beaker A, 70 g of water with 0.045 mol of hydrochloric acid; beaker B, 72 g of water with 0.05 mol of washing soda (a little more than the acid); beaker C, empty; each 250 mL: the acid poured into the soda takes it only halfway, to baking soda, and nothing fizzes; the soda poured into the acid fizzes carbon dioxide away. Its goal reads what A keeps of the soda as baking soda (bicarbonate): a pour leaves a film in its beaker, so the weight alone cannot tell a lost bubble from a film.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "a",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				8,
+				22
+			],
+			"label": "A: acid",
+			"contents": {
+				"water": {
+					"g": 70
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.045
+				}
+			}
+		},
+		{
+			"id": "b",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				14,
+				22
+			],
+			"label": "B: washing soda water",
+			"contents": {
+				"water": {
+					"g": 72
+				},
+				"sodium_carbonate_aq": {
+					"mol": 0.05
+				}
+			}
+		},
+		{
+			"id": "c",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				20,
+				22
+			],
+			"label": "C"
+		}
+	],
+	"goals": [
+		{
+			"id": "whole",
+			"name": "A holds both, with no gas lost",
+			"slot": 1,
+			"item": "a",
+			"terms": [
+				{
+					"quantity": {
+						"what": "bicarbonate_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.04
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.044
+				}
+			]
+		}
+	]
+}

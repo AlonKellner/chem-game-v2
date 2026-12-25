@@ -103,6 +103,15 @@ struct LayerView {
 // apart, the first all drop (lab/drop_plume.hpp's KNOTS: its runs' bands)
 inline constexpr std::array<double, 4> PLUME_SHARES{ 1.0, 0.25, 0.0625, 0.015625 };
 
+// (Stage 1245, GAME_SPEC §13.10) a label an item declares: its type (lab/label_types.hpp's name), its text and, a
+// mystery's, whether its guess is right
+struct VesselLabel {
+	std::string type;
+	std::string text;
+	bool right = false;
+	bool operator==(const VesselLabel &) const = default;
+};
+
 // (Stage 1165, GAME_SPEC §13.24 Reaction signs) a net process in an item over the last lab second: of the kernel's
 // reactions that turned in its cells (reactions, salts dissolving and crystallizing, changes of phase), those that share
 // a species other than water and its ions (the hubs, which join nothing), summed. Its `changes`, the exact net change of
@@ -153,6 +162,7 @@ struct ItemView {
 	int pours_into = -1;
 	bool inverted = false;
 	double tilt = 0.0, cap = 0.0;
+	std::string runs_into; // (Stage 1164) a water tap: what stands under its spout, its water's ("": the floor)
 	// what a held pour's tilt is in the room (Stage 31): the vessel's turn about its lip, radians (its tilt's share
 	// of the turn at which it is poured out), and how far its liquid stands over the lip, cm (0 or less: not at it)
 	double turn = 0.0, head_cm = 0.0;
@@ -579,6 +589,7 @@ struct ItemView {
 	// offset, to its resolution
 	std::string label;
 	std::string second_label; // (Stage 1170) the player's own, on any vessel
+	std::vector<VesselLabel> labels; // (Stage 1245) its declared labels, in order
 	std::optional<double> read_c, read_ph, read_ml, read_kpa; // (read_kpa: its gauge, Stage 54)
 	double read_lag_k = 0.0; // (Stage 111) how far its thermometer still lags what it follows, K (by the truth: none)
 	std::optional<double> read_us_cm; // its conductivity meter's (Stage 65)
@@ -800,6 +811,10 @@ struct LabView {
 	bool conserved = true; // every total is what it was at the start
 	double mass_g = 0.0;
 	double energy_j = 0.0;
+	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person at the bench: their lungs' health and what the room's air is
+	// worth, each 1 whole and 0 gone; `unsafe` either of them gone (the bench stops for it with the hood's stage)
+	double lungs = 1.0, room_air = 1.0;
+	bool unsafe = false;
 	double room_celsius = 20.0; // the room's air (Stage 46: what the long-wave range sees as its light)
 	// readings (GAME_SPEC §13, Readings; Stage 50): by instruments (the readout shows them, not what a vessel holds);
 	// the seed they are drawn from; the room's air's density, kg/m^3 (what a balance's load displaces)
