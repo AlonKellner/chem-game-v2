@@ -120,8 +120,14 @@ once instead of each step.
 
 ## Records
 
-(To be filled from a build carrying the mend above: the points, the digests and the parts made on the buggy build are
-all void, including the 183 digests this branch committed before it was found. The vent moves the air of every
+The digests this branch committed **stand**, and it is worth saying why, since they were called void here first. The
+mend changed what an absent field means when a save is loaded; a verify play opens a bench and never loads a save, so
+no digest of a straight play could move. The gate on the mended build is the proof: its digest entries pass against
+the records committed before the mend, and only `credits_drift` and `pace_points` failed. The points and the parts are
+another matter — a point *is* a saved lab, so every point made on the buggy build is void and the parts measured from
+them with it.
+
+(The rest to be filled once the parts can be recorded at all. The vent moves the air of every
 experiment that puts anything into the room, so digests are expected to move; the readings beyond their resolution go
 to `make approvals`, and the pace figures Watch measured — `carbonate` 1.29 and `hydrate` 1.31 of their recorded work
 against a limit of 1.25 — go to the inbox with their reason once they are measured again here.)
