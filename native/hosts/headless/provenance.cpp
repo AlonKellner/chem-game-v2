@@ -68,7 +68,8 @@ int provenance(int argc, char **argv) {
 	std::error_code error;
 	for (const std::filesystem::directory_entry &f : std::filesystem::recursive_directory_iterator(data, error)) {
 		const std::string name = std::filesystem::relative(f.path(), data, error).generic_string();
-		if (f.is_regular_file() && (name.ends_with(".json") || name.ends_with(".csv")) && name != "sources.json") {
+		// (Stage 1207) data/models/<id>/ is a model's own folder, held to its own sources.json (tools/check_sources.py)
+		if (f.is_regular_file() && (name.ends_with(".json") || name.ends_with(".csv")) && name != "sources.json" && !name.starts_with("models/")) {
 			files.push_back(name);
 		}
 	}
