@@ -78,6 +78,9 @@ a11y::Role role_of(std::string_view name) {
 	if (starts(name, "compendium:") && name.find(':', 11) == std::string_view::npos && name != "compendium:search") {
 		return Role::Row; // (Stage 1277) a compendium's row
 	}
+	if (name == "ptable:lanthanides" || name == "ptable:actinides") {
+		return Role::Region; // (Stage 1411, §13.33) group 3's place in periods 6 and 7: words to read
+	}
 	if (starts(name, "page:calc:") && !starts(name, "page:calc:note:")) {
 		return Role::TextField; // (Stage 1295) a page's calculator's field
 	}
@@ -375,6 +378,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) {
 		return "compendium rows"; // (Stage 1277, §13.27) its rows: one stop of Tab, the arrows between them
 	}
+	if (starts(name, "ptable:")) {
+		return "periodic table"; // (Stage 1411, §13.33) its slots: one stop of Tab, the arrows slot to slot
+	}
 	const float x = r.cx(), y = r.cy();
 	for (const auto &[region, at] : a11y_regions()) {
 		if (at.has(x, y)) {
@@ -413,7 +419,7 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 // whether an element of a group is a grid's (one stop of Tab, the arrows within it)
 bool Ui::Impl::a11y_grid(std::string_view group) {
 	return group == "bench" || group == "cabinet" || group == "storage" || group == "list rows" || group == "library rows" || group == "comparison rows" ||
-			group == "cabinet tabs" || group == "names" || group == "compendium rows" || group == "page";
+			group == "cabinet tabs" || group == "names" || group == "compendium rows" || group == "page" || group == "periodic table";
 }
 
 auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::Element> {
@@ -706,6 +712,13 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			cards::Content content;
 			const bool known = cards::content_of(page_of_it.starts_with("element:") ? page_of_it : "name:" + page_of_it, table_of(view.table), content);
 			e.label = "open the page of " + (known ? content.label : page_of_it);
+		}
+		if (starts(name, "ptable:")) { // (Stage 1411, §13.33) a slot: its element where it is open; a hidden one, nothing of it (PT1)
+			pt_said(name, e.label, e.value);
+		}
+		if (starts(name, "compendium:view:")) { // (Stage 1411) the switch's halves
+			e.label = name == "compendium:view:table" ? "periodic table" : "substances";
+			e.value = "the compendium's view";
 		}
 		if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) { // (Stage 1277) a row: its name, told as words
 			for (const compendium::Row &row : comp().rows) {

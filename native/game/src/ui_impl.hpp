@@ -41,6 +41,7 @@
 #include "lab/calculator.hpp"
 #include "lab/compendium.hpp"
 #include "lab/compendium_page.hpp"
+#include "lab/periodic_table.hpp"
 #include "lab/sign_cards.hpp"
 #include "lab/planner.hpp"
 #include "lab/search.hpp"
@@ -1070,8 +1071,8 @@ struct Ui::Impl {
 	double comp_since = 0.0;
 	static constexpr float COMP_ROW = 44.0f, COMP_HEAD = 26.0f, COMP_FADE_PX = 14.0f;
 	static constexpr Rect COMP_LIST{ NOTEBOOK.x + 20, NOTEBOOK.y + 280, NOTEBOOK.w - 40, 692 };
-	static Rect comp_search() { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 132, NOTEBOOK.w - 40, 32 }; }
-	bool compendium_shown() const { return notebook_open && notebook_tab == 2 && reference_page == 1 && page_open.empty(); } // (the list: no page over it, Stage 1295)
+	static Rect comp_search(); // (Stage 1411: beside the views' switch)
+	bool compendium_shown() const { return comp_views_shown() && !comp_table; } // (the list: no page over it, Stage 1295; the switch's choice, Stage 1411)
 	struct CompEntry { // a line of the list: a letter's head or a row, at `y` from the list's top
 		bool head = false;
 		size_t row = 0; // (a row's) its index in comp_rows()
@@ -1100,6 +1101,34 @@ struct Ui::Impl {
 	bool comp_press(float x, float y);
 	bool type_compendium(Ui::Key key, uint32_t codepoint);
 	void paint_compendium();
+	// ---- (Stage 1411, §13.33) the periodic table: the compendium's other view, chosen by its switch over the list's place
+	bool comp_table = false; // the switch's choice: the table, else the list
+	float comp_view_from = 0.0f; // the table's share shown (0 the list, 1 the table) at comp_view_since, eased toward comp_table (SM1)
+	double comp_view_since = -1.0e9;
+	bool comp_views_shown() const { return notebook_open && notebook_tab == 2 && reference_page == 1 && page_open.empty(); } // (the list or the table: no page over them)
+	bool ptable_shown() const { return comp_views_shown() && comp_table; }
+	float comp_view_share() const; // the table's share shown now
+	std::vector<std::pair<std::string, Rect>> comp_switch() const; // "compendium:view:substances", "compendium:view:table"
+	bool comp_switch_press(float x, float y);
+	void paint_comp_views(); // the list, the table and the switch, the one going faded out as the other fades in
+	void fade_commands(size_t first, float share); // the draw list's commands from `first` on, their alpha times `share`
+	std::map<int, double> pt_open_since; // a slot first drawn open while new: when (its fade from its "?")
+	std::map<int, double> pt_dot_since; // a slot's "new" dot seen: when (its fade out)
+	int pt_rest_z = 0; // the slot the pointer (or the keys' focus) rests on, since pt_rest_since; 0 none
+	double pt_rest_since = 0.0;
+	static constexpr float PT_PITCH_X = 27.0f, PT_PITCH_Y = 43.0f, PT_W = 25.0f, PT_H = 40.0f, PT_F_GAP = 12.0f;
+	static constexpr float PT_X = NOTEBOOK.x + 23, PT_Y = NOTEBOOK.y + 196;
+	static Rect pt_cell(int column, int row); // a place of the table on the screen (column 1 to 18, row 0 to 8)
+	std::vector<ptable::Slot> pt_slots() const; // the 118, as the memory and the sources have them
+	int pt_at(float x, float y) const; // the slot at a point of the screen while the table is shown; 0 none
+	float pt_share(const ptable::Slot &s) const; // its element's share shown (0 its "?"; to 1 as it fades open)
+	float pt_dot(const ptable::Slot &s) const; // its "new" dot's share
+	void pt_frame(); // each frame: a slot rested on (REST_S) is seen, its dot fading out
+	void pt_open(int z); // its element's page (an open slot's): seen
+	bool pt_press(float x, float y);
+	bool pt_locate(std::string_view what, Rect &r) const; // "ptable:<z>", "ptable:lanthanides", "ptable:actinides"
+	void pt_said(std::string_view name, std::string &label, std::string &value) const; // the tree's words for one
+	void paint_ptable();
 	// ---- (Stage 1295, §13.28) a page of the compendium, in the list's place: a substance's or an element's
 	std::string page_open; // "" the list; else "<species>" or "element:<symbol>"
 	std::vector<std::string> page_trail; // the pages it was opened from, back's way (empty: back is to the list)

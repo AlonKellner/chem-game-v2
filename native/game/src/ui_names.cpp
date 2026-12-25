@@ -135,6 +135,20 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 			add("compendium:open:" + r.species); // (Stage 1295) its "›": its page
 		}
 	}
+	// (Stage 1411, §13.33) the compendium's switch, while the list or the table is shown; the table's slots
+	if (comp_views_shown()) {
+		for (const auto &[name, r] : comp_switch()) {
+			add(name);
+		}
+	}
+	if (ptable_shown()) {
+		for (int z = 1; z <= ptable::SLOTS; ++z) {
+			add("ptable:" + std::to_string(z));
+		}
+		for (const ptable::Block &b : ptable::BLOCKS) {
+			add(std::string("ptable:") + b.name);
+		}
+	}
 	for (std::string &n : page_names()) {
 		add(std::move(n)); // (Stage 1295, §13.28) a page's parts, while it is shown
 	}
@@ -272,6 +286,9 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		}
 	}
 	for (const NameSpot &s : names_shown()) {
+		if (s.level == 0 && pt_at(s.box.cx(), s.box.cy()) > 0) {
+			continue; // (Stage 1411) an open slot's element: the slot is its name of the screen ("ptable:<z>"), its card the element's
+		}
 		if (std::find(out.begin(), out.end(), s.name) == out.end()) {
 			add(s.name); // (Stage 1254, §13.26) the names painted, a panel's and an open card's
 		}

@@ -332,7 +332,7 @@ auto Ui::Impl::paint_reference() -> void {
 		if (page_shown()) {
 			paint_page(); // (Stage 1295, §13.28) a substance's or an element's page, in the list's place
 		} else {
-			paint_compendium(); // (Stage 1277, §13.27) the substances met, in place of the species' table
+			paint_comp_views(); // (Stage 1277, §13.27) the substances met, in place of the species' table; (Stage 1411, §13.33) or the periodic table
 		}
 	} else if (reference_page == 2) {
 		float y = y0;
