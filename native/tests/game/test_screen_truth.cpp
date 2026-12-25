@@ -113,7 +113,7 @@ struct Hand {
 // (Playtest dem8: the monitor's quantity, a volume's button named "purity", purity's own beside it)
 TEST_CASE("screen truth: an alarm's quantity editor names each measure's button its own, a volume's \"volume\" (Stage 1047)") {
 	pupil::Pupil p("data/benches/lab.json", "data/tutorials/demo.json");
-	to_step(p, 23); // ("Watch the flask's water": a material, then water, then its measure)
+	to_step(p, 25); // (Stage 1042: two steps later, the chip's) ("Watch the flask's water": a material, then water, then its measure)
 	p.play({ .what = "edit:kind:material" });
 	p.play({ .what = "edit:material:water" });
 	std::set<std::string> labels;
@@ -133,7 +133,7 @@ TEST_CASE("screen truth: an alarm's quantity editor names each measure's button 
 // (Playtest dem6, r-demo: "Not now" eight times at a square the monitor stood on)
 TEST_CASE("screen truth: a step that asks a part set on a free square, given a taken one, says what stands there (Stage 1047)") {
 	pupil::Pupil p("data/benches/lab.json", "data/tutorials/demo.json");
-	to_step(p, 27); // ("An alarm": from the parts' tab onto a free square)
+	to_step(p, 29); // (Stage 1042: two steps later) ("An alarm": from the parts' tab onto a free square)
 	std::string why, on;
 	for (const lab::ItemView &v : p.ui->lab().view().items) {
 		on = on.empty() && v.place == "bench" && v.col >= 0 ? v.id : on;
