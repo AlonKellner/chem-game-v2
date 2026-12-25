@@ -567,6 +567,30 @@ int main(void) {
 	}
 	cg_tables_free(tables);
 	cg_tables_free(NULL);
+
+	/* Stage 1391: the calculator's prediction, a job on a worker of its own: started, its result JSON once done; an unmet
+	 * substance refused by its kind; an ask that is no ask refused at the start. */
+	{
+		cg_prediction *p = cg_predict_start("{\"a\": \"silver_nitrate_aq\", \"b\": \"sodium_chloride_aq\"}", NULL, NULL, NULL);
+		const char *said = p != NULL ? cg_predict_result(p) : NULL;
+		if (said == NULL || strstr(said, "\"kind\": \"reacts\"") == NULL || !cg_predict_done(p) || !(cg_predict_ms(p) > 0.0)) {
+			fprintf(stderr, "the calculator did not see silver chloride fall: %s\n", said != NULL ? said : cg_last_error());
+			return 1;
+		}
+		cg_predict_free(p);
+		p = cg_predict_start("{\"a\": \"silver_nitrate_aq\", \"b\": \"sodium_chloride_aq\"}", NULL, "[\"silver_nitrate_aq\"]", NULL);
+		said = p != NULL ? cg_predict_result(p) : NULL;
+		if (said == NULL || strstr(said, "\"kind\": \"refused\"") == NULL || strstr(said, "sodium_chloride_aq") == NULL) {
+			fprintf(stderr, "the calculator answered of a substance not met: %s\n", said != NULL ? said : cg_last_error());
+			return 1;
+		}
+		cg_predict_free(p);
+		if (cg_predict_start("{\"a\": 1}", NULL, NULL, NULL) != NULL || cg_predict_start(NULL, NULL, NULL, NULL) != NULL || cg_predict_result(NULL) != NULL) {
+			fprintf(stderr, "the calculator took an ask that is none\n");
+			return 1;
+		}
+		cg_predict_free(NULL);
+	}
 	printf("capi_c_smoke: %s\n", cg_build_name());
 	return 0;
 }
