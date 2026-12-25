@@ -325,3 +325,51 @@ goldens could not.
 reacting face is smaller, or whether the floor carries heat away faster so the crucible runs cooler. Nothing is claimed
 here. Main holds step 10 with `crucible magnesium_nitride 28` and `crucible oxygen 2`; this branch with `crucible
 oxygen 3` and `the cap 5`.
+
+## Why the crucible stands 60 K cooler: the floor was always losing this heat, and main did not count it
+
+Traced 2026-12-25. **What is read exactly: the geometry and the code paths. What is modelled: the temperatures** --
+they come from a reduced Python model of the crucible, not from the kernel, and the model's own drop is 86 K against
+the kernel's measured 60 K. That gap is NOT explained (the lid and the gas exchange are left out of the model); it is
+named here rather than smoothed over.
+
+**The flame's input does not change at all.** The burner's edge goes to `rings.front()`
+(`lab_commands.cpp:1213-1214`) with a conductance of `f.carries_w_k * taken_share(f, m2, wall_k)`, where
+`m2 = flame::reached_m2(f, *g)` (`flame.cpp:1107-1123`) walks the whole vessel OUTLINE along its slope. No `walls::Ring`
+field enters it, and this stage does not change the outline. So the input is the same before and after -- about
+0.106 W/K, some 120 W -- and a cooler floor in fact takes slightly MORE of it.
+
+**What changes is what the floor loses.** `outside_of(ring)` (`lab_impl.hpp:880-885`) sets each ring's edge to the room
+from `outside_cm2` and `base_cm2`, and the crucible's floor ring is the hottest glass on the vessel:
+
+| cm2 | main | this stage |
+|---|---|---|
+| the floor ring's outside face | 4.98 | **9.57** |
+| of which its side band | 2.11 | 6.70 |
+| the floor ring's inside face | 2.87 | 5.66 |
+| the walls' outside | 36.50 | 35.06 |
+| the whole vessel's glass, cm3 | 10.54 | 10.54 (unchanged) |
+
+At 773.9 C that floor ring's loss goes from about 35 W to about 68 W, of a 120 W input. Hence a cooler crucible.
+
+**And two thirds of the new area is area MAIN NEVER COUNTED.** Of the +4.59 cm2:
+
+- 1.44 cm2 is a band moved from the cooler wall ring into the hot floor ring, because the floor's cut moves from
+  `v.floor` = 0.25 cm to `walls::foot(v)` = 0.396 cm;
+- **3.16 cm2 is new.** The bottom of the outer rounded corner is nearly horizontal, and `2 pi r dy` gives a nearly
+  horizontal face almost nothing. Main's floor ring left that annulus out altogether. Measuring the faces along their
+  slope is what finds it.
+
+**So this is a correction, not a cost.** The crucible does not run cooler because round floors cool it; it runs cooler
+because a real crucible loses heat from the underside of its own corner, and main's geometry did not. The flare that
+main shows was being held up by an under-measured vessel. That is also why Stage 1356 is the right place for the mend
+and this stage is not: magnesium has no ignition of its own in the kernel, only a rate that climbs with heat, so a
+vessel 60 K cooler stops the flare -- and the thing to mend is the rate law, not the geometry that is now right.
+
+**What would settle the chain** (one probe, owed before this is stated as more than a model): put the floor ring's
+`outside_cm2` back to main's formula and nothing else, then run `crucible_lab`. The floor should return to about
+774 C. In the model, changing only that area in the old geometry gives 679 C, and setting it back in the new gives
+768 C -- so the area carries essentially the whole of it there.
+
+**Not quantified:** the floor's INSIDE face also doubles (2.87 -> 5.66 cm2), which should be why the gas falls only
+35.5 K while the floor falls 59.9. That is inferred, not shown.
