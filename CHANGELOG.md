@@ -1,15 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1445; an ion's limiting current by its own coefficient)
-
-- **An electrode's limiting current divides by the ion's coefficient in its couple** (the red team's finding C-5):
-  `i_L = n F D c Sh / (|ν| h)`. It was `n F D c Sh / h`, right only where one ion takes the couple's electrons (Cu²⁺,
-  Zn²⁺, I₃⁻): hydrogen ions' limit (`2 H⁺ + 2 e⁻ → H₂`) was twice the law's and iodide's at an anode
-  (`3 I⁻ → I₃⁻ + 2 e⁻`) three times.
-  - **What moves**: a current held by hydrogen ions' or iodide's reaching the rod; where neither is near its limit the
-    change is the limit's small term in Butler and Volmer's law. The records it moved are in
-    `docs/TDD_1445_LIMITING_CURRENT.md`.
-
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
@@ -174,6 +164,16 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1479.6 (2026-12-25, Stage 1445; an ion's limiting current by its own coefficient)
+
+- **An electrode's limiting current divides by the ion's coefficient in its couple** (the red team's finding C-5):
+  `i_L = n F D c Sh / (|ν| h)`. It was `n F D c Sh / h`, right only where one ion takes the couple's electrons (Cu²⁺,
+  Zn²⁺, I₃⁻): hydrogen ions' limit (`2 H⁺ + 2 e⁻ → H₂`) was twice the law's and iodide's at an anode
+  (`3 I⁻ → I₃⁻ + 2 e⁻`) three times.
+  - **What moves**: a current held by hydrogen ions' or iodide's reaching the rod; where neither is near its limit the
+    change is the limit's small term in Butler and Volmer's law. The records it moved are in
+    `docs/TDD_1445_LIMITING_CURRENT.md`.
 
 ## 0.1479.5 (2026-12-25, Stage 1421; the clock's keys step 1, 2, 5 a decade)
 
