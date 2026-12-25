@@ -5811,8 +5811,10 @@ void Simulation::sideways() {
 		// (Stage 785, GAME_SPEC §6 "A membrane") water crosses a membrane by its chemical potential: at each height,
 		// Kedem and Katchalsky's J_v = L_p (dP - sigma dPi) as an affinity, L_p (dp + (RT / V_w) d ln a_w), dp the two
 		// sides' heads there and a_w each side's layer's own (Pitzer's), a crossing solute's share of it at its reflection.
-		// Water alone, from the higher potential's layer to the lower's: so it never runs up its potential, its entropy
-		// made never below nought (T2). At most half the way to one potential in a step (the heads' stiffness, rho a
+		// (Stage 1463) Each side's osmotic pressure is its own solutes', each at its own reflection (sum sigma_i dPi_i,
+		// `membrane::driving`), so against a leaky solute the water may run up its own potential (negative osmosis): what
+		// it carries of that solute, down the solute's, pays for it (Spiegler and Kedem's, `membrane::drag`), and the
+		// entropy made is never below nought (T2). At most half the way to one potential in a step (the heads' stiffness, rho a
 		// over each side's area, and the activities', RT / V_w^2 their osmotic moles over their water's square), never
 		// past the receiving side's room, nor more of a layer's water than ACROSS_AT_MOST
 		if (!joining && osmotic) {
@@ -5885,6 +5887,7 @@ void Simulation::sideways() {
 						size_t from_at, to_at;
 						int from;
 						double m3; // this step's
+						double m2; // (Stage 1463) the faces' overlap it crosses
 					};
 					std::vector<Flow> flows;
 					double net = 0.0, drive_area = 0.0, area = 0.0; // m^3 left to right; Pa m^2; m^2
@@ -5898,7 +5901,7 @@ void Simulation::sideways() {
 						const double drive = membrane_drive(pressure(0, z) - pressure(1, z), ln_a[0][a->at], ln_a[1][b->at], kelvin_mean, v_w, driving.share[0], driving.share[1]); // the left's water's over the right's
 						const double q = membrane::flow(divider, drive, width, dt);
 						if (q != 0.0) {
-							flows.push_back(Flow{ q > 0.0 ? a->at : b->at, q > 0.0 ? b->at : a->at, q > 0.0 ? 0 : 1, std::fabs(q) });
+							flows.push_back(Flow{ q > 0.0 ? a->at : b->at, q > 0.0 ? b->at : a->at, q > 0.0 ? 0 : 1, std::fabs(q), width });
 						}
 						net += q;
 						drive_area += drive * width;
@@ -5929,7 +5932,7 @@ void Simulation::sideways() {
 								// (Stage 882) what crosses is carried with it at 1 - its reflection
 								const int to = 1 - f.from;
 								const double v_from = volume(f.from, f.from_at), v_to = volume(to, f.to_at), carried_m3 = static_cast<double>(q) * MOL_PER_QUANTUM * v_w;
-								membrane::drag(table, divider, c, state(to, f.to_at), v_from, v_to, carried_m3, amounts);
+								membrane::drag(table, divider, c, state(to, f.to_at), v_from, v_to, carried_m3, f.m2 * dt, kelvin_mean, amounts);
 								across(f.from, f.from_at, f.to_at, amounts);
 							}
 						}
@@ -6146,7 +6149,7 @@ void Simulation::across_mouths() {
 					if (n > 0) {
 						std::vector<SpeciesAmount> amounts{ SpeciesAmount{ water, Amount{ n } } };
 						const double carried_m3 = static_cast<double>(n) * MOL_PER_QUANTUM * v_w;
-						membrane::drag(table, divider, state(from), state(to), volume(from), volume(to), carried_m3, amounts);
+						membrane::drag(table, divider, state(from), state(to), volume(from), volume(to), carried_m3, mouth.area * dt, kelvin_mean, amounts);
 						pass(e, cell[from], amounts);
 					}
 				}

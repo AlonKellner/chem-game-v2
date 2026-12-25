@@ -91,16 +91,31 @@ int64_t water_quanta(const CellState &from, SpeciesId water, double m3, double v
 	return static_cast<int64_t>(mol / MOL_PER_QUANTUM);
 }
 
-void drag(const SpeciesTable &table, const CellMeta::Divider &divider, const CellState &c, const CellState &d, double v_from, double v_to, double carried_m3,
-		std::vector<SpeciesAmount> &amounts) {
-	for (size_t sp = c.amount.first(); sp < c.amount.size() && v_from > 0.0 && v_to > 0.0 && !divider.solutes.empty(); sp = c.amount.after(sp)) {
+double upstream_share(double pe) {
+	if (!(pe > 1e-4)) {
+		return 0.5 + std::max(pe, 0.0) / 12.0; // (its series: 1/2 + Pe/12 - Pe^3/720)
+	}
+	return 1.0 / -expm1(-pe) - 1.0 / pe; // (Pe without end, a permeability of nought: 1)
+}
+
+void drag(const SpeciesTable &table, const CellMeta::Divider &divider, const CellState &c, const CellState &d, double v_from, double v_to, double carried_m3, double area_s,
+		double kelvin, std::vector<SpeciesAmount> &amounts) {
+	// (Stage 1463: with or without a list of its own. A membrane of one reflection under 1 and a cut-off drove its water
+	// to what it held, up the water's own potential against a crossing salt, and carried none of the salt to pay for it)
+	for (size_t sp = c.amount.first(); sp < c.amount.size() && v_from > 0.0 && v_to > 0.0; sp = c.amount.after(sp)) {
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(sp) });
 		const double free = 1.0 - reflection_of(table, divider, static_cast<int32_t>(sp));
 		if (def.phase != Phase::Aqueous || !(free > 0.0) || c.amount[sp] <= 0) {
 			continue;
 		}
-		const double mean = 0.5 * (static_cast<double>(c.amount[sp]) / v_from + static_cast<double>(sp < d.amount.size() ? d.amount[sp] : 0) / v_to); // quanta/m^3
-		const auto n = static_cast<int64_t>(std::min(free * mean * carried_m3, ACROSS_AT_MOST * static_cast<double>(c.amount[sp])));
+		// (Stage 1463) its own crossing, m/s: the list's, else its D over the slab (no slab: the two sides' mean)
+		const CellMeta::Divider::Solute *own = divider.solute(static_cast<int32_t>(sp));
+		const double slab = divider.thickness * divider.formation;
+		const double crossing = own != nullptr ? own->permeability : slab > 0.0 ? diffusion(table, SpeciesId{ static_cast<int32_t>(sp) }, kelvin) / slab : HUGE_VAL;
+		const double pe = crossing > 0.0 ? (area_s > 0.0 ? free * carried_m3 / (crossing * area_s) : 0.0) : HUGE_VAL;
+		const double w = upstream_share(pe);
+		const double carried = w * static_cast<double>(c.amount[sp]) / v_from + (1.0 - w) * static_cast<double>(sp < d.amount.size() ? d.amount[sp] : 0) / v_to; // quanta/m^3
+		const auto n = static_cast<int64_t>(std::min(free * carried * carried_m3, ACROSS_AT_MOST * static_cast<double>(c.amount[sp])));
 		if (n > 0) {
 			amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(sp) }, Amount{ n } });
 		}

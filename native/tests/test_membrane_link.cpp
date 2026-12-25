@@ -4,6 +4,7 @@
 // beaker by its osmotic pressure (sigma 1), a leaking solute's rise comes and goes (Visking's terms), and with the knob
 // M13 off the levels come level. L3 holds the link's structure. Every invariant holds.
 #include "tables.hpp"
+#include "../core/src/membrane.hpp"
 #include "chem/builtin_ids.hpp"
 #include "chem/invariants.hpp"
 #include "chem/sim.hpp"
@@ -277,4 +278,18 @@ TEST_CASE("L3: a membrane edge within one vessel, to a third vessel, left open a
 		}
 	}
 	CHECK_FALSE(check_L3(table, column).empty());
+}
+
+TEST_CASE("Spiegler and Kedem's share of a carried solute at the upstream side's strength: a half where its own crossing outruns the water, all where the water outruns it (Stage 1463)") {
+	// w = 1 / (1 - e^-Pe) - 1 / Pe, by hand: 1/2 at nought, 0.5819767 at 1, 0.9000454 at 10, 1 without end
+	CHECK(membrane::upstream_share(0.0) == doctest::Approx(0.5).epsilon(1e-12));
+	CHECK(membrane::upstream_share(1e-6) == doctest::Approx(0.5 + 1e-6 / 12.0).epsilon(1e-12));
+	CHECK(membrane::upstream_share(1.0) == doctest::Approx(0.5819767069).epsilon(1e-9));
+	CHECK(membrane::upstream_share(10.0) == doctest::Approx(0.9000454020).epsilon(1e-9));
+	CHECK(membrane::upstream_share(HUGE_VAL) == 1.0);
+	for (double pe = 1e-5; pe < 1e3; pe *= 1.7) { // (it only rises, a half to one)
+		CHECK(membrane::upstream_share(pe * 1.7) >= membrane::upstream_share(pe));
+		CHECK(membrane::upstream_share(pe) > 0.5);
+		CHECK(membrane::upstream_share(pe) <= 1.0);
+	}
 }
