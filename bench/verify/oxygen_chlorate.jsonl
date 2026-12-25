@@ -1,16 +1,16 @@
-{"digest":"c7fcdcc9483a5586ac532c3972a2c80929dbf01af084b6807164a19294ba26d8","do":"step 1: The lid on the crucible","i":0,"step":0}
-{"digest":"dea4300b6bea8a95680a2935e8ca2e6ec0aad681e892fe413f09b654516eee21","do":"step 2: Weighed empty","i":1,"step":0}
-{"digest":"cd7525cd1cbe7c443759387053e0efc12764cd0da2c9f70ae4bf0d9574e7ee74","do":"step 3: The lid off","i":2,"step":0}
-{"digest":"6764ccadcc62d9d8f0e73ccb72aa64165a49aa2eb0e5c2b8b417e86579cbcd2c","do":"step 4: The catalyst","i":3,"step":0}
-{"digest":"40e96b3cbe3d636306724b1b333fe2f95025ce59177fc775b6d281e697a885ba","do":"step 5: Weighed with the catalyst","i":4,"step":1}
-{"digest":"40affe1da187ff2c3e58f02da88cd6855f860b6e596b792d832f3ceb424e5834","do":"step 6: The lid off again","i":5,"step":1}
-{"digest":"b89bf76aad557d751cbcd577776562bab7ffc3405b04a3e70a2a27077f89199d","do":"step 7: About 1.5 g of potassium chlorate","i":6,"step":1}
-{"digest":"e3748a59596a9ff3e413e80ff2b2a19d378db23870639180d030912b67866410","do":"step 8: Weighed with the chlorate","i":7,"step":2}
-{"digest":"d86c510994722ee96182025692576022f17197f4ce64e9867845f554b755b092","do":"step 9: Gently, 8 minutes","i":8,"step":1101}
-{"digest":"aa24e91d451a9a2ef15eb4b13526be1e7404b6f4a003f62ca6573ab976b0e141","do":"step 10: Strongly, 12 minutes","i":9,"step":1830}
-{"digest":"d7f019b5fa3cb60f870ca11e4d5883a8f524444b1734e4203c52066f036f54d5","do":"step 11: Off the heat, cold","i":10,"step":4005}
-{"digest":"321a07c768eb321a4c18cf625966d115c826d5916bac24a05f21b99f62a2827e","do":"step 12: Weighed after the first heating","i":11,"step":4005}
-{"digest":"889a13dee66ce5ccedd952655b95e7421bf3b674bd94443a62a0e32f210d135e","do":"step 13: Heated again, 10 minutes","i":12,"step":5231}
-{"digest":"fda2ce1486ed7c5df434a3c760b32c32cc8ebe8b282351ac09dab47d38b07f4a","do":"step 14: Cold again","i":13,"step":7406}
-{"digest":"82664e07531672ab7302df23df676eb984c0154f2d9e34db02455e48664990c5","do":"step 15: Weighed after the second heating","i":14,"step":7406}
-{"digest":"82664e07531672ab7302df23df676eb984c0154f2d9e34db02455e48664990c5","do":"the report","i":15,"step":7406}
+{"digest":"3ccb594103d46a9275384d587a38645ff780891dd73ac43524a8c8b07811d0ac","do":"step 1: The lid on the crucible","i":0,"step":0}
+{"digest":"83cfe9fe49118c4ec02efd0252f516d7362ec112d04e66416835bfff0a0d9ea4","do":"step 2: Weighed empty","i":1,"step":0}
+{"digest":"133014f0316275946e67537fad48dda70c4540b8a1bfaa40d5b2f3bca7361064","do":"step 3: The lid off","i":2,"step":0}
+{"digest":"06dcd70a80573431cec21af4356276f51a84dfee64da808f3d8849f96a2048d7","do":"step 4: The catalyst","i":3,"step":0}
+{"digest":"146dded282249824685263d965aa4328b74389da71a728db36ece5743eade107","do":"step 5: Weighed with the catalyst","i":4,"step":1}
+{"digest":"6d4e6c0520d1ee4cf67f453c0703fdb96736e998729ba448b9763ebd44d8cf06","do":"step 6: The lid off again","i":5,"step":1}
+{"digest":"fdd408b0864836f57771a0954eee92589df58444eb37fbd2ac866e2896c3c8c4","do":"step 7: About 1.5 g of potassium chlorate","i":6,"step":1}
+{"digest":"5813e67dc96d7c420ff549d103dce7b915e0b9993f79a5cffe4c73b85d280853","do":"step 8: Weighed with the chlorate","i":7,"step":2}
+{"digest":"018c6ed9d44135f08555b92f967bbe67e8d14bd9206d634a1c25b05f2dc8d908","do":"step 9: Gently, 8 minutes","i":8,"step":1101}
+{"digest":"f0e72aa75b580f69f704baf872bd8c267e180f5b5175560d7229785444d8c1c6","do":"step 10: Strongly, 12 minutes","i":9,"step":1830}
+{"digest":"848fcf7a01d9ecb46aa98d03117a507b39420fde09780046a7c2df43e3254cfd","do":"step 11: Off the heat, cold","i":10,"step":4006}
+{"digest":"64e91e8472c726c57e26d482472cc302c453808741aee904dec74e38e61cd53a","do":"step 12: Weighed after the first heating","i":11,"step":4006}
+{"digest":"5f431064730d584a006d2b2bd89e6ad49e6dc6491f4f2378c40fdb7f28401cf3","do":"step 13: Heated again, 10 minutes","i":12,"step":5232}
+{"digest":"2f983de340e2bb75966d12335c517f97a294b1b4001fe5575248ddccfe43e4dc","do":"step 14: Cold again","i":13,"step":7408}
+{"digest":"bad0d9a181058de4a55ecd1ffcdcaaa8c07ba6ef8b3b928dea4fee35b2be734d","do":"step 15: Weighed after the second heating","i":14,"step":7408}
+{"digest":"bad0d9a181058de4a55ecd1ffcdcaaa8c07ba6ef8b3b928dea4fee35b2be734d","do":"the report","i":15,"step":7408}
