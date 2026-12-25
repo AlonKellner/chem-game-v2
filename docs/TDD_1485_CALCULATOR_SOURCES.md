@@ -192,3 +192,11 @@ existing bench, play or session records; a check that a session's notebook moves
 Screen chose (a), the notebook road. A secret vessel's details line is taken into the notebook with "+" first: one road, with the reading kept as it was taken, as a person's notebook does. The picker then lists only notebook quantities, so its tree and its keyboard path are one list.
 
 Phase 6 adds the notebook quantity `contents_g`. "+" on a secret vessel's line takes only what that line shows (Limits): the weight as the line rounds and words it, never more than the screen told. That rule gets a test, and a case in CA2's self-test (a `contents_g` more precise than its line).
+
+## Puzzle's answers on questions 1–3 (2026-12-25)
+
+All three stand inside q1479 and go in the ask's LOOK; none goes to the Inbox first.
+
+1. A typed number is ± half its last digit, the usual convention.
+2. On a bench that doesn't read by instruments, a pick takes the true value with no ±. **The guard, with a test:** a pick never offers a value the bench's Limits hide (`Limits::hides`), so on a secret puzzle bench the notebook's truth leaks no hidden volume, contents or pH through a picker. The test runs on puzzle 53's bench, where the volume is hidden, and the picker must not hand it over. CA2's self-test gains the same case.
+3. A given calculator's `source` stays a default picker and does not restrict the input. No puzzle needs that today. **Not built:** a restricting source, which waits for a puzzle that tests reading one instrument.
