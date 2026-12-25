@@ -37,18 +37,18 @@ the funnel's glass is strained past half, at 253.3 s, which main's run never giv
 ## Records made again on today's main (2026-12-25)
 
 Main's records of the marked experiments taken whole, then made again on this branch's build: the digests on the runners (run
-51740080292, on main 85e3948ca with Stage 1283's solve), alum's points and the demo session on the Mac. Against main's
+51750206616, on main bff954172 with Stage 1283's solve), alum's points and the demo session on the Mac. Against main's
 records:
 
 | Experiment | Moved | Beyond its resolution |
 |---|---|---|
-| copper_cycle | 863 | 58, listed for the user (below) |
-| alum | 2680 | 59, listed for the user (below) |
+| copper_cycle | 862 | 58, listed for the user (below) |
+| alum | 2685 | 59, listed for the user (below) |
 | activity_series | 820 | none (the most 0.94 of one: a1's temperature, 42.18 to 42.27 C) |
 | carbonate | 32 | none (0.32: the dish, 436.38 to 436.35 C) |
 | ammine | digest alone | none |
 | demo | 544 | none (0.006) |
-| iodide_electrolysis | 22 | none (0.032: the beaker's nitrogen) |
+| iodide_electrolysis | 18 | none (0.0069: the beaker's nitrogen) |
 | the demo session | 884 | none (0.0046: the flask, 64.8496 to 64.8491 C) |
 
 (An earlier sessions' list, 26 readings past their resolution, held the session to 1179's own record of 12-24 on an older
