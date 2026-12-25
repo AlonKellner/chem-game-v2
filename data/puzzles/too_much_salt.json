@@ -26,7 +26,13 @@
 					"g": 10,
 					"particles": 1000000
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "table salt"
+				}
+			]
 		},
 		{
 			"id": "cup",
@@ -44,7 +50,13 @@
 				"water": {
 					"g": 20
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
 		},
 		{
 			"id": "more",
@@ -62,7 +74,13 @@
 				"water": {
 					"g": 20
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "more water"
+				}
+			]
 		}
 	],
 	"goals": [
