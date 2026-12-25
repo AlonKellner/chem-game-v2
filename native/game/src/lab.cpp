@@ -187,6 +187,7 @@ auto Lab::Impl::take_tables(const Tables &given, std::string &why) -> bool {
 		return false;
 	}
 	own_table = opened_table = given.species;
+	opened_model = given.model; // (Stage 1225)
 	take_reactions(std::vector<Reaction>(given.reactions.begin(), given.reactions.end()));
 	opened_reactions = own_reactions;
 	for (const Reaction &r : opened_reactions) { // (Stage 425) the gases that settle on a cold wall, each with its solid there
@@ -1499,6 +1500,7 @@ LabView Lab::view() const {
 	out.seed = m.seed;
 	out.limits = m.limits; // (Stage 214)
 	out.secret = m.secret_now(); // (Stage 1170)
+	out.solved = m.secret_solved; // (Stage 1246)
 	out.knobs = std::map<std::string, bool>(m.knobs.begin(), m.knobs.end()); // (Stage 269)
 	for (const Lab::Impl::Area &a : m.areas) { // (Stage 360)
 		out.areas.push_back(LabView::AreaView{ a.col, a.row, a.w, a.h, std::map<std::string, bool>(a.knobs.begin(), a.knobs.end()) });
