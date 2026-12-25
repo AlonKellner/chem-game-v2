@@ -2045,6 +2045,7 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "stood", "spilled_ml" }, "what the tubings saw stand, and the room's spilt liquid as told: found again as a lab loads (Stage 97)"));
 	f.push_back(derived<M>({ "contents_only" }, "(Stage 1041) a view asked for its contents alone, while load_of reads it: false between calls"));
 	f.push_back(derived<M>({ "unlit" }, "(Stage 1287) a view asked for a reading that is no colour, while item_view makes it: false between calls"));
+	f.push_back(derived<M>({ "room_m3" }, "(Stage 1280) the room's own volume, worked out as the bench opens from its air, its temperature and its pressure (air_mol * R * T / Pa): saved nowhere because the three it is made from are saved"));
 	return Record<M>("bench", std::move(f));
 }
 
