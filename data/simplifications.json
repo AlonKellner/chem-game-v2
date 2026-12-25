@@ -940,7 +940,7 @@
 			"touches": [
 				"phase:liquid"
 			],
-			"text": "Complete decanting",
+			"text": "Complete draining: a filter paper's and a crucible's cake keeps no liquid (a vessel's bed does: Stage 1167)",
 			"error": "Real crystals keep a film of liquid"
 		},
 		{
@@ -1845,6 +1845,13 @@
 			"touches": ["species:kaolinite"],
 			"text": "(Stage 1166) Clay is pure kaolinite and inert. Its grains stay apart by their surface charge until the positive ions dissolved with them pass a critical concentration, one measured near pH 5.8, less for ions of more charge; what has clumped stays clumped when its salt is washed out",
 			"error": "The critical concentration moves with the acidity by a hundredfold (69 mM of sodium chloride at pH 8.8 by one work, none needed at pH 5.8 by the same, 0.6 mM by the one used), so clay in a base clumps too readily here; aluminium's and iron's own hydrolysis (sweeping clay down with their hydroxide, or giving it a charge of the other sign when overdosed) is left out; how fast the sticking falls under the critical concentration is a latex's"
+		},
+		{
+			"id": "wet_bed_keeps",
+			"about": "model",
+			"touches": [["phase:solid", "phase:liquid"]],
+			"text": "(Stage 1167) What a poured vessel's bed keeps is a drained bed's at rest, as if it had stood level as long as it needs: Brownell and Katz's height and film, of a heap half solid whatever its deposits, its grains one size by their surface",
+			"error": "A tipped vessel's bed stands higher than level, and coarse gravel then keeps less than here; draining past what its pores hold takes minutes, here none; a fresh sludge keeps more than a heap's pores; a siphon, a pipette and a filter paper still take a bed's liquid whole; gas first enters a sand at half the height taken here as full; the film is a fifth to a third low in sands over 1 mm"
 		},
 		{
 			"id": "sand_inert",
