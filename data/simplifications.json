@@ -683,6 +683,15 @@
 			"error": "A stir bar in an unbaffled beaker swirls more than it blends: no measured blend time for one was found, and a real beaker likely blends slower; tall or squat liquids (H/T far from 1) blend in the same law's time; a pour's jet keeps its own law (Stage 51)"
 		},
 		{
+			"id": "stir_near_the_brim",
+			"about": "model",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "A stir near the brim (Stage 1464): a stirred cup's vortex keeps its rim one capillary length of its liquid under the pouring lip, and its bar turns no faster than makes that vortex: the stir's power the room's share of the free vortex to the one and a half (a vortex's depth as its speed squared, a bar's power as its speed cubed); a cup too full for any vortex is stirred at the floor, the power of a vortex one capillary length deep, with its surface flat. The share and the power are worked out as its liquid's volume changes by a part in two hundred",
+			"error": "The floor's power, and the margin, are the game's: no measured speed at which a bar's vortex stays under a surface's tension was found. The floor's stir blends by Grenville and Nienow's turbulent law, which holds only above an impeller Reynolds number of ten thousand (Fořt and Jirout 2011, as they cite it); a weak stir is below it (puzzle 4's brim-full cup at some 1,400, its power number taken as 1) and so blends too fast there, by how much is not known until a law for that flow is sourced: puzzle 4's cup is one in some 6 s at the floor, against 1.4 s at the full stir"
+		},
+		{
 			"id": "plume_drawn",
 			"about": "picture",
 			"touches": [
