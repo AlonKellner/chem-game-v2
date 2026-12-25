@@ -72,6 +72,9 @@ TEST_CASE("puzzle numbers: the list and the card show a puzzle's number before i
 	const auto green = std::find_if(listed.begin(), listed.end(), [](const lab::PuzzleView &v) { return v.id == "green"; });
 	REQUIRE(green != listed.end());
 	CHECK(green->title == "48. Green");
+	const auto lettered = std::find_if(listed.begin(), listed.end(), [](const lab::PuzzleView &v) { return v.id == "heavier_water"; });
+	REQUIRE(lettered != listed.end());
+	CHECK(lettered->title == "19a. Heavier water"); // (Stage 1470) a puzzle put between two, by its letter
 	click("experiment:blue_yellow_blue");
 	CHECK(p.drawn("43. Blue, yellow, blue")); // its help card
 }
