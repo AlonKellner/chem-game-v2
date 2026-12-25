@@ -2449,6 +2449,11 @@ auto Lab::Impl::set_hood() -> void {
 	// NOTHING -- which is how it was first written, and the stack stood empty while the room kept its fumes
 	const Refusal duct = world().set_pump(hood_duct, hood_draw, 0.0, 1.0, hood_duct_work);
 	const Refusal sash = world().set_exchange(hood_face, hood_sash);
+	chem::Conduit sash_hole{};
+	sash_hole.pieces[0] = chem::Piece{ hood_bore, hood_deep };
+	sash_hole.count = 1;
+	const Refusal hole = world().set_conduit(hood_face, sash_hole);
+	CHEM_ASSERT(hole == Refusal::None, "the hood's sash is refused as an orifice");
 	CHEM_ASSERT(duct == Refusal::None && sash == Refusal::None, "the hood's fan or its sash is refused");
 }
 

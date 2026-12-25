@@ -1158,6 +1158,7 @@ struct Lab::Impl {
 	CellId stack{ -1 };
 	EdgeId hood_face{ -1 }, hood_duct{ -1 }, hood_duct_work{ -1 };
 	double hood_sash = 0.0; // (Stage 1329) the sash's opening as a diffusion, m (area over a square's depth)
+	double hood_bore = 0.0, hood_deep = 0.0; // (Stage 1329) the sash as an orifice: its bore and its depth, m
 	// (Stage 1329) what its fan sweeps, m^3/s: the same at the face and up the duct, so the hood's own air neither
 	// gathers nor empties. 0: no hood
 	double hood_draw = 0.0;

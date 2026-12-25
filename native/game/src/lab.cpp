@@ -11,6 +11,10 @@
 #include <algorithm>
 #include <cmath>
 
+namespace {
+constexpr double PI_OF_ONE = 3.14159265358979323846; // (Stage 1329) the sash's circle, for its bore
+}
+
 namespace lab {
 
 inline namespace lab_impl {
@@ -467,6 +471,14 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				const double sash_deep = square_m; // the face is one square deep: the sash stop to the hood's own air
 				const double peclet = hood::face().m_s * sash_deep / 2.0e-5;
 				impl->hood_sash = sash_m2 / sash_deep * std::exp(-peclet);
+				// (Stage 1329) and the sash is an ORIFICE, not an open hole. world.hpp:178 is plain about the difference:
+				// a gas edge with no conduit means "what crosses runs to one pressure at once", so the hood and the room
+				// would be one gas volume sharing their air, which is how 1/62 of the fumes kept reaching the room
+				// through a face whose diffusion was already nil. With a conduit "each end keeps its own pressure", and
+				// the hood may sit below the room's while air flows in through the sash to fill it -- a fume hood.
+				// Its bore is the circle of its own opening, its length the sash's depth.
+				impl->hood_bore = 2.0 * std::sqrt(sash_m2 / PI_OF_ONE);
+				impl->hood_deep = sash_deep;
 				impl->hood_draw = drawn;
 			}
 		}
