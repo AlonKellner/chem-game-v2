@@ -1,0 +1,208 @@
+// (Stage 1398, GAME_SPEC §13 water tap: a vessel held under it; docs/TDD_1398_TAP_HELD.md) the tap track's T4 at a
+// person's pace (session Screen's tests): a vessel in hand pressed over the tap goes under its nozzle over frames; its
+// bar's line raised from what it holds and held still a second, the tap fills it to the line and shuts itself, said
+// once; moved meanwhile, the tap shut until it is still again; let go early, it stops short and the vessel goes back to
+// the hand over frames, never at once (SM1)
+#include "lab/conditions.hpp"
+#include "lab/hand.hpp"
+#include "lab/lab.hpp"
+#include "lab/ui.hpp"
+
+#include <doctest/doctest.h>
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <memory>
+#include <string>
+
+using nlohmann::json;
+
+namespace {
+
+struct Bench {
+	std::unique_ptr<lab::Ui> ui;
+	lab::hand::Point at{ 960.0f, 1000.0f };
+	uint32_t nth = 0;
+	lab::hand::Point last{ -1.0f, -1.0f };
+	float most_jump = 0.0f; // the vessel's drawn place, the most it moved in a frame
+	std::string said;
+	Bench() {
+		const json items = json::array({ { { "id", "water_tap" }, { "kind", "water_tap" }, { "at", { 20, 12 } }, { "hangs", true } },
+			{ { "id", "beaker" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 100 }, { "at", { 40, 16 } } } });
+		const json bench = { { "format", "chem-bench/2" }, { "grid", { 56, 30 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } }, { "items", items } };
+		std::string why;
+		ui = lab::Ui::open(bench.dump(), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		frames(10);
+	}
+	void frames(int n) {
+		for (int k = 0; k < n; ++k) {
+			ui->frame(lab::hand::FRAME_S);
+			said += ui->take_spoken();
+			float x = 0.0f, y = 0.0f;
+			if (ui->locate("held:beaker", x, y)) {
+				if (last.x >= 0.0f) {
+					most_jump = std::max(most_jump, std::hypot(x - last.x, y - last.y));
+				}
+				last = { x, y };
+			}
+		}
+	}
+	void go(float x, float y, bool down) { // a person's reach, a frame at a time
+		for (const lab::hand::Point &p : lab::hand::reach(at, { x, y }, { 24.0f, 0.0, nth++ })) {
+			ui->pointer(p.x, p.y, down);
+			frames(1);
+			at = p;
+		}
+	}
+	void press(float x, float y) {
+		go(x, y, false);
+		frames(8);
+		ui->pointer(x, y, true);
+		frames(4);
+		ui->pointer(x, y, false);
+		frames(8);
+	}
+	lab::ItemView item(const std::string &id) const {
+		const lab::LabView view = ui->lab().view();
+		const lab::ItemView *v = lab::item_of(view, id);
+		REQUIRE_MESSAGE(v != nullptr, id);
+		return *v;
+	}
+	lab::hand::Point where(const std::string &name) const {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE_MESSAGE(ui->locate(name, x, y), name);
+		return { x, y };
+	}
+	// taken in hand, carried over the tap and pressed there, held down
+	void held_under() {
+		const lab::hand::Point from = where("item:beaker");
+		press(from.x, from.y);
+		const lab::hand::Point tap = where("item:water_tap");
+		go(tap.x, tap.y - 10.0f, false);
+		frames(8);
+		most_jump = 0.0f;
+		ui->pointer(at.x, at.y, true);
+		frames(30);
+	}
+};
+
+} // namespace
+
+TEST_CASE("tap held: a beaker carried to the tap and pressed over it goes under its nozzle over frames; its line raised and held still, it fills to it and the tap shuts itself, said once (Stage 1398)") {
+	Bench b;
+	b.held_under();
+	const lab::hand::Point tap = b.where("item:water_tap"), under = b.where("held:beaker");
+	CHECK(std::fabs(under.x - tap.x) < 4.0f); // (its mouth under the nozzle, at the tap's middle)
+	CHECK(under.y > tap.y);
+	CHECK(b.most_jump < 60.0f); // (over HAND_S, never at once: the way is ~400 px)
+	float bx = 0.0f, by = 0.0f;
+	CHECK(b.ui->locate("bar:tap", bx, by)); // its fill bar, told by that name (§13.18)
+	CHECK_FALSE(b.ui->locate("bar:pour", bx, by));
+	CHECK(bx > under.x); // (beside it, away from the pillar behind the nozzle)
+	b.frames(90); // held still at the press: its line at what it holds, nothing to fill
+	CHECK(b.item("water_tap").cap == 0.0);
+	CHECK(b.item("beaker").liquid_ml == 0.0);
+	b.go(b.at.x, b.at.y - 90.0f, true); // the line raised, held down
+	b.frames(30); // (moved within its second: not yet)
+	CHECK(b.item("water_tap").cap == 0.0);
+	b.frames(420);
+	const double got = b.item("beaker").liquid_ml;
+	CAPTURE(b.said);
+	CHECK(got > 40.0);
+	CHECK(got < 120.0);
+	CHECK(b.item("water_tap").cap == 0.0); // (shut itself at the line)
+	CHECK(b.said.find("Filled from the tap to") != std::string::npos);
+	b.frames(120);
+	CHECK(b.item("beaker").liquid_ml == doctest::Approx(got)); // nothing more runs, held there still
+	CHECK(b.said.find("Filled from the tap") == b.said.rfind("Filled from the tap")); // (said once)
+	b.ui->key(lab::Ui::KeyUp); // its line a mark up by the keys, its second again
+	b.frames(420);
+	CHECK(b.item("beaker").liquid_ml > got + 5.0);
+	b.ui->pointer(b.at.x, b.at.y, false);
+	b.frames(30);
+	CHECK(b.item("water_tap").runs_into.empty());
+}
+
+TEST_CASE("tap held: moved mid-fill the tap shuts until it is still again; let go early it stops short and the beaker goes back to the hand over frames (Stage 1398, SM1)") {
+	Bench b;
+	b.held_under();
+	b.go(b.at.x, b.at.y - 200.0f, true); // (well up its bar: some 170 mL)
+	b.frames(75);
+	REQUIRE(b.item("water_tap").cap > 0.0);
+	b.go(b.at.x, b.at.y + 20.0f, true); // moved: shut
+	b.frames(3);
+	CHECK(b.item("water_tap").cap == 0.0);
+	const double moved = b.item("beaker").liquid_ml;
+	b.frames(75); // still again: filling on
+	CHECK(b.item("water_tap").cap > 0.0);
+	CHECK(b.item("beaker").liquid_ml > moved + 1.0);
+	b.most_jump = 0.0f;
+	b.ui->pointer(b.at.x, b.at.y, false); // let go early
+	b.frames(3);
+	CHECK(b.item("water_tap").cap == 0.0);
+	b.frames(60);
+	const double left = b.item("beaker").liquid_ml;
+	CHECK(left < 160.0);
+	b.frames(60);
+	CHECK(b.item("beaker").liquid_ml == doctest::Approx(left));
+	CHECK(b.most_jump < 60.0f); // (back to the hand over HAND_S)
+	const lab::hand::Point back = b.where("held:beaker");
+	CHECK(std::hypot(back.x - b.at.x, back.y - b.at.y) < 120.0f); // (in the hand again)
+}
+
+TEST_CASE("tap held: Esc mid-fill shuts the tap and puts the beaker back; taken up again it is at the hand, not the nozzle; a reset mid-fill ends it too (Stage 1398, Screen's review)") {
+	Bench b;
+	b.held_under();
+	b.go(b.at.x, b.at.y - 200.0f, true);
+	b.frames(75);
+	REQUIRE(b.item("water_tap").cap > 0.0);
+	b.ui->key(lab::Ui::KeyEscape); // put back where it was, mid-fill
+	b.frames(3);
+	CHECK(b.item("water_tap").cap == 0.0);
+	float x = 0.0f, y = 0.0f;
+	CHECK_FALSE(b.ui->locate("held:beaker", x, y)); // (not in hand)
+	b.ui->pointer(b.at.x, b.at.y, false);
+	b.frames(60);
+	const double left = b.item("beaker").liquid_ml;
+	b.frames(60);
+	CHECK(b.item("beaker").liquid_ml == doctest::Approx(left));
+	CHECK(b.item("water_tap").runs_into.empty());
+	const lab::hand::Point from = b.where("item:beaker");
+	b.press(from.x, from.y); // taken up again: held at the hand, not at the nozzle
+	b.go(from.x + 100.0f, from.y - 50.0f, false);
+	b.frames(30);
+	const lab::hand::Point held = b.where("held:beaker");
+	CHECK(std::hypot(held.x - b.at.x, held.y - b.at.y) < 120.0f);
+	// a reset mid-fill: the hand empty, the tap of the lab opened again shut
+	b.held_under();
+	b.go(b.at.x, b.at.y - 100.0f, true);
+	b.frames(75);
+	b.ui->pointer(b.at.x, b.at.y, false);
+	b.frames(2);
+	float rx = 0.0f, ry = 0.0f;
+	REQUIRE(b.ui->locate("reset", rx, ry));
+	b.press(rx, ry);
+	b.frames(30);
+	CHECK_FALSE(b.ui->locate("held:beaker", x, y));
+	CHECK(b.item("water_tap").cap == 0.0);
+}
+
+TEST_CASE("tap held: Backspace mid-fill, the button still held, puts the beaker in the trash: the tap shut, nothing held at the nozzle (Stage 1398, Screen's review)") {
+	Bench b;
+	b.held_under();
+	b.go(b.at.x, b.at.y - 200.0f, true);
+	b.frames(75);
+	REQUIRE(b.item("water_tap").cap > 0.0);
+	b.ui->key(lab::Ui::KeyBackspace);
+	b.frames(3);
+	CHECK(b.item("water_tap").cap == 0.0);
+	CHECK(b.item("beaker").place == "trash");
+	float x = 0.0f, y = 0.0f;
+	CHECK_FALSE(b.ui->locate("held:beaker", x, y));
+	b.ui->pointer(b.at.x, b.at.y, false);
+	b.frames(30);
+	CHECK(b.item("water_tap").cap == 0.0);
+}

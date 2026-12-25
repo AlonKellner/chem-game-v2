@@ -342,7 +342,7 @@ auto Ui::Impl::bars_told(std::vector<a11y::Element> &out) const -> void {
 		e.value += "; " + said.target + text_of("; its foot %.0f mL, its top %.0f mL", std::max(0.0, bar->ml_at(foot)) * bar->scale, bar->ml_at(top) * bar->scale);
 		out.push_back(std::move(e));
 	};
-	tell("bar:pour", "pour bar, ", pour_bar(), pour_said);
+	tell(tap_fill >= 0 ? "bar:tap" : "bar:pour", tap_fill >= 0 ? "fill bar, " : "pour bar, ", pour_bar(), pour_said); // (Stage 1398: a tap's)
 	tell("bar:into", "target bar, ", into_bar(), into_said);
 }
 
