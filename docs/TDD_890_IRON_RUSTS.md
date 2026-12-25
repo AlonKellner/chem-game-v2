@@ -169,3 +169,8 @@ is in it at 60 °C, its strain 4 %; 0.02 s after it is tipped empty, 3 mg left, 
 
 Seven records were made again on main of 14:53 (a01ebe8a8) with the mend. Against main's own, two move a reading beyond its instrument's resolution: ice melted in a bath, `alum` step 19 (22.527 g of ice, now 22.500; 2.7 resolutions) and
 `freezing_point` step 14 (22.667, now 22.653; 1.4). `copper_cycle`, `extraction`, `flames`, `freezing_ideal` and `specific_heat` are within theirs: what they moved by against this branch's old records was main's.
+
+## The mystery's answer (2026-12-25)
+
+Stage 1292 landed after 890's gate: a mystery's answer lists what its vessel held as the bench was opened (`test_label_actions.cpp`: "no air: what the bench put in it"). 830 gives the water its air's oxygen in the same place, so the answer
+listed O2 too, on the train 2cc83b55a. The oxygen the air gave is left out of that list; the vessel holds it as before. The same train's Z1 in a stirred column was no fault of 890's (Stage 1420).
