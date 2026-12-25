@@ -1271,6 +1271,14 @@ Record<SavedLab> make_saved_record() {
 			.since(177)
 			.refused_as("the save's reactions are not ids"));
 	f.push_back(text<L>("tables", &L::tables, "tables").always().since(177).not_digested());
+	// (Stage 1225, MODELS.md §6) the model it was made on, written where it is not the official (so a save on the
+	// official is the same, byte for byte, as before): its engine, id, version and hash. A save without: the official
+	f.push_back(object<L>("model", { text<L>("engine", &L::model_engine, "model_engine"), text<L>("id", &L::model_id, "model_id"), text<L>("version", &L::model_version, "model_version"),
+										 text<L>("hash", &L::model_hash, "model_hash") })
+			.when([](const L &l) { return !l.model_id.empty(); })
+			.since(1225)
+			.not_digested()
+			.refused_as("the save's model is not {engine, id, version, hash}"));
 	f.push_back(records<SavedCell>("cells", &L::cells, "cells", cell_record));
 	f.push_back(records<chem::Edge>("edges", &L::edges, "edges", edge_record));
 	// (Stage 591) each wall face's knots as the world reads them: [edge, [[share, kelvin]...], [[species, [share...]]...]]
@@ -2019,7 +2027,7 @@ Record<Lab::Impl> make_bench_record() {
 			.not_digested());
 	// not saved (D6): what a lab is made of as it loads, the host's settings and measures, and what a step works out
 	f.push_back(derived<M>({ "sim" }, "the simulation: made of the save's cells, edges and remainders"));
-	f.push_back(derived<M>({ "opened_table", "opened_reactions", "deposits", "deposits_of" }, "the tables the lab is opened on (Stage 148): the caller's, named by the save's ids"));
+	f.push_back(derived<M>({ "opened_table", "opened_reactions", "opened_model", "deposits", "deposits_of" }, "the tables the lab is opened on (Stage 148): the caller's, named by the save's ids (Stage 1225: and the model they are of, by its own \"model\")"));
 	f.push_back(derived<M>({ "own_table", "own_reactions", "models", "own_laws", "phase_changes", "tested_salts" },
 		"(Stage 362) the tables it runs on: those opened on, or their model's, from the bench's model knobs (saved); (Stage 386) each reaction at its law, from K1 and `laws` (saved)"));
 	f.push_back(derived<M>({ "check", "unchecked", "cost_lab", "cost_check", "stamp", "trial", "journal" }, "the host's settings and measures, and a copy's own name and role: of the lab object, not of what it holds"));

@@ -43,7 +43,7 @@ Layer layer_of(std::string_view name) {
 	if (name == "summary:more" || name == "summary:close" || name == "summary:card") {
 		return LabLayer; // (Stage 1171) the card's; a section's own name is the list's
 	}
-	for (const char *p : { "summary:", "menu:", "experiment:", "experiments:", "trust:", "packs:", "settings:", "library:", "compare:", "replay:" }) {
+	for (const char *p : { "summary:", "menu:", "experiment:", "experiments:", "trust:", "packs:", "models:", "settings:", "library:", "compare:", "replay:" }) { // (Stage 1207: models)
 		if (starts(name, p)) {
 			return ListLayer;
 		}
@@ -147,7 +147,7 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	for (const HudLabel &l : hud_labels) { // (Stage 1245)
 		add(l.name);
 	}
-	for (const char *n : { "menu:experiments", "menu:replays", "menu:packs", "menu:settings", "menu:author:new", "experiments:search", "journal:keep", "journal:discard", "minimised:yes", "minimised:no", "minimised:never",
+	for (const char *n : { "menu:experiments", "menu:replays", "menu:packs", "menu:models", "menu:settings", "menu:author:new", "experiments:search", "journal:keep", "journal:discard", "minimised:yes", "minimised:no", "minimised:never",
 		     "replay:play", "replay:speed", "replay:back", "replay:track", "replay:next", "side:play", "side:speed", "side:sync", "side:back", "side:track" }) {
 		add(n);
 	}
@@ -162,6 +162,13 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	}
 	if (menu && menu_packs) {
 		for (const InspectWidget &w : packs_layout()) {
+			if (!w.name.empty()) {
+				add(w.name);
+			}
+		}
+	}
+	if (menu && menu_models) { // (Stage 1207)
+		for (const InspectWidget &w : models_layout()) {
 			if (!w.name.empty()) {
 				add(w.name);
 			}
@@ -329,7 +336,7 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 		if (starts(name, "compare:row:")) {
 			return "comparison rows";
 		}
-		return starts(name, "packs:") ? "packs" : starts(name, "settings:") ? "settings" : "list";
+		return starts(name, "packs:") ? "packs" : starts(name, "models:") ? "models" : starts(name, "settings:") ? "settings" : "list"; // (Stage 1207: models)
 	}
 	if (layer_of(name) != LabLayer) {
 		return layer_of(name) == ReplayLayer ? "replay" : layer_of(name) == SideLayer ? "side by side" : "question";
@@ -545,6 +552,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 		} else if (e.role != a11y::Role::Region && e.role != a11y::Role::Label) {
 			e.label = drawn_in(r);
+			if (e.label.empty() && (starts(name, "drawer:") || name == "tubing:new")) {
+				e.label = drawn_in(Rect{ r.x, r.y + r.h, r.w, 20.0f }); // (Stage 1338, Playtest) a cabinet's part: named under its box, as painted
+			}
 		}
 		if (starts(name, "relabel:") && relabel_of == name.substr(8)) { // (Stage 1170) being typed: a field
 			e.role = a11y::Role::TextField;

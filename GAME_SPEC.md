@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1360.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1360.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -291,6 +291,34 @@ is shown, no longer its identity:
 - **A set a lab is opened on holds the build's species first, in the build's order,** its own after them, while the
   lab names some by the build's index (the room's air, a thermometer's mercury, glass). A lab refuses a set that
   does not, with the first species out of place (`lab::begins_as_builtin`). Roles in place of names lift it (T-FND-4).
+
+**A model** (Stage 1207; `docs/TDD_1207_MODEL_SWITCH.md`; `docs/roadmap/MODELS.md`). The data a lab runs on, named and
+versioned (a date and a counter, "2026.12.24.1"):
+- **The official model is the build's tables** (the data's files as `chem_datagen` embeds them), opened with no reading.
+- **Another is the official's files with the changes it declares:** its manifest (`chem-model/1`,
+  `data/models/<id>/model.json`: id, version, title, what it changes in words, its base, its patches) lists each change
+  as a path (a file, then its keys, as `data/sources.json`'s patterns name a value), what the base holds there, what the
+  model holds and why. The patches are applied as the files are read (`chemdata::load_model`), so a lab opens on the
+  model in play with no rebuild (a table set, above). A patch whose base holds another value than it says is applied and
+  warned of; one naming nothing is refused.
+- **A model's numbers are its own folder's:** each has its entry in the folder's `sources.json`, not in
+  `data/sources.json`, which is the official model's.
+- **The dev model** (`data/models/dev/`) is the official and one patch: solid aluminium's heat capacity +20 %, 24.2 to
+  29.04 J/mol K, shown by the specific heat experiment (§13.7).
+- **The engine's version and a model's identity** (Stage 1225; `docs/TDD_1225_MODEL_IDENTITY.md`; `docs/roadmap/MODELS.md`
+  §3.2-§6). Three version lines move apart: the build's (this document's `0.N.0`), the engine's and a model's.
+  - **The engine** is `MAJOR.MINOR`, from 1.0 (`chem/version.hpp`, `cg_engine_version`). MINOR moves where the engine
+    adds a field an old model need not have, an interface or an implementation, or changes a law's form so readings
+    move; MAJOR only where an assumption or an interface changes. A stage moves it by saying so; a test holds it.
+  - **A model declares the least engine it needs** (`"engine": "1.0"`): it is read by an engine of its own MAJOR and of
+    its own MINOR or more (`chemdata::engine_reads`). One that is not is listed with why ("needs engine 2.x; this is
+    1.0") and cannot be chosen; so is one whose data `chem_tables` refuses, in the reader's words.
+  - **A model's identity is the SHA-256 of its files' bytes,** never their parsed values (`lab::files_sha256`): the
+    official's the files its tables are read from, embedded at build (`chem::builtin_model_sha256`); another's its
+    manifest, its own `"hash"`'s digits read as 0s (`lab::manifest_sha256`). A manifest that records a hash its files no
+    longer give is listed "modified since it was made", and opens.
+  - **A save, a journal and a level name the model** (§13, Save and load; §13.9; §13.12). Another model, or a species
+    a save holds and the model lacks, is warned of and opens: never refused.
 
 **Where a value comes from** (Stage 510; `docs/TDD_510_PROVENANCE.md`). Every number in `data/` has one entry in
 `data/sources.json`, found by the value's path, and the entry says:
@@ -7622,8 +7650,9 @@ input to them, and a session script is a list of them.
     - their hash.
 
     Every list by species or by reaction in it is in those orders. A save made on another species table is laid
-    in the lab's by id, and a species it holds that the tables have not is refused by name: what it is made of and
-    its charge are not known, so it can be neither kept nor left out with every total as it was. A save is checked on
+    in the lab's by id. (Stage 1225: warned, never refused) A species it holds that the tables have not is left out,
+    and named as it opens: what it is made of and its charge are not known, so its matter can be neither kept nor laid
+    elsewhere; the lab opened is a new world from there, and every law holds from it. A save is checked on
     load against its declared format (§13.8). A `chem-save/1` save is turned into `/2` as it loads: its species are the
     tables' first (they only grow at their end), its reactions the lab's own, an item's kind and place by name; its
     lists by reaction, which name none, are read where they are as long as the lab's and begin at nought where not.
@@ -7634,6 +7663,11 @@ input to them, and a session script is a list of them.
     - no matter is in a reaction, so every total is the save's.
 
     The screen says which were added and which are gone, once, as the save opens; nothing is refused for them.
+  - **The model it was made on** (Stage 1225, §4.1 "A model"). A save on a model not the official names it
+    (`"model"`: the engine that made it, the model's id, version and hash; not digested); one on the official names
+    none, so its bytes are as before. Opened on another model (a save with none: the official, any version), it opens,
+    and the screen says so once: "The save was made on dev 2026.12.24.1 (engine 1.0); it opened on official
+    2026.12.24.1: readings may differ."
   - **A copy** (Stage 188, `docs/TDD_188_COPIES.md`): a lab copied as itself, without a save's text, is the same lab
     (its digest, its save) and goes on as it would; what is of the lab object and not of its state (its stamp, a
     journal, a cost clock, the checks, the step's length and the guide's limits) is as a load leaves it. A controller's
@@ -8716,6 +8750,20 @@ stand on.
   host reads it and hands the screen its text with a reader of the paths (`Ui::experiments`,
   `cg_ui_experiments`); every experiment is opened then, and a catalogue with one that cannot be
   is refused whole.
+- **Models** (Stage 1207, §4.1 "A model"). The catalogue's `"models"` names each model installed beside the official
+  (its manifest's path). The list's "models" shows them, the official first, the one the bench runs on marked
+  "[current]", each with what it changes and its patches. One chosen opens the bench again, fresh, on its tables (the
+  reset's opening: the tutorial from its first step, the report anew) and says so ("The bench opened again, fresh, on
+  the dev model (...)"); every lab the screen opens after it is on that model, until another is chosen. While the bench
+  runs on a model not the official, the top bar names it under the experiments' button. A model whose manifest is
+  refused is listed with why and cannot be chosen. (Stage 1225) So is one this engine does not read, or whose data the
+  reader refuses as it is first chosen (from then on); one modified since it was made is listed so, and opens.
+- **A level names its model** (Stage 1225, §4.1 "A model"). The editor writes the model a kept bench was made with in it
+  (`"model"`: id, version, hash), where it is not the official; a bench with none is the official's, any version, so no
+  level's identity moved (D20). A level opened on another model opens, and the top bar says so for a few seconds.
+- **A report's truth reads the model** (Stage 1207): an expression names a species' constants from its lab's own tables,
+  `cp(id)` (its heat capacity, J/mol K) and `molar_mass(id)` (g/mol), so a truth holds on any model; the specific heat
+  experiment's truth is written with them.
 - **On the screen.** The top bar's "experiments", over the cabinet, opens the list over the bench:
   each experiment's title and summary, the one shown marked. One clicked opens its bench and its
   tutorial in place of what is open; reset then starts that one again. The list is the player's
@@ -9277,6 +9325,12 @@ student collected leaves the game as files another program reads, so the data is
     record, the last that agreed and the checkpoint before it; `seek` goes from the last lab placed or checkpoint at
     or before a clock. Checked (`--check`), every step is held to every invariant. A journal names its build: another
     build's replay is advisory (a change of the steps changes what it replays to).
+  - **Its model** (Stage 1225, §4.1 "A model"). The header names the engine that ran it and the model its labs are on
+    (`engine`, `model`: id, version, hash). A replay is on the model chosen (`Replay::open(journal, why, tables)`; the
+    build's by default), and holds the journal to what it recorded only where it was made on that model under the same
+    engine (a journal with none: the official, any version). Under another, or on other tables, it plays to its end,
+    says "Made on dev 2026.12.24.1 (engine 1.0), played on official 2026.12.24.1 (engine 1.0): readings may differ,
+    and none is compared.", and fails on nothing it recorded (until Stage 1225 a journal of other tables was refused).
   - **The host** (Godot) records from its first frame into `user://journals/<date>_<time>.jsonl.part`, a file a run,
     appending each frame's text and flushing at a lab placed and a checkpoint; it is kept only with the player's
     approval (Stage 200, below). It stays on the machine. Not compressed: a save is 230 to 330 KB on the shipped
@@ -10800,7 +10854,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D2 | Save, load, continue equals the uninterrupted run: the demo saved after every command (Stage 69; at six points until then), those in the middle of a step among them, reproduces its record to the next command, every invariant held; (Stage 202) and a lab whose metal fizzes in acid, its bubbles stirring its surface, copied and loaded mid-run goes on as it does, digest for digest (until then the save dropped the stirring and a loaded lab's first step went slower) | exact | 8, 202 |
 | D3 | A world at rest is bit-identical, carried remainders included: thermal rest after 1e5 steps (Stage 2), chemical equilibrium after 5e4 (Stage 3) | exact | 2–3 |
 | D4 | A session replay reproduces its record: the digest of the whole state after every command (`bench/sessions/demo.jsonl`; ctest `demo_session`). (Stage 147) Where a stage changes a digest, the record's readings say what moved: within each instrument's resolution, or beyond it (§13, A record's readings; `record: a reading moved within its resolution is told as within, one beyond it as beyond`, the self-test on a doctored record; ctest `session_record`) | exact; a reading by its resolution | 7 |
-| D5 | (Stage 186) A journal replays to its marks (§13.9): every record a journal holds is reproduced by replaying it, each command's outcome, reason and digest, each run's ticks, each lab placed's, checkpoint's and mark's digest and save, unchecked and checked (`lab_tests.journal`: the demo's bench at two speeds; the cost play through the screen, on its thread and on a thread of the steps' own; an experiment chosen; ctest `chem_tool_replay`). Its self-test: a run a tick too long, a command with a digit changed, a refused command that would run, a mark's save, each found at its record; with a command's digest only now and then, found at the next, after the last that agreed | exact | 186 |
+| D5 | (Stage 186) A journal replays to its marks (§13.9) (Stage 1225: under the model and engine it was made on; under another it plays, warned, compared with nothing): every record a journal holds is reproduced by replaying it, each command's outcome, reason and digest, each run's ticks, each lab placed's, checkpoint's and mark's digest and save, unchecked and checked (`lab_tests.journal`: the demo's bench at two speeds; the cost play through the screen, on its thread and on a thread of the steps' own; an experiment chosen; ctest `chem_tool_replay`). Its self-test: a run a tick too long, a command with a digit changed, a refused command that would run, a mark's save, each found at its record; with a command's digest only now and then, found at the next, after the last that agreed | exact | 186 |
 | D6 | (Stage 177) The lab's state is as declared (ctest `lab_state_declared`, `tools/check_lab_state.py` over `chem_tool state`): every member of an item's, a part's, a cell's, an edge's and the lab's own state is a declared field or named derived with what makes it again. Its self-test: a member added and declared nowhere, and a declaration taken away, are each found. A save made from the declarations loads to the same digest (D2). (Stage 181) The digest is made from the same declarations: a field declared digested is read by it, by construction | exact | 177, 181 |
 | D7 | (Stage 196) A resumed screen continues as the one it was taken of (§13.9): a screen's resume point opened in another screen, or placed on one that runs, gives the same lab (digest and save), the same tutorial's view and the same screen's work, and frame for frame under the same gestures the same again (`lab_tests.resume`: the demo's tutorial two steps in, the notebook on its calculator, the room zoomed, played on two steps; a report's answers and their export). Its self-test: a resume point with when its tutorial's step began or the notebook's row changed is found by the comparison; one of another tutorial, of a report of another length or with a key its format does not hold, is refused and the screen left as it was | exact | 196 |
 | D8 | (Stage 198) A lab written as a bench opens to it (§13, A bench written back): the same digest, the same save but for the notices' detector (what is news), the same bench written again, and both go on alike (`lab_tests.bench_of`: every bench of `data/benches`; the demo's arranged by four commands and stepped on; the free lab with supplies taken out and refused commands among them, stepped on; ctest `chem_tool_bench_out`). Its self-test: the arranged bench with its last command taken away opens to another digest | exact | 198 |

@@ -997,6 +997,7 @@ struct Lab::Impl {
 	// (a world's and a view's pointer to one stays good)
 	const SpeciesTable *opened_table = nullptr;
 	std::vector<Reaction> opened_reactions;
+	const chemdata::ModelName *opened_model = nullptr; // (Stage 1225) the model they are of (null: the official), the caller's as its table
 	std::vector<std::pair<SpeciesId, SpeciesId>> deposits; // (Stage 425) of them: a gas that settles on a cold wall, its solid there
 	std::vector<std::vector<int32_t>> deposits_of; // (Stage 441) by species: the places in `deposits` that name it, ascending
 	struct Models {
@@ -1042,8 +1043,8 @@ struct Lab::Impl {
 	static std::vector<Reaction> given(const SpeciesTable &table, const std::vector<Reaction> &r, const std::string &want);
 	// takes what it is opened on; false, with the reason: no species table, or a reaction of another
 	bool take_tables(const Tables &given, std::string &why);
-	Tables tables() const { return Tables{ opened_table, opened_reactions }; }
-	Tables run_tables() const { return Tables{ own_table, own_reactions }; }
+	Tables tables() const { return Tables{ opened_table, opened_reactions, opened_model }; }
+	Tables run_tables() const { return Tables{ own_table, own_reactions, opened_model }; }
 	std::span<const Reaction> reactions() const { return own_reactions; }
 	// a view of nothing that names the lab's table (what a quantity's label reads a species' name by)
 	LabView named_view() const {

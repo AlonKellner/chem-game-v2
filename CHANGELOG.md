@@ -11,6 +11,17 @@
   pixel off it the vessel's. In the tree it is `sign:<vessel>:<n>`, a button after its vessel's controls. A bench's
   `"products_hidden": true` shows "?" for what forms and never names it. No record moves.
 
+## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
+
+- `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:
+  `specific_heat`'s truth is written with the tables' constants and holds its value to the bit.
+- A model is the official model's files with its declared patches applied as they are read (`chem-model/1`,
+  `chemdata::load_model`): the dev model (`data/models/dev/`) is the official and one patch, solid aluminium's heat
+  capacity +20 % (24.2 to 29.04 J/mol K), its number a design entry in its own folder's `sources.json`.
+- The experiments' list has "models": the installed models, the current one marked; one chosen opens the bench again,
+  fresh, on it and says so, and the top bar names a model that is not the official. A report's truth may read
+  `cp(id)` and `molar_mass(id)` from the lab's own tables.
+
 ## Unreleased (2026-12-25, Stage 1327; puzzles 35 and 74, the balloon kept full and red out of black)
 
 - Puzzle 35, fill the balloon, keep it full (the fizz of acid on chalk, the balloon on at once), and puzzle 74, red out
@@ -108,6 +119,25 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1360.2 (2026-12-25, Stage 1338; a pour goes where the hand is)
+
+- `docs/TDD_1338_POUR_WHERE_THE_HAND_IS.md`. Playtest's faults on bff954172: a press over another cup while a pour by
+  hand comes back no longer tilts it again over the cup it left; it comes back and pours from the hand into the cup under
+  it. Reset empties the hand. The cabinet's parts and its glass tubing are named in the tree as painted under their
+  boxes. No record moves.
+
+## 0.1360.1 (2026-12-24, Stage 1225; the engine's version, and the model named in a save, a journal and a level)
+
+- `docs/TDD_1225_MODEL_IDENTITY.md` (T-MODEL-2, `docs/roadmap/MODELS.md` §3.2-§6). On the official model no record and
+  no digest moves: a save on it names no model, and the digest reads nothing new.
+- The engine has a version of its own, 1.0 (`chem/version.hpp`; `cg_engine_version` in `chem_api.h`, which the Godot
+  host includes alone), and a model declares the least engine it needs (`"engine"`, required in `chem-model/1`): one
+  this engine does not read, or whose data is refused, is listed in the models' menu with why and cannot be chosen.
+- A model's identity is the SHA-256 of its files' bytes; a model modified since its recorded hash is listed so and opens.
+- A save, a journal and a level the editor keeps name the engine and the model. Another model, other tables, or a
+  species a save holds and the model lacks is warned of and opens (two refusals made warnings); a replay compares its
+  digests only under the model it was made on.
 
 ## 0.1360.0 (2026-12-25, Stage 1360; a gate is judged by what main failed when it ran)
 
