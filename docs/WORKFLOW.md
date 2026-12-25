@@ -1150,7 +1150,7 @@ into it: without this each of their builds solved the flame fields again until m
   code before it, measured one after the other, three times each (`make pass-cost`).
 - **The replays of the demo that hold digests run unchecked**: the lab's state is the same checked or not
   (D1), and `lab_tests.demo_record` checks every invariant at every step of the same session. So the cases that
-  hold the record's digests (`lab: the demo session reproduces…`, `lab: a saved lab, loaded, continues…`)
+  hold the record's digests (`demo: the session reproduces…`, `lab: a saved lab, loaded, continues…`)
   and the screen's O2 scan through the demo do not check each step again.
 - Measured (Stage 40, M3 Pro, `docs/TDD_40_GATES.md`): `make gates` 614 s before (the release ctest 165 s,
   its last 100 s the one entry `lab_tests.optics` alone; then the sanitizers' 431 s, its last minutes the
@@ -1198,6 +1198,7 @@ In the reacting sweeps one world in three has a reaction of the equilibrium law,
 | `core_no_libm` | the core calls no C-library transcendental function |
 | `godot_adapter_includes` | the Godot adapter includes only `chem_api.h`, godot-cpp, the standard library, its own headers |
 | `gdscript_budget` | at most 300 lines of GDScript outside tests and addons |
+| `doc_test_names` | (Stage 1443) a test the living docs cite in backticks (GAME_SPEC.md, ARCHITECTURE, WORKFLOW, DATA_SOURCES, SESSIONS, REQUIREMENTS) is the start of a TEST_CASE's name; the map names every public header (`tools/check_doc_tests.py`) |
 | `godot_api_matches_binary` | the installed Godot's API equals the file godot-cpp generates bindings from |
 
 ## Comparing numbers (Stage 128)
