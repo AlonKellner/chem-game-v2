@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <memory>
 #include <optional>
+#include <regex>
 #include <set>
 #include <sstream>
 #include <string>
@@ -60,14 +61,14 @@ struct Mystery {
 	const char *puzzle;
 	std::vector<std::string> items;
 	std::vector<std::string> words; // lower case: any of them, in what a mystery adds, gives the answer away
-	std::vector<std::string> exact = { "pH " }; // as written
+	bool ph_tells = true; // a reading of pH ("pH 5.59") gives it away
 };
 
 const std::vector<Mystery> &mysteries() {
 	static const std::vector<std::string> acid_base = { "hydrochloric", "chloride", "hcl", "sodium", "hydroxide", "naoh", "acid", "caustic" };
 	static const std::vector<Mystery> all = {
-		{ "hold_salt", { "cup_1", "cup_2", "cup_3", "cup_4", "cup_5", "cup_6" }, { "sodium", "chloride", "nacl", "salt" } },
-		{ "heavier_for_size", { "lump_1", "lump_2", "lump_3", "lump_4", "lump_5" }, { "aluminium", "iron", "lead", "al(s)", "fe(s)", "pb(s)" }, {} },
+		{ "hold_salt", { "cup_1", "cup_2", "cup_3", "cup_4", "cup_5", "cup_6" }, { "sodium", "chloride", "nacl", "salt" } }, // (its salt water reads pH 5.59 to 5.65, its water 5.69 to 5.74)
+		{ "heavier_for_size", { "lump_1", "lump_2", "lump_3", "lump_4", "lump_5" }, { "aluminium", "iron", "lead", "al(s)", "fe(s)", "pb(s)" }, false },
 		{ "acid_or_water", { "c1", "c2", "c3", "c4", "c5", "c6" }, acid_base },
 		{ "acid_water_base", { "c1", "c2", "c3", "c4", "c5", "c6" }, acid_base },
 		{ "four_clear_cups", { "cup_a", "cup_b", "cup_c", "cup_d" }, { "hydrochloric", "chloride", "hcl", "sodium", "hydroxide", "naoh", "acid", "caustic", "salt" } },
@@ -90,14 +91,14 @@ TEST_CASE("puzzle mysteries: a which-is-which puzzle's cup or lump, chosen, tell
 			CAPTURE(item);
 			choose(*ui, "item:" + item);
 			for (const std::string &line : said(*ui)) {
-				if (before.count(line) > 0) {
-					continue; // (on the screen before: a jug's, a tray's or the goal's words)
+				if (before.count(line) > 0 || line.rfind("supplies", 0) == 0) {
+					continue; // (on the screen before: a jug's, a tray's or the goal's words; the cabinet's list of what it offers)
 				}
 				for (const std::string &w : m.words) {
 					CHECK_MESSAGE(lower(line).find(w) == std::string::npos, "\"" << w << "\" in: " << line);
 				}
-				for (const std::string &w : m.exact) {
-					CHECK_MESSAGE(line.find(w) == std::string::npos, "\"" << w << "\" in: " << line);
+				if (m.ph_tells) {
+					CHECK_MESSAGE(!std::regex_search(line, std::regex("pH -?[0-9]")), "a pH in: " << line);
 				}
 			}
 			ui->key(lab::Ui::KeyEscape);
@@ -111,6 +112,9 @@ TEST_CASE("puzzle mysteries: a which-is-which puzzle's cup or lump, chosen, tell
 				for (const bool mine_carried : { true, false }) {
 					const lab::ItemView &carried = mine_carried ? *mine : other, &placed = mine_carried ? other : *mine;
 					for (const lab::PairAction &a : lab::actions(carried, placed, view.instruments || view.secret)) {
+						if (a.name == "bridge") {
+							continue; // ("salt bridge": offered between any two cups)
+						}
 						for (const std::string &w : m.words) {
 							CHECK_MESSAGE(lower(a.name + " " + a.label).find(w) == std::string::npos, carried.id << " onto " << placed.id << ": " << a.label);
 						}
