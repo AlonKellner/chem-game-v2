@@ -43,6 +43,15 @@ grains no longer differ by billions are alike.
 
 ## 4. Records
 
-Which experiments hold a crystallising bed of strata, and so may move, is read from the branch's gate: any whose strata
-take more grains than the kernel counts (crystals growing in their liquid: alum, solubility, salt growth, the
-evaporations).
+The commit gate compared its digests on bf4c41927: none moved. At Chem's ask, the 29 experiments that hold most of the
+crystallising beds and settling precipitates were made again on the runners (`make verify-record`, on main 2d4ae6d7e
+merged): 26 records were written again and **no reading moved beyond its resolution**.
+
+- **19 move with main alone**, the same bytes on Stage 1413's branch (another change, an earlier main): antacid,
+  batch_settling, battery, crystal_violet, dumas, electroplating, emulsion, entropy (and its readings), extraction,
+  flames, hydrogen_volume, iodine_clock, ksp, peroxide, separating_funnel, size_by_settling, soap, spin_law, triiodide.
+  Every one differs from main's record from its first step.
+- **6 differ from 1413's** at the step where a precipitate comes out and lies: activity_series, ammine, copper_cycle,
+  gravimetric, hardness, sulfate. Which of the two stages (or the later main) moves each is not told apart: neither
+  reading moved beyond its resolution.
+- alum's and solubility's records are unchanged here; their points (the Mac's) are kept.
