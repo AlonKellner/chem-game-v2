@@ -92,6 +92,17 @@
 			"explain": "First: the salt alone goes, and the cup barely changes temperature. The saltpetre after it turns the cup cold, a blue glow and a falling arrow. Solved: both in the one cup and stir: both go, and the water is clear. Water takes some solids, and more than one at a time; taking one in can cool the water."
 		},
 		{
+			"id": "no_room",
+			"title": "No room for water",
+			"summary": "Make the chalk disappear, and keep all of the water clean.",
+			"kind": "R",
+			"section": "water_takes",
+			"bench": "puzzles/no_room.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "nothing_takes",
 			"title": "What nothing takes",
 			"summary": "Dissolve everything that will dissolve, and hand in what will not.",
