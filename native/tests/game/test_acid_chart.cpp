@@ -373,6 +373,11 @@ TEST_CASE("the acid chart: at a person's pace: the acids tab shows a row once vi
 	// phenolphthalein handled: its own row, and its change marked on vinegar's
 	click("notebook");
 	click("item:pink");
+	{
+		const std::vector<std::string> met = ui->met_substances();
+		INFO("met: " << [&] { std::string all; for (const std::string &m : met) { all += m + " "; } return all; }());
+		CHECK(std::find(met.begin(), met.end(), "phenolphthalein_aq") != met.end());
+	}
 	click("notebook");
 	click("notebook:tab:acids");
 	REQUIRE(element(*ui, "notebook:acid:phenolphthalein_aq"));

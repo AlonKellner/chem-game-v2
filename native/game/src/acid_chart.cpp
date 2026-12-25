@@ -388,9 +388,10 @@ std::vector<const AcidRow *> acid_rows_met(const AcidChart &chart, const std::se
 		if (!table.has(s) || !table.species(s).retired) {
 			continue; // (an id kept from another table; a species met as itself)
 		}
-		for (const chem::BasisCount &c : table.species(s).basis) { // (a formula unit's ions: its masters)
-			if (c.count > 0 && c.species >= 0) {
-				seen.insert(std::string(table.species(SpeciesId{ c.species }).id));
+		for (const chem::IonCount &c : table.species(s).ions) { // (a formula unit's ions, each a species of its own)
+			const SpeciesId alone = c.count > 0 ? table.species_of_particle(c.ion) : SpeciesId{};
+			if (table.has(alone) && alone != s) {
+				seen.insert(std::string(table.species(alone).id));
 			}
 		}
 	}

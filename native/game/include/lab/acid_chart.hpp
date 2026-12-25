@@ -83,7 +83,7 @@ std::string check_AB1(const AcidChart &file, const AcidChart &fresh, double with
 
 // (§13.30) the chart's rows for what was met, in its order: a row one of whose forms a met species is (`met`, the
 // compendium's memory, lab::compendium::Memory::met), or a met formula unit's ions hold (a card's "sodium acetate": its
-// masters in `table`, acetate's)
+// ions in `table`, acetate)
 std::vector<const AcidRow *> acid_rows_met(const AcidChart &chart, const std::set<std::string> &met, const chem::SpeciesTable &table);
 // an indicator's colour change: the row it is a step of, its pKa, and its range (pKa ± CHANGE_HALF, within 0 and 14)
 struct ColourChange {
