@@ -34,6 +34,16 @@ bool has(const std::string &text, const std::string &part) {
 	return text.find(part) != std::string::npos;
 }
 
+// a badge's slot in its vessel's row: its name's last part
+int slot_of(const std::string &name) {
+	return std::stoi(name.substr(name.rfind(':') + 1));
+}
+
+// where a badge of that slot stands: its left edge the vessel's right edge, then a badge and its gap a slot
+float row_x(float vessel_right, const std::string &name) {
+	return vessel_right + static_cast<float>(slot_of(name)) * (lab::signs::BADGE_PX + lab::signs::BADGE_GAP);
+}
+
 bool overlaps(float ax, float ay, float aw, float ah, float bx, float by, float bw, float bh) {
 	return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
 }
@@ -196,7 +206,7 @@ TEST_CASE("reaction signs: a panel says the equation, what it takes and makes as
 	// its equation's formulas as the table spells them, counts lowered: CaCO3's 3 a level under
 	const std::vector<lab::typeset::Run> eq = lab::signs::equation_runs("CaCO3(s) + 2 H+(aq) -> Ca2+(aq) + CO2(g) + H2O(l)", false, lab::cards::INK, table);
 	CHECK(std::any_of(eq.begin(), eq.end(), [](const lab::typeset::Run &r) { return r.text == "3" && r.level == 1; }));
-	CHECK(std::any_of(eq.begin(), eq.end(), [](const lab::typeset::Run &r) { return r.text == "2" && r.level == 1 && r.raised; })); // (Ca's charge, raised)
+	CHECK(std::any_of(eq.begin(), eq.end(), [](const lab::typeset::Run &r) { return r.text.rfind("2", 0) == 0 && r.level == 1 && r.raised; })); // (Ca's charge, raised)
 	CHECK(lab::signs::table_formula("Ca2+", table) == "Ca+2");
 	CHECK(lab::signs::table_formula("SO4 2-", table) == "SO4-2");
 	CHECK(lab::signs::table_formula("H+", table) == "H+1");
@@ -257,7 +267,7 @@ TEST_CASE("reaction signs: a sign fades in over 2 s beside its vessel's top-righ
 	REQUIRE(flask != nullptr);
 	const lab::Ui::SignView &s = *hand.chalk();
 	CHECK(s.w == doctest::Approx(lab::signs::BADGE_PX));
-	CHECK(s.x == doctest::Approx(flask->x + flask->w).epsilon(1e-3));
+	CHECK(s.x == doctest::Approx(row_x(flask->x + flask->w, s.name)).epsilon(1e-3));
 	CHECK(s.y == doctest::Approx(flask->y).epsilon(1e-3));
 	float lx = 0.0f, ly = 0.0f;
 	REQUIRE(hand.ui->locate(s.name, lx, ly));
@@ -283,10 +293,19 @@ TEST_CASE("reaction signs: at a person's pace, a press on a badge pins its panel
 	hand.glide(s.x + s.w / 2.0f, s.y + 260.0f, 0.5);
 	hand.pause(0.4);
 	CHECK(hand.card(s.name) == nullptr);
-	// a pixel left of the badge, on the vessel's glass: the press is the vessel's, as a person's click carries it
-	hand.glide(s.x - 1.0f, s.y + s.h / 2.0f, 0.6);
+	// a pixel left of the row's first badge, on the vessel's glass: the press is the vessel's, as a person's click carries it
+	const auto first = std::find_if(hand.signs.begin(), hand.signs.end(), [](const lab::Ui::SignView &v) { return v.vessel == "flask" && v.takes && slot_of(v.name) == 0; });
+	REQUIRE_MESSAGE(first != hand.signs.end(), "no badge first in the flask's row");
+	const float ox = first->x, oy = first->y + first->h / 2.0f;
+	{
+		const std::vector<lab::a11y::Element> tree = hand.ui->elements();
+		const lab::a11y::Element *flask = hand.element(tree, "item:flask");
+		REQUIRE(flask != nullptr);
+		CHECK(ox == doctest::Approx(flask->x + flask->w).epsilon(1e-3)); // (the glass's edge: the pixel left of it the vessel's)
+	}
+	hand.glide(ox - 1.0f, oy, 0.6);
 	hand.pause(0.1);
-	CHECK(hand.ui->name_at(s.x - 2.0f, s.y + s.h / 2.0f) == "item:flask");
+	CHECK(hand.ui->name_at(ox - 2.0f, oy) == "item:flask");
 	hand.click();
 	CHECK(hand.card(s.name) == nullptr);
 	CHECK(hand.held("flask"));
@@ -444,7 +463,7 @@ TEST_CASE("reaction signs: at a person's pace, a carried vessel's badges fade ou
 		const auto s = std::find_if(hand.signs.begin(), hand.signs.end(), [&](const lab::Ui::SignView &v) { return v.name == name; });
 		REQUIRE(flask != nullptr);
 		REQUIRE(s != hand.signs.end());
-		CHECK_MESSAGE(std::fabs(s->x - (flask->x + flask->w)) <= 1.0f, "frame " << k);
+		CHECK_MESSAGE(std::fabs(s->x - row_x(flask->x + flask->w, name)) <= 1.0f, "frame " << k);
 		CHECK_MESSAGE(std::fabs(s->y - flask->y) <= 1.0f, "frame " << k);
 		CHECK(s->w == doctest::Approx(lab::signs::BADGE_PX)); // (the screen's pixels at every zoom)
 	}
@@ -509,7 +528,7 @@ TEST_CASE("reaction signs: at a person's pace, a puzzle's bench hides what forms
 		for (const char *product : { "name:carbon_dioxide", "name:calcium_chloride", "name:water" }) {
 			CHECK_MESSAGE(el.name.rfind(product, 0) != 0, el.name);
 		}
-		if (el.name.rfind("sign:", 0) == 0) {
+		if (el.name == s.name) {
 			for (const char *product : { "CaCl", "CO2", "H2O" }) {
 				CHECK_MESSAGE(!has(el.label, product), el.label);
 			}

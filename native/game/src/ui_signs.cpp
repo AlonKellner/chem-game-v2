@@ -73,9 +73,34 @@ auto Ui::Impl::follow_signs() -> void {
 		const bool standing = (v.place == "bench" || v.place == "under") && visible(i) && !hidden(i);
 		// its top-right corner on the screen, where it is seen (a carried one's by its own picture's ease, Stage 578)
 		const Rect r = on_screen(i == drag ? taken(drawn(i)) : seen(i));
-		for (const ReactionSign &s : v.reactions) {
+		std::vector<const ReactionSign *> order; // (those running first: a stopped one never takes a running one's badge)
+		for (const bool running : { true, false }) {
+			for (const ReactionSign &one : v.reactions) {
+				if (one.running == running) {
+					order.push_back(&one);
+				}
+			}
+		}
+		for (const ReactionSign *sp : order) {
+			const ReactionSign &s = *sp;
+			// its badge: the one of its vessel, not yet taken this frame, whose last sign shares the most of its reactions (a
+			// net process gains or loses an equilibrium as its rates shift: it is still the one process, its badge kept)
 			const std::string key = signs::key_of(s);
-			auto at = std::find_if(sign_badges.begin(), sign_badges.end(), [&](const SignBadge &b) { return b.vessel == v.id && b.key == key; });
+			auto at = sign_badges.end();
+			size_t most = 0;
+			for (auto b = sign_badges.begin(); b != sign_badges.end(); ++b) {
+				if (b->vessel != v.id || met[static_cast<size_t>(b - sign_badges.begin())]) {
+					continue;
+				}
+				size_t shared = b->key == key ? s.reactions.size() + 1 : 0;
+				for (const std::string &id_of : s.reactions) {
+					shared += std::find(b->sign.reactions.begin(), b->sign.reactions.end(), id_of) != b->sign.reactions.end() ? 1 : 0;
+				}
+				if (shared > most) {
+					most = shared;
+					at = b;
+				}
+			}
 			if (at == sign_badges.end()) {
 				if (!s.running) {
 					continue;
@@ -95,6 +120,7 @@ auto Ui::Impl::follow_signs() -> void {
 				at = sign_badges.end() - 1;
 			}
 			met[static_cast<size_t>(at - sign_badges.begin())] = true;
+			at->key = key;
 			at->sign = s;
 			at->lit = s.running;
 		}
