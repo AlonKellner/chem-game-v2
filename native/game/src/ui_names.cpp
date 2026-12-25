@@ -107,7 +107,8 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	for (const char *n : KINDS) {
 		add(std::string("notebook:calc:") + n);
 	}
-	for (const char *n : { "export", "submit", "merge", "save", "write:label", "write:value", "write", "calc:prev", "calc:next", "calc:note", "calc:compendium", "plan:target", "plan:grams",
+	// (Stage 1462) no "submit" nor "merge": names with no place on the notebook, told at 6,6 where nothing is painted
+	for (const char *n : { "export", "save", "write:label", "write:value", "write", "calc:prev", "calc:next", "calc:note", "calc:compendium", "plan:target", "plan:grams",
 			     "plan:purity", "plan:add", "plan:remove", "plan:goal" }) {
 		add(std::string("notebook:") + n);
 	}
