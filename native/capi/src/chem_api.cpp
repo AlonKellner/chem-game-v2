@@ -13,6 +13,7 @@
 #include "lab/screen_replay.hpp"
 #include "lab/tables.hpp"
 #include "lab/tear.hpp"
+#include "lab/text_metrics.hpp"
 #include "lab/ui.hpp"
 #include "lab/verify.hpp"
 
@@ -144,6 +145,10 @@ extern "C" {
 
 int32_t cg_api_version(void) {
 	return CG_API_VERSION;
+}
+
+double cg_text_width(const char *utf8, float size, int32_t face) {
+	return utf8 == nullptr ? 0.0 : lab::typeset::width(utf8, size, face == 1 ? lab::typeset::Face::Bold : lab::typeset::Face::Regular);
 }
 
 const char *cg_build_name(void) {
@@ -1128,6 +1133,25 @@ cg_status cg_ui_experiments(cg_ui *ui, const char *catalogue_json, cg_read_file 
 	}
 }
 
+cg_status cg_ui_puzzles(cg_ui *ui, const char *catalogue_json, cg_read_file read, void *user) {
+	if (ui == nullptr || catalogue_json == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_puzzles: null argument");
+	}
+	try {
+		std::string why;
+		std::function<std::optional<std::string>(const std::string &)> reader;
+		if (read != nullptr) {
+			reader = [&](const std::string &path) -> std::optional<std::string> {
+				const char *text = read(user, path.c_str());
+				return text != nullptr ? std::optional<std::string>(text) : std::nullopt;
+			};
+		}
+		return ui->ui->puzzles(catalogue_json, why, reader) ? CG_OK : fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
 const char *cg_verify(const char *catalogue_json, cg_read_file read, void *user, const char *id, const char *modes) {
 	if (catalogue_json == nullptr) {
 		fail(CG_ERR_INVALID_ARGUMENT, "cg_verify: null catalogue");
@@ -1344,6 +1368,12 @@ int cg_ui_asleep(cg_ui *ui) {
 void cg_ui_minimised(cg_ui *ui, int32_t on) {
 	if (ui != nullptr) {
 		ui->ui->minimised(on != 0); // (Stage 1124)
+	}
+}
+
+void cg_ui_window(cg_ui *ui, int32_t minimised, int32_t drawn) {
+	if (ui != nullptr) {
+		ui->ui->window(minimised != 0, drawn != 0); // (Stage 1193)
 	}
 }
 

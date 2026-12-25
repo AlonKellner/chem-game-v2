@@ -18,6 +18,13 @@
           "description": "a note for the file's reader, read by nothing",
           "type": "string"
         },
+        "sections": {
+          "description": "(Stage 1174) the puzzles' sections, in the journey's order",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/section_of_the_puzzles"
+          }
+        },
         "experiments": {
           "description": "the experiments, in the list's order",
           "type": "array",
@@ -29,6 +36,33 @@
       "required": [
         "format",
         "experiments"
+      ],
+      "additionalProperties": false
+    },
+    "section_of_the_puzzles": {
+      "type": "object",
+      "description": "a section of the puzzles",
+      "properties": {
+        "id": {
+          "description": "its name",
+          "type": "string"
+        },
+        "title": {
+          "description": "its title: its lesson",
+          "type": "string"
+        },
+        "summary": {
+          "description": "the short summary at its end",
+          "type": "string"
+        },
+        "explain": {
+          "description": "the longer explanation, if wanted",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title"
       ],
       "additionalProperties": false
     },
@@ -95,6 +129,31 @@
         "from": {
           "description": "(Stage 236) a copy's: the level it was made from",
           "$ref": "#/$defs/level"
+        },
+        "kind": {
+          "description": "(Stage 1174) a puzzle's kind: introduction, riddle, test, show-off",
+          "type": "string",
+          "enum": [
+            "I",
+            "R",
+            "T",
+            "S"
+          ]
+        },
+        "section": {
+          "description": "(Stage 1174) a puzzle's section, by its id",
+          "type": "string"
+        },
+        "hints": {
+          "description": "(Stage 1174) a puzzle's hints, asked for one at a time (session Puzzle's help layer)",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "explain": {
+          "description": "(Stage 1174) a puzzle's optional walk-through of its solution",
+          "type": "string"
         }
       },
       "required": [
@@ -274,6 +333,10 @@
               "description": "(Stage 50) what it is called on its glass",
               "type": "string"
             },
+            "clamped": {
+              "description": "(Stage 1199) clamped to the bench: never lifted or moved; poured from, poured into, heated and stirred where it stands",
+              "type": "boolean"
+            },
             "wall": {
               "description": "its wall's species (one with a wall in data/species.json)",
               "type": "string"
@@ -403,6 +466,10 @@
               "description": "(Stage 50) what it is called on its glass",
               "type": "string"
             },
+            "clamped": {
+              "description": "(Stage 1199) clamped to the bench: never lifted or moved; poured from, poured into, heated and stirred where it stands",
+              "type": "boolean"
+            },
             "wall": {
               "description": "its wall's species (one with a wall in data/species.json)",
               "type": "string"
@@ -498,6 +565,10 @@
             "label": {
               "description": "(Stage 50) what it is called on its glass",
               "type": "string"
+            },
+            "clamped": {
+              "description": "(Stage 1199) clamped to the bench: never lifted or moved; poured from, poured into, heated and stirred where it stands",
+              "type": "boolean"
             },
             "wall": {
               "description": "its wall's species (one with a wall in data/species.json)",

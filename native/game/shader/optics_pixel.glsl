@@ -42,7 +42,7 @@ const int GRID_SLOTS = 31; // a square's bodies, at most
 const int GRID_VECS = 8; // a square's vec4s: its count, then its bodies
 const int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
 const int STOOD_BASE = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS; // (Stage 518) where bodies moved, then each body's surroundings' signature before
-const int LAY_BASE = STOOD_BASE + 3 + MAX_BODIES / 2; // (Stage 553) each body's signature before what lies in it moved, then its surroundings'
+const int LAY_BASE = STOOD_BASE + 4 + MAX_BODIES / 2; // (Stage 553) each body's signature before what lies in it moved, then its surroundings'
 const int BENT_BASE = LAY_BASE + MAX_BODIES / 2; // (Stage 564) each body's shape's tag before a slight move of its index, its surroundings' signature, and that as the scene before had it
 const int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4); // (Stage 550) what each square says of itself: two numbers, two squares a vec4
 const int CARRY_BASE = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2; // (Stage 578) the bodies that moved straight since the scene before: how many, that scene; then each's body and how far
@@ -4251,6 +4251,12 @@ vec2 ring_meets(float a0, float a1, float w0, float w1, float r) {
 // along the ray, the places where it enters and leaves that ring and the footprint part stretches in each of which
 // it crosses the surface once at most but for a graze. In each, and in its halves, a change of side is found and
 // halved to the place.
+// (Stage 1100, O9) half the bracket the edge's crossing was last found to (26 halvings): the crossing is within it of the
+// point told, on either side. A ray that leaves that point (turned back, or on through it) is as far off the edge as that
+// along the way it came, and comes back across it within that over how steeply it leaves: no crossing nearer than that
+// is told, the next search's own start (edge_skip, taken by it). At a grazing turn one was, a crossing of no length.
+OPTICS_THREAD float edge_settle = 0.0;
+OPTICS_THREAD float edge_skip = 0.0;
 vec2 edge_crossing(int block, vec3 o, vec3 u, float level, float rising, vec2 nearest) {
 	vec2 best = nearest;
 	vec4 b3 = shape_vec(block + 3);
@@ -4258,7 +4264,8 @@ vec2 edge_crossing(int block, vec3 o, vec3 u, float level, float rising, vec2 ne
 	// where the ray is between the lowest and the highest the surface stands (a pool: from its floor)
 	float lowest = b3.w + e0.y;
 	float highest = b3.w + e0.z;
-	float from = TRACE_NEAR;
+	float from = max(TRACE_NEAR, edge_skip);
+	edge_skip = 0.0;
 	float to = best.x;
 	if (abs(rising) > 1.0e-14) {
 		float t_low = (lowest - level) / rising;
@@ -4341,6 +4348,7 @@ vec2 edge_crossing(int block, vec3 o, vec3 u, float level, float rising, vec2 ne
 				float into_at = w0 + w1 * at;
 				if (at > TRACE_NEAR && at < best.x && (e0.x < 1.5 || along_at * along_at + into_at * into_at <= 1.0)) {
 					best = vec2(at, 7.0);
+					edge_settle = 0.5 * (hi - lo);
 				}
 			}
 			here = stop;
@@ -5573,6 +5581,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 					r.pass = r.pass * cr;
 					u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
 					r.route = r.route * uint(31) + uint(2 * (100 + which)) + uint(600);
+					edge_skip = which == 7 ? 2.0 * edge_settle : 0.0; // (Stage 1100) the edge not met again within its own error
 					continue;
 				}
 				float ceta = c1 / c2;
@@ -5588,6 +5597,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 					}
 					u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
 					r.route = r.route * uint(31) + uint(2 * (100 + which) + 1);
+					edge_skip = which == 7 ? 2.0 * edge_settle : 0.0; // (Stage 1100) the edge not met again within its own error
 					continue;
 				}
 				float ccos_t = sqrt(1.0 - csin2);
@@ -5616,6 +5626,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 				u = vec3(ceta * u.x + ck * cn.x, ceta * u.y + ck * cn.y, ceta * u.z + ck * cn.z);
 				here = beyond;
 				r.route = r.route * uint(31) + uint(2 * (100 + which));
+				edge_skip = which == 7 ? edge_settle * (1.0 + ccos_i / max(ccos_t, 1.0e-6)) : 0.0; // (Stage 1100) the edge not met again within its own error
 				continue;
 			}
 		}
@@ -6126,6 +6137,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 					r.g_pass[e] = r.g_pass[e] * cr;
 					u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
 					r = route_mark(r, e, uint(2 * (100 + which)) + uint(600));
+					edge_skip = which == 7 ? 2.0 * edge_settle : 0.0; // (Stage 1100) the edge not met again within its own error
 					continue;
 				}
 				float ceta = c1 / c2;
@@ -6141,6 +6153,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 					}
 					u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
 					r = route_mark(r, e, uint(2 * (100 + which) + 1));
+					edge_skip = which == 7 ? 2.0 * edge_settle : 0.0; // (Stage 1100) the edge not met again within its own error
 					continue;
 				}
 				float ccos_t = sqrt(1.0 - csin2);
@@ -6171,6 +6184,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				u = vec3(ceta * u.x + ck * cn.x, ceta * u.y + ck * cn.y, ceta * u.z + ck * cn.z);
 				here[e] = float(beyond);
 				r = route_mark(r, e, uint(2 * (100 + which)));
+				edge_skip = which == 7 ? edge_settle * (1.0 + ccos_i / max(ccos_t, 1.0e-6)) : 0.0; // (Stage 1100) the edge not met again within its own error
 				continue;
 			}
 		}
@@ -7335,7 +7349,7 @@ float stood_before(Path q) {
 	if (q.refractor < 0) {
 		return 0.0;
 	}
-	float was = scene_vec(STOOD_BASE + 3 + q.refractor / 4)[q.refractor % 4];
+	float was = scene_vec(STOOD_BASE + 4 + q.refractor / 4)[q.refractor % 4];
 	if (bent_waits(vec2(q.x, q.y)) && scene_vec(BENT_BASE + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4] > -0.5) {
 		was = scene_vec(BENT_BASE + MAX_BODIES / 2 + q.refractor / 4)[q.refractor % 4]; // (Stage 564)
 	}
@@ -8474,11 +8488,17 @@ void corner_step(vec2 corner) {
 		if (was.w != key.y) {
 			corner_put(at + 2, vec4(was.x, was.y, key.x, key.y));
 		}
-		// where the bodies are as they were: what lies in them too, or changed only on rows its ray does not pass
+		// where the bodies are as they were: what lies in them too, or changed only on rows its ray does not pass, a row and a
+		// quarter of its ray's own spread left between, as a pixel's kept beams leave (Stage 1213: what lies on a row is read a
+		// row beside it; by 0.05 px, a corner kept where the pixels it serves are traced again)
 		if (passed.z == content.x) {
 			return;
 		}
-		if (passed.z == content.y && (passed.y < passed.x || passed.y + 0.05 < zone.x || passed.x - 0.05 > zone.y)) {
+		// (Stage 1233) but not while its tile waits for a liquid's slight move (Stage 564): its key is held as it was, the
+		// rays it keeps were traced through the index before, and a pixel it serves traced again would read them, not the
+		// rays of now
+		float beside = 1.0 + 0.25 * max(passed.y - passed.x, 0.0);
+		if (passed.z == content.y && !bent_waits(corner) && (passed.y < passed.x || passed.y + beside < zone.x || passed.x - beside > zone.y)) {
 			corner_put(at + 3, vec4(passed.x, passed.y, content.x, passed.w));
 			return;
 		}
@@ -10400,7 +10420,7 @@ vec4 key_stood(Path q, vec4 key) {
 	if (lay_stood(q, key)) {
 		return q.key;
 	}
-	float looks = scene_vec(STOOD_BASE + 3 + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4];
+	float looks = scene_vec(STOOD_BASE + 4 + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4];
 	if (looks < -0.5 || key.w != key_around(q, looks, stood_before(q)) || !record_stands(q, kept_vec(kept_slot), floor(q.x) + 1920.0 * floor(q.y))) {
 		return key;
 	}
@@ -11769,7 +11789,16 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 				// back. (One whose rays move at every frame, beside a carried tube, takes no batch between: the third frame, it starts again)
 				bool young = points < SETTLED_POINTS;
 				float moved_by = apart(prox, now);
-				bool halved = rays_moved && (young ? points >= 0.75 && moved_by < 0.01 : moved_by < 0.25);
+				// (Stage 1241) One whose rays moved at its tile's turn to a slight move of an index (Stage 564: a liquid's surface
+				// drawn anew by a fraction of a pixel) has its history halved too, however far its estimate moved: it waited,
+				// idle, while the colour along its rays changed, and that change came with the turn; one stepped every frame
+				// took the colour by the drift rule and the turn's move as a halving (kept.1 on 946: started again, its young
+				// history a frame's noise redder than the fresh run's)
+				float waited = scene_vec(STOOD_BASE + 3).x;
+				float waits_now = max(scene_vec(STOOD_BASE + 1).w, 0.0);
+				float first = lift_first(vec2(q.x, q.y));
+				bool bent_turn = waited > 0.0 && !(first < 1.0 - waited) && first < 1.0 - waits_now;
+				bool halved = rays_moved && (bent_turn || (young ? points >= 0.75 && moved_by < 0.01 : moved_by < 0.25));
 				rays_moved = rays_moved && !halved;
 				if (s.key.z == q.key.z && points > 0.0) {
 					float moved = apart(prox, now);
