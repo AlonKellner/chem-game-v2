@@ -12,7 +12,7 @@
 			"id": "water_takes",
 			"title": "What water takes, and what it leaves",
 			"summary": "Water takes salt and saltpetre, together if it must. Acid takes chalk by changing it. Sand goes into nothing.",
-			"explain": ""
+			"explain": "Water pulls apart a salt's crystal into its ions and holds them among its molecules, until it holds as much as it can. Each solid has its own limit, and two solids in one cup each use only their own room, so both can go at once when neither is past its limit. Pulling a crystal apart can take heat from the water: saltpetre cools it as it goes in. Chalk does not dissolve in water; acid changes it into calcium chloride, which water does take, and the change gives off carbon dioxide, the bubbles. Sand is quartz, a single giant network of silicon and oxygen: neither water nor the bench's acid can take it apart."
 		},
 		{
 			"id": "wait",
@@ -27,9 +27,21 @@
 			"explain": ""
 		},
 		{
+			"id": "ice",
+			"title": "Ice, water and steam",
+			"summary": "Water is ice, water or steam. While it changes, its temperature waits: at 0 °C melting or freezing, at 100 °C boiling.",
+			"explain": ""
+		},
+		{
 			"id": "heat",
 			"title": "Heat makes room",
 			"summary": "Warm water has more room for saltpetre, hardly any more for salt. What heat dissolved stays only while it is hot.",
+			"explain": "How much a solid can dissolve depends on the temperature, and by very different amounts. Warming 100 g of water from 20 to 60 °C lets it take more than three times as much saltpetre (about 32 g to 110 g), but hardly any more table salt (36 g to 37 g). So heat is the cure for a saltpetre that will not all go, and more water is the cure for salt. What heat dissolved is held only while it stays hot: cooled, the water has less room again, and the extra comes back out as crystals."
+		},
+		{
+			"id": "cold",
+			"title": "Cold from salt",
+			"summary": "Salt water freezes colder than water, and salt melts ice, taking heat from everything round it. Some solids take heat from the water as they dissolve.",
 			"explain": ""
 		}
 	],
@@ -72,8 +84,12 @@
 			"section": "water_takes",
 			"bench": "puzzles/two_in_one.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try one solid at a time, and watch the cup's temperature as each goes in.",
+				"Each solid needs room in the water, but each has its own room. Is there enough water for both?",
+				"Put both in the cup and stir. They go together; the cup turns cold as the saltpetre dissolves."
+			],
+			"explain": "First: the salt alone goes, and the cup barely changes temperature. The saltpetre after it turns the cup cold, a blue glow and a falling arrow. Solved: both in the one cup and stir: both go, and the water is clear. Water takes some solids, and more than one at a time; taking one in can cool the water."
 		},
 		{
 			"id": "nothing_takes",
@@ -83,8 +99,12 @@
 			"section": "water_takes",
 			"bench": "puzzles/nothing_takes.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try each solid in each liquid, a pinch at a time. What does each one do?",
+				"The chalk does nothing in water, but in acid it fizzes. One of the three does nothing anywhere.",
+				"Salt into the water, chalk into the acid, and hand in all of the sand: it dissolves in neither."
+			],
+			"explain": "First: so far everything has gone into something, so the sand goes into water: nothing. Into acid: nothing, not even a bubble. Solved: the salt into the water, the chalk into the acid (it fizzes and goes), and all of the sand handed in, dry. Some solids go into nothing on the bench; sand is one."
 		},
 		{
 			"id": "wait_pour",
@@ -175,12 +195,60 @@
 			"explain": ""
 		},
 		{
+			"id": "water_three_ways",
+			"title": "Water three ways",
+			"summary": "Boil one cup empty, and freeze the water in the tube.",
+			"kind": "I",
+			"section": "ice",
+			"bench": "puzzles/water_three_ways.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "too_little_water",
+			"title": "Too little water",
+			"summary": "Dissolve all of the saltpetre.",
+			"kind": "R",
+			"section": "heat",
+			"bench": "puzzles/too_little_water.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "one_burner",
 			"title": "One burner, a little water",
 			"summary": "Dissolve each solid in its own cup.",
 			"kind": "R",
 			"section": "heat",
 			"bench": "puzzles/one_burner.json",
+			"tutorial": null,
+			"hints": [
+				"Each cup keeps some solid. You have two cures, the extra water and the burner. Try one on each, either way round.",
+				"Watch which cup the heat helped. The salt hardly cares how hot it is; the saltpetre cares a great deal.",
+				"Pour the extra 10 mL of water into the salt's cup, and put the burner under the saltpetre's cup until it reaches about 60 °C."
+			],
+			"explain": "First: each solid into its own cup; both keep a rest. Since the choice of cure looks free, many heat the salt and give the water to the saltpetre: the hot salt still keeps 1.6 g, and the saltpetre keeps grams too. Then: the water and the fire are each good for one cup, and the salt did not care about the fire, so the fire is not for the salt. Solved: the 10 mL of water into the salt's cup, the burner under the saltpetre's cup, to 60 °C. Both clear. Heat makes room for some solids, and hardly any for others."
+		},
+		{
+			"id": "no_cold_bath",
+			"title": "Freeze it without the cold bath",
+			"summary": "Freeze the water in the tube.",
+			"kind": "R",
+			"section": "cold",
+			"bench": "puzzles/no_cold_bath.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "cold_without_ice",
+			"title": "Cold without ice",
+			"summary": "Cool this water below 12 °C.",
+			"kind": "R",
+			"section": "cold",
+			"bench": "puzzles/cold_without_ice.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""

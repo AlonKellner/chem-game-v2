@@ -53,7 +53,7 @@ status section still describes GAME_SPEC 0.45.0. It also lists the experiments t
 | 28 | A gas's molar volume and R | Shipped | `molar_volume`, `hydrogen_volume` |
 | 29 | A volatile liquid's molar mass (Dumas) | Shipped | `dumas` |
 | 30 | Water's vapour pressure (Clausius–Clapeyron) | Shipped | `vapour` |
-| 31 | Graham's law | **Missing** | Needs HCl gas, a tube of cells for diffusion in air, and a Knudsen conductance for effusion (`UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.7) |
+| 31 | Graham's law | Shipped | `effusion` (Stage 843): effusion through a pinhole. Diffusion in air with HCl and NH3 is not built (it needs HCl gas and a tube of cells, `UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.7) |
 | 32 | Boiling-point elevation | Shipped | `boiling_point` (Stage 282) |
 | 33 | Freezing-point depression | Shipped | `freezing_point` |
 | 34 | Beer–Lambert | Shipped | `beer` |
@@ -85,7 +85,7 @@ status section still describes GAME_SPEC 0.45.0. It also lists the experiments t
 (Stage 282 shipped 10 and 32, and refreshed 48, 49 and 51. Stage 344 gave 24 its report. Stage 673 shipped 24, 45 and 48, Stage 719 shipped 1. The tally stands on 2026-12-22.)
 
 **The canon's curriculum steps:**
-- A to I are complete, except G's Graham's law (H's Nernst slope and concentration cell: Stage 673).
+- A to I are complete (G's Graham's law by effusion: Stage 843; H's Nernst slope and concentration cell: Stage 673).
 - J (two liquids and a first organic) is partial: layers (Stages 99, 127), a separating funnel (Stage 569) and
   extraction (Stages 572, 623) exist; left: reflux, a melting-point block, the first organic reactions.
 
