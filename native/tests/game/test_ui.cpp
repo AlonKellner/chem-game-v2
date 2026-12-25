@@ -620,6 +620,11 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	CHECK(p.grams("flask", "copper_sulfate_aq") > 7.0); // blue
 
 	// ---- stage 3: water and crystals
+	// (Stage 1042) a boiling chip first: boiled once and cooled, the flask has no air left to start its bubbles (Stage 802)
+	p.drag("item:chips", "square:15,28");
+	p.drag("item:chips", "item:flask");
+	p.click("panel:tip:quartz");
+	CHECK(p.grams("flask", "quartz") == doctest::Approx(0.3).epsilon(1e-9));
 	p.drag("item:condenser", "item:flask");
 	p.drag("item:beaker", "square:33,27");
 	// (Stage 34) a vessel carried onto the condenser is not led under its outlet: the line is drawn from the outlet
@@ -651,11 +656,6 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	for (const std::string &event : view.events) {
 		MESSAGE("event: " << event); // (Stage 1042: what one says, where one is)
 	}
-	for (const lab::Notice &n : view.notices) { // PROBE1042
-		if (n.level >= lab::Notice::Warning && n.item == "flask") { // PROBE1042
-			MESSAGE("notice " << n.ticks << ": " << n.says); // PROBE1042
-		} // PROBE1042
-	} // PROBE1042
 	CHECK(view.events.empty());
 	CHECK(p.item("balloon").submitted);
 	CHECK(p.item("beaker").submitted);

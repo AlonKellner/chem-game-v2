@@ -12,7 +12,6 @@
 #include "fixtures.hpp"
 #include "part.hpp"
 
-#include <cstdlib>
 #include <fstream>
 #include <set>
 #include <iomanip>
@@ -522,10 +521,6 @@ TEST_CASE("lab: a saved lab, loaded, continues exactly as the one that was not s
 		}
 		CHECK_MESSAGE(loaded->step() == w.at("step").get<int64_t>(), "from " << from);
 		CHECK_MESSAGE(loaded->digest() == w.at("digest").get<std::string>(), "from " << from << ": departs from the record");
-		if (const char *probe = std::getenv("PROBE1042"); probe != nullptr && loaded->digest() != w.at("digest").get<std::string>() && k + 1 < windows.size()) { // PROBE1042
-			std::ofstream(std::string(probe) + "/loaded_" + from) << loaded->save(); // PROBE1042
-			std::ofstream(std::string(probe) + "/unsaved_" + from) << fixtures::read("demo", windows[k + 1].at("from").get<std::string>()); // PROBE1042
-		} // PROBE1042
 	}
 }
 

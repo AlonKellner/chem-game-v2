@@ -22,7 +22,8 @@
 		{"do": "wait_until", "item": "flask", "species": "copper_oxide", "below_g": 0.1, "timeout": 3600, "note": "the last of it goes as the flask boils again"},
 		{"do": "stir", "vessel": "flask", "on": false},
 
-		{"note": "Stage 3: water and crystals", "do": "attach", "item": "condenser", "to": "flask"},
+		{"note": "Stage 3: water and crystals. A boiling chip first: boiled once and cooled, the flask has no air left to start its bubbles, and would bump (Stage 802); a fresh porous chip starts them (Stage 1042, the inbox 2026-12-25)", "do": "tip", "species": "quartz", "from": "chips", "to": "flask", "all": true},
+		{"do": "attach", "item": "condenser", "to": "flask"},
 		{"do": "under", "item": "beaker", "of": "condenser"},
 		{"do": "valve", "burner": "burner", "to": 1},
 		{"do": "wait_until", "item": "flask", "species": "water", "below_g": 12, "timeout": 1800},

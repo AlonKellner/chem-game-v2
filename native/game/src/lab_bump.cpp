@@ -5,9 +5,6 @@
 #include "chem/builtin_ids.hpp"
 
 
-#include <cstdio>
-#include <cstdlib>
-
 namespace lab {
 
 using namespace chem;
@@ -81,17 +78,6 @@ auto Lab::Impl::bump_liquids() -> void {
 			x.boil_c = b.saturation_top_c > 0.0 ? b.saturation_top_c : x.boil_c;
 			const double over_k = x.boil_c > 0.0 ? f.bulk_c - x.boil_c : -1.0e9;
 			const bool sites = sites_now(x);
-			if (std::getenv("PROBE_BUMP") != nullptr && x.id == "flask") { // PROBE1042
-				static std::string was; // PROBE1042
-				char now_c[200]; // PROBE1042
-				std::snprintf(now_c, sizeof now_c, "stirred %d fresh %d air %.4f (sites from %.4f) nucleating %d boiled_since %d", x.stirred ? 1 : 0, x.solids_fresh ? 1 : 0, x.air(), bubbles::bump_air_sites(), x.floor_nucleating ? 1 : 0, x.boiled_since ? 1 : 0); // PROBE1042
-				const std::string now = now_c; // PROBE1042
-				const std::string key = std::to_string(x.stirred) + std::to_string(x.solids_fresh) + std::to_string(x.air() >= bubbles::bump_air_sites()) + std::to_string(x.boiled_since) + std::to_string(x.floor_nucleating); // PROBE1042
-				if (key != was) { // PROBE1042
-					std::fprintf(stderr, "PROBE %.1f s: %s; bulk %.2f boil %.2f floor %.2f water %.4f mol\n", chem::ticks_seconds(world().ticks()), now.c_str(), f.bulk_c, x.boil_c, b.floor_c, water); // PROBE1042
-					was = key; // PROBE1042
-				} // PROBE1042
-			} // PROBE1042
 			// (held only as it comes up to its boil: one over it already as it comes to be held, a sealed vessel opened hot or
 			// its pressure let down, boils off its excess at once as the kernel has it, a flash)
 			hold = !sites && over_k > -HELD_FROM_K && over_k < bubbles::bump_held_k() && (x.bump_held || over_k <= 0.0);
