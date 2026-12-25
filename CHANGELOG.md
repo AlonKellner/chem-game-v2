@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 701; a heap that goes, a pixel a picture)
-
-- `docs/TDD_701_A_HEAP_THAT_GOES.md` (GAME_SPEC §11, §18 SM1; the user, inbox request 164). A heap on a floor that melts
-  or dissolves is drawn going, its height falling by no more than a pixel a picture, and the stirred vortex over it with
-  it: heating_curve's step 12 (the last ice, 21.0 since Stages 675 and 693; main 6.4) is gone. The picture
-  alone: no digest, reading or record moves.
-
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
 - `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:
@@ -115,6 +108,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1361.1 (2026-12-22, Stage 701; a heap that goes, a pixel a picture)
+
+- `docs/TDD_701_A_HEAP_THAT_GOES.md` (GAME_SPEC §11, §18 SM1; the user, inbox request 164). A heap on a floor that melts
+  or dissolves is drawn going, its height falling by no more than a pixel a picture, and the stirred vortex over it with
+  it: heating_curve's step 12 (the last ice, 21.0 since Stages 675 and 693; main 6.4) is gone. The picture
+  alone: no digest, reading or record moves.
 
 ## 0.1361.0 (2026-12-25, Stage 1361; specific_heat's step caps are back, what is owed beside them)
 
