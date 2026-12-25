@@ -1,0 +1,12 @@
+{
+ "branch": "stage-779",
+ "kind": "check",
+ "lsf": "test_puzzle_help.cpp",
+ "made": 1798228751,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_puzzle_help.cpp",
+ "worktree": "stage-779"
+}
