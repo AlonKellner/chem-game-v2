@@ -1173,6 +1173,13 @@ header. The clauses stage by stage follow, a section a layer.
   the list alone; `comp_open_rect` (a row's "›"); `card_laid` lays a card's "open the page", `names_shown` a nested card's,
   `names_press` opens it; the page in `locate_area`, `names_now`, the tree (`ui_a11y.cpp`: the group `page`, a grid that
   scrolls at its edge; `page:open:` in the names'). Tests: `test_compendium_pages.cpp`.
+- (Stage 1488, `docs/TDD_1488_REACTIONS_SEEN.md`, GAME_SPEC §13.28, §13.29) `reaction_log.hpp`, `src/reaction_log.cpp`:
+  `Hidden`, `LoggedReaction::takes`, `makes`, `hidden` (filled by `ReactionLog::see` from `signs::species_of` and the
+  view's `secret`, `products_hidden`; kept with progress only where a row has them), `shown_as`, `species_in`,
+  `seen_with`, `check_PG2`. `ui_impl.hpp`: `PagePart::Seen`, `PageKept::seen`, `seen_key` (in `page_now`'s key);
+  `page_now` lays the reactions seen (`src/ui_compendium_page.cpp`; a Runs part draws an arrow mark), `log_row_runs` and
+  `log_row_words` follow `shown_as` (`src/ui_log.cpp`); the rows in the tree (`ui_a11y.cpp`: `page:reaction:<k>`, a
+  row, its value its words). Tests: `test_reactions_seen.cpp`.
 - (Stage 1391, `docs/TDD_1391_CALCULATOR.md`, GAME_SPEC §13.32, §18 CP1) `predict.hpp`, `src/predict.cpp` (namespace
   `lab::predict`): `Ask`, `read_ask`, `read_met`, `predict` (the hidden tube: a bench of a beaker and a carrier, the second
   poured or tipped in, run; `Kind` reacts, unknown (a), slow (b), back (c); `Result`, `Process`, `Formed`, `Cite`),

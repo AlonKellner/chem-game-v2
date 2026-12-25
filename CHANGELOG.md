@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1488; a substance's page lists the reactions seen with it)
+
+- `docs/TDD_1488_REACTIONS_SEEN.md`, GAME_SPEC §13.28, §13.29, §18 PG2 (the compendium's row d, "reactions seen", which
+  Stage 1295 left as a hook). A substance's page lists each reaction of the log that takes or makes it, the newest first:
+  its equation in runs, what it takes and makes with each other substance a name whose card opens its page, its heat,
+  and where and when it was first seen. A substance in none says "none seen yet". A row of the log now keeps what it
+  takes and makes, and what its bench kept from view. A reaction seen on a secret bench not yet solved is on no page,
+  and the log's own tab no longer names it (it did since Stage 1173). One seen on a bench hiding what forms is only on
+  the pages of what it takes, with "?" for what it makes, until its bench is solved. PG2 holds a page's list to the log.
+  No record moves.
+
 ## Unreleased (2026-12-25, Stage 1367; the reaction signs on the screen, their panels, and a bench that hides what forms)
 
 - `docs/TDD_1367_REACTION_SIGNS_SCREEN.md`, GAME_SPEC §13.24, §18 RS2 (puzzle system 11, inbox questions 1085 and 1115;

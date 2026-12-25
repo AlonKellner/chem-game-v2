@@ -49,10 +49,12 @@ with may be another. A row of an older file has none: `species_in` reads its ter
 "CaCl2(aq)", left out), so an old save's rows are on the pages of what they plainly name.
 
 **The page's key.** The page is laid once and kept by a key (`page_now`); the key gains the log's length and the
-number of `done` experiments, so a reaction logged while the page is open, or a puzzle solved, lays it again. A row added
-while the page is open comes in at the section's top: what is below it moves down by the row's height, eased over
-`FOCUS_FADE_S` (as Stage 1404's result moves what follows it: the parts under the section are its layer), never at once
-(SM1).
+number of `done` experiments, and each row's `hidden` (`seen_key`), so a reaction logged while the page is open, a row
+lowered, or a puzzle solved, lays it again. A row added while the page is open is to come in at the section's top,
+faded in, what is below it eased down by its height over `FOCUS_FADE_S` (as Stage 1404's result moves what follows it),
+never at once (SM1). **Owed**: the build so far lays the page again at once (the rows below and the sources step down
+in a frame); the easing, and a person-paced case that tips the chalk while chalk's page is open and holds every part's
+step under SM1's reach, are the first of tomorrow's work.
 
 ## The secret rule (R-LESSON-2, Stage 1367)
 
@@ -137,8 +139,20 @@ bench/ data/benches data/experiments*`), and none of the O4 screenshots opens th
 nothing in `bench/` holds "REACTIONS YOU HAVE SEEN", "not kept yet" or `page:reactions`; only `GAME_SPEC.md`, the 1295
 TDD, `test_compendium_pages.cpp` and `test_calculator_screen.cpp` name them.
 
-## Docs to write at the build
+## Docs
 
-GAME_SPEC §13.28's "Reactions you have seen" bullet (the hook replaced by the section), §13.29 (a row's `takes`,
-`makes`, `hidden`; the tab's rule), §18's PG2 row; `docs/roadmap/COMPENDIUM.md` row d (reactions seen: built);
-CHANGELOG; ARCHITECTURE's 1488 lines (no new header: `lab/reaction_log.hpp` grows).
+Written: GAME_SPEC §13.28's "Reactions you have seen" bullet (the hook replaced by the section) and its locate list,
+§13.29 (what a row keeps from view), §18's PG2 row; `docs/roadmap/COMPENDIUM.md` row d; CHANGELOG; ARCHITECTURE's 1488
+lines (no new header: `lab/reaction_log.hpp` grows).
+
+## State (2026-12-25, end of the night)
+
+- Phases 1, 2 and 4 written; phase 3 written but for the easing above (owed). Every changed file passes a syntax check
+  with the lab's flags (`-Wall -Wextra -Wpedantic -Werror -Wshadow -Wconversion`; the tests' without `-Wconversion`).
+- The worktree has no build tree, and a full `lab_tests` build here passes the five-minute rule, so no case has run in
+  `lab_tests` yet. The three table-free unit cases (secret rule, progress round trip, PG2's self-test) pass in a
+  harness of `reaction_log.cpp`, `sign_cards.cpp` and `text_spans.cpp` linked against main's older libraries (32
+  assertions); the first unit case reads the table and the older library's table is laid out differently, so it waits
+  for the real build. Against the stubs (`eee7c7c478`) every case fails.
+- Next: `make check LSF=test_reactions_seen.cpp` (remote if refused), then 1295's, 1404's
+  (`test_calculator_screen.cpp`), 1173's and 1367's files; the easing; the records check above.
