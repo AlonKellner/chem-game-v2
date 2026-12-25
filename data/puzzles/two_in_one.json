@@ -21,7 +21,13 @@
 				"water": {
 					"g": 20
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
 		},
 		{
 			"id": "salt",
@@ -40,7 +46,13 @@
 					"g": 6,
 					"particles": 1000000
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "table salt"
+				}
+			]
 		},
 		{
 			"id": "saltpetre",
@@ -59,7 +71,13 @@
 					"g": 4,
 					"particles": 1000000
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "saltpetre"
+				}
+			]
 		}
 	],
 	"goals": [

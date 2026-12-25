@@ -24,7 +24,13 @@
 				"hydrochloric_acid_aq": {
 					"mol": 0.02
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "hydrochloric acid"
+				}
+			]
 		},
 		{
 			"id": "layers",
@@ -45,7 +51,13 @@
 				"cyclohexane": {
 					"g": 23
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "oil on water"
+				}
+			]
 		},
 		{
 			"id": "cup_a",
@@ -58,7 +70,13 @@
 				22,
 				22
 			],
-			"label": "A: the acid"
+			"label": "cup A",
+			"labels": [
+				{
+					"type": "marker",
+					"text": "A"
+				}
+			]
 		},
 		{
 			"id": "cup_b",
@@ -71,7 +89,13 @@
 				30,
 				22
 			],
-			"label": "B: the water"
+			"label": "cup B",
+			"labels": [
+				{
+					"type": "marker",
+					"text": "B"
+				}
+			]
 		},
 		{
 			"id": "cup_c",
@@ -84,7 +108,13 @@
 				38,
 				22
 			],
-			"label": "C: the oil"
+			"label": "cup C",
+			"labels": [
+				{
+					"type": "marker",
+					"text": "C"
+				}
+			]
 		}
 	],
 	"goals": [

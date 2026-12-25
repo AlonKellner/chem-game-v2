@@ -718,6 +718,7 @@ struct Item : Air {
 	std::string model, label;
 	std::string second_label; // (Stage 1170) the player's own, `relabel`'s
 	std::vector<VesselLabel> labels; // (Stage 1245) the bench's declared ones
+	std::vector<StartedSubstance> started; // (Stage 1292) what it held as the bench was opened (a mystery's vessel alone)
 	double tare = 0.0;
 	// a vessel's thermometer by instruments (Stage 52): what it reads, K, following its vessel with its own lag; NaN until
 	// it has read anything
@@ -1238,6 +1239,7 @@ struct Lab::Impl {
 	LastWatch last_watch;
 	// goals (GAME_SPEC §13.5): the bench's, then the player's; `met` as last noticed
 	std::vector<Goal> goals;
+	std::vector<Goal> spoils; // (Stage 1209, GAME_SPEC §13.5) the mistakes the bench declares: each spoils it once met
 	int64_t goals_made = 0;
 	// notices (GAME_SPEC §13.4): what happened, and what the detectors last saw
 	std::vector<Notice> notices;
@@ -1260,6 +1262,8 @@ struct Lab::Impl {
 	static constexpr size_t SIGN_QUARTERS = 5;
 	std::array<SignQuarter, SIGN_QUARTERS> sign_quarters;
 	size_t sign_now = 0;
+	// (Stage 1391, GAME_SPEC §13.32 The calculator) every step's extents summed since Lab::keep_totals (none, as opened)
+	std::optional<SignQuarter> sign_total;
 
 	const SpeciesTable &table() const { return *own_table; } // (Stage 148: the world's own, sim->world().species())
 	// (Stage 589, GAME_SPEC §6 "What lies in a vessel") what a vessel's walls meet of what lies in it, by species, made
@@ -1337,6 +1341,8 @@ struct Lab::Impl {
 	static json terms_json(const std::vector<GoalTerm> &terms, bool exact);
 	static bool slot_of(const json &c, int &slot, std::string &why);
 	json goals_json(bool exact) const;
+	json spoils_json(bool exact) const; // (Stage 1209)
+	bool spoils_from(const json &list, std::string &why);
 	bool goals_from(const json &list, int64_t count, std::string &why);
 
 	// a control's value now; none when it is not one of the lab's
@@ -1630,6 +1636,11 @@ struct Lab::Impl {
 	// whether its lip holds back a film its law would pass at `runs_ml_s` (slower than a drop in LIP_HOLDS_S)
 	// (a lip's drop as `aired` works it out, from its liquid now where none was yet: Stage 174, Lab::pour_starts)
 	bool film_holds(const Item &x, double runs_ml_s) const;
+	// (Stage 1167) m^3 of its liquid that its bed's pores keep when the rest is poured off (GAME_SPEC §11 A wet solid)
+	double bed_keeps_m3(const Item &x) const;
+	// (Stage 1167) solids tipped out of a bed, `solids_m3` of them, take their share of what its pores keep: added to `moved`
+	void wet_with(const Item &x, double solids_m3, std::vector<SpeciesAmount> &moved) const;
+	double lip_drop_m3(const Item &x) const; // (Stage 1167) a drop of its liquid off a wet lip, as a dribble's are
 	static constexpr int64_t ALOFT_SLICE = static_cast<int64_t>(chem::TICKS_PER_SECOND / 120.0); // what leaves as a stream is kept in lengths of this
 	static constexpr int ALOFT_MOST = 256;
 	static constexpr double COAT_RATE_S = 0.25; // (Stage 264) what a brim's rate is a mean over, s (a design number)
@@ -1978,6 +1989,8 @@ struct Lab::Impl {
 	void tally_signs();
 	void next_sign_quarter();
 	void signs_into(const Item &x, ItemView &v) const;
+	// (Stage 1391) the signs of QUARTERS' extents over CELLS, into V (its reactions, reactions_w, reacted)
+	void signs_of(const std::vector<CellId> &cells, std::span<const SignQuarter> quarters, ItemView &v) const;
 
 	json water_bits() const;
 	void past_tested(const Item &x, const std::vector<CellId> &its); // (Stage 880)
