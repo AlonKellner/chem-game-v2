@@ -1207,6 +1207,8 @@ value equals its own Approx at no tolerance (two lines of the vendored `native/e
 both doubles exactly.
 - A quantity whose truth is zero, or a count of whole quanta, says its absolute margin:
   `testing_support::within(x, share, margin)` (`native/tests/support/approx.hpp`), not a bare `.scale()`.
+  (Stage 1440) A share is a part of the value, in (0, 1), and a margin is not negative: `within` fails the check that
+  asks for anything else (a share of 1500 once held a heat to nothing).
 - A tolerance is what the claim allows and says why (rounding, single precision, a quantum, the source's own
   uncertainty); a gap past it is the model's or the claim's to settle, never a wider epsilon without a reason.
 - Expectations from the tables, not rounded constants (a molar mass, pi): a test's own 18.015 is good to 3e-5.
