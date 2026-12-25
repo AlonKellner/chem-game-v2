@@ -2110,7 +2110,10 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 			// once, and the pour ends there: what condenses after (a dew on its glass) is not run after. Its last step is
 			// given a whole step's volume, not the volume measured before it: the drain takes what is there when it runs,
 			// so no hair of a solution is left in the emptied glass (a nanogram cell its equilibria then solve every step)
-			const double keeps = bed_keeps_m3(y), there = liquid_m3(y) - keeps; // (Stage 1167: what its bed keeps does not run)
+			// (Stage 1468) of all its grains, lying or not: read of those lying alone, the pour's end hung on whether a fine
+			// precipitate had settled by the step before (a 10x step took a beaker's last 0.14 mL, pores and all, where a 1x
+			// step left its bed wet)
+			const double keeps = bed_keeps_m3(y, true), there = liquid_m3(y) - keeps; // (Stage 1167: what its bed keeps does not run)
 			const double step = full_rate * sim->step_seconds();
 			const bool last = all && wanted - ran <= step;
 			const double left = last ? std::max(there, step) : wanted - ran;

@@ -1639,7 +1639,10 @@ struct Lab::Impl {
 	// (a lip's drop as `aired` works it out, from its liquid now where none was yet: Stage 174, Lab::pour_starts)
 	bool film_holds(const Item &x, double runs_ml_s) const;
 	// (Stage 1167) m^3 of its liquid that its bed's pores keep when the rest is poured off (GAME_SPEC §11 A wet solid)
-	double bed_keeps_m3(const Item &x) const;
+	// (Stage 1468) `all_stay`: of all its grains, lying or not: a pour that carries none of them off (a script's, which
+	// decants) and a tip of the solid itself leave them all in the heap, so what the heap keeps does not hang on whether
+	// they had settled by the step before
+	double bed_keeps_m3(const Item &x, bool all_stay = false) const;
 	// (Stage 1167) solids tipped out of a bed, `solids_m3` of them, take their share of what its pores keep: added to `moved`
 	void wet_with(const Item &x, double solids_m3, std::vector<SpeciesAmount> &moved) const;
 	double lip_drop_m3(const Item &x) const; // (Stage 1167) a drop of its liquid off a wet lip, as a dribble's are
