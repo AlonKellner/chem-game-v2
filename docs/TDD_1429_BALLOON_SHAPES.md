@@ -336,14 +336,18 @@ would need every pixel the balloon bends traced again whenever it grows at all.
 
 - **empty** (slack on the mouth): the shape is a thin red cap on the flask's lip, the latex's tint where the rubber is
   thick; no grid seen through it at that size.
-- **small** (some 20 mL, the fizz at 1x, the shot as 600x begins): a red balloon whose grid is bent outward toward its rim,
-  the rim darker where the path in the rubber is longest; inside it a smaller balloon's picture with a white arc, a shape
-  of some frames before not yet traced again (the GPU's turns spread a moving body's re-traces; the 600x mark's shot is
-  taken 3 frames into its step). Present before the hold too (the first traced pictures). An SM1 lag for the follow-up.
+- **small** (the shot as 600x begins, some frames into the jump): one balloon, its grid bent outward, its rim darker; no
+  smaller balloon inside it (the ghost, kept in `ghost/` as it was before the rule); a speckled band at its neck where
+  pixels filled from a neighbour wait their turns.
 - **filling** (some 450 mL, 600x): salmon red, paler than the small balloon's as its rubber is thinner, the grid's cells
-  bent outward and shrunk at the rim (the meniscus lens), the rim a thin darker ring.
+  bent outward and shrunk at the rim (the meniscus lens), the rim a thin darker ring; faint level stripes across it, the
+  rows of a growth under a pixel a frame catching up in their tiles.
 - **full** (still): as filling, held; against the ball's flat disc with its uniform tint and dark painted rim, the shape
   shows the grid through it bent, and its rim darkens by the path, not by a drawn ring.
+
+Costs again on main's merge (`make pass-times PLAY=data/plays/balloon.json WITH='LAB_BALLOON_BALL=1'`, 3 turns, the shape
+against the ball, a mark's passes summed): empty +0.13 ms, small (the fizz at 1x) -1.05 (overlapping), filling at 600x
++3.59 (12.00 against 8.41; before the rule +3.17, 10.35 against 7.18, on the older main), full (still) +0.21.
 
 ## Records
 
