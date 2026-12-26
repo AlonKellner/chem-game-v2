@@ -1,5 +1,3 @@
-# GAME_SPEC version history
-
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
@@ -263,6 +261,14 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1592.6 (2026-12-26, Stage 1585; puzzle 55a, make these solids)
+
+- Puzzle 55a: five pairs of 50 mL cups, each pair to be poured together, filtered and the solid handed in under its own
+  name (chalk, barium white, blue flakes, rust, zinc white); data only, a bench, a catalogue entry and its PZ1 steps
+  (`docs/TDD_1585_MAKE_SOLIDS.md`). No record moves.
+
+# GAME_SPEC version history
 
 ## 0.1592.5 (2026-12-26, Stage 1582; the tap's stop reads no freed view: main's ASan on ui_tap_stand.3)
 
