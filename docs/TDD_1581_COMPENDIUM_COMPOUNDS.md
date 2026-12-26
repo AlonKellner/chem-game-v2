@@ -41,10 +41,19 @@ behind a "tables" entry; "compounds" is the longest of the first row (about 82 p
 The list is over substances; CV1's clause holds and fires; at a person's pace: the tab says compounds and the ions chip shows
 and hides ions; the state facet and the acid, base and salt chips; the button opens the same view as the strip's entry (a second
 screen compared slot by slot) and back; a compound's page tells its state and an element's page goes to its slot (the hand rests
-on the element's name until its card opens); a change of rows eases (alpha steps and a row's position per frame); the strip's words
-fit. Changed, honestly (no limit widened): `test_compendium.cpp` (the title; rows over substances: the list's size is
+on the element's name until its card opens); a change of rows eases (alpha steps and a row's position per frame); the tab opens with no frame's jump (the rows' and the
+button's alpha a step a frame, a row's place within 8 px); the strip's words fit. Changed, honestly (no limit widened): `test_compendium.cpp` (the title; rows over substances: the list's size is
 `compound_rows`'s, not the met count; the "elements" chip replaced by the ions chip), `test_periodic_table.cpp` (the
 title string), `test_compendium_pages.cpp` (the heading string).
+
+## The sanitizers' finding
+
+`lab_tests.compendium.7` (the 7th case of `test_compendium.cpp`: typing in the search) crashed under ASan on the runners: a
+heap-buffer overflow, read at a string past a 864-byte vector, from the case's own line `compound_rows(table, { many().begin(),
+many().end() })`: `many()` returns a vector by value, so the two iterators were of two different temporaries. The code under test
+was right; the test now holds one vector. `lab_tests.reference_pages.4` and `.10` (main's tests, red in main's sanitizers) read
+an element through a pointer into `hand.ui->elements()`, a vector let go at the end of its statement: the tree is held now.
+Neither was proved to fail first on old code by a local run (no local builds): the ASan log of run 7ed639fef is the proof.
 
 ## Left out
 

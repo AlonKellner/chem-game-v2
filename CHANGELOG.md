@@ -9,7 +9,10 @@
   "elements" opens; an element's page has an "AS A SUBSTANCE" section and "on the periodic table" (`page:slot:<symbol>`); a
   compound's page says its state at 25 C. A change of rows eases (rows move, fade in, fade out). Tests:
   `test_compendium_compounds.cpp`; `test_compendium.cpp`, `test_periodic_table.cpp`, `test_compendium_pages.cpp` adapted
-  (the title "Compounds you have met (N)", rows over substances, the heading "COMPOUNDS YOU HAVE MET WITH COPPER"). No record moves.
+  (the title "Compounds you have met (N)", rows over substances, the heading "COMPOUNDS YOU HAVE MET WITH COPPER"). The tab opening is tested frame by frame (SM1). Two test bugs
+  the sanitizers found are mended (never a limit): `test_compendium.cpp` built a set from the iterators of two different
+  temporaries (heap overflow), and `test_reference_pages.cpp` (cases 4 and 10, main's, red in its sanitizers) kept a pointer
+  into a tree it had let go. No record moves.
 
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 

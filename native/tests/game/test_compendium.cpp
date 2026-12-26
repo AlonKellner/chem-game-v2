@@ -388,11 +388,12 @@ TEST_CASE("compendium: at a person's pace, a name shown on a card opens its card
 
 TEST_CASE("compendium: at a person's pace, typing in the search narrows the rows, by name, formula or label, and a chip filters them (Stage 1277)") {
 	Hand hand;
-	hand.remember(many());
+	const std::vector<std::string> met = many(); // (one vector: its two iterators are of the same)
+	hand.remember(met);
 	hand.open_compendium();
 	const size_t all = hand.ui->compendium_rows().size();
-	CHECK(all == lab::compendium::compound_rows(lab::builtin_table(), { many().begin(), many().end() }).size()); // (Stage 1581: substances; no element's, no ion)
-	CHECK(all < many().size());
+	CHECK(all == lab::compendium::compound_rows(lab::builtin_table(), { met.begin(), met.end() }).size()); // (Stage 1581: substances; no element's, no ion)
+	CHECK(all < met.size());
 	hand.press("compendium:search");
 	hand.type("salt");
 	std::vector<std::string> rows = hand.ui->compendium_rows();
