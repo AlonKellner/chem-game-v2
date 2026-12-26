@@ -924,7 +924,7 @@ pace-hold: chem-tool
 		--hint "make pace-hold ONLY='hydrate fizz': some alone" -- python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
 pace-work: chem-tool
 	@$(SLOT) --slots $(JOBS) --kind test --name "pace-work$(ONLY_KEY)" --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
-		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(filter 1,$(WHOLE)),--whole) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))
+		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(filter 1,$(WHOLE)),--whole) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED)) $(if $(PAID),--paid-on $(PAID))
 times-check: core
 	@$(SLOT) --slots 1 --kind test --name times-check --hint "make remote CMD='make times-check' OS=linux" -- \
 		$(BUILD_CORE)/chem_tool verify --times-check data/times.json > $(BUILD_CORE)/times_check.txt 2>&1; c=$$?; \

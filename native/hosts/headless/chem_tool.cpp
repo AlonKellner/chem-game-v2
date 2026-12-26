@@ -31,6 +31,7 @@ int shares(int argc, char **argv); // shares.cpp (Stage 332)
 int smell(int argc, char **argv); // smell.cpp (Stage 684)
 int sound(int argc, char **argv); // sound.cpp (Stage 715)
 int glass_modes(int argc, char **argv); // glass_modes.cpp (Stage 745)
+int structures(int argc, char **argv); // structures.cpp (Stage 1423)
 int metal_chart(int argc, char **argv); // metal_chart.cpp (Stage 1173)
 int acid_chart(int argc, char **argv); // acid_chart.cpp (Stage 1368)
 int levels(int argc, char **argv); // levels.cpp (Stage 236)
@@ -49,6 +50,7 @@ int usage() {
 						 "  estimate [ID...] [--missing] [--check FILE | --record FILE [--approved]] [--data DIR]  the general laws' estimators on the data's own rows, each value left out in turn (Stage 519)\n"
 						 "  sound SCENES.json OUT.wav [--rate HZ]  the lab's sound of scenes given as key frames, through the game's mixer, as a WAV (Stage 715)\n"
 						 "  glass-modes --write PATH | --check PATH  every glassware size's shell modes, the table data/glass_modes.json (Stage 745)\n"
+						 "  structures --write PATH | --check PATH | --print [--data DIR]  each substance's structure picture laid out from its SMILES, data/structure_pictures.json (Stage 1423)\n"
 						 "  metal-chart --write PATH | --check PATH | --print  the notebook's metal chart by the engine's speciation, data/metal_chart.json (Stage 1173)\n"
 						 "  acid-chart --write PATH | --check PATH | --print  the notebook's acid chart from the engine's equilibria, data/acid_chart.json (Stage 1368)\n"
 						 "  smell [SPECIES|NAME...] [--table FILE]  how a compound smells, from data/smell/table.json, a file beside the game; every species that can be in the air has a row (Stage 684)\n"
@@ -192,6 +194,9 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "glass-modes") == 0) {
 		return glass_modes(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "structures") == 0) {
+		return structures(argc - 2, argv + 2);
 	}
 	if (std::strcmp(argv[1], "metal-chart") == 0) {
 		return metal_chart(argc - 2, argv + 2);

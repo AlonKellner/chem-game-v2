@@ -310,8 +310,8 @@ TEST_CASE("compendium: progress keeps what was met and looked at, and an older f
 	CHECK_FALSE(hand.ui->set_progress(R"({"format": "chem-progress/1", "done": [], "met": [3]})", why));
 	CHECK_FALSE(hand.ui->set_progress(R"({"format": "chem-progress/1", "done": [], "looked": "Cu"})", why));
 	CHECK(hand.ui->progress() == kept);
-	// (Stage 1411, §13.33) a slot is new until it is seen in the periodic table (test_periodic_table.cpp): the reference's
-	// elements' page sees nothing
+	// (Stage 1411, §13.33) a slot is new until it is seen in the periodic table (test_periodic_table.cpp): (Stage 1487) the
+	// reference's elements entry shows the table, and opening it sees no slot: a slot is seen by a rest on it
 	hand.open_compendium();
 	hand.press("notebook:ref:elements");
 	hand.pause(0.2);

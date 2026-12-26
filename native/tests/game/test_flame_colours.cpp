@@ -357,14 +357,15 @@ TEST_CASE("measured: each salt's flame, as the optics draws it, has its measured
 	}
 }
 
-TEST_CASE("measured: a potassium flame is on the line from the burner's own flame toward potassium's light; its lilac, off the plain flame by more than the limit, known wrong (Stage 1195)") {
+TEST_CASE("measured: a potassium flame is on the line from the burner's own flame toward potassium's light, and its lilac shows beside the burner's blue (Stage 1195, 1491)") {
 	const std::array<double, 3> plain = flame_light("none"), with = flame_light("potassium");
 	const Uv blue = uv_of_rgb(plain.data()), lilac = uv_of_rgb(with.data()), k = uv_of_xy(0.676, 0.238);
 	MESSAGE("plain flame u'v' " << blue.u << ", " << blue.v << "; with potassium " << lilac.u << ", " << lilac.v);
 	CHECK(from_segment(lilac, blue, k) <= LIGHT_LIMIT);
-	// known wrong: off the plain flame by 0.008 alone (its light too faint beside the burner's blue to show its lilac)
+	// (Stage 1491, the user's q1552 on q1217's "K visible lilac", docs/TDD_1491_ROLLOFF_MARKS.md) its lilac shows: off the
+	// plain flame by more than the test's floor (Stage 1195's, which Stage 1222 read as showing)
 	const double shows = apart(lilac, blue);
-	CHECK_MESSAGE(!(shows > LIGHT_LIMIT), "potassium's lilac shows now: take it off the known-wrong list");
+	MESSAGE("potassium's flame off the plain flame by " << shows);
 	CHECK(shows > 0.005);
 }
 

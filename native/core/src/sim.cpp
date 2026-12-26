@@ -2668,7 +2668,11 @@ double Simulation::spill_out(CellId cell, double excess, double kelvin, CellId i
 	if (!fill.defined || !(liquid > 0.0) || !(excess > 0.0)) {
 		return 0.0; // solids alone: nothing can run out (V2 reports it)
 	}
-	const double solution = std::max(fill.condensed - solids - walls, liquid);
+	// (Stage 1478) the solution's own volume, its liquid's alone only where that is not known: it took the larger of the
+	// two, and a solution smaller than its liquid (its solutes' volume below nought: aluminium sulfate's, by 0.6 % at
+	// 0.3 mol/kg) spilled that much too little each round, three rounds leaving its vessel over its brim (V2)
+	const double own = fill.condensed - solids - walls;
+	const double solution = own > 0.0 ? own : liquid;
 	const double fraction = excess < solution ? excess / solution : 1.0;
 	std::vector<SpeciesAmount> amounts;
 	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
@@ -2730,6 +2734,14 @@ void Simulation::run_off() {
 			if (state.amount[s] > 0) {
 				wall = wall || def.wall;
 				held += !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Solid) ? static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table, def, kelvin) : 0.0;
+			}
+		}
+		// (Stage 1478) measured as its spill measures it, the solution's own volume and not its parts': a film of ethanol
+		// and water is up to 3 % smaller than the two apart, and a film's worth over its hold by its parts was more than
+		// the whole film by its own volume, so the spill took all of it and left the wall dry (the hold is the film's own)
+		if (wall && held > 0.0) {
+			if (const Fill fill = fill_of(table, state, kelvin, &world_.open_meta()); fill.defined && fill.condensed > 0.0) {
+				held = fill.condensed;
 			}
 		}
 		if (wall && held > meta.brim) {

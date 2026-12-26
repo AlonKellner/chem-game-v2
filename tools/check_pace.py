@@ -203,12 +203,23 @@ def owed_why(had, dear, owed):
 	return f'{old}; and {owed}' if old and still else owed
 
 
-def lowered_row(new, old, rules, why=None, owed=None, steps=None):
+def debt_kept(had, dear):
+	"""(Stage 1539; Chem, 2026-12-26) DEAR, a row's debt as a records run counts it, with the figures HAD as they were
+	accepted: sulfate's 3.25 G, the x86 runner's (question 1427), became this Mac's 3.05 G when a train made its record
+	again, and main then failed on the runner. Neither lower nor gone: only the machine that
+	judges it says so (`paid_on`)."""
+	out = {**dear, **{k: v for k, v in had.items() if k not in ('why', 'x100')}}
+	at100 = {**(dear.get('x100') or {}), **(had.get('x100') or {})}
+	return {**out, 'x100': at100} if at100 else out
+
+
+def lowered_row(new, old, rules, why=None, owed=None, steps=None, pays=True):
 	"""(Stage 676) An experiment's (or a part's) row NEW held to its OLD one by `lowered`, at both caps: what is over the
 	margin, said, where nothing accepts it. WHY accepts it (the ceiling raised, WHY kept beside it: `work_why`). OWED (who
 	made it so, who owes the fix) keeps the old ceiling and puts the figures beside it (`owed`), themselves a ceiling: a
 	slowdown known grows no further unseen. A row with no figure over its margin loses its `owed`. (Stage 1344) STEPS: the
-	run a ceiling is written from, its steps owed as its instructions are (`owed_steps`), never raised by WHY."""
+	run a ceiling is written from, its steps owed as its instructions are (`owed_steps`), never raised by WHY. (Stage 1539)
+	PAYS: false leaves an old debt's figures as they were accepted (`debt_kept`): a records run, and pace-work with no PAID."""
 	if not old:
 		return []
 	out, dear, had_owed = [], {}, old.get('owed') or {}
@@ -239,6 +250,8 @@ def lowered_row(new, old, rules, why=None, owed=None, steps=None):
 			dear.update(figures if cap is None else {cap: {**debt, **figures}})
 	if none:
 		dear = had_owed
+	elif had_owed and not (pays or why or owed):
+		dear = debt_kept(had_owed, dear)
 	if dear and (owed or had_owed):
 		new['owed'] = {'why': owed_why(had_owed, dear, owed), **{k: v for k, v in dear.items() if k != 'why'}}
 		new.pop('paid', None)
@@ -544,7 +557,7 @@ def recut_over(part, mains, over):
 	return out
 
 
-def record_parts(run_paths, why=None, owed=None, beside=None, recut=None):
+def record_parts(run_paths, why=None, owed=None, beside=None, recut=None, paid=()):
 	"""(Stage 299) Each experiment's parts' steps into data/pace.json, from its parts' own runs (every part, each once;
 	their CPU is held to the whole's), with the points they were played from. (Stage 873) BESIDE: main's tip's part
 	rows ({id: [row]}): a part over its record's where main's is too, and the part no more than the margin over main's,
@@ -596,7 +609,7 @@ def record_parts(run_paths, why=None, owed=None, beside=None, recut=None):
 			over = []
 			for k in range(n):
 				as_played = json.loads(json.dumps(parts[k]))
-				said = lowered_row(parts[k], was[k], pace['rules'], why, owed)
+				said = lowered_row(parts[k], was[k], pace['rules'], why, owed, pays=f'{i}:{k}' in paid)
 				if said and k < len(mains) and main_own(as_played, mains[k], was[k], pace['rules'].get('work_over', 0.25)):
 					print(f"check_pace: main's own: {i} part {k}: {'; '.join(said)} (main's tip's as dear, within its margin)")
 					continue
@@ -645,7 +658,7 @@ def parts_figures(tool, ids):
 	return {i: [part_row(r[k]) for k in sorted(r)] for i, r in got.items()}
 
 
-def make_parts(tool, ids=None, why=None, owed=None, beside=None, recut=None):
+def make_parts(tool, ids=None, why=None, owed=None, beside=None, recut=None, paid=()):
 	"""(Stage 299) bench/verify/parts.json's experiments (or IDS): every part played at once by `TOOL pace ID --part K`,
 	each its own process (its JSON in a temporary directory), then recorded (record_parts)."""
 	import tempfile
@@ -662,7 +675,7 @@ def make_parts(tool, ids=None, why=None, owed=None, beside=None, recut=None):
 	if failed:
 		print(f"check_pace: !! failed: {', '.join(failed)} (their output: {out})")
 		return 1
-	return record_parts(paths, why, owed, beside, recut) if paths else 0
+	return record_parts(paths, why, owed, beside, recut, paid) if paths else 0
 
 
 def record(survey_paths, update=False, beside=None, again=None, why=None, owed=None):
@@ -691,8 +704,8 @@ def record(survey_paths, update=False, beside=None, again=None, why=None, owed=N
 	mains = recorded([json.load(open(beside))])[0] if beside else {}
 	margin = pace.get('rules', {}).get('work_over', 0.25)
 	own = {i for i, row in experiments.items() if i in mains and main_own(row, mains[i], pace.get('experiments', {}).get(i) or {}, margin)}
-	over = {i: lowered_row(row, pace.get('experiments', {}).get(i), pace.get('rules', {}), why, owed)
-		for i, row in experiments.items()}  # (Stage 676)
+	over = {i: lowered_row(row, pace.get('experiments', {}).get(i), pace.get('rules', {}), why, owed, pays=False)
+		for i, row in experiments.items()}  # (Stage 676; 1539: a records run pays no debt)
 	for i, row in experiments.items() if owed else ():  # (Stage 1459) the CPU's floor stays with the ceilings
 		old = pace.get('experiments', {}).get(i) or {}
 		for a, b in ((row, old), (row.get('x100') or {}, old.get('x100') or {})):
@@ -943,7 +956,7 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 			print(f"  !! pace: {i}: steps over the cap, its verify_golden will fail: {m}")
 		found = [(k, m) for k, m in every if k in ('work', 'owed')]
 		if rec.get('owed') and not found:
-			print(f"  {i}: no longer dearer than its record: make pace-work ONLY={i.partition(':')[0]} takes its `owed` out")
+			print(f"  {i}: no longer dearer than its record: make pace-work ONLY={i.partition(':')[0]} PAID=RUN (this gate's) takes its `owed` out")
 		found = owed_said(found, i, rec)
 		if found and i in mains:  # (Stage 1074)
 			left = [(k, m) for k, m in misses(run, beside_main(rec, mains[i], pace['rules']), pace['rules']) if k == 'work']
@@ -1019,8 +1032,9 @@ def said_flags(a, flags=('--why', '--owed')):
 	return a[:at[0]] if at else a, *(said.get(f) for f in flags)
 
 
-def write_work(tool, ids=None, why=None, jobs=6, runs=None, owed=None):
-	"""(Stage 676) IDS' ceilings (every whole experiment's by default) written from this build's runs, by `lowered_row`."""
+def write_work(tool, ids=None, why=None, jobs=6, runs=None, owed=None, paid=()):
+	"""(Stage 676) IDS' ceilings (every whole experiment's by default) written from this build's runs, by `lowered_row`.
+	(Stage 1539) PAID: the rows whose debt the judging machine counted as paid (`paid_on`); any other's stays."""
 	pace = json.load(open(PACE))
 	rows = pace['experiments']
 	ids = ids or [i for i in rows if not rows[i].get('parts')]
@@ -1034,11 +1048,13 @@ def write_work(tool, ids=None, why=None, jobs=6, runs=None, owed=None):
 			bad += 1
 			continue
 		new = {**{k: run[k] for k in WORK}, 'x100': {k: run['x100'][k] for k in WORK} if 'x100' in row and 'x100' in run else {}}
-		over = lowered_row(new, row, pace['rules'], why, owed, run)
+		over = lowered_row(new, row, pace['rules'], why, owed, run, pays=i in paid)
 		if over:
 			print(REFUSED.format(i, '; '.join(over)))
 			bad += 1
 			continue
+		if row.get('owed') and i not in paid and not (why or owed):
+			print(f'check_pace: {i}: its debt kept as accepted: PAID=RUN, a gate whose pace job says it is no longer dearer, takes it out')
 		row.pop('owed', None)  # (its slowdown fixed: gone; else said again)
 		row.update({k: new[k] for k in WORK + ('work_why', 'owed') if k in new})
 		if new['x100']:
@@ -1046,9 +1062,31 @@ def write_work(tool, ids=None, why=None, jobs=6, runs=None, owed=None):
 	json.dump(pace, open(PACE, 'w'), indent='\t')
 	open(PACE, 'a').write('\n')
 	if split:
-		bad += make_parts(tool, split, why, owed)
+		bad += make_parts(tool, split, why, owed, paid=paid)
 	print(f'check_pace: {len(whole)} ceilings in instructions looked at, {bad} refused')
 	return 1 if bad else 0
+
+
+def paid_there(text):
+	"""(Stage 1539) The rows a hold's log TEXT says are no longer dearer than their record, but for those too near to tell."""
+	near = {i for m in re.findall(r'check_pace: arm (\{.*\})', text) for i in json.loads(m).get('near', [])}
+	return set(re.findall(r'(\S+): no longer dearer than its record', text)) - near
+
+
+def paid_on(run, api=None):
+	"""(Stage 1539) The debts gate RUN (GitHub's number) counted as paid, on the machine that judges them, of a commit this
+	tree holds. ValueError says why there are none to read."""
+	sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+	import ci
+	api = api or ci.gh
+	of = json.loads(api('run', 'view', run, '--json', 'headSha,jobs'))
+	if subprocess.run(['git', 'merge-base', '--is-ancestor', of['headSha'], 'HEAD'], stderr=subprocess.DEVNULL).returncode:
+		raise ValueError(f"run {run} counted {of['headSha'][:9]}, which this tree does not hold")
+	jobs = [j['databaseId'] for j in of['jobs'] if j['name'].split('/')[-1].strip() == 'pace' and j['status'] == 'completed']
+	if not jobs:
+		raise ValueError(f'run {run} has no pace job that ended')
+	at = f"repos/{os.environ.get('GITHUB_REPOSITORY') or ci.repo()}/actions/jobs"
+	return set().union(*(paid_there(api('api', '--allow-escape-sequences', f'{at}/{j}/logs')) for j in jobs))
 
 
 def os_exists(path):
@@ -1260,8 +1298,60 @@ def self_test_1501():
 	assert 'last owed by Stage 591' in missed('rates', 'at 100x: work_most 1.27', {'paid': {'why': 'Stage 591'}})
 
 
+def self_test_1539():
+	"""(Stage 1539) A records run leaves a debt as it was accepted, a machine that counts fewer; pace-work pays
+	only what the judging machine counted as paid."""
+	import contextlib
+	import io
+	rules = {'steps_over': 0.10, 'cpu_share': 0.5, 'work_over': 0.25, 'owed_over': 0.05}
+	at = lambda most: {'all_steps': 100, 'most_steps': 10, 'samples': 9, 'worst': 30.0, 'work_all': 1000, 'work_most': most}
+	debt = {'why': 'since Stage 1364; Speed owes the fix', 'work_all': 1000, 'work_most': 325, 'x100': {'work_all': 1000, 'work_most': 160}}
+	old = {**at(131), 'x100': at(115), 'owed': debt}
+	mac = lambda: {**at(305), 'x100': at(122)}  # (sulfate's figures: 10x still over, 100x under its margin on this machine)
+	row = mac()
+	assert lowered_row(row, old, rules, pays=False) == [] and row['owed'] == debt and 'paid' not in row and row['work_most'] == 131, row
+	row = {**at(120), 'x100': at(110)}  # (not dear here at all)
+	assert lowered_row(row, old, rules, pays=False) == [] and row['owed'] == debt and row['work_most'] == 120, row
+	row = mac()
+	assert lowered_row(row, old, rules) == [] and row['owed'] == {'why': debt['why'], 'work_all': 1000, 'work_most': 305}, ('the paying stage lowers it', row)
+	row = {**at(345), 'x100': at(122)}
+	assert lowered_row(row, old, rules, pays=False), 'over what is owed by more than its margin: refused as ever'
+	global PACE
+	saved = PACE
+	with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+		try:  # (the ways in: a train's --update keeps it, pace-work pays it)
+			PACE = os.path.join(d, 'pace.json')
+			json.dump({'rules': rules, 'experiments': {'e': old}}, open(PACE, 'w'))
+			survey = os.path.join(d, 's.json')
+			json.dump([{**mac(), 'id': 'e', 'ended': 'complete'}], open(survey, 'w'))
+			code = record([survey], update=True)
+			kept = json.load(open(PACE))['experiments']['e']
+			cheap = lambda t, ids, j: {'e': {**at(120), 'x100': at(110), 'ended': 'complete'}}
+			said = write_work('t', ['e'], runs=cheap), json.load(open(PACE))['experiments']['e']
+			paid = write_work('t', ['e'], runs=cheap, paid={'e'}), json.load(open(PACE))['experiments']['e']
+		finally:
+			PACE = saved
+	assert (code, kept['owed']) == (0, debt), (code, kept)
+	assert said[0] == 0 and said[1]['owed'] == debt, ('the paying stage, on this machine alone', said)
+	assert paid[0] == 0 and 'owed' not in paid[1], paid
+	log = ('T   a: no longer dearer than its record: make pace-work\nT   alum:2: no longer dearer than its record: x\nT   c: no longer dearer '
+		'than its record: x\nT check_pace: arm {"counted": ["a", "c", "d"], "near": ["c"], "mains": []}\n')
+	assert paid_there(log) == {'a', 'alum:2'} and paid_there('') == set(), paid_there(log)
+	head = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
+	if head:  # (a run of this tree's commit read; one of another's refused)
+		run = lambda sha: lambda *q: json.dumps({'headSha': sha, 'jobs': [{'databaseId': 1, 'name': 'gate (commit) / pace', 'status': 'completed'}]}) if q[0] == 'run' else log
+		os.environ.setdefault('GITHUB_REPOSITORY', 'o/r')
+		assert paid_on('7', run(head)) == {'a', 'alum:2'}
+		try:
+			paid_on('7', run('0' * 40))
+			raise AssertionError('a run of a commit this tree does not hold was read')
+		except ValueError as e:
+			assert 'does not hold' in str(e), e
+
+
 def self_test():
 	self_test_1501()
+	self_test_1539()
 	self_test_1323()
 	self_test_1159()
 	self_test_1176()
@@ -1784,11 +1874,17 @@ if __name__ == '__main__':
 			f.write(json.dumps({'arm': a[3], 'mac': a[4], 'ratios': ratios_of(*sides)}, indent=1, sort_keys=True) + '\n')
 		sys.exit(0)
 	if len(a) >= 2 and a[0] == '--work':
-		a, why, owed = said_flags(a)  # (Stage 1459: --owed after --why went into the why)
+		a, why, owed, run = said_flags(a, ('--why', '--owed', '--paid-on'))  # (Stage 1459: --owed after --why went into the why)
+		try:
+			paid = paid_on(run) if run else ()  # (Stage 1539)
+		except (OSError, ValueError) as e:
+			sys.exit(f'check_pace: !! PAID={run}: {e}: nothing written')
+		if run:
+			print(f"check_pace: run {run} counted as paid: {', '.join(sorted(paid)) or 'none'}")
 		if '--whole' in a:
 			a.remove('--whole')
 			sys.exit(whole_again(a[1], a[2:], why, owed, int(os.environ.get('SLOTS_HELD') or 6)))
-		sys.exit(write_work(a[1], a[2:], why, int(os.environ.get('SLOTS_HELD') or 6), owed=owed))
+		sys.exit(write_work(a[1], a[2:], why, int(os.environ.get('SLOTS_HELD') or 6), owed=owed, paid=paid))
 	if len(a) >= 2 and a[0] == '--record-parts':
 		sys.exit(record_parts(a[1:]))
 	given = None
