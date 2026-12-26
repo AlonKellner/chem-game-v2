@@ -2,9 +2,11 @@
 
 ## Unreleased (2026-12-26, Stage 1550; the safety gear, and the person's four bars)
 
-- `docs/TDD_1550_THE_GEAR.md`. GAME_SPEC §13.24. Four pieces a bench may put out (`bench.gear`) and the person may
-  wear from anywhere on it: goggles, a lab coat, gloves, a gas mask, by `{"do": "wear", "gear": ...}` and
-  `take_off`; nothing may be worn that the bench does not put out.
+- `docs/TDD_1550_THE_GEAR.md`. GAME_SPEC §13.24. Four pieces a bench may put out (`bench.gear`): goggles, a lab
+  coat, gloves, a gas mask, worn and taken off by `{"do": "wear", "gear": ...}` and `take_off` from anywhere on the
+  bench; nothing may be worn that the bench does not put out. BY COMMAND ONLY -- this stage adds no screen code and
+  no screen code knows `wear`, so a person at the game cannot yet put anything on. The control to click is Screen's
+  Stage 1570, and until it lands the gear is reachable from a script and a test and nowhere else.
 - Four bars for the person, read as `eyes`, `body`, `hands` and `lungs` and naming no item, each 1 whole and 0
   gone. All four take the lungs' own law (Stage 1220) rather than a second law resembling it, so a healed bar
   reads exactly 1 and harm stops the moment its cause does.

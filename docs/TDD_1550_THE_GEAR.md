@@ -4,6 +4,15 @@ GAME_SPEC §13.24 ("Safety"). Asked for by the user (2026-12-26, q1586, through 
 safely": goggles, a lab coat, gloves and a gas mask, with a bar for the eyes, the body and the hands beside the lungs'
 (Stage 1220), and one healing rule for all four.
 
+
+## Nobody can put anything on from the screen yet
+
+This stage adds no screen code: no `ui` file is in its diff, and no screen code knows `wear` or `take_off`. The four
+pieces are reachable by command -- a script, a test, the headless tool -- and nowhere else, so a person at the game
+cannot put the goggles on. The control to click is Screen's Stage 1570, which reads `bench.gear` for what to show,
+`LabView::worn` for what is on, and greys a piece the bench did not put out rather than letting it be clicked and
+refused. Puzzle 2a cannot be played by a person until 1570 lands; it can be played by a script today.
+
 ## What it delivers, and what it deliberately does not
 
 | piece | its bar | has a cause? |
