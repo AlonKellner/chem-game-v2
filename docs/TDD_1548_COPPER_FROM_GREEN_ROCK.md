@@ -41,3 +41,10 @@ three ways of playing complete; about 31 lab minutes; 150 s at the screen at a p
 ## 5. After it
 
 T-METAL stage 2: an impure copper bar refined by electricity.
+
+## The flask cools before it is handled
+
+As first written the burner went off and the hot flask was poured at once. The steps after it were the lesson's slowest:
+the least 5.5x at 100x's cap, held by a boiling-hot flask's hydrogen ions. It is also bad practice: hot acid fumes and
+burns. So "Burner off" now waits until the flask is under 30 C (the clock may be sped up), and the lesson's least is
+19.6x, at the first filtering.
