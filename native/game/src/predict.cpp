@@ -544,7 +544,12 @@ std::vector<Process> processes_of(const Lab &lab, std::span<const std::string> i
 		// (Stage 1544) a hydrogen ion (or a hydroxide) past what was there may be what an acid held back: where those that give it up fell
 		// by as much as is missing, they were there for it (acetic acid's, a two-step acid's), and the acid is what runs short
 		for (auto &[form, pool] : pools) {
-			if (table.species(SpeciesId{ form }).phase != Phase::Aqueous || !hub_id(table, form) || pool.took <= pool.start * (1.0 + SEEN_SHARE)) {
+			if (table.species(SpeciesId{ form }).phase != Phase::Aqueous || !hub_id(table, form)) {
+				continue;
+			}
+			// (Stage 890: taken or free still, more than were free at the start: an acid gives more up as it is diluted too)
+			const double came = pool.took + at(end, std::string(table.species(SpeciesId{ form }).id)) - pool.start;
+			if (came <= pool.start * SEEN_SHARE) {
 				continue;
 			}
 			double gave = 0.0, had = 0.0, most = pool.most;
@@ -565,7 +570,7 @@ std::vector<Process> processes_of(const Lab &lab, std::span<const std::string> i
 					}
 				}
 			}
-			if (gave >= (pool.took - pool.start) * (1.0 - SEEN_SHARE)) {
+			if (had > 0.0 && gave >= came * (1.0 - SEEN_SHARE)) {
 				pool.start += had;
 				pool.id = id;
 			}

@@ -236,4 +236,6 @@ Two faults of this stage, found by reading and mended, each with a test:
   their steps by different tables (D2). They are made again. main's narrower tables had the same fault (Stage 256).
 - **The calculator's scarcer reactant.** This stage's rule tells how far by what the vessels held at the start; the hydrogen
   ions an acid holds back were not counted as held, so magnesium with acetic acid was not told by the acid. The rule for
-  it is Stage 1544's, applied here to what this stage gathers of each substance's forms.
+  it is Stage 1544's, applied here to what this stage gathers of each substance's forms. One thing is
+  wider: an acid counts as having held more where the ions taken and those still free are more than were free at the start
+  (1544 asked it of the taken alone), so little zinc in tartaric acid is told by the acid too, not by its free ions.
