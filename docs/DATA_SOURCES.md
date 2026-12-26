@@ -1858,7 +1858,7 @@ measured; water's part its molar volume, 18.069 cm³). Gate: `measured: each com
   - **Known wrong, the two ratios** (declared by the user's answer to the Inbox's question 1546, 2026-12-25: a WARN at the
     limits as written; id `zincate_activity_with_temperature`; owner Critic; until C-16's stage): the heat alone meets
     both by hand (exp(−6950/R (1/273.15 − 1/298.15)) = 0.774 against 0.790, 2.1 %; exp(6950/R (1/298.15 − 1/308.15)) =
-    1.095 against 1.076, 1.8 %). The model misses both (about 0.71 and 1.157: 10 % and 7.5 %; (filled after the run)):
+    1.095 against 1.076, 1.8 %). The model misses both (0.696 and 1.155: 11.9 % and 7.4 %):
     the activity of a 2− ion in 1.2 to 1.4 M soda changes with temperature (the Debye–Hückel slope's own change,
     A_φ 0.3764, 0.3915, 0.3949 at 0, 25, 35 °C, on z² = 4 against two hydroxides' 2; and sodium hydroxide's own
     dβ/dT), and nothing is measured for zincate with sodium to set against it.

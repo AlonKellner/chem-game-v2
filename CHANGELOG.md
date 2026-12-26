@@ -18,7 +18,7 @@
   - **Declared, a known wrong**: Dietrich and Johnston's two ratios on zinc hydroxide in caustic soda, as
     K′ = R / (1 − 2R)² between two temperatures at one strength of base (limits 8.9 % from 0 to 25 °C and 3.4 % from
     25 to 35 °C, set before the first run and not moved). The heat alone meets both by hand (2.1 % and 1.8 %). The
-    model misses both (about 10 % and 7.5 %): a 2− ion's activity in 1.2 to 1.4 M soda changes with temperature. A
+    model misses both (0.696 and 1.155: 11.9 % and 7.4 %): a 2− ion's activity in 1.2 to 1.4 M soda changes with temperature. A
     WARN (`zincate_activity_with_temperature`; owner Critic; until C-16's stage), by the user's answer to the
     Inbox's question 1546 (2026-12-25: nothing loosened).
   - **Not mended here**: at 25 °C the model still dissolves 3 to 5 times the measured zinc (finding C-16: the level

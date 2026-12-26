@@ -113,7 +113,7 @@ more as it warms, by Dietrich and Johnston's rows on the solid itself`.
 | measured (Dietrich and Johnston 1927) | 0.7904 | 1.0755 |
 | the limit | 8.9 % | 3.4 % |
 | the heat alone, by hand | 0.774 (2.1 %) | 1.095 (1.8 %) |
-| the model | about 0.71 (10 %): (filled after the run) | about 1.157 (7.5 %): (filled after the run) |
+| the model (this stage's run) | 0.696 (11.9 %) | 1.155 (7.4 %) |
 
 - **The heat alone meets both, by hand**: exp(−6950/R (1/273.15 − 1/298.15)) = 0.774 against 0.790, 2.1 %;
   exp(6950/R (1/298.15 − 1/308.15)) = 1.095 against 1.076, 1.8 %.
