@@ -47,8 +47,11 @@ _setup_git := $(shell tools/setup_git.sh 1>&2)
 # beyond their resolution, until the user has looked (tools/approvals.py); (Stage 599) this worktree's sign-off
 # request's verdict, from the inbox (tools/inbox.py). (Stage 601) Each line said once a worktree, again after an hour
 # (SAID_S) or when it changes, not at every make (tools/said.py; BANNERS=all: every make)
+# (Stage 1554) none before make claim: its first "Stage N" was the news's, and was taken for the number claimed
+ifneq ($(MAKECMDGOALS),claim)
 _banners := $(shell { python3 -I tools/verify_main.py banner; python3 -I tools/train.py banner; \
 	python3 -I tools/approvals.py banner; python3 -I tools/inbox.py banner; } 2>&1 >/dev/null | python3 -I tools/said.py 1>&2)
+endif
 
 BUILD_CORE := native/build-core
 BUILD_EXT := native/build
@@ -240,9 +243,11 @@ endif
 #   make remote-wait [RUN=ref|sha]             # a run's outcome (the newest of this worktree's)
 remote_os = $(if $(OS),--os $(OS),) $(if $(SHARDS),--shards $(SHARDS),) $(if $(filter 0,$(WAIT)),--no-wait,)
 # (Stage 417) with no filter, the branch's own commit gate waited for; THOROUGH=1: every entry at every sample, no cache
+# (Stage 1481) the filters as written: make read RE='^a$|^b$' as '^a^b' ($| and $) are its variables), and the run judged
+# something else; each by its raw value (text, Stage 1383)
 remote-check:
 	@REMOTE_THOROUGH=$(THOROUGH) python3 -I tools/remote.py check $(remote_os) $(if $(filter 1,$(ASAN)),--asan,) $(if $(filter-out all,$(AREA)),--area $(AREA),) \
-		$(if $(RE),--regex '$(RE)',) $(if $(TC),--tc '$(TC)',) $(if $(LTC),--ltc '$(LTC)',) $(if $(LSF),--lsf '$(LSF)',) \
+		$(if $(RE),--regex $(call text,RE),) $(if $(TC),--tc $(call text,TC),) $(if $(LTC),--ltc $(call text,LTC),) $(if $(LSF),--lsf $(call text,LSF),) \
 		$(if $(SPARSE),--sparse $(SPARSE),)
 # (Stage 601) CMD as written, one word for the runner's shell: $OUT and a redirect are the runner's, not make's or this shell's
 remote:
@@ -420,7 +425,7 @@ cov-build:
 # on GitHub's runners (impact.yml) and fetched (tools/impact.py fetch, make quick): here only when asked
 impact-map: cov-build
 	$(SLOT) --slots $(CTEST_JOBS) --kind test --name impact-map --hint "gh workflow run impact.yml, then tools/impact.py fetch --force" -- \
-		nice -n 15 tools/qos.sh utility python3 -I tools/impact.py map $(BUILD_COV) --jobs $(CTEST_JOBS) $(if $(IMPACT_RE),--regex '$(IMPACT_RE)',) $(if $(filter 1,$(IMPACT_STALE)),--stale,)
+		nice -n 15 tools/qos.sh utility python3 -I tools/impact.py map $(BUILD_COV) --jobs $(CTEST_JOBS) $(if $(IMPACT_RE),--regex $(call text,IMPACT_RE),) $(if $(filter 1,$(IMPACT_STALE)),--stale,)
 
 # (Stage 118) landing a stage (tools/land.py, docs/WORKFLOW.md, "Landing"): what merging main would leave; main merged
 # into a scratch copy and its fast tier run (in the background, while the user tests); at the sign-off, main
@@ -456,6 +461,11 @@ alarms:
 # (Stage 849) every open error (red, stuck or wasting), its owner, its age and what to do next (tools/errors.py);
 # WAIT=1: until one asks for something (in the background; MOST= seconds)
 .PHONY: errors
+# (Stage 1450) what this branch changes in data/ against its merge base with main, and whether its sources.json entries
+# say so (tools/check_source_changes.py; held in the commit gate's verdict job: BASE=rev to compare with another)
+source-changes:
+	@python3 -I tools/check_source_changes.py $(if $(BASE),--base $(BASE),)
+.PHONY: source-changes
 errors:
 	@python3 -I tools/errors.py $(if $(filter 1,$(WAIT)),wait $(if $(MOST),--most $(MOST),),list)
 # (Stage 448) what one session tells the others without a message (tools/peers.py): a stage number claimed (the next
@@ -472,7 +482,7 @@ news:
 # (Stage 641: GPU_MINUTES=m its expected length; past it, each of those runs gives the GPU first to whoever waits)
 gpu-study:
 	@test -n "$(RUN)" || (echo "make gpu-study RUN='COMMAND' [NAME=...] [GPU_MINUTES=m] [MOST=s] [QUIET=s]"; exit 2)
-	python3 -I tools/slots.py gpu --class long --name "$(or $(NAME),study) ($(notdir $(CURDIR)))" $(if $(GPU_MINUTES),--minutes $(GPU_MINUTES)) --most $(or $(MOST),7200) --quiet $(or $(QUIET),90) -- sh -c '$(RUN)'
+	python3 -I tools/slots.py gpu --class long --name "$(or $(NAME),study) ($(notdir $(CURDIR)))" $(if $(GPU_MINUTES),--minutes $(GPU_MINUTES)) --most $(or $(MOST),7200) --quiet $(or $(QUIET),90) -- sh -c $(call text,RUN)
 # (Stage 361) the dev cycle's KPI: hours wasted per landed stage over the last HOURS (72), by part, recorded
 # (make kpi-trend: its history); docs/TDD_361_DEV_KPI.md
 .PHONY: kpi kpi-trend
@@ -496,7 +506,7 @@ land-priority:
 # the train put out (a conflict, a failure): withdrawn, its alarm ended
 land-out:
 	@test -n "$(B)" -a -n "$(WHY)" || { echo "land-out: B=stage-N WHY='...' (WHO= your session)"; exit 2; }
-	@python3 -I tools/train.py out $(B) "$(or $(WHO),$(USER))" "$(WHY)"
+	@python3 -I tools/train.py out $(B) "$(or $(WHO),$(USER))" $(call text,WHY)
 # (Stage 192) CI in shadow: each pre-land's local verdict beside CI's on the same merge, and main's (tools/ci.py)
 ci-compare:
 	@python3 -I tools/ci.py compare
@@ -858,6 +868,11 @@ inbox-decide:
 	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY) $(if $(PROVISIONAL),--provisional $(call text,PROVISIONAL))
 inbox-filtered:
 	@python3 -I tools/inbox.py filtered
+# (Stage 1521) nothing signed by rule for MINUTES= (180 at most), WHY='...': each tooling ask waits for the inbox's hand;
+# OFF=1 ends it; with neither, whether one holds
+.PHONY: sign-pause
+sign-pause:
+	@python3 -I tools/auto_sign.py $(if $(OFF),resume,$(if $(MINUTES),pause '$(MINUTES)' $(call text,WHY),paused))
 inbox-user:
 	@python3 -I tools/inbox.py user $(ID) $(VERDICT) --note $(call text,NOTE)
 inbox-verdicts:
@@ -912,7 +927,7 @@ pace-hold: chem-tool
 		--hint "make pace-hold ONLY='hydrate fizz': some alone" -- python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
 pace-work: chem-tool
 	@$(SLOT) --slots $(JOBS) --kind test --name "pace-work$(ONLY_KEY)" --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
-		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(filter 1,$(WHOLE)),--whole) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))
+		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(filter 1,$(WHOLE)),--whole) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED)) $(if $(PAID),--paid-on $(PAID))
 times-check: core
 	@$(SLOT) --slots 1 --kind test --name times-check --hint "make remote CMD='make times-check' OS=linux" -- \
 		$(BUILD_CORE)/chem_tool verify --times-check data/times.json > $(BUILD_CORE)/times_check.txt 2>&1; c=$$?; \

@@ -156,7 +156,7 @@ TEST_CASE("flocs: a thick cloud's floor, its flocs drawn, is shown at the phase 
 	// between); zoomed to the view's most, 16x, about its middle 59 px over its foot, the floor 4 x 51 px under that
 	float zx = 0.0f, zy = 0.0f;
 	REQUIRE(ui->locate("item:beaker@0.5,1.0", zx, zy)); // (its foot's middle)
-	zy -= 59.0f;
+	zy -= 20.0f; // (Stage 779: about a point nearer its foot, the beaker low on the screen in the first view: its floor kept on it)
 	ui->zoom(zx, zy, 16.0f);
 	wait(ui->lab(), 60.0); // (Stage 485: its fronts over the beaker's own section, it clears by some 85 s; a minute, its flocs drawn)
 	ui->frame(1.0 / 60.0);
@@ -165,7 +165,15 @@ TEST_CASE("flocs: a thick cloud's floor, its flocs drawn, is shown at the phase 
 	REQUIRE(body >= 0);
 	namespace L = lab::optics_layout;
 	REQUIRE(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::FLOCS_DRAWN) * 4] > 0.0f); // (its flocs drawn)
-	const int x0 = static_cast<int>(zx) - 127, y0 = static_cast<int>(zy) + 4 * 51 - 8, w = 40, h = 30; // (its liquid's floor some 8 px under y0, its glass's under it)
+	// (Stage 779) where its foot is now, from its body's box: the zoom about a point near the view's edge is held inside the room
+	const float *box = &scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::RECT) * 4];
+	const float fx = box[0] + box[2] / 2.0f, fy = box[1] + box[3];
+	const int x0 = static_cast<int>(fx) - 127, y0 = static_cast<int>(fy) - 4 * 59 + 4 * 51 - 8, w = 40, h = 30;
+	MESSAGE("zoomed about " << zx << ", " << zy << "; its foot at " << fx << ", " << fy);
+	REQUIRE(x0 >= 0);
+	REQUIRE(y0 >= 0);
+	REQUIRE(x0 + w <= 1920);
+	REQUIRE(y0 + h <= 1080); // (its liquid's floor some 8 px under y0, its glass's under it)
 	lab::OpticsFrames single(x0, y0, w, h, 16.0, 1, true), exact(x0, y0, w, h, 16.0, 1, false);
 	for (int k = 0; k < 24; ++k) {
 		scene.phase = static_cast<float>(5.0 + k / 60.0);

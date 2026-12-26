@@ -81,7 +81,7 @@ const std::vector<Mystery> &mysteries() {
 		{ "heavier_for_size", { "lump_1", "lump_2", "lump_3", "lump_4", "lump_5" }, { "aluminium", "iron", "lead", "al(s)", "fe(s)", "pb(s)" } },
 		{ "acid_or_water", { "c1", "c2", "c3", "c4", "c5", "c6" }, acid_base },
 		{ "acid_water_base", { "c1", "c2", "c3", "c4", "c5", "c6" }, acid_base },
-		{ "four_clear_cups", { "cup_a", "cup_b", "cup_c", "cup_d" }, { "hydrochloric", "chloride", "hcl", "sodium", "hydroxide", "naoh", "acid", "caustic", "salt" } },
+		{ "four_clear_cups", { "cup_a", "cup_b", "cup_c", "cup_d", "cup_e" }, { "hydrochloric", "chloride", "hcl", "sodium", "hydroxide", "naoh", "acid", "caustic", "salt", "potassium", "nitrate", "kno3", "nitre", "saltpeter" } },
 		{ "two_dyes", { "c1", "c2", "c3", "c4", "c5", "c6" }, acid_base },
 		{ "one_dye_a_little_base", { "cup_1", "cup_2", "cup_3", "cup_4" }, acid_base },
 		{ "sharp_or_deep", { "cup_a", "cup_b" }, { "hydrochloric", "chloride", "hcl", "acetic", "acetate", "vinegar", "strong", "weak" } },
@@ -90,6 +90,15 @@ const std::vector<Mystery> &mysteries() {
 }
 
 } // namespace
+
+TEST_CASE("puzzle mysteries: the guesses taken out leave an answer word outside them standing, so a real leak still fails (Stage 1439, q1478)") {
+	const std::set<std::string> guesses = { "salt water" };
+	const std::string leak = without_guesses("cup_2: \"salt water\" (a guess); sodium chloride 0.10 g", guesses);
+	CHECK(lower(leak).find("salt water") == std::string::npos); // the question, taken out
+	CHECK(lower(leak).find("sodium") != std::string::npos); // the answer beside it, left
+	CHECK(lower(leak).find("chloride") != std::string::npos);
+	CHECK(without_guesses("salt water; salt", guesses).find("salt") != std::string::npos); // a word of the guess, alone, stays
+}
 
 TEST_CASE("puzzle mysteries: a which-is-which puzzle's cup or lump, chosen, tells nothing of what it holds, nor do its actions (Stage 1362)") {
 	for (const Mystery &m : mysteries()) {
@@ -105,6 +114,8 @@ TEST_CASE("puzzle mysteries: a which-is-which puzzle's cup or lump, chosen, tell
 				}
 			}
 		}
+		// (Stage 1439, q1478) one guess a bench: a guess a cup would erase another cup's answer word from its own lines
+		CHECK_MESSAGE(guesses.size() <= 1, m.puzzle << " writes " << guesses.size() << " different guesses: give each cup the same question");
 		for (const std::string &item : m.items) {
 			CAPTURE(item);
 			choose(*ui, "item:" + item);

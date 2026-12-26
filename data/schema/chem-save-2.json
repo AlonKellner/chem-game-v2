@@ -586,6 +586,9 @@
         "seed": {
           "type": "integer"
         },
+        "products_hidden": {
+          "type": "boolean"
+        },
         "hands": {
           "type": "integer"
         },
@@ -1304,6 +1307,12 @@
             "$ref": "#/$defs/solid_in_a_deposit"
           }
         },
+        "tare_under": {
+          "type": "integer"
+        },
+        "tare_ml": {
+          "type": "string"
+        },
         "balance": {
           "$ref": "#/$defs/item_s_balance"
         },
@@ -1372,6 +1381,9 @@
           "type": "string"
         },
         "fill_into": {
+          "type": "integer"
+        },
+        "held_under": {
           "type": "integer"
         },
         "label": {

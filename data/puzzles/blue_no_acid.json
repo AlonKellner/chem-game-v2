@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 73 (Stage 1320; PUZZLE_WALKTHROUGHS.md, iteration 3): blue water with no acid in it. 60 g of water with 10 mmol of sulfuric acid; 2 g of black copper oxide (25 mmol, far too much); caustic soda; a burner; a funnel with paper over a flask: what stops by itself uses up the acid (R12 a8: just enough, 0.8 g, leaves pH 2.1; too much leaves 1.21 g over, pH 3.7, 9.95 of 10 mmol of copper in the water).",
+	"note": "Puzzle 73 (Stage 1320; Stage 1536, PUZZLE_WALKTHROUGHS.md iteration 4, \"More than it can eat\", round 3's three measured goals): 60 g of water with 10 mmol of sulfuric acid (20 mmol of acid); 2 g of black copper oxide (25 mmol, far too much); caustic soda; a burner; a funnel with paper over a flask: what stops by itself uses up the acid (R12 a8: just enough, 0.8 g, leaves pH 2.1; too much leaves 1.21 g over, pH 3.7, 9.95 of 10 mmol of copper in the water). Three goals on the flask: at least 9.5 mmol of copper dissolved, pH 3.5 or above, no solid and nothing added (no sodium: the caustic soda's careful way brings in a new salt).",
 	"grid": [
 		56,
 		30
@@ -109,8 +109,8 @@
 	],
 	"goals": [
 		{
-			"id": "blue",
-			"name": "deep blue water, no acid left",
+			"id": "copper",
+			"name": "at least 9.5 mmol of copper dissolved",
 			"slot": 1,
 			"item": "flask",
 			"terms": [
@@ -120,22 +120,52 @@
 						"measure": "mol"
 					},
 					"compare": "at_least",
-					"value": 0.009
-				},
+					"value": 0.0095
+				}
+			]
+		},
+		{
+			"id": "no_acid",
+			"name": "pH 3.5 or above",
+			"slot": 2,
+			"item": "flask",
+			"terms": [
 				{
 					"quantity": {
 						"what": "ph"
 					},
 					"compare": "at_least",
-					"value": 3.3
+					"value": 3.5
+				}
+			]
+		},
+		{
+			"id": "clear",
+			"name": "no solid in it, and nothing added",
+			"slot": 3,
+			"item": "flask",
+			"terms": [
+				{
+					"quantity": {
+						"what": "liquid_ml"
+					},
+					"compare": "at_least",
+					"value": 30
 				},
 				{
 					"quantity": {
-						"what": "copper_oxide",
-						"measure": "g"
+						"what": "solid_ml"
 					},
 					"compare": "at_most",
-					"value": 0.005
+					"value": 0.001
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
 				}
 			]
 		}
