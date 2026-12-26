@@ -152,11 +152,49 @@ TEST_CASE("badges cover: at the copper-ammonia lesson's step 5 every item on the
 TEST_CASE("badges cover: at the copper-ammonia lesson's step 5 the keyboard's Enter on the water's square takes the water up, the beaker's badge over it taking none of the press (Stage 1525)") {
 	pupil::Pupil p("data/benches/ammine.json", "data/tutorials/ammine.json");
 	to_water_step(p);
-	// Tab round the stops until the focus stands for the water (a square of the bench whose item it is), as a keyboard player does
-	for (int k = 0; k < 600 && p.ui->focus_means() != "item:water"; ++k) {
+	// the water's square: the bench's square whose focus stands for it (§13.18: the bench a grid, one stop for Tab, its squares
+	// by the arrows), the one nearest the bottle's middle
+	std::string target;
+	{
+		const std::vector<lab::a11y::Element> tree = p.ui->elements();
+		const lab::a11y::Element *w = element(tree, "item:water");
+		REQUIRE(w != nullptr);
+		float best = 1e30f;
+		for (const lab::a11y::Element &e : tree) {
+			if (!e.name.starts_with("square:")) {
+				continue;
+			}
+			p.ui->focus(e.name);
+			const float dx = e.x + e.w / 2 - (w->x + w->w / 2), dy = e.y + e.h / 2 - (w->y + w->h / 2);
+			if (p.ui->focus_means() == "item:water" && dx * dx + dy * dy < best) {
+				best = dx * dx + dy * dy;
+				target = e.name;
+			}
+		}
+		REQUIRE_MESSAGE(!target.empty(), "no square of the bench stands for the water");
+		p.ui->focus("");
+	}
+	// as a keyboard player: Tab to the bench (one stop), then the arrows square by square to the water's
+	for (int k = 0; k < 600 && !p.ui->focused().starts_with("square:"); ++k) {
 		p.ui->key(lab::Ui::KeyTab);
 		p.frames(1);
 	}
+	REQUIRE(p.ui->focused().starts_with("square:"));
+	const auto square = [](const std::string &name, int &c, int &r) {
+		const size_t comma = name.find(',');
+		c = std::stoi(name.substr(7, comma - 7));
+		r = std::stoi(name.substr(comma + 1));
+	};
+	int tc = 0, tr = 0;
+	square(target, tc, tr);
+	for (int k = 0; k < 400 && p.ui->focused() != target; ++k) {
+		int c = 0, r = 0;
+		square(p.ui->focused(), c, r);
+		p.ui->key(c < tc ? lab::Ui::KeyRight : c > tc ? lab::Ui::KeyLeft : r < tr ? lab::Ui::KeyDown : lab::Ui::KeyUp);
+		p.frames(1);
+		REQUIRE(p.ui->focused().starts_with("square:"));
+	}
+	REQUIRE(p.ui->focused() == target);
 	REQUIRE(p.ui->focus_means() == "item:water");
 	p.ui->key(lab::Ui::KeyEnter);
 	p.frames(2);
