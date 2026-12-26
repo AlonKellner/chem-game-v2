@@ -637,6 +637,9 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 	// it (a secant): 1 + it, the round's slope of that species steepened by it, never flattened (stiff); and what the
 	// round its slope was last read at left (its amount's, its activity's and its sums' logarithms)
 	std::vector<double> stiff(reacting, 1.0), was_lna(reacting, 0.0), was_lnm(reacting, 0.0), was_sums(reacting, 0.0), was_kelvin(reacting, 0.0);
+	// (Stage 1345) what its own move did to the liquid's ionic strength over those two readings (own), the slope read there
+	// before its credit (slope_read), and its amount at the last reading (was_m)
+	std::vector<double> own(reacting, 0.0), slope_read(reacting, 0.0), was_m(reacting, 0.0);
 	std::vector<char> seen(reacting, 0), old_slope(reacting, 0); // (old_slope: its slope this round is an older one)
 	std::vector<detail::Presence> presence(count, detail::Presence::Present);
 	std::vector<std::array<double, SUMS_MOST>> k(reacting), w(reacting);
@@ -831,6 +834,19 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 		// activity's change less the ideal part, over its amount's), steepens its slope: its step is the ideal one over
 		// 1 + it. A turn that flattens (a dilute ion's coefficient falling as the ionic strength grows) is left to the
 		// ideal slope, which overshoots nothing there
+		// (Stage 1345, GAME_SPEC §8) A species' own slope is its own move's: a trace's activity turns with the others' ionic
+		// strength while its own amount moves it by nothing (its true own slope is its amount times the excess's second
+		// derivative, nought with it), and a secant gave it all of that turn (separate's dried dish: a hydrogen ion of 6e-19
+		// mol read 6e5, the rounds after crawled to their last). So the slope read is credited by what its own move did to
+		// the ionic strength over the same two readings, an ion's z^2 |change| over the sum of z^2 n, the solvent's the
+		// change of its logarithm, a neutral solute's or a gas's none, over the largest such move in the cell: the main
+		// ions of a film move together and keep 1393's damping together; a trace keeps next to none. (An approximation of
+		// the diagonal: Stage 1589's second derivatives of the excess give it exactly, and T-CORE-6 can take it from them)
+		double ions_z2 = 0.0, own_most = 0.0;
+		for (size_t r = 0; r < reacting; ++r) {
+			ions_z2 += !solid[r] && active[r] && def[r]->phase == Phase::Aqueous && m[r] > 0.0 ? double(def[r]->charge) * def[r]->charge * m[r] : 0.0;
+			slope_read[r] = -1.0; // (none read this round)
+		}
 		for (size_t r = 0; r < reacting; ++r) {
 			// (a liquid's species among strata that do not mix is shared by them, each its share: its activity is one
 			// stratum's and its amount all of theirs, so the one over the other is no coefficient's slope; Stage 532)
@@ -859,15 +875,26 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 				stiff[r] = 1.0; // (the activity's change since was the temperature's too: no slope of the amount's own is read from it)
 			} else if (std::fabs(lnm - was_lnm[r]) > least) {
 				const double moved_n = lnm - was_lnm[r], ideal = moved_n - (of_sums - was_sums[r]);
-				stiff[r] = 1.0 + std::max(0.0, ((lna - was_lna[r]) - ideal) / moved_n);
+				slope_read[r] = std::max(0.0, ((lna - was_lna[r]) - ideal) / moved_n);
+				const double z2 = double(def[r]->charge) * def[r]->charge;
+				own[r] = def[r]->phase == Phase::Liquid ? std::fabs(moved_n)
+					: def[r]->phase == Phase::Aqueous && z2 > 0.0 && ions_z2 > 0.0 ? z2 * std::fabs(m[r] - was_m[r]) / ions_z2
+																	 : 0.0;
+				own_most = std::max(own_most, own[r]);
 			} else {
 				old_slope[r] = 1;
 				continue; // (its last slope kept, and the point it is read from)
 			}
 			was_lnm[r] = lnm;
+			was_m[r] = m[r];
 			was_lna[r] = lna;
 			was_sums[r] = of_sums;
 			was_kelvin[r] = kelvin;
+		}
+		for (size_t r = 0; r < reacting; ++r) { // (Stage 1345) each slope read, credited by its own move's share (a kept one keeps its credited value)
+			if (slope_read[r] >= 0.0) {
+				stiff[r] = 1.0 + (own_most > 0.0 ? own[r] / own_most : 0.0) * slope_read[r];
+			}
 		}
 		const size_t n = c + kinds + solids + (bound ? 1 : 0) + 1, last = n - 1, edge = last - 1; // (edge: the bound's column, where it holds)
 		a.assign(n * n, 0.0);
