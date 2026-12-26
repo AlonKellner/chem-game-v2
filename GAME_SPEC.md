@@ -5394,6 +5394,14 @@ of every ray through its area, and its colour is their average (a box filter).
     batches' mean whatever its fixed estimate is.
 - **Layers of refraction** (Stage 21). What the player holds is a layer of its own, shown in
   front of what stands on the bench.
+  - **It goes to the hand's layer where it is clear** (Stage 1571, `SM1`; `docs/TDD_1571_CARRY_LAYER.md`; Screen,
+    as the group's lead, under the user's SM1, for smoothness alone). A lifted body moves to the hand's layer only on
+    the first frame its drawn box overlaps no body on the bench's layer given after it (what stands in front of it
+    there), its own complex (what stands on, in or with it) excepted; until then it stays on the bench's layer, in its
+    place among the rest, its eased depth as continuous as before (as near the eye as the hand's would draw it). Let go,
+    it returns to the bench's layer on the first frame of its way down with no such overlap, and in its place at the
+    latest. Carried and never clear, it stays on the bench's layer the whole carry. So a bottle taken from under a
+    probe's cable stays behind the cable until it is clear of it, never in front of it at once.
   - **Every layer is a full optical body**, the held one as much as one that stands: its glass
     and liquid bend and disperse, its surfaces turn light away by Fresnel, its contents absorb
     along the bent chord, its haze scatters, its solids reflect, its hot solids glow, its narrow
@@ -7734,7 +7742,7 @@ input to them, and a session script is a list of them.
   (Stage 557, the user) Taken up, it rises first on the bench's layer, in its place, by as far as the hand has moved, until
   it is clear of where it stood: a glass vessel by half its width, a thing standing in a vessel until its foot is over
   that one's mouth (others as soon as the pointer moves it at all). Then it is the hand's, and goes to the pointer over
-  0.15 s. A press that hardly moves lifts it a little and sets it down again on the bench's layer: nothing of the stand under it, or of the liquid it
+  0.15 s (Stage 1571: on the hand's layer from the first frame it is clear of what stood in front of it, §12.3). A press that hardly moves lifts it a little and sets it down again on the bench's layer: nothing of the stand under it, or of the liquid it
   stood in, is in its glass or behind it at once. (Stage 588, `SM1`) Clicked and not yet moved, it stands where it stood,
   on the bench's layer and in its place among the rest: a burner picked up to reach its valve, under a tripod, kept its
   flame behind the gauze, where its flame had come before the gauze at once. (Stage 671) A supply taken from the cabinet

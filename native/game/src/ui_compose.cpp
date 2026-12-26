@@ -1584,7 +1584,7 @@ auto Ui::Impl::landed(int index, const Rect &r) const -> Rect {
 // edge). It stands on an instrument, or on the bench, with nothing of it behind either: there the layer is told by nothing
 auto Ui::Impl::nearer_eye(int index, const Rect &r) const -> bool {
 	const ItemView &it = view.items[static_cast<size_t>(index)];
-	return hand_has(index) || (alongside.on && index == alongside.drag) || (it.place == "bench" && it.pours_into >= 0 && !it.inverted) || lands_in_hand(index, r);
+	return hand_layer_of(index, hand_has(index) || lands_in_hand(index, r)) || (alongside.on && index == alongside.drag) || (it.place == "bench" && it.pours_into >= 0 && !it.inverted); // (Stage 1571: as hand_layer has it)
 }
 
 auto Ui::Impl::lands_in_hand(int index, const Rect &r) const -> bool {
@@ -1668,6 +1668,113 @@ auto Ui::Impl::seen(int index) const -> Rect {
 auto Ui::Impl::behind_hand(int index) const -> float {
 	const auto at = index < supply_base ? nearness.find(id(index)) : nearness.end();
 	return at == nearness.end() ? 0.0f : static_cast<float>((1.0 - at->second.share(clock)) * OpticsRoom().gap_px);
+}
+
+// (Stage 1571) the item it goes with: itself, or the lowest of what it stands on, on or in that is in hand or on its way
+auto Ui::Impl::hand_layer_of(int index, bool raw) const -> bool {
+	for (int k = index, n = 0; k >= 0 && k < supply_base && n < 8; k = holder_of(k), ++n) {
+		if (const auto at = hand_layer.find(id(k)); at != hand_layer.end()) {
+			return at->second;
+		}
+	}
+	if (!raw || index >= supply_base) {
+		return raw;
+	}
+	// not yet decided: one taken from the bench is the bench's until hand_layer_follow says (a supply's copy, a thing
+	// from a panel, as the hand has it: Stage 671)
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const bool from_panel = v.place == "cabinet" || v.place == "outbox" || v.place == "trash" || v.place == "supplies" || v.place == "retired";
+	return from_panel || (!fresh_copy.empty() && v.id == fresh_copy);
+}
+
+auto Ui::Impl::bench_held_depth(int index) const -> float {
+	for (int k = index, n = 0; k >= 0 && k < supply_base && n < 8; k = holder_of(k), ++n) {
+		if (const auto at = hand_layer.find(id(k)); at != hand_layer.end()) {
+			return at->second || nearness.find(id(k)) == nearness.end() ? 0.0f : behind_hand(k) - static_cast<float>(OpticsRoom().gap_px);
+		}
+	}
+	return 0.0f;
+}
+
+auto Ui::Impl::hand_layer_follow(std::vector<OpticsBody> &bodies) -> void {
+	const float gap = static_cast<float>(OpticsRoom().gap_px);
+	const int n = std::min(supply_base, static_cast<int>(view.items.size()));
+	const auto root_of = [&](int i) {
+		int r = i;
+		for (int k = holder_of(i), m = 0; k >= 0 && k < n && m < 8; k = holder_of(k), ++m) {
+			r = k;
+		}
+		return r;
+	};
+	std::set<std::string> roots;
+	for (int i = 0; i < n; ++i) {
+		const bool raw = hand_has(i) || lands_in_hand(i, seen(i));
+		if (raw || hand_layer.count(id(i)) > 0) {
+			roots.insert(id(root_of(i)));
+		}
+	}
+	std::erase_if(hand_layer, [&](const auto &e) { return roots.count(e.first) == 0; }); // (at rest, or gone)
+	for (const std::string &root : roots) {
+		const int r = item_index(root);
+		if (r < 0 || r >= n) {
+			hand_layer.erase(root);
+			continue;
+		}
+		const bool held = hand_has(r), on_its_way = !held && lands_in_hand(r, seen(r));
+		const bool now = hand_layer_of(r, held || on_its_way);
+		if (!held && !on_its_way) { // (let go and in its place: the bench's, whatever stood over it)
+			hand_layer.erase(root);
+			continue;
+		}
+		hand_layer[root] = now;
+		if (now == held) {
+			continue; // (where the hand would have it: on the hand's while held, on the bench's on its way down)
+		}
+		// its bodies, and the bench's given after the first of them: what is in front of it there
+		std::vector<char> own(bodies.size(), 0);
+		size_t first = bodies.size();
+		for (const Added &a : added_bodies) {
+			if (a.item >= 0 && a.item < n && root_of(a.item) == r) {
+				for (size_t k = a.first; k < a.last && k < bodies.size(); ++k) {
+					own[k] = 1;
+				}
+				first = std::min(first, a.first);
+			}
+		}
+		// (a body's box on the screen: a bar's about its line, by its width; any other's its rectangle)
+		const auto box_of = [](const OpticsBody &b) {
+			if (b.shape == OpticsBody::Bar) {
+				const float half = 0.5f * b.size; // (within half its width of its line)
+				return std::array<float, 4>{ std::min(b.x0, b.x1) - half, std::min(b.y0, b.y1) - half, std::max(b.x0, b.x1) + half, std::max(b.y0, b.y1) + half };
+			}
+			return std::array<float, 4>{ b.x, b.y, b.x + b.w, b.y + b.h };
+		};
+		bool clear = first < bodies.size();
+		for (size_t k = first; clear && k < bodies.size(); ++k) {
+			if (own[k] == 0 || bodies[k].layer != (now ? 1 : 0)) {
+				continue;
+			}
+			const std::array<float, 4> b = box_of(bodies[k]);
+			for (size_t j = first; clear && j < bodies.size(); ++j) {
+				const OpticsBody &o = bodies[j];
+				if (own[j] != 0 || o.layer != 0 || (o.hidden & PANEL_BIT) != 0) {
+					continue;
+				}
+				const std::array<float, 4> c = box_of(o);
+				clear = !(c[2] > c[0] && c[3] > c[1] && b[0] < c[2] && c[0] < b[2] && b[1] < c[3] && c[1] < b[3]);
+			}
+		}
+		if (!clear) {
+			continue; // (it stays where it is, behind or before what it overlaps, until it is clear of it)
+		}
+		hand_layer[root] = held;
+		for (size_t k = 0; k < bodies.size(); ++k) { // (moved now, as near the eye as it was: its depth from the other plane)
+			if (own[k] != 0 && bodies[k].layer == (held ? 0 : 1)) {
+				bodies[k].layer = held ? 1 : 0;
+				bodies[k].depth += held ? gap : -gap;
+			}
+		}
+	}
 }
 
 auto Ui::Impl::hand_follow() -> void {
@@ -2113,7 +2220,15 @@ auto Ui::Impl::compose() -> void {
 	};
 	const KindBody::Thing thing_of = thing; // (Stage 183) what a kind's entry makes its body with
 	const KindBody::Bar bar_of = bar;
+	added_bodies.clear();
 	const auto add = [&](int i, const Rect &r, bool in_hand) {
+		const struct Mark { // (Stage 1571) the bodies it gave, for hand_layer_follow
+			std::vector<Added> &all;
+			const std::vector<OpticsBody> &bodies;
+			int item;
+			size_t first;
+			~Mark() { all.push_back(Added{ item, first, bodies.size() }); }
+		} mark{ added_bodies, bodies, i, bodies.size() };
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		// (Stage 134) what is drawn on it at its own scale: the bench's, and the share of its size it is drawn at (in
 		// the cabinet's box, as small as fits it; 1 on the bench)
@@ -2637,7 +2752,7 @@ auto Ui::Impl::compose() -> void {
 		return std::any_of(view.items.begin(), view.items.end(), [&](const ItemView &it) { return it.place == "on" && it.on == holder; });
 	};
 	const bool drag_stands = drag_place != nullptr && drag < supply_base && (*drag_place == "bench" || *drag_place == "on" || *drag_place == "under" || (*drag_place == "in" && !bears(drag)));
-	const bool drag_apart = drag >= 0 && (hand_has(drag) || !drag_stands);
+	const bool drag_apart = drag >= 0 && ((hand_has(drag) && hand_layer_of(drag, true)) || !drag_stands); // (Stage 1571: in its place while the bench's)
 	const auto stops_held = [&](int i) { return drag_apart && view.items[static_cast<size_t>(i)].kind == "stopper" && view.items[static_cast<size_t>(i)].place == "on" && view.items[static_cast<size_t>(i)].on == drag; };
 	// (Stage 644) a tube going down into a rotor or coming up out of it: its centrifuge's lid first, then the tube, and the
 	// rest of the centrifuge in its turn below, so the lid standing at the back is behind it and the housing's front before
@@ -2696,10 +2811,11 @@ auto Ui::Impl::compose() -> void {
 	// stands before it is given after (the one in hand too, apart from the rest, so behind the tubes it carries)
 	const auto add_apart = [&]() {
 		const size_t first = bodies.size();
-		add(drag, taken(drawn(drag)), hand_has(drag));
+		const bool hand_layer_now = hand_layer_of(drag, hand_has(drag)); // (Stage 1571)
+		add(drag, taken(drawn(drag)), hand_layer_now);
 		for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 			if (i != drag && !hidden(i) && stops_held(i)) {
-				add(i, landed(i, drawn(i)), hand_has(drag));
+				add(i, landed(i, drawn(i)), hand_layer_now);
 			}
 		}
 		for (size_t k = first; k < bodies.size(); ++k) {
@@ -2748,7 +2864,7 @@ auto Ui::Impl::compose() -> void {
 			const ItemView &it = view.items[static_cast<size_t>(i)];
 			const bool with_hand = hand_has(i); // (carried with the selection, or on what is carried: Stage 557)
 			const bool to_pour = alongside.on && i == alongside.drag; // (Stage 557: the pour panel's, in hand as it goes there)
-			Rect stands = to_pour && it.pours_into < 0 && alongside.over.w > 0.0f ? alongside.over : drawn(i);
+			Rect stands = to_pour && it.pours_into < 0 && alongside.over.w > 0.0f ? alongside.over : i == drag && with_hand ? taken(drawn(i)) : drawn(i); // (Stage 1571: the hand's, in its place)
 			stands.y += with_hand || to_pour || i >= supply_base ? 0.0f : rising(i);
 			const Rect at = landed(i, stands);
 			add(i, at, nearer_eye(i, at));
@@ -2756,7 +2872,7 @@ auto Ui::Impl::compose() -> void {
 				bodies[k].carried = true;
 			}
 			for (size_t k = first; k < bodies.size(); ++k) {
-				bodies[k].depth += bodies[k].layer == 1 ? behind_hand(i) : 0.0f;
+				bodies[k].depth += bodies[k].layer == 1 ? behind_hand(i) : bench_held_depth(i);
 			}
 			int goes = i; // (what it goes with: the lowest of what it stands on)
 			for (int on = i < supply_base ? holder_of(i) : -1, k = 0; on >= 0 && k < 8 && landings.find(id(goes)) == landings.end(); on = holder_of(on), ++k) {
@@ -3923,7 +4039,7 @@ auto Ui::Impl::compose() -> void {
 		if (int side = 1; turn_drawn(i, r, angle, pivot_x, pivot_y, side) && std::fabs(angle) > 1.0e-4f) {
 			continue;
 		}
-		const int layer = hand_has(i) || lands_in_hand(i, r) ? 1 : 0;
+		const int layer = hand_layer_of(i, hand_has(i) || lands_in_hand(i, r)) ? 1 : 0; // (Stage 1571: as its glass)
 		const struct Nearer { // (Stage 557) as far behind the hand's plane as its glass, wherever the loop leaves it
 			std::vector<OpticsBody> &all;
 			size_t first;
@@ -4595,6 +4711,9 @@ auto Ui::Impl::compose() -> void {
 	}
 	return room;
 	};
+	if (capture_only.empty()) {
+		hand_layer_follow(bodies); // (Stage 1571) what is in hand goes to the hand's layer, or back, where it is clear
+	}
 	// The probes read the room as it is laid out, whatever the view (Stage 42); the screen shows it at the view
 	OpticsRoom whole, screen;
 	if (zoomed()) {

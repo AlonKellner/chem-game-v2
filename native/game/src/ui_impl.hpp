@@ -2132,6 +2132,20 @@ struct Ui::Impl {
 	};
 	std::map<std::string, Nearness> nearness; // by the item: one in hand, or on its way from it
 	float behind_hand(int index) const; // how far behind the hand's layer's plane it is, pixels
+	// (Stage 1571, SM1) The layer an item in hand, or on its way from it, is drawn on, by the item it goes with (what it
+	// stands on, on, in: the lowest): true the hand's, false still the bench's. It goes to the hand's only on a frame its
+	// bodies overlap none of the bench's given after it (in front of it), and back to the bench's, let go, only on a frame
+	// they overlap none either: what stood in front of it stays in front until it is clear (`hand_layer_follow`). None:
+	// as the hand has it (`raw`), or, standing on the bench and not yet decided, the bench's
+	std::map<std::string, bool> hand_layer;
+	bool hand_layer_of(int index, bool raw) const;
+	float bench_held_depth(int index) const; // on the bench's layer while near the hand: as near the eye as the hand's would be
+	struct Added { // (Stage 1571) the bodies an item's add gave: [first, last) of the composed bodies
+		int item = -1;
+		size_t first = 0, last = 0;
+	};
+	std::vector<Added> added_bodies;
+	void hand_layer_follow(std::vector<OpticsBody> &bodies);
 	bool in_front(int index) const; // (Stage 557) on the hand's layer: in hand, or on its way from it
 	Rect seen(int index) const; // (Stage 557) where it is drawn now: `drawn`, risen with its tripod, and on its way from the hand
 	void lands(); // what is in hand is about to be let go
