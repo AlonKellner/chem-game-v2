@@ -3,6 +3,11 @@
 A vessel tipped empty read strain that nothing had put there. `copper_cycle`'s funnel read **59.840 %** of what cracks
 it; with this stage it reads **24.179 %**, and no flow, no temperature and no digest of any experiment moves.
 
+*(Both figures, and "no digest moves", were measured on this branch BEFORE main was merged into it -- 831 commits, among
+them other people's work on walls and strain. The mend is a reading and cannot move a flow, so the second clause should
+hold whatever main did; the two percentages are the ones to re-read on the gated tip, and if they have shifted it is
+main's doing and not this stage's. Said here rather than left for whoever notices the branch's date.)*
+
 ## The fault, in one step
 
 Three things happen to a vessel's wall in a step, in this order:
