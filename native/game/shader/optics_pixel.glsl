@@ -46,8 +46,6 @@ const int LAY_BASE = STOOD_BASE + 4 + MAX_BODIES / 2; // (Stage 553) each body's
 const int BENT_BASE = LAY_BASE + MAX_BODIES / 2; // (Stage 564) each body's shape's tag before a slight move of its index, its surroundings' signature, and that as the scene before had it
 const int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4); // (Stage 550) what each square says of itself: two numbers, two squares a vec4
 const int CARRY_BASE = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2; // (Stage 578) the bodies that moved straight since the scene before: how many, that scene; then each's body and how far
-const int CARRY_REST_PARTS = 32; // (Stage 1578) a carry's fourth part: what of its move its whole pixels leave, x and y
-const int CARRY_REST_ROW = 128;
 const int CARRY_MOST = 16;
 const int FIELD_X = 16; // (Stage 313) a flame's field's grid: across its half width (lab/flame_field.hpp GRID_X)
 const int FIELD_Z = 48; // and up its height (GRID_Z)
@@ -13447,18 +13445,6 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 			vec4 c = scene_vec(CARRY_BASE + 1 + j);
 			if (int(c.x) == q.refractor) {
 				carry_over = carried_over_another(q);
-				// (Stage 1578) what of the move the whole pixels leave: where the pixel's path is not the one at the place it
-				// truly came from (an edge of the body's or of what is in it lies within that part of a pixel), what is carried
-				// is the edge where it stood: its history starts again at once
-				float rest_row = floor(c.w / float(CARRY_REST_ROW));
-				float rest_x = rest_row / float(CARRY_REST_PARTS) - 1.0;
-				float rest_y = (c.w - float(CARRY_REST_ROW) * rest_row) / float(CARRY_REST_PARTS) - 1.0;
-				if (abs(rest_x) + abs(rest_y) > 0.0) {
-					Path e = path_of(vec2(p.x + rest_x, p.y + rest_y), size);
-					if (e.refractor != q.refractor || e.key.z != q.key.z) {
-						return vec3(0.0, 0.0, 2.0);
-					}
-				}
 				return vec3(p.x - c.y, p.y - c.z, 1.0);
 			}
 		}
