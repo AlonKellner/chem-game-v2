@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1576; a merge that leaves lines out on purpose says so)
+
+- Tooling (docs/TDD_1576_A_MERGE_MEANT.md): merges_keep_lines takes a branch's own word, `Merge-Meant: HASH why` in a commit's message, for one merge's
+  lines left out on purpose, and prints them each time; Stage 1345 could pass it only by putting back a rule it had replaced.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
