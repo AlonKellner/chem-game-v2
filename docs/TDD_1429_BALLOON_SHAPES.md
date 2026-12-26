@@ -348,6 +348,16 @@ Tried once (Torch): a pixel behind starts its history again when traced (its dri
 which touches no body but one reshaped. Test 1 read 1,463 lagging again, the same to the place, so the jump's residue is
 not the history it keeps; reverted. Test 1's limit is a `WARN`, known wrong, as test 2's.
 
+## A body's own size, not its motion (the gate, 2026-12-26)
+
+The gate on the merged tip failed tear.3 (`a bottle carried across the bench ...`): 2920 pixels carried at rest against
+none. A fault of the reshaped rule, not the ghost's: the bottle, lifted before it is carried across, grows on the screen
+as it rises (45.0 by 92.1 px to 50.3 by 103.0 over 13 frames, its proportions the same), its edges moved more than a pixel
+and its size differed, so it was taken as reshaped. Not its translation (the rule by size alone read 5,360); by its
+proportions alone tear.3 held but the balloon at the jump, growing nearly in proportion, read 8,779 lagging and failed O50.
+The rule now asks the body's own size, its made vessel's height and width (cm), to differ as well: a bottle's never does.
+tear.3 reads 0; the balloon's readings are as they were (1,463 lagging at the jump; 5.94 % at 1x).
+
 ## Open, for a later attempt
 
 - **The history rule's lag on a reshaping body and on what is seen through a lens.** Measured (the CPU's frames, `lab::Tear`,

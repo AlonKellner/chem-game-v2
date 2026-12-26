@@ -165,11 +165,12 @@ inline constexpr int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4);
 // as it was. Which scene they are from, and where on the screen they reach: OpticsScene's carry_from and carry_box.
 inline constexpr int CARRY_BASE = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2;
 inline constexpr int CARRY_MOST = 16;
-// (Stage 1429, "What moves is shown where it is": reshaped) a carry whose w is 1 is of no distance: its body's size changed
-// (a balloon filling), and its y the fewest scenes back, of the last RESHAPE_KEPT, its outline stood more than RESHAPED_PX
-// from where it is: a pixel last stepped that many scenes back or more is behind it
+// (Stage 1429, "What moves is shown where it is": reshaped) a carry whose w is 1 is of no distance: its body's own size changed
+// (a balloon filling; not its motion), and its y the fewest scenes back, of the last RESHAPE_KEPT, it differed and its outline
+// stood more than RESHAPED_PX from where it is: a pixel last stepped that many scenes back or more is behind it
 inline constexpr int RESHAPE_KEPT = 9;
 inline constexpr double RESHAPED_PX = 1.0;
+inline constexpr size_t OUTLINE_FLOATS = 6; // (a scene's: its rectangle, its made height and width in cm)
 inline constexpr int SIZE_VECS = CARRY_BASE + 1 + CARRY_MOST;
 // within a body; REFRACT: its glass's thickness (cm), its layer (0: the bench's; each one more a gap nearer
 // the eye), its floor's thickness (cm: glass all through, which what it holds rests on), whether it refracts.
@@ -392,7 +393,7 @@ struct OpticsScene {
 	// of the scene they are from (frames whose last scene that was carry, once), and the part of the screen they reach
 	// (left, top, right, bottom: the carried bodies as they are and as they were, two pixels about them)
 	int carry_count = 0;
-	std::vector<std::vector<float>> outlines; // (Stage 1429) each body's rectangle in the last RESHAPE_KEPT scenes, the latest first
+	std::vector<std::vector<float>> outlines; // (Stage 1429) each body's rectangle and made height and width in the last RESHAPE_KEPT scenes, the latest first
 	uint64_t carry_from = 0;
 	float carry_box[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 	// each body's glassware, if it is made as one (GAME_SPEC §12.3, Stage 24): its whole shape, which the truth

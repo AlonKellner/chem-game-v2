@@ -14,7 +14,7 @@
   screen's pixel; a wall's visible absorption read at each wavelength from the path carried in its glass (`KEPT_VECS` 71),
   so the latex's colour holds at the GPU's one spectral node. Against the ball: +0.52 ms at 1x, +3.17 ms filling at 600x.
 - **Reshaped** (GAME_SPEC §12.3 "What moves is shown where it is"): a body that bends the view and whose outline moved by
-  more than a pixel as its size changed (a balloon filling, at 600x from 19 px high to 125 in a frame) is a carry of no
+  more than a pixel as its own size changed (its made height and width: not a bottle lifted nearer; a balloon filling, at 600x from 19 px high to 125 in a frame) is a carry of no
   distance, marked: each of its pixels last stepped since its outline stood more than a pixel away (its outline kept over
   8 scenes) takes Stage 583's turns of their own and its fill until traced, where in tiles it showed the shape before inside
   the new one (the pictures' ghost). What is left, known wrong and open: the history rule's lag on a lens-seen image at 1x,

@@ -5352,7 +5352,8 @@ of every ray through its area, and its colour is their average (a box filter).
     (a balloon filling: at 600 times from some 19 px high to 125 in one frame) is not carried, and its pixels waited their
     tiles' turns showing the shape before, inside the new one, while those it newly covered were traced at once. The
     scene keeps each such body's outline over the last 8 scenes and says how few scenes back it stood more than a pixel from
-    where it is (as turned and of the same form), as a carry of no distance, marked: each pixel it bends that was last
+    where it is while its own size (its made height and width) differed (as turned and of the same form; a body of one
+    size carried, or growing on the screen as it is lifted nearer, is its motion, not this), as a carry of no distance, marked: each pixel it bends that was last
     stepped that long ago or longer (a slow growth's too, its tiles up to 8 frames apart) is marked as one over another whose
     picture changed and takes those pixels' turns, pixel by pixel, and their fill, the nearest traced that frame through it,
     until its own; one stepped since goes on as it is.

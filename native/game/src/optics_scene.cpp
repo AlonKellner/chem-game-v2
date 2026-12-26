@@ -4456,8 +4456,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				}
 			}
 			// (Stage 1429, "What moves is shown where it is": reshaped) and each body that bends the view, as turned and of the
-			// same form as it was, whose size changed (a balloon filling): its rectangle in the last RESHAPE_KEPT scenes kept, and
-			// the fewest scenes back its outline stood more than RESHAPED_PX from where it is (`behind`). A pixel last traced that
+			// same form as it was, whose shape changed in its own frame (a balloon filling; not a body carried, nor one growing
+			// on the screen as it is lifted nearer, which is its motion): its rectangle and its made height and width (cm) in
+			// the last RESHAPE_KEPT scenes kept, and the fewest scenes back its own size differed and its outline stood more than
+			// RESHAPED_PX from where it is (`behind`). A pixel last traced that
 			// long ago or longer shows a shape that is not this one by more than a pixel, a tile's turn up to 8 frames apart, at
 			// whatever pace it grows; as a pixel's over another when a carry moved what shows through it, it takes the same turns
 			// of their own and the fill (Stage 583) until traced. Said as a carry of no distance, marked (its w), `behind` its y
@@ -4466,7 +4468,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				const int o = before[static_cast<size_t>(b)];
 				const size_t at = static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4;
 				std::vector<float> &kept = outlines[static_cast<size_t>(b)];
+				const glass::Vessel *made = scene.vessels[static_cast<size_t>(b)];
 				kept.assign(&t[at + RECT * 4], &t[at + RECT * 4] + 4);
+				kept.push_back(made != nullptr ? static_cast<float>(made->height) : 0.0f);
+				kept.push_back(made != nullptr ? static_cast<float>(made->diameter) : 0.0f);
 				if (o < 0 || !same_view || !(t[at + REFRACT * 4 + 3] > 0.5f) || static_cast<size_t>(o) >= scene.outlines.size()) {
 					continue;
 				}
@@ -4475,15 +4480,18 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					continue; // (another form, or turned: what it was is no outline of it)
 				}
 				const std::vector<float> &was = scene.outlines[static_cast<size_t>(o)];
-				kept.insert(kept.end(), was.begin(), was.begin() + static_cast<std::ptrdiff_t>(std::min(was.size(), static_cast<size_t>(4 * (RESHAPE_KEPT - 1)))));
+				kept.insert(kept.end(), was.begin(), was.begin() + static_cast<std::ptrdiff_t>(std::min(was.size(), static_cast<size_t>(OUTLINE_FLOATS * (RESHAPE_KEPT - 1)))));
 				const float *is = &t[at + RECT * 4];
+				const double tall = kept[4], wide = kept[5];
 				int behind = 0;
-				for (size_t k = 4; k + 4 <= kept.size() && behind == 0; k += 4) {
+				for (size_t k = OUTLINE_FLOATS; k + OUTLINE_FLOATS <= kept.size() && behind == 0 && tall > 0.0 && wide > 0.0; k += OUTLINE_FLOATS) {
 					const float *then = &kept[k];
+					// (how far its outline's edges stood from where they are, where its own size differed: a body of one size,
+					// carried or lifted nearer, none)
 					const double drift = std::max({ std::abs(static_cast<double>(is[0]) - then[0]), std::abs(static_cast<double>(is[1]) - then[1]),
 							std::abs(static_cast<double>(is[0]) + is[2] - then[0] - then[2]), std::abs(static_cast<double>(is[1]) + is[3] - then[1] - then[3]) });
-					if (drift > RESHAPED_PX && (then[2] != is[2] || then[3] != is[3])) {
-						behind = static_cast<int>(k / 4); // (as large: moved straight, if at all, which a carry takes)
+					if (drift > RESHAPED_PX && (static_cast<float>(tall) != then[4] || static_cast<float>(wide) != then[5])) {
+						behind = static_cast<int>(k / OUTLINE_FLOATS);
 					}
 				}
 				bool carried = false;
@@ -4498,7 +4506,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(CARRY_BASE + 1 + carries, 2, 0.0);
 				put(CARRY_BASE + 1 + carries, 3, 1.0);
 				++carries;
-				const float *then = &kept[static_cast<size_t>(behind) * 4];
+				const float *then = &kept[static_cast<size_t>(behind) * OUTLINE_FLOATS];
 				for (const float *r : { is, then }) {
 					carried_in[0] = std::min(carried_in[0], static_cast<double>(r[0]) - 2.0);
 					carried_in[1] = std::min(carried_in[1], static_cast<double>(r[1]) - 2.0);
