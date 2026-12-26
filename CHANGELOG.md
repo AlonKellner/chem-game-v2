@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1614; an older main is judged as one)
+
+- **Tooling** (`docs/TDD_1614_AN_OLDER_MAIN.md`): `references` no longer fails a slow run of main for what a newer main has cited
+  since; `make review-check B=` names the commit it judged; a branch that landed within another stage's merge is not told of as out
+  of the queue for a merge of main or a sign-off alone. No game code, no data.
+
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";

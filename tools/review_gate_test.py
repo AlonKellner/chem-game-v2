@@ -282,6 +282,11 @@ def self_test():
         finally:
             R.REPO, R.PROJECTS = was[:2]
             os.environ.pop("CHEM_INBOX") if was[2] is None else os.environ.update(CHEM_INBOX=was[2])
+    # (Stage 1614) check names the commit it judged
+    ask = {"id": "7", "head": "abc123456"}
+    assert R.judged("stage-1", ask, "abc123456" + "0" * 31) == " (of request 7, at abc123456)"
+    assert "stage-1 is at def000000 now, NOT judged" in R.judged("stage-1", ask, "def" + "0" * 37)
+    assert "no ask" in R.judged("stage-1", None, "def" + "0" * 37)
     # the rules as they stand here
     routing = json.load(open(os.path.join(here, "routing.json"), encoding="utf-8"))
     assert set(routing["order"]) == set(routing["routes"]) and all(r["route"] in routing["order"] for r in routing["rules"])
