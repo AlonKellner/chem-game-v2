@@ -297,6 +297,10 @@ configure_file(game/palette_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/palette
 file(READ "${CHEM_DATA_DIR}/about.json" CHEM_ABOUT_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/about.json")
 configure_file(game/about_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/about_data.hpp" @ONLY)
+# (Stage 1432) The given calculators and the constants a formula names (data/calculators.json, GAME_SPEC §13.34), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/calculators.json" CHEM_CALCULATORS_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/calculators.json")
+configure_file(game/calculators_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/calculators_data.hpp" @ONLY)
 # The physics knobs' catalogue (data/knobs.json, GAME_SPEC §13.19, Stage 269), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/knobs.json" CHEM_KNOBS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/knobs.json")
@@ -817,6 +821,9 @@ if(CHEM_BUILD_TESTS)
     endforeach()
     add_test(NAME chem_tool_version COMMAND chem_tool version)
     add_test(NAME chem_tool_tables COMMAND chem_tool tables)
+    # (Stage 1432, GAME_SPEC §13.34) chem_tool calc: a given calculator over values set in other units, a formula alone in a
+    # unit asked, and a refusal saying why (g + mL)
+    add_test(NAME chem_tool_calc COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" calc --given 'Making a solution' --set 'concentration=0.1 M' --set 'volume=0.25 L' --set 'molar mass=249.68 g/mol' > calc_given.txt && grep -q '\"value\": 6.24' calc_given.txt && grep -q '\"CA1\": \"holds\"' calc_given.txt && \"$<TARGET_FILE:chem_tool>\" calc --formula '2 x M(CaCO3)' --unit g/mol | grep -q '\"value\": 200.17' && ! \"$<TARGET_FILE:chem_tool>\" calc --formula 'a + b' --set 'a=1 g' --set 'b=1 mL' > calc_refused.txt && grep -q 'a mass and a volume cannot be added' calc_refused.txt")
     # (Stage 745, GAME_SPEC §13.22) data/glass_modes.json, every glassware size's shell modes, is the solver's table made again
     add_test(NAME glass_modes_drift COMMAND chem_tool glass-modes --check ${CHEM_REPO_ROOT}/data/glass_modes.json)
     # (Stage 1173, GAME_SPEC §13.29, §18 MC1) data/metal_chart.json, the notebook's metal chart, is the engine's speciation made again
@@ -827,6 +834,11 @@ if(CHEM_BUILD_TESTS)
     # none without (1); one substance's; a name of nothing refused
     add_test(NAME chem_tool_provenance COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" tables --provenance --data ../../data && \"$<TARGET_FILE:chem_tool>\" tables --provenance malachite --data ../../data | grep -q 'estimated, pack official' && ! \"$<TARGET_FILE:chem_tool>\" tables --provenance unobtainium --data ../../data")
     set_property(TEST chem_tool_provenance APPEND PROPERTY LABELS "reads:data")
+    # (Stage 1433, GAME_SPEC §13.35, RT1) a reference table printed with its sources: the densities whole; as a bench gives
+    # them (its named rows alone); the metals and the dyes; a table the bench does not give, and one
+    # that is none, fail
+    add_test(NAME chem_tool_reference COMMAND sh -c "printf '{\"format\": \"chem-bench/2\", \"room\": {\"celsius\": 20}, \"items\": [], \"tools\": [{\"reference:densities\": [\"aluminium\", \"water\", \"salt water\"]}]}' > reference_bench.json && \"$<TARGET_FILE:chem_tool>\" reference densities --data ../../data > reference_all.txt && grep -q '^  lead | 11.34 g/mL' reference_all.txt && \"$<TARGET_FILE:chem_tool>\" reference densities --bench reference_bench.json --data ../../data > reference_given.txt && grep -q '^  salt water, 20 % | ' reference_given.txt && ! grep -q '^  lead ' reference_given.txt && \"$<TARGET_FILE:chem_tool>\" reference solubility --data ../../data | grep -q '^  table salt | ' && \"$<TARGET_FILE:chem_tool>\" reference metals --data ../../data | grep -q '^  magnesium | Mg2+, giving up 2 electrons' && \"$<TARGET_FILE:chem_tool>\" reference dyes --data ../../data | grep -q '^  methyl orange | ' && ! \"$<TARGET_FILE:chem_tool>\" reference solubility --bench reference_bench.json --data ../../data && ! \"$<TARGET_FILE:chem_tool>\" reference colours --data ../../data")
+    set_property(TEST chem_tool_reference APPEND PROPERTY LABELS "reads:data")
     # (Stage 519, GAME_SPEC §4.1 "Estimators") each estimator held to a tenth over its recorded hold-out on the rows the
     # record holds; and a record that says half the error is refused by the method it names (so the check can fail)
     add_test(NAME estimates_holdout COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" estimate --check ../../bench/estimates/holdout.json --data ../../data && sed '/\"kopp\"/,/\"rms\"/s/\"rms\": [0-9.]*/\"rms\": 1.0/' ../../bench/estimates/holdout.json > holdout_better.json && ! \"$<TARGET_FILE:chem_tool>\" estimate --check holdout_better.json --data ../../data 2>estimates_worse.txt && grep -q '^worse: kopp: rms' estimates_worse.txt")

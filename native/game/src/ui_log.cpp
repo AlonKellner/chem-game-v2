@@ -66,7 +66,27 @@ auto Ui::Impl::ease_lists(double seconds) -> void {
 }
 
 auto Ui::Impl::log_row_runs(const LoggedReaction &r) const -> std::vector<typeset::Run> {
+	switch (lab::shown_as(r, done)) { // (Stage 1514, R-LESSON-2) as its bench let it be seen, until that bench is solved
+	case Hidden::All:
+		return { run_of(std::string(signs::SECRET_WORDS), INK) };
+	case Hidden::Products:
+		return signs::equation_runs(r.equation, true, INK, table_of(lab_view.table));
+	case Hidden::None:
+		break;
+	}
 	return equation_runs(r.equation, INK, table_of(lab_view.table));
+}
+
+auto Ui::Impl::log_row_words(const LoggedReaction &r) const -> std::string {
+	switch (lab::shown_as(r, done)) { // (Stage 1514) the row's equation in words, as it may be told
+	case Hidden::All:
+		return std::string(signs::SECRET_WORDS);
+	case Hidden::Products:
+		return r.equation.substr(0, r.equation.find(" -> ")) + " -> ?";
+	case Hidden::None:
+		break;
+	}
+	return r.equation;
 }
 
 auto Ui::Impl::log_row_height(const LoggedReaction &r) const -> float {
@@ -115,7 +135,7 @@ auto Ui::Impl::list_rows() const -> std::vector<ListRow> {
 					row.laid.push_back(std::move(l));
 				}
 			}
-			row.said = r.equation + "; heat " + heat_said(r) + "; first seen in " + r.vessel + " at " + when(r.ticks);
+			row.said = log_row_words(r) + "; heat " + heat_said(r) + "; first seen in " + r.vessel + " at " + when(r.ticks);
 			out.push_back(std::move(row));
 			top += h;
 		}
