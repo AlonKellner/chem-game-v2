@@ -3,6 +3,7 @@
 #include "chem/optics.hpp"
 #include "lab/conditions.hpp"
 #include "lab/lab.hpp"
+#include "lab/library.hpp"
 #include "lab/procedure.hpp"
 #include "lab/ui.hpp"
 
@@ -307,8 +308,11 @@ TEST_CASE("marks: at a person's pace: a rectangle drawn over two cups and a mark
 	CHECK(std::find(taken.begin(), taken.end(), "spot_a") == taken.end());
 	REQUIRE(std::find(taken.begin(), taken.end(), "cup") != taken.end());
 	REQUIRE(std::find(taken.begin(), taken.end(), "cup2") != taken.end());
-	float cx = 0.0f, cy = 0.0f;
+	float cx = 0.0f, cy = 0.0f, s2 = 0.0f, s3 = 0.0f, sy = 0.0f;
 	REQUIRE(ui->locate("item:cup", cx, cy));
+	REQUIRE(ui->locate("square:2,9", s2, sy));
+	REQUIRE(ui->locate("square:3,9", s3, sy));
+	cx -= 0.25f * (s3 - s2); // (held a quarter of a square off its middle, which lies on a line between two columns)
 	walk(*ui, px, py, cx, cy);
 	ui->pointer(cx, cy, true); // the group carried by its first cup
 	ui->frame(1.0 / 60.0);
@@ -317,9 +321,7 @@ TEST_CASE("marks: at a person's pace: a rectangle drawn over two cups and a mark
 	CHECK(read(ui->lab(), "cup2", "in_hand") == 1.0); // (carried with it: told the lab too)
 	CHECK_FALSE(read(ui->lab(), "cup2", "square_x").has_value());
 	CHECK(read(ui->lab(), "cup2", "on_mark", "spot_a") == 0.0);
-	float s2 = 0.0f, s3 = 0.0f, sy = 0.0f;
-	REQUIRE(ui->locate("square:2,9", s2, sy));
-	REQUIRE(ui->locate("square:3,9", s3, sy));
+	const int was = item(ui->lab(), "cup")->col;
 	walk(*ui, px, py, cx + (s3 - s2), cy, 30, true); // and let go a square to the right of where they stood
 	ui->pointer(px, py, false);
 	ui->frame(1.0 / 60.0);
@@ -327,14 +329,25 @@ TEST_CASE("marks: at a person's pace: a rectangle drawn over two cups and a mark
 	CHECK(read(ui->lab(), "cup", "in_hand") == 0.0);
 	CHECK(read(ui->lab(), "cup2", "in_hand") == 0.0);
 	CHECK(ui->message().empty());
+	CHECK(item(ui->lab(), "cup")->col == was + 1); // (a square to the right)
 	REQUIRE_FALSE(ui->procedure().empty()); // (the carry's move is in it)
 	for (const lab::ProcedureEntry &e : ui->procedure()) {
 		CHECK_MESSAGE(e.command.find("lift") == std::string::npos, e.command);
 		CHECK_MESSAGE(e.command.find("set_down") == std::string::npos, e.command);
 	}
+	ui->mark_journal(); // the replay library's chapters (procedure_steps) read from the journal, which keeps the hand
+	const std::string journal = ui->take_journal();
+	REQUIRE(journal.find("\"set_down\"") != std::string::npos);
+	lab::ReplaySummary summary;
+	REQUIRE_MESSAGE(lab::summarize_journal(journal, summary, why), why);
+	REQUIRE_FALSE(summary.chapters.empty());
+	for (const lab::ReplayChapter &c : summary.chapters) {
+		CHECK_MESSAGE(c.words.rfind("lift", 0) != 0, c.words);
+		CHECK_MESSAGE(c.words.rfind("set_down", 0) != 0, c.words);
+	}
 }
 
-TEST_CASE("marks: a cup carried to the trash is set down there, alone or with others carried with it (Stage 1559)") {
+TEST_CASE("marks: a cup lifted and trashed is set down there: set_down names what is in the trash (Stage 1559)") {
 	auto l = opened(marked_bench());
 	ok(*l, R"({"do": "lift", "item": "cup"})");
 	ok(*l, R"({"do": "trash", "item": "cup"})");
@@ -387,4 +400,85 @@ TEST_CASE("marks: at a person's pace: a timer and a clamped flask dragged about 
 	CHECK(read(ui->lab(), "cup", "in_hand") == 0.0);
 	CHECK(read(ui->lab(), "cup", "on_mark", "spot_a") == 1.0);
 	CHECK(ui->message().empty());
+}
+
+TEST_CASE("marks: at a person's pace: a cup picked up by its middle and let go with the pointer on the tape stands on the mark; carried to the trash it is let go there, and so is a pair carried together; nothing refused (Stage 1559)") {
+	std::string why;
+	const std::string row = std::to_string(cup_row());
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
+		{"id": "cup", "at": [2, )" + row + R"(], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "loss": 0.3},
+		{"id": "cup2", "at": [12, )" + row + R"(], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "loss": 0.3},
+		{"id": "cup3", "at": [15, )" + row + R"(], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "loss": 0.3},
+		{"id": "spot_a", "at": [8, 10], "kind": "mark", "label": "A"}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	float px = 960.0f, py = 540.0f, x = 0.0f, y = 0.0f, mx = 0.0f, my = 0.0f;
+	REQUIRE(ui->locate("item:cup", x, y)); // (its drawn middle: held by it)
+	REQUIRE(ui->locate("item:spot_a", mx, my));
+	walk(*ui, px, py, x, y);
+	click(*ui, x, y);
+	REQUIRE(read(ui->lab(), "cup", "in_hand") == 1.0);
+	walk(*ui, px, py, mx, my, 40);
+	click(*ui, mx, my); // let go on the tape
+	ui->frame(1.0 / 60.0);
+	CHECK(read(ui->lab(), "cup", "in_hand") == 0.0);
+	CHECK(read(ui->lab(), "cup", "on_mark", "spot_a") == 1.0);
+	CHECK(element(*ui, "item:spot_a")->value == "on it: cup");
+	CHECK(ui->message().empty());
+	float tx = 0.0f, ty = 0.0f;
+	// the trash, at the foot of the Supplies card the pointer opens over its booknote, carrying (held or not)
+	const auto to_trash = [&](bool held) {
+		float bx = 0.0f, by = 0.0f;
+		REQUIRE(ui->locate("booknote:supplies", bx, by));
+		walk(*ui, px, py, bx, by, 40, held);
+		for (int f = 0; f < 20; ++f) {
+			ui->pointer(px, py, held);
+			ui->frame(1.0 / 60.0);
+		}
+		REQUIRE(ui->locate("trash", tx, ty));
+		walk(*ui, px, py, tx, ty, 30, held);
+	};
+	REQUIRE(ui->locate("item:cup2", x, y)); // one cup carried to the trash
+	walk(*ui, px, py, x, y);
+	click(*ui, x, y);
+	REQUIRE(read(ui->lab(), "cup2", "in_hand") == 1.0);
+	to_trash(false);
+	click(*ui, tx, ty);
+	for (int f = 0; f < 3; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(item(ui->lab(), "cup2")->place == "trash");
+	CHECK(read(ui->lab(), "cup2", "in_hand") == 0.0);
+	CHECK_FALSE(ui->lab().refusal().has_value());
+	float ax = 0.0f, ay = 0.0f; // and a pair: cup (on A) and cup3 chosen, carried by cup3, let go on the trash
+	REQUIRE(ui->locate("item:cup3", ax, ay));
+	walk(*ui, px, py, ax, ay);
+	click(*ui, ax, ay);
+	click(*ui, ax, ay); // (picked up and put back: chosen)
+	REQUIRE(ui->locate("item:cup", x, y));
+	walk(*ui, px, py, x, y);
+	ui->pointer(x, y, true, lab::Ui::ModShift);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(x, y, false, lab::Ui::ModShift);
+	ui->frame(1.0 / 60.0);
+	const std::vector<std::string> pair = ui->selection();
+	REQUIRE(pair.size() == 2);
+	walk(*ui, px, py, ax, ay);
+	ui->pointer(ax, ay, true);
+	ui->frame(1.0 / 60.0);
+	walk(*ui, px, py, ax + 30.0f, ay - 20.0f, 20, true);
+	CHECK(read(ui->lab(), "cup", "in_hand") == 1.0);
+	CHECK(read(ui->lab(), "cup3", "in_hand") == 1.0);
+	to_trash(true);
+	ui->pointer(tx, ty, false);
+	for (int f = 0; f < 3; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(read(ui->lab(), "cup", "in_hand") == 0.0);
+	CHECK(read(ui->lab(), "cup3", "in_hand") == 0.0);
+	CHECK_FALSE(ui->lab().refusal().has_value());
+	CHECK(item(ui->lab(), "cup")->place == "trash");
+	CHECK(item(ui->lab(), "cup3")->place == "trash");
 }
