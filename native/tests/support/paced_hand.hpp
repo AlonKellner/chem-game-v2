@@ -58,24 +58,6 @@ struct PacedHand {
 		press(false, with);
 		mods = 0;
 	}
-	// a drag at a person's pace: pressed on `what`, glided to `to`, let go
-	void drag(const std::string &what, const std::string &to) {
-		rest();
-		glide(what);
-		frames(PRESS);
-		press(true);
-		frames(PRESS);
-		glide(to);
-		frames(PRESS);
-		press(false);
-	}
-	// typed a key at a time, a few frames apart
-	void type(const std::string &text) {
-		for (const char c : text) {
-			ui.key(lab::Ui::KeyText, static_cast<uint32_t>(c));
-			frames(PRESS);
-		}
-	}
 	void click(const std::string &what, int with = 0) {
 		rest();
 		glide(what);
