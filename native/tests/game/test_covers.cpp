@@ -126,6 +126,13 @@ TEST_CASE("covers: an open panel's place is left out of the pass from the frame 
 	REQUIRE(!ui->view_moving());
 	const auto click = [&](const std::string &what) {
 		float x = 0, y = 0;
+		if (!reach::locate(*ui, what, x, y)) {
+			std::string notes;
+			for (const lab::a11y::Element &e : ui->elements()) {
+				notes += e.group == "booknotes" || e.name.rfind("booknote", 0) == 0 || e.name.rfind("menu:", 0) == 0 ? " " + e.name + "/" + e.group + "@" + std::to_string(static_cast<int>(e.x)) + "," + std::to_string(static_cast<int>(e.y)) : "";
+			}
+			MESSAGE("the screen's booknotes and menu:" << notes);
+		}
 		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what);
 		ui->pointer(x, y, true);
 		ui->pointer(x, y, false);
@@ -160,7 +167,11 @@ TEST_CASE("covers: an open panel's place is left out of the pass from the frame 
 				}
 			}
 		}
-		click(panel);
+		if (std::string(panel) == "menu:experiments") {
+			ui->key(lab::Ui::KeyEscape); // (Stage 779: its button in the clock's menu, under the list: shut by Escape)
+		} else {
+			click(panel);
+		}
 		frame();
 		CHECK(ui->optics().covers.empty()); // (shut: its place stepped in the frame that shows it)
 		ui->draw();

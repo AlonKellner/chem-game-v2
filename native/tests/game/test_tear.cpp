@@ -224,6 +224,9 @@ TEST_CASE("tear: a play's frames gathered mark by mark: each mark's row and all'
 TEST_CASE("tear: a bottle carried across the bench takes its picture with it: most of its pixels show what the pixel they came from showed the frame before, where without the carry none does; what is carried waits its turn (O42) and keeps no beam of another place (O12); nothing is carried when nothing moves (Stage 578)") {
 	constexpr int MOVES = 10;
 	Across a;
+	// (Stage 779, the mockup: the cabinet's jars are tiles the screen paints, no bodies behind the bottle where "across" begins,
+	// so few of its pixels wait their turn there) the bottle carried before another bottle, as its play goes on
+	a.marked = "before another";
 	a.find(MOVES);
 	a.open();
 	const std::unique_ptr<lab::OpticsFrames> with = a.frames(true), without = a.frames(false);
@@ -249,7 +252,8 @@ TEST_CASE("tear: a bottle carried across the bench takes its picture with it: mo
 		const int64_t kept_before = with->changed_kept(), moved_before = with->moved_kept(), urgent_before = with->urgent_kept();
 		with->frame(scene);
 		without->frame(scene);
-		const std::vector<lab::TearMove> moved = a.play.mark() == "across" ? lab::tear_moves(was, scene) : std::vector<lab::TearMove>{};
+		const std::vector<lab::TearMove> any = was.table.empty() ? std::vector<lab::TearMove>{} : lab::tear_moves(was, scene); // (anything moved, in any mark)
+		const std::vector<lab::TearMove> moved = a.play.mark() == a.marked ? any : std::vector<lab::TearMove>{};
 		if (!moved.empty()) {
 			// what is carried waits its turn as what moved did (O42), and no beam is kept for a place it was not traced at (O12)
 			const std::string o42 = lab::check_O42(*with, kept_before, moved_before, urgent_before);
@@ -259,8 +263,8 @@ TEST_CASE("tear: a bottle carried across the bench takes its picture with it: mo
 			CHECK_MESSAGE(o12 == "", "frame " << i << ": " << o12);
 			beams_held += held;
 		}
-		if (moved.empty()) {
-			carried_at_rest += with->carried();
+		if (any.empty()) {
+			carried_at_rest += with->carried(); // (nothing moved in any mark: nothing is carried)
 		}
 		CHECK(without->carried() == 0);
 		const std::vector<std::array<float, 3>> with_now = picture(*with, scene), without_now = picture(*without, scene);
