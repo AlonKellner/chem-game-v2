@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1531; a sign tells one true reaction)
+
+- `docs/TDD_1531_TRUTHFUL_SIGNS.md`, GAME_SPEC §13.24, §18 RS3. Fix-forward of Stage 1165's signs (Playtest's reports,
+  Chem's judgement, ledger Y-1): over puzzle 22's salt cup the sign read `NaCl(s) + HHCO3(aq) -> NaHCO3(aq) + HCl(aq)`,
+  over puzzles 4 and 34 two or three reactions were one sum with the moment's ratios as coefficients (`73 CO2(g) + ...`),
+  in plain salt water `9 CO2(g) + H2O(l) + NaCl(aq) -> NaHCO3(aq) + 8 CO2(aq) + HCl(aq)`. Now: reactions are joined only
+  where a species is made by one and used up by another and builds up by no more than a quarter of what passes (else two
+  signs); a solid going to its ions is its own sign, in ions; an acid's hydrogens counted once (H2CO3); no coefficient over
+  12; a sign under a fiftieth of its vessel's largest, or a micromole a lab minute, is not told (`ItemView::untold`, RS1
+  adds it back). RS3. Test: `test_sign_truth.cpp`. No record moves.
+
 ## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
 
 - `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1. The user's item 53 (the inbox's answer to question 1384): a

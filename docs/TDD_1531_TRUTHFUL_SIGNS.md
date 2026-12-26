@@ -1,0 +1,63 @@
+# TDD 1531: a sign tells one true reaction
+
+GAME_SPEC §13.24, §18 RS3. Fix-forward of Stage 1165 (`docs/TDD_1165_REACTION_SIGNS.md`) and 1367's panel, reported by
+Playtest (reproduced from a fresh start) and judged by Chem (ledger Y-1). The signs wrote false equations.
+
+## What was false
+
+1. Puzzle 22 untouched: over the salt cup `NaCl(s) + HHCO3(aq) -> NaHCO3(aq) + HCl(aq)` (42 W), over the saltpetre
+   `KNO3(s) + HHCO3(aq) -> KHCO3(aq) + HNO3(aq)`. What happens is dissolving. The formula-unit writing paired each ion
+   with the most plentiful ion of the other charge no process of the sign changed: the trace of carbonic acid from the
+   air's CO2 (HCO3-, H+) was the only one, so Na+ became NaHCO3, Cl- became HCl, and the spectators one side had more of
+   were paired with each other (H+ with HCO3-: `HHCO3`, the cation's H written beside the anion's own H).
+2. Puzzles 4 and 34: sums of two or three reactions as one, the moment's ratios as coefficients (`73 CO2(g) + 3 CO3 2-(aq)
+   + 10 CaCO3(s) + 13 H2O(l) + 60 OH-(aq) -> 86 HCO3-(aq) + 10 Ca2+(aq)`), changing every few seconds.
+3. Plain salt water (puzzle 27): `9 CO2(g) + H2O(l) + NaCl(aq) -> NaHCO3(aq) + 8 CO2(aq) + HCl(aq)`: the same two faults, and
+   at nanomoles a second, under any instrument there.
+
+## The rule (Chem's)
+
+A sum is one process only where its parts keep a fixed ratio because one makes what the other uses up. Where the thing
+between them builds up, they are two. So:
+
+- **Joining** (`lab_signs.cpp`): two reactions are joined by a species other than a hub (H2O, H+, OH-) where it is made by
+  some and used up by others and builds up by no more than `ReactionSign::BUILD_UP_SHARE` = 1/4 of what passes through
+  it (|made - used| <= 1/4 max(made, used)). A species only made, only used, or made much faster than used joins nothing.
+  Why a quarter: the intermediates of chalk in acid (CO3 2-, HCO3-) pass nearly all they receive on; the CO2 the chalk
+  makes is about 12 % still in the water; a gas going in and reacting in the water (salt water: 8 of 9 stays as CO2(aq))
+  builds up most of what passes. A quarter lies between the two, away from both. The hub joining is as before.
+- **Dissolving** (a solid going to its ions, with or without water, nothing else changing) is its own equation, written
+  in ions (`NaCl(s) -> Na+(aq) + Cl-(aq)`): no spectator is borrowed (a spectator only writes a neutral formula and is never
+  left in the sign).
+- **Spectator pairing** counts an acid's hydrogens once (`salt_text`: H+ with HCO3- is H2CO3; two H+ with HPO4 2- is
+  H3PO4).
+- **No coefficient over 12** (`MOST_COEFFICIENT`) once divided by the greatest common divisor: `least_whole` refuses a
+  denominator that gives more; the shares then written as they are are scaled so the largest is 12.
+- **A least to tell** (`TOLD_SHARE` = 1/50, `LEAST_MOL_MINUTE` a micromole a lab minute): a sign whose largest term turns
+  under a micromole a lab minute lies under any instrument the bench gives in a minute's watching and reads as a
+  chemistry that is not there ("hydrochloric acid forming"); one under a fiftieth of the largest sign of its vessel is
+  noise beside it (the same fiftieth as `SHOWN_SHARE`, the panel's names). The micromole is the number Stage 1165's
+  "running" already used. Such a sign is not in `ItemView::reactions`; its changes are in `ItemView::untold` (and
+  `Lab::Kept::untold`), which RS1 adds back, so the signs still add up to what the reactions did.
+
+## Tests (`test_sign_truth.cpp`, lab_tests)
+
+| What | Test |
+|---|---|
+| puzzle 22: salt and saltpetre dissolving are `NaCl(s) -> ...` and `KNO3(s) -> ...`, no HCO3, HCl, HNO3 | first test |
+| puzzles 4, 34, 27: RS1 and RS3 hold at 0.5, 2 and 6 s; no coefficient over 12; no HCl or HNO3 made where the bench has none | second |
+| salt water: no HHCO3, no NaHCO3, no HCl | third |
+| RS3 fires on a spectator on both sides, a 73, an HHCO3 | fourth |
+| every puzzle's first six lab seconds (64 benches, three readings each) | fifth |
+
+RS3 (`lab::check_RS3`) is read by tests, not asserted as each view is made: an assert in every view would abort a game on
+a sign nobody has seen; a violation found is a test failing, and the sign is mended at its cause.
+
+## Records
+
+No save, digest or export holds a sign (as 1165). `bench/` sessions, verify records and the reaction log (Stage 1173) were
+read: the log keeps running whole signs by their equation, so a log made with false equations is not a golden;
+`test_reaction_signs.cpp` and `test_reaction_log.cpp` read signs live. No golden is made now; any that moves is listed
+below.
+
+Moved goldens: none found by reading (the gate on the tip decides).

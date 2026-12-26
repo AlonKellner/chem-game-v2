@@ -32,11 +32,27 @@ std::string part(const std::string &ion, int64_t count) {
 	return count == 1 ? ion : (capitals > 1 || digit ? "(" + ion + ")" : ion) + std::to_string(count);
 }
 
+// (Stage 1531) a salt's or acid's formula, its cation first: hydrogen's count joins the hydrogens an anion already names
+// (H+ with HCO3-: H2CO3, never HHCO3; two H+ with HPO4 2-: H3PO4)
+std::string salt_text(const std::string &cation, int64_t n_cation, const std::string &anion, int64_t n_anion) {
+	if (cation == "H" && n_anion == 1 && anion.size() > 1 && anion[0] == 'H' && !(anion[1] >= 'a' && anion[1] <= 'z')) {
+		size_t at = 1;
+		while (at < anion.size() && anion[at] >= '0' && anion[at] <= '9') {
+			++at;
+		}
+		const int64_t own = at > 1 ? std::stoll(anion.substr(1, at - 1)) : 1;
+		const int64_t all = n_cation + own;
+		return "H" + (all > 1 ? std::to_string(all) : std::string()) + anion.substr(at);
+	}
+	return part(cation, n_cation) + part(anion, n_anion);
+}
+
 const char *phase_text(Phase p) {
 	return p == Phase::Solid ? "s" : p == Phase::Liquid ? "l" : p == Phase::Gas ? "g" : "aq";
 }
 
-// the least whole numbers each of `x` is, times one denominator up to MOST_DENOMINATOR, within `tolerance` of its own size
+// the least whole numbers each of `x` is, times one denominator up to MOST_DENOMINATOR, within `tolerance` of its own size,
+// none over MOST_COEFFICIENT once divided by their greatest common divisor (Stage 1531)
 std::optional<std::vector<int64_t>> least_whole(const std::vector<double> &x, double tolerance) {
 	for (int d = 1; d <= ReactionSign::MOST_DENOMINATOR; ++d) {
 		std::vector<int64_t> n;
@@ -52,8 +68,13 @@ std::optional<std::vector<int64_t>> least_whole(const std::vector<double> &x, do
 			for (const int64_t k : n) {
 				g = std::gcd(g, k);
 			}
+			int64_t most = 0;
 			for (int64_t &k : n) {
 				k /= g > 0 ? g : 1;
+				most = std::max(most, k);
+			}
+			if (most > ReactionSign::MOST_COEFFICIENT) {
+				continue; // (Stage 1531) a coefficient no student reads as one process's: written as shares instead
 			}
 			return n;
 		}
@@ -115,7 +136,7 @@ std::string molecular_of(const SpeciesTable &table, const std::vector<Shown> &ke
 		}
 		const SpeciesDef &p = table.species(SpeciesId{ partner });
 		const int64_t z = std::abs(t.charge), zp = std::abs(p.charge), l = std::lcm(z, zp);
-		const std::string salt = t.charge > 0 ? part(bare(t.formula), l / z) + part(bare(p.formula), l / zp) : part(bare(p.formula), l / zp) + part(bare(t.formula), l / z);
+		const std::string salt = t.charge > 0 ? salt_text(bare(t.formula), l / z, bare(p.formula), l / zp) : salt_text(bare(p.formula), l / zp, bare(t.formula), l / z);
 		const double units = t.n / static_cast<double>(l / z);
 		sides[s].push_back(Piece{ salt + "(aq)", units });
 		added[s][partner] += units * static_cast<double>(l / zp);
@@ -148,7 +169,7 @@ std::string molecular_of(const SpeciesTable &table, const std::vector<Shown> &ke
 		if ((cat.charge > 0) == (an.charge > 0) || std::fabs(n_cat * static_cast<double>(zc) - (one.charge > 0 ? a->second : c->second) * static_cast<double>(za)) > 1e-9 * n_cat) {
 			return {};
 		}
-		sides[s].push_back(Piece{ part(bare(cat.formula), l / zc) + part(bare(an.formula), l / za) + "(aq)", n_cat / static_cast<double>(l / zc) });
+		sides[s].push_back(Piece{ salt_text(bare(cat.formula), l / zc, bare(an.formula), l / za) + "(aq)", n_cat / static_cast<double>(l / zc) });
 	}
 	// alike pieces together on a side, and what both sides have taken off both
 	for (std::vector<Piece> &side : sides) {
@@ -190,6 +211,15 @@ std::string molecular_of(const SpeciesTable &table, const std::vector<Shown> &ke
 		}
 	}
 	return side_text(sides[0], true) + " -> " + side_text(sides[1], true);
+}
+
+// a sign's size: its largest shown term's change, mol/s
+double most_told(const std::vector<Shown> &kept) {
+	double most = 0.0;
+	for (const Shown &t : kept) {
+		most = std::max(most, std::fabs(t.mol_s));
+	}
+	return most;
 }
 
 } // namespace
@@ -293,7 +323,9 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 	for (const auto &[s, d] : reacted) {
 		v.reacted.push_back(ReactionSign::Change{ s, d });
 	}
-	// those that share a species other than a hub, one process (each joined to the first that names it)
+	// (Stage 1531) those that share a species other than a hub, where one makes what the others use up (the species built up
+	// by no more than BUILD_UP_SHARE of what passes through it): one process, the parts keeping their ratio. A species
+	// that only builds up (made, not used up; or made much faster than used) joins nothing: two changes, two signs
 	std::vector<size_t> root(went.size());
 	std::iota(root.begin(), root.end(), size_t{ 0 });
 	const auto top = [&](size_t k) {
@@ -302,17 +334,29 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 		}
 		return k;
 	};
-	std::vector<int32_t> first(static_cast<size_t>(table.species_count()), -1);
+	struct Passing {
+		double made = 0.0, used = 0.0;
+		std::vector<size_t> by;
+	};
+	std::map<int32_t, Passing> passing;
 	for (size_t k = 0; k < went.size(); ++k) {
+		if (went[k].hubs) {
+			continue;
+		}
 		for (const Term &t : went[k].reaction->terms()) {
-			if (went[k].hubs || hub(t.species.index)) {
+			if (hub(t.species.index)) {
 				continue;
 			}
-			int32_t &at = first[static_cast<size_t>(t.species.index)];
-			if (at < 0) {
-				at = static_cast<int32_t>(k);
-			} else {
-				root[top(k)] = top(static_cast<size_t>(at));
+			Passing &p = passing[t.species.index];
+			const double d = t.nu * went[k].rate;
+			(d > 0.0 ? p.made : p.used) += std::fabs(d);
+			p.by.push_back(k);
+		}
+	}
+	for (const auto &[s, p] : passing) {
+		if (p.made > 0.0 && p.used > 0.0 && std::fabs(p.made - p.used) <= ReactionSign::BUILD_UP_SHARE * std::max(p.made, p.used)) {
+			for (const size_t k : p.by) {
+				root[top(k)] = top(p.by.front());
 			}
 		}
 	}
@@ -378,6 +422,7 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 			}
 		});
 	}
+	std::vector<std::pair<ReactionSign, double>> told;
 	for (Group &g : groups) {
 		ReactionSign sign;
 		for (const auto &[s, d] : g.net) {
@@ -431,6 +476,17 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 		}
 		const std::optional<std::vector<int64_t>> whole = least_whole(shares, 0.05);
 		sign.whole = whole.has_value();
+		if (!sign.whole) { // (Stage 1531) shares, none over MOST_COEFFICIENT
+			double most = 0.0;
+			for (const double x : shares) {
+				most = std::max(most, x);
+			}
+			if (most > ReactionSign::MOST_COEFFICIENT) {
+				for (double &x : shares) {
+					x *= ReactionSign::MOST_COEFFICIENT / most;
+				}
+			}
+		}
 		size_t ref = 0;
 		for (size_t k = 0; k < kept.size(); ++k) {
 			kept[k].n = whole ? static_cast<double>((*whole)[k]) : shares[k];
@@ -442,7 +498,24 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 			sides[t.mol_s < 0.0 ? 0 : 1].push_back(Piece{ chem::written(t.formula) + "(" + phase_text(t.phase) + ")", t.n });
 		}
 		sign.ionic = side_text(sides[0], sign.whole) + " -> " + side_text(sides[1], sign.whole);
-		if (sign.whole) {
+		// (Stage 1531) a solid going to its ions (and water) is dissolving: its own equation, in ions, no spectator borrowed
+		bool dissolving = false, ions_out = false;
+		{
+			bool solid_in = false, other = false;
+			for (const Shown &t : kept) {
+				if (t.hub) {
+					other = other || t.charge != 0;
+				} else if (t.mol_s < 0.0) {
+					solid_in = solid_in || t.phase == Phase::Solid;
+					other = other || t.phase != Phase::Solid;
+				} else {
+					ions_out = ions_out || t.charge != 0;
+					other = other || t.charge == 0;
+				}
+			}
+			dissolving = solid_in && ions_out && !other;
+		}
+		if (sign.whole && !dissolving) {
 			int32_t cation = -1, anion = -1;
 			double most_cation = 0.0, most_anion = 0.0;
 			for (const auto &[s, n] : ions_held) {
@@ -482,7 +555,21 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 			}
 		}
 		sign.running = share >= 0.0 && turns >= std::max(ReactionSign::RUNNING_SHARE * has, ReactionSign::LEAST_MOL_MINUTE);
-		v.reactions.push_back(std::move(sign));
+		// its size: its largest term's change, mol/s (Stage 1531: told only where an instrument there would read it)
+		told.emplace_back(std::move(sign), most_told(kept));
+	}
+	double largest_of_all = 0.0;
+	for (const auto &[sign, size] : told) {
+		largest_of_all = std::max(largest_of_all, size);
+	}
+	for (auto &[sign, size] : told) {
+		if (size * 60.0 < ReactionSign::LEAST_MOL_MINUTE || size < ReactionSign::TOLD_SHARE * largest_of_all) {
+			for (const ReactionSign::Change &c : sign.changes) { // (kept for RS1: what no sign tells)
+				v.untold.push_back(c);
+			}
+		} else {
+			v.reactions.push_back(std::move(sign));
+		}
 	}
 }
 
@@ -515,6 +602,7 @@ Lab::Kept Lab::kept(std::span<const std::string> items) const {
 	impl_->signs_of(cells, std::span<const Impl::SignQuarter>(&*impl_->sign_total, 1), v);
 	out.processes = std::move(v.reactions);
 	out.reacted = std::move(v.reacted);
+	out.untold = std::move(v.untold);
 	out.seconds = impl_->sign_total->seconds;
 	return out;
 }
@@ -528,6 +616,10 @@ std::string check_RS1(const ItemView &v) {
 			largest = std::max(largest, std::fabs(c.mol_s));
 		}
 	}
+	for (const ReactionSign::Change &c : v.untold) {
+		off[c.species] += c.mol_s;
+		largest = std::max(largest, std::fabs(c.mol_s));
+	}
 	for (const ReactionSign::Change &c : v.reacted) {
 		off[c.species] -= c.mol_s;
 		largest = std::max(largest, std::fabs(c.mol_s));
@@ -535,6 +627,68 @@ std::string check_RS1(const ItemView &v) {
 	for (const auto &[s, d] : off) {
 		if (std::fabs(d) > 1e-9 * largest) {
 			return "RS1: " + v.id + "'s signs change species " + std::to_string(s) + " by " + std::to_string(d) + " mol/s more than its reactions did";
+		}
+	}
+	return {};
+}
+
+namespace {
+
+// an equation's two sides, each term's coefficient (1 where none written) and its text ("Ca2+(aq)")
+std::vector<std::vector<std::pair<double, std::string>>> equation_sides(const std::string &equation) {
+	std::vector<std::vector<std::pair<double, std::string>>> sides(2);
+	const size_t arrow = equation.find(" -> ");
+	if (arrow == std::string::npos) {
+		return sides;
+	}
+	for (int k = 0; k < 2; ++k) {
+		std::string rest = k == 0 ? equation.substr(0, arrow) : equation.substr(arrow + 4);
+		for (size_t at = 0; at <= rest.size();) {
+			size_t end = rest.find(" + ", at);
+			end = end == std::string::npos ? rest.size() : end;
+			std::string term = rest.substr(at, end - at);
+			double n = 1.0;
+			size_t digits = 0;
+			while (digits < term.size() && ((term[digits] >= '0' && term[digits] <= '9') || term[digits] == '.')) {
+				++digits;
+			}
+			if (digits > 0 && digits < term.size() && term[digits] == ' ') {
+				n = std::atof(term.substr(0, digits).c_str());
+				term = term.substr(digits + 1);
+			}
+			sides[static_cast<size_t>(k)].emplace_back(n, term);
+			at = end + 3;
+		}
+	}
+	return sides;
+}
+
+} // namespace
+
+std::string check_RS3(const ItemView &v) {
+	for (const ReactionSign &s : v.reactions) {
+		for (const std::string &text : { s.equation, s.ionic }) {
+			const auto sides = equation_sides(text);
+			for (const auto &[n, term] : sides[0]) {
+				for (const auto &[m, other] : sides[1]) {
+					if (term == other) {
+						return "RS3: " + v.id + "'s sign \"" + text + "\" holds " + term + " on both sides";
+					}
+				}
+			}
+			for (const auto &side : sides) {
+				for (const auto &[n, term] : side) {
+					if (n > ReactionSign::MOST_COEFFICIENT + 1e-9) {
+						return "RS3: " + v.id + "'s sign \"" + text + "\" has a coefficient of " + std::to_string(n) + ", over " + std::to_string(ReactionSign::MOST_COEFFICIENT);
+					}
+				}
+			}
+			for (size_t at = text.find("HH"); at != std::string::npos; at = text.find("HH", at + 1)) {
+				const char next = at + 2 < text.size() ? text[at + 2] : ' ';
+				if ((next >= 'A' && next <= 'Z') || next == '(') {
+					return "RS3: " + v.id + "'s sign \"" + text + "\" writes a doubled hydrogen";
+				}
+			}
 		}
 	}
 	return {};
