@@ -306,6 +306,21 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.holds = item.holds;
 	v.drains_to = item.drains_to;
 	v.pours_into = item.pours_into;
+	if (!item.tips.empty()) { // (Stage 1522)
+		const Item::Tip &tip = item.tips.front();
+		const int64_t now = static_cast<int64_t>(world().ticks());
+		v.tips_into = tip.into;
+		v.tip_left_s = seconds_of_ticks(tip.began < 0 ? 0 : std::max<int64_t>(0, tip.began + tip.lasts - now));
+		if (tip.began >= 0 && tip.lasts > 0) {
+			const double u = static_cast<double>(now - tip.began) / static_cast<double>(tip.lasts), rest = u * (1.0 - u);
+			double cm3 = 0.0;
+			for (const Item::Tip::Of &of : tip.of) {
+				const SpeciesDef &def = table.species(table.find(of.species));
+				cm3 += def.phase == Phase::Solid ? static_cast<double>(of.whole) * MOL_PER_QUANTUM * def.molar_volume * 1e6 : 0.0;
+			}
+			v.tips_ml_s = u < 0.0 || u > 1.0 ? 0.0 : cm3 * 30.0 * rest * rest / seconds_of_ticks(tip.lasts); // (tip_share's own slope)
+		}
+	}
 	v.inverted = item.inverted;
 	v.tilt = item.tilt;
 	v.cap = item.cap;
@@ -2188,7 +2203,8 @@ auto Lab::Impl::instrument(const json &c, const char *key, int &index, std::stri
 	return item(c, key != nullptr ? key : k->name, k->kind, index, why);
 }
 
-auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<SpeciesAmount> &amounts, std::string &why) -> bool {
+// whether `amounts` may go from one vessel to the other by hand, and the edge they go over
+auto Lab::Impl::may_move(const Item &from, const Item &to, const std::vector<SpeciesAmount> &amounts, EdgeId &edge, std::string &why) -> bool {
 	if (amounts.empty()) {
 		why = refuse("nothing", "there is nothing of that in \"{id}\"", { { "id", from.id } });
 		return false;
@@ -2209,7 +2225,6 @@ auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<Species
 			return false;
 		}
 	}
-	EdgeId edge;
 	const std::span<const Edge> edges = world().edges();
 	for (size_t i = 0; i < edges.size(); ++i) {
 		const Edge &e = edges[i];
@@ -2220,6 +2235,14 @@ auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<Species
 	}
 	if (edge.index < 0 && world().connect(from.cell, to.cell, HANDLED, &edge) != Refusal::None) {
 		why = refuse("two_cannot_joined", "the two cannot be joined");
+		return false;
+	}
+	return true;
+}
+
+auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<SpeciesAmount> &amounts, std::string &why) -> bool {
+	EdgeId edge;
+	if (!may_move(from, to, amounts, edge, why)) {
 		return false;
 	}
 	const Refusal refused = world().transfer(edge, from.cell, amounts, enthalpy_carried(table(), amounts, kelvin(from.cell)));

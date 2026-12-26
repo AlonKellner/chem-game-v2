@@ -1446,6 +1446,7 @@ LabView Lab::view() const {
 	out.table = &table; // (Stage 148)
 	out.step = step();
 	out.ticks = m.world().ticks();
+	out.tipping = std::any_of(m.items.begin(), m.items.end(), [](const auto &x) { return !x.tips.empty(); }); // (Stage 1522)
 	out.cols = m.cols;
 	out.rows = m.rows;
 	for (const Item &item : m.items) {

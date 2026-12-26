@@ -498,6 +498,8 @@ bool Lab::Impl::cmd_move(const json &c, std::string &why) {
 		if (lower >= 0 && in_move(static_cast<int>(u)) != in_move(lower) && !take_off_drain(u, why)) {
 			return false;
 		}
+		std::vector<Item::Tip> &tips = items[u].tips; // (Stage 1522) and a tip whose two do not go together ends
+		tips.erase(std::remove_if(tips.begin(), tips.end(), [&](const Item::Tip &t) { return in_move(static_cast<int>(u)) != in_move(t.into); }), tips.end());
 	}
 	for (const int thing : moving) {
 		if (thing >= n) {
@@ -2161,7 +2163,7 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 // `tip` (GAME_SPEC §13)
 bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 	const std::string what = c.at("do").get<std::string>();
-	if (what == "pour" || what == "tip") {
+	if (what == "tip") {
 		int from = -1, to = -1;
 		if (!item(c, "from", Kind::Vessel, from, why) || !item(c, "to", Kind::Vessel, to, why)) {
 			return false;
@@ -2189,78 +2191,10 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 			why = refuse("sealed_open_first", "\"{id}\" is sealed: open it first", { { "id", items[static_cast<size_t>(sealed(items[static_cast<size_t>(from)]) ? from : to)].id } });
 			return false;
 		}
-		const CellState &source = world().snapshot_cell(items[static_cast<size_t>(from)].cell);
-		std::vector<SpeciesAmount> amounts;
-		if (what == "pour") {
-			// the liquid, with what is dissolved in it: a volume of it, or all
-			double volume = 0.0;
-			for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
-				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
-				if (source.amount[s] > 0 && def.phase == Phase::Liquid) {
-					volume += static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, volume_kelvin(items[static_cast<size_t>(from)].cell));
-				}
-			}
-			volume += volume > 0.0 ? chem::volume_of_mixing(table(), source, volume_kelvin(items[static_cast<size_t>(from)].cell), false) : 0.0; // (Stage 427)
-			double fraction = 1.0;
-			if (!c.value("all", false)) {
-				const double wanted = number(c, "ml", -1.0) * 1e-6;
-				if (!(wanted > 0.0)) {
-					why = refuse("pour_ml_all", "a pour is of \"ml\" or \"all\"");
-					return false;
-				}
-				if (wanted > volume) {
-					why = refuse("does_not_hold_much_liquid", "\"{id}\" does not hold that much liquid", { { "id", items[static_cast<size_t>(from)].id } });
-					return false;
-				}
-				fraction = wanted / volume;
-			}
-			for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
-				const SpeciesId id{ static_cast<int32_t>(s) };
-				const SpeciesDef &def = table().species(id);
-				if (source.amount[s] > 0 && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
-					const int64_t moves = fraction >= 1.0 ? source.amount[s] : static_cast<int64_t>(static_cast<double>(source.amount[s]) * fraction);
-					if (moves > 0) {
-						amounts.push_back(SpeciesAmount{ id, Amount{ moves } });
-					}
-				}
-			}
-		} else if (!c.contains("species")) {
-			// (Stage 50) the solids, each in proportion to its mass: a mass of them, or all
-			double solids_g = 0.0;
-			for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
-				const SpeciesId id{ static_cast<int32_t>(s) };
-				if (source.amount[s] > 0 && table().species(id).phase == Phase::Solid && !table().species(id).wall) {
-					solids_g += static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(table().molar_mass_ug(id)) * 1e-6;
-				}
-			}
-			if (!(solids_g > 0.0)) {
-				why = refuse("holds_no_solid", "\"{id}\" holds no solid", { { "id", items[static_cast<size_t>(from)].id } });
-				return false;
-			}
-			double fraction = 1.0;
-			if (!c.value("all", false)) {
-				const double g = number(c, "g", -1.0) * by_hand(c, "tip", items[static_cast<size_t>(from)], items[static_cast<size_t>(to)]);
-				if (!(g > 0.0)) {
-					why = refuse("tip_g_all", "a tip is of \"g\" or \"all\"");
-					return false;
-				}
-				if (g > solids_g * (1.0 + 1e-9) && !c.value("about", false)) {
-					why = refuse("does_not_hold_much_solid", "\"{id}\" does not hold that much solid", { { "id", items[static_cast<size_t>(from)].id } });
-					return false;
-				}
-				fraction = std::min(1.0, g / solids_g);
-			}
-			for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
-				const SpeciesId id{ static_cast<int32_t>(s) };
-				if (source.amount[s] > 0 && table().species(id).phase == Phase::Solid && !table().species(id).wall) {
-					const int64_t moves = fraction >= 1.0 ? source.amount[s] : static_cast<int64_t>(static_cast<double>(source.amount[s]) * fraction);
-					if (moves > 0) {
-						amounts.push_back(SpeciesAmount{ id, Amount{ moves } });
-					}
-				}
-			}
-		} else {
-			// one solid: a mass of it, or all
+		// (Stage 1522) what is asked; its amounts, and what they are refused for, as it begins
+		Item::Tip asked;
+		asked.into = to;
+		if (c.contains("species")) {
 			if (!c.at("species").is_string()) {
 				why = refuse("tip_names_species", "a tip names the \"species\"");
 				return false;
@@ -2270,49 +2204,35 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 				why = refuse("not_solid_can_tipped", "\"{species}\" is not a solid that can be tipped", { { "species", c.at("species").get<std::string>() } });
 				return false;
 			}
-			const int64_t have = source.amount[static_cast<size_t>(id.index)];
-			int64_t moves = have;
-			if (!c.value("all", false)) {
-				const double g = number(c, "g", -1.0) * by_hand(c, "tip", items[static_cast<size_t>(from)], items[static_cast<size_t>(to)]);
-				if (!(g > 0.0)) {
-					why = refuse("tip_g_all", "a tip is of \"g\" or \"all\"");
-					return false;
-				}
-				bool fits = false;
-				moves = amount_from_mol(g / (static_cast<double>(table().molar_mass_ug(id)) * 1e-6), fits).quanta;
-				if (fits && moves > have && c.value("about", false)) {
-					moves = have; // (Stage 50) a hand takes what there is
-				}
-				if (!fits || moves > have) {
-					why = refuse("does_not_hold_much", "\"{id}\" does not hold that much of it", { { "id", items[static_cast<size_t>(from)].id } });
-					return false;
-				}
-			}
-			if (moves > 0) {
-				amounts.push_back(SpeciesAmount{ id, Amount{ moves } });
-			}
+			asked.only = std::string(table().species(id).id);
 		}
-		// (Stage 473, GAME_SPEC §11 A sediment as strata) a tip lands at a point: what it brings lies there where its
-		// grains fall as a clump, or dry (a hand over the vessel's middle)
-		double tipped_m3 = 0.0;
-		std::vector<Item::Stratum::Solid> tipped; // (Stage 500: each solid's, and how many grains of it)
-		for (const SpeciesAmount &a : amounts) {
-			const double m3 = static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM * table().species(a.species).molar_volume;
-			const size_t s = static_cast<size_t>(a.species.index);
-			const double size = particle_diameter(table(), source, a.species);
-			tipped_m3 += m3;
-			if (m3 > 0.0 && s < source.amount.size() && size > 0.0) {
-				tipped.push_back({ std::string(table().species(a.species).id), m3, static_cast<double>(source.particles[s]) * static_cast<double>(a.amount.quanta) / static_cast<double>(source.amount[s]) });
+		if (!c.value("all", false)) {
+			asked.g = number(c, "g", -1.0) * by_hand(c, "tip", items[static_cast<size_t>(from)], items[static_cast<size_t>(to)]);
+			if (!(asked.g > 0.0)) {
+				why = refuse("tip_g_all", "a tip is of \"g\" or \"all\"");
+				return false;
 			}
+			asked.about = c.value("about", false);
 		}
-		wet_with(items[static_cast<size_t>(from)], tipped_m3, amounts);
-		if (!move(items[static_cast<size_t>(from)], items[static_cast<size_t>(to)], amounts, why)) {
+		std::vector<Item::Tip> &tips = items[static_cast<size_t>(from)].tips;
+		tips.push_back(asked);
+		if (tips.size() == 1 && !begin_tip(static_cast<size_t>(from), why)) {
+			items[static_cast<size_t>(from)].tips.clear();
 			return false;
 		}
-		Item &into = items[static_cast<size_t>(to)];
-		into.point_u = into.point_m3 + tipped_m3 > 0.0 ? into.point_u * into.point_m3 / (into.point_m3 + tipped_m3) : 0.0;
-		into.point_m3 += tipped_m3;
-		into.tipped.insert(into.tipped.end(), tipped.begin(), tipped.end());
+		if (c.value("begin", false)) {
+			return true; // (the lab's steps carry it on)
+		}
+		// waited out, with what waited before it: a hand's step each (hand_longest)
+		while (!items[static_cast<size_t>(from)].tips.empty()) {
+			int64_t h = 0;
+			if (!guided_step(STEP_TICKS, why, h)) {
+				return false;
+			}
+			if (after_step != nullptr) {
+				(*after_step)(); // (Stage 527)
+			}
+		}
 		return true;
 	}
 	why = refuse("no_command", "there is no command \"{what}\"", { { "what", what } });

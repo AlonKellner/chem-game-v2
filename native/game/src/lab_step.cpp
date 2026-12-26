@@ -457,6 +457,11 @@ auto Lab::Impl::until_event() const -> int64_t {
 		most = std::min(most, std::max<int64_t>(1, l.next - world().ticks()));
 	}
 	most = std::min(most, centrifuge_until()); // (Stage 468)
+	for (const Item &x : items) { // (Stage 1522) a tip's end
+		if (!x.tips.empty() && x.tips.front().began >= 0) {
+			most = std::min(most, x.tips.front().began + x.tips.front().lasts - static_cast<int64_t>(world().ticks()));
+		}
+	}
 	return std::max<int64_t>(1, most);
 }
 
@@ -480,7 +485,7 @@ auto Lab::Impl::signals_out() const -> std::vector<char> {
 auto Lab::Impl::hand_longest() const -> int64_t {
 	int64_t most = std::numeric_limits<int64_t>::max();
 	for (const Item &x : items) {
-		if (x.pours_into >= 0 || x.shaken > 0.0 || (x.spirit.on && !x.retired && spirit_lit(x))) {
+		if (x.pours_into >= 0 || !x.tips.empty() || x.shaken > 0.0 || (x.spirit.on && !x.retired && spirit_lit(x))) {
 			return STEP_TICKS;
 		}
 		if (const KindDef *k = kind_def(x.kind); k != nullptr && k->longest != nullptr) {
@@ -707,6 +712,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_stems(); // (Stage 100) a thermometer's glass at its temperature, its stem's thread to what is about it
 	set_knobs(); // (Stage 269, §13.19: last, over the edges every pass above left)
 	move_splits(); // (Stage 591) each wall's split to its liquid's level: moved now, after every pass that sets an edge
+	advance_tips(); // (Stage 1522) what each tip gives over the step: moved now alike
 	set_puddles(); // (Stage 350) what each puddle sends to the room's air over the step, or takes from it: moved now
 	const bool traceable = !(untraced && mid_step);
 	mid_step = false;

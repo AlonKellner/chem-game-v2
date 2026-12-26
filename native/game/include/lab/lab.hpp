@@ -155,6 +155,14 @@ struct ReactionSign {
 	bool running = false;
 };
 
+// (Stage 1522, GAME_SPEC §13 `tip`) a tip by hand takes TIP_S at the least, and gives by tip_share: at rest as it begins and
+// as it ends (one law for the lab and its picture; 1.875 / 24 of it in its fastest sixtieth of a second)
+inline constexpr double TIP_S = 0.4; // (Stage 720; inbox question 213: a design number)
+inline double tip_share(double u) {
+	const double x = u < 0.0 ? 0.0 : u > 1.0 ? 1.0 : u;
+	return x * x * x * (x * (6.0 * x - 15.0) + 10.0);
+}
+
 struct ItemView {
 	std::string id;
 	std::string kind; // vessel, balloon, burner, tray, stopper, viewer (Stage 42), thermal (Stage 48), balance (Stage 50); a signal part: timer, monitor, alarm
@@ -173,6 +181,10 @@ struct ItemView {
 	// pouring (GAME_SPEC §13, Stage 27): the vessel it pours into (index; -1: none), held or upside down with a
 	// cap; a held pour's tilt (its share of the full), the cap's opening
 	int pours_into = -1;
+	// (Stage 1522, GAME_SPEC §13 `tip`) the vessel its solid is being tipped into (index; -1: none), what is left of the tip, s,
+	// and the rates it gives at, cm^3 of solid a second
+	int tips_into = -1;
+	double tip_left_s = 0.0, tips_ml_s = 0.0;
 	bool inverted = false;
 	double tilt = 0.0, cap = 0.0;
 	std::string runs_into; // (Stage 1164) a water tap: what stands under its spout, its water's ("": the floor)
@@ -842,6 +854,7 @@ struct TubingView {
 
 struct LabView {
 	int64_t step = 0;
+	bool tipping = false; // (Stage 1522) a tip under way or waiting for one
 	int64_t ticks = 0; // (Stage 115) the clock
 	int cols = 0, rows = 0; // the bench's grid, in squares
 	bool conserved = true; // every total is what it was at the start

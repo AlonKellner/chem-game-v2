@@ -1672,6 +1672,9 @@ struct Lab::Impl {
 	double bed_keeps_m3(const Item &x) const;
 	// (Stage 1167) solids tipped out of a bed, `solids_m3` of them, take their share of what its pores keep: added to `moved`
 	void wet_with(const Item &x, double solids_m3, std::vector<SpeciesAmount> &moved) const;
+	bool begin_tip(size_t from, std::string &why); // (Stage 1522, lab_pouring.cpp) the first of its tips, from what is there now
+	void advance_tips(); // (Stage 1522) each tip's share of the step
+	void end_tips(int thing); // (Stage 1522) those from it and into it stop
 	double lip_drop_m3(const Item &x) const; // (Stage 1167) a drop of its liquid off a wet lip, as a dribble's are
 	static constexpr int64_t ALOFT_SLICE = static_cast<int64_t>(chem::TICKS_PER_SECOND / 120.0); // what leaves as a stream is kept in lengths of this
 	static constexpr int ALOFT_MOST = 256;
@@ -2488,6 +2491,7 @@ struct Lab::Impl {
 	bool instrument(const json &c, const char *key, int &index, std::string &why);
 
 	// moves `amounts` from one item's cell to another's, along a handling edge
+	bool may_move(const Item &from, const Item &to, const std::vector<SpeciesAmount> &amounts, EdgeId &edge, std::string &why);
 	bool move(const Item &from, const Item &to, const std::vector<SpeciesAmount> &amounts, std::string &why);
 
 	// (Stage 97, GAME_SPEC §13, Glass tubing) A tubing laid on the bench: its points (cm in the bench's plane), the

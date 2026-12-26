@@ -2695,6 +2695,7 @@ auto Lab::Impl::follow_columns() -> void {
 }
 
 auto Lab::Impl::take_off_drains(int thing, std::string &why) -> bool {
+	end_tips(thing); // (Stage 1522) and a tip
 	if (!end_pours(thing, why)) { // a pour ends where a drain comes off (Stage 27)
 		return false;
 	}

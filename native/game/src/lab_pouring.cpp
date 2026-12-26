@@ -26,6 +26,7 @@ auto Lab::Impl::liquid_m3(const CellState &state, double kelvin) const -> double
 }
 
 auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why) -> bool {
+	end_tips(thing); // (Stage 1522)
 	Item &x = items[static_cast<size_t>(thing)];
 	const Item &t = items[static_cast<size_t>(over)];
 	if (thing == over) {
@@ -3875,6 +3876,174 @@ void Lab::Impl::wet_with(const Item &x, double solids_m3, std::vector<SpeciesAmo
 			if (moves > 0) {
 				moved.push_back(SpeciesAmount{ id, Amount{ moves } });
 			}
+		}
+	}
+}
+
+// (Stage 1522, GAME_SPEC §13 `tip`) the first of x's tips begins: what goes is worked out from what is there now, all of it
+// refused where it cannot go, and how long it takes: a hand's TIP_S, or longer where its lip passes it no faster than it pours
+auto Lab::Impl::begin_tip(size_t from, std::string &why) -> bool {
+	Item &x = items[from];
+	Item::Tip &tip = x.tips.front();
+	const CellState &source = world().snapshot_cell(x.cell);
+	std::vector<SpeciesAmount> amounts;
+	bool rest = !(tip.g > 0.0);
+	if (tip.only.empty()) {
+		// (Stage 50) the solids, each in proportion to its mass: a mass of them, or all
+		const auto solid = [&](size_t s) {
+			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+			return source.amount[s] > 0 && def.phase == Phase::Solid && !def.wall;
+		};
+		double solids_g = 0.0;
+		for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
+			solids_g += solid(s) ? static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(table().molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-6 : 0.0;
+		}
+		if (!(solids_g > 0.0)) {
+			why = refuse("holds_no_solid", "\"{id}\" holds no solid", { { "id", x.id } });
+			return false;
+		}
+		if (tip.g > solids_g * (1.0 + 1e-9) && !tip.about) {
+			why = refuse("does_not_hold_much_solid", "\"{id}\" does not hold that much solid", { { "id", x.id } });
+			return false;
+		}
+		const double fraction = rest ? 1.0 : std::min(1.0, tip.g / solids_g);
+		rest = fraction >= 1.0;
+		for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
+			if (solid(s)) {
+				const int64_t moves = rest ? source.amount[s] : static_cast<int64_t>(static_cast<double>(source.amount[s]) * fraction);
+				if (moves > 0) {
+					amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ moves } });
+				}
+			}
+		}
+	} else {
+		// one solid: a mass of it, or all
+		const SpeciesId id = table().find(tip.only);
+		const int64_t have = source.amount[static_cast<size_t>(id.index)];
+		int64_t moves = have;
+		if (!rest) {
+			bool fits = false;
+			moves = amount_from_mol(tip.g / (static_cast<double>(table().molar_mass_ug(id)) * 1e-6), fits).quanta;
+			if (fits && moves > have && tip.about) {
+				moves = have; // (Stage 50) a hand takes what there is
+			}
+			if (!fits || moves > have) {
+				why = refuse("does_not_hold_much", "\"{id}\" does not hold that much of it", { { "id", x.id } });
+				return false;
+			}
+			rest = moves == have;
+		}
+		if (moves > 0) {
+			amounts.push_back(SpeciesAmount{ id, Amount{ moves } });
+		}
+	}
+	double m3 = 0.0;
+	for (const SpeciesAmount &a : amounts) {
+		m3 += static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM * table().species(a.species).molar_volume;
+	}
+	const size_t solids = amounts.size();
+	wet_with(x, m3, amounts); // (once, for the whole of it: by step its bed's depth, and so what it keeps, would change)
+	EdgeId edge;
+	if (!may_move(x, items[static_cast<size_t>(tip.into)], amounts, edge, why)) {
+		return false;
+	}
+	tip.of.clear();
+	for (size_t k = 0; k < amounts.size(); ++k) {
+		const int64_t whole = amounts[k].amount.quanta;
+		tip.of.push_back({ std::string(table().species(amounts[k].species).id), whole, 0, k < solids ? rest : whole == source.amount[static_cast<size_t>(amounts[k].species.index)] });
+	}
+	const glass::Vessel *g = x.glassware.empty() ? nullptr : glass::find(x.glassware, x.nominal_ml);
+	const double lip_m3_s = g != nullptr ? g->pour_ml_s * 1e-6 : 0.0;
+	tip.lasts = std::llround(std::max(TIP_S, lip_m3_s > 0.0 ? m3 / contents::PACKING / lip_m3_s : 0.0) * TICKS_PER_SECOND);
+	tip.began = static_cast<int64_t>(world().ticks());
+	return true;
+}
+
+// (Stage 1522) the tips under way, each on by this step: what goes by the step's end less what has gone, moved now, after
+// every pass that sets an edge. What leaves lands where a tip lands (Stage 473): at a point
+auto Lab::Impl::advance_tips() -> void {
+	const int64_t ends = static_cast<int64_t>(world().ticks()) + sim->step_ticks();
+	for (size_t u = 0; u < items.size(); ++u) {
+		if (items[u].tips.empty()) {
+			continue;
+		}
+		std::string why;
+		Item &x = items[u];
+		if (x.tips.front().began < 0 && !begin_tip(u, why)) {
+			x.tips.erase(x.tips.begin()); // (one that waited, and now there is nothing of it, or no room)
+			continue;
+		}
+		Item::Tip &tip = x.tips.front();
+		Item &into = items[static_cast<size_t>(tip.into)];
+		if (sealed(x) || sealed(into) || x.retired || into.retired) {
+			x.tips.clear(); // (a stopper put in, a vessel burst: what is left stays)
+			continue;
+		}
+		touched.resize(items.size(), 0);
+		touched[u] = touched[static_cast<size_t>(tip.into)] = 1; // what a hand moves is not noticed as appearing
+		const bool last = ends >= tip.began + tip.lasts;
+		const double share = tip_share(static_cast<double>(ends - tip.began) / static_cast<double>(std::max<int64_t>(tip.lasts, 1)));
+		const CellState &source = world().snapshot_cell(x.cell);
+		std::vector<SpeciesAmount> amounts;
+		std::vector<int64_t> before(tip.of.size(), 0);
+		std::vector<Item::Stratum::Solid> tipped;
+		double tipped_m3 = 0.0;
+		for (size_t k = 0; k < tip.of.size(); ++k) {
+			const Item::Tip::Of &of = tip.of[k];
+			const SpeciesId id = table().find(of.species);
+			const size_t s = static_cast<size_t>(id.index);
+			const int64_t there = s < source.amount.size() ? source.amount[s] : 0;
+			before[k] = there;
+			const int64_t by_now = last ? of.whole : static_cast<int64_t>(static_cast<double>(of.whole) * share);
+			const int64_t goes = last && of.rest ? there : std::clamp<int64_t>(by_now - of.gone, 0, there);
+			if (goes <= 0) {
+				continue;
+			}
+			amounts.push_back(SpeciesAmount{ id, Amount{ goes } });
+			if (table().species(id).phase == Phase::Solid) {
+				const double m3 = static_cast<double>(goes) * MOL_PER_QUANTUM * table().species(id).molar_volume;
+				tipped_m3 += m3;
+				if (m3 > 0.0 && particle_diameter(table(), source, id) > 0.0) {
+					tipped.push_back({ of.species, m3, static_cast<double>(source.particles[s]) * static_cast<double>(goes) / static_cast<double>(there) });
+				}
+			}
+		}
+		if (!amounts.empty()) {
+			if (!move(x, into, amounts, why)) {
+				x.tips.clear(); // (it is full: what is left stays)
+				continue;
+			}
+			const CellState &left = world().snapshot_cell(x.cell);
+			for (size_t k = 0; k < tip.of.size(); ++k) { // (what went: a transfer trims its ions to a neutral set)
+				const size_t s = static_cast<size_t>(table().find(tip.of[k].species).index);
+				tip.of[k].gone += before[k] - (s < left.amount.size() ? left.amount[s] : 0);
+			}
+			into.point_u = into.point_m3 + tipped_m3 > 0.0 ? into.point_u * into.point_m3 / (into.point_m3 + tipped_m3) : 0.0;
+			into.point_m3 += tipped_m3;
+			for (const Item::Stratum::Solid &t : tipped) {
+				const auto same = std::find_if(into.tipped.begin(), into.tipped.end(), [&](const Item::Stratum::Solid &o) { return o.species == t.species; });
+				if (same == into.tipped.end()) {
+					into.tipped.push_back(t);
+				} else {
+					same->m3 += t.m3;
+					same->grains += t.grains;
+				}
+			}
+		}
+		if (last) {
+			x.tips.erase(x.tips.begin());
+		}
+	}
+}
+
+// (Stage 1522) a vessel set down, carried off or poured from: the tips from it and into it end there; what has gone is gone
+auto Lab::Impl::end_tips(int thing) -> void {
+	for (size_t u = 0; u < items.size(); ++u) {
+		std::vector<Item::Tip> &tips = items[u].tips;
+		if (static_cast<int>(u) == thing) {
+			tips.clear();
+		} else {
+			tips.erase(std::remove_if(tips.begin(), tips.end(), [&](const Item::Tip &t) { return t.into == thing; }), tips.end());
 		}
 	}
 }
