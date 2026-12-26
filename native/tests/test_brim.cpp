@@ -204,7 +204,7 @@ TEST_CASE("brim: layers standing in a column's brim band leave its top no room: 
 	// room; they leave none here, so it kept 74.55 mL and the step's filling drew 73.5 mL of the room's air into a
 	// beaker that is full. The limits, set before the first run: the top's gas under 1e-6 mol (73.5 mL is 3e-3), at the
 	// first step and after a second of them; every invariant held
-	constexpr double RIM = 74.55e-6, BRIM = 6e-6; // m^3
+	constexpr double RIM = 74.55e-6, BAND = 6e-6; // m^3
 	World::Builder b(builtin_species());
 	const CellId air = b.add_cell("air");
 	const CellId top = b.add_rigid_cell("beaker", RIM);
@@ -224,7 +224,7 @@ TEST_CASE("brim: layers standing in a column's brim band leave its top no room: 
 	REQUIRE_MESSAGE(built.has_value(), why);
 	Simulation sim(std::move(*built), {});
 	World &w = sim.world();
-	REQUIRE(w.set_brim(top, BRIM) == Refusal::None);
+	REQUIRE(w.set_brim(top, BAND) == Refusal::None);
 	const auto gas_mol = [&]() {
 		double n = 0.0;
 		const CellState state = w.snapshot_cell(top);
