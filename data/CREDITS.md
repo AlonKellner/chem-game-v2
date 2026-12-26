@@ -190,6 +190,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `optics/media.json`: SCHOTT's Sellmeier coefficients for N-SF11
 - `optics/media.json`: Fluke Process Instruments' emissivity tables, 8-14 um: plastic, opaque; rubber; glass, plate; steel, oxidised; and the Fluke 64 Max manual's nominal emissivities (8-14 um): paint, 0.93 (the bench's plate, Stage 265)
 - `optics/media.json`: searched and not found measured over the band: a powder as Fluke's non-metals; the latex's membrane; a flame's gas set so the burner reads as thermal images of a Bunsen flame show, and its soot as Rayleigh soot
+- `optics/media.json`: (Stage 1559) a mark's yellow vinyl tape, as a yellow pigment's reflectance: D. Pascale, BabelColor, the average of 30 ColorChecker Classic charts, patch 16 "yellow", 380 to 730 nm every 10 nm (as colour-science's sds.py carries it, DATA_BABELCOLOR_AVERAGE; BabelColor's data used by its permission there), fitted as a base 0.047, a logistic rise of 0.6 at 513 nm, 13.1 nm wide, and a band centred at 740 nm, 175 nm to its 1/e, peaking at 0.151: within 0.011 of every value; its long-wave emissivity 0.95, an opaque plastic's (Fluke's table)
 - `optics/media.json`: (Stage 945) Marshall, Williams, Rheault, Prochaska, Allen and DePoy, "Characterization of the Reflectivity of Various Black Materials" (arXiv 1407.8265; Proc. SPIE 9147, 2014), Fig. 4: total reflectance (diffuse and specular, about 3 % of it specular, Fig. 6) of flat black enamel paint, a card painted matte black: 4.5 to 5 % across 400 to 700 nm, read from the figure to about 0.3 of a percent; taken as 0.047 flat
 - `benches/{demo.json`: the condenser, made to no standard yet: a 50 mL beaker's least wall (ISO 3819) and the calibrated floor
 - `glassware.json`: ISO 3819, ISO 1773 and ISO 4796-1: each kind's row for its nominal capacity
@@ -739,6 +740,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [clever1987mercury] Clever (1987). Mercury in liquids, compressed gases, molten salts and other elements. 29. Pergamon Press.
 - [cod2026crystallography] Crystallography Open Database (2026). Crystallography Open Database (entries 1530320, Lumbreras et al., and 1509389). (accessed 2026-12-22)
 - [cohenadad1991caesium] Cohen-Adad (1991). IUPAC Solubility Data Series, volume 47. 47. Pergamon Press.
+- [colourscience2026sds] Colour Developers (2026). colour: colour/characterisation/datasets/colour_checkers/sds.py. https://github.com/colour-science/colour (accessed 2026-12-26)
 - [coolprop2026thermophysical] CoolProp (2026). CoolProp. (version 8.1.0).
 - [coorstek2008ceramic] CoorsTek (2008). Ceramic material properties.
 - [coorstek2026crucible] CoorsTek (2026). [CoorsTek porcelain crucible 66136, 30 mL wide form, listing].
@@ -914,6 +916,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [omega2026emissivity] Omega (2026). [Infrared thermometry emissivity table].
 - [opensans2023] The Open Sans Project Authors (Google Fonts) (2023). Open Sans (static TTFs: OpenSans-SemiBold.ttf, OpenSans-Bold.ttf). (version 3.003). https://github.com/googlefonts/opensans/tree/bd7e37632246368c60fdcbd374dbf9bad11969b6/fonts/ttf (accessed 2026-12-24)
 - [osborne1913ethanol] Osborne; McKelvy; Bearce (1913). Density and thermal expansion of ethyl alcohol and of its mixtures with water. Bulletin of the Bureau of Standards 9, 327. https://doi.org/10.6028/bulletin.215
+- [pascale2012colorchecker] Pascale (2012). ColorChecker 24 spectral data: the average of 30 ColorChecker Classic charts. BabelColor. https://babelcolor.com/colorchecker-2.htm (accessed 2026-12-26)
 - [pfaudler2026hohlglas] Pfaudler NORMAG (2026). Kapitel 5 Hohlglas (DURAN round bottom flasks, narrow neck, with beaded rim). https://gmmpfaudler.com/file/DURAN-Rundkolben--enghalsig-mit-Boerdelrand.pdf (accessed 2026-12-5)
 - [phreeqc2026pitzer] U.S. Geological Survey (2026). PHREEQC version 3 databases (pitzer.dat, phreeqc.dat). https://github.com/usgs-coupled/phreeqc3 (accessed 2026-11-27)
 - [pitzer1973thermodynamics] Pitzer; Mayorga (1973). Thermodynamics of electrolytes. II. Activity and osmotic coefficients for strong electrolytes with one or both ions univalent. The Journal of Physical Chemistry 77, 2300-2308. https://doi.org/10.1021/j100638a009

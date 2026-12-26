@@ -9448,6 +9448,69 @@
 				"access": "database (PUG REST)",
 				"licence": "cc0"
 			}
+		},
+		{
+			"id": "colourscience2026sds",
+			"type": "software",
+			"title": "colour: colour/characterisation/datasets/colour_checkers/sds.py",
+			"author": [
+				{
+					"literal": "Colour Developers"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"URL": "https://github.com/colour-science/colour",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						26
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "pascale2012colorchecker",
+			"type": "dataset",
+			"title": "ColorChecker 24 spectral data: the average of 30 ColorChecker Classic charts",
+			"author": [
+				{
+					"family": "Pascale"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2012
+					]
+				]
+			},
+			"publisher": "BabelColor",
+			"URL": "https://babelcolor.com/colorchecker-2.htm",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						26
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand",
+				"licence": "facts"
+			}
 		}
 	]
 }
