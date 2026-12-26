@@ -136,17 +136,17 @@ test_flame_colours.cpp`, this machine; 7.8 min, past the five, so the next run o
 | Mark | Now | Its limit | Reading | |
 |---|---|---|---|---|
 | exposure:122, Stage 90's pixel at exposure 1, red | CHECK | 1 within 1 % | 1.000 (0.994, 0.987) | holds |
-| exposure:123, the same at 0.25, red | WARN | 1 within 1 % | 0.996 (0.686, 0.021) | **within its limit**: see below |
+| exposure:123, the same at 0.25, red | CHECK (after Torch's word) | 1 within 1 % | 0.996 (0.686, 0.021) | holds: see below |
 | flame_brightness:175, a drop's glow | WARN, kept | under 10 room whites | 39.9 | known wrong, kept |
 | flame_brightness:242, sodium within the display | CHECK, on the picture as shown | at least half | 2632 of 2632 (0 in its truth) | holds |
 | test_flame_colours "K shows", off the plain flame | CHECK | over 0.005 | 0.0147 | holds |
 | K's colour, both pairs; K's name | WARN, kept | 0.002; "red" | 0.073; "purplish red" | known wrong, kept (q1217, q1250) |
 
-- **exposure:123 passes at its limit.** The plan (section 3) and the question said the shoulder cannot give it; that was
-  Stage 1275's 0.975, read on its own tip before Stage 1275 merged main (Stage 1296's free atoms) and before its
-  whitening's fix (the signed cube root, TDD_1275 §2.4.1). On today's main its red is 0.996. The user's "known wrong
-  for good" was asked on the wrong premise, so the mark is left a WARN, its comment saying so, until Torch's word: a
-  CHECK at the same limit is the natural next step, and needs no new limit.
+- **exposure:123 passes at its limit, and is a CHECK.** The question (section 8, q1552) said "neither picture can
+  pass": its premise was Stage 1275's 0.975, read on its own tip before Stage 1275 merged main (Stage 1296's free
+  atoms) and before its whitening's fix (the signed cube root, TDD_1275 §2.4.1). On today's main its red is 0.996,
+  within its limit (1 within 1 %), which is unchanged. The user's "known wrong for good" rested on that wrong premise;
+  a warning that holds is a check, so on Torch's word (12-26) it is held, its KNOWN WRONG comment dropped.
 - **flame_brightness:242 holds by every pixel.** As the plan's caveat said, on the displayed picture a pixel reaches the
   display's white only past about 1000 room whites at its exposure, and a lit sodium flame is some 33 at its middle: the
   count now measures the roll-off, not how shaded the core looks (TDD_1275: about 1 L* across it). That is the user's
@@ -159,8 +159,8 @@ test_flame_colours.cpp`, this machine; 7.8 min, past the five, so the next run o
 12-26 ("four rows owed for 779, which rides the same train: they follow once 779 is on main"). This stage is not
 stacked on it. Its edits are kept ready on the branch `stage-1491-registry` (this stage merged with stage-1475, the
 registry kept in step with q1552, `make known-wrongs CHECK=1` passing there), for whichever of the two lands second:
-- flame_salt_brightness, test_exposure.cpp: kept; until none; decided "the user, 2026-12-25 (via the Inbox):
-  recommendations approved: known wrong for good, the display's shoulder its reason (request 1552)".
+- flame_salt_brightness, test_exposure.cpp: dropped (both exposures CHECKs now; the 0.25 one on Torch's word, its
+  "for good" resting on the question's wrong premise).
 - flame_salt_brightness, test_flame_brightness.cpp (a drop's glow): kept; until none; decided "... recommendations
   approved: known wrong, kept: a real 0.1 M sodium flame is that bright (requests 1250, 1552)".
 - flame_salt_brightness, test_flame_brightness.cpp (sodium within the display): dropped (a CHECK now).

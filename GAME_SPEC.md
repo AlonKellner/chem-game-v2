@@ -6271,7 +6271,7 @@ per-pixel source's own (`bezold_bruecke`, `whiten`, `shoulder`, `display_light`;
   (BT.2408-9), 1000 room whites at the display's white, brighter flat. Below the knee (0.86) a light is as it was.
   The wall is shown through it too. (Stage 1491, `docs/TDD_1491_ROLLOFF_MARKS.md`, the user's q1552) A flame's marks
   about the display are judged on the picture as shown (these rules, the gamut, 8 bits): at least half of a lit sodium
-  flame's pixels under the display's white; a light past 1000 room whites its red the display's brightest.
+  flame's pixels under the display's white; Stage 90's sodium pixel's red the display's brightest at exposures 1 and 0.25.
 - **The eye's glare** (Stage 1332, `docs/TDD_1332_GLARE.md`; `data/simplifications.json` `display_glare`): CIE
   135/1999's veil of the light past the display's white, drawn over what the passes show, the frame's last pass (the
   GPU's `GLARE`; the per-pixel source's glare steps). One rule for any light: each pixel's own light at the exposure it
