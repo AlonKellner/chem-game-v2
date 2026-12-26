@@ -269,6 +269,34 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1580.1 (2026-12-26, Stage 1542; the signs along the steps: whole coefficients, no reagent the vessel does not hold, no steam told as the freezing wanes)
+
+- `docs/TDD_1542_SIGNS_ALONG_THE_STEPS.md`, GAME_SPEC §13.24, §18 RS3. Playtest: puzzle 4 with all the acid poured on the
+  chalk read `0.644 HCO3-(aq) + 5.68 CaCO3(s) + 12 H+(aq) -> 6.32 CO2(g) + ...`, two reactions summed with decimal
+  coefficients, and puzzles 4 and 34 opened with `2 H2CO3(aq) + Ca(OH)2(aq) -> 2 H2O(l) + Ca(HCO3)2(aq)` over chalk under water.
+  A joined group whose numbers are not whole is cut at its most unlike species and the surplus is a sign of its own; H+ or
+  OH- taken up is paired into an acid or base only where the vessel holds it; a sign once judged too small is told again only
+  after growing by 2 (Watch's train 51927593112: puzzle 41's ice bath told its steam for 3 to 6 s). RS3 gains "no coefficient
+  that is not whole". Tests: `test_sign_truth.cpp` (puzzle 4, the reagents, the ice bath at each second, ten cases reading every
+  puzzle's solution along its steps), `test_secret_log.cpp` (the log at each second, no hand). No record moves found by reading.
+
+## 0.1580.0 (2026-12-26, Stage 1580; what a search proves main fails is kept as main's known)
+
+- Tooling (docs/TDD_1580_WHAT_MAIN_FAILS_IS_KEPT.md): an entry that a train's search finds main alone to fail counts as main's known failure from then on, 24 hours
+  at most; six stages were halved on 2026-12-26 for main's own `shares_drift`. `train.py known` takes a test's name with no dot.
+
+## 0.1567.1 (2026-12-25, Stage 1393; the joint solve steepened by each species' own activity coefficient)
+
+- `docs/TDD_1393_A_SPECIES_OWN_SLOPE.md`. The joint solve's slope is an ideal mixture's; in a strong film of a few
+  quanta it overshot and swung to its last round. Each species' own activity coefficient's turn, from the last round,
+  now steepens its slope. Pays Stage 1364's owed sulfate rows (q1427 A, q1444 A): on 1364's tree sulfate's dearest
+  sample 3.11 G to 1.45 G instructions, its whole 78.9 G to 70.7 G. On main every pace row held.
+
+## 0.1567.0 (2026-12-26, Stage 1567; what a land names reaches the entry its sign-off made)
+
+- Tooling (docs/TDD_1567_WHAT_A_LAND_NAMES.md): the land's CARRIES, WITH, LANE and PRIORITY are taken by a branch its sign-off had queued already;
+  they were dropped unsaid, and Stage 1345 was held for a stage its land carried. CARRIES=773 is read as stage-773.
+
 ## 0.1562.5 (2026-12-26, Stage 1560; a reset compared with the bench as it opened, frame for frame: main's plume_bugs.2)
 
 - `plume_bugs.2` compares each vessel after a reset with the bench as it opened at the same frame (1, 30, 120), the user's
