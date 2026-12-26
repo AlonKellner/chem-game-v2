@@ -132,6 +132,21 @@ TEST_CASE("calculator screen: the notebook's tabs, the reference's pages from th
 		REQUIRE(at < row->cells.size());
 		const std::string value = row->cells[at].value;
 		CHECK(value.find("19.7") == 0); // g per 100 g of water at 20 C: the model's own 19.66 (Stage 341)
+		// the page lists 100 rows and shows a dozen: the wheel (no button) brings the row into the list, as a hand's would, a frame at a time
+		const std::string name = "reference:solubility:" + std::to_string(static_cast<size_t>(row - table.rows.data()));
+		float rx = 0.0f, ry = 0.0f;
+		REQUIRE(p.ui->locate("reference:solubility:0", rx, ry));
+		p.ui->pointer(rx, ry, false);
+		for (const float dy : { -40.0f, 40.0f }) { // (one way, then the other where that way ends)
+			for (int k = 0; k < 120 && !p.ui->locate(name, rx, ry); ++k) {
+				p.ui->pan(0.0f, dy);
+				for (int f = 0; f < 6; ++f) {
+					p.ui->frame(1.0 / 60.0);
+				}
+			}
+		}
+		eased();
+		CHECK_MESSAGE(p.ui->locate(name, rx, ry), "the wheel never brought " << name << " into the list");
 		CHECK(p.drawn(value));
 	}
 	p.click("notebook:tab:calculator");
