@@ -86,6 +86,9 @@ a11y::Role role_of(std::string_view name) {
 		if (name == "reference:cite") {
 			return Role::Region;
 		}
+		if (name.find(":swatch:") != std::string_view::npos) {
+			return Role::Region; // (Stage 1546) a dye's colour at a strength: looked at, not pressed
+		}
 		const size_t colon = name.find(':', 10);
 		const std::string_view tail = colon == std::string_view::npos ? std::string_view() : name.substr(colon + 1);
 		if (!tail.empty() && std::all_of(tail.begin(), tail.end(), [](char c) { return c >= '0' && c <= '9'; })) {
@@ -1402,6 +1405,7 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		}
 		left_notes.hover = d != Drawer::None && on_left(d) ? d : Drawer::None;
 		right_notes.hover = d != Drawer::None && !on_left(d) ? d : Drawer::None;
+		panels_slide(1e300); // (Stage 1326) the keys are no brush, nor a hand that slides it: where they leave it, at once
 	}
 	const bool square = starts(name, "square:");
 	if (square) {
