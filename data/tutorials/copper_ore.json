@@ -89,6 +89,39 @@
 			]
 		},
 		{
+			"title": "Let it come to rest",
+			"text": "Slow time to 1x. Right-click the beaker and click \"stir\" again to stop it, and wait until the water is still.",
+			"why": "Stop the stirrer before you lift or pour a glass: a turning liquid pours badly. The sand sinks, too.",
+			"checks": [
+				{
+					"text": "the beaker's stirrer stopped",
+					"when": {
+						"item": "acid",
+						"stirred": false
+					}
+				},
+				{
+					"text": "the water still",
+					"wait": true,
+					"when": {
+						"item": "acid",
+						"turning": false
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:1"
+				},
+				{
+					"click": "item:acid"
+				},
+				{
+					"click": "stir:acid"
+				}
+			]
+		},
+		{
 			"part": "2: Away from the sand",
 			"title": "The first funnel",
 			"text": "Pick up the funnel for the rock and click the first flask: it stands in its neck.",
@@ -115,14 +148,20 @@
 			"text": "Pick up the beaker of blue water, right-click the funnel, type 80 and click \"pour\".",
 			"checks": [
 				{
-					"text": "the liquid poured",
+					"text": "the blue pouring",
 					"when": {
-						"quantity": {
-							"item": "acid",
-							"what": "condensed_ml"
-						},
-						"compare": "below",
-						"value": 2
+						"item": "acid",
+						"species": "water",
+						"below_g": 55
+					}
+				},
+				{
+					"text": "the beaker empty but for a film",
+					"wait": true,
+					"when": {
+						"item": "acid",
+						"species": "water",
+						"below_g": 0.8
 					}
 				}
 			],
@@ -143,7 +182,7 @@
 		},
 		{
 			"title": "Rinse",
-			"text": "Pick up the water, right-click the beaker, type 15 and click \"pour\". Then pour the beaker through the funnel again.",
+			"text": "Pick up the water, right-click the beaker, type 15 and click \"pour\".",
 			"why": "A little blue water always stays behind on the sand and the glass. A rinse carries most of that copper along.",
 			"checks": [
 				{
@@ -158,14 +197,14 @@
 					}
 				},
 				{
-					"text": "the rinse poured through",
+					"text": "the rinse in the beaker",
+					"wait": true,
 					"when": {
-						"quantity": {
+						"not": {
 							"item": "acid",
-							"what": "condensed_ml"
-						},
-						"compare": "below",
-						"value": 2
+							"species": "water",
+							"below_g": 14
+						}
 					}
 				}
 			],
@@ -181,7 +220,32 @@
 				},
 				{
 					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "The rinse through",
+			"text": "Pour the beaker through the funnel again.",
+			"checks": [
+				{
+					"text": "the rinse pouring",
+					"when": {
+						"item": "acid",
+						"species": "water",
+						"below_g": 10
+					}
 				},
+				{
+					"text": "the beaker empty but for a film",
+					"wait": true,
+					"when": {
+						"item": "acid",
+						"species": "water",
+						"below_g": 0.8
+					}
+				}
+			],
+			"play": [
 				{
 					"drag": [
 						"item:acid",
@@ -198,8 +262,14 @@
 		},
 		{
 			"title": "Until it has drained",
-			"text": "Wait for the funnel to drain.",
+			"text": "Speed up time to 60x, and wait for the funnel to drain.",
 			"checks": [
+				{
+					"text": "the clock at 10x or more",
+					"when": {
+						"speed_at_least": 10
+					}
+				},
 				{
 					"text": "the funnel drained",
 					"wait": true,
@@ -209,11 +279,16 @@
 						"below_g": 0.3
 					}
 				}
+			],
+			"play": [
+				{
+					"click": "speed:60"
+				}
 			]
 		},
 		{
 			"title": "The funnel off",
-			"text": "Pick up the funnel and put it down on an empty part of the bench.",
+			"text": "Slow time to 1x again. Pick up the funnel and put it down on an empty part of the bench.",
 			"checks": [
 				{
 					"text": "the funnel off the flask",
@@ -227,6 +302,9 @@
 			],
 			"play": [
 				{
+					"click": "speed:1"
+				},
+				{
 					"drag": [
 						"item:funnel",
 						"square:48,21"
@@ -237,9 +315,16 @@
 		{
 			"part": "3: Out of the water",
 			"title": "Iron dust",
-			"text": "Pick up the iron dust, right-click the flask of blue water and click \"tip in\". Then right-click the flask and stir it.",
+			"text": "Right-click the flask of blue water and stir it. Then pick up the iron dust, right-click the flask and click \"tip in\".",
 			"why": "Fe + Cu2+ -> Fe2+ + Cu. Iron gives up electrons more easily than copper, so it goes into the water and pushes the copper out as red metal. Mines have long done this with scrap iron.",
 			"checks": [
+				{
+					"text": "the flask stirred",
+					"when": {
+						"item": "flask",
+						"stirred": true
+					}
+				},
 				{
 					"text": "the iron in",
 					"when": {
@@ -249,10 +334,41 @@
 					}
 				},
 				{
-					"text": "the flask stirred",
+					"text": "copper coming out",
+					"wait": true,
 					"when": {
 						"item": "flask",
-						"stirred": true
+						"species": "copper_ion",
+						"below_g": 0.45
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:flask"
+				},
+				{
+					"click": "stir:flask"
+				},
+				{
+					"drag": [
+						"item:iron",
+						"item:flask"
+					]
+				},
+				{
+					"click": "panel:tip:solid"
+				}
+			]
+		},
+		{
+			"title": "The blue goes",
+			"text": "Speed up time to 60x, and wait until the blue is gone.",
+			"checks": [
+				{
+					"text": "the clock at 10x or more",
+					"when": {
+						"speed_at_least": 10
 					}
 				},
 				{
@@ -266,21 +382,6 @@
 				}
 			],
 			"play": [
-				{
-					"drag": [
-						"item:iron",
-						"item:flask"
-					]
-				},
-				{
-					"click": "panel:tip:solid"
-				},
-				{
-					"click": "item:flask"
-				},
-				{
-					"click": "stir:flask"
-				},
 				{
 					"click": "speed:60"
 				}
@@ -347,8 +448,14 @@
 		},
 		{
 			"title": "The grey goes",
-			"text": "Wait until no iron is left.",
+			"text": "Speed up time to 60x, and wait until no iron is left.",
 			"checks": [
+				{
+					"text": "the clock at 10x or more",
+					"when": {
+						"speed_at_least": 10
+					}
+				},
 				{
 					"text": "no iron left",
 					"wait": true,
@@ -357,6 +464,11 @@
 						"species": "iron",
 						"below_g": 0.0005
 					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:60"
 				}
 			]
 		},
@@ -391,6 +503,38 @@
 			]
 		},
 		{
+			"title": "Still again",
+			"text": "Slow time to 1x. Right-click the flask and click \"stir\" again to stop it, and wait until the water is still.",
+			"checks": [
+				{
+					"text": "the flask's stirrer stopped",
+					"when": {
+						"item": "flask",
+						"stirred": false
+					}
+				},
+				{
+					"text": "the water still",
+					"wait": true,
+					"when": {
+						"item": "flask",
+						"turning": false
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:1"
+				},
+				{
+					"click": "item:flask"
+				},
+				{
+					"click": "stir:flask"
+				}
+			]
+		},
+		{
 			"part": "5: Weighing",
 			"title": "The second funnel",
 			"text": "Pick up the funnel for the copper and click the second flask.",
@@ -417,14 +561,23 @@
 			"text": "Pick up the flask, right-click the funnel, type 150 and click \"pour\".",
 			"checks": [
 				{
-					"text": "the liquid poured",
+					"text": "the flask pouring",
+					"when": {
+						"item": "flask",
+						"species": "water",
+						"below_g": 60
+					}
+				},
+				{
+					"text": "the flask empty but for a film",
+					"wait": true,
 					"when": {
 						"quantity": {
 							"item": "flask",
 							"what": "condensed_ml"
 						},
 						"compare": "below",
-						"value": 2
+						"value": 0.5
 					}
 				}
 			],
@@ -470,8 +623,14 @@
 		},
 		{
 			"title": "Until it has drained",
-			"text": "Wait for the funnel to drain.",
+			"text": "Speed up time to 60x, and wait for the funnel to drain.",
 			"checks": [
+				{
+					"text": "the clock at 10x or more",
+					"when": {
+						"speed_at_least": 10
+					}
+				},
 				{
 					"text": "the funnel drained",
 					"wait": true,
@@ -481,11 +640,16 @@
 						"below_g": 0.05
 					}
 				}
+			],
+			"play": [
+				{
+					"click": "speed:60"
+				}
 			]
 		},
 		{
 			"title": "The dish on the balance",
-			"text": "Pick up the dish and click the balance; right-click the balance and tare it.",
+			"text": "Slow time to 1x again. Pick up the dish and click the balance; right-click the balance and tare it.",
 			"checks": [
 				{
 					"text": "the dish on the balance, tared",
@@ -511,6 +675,9 @@
 				}
 			],
 			"play": [
+				{
+					"click": "speed:1"
+				},
 				{
 					"drag": [
 						"item:dish",
@@ -552,9 +719,15 @@
 		},
 		{
 			"title": "Let it cool",
-			"text": "Wait until the dish is back at the room's temperature.",
+			"text": "Speed up time to 60x, and wait until the dish is back at the room's temperature.",
 			"why": "Warm air over the dish is lighter than the room's, so the balance reads low. Never weigh anything warm.",
 			"checks": [
+				{
+					"text": "the clock at 10x or more",
+					"when": {
+						"speed_at_least": 10
+					}
+				},
 				{
 					"text": "the dish under 20.5 C",
 					"wait": true,
@@ -562,6 +735,11 @@
 						"item": "dish",
 						"below_c": 20.5
 					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:60"
 				}
 			]
 		},
