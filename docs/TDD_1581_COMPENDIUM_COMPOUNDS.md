@@ -67,8 +67,7 @@ Neither was proved to fail first on old code by a local run (no local builds): t
 
 ## Left out
 
-- The compound page's "other states" section (water's ice and steam as links): a substance's page opens by a species; the
-  states list is a later stage's. The keyboard focus after the button's press stays where it was (1487's entry has no focus move).
+- The compound page's "other states" section was left out, and is built after the pass (below). The keyboard focus after the button's press stays where it was (1487's entry has no focus move).
 - Search is over the compounds view only; no jump (E).
 - The state of bromine: a gap in the data (stage A); after the review it is told no state (below).
 
@@ -152,3 +151,27 @@ The Stage 1563 test that pinned carbon dioxide and hydrogen chloride as gases is
 - **Minor: the empty line's width.** The hints are a line of their own under it ("elements: the periodic table; ions: the ions chip", some 330 px); a
   test holds each line inside the notebook's right edge as the strip test builds it.
 - **Minor, docs:** this document's list of changed tests; GAME_SPEC 13.27's title is "the compounds met".
+
+## After the pass
+
+A third review (the tip 87b59f8b12, passed) left majors; three are mended here (the keyboard path of the periodic-table button, a minor, is a
+named follow-up: Tab to the button and Enter reaching the view with focus on the table's first slot; the TDD's "focus stays" is a button no longer shown).
+
+1. **"This lab keeps it only in solution"** (major). A substance is keyed by exact name and formula, so the words were untrue for dissolved
+   lead(II) chloride (PbCl2 is a solid in the table under another name), iron(II) sulfate, magnesium chloride, barium chloride and sodium
+   thiosulfate (their hydrate crystals are there) and every ion. A general rule (`kept_only_dissolved`): the substance's state is `a`, it is no
+   ion, and no dry (solid, liquid, gas) species of the table has its formula or its formula and water of crystallisation (`F.nH2O`). Else the
+   page shows no state chip beside "dissolved" (the list's facet is "in solution", a claim of no "only"). Tests: the rule's cases and a replica over the
+   whole table; the pages of sodium hydroxide (still says it), PbCl2, iron(II) sulfate and sulfate ion (do not).
+2. **The label chips and the ions chip** (SM1). The chips were built from the rows with ions, so "ion", "anion" appeared or vanished in a frame.
+   Their set is now of every substance met, ions included, whatever the chip says: pressing it changes none (position, strength). A label only
+   ions have, pressed with the chip off, turns the chip on (as the same chip on an ion's page does), the list never being left empty by it.
+   Test: frame by frame, the ions chip pressed on and off, no label chip appears, vanishes, moves or changes strength.
+3. **Other states** (major: a folded row opens one species' page). Chosen the smaller correct mend: a substance's page lists "OTHER STATES YOU
+   HAVE MET", each a row with a link to that species' page (the element page's rows, `page:goto:<species>`), so each met species of water, ammonia or
+   carbon dioxide is reached by presses from the list, and its page keeps its own facts and "REACTIONS YOU HAVE SEEN" (an ammonia solution's
+   ammines are on its page, one link from the gas's). Not gathered over species: PG2 and the prediction are per species and a gathered page would name
+   reactions that do not take or make the page's own species. Test: water/ice/steam, ammonia and its solution, carbon dioxide and its
+   solution, each reached and back.
+
+Existing tests changed: none.
