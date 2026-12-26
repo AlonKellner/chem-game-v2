@@ -3,6 +3,7 @@
 // why not in three kinds with their numbers and sources; only what was met may be asked; a job off the frame; a bench's
 // "tools"; and CP1, the calculator's prediction the bench's own, over every pair the data's tutorials and puzzles mix.
 #include "lab/lab.hpp"
+#include "lab/palette.hpp"
 #include "lab/predict.hpp"
 #include "lab/tables.hpp"
 
@@ -108,21 +109,23 @@ TEST_CASE("calculator: (a) the lab knows no process that joins them, said as the
 	}
 }
 
-TEST_CASE("calculator: (b) zinc in iron(II) sulfate goes, but slowly: an hour at 25 and at 80 C, by its own rate law (Stage 1391)") {
-	const Result r = ask("iron_ii_sulfate_aq", "zinc", nullptr, &sources());
+TEST_CASE("calculator: (b) iron in hydrochloric acid goes, but slowly: an hour at 25 and at 80 C, by its own rate law (Stage 1391)") {
+	// (Stage 1456; Year1's word) the pair was zinc in iron(II) sulfate, slow only while the tube held the zinc as one
+	// lump: in Storage's grains its own law turns 49 % of it in the ten minutes. Iron in the acid is slow in grains too
+	const Result r = ask("hydrochloric_acid_aq", "iron", nullptr, &sources());
 	MESSAGE(lab::predict::to_json(r));
 	REQUIRE(r.kind == Kind::slow);
-	CHECK(r.reaction == "zinc_displaces_iron");
-	CHECK(r.reaction_equation == "Zn(s) + Fe2+(aq) -> Zn2+(aq) + Fe(s)");
+	CHECK(r.reaction == "iron_in_acid");
+	CHECK(r.reaction_equation == "Fe(s) + 2 H+(aq) -> Fe2+(aq) + H2(g)");
 	CHECK(r.tubes == 3);
-	CHECK(r.share_cold > 0.0); // (some 0.04 % of the iron(II) in an hour at 25 C, 0.29 % at 80 C: slow indeed)
+	CHECK(r.share_cold > 0.0); // (some 0.9 % of the acid in an hour at 25 C, 89 % at 80 C: its 92 kJ/mol)
 	CHECK(r.share_cold < lab::predict::SEEN_SHARE);
 	CHECK(r.share_hot > 2.0 * r.share_cold);
 	CHECK(has(r.why, "in an hour"));
 	// what it stands on: its law's own numbers in data/reactions.json, each with its entry
 	REQUIRE(r.sources.size() == 2);
-	CHECK(r.sources[0].path == "reactions.json/reactions/zinc_displaces_iron/kinetics/prefactor");
-	CHECK(r.sources[1].path == "reactions.json/reactions/zinc_displaces_iron/kinetics/activation_kj");
+	CHECK(r.sources[0].path == "reactions.json/reactions/iron_in_acid/kinetics/prefactor");
+	CHECK(r.sources[1].path == "reactions.json/reactions/iron_in_acid/kinetics/activation_kj");
 	for (const lab::predict::Cite &c : r.sources) {
 		CHECK_MESSAGE(!c.kind.empty(), c.path);
 	}
@@ -367,6 +370,17 @@ std::vector<Process> on_a_bench(const Ask &q, std::string &why) {
 	const double carried_g = dissolved ? lab::predict::CARRIER_SHARE * q.water_g : 0.0;
 	const auto beaker = [&](const std::string &id, int col, const std::string &species, double mol, double ml, double water_g) {
 		nlohmann::json contents = { { species, { { "mol", mol } } } };
+		// (Stage 1456) a solid as Storage's jar hands it out (so many grains to so many grams), as a player has it and as
+		// the calculator's tube now takes it: both stood as one lump, which dissolves by its film in hours
+		const chem::SpeciesTable &table = *lab::builtin_tables().species;
+		const chem::SpeciesId sid = table.find(species);
+		if (table.species(sid).phase == chem::Phase::Solid) {
+			const nlohmann::json jar = lab::jar_amount(table, species);
+			if (jar.is_object() && jar.contains("particles")) {
+				const double grams = mol * static_cast<double>(table.molar_mass_ug(sid)) * 1e-6;
+				contents[species]["particles"] = std::max<int64_t>(1, static_cast<int64_t>(std::llround(jar.at("particles").get<double>() * grams / jar.at("g").get<double>())));
+			}
+		}
 		if (water_g > 0.0) {
 			contents["water"] = { { "g", water_g } };
 		}
