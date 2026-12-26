@@ -173,7 +173,13 @@ struct Drip {
 			const lab::OpticsScene &s = p.ui->optics();
 			const Box b = box(s, beaker);
 			const char *zoom = std::getenv("DROP_ZOOM"); // (a look at another zoom: DROP_ZOOM=1)
-			p.ui->zoom(b.x + 0.5f * b.w, b.y + 0.4f * b.h, zoom != nullptr ? static_cast<float>(std::atof(zoom)) : 4.0f);
+			const float by = zoom != nullptr ? static_cast<float>(std::atof(zoom)) : 4.0f;
+			// (Stage 1566) zoomed about a point, which stays where it is on the screen: about the top two fifths, or lower
+			// where the beaker stands low on the screen (Stage 779's bench), so that its foot stays 16 px over the screen's
+			// bottom (1080) and the plume under the cone is seen, as it was
+			const float foot = b.y + b.h, keep = 1080.0f - 16.0f;
+			const float about = by > 1.0f ? std::max(b.y + 0.4f * b.h, (by * foot - keep) / (by - 1.0f)) : b.y + 0.4f * b.h;
+			p.ui->zoom(b.x + 0.5f * b.w, about, by);
 		}
 		trace("opened");
 		run(settle ? 60 * 9 : 30); // (a stirred vortex has come to its size: TDD 716 §5.3's some 7 s)
@@ -698,24 +704,5 @@ TEST_CASE("drop as one body, person-paced: a falling copper sulfate drop has no 
 			MESSAGE("KNOWN WRONG: " << sp.over << " pixels inside the falling drop off their neighbours by more than " << SPECK_LIMIT << " (the most " << sp.most << ")");
 		}
 		WARN(sp.over == 0);
-	}
-}
-
-// PROBE (Stage 1566, not to land): where the stirred beaker stands, zoomed as the test zooms, and about its middle
-TEST_CASE("PROBE stirred beaker in view (Stage 1566)") {
-	for (const float at : { 0.4f, 0.6f, 0.75f }) {
-		pupil::Pupil p;
-		open(p);
-		p.click("item:burette_cu_strong");
-		for (int k = 0; k < 30; ++k) {
-			p.ui->frame(1.0 / 60.0);
-		}
-		const Box b0 = box(p.ui->optics(), "stirred");
-		p.ui->zoom(b0.x + 0.5f * b0.w, b0.y + at * b0.h, 4.0f);
-		for (int k = 0; k < 10; ++k) {
-			p.ui->frame(1.0 / 60.0);
-		}
-		const Box b = box(p.ui->optics(), "stirred");
-		MESSAGE("at " << at << ": before the zoom y " << b0.y << " h " << b0.h << "; after: y " << b.y << " h " << b.h << ", its foot " << b.y + b.h << " (the screen's 1080)");
 	}
 }
