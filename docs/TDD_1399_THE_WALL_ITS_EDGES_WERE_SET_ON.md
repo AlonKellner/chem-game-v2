@@ -101,3 +101,37 @@ the fault it guards. In the paired branch both fields are assigned from the same
 double, bit for bit -- not two computations of one number. In the fallback branch `set_at` is -1, which the check
 skips. A vessel whose strain has never been read leaves both at -1, and the step's own filter drops retired and burst
 vessels. So the only way WS1 speaks is the mismatch it is there to catch.
+
+## The test ran for the first time, and the stage's own claim fails (2026-12-26)
+
+`make check LSF=test_strain_tipped.cpp` had been refused by the Mac four times (waits of 718, 328, 517 and 506 s), so it
+went to GitHub's runners instead (`run/stage-1399/d5a97ec44`). **13,922 assertions, 13,920 passed, 2 failed** -- and the
+two failures are this stage's own central claim, not the new check:
+
+| | measured | allowed | |
+|---|---|---|---|
+| `test_strain_tipped.cpp:93` | `worst_after` 0.02161555353779919 | `full` 0.007896542264042945 | **2.7 times over** |
+| `test_strain_tipped.cpp:122` | `worst_after` 0.025989856462884618 | `full` 0.00907379276429022 | **2.9 times over** |
+
+Both are `CHECK(worst_after <= full + 1e-9)` inside the cases named "strain: a hot vessel tipped empty does not crack
+for nothing (Stage 1399)". The claim is that a vessel tipped EMPTY suffers no more strain than it carried when FULL.
+It suffers about three times as much.
+
+**There is no older fault to blame.** `native/tests/game/test_strain_tipped.cpp` does not exist on main at all: the
+whole 473 lines are this branch's, and neither failing CHECK appears anywhere in main. So this is not a merge moving
+somebody else's numbers under me -- it is this stage's own assertion about its own behaviour, unmet.
+
+**And WS1 passed.** The new check fires on its corrupted trace as designed and reports nothing on the sound lab, so the
+reading and its conductances ARE paired at one split. That rules the pairing out as the cause and leaves the tipped
+wall's own physics: the strain after a tip is genuinely higher, not merely read from the wrong split. A green
+invariant narrowing the search is the use it was built for, but it does not rescue the stage.
+
+**So 1399 is not asked.** The ask drafted for it is withdrawn before sending rather than after; what it claimed --
+"already changed how a tipped vessel's strain is read" -- is exactly what the measurement denies. `CHECK_FALSE(cracked)`
+does pass: the vessel does not crack. The invariant it breaks is the quieter one, that tipping a vessel empty must not
+make its glass worse off than filling it did.
+
+**What this cost, and the lesson's shape.** This stage sat complete, documented, syntax-clean and version-stamped for
+days with its central claim never once executed, and I wrote "complete but UNRUN" in my own notes four times without
+treating UNRUN as the blocker it was. A stage whose test has never run is not a stage that is nearly done; it is a
+stage whose behaviour is unknown.
