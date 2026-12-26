@@ -774,3 +774,20 @@ or the one left over from the step before.** Not yet read; this is a lead, not a
 
 No guide limit is to be loosened to buy the steps back, and main's 555 for the whole of step 10 is the figure to come
 back near.
+
+### Where that comparison does NOT reach, and what the aim actually is (Chem, 2026-12-26)
+
+**Being 600 K hotter is not evidence of an overshoot: it is what this stage is FOR.** On main the metal never flares,
+so main's 760-to-825 C is not a state to come back to, and the 600 K gap is the stage working rather than a fault. It
+also means **"main does not hunt" is shown only for a crucible that never got hot** -- main at 1,442 C is untested and
+this comparison cannot test it. I had read main's calm as a control; it is not one.
+
+What stands without it is the hunting itself, on this branch's own numbers: **174 K of rises in a crucible that is
+cooling**, and **88 steps that move about twice what the guide allows**. Neither needs main to mean anything.
+
+**The aim, stated as a number.** Main's 555 is its worst point, at steps 6 to 8 -- and this branch takes 554 there, the
+same. At step 10 +60 s main takes 59 and this branch 1,083. So the whole of `most_steps` 555 -> 1083 is this one point,
+and the aim is a cooling with NO rises and a worst step back near 555, set by steps 6 to 8 and not by this one.
+
+**The next block, in Chem's order:** first where the surface temperature enters the rate -- this step's value or the
+one left from the step before -- then the nitride's extent by sign through the cooling.
