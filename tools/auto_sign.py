@@ -27,7 +27,8 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLING = ("tools/", ".github/", "docs/", "Makefile", "CHANGELOG.md")
 HAND = ("tools/train.py", ".github/workflows/gate.yml", "tools/inbox.py", "tools/auto_sign.py", "tools/ask_runs.py",
-        "tools/ask_complete.py")
+        "tools/ask_complete.py", "tools/review_gate.py", "tools/review_gate_test.py")
+HAND_UNDER = "tools/review/"  # (Stage 1591) the reviewer's rules, and what it is told
 EVERY = 5
 SELF_TEST_S = 150
 
@@ -111,7 +112,7 @@ def judge(entry, files, runs, incomplete=False, runs_said=False, approvals=(), t
     if not ok:
         return "hand", f"(c) {said}"
     checks.append(f"(c) {said}")
-    hand = [f for f in files if f in HAND]
+    hand = [f for f in files if f in HAND or f.startswith(HAND_UNDER)]
     if hand:
         return "hand", f"touches {', '.join(hand)}: the inbox judges by hand; " + "; ".join(checks)
     if (count + 1) % EVERY == 0:
