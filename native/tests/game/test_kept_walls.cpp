@@ -37,11 +37,12 @@ lab::OpticsScene settled_scene() {
 	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "settled"; ++i) {
 		ui->frame(1.0 / 120.0);
 	}
-	// (Stage 679) Supplies pinned open: the cabinet's glass on the screen, as in the scene these counts were set by
-	float nx = 0, ny = 0;
-	REQUIRE(ui->locate("booknote:supplies", nx, ny));
-	ui->pointer(nx, ny, true);
-	ui->pointer(nx, ny, false);
+	// (Stage 779; inbox q507 A) the bench's glass seen closer, the room from 1x zoomed 2x about the flask: since Stage 679
+	// these counts took Supplies pinned open, the cabinet's vessels drawn by the pass, which since the mockup are tiles
+	ui->whole_view();
+	float fx = 0, fy = 0;
+	REQUIRE(ui->locate("item:flask", fx, fy));
+	ui->zoom(fx, fy, 2.0f);
 	ui->frame(1.0 / 120.0);
 	return ui->optics();
 }
