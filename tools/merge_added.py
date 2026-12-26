@@ -21,22 +21,41 @@ START, BASE, MID, END = "<<<<<<< ", "||||||| ", "=======", ">>>>>>> "
 WRITTEN = ("data/CREDITS.md", "GAME_SPEC.md")
 
 
+# (Stage 1516) a line that says nothing of its own: blank, no letter or digit (`}`, `)`, `---`), or a block's close
+CLOSING = re.compile(r"^\s*(?:end\w*\s*\(.*\)|else\s*\(.*\)|fi|done|esac|end|endif|endfor|endwhile)\s*[;,]?\s*$", re.I)
+
+
+def says_nothing(line):
+    """Whether LINE (its newline aside) is blank, has no letter or digit, or only closes a block (endforeach(), fi, done)."""
+    t = line.strip()
+    return not re.search(r"[A-Za-z0-9]", t) or bool(CLOSING.match(t))
+
+
+def holds(big, small):
+    """(Stage 1516, the driver's and tools/land.py's merge check's one rule) Whether BIG holds SMALL whole, in order and
+    together, SMALL saying something of its own: a lone endforeach(), brace or blank is never held (it was dropped)."""
+    return any(not says_nothing(l) for l in small) and runs_in(small, big)
+
+
 def runs_in(small, big):
     """Whether SMALL is a run of BIG's lines, in order and together."""
-    return any(big[i:i + len(small)] == small for i in range(len(big) - len(small) + 1))
+    if not small:
+        return True
+    n = len(small)
+    return any(big[i:i + n] == small for i, l in enumerate(big) if l == small[0])
 
 
 def combined(first, then, lines_alone=False):
     """(Stage 1516) Two sides' lines added at one place: one block where the two are the same whole, or one holds the
     other whole; else both whole. A line of THEN dropped for being in FIRST only in a list whose every line stands alone
-    (LINES_ALONE: named by .gitattributes' `added-lines`), and never a blank one: a shared closing line or blank was
+    (LINES_ALONE: named by .gitattributes' `added-lines`), and never one that says nothing (`says_nothing`): a shared closing line or blank was
     dropped (1475's merge lost an endforeach() of native/CMakeLists.txt)."""
-    if runs_in(then, first):
+    if holds(first, then):
         return list(first)
-    if runs_in(first, then):
+    if holds(then, first):
         return list(then)
     if lines_alone:
-        return first + [l for l in then if not (l.strip() and l in first)]
+        return first + [l for l in then if says_nothing(l) or l not in first]
     return first + then
 
 
@@ -125,6 +144,13 @@ def self_test():
         # in a list whose lines stand alone (`added-lines`), a row both added kept once, a blank never taken for one
         assert combined(["| a |\n", "\n", "| b |\n"], ["| a |\n", "\n", "| c |\n"], True) == ["| a |\n", "\n", "| b |\n", "\n", "| c |\n"]
         assert combined(["| a |\n", "| b |\n"], ["| a |\n", "| c |\n"]) == ["| a |\n", "| b |\n", "| a |\n", "| c |\n"]
+        # a lone closing line, brace or blank on one side, held inside the other's block: kept both times
+        for lone in ("endforeach()\n", "}\n", "\n"):
+            assert combined(["foreach(a)\n", "  one(a)\n", lone], [lone]) == ["foreach(a)\n", "  one(a)\n", lone, lone], lone
+            assert combined([lone], ["foreach(a)\n", lone]) == [lone, "foreach(a)\n", lone], lone
+            assert combined(["| a |\n", lone], ["| b |\n", lone], True) == ["| a |\n", lone, "| b |\n", lone], lone
+        assert says_nothing("    endforeach()\n") and says_nothing("}\n") and says_nothing("\n") and says_nothing("fi\n")
+        assert not says_nothing("- same\n") and not says_nothing("end of the list\n")
         # an edit of one line by both: a conflict, marked
         b, o, t = files(base, base.replace("- two", "- two (ours)"), base.replace("- two", "- two (theirs)"))
         assert merge(b, o, t, "doc") == 1

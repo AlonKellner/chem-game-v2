@@ -19,13 +19,17 @@ side's block holds anywhere: a shared closing line, a brace, a blank line.
 Watch's rule:
 
 - Two blocks that are the same whole: kept once. So is one that holds the other whole, in order and together.
+- That holding needs a line of the smaller block to say something of its own (`merge_added.holds`, the one rule
+  the driver and the check share). A blank line, a line with no letter or digit (`}`), or one that only closes a block
+  (`endforeach()`, `fi`, `done`) never makes a block held. Watch found this hole: a lone `endforeach()` one side added,
+  held inside the other's block, was dropped, and the check had the same exemption.
 - Otherwise both blocks are kept whole, a shared last line kept twice.
 - One line of the second side is dropped for being in the first only in a list whose every line stands alone. Such a
   list is named by its path in `.gitattributes`, with the attribute `added-lines`, and never guessed. Today these are
   `docs/roadmap/REQUIREMENTS.md` and `docs/roadmap/ROADMAP.md`.
 - A blank line is never what makes two blocks "the same", and in such a list it is never dropped.
 
-Self-test: two blocks ending in `endforeach()` keep both (this failed before the mend); blank lines between rows are
+Self-test: a lone `endforeach()`, `}` and blank line held in the other side's block are kept both times; two blocks ending in `endforeach()` keep both (this failed before the mend); blank lines between rows are
 kept; a block inside the other's is kept once; and a list's shared row is kept once, but only where `added-lines` is set.
 
 ### An old copy of the driver
@@ -50,6 +54,13 @@ For a merge commit M with parents P and Q, it takes:
   - M holds exactly as the drivers' merge writes it. A file whose author wrote it by hand after the merge is their
     choice, for example a stacked branch's older copy of a stage dropped for main's.
 
+Not covered: a line lost by a driver of its own making. Each is held by its own check:
+  - `tables`: the data's merge by value, checked by `check_sources` and the tables' tests;
+  - `golden` and `keep`: the golden records, held by verify-check on the merged build;
+  - `budget`: the shader's budgets, written again and held by `check_shader_budget`;
+  - `records` and `pending`: the experiments' records, made again on the merge and held by the records' checks;
+  - `changelog`: held by `lint_changelog` (ctest `changelog_form`).
+
 Each side's added blocks are owed to M's diff against the other side. A block the other side's file already holds whole
 is owed once, and is held by the other side.
 
@@ -62,6 +73,8 @@ ctest's list.
 
 Self-test (`self_test_1516`), in a scratch repository whose driver writes what the test says:
 - a driver that kept one `end` of two is named;
+- a driver that dropped a lone `endforeach()`, `}` or blank line, held in the other side's block, is named
+  (`self_test_1516_lone`);
 - one that kept both is not;
 - the lossy text written by hand after a whole merge is not;
 - the branch at the lossy merge fails `merges_lost`, and passes once the line is put back.

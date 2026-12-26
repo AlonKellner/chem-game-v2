@@ -383,12 +383,10 @@ def owed_lines(blocks, taken, other):
     """{line: count} a merge owes of one side's BLOCKS (less the lines that side TAKEN): every block's lines, but for a
     block the other side's file (OTHER, its lines) holds whole already (both took it: a criss-cross of merges, the
     same stage merged into each), which the merge holds once."""
-    starts = {}
-    for i, l in enumerate(other):
-        starts.setdefault(l, []).append(i)
+    import merge_added  # (the driver's own rule, merge_added.holds: a lone closing line or blank is never held)
     owed = {}
     for b in blocks:
-        if any(other[i:i + len(b)] == b for i in starts.get(b[0], [])):
+        if any(not merge_added.says_nothing(l) for l in b) and merge_added.runs_in(b, other):
             continue
         for l in b:
             owed[l] = owed.get(l, 0) + 1
@@ -486,6 +484,43 @@ def merges_lost(root=ROOT):
         said += losses_said(lost, f"the merge {m[:9]}")
     print("\n".join(said) or f"merges_keep_lines: ok ({len(merges)} merge(s) since {base})")
     return 1 if said else 0
+
+
+def self_test_1516_lone():
+    """A lone closing line, brace or blank one side added, which the other side's block holds too, dropped by a driver
+    with no conflict: named (Watch's hole: "a block that holds the other whole" took a block of one line)."""
+    for lone in ("endforeach()", "}", ""):
+        with tempfile.TemporaryDirectory() as d:
+            env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
+                       GIT_COMMITTER_EMAIL="t@t", T_OUT=os.path.join(d, "out"))
+            def g(*a):
+                return subprocess.run(["git", *a], cwd=d, env=env, capture_output=True, text=True).stdout.strip()
+            def put(name, text):
+                open(os.path.join(d, name), "w").write(text)
+            g("init", "-q", "-b", "main")
+            g("config", "merge.t.driver", 'cat "$T_OUT" > %A')
+            put(".gitattributes", "f merge=t\n")
+            put("f", "a\nb\nc\nd\n")
+            open(os.path.join(d, ".git", "info", "exclude"), "a").write("out\n")
+            g("add", "."), g("commit", "-qm", "base")
+            g("checkout", "-q", "-b", "one", "main")
+            put("f", f"a\nfor(x)\n{lone}\nb\nc\nd\n")
+            g("commit", "-qam", "one")
+            g("checkout", "-q", "-b", "two", "main")
+            put("f", f"a\nb\nc\n{lone}\nd\n")
+            g("commit", "-qam", "two")
+            put("out", f"a\nfor(x)\n{lone}\nb\nc\nd\n")  # the old driver: two's lone line dropped, being in one's block
+            g("checkout", "-q", "one")
+            g("merge", "-q", "--no-edit", "--no-ff", "two")
+            m = g("rev-parse", "HEAD")
+            saved = {k: os.environ.get(k) for k in env if k.startswith(("GIT_", "T_OUT"))}
+            os.environ.update({k: env[k] for k in saved})
+            try:
+                assert len(g("rev-list", "--parents", "-n1", m).split()) == 3
+                assert ("f", "main", lone) in merge_losses(m, d), (lone, merge_losses(m, d))
+            finally:
+                for k, v in saved.items():
+                    os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
 
 
 def self_test_1516():
@@ -3260,6 +3295,7 @@ def self_test(args):
     self_test_1447()
     self_test_1479()
     self_test_1516()
+    self_test_1516_lone()
     self_test_1082()
     self_test_1203()
     self_test_1214()
