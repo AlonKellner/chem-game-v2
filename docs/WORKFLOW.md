@@ -37,6 +37,7 @@ make gate                       # before every commit: core, ctest's fast tier (
 SKIP_GODOT=1 make gate          # every engine-free gate
 python3 -I tools/quick_checks.py --at HEAD # (Stage 1477) the gate's checks that need no build, on HEAD merged with main; a session's ask runs them first (QUICK_CHECKS=0: not)
 python3 -I tools/ci.py left RUN # (Stage 1458) the tests a branch's gate (its run on GitHub) left out: over the limit, or by the cover; left out is not passed
+#   (Stage 1543) a train leaves out no lesson at a person's pace (verify_golden.*.person) that its change reaches; alum's is main's
 make gates                      # optional (the stage's close is the commit gate; main's verification runs everything after a land): every entry (the long tier too), plus ASan+UBSan on the short entries; the step's cost in instructions against main's (Stage 75); the truth's comparisons every third sample; its cache takes only what passed at a merge gate (GATE_CACHE=0: everything)
 make gates-full                 # before a release: every sample, every entry under the sanitizers
 make pre-land                   # optional (Stage 306): main merged into a scratch copy, its fast tier, then CI's full gate on it, before the sign-off (15-30 min); for a stage whose merge with main is in doubt
