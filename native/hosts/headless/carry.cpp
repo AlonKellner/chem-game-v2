@@ -67,7 +67,7 @@ bool wanted(const std::vector<std::string> &marks, const std::string &mark) {
 int carry_study(int argc, char **argv) {
 	std::string play_file, bench = "data/benches/lab.json", shots, json;
 	std::vector<std::string> marks;
-	int step = 2;
+	int step = 2, at = -1; // (Stage 1578) --at N: the shot is frame N's, not the worst
 	bool turns = true, carry = true;
 	for (int i = 0; i < argc; ++i) {
 		const std::string a = argv[i];
@@ -88,6 +88,8 @@ int carry_study(int argc, char **argv) {
 			carry = std::atoi(argv[++i]) != 0;
 		} else if (a == "--shots" && i + 1 < argc) {
 			shots = argv[++i];
+		} else if (a == "--at" && i + 1 < argc) {
+			at = std::atoi(argv[++i]);
 		} else if (a == "--json" && i + 1 < argc) {
 			json = argv[++i];
 		} else {
@@ -96,10 +98,10 @@ int carry_study(int argc, char **argv) {
 		}
 	}
 	if (play_file.empty()) {
-		std::fprintf(stderr, "chem_tool study carry --play data/plays/FILE.json [--bench data/benches/FILE.json] [--marks a,b] [--step N] [--turns 0] [--carry 0] [--shots DIR] [--json FILE]\n"
+		std::fprintf(stderr, "chem_tool study carry --play data/plays/FILE.json [--bench data/benches/FILE.json] [--marks a,b] [--step N] [--turns 0] [--carry 0] [--shots DIR [--at N]] [--json FILE]\n"
 							 "  how torn the play's moves are shown, mark by mark: each frame of a move held to the truth of its scene (every N-th pixel, 2)\n"
 							 "  --marks: the marks measured (all); --turns 0: moved pixels traced at once, as before Stage 464; --carry 0: a moved body's picture not carried, as before Stage 578\n"
-							 "  --shots DIR: each mark's worst frame as a picture (shown, the truth, the kinds); --json FILE: the rows as a record\n");
+							 "  --shots DIR: each mark's worst frame as a picture (shown, the truth, the kinds); --at N: frame N's instead (Stage 1578); --json FILE: the rows as a record\n");
 		return 2;
 	}
 	const std::string id = play_file.substr(play_file.find_last_of('/') + 1, play_file.rfind('.') - play_file.find_last_of('/') - 1);
@@ -239,7 +241,7 @@ int carry_study(int argc, char **argv) {
 				const auto shown = [&](int x, int y, double rgba[4]) { win.frames->shown(scene, x, y, rgba); };
 				const lab::TearFrame t = win.tear->frame(scene, shown);
 				rows.add(mark, i, t);
-				if (!shots.empty() && t.judged && static_cast<double>(t.torn()) > win.worst_torn) {
+				if (!shots.empty() && t.judged && (at >= 0 ? i == at : static_cast<double>(t.torn()) > win.worst_torn)) {
 					win.worst_torn = static_cast<double>(t.torn());
 					win.shot = win.tear->shot(shown);
 					win.shot_scene = scene;

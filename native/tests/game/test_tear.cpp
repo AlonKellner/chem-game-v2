@@ -373,3 +373,42 @@ TEST_CASE("tear: an opaque thing carried before two bottles ends the view of eve
 	CHECK(ended == over);
 	CHECK(bottle > 400 / (sparse() * sparse()));
 }
+
+TEST_CASE("tear: a bottle carried while the Supplies panel slides shut behind it: O50 holds through the slide, what the bottle bends moving beneath it (Stage 1578)") {
+	// (main's carry check, run 51955733474: frame 308 of "across", the second of the panel's slide (Stage 1326), 9 of 92
+	// pixels a hole: the bottle's picture carried with it, though the panel's ruling it bends had moved beneath it)
+	Across a;
+	a.find(90);
+	a.open();
+	const std::unique_ptr<lab::OpticsFrames> frames = a.frames(true);
+	lab::Tear tear(6);
+	const lab::ViewRoom room = lab::Ui::view_room();
+	tear.room(static_cast<int>(room.x), static_cast<int>(room.y), static_cast<int>(room.x + room.w), static_cast<int>(room.y + room.h));
+	tear.within(a.box[0], a.box[1], a.box[2], a.box[3]);
+	int slid = 0, judged = 0;
+	double share_was = -1.0;
+	for (int i = 0; i < 6000 && a.play.next(*a.ui, FRAME_S); ++i) {
+		a.ui->frame(FRAME_S);
+		const lab::OpticsScene &scene = a.ui->optics();
+		frames->frame(scene);
+		const double share = a.ui->booknotes_state().drawn[0];
+		const bool sliding = share_was >= 0.0 && share != share_was;
+		share_was = share;
+		if (a.play.mark() != "across") {
+			if (judged > 0) {
+				break;
+			}
+			continue;
+		}
+		const auto shown = [&](int x, int y, double rgba[4]) { frames->shown(scene, x, y, rgba); };
+		const lab::TearFrame t = tear.frame(scene, shown);
+		judged += t.judged ? 1 : 0;
+		if (sliding) {
+			++slid;
+		}
+		CHECK_MESSAGE(lab::check_O50(t, lab::TearLimits{}) == "", "frame " << i << ": " << lab::check_O50(t, lab::TearLimits{}));
+	}
+	MESSAGE(judged << " frames judged, " << slid << " of them while the panel slid");
+	CHECK(judged > 30);
+	CHECK(slid >= 6);
+}
