@@ -70,4 +70,49 @@ Neither was proved to fail first on old code by a local run (no local builds): t
 - The compound page's "other states" section (water's ice and steam as links): a substance's page opens by a species; the
   states list is a later stage's. The keyboard focus after the button's press stays where it was (1487's entry has no focus move).
 - Search is over the compounds view only; no jump (E).
-- The state of bromine: a gap in the data (stage A), shown as a gas.
+- The state of bromine: a gap in the data (stage A); after the review it is told no state (below).
+
+## After the review
+
+A strong-model review of the tip 220647d300 found two blockers, four majors and minors. Each is mended, with a test of its own
+(`test_compendium_compounds.cpp`, the cases "(Stage 1581, review N)"); the proof that they failed first is the run on the old code
+(a branch with the old sources and these tests, `stage-1581-ff`, its run named in the stage's report).
+
+1. **A label chip on a page** (blocker). The list holds no elements and ions only behind their chip, so a chip on an element's or an
+   ion's page opened an empty list. Now by the page's substance kind (`kind_of`): an element's label goes to the periodic table (as
+   "on the periodic table" does), an ion's turns "ions" on, a compound's filters the list; the view is the list's (`comp_choose(false)`)
+   where it was the table's. The test presses each label chip of a compound's, an element's and an ion's page at a person's pace.
+2. **A state at 25 C told only where the table can tell it** (blocker). A general rule (`state_told`, no species named, CV5 holds it):
+   of a substance's dry (not dissolved) species the lowest Gibbs energy is the candidate; it is told if (a) the substance is an element
+   and the candidate is its standard state (hf 0: bromine's vapour has 30.9 kJ/mol, so it is not), else (b) the substance has two or
+   more dry rows with thermo (the comparison decides: water, mercury) or (c) its lone dry row is a solid or a liquid (the table's own
+   statement). A lone vapour row of a compound tells nothing: the table carries no boiling point, and a vapour can exist at 25 C
+   (bromine's pressure there is about 0.3 bar) without being the stable phase. A substance held only dissolved is `a`, shown as "in
+   the lab only in solution" (page) and the facet "only in solution" (the list; renamed from "dissolved", which is no state of
+   matter); a substance with no state told is `n`: no chip on its page, no mark, under "all" only. Counts (the table's 314 substances,
+   with ions): 153 tell a state (138 solids, 8 liquids, 7 gases), 155 are in solution only, 6 tell none: bromine, and five compounds
+   the table holds as a lone gas row (carbon dioxide, ammonia, hydrogen chloride, methane, sulfur dioxide), which stage A had called
+   gases and are true gases: honesty over completeness, owed back by a sourced boiling point per species (a data stage; not here).
+   Of the 195 compounds: 137 tell a state, 53 only in solution, 5 none. Tests: bromine none, oxygen gas, sodium hydroxide only in
+   solution, water and mercury liquid, sodium chloride solid; CV5 fires on a state it cannot tell and one it could.
+3. **The row's name and its state** (major). The row is the species of the substance's state at 25 C (steam met alone: "water", a
+   liquid, in its name, mark and `said()`); where no state is told, the first species met. A search runs over the folded row: the names
+   of every species met find it ("ice" where water is met too), none where ice is not met.
+4. **Labels** (major). A row and a page carry the labels of any of the substance's species (`substance_labels`, COMPENDIUM_VIEWS.md
+   2): ammonia gas is a base, hydrogen chloride an acid, the chip stays. Test: ammonia and hydrogen chloride, met alone and with their
+   solutions, and the page.
+5. **SM1** (major). `comp_changed` keeps each entry's alpha beside its place (`comp_prev_a`) and the rows still leaving from the
+   change before (ghosts), so a second change inside 0.15 s goes on from what is shown; the "no match" line keeps its alpha where the
+   list stays empty (`comp_empty_a`) and a line that was shown fades out when rows come. Test: fast typing, frame by frame, no text's
+   alpha moves more than the views' own step (the card's fade); typing into an empty list does not blink the line.
+6. **The heading** (major): "COMPOUNDS AND IONS YOU HAVE MET WITH COPPER" (the section holds ions); a test that heading and contents agree.
+7. **"On the periodic table"** (minor) passes `gently = comp_views_shown()` as the strip does (false from a page: the table at once,
+   the page easing out), so the list never stands at full strength on the way. Test: the list's title alpha, frame by frame.
+8. **The page's header** (minor): "Compendium: compounds you have met (M)", M the list's count of substances. Test: it equals the
+   list's count with an element, an ion and water's three states met.
+9. **Docs** (minor): GAME_SPEC 13.27's old bullet rewritten (title, chips, mark), the 18 row CV1r given its Stage, tolerance and
+   self-test, ARCHITECTURE's backtick, the CHANGELOG sentence.
+
+Existing tests changed, honestly (no limit widened): `test_compendium_substances.cpp` (carbon dioxide, hydrogen chloride and bromine
+told no state: `n`), `test_compendium_compounds.cpp` (ice met alone is a row "water"; the gases chip no longer holds carbon dioxide;
+the "dissolved" chip is "only in solution"), `test_compendium.cpp` (the chip's name).
