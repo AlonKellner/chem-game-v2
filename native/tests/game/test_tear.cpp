@@ -162,6 +162,29 @@ struct Across {
 
 } // namespace
 
+TEST_CASE("tear: a frame O50 does not hold in is recorded with EVERY clause it breaks and the holes' share where they are one, so a known-wrong row scoped to the holes clause lets be no frame that breaks another as well (Stage 1597)") {
+	lab::TearFrame f;
+	f.judged = true;
+	f.moved = true;
+	f.pixels = 200;
+	f.changed = 100;
+	lab::TearFrame holes = f; // 10 of 100 holes: past O50's 8 %, the torn share 10 % within its 20 %
+	holes.hole = 10;
+	lab::TearFrame holes_torn = holes; // and 15 lagging: torn 25 %, past its 20 % as well
+	holes_torn.lagging = 15;
+	lab::TearFrame ghosts_holes = f; // 9 ghosts and 9 holes: both past 8 %, torn 18 %
+	ghosts_holes.ghost = 9;
+	ghosts_holes.hole = 9;
+	lab::TearMarks rows;
+	rows.add("m", 1, holes);
+	rows.add("m", 2, holes_torn);
+	rows.add("m", 3, ghosts_holes);
+	const std::string record = rows.record("p", 6);
+	CAPTURE(record);
+	CHECK(record.find("\"o50\": 3, ") != std::string::npos);
+	CHECK(record.find("\"o50_frames\": [[1, \"hole\", 10.00], [2, \"hole+share\", 10.00], [3, \"ghost+hole\", 9.00]]}") != std::string::npos);
+}
+
 TEST_CASE("tear: a play's frames gathered mark by mark: each mark's row and all's, the worst frame, a move's end until it is clean, the frames O50 does not hold in; as lines and as a record (Stage 578)") {
 	lab::TearMarks rows;
 	CHECK(rows.empty());

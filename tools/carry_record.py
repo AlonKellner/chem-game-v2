@@ -140,14 +140,17 @@ def self_test():
 	assert not verdict(dict(run, marks=dict(run["marks"], across=dict(row, o50=2, o50_frames=[[308, "hole", 9.0]]))), record)[0] # frames not all told
 	assert not verdict(known("set_down", [[308, "hole", 9.78]]), record)[0] # another mark: no row
 	assert not verdict(known("across", [[308, "hole", 9.78]], "p"), record)[0] # a play the row does not name
-	kept = lambda name: load(os.path.join(ROOT, "bench", "carry", name + ".json"))
-	cpu, gpu = kept("carried"), kept("carried_gpu")
-	measured = lambda rec, holes, jumps, frames: dict(rec, marks=dict(rec["marks"], across=dict(rec["marks"]["across"], o50=1, o50_frames=frames, hole_most=holes, jump_share=jumps)))
+	# the across rows as they stood when the user decided (q1699, q1706): copies, so a record made again moves no test
+	cpu_row = {"judged": 105, "share": 2.69, "share_worst": 15.03, "ghost_most": 5, "hole_most": 8, "lagging_most": 17, "off_most": 39, "clean_most": 3, "o50": 0, "jump_share": 4.51}
+	gpu_row = {"judged": 105, "share": 2.86, "share_worst": 16.67, "ghost_most": 5, "hole_most": 6, "lagging_most": 7, "off_most": 8, "clean_most": 2, "o50": 0, "jump_share": 2.96}
+	as_kept = lambda play, r: {"format": "chem-carry/1", "play": play, "step": 6, "marks": {"across": dict(r)}}
+	measured = lambda rec, holes, jumps, frames: dict(rec, marks={"across": dict(rec["marks"]["across"], o50=1, o50_frames=frames, hole_most=holes, jump_share=jumps)})
+	cpu, gpu = as_kept("carried", cpu_row), as_kept("carried_gpu", gpu_row)
 	cpu_run = measured(cpu, 9, 4.2, [[308, "hole", 9.78]]) # (main's CPU study: 9 holes, jump_share 4.2)
 	assert held(cpu_run["marks"], "carried") == [] and verdict(cpu_run, cpu)[0]
 	gpu_run = measured(gpu, 10, 3.99, [[308, "hole", 10.87]]) # (main's GPU hold, q1706: 10 holes, jump_share 3.99)
 	assert held(gpu_run["marks"], "carried_gpu") == [] # its O50 line let be ...
-	assert [l for l in verdict(gpu_run, gpu)[1] if "WORSE" in l] == ["carry across: hole_most 10, 6 recorded: WORSE", "carry across: jump_share 3.99, 2.96 recorded: WORSE"] # ... its figures not
+	assert [l for l in verdict(gpu_run, gpu)[1] if "WORSE" in l] == ["carry across: hole_most 10, 6 recorded: WORSE", "carry across: jump_share 3.99, 2.96 recorded: WORSE"] # ... its figures not (a record the user approves is another matter)
 	assert not verdict(dict(run, marks={"all": dict(row)}), record)[0] # a recorded mark not measured
 	assert not verdict(dict(run, step=8), record)[0] # another sample
 	assert not verdict(run, None)[0] # no record is no pass

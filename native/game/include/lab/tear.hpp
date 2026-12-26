@@ -165,7 +165,8 @@ private:
 		int after_move = -1; // frames since the last frame of a move (-1: none yet)
 		std::string o50_first; // the first's
 		// (Stage 1597) each frame O50 does not hold in, for a known-wrong row scoped by frame (tools/carry_record.py): its
-		// frame, every clause it broke ("ghost", "hole", "share", joined by "+") and the first's share (percent)
+		// frame, every clause it broke ("ghost", "hole", "share", joined by "+") and the holes' share where they are one,
+		// else the first's (percent)
 		struct Broken {
 			int frame = 0;
 			std::string clause;
