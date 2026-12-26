@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1521.16 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1536.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -913,6 +913,10 @@ its `Cp`.
 that holds more solids and liquids than its volume then spills the excess of its liquid, with
 what is dissolved in it, into that cell, at the end of the step: it is left full to the brim. In
 a world with no such cell, a drain gives a rigid cell only what fits and the rest stays above.
+**Stage 1478:** the share that spills is the excess over the solution's own volume, what is dissolved in it counted at
+its own volume in the mixture, below nought where it is (it was the larger of that and the liquid's alone, which left a
+solution smaller than its liquid over its brim). A wall's wet film over its hold (§11 Deposits) is measured the same way:
+the hold is the film's own volume, not its parts' (a film of ethanol and water is up to 3 % under the two apart).
 **Stage 264:** an open rigid cell may hold its **brim** over its volume (`CellMeta::brim`, m³: the liquid that stands
 over a vessel's brim by its tension, §11 Over the brim), and spills what is past both to its own **spill**
 (`CellMeta::spill_to`) where it has one, the world's where not. With no brim and no spill of its own, as before.
@@ -6364,7 +6368,9 @@ measured constants (`tools/flame_light.py`, `data/optics/flame_{ch,c2,co2}.csv`)
 **A flame comes and goes** (Stage 588, `SM1`). Lit, put out, its valve turned or its wick's fuel gone, the flame is
 drawn going to its new state over 0.25 s of the lab's clock (`FLAME_S`): its level, the valve's or the wick's, and its
 light together, its light from none as it is lit and to none as it goes out, drawn as it last burned. A spirit burner
-capped is smothered at once, as its cap comes. The lab's heat is the lab's at once: only the drawing eases. (Stage 664)
+capped is smothered as its cap comes (Stage 1473, `docs/TDD_1473_A_CAP_COMES.md`): the cap is put on and taken off over
+0.3 s as a screw cap is (§13), grown from nothing over its wick, and the flame goes out over `FLAME_S` as any flame put
+out; before, the cap stood whole and the flame was gone in one frame (combustion_ideal's row 5). The lab's heat is the lab's at once: only the drawing eases. (Stage 664)
 Its shimmer goes with its light: the heat it is drawn to release and its own hot gas's bending, by the same fade. Lit or put out
 since it was last drawn, it goes from there: none of the lab's time before is its fade's.
 
@@ -10829,6 +10835,11 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   "not known".
 - **A press on a badge is the sign's**: its box is exactly the badge, so a press there pins the panel and takes nothing
   up, while a press a pixel off it, on the glass, takes the vessel up (Stage 1248).
+- **A badge over a vessel beside its own covers it** (Stage 1525, main's person walk of the copper-ammonia lesson): the
+  row past a vessel's top-right corner can lie over the next vessel on the bench, and a press there is the sign's; the
+  hand that goes for that vessel goes for the part of it the badges leave seen, as past a name's open card (§13.26). Every
+  item a lesson's step leaves on the screen keeps a part a press reaches. Where the badge row should stand when it would
+  lie over another vessel is a stage of its own (Screen's), until which a player pressing the covered part pins the sign.
 - **A puzzle's bench** (`"products_hidden": true`, chem-bench/2; saved, not digested) has the panel name what each sign
   takes and show "?" for what it makes, "to find out"; the tree says "products to find out" and never names them.
 - **A secret bench** (Stage 1170's `"secret": true`, R-LESSON-2) not yet solved names no substance in a sign at all,
@@ -10875,7 +10886,8 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
   the face draws, in the raised level.
 - **Its card** opens once the pointer has rested `REST_S` (0.3 s) on the name (`lab/name_cards.hpp`), beside it on the
   side away from the panel it is read in (left of the details' tutorial card), clamped to the screen and over no part of
-  that panel. It fades in and out over `FOCUS_FADE_S`, and a card turned while fading turns back from where it is (SM1,
+  that panel; a word on the screen outside the panels opens its card where it meets no vessel standing on the bench: the
+  other side, else over the word, else under it (Stage 1423, Screen's review). It fades in and out over `FOCUS_FADE_S`, and a card turned while fading turns back from where it is (SM1,
   NC1). It is held while the pointer is on its word, on it, or between the two (the panel the word is in held open with
   it), pinned by a press on either, and let go by a press anywhere else or Esc; left, it fades out. One card is open at
   a level: a new one shuts the last, and where it opens over the room on the side of the details the right button
@@ -10885,8 +10897,17 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
   for the pointer is its run's, `NAME_PAD_Y` (3 px) more above and under. `Ui::show_text`'s names open cards as a
   panel's do.
 - **What it says**: a substance's everyday name (where one is in use, `data/names.json`) and its scientific name; its
-  picture, the formula large in a reserved box (row e's structure later); "made of" and each element of its formula by
-  name. No property table, no page yet (the compendium's rows c and d).
+  picture; "made of" and each element of its formula by name, commas between them. No property table (the compendium's rows c and d).
+- **Its picture** (Stage 1423, `docs/TDD_1423_STRUCTURE_PICTURES.md`; row e; Screen's review of 2026-12-25): its
+  structure, laid out at build from its SMILES by the game's own 2D layout (`lab/structures.hpp`, never placed by hand;
+  `data/species.json`'s `smiles`, else PubChem's in `data/structures.json`, ST1), drawn in a 272 x 120 box with bonds of
+  at most 28 px, its formula on a line of its own under the box. Rings are regular polygons, chains zigzag at 120°, a
+  linear atom goes straight on; carbon is a corner, every other atom written with its hydrogens on the side away from its
+  bonds and its charge raised. An ionic solid is drawn as its ions, cations first, a part repeated drawn once with its
+  count before it, and a counted polyatomic ion in brackets with its charge outside them, as a textbook writes it
+  ("3 [SO₄]²⁻"). A substance with no picture (an atom alone, a polymer, a network solid, one PubChem does not give as
+  the substance), and a big dye whose bonds would be under 16 px in the box, shows its formula large in an 80 px box as
+  before; its page shows the dye's picture at full size. The picture fades with its card (SM1, NC1). 3D is later.
 - **An element's name** in a substance's card is a name of its own: resting on it opens the element's card over the first,
   which stays while the pointer is in either. A lesson names an element as `{element:<symbol>}` (its name) or
   `{element:<symbol>|<words>}`, drawn bold in the accent with no formula, its card the element's. It gives the element's name, its symbol, its atomic number and its standard
@@ -10897,6 +10918,8 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
   card as `card:<name>`; `Ui::name_cards` lists the cards with their shares. `Ui::locate_screen` of a room's name under an
   open card gives the nearest part of it the card leaves seen and `Ui::name_at` names (Stage 1191's search, as for the
   right button's held details), and none, not on the screen: a tutorial's or a pupil's press never lands on the card.
+  A card's structure picture is an element of the tree, `card:structure:<species>` (a region, the group `names`), its
+  label "structure of <scientific name>" and its value the card's names and formula in words (Stage 1423).
 
 ### 13.27 The compendium
 
@@ -10948,8 +10971,9 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   page button pressed again goes to the list at once.
 - **A substance's page** (`lab::page::substance_page`, `lab/compendium_page.hpp`): its everyday and scientific names, its
   formula in runs (§13.25), its phase and its labels as chips (a label's press: the list, filtered by it), "made of" each
-  element by name (a name of §13.26: its card, and from it the element's page), and a box where row e's structure will
-  go (the formula, large, until then). Then its properties, each row with its source's marker: the molar mass (from the
+  element by name (a name of §13.26: its card, and from it the element's page), and its structure picture
+  (`page:structure:<species>`, §13.26's, Stage 1423) at full size: bonds of 28 px where its box, from 120 px to 320 px
+  tall, lets them (a substance with none: the formula, large). Then its properties, each row with its source's marker: the molar mass (from the
   formula, standing on each element's standard atomic weight), the density of a solid or liquid, the standard enthalpy
   of formation, entropy and heat capacity, a solid's or wall's heat conduction, a gas's own viscosity at 25 °C; and how it
   dissolves, the model's own (`calc::crystallization_of`, `calc::solubility_of`): where its crystals neither grow nor
@@ -11633,6 +11657,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | CP1 | The calculator's prediction is the bench's own (Stage 1391; §13.32; `lab::predict::check_CP1`, `lab/predict.hpp`): of two substances, each net process that joins them, seen on either side (1 % of its scarcer reactant and a micromole), is on the other by its key (the formulas it takes and forms, terms of at least 5 % of its largest), and their shares of their scarcer reactants are within 5 points, or a tenth of the larger; held over every pair the data's tutorials and puzzles mix (the calculator's hidden tube against a player's beakers poured together; 219 pairs), but those it does not ask (an ion alone; more than a beaker holds), each with why. **Self-test:** fires on a share moved past its tolerance, a process dropped from either side and a product added (`calculator: CP1 fires on ...`) | 5 points, or a tenth | 1391 |
 | CA1 | A calculator's result is its formula's (Stage 1432; §13.34; `lab::calcs::check_CA1`, `lab/calculators.hpp`): every result shown equals its formula evaluated over the inputs and the results shown above it, in its stated unit (within 1e-12 of it), its unit is the formula's dimension (a temperature's point or difference too), every name its formula names is there, and a result is refused only where its formula gives none; held over the given calculators at 400 sets of values and over puzzle 53's. **Self-test:** fires on a result's value moved, a unit of the wrong dimension, one of the right dimension not converted, a name that is not there, a result refused that its formula gives, a result shown over an earlier one moved, and a result missing (`calculators: CA1 holds ...`) | 1e-12, relative | 1432 |
 | RT1 | A reference table stands on the data and the model (Stage 1433; §13.35; `lab::reftab::check_RT1`, `lab/reference_tables.hpp`): every row shows at least one number, and each number shown stands on values of the data each with its source, by PG1's rule (a value as given, or the model's own computation from such values); a bench's table shows only the rows it names; a column of words (a colour, an ion) says how the model made it; each row is a kind of substance the tables have, and no row's key or name is a vessel's (an item's id, its label or its labels' texts) on that bench; held over every table, whole and as each of the data's benches and puzzles gives it. **Self-test:** fires on a number whose source entry is gone, a number on no value, a row with no number, a row the bench did not name, a row named as a vessel, a row that is no substance and a colour that says not how it was made (`reference tables: RT1 fires on ...`) | exact | 1433 |
+| ST1 | A structure picture is its species' structure (Stage 1423; §13.26; `lab::structures::check_ST1`, `lab/structures.hpp`): its atoms, each its part's count times, with their hydrogens are the species' formula's atoms and their charges its charge, every bond joins two of its atoms, a bracket holds its ion's atoms and says their charge, and no two atoms lie closer than half a bond; held over every picture of `data/structure_pictures.json`, which the ctest `structures_drift` holds to a fresh layout of the SMILES (`data/species.json`'s, `data/structures.json`'s PubChem ones). **Self-test:** fires on an atom dropped, a hydrogen added, a charge turned, a part's count changed, a bond to no atom, two atoms on one place, another species' formula, a bracket's charge turned and an atom out of its bracket (`structures: ST1 fires on ...`) | exact | 1423 |
 
 Full-model additions (§6): mechanical equilibrium at rest, booked work equals `∫P dV`.
 

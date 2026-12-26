@@ -5,6 +5,19 @@
 - `docs/TDD_1439_PUZZLES_SOLVABLE.md`, GAME_SPEC §13.7 and §18 PZ1: every listed puzzle's walk-through as commands
   (`native/tests/data/puzzle_solutions.json`), played on the game's own bench to the puzzle solved.
 
+## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
+
+- `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land
+  ("not on the screen: panel:pour (step 5 (Water))"): the beaker's reaction badges, past its top-right corner, lie over
+  the water bottle beside it, and the hand pressed the bottle where a badge takes the press, so the sign's panel pinned
+  and no water was taken up. `Ui::locate` now counts a badge as covering, as it does a name's open card (Stage 1254): the
+  hand goes for the part of a vessel the badges leave seen; and a press the keyboard sends is its focus's (`verify_keys.ammine` failed the same way): a badge, a word or a card takes it only when it is the focus. Three cases from the lesson's own step 5: the water
+  taken up there and the pour panel opened over the beaker; every item on the bench keeps a part a press reaches; Enter on
+  the water's square takes it up. No
+  record moves (the walk's record was made before 1367 and holds again). Still a fault for a player, said plainly: a press
+  on the covered part of the bottle pins the sign; where the badge row goes when it would lie over another vessel is the
+  next stage, Screen's choice.
+
 ## Unreleased (2026-12-25, Stage 1432; the calculators' form: typed formulas, units checked, CA1)
 
 - `docs/TDD_1432_CALCULATORS_FORM.md`, GAME_SPEC §13.34, §18 CA1; stage A of the player-built calculators
@@ -20,13 +33,6 @@
     name that is not there. Stage 58's sums (amount, mass, a solution, a dilution, a yield) are the first given
     calculators (`data/calculators.json`), equal to them over many values; `chem_tool calc`.
   - **Nothing on the screen yet** (stages C and D); no record moves: nothing a bench or a play runs reads it.
-
-## Unreleased (2026-12-26, Stage 1536; puzzle 73 with three measured goals)
-
-- **Puzzle 73, "More than it can eat", asks three numbers** (round 3, q1481): at least 9.5 mmol of copper dissolved in the flask, pH 3.5
-  or above, and no solid and no sodium in it. The way (all the black, hot, filtered) meets them (9.95 mmol, pH 3.68); just enough black,
-  caustic soda, or an unfiltered flask each fail one.
-  - **No record moves**: a puzzle bench only; Stage 1320's case for 73 still passes.
 
 ## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
 
@@ -242,6 +248,57 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1536.2 (2026-12-25, Stage 1423; a substance's structure on its card and its page)
+
+- **A name's card shows the substance's structure** (the compendium's row e; GAME_SPEC §13.26, §13.28): drawn at build
+  from its SMILES by the game's own 2D layout (`lab/structures.hpp`, `chem_tool structures`), in a 272 x 120 box with
+  bonds of at most 28 px, its formula on a line of its own under it; its page shows it too, a big dye's at full size
+  where its card shows the formula alone. An ionic solid is drawn as its ions, a counted polyatomic ion in brackets
+  ("3 [SO₄]²⁻"). Screen's review of 2026-12-25 built in: a card opened from a word on the screen meets no vessel on
+  the bench (the other side, over or under its word), and its "made of" names are parted by commas. ST1 (GAME_SPEC §18)
+  with its self-test.
+  - **PubChem's SMILES** (CC0) for 176 pictures, in `data/structures.json` (`tools/structures_fetch.py`), cited and
+    gated to their source; 95 substances left out, each with why (`docs/DATA_SOURCES.md`).
+  - **No record moves**: the SMILES live apart from `data/species.json`, and no record's bench opens a card.
+
+## 0.1536.1 (2026-12-26, Stage 1529; puzzle 2's spoils at its goal's own limit)
+
+- **A right pour was called spoilt** (Playtest, R-PUZ-SEQ sitting 2): puzzle 2's three spoils read water above 40 g, the acid's own water; a few mg more from a held pour tripped it while the goal allows 42 g. Now the spoils read 42 g. `docs/TDD_1529_PUZZLE_2_SPOILS_AT_THE_GOAL.md`. No record moves.
+
+## 0.1536.0 (2026-12-26, Stage 1536; puzzle 73 with three measured goals)
+
+- **Puzzle 73, "More than it can eat", asks three numbers** (round 3, q1481): at least 9.5 mmol of copper dissolved in the flask, pH 3.5
+  or above, and no solid and no sodium in it. The way (all the black, hot, filtered) meets them (9.95 mmol, pH 3.68); just enough black,
+  caustic soda, or an unfiltered flask each fail one.
+  - **No record moves**: a puzzle bench only; Stage 1320's case for 73 still passes.
+
+## 0.1521.18 (2026-12-25, Stage 1478; a spill takes its share of the solution's own volume)
+
+- **A beaker overflowing with a solution smaller than its water is left at its brim** (the red team's finding C-19,
+  found by a fuzzer of random benches). The spill took its excess as a share of the larger of the solution's volume and
+  its liquid's alone; where what is dissolved has a volume below nought (aluminium sulfate's ions) the solution is the
+  smaller, so each round spilled too little and the beaker was left over its brim: 342 g of 0.32 mol/kg aluminium
+  sulfate poured into a 50 mL beaker failed V2. The share is now of the solution's own volume
+  (`docs/TDD_1478_SPILL_OF_A_SMALLER_SOLUTION.md`).
+  - **A wall's wet film is measured as its spill measures it.** A wall's run-off measured its film by its parts where
+    the spill now takes a share of the film's own volume: a film of ethanol and water, smaller than the two apart, was
+    taken whole and the wall left dry every other step (the gate's first run: `mixtures` moved by 33 resolutions).
+    The run-off now measures the film's own volume, and the wall keeps its hold.
+  - **One record is made again, within its resolution**: `mixtures`, 126 readings, the most by 0.208 of its
+    resolution. A solution larger than its liquid spills as it did, to the bit.
+
+## 0.1521.17 (2026-12-25, Stage 1473; a spirit burner's cap comes, and its flame goes as it comes)
+
+- **A spirit burner capped is smothered as its cap comes** (SM1; combustion_ideal's walk row 5, lamp/flame, 79 on the
+  eye): its cap is put on and taken off over 0.3 s as a screw cap is (Stage 644's `CAP_S`), grown from nothing over its
+  wick, and its flame goes out over a quarter of a second as any flame put out (Stage 588). Before, the cap stood whole
+  and the flame was gone in one frame. The lab is as it was: out at once, its heat with it.
+- **Where main's new walk rows came from** (`docs/TDD_1473_A_CAP_COMES.md`): not from the behaviour of Stage 1179's five
+  stages but from Stage 783's change to the walk, which gives the screen it plays again the panels the playing screen
+  had open, so frames with a panel open are judged. Each row walked on main, without that line, and before the merge
+  with it alone; the panel rows are Stage 1326's, the probe's and the cuvettes' Screen's.
+- **No record moves**: no smooth record written, nothing added to `data/smooth.json`.
 
 ## 0.1521.16 (2026-12-25, Stage 1501; a row at the edge of its pace limit, and the stage that last owed it)
 
