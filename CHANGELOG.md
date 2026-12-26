@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1536; puzzle 73 with three measured goals)
-
-- **Puzzle 73, "More than it can eat", asks three numbers** (round 3, q1481): at least 9.5 mmol of copper dissolved in the flask, pH 3.5
-  or above, and no solid and no sodium in it. The way (all the black, hot, filtered) meets them (9.95 mmol, pH 3.68); just enough black,
-  caustic soda, or an unfiltered flask each fail one.
-  - **No record moves**: a puzzle bench only; Stage 1320's case for 73 still passes.
-
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land
@@ -250,6 +243,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1536.0 (2026-12-26, Stage 1536; puzzle 73 with three measured goals)
+
+- **Puzzle 73, "More than it can eat", asks three numbers** (round 3, q1481): at least 9.5 mmol of copper dissolved in the flask, pH 3.5
+  or above, and no solid and no sodium in it. The way (all the black, hot, filtered) meets them (9.95 mmol, pH 3.68); just enough black,
+  caustic soda, or an unfiltered flask each fail one.
+  - **No record moves**: a puzzle bench only; Stage 1320's case for 73 still passes.
 
 ## 0.1521.18 (2026-12-25, Stage 1478; a spill takes its share of the solution's own volume)
 
