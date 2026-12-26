@@ -1,0 +1,19 @@
+move <booknote:details>
+move <name:malachite>
+click
+wait 1
+move <square:12,24>
+move <booknote:clock>
+move <notebook>
+click
+move <notebook:tab:reference>
+click
+move <notebook:ref:elements>
+click
+wait 1
+move <ptable:29>
+says copper
+click
+wait 1
+move <page:source:mass>
+says Standard atomic weights
