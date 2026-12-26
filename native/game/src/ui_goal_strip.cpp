@@ -5,6 +5,8 @@
 #include "ui_impl.hpp"
 
 #include <algorithm>
+#include "chem/math.hpp"
+
 #include <cmath>
 
 namespace lab {
@@ -151,7 +153,7 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 	const float fade = dt / 0.15f;
 	goal_strip_alpha = target_alpha > goal_strip_alpha ? std::min(target_alpha, goal_strip_alpha + fade) : std::max(target_alpha, goal_strip_alpha - fade);
 	const float to_x = goal_strip_x();
-	const float k = 1.0f - std::pow(0.05f, dt / 0.15f); // most of the way in 0.15 s
+	const float k = 1.0f - static_cast<float>(chem::portable::pow(0.05, static_cast<double>(dt) / 0.15)); // most of the way in 0.15 s
 	const float step = std::clamp((to_x - goal_strip_shown_x) * k, -1500.0f * dt, 1500.0f * dt);
 	goal_strip_shown_x = std::fabs(to_x - goal_strip_shown_x) < 0.25f ? to_x : goal_strip_shown_x + step;
 	std::vector<GoalChip> next;
