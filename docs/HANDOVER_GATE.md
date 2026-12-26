@@ -25,7 +25,7 @@ Never measured over a day, so nobody should quote their gain: 1323, 1347, 1379, 
 by side (to compare: 1,060 s). Two have a way back: `LAND_HELD_GATED=0` (1388), `LAND_GAME_LANES=2` (1392).
 
 The one that was read, 12-25 00:17 to 12-26 00:20, the Mac down 17:20-18:21: 194 stages merged. The Mac's slots were used 11,145 of
-14,400 slot-minutes (77 %); core tests and pace-hold took 24 % each. Their median waits were 0 and 42 (`slotuse.py`'s own unit).
+14,400 slot-minutes (77 %); core tests and pace-hold took 24 % each. Their median waits were 0 and 42 s, their 90th percentiles 393 and 443 s.
 
 ## Reading the runners' figures
 
@@ -41,7 +41,7 @@ The one that was read, 12-25 00:17 to 12-26 00:20, the Mac down 17:20-18:21: 194
 
 ## When a gate is slow, in this order
 
-1. **Waiting or working?** Compare each job's created, started and finished times. On a busy day most of it is waiting for a runner.
+1. **Waiting or working?** `python3 -I tools/ci.py cost RUN` says both. On a busy day most of it is waiting for a runner.
 2. **The build**: a header in `native/core` changed builds nearly everything again; that is not a fault.
 3. **The plan's log line**: "N entries to run, M unchanged". Many to run on a small change means a key moved: ask which file.
 4. **One shard much longer than the rest**: a test's recorded cost is out of date or missing.
