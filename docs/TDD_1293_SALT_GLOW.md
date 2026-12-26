@@ -358,3 +358,31 @@ Sessions (`make sessions`, this Mac): `pressure` made again, 135 readings moved,
 (the flask's pressure, water and temperature under the burner: methane's molar mass and the air worked out); `demo`'s
 digests moved, none of its readings. The gate's `pressure_session`,
 `chem_tool_tables_in_play` and `chemsim_run` read that record.
+
+### F.7 The train's failure: a bath's first bubbles under a tube (O48, `lab_tests.lay.3`)
+
+The train (runs 51965598953, 51965653527; 1293 alone on main 54797ec82) failed "lay: mixtures, seen close" (Stage 553) at
+frame 11558: pixel (1188, 420) went on as it was and did not show what it would were it read again (by 1.4e-4 of the
+room's white, O48 holds 1e-5). Branches without 1293 passed it.
+
+Found (diagnostics on the runners, taken out): the pixel looks through the water bath (body 0, its own line in the bath's
+gas over its liquid: no haze there) and a tube stood in it (body 2, which bends its view). At frame 11554 the bath's
+first bubbles appear (its vec4 6, the steam's extinction 0.0513 a cm); the pixel is read. Two frames later the
+extinction steps by its 3 % (0.0529) and nothing in the pixel's key moves: a body's bubbles are in no signature of its
+own, a pixel keys what its own line crosses of them by its haze, and this one's own line crosses none, while the rays
+the tube bends do. The pixel waits idle, stale; at frame 11558 a level creeps (only what lies moved), the pixel goes on
+by the lay (correctly for the lay), and O48, reading it again, finds the stale bubbles. A scene table with only that
+one number as it was at frame 11554 passes. The flame's data (Q-19) moved the burner's heat a little, so the bath
+began to boil within the lay's frames; on main it did not, by timing alone. The hole is main's.
+
+The mend, at the cause (what keys a pixel, not O48 or the test):
+- `optics_pixel.glsl` `bubbles_told`: a body's bubbles (its vec4s 6 and 8, each quantised, so they stand while a boil
+  stands) as a number of the key's small part; `path_of` sums it over the pixel's layers and, where a vessel bends its
+  view, takes it into the key's x: such a pixel is read again at each step of any of its bodies' bubbles.
+- `optics_scene.cpp`: the same bubbles in the signature of what stands behind a body (SET's z) and in its look (Stage
+  518's, which says a moved key stood): a pixel whose rays reach a body behind its vessel is read again at a step of
+  that body's bubbles, not gone on by.
+- `tools/shader_budget.json` raised by what that adds (10 lines, one function).
+
+Cost: pixels of a bent view through or before a boiling vessel are read again at each 3 % step of its bubbles, as its
+own line's pixels already were.
