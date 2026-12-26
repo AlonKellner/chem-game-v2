@@ -311,6 +311,7 @@ struct Item : Air {
 	// `fill_most` of full
 	double fill_to_ml = 0.0, fill_most = 1.0;
 	int fill_into = -1;
+	int held_under = -1; // (Stage 1398) a water tap: the vessel a hand holds under its spout (its index; none: what stands there)
 	// pouring (Stage 47): 0 nothing yet; 1 it has laid its liquid on the other's as a layer of its own (Stage 51: every
 	// pour, its stream then mixing in what it entrains); and whether it runs down the wall (a gentle pour: it lands
 	// at no speed), for a scripted pour's while
@@ -721,6 +722,9 @@ struct Item : Air {
 	std::vector<VesselLabel> labels; // (Stage 1245) the bench's declared ones
 	std::vector<StartedSubstance> started; // (Stage 1292) what it held as the bench was opened (a mystery's vessel alone)
 	double tare = 0.0;
+	// (Stage 1460, the density jar) the vessel on its pan as it was tared, and its marks' reading then, mL (-1, NaN: none)
+	int tare_under = -1;
+	double tare_ml = std::numeric_limits<double>::quiet_NaN();
 	// a vessel's thermometer by instruments (Stage 52): what it reads, K, following its vessel with its own lag; NaN until
 	// it has read anything
 	double read_kelvin = std::numeric_limits<double>::quiet_NaN();

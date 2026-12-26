@@ -414,6 +414,19 @@ const Object &limits() {
 	return o;
 }
 
+// (Stage 1433, §13.35) a reference table given with the rows it shows, each by its key (a species' id, a solution's name)
+const Object &tool_rows() {
+	static const Object o{ .name = "the reference rows",
+		.keys = {
+			K("reference:densities", ARRAY).el(STRING).d("the densities' rows it shows"),
+			K("reference:solubility", ARRAY).el(STRING).d("the solubility's rows it shows"),
+			K("reference:dyes", ARRAY).el(STRING).d("the dyes' rows it shows"),
+			K("reference:metals", ARRAY).el(STRING).d("the metals' rows it shows"),
+		},
+		.doc = "(Stage 1433, §13.35) reference tables, each with the rows it shows (a puzzle's: only those, so a table gives no mystery away)" };
+	return o;
+}
+
 const Object &bench() {
 	static const Object o{ .name = "a bench",
 		.keys = {
@@ -433,7 +446,7 @@ const Object &bench() {
 			K("laws", OBJECT).of_(law_settings()).d("(Stage 386, §7) its reactions' laws where it sets them, over its tables' and K1's"),
 			K("shadow", OBJECT).of_(shadow_made()).d("(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run"),
 			K("model", OBJECT).of_(model_named()).d("(Stage 1225, §4.1) the model it was made with, as the editor writes it (none: the official model, any version); on another it is warned of, and opens"),
-			K("tools", ARRAY).el(STRING).words({ "calculator" }).d("(Stage 1391, §13.32) the study aids it offers (none said: the calculator everywhere but in a puzzle)"),
+			K("tools", ARRAY).el(STRING | OBJECT).words({ "calculator", "reference:densities", "reference:solubility", "reference:dyes", "reference:metals" }).of_(tool_rows()).d("(Stage 1391, §13.32) the study aids it offers (none said: every aid but in a puzzle, where none); (Stage 1433, §13.35) a reference table by its name, or with the rows it shows"),
 			K("products_hidden", BOOL).d("(Stage 1367, §13.24) true: its reaction signs' panels name what each consumes, and \"?\" for what forms"),
 		},
 		.doc = "chem-bench/2 (GAME_SPEC §13): the room, the items and what they hold" };
@@ -721,7 +734,7 @@ const Object &command() {
 		} };
 	static const Object fill_to{ .name = "fill",
 		.keys = {
-			K("item", STRING).d("(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`)"),
+			K("item", STRING).d("(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`); (Stage 1398) with `tap`: a vessel held in hand under its spout, filled though its place on the bench is elsewhere"),
 			K("from", STRING).d("the vessel it is filled from"),
 			K("at_mm", NUMBER).u("mm").d("(Stage 474) where its tip stands, over the vessel's inside floor: drawn from there by height"),
 			K("tap", STRING).d("(Stage 1378) a water tap: the vessel under its spout filled from it to `to_ml`, the tap shut as it is reached"),

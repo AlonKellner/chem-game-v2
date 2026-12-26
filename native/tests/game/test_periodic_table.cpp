@@ -93,6 +93,10 @@ struct Hand {
 	// to a thing where the screen shows it (a person's reach), and a click on it
 	void press(const std::string &what) {
 		float px = 0.0f, py = 0.0f;
+		if (!seen(what, px, py) && seen("booknote:clock", px, py)) {
+			glide(px, py, 0.4); // (Stage 779) the notebook in the clock's menu: the hand rests on its pill, as a person's does
+			pause(0.4);
+		}
 		REQUIRE_MESSAGE(seen(what, px, py), what << " not on the screen");
 		glide(px, py, 0.4);
 		pause(0.1);
