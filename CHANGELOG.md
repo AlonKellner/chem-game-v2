@@ -6,15 +6,6 @@
   a pair stands the strip's top is the switch's row's foot and 8 px, eased there as its x is (SM1). Test:
   `test_goal_strip.cpp`, "both" pressed at a person's pace with goals handed in.
 
-## Unreleased (2026-12-26, Stage 1603; the GPU's carry record for across, as Stage 779 left it)
-
-- `docs/TDD_1603_ACROSS_GPU_RECORD.md`. GAME_SPEC 0.1599.2 (no design change). `bench/carry/carried_gpu.json`'s `across` row made
-  again as main measures it (b1360bd8f8): hole_most 6 to 10, jump_share 2.96 to 4.01, share_worst 16.67 to 17.95,
-  share 2.86 to 2.56. By the user's word on q1706 (2026-12-26: A, the player's governed frame within ~5 %): Stage
-  779's mockup made the cabinet's jars painted tiles, so the move begins over fewer bodies (GPU A/B 439f886321 to
-  7af6dcbaf7: hole_most 6 to 10, jump_share 2.95 to 3.68), and 1326's panels after it (to 4.01); the governed frame
-  by mark within 4 % (779) and 1 % (main). Frame 308's O50 stays Stage 1597's row; the mend stays Stage 1578's.
-
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
@@ -270,6 +261,15 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1604.5 (2026-12-26, Stage 1603; the GPU's carry record for across, as Stage 779 left it)
+
+- `docs/TDD_1603_ACROSS_GPU_RECORD.md`. GAME_SPEC 0.1599.2 (no design change). `bench/carry/carried_gpu.json`'s `across` row made
+  again as main measures it (b1360bd8f8): hole_most 6 to 10, jump_share 2.96 to 4.01, share_worst 16.67 to 17.95,
+  share 2.86 to 2.56. By the user's word on q1706 (2026-12-26: A, the player's governed frame within ~5 %): Stage
+  779's mockup made the cabinet's jars painted tiles, so the move begins over fewer bodies (GPU A/B 439f886321 to
+  7af6dcbaf7: hole_most 6 to 10, jump_share 2.95 to 3.68), and 1326's panels after it (to 4.01); the governed frame
+  by mark within 4 % (779) and 1 % (main). Frame 308's O50 stays Stage 1597's row; the mend stays Stage 1578's.
 
 ## 0.1604.4 (2026-12-26, Stage 1597; a known-wrong row: the carried bottle's frame 308)
 
