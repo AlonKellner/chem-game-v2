@@ -41,7 +41,8 @@
           "type": "string",
           "enum": [
             "room_lights",
-            "displays"
+            "displays",
+            "indicator_lamps"
           ]
         },
         "what": {

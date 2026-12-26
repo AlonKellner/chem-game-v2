@@ -20,6 +20,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <memory>
 #include <set>
@@ -651,4 +652,33 @@ TEST_CASE("pages: at a person's pace, the page is in the element tree: Enter on 
 		visited.insert(hand.ui->focused());
 	}
 	CHECK(visited.size() > 4);
+}
+
+// (Stage 1480, Year1's find beside 1423's card) the page's own "made of" line, as the card's: a comma after each name but
+// the last, glued to it, on its line; none read as part of a name
+TEST_CASE("pages: at a person's pace, a substance's page puts commas between the names on its \"made of\" line (Stage 1480)") {
+	Hand hand;
+	hand.remember({ "copper", "copper_oxide" });
+	hand.open_compendium();
+	hand.open_row("copper_oxide");
+	REQUIRE(hand.ui->compendium_page() == "copper_oxide");
+	hand.pause(0.5);
+	const lab::DrawList &d = hand.ui->draw();
+	const auto lower = [](std::string s) { for (char &c : s) { c = static_cast<char>(std::tolower(static_cast<unsigned char>(c))); } return s; };
+	const lab::DrawCommand *cu = nullptr, *o = nullptr;
+	for (const lab::DrawCommand &c : d.commands) {
+		const std::string t = c.type == lab::DrawCommand::Text ? lower(std::string(d.text.c_str() + c.first)) : std::string();
+		cu = t == "copper" && cu == nullptr ? &c : cu;
+		o = t == "oxygen" && cu != nullptr && std::fabs(c.y - cu->y) < 1.0f ? &c : o;
+	}
+	REQUIRE_MESSAGE(cu != nullptr, "no copper on the page");
+	REQUIRE_MESSAGE(o != nullptr, "no oxygen beside copper on its line");
+	int commas = 0;
+	for (const lab::DrawCommand &c : d.commands) {
+		commas += c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first) == "," && std::fabs(c.y - cu->y) < 1.0f && c.x > cu->x && c.x < o->x ? 1 : 0;
+	}
+	CHECK(commas == 1);
+	float px = 0.0f, py = 0.0f;
+	REQUIRE(hand.seen("element:Cu", px, py));
+	CHECK(hand.ui->name_at(px, py) == "element:Cu"); // (the names still lead to their cards)
 }

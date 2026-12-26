@@ -1,5 +1,7 @@
 // search, notes, the calculator, the reference, the planner, the notebook's paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_impl.hpp"
+
+#include "lab/text_metrics.hpp"
 #include "chem/builtin_ids.hpp"
 
 namespace lab {
@@ -305,38 +307,15 @@ auto Ui::Impl::paint_calculator() -> void {
 auto Ui::Impl::paint_reference() -> void {
 	static const char *const NAMES[] = { "elements", "compendium", "reactions", "solubility" };
 	for (int k = 0; k < 4; ++k) {
-		button(notebook_rect(std::string("ref:") + PAGES[k]), NAMES[k], reference_page == k, 13);
+		button(notebook_rect(std::string("ref:") + PAGES[k]), NAMES[k], ref_chosen(k), 13); // (Stage 1487: "elements" the compendium's table)
 	}
 	const chem::SpeciesTable &table = lab_table();
 	const float x0 = NOTEBOOK.x + 20, y0 = NOTEBOOK.y + 110;
-	if (reference_page == 0) {
-		// the periodic table's first four periods; the elements the tables hold, with their weights
-		static const char *const SYMBOLS[] = { "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne", "Na", "Mg", "Al", "Si", "P", "S", "Cl", "Ar", "K", "Ca", "Sc", "Ti", "V", "Cr", "Mn", "Fe", "Co", "Ni", "Cu", "Zn", "Ga",
-			"Ge", "As", "Se", "Br", "Kr" };
-		for (int z = 1; z <= 36; ++z) {
-			const int period = z <= 2 ? 1 : z <= 10 ? 2 : z <= 18 ? 3 : 4;
-			const int first = period == 1 ? 1 : period == 2 ? 3 : period == 3 ? 11 : 19, i = z - first;
-			const int column = period == 1 ? (z == 1 ? 1 : 18) : period == 4 ? i + 1 : (i < 2 ? i + 1 : i + 11);
-			const Rect cell{ x0 + static_cast<float>(column - 1) * 27, y0 + 10 + static_cast<float>(period - 1) * 36, 25, 33 };
-			bool held = false;
-			for (int e = 0; e < table.element_count(); ++e) {
-				held = held || table.element(e).symbol == SYMBOLS[z - 1];
-			}
-			rect_fill(cell, held ? BUTTON_ON : BUTTON);
-			text(cell.x + 3, cell.y + 14, SYMBOLS[z - 1], held ? INK : DIM, 13);
-			text(cell.x + 3, cell.y + 29, std::to_string(z), DIM, 10);
-		}
-		float y = y0 + 170;
-		text(x0, y, "in the simulation's tables (standard atomic weights):", DIM, 14);
-		for (int e = 0; e < table.element_count(); ++e) {
-			y += 21;
-			text(x0, y, std::string(table.element(e).symbol) + text_of("  %.3f g/mol", static_cast<double>(table.element(e).mass_ug_per_mol) * 1e-6), INK, 14);
-		}
-	} else if (reference_page == 1) {
+	if (reference_page == 1) { // (Stage 1487: the "elements" entry is the compendium's periodic table, Stage 58's page gone)
 		if (page_shown()) {
 			paint_page(); // (Stage 1295, §13.28) a substance's or an element's page, in the list's place
 		} else {
-			paint_compendium(); // (Stage 1277, §13.27) the substances met, in place of the species' table
+			paint_comp_views(); // (Stage 1277, §13.27) the substances met, in place of the species' table; (Stage 1411, §13.33) or the periodic table
 		}
 	} else if (reference_page == 2) {
 		float y = y0;
@@ -621,11 +600,20 @@ auto Ui::Impl::paint_notebook() -> void {
 	}
 	rect_fill(NOTEBOOK, PANEL_FILL);
 	outline(NOTEBOOK, GLASS, 1);
-	static const char *const TAB_NAMES[] = { "notebook", "calculator", "reference", "planner" };
-	for (int k = 0; k < 4; ++k) {
-		button(notebook_rect(TABS[k]), TAB_NAMES[k], notebook_tab == k, 14); // (Stage 58)
+	static const char *const TAB_NAMES[] = { "notebook", "calculator", "reference", "planner", "log", "metal", "pH" }; // (Stage 1368, Screen: the new three short; the tree says them whole)
+	for (int k = 0; k < TAB_COUNT; ++k) {
+		button(notebook_rect(TABS[k]), TAB_NAMES[k], notebook_tab == k, list_tab(k) ? 16.0f : 14.0f); // (Stage 58; Stage 1173: the log, the chart; Stage 1368: the acids, the three at 16 px)
 	}
-	button(notebook_rect("close"), "close");
+	{ // (Stage 1173) "×" in the middle of its 40 by 30, which a press takes whole; read aloud "close" (ui_a11y.cpp)
+		const Rect r = notebook_rect("close");
+		const float size = 22.0f, w = static_cast<float>(typeset::width("\u00d7", size, typeset::Face::Regular));
+		rect_fill(r, BUTTON);
+		text(r.x + (r.w - w) / 2.0f, r.y + r.h / 2.0f + size / 3.0f, "\u00d7", INK, size);
+	}
+	if (list_tab(notebook_tab)) {
+		paint_lists();
+		return;
+	}
 	if (notebook_tab == 1) {
 		paint_calculator();
 		return;
