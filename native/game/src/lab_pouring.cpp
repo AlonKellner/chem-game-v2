@@ -175,6 +175,11 @@ auto Lab::Impl::swirl_of(const Item &x) const -> contents::Swirl {
 }
 
 auto Lab::Impl::vortex(const Item &x) const -> double {
+	const double share = free_vortex(x);
+	return share > 0.0 ? std::min(share, brim_cap(x, share)) : 0.0;
+}
+
+auto Lab::Impl::free_vortex(const Item &x) const -> double {
 	if (!(x.swirl > 0.0)) {
 		return 0.0;
 	}
@@ -184,8 +189,7 @@ auto Lab::Impl::vortex(const Item &x) const -> double {
 		x.share_for = x.swirl_for;
 		x.share_held_up = x.suspended;
 	}
-	const double share = x.share < 1.0 ? std::min(1.0, x.share * chem::portable::cbrt(x.swirl / x.share_energy)) : 1.0;
-	return std::min(share, brim_cap(x, share));
+	return x.share < 1.0 ? std::min(1.0, x.share * chem::portable::cbrt(x.swirl / x.share_energy)) : 1.0;
 }
 
 // (Stage 1464, GAME_SPEC §6 A stir near the brim) the user's: "the stir should happen, but be constrained to some margin
@@ -3957,7 +3961,9 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 	const double unit = g.capacity() / 256.0;
 	const double near_mixture = mixture < 16.0 * unit ? mixture : std::round(mixture / unit) * unit;
 	const double near_sediment = sediment < 4.0 * unit ? sediment : std::round(sediment / (unit / 4.0)) * (unit / 4.0);
-	const double near_vortex = x.swirl > 0.0 ? std::round(256.0 * vortex(x)) / 256.0 : 0.0;
+	// (Stage 1464: the vortex its turning makes, not the brim's cap, which is what is drawn of a cup stood near its brim:
+	// a cup tipped to pour lifts what it lifts over its lip, as before)
+	const double near_vortex = x.swirl > 0.0 ? std::round(256.0 * free_vortex(x)) / 256.0 : 0.0;
 	// (Stage 473) as a heap at its middle, whatever its strata (they are what is seen: GAME_SPEC §20)
 	const contents::Lying l = contents::lying(g, p.turn, near_mixture, near_sediment, near_vortex, 1);
 	const double more = l.liquid && l.surface_area > 0.0 ? (mixture - near_mixture) / l.surface_area : 0.0; // cm, up

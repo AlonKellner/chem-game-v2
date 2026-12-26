@@ -1552,6 +1552,8 @@ struct Lab::Impl {
 	// does where the depth under it is the same. Stage 36: a turning liquid's energy changes at every step, and a
 	// share is a dozen searches of how the contents lie)
 	double vortex(const Item &x) const;
+	// (Stage 1464) its share as its turning alone gives it, before the brim's cap: what a pour by hand lifts over its lip
+	double free_vortex(const Item &x) const;
 	void brim_of(Item &x) const; // (Stage 1464)
 	double brim_cap(const Item &x, double asked) const; // (Stage 1464)
 	// (Stage 701) and with EXTRA_CM3 more of its solids on its floor, the picture's (not cached)
