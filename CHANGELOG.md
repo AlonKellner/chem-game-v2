@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1538; sulfate's owed pace figure as accepted)
-
-- `docs/TDD_1538_SULFATE_OWED_FIGURE.md`. The owed figure of `sulfate`'s dearest sample is again the runner's 3.25 G that
-  question 1427 accepted; a train had lowered it to the Mac's 3.05 G, and main failed its own pace gate at 3.22 G. Its
-  figure at 100x, 1.59 G (question 1444), is back too: Stage 1364 had called it paid on the Mac's count alone, and the
-  runner counts 1.54 G where 1.44 G is allowed.
-
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land
@@ -250,6 +243,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1538.0 (2026-12-26, Stage 1538; sulfate's owed pace figure as accepted)
+
+- `docs/TDD_1538_SULFATE_OWED_FIGURE.md`. The owed figure of `sulfate`'s dearest sample is again the runner's 3.25 G that
+  question 1427 accepted; a train had lowered it to the Mac's 3.05 G, and main failed its own pace gate at 3.22 G. Its
+  figure at 100x, 1.59 G (question 1444), is back too: Stage 1364 had called it paid on the Mac's count alone, and the
+  runner counts 1.54 G where 1.44 G is allowed.
 
 ## 0.1536.6 (2026-12-26, Stage 1532; a pour settles to its balance)
 
