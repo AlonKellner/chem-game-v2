@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1538; sulfate's owed pace figure as accepted)
+
+- `docs/TDD_1538_SULFATE_OWED_FIGURE.md`. The owed figure of `sulfate`'s dearest sample is again the runner's 3.25 G that
+  question 1427 accepted; a train had lowered it to the Mac's 3.05 G, and main failed its own pace gate at 3.22 G.
+
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land
