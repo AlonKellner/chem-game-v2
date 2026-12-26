@@ -419,8 +419,8 @@ TEST_CASE("secret log: at a person's pace: on each puzzle that hides anything, t
 			}
 		}
 		// one row, the seeded chalk one; 41's bench (Stage 1528) stands an ice bath that logs its water freezing beside it.
-		// Stage 1531: the bath's other row (what the air's trace did in it: steam or carbon dioxide at millionths of a mole,
-		// under a fiftieth of the freezing in both amount and heat, so under any instrument there) is not told: two rows, not
+		// Stage 1531: the bath's other row (its steam condensing, half a micromole a second, under a fiftieth of the freezing
+		// in both amount and heat) is not told: two rows, not
 		// three
 		REQUIRE(rows_of(*ui).size() == (id == "four_clear_cups" ? 2u : 1u));
 		tab_keeps_secret(*ui, { CHALK }, names_of({ "calcium_carbonate", "carbon_dioxide", "calcium_chloride_aq", "calcium_ion", "hydrogen_ion" }));

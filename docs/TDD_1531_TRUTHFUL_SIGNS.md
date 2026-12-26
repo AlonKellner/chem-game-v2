@@ -59,8 +59,8 @@ between them builds up, they are two. So:
 
 - **`secret_log` (Stage 1514's test, with Stage 1528's ice bath)**: puzzle 41 (`four_clear_cups`) logged three rows on the
   merged main (the seeded chalk row, the bath's water freezing, and a third of the bath) and logs two with 1531: the third
-  was a trace of the air in the bath (steam or carbon dioxide, a few millionths of a mole a second or less, under a
-  fiftieth of the freezing's amount and heat), the kind a sign no longer tells; the freezing is still told. Its expected
+  was the bath's steam condensing (`H2O(g) -> H2O(l)`, 4.7e-7 mol/s, measured on the runners, beside two traces of
+  carbon dioxide at 1e-9), under a fiftieth of the freezing's amount and heat: the kind a sign no longer tells; the freezing is still told. Its expected
   count is 2; every row's no-name check is as before.
 
 ## Open
