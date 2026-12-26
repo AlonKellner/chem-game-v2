@@ -210,6 +210,31 @@ double vortex_cm(const lab::ItemView &v) {
 // is 0.8 mm)
 constexpr double STEP_CM = 0.05;
 
+TEST_CASE("stir near the brim: a 50 mL cup filled slowly while stirred from 40 g to 48 g: at every frame, a pour's first among them, its rim keeps the margin under its lip (Stage 1464)") {
+	// (the third gate's failure, 9e67b08e9: at 47 g, a pour's first frame, its rim stood at the lip)
+	auto l = bench(FILLING);
+	must(*l, stir("cup"));
+	must(*l, wait_s(10.0));
+	double nearest = -1e9, at_g = 0.0;
+	int at_frame = -1;
+	for (int pours = 0; pours < 60 && water_g(*l, "cup") < 48.0; ++pours) {
+		must(*l, nlohmann::json{ { "do", "pour" }, { "from", "jug" }, { "to", "cup" }, { "ml", 0.2 } });
+		for (int f = 0; f < 15; ++f) {
+			must(*l, wait_s(1.0 / 60.0));
+			const lab::ItemView c = item(*l, "cup");
+			const double past = over_lip_cm(c, c.vortex) - std::max(over_lip_cm(c, 0.0), -MARGIN_CM);
+			if (past > nearest) {
+				nearest = past;
+				at_g = water_g(*l, "cup");
+				at_frame = f;
+			}
+		}
+	}
+	MESSAGE("its rim at the most " << 10.0 * nearest << " mm past the margin, at " << at_g << " g, a pour's frame " << at_frame);
+	CHECK(water_g(*l, "cup") >= 48.0);
+	CHECK(nearest <= 0.0);
+}
+
 TEST_CASE("stir near the brim: a 50 mL cup filled slowly while stirred: its vortex as before while it has room, less as it fills, none at the brim, and what is drawn never steps; nothing goes over its lip (Stage 1464)") {
 	auto l = bench(FILLING);
 	must(*l, stir("cup"));

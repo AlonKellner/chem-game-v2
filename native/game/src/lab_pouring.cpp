@@ -302,9 +302,13 @@ auto Lab::Impl::brim_cap(const Item &x) const -> double {
 	lying_in(x, mixture, sediment);
 	const double turn = turn_of(x);
 	// (as it fills, every picture: its vortex shallows smoothly. Worked out at the nearest step of a ten-thousandth of its
-	// nominal volume, a level some ten microns, so the share is what it holds' alone, whenever it is asked; the glass looked
-	// up only when it is worked out)
-	const double step = 1e-4 * x.nominal_ml;
+	// capacity to the brim, a level some ten microns, so the share is what it holds' alone, whenever it is asked; the
+	// capacity worked out once, the glass looked up only when the share is)
+	if (x.brim_cm3 < 0.0) {
+		const glass::Vessel *v = glass::find(x.glassware, x.nominal_ml);
+		x.brim_cm3 = v != nullptr ? v->capacity() : 0.0;
+	}
+	const double step = 1e-4 * x.brim_cm3;
 	const double held = mixture + sediment, at = step > 0.0 ? std::round(held / step) : 0.0;
 	if (at != x.cap_cm3 || turn != x.cap_turn) {
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);

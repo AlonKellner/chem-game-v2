@@ -687,6 +687,7 @@ struct Item : Air {
 	bool brim_near = false;
 	double brim_margin_cm = 0.0, brim_deep = 0.0, brim_power = 1.0;
 	mutable double cap_share = 1.0, cap_cm3 = -1.0, cap_turn = 0.0;
+	mutable double brim_cm3 = -1.0; // (its glass's capacity to the brim, cm^3, worked out once: derived)
 	bool submitted = false;
 	int slot = 0; // in the outbox: its slot, 1 to 6 (GAME_SPEC §13.5)
 	Place place = Place::Cabinet;
