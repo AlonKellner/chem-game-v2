@@ -6,11 +6,6 @@
   a pair stands the strip's top is the switch's row's foot and 8 px, eased there as its x is (SM1). Test:
   `test_goal_strip.cpp`, "both" pressed at a person's pace with goals handed in.
 
-## Unreleased (2026-12-26, Stage 1594; iodic acid)
-
-- Iodate takes up a hydrogen ion in strong acid (iodic acid, Ka 0.156 at 25 °C, by the NBS tables), so a salt of iodate dissolves
-  more in acid than in water, and the notebook's acid chart gains its row, pKa 0.81 (`docs/TDD_1594_IODIC_ACID.md`). No record moves.
-
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
@@ -266,6 +261,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1604.2 (2026-12-26, Stage 1594; iodic acid)
+
+- Iodate takes up a hydrogen ion in strong acid (iodic acid, Ka 0.156 at 25 °C, by the NBS tables), so a salt of iodate dissolves
+  more in acid than in water, and the notebook's acid chart gains its row, pKa 0.81 (`docs/TDD_1594_IODIC_ACID.md`). No record moves.
 
 ## 0.1604.1 (2026-12-26, Stage 1589; the equilibrium solver with its own slopes, sealed cells and layers with it)
 
