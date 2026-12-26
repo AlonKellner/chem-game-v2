@@ -865,6 +865,22 @@
 			"explain": "First: the acid takes the chalk and leaves the sand. Pour the clear liquid into the empty beaker. Cooling gives nothing, and boiling no chalk. Then: part of the chalk left as gas, and something must bring it back. Solved: pour in the washing soda water. It goes white at once. Filter: 0.93 g of chalk, and no sand. What an acid has changed does not come back by itself. Two clear waters can make a solid."
 		},
 		{
+			"id": "make_solids",
+			"title": "Make these solids",
+			"number": "55a",
+			"summary": "Five solids, each handed in alone: chalk, barium white, blue flakes, rust and zinc white.",
+			"kind": "I",
+			"section": "two_waters",
+			"bench": "puzzles/make_solids.json",
+			"tutorial": null,
+			"hints": [
+				"Pour one cup of a pair into the cup beside it, and watch what comes down.",
+				"Three of the solids are white. Which two made it tells you which: open its reaction's sign, and the formula names it.",
+				"Mix each pair, filter each into its own funnel, and hand each funnel in under the solid it holds."
+			],
+			"explain": "First: pour one cup of a pair into its neighbour, and a solid comes down at once. Then: which goal is it? Its colour, and its reaction's sign opened: the formula says what it is. Washing soda and calcium water make chalk; baryta water and sulfuric acid make barium white; caustic soda makes blue flakes from the blue water, rust from the brown and zinc white from the zinc. Solved: each pair mixed, each solid filtered and handed in to its goal. Two clear waters can make a solid, and which solid depends on which two."
+		},
+		{
 			"id": "pure_water",
 			"title": "Pure water",
 			"number": 56,
