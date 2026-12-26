@@ -8005,7 +8005,9 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   they shut, what they cover of the bench with them (the pass's panels, their ruled glass, what they hide); a press goes
   where the panel is drawn while it slides in, where it is once it settles (sliding shut it is shut). The details, the
   clock's menu (the screen's own, under its pill) and an opened circuit do not slide. A play or a test that jumps rests by `Ui::hand_rests` (the lab's time
-  standing; journaled, replayed); a person-paced hand rests through frames.
+  standing; journaled, replayed); a person-paced hand rests through frames. (Stage 1578, `docs/TDD_1578_SLIDE_BEHIND_CARRIED.md`,
+  O50) A panel sliding shut waits while what the hand carries lies over where it is drawn, 64 px round it (glass bends what
+  lies beside it into its picture): the carried picture is of the panel as it lay, and it does not move beneath it.
 - **The debug view** (the top bar's "debug") keeps the details open, the debug panel (§13.6) on the screen's left, the
   lab's middle clear between them; Supplies or Storage open over it hides it while they are open.
 - **A panel is the screen's, never the room's** (as the cabinet and the outbox were beyond the view, Stage 290): each

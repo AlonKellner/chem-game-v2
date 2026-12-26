@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1578; a panel shutting behind what is carried)
+
+- `docs/TDD_1578_SLIDE_BEHIND_CARRIED.md`, GAME_SPEC §13.1 (O50): main's carry check failed at frame 308 of "across"
+  after Stage 1326, the Supplies panel sliding shut beneath the carried dichromate bottle, whose carried picture held the
+  panel's ruling as it lay. A panel shutting now waits while what the hand carries is over it, 64 px round.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;

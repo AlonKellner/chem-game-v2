@@ -2102,6 +2102,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1201, `docs/TDD_1201_HELD_BY_NAME.md`) `lab/text_player`: `hold NAME SECONDS`, a button kept down.
 - (Stage 1230, `docs/TDD_1230_BEHIND_A_PANEL.md`) `Ui::covered` names an open side panel too (`Impl::panel_over`).
 - (Stage 1326, `docs/TDD_1326_BOOKNOTE_REST.md`) `lab/ui.hpp`: `BOOKNOTE_REST_S`, `PANEL_SLIDE_S`, `Ui::hand_rests` (a jump's rest, journaled `in.h`); `ui_booknotes`: a booknote's rest (`Side::resting`, `notes_clock`, `booknotes_rest`), the panels' slide (`drawn_share`, `drawn_open`, `drawn_shift`, `panels_slide`) and a press where they are drawn (`hit_open`, `hit_shift`).
+- (Stage 1578, `docs/TDD_1578_SLIDE_BEHIND_CARRIED.md`) `ui_booknotes`: `Impl::carried_over`, a panel shutting waits while what the hand carries is over it (`panels_slide`).
 - (Stage 1341, `docs/TDD_1341_UNDER_A_PANEL_BY_HAND.md`) `HandPlayer::screen` tells `Ui::covered` of what it lists.
 - (Stage 1354, `docs/TDD_1354_STREAM_ON_ITS_LAYER.md`) `ui_compose`: `Impl::nearer_eye`, the one rule a vessel's glass and its stream are on the hand's layer by.
 - (Stage 1231, `docs/TDD_1231_POUR_TOLD.md`) `ui_a11y`: a pour's bars in the tree (`bars_told`, as `paint_bar` last had them); `ui_controls`: its stop said (`say_poured`).
