@@ -241,3 +241,134 @@ TEST_CASE("excess: a mixture's volume is its species' partial volumes over their
 		CHECK(part.lambda == mix.lambda);
 	}
 }
+
+namespace {
+
+// (Stage 1589) mixtures the slopes are asked of beside MIXTURES: ions of one sign and unlike charges with their triples; past
+// the temperature terms' range, without a held pair and with one; liquids that part, salt in the water
+const std::vector<std::vector<Row>> STRONG = {
+	{ { "water", 2.0 }, { "sodium_ion", 0.03 }, { "magnesium_ion", 0.02 }, { "chloride_ion", 0.05 }, { "sulfate_ion", 0.01 } },
+	{ { "water", 1.0 }, { "sodium_ion", 0.02 }, { "calcium_ion", 0.09 }, { "chloride_ion", 0.2 } },
+	{ { "water", 1.0 }, { "potassium_ion", 0.25 }, { "nitrate_ion", 0.25 } },
+	{ { "water", 3.0 }, { "cyclohexane", 1.0 }, { "sodium_ion", 0.05 }, { "chloride_ion", 0.05 } },
+};
+
+struct Curved {
+	std::vector<double> by, amount; // by: per quantum, the particles there and then the liquids
+	size_t size = 0;
+};
+// what is there, as the slopes' rows have it
+Amounts rows_of(const SpeciesTable &table, const Amounts &amounts) {
+	Amounts out;
+	for (const bool liquid : { false, true }) {
+		for (const auto &a : amounts) {
+			if ((table.species(a.first).phase == Phase::Liquid) == liquid) {
+				out.push_back(a);
+			}
+		}
+	}
+	return out;
+}
+Curved slopes_of(const excess::Model &model, const SpeciesTable &table, const Amounts &rows, double kelvin) {
+	const excess::Mix mix = mix_of(table, rows, kelvin);
+	std::vector<ParticleIndex> of;
+	Curved out;
+	for (const auto &[s, quanta] : rows) {
+		const SpeciesDef &def = table.species(s);
+		if (def.phase != Phase::Liquid) {
+			for (const IonCount &ion : def.ions) {
+				if (ion.count > 0) {
+					of.push_back(static_cast<ParticleIndex>(ion.ion));
+				}
+			}
+		}
+		out.amount.push_back(quanta);
+	}
+	excess::Slopes slopes(of, mix.liquid_kinds);
+	model.slopes(table, mix, slopes);
+	out.size = slopes.size();
+	out.by = slopes.by;
+	return out;
+}
+
+// how far slopes are from the activities' own central differences, from symmetry, and each row over the amounts from nought: each
+// weighed by the amounts' roots, over the largest there is (0: none at all)
+struct Off {
+	double difference = 0.0, symmetry = 0.0, sum = 0.0, largest = 0.0;
+};
+Off off_slopes(const excess::Model &model, const SpeciesTable &table, const Amounts &rows, const Curved &curved, double kelvin) {
+	Off out;
+	REQUIRE(curved.size == rows.size());
+	std::vector<double> least(curved.by.size());
+	for (size_t j = 0; j < curved.size; ++j) {
+		Amounts up = rows, down = rows;
+		const double step = rows[j].second * 1e-5;
+		up[j].second += step;
+		down[j].second -= step;
+		const Given more = given(model, table, up, Part::Value, kelvin), less = given(model, table, down, Part::Value, kelvin);
+		for (size_t i = 0; i < curved.size; ++i) {
+			const double weight = std::sqrt(rows[i].second) * std::sqrt(rows[j].second);
+			least[i * curved.size + j] = weight * (more.each[i] - less.each[i]) / (2.0 * step);
+			out.largest = std::fmax(out.largest, std::fabs(weight * curved.by[i * curved.size + j]));
+			out.largest = std::fmax(out.largest, std::fabs(least[i * curved.size + j]));
+		}
+	}
+	if (out.largest == 0.0) {
+		return out;
+	}
+	for (size_t i = 0; i < curved.size; ++i) {
+		double sum = 0.0;
+		for (size_t j = 0; j < curved.size; ++j) {
+			const double weight = std::sqrt(rows[i].second) * std::sqrt(rows[j].second), own = weight * curved.by[i * curved.size + j];
+			out.difference = std::fmax(out.difference, std::fabs(own - least[i * curved.size + j]) / out.largest);
+			out.symmetry = std::fmax(out.symmetry, std::fabs(own - weight * curved.by[j * curved.size + i]) / out.largest);
+			sum += std::sqrt(rows[i].second) * curved.by[i * curved.size + j] * rows[j].second;
+		}
+		double most = 0.0; // (the root of the largest amount: the sum's own scale)
+		for (const auto &row : rows) {
+			most = std::fmax(most, std::sqrt(row.second));
+		}
+		out.sum = std::fmax(out.sum, std::fabs(sum) / (most * out.largest));
+	}
+	return out;
+}
+
+} // namespace
+
+// The limits are docs/TDD_1589's, set before any run: 1e-6 is the differences' own error, 1e-10 a sum's rounding
+TEST_CASE("excess: each model's slopes are its activities' derivatives, symmetric, and Gibbs and Duhem's (Stage 1589)") {
+	const SpeciesTable &table = builtin_species();
+	std::vector<std::vector<Row>> all = MIXTURES;
+	all.insert(all.end(), STRONG.begin(), STRONG.end());
+	for (const excess::Model *model : excess::models()) {
+		int gave = 0;
+		double worst = 0.0;
+		for (size_t m = 0; m < all.size(); ++m) {
+			const Amounts rows = rows_of(table, amounts_of(table, all[m]));
+			for (const double kelvin : { 298.15, 340.0 }) {
+				CAPTURE(model->id());
+				CAPTURE(m);
+				CAPTURE(kelvin);
+				const Off off = off_slopes(*model, table, rows, slopes_of(*model, table, rows, kelvin), kelvin);
+				gave += off.largest > 0.0 ? 1 : 0;
+				worst = std::fmax(worst, off.difference);
+				CHECK(off.difference <= 1e-6);
+				CHECK(off.symmetry <= 1e-10);
+				CHECK(off.sum <= 1e-10);
+			}
+		}
+		MESSAGE(model->id() << ": " << gave << " mixtures moved, at most " << worst << " off the differences");
+		CHECK((gave > 0) == (model != &excess::redlich_kister())); // (a volume's alone: no activity of it)
+	}
+}
+
+TEST_CASE("excess: a slope made wrong is caught (Stage 1589)") {
+	const SpeciesTable &table = builtin_species();
+	const Amounts rows = rows_of(table, amounts_of(table, MIXTURES[1]));
+	Curved curved = slopes_of(excess::pitzer(), table, rows, 298.15);
+	curved.by[1] *= 2.0;
+	const Off off = off_slopes(excess::pitzer(), table, rows, curved, 298.15);
+	CHECK(off.difference > 1e-3);
+	CHECK(off.symmetry > 1e-3);
+	CHECK(off.sum > 1e-4);
+}

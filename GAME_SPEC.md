@@ -3443,6 +3443,11 @@ column. A model whose parameters a table lacks adds nothing; a knob leaves one o
 this by one test, one added later too (`native/tests/test_excess_models.cpp`), and the rest of the core reads no model's
 parameters (ctest `excess_behind_interface`).
 
+**The activities' slopes** (Stage 1589; `docs/TDD_1589_THE_SOLVER_ALONE.md`; T-CORE-5). Each model gives its energy's
+second derivatives too: how every ln activity moves with every amount, exact, at the mixture's temperature. Symmetric, and
+each row over the amounts comes to nought (Gibbs and Duhem). Liquids that stand apart keep one potential a species across
+them, and their slopes are those of the whole. The solver's (§8); no step reads them yet.
+
 **As many as a table has** (Stage 575; `docs/TDD_575_CAPS_IN_PLAY.md`; T-FND-6, R-PACK-3). A table holds as many dissolved
 particles and as many liquids as it names (up to 65,535 particles, a particle's index 16 bits). What the kernel keeps of each (a cell's
 particles, a mixture's activities and volumes, each liquid's share) is as long as the table's lists (`chem::Sized`): 128

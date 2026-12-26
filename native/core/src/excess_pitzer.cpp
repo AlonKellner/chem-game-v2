@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstring>
+#include <vector>
 
 // Pitzer's electrolytes (GAME_SPEC §10): Debye and Hueckel's term, the ions' pairs and the mixing of like ions, with
 // their change with temperature (Stage 341) and their volumes (Stage 427). Moved out of thermo.cpp as it was (Stage 552).
@@ -619,6 +620,236 @@ void excess_of_kept(const SpeciesTable &table, Mix &mix) {
 	slot.set = true;
 }
 
+// (Stage 1589, GAME_SPEC §10, The activities' slopes) F's second derivatives by the molalities, F the sum of its layers by
+// their weights (each term linear in its parameters; E-theta's layers by its own derivatives in A_phi). `held`: psi's and the
+// held pairs' value layer's weight, `ordinary` every other term's; `m` over `of`, `at` each of the table's ions' place in it
+// (-1: none)
+struct Bent {
+	double f = 0.0;
+	std::vector<double> d, h; // F_j, F_jk
+};
+Bent bend(const SolutionDef &model, std::span<const ParticleIndex> of, std::span<const int32_t> at, std::span<const double> m, double ordinary, double held, double u, double v) {
+	const size_t n = of.size();
+	Bent out;
+	out.d.assign(n, 0.0);
+	out.h.assign(n * n, 0.0);
+	const auto both = [&](size_t j, size_t k, double value) {
+		out.h[j * n + k] += value;
+		out.h[k * n + j] += value;
+	};
+	const auto weighed = [&](double value, const Warm &w, bool is_held) { return (is_held ? held : ordinary) * value + u * w[0] + v * w[1]; };
+	std::vector<double> half(n), size(n), ionic_by(n, 0.0), z_by(n, 0.0); // z^2 / 2, |z|, d2F / dI dm_j and d2F / dZ dm_j
+	double ionic = 0.0, z_sum = 0.0;
+	for (size_t j = 0; j < n; ++j) {
+		const double z = static_cast<double>(model.ions[of[j]].charge);
+		half[j] = 0.5 * z * z;
+		size[j] = std::fabs(z);
+		ionic += half[j] * m[j];
+		z_sum += size[j] * m[j];
+	}
+	if (!(ionic > 0.0)) {
+		return out;
+	}
+	const double s = std::sqrt(ionic), grown = 1.0 + model.b * s, lnp = log(grown);
+	const double a_phi = ordinary * model.a_phi + u * model.a_phi_slope + v * model.a_phi_curve;
+	out.f = -a_phi * 4.0 * ionic / model.b * lnp;
+	double by_ionic = -a_phi * (4.0 / model.b * lnp + 2.0 * s / grown), by_z = 0.0, by_ionic2 = -a_phi / (s * grown) * (2.0 + 1.0 / grown);
+	for (const PairDef &p : model.pairs) {
+		const int32_t c = at[static_cast<size_t>(p.cation)], a = at[static_cast<size_t>(p.anion)];
+		if (c < 0 || a < 0 || !(m[static_cast<size_t>(c)] * m[static_cast<size_t>(a)] > 0.0)) {
+			continue;
+		}
+		const auto jc = static_cast<size_t>(c), ja = static_cast<size_t>(a);
+		const double mm = m[jc] * m[ja];
+		const double beta0 = weighed(p.beta0, p.w_beta0, p.held), beta1 = weighed(p.beta1, p.w_beta1, p.held), beta2 = weighed(p.beta2, p.w_beta2, p.held);
+		const double c_ca = weighed(p.c_phi, p.w_c_phi, p.held) / (2.0 * std::sqrt(size[jc] * size[ja]));
+		double g1 = 0.0, h1 = 0.0, g2 = 0.0, h2 = 0.0;
+		const double x1 = p.alpha1 * s, x2 = p.alpha2 * s;
+		pitzer_g(x1, g1, h1);
+		pitzer_g(x2, g2, h2);
+		const double b = beta0 + beta1 * g1 + beta2 * g2, b1 = (beta1 * h1 + beta2 * h2) / ionic;
+		// (h's own derivative in I: -(x e^-x / 2 + h) / I)
+		const double b2 = -(beta1 * (0.5 * x1 * exp(-x1) + 2.0 * h1) + beta2 * (0.5 * x2 * exp(-x2) + 2.0 * h2)) / (ionic * ionic);
+		const double t = 2.0 * b + z_sum * c_ca;
+		out.f += mm * t;
+		out.d[jc] += m[ja] * t;
+		out.d[ja] += m[jc] * t;
+		both(jc, ja, t);
+		by_ionic += 2.0 * mm * b1;
+		by_ionic2 += 2.0 * mm * b2;
+		by_z += mm * c_ca;
+		ionic_by[jc] += 2.0 * m[ja] * b1;
+		ionic_by[ja] += 2.0 * m[jc] * b1;
+		z_by[jc] += m[ja] * c_ca;
+		z_by[ja] += m[jc] * c_ca;
+	}
+	for (const ThetaDef &t : model.thetas) {
+		const int32_t a = at[static_cast<size_t>(t.a)], b = at[static_cast<size_t>(t.b)];
+		if (a < 0 || b < 0 || !(m[static_cast<size_t>(a)] * m[static_cast<size_t>(b)] > 0.0)) {
+			continue;
+		}
+		const auto ja = static_cast<size_t>(a), jb = static_cast<size_t>(b);
+		const double theta = weighed(t.theta, t.w, false);
+		out.f += 2.0 * m[ja] * m[jb] * theta;
+		out.d[ja] += 2.0 * m[jb] * theta;
+		out.d[jb] += 2.0 * m[ja] * theta;
+		both(ja, jb, 2.0 * theta);
+	}
+	for (const PsiDef &p : model.psis) {
+		const int32_t a = at[static_cast<size_t>(p.a)], b = at[static_cast<size_t>(p.b)], c = at[static_cast<size_t>(p.c)];
+		if (a < 0 || b < 0 || c < 0) {
+			continue;
+		}
+		const auto ja = static_cast<size_t>(a), jb = static_cast<size_t>(b), jc = static_cast<size_t>(c);
+		if (!(m[ja] * m[jb] * m[jc] > 0.0)) {
+			continue;
+		}
+		const double psi = weighed(p.psi, p.w, true);
+		out.f += m[ja] * m[jb] * m[jc] * psi;
+		out.d[ja] += m[jb] * m[jc] * psi;
+		out.d[jb] += m[ja] * m[jc] * psi;
+		out.d[jc] += m[ja] * m[jb] * psi;
+		both(ja, jb, m[jc] * psi);
+		both(ja, jc, m[jb] * psi);
+		both(jb, jc, m[ja] * psi);
+	}
+	// E-theta = z_i z_j / (4 I) S, S = J(x_ij) - J(x_ii) / 2 - J(x_jj) / 2: with S_n its n-th derivative in ln x, I E' = T (S_1 / 2 -
+	// S_0) and I^2 E'' = T (2 S_0 - 3 S_1 / 2 + S_2 / 4); a layer is each S_n's own derivatives in A_phi, A dS_n/dA = S_n+1
+	if (model.unsymmetrical && model.a_phi > 0.0) {
+		std::vector<std::pair<int32_t, double>> charges; // each charge there, and the molality of its ions
+		for (size_t j = 0; j < n; ++j) {
+			const int32_t z = model.ions[of[j]].charge;
+			auto found = std::find_if(charges.begin(), charges.end(), [&](const auto &c) { return c.first == z; });
+			if (m[j] > 0.0) {
+				found == charges.end() ? charges.emplace_back(z, m[j]) : *found = { z, found->second + m[j] };
+			}
+		}
+		const double r1 = u * model.a_phi_slope / model.a_phi + v * model.a_phi_curve / model.a_phi, r2 = v * (model.a_phi_slope / model.a_phi) * (model.a_phi_slope / model.a_phi);
+		for (size_t a = 0; a < charges.size(); ++a) {
+			for (size_t b = a + 1; b < charges.size(); ++b) {
+				const int32_t zi = charges[a].first, zj = charges[b].first;
+				if (zi * zj <= 0) {
+					continue;
+				}
+				std::array<double, 5> sums{};
+				for (const auto &[product, share] : { std::pair{ zi * zj, 1.0 }, std::pair{ zi * zi, -0.5 }, std::pair{ zj * zj, -0.5 } }) {
+					const double x = 6.0 * model.a_phi * s * static_cast<double>(product);
+					const JSeries d = mixing_j_series(x, x <= 1.0);
+					for (size_t k = 0; k < sums.size(); ++k) {
+						sums[k] += share * (d[k] + x / 4.0 - (k == 0 ? 1.0 : 0.0));
+					}
+				}
+				std::array<double, 3> layered{};
+				for (size_t k = 0; k < layered.size(); ++k) {
+					layered[k] = ordinary * sums[k] + r1 * sums[k + 1] + r2 * (sums[k + 2] - sums[k + 1]);
+				}
+				const double t = static_cast<double>(zi * zj) / (4.0 * ionic), mi = charges[a].second, mj = charges[b].second;
+				const double e = t * layered[0], e1 = t * (0.5 * layered[1] - layered[0]) / ionic, e2 = t * (2.0 * layered[0] - 1.5 * layered[1] + 0.25 * layered[2]) / (ionic * ionic);
+				out.f += 2.0 * mi * mj * e;
+				by_ionic += 2.0 * mi * mj * e1;
+				by_ionic2 += 2.0 * mi * mj * e2;
+				for (size_t j = 0; j < n; ++j) {
+					const int32_t z = model.ions[of[j]].charge;
+					if (!(m[j] > 0.0) || (z != zi && z != zj)) {
+						continue;
+					}
+					const double other = z == zi ? mj : mi;
+					out.d[j] += 2.0 * other * e;
+					ionic_by[j] += 2.0 * other * e1;
+					for (size_t k = 0; k < n && z == zi; ++k) {
+						if (m[k] > 0.0 && model.ions[of[k]].charge == zj) {
+							both(j, k, 2.0 * e);
+						}
+					}
+				}
+			}
+		}
+	}
+	for (size_t j = 0; j < n; ++j) {
+		for (size_t k = 0; k < n; ++k) {
+			out.h[j * n + k] += ionic_by[j] * half[k] + ionic_by[k] * half[j] + z_by[j] * size[k] + z_by[k] * size[j] + by_ionic2 * half[j] * half[k];
+		}
+	}
+	for (size_t j = 0; j < n; ++j) {
+		out.d[j] += by_ionic * half[j] + by_z * size[j];
+	}
+	return out;
+}
+
+// (Stage 1589) the excess's second derivatives by the amounts: G = (n / S) F(S p / n), and past the temperature terms' range the
+// layers' at n_eff(n, p) (excess_of), a function of the same amounts, by the chain rule
+void slopes_of(const SolutionDef &model, const Mix &mix, Slopes &out) {
+	const size_t n = out.of.size();
+	std::vector<int32_t> at(model.ions.size(), -1);
+	double charged = 0.0;
+	for (size_t j = 0; j < n; ++j) {
+		const double z = static_cast<double>(model.ions[out.of[j]].charge);
+		at[out.of[j]] = static_cast<int32_t>(j);
+		charged += 0.5 * mix.particles[out.of[j]] * z * z;
+	}
+	if (!(charged > 0.0)) {
+		return;
+	}
+	const bool warmed = mix.kelvin != T0 && mix.kelvin > 0.0;
+	const double u = warmed ? warm_u(mix.kelvin) : 0.0, v = warmed ? warm_v(mix.kelvin) : 0.0;
+	const double r = SOLVENT_MOL_PER_UNIT * charged / WARM_MOST_IONIC_STRENGTH / mix.solvent;
+	const auto eighth = [](double x) { return std::sqrt(std::sqrt(std::sqrt(x))); };
+	const auto power = [](double x, int k) {
+		double p = 1.0;
+		for (int i = 0; i < k; ++i) {
+			p *= x;
+		}
+		return p;
+	};
+	const double share = r > 1.0 ? 1.0 / r / eighth(1.0 + power(1.0 / r, 8)) : 1.0 / eighth(1.0 + power(r, 8)), edge = r > 1.0 ? 1.0 / eighth(1.0 + power(1.0 / r, 8)) : r * share;
+	std::vector<double> by_solvent(n, 0.0), m(n), hm(n);
+	double solvent = 0.0;
+	const auto part = [&](double of_n, double ordinary, double held, double by_u, double by_v, bool at_edge) {
+		for (size_t j = 0; j < n; ++j) {
+			m[j] = mix.particles[out.of[j]] / of_n * SOLVENT_MOL_PER_UNIT;
+		}
+		const Bent bent = bend(model, out.of, at, m, ordinary, held, by_u, by_v);
+		double q = bent.f, mhm = 0.0; // S dG/dn, and m . F'' m
+		for (size_t j = 0; j < n; ++j) {
+			hm[j] = 0.0;
+			for (size_t k = 0; k < n; ++k) {
+				hm[j] += bent.h[j * n + k] * m[k];
+			}
+			q -= m[j] * bent.d[j];
+			mhm += m[j] * hm[j];
+		}
+		q /= SOLVENT_MOL_PER_UNIT;
+		mhm /= SOLVENT_MOL_PER_UNIT * of_n;
+		const double e7 = at_edge ? power(edge, 7) : 0.0, s7 = at_edge ? power(share, 7) : 1.0; // d n_eff by n_edge, by n
+		const double nn = at_edge ? 7.0 * power(share, 6) * power(edge, 8) / of_n : 0.0, ne = at_edge ? -7.0 * e7 * s7 / of_n : 0.0, ee = at_edge ? 7.0 * power(edge, 6) * power(share, 8) / of_n : 0.0;
+		const auto by_edge = [&](size_t j) { // d n_edge / d p_j
+			const double z = static_cast<double>(model.ions[out.of[j]].charge);
+			return 0.5 * z * z * SOLVENT_MOL_PER_UNIT / WARM_MOST_IONIC_STRENGTH;
+		};
+		for (size_t j = 0; j < n; ++j) {
+			if (!(m[j] > 0.0)) {
+				continue;
+			}
+			const double kj = by_edge(j);
+			for (size_t k = 0; k < n; ++k) {
+				if (m[k] > 0.0) {
+					const double kk = by_edge(k);
+					out.at(j, k) += SOLVENT_MOL_PER_UNIT * bent.h[j * n + k] / of_n - e7 * (hm[j] * kk + hm[k] * kj) / of_n + (mhm * e7 * e7 + q * ee) * (kj * kk);
+				}
+			}
+			by_solvent[j] += -hm[j] / of_n * s7 + (mhm * e7 * s7 + q * ne) * kj;
+		}
+		solvent += mhm * s7 * s7 + q * nn;
+	};
+	if (share == 1.0) {
+		part(mix.solvent, 1.0, 1.0, u, v, false);
+	} else {
+		part(mix.solvent, 1.0, 0.0, 0.0, 0.0, false);
+		part(mix.solvent / share, 0.0, 1.0, u, v, true);
+	}
+	out.add_solvent(mix, by_solvent, solvent);
+}
+
 // (Stage 427, GAME_SPEC §10, Volumes that mix) The electrolyte's volume of mixing, at 25 C, m^3 per kg of solvent:
 //   A_V (I / b) ln(1 + b sqrt I) + R T0 sum_c sum_a m_c m_a (2 B^V + Z C^V),
 //   B^V = beta0V + beta1V g(alpha1 sqrt I) + beta2V g(alpha2 sqrt I): F's own form (excess_pass) with A_phi and every
@@ -753,6 +984,11 @@ public:
 	void at_kelvin(const SpeciesTable &table, Mix &mix, const Subset *subset) const override {
 		if (mix.layered) {
 			warm(table.solution(), mix, subset); // (Stage 341)
+		}
+	}
+	void slopes(const SpeciesTable &table, const Mix &mix, Slopes &out) const override {
+		if (mix.solvent > 0.0 && mix.dissolved > 0.0) {
+			slopes_of(table.solution(), mix, out);
 		}
 	}
 	bool has_volume(const SpeciesTable &table, bool electrolyte) const override {

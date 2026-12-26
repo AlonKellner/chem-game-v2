@@ -35,6 +35,26 @@ public:
 			mix.solvent_excess += (f - weighted) / SOLVENT_MOL_PER_UNIT;
 		}
 	}
+	void slopes(const SpeciesTable &table, const Mix &mix, Slopes &out) const override {
+		if (!(mix.solvent > 0.0)) {
+			return;
+		}
+		std::vector<double> by_solvent(out.of.size(), 0.0);
+		double solvent = 0.0;
+		for (const NeutralDef &d : table.solution().neutrals) {
+			for (size_t i = 0; i < out.of.size(); ++i) {
+				const double n = static_cast<int32_t>(out.of[i]) == d.particle ? mix.particles[out.of[i]] : 0.0;
+				if (!(n > 0.0)) {
+					continue;
+				}
+				const double m = n / mix.solvent * SOLVENT_MOL_PER_UNIT, curve = 2.0 * d.lambda + 6.0 * d.mu * m; // d2F/dm2
+				out.at(i, i) += SOLVENT_MOL_PER_UNIT * curve / mix.solvent;
+				by_solvent[i] -= curve * m / mix.solvent;
+				solvent += m * curve * m / (SOLVENT_MOL_PER_UNIT * mix.solvent);
+			}
+		}
+		out.add_solvent(mix, by_solvent, solvent);
+	}
 };
 
 } // namespace

@@ -12,6 +12,7 @@
 #include <limits>
 #include <span>
 #include <string_view>
+#include <vector>
 
 // How a mixture departs from an ideal one (Stage 552, GAME_SPEC §10 "One excess, its models"; T-FND-6): what a cell's
 // mixtures hold (Mix), and the models of their excess, each one excess Gibbs energy in a file of its own
@@ -134,6 +135,35 @@ struct MixingVolume {
 	bool solutes = false; // some particle's is set
 };
 
+// (Stage 1589, GAME_SPEC §10, The activities' slopes) How the excess part of each ln activity moves with each amount: the
+// excess Gibbs energy's second derivatives over RT, at the mixture's own temperature, per quantum. Its rows are the
+// particles `of` lists, which hold every one the mixture has, then the mixture's liquids in its own order. Symmetric
+// (one energy's), and each row over the amounts comes to nought (Gibbs and Duhem). A particle it has none of: nought.
+struct Slopes {
+	Slopes(std::vector<ParticleIndex> listed, int kinds) : of(std::move(listed)), liquids(static_cast<size_t>(kinds)), by(size() * size(), 0.0) {}
+	size_t size() const { return of.size() + liquids; }
+	double &at(size_t i, size_t j) { return by[i * size() + j]; }
+	double at(size_t i, size_t j) const { return by[i * size() + j]; }
+	// a part by the particles' amounts and the solvent's (`p` by `s`, `s` by `s`): the solvent's is each dissolving liquid's, by
+	// its weight in it
+	void add_solvent(const Mix &mix, std::span<const double> particle_solvent, double solvent_solvent) {
+		for (size_t k = 0; k < liquids; ++k) {
+			const double wk = mix.liquid_def[k]->dissolves ? mix.liquid_def[k]->solvent_weight : 0.0;
+			for (size_t j = 0; j < of.size(); ++j) {
+				at(j, of.size() + k) += wk * particle_solvent[j];
+				at(of.size() + k, j) += wk * particle_solvent[j];
+			}
+			for (size_t l = 0; l < liquids; ++l) {
+				const double wl = mix.liquid_def[l]->dissolves ? mix.liquid_def[l]->solvent_weight : 0.0;
+				at(of.size() + k, of.size() + l) += wk * wl * solvent_solvent;
+			}
+		}
+	}
+	std::vector<ParticleIndex> of;
+	size_t liquids = 0;
+	std::vector<double> by; // row-major
+};
+
 // One model: one excess Gibbs energy, asked for its derivatives. Each ADDS to what stands in the mixture, in models()'
 // order (a sum of floating-point numbers is its order's); one whose parameters the table lacks adds nothing, which is
 // how a knob leaves it out (SpeciesTable::idealised empties them).
@@ -148,6 +178,8 @@ public:
 	virtual void at_25(const SpeciesTable &, Mix &, const Subset *) const {}
 	// what it adds at the mixture's own temperature (Mix::kelvin), after every model's at_25
 	virtual void at_kelvin(const SpeciesTable &, Mix &, const Subset *) const {}
+	// (Stage 1589) what it adds to the activities' slopes at the mixture's temperature, exact: at_25's and at_kelvin's both
+	virtual void slopes(const SpeciesTable &, const Mix &, Slopes &) const {}
 	// whether the table has its volume's parameters; `electrolyte` false: but for what is dissolved
 	virtual bool has_volume(const SpeciesTable &, bool) const { return false; }
 	// its partial molar volumes; `electrolyte` false: of the liquids alone, without what is dissolved in them
@@ -171,6 +203,9 @@ void first(const SpeciesTable &table, Mix &mix, const Subset *subset = nullptr);
 void at_kelvin(const SpeciesTable &table, Mix &mix, const Subset *subset = nullptr);
 // both
 void complete(const SpeciesTable &table, Mix &mix, const Subset *subset = nullptr);
+
+// (Stage 1589) every model's slopes of the mixture's activities, at its temperature
+void slopes(const SpeciesTable &table, const Mix &mix, Slopes &out);
 
 // whether anything in the table mixes with a volume of its own; `electrolyte` false: but for what is dissolved
 bool has_mixing_volume(const SpeciesTable &table, bool electrolyte = true);
