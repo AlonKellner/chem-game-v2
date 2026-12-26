@@ -791,3 +791,29 @@ and the aim is a cooling with NO rises and a worst step back near 555, set by st
 
 **The next block, in Chem's order:** first where the surface temperature enters the rate -- this step's value or the
 one left from the step before -- then the nitride's extent by sign through the cooling.
+
+### Read, not run: where the surface temperature enters the rate (2026-12-26)
+
+Chem's first item of the next block, answered by reading `rate_surface.cpp` and main's copy of it beside it.
+
+**`extent()` takes the flux at the step's START, and says so in its own comment:** "mol/m^2/s of the solid: at its
+surface and by transport, in series (GAME_SPEC §7), **as they are at the step's start**", and the `surface_steps` call
+under it is given the state as it stands when the step begins. The flux is then held across the whole of `seconds`.
+
+**That is main's structure, not this stage's.** Main's line 548 carries the same comment and the same call, word for
+word. So the answer to "this step's surface or the last one's" is: the step's own start, on both.
+
+**What this stage adds is the sensitivity to it.** 1356 puts `surface_kelvin` into that call's result -- a surface
+temperature solved from the heat the reaction makes against what the gas carries away, with the solid's own emittance
+radiating. On main the surface is the cell's temperature, so a stale evaluation costs about what the cell's temperature
+drifts in a step. Here the rate feeds the surface's heat and the surface's heat feeds the rate, so the same staleness
+is evaluated at a point the step then leaves behind -- and a flux held flat across a step whose own heat has moved the
+balance is exactly "the guide foresees one rate and the step applies another". The 88 steps that move 4.77 K where
+about 2.3 K is allowed are that, measured.
+
+So the lag is older and the stage owes it anyway: it is this stage's surface balance that makes a tolerable lag
+intolerable, which is why no stage of main's is wanted for it. The mend is in the rate, not in the guide -- no limit of
+the guide is loosened to buy steps back.
+
+**Still to read (Chem's second item): the nitride's extent by sign through the cooling.** 174 K of rises in a cooling
+crucible needs a heat source that comes and goes, and the nitride binds 855 of the 1,083 steps.
