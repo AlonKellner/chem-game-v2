@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1581; the compendium's compounds view: T-COMPEND-B)
+
+- `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, GAME_SPEC §13.27 (version 0.1580.4) and CV1's list clause (`check_CV1_rows`). The
+  compendium's tab reads "compounds" (id unchanged); its list is over substances (`compound_rows`: water, ice and steam one row;
+  no element's simple substance; ions behind an "ions" chip, off); the state at 25 C is the facet (replacing the species'
+  phase chips and the "elements" chip); a "periodic table" button (`compendium:ptable`) atop the list opens the view the strip's
+  "elements" opens; an element's page has an "AS A SUBSTANCE" section and "on the periodic table" (`page:slot:<symbol>`); a
+  compound's page says its state at 25 C. A change of rows eases (rows move, fade in, fade out). Tests:
+  `test_compendium_compounds.cpp`; `test_compendium.cpp`, `test_periodic_table.cpp`, `test_compendium_pages.cpp` adapted
+  (the title "Compounds you have met (N)", rows over substances, the heading "COMPOUNDS YOU HAVE MET WITH COPPER"). No record moves.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;

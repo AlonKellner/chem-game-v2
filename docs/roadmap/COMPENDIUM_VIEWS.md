@@ -257,7 +257,7 @@ of the table from the formula alone (counts: elements, compounds, ions; none unc
 substance with state liquid, every hydrate its own substance, the same list for the same species in any order, a
 corrupted table (a compound given an element's atoms) failing CV1's self-test. **Needs first**: nothing.
 
-**B. Files**: `ui_compendium.cpp`, `ui_compendium_page.cpp`, `ui_aids.cpp` (tab bar), `ui_impl.hpp` (`PAGES`, the chosen
+**B. (built: Stage 1581, `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`; the tests are `test_compendium_compounds.cpp`; the page's "states" section and the mixtures tab are not in it)** **Files**: `ui_compendium.cpp`, `ui_compendium_page.cpp`, `ui_aids.cpp` (tab bar), `ui_impl.hpp` (`PAGES`, the chosen
 view), `a11y` names; tests `test_compendium.cpp` (changed: the "elements" chip gone, the phase chips now the facet),
 `test_compendium_page.cpp`, `test_periodic_table.cpp`, `test_elements_page.cpp`, new `test_compendium_views_screen.cpp`.
 **Person-paced test**: the hand finds the compendium list, cannot find the table, sees the button, glides to it and

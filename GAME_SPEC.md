@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1580.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1580.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -11049,8 +11049,18 @@ page (row d), and a list of all would tell what the player has not met.
   the species that share one scientific name (`data/names.json`) and one formula: water, ice and steam are one, a hydrate its
   own (`substances`, `substance_of`); an element's allotropes are together in `simple_substances`. Its **state at 25 C** is the
   species not dissolved of lowest standard Gibbs energy per formula unit (hf - T s0 of the table's own thermo), the declared
-  phase where none has thermo, "dissolved" where all it has is dissolved. CV1, CV5. The compendium's list does not use them
-  yet (the compounds view, stage B).
+  phase where none has thermo, "dissolved" where all it has is dissolved. CV1, CV5.
+- **The compounds view** (Stage 1581, `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`; stage B): the compendium's tab reads "compounds"
+  (its id `notebook:ref:compendium` is kept). Its list is over substances (`lab::compendium::compound_rows`): a substance
+  once whichever of its states the player met (water, ice and steam one row, the species of the state at 25 C where it is met,
+  else the first met), an element's simple substance none (iron is on the periodic table only; it is a section "AS A SUBSTANCE" of
+  its element's page), an ion only behind the "ions" chip (off). The filter chips are the state at 25 C (all, solids, liquids,
+  gases, dissolved: the substance's, not the species'), "ions", and the sourced labels as before (acid, base, salt, ...). A
+  compound's page says "at 25 C: <state>" beside its own phase. The "periodic table" button (`compendium:ptable`) atop the list
+  opens the very view the strip's "elements" opens, eased as it is. An element's page has "on the periodic table"
+  (`page:slot:<symbol>`), back to the table. SM1: a change of rows (a search, a chip) eases: a row that stays moves from where it
+  stood, one that goes fades out where it stood, one that comes fades in over `FOCUS_FADE_S`. CV1 (the list's clause,
+  `check_CV1_rows`).
 
 ### 13.28 A substance's page and an element's page
 
@@ -11813,6 +11823,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | PG1 | Every fact on a page has its source (Stage 1295; §13.28; `lab::page::check_PG1`, `lab/compendium_page.hpp`): each fact a compendium page shows stands on values of the data, and each of those has an entry of `data/sources.json` that is a claim (measured, calibrated or estimated) and names its source, every work it cites in `data/references.json` (an entry not yet migrated: its own words); a fact any of whose values lacks one is left off; held over every species' and every element's page. **Self-test:** fires on a value with no entry, a design's, an entry citing no work, a work not in the registry, an unmigrated entry with no words, and a fact on no value (`pages: PG1 fires on ...`) | exact | 1295 |
 | CV1 | Each species is exactly one of an element's simple substance, a compound or an ion, from its atoms and charge alone (Stage 1563; §13.27; `lab::compendium::check_CV1`, `lab/compendium.hpp`): every species of the table is given one kind, the one its atoms and charge give it (neutral with one element, neutral with two or more, charged); each substance's species are of its kind, an element's simple substance neutral and of its element alone, a compound none of an element's. **Self-test:** fires on a kind changed, a species dropped or given twice, a compound among an element's, an element's page naming none (`compendium substances: CV1 holds ... and fires on ...`) | exact | 1563 |
 | CV5 | A substance has one page whatever its states, and its state at 25 C is its own (Stage 1563; §13.27; `lab::compendium::check_CV5`): no two pages share a scientific name and a formula, each keepable species is on one page, a page's species share its name and formula, its state's species is one of them and its letter that species' phase (`a` only where all it has is dissolved), and no non-dissolved species of it has a lower standard Gibbs energy. **Self-test:** fires on ice and water on two pages, a state that is none of the page's species, steam given as water's state, a state letter that is not its species' phase, a species on two pages, a page dropped (`compendium substances: CV5 holds ... and fires on ...`) | exact (1e-9 J/mol) | 1563 |
+| CV1r | The compounds' list holds only substances of kind compound (ion where its chip is on), never an element's simple substance, each substance once, each at its state at 25 C (Stage 1581; §13.27; `lab::compendium::check_CV1_rows`, the list clause of CV1): an element among the rows, an ion with the chip off, a substance twice or a wrong state fails it | `test_compendium_compounds.cpp` |
 | PG2 | A page lists the reactions seen with its substance, and no secret (Stage 1488; §13.28; `lab::check_PG2`, `lab/reaction_log.hpp`): the rows a substance's page lists are every row of the reaction log that takes or makes it and may be shown on its page (`lab::shown_as`: a row of a secret bench not yet solved on no page, one hiding its products not on a page of what it makes), each once, the newest first; checked as each page is laid; the self-test lists a row that holds no substance of it, misses one, lists one twice, lists them oldest first, names a row the log has not, lists a secret row, and lists a row hiding its products on its product's page | exact | 1488 |
 | LG1 | A row of the reaction log's tab never changes its height or its top at once (Stage 1488, SM1; §13.29; `lab::check_LG1`, `lab/reaction_log.hpp`): a row's height eases from where it stood to what its words now need (its bench solved: a secret row's one line of words becomes its equation), the rows under it moving with it and the scroll limit with the total; one row's height or top, frame by frame, moves no more than 600 px a second times the frame (10 px at 60 a second); held in the person-paced test of a puzzle solved with the tab open; the self-test fires on a row jumped at once, a jump back, and a height that is not a number | a hundredth | 1488 |
 | PT1 | A hidden slot of the periodic table shows nothing of its element (Stage 1411; §13.33; `lab::ptable::check_PT1`, `lab/periodic_table.hpp`): no word drawn in a hidden slot's rectangle, nor its tree's label or value, is its element's symbol, name or standard atomic weight (any element `data/elements.json` has of its number); held on the screen with every element of the file looked at but four, each slot's drawn text and tree words. **Self-test:** fires on a hidden slot told by its name, its symbol drawn and its weight drawn (`periodic table: PT1 holds ... and fires on ...`) | exact | 1411 |
