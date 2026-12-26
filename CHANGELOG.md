@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1601; who asked, where a request does not say)
+
+- The review gate knows the author of a request asked with a branch's older tools by the claim of its stage's number, so an
+  Opus session's stage is no longer put out of the queue for want of it (`docs/TDD_1591_REVIEW_GATE.md`). No record moves.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;

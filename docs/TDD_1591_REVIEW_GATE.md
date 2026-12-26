@@ -82,3 +82,11 @@ Each run's cost, tokens, time, route and prompt are in its record, and in `revie
 - It is a lock against haste and mistakes, not against a session that sets out to forge a run's record on this Mac.
 - What a cheaper subagent writes inside an Opus session is known only by its commit's `Co-Authored-By`.
 - Step 2 of the brief: the daily audit, the scorecard, `docs/REVIEW_LESSONS.md`.
+
+## Stage 1601: a request that names no author
+
+A branch asks with its own copy of `tools/inbox.py`, and one that has not merged main since 1591 writes no author. The lock took
+that for an author not known, so 1597 (Screen) and 1598 (Watch), both of Opus sessions and both signed, were put out of the queue
+on 2026-12-26. The author of such a request is now the session that claimed the stage's number (`tools/peers.py`), by its name in
+the inbox's list, and its models are read from its own record as before. A name the list does not have is still not known: a
+review, or main merged and asked again. What needs a review is unchanged.

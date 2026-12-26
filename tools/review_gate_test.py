@@ -98,13 +98,14 @@ BLOCKER = {"severity": "blocker", "category": "correctness", "file": "a", "line"
 def self_test():
     import inbox
     import land
+    import peers
     import train
     here = os.path.join(R.ROOT, R.DIR)
-    was = (R.REPO, R.PROJECTS, os.environ.get("CHEM_INBOX"))
+    was = (R.REPO, R.PROJECTS, os.environ.get("CHEM_INBOX"), os.environ.get("PEERS_DIR"))
     with tempfile.TemporaryDirectory() as d:
         t = Bench(d)
         R.REPO, R.PROJECTS = t.repo, t.projects
-        os.environ["CHEM_INBOX"] = os.path.join(d, "inbox")
+        os.environ["CHEM_INBOX"], os.environ["PEERS_DIR"] = os.path.join(d, "inbox"), os.path.join(d, "peers")
 
         def refused(e, word, tip=None):
             """Both locks refuse E for WORD: the inbox's hand, and the train, though its request says signed."""
@@ -215,6 +216,19 @@ def self_test():
             t.branch({"tools/x.py": "7\n"}, OPUS)
             refused(t.ask(new), "the session that asked is claude-sonnet-5-5's")
             refused(t.ask(CHEM, author=None), "not known")
+            # (Stage 1601) a request with no author, asked with older tools: its author is who claimed the stage's number
+            claims = lambda who: peers.write_json(peers.path("claims.json"), [{"n": t.stage, "who": "Flow", "at": 1}, {"n": t.stage, "who": who, "at": 2}])
+            claims("Chem")
+            e = t.ask(author=None)
+            assert R.required(e, "HEAD") == "" and taken(e)["status"] == "signed", R.required(e, "HEAD")
+            claims("Flow")
+            refused(t.ask(author=None), "Flow's stages")
+            claims("nobody's worktree")
+            refused(t.ask(author=None), "not known: asked with tools from before Stage 1591")
+            with open(os.path.join(inbox.root(), "sessions.tsv"), "a") as f:
+                f.write(f"Newcomer\t{new}\n")
+            claims("Newcomer")
+            refused(t.ask(author=None), "the session that asked is claude-sonnet-5-5's")
 
             # the kernel and the physics go to Fable; what a puzzle's words need, to the light route; the strongest of a change's
             t.branch({"native/core/a.cpp": "2\n", "data/puzzles/p.json": "{1}\n"})
@@ -279,6 +293,7 @@ def self_test():
             assert R.model_named("Claude Opus 5.6 <noreply@anthropic.com>") == "claude-opus-5-6" and R.model_named("A Person <a@b>") == ""
         finally:
             R.REPO, R.PROJECTS = was[:2]
+            os.environ.pop("PEERS_DIR") if was[3] is None else os.environ.update(PEERS_DIR=was[3])
             os.environ.pop("CHEM_INBOX") if was[2] is None else os.environ.update(CHEM_INBOX=was[2])
     # the rules as they stand here
     routing = json.load(open(os.path.join(here, "routing.json"), encoding="utf-8"))

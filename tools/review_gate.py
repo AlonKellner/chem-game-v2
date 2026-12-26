@@ -177,25 +177,41 @@ def session_name(session, inbox_root):
     return ""
 
 
-def author(tip, inbox_root, env=None):
+def author(tip, inbox_root, env=None, session=None):
     """Kept in the request as it is asked: the asking session, its name, and the models that answered it since the stage's
     first commit (two hours before it: the work the commit holds)."""
     env = os.environ if env is None else env
-    session = env.get("CLAUDE_CODE_SESSION_ID", "")
+    session = env.get("CLAUDE_CODE_SESSION_ID", "") if session is None else session
     times = git("log", "--no-merges", "--format=%at", f"{MAIN}..{tip}").split()
     since = min(map(float, times)) - 7200 if times else 0.0
     return {"session": session, "name": session_name(session, inbox_root), "models": session_models(session, since)}
+
+
+def claimed_author(entry, tip):
+    """(Stage 1601) The author of a request that names none, asked with a branch's tools from before Stage 1591 (1597 and 1598,
+    2026-12-26: Opus sessions' stages put out of the queue): the session that claimed the stage's number (tools/peers.py), by
+    its name in the inbox's list. What that session ran is read from its own record, as for one that asked. {}: not known."""
+    import inbox
+    import peers
+    names = [str(c.get("who") or "") for c in peers.read_json(peers.path("claims.json"), []) if c.get("n") == entry.get("stage")]
+    try:
+        rows = [line.rstrip("\n").partition("\t") for line in open(os.path.join(inbox.root(), "sessions.tsv"), encoding="utf-8")]
+    except OSError:
+        return {}
+    session = next((sid.strip() for name, _, sid in rows if names and name == names[-1]), "")
+    return author(tip, inbox.root(), session=session) if session else {}
 
 
 def required(entry, tip, req=None):
     """Why the stage of request ENTRY at TIP needs a review; "" where it does not. Not known: it does."""
     req = req or rules("required.json")
     trusted = tuple(req["trusted_models"])
-    who = entry.get("author") or {}
+    who = entry.get("author") or claimed_author(entry, tip)
     if who.get("name") in req["sessions"]:
         return f"{who['name']}'s stages are reviewed"
     if not who.get("models"):
-        return "the models of the session that asked are not known"
+        return "the models of the session that asked are not known" + (
+            "" if entry.get("author") else ": asked with tools from before Stage 1591; merge main and ask again")
     seen = {**{m: "the session that asked" for m in who["models"]}, **{m: "a commit" for m in commits_models(tip)}}
     for m, by in sorted(seen.items()):
         if not m.startswith(trusted):
