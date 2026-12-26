@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:solubility"],
 	"note": "Puzzle 26 (Stage 1334; PUZZLE_WALKTHROUGHS.md, iteration 3): salt back, by the fire. 40 g of water holding 14.4 g of table salt (full at 20 C: 35.9 g in 100 g), a few grains (0.3 g in 300) left at the bottom; a funnel with paper over a flask; an ice bath; a burner: cold or heat hardly change how much salt water holds; boiling the water off leaves the salt.",
 	"grid": [
 		56,
