@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1483; mystery labels on puzzles 37, 45 and 52)
-
-- `docs/TDD_1483_MYSTERY_LABELS_MORE.md`. Puzzles 37 and 45's cups each wear the mystery guess "acid", and puzzle 52's two
-  cups "dissolves all the chalk" (Stage 1416's labels, puzzle 27's way); solved, the right ones tick and the others cross
-  with what they held. No record moves.
-
 ## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
 
 - `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1. The user's item 53 (the inbox's answer to question 1384): a
@@ -220,6 +214,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1521.9 (2026-12-25, Stage 1483; mystery labels on puzzles 37, 45 and 52)
+
+- `docs/TDD_1483_MYSTERY_LABELS_MORE.md`. Puzzles 37 and 45's cups each wear the mystery guess "acid", and puzzle 52's two
+  cups "dissolves all the chalk" (Stage 1416's labels, puzzle 27's way); solved, the right ones tick and the others cross
+  with what they held. No record moves.
 
 ## 0.1521.8 (2026-12-26, Stage 1509; puzzle 52 at 1 M acid against 5 M vinegar)
 
