@@ -58,10 +58,28 @@ def fmt(v):
 	return ("%.2f" % v).rstrip("0").rstrip(".")
 
 
+# (Stage 1597) the known-wrong rows (native/tests/known_wrongs.json, tools/known_wrongs.py): a straight move's frames O50
+# may fail in, by the user's word alone, each scoped to its frames, the clause it breaks and a share it stays within.
+# Nothing wider: any other frame, clause or share is failed as before, and a run that does not record its frames
+# (o50_frames) is let off nothing.
+KNOWN_WRONG = {
+	"across": {"id": "carry_across_o50_308", "frames": (302, 310), "clause": "hole", "most": 12.0}, # the user, 2026-12-26 (q1699)
+}
+
+
+def let_be(mark, row):
+	"""How many of a mark's O50 frames its known-wrong row lets be."""
+	kw = KNOWN_WRONG.get(mark)
+	frames = row.get("o50_frames")
+	if kw is None or not isinstance(frames, list) or len(frames) != int(row.get("o50", 0)):
+		return 0
+	return sum(1 for f in frames if kw["frames"][0] <= int(f[0]) <= kw["frames"][1] and f[1] == kw["clause"] and float(f[2]) <= kw["most"])
+
+
 def held(run):
-	"""The marks O50 does not hold in, as lines (the turned ones are let be)."""
-	return ["carry %s: O50 does not hold in %d frames of a straight move" % (mark, int(row.get("o50", 0)))
-			for mark, row in sorted(run.items()) if int(row.get("o50", 0)) > 0 and mark not in TURNED and mark != "all"]
+	"""The marks O50 does not hold in, as lines (the turned ones are let be, and a known-wrong row's frames)."""
+	return ["carry %s: O50 does not hold in %d frames of a straight move" % (mark, int(row.get("o50", 0)) - let_be(mark, row))
+			for mark, row in sorted(run.items()) if int(row.get("o50", 0)) - let_be(mark, row) > 0 and mark not in TURNED and mark != "all"]
 
 
 # (Stage 1579) what a move leaves on a screen, some of it at least: 'across' was recorded as zero in all of them from
@@ -108,6 +126,16 @@ def self_test():
 	assert not verdict(dict(run, marks=dict(run["marks"], across=dict(row, hole_most=12))), record)[0] # more holes
 	assert verdict(dict(run, marks=dict(run["marks"], across=dict(row, share=0.5, share_worst=1.0))), record)[0] # better is no failure
 	assert not verdict(dict(run, marks=dict(run["marks"], across=dict(row, o50=1))), record)[0] # O50 in a straight move
+	# (Stage 1597) the known-wrong row: across's holes at 302-310 up to 12 % let be; any other frame, clause, share or mark not
+	known = lambda mark, frames: dict(run, marks=dict(run["marks"], **{mark: dict(row, o50=len(frames), o50_frames=frames)}))
+	assert verdict(known("across", [[308, "hole", 9.78]]), record)[0]
+	assert verdict(known("across", [[302, "hole", 12.0], [310, "hole", 8.1]]), record)[0]
+	assert not verdict(known("across", [[311, "hole", 9.78]]), record)[0] # past its frames
+	assert not verdict(known("across", [[308, "hole", 12.5]]), record)[0] # past its share
+	assert not verdict(known("across", [[308, "ghost", 9.0]]), record)[0] # another clause
+	assert not verdict(known("across", [[308, "hole", 9.0], [200, "share", 30.0]]), record)[0] # one frame outside
+	assert not verdict(dict(run, marks=dict(run["marks"], across=dict(row, o50=2, o50_frames=[[308, "hole", 9.0]]))), record)[0] # frames not all told
+	assert not verdict(known("set_down", [[308, "hole", 9.78]]), record)[0] # another mark: no row
 	assert not verdict(dict(run, marks={"all": dict(row)}), record)[0] # a recorded mark not measured
 	assert not verdict(dict(run, step=8), record)[0] # another sample
 	assert not verdict(run, None)[0] # no record is no pass

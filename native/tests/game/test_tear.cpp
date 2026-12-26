@@ -198,7 +198,7 @@ TEST_CASE("tear: a play's frames gathered mark by mark: each mark's row and all'
 	const std::string record = rows.record("p", 6);
 	CAPTURE(record);
 	CHECK(record.find("{\"format\": \"chem-carry/1\", \"play\": \"p\", \"step\": 6, \"marks\": {\"a_mark\": {\"judged\": 2, \"share\": 20.00, \"share_worst\": 40.00, \"ghost_most\": 0, \"hole_most\": 0, "
-					  "\"lagging_most\": 20, \"off_most\": 0, \"clean_most\": 1, \"o50\": 1, \"over_frames\": 0, \"over_share\": 0.00, \"over_share_worst\": 0.00, \"rest_frames\": 0, \"rest_share\": 0.00, \"rest_over_share\": 0.00, \"jump_share\": 0.00, \"jump_share_worst\": 0.00, \"over_jump_share\": 0.00}, \"other\": {\"judged\": 1, ") == 0);
+					  "\"lagging_most\": 20, \"off_most\": 0, \"clean_most\": 1, \"o50\": 1, \"over_frames\": 0, \"over_share\": 0.00, \"over_share_worst\": 0.00, \"rest_frames\": 0, \"rest_share\": 0.00, \"rest_over_share\": 0.00, \"jump_share\": 0.00, \"jump_share_worst\": 0.00, \"over_jump_share\": 0.00, \"o50_frames\": [[3, \"share\", 40.00]]}, \"other\": {\"judged\": 1, ") == 0); // (Stage 1597: the frames O50 failed in, its clause and share)
 	CHECK(record.find("\"over\": {\"judged\": 1, \"share\": 20.00, ") != std::string::npos);
 	CHECK(record.find("\"over_frames\": 1, \"over_share\": 50.00, \"over_share_worst\": 50.00, \"rest_frames\": 0, \"rest_share\": 0.00, \"rest_over_share\": 0.00, \"jump_share\": 0.00, \"jump_share_worst\": 0.00, \"over_jump_share\": 0.00}, \"all\": {\"judged\": 4, \"share\": 15.00, \"share_worst\": 40.00, ") != std::string::npos);
 	CHECK(record.substr(record.size() - 3) == "}}\n");

@@ -429,6 +429,10 @@ void TearMarks::add(const std::string &mark, int frame, const TearFrame &t) {
 			if (m->o50++ == 0) {
 				m->o50_first = "frame " + std::to_string(frame) + ": " + broken;
 			}
+			const double changed = static_cast<double>(std::max<int64_t>(t.changed, 1));
+			const bool ghost = broken.find("moved away") != std::string::npos, hole = !ghost && broken.find("before a body moved") != std::string::npos;
+			m->o50_frames.push_back({ frame, ghost ? "ghost" : hole ? "hole" : "share",
+				100.0 * (ghost ? static_cast<double>(t.ghost) / changed : hole ? static_cast<double>(t.hole) / changed : t.share()) });
 		}
 		if (rest) {
 			++m->rest_frames;
@@ -516,6 +520,15 @@ std::string TearMarks::record(const std::string &id, int step) const {
 				m.rest_frames > 0 ? 100.0 * m.rest_share_sum / static_cast<double>(m.rest_frames) : 0.0, m.rest_over_frames > 0 ? 100.0 * m.rest_over_share_sum / static_cast<double>(m.rest_over_frames) : 0.0,
 				100.0 * m.jump_sum / n, 100.0 * m.jump_worst, m.over_frames > 0 ? 100.0 * m.over_jump_sum / static_cast<double>(m.over_frames) : 0.0);
 		record += row;
+		if (m.o50 > 0) { // (Stage 1597) the frames O50 does not hold in, before the row's closing brace
+			std::string frames = ", \"o50_frames\": [";
+			for (size_t k = 0; k < m.o50_frames.size(); ++k) {
+				char one[96];
+				std::snprintf(one, sizeof one, "%s[%d, \"%s\", %.2f]", k ? ", " : "", m.o50_frames[k].frame, m.o50_frames[k].clause, m.o50_frames[k].percent);
+				frames += one;
+			}
+			record.insert(record.size() - 1, frames + "]");
+		}
 		first = false;
 	}
 	return record + "}}\n";

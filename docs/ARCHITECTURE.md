@@ -2002,6 +2002,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1442, `docs/TDD_1442_MAINS_OLDER_RECORD.md`) `tools/merge_records.py` `newer`: main's record of now over an older one of main's
 - (Stage 1475, `docs/TDD_1475_KNOWN_WRONGS.md`) `tools/known_wrongs.py`, `native/tests/known_wrongs.json`: every known wrong
   in the tests with its id, owner and the user's word (ctest `known_wrongs`); `tools/errors.py` kind `known_wrong`
+- (Stage 1597, `docs/TDD_1597_ACROSS_KNOWN_WRONG.md`) `tools/carry_record.py`'s `KNOWN_WRONG`: a mark's O50 frames let be by the user's word, scoped by frames, clause and share (`TearMarks::Mark::o50_frames`, the record's `o50_frames`); `tools/known_wrongs.py` reads a tool's rows (`TOOL_SITES`).
 - (Stage 1508, `docs/TDD_1508_TESTS_THAT_COULD_NOT_FAIL.md`) `plume.hpp`'s `check_heat` over slices given at their heights,
   so its self-test can hand it a wrong one
 - (Stage 1497, `docs/TDD_1497_A_LIST_THAT_IS_GONE.md`) `tools/check_doc_tests.py` `gone`: a doc or folder of its lists not

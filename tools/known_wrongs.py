@@ -79,7 +79,33 @@ def scan(root=ROOT):
 	for (rel, case), g in found.items():
 		g["kinds"] = sorted(g["kinds"])
 		g["text"] = case_text(open(os.path.join(root, rel), encoding="utf-8", errors="replace").read(), case)
+	for rel in TOOL_SITES: # (Stage 1597) a tool's own known-wrong rows: each its case, kind "list", its line the text
+		p = os.path.join(root, rel)
+		if os.path.exists(p):
+			for case, n, line in tool_sites_of(open(p, encoding="utf-8", errors="replace").read()):
+				found[(rel, case)] = {"lines": [n], "kinds": ["list"], "text": line}
 	return found
+
+
+# (Stage 1597) tools whose checks hold known-wrong rows of their own (carry_record.py's KNOWN_WRONG: a mark's O50
+# frames), each row a line `"mark": {"id": "...", ...}` inside the KNOWN_WRONG dict; its case "<tool>: <mark>"
+TOOL_SITES = (os.path.join("tools", "carry_record.py"),)
+TOOL_ROW = re.compile(r'^\s*"(\w+)":\s*\{"id":\s*"(\w+)"')
+
+
+def tool_sites_of(text):
+	"""[(case, line, text)] of a tool's KNOWN_WRONG rows."""
+	out, inside = [], False
+	for n, line in enumerate(text.splitlines(), 1):
+		if line.startswith("KNOWN_WRONG = {"):
+			inside = True
+			continue
+		if inside and line.startswith("}"):
+			break
+		m = TOOL_ROW.match(line) if inside else None
+		if m:
+			out.append(("carry_record: " + m.group(1), n, line))
+	return out
 
 
 def case_text(text, case):
@@ -195,6 +221,9 @@ def self_test():
 	assert any("drop its row" in b for b in check(rows + [row("a: held (Stage 1)", ["warn"], "a_id")], found)), "a row with no site fails"
 	assert any("the user's word" in b for b in check([dict(rows[0], decided="Torch says so")] + rows[1:], found)), "no peer's word"
 	assert any("test holds" in b for b in check([dict(rows[0], kinds=["warn"])] + rows[1:], found)), "kinds as the test holds them"
+	# (Stage 1597) a tool's rows: found in its KNOWN_WRONG dict alone
+	tool = 'X = {\n\t"a": {"id": "no"},\n}\nKNOWN_WRONG = {\n\t"across": {"id": "carry_x", "frames": (1, 2)}, # w\n}\n'
+	assert [(c, n) for c, n, _ in tool_sites_of(tool)] == [("carry_record: across", 5)], tool_sites_of(tool)
 	assert any("second row" in b for b in check(rows + [rows[0]], found)), "one row a test case"
 	assert any("no owner" in b for b in check([dict(rows[0], owner="")] + rows[1:], found)), "an owner"
 	print("known_wrongs: self-test ok")
