@@ -51,7 +51,8 @@ std::vector<CellId> chain(World::Builder &b, CellId top, const std::string &name
 }
 
 // a tall tube split down its middle by a membrane: `water_l` and `water_r` mL of water a side, each side's sucrose
-Riser tube(const CellMeta::Divider &membrane, double water_l, double sucrose_l, double water_r, double sucrose_r) {
+// (Stage 1463) and `other_l` mol of `other` in the left
+Riser tube(const CellMeta::Divider &membrane, double water_l, double sucrose_l, double water_r, double sucrose_r, SpeciesId other = SpeciesId{}, double other_l = 0.0) {
 	World::Builder b(builtin_species());
 	Riser out;
 	const double whole = PI * RADIUS * RADIUS * TALL;
@@ -78,6 +79,9 @@ Riser tube(const CellMeta::Divider &membrane, double water_l, double sucrose_l, 
 	}
 	if (sucrose_r > 0.0) {
 		b.set_amount(out.right[0], builtin::sucrose_aq, amount_of(sucrose_r));
+	}
+	if (other_l > 0.0) {
+		b.set_amount(out.left[0], other, amount_of(other_l));
 	}
 	std::string why;
 	auto world = b.build(&why);
@@ -158,6 +162,64 @@ TEST_CASE("a membrane's own solute drives the water at its own reflection (Stage
 		}() };
 	REQUIRE(moved[1] < 0.0); // (water runs to the sucrose: out of the right)
 	CHECK(moved[0] / moved[1] == doctest::Approx(0.163).epsilon(0.01));
+}
+
+TEST_CASE("a membrane's own solutes drive the water each by its own difference across, with its sign: a leaky one on one side takes its reflection's share from a held one's draw on the other (Stage 1463)") {
+	// sucrose held whole (sigma 1) in the right, 10 mol/m^3; hydrogen peroxide at sigma 0.1 in the left. Kedem and
+	// Katchalsky's J_v = L_p (dp - sum sigma_i dpi_i): the sucrose's 10 less a tenth of the peroxide's, so of what the
+	// sucrose alone draws to itself, 0.9 against 10 mol/m^3 of peroxide, 0.8 against 20 (twice the sucrose's own
+	// strength: the water still runs to the sucrose) and 0.4 against 60. Every invariant holds on the step.
+	const auto drawn = [](double peroxide_mol) {
+		CellMeta::Divider d = membrane(1e-11, 1.0, 0.0);
+		d.solutes.push_back(CellMeta::Divider::Solute{ builtin::hydrogen_peroxide_aq.index, 0.1, 0.0 });
+		Riser t = tube(d, 25.0, 0.0, 25.0, 2.5e-4, builtin::hydrogen_peroxide_aq, peroxide_mol);
+		const Side r0 = side_of(t, t.right);
+		run(t, 1);
+		return side_of(t, t.right).water_mol - r0.water_mol;
+	};
+	const double alone = drawn(0.0);
+	REQUIRE(alone > 0.0); // (water runs to the sucrose: into the right)
+	const double against[3][2] = { { 2.5e-4, 0.9 }, { 5e-4, 0.8 }, { 1.5e-3, 0.4 } }; // the peroxide, mol in the left's 25 mL; the law's share
+	for (const auto &row : against) {
+		CAPTURE(row[0]);
+		CHECK(drawn(row[0]) / alone == doctest::Approx(row[1]).epsilon(0.02));
+	}
+}
+
+TEST_CASE("a membrane's own solute carried with the water up its own difference: the world's entropy never falls, whatever the two sides' strengths (Stage 1463)") {
+	// sucrose at Visking's sigma (0.163) on both sides, the left's twice, ten, a hundred and a thousand times the right's,
+	// with no permeability of its own: the water runs to the left and carries the right's sucrose with it, up its
+	// difference. Every invariant holds at every step (T2: what the water's fall makes pays for it).
+	// And over the whole run: T2 lets a step fall by 1e-9 J/K (its sums' rounding); the 200 s together may fall by no
+	// more than that once (carried at the two sides' mean, the tenfold tube lost some 5e-10 J/K a second by hand: the
+	// water's drop makes L_p sigma dpi^2, the sucrose's climb takes (1 - sigma) c_mean / c_logmean of dpi's, 1.18 times)
+	for (const double share : { 0.5, 0.1, 0.01, 0.001 }) {
+		CAPTURE(share);
+		Riser t = tube(membrane(1e-11, 0.163, 0.0), 25.0, 2.5e-4, 25.0, 2.5e-4 * share);
+		double fell = 0.0;
+		for (int s = 0; s < 20; ++s) {
+			t.sim->set_checking(true);
+			const StepTrace trace = t.sim->step();
+			const Violations v = check_all(builtin_species(), trace, {});
+			REQUIRE_MESSAGE(v.empty(), "step " << s << ": " << (v.empty() ? std::string() : v.front()));
+			fell -= entropy_change(builtin_species(), trace);
+		}
+		MESSAGE("the left's sucrose " << 1.0 / share << " times the right's: over 200 s the world's entropy rose by " << -fell << " J/K");
+		CHECK(fell <= 1e-9);
+	}
+}
+
+TEST_CASE("a membrane's own solute with no crossing of its own is carried at the upstream side's strength, 1 - its reflection of it (Stage 1463)") {
+	// sucrose at sigma 0.163 and no permeability, the left's ten times the right's: the water runs to the left out of the
+	// right, and what it carries is the right's own solution less what the membrane turns back: for each mole of water
+	// 0.837 of the right's sucrose to its water (the sucrose's own volume, 0.2 % of the right's, within the limit: 2 %).
+	// At the two sides' mean it carried 5.5 times that, more sucrose to its water than the side it left holds
+	Riser t = tube(membrane(1e-11, 0.163, 0.0), 25.0, 2.5e-4, 25.0, 2.5e-5);
+	const Side r0 = side_of(t, t.right);
+	run(t, 1);
+	const Side r1 = side_of(t, t.right);
+	REQUIRE(r1.water_mol < r0.water_mol);
+	CHECK((r0.sucrose_mol - r1.sucrose_mol) / (r0.water_mol - r1.water_mol) == doctest::Approx(0.837 * r0.sucrose_mol / r0.water_mol).epsilon(0.02));
 }
 
 TEST_CASE("a membrane's own solute at no reflection is carried with the water: a solution runs across as a whole (Stage 882)") {
@@ -251,6 +313,13 @@ TEST_CASE("a membrane's crossing, pinned: a split vessel's every quantum after 4
 	// (Stage 1307: by the species' ids, no longer their places in the table; read alike on main's table and on three stages' with
 	// species added, where the three numbers by place, 1676811..., 799383... and 1380087..., still held on main's)
 	CHECK(folded(a) == 7955602694360152168ull);
-	CHECK(folded(b) == 1300218545333918446ull);
-	CHECK(folded(c) == 14121148713665144103ull);
+	// (Stage 1463, docs/TDD_1463_MEMBRANE_SIGNS.md §5) b and c pinned again, a's bits the same (a membrane that holds all
+	// carries nothing). b, Visking's sucrose at its reflection 0.163: carried at the upstream side's strength and no longer
+	// the two sides' mean, the right ends with 3.641895e-5 mol of the sugar (3.490197e-5 before, 1.5e-6 mol more crossed)
+	// and 0.805188995 mol of water (0.800108966: 0.0051 mol less drawn to the strong side). c, a membrane with no list that
+	// holds nothing: its crossing sugar is carried now (2.1e-8 mol, a ten-thousandth of the right's; water 1.2e-7 mol).
+	// The same numbers on the Mac and on Linux's runners (run 51852447447). Before: 1300218545333918446 and
+	// 14121148713665144103
+	CHECK(folded(b) == 13157156174101071333ull);
+	CHECK(folded(c) == 2690774666373104573ull);
 }

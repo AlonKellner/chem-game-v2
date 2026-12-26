@@ -681,6 +681,13 @@ auto Ui::Impl::paint_page() -> void {
 			made.color = DIM;
 			runs.push_back(made);
 			for (const std::string &symbol : k.sub.elements) {
+				if (runs.size() > 1) { // (Stage 1480, as the card's, Stage 1423) a comma after the name before, glued to it
+					typeset::Run comma;
+					comma.text = ",";
+					comma.color = DIM;
+					comma.glued = true;
+					runs.push_back(comma);
+				}
 				const ElementFacts *e = element_of(symbol);
 				typeset::Run n;
 				n.text = e != nullptr ? e->name : symbol;
