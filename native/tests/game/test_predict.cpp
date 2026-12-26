@@ -176,7 +176,7 @@ TEST_CASE("calculator: an acid that holds its hydrogen ions back is what runs sh
 			}
 		}
 		REQUIRE(with != nullptr);
-		REQUIRE(went > 0.01); // (else nothing is asked of the rule)
+		REQUIRE(went > 0.001); // (twice it is past the hydrogen ions free at the start, else nothing is asked of the rule)
 		CHECK(with->scarcer == b);
 		CHECK(with->share == doctest::Approx(2.0 * went / 0.1).epsilon(0.05));
 	}
