@@ -603,6 +603,8 @@ def gate_outcome(sha, head, state, url, no_wait, result, failures, sleep, most, 
                 say(f"remote: {said}")
         except (ci.Offline, OSError, ValueError, KeyError) as e:
             say(f"remote: what it left out not read ({e})")
+    if state == "none" and not no_wait:  # (Stage 1516) past the grace: no gate ran on it, which is no gate failed
+        return not_asked(f"no gate on {sha[:9]} after {NONE_GRACE_S:.0f} s of asking for it (`make remote-check` asks again)", say)
     return 0 if state == "ok" else (0 if no_wait else 1)
 
 
@@ -1647,8 +1649,8 @@ def self_test_417():
                         now=lambda: clock[0]) == 0 and not seq and "ok" in said[-1], said
     clock[0], said[:] = 0.0, []
     assert gate_outcome("h", "h", "queued", "", False, lambda sha: ("none", ""), lambda url: {}, tick, 3600, said.append,
-                        now=lambda: clock[0]) == 1 and NONE_GRACE_S <= clock[0] <= NONE_GRACE_S + GATE_POLL_S, clock
-    assert ": none" in said[-1], said
+                        now=lambda: clock[0]) == NOT_ASKED and NONE_GRACE_S <= clock[0] <= NONE_GRACE_S + GATE_POLL_S, clock
+    assert ": none" in said[-2] and said[-1].startswith("NOT ASKED:"), said
     # a documents' push ran no gate: its newest gated ancestor's
     said.clear()
     assert run({"h": ("none", ""), "p1": ("ok", "u1")}) == 0 and any("p1" in t and "newest gated" in t for t in said)

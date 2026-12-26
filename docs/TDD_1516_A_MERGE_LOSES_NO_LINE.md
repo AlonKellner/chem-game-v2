@@ -117,8 +117,8 @@ waits while it is "none", for `NONE_GRACE_S` (60 s), polling every 15 s, before 
 Self-test: "none" twice, then running, then ok, is ok (the old loop returned 1 at the first "none"). "None" throughout
 ends at 60 to 120 s of the test's clock.
 
-The code of a "none" that stays is still 1 here. Stage 1481 (asked, not landed) brings `NOT_ASKED` (4). When both are
-on main, a "none" past the grace is said NOT ASKED with that code (Watch's word). Whichever lands second makes it so.
+A "none" that stays past the grace is no gate failed: its last line says NOT ASKED and the code is Stage 1481's
+`NOT_ASKED` (4), as Watch asked; 1481 landed first, so this stage makes it so.
 
 ## What it changes
 
