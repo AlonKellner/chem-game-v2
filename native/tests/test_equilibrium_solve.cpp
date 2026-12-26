@@ -383,7 +383,10 @@ TEST_CASE("solve: a dry salt takes up the air's water from its saturated solutio
 		const auto wets = [&](double humidity) {
 			const Equilibrium e = solver.solve(builtin_species(), air_over(salt.solid, 1e-5, humidity));
 			CAPTURE(humidity);
-			CHECK_MESSAGE(e.converged, e.why);
+			if (!e.converged) {
+				MESSAGE(std::string(salt.solid) << " at " << humidity << ": " << e.why);
+			}
+			CHECK(e.converged);
 			return quanta_of(e, "water") > 0.0;
 		};
 		double dry = 0.05, wet = 0.999;
@@ -393,7 +396,7 @@ TEST_CASE("solve: a dry salt takes up the air's water from its saturated solutio
 			const double middle = 0.5 * (dry + wet);
 			(wets(middle) ? wet : dry) = middle;
 		}
-		MESSAGE(salt.solid << ": wet from " << 100.0 * wet << " % on, Greenspan " << 100.0 * salt.humidity);
+		MESSAGE(std::string(salt.solid) << ": wet from " << 100.0 * wet << " % on, Greenspan " << 100.0 * salt.humidity);
 		CHECK(std::abs(wet - salt.humidity) < 0.02);
 	}
 	// air alone, and one with a solid that hardly dissolves, make no dew under a hundred

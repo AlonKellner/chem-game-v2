@@ -377,6 +377,29 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 			changed();
 			continue;
 		}
+		// (Stage 1593) a sum of nought that only ones of one sign could hold has none of them: hydrogen chloride over a dry
+		// salt, with nothing there to take its other half (a trace would halve for ever)
+		for (size_t j = 0; j < c; ++j) {
+			bool up = false, down = false;
+			for (size_t r = 0; r < reacting; ++r) {
+				up = up || (active[r] && cm[j][r] > 0.0);
+				down = down || (active[r] && cm[j][r] < 0.0);
+			}
+			if (up == down || std::fabs(balance[j]) >= 0.5 * MOL_PER_QUANTUM) {
+				continue;
+			}
+			for (size_t r = 0; r < reacting; ++r) {
+				if (active[r] && !solid[r] && cm[j][r] != 0.0) {
+					active[r] = 0;
+					out.quanta[at[r]] = 0.0;
+					came = true;
+				}
+			}
+		}
+		if (came) {
+			changed();
+			continue;
+		}
 		double matter = 0.0, whole = 0.0, beyond = range_apart; // (matter: the mixtures'; whole: the solids' with it)
 		in_it.clear(); // the mixtures' species that are there
 		members.clear();
@@ -768,10 +791,25 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 			}
 			return sum;
 		};
+		// (Stage 1593: a solid that needs a sum nothing there holds cannot form alone, and has no potential to be judged by)
+		std::vector<char> unheld(c, 1);
+		for (size_t j = 0; j < c; ++j) {
+			for (size_t r = 0; r < reacting && unheld[j]; ++r) {
+				unheld[j] = !(active[r] && cm[j][r] != 0.0);
+			}
+		}
+		const auto can_form = [&](size_t r) {
+			for (size_t j = 0; j < c; ++j) {
+				if (unheld[j] && cm[j][r] != 0.0) {
+					return false;
+				}
+			}
+			return true;
+		};
 		size_t forms = reacting;
 		double furthest = 1e-9;
 		for (size_t r = 0; r < reacting; ++r) {
-			if (!active[r] && (solid[r] || (!liquid && def[r]->phase == Phase::Liquid)) && past(r) > furthest) {
+			if (!active[r] && (solid[r] || (!liquid && def[r]->phase == Phase::Liquid)) && can_form(r) && past(r) > furthest) {
 				furthest = past(r);
 				forms = r;
 			}
@@ -784,6 +822,7 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 				wake();
 			}
 			active[forms] = 1;
+			wake();
 			changed();
 			continue;
 		}
@@ -800,6 +839,7 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 					out.quanta[at[r]] = std::max(some * trial[r], SEED);
 				}
 			}
+			wake();
 			changed();
 			continue;
 		}
