@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1541.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1545.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -11105,11 +11105,13 @@ The prediction is the lab's side (Stage 1391); its screen, on a substance's page
   from the tube's opening (`Lab::keep_totals`, `Lab::kept`; not state: no save or digest holds them, and the steps are
   the same kept or not), and they are joined into net processes as a sign's are. Each: its equation in whole numbers
   (in formula units where it can be, and in ions), how far it went (of its scarcer reactant, a term of its equation:
-  what it took over that and what is left of it), its heat per mole of its equation (or not known, as the signs'), and
+  what it took over that and what is left of it; hydrogen ions an acid held back are counted as the acid, a hydroxide's as it, Stage 1544), its heat per mole of its equation (or not known, as the signs'), and
   what it forms: a solid falls out, a gas leaves; the tube's liquid's colour by daylight before the second goes in and at
   the end, named as the readout names it (§13.5; the view's own spectrum, no optical pass). A process **joins** the two
   where it takes of what each is or makes in water and the other does not (each one's family: itself, a retired unit's
-  ions, and what any reaction one side of which it holds alone, water and its ions free, makes, again and again); seen
+  ions, and what any reaction one side of which it holds alone, water and its ions free, makes, again and again; and the
+  hydrogen ion an acid gives up itself, as acetic acid does, not one a metal ion takes from the water, and the hydroxide ions of a hydroxide, a solid or not,
+  Stage 1544); seen
   where it took at least 1 % of its scarcer reactant and a micromole. A joining process seen: they react.
 - **Why not, in three kinds**, each with its numbers and where they come from (`data/sources.json`'s path of each value
   stood on, with its entry's class and words where the sources are given):
@@ -11360,6 +11362,24 @@ show them (`notebook:ref:<table>`, the compendium's look) are RT-B's.
   table with each number's source class (or "model"), then its works; with a bench, as that bench gives it in a puzzle.
 - **RT1** (§18): every row stands on sourced data or the model's own computation; a bench's table shows only the rows it
   names; a row is a kind of substance, never one vessel's contents, so on a secret bench no row is the answer itself.
+- **The pages** (Stage 1486, `docs/TDD_1486_REFERENCE_PAGES.md`; RT-B, Screen's review): the notebook's reference tab
+  lists the pages a bench gives in a strip of two rows, what has been met above (`elements`, `compendium`, `reactions`)
+  and the tables below (`densities`, `solubility`, `dyes`, `metals`), each button as wide as its word and 24 px high, 8
+  px from the next (`Ui::reference_pages`, `notebook:ref:<page>`). One rule for every aid, `reftab::given`: the free lab
+  and the tutorials every page; a puzzle the compendium and the tables its `"tools"` give, with the rows they name, so
+  `elements` and `reactions` are not in a puzzle's tab. Stage 58's copper sulfate page is the solubility table. One page
+  draws every table: its title, its heading (what its numbers are), each column's label with its unit dim under it,
+  a row a kind of substance (its name a name of the screen, §13.26: a rest on it opens the card, a press pins it),
+  its numbers to their column's edge, one source marker a row whose box names each cell's column, value and works
+  (`reference:<table>:cite:<k>`, Esc or a press elsewhere shuts it), the list scrolled by the compendium's scroller
+  (`eased_scroll`, one for both). The dyes show each form at a few drops and strong (`Row::deep`, a second strength's
+  names, with `RefTable::note` saying which is which), swatches from the optics (`dye_rgba`); the metals' plain words
+  stand by the first and last rows and "why" (`reference:metals:why`, shut at first) opens the electrons and the
+  potentials by easing in (`RefTable::why`, `ends`). A page change fades over `cards::FADE_S`, the strip never moving
+  (SM1). The tree: rows `reference:<table>:<k>` (group `<table> rows`: one stop of Tab, the arrows between them, the
+  list scrolling to keep the next row coming; Enter pins the card), markers (group `<table> sources`), the "why" a
+  button on while open. A puzzle that gives tables says so on its help card, "given: a table of densities and ...",
+  with a link that opens the first. Rows are found only whole in the list.
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
