@@ -48,6 +48,11 @@ struct Hand {
 		}
 		x = to_x;
 		y = to_y;
+		if (ui->name_at(x, y).rfind("booknote:", 0) == 0) {
+			for (double rested = 0.0; rested < lab::BOOKNOTE_REST_S + 1e-9; rested += 1.0 / 60.0) {
+				ui->frame(1.0 / 60.0); // (Stage 1326) on a tab, the hand rests until it opens, as a person's does
+			}
+		}
 	}
 	void glide_to(const std::string &what) {
 		float tx = 0.0f, ty = 0.0f;
@@ -108,6 +113,25 @@ TEST_CASE("help fold: the card is folded to its tab on opening a puzzle; resting
 	CHECK(has(h.said("hint:shown"), first)); // what was revealed stays
 }
 
+TEST_CASE("help fold: a hand that brushes the tab on its way across opens nothing, at a person's pace (Stage 1382, Stage 1326's rest)") {
+	Hand h;
+	float tx = 0.0f, ty = 0.0f;
+	REQUIRE(h.ui->locate("booknote:help", tx, ty));
+	// across the tab in a third of a second, its few frames on it fewer than the rest's
+	const float ax = tx - 300.0f, bx = tx + 300.0f;
+	for (int f = 0; f <= 20; ++f) {
+		h.ui->pointer(ax + (bx - ax) * static_cast<float>(f) / 20.0f, ty, false);
+		h.ui->frame(1.0 / 60.0);
+		CHECK_MESSAGE(h.said("booknote:help") == "shut, not pinned", "frame " << f);
+		CHECK_FALSE(h.there("hint"));
+	}
+	h.ui->pointer(tx, ty, false); // then onto it, and resting: it opens
+	for (double rested = 0.0; rested < lab::BOOKNOTE_REST_S + 1e-9; rested += 1.0 / 60.0) {
+		h.ui->frame(1.0 / 60.0);
+	}
+	CHECK(h.said("booknote:help") == "open, not pinned");
+}
+
 TEST_CASE("help fold: a click on the tab pins the card open, the hand may go; another unpins it (Stage 1382)") {
 	Hand h;
 	h.glide_to("booknote:help");
@@ -142,7 +166,10 @@ TEST_CASE("help fold: the card comes in over frames, never at once (SM1; Stage 1
 		return alpha;
 	};
 	h.ui->pointer(tx, ty, false); // straight onto the tab
-	const int at_first = card_alpha();
+	int at_first = card_alpha();
+	for (int f = 0; f < 12 && at_first < 0; ++f) {
+		at_first = card_alpha(); // (Stage 1326) it opens once the hand has rested there
+	}
 	CHECK(at_first >= 0);
 	CHECK(at_first < 255);
 	for (int f = 0; f < 30; ++f) {
@@ -171,8 +198,8 @@ TEST_CASE("help fold: the card turned back midway goes from where it had got to,
 	h.ui->pointer(tx, ty, false); // onto the tab: it opens
 	const int step = 255 / 12 + 2; // (a frame's share of 0.2 s, and rounding)
 	for (int f = 0; f < 30; ++f) {
-		if (f == 6) {
-			h.ui->pointer(960.0f, 700.0f, false); // off it after 0.1 s: it folds
+		if (f == 15) {
+			h.ui->pointer(960.0f, 700.0f, false); // off it 0.1 s after its rest opened it: it folds
 		}
 		h.ui->frame(1.0 / 60.0);
 		const int now = card_alpha();

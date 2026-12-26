@@ -138,11 +138,32 @@ struct Fold {
 		hover = on;
 		turned(was, now);
 	}
-	void follow(const Rect &tab, const Rect &open, float x, float y, double now) {
+	// (Stage 1326's rest, on the booknotes' clock) the tab opens the card once the pointer has rested on it
+	// BOOKNOTE_REST_S: a hand that brushes it opens nothing
+	bool resting = false;
+	double rest_since = 0.0;
+	void follow(const Rect &tab, const Rect &open, float x, float y, double now, double notes_now) {
 		if (tab.has(x, y)) {
-			set_hover(true, now);
-		} else if (hover && !fold_keeps(tab, open, open, x, y)) {
+			if (!hover && !resting) {
+				resting = true;
+				rest_since = notes_now;
+			}
+			return;
+		}
+		resting = false;
+		if (hover && !fold_keeps(tab, open, open, x, y)) {
 			set_hover(false, now);
+		}
+	}
+	void rest(const Rect &tab, float x, float y, double now, double notes_now) {
+		if (!resting) {
+			return;
+		}
+		if (!tab.has(x, y)) {
+			resting = false;
+		} else if (notes_now - rest_since >= BOOKNOTE_REST_S - 1e-9) {
+			resting = false;
+			set_hover(true, now);
 		}
 	}
 	bool press(const Rect &tab, float x, float y, double now) {
@@ -152,6 +173,7 @@ struct Fold {
 		const bool was = shown();
 		pinned = !pinned;
 		hover = true;
+		resting = false; // (a press opens it at once, as a booknote's does)
 		turned(was, now);
 		return true;
 	}
@@ -2350,6 +2372,7 @@ struct Ui::Impl {
 	std::vector<HelpPart> help_layout_as(bool open) const; // (Stage 1382) as it is folded (its tab alone) or open
 	Fold help_fold; // (Stage 1382) the puzzle's help card, folded to its tab
 	void help_follow(float x, float y);
+	void help_rest(); // (Stage 1382) with booknotes_rest: the tab rested on opens the card
 	bool help_at(float x, float y) const;
 	bool help_press(float x, float y);
 	std::optional<Rect> summary_row_button(int j) const;

@@ -269,7 +269,19 @@ auto Ui::Impl::help_follow(float x, float y) -> void {
 	if (open.size() < 2 || open[1].name != "booknote:help") {
 		return;
 	}
-	help_fold.follow(open[1].at, open.front().at, x, y, a11y_clock);
+	help_fold.follow(open[1].at, open.front().at, x, y, a11y_clock, notes_clock);
+}
+
+auto Ui::Impl::help_rest() -> void {
+	if (!help_fold.resting) {
+		return;
+	}
+	const std::vector<HelpPart> open = help_layout_as(true);
+	if (open.size() < 2 || open[1].name != "booknote:help") {
+		help_fold.resting = false;
+		return;
+	}
+	help_fold.rest(open[1].at, note_px, note_py, a11y_clock, notes_clock);
 }
 
 auto Ui::Impl::paint_help() -> void {
