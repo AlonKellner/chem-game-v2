@@ -763,11 +763,11 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		flow << "};\n\treturn law;\n}\n\n} // namespace chem\n";
 		written(out / "builtin_flow.cpp", flow.str());
 	}
-	// (Stage 1293) data/flame.json worked out, as chem_flamegen reads it and the lab embeds it
-	{
-		std::string flame_text, walls_text;
-		if (!files.read("flame.json", flame_text) || !files.read("walls.json", walls_text)) {
-			throw std::runtime_error("no data/flame.json or data/walls.json");
+	// (Stage 1293) data/flame.json worked out, as chem_flamegen reads it and the lab embeds it (a set of tables alone, as
+	// the generator's own tests give it, has none)
+	if (std::string flame_text, walls_text; files.read("flame.json", flame_text)) {
+		if (!files.read("walls.json", walls_text)) {
+			throw std::runtime_error("data/flame.json and no data/walls.json, whose air it reads");
 		}
 		const std::string worked = flame_worked_out(flame_text, walls_text, set);
 		written(out / "flame.json", worked);
