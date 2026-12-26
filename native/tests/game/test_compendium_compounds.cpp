@@ -245,8 +245,8 @@ TEST_CASE("compounds: at a person's pace, the state at 25 C and the acid, base a
 	for (const std::string &s : hand.ui->compendium_rows()) {
 		CHECK_MESSAGE(state_of(s) == 's', s);
 	}
-	hand.press("compendium:filter:gases"); // (a lone vapour row is told no state: carbon dioxide stands under "all" only)
-	CHECK_FALSE(hand.has_row("carbon_dioxide"));
+	hand.press("compendium:filter:gases");
+	CHECK(hand.has_row("carbon_dioxide")); // (a gas compound: a lone gas row is told by its declared phase)
 	for (const std::string &s : hand.ui->compendium_rows()) {
 		CHECK_MESSAGE(state_of(s) == 'g', s);
 	}
@@ -525,8 +525,10 @@ TEST_CASE("compounds: at a person's pace, the strip's seven words fit, apart, in
 namespace {
 
 // a hand at an element's page: copper's, by a compound's page, its element's name and the card's "open the page" (as a person goes)
-void to_copper_page(Hand &hand) {
-	hand.open_compounds();
+void to_copper_page(Hand &hand, bool open = true) {
+	if (open) {
+		hand.open_compounds();
+	}
 	hand.press("compendium:open:copper_oxide");
 	REQUIRE(hand.ui->compendium_page() == "copper_oxide");
 	float nx = 0.0f, ny = 0.0f;
@@ -552,6 +554,18 @@ TEST_CASE("compounds: a state at 25 C is told only where the table can tell it: 
 	const auto state = [&](const char *species) { return cp::substance_of(table, species)->state; };
 	CHECK(state("bromine_vapour") == 'n'); // (no liquid bromine in the table: its vapour can exist at 25 C, it is not the stable phase there)
 	CHECK(state("oxygen") == 'g'); // (hf 0: its standard state)
+	CHECK(state("carbon_dioxide") == 'g'); // (a compound's lone gas row is told by its declared phase, as a lone solid's is)
+	CHECK(state("ammonia") == 'g');
+	CHECK(state("methane") == 'g');
+	CHECK(state("sulfur_dioxide") == 'g');
+	CHECK(state("hydrogen_chloride") == 'g');
+	// the counts (the TDD's): each substance's state, of the table's own
+	std::map<char, int> counts;
+	for (const cp::Substance &s : cp::substances(table)) {
+		++counts[s.state];
+	}
+	CHECK_MESSAGE(counts['n'] == 1, "none told: " << counts['n'] << " (bromine alone)");
+	CHECK_MESSAGE((counts['s'] == 138 && counts['l'] == 8 && counts['g'] == 12 && counts['a'] == 155), "s " << counts['s'] << ", l " << counts['l'] << ", g " << counts['g'] << ", a " << counts['a']);
 	CHECK(state("sodium_hydroxide_aq") == 'a'); // (a solid in the lab only in solution: no state of matter)
 	CHECK(state("sulfuric_acid_aq") == 'a');
 	CHECK(state("acetic_acid_aq") == 'a');
@@ -593,6 +607,28 @@ TEST_CASE("compounds: a state at 25 C is told only where the table can tell it: 
 	CHECK(cp::check_CV5(table, pages).rfind("CV5", 0) == 0);
 }
 
+TEST_CASE("compounds: a gas compound met stands under the gases facet, bromine alone has no state, none lies about it (Stage 1581, review: the gases)") {
+	const chem::SpeciesTable &table = lab::builtin_table();
+	for (const char *gas : { "carbon_dioxide", "ammonia", "methane", "sulfur_dioxide", "hydrogen_chloride" }) {
+		const std::vector<cp::Row> rows = cp::compound_rows(table, { gas }, {}, 3);
+		REQUIRE_MESSAGE(rows.size() == 1, gas);
+		CHECK_MESSAGE(rows[0].species == gas, gas);
+		CHECK_MESSAGE(rows[0].state == 'g', gas);
+		CHECK_MESSAGE(cp::compound_rows(table, { gas }, {}, 1).empty(), gas << " under solids");
+	}
+	// ammonia gas beside its solution: still under gases, still a base
+	const std::vector<cp::Row> both = cp::compound_rows(table, { "ammonia", "ammonia_aq" }, {}, 3, "base");
+	CHECK(both.size() == 1);
+	CHECK(cp::substance_of(table, "bromine_vapour")->state == 'n');
+	Hand hand;
+	hand.remember({ "carbon_dioxide", "ammonia", "bromine_vapour" });
+	hand.open_compounds();
+	hand.press("compendium:filter:gases");
+	CHECK(hand.has_row("carbon_dioxide"));
+	CHECK(hand.has_row("ammonia"));
+	CHECK_FALSE(hand.has_row("bromine_vapour"));
+}
+
 TEST_CASE("compounds: the page of a substance the table tells no state of shows no state chip, a solution's only says so (Stage 1581, review 2)") {
 	Hand hand;
 	hand.remember({ "sodium_hydroxide_aq", "water" });
@@ -600,7 +636,7 @@ TEST_CASE("compounds: the page of a substance the table tells no state of shows 
 	hand.press("compendium:open:sodium_hydroxide_aq");
 	REQUIRE(hand.ui->compendium_page() == "sodium_hydroxide_aq");
 	const std::string text = hand.ui->draw().text;
-	CHECK(text.find("in the lab only in solution") != std::string::npos);
+	CHECK(text.find("this lab keeps it only in solution") != std::string::npos);
 	CHECK(text.find("at 25 \xC2\xB0" "C: dissolved") == std::string::npos);
 }
 
@@ -705,26 +741,80 @@ TEST_CASE("compounds: an element's page names ions in its heading, and the page'
 TEST_CASE("compounds: at a person's pace, the periodic table button of an element's page, opened from the list, shows no frame's jump (SM1) (Stage 1581, review 7)") {
 	Hand hand;
 	hand.remember(COPPER_MET);
-	to_copper_page(hand);
+	hand.open_compounds();
+	// the list's title, with its real count (the compounds met: copper oxide and water), is drawn at full strength before the page opens
+	const std::string title = "Compounds you have met (" + std::to_string(cp::compound_rows(lab::builtin_table(), { COPPER_MET.begin(), COPPER_MET.end() }).size()) + ")";
+	REQUIRE(hand.alpha_of(title) == 255);
+	to_copper_page(hand, false);
 	float bx = 0.0f, by = 0.0f;
 	REQUIRE(hand.seen("page:slot:Cu", bx, by));
 	hand.glide(bx, by, 0.4);
 	hand.pause(0.1);
 	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "page:slot:Cu");
-	// what the list shows: the list's own text, at its alpha, must never come up at once
-	std::vector<int> title;
+	// what the list shows: its title, at its alpha, must never come up at once, nor stand at full strength on the way to the table
+	std::vector<int> shown;
 	for (int k = 0; k < 40; ++k) {
 		hand.held = k == 0;
 		hand.frame();
-		title.push_back(std::max(hand.alpha_of("Compounds you have met (4)"), 0));
+		shown.push_back(std::max(hand.alpha_of(title), 0));
 	}
 	hand.held = false;
 	CHECK(hand.ui->compendium_view() == "periodic table");
 	const int step = static_cast<int>(std::ceil(255.0 * (1.0 / 60.0) / 0.15)) + 3;
-	for (size_t k = 1; k < title.size(); ++k) {
-		CHECK_MESSAGE(std::abs(title[k] - title[k - 1]) <= step, "the list's title, frame " << k << ": " << title[k - 1] << " to " << title[k]);
+	for (size_t k = 1; k < shown.size(); ++k) {
+		CHECK_MESSAGE(std::abs(shown[k] - shown[k - 1]) <= step, "the list's title, frame " << k << ": " << shown[k - 1] << " to " << shown[k]);
 	}
-	CHECK(*std::max_element(title.begin(), title.end()) < 255); // (the list never stood at full strength on the way)
+	CHECK(*std::max_element(shown.begin(), shown.end()) <= step); // (the table at once: the list never shows)
+}
+
+TEST_CASE("compounds: at a person's pace, an empty list speaks of compounds and points to the periodic table or the ions chip where what matches is one (Stage 1581, review)") {
+	{
+		Hand hand;
+		hand.remember({ "copper" }); // (an element alone)
+		hand.open_compounds();
+		REQUIRE(hand.ui->compendium_rows().empty());
+		CHECK(hand.alpha_of("no compound met yet (elements: the periodic table)") == 255);
+		CHECK(hand.alpha_of("nothing met yet: handle a vessel on the bench, or read a name's card") == -1);
+	}
+	{
+		Hand hand;
+		hand.remember({ "copper_ion" }); // (an ion alone)
+		hand.open_compounds();
+		CHECK(hand.alpha_of("no compound met yet (ions: the ions chip)") == 255);
+		hand.press("compendium:filter:ions");
+		CHECK(hand.has_row("copper_ion"));
+	}
+	{
+		Hand hand;
+		hand.open_compounds(); // (nothing met)
+		CHECK(hand.alpha_of("nothing met yet: handle a vessel on the bench, or read a name's card") == 255);
+	}
+	{
+		Hand hand; // (a search finding an element, an ion, nothing)
+		hand.remember({ "water", "copper", "copper_ion" });
+		hand.open_compounds();
+		float sx = 0.0f, sy = 0.0f;
+		REQUIRE(hand.seen("compendium:search", sx, sy));
+		hand.glide(sx, sy, 0.4);
+		hand.pause(0.1);
+		hand.click();
+		hand.pause(0.2);
+		const auto type = [&](const std::string &word) {
+			for (const char c : word) {
+				hand.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+				hand.pause(0.05);
+			}
+			hand.pause(0.4);
+		};
+		type("copper");
+		CHECK(hand.alpha_of("no compound you have met matches (elements: the periodic table) (ions: the ions chip)") == 255);
+		for (int k = 0; k < 6; ++k) {
+			hand.ui->key(lab::Ui::KeyBackspace);
+			hand.pause(0.05);
+		}
+		type("zzq");
+		CHECK(hand.alpha_of("no compound you have met matches") == 255);
+	}
 }
 
 TEST_CASE("compounds: at a person's pace, two changes of rows inside 0.15 s ease on from what is shown, and an empty list's line does not restart (SM1) (Stage 1581, review 5)") {
@@ -779,13 +869,13 @@ TEST_CASE("compounds: at a person's pace, two changes of rows inside 0.15 s ease
 	}
 	hand.pause(0.5);
 	REQUIRE(hand.ui->compendium_rows().empty());
-	REQUIRE(hand.alpha_of("no substance you have met matches") == 255);
+	REQUIRE(hand.alpha_of("no compound you have met matches") == 255);
 	int lowest = 255;
 	for (int k = 0; k < 6; ++k) {
 		press_key('q');
 		for (int f = 0; f < 4; ++f) {
 			hand.frame();
-			lowest = std::min(lowest, hand.alpha_of("no substance you have met matches"));
+			lowest = std::min(lowest, hand.alpha_of("no compound you have met matches"));
 		}
 	}
 	CHECK_MESSAGE(lowest == 255, "the line fell to " << lowest << " as keys were typed into an empty list");

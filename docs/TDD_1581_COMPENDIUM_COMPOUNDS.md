@@ -82,19 +82,20 @@ A strong-model review of the tip 220647d300 found two blockers, four majors and 
    ion's page opened an empty list. Now by the page's substance kind (`kind_of`): an element's label goes to the periodic table (as
    "on the periodic table" does), an ion's turns "ions" on, a compound's filters the list; the view is the list's (`comp_choose(false)`)
    where it was the table's. The test presses each label chip of a compound's, an element's and an ion's page at a person's pace.
-2. **A state at 25 C told only where the table can tell it** (blocker). A general rule (`state_told`, no species named, CV5 holds it):
-   of a substance's dry (not dissolved) species the lowest Gibbs energy is the candidate; it is told if (a) the substance is an element
-   and the candidate is its standard state (hf 0: bromine's vapour has 30.9 kJ/mol, so it is not), else (b) the substance has two or
-   more dry rows with thermo (the comparison decides: water, mercury) or (c) its lone dry row is a solid or a liquid (the table's own
-   statement). A lone vapour row of a compound tells nothing: the table carries no boiling point, and a vapour can exist at 25 C
-   (bromine's pressure there is about 0.3 bar) without being the stable phase. A substance held only dissolved is `a`, shown as "in
-   the lab only in solution" (page) and the facet "only in solution" (the list; renamed from "dissolved", which is no state of
-   matter); a substance with no state told is `n`: no chip on its page, no mark, under "all" only. Counts (the table's 314 substances,
-   with ions): 153 tell a state (138 solids, 8 liquids, 7 gases), 155 are in solution only, 6 tell none: bromine, and five compounds
-   the table holds as a lone gas row (carbon dioxide, ammonia, hydrogen chloride, methane, sulfur dioxide), which stage A had called
-   gases and are true gases: honesty over completeness, owed back by a sourced boiling point per species (a data stage; not here).
-   Of the 195 compounds: 137 tell a state, 53 only in solution, 5 none. Tests: bromine none, oxygen gas, sodium hydroxide only in
-   solution, water and mercury liquid, sodium chloride solid; CV5 fires on a state it cannot tell and one it could.
+2. **A state at 25 C told only where the table can tell it** (blocker). A general rule (`state_told`, no species named, CV5 holds
+   it): of a substance's dry (not dissolved) species the lowest Gibbs energy is the candidate; it is told unless the substance is an
+   element and the candidate is not its standard state (hf 0: bromine's vapour has 30.9 kJ/mol, and the table has no liquid). A
+   compound is told by its Gibbs energies where it has two or more dry rows, and by its declared phase where it has one (the second
+   review: a first mend left every lone gas compound, carbon dioxide, ammonia, methane, sulfur dioxide and hydrogen chloride, with
+   no state, and the gases facet empty of them; the declared phase of a lone row is the table's own statement, as a lone solid's is).
+   A substance held only dissolved is `a`, shown as "this lab keeps it only in solution" (a limit of the game's table, not a fact about
+   laboratories) and the facet "only in solution" (renamed from "dissolved", which is no state of matter); a substance with no state
+   told is `n`: no chip on its page, no mark of a state, under "all" only. Counts (the table's 314 substances, with ions; the test
+   `a state at 25 C is told only where ...` holds them): 158 tell a state (138 solids, 8 liquids, 12 gases), 155 in solution only, 1
+   none (bromine). Of the 195 compounds: 7 gases, 7 liquids, 128 solids = 142 told, 53 in solution only, none without. (The counts come from the
+   C++ test's assertions, which the gate holds.) Tests: bromine none, oxygen, carbon dioxide, ammonia gas, sodium hydroxide only in
+   solution, water and mercury liquid, sodium chloride solid; a gas compound met stands under the gases chip; CV5 fires on a state
+   it cannot tell and one it could.
 3. **The row's name and its state** (major). The row is the species met that stands for the substance (the one of its state at 25 C
    where met, else the first met), and its name, mark and `said()` are that species' own (steam met alone: "water vapour", a gas); the
    substance's state at 25 C is the row's own field `state`, the facet's and CV1r's (steam files under liquids). Naming the row by an
@@ -111,7 +112,7 @@ A strong-model review of the tip 220647d300 found two blockers, four majors and 
 6. **The heading** (major): "COMPOUNDS AND IONS YOU HAVE MET WITH COPPER" (the section holds ions); a test that heading and contents agree.
 7. **"On the periodic table"** (minor) passes `gently = comp_views_shown()` as the strip does (false from a page: the table at once,
    the page easing out), so the list never stands at full strength on the way. Test: the list's title alpha, frame by frame.
-8. **The page's header** (minor): "Compendium: compounds you have met (M)", M the list's count of substances. Test: it equals the
+8. **The page's header** (minor): "Compendium: compounds you have met (M)", M the list's count of compounds (the title's too: ions are not counted, so the number does not change with the chip). Test: it equals the
    list's count with an element, an ion and water's three states met.
 9. **Docs** (minor): GAME_SPEC 13.27's old bullet rewritten (title, chips, mark), the 18 row CV1r given its Stage, tolerance and
    self-test, ARCHITECTURE's backtick, the CHANGELOG sentence.
@@ -119,3 +120,14 @@ A strong-model review of the tip 220647d300 found two blockers, four majors and 
 Existing tests changed, honestly (no limit widened): `test_compendium_substances.cpp` (carbon dioxide, hydrogen chloride and bromine
 told no state: `n`), `test_compendium_compounds.cpp` (ice met alone is a row "ice" filed under liquids; the gases chip no longer holds carbon dioxide;
 the "dissolved" chip is "only in solution"), `test_compendium.cpp` (the chip's name).
+
+### The second review
+
+Blocker: the gases (above, item 2). Majors: the SM1 test of "on the periodic table" watched "Compounds you have met (4)", a text never drawn
+(copper handled gives two compounds), so it passed on any code: it now watches the title with its real count, requires it drawn at full
+strength before the page opens, and holds that it never shows on the way to the table (it fails on the old code: the early run
+of the new tests on it); the gases facet is tested with rows in it (carbon dioxide, ammonia); the empty list's lines said "nothing met yet" with
+elements or ions met and "no substance ... matches" of an element: they speak of compounds and point to the periodic table or the ions chip
+(tests); LB1 is held over the compounds' rows by substance (`check_LB1_rows`, with its self-test; GAME_SPEC 18 LB1). Minors: "this lab keeps it only
+in solution"; the title counts compounds alone; ARCHITECTURE, `compendium_page.hpp`, `ui_impl.hpp` and the CHANGELOG's version brought in line.
+The Stage 1563 test that pinned carbon dioxide and hydrogen chloride as gases is as it was.

@@ -2,7 +2,7 @@
 
 ## Unreleased (2026-12-26, Stage 1581; the compendium's compounds view: T-COMPEND-B)
 
-- `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, GAME_SPEC §13.27 (version 0.1592.4) and CV1's list clause (`check_CV1_rows`). The
+- `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, GAME_SPEC §13.27 (version 0.1602.1) and CV1's list clause (`check_CV1_rows`). The
   compendium's tab reads "compounds" (id unchanged); its list is over substances (`compound_rows`: water, ice and steam one row;
   no element's simple substance; ions behind an "ions" chip, off); the state at 25 C is the facet (replacing the species'
   phase chips and the "elements" chip); a "periodic table" button (`compendium:ptable`) atop the list opens the view the strip's
@@ -10,7 +10,7 @@
   compound's page says its state at 25 C. A change of rows eases (rows move, fade in, fade out). Tests:
   `test_compendium_compounds.cpp`; `test_compendium.cpp`, `test_periodic_table.cpp`, `test_compendium_pages.cpp` adapted
   (the title "Compounds you have met (N)", rows over substances, the heading "COMPOUNDS AND IONS YOU HAVE MET WITH COPPER"). The tab opening is tested frame by frame (SM1). The sanitizers found two test bugs, mended (never a limit): `test_compendium.cpp` built a set from the iterators of two different temporaries (a heap overflow), and `test_reference_pages.cpp` (cases 4 and 10) kept a pointer into a tree it had let go (main's Stage 1579 mended the same two; its version is taken). The strip-fit test holds each word to `Ui::name_at` (its own edges) and to the notebook group (the notebook box itself is not reachable by `name_at`: the bench squares under its empty parts are named, measured).
-  After the review (`docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, "After the review"): a label chip on an element's page goes to the periodic table and on an ion's turns the ions on; a state at 25 C is told only where the table can tell the stable phase (a lone vapour row, bromine's, none; a solid held only in solution reads "in the lab only in solution", the facet "only in solution"); a row carries the labels of any of its species, is filed by its substance's state, and a search finds it by any name of a species met; a change of rows under way eases on from the alphas shown, and the empty line does not restart; the element page's heading names ions; "on the periodic table" from the list shows no jump; the page's header counts the list's substances. No record moves.
+  After the review (`docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, "After the review"): a label chip on an element's page goes to the periodic table and on an ion's turns the ions on; a state at 25 C is told only where the table can tell the stable phase (bromine's lone vapour, the one element not in its standard state, none; a solid held only in solution reads "this lab keeps it only in solution", the facet "only in solution"; a compound's lone gas row is a gas); a row carries the labels of any of its species, is filed by its substance's state, and a search finds it by any name of a species met; a change of rows under way eases on from the alphas shown, and the empty line does not restart; the element page's heading names ions; "on the periodic table" from the list shows no jump; the page's header and the title count the list's compounds; an empty list speaks of compounds and points to the table or the ions chip; LB1 holds over the compounds' rows. No record moves.
 
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 

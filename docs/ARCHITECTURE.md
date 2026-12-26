@@ -1357,7 +1357,7 @@ header. The clauses stage by stage follow, a section a layer.
   vessel's largest, or under a micromole a lab minute, is not told. `ItemView::untold_w`; `ui_signs.cpp`'s `follow_signs` gives badges to signs by the largest overlap first. Tests: `test_sign_truth.cpp`, `test_reaction_signs_screen.cpp`.
 - (Stage 1581, `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, GAME_SPEC §13.27) `compendium.hpp`: `STATE_FILTERS`, `compound_rows`
   (the compounds' list: one row per substance, no element's simple substance, ions where asked, the state at 25 C the row's
-  `phase`), `simple_met`, `check_CV1_rows`; `ElementPage::simple`, `SubstancePage::state`. `ui_compendium.cpp`: the list over
+  `state`, its `phase` its species' own; `check_LB1_rows`), `simple_met`, `check_CV1_rows`; `ElementPage::simple`, `SubstancePage::state`. `ui_compendium.cpp`: the list over
   `compound_rows`, `comp_ions`, the "periodic table" button (`comp_ptable_rect`), the rows' ease between two lists (`comp_prev`,
   `comp_prev_y`, `comp_prev_a`, `comp_empty_a`, `comp_swap_since`; `paint_comp_entry`; review: the alphas kept, ghosts of the change before); `ui_impl.hpp`'s `page_word` (the strip's word for a page); `ui_compendium_page.cpp`:
   the element page's "AS A SUBSTANCE" and `page:slot:<symbol>`. Test: `test_compendium_compounds.cpp`.

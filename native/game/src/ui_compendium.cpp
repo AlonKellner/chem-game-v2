@@ -116,7 +116,20 @@ auto Ui::Impl::comp() const -> const CompKept & {
 	}
 	k.height = y;
 	const std::vector<compendium::Row> all = compendium::compound_rows(table, memory.met, {}, 0, {}, comp_ions);
-	k.met = all.size();
+	k.met = compendium::compound_rows(table, memory.met).size(); // (review: compounds alone, so the number does not change with the ions chip)
+	k.empty_line.clear();
+	if (k.rows.empty()) { // (review: the line speaks of compounds, and points to the table or the chip where what matches is an element or an ion)
+		bool elements = false, ions = false;
+		for (const compendium::Row &r : compendium::rows(table, memory.met, comp_query, 0, comp_label)) {
+			const compendium::Kind kind = compendium::kind_of(table, r.species);
+			elements = elements || kind == compendium::Kind::Element;
+			ions = ions || (kind == compendium::Kind::Ion && !comp_ions);
+		}
+		const bool bare = comp_query.empty() && comp_label.empty() && comp_filter == 0;
+		const std::string hint = comp_filter != 0 ? std::string() : std::string(elements ? " (elements: the periodic table)" : "") + (ions ? " (ions: the ions chip)" : "");
+		k.empty_line = bare && !elements && !ions && k.met == 0 ? "nothing met yet: handle a vessel on the bench, or read a name's card"
+						 : std::string(bare ? "no compound met yet" : "no compound you have met matches") + hint;
+	}
 	k.labels.clear();
 	for (const compendium::LabelRule &rule : compendium::label_rules()) {
 		const bool had = std::any_of(all.begin(), all.end(), [&](const compendium::Row &r) { return std::find(r.labels.begin(), r.labels.end(), rule.id) != r.labels.end(); });
@@ -213,7 +226,7 @@ auto Ui::Impl::comp_changed() -> void {
 		}
 	}
 	comp_empty_a = now.rows.empty() ? (t >= 1.0f ? 1.0f : comp_empty_a + (1.0f - comp_empty_a) * t) : (t < 1.0f ? comp_empty_a * (1.0f - t) : 0.0f);
-	comp_empty_met0 = now.met == 0;
+	comp_empty_text = now.empty_line;
 	comp_prev = std::move(kept);
 	comp_prev_y = std::move(y);
 	comp_prev_a = std::move(a);
@@ -443,12 +456,11 @@ auto Ui::Impl::paint_compendium() -> void {
 		const float a0 = t >= 1.0f || was == comp_prev_a.end() ? (t >= 1.0f ? 1.0f : 0.0f) : was->second;
 		paint_comp_entry(k, e, r, comp_shown(r) * (a0 + (1.0f - a0) * t), t >= 1.0f);
 	}
-	const auto line_of = [&](bool nothing_met) { return nothing_met ? "nothing met yet: handle a vessel on the bench, or read a name's card" : "no substance you have met matches"; };
 	if (k.rows.empty()) { // (SM1, review) the line stays at the alpha it was shown at where the list stays empty
 		const float a = t >= 1.0f ? 1.0f : comp_empty_a + (1.0f - comp_empty_a) * t;
-		text(NOTEBOOK.x + 20, COMP_LIST.y + 24, line_of(k.met == 0), faded(DIM, a), 14);
+		text(NOTEBOOK.x + 20, COMP_LIST.y + 24, k.empty_line, faded(DIM, a), 14);
 	} else if (t < 1.0f && comp_empty_a > 0.0f) { // (and one that was shown fades out)
-		text(NOTEBOOK.x + 20, COMP_LIST.y + 24, line_of(comp_empty_met0), faded(DIM, comp_empty_a * (1.0f - t)), 14);
+		text(NOTEBOOK.x + 20, COMP_LIST.y + 24, comp_empty_text, faded(DIM, comp_empty_a * (1.0f - t)), 14);
 	}
 	// the foot: what is below, and that what is not met stays hidden
 	int below = 0;

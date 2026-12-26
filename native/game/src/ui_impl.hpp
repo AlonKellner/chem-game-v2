@@ -1295,7 +1295,7 @@ struct Ui::Impl {
 	void meet_card(const std::string &name); // a card opened (read): its substance met, its elements looked at
 	std::string comp_query;
 	bool comp_focus = false; // the search field typed into
-	int comp_filter = 0; // compendium::FILTERS'
+	int comp_filter = 0; // compendium::STATE_FILTERS' (Stage 1581)
 	std::string comp_label; // a label chip chosen; "" none
 	float comp_from = 0.0f, comp_to = 0.0f; // the list's scroll, px: shown from `from` toward `to` since `comp_since` (SM1)
 	double comp_since = 0.0;
@@ -1314,7 +1314,8 @@ struct Ui::Impl {
 		std::vector<compendium::Row> rows;
 		std::vector<CompEntry> entries;
 		std::vector<std::string> labels; // the labels any met substance has, in the rules' order: their chips
-		size_t met = 0; // the substances met that a row may show
+		size_t met = 0; // the compounds met (ions not counted, whatever the chip: the title's number)
+		std::string empty_line; // what an empty list says (Stage 1581, review): of compounds, and where the met elements and ions are
 		float height = 0.0f;
 	};
 	mutable CompKept comp_kept;
@@ -1340,7 +1341,7 @@ struct Ui::Impl {
 	std::map<std::string, float> comp_prev_y; // each entry of the list that was (a row's species, a letter's "#L"): its top on the screen then
 	std::map<std::string, float> comp_prev_a; // (SM1, review) and the alpha it was shown at then (a half-faded row eases on from there)
 	float comp_empty_a = 0.0f; // the alpha the "no match" line was shown at when the rows last changed (it keeps it where the list stays empty)
-	bool comp_empty_met0 = false; // (and whether it read "nothing met yet")
+	std::string comp_empty_text; // (and what it read)
 	double comp_swap_since = -1.0e9;
 	float comp_swap_t() const; // the new list's share shown now (1 when no change is easing)
 	static Rect comp_ptable_rect(); // the "periodic table" button, atop the list, right of its title

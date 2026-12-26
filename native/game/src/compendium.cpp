@@ -365,6 +365,27 @@ std::string check_LB1(const chem::SpeciesTable &table, std::span<const std::pair
 	return {};
 }
 
+std::string check_LB1_rows(const chem::SpeciesTable &table, std::span<const Row> rows) {
+	for (const Row &r : rows) {
+		const Substance *s = substance_of(table, r.species);
+		if (s == nullptr) {
+			return "LB1: row " + r.species + " is no page's";
+		}
+		const std::vector<std::string> ruled = substance_labels(table, *s);
+		for (const std::string &l : r.labels) {
+			if (std::find(ruled.begin(), ruled.end(), l) == ruled.end()) {
+				return "LB1: " + r.species + " is shown as \"" + l + "\", which no rule of data/labels.json gives any species of its substance";
+			}
+		}
+		for (const std::string &l : ruled) {
+			if (std::find(r.labels.begin(), r.labels.end(), l) == r.labels.end()) {
+				return "LB1: " + r.species + " is not shown as \"" + l + "\", which its rule gives a species of its substance";
+			}
+		}
+	}
+	return {};
+}
+
 bool keepable(const chem::SpeciesTable &table, std::string_view species) {
 	const chem::SpeciesId id = table.find(species);
 	return table.has(id) && !table.species(id).wall;
@@ -584,21 +605,14 @@ struct Made {
 	std::map<std::string, size_t> of; // a species' page
 };
 
-// (Stage 1581, review) whether the table can tell the stable phase of a substance's lowest-Gibbs dry species at 25 C and 1 bar:
-// a lone vapour row tells nothing (bromine's vapour can exist at 25 C, it is not the stable phase there); where the substance has
-// two or more dry rows their Gibbs energies compare and the lowest is told; an element's stable form is its standard state, the row
-// whose enthalpy of formation is zero (a vapour of 30.9 kJ/mol is not it); a lone solid or liquid row is the table's own statement
+// (Stage 1581, review) whether the table can tell the stable phase of a substance's lowest-Gibbs dry species at 25 C and 1 bar: an
+// element's stable form is its standard state, the row whose enthalpy of formation is zero (bromine's vapour, 30.9 kJ/mol, is not it: the
+// table has no liquid, and a vapour can exist at 25 C without being the stable phase there); a compound's rows are told by their Gibbs
+// energies where it has two or more, and a lone dry row by its declared phase (a lone solid, liquid or gas row is the table's own
+// statement, as carbon dioxide's gas is)
 bool state_told(const chem::SpeciesTable &table, const Substance &s) {
-	int dry_thermo = 0;
-	for (const std::string &id : s.species) {
-		const chem::SpeciesDef &d = table.species(table.find(id));
-		dry_thermo += d.phase != chem::Phase::Aqueous && d.has_thermo ? 1 : 0;
-	}
 	const chem::SpeciesDef &d = table.species(table.find(s.state_species));
-	if (s.kind == Kind::Element && d.has_thermo) {
-		return std::fabs(d.hf) < 1e-9;
-	}
-	return dry_thermo >= 2 || d.phase != chem::Phase::Gas;
+	return !(s.kind == Kind::Element && d.has_thermo && std::fabs(d.hf) >= 1e-9);
 }
 
 // the pages: the species folded by name and formula, each page's kind and state at 25 C
@@ -827,7 +841,7 @@ std::string check_CV5(const chem::SpeciesTable &table, std::span<const Substance
 		} else if (s.state != phase_char(table.species(state).phase) || (s.state == 'a') != wet_only) {
 			return "CV5: " + s.key + " is said to be \"" + std::string(1, s.state) + "\", which its state species' phase and its other species do not make it";
 		} else if (!state_told(table, s)) {
-			return "CV5: " + s.key + " is told to be " + std::string(1, s.state) + " at 25 C, which the table cannot tell (a lone vapour, or an element not in its standard state)";
+			return "CV5: " + s.key + " is told to be " + std::string(1, s.state) + " at 25 C, which the table cannot tell (an element not in its standard state)";
 		}
 		double mine = 0.0;
 		const bool has_mine = standard_gibbs(table, s.state_species, ROOM_KELVIN, mine);

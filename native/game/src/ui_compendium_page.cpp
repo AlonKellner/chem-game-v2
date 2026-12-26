@@ -201,7 +201,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		add(PagePart::Chip, "", Rect{ x, y, pw, 24.0f }, phase, 0, DIM, 12.0f);
 		x += pw + 6.0f;
 		if (k.sub.state != 'n') { // (Stage 1581) its state at 25 C, the compounds view's facet; (review) only where the table can tell it
-			const std::string at = k.sub.state == 'a' ? std::string("in the lab only in solution")
+			const std::string at = k.sub.state == 'a' ? std::string("this lab keeps it only in solution")
 														: std::string("at 25 \xC2\xB0" "C: ") + PHASE[k.sub.state == 's' ? 0 : k.sub.state == 'l' ? 1 : 2];
 			const float sw = static_cast<float>(typeset::width(at, 12.0f)) + 14.0f;
 			add(PagePart::Chip, "", Rect{ x, y, sw, 24.0f }, at, 0, DIM, 12.0f);

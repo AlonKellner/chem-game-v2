@@ -290,6 +290,24 @@ TEST_CASE("compendium: LB1 fires on a label no rule gives and on one a rule give
 	}
 	CHECK(rows.size() == met.size());
 	CHECK(lab::compendium::check_LB1(table, rows).empty());
+	// (Stage 1581, review) and the compounds' list's rows, as it shows them: a row has the labels of any species of its substance
+	std::set<std::string> more = met;
+	for (const char *s : { "ammonia", "ammonia_aq", "hydrogen_chloride", "hydrochloric_acid_aq", "water", "ice", "steam", "copper_ion" }) {
+		more.insert(s);
+	}
+	std::vector<lab::compendium::Row> shown = lab::compendium::compound_rows(table, more, {}, 0, {}, true);
+	CHECK(shown.size() > 8);
+	CHECK(lab::compendium::check_LB1_rows(table, shown).empty());
+	// it fires on a label no rule gives any of the substance's species, and on one they give that is missing
+	const auto ammonia = std::find_if(shown.begin(), shown.end(), [](const lab::compendium::Row &r) { return r.species == "ammonia"; });
+	REQUIRE(ammonia != shown.end());
+	CHECK(std::find(ammonia->labels.begin(), ammonia->labels.end(), "base") != ammonia->labels.end()); // (the gas, a base for its solution's sake)
+	std::vector<lab::compendium::Row> bad = shown;
+	bad[0].labels.push_back("no such label");
+	CHECK(lab::compendium::check_LB1_rows(table, bad).rfind("LB1", 0) == 0);
+	bad = shown;
+	bad[static_cast<size_t>(ammonia - shown.begin())].labels.clear();
+	CHECK(lab::compendium::check_LB1_rows(table, bad).rfind("LB1", 0) == 0);
 }
 
 TEST_CASE("compendium: progress keeps what was met and looked at, and an older file, without them, still loads as nothing met (Stage 1277)") {

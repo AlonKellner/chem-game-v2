@@ -75,6 +75,9 @@ std::string said(const Row &row);
 enum class Kind { Element, Compound, Ion, None };
 const char *kind_word(Kind kind); // "element", "compound", "ion", "none"
 Kind kind_of(const chem::SpeciesTable &table, std::string_view species); // None for a species the table has not
+// LB1 over the compounds' list (Stage 1581, review): ROWS as `compound_rows` made them, each shows the labels of any of its substance's species
+// (`substance_labels`) and none is missing; "" where it holds, else what fails (starting "LB1")
+std::string check_LB1_rows(const chem::SpeciesTable &table, std::span<const Row> rows);
 // (Stage 1563) a species' standard Gibbs energy at KELVIN, J/mol: hf - T s0 from the table's own values. Two species of one formula unit compare by it; across formulas it is not a formation energy (elements'
 // own S0 are not taken off). false where the species has no thermo
 bool standard_gibbs(const chem::SpeciesTable &table, std::string_view species, double kelvin, double &joules_per_mol);
@@ -91,8 +94,8 @@ struct Substance {
 	std::vector<std::string> species; // its keepable species, by phase (solid, liquid, gas, dissolved) then id
 	// its state at 25 C: of its species that are not dissolved the one of lowest standard Gibbs energy per formula unit
 	// (the declared phase's where none has thermo), s, l or g; `a` where all it has is dissolved (then `state_species` its first);
-	// (Stage 1581, review) `n` where the table cannot tell the stable phase at 25 C and 1 bar: a lone vapour row (bromine's), or
-	// an element whose lowest row is not its standard state (hf 0); then `state_species` is the lowest dry row, and none is told
+	// (Stage 1581, review) `n` where the table cannot tell the stable phase at 25 C and 1 bar: an element whose lowest row is
+	// not its standard state (hf 0: bromine's vapour); then `state_species` is the lowest dry row, and none is told
 	char state = 's';
 	std::string state_species;
 };
