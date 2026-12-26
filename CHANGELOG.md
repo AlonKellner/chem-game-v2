@@ -22,6 +22,7 @@
 
   After the pass (`docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, "After the pass"): "this lab keeps it only in solution" is said only where the table holds no dry species of the formula or a hydrate of it, and of no ion (`kept_only_dissolved`); the label chips no longer depend on the ions chip (no chip appears or vanishes in a frame; a label only ions have turns the chip on); a substance's page lists each other state met as a link ("OTHER STATES YOU HAVE MET"). No record moves.
   After the pass's review: `data/names.json` gives the gas hydrogen chloride its own row (it carried "hydrochloric acid", the solution's name, so a flask of the acid made a gas row of that name; a names check, `check_names_phase`, holds that no gas shares an everyday name with a dissolved species); an other state's row says its phase; a label only ions have, pressed with a state filter held, lets go of it; GAME_SPEC 13.28 brought up to the stage. No record moves.
+  After the withdrawn sign-off (SM1): the empty list's hint and message ease by their own words when the list stays empty across a change; the list's cache holds the periodic table's door; the fast-typing test counts an undrawn row as alpha 0 and fires on a corrupted trace. No record moves.
 
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 

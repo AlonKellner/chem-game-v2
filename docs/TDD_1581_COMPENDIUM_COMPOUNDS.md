@@ -89,7 +89,7 @@ A strong-model review of the tip 220647d300 found two blockers, four majors and 
    no state, and the gases facet empty of them; the declared phase of a lone row is the table's own statement, as a lone solid's is).
    A substance held only dissolved is `a`, shown as "this lab keeps it only in solution" (a limit of the game's table, not a fact about
    laboratories) and the facet "only in solution" (renamed from "dissolved", which is no state of matter); a substance with no state
-   told is `n`: no chip on its page, no mark of a state, under "all" only. Counts (the table's 315 substances after main's Stage 1602 and the others merged, with ions; the test
+   told is `n`: no chip on its page, no mark of a state (only an element's simple substance, bromine, is `n`; the list never holds it, so no facet needs to name it). Counts (the table's 315 substances after main's Stage 1602 and the others merged, with ions; the test
    `a state at 25 C is told only where ...` holds them): 158 tell a state (138 solids, 8 liquids, 12 gases), 156 in solution only, 1
    none (bromine). Of the compounds (195 when this was first counted, by a replica; one more in solution only since): 7 gases, 7 liquids, 128 solids, the rest in solution only, none without. (The counts come from the
    C++ test's assertions, which the gate holds.) Tests: bromine none, oxygen, carbon dioxide, ammonia gas, sodium hydroxide only in
@@ -193,3 +193,19 @@ Existing tests changed: none.
   label chip does. Test: "anion" pressed with "solids" held lists the ion.
 - **Minor, docs:** GAME_SPEC 13.28 says the element page's "AS A SUBSTANCE" and `page:slot:<symbol>`, the substance page's state chip, "OTHER STATES
   YOU HAVE MET", and that an element's label chip goes to the table; "What is built" names `phase` and `state` apart.
+
+### After the withdrawn sign-off (SM1, the user's rule: a jump is mended in its stage)
+
+- **The empty list's lines ease by their own words.** Only the message's alpha was carried, so the hint under it ("elements: the periodic table")
+  came or went in a frame at full strength when the list stayed empty across a change ("copper" to "copperz", a state chip on an empty list). Each
+  line (`CompLine`: its words, its slot, its alpha when the rows last changed, whether the list still says it) now keeps its own alpha: one that stays
+  goes on, a new one comes in from 0, one dropped goes out from where it was, a changed message crossfades. Test (frame by frame, at a person's pace):
+  the hint goes out and comes in by the views' own step, the message beside it never moves, by key and by chip.
+- **The fast-typing test saw only what was drawn.** A watched text not drawn is alpha 0 now (as the other SM1 cases take it), so a row that vanishes at
+  once is a jump. The kept rows in `comp_changed` are what stop it; the test shows the check fires by a corrupted trace inside it (the row that went
+  out, dropped to nothing where the second key came: its step must exceed the limit) and requires such a row to exist. It was not run on a variant with
+  the kept rows dropped (that variant would need a build of its own); the corrupted trace is the proof.
+- **The cache key holds the door.** `comp()` is kept by what is met and the table; the hint depends on `ptable_door()` too, so a puzzle that gives no
+  "elements" entry could show the hint of the free lab with nothing new met between. `CompKept::door` is in the key. Test (`test_reference_pages.cpp`): the free lab's hint, then a puzzle, nothing met between.
+- **A loop that could not fail** (bromine under no facet; `compound_rows` never lists an element's simple substance) is dropped, and GAME_SPEC 13.27 and this
+  document no longer say a listed substance may stand "under all alone": only an element's simple substance lacks a told state.
