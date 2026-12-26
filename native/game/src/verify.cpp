@@ -167,7 +167,7 @@ bool Pupil::watch(const std::function<bool()> &done, double seconds, double each
 			why = "waited too long on " + step_of(tutorial()) + open_checks();
 			return false;
 		}
-		if (ui->strict() && !ui->tutorial()->waiting() && tutorial().state == TutorialView::Running) {
+		if (ui->strict() && ui->clock_held() && tutorial().state == TutorialView::Running) { // (Stage 1412: a tap's fill set going runs it)
 			why = step_of(tutorial()) + ": the clock waits for a gesture its gestures did not make; " + ui->message() + open_checks();
 			return false;
 		}
@@ -256,6 +256,12 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 		if (!target(g.to, x1, y1, why) || !at(g.what, x0, y0, why) || !target(g.to, x1, y1, why)) {
 			return false;
 		}
+	} else if (g.what.rfind("fill:", 0) == 0) { // (Stage 1412) from the vessel, where its bar is shown
+		if (!at("item:" + g.what.substr(5, g.what.find('@') == std::string::npos ? std::string::npos : g.what.find('@') - 5), x0, y0, why)) {
+			return false;
+		}
+		x1 = x0;
+		y1 = y0;
 	} else {
 		if (!at(g.what, x0, y0, why)) {
 			return false;
@@ -284,12 +290,21 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 			const float bx = note.x + note.w / 2, by = note.y + note.h / 2;
 			move(px, py, bx, by, down);
 			px = bx, py = by;
+			// (Stage 1326) rested on until its panel opens, as a hand that means it does: one brushed opens nothing
+			for (double rested = 0.0; rested < lab::BOOKNOTE_REST_S - 1e-9 && !ui->locate(name, x, y); rested += 1.0 / 60.0) {
+				frame(1.0 / 60.0);
+			}
+			for (double slid = 0.0; slid < lab::PANEL_SLIDE_S - 1e-9; slid += 1.0 / 60.0) {
+				frame(1.0 / 60.0); // (and watched while it slides in, to be pressed where it settles)
+			}
 			if (!ui->locate(name, x, y)) {
 				continue;
 			}
-			const float ex = x > bx ? note.x + note.w + 24.0f : note.x - 24.0f; // (into the panel beside it, on its side: a split screen's notes in its half)
-			move(px, py, ex, by, down);
-			move(ex, by, x, y, down);
+			// (into the panel beside it, on its side: a split screen's notes in its half; Stage 779: under the clock's pill, down)
+			const bool under = y > note.y + note.h;
+			const float ex = under ? bx : x > bx ? note.x + note.w + 24.0f : note.x - 24.0f, ey = under ? note.y + note.h + 12.0f : by;
+			move(px, py, ex, ey, down);
+			move(ex, ey, x, y, down);
 			px = x, py = y;
 			return true;
 		}
@@ -302,9 +317,24 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 		px = x, py = y;
 		return true;
 	};
+	if (g.what.rfind("fill:", 0) == 0) {
+		// (Stage 1412) a standing vessel's fill bar, shown once the hand has rested on the vessel: there first, a moment
+		// (the hand comes from away, so a bar shown before is let go on its way)
+		const std::string vessel = "item:" + g.what.substr(5, g.what.find('@') == std::string::npos ? std::string::npos : g.what.find('@') - 5);
+		float vx = 0.0f, vy = 0.0f;
+		if (!at(vessel, vx, vy, why) || !reach(vessel, vx, vy, false)) {
+			why = "not on the screen: " + vessel + where();
+			return false;
+		}
+		frames(30);
+	}
 	if (!reach(g.what, x0, y0, false)) {
 		why = "not on the screen: " + g.what + where();
 		return false;
+	}
+	if (g.what.rfind("fill:", 0) == 0) {
+		x1 = x0; // (Stage 1412: pressed where the bar's height is)
+		y1 = y0;
 	}
 	if (g.what.rfind("item:", 0) == 0 || g.what.rfind("supply:", 0) == 0) { // (Stage 1206: a supply by its own name, as an item)
 		// an item is carried (Stage 27): a click picks it up, it follows the pointer, a click puts it down (onto a vessel
@@ -651,6 +681,36 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 	}
 	std::string family;
 	double value = 0.0;
+	if (!g.drag && begins(g.what, "fill:") && g.what.find('@') != std::string::npos) {
+		// (Stage 1412) a standing vessel's fill bar by its keys: its square, Tab to its stop, Up a mark at a time to the
+		// height named (its value says what is to be held), Enter
+		const std::string id = g.what.substr(5, g.what.find('@') - 5), stop_name = "fill:" + id;
+		const double ml = std::atof(g.what.c_str() + g.what.find('@') + 1);
+		if (!reach("item:" + id, why) || !reach(stop_name, why)) {
+			return false;
+		}
+		const auto held = [&] {
+			for (const a11y::Element &e : ui->elements()) {
+				if (e.name == stop_name) {
+					const size_t at = e.value.find("to be held: ");
+					return at == std::string::npos ? -1.0 : std::atof(e.value.c_str() + at + 12);
+				}
+			}
+			return -1.0;
+		};
+		for (int n = 0; n < 60 && held() >= 0.0 && held() < ml - 0.5; ++n) {
+			const double was = held();
+			press(Ui::KeyUp);
+			if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {
+				std::fprintf(stderr, "keys: fill %s: %g -> %g (focus %s)\n", id.c_str(), was, held(), ui->focused().c_str());
+			}
+			if (held() == was) {
+				break;
+			}
+		}
+		press(Ui::KeyEnter);
+		return true;
+	}
 	if (!g.drag && begins(g.what, "speed:")) {
 		// the clock's speed: its slider (one element, its value the speed) a stop a press, to the stop named
 		const double speed = std::atof(g.what.c_str() + 6);

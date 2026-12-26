@@ -2737,7 +2737,10 @@ auto Ui::Impl::compose() -> void {
 			// (Stage 61) a supply's box: its picture, captured ahead, shown by a screen of the box's size; drawn by the
 			// pass only until it has one (and while its own is being captured)
 			// (Stage 61) a supply's box with its picture: painted by the screen under the pass (paint), no body of it
-			if (i >= supply_base && capture_only.empty() && pictures.find(picture_key(view.items[static_cast<size_t>(i)])) != pictures.end()) {
+			// (Stage 779, the mockup) a vessel's box is a tile the screen paints, a tube in its contents' colour: no body, and no
+			// picture to wait for
+			if (i >= supply_base && capture_only.empty() &&
+					(view.items[static_cast<size_t>(i)].kind == "vessel" || pictures.find(picture_key(view.items[static_cast<size_t>(i)])) != pictures.end())) {
 				continue;
 			}
 			const size_t first = bodies.size();
@@ -2785,13 +2788,13 @@ auto Ui::Impl::compose() -> void {
 	std::vector<std::pair<int, Rect>> boxed; // (each a DRAWN kind's index, DRAWN_KINDS the tubing's; its box)
 	if (const int capturing_part = part_of_entry(capture_only); capturing_part >= 0) {
 		if (const std::optional<Rect> first = cabinet_box(0)) {
-			boxed.emplace_back(capturing_part, *first);
+			boxed.emplace_back(capturing_part, tile_picture(*first)); // (Stage 779: where its picture is painted)
 		}
 	} else if (capture_only.empty()) {
 		for (size_t j = 0; j < cabinet_parts.size(); ++j) {
 			const std::optional<Rect> box = part_box(static_cast<int>(j));
 			if (box && pictures.find(part_picture_key(cabinet_parts[j])) == pictures.end()) {
-				boxed.emplace_back(cabinet_parts[j], *box);
+				boxed.emplace_back(cabinet_parts[j], tile_picture(*box));
 			}
 		}
 	}
@@ -3084,8 +3087,9 @@ auto Ui::Impl::compose() -> void {
 	const double ahead = ahead_s();
 	const float bench_foot = BENCH.y + static_cast<float>(view.rows) * square() - stand_px();
 	// (Stage 265, GAME_SPEC §11 The floor and its puddles) the floor: the bench's top, a plate across its bottom row, the
-	// lowest place of the lab, which everything on the bench stands on
-	thing("bench", "floor", OpticsBody::Slab, Rect{ BENCH.x, bench_foot, static_cast<float>(view.cols) * square(), BENCH.y + static_cast<float>(view.rows) * square() - bench_foot }, 0.0f, "bench_plate", nullptr, false);
+	// lowest place of the lab, which everything on the bench stands on (Stage 779, the mockup: its front down to the room's
+	// foot, so no wall shows under the bench)
+	thing("bench", "floor", OpticsBody::Slab, Rect{ BENCH.x, bench_foot, static_cast<float>(view.cols) * square(), std::max(ROOM.y + ROOM.h, BENCH.y + static_cast<float>(view.rows) * square()) - bench_foot }, 0.0f, "bench_plate", nullptr, false);
 	// A blob: an ellipsoid of its liquid about a place (bench cm), `half` long each way along a unit way, `deep` into
 	// the depth and `thick` across; a path's shape (trace::Stream's ball), alone. No thinner than a pixel and a tenth
 	// (a thing thinner than a pixel that moves is not seen: Stage 172).
@@ -4525,7 +4529,7 @@ auto Ui::Impl::compose() -> void {
 	{
 		int k = 0;
 		for (const Drawer d : { Drawer::Supplies, Drawer::Storage }) { // (where the pass leaves the wall to the screen's drawing; Stage 290: as they are at any view)
-			Rect box = drawer_shown(d) ? panel_open(d) : Rect{}; // (Stage 679: where it is open; none, shut)
+			Rect box = drawn_open(d); // (Stage 679: where it is open; none, shut. Stage 1326: as drawn, sliding)
 			if (d == Drawer::Storage && drawer_shown(Drawer::Circuit)) { // (and a circuit opened beside the cabinet: the two as one)
 				const Rect c = panel_open(Drawer::Circuit);
 				if (box.w <= 0.0f) {
@@ -4569,10 +4573,10 @@ auto Ui::Impl::compose() -> void {
 		};
 		const float sq = square();
 		for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Circuit }) {
-			if (!drawer_shown(d)) {
+			if (!drawn_shown(d)) {
 				continue; // (Stage 679: shut)
 			}
-			const Rect box = panel_open(d);
+			const Rect box = slides(d) ? drawn_open(d) : panel_open(d); // (Stage 1326: as drawn, sliding)
 			const float c0 = std::floor((box.x - BENCH.x) / sq), c1 = std::ceil((box.x + box.w - BENCH.x) / sq);
 			for (float c = c0; c <= c1; c += 1.0f) {
 				const float x = BENCH.x + c * sq;
@@ -4613,7 +4617,7 @@ auto Ui::Impl::compose() -> void {
 	room.held = true; // (Stage 496: the screen's; what a probe reads, `whole`, is as it is)
 	// while the view moves, the scene stands as it was made: the host carries its pixels to the view now
 	// (Stage 679) a panel open: its bodies from its own space onto the screen where it is, at any view (at_view)
-	const bool panel_open_now = drawer_shown(Drawer::Supplies) || drawer_shown(Drawer::Storage) || drawer_shown(Drawer::Details) || drawer_shown(Drawer::Circuit);
+	const bool panel_open_now = drawn_shown(Drawer::Supplies) || drawn_shown(Drawer::Storage) || drawn_shown(Drawer::Details) || drawer_shown(Drawer::Circuit); // (Stage 1326: as drawn)
 	if (flat || !view_moving() || compose_now || scene.table.empty()) { // (Stage 244: flat, nothing carries the scene's pixels)
 		if (!scene_scaled() && !panel_open_now) {
 			optics_compose(scene, room, bodies);

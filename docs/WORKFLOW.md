@@ -37,12 +37,13 @@ make gate                       # before every commit: core, ctest's fast tier (
 SKIP_GODOT=1 make gate          # every engine-free gate
 python3 -I tools/quick_checks.py --at HEAD # (Stage 1477) the gate's checks that need no build, on HEAD merged with main; a session's ask runs them first (QUICK_CHECKS=0: not)
 python3 -I tools/ci.py left RUN # (Stage 1458) the tests a branch's gate (its run on GitHub) left out: over the limit, or by the cover; left out is not passed
+#   (Stage 1543) a train leaves out no lesson at a person's pace (verify_golden.*.person) that its change reaches; alum's is main's
 make gates                      # optional (the stage's close is the commit gate; main's verification runs everything after a land): every entry (the long tier too), plus ASan+UBSan on the short entries; the step's cost in instructions against main's (Stage 75); the truth's comparisons every third sample; its cache takes only what passed at a merge gate (GATE_CACHE=0: everything)
 make gates-full                 # before a release: every sample, every entry under the sanitizers
 make pre-land                   # optional (Stage 306): main merged into a scratch copy, its fast tier, then CI's full gate on it, before the sign-off (15-30 min); for a stage whose merge with main is in doubt
 make land                       # at the user's sign-off: the branch queued (Stage 276); a conductor lands every queued branch together, merged on main, on one CI full gate, the stage's only one (Stage 306; none again where a pre-land's merge passed), halved on a failure; the sessions' records re-made on the train within resolution (Stage 277); LAND_TRAIN=0: one land alone, LAND_CI=0, GitHub down: the local fast tier alone
 make land-status                # (Stage 277) the land queue, the train on its way, the last day's outcomes (every make says its branch's)
-make claim TOPIC='...'          # (Stage 448) the next free stage number, claimed (N=: one asked; Stage 453: in a stage-N worktree, N); make claims lists them: no message needed
+make claim TOPIC='...'          # (Stage 448) the next free stage number, claimed (N=: one asked; Stage 453: in a stage-N worktree, N; Stage 1554: where N is claimed, a new topic's is a new number); make claims lists them: no message needed
 make news                       # (Stage 448) the lands of the last day and what to do after merging main (every make says those since its last)
 make gpu-study RUN='./s.sh'     # (Stage 448) a study of many GPU runs holding the GPU once (MOST=7200 its limit, slots.py renew; QUIET=90); slots.py holder: who holds it
 make land-check                 # what merging main would leave (every gate prints it as a line)
@@ -92,6 +93,7 @@ make smell-gallery              # (Stage 603) the blind gallery of a smell's fin
 make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the inbox (LOOK=, QUESTION=, EVIDENCE=); make ask-wait COMMIT=1 && make land in the background: its verdict, signed its commit made (Stage 864; Stage 1018: the inbox's sign-off queues the tip asked itself, no worktree touched, the session's land then finding it queued); make inbox: the inbox session's
 make ask KIND=question SUMMARY='...' QUESTION='...'   # (Stage 609) any other question for the user, asked of the inbox first; make ask-wait ID=n: 0 answered, 4 the user's (ask them now, with the inbox's opinion)
 make approvals                  # (Stage 597) the readings recorded beyond their resolution, the stages gone on, for the user to look at (DONE=1,2 or DONE=all: taken; Stage 631: each list's mover and its ranked moves, the answer's first; FULL=1 every big move; BISECT=n|all a train's lists' mover found on the runners; Stage 1474: one entry a move of main's record, a branch's lists from its land on: ALL=1 says which wait; DROP=N WHY='...': a stage given up)
+make known-wrongs               # (Stage 1475) every known-wrong test, its id, owner, the user's word and what ends it (CHECK=1: the lint)
 make pace-hold [ONLY='a b']     # (Stage 676) the short experiments' cost in instructions held to data/pace.json's ceilings, a quarter over at most (one just over is played again, the least of three: Stage 1109; the Mac; about a minute; held where a change moved the game or its data; Stage 776: on main after the land, by tools/main_holds.py, an ALARM to the inbox on failure; LAND_PACE=1: at make land too)
 make pace-work ONLY='a b' [WHY='Stage N: what it pays for (the user, DATE)'] [OWED='since Stage N; NAME owes the fix'] [PAID=RUN]  # (Stage 1539: a debt goes only on PAID=, a gate whose pace job says it is no longer dearer) (Stage 676) their ceilings made again: a lower cost written, one over a quarter dearer refused without WHY= (the ceiling raised, WHY kept: a slower pace is the user's alone to accept, asked of the inbox) or OWED= (the ceiling kept, the cost beside it a second one, said at every gate until it is fixed)
 make records                    # (Stage 416) a behaviour stage's records in one chain: verify-record (APPROVED=1 as its), pace-parts, times-record, then shares-pending (a record moved past its shares: named in bench/verify/shares_pending.txt, measured on main after the land, written in by the next train) and shares-smoke (once over on the runners; SMOKE=0 not)
@@ -946,6 +948,8 @@ which the train does (main's verification runs it as ever).
     free where no claim, branch (local or origin's) or worktree `stage-N`, "Stage N" in main's history, or
     `docs/TDD_N_*` holds it. `make claims` lists the last 14 days' claims.
     (Stage 453) In a `stage-N` worktree, `make claim` claims N: its own branch and worktree do not hold it against it.
+    (Stage 1554) Where N is claimed already, a claim of another topic there gets the next free number; and `make claim`
+    says its number alone, with no news of the lands before it.
   - **Each land is news.** The train writes it down at the land, and every make in a worktree prints the lands since
     that worktree's last make (`!! news: ...`), with what to do after merging main: `make budgets` after a shader
     change, main's record files whole where they conflict, merge main soon after a tools change. `make news` lists

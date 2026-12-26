@@ -2540,6 +2540,20 @@ def self_test_1203():
             del os.environ["LAND_WRITES"]
 
 
+# (Stage 1567, docs/TDD_1567_WHAT_A_LAND_NAMES.md) What a land names is read in one place, for the entry it makes and for the
+# one its sign-off made before it (Stage 1018), which took none of it: 1345 was held from 11:53 on 2026-12-26 for a stage its
+# land named
+def land_names(b, lanes, env=None):
+    """What this land of B names, those given alone: {"priority": n} (Stage 371, the user's say), {"lane": one of LANES}
+    (Stage 375), {"with": "stage-M"} (Stage 1038: boards only beside it), {"carries": ["N", ...]} (Stage 1142: signed stages
+    below, carried by name whatever they left by; CARRIES=stage-N,stage-M or N,M)."""
+    env = os.environ if env is None else env
+    pr, lane, top = (env.get(k, "").strip() for k in ("LAND_PRIORITY", "LAND_LANE_OF", "LAND_WITH"))
+    carries = sorted(set(re.findall(r"\b(?:stage-)?(\d+)\b", env.get("LAND_CARRIES", ""))) - {str(stage_of(b))})
+    return {**({"priority": int(pr)} if re.fullmatch(r"-?\d+", pr) else {}), **({"lane": lane} if lane in lanes else {}),
+            **({"with": top} if re.fullmatch(r"stage-\d+", top) and top != b else {}), **({"carries": carries} if carries else {})}
+
+
 def land(args):
     os.environ["LAND_LANDING"] = "1"
     b = branch()
@@ -2563,6 +2577,9 @@ def land(args):
         if rode:  # (Stage 1059) queued by its sign-off already: that entry waited for, never a second train
             print(f"land: {b} queued at {rode[:9]} by its sign-off (Stage 1018); {tip[:9]} adds its sign-off commit "
                   "alone: that entry waited for, not queued again")
+            names = land_names(b, train.LANES)
+            if names and train.take_names(b, rode, names):  # (Stage 1567)
+                print(f"land: {b}'s entry takes what this land names: {', '.join(f'{k} {v}' for k, v in sorted(names.items()))}")
             if os.environ.get("LAND_WAIT", "1") == "0":
                 return 0
             return train.wait_for(b, int(time.time()), rode)
@@ -2621,15 +2638,10 @@ def land(args):
         if not carry_held(out("diff", "--name-only", "main...HEAD").splitlines()):
             return 1
         since = int(time.time())
-        pr = os.environ.get("LAND_PRIORITY", "").strip()  # (Stage 371) make land PRIORITY=n: the user's say
-        lane = os.environ.get("LAND_LANE_OF", "").strip()  # (Stage 375) make land LANE=game: kept off the tooling lane
-        top = os.environ.get("LAND_WITH", "").strip()  # (Stage 1038) make land WITH=stage-M: boards only beside it
-        # (Stage 1142) make land CARRIES=stage-N[,stage-M]: signed stages below, carried by name whatever they left by
-        carries = sorted({m.group(1) for m in re.finditer(r"stage-(\d+)", os.environ.get("LAND_CARRIES", ""))} - {str(stage_of(b))})
-        place = train.enqueue(b, tip, trees.get(b, ROOT), int(pr) if re.fullmatch(r"-?\d+", pr) else None,
-                              lane if lane in train.LANES else None, red=red, behind=behind,
-                              with_top=top if re.fullmatch(r"stage-\d+", top) and top != b else "",  # (Stage 1239: "": tied to none)
-                              carries=carries)
+        names = land_names(b, train.LANES)
+        place = train.enqueue(b, tip, trees.get(b, ROOT), names.get("priority"), names.get("lane"), red=red, behind=behind,
+                              with_top=names.get("with", ""),  # (Stage 1239: "": tied to none)
+                              carries=names.get("carries", []))
         print(f"land: {b} at {tip[:9]} queued, {place} in the queue (tools/train.py queue); the conductor "
               + ("starts" if train.start_conductor() else "runs already") + f" (its log: {cache_dir()}/train.log)")
         if os.environ.get("LAND_WAIT", "1") == "0":
@@ -3109,6 +3121,11 @@ def self_test_1059():
     assert queued_by_signoff("stage-7", "S", items, lambda a, z: "Stage 7: a fix\n") is None, "a change: queued again"
     assert queued_by_signoff("stage-7", "S", items, lambda a, z: None) is None, "not an ancestor"
     assert queued_by_signoff("stage-9", "S", items, signed) is None
+    # (Stage 1567) what a land names, those given alone
+    lanes, env = ("tools", "game"), {"LAND_PRIORITY": "1", "LAND_LANE_OF": "game", "LAND_WITH": "stage-9", "LAND_CARRIES": "stage-8,6 stage-7"}
+    assert land_names("stage-7", lanes, env) == {"priority": 1, "lane": "game", "with": "stage-9", "carries": ["6", "8"]}
+    assert land_names("stage-7", lanes, {k: "" for k in env}) == {} == land_names("stage-7", lanes, {})
+    assert land_names("stage-9", lanes, {**env, "LAND_PRIORITY": "x", "LAND_LANE_OF": "sky", "LAND_CARRIES": "9"}) == {}
 
 
 def self_test_1023():

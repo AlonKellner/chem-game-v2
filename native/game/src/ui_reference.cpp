@@ -99,13 +99,20 @@ Cols cols_of(const reftab::RefTable &t) {
 	return c;
 }
 
+// (Stage 1546) a stacked cell's two swatches: each at least 24 px high so it reads as a colour, the few drops' over the strong's
+constexpr float SWATCH = 24.0f;
+
+Rect swatch_rect(const Cols &c, size_t col, bool strong, const Rect &row) {
+	return Rect{ c.left[col], row.y + 4.0f + (strong ? SWATCH + 4.0f : 0.0f), SWATCH, SWATCH };
+}
+
 } // namespace
 
 // ---- which pages, and where they are in the strip
 
 auto Ui::Impl::ref_pages() const -> std::vector<std::string> {
 	const bool in_puzzle = puzzle_shown();
-	const std::string now = std::to_string(reinterpret_cast<uintptr_t>(bench.data())) + "#" + std::to_string(bench.size()) + "#" + (in_puzzle ? "p" : tutorial ? "t" : "f");
+	const std::string now = std::to_string(bench.rev) + "#" + (in_puzzle ? "p" : tutorial ? "t" : "f");
 	if (now == ref_pages_key) {
 		return ref_pages_kept;
 	}
@@ -391,6 +398,23 @@ auto Ui::Impl::ref_locate(std::string_view what, Rect &r) const -> bool {
 		r = ref_why_button();
 		return t->why.has_value();
 	}
+	if (starts(rest, "swatch:")) { // (Stage 1546) "swatch:<row>:<column>:few|strong": one of a stacked cell's two colours
+		const size_t a = rest.find(':', 7), b = a == std::string_view::npos ? a : rest.find(':', a + 1);
+		if (b == std::string_view::npos) {
+			return false;
+		}
+		const std::string_view row_s = rest.substr(7, a - 7), col_s = rest.substr(a + 1, b - a - 1), which = rest.substr(b + 1);
+		if (!digits(row_s) || !digits(col_s) || (which != "few" && which != "strong")) {
+			return false;
+		}
+		const size_t k = static_cast<size_t>(std::atoi(std::string(row_s).c_str())), col = static_cast<size_t>(std::atoi(std::string(col_s).c_str()));
+		Rect row;
+		if (!ref_row_whole(*t, k, row) || col >= t->rows[k].deep.size() || col >= t->rows[k].colour.size() || col >= t->columns.size() || t->rows[k].deep[col].value.empty()) {
+			return false;
+		}
+		r = swatch_rect(cols_of(*t), col, which == "strong", row);
+		return true;
+	}
 	const bool cite = starts(rest, "cite:");
 	if (cite) {
 		rest = rest.substr(5);
@@ -432,6 +456,15 @@ auto Ui::Impl::ref_names() const -> std::vector<std::string> {
 			out.push_back(table + "cite:" + std::to_string(k));
 		}
 	}
+	for (size_t k = 0; k < t->rows.size(); ++k) { // (Stage 1546) a stacked cell's two swatches
+		const reftab::Row &row = t->rows[k];
+		for (size_t col = 0; col < row.deep.size() && col < row.colour.size() && col < t->columns.size(); ++col) {
+			if (!row.deep[col].value.empty()) {
+				out.push_back(table + "swatch:" + std::to_string(k) + ":" + std::to_string(col) + ":few");
+				out.push_back(table + "swatch:" + std::to_string(k) + ":" + std::to_string(col) + ":strong");
+			}
+		}
+	}
 	if (t->why) {
 		out.push_back(table + "why");
 	}
@@ -463,6 +496,20 @@ auto Ui::Impl::ref_said(std::string_view name, std::string &label, std::string &
 		label = "why";
 		value = ref_why ? "open: the electrons each gives up" : "shut";
 		state |= ref_why ? a11y::On : 0u;
+		return;
+	}
+	if (starts(tail, "swatch:")) { // (Stage 1546) its words: the colour's name at that strength
+		const size_t a = tail.find(':', 7), b = a == std::string_view::npos ? a : tail.find(':', a + 1);
+		if (b == std::string_view::npos || !digits(tail.substr(7, a - 7)) || !digits(tail.substr(a + 1, b - a - 1))) {
+			return;
+		}
+		const size_t k = static_cast<size_t>(std::atoi(std::string(tail.substr(7, a - 7)).c_str())), col = static_cast<size_t>(std::atoi(std::string(tail.substr(a + 1, b - a - 1)).c_str()));
+		if (k >= t->rows.size() || col >= t->rows[k].cells.size() || col >= t->rows[k].deep.size()) {
+			return;
+		}
+		const bool strong = tail.substr(b + 1) == "strong";
+		label = std::string(strong ? "strong" : "a few drops");
+		value = (strong ? t->rows[k].deep[col].value : t->rows[k].cells[col].value);
 		return;
 	}
 	const bool cite = starts(tail, "cite:");
@@ -715,11 +762,25 @@ auto Ui::Impl::paint_ref_page(int page) -> void {
 					}
 				}
 			};
+			// (Stage 1546) a stacked cell: each strength a swatch 24 px high with its name beside it and, under that, which strength it is
+			const auto stack = [&](const std::string &s, uint32_t colour, bool has_swatch, bool strong, const char *which) {
+				const Rect box = swatch_rect(c, col, strong, r);
+				const float left = box.x + (has_swatch ? SWATCH + 6.0f : 0.0f);
+				if (has_swatch) {
+					if (colour == 0) {
+						outline(box, faded(DIM, ca), 1);
+					} else {
+						rect_fill(box, faded(colour, ca));
+					}
+				}
+				text_in(left, box.y + 11.0f, s, faded(INK, ca), fitted(s, 12.0f, c.right[col] - left + 2.0f), typeset::Face::Regular);
+				text_in(left, box.y + 22.0f, which, faded(DIM, ca), fitted(which, 10.0f, c.right[col] - left + 2.0f), typeset::Face::Regular);
+			};
 			if (column.words) {
 				const bool swatch = col < row.colour.size();
 				if (stacked) {
-					word(cell.value, swatch ? row.colour[col] : 0, swatch, r.y + 16.0f);
-					word(row.deep[col].value, col < row.colour_deep.size() ? row.colour_deep[col] : 0, swatch, r.y + 34.0f);
+					stack(cell.value, swatch ? row.colour[col] : 0, swatch, false, "a few drops");
+					stack(row.deep[col].value, col < row.colour_deep.size() ? row.colour_deep[col] : 0, swatch, true, "strong");
 				} else {
 					word(cell.value, swatch ? row.colour[col] : 0, swatch, r.y + r.h / 2.0f + 5.0f);
 				}
