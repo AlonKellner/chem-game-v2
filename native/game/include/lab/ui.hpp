@@ -36,9 +36,11 @@ struct DrawCommand {
 	enum Type : int32_t { Rect = 0, Outline = 1, Line = 2, Polygon = 3, Circle = 4, Text = 5, Image = 6 };
 	int32_t type = Rect;
 	uint32_t color = 0xffffffff; // 0xRRGGBBAA
-	float width = 1.0f; // Outline, Line
+	// Outline, Line: the line's width. (Stage 779, the mockup) Rect: from 2 up, its corners' radius, `count` its shadow's
+	// reach (px, soft, below and around it). Text: its style, 1 plain, 2 bold, 3 turned a quarter to read upward, 4 both
+	float width = 1.0f;
 	int32_t first = 0; // Polygon: its first point (a pair of floats). Text: the offset of its string
-	int32_t count = 0; // Polygon: how many points
+	int32_t count = 0; // Polygon: how many points. (Stage 779) Outline: from 1 up, its corners' radius (px)
 	// Rect, Outline: x, y, w, h. Line: x1, y1, x2, y2. Circle: centre and w = radius.
 	// Text: x, y of its baseline's start and h = its size. Image (Stage 61): x, y, w, h, the picture `first` of the
 	// list's images stretched over it.
@@ -90,6 +92,7 @@ struct PuzzleView {
 	std::vector<std::string> hints; // (session Puzzle's help layer)
 	std::string explain; // its optional walk-through
 	bool solved = false; // chem-progress/1 holds it
+	bool open = true; // (Stage 1435) in sequence: solved, the first, after a solved one, or let in so far
 	bool operator==(const PuzzleView &) const = default;
 };
 
@@ -373,6 +376,9 @@ public:
 	// (lab/verify.hpp) holds it at none
 	int64_t pointer_presses() const;
 	std::string take_spoken();
+	// (Stage 1456; a test's, never set in play) while held, a prediction asked of the calculator is made but does not
+	// begin; released, it runs. Nothing of its answer or of the frame changes
+	void hold_predictions(bool held);
 	// the settings' "read aloud" (chem-settings/1 `speak`): the host says what take_spoken gives through the platform's
 	// text-to-speech; and an element pressed by its name, as Enter on it does (a screen reader's click; `menu`: as
 	// Shift+Enter): false where it is not on the screen
@@ -421,6 +427,18 @@ public:
 		int level = 0;
 	};
 	std::vector<NameCardView> name_cards() const;
+	// (Stage 1367, GAME_SPEC §13.24 Reaction signs) the reaction signs' badges now, lit or fading: its name
+	// ("sign:<vessel>:<n>", n its slot in its vessel's row), its vessel, its equation as written, its badge on the screen
+	// (its box: a press there is the sign's), the share of it shown (0 to 1: signs::FADE_S as its process starts and stops,
+	// HAND_FADE_S as its vessel is carried), whether its process runs, and whether it takes the pointer now. Its panel is a
+	// name card of that name (name_cards)
+	struct SignView {
+		std::string name, vessel, equation;
+		float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
+		float share = 0.0f;
+		bool running = false, takes = false;
+	};
+	std::vector<SignView> signs() const;
 	bool press(std::string_view name, bool menu = false);
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene
@@ -444,7 +462,7 @@ public:
 	// `chem-progress/1` document {"format", "done": [ids]}; the host keeps it between runs and gives it back. The
 	// list marks each done, and the next in the catalogue's order. set_progress refuses a document that is not one.
 	// (Stage 1277, GAME_SPEC §13.27) it keeps, too, the substances met ("met": species ids) and the elements looked at
-	// ("looked": symbols; "looked_new": those not yet seen in the elements' table), each written only once it has one, so
+	// ("looked": symbols; "looked_new": those whose slot in the periodic table is not yet seen, Stage 1411), each written only once it has one, so
 	// a file without them (an older one) reads as nothing met yet.
 	std::string progress() const;
 	bool set_progress(std::string_view progress_json, std::string &why);
@@ -457,6 +475,24 @@ public:
 	// (Stage 1295, GAME_SPEC §13.28) the compendium's page shown in the list's place: "<species>", "element:<symbol>", or ""
 	// (the list, or the compendium not shown)
 	std::string compendium_page() const;
+	// (Stage 1411, GAME_SPEC §13.33) the compendium's view the switch chose: "substances" (the list) or "periodic table";
+	// and the table's 118 slots as it was drawn last, by atomic number: each one's symbol ("" while it is hidden), whether
+	// it is open and new, where it is on the screen, the share of its element shown (0 its "?", to 1 as it fades open)
+	// and of its "new" dot (fading out once the slot is seen)
+	std::string compendium_view() const;
+	struct PtableSlotView {
+		int z = 0;
+		std::string symbol;
+		bool open = false, fresh = false;
+		float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
+		float share = 0.0f, dot = 0.0f;
+	};
+	std::vector<PtableSlotView> periodic_table() const;
+	// (Stage 1486, GAME_SPEC §13.35; RT-B) the notebook reference tab's pages as its strip lists them now, in order (each
+	// a button "notebook:ref:<page>": in the free lab and the tutorials every page; in a puzzle the compendium and the tables
+	// its bench's "tools" give, and no other), and the page shown ("" where the reference tab is not)
+	std::vector<std::string> reference_pages() const;
+	std::string reference_page() const;
 	// The item selected ("" for none): the last one chosen.
 	std::string selected() const;
 	// Everything selected, in the order it was chosen (§13.1).
@@ -638,6 +674,7 @@ public:
 	//   nm:<spectrophotometer>@<nm> (its slider)   nm:<spectrophotometer>:<+|->   blank:<spectrophotometer>
 	//   predict:<n> (the n-th prediction's field)   predict:make (Stage 55)
 	//   cell:<spectrophotometer> (its cell holder's switch)   cell:<spectrophotometer>:<+|-> (Stage 56)
+	//   held:<id> (Stage 1398: the item in hand, where it is drawn now: on its way, held under a tap)
 	//   supply:<id> (Stage 1206: a supply in the cabinet, where a copy on the bench bears its id, as item:<id> names it)
 	//   menu:author:new (the list's "author a new bench")   menu:author:<id> (a row's "author", in sight)
 	//   author:name   author:keep   author:leave (the author's bar, in the clock's place while authoring) (Stage 220)

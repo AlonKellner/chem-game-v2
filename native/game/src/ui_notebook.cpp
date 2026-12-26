@@ -69,7 +69,29 @@ auto Ui::Impl::default_view() const -> View {
 	const std::optional<Rect> placed = placed_bounds();
 	// nothing placed: the bench's middle at EMPTY_SCALE (Stage 679: the room all of the screen, its middle the bench's no
 	// longer; Stage 290's "the room's middle" was the bench's)
-	return placed ? view_fit(VIEW_ROOM, ViewRoom{ placed->x, placed->y, placed->w, placed->h }) : view_centred_on(VIEW_ROOM, BENCH.cx(), BENCH.cy(), EMPTY_SCALE);
+	View v = placed ? view_fit(VIEW_ROOM, ViewRoom{ placed->x, placed->y, placed->w, placed->h }) : view_centred_on(VIEW_ROOM, BENCH.cx(), BENCH.cy(), EMPTY_SCALE);
+	if (placed) {
+		// (Stage 779) what is placed clear of the booknotes' columns at the screen's edges (the storage tab stands at the
+		// bench's height now): as large as the room between them shows it whole, centred on the screen as before
+		const ViewRoom between{ VIEW_ROOM.x + LEFT_OPEN, VIEW_ROOM.y, VIEW_ROOM.w - 2.0f * LEFT_OPEN, VIEW_ROOM.h };
+		const View inside = view_fit(between, ViewRoom{ placed->x, placed->y, placed->w, placed->h });
+		if (inside.scale < v.scale) {
+			v = view_centred_on(VIEW_ROOM, placed->x + placed->w / 2.0f, placed->y + placed->h / 2.0f, inside.scale);
+		}
+	}
+	// (Stage 779, the mockup) the bench at the screen's foot: its top BENCH_SHOWN px over the screen's bottom
+	const float top = BENCH.y + static_cast<float>(view.rows) * square() - stand_px();
+	float want = top - (VIEW_ROOM.y + VIEW_ROOM.h - BENCH_SHOWN - VIEW_ROOM.y) / v.scale;
+	if (placed) {
+		// never past what is placed: its foot (a condenser's outlet, a vessel on a back row seen close) kept on the screen,
+		// PLACED_CLEAR px over its foot
+		want = std::max(want, placed->y + placed->h - (VIEW_ROOM.h - PLACED_CLEAR) / v.scale);
+	}
+	if (want < v.y) {
+		v.y = want; // (what is placed only goes down the screen, onto the bench at its foot)
+		v = view_within(v, VIEW_ROOM);
+	}
+	return v;
 }
 
 auto Ui::Impl::room_at(float x, float y) const -> bool {
@@ -85,7 +107,7 @@ auto Ui::Impl::room_name(std::string_view what) const -> bool {
 		return true; // (Stage 241) the glass tubing's box, in the cabinet; "create circuit", on Storage's top
 	}
 	static const char *const ROOMS[] = { "item:", "square:", "cabinet", "tab:", "drawer:", "trash", "outbox", "slot:", "goal:", "port:", "sense:", "outlet:", "probe:", "flame:", "holder:", "screen:", "frame:", "lens:", "plunger:", "depth:",
-		"clip:", "jack:", "tubing:", "tubing-point:" }; // (Stage 290: an electrode's clip, a jack, a laid tubing and its points, drawn with the bench)
+		"clip:", "jack:", "tubing:", "tubing-point:", "held:" }; // (Stage 1398: held:, the item in hand) (Stage 290: an electrode's clip, a jack, a laid tubing and its points, drawn with the bench)
 	for (const char *prefix : ROOMS) {
 		const std::string_view p(prefix);
 		if (what.substr(0, p.size()) != p) {
@@ -142,10 +164,16 @@ auto Ui::Impl::refresh() -> void {
 	ideal_shown = ideal_shown && paired;
 	refresh_face();
 	note_flows(); // (Stage 265: the shown lab's, as each view is taken, not as often as the screen is composed)
+	if (!ideal_shown) {
+		see_reactions(); // (Stage 1173, §13.29) the real lab's processes seen running, logged once
+	}
 	if (faced) {
 		swap_face();
 		refresh_face();
 		note_flows();
+		if (ideal_shown) {
+			see_reactions(); // (the real lab's, behind the ideal one shown)
+		}
 		swap_face();
 	}
 	if (!tab_shown(cabinet_tab)) {
@@ -254,7 +282,7 @@ auto Ui::Impl::paint_notices() -> void {
 			if (line.size() > 42) {
 				line = line.substr(0, 40) + ".."; // short of the lights' button (Stage 90)
 			}
-			text(1230, 40, line, level_colour(n->level), 15);
+			text(MENU_X + 16, MENU_CARD.y + MENU_CARD.h - 14, line, level_colour(n->level), 14); // (Stage 779: the clock's menu's foot)
 			break;
 		}
 	}
@@ -285,13 +313,20 @@ auto Ui::Impl::paint_notices() -> void {
 
 auto Ui::Impl::notebook_rect(const std::string &what) -> Rect {
 	// (Stage 58) the panel's tabs; the reference's pages; the calculator's kinds, its reaction's arrows, its note
-	for (int k = 0; k < 4; ++k) {
+	for (int k = 0; k < TAB_COUNT; ++k) {
 		if (what == TABS[k]) {
+			if (list_tab(k)) { // (Stage 1173) after the planner, the first four where they were; (Stage 1368, Screen) three short
+				// words at 16 px between the planner's and the close, each as wide as its word and 9 px: log, metal, pH
+				return k == LOG_TAB ? Rect{ NOTEBOOK.x + 356, NOTEBOOK.y + 12, 33, 30 } : k == CHART_TAB ? Rect{ NOTEBOOK.x + 392, NOTEBOOK.y + 12, 54, 30 } : Rect{ NOTEBOOK.x + 449, NOTEBOOK.y + 12, 31, 30 };
+			}
 			return Rect{ NOTEBOOK.x + 20 + static_cast<float>(k) * 84, NOTEBOOK.y + 12, 80, 30 }; // (Stage 60: four)
 		}
 	}
-	if (what == "close" || what == "erase") {
-		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 100, NOTEBOOK.y + (what == "close" ? 12.0f : 52.0f), 80, 30 };
+	if (what == "close") { // (Stage 1173: "×" in 40 by 30 at the panel's edge, room for the log's and the chart's tabs; never smaller)
+		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 46, NOTEBOOK.y + 12, 40, 30 };
+	}
+	if (what == "erase") {
+		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 100, NOTEBOOK.y + 52, 80, 30 };
 	}
 	if (what == "export") { // (Stage 145) beside erase
 		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 190, NOTEBOOK.y + 52, 80, 30 };
@@ -327,11 +362,6 @@ auto Ui::Impl::notebook_rect(const std::string &what) -> Rect {
 	}
 	if (what == "plan:goal") {
 		return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 960, 240, 30 };
-	}
-	for (int k = 0; k < 4; ++k) {
-		if (what == std::string("ref:") + PAGES[k]) {
-			return Rect{ NOTEBOOK.x + 20 + static_cast<float>(k) * 122, NOTEBOOK.y + 60, 116, 30 };
-		}
 	}
 	for (int k = 0; k < 5; ++k) {
 		if (what == std::string("calc:") + KINDS[k]) {
@@ -572,7 +602,7 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 	if (!notebook_open) {
 		return false;
 	}
-	for (int k = 0; k < 4; ++k) {
+	for (int k = 0; k < TAB_COUNT; ++k) {
 		if (notebook_rect(TABS[k]).has(x, y)) {
 			notebook_tab = k; // (Stage 58)
 			note_focus = 0;
@@ -604,22 +634,35 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 		plan_press(x, y);
 		return NOTEBOOK.has(x, y);
 	}
+	if (list_tab(notebook_tab)) {
+		return NOTEBOOK.has(x, y); // (Stage 1173) rows to read: a press on them does nothing
+	}
 	if (notebook_tab == 2) {
-		for (int k = 0; k < 4; ++k) {
-			if (notebook_rect(std::string("ref:") + PAGES[k]).has(x, y)) {
-				if (k == 1 && reference_page == 1 && !page_open.empty()) { // (Stage 1295) the compendium again: its list
-					page_trail.clear();
-					page_back_to();
+		for (int k = 0; k < PAGE_COUNT; ++k) {
+			if (Rect strip; ref_button(k, strip) && strip.has(x, y)) { // (Stage 1486: the pages the bench gives, in two rows)
+				if (k <= 1) { // (Stage 1487) "elements" and "compendium": the compendium's table and its list, one state with its switch
+					const bool table = k == 0, gently = comp_views_shown();
+					if (!page_open.empty() && (reference_page == 1 || table)) { // (Stage 1295) the compendium again: its views
+						page_trail.clear();
+						page_back_to();
+					}
+					comp_choose(table, gently);
+					reference_page = 1;
+				} else {
+					reference_page = k;
 				}
-				reference_page = k;
 				comp_focus = false;
 				return true;
 			}
 		}
-		if (page_shown()) {
+		if (ref_table_shown()) {
+			ref_press(x, y); // (Stage 1486, §13.35) a table's why, a marker, a row
+		} else if (page_shown()) {
 			page_press(x, y); // (Stage 1295, §13.28) a page's parts
 		} else if (compendium_shown()) {
 			comp_press(x, y); // (Stage 1277, §13.27) its search, its chips, a row
+		} else if (ptable_shown()) {
+			pt_press(x, y); // (Stage 1411) a slot: an open one's page
 		}
 		return NOTEBOOK.has(x, y);
 	}
@@ -741,7 +784,8 @@ auto Ui::Impl::picture_key(const ItemView &s) const -> const std::string & {
 auto Ui::Impl::spell_picture_key(const ItemView &s) -> std::string {
 	picture_keys_spelled.fetch_add(1, std::memory_order_relaxed);
 	// (Stage 679: 4, a picture made where Supplies opens on the screen, not in its own space past the screen's edge)
-	json j = { { "pictures", 4 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "kind", s.kind }, { "glassware", s.glassware }, { "ml", s.nominal_ml }, { "volume", s.volume_ml }, { "w", s.w },
+	// (Stage 779: 5, made of its tile's picture alone, where it is painted)
+	json j = { { "pictures", 5 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "kind", s.kind }, { "glassware", s.glassware }, { "ml", s.nominal_ml }, { "volume", s.volume_ml }, { "w", s.w },
 		{ "h", s.h }, { "label", s.label }, { "wall", s.wall_mm }, { "floor", s.floor_mm }, { "condenser", s.condenser } };
 	json held = json::array();
 	for (const SubstanceView &c : s.contents) {
@@ -757,7 +801,7 @@ auto Ui::Impl::part_picture_key(int k) const -> const std::string & {
 		return kept;
 	}
 	// (Stage 246) a part's box: the same in every bench of one square's size (all the game's: Stage 134)
-	const json j = { { "pictures", 4 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "part", part_entry(k) }, { "side", std::lround(part_side() * 100.0f) } };
+	const json j = { { "pictures", 5 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "part", part_entry(k) }, { "side", std::lround(part_side() * 100.0f) } };
 	return kept = key_text(j.dump());
 }
 
@@ -838,11 +882,11 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 	}
 	if (box) {
 		if (wait) {
-			pictures[key] = capture_box(scene, room_drawn, *box);
+			pictures[key] = capture_box(scene, room_drawn, tile_picture(*box)); // (Stage 779: where it is painted)
 			pictures_new = true;
 		} else {
 			capturing_key = key;
-			capturing = std::async(std::launch::async, [frozen = scene, room = room_drawn, at = *box]() { return capture_box(frozen, room, at); });
+			capturing = std::async(std::launch::async, [frozen = scene, room = room_drawn, at = tile_picture(*box)]() { return capture_box(frozen, room, at); });
 		}
 	}
 	capture_only.clear();

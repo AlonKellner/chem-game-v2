@@ -147,7 +147,8 @@ TEST_CASE("puzzles: their own list on the screen: the button where the list's ti
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
 	float x = 0.0f, y = 0.0f;
-	ui->press("menu:experiments");
+	REQUIRE(ui->press("booknote:clock")); // (Stage 779) the list's button in the clock's menu: the menu pinned open
+	REQUIRE(ui->press("menu:experiments"));
 	CHECK_FALSE(ui->locate("menu:puzzles", x, y)); // no puzzles, no button
 	REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, data_file), why);
 	ui->frame(1.0 / 60.0);
@@ -455,6 +456,7 @@ TEST_CASE("puzzles: 22, one burner and a little water: the water to the salt and
 		must(*l, pour("water", right ? "salt" : "saltpetre"));
 		must(*l, nlohmann::json{ { "do", "wait" }, { "seconds", 900 } });
 		const char *hot = right ? "saltpetre" : "salt";
+		must(*l, nlohmann::json{ { "do", "unheat" }, { "burner", "burner" } }); // (Stage 1471: it starts under the salt cup)
 		must(*l, nlohmann::json{ { "do", "heat" }, { "burner", "burner" }, { "vessel", hot } });
 		must(*l, nlohmann::json{ { "do", "valve" }, { "burner", "burner" }, { "to", 0.2 } });
 		must(*l, nlohmann::json{ { "do", "wait_until" }, { "item", hot }, { "above_c", right ? 60 : 80 }, { "timeout", 2000 } });

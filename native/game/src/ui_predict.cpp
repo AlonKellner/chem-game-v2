@@ -157,7 +157,7 @@ auto Ui::Impl::pred_run() -> void {
 	// the tables the lab was opened on (the build's, or a set the screen keeps: tables_kept), which outlive any lab and any
 	// knob, so a job let finish after its lab is gone reads nothing freed
 	const Tables tables = lab ? lab.held->tables() : builtin_tables();
-	pred_job = std::make_unique<predict::Job>(ask, tables, std::optional<compendium::Memory>(memory), sources_now());
+	pred_job = std::make_unique<predict::Job>(ask, tables, std::optional<compendium::Memory>(memory), sources_now(), &pred_held);
 	spoken = "working it out: " + pred_name(ask.a) + " with " + pred_name(ask.b);
 }
 

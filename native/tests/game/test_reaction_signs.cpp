@@ -134,7 +134,7 @@ TEST_CASE("reaction signs: chalk in hydrochloric acid is one net process, writte
 	for (const lab::ReactionSign &r : flask.reactions) {
 		all += r.watts.value_or(0.0);
 	}
-	CHECK(flask.reactions_w == doctest::Approx(all).epsilon(1e-9));
+	CHECK(flask.reactions_w == doctest::Approx(all + flask.untold_w).epsilon(1e-9)); // (Stage 1531: the signs told, and the untold ones' watts)
 	CHECK(flask.reactions_w_known);
 	CHECK(flask.reactions_w > 0.0);
 	// the beaker of water beside it: nothing of the chalk's

@@ -523,7 +523,7 @@ sees starts with a question to the inbox carrying pictures or mock-ups; each des
 | T-3D-2 | **Realistic 3D, the rest:** the instruments of plastic, coated or bare metal; reflections where a surface is shiny enough. **Open.** | L | T-3D-1 | R-3D-1 |
 | T-WIRE-1 | **Wires:** plastic, colour coded by meaning; a sensor's probe on the vessel's wall, tilted to its slope; paths in 45 degree directions round what stands on the bench, margins, crossings bumped apart in depth; adjusted by hand. Artifact's, after Smooth's new screen. **Open.** | M-L | T-UI-1 | R-WIRE-1 |
 | T-LESSON-1 | **Puzzle lessons, the design:** levels, breakthroughs, kinds of puzzle, the first puzzles (`PUZZLES.md`); the engine's gaps the puzzles found are T-PUZ. Stage 677 (Puzzle, which closes after it lands). **Open.** | S (docs) | — | R-LESSON-1 |
-| T-LESSON-2 | **The first puzzles built and played,** secret vessels and labels with them; the automatic beginner plays them first (T-AGENT-3). No owner yet. **Open.** | L | T-LESSON-1, T-UI-2 | R-LESSON-1, R-LESSON-2 |
+| T-LESSON-2 | **The first puzzles built and played,** secret vessels and labels with them; the automatic beginner plays them first (T-AGENT-3). Puzzle's. **Built** (puzzles from Stage 1174, `data/puzzles/`; Stage 1497 set the status after the stages). | L | T-LESSON-1, T-UI-2 | R-LESSON-1, R-LESSON-2 |
 | T-PLUME-1 | **Plumes:** the gas over an open mouth and where it goes, up if lighter than air, down over the rim if heavier, solved and drawn as the flames are; one description of an open mouth shared with T-SEP-14 and T-SMELL-6. Torch's, after Stage 648. **Open.** | L | — | R-PLUME-1 |
 | T-PLUME-3 | **A surface's evaporation rated** (the inbox, 2026-12-22, from Stage 721): a liquid's, and a solution's dissolved gas's, evaporation at its surface as a mass-transfer rate (its surface, the gas over it, a boundary layer), so a wet vessel's vapours leave by buoyancy at what the surface gives, not held to diffusion: a fizzing generator flask tipped pours its carbon dioxide, an open bottle of ammonia reeks at its true rate. Torch's, after the plumes. **Open.** | M–L | T-PLUME-2 | R-PLUME-1 |
 | T-PLUME-4 | **Britter's constant confirmed** (the inbox, 2026-12-22, at Stage 721's sign-off): 0.84 (+- 0.06) in r = 0.84 (g'Q)^(1/4) t^(3/4) was read from the abstract alone; read the full paper (Atmos. Environ. 13, 1241, 1979) or confirm it from a second source (an axisymmetric gravity current from a steady source: Simpson's *Gravity Currents*, Huppert 1982), and mark `data/sources.json`'s entry read in full. Torch's. **Open.** | S | T-PLUME-2 | R-PLUME-1 |
@@ -532,8 +532,8 @@ sees starts with a question to the inbox carrying pictures or mock-ups; each des
 | T-SOUND-2 | **Slender glass's clink:** a test tube, measuring cylinder, pipette or burette set down or tapped rings in its beam-bending modes (n = 1, a free-free tube's, lowered by its liquid), solved at build time beside the shell's (n, 0) table (Stage 745 solved only those: 7 kHz and up for slender glass); a round flask's base modes (n = 0, 1) the same way. The inbox, request 310 (2026-12-22): the next item. Stage 781: the beam modes (n 1, two of them) built beside the shell's; left, a round flask's base (n 0, 1) and a thermometer's stem. | S | T-SOUND-1 | R-SOUND-1 |
 | T-EVAL-1 | **The engine's evaluation, the protocol:** the list of published experiments, its split, the test set sealed (`docs/EVALUATION.md`). Stage 681. **Done: Stage 681.** | S (docs) | — | R-EVAL-1 |
 | T-EVAL-2 | **The scorer and the development cases.** Stage 690 (`tools/evaluate.py`). **Done: Stage 690.** | M | T-EVAL-1 | R-EVAL-1 |
-| T-EVAL-3 | **The validation cases,** reported in full to the sessions that mend the engine. Year1's. **Open.** | M | T-EVAL-2 | R-EVAL-1 |
-| T-EVAL-4 | **The test set's first score** (`EVALUATION.md` §7). Year1's. **Open.** | S | T-EVAL-3 | R-EVAL-1 |
+| T-EVAL-3 | **The validation cases,** reported in full to the sessions that mend the engine. Critic's (Year1's until 2026-12-25). **Open.** | M | T-EVAL-2 | R-EVAL-1 |
+| T-EVAL-4 | **The test set's first score** (`EVALUATION.md` §7). Critic's (Year1's until 2026-12-25). **Open.** | S | T-EVAL-3 | R-EVAL-1 |
 | T-AGENT-1 | **The game played by text:** the tutorial's words in the element tree (Stage 685), `chem_tool play` and `tools/play.py` (Stage 686). **Done: Stages 685, 686.** | M | — | R-AGENT-1 |
 | T-AGENT-2 | **A model as the beginner:** `tools/beginner.py`, a closed-off run on the user's plan, by hand only (Stage 688). **Done: Stage 688.** | M | T-AGENT-1 | R-AGENT-1 |
 | T-AGENT-3 | **The beginner on puzzles,** once some can be played (the user, 2026-12-21: "let's try puzzles once they are actually ready"); asked of the inbox then. Dev's. **Open.** | S | T-LESSON-2 | R-AGENT-1 |
@@ -610,7 +610,8 @@ a session opens only when one closes; the first spare slot goes to T-HEAD-1.
 
 | Session | Tracks |
 |---|---|
-| Year1 | T-Y1, T-EVAL; "more" with Pack |
+| Year1 | T-Y1; "more" with Pack |
+| Critic | T-EVAL (from 2026-12-25, the user's word through the inbox; Year1 built T-EVAL-1 and 2), and the science review (its ledger of proven findings, each mended as a stage) |
 | Pack | T-FND, T-GEN, T-PACK, T-LIQ, T-LIC-1 (and T-ED-6, T-LAB-5 and T-REN-1, as parts of T-PACK); "more" with Year1 |
 | Sep | T-SEP (closing; T-SEP-14 to Torch) |
 | Torch | T-BURN, T-PLUME (with T-SEP-14) |
