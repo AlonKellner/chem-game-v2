@@ -1,21 +1,25 @@
 {"digest":"2ce53f12d97f9d3adec6d78ccbb5adb1b5118addb616f9784f1860d9fff59b72","do":"step 1: Your guess","i":0,"step":0}
 {"digest":"3d8bd5b2399ab9a4bfb3bbbe3448659c34f9187a09ca77970c25a0af5a463a87","do":"step 2: Rock into acid","i":1,"step":1}
-{"digest":"7175dfb58f7917506a7a399acb94333dafb5b391a493a611f28c27f1e85a44bd","do":"step 3: The green goes","i":2,"step":862}
-{"digest":"d7eb46a8363db0a8c16cb31bd716f588e1f68beb0a9148fd6cab7b3b6181b480","do":"step 4: The first funnel","i":3,"step":862}
-{"digest":"18c00f9838ff1e1fe644989737ded54546ff5a121187a50b6fb4000da6b2df29","do":"step 5: Pour the blue through","i":4,"step":1006}
-{"digest":"d5a1d62ffc0eb2da4eba24e0fd6f02e2f3dfc84b9076d23d0f500982e79190a7","do":"step 6: Rinse","i":5,"step":1110}
-{"digest":"4b8b42b85528952263393ae8d0e88c060350532177b9f98df4c09f7ba1099f91","do":"step 7: Until it has drained","i":6,"step":1747}
-{"digest":"8a50383be7641e57b93b6edd4276c80c8876965eee29e1ec049e2ed2c7d5bc21","do":"step 8: The funnel off","i":7,"step":1747}
-{"digest":"d76b3d8310af00d8da7fc9f0b86bb03b87be15f8393f4c7a808fcd2e43942afd","do":"step 9: Iron dust","i":8,"step":2379}
-{"digest":"fbfd110cf34c4fe8191d2cb14f22320ab4c23c5f043887ea8e8a037d6090dbf0","do":"step 10: The iron left over","i":9,"step":2441}
-{"digest":"5e7f5c164c9e9dbde2c37a315b675b6365257943d1c7c35a7440b21582c933e6","do":"step 11: The grey goes","i":10,"step":2936}
-{"digest":"675f72d87e81911b1fce37eace697f9ece99803211fc2568bceccb15b4677aef","do":"step 12: Burner off","i":11,"step":6419}
-{"digest":"6c243ac8b7aa08c783fb3fa1e6d12e216771e9a216f7122daf129287334527df","do":"step 13: The second funnel","i":12,"step":6419}
-{"digest":"d97fee83ef01a7a5b3b5436e484313dd6e35cbdb1649b9d9e4aa1d92aff9735b","do":"step 14: Pour it through","i":13,"step":6821}
-{"digest":"ff9b460a722faa622ac7d78807f5ff0d3862e2e47cb695f98813974c21364e4e","do":"step 15: The rest of the copper","i":14,"step":6821}
-{"digest":"607a30dbe52207dbaf0cee30fac8b9a7ec1aaa6cc4327703604cdfe0b2b9af2b","do":"step 16: Until it has drained","i":15,"step":6822}
-{"digest":"b2142f553269d2c5f339902774665f63716f5c827b96f007512d9e446b713928","do":"step 17: The dish on the balance","i":16,"step":6822}
-{"digest":"8ec33888de857902490468630215137d8e4640160014ccd283156fc565b27125","do":"step 18: The copper into the dish","i":17,"step":6822}
-{"digest":"94344e34aac69dc1780fb2c5ca3d9682f7d9e71f3edea93d3f9cb5253cac76a7","do":"step 19: Let it cool","i":18,"step":6845}
-{"digest":"94344e34aac69dc1780fb2c5ca3d9682f7d9e71f3edea93d3f9cb5253cac76a7","do":"step 20: Its mass","i":19,"step":6845}
-{"digest":"94344e34aac69dc1780fb2c5ca3d9682f7d9e71f3edea93d3f9cb5253cac76a7","do":"the report","i":20,"step":6845}
+{"digest":"8d76922e4468eb5f7ad7d161d5460a6c7e1588fb775542c984b80eb7d6191308","do":"step 3: The green goes","i":2,"step":862}
+{"digest":"9b37454e0faf8a822f194f7cc1b76d13a03071a65e9b4c10e3aa0c3226347398","do":"step 4: Let it come to rest","i":3,"step":2262}
+{"digest":"814756216636cddacf81e6b9ea627593cd52c943b406f84b1372f5544c2880c4","do":"step 5: The first funnel","i":4,"step":2262}
+{"digest":"6a0d84935d5461b8e49d6bb7a2e583acd5b6c855d9518456c17642b67dd981c7","do":"step 6: Pour the blue through","i":5,"step":2406}
+{"digest":"bb8769035bb6e798839e86edd123c704669f83d03e0af844261a0017f0493f8e","do":"step 7: Rinse","i":6,"step":2470}
+{"digest":"bc357234069a7856a436fbf8b0ef2533d546345279f9407cb5e5d2970e5724a8","do":"step 8: The rinse through","i":7,"step":2509}
+{"digest":"64c95e801227eada9230001331095658f707d04d0525a531c6b405f606d0a64d","do":"step 9: Until it has drained","i":8,"step":3145}
+{"digest":"29ddae08b76a149934c7cc6b300ae1f45d34e64d5fbbdd17d7bf9deb98ecf702","do":"step 10: The funnel off","i":9,"step":3145}
+{"digest":"5290100a8b213611e10f01258abf7ec3512b369baf7eacb2ca9dcfb4a724ad63","do":"step 11: Iron dust","i":10,"step":3365}
+{"digest":"2b16909ab235a0f746845ee37067028b6395da74fde3ab0ba3b9807888962718","do":"step 12: The blue goes","i":11,"step":3887}
+{"digest":"66c02372a199150c9abe9c538cf0a054fe57725ed33d1d0bab8e4e994871470a","do":"step 13: The iron left over","i":12,"step":3949}
+{"digest":"f956e74ef9b8a1c4e66f8a04a8d4fec528f432009ae38abf4af7cc8c6ed57993","do":"step 14: The grey goes","i":13,"step":4443}
+{"digest":"423d878b675d1191f712371ecb32875db27fe579d721e319ba6002fa55de3985","do":"step 15: Burner off","i":14,"step":7916}
+{"digest":"9be1523688bd0bd59fd1c403a3ad6a92761cf94e2814c41e521d67db8b62b082","do":"step 16: Still again","i":15,"step":9336}
+{"digest":"3ed0601c61f8a955e060e15ed74b2901e87aa6eeb658f5bdcd8fe56bad753bcf","do":"step 17: The second funnel","i":16,"step":9336}
+{"digest":"c8d33adcb3b09e6d8d06e6ff8ed4011f5c2082fe3272b48b30f957e999ef95af","do":"step 18: Pour it through","i":17,"step":9737}
+{"digest":"d5c21f03500909d4f378c44d5357670a2bffc0af9ea96b21a483c9b5a9f3ece4","do":"step 19: The rest of the copper","i":18,"step":9737}
+{"digest":"7b4601afcc06575136d892b3746f031494b2884dafff780edc26383e9eeb3a5a","do":"step 20: Until it has drained","i":19,"step":9738}
+{"digest":"efab104da60f58efc54a28a0ee6d48d6e224a648ce06267b760c814885c5d46f","do":"step 21: The dish on the balance","i":20,"step":9738}
+{"digest":"e98ca162494ef937bd0777162b8ce0df8cd866091e0901a8d9b59803c990aef9","do":"step 22: The copper into the dish","i":21,"step":9738}
+{"digest":"5fbe5c88326e6484265d0cd8b468185d55efe3cf2fb000cf4a1efd87613fde78","do":"step 23: Let it cool","i":22,"step":9760}
+{"digest":"5fbe5c88326e6484265d0cd8b468185d55efe3cf2fb000cf4a1efd87613fde78","do":"step 24: Its mass","i":23,"step":9760}
+{"digest":"5fbe5c88326e6484265d0cd8b468185d55efe3cf2fb000cf4a1efd87613fde78","do":"the report","i":24,"step":9760}

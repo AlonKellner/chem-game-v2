@@ -447,17 +447,17 @@
 			}
 		},
 		"copper_ore": {
-			"all_steps": 6562,
-			"most_steps": 177,
-			"samples": 100,
-			"worst": 44.6,
+			"all_steps": 6920,
+			"most_steps": 176,
+			"samples": 104,
+			"worst": 79.4,
 			"work_all": 85825996052,
 			"work_most": 1839387237,
 			"x100": {
-				"all_steps": 1731,
-				"most_steps": 177,
-				"samples": 100,
-				"worst": 46.5,
+				"all_steps": 1903,
+				"most_steps": 176,
+				"samples": 104,
+				"worst": 83.8,
 				"work_all": 19006131998,
 				"work_most": 1731932186
 			}

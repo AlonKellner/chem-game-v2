@@ -35,8 +35,8 @@ malachite in the rock, 0.7 points (the same 2 %).
 
 ## 4. What came
 
-Played strict: 0.4775 g of copper won of 0.4794 g; 19.10 % of the rock against 19.17; malachite 33.23 % against 33.36. All
-three ways of playing complete; about 84 lab minutes, most of them the flask cooling (the clock is sped up); 207 s at the screen at a person's pace, with 288 s of reading.
+Played strict: 0.4776 g of copper won of 0.4794 g; 19.10 % of the rock against 19.17; malachite 33.24 % against 33.36. All
+three ways of playing complete; about 84 lab minutes, most of them the flask cooling (the clock is sped up); 308 s at the screen at a person's pace, with 350 s of reading: 11 minutes.
 
 ## 5. After it
 
@@ -46,5 +46,19 @@ T-METAL stage 2: an impure copper bar refined by electricity.
 
 As first written the burner went off and the hot flask was poured at once. The steps after it were the lesson's slowest:
 the least 5.5x at 100x's cap, held by a boiling-hot flask's hydrogen ions. It is also bad practice: hot acid fumes and
-burns. So "Burner off" now waits until the flask is under 30 C (the clock may be sped up), and the lesson's least is
-19.6x, at the first filtering.
+burns. So "Burner off" now waits until the flask is under 30 C (the clock may be sped up), and the lesson's least rose
+to 19.6x; with glass lifted at 1x (below) it is 83.8x.
+
+## Glass is handled still, and at 1x
+
+The first smoothness walk found three jumps of the lesson's own, each where a gesture met a clock standing at the
+tutorial's wait: the whirlpool of a stirred vessel gone in the frame its pour was ordered (by eye 23.6 and 36.9), and the
+blue flask dark in the frame the iron was tipped in (37.8). Small copies of the lesson told the causes apart. So:
+
+- before each of the two filterings the stirrer is stopped and the liquid comes to rest (`turning` false);
+- the flask is stirred first and the iron goes in after (37 to under 5 in the copy), at 1x;
+- a pour is done when the vessel holds a film alone, not with its last 2 mL on the way;
+- the clock is sped up only to wait, as a check of the step's own (`speed_at_least` 10), and slowed before glass is lifted.
+
+All four are a careful chemist's habits. The faults themselves are the screen's, met wherever a player does the same:
+told to Screen (the pour from a stirred vessel) and left to Stage 1522, the timed tip (the powder).
