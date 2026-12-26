@@ -1459,6 +1459,9 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME verify_main_rule COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/verify_main.py --self-test)
     # (Stage 119) which branches' pre-lands a land makes again on the new main, and which records it forgets
     add_test(NAME land_refresh COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py self-test)
+    # (Stage 1516) no merge on the branch since main lost a line its drivers' merge dropped with no conflict (1475's merge
+    # with main lost an endforeach() of this file); a shallow checkout (a train's shard) deepened first, never skipped
+    add_test(NAME merges_keep_lines COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py merges-lost ${CHEM_REPO_ROOT})
     # (Stage 192) tools/ci.py's pure parts: a check's name, a land's gated run, the shadow log's agreement
     # (Stage 1472) no generated command near the 8191 characters Windows's cmd.exe takes, its self-test first
     if(CMAKE_GENERATOR MATCHES "Ninja")
