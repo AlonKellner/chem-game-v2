@@ -105,9 +105,11 @@ TEST_CASE("calculator screen: the notebook's tabs, the reference's pages from th
 	eased();
 	CHECK(p.drawn("substances not yet met stay hidden"));
 	p.click("notebook:ref:reactions");
+	eased(); // (Stage 1486: a page change fades in, SM1)
 	CHECK(p.drawn("CuO(s) + H2SO4(aq) -> CuSO4(aq) + H2O(l)"));
 	CHECK(p.drawn("first order, Ea 147.6 kJ/mol"));
 	p.click("notebook:ref:solubility"); // (Stage 1486: Stage 58's copper sulfate page is the solubility table, one row of it: its pages test_reference_pages.cpp)
+	eased();
 	CHECK(p.drawn("g/100 g"));
 	p.click("notebook:tab:calculator");
 	p.click("notebook:calc:mass");
