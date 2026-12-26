@@ -1,16 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1531; a sign tells one true reaction)
-
-- `docs/TDD_1531_TRUTHFUL_SIGNS.md`, GAME_SPEC §13.24, §18 RS3. Fix-forward of Stage 1165's signs (Playtest's reports,
-  Chem's judgement, ledger Y-1): over puzzle 22's salt cup the sign read `NaCl(s) + HHCO3(aq) -> NaHCO3(aq) + HCl(aq)`,
-  over puzzles 4 and 34 two or three reactions were one sum with the moment's ratios as coefficients (`73 CO2(g) + ...`),
-  in plain salt water `9 CO2(g) + H2O(l) + NaCl(aq) -> NaHCO3(aq) + 8 CO2(aq) + HCl(aq)`. Now: reactions are joined only
-  where a species is made by one and used up by another and builds up by no more than half of what passes (else two
-  signs); a solid going to its ions is its own sign, in ions; an acid's hydrogens counted once (H2CO3); no coefficient over
-  12; a sign under a fiftieth of its vessel's largest, or a micromole a lab minute, is not told (`ItemView::untold`, RS1
-  adds it back). RS3. Test: `test_sign_truth.cpp`. No record moves.
-
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land
@@ -254,6 +243,17 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1539.5 (2026-12-26, Stage 1531; a sign tells one true reaction)
+
+- `docs/TDD_1531_TRUTHFUL_SIGNS.md`, GAME_SPEC §13.24, §18 RS3. Fix-forward of Stage 1165's signs (Playtest's reports,
+  Chem's judgement, ledger Y-1): over puzzle 22's salt cup the sign read `NaCl(s) + HHCO3(aq) -> NaHCO3(aq) + HCl(aq)`,
+  over puzzles 4 and 34 two or three reactions were one sum with the moment's ratios as coefficients (`73 CO2(g) + ...`),
+  in plain salt water `9 CO2(g) + H2O(l) + NaCl(aq) -> NaHCO3(aq) + 8 CO2(aq) + HCl(aq)`. Now: reactions are joined only
+  where a species is made by one and used up by another and builds up by no more than half of what passes (else two
+  signs); a solid going to its ions is its own sign, in ions; an acid's hydrogens counted once (H2CO3); no coefficient over
+  12; a sign under a fiftieth of its vessel's largest, or a micromole a lab minute, is not told (`ItemView::untold`, RS1
+  adds it back). RS3. Test: `test_sign_truth.cpp`. No record moves.
 
 ## 0.1539.3 (2026-12-26, Stage 1528; puzzle 41 gains a fifth clear cup)
 
