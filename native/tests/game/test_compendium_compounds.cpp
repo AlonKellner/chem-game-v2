@@ -1191,7 +1191,11 @@ TEST_CASE("compounds: at a person's pace, an empty list's hint and message ease 
 		}
 		return most;
 	};
-	// "copper" to "copperz": nothing now matches but the list stays empty: the hint goes out, the message stays
+	// "copper " to "copper z" (the search forgives a slip, so a second word: one nothing is near): nothing now matches but the list stays empty:
+	// the hint goes out, the message stays
+	hand.ui->key(lab::Ui::KeyText, ' ');
+	hand.pause(0.5);
+	REQUIRE(hand.alpha_of(hint) == 255);
 	auto [out_h, out_m] = trace([&] { hand.ui->key(lab::Ui::KeyText, 'z'); }, 30);
 	CHECK_MESSAGE(worst(out_h) <= step, "the hint going out moved " << worst(out_h) << " in a frame");
 	CHECK_MESSAGE(worst(out_m) <= step, "the message moved " << worst(out_m) << " in a frame");
