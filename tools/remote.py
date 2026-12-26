@@ -1214,8 +1214,22 @@ def case_names(binary, lsf=""):
     for f in sorted(os.listdir(d)):
         if f.endswith(".cpp") and not (lsf and not filter_matches(lsf_pattern(lsf), f)):
             text = open(os.path.join(d, f), encoding="utf-8").read()
-            out += [None if re.search(r'\\[^"\\]', n) else re.sub(r"\\(.)", r"\1", n[1:-1]) for n in CASE.findall(text)]
+            out += [case_text(n[1:-1]) for n in CASE.findall(text)]
     return out
+
+
+# (Stage 1481) a C++ string's escapes doctest's name holds as their characters: \" \\ \uXXXX \UXXXXXXXX \xHH \n \t
+C_ESCAPE = re.compile(r'\\(?:u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8})|x([0-9A-Fa-f]{2})|(["\\\'?])|([nt]))')
+
+
+def case_text(lit):
+    """A TEST_CASE's name as doctest holds it, from its C++ literal LIT (its quotes off); None for an escape not read
+    (main's "a 40 by 30 \"\\u00d7\"" had turned the check off for every case of lab_tests)."""
+    def one(m):
+        u = m.group(1) or m.group(2) or m.group(3)
+        return chr(int(u, 16)) if u else m.group(4) or {"n": "\n", "t": "\t"}[m.group(5)]
+    text = C_ESCAPE.sub(one, lit)
+    return None if "\\" in C_ESCAPE.sub("", lit) else text
 
 
 def entry_hint(binary, pattern, files, names):
@@ -1840,6 +1854,10 @@ def self_test_1481():
     counts = {"-tc=table set*": 3, "-tc=table_set*": 0, "-sf=*test_table_set.cpp": 3, "-sf=*test_nope.cpp": 0}
     assert filter_parts_unmatched({"ltc": "table set*,table_set*"}, lambda a: counts[a[0]]) == ["LTC='table_set*'"]
     assert filter_parts_unmatched({"lsf": "test_table_set.cpp,test_nope.cpp"}, lambda a: counts[a[-1]]) == ["LSF=test_nope.cpp"]
+    # a case's name read through its literal's escapes; one not read is None (and only that one)
+    assert case_text(r'a 40 by 30 \"\u00d7\" read') == 'a 40 by 30 "\u00d7" read'
+    assert case_text(r'tab\there \\ \x41') == "tab\there \\ A" and case_text(r'odd \q') is None
+    assert None not in case_names("lab_tests"), "every lab_tests case's name read"
     # here, from the sources: Mishap's LTC='table_set*' (its cases are "table set: ...") is told what to type
     if os.path.isfile(os.path.join(ROOT, TEST_DIRS["lab_tests"], "test_table_set.cpp")):
         bad = filter_unknown({"ltc": "table_set*"})

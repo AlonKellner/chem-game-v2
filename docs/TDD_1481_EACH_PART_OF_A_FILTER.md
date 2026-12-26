@@ -47,3 +47,14 @@ were refused by 1453. Mishap's two are refused with the RE to type. Good filters
 
 ctest's regex is read as Python's (ctest's own, KWSys's, is a subset): a part Python cannot read is taken to match. A
 test case named by a C++ string with an escape other than `\"` or `\\` is not judged here; the runner's count judges it.
+
+## Mended after its sign-off: a case name with an escape
+
+Merging main before the land (2026-12-26, after 1449, 1450 and 1452) brought a lab_tests case named with a C++ escape:
+`"... a 40 by 30 \"\u00d7\" read as \"close\" ..."` (test_reaction_log.cpp). `case_names` gave None for any name with
+an escape it did not read, and one None turned the before-a-runner check off for every case of lab_tests. The self-test
+failed on the merged tree (its Mishap case was no longer judged).
+
+`case_text` now reads a name through `\"`, `\\`, `\uXXXX`, `\UXXXXXXXX`, `\xHH`, `\n` and `\t`. A name with any other
+escape is still None. The self-test holds that every case name of lab_tests is read.
+
