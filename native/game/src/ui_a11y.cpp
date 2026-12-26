@@ -86,6 +86,9 @@ a11y::Role role_of(std::string_view name) {
 		if (name == "reference:cite") {
 			return Role::Region;
 		}
+		if (name.find(":swatch:") != std::string_view::npos) {
+			return Role::Region; // (Stage 1546) a dye's colour at a strength: looked at, not pressed
+		}
 		const size_t colon = name.find(':', 10);
 		const std::string_view tail = colon == std::string_view::npos ? std::string_view() : name.substr(colon + 1);
 		if (!tail.empty() && std::all_of(tail.begin(), tail.end(), [](char c) { return c >= '0' && c <= '9'; })) {

@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:metals"],
 	"note": "Puzzle 72 (Stage 1320; PUZZLE_WALKTHROUGHS.md, iteration 3): ammonia keeps the copper. 50 g of water with 3 mmol each of copper and iron(III) nitrate; 50 mmol of caustic soda in 50 g of water; 100 mmol of ammonia in 50 g; a funnel with paper over a flask: caustic soda brings both down; ammonia brings the rust down and holds the copper in the water, deep blue (R12 a7: rust 0.321 g, no blue solid). The hood and gear of the walkthrough are not in the lab yet.",
 	"grid": [
 		56,
