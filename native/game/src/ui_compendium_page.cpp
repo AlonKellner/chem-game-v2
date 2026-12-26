@@ -162,7 +162,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 				y += 40.0f;
 			}
 		}
-		heading("COMPOUNDS YOU HAVE MET WITH " + [&] {
+		heading("COMPOUNDS AND IONS YOU HAVE MET WITH " + [&] { // (review: the section holds ions too)
 			std::string up = k.el.element->name;
 			std::transform(up.begin(), up.end(), up.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
 			return up;
@@ -200,8 +200,9 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		const float pw = static_cast<float>(typeset::width(phase, 12.0f)) + 14.0f;
 		add(PagePart::Chip, "", Rect{ x, y, pw, 24.0f }, phase, 0, DIM, 12.0f);
 		x += pw + 6.0f;
-		{ // (Stage 1581) its state at 25 C, the compounds view's facet
-			const std::string at = std::string("at 25 \xC2\xB0" "C: ") + PHASE[k.sub.state == 's' ? 0 : k.sub.state == 'l' ? 1 : k.sub.state == 'g' ? 2 : 3];
+		if (k.sub.state != 'n') { // (Stage 1581) its state at 25 C, the compounds view's facet; (review) only where the table can tell it
+			const std::string at = k.sub.state == 'a' ? std::string("in the lab only in solution")
+														: std::string("at 25 \xC2\xB0" "C: ") + PHASE[k.sub.state == 's' ? 0 : k.sub.state == 'l' ? 1 : 2];
 			const float sw = static_cast<float>(typeset::width(at, 12.0f)) + 14.0f;
 			add(PagePart::Chip, "", Rect{ x, y, sw, 24.0f }, at, 0, DIM, 12.0f);
 			x += sw + 6.0f;
@@ -673,17 +674,27 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 			return true;
 		}
 		if (p.kind == PagePart::Chip && starts(p.name, "page:slot:")) { // (Stage 1581) an element's page to its slot: the table
+			const bool gently = comp_views_shown(); // (review: from a page over the list, the table at once, as the strip's "elements" does)
 			page_trail.clear();
 			page_back_to();
-			comp_choose(true, true);
+			comp_choose(true, gently);
 			return true;
 		}
 		if (p.kind == PagePart::Chip) { // (§13.28) a label's chip: the list, filtered by it
+			// (review) the list holds no elements, and ions only with their chip: an element's label goes to the periodic table, an ion's turns the ions on
+			const compendium::Kind kind = compendium::kind_of(table_of(view.table), k.sub.species);
+			const bool gently = comp_views_shown();
+			page_trail.clear();
+			page_back_to();
+			if (kind == compendium::Kind::Element) {
+				comp_choose(true, gently);
+				return true;
+			}
 			comp_label = p.text;
 			comp_filter = 0;
 			comp_query.clear();
-			page_trail.clear();
-			page_back_to();
+			comp_ions = comp_ions || kind == compendium::Kind::Ion;
+			comp_choose(false, gently);
 			comp_changed();
 			return true;
 		}
@@ -771,8 +782,8 @@ auto Ui::Impl::paint_page() -> void {
 	const PageKept &k = page_now();
 	const double now = a11y_clock;
 	button(page_back(), "\xE2\x80\xB9 back", false, 14);
-	const std::string where = text_of("%.0f", static_cast<double>(memory.met.size()));
-	text_in(page_back().x + page_back().w + 14.0f, page_back().y + 19.0f, "Compendium" + std::string(k.element ? ": elements" : ": substances you have met (" + where + ")"), DIM, 13.0f, typeset::Face::Regular);
+	const std::string where = text_of("%.0f", static_cast<double>(comp().met)); // (review) the list's own count, of substances, in its words
+	text_in(page_back().x + page_back().w + 14.0f, page_back().y + 19.0f, "Compendium" + std::string(k.element ? ": elements" : ": compounds you have met (" + where + ")"), DIM, 13.0f, typeset::Face::Regular);
 	const chem::SpeciesTable &table = table_of(view.table);
 	const auto number = [&](const char *f) -> std::optional<double> {
 		const auto it = page_fields.find(f);

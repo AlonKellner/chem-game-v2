@@ -216,6 +216,9 @@ bool substance_page(const chem::SpeciesTable &table, std::span<const chem::React
 		out.first = rows[0].first;
 		out.scientific = rows[0].scientific;
 		out.labels = rows[0].labels;
+		if (const compendium::Substance *sub = compendium::substance_of(table, species)) {
+			out.labels = compendium::substance_labels(table, *sub); // (Stage 1581, review) of any of its species
+		}
 	} else {
 		out.first = std::string(species);
 		std::replace(out.first.begin(), out.first.end(), '_', ' ');

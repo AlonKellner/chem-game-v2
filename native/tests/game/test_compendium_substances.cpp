@@ -173,14 +173,14 @@ TEST_CASE("compendium substances: the state at 25 C is the non-dissolved species
 	CHECK(state("water") == 'l');
 	CHECK(page(table, "water")->state_species == "water");
 	CHECK(state("mercury") == 'l');
-	CHECK(state("carbon_dioxide") == 'g');
+	CHECK(state("carbon_dioxide") == 'n'); // (Stage 1581, review: a lone vapour row, and no boiling point in the table: no state is told)
 	CHECK(state("sodium_chloride") == 's');
 	CHECK(state("iron") == 's');
 	CHECK(state("oxygen") == 'g');
 	CHECK(state("ethanol") == 'l');
 	CHECK(state("copper_sulfate") == 's');
-	CHECK(state("bromine_vapour") == 'g'); // (the table has no liquid bromine, only its vapour and its solution: a gap in the data, not the rule's)
-	CHECK(state("hydrogen_chloride") == 'g'); // (its aqueous state is no state at 25 C: a gas)
+	CHECK(state("bromine_vapour") == 'n'); // (the table has no liquid bromine, only its vapour and its solution: its vapour is no standard state, hf 30.9 kJ/mol; none told)
+	CHECK(state("hydrogen_chloride") == 'n'); // (its aqueous state is no state at 25 C; a lone vapour row tells nothing)
 	CHECK(state("sulfuric_acid_aq") == 'a'); // (the table keeps it dissolved only)
 	CHECK(page(table, "sulfuric_acid_aq")->state_species == "sulfuric_acid_aq");
 	for (const char *id : { "water", "mercury", "bromine_vapour", "carbon_dioxide", "sodium_chloride", "iron", "ethanol", "sulfuric_acid_aq", "iodine", "sulfur", "graphite" }) {

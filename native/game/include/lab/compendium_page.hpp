@@ -74,8 +74,8 @@ std::string check_PG1(std::span<const Fact> facts, const Works &works);
 // ---- a substance's page
 struct SubstancePage {
 	std::string species, first, scientific, formula; // its names as the list has them (data/names.json), its formula
-	char phase = 's'; // s, l, g; a dissolved
-	char state = 's'; // (Stage 1581) its substance's state at 25 C (lab/compendium.hpp): s, l, g; a dissolved
+	char phase = 's'; // s, l, g; a only in solution; n none told
+	char state = 's'; // (Stage 1581) its substance's state at 25 C (lab/compendium.hpp): s, l, g; a only in solution; n none told
 	std::vector<std::string> labels; // its category labels (lab/compendium.hpp, LB1)
 	std::vector<std::string> elements; // the symbols of its formula, in order
 	std::vector<Fact> facts; // only the sourced

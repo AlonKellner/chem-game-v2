@@ -1338,6 +1338,9 @@ struct Ui::Impl {
 	bool comp_ions = false;
 	CompKept comp_prev; // the list as it stood when its rows last changed, painted fading out while the new one fades in
 	std::map<std::string, float> comp_prev_y; // each entry of the list that was (a row's species, a letter's "#L"): its top on the screen then
+	std::map<std::string, float> comp_prev_a; // (SM1, review) and the alpha it was shown at then (a half-faded row eases on from there)
+	float comp_empty_a = 0.0f; // the alpha the "no match" line was shown at when the rows last changed (it keeps it where the list stays empty)
+	bool comp_empty_met0 = false; // (and whether it read "nothing met yet")
 	double comp_swap_since = -1.0e9;
 	float comp_swap_t() const; // the new list's share shown now (1 when no change is easing)
 	static Rect comp_ptable_rect(); // the "periodic table" button, atop the list, right of its title

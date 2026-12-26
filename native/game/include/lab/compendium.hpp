@@ -54,7 +54,7 @@ struct Row {
 	std::string first; // its everyday name where one is in use, else its scientific one (data/names.json), else its id's words
 	std::string scientific; // its scientific name under an everyday one; "" where `first` is it
 	std::string formula; // as data/species.json writes it ("CuSO4.5H2O", "SO4-2")
-	char phase = 's'; // s, l, g; a dissolved
+	char phase = 's'; // s, l, g; a dissolved; (a compounds' row) n: no state at 25 C is told
 	char letter = '#'; // the group it is listed under: its first name's first letter, upper case
 	std::vector<std::string> labels;
 };
@@ -89,12 +89,17 @@ struct Substance {
 	std::string element; // an element's simple substance: its element's symbol ("O" for O2 and ozone); else ""
 	std::vector<std::string> species; // its keepable species, by phase (solid, liquid, gas, dissolved) then id
 	// its state at 25 C: of its species that are not dissolved the one of lowest standard Gibbs energy per formula unit
-	// (the declared phase's where none has thermo), s, l or g; `a` where all it has is dissolved (then `state_species` its first)
+	// (the declared phase's where none has thermo), s, l or g; `a` where all it has is dissolved (then `state_species` its first);
+	// (Stage 1581, review) `n` where the table cannot tell the stable phase at 25 C and 1 bar: a lone vapour row (bromine's), or
+	// an element whose lowest row is not its standard state (hf 0); then `state_species` is the lowest dry row, and none is told
 	char state = 's';
 	std::string state_species;
 };
 // every keepable species in exactly one substance, in the order of their keys; a function of the table alone
 const std::vector<Substance> &substances(const chem::SpeciesTable &table);
+// (Stage 1581, review) the labels of any of a substance's species, in the rules' order (COMPENDIUM_VIEWS.md §2: ammonia gas is a base
+// for its solution's sake); a page and a compounds' row hold these
+std::vector<std::string> substance_labels(const chem::SpeciesTable &table, const Substance &s);
 // the substance SPECIES is a state of; null where it has none (not keepable)
 const Substance *substance_of(const chem::SpeciesTable &table, std::string_view species);
 // an element's simple substances (O2 and O3 of oxygen; mercury and its vapour one): the substances of kind Element whose
@@ -104,7 +109,7 @@ std::vector<const Substance *> simple_substances(const chem::SpeciesTable &table
 // ---- (Stage 1581, docs/roadmap/COMPENDIUM_VIEWS.md stage B, GAME_SPEC §13.27) the compounds' list: one row per substance
 // the player has met (water, ice and steam one), an element's simple substances never (iron is on the table only), ions only
 // where asked; the facet is the substance's state at 25 C
-inline constexpr const char *STATE_FILTERS[] = { "all", "solids", "liquids", "gases", "dissolved" };
+inline constexpr const char *STATE_FILTERS[] = { "all", "solids", "liquids", "gases", "only in solution" };
 inline constexpr int STATE_FILTER_COUNT = 5;
 // the rows of MET (a substance once, by the species of it that matches: its state's if met, else its first met) matching
 // QUERY (as `rows`), STATE (an index of STATE_FILTERS, by the substance's state at 25 C: the row's `phase`) and LABEL ("" any);

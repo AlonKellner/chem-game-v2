@@ -177,13 +177,46 @@ auto Ui::Impl::comp_ptable_rect() -> Rect {
 }
 
 auto Ui::Impl::comp_changed() -> void {
-	// (SM1: the list that was fades out and moves as the new one fades in; a change under way starts from what is shown)
-	std::map<std::string, float> shown;
-	for (const CompEntry &e : comp().entries) {
-		shown[comp_key(comp(), e)] = comp_entry_rect(e).y; // (where each is shown now, easing or not)
+	// (SM1: the list that was fades out and moves as the new one fades in; a change under way starts from what is shown, its
+	// positions and its alphas: a row half faded in goes on from there, one half faded out goes on out, and a line that is shown stays)
+	const CompKept &now = comp();
+	const float t = comp_swap_t();
+	const auto alpha_of = [&](const std::string &key) { // what a row of the list as it is shows now (before the edge's fade)
+		const auto was = comp_prev_a.find(key);
+		const float a0 = was == comp_prev_a.end() ? 0.0f : was->second;
+		return t >= 1.0f ? 1.0f : a0 + (1.0f - a0) * t;
+	};
+	CompKept kept = now;
+	std::map<std::string, float> y, a;
+	std::set<std::string> here;
+	for (const CompEntry &e : now.entries) {
+		const std::string key = comp_key(now, e);
+		here.insert(key);
+		y[key] = comp_entry_rect(e).y; // (where each is shown now, easing or not)
+		a[key] = alpha_of(key);
 	}
-	comp_prev = comp();
-	comp_prev_y = std::move(shown);
+	if (t < 1.0f) { // (the ones still leaving from the change before stay leaving, from their alpha)
+		for (const CompEntry &e : comp_prev.entries) {
+			const std::string key = comp_key(comp_prev, e);
+			const auto at = comp_prev_a.find(key);
+			if (here.count(key) != 0 || at == comp_prev_a.end() || at->second * (1.0f - t) < 0.002f) {
+				continue;
+			}
+			CompEntry ghost = e;
+			if (!e.head) {
+				kept.rows.push_back(comp_prev.rows[e.row]);
+				ghost.row = kept.rows.size() - 1;
+			}
+			kept.entries.push_back(ghost);
+			y[key] = comp_prev_y.at(key);
+			a[key] = at->second * (1.0f - t);
+		}
+	}
+	comp_empty_a = now.rows.empty() ? (t >= 1.0f ? 1.0f : comp_empty_a + (1.0f - comp_empty_a) * t) : (t < 1.0f ? comp_empty_a * (1.0f - t) : 0.0f);
+	comp_empty_met0 = now.met == 0;
+	comp_prev = std::move(kept);
+	comp_prev_y = std::move(y);
+	comp_prev_a = std::move(a);
 	comp_swap_since = a11y_clock;
 	++memory_stamp;
 	comp_from = comp_to = 0.0f; // (other rows: the list from its top)
@@ -330,7 +363,7 @@ auto Ui::Impl::paint_comp_entry(const CompKept &k, const CompEntry &e, const Rec
 			circle(mx + 3.0f, my + 2.0f, 2.5f, faded(DIM, a));
 			circle(mx + 9.0f, my - 1.0f, 2.5f, faded(DIM, a));
 			circle(mx + 5.0f, my - 5.0f, 2.0f, faded(DIM, a));
-		} else {
+		} else if (row.phase == 'a') { // ('n': no state is told, no mark)
 			outline(Rect{ mx, my - 6.0f, 12.0f, 12.0f }, faded(DIM, a), 1);
 			rect_fill(Rect{ mx + 1.0f, my, 10.0f, 5.0f }, faded(LIQUID, a));
 		}
@@ -399,17 +432,23 @@ auto Ui::Impl::paint_compendium() -> void {
 			const std::string key = comp_key(comp_prev, e);
 			if (now.count(key) == 0) {
 				const Rect r{ COMP_LIST.x, comp_prev_y.at(key), COMP_LIST.w, e.h - (e.head ? 0.0f : 4.0f) };
-				paint_comp_entry(comp_prev, e, r, comp_shown(r) * (1.0f - t), false);
+				paint_comp_entry(comp_prev, e, r, comp_shown(r) * comp_prev_a.at(key) * (1.0f - t), false);
 			}
 		}
 	}
 	for (const CompEntry &e : k.entries) {
 		const Rect r = comp_entry_rect(e);
-		const bool stays = t >= 1.0f || comp_prev_y.count(comp_key(k, e)) != 0;
-		paint_comp_entry(k, e, r, comp_shown(r) * (stays ? 1.0f : t), stays && t >= 1.0f);
+		const std::string key = comp_key(k, e);
+		const auto was = comp_prev_a.find(key);
+		const float a0 = t >= 1.0f || was == comp_prev_a.end() ? (t >= 1.0f ? 1.0f : 0.0f) : was->second;
+		paint_comp_entry(k, e, r, comp_shown(r) * (a0 + (1.0f - a0) * t), t >= 1.0f);
 	}
-	if (k.rows.empty()) {
-		text(NOTEBOOK.x + 20, COMP_LIST.y + 24, k.met == 0 ? "nothing met yet: handle a vessel on the bench, or read a name's card" : "no substance you have met matches", faded(DIM, t), 14);
+	const auto line_of = [&](bool nothing_met) { return nothing_met ? "nothing met yet: handle a vessel on the bench, or read a name's card" : "no substance you have met matches"; };
+	if (k.rows.empty()) { // (SM1, review) the line stays at the alpha it was shown at where the list stays empty
+		const float a = t >= 1.0f ? 1.0f : comp_empty_a + (1.0f - comp_empty_a) * t;
+		text(NOTEBOOK.x + 20, COMP_LIST.y + 24, line_of(k.met == 0), faded(DIM, a), 14);
+	} else if (t < 1.0f && comp_empty_a > 0.0f) { // (and one that was shown fades out)
+		text(NOTEBOOK.x + 20, COMP_LIST.y + 24, line_of(comp_empty_met0), faded(DIM, comp_empty_a * (1.0f - t)), 14);
 	}
 	// the foot: what is below, and that what is not met stays hidden
 	int below = 0;

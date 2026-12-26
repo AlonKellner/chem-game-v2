@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cmath>
 #include <mutex>
 #include <unordered_map>
 
@@ -313,7 +314,24 @@ std::string lower(std::string s) {
 }
 
 int phase_rank(char p) {
-	return p == 's' ? 0 : p == 'l' ? 1 : p == 'g' ? 2 : 3;
+	return p == 's' ? 0 : p == 'l' ? 1 : p == 'g' ? 2 : p == 'a' ? 3 : 4;
+}
+
+// (Stage 1581) a row's keywords: its names' words, its formula, its labels
+std::vector<std::string> row_keys(const Row &r) {
+	std::vector<std::string> keys = search::words(r.first);
+	for (const std::string *more : { &r.scientific, &r.formula }) {
+		for (std::string &w : search::words(*more)) {
+			keys.push_back(std::move(w));
+		}
+	}
+	keys.push_back(lower(chem::written(r.formula)));
+	for (const std::string &l : r.labels) {
+		for (std::string &w : search::words(l)) {
+			keys.push_back(std::move(w));
+		}
+	}
+	return keys;
 }
 
 } // namespace
@@ -394,18 +412,7 @@ std::vector<Row> rows(const chem::SpeciesTable &table, const std::set<std::strin
 		if (!passes || (!label.empty() && std::find(r.labels.begin(), r.labels.end(), label) == r.labels.end())) {
 			continue;
 		}
-		std::vector<std::string> keys = search::words(r.first);
-		for (const std::string *more : { &r.scientific, &r.formula }) {
-			for (std::string &w : search::words(*more)) {
-				keys.push_back(std::move(w));
-			}
-		}
-		keys.push_back(lower(chem::written(r.formula)));
-		for (const std::string &l : r.labels) {
-			for (std::string &w : search::words(l)) {
-				keys.push_back(std::move(w));
-			}
-		}
+		const std::vector<std::string> keys = row_keys(r);
 		if (search::matches(query, keys)) {
 			out.push_back(std::move(r));
 		}
@@ -424,22 +431,46 @@ std::vector<Row> rows(const chem::SpeciesTable &table, const std::set<std::strin
 }
 
 std::vector<Row> compound_rows(const chem::SpeciesTable &table, const std::set<std::string> &met, std::string_view query, int state, std::string_view label, bool ions) {
-	std::map<const Substance *, Row> chosen; // by its page, the row of the species that stands for it
-	for (Row &r : rows(table, met, query, 0, label)) {
+	std::map<const Substance *, std::vector<Row>> members; // by its page, the rows of its species met
+	for (Row &r : rows(table, met)) {
 		const Substance *s = substance_of(table, r.species);
 		if (s == nullptr || s->kind == Kind::Element || s->kind == Kind::None || (s->kind == Kind::Ion && !ions)) {
 			continue;
 		}
-		const auto had = chosen.find(s);
-		const auto rank = [&](const std::string &species) { return species == s->state_species ? -1 : static_cast<int>(std::find(s->species.begin(), s->species.end(), species) - s->species.begin()); };
-		if (had != chosen.end() && rank(had->second.species) <= rank(r.species)) {
-			continue;
-		}
-		r.phase = s->state; // (the state at 25 C, not this species' own)
-		chosen[s] = std::move(r);
+		members[s].push_back(std::move(r));
 	}
 	std::vector<Row> out;
-	for (auto &[s, r] : chosen) {
+	for (auto &[s, met_rows] : members) {
+		// (Stage 1581, review) the row is named by the species of the substance's state at 25 C, so its name, its mark and what is said of it
+		// agree (steam met alone gives "water", liquid); where the state is not told (in solution only, or a gap) by the first of its species met
+		Row r = met_rows.front();
+		const bool told = s->state == 's' || s->state == 'l' || s->state == 'g';
+		if (told) {
+			if (const std::vector<Row> own = rows(table, { s->state_species }); !own.empty()) {
+				r = own.front();
+			}
+		} else {
+			for (const Row &m : met_rows) {
+				const auto rank = [&](const std::string &species) { return std::find(s->species.begin(), s->species.end(), species) - s->species.begin(); };
+				r = rank(m.species) < rank(r.species) ? m : r;
+			}
+		}
+		r.phase = s->state; // (the state at 25 C, not this species' own)
+		// (review) a substance has the labels of any of its species (COMPENDIUM_VIEWS.md §2): ammonia gas is a base for ammonia's solution
+		r.labels = substance_labels(table, *s);
+		if (!label.empty() && std::find(r.labels.begin(), r.labels.end(), label) == r.labels.end()) {
+			continue;
+		}
+		// (review) a search finds the row by any name of a species met, not only the name it stands under (ice, steam)
+		std::vector<std::string> keys = row_keys(r);
+		for (const Row &m : met_rows) {
+			for (std::string &w : row_keys(m)) {
+				keys.push_back(std::move(w));
+			}
+		}
+		if (!search::matches(query, keys)) {
+			continue;
+		}
 		if (state <= 0 || (state == 1 && r.phase == 's') || (state == 2 && r.phase == 'l') || (state == 3 && r.phase == 'g') || (state == 4 && r.phase == 'a')) {
 			out.push_back(std::move(r));
 		}
@@ -491,9 +522,9 @@ std::vector<std::string> simple_met(const chem::SpeciesTable &table, const std::
 }
 
 std::string said(const Row &row) {
-	static const std::map<char, std::string> PHASES{ { 's', "solid" }, { 'l', "liquid" }, { 'g', "gas" }, { 'a', "dissolved" } };
+	static const std::map<char, std::string> PHASES{ { 's', "solid" }, { 'l', "liquid" }, { 'g', "gas" }, { 'a', "dissolved" }, { 'n', "" } };
 	std::string s = row.scientific.empty() ? std::string() : row.scientific + "; ";
-	s += chem::written(row.formula) + "; " + PHASES.at(row.phase);
+	s += chem::written(row.formula) + (row.phase == 'n' ? std::string() : "; " + PHASES.at(row.phase));
 	for (size_t k = 0; k < row.labels.size(); ++k) {
 		s += (k == 0 ? "; " : ", ") + row.labels[k];
 	}
@@ -559,6 +590,23 @@ struct Made {
 	std::map<std::string, size_t> of; // a species' page
 };
 
+// (Stage 1581, review) whether the table can tell the stable phase of a substance's lowest-Gibbs dry species at 25 C and 1 bar:
+// a lone vapour row tells nothing (bromine's vapour can exist at 25 C, it is not the stable phase there); where the substance has
+// two or more dry rows their Gibbs energies compare and the lowest is told; an element's stable form is its standard state, the row
+// whose enthalpy of formation is zero (a vapour of 30.9 kJ/mol is not it); a lone solid or liquid row is the table's own statement
+bool state_told(const chem::SpeciesTable &table, const Substance &s) {
+	int dry_thermo = 0;
+	for (const std::string &id : s.species) {
+		const chem::SpeciesDef &d = table.species(table.find(id));
+		dry_thermo += d.phase != chem::Phase::Aqueous && d.has_thermo ? 1 : 0;
+	}
+	const chem::SpeciesDef &d = table.species(table.find(s.state_species));
+	if (s.kind == Kind::Element && d.has_thermo) {
+		return std::fabs(d.hf) < 1e-9;
+	}
+	return dry_thermo >= 2 || d.phase != chem::Phase::Gas;
+}
+
 // the pages: the species folded by name and formula, each page's kind and state at 25 C
 Made make_pages(const chem::SpeciesTable &table) {
 	// folded by (scientific name, formula): data/names.json's rows say what is one substance, the table's formula says
@@ -614,6 +662,9 @@ Made make_pages(const chem::SpeciesTable &table) {
 		}
 		s.state_species = !best.empty() ? best : !first_dry.empty() ? first_dry : first_wet;
 		s.state = phase_char(table.species(table.find(s.state_species)).phase);
+		if (s.state != 'a' && !state_told(table, s)) {
+			s.state = 'n'; // (Stage 1581, review) the table cannot tell the stable phase: none is told
+		}
 		out.pages.push_back(std::move(s));
 	}
 	std::sort(out.pages.begin(), out.pages.end(), [](const Substance &a, const Substance &b) { return a.key < b.key; });
@@ -659,6 +710,20 @@ bool standard_gibbs(const chem::SpeciesTable &table, std::string_view species, d
 
 const std::vector<Substance> &substances(const chem::SpeciesTable &table) {
 	return made(table).pages;
+}
+
+std::vector<std::string> substance_labels(const chem::SpeciesTable &table, const Substance &s) {
+	std::vector<std::string> out;
+	for (const LabelRule &rule : label_rules()) { // in the rules' order
+		for (const std::string &species : s.species) {
+			const std::vector<std::string> own = labels_of(table, species);
+			if (std::find(own.begin(), own.end(), rule.id) != own.end()) {
+				out.push_back(rule.id);
+				break;
+			}
+		}
+	}
+	return out;
 }
 
 const Substance *substance_of(const chem::SpeciesTable &table, std::string_view species) {
@@ -761,8 +826,14 @@ std::string check_CV5(const chem::SpeciesTable &table, std::span<const Substance
 			return "CV5: " + s.key + "'s state at 25 C is " + s.state_species + ", none of its species";
 		}
 		const chem::SpeciesId state = table.find(s.state_species);
-		if (s.state != phase_char(table.species(state).phase) || (s.state == 'a') != wet_only) {
+		if (s.state == 'n') {
+			if (wet_only || state_told(table, s)) {
+				return "CV5: " + s.key + " is given no state at 25 C, which the table can tell";
+			}
+		} else if (s.state != phase_char(table.species(state).phase) || (s.state == 'a') != wet_only) {
 			return "CV5: " + s.key + " is said to be \"" + std::string(1, s.state) + "\", which its state species' phase and its other species do not make it";
+		} else if (!state_told(table, s)) {
+			return "CV5: " + s.key + " is told to be " + std::string(1, s.state) + " at 25 C, which the table cannot tell (a lone vapour, or an element not in its standard state)";
 		}
 		double mine = 0.0;
 		const bool has_mine = standard_gibbs(table, s.state_species, ROOM_KELVIN, mine);
