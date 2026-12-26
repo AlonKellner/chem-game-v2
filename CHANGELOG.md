@@ -2,13 +2,17 @@
 
 ## Unreleased (2026-12-25, Stage 1464; a stir near the brim)
 
-- **A stir near the brim** (the user's, of puzzle 4): a stirred cup's vortex keeps its rim a capillary length of its
-  liquid (2.7 mm of water) under the lip, and its bar turns no faster than makes that vortex, its power falling as the
-  share to the one and a half. A cup too full for any vortex is stirred gently, its surface flat: puzzle 4's brim-full
-  cup at about a hundredth of the full stir's power, blending in some 6 s for 1.4 s. Nothing goes over the lip. A cup
-  with room stirs as before.
-  - **Declared** (§20, `stir_near_the_brim`): the floor's power and the margin are the game's, and the blend law is
-    used below its turbulent range there, so a weak stir blends too fast, by how much not yet known.
+- **A stir near the brim** (the user's, of puzzle 4): near the brim a stirred cup's vortex hangs no deeper than its free
+  one does in the share of the room left (over a margin of one capillary length of its liquid, 2.7 mm of water) to the
+  rise its free one makes, its rim keeping that margin besides, and its bar gives as that depth's share to the one and a
+  half (a slower bar's dip and rise shallow together, as its speed squared; its power as its speed cubed). A cup too full
+  for any such vortex is stirred at the floor, its surface flat: puzzle 4's cup A at about a hundredth of the full
+  stir's power, its chalk half up in 4.6 s for 1.05 s. A 50 mL beaker stirs more gently from some 64 % full. Nothing
+  goes over the lip; a cup with room stirs as before.
+  - **Declared** (§20, `stir_near_the_brim`): the floor's power and the margin are the game's; the drawn rise is under
+    the law's. Two known limits, each for its own stage: where the stir softens rests on the free vortex, always the
+    largest that fits (ledger C-23; Stage 1506 from Halász 2007), and a weak stir blends by the turbulent law below its
+    range: cup A at the floor in some 6 s, some 24 s by Grenville's transitional law (Stage 1505).
 
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
