@@ -48,7 +48,7 @@ make gpu-study RUN='./s.sh'     # (Stage 448) a study of many GPU runs holding t
 make land-check                 # what merging main would leave (every gate prints it as a line)
 make conflicts B=stage-N ONTO='stage-M'  # any branch's conflicts with main and with others, leaving no mark (Stage 1479)
 make flame-fields               # (Stage 481) the flame fields' rungs the cache lacks (a change to the solver or its data) solved on the runners and kept here: the build then solves none
-make remote-check AREA=lab      # (Stage 210) the same on GitHub's runners (LTC=, TC=, RE=, ASAN=1; Linux): what would take this machine past 5 min; (Stage 417) with no filter, the branch's own CI gate waited for (THOROUGH=1: every entry at every sample)
+make remote-check AREA=lab      # (Stage 210) the same on GitHub's runners (LTC=, TC=, RE=, ASAN=1; Linux): what would take this machine past 5 min; (Stage 417) with no filter, the branch's own CI gate waited for (THOROUGH=1: every entry at every sample) (Stage 1481) each part of the filter must reach a test, or the check is refused (here) or fails (on the runners), naming it; a gate never asked exits 4, its last line `NOT ASKED:`
 make core DEBUG_INFO=full       # (Stage 1355) this tree with every variable for a debugger (-g); without it functions, files and lines, a third of the bytes. Give it at each make: the next one without it builds the tree back
 make remote CMD='...{item}' ITEMS=@experiments   # a command per item in shards on the runners; files back in wip/remote/
 make local-waits                # every local run's wait and length (tools/slots.py report)
@@ -1204,6 +1204,7 @@ In the reacting sweeps one world in three has a reaction of the equilibrium law,
 | `core_no_libm` | the core calls no C-library transcendental function |
 | `godot_adapter_includes` | the Godot adapter includes only `chem_api.h`, godot-cpp, the standard library, its own headers |
 | `gdscript_budget` | at most 300 lines of GDScript outside tests and addons |
+| `make_passes_words` | (Stage 1481) a person's words given to make (RE=, TC=, WHY=, RUN=, SUMMARY= ...) reach the tool as written, read from `make -n` |
 | `data_source_changes_self_test` | (Stage 1450) the check that a branch's changes in data/ are said in data/sources.json fires on a row no entry speaks for (the check itself: the commit gate's verdict job, `make source-changes`) |
 | `doc_test_names` | (Stage 1443) a test the living docs cite in backticks (GAME_SPEC.md, ARCHITECTURE, WORKFLOW, DATA_SOURCES, SESSIONS, REQUIREMENTS) is the start of a TEST_CASE's name; the map names every public header (`tools/check_doc_tests.py`) |
 | `godot_api_matches_binary` | the installed Godot's API equals the file godot-cpp generates bindings from |

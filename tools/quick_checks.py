@@ -91,12 +91,12 @@ def results(root=ROOT, checks=None, most=MOST_S):
 MARKS = ("golden_rerecord", "budget_rewrite", "records_remake")  # what a merge driver leaves in the git directory it runs in
 
 
-def at(sha, root=ROOT, checks=None, main="origin/main", fetch=True):
+def at(sha, root=ROOT, checks=None, main="origin/main", fetch=True, only=None):
     """`results` on what SHA's gate runs them on (.github/actions/merge-main): SHA merged with main as it is now, or SHA
     alone where the merge conflicts or marks what is to be made again. Not SHA alone always, where main has moved on:
     `references` holds a branch to main's list of today (stage-1230's passed gate would have been refused so). In a
     checkout of its own, thrown away with the marks the merge leaves: not the files in hand, which may hold edits of no
-    commit. None where git gives no checkout."""
+    commit. ONLY: those names alone. None where git gives no checkout."""
     env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "CHEM_"))}
     git = lambda where, *a: subprocess.run(["git", "-C", where, *a], capture_output=True, text=True, env=env)
     if fetch:
@@ -111,18 +111,28 @@ def at(sha, root=ROOT, checks=None, main="origin/main", fetch=True):
                          "merge", "-q", "--no-edit", "--no-ff", "-m", "quick checks", main).returncode == 0
             if not merged or any(os.path.exists(os.path.join(own, m)) and os.path.getsize(os.path.join(own, m)) for m in MARKS):
                 git(tree, "reset", "-q", "--hard", sha)
+            if only is not None:
+                checks = {n: c for n, c in (entries(tree)[0] if checks is None else checks).items() if n in only}
             return results(tree, checks)
         finally:
             git(root, "worktree", "remove", "--force", tree)
 
 
-def said(got):
-    """(whether one fails, the lines to say): each fault with its words and its mend, each check not run with why."""
+def mains(got, root=ROOT, checks=None, main="origin/main"):
+    """(Stage 1507; Watch) The faults of GOT that main's own tip has too: no branch of main's can pass them."""
+    bad = [n for n, r in got.items() if r[0] == "failed"]
+    own = at(main, root, checks, main, fetch=False, only=bad) if bad else {}
+    return [n for n in bad if (own or {}).get(n, ("",))[0] == "failed"]
+
+
+def said(got, main=()):
+    """(whether one fails, the lines to say): each fault with its words and its mend (MAIN: the names of those that are
+    main's own), each check not run with why."""
     lines, bad = [], [n for n, r in got.items() if r[0] == "failed"]
     for n in bad:
-        lines.append(f"{n} fails:")
+        lines.append(f"{n} fails" + (" on main too: main's fault, not yours. Tell Watch, and ask again once main is mended:" if n in main else ":"))
         lines += ["    " + l for l in got[n][1].splitlines()[-8:]]
-        if n in MEND:
+        if n in MEND and n not in main:
             lines.append(f"    mend: {MEND[n]}")
     lines += [f"{n} not run here, left to the gate: {(r[1].splitlines() or ['it says so'])[-1][:160]}" for n, r in got.items() if r[0] == "not run"]
     lines.append(f"quick checks: {len(bad)} of {len(got)} fail" if bad else f"quick checks: none of {len(got)} fails")
@@ -177,6 +187,14 @@ def self_test():
         got = at(tip, d, reads, "main", fetch=False)
         if not got or got["list"][1] != "mine True":
             bad.append(f"at: a branch that conflicts with main: {got}")
+        # (Stage 1507) a fault main has itself is main's; one the branch brings is not
+        has = lambda word: [*py, "-c", f"raise SystemExit('{word}' in open('list').read())"]
+        two = {"branch's": has("mine"), "both's": [*py, "-c", "raise SystemExit(1)"], "neither's": has("nothing")}
+        got = at(tip, d, two, "main", fetch=False)
+        theirs = mains(got, d, two, "main")
+        words = "\n".join(said(got, theirs)[1])
+        if theirs != ["both's"] or words.count("not yours") != 1 or "branch's fails:" not in words or not said(got, theirs)[0]:
+            bad.append(f"mains: {got}, {theirs}, {words}")
         # a driver that marks what is to be made again: the tip alone, and no mark left where a session merges
         git("config", "merge.marks.driver", "echo list > \"$(git rev-parse --git-dir)/records_remake\"")
         git("checkout", "-q", "main")
@@ -220,7 +238,7 @@ def main(argv):
             print(f"{r[2]:6.1f} s  {r[0]:8} {n}")
         for n, why in entries()[1].items():
             print(f"     -    not here {n}: {why}")
-    fails, lines = said(got)
+    fails, lines = said(got, mains(got) if "--at" in argv else ())
     print("\n".join(lines))
     return 1 if fails else 0
 

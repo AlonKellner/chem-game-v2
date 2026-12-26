@@ -39,7 +39,8 @@ auto Ui::Impl::help_layout() const -> std::vector<HelpPart> {
 	}
 	const SectionView *section = summary_of.empty() ? nullptr : section_of(summary_of);
 	const Experiment *e = puzzle_shown() ? &catalogue[static_cast<size_t>(shown_k)] : nullptr;
-	if (section == nullptr && (e == nullptr || (e->hints.empty() && e->explain.empty()))) {
+	const bool sequence = e != nullptr && puzzles_in_order; // (Stage 1435) next and previous, on the puzzle's card
+	if (section == nullptr && (e == nullptr || (e->hints.empty() && e->explain.empty() && !sequence))) {
 		return out;
 	}
 	const float x = section != nullptr ? CARD_X : HELP_X, w = section != nullptr ? CARD_W : HELP_W;
@@ -91,6 +92,15 @@ auto Ui::Impl::help_layout() const -> std::vector<HelpPart> {
 		row_end();
 	} else {
 		words("", "", { e->title }, GUIDE); // (Stage 1365) its number and title: "48. Green"
+		if (sequence) { // (Stage 1435, §13.7 "In sequence") where each goes, or why it is locked
+			const int before = puzzle_beside(shown_k, -1), after = puzzle_beside(shown_k, 1);
+			const std::string lock_before = puzzle_lock(before);
+			button_at("puzzle:previous", "previous", 100,
+					before < 0 ? "the first puzzle" : lock_before.empty() ? "open: " + catalogue[static_cast<size_t>(before)].title : lock_before);
+			button_at("puzzle:next", "next", 80,
+					after < 0 ? "the last puzzle" : done.count(e->id) == 0 ? "locked: solve this one first" : "open: " + catalogue[static_cast<size_t>(after)].title);
+			row_end();
+		}
 		const auto seen = hints_seen.find(e->id);
 		const int shown = std::min(seen == hints_seen.end() ? 0 : seen->second, static_cast<int>(e->hints.size()));
 		const auto asked = walk_seen.find(e->id);
@@ -153,6 +163,17 @@ auto Ui::Impl::help_press(float x, float y) -> bool {
 			summary_more = true;
 		} else if (p.name == "summary:close") {
 			summary_of.clear();
+		} else if (p.name == "puzzle:previous" || p.name == "puzzle:next") { // (Stage 1435)
+			const int other = puzzle_beside(shown_k, p.name == "puzzle:next" ? 1 : -1);
+			std::string why;
+			if (other < 0) {
+				message = p.name == "puzzle:next" ? "this is the last puzzle" : "this is the first puzzle";
+			} else if (p.name == "puzzle:next" && done.count(id) == 0) {
+				message = "next is locked: solve this one first";
+			} else if (!open_in_order(other, why)) {
+				message = why;
+			}
+			return true; // (the card is another puzzle's now)
 		}
 		break;
 	}
