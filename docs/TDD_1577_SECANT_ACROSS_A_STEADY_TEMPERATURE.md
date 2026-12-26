@@ -43,4 +43,13 @@ temperature. Boiling and drying solves, whose temperature moves by 1e-3 K a roun
 
 ## Records
 
-(see below once the gate has run)
+The commit gate's quick tier on 07eeacefc failed three entries on one record, `bench/sessions/pressure.jsonl` (its
+digest at command 2, step 247: `chemsim_run`, `pressure_session`, `chem_tool_tables_in_play`). `make sessions` made the
+sessions' records again (the Mac's), every reading within its instrument's resolution of the record's:
+- `demo`: 257 readings moved, the most by 5.1e-06 of one resolution.
+- `pressure`: 98 readings moved, the most by 0.000355 of one resolution (the flask's water at 89.3314825, 1.3e-08).
+No other session or experiment record moved in the quick tier. Their digests are the digests of a solve that ends
+elsewhere in its last quanta, not a changed reading.
+
+The pace (the Mac, sulfate, the dearest of Stage 1393's gains): the rule costs 0.1 % at 10x and 0.7 % at 100x against
+main with the rule off (1.399 G to 1.400 G; 1.2455 G to 1.254 G; its whole 69.03 G to 69.23 G).
