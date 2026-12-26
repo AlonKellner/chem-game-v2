@@ -610,6 +610,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.slot = item.slot;
 	v.clamped = item.clamped; // (Stage 1199)
 	v.in_hand = item.in_hand; // (Stage 1559)
+	if (item.kind == Kind::Mark) {
+		v.label = item.label; // (Stage 1559) a mark's letter
+	}
 	v.burst = item.burst;
 	v.strain = item.strain;
 	v.cracked = item.cracked;

@@ -216,12 +216,12 @@ TEST_CASE("marks: the tape is seen: drawn flat, a yellow band over its square's 
 		ui->frame(1.0 / 60.0);
 	}
 	float sx = 0.0f, sy = 0.0f;
-	REQUIRE(ui->locate("square:8,10", sx, sy));
+	REQUIRE(ui->locate("item:spot_a", sx, sy)); // (its drawn square's middle)
 	const lab::DrawList &d = ui->draw();
 	bool yellow = false;
 	for (const lab::DrawCommand &c : d.commands) {
 		const unsigned r = c.color >> 24, g = (c.color >> 16) & 0xffu, b = (c.color >> 8) & 0xffu;
-		yellow = yellow || (c.type == lab::DrawCommand::Rect && r > 150 && g > 120 && b < 0.6 * g && c.x <= sx && c.x + c.w >= sx && c.y < sy && c.y + c.h > sy - 25.0f);
+		yellow = yellow || (c.type == lab::DrawCommand::Rect && r > 150 && g > 120 && b < 0.6 * g && c.x <= sx && c.x + c.w >= sx && c.y < sy - 10.0f && c.y > sy - 60.0f); // (its top band)
 	}
 	if (!yellow) { // (what is drawn about the square, to see why)
 		for (const lab::DrawCommand &c : d.commands) {
