@@ -272,6 +272,51 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1521.5 (2026-12-25, Stage 1435; the puzzles in sequence, R-PUZ-SEQ)
+
+- `docs/TDD_1435_PUZZLE_SEQUENCE.md`, GAME_SPEC §13.7 "In sequence": the puzzles' list's "in order" switch; next and previous on
+  the puzzle's card; each row solved, open or locked; kept in chem-progress/1; `chem_tool play --sequence [PUZZLE] --progress FILE`.
+
+## 0.1521.4 (2026-12-25, Stage 1463; a membrane's solutes each with its own sign, carried by Spiegler and Kedem's law)
+
+- **Water crosses a membrane toward the right side when its solutes differ** (the red team's finding C-6). Kedem and
+  Katchalsky's J_v = L_p (Δp − Σσ_i ΔΠ_i) takes each solute's own difference with its sign; the model weighted one
+  share for both sides by the sizes of the differences and lost the signs.
+  - **What was wrong**: sucrose held whole on one side, hydrogen peroxide at σ 0.1 on the other at twice its
+    strength: the law draws water to the sucrose at 0.8 of what the sucrose alone draws; the model sent it the other
+    way, at 0.40. At equal strengths it stood still (0.0005 where the law gives 0.9).
+  - **Now**: each side's osmotic pressure drives at its own solutes' reflections (`membrane::driving`, a share a
+    side). Solutes alike on both sides drive nothing, as before.
+- **What the water carries of a solute is Spiegler and Kedem's**: the upstream side's strength where the water
+  outruns the solute's own crossing, the two sides' mean where the solute's crossing outruns the water. At the mean
+  always, a solute carried up a tenfold difference took more entropy than the water's fall made. Every crossing
+  solute is carried so, on a membrane with a list of its own or without one.
+  - **What moves**: osmosis and dialysis across Visking tubing by a little (its solutes' own crossing outruns its
+    water: the share is within a few parts in a hundred of the mean); a membrane with opposed solutes by its sign.
+    The records it moved are in `docs/TDD_1463_MEMBRANE_SIGNS.md`.
+
+## 0.1521.3 (2026-12-25, Stage 1364; sal ammoniac heated leaves as two gases)
+
+- `docs/TDD_1364_SAL_AMMONIAC_HEATED.md`. Heated dry, sal ammoniac parts into ammonia and hydrogen chloride and is gone, as fast as the two spread away through the air. Before, a gram of it reached
+  546 °C and stayed whole. The surface law carries several gases off a solid together; iodine's is as it was.
+- New: `hydrogen_chloride`, `ammonium_chloride_dissociation`, `hydrogen_chloride_dissolution`. Hydrochloric acid holds the gas over it as measured (Bates and Kirschman 1919) up to 5 mol/kg. It harms who breathes it.
+- Known wrong: the salt's pressure is 15 to 26 % over the measured. The white solid does not yet settle on cool glass.
+
+## 0.1521.2 (2026-12-25, Stage 1507; a quick check that main fails too is main's fault)
+
+- Tooling (docs/TDD_1507_MAINS_OWN_FAULT.md): where a session's ask for a gate is refused by a quick check that main's own tip fails too, it
+  says that the fault is main's, and whom to tell.
+
+## 0.1521.1 (2026-12-25, Stage 1520; a script entry is keyed by its own script)
+
+- Tooling (docs/TDD_1520_ITS_OWN_SCRIPT.md; QA's Q-22): the gate's result cache keys an entry with `reads:` labels by the scripts it runs and
+  what they import too. `remote_self_test` had been skipped by two gates whose stages changed `tools/remote.py`.
+
+## 0.1521.0 (2026-12-26, Stage 1521; the signing by rule can be paused for all)
+
+- **`make sign-pause MINUTES=60 WHY='...'`** (tooling): until then every routine tooling ask, from any session, waits for
+  the inbox's hand; 180 minutes at most, so one forgotten ends by itself; `OFF=1` ends it.
+
 ## 0.1504.1 (2026-12-25, Stage 1470; puzzle 19a, heavier water)
 
 - **Puzzle 19a, heavier water** (`docs/TDD_1470_HEAVIER_WATER.md`): four cups alike, 50 mL each, two of salt water and two of

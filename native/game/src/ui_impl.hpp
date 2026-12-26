@@ -531,6 +531,14 @@ struct Ui::Impl {
 	bool menu_puzzles = false;
 	static Rect puzzles_button() { return Rect{ menu_rect().x + 16, menu_rect().y + 14, 136, 34 }; }
 	int next_puzzle() const; // the first in the journey's order not solved; -1 for none
+	// (Stage 1435, §13.7 "In sequence") the puzzles in order: one opens once the one before it is solved (or the player was
+	// let in so far: `reached`, chem_tool play's start); next and previous on the puzzle's card. Kept in chem-progress/1
+	bool puzzles_in_order = false;
+	std::string sequence_reached;
+	int puzzle_beside(int k, int step) const; // the puzzle before (-1) or after (+1) k in the journey's order; -1 for none
+	std::string puzzle_lock(int k) const; // "" where k is open, else "locked: solve <the one before> first"
+	bool open_in_order(int k, std::string &why); // k opened, where it is open; else why not
+	static Rect order_button() { return Rect{ menu_rect().x + menu_rect().w - 200, menu_rect().y + 38, 180, 30 }; }
 	const SectionView *section_of(const std::string &id) const;
 	// ---- (Stage 243, GAME_SPEC §13.14; ui_library.cpp) the replay library: each journal's summary and folder, the
 	// rows (a level played in a journal a row) as sorted and filtered, the chapters of one, the page; the folders of
