@@ -57,6 +57,12 @@ between them builds up, they are two. So:
 - **`reactions_w` is exact** (`ItemView::untold_w`): the vessel's total watts are the told signs' watts plus the untold signs'
   watts, to 1e-9 (the tolerance of 1e-5 first put in the test was loosening, and is reversed).
 
+- **`secret_log` (Stage 1514's test, with Stage 1528's ice bath)**: puzzle 41 (`four_clear_cups`) logged three rows on the
+  merged main (the seeded chalk row, the bath's water freezing, and a third of the bath) and logs two with 1531: the third
+  was a trace of the air in the bath (steam or carbon dioxide, a few millionths of a mole a second or less, under a
+  fiftieth of the freezing's amount and heat), the kind a sign no longer tells; the freezing is still told. Its expected
+  count is 2; every row's no-name check is as before.
+
 ## Open
 
 Chalk in acetic acid shows, in one sign, H+ consumed and OH- formed together (`3 CaCO3(s) + 4 H+(aq) -> 3 CO2(g) + 3

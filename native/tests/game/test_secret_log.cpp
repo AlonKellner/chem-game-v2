@@ -413,12 +413,16 @@ TEST_CASE("secret log: at a person's pace: on each puzzle that hides anything, t
 				}
 				said += " untold:";
 				for (const lab::ReactionSign::Change &c : it.untold) {
-					said += " " + std::string(lab::builtin_table().species(chem::SpeciesId{ c.species }).id) + "=" + std::to_string(c.mol_s);
+					said += " " + std::string(lab::builtin_table().species(chem::SpeciesId{ c.species }).id) + "=" + ([&] { char t[32]; std::snprintf(t, sizeof t, "%.3g", c.mol_s); return std::string(t); })();
 				}
 				MESSAGE(said);
 			}
 		}
-		REQUIRE(rows_of(*ui).size() == (id == "four_clear_cups" ? 3u : 1u));
+		// one row, the seeded chalk one; 41's bench (Stage 1528) stands an ice bath that logs its water freezing beside it.
+		// Stage 1531: the bath's other row (what the air's trace did in it: steam or carbon dioxide at millionths of a mole,
+		// under a fiftieth of the freezing in both amount and heat, so under any instrument there) is not told: two rows, not
+		// three
+		REQUIRE(rows_of(*ui).size() == (id == "four_clear_cups" ? 2u : 1u));
 		tab_keeps_secret(*ui, { CHALK }, names_of({ "calcium_carbonate", "carbon_dioxide", "calcium_chloride_aq", "calcium_ion", "hydrogen_ion" }));
 		for (const lab::a11y::Element &row : rows_of(*ui)) {
 			CHECK(row.value.find("kJ/mol") != std::string::npos); // (its heat told)
