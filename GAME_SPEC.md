@@ -2703,7 +2703,11 @@ them (§10, The activities' slopes), where the ideal mixture's stood with rules 
 So sealed cells and pressed layers have a solve, and every cell of Stage 149's corpus has an answer: none of less entropy
 than the settling's, and none at which a fast reaction could go (P1). The answer of a cell a million times as large is a
 million times as large. The step still asks `equilibrium_open`; it changes over in T-CORE-6. Not here yet: a rigid cell's
-draw, a liquid born at its own best composition, and what holds past the activities' range.
+draw, and what holds past the activities' range.
+
+**A liquid that forms** (Stage 1593, `docs/TDD_1593_A_SALT_IN_DAMP_AIR.md`) begins at the composition that would stand best beside what is
+there, not only pure: a dry salt takes up the air's water from the humidity over its own saturated solution on (table salt's 75 %), not
+from 100 %. A sum that nothing there holds, the charge among them, is nought in such a solution, and its potential is the solution's own.
 
 **A cell settled by its solve** (Stage 158, `docs/TDD_158_SETTLED.md`; the redesign's T-CORE-6, its first part).
 The solve's answer is made a state, and a step can take it:

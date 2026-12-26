@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1593; a salt in damp air, in the new solver)
+
+- The equilibrium solver that is to replace the settling lets a solution form at its own best composition, so a dry salt takes up the
+  air's water from its own humidity on (`docs/TDD_1593_A_SALT_IN_DAMP_AIR.md`). No step asks it yet: nothing in the game changes.
+
 ## Unreleased (2026-12-26, Stage 1589; the equilibrium solver with its own slopes, sealed cells and layers with it)
 
 - `docs/TDD_1589_THE_SOLVER_ALONE.md`, GAME_SPEC §8 (The solve's slope), §10 (The activities' slopes); T-CORE-5's first half.
