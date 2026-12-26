@@ -1438,6 +1438,24 @@
 			"DOI": "10.1364/ao.35.001566"
 		},
 		{
+			"id": "cie1999glare",
+			"type": "standard",
+			"title": "CIE 135/1-6:1999, CIE collection 1999: Vision and colour, physical measurement of light and radiation: Disability glare",
+			"publisher": "Commission Internationale de l'Eclairage",
+			"issued": {
+				"date-parts": [
+					[
+						1999
+					]
+				]
+			},
+			"number": "CIE 135:1999",
+			"custom": {
+				"access": "second-hand: its equations quoted in full by van den Berg et al. 2013",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "cie2007led",
 			"type": "standard",
 			"title": "CIE 127:2007, Measurement of LEDs",
@@ -3891,6 +3909,83 @@
 				"access": "open copy",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "itu2021bt2446",
+			"type": "report",
+			"title": "Report ITU-R BT.2446-1: Methods for conversion of high dynamic range content to standard dynamic range content and vice-versa",
+			"publisher": "International Telecommunication Union",
+			"issued": {
+				"date-parts": [
+					[
+						2021
+					]
+				]
+			},
+			"number": "BT.2446-1",
+			"URL": "https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-BT.2446-1-2021-PDF-E.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the full text: section 6.1, Method C's tone curve (eqs 5-8: linear to a knee, then k2 ln(Y / Y_ip - k3) + k4, continuous in slope), pp. 18-23 (2026-12-24)"
+			}
+		},
+		{
+			"id": "itu2026bt2408",
+			"type": "report",
+			"title": "Report ITU-R BT.2408-9: Guidance for operational practices in HDR television production",
+			"publisher": "International Telecommunication Union",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"number": "BT.2408-9",
+			"URL": "https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-BT.2408-9-2026-PDF-E.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the full text: section 7.7, p. 44: down-mappers put reference white at about 95 % of the SDR signal (2026-12-24)"
+			}
+		},
+		{
+			"id": "iwai1961bezold",
+			"type": "article-journal",
+			"title": "Hue shift with intensity (Bezold-Bruecke phenomenon) as studied by the \"zeta-method\"",
+			"author": [
+				{
+					"family": "Iwai",
+					"given": "Eiichi"
+				},
+				{
+					"family": "Oikawa",
+					"given": "Keiki"
+				},
+				{
+					"family": "Motokawa",
+					"given": "Koiti"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1961
+					]
+				]
+			},
+			"container-title": "The Tohoku Journal of Experimental Medicine",
+			"volume": "74",
+			"page": "76-87",
+			"URL": "https://www.jstage.jst.go.jp/article/tjem1920/74/1/74_1_76/_pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the scanned full text: Fig. 6, p. 85, Purdy's shifts for 100 to 1000 trolands replotted, read by eye to about 1 nm; the invariant wavelengths 474, 506 and 571 nm, p. 86 (2026-12-24)"
+			},
+			"issue": "1",
+			"DOI": "10.1620/tjem.74.76"
 		},
 		{
 			"id": "janssen2006transport",
@@ -6547,6 +6642,33 @@
 			}
 		},
 		{
+			"id": "purdy1931bezold",
+			"type": "article-journal",
+			"title": "Spectral hue as a function of intensity",
+			"author": [
+				{
+					"family": "Purdy",
+					"given": "D. McL."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1931
+					]
+				]
+			},
+			"container-title": "The American Journal of Psychology",
+			"volume": "43",
+			"page": "541-559",
+			"custom": {
+				"access": "second-hand: replotted by Iwai et al. 1961, Fig. 6",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.2307/1415157"
+		},
+		{
 			"id": "pytzer2026",
 			"type": "software",
 			"title": "pytzer",
@@ -8437,6 +8559,46 @@
 			}
 		},
 		{
+			"id": "vandenberg2013straylight",
+			"type": "article-journal",
+			"title": "History of ocular straylight measurement: A review",
+			"author": [
+				{
+					"family": "van den Berg",
+					"given": "T. J. T. P."
+				},
+				{
+					"family": "Franssen",
+					"given": "L."
+				},
+				{
+					"family": "Kruijt",
+					"given": "B."
+				},
+				{
+					"family": "Coppens",
+					"given": "J. E."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2013
+					]
+				]
+			},
+			"container-title": "Zeitschrift fuer Medizinische Physik",
+			"volume": "23",
+			"page": "6-20",
+			"DOI": "10.1016/j.zemedi.2012.10.009",
+			"URL": "https://nin.nl/wp-content/uploads/sites/2/2025/08/History-of-ocular-straylight-measurement-A-review-1.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the full text: its appendix quotes CIE 135/1999's total glare equation (its eq. 8) in full, with age and pigmentation (2026-12-24); Crossref"
+			}
+		},
+		{
 			"id": "vantrigt1965damping",
 			"type": "article-journal",
 			"title": "Determination of the a'-parameter of resonance lines in flames",
@@ -8683,6 +8845,38 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1039/c8sm01472h"
+		},
+		{
+			"id": "watson2012pupil",
+			"type": "article-journal",
+			"title": "A unified formula for light-adapted pupil size",
+			"author": [
+				{
+					"family": "Watson",
+					"given": "Andrew B."
+				},
+				{
+					"family": "Yellott",
+					"given": "John I."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2012
+					]
+				]
+			},
+			"container-title": "Journal of Vision",
+			"volume": "12",
+			"issue": "10",
+			"page": "12",
+			"DOI": "10.1167/12.10.12",
+			"custom": {
+				"access": "second-hand: its formula as the CVD package for R (Gama, CRAN 1.0.2) implements it, the paper's page refused",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
 		},
 		{
 			"id": "weier2024yamdb",
