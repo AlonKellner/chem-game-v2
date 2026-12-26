@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1539.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1539.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -11267,6 +11267,23 @@ user's puzzle 53, `docs/roadmap/CALCULATORS.md`, q1479, all seven recommendation
 - **The headless tool**: `chem_tool calc --file FILE [--calc NAME] | --given [NAME] | --formula TEXT [--unit U]`, with
   `--set 'NAME=VALUE UNIT'` (a value in any unit of the input's dimension).
 - **CA1** (§18): every result holds to its formula.
+
+**Sources and the ± (Stage 1485, `docs/TDD_1485_CALCULATOR_SOURCES.md`; stage B).** An input's pick is one of five kinds and
+keeps what it took until the player picks again (a calculator on a notebook is never live): a number **typed** (its
+value and unit its text's; its ± half its last digit); a **reading**, an entry of the notebook as recorded, its ± its
+instrument's stated `error + resolution / 2` (an entry no instrument reads: none; on a bench without instruments a pick
+takes the true value with no ±); a number in a **given** label's words ("0.10 M HCl"; a mystery label is a guess, a
+marker a letter, the player's own label their typing); a sourced fact of a **met** substance's page; a number in a
+**text** the screen has shown (summary, tutorial pages read, hints taken). Any kind fills any input: an input's `source`
+is the picker it opens with, not a fence. Everything that changes with time comes in through the notebook; a secret
+vessel's details line ("N g in it") is taken with its "+" into the notebook quantity `contents_g`, as the line rounds
+it (0.01 g, no error), and a quantity a bench's `Limits::hides` keeps from a vessel's details (`contents`, `volume`,
+`ph`, `pressure`, `conductivity`, `mass`) is never offered, until the bench is solved. A number is found in words
+(`written`: its place of last digit, the unit after it); a pick is saved with the screen's work in one strict JSON form
+(`read_filled`, `write_filled`; not digested). A result's ± is first order, inputs independent but those picking one
+source moved together, the partials taken through the same evaluation (`evaluate_uncertain`); shown in sensible figures
+(`with_error`: "2.47 ± 0.03 g"). Held by CA2 (§18). The screen's pickers are stage C's.
+
 ### 13.35 Reference tables a bench gives
 Tables a player looks things up in, given by a bench as a tool (Stage 1433, `docs/TDD_1433_REFERENCE_TABLES.md`;
 `docs/roadmap/REFERENCE_TABLES.md`, stage RT-A, checked by Puzzle; the user: "tools ... with more technical info more
@@ -11678,6 +11695,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | PZ1 | Every puzzle can be solved (Stage 1439; §13.7; `test_puzzle_solutions.cpp`): each puzzle the game lists has a solution, its walk-through as the lab's commands (`native/tests/data/puzzle_solutions.json`), and played on the bench the game opens for it, a frame after each, it ends with the puzzle solved; a solution cut short leaves it unsolved, and a step the bench refuses fails it | exact | 1439 |
 | CP1 | The calculator's prediction is the bench's own (Stage 1391; §13.32; `lab::predict::check_CP1`, `lab/predict.hpp`): of two substances, each net process that joins them, seen on either side (1 % of its scarcer reactant and a micromole), is on the other by its key (the formulas it takes and forms, terms of at least 5 % of its largest), and their shares of their scarcer reactants are within 5 points, or a tenth of the larger; held over every pair the data's tutorials and puzzles mix (the calculator's hidden tube against a player's beakers poured together; 219 pairs), but those it does not ask (an ion alone; more than a beaker holds), each with why. **Self-test:** fires on a share moved past its tolerance, a process dropped from either side and a product added (`calculator: CP1 fires on ...`) | 5 points, or a tenth | 1391 |
 | CA1 | A calculator's result is its formula's (Stage 1432; §13.34; `lab::calcs::check_CA1`, `lab/calculators.hpp`): every result shown equals its formula evaluated over the inputs and the results shown above it, in its stated unit (within 1e-12 of it), its unit is the formula's dimension (a temperature's point or difference too), every name its formula names is there, and a result is refused only where its formula gives none; held over the given calculators at 400 sets of values and over puzzle 53's. **Self-test:** fires on a result's value moved, a unit of the wrong dimension, one of the right dimension not converted, a name that is not there, a result refused that its formula gives, a result shown over an earlier one moved, and a result missing (`calculators: CA1 holds ...`) | 1e-12, relative | 1432 |
+| CA2 | No calculator input reads what the screen has not shown (Stage 1485; §13.34; `lab::calcs::check_CA2`, `lab/calculators.hpp`): a typed pick is its text's value and half-digit error; a reading is a notebook entry (or one a full notebook has let go) as recorded, never the truth behind it, its error not narrower than its instrument's stated, of no quantity the bench's `Limits::hides` keeps (unless solved), a `contents_g` entry no finer than its line (0.01 g); a label pick a number in a declared given label's words; a page pick a sourced fact of a met substance; a text pick a number in a text shown; every pick names an input, once. **Self-test:** fires on a reading's truth, a narrower error, an entry never recorded, a typed value not its text's, a secret vessel's contents or volume, a label or number not shown, a mystery label, a substance not met, a hint not shown, a stray input, and a `contents_g` finer than its line (`calculator sources: CA2 holds ...`, `... no pick offers what the bench's limits hide ...`) | 1e-12, relative | 1485 |
 | RT1 | A reference table stands on the data and the model (Stage 1433; §13.35; `lab::reftab::check_RT1`, `lab/reference_tables.hpp`): every row shows at least one number, and each number shown stands on values of the data each with its source, by PG1's rule (a value as given, or the model's own computation from such values); a bench's table shows only the rows it names; a column of words (a colour, an ion) says how the model made it; each row is a kind of substance the tables have, and no row's key or name is a vessel's (an item's id, its label or its labels' texts) on that bench; held over every table, whole and as each of the data's benches and puzzles gives it. **Self-test:** fires on a number whose source entry is gone, a number on no value, a row with no number, a row the bench did not name, a row named as a vessel, a row that is no substance and a colour that says not how it was made (`reference tables: RT1 fires on ...`) | exact | 1433 |
 | ST1 | A structure picture is its species' structure (Stage 1423; §13.26; `lab::structures::check_ST1`, `lab/structures.hpp`): its atoms, each its part's count times, with their hydrogens are the species' formula's atoms and their charges its charge, every bond joins two of its atoms, a bracket holds its ion's atoms and says their charge, and no two atoms lie closer than half a bond; held over every picture of `data/structure_pictures.json`, which the ctest `structures_drift` holds to a fresh layout of the SMILES (`data/species.json`'s, `data/structures.json`'s PubChem ones). **Self-test:** fires on an atom dropped, a hydrogen added, a charge turned, a part's count changed, a bond to no atom, two atoms on one place, another species' formula, a bracket's charge turned and an atom out of its bracket (`structures: ST1 fires on ...`) | exact | 1423 |
 
