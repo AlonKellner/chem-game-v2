@@ -14,6 +14,8 @@
 #include <cmath>
 #include <fstream>
 #include <memory>
+#include <cstdio>
+#include <cstdlib>
 #include <numbers>
 #include <sstream>
 #include <string>
@@ -104,6 +106,18 @@ std::vector<lab::TearFrame> balloon_frames(int frames, int fast, int from) {
 		const lab::OpticsScene &scene = ui->optics();
 		pass.frame(scene);
 		const lab::TearFrame t = tear.frame(scene, [&](int x, int y, double rgba[4]) { pass.shown(scene, x, y, rgba); });
+		static std::unique_ptr<lab::OpticsScene> prev; // DIAG
+		if (std::getenv("CHEM_DIAG") != nullptr && f >= from && f < from + 6 && t.lagging > 0 && prev) { // DIAG
+			const lab::Tear::Shot shot = tear.shot([&](int x, int y, double rgba[4]) { pass.shown(scene, x, y, rgba); }); // DIAG
+			const int bw = shot.box[2] - shot.box[0]; int printed = 0; // DIAG
+			for (int yy = shot.box[1]; yy < shot.box[3] && printed < 4; ++yy) for (int xx = shot.box[0]; xx < shot.box[2] && printed < 4; ++xx) { // DIAG
+				if (shot.kinds[static_cast<size_t>((yy - shot.box[1]) * bw + (xx - shot.box[0]))] != 3 || (xx % 2) != 1 || (yy % 2) != 1) continue; // DIAG
+				++printed; double sh[4], now[4], was[4], fr[4]; pass.shown(scene, xx, yy, sh); lab::optics_pixel(scene, xx, yy, now); lab::optics_pixel(*prev, xx, yy, was); // DIAG
+				lab::OpticsFrames fresh(xx - 2, yy - 2, 5, 5, 16.0, 1, true); for (int k = 0; k < 12; ++k) fresh.frame(scene); fresh.shown(scene, xx, yy, fr); // DIAG
+				std::fprintf(stderr, "DIAGPX f%d (%d,%d) shown %.3f %.3f %.3f | truth now %.3f %.3f %.3f | truth before %.3f %.3f %.3f | fresh pass %.3f %.3f %.3f\n", f - from, xx, yy, sh[0], sh[1], sh[2], now[0], now[1], now[2], was[0], was[1], was[2], fr[0], fr[1], fr[2]); // DIAG
+			} // DIAG
+		} // DIAG
+		if (std::getenv("CHEM_DIAG") != nullptr) prev = std::make_unique<lab::OpticsScene>(scene); // DIAG
 		if (f >= from) {
 			out.push_back(t);
 		}
