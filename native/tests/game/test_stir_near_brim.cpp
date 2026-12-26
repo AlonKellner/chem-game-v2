@@ -268,6 +268,7 @@ TEST_CASE("stir near the brim: on the screen, a stirred 50 mL cup filled from a 
 	std::unique_ptr<lab::SmoothWalk> walk;
 	bool walking = false;
 	int played = 0;
+	double was_share = -1.0;
 	PacedHand hand(*ui, [&] {
 		if (walking) {
 			walk->frame(1.0 / 60.0);
@@ -275,6 +276,12 @@ TEST_CASE("stir near the brim: on the screen, a stirred 50 mL cup filled from a 
 			ui->frame(1.0 / 60.0);
 		}
 		++played;
+		// (said, not held: a frame where the cup's drawn vortex steps by over a tenth of its share)
+		const lab::ItemView c = item(ui->lab(), "cup");
+		if (was_share >= 0.0 && std::fabs(c.vortex - was_share) > 0.1) {
+			MESSAGE("frame " << played << " (" << played / 60.0 << " s): the cup's vortex " << was_share << " to " << c.vortex << " at " << lab::grams(c, "water") << " g, tilted " << c.tilt << ", " << c.place);
+		}
+		was_share = c.vortex;
 	});
 	REQUIRE(ui->speed() == 1.0);
 	hand.click("item:cup", lab::Ui::ModRight); // (an item's controls are shown for the item chosen, Stage 22)
@@ -373,7 +380,7 @@ TEST_CASE("stir near the brim: a 50 mL beaker stirred at 60, 75 and 90 % of its 
 		must(*l, stir("cup"));
 		must(*l, wait_s(10.0));
 		const lab::ItemView c = item(*l, "cup");
-		MESSAGE(100.0 * full << " % full (" << lab::grams(c, "water") << " g): blends in " << c.blend_s << " s; its vortex's share " << c.vortex << ", " << 10.0 * vortex_cm(c) << " mm deep, its rim " << -10.0 * over_lip_cm(c, c.vortex) << " mm under the lip (still, " << -10.0 * over_lip_cm(c, 0.0) << ")");
+		MESSAGE((100.0 * full) << " % full (" << lab::grams(c, "water") << " g): blends in " << c.blend_s << " s; its vortex's share " << c.vortex << ", " << 10.0 * vortex_cm(c) << " mm deep, its rim " << -10.0 * over_lip_cm(c, c.vortex) << " mm under the lip (still, " << -10.0 * over_lip_cm(c, 0.0) << ")");
 		CHECK(c.blend_s > 0.0);
 	}
 }
