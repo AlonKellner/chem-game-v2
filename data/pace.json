@@ -1733,6 +1733,22 @@
 				"work_most": 194218891
 			}
 		},
+		"tap": {
+			"all_steps": 140,
+			"most_steps": 72,
+			"samples": 2,
+			"worst": 428.8,
+			"work_all": 551960211,
+			"work_most": 286625474,
+			"x100": {
+				"all_steps": 47,
+				"most_steps": 25,
+				"samples": 2,
+				"worst": 711.7,
+				"work_all": 178243021,
+				"work_most": 96288435
+			}
+		},
 		"thermometer": {
 			"all_steps": 491,
 			"most_steps": 120,
