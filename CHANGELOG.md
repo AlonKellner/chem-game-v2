@@ -4,6 +4,18 @@
 
 - **24 puzzle titles renamed** by the user's rule, the list approved by the user on 2026-12-26 at 14:55 UTC (relayed by the inbox) (a level's title mentions the central realization subtly; an introduction may be explicit; 6 keeps its title): the list is in `docs/TDD_1556_TITLES.md`, and in `data/puzzles.json` and the walkthroughs together. A test holds that no title is empty or repeated and that the walkthroughs' headings carry them (`test_puzzle_titles.cpp`). Ids and numbers do not change. Data, docs and tests; no record moves.
 
+## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
+
+- A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
+  a press on the bar, or Enter on it after the arrows, fills it to that height (`docs/TDD_1400_TAP_STAND.md`). No record
+  moves.
+
+## Unreleased (2026-12-25, Stage 1398; a vessel held under the tap)
+
+- A vessel in hand, pressed over the tap, is held under its nozzle and filled to the line its bar is set to, as a pour by
+  hand is set (`docs/TDD_1398_TAP_HELD.md`); `fill {tap, item, to_ml}` the lab's half. Let go early, the tap shuts. No
+  record moves.
+
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land
@@ -139,18 +151,6 @@
   - **Seen**: the poured gas falls from the lip into what it is poured into; a heavy gas that reaches the bench spreads
     over it as a gravity current (Britter's), and the room's draughts mix it away.
 
-## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
-
-- A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
-  a press on the bar, or Enter on it after the arrows, fills it to that height (`docs/TDD_1400_TAP_STAND.md`). No record
-  moves.
-
-## Unreleased (2026-12-25, Stage 1398; a vessel held under the tap)
-
-- A vessel in hand, pressed over the tap, is held under its nozzle and filled to the line its bar is set to, as a pour by
-  hand is set (`docs/TDD_1398_TAP_HELD.md`); `fill {tap, item, to_ml}` the lab's half. Let go early, the tap shuts. No
-  record moves.
-
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
 - `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:
@@ -259,6 +259,59 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1562.3 (2026-12-26, Stage 1546; the reference pages mended: a bench's identity keys them, a dye's two strengths are two swatches that say which they are)
+
+- `docs/TDD_1546_REFERENCE_PAGES_MENDED.md`, GAME_SPEC §13.35 (Screen's review of Stage 1486). (1) `ref_pages` kept its pages by the
+  bench's buffer address and length: a bench set again into the same buffer at the same length read the pages of the one
+  before. The bench's text now carries an identity, a number each set takes (`BenchText::rev`). (2) The dyes' cells stacked
+  two strengths in 12 px squares that said nothing: each is a swatch 24 px high with its colour's name beside it and "a few
+  drops" or "strong" under that, the rows of a table with a second strength 64 px (was 44), named in the tree
+  (`reference:dyes:swatch:<row>:<column>:few|strong`). (3) Stage 58's check of copper sulfate's 19.7 g/100 g, dropped at
+  1486, is back on the solubility page, and equals the table's own value. No golden or record moves.
+
+## 0.1562.2 (2026-12-25, Stage 1412; the tap's experiment)
+
+- A new experiment, "Filling from the tap": a beaker standing under the tap filled to its 500 mark from its bar, then a
+  smaller one set in its place filled to 150, by pointer and by keys. The user's tap bench from before the sink loads
+  with its sink (`docs/TDD_1412_TAP_EXPERIMENT.md`). Its records are new.
+
+## 0.1562.1 (2026-12-25, Stage 1326; a booknote rested on, a panel slid in)
+
+- `docs/TDD_1326_BOOKNOTE_REST.md`, GAME_SPEC §13.1 "A booknote rested on, a panel slid in" (SM1). Main's smooth walk
+  (run 51756889526): 49 rows of the screen's own at a step's start (Watch's group A), the Supplies or Storage opened at
+  once as the tutorial's hand crossed or went to its booknote. A booknote opens once the pointer rests on it 0.15 s; the
+  keys and a press open at once; the three edge panels slide in and out over 0.2 s, a press where they are drawn while
+  they slide. `Ui::hand_rests` for plays and tests that jump, journaled as an input (`in.h`) and replayed. No digest
+  moves; the person-paced plays' times do (`data/times.json`, made again).
+
+## 0.1562.0 (2026-12-26, Stage 1562; the compendium's four views designed: elements, compounds, mixtures, reactions and phenomena)
+
+- `docs/roadmap/COMPENDIUM_VIEWS.md`, `docs/TDD_1562_COMPENDIUM_VIEWS.md`, GAME_SPEC §13.27 (a pointer; version
+  0.1557.3). The user's decision of 2026-12-26 (via the Inbox), written as a design: each view's entry, its general
+  rule of classification from the data, discovery, filters (the labels and the state at 25 C as a facet, one page for
+  ice, water and steam), links, tabs, a "periodic table" button, SM1, a11y, one search, the progress keys; mixtures as
+  a sourced `data/mixtures.json` (solutions and air; steel waits for a kernel alloys stage, named, not faked);
+  stages A to F proposed with invariants CV1 to CV5, `docs/roadmap/COMPENDIUM.md` and `ROADMAP.md` (T-COMPEND) updated.
+  Documents only: no code, no test, no record moves.
+
+## 0.1557.3 (2026-12-25, Stage 1475; every known wrong in one registry)
+
+- **Every known wrong has the user's word and an owner** (QA, Q-3; the Inbox's ask; `docs/TDD_1475_KNOWN_WRONGS.md`):
+  `make known-wrongs` lists the 27 test cases that print a limit and do not hold it (WARN, may_fail, said, a
+  known_wrong list), from `native/tests/known_wrongs.json`; ctest `known_wrongs` refuses one with no row, no id named,
+  no owner or no word of the user's, and a row whose test holds again; `tools/errors.py` keeps a `known_wrong` row
+  (a wait) for each id. signals' monitors' cost is reported, not warned, where work cannot be counted.
+  - **No limit or record moves**: comments, one WARN made a MESSAGE, tooling.
+
+## 0.1557.2 (2026-12-25, Stage 1508; tests that could not fail)
+
+- **Seven tests that passed whatever their subject did now hold what they name** (QA; ledger Q-16;
+  `docs/TDD_1508_TESTS_THAT_COULD_NOT_FAIL.md`): the plume's heat check fires on a slice a tenth too deep (a check over
+  given slices, `plume.hpp`); the surface test's 20 mL test tube, never in the tables, is the 18 mL one; a hand's 10 %
+  held at 10 %; the room's water deposit and each puzzle vessel's own label looked for (a vessel that holds anything; an empty one
+  is told by its name); two skipping loops counted.
+  - **No game change, no record moves**: tests, and one overload of the plume's check.
 
 ## 0.1557.1 (2026-12-26, Stage 1540; puzzle 18 in three sets: 17a, 17b, 18)
 

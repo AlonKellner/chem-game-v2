@@ -94,7 +94,9 @@ TEST_CASE("breath: at a person's pace, both bars full, and the room's own emptyi
 		float sx = 0.0f, sy = 0.0f;
 		REQUIRE(ui->locate("booknote:clock", sx, sy)); // (Stage 779) the speed's slider in the clock's menu: the hand by its pill first
 		ui->pointer(sx, sy, false);
-		ui->frame(1.0 / 60.0);
+		for (int k = 0; k < 12; ++k) { // (Stage 1326: rested on, as a hand rests, it opens)
+			ui->frame(1.0 / 60.0);
+		}
 		ui->pointer(sx, sy + 40.0f, false);
 		ui->frame(1.0 / 60.0);
 		REQUIRE(ui->locate("speed:600", sx, sy));

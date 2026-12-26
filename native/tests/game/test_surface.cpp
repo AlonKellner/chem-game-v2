@@ -270,11 +270,10 @@ const S::Liquid SPIRIT_ON_GLASS{ 0.17, 1.0, 1.0 };
 
 TEST_CASE("surface: H1, a vessel's liquid adds up with its surface's shape, at any turn, for water, mercury and a liquid that spreads (Stage 165)") {
 	int pooled = 0, edged = 0;
-	for (const auto &[kind, ml] : std::vector<std::pair<const char *, double>>{ { "beaker", 250 }, { "conical_flask", 250 }, { "bottle", 500 }, { "test_tube", 20 } }) {
+	for (const auto &[kind, ml] : std::vector<std::pair<const char *, double>>{ { "beaker", 250 }, { "conical_flask", 250 }, { "bottle", 500 }, { "test_tube", 18 } }) {
+		// (Stage 1508) each in data/glassware.json's tables: a 20 mL test tube, never there, was skipped without a word
 		const lab::glass::Vessel *v = lab::glass::find(kind, ml);
-		if (v == nullptr) {
-			continue;
-		}
+		REQUIRE_MESSAGE(v != nullptr, kind << " " << ml << " mL");
 		for (const S::Liquid &of : { WATER_ON_GLASS, MERCURY_ON_GLASS, SPIRIT_ON_GLASS }) {
 			for (const double turn : { 0.0, 0.3, 0.9, 1.4, -0.6 }) {
 				for (const double share : { 0.0005, 0.004, 0.02, 0.1, 0.5, 0.9 }) {
