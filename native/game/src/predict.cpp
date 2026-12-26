@@ -2,9 +2,11 @@
 // Lab opened from a bench of one vessel and run on the bench's kernel, its net processes over the whole run read as the
 // reaction signs make them (§13.24); where none joins the two substances, why not, with its numbers and their sources.
 #include "lab/predict.hpp"
+#include "lab/reference_tables.hpp"
 #include "lab/calculator.hpp"
 #include "lab/conditions.hpp"
 #include "lab/glassware.hpp"
+#include "lab/palette.hpp"
 
 #include "chem/formula.hpp"
 #include "chem/math.hpp"
@@ -20,6 +22,7 @@
 #include <cstring>
 #include <limits>
 #include <system_error>
+#include <thread>
 
 #if defined(__unix__) || defined(__APPLE__)
 #include <pthread.h>
@@ -88,18 +91,34 @@ nlohmann::json vessel(const std::string &id, int col, double ml, const nlohmann:
 		{ "contents", contents } };
 }
 
-std::string tube_bench(const Ask &ask, double celsius, const std::string &add_species, bool b_dissolved) {
+// (Stage 1456) so much of a substance as the tube takes it: a solid in the grains Storage's jar hands it out in
+// (lab/palette.hpp: so many particles to so many grams), as the bench would have it. It stood as one lump, which dissolves
+// by its film in hours; only the saturation search's fault (a step thrown past a hydrate's turn) dissolved one in time.
+nlohmann::json amount_of(const chem::SpeciesTable &table, const std::string &species, double mol) {
+	nlohmann::json out = { { "mol", mol } };
+	const chem::SpeciesId id = table.find(species);
+	if (table.has(id) && table.species(id).phase == Phase::Solid) {
+		const nlohmann::json jar = jar_amount(table, species);
+		if (jar.is_object() && jar.contains("particles") && jar.contains("g")) {
+			const double grams = mol * static_cast<double>(table.molar_mass_ug(id)) * 1e-6;
+			out["particles"] = std::max<int64_t>(1, static_cast<int64_t>(std::llround(jar.at("particles").get<double>() * grams / jar.at("g").get<double>())));
+		}
+	}
+	return out;
+}
+
+std::string tube_bench(const Ask &ask, const chem::SpeciesTable &table, double celsius, const std::string &add_species, bool b_dissolved) {
 	const double carried_g = b_dissolved ? CARRIER_SHARE * ask.water_g : 0.0;
 	nlohmann::json tube = nlohmann::json::object(), carrier = nlohmann::json::object();
 	tube["water"] = { { "g", ask.water_g - carried_g } };
-	tube[ask.a] = { { "mol", ask.mol_a } };
+	tube[ask.a] = amount_of(table, ask.a, ask.mol_a);
 	if (!add_species.empty()) {
 		tube[add_species] = { { "mol", ask.add_mol } };
 	}
 	if (carried_g > 0.0) {
 		carrier["water"] = { { "g", carried_g } };
 	}
-	carrier[ask.b] = { { "mol", ask.mol_b } };
+	carrier[ask.b] = amount_of(table, ask.b, ask.mol_b);
 	const double ml = beaker_for(ask.water_g), carrier_ml = beaker_for(std::max(carried_g, 10.0)); // (dry: a little)
 	if (ml == 0.0 || carrier_ml == 0.0) {
 		return {};
@@ -136,7 +155,7 @@ Tube run_tube(const Ask &ask, const Tables &tables, double celsius, double secon
 	std::string why;
 	const chem::SpeciesDef &b = tables.species->species(tables.species->find(ask.b));
 	const bool b_dissolved = b.phase == Phase::Aqueous;
-	const std::string bench = tube_bench(ask, celsius, add_species, b_dissolved);
+	const std::string bench = tube_bench(ask, *tables.species, celsius, add_species, b_dissolved);
 	if (bench.empty()) {
 		t.why = "no beaker the lab offers holds " + number(ask.water_g, "%.4g") + " g of water";
 		return t;
@@ -1037,11 +1056,7 @@ Note note_of(const chem::SpeciesTable &table, const Result &r, const Ask &ask) {
 }
 
 bool calculator_allowed(std::string_view bench_json, Where where) {
-	const nlohmann::json bench = nlohmann::json::parse(bench_json, nullptr, false);
-	if (bench.is_object() && bench.contains("tools") && bench["tools"].is_array()) {
-		return std::any_of(bench["tools"].begin(), bench["tools"].end(), [](const nlohmann::json &t) { return t.is_string() && t.get<std::string>() == "calculator"; });
-	}
-	return where != Where::puzzle;
+	return reftab::given(bench_json, where).calculator; // (Stage 1433: one rule for every aid a bench gives)
 }
 
 // ---- the job: a worker thread of its own
@@ -1054,6 +1069,7 @@ struct Job::State {
 	std::atomic<bool> done{ false };
 	double ms = 0.0;
 	bool joined = false;
+	const std::atomic<bool> *held = nullptr; // (Stage 1456) a test's hold on its start
 #ifdef LAB_PREDICT_PTHREAD
 	pthread_t thread{};
 #elif defined(_WIN32)
@@ -1062,6 +1078,9 @@ struct Job::State {
 	std::thread thread;
 #endif
 	void work() {
+		while (held != nullptr && held->load(std::memory_order_acquire)) {
+			std::this_thread::sleep_for(std::chrono::milliseconds(1));
+		}
 		const auto t0 = std::chrono::steady_clock::now();
 		result = predict(ask, tables, met ? &*met : nullptr, sources);
 		ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
@@ -1087,9 +1106,10 @@ namespace {
 constexpr size_t JOB_STACK = size_t{ 8 } << 20;
 } // namespace
 
-Job::Job(Ask ask, Tables tables, std::optional<compendium::Memory> met, const chemdata::Sources *sources) :
+Job::Job(Ask ask, Tables tables, std::optional<compendium::Memory> met, const chemdata::Sources *sources, const std::atomic<bool> *held) :
 		state_(std::make_unique<State>()) {
 	State &s = *state_;
+	s.held = held;
 	s.ask = std::move(ask);
 	s.tables = tables;
 	s.met = std::move(met);

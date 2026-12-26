@@ -562,6 +562,8 @@ Record<Item> make_item_record() {
 
 	// each instrument's own settings: a balance (Stage 50), an electrode (Stage 110), a resistor (Stage 140), a
 	// supply (Stage 151), a spectrophotometer (Stage 55) and its holder (Stage 56)
+	f.push_back(whole<Item>("tare_under", ITEM(tare_under)).when([](const Item &x) { return x.tare_under >= 0; }).since(1460).not_digested());
+	f.push_back(num<Item>("tare_ml", ITEM(tare_ml)).when([](const Item &x) { return x.tare_under >= 0; }).since(1460).not_digested());
 	f.push_back(object<Item>("balance", { text<Item>("model", ITEM(model)), num<Item>("tare", ITEM(tare)) })
 			.when([](const Item &x) { return is(x, Kind::Balance); })
 			.since(50)
