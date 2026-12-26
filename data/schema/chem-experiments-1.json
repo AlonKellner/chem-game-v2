@@ -274,12 +274,23 @@
           "$ref": "#/$defs/model"
         },
         "tools": {
-          "description": "(Stage 1391, §13.32) the study aids it offers (none said: the calculator everywhere but in a puzzle)",
+          "description": "(Stage 1391, §13.32) the study aids it offers (none said: every aid but in a puzzle, where none); (Stage 1433, §13.35) a reference table by its name, or with the rows it shows",
           "type": "array",
           "items": {
-            "type": "string",
-            "enum": [
-              "calculator"
+            "anyOf": [
+              {
+                "$ref": "#/$defs/reference_rows"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "calculator",
+                  "reference:densities",
+                  "reference:solubility",
+                  "reference:dyes",
+                  "reference:metals"
+                ]
+              }
             ]
           }
         },
@@ -4847,6 +4858,41 @@
         "id",
         "version"
       ],
+      "additionalProperties": false
+    },
+    "reference_rows": {
+      "type": "object",
+      "description": "(Stage 1433, §13.35) reference tables, each with the rows it shows (a puzzle's: only those, so a table gives no mystery away)",
+      "properties": {
+        "reference:densities": {
+          "description": "the densities' rows it shows",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reference:solubility": {
+          "description": "the solubility's rows it shows",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reference:dyes": {
+          "description": "the dyes' rows it shows",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reference:metals": {
+          "description": "the metals' rows it shows",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
       "additionalProperties": false
     },
     "tutorial": {
