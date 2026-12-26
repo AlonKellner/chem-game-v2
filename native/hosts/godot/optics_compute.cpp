@@ -599,13 +599,16 @@ void main() {
 		if (was.aux.w == 0.0 && !(was.aux.y > 0.0)) {
 			return; // (the wall's, or never stepped: nothing of the body's to carry)
 		}
+		if (carry_reshaped > 0.0 && !carry_behind(float(params.stamp) - floor(abs(was.aux.w)))) {
+			return; // (Stage 1429: reshaped, and stepped since its outline stood a pixel away: it goes on as it is)
+		}
 		PixelState s = carried_state(was, carry_key);
 		s.aux.w = was.aux.w;
 		// (Stage 583) one over another body whose carried picture is not the one that stood here: marked, for its turn and the
 		// fill (a free move's pixels are not: O50 holds them as Stage 578 did)
 		vec4 came_seen = imageLoad(anchor_seen, came);
 		vec4 here_seen = imageLoad(anchor_seen, at);
-		if (carry_reshaped || (carry_over && (OPTICS_URGENT_ALL != 0 || seen_apart(vec3(came_seen.x, came_seen.y, came_seen.z), vec3(here_seen.x, here_seen.y, here_seen.z))))) { // (Stage 1429: or reshaped)
+		if (carry_reshaped > 0.0 || (carry_over && (OPTICS_URGENT_ALL != 0 || seen_apart(vec3(came_seen.x, came_seen.y, came_seen.z), vec3(here_seen.x, here_seen.y, here_seen.z))))) { // (Stage 1429: or reshaped)
 			s.key.w = CARRIED_APART;
 		}
 		imageStore(hist_image, at, s.hist);

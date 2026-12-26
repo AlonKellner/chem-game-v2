@@ -308,8 +308,12 @@ wedge at its neck; the ball's picture has none. Found:
   the columns whose turn came (the arc's streaks). The ball bent no view: drawn at once, no ghost.
 
 **The rule** (Torch's choice of two, 2026-12-26: Stage 583's fill rather than tracing them all at once, which would add to
-the filling's cost): a body that bends the view and whose outline moved by more than a pixel (`RESHAPED_PX`) since the
-scene before, its size changed, as turned and of the same form, the view the same, is said by the scene as a carry of no distance, marked (the carry's `w` 1). Each pixel it bends is then
+the filling's cost; then Torch's, the same day: by how far behind each pixel is, not by the frame's step): a body that
+bends the view, its size changed, as turned and of the same form, the view the same, has its rectangle kept over the last
+8 scenes (`RESHAPE_KEPT` 9 with its own, `OpticsScene::outlines`), and the scene says, as a carry of no distance, marked
+(the carry's `w` 1), the fewest scenes back its outline stood more than a pixel (`RESHAPED_PX`) from where it is (its
+`y`). A pixel it bends last stepped that long ago or longer (`carry_behind`: the GPU by its stamp, the CPU's frames by the
+frames it has waited) is behind, at whatever pace the body grows; one stepped since goes on as it is. A pixel behind is
 marked as a pixel over another whose picture changed (`CARRIED_APART`, `carry_reshaped`), and takes those pixels' turns
 (`urgent_stride`, `interleaved_turn`) and their fill (the GPU's resample pass's mode 4, the CPU's frames' `fill`) until it is
 traced: the new shape, a pixel or two aside, where the old one showed. `carried_reshaped` (the per-pixel source) tells the
@@ -317,17 +321,27 @@ class at its turn. Both hosts; the CPU's frames with their carry (off by default
 
 | test (`test_balloon.cpp`, the pass's own frames, `lab::Tear`) | limit | before | after |
 | --- | --- | --- | --- |
-| the jump at 600 times: lagging pieces in any frame from it on, 24 frames; O50 | none; holds | 13,934 lagging (1,731 at the worst, the jump's first frame 149); O50 fails (32.8 %, frame 2) | 2,500 (225 at the worst, the jump's frame 0); O50 holds |
+| the jump at 600 times: lagging pieces in any frame from it on, 24 frames; O50 | none; holds | 13,934 lagging (1,731 at the worst, the jump's first frame 149); O50 fails (32.8 %, frame 2) | by the frame's step: 2,500 (225 at the worst, the jump's frame 0); by how far behind each pixel is: 1,463 (149; frame 0: none); O50 holds |
 | at a person's pace (1x), 60 frames of filling: O50; the most a frame jumps | holds; 5 % | holds; 5.94 % | holds; 5.94 % (as before: the outline moves under a pixel a frame, so the rule is not met) |
 
-Both limits were written before the numbers and are not met; neither is widened. What is left (the pass's frames' torn
-places, `lab::tear_strip`): from the jump's second frame on, the balloon grows by under a pixel a frame (at 600 times
-161 to 164 px over 13 frames; at 1x some 0.7 px), so the rule is not met and its pixels wait in tiles as before: what lags
-is the bench's grid seen through the lens, a pixel or two inside where it now is, and the top's edge in the tiles' columns.
-Tried and not kept: the rule held over the last 8 scenes (an outline moved by a pixel in any of them), so that a slow
-growth fills too: 2,350 lagging (149 at the worst), but the filled pixels flicker as they are traced in turns (jumps up
-to 323 of 5,590 a frame, against 8 to 75), and at 1x the most a frame jumped stayed 5.94 %. Lagging none in every frame
-would need every pixel the balloon bends traced again whenever it grows at all.
+Both limits were written before the numbers and are not met; neither is widened (Torch, 2026-12-26: kept as written).
+
+**What is left, and why** (the torn places by `lab::tear_strip`, the CPU's frames' own counts):
+
+- **At 1x nothing is behind.** The balloon grows 0.21 mL a frame there (8.13 to 8.34 mL at the pace test's worst frame,
+  its box 0.54 px taller), and every pixel of it is stepped every frame: the carry marks none (`OpticsFrames::carried` 0),
+  so the 5.94 % (24 of the 404 places a move changed, the pace test's 8th frame) is the same with the rule as without. The
+  places are on the bench's grid seen through the lens and along the row on the flask's mouth. They are stepped each frame
+  and still trail: **the drift rule** (Stage 316, 1241) keeps half a pixel's history where its rays moved and its estimate
+  by under a quarter (`halved`), so what a pixel shows is part of where the grid stood a frame and more before, and catches
+  up when its drift passes `DRIFT_MOST` (a jump). The growth is real; what jumps is the shown picture beyond the truth's
+  own change, so it is the history, not the growth.
+- **At the jump** the same rule: a pixel behind is filled and then traced, and the trace keeps half its history (its
+  estimate moved little at that pixel), so for a frame or two it shows a share of the shape before: lagging 43 to 149 a
+  frame in the fast frames, where every pixel is marked.
+
+Both go with the history a reshaped body's pixel keeps when it is traced again, which is the renderer's rule for every
+body (its digests are records): not changed here; asked of Torch.
 
 ## Pictures
 

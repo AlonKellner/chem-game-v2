@@ -11902,10 +11902,11 @@ bool carried_over_another(Path q) {
 	return went && stood;
 }
 
-// (Stage 1429, "What moves is shown where it is": reshaped) Whether the body that bends a pixel's view is one whose outline
-// moved by more than a pixel as its size changed (the scene's carries of no distance, their w 1: a balloon filling): what the
-// pixel showed is no picture of it now, and such a pixel, once marked (CARRIED_APART), takes the over-another class's turns
-// and its fill until traced
+// (Stage 1429, "What moves is shown where it is": reshaped) Whether the body that bends a pixel's view is one whose size
+// changed and whose outline has moved by more than a pixel within the scenes kept (the scene's carries of no distance, their
+// w 1: a balloon filling). A pixel of it last stepped as far back as that or further (carry_behind) is marked by the carry
+// (CARRIED_APART): what it shows is no picture of the body now, and it takes the over-another class's turns and its fill
+// until traced
 bool carried_reshaped(Path q) {
 	int n = min(int(scene_vec(CARRY_BASE).x), CARRY_MOST);
 	for (int j = 0; j < CARRY_MOST; j++) {
@@ -13489,10 +13490,10 @@ PixelState anchor_state(vec2 p, vec4 now, vec4 from, float key_z) {
 OPTICS_THREAD float carry_key = 0.0;
 OPTICS_THREAD float carry_cover = 0.0; // (and how much of the pixel a body covers)
 OPTICS_THREAD bool carry_over = false; // (Stage 583: and whether it looks through the carried body and another that stood)
-OPTICS_THREAD bool carry_reshaped = false; // (Stage 1429: and whether the body is one reshaped, carried no distance: carried_reshaped)
+OPTICS_THREAD float carry_reshaped = 0.0; // (Stage 1429: and, the body one reshaped (carried_reshaped), how many scenes back a pixel stepped is behind it; 0 none)
 vec3 carry_at(vec2 p, float size, bool carries) {
 	carry_over = false;
-	carry_reshaped = false;
+	carry_reshaped = 0.0;
 	int n = carries ? min(int(scene_vec(CARRY_BASE).x), CARRY_MOST) : 0; // (none asked: the pixel's path alone, its key and cover)
 	for (int k = -1; k < CARRY_MOST; k++) {
 		if (k >= n) {
@@ -13531,12 +13532,21 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 			vec4 c = scene_vec(CARRY_BASE + 1 + j);
 			if (int(c.x) == q.refractor) {
 				carry_over = carried_over_another(q);
-				carry_reshaped = c.w > 0.5;
+				if (c.w > 0.5) {
+					carry_reshaped = c.y;
+					return vec3(p.x, p.y, 1.0); // (no distance: its own state, if it is behind)
+				}
 				return vec3(p.x - c.y, p.y - c.z, 1.0);
 			}
 		}
 	}
 	return vec3(0.0);
+}
+
+// (Stage 1429) Whether a pixel the carry found reshaped (carry_reshaped) is behind its body: stepped `waited` runs before the
+// one before this (0: in that one), it shows the body as it was that many scenes back and one more
+bool carry_behind(float waited) {
+	return carry_reshaped > 0.0 && waited + 1.0 >= carry_reshaped;
 }
 
 // The state a carried pixel starts from: the state `from` the pixel it came from had (its estimate, its history, its noise,

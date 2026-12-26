@@ -4456,38 +4456,57 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				}
 			}
 			// (Stage 1429, "What moves is shown where it is": reshaped) and each body that bends the view, as turned and of the
-			// same form as it was, whose size changed and whose outline moved by more than a pixel since the scene before (a
-			// balloon filling): a carry of no distance, marked (its w). What its pixels showed is no picture of what it is now,
-			// as a pixel's over another when a carry moved what shows through it: they take the same turns of their own and the
-			// fill (Stage 583) until traced, where in tiles they showed the shape before inside the new one
-			for (int b = 0; b < count && same_view && carries < CARRY_MOST; ++b) {
+			// same form as it was, whose size changed (a balloon filling): its rectangle in the last RESHAPE_KEPT scenes kept, and
+			// the fewest scenes back its outline stood more than RESHAPED_PX from where it is (`behind`). A pixel last traced that
+			// long ago or longer shows a shape that is not this one by more than a pixel, a tile's turn up to 8 frames apart, at
+			// whatever pace it grows; as a pixel's over another when a carry moved what shows through it, it takes the same turns
+			// of their own and the fill (Stage 583) until traced. Said as a carry of no distance, marked (its w), `behind` its y
+			std::vector<std::vector<float>> outlines(static_cast<size_t>(count));
+			for (int b = 0; b < count; ++b) {
 				const int o = before[static_cast<size_t>(b)];
 				const size_t at = static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4;
-				if (o < 0 || !(t[at + REFRACT * 4 + 3] > 0.5f)) {
+				std::vector<float> &kept = outlines[static_cast<size_t>(b)];
+				kept.assign(&t[at + RECT * 4], &t[at + RECT * 4] + 4);
+				if (o < 0 || !same_view || !(t[at + REFRACT * 4 + 3] > 0.5f) || static_cast<size_t>(o) >= scene.outlines.size()) {
 					continue;
 				}
 				const size_t was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
-				const float *is = &t[at + RECT * 4], *was = &scene.table[was_at + RECT * 4];
-				if ((is[2] == was[2] && is[3] == was[3]) || t[at + FORM * 4] != scene.table[was_at + FORM * 4] || lie_of(lies, b)[3] != lie_of(scene.lies, o)[3]) {
-					continue; // (as large: moved straight, if at all, which a carry takes; or another form, or turned)
+				if (t[at + FORM * 4] != scene.table[was_at + FORM * 4] || lie_of(lies, b)[3] != lie_of(scene.lies, o)[3]) {
+					continue; // (another form, or turned: what it was is no outline of it)
 				}
-				const double moved = std::max({ std::abs(static_cast<double>(is[0]) - was[0]), std::abs(static_cast<double>(is[1]) - was[1]),
-						std::abs(static_cast<double>(is[0]) + is[2] - was[0] - was[2]), std::abs(static_cast<double>(is[1]) + is[3] - was[1] - was[3]) });
-				if (!(moved > RESHAPED_PX)) {
+				const std::vector<float> &was = scene.outlines[static_cast<size_t>(o)];
+				kept.insert(kept.end(), was.begin(), was.begin() + static_cast<std::ptrdiff_t>(std::min(was.size(), static_cast<size_t>(4 * (RESHAPE_KEPT - 1)))));
+				const float *is = &t[at + RECT * 4];
+				int behind = 0;
+				for (size_t k = 4; k + 4 <= kept.size() && behind == 0; k += 4) {
+					const float *then = &kept[k];
+					const double drift = std::max({ std::abs(static_cast<double>(is[0]) - then[0]), std::abs(static_cast<double>(is[1]) - then[1]),
+							std::abs(static_cast<double>(is[0]) + is[2] - then[0] - then[2]), std::abs(static_cast<double>(is[1]) + is[3] - then[1] - then[3]) });
+					if (drift > RESHAPED_PX && (then[2] != is[2] || then[3] != is[3])) {
+						behind = static_cast<int>(k / 4); // (as large: moved straight, if at all, which a carry takes)
+					}
+				}
+				bool carried = false;
+				for (int c = 0; c < carries; ++c) {
+					carried = carried || static_cast<int>(t[static_cast<size_t>(CARRY_BASE + 1 + c) * 4]) == b;
+				}
+				if (behind == 0 || carried || carries >= CARRY_MOST) {
 					continue;
 				}
 				put(CARRY_BASE + 1 + carries, 0, b);
-				put(CARRY_BASE + 1 + carries, 1, 0.0);
+				put(CARRY_BASE + 1 + carries, 1, behind);
 				put(CARRY_BASE + 1 + carries, 2, 0.0);
 				put(CARRY_BASE + 1 + carries, 3, 1.0);
 				++carries;
-				for (const float *r : { is, was }) {
+				const float *then = &kept[static_cast<size_t>(behind) * 4];
+				for (const float *r : { is, then }) {
 					carried_in[0] = std::min(carried_in[0], static_cast<double>(r[0]) - 2.0);
 					carried_in[1] = std::min(carried_in[1], static_cast<double>(r[1]) - 2.0);
 					carried_in[2] = std::max(carried_in[2], static_cast<double>(r[0]) + r[2] + 2.0);
 					carried_in[3] = std::max(carried_in[3], static_cast<double>(r[1]) + r[3] + 2.0);
 				}
 			}
+			scene.outlines = std::move(outlines);
 			put(CARRY_BASE, 0, carries);
 			scene.carry_count = carries;
 			scene.carry_from = scene.revision;
