@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1598; the tap's pace counted in the gate)
+
+- The ARM pace ratios are made again, the tap's among them, so a behaviour stage's gate counts its whole pace, and an
+  experiment with no ratio is an error of `make errors` (`docs/TDD_1598_THE_TAPS_RATIO.md`). No record moves.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
