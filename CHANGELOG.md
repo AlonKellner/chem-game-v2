@@ -264,6 +264,14 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1614.1 (2026-12-26, Stage 1611; the records of main made again)
+
+- **28 records made again** (GAME_SPEC 0.1609.1, no design change; `docs/TDD_1611_RECORDS_OF_MAIN_MADE_AGAIN.md`): main's own
+  code no longer matched them; quota's record matched at Stage 1577's merge's first parent and not at the merge (measured), the
+  other 27 probably for the same cause (not measured one by one). Every reading is
+  within its resolution (the largest, 0.28 of it: iodine_clock's c2 celsius, quota's funnel celsius): nothing for
+  `make approvals`. No code, no data. Extraction's and triiodide's are Stage 1600's.
+
 ## 0.1614.0 (2026-12-26, Stage 1614; an older main is judged as one)
 
 - **Tooling** (`docs/TDD_1614_AN_OLDER_MAIN.md`): `references` no longer fails a slow run of main for what a newer main has cited
