@@ -1,0 +1,140 @@
+// Stage 1525: a reaction sign's badge drawn over a vessel beside its own covers that vessel for the hand (GAME_SPEC
+// §13.24; main's person walk of the copper-ammonia lesson, verify_golden.ammine.person). The beaker's badges stand past its
+// top-right corner, over the water bottle beside it; a press there is the sign's (Stage 1367), so a hand that goes for the
+// bottle goes for the part of it the badges leave seen, as it does past a name's open card (Stage 1254). Played at a
+// person's pace from the lesson's own step 5.
+#include "lab/a11y.hpp"
+#include "lab/tutorial.hpp"
+#include "lab/ui.hpp"
+#include "pupil.hpp"
+
+#include <doctest/doctest.h>
+
+#include <cmath>
+#include <string>
+#include <vector>
+
+namespace {
+
+const lab::a11y::Element *element(const std::vector<lab::a11y::Element> &tree, const std::string &name) {
+	for (const lab::a11y::Element &e : tree) {
+		if (e.name == name) {
+			return &e;
+		}
+	}
+	return nullptr;
+}
+
+bool in_badge(const std::vector<lab::Ui::SignView> &signs, float x, float y) {
+	for (const lab::Ui::SignView &s : signs) {
+		if (s.takes && x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// the copper-ammonia lesson played as its own gestures up to its step 5 ("Water"): the ammonia poured into the crystals'
+// beaker, its signs lit and wholly shown
+void to_water_step(pupil::Pupil &p) {
+	p.frames(2);
+	for (int guard = 0; guard < 200 && p.ui->tutorial()->view().step < 4; ++guard) {
+		const int step = p.ui->tutorial()->view().step;
+		for (const lab::TutorialGesture &g : std::vector<lab::TutorialGesture>(p.ui->tutorial()->gestures())) {
+			p.play(g);
+			if (p.ui->tutorial()->view().step != step) {
+				break;
+			}
+		}
+		p.frames(1);
+		if (p.ui->tutorial()->view().step == step && p.ui->tutorial()->waiting()) {
+			p.resume();
+			p.watch([&] { return p.ui->tutorial()->view().step != step; }, 36000.0, 0.25);
+		}
+	}
+	REQUIRE(p.ui->tutorial()->view().step == 4);
+	p.frames(240); // (the badges' fade in, 2 s, and some)
+}
+
+// a hand's frame: the pointer where it is, the screen's frame and its picture
+struct Hand {
+	lab::Ui &ui;
+	float x = 300.0f, y = 300.0f;
+	void frame(bool down = false, int mods = 0) {
+		ui.pointer(x, y, down, mods);
+		ui.frame(1.0 / 60.0);
+		ui.draw();
+	}
+	void glide(float tx, float ty, double seconds) {
+		const float ax = x, ay = y;
+		const int n = std::max(1, static_cast<int>(std::lround(seconds * 60.0)));
+		for (int k = 1; k <= n; ++k) {
+			const double t = static_cast<double>(k) / n;
+			const float s = static_cast<float>(t * t * t * (10.0 - 15.0 * t + 6.0 * t * t));
+			x = ax + (tx - ax) * s;
+			y = ay + (ty - ay) * s;
+			frame();
+		}
+	}
+	void click(int mods = 0) {
+		frame(true, mods);
+		frame(false, mods);
+	}
+};
+
+} // namespace
+
+TEST_CASE("badges cover: at the copper-ammonia lesson's step 5 the beaker's badges lie over the water, and a hand goes for the bottle's part they leave, takes it up and pours (Stage 1525)") {
+	pupil::Pupil p("data/benches/ammine.json", "data/tutorials/ammine.json");
+	to_water_step(p);
+	const std::vector<lab::Ui::SignView> signs = p.ui->signs();
+	const std::vector<lab::a11y::Element> tree = p.ui->elements();
+	const lab::a11y::Element *water = element(tree, "item:water");
+	REQUIRE(water != nullptr);
+	// the case itself: a badge of the beaker's drawn over the bottle
+	bool over = false;
+	for (const lab::Ui::SignView &s : signs) {
+		over = over || (s.vessel == "beaker" && s.takes && s.x < water->x + water->w && water->x < s.x + s.w && s.y < water->y + water->h && water->y < s.y + s.h);
+	}
+	REQUIRE_MESSAGE(over, "no badge of the beaker's over the water: the case is gone");
+	// where the hand goes for the water: a point no badge holds, and the water's
+	float wx = 0.0f, wy = 0.0f;
+	REQUIRE(p.ui->locate("item:water", wx, wy));
+	CHECK_FALSE(in_badge(signs, wx, wy));
+	CHECK(p.ui->name_at(wx, wy) == "item:water");
+	// at a person's pace: there, a press takes it up; over the beaker, the right button's press opens the pour
+	Hand hand{ *p.ui };
+	hand.glide(wx, wy, 0.6);
+	hand.click();
+	{
+		const std::vector<lab::a11y::Element> now = p.ui->elements();
+		const lab::a11y::Element *w = element(now, "item:water");
+		REQUIRE(w != nullptr);
+		CHECK((w->state & lab::a11y::Held) != 0);
+	}
+	float bx = 0.0f, by = 0.0f;
+	REQUIRE(p.ui->locate("item:beaker", bx, by));
+	hand.glide(bx, by, 0.6);
+	hand.click(lab::Ui::ModRight);
+	float px = 0.0f, py = 0.0f;
+	CHECK(p.ui->locate("panel:pour", px, py));
+}
+
+TEST_CASE("badges cover: at the copper-ammonia lesson's step 5 every item on the bench has a part a press reaches, the badges shown (Stage 1525)") {
+	pupil::Pupil p("data/benches/ammine.json", "data/tutorials/ammine.json");
+	to_water_step(p);
+	const std::vector<lab::Ui::SignView> signs = p.ui->signs();
+	REQUIRE_FALSE(signs.empty());
+	for (const lab::a11y::Element &e : p.ui->elements()) {
+		if (!e.name.starts_with("item:")) {
+			continue;
+		}
+		float x = 0.0f, y = 0.0f;
+		if (!p.ui->locate(e.name, x, y)) {
+			continue; // (not on the screen: out of the view, as the lesson leaves it)
+		}
+		CAPTURE(e.name);
+		CHECK_FALSE(in_badge(signs, x, y));
+		CHECK(p.ui->name_at(x, y) == e.name);
+	}
+}
