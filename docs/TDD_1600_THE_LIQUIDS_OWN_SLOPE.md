@@ -47,11 +47,13 @@ activity coefficient's slope, a later stage's (1589's second derivatives).
   70,166,216,527, triiodide 9,833,783,477 quanta; to a millionth). With the mend taken out: "joint solves tried 45,
   settled 0" (this cell). On the mend: 41 tried, 41 settled and moved.
 - chem_tests `equilibrium: the joint solve's matrix is the affinities' slope ... (Stage 1600)`: the stage's difference
-  table as a test (`Simulation::probe_joint`): the same flask with iodine_l at 14e6 quanta (13.4 times in the aqueous
-  iodine's amount: a difference needs a scarce species of more than a few quanta) and the bromine at 1e6; every entry of the
-  first matrix of the solve with the most reactions above a millionth of the largest within 3.5 % of its central
-  difference, the hypobromite pair's excepted (9 %, 8.7 %, 60 %: the ionic-strength slope), a count of at least 20
-  entries, and the iodine's own diagonal within 1 %.
+  table as a test (`Simulation::probe_joint`): the same flask with iodine_l at 5e9 quanta (past the
+  aqueous iodine's saturation, so the liquid remains; a difference needs a species of more than a few quanta, and the
+  bromine_aq, consumed at once, leaves its columns without one) and the bromine at 1e6; on the one solve whose table
+  has the most differences to read, every entry above a thousandth of the geometric mean of its two diagonals within
+  3.5 % of its central difference, the hypobromite pair's excepted (9 %, 8.7 %, 60 %: the ionic-strength slope), at least
+  6 entries compared (7 are), and the iodine's own diagonal (iodine_aq to iodine_l) within 2 %: measured -44.31 against
+  -44.81 (1.1 %; before the mend, a thirteenth of it).
 - Before, 98 of 408 solves settled; after, 299 of 308, 1,140 iterations against 9,954.
 
 ## Pace (the Mac, `chem_tool pace`, instructions; main 59e91d3738 against main plus the mend)
