@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1599.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1600.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2758,6 +2758,7 @@ The solve's answer is made a state, and a step can take it:
   part, over its amount's change. Its step is the ideal one over one plus that, and a turn that flattens is left
   ideal. A strong film of a few quanta (water beside hydrogen chloride in a dried crucible) no longer swings to its
   last round. A species shared by strata that do not mix keeps the ideal slope: its activity is one stratum's, its
+  The joint solve of project()'s rounds (Stage 63) has the same slopes in its matrix for a liquid species as for a gas: ln x = ln n − ln N over the cell's liquid (what the affinity reads), so a solute that crosses into a second liquid (iodine into its own) has its own 1/n there, beside the aqueous and gas species' (Stage 1600); the mixture's own excess slope (NRTL) and an activity coefficient's ionic-strength slope are not in it (a pair of ions sharing hydrogen ion differs from a finite difference by up to 9 %).
   amount all of theirs. A full round that moves nothing by a tenth of a quantum is rest; so are rounds at the
   numbers' floor, under two quanta and no better than the best, two in a row whether whole or part (Stage 321).
 **A cell's speciation** (Stage 161, `docs/TDD_161_READ.md`; T-CORE-6's third part). The state is whole amounts;
