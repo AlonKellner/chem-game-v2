@@ -149,14 +149,19 @@ TEST_CASE("calculator: how far a process went is told by what the vessels held o
 			for (const char *no : { "hydroxide_ion", "oxygen", "oxygen_aq", "iron_ii_hydroxo_ion" }) {
 				CHECK_MESSAGE(p.scarcer != no, b);
 			}
-			CHECK(p.share < lab::predict::SEEN_SHARE); // (slow, both: its own law's few parts in ten thousand)
+			// its share is of the 0.1 mol there at the start (Stage 1456's grains: the zinc goes in minutes, the iron does not)
+			for (const auto &[id, mol] : p.changes) {
+				if (id == p.scarcer) {
+					CHECK(p.share == doctest::Approx(-mol / 0.1).epsilon(0.05));
+				}
+			}
 		}
 	}
 }
 
 TEST_CASE("calculator: an acid that holds its hydrogen ions back is what runs short, by what it held, not by those free at the start (Stage 890)") {
-	// 0.1 mol of each: a hydroxide of two takes two hydrogen ions, at once, so acetic acid's one each leaves half of it
-	for (const auto &[a, b] : { std::pair{ "magnesium_hydroxide", "acetic_acid_aq" }, std::pair{ "calcium_hydroxide", "acetic_acid_aq" } }) {
+	// 0.1 mol of each: each takes two hydrogen ions, so acetic acid's one each leaves half of it at the most
+	for (const auto &[a, b] : { std::pair{ "magnesium", "acetic_acid_aq" }, std::pair{ "magnesium_oxide", "acetic_acid_aq" } }) {
 		const Result r = ask(a, b);
 		MESSAGE(std::string(a), " + ", std::string(b), ": ", std::string(lab::predict::name_of(r.kind)), "; ", r.why);
 		double went = 0.0; // of the solid
