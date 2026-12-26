@@ -175,7 +175,7 @@ void Journal::command(std::string_view text, bool ok, const Lab &lab) {
 	commanding_held_.clear();
 	commanding_ticks_ = -1;
 	// (Stage 1559) the hand (lift, set_down) is no step of the procedure: the journal keeps it, the report does not
-	if (const json h = json::parse(text, nullptr, false, true); !(h.is_object() && (h.value("do", std::string()) == "lift" || h.value("do", std::string()) == "set_down"))) {
+	if (const json h = json::parse(text, nullptr, false, true); !(h.is_object() && h.contains("do") && h.at("do").is_string() && (h.at("do").get<std::string>() == "lift" || h.at("do").get<std::string>() == "set_down"))) {
 		procedure_add(procedure_, std::move(entry));
 	}
 	const int64_t now = lab.ticks();

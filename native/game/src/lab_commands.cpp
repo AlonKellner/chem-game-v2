@@ -78,7 +78,7 @@ const Command COMMANDS[] = {
 	{ "wear", &Lab::Impl::cmd_wear, 0 }, // (Stage 1550)
 	{ "take_off", &Lab::Impl::cmd_wear, 0 },
 	{ "lift", &Lab::Impl::cmd_hand, LIFTS }, // (Stage 1559)
-	{ "set_down", &Lab::Impl::cmd_hand, 0 },
+	{ "set_down", &Lab::Impl::cmd_hand, TRASH_OK }, // (a thing carried to the trash is set down there)
 	{ "hold", &Lab::Impl::cmd_hold, 0 },
 	{ "invert", &Lab::Impl::cmd_hold, 0 },
 	{ "unpour", &Lab::Impl::cmd_unpour, 0 },

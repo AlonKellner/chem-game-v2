@@ -48,11 +48,6 @@ const Display *display(const std::string &what) {
 	return d != std::end(ALL) ? d : nullptr;
 }
 
-// (Stage 1559) a footprint (top-left col, row; w by h squares) covers a square
-bool on_square(int col, int row, int w, int h, int c, int r) {
-	return c >= col && c < col + w && r >= row && r < row + h;
-}
-
 bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" || what == "collar" ||
 			what == "lungs" || what == "eyes" || what == "body" || what == "hands" || // (Stage 1550) the person's bars
@@ -251,7 +246,7 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 			return std::nullopt;
 		}
 		const bool stands = thing->place == "bench" && thing->col >= 0 && thing->row >= 0 && !thing->in_hand;
-		return stands && on_square(thing->col, thing->row, thing->w, thing->h, mark->col, mark->row) ? 1.0 : 0.0;
+		return stands && stands_on_square(thing->col, thing->row, thing->w, thing->h, mark->col, mark->row) ? 1.0 : 0.0;
 	}
 	if (q.what == "met") { // a goal (§13.5): 1 while it is met
 		for (const Goal &g : view.goals) {
@@ -689,6 +684,12 @@ std::vector<QuantityKind> kinds_of(const ItemView &item) {
 
 const char *kind_name(QuantityKind kind) {
 	return kind == QuantityKind::Material ? "material" : kind == QuantityKind::Vessel ? "vessel" : "other";
+}
+
+// (Stage 1559) what stands over a square: the footprint's foot row (its body is drawn standing there; the rows above
+// are its height's room), in its columns
+bool stands_on_square(int col, int row, int w, int h, int c, int r) {
+	return c >= col && c < col + w && r == row + h - 1;
 }
 
 std::string unit(const Quantity &q) {

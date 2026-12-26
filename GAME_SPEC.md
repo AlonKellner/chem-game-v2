@@ -11060,7 +11060,8 @@ limits and by how much of it is in the air.
     (`surfaces.tape_yellow`, a measured yellow pigment's reflectance: `docs/DATA_SOURCES.md` "A mark's tape"); its
     letter is the author's label, a dark chip of the screen's own in the square's middle, the same whatever stands
     there. One colour and one size for every mark. The quantity `on_mark`, its measure the mark's id: 1 while the item
-    STANDS on the bench (where a vessel stands, above) with the mark's square under its footprint, 0 otherwise, and
+    STANDS on the bench (where a vessel stands, above) with the mark's square under its foot (its footprint's bottom
+    row, where its body stands; the rows above are its height's room), 0 otherwise, and
     nothing of a mark the bench does not hold. The tree tells a mark as an item: "mark A", its value "nothing stands on
     it" or "on it: <name>".
   - **The hand** (Stage 1559): the lab keeps what is in the person's hand, `Item::in_hand`, as the screen tells
@@ -11069,7 +11070,9 @@ limits and by how much of it is in the air.
     commands `lift` and `set_down` (`{"do": "lift", "item": id}`) say so; the screen sends them with each pointer as
     its carry begins and ends, however it ends (put down, put back, stowed, a fresh start), for the item in hand and
     every item of a selection carried with it, picked up by a click or dragged; a lift is a lifting command (refused
-    for a clamped thing). They are the journal's and no step of the procedure (the report and its comparison). A mark
+    for a clamped thing, and never asked for a part or a clamped thing, nor again within a carry once refused; `set_down`
+    names what is in the trash too). They are the journal's and no step of the procedure (the report, the replay
+    library's chapters, the run comparison). A mark
     is never taken: a press on it takes nothing, and a rectangle drawn over it takes what stands about it. A thing in the hand reads `in_hand` 1, and nothing of
     where it stands (`square_x`, `square_y`, `on_mark` 0): the lab's fact, not the screen's, which Stage 1551's burn
     reads with what is worn.

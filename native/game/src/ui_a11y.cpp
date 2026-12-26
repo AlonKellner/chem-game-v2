@@ -2,6 +2,7 @@
 // made from the screen's own names (what Ui::locate finds), the rectangles they are found at and what is painted in
 // them; each element's group the screen's region it lies in; an element under an open panel, or on a layer a press
 // does not reach (the list over the lab, the closing question over everything), left out.
+#include "lab/conditions.hpp"
 #include "lab/label_types.hpp"
 #include "lab/names.hpp"
 #include "lab/about.hpp"
@@ -679,7 +680,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				e.label = "mark " + v.label;
 				e.value = "nothing stands on it";
 				for (const ItemView &x : view.items) {
-					if (x.kind != "mark" && x.place == "bench" && !x.in_hand && x.col >= 0 && v.col >= x.col && v.col < x.col + x.w && v.row >= x.row && v.row < x.row + x.h) {
+					if (x.kind != "mark" && x.place == "bench" && !x.in_hand && x.col >= 0 && stands_on_square(x.col, x.row, x.w, x.h, v.col, v.row)) {
 						e.value = "on it: " + a11y::words_of(x.id);
 					}
 				}
