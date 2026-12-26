@@ -582,7 +582,7 @@ TEST_CASE("goals: a goal's progress runs from where its terms were first read to
 
 // (Stage 1517, GAME_SPEC §13.10; Screen's find for Stage 1513) a slot tells no live value its bench keeps: puzzle 52's
 // cup carried by hand to its slot, the slot saying its words and "not met", and no "now" of the calcium it holds
-TEST_CASE("goals: a secret bench's slot tells no live value of what it keeps: 52's cup handed in by hand says no calcium (Stage 1517)") {
+TEST_CASE("goals: at a person's pace, a secret bench's slot tells no live value of what it keeps: 52's cup handed in by hand says no calcium (Stage 1517)") {
 	const std::string bench = read("data/puzzles/sharp_or_deep.json");
 	std::string why;
 	lab::Pupil p;
@@ -609,7 +609,7 @@ TEST_CASE("goals: a secret bench's slot tells no live value of what it keeps: 52
 
 // (Stage 1517) PZ-like self-test: the same bench with its secret taken off tells the slot's live value again, so the
 // check above would see a "now" were it drawn
-TEST_CASE("goals: the same slot on the bench made plain tells its live value, so the check sees one when it is drawn (Stage 1517)") {
+TEST_CASE("goals: at a person's pace, the same slot on the bench made plain tells its live value, so the check sees one when it is drawn (Stage 1517)") {
 	nlohmann::json bench = nlohmann::json::parse(read("data/puzzles/sharp_or_deep.json"));
 	bench.erase("limits");
 	std::string why;
