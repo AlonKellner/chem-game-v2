@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1562.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1562.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6954,6 +6954,10 @@ cabinet, unlimited). Items:
   while it runs. By the keys the bar shows at once with the focus on the vessel's square; it is a stop of that square
   (`fill:<id>`, a slider), reached by Tab: Up and Down step its line a mark, Enter fills, and while it fills Enter
   stops it (said: "The tap stopped: N mL in ..."); Esc goes back to the square (the fill running on).
+  (Stage 1412, the inbox's q1460) The experiment "Filling from the tap" (`data/benches/tap.json`) walks it: a play
+  clicks `fill:<id>@<mL>`, the bar at that mark (by the vessel's marks), the hand resting on the vessel first; the keys
+  reach its stop and step up to the mark. In a strict tutorial the bar shows only for the vessel its step asks for, and
+  the clock, which stands while a gesture is owed, runs while a fill it set going runs (as a plunger's, Stage 79).
 - **density meter** (`density_meter`, Stage 474): a portable oscillating U-tube density meter, an Anton Paar DMA 35
   (`data/instruments.json`, from the maker's manual: 0 to 3 g/cm³ to 0.0001, within ±0.001; its sample's temperature
   to 0.1 °C within ±0.2 °C; 2 mL of a sample drawn by its pump; it measures at the sample's own temperature). An

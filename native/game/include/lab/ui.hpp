@@ -319,6 +319,9 @@ public:
 	// invariant "every body is seen" reads; empty when nothing was painted flat
 	const std::vector<int32_t> &flat_painted() const;
 	bool strict() const;
+	// (Stage 1412) a strict tutorial's clock standing for a gesture owed (not while a hand's plunger or a tap's fill it set
+	// going takes the lab's time)
+	bool clock_held() const;
 	// The experiments (GAME_SPEC §13.7, Stage 41; `chem-experiments/1`): each an id, a title, a summary, its
 	// bench and its tutorial (null for none) inlined, all of them opened here and refused if one cannot be
 	// (with the reason). The top bar's "experiments" opens a list of them; one chosen opens its bench and its

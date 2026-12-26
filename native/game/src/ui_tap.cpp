@@ -229,7 +229,7 @@ auto Ui::Impl::tap_stand_frame(double) -> void {
 	}
 	// what the hand rests on: a vessel the tap runs into, nothing in hand (or the keys' focus on its square, or its stop)
 	int over = -1;
-	const bool empty = drag < 0 && !carrying && !panel && tap_fill < 0 && !guided();
+	const bool empty = drag < 0 && !carrying && !panel && tap_fill < 0;
 	if (empty && !kb_shown) {
 		over = item_at(px, py, -1, true);
 	} else if (empty && kb_shown) {
@@ -241,6 +241,9 @@ auto Ui::Impl::tap_stand_frame(double) -> void {
 		}
 	}
 	over = tap_over(over) >= 0 ? over : -1;
+	if (over >= 0 && guided() && !asks_click("fill:" + id(over) + "@")) {
+		over = -1; // (Stage 1412) a strict tutorial's: where its step asks for the vessel's bar
+	}
 	const std::optional<Bar> bar = bar_beside(stand_vessel, stand_tap);
 	Rect zone = bar ? bar->box() : Rect{};
 	zone = Rect{ zone.x - BAR_GAP, zone.y - BAR_GAP, zone.w + 2.0f * BAR_GAP, zone.h + 2.0f * BAR_GAP };
