@@ -1800,6 +1800,10 @@
         "for_s": {
           "description": "(Stage 1169) met once its terms have held this long without a break, on the lab's clock [s]",
           "type": "number"
+        },
+        "shown": {
+          "description": "(Stage 1513) how the goal strip shows its way: \"bar\" (its progress, the default) or \"box\" (open, not met or met: a hand-in judged whole)",
+          "type": "string"
         }
       },
       "required": [
