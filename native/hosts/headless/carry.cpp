@@ -262,7 +262,7 @@ int carry_study(int argc, char **argv) {
 				urgent_of[mark][0] += 1;
 				urgent_of[mark][1] += win.frames->urgent();
 				urgent_of[mark][2] += win.frames->moved();
-				if (std::getenv("PROBE1578") != nullptr && i >= 290 && i <= 316) { // PROBE1578
+				if (std::getenv("PROBE1578") != nullptr && ((i >= 290 && i <= 316) || mark == "before another")) { // PROBE1578
 					std::printf("Q1578 i%d panel0 %.1f %.1f %.1f %.1f panel1 %.1f %.1f %.1f %.1f carries %d box %.0f %.0f %.0f %.0f rev %llu share %.3f judged %d changed %lld ghost %lld hole %lld lag %lld off %lld over %lld\n", i,
 						scene.table[(6 + 0) * 4 + 0], scene.table[(6 + 0) * 4 + 1], scene.table[(6 + 0) * 4 + 2], scene.table[(6 + 0) * 4 + 3], scene.table[(6 + 1) * 4 + 0], scene.table[(6 + 1) * 4 + 1], scene.table[(6 + 1) * 4 + 2], scene.table[(6 + 1) * 4 + 3],
 						scene.carry_count, scene.carry_box[0], scene.carry_box[1], scene.carry_box[2], scene.carry_box[3], static_cast<unsigned long long>(scene.revision), p.ui->booknotes_state().drawn[0],
