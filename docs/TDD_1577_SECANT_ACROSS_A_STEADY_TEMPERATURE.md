@@ -28,11 +28,12 @@ amount's. The quotient is the temperature's slope laid on the amount's: `stiff` 
 within `SAME_KELVIN` (a thousandth of itself, 0.3 K at 300 K) of where the last read was made. Over more the slope is
 the ideal one (`stiff` 1) and the point it is read from is this round's, so the next read is across a steady
 temperature. Boiling and drying solves, whose temperature moves by 1e-3 K a round at a boiling point (380.3652,
-380.3635, 380.3622 K), keep the 1393 slopes; so does the sulfate crucible's film that Stage 1393 mended.
+380.3635, 380.3622 K), keep the 1393 slopes; the sulfate crucible's film that Stage 1393 mended is to keep it (the pace below).
 - No case for hydrogen chloride, films or the dish: the rule is that a slope read across a change of the temperature
   is not the amount's own.
-- The threshold is the one number: a thousandth of the temperature, a reading's change by the temperature of under a
-  part in 1e3 of the activity's. A range: 1e-4 to 1e-2 leaves puzzle 40 and the sulfate gain as they are (checked).
+- The threshold is the one number, a thousandth of the temperature: a boiling solve's rounds move it by 3e-6 of itself,
+  the failing solve's by 0.1 to 0.5. Between them no experiment is known to lie; the sulfate gain and the records are
+  the gate's and the pace's to show (below).
 
 ## Tests
 
