@@ -774,23 +774,12 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 			const double room_kelvin = top.cells[static_cast<size_t>(impl->room.index)].meta.reservoir_temperature;
 			impl->outdoors = b.add_cell("outdoors");
 			double air_mol = 0.0;
-			// (Stage 1280) a hundred rooms of THE ATMOSPHERE'S air, not of this room's: the room's own carbon dioxide
-			// multiplied a hundredfold would overflow the cell's enthalpy (its hf, at a quarter of a 1000 mol room:
-			// -9.8 GJ against the integer range's 9.2) and would leave the vent swapping the room's air for a copy of
-			// itself. Lab::build takes the same care (lab.cpp, air_of's co2_share), and the two must agree: a bench
-			// built and the same bench loaded are one world.
-			int64_t dry = 0;
-			for (const SpeciesId s : { builtin::nitrogen, builtin::oxygen, builtin::carbon_dioxide }) {
-				const auto at = static_cast<size_t>(s.index);
-				dry += s.index >= 0 && at < indoors.state.amount.size() ? indoors.state.amount[at] : 0;
-			}
+			// (Stage 1280) a save older than the vent carries no outdoor air of its own, so the outdoors is built from
+			// the air it saved -- which is what Lab::build does too, where outdoor_co2_ppm defaults to the room's own
+			// share. A bench built and the same bench loaded must be one world.
 			for (const SpeciesId s : { builtin::nitrogen, builtin::oxygen, builtin::carbon_dioxide, builtin::steam }) {
 				const auto at = static_cast<size_t>(s.index);
-				const int64_t in_room = s.index >= 0 && at < indoors.state.amount.size() ? indoors.state.amount[at] : 0;
-				// carbon dioxide comes from the air outside, whatever this room has made of its own
-				const int64_t held = s.index == builtin::carbon_dioxide.index
-						? static_cast<int64_t>(static_cast<double>(dry) * ROOM_CO2_PPM * 1e-6)
-						: in_room;
+				const int64_t held = s.index >= 0 && at < indoors.state.amount.size() ? indoors.state.amount[at] : 0;
 				if (held > 0) {
 					b.set_amount(impl->outdoors, s, Amount{ held * OUTSIDE_ROOMS });
 					air_mol += static_cast<double>(held) * chem::MOL_PER_QUANTUM;

@@ -314,6 +314,17 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			why = "a room's co2_ppm is from 0 to 500000";
 			return nullptr;
 		}
+		// (Stage 1280) and the air OUTSIDE, which the vent brings in (`outdoor_co2_ppm`): the room's own share unless a
+		// bench says otherwise, because co2_ppm means two things in practice. A bench that writes 0 is idealising the
+		// air of its whole world (ksp, salts_ph: no carbonic acid to spoil a reading), and must not have carbon dioxide
+		// blown in through its vent; a bench that fills a ROOM with it (test_flame_out, a quarter) means a local
+		// condition, and wants ordinary air outside -- which it must now ask for. Defaulting to the room's share leaves
+		// every bench exactly as it was.
+		const double outdoor_co2 = number(room, "outdoor_co2_ppm", co2 * 1e6) * 1e-6;
+		if (!(outdoor_co2 >= 0.0 && outdoor_co2 <= 0.5)) {
+			why = "a room's outdoor_co2_ppm is from 0 to 500000";
+			return nullptr;
+		}
 		// (Stage 256, GAME_SPEC §6, The room's water) its air's water vapour, a share of it by moles: the relative
 		// humidity (`humidity_pct`; ROOM_HUMIDITY_PCT unless the bench says, 0: dry) of the table's own saturation at the
 		// room's temperature, under its pressure
@@ -386,7 +397,8 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		}
 		// (Stage 1280, GAME_SPEC §13.25) the room's vent: its air changed at OSHA's own rate (`room.air_changes_per_h`,
 		// data/hood.json; 0 seals the room, which is how a bench keeps what it gives off). The outdoors is a hundred
-		// rooms of clean air, so what goes out is held, not destroyed (C1), and comes back only in the small.
+		// rooms of the air outside (`room.outdoor_co2_ppm`), so what goes out is held, not destroyed (C1), and comes
+		// back only in the small.
 		impl->air_changes_per_h = number(room, "air_changes_per_h", hood::room().changes_per_h);
 		if (impl->air_changes_per_h != 0.0 && !(impl->air_changes_per_h >= hood::room().least && impl->air_changes_per_h <= hood::room().most)) {
 			why = "a room's air_changes_per_h is 0 (sealed) or from " + std::to_string(hood::room().least) + " to " + std::to_string(hood::room().most);
@@ -398,7 +410,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		// finding on spectra, 1.9 times main's, 2026-12-25)
 		impl->room_m3 = room_pa > 0.0 ? air_mol * chem::GAS_CONSTANT * room_kelvin / room_pa : 0.0;
 		impl->outdoors = b.add_cell("outdoors");
-		air_of(impl->outdoors, static_cast<double>(OUTSIDE_ROOMS) * air_mol, ROOM_CO2_PPM * 1e-6);
+		air_of(impl->outdoors, static_cast<double>(OUTSIDE_ROOMS) * air_mol, outdoor_co2);
 		b.set_temperature(impl->outdoors, room_kelvin);
 		// (Stage 1280) NO HEAT EDGE FROM THE OUTDOORS TO THE ROOM, and it needs none: the bench's heat goes from its
 		// vessels to the room's reservoir by their own edges, so the outdoors never warms enough to matter. Measured,

@@ -30,10 +30,13 @@ TEST_CASE("flame out: the critical flame temperature from methane's and heptane'
 
 namespace {
 
-// a spirit burner lit by a match in a room of the given share of carbon dioxide, after `seconds`: lit, and its zone, C
+// a spirit burner lit by a match in a room of the given share of carbon dioxide, after `seconds`: lit, and its zone, C.
+// (Stage 1280) the share is this ROOM's, a local condition, so the air outside is ordinary: outdoor_co2_ppm says so.
+// Without it the outdoors would be a hundred rooms of the same quarter-carbon-dioxide air, which is both an absurd
+// world and more enthalpy than a cell's integer range holds (-9.8 GJ against 9.2), so the bench would not open.
 std::pair<bool, double> lamp_after(double co2, int seconds) {
 	std::string why;
-	const std::string text = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000, "co2_ppm": )" + std::to_string(co2 * 1e6) + R"(},
+	const std::string text = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000, "outdoor_co2_ppm": 420, "co2_ppm": )" + std::to_string(co2 * 1e6) + R"(},
 		"items": [{"id": "lamp", "kind": "spirit_burner", "fuel_g": 30, "at": [10, 12]}]})";
 	auto l = lab::Lab::open(text, why);
 	REQUIRE_MESSAGE(l != nullptr, why);
