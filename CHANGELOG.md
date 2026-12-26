@@ -244,6 +244,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1536.3 (2026-12-25, Stage 1439; every puzzle can be solved, PZ1)
+
+- `docs/TDD_1439_PUZZLES_SOLVABLE.md`, GAME_SPEC §13.7 and §18 PZ1: every listed puzzle's walk-through as commands
+  (`native/tests/data/puzzle_solutions.json`), played on the game's own bench to the puzzle solved.
+
 ## 0.1536.2 (2026-12-25, Stage 1423; a substance's structure on its card and its page)
 
 - **A name's card shows the substance's structure** (the compendium's row e; GAME_SPEC §13.26, §13.28): drawn at build
