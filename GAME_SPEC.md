@@ -11051,7 +11051,7 @@ page (row d), and a list of all would tell what the player has not met.
   written and in lower case, the labels); filter chips (Stage 1581: the state at 25 C, all · solids · liquids · gases · only in solution, one at a
   time, and "ions"; the species' phases and "elements" are gone), and a chip for each label the met substances have, pressed to hold and pressed again to let go. The rows,
   sorted by their first name, are grouped under its first letter: the name in the accent (a name of §13.26, resting on it
-  opens its card), the scientific name, the formula in runs (§13.25) and a small mark of its substance's state at 25 C (none where the table cannot tell it); under them, its
+  opens its card), the scientific name, the formula in runs (§13.25) and a small mark of its species' phase; under them, its
   labels. The rows scroll by the wheel or a drag over them, and by the arrows from the keyboard, a row's height a notch,
   eased over `FOCUS_FADE_S` from where they are (SM1), never past the first row or the last; a row is never shrunk, one
   part out of the list fades over 14 px; a footer counts the rows below and says "substances not yet met stay hidden".
@@ -11076,8 +11076,7 @@ page (row d), and a list of all would tell what the player has not met.
   phase where none has thermo, "dissolved" where all it has is dissolved. CV1, CV5.
 - **The compounds view** (Stage 1581, `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`; stage B): the compendium's tab reads "compounds"
   (its id `notebook:ref:compendium` is kept). Its list is over substances (`lab::compendium::compound_rows`): a substance
-  once whichever of its states the player met (water, ice and steam one row, named by the species of the state at 25 C even where
-  that one is not met: steam met alone gives "water", a liquid; where no state is told, the first met), with the labels of any of its species
+  once whichever of its states the player met (water, ice and steam one row, the species of the state at 25 C where it is met, else the first met, its name, mark and words that species' own: steam met alone is "water vapour", a gas, filed under liquids), with the labels of any of its species
   and found by any name of a species met, an element's simple substance none (iron is on the periodic table only; it is a section "AS A SUBSTANCE" of
   its element's page), an ion only behind the "ions" chip (off). The filter chips are the state at 25 C (all, solids, liquids,
   gases, only in solution: the substance's, not the species'; a substance the table cannot tell a state of stands under "all"

@@ -54,7 +54,8 @@ struct Row {
 	std::string first; // its everyday name where one is in use, else its scientific one (data/names.json), else its id's words
 	std::string scientific; // its scientific name under an everyday one; "" where `first` is it
 	std::string formula; // as data/species.json writes it ("CuSO4.5H2O", "SO4-2")
-	char phase = 's'; // s, l, g; a dissolved; (a compounds' row) n: no state at 25 C is told
+	char phase = 's'; // s, l, g; a dissolved: the phase of its species (the mark, the words)
+	char state = 's'; // (Stage 1581) of a compounds' row: its substance's state at 25 C (the facet): s, l, g, a only in solution, n none told
 	char letter = '#'; // the group it is listed under: its first name's first letter, upper case
 	std::vector<std::string> labels;
 };
@@ -112,11 +113,11 @@ std::vector<const Substance *> simple_substances(const chem::SpeciesTable &table
 inline constexpr const char *STATE_FILTERS[] = { "all", "solids", "liquids", "gases", "only in solution" };
 inline constexpr int STATE_FILTER_COUNT = 5;
 // the rows of MET (a substance once, by the species of it that matches: its state's if met, else its first met) matching
-// QUERY (as `rows`), STATE (an index of STATE_FILTERS, by the substance's state at 25 C: the row's `phase`) and LABEL ("" any);
+// QUERY (as `rows`), STATE (an index of STATE_FILTERS, by the substance's state at 25 C: the row's `state`) and LABEL ("" any);
 // kind Compound, and Ion where IONS; in the order of their first names (then state, then id)
 std::vector<Row> compound_rows(const chem::SpeciesTable &table, const std::set<std::string> &met, std::string_view query = {}, int state = 0, std::string_view label = {}, bool ions = false);
 // CV1 (§18), the compounds' list's clause (Stage 1581): ROWS (as `compound_rows` made them, IONS as asked) are each of a substance
-// of kind Compound (Ion only where IONS), no element's simple substance among them, each substance once, each row's `phase` its
+// of kind Compound (Ion only where IONS), no element's simple substance among them, each substance once, each row's `state` its
 // substance's state at 25 C and its species one of the substance's; "" where it holds, else what fails (starting "CV1")
 std::string check_CV1_rows(const chem::SpeciesTable &table, std::span<const Row> rows, bool ions);
 // an element's simple substances MET, each once (the species of its page that is met): the "as a substance" section of its page

@@ -95,9 +95,12 @@ A strong-model review of the tip 220647d300 found two blockers, four majors and 
    gases and are true gases: honesty over completeness, owed back by a sourced boiling point per species (a data stage; not here).
    Of the 195 compounds: 137 tell a state, 53 only in solution, 5 none. Tests: bromine none, oxygen gas, sodium hydroxide only in
    solution, water and mercury liquid, sodium chloride solid; CV5 fires on a state it cannot tell and one it could.
-3. **The row's name and its state** (major). The row is the species of the substance's state at 25 C (steam met alone: "water", a
-   liquid, in its name, mark and `said()`); where no state is told, the first species met. A search runs over the folded row: the names
-   of every species met find it ("ice" where water is met too), none where ice is not met.
+3. **The row's name and its state** (major). The row is the species met that stands for the substance (the one of its state at 25 C
+   where met, else the first met), and its name, mark and `said()` are that species' own (steam met alone: "water vapour", a gas); the
+   substance's state at 25 C is the row's own field `state`, the facet's and CV1r's (steam files under liquids). Naming the row by an
+   unmet state species was tried and dropped: a substance met only dissolved (silver nitrate) would have changed row and id to its
+   solid, which no experiment's plays and tests name. A search runs over the folded row: the names of every species met find it
+   ("ice" where water is met too), none where ice is not met.
 4. **Labels** (major). A row and a page carry the labels of any of the substance's species (`substance_labels`, COMPENDIUM_VIEWS.md
    2): ammonia gas is a base, hydrogen chloride an acid, the chip stays. Test: ammonia and hydrogen chloride, met alone and with their
    solutions, and the page.
@@ -114,5 +117,5 @@ A strong-model review of the tip 220647d300 found two blockers, four majors and 
    self-test, ARCHITECTURE's backtick, the CHANGELOG sentence.
 
 Existing tests changed, honestly (no limit widened): `test_compendium_substances.cpp` (carbon dioxide, hydrogen chloride and bromine
-told no state: `n`), `test_compendium_compounds.cpp` (ice met alone is a row "water"; the gases chip no longer holds carbon dioxide;
+told no state: `n`), `test_compendium_compounds.cpp` (ice met alone is a row "ice" filed under liquids; the gases chip no longer holds carbon dioxide;
 the "dissolved" chip is "only in solution"), `test_compendium.cpp` (the chip's name).

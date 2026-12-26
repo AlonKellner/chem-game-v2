@@ -404,6 +404,7 @@ std::vector<Row> rows(const chem::SpeciesTable &table, const std::set<std::strin
 		}
 		r.formula = std::string(d.formula);
 		r.phase = d.phase == chem::Phase::Solid ? 's' : d.phase == chem::Phase::Liquid ? 'l' : d.phase == chem::Phase::Gas ? 'g' : 'a';
+		r.state = r.phase;
 		r.letter = !r.first.empty() && std::isalpha(static_cast<unsigned char>(r.first[0])) ? static_cast<char>(std::toupper(static_cast<unsigned char>(r.first[0]))) : '#';
 		r.labels = labels_of(table, species);
 		const bool element = std::find(r.labels.begin(), r.labels.end(), "element") != r.labels.end();
@@ -441,21 +442,14 @@ std::vector<Row> compound_rows(const chem::SpeciesTable &table, const std::set<s
 	}
 	std::vector<Row> out;
 	for (auto &[s, met_rows] : members) {
-		// (Stage 1581, review) the row is named by the species of the substance's state at 25 C, so its name, its mark and what is said of it
-		// agree (steam met alone gives "water", liquid); where the state is not told (in solution only, or a gap) by the first of its species met
+		// (Stage 1581, review) the row is the species of the substance met that stands for it: the one of its state at 25 C where it is met, else the
+		// first met; its name, mark and words are that species' own (steam met alone: "water vapour", a gas), and the substance's state is the facet's
+		const auto rank = [&](const std::string &species) { return species == s->state_species ? -1 : static_cast<int>(std::find(s->species.begin(), s->species.end(), species) - s->species.begin()); };
 		Row r = met_rows.front();
-		const bool told = s->state == 's' || s->state == 'l' || s->state == 'g';
-		if (told) {
-			if (const std::vector<Row> own = rows(table, { s->state_species }); !own.empty()) {
-				r = own.front();
-			}
-		} else {
-			for (const Row &m : met_rows) {
-				const auto rank = [&](const std::string &species) { return std::find(s->species.begin(), s->species.end(), species) - s->species.begin(); };
-				r = rank(m.species) < rank(r.species) ? m : r;
-			}
+		for (const Row &m : met_rows) {
+			r = rank(m.species) < rank(r.species) ? m : r;
 		}
-		r.phase = s->state; // (the state at 25 C, not this species' own)
+		r.state = s->state; // (the state at 25 C, not this species' own)
 		// (review) a substance has the labels of any of its species (COMPENDIUM_VIEWS.md §2): ammonia gas is a base for ammonia's solution
 		r.labels = substance_labels(table, *s);
 		if (!label.empty() && std::find(r.labels.begin(), r.labels.end(), label) == r.labels.end()) {
@@ -471,7 +465,7 @@ std::vector<Row> compound_rows(const chem::SpeciesTable &table, const std::set<s
 		if (!search::matches(query, keys)) {
 			continue;
 		}
-		if (state <= 0 || (state == 1 && r.phase == 's') || (state == 2 && r.phase == 'l') || (state == 3 && r.phase == 'g') || (state == 4 && r.phase == 'a')) {
+		if (state <= 0 || (state == 1 && r.state == 's') || (state == 2 && r.state == 'l') || (state == 3 && r.state == 'g') || (state == 4 && r.state == 'a')) {
 			out.push_back(std::move(r));
 		}
 	}
@@ -501,7 +495,7 @@ std::string check_CV1_rows(const chem::SpeciesTable &table, std::span<const Row>
 		if (!seen.insert(s).second) {
 			return "CV1: the substance of " + r.species + " has two rows";
 		}
-		if (r.phase != s->state) {
+		if (r.state != s->state) {
 			return "CV1: row " + r.species + " is not at its substance's state at 25 C";
 		}
 	}
@@ -522,9 +516,9 @@ std::vector<std::string> simple_met(const chem::SpeciesTable &table, const std::
 }
 
 std::string said(const Row &row) {
-	static const std::map<char, std::string> PHASES{ { 's', "solid" }, { 'l', "liquid" }, { 'g', "gas" }, { 'a', "dissolved" }, { 'n', "" } };
+	static const std::map<char, std::string> PHASES{ { 's', "solid" }, { 'l', "liquid" }, { 'g', "gas" }, { 'a', "dissolved" } };
 	std::string s = row.scientific.empty() ? std::string() : row.scientific + "; ";
-	s += chem::written(row.formula) + (row.phase == 'n' ? std::string() : "; " + PHASES.at(row.phase));
+	s += chem::written(row.formula) + "; " + PHASES.at(row.phase);
 	for (size_t k = 0; k < row.labels.size(); ++k) {
 		s += (k == 0 ? "; " : ", ") + row.labels[k];
 	}

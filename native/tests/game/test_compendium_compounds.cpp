@@ -153,11 +153,12 @@ TEST_CASE("compounds: the list is over substances, water, ice and steam one row,
 	CHECK(with_ions.size() == rows.size() + 1);
 	CHECK(std::any_of(with_ions.begin(), with_ions.end(), [](const cp::Row &r) { return r.species == "sulfate_ion"; }));
 	CHECK(cp::check_CV1_rows(table, with_ions, true).empty());
-	// a substance met in one state alone is a row of its state at 25 C, named for it: ice met, water's liquid shown
+	// a substance met in one state alone is a row of that species, filed under its state at 25 C: ice met, ice shown, under liquids
 	const std::vector<cp::Row> only_ice = cp::compound_rows(table, { "ice" });
 	REQUIRE(only_ice.size() == 1);
-	CHECK(only_ice[0].species == "water"); // (review: named by the species of the state, so its name, mark and words agree)
-	CHECK(only_ice[0].phase == 'l');
+	CHECK(only_ice[0].species == "ice"); // (the species met stands for it: its name, its mark and its words are its own)
+	CHECK(only_ice[0].phase == 's');
+	CHECK(only_ice[0].state == 'l'); // (the facet's: water's state at 25 C)
 	// the elements of the table: iron met alone is no row, its simple substances are the element page's
 	CHECK(cp::compound_rows(table, { "iron", "oxygen" }).empty());
 	CHECK(cp::simple_met(table, { "iron", "oxygen", "water" }, "Fe") == std::vector<std::string>{ "iron" });
@@ -186,7 +187,7 @@ TEST_CASE("compounds: CV1's list clause holds and fires on a corrupted list (Sta
 	CHECK(cp::check_CV1_rows(table, bad, false).rfind("CV1", 0) == 0);
 	// a state that is not its substance's at 25 C
 	bad = rows;
-	bad[0].phase = bad[0].phase == 's' ? 'g' : 's';
+	bad[0].state = bad[0].state == 's' ? 'g' : 's';
 	CHECK(cp::check_CV1_rows(table, bad, false).rfind("CV1", 0) == 0);
 	// a species the table has not
 	bad = rows;
@@ -603,16 +604,19 @@ TEST_CASE("compounds: the page of a substance the table tells no state of shows 
 	CHECK(text.find("at 25 \xC2\xB0" "C: dissolved") == std::string::npos);
 }
 
-TEST_CASE("compounds: a row is named for its substance's state, steam met alone is water, a liquid, in its name, mark and words, and a search finds it by any species met (Stage 1581, review 3)") {
+TEST_CASE("compounds: a row's name, mark and words are its species' own and its facet its substance's: steam met alone is a gas filed under liquids, and a search finds it by any species met (Stage 1581, review 3)") {
 	const chem::SpeciesTable &table = lab::builtin_table();
 	const std::vector<cp::Row> only_steam = cp::compound_rows(table, { "steam" });
 	REQUIRE(only_steam.size() == 1);
-	CHECK(only_steam[0].species == "water");
-	CHECK(only_steam[0].phase == 'l');
-	CHECK(only_steam[0].first == "water");
+	CHECK(only_steam[0].species == "steam");
+	CHECK(only_steam[0].first == "water vapour");
+	CHECK(only_steam[0].phase == 'g'); // (its mark and its words are the species' own: a gas, as its name says)
+	CHECK(only_steam[0].state == 'l'); // (the facet: water is a liquid at 25 C)
 	const std::string said = cp::said(only_steam[0]);
-	CHECK(said.find("liquid") != std::string::npos);
-	CHECK(said.find("vapour") == std::string::npos);
+	CHECK(said.find("gas") != std::string::npos);
+	CHECK(said.find("liquid") == std::string::npos);
+	CHECK(cp::compound_rows(table, { "steam" }, {}, 2).size() == 1); // (under liquids, by its substance)
+	CHECK(cp::compound_rows(table, { "steam" }, {}, 3).empty());
 	// the search runs over a folded row: any name of any species met finds it ("ice" where water is met too)
 	CHECK(cp::compound_rows(table, { "water", "ice" }, "ice").size() == 1);
 	CHECK(cp::compound_rows(table, { "water", "steam" }, "vapour").size() == 1); // (steam's own name: "water vapour")
