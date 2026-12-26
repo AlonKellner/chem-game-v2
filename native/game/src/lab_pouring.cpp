@@ -229,9 +229,10 @@ auto Lab::Impl::brim_of(Item &x) const -> void {
 	if (!still.liquid || !(free > 0.0) || !(deep > 0.0)) {
 		return;
 	}
-	if (!(headroom > 0.0)) {
-		// (at or over its margin already, a cup filled to its brim or past it as a pour spills: no vortex, and the floor's
-		// power; its rise is nought there, for what lies is cut at the lip)
+	if (!(headroom > 0.0) && turn == 0.0) {
+		// (at or over its margin already, upright, a cup filled to its brim or past it as a pour spills: no vortex, and the
+		// floor's power; its rise is nought there, for what lies is cut at the lip. A cup tipped to pour is not: its swirl
+		// spends itself as it did)
 		x.brim_near = true;
 		x.brim_margin_cm = margin;
 		x.brim_deep = 1.0;
