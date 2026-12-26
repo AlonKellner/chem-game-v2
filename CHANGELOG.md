@@ -270,6 +270,36 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1580.13 (2026-12-26, Stage 1577; a species' secant slope is read only across a round where the temperature stood)
+
+- `docs/TDD_1577_SECANT_ACROSS_A_STEADY_TEMPERATURE.md`. Main's red since Stage 1393 (puzzle 40, P1 on hydrogen
+  chloride at step 2461): a film solved at a temperature that swung by a hundred kelvin a round read its slope from
+  the temperature's change of the activity, not the amount's. A slope is now read only across a temperature that
+  stood within a thousandth of itself; over more, the ideal one.
+
+## 0.1580.12 (2026-12-26, Stage 1553; puzzle 3's words keep to the HUD rule)
+
+- **Puzzle 3's explanation no longer says "a blue glow":** the user's HUD rule is flat icons, never a glow over the rendered bench; the explanation says the cup's temperature falls and a falling arrow shows it (Inbox, 2026-12-26). No other puzzle's words say "glow" (grep). The icon's look is Screen's HUD stage. Data only; no record moves.
+
+## 0.1580.11 (2026-12-26, Stage 1569; puzzle 48 (green) under the least pour: ten drops end it green)
+
+- `docs/TDD_1569_GREEN_IN_DROPS.md`. After Stage 1561 each of 48's fourteen "0.05 mL" pours is one drop (0.078 mL, 0.78 umol
+  of the 0.01 M soda) against a window of 6.8 to 9.5 umol: pH after each drop on the lab, drops 9 to 12 inside 6.8 to 7.4
+  (four drops of room), the fourteenth at 7.59 past the green. PZ1's steps are cut to ten drops; the `explain` says
+  "a drop at a time". A drop "a fifth of the window" (a thinner soda, 20 pours a cup) was set aside by Puzzle for the
+  clicking. No bench, goal or data row moves.
+
+## 0.1580.10 (2026-12-26, Stage 1566; the stirred drop's plume in the test's view again: main's drop_body.3)
+
+- The drop tests zoom about a point that keeps the beaker's foot on the screen: since Stage 779 the bench stands lower
+  and the stirred beaker's plume fell off the screen's bottom at the test's zoom. Test only; no limit or record changes.
+
+## 0.1580.9 (2026-12-26, Stage 1568; lay.10's person seconds)
+
+- `docs/TDD_1568_LAY_PERSON_SECONDS.md`: `lab_tests.lay.10` failed on main after Stage 1326 (no frame with a tube frozen
+  through): its person plays freezing_point 82 s, not 72, Stage 1326's rests and slides given back (measured: 0 frames at
+  72 s, 432 at 78 s and on). No game change; no record moves.
+
 ## 0.1580.8 (2026-12-26, Stage 1573; a hand on the tap's bar is named fill:<id>@<mark>: main's recorder test on Stage 1412's lesson)
 
 - `docs/TDD_1573_NAME_THE_MARK.md`. `name_at` was not `locate`'s inverse for Stage 1412's `fill:<id>@<mark>` (the recorded click
