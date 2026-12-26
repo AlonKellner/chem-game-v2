@@ -129,6 +129,22 @@ TEST_CASE("puzzle help: hints revealed one at a time and in order, the button go
 	CHECK_FALSE(there(*nothing, "walkthrough"));
 }
 
+TEST_CASE("puzzle help: every listed puzzle has as many hints as puzzle 1, none empty, and a walk-through (Stage 1484)") {
+	std::unique_ptr<lab::Ui> ui = screen();
+	const std::vector<lab::PuzzleView> list = ui->puzzle_list();
+	REQUIRE(list.size() >= 2);
+	const size_t n = list[0].hints.size(); // three, the layers every puzzle's card has had since Stage 1302
+	REQUIRE(n >= 3);
+	for (const lab::PuzzleView &p : list) {
+		INFO("puzzle " << p.id);
+		CHECK(p.hints.size() >= n);
+		for (const std::string &h : p.hints) {
+			CHECK_FALSE(h.empty());
+		}
+		CHECK_FALSE(p.explain.empty());
+	}
+}
+
 TEST_CASE("puzzle help: the walk-through asks first; \"not now\" leaves it hidden, \"show\" reveals it (Stage 1171)") {
 	std::unique_ptr<lab::Ui> ui = screen();
 	open_puzzle(*ui, "pour_apart");

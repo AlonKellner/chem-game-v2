@@ -722,6 +722,13 @@ jobs:
           path: .ci/gate-state
           include-hidden-files: true
           retention-days: 7
+      # (Stage 1450, docs/TDD_1450_SOURCES_OF_CHANGES.md) what a branch changes in data/ it says in data/sources.json: on
+      # the branch merged with main's rev (HEAD here), against that rev; a branch's commit gate alone (Gate's choice: every
+      # gate that is not cancelled reaches this job, its history full; main's own runs and trains judged by their branches')
+      - name: the data's changes said
+        id: sources
+        if: ${{ !cancelled() && inputs.merge-main != '' && inputs.tree == 'core' && inputs.level == 'commit' }}
+        run: python3 -I tools/check_source_changes.py --base "${{ inputs.merge-main }}"
       - name: verdict
         if: always()
         run: |
@@ -733,3 +740,4 @@ jobs:
           [ "${{ needs.godot.result }}" = success ] || [ "${{ needs.godot.result }}" = skipped ] || exit 1
           ok "${{ needs.pace.result }}" || { echo "pace: ${{ needs.pace.result }} (its job names what is dearer than its record)"; exit 1; }
           [ "${{ steps.merge.outcome }}" = success ] || exit 1
+          [ "${{ steps.sources.outcome }}" != failure ] || { echo "data: a change in data/ its sources.json entry does not say (its step names it)"; exit 1; }

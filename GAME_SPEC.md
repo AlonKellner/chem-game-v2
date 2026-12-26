@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1459.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1521.18 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -751,10 +751,12 @@ reactions to the step, gas activities, affinity and the affinity factor.
   joined by conducting edges is solved at once over the step**, `C dT/dt = −K T + r`, its capacities and
   conductances as the step begins and a reservoir's temperature fixed (Stage 2's edge-by-edge relaxation let the last
   edge win over a long step: a flask between a flame and the room came out 250 K colder at steps of 10 s). A network
-  of one or two cells in closed form, exactly; of up to 64 by backward Euler over the step and over its two halves,
+  of one or two cells in closed form, exactly; of more, whatever its size (Stage 1461: one of more than 64 cells was
+  skipped, and conducted nothing: sixteen test tubes in a water bath stayed cold), by backward Euler over the step and
+  over its two halves,
   extrapolated (Richardson's: second order), each solve direct by an elimination kept in the network's own terms
-  (Grassmann, Taksar and Heyman's: every pivot a sum of positive terms, nothing lost however stiff); a larger network,
-  or one whose solution would take a cell past the network's extremes as the step began or make less entropy than
+  (Grassmann, Taksar and Heyman's: every pivot a sum of positive terms, nothing lost however stiff); one whose solution
+  would take a cell past the network's extremes as the step began or make less entropy than
   nothing, edge by edge by exact two-body relaxation in turn, `Q = C_eff (T_a − T_b)(1 − e^(−UA·h/C_eff))` with
   `C_eff = C_a C_b / (C_a + C_b)` (against a reservoir, the cell's capacity). Between two reservoirs, `Q = UA ΔT h`.
   An edge moves `UA` times its difference's integral over the step; on the tree of each network's strongest edges (to
@@ -911,6 +913,10 @@ its `Cp`.
 that holds more solids and liquids than its volume then spills the excess of its liquid, with
 what is dissolved in it, into that cell, at the end of the step: it is left full to the brim. In
 a world with no such cell, a drain gives a rigid cell only what fits and the rest stays above.
+**Stage 1478:** the share that spills is the excess over the solution's own volume, what is dissolved in it counted at
+its own volume in the mixture, below nought where it is (it was the larger of that and the liquid's alone, which left a
+solution smaller than its liquid over its brim). A wall's wet film over its hold (§11 Deposits) is measured the same way:
+the hold is the film's own volume, not its parts' (a film of ethanol and water is up to 3 % under the two apart).
 **Stage 264:** an open rigid cell may hold its **brim** over its volume (`CellMeta::brim`, m³: the liquid that stands
 over a vessel's brim by its tension, §11 Over the brim), and spills what is past both to its own **spill**
 (`CellMeta::spill_to`) where it has one, the world's where not. With no brim and no spill of its own, as before.
@@ -1979,8 +1985,9 @@ partition's length that chord (`split_chord`).
   divider that passes water by its chemical potential (`CellMeta::Divider::water_permeability`, L_p, m s⁻¹ Pa⁻¹; nought, a
   porous divider). Kedem and Katchalsky's J_v = L_p (ΔP − σΔΠ), written as an affinity: at each height where both sides
   hold liquid, L_p (Δp + (RT / V̄_w) Δln a_w) (`membrane_drive`), Δp the two sides' heads there (their own surfaces, the
-  vessel's field), a_w each side's layer's own (its activity, Pitzer's for the salts), water alone moved from the higher
-  potential's layer to the lower's: it never runs up its potential, so its entropy made is never below nought. The levels
+  vessel's field), a_w each side's layer's own (its activity, Pitzer's for the salts). Where every solute is held (σ 1)
+  water moves from the higher potential's layer to the lower's and never runs up its potential; against a leaky solute
+  it may (Stage 1463, below), paid for by what it carries of that solute, and the entropy made is never below nought. The levels
   either side are free (no levelling, no exchange by height): water runs to the side with more dissolved until the head
   it stands to is the osmotic pressure. At most half the way to one potential in a step (the heads' stiffness, ρa over
   each side's area, and the activities', RT/V̄_w² their osmotic moles over their water's square), never past the
@@ -1995,9 +2002,20 @@ partition's length that chord (`split_chord`).
 - **A membrane's own solutes** (Stage 882, `docs/TDD_882_MEMBRANE_SOLUTES.md`; T-Y1-3, the inbox's q518): Kedem
   and Katchalsky in full. A membrane may list solutes (`CellMeta::Divider::solutes`: a species, its σ and its permeability
   P_s = ωRT, m/s). A listed solute crosses at its own P_s, J_s = P_s Δc over the two layers' facing area (at most half
-  the way to one concentration a step), not at its D over the slab; drives the water at its own σ (the water's σ the
-  solutes' each weighted by its difference across, Σσ_i Δc_i / Σ Δc_i; alike on both sides, by its amount); and every
-  crossing solute is carried with the water at 1 − σ at the two layers' mean concentration ((1 − σ) c̄ J_v). A held
+  the way to one concentration a step), not at its D over the slab; drives the water at its own σ; and every
+  crossing solute is carried with the water at 1 − σ. **Each solute's own difference, with its sign** (Stage 1463,
+  `docs/TDD_1463_MEMBRANE_SIGNS.md`; the red team's C-6): J_v = L_p (Δp − Σσ_i ΔΠ_i). A side's osmotic pressure
+  is its solutes' together, each by its share of the moles dissolved there, so each side has its own share of its
+  −(RT / V̄_w) ln a_w that drives (`membrane::driving`: s_k = Σσ_i n_i,k / Σ n_i,k; the drive L_p (Δp + (RT / V̄_w)
+  (s_from ln a_from − s_to ln a_to))). One share for the two sides, weighted by |Δc_i|, lost the signs: a leaky solute
+  opposite a held one turned the water the wrong way. Solutes alike on both sides drive nothing. **What is carried is
+  Spiegler and Kedem's**, the local law (1 − σ) c J_v − P dc/dx across the membrane's thickness: beside its own
+  crossing P Δc, (1 − σ) J_v (w c_from + (1 − w) c_to), w = 1 / (1 − e^−Pe) − 1 / Pe, Pe = (1 − σ) J_v / P
+  (`membrane::upstream_share`; P its listed permeability, else its D over the slab): the two sides' mean where the
+  solute's own crossing outruns the water (Kedem and Katchalsky's c̄), the upstream side's where the water outruns it.
+  At the mean always, a solute with (1 − σ) c̄ over its logarithmic mean above 1 (σ 0.163 across a tenfold difference:
+  1.18) was carried up its difference faster than the water's drop paid for, and the world's entropy fell. A membrane
+  with no list carries its crossing solutes the same way (it carried none). A held
   one's σ is 1, an unlisted crossing one's the membrane's own. `visking` (regenerated cellulose dialysis tubing):
   Ginzburg and Katchalsky's L_p and sucrose's σ 0.163 and ω (docs/DATA_SOURCES.md, Membranes (Stage 882)), so sucrose
   leaks: the water it draws rises and then falls back as it comes to either side alike. P_s held at 25 °C's (§20).
@@ -2239,7 +2257,8 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
 - **Solution law** (`"law": "solution"`, Stage 87): a reaction among dissolved species, in moles of the reaction per
   kg of the cell's solvent per second,
   `r = k(T) · Π m_j^{n_j} · (Π γ_j^{n_j} / γ‡) · f(A)`, `orders` its list of species `j` with their orders `n_j`
-  (one to four, each ≥ 0), `m_j` each one's molality.
+  (one to four, each ≥ 0), `m_j` each one's molality: (Stage 1448) the activities' own (§10), mol per kg of the cell's
+  liquids that hold what is dissolved, each by its mass; a liquid that dissolves nothing (an oil, mercury) is not in it.
   - **Activities** (Brønsted and Bjerrum's primary salt effect): each `γ_j` the activity model's (§10), and `γ‡` the
     activated complex's, a particle of their charge `z‡ = Σ n_j z_j` with the model's Debye–Hückel part alone. Oppositely
     charged reactants (crystal violet and hydroxide) slow as the ionic strength rises, like charges speed, a neutral
@@ -3041,7 +3060,10 @@ no cell is ever charged.
   **sum of the couple's paths** (Stage 139), each measured in its own solution: its exchange current density at its
   source's molality, scaled by the ion's molality to its reaction order (`1 − α_c`: the source's eq. (12), in
   concentrations) and by another species it goes with to its own (copper's in acid, first order in H⁺: §20). `i_L` the
-  limiting current of the reacting ion reaching a vertical surface by natural convection, `i_L = n F D c Sh / h`, Sh
+  limiting current of the reacting ion reaching a vertical surface by natural convection, `i_L = n F D c Sh / (|ν| h)`
+  (Stage 1445: the ion's flux `D c Sh / h` times the charge one of it carries through the couple, `n F / |ν|`, ν its
+  own coefficient in the half-reaction: F a hydrogen ion in `2 H⁺ + 2 e⁻ → H₂`, 2F/3 an iodide in `3 I⁻ → I₃⁻ + 2 e⁻`,
+  2F a copper ion), Sh
   Wilke, Eisenberg and Tobias's correlation over the immersed height h, the density difference the solution's over its
   water's (a stirred vessel's by its dissipation, as a grain's, §7, is Open). Several half-reactions on one surface (Stage
   139: hydrogen beside copper) each run at the same η-less potential, the current their sum.
@@ -3610,6 +3632,9 @@ any angle about the eye's axis:
     lands is graded; a pour's slice and a draw's take the sizes that stand in them (`Edge::carried_sizes`); turbidity
     and the picture's haze are each size's own, by height. A cloud of one size, or all of it flocs, is the one front
     above, bit for bit.
+  - (Stage 1413, `docs/TDD_1413_BORN_THROUGH_AND_THIN_FILMS.md`) **Born through the liquid.** What a step makes of a
+    sinking solid comes out through the liquid, not in its cloud: a cloud of one size let go is that much younger, its
+    top that share of the way to the level (as a cloud of several sizes' clock is, above).
   - (Stage 522, T-SEP-12, `docs/TDD_522_MIXED_SIZES.md`) **On a wall that narrows, and spun.** What falls on a wall that
     slopes slides down it to the bed: a cloud clears as fast as its grains fall over the widest section it fills
     (Ponder, Nakamura and Kuroda), not its bed's, and keeps its share. In a field that grows with depth its grains part
@@ -3971,6 +3996,10 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   is gone at a twentieth of its size: a third of a millimetre up in cold water, a centimetre or two a kelvin
   under the boil. At the boil they reach the surface, still shrinking a little low down, where the floor's
   boiling point is the higher.
+- **A film** (Stage 1413, `docs/TDD_1413_BORN_THROUGH_AND_THIN_FILMS.md`; Stage 1192's thin film) shallower than a
+  bubble is wide boils by the share of each bubble it holds, a sphere's under a height x of its diameter, x²(3 − 2x):
+  that share leaves as bubbles, the rest through the surface a bubble breaks as it grows. A film making under one
+  bubble a second makes none (Stage 1192's dry salts).
 - **A layered vessel** (Stage 1077, `docs/TDD_1077_LAYERS_BOIL.md`; the user's "Two layers", 2026-12-23) boils by its
   layers: its floor's liquid is its lowest layer's, at that layer's own temperature and activity, under the whole
   column's depth (its head); a bubble rises through each layer above at that layer's own temperature. A hot lower
@@ -4147,7 +4176,9 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   mesh (the flocs' Darcy flow) over the height of them all, and a sludge kept as several deposits packs as it would as
   one. What lies packed on them presses them: the liquid is driven by its weight and theirs, so a loaded sludge packs
   sooner. A heap of grains stays at a heap's packing. The bed's share (`bed_share`, digested) is theirs by bulk. A deposit's grains keep
-  their number as they dissolve; a tip's are its own until it lands (`Item::tipped`). **The cloud clumps, falls, gels
+  their number as they dissolve; a tip's are its own until it lands (`Item::tipped`). More than the solid's count (Stage 1426,
+  `docs/TDD_1426_STRATA_KEEP_THEIR_GRAINS.md`): a deposit that lost some gives up the share of its grains that went with it,
+  and the rest comes from every deposit alike, by its grains. **The cloud clumps, falls, gels
   and shades by its own grains**, what is held up less what lies (a turbidity sensor reads those too); what a stirrer
   must lift is all of it. Drawn, each deposit is at its own bulk: a heap of grains stands while a sludge rises about it,
   and what the sludge buries of it is hidden behind it (but where a heap is as wide as its vessel: there it lies against
@@ -6248,9 +6279,19 @@ per-pixel source's own (`bezold_bruecke`, `whiten`, `shoulder`, `display_light`;
   brightest channel, after the whitening, its hue and chroma kept (Stage 82's rule): the room's white at 95 % of the display's signal
   (BT.2408-9), 1000 room whites at the display's white, brighter flat. Below the knee (0.86) a light is as it was.
   The wall is shown through it too.
-- **Not drawn: the eye's glare** (CIE 135/1999's veil of the light past the display's white). A reference of it, CIE's
-  total glare equation as Gaussians on a pyramid (`lab::optics_glare_veil`), is held to the equation; drawing it is a
-  stage of its own, built only if the reference meets its limit (`data/simplifications.json` `display_glare`).
+- **The eye's glare** (Stage 1332, `docs/TDD_1332_GLARE.md`; `data/simplifications.json` `display_glare`): CIE
+  135/1999's veil of the light past the display's white, drawn over what the passes show, the frame's last pass (the
+  GPU's `GLARE`; the per-pixel source's glare steps). One rule for any light: each pixel's own light at the exposure it
+  is shown at, past its brightest channel's 1 (the colour scaled to 1 is shown, the rest its excess), written by the
+  meter's pass from what it reads, on a pyramid (each level half the one under it, taken by 1, 3, 3 and 1 eighths each
+  way, the reverse of the bilinear taking up, so a light's place within a coarse pixel is kept), each level blurred by
+  a Gaussian of 1.2 of its pixels (the finest by one of 0.5 too) and taken up again bilinearly, as many levels as reach
+  the screen's diagonal or 30 degrees, the nearer, the levels' weights fitted by least squares to the reference's sum
+  of Gaussians (Stage 1275's `lab::optics_glare_veil`: CIE's total glare equation, age 25, pigmentation 0.5, the person
+  half a metre from the bench) at the eye's angle a pixel (`Ui::eye_deg_per_px`). A pixel is shown with its veil added
+  to its light before the display's rules; where the veil is none, as the passes showed it, to the byte: nothing past
+  white, nothing changed. While the view moves, the light is the anchor's where the view carries it from. Held: within
+  a tenth of the reference at 0.1 to 2 degrees, on the CPU's build and on the GPU (`make glare-check`).
 
 **A flame's fields (Stage 313; the roadmap's T-LIQ-6, R-LIQ-6).** A flame's shape is solved, not drawn
 (`lab/flame_field.hpp`; data `data/flame.json` "field"; `docs/DATA_SOURCES.md`, "A flame's fields (Stage 313)"):
@@ -6332,7 +6373,9 @@ measured constants (`tools/flame_light.py`, `data/optics/flame_{ch,c2,co2}.csv`)
 **A flame comes and goes** (Stage 588, `SM1`). Lit, put out, its valve turned or its wick's fuel gone, the flame is
 drawn going to its new state over 0.25 s of the lab's clock (`FLAME_S`): its level, the valve's or the wick's, and its
 light together, its light from none as it is lit and to none as it goes out, drawn as it last burned. A spirit burner
-capped is smothered at once, as its cap comes. The lab's heat is the lab's at once: only the drawing eases. (Stage 664)
+capped is smothered as its cap comes (Stage 1473, `docs/TDD_1473_A_CAP_COMES.md`): the cap is put on and taken off over
+0.3 s as a screw cap is (§13), grown from nothing over its wick, and the flame goes out over `FLAME_S` as any flame put
+out; before, the cap stood whole and the flame was gone in one frame (combustion_ideal's row 5). The lab's heat is the lab's at once: only the drawing eases. (Stage 664)
 Its shimmer goes with its light: the heat it is drawn to release and its own hot gas's bending, by the same fade. Lit or put out
 since it was last drawn, it goes from there: none of the lab's time before is its fade's.
 
@@ -6749,6 +6792,11 @@ cabinet, unlimited). Items:
   - **Its models** (`data/instruments.json`, design): `top_loading`, 0.01 g to 620 g, linearity 0.02 g; and
     `analytical`, 0.1 mg to 220 g, linearity 0.2 mg.
   - It is in the report; its tare is saved, not digested. Off the bench its display is dark.
+  - **The density jar** (Stage 1460, `docs/TDD_1460_DENSITY_JAR.md`): tared with a vessel with marks on its pan, it
+    keeps that vessel's reading by its marks (saved, not digested; forgotten when the vessel leaves the pan or it is
+    tared again). Its readout then says, beside its grams, how far the level rose since: "reads 27.00 g, +10 mL", to
+    the vessel's marks. What goes in, its weight and its room together. Not where the bench keeps the vessel's volume
+    (§13.10, `hides(item, "volume")`).
 - **rack** (Stage 423, T-SEP-2; `docs/TDD_423_HOLDERS.md`): a test-tube rack of stainless steel wire, an instrument
   with no cell and no edge that **holds** vessels at its **places**: six, one square each, along its foot (its holes
   `data/instruments.json`'s `rack`, design). It is the first kind that holds more than one thing (`KindDef::places`;
@@ -7601,8 +7649,9 @@ input to them, and a session script is a list of them.
       left, M mL in the <vessel> after", or what spills). Letting go is as before.
       What is left ends within 1 % of the brim of the target (the plan's own catch-up; its stream's last drops);
       the lab is asked `pour {from, rate}` as by any hand.
-    The keys `[` and `]` (or `-` and `+`) set the clock's speed a stop of its slider down and up, at any time, to
-    watch a pour begin slowly (a hand at work still runs at 1x at the most).
+    The keys `[` and `]` (or `-` and `+`) set the clock's speed a stop down and up, at any time, to watch a pour
+    begin slowly (a hand at work still runs at 1x at the most). Since Stage 1421 the stops are 1, 2 and 5 a decade
+    (0.2x, 0.5x, 1x, 2x, 5x, 10x, 20x ...), so the lab's sound is heard faster and slower without the slider.
     (Stage 475; the user, 2026-12-14: "Solids should be pourable just like liquids") A powder, dry or under its
     liquid, is poured as a liquid is: the same approach, bar, target, five seconds and let-go, the vessel turned to
     the tilt its law gives the rate the hand means, that rate as what it holds stands (`Lab::pour_tilt`: what runs of
@@ -8094,7 +8143,10 @@ panel has three tabs (`notebook:tab:<notebook|calculator|reference>`).
   periodic table's first four periods with the elements the tables hold lit and their weights; (Stage 1277, §13.27) the
   compendium of the substances met, where every species' formula, phase, molar mass, ΔfH, S°, Cp were; every reaction's
   equation and law; copper sulfate's solubility every ten degrees from
-  0 to 90 C, the model's own equilibrium.
+  0 to 90 C, the model's own equilibrium. (Stage 1433, §13.35) The reference tables a bench gives: densities, how much
+  of each salt water takes cold and hot (of which copper sulfate's is one row), the dyes' colours and the metals'
+  willingness, each made from the data and the model (`notebook:ref:<densities|solubility|dyes|metals>`, the screen's
+  RT-B).
 - A tutorial's check `calculated` (§13.2): the calculator shows a result of that kind.
 - **The planner** (Stage 60, `lab/planner.hpp`; `docs/TDD_60_PLANNER.md`), the panel's fourth tab
   (`notebook:tab:planner`): a target's formula, grams and purity (`notebook:plan:target`, `:grams`, `:purity`); the
@@ -8157,8 +8209,13 @@ nothing.
 
 **What the pair can do** (Stage 738; the user, 2026-12-22, R-UI-8). One rule (`lab::actions`) lists everything a thing
 in hand can do with what it is over, the first what a plain drop does: for a vessel over a vessel, pour, pour gently, tip
-each solid, to the mark, a salt bridge, stand it in, on its mouth or a tube to it, upside down; otherwise the one the
-table below gives (heat, onto, sample, fill, deliver, load, a flame test, attach). Carried over an element it can do
+its solid, to the mark, a salt bridge, stand it in, on its mouth or a tube to it, upside down; otherwise the one the
+table below gives (heat, onto, sample, fill, deliver, load, a flame test, attach). (Stage 1511, Playtest's finding: one press of a solid's
+name sorted a mixed powder and solved nine puzzles) **A hand cannot pick one solid out of a mixed heap**: from a vessel
+holding more than one solid (walls aside) the one tip chip is "the solid", all of its solids together in proportion, on
+every bench and by every player's route (the pour panel, the keys, the element tree, the text player); from one holding a
+single solid the chip names it (by instruments, "the solid" still). The lab's own `tip` of a named `species` stays, for
+tests and benches. Carried over an element it can do
 something with and rested there a third of a second (passed over on the way to another, none), the pair's chips are
 **held in space in a ring about the element** (the user, 2026-12-22, inbox request 354: "widgets held in space, designed to
 stay put as long as I am in the area ... in a circle around the target object"): each chip as wide as its words, at its
@@ -8178,7 +8235,7 @@ tree names each chip `panel:<name>`, so every player reaches what the rule gives
 | carry an item to the cabinet | `stow` |
 | carry an item or a part to the trash (the box at the cabinet's foot), or Backspace with it in hand or chosen and nothing being typed (Stage 34) | `trash`; the last put there stands in the box and is taken up again as an item of the cabinet is (`place`, `stow`) |
 | the undo key (Ctrl+Z, Cmd+Z; Stage 34) | `restore`: the last put in the trash is back where it stood, and chosen |
-| `]` or `+`, `[` or `-`, nothing being typed (Stage 174) | the clock's speed a stop of its slider up or down (the screen's: no command) |
+| `]` or `+`, `[` or `-`, nothing being typed (Stage 174) | the clock's speed a stop up or down, 1, 2, 5 a decade (Stage 1421; the screen's: no command) |
 | the trash box's "empty", while something is in it (Stage 38) | `empty_trash` |
 | carry a burner onto a vessel | `heat` |
 | carry a balloon, a condenser or a stopper onto a vessel | `attach` (a stopper: into its neck, sealing it; Stage 28) |
@@ -8991,7 +9048,9 @@ stand on.
   experiment is, and a catalogue with one that is not, or one without a kind or a known section, is refused whole.
   (Stage 1365, the user's look of 2026-12-25) A puzzle's `"number"` is its number in the walk-throughs, shown before its
   title in the list and on its card ("48. Green"), so the user's notes, the reports and the docs use one number; every
-  number and title is held to the walk-throughs' headings by a test, and changes only with the user's word.
+  number and title is held to the walk-throughs' headings by a test, and changes only with the user's word. (Stage 1470) A
+  puzzle put between two carries the walk-throughs' letter, its number a string of digits and one lower-case letter
+  ("19a. Heavier water"), until the one renumbering; any other string is refused.
   Solved is chem-progress/1's, as an experiment's done (`Ui::puzzle_list`). Its benches are in `data/puzzles/`, their
   goals on bench vessels (§13.5). The first two: `pour_apart` (1, three liquids, three cups) and `one_cup_short` (2,
   one cup short), each solved in `test_puzzles.cpp` by its walkthrough's steps.
@@ -9010,6 +9069,17 @@ stand on.
   puzzles' list a finished section has a "summary" button on its first row. A puzzle may have guided steps (a
   chem-tutorial/1 as an experiment's): they are always free (no strict switch), a held pour being taken, and only its
   goals mark it solved.
+  **In sequence** (Stage 1435, `docs/TDD_1435_PUZZLE_SEQUENCE.md`; the user's R-PUZ-SEQ). The puzzles' list has a
+  switch, "in order", off by default (every puzzle open, as above). On, a puzzle is open when it is solved, is the
+  first, follows a solved one, or comes no later than the one the player was let in up to (`"reached"`, a headless
+  start at puzzle N); any other is locked, and its row says so ("locked: solve 2. One cup short first"), a press on it
+  saying why and opening nothing. The puzzle's card has "previous" and "next", each telling where it goes or why it
+  is locked; next opens only once this puzzle is solved, however it was solved. Solving says once "Solved. Next is
+  open: <title>", and a puzzle opened by them says its title and goals. A solved puzzle stays solved; previous and
+  next open the bench fresh; reset resets this puzzle alone. The switch and `"reached"` are kept in chem-progress/1
+  (`"in_order"`, `"reached"`), so a restart keeps them. `chem_tool play --sequence [PUZZLE] --progress FILE` plays it
+  headless: from PUZZLE (an id or its number) or the first not solved, FILE read at the start and written at each
+  change.
 - **The experiments** (each played through the screen to its end, strict, strict at a person's
   pace, and free: `native/tests/game/test_experiments.cpp`):
   - `vacuum`, *boiling under a vacuum* (§6): steam drives a flask's air out; stoppered at once and
@@ -9665,6 +9735,10 @@ be edited): a level edited is another challenge (T-COM-1).
   volume, ph, pressure and conductivity: a secret vessel tells its weight ("N g in it", by instrument too) and keeps its
   room, as puzzle 18's lumps do, so a density is a road (18's method: a measuring glass's rise) and never read off two
   numbers. No secret puzzle's vessel tells both (18's glass keeps its weight, its lumps their room).
+  (Stage 1517, Screen's find) Nor does a goal's slot: what is handed in tells no live value ("now ...") of a term
+  whose class its vessel keeps (a species' amount or a spectrum: contents; a mark in mL: volume; pH; pressure;
+  conductivity); a colour by name, a label, a temperature and the apparatus' settings are told (puzzle 52's slot, its
+  calcium untold).
 - **The player's own label** (Stage 1170). Any vessel, on any bench, takes a second label of the player's, at most 24
   characters (the command `relabel`, `{"item", "text"}`; empty clears it), shown under its first and spoken by the
   element tree; saved with the item, not digested. A goal may read it (Flow's `labelled` term, a later stage).
@@ -10713,8 +10787,8 @@ with, its advances precomputed at build, a gate holding the native widths to the
 Every process that gives or takes heat shows on its vessel as a sign (the user, inbox questions 1085 and 1115,
 2026-12-24): a reaction, a salt dissolving or crystallizing, a change of phase, each a reaction of the tables (§4.1). The
 sign opens to its equation, its heat and, later, its atoms coloured by where they came from. Stage 1165 builds the
-lab's side (`docs/TDD_1165_REACTION_SIGNS.md`); the screen's sign and panel, the atoms' colours and a bench's flag
-hiding what forms come after it.
+lab's side (`docs/TDD_1165_REACTION_SIGNS.md`); Stage 1367 the screen's sign and panel and a bench's flag hiding what
+forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after it.
 - **What turned** comes from the kernel's own extents (`StepFlows::extent`, §13.6: each cell's rated reactions and
   equilibria, in quanta, forward positive), nothing solved again: each step's are added to a quarter of a lab-second's
   sum, the lab keeps the last four quarters and the one filling, and a view reads them summed over the item's cells
@@ -10746,6 +10820,37 @@ hiding what forms come after it.
   change of each species, the reactions it is made of, both equations, its rate, heat, watts and whether running; with
   the vessel's total watts and what its reactions did (`ItemView::reacted`), RS1's two sides. Made only for the
   screen's view (shaped), never for a reading's.
+- **On the screen** (Stage 1367, `lab/sign_cards.hpp`, `ui_signs.cpp`; Screen's review of the mock-up): each running
+  sign of a vessel on the bench is a badge, 24 px across at every zoom, beside the vessel's top-right corner and outside
+  its glass (the mouth takes a pour's stream and the bar's foot), a row of three, then "+n". Its ring is coloured by
+  its heat, and colour is never alone: a small flame in it where it gives heat, a tick down where it takes it, "?" where
+  not known. It fades in and out over 2 s as its process starts and stops, and over a quarter second as its vessel is
+  taken up and set down or leaves the view (SM1, RS2). A badge keeps its slot while it is lit or fading, so none moves
+  along its row.
+- **Its panel** is a card (§13.26): a rest of 0.3 s on the badge opens it, a press pins it, and the pointer leaving the
+  badge, the panel and the gap between unpins it (the name cards' fold). It sits over its badge and is flipped beside the
+  row, or under the vessel, at the screen's top edge, and never covers its vessel. It says where the sign is and whether
+  it runs; its equation in runs (formulas with lowered counts and raised charges, phases after them, "->" until Stage
+  1173's drawn arrow is on main); "from" and what it takes, and "makes" and what it makes, each a name whose card opens
+  over it (the species over a fiftieth of its largest change); and its heat, "−17.8 kJ/mol, gives heat, 105 W now" or
+  "not known".
+- **A press on a badge is the sign's**: its box is exactly the badge, so a press there pins the panel and takes nothing
+  up, while a press a pixel off it, on the glass, takes the vessel up (Stage 1248).
+- **A badge over a vessel beside its own covers it** (Stage 1525, main's person walk of the copper-ammonia lesson): the
+  row past a vessel's top-right corner can lie over the next vessel on the bench, and a press there is the sign's; the
+  hand that goes for that vessel goes for the part of it the badges leave seen, as past a name's open card (§13.26). Every
+  item a lesson's step leaves on the screen keeps a part a press reaches. Where the badge row should stand when it would
+  lie over another vessel is a stage of its own (Screen's), until which a player pressing the covered part pins the sign.
+- **A puzzle's bench** (`"products_hidden": true`, chem-bench/2; saved, not digested) has the panel name what each sign
+  takes and show "?" for what it makes, "to find out"; the tree says "products to find out" and never names them.
+- **A secret bench** (Stage 1170's `"secret": true`, R-LESSON-2) not yet solved names no substance in a sign at all,
+  neither what it takes nor what it makes, in the tree or the drawing: its badge shows as on any bench (its ring and
+  its heat's mark), and its panel says where it runs, "a process runs here: to find out" and its heat. Its label in the
+  tree is those words. Once the bench is solved, its signs say their equations as on any bench.
+- **Accessible**: each badge is an element, `sign:<vessel>:<n>` (n its slot): a button in the group `bench`, reached by
+  Tab after its vessel's own controls. Its label is the equation as written (hidden products not named), and its value
+  "gives heat, 105 W now", "takes heat, 3.2 W now" or "not known". Enter pins its panel. `Ui::locate` and `Ui::name_at`
+  find it, its open panel as `card:sign:<vessel>:<n>`; `Ui::signs` lists the badges with their shares.
 ### 13.24 Safety: what the air does to the person
 The person at the bench breathes the room (Stage 1220, `docs/TDD_1220_WHAT_IS_BREATHED.md`; the user's item 50, the
 Inbox's q1149: "a health bar ... it should act as if it's the lungs of a person", and a room's own "because
@@ -10816,7 +10921,7 @@ page (row d), and a list of all would tell what the player has not met.
   player handles (held, carried, poured from or into, or picked out), as the readout would tell it (a wall, or a
   dissolved trace under 0.05 mg, is not), or when its name is on a card the player reads (a card opened, by rest or
   press; and the names the card shows). An element is looked at when a card of a substance whose formula has it opens, or
-  the element's own; looked at, it is new until the elements' page is seen (row d2's). Both are kept with progress
+  the element's own; looked at, it is new until its slot in the periodic table is seen (§13.33, Stage 1411). Both are kept with progress
   (§13.1's Progress, `chem-progress/1`). A substance not met is in no row and no count; a name of it in a lesson still
   opens its card.
 - **The page** (`Ui::compendium_rows`, `ui_compendium.cpp`): its title "Compendium: substances you have met (N)"; a search
@@ -10861,7 +10966,8 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   of formation, entropy and heat capacity, a solid's or wall's heat conduction, a gas's own viscosity at 25 °C; and how it
   dissolves, the model's own (`calc::crystallization_of`, `calc::solubility_of`): where its crystals neither grow nor
   dissolve at 25 °C, in mol per kg of water, and, into ions, its solubility product from its terms' standard Gibbs
-  energies (`calc::log10_k_dissolving`), each standing on every term's enthalpy and entropy, or on a salt's given log K.
+  energies (`calc::log10_k_dissolving`), each standing on every term's enthalpy and entropy, or on a salt's given log K,
+  or (Stage 1433) on a salt's measured solubility rows and heats of dissolving where it is given by them.
   Melting and boiling, colour, hazards and a description are not in the rows the lab reads (left to rows d2 and f).
 - **Sources**: a fact is shown only where every value it stands on has a source: its entry in `data/sources.json` is a
   claim (measured, calibrated or estimated; a design is no claim) and names its source, each work it cites
@@ -10879,7 +10985,7 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   this stage's base.
 - **An element's page** (`lab::page::element_page`): its name and symbol, its tile, its atomic number and standard atomic
   weight (`data/elements.json`, IUPAC and CIAAW), and the substances met whose formula has it, each a name with its "›"
-  to its page. Its shells and configuration, and the periodic table, are row d2's.
+  to its page. Its shells and configuration are row d2's; the periodic table is §13.33's.
 - **Scrolled** by the wheel, a drag and the arrows, 40 px a notch, eased over `FOCUS_FADE_S` from where it is (SM1); a
   part out of the view fades over 14 px. `Ui::locate` finds a part only wholly in the view: `page:<species>` or
   `page:element:<symbol>` (the page), `page:back`, `page:label:<l>`, `page:source:<fact>`, `page:cite:<fact>` (its open
@@ -10887,8 +10993,42 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   `page:reactions`. In the element tree its parts are the group `page`, one stop of Tab, the arrows between them,
   scrolling it at its edge; a card's "open the page" is in the names' group, Enter on it opens the page.
 
-### 13.32 The calculator: what two substances do
+### 13.33 The periodic table
 
+The compendium's other view: the periodic table, every slot hidden until its element is looked at (Stage 1411,
+`docs/TDD_1411_PERIODIC_TABLE.md`; `docs/roadmap/COMPENDIUM.md` row d2; the user, 2026-12-24: "another view of the atom
+pages ... unlockable like in games where there are hidden slots", and the six answers of q1211; Screen's review of its
+mock-up). It goes with the notebook, as the list and the pages do (§13.27, §13.28).
+
+- **The switch** over the list's place, "substances · periodic table" (`compendium:view:substances`,
+  `compendium:view:table`), at the right of the list's search field, its chosen half drawn as a chosen filter chip is.
+  Turned, the view going fades out as the other fades in over `FOCUS_FADE_S`, from where it is (SM1); the names of the
+  one going are no names of the screen. No list of elements exists (§13.27's "elements" chip filters substances), so
+  the switch has two halves. A page opened from the table goes back to it.
+- **The slots** (`lab::ptable`, `lab/periodic_table.hpp`; `ui_ptable.cpp`): all 118 by atomic number in the standard
+  eighteen columns, the lanthanides and actinides in two rows below them, named at their left, and group 3's place in
+  periods 6 and 7 a dim "57–71" and "89–103", numbers only. A hidden slot is "?" and its outline, nothing of its element
+  (PT1). An open slot shows its atomic number, symbol and name (`data/elements.json`) in one tile colour, and only where
+  its atomic number has its source (§13.28's rule, `lab::page::sourced`; the name is the same table's, IUPAC's); an
+  element the file has not stays hidden. The view's title "Compendium: periodic table", "N of 118 found", and its foot
+  says what the marks mean.
+- **Opened by a look** (q1211, 2): a slot opens when its element is looked at (§13.27: a card of a substance whose
+  formula has it, the element's own card, its page), kept with progress as `looked`. The first time it is drawn new it
+  fades from its "?" to its element over `ptable::OPEN_FADE_S` (0.5 s); one seen before is open at once.
+- **New until seen** (q1211, 3): a slot looked at has a "new" dot (`looked_new`) until the pointer, or the keys' focus,
+  rests on it `REST_S`, or its page is opened from it (`compendium::Memory::seen`); the dot then fades out over
+  `FOCUS_FADE_S`. No sound. The reference's "elements" page (periods 1 to 4, the tables' elements) sees no slot.
+- **Pressed**: a rest on an open slot opens its element's card (§13.26: the slot a name of the screen, its card beside
+  the notebook); a press, or Enter, opens its page (`page:element:<symbol>`, §13.28) and sees it. A hidden slot does
+  nothing.
+- **Accessible**: each slot is an element of the tree, `ptable:<z>`, the group `periodic table`, one stop of Tab, the
+  arrows slot to slot by the grid's rule; an open one's label its name and its value "Cu, atomic number 29, standard
+  atomic weight 63.546; new; press for its page", a hidden one's "hidden element" and "not found yet: ...", never its
+  element. Group 3's two places are regions, `ptable:lanthanides` and `ptable:actinides`, "lanthanides, 57 to 71: the
+  rows below". The switch's halves are buttons, On when chosen. `Ui::locate` finds each while the table is shown;
+  `Ui::compendium_view` and `Ui::periodic_table` tell the view and every slot as drawn (its share and its dot's).
+
+### 13.32 The calculator: what two substances do
 Given two substances it tells their reaction (Stage 1391, `docs/TDD_1391_CALCULATOR.md`; the user's item 51: "a chemistry
 calculator, which given two molecules tells me their reaction"; the inbox's q1384, as recommended, with its conditions).
 The prediction is the lab's side (Stage 1391); its screen, on a substance's page, is Stage 1404's (below).
@@ -10978,6 +11118,166 @@ The prediction is the lab's side (Stage 1391); its screen, on a substance's page
 - **Where offered**: only where `calculator_allowed(bench)` is true (a puzzle shows the box only with `"tools":
   ["calculator"]`); the free lab and the tutorials always.
 
+### 13.29 The reaction log and the metal chart
+Two tabs of the notebook for planning before trying (puzzle system 12; the user's answers, inbox question 1089,
+2026-12-24; Stage 1173, `docs/TDD_1173_REACTION_LOG_AND_METAL_CHART.md`): "reactions", every process the player has seen,
+and "metals", a row for each metal met so far.
+- **The reaction log** (`lab/reaction_log.hpp`): a process is logged the first time it is seen running, a reaction sign
+  (§13.24) running and in whole numbers for a vessel on the bench (a sign in shares changes its numbers as its rates
+  do: it is no one process yet). Each net process once, by its equation as the sign writes it (in formula units where it
+  gives them): its heat per mole of that equation (or "not known", as the sign says), the vessel it was first seen in
+  and the lab's clock then, and the experiment. Kept with progress: `chem-progress/1`'s "reactions", written only
+  where it holds a row, so an old file is read and written back as it was.
+- **What a row keeps from view** (Stage 1514, `docs/TDD_1514_SECRET_LOG.md`; R-LESSON-2): what its bench kept from view
+  when it was seen (`lab::Hidden`; progress's "hidden": "all" on a secret bench not yet solved, "products" on one with
+  `products_hidden`, written only where it applies), lowered when the same reaction is seen again on a bench that keeps
+  less (where and when it was first seen stay). Until its bench is solved (its id in progress's "done"; the free lab's
+  never is), the tab shows a secret row as `signs::SECRET_WORDS` and its heat, and a row hiding its products with "?"
+  for what it makes (`lab::shown_as`); its words in the tree the same.
+- **Its rows** are text in runs (§13.25), the newest on top: each formula's counts lowered and its charge raised, a
+  coefficient glued to its formula, its phase after it, and the arrow, which the bundled face has not, a mark drawn as a
+  line and a head (`typeset::Mark::Arrow`), `ARROW_EM` (1.25) of its run's size wide, part of the run's measured width
+  (TX1). Under each, its heat and where and when it was seen.
+- **The metal chart** (`lab/metal_chart.hpp`): a row for each metal ion an equilibrium of the tables joins to a solid of
+  that metal, oxygen and hydrogen alone (its hydroxide or oxide, whichever the engine's equilibria hold), shown once the
+  player has met the metal: a species the compendium's memory has met (§13.27, `lab::compendium::Memory::met`, kept with
+  progress as "met": what a vessel the player handled held, or a card they read named) holds its element. Each row draws a pH bar from 0 to 14 with the solid's range shaded and the
+  pH at each edge: where 0.1 % of the metal is first in the solid as base is added, and, for a metal whose solid
+  dissolves again in strong base (aluminium's, zinc's), where 0.1 % is left in it. A row whose solid the engine dissolves
+  in ammonia (an ammine equilibrium: copper's, silver's) says "dissolves in much ammonia" once the player has met
+  ammonia. A precipitation pH measured, where `data/` holds one, is shown beside its row with its source; `data/` holds
+  none yet.
+- **Made at build, never in play**: the engine's own speciation (`chem::equilibrium_open`, the simulation's equilibria),
+  a kilogram of water holding 0.01 mol of the metal's nitrate at 25 °C, sodium hydroxide or nitric acid added, each
+  mixture held at 25 °C, each edge bisected on the base added. `chem_tool metal-chart --write` writes
+  `data/metal_chart.json`, embedded; MC1 holds it to a fresh making (ctest `metal_chart_drift`, and lab_tests), and the
+  lab's own vessels are held to its edges.
+- **Scrolled** by the wheel over the list, a notch 60 px, eased by the screen's clock (a time constant of 0.12 s): no
+  row moves at once. A row logged while the tab is open comes on top and what was shown eases down to make room; a row
+  leaving the list fades as it goes, gone with half of it out.
+### 13.30 The acid chart
+A tab of the notebook for how an acid or a base answers its surroundings (the user's item 53, the inbox's answer to
+question 1384; Stage 1368, `docs/TDD_1368_ACID_CHART.md`): "pH" (named "acids"), after the metal chart's, a row for each acid or base met so
+far, the share of each of its forms against pH from 0 to 14, each pKa marked, and where an indicator the player has met
+changes colour.
+- **Its rows are the engine's** (`lab/acid_chart.hpp`): each equilibrium of the simulation (`Kinetics::Law::Equilibrium`)
+  whose terms besides water, H+ and OH- are one dissolved species on each side, and which moves one hydrogen ion between
+  them (an acid giving it, a base taking it by OH-), is a step; the steps joined by their forms make a row, the most
+  acid form first (H3PO4, H2PO4-, HPO4 2-, PO4 3-; NH4+, NH3; CO2(aq), HCO3-, CO3 2-). None is listed by hand. A form
+  holding an element the tables hold as a bare cation (a metal's hydroxo ions) is the metal chart's (§13.29). A row is
+  named by its most acid form's scientific name, an ion's without "ion".
+- **Each pKa is the engine's own**: the step's standard free energy at 25 °C from the species table (ΔfH − T S°, water
+  counted where the step takes it) over RT ln 10, to three decimals. A pKa measured, where `data/acid_constants.json`
+  holds one with its reference, is shown beside it; the engine is never fitted to it.
+- **The shares are the ideal dilute solution's**: each step's ratio 10^(pH − pKa), the shares whole at every pH. The
+  lab's vessels hold the ions' activities: a step between charges 0 and 1 crosses a few hundredths of a pH unit lower
+  in a 0.01 mol/kg vessel, one between charges 1 and 2 about two tenths (held to the lab's live speciation in lab_tests).
+- **An indicator's colour change**: a step whose two forms the optics colour differently (one absorbs and the other
+  not, or each by a spectrum of its own: `data/optics/media.json`) changes colour over its pKa ± 1. Once the player has
+  met the indicator (one of its forms), its range is marked under every row, with its name.
+- **Met** is the compendium's memory (§13.27): a row is shown once one of its forms is met, or a formula unit whose ions
+  hold one (a card's sodium bicarbonate brings carbonic acid's row).
+- **Made at build, never in play**: `chem_tool acid-chart --write` writes `data/acid_chart.json`, embedded with
+  `data/acid_constants.json`; AB1 holds it to a fresh making (ctest `acid_chart_drift`, and lab_tests).
+- **On the screen**: each row its name and its forms' formulas in runs (§13.25); a plot 0 to 14, its forms' shares
+  stacked (the most acid at the bottom, warm to cool), each form's formula where it is half or more; each pKa a tick
+  with its number over it; the axis's 0, 7 and 14; a line a colour change met, its range a bar with its indicator's name.
+  Scrolled by the wheel, eased, as §13.29's lists. The tabs' row is full (the first four stand where the records' hands
+  find them, the close at its top right where the player learned it): the three new tabs, the log's, the metal chart's
+  and this one, are short words at 16 px, each as wide as its word and 9 px ("log", "metal", "pH"), the tree saying
+  each whole ("reactions", "metals", "acids").
+- **Accessible**: each row wholly in sight is an element of the tree (`notebook:acid:<its most acid form>`, a row),
+  its label its name, its value its forms and pKa in words ("acetic acid: CH3COOH below pH 4.77, CH3COO- above; pKa
+  4.77, measured 4.76 (nist2026srd46)") and the colour changes marked on it.
+
+### 13.34 The calculators: a form, typed formulas, units
+The calculators a puzzle gives and a player makes, stage A (Stage 1432, `docs/TDD_1432_CALCULATORS_FORM.md`; the
+user's puzzle 53, `docs/roadmap/CALCULATORS.md`, q1479, all seven recommendations approved). Engine-free and pure
+(`lab::calcs`, `lab/calculators.hpp`); nothing on the screen yet (stages C, D), and an input's source declared alone
+(stage B fills readings and shown properties, with CL2).
+- **One JSON form**, the same for a puzzle's and a player's: `{"name", "inputs": [{"name", "unit", "source"?}],
+  "results": [{"name", "unit", "formula"}]}`; a source is `typed` (as given), `reading` or `shown`. Read strictly: a key
+  it does not know is refused, naming where (`calculator.inputs[0].colour: not a key of a calculator's input`).
+- **Names.** A name is one or more words: it starts with a letter, holds no `+ - * / ^ = ( )` nor `× ÷ − ·`, its words
+  one space apart; its unit is apart from it (the label "chalk amount (g)" is the name "chalk amount" and the unit g).
+  The constants' symbols, the functions' names and `x` are taken; a calculator's names are each its own. In a formula
+  a name is one token whatever its words: the longest name that fits there and ends at a word's end (the spaces between
+  its words any run of spaces), followed, if it likes, by its own unit in brackets, which is read past; another unit
+  there is refused ("volume is in mL, not L"). A result reads the inputs and the results above it, never one below.
+- **Formulas**: numbers (`6.02e23`, `.5`), `+`, `−` (and `-`), `×` (and `*`, `·`, `x` alone), `÷` (and `/`), `^`
+  (right to left; a unary minus below it: −2^2 is −4), brackets, `log10`, `ln`, `exp`, `sqrt`, the constants R, F and N_A
+  (`data/calculators.json`: CODATA 2018's, exact from the SI's defining constants), and `M(formula)`, its molar mass by
+  the tables (§13.1, `lab::calc::molar_mass`). No two values side by side (no implicit ×). A refusal names its column
+  (in characters) and its reason: "col 6: two values side by side: put × or ÷ between them".
+- **Units** (the lab's: g kg mg µg; m cm mm µm nm km; L mL µL dL, cm3 or cm³; s ms min h; mol mmol µmol; M mM; K °C;
+  J kJ cal kcal; Pa kPa bar atm Torr; W N A C V Hz; % ppm; any product, quotient and whole power of them: `g/mL`,
+  `J/(mol K)`, `m^3`, `s-1`; all after a `/` is under the line, `J/mol K` is J/(mol K); "" or 1 a plain number). Each is
+  a dimension over the SI's kg m s mol K A and a size; the formula is worked in SI. `+` and `−` take one dimension
+  ("mass (g) + volume (mL): a mass and a volume cannot be added") and convert (mL with L); `×`, `÷` and whole powers make
+  new ones (mL × g/mL a mass); log10, ln and exp take a plain number, sqrt a unit with a square root; a quantity with a
+  unit takes a number as its power. A result's stated unit must be its formula's dimension ("the formula gives a mass
+  (kg), not a volume (mL)"); its value is converted to it.
+- **Temperatures.** °C or K alone is a temperature, a point on the scale (25 °C is 298.15 K); Δ°C and ΔK are
+  differences; inside a compound unit (J/(g °C)) a degree is a kelvin's size. A formula counts the temperatures in it:
+  a temperature less a temperature is a difference; a temperature and a difference add to a temperature; their mean,
+  (a + b) ÷ 2, is one; a temperature in a product is its kelvin and is carried through it (R × T; T1 × V2 ÷ V1 a
+  temperature, q ÷ (m c) a difference). A result in °C must be a temperature, in Δ°C a difference, in K either, never a
+  sum of temperatures; else it is refused, saying which ("the formula gives a difference of temperatures (or a kelvin
+  temperature by a law): state it in Δ°C or K").
+- **Names completed as typed** (`complete`): the longest end of what is typed that a name begins (any case), and the
+  names it begins: the inputs, the results above, the constants, the functions.
+- **Evaluation** (`evaluate`): the inputs' values each in its own unit; each result in order, in its stated unit, or
+  refused with why: a refusal of its formula or its unit, "needs a value for vinegar volume", divided by nought.
+- **The given calculators** (`data/calculators.json`, `lab::calcs::given`): Stage 58's sums in this form, held equal to
+  `lab::calc`'s by test: an amount from a mass (n = m ÷ M), a mass from an amount, making a solution (m = c V M), a
+  dilution (V1 = c2 V2 ÷ c1), the percent yield. A molar mass from a formula is `M(...)` in any formula (a formula is no
+  quantity an input holds). The limiting reagent stays the reaction view: a reaction is no input, and a least-of is no
+  formula's.
+- **The headless tool**: `chem_tool calc --file FILE [--calc NAME] | --given [NAME] | --formula TEXT [--unit U]`, with
+  `--set 'NAME=VALUE UNIT'` (a value in any unit of the input's dimension).
+- **CA1** (§18): every result holds to its formula.
+### 13.35 Reference tables a bench gives
+Tables a player looks things up in, given by a bench as a tool (Stage 1433, `docs/TDD_1433_REFERENCE_TABLES.md`;
+`docs/roadmap/REFERENCE_TABLES.md`, stage RT-A, checked by Puzzle; the user: "tools ... with more technical info more
+often"). This section is the tables, the lab's side (`lab::reftab`, `lab/reference_tables.hpp`); the notebook's pages that
+show them (`notebook:ref:<table>`, the compendium's look) are RT-B's.
+- **Made, never typed in** (`lab::reftab::make`): each table from the data and the model, each heading saying what its
+  numbers are; each row a kind of substance (a species of the tables, or a solution of one at a stated strength), named
+  by its first name (§13.26); each number with its unit and standing on values of the data, each with its source, by the
+  compendium page's rule (§13.28, `lab::page::fact`, `keep`, PG1): a value as given, or the model's own computation from
+  such values (its `how` says so). A number whose values are not all sourced is left off, never filled in.
+  - **Densities**, "g in each mL, at 25 °C": each solid's and liquid's `density` (`data/species.json`; no gas, nothing
+    dissolved, no vessel's wall), to the data's own places (aluminium 2.7, iron 7.874, lead 11.34, water 0.997048); and
+    salt water at 5, 10 and 20 % by mass, the model's own: the density the bench gives such a liquid
+    (`chem::liquid_density` at 25 °C over the water and the salt's ions; it stands on water's density, the ions'
+    volumes and the elements' weights), within 3 % of the measured.
+  - **Solubility**, "g in 100 g of water" at 0, 20, 60 and 100 °C: each solid with a way into water in the model
+    (`calc::crystallization_of`), its equilibrium there (`calc::solubility_of`), in grams of what dissolves (a hydrate's
+    water counted with the water, as Stage 58's copper sulfate in g of CuSO4, which is one row of it); a temperature at
+    which the model finds none (past `calc::SOLUBILITY_MOST`, 16 mol/kg) is a dash. A salt given by its measured
+    solubility stands on those rows and its heats of dissolving (§13.28's rule names them since this stage).
+  - **Dyes' colours**, at 25 °C: each colour change of Stage 1368's acid chart (§13.30), its acid form's colour and its
+    base form's, the model's own (daylight through each form as the bench's optics have it, at the strength that takes
+    its strongest absorbance to 1, named as the readout names a liquid's colour), and the pH it changes over (the chart's
+    pKa ± 1, standing on the forms' thermo; a convention it rests on, H+'s nought or a form's anchor, is named, not
+    cited). A change whose two colours have one name is left off (hydrogen chromate's). Methyl orange purplish pink to
+    yellow over pH 2.4 to 4.4; phenolphthalein colourless to purple over 8.5 to 10.5.
+  - **Metals' willingness**, at 25 °C, most willing first: each solid element of the tables with a bare ion in water, the
+    ion it goes in as (of its ions, the least standard potential) and the electrons it gives up, and that standard
+    potential, the model's own: M^n+ + n/2 H2 → M + n H+, its ΔG° from the tables' enthalpies and entropies over −nF
+    (`reftab::standard_potential`). Magnesium −2.36 V, aluminium, zinc, iron, lead, copper, silver 0.80 V, each within
+    0.05 V of the measured. Not Stage 1173's chart's order: that is the pH at which each hydroxide comes down.
+  - A column of words (a colour, an ion) is the model's own and says how; no number stands in it to cite.
+- **Given by a bench** (`lab::reftab::given`): its `"tools"` (§13.32's field) takes `"reference:densities"`,
+  `"reference:solubility"`, `"reference:dyes"`, `"reference:metals"`, each a string (every row) or with the rows it
+  shows, by key (a species' id, a solution's name): `{"reference:densities": ["aluminium", "iron", "lead", "water", "salt
+  water"]}`, so a table gives no mystery away. One rule for every aid: a bench that says its tools gives those alone,
+  wherever it is; one that says none gives every aid in the free lab and the tutorials, and none in a puzzle
+  (`calculator_allowed` is the same reading). A row a bench names must be one the table has (`unknown_rows`).
+- **The headless tool**: `chem_tool reference <densities|solubility|dyes|metals> [--bench FILE] [--data DIR]` prints a
+  table with each number's source class (or "model"), then its works; with a bench, as that bench gives it in a puzzle.
+- **RT1** (§18): every row stands on sourced data or the model's own computation; a bench's table shows only the rows it
+  names; a row is a kind of substance, never one vessel's contents, so on a secret bench no row is the answer itself.
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -11334,12 +11634,18 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | K0 | A part held off moves nothing (Stage 266, §4.7): no ledger entry a step's process made (`LedgerEntry::process`) crosses an edge that process is held off along (the edge's bit or either end's), changes a cell it is held off in (a transform, a resize), or runs a circuit's leg through one; the settling's mask holds its equilibria alone. It fires on a heat transfer along an edge, or into a cell, held off for heat, and on a transform in a cell held off for the process that made it; not on another process's bit, nor on an entry made outside the step's parts | exact | 266 |
 | I1 | A reading is its truth within its stated error (Stage 50; `lab/instruments.hpp`): every vessel's thermometer, pH meter and (Stage 65) conductivity meter within its accuracy and half its resolution of the truth; its marks within their error of the liquid's volume and half a mark; every balance's display within its linearity and half its readability of its load's conventional mass less its tare. It fires on an offset drawn past its accuracy, and on a reading rounded to the wrong resolution | the instrument's error | 50 |
 | RS1 | A vessel's signs add up to what its reactions did (Stage 1165; §13.24; `lab::check_RS1`, `lab/lab.hpp`): over the last lab second, the net changes of a vessel's reaction signs, summed species by species, are the net change its cells' reaction extents made (Σ ν × extent, `ItemView::reacted`); checked as each screen's view is made, the self-test corrupts a sign's change, drops a sign, and moves the kernel's change | a billionth of the largest | 1165 |
+| MC1 | The metal chart is the engine's (Stage 1173; §13.29; `lab::check_MC1`, `lab/metal_chart.hpp`): `data/metal_chart.json`, made again from the tables' equilibria, has the same rows, ions and solids in the same order, each edge's pH within 0.01 of the file's (both there or neither) and the same ammonia note (ctest `metal_chart_drift`, lab_tests); the self-test moves a row's edge by 0.05, an amphoteric metal's by 0.2 and drops it, drops a row, and turns a note | 0.01 pH | 1173 |
+| AB1 | The acid chart is the engine's (Stage 1368; §13.30; `lab::check_AB1`, `lab/acid_chart.hpp`): `data/acid_chart.json`, made again from the tables' equilibria and free energies, has the same rows, forms and steps in the same order, each pKa within 0.01 of the file's, each step's colour change and measured pKa (`data/acid_constants.json`'s) the same (ctest `acid_chart_drift`, lab_tests); the self-test moves a pKa by 0.05, drops a row, swaps a row's forms, turns a colour change and moves a measured pKa | 0.01 | 1368 |
+| RS2 | A sign never comes or goes at once (Stage 1367; §13.24; `lab::signs::check_RS2`, `lab/sign_cards.hpp`): a badge's share frame by frame stays within 0 and 1 and moves no more than a frame's part of its quicker fade (a quarter second, the carry's) from the frame before, from nothing at its first; held in the person-paced tests of a sign starting, a vessel carried and set down and a zoom; the self-test fires on a sign come at once, gone at once, a jump and a share past 1 | a hundredth | 1367 |
 | S1 | No NaN or infinity in any output | exact | 2 |
-| TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel, a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
+| TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel (a drawn mark's, Stage 1173's arrow, its fixed width in em on the same 64th), a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
 | NC1 | A name's card never comes or goes in one frame (Stage 1254; §13.26; `lab::cards::check_NC1`, `lab/name_cards.hpp`; SM1 on the screen's cards): its share shown, frame by frame, is within 0 and 1 and moves by no more than a frame's part of `FOCUS_FADE_S` (and a hundredth), from nothing before its first frame; held by the person-paced tests `name cards: at a person's pace, ...` over a card opened, travelled to, left and nested. **Self-test:** fires on a card come at once, one gone at once and a share past 1 (`name cards: NC1 holds a fade and fires on ...`) | 1/100 of the share | 1254 |
 | LB1 | A label is its rule's (Stage 1277; §13.27; `lab::compendium::check_LB1`, `lab/compendium.hpp`): every label a compendium row shows is one `data/labels.json` states, each in the rules' order, and every label the rules give the substance is shown, none missing; the gate reads the formula's rules (ion, element, oxide, hydrate) again from `data/species.json` and holds every substance of a puzzle's or an experiment's bench to a label, but a listed few. **Self-test:** fires on a label no rule gives and on a rule's label missing (`compendium: LB1 fires on ...`) | exact | 1277 |
 | PG1 | Every fact on a page has its source (Stage 1295; §13.28; `lab::page::check_PG1`, `lab/compendium_page.hpp`): each fact a compendium page shows stands on values of the data, and each of those has an entry of `data/sources.json` that is a claim (measured, calibrated or estimated) and names its source, every work it cites in `data/references.json` (an entry not yet migrated: its own words); a fact any of whose values lacks one is left off; held over every species' and every element's page. **Self-test:** fires on a value with no entry, a design's, an entry citing no work, a work not in the registry, an unmigrated entry with no words, and a fact on no value (`pages: PG1 fires on ...`) | exact | 1295 |
+| PT1 | A hidden slot of the periodic table shows nothing of its element (Stage 1411; §13.33; `lab::ptable::check_PT1`, `lab/periodic_table.hpp`): no word drawn in a hidden slot's rectangle, nor its tree's label or value, is its element's symbol, name or standard atomic weight (any element `data/elements.json` has of its number); held on the screen with every element of the file looked at but four, each slot's drawn text and tree words. **Self-test:** fires on a hidden slot told by its name, its symbol drawn and its weight drawn (`periodic table: PT1 holds ... and fires on ...`) | exact | 1411 |
 | CP1 | The calculator's prediction is the bench's own (Stage 1391; §13.32; `lab::predict::check_CP1`, `lab/predict.hpp`): of two substances, each net process that joins them, seen on either side (1 % of its scarcer reactant and a micromole), is on the other by its key (the formulas it takes and forms, terms of at least 5 % of its largest), and their shares of their scarcer reactants are within 5 points, or a tenth of the larger; held over every pair the data's tutorials and puzzles mix (the calculator's hidden tube against a player's beakers poured together; 219 pairs), but those it does not ask (an ion alone; more than a beaker holds), each with why. **Self-test:** fires on a share moved past its tolerance, a process dropped from either side and a product added (`calculator: CP1 fires on ...`) | 5 points, or a tenth | 1391 |
+| CA1 | A calculator's result is its formula's (Stage 1432; §13.34; `lab::calcs::check_CA1`, `lab/calculators.hpp`): every result shown equals its formula evaluated over the inputs and the results shown above it, in its stated unit (within 1e-12 of it), its unit is the formula's dimension (a temperature's point or difference too), every name its formula names is there, and a result is refused only where its formula gives none; held over the given calculators at 400 sets of values and over puzzle 53's. **Self-test:** fires on a result's value moved, a unit of the wrong dimension, one of the right dimension not converted, a name that is not there, a result refused that its formula gives, a result shown over an earlier one moved, and a result missing (`calculators: CA1 holds ...`) | 1e-12, relative | 1432 |
+| RT1 | A reference table stands on the data and the model (Stage 1433; §13.35; `lab::reftab::check_RT1`, `lab/reference_tables.hpp`): every row shows at least one number, and each number shown stands on values of the data each with its source, by PG1's rule (a value as given, or the model's own computation from such values); a bench's table shows only the rows it names; a column of words (a colour, an ion) says how the model made it; each row is a kind of substance the tables have, and no row's key or name is a vessel's (an item's id, its label or its labels' texts) on that bench; held over every table, whole and as each of the data's benches and puzzles gives it. **Self-test:** fires on a number whose source entry is gone, a number on no value, a row with no number, a row the bench did not name, a row named as a vessel, a row that is no substance and a colour that says not how it was made (`reference tables: RT1 fires on ...`) | exact | 1433 |
 
 Full-model additions (§6): mechanical equilibrium at rest, booked work equals `∫P dV`.
 
@@ -11594,8 +11900,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g; (Stage 1195) each line taken back by its own atoms by its curve of growth (Stage 1222: a Voigt line's, its depth a photometer's feed through the bench burner's bore); a molecule's bands its measured peaks read as a spectrum, straight between them; (Stage 1296) only a metal's free, neutral atoms (its measured share in an air-acetylene flame) give and take back its lines, its bands keeping their share | The drop is not taken from the vessel (Stage 1222: a loop's 0.01 mL, under the hand's resolution); every metal's free atoms its measured share in an air-acetylene flame (Stage 1296, flame_free_atoms: their depth that share of the feed's), at the burner's temperature through its bore's width whatever the flame; each element's lines one damping (its resonance line's, van Trigt's at 1 atm, as T to the -1.2), calcium's, strontium's, barium's and copper's sodium's (none measured), and the measured ones perhaps half the truth: Hofmann and Kohn's (air-acetylene, 2500 K) and Behmenburg's Lorentz cross sections, quoted only in van Trigt's Table 3, are about twice van Trigt's, which they could not explain; at twice a' a loop's sodium is 1.41 times as bright (its deep D lines go as the root of a', the same colour) and its potassium 1.27 times, its x 0.01 the redder, a line drawn at its centre whatever its depth (a strong sodium flame's lines do not reverse on the screen); the chlorides' bands beside the hydroxides' at copper's measured share for every metal; a molecule's spectrum between its measured peaks is a straight line (calcium hydroxide's colour so 0.023 off its measured one in u'v'); potassium's faint continuum is not modelled; a solid's grains on the loop are not taken (a solution only) |
 | (Stage 1222) A salt flame's light is Planck's law at the flame's temperature times each line's equivalent width (a Doppler line's curve of growth) where the flame's mantle is thickest, and each pixel's a share of it as its mantle's column is of the most; a molecule's bands a share of sodium's light (calibrated); the eye adapts to the room's light alone | The salt's atoms lie as the mantle's light does (no field of their own: in a real flame they fill the burnt gas up its plume as well); a pixel's light goes as its column, not by the curve of growth along its own path (a thin edge's lines the more taken back); the depth is a photometer's feed (Jenway's uptake, Harvey's 5 %) through the bench burner's bore, (Stage 1296) its free atoms' share of it, whatever burner shows it; the plain flame's own brightness is calibrated (no absolute luminance of a Bunsen flame read); a flame large in the view does not close the eye at all, nor dazzle; known wrong: where it is brighter than the display's white (a sodium flame's middle, 1.5 room whites, its red some 3; barium's and strontium's bands more) it is shown on the display's shoulder (Stage 1275), its core shaded by about 1 L* across its decades and nearly flat (none of a sodium flame's 2632 pixels within the display's white in its truth; at least half was the limit) |
 | (Stage 1275) A light is shown of the hue it is seen as (Bezold-Bruecke): Purdy's measured shift of a spectral light's matching wavelength across 100 to 1000 trolands (its luminance through a pupil open to the room's white, Watson and Yellott's), as far as its retinal illuminance passes the display's of it (a 100 cd/m2 display, a pupil open to it), on its OKLab hue, its lightness and chroma kept, after the spectrum and its colorimetry | Purdy measured one decade, 100 to 1000 trolands: past 1000 the shift is held at his decade's, not carried further (no measurement read beyond it; carried over the decades past the room's white it turned a green flame lime); a light the display shows brighter than it is (the eye's adaptation) is not shifted back; the pupil is Watson and Yellott's for both eyes, a field 60 degrees across and an eye of 25, read through a library's code, not the paper; trolands without the Stiles-Crawford effect; a colour is moved as the spectral light of its OKLab hue would be (a pale colour as a pure one); the purples, unmeasured, move as the spectrum's ends do by their place between them |
-| (Stage 1275) Light past the display's white is rolled off on a shoulder (BT.2446-1 Method C's form: linear to a knee, then logarithmic, continuous in slope) on its brightest channel, its hue and chroma kept: the room's white at 95 % of the display's signal (BT.2408-9), 1000 room whites the display's white; before it, past the room's white, its CIELAB chroma is lowered toward a grey at 1000 room whites (BT.2446-1 6.1.8's whitening, the user's choice), its lightness and hue kept | Light past 1000 room whites is shown flat; everything brighter than the knee (0.86 of the display's white, a lit white paper or a glint) is shown up to 5 % of the signal dimmer than before; a sodium flame's core shades by about 1 L* across its decades, so a salt flame's edge stays as sharp as its light (its glare, the eye's veil past it, is not drawn: display_glare) |
-| (Stage 1275) The eye's glare of the light past the display's white is not drawn; a reference of it (CIE 135/1999's total glare equation as Gaussians on a pyramid; age 25, pigmentation 0.5, the person half a metre from the bench) is held to the equation, for a stage that would draw it | A bright flame shows no veil of scattered light round it on the screen, which an eye looking at it sees (CIE 135: the veil at 0.1 degrees of a light is some 400 times its illuminance a steradian); the age, the pigmentation and the eye's distance are the game's |
+| (Stage 1275) Light past the display's white is rolled off on a shoulder (BT.2446-1 Method C's form: linear to a knee, then logarithmic, continuous in slope) on its brightest channel, its hue and chroma kept: the room's white at 95 % of the display's signal (BT.2408-9), 1000 room whites the display's white; before it, past the room's white, its CIELAB chroma is lowered toward a grey at 1000 room whites (BT.2446-1 6.1.8's whitening, the user's choice), its lightness and hue kept | Light past 1000 room whites is shown flat; everything brighter than the knee (0.86 of the display's white, a lit white paper or a glint) is shown up to 5 % of the signal dimmer than before; a sodium flame's core shades by about 1 L* across its decades, so a salt flame's edge stays as sharp as its light (the eye's veil past it is drawn over it: display_glare) |
+| (Stage 1275, drawn since Stage 1332) The eye's glare of the light past the display's white (CIE 135/1999's total glare equation; age 25, pigmentation 0.5, the person half a metre from the bench) is drawn as a pyramid's levels, each blurred by a Gaussian of 1.2 of its pixels (the finest by one of 0.5 too), weighted by least squares to Stage 1275's sum of Gaussians, as many levels as reach the screen's diagonal or 30 degrees, the nearer; its light is each pixel's own as the meter's pass reads it (not the bubbles, the relays or the shimmer laid over it after), kept in half precision | The veil is within a tenth of the equation's at 0.1 to 2 degrees from a light, a light anywhere in a pixel; past 30 degrees (or the screen's edge) none is drawn, where the equation's is some ten thousandth of its at 0.1 degrees; a light under a bubble or a relayed light has no veil of its own; the age, the pigmentation and the eye's distance are the game's |
 | (Stage 1222) A loop's drop feeds the flame for a 1/e time of 3 s, an estimate: no measurement of how long a loop's solution lasts in a flame found | A loop's flame test is seen for a few seconds (a second to some ten, by how wet the loop is and how hot its wire); the 1/e time 3 s could be a factor of 2 either way, and with it how long the light is seen |
 | (Stage 1296) A metal's free-atom fraction in the bench's methane flame at 2200 K is its measured one in an air-acetylene flame (some 2500 K); calcium's, measured only in a helium-oxygen-acetylene flame, scaled to air-acetylene by barium's two; strontium's taken as calcium's (none read: an alkaline earth whose monohydroxide binds it alike, Saturday and Hieftje's two within a tenth in the hotter flame by its report's abstract as a search quotes it) | A cooler flame frees fewer of the alkaline earths' atoms (Verma 2006, Table 6: calcium's beta in a methane-oxygen flame falls ten times from 2400 to 2000 K by CEA), so their lines may be some times too bright here; calcium's two figures differ by half with the flame's mixture; the alkalis' near 1 (potassium's 0.85 holds its ionisation); one fraction for all of a metal's atoms, not by where in the flame |
 | A discharge lamp's lines are their sources' relative intensities, not a radiometric calibration: mercury's from an arc, hydrogen's calculated (Stage 520); a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
@@ -11692,3 +11998,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 783) A spirit burner stands in a vessel as a cylinder 34 mm across and 29 mm tall, its size as the screen draws it, though its bottle holds 60 mL (a real lamp's is some 50 to 60 mm across); its plume leaves by the vessel's mouth at once, none of its heat into the vessel's gas but what its zone's own gas carries back | It fits in a 50 mL beaker a real lamp would not; the gas of a narrow vessel it burns in is cooler than it would be, its carbon dioxide stirred less by the flame's heat |
 | (Stage 1294) Saltpetre's crystals breed in proportion to the stirring's power per kg, the game's form for every bred crystal (Stage 66). Miller and Rawlings' measured law, B = exp(17.142) S^1.78 mu3, has no stirring term: theirs is one vessel's, its stirring taken as 0.3 W/kg | Stirred harder or gentler than 0.3 W/kg, the crystals bred go up or down in proportion; a real crystalliser's breeding grows more slowly with the stirrer's speed than its power does, and depends on the impeller |
 | (Stage 1380) The front between two layers is widened by an eddy diffusivity only where gas crosses it: a bubble column's axial dispersion at the gas's superficial velocity across it (Kato and Nishiwaki 1971), no more than the bubbles' work in the two layers pays for (MIXING_EFFICIENCY of it, as the blend's). A lower layer heated from below and entraining the one over it (Stage 1192: Deardorff, Willis and Stockton) leaves the front at its molecular width | A front eroded by penetrative convection has some thickness of its own (entrainment's interfaces are found sharp, but not a molecule's width); none is cited, so while a boiling beaker's lower layer heats, its bubbles collapsing below the front, the front stays some half a millimetre wide, widening only in the last seconds, when the bubbles cross it |
+| (Stage 1364) Sal ammoniac is one crystal with one heat capacity at every temperature. The real salt changes its crystal at 184 C, taking 3.9 kJ/mol, and its heat capacity grows as it warms | Heated, its vapour reaches a measured pressure 3.5 K early at 250 C, 6.9 at 300 and 8.1 at 350: 15 to 26 % too much at one temperature. It holds one atmosphere at 329.6 C, measured 337.6 |
+| (Stage 1364) Every molecule of ammonia and hydrogen chloride that strikes sal ammoniac's crystals sticks, and they leave as freely: only their spreading through the air holds them back. No measured sticking coefficient was found, and one study's abstract says the surface is far slower | Heated sal ammoniac may leave faster than the real salt does; by how much is not known |
+| (Stage 1364) The ammonia and hydrogen chloride of heated sal ammoniac stay gases as they cool in the air: no white smoke forms, and no white crust on cool glass | All of the salt driven off leaves as gas; really it comes back as a white solid on what is cool nearby; how much of it was not looked up |
+| (Stage 1364) The hydrogen chloride over hydrochloric acid follows from the ions' activity, whose law was fitted to weaker solutions | Right within 0.1 % at 3.2 and 5.0 mol/kg at 25 C; 14 % too much at 7.1 mol/kg and 40 % at 10, and more in the strongest acid; over boiling salt water, its acid a trace, 9 % too little at 1 mol/kg of salt and 6 % at 4.7 |

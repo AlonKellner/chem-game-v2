@@ -40,7 +40,9 @@ These rows are in `data/species.json` and used by the game. Sources:
 - **Cp** is the Shomate fit of Chase 1998, as listed in the WebBook, evaluated at 298.15 K:
   `Cp = A + B t + C t² + D t³ + E/t²`, `t = T/1000`. The game holds it constant (GAME_SPEC §20).
 - **ISO 3585**: borosilicate glass 3.3, mean specific heat 0.8 kJ/kg·K over 20–100 °C and density
-  2.23 g/cm³; the same figures are in SCHOTT's DURAN data sheet.
+  2.23 g/cm³; the same figures are in SCHOTT's DURAN data sheet. (Stage 1452) Its density, Young's modulus and Poisson's
+  ratio have one home, `data/walls.json` `shock.materials.glass`, read by the balance (a wall's air), the sound of a
+  wall and the thermal shock alike; `optics/media.json` keeps its own for the optics' table set (a model's set may differ).
 
 | Species | ΔHf° (kJ/mol) | S° (J/mol·K) | Cp (J/mol·K) | Source |
 |---|---|---|---|---|
@@ -420,7 +422,7 @@ Until Stage 675 they were Lienhard, *A Heat Transfer Textbook* 6.00, Table A.3, 
 conductivity is up to 1 % lower (the 2011 formulation), the viscosity up to 0.5 %, the rest within 0.1 %; the expansion within
 2 % from 12 °C up, and by 0.03 × 10⁻⁴ a kelvin about 4 °C, where it passes through nought.
 
-**Surface tension**, `surface_tension`: Lienhard's **eq. 9.2a** (IAPWS), σ = 235.8 (1 − T/Tc)^1.256 [1 − 0.625
+**Surface tension**, `surface_tension` (Stage 1452: the core's, `data/flow.json` `tension`, the IAPWS release itself: its one home; it stood here in `data/boiling.json` too, the same numbers in mN/m): Lienhard's **eq. 9.2a** (IAPWS), σ = 235.8 (1 − T/Tc)^1.256 [1 − 0.625
 (1 − T/Tc)] mN/m, Tc 647.096 K: 58.9 mN/m at 100 °C (his Example 9.2's 0.0589), 72.0 at 25 °C.
 
 **Natural convection off the floor** (code, `lab::bubbles::convection`): a plate heated from below, facing up,
@@ -3495,7 +3497,7 @@ amount). Pitzer's β are water's, held in the mixture (none read).
   record read, "ethanol + water, Relative permittivity at zero frequency", 293.15 K, 91.3 kPa): x(ethanol) 0, 0.05, 0.1,
   0.2 ... 0.9, 0.95, 0.98, 1: 79.99, 74.7, 69.4, 59.98, 52.2, 46.1, 41.1, 37.01, 33.5, 30.36, 27.55, 26.28, 25.53,
   25.02, read straight between its rows; water's 79.99 and ethanol's 25.02 its ends (Malmberg and Maryott 1956 give
-  water 80.10 at 20 C; NBS Circular 514 ethanol 25.07 at 20 C). At other temperatures the same (Åkerlöf 1932, which
+  water 80.10 at 20 C; NBS Circular 514 ethanol 25.07 at 20 C). (Stage 1452) Water has two by design: the mixture's 79.99 (`data/liquids.json`) is this series' own end, so a mixture's runs to pure water with no step; the solvent's by temperature (`data/solutions.json`, Malmberg and Maryott, 80.10 at 20 C) is the ions' atmosphere's. They are held together, the first to the series' row exactly and within half a percent of the second (`liquids: water's dielectric constant in a mixture is the ethanol series' own end, and within half a percent of its table by temperature at 20 C`). At other temperatures the same (Åkerlöf 1932, which
   has them, not read: paywalled). Primary.
 - **Acetone's**: 20.7 at 25 C, Engineering ToolBox's table (a secondary compilation; the CRC Handbook's not read).
   Weak. A mixture without a measured pair table takes its liquids' mole-fraction mean (a model choice; no salt in
@@ -6490,6 +6492,41 @@ blocks the face holds, and its .notdef's (1229: what a character it lacks, the a
 ctest `font_metrics_source` holds the file to the fonts (their SHA-256 too); `font_metrics_source_self_test` proves the
 check fires. **Held to the host** (`engines/godot/tests/test_text_widths.gd`): the native widths of sample lines in each
 face and size are Godot's `get_string_size` within a pixel, as the host draws them (kerning off).
+## The metal chart (Stage 1173)
+GAME_SPEC §13.29. Made 2026-12-25. `data/metal_chart.json`; `lab::builtin_metal_chart` (`lab/metal_chart.hpp`).
+**Generated from the engine, not fetched.** `chem_tool metal-chart --write` computes each row by the engine's own
+speciation (`lab::make_metal_chart`: `chem::equilibrium_open` with the simulation's equilibria, a kilogram of water
+holding 0.01 mol of the metal ion and its nitrate at 25 °C, sodium hydroxide or nitric acid added, each edge bisected on
+the base). Its numbers are the tables' own, read through the engine: the solubility products, hydrolysis and complex
+constants of `data/species.json` and `data/reactions.json`, each with its own entry and source; the file adds none. The
+molality (0.01 mol/kg), the temperature (25 °C), the bar's end (pH 14) and the edge's share (0.1 % of the metal in the
+solid) are the design's (the user's, inbox question 1089). ctest `metal_chart_drift` and lab_tests (MC1) hold the file to
+a fresh making within 0.01 pH; lab_tests hold copper's and aluminium's edges to the lab's live vessels within 0.05 pH.
+**No measured precipitation pH** is in `data/`: a row would show one beside it, with its source, where the file gave it;
+the engine is never fitted to one.
+## The acid chart (Stage 1368)
+GAME_SPEC §13.30. Made 2026-12-25. `data/acid_chart.json` and `data/acid_constants.json`; `lab::builtin_acid_chart`,
+`lab::builtin_acid_constants` (`lab/acid_chart.hpp`).
+**Generated from the engine, not fetched.** `chem_tool acid-chart --write` makes each row from the tables (`lab::make_acid_chart`):
+each equilibrium of `data/reactions.json` that moves one hydrogen ion between two dissolved species is a step, the steps
+joined by their forms a row; each pKa is the step's standard free energy at 25 °C from `data/species.json` (ΔfH − T S°,
+each with its own entry and source) over RT ln 10. The file adds no number of its own but the temperature (25 °C) and
+the plot's end (pH 14), the design's (the inbox's answer to question 1384), and the measured pKa it copies from
+`data/acid_constants.json`. ctest `acid_chart_drift` and lab_tests (AB1) hold it to a fresh making within 0.01.
+**The measured constants** (`data/acid_constants.json`, chem-acid-constants/1): each a step's pKa at 25 °C and no ionic
+strength, as its source gives it, the very numbers the tables' own tests already hold the species' free energies to:
+PHREEQC v3's minteq.v4.dat (NIST SRD 46's selection; [@nist2026srd46]) for acetic acid (4.757), phosphoric acid
+(21.721 − 19.573, 19.573 − 12.375, 12.375), hydrogen chromate (6.51) and EDTA (its cumulative constants' differences);
+PHREEQC's pitzer.dat and phreeqc.dat ([@phreeqc2026pitzer]) for hydrogen sulfate (1.988), ammonium (9.252) and carbonic
+acid (16.681 − 10.329 = 6.352; 10.329); Goldberg, Kishore and Lennen 2002, Table 7.63 ([@goldberg2002thermodynamic]),
+for tartaric acid (3.036, 4.366); Goldberg and Parker 1985, Table 9 ([@goldberg1985thermodynamics]), for sulfurous
+acid (ΔG 10.60 and 40.94 kJ/mol over RT ln 10: 1.857, 7.172). Shown beside the engine's, never fitted to; lab_tests hold
+each within 0.04 of the engine's (the largest gaps: HPO4 2-'s 12.342 against 12.375, HCrO4-'s 6.477 against 6.51).
+**Not in the file**: phthalic acid's (Hamer, Pinching and Acree 1945), the indicators' (Tamura et al. 1996, Shimada and
+Hasegawa 2017, Ramette et al. 1962) and Eriochrome Black T's (Lindstrom 1959, at 0.1 ionic strength: 11.50 and 6.91, the
+engine's 12.36 and 7.34 at none) are cited only in `data/sources.json`'s free text, not yet in `data/references.json`;
+the engine's own constants for the first two were set from them. Hypochlorous and hypobromous acid's come from NBS's free
+energies alone; no measured pKa of theirs is read.
 
 ## The compendium's labels (Stage 1277)
 
@@ -6520,3 +6557,32 @@ ions and basis), never a label written against a substance; a label whose rule c
 Check: `compendium: the labels' gate: every substance's labels follow from the rules read again from data/species.json,
 ...` (the formula's rules read again from the file; every substance of a puzzle's or an experiment's bench labelled, but a
 listed few) and LB1's self-test `compendium: LB1 fires on a label no rule gives ...`.
+
+## Calculators' constants (Stage 1432)
+
+GAME_SPEC §13.34. `data/calculators.json`'s `constants`; `lab::calcs::constants` (`lab/calculators.hpp`), the names a
+formula may use (R, F, N_A). CODATA 2018: E. Tiesinga, P. J. Mohr, D. B. Newell, B. N. Taylor, "CODATA recommended
+values of the fundamental physical constants: 2018", Rev. Mod. Phys. 93, 025010 (2021), doi 10.1103/RevModPhys.93.025010
+[@tiesinga2021codata]. Since the SI's revision of 2019 the Avogadro constant N_A = 6.022 140 76 × 10²³ mol⁻¹, the
+Boltzmann constant k = 1.380 649 × 10⁻²³ J K⁻¹ and the elementary charge e = 1.602 176 634 × 10⁻¹⁹ C are exact, so
+the molar gas constant R = N_A k = 8.314 462 618 15... J mol⁻¹ K⁻¹ and the Faraday constant F = N_A e = 96 485.332 123...
+C mol⁻¹ are exact too; the file holds them to 15 figures. The rest of the file is no data: the given calculators'
+names, units and formulas (Stage 58's sums, GAME_SPEC §13.1). The units' sizes (`lab/calculators.cpp`) are definitions:
+the litre 10⁻³ m³, the standard atmosphere 101 325 Pa, the torr 1/760 of it, the thermochemical calorie 4.184 J, 0 °C
+273.15 K.
+
+Check: `calculators: the constants are CODATA 2018's, R and F from the SI's defining constants, ...` holds R and F to
+N_A k and N_A e from the defining constants (within 1e-15).
+## Sal ammoniac's vapour (Stage 1364)
+- **Hydrogen chloride, the gas**: NIST-JANAF table Cl-026 (Chase 1998), 298.15 K: ΔfH −92.312 kJ/mol, S 186.901 and Cp 29.136 J/(mol K).
+- **Its diffusion in air**: Tang, Cox and Kalberer 2014 (Atmos. Chem. Phys. 14, 9233), (118 ± 7) Torr cm²/s at 296 K. The power of the temperature, 2.135, is fitted to the five rows of
+  Mian 1969 they give in nitrogen, 324 to 523 K (132, 198, 259, 318, 370), and lies within 9 % of each. The game carries it on past 523 K.
+- **Over hydrochloric acid**: Bates and Kirschman 1919 (J. Am. Chem. Soc. 41, 1991), Table I, 25 °C: 0.00780 mmHg at 3.240 mol/kg, 0.0557 at 5.041, 0.385 at 7.148, 4.260 at 9.990; their mean deviation
+  2.8 %. No constant of its own is in `data/`: the balance is the gas's and the ions' own rows, and the ions' activity.
+- **Over hot water**: Simonson, Palmer and Carter 1994 (OSTI 889220), Fig. 4: the log of its distribution constant (mol per kg of steam over its ions' activities) at water's own vapour pressure, read off the
+  plot: -0.8 at 150 °C, 0.0 at 200. The game: -0.94 and -0.18, held to 0.2, how finely the plot can be read. So boiling salt water gives off a trace of it. Their own paper of 1993 (Geochim. Cosmochim. Acta 57),
+  50 to 350 °C, was not to be had: no measured value at 100 °C is in hand.
+- **Over boiling salt water**: the acid's mean activity coefficient at 100 °C, 0.691 in 1 mol/kg of salt: Mesmer and Holmes 1991 (OSTI 5388530), Table V, 0.01 mol/kg of acid; in 4.7 mol/kg 1.236, worked out from the
+  USGS's `pitzer.dat` (0.678 at 1). The game's pressure is 9 and 6 % under the law with them, held to 20 %.
+- **The salt's pressure**: Smith and Calvert 1914 (J. Am. Chem. Soc. 36, 1363), Table VI. The game is 15 to 26 % over it (docs/TDD_1364, 3; `sal_ammoniac_one_crystal`).
+- **What it does to the person**: NIOSH's Pocket Guide, npgd0332: a ceiling of 5 ppm, IDLH 50 ppm. (A NIOSH profile of 2025 gives an IDLH of 45 ppm; the Pocket Guide's is used, as for the other gases.)
