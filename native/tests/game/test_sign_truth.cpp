@@ -44,7 +44,8 @@ const lab::ItemView &item(const lab::LabView &v, const std::string &id) {
 std::string said(const lab::ItemView &v) {
 	std::string out;
 	for (const lab::ReactionSign &s : v.reactions) {
-		out += "\n  " + s.equation + (s.running ? " (running)" : "");
+		out += "\n  " + s.equation + (s.running ? " (running)" : "") + "   [" + s.ionic + "]";
+		for (const std::string &r : s.reactions) out += " " + r;
 	}
 	return out;
 }
@@ -67,7 +68,7 @@ struct Reading {
 	std::string wrong;
 };
 
-Reading read_first_seconds(const std::string &id, const std::string &bench_text) {
+Reading read_first_seconds(const std::string &id, const std::string &bench_text, const std::vector<double> &times = { 0.5, 2.0, 6.0 }) {
 	Reading out;
 	std::string why;
 	auto l = lab::Lab::open(bench_text, why);
@@ -76,7 +77,7 @@ Reading read_first_seconds(const std::string &id, const std::string &bench_text)
 	const bool hydrochloric = has(bench_text, "hydrochloric") || has(bench_text, "hydrogen_chloride") || has(bench_text, "chlorine");
 	const bool nitric = has(bench_text, "nitric") || has(bench_text, "nitrogen_dioxide");
 	double at = 0.0;
-	for (const double t : { 0.5, 2.0, 6.0 }) {
+	for (const double t : times) {
 		wait(*l, t - at);
 		at = t;
 		const lab::LabView view = l->view();
@@ -89,7 +90,7 @@ Reading read_first_seconds(const std::string &id, const std::string &bench_text)
 				out.worst = std::max(out.worst, largest_coefficient(s));
 				const std::string right = s.equation.substr(s.equation.find(" -> ") == std::string::npos ? 0 : s.equation.find(" -> "));
 				if ((has(right, "HCl(aq)") && !hydrochloric) || (has(right, "HNO3(aq)") && !nitric) || has(right, "H2CO3(aq)")) {
-					out.wrong += "\n" + id + " at " + std::to_string(t) + " s: an acid made where the bench has no source: " + s.equation;
+					out.wrong += "\n" + id + " at " + std::to_string(t) + " s: an acid made where the bench has no source: " + s.equation + " [" + s.ionic + "]";
 				}
 			}
 		}
@@ -181,4 +182,110 @@ TEST_CASE("sign truth: every puzzle's first lab seconds tell signs that are one 
 	CHECK(checked >= 60);
 	CHECK_MESSAGE(wrong.empty(), wrong);
 	CHECK(worst <= lab::ReactionSign::MOST_COEFFICIENT);
+}
+
+namespace {
+
+// a flask of water and an acid, 6 g of chalk tipped in as the bench is set out (the bench Stage 1165 and 1531 read)
+std::unique_ptr<lab::Lab> chalk_in(const std::string &acid, const std::string &mol, const std::string &grams) {
+	const std::string text = R"({"format": "chem-bench/2", "grid": [30, 16], "room": {"celsius": 20}, "items": [
+		{"id": "flask", "at": [12, 7], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100,
+			"contents": {"water": {"g": 100}, ")" + acid + R"(": {"mol": )" + mol + R"(}}},
+		{"id": "jar", "at": [22, 7], "kind": "vessel", "volume_ml": 100, "wall": "glass", "wall_g": 60, "loss": 0.9,
+			"contents": {"calcium_carbonate": {"g": 20, "particles": 20000}}}],
+		"setup": [{"do": "tip", "from": "jar", "to": "flask", "species": "calcium_carbonate", "g": )" + grams + "}]}";
+	std::string why;
+	auto l = lab::Lab::open(text, why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	l->set_checking(false);
+	return l;
+}
+
+} // namespace
+
+TEST_CASE("sign truth: chalk in hydrochloric and in acetic acid tells one true reaction per sign at 0.5, 2, 6, 8 and 20 s (Stage 1541)") {
+	// before the stage: "2 HCO3-(aq) + H+(aq) -> 2 CO2(aq) + H2O(l) + OH-(aq)", "3 CH3COOH(aq) + OH-(aq) -> 3 CH3COO-(aq) + H2O(l) + 2 H+(aq)",
+	// "3 CaCO3(s) + 4 H+(aq) -> 3 CO2(g) + 3 Ca2+(aq) + H2O(l) + 2 OH-(aq)": (a scan of 24 such benches at six times: 107 of 144 readings failed)
+	std::string wrong;
+	int read = 0;
+	for (const char *acid : { "hydrochloric_acid_aq", "acetic_acid_aq" }) {
+		for (const char *mol : { "0.005", "0.02", "0.1" }) {
+			for (const char *grams : { "1", "6", "18" }) {
+				auto l = chalk_in(acid, mol, grams);
+				double at = 0.0;
+				for (const double t : { 0.5, 2.0, 6.0, 8.0, 20.0 }) {
+					wait(*l, t - at);
+					at = t;
+					const lab::LabView view = l->view();
+					const lab::ItemView &flask = item(view, "flask");
+					++read;
+					for (const std::string &r : { lab::check_RS1(flask), lab::check_RS3(flask) }) {
+						if (!r.empty()) {
+							wrong += "\n" + std::string(acid) + " " + mol + " mol, " + grams + " g at " + std::to_string(t) + " s: " + r + said(flask);
+						}
+					}
+				}
+			}
+		}
+	}
+	CHECK(read == 90);
+	CHECK_MESSAGE(wrong.empty(), wrong);
+}
+
+TEST_CASE("sign truth: chalk in acetic acid is CaCO3(s) taking H+, the acid giving H+ its own sign, no OH- in either (Stage 1541)") {
+	auto l = chalk_in("acetic_acid_aq", "0.1", "6");
+	wait(*l, 0.5);
+	const lab::LabView view = l->view();
+	const lab::ItemView &flask = item(view, "flask");
+	MESSAGE(said(flask));
+	bool chalk = false, acid = false;
+	for (const lab::ReactionSign &s : flask.reactions) {
+		CHECK_FALSE(has(s.ionic, "OH-"));
+		const std::string left = s.ionic.substr(0, s.ionic.find(" -> "));
+		chalk = chalk || (has(left, "CaCO3(s)") && has(left, "H+(aq)") && has(s.ionic, "Ca2+(aq)"));
+		acid = acid || s.ionic.rfind("CH3COOH(aq) -> ", 0) == 0;
+	}
+	CHECK(chalk);
+	CHECK(acid);
+}
+
+TEST_CASE("sign truth: RS3's water-ions and two-phase clauses fire on a corrupted trace (Stage 1541)") {
+	lab::ItemView v;
+	v.id = "flask";
+	lab::ReactionSign good;
+	good.equation = good.ionic = "CaCO3(s) + 2 H+(aq) -> CO2(g) + Ca2+(aq) + H2O(l)";
+	v.reactions.push_back(good);
+	CHECK(lab::check_RS3(v).empty());
+	lab::ItemView ions = v; // H+ consumed and OH- formed: an acid's and a base's processes joined
+	ions.reactions[0].equation = ions.reactions[0].ionic = "3 CaCO3(s) + 4 H+(aq) -> 3 CO2(g) + 3 Ca2+(aq) + H2O(l) + 2 OH-(aq)";
+	CHECK(lab::check_RS3(ions).find("opposite sides") != std::string::npos);
+	lab::ItemView reverse = v; // H+ formed and OH- consumed
+	reverse.reactions[0].equation = reverse.reactions[0].ionic = "3 CH3COOH(aq) + OH-(aq) -> 3 CH3COO-(aq) + H2O(l) + 2 H+(aq)";
+	CHECK(lab::check_RS3(reverse).find("opposite sides") != std::string::npos);
+	lab::ItemView phases = v; // a species used up in one phase and made in another: a phase change joined to a reaction
+	phases.reactions[0].equation = phases.reactions[0].ionic = "2 HCO3-(aq) + 11 CO2(aq) + Ca2+(aq) -> 12 CO2(g) + CaCO3(s) + H2O(l)";
+	CHECK(lab::check_RS3(phases).find("two phases") != std::string::npos);
+	lab::ItemView change = v; // the phase change alone is a sign
+	change.reactions[0].equation = change.reactions[0].ionic = "CO2(aq) -> CO2(g)";
+	CHECK(lab::check_RS3(change).empty());
+	lab::ItemView water = v; // water's ions meeting, alone, is a sign
+	water.reactions[0].equation = water.reactions[0].ionic = "H+(aq) + OH-(aq) -> H2O(l)";
+	CHECK(lab::check_RS3(water).empty());
+}
+
+TEST_CASE("sign truth: every puzzle's signs hold at 0.5, 2, 6, 8 and 20 lab seconds (Stage 1541)") {
+	const nlohmann::json catalogue = nlohmann::json::parse(pupil::read("data/puzzles.json"));
+	int checked = 0;
+	std::string wrong;
+	for (const nlohmann::json &e : catalogue["experiments"]) {
+		if (!e.contains("bench") || !e["bench"].is_string()) {
+			continue;
+		}
+		const Reading r = read_first_seconds(e["id"].get<std::string>(), pupil::read("data/" + e["bench"].get<std::string>()), { 0.5, 2.0, 6.0, 8.0, 20.0 });
+		CHECK(r.worst <= lab::ReactionSign::MOST_COEFFICIENT);
+		wrong += r.wrong;
+		++checked;
+	}
+	CHECK(checked >= 60);
+	CHECK_MESSAGE(wrong.empty(), wrong);
 }

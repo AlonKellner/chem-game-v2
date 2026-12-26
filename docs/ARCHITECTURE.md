@@ -1317,6 +1317,7 @@ header. The clauses stage by stage follow, a section a layer.
   `chem-save/2`'s `model`. Test: `test_model_identity.cpp`.
 
 - (Stage 1531, `docs/TDD_1531_TRUTHFUL_SIGNS.md`, GAME_SPEC §13.24, §18 RS3) `lab.hpp`: `ReactionSign::MOST_COEFFICIENT`,
+- (Stage 1541, `docs/TDD_1541_SIGNS_PAST_THE_FIRST_SECONDS.md`, GAME_SPEC §13.24, §18 RS3) `src/lab_signs.cpp`: the water-ions reaction goes to a joined group only for the amount that cancels its surplus ion, the rest a sign of its own; a phase change joined so that one formula is used up and made in two phases is a sign of its own; a sign forming H+ or OH- is written in ions; `check_RS3` gains two clauses. Tests: `test_sign_truth.cpp`.
   `BUILD_UP_SHARE`, `TOLD_SHARE`; `ItemView::untold` and `Lab::Kept::untold` (the changes of the signs not told, RS1's
   third term), `check_RS3`. `src/lab_signs.cpp`: signs_of joins reactions by a species only where it builds up by no more
   than `BUILD_UP_SHARE` of what passes through it; a solid going to its ions is written in ions (dissolving); `salt_text`
