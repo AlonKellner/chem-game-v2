@@ -3359,6 +3359,15 @@ struct Ui::Impl {
 
 	// how large an item is drawn
 	void size_of(const ItemView &v, float &w, float &h) const;
+	// (Stage 1429, GAME_SPEC §13 A balloon's shape) a balloon's neck: held at the outside of the mouth it is on (its own
+	// radius on none), cm; its rubber, g (its cell's wall); its rubber as a vessel's glass, upside down (none: burst)
+	double balloon_mouth_cm(const ItemView &v) const;
+	static double rubber_g(const ItemView &v);
+	std::shared_ptr<const glass::Vessel> balloon_shape(const ItemView &v) const;
+	// (Stage 1429) each balloon's shape as last drawn: held while no point of its drawn outline has moved by more than a
+	// quarter of the screen's pixel at the view since (what its rays were traced through is kept the while)
+	mutable std::map<std::string, std::shared_ptr<const glass::Vessel>> balloon_drawn;
+	static double balloon_moved_cm(const glass::Vessel &a, const glass::Vessel &b);
 
 	// ---- the spectral viewer (GAME_SPEC §13.1, Stage 42; Stage 185 its parts' rectangles: ui_kinds.hpp)
 	// A place of an item in its own frame (0 to 1 across and down its rectangle, upright) on the screen, as it is

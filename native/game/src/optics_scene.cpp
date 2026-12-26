@@ -3,6 +3,7 @@
 #include "lab/coat.hpp"
 #include "lab/shimmer.hpp"
 #include "lab/bubbles.hpp"
+#include "lab/balloon.hpp"
 #include "lab/glassware.hpp"
 
 #include "chem/math.hpp"
@@ -1237,6 +1238,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	put(2, 2, room.refraction ? 1.0 : 0.0);
 	put(2, 3, room.cuts ? 1.0 : 0.0);
 	scene.vessels.assign(static_cast<size_t>(MAX_BODIES), nullptr);
+	scene.shaped.clear(); // (Stage 1429)
 	const std::vector<OpticsSection> sections_was = std::move(scene.sections); // (Stage 96: the scene before, for what moved)
 	scene.sections.clear();
 	std::vector<std::pair<double, double>> section_lifts; // each section's frame's origin under the path's (cm), and its glass's radius
@@ -1332,6 +1334,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		if (room.refraction && b.shape == OpticsBody::Item && b.item != nullptr && b.tubing != nullptr) {
 			return true; // (Stage 96: a tube's section is closed at its ends, as glassware is)
 		}
+		if (room.refraction && b.shape == OpticsBody::Item && b.item != nullptr && b.shaped != nullptr) {
+			return true; // (Stage 1429: a balloon's rubber, as glassware)
+		}
 		return room.refraction && b.shape == OpticsBody::Item && b.item != nullptr && b.item->kind != "balloon" && !b.item->glassware.empty() && glass::find(b.item->glassware, b.item->nominal_ml) != nullptr;
 	};
 	// its rectangle on the screen at its turn (Stage 30: about its pivot; upside down is half a turn about its middle)
@@ -1390,6 +1395,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// its cut touches it there and is no member for that (two vessels joined by one tube in the placed layer would
 			// be one complex of five; across the cut, flat and seen edge on, the tube goes on as it is)
 			const bool cut = resolved[i].tubing != nullptr && resolved[i].tubing == resolved[j].tubing && (stands_in(i) >= 0 || stands_in(j) >= 0);
+			// (Stage 1429) a balloon's rubber is a complex of its own: it stands on its vessel's mouth and in nothing, and what
+			// its rays reach behind it they reach as any complex's do; traced with its vessel, every change of either
+			// traced both again
+			if (resolved[i].shaped != nullptr || resolved[j].shaped != nullptr) {
+				continue;
+			}
 			if (bends_in(j) && resolved[j].layer == resolved[i].layer && (stands_in(i) == static_cast<int>(j) || stands_in(j) == static_cast<int>(i) || (!cut && overlaps(i, j)))) {
 				joined[find(i)] = find(j);
 			}
@@ -1769,7 +1780,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		}
 		placed[static_cast<size_t>(each - resolved.data())] = count;
 		++count;
-		const bool ball = v.kind == "balloon";
+		const bool ball = v.kind == "balloon" && body.shaped == nullptr; // (Stage 1429: a balloon with a shape is drawn as glassware)
 		const double bottom = static_cast<double>(body.y) + body.h;
 		// a vessel made as glassware stands with its axis on a whole pixel (GAME_SPEC §12.3, Stage 24)
 		// (Stage 290: a panel's on the screen's own pixels, as it is at any view)
@@ -1922,9 +1933,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					glass = true;
 				}
 				if (kind == Kind::Transmit) {
+					// (traced, Stage 1429: a balloon's rubber, per cm of it: its curve is of the thickness balloon::curve_cm)
 					const Spectrum &tr = lit.spectrum(id);
+					const double per = body.shaped != nullptr ? 1.0 / balloon::curve_cm() : 1.0;
 					for (size_t i = 0; i < tr.size(); ++i) {
-						wall[i] = static_cast<float>(-std::log(tr[i]));
+						wall[i] = static_cast<float>(-std::log(tr[i]) * per);
 					}
 				}
 				// its long-wave rows (Stage 46): glass's absorption and index; a membrane's depth
@@ -2104,8 +2117,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		} else {
 			// glassware in its standard's shape (GAME_SPEC §12.3, Stage 24): its rectangle is its widest by its
 			// height; or, made to no standard, a cylinder of its volume and of the proportions it is drawn with
-			const glass::Vessel *made = v.glassware.empty() || body.tubing != nullptr ? nullptr : glass::find(v.glassware, v.nominal_ml);
+			const glass::Vessel *made = body.shaped != nullptr ? body.shaped.get() : v.glassware.empty() || body.tubing != nullptr ? nullptr : glass::find(v.glassware, v.nominal_ml);
 			scene.vessels[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = made;
+			if (body.shaped != nullptr) {
+				scene.shaped.push_back(body.shaped); // (Stage 1429: kept while it is drawn)
+			}
 				// a layer's own rows (Stage 47; and, Stage 96, a tube's slug's): a set of its own, whose liquid row is the layer's
 			// liquid's (the rows grow: the body's own rows are then elsewhere)
 			const auto band_set_of = [&](const LayerView &layer) {
@@ -2847,11 +2863,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			if (room.refraction && glass) {
 				// its glass: as thick as its vessel is made (ISO 3819's walls, docs/DATA_SOURCES.md), not its
 				// heat's mass spread thin; a wall as thick as the vessel is wide is glass all through
-				put(at + REFRACT, 0, body.tubing != nullptr ? 100.0 * body.tubing->wall : v.wall_mm / 10.0);
+				put(at + REFRACT, 0, body.tubing != nullptr ? 100.0 * body.tubing->wall : made != nullptr && body.shaped != nullptr ? made->wall : v.wall_mm / 10.0);
 			}
 			// its floor: glass all through, as high as it is thick (at most the vessel's height); what it holds
 			// rests on it
-			const double floor_cm = glass && body.tubing == nullptr ? std::min(v.floor_mm / 10.0, d_cm * aspect) : 0.0;
+			const double floor_cm = glass && body.tubing == nullptr ? std::min(made != nullptr && body.shaped != nullptr ? made->floor : v.floor_mm / 10.0, d_cm * aspect) : 0.0;
 			put(at + REFRACT, 2, floor_cm);
 			put(at + REFRACT, 3, room.refraction ? 1.0 : 0.0);
 			if (v.liquid_ml > 0.0 && body.tubing == nullptr) { // (a tube's liquid lies along it: its slugs)
@@ -3211,7 +3227,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		// pixel that looks through it, or past it, coloured again at every step, and the beams that bring its light traced
 		// again. All of its sets or none, so that its bands and their table stay one another's.
 		{
-			const glass::Vessel *its_shape = v.glassware.empty() || body.tubing != nullptr ? nullptr : glass::find(v.glassware, v.nominal_ml);
+			const glass::Vessel *its_shape = body.shaped != nullptr ? body.shaped.get() : v.glassware.empty() || body.tubing != nullptr ? nullptr : glass::find(v.glassware, v.nominal_ml);
 			OpticsScene::Held now;
 			now.id = t[static_cast<size_t>(at + IDS) * 4];
 			now.body = static_cast<int>((at - HEADER_VECS) / BODY_VECS);
@@ -4266,7 +4282,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 			h = fnv(lie + 2, (given ? 12 : 26) * sizeof(double), h);
 			const glass::Vessel *made = scene.vessels[static_cast<size_t>(b)];
-			h = fnv(&made, sizeof made, h);
+			if (made != nullptr && made->kind == "balloon") {
+				// (Stage 1429) a balloon's shape by what it is (it is made afresh as it fills)
+				const double shape[4] = { made->height, made->diameter, made->wall, made->floor };
+				h = fnv(shape, sizeof shape, h);
+			} else {
+				h = fnv(&made, sizeof made, h);
+			}
 			h = fnv(lie + DEPTH_LIE, 2 * sizeof(double), h); // (Stage 83: its depth, and what it stands in)
 			// (Stage 96) a tube's section: its path, bore, wall and stretch are its shape (two paths may have one box); its
 			// slugs are what lies in it, never its shape
@@ -4428,6 +4450,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(CARRY_BASE + 1 + carries, 0, b);
 				put(CARRY_BASE + 1 + carries, 1, dx);
 				put(CARRY_BASE + 1 + carries, 2, dy);
+				put(CARRY_BASE + 1 + carries, 3, 0.0);
 				++carries;
 				for (const double back : { 0.0, 1.0 }) {
 					carried_in[0] = std::min(carried_in[0], static_cast<double>(is[0]) - back * dx - 2.0);
@@ -4436,6 +4459,66 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					carried_in[3] = std::max(carried_in[3], static_cast<double>(is[1]) + is[3] - back * dy + 2.0);
 				}
 			}
+			// (Stage 1429, "What moves is shown where it is": reshaped) and each body that bends the view, as turned and of the
+			// same form as it was, whose shape changed in its own frame (a balloon filling; not a body carried, nor one growing
+			// on the screen as it is lifted nearer, which is its motion): its rectangle and its made height and width (cm) in
+			// the last RESHAPE_KEPT scenes kept, and the fewest scenes back its own size differed and its outline stood more than
+			// RESHAPED_PX from where it is (`behind`). A pixel last traced that
+			// long ago or longer shows a shape that is not this one by more than a pixel, a tile's turn up to 8 frames apart, at
+			// whatever pace it grows; as a pixel's over another when a carry moved what shows through it, it takes the same turns
+			// of their own and the fill (Stage 583) until traced. Said as a carry of no distance, marked (its w), `behind` its y
+			std::vector<std::vector<float>> outlines(static_cast<size_t>(count));
+			for (int b = 0; b < count; ++b) {
+				const int o = before[static_cast<size_t>(b)];
+				const size_t at = static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4;
+				std::vector<float> &kept = outlines[static_cast<size_t>(b)];
+				const glass::Vessel *made = scene.vessels[static_cast<size_t>(b)];
+				kept.assign(&t[at + RECT * 4], &t[at + RECT * 4] + 4);
+				kept.push_back(made != nullptr ? static_cast<float>(made->height) : 0.0f);
+				kept.push_back(made != nullptr ? static_cast<float>(made->diameter) : 0.0f);
+				if (o < 0 || !same_view || !(t[at + REFRACT * 4 + 3] > 0.5f) || static_cast<size_t>(o) >= scene.outlines.size()) {
+					continue;
+				}
+				const size_t was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
+				if (t[at + FORM * 4] != scene.table[was_at + FORM * 4] || lie_of(lies, b)[3] != lie_of(scene.lies, o)[3]) {
+					continue; // (another form, or turned: what it was is no outline of it)
+				}
+				const std::vector<float> &was = scene.outlines[static_cast<size_t>(o)];
+				kept.insert(kept.end(), was.begin(), was.begin() + static_cast<std::ptrdiff_t>(std::min(was.size(), static_cast<size_t>(OUTLINE_FLOATS * (RESHAPE_KEPT - 1)))));
+				const float *is = &t[at + RECT * 4];
+				const double tall = kept[4], wide = kept[5];
+				int behind = 0;
+				for (size_t k = OUTLINE_FLOATS; k + OUTLINE_FLOATS <= kept.size() && behind == 0 && tall > 0.0 && wide > 0.0; k += OUTLINE_FLOATS) {
+					const float *then = &kept[k];
+					// (how far its outline's edges stood from where they are, where its own size differed: a body of one size,
+					// carried or lifted nearer, none)
+					const double drift = std::max({ std::abs(static_cast<double>(is[0]) - then[0]), std::abs(static_cast<double>(is[1]) - then[1]),
+							std::abs(static_cast<double>(is[0]) + is[2] - then[0] - then[2]), std::abs(static_cast<double>(is[1]) + is[3] - then[1] - then[3]) });
+					if (drift > RESHAPED_PX && (static_cast<float>(tall) != then[4] || static_cast<float>(wide) != then[5])) {
+						behind = static_cast<int>(k / OUTLINE_FLOATS);
+					}
+				}
+				bool carried = false;
+				for (int c = 0; c < carries; ++c) {
+					carried = carried || static_cast<int>(t[static_cast<size_t>(CARRY_BASE + 1 + c) * 4]) == b;
+				}
+				if (behind == 0 || carried || carries >= CARRY_MOST) {
+					continue;
+				}
+				put(CARRY_BASE + 1 + carries, 0, b);
+				put(CARRY_BASE + 1 + carries, 1, behind);
+				put(CARRY_BASE + 1 + carries, 2, 0.0);
+				put(CARRY_BASE + 1 + carries, 3, 1.0);
+				++carries;
+				const float *then = &kept[static_cast<size_t>(behind) * OUTLINE_FLOATS];
+				for (const float *r : { is, then }) {
+					carried_in[0] = std::min(carried_in[0], static_cast<double>(r[0]) - 2.0);
+					carried_in[1] = std::min(carried_in[1], static_cast<double>(r[1]) - 2.0);
+					carried_in[2] = std::max(carried_in[2], static_cast<double>(r[0]) + r[2] + 2.0);
+					carried_in[3] = std::max(carried_in[3], static_cast<double>(r[1]) + r[3] + 2.0);
+				}
+			}
+			scene.outlines = std::move(outlines);
 			put(CARRY_BASE, 0, carries);
 			scene.carry_count = carries;
 			scene.carry_from = scene.revision;
@@ -4954,7 +5037,8 @@ void optics_shapes(OpticsScene &scene) {
 			where = put(of_path, section);
 		} else if (made != nullptr) {
 			const auto found = made_at.find(made);
-			where = found != made_at.end() ? found->second : (made_at[made] = put(trace::revolved_of(*made)));
+			// (Stage 1429) a balloon's shape is its own and changes as it fills: made afresh, never kept by its place in memory
+			where = found != made_at.end() ? found->second : (made_at[made] = put(made->kind == "balloon" ? trace::revolved(*made) : trace::revolved_of(*made)));
 		} else if (form[0] > 1.5f) {
 			const double corners[3][2] = { { more[0], more[1] }, { more[2], more[3] }, { glow[0], glow[1] } };
 			where = put(trace::prism(corners));
