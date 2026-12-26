@@ -434,7 +434,7 @@ TEST_CASE("compendium: at a person's pace, typing in the search narrows the rows
 	hand.pause(0.2);
 	CHECK(hand.ui->compendium_rows().size() == all);
 	// a chip: the dissolved alone; then a label's chip with it
-	hand.press("compendium:filter:only in solution");
+	hand.press("compendium:filter:in solution");
 	rows = hand.ui->compendium_rows();
 	CHECK_FALSE(rows.empty());
 	const chem::SpeciesTable &table = lab::builtin_table();

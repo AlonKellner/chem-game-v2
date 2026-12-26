@@ -452,6 +452,12 @@ std::vector<Row> rows(const chem::SpeciesTable &table, const std::set<std::strin
 	return out;
 }
 
+// (Stage 1581, review) the facet of a row of SPECIES of the substance S: the substance's state at 25 C, but `a` (in solution) where the row's
+// species is the dissolved one (hydrochloric acid, ammonia's solution: a gas's own solution is no gas), whatever the substance's dry state
+static char row_state(const chem::SpeciesTable &table, const Substance &s, std::string_view species) {
+	return table.species(table.find(species)).phase == chem::Phase::Aqueous ? 'a' : s.state;
+}
+
 std::vector<Row> compound_rows(const chem::SpeciesTable &table, const std::set<std::string> &met, std::string_view query, int state, std::string_view label, bool ions) {
 	std::map<const Substance *, std::vector<Row>> members; // by its page, the rows of its species met
 	for (Row &r : rows(table, met)) {
@@ -470,7 +476,7 @@ std::vector<Row> compound_rows(const chem::SpeciesTable &table, const std::set<s
 		for (const Row &m : met_rows) {
 			r = rank(m.species) < rank(r.species) ? m : r;
 		}
-		r.state = s->state; // (the state at 25 C, not this species' own)
+		r.state = row_state(table, *s, r.species); // (the state at 25 C, not this species' own; a solution's row: in solution)
 		// (review) a substance has the labels of any of its species (COMPENDIUM_VIEWS.md §2): ammonia gas is a base for ammonia's solution
 		r.labels = substance_labels(table, *s);
 		if (!label.empty() && std::find(r.labels.begin(), r.labels.end(), label) == r.labels.end()) {
@@ -516,8 +522,8 @@ std::string check_CV1_rows(const chem::SpeciesTable &table, std::span<const Row>
 		if (!seen.insert(s).second) {
 			return "CV1: the substance of " + r.species + " has two rows";
 		}
-		if (r.state != s->state) {
-			return "CV1: row " + r.species + " is not at its substance's state at 25 C";
+		if (r.state != row_state(table, *s, r.species)) {
+			return "CV1: row " + r.species + " is not at its substance's state at 25 C (or in solution, where its species is dissolved)";
 		}
 	}
 	return {};

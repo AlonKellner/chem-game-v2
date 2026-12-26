@@ -9,6 +9,7 @@
 #include "lab/compendium.hpp"
 #include "lab/compendium_page.hpp"
 #include "lab/tables.hpp"
+#include "lab/text_metrics.hpp"
 #include "lab/ui.hpp"
 #include <doctest/doctest.h>
 #include "pupil.hpp"
@@ -250,7 +251,7 @@ TEST_CASE("compounds: at a person's pace, the state at 25 C and the acid, base a
 	for (const std::string &s : hand.ui->compendium_rows()) {
 		CHECK_MESSAGE(state_of(s) == 'g', s);
 	}
-	hand.press("compendium:filter:only in solution"); // (not "dissolved" as a state of matter: the table has it only so)
+	hand.press("compendium:filter:in solution"); // (a solution's rows: no state of matter)
 	CHECK(hand.has_row("acetic_acid_aq"));
 	for (const std::string &s : hand.ui->compendium_rows()) {
 		CHECK_MESSAGE(state_of(s) == 'a', s);
@@ -773,14 +774,16 @@ TEST_CASE("compounds: at a person's pace, an empty list speaks of compounds and 
 		hand.remember({ "copper" }); // (an element alone)
 		hand.open_compounds();
 		REQUIRE(hand.ui->compendium_rows().empty());
-		CHECK(hand.alpha_of("no compound met yet (elements: the periodic table)") == 255);
+		CHECK(hand.alpha_of("no compound met yet") == 255);
+		CHECK(hand.alpha_of("elements: the periodic table") > 0);
 		CHECK(hand.alpha_of("nothing met yet: handle a vessel on the bench, or read a name's card") == -1);
 	}
 	{
 		Hand hand;
 		hand.remember({ "copper_ion" }); // (an ion alone)
 		hand.open_compounds();
-		CHECK(hand.alpha_of("no compound met yet (ions: the ions chip)") == 255);
+		CHECK(hand.alpha_of("no compound met yet") == 255);
+		CHECK(hand.alpha_of("ions: the ions chip") > 0);
 		hand.press("compendium:filter:ions");
 		CHECK(hand.has_row("copper_ion"));
 	}
@@ -807,7 +810,18 @@ TEST_CASE("compounds: at a person's pace, an empty list speaks of compounds and 
 			hand.pause(0.4);
 		};
 		type("copper");
-		CHECK(hand.alpha_of("no compound you have met matches (elements: the periodic table) (ions: the ions chip)") == 255);
+		CHECK(hand.alpha_of("no compound you have met matches") == 255);
+		const std::string hint = "elements: the periodic table; ions: the ions chip"; // (the longest, on a line of its own: inside the notebook)
+		CHECK(hand.alpha_of(hint) == 255);
+		const std::vector<lab::a11y::Element> tree = hand.ui->elements();
+		const lab::a11y::Element *first_tab = find(tree, "notebook:tab:notebook");
+		const lab::a11y::Element *close = find(tree, "notebook:close");
+		REQUIRE(first_tab != nullptr);
+		REQUIRE(close != nullptr);
+		const float right = close->x + close->w + 6.0f; // (the notebook's right edge, as the strip test builds it)
+		for (const std::string &line : { hint, std::string("no compound you have met matches"), std::string("nothing met yet: handle a vessel on the bench, or read a name's card") }) {
+			CHECK_MESSAGE(first_tab->x + static_cast<float>(lab::typeset::width(line, 14.0f)) <= right - 20.0f, "\"" << line << "\" runs past the notebook's right edge");
+		}
 		for (int k = 0; k < 6; ++k) {
 			hand.ui->key(lab::Ui::KeyBackspace);
 			hand.pause(0.05);
@@ -879,4 +893,66 @@ TEST_CASE("compounds: at a person's pace, two changes of rows inside 0.15 s ease
 		}
 	}
 	CHECK_MESSAGE(lowest == 255, "the line fell to " << lowest << " as keys were typed into an empty list");
+	// and on the way out: the field cleared (rows come, the line fades out), a key 4 frames on (the second change, mid-fade): the line
+	// goes on fading from where it is, a step a frame at most, and does not vanish at once
+	std::vector<int> out{ hand.alpha_of("no compound you have met matches") };
+	hand.ui->key(lab::Ui::KeyEscape);
+	for (int k = 0; k < 4; ++k) {
+		out.push_back(std::max(hand.alpha_of("no compound you have met matches"), 0));
+		hand.frame();
+	}
+	hand.ui->key(lab::Ui::KeyText, 's');
+	for (int k = 0; k < 30; ++k) {
+		out.push_back(std::max(hand.alpha_of("no compound you have met matches"), 0));
+		hand.frame();
+	}
+	for (size_t k = 1; k < out.size(); ++k) {
+		CHECK_MESSAGE(std::abs(out[k] - out[k - 1]) <= step, "the line going out, sample " << k << ": " << out[k - 1] << " to " << out[k]);
+	}
+	CHECK(out[4] > 0); // (half faded when the second change came)
+	CHECK(out.back() == 0);
+}
+
+TEST_CASE("compounds: a gas's or a solid's solution is no gas or solid: its row stands under \"in solution\", its page names the substance whose state it is (Stage 1581, review 3)") {
+	const chem::SpeciesTable &table = lab::builtin_table();
+	// each pair class the table folds (a gas and its solution: carbon dioxide, ammonia, hydrogen chloride, sulfur dioxide; a solid and its
+	// solution: 22 salts, sodium chloride first; no liquid and its solution), by what is met of it
+	for (const auto &[dry, wet] : std::vector<std::pair<const char *, const char *>>{ { "hydrogen_chloride", "hydrochloric_acid_aq" }, { "ammonia", "ammonia_aq" }, { "carbon_dioxide", "carbon_dioxide_aq" }, { "sulfur_dioxide", "sulfur_dioxide_aq" }, { "sodium_chloride", "sodium_chloride_aq" } }) {
+		const char dry_state = cp::substance_of(table, dry)->state;
+		REQUIRE_MESSAGE((dry_state == 'g' || dry_state == 's'), dry);
+		const int facet = dry_state == 'g' ? 3 : 1;
+		// the solution alone: in solution, under no other facet
+		const std::vector<cp::Row> alone = cp::compound_rows(table, { wet });
+		REQUIRE_MESSAGE(alone.size() == 1, wet);
+		CHECK_MESSAGE(alone[0].species == wet, wet);
+		CHECK_MESSAGE(alone[0].state == 'a', wet);
+		CHECK_MESSAGE(cp::compound_rows(table, { wet }, {}, facet).empty(), wet << " under " << cp::STATE_FILTERS[facet]);
+		CHECK_MESSAGE(cp::compound_rows(table, { wet }, {}, 4).size() == 1, wet << " not in solution");
+		CHECK_MESSAGE(cp::check_CV1_rows(table, alone, false).empty(), wet);
+		// both met: the row is the dry species', under its state
+		const std::vector<cp::Row> both = cp::compound_rows(table, { dry, wet });
+		REQUIRE_MESSAGE(both.size() == 1, dry);
+		CHECK_MESSAGE(both[0].species == dry, dry);
+		CHECK_MESSAGE(both[0].state == dry_state, dry);
+		CHECK_MESSAGE(cp::compound_rows(table, { dry, wet }, {}, facet).size() == 1, dry);
+		// the corruption the clause holds: a solution's row filed under the gas's state fails CV1r
+		std::vector<cp::Row> bad = alone;
+		bad[0].state = dry_state;
+		CHECK_MESSAGE(cp::check_CV1_rows(table, bad, false).rfind("CV1", 0) == 0, wet);
+	}
+	// the page of hydrochloric acid, the solution: its own phase, and the gas named as the one at 25 C; the facets at a person's pace
+	for (const auto &[wet, gas_name] : std::vector<std::pair<const char *, const char *>>{ { "hydrochloric_acid_aq", "hydrogen chloride at 25 \xC2\xB0" "C: gas" }, { "ammonia_aq", "ammonia at 25 \xC2\xB0" "C: gas" } }) {
+		Hand hand;
+		hand.remember({ wet });
+		hand.open_compounds();
+		hand.press("compendium:filter:gases");
+		CHECK_MESSAGE(hand.ui->compendium_rows().empty(), wet << " listed under gases");
+		hand.press("compendium:filter:in solution");
+		CHECK_MESSAGE(hand.has_row(wet), wet);
+		hand.press(std::string("compendium:open:") + wet);
+		REQUIRE(hand.ui->compendium_page() == wet);
+		CHECK_MESSAGE(hand.alpha_of(gas_name) == 255, wet << ": no \"" << gas_name << "\" chip");
+		CHECK_MESSAGE(hand.alpha_of("at 25 \xC2\xB0" "C: gas") == -1, wet << " claims to be a gas");
+		CHECK_MESSAGE(hand.alpha_of("dissolved") == 255, wet);
+	}
 }

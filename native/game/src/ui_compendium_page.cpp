@@ -148,7 +148,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		add(PagePart::Title, "", Rect{ x0, y, W, 36.0f }, k.el.element->name + "\t" + k.el.element->symbol, 0, cards::ACCENT, 26.0f);
 		y += 44.0f;
 		add(PagePart::Picture, "", Rect{ x0, y, 120.0f, 120.0f });
-		{ // (Stage 1581) its slot on the periodic table: the table's view, eased as the reference's "elements" entry eases it
+		if (ptable_door()) { // (Stage 1581) its slot on the periodic table: the table's view, eased as the reference's "elements" entry eases it (review: where the bench gives it)
 			const std::string at = "on the periodic table";
 			add(PagePart::Chip, "page:slot:" + k.el.element->symbol, Rect{ x0 + 132.0f, y + 4.0f, static_cast<float>(typeset::width(at, 12.0f)) + 14.0f, 24.0f }, at, 2, INK, 12.0f);
 		}
@@ -201,19 +201,22 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		add(PagePart::Chip, "", Rect{ x, y, pw, 24.0f }, phase, 0, DIM, 12.0f);
 		x += pw + 6.0f;
 		if (k.sub.state != 'n') { // (Stage 1581) its state at 25 C, the compounds view's facet; (review) only where the table can tell it
+			// a dissolved species' page names the substance whose state it is (hydrogen chloride at 25 C: gas; the solution is no gas)
+			const std::string who = k.sub.phase == 'a' ? (k.sub.scientific.empty() ? k.sub.first : k.sub.scientific) + " " : std::string();
 			const std::string at = k.sub.state == 'a' ? std::string("this lab keeps it only in solution")
-														: std::string("at 25 \xC2\xB0" "C: ") + PHASE[k.sub.state == 's' ? 0 : k.sub.state == 'l' ? 1 : 2];
+														: who + "at 25 \xC2\xB0" "C: " + PHASE[k.sub.state == 's' ? 0 : k.sub.state == 'l' ? 1 : 2];
 			const float sw = static_cast<float>(typeset::width(at, 12.0f)) + 14.0f;
 			add(PagePart::Chip, "", Rect{ x, y, sw, 24.0f }, at, 0, DIM, 12.0f);
 			x += sw + 6.0f;
 		}
+		const bool plain = !ptable_door() && compendium::kind_of(table, k.sub.species) == compendium::Kind::Element; // (review: an element's label opens the table, withheld in a puzzle)
 		for (const std::string &l : k.sub.labels) {
 			const float cw = static_cast<float>(typeset::width(l, 12.0f)) + 14.0f;
 			if (x + cw > x0 + W) {
 				x = x0;
 				y += 28.0f;
 			}
-			add(PagePart::Chip, "page:label:" + l, Rect{ x, y, cw, 24.0f }, l, 1, INK, 12.0f);
+			add(PagePart::Chip, plain ? std::string() : "page:label:" + l, Rect{ x, y, cw, 24.0f }, l, plain ? 0 : 1, plain ? DIM : INK, 12.0f);
 			x += cw + 6.0f;
 		}
 		y += 32.0f;
@@ -673,7 +676,7 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 			page_fresh = true;
 			return true;
 		}
-		if (p.kind == PagePart::Chip && starts(p.name, "page:slot:")) { // (Stage 1581) an element's page to its slot: the table
+		if (p.kind == PagePart::Chip && starts(p.name, "page:slot:") && ptable_door()) { // (Stage 1581) an element's page to its slot: the table
 			const bool gently = comp_views_shown(); // (review: from a page over the list, the table at once, as the strip's "elements" does)
 			page_trail.clear();
 			page_back_to();
@@ -686,7 +689,7 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 			const bool gently = comp_views_shown();
 			page_trail.clear();
 			page_back_to();
-			if (kind == compendium::Kind::Element) {
+			if (kind == compendium::Kind::Element && ptable_door()) {
 				comp_choose(true, gently);
 				return true;
 			}

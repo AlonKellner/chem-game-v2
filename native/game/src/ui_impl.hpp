@@ -1317,6 +1317,7 @@ struct Ui::Impl {
 		std::vector<CompEntry> entries;
 		std::vector<std::string> labels; // the labels any met substance has, in the rules' order: their chips
 		size_t met = 0; // the compounds met (ions not counted, whatever the chip: the title's number)
+		std::string empty_hint; // (and under it, where what matches is an element or an ion: where it is)
 		std::string empty_line; // what an empty list says (Stage 1581, review): of compounds, and where the met elements and ions are
 		float height = 0.0f;
 	};
@@ -1343,7 +1344,7 @@ struct Ui::Impl {
 	std::map<std::string, float> comp_prev_y; // each entry of the list that was (a row's species, a letter's "#L"): its top on the screen then
 	std::map<std::string, float> comp_prev_a; // (SM1, review) and the alpha it was shown at then (a half-faded row eases on from there)
 	float comp_empty_a = 0.0f; // the alpha the "no match" line was shown at when the rows last changed (it keeps it where the list stays empty)
-	std::string comp_empty_text; // (and what it read)
+	std::string comp_empty_text, comp_empty_hint; // (and what it read)
 	double comp_swap_since = -1.0e9;
 	float comp_swap_t() const; // the new list's share shown now (1 when no change is easing)
 	static Rect comp_ptable_rect(); // the "periodic table" button, atop the list, right of its title
@@ -1355,6 +1356,7 @@ struct Ui::Impl {
 	float comp_view_from = 0.0f; // the table's share shown (0 the list, 1 the table) at comp_view_since, eased toward comp_table (SM1)
 	double comp_view_since = -1.0e9;
 	bool comp_views_shown() const { return notebook_open && notebook_tab == 2 && reference_page == 1 && page_open.empty(); } // (the list or the table: no page over them)
+	bool ptable_door() const { return ref_given(0); } // (review) the doors to the periodic table (its button, an element's slot link, an element's label chip) are the strip's "elements" entry's: not given in a puzzle
 	bool ptable_shown() const { return comp_views_shown() && comp_table; }
 	float comp_view_share() const; // the table's share shown now
 	// (Stage 1487) the list or the table chosen, by the reference's "compendium" and "elements" entries: eased

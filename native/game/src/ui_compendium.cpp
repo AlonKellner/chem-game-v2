@@ -118,6 +118,7 @@ auto Ui::Impl::comp() const -> const CompKept & {
 	const std::vector<compendium::Row> all = compendium::compound_rows(table, memory.met, {}, 0, {}, comp_ions);
 	k.met = compendium::compound_rows(table, memory.met).size(); // (review: compounds alone, so the number does not change with the ions chip)
 	k.empty_line.clear();
+	k.empty_hint.clear();
 	if (k.rows.empty()) { // (review: the line speaks of compounds, and points to the table or the chip where what matches is an element or an ion)
 		bool elements = false, ions = false;
 		for (const compendium::Row &r : compendium::rows(table, memory.met, comp_query, 0, comp_label)) {
@@ -126,9 +127,10 @@ auto Ui::Impl::comp() const -> const CompKept & {
 			ions = ions || (kind == compendium::Kind::Ion && !comp_ions);
 		}
 		const bool bare = comp_query.empty() && comp_label.empty() && comp_filter == 0;
-		const std::string hint = comp_filter != 0 ? std::string() : std::string(elements ? " (elements: the periodic table)" : "") + (ions ? " (ions: the ions chip)" : "");
-		k.empty_line = bare && !elements && !ions && k.met == 0 ? "nothing met yet: handle a vessel on the bench, or read a name's card"
-						 : std::string(bare ? "no compound met yet" : "no compound you have met matches") + hint;
+		const std::string hint = comp_filter != 0 ? std::string()
+												  : std::string(elements && ptable_door() ? "elements: the periodic table" : "") + (elements && ions && ptable_door() ? "; " : "") + (ions ? "ions: the ions chip" : "");
+		k.empty_line = bare && !elements && !ions && k.met == 0 ? "nothing met yet: handle a vessel on the bench, or read a name's card" : bare ? "no compound met yet" : "no compound you have met matches";
+		k.empty_hint = hint; // (its own line: the longest, 50 characters, is some 330 px of the 490 the list has)
 	}
 	k.labels.clear();
 	for (const compendium::LabelRule &rule : compendium::label_rules()) {
@@ -226,7 +228,10 @@ auto Ui::Impl::comp_changed() -> void {
 		}
 	}
 	comp_empty_a = now.rows.empty() ? (t >= 1.0f ? 1.0f : comp_empty_a + (1.0f - comp_empty_a) * t) : (t < 1.0f ? comp_empty_a * (1.0f - t) : 0.0f);
-	comp_empty_text = now.empty_line;
+	if (now.rows.empty()) { // (a line that is fading out keeps its words while rows are shown)
+		comp_empty_text = now.empty_line;
+		comp_empty_hint = now.empty_hint;
+	}
 	comp_prev = std::move(kept);
 	comp_prev_y = std::move(y);
 	comp_prev_a = std::move(a);
@@ -274,7 +279,7 @@ auto Ui::Impl::comp_press(float x, float y) -> bool {
 	if (comp_focus) {
 		return true;
 	}
-	if (comp_ptable_rect().has(x, y)) { // (Stage 1581) the "periodic table" button: the view the reference's "elements" entry opens, eased as it eases
+	if (ptable_door() && comp_ptable_rect().has(x, y)) { // (Stage 1581) the "periodic table" button: the view the reference's "elements" entry opens, eased as it eases
 		comp_choose(true, true);
 		return true;
 	}
@@ -432,7 +437,9 @@ auto Ui::Impl::paint_compendium() -> void {
 		const bool on = filter ? (label == "ions" ? comp_ions : label == compendium::STATE_FILTERS[comp_filter]) : label == comp_label;
 		button(r, label, on, filter ? 13.0f : 12.0f);
 	}
-	button(comp_ptable_rect(), "periodic table", false, 13.0f); // (Stage 1581)
+	if (ptable_door()) {
+		button(comp_ptable_rect(), "periodic table", false, 13.0f); // (Stage 1581)
+	}
 	// the rows, each faded as it leaves the list's edge (never cut, never a jump); (Stage 1581, SM1) a change of rows eases: a row
 	// that stays moves from where it stood to where it is now, one that goes fades out where it stood, one that comes fades in
 	const float t = comp_swap_t();
@@ -459,8 +466,14 @@ auto Ui::Impl::paint_compendium() -> void {
 	if (k.rows.empty()) { // (SM1, review) the line stays at the alpha it was shown at where the list stays empty
 		const float a = t >= 1.0f ? 1.0f : comp_empty_a + (1.0f - comp_empty_a) * t;
 		text(NOTEBOOK.x + 20, COMP_LIST.y + 24, k.empty_line, faded(DIM, a), 14);
+		if (!k.empty_hint.empty()) {
+			text(NOTEBOOK.x + 20, COMP_LIST.y + 46, k.empty_hint, faded(DIM, a), 13);
+		}
 	} else if (t < 1.0f && comp_empty_a > 0.0f) { // (and one that was shown fades out)
 		text(NOTEBOOK.x + 20, COMP_LIST.y + 24, comp_empty_text, faded(DIM, comp_empty_a * (1.0f - t)), 14);
+		if (!comp_empty_hint.empty()) {
+			text(NOTEBOOK.x + 20, COMP_LIST.y + 46, comp_empty_hint, faded(DIM, comp_empty_a * (1.0f - t)), 13);
+		}
 	}
 	// the foot: what is below, and that what is not met stays hidden
 	int below = 0;

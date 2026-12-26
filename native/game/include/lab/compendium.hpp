@@ -113,7 +113,7 @@ std::vector<const Substance *> simple_substances(const chem::SpeciesTable &table
 // ---- (Stage 1581, docs/roadmap/COMPENDIUM_VIEWS.md stage B, GAME_SPEC §13.27) the compounds' list: one row per substance
 // the player has met (water, ice and steam one), an element's simple substances never (iron is on the table only), ions only
 // where asked; the facet is the substance's state at 25 C
-inline constexpr const char *STATE_FILTERS[] = { "all", "solids", "liquids", "gases", "only in solution" };
+inline constexpr const char *STATE_FILTERS[] = { "all", "solids", "liquids", "gases", "in solution" };
 inline constexpr int STATE_FILTER_COUNT = 5;
 // the rows of MET (a substance once, by the species of it that matches: its state's if met, else its first met) matching
 // QUERY (as `rows`), STATE (an index of STATE_FILTERS, by the substance's state at 25 C: the row's `state`) and LABEL ("" any);

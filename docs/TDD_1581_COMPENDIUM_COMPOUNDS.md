@@ -117,9 +117,10 @@ A strong-model review of the tip 220647d300 found two blockers, four majors and 
 9. **Docs** (minor): GAME_SPEC 13.27's old bullet rewritten (title, chips, mark), the 18 row CV1r given its Stage, tolerance and
    self-test, ARCHITECTURE's backtick, the CHANGELOG sentence.
 
-Existing tests changed, honestly (no limit widened): `test_compendium_substances.cpp` (carbon dioxide, hydrogen chloride and bromine
-told no state: `n`), `test_compendium_compounds.cpp` (ice met alone is a row "ice" filed under liquids; the gases chip no longer holds carbon dioxide;
-the "dissolved" chip is "only in solution"), `test_compendium.cpp` (the chip's name).
+Existing tests changed, honestly (no limit widened): `test_compendium_substances.cpp` (none: the first mend that told carbon dioxide and
+hydrogen chloride no state was undone by the second review; they are gases, as before; bromine alone is told `n`), `test_compendium_compounds.cpp`
+(ice met alone is a row "ice" filed under liquids; the "dissolved" chip is "in solution"), `test_compendium.cpp` (the chip's name),
+`test_compendium_pages.cpp` (the heading).
 
 ### The second review
 
@@ -131,3 +132,23 @@ elements or ions met and "no substance ... matches" of an element: they speak of
 (tests); LB1 is held over the compounds' rows by substance (`check_LB1_rows`, with its self-test; GAME_SPEC 18 LB1). Minors: "this lab keeps it only
 in solution"; the title counts compounds alone; ARCHITECTURE, `compendium_page.hpp`, `ui_impl.hpp` and the CHANGELOG's version brought in line.
 The Stage 1563 test that pinned carbon dioxide and hydrogen chloride as gases is as it was.
+
+### The third review
+
+- **Blocker: a gas's solution.** data/names.json folds hydrochloric acid (the solution) and hydrogen chloride (the gas) into one substance, whose
+  state at 25 C is a gas, so the solution's page said "dissolved" and "at 25 C: gas" and the gases facet listed "hydrochloric acid". The rule, true
+  for every pair the table folds this way (4 gas and solution pairs: carbon dioxide, ammonia, hydrogen chloride, sulfur dioxide; 22 solid and
+  solution pairs, sodium chloride first; no liquid and solution pair): a row whose species is the dissolved one stands under the facet "in
+  solution" (`row_state`; renamed from "only in solution": it lists solutions, held only so or not), whatever the substance's state, and CV1r holds it; the
+  dissolved species' page says which substance the state is, "hydrogen chloride at 25 C: gas" beside its own "dissolved" (a substance held only
+  dissolved still says "this lab keeps it only in solution"). With both met, the row is the dry species' under its state. Tests: each pair class (hydrogen
+  chloride, ammonia, carbon dioxide, sulfur dioxide, sodium chloride), the row, the facets, CV1r firing on a solution filed as the gas, and the pages of
+  hydrochloric acid and ammonia's solution at a person's pace.
+- **Major: the doors to the periodic table** (the "periodic table" button, an element page's "on the periodic table", an element's label chip) are the strip's
+  "elements" entry's (`ptable_door` = `ref_given(0)`): none in a puzzle that does not give it, where a label of an element is plain text. Test
+  (`test_reference_pages.cpp`): the free lab has each, a puzzle (densities given) none and its view stays "substances".
+- **Major: the fading empty line** kept no words once rows came (its text was overwritten with ""): the words are kept while it fades. The fast-typing
+  test watches the line go out (the field cleared, a key 4 frames on): a step a frame at most.
+- **Minor: the empty line's width.** The hints are a line of their own under it ("elements: the periodic table; ions: the ions chip", some 330 px); a
+  test holds each line inside the notebook's right edge as the strip test builds it.
+- **Minor, docs:** this document's list of changed tests; GAME_SPEC 13.27's title is "the compounds met".

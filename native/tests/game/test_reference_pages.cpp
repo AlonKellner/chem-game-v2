@@ -11,6 +11,7 @@
 #include "chem/species.hpp"
 #include "chemdata/provenance.hpp"
 #include "lab/a11y.hpp"
+#include "lab/compendium.hpp"
 #include "lab/compendium_page.hpp"
 #include "lab/name_cards.hpp"
 #include "lab/reference_tables.hpp"
@@ -613,5 +614,50 @@ TEST_CASE("reference pages: at a person's pace, the notebook's reference to a dy
 		const lab::a11y::Element *why = hand.element(pressed, "reference:metals:why");
 		REQUIRE(why != nullptr);
 		CHECK((why->state & lab::a11y::On) != 0);
+	}
+}
+
+// (Stage 1581, review) the compendium's doors to the periodic table (its button, an element's slot link, an element's label chips) are the strip's
+// "elements" entry's: a bench that does not give that page has none of them
+TEST_CASE("reference pages: at a person's pace, the compendium's doors to the periodic table open only where the strip has \"elements\": the free lab has them, a puzzle none (Stage 1581)") {
+	const std::string met = R"({"format":"chem-progress/1","done":[],"met":["copper_oxide","copper","water"]})";
+	const std::vector<std::string> labels = lab::compendium::labels_of(lab::builtin_table(), "copper");
+	REQUIRE_FALSE(labels.empty());
+	for (const bool puzzle : { false, true }) {
+		Hand hand;
+		if (puzzle) {
+			hand.open_puzzle(puzzle_densities());
+		}
+		std::string why;
+		REQUIRE_MESSAGE(hand.ui->set_progress(met, why), why);
+		hand.open_reference();
+		hand.press("notebook:ref:compendium");
+		CHECK(hand.seen("compendium:ptable") == !puzzle);
+		CHECK(hand.ui->reference_pages().front() == (puzzle ? "compendium" : "elements"));
+		// copper's page, by copper oxide's: its slot link
+		hand.press("compendium:open:copper_oxide");
+		REQUIRE(hand.ui->compendium_page() == "copper_oxide");
+		float nx = 0.0f, ny = 0.0f;
+		REQUIRE(hand.seen("element:Cu", nx, ny));
+		hand.glide(nx, ny, 0.4);
+		hand.pause(0.6);
+		float ox = 0.0f, oy = 0.0f;
+		REQUIRE(hand.seen("page:open:element:Cu", ox, oy));
+		hand.glide(ox, oy, 0.4);
+		hand.pause(0.1);
+		REQUIRE(hand.ui->name_at(hand.x, hand.y) == "page:open:element:Cu");
+		hand.click();
+		hand.pause(0.3);
+		REQUIRE(hand.ui->compendium_page() == "element:Cu");
+		CHECK(hand.seen("page:slot:Cu") == !puzzle);
+		// its simple substance's page: each label chip of an element's opens the table, or is plain text
+		hand.press("page:goto:copper");
+		REQUIRE(hand.ui->compendium_page() == "copper");
+		for (const std::string &label : labels) {
+			CHECK_MESSAGE(hand.seen("page:label:" + label) == !puzzle, label << (puzzle ? " is a door in a puzzle" : " is no door in the free lab"));
+		}
+		if (puzzle) {
+			CHECK(hand.ui->compendium_view() == "substances");
+		}
 	}
 }

@@ -11137,9 +11137,9 @@ page (row d), and a list of all would tell what the player has not met.
   the element's own; looked at, it is new until its slot in the periodic table is seen (§13.33, Stage 1411). Both are kept with progress
   (§13.1's Progress, `chem-progress/1`). A substance not met is in no row and no count; a name of it in a lesson still
   opens its card.
-- **The page** (`Ui::compendium_rows`, `ui_compendium.cpp`): its title "Compounds you have met (N)" (N the substances the list shows: Stage 1581); a search
+- **The page** (`Ui::compendium_rows`, `ui_compendium.cpp`): its title "Compounds you have met (N)" (Stage 1581: N the compounds met, whatever the search, the chips or the ions chip); a search
   field, as the notebook's (every search's `lab::search`: words of the everyday and scientific names, the formula as
-  written and in lower case, the labels); filter chips (Stage 1581: the state at 25 C, all · solids · liquids · gases · only in solution, one at a
+  written and in lower case, the labels); filter chips (Stage 1581: the state at 25 C, all · solids · liquids · gases · in solution, one at a
   time, and "ions"; the species' phases and "elements" are gone), and a chip for each label the met substances have, pressed to hold and pressed again to let go. The rows,
   sorted by their first name, are grouped under its first letter: the name in the accent (a name of §13.26, resting on it
   opens its card), the scientific name, the formula in runs (§13.25) and a small mark of its species' phase; under them, its
@@ -11170,13 +11170,13 @@ page (row d), and a list of all would tell what the player has not met.
   once whichever of its states the player met (water, ice and steam one row, the species of the state at 25 C where it is met, else the first met, its name, mark and words that species' own: steam met alone is "water vapour", a gas, filed under liquids), with the labels of any of its species
   and found by any name of a species met, an element's simple substance none (iron is on the periodic table only; it is a section "AS A SUBSTANCE" of
   its element's page), an ion only behind the "ions" chip (off). The filter chips are the state at 25 C (all, solids, liquids,
-  gases, only in solution: the substance's, not the species'; a substance the table cannot tell a state of stands under "all"
+  gases: the substance's, not the species'; in solution: the rows whose species is a solution, a gas's or a salt's (hydrochloric acid is no gas) or what the lab holds only so; a substance the table cannot tell a state of stands under "all"
   alone), "ions", and the sourced labels as before (acid, base, salt, ...). A state at 25 C is told only where the table can tell the
   stable phase at 25 C and 1 bar: a substance held only dissolved reads "this lab keeps it only in solution" (a limit of the game's table, not a
   fact about laboratories), an element's stable form is its standard state (hf 0: bromine's vapour, with no liquid in the table, tells
   none), a compound's two or more dry rows are told by their Gibbs energies and its lone dry row by its declared phase (carbon dioxide, a gas). A compound's page says "at 25 C: <state>" beside its own phase where it is told. The title's number counts compounds alone (ions are not counted whatever the chip); an empty list speaks of compounds and points to the periodic table or the ions chip where what is met is an element or an ion.
   A label chip on a page: an element's goes to the periodic table, an ion's turns "ions" on, a compound's filters the list; the
-  page's header counts what the list counts. The "periodic table" button (`compendium:ptable`) atop the list
+  page's header counts what the list counts. The "periodic table" button (`compendium:ptable`) atop the list (and an element's slot link and its label chips: the strip's "elements" entry's doors, none in a puzzle that does not give it)
   opens the very view the strip's "elements" opens, eased as it is. An element's page has "on the periodic table"
   (`page:slot:<symbol>`), back to the table. SM1: a change of rows (a search, a chip) eases: a row that stays moves from where it
   stood, one that goes fades out where it stood, one that comes fades in over `FOCUS_FADE_S`. CV1 (the list's clause,

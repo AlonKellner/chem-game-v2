@@ -3495,8 +3495,8 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		if (rest == "search") {
 			return centre(Impl::comp_search());
 		}
-		if (rest == "ptable") { // (Stage 1581)
-			return centre(Impl::comp_ptable_rect());
+		if (rest == "ptable") { // (Stage 1581; the strip's "elements" entry's door: not in a puzzle)
+			return m.ptable_door() && centre(Impl::comp_ptable_rect());
 		}
 		for (const auto &[name, r] : m.comp_chips()) {
 			if (name == what) {
