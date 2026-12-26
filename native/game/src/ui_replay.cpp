@@ -532,6 +532,8 @@ bool ScreenReplay::step() {
 					ui_->reset_view();
 				} else if (r.contains("w")) {
 					ui_->whole_view(); // (Stage 290)
+				} else if (r.contains("h")) {
+					ui_->hand_rests(r.at("h").get<std::vector<double>>().at(0)); // (Stage 1326; "r" is the record's kind)
 				}
 			}
 			++at_;
