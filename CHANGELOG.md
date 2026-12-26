@@ -256,6 +256,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1580.10 (2026-12-26, Stage 1566; the stirred drop's plume in the test's view again: main's drop_body.3)
+
+- The drop tests zoom about a point that keeps the beaker's foot on the screen: since Stage 779 the bench stands lower
+  and the stirred beaker's plume fell off the screen's bottom at the test's zoom. Test only; no limit or record changes.
+
 ## 0.1580.9 (2026-12-26, Stage 1568; lay.10's person seconds)
 
 - `docs/TDD_1568_LAY_PERSON_SECONDS.md`: `lab_tests.lay.10` failed on main after Stage 1326 (no frame with a tube frozen
