@@ -35,6 +35,7 @@ make lab-tests                  # one binary built (chem-tests, chem-tool, chems
 make quick                      # between commits: only what a change can affect (result cache)
 make gate                       # before every commit: core, ctest's fast tier (no entry over 10 s; GATE_FAST_S=0: all) within 30 s of the machine (GATE_TEST_BUDGET_S; 0: all), the extension, the Godot suite, goldens unchanged
 SKIP_GODOT=1 make gate          # every engine-free gate
+python3 -I tools/quick_checks.py --at HEAD # (Stage 1477) the gate's checks that need no build, on HEAD merged with main; a session's ask runs them first (QUICK_CHECKS=0: not)
 python3 -I tools/ci.py left RUN # (Stage 1458) the tests a branch's gate (its run on GitHub) left out: over the limit, or by the cover; left out is not passed
 make gates                      # optional (the stage's close is the commit gate; main's verification runs everything after a land): every entry (the long tier too), plus ASan+UBSan on the short entries; the step's cost in instructions against main's (Stage 75); the truth's comparisons every third sample; its cache takes only what passed at a merge gate (GATE_CACHE=0: everything)
 make gates-full                 # before a release: every sample, every entry under the sanitizers
@@ -1204,6 +1205,7 @@ In the reacting sweeps one world in three has a reaction of the equilibrium law,
 | `core_no_libm` | the core calls no C-library transcendental function |
 | `godot_adapter_includes` | the Godot adapter includes only `chem_api.h`, godot-cpp, the standard library, its own headers |
 | `gdscript_budget` | at most 300 lines of GDScript outside tests and addons |
+| `data_source_changes_self_test` | (Stage 1450) the check that a branch's changes in data/ are said in data/sources.json fires on a row no entry speaks for (the check itself: the commit gate's verdict job, `make source-changes`) |
 | `doc_test_names` | (Stage 1443) a test the living docs cite in backticks (GAME_SPEC.md, ARCHITECTURE, WORKFLOW, DATA_SOURCES, SESSIONS, REQUIREMENTS) is the start of a TEST_CASE's name; the map names every public header (`tools/check_doc_tests.py`) |
 | `godot_api_matches_binary` | the installed Godot's API equals the file godot-cpp generates bindings from |
 

@@ -8,7 +8,7 @@
 
 namespace chem {
 
-using rates::liquid_quanta;
+using rates::solvent_quanta;
 using rates::order_of;
 using rates::WATER_KG_PER_MOL;
 
@@ -31,7 +31,7 @@ double solution_rate_without(const CellState &cell, const Kinetics &kinetics, do
 } // namespace
 
 double solution_rate(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, double temperature, bool salt_effect) {
-	const double liquid = liquid_quanta(table, cell);
+	const double liquid = solvent_quanta(table, cell);
 	if (!(liquid > 0.0) || !(temperature > 0.0)) {
 		return 0.0;
 	}
@@ -44,7 +44,7 @@ double solution_rate(const SpeciesTable &table, const CellState &cell, const Kin
 
 double solution_extent(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, int32_t nu, double rt, double factor, bool forward, double seconds,
 		bool salt_effect) {
-	const double liquid = liquid_quanta(table, cell);
+	const double liquid = solvent_quanta(table, cell);
 	if (!(liquid > 0.0) || nu <= 0) {
 		return 0.0;
 	}
@@ -75,7 +75,7 @@ double driver(const rates::Ask &ask) {
 	const CellState &state = ask.state;
 	const Kinetics &kinetics = ask.reaction.kinetics();
 	double driver = 0.0;
-	const double liquid = liquid_quanta(table, state);
+	const double liquid = solvent_quanta(table, state);
 	if (liquid > 0.0) {
 		driver = solution_rate_without(state, kinetics, ask.temperature, liquid, kinetics.in) * (ask.salted ? exp(rate_activity(table, state, kinetics, ask.temperature)) : 1.0) * ask.factor;
 		if (!ask.forward) { // (made, not used up: nothing of it is integrated)
