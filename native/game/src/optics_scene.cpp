@@ -1777,9 +1777,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		const double px = panel_px ? room.panel_pixel : room.pixel, px0 = panel_px ? 0.0 : room.pixel_x0;
 		// (Stage 1578) on its way, on the screen's whole pixel each way: what the pass carries goes by whole pixels (Stage 578),
 		// and the vessel with it, so no edge in it stands part of a pixel from where its picture was carried
-		const bool whole = !v.glassware.empty() && body.on_its_way;
-		const double body_y = whole ? std::round(static_cast<double>(body.y)) : static_cast<double>(body.y);
-		put(at + RECT, 0, v.glassware.empty() ? body.x : whole ? std::round(static_cast<double>(body.x) + body.axis_off) : px0 + std::round((body.x + body.w / 2.0 - px0) / px) * px - body.w / 2.0);
+		const bool on_whole = !v.glassware.empty() && body.on_its_way;
+		const double body_y = on_whole ? std::round(static_cast<double>(body.y)) : static_cast<double>(body.y);
+		put(at + RECT, 0, v.glassware.empty() ? body.x : on_whole ? std::round(static_cast<double>(body.x) + body.axis_off) : px0 + std::round((body.x + body.w / 2.0 - px0) / px) * px - body.w / 2.0);
 		put(at + RECT, 1, body_y);
 		put(at + RECT, 2, body.w);
 		put(at + RECT, 3, body.h);
