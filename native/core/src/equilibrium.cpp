@@ -65,7 +65,7 @@ constexpr double SECANT_LEAST = 1.4901161193847656e-08;
 // a thousandth the temperature's share is of the order of 1e-3 to 1e-2, small beside the change of ln n the slope is
 // read over. Chosen from that; seen on puzzle 40's failing film (swings of 0.1 to 0.5 of itself): 1e-4 and 1e-3 pass,
 // 1e-2 fails (its rounds' smaller swings still read a slope off the temperature's)
-constexpr double SAME_KELVIN = 1e-3;
+constexpr double SAME_KELVIN = 1e9; // (scratch: the rule off, to see the failing solve)
 constexpr size_t stratum_sum(size_t p) { return p == 0 ? static_cast<size_t>(LIQUID) : SUMS + p - 1; }
 
 // a x = b by elimination, each row over its largest entry first and the largest pivot of a column taken; false
@@ -969,6 +969,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 		const double tau = x[last];
 		// each species' step, and how much of it to take
 		double take = 1.0, most = 0.0;
+		const char *cap_why = "none"; size_t cap_idx = 0;
 		for (size_t s = 0; s < kinds; ++s) {
 			if (total[s] > MAJOR * matter) {
 				most = std::max(most, 5.0 * std::fabs(x[c + s]));
@@ -976,7 +977,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 				// a mixture's sum that is a trace (what is dissolved, where nothing was) may grow as a trace may
 				const double room = log(1e-4 * matter / total[s]);
 				if (x[c + s] > room) {
-					take = std::min(take, room > 0.0 ? room / x[c + s] : 1e-3);
+					{ const double v_ = room > 0.0 ? room / x[c + s] : 1e-3; if (v_ < take) { take = v_; cap_why = "sum-trace-room"; cap_idx = s; } }
 				}
 			}
 		}
@@ -989,7 +990,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 						active[r] = 0; // it is not there and would be less: it does not form
 						gone = true;
 					} else if (m[r] + take * step[r] < 0.0) {
-						take = std::min(take, m[r] / -step[r]);
+						{ const double v_ = m[r] / -step[r]; if (v_ < take) { take = v_; cap_why = "solid-used-up"; cap_idx = r; } }
 					}
 				}
 				continue;
@@ -1012,7 +1013,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 				// a trace may grow to a ten-thousandth of the matter in a round, no further
 				const double room = log(1e-4 * matter / m[r]);
 				if (d > room) {
-					take = std::min(take, room > 0.0 ? room / d : 1e-3);
+					{ const double v_ = room > 0.0 ? room / d : 1e-3; if (v_ < take) { take = v_; cap_why = "trace-room"; cap_idx = r; } }
 				}
 			}
 		}
@@ -1042,7 +1043,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			}
 		}
 		if (most > 2.0) {
-			take = std::min(take, 2.0 / most);
+			if (2.0 / most < take) { take = 2.0 / most; cap_why = "most>2"; cap_idx = 0; }
 		}
 		// The rounds' slope is an ideal mixture's, so where the activity coefficients turn with the amounts (a strong
 		// solution) the steps fall by a steady share a round, each along the last: a series. Two full steps in a row
@@ -1112,6 +1113,9 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 				// (a trace falls by thirty powers of e in a round at most: it stays an amount)
 				out.quanta[at[r]] *= exp(std::max(take * step[r], -30.0));
 			}
+		}
+		if (std::fabs(matter - 3.033679e-03) < 5e-9 || std::fabs(matter - 3.297041e-03) < 5e-9 || (out.rounds > 1 && cap_why[0] != 'n' && matter > 3.0e-3 && matter < 3.4e-3)) {
+			std::fprintf(stderr, "CAPDBG round %d T %.9f matter %.6e take %.3e cap %s species %s bound %d xedge %.6e moved %.3e\n", out.rounds, kelvin, matter, take, cap_why, (cap_why[0] == 't' || cap_why[1] == 'o') && cap_idx < reacting ? std::string(def[cap_idx]->id).c_str() : "-", bound ? 1 : 0, bound ? x[edge] : 0.0, moved);
 		}
 		if (trace) {
 			size_t there = 0;
