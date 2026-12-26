@@ -6,11 +6,6 @@
   a pair stands the strip's top is the switch's row's foot and 8 px, eased there as its x is (SM1). Test:
   `test_goal_strip.cpp`, "both" pressed at a person's pace with goals handed in.
 
-## Unreleased (2026-12-26, Stage 1604; the memory cap's test on Homebrew's Python)
-
-- `memory_cap_self_test` passes with Homebrew's Python, the train trees' own: it looked for words that the 160 letters kept of a
-  command cut off after that Python's long path (`docs/TDD_1586_WHILE_A_PERSON_PLAYS.md`). No record moves.
-
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
@@ -266,6 +261,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1604.0 (2026-12-26, Stage 1604; the memory cap's test on Homebrew's Python)
+
+- `memory_cap_self_test` passes with Homebrew's Python, the train trees' own: it looked for words that the 160 letters kept of a
+  command cut off after that Python's long path (`docs/TDD_1586_WHILE_A_PERSON_PLAYS.md`). No record moves.
 
 ## 0.1602.7 (2026-12-25, Stage 1429; a balloon's shapes simulated, its rubber drawn as a vessel's wall)
 
