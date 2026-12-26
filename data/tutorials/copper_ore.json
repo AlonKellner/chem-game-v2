@@ -362,13 +362,22 @@
 		},
 		{
 			"title": "Burner off",
-			"text": "Close the burner's valve.",
+			"text": "Close the burner's valve, and let the flask cool. Speed up time if you like.",
+			"why": "Never carry or pour hot acid: it burns, and it fumes.",
 			"checks": [
 				{
 					"text": "the burner off",
 					"when": {
 						"item": "burner",
 						"valve_at_most": 0
+					}
+				},
+				{
+					"text": "the flask under 30 C",
+					"wait": true,
+					"when": {
+						"item": "flask",
+						"below_c": 30
 					}
 				}
 			],
