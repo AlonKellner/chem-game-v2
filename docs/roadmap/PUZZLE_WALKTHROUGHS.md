@@ -789,6 +789,9 @@ With the pipette (a few drops) (Flow's Stage 1451): 0.2 mL of each on a 5 mg cru
 **Round 3:** a pipette for the samples, a few drops each, nothing spilled (as in 27). The meter reads here (P16): the lesson is the
 sample, and the meter is one honest way to test it.
 
+**Built (Puzzle's Stage 1483):** each of the six cups wears a mystery tag, "acid?", the same on each; solved, the three acid cups' tags
+tick, the others' cross with what they held.
+
 ### 38. Acid, water or base (R) (the user's 27)
 **Asked:** two cups of acid, two of water and two of caustic soda, each pair into its jug. *Bench: six clear cups at different heights,
 crumbs of chalk, a jar of acid, twelve test tubes.*
@@ -941,6 +944,9 @@ pH 11.2, and the acid stays yellow at pH 2.2. One drop is enough.
 **Round 3** *(approved, q1481)*: it works as designed (Chem): in the first dye the water is yellow like the acid (pH 5.6, 1 % blue), so the drop of
 base is truly needed. No pH meter here (P16): the dye is the lesson.
 
+**Built (Puzzle's Stage 1483):** each of the four cups wears a mystery tag, "acid?", the same on each; solved, the two acid cups' tags tick,
+the others' cross with what they held.
+
 ### 46. Ten times thinner (I) (the user's 34: dilution)
 **Asked:** a cup of acid of pH 2. *Bench: 50 mL of acid at pH 1; a jug of water; a measuring glass; cups of 100 mL.*
 **First:** water into the acid, and watch the pH. Half acid, half water: pH 1.3. More water would not fit.
@@ -1055,6 +1061,9 @@ over is to be run.
 Built and run (Flow's Stage 1509): A takes the rust (pH 0.09) and stops with 1.75 g of chalk left after its 5 mL sample; B leaves 89 %
 of the rust (pH 2.03) and takes all 4 g within 5 minutes; nothing foams over. The chalk has no rate law yet (it is at its balance where
 acid meets it), so B fizzes as fast as A, not gently: only the "how much" half of the lesson stands until Chem gives chalk a rate.
+
+**Built (Puzzle's Stage 1483):** both cups wear a mystery tag, "dissolves all the chalk?" (a choice for the Inbox; Stage 1416 proposed "the
+strong acid"); solved, the vinegar's ticks, the strong acid's crosses with what it held. The cup handed in takes its tag with it.
 
 ### 53. Exactly enough (R) (the user's 35: measuring what an acid can take)
 **Asked:** put exactly enough chalk into the big cup, in one go: when it is over, no chalk lies there and no acid is left. *Bench: 200 mL of
