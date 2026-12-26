@@ -380,9 +380,9 @@
 			"hints": [
 				"Tip the mix into the water, stir, and filter it. Look at what lies on the paper, and watch the thermometer.",
 				"The saltpetre on the paper is what the water had no room for, and there is no more water. You have made room in water before.",
-				"Heat the cup with both solids in it until the saltpetre is gone, at about 71 °C, and pour it through the funnel at once, while it is hot."
+				"Heat the cup with both solids in it until the saltpetre is gone, at about 71 °C. Shut the burner, pour it through the funnel at once, while it is hot, and tip the sand left in the cup onto the paper."
 			],
-			"explain": "First: water and stir. The cup cools to 12 °C, 9.6 g of saltpetre stay with the sand, and they end up on the paper together. Then: there is no more water, but warm water has more room. Solved: heat until the saltpetre is gone, by about 71 °C, and filter at once. The paper keeps 2 g of clean sand. Crystals growing later in the flask do no harm. What heat has dissolved stays dissolved only while it is hot: filter before it cools."
+			"explain": "First: water and stir. The cup cools to 12 °C, 9.6 g of saltpetre stay with the sand, and they end up on the paper together. Then: there is no more water, but warm water has more room. Solved: heat until the saltpetre is gone, by about 71 °C, shut the burner, pour it through the funnel at once, and tip the sand left in the cup onto the paper (with the burner left lit the film dries and leaves saltpetre with the sand). The paper keeps 2 g of clean sand. Crystals growing later in the flask do no harm. What heat has dissolved stays dissolved only while it is hot: filter before it cools."
 		},
 		{
 			"id": "no_cold_bath",

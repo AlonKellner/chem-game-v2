@@ -9,4 +9,6 @@
 
 - **Puzzle 15** (`water_three_ways`): the tube's water cools below 0 °C before it freezes (-6.8 C after four minutes) and a player stopped at -8 C. Hint 2 and the explanation say it may dip first (Playtest sitting 9).
 
+- **Puzzle 23** (`filter_hot`): the pour leaves the sand in the cup with a wet film; with the burner left lit the film dries and leaves 0.53 g of saltpetre with the sand, and the two solids tip together (1511) and fail the goal (at most 0.05 g). Hint 3 and the explanation now say: shut the burner, pour at once, tip the sand left in the cup onto the paper (Playtest sitting 10). The menu says "quartz" where the player knows sand; that is Screen's naming. The other filter puzzles' hints that say "filter" for pour-and-tip are left to Playtest's findings, one by one.
+
 Data only: no record moves. The 1484 test (hints present and non-empty) still holds.
