@@ -269,6 +269,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1604.0 (2026-12-26, Stage 1604; the memory cap's test on Homebrew's Python)
+
+- `memory_cap_self_test` passes with Homebrew's Python, the train trees' own: it looked for words that the 160 letters kept of a
+  command cut off after that Python's long path (`docs/TDD_1586_WHILE_A_PERSON_PLAYS.md`). No record moves.
+
 ## 0.1602.7 (2026-12-25, Stage 1429; a balloon's shapes simulated, its rubber drawn as a vessel's wall)
 
 - `docs/TDD_1429_BALLOON_SHAPES.md` (the user's walkthrough 20, q1480). **A balloon's shape** (GAME_SPEC §13): its rubber, a

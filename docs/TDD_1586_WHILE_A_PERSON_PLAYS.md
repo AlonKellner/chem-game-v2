@@ -60,3 +60,10 @@ wait for this stage's first sign-off had stopped on a module not found, and the 
 ## Left out
 
 A job paused past a test's own time limit may fail on it. Jobs not under the slots are only reported, never ended or paused. A tool started before this stage lands keeps the old rules.
+
+## Stage 1604: the test on Homebrew's Python
+
+On 2026-12-26 at 19:41 `memory_cap_self_test` stopped a train of three stages (2018fd056: 1589, 1594, 1550). A job's command is kept to 160
+letters. Homebrew's Python, which the train trees use, has a path of 124, so the words by which the test knew the child that grew were
+cut off: it failed there every time, and passed with any other Python. Its mark now comes first in the child's program. What the test
+holds is the same.
