@@ -371,6 +371,10 @@
 
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1608; puzzle 7: waiting for days clears the cloud, and the puzzle says so)
+
+- The goals review (PZ1; an exploit is claimed only after it is run) found a second road in puzzle 7: waiting three days, then pouring the top off into the flask, meets the goal with no paper (0 g of clay in the flask; 1.5 um kaolinite settles in days). The Inbox, for the user's simulationist rule (no spoils rule, no named clock): keep it, as physics that costs the player their time. So the walkthrough and the hints say "no wait of minutes clears it; the paper does in seconds", `test_puzzle_goals_1608.cpp` holds both (three days meets the goal; ten minutes does not), and the title "The cloud that never settles", now literally false, becomes "Catch it on the way" (proposed; the Inbox judges). Data text and a test; no record moves.
+
 ## 0.1602.4 (2026-12-26, Stage 1548; a lesson: copper won from green rock)
 
 - `docs/TDD_1548_COPPER_FROM_GREEN_ROCK.md`. A new experiment, `copper_ore`: crushed malachite and sand leached with acid,
