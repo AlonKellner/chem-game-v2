@@ -515,18 +515,6 @@ std::vector<lab::typeset::Run> malachite_line() {
 	return lab::typeset::markup("{name:malachite|malachite} is green.", chem::builtin_species());
 }
 
-// the box of the line's name, laid at (x, y)
-lab::typeset::Box malachite_box(float x, float y) {
-	const std::vector<lab::typeset::Run> runs = malachite_line();
-	for (const lab::typeset::Laid &l : lab::typeset::lay_block(runs, x, y, 20.0f, 600.0f)) {
-		if (l.run.hover == "name:malachite") {
-			return lab::typeset::box_of(l.run, l.at);
-		}
-	}
-	FAIL("no malachite in the line");
-	return {};
-}
-
 } // namespace
 
 TEST_CASE("name cards: at a person's pace, a card follows its word or shuts, and one fading out covers nothing: a press there goes through (Stage 1254)") {
@@ -600,9 +588,17 @@ TEST_CASE("name cards: at a person's pace, an item under an open card is located
 			}
 		}
 	}
-	// a name whose card, beside it, opens over the jar's middle and not its left
-	const lab::typeset::Box at0 = malachite_box(0.0f, 0.0f);
-	const float x0 = jx - 20.0f - 12.0f - at0.w, y0 = jy - 30.0f;
+	// a name whose card, beside it, opens over the jar's middle: (Stage 1423) a card opened from a word on the screen meets
+	// no vessel where it has a free place, so the name stands where none is (the other side past the screen's left edge,
+	// over and under it the jar), and the card opens on its side, over the jar but for the jar's top
+	std::optional<lab::a11y::Element> jar;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		if (e.name == "item:jar") {
+			jar = e;
+		}
+	}
+	REQUIRE(jar.has_value());
+	const float x0 = jar->x - 253.0f, y0 = jar->y + 0.45f * jar->h;
 	hand.ui->show_text(malachite_line(), x0, y0, 20.0f, 600.0f);
 	hand.frame();
 	float nx = 0.0f, ny = 0.0f;
@@ -617,10 +613,10 @@ TEST_CASE("name cards: at a person's pace, an item under an open card is located
 	CHECK(hand.ui->name_at(jx, jy) == "card:name:malachite");
 	// the jar where the card leaves it seen: a press there is the jar's
 	float lx = 0.0f, ly = 0.0f;
-	REQUIRE_MESSAGE(hand.ui->locate("item:jar", lx, ly), "the jar's left, beside the card");
+	REQUIRE_MESSAGE(hand.ui->locate("item:jar", lx, ly), "the jar's part beside the card: the card at " << c->x << ", " << c->y << " (" << c->w << " x " << c->h << "), the jar at "
+															   << jar->x << ", " << jar->y << " (" << jar->w << " x " << jar->h << ")");
 	CHECK_FALSE(in_card(lx, ly));
 	CHECK(hand.ui->name_at(lx, ly) == "item:jar");
-	CHECK(lx < jx);
 	// a square wholly under the card: not on the screen
 	std::string hidden;
 	float best = 1e9f;

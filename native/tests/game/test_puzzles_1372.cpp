@@ -48,8 +48,9 @@ std::unique_ptr<lab::Lab> acid_into(const char *cup, double ml) {
 } // namespace
 
 TEST_CASE("puzzles: 2, a little acid in the water spoils the bench, as its goals' limits say; half a millilitre, within the water's goal, does not; the acid waiting in the oil's cup does not (Stage 1372)") {
-	CHECK(spoilt(*acid_into("cup_a", 2.0), "mixed_cup_a")); // 42 g of water, 2 mmol of chloride: the water's goal (at most 1 mmol) lost
+	CHECK(spoilt(*acid_into("cup_a", 3.0), "mixed_cup_a")); // about 43 g of water, 3 mmol of chloride: past the water's goal (at most 42 g, Stage 1529)
 	CHECK_FALSE(any_spoilt(*acid_into("cup_a", 0.5))); // 0.5 mmol: still within it
+	CHECK_FALSE(any_spoilt(*acid_into("cup_a", 1.5))); // (Stage 1529) a few mg over the acid's own 40 g is not mixing: the spoils sit at the goal's own 42 g
 	CHECK_FALSE(any_spoilt(*acid_into("cup_b", 39.0))); // the acid under the oil: the right first move
 	CHECK(spoilt(*acid_into("cup_a", 40.0), "mixed_cup_a")); // all of it, as 1209's
 }
