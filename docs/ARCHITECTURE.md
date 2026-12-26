@@ -1251,6 +1251,10 @@ header. The clauses stage by stage follow, a section a layer.
   `lists_wheel` (from `Ui::zoom`), `paint_lists`, `paint_laid` (`src/ui_log.cpp`, `src/ui_text.cpp`); the names
   `notebook:reaction:K`, `notebook:metal:<ion>`, `notebook:list`; `Ui::progress`'s "reactions". Tests:
   `test_reaction_log.cpp`, `test_metal_chart.cpp`.
+- (Stage 1514, `docs/TDD_1514_SECRET_LOG.md`, GAME_SPEC §13.29) `reaction_log.hpp`, `src/reaction_log.cpp`: `Hidden`,
+  `LoggedReaction::hidden` (set and lowered by `ReactionLog::see` from the view's `secret`, `products_hidden`; kept with
+  progress only where it applies), `shown_as`. `ui_impl.hpp`: `log_row_words`; `log_row_runs` and `log_row_words` follow
+  `shown_as` (`src/ui_log.cpp`). Tests: `test_secret_log.cpp`.
 - (Stage 1368, `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1) `acid_chart.hpp` (`MeasuredPka`, `AcidStep`,
   `AcidRow`, `AcidChart`, `make_acid_chart`, `builtin_acid_constants` (`data/acid_constants.json`), `form_shares`,
   `acid_chart_json`, `parse_acid_chart`, `builtin_acid_chart` (`data/acid_chart.json`; both embedded as
