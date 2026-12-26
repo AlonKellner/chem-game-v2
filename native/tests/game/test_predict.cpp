@@ -155,6 +155,9 @@ TEST_CASE("calculator: an acid that holds its hydrogen ions back is what runs sh
 	// 0.1 mol of each: magnesium oxide takes two hydrogen ions, so acetic acid's one each end it with half the oxide left
 	const Result r = ask("magnesium_oxide", "acetic_acid_aq");
 	REQUIRE(!r.processes.empty());
+	for (const Process &q : r.processes) {
+		MESSAGE(q.ionic, "; the scarcer ", q.scarcer, ", ", q.share, ", ", q.mol, " mol, joins ", q.joins, ", seen ", q.seen);
+	}
 	const Process *p = joining(r);
 	REQUIRE(p != nullptr);
 	MESSAGE(p->ionic, "; the scarcer ", p->scarcer, ", ", p->share);
