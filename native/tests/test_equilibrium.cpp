@@ -864,3 +864,28 @@ TEST_CASE("equilibrium: a pour of manganese sulfate and phosphate into a little 
 	CHECK(made == 0);
 	CHECK(fell == 0);
 }
+
+TEST_CASE("equilibrium: a 3.4 mmol film of hydrochloric acid, begun at 302 K, is solved to rest though its first rounds swing the temperature by a hundred kelvin (Stage 1595)") {
+	// Stage 1577: puzzle 40's last solve, the cell as the dish held it (302.1 K from its energy, open to the room). Its
+	// rounds go 302, 438, 321, 471 K; a secant read across that swing took the temperature's effect on the activity for
+	// the amount's, steepened the slope by hundreds and the steps shrank (take down to 2e-6): the solve ended at the
+	// rounds' crawl, 37.9 J/mol off its equilibrium (P1)
+	const SpeciesTable &table = builtin_species();
+	CellState cell;
+	cell.amount.assign(static_cast<size_t>(table.species_count()), 0);
+	const auto put = [&](const char *id, int64_t q) { cell.amount[static_cast<size_t>(table.find(id).index)] = q; };
+	put("water", 2498200106);
+	put("hydrogen_ion", 267739398);
+	put("chloride_ion", 267739398);
+	put("hydrogen_chloride", 1);
+	cell.energy = -757266408075;
+	const Equilibrium e = equilibrium_open(table, fast_reactions(), cell, 101325.0, 0.0);
+	CHECK_MESSAGE(e.converged, e.why);
+	CHECK(e.rounds < 120); // (it came to rest at the 21st; the crawl would have taken the 16 rounds at the end of a longer run)
+	// what the cell holds of chlorine is what it began with, in whole quanta
+	int64_t chlorine = 0;
+	for (const char *id : { "chloride_ion", "hydrogen_chloride" }) {
+		chlorine += static_cast<int64_t>(std::llround(e.quanta[static_cast<size_t>(table.find(id).index)]));
+	}
+	CHECK(chlorine == 267739399);
+}
