@@ -34,7 +34,7 @@ reading), so it lands after 1550.
 - The screen (`Ui::Impl::tell_hand`, each frame after the lab's last steps are collected) compares the lab's hands with
   its own carry (picked up by a click, `carrying`, or dragged with the button held, `moved`; the item in hand and every
   item of a selection carried with it) and sends a lift or a set_down when they differ. A signal part, a mark or a
-  clamped thing is never asked, and a hand command the lab refused is not asked again until the carry ends
+  clamped thing is never asked, and a hand command the lab refused is not asked again until a new carry begins
   (`hand_refused`). It is sent to the lab directly, not through `act`: a hand is no gesture of its own; the journal
   keeps the two commands, the procedure (the report) and `procedure_steps` (the replay library's chapters, the run
   comparison) leave them out. One place serves every way a carry ends (put down, put back, stowed, trashed, a fresh
@@ -61,11 +61,6 @@ reading), so it lands after 1550.
    "A"; an unknown mark reads nothing.
 3. Lab: saved mid-carry, the bench opens again with the cup in the hand (no square), its digest the same; set down,
    out of it, and a save with nothing in the hand writes no hand.
-7. Lab: a cup listed before the mark it stands on opens (anything may stand over a mark); `on_mark` and `in_hand` are
-   said with no unit, by name ("on mark spot_a", "in the hand").
-8. Screen, at a person's pace: a press on the mark takes nothing and is refused nothing; a rectangle drawn over two
-   cups and the mark takes the cups, never the mark; the two carried together (dragged by the first) are both in the
-   hand and neither reads a square or the mark; let go, neither is; the report has no lift or set_down.
 4. Measured: the tape's reflectance against the 36 values.
 5. Screen, at a person's pace: the cup walked to over 24 frames, picked up (in the hand), walked a second to over the
    mark and held 3 s (not on it, the goal waiting, the mark telling "nothing stands on it"), put down (out of the hand,
@@ -121,6 +116,10 @@ hold as they were.
 - A water tap's pillar is covered by no mark. The hand is told only of what stands on the bench: a copy taken from
   Supplies, or a tube lifted out of a bath, reads `in_hand` 0 while carried (GAME_SPEC says so).
 - Tests 8, 10 and 11 as listed above; 11 fails on the drop before `snap_to_mark`.
+- Left for a follow-up (the round 5 review's major, the inbox told): the snap is a single thing's drop. A selection
+  let go on a tape moves by the pointer as any selection does, and a thing let go on its own place stays as it was,
+  so a cup standing a row low (left so by a group's drop) is not snapped by a click on the tape where it stands.
+  GAME_SPEC says the snap is a single thing's.
 
 ## The review's mends, round 3 (Opus 5.6, 2026-12-26)
 
@@ -129,6 +128,4 @@ hold as they were.
 - `on_mark` by the footprint's foot row, not its whole box (a cup's top row over a tape is not on it).
 - `procedure_steps` leaves the hand out (the replay library's chapters, next step, the comparison).
 - The journal reads "do" only where it is a string.
-- Tests 9 to 11: a cup carried to the trash and set down; at a person's pace a timer and a clamped flask dragged with
-  nothing refused, and a cup taken by a press on the tape and let go on it; the report test recorded, its procedure
-  required not empty. Each fails on the code before these mends (the footprint, the trash, the refusals).
+- Tests 9 and 10 (as listed above); 11 came in round 4.
