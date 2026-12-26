@@ -11199,8 +11199,14 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   element's page (`page:goto:<species>`). A page read meets its substance, or looks at its element (§13.27). "‹ back"
   (`page:back`) or Esc goes to the page it was opened from, then to the list, its scroll as it was left; the compendium's
   page button pressed again goes to the list at once.
+- **An element's page** (`lab::page::element_page`; Stage 1581): its simple substances met ("AS A SUBSTANCE": iron; O2 and O3 together; each `page:goto:`),
+  "on the periodic table" (`page:slot:<symbol>`, the strip's "elements" entry's door: none in a puzzle that does not give it), and "COMPOUNDS AND
+  IONS YOU HAVE MET WITH <ELEMENT>", a substance once.
 - **A substance's page** (`lab::page::substance_page`, `lab/compendium_page.hpp`): its everyday and scientific names, its
-  formula in runs (§13.25), its phase and its labels as chips (a label's press: the list, filtered by it), "made of" each
+  formula in runs (§13.25), its phase, (Stage 1581) its substance's state at 25 C ("at 25 °C: gas"; a dissolved species' page names the substance
+  whose state it is; none where the table tells none; "this lab keeps it only in solution" only where the lab has no dry species of the formula or
+  a hydrate of it, and of no ion) and its labels as chips (a label's press: the list, filtered by it; an element's label goes to the periodic table, an
+  ion's turns "ions" on), then "OTHER STATES YOU HAVE MET" (each other met species of its substance, its phase said, `page:goto:<species>`: a folded row opens one species' page, the others are one press on), "made of" each
   element by name (a name of §13.26: its card, and from it the element's page), and its structure picture
   (`page:structure:<species>`, §13.26's, Stage 1423) at full size: bonds of 28 px where its box, from 120 px to 320 px
   tall, lets them (a substance with none: the formula, large). Then its properties, each row with its source's marker: the molar mass (from the

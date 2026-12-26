@@ -10,7 +10,7 @@ list's clause). Session Year1; Screen reviews. The progress and save format is u
   and `Ui::reference_pages()` are unchanged (tests and plays name them). The list's title reads "Compounds you have met (N)".
 - **The list over substances** (`lab::compendium::compound_rows`): the rows of the species met, folded by `substance_of`: a
   substance once (water, ice and steam one; the row is the species of the state at 25 C where it is met, else the first met),
-  its `phase` the substance's state at 25 C; an element's simple substance never (iron is on the table only); an ion only where
+  its `phase` its species' own and its `state` the substance's state at 25 C; an element's simple substance never (iron is on the table only); an ion only where
   the "ions" chip is on (default off). Search and label chips as before (acid, base, salt are the sourced labels of q1179).
 - **The facet.** The filter chips are the state at 25 C (all, solids, liquids, gases, dissolved) and "ions"; the old
   species-phase chips and the "elements" chip are gone (`FILTERS` is kept for `rows`).
@@ -175,3 +175,19 @@ named follow-up: Tab to the button and Enter reaching the view with focus on the
    solution, each reached and back.
 
 Existing tests changed: none.
+
+### The fourth review (the pass's)
+
+- **Blocker: "hydrochloric acid" still under gases.** `data/names.json` gave the gas species `hydrogen_chloride` the everyday name of its solution
+  (one row held both), so a flask of the acid, which holds ions and a trace of the gas, never the retired `hydrochloric_acid_aq`, made a row
+  "hydrochloric acid" with a gas mark under "gases". The earlier tests `remember`ed the solution or checked the species id, not the name shown.
+  Mended in the data: the gas has its own row, "hydrogen chloride" (carbon dioxide's way); the fold is by scientific name and formula, so it is
+  still one substance. A scan of every row with a gas and a dissolved species (oxygen, ammonia, hydrogen chloride, iodine, chlorine, bromine,
+  sulfur dioxide) found no other with an everyday name. Tests: `test_names.cpp` holds the rule over the data (`check_names_phase`: a row with an
+  everyday name holds no gas beside a dissolved species) and that it fires on a corrupted row; `test_compendium_compounds.cpp` handles the real
+  flask of `data/benches/buffer.json` (a press on `item:hcl`, so the game's own `meet_frame`) and requires the row's name, mark and facet to be the gas's.
+- **Minor: other states say which.** The row paints its species' phase before the link, and the link's spoken label ends ", dissolved" (and so on). Test.
+- **Minor: a label only ions have, with a state filter held.** The press lets go of the state filter and the search as it turns "ions" on, as a page's
+  label chip does. Test: "anion" pressed with "solids" held lists the ion.
+- **Minor, docs:** GAME_SPEC 13.28 says the element page's "AS A SUBSTANCE" and `page:slot:<symbol>`, the substance page's state chip, "OTHER STATES
+  YOU HAVE MET", and that an element's label chip goes to the table; "What is built" names `phase` and `state` apart.
