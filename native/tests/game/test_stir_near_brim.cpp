@@ -351,11 +351,12 @@ TEST_CASE("stir near the brim: on the screen, a stirred 50 mL cup filled from a 
 	CHECK(emptied_g <= 64.0);
 	CHECK(screen->failure() == "");
 	CHECK(report.shown > 0);
-	// (main's own, not the stir's: the jug's press let go over the cup changes the cup's picture at once, the same row at
-	// the same moment on main's code (TDD §4), Screen's to make smooth; any other row is this stage's)
+	// (main's own, not the stir's: the jug's press let go over the cup, its stream's tail ends in the cup's picture at once,
+	// the same row at the same moment on main's code (some 0.35 s after the press is let go: TDD §4); Screen's Stage 1534
+	// makes it smooth and takes this out. Any other row is this stage's)
 	size_t own = 0;
 	for (const lab::SmoothFound &f : report.found) {
-		own += std::fabs(f.screen_s - let_go_s) <= 2.0 / 60.0 ? 0 : 1;
+		own += f.screen_s >= let_go_s && f.screen_s <= let_go_s + 1.0 ? 0 : 1;
 	}
 	MESSAGE("the press let go at " << let_go_s << " s of the walk");
 	CHECK(own == 0);

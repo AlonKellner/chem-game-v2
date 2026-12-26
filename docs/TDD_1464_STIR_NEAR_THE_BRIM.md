@@ -98,6 +98,11 @@ up in a minute.
 4. **On the screen, SM1** (the check that counts): a cup of 64 g stirred by its control, filled from a jug held over it at
    a person's pace to 74 g, then the jug put back and the cup poured into it to 64 g, within a minute each: SM1 finds
    nothing, nothing over the lip, flat at the brim.
+   One row is main's own and let pass: the jug's press let go over the cup, its stream's tail ends in the cup's picture
+   at once some 0.35 s after (the walk's 6.01 s, the cup's tile, 3 tiles, body 1), the same row at the same moment on
+   main's code (branch `stage-1464-before`, where the walk finds 45, this one among them). The jug also pours on some 6 g
+   after the release, over the cup's brim to 80 g. Both are Screen's Stage 1534 (told 2026-12-26), which takes the
+   exception out of this test when it lands.
 5. **Puzzle 4 solved** with cup A stirred all along (its water poured off into B, the acid onto the chalk): both goals
    within the puzzle test's ten minutes.
 6. **Said, not held**: a 50 mL beaker at 60, 75 and 90 % of its 74.5 mL, its blend time, vortex and rim.
