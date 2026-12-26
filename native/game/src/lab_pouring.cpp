@@ -226,7 +226,19 @@ auto Lab::Impl::brim_of(Item &x) const -> void {
 	const double headroom = still.lip_level - margin - still.liquid_level, rise = turning.liquid_level - still.liquid_level;
 	const double deep = turning.vortex.height;
 	const double whole = contents::lying(*g, turn, mixture, sediment, 1.0, 1).liquid_level - still.liquid_level;
-	if (!still.liquid || !(free > 0.0) || !(deep > 0.0) || !(rise > 0.0) || !(whole > headroom - rises)) {
+	if (!still.liquid || !(free > 0.0) || !(deep > 0.0)) {
+		return;
+	}
+	if (!(headroom > 0.0)) {
+		// (at or over its margin already, a cup filled to its brim or past it as a pour spills: no vortex, and the floor's
+		// power; its rise is nought there, for what lies is cut at the lip)
+		x.brim_near = true;
+		x.brim_margin_cm = margin;
+		x.brim_deep = 1.0;
+		x.brim_power = chem::portable::pow(std::min(1.0, margin / deep), 1.5);
+		return;
+	}
+	if (!(rise > 0.0) || !(whole > headroom - rises)) {
 		return;
 	}
 	// how deep it hangs a centimetre it lifts its rim: its free vortex's, or where that would stand over the lip (what lies
