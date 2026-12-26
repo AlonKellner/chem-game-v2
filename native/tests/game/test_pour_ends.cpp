@@ -11,6 +11,8 @@
 #include "lab/smooth_screen.hpp"
 #include "lab/ui.hpp"
 #include "lab/verify.hpp"
+#include "lab/optics_scene.hpp"
+#include <algorithm>
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -76,6 +78,7 @@ lab::SmoothReport poured(const std::string &speed, bool stood, double &got_g) {
 		return ui;
 	});
 	lab::SmoothWalk walk(screen, lab::SmoothMeasure{});
+	walk.keep_scenes(true);
 	double before_g = 0.0; // (the crucible's slurry has its own water)
 	for (const lab::ItemView &v : pupil->ui->lab().view().items) {
 		if (v.id == "crucible" || v.id == "flask") {
@@ -94,6 +97,30 @@ lab::SmoothReport poured(const std::string &speed, bool stood, double &got_g) {
 	}
 	const lab::SmoothReport &r = walk.report();
 	for (const lab::SmoothFound &f : r.found) {
+		if (f.before && f.after) { // (probe) the place as it was and as it is, coarse, side by side
+			const int w = 480, h = 400, k = 8;
+			const int x0 = std::clamp(f.move.x + 16 - w / 2, 0, 1920 - w), y0 = std::clamp(f.move.y + 16 - h / 2, 0, 1080 - h);
+			const std::vector<uint8_t> a = lab::optics_picture(*f.before, x0, y0, w, h), b = lab::optics_picture(*f.after, x0, y0, w, h);
+			const char *ramp = " .:-=+*#%@";
+			std::fprintf(stderr, "PICTURE at %d,%d from %d,%d\n", f.move.x, f.move.y, x0, y0);
+			for (int row = 0; row < h; row += k) {
+				std::string line;
+				for (const std::vector<uint8_t> *pic : { &a, &b }) {
+					for (int col = 0; col < w; col += k) {
+						double sum = 0.0;
+						for (int dy = 0; dy < k; ++dy) {
+							for (int dx = 0; dx < k; ++dx) {
+								const size_t at = (static_cast<size_t>(row + dy) * static_cast<size_t>(w) + static_cast<size_t>(col + dx)) * 4;
+								sum += 0.3 * (*pic)[at] + 0.59 * (*pic)[at + 1] + 0.11 * (*pic)[at + 2];
+							}
+						}
+						line += ramp[std::clamp(static_cast<int>(9.99 - sum / (k * k) / 255.0 * 9.99), 0, 9)];
+					}
+					line += " | ";
+				}
+				std::fprintf(stderr, "PICTURE %s\n", line.c_str());
+			}
+		}
 		MESSAGE(speed << ": changed at once at " << f.screen_s << " s (lab " << f.lab_s << "): the tile at " << f.move.x << "," << f.move.y << ", " << f.move.tiles << " tiles, body " << f.move.body);
 	}
 	MESSAGE(speed << std::string(stood ? ", stood" : "") << ": " << got_g << " g more in the crucible and its flask; " << r.frames << " frames walked, " << r.found.size() << " found");
