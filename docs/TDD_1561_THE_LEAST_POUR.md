@@ -43,3 +43,14 @@ only ones are 45's four "from dropper" and 48's fourteen from `cup_1`, **all in 
 (PZ1); no digest record, tutorial, session or test pours under a drop. So no record is expected to move; the branch's
 gate's golden comparison is the check. 48's amounts are 14 drops of 0.077 mL now (1.1 mL against 0.7 mL of soda drawn),
 which PZ1 still solves: whether its narrow window holds a person is Puzzle's, the follow-up stage.
+
+## Open rows (Puzzle's, for the ask)
+
+- **48's premise**: its 14 steps now give 1.1 mL for the 0.7 mL asked (14 drops of 0.077 mL) and still solve (PZ1), so "a
+  little at a time" is only as good as its 7 to 13 umol window: a follow-up stage thins the soda so one drop is about a
+  fifth of the window (the numbers go to Puzzle for the walkthrough lines).
+- **45's "dropper"** is a beaker item, so its 0.05 mL pours are lip drops (0.077 mL); a real pipette item (glassware.json
+  has a pipette kind, its tip's drop smaller) is the better lesson: a follow-up, data.
+- **47's hint**: "the least a pour gives is one drop" (Puzzle's, 47 is not built yet).
+- **The hand's step**: a pour bar stepping by a vessel's `graduation_ml` (a cup with none: the drop alone) is the screen's, a
+  second stage with Screen.
