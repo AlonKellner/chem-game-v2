@@ -97,6 +97,14 @@
 					},
 					"compare": "below",
 					"value": 12
+				},
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 25
 				}
 			]
 		}
