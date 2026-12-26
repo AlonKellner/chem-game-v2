@@ -233,3 +233,18 @@ TEST_CASE("puzzles: 41's wrong ways: the dish leaves a crust from both salts; th
 	REQUIRE(w != g.end());
 	CHECK_FALSE(w->met); // (no chloride, no sodium: only its nitrate and potassium keep it out)
 }
+
+TEST_CASE("probe: a hot pan stood in the ice (Stage 1528, not kept)") {
+	auto l = bench_of(BENCH);
+	must(*l, pour_ml("cup_c", "pan_1", 5));
+	heat(*l, "pan_1", 0.1);
+	must(*l, wait_s(60));
+	off(*l);
+	must(*l, wait_s(20));
+	MESSAGE("before: water " << grams_in(*l, "pan_1", "water") << " g at " << item(*l, "pan_1").celsius << " C");
+	must(*l, stand_in("pan_1", "bath"));
+	for (int k = 0; k < 6; ++k) {
+		must(*l, wait_s(5));
+		MESSAGE("  +" << 5 * (k + 1) << " s: water " << grams_in(*l, "pan_1", "water") << " g, Na " << grams_in(*l, "pan_1", "sodium_ion") << " at " << item(*l, "pan_1").celsius << " C; bath water " << grams_in(*l, "bath", "water") << " g, Na " << grams_in(*l, "bath", "sodium_ion"));
+	}
+}
