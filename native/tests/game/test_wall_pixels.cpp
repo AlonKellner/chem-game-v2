@@ -137,7 +137,7 @@ TEST_CASE("wall pixels: signal parts side by side are each seen whole, a sensing
 		const size_t form = static_cast<size_t>(lab::optics_layout::HEADER_VECS + b * lab::optics_layout::BODY_VECS + lab::optics_layout::FORM) * 4;
 		bars += scene.table[form] == 4.0f && !(scene.table[form + 3] < -0.5f) ? 1 : 0; // (Stage 345: a print is a bar of many strokes, not one)
 	}
-	CHECK(bars == 2 + 13); // the sensing line; the condenser's outlet, in the cabinet; the spectral viewer's probe in its holder, in the cabinet: its ring, its handle, its cable (Stage 42)
+	CHECK(bars == 2 + 12); // the sensing line; (Stage 779: the condenser's outlet, in the cabinet, a tile the screen paints now, no bar); the spectral viewer's probe in its holder, in the cabinet: its ring, its handle, its cable (Stage 42)
 }
 
 TEST_CASE("wall pixels: through a held vessel every part behind it is seen: two rows of three, each its face, not the wall (Stage 26)") {
