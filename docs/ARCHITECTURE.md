@@ -1235,6 +1235,11 @@ header. The clauses stage by stage follow, a section a layer.
   `lab/calculators_data.hpp`: CODATA 2018's R, F, N_A and Stage 58's sums as given calculators); `valid_name`,
   `complete` (`Completion`); `problems`, `evaluate` (`Shown`), `evaluate_formula` (`Named`, `Formula`); `check_CA1`.
   Reads M(formula) through `calculator.hpp`'s `molar_mass` on the table it is given. Test: `test_calculators.cpp`.
+- (Stage 1485, `docs/TDD_1485_CALCULATOR_SOURCES.md`, GAME_SPEC §13.34, §18 CA2) `calculators.hpp`, `src/calculator_sources.cpp`
+  (namespace `lab::calcs`, pure): `Written`, `written` (a number in words, its last digit, its unit); `Pick`, `Filled`,
+  `read_filled`, `write_filled`, `typed`, `taken`; `Seen` (what the screen has shown: notebook entries, given labels,
+  met pages, texts, the bench's `Limits`), `secret_word`, `offers`; `Uncertain`, `evaluate_uncertain`, `with_error`;
+  `check_CA2`. Reads `lab/limits.hpp`'s `Limits::hides` and `page::SubstancePage`. Test: `test_calculator_sources.cpp`.
 - (Stage 1411, `docs/TDD_1411_PERIODIC_TABLE.md`, GAME_SPEC §13.33) `periodic_table.hpp`, `src/periodic_table.cpp` (namespace
   `lab::ptable`): `place_of`, `BLOCKS`, `Slot`, `openable` (its number sourced, `page::sourced`), `slots`, `label_of`,
   `said`, `check_PT1`. `compendium.hpp`: `Memory::seen(symbol)` (one element's "new"; `seen()` gone). `ui.hpp`:
