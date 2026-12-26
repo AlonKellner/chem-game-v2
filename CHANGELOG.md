@@ -1,20 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1491; the roll-off's flame marks judged as shown)
-
-- `docs/TDD_1491_ROLLOFF_MARKS.md`; GAME_SPEC §12.5 "A light past the display's white", §20 `flame_salt_brightness`.
-  QA's known-wrong flame marks that waited on the highlight roll-off (Stage 1275), each judged on the picture its words
-  mean, as the user chose before any number was read (q1552); no limit changed.
-  - **Held again**: Stage 90's sodium pixel, its red the display's brightest, at exposure 1 (1.000) and at 0.25 (0.996),
-    each within 1 % (the question had said the shoulder could not give 0.25: Stage 1275's 0.975, now stale); most of
-    a sodium flame within the display, now counted on the picture as shown (Stage 1275's rules, the gamut, 8 bits): all
-    2632 of its pixels under the display's white (none in its truth); potassium's lilac shows beside the burner's blue
-    (0.0147 off the plain flame, the test's 0.005 floor; q1217's "K visible lilac"), its 1195 words ("too faint")
-    dropped.
-  - **Kept known wrong**: a sodium drop's glow, 39.9 room whites against Stage 1222's under 10 (a real 0.1 M sodium
-    flame is that bright); potassium's colour and its name.
-  - No game behaviour changes: no record moves.
-
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land
@@ -258,6 +243,21 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1536.4 (2026-12-26, Stage 1491; the roll-off's flame marks judged as shown)
+
+- `docs/TDD_1491_ROLLOFF_MARKS.md`; GAME_SPEC §12.5 "A light past the display's white", §20 `flame_salt_brightness`.
+  QA's known-wrong flame marks that waited on the highlight roll-off (Stage 1275), each judged on the picture its words
+  mean, as the user chose before any number was read (q1552); no limit changed.
+  - **Held again**: Stage 90's sodium pixel, its red the display's brightest, at exposure 1 (1.000) and at 0.25 (0.996),
+    each within 1 % (the question had said the shoulder could not give 0.25: Stage 1275's 0.975, now stale); most of
+    a sodium flame within the display, now counted on the picture as shown (Stage 1275's rules, the gamut, 8 bits): all
+    2632 of its pixels under the display's white (none in its truth); potassium's lilac shows beside the burner's blue
+    (0.0147 off the plain flame, the test's 0.005 floor; q1217's "K visible lilac"), its 1195 words ("too faint")
+    dropped.
+  - **Kept known wrong**: a sodium drop's glow, 39.9 room whites against Stage 1222's under 10 (a real 0.1 M sodium
+    flame is that bright); potassium's colour and its name.
+  - No game behaviour changes: no record moves.
 
 ## 0.1536.3 (2026-12-25, Stage 1439; every puzzle can be solved, PZ1)
 
