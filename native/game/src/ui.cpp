@@ -2476,10 +2476,10 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 		if (impl_->under_panel(x, y, false)) {
 			return false; // (Stage 679) under an open panel, or a booknote: not on the screen (Stage 1028: not the right button's details)
 		}
-		// (Stage 1191) under the right button's held details, or (Stage 1254, Screen's review) a name's open card: a part of
-		// it they leave seen, as a hand goes for (the nearest of a few across it), and none, not on the screen (a press there
-		// would be theirs)
-		const auto covered = [&](float px, float py) { return impl_->right_holds(px, py) || impl_->card_covers(px, py); };
+		// (Stage 1191) under the right button's held details, or (Stage 1254, Screen's review) a name's open card, or (Stage
+		// 1525) a reaction sign's badge over a vessel beside its own: a part of it they leave seen, as a hand goes for (the
+		// nearest of a few across it), and none, not on the screen (a press there would be theirs)
+		const auto covered = [&](float px, float py) { return impl_->right_holds(px, py) || impl_->card_covers(px, py) || impl_->badge_covers(px, py); };
 		if (covered(x, y) && !impl_->part_seen(what, area, x, y, covered)) {
 			return false;
 		}
@@ -2597,6 +2597,16 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 				return centre(s.box);
 			}
 		}
+	}
+	if (what.starts_with("card:structure:")) { // (Stage 1423, §13.26) an open card's structure picture
+		const Impl::NameCard *c = m.card_of_structure(what.substr(15));
+		if (c == nullptr) {
+			return false;
+		}
+		cards::Content content;
+		cards::content_of(c->name, table_of(m.view.table), content);
+		const Impl::CardLaid laid = m.card_laid(content, c->at.x, c->at.y, c->at.w);
+		return laid.structure != nullptr && centre(laid.picture);
 	}
 	if (what.starts_with("sign:")) { // (Stage 1367, §13.24) a vessel's reaction sign: its badge, the screen's own
 		const SignBadge *b = m.sign_badge(what);
