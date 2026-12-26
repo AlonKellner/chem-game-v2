@@ -36,6 +36,12 @@ header. The clauses stage by stage follow, a section a layer.
 - `native/hosts/godot/` — the Godot host: `ChemLab`, one `Node2D` that forwards input, calls a frame and paints (the
   optical pass in compute shaders). No game logic. Its headers (Stage 1443: named in the map): `chem_lab.hpp` (`ChemLab`), `draw_list.hpp` (a draw list painted on a canvas item), `optics_compute.hpp` (the optical pass on the GPU), `chem_optics_demo.hpp` (`ChemOpticsDemo`, the optics demo's node).
 - `engines/godot/` — the Godot project (`make native` builds the extension and copies `data/` and the shader in).
+- (Stage 1497: folders the map did not name) `native/tests/` — `chem_tests` (`*.cpp`), `lab_tests` (`game/`), the C
+  API's (`capi/`), `chem_tool`'s (`headless/`), their helpers (`support/`) and inputs (`data/`); `native/cmake/` and
+  `native/tools/` — the build's own scripts (the flags, the generated tables' cache, the `*_no_engine`, `*_no_libm` and
+  `godot_adapter_includes` checks); `native/godot-api/` — Godot's extension API as the host builds against it;
+  `native/extern/` — vendored doctest and nlohmann/json, and the godot-cpp submodule; `tools/` — the scripts behind make
+  and CI (`docs/WORKFLOW.md`, "Commands").
 - `data/` — source-of-truth data: the tables embedded at build, benches, sessions, tutorials, experiments, puzzles (`puzzles.json`, `puzzles/`: Stage 1174); the screen's font (`fonts/`, Open Sans under the OFL; `font_metrics.json` its advances: Stage 1240);
   `bench/sessions/` the sessions' records (digests, and what instruments read); `bench/verify/` each experiment's
   golden record (Stage 204). `simplifications.json` is GAME_SPEC §20 (§20 written from it: `tools/simplifications.py --write`). Every number has an entry in `data/sources.json`;
@@ -1972,6 +1978,8 @@ header. The clauses stage by stage follow, a section a layer.
   command near what Windows's cmd.exe takes (ctest `custom_command_length`)
 - (Stage 1457, `docs/TDD_1457_CARRIED_IS_LANDED.md`) `tools/alarms.py` `tips_on_main`: a branch on main under another stage's name
 - (Stage 1442, `docs/TDD_1442_MAINS_OLDER_RECORD.md`) `tools/merge_records.py` `newer`: main's record of now over an older one of main's
+- (Stage 1497, `docs/TDD_1497_A_LIST_THAT_IS_GONE.md`) `tools/check_doc_tests.py` `gone`: a doc or folder of its lists not
+  there is named with its list, where it gave a traceback
 - (Stage 1481, `docs/TDD_1481_EACH_PART_OF_A_FILTER.md`) `tools/remote.py` `filter_unknown`, `regex_parts`,
   `filter_parts_unmatched`: each part of a remote check's filter that names nothing is said; `NOT_ASKED` (4) a gate never asked;
   `tools/check_make_words.py` (ctest `make_passes_words`): a person's words through make as written

@@ -244,6 +244,17 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1545.2 (2026-12-25, Stage 1497; a list's doc that is gone, by name; the docs after the code)
+
+- **doc_test_names names a doc or folder it lists that is gone** (QA, after Stage 1443; Watch's note;
+  `docs/TDD_1497_A_LIST_THAT_IS_GONE.md`): one line each, with the list that names it and what to do, where a renamed
+  doc gave a traceback.
+- **The docs said after the code** (ledger Q-17, Q-18): WORKFLOW.md's `chem_tests` an entry a test case (since Stage 68;
+  the per-file CMake function no line called taken out); the ARCHITECTURE map names `native/tests/`, `native/cmake/`,
+  `native/tools/`, `native/godot-api/`, `native/extern/` and `tools/`; seven REQUIREMENTS statuses after their landed
+  stages, R-GPU-3 Met for the spectral probe alone (the thermal camera at OFF untested).
+  - **No game change, no record moves**: tooling and docs.
+
 ## 0.1545.1 (2026-12-26, Stage 1486; the reference tables as pages of the notebook's reference tab: RT-B)
 
 - `docs/TDD_1486_REFERENCE_PAGES.md`, GAME_SPEC §13.35. Stage 1433's four tables (densities, solubility, the dyes'
