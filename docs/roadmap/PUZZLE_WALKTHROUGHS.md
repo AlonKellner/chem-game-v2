@@ -463,7 +463,10 @@ two of water; the density jar's scale; the reference table (water 1.00, salt wat
 **Solved:** each cup on the scale: 50 g, 53.5 g, 50 g, 53.5 g. The heavier are salt water.
 *Salt water is heavier for its size than water.*
 
-The first of the "salt water or water" roads (27). **Run:** only written.
+The first of the "salt water or water" roads (27). **Run:** built (Flow's Stage 1470, `data/puzzles/heavier_water.json`, numbered
+"19a"): four 250 mL cups of 50 mL each, two of 10 % salt water and two of water; on the top-loading scale they read 133.44 g and
+129.82 g (each cup's glass 80 g), 3.6 g apart; the heavier two into the salt water jug, and both goals are met. The bench keeps
+each cup's contents and weight from its details: only the scale tells.
 
 ### 20. The balloon on the empty flask (R) (the user's 14 and 15)
 **Asked:** make a balloon grow, without boiling anything. *Bench: two flasks, each with a balloon on its neck. One flask is full to the neck
