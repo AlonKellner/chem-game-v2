@@ -962,6 +962,11 @@ TEST_CASE("equilibrium: the joint solve's matrix is the affinities' slope, as ce
 	REQUIRE(readable(*probe) > 0);
 	const size_t n = probe->reaction.size();
 	REQUIRE(n >= 3);
+	for (size_t i = 0; i < n; ++i) {
+		for (size_t j = 0; j < n; ++j) {
+			MESSAGE("TAB ", i, " ", j, " [", probe->reaction[i], "] [", probe->reaction[j], "] slope ", probe->slope[i * n + j], " difference ", probe->central[i * n + j]);
+		}
+	}
 	double largest = 0.0;
 	for (const double v : probe->slope) {
 		largest = std::max(largest, std::fabs(v));
