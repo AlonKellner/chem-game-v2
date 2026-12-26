@@ -10,7 +10,7 @@
   compound's page says its state at 25 C. A change of rows eases (rows move, fade in, fade out). Tests:
   `test_compendium_compounds.cpp`; `test_compendium.cpp`, `test_periodic_table.cpp`, `test_compendium_pages.cpp` adapted
   (the title "Compounds you have met (N)", rows over substances, the heading "COMPOUNDS YOU HAVE MET WITH COPPER"). The tab opening is tested frame by frame (SM1). Two test bugs
-  the strip-fit test ties its rebuilt notebook box to the real one by Ui::name_at (2 px in and 2 px out of each edge); the sanitizers found are mended (never a limit): `test_compendium.cpp` built a set from the iterators of two different
+  the strip-fit test holds each word to Ui::name_at (its own edges) and the notebook group (the notebook box itself is not reachable by name_at: the bench squares under its empty parts are named, measured); the sanitizers found are mended (never a limit): `test_compendium.cpp` built a set from the iterators of two different
   temporaries (heap overflow), and `test_reference_pages.cpp` (cases 4 and 10) kept a pointer
   into a tree it had let go (main's Stage 1579 mended the same two; its version is taken). No record moves.
 
