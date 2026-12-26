@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1485; the calculators' sources: typed, readings, shown words, the ±; CA2)
+
+- `docs/TDD_1485_CALCULATOR_SOURCES.md`, GAME_SPEC §13.34, §18 CA2; stage B of the player-built calculators
+  (`docs/roadmap/CALCULATORS.md`, q1479 points 4 and 5). An input takes a number typed (± half its last digit), a
+  notebook reading as recorded (± its instrument's stated error and half its resolution, kept until picked again), a
+  number in a given label's words, a met substance's sourced page fact or a text shown; `offers` lists them, never a
+  quantity the bench's limits hide (until solved), and a result carries its ± by first-order propagation, inputs
+  picking one source moved together, in sensible figures. A picks form (`read_filled`, `write_filled`) read strictly.
+  CA2 holds each pick to what was shown and fires on a corrupted one. Screen's answer: a secret vessel's "N g in it" is
+  taken into the notebook (`contents_g`, to 0.01 g, no more than its line); CA2 refuses one finer than its line. Engine-free
+  (`lab/calculators.hpp`, `src/calculator_sources.cpp`); the screen's pickers and the notebook's "+" for the line are
+  stage C's. No record moves (nothing a bench, play or session runs reads it).
+
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land

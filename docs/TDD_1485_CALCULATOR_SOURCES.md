@@ -6,10 +6,10 @@ GAME_SPEC §13.34 ("Sources", "Uncertainty"), §18 CA2. Stage B of the calculato
 Screen) fills what the screen has shown (`Seen`) from the lab's view and keeps the picks with its work. The invariant is
 named CA2 (CL1, CL2, CL3 are Stage 1444's; CA1 is stage A's).
 
-State on 2026-12-25, night (prepared for the build): phases 1 to 5 written (`lab/calculators.hpp`'s sources,
-`native/game/src/calculator_sources.cpp`) with their tests; both compile with the build's warnings; the tests' first run
-waits on this machine's slots. Phase 6 is not begun; GAME_SPEC §13.34/§18, the CHANGELOG and `docs/ARCHITECTURE.md`'s
-lines are the build's.
+State on 2026-12-26: built. Phases 1 to 5 run green (`calculator sources*`, 10 test cases); phase 6 is built as far as the lab
+is engine-free: CA2 refuses a `contents_g` entry finer than its line (0.01 g), and the Limits guard is tested on a
+bench that hides volume and mass (`heavier_for_size`; puzzle 53's own bench is stage E's, not yet data). Left to
+stage C (Screen): the notebook's "+" on a details line recording `contents_g` (ui), `Seen` filled from a `LabView`.
 
 | Phase | What | Test |
 |---|---|---|
@@ -160,6 +160,8 @@ let-go entry, a secret vessel's weight, and a solved bench's contents.
 - `calculator sources: a value and its ± in sensible figures (Stage 1485)`
 - `calculator sources: a calculator's picks are kept in one JSON form, strictly (Stage 1485)`
 - `calculator sources: CA2 holds every input to what the screen has shown, and fires on one corrupted (Stage 1485)`
+
+- `calculator sources: no pick offers what the bench's limits hide, and a details line's weight is no more than its line (Stage 1485)`
 
 ## Records
 
