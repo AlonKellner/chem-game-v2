@@ -262,6 +262,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1604.6 (2026-12-26, Stage 1593; a salt in damp air, in the new solver)
+
+- The equilibrium solver that is to replace the settling lets a solution form at its own best composition, so a dry salt takes up the
+  air's water from its own humidity on (`docs/TDD_1593_A_SALT_IN_DAMP_AIR.md`). No step asks it yet: nothing in the game changes.
+
 ## 0.1604.5 (2026-12-26, Stage 1603; the GPU's carry record for across, as Stage 779 left it)
 
 - `docs/TDD_1603_ACROSS_GPU_RECORD.md`. GAME_SPEC 0.1599.2 (no design change). `bench/carry/carried_gpu.json`'s `across` row made
