@@ -163,8 +163,11 @@
           "type": "string"
         },
         "number": {
-          "description": "(Stage 1365) a puzzle's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md, shown before its title",
-          "type": "integer"
+          "description": "(Stage 1365) a puzzle's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md, shown before its title; (Stage 1470) or its digits and one lower-case letter, \"19a\", until the one renumbering",
+          "type": [
+            "integer",
+            "string"
+          ]
         }
       },
       "required": [

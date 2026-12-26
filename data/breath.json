@@ -6,7 +6,8 @@
 		"ammonia": { "rel_ppm": 25, "stel_ppm": 35, "idlh_ppm": 300 },
 		"chlorine": { "rel_ppm": 0.5, "stel_ppm": 0.5, "idlh_ppm": 10 },
 		"sulfur_dioxide": { "rel_ppm": 2, "stel_ppm": 5, "idlh_ppm": 100 },
-		"bromine_vapour": { "rel_ppm": 0.1, "stel_ppm": 0.3, "idlh_ppm": 3 }
+		"bromine_vapour": { "rel_ppm": 0.1, "stel_ppm": 0.3, "idlh_ppm": 3 },
+		"hydrogen_chloride": { "rel_ppm": 5, "stel_ppm": 5, "idlh_ppm": 50 }
 	},
 	"dose_note": "The lungs' bar, one for the person, full at 1 and empty at 0 (Stage 1220). Over a gas's short-term limit it falls by how far over it is, as a share of the way from that limit to what is immediately dangerous, divided by empty_s; so breathing air at the IDLH empties it in empty_s seconds, and twice as deep twice as fast. Under the long-term limit it fills again, in recover_s seconds from empty. Between the two limits it stands. Gases add: each one's fall and rise are summed, as a mixture's exposures are.",
 	"dose": {
