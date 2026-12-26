@@ -264,6 +264,22 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1609.2 (2026-12-26, Stage 1559; a marked place on the bench, and the hand)
+
+- **A mark on the bench, and a goal that a vessel stands on it** (GAME_SPEC 0.1609.1, §13.24 "A marked place on the
+  bench", "The hand"; `docs/TDD_1559_MARKS.md`; puzzle 2a): an item of kind `mark`, a square of yellow tape (measured:
+  the BabelColor average of the ColorChecker's yellow, `docs/DATA_SOURCES.md` "A mark's tape") with its letter a HUD
+  chip; the quantity `on_mark`. The lab keeps the hand while it runs: `lift` and `set_down`, sent by the screen with each
+  pointer as a carry begins and ends, `Item::in_hand` (saved, so a bench saved mid-carry goes on as it would have, and
+  not digested, so a hand that only held moves no digest; every item of a carried selection, by click or drag; no
+  step of the report; a mark never taken by a press or a rectangle), read as `in_hand`; what is in the hand stands nowhere, and a
+  goal held for a time is timed from the putting down. Tests: `test_marks.cpp`
+  (the lab's, the measured tape, and a cup carried over the mark at a person's pace, set down on it, its goal met).
+
+- Stage 1550 (landed before) had a carried vessel read the square it LEFT, the lab not being told of a carry. With the
+  hand told, a vessel carried reads nothing at all (`square_x`, `square_y`, `on_mark`), so a cup lifted off a mark no
+  longer reads that mark while it is held; 1550's spec lines, its comments and this agree.
+
 ## 0.1609.0 (2026-12-26, Stage 1609; puzzle 27a, full or not)
 
 - Puzzle 27a: four cups of different heights, two of full salt water and two of thin; a pinch of salt into a few drops of each
