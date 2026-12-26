@@ -1498,7 +1498,7 @@ TEST_CASE("smooth: a heap tipped out whole leaves its jar and lands in the flask
 		ui->frame(frame);
 	}
 	const double stood[2] = { heap("jar"), heap("flask") };
-	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "jar", "to": "flask", "all": true})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "jar", "to": "flask", "all": true, "begin": true})", why), why);
 	double was[2] = { stood[0], stood[1] }, most[2] = { 0.0, 0.0 };
 	int moving[2] = { 0, 0 }, falling = 0, fell_last = -1;
 	for (int k = 0; k < 40; ++k) {

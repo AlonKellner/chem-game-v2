@@ -717,6 +717,7 @@ const Object &command() {
 			K("g", NUMBER).u("g").d("how much"),
 			K("all", BOOL).d("all of it"),
 			K("about", BOOL).d("by hand: about that much, missed by the seed"),
+			K("begin", BOOL).d("(Stage 1522) begun, and left to the lab's steps, as the screen tips (none: waited out)"),
 		} };
 	static const Object fill_to{ .name = "fill",
 		.keys = {
