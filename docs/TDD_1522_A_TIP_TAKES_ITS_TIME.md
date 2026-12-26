@@ -111,6 +111,11 @@ demo's session.
 - **Any other experiment that moves is a fault**: with no tip under way the state is silent.
 - SM1 finds nothing at any tip of the walks.
 
+**What the hand's walk found**, and only it (fizz's first step, three places at once): each step's share of the powder was
+laid one step after it came (the share moves before the settling now); a tip was drawn as its last step had it, so a frame
+shorter than a step stood still and then caught up (it is drawn at the frame's own time now, as what flows is: both heaps
+and the grains); and the grains passed behind the flask as the hand set its jar back (they stay nearest the eye). Now none.
+
 **Seen so far** (the branch's gate on 31effc3b7, before any record is made again):
 
 - `solution_heat`'s record has 13 entries, not 14: no command is lost (35 gestures, strict and at a person's pace, both

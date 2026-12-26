@@ -800,6 +800,7 @@ static void take_liquid(ItemView &a, const ItemView &from, double k) {
 }
 
 auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
+	static const std::vector<ItemView> no_items; // (stays empty)
 	double more = flows_ml(v);
 	const double out = v.kind == "vessel" ? risen_out_ml(v) : 0.0;
 	// (a change too small to be seen, a bath's evaporation: as its step has it, so that its body keeps its step's key and
@@ -816,7 +817,20 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	// (Stage 716, GAME_SPEC §13.4) its drops' plumes, at the frame's lab second
 	const bool plumes = f != flowing.end() && f->second.streaks() && f->second.mixes.size() == PLUME_SHARES.size() && !(v.split > 0.0);
 	const bool clouded = f != flowing.end() && f->second.cloud_theta > 0.0; // (Stage 1162)
-	if (more == 0.0 && out == 0.0 && !comes && !grows && !plumes && !clouded) {
+	// (Stage 1522) what a tip has given at the frame's time, less what it had by the lab's step: each solid's share of it
+	std::vector<std::pair<std::string, double>> tip_moves; // (cm^3 it has more, or less, than the lab says)
+	for (const ItemView &giver : view.tipping && ahead_s() != 0.0 && v.kind == "vessel" ? view.items : no_items) {
+		const bool gives = giver.id == v.id, takes = giver.tips_into >= 0 && static_cast<size_t>(giver.tips_into) < view.items.size() && view.items[static_cast<size_t>(giver.tips_into)].id == v.id;
+		const double lasts_s = giver.tip_gone_s + giver.tip_left_s;
+		if (giver.tips_into < 0 || !(lasts_s > 0.0) || !(gives || takes)) {
+			continue;
+		}
+		const double by = tip_share(std::clamp((giver.tip_gone_s + ahead_s()) / lasts_s, 0.0, 1.0)) - tip_share(giver.tip_gone_s / lasts_s);
+		for (const auto &[species, cm3] : giver.tips_of) {
+			tip_moves.emplace_back(species, takes ? by * cm3 : -by * cm3);
+		}
+	}
+	if (more == 0.0 && out == 0.0 && !comes && !grows && !plumes && !clouded && tip_moves.empty()) {
 		return v;
 	}
 	ItemView &at = drawn_items.emplace_back(v);
@@ -958,6 +972,18 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		if (!any) {
 			grid.columns.clear();
 		}
+	}
+	if (!tip_moves.empty()) {
+		scale_each(at, [&](const std::string &species) {
+			double has = 0.0, more_of = 0.0;
+			for (const SubstanceView &c : v.contents) {
+				has += c.phase == 's' && !c.wall && c.species == species ? c.ml : 0.0;
+			}
+			for (const auto &[of, cm3] : tip_moves) {
+				more_of += of == species ? cm3 : 0.0;
+			}
+			return has > 0.0 ? std::max(1.0 + more_of / has, 0.0) : 1.0;
+		});
 	}
 	// (Stage 764) its solids coming or going (a heap tipped in rises from its floor, one taken out sinks to it), and what
 	// all went at once drawn going from what it last held: each its share of the way (smoothstep), as a layer's is
@@ -3238,11 +3264,13 @@ auto Ui::Impl::compose() -> void {
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		lets_fall.push_back({ i, &v });
-		if (v.tips_into < 0 || !(v.tips_ml_s > 0.0) || !(v.tip_gone_s > 0.0)) {
+		// (at the frame's own time, before or after the step the lab has run to: as what flows is drawn)
+		const double lasts_s = v.tip_gone_s + v.tip_left_s, gone_s = std::min(v.tip_gone_s + ahead, lasts_s), u = lasts_s > 0.0 ? gone_s / lasts_s : 0.0;
+		if (v.tips_into < 0 || !(v.tips_ml > 0.0) || !(u > 0.0 && u < 1.0)) {
 			continue;
 		}
 		ItemView &tipped = tipping.emplace_back(v);
-		std::erase_if(tipped.contents, [&](const SubstanceView &c) { return c.wall || c.phase != 's' || (!v.tips_only.empty() && c.species != v.tips_only); });
+		std::erase_if(tipped.contents, [&](const SubstanceView &c) { return c.wall || c.phase != 's' || std::none_of(v.tips_of.begin(), v.tips_of.end(), [&](const auto &of) { return of.first == c.species; }); });
 		tipped.solid_ml = 0.0;
 		for (const SubstanceView &c : tipped.contents) {
 			tipped.solid_ml += c.ml;
@@ -3254,8 +3282,8 @@ auto Ui::Impl::compose() -> void {
 		ItemView::Aloft a;
 		a.solid = a.open = true;
 		a.falls_s = std::sqrt(2.0 * fall_cm / contents::GRAVITY);
-		a.began_s = v.tip_gone_s;
-		a.ml = v.tips_ml_s * v.tip_gone_s;
+		a.began_s = gone_s;
+		a.ml = v.tips_ml * 30.0 * u * u * (1.0 - u) * (1.0 - u) / lasts_s * gone_s; // (tip_share's slope: the rate it gives at)
 		a.turn = TIP_TURN;
 		a.head_cm = TIP_HEAD_CM;
 		tipped.aloft = { a };
@@ -3267,9 +3295,7 @@ auto Ui::Impl::compose() -> void {
 		const int i = one.first;
 		const ItemView &v = *one.second;
 		const bool grains = &v != &view.items[static_cast<size_t>(i)];
-		// (Stage 720) a tip's grains are timed by the view itself, not drawn on past it by what the frame owes the lab: a frame
-		// composed before its steps and one after draw them alike
-		const double its_ahead = grains ? 0.0 : ahead;
+		const double its_ahead = grains ? 0.0 : ahead; // (its age is the frame's already)
 		const bool tap = v.kind == "water_tap"; // (Stage 1164) its nozzle's: a tip with no glass of its own
 		const glass::Vessel *made = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
 		if ((made == nullptr && !tap) || hidden(i) || (v.aloft.empty() && !(v.hangs_ml > 0.0))) {
@@ -3284,7 +3310,8 @@ auto Ui::Impl::compose() -> void {
 		// Stage 1354: its stream on its glass's own layer, by the one rule: held still over the crucible its glass was the
 		// hand's and its stream the bench's, behind that glass, until the hand let go)
 		const Rect from_r = seen(i), to_r = into >= 0 ? seen(into) : from_r;
-		const int layer = nearer_eye(i, from_r) ? 1 : 0;
+		// (Stage 1522: a tip's grains nearer the eye than either, as a drop's, though the hand sets its jar back meanwhile)
+		const int layer = grains ? std::min(2, OPTICS_LAYERS - 1) : nearer_eye(i, from_r) ? 1 : 0;
 		const bool at_lip = v.pours_into >= 0 && !v.inverted, at_tip = tap || v.drains_to >= 0 || (v.pours_into >= 0 && v.inverted);
 		// where it leaves, on the screen: a lip's edge as the vessel is turned, and the axis its stream comes down on;
 		// a tip's foot on its vessel's axis. A vessel no longer over what its air lands in: where it was (over the

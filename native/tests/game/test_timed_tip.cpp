@@ -385,3 +385,23 @@ TEST_CASE("timed tip: with the clock at 60x the pill's figure goes to the 1x a t
 	CHECK(std::fabs(was - chosen) <= 0.5); // (back at the player's own)
 	CHECK(ui->speed() == chosen); // (which was never changed)
 }
+
+TEST_CASE("timed tip: the procedure says what a begun tip left, once it has ended (Stage 1522)") {
+	std::string why;
+	auto l = open({ { "quartz", { { "g", 10 } } } });
+	lab::Journal journal("test", *l);
+	journal.opened(*l, "open");
+	l->set_journal(&journal);
+	ok(*l, BEGIN);
+	for (int k = 0; k < 40; ++k) { // (past its end at the 24th)
+		REQUIRE_MESSAGE(l->run(lab::STEP_TICKS, why), why);
+	}
+	const std::vector<lab::ProcedureEntry> said = journal.procedure();
+	l->set_journal(nullptr);
+	REQUIRE(said.size() == 1);
+	REQUIRE(said[0].held.size() == 2);
+	for (const lab::ProcedureEntry::Held &h : said[0].held) { // limit: the balance's 0.01 g
+		CHECK(std::fabs(h.before_g - (h.item == "jar" ? 10.0 : 0.0)) <= 0.01);
+		CHECK(std::fabs(h.after_g - (h.item == "jar" ? 0.0 : 10.0)) <= 0.01);
+	}
+}

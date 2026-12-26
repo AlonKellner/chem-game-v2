@@ -1572,7 +1572,7 @@ TEST_CASE("smooth: a jar of powder tipped into a flask of acid by a hand at a pe
 				for (int i = 0; b >= 0 && i < 4; ++i) {
 					at += " " + std::to_string(scene->table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4 + static_cast<size_t>(i)]);
 				}
-				MESSAGE(name << ", body " << b << " of " << scene->table[0] << ":" << at);
+				MESSAGE(std::string(name) << ", body " << b << " of " << scene->table[0] << ":" << at);
 			}
 		}
 	}

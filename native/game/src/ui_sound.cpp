@@ -351,7 +351,7 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		const ItemView &v = view.items[i];
 		double g = 0.0, ml = 0.0, n = 0.0;
 		for (const SubstanceView &c : v.tips_into >= 0 && v.tips_ml > 0.0 ? v.contents : std::vector<SubstanceView>{}) {
-			if (c.phase == 's' && !c.wall && c.ml > 0.0 && (v.tips_only.empty() || c.species == v.tips_only)) {
+			if (c.phase == 's' && !c.wall && c.ml > 0.0 && std::any_of(v.tips_of.begin(), v.tips_of.end(), [&](const auto &of) { return of.first == c.species; })) {
 				g += c.g;
 				ml += c.ml;
 				n += static_cast<double>(c.particles);
