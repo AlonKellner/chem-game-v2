@@ -5797,7 +5797,10 @@ depths (the wall's distance, a layer's gap, the room's cube and its middle) scal
 is the same room larger (`O18`: for what lands on the view's own screen) and shows what is finer (a
 screen's subpixels). The wall's ruling is drawn as the pixel strips 1× paints, and a glassware
 vessel's axis stands on a whole pixel of the layout (Stage 547: at rest; in hand, and on its way from it, it is where
-it is; Stage 1139: on any way from one place to another, a rotor's in and out too, its axis goes from one end's whole
+it is, its axis on the screen's own whole pixel from the layout's origin, not the layout's (Stage 1578,
+`docs/TDD_1578_WHOLE_PIXEL_ON_ITS_WAY.md`, `O50`: the pass carries a moved vessel's picture by whole pixels, and the
+vessel goes with it, so no edge within it stands part of a pixel from where its picture was; what goes with it, a
+stopper, what stands in it, by the same shift; turned, it is carried by no move and is where it is); Stage 1139: on any way from one place to another, a rotor's in and out too, its axis goes from one end's whole
 pixel to the other's by the way's own ease), so 1× is unchanged and every view is its
 geometry scaled. **A view's change resamples the settled pixels** (the user's word: pixels start
 from the settled ones, a small change settles almost at once, nothing is traced while the view
@@ -8005,9 +8008,7 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   they shut, what they cover of the bench with them (the pass's panels, their ruled glass, what they hide); a press goes
   where the panel is drawn while it slides in, where it is once it settles (sliding shut it is shut). The details, the
   clock's menu (the screen's own, under its pill) and an opened circuit do not slide. A play or a test that jumps rests by `Ui::hand_rests` (the lab's time
-  standing; journaled, replayed); a person-paced hand rests through frames. (Stage 1578, `docs/TDD_1578_SLIDE_BEHIND_CARRIED.md`,
-  O50) A panel sliding shut waits while what the hand carries lies over where it is drawn, 64 px round it (glass bends what
-  lies beside it into its picture): the carried picture is of the panel as it lay, and it does not move beneath it.
+  standing; journaled, replayed); a person-paced hand rests through frames.
 - **The debug view** (the top bar's "debug") keeps the details open, the debug panel (§13.6) on the screen's left, the
   lab's middle clear between them; Supplies or Storage open over it hides it while they are open.
 - **A panel is the screen's, never the room's** (as the cabinet and the outbox were beyond the view, Stage 290): each

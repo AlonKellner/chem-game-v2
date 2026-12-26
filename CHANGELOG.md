@@ -1,10 +1,12 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1578; a panel shutting behind what is carried)
+## Unreleased (2026-12-26, Stage 1578; a vessel on its way on the screen's whole pixel)
 
-- `docs/TDD_1578_SLIDE_BEHIND_CARRIED.md`, GAME_SPEC §13.1 (O50): main's carry check failed at frame 308 of "across"
-  after Stage 1326, the Supplies panel sliding shut beneath the carried dichromate bottle, whose carried picture held the
-  panel's ruling as it lay. A panel shutting now waits while what the hand carries is over it, 64 px round.
+- `docs/TDD_1578_WHOLE_PIXEL_ON_ITS_WAY.md`, GAME_SPEC §12.3, §18 O50: main's carry check failed at frame 308 of
+  "across": 9 of 92 pixels a hole, one row of samples on the carried dichromate's liquid surface. The bottle glides 0.278
+  px a frame down while the pass carries its picture by whole pixels (Stage 578), so an edge within it stood up to half a
+  pixel off. A glass vessel on its way (unturned) now stands on the screen's whole pixel. Not the panel's slide (Stage
+  1326): held, the same 9 holes. `chem_tool study carry --at N` shoots frame N.
 
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
