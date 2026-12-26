@@ -330,7 +330,8 @@ TEST_CASE("reference pages: at a person's pace, the metals' order shows first in
 	for (size_t k = 1; k < alphas.size(); ++k) {
 		CHECK_MESSAGE(std::abs(alphas[k] - alphas[k - 1]) <= step, "the potential, frame " << k << ": " << alphas[k - 1] << " to " << alphas[k]);
 	}
-	const lab::a11y::Element *on = hand.element(hand.ui->elements(), "reference:metals:why");
+	const auto pressed = hand.ui->elements(); // (Stage 1579: kept while ON points into it)
+	const lab::a11y::Element *on = hand.element(pressed, "reference:metals:why");
 	REQUIRE(on != nullptr);
 	CHECK((on->state & lab::a11y::On) != 0);
 	// pressed again: shut
@@ -425,18 +426,21 @@ TEST_CASE("reference pages: a puzzle that gives a table says so where the puzzle
 		Hand hand;
 		hand.open_puzzle(puzzle_densities());
 		hand.pause(0.3);
+		CHECK(reach::rest_on_help(*hand.ui, "", hand.x, hand.y)); // (Stage 1382) the card, folded to its tab: the tab first
 		CHECK(hand.drawn("given: a table of densities"));
 	}
 	{
 		Hand hand;
 		hand.open_puzzle(nlohmann::json::array({ "reference:densities", "reference:metals" }));
 		hand.pause(0.3);
+		CHECK(reach::rest_on_help(*hand.ui, "", hand.x, hand.y)); // (Stage 1382) the card, folded to its tab: the tab first
 		CHECK(hand.drawn("given: a table of densities and the metals' willingness"));
 	}
 	{
 		Hand hand;
 		hand.open_puzzle(nlohmann::json::array());
 		hand.pause(0.3);
+		CHECK(reach::rest_on_help(*hand.ui, "", hand.x, hand.y)); // (Stage 1382) the card, folded to its tab: the tab first
 		CHECK_FALSE(hand.drawn("given: a table"));
 	}
 }
@@ -605,7 +609,8 @@ TEST_CASE("reference pages: at a person's pace, the notebook's reference to a dy
 		}
 		CHECK(moving >= 4); // (eased over frames, not cut)
 		CHECK(alphas.back() == 255);
-		const lab::a11y::Element *why = hand.element(hand.ui->elements(), "reference:metals:why");
+		const auto pressed = hand.ui->elements(); // (Stage 1579: kept while WHY points into it)
+		const lab::a11y::Element *why = hand.element(pressed, "reference:metals:why");
 		REQUIRE(why != nullptr);
 		CHECK((why->state & lab::a11y::On) != 0);
 	}

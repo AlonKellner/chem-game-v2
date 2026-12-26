@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:densities"],
 	"note": "Puzzle 18 (Stage 1324; Stage 1540: the third of three sets, 17a and 17b before it; PUZZLE_WALKTHROUGHS.md, iteration 3): heavier for its size. Five grey lumps, one piece each, of whole millilitres, each different (1 mL of aluminium 2.70 g; 2 mL of iron 15.75 g; 3 mL of lead 34.02 g; 4 mL of lead 45.36 g; 5 mL of iron 39.37 g, by the data's densities 2.70, 7.874 and 11.34 g/mL; Stage 1540: so they go into the jar, LW1, and the sum is whole numbers); a 100 mL measuring glass with 50 g of water; three trays: by weight the lumps sort wrong (the two lightest, the aluminium and the small iron, into aluminium's tray; the two middle, the 3 mL lead and the 5 mL iron, into iron's), by weight over the water each raises they sort right (Chem's Stage 1168: a lump raises the glass by its own room). (Stage 1460) The density jar: the glass stands on a balance, tared, which reads what goes in and, beside it, how far the water rose.",
 	"grid": [
 		56,

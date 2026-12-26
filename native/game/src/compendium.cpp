@@ -433,4 +433,290 @@ std::string said(const Row &row) {
 	return s;
 }
 
+// ---- the substance and its kind (Stage 1563)
+
+namespace {
+
+int elements_of(const chem::SpeciesTable &table, const chem::SpeciesDef &d, int *which = nullptr) {
+	int n = 0;
+	for (int e = 0; e < table.element_count(); ++e) {
+		if (d.atoms[static_cast<size_t>(e)] != 0) {
+			++n;
+			if (which != nullptr) {
+				*which = e;
+			}
+		}
+	}
+	return n;
+}
+
+int element_index(const chem::SpeciesTable &table, std::string_view symbol) {
+	for (int e = 0; e < table.element_count(); ++e) {
+		if (table.element(e).symbol == symbol) {
+			return e;
+		}
+	}
+	return -1;
+}
+
+Kind kind_by(const chem::SpeciesTable &table, const chem::SpeciesDef &d) {
+	if (d.charge != 0) {
+		return Kind::Ion;
+	}
+	const int n = elements_of(table, d);
+	return n == 1 ? Kind::Element : n >= 2 ? Kind::Compound : Kind::None;
+}
+
+std::string slug(std::string_view words) {
+	std::string out;
+	for (const char c : words) {
+		const bool word = std::isalnum(static_cast<unsigned char>(c)) != 0;
+		if (word) {
+			out += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+		} else if (!out.empty() && out.back() != '_') {
+			out += '_';
+		}
+	}
+	while (!out.empty() && out.back() == '_') {
+		out.pop_back();
+	}
+	return out;
+}
+
+char phase_char(chem::Phase p) {
+	return p == chem::Phase::Solid ? 's' : p == chem::Phase::Liquid ? 'l' : p == chem::Phase::Gas ? 'g' : 'a';
+}
+
+struct Made {
+	std::vector<Substance> pages;
+	std::map<std::string, size_t> of; // a species' page
+};
+
+// the pages: the species folded by name and formula, each page's kind and state at 25 C
+Made make_pages(const chem::SpeciesTable &table) {
+	// folded by (scientific name, formula): data/names.json's rows say what is one substance, the table's formula says
+	// which of a name's species are of one formula unit
+	std::map<std::pair<std::string, std::string>, Substance> folded;
+	for (const chem::SpeciesDef &d : table.all_species()) {
+		if (d.wall) {
+			continue;
+		}
+		const SubstanceName *name = name_of(d.id);
+		const std::string scientific = name != nullptr ? name->scientific : a11y::words_of(d.id);
+		Substance &s = folded[{ scientific, std::string(d.formula) }];
+		s.scientific = scientific;
+		s.formula = std::string(d.formula);
+		s.species.emplace_back(d.id);
+		s.kind = kind_by(table, d);
+		if (s.kind == Kind::Element) {
+			int e = -1;
+			elements_of(table, d, &e);
+			s.element = std::string(table.element(e).symbol);
+		}
+	}
+	Made out;
+	std::map<std::string, int> clashes;
+	for (const auto &[k, s] : folded) {
+		++clashes[slug(s.scientific)];
+	}
+	for (auto &[k, s] : folded) {
+		s.key = slug(s.scientific);
+		if (clashes[s.key] > 1) {
+			s.key += "_" + slug(s.formula);
+		}
+		std::sort(s.species.begin(), s.species.end(), [&](const std::string &a, const std::string &b) {
+			const int pa = phase_rank(phase_char(table.species(table.find(a)).phase)), pb = phase_rank(phase_char(table.species(table.find(b)).phase));
+			return pa != pb ? pa < pb : a < b;
+		});
+		// the state at 25 C: of the species not dissolved, the lowest standard Gibbs energy; the declared phase of the first
+		// where none has thermo
+		std::string best, first_dry, first_wet;
+		double lowest = 0.0;
+		for (const std::string &id : s.species) {
+			const chem::SpeciesDef &d = table.species(table.find(id));
+			if (d.phase == chem::Phase::Aqueous) {
+				first_wet = first_wet.empty() ? id : first_wet;
+				continue;
+			}
+			first_dry = first_dry.empty() ? id : first_dry;
+			double g = 0.0;
+			if (standard_gibbs(table, id, ROOM_KELVIN, g) && (best.empty() || g < lowest)) {
+				best = id;
+				lowest = g;
+			}
+		}
+		s.state_species = !best.empty() ? best : !first_dry.empty() ? first_dry : first_wet;
+		s.state = phase_char(table.species(table.find(s.state_species)).phase);
+		out.pages.push_back(std::move(s));
+	}
+	std::sort(out.pages.begin(), out.pages.end(), [](const Substance &a, const Substance &b) { return a.key < b.key; });
+	for (size_t k = 0; k < out.pages.size(); ++k) {
+		for (const std::string &id : out.pages[k].species) {
+			out.of[id] = k;
+		}
+	}
+	return out;
+}
+
+const Made &made(const chem::SpeciesTable &table) {
+	static std::mutex lock;
+	static std::map<uint64_t, Made> kept;
+	const std::lock_guard<std::mutex> held(lock);
+	auto it = kept.find(table.serial());
+	if (it == kept.end()) {
+		it = kept.emplace(table.serial(), make_pages(table)).first;
+	}
+	return it->second;
+}
+
+} // namespace
+
+const char *kind_word(Kind kind) {
+	return kind == Kind::Element ? "element" : kind == Kind::Compound ? "compound" : kind == Kind::Ion ? "ion" : "none";
+}
+
+Kind kind_of(const chem::SpeciesTable &table, std::string_view species) {
+	const chem::SpeciesId id = table.find(species);
+	return table.has(id) ? kind_by(table, table.species(id)) : Kind::None;
+}
+
+bool standard_gibbs(const chem::SpeciesTable &table, std::string_view species, double kelvin, double &joules_per_mol) {
+	const chem::SpeciesId id = table.find(species);
+	if (!table.has(id) || !table.species(id).has_thermo) {
+		return false;
+	}
+	const chem::SpeciesDef &d = table.species(id);
+	joules_per_mol = d.hf - kelvin * d.s0;
+	return true;
+}
+
+const std::vector<Substance> &substances(const chem::SpeciesTable &table) {
+	return made(table).pages;
+}
+
+const Substance *substance_of(const chem::SpeciesTable &table, std::string_view species) {
+	const Made &m = made(table);
+	const auto it = m.of.find(std::string(species));
+	return it == m.of.end() ? nullptr : &m.pages[it->second];
+}
+
+std::vector<const Substance *> simple_substances(const chem::SpeciesTable &table, std::string_view symbol) {
+	std::vector<const Substance *> out;
+	for (const Substance &s : made(table).pages) {
+		if (s.kind == Kind::Element && s.element == symbol) {
+			out.push_back(&s);
+		}
+	}
+	return out;
+}
+
+std::vector<std::pair<std::string, Kind>> kinds_of(const chem::SpeciesTable &table) {
+	std::vector<std::pair<std::string, Kind>> out;
+	for (const chem::SpeciesDef &d : table.all_species()) {
+		out.emplace_back(std::string(d.id), kind_by(table, d));
+	}
+	return out;
+}
+
+std::string check_CV1(const chem::SpeciesTable &table, std::span<const std::pair<std::string, Kind>> kinds, std::span<const Substance> pages) {
+	std::map<std::string, Kind> given;
+	for (const auto &[species, kind] : kinds) {
+		if (!given.emplace(species, kind).second) {
+			return "CV1: " + species + " is given two kinds";
+		}
+	}
+	// each species once, the kind its atoms and charge give it (written here from the atoms again, apart from kind_of)
+	for (const chem::SpeciesDef &d : table.all_species()) {
+		const auto it = given.find(std::string(d.id));
+		if (it == given.end()) {
+			return "CV1: " + std::string(d.id) + " has no kind";
+		}
+		int atoms = 0;
+		for (int e = 0; e < table.element_count(); ++e) {
+			atoms += d.atoms[static_cast<size_t>(e)] != 0 ? 1 : 0;
+		}
+		const Kind want = d.charge != 0 ? Kind::Ion : atoms == 1 ? Kind::Element : atoms >= 2 ? Kind::Compound : Kind::None;
+		if (it->second != want || want == Kind::None) {
+			return "CV1: " + std::string(d.id) + " is given the kind \"" + kind_word(it->second) + "\", its atoms and charge give it \"" + kind_word(want) + "\"";
+		}
+	}
+	// the pages: each substance's species of its kind, an element's simple substance neutral and of its element alone
+	for (const Substance &s : pages) {
+		for (const std::string &id : s.species) {
+			const auto it = given.find(id);
+			const chem::SpeciesId at = table.find(id);
+			if (it == given.end() || !table.has(at)) {
+				return "CV1: " + s.key + " holds " + id + ", which the table has not";
+			}
+			if (it->second != s.kind) {
+				return "CV1: " + s.key + " is a " + kind_word(s.kind) + " and holds " + id + ", a " + kind_word(it->second);
+			}
+			const chem::SpeciesDef &d = table.species(at);
+			if (s.kind == Kind::Element && (d.charge != 0 || s.element.empty() || element_index(table, s.element) < 0 || d.atoms[static_cast<size_t>(element_index(table, s.element))] == 0)) {
+				return "CV1: " + s.key + " is an element's simple substance and holds " + id + ", which is not neutral and of " + s.element + " alone";
+			}
+		}
+		if (s.kind != Kind::Element && !s.element.empty()) {
+			return "CV1: " + s.key + " is no element's simple substance and names an element";
+		}
+	}
+	return {};
+}
+
+std::string check_CV5(const chem::SpeciesTable &table, std::span<const Substance> pages) {
+	std::set<std::pair<std::string, std::string>> names;
+	std::set<std::string> held;
+	for (const Substance &s : pages) {
+		if (!names.emplace(s.scientific, s.formula).second) {
+			return "CV5: two pages share the name \"" + s.scientific + "\" and the formula " + s.formula;
+		}
+		bool listed = false, wet_only = true;
+		double lowest = 0.0;
+		bool any = false;
+		for (const std::string &id : s.species) {
+			if (!held.insert(id).second) {
+				return "CV5: " + id + " is on two pages";
+			}
+			const chem::SpeciesId at = table.find(id);
+			if (!table.has(at) || std::string(table.species(at).formula) != s.formula) {
+				return "CV5: " + s.key + " holds " + id + ", which is not of its formula " + s.formula;
+			}
+			const SubstanceName *name = name_of(id);
+			if ((name != nullptr ? name->scientific : a11y::words_of(id)) != s.scientific) {
+				return "CV5: " + s.key + " holds " + id + ", which is not of its name";
+			}
+			listed = listed || id == s.state_species;
+			if (table.species(at).phase != chem::Phase::Aqueous) {
+				wet_only = false;
+			}
+		}
+		if (!listed) {
+			return "CV5: " + s.key + "'s state at 25 C is " + s.state_species + ", none of its species";
+		}
+		const chem::SpeciesId state = table.find(s.state_species);
+		if (s.state != phase_char(table.species(state).phase) || (s.state == 'a') != wet_only) {
+			return "CV5: " + s.key + " is said to be \"" + std::string(1, s.state) + "\", which its state species' phase and its other species do not make it";
+		}
+		double mine = 0.0;
+		const bool has_mine = standard_gibbs(table, s.state_species, ROOM_KELVIN, mine);
+		for (const std::string &id : s.species) {
+			double g = 0.0;
+			if (table.species(table.find(id)).phase == chem::Phase::Aqueous || !standard_gibbs(table, id, ROOM_KELVIN, g)) {
+				continue;
+			}
+			lowest = any ? std::min(lowest, g) : g;
+			any = true;
+		}
+		if (any && (!has_mine || mine > lowest + 1e-9)) {
+			return "CV5: " + s.key + "'s state at 25 C is " + s.state_species + ", but another of its species has a lower Gibbs energy";
+		}
+	}
+	for (const chem::SpeciesDef &d : table.all_species()) {
+		if (!d.wall && held.count(std::string(d.id)) == 0) {
+			return "CV5: " + std::string(d.id) + " is on no page";
+		}
+	}
+	return {};
+}
+
 } // namespace lab::compendium

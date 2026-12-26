@@ -524,6 +524,19 @@ vec2 thing_at(vec4 form, vec4 rect, vec4 more, vec2 p) {
 // axis's x (pixels), its radius (pixels) and the height over the floor it rises from (cm); a ray at x that crosses it
 // meets its chord through the column, 2 sqrt(r^2 - (x - x0)^2), which over the ray's own chord through the liquid,
 // `chord_cm`, is its share of that chord's extinction a centimetre
+// (Stage 1293) What a body's bubbles are (its vec4s 6 and 8: its steam's and its gas's extinctions, where its steam ends and
+// how it falls there, its electrode's plume), as a number of the key's small part: each quantised (3 % steps in an
+// extinction), so it steps with them and stands while a boil stands. A pixel's own line keys what it crosses of them by
+// its haze; the rays of a view a vessel bends cross them elsewhere, so such a pixel keys them all (a water bath's first
+// bubbles under a tube stood in it: the tube's pixels over the bath's liquid went on at the step before)
+float bubbles_told(int body) {
+	int at = HEADER_VECS + body * BODY_VECS;
+	vec4 b = scene_vec(at + 6);
+	vec4 plume = scene_vec(at + 8);
+	return (b.x > 0.0 ? 0.1 + 0.01 * log(b.x) : 0.0) + (b.w > 0.0 ? 0.07 + 0.007 * log(b.w) : 0.0) + 0.13 * b.y + 0.0011 * b.z +
+			(plume.x > 0.0 ? 0.05 + 0.005 * log(plume.x) : 0.0) + 0.00029 * plume.y + 0.00017 * plume.z + 0.0023 * plume.w;
+}
+
 float bubbles_at(int body, float x, float y, float chord_cm) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	vec4 b = scene_vec(at + 6);
@@ -2106,6 +2119,7 @@ Path path_of(vec2 p, float size) {
 	float gone = 0.0; // (Stage 683) the most that a print which gave way showed
 	float nearest = -1.0e30; // (Stage 665) the nearest layer of the bodies listed so far
 	bool ended = false; // (Stage 665) and whether an opaque thing ended its view, or a part of it
+	float bubbled = 0.0; // (Stage 1293) its layers' bubbles, told (bubbles_told)
 	for (int k = 0; k < GRID_SLOTS; k++) {
 		if (k >= listed) {
 			break;
@@ -2194,6 +2208,7 @@ Path path_of(vec2 p, float size) {
 		vec4 ids = scene_vec(at + 4);
 		float w = 1.0 + 0.6180339887 * float(i);
 		q.key = q.key + vec4((l.depth_cm + 3.0 * l.haze + 0.29 * l.cover) * w, (l.solid + 7.0 * l.wall + 0.13 * l.glowing) * w, ids.x, 0.0);
+		bubbled = bubbled + bubbles_told(i) * w;
 		float lay_was = scene_vec(LAY_BASE + i / 4)[i % 4];
 		own = vec2(own.x + ids.y * w, own.y + lay_was * w);
 		lay = lay && lay_was > -0.5;
@@ -2228,6 +2243,8 @@ Path path_of(vec2 p, float size) {
 	q.key.y = q.key.y + 13.0 * q.back + 0.001 * (q.glow.x + 2.0 * q.glow.y + 3.0 * q.glow.z);
 	// and the range it is read in (Stage 46): its rays go other ways there
 	q.key.x = q.key.x + 0.37 * float(band_range);
+	// (Stage 1293) and, where a vessel bends its view, the bubbles of every body it looks through: its rays cross them off its own line
+	q.key.x = q.key.x + (q.refractor >= 0 ? bubbled : 0.0);
 	// (Stage 665) and a view an opaque thing ended, apart from every other (ENDED_KEY and under): what such a pixel shows
 	// is the thing's, nothing of what stands behind it, so uncovered it waits for no turn (record_waits)
 	if (ended) {

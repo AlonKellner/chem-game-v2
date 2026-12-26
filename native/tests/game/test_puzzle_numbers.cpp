@@ -4,6 +4,7 @@
 // use one number.
 #include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 #include <map>
@@ -76,5 +77,7 @@ TEST_CASE("puzzle numbers: the list and the card show a puzzle's number before i
 	REQUIRE(lettered != listed.end());
 	CHECK(lettered->title == "19a. Heavier water"); // (Stage 1470) a puzzle put between two, by its letter
 	click("experiment:blue_yellow_blue");
+	float hx = 960.0f, hy = 540.0f;
+	CHECK(reach::rest_on_help(*p.ui, "", hx, hy)); // (Stage 1382) its help card, folded to its tab: the tab first
 	CHECK(p.drawn("43. Blue, yellow, blue")); // its help card
 }

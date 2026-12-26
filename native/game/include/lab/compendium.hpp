@@ -65,4 +65,51 @@ std::vector<Row> rows(const chem::SpeciesTable &table, const std::set<std::strin
 // a row as words, for the element tree and the speech: "copper(II) sulfate pentahydrate; CuSO4.5H2O; solid; salt, hydrate"
 std::string said(const Row &row);
 
+// ---- the substance and its kind (Stage 1563, docs/roadmap/COMPENDIUM_VIEWS.md stage A, CV1, CV5): what the compendium's
+// views are made of, worked out from the species table alone (atoms, charge, thermo) and data/names.json; no list of
+// substances, no case of one
+// (CV1) what a species is, from its atoms and charge alone: an element's simple substance (neutral, one element: iron,
+// O2, mercury, dissolved oxygen), a compound (neutral, two or more elements: water, NaCl, CuSO4.5H2O), an ion (charged);
+// None: neutral with no atoms (no species of the table is one)
+enum class Kind { Element, Compound, Ion, None };
+const char *kind_word(Kind kind); // "element", "compound", "ion", "none"
+Kind kind_of(const chem::SpeciesTable &table, std::string_view species); // None for a species the table has not
+// (Stage 1563) a species' standard Gibbs energy at KELVIN, J/mol: hf - T s0 from the table's own values. Two species of one formula unit compare by it; across formulas it is not a formation energy (elements'
+// own S0 are not taken off). false where the species has no thermo
+bool standard_gibbs(const chem::SpeciesTable &table, std::string_view species, double kelvin, double &joules_per_mol);
+inline constexpr double ROOM_KELVIN = 298.15; // "25 C" of the state facet
+
+// one page: the species of one scientific name (data/names.json) and one formula, every state of it together (water, ice,
+// steam; copper(II) sulfate's solid and dissolved), as the compounds' view lists it
+struct Substance {
+	std::string key; // the page's: the scientific name's slug (and the formula's, where two substances share a name)
+	std::string scientific; // its scientific name ("" none: the species id's words)
+	std::string formula; // as data/species.json writes it
+	Kind kind = Kind::None;
+	std::string element; // an element's simple substance: its element's symbol ("O" for O2 and ozone); else ""
+	std::vector<std::string> species; // its keepable species, by phase (solid, liquid, gas, dissolved) then id
+	// its state at 25 C: of its species that are not dissolved the one of lowest standard Gibbs energy per formula unit
+	// (the declared phase's where none has thermo), s, l or g; `a` where all it has is dissolved (then `state_species` its first)
+	char state = 's';
+	std::string state_species;
+};
+// every keepable species in exactly one substance, in the order of their keys; a function of the table alone
+const std::vector<Substance> &substances(const chem::SpeciesTable &table);
+// the substance SPECIES is a state of; null where it has none (not keepable)
+const Substance *substance_of(const chem::SpeciesTable &table, std::string_view species);
+// an element's simple substances (O2 and O3 of oxygen; mercury and its vapour one): the substances of kind Element whose
+// element is SYMBOL, in the order of their keys
+std::vector<const Substance *> simple_substances(const chem::SpeciesTable &table, std::string_view symbol);
+
+// CV1 (§18): KINDS each species of the table with the kind a row or a page gives it, SUBSTANCES the pages: every species
+// of the table is there once, with the kind its atoms and charge give it; each substance's species are of its kind, an
+// element's simple substance neutral and of its element alone, a compound none of an element's; "" where it holds, else what
+// fails (starting "CV1")
+std::vector<std::pair<std::string, Kind>> kinds_of(const chem::SpeciesTable &table);
+std::string check_CV1(const chem::SpeciesTable &table, std::span<const std::pair<std::string, Kind>> kinds, std::span<const Substance> pages);
+// CV5 (§18): PAGES hold each keepable species once; no two share a scientific name and a formula; a page's species share
+// both; its state at 25 C is one of its own species', the dissolved one only where all it has is dissolved, and no
+// non-dissolved species of it has a lower standard Gibbs energy; "" where it holds, else what fails (starting "CV5")
+std::string check_CV5(const chem::SpeciesTable &table, std::span<const Substance> pages);
+
 } // namespace lab::compendium

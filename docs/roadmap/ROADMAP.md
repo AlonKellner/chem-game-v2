@@ -475,7 +475,7 @@ numbers are the walkthroughs' since the rework of 2026-12-21.
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-COMPEND-A | substances (one page per substance, ice, water and steam one), kinds, the state at 25 °C; CV1, CV5 | M | nothing | the user's 2026-12-26 decision |
+| T-COMPEND-A | substances (one page per substance, ice, water and steam one), kinds, the state at 25 °C; CV1, CV5 | M | nothing | the user's 2026-12-26 decision; built (Stage 1563, engine-free; the list untouched) |
 | T-COMPEND-B | the compounds view, the state facet, the "periodic table" button | M | A; Screen reviews | idem |
 | T-COMPEND-C | `data/mixtures.json`: named solutions and air, sourced and gated; CV2 | M | nothing | idem |
 | T-COMPEND-D | the mixtures view; CV3 | M | A, B, C; Screen reviews | idem |
@@ -483,7 +483,7 @@ numbers are the walkthroughs' since the rework of 2026-12-21.
 | T-COMPEND-F | reactions and phenomena (its own design first) | L | A to E | idem |
 | T-COMPEND-K | the kernel's alloys: steel, brass, bronze (Chem's; not designed) | L | T-CORE | idem |
 
-All proposed (Stage 1562); none is a stage number until taken.
+All proposed (Stage 1562); none is a stage number until taken (A is Stage 1563).
 
 ### T-LIC: licence
 
@@ -570,6 +570,23 @@ sees starts with a question to the inbox carrying pictures or mock-ups; each des
 | T-HEAD-5 | **Lab folders** (`init`, `runs`, `new`, templates), `config` and its order of settings, `completion`, `data check`. Dev, Stage 734 (`docs/TDD_734_CHEMSIM_FOLDERS.md`). **Done.** | M | T-HEAD-3 | R-HEAD-1 |
 | T-HEAD-6 | **The manual** (`help` and a man page from one source), the CI build on macOS arm64 and Linux x64, a tarball each (publishing asked of the user first); Windows later. Dev, Stage 739 (`docs/TDD_739_CHEMSIM_MANUAL.md`: the Linux tarball on CI by hand, the Mac's by `make chemsim-dist`, the user's Stage 263 rule). **Done** but publishing (the user's to ask). | M | T-HEAD-5 | R-HEAD-1 |
 | T-HEAD-7 | **chemsim's follow-ups**: `config set` keeping comments, `check --words` (JSON to words), `run --every TIME`, a distillation template, the Windows build. Dev, Stage 809 (`docs/TDD_809_CHEMSIM_FOLLOW_UPS.md`). **Done.** | M | T-HEAD-6 | R-HEAD-1 |
+
+### Track T-METAL: metals won from powders (the user, 2026-12-24; plan approved 2026-12-25)
+
+The user's words: "In this game it should be possible to isolate metals from powders, using furnaces, acids, and whatever
+other tools which are expected when purifying metals." Real rates, with the clock sped up; an electric muffle furnace first; lead with the hood and gloves,
+no arsenic; thermite a late, optional hazard.
+
+| Id | What the player does | Size | Needs | Requirement |
+|---|---|---|---|---|
+| T-METAL-1 | Wins copper from green rock with acid and iron. **Done: Stage 1548** (`docs/TDD_1548_COPPER_FROM_GREEN_ROCK.md`) | S | — | — |
+| T-METAL-2 | Refines an impure copper bar by electricity: a rod of several metals, each dissolving at its own voltage; silver and iron at an electrode; hydrogen on zinc | M | sources for the three rates | — |
+| T-METAL-3 | Charcoal and copper oxide, then lead oxide, in a furnace: carbon monoxide | L | the fume hood (T-SAFE-2), heat capacities by temperature | — |
+| T-METAL-4 | Roasts a sulfide ore | M | 3 | — |
+| T-METAL-5 | Fluxes, melts and pours a button | L | 3 | — |
+| T-METAL-6 | Cupels silver out of lead, parts gold from silver | L | 5, T-GEN-6 | — |
+| T-METAL-7 | Iron as a sponge, zinc as a vapour | L | 3 | — |
+| T-METAL-8 | Zone-refines a bar | M | 5 | — |
 
 ## 3. Dependencies that set the order
 

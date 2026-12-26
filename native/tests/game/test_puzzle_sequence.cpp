@@ -45,6 +45,7 @@ bool there(lab::Ui &ui, const std::string &what) {
 void glide_press(lab::Ui &ui, const std::string &what) {
 	float x = 0.0f, y = 0.0f, fx = 960.0f, fy = 540.0f;
 	reach::rest_on_pill(ui, what, fx, fy); // (Stage 779) the experiments in the clock's menu: its pill first
+	reach::rest_on_help(ui, what, fx, fy); // (Stage 1382) next and previous on the puzzle's card, folded to its tab: the tab first
 	REQUIRE_MESSAGE(ui.locate(what, x, y), "not on the screen: " << what);
 	for (int f = 1; f <= 30; ++f) {
 		const float s = static_cast<float>(f) / 30.0f;
@@ -57,11 +58,17 @@ void glide_press(lab::Ui &ui, const std::string &what) {
 	frames(ui, 10);
 }
 
+// what the tree says of a name; (Stage 1382) one not on the screen, as a reader reaches it: the focus on it by name (on
+// the puzzle's card folded to its tab, next and previous: the focus opens it)
 std::optional<std::string> said(lab::Ui &ui, const std::string &name) {
-	for (const lab::a11y::Element &e : ui.elements()) {
-		if (e.name == name) {
-			return e.value;
+	for (int by_keys = 0; by_keys < 2; ++by_keys) {
+		for (const lab::a11y::Element &e : ui.elements()) {
+			if (e.name == name) {
+				return e.value;
+			}
 		}
+		ui.focus(name);
+		frames(ui, 1);
 	}
 	return std::nullopt;
 }
@@ -202,6 +209,7 @@ TEST_CASE("puzzle sequence by text: next and previous by name, their state in wo
 	REQUIRE(ui->set_progress(R"({"format": "chem-progress/1", "done": [], "in_order": true})", why));
 	REQUIRE_MESSAGE(ui->choose("pour_apart", why), why);
 	lab::TextPlayer player(std::move(ui), {}, "test");
+	player.act("hover booknote:help"); // (Stage 1382) the card folded to its tab: open, as a hand opens it
 	const std::string seen = player.look();
 	CHECK(has(seen, "puzzle:next"));
 	CHECK(has(seen, "locked: solve this one first"));

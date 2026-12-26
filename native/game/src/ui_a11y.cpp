@@ -55,6 +55,9 @@ Layer layer_of(std::string_view name) {
 // a name's role, by its family
 a11y::Role role_of(std::string_view name) {
 	using a11y::Role;
+	if (starts(name, "goals:")) {
+		return Role::Item; // (Stage 1513) a goal's chip: read, and pressed to open Storage at its slot
+	}
 	if (starts(name, "label:")) {
 		if (name.ends_with(":edit") || name.ends_with(":remove") || name.ends_with(":counts") || name.ends_with(":progress")) {
 			return Role::Button; // (Stage 1246) its ring's chips
@@ -198,6 +201,11 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	if (spoil_shown() != nullptr) {
 		add("spoilt:again"); // (Stage 1209)
 		add("spoilt:on");
+	}
+	if (goal_strip_told()) { // (Stage 1513) the goal strip's chips, before the bench's labels
+		for (const GoalChip &c : goal_chips) {
+			add("goals:" + c.id);
+		}
 	}
 	for (const HudLabel &l : hud_labels) { // (Stage 1245)
 		add(l.name);
@@ -432,6 +440,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) {
 		return "compendium rows"; // (Stage 1277, §13.27) its rows: one stop of Tab, the arrows between them
 	}
+	if (name == "booknote:help") {
+		return "booknotes"; // (Stage 1382) the puzzle help card's tab, a booknote of its own
+	}
 	if (starts(name, "reference:") && name != "reference:cite") { // (Stage 1486) a table's rows, one stop of Tab, the arrows between them; its markers, another
 		const size_t colon = name.find(':', 10);
 		const std::string table(name.substr(10, colon == std::string_view::npos ? std::string_view::npos : colon - 10));
@@ -445,6 +456,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 		if (at.has(x, y)) {
 			return region;
 		}
+	}
+	if (starts(name, "goals:")) {
+		return "goals"; // (Stage 1513) the goal strip, in the room's top-left corner
 	}
 	if (starts(name, "booknote:")) {
 		return "booknotes"; // (Stage 679) on the screen's edges, the panels' tabs
@@ -661,6 +675,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
 				}
 			}
+		} else if (Rect chip_at; const Goal *strip_goal = starts(name, "goals:") ? goal_chip_of(name, chip_at) : nullptr) {
+			e.label = strip_goal->name; // (Stage 1513) a goal's chip: its whole name, its state (as its target, not its eased fill)
+			e.value = goal_state(*strip_goal);
 		} else if (name == "notebook:close") {
 			e.label = "close"; // (Stage 1173) its "×" said in words
 		} else if (starts(name, "notebook:tab:")) {
@@ -1406,6 +1423,13 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		left_notes.hover = d != Drawer::None && on_left(d) ? d : Drawer::None;
 		right_notes.hover = d != Drawer::None && !on_left(d) ? d : Drawer::None;
 		panels_slide(1e300); // (Stage 1326) the keys are no brush, nor a hand that slides it: where they leave it, at once
+	}
+	{
+		// (Stage 1382) the puzzle's help card as a booknote's panel: the focus on its tab, or on a name in it, opens it; on any
+		// other name it folds (pinned, it stays)
+		const std::vector<HelpPart> open = help_layout_as(true);
+		const bool in_help = std::any_of(open.begin(), open.end(), [&](const HelpPart &p) { return !p.name.empty() && p.name == name; });
+		help_fold.set_hover(in_help, a11y_clock);
 	}
 	const bool square = starts(name, "square:");
 	if (square) {
