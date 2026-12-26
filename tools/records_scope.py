@@ -23,6 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIGEST = re.compile(r"^bench/verify/([A-Za-z0-9_]+)\.(jsonl|readings\.jsonl)$")
 POINTS = re.compile(r"^bench/verify/([A-Za-z0-9_]+)\.points\.jsonl$")
 ENTRIES = ("data/pace.json", "data/times.json")
+HISTORY = ("paid",)  # (Stage 1501) what an entry says of its history, no figure of a record: who last owed its pace
 
 
 def git(*args, cwd=None):
@@ -36,7 +37,8 @@ def entries_changed(path, base, tip, show):
         old, new = (json.loads(show(r, path) or "{}").get("experiments", {}) for r in (base, tip))
     except ValueError:
         return set()
-    return {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
+    bare = lambda e: {k: v for k, v in e.items() if k not in HISTORY} if isinstance(e, dict) else e
+    return {k for k in set(old) | set(new) if bare(old.get(k)) != bare(new.get(k))}
 
 
 def foreign(files, base, tip, show, added=None):
@@ -155,6 +157,8 @@ def self_test():
     assert got == {"alum": ["points", "pace"], "solubility": ["points"]}, got  # (759's case: henry its own)
     assert foreign(files + ["bench/verify/alum.jsonl"], "B", "T", show) == {"solubility": ["points"]}, "alum moved: its own"
     assert foreign(["data/pace.json"], "B", "T", show) == {"alum": ["pace"]}, "810's case: alum's parts alone"
+    said = lambda r, p: json.dumps({"experiments": {"alum": {"work_all": 1, **({"paid": {"why": "Stage 591"}} if r == "T" else {})}}})
+    assert entries_changed("data/pace.json", "B", "T", said) == set(), "(Stage 1501) who last owed it is no record's figure"
     assert named(["alum", "solubility"], "alum: Gate's 810, main red") == ["solubility"]
     assert named(["alum"], None) == ["alum"] and named([], "") == []
     import tempfile

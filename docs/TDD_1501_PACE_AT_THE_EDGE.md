@@ -41,6 +41,8 @@ No reading of the lab moves. `data/pace.json` gains text only (`paid.why`), no n
 - `pace_daily.self_test`: an alarm on `rates`, the last passing hold having had it at the edge with `owed_by` 591,
   names Stage 591 beside 1307 and lists `stage-591` among the owner branches; one not at the edge is as before.
 
+- `records_scope.self_test`: an entry whose only change is `paid` is no change of a record (the sign-off's records check
+  read the 28 rows as re-recorded by a stage that owns none of them).
 - `merge_records.self_test`: `paid` goes with its debt in a three-way merge: kept where one side paid it, dropped beside a
   debt that came again.
 
