@@ -93,14 +93,6 @@ double gained(const Line &line, const std::vector<double> &quanta) {
 	return a.defined && b.defined ? entropy(table, solved, b.temperature, &line.meta) - entropy(table, line.after, a.temperature, &line.meta) : -1.0;
 }
 
-CellState made_whole(const CellState &from, const std::vector<double> &quanta) {
-	CellState out = from;
-	for (size_t k = 0; k < quanta.size(); ++k) {
-		out.amount[k] = std::llround(quanta[k]);
-	}
-	return out;
-}
-
 // the step's own check that no fast reaction can go (invariant P1), asked of an answer as a cell alone
 Violations at_rest(const CellState &cell, const CellMeta &meta, const std::vector<Reaction> &fast, const ReactionsBySpecies &by) {
 	StepTrace trace;
@@ -236,33 +228,48 @@ TEST_CASE("solve: at each answer no fast reaction can go, by the step's own inva
 		}
 	}
 	EquilibriumSolver blind(without);
-	int lines = 0, moving = 0, missing = 0, caught = 0;
-	std::string which;
+	int lines = 0, moving = 0, missing = 0, caught = 0, by_rest = 0, unmade = 0;
+	std::string which, whys, uncaught;
 	for (const char *standing : { "open", "sealed", "pressed" }) {
 		for (const Line &line : corpus(standing)) {
 			if (const char *only = std::getenv("CHEM_EQ_ONLY"); only != nullptr && std::atoi(only) != line.number) {
 				continue;
 			}
-			const Equilibrium is = solver.solve(table, line.before, &line.meta);
-			if (!is.converged) {
-				continue; // (the tests above count them)
-			}
+			// (whole amounts as the step's settling makes them: a trace's rounding first, the mixtures' own solved again to it)
+			const Settling is = solver.settle_by_slopes(table, line.before, &line.meta);
 			++lines;
-			const Violations moves = at_rest(made_whole(line.before, is.quanta), line.meta, fast, by);
+			if (!is.solved) {
+				++unmade;
+				whys += "  line " + std::to_string(line.number) + " " + line.where + ": " + is.why + "\n";
+				continue;
+			}
+			const Violations moves = at_rest(is.after, line.meta, fast, by);
 			moving += moves.empty() ? 0 : 1;
 			which += moves.empty() || moving > 20 ? "" : "  line " + std::to_string(line.number) + " " + line.where + ": " + moves.front() + "\n";
-			const Equilibrium short_of = blind.solve(table, line.before, &line.meta);
-			if (short_of.converged && gained(line, short_of.quanta) < gained(line, is.quanta) - 1e-6) {
+			const Settling short_of = blind.settle_by_slopes(table, line.before, &line.meta);
+			double left_out = 0.0; // quanta of solid the answer has and this one can not
+			for (size_t k = 0; k < static_cast<size_t>(table.species_count()); ++k) {
+				left_out += table.species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Solid ? std::fmax(static_cast<double>(is.after.amount[k] - short_of.after.amount[k]), 0.0) : 0.0;
+			}
+			if (short_of.solved && left_out > 1e4) {
+				// (by P1, or by the entropy the tests above hold an answer to: P1 is blind where a reaction's own ion is less than a
+				// quantum, as the free copper of a film of its ammines is)
 				++missing;
-				caught += at_rest(made_whole(line.before, short_of.quanta), line.meta, fast, by).empty() ? 0 : 1;
+				const bool moves_on = !at_rest(short_of.after, line.meta, fast, by).empty();
+				by_rest += moves_on ? 1 : 0;
+				const bool seen = moves_on || short_of.gained < is.gained - 2e-8;
+				caught += seen ? 1 : 0;
+				uncaught += seen ? "" : "  line " + std::to_string(line.number) + " " + line.where + ": " + std::to_string(left_out) + " quanta, " + std::to_string((short_of.gained - is.gained) * 1e9) + " nJ/K\n";
 			}
 		}
 	}
-	MESSAGE(lines << " answers, " << moving << " where a reaction could go; " << missing << " with their solids left out, " << caught << " of them caught\n" << which);
+	MESSAGE(lines << " answers, " << moving << " where a reaction could go; " << missing << " with their solids left out, " << caught << " of them caught (" << by_rest << " by P1)\n" << which << uncaught << unmade << " with no whole amounts:\n" << whys);
 	CHECK(lines > 1000);
 	CHECK(moving == 0);
+	CHECK(unmade == 0);
 	CHECK(missing > 0);
 	CHECK(caught == missing);
+	CHECK(by_rest > 0);
 }
 
 TEST_CASE("solve: a cell a thousand and a million times as large has an answer as many times as large, its phases the same (Stage 1589)") {

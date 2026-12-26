@@ -83,7 +83,7 @@ void answer(const std::vector<double> &d, const std::vector<size_t> &turns, size
 
 } // namespace
 
-Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState &cell, const CellMeta *meta) {
+Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState &cell, const CellMeta *meta, const std::vector<char> *fixed) {
 	Equilibrium out;
 	const auto count = static_cast<size_t>(table.species_count());
 	out.quanta.assign(count, 0.0);
@@ -92,7 +92,7 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 			out.quanta[s] = static_cast<double>(n);
 		}
 	});
-	const std::shared_ptr<const Plan> kept = plan_of(table, cell);
+	const std::shared_ptr<const Plan> kept = plan_of(table, cell, fixed);
 	const Plan &plan = *kept;
 	const std::vector<size_t> &maybe = plan.held, &at = plan.at;
 	detail::Held standing;
@@ -646,7 +646,7 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 			if (!solid[forms]) { // a liquid, pure: what dissolves in it can then be there
 				liquid = true;
 				solvent = def[forms]->dissolves;
-				out.quanta[at[forms]] = 1.0;
+				out.quanta[at[forms]] = std::min(1.0, 1e-3 * whole / MOL_PER_QUANTUM); // (a quantum, or a little of what is there)
 				wake();
 			}
 			active[forms] = 1;
@@ -667,10 +667,14 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 					together += step[r];
 				}
 			}
-			if (together > presses * (1.0 + 1e-9)) {
+			if (trace) {
+				std::fprintf(stderr, "solve: no gas: a void of %.3e m^3, the gases would press %.3e of %.3e bar\n", standing.empty, together, presses);
+			}
+			// (into a void: as much as fills it at what it presses, however little, and none where a trace would be more than that;
+			// else a quantum, to grow)
+			const double fills = standing.empty > 0.0 ? together * P_STANDARD * standing.empty / rt / MOL_PER_QUANTUM : 1.0;
+			if (together > presses * (1.0 + 1e-9) && fills > SEED) {
 				gas = true;
-				// (into a void: as much as fills it at what it presses; else a quantum, to grow)
-				const double fills = standing.empty > 0.0 ? std::max(together * P_STANDARD * standing.empty / rt / MOL_PER_QUANTUM, 1.0) : 1.0;
 				for (size_t r = 0; r < reacting; ++r) {
 					if (def[r]->phase == Phase::Gas) {
 						active[r] = 1;

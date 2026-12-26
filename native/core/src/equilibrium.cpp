@@ -1261,12 +1261,21 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 }
 
 Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &cell, const CellMeta *meta) {
+	return settled(table, cell, meta, false);
+}
+
+Settling EquilibriumSolver::settle_by_slopes(const SpeciesTable &table, const CellState &cell, const CellMeta *meta) {
+	return settled(table, cell, meta, true);
+}
+
+Settling EquilibriumSolver::settled(const SpeciesTable &table, const CellState &cell, const CellMeta *meta, bool slopes) {
 	Settling out;
 	out.after = cell;
 	// (Stage 428) a layer at its head: its pressure and each condensed species' potential with it
 	const double head = meta != nullptr && meta->layer && !meta->reservoir ? meta->head : 0.0;
 	const double room = meta != nullptr ? (head != 0.0 ? meta->room + head : meta->room) : P_ATMOSPHERE;
-	out.solve = open(table, cell, room, nullptr, head);
+	const auto solve_of = [&](const CellState &of, const std::vector<char> *fixed) { return slopes ? solve(table, of, meta, fixed) : open(table, of, room, fixed, head); };
+	out.solve = solve_of(cell, nullptr);
 	if (!out.solve.converged) {
 		out.why = out.solve.why;
 		return out;
@@ -1662,7 +1671,7 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 			first.amount = amounts;
 			const std::shared_ptr<const Plan> second = plan_of(table, first, &fixed);
 			if (!second->live.empty() && second->why.empty()) {
-				const Equilibrium again = open(table, first, room, &fixed, head);
+				const Equilibrium again = solve_of(first, &fixed);
 				SparseCounts finer = amounts;
 				std::vector<char> theirs(count, 0);
 				std::string why;
