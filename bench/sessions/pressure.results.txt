@@ -1,18 +1,18 @@
-measured after 1394 s of simulated time (1316 steps)
+measured after 1394 s of simulated time (1317 steps)
   warnings and dangers:
      981.9 s  warning flask is at 132 kPa: its stopper pops past 138 kPa
      984.2 s  warning stopper popped out of flask at 140 kPa
     1024.4 s  warning the flask has boiled before and has nothing to start its bubbles (no fresh boiling chip, not stirred): it may bump once it boils (a boiling chip added before it boils, or a stirrer, keeps it boiling smoothly)
-    1258.6 s  warning bottle is at 344 kPa: its glass bursts past 401 kPa
-    1283.3 s  danger  bottle burst at 405 kPa (130 C): its contents went into the room and onto the floor
-    1283.3 s  warning 197.01 g spilled onto the floor: a vessel overflowed, or broke
+    1258.5 s  warning bottle is at 344 kPa: its glass bursts past 401 kPa
+    1283.2 s  danger  bottle burst at 405 kPa (130 C): its contents went into the room and onto the floor
+    1283.2 s  warning 197.01 g spilled onto the floor: a vessel overflowed, or broke
   across the world's boundary: 16051.028744435 g supplied, 0.000000000 g retired
   conservation, start (with what crossed its boundary) -> end (integers):
-    C         1042566776244582 ->       1042566776244582 quanta of atoms
-    H         6131599030195700 ->       6131599030195700 quanta of atoms
-    N       157856811164939814 ->     157856811164939814 quanta of atoms
-    O        43132862767040448 ->      43132862767040448 quanta of atoms
+    C         1001002859600258 ->       1001002859600258 quanta of atoms
+    H         4055011622216772 ->       4055011622216772 quanta of atoms
+    N         1562986205541222 ->       1562986205541222 quanta of atoms
+    O          464981430428536 ->        464981430428536 quanta of atoms
     Si          10818367924372 ->         10818367924372 quanta of atoms
-    energy -374547897495294523 ->    -374547897495294523 quanta (1e-9 J)
-    mass   2920189.780632259 g -> 2920189.780632259 g
+    energy  -92491917160917019 ->     -92491917160917019 quanta (1e-9 J)
+    mass   45746.316611451 g -> 45746.316611451 g
     every element, the mass, the charge and the energy: unchanged

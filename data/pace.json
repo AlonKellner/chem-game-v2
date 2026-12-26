@@ -43,15 +43,19 @@
 			}
 		},
 		"alum": {
+			"all_steps": 19923,
+			"most_steps": 233,
 			"samples": 320,
 			"worst": 22.1,
+			"work_all": 365203832671,
+			"work_most": 4404937032,
 			"x100": {
+				"all_steps": 4440,
+				"most_steps": 215,
 				"samples": 320,
 				"worst": 26.5,
 				"work_all": 83360326170,
-				"work_most": 4289982471,
-				"all_steps": 4440,
-				"most_steps": 215
+				"work_most": 4287867074
 			},
 			"parts": [
 				{
@@ -114,11 +118,7 @@
 					},
 					"points": "a838f49a375c8aeffd971e36481f582b8e8a"
 				}
-			],
-			"work_all": 365203832671,
-			"work_most": 4407702855,
-			"all_steps": 19923,
-			"most_steps": 233
+			]
 		},
 		"ammine": {
 			"all_steps": 6557,
@@ -326,24 +326,23 @@
 			}
 		},
 		"carbonate": {
+			"all_steps": 3011,
+			"most_steps": 377,
 			"samples": 37,
 			"worst": 301.6,
+			"work_all": 4119138368,
+			"work_most": 506319388,
 			"x100": {
+				"all_steps": 1238,
+				"most_steps": 376,
 				"samples": 37,
 				"worst": 327.2,
 				"work_all": 1551740332,
-				"work_most": 472379978,
-				"all_steps": 1238,
-				"most_steps": 376
+				"work_most": 472379978
 			},
 			"paid": {
 				"why": "since Stage 591; Wall owes the fix"
-			},
-			"work_all": 5255600845,
-			"work_most": 506319388,
-			"work_why": "Stage 1280: the room's air is changed, so a burner's products leave it instead of standing in it; the cost is in the burner steps alone, where the vent has most to do (inbox q1315, accepted under its pace authority, 2026-12-25: carbonate 1.29, hydrate 1.31, measured twice and by Watch; right not to build a second mechanism for the vent)",
-			"all_steps": 3011,
-			"most_steps": 377
+			}
 		},
 		"carbonate_curve": {
 			"all_steps": 1108,
@@ -816,24 +815,23 @@
 			}
 		},
 		"hydrate": {
+			"all_steps": 2992,
+			"most_steps": 250,
 			"samples": 40,
 			"worst": 359.2,
+			"work_all": 4038131756,
+			"work_most": 356323359,
 			"x100": {
+				"all_steps": 1088,
+				"most_steps": 247,
 				"samples": 40,
 				"worst": 454.4,
-				"work_all": 1709031929,
-				"work_most": 318684148,
-				"all_steps": 1088,
-				"most_steps": 247
+				"work_all": 1355287289,
+				"work_most": 318684148
 			},
 			"paid": {
 				"why": "since Stage 591; Wall owes the fix"
-			},
-			"work_all": 5337869234,
-			"work_most": 356323359,
-			"work_why": "Stage 1280: the room's air is changed, so a burner's products leave it instead of standing in it; the cost is in the burner steps alone, where the vent has most to do (inbox q1315, accepted under its pace authority, 2026-12-25: carbonate 1.29, hydrate 1.31, measured twice and by Watch; right not to build a second mechanism for the vent)",
-			"all_steps": 2992,
-			"most_steps": 250
+			}
 		},
 		"hydrogen_volume": {
 			"all_steps": 4424,

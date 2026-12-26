@@ -1,10 +1,10 @@
-{"digest":"4e0ddfd0d8a39275a8160ed88961c3a0863ba50de5725c3a5d1366a8dd4b42e9","do":"step 1: Two tubes into the rotor","i":0,"step":0}
-{"digest":"7c813a7b1e5e886a201df5f76b8af7aebc4ec8a550b1165daceaeb28e1ec82a9","do":"step 2: 50 000 rpm","i":1,"step":0}
-{"digest":"58a9dbaf5cb1d058ca60cbcf9aed1bb0e064f683f274e00da5ba44939edb52b3","do":"step 3: Ten days","i":2,"step":5198}
-{"digest":"965ba523afe7f67639f701344ef76ce003a0666d84f5af81b6d6b475e378273f","do":"step 4: Stop it","i":3,"step":5443}
-{"digest":"3ebc5001a43a8b018da6d7a11389f9b34d2701a48d6aaeb2a3b8083749d96603","do":"step 5: Out of the rotor","i":4,"step":5443}
-{"digest":"6c7e0da5b1a67113246660b8c941872f622aee6db6cb580e7b1490ddcb565005","do":"step 6: A drop from the top","i":5,"step":5443}
-{"digest":"d041f592027afec363d2ce17fa41886695fbc939b8e268ffdb7f56cede918536","do":"step 7: Its index","i":6,"step":5443}
-{"digest":"39ac70187c80601bcac139698d8fafa424f27342027134847312f11b5fe25773","do":"step 8: A drop from the foot","i":7,"step":5443}
-{"digest":"eee98bd9dbdab3ede0d2a9439c66507c19c8c989f0d98b7c843d2dba61aefd7c","do":"step 9: Its index","i":8,"step":5443}
-{"digest":"eee98bd9dbdab3ede0d2a9439c66507c19c8c989f0d98b7c843d2dba61aefd7c","do":"the report","i":9,"step":5443}
+{"digest":"6b65d2add99d15f2bb80e3d17841a0d8cda9ad65fca13e8f882b15be2dda6e81","do":"step 1: Two tubes into the rotor","i":0,"step":0}
+{"digest":"769bee347740db45b256ba93411c9f5903650668f645e1b5ae0b6629fa35a2a7","do":"step 2: 50 000 rpm","i":1,"step":0}
+{"digest":"e29e1176539999c79e768625156b68da3cde6da2dcae3dc582142bde26ed98eb","do":"step 3: Ten days","i":2,"step":5198}
+{"digest":"d0ca0f9ac068f368bba2296f8d8282800eba24ceb47280205a12bb82f4428350","do":"step 4: Stop it","i":3,"step":5443}
+{"digest":"4468d7e0648f4ff838273ced3c42ab664314e01cdaefafa56c75975cd0e47114","do":"step 5: Out of the rotor","i":4,"step":5443}
+{"digest":"639d4f106fbf4e62f2b43f441f89e8dd99c680b3a792bb63bf75f44241fd64ca","do":"step 6: A drop from the top","i":5,"step":5443}
+{"digest":"e8a0813f670b813e6a182571f53be2f22aa0d571e7c71f532006b8015b38b9f2","do":"step 7: Its index","i":6,"step":5443}
+{"digest":"7eace22ec665350e211c162d097c7041543f424c1124fb5ea616efa0494c6b4c","do":"step 8: A drop from the foot","i":7,"step":5443}
+{"digest":"7b017e82a28c86f92532ef04771139097c8ae771bfec8e7507534436f64ea3b3","do":"step 9: Its index","i":8,"step":5443}
+{"digest":"7b017e82a28c86f92532ef04771139097c8ae771bfec8e7507534436f64ea3b3","do":"the report","i":9,"step":5443}
