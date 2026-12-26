@@ -310,7 +310,7 @@ auto Ui::Impl::paint_reference() -> void {
 	// (Stage 1486) the strip: the pages the bench gives, in two rows (what has been met, the tables)
 	for (int k = 0; k < PAGE_COUNT; ++k) {
 		if (Rect strip; ref_button(k, strip)) {
-			button(strip, PAGES[k], ref_chosen(k), 13); // (Stage 1487: "elements" the compendium's table)
+			button(strip, page_word(k), ref_chosen(k), 13); // (Stage 1487: "elements" the compendium's table)
 		}
 	}
 	if (!ref_given(reference_page)) {

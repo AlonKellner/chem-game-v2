@@ -423,6 +423,53 @@ std::vector<Row> rows(const chem::SpeciesTable &table, const std::set<std::strin
 	return out;
 }
 
+std::vector<Row> compound_rows(const chem::SpeciesTable &table, const std::set<std::string> &met, std::string_view query, int state, std::string_view label, bool ions) {
+	std::map<const Substance *, Row> chosen; // by its page, the row of the species that stands for it
+	for (Row &r : rows(table, met, query, 0, label)) {
+		const Substance *s = substance_of(table, r.species);
+		if (s == nullptr || s->kind == Kind::Element || s->kind == Kind::None || (s->kind == Kind::Ion && !ions)) {
+			continue;
+		}
+		const auto had = chosen.find(s);
+		const auto rank = [&](const std::string &species) { return species == s->state_species ? -1 : static_cast<int>(std::find(s->species.begin(), s->species.end(), species) - s->species.begin()); };
+		if (had != chosen.end() && rank(had->second.species) <= rank(r.species)) {
+			continue;
+		}
+		r.phase = s->state; // (the state at 25 C, not this species' own)
+		chosen[s] = std::move(r);
+	}
+	std::vector<Row> out;
+	for (auto &[s, r] : chosen) {
+		if (state <= 0 || (state == 1 && r.phase == 's') || (state == 2 && r.phase == 'l') || (state == 3 && r.phase == 'g') || (state == 4 && r.phase == 'a')) {
+			out.push_back(std::move(r));
+		}
+	}
+	std::sort(out.begin(), out.end(), [](const Row &a, const Row &b) {
+		const std::string la = lower(a.first), lb = lower(b.first);
+		if (la != lb) {
+			return la < lb;
+		}
+		if (a.phase != b.phase) {
+			return phase_rank(a.phase) < phase_rank(b.phase);
+		}
+		return a.species < b.species;
+	});
+	return out;
+}
+
+std::vector<std::string> simple_met(const chem::SpeciesTable &table, const std::set<std::string> &met, std::string_view symbol) {
+	std::vector<std::string> out;
+	for (const Substance *s : simple_substances(table, symbol)) {
+		for (const std::string &species : s->species) {
+			if (met.count(species) != 0) {
+				out.push_back(species);
+				break;
+			}
+		}
+	}
+	return out;
+}
+
 std::string said(const Row &row) {
 	static const std::map<char, std::string> PHASES{ { 's', "solid" }, { 'l', "liquid" }, { 'g', "gas" }, { 'a', "dissolved" } };
 	std::string s = row.scientific.empty() ? std::string() : row.scientific + "; ";

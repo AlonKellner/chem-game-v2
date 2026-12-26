@@ -131,6 +131,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	// (Stage 1277, §13.27) the compendium's search, chips and rows, while its page is shown
 	if (compendium_shown()) {
 		add("compendium:search");
+		add("compendium:ptable"); // (Stage 1581) the "periodic table" button atop the list
 		for (const auto &[name, r] : comp_chips()) {
 			add(name);
 		}

@@ -79,6 +79,9 @@ a11y::Role role_of(std::string_view name) {
 			return Role::TextField;
 		}
 	}
+	if (name == "compendium:ptable") {
+		return Role::Button; // (Stage 1581) the "periodic table" button atop the compounds' list
+	}
 	if (starts(name, "compendium:") && name.find(':', 11) == std::string_view::npos && name != "compendium:search") {
 		return Role::Row; // (Stage 1277) a compendium's row
 	}

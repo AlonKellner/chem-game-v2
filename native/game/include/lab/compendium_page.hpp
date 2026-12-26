@@ -75,6 +75,7 @@ std::string check_PG1(std::span<const Fact> facts, const Works &works);
 struct SubstancePage {
 	std::string species, first, scientific, formula; // its names as the list has them (data/names.json), its formula
 	char phase = 's'; // s, l, g; a dissolved
+	char state = 's'; // (Stage 1581) its substance's state at 25 C (lab/compendium.hpp): s, l, g; a dissolved
 	std::vector<std::string> labels; // its category labels (lab/compendium.hpp, LB1)
 	std::vector<std::string> elements; // the symbols of its formula, in order
 	std::vector<Fact> facts; // only the sourced
@@ -90,7 +91,8 @@ bool substance_page(const chem::SpeciesTable &table, std::span<const chem::React
 struct ElementPage {
 	const ElementFacts *element = nullptr;
 	std::vector<Fact> facts;
-	std::vector<std::string> met; // the substances met whose formula has it, in the list's order
+	std::vector<std::string> simple; // (Stage 1581) its own simple substances met (iron; O2 and O3 together), each once: "as a substance"
+	std::vector<std::string> met; // the compounds and ions met whose formula has it, each substance once (water, ice and steam one), in the list's order
 };
 // an element's page (data/elements.json), with the substances of MET that have it; false for a symbol it has not
 bool element_page(const chem::SpeciesTable &table, const chemdata::Sources *sources, const Works &works, std::string_view symbol, const std::set<std::string> &met, ElementPage &out);

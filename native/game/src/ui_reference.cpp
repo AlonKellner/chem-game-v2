@@ -152,10 +152,10 @@ auto Ui::Impl::ref_button(int page, Rect &r) const -> bool {
 	float x = NOTEBOOK.x + 20.0f;
 	for (int k = table ? FIRST_TABLE_PAGE : 0; k < page; ++k) {
 		if (ref_given(k)) {
-			x += static_cast<float>(typeset::width(PAGES[k], 13.0f)) + 12.0f + STRIP_GAP;
+			x += static_cast<float>(typeset::width(page_word(k), 13.0f)) + 12.0f + STRIP_GAP;
 		}
 	}
-	r = Rect{ x, NOTEBOOK.y + 50.0f + (table ? STRIP_ROW_H + STRIP_GAP : 0.0f), static_cast<float>(typeset::width(PAGES[page], 13.0f)) + 12.0f, STRIP_ROW_H };
+	r = Rect{ x, NOTEBOOK.y + 50.0f + (table ? STRIP_ROW_H + STRIP_GAP : 0.0f), static_cast<float>(typeset::width(page_word(page), 13.0f)) + 12.0f, STRIP_ROW_H };
 	return true;
 }
 

@@ -150,7 +150,15 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		add(PagePart::Picture, "", Rect{ x0, y, 120.0f, 120.0f });
 		y += 128.0f;
 		facts(k.facts);
-		heading("SUBSTANCES YOU HAVE MET WITH " + [&] {
+		if (!k.el.simple.empty()) { // (Stage 1581) its own simple substances: iron, or oxygen's O2 and O3 together
+			heading("AS A SUBSTANCE");
+			for (const std::string &s : k.el.simple) {
+				add(PagePart::Met, "", Rect{ x0, y, W, 36.0f }, s);
+				add(PagePart::Goto, "page:goto:" + s, Rect{ x0 + W - 48.0f, y + 2.0f, 46.0f, 32.0f }, s);
+				y += 40.0f;
+			}
+		}
+		heading("COMPOUNDS YOU HAVE MET WITH " + [&] {
 			std::string up = k.el.element->name;
 			std::transform(up.begin(), up.end(), up.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
 			return up;
@@ -161,7 +169,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 			y += 40.0f;
 		}
 		if (k.el.met.empty()) {
-			words("none met yet", DIM, 13.0f, 60);
+			words(k.el.simple.empty() ? "none met yet" : "no compound met yet", DIM, 13.0f, 60);
 		}
 		sources_list();
 		k.height = y;
@@ -188,6 +196,12 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		const float pw = static_cast<float>(typeset::width(phase, 12.0f)) + 14.0f;
 		add(PagePart::Chip, "", Rect{ x, y, pw, 24.0f }, phase, 0, DIM, 12.0f);
 		x += pw + 6.0f;
+		{ // (Stage 1581) its state at 25 C, the compounds view's facet
+			const std::string at = std::string("at 25 \xC2\xB0" "C: ") + PHASE[k.sub.state == 's' ? 0 : k.sub.state == 'l' ? 1 : k.sub.state == 'g' ? 2 : 3];
+			const float sw = static_cast<float>(typeset::width(at, 12.0f)) + 14.0f;
+			add(PagePart::Chip, "", Rect{ x, y, sw, 24.0f }, at, 0, DIM, 12.0f);
+			x += sw + 6.0f;
+		}
 		for (const std::string &l : k.sub.labels) {
 			const float cw = static_cast<float>(typeset::width(l, 12.0f)) + 14.0f;
 			if (x + cw > x0 + W) {

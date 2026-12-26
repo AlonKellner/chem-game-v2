@@ -101,6 +101,18 @@ const Substance *substance_of(const chem::SpeciesTable &table, std::string_view 
 // element is SYMBOL, in the order of their keys
 std::vector<const Substance *> simple_substances(const chem::SpeciesTable &table, std::string_view symbol);
 
+// ---- (Stage 1581, docs/roadmap/COMPENDIUM_VIEWS.md stage B, GAME_SPEC §13.27) the compounds' list: one row per substance
+// the player has met (water, ice and steam one), an element's simple substances never (iron is on the table only), ions only
+// where asked; the facet is the substance's state at 25 C
+inline constexpr const char *STATE_FILTERS[] = { "all", "solids", "liquids", "gases", "dissolved" };
+inline constexpr int STATE_FILTER_COUNT = 5;
+// the rows of MET (a substance once, by the species of it that matches: its state's if met, else its first met) matching
+// QUERY (as `rows`), STATE (an index of STATE_FILTERS, by the substance's state at 25 C: the row's `phase`) and LABEL ("" any);
+// kind Compound, and Ion where IONS; in the order of their first names (then state, then id)
+std::vector<Row> compound_rows(const chem::SpeciesTable &table, const std::set<std::string> &met, std::string_view query = {}, int state = 0, std::string_view label = {}, bool ions = false);
+// an element's simple substances MET, each once (the species of its page that is met): the "as a substance" section of its page
+std::vector<std::string> simple_met(const chem::SpeciesTable &table, const std::set<std::string> &met, std::string_view symbol);
+
 // CV1 (§18): KINDS each species of the table with the kind a row or a page gives it, SUBSTANCES the pages: every species
 // of the table is there once, with the kind its atoms and charge give it; each substance's species are of its kind, an
 // element's simple substance neutral and of its element alone, a compound none of an element's; "" where it holds, else what

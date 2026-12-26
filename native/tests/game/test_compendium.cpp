@@ -326,7 +326,7 @@ TEST_CASE("compendium: progress keeps what was met and looked at, and an older f
 TEST_CASE("compendium: at a person's pace, a substance is met by handling its vessel on the bench and appears in the list; one not met stays hidden (Stage 1277)") {
 	Hand hand;
 	hand.open_compendium();
-	CHECK(hand.drawn("Compendium: substances you have met (0)"));
+	CHECK(hand.drawn("Compounds you have met (0)"));
 	CHECK(hand.drawn("substances not yet met stay hidden"));
 	CHECK(hand.ui->compendium_rows().empty());
 	float px = 0.0f, py = 0.0f;
@@ -343,8 +343,16 @@ TEST_CASE("compendium: at a person's pace, a substance is met by handling its ve
 	REQUIRE_MESSAGE(hand.seen("compendium:malachite", px, py), "malachite's row in the list");
 	// (the jar's air is met with it, as its readout tells it: its gases' rows too)
 	MESSAGE("met by the jar: " << nlohmann::json(met).dump());
-	CHECK(hand.drawn("Compendium: substances you have met (" + std::to_string(hand.ui->compendium_rows().size()) + ")"));
-	CHECK(hand.ui->compendium_rows().size() == met.size());
+	CHECK(hand.drawn("Compounds you have met (" + std::to_string(hand.ui->compendium_rows().size()) + ")"));
+	// (Stage 1581: the list is over substances: an element's simple substance (the jar's air) and an ion are none of its rows)
+	CHECK(hand.ui->compendium_rows() == [&] {
+		std::vector<std::string> rows;
+		for (const lab::compendium::Row &r : lab::compendium::compound_rows(lab::builtin_table(), { met.begin(), met.end() })) {
+			rows.push_back(r.species);
+		}
+		return rows;
+	}());
+	CHECK(hand.ui->compendium_rows().size() <= met.size());
 	CHECK(hand.drawn("malachite"));
 	CHECK(hand.drawn("copper(II) carbonate hydroxide"));
 	const std::vector<std::string> rows = hand.rows_seen();
@@ -383,7 +391,8 @@ TEST_CASE("compendium: at a person's pace, typing in the search narrows the rows
 	hand.remember(many());
 	hand.open_compendium();
 	const size_t all = hand.ui->compendium_rows().size();
-	CHECK(all == many().size());
+	CHECK(all == lab::compendium::compound_rows(lab::builtin_table(), { many().begin(), many().end() }).size()); // (Stage 1581: substances; no element's, no ion)
+	CHECK(all < many().size());
 	hand.press("compendium:search");
 	hand.type("salt");
 	std::vector<std::string> rows = hand.ui->compendium_rows();
@@ -419,11 +428,15 @@ TEST_CASE("compendium: at a person's pace, typing in the search narrows the rows
 		CHECK_MESSAGE(std::find(l.begin(), l.end(), "acid") != l.end(), s);
 	}
 	CHECK(hand.ui->compendium_rows().size() < rows.size());
-	hand.press("compendium:filter:elements");
 	hand.press("compendium:label:acid"); // (let go)
-	rows = hand.ui->compendium_rows();
-	CHECK(rows == std::vector<std::string>{ "chlorine", "copper", "helium", "hydrogen", "iodine", "iron", "magnesium", "nitrogen", "oxygen", "zinc" });
 	hand.press("compendium:filter:all");
+	CHECK(hand.ui->compendium_rows().size() == all);
+	// (Stage 1581) the "elements" chip is gone (an element's simple substance is the table's); ions are hidden until their chip
+	float cx = 0.0f, cy = 0.0f;
+	CHECK_FALSE(hand.seen("compendium:filter:elements", cx, cy));
+	hand.press("compendium:filter:ions");
+	CHECK(hand.ui->compendium_rows().size() > all);
+	hand.press("compendium:filter:ions"); // (pressed again, let go)
 	CHECK(hand.ui->compendium_rows().size() == all);
 }
 

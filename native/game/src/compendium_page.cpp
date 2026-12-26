@@ -208,6 +208,10 @@ bool substance_page(const chem::SpeciesTable &table, std::span<const chem::React
 	out.species = std::string(species);
 	out.formula = std::string(d.formula);
 	out.phase = d.phase == chem::Phase::Solid ? 's' : d.phase == chem::Phase::Liquid ? 'l' : d.phase == chem::Phase::Gas ? 'g' : 'a';
+	out.state = out.phase;
+	if (const compendium::Substance *sub = compendium::substance_of(table, species)) {
+		out.state = sub->state; // (Stage 1581) the substance's, water's liquid on ice's page too
+	}
 	if (const std::vector<compendium::Row> rows = compendium::rows(table, { std::string(species) }); !rows.empty()) {
 		out.first = rows[0].first;
 		out.scientific = rows[0].scientific;
@@ -274,7 +278,8 @@ bool element_page(const chem::SpeciesTable &table, const chemdata::Sources *sour
 	std::vector<std::string> left;
 	keep(fact("z", "atomic number", std::to_string(out.element->z), { at + "z" }, sources), works, out.facts, left);
 	keep(fact("mass", "standard atomic weight", out.element->mass, { at + "mass" }, sources), works, out.facts, left);
-	for (const compendium::Row &r : compendium::rows(table, met)) {
+	out.simple = compendium::simple_met(table, met, symbol);
+	for (const compendium::Row &r : compendium::compound_rows(table, met, {}, 0, {}, true)) { // (Stage 1581: a substance once; its simple substances apart)
 		const std::vector<std::string> in = elements_in(r.formula);
 		if (std::find(in.begin(), in.end(), symbol) != in.end()) {
 			out.met.push_back(r.species);

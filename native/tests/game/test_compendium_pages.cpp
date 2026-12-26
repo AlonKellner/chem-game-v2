@@ -483,7 +483,7 @@ TEST_CASE("pages: at a person's pace, an element's page lists the substances met
 	REQUIRE(hand.ui->compendium_page() == "element:Cu");
 	CHECK(hand.drawn("atomic number"));
 	CHECK(hand.drawn("63.546"));
-	CHECK(hand.drawn("SUBSTANCES YOU HAVE MET WITH COPPER"));
+	CHECK(hand.drawn("COMPOUNDS YOU HAVE MET WITH COPPER"));
 	float px = 0.0f, py = 0.0f;
 	for (const char *s : { "copper", "copper_sulfate_pentahydrate", "copper_oxide", "malachite" }) {
 		CHECK_MESSAGE(hand.seen(std::string("page:goto:") + s, px, py), s);

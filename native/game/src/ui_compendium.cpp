@@ -103,7 +103,7 @@ auto Ui::Impl::comp() const -> const CompKept & {
 	}
 	k.stamp = memory_stamp;
 	k.serial = table.serial();
-	k.rows = compendium::rows(table, memory.met, comp_query, comp_filter, comp_label);
+	k.rows = compendium::compound_rows(table, memory.met, comp_query, comp_filter, comp_label, comp_ions); // (Stage 1581: over substances)
 	k.entries.clear();
 	float y = 0.0f;
 	for (size_t r = 0; r < k.rows.size(); ++r) {
@@ -115,7 +115,7 @@ auto Ui::Impl::comp() const -> const CompKept & {
 		y += COMP_ROW;
 	}
 	k.height = y;
-	const std::vector<compendium::Row> all = compendium::rows(table, memory.met);
+	const std::vector<compendium::Row> all = compendium::compound_rows(table, memory.met, {}, 0, {}, comp_ions);
 	k.met = all.size();
 	k.labels.clear();
 	for (const compendium::LabelRule &rule : compendium::label_rules()) {
@@ -131,9 +131,10 @@ auto Ui::Impl::comp_chips() const -> std::vector<std::pair<std::string, Rect>> {
 	std::vector<std::pair<std::string, Rect>> out;
 	const float left = NOTEBOOK.x + 20, right = NOTEBOOK.x + NOTEBOOK.w - 20;
 	float x = left, y = NOTEBOOK.y + 176;
-	for (int k = 0; k < compendium::FILTER_COUNT; ++k) {
-		const float w = static_cast<float>(typeset::width(compendium::FILTERS[k], 13.0f)) + 14.0f;
-		out.emplace_back(std::string("compendium:filter:") + compendium::FILTERS[k], Rect{ x, y, w, CHIP_H });
+	for (int k = 0; k <= compendium::STATE_FILTER_COUNT; ++k) { // (Stage 1581: the state at 25 C, then the "ions" chip)
+		const char *word = k < compendium::STATE_FILTER_COUNT ? compendium::STATE_FILTERS[k] : "ions";
+		const float w = static_cast<float>(typeset::width(word, 13.0f)) + 14.0f;
+		out.emplace_back(std::string("compendium:filter:") + word, Rect{ x, y, w, CHIP_H });
 		x += w + CHIP_GAP;
 	}
 	// the labels' chips under them, in as many rows as they take (two at most: past them, the search finds a label)
@@ -166,7 +167,21 @@ auto Ui::Impl::comp_scroll_by(float by) -> void {
 	comp_since = a11y_clock;
 }
 
+auto Ui::Impl::comp_swap_t() const -> float {
+	return static_cast<float>(std::clamp((a11y_clock - comp_swap_since) / FOCUS_FADE_S, 0.0, 1.0));
+}
+
+auto Ui::Impl::comp_ptable_rect() -> Rect {
+	const float w = static_cast<float>(typeset::width("periodic table", 13.0f)) + 14.0f;
+	return Rect{ NOTEBOOK.x + NOTEBOOK.w - 20.0f - w, NOTEBOOK.y + 109.0f, w, 20.0f };
+}
+
 auto Ui::Impl::comp_changed() -> void {
+	if (comp_swap_t() >= 1.0f) { // (SM1: the list that was fades out as the new one fades in; a change under way keeps the list it began from)
+		comp_prev = comp();
+		comp_prev_scroll = comp_scroll();
+	}
+	comp_swap_since = a11y_clock;
 	++memory_stamp;
 	comp_from = comp_to = 0.0f; // (other rows: the list from its top)
 	comp_since = a11y_clock;
@@ -200,14 +215,20 @@ auto Ui::Impl::comp_press(float x, float y) -> bool {
 	if (comp_focus) {
 		return true;
 	}
+	if (comp_ptable_rect().has(x, y)) { // (Stage 1581) the "periodic table" button: the view the reference's "elements" entry opens, eased as it eases
+		comp_choose(true, true);
+		return true;
+	}
 	for (const auto &[name, r] : comp_chips()) {
 		if (!r.has(x, y)) {
 			continue;
 		}
-		if (name.starts_with("compendium:filter:")) {
+		if (name == "compendium:filter:ions") {
+			comp_ions = !comp_ions; // (Stage 1581: pressed again, let go)
+		} else if (name.starts_with("compendium:filter:")) {
 			const std::string chip = name.substr(18);
-			for (int k = 0; k < compendium::FILTER_COUNT; ++k) {
-				comp_filter = chip == compendium::FILTERS[k] ? k : comp_filter;
+			for (int k = 0; k < compendium::STATE_FILTER_COUNT; ++k) {
+				comp_filter = chip == compendium::STATE_FILTERS[k] ? k : comp_filter;
 			}
 			comp_label = comp_filter == 0 ? std::string() : comp_label; // ("all" is all)
 		} else {
@@ -272,24 +293,9 @@ auto Ui::Impl::type_compendium(Ui::Key key, uint32_t codepoint) -> bool {
 	return true;
 }
 
-auto Ui::Impl::paint_compendium() -> void {
-	const CompKept &k = comp();
-	const float x0 = NOTEBOOK.x + 20;
-	text_in(x0, NOTEBOOK.y + 120, text_of("Compendium: substances you have met (%.0f)", static_cast<double>(k.met)), INK, 17.0f, typeset::Face::Bold);
-	// the search field, as the notebook's fields are drawn
-	const Rect f = comp_search();
-	rect_fill(f, rgba(24, 24, 24));
-	outline(f, comp_focus ? GUIDE : GRID, comp_focus ? 2.0f : 1.0f);
-	text(f.x + 10, f.y + 21, comp_query.empty() && !comp_focus ? "search by name, formula or label" : comp_query + (comp_focus ? "_" : ""), comp_query.empty() ? DIM : INK, 14);
-	for (const auto &[name, r] : comp_chips()) {
-		const bool filter = name.starts_with("compendium:filter:");
-		const std::string label = filter ? name.substr(18) : name.substr(17);
-		const bool on = filter ? label == compendium::FILTERS[comp_filter] : label == comp_label;
-		button(r, label, on, filter ? 13.0f : 12.0f);
-	}
-	// the rows, each faded as it leaves the list's edge (never cut, never a jump)
+auto Ui::Impl::paint_comp_rows(const CompKept &k, float scroll) -> void {
 	for (const CompEntry &e : k.entries) {
-		const Rect r = comp_entry_rect(e);
+		const Rect r = Rect{ COMP_LIST.x, COMP_LIST.y + e.y - scroll, COMP_LIST.w, e.h - (e.head ? 0.0f : 4.0f) };
 		const float a = comp_shown(r);
 		if (a <= 0.0f) {
 			continue;
@@ -353,7 +359,39 @@ auto Ui::Impl::paint_compendium() -> void {
 		}
 	}
 	if (k.rows.empty()) {
-		text(x0, COMP_LIST.y + 24, k.met == 0 ? "nothing met yet: handle a vessel on the bench, or read a name's card" : "no substance you have met matches", DIM, 14);
+		text(NOTEBOOK.x + 20, COMP_LIST.y + 24, k.met == 0 ? "nothing met yet: handle a vessel on the bench, or read a name's card" : "no substance you have met matches", DIM, 14);
+	}
+}
+
+auto Ui::Impl::paint_compendium() -> void {
+	const CompKept &k = comp();
+	const float x0 = NOTEBOOK.x + 20;
+	text_in(x0, NOTEBOOK.y + 120, text_of("Compounds you have met (%.0f)", static_cast<double>(k.met)), INK, 17.0f, typeset::Face::Bold);
+	// the search field, as the notebook's fields are drawn
+	const Rect f = comp_search();
+	rect_fill(f, rgba(24, 24, 24));
+	outline(f, comp_focus ? GUIDE : GRID, comp_focus ? 2.0f : 1.0f);
+	text(f.x + 10, f.y + 21, comp_query.empty() && !comp_focus ? "search by name, formula or label" : comp_query + (comp_focus ? "_" : ""), comp_query.empty() ? DIM : INK, 14);
+	for (const auto &[name, r] : comp_chips()) {
+		const bool filter = name.starts_with("compendium:filter:");
+		const std::string label = filter ? name.substr(18) : name.substr(17);
+		const bool on = filter ? (label == "ions" ? comp_ions : label == compendium::STATE_FILTERS[comp_filter]) : label == comp_label;
+		button(r, label, on, filter ? 13.0f : 12.0f);
+	}
+	button(comp_ptable_rect(), "periodic table", false, 13.0f); // (Stage 1581)
+	// the rows, each faded as it leaves the list's edge (never cut, never a jump); (Stage 1581) a change of rows a crossfade
+	const float t = comp_swap_t();
+	if (t < 1.0f) {
+		const size_t c0 = list.commands.size(), s0 = name_spots.size();
+		paint_comp_rows(comp_prev, comp_prev_scroll);
+		fade_commands(c0, 1.0f - t);
+		name_spots.resize(s0); // (the list going is no names of the screen)
+	}
+	const size_t c1 = list.commands.size(), s1 = name_spots.size();
+	paint_comp_rows(k, comp_scroll());
+	if (t < 1.0f) {
+		fade_commands(c1, t);
+		name_spots.resize(s1);
 	}
 	// the foot: what is below, and that what is not met stays hidden
 	int below = 0;
