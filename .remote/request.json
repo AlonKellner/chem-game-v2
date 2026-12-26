@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1600",
+ "kind": "check",
+ "made": 1798327121,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^lab_tests\\.[a-z_]*(puzzle|experiment)",
+ "version": 1,
+ "what": "check regex=^lab_tests\\.[a-z_]*(puzzle|experiment)",
+ "worktree": "stage-1600"
+}
