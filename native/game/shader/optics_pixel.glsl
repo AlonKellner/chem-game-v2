@@ -11812,10 +11812,11 @@ float moved_stride(float moved, float before) {
 // does not; and where the two pictures are one, neither's edge is near and the pixel is as right as it was.
 bool carried_over_another(Path q) {
 	int n = min(int(scene_vec(CARRY_BASE).x), CARRY_MOST);
-	if (n <= 0 || q.layers < 1 || q.refractor < 0) {
-		return false; // (Stage 1578: one layer is enough: a carried body over the bare bench)
+	if (n <= 0 || q.layers < 2 || q.refractor < 0) {
+		return false;
 	}
 	bool went = false;
+	bool stood = false;
 	for (int k = 0; k < MAX_LAYERS; k++) {
 		if (k >= q.layers) {
 			break;
@@ -11833,10 +11834,9 @@ bool carried_over_another(Path q) {
 			carried = carried || int(scene_vec(CARRY_BASE + 1 + j).x) == b;
 		}
 		went = went || carried;
+		stood = stood || !carried;
 	}
-	// (Stage 1578) and what a carried body bends of the room behind it, the bench's ruling and the wall, which never
-	// went: a carry drags that view by whole pixels while what made it stood, so its edges take their turns as another's
-	return went;
+	return went && stood;
 }
 
 // Their stride: as moved_stride's by their count, each frame's share of them MOVED_A_FRAME at the most; a frame that finds
