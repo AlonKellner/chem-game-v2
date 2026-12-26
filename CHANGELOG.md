@@ -244,6 +244,18 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1521.17 (2026-12-25, Stage 1473; a spirit burner's cap comes, and its flame goes as it comes)
+
+- **A spirit burner capped is smothered as its cap comes** (SM1; combustion_ideal's walk row 5, lamp/flame, 79 on the
+  eye): its cap is put on and taken off over 0.3 s as a screw cap is (Stage 644's `CAP_S`), grown from nothing over its
+  wick, and its flame goes out over a quarter of a second as any flame put out (Stage 588). Before, the cap stood whole
+  and the flame was gone in one frame. The lab is as it was: out at once, its heat with it.
+- **Where main's new walk rows came from** (`docs/TDD_1473_A_CAP_COMES.md`): not from the behaviour of Stage 1179's five
+  stages but from Stage 783's change to the walk, which gives the screen it plays again the panels the playing screen
+  had open, so frames with a panel open are judged. Each row walked on main, without that line, and before the merge
+  with it alone; the panel rows are Stage 1326's, the probe's and the cuvettes' Screen's.
+- **No record moves**: no smooth record written, nothing added to `data/smooth.json`.
+
 ## 0.1521.16 (2026-12-25, Stage 1501; a row at the edge of its pace limit, and the stage that last owed it)
 
 - `docs/TDD_1501_PACE_AT_THE_EDGE.md`. Tooling only: no behaviour of the lab and no record moves.
