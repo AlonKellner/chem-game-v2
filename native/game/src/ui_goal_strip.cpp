@@ -282,6 +282,11 @@ auto Ui::Impl::goal_strip_press(float x, float y) -> bool {
 	if (!goal_strip_told()) {
 		return false;
 	}
+	// a panel opened over the corner is in front at once, while the strip eases aside (the debug panel, Supplies, a
+	// circuit): a press on it is the panel's
+	if ((debug_open && DEBUG.has(x, y)) || (drawer_shown(Drawer::Supplies) && panel_open(Drawer::Supplies).has(x, y)) || (drawer_shown(Drawer::Circuit) && panel_open(Drawer::Circuit).has(x, y))) {
+		return false;
+	}
 	const std::vector<const Goal *> goals = strip_goals();
 	for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
 		if (goal_chip_rect(k).has(x, y)) {
