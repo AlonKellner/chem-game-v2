@@ -396,7 +396,7 @@ const Object &limits() {
 	static const Object secret{ .name = "a secret rule",
 		.keys = {
 			K("items", ARRAY).el(STRING).d("(Stage 1402) the vessels it covers, by id; none named: all"),
-			K("hides", ARRAY).el(STRING).words({ "contents", "mass", "volume", "ph", "pressure", "conductivity" }).d("(Stage 1402) what each keeps from its details; none named: contents, mass, ph, pressure and conductivity"),
+			K("hides", ARRAY).el(STRING).words({ "contents", "mass", "volume", "ph", "pressure", "conductivity" }).d("(Stage 1402) what each keeps from its details; none named: contents, volume, ph, pressure and conductivity (Stage 1424)"),
 		} };
 	static const Object o{ .name = "a file's limits",
 		.keys = {
@@ -1312,7 +1312,7 @@ const Object &experiments() {
 			K("section", STRING).d("(Stage 1174) a puzzle's section, by its id"),
 			K("hints", ARRAY).el(STRING).d("(Stage 1174) a puzzle's hints, asked for one at a time (session Puzzle's help layer)"),
 			K("explain", STRING).d("(Stage 1174) a puzzle's optional walk-through of its solution"),
-			K("number", INTEGER).d("(Stage 1365) a puzzle's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md, shown before its title"),
+			K("number", INTEGER | STRING).d("(Stage 1365) a puzzle's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md, shown before its title; (Stage 1470) or its digits and one lower-case letter, \"19a\", until the one renumbering"),
 		} };
 	static const Object section{ .name = "a section of the puzzles",
 		.keys = {
@@ -1464,7 +1464,7 @@ const Object &times() {
 const Object &smooth() {
 	static const Object cause{ .name = "a cause excluded",
 		.keys = {
-			K("id", STRING).req().words({ "room_lights", "displays" }).d("the cause, as the game knows it (lab::smooth_known_causes)"),
+			K("id", STRING).req().words({ "room_lights", "displays", "indicator_lamps" }).d("the cause, as the game knows it (lab::smooth_known_causes)"),
 			K("what", STRING).req().d("what it is"),
 			K("why", STRING).req().d("why what it changes may change at once"),
 		} };

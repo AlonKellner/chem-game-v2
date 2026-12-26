@@ -88,7 +88,8 @@ const std::set<std::string> &Limits::secret_words() {
 }
 
 const std::set<std::string> &Limits::secret_default() {
-	static const std::set<std::string> hidden{ "contents", "mass", "ph", "pressure", "conductivity" }; // (Stage 1170, 1362)
+	// (Stage 1170, 1362; Stage 1424, q1472: its weight told, R-LESSON-2, and its room kept, so density is a road, not a reading)
+	static const std::set<std::string> hidden{ "contents", "volume", "ph", "pressure", "conductivity" };
 	return hidden;
 }
 

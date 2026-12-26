@@ -90,6 +90,7 @@ struct PuzzleView {
 	std::vector<std::string> hints; // (session Puzzle's help layer)
 	std::string explain; // its optional walk-through
 	bool solved = false; // chem-progress/1 holds it
+	bool open = true; // (Stage 1435) in sequence: solved, the first, after a solved one, or let in so far
 	bool operator==(const PuzzleView &) const = default;
 };
 
@@ -145,6 +146,9 @@ public:
 	// (O18) at any; what is drawn, the pointer and the probes stay the screen's own
 	void set_pass_scale(float s);
 	float pass_scale() const;
+	// (Stage 1275) the angle a pass's pixel subtends at the eye of a person at the bench (optics_eye_deg_per_px at the
+	// view's scale: the bench's glassware's pixels a centimetre)
+	double eye_deg_per_px() const;
 	// A frame of real time: the lab advances by it times the speed. One step
 	// of each frame is checked against every invariant; all of them when the
 	// screen's "check every step" is on.
@@ -370,6 +374,9 @@ public:
 	// (lab/verify.hpp) holds it at none
 	int64_t pointer_presses() const;
 	std::string take_spoken();
+	// (Stage 1456; a test's, never set in play) while held, a prediction asked of the calculator is made but does not
+	// begin; released, it runs. Nothing of its answer or of the frame changes
+	void hold_predictions(bool held);
 	// the settings' "read aloud" (chem-settings/1 `speak`): the host says what take_spoken gives through the platform's
 	// text-to-speech; and an element pressed by its name, as Enter on it does (a screen reader's click; `menu`: as
 	// Shift+Enter): false where it is not on the screen

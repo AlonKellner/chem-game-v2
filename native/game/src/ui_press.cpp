@@ -4,6 +4,68 @@
 namespace lab {
 
 auto Ui::Impl::drop(int index, float x, float y) -> void {
+	// (Stage 1409, GAME_SPEC §13.1) a put-down the lab refused leaves the thing where it was: said, after the refusal, with
+	// where (before, only the refusal: '"m1" stands there', and the cuvette back in its well unsaid). The lab may answer
+	// after this returns (a move waits for what runs beside the frame): the thing as it was is kept until an answer that
+	// is not a step of the drop, or the next press
+	const bool outer = dropping == 0 && index >= 0 && index < supply_base;
+	if (outer) {
+		put_down = view.items[static_cast<size_t>(index)];
+	}
+	++dropping;
+	drop_to(index, x, y);
+	--dropping;
+}
+
+auto Ui::Impl::said_back() -> void {
+	if (!put_down || message.empty()) {
+		return;
+	}
+	const ItemView was = *put_down;
+	put_down.reset();
+	const int now = item_index(was.id);
+	if (now < 0 || now >= supply_base) {
+		return;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(now)];
+	if (v.place != was.place || v.col != was.col || v.row != was.row || v.held_by != was.held_by || v.held_at != was.held_at || v.stands_in != was.stands_in) {
+		return; // it went elsewhere: what the refusal said is all
+	}
+	if (const std::string where = back_where(now); !where.empty()) {
+		message += (message.back() == '.' ? " " : ". ") + ("\"" + v.id + "\" is back where it was, " + where);
+	}
+}
+
+auto Ui::Impl::back_where(int index) const -> std::string {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const auto named = [&](int at) { return "\"" + view.items[static_cast<size_t>(at)].id + "\""; };
+	for (size_t b = 0; b < view.items.size(); ++b) {
+		if (view.items[b].place == "under" && view.items[b].under == index) {
+			return "at " + named(static_cast<int>(b)); // (a balance's pan, a spectrophotometer's well)
+		}
+	}
+	if (v.held_by >= 0) {
+		return "in " + named(v.held_by);
+	}
+	if (v.place == "on" && v.on >= 0) {
+		return "on " + named(v.on);
+	}
+	if (v.place == "in" && !v.stands_in.empty()) {
+		return "in \"" + v.stands_in + "\"";
+	}
+	if (v.place == "under" && v.under >= 0) {
+		return "under " + named(v.under);
+	}
+	if (v.place == "bench") {
+		return "on its square";
+	}
+	if (v.place == "cabinet") {
+		return "in Supplies";
+	}
+	return "";
+}
+
+auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 	if (author_drop(index, x, y)) {
 		return; // (Stage 220) authoring: an item of the file to the cabinet (a supply), the outbox or the trash (out of it)
 	}
@@ -128,8 +190,13 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 		} else if (t.kind == "burner" && !t.lamp.empty()) {
 			message = "\"" + t.id + "\" is a lamp: it takes nothing";
 		} else if (t.kind == "burner" && v.kind == "vessel" && v.liquid_ml > 0.0) {
-			// (Stage 82) a vessel of a solution onto a burner: a loop dipped in it, held in the flame (a lit one's)
-			act({ { "do", "flame_test" }, { "burner", t.id }, { "from", v.id } });
+			// (Stage 82) a vessel of a solution onto a burner: a loop dipped in it, held in the flame (a lit one's); (Stage 1374,
+			// Playtest: one_burner's player meant to heat the cup, and was told "the burner burner is not lit", or, lit, nothing)
+			// refused, how a vessel is heated said after the refusal (a flame test done says nothing: the screen's message is a
+			// refusal's, and the flame's colour is what it shows)
+			if (!act({ { "do", "flame_test" }, { "burner", t.id }, { "from", v.id } }) && !message.empty()) {
+				message += ". " + HEAT_HOW;
+			}
 		} else if (const KindDef *holder = kind_def(t.kind); holder != nullptr && holder->places > 0 && v.kind == "vessel" && t.place == "bench") {
 			// (Stage 423, GAME_SPEC §13 rack) a vessel onto a rack: stood in the place under it
 			const int col = static_cast<int>((x - BENCH.x) / square());
@@ -190,6 +257,7 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 
 auto Ui::Impl::press(float x, float y) -> void {
 	clearing = cleared = false; // (Stage 689)
+	put_down.reset(); // (Stage 1409: a gesture of its own)
 	if (details_by_right) {
 		// (Stage 1028) the details the right button opened: a press on what they hold is theirs; anywhere else, even on
 		// what lies under them, shuts them and goes on to what is there
@@ -353,7 +421,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 				}
 				// all of it, or the grams typed (Stage 50; from a vessel with no liquid); by instruments the solids, by hand
 				json command = { { "do", "tip" }, { "from", id(from) }, { "to", id(to) } };
-				if (species != "solid" || !(view.instruments || lab_view.secret)) { // (Stage 1170)
+				if (species != "solid") { // (Stage 1170; Stage 1511: "the solid", a mix's or by instruments, all its solids in proportion)
 					command["species"] = species;
 				}
 				if (const std::optional<double> g = typed(); g && !amount_in_ml()) {

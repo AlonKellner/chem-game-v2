@@ -1665,7 +1665,14 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 		x.explain = e.value("explain", "");
 		// (Stage 1365) its number in the walk-throughs, before its title: the user's notes, the reports and the docs use one
 		if (e.contains("number")) {
-			x.title = std::to_string(e.at("number").get<int64_t>()) + ". " + x.title;
+			// (Stage 1470) or digits and one lower-case letter ("19a"): a puzzle put between two until the one renumbering
+			std::string n = e.at("number").is_string() ? e.at("number").get<std::string>() : std::to_string(e.at("number").get<int64_t>());
+			const bool lettered = n.size() >= 2 && n.back() >= 'a' && n.back() <= 'z';
+			if (n.empty() || !std::all_of(n.begin(), n.end() - (lettered ? 1 : 0), [](char c) { return c >= '0' && c <= '9'; }) || (e.at("number").is_string() && !lettered)) {
+				why = "experiment " + x.id + ": a number is a whole number, or its digits and one lower-case letter (\"19a\")";
+				return false;
+			}
+			x.title = n + ". " + x.title;
 		}
 		for (const json &h : e.value("hints", json::array())) {
 			x.hints.push_back(h.get<std::string>());
@@ -1756,6 +1763,8 @@ std::vector<PuzzleView> Ui::puzzle_list() const {
 	std::vector<PuzzleView> out;
 	for (const Impl::Experiment &x : impl_->puzzles) {
 		out.push_back(PuzzleView{ x.id, x.title, x.summary, x.kind, x.section, x.hints, x.explain, impl_->done.count(x.id) > 0 });
+		const auto k = std::find_if(impl_->catalogue.begin(), impl_->catalogue.end(), [&](const Impl::Experiment &c) { return c.puzzle && c.id == x.id; });
+		out.back().open = k == impl_->catalogue.end() || impl_->puzzle_lock(static_cast<int>(k - impl_->catalogue.begin())).empty(); // (Stage 1435)
 	}
 	return out;
 }
@@ -2016,6 +2025,12 @@ std::string Ui::progress() const {
 		done.push_back(id);
 	}
 	nlohmann::json out{ { "format", "chem-progress/1" }, { "done", done } };
+	if (impl_->puzzles_in_order) {
+		out["in_order"] = true; // (Stage 1435) the puzzles in sequence, and where the player was let in
+	}
+	if (!impl_->sequence_reached.empty()) {
+		out["reached"] = impl_->sequence_reached;
+	}
 	// (Stage 1173, GAME_SPEC §13.29) the reaction log, only where it holds a row: an old file is written back as it was
 	if (!impl_->reaction_log.rows.empty()) {
 		out["reactions"] = log_json(impl_->reaction_log);
@@ -2080,9 +2095,19 @@ bool Ui::set_progress(std::string_view progress_json, std::string &why) {
 			}
 		}
 	}
+	// (Stage 1435) the puzzles in sequence, and a puzzle the player was let in up to (an id the catalogue has not: none)
+	if ((j.contains("in_order") && !j.at("in_order").is_boolean()) || (j.contains("reached") && !j.at("reached").is_string())) {
+		why = "progress's \"in_order\" is true or false, its \"reached\" a puzzle's id";
+		return false;
+	}
+	impl_->puzzles_in_order = j.value("in_order", false);
+	impl_->sequence_reached = j.value("reached", std::string());
 	impl_->done = std::move(done);
 	impl_->memory = std::move(memory);
 	++impl_->memory_stamp;
+	if (log.rows.size() != impl_->reaction_log.rows.size()) {
+		impl_->log_h.clear(); // (Stage 1488) another log: its rows shown at their heights; the same rows, solved, ease
+	}
 	impl_->reaction_log = std::move(log); // (Stage 1173)
 	impl_->log_scroll = impl_->chart_scroll = impl_->acid_scroll = Impl::Scrolled{};
 	return true;
@@ -2318,6 +2343,10 @@ void Ui::set_pass_scale(float s) {
 	impl_->pass_scale = std::clamp(s, 0.125f, 1.0f); // (the next scene made is at it)
 }
 
+double Ui::eye_deg_per_px() const {
+	return optics_eye_deg_per_px(impl_->glass_px_per_cm() * scene_view().scale * pass_scale());
+}
+
 float Ui::pass_scale() const {
 	return impl_->face_parent != nullptr ? impl_->face_parent->pass_scale : impl_->pass_scale; // (Stage 301: a half's, its screen's)
 }
@@ -2450,10 +2479,10 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 		if (impl_->under_panel(x, y, false)) {
 			return false; // (Stage 679) under an open panel, or a booknote: not on the screen (Stage 1028: not the right button's details)
 		}
-		// (Stage 1191) under the right button's held details, or (Stage 1254, Screen's review) a name's open card: a part of
-		// it they leave seen, as a hand goes for (the nearest of a few across it), and none, not on the screen (a press there
-		// would be theirs)
-		const auto covered = [&](float px, float py) { return impl_->right_holds(px, py) || impl_->card_covers(px, py); };
+		// (Stage 1191) under the right button's held details, or (Stage 1254, Screen's review) a name's open card, or (Stage
+		// 1525) a reaction sign's badge over a vessel beside its own: a part of it they leave seen, as a hand goes for (the
+		// nearest of a few across it), and none, not on the screen (a press there would be theirs)
+		const auto covered = [&](float px, float py) { return impl_->right_holds(px, py) || impl_->card_covers(px, py) || impl_->badge_covers(px, py); };
 		if (covered(x, y) && !impl_->part_seen(what, area, x, y, covered)) {
 			return false;
 		}
@@ -2572,6 +2601,16 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			}
 		}
 	}
+	if (what.starts_with("card:structure:")) { // (Stage 1423, §13.26) an open card's structure picture
+		const Impl::NameCard *c = m.card_of_structure(what.substr(15));
+		if (c == nullptr) {
+			return false;
+		}
+		cards::Content content;
+		cards::content_of(c->name, table_of(m.view.table), content);
+		const Impl::CardLaid laid = m.card_laid(content, c->at.x, c->at.y, c->at.w);
+		return laid.structure != nullptr && centre(laid.picture);
+	}
 	if (what.starts_with("sign:")) { // (Stage 1367, §13.24) a vessel's reaction sign: its badge, the screen's own
 		const SignBadge *b = m.sign_badge(what);
 		return b != nullptr && b->takes() && centre(b->box);
@@ -2676,7 +2715,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		covers(bar->box());
 		return centre(bar->box());
 	}
-	if (what == "hint" || what == "walkthrough" || what.substr(0, 5) == "hint:" || what.substr(0, 12) == "walkthrough:" || what.substr(0, 8) == "summary:") {
+	if (what == "hint" || what == "walkthrough" || what.substr(0, 5) == "hint:" || what.substr(0, 12) == "walkthrough:" || what.substr(0, 8) == "summary:" || what.substr(0, 7) == "puzzle:") { // (Stage 1435: next, previous)
 		Rect r; // (Stage 1171) the puzzles' help
 		return m.help_rect(what, r) && centre(r);
 	}
@@ -2742,6 +2781,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "menu:models" || what.rfind("models:", 0) == 0) { // (Stage 1207, §13.7 "A model") the list's models panel
 		Rect r;
 		return m.models_rect(what, r) && centre(r);
+	}
+	if (what == "menu:puzzles:order") { // (Stage 1435) the puzzles in sequence, or all open
+		return m.menu && m.menu_puzzles && !m.puzzles.empty() && !m.menu_replays && !m.menu_settings && !m.menu_packs && !m.menu_models && centre(Impl::order_button());
 	}
 	if (what == "menu:puzzles") { // (Stage 1180) the list's puzzles, or back to the experiments
 		return m.menu && !m.puzzles.empty() && !m.menu_replays && !m.menu_settings && !m.menu_packs && !m.menu_models && centre(Impl::puzzles_button());
@@ -3244,14 +3286,6 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		const int n = std::atoi(std::string(rest).c_str());
 		return n >= 0 && n < static_cast<int>(m.predicted_items().size()) && centre(Impl::guess_field(n));
 	}
-	if (what.starts_with("compendium:view:")) { // (Stage 1411, §13.33) the compendium's switch, over the list or the table
-		for (const auto &[name, r] : m.comp_switch()) {
-			if (name == what) {
-				return m.comp_views_shown() && centre(r);
-			}
-		}
-		return false;
-	}
 	if (what.starts_with("ptable:")) { // (Stage 1411) a slot of the periodic table, while it is shown
 		Rect r;
 		return m.pt_locate(what, r) && centre(r);
@@ -3305,6 +3339,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		if ((name.rfind("format:", 0) == 0 || name == "save" || name == "export:panel") && !m.export_open) {
 			return false; // (Stage 205) the export panel's, while it is open
+		}
+		if ((name.rfind("log:", 0) == 0 || name == "unlog") && std::none_of(m.view.notebook.begin(), m.view.notebook.end(), [](const NoteEntry &e) { return !e.quantity.item.empty(); })) {
+			return false; // (Stage 1462) the log's buttons, drawn only once a reading is recorded: none, nowhere (as its press does)
 		}
 		return m.notebook_open && m.notebook_tab == tab && centre(Impl::notebook_rect(name));
 	}

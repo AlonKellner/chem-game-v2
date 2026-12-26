@@ -1,5 +1,5 @@
 // The calculators a puzzle gives and a player makes (GAME_SPEC §13.34, Stage 1432; docs/roadmap/CALCULATORS.md): the
-// form, formulas, units, names completed, the constants, M(formula), CL1, and Stage 58's sums as given calculators.
+// form, formulas, units, names completed, the constants, M(formula), CA1, and Stage 58's sums as given calculators.
 #include "lab/calculators.hpp"
 #include "lab/calculator.hpp"
 
@@ -72,7 +72,7 @@ TEST_CASE("calculators: puzzle 53's chalk in vinegar, its names one token each a
 	REQUIRE(shown.size() == 1);
 	REQUIRE_MESSAGE(shown[0].ok, shown[0].why);
 	CHECK(shown[0].value == doctest::Approx(0.3125));
-	CHECK(check_CL1(table(), c, { 0.0125, 25.0 }, shown).empty());
+	CHECK(check_CA1(table(), c, { 0.0125, 25.0 }, shown).empty());
 	// the names without their units, the words apart by any spaces, * and x for ×
 	for (const char *formula : { "chalk dissolved per 1 mL of vinegar × vinegar volume", "chalk dissolved per 1 mL of vinegar*vinegar volume",
 			 "chalk  dissolved per 1 mL of vinegar x vinegar volume", "(chalk dissolved per 1 mL of vinegar) · vinegar volume" }) {
@@ -105,7 +105,7 @@ TEST_CASE("calculators: puzzle 53's chalk in vinegar, its names one token each a
 	REQUIRE_MESSAGE(s2[2].ok, s2[2].why);
 	CHECK(s2[1].value == doctest::Approx(312.5));
 	CHECK(s2[2].value == doctest::Approx(0.3125 / 100.086 * 1000.0).epsilon(1e-4));
-	CHECK(check_CL1(table(), two, { 0.0125, 25.0 }, s2).empty());
+	CHECK(check_CA1(table(), two, { 0.0125, 25.0 }, s2).empty());
 }
 
 TEST_CASE("calculators: the form is strict, naming where; names are words, their units apart (Stage 1432)") {
@@ -245,7 +245,7 @@ TEST_CASE("calculators: units are checked and converted, the refusals saying why
 	CHECK(s[10].value == doctest::Approx(20.0)); // a temperature scaled by a ratio is one: its kelvin
 	CHECK(s[11].value == doctest::Approx(5.0));
 	CHECK(holds(s[12].why, "the formula gives a difference of temperatures (or a kelvin temperature by a law)"));
-	CHECK(check_CL1(table(), c, { 20.0, 25.0, 3.0, 10.0, 4.184 }, s).empty());
+	CHECK(check_CA1(table(), c, { 20.0, 25.0, 3.0, 10.0, 4.184 }, s).empty());
 	// the stated unit is the formula's dimension, converted to it
 	REQUIRE(read(R"j({"name": "u", "inputs": [{"name": "volume", "unit": "mL"}, {"name": "density", "unit": "g/mL"}],
 		"results": [{"name": "mass", "unit": "kg", "formula": "volume × density"}, {"name": "wrong", "unit": "mL", "formula": "volume × density"}]})j",
@@ -253,7 +253,7 @@ TEST_CASE("calculators: units are checked and converted, the refusals saying why
 	const std::vector<Shown> u2 = evaluate(table(), c, { 250.0, 1.2 });
 	CHECK(u2[0].value == doctest::Approx(0.3));
 	CHECK(u2[1].why == "the formula gives a mass (kg), not a volume (mL)");
-	CHECK(check_CL1(table(), c, { 250.0, 1.2 }, u2).empty());
+	CHECK(check_CA1(table(), c, { 250.0, 1.2 }, u2).empty());
 }
 
 TEST_CASE("calculators: names complete what is typed, the longest part that any name begins (Stage 1432)") {
@@ -331,7 +331,7 @@ TEST_CASE("calculators: the given calculators are Stage 58's sums, equal to them
 			const std::vector<Shown> s = evaluate(table(), c, in);
 			REQUIRE_MESSAGE(s[0].ok, name, ": ", s[0].why);
 			CHECK_MESSAGE(s[0].value == doctest::Approx(want).epsilon(1e-12), name);
-			CHECK(check_CL1(table(), c, in, s).empty());
+			CHECK(check_CA1(table(), c, in, s).empty());
 		};
 		one("Amount from a mass", { g, mm }, lab::calc::moles(g, mm));
 		one("Mass from an amount", { mol, mm }, lab::calc::grams(mol, mm));
@@ -346,37 +346,37 @@ TEST_CASE("calculators: the given calculators are Stage 58's sums, equal to them
 	CHECK(evaluate(table(), amount, { 2.497, m })[0].value == doctest::Approx(lab::calc::moles(2.497, m)).epsilon(1e-14));
 }
 
-TEST_CASE("calculators: CL1 holds a calculator's results to its formulas and fires on one corrupted (Stage 1432)") {
+TEST_CASE("calculators: CA1 holds a calculator's results to its formulas and fires on one corrupted (Stage 1432)") {
 	const Calculator c = chalk();
 	const std::vector<std::optional<double>> in = { 0.0125, 25.0 };
 	const std::vector<Shown> shown = evaluate(table(), c, in);
-	REQUIRE(check_CL1(table(), c, in, shown).empty());
+	REQUIRE(check_CA1(table(), c, in, shown).empty());
 	// a result's value changed
 	std::vector<Shown> moved = shown;
 	moved[0].value *= 1.0 + 1e-9;
-	CHECK(check_CL1(table(), c, in, moved).rfind("CL1: Chalk in vinegar: chalk amount (g) shows", 0) == 0);
+	CHECK(check_CA1(table(), c, in, moved).rfind("CA1: Chalk in vinegar: chalk amount (g) shows", 0) == 0);
 	// a unit of the wrong dimension
 	Calculator unit = c;
 	unit.results[0].unit = "mL";
-	CHECK(holds(check_CL1(table(), unit, in, shown), "but its formula gives none: the formula gives a mass (kg), not a volume (mL)"));
+	CHECK(holds(check_CA1(table(), unit, in, shown), "but its formula gives none: the formula gives a mass (kg), not a volume (mL)"));
 	// a unit of the right dimension, not converted
 	unit.results[0].unit = "mg";
-	CHECK(holds(check_CL1(table(), unit, in, shown), "its formula gives 312.5"));
+	CHECK(holds(check_CA1(table(), unit, in, shown), "its formula gives 312.5"));
 	// a formula naming a name that does not exist
 	Calculator name = c;
 	name.results[0].formula = "chalk × vinegar volume";
-	CHECK(holds(check_CL1(table(), name, in, shown), "'chalk' is no name here"));
+	CHECK(holds(check_CA1(table(), name, in, shown), "'chalk' is no name here"));
 	// a result refused that its formula gives
 	std::vector<Shown> dropped = shown;
 	dropped[0] = Shown{ false, 0.0, "needs a value for vinegar volume" };
-	CHECK(holds(check_CL1(table(), c, in, dropped), "is refused (needs a value for vinegar volume) but its formula gives 0.3125"));
+	CHECK(holds(check_CA1(table(), c, in, dropped), "is refused (needs a value for vinegar volume) but its formula gives 0.3125"));
 	// a result missing
-	CHECK(check_CL1(table(), c, in, {}) == "CL1: 0 results shown of 1");
+	CHECK(check_CA1(table(), c, in, {}) == "CA1: 0 results shown of 1");
 	// a later result is held over the one shown above it: an earlier result moved shows in the later one's check
 	Calculator two = c;
 	two.results.push_back({ "chalk in mg", "mg", "chalk amount" });
 	std::vector<Shown> s2 = evaluate(table(), two, in);
-	REQUIRE(check_CL1(table(), two, in, s2).empty());
+	REQUIRE(check_CA1(table(), two, in, s2).empty());
 	s2[1].value += 1.0;
-	CHECK(holds(check_CL1(table(), two, in, s2), "chalk in mg (mg) shows 313.5, its formula gives 312.5"));
+	CHECK(holds(check_CA1(table(), two, in, s2), "chalk in mg (mg) shows 313.5, its formula gives 312.5"));
 }

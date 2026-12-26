@@ -60,6 +60,9 @@ a11y::Role role_of(std::string_view name) {
 		}
 		return Role::Label; // (Stage 1245)
 	}
+	if (starts(name, "card:structure:") || starts(name, "page:structure:")) {
+		return Role::Region; // (Stage 1423) a structure picture: looked at, not pressed
+	}
 	if (name == "hint:shown" || name == "walkthrough:text" || name == "summary:card") {
 		return Role::Region; // (Stage 1171) words to read
 	}
@@ -97,7 +100,7 @@ a11y::Role role_of(std::string_view name) {
 		}
 	}
 	if (starts(name, "experiment:") || starts(name, "library:row:") || starts(name, "library:chapter:") || starts(name, "compare:row:") || starts(name, "slot:") ||
-			starts(name, "notebook:reaction:") || starts(name, "notebook:metal:") || starts(name, "notebook:acid:")) { // (Stage 1173: the log's rows, the chart's; Stage 1368: the acids')
+			starts(name, "notebook:reaction:") || starts(name, "notebook:metal:") || starts(name, "notebook:acid:") || starts(name, "page:reaction:")) { // (Stage 1173: the log's rows, the chart's; Stage 1368: the acids'; Stage 1488: a page's reactions seen)
 		return Role::Row;
 	}
 	if (starts(name, "item:") || starts(name, "drawer:") || (starts(name, "tubing:") && name != "tubing:new" && name.find(":off") == std::string_view::npos)) {
@@ -165,6 +168,7 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	const auto add = [&](std::string n) { out.push_back(std::move(n)); };
 	if (!puzzles.empty()) {
 		add("menu:puzzles"); // (Stage 1180)
+		add("menu:puzzles:order"); // (Stage 1435)
 	}
 	if (spoil_shown() != nullptr) {
 		add("spoilt:again"); // (Stage 1209)
@@ -699,6 +703,14 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				e.state |= c.open && c.pinned && c.name == name ? a11y::On : 0u;
 			}
 		}
+		if (starts(name, "card:structure:") || starts(name, "page:structure:")) { // (Stage 1423) a structure picture, by its substance's name
+			cards::Content content;
+			const std::string species = name.substr(name.find(':', 5) + 1);
+			const bool known = cards::content_of("name:" + species, table_of(view.table), content);
+			e.label = "structure of " + (known ? content.scientific : a11y::words_of(species));
+			const std::string::size_type made = content.said.find("; made of");
+			e.value = known ? content.said.substr(0, made) : std::string(); // (its names and formula, as its card says them)
+		}
 		if (cards::Content content; starts(name, "sign:") && card_content(name, content)) {
 			e.label = content.label; // (Stage 1367, §13.24) a sign: its equation as written (hidden products not named), its heat
 			e.value = content.said;
@@ -710,6 +722,14 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			e.label = "source";
 			e.value = page_cite_text(name.substr(12));
 			e.state |= page_cite_open && "page:source:" + page_cite == name ? a11y::On : 0u;
+		}
+		if (starts(name, "page:reaction:")) { // (Stage 1488, §13.28) a reaction seen with the page's substance, in words
+			e.label = "reaction seen";
+			for (const PagePart &p : page_now().parts) {
+				if (p.name == name) {
+					e.value = p.text;
+				}
+			}
 		}
 		if (starts(name, "page:calc:") && !starts(name, "page:calc:note:")) {
 			const auto f = page_fields.find(name.substr(10));
@@ -755,10 +775,6 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		if (starts(name, "ptable:")) { // (Stage 1411, §13.33) a slot: its element where it is open; a hidden one, nothing of it (PT1)
 			pt_said(name, e.label, e.value);
 		}
-		if (starts(name, "compendium:view:")) { // (Stage 1411) the switch's halves
-			e.label = name == "compendium:view:table" ? "periodic table" : "substances";
-			e.value = "the compendium's view";
-		}
 		if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) { // (Stage 1277) a row: its name, told as words
 			for (const compendium::Row &row : comp().rows) {
 				if (name == "compendium:" + row.species) {
@@ -798,6 +814,19 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		e.actions = { "press" };
 		if (starts(name, "label:") && name.ends_with(":answer")) {
 			e.actions.clear(); // (Stage 1246: shown, not pressed)
+		}
+		if (name == "menu:puzzles:order") { // (Stage 1435) the sequence, in words
+			e.value = puzzles_in_order ? "on: a puzzle opens once the one before it is solved" : "off: every puzzle open";
+			e.state |= puzzles_in_order ? a11y::On : 0u;
+		}
+		if (of == ListLayer && starts(name, "experiment:")) { // (Stage 1435) a puzzle's row: solved, open or locked, and why
+			for (int k = 0; k < static_cast<int>(catalogue.size()); ++k) {
+				const Experiment &x = catalogue[static_cast<size_t>(k)];
+				if (x.puzzle && name.substr(11) == x.id) {
+					const std::string lock = puzzle_lock(k);
+					e.value = done.count(x.id) != 0 ? "solved" : lock.empty() ? "open" : lock;
+				}
+			}
 		}
 		if (of == ListLayer && starts(name, "summary:")) {
 			if (const SectionView *s = section_of(name.substr(8))) {
@@ -1652,9 +1681,15 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		return true;
 	}
 	if (e.role == a11y::Role::Slider && starts(e.name, "speed:")) {
-		const uint32_t speed_key = dx < 0 || dy > 0 ? '-' : '='; // (the speed's own keys: a step slower, a step faster; recorded as they are)
-		recorded("k", { static_cast<double>(Ui::KeyText), static_cast<double>(speed_key) });
-		type(Ui::KeyText, speed_key);
+		// a stop of the slider slower or faster, pressed as a pointer would press it there (Stage 1421: the slider's
+		// stops, each power of ten, 60x and 600x; the keys [ and ] step 1, 2, 5 a decade)
+		const double next = speed_slider_stop(speed_now(), dx < 0 || dy > 0 ? -1 : 1);
+		const float x = speed_x(next), y = SPEED_TRACK.cy();
+		kb_pressing = true;
+		ui.pointer(x, y, false);
+		ui.pointer(x, y, true);
+		ui.pointer(x, y, false);
+		kb_pressing = false;
 		char said[48];
 		std::snprintf(said, sizeof said, "speed, %gx", speed_now()); // (what the clock is now: said as the slider moves)
 		spoken = said;
@@ -1757,6 +1792,10 @@ std::string Ui::focus_means() const {
 		return impl_->kb_focus;
 	}
 	return item >= 0 ? "item:" + impl_->id(item) : std::string();
+}
+
+void Ui::hold_predictions(bool held) {
+	impl_->pred_held.store(held, std::memory_order_release);
 }
 
 std::string Ui::take_spoken() {
