@@ -526,6 +526,9 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 				if (g.net.count(s)) {
 					continue; // (changed by it: no spectator)
 				}
+				if (hub(s)) {
+					continue; // (Stage 1531: water's ions write acids and bases that are not there)
+				}
 				if (n < most_turned) {
 					continue; // (Stage 1531: a trace the sign turns more than a second's worth of is no spectator to write a formula by)
 				}

@@ -33,6 +33,8 @@ between them builds up, they are two. So:
   the sign's largest term turns in a lab second (`most_turned`); a trace of the air's carbonic acid does not. The first
   run on the runners found it: salt crystallizing in `cold_back` and `salt_fire` read `NaHCO3(aq) + HCl(aq) -> NaCl(s) +
   H2CO3(aq)`; now `Na+(aq) + Cl-(aq) -> NaCl(s)`.
+- **H+ and OH- are never spectators** (the hubs): they wrote an acid or a base the vessel did not hold (`cold_back`:
+  `KHCO3(aq) + HNO3(aq) -> KNO3(s) + H2CO3(aq)`; now `K+(aq) + NO3-(aq) -> KNO3(s)`).
 - **Spectator pairing** counts an acid's hydrogens once (`salt_text`: H+ with HCO3- is H2CO3; two H+ with HPO4 2- is
   H3PO4).
 - **No coefficient over 12** (`MOST_COEFFICIENT`) once divided by the greatest common divisor: `least_whole` refuses a
