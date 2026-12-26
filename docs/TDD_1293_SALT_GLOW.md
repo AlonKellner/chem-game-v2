@@ -261,3 +261,13 @@ walk's "in the flame" check is met at the dip as before.
   over the watched rows (the hand still busy as the watch began; `locate` gives the bottle's home while it is carried).
   To do first next time: watch with the bottle back home, or the flame's own light (the truth less the plain flame's),
   and print `when` as a string (it printed a pointer).
+
+## The height's reading (q1604, the user, 2026-12-26 ~09:25 UTC: "recommendation approved = (c)")
+
+The limit, 9-33 mm, is read by the photographs' own one-image method (§R.2's script: each top where its profile,
+walking up from its axis peak, first falls under 10 % of that peak, the flame's own glow the blue, the salt's light the
+red, on ONE image). Main's sodium reads 27.3 mm and holds. The text's second clause (the game's flame top from the plain
+flame) is struck: a photograph has no plain-flame twin, so the two could not both hold. 1293 = the edge test (0.800
+decades/mm, 0.64-0.96), the dip's ramp (the loop heating, 1 s), and QA's data fixes (Q-19 a-d) in one solve. The
+burnt gas's cooling by radiation and entrained air, with sodium binding as it cools, is its own T-BURN stage next
+(every rung solved again; it moves the plume and the heat above a flame, its records in that stage's ask).
