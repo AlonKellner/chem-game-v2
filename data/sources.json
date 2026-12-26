@@ -1364,6 +1364,11 @@
 		{"data": ["boiling.json/bumping/{held_k,air_sites,diffusivity_m2_s}"], "measured": "Chang's degassed water in glass, still at 105-106 C and bumping at 107-108 C (held 7 K); Steinke and Kandlikar's (2004) dissolved oxygen, nucleating early at 8.0 ppm and not at 5.4 (of 9.09 at saturation, Benson and Krause 1984: 0.74 between); water's thermal diffusivity at 100 C from IAPWS's conductivity, density and heat capacity (1.68e-7 m^2/s)", "licence": "facts", "doc": ["Bumping (Stage 802)", "Chang"], "tests": ["measured: bumping's numbers are their sources'"]},
 		{"data": ["boiling.json/drift_flux/{c0,bubbly,slug}"], "measured": "Zuber and Findlay's (1965) distribution parameter for a round tube (1.2); Harmathy's (1960) bubbly drift coefficient (1.53); Dumitrescu's (1943) and Davies and Taylor's (1950) slug rise coefficient (0.35)", "licence": "facts", "doc": ["Boiling over (Stage 768)", "Zuber and Findlay"], "tests": ["measured: a boiling liquid's vapour share is Zuber and Findlay's drift flux, its drift Harmathy's or a slug's"]},
 		{
+			"data": ["benches/tap.json/**", "tutorials/tap.json/**"],
+			"design": "the water tap's experiment (Stage 1412, the inbox's q1460; docs/TDD_1412_TAP_EXPERIMENT.md): the user's own tap bench's grid, room and beakers (a 1000 mL and a 250 mL, their walls the catalogue's), the tap hung over its sink (Stage 1386); the marks it fills to, and where things stand, are design",
+			"refs": []
+		},
+		{
 			"data": ["benches/oxygen_chlorate.json/**", "tutorials/oxygen_chlorate.json/**"],
 			"design": "the percent oxygen in potassium chlorate (Stage 1091, docs/TDD_1091_PERCENT_OXYGEN.md): the amounts, heating times and constant mass of the College of the Sequoias' Chemistry 010 manual (about 1.5 g of KClO3 in a crucible, its cover ajar; 8 min gently, 12 min strongly, 10 min more) and of MHCC CH 104's (0.5 to 0.8 g of MnO2; two weighings within 5 mg); the report's 122.548 and 47.997 g/mol are CIAAW's abridged atomic weights' KClO3 and three oxygens, its tolerances the TDD's arithmetic; the bench's crucible, lid, burner and balance are magnesium_oxide's; how much each jar holds and where things stand are design",
 			"refs": ["cos2021chemistry", "mhcc2005chlorate", "prohaska2022atomic"]

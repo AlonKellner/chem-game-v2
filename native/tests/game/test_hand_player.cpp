@@ -102,6 +102,7 @@ TEST_CASE("hand player: D35: fizz played to its end from what the answers say al
 	const std::string poured = b.click("button \"tip"); // (the menu's button)
 	CHECK_MESSAGE(has(poured, "Step 2 of 3"), poured);
 	b.to("tab \"supplies\"");
+	b.say("wait 0.5"); // (Stage 1326: a person rests on it: its panel opens once the pointer has stayed there)
 	CHECK(has(b.click("\"balloon"), "in your hand"));
 	const std::string closed = b.click("\"flask, ");
 	CHECK_MESSAGE(has(closed, "Step 3 of 3"), closed);
