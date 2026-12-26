@@ -369,11 +369,11 @@ TEST_CASE("balloon: at the fill's jump at 600 times, no pixel within its new out
 	MESSAGE(judged << " frames judged: " << changed << " places changed, " << lagging << " lagging (" << worst << " at the worst)");
 	CHECK(judged >= 10);
 	CHECK(changed > 1000);
-	// KNOWN WRONG (Stage 1429, Torch 2026-12-26; the user decides at the ask): 1,463 lagging places in the 24 frames (149 at the
-	// worst; the jump's own frame none) against none, the limit written before it was read. Before the reshaped rule 13,934.
-	// What is left lags in the fast frames, where every pixel is behind and filled from a neighbour a pixel or two aside, and in
-	// the slow ones on the lens-seen grid; a pixel behind starting its history again when traced (tried) left it 1,463, so it
-	// is not the history it keeps: docs/TDD_1429_BALLOON_SHAPES.md, "Open, for a later attempt". Not widened
+	// KNOWN WRONG for now (Stage 1429; the user, 2026-12-26 (q1628): fixed in this stage, the limit 0): 610 lagging places
+	// in the 24 frames (51 at the worst; the jump's own frame none) against none, the limit written before it was read. Before
+	// the reshaped rule 13,934; by turns and the fill 1,463 (the fill's neighbour a pixel or two aside, traced that frame,
+	// shows what stood here before as the lens grows); traced at once, the rest are pixels traced that frame whose fresh
+	// estimate stands nearer an earlier truth (a history started again changes none of them). Not widened
 	WARN(lagging == 0);
 	CHECK_MESSAGE(o50.empty(), o50);
 }
@@ -396,7 +396,8 @@ TEST_CASE("balloon: filled at a person's pace, its pixels on the pass's own fram
 	}
 	MESSAGE(judged << " frames judged; the most jumped " << worst_jump * 100.0 << " %");
 	CHECK(judged >= 30);
-	// KNOWN WRONG (Stage 1429, Torch 2026-12-26; the user decides at the ask): 5.94 % against the 5 % written before it was read.
+	// KNOWN WRONG (Stage 1429; the user, 2026-12-26 (q1628): known wrong, owner Screen, until Screen's history-rule stage):
+	// 5.94 % against the 5 % written before it was read.
 	// No pixel is behind at 1x (each is stepped every frame); the places that jump are the bench's grid seen through the lens
 	// and the row on the flask's mouth, trailing by the history rule (Stages 316, 1241: a pixel whose rays moved and whose
 	// estimate moved by under a quarter keeps half its history), which every body shares: docs/TDD_1429_BALLOON_SHAPES.md,

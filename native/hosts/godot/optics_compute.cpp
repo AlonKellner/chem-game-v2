@@ -1185,7 +1185,9 @@ void pixel_main() {
 		bool urgent = OPTICS_URGENT_TURNS != 0 && s.key.w == CARRIED_APART && (carried_over_another(q) || carried_reshaped(q)); // (Stage 1429: or reshaped)
 		uint before = atomicAdd(ask_buffer.total[urgent ? 14 - params.parity : 8 - params.parity], 1u);
 		moved_told = true;
-		float stride = urgent ? urgent_stride(float(ask_buffer.total[15]), float(before)) : moved_stride(float(ask_buffer.total[12]), float(before));
+		// (Stage 1429) one behind its reshaped body: traced at once (a neighbour's picture through a lens that grew is what
+		// stood here before)
+		float stride = urgent && carried_reshaped(q) ? 1.0 : urgent ? urgent_stride(float(ask_buffer.total[15]), float(before)) : moved_stride(float(ask_buffer.total[12]), float(before));
 		if (!(urgent && OPTICS_URGENT_TURNS == 2 ? interleaved_turn(at.x, at.y, params.frame, stride) : colour_turn(p, params.frame, stride))) {
 			if (!(bubble_moved && s.anim.w > 0.5)) {
 				return;

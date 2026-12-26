@@ -358,6 +358,19 @@ proportions alone tear.3 held but the balloon at the jump, growing nearly in pro
 The rule now asks the body's own size, its made vessel's height and width (cm), to differ as well: a bottle's never does.
 tear.3 reads 0; the balloon's readings are as they were (1,463 lagging at the jump; 5.94 % at 1x).
 
+## The fill's neighbour (the user, 2026-12-26, q1628)
+
+The user: fix the jump's lag here, the limit 0. Of the 1,463 lagging places, read pixel by pixel (the CPU's frames, each
+lagging place's state that frame): in the fast frames all but some ten a frame were filled (Stage 583) and their sources
+were none of them behind: every one was traced that frame. The fill's fault is not a stale source but its distance: a
+neighbour a pixel or two aside shows its own place's truth, and through a lens that grows by a pixel or two a frame that
+is what stood at the filled place a frame before. So a pixel behind its reshaped body is now traced at once (its stride
+1), not in turns and filled: 610 lagging (51 at the worst), O50 holds; tear.3 none at rest; test 2 5.94 % as before.
+What is left are pixels traced that frame whose fresh estimate stands nearer an earlier truth: a history started again
+when traced changed none of them (610 with and without), so it is not the history rule; not found further. The cost: at
+the jump every pixel of the balloon is traced for some ten frames (some 12,000 to 18,000 of the CPU sample's a frame);
+not measured on the GPU here (the user's game was open: nothing on this Mac's GPU).
+
 ## Open, for a later attempt
 
 - **The history rule's lag on a reshaping body and on what is seen through a lens.** Measured (the CPU's frames, `lab::Tear`,

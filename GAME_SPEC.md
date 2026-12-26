@@ -5355,8 +5355,8 @@ of every ray through its area, and its colour is their average (a box filter).
     where it is while its own size (its made height and width) differed (as turned and of the same form; a body of one
     size carried, or growing on the screen as it is lifted nearer, is its motion, not this), as a carry of no distance, marked: each pixel it bends that was last
     stepped that long ago or longer (a slow growth's too, its tiles up to 8 frames apart) is marked as one over another whose
-    picture changed and takes those pixels' turns, pixel by pixel, and their fill, the nearest traced that frame through it,
-    until its own; one stepped since goes on as it is.
+    picture changed and is traced at once (a neighbour's picture, a pixel or two aside, is through a lens that grew what
+    stood there before); one stepped since goes on as it is.
     Held by the truth: in every frame of a straight move, of the pixels the move changed no more
     than a fifth show an earlier frame, and no more than 8 % a body that has gone or lack one that has come (`O50`).
     *Before a vessel* (Stage 665, `docs/TDD_665_OPAQUE_BEFORE_A_VESSEL.md`). An opaque thing (an instrument's case, a burner)

@@ -818,7 +818,10 @@ struct Frames final : OpticsFramesCore {
 						const bool urgent = f.carry && to_double(st.key.w) == to_double(CARRIED_APART) && (carried_over_another(q) || carried_reshaped(q)); // (Stage 1429: or reshaped)
 						const double whole = static_cast<double>(step_) * step_, before_it = static_cast<double>((urgent ? urgent_of : moved_of)[static_cast<size_t>(row)]++) * h_;
 						const real found = real(f.turns_unforeseen ? 0.0 : before_it * whole);
-						const real stride = urgent ? urgent_stride(real(f.urgent_kept * whole), found) : moved_stride(real(f.moved_kept * whole), found);
+						// (Stage 1429) one behind its reshaped body: traced at once, a neighbour's picture through a lens that grew being
+						// what stood here before (the fill's, a pixel or two aside)
+						const bool behind_reshaped = urgent && carried_reshaped(q);
+						const real stride = behind_reshaped ? real(1.0) : urgent ? urgent_stride(real(f.urgent_kept * whole), found) : moved_stride(real(f.moved_kept * whole), found);
 						const int turn_frame = f.turns_blind ? 0 : f.number;
 						if (!(urgent && f.urgent_interleaved ? interleaved_turn(col, row, turn_frame, stride) : colour_turn(centre, turn_frame, stride))) {
 							st.aux.w = 0.0;
