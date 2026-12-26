@@ -662,3 +662,38 @@ stage's own doing:
 
 The whole run: 17.98 G against the record's 14.10 G is 1.28x, and against the owed 16.54 G it is **1.087x**. The figure
 this stage is answerable for is the right-hand column; the left-hand one includes a debt someone else owes.
+
+## The trace, read against the rule set before it (2026-12-26)
+
+**And it needed no probe either, which is twice I have been wrong about that in one night.** The instrument is in the
+tool: `CHEM_PACE_SERIES=<reading> CHEM_PACE_SERIES_ITEM=<item> chem_tool pace magnesium_oxide --converge 1 --to 11`
+prints a line per substep carrying the step's name, the time, **dt**, a reading, the item's celsius, and
+`guide_reason()` -- which is the "which guide set dt" column I had just told Chem was not recorded anywhere. It is
+`pace.cpp:320`, behind an env var, and it lives in the `--converge` path only, which is why two runs printed nothing
+before I read the enclosing loop. 50,358 lines, 3,624 of them step 10's.
+
+| what the rule asked | what the trace says | |
+|---|---|---|
+| small steps ONLY while the metal burns | dt about 0.008 s for all 3,623 burning substeps, **0.352 s** at the one after | met |
+| the temperature rising and falling ONCE | 600.0 -> 630.5 C, **4 direction changes in 3,622** (0.11 %) | rises once; the fall is outside the window |
+| dt, temperature or rate up and down step by step | dt turns in 0.2 % of substeps, temperature in 0.11 % | **no hunting** |
+| small steps AFTER the metal is gone | the oxygen is still falling when the window ends | not reached |
+
+The step lengths: **66.2 % at the 0.004 s floor, 33.1 % between 0.005 and 0.01, and 0.6 % over 0.25 s** -- a long
+stretch of tiny steps and then a release, not a sawtooth. The guide's reason is `crucible T` in **3,390 of 3,624**
+substeps, with `crucible magnesium_oxide` 114, `crucible magnesium_nitride` 105 and `crucible oxygen` 15. So the
+binding limit is the crucible's TEMPERATURE, which is what an exothermic burn climbing 30 K in ten seconds should
+bind, and the moment the oxygen's fall slows the step opens out about 44-fold.
+
+**What this does NOT show, said plainly.** The sample is ten seconds beginning at +60 s of step 10, and the burn
+outlasts it: the oxygen falls 1.7 % across the window and is still falling at its end. So I have not watched the metal
+run out and the steps stay small afterwards, which is the sharpest form of Chem's hunting test. What I have is the
+negative -- nothing oscillates, at either column, anywhere in 3,624 substeps -- and a single release at the end where
+the chemistry slows. A stepper hunting between two states cannot produce 0.11 % direction changes in a monotone
+climb; that is the strongest statement this window supports, and it is short of "the fall observed".
+
+Also worth keeping: the first trace was read with the wrong reading. `ribbon magnesium s g` is 0.000000 and
+`ribbon celsius` a flat 20.0 through all of step 10, because by then the magnesium is burning in the CRUCIBLE and the
+ribbon is an empty vessel at room temperature. Taken at face value -- metal gone, steps tiny -- that reading says
+HUNTING, by Chem's own rule, and it would have been a false verdict against my own stage. The guide's reasons named
+`crucible` in every one of its 3,624 substeps, which is what said the reading was pointed at the wrong vessel.
