@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1521.12 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1521.13 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8198,8 +8198,13 @@ nothing.
 
 **What the pair can do** (Stage 738; the user, 2026-12-22, R-UI-8). One rule (`lab::actions`) lists everything a thing
 in hand can do with what it is over, the first what a plain drop does: for a vessel over a vessel, pour, pour gently, tip
-each solid, to the mark, a salt bridge, stand it in, on its mouth or a tube to it, upside down; otherwise the one the
-table below gives (heat, onto, sample, fill, deliver, load, a flame test, attach). Carried over an element it can do
+its solid, to the mark, a salt bridge, stand it in, on its mouth or a tube to it, upside down; otherwise the one the
+table below gives (heat, onto, sample, fill, deliver, load, a flame test, attach). (Stage 1511, Playtest's finding: one press of a solid's
+name sorted a mixed powder and solved nine puzzles) **A hand cannot pick one solid out of a mixed heap**: from a vessel
+holding more than one solid (walls aside) the one tip chip is "the solid", all of its solids together in proportion, on
+every bench and by every player's route (the pour panel, the keys, the element tree, the text player); from one holding a
+single solid the chip names it (by instruments, "the solid" still). The lab's own `tip` of a named `species` stays, for
+tests and benches. Carried over an element it can do
 something with and rested there a third of a second (passed over on the way to another, none), the pair's chips are
 **held in space in a ring about the element** (the user, 2026-12-22, inbox request 354: "widgets held in space, designed to
 stay put as long as I am in the area ... in a circle around the target object"): each chip as wide as its words, at its
