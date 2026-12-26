@@ -157,6 +157,8 @@ TEST_CASE("tutorial: the screen points at what the step asks for, and stops once
 	CHECK(p.tutorial().step == 3);
 	CHECK(guides() == 1);
 	p.click("panel:tip:malachite");
+	CHECK(p.tutorial().step == 3); // (Stage 1522: not on part of the heap)
+	p.end_tip();
 	CHECK(p.tutorial().step == 4);
 	// a later step done early is passed when it is reached
 	p.drag("item:balloon", "item:flask");
@@ -197,6 +199,7 @@ TEST_CASE("tutorial: only the step's own gestures are taken, and nothing else ch
 	refused(before);
 	p.drag("item:jar", "item:flask");
 	p.click("panel:tip:malachite");
+	p.end_tip(); // (Stage 1522)
 	p.drag("item:acid", "square:7,12"); // the acid's time is the second stage
 	refused(p.ui->lab().digest());
 	CHECK(p.supplied("acid")); // (Stage 61: refused, no copy is taken out of Supplies)

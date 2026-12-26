@@ -69,6 +69,7 @@ struct Pupil {
 	bool resume(std::string &why);
 	// a gesture at once
 	bool play(const TutorialGesture &g, std::string &why);
+	void end_tip(); // (Stage 1522) frames until no tip is under way: what is read next is read of all of it
 	// a gesture as a person makes it: a second and a half to read and reach, the pointer moved across the screen frame
 	// by frame, the clock running
 	bool person(const TutorialGesture &g, std::string &why);

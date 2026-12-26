@@ -1632,15 +1632,27 @@ TEST_CASE("smooth: a tray of wet ice tipped out goes as the wet bed it lay as, s
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "cubes", "to": "cup", "species": "ice", "all": true, "begin": true})", why), why);
 	double was = stood, most = 0.0;
 	int seen_through = 0, wet = 0;
-	for (int k = 0; k < 12; ++k) { // (the first half of the tip's 0.4 s)
+	const auto tip = [&] { // (seconds of it run, and left)
+		const lab::LabView v = ui->lab().view();
+		const auto cubes = std::find_if(v.items.begin(), v.items.end(), [](const lab::ItemView &i) { return i.id == "cubes"; });
+		REQUIRE(cubes != v.items.end());
+		return std::pair(cubes->tip_gone_s, cubes->tip_left_s);
+	};
+	int half = 0;
+	for (; half < 1200; ++half) { // (its first half: Stage 1522, a trayful takes its lip longer than 0.4 s)
 		ui->frame(frame);
+		if (const auto [gone, left] = tip(); gone >= left) {
+			break;
+		}
 		seen_through += lie(19) == 0.0 ? 1 : 0;
 		wet += lie(14) > 0.5 ? 1 : 0;
 		most = std::max(most, std::fabs(lie(22) - was));
 		was = lie(22);
 	}
-	CHECK(seen_through == 12);
-	CHECK(wet == 12);
+	MESSAGE("the ice's level from " << stood << " to " << was << " cm in " << half << " frames, in a frame by at most " << most);
+	CHECK(half >= 11);
+	CHECK(seen_through == half);
+	CHECK(wet == half);
 	CHECK(was < stood); // (it goes)
 	CHECK(most < 0.25 * (stood - was)); // (by a little a frame)
 }
@@ -1695,7 +1707,7 @@ TEST_CASE("smooth: a solid tipped in at once rises from the vessel's floor over 
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	const auto must = [&](const char *c) { REQUIRE_MESSAGE(ui->lab().command(c, why), why); };
 	SUBCASE("tipped in") {
-		const auto [most, all] = frames_move(*ui, "beaker", [&] { must(R"({"do": "tip", "species": "sodium_carbonate", "from": "soda", "to": "beaker", "g": 20})"); }, 40);
+		const auto [most, all] = frames_move(*ui, "beaker", [&] { must(R"({"do": "tip", "species": "sodium_carbonate", "from": "soda", "to": "beaker", "g": 20, "begin": true})"); }, 120);
 		MESSAGE("a heap tipped in: " << all << " samples about the beaker moved in all, at most " << most << " in a frame");
 		CHECK(all >= 8); // (a thin bed on a 250 mL beaker's floor; at once, all of it was in one frame)
 		// (Stage 1449) held again: printed and not held since inbox q547 (heap_first_grain: the first grain drew the floor's whole
