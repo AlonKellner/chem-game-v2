@@ -6,6 +6,7 @@
 
 #include <bit>
 #include <map>
+#include <set>
 
 namespace lab {
 
@@ -386,8 +387,11 @@ auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 	if (q.what == "hands") {
 		return hands_bar;
 	}
-	// (Stage 1550) where a vessel STANDS. Nothing is read unless it stands on the bench, so a cup held over a mark or
-	// carried across it reads nothing and can never count as placed; a goal's for_s then times the putting down alone.
+	// (Stage 1550) where a vessel STANDS: on the bench only, not in the cabinet, the outbox or the trash, not on
+	// another's mouth, and not standing in one. The lab is NOT told of a carry (that is the screen's, ui.cpp
+	// `carrying`, and reaches the lab only as the `move` that puts the vessel down), so a vessel in the hand still
+	// reads the square it LEFT, never the one it is over: a goal asking for a mark is not met by carrying a cup across
+	// it, and is met once it is put down.
 	if (q.what == "square_x" || q.what == "square_y") {
 		for (const Item &i : items) {
 			if (i.id == q.item) {
@@ -602,6 +606,17 @@ static double term_progress(const GoalTerm &t, double v) {
 	return way == 0.0 ? 0.0 : std::clamp((v - t.from) / way, 0.0, 1.0);
 }
 
+// (Stage 1513) a term asking for at least an amount: a species' mass, count or moles, or a volume
+static bool amount_asked(const GoalTerm &t) {
+	const Quantity &q = t.quantity;
+	const bool amount = q.measure == "g" || q.measure == "count" || q.measure == "mol" || q.measure == "mL" ||
+						(q.what.size() > 3 && q.what.compare(q.what.size() - 3, 3, "_ml") == 0);
+	// (what is not an amount, whatever its measure's default: a temperature, a setting, a reading of a kind)
+	static const std::set<std::string> not_amounts{ "celsius", "valve", "fill", "ph", "kpa", "pressure", "colour", "labelled", "conductivity", "us_cm", "tap", "holder", "hand_n", "tubes" };
+	const bool kept_out = not_amounts.count(q.what) > 0;
+	return amount && !kept_out && (t.comparison.op == Comparison::AtLeast || t.comparison.op == Comparison::Above);
+}
+
 auto Lab::Impl::goal_progress(Goal &g) const -> void {
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
 	double least = i >= 0 && !g.terms.empty() ? 1.0 : 0.0;
@@ -609,7 +624,9 @@ auto Lab::Impl::goal_progress(Goal &g) const -> void {
 		const std::optional<double> v = i >= 0 ? reading(Quantity{ items[static_cast<size_t>(i)].id, t.quantity.what, t.quantity.measure }) : std::nullopt;
 		if (v && !t.started) {
 			t.started = true;
-			t.from = *v;
+			// (Stage 1513, PUZZLES.md §8 rule 3) a slot goal asking for at least an amount measures from what an empty slot
+			// holds, 0: 0.54 g of the 0.9 asked handed in at once is 60 %, not where its first hand-in stood
+			t.from = g.item.empty() && amount_asked(t) ? 0.0 : *v;
 		}
 		least = std::min(least, v ? term_progress(t, *v) : 0.0);
 	}

@@ -1179,6 +1179,13 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				}
 				g.for_s = j.at("for_s").get<double>();
 			}
+			if (j.contains("shown")) { // (Stage 1513) how the goal strip shows its way
+				if (!j.at("shown").is_string() || (j.at("shown") != "bar" && j.at("shown") != "box")) {
+					why = "the bench's goal \"" + g.id + "\": its \"shown\" is \"bar\" or \"box\"";
+					return nullptr;
+				}
+				g.shown = j.at("shown").get<std::string>();
+			}
 			if (impl->find_goal(g.id) >= 0 || impl->goal_in(g.slot) >= 0 || impl->find(g.id) >= 0) {
 				why = "the bench's goal \"" + g.id + "\" shares its id or its slot";
 				return nullptr;
@@ -1616,6 +1623,7 @@ LabView Lab::view() const {
 	out.body = m.body_bar;
 	out.hands = m.hands_bar;
 	out.worn.assign(m.worn.begin(), m.worn.end());
+	out.gear.assign(m.gear.begin(), m.gear.end());
 	out.unsafe = m.unsafe();
 	{
 		const chem::CellState &air = m.world().snapshot_cell(m.air);

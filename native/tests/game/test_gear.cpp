@@ -10,6 +10,7 @@
 #include <doctest/doctest.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace {
@@ -20,6 +21,7 @@ namespace {
 std::string bench(double ammonia_mol, bool burner = true) {
 	return R"({"format": "chem-bench/2", "grid": [28, 15], "gear": ["goggles", "lab_coat", "gloves", "gas_mask"],
 		"room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "bath", "at": [14, 7], "kind": "vessel", "volume_ml": 2000, "wall": "glass", "glassware": "beaker", "wall_g": 300},
 		{"id": "cup", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
 			"contents": {"water": {"g": 100}, "ammonia_aq": {"mol": )" +
 			std::to_string(ammonia_mol) + R"(}}})" + (burner ? R"(,
@@ -81,6 +83,11 @@ TEST_CASE("gear: the four bars start whole and read EXACTLY one, so a goal may t
 TEST_CASE("gear: a piece is worn and taken off, and only what the bench puts out (Stage 1550)") {
 	auto l = open(bench(0.0, false));
 	CHECK(l->view().worn.empty());
+	// what the bench OFFERS is in the view too, so the screen can grey a piece the bench lacks instead of offering a
+	// click that would only be refused (Screen's HUD, Stage 1570)
+	REQUIRE(l->view().gear.size() == 4);
+	CHECK(l->view().gear[0] == "gas_mask"); // (a set: in its own order)
+	CHECK(l->view().gear[3] == "lab_coat");
 	ok(*l, R"({"do": "wear", "gear": "goggles"})");
 	REQUIRE(l->view().worn.size() == 1);
 	CHECK(l->view().worn[0] == "goggles");
@@ -93,6 +100,7 @@ TEST_CASE("gear: a piece is worn and taken off, and only what the bench puts out
 	auto no_gear = open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "cup", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80}]})");
 	CHECK(refused(*no_gear, R"({"do": "wear", "gear": "goggles"})", why));
+	CHECK(no_gear->view().gear.empty()); // (and the screen sees that it offers none)
 }
 
 TEST_CASE("gear: a worn mask keeps the lungs' bar from falling in bad air, and bare lungs fall (Stage 1550)") {
@@ -136,15 +144,39 @@ TEST_CASE("gear: the mask taken off in bad air, and the bar falls from then on (
 	CHECK(l->view().lungs > worst);
 }
 
-TEST_CASE("gear: a vessel's square is read only where it STANDS on the bench (Stage 1550)") {
+// what `square_x` reads for an item, or nothing
+std::optional<double> square(const lab::Lab &l, const std::string &item, const std::string &what = "square_x") {
+	lab::Quantity q;
+	q.item = item;
+	q.what = what;
+	return lab::measure(l.view(), q);
+}
+
+TEST_CASE("gear: a vessel's square is read where it stands and NOWHERE else (Stage 1550)") {
 	auto l = open(bench(0.0, false));
 	CHECK(read(*l, "cup", "square_x") == 8.0);
 	CHECK(read(*l, "cup", "square_y") == 7.0);
 	// nothing is read of what the bench does not hold, so a goal naming it is simply never met
-	lab::Quantity gone;
-	gone.item = "no_such_cup";
-	gone.what = "square_x";
-	CHECK_FALSE(lab::measure(l->view(), gone).has_value());
+	CHECK_FALSE(square(*l, "no_such_cup").has_value());
+
+	SUBCASE("stowed in the cabinet: nothing, and its square again once it is put back") {
+		ok(*l, R"({"do": "stow", "item": "cup"})");
+		CHECK_FALSE(square(*l, "cup").has_value());
+		CHECK_FALSE(square(*l, "cup", "square_y").has_value());
+		ok(*l, R"({"do": "place", "item": "cup", "at": [3, 4]})");
+		CHECK(read(*l, "cup", "square_x") == 3.0); // (its new square, not the one it left)
+		CHECK(read(*l, "cup", "square_y") == 4.0);
+	}
+	SUBCASE("standing in another vessel: nothing") {
+		ok(*l, R"({"do": "stand", "item": "cup", "in": "bath"})");
+		CHECK_FALSE(square(*l, "cup").has_value());
+		CHECK_FALSE(square(*l, "cup", "square_y").has_value());
+		CHECK(read(*l, "bath", "square_x") == 14.0); // (the one it stands IN is still read, where it stands)
+	}
+	SUBCASE("thrown in the trash: nothing") {
+		ok(*l, R"({"do": "trash", "item": "cup"})");
+		CHECK_FALSE(square(*l, "cup").has_value());
+	}
 }
 
 TEST_CASE("gear: what is worn and what is hurt live through a save (Stage 1550)") {

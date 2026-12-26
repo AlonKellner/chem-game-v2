@@ -865,6 +865,22 @@
 			"explain": "First: the acid takes the chalk and leaves the sand. Pour the clear liquid into the empty beaker. Cooling gives nothing, and boiling no chalk. Then: part of the chalk left as gas, and something must bring it back. Solved: pour in the washing soda water. It goes white at once. Filter: 0.93 g of chalk, and no sand. What an acid has changed does not come back by itself. Two clear waters can make a solid."
 		},
 		{
+			"id": "make_solids",
+			"title": "Make these solids",
+			"number": "55a",
+			"summary": "Five solids, each handed in alone: chalk, barium white, blue flakes, rust and zinc white.",
+			"kind": "I",
+			"section": "two_waters",
+			"bench": "puzzles/make_solids.json",
+			"tutorial": null,
+			"hints": [
+				"Pour one cup of a pair into the cup beside it, and watch what comes down.",
+				"Three of the solids are white. Which two made it tells you which: open its reaction's sign, and the formula names it.",
+				"Mix each pair, filter each into its own funnel, and hand each funnel in under the solid it holds."
+			],
+			"explain": "First: pour one cup of a pair into its neighbour, and a solid comes down at once. Then: which goal is it? Its colour, and its reaction's sign opened: the formula says what it is. Washing soda and calcium water make chalk; baryta water and sulfuric acid make barium white; caustic soda makes blue flakes from the blue water, rust from the brown and zinc white from the zinc. Solved: each pair mixed, each solid filtered and handed in to its goal. Two clear waters can make a solid, and which solid depends on which two."
+		},
+		{
 			"id": "pure_water",
 			"title": "Pure water",
 			"number": 56,
@@ -991,6 +1007,22 @@
 				"Pour all of the caustic soda into the blue water, then pour it all through the paper."
 			],
 			"explain": "First: the paper lets the blue straight through, cold does nothing, and acid only thins it. Then: the blue must be made into a solid. Solved: pour in the caustic soda. Blue flakes come down. Filter: the paper keeps 0.49 g of them and the water runs through clear. Put flakes into acid and the blue water comes back. A base takes a metal out of water as a solid; acid puts it back."
+		},
+		{
+			"id": "blue_into_brown",
+			"title": "Blue into brown",
+			"number": "65a",
+			"summary": "The iron out of this brown water, with nothing but copper brought in.",
+			"kind": "R",
+			"section": "bases",
+			"bench": "puzzles/blue_into_brown.json",
+			"tutorial": null,
+			"hints": [
+				"The iron is dissolved, so the paper alone will not keep it. Look at what you were given: it is a solid, but it need not stay one.",
+				"Stir the flakes into the brown water and watch its colour. What comes down, and what goes into the water?",
+				"Tip all of the blue flakes into the brown water, stir for ten minutes, then pour it all through the paper into the flask."
+			],
+			"explain": "First: the paper lets the iron straight through, and the flakes look as if they would just lie there. Solved: stir the flakes into the brown water. Rust comes down, the flakes go into the water, and the water turns blue. Filter: rust and the spare flakes stay on the paper, and no iron is left in the flask. Blue flakes take the iron's place: the iron comes out, the copper goes in."
 		},
 		{
 			"id": "own_helper",
