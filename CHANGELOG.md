@@ -262,6 +262,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1604.2 (2026-12-26, Stage 1594; iodic acid)
+
+- Iodate takes up a hydrogen ion in strong acid (iodic acid, Ka 0.156 at 25 °C, by the NBS tables), so a salt of iodate dissolves
+  more in acid than in water, and the notebook's acid chart gains its row, pKa 0.81 (`docs/TDD_1594_IODIC_ACID.md`). No record moves.
+
 ## 0.1604.1 (2026-12-26, Stage 1589; the equilibrium solver with its own slopes, sealed cells and layers with it)
 
 - `docs/TDD_1589_THE_SOLVER_ALONE.md`, GAME_SPEC §8 (The solve's slope), §10 (The activities' slopes); T-CORE-5's first half.
