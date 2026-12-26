@@ -65,8 +65,7 @@ Each side's added blocks are owed to M's diff against the other side. A block th
 is owed once, and is held by the other side.
 
 `merges_lost` (ctest `merges_keep_lines`: `tools/land.py merges-lost ROOT`) holds every merge on the branch since main to
-this. A line the tip holds more copies of than the merge left has been put back, so it is mended. It is skipped (77)
-in a shallow checkout or where there is no main. It is among the quick checks (1477) with no change to them: they read
+this. A line the tip holds more copies of than the merge left has been put back, so it is mended. It is among the quick checks (1477) with no change to them: they read
 ctest's list.
 
 `make conflicts B=stage-N` says the same of the trial merge with main: `merge: !! ... lost N line(s) ...`, exit 1.
@@ -124,3 +123,24 @@ A "none" that stays past the grace is no gate failed: its last line says NOT ASK
 
 No game, no record, no digest. `tools/merge_added.py`, `tools/land.py`, `tools/remote.py`, `.gitattributes` (the
 `added-lines` lists), `native/CMakeLists.txt` (ctest `merges_keep_lines`), `docs/WORKFLOW.md`, `docs/ARCHITECTURE.md`.
+
+## Mended after its sign-off: a train's shallow checkout
+
+1516 was signed (request 1592) and rode train 3639d5350, which failed on it (run 51882312604). A train's shards check out
+one commit (`fetch-depth: 1`). There `merges_keep_lines` said "a shallow checkout: nothing to read" and exited 77. The
+commit gate checks out the whole history to merge main, so it never met this. The full gate counts a skip as failed,
+and Watch's word was that a pass there would have been silent just where merges are made.
+
+Now a shallow checkout reads its history first:
+- it fetches main to the depth `MERGES_DEEPEN` (500 commits; its environment's word, if any), and deepens HEAD by as
+  many;
+- a merge whose parents still have no common base fails plainly: "cannot be read ... MERGES_DEEPEN=N reads further";
+- with no main at all, it fails too. It never skips.
+
+The self-test clones the scratch repository at one commit: deepened by 50 it names the lost line; deepened by 1 it
+fails as "cannot be read". The old code fails this test, because it returned 77.
+
+Its time: the probe (a whole merge with the drivers) now runs only for a merge in which both sides changed a file
+left to judge. The drivers' own files are left out first, in one `check-attr` call. On the failed train's tip, 11
+merges take 7.5 s (Watch measured 12.7 s before), about 0.7 s a merge.
+

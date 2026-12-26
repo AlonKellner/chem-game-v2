@@ -350,6 +350,7 @@ def merges_said(b, tip, main_tip, others, cwd=ROOT):
 
 # (Stage 1516) the drivers that write a file of their own making (goldens, budgets, records, tables, the changelog):
 # their merge is held by its own checks, not by the lines each side added
+MERGES_DEEPEN = int(os.environ.get("MERGES_DEEPEN", "500") or 500)  # (Stage 1516) commits a shallow checkout fetches
 WRITES_ITS_OWN = ("tables", "golden", "keep", "budget", "records", "pending", "changelog")
 
 
@@ -399,7 +400,8 @@ def merge_losses(m, cwd=ROOT):
     it (a file written by hand is its author's choice: a stacked branch's older copy of a stage dropped), each side's
     added lines (less those the
     other side added whole too) must be in M's diff against the other side. [(path, side, line)]: 1475's merge with main kept
-    one `endforeach()` of two (tools/merge_added.py dropped theirs, being in ours' block) and CMake failed."""
+    one `endforeach()` of two (tools/merge_added.py dropped theirs, being in ours' block) and CMake failed.
+    None where it cannot be read: its parents have no common base in the history at hand (a shallow one)."""
     parents = git("rev-list", "--parents", "-n", "1", m, cwd=cwd).stdout.split()[1:]
     if len(parents) != 2:
         return []
@@ -408,7 +410,7 @@ def merge_losses(m, cwd=ROOT):
     # one whose merge conflicts cannot be judged
     bases = git("merge-base", "--all", p, q, cwd=cwd, check=False).stdout.split()
     if not bases:
-        return []
+        return None
     base = bases[0]
     for other_base in bases[1:]:
         base, _ = merged_probe(base, other_base, cwd)
@@ -416,15 +418,19 @@ def merge_losses(m, cwd=ROOT):
             return []
     changed = lambda a, b: set(git("diff", "--name-only", a, b, cwd=cwd).stdout.split())
     both = sorted(changed(base, p) & changed(base, q))
+    # (the drivers' own files left out first, in one call: the probe, a whole merge, only where a file is left to judge)
+    if both:
+        said = git("check-attr", "merge", "--", *both, cwd=cwd, check=False).stdout.split("\n")
+        own = {l.split(": ")[0] for l in said if l.rsplit(": ", 1)[-1] in WRITES_ITS_OWN}
+        both = [x for x in both if x not in own]
+    if not both:
+        return []
     probe, conflicted = merged_probe(p, q, cwd)
     blob = lambda rev, path: git("rev-parse", "-q", "--verify", f"{rev}:{path}", cwd=cwd, check=False).stdout.strip()
     lost = []
     for path in both:
         # a file in conflict, or one the merge's author wrote other than the drivers' merge does: the author's choice
         if path in conflicted or (probe and blob(probe, path) != blob(m, path)):
-            continue
-        attr = git("check-attr", "merge", "--", path, cwd=cwd, check=False).stdout.strip().rsplit(": ", 1)[-1]
-        if attr in WRITES_ITS_OWN:
             continue
         sides = {s: added_blocks(base, s, path, cwd) for s in (p, q)}
         for side, other, name in ((p, q, "the branch"), (q, p, "main")):
@@ -466,23 +472,39 @@ def losses_said(lost, what):
 
 def merges_lost(root=ROOT):
     """(Stage 1516) ctest `merges_keep_lines`: the merge commits on HEAD since main, each held to merge_losses (a line
-    the tip holds more of than the merge left: put back, mended). 0 none lost, 1 some, SKIPPED (77) where there is no main or no history to read (a shallow checkout)."""
-    if git("rev-parse", "--is-shallow-repository", cwd=root, check=False).stdout.strip() == "true":
-        print("merges_keep_lines: a shallow checkout: nothing to read")
-        return 77
+    the tip holds more of than the merge left: put back, mended). 0 none lost, 1 some, or one that cannot be read.
+    A shallow checkout (a train's shards check out one commit) fetches main and deepens HEAD by MERGES_DEEPEN commits
+    first; never a pass for a history it cannot read (the full gate counted a skip as failed, and a pass there would
+    have been silent just where merges are made)."""
+    shallow = git("rev-parse", "--is-shallow-repository", cwd=root, check=False).stdout.strip() == "true"
+    if shallow:
+        head = git("rev-parse", "HEAD", cwd=root).stdout.strip()
+        for args in (("--depth", str(MERGES_DEEPEN), "origin", "+refs/heads/main:refs/remotes/origin/main"),
+                     ("--deepen", str(MERGES_DEEPEN), "origin", head)):
+            r = git("fetch", "-q", "--no-tags", *args, cwd=root, check=False)
+            if r.returncode != 0:
+                print(f"merges_keep_lines: !! a shallow checkout, and `git fetch {' '.join(args)}` failed: "
+                      f"{(r.stderr or r.stdout).strip()[:200]}")
+                return 1
     base = next((r for r in ("origin/main", "main") if git("rev-parse", "--verify", "-q", r, cwd=root,
                                                            check=False).returncode == 0), None)
     if base is None:
-        print("merges_keep_lines: no main here")
-        return 77
+        print("merges_keep_lines: !! no main here to read the merges since (origin/main or main)")
+        return 1
     merges = git("rev-list", "--merges", f"{base}..HEAD", cwd=root).stdout.split()
     said = []
     count = lambda rev, path, line: git("show", f"{rev}:{path}", cwd=root, check=False).stdout.split("\n").count(line)
     for m in merges:
+        got = merge_losses(m, root)
+        if got is None:
+            said.append(f"merge: !! the merge {m[:9]} cannot be read: its parents have no common base within the history "
+                        f"here{f' ({MERGES_DEEPEN} commits deepened)' if shallow else ''}; MERGES_DEEPEN=N reads further")
+            continue
         # a line put back since (the tip holds more of it than the merge left) is mended
-        lost = [x for x in merge_losses(m, root) if count("HEAD", x[0], x[2]) <= count(m, x[0], x[2])]
+        lost = [x for x in got if count("HEAD", x[0], x[2]) <= count(m, x[0], x[2])]
         said += losses_said(lost, f"the merge {m[:9]}")
-    print("\n".join(said) or f"merges_keep_lines: ok ({len(merges)} merge(s) since {base})")
+    print("\n".join(said) or f"merges_keep_lines: ok ({len(merges)} merge(s) since {base}"
+          + (f"; a shallow checkout deepened by {MERGES_DEEPEN}" if shallow else "") + ")")
     return 1 if said else 0
 
 
@@ -579,6 +601,24 @@ def self_test_1516():
             g("checkout", "-q", "-B", "tip", lossy)
             with contextlib.redirect_stdout(io.StringIO()):
                 assert merges_lost(d) == 1
+                # (Stage 1516, the train's shards) a clone of one commit deepens itself and reads the same; one deepened
+                # too little to reach the merge's base fails, plainly, never a pass
+                global MERGES_DEEPEN
+                kept_deepen = MERGES_DEEPEN
+                try:
+                    for deepen, want in ((50, 1), (1, 1)):
+                        c = os.path.join(d, f"shallow{deepen}")
+                        subprocess.run(["git", "clone", "-q", "--depth=1", "--single-branch", "--branch", "tip",
+                                        "file://" + d, c], env=env, capture_output=True, check=True)
+                        subprocess.run(["git", "config", "merge.t.driver", 'cat "$T_OUT" > %A'], cwd=c, check=True)
+                        assert git("rev-parse", "--is-shallow-repository", cwd=c).stdout.strip() == "true"
+                        MERGES_DEEPEN = deepen
+                        out = io.StringIO()
+                        with contextlib.redirect_stdout(out):
+                            assert merges_lost(c) == want, (deepen, out.getvalue())
+                        assert ("lost 1 line(s)" if deepen == 50 else "cannot be read") in out.getvalue(), out.getvalue()
+                finally:
+                    MERGES_DEEPEN = kept_deepen
                 put(texts["whole"])
                 g("commit", "-qam", "mend")
                 assert merges_lost(d) == 0
