@@ -362,6 +362,6 @@
 		{"id": "nickel_sulfate_monohydrate", "formula": "NiSO4.H2O", "phase": "s", "density": 3.357, "thermo": {"hf_kj": -1188.9, "cp": 133.1, "s0": 134.6}},
 		{"id": "nickel_sulfate", "formula": "NiSO4", "phase": "s", "density": 4.01, "thermo": {"hf_kj": -872.91, "cp": 99.08, "s0": 101.3}},
 		{"id": "hydrogen_chloride", "formula": "HCl", "phase": "g", "thermo": {"hf_kj": -92.312, "cp": 29.136, "s0": 186.901}, "air_diffusion": {"cm2_s": 0.1577, "exponent": 2.135}},
-		{"id": "iodic_acid_aq", "formula": "HIO3", "phase": "aq", "basis": {"IO3-1": 1, "H+1": 1}, "volume_cm3": 28.2, "thermo": {"hf_kj": -211.3, "cp": 74, "s0": 167.37}}
+		{"id": "iodic_acid_aq", "formula": "HIO3", "phase": "aq", "basis": {"IO3-1": 1, "H+1": 1}, "volume_cm3": 28.2, "thermo": {"hf_kj": -211.3, "cp": 87, "s0": 167.37}}
 	]
 }

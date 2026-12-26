@@ -2111,7 +2111,7 @@
 				"species:iodic_acid_aq",
 				"reaction:iodic_acid_dissociation"
 			],
-			"text": "(Stage 1594) Iodic acid is one dissolved molecule and its ions; the pairs and chains its molecules make in a strong solution, and its solid, are left out; its heat capacity is one number, 74 J/(mol K), where the measurements ask from 2 to 103 as the solution gets stronger",
+			"text": "(Stage 1594) Iodic acid is one dissolved molecule and its ions; the pairs and chains its molecules make in a strong solution, and its solid, are left out; its heat capacity is one number, 87 J/(mol K), where the measurements ask for less in a weak solution and more in a strong one",
 			"error": "Its particles counted by their effect on the freezing point are 7 % too many at 0.10 mol/kg, 12 % at 0.26 and 20 % at 0.44 (Groschuff 1905), and about three times too many at 6.7 mol/kg; a strong solution never gives crystals"
 		}
 	]

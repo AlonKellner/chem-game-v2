@@ -6623,10 +6623,11 @@ Iodate, IO3⁻, takes up a hydrogen ion in acid: HIO3(aq) = IO3⁻ + H⁺, a fas
   printed 166.9 would give 0.165. The tables' rounding, 0.1 kJ/mol, is 4 to 6 % of Ka.
 - **Its volume and heat capacity**: Swenson and Woolley 2008 (J. Chem. Thermodyn. 40, 54) [@swenson2008iodic], densities and apparent molar heat capacities
   of eight solutions, 0.015 to 1.0 mol/kg at 25 °C, as NIST's ThermoML record gives them (the paper's text was not read). The ions' part is taken off
-  (iodate's own row and Debye and Hückel's law: A_V 1.875, A_J 37.0, b 1.2) and, of the heat capacity, the balance's shift with
+  (iodate's own row and the game's own activities) and, of the heat capacity, the balance's shift with
   temperature, at Ka 0.156; what is left, over the share still whole, weighted by the record's uncertainties, is the molecule's: 28.2 ± 1.1 cm³/mol and
-  74 J/(mol K). The volume is one number at every strength; the heat capacity is not: 2 at 0.25 mol/kg, 58 at 0.5, 86 at 0.8, 103 at 1.0. **One number is
-  a simplification** (`iodic_acid_dilute`): it is a third of a percent of a 1 mol/kg solution's heat capacity.
+  87 ± 10 J/(mol K). The volume is one number at every strength; the heat capacity is not: the measured apparent one is -12, 20, 42 and 55 at 0.25, 0.5, 0.8 and 1.0 mol/kg,
+  the game's 13, 27, 36 and 40. **One number is a simplification** (`iodic_acid_dilute`): at most 15 J/K of a 1 mol/kg solution's 4200, a third of a percent.
+  (A first value, 74, came from the ions' part by a hand-written law beside the game's; its own check failed it, and the fit was made again with the game's.)
 - **Nothing here comes from silver iodate**, whose dissolving in nitric acid is an independent check and stays one.
 - **Known wrong, not held**: the freezing points of Groschuff 1905 (IUPAC Solubility Data Series 30, pp. 467-474): −0.30 °C at 1.78 % by
   mass, −0.67 at 4.35, −1.01 at 7.17. The particles this law counts are 7, 12 and 20 % too many: the molecules also hold on to each other, more the
