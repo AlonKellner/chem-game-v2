@@ -370,7 +370,7 @@ TEST_CASE("balloon: at the fill's jump at 600 times, no pixel within its new out
 	MESSAGE(judged << " frames judged: " << changed << " places changed, " << lagging << " lagging (" << worst << " at the worst)");
 	CHECK(judged >= 10);
 	CHECK(changed > 1000);
-	// KNOWN WRONG for now (Stage 1429; the user, 2026-12-26 (q1628): fixed in this stage, the limit 0): 610 lagging places
+	// KNOWN WRONG balloon_jump_lag (Stage 1429; the user, 2026-12-26 (q1655): known wrong until Stage 1552, owner Torch): 610 lagging places
 	// in the 24 frames (51 at the worst; the jump's own frame none) against none, the limit written before it was read. Before
 	// the reshaped rule 13,934; by turns and the fill 1,463 (the fill's neighbour a pixel or two aside, traced that frame,
 	// shows what stood here before as the lens grows); traced at once, the rest are pixels traced that frame whose fresh
