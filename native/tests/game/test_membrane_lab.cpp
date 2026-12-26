@@ -45,9 +45,9 @@ TEST_CASE("measured: BW30: its water's flux and its salt's rejection at its data
 	const chem::CellState feed = solution(1000.0 / 18.015, feed_mol_kg), permeate = solution(1000.0 / 18.015, 0.0);
 	const double ln_feed = std::log(chem::activity(table, feed, chem::builtin::water)), ln_permeate = std::log(chem::activity(table, permeate, chem::builtin::water));
 	const double v_w = chem::molar_volume_at(table, table.species(chem::builtin::water), KELVIN);
-	const double feed_pa = -chem::membrane_drive(0.0, ln_feed, ln_permeate, KELVIN, v_w, 1.0);
+	const double feed_pa = -chem::membrane_drive(0.0, ln_feed, ln_permeate, KELVIN, v_w, 1.0, 1.0);
 	CHECK(feed_pa == doctest::Approx(1.58e5).epsilon(0.02)); // (2 x 0.0343 mol/kg x phi 0.935 x RT x 997 kg/m3)
-	const double drive = chem::membrane_drive(15.5e5, ln_permeate, ln_permeate, KELVIN, v_w, 1.0) - 1.25 * feed_pa;
+	const double drive = chem::membrane_drive(15.5e5, ln_permeate, ln_permeate, KELVIN, v_w, 1.0, 1.0) - 1.25 * feed_pa;
 	const double flux_lmh = m->water_permeability * drive * 1e3 * 3600.0;
 	CHECK(flux_lmh == doctest::Approx(40.0 / 37.0 / 24.0 * 1e3).epsilon(0.02));
 	// the salt through its slab at the table's own D (Nernst and Planck's pair: 2 D+ D- / (D+ + D-)), B = D / slab
