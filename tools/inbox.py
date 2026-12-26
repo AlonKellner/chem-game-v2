@@ -30,6 +30,8 @@ import sys
 import tempfile
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (Stage 1586) python3 -I leaves the script's own directory out
+
 FINAL = ("signed", "rejected", "withdrawn", "answered")
 VERDICTS = ("signed", "rejected", "escalated", "answered")
 # (Stage 609, the user, 2026-12-20: every question comes to the inbox before the user) a request is a sign-off or a
@@ -784,6 +786,8 @@ def main(argv):
                 print(f"inbox: left for the inbox's hand: {why}")
         return 0
     if args.cmd == "wait":
+        import memory_cap  # (Stage 1586)
+        memory_cap.guard(f"inbox.py's wait for request {args.id}")
         return wait(args.id, args.most_h, commit=args.commit)
     if args.cmd == "withdraw":
         e = load(args.id)

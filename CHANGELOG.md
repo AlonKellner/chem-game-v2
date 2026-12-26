@@ -6,6 +6,14 @@
 
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
+
+- **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
+  `docs/TDD_1574_STRIP_UNDER_SWITCH.md`): Playtest found, playing 1438's gestures over 1513, that in the free lab with
+  the ideal lab on the strip's first chip lay over "real", "ideal" and "both", so a press on "both" opened Storage. While
+  a pair stands the strip's top is the switch's row's foot and 8 px, eased there as its x is (SM1). Test:
+  `test_goal_strip.cpp`, "both" pressed at a person's pace with goals handed in.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
@@ -261,6 +269,77 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1592.7 (2026-12-26, Stage 1548; a lesson: copper won from green rock)
+
+- `docs/TDD_1548_COPPER_FROM_GREEN_ROCK.md`. A new experiment, `copper_ore`: crushed malachite and sand leached with acid,
+  filtered and rinsed, its copper brought out by iron dust, cleaned with warm acid and weighed for the rock's grade
+  (19.10 % against 19.17). The metal track's first stage (T-METAL). No other experiment moves.
+
+## 0.1592.6 (2026-12-26, Stage 1585; puzzle 55a, make these solids)
+
+- Puzzle 55a: five pairs of 50 mL cups, each pair to be poured together, filtered and the solid handed in under its own
+  name (chalk, barium white, blue flakes, rust, zinc white); data only, a bench, a catalogue entry and its PZ1 steps
+  (`docs/TDD_1585_MAKE_SOLIDS.md`). No record moves.
+
+# GAME_SPEC version history
+
+## 0.1592.5 (2026-12-26, Stage 1582; the tap's stop reads no freed view: main's ASan on ui_tap_stand.3)
+
+- `docs/TDD_1582_NO_REFERENCE_ACROSS_ACT.md`. `Ui::Impl::stand_fill` kept references into `view.items` across `act()`, which makes the
+  view again (use-after-free at the spoken "The tap stopped: N mL" line when a running tap is stopped by its key). It takes
+  what it needs as values before `act`; the figures are the same. No record moves.
+
+## 0.1592.4 (2026-12-26, Stage 1513; the goal strip: a bench's handed-in goals on the HUD, the user's q1559)
+
+- A bench's handed-in game goals stand as chips in the room's top-left corner (the user's B, dark chips, a percent,
+  only the goals handed in): each its target sign, its name, a bar and its state in words; counted by terms where the
+  bench keeps what they read (puzzle 52: "0 of 2"); a box where `"shown": "box"` (puzzle 5's sand); a press opens Storage
+  at its slot. The lab: a slot goal's "at least an amount" measured from 0, not from its first hand-in.
+- Records: a walk's frame on a puzzle bench with a handed-in goal shows the strip (listed in the TDD).
+
+## 0.1592.3 (2026-12-26, Stage 1579; a carry record in which nothing moved is refused)
+
+- Tooling (docs/TDD_1579_A_MARK_THAT_MOVES.md): `carry_record.py` fails, and never writes, a mark whose figures are all zero: `across` held nothing from
+  2026-12-22 to 12-26, and has its figures of before then back (the user, request 1644). Two reads mended: a freed list in the reference pages' test, and an amount asked of no cell in `past_tested`.
+
+## 0.1592.2 (2026-12-25, Stage 1464; a stir near the brim)
+
+- **A stir near the brim** (the user's, of puzzle 4): near the brim a stirred cup's vortex hangs no deeper than its free
+  one does in the share of the room left (over a margin of one capillary length of its liquid, 2.7 mm of water) to the
+  rise its free one makes, its rim keeping that margin besides, and its bar gives as that depth's share to the one and a
+  half (a slower bar's dip and rise shallow together, as its speed squared; its power as its speed cubed). A cup too full
+  for any such vortex is stirred at the floor, its surface flat: puzzle 4's cup A at about a hundredth of the full
+  stir's power, its chalk half up in 4.6 s for 1.05 s. A 50 mL beaker stirs more gently from some 64 % full. Nothing
+  goes over the lip; a cup with room stirs as before.
+  - **Declared** (§20, `stir_near_the_brim`): the floor's power and the margin are the game's; the drawn rise is under
+    the law's. Two known limits, each for its own stage: where the stir softens rests on the free vortex, always the
+    largest that fits (ledger C-23; Stage 1506 from Halász 2007), and a weak stir blends by the turbulent law below its
+    range: cup A at the floor in some 6 s, some 24 s by Grenville's transitional law (Stage 1505).
+
+## 0.1592.1 (2026-12-26, Stage 1577; a species' secant slope is read only across a round where the temperature stood)
+
+- `docs/TDD_1577_SECANT_ACROSS_A_STEADY_TEMPERATURE.md`. Main's red since Stage 1393 (puzzle 40, P1 on hydrogen
+  chloride at step 2461): a film solved at a temperature that swung by a hundred kelvin a round read its slope from
+  the temperature's change of the activity, not the amount's. A slope is now read only across a temperature that
+  stood within a thousandth of itself; over more, the ideal one.
+
+## 0.1592.0 (2026-12-26, Stage 1592; the games in a list)
+
+- The play guard sees Minecraft; a game that is not Steam's is a line in `tools/games.txt`
+  (`docs/TDD_1592_GAMES_IN_A_LIST.md`). No record moves.
+
+## 0.1590.0 (2026-12-26, Stage 1590; the play guard's hold)
+
+- While a person plays on this Mac, one process holds the slots past four and the GPU, so the worktrees' older copies of
+  `tools/slots.py` keep to the play guard as well (`docs/TDD_1590_OLDER_COPIES_TOO.md`). No record moves.
+
+## 0.1586.0 (2026-12-26, Stage 1586; tooling: while a person plays, and a cap on memory)
+
+- `docs/TDD_1586_WHILE_A_PERSON_PLAYS.md`. While a person plays on this Mac (a Steam game, our own, or the flag file) no GPU run
+  of ours starts and the local slots drop to 4. Every local job's memory is recorded and capped, all are paused while under 20 % of the Mac's is free, a land's own checks take slots too, the long-running tools end
+  themselves past 2 GB, and the error ledger names any process of ours over 8 GB (one had reached 363 GB on 12-23). No game
+  file, no record, no limit of a check.
 
 ## 0.1580.12 (2026-12-26, Stage 1553; puzzle 3's words keep to the HUD rule)
 
