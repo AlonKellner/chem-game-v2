@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1439",
+ "command": "make check LSF=test_puzzle_solutions.cpp,*test_puzzle_mysteries.cpp",
+ "kind": "cmd",
+ "made": 1798249579,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "make check LSF=test_puzzle_solutions.cpp,*test_puzzle_mysteries.cpp",
+ "worktree": "stage-1439"
+}
