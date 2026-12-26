@@ -529,6 +529,22 @@
 			"explain": "First: mix salt water and water in the glass. The bead goes to the top or stays at the bottom, never the middle. Then: it floats in what is heavier for its size than itself (18) and sinks in what is lighter. The salt water is heavier than the bead, the water lighter. Solved: the salt water first, 20 mL, then the water poured gently on top, 20 mL. The bead rises off the floor to where they meet and stays there. A thing floats in what is heavier for its size than itself. Layers that are not stirred keep their places."
 		},
 		{
+			"id": "heavier_water",
+			"title": "Heavier water",
+			"number": "19a",
+			"summary": "The salt water cups into their jug, the water cups into theirs.",
+			"kind": "R",
+			"section": "room",
+			"bench": "puzzles/heavier_water.json",
+			"tutorial": null,
+			"hints": [
+				"The cups look alike and are equally full. What else could tell them apart?",
+				"In 18, the same room meant the weight told what a thing is. Each cup here holds the same room, 50 mL.",
+				"Stand each cup on the scale: the heavier ones hold salt water. The jugs' labels give each one's grams in each mL."
+			],
+			"explain": "First: they look alike and are equally full. Then: as in 18's first set, the same room means the weight tells what it is. Solved: each cup on the scale. The salt water cups weigh 3.6 g more than the water cups, for the same 50 mL. The heavier are salt water. Salt water is heavier for its size than water."
+		},
+		{
 			"id": "chalk_with_acid",
 			"title": "The chalk out of the salt, with only acid",
 			"number": 32,

@@ -53,7 +53,6 @@
 		"benches/{vacuum.json,solution_heat.json,rate.json,dilution.json,neutralisation.json,precipitate.json,fizz.json,boiling.json,layers.json,hydrate.json,carbonate.json,standard.json,titration.json,calorimeter.json,titration_curve.json,vapour.json,beer.json,rates.json,solubility.json,prepare.json,separate.json,yield.json,quota.json,seed.json,standardise.json,vinegar.json,carbonate_curve.json,buffer.json,salts_ph.json,antacid.json,conductivity.json,freezing_point.json,heating_curve.json,syringes.json,boyle.json,charles.json,molar_volume.json,crystal_violet.json,peroxide.json,ksp.json,hardness.json,lechatelier.json,qualitative.json,kc.json,spectra.json,gravimetric.json,iodine_clock.json,redox_titration.json,flames.json,hydrogen_volume.json,activity_series.json,copper_cycle.json,siphon.json,mixtures.json,dumas.json,oil_and_water.json,capillary.json,thermometer.json,bell_jar.json,torricelli.json,manometer.json,combustion.json,magnesium_oxide.json,specific_heat.json,alum.json,ammine.json,boiling_point.json,sulfate.json,combustion_ideal.json,freezing_ideal.json,thermometer_ideal.json}/**",
 		"boiling.json/bumping/{held_k,air_sites,diffusivity_m2_s}",
 		"boiling.json/drift_flux/{c0,bubbly,slug}",
-		"boiling.json/surface_tension/*",
 		"boiling.json/surfaces/glass/{cavity_um,contact_deg,csf,s}",
 		"centrifuges.json/analytical_ultracentrifuge/scan/**",
 		"centrifuges.json/analytical_ultracentrifuge/{least_c,most_c}",

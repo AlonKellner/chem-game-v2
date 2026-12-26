@@ -31,6 +31,9 @@
 #include "lab/pack.hpp"
 #include "lab/verify.hpp"
 #include "lab/notebook.hpp"
+#include "lab/metal_chart.hpp"
+#include "lab/acid_chart.hpp"
+#include "lab/reaction_log.hpp"
 #include "lab/spectro.hpp"
 #include "lab/tables.hpp"
 #include "chemdata/model.hpp"
@@ -38,7 +41,9 @@
 #include "lab/calculator.hpp"
 #include "lab/compendium.hpp"
 #include "lab/compendium_page.hpp"
+#include "lab/periodic_table.hpp"
 #include "lab/predict.hpp"
+#include "lab/sign_cards.hpp"
 #include "lab/planner.hpp"
 #include "lab/search.hpp"
 #include "lab/about.hpp"
@@ -526,6 +531,14 @@ struct Ui::Impl {
 	bool menu_puzzles = false;
 	static Rect puzzles_button() { return Rect{ menu_rect().x + 16, menu_rect().y + 14, 136, 34 }; }
 	int next_puzzle() const; // the first in the journey's order not solved; -1 for none
+	// (Stage 1435, §13.7 "In sequence") the puzzles in order: one opens once the one before it is solved (or the player was
+	// let in so far: `reached`, chem_tool play's start); next and previous on the puzzle's card. Kept in chem-progress/1
+	bool puzzles_in_order = false;
+	std::string sequence_reached;
+	int puzzle_beside(int k, int step) const; // the puzzle before (-1) or after (+1) k in the journey's order; -1 for none
+	std::string puzzle_lock(int k) const; // "" where k is open, else "locked: solve <the one before> first"
+	bool open_in_order(int k, std::string &why); // k opened, where it is open; else why not
+	static Rect order_button() { return Rect{ menu_rect().x + menu_rect().w - 200, menu_rect().y + 38, 180, 30 }; }
 	const SectionView *section_of(const std::string &id) const;
 	// ---- (Stage 243, GAME_SPEC §13.14; ui_library.cpp) the replay library: each journal's summary and folder, the
 	// rows (a level played in a journal a row) as sorted and filtered, the chapters of one, the page; the folders of
@@ -653,6 +666,9 @@ struct Ui::Impl {
 	};
 	ShownText shown_text;
 	void paint_shown_text();
+	// (Stage 1173, §13.29) laid runs painted: a Text command a run with text, a mark (the reaction arrow) a Line and a
+	// Polygon; each colour's alpha times `fade` (0 to 1)
+	void paint_laid(const std::vector<typeset::Laid> &laid, float fade = 1.0f);
 	// a run's text drawn in its face (the Text command's w 1 + its face: 1 the regular, 2 the bold; the screen's own text 0)
 	void text_in(float x, float y, const std::string &s, uint32_t color, float size, typeset::Face face);
 	bool sleep_frame(double seconds);
@@ -1024,6 +1040,7 @@ struct Ui::Impl {
 		float from = 0.0f; // its share when it last turned, at `since`
 		double since = 0.0;
 		Drawer drawer = Drawer::None; // the panel its word is in (level 0)
+		bool entered = false; // (Stage 1367) a sign's: the pointer has been in its badge, its panel or the gap since it opened
 		float share(double now) const { return cards::share(from, open, since, now); }
 	};
 	std::vector<NameCard> name_cards;
@@ -1054,6 +1071,38 @@ struct Ui::Impl {
 	bool name_card_at(float x, float y, std::string &name) const; // a point of the screen on a card: its name, or a name in it
 	void open_card(const NameSpot &word);
 	void paint_name_cards();
+	// what a card says: a name's or an element's (cards::content_of), or (Stage 1367) a reaction sign's panel
+	bool card_content(std::string_view name, cards::Content &out) const;
+	// ---- (Stage 1367, GAME_SPEC §13.24) reaction signs (ui_signs.cpp): each running net process of a vessel on the bench a
+	// badge beside its top-right corner, in the screen's pixels at every zoom, a row of SHOWN_MOST and a "+n"; faded in and
+	// out over signs::FADE_S as it starts or stops running, over HAND_FADE_S as its vessel is carried or leaves the view.
+	// Its slot is kept while it is lit or fading: a badge never moves along its row. Its panel is a card (level 0)
+	struct SignBadge {
+		std::string name, vessel, key; // name "sign:<vessel>:<slot>"; key signs::key_of
+		int slot = 0;
+		ReactionSign sign; // as last made (a sign stopped keeps its last words while it fades)
+		bool lit = false; // running now
+		bool up = false; // its vessel on the bench, not carried, in the view, its badge under no panel
+		float lit_share = 0.0f, hand_share = 0.0f;
+		Rect box, vessel_at; // its badge and its vessel, on the screen
+		float share() const { return lit_share * hand_share; }
+		bool takes() const { return lit && up && slot < signs::SHOWN_MOST && share() > 0.0f; } // the pointer's and the tree's
+	};
+	struct SignMore { // a vessel's "+n": its signs lit past the row's
+		std::string vessel;
+		int n = 0;
+		Rect box;
+		float share = 0.0f;
+	};
+	std::vector<SignBadge> sign_badges;
+	std::vector<SignMore> sign_more;
+	double signs_at = -1.0; // the screen's clock as they were last followed (under nought: never)
+	const Lab *signs_of = nullptr; // the lab they were followed for
+	void follow_signs(); // with each frame: each vessel's signs to its badges, their places and their fades
+	void paint_signs();
+	const SignBadge *sign_badge(std::string_view name) const; // a badge by its name; none
+	bool signs_moving() const; // a badge fading: the screen's clock wanted each frame
+	Rect sign_card_place(const SignBadge &b, float w, float h) const; // its panel: over its badge, else beside its row, else under; never over its vessel
 	// ---- (Stage 1277, §13.27) the compendium: what the player has met, kept with progress, and the reference's list of it
 	compendium::Memory memory;
 	uint64_t memory_stamp = 0; // moved whenever the memory, the search or a filter changes (the list's rows are kept by it)
@@ -1068,8 +1117,8 @@ struct Ui::Impl {
 	double comp_since = 0.0;
 	static constexpr float COMP_ROW = 44.0f, COMP_HEAD = 26.0f, COMP_FADE_PX = 14.0f;
 	static constexpr Rect COMP_LIST{ NOTEBOOK.x + 20, NOTEBOOK.y + 280, NOTEBOOK.w - 40, 692 };
-	static Rect comp_search() { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 132, NOTEBOOK.w - 40, 32 }; }
-	bool compendium_shown() const { return notebook_open && notebook_tab == 2 && reference_page == 1 && page_open.empty(); } // (the list: no page over it, Stage 1295)
+	static Rect comp_search(); // (Stage 1411: beside the views' switch)
+	bool compendium_shown() const { return comp_views_shown() && !comp_table; } // (the list: no page over it, Stage 1295; the switch's choice, Stage 1411)
 	struct CompEntry { // a line of the list: a letter's head or a row, at `y` from the list's top
 		bool head = false;
 		size_t row = 0; // (a row's) its index in comp_rows()
@@ -1098,6 +1147,34 @@ struct Ui::Impl {
 	bool comp_press(float x, float y);
 	bool type_compendium(Ui::Key key, uint32_t codepoint);
 	void paint_compendium();
+	// ---- (Stage 1411, §13.33) the periodic table: the compendium's other view, chosen by its switch over the list's place
+	bool comp_table = false; // the switch's choice: the table, else the list
+	float comp_view_from = 0.0f; // the table's share shown (0 the list, 1 the table) at comp_view_since, eased toward comp_table (SM1)
+	double comp_view_since = -1.0e9;
+	bool comp_views_shown() const { return notebook_open && notebook_tab == 2 && reference_page == 1 && page_open.empty(); } // (the list or the table: no page over them)
+	bool ptable_shown() const { return comp_views_shown() && comp_table; }
+	float comp_view_share() const; // the table's share shown now
+	std::vector<std::pair<std::string, Rect>> comp_switch() const; // "compendium:view:substances", "compendium:view:table"
+	bool comp_switch_press(float x, float y);
+	void paint_comp_views(); // the list, the table and the switch, the one going faded out as the other fades in
+	void fade_commands(size_t first, float share); // the draw list's commands from `first` on, their alpha times `share`
+	std::map<int, double> pt_open_since; // a slot first drawn open while new: when (its fade from its "?")
+	std::map<int, double> pt_dot_since; // a slot's "new" dot seen: when (its fade out)
+	int pt_rest_z = 0; // the slot the pointer (or the keys' focus) rests on, since pt_rest_since; 0 none
+	double pt_rest_since = 0.0;
+	static constexpr float PT_PITCH_X = 27.0f, PT_PITCH_Y = 43.0f, PT_W = 25.0f, PT_H = 40.0f, PT_F_GAP = 12.0f;
+	static constexpr float PT_X = NOTEBOOK.x + 23, PT_Y = NOTEBOOK.y + 196;
+	static Rect pt_cell(int column, int row); // a place of the table on the screen (column 1 to 18, row 0 to 8)
+	std::vector<ptable::Slot> pt_slots() const; // the 118, as the memory and the sources have them
+	int pt_at(float x, float y) const; // the slot at a point of the screen while the table is shown; 0 none
+	float pt_share(const ptable::Slot &s) const; // its element's share shown (0 its "?"; to 1 as it fades open)
+	float pt_dot(const ptable::Slot &s) const; // its "new" dot's share
+	void pt_frame(); // each frame: a slot rested on (REST_S) is seen, its dot fading out
+	void pt_open(int z); // its element's page (an open slot's): seen
+	bool pt_press(float x, float y);
+	bool pt_locate(std::string_view what, Rect &r) const; // "ptable:<z>", "ptable:lanthanides", "ptable:actinides"
+	void pt_said(std::string_view name, std::string &label, std::string &value) const; // the tree's words for one
+	void paint_ptable();
 	// ---- (Stage 1295, §13.28) a page of the compendium, in the list's place: a substance's or an element's
 	std::string page_open; // "" the list; else "<species>" or "element:<symbol>"
 	std::vector<std::string> page_trail; // the pages it was opened from, back's way (empty: back is to the list)
@@ -2498,7 +2575,8 @@ struct Ui::Impl {
 
 	// ---- the notebook (GAME_SPEC §13.1, Stage 54): its button, its panel's table, plot and logger
 	static Rect notebook_button() { return Rect{ 1006, 14, 104, 36 }; } // after reset, before the clock (Stage 55: not over it)
-	static constexpr const char *TABS[] = { "tab:notebook", "tab:calculator", "tab:reference", "tab:planner" };
+	static constexpr const char *TABS[] = { "tab:notebook", "tab:calculator", "tab:reference", "tab:planner", "tab:reactions", "tab:metals", "tab:acids" }; // (Stage 1173: the log, the chart; Stage 1368: the acids)
+	static constexpr int TAB_COUNT = static_cast<int>(std::size(TABS));
 	static constexpr const char *PAGES[] = { "elements", "compendium", "reactions", "solubility" }; // (Stage 1277: the species' table became the compendium)
 	static constexpr const char *KINDS[] = { "mass", "moles", "solution", "dilution", "reaction" };
 	// close, erase; x, its transform, y, its transform, fit; log every 1, 5, 30 s, stop (Stage 234: Ui::name_at's too)
@@ -2643,6 +2721,51 @@ struct Ui::Impl {
 	bool type_plan(Ui::Key key, uint32_t codepoint);
 	void paint_planner();
 	void paint_notebook();
+	// ---- (Stage 1173, GAME_SPEC §13.29) the notebook's reaction log and metal chart, its tabs 4 and 5: each process seen
+	// running, once (kept with progress); a row a metal met, from the chart the engine made at build
+	static constexpr int LOG_TAB = 4, CHART_TAB = 5;
+	static constexpr int ACID_TAB = 6; // (Stage 1368, §13.30) the acid chart: a row an acid or a base met
+	static bool list_tab(int tab) { return tab == LOG_TAB || tab == CHART_TAB || tab == ACID_TAB; }
+	ReactionLog reaction_log;
+	// a list's scroll: where it goes (px down from its top) and where it is drawn, eased there by the screen's clock (no
+	// frame's jump: SM1's rule on the screen's own panels); a row logged above what is shown moves both, so nothing moves
+	struct Scrolled {
+		double to = 0.0, at = 0.0;
+	};
+	Scrolled log_scroll, chart_scroll, acid_scroll;
+	static constexpr double SCROLL_EASE_S = 0.12; // the easing's time constant
+	static constexpr double SCROLL_NOTCH_PX = 60.0; // a wheel's notch
+	static constexpr float LOG_SIZE = 15.0f, LOG_NOTE_SIZE = 13.0f, LIST_GAP = 12.0f;
+	static constexpr float CHART_ROW_H = 92.0f;
+	// (Stage 1368) an acid row: its name, the pKa's numbers, the plot of its forms' shares, the axis, a line a colour change
+	static constexpr float ACID_HEAD_H = 36.0f, ACID_PLOT_H = 60.0f, ACID_AXIS_H = 16.0f, ACID_CHANGE_H = 15.0f;
+	float acid_row_height(size_t changes) const {
+		return ACID_HEAD_H + ACID_PLOT_H + ACID_AXIS_H + static_cast<float>(changes) * ACID_CHANGE_H + LIST_GAP;
+	}
+	static Rect list_area() { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 56, NOTEBOOK.w - 40, NOTEBOOK.h - 76 }; }
+	// a row as laid: the log's (its index in the log, newest first on the screen) or the chart's (its row), its box at the
+	// scroll drawn, its runs, its words for who reads the screen
+	struct ListRow {
+		std::string name; // "reaction:K" (K from 0, the newest), "metal:<ion>"
+		Rect box;
+		std::vector<typeset::Laid> laid;
+		std::string said;
+		const MetalRow *metal = nullptr;
+		const AcidRow *acid = nullptr; // (Stage 1368) "acid:<its most acid form>"
+		float fade = 1.0f; // 1 wholly in the list; fading as it leaves it, 0 with half of it out
+	};
+	std::vector<ListRow> list_rows() const; // the tab shown's (none on another)
+	float log_row_height(const LoggedReaction &r) const;
+	std::vector<typeset::Run> log_row_runs(const LoggedReaction &r) const;
+	double list_height(int tab) const; // all its rows, px
+	bool list_rect(const std::string &name, Rect &r) const;
+	std::string bench_id() const;
+	void see_reactions(); // as each view of the real lab is taken
+	void ease_lists(double seconds);
+	bool lists_moving() const { return log_scroll.at != log_scroll.to || chart_scroll.at != chart_scroll.to || acid_scroll.at != acid_scroll.to; }
+	bool lists_wheel(float x, float y, double notches); // the wheel over the log or the chart: true where it took it
+	void paint_lists();
+	void paint_acid_row(const ListRow &row); // (Stage 1368) its plot, its pKa, the colour changes met
 	// ---- the report (GAME_SPEC §13.2, Stage 54): once a tutorial is complete, under its card in place of the readout
 	bool report_active() const { return tutorial && tutorial->view().state == TutorialView::Complete && !tutorial->report().empty(); }
 	void clear_report();
