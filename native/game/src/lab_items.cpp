@@ -373,6 +373,36 @@ auto Lab::Impl::find_binned(const std::string &id) const -> int {
 }
 
 auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
+	// (Stage 1550, GAME_SPEC §13.24) the person's four bars: theirs, not any item's, so they are read before any item
+	// is looked for and whatever item a goal is judged on is ignored.
+	if (q.what == "lungs") {
+		return lungs;
+	}
+	if (q.what == "eyes") {
+		return eyes_bar;
+	}
+	if (q.what == "body") {
+		return body_bar;
+	}
+	if (q.what == "hands") {
+		return hands_bar;
+	}
+	// (Stage 1550) where a vessel STANDS: on the bench only, not in the cabinet, the outbox or the trash, not on
+	// another's mouth, and not standing in one. The lab is NOT told of a carry (that is the screen's, ui.cpp
+	// `carrying`, and reaches the lab only as the `move` that puts the vessel down), so a vessel in the hand still
+	// reads the square it LEFT, never the one it is over: a goal asking for a mark is not met by carrying a cup across
+	// it, and is met once it is put down.
+	if (q.what == "square_x" || q.what == "square_y") {
+		for (const Item &i : items) {
+			if (i.id == q.item) {
+				if (i.place != Place::Bench || i.col < 0 || i.row < 0) {
+					return std::nullopt;
+				}
+				return static_cast<double>(q.what == "square_x" ? i.col : i.row);
+			}
+		}
+		return std::nullopt;
+	}
 	if (q.what == "met") { // a goal (§13.5)
 		const int g = find_goal(q.item);
 		return g >= 0 ? std::optional<double>(goal_met(goals[static_cast<size_t>(g)]) ? 1.0 : 0.0) : std::nullopt;

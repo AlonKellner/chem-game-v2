@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1604.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1604.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -11037,6 +11037,27 @@ limits and by how much of it is in the air.
   (REL TWA), its short-term limit (REL STEL; a ceiling's gas, that ceiling as both) and what is immediately dangerous
   to life or health (IDLH), in ppm by volume. A gas with none harms nothing, and the bench says so rather than refusing
   it.
+- **The safety gear and the person's four bars** (Stage 1550; the user, q1586, 2026-12-26, for puzzle 2a): four pieces
+  a bench may put out (`bench.gear`) and the person may wear from anywhere on it, since reaching for your goggles is
+  not a thing a puzzle should make anyone walk for: `goggles`, `lab_coat`, `gloves`, `gas_mask`, by `{"do": "wear",
+  "gear": ...}` and `take_off`. Nothing may be worn that the bench does not put out. Four bars go with them, read as
+  the quantities `eyes`, `body`, `hands` and `lungs`, each the PERSON's and naming no item, 1 whole and 0 gone; all
+  four take the lungs' own law below, so a bar that has healed reads exactly 1 and harm stops the moment its cause
+  does. A bar at nought warns and no more: the bench's stop waits for the hood (q1171).
+  - **A worn mask spares the person, never the room** (`data/breath.json`'s `mask`): it takes away all the harm of the
+    gases it stops, while the room's own bar counts every gas, masked or not, because the air is as foul as it is
+    whatever is on your face. Which gases it stops is a declared simplification, not a filter's measured rating
+    (`data/simplifications.json`, `gas_mask_stops`): no breakthrough time, no cartridge class, no face-seal leak. What
+    a filter cannot hold is named and never stopped (carbon dioxide passes one; too little oxygen is not cured by one).
+  - **Where a vessel stands** (`square_x`, `square_y`): read only while it stands on the bench, so a goal may ask for
+    one at a marked place. A vessel in the cabinet, the outbox or the trash, on another's mouth or standing in one
+    reads nothing. The lab is not told that a vessel is being CARRIED: the carry is the screen's (§13.10, `carrying`)
+    and reaches the lab only as the `move` that puts the vessel down, so a vessel in the hand still reads the square it
+    LEFT, never the one it is held over. A goal asking for a mark is therefore not met by carrying a cup across it, and
+    is met once it is put down, its `for_s` (§13.5) timing the standing. A cup LIFTED off a mark goes on reading that
+    mark until it is set down elsewhere.
+  - Of the four pieces only the mask has a cause when this lands: the gloves wait on the burn table (Stage 1551) and
+    the goggles and coat on the spill stage. The other three are worn and inert until then, and the lab says so.
 - **The lungs' bar** (`LabView::lungs`, state): full at 1. Over a gas's short-term limit it falls by how far over the
   air is, as a share of the way from that limit to the IDLH, over the law's `empty_s`: air at the IDLH empties it in
   thirty seconds, twice as far over twice as fast. Under the long-term limits it fills again over `recover_s`, ten
@@ -12280,3 +12301,4 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 1429) A balloon's rest shape is Merritt and Weinhaus's balloon, a sphere of 1.9173 cm, and its rubber the palette's 2 g, so 0.47 mm thick at rest; the two are not one real balloon (by Mangan and Destrade's fit, a modulus near 350 kPa, that sphere's rubber would weigh some 0.34 g), and no real party balloon's rest size and mass were found in one source | Its shapes are its own sphere's (a 2 g, 10-inch balloon is wider at rest and holds some 8 L before it bursts); its rubber's thickness, and so its absorbance, is the 2 g's |
 | (Stage 1429) The rubber's pressure on the gas, the simulated shell's (some 1.3 to 1.9 kPa over the room's for the shapes drawn), is not fed to the kernel: its bag stays a slack cell at the room's pressure | A balloon's gas is 1 to 2 % denser than the room's in a real one; its volume, for a given gas, 1 to 2 % larger in the lab |
 | (Stage 1594) Iodic acid is one dissolved molecule and its ions; the pairs and chains its molecules make in a strong solution, and its solid, are left out; its heat capacity is one number, 87 J/(mol K), where the measurements ask for less in a weak solution and more in a strong one | Its particles counted by their effect on the freezing point are 7 % too many at 0.10 mol/kg, 12 % at 0.26 and 20 % at 0.44 (Groschuff 1905), and about three times too many at 6.7 mol/kg; a strong solution never gives crystals |
+| (Stage 1550) A worn gas mask takes away ALL the harm of the gases named in data/breath.json's `mask`, which are every gas this lab gives limits for: the acid gases and ammonia, the class a cartridge respirator is rated for. Read from no filter's own rating. What no filter can hold is named and never stopped (carbon dioxide goes through a cartridge; too little oxygen is not cured by a mask at all). A mask spares the person and never the room. | Always too kind, and by an unmeasured amount: a real cartridge passes a rising share of the gas from the moment it is opened, is rated for a protection factor of 10 to 50 rather than for everything, and leaks at the face seal; nothing is modelled of any of that, so a masked person here is safer than a masked person anywhere. To be read against NIOSH's Pocket Guide, which gives each gas its own respirator recommendations and the concentration above which no cartridge is allowed at all |

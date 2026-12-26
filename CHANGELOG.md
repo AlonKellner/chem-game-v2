@@ -262,6 +262,27 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1604.3 (2026-12-26, Stage 1550; the safety gear, and the person's four bars)
+
+- `docs/TDD_1550_THE_GEAR.md`. GAME_SPEC §13.24. Four pieces a bench may put out (`bench.gear`): goggles, a lab
+  coat, gloves, a gas mask, worn and taken off by `{"do": "wear", "gear": ...}` and `take_off` from anywhere on the
+  bench; nothing may be worn that the bench does not put out. BY COMMAND ONLY -- this stage adds no screen code and
+  no screen code knows `wear`, so a person at the game cannot yet put anything on. The control to click is Screen's
+  Stage 1570, and until it lands the gear is reachable from a script and a test and nowhere else.
+- Four bars for the person, read as `eyes`, `body`, `hands` and `lungs` and naming no item, each 1 whole and 0
+  gone. All four take the lungs' own law (Stage 1220) rather than a second law resembling it, so a healed bar
+  reads exactly 1 and harm stops the moment its cause does.
+- A worn gas mask keeps the lungs' bar from falling in bad air, and never cleans the room: the room's own bar counts
+  every gas, masked or not. Which gases a mask stops is declared a simplification (`gas_mask_stops`) rather than
+  claimed as a filter's rating; what a filter cannot hold is named and never stopped.
+- `square_x` and `square_y` of a vessel, read only while it STANDS on the bench: in the cabinet, the outbox or the
+  trash, on another's mouth or standing in one it reads nothing. The lab is not told of a CARRY -- that is the
+  screen's, and reaches the lab only as the `move` that puts the vessel down -- so a carried vessel still reads the
+  square it left, never the one it is held over. A goal asking for a mark is thus not met by carrying a cup across it
+  and is met once it is put down; a cup lifted OFF a mark goes on reading that mark until it is set down elsewhere.
+- Of the four pieces only the mask has a cause yet: the gloves wait on the burn table (Stage 1551), the goggles
+  and coat on the spill stage.
+
 ## 0.1604.2 (2026-12-26, Stage 1594; iodic acid)
 
 - Iodate takes up a hydrogen ion in strong acid (iodic acid, Ka 0.156 at 25 °C, by the NBS tables), so a salt of iodate dissolves
