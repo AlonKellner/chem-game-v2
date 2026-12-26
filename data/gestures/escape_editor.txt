@@ -1,7 +1,7 @@
 move <booknote:supplies>
 move <drawer:notice>
 press
-move <square:12,24>
+move <square:24,23>
 release
 says button "cancel"
 key escape

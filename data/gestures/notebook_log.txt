@@ -1,4 +1,5 @@
 given {"do": "record", "item": "flask", "what": "celsius"}
+move <booknote:clock>
 move <notebook>
 click
 move <notebook:log:5>

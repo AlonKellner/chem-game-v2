@@ -1,6 +1,7 @@
 move <booknote:details>
 move <name:malachite>
 click
+move <booknote:clock>
 move <notebook>
 click
 move <notebook:tab:reference>

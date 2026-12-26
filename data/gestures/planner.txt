@@ -1,3 +1,4 @@
+move <booknote:clock>
 move <notebook>
 click
 move <notebook:tab:planner>

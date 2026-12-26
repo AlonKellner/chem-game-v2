@@ -1,5 +1,6 @@
 move <item:jar>
 click
+move <booknote:clock>
 move <reset>
 click
 says ~ item "jar

@@ -1,0 +1,8 @@
+given {"do": "heat", "burner": "burner", "vessel": "beaker"}
+move <item:burner>
+move <knob:gas:burner@0>
+press
+move <knob:gas:burner@0.2>
+move <knob:gas:burner@0.4>
+move <knob:gas:burner@0.6>
+release

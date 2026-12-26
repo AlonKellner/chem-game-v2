@@ -1,6 +1,8 @@
 move <booknote:supplies>
 move <tubing:new>
 click
+move 1400,300
+wait 1
 move <tubing-point:80,8.2>
 click
 move <tubing-point:80,26>

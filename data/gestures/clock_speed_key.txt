@@ -1,6 +1,6 @@
 type ]
-says 10x
+says 2x
 type [
 says 1x
 type ]
-says 10x
+says 2x

@@ -1,3 +1,4 @@
+move <booknote:clock>
 move <menu:experiments>
 click
 move <trust:fizz>

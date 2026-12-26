@@ -1,4 +1,5 @@
 key tab
 key tab
+key tab
 key enter
 says button "play"

@@ -2,7 +2,9 @@ key tab
 key tab
 key tab
 key right
+key left
+key right
+key right
 key down
 key up
-key left
-says speed
+says 10x

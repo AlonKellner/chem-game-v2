@@ -1,5 +1,7 @@
+move <booknote:clock>
 move <speed:1>
 press
+move <booknote:clock>
 move <speed:100>
 release
 says 100x

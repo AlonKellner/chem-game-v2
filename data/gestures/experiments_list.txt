@@ -1,3 +1,4 @@
+move <booknote:clock>
 move <menu:experiments>
 click
 says + button "settings"

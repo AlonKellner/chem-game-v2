@@ -1,4 +1,5 @@
 given {"do": "note", "label": "c", "value": 0.06}
+move <booknote:clock>
 move <notebook>
 click
 move <notebook:erase>

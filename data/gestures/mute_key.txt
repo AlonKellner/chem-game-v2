@@ -1,4 +1,5 @@
 type m
+move <booknote:clock>
 move <menu:experiments>
 click
 move <menu:settings>
