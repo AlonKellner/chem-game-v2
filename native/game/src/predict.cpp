@@ -405,6 +405,45 @@ std::map<std::string, double> held(const Lab &lab, std::span<const std::string> 
 	return out;
 }
 
+// (Stage 1544) how many of HUB (the hydrogen or the hydroxide ion) each species gives up of its own, by the fast
+// equilibria, step after step: acetic acid one hydrogen ion, phosphoric acid three; magnesium hydroxide two hydroxide ions
+// (it makes water of two hydrogen ions alone); 0 where none. Not one taken from the water: Mg2+ + H2O -> MgOH+ + H+
+std::vector<int32_t> gives(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, int32_t hub) {
+	const int32_t proton = table.find("hydrogen_ion").index, water = table.find("water").index;
+	std::vector<int32_t> out(static_cast<size_t>(table.species_count()), 0);
+	std::vector<std::pair<int32_t, int32_t>> steps; // the giver, and what is left of it
+	for (const chem::Reaction &r : reactions) {
+		if (r.kinetics().law != chem::Kinetics::Law::Equilibrium && r.kinetics().law != chem::Kinetics::Law::None) {
+			continue; // (one with a rate)
+		}
+		for (const bool reactants : { true, false }) {
+			const auto from = side(r, reactants), to = side(r, !reactants);
+			const auto in = [](const auto &terms, int32_t sp) { return std::find_if(terms.begin(), terms.end(), [&](const auto &x) { return x.first == sp; }); };
+			if (from.size() == 1 && to.size() == 2 && from[0].second == 1 && !hub_id(table, from[0].first) && in(to, hub) != to.end() && in(to, hub)->second == 1) {
+				const auto &left = to[to[0].first == hub ? 1 : 0];
+				if (!hub_id(table, left.first) && left.second == 1) {
+					steps.emplace_back(from[0].first, left.first);
+				}
+			} else if (hub != proton && from.size() == 2 && in(from, proton) != from.end() && in(to, water) != to.end()) {
+				const auto &base = from[from[0].first == proton ? 1 : 0];
+				if (!hub_id(table, base.first) && base.second == 1) {
+					out[static_cast<size_t>(base.first)] = std::max(out[static_cast<size_t>(base.first)], in(from, proton)->second);
+				}
+			}
+		}
+	}
+	bool moved = true;
+	for (int pass = 0; pass < 8 && moved; ++pass) { // (no acid here gives more)
+		moved = false;
+		for (const auto &[giver, left] : steps) {
+			const int32_t n = out[static_cast<size_t>(left)] + 1;
+			moved = moved || n > out[static_cast<size_t>(giver)];
+			out[static_cast<size_t>(giver)] = std::max(out[static_cast<size_t>(giver)], n);
+		}
+	}
+	return out;
+}
+
 std::vector<Process> processes_of(const Lab &lab, std::span<const std::string> items, const std::map<std::string, double> &start, const compendium::Memory *met) {
 	std::vector<Process> out;
 	const Lab::Kept totals = lab.kept(items);
@@ -449,11 +488,38 @@ std::vector<Process> processes_of(const Lab &lab, std::span<const std::string> i
 			if (mol >= 0.0 || id == "water" || std::find(p.took.begin(), p.took.end(), formula) == p.took.end()) {
 				continue;
 			}
-			const double there = std::max(at(start, id), -mol + at(end, id));
+			double there = std::max(at(start, id), -mol + at(end, id));
+			std::string of = id;
+			// (Stage 1544) a hydrogen (or a hydroxide) ion past what was free at the start is what an acid (a solid hydroxide)
+			// held: where those that give it up fell by as much as is missing, they were there for it, and run short
+			if ((id == "hydrogen_ion" || id == "hydroxide_ion") && -mol > at(start, id) * (1.0 + SEEN_SHARE)) {
+				const std::vector<int32_t> each = gives(table, lab.tables().reactions, table.find(id).index);
+				double gave = 0.0, had = 0.0, most = 0.0;
+				std::string holder;
+				for (size_t s = 0; s < each.size(); ++s) {
+					if (each[s] == 0) {
+						continue;
+					}
+					const std::string giver(table.species(SpeciesId{ static_cast<int32_t>(s) }).id);
+					const double was = at(start, giver), fell = was - at(end, giver);
+					gave += each[s] * fell; // (what a first step leaves holds the rest still)
+					if (fell > 0.0) {
+						had += each[s] * was;
+						if (was > most) {
+							most = was;
+							holder = giver;
+						}
+					}
+				}
+				if (!holder.empty() && gave >= (-mol - at(start, id)) * (1.0 - SEEN_SHARE)) {
+					there = at(start, id) + had;
+					of = holder;
+				}
+			}
 			const double share = there > 0.0 ? std::min(1.0, -mol / there) : 1.0;
 			if (share > p.share) {
 				p.share = share;
-				p.scarcer = id;
+				p.scarcer = of;
 				took_most = -mol;
 			}
 		}
@@ -485,6 +551,13 @@ std::set<int32_t> family(const chem::SpeciesTable &table, std::span<const chem::
 	std::set<int32_t> fam{ s.index };
 	for (const auto &[ion, count] : table.as_species(s)) {
 		fam.insert(ion.index);
+	}
+	// (Stage 1544) and the hydrogen or hydroxide ion it gives up of its own, as hydrochloric acid's is of its ions
+	for (const char *ion : { "hydrogen_ion", "hydroxide_ion" }) {
+		const std::vector<int32_t> each = gives(table, reactions, table.find(ion).index);
+		if (std::any_of(fam.begin(), fam.end(), [&](int32_t s) { return each[static_cast<size_t>(s)] > 0; })) {
+			fam.insert(table.find(ion).index);
+		}
 	}
 	// (the hubs, water and its ions, are free on a side and never added: every substance's water has them)
 	for (bool grew = true; grew;) {

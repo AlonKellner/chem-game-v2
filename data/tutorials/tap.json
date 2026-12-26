@@ -1,0 +1,59 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "The water tap's (Stage 1412, the inbox's q1460) on data/benches/tap.json: a beaker standing under the tap filled hands-free to a mark on its bar (Stage 1400), then a smaller one set under it in its place and filled the same way. The held gesture (Stage 1398: a vessel in hand under the tap) is a pointer's alone and stays with its own tests.",
+	"title": "Filling from the tap",
+	"bench": "../benches/tap.json",
+	"steps": [
+		{
+			"part": "To a mark",
+			"title": "The big beaker to 500 mL",
+			"text": "Rest the pointer on the big beaker under the tap: its bar shows beside it. Press the bar at its 500 mark. The tap opens, slows as the water comes up, and shuts itself at the mark.",
+			"why": "The tap is a hand's: open while far from the mark, eased over its last second, so it never overshoots.",
+			"checks": [
+				{
+					"text": "the big beaker at its 500 mark",
+					"when": {
+						"item": "beaker_1000ml",
+						"liquid_above_ml": 518
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "fill:beaker_1000ml@500"
+				}
+			]
+		},
+		{
+			"title": "The small beaker to 150 mL",
+			"text": "Move the big beaker aside, onto the bench, and set the small beaker under the tap in its place. Rest the pointer on it and press its bar at the 150 mark.",
+			"why": "Whatever stands under the spout is what the tap fills: the bar is the vessel's own, marked as its glass is.",
+			"checks": [
+				{
+					"text": "the small beaker at its 150 mark",
+					"when": {
+						"item": "beaker_250ml",
+						"liquid_above_ml": 147
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:beaker_1000ml",
+						"square:40,16"
+					]
+				},
+				{
+					"drag": [
+						"item:beaker_250ml",
+						"square:21,19"
+					]
+				},
+				{
+					"click": "fill:beaker_250ml@150"
+				}
+			]
+		}
+	]
+}

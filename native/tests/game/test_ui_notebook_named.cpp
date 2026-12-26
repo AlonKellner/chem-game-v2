@@ -20,6 +20,14 @@ std::string middle(lab::Ui &ui, const std::string &name) {
 	return std::to_string(static_cast<int>(x)) + "," + std::to_string(static_cast<int>(y));
 }
 
+// (Stage 779) the notebook in the clock's menu: the hand rests on its pill first, as a person's does, then goes to it
+void open_notebook(lab::HandPlayer &p) {
+	p.act("move " + middle(p.ui(), "booknote:clock") + " in 0.4");
+	p.act("wait 0.4");
+	p.act("move " + middle(p.ui(), "notebook") + " in 0.5");
+	p.act("click");
+}
+
 } // namespace
 
 TEST_CASE("notebook: at a person's pace, opened with a reading recorded, every button of it is told by its painted words (Stage 1462)") {
@@ -31,8 +39,7 @@ TEST_CASE("notebook: at a person's pace, opened with a reading recorded, every b
 		ui->frame(1.0 / 60.0);
 	}
 	lab::HandPlayer p(std::move(ui), lab::TextLimits{}, "test");
-	p.act("move " + middle(p.ui(), "notebook") + " in 0.5");
-	p.act("click");
+	open_notebook(p);
 	p.act("wait 0.5");
 	int buttons = 0;
 	for (const lab::a11y::Element &e : p.ui().elements()) {
@@ -61,6 +68,8 @@ TEST_CASE("notebook: at a person's pace, opened with no reading recorded, tells 
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/fizz.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	lab::HandPlayer p(std::move(ui), lab::TextLimits{}, "test");
+	p.act("move " + middle(p.ui(), "booknote:clock") + " in 0.4"); // (Stage 779) its pill first
+	p.act("wait 0.4");
 	p.act("move " + middle(p.ui(), "notebook") + " in 0.5");
 	const std::string told = p.act("click");
 	INFO(told);

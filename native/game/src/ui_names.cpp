@@ -57,7 +57,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	std::vector<std::string> out;
 	const auto add = [&](std::string name) { out.push_back(std::move(name)); };
 	// the screen's own
-	for (const char *n : { "booknote:supplies", "booknote:storage", "booknote:details" }) {
+	for (const char *n : { "booknote:supplies", "booknote:storage", "booknote:details", "booknote:clock" }) {
 		add(n); // (Stage 679) the panels' booknotes, on the screen's edges
 	}
 	for (const char *n : { "cabinet", "trash", "trash:empty", "outbox", "pause", "check", "reset", "tutorial:strict", "notices", "notices:close", "debug", "lights",
@@ -317,7 +317,7 @@ auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::s
 
 auto Ui::Impl::name_through(float x, float y, std::string_view begun, bool through_right) const -> std::string {
 	// (Stage 679) a booknote's own; over an open panel, its space's (nothing of the room under it)
-	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Menu }) {
 		if (booknote_rect(d).has(x, y)) {
 			return std::string("booknote:") + booknote_name(d);
 		}
@@ -366,6 +366,14 @@ auto Ui::Impl::name_through(float x, float y, std::string_view begun, bool throu
 		float ox = 0.0f, oy = 0.0f;
 		if (mm && !(locate_area("item:" + id(in), ox, oy, nullptr) && chem::portable::hypot(static_cast<double>(ox - x), static_cast<double>(oy - y)) <= 3.0)) {
 			return "depth:" + id(in) + ":" + text_of("%.0f", *mm);
+		}
+	}
+	// (Stage 1573) a standing vessel's fill bar, as `locate` has it (Stage 1412's `fill:<id>@<mark>`): the mark under the hand,
+	// by the vessel's print, to the mL its marks read; the bar's keys' stop is `fill:<id>` alone
+	if (tap_fill < 0 && stand_vessel >= 0) {
+		if (const std::optional<Bar> bar = tap_bar(); bar && bar->scale > 0.0 && x >= bar->left && x <= bar->left + BAR_W && y >= bar->top() && y <= bar->foot) { // (its ends are its marks 0 and brim)
+			const double marks = std::clamp(bar->ml_at(y), 0.0, bar->capacity) * bar->scale;
+			return "fill:" + id(stand_vessel) + "@" + std::to_string(std::lround(marks));
 		}
 	}
 	std::vector<std::string> names = names_now();

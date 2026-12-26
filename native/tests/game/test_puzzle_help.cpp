@@ -10,6 +10,7 @@
 #include "reach.hpp"
 
 #include <doctest/doctest.h>
+#include <array>
 #include <nlohmann/json.hpp>
 
 #include <memory>
@@ -52,8 +53,13 @@ bool there(lab::Ui &ui, const std::string &what) {
 	return ui.locate(what, x, y);
 }
 
-// the element's words, as the text player reads them; none where the tree has no such element
+// the element's words, as the text player reads them; none where the tree has no such element. (Stage 1382) A puzzle's
+// card folds to its tab: the pointer rests on the tab first, as a reader's would, and the card opens
 std::optional<std::string> said(lab::Ui &ui, const std::string &name) {
+	if (float tx = 0.0f, ty = 0.0f; name != "booknote:help" && ui.locate("booknote:help", tx, ty)) {
+		ui.pointer(tx, ty, false);
+		ui.hand_rests(lab::BOOKNOTE_REST_S); // (Stage 1326's rest: the tab opens the card once the hand rests on it)
+	}
 	for (const lab::a11y::Element &e : ui.elements()) {
 		if (e.name == name) {
 			return e.value;
@@ -121,8 +127,8 @@ TEST_CASE("puzzle help: hints revealed one at a time and in order, the button go
 	bare["experiments"][0].erase("hints");
 	std::unique_ptr<lab::Ui> without = screen(bare);
 	open_puzzle(*without, "pour_apart");
-	CHECK_FALSE(there(*without, "hint"));
-	CHECK(there(*without, "walkthrough"));
+	CHECK_FALSE(said(*without, "hint")); // (Stage 1382: said opens the folded card first)
+	CHECK(said(*without, "walkthrough"));
 	bare["experiments"][0].erase("explain");
 	std::unique_ptr<lab::Ui> nothing = screen(bare);
 	open_puzzle(*nothing, "pour_apart");
@@ -218,14 +224,31 @@ TEST_CASE("puzzle help: at a person's pace: puzzle 1 opened from the list, two h
 	float at_x = 960.0f, at_y = 540.0f;
 	const auto go = [&](const std::string &what) {
 		float x = 0.0f, y = 0.0f;
-		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), "not on the screen: " << what);
-		for (int f = 1; f <= 30; ++f) {
-			const float s = static_cast<float>(f) / 30.0f;
-			ui->pointer(at_x + (x - at_x) * s, at_y + (y - at_y) * s, false);
-			ui->frame(1.0 / 60.0);
+		if (what == "menu:experiments") { // (Stage 779) its button in the clock's menu: the hand to the clock's pill first, as a person's
+			float px = 0.0f, py = 0.0f;
+			REQUIRE(ui->locate("booknote:clock", px, py));
+			for (int f = 1; f <= 30; ++f) {
+				const float s = static_cast<float>(f) / 30.0f;
+				ui->pointer(at_x + (px - at_x) * s, at_y + (py - at_y) * s, false);
+				ui->frame(1.0 / 60.0);
+			}
+			at_x = px;
+			at_y = py;
 		}
-		at_x = x;
-		at_y = y;
+		// (Stage 1382) by the way a hand reaches it: the help's card folded to its tab, over the tab and down into it
+		std::vector<std::array<float, 2>> way;
+		REQUIRE_MESSAGE(reach::way_to(*ui, what, at_x, at_y, false, way), "not on the screen: " << what);
+		for (const auto &[wx, wy] : way) {
+			for (int f = 1; f <= 30; ++f) {
+				const float s = static_cast<float>(f) / 30.0f;
+				ui->pointer(at_x + (wx - at_x) * s, at_y + (wy - at_y) * s, false);
+				ui->frame(1.0 / 60.0);
+			}
+			at_x = wx;
+			at_y = wy;
+		}
+		x = at_x;
+		y = at_y;
 		ui->pointer(x, y, true);
 		ui->frame(1.0 / 60.0);
 		ui->pointer(x, y, false);
@@ -264,12 +287,20 @@ TEST_CASE("puzzle help: at a person's pace: a second press over another cup as t
 		std::unique_ptr<lab::Ui> ui = screen();
 		open_puzzle(*ui, "pour_apart");
 		lab::HandPlayer h(std::move(ui), lab::TextLimits{}, "test");
-		std::string all;
-		for (const char *line : { "move 661,877", "click", "move 1558,877 in 0.6", "press", "wait 3", "release" }) {
+		// (Stage 779: the cups found where the screen draws them, not at a view's fixed pixels: the closer view moved them;
+		// the hand goes to the oil and water at a person's pace, the puzzle's view settled before they are found)
+		const auto at = [&](const char *name) {
+			float x = 0.0f, y = 0.0f;
+			REQUIRE_MESSAGE(reach::locate(h.ui(), name, x, y), "not on the screen: " << name);
+			return std::to_string(static_cast<int>(x)) + "," + std::to_string(static_cast<int>(y));
+		};
+		std::string all = h.act("wait 1"); // (the puzzle's view settled first: the cups found where they then stand)
+		const std::string a = at("item:layers"), bb = at("item:cup_b"), cc = at("item:cup_c"); // (the oil and water, poured into C, then B)
+		for (const std::string &line : { "move " + a + " in 0.5", std::string("click"), "move " + cc + " in 0.6", std::string("press"), std::string("wait 3"), std::string("release") }) {
 			all += h.act(line);
 		}
 		if (again) {
-			for (const std::string &line : { std::string("move 1259,877 in ") + move_s, std::string("press"), std::string("wait 4"), std::string("release") }) {
+			for (const std::string &line : { "move " + bb + " in " + move_s, std::string("press"), std::string("wait 4"), std::string("release") }) {
 				all += h.act(line);
 			}
 		}
@@ -283,8 +314,8 @@ TEST_CASE("puzzle help: at a person's pace: a second press over another cup as t
 		return all;
 	};
 	double c0 = 0.0, b0 = 0.0;
-	play("0", false, c0, b0);
-	INFO("let go and left: C " << c0 << " mL, B " << b0);
+	const std::string first = play("0", false, c0, b0);
+	INFO("let go and left: C " << c0 << " mL, B " << b0 << "; told: " << first.substr(first.size() > 1500 ? first.size() - 1500 : 0));
 	REQUIRE(c0 > 1.0);
 	for (const char *move_s : { "0.5", "0.8", "0.2" }) {
 		CAPTURE(move_s);
