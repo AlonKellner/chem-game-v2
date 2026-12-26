@@ -63,3 +63,8 @@ No reading of the lab moves. `data/pace.json` gains text only (`paid.why`), no n
 `!! pace: rates: at 100x's cap: work_most 0.45 G instructions, 1.26 of the record's 0.36 G ...; last owed by Stage 591`
 (q1523's miss, main's own, its owner now named); `magnesium_oxide` known, owed since Stage 591; none of the four at the
 edge (`check_pace: edge {}`).
+
+Main merged (28de42f22): the merge driver in use was the repository's copy, `.git/chem-drivers/merge_records.py`, from
+before this stage. It took main's rows for `activity_series` and `ammine`, whose records the train had made again, and
+dropped their `paid`. `--paid-from-history` gave them back. Once this stage is on main, the driver keeps `paid` with its
+debt.

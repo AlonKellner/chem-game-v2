@@ -21,6 +21,9 @@
 				"worst": 50.8,
 				"work_all": 8253436107,
 				"work_most": 1801753240
+			},
+			"paid": {
+				"why": "since Stage 591; Wall owes the fix"
 			}
 		},
 		"alkaline_earths": {
@@ -131,6 +134,9 @@
 				"worst": 9.9,
 				"work_all": 104890205944,
 				"work_most": 9586137381
+			},
+			"paid": {
+				"why": "since Stage 591; Wall owes the fix"
 			}
 		},
 		"antacid": {
