@@ -277,6 +277,14 @@ the bench ends in, never did. So a beaker set down inside the hood went on givin
 had never moved: the room's ammonia came to 0.00324689283 mol either way, **the same to ten figures as a lab whose
 beaker never left the bench**, which is how the fault was found.
 
+**And a twelfth, found by reading my own changelog.** The entry for this stage claimed that a torn bag asked `air_at`,
+among "the four paths" that reach the air by place. Checking that claim against the code, before the stage was asked,
+showed two faults in one sentence: there were five paths by the entry's own list and six once a tap's sink joined them,
+and the torn bag was not asking `air_at` at all -- `lab_step.cpp` named `air`, the room's, so a bag torn inside the
+hood emptied into the room exactly as the carried beaker had. One rule by place had two exceptions in it, and both were
+written down as though they were not. A claim in a document is worth checking against the code for the same reason a
+figure is: it is the claims nobody checks that ship.
+
 ### What eight remote runs cost, against two minutes of a local build
 
 This is the lesson of the stage, and it is worth more than the hood.

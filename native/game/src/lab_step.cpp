@@ -957,7 +957,11 @@ auto Lab::Impl::burst_balloons() -> void {
 			}
 		}
 		EdgeId torn;
-		if (!gas.empty() && world().connect(bag.cell, air, PHASES_GAS, &torn) == Refusal::None) {
+		// (Stage 1329) INTO THE AIR WHERE IT LIES, not the room's: a bag torn inside the hood empties up the duct. This
+		// stage's own changelog claimed a torn bag already asked `air_at`, and it did not -- it named `air` here, which
+		// is the same fault `place` had. Found by checking the claim against the code before the stage was asked.
+		if (!gas.empty()
+				&& world().connect(bag.cell, air_at(bag.col >= 0 ? bag.col + bag.w / 2 : -1), PHASES_GAS, &torn) == Refusal::None) {
 			world().transfer(torn, bag.cell, gas, enthalpy_carried(table(), gas, t));
 			mid_step = true;
 		}

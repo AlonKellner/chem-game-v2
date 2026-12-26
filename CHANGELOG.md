@@ -4,12 +4,18 @@
 
 - `docs/TDD_1329_THE_HOOD.md`. GAME_SPEC §13.25, T-SAFE-2's second half (q1334, answered within the user's q1149 (4)).
   A hood over the bench's rightmost cells, drawing the room's air in at its face and sending it out of the building up
-  its duct: what is given off inside it never reaches the room. No mechanism of its own either -- it is a chamber, as a
-  bell jar has been since Stage 101, with Stage 1280's edges on both sides of it.
+  its duct: what is given off inside it never reaches the room. (This line first said "no mechanism of its own either --
+  it is a chamber, as a bell jar has been since Stage 101". **That is withdrawn two bullets down**: by the time it was
+  right it had four. The claim is left standing here, marked, rather than quietly rewritten.)
 - **One rule, by place.** `Impl::air_at(col)` is the air at a place on the bench: the hood's where the hood stands over
-  it, the room's everywhere else. A vessel in no chamber, a spirit burner's zone and bottle vent, a gas burner's zone
-  and plume, a puddle, and a torn bag all ask it, so none of the four paths that reach the air without passing a
-  vessel's mouth has a rule of its own (q1334's part D).
+  it, the room's everywhere else. **Six** things reach the air by where they stand and all six now ask it: a vessel's
+  own mouth where it stands in no chamber, a spirit burner's zone and its bottle's vent, a gas burner's zone, plume and
+  can, a floor puddle, a tap's sink, and a torn bag. None keeps a rule of its own (q1334's part D).
+- **This entry said "the four paths", and it said a torn bag asked `air_at`. Both were wrong.** There were five by its
+  own list and six once a tap's sink joined them; and a torn bag did NOT ask it -- `lab_step.cpp` named `air`, the
+  room's, so a bag torn inside the hood emptied into the room. That is the same fault `place` had, in a second place.
+  It was found by checking this entry's own claim against the code before the stage was asked, which is the only reason
+  it is a line of the stage rather than a fault left in the game.
 - **Carrying a vessel in or out DID need new code, and this entry said it did not.** The claim above was that
   `repoint_mouths` already moved a mouth when the air around a vessel changed. `stand` has repointed since Stage 101;
   `place`, which is what a drag along the bench ends in, never did. So a beaker set down inside the hood went on giving
