@@ -319,6 +319,7 @@ TEST_CASE("reactions seen: PG2 fires on a page that lists a row without its subs
 TEST_CASE("reactions seen: at a person's pace, chalk seen fizzing in acid is then on the page of each substance it takes or makes, and a name in it opens that substance's card and page (Stage 1488)") {
 	Hand hand(chalk_bench(false, false));
 	const nlohmann::json row = hand.chalk_row();
+	MESSAGE("log: ", hand.logged().dump());
 	REQUIRE_MESSAGE(row.is_object(), "the chalk's process not logged with what it takes: " << hand.logged().dump());
 	REQUIRE(row.at("makes").is_array());
 	REQUIRE_FALSE(row.at("makes").empty());
@@ -329,6 +330,7 @@ TEST_CASE("reactions seen: at a person's pace, chalk seen fizzing in acid is the
 	const std::vector<lab::a11y::Element> rows = hand.reaction_rows();
 	REQUIRE(rows.size() == 1);
 	const lab::a11y::Element chalk = rows[0];
+	MESSAGE("chalk page row: ", chalk.value);
 	CHECK(has(chalk.value, "CaCO3(s) + 2 HCl(aq) -> "));
 	CHECK(has(chalk.value, "kJ/mol"));
 	CHECK(has(chalk.value, "first seen in flask"));
@@ -349,6 +351,9 @@ TEST_CASE("reactions seen: at a person's pace, chalk seen fizzing in acid is the
 	CHECK(hand.ui->compendium_page() == product);
 	hand.scroll_to_reactions();
 	const std::vector<lab::a11y::Element> theirs = hand.reaction_rows();
+	for (const lab::a11y::Element &t : theirs) {
+		MESSAGE("product ", product, " page row: ", t.value);
+	}
 	REQUIRE(theirs.size() == 1);
 	CHECK(theirs[0].name == chalk.name); // (one row of the log, the same name on each page)
 	CHECK(has(theirs[0].value, "CaCO3(s) + 2 HCl(aq) -> "));
@@ -434,6 +439,9 @@ TEST_CASE("reactions seen: at a person's pace, a secret bench's process is on no
 		const std::string product = row.at("makes")[0].get<std::string>();
 		hand.open_page(product);
 		hand.scroll_to_reactions();
+		for (const lab::a11y::Element &t : hand.reaction_rows()) {
+			MESSAGE("hidden: ", product, " page row: ", t.value, " | log ", hand.logged().dump());
+		}
 		CHECK(hand.reaction_rows().empty());
 		CHECK(has(hand.ui->draw().text, "none seen yet"));
 	}
@@ -486,6 +494,7 @@ TEST_CASE("reactions seen: at a person's pace, a reaction seen while its substan
 		}
 		ys.push_back(qy);
 	}
+	MESSAGE("sm1 log: ", hand.logged().dump());
 	CHECK(listed);
 	REQUIRE(ys.size() > 5);
 	CHECK(ys.back() > ys.front() + 20.0f); // (moved down to make room)
