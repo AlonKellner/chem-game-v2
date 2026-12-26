@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1592; the games in a list)
+
+- The play guard sees Minecraft; a game that is not Steam's is a line in `tools/games.txt`
+  (`docs/TDD_1592_GAMES_IN_A_LIST.md`). No record moves.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
