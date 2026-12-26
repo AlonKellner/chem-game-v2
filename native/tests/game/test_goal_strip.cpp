@@ -4,11 +4,14 @@
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
 #include <cmath>
+#include <fstream>
+#include <sstream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -199,4 +202,25 @@ TEST_CASE("goal strip: with a shadow lab standing the strip stands under its swi
 	CHECK(ui->side_screen(0) != nullptr); // side by side
 	float sx = 0.0f, sy = 0.0f;
 	CHECK_FALSE(ui->locate("slot:1", sx, sy)); // and Storage not opened under it
+}
+
+TEST_CASE("goal strip: a panel opened over the strip's corner takes the presses on it at once, before the strip has eased aside: the debug panel's export exports (Stage 1513)") {
+	// (the train's Godot smoke, test_the_debug_panels_export_is_written_to_user_saves: the debug panel opened and its
+	// export pressed with no frame between, the strip still where it stood, its chip under the export took the press)
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/lab.json");
+	std::ostringstream text;
+	text << in.rdbuf();
+	std::string why;
+	auto ui = lab::Ui::open(text.str(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 2);
+	REQUIRE(element(*ui, "goals:co2").has_value()); // (the bench's goals handed in: the strip stands)
+	for (const char *what : { "debug", "debug:export" }) {
+		float x = 0, y = 0;
+		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what);
+		ui->pointer(x, y, true);
+		ui->pointer(x, y, false);
+	}
+	ui->frame(0.0);
+	CHECK_FALSE(ui->take_export().empty());
 }
