@@ -256,6 +256,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1567.0 (2026-12-26, Stage 1567; what a land names reaches the entry its sign-off made)
+
+- Tooling (docs/TDD_1567_WHAT_A_LAND_NAMES.md): the land's CARRIES, WITH, LANE and PRIORITY are taken by a branch its sign-off had queued already;
+  they were dropped unsaid, and Stage 1345 was held for a stage its land carried. CARRIES=773 is read as stage-773.
+
 ## 0.1562.5 (2026-12-26, Stage 1560; a reset compared with the bench as it opened, frame for frame: main's plume_bugs.2)
 
 - `plume_bugs.2` compares each vessel after a reset with the bench as it opened at the same frame (1, 30, 120), the user's

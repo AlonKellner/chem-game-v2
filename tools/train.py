@@ -145,6 +145,17 @@ def enqueued(items, entry):
     return items + [{k: v for k, v in entry.items() if not (k == "priority" and v is None) and (v or k not in ("with", "carries"))}]
 
 
+def take_names(b, tip, names, queue=None):
+    """(Stage 1567) B's entry at TIP, queued by its sign-off, takes the NAMES of its land (land.land_names: those given
+    alone): whether it is there and one was new. Its place, tip and the rest stay."""
+    with (queue or Queue)() as q:
+        for i, it in enumerate(q.items):
+            if it["branch"] == b and it["tip"] == tip:
+                q.items = q.items[:i] + [{**it, **names}] + q.items[i + 1:]
+                return q.items[i] != it
+    return False
+
+
 # (Stage 1239, docs/TDD_1239_TIED_NO_MORE.md; Watch, 2026-12-24 18:05) make land on a branch again without WITH= is what the
 # conductor's own line asks for where its top is not queued, and it changed nothing: 1177 stayed tied to 890 from 17:33 on
 @beside
@@ -159,6 +170,21 @@ def self_test_1239():
     signed = enqueued(q, {"branch": "stage-1", "tip": "b", "at": 5, "priority": None})
     assert signed == [{**e, "tip": "b"}], signed
     assert enqueued(q, {"branch": "stage-1", "tip": "b", "at": 5, "with": "stage-8"})[0]["with"] == "stage-8"
+
+    # (Stage 1567) queued by its sign-off, then landed with names: they reach that entry, and nothing else moves
+    class Held:
+        items = [{"branch": "stage-2", "tip": "z"}, {"branch": "stage-1", "tip": "a", "at": 1, "signoff": {"request": 5}}]
+
+        def __enter__(self):
+            return Held
+
+        def __exit__(self, *a):
+            return False
+    assert take_names("stage-1", "a", {"carries": ["7"], "priority": 1}, Held) and Held.items == [
+        {"branch": "stage-2", "tip": "z"}, {"branch": "stage-1", "tip": "a", "at": 1, "signoff": {"request": 5}, "carries": ["7"], "priority": 1}]
+    assert not take_names("stage-1", "a", {"priority": 1}, Held), "said already: nothing new"
+    assert not take_names("stage-1", "b", {"priority": 2}, Held) and not take_names("stage-3", "a", {"priority": 2}, Held)
+    assert Held.items[1]["priority"] == 1
 
 
 # (Stage 371) Priorities, the user's (2026-12-09: "some PRs are more important than other and should go first on
