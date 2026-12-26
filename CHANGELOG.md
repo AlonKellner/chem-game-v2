@@ -2,7 +2,7 @@
 
 ## Unreleased (2026-12-26, Stage 1603; the GPU's carry record for across, as Stage 779 left it)
 
-- `docs/TDD_1603_ACROSS_GPU_RECORD.md`. GAME_SPEC 0.1599.1 (no design change). `bench/carry/carried_gpu.json`'s `across` row made
+- `docs/TDD_1603_ACROSS_GPU_RECORD.md`. GAME_SPEC 0.1599.2 (no design change). `bench/carry/carried_gpu.json`'s `across` row made
   again as main measures it (b1360bd8f8): hole_most 6 to 10, jump_share 2.96 to 4.01, share_worst 16.67 to 17.95,
   share 2.86 to 2.56. By the user's word on q1706 (2026-12-26: A, the player's governed frame within ~5 %): Stage
   779's mockup made the cabinet's jars painted tiles, so the move begins over fewer bodies (GPU A/B 439f886321 to
