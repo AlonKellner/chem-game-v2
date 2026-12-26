@@ -161,3 +161,34 @@ strain that the film's evaporation gives through that wall, and only then set it
 - **If the hand figure is far below 0.022**, the kernel has the fault and the test stays exactly as written.
 
 Either way the test is not edited first and the number is not the thing that decides -- the formula is.
+
+### A case to keep: a gently boiled tube cracks with its flame already off (Watch, 2026-12-26)
+
+Watch reproduced this on stage-1528's probe and asked that it be kept as a test case for whichever of Stages 946, 1140
+and 1399 lands LAST, since all three touch the glass and none of them needs the others to build. Recorded here because
+this stage's open question is the same question.
+
+**What it does.** A 5 mL salt-water sample in a test tube, boiled GENTLY at valve 0.04 down to 1.5 g, then the burner
+off. At that moment: 102 C, strain 0.64. Within 3 s: "cracked (the heat through its glass)", its liquid gone through
+its floor, strain rising to 1.55 and then falling.
+
+**Why it matters as a player's case and not only as a number.** Valve 0.04 is a gentle boil -- what a person actually
+does -- and the flame is already OFF when the tube breaks. Real borosilicate survives that. So the case is a fair
+test of the glass whatever the strain model says, which is why Watch wants it held rather than argued away.
+
+**The two halves, which should not be run together.** The crack comes FIRST, at a reported strain of 0.64, and the
+1.55 comes AFTERWARDS, as the contents drain through the floor of a tube that has already broken. So:
+
+- **the crack at 0.64** is the glass's question -- what cracked it, with no flame, at a strain the lab warns at 0.5 and
+  does not break at;
+- **the 1.55 afterwards** is very likely this stage's own question wearing a different hat: a vessel losing its
+  contents reads a HIGHER strain than it did holding them, which is exactly the shape of the two failing checks above
+  (0.0216 against 0.0079, 0.0260 against 0.0091). Watch's phrase for it is "1399's false strain as the contents run
+  out", and the guess is a reasonable one.
+
+**What it does NOT settle.** Whether the rise is false. Chem's film argument says a just-emptied wall genuinely gains a
+flux it did not have, so a rise can be real; a rise to three times the full value on an intact vessel, and to 1.55 on a
+broken one, are different claims and the arithmetic from GAME_SPEC §6 is still owed before either is called a fault.
+Two readings of the same shape are a pattern worth chasing, not a second proof.
+
+Puzzle 41 no longer depends on it, so nothing is blocked behind it.
