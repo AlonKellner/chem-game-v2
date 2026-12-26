@@ -8,6 +8,7 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <cmath>
 #include <memory>
 #include <optional>
 #include <string>
@@ -52,6 +53,16 @@ bool drawn(lab::Ui &ui, const std::string &text) {
 	const lab::DrawList &d = ui.draw();
 	for (const lab::DrawCommand &c : d.commands) {
 		if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first) == text) {
+			return true;
+		}
+	}
+	return false;
+}
+
+bool drawn_at(lab::Ui &ui, const std::string &text, float x, float y) {
+	const lab::DrawList &d = ui.draw();
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first) == text && std::abs(c.x - x) < 1.0f && std::abs(c.y - y) < 1.0f && (c.color & 0xffu) != 0) {
 			return true;
 		}
 	}
@@ -104,7 +115,7 @@ TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in
 	REQUIRE(ui->locate("goals:grit", gx, gy));
 	CHECK(gx == doctest::Approx(x));
 	CHECK(gy == doctest::Approx(y + 58.0f)); // (6 px apart)
-	CHECK(drawn(*ui, "the copper, pure"));
+	CHECK(drawn_at(*ui, "the copper, pure", 12.0f + 30.0f, 76.0f + 21.0f));
 	CHECK(drawn(*ui, "open"));
 	// handed in: told at once (the target), drawn by frames (the fill eased, never a jump)
 	hand_in(*ui, "dish", 1);
@@ -133,7 +144,7 @@ TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in
 	float sx = 0.0f, sy = 0.0f;
 	CHECK(ui->locate("slot:1", sx, sy)); // Storage open at the copper's slot
 	frames(*ui, 30);
-	CHECK_FALSE(drawn(*ui, "the copper, pure")); // faded out under Storage
+	CHECK_FALSE(drawn_at(*ui, "the copper, pure", 12.0f + 30.0f, 76.0f + 21.0f)); // the chip faded out under Storage (its slot shows it)
 }
 
 TEST_CASE("goal strip: a box tells open, not met or met, and nothing between: the sand's goal with the copper's dish handed in reads not met, its bar empty (Stage 1513)") {

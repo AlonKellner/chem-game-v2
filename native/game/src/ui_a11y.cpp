@@ -199,7 +199,7 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 		add("spoilt:again"); // (Stage 1209)
 		add("spoilt:on");
 	}
-	if (goal_strip_on()) { // (Stage 1513) the goal strip's chips, before the bench's labels
+	if (goal_strip_told()) { // (Stage 1513) the goal strip's chips, before the bench's labels
 		for (const GoalChip &c : goal_chips) {
 			add("goals:" + c.id);
 		}

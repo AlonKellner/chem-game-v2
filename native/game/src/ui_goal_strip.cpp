@@ -189,6 +189,16 @@ auto Ui::Impl::goal_strip_on() const -> bool {
 	return !goal_chips.empty() && goal_strip_alpha > 0.5f && !menu && !drawer_shown(Drawer::Storage) && spoil_shown() == nullptr;
 }
 
+// whether the strip is told (in the tree, its chips located and pressed): on, or, under the keys, Storage opened only by
+// their passing (not pinned): a chip come to by Tab shuts it, as any name outside a panel does (Stage 679), so the ring
+// reaches every chip whichever panel the keys passed through
+auto Ui::Impl::goal_strip_told() const -> bool {
+	if (goal_strip_on()) {
+		return true;
+	}
+	return !goal_chips.empty() && kb_shown && !menu && spoil_shown() == nullptr && left_notes.pinned != Drawer::Storage;
+}
+
 auto Ui::Impl::paint_goal_strip() -> void {
 	if (goal_chips.empty() || goal_strip_alpha <= 0.0f || menu) {
 		return;
@@ -254,7 +264,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 
 // a press on a chip: Storage opened, pinned, at the goal's slot (where it is handed in)
 auto Ui::Impl::goal_strip_press(float x, float y) -> bool {
-	if (!goal_strip_on()) {
+	if (!goal_strip_told()) {
 		return false;
 	}
 	const std::vector<const Goal *> goals = strip_goals();
@@ -280,7 +290,7 @@ auto Ui::Impl::open_goal_slot(int slot) -> void {
 }
 
 auto Ui::Impl::goal_chip_of(const std::string &name, Rect &r) const -> const Goal * {
-	if (!goal_strip_on() || name.rfind("goals:", 0) != 0) {
+	if (!goal_strip_told() || name.rfind("goals:", 0) != 0) {
 		return nullptr;
 	}
 	const std::string id = name.substr(6);

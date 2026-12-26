@@ -3828,6 +3828,7 @@ struct Ui::Impl {
 	void ease_goal_strip(double seconds);
 	bool goal_strip_moving() const;
 	bool goal_strip_on() const;
+	bool goal_strip_told() const;
 	void paint_goal_strip();
 	bool goal_strip_press(float x, float y);
 	void open_goal_slot(int slot);
