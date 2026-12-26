@@ -836,7 +836,7 @@ The goal sits on the dish, so either order of pouring meets it (Flow's Stage 130
 **Round 3:** table salt's formula, NaCl, is on its label with its subscripts, and a hover over it shows its details: the first hint. Its
 compendium page and the reactions met so far are the further hints.
 
-### 41. Four clear cups (T)
+### 41. Five clear cups (T)
 **Asked:** acid, caustic soda, salt water, saltpetre water and water, all clear and at different heights. Write each one's name on its second
 label. *Bench: the five cups, ten test tubes, crumbs of chalk, a dish, a burner, the cold bath. No dye.* (Round 3: the fifth cup.)
 **First:** a crumb in a little of each. It fizzes in one: the acid. The other three are all "not acid".

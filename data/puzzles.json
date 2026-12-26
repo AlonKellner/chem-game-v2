@@ -690,19 +690,19 @@
 		},
 		{
 			"id": "four_clear_cups",
-			"title": "Four clear cups",
+			"title": "Five clear cups",
 			"number": 41,
-			"summary": "Acid, caustic soda, salt water and water, each into its jug.",
+			"summary": "Acid, caustic soda, salt water, saltpetre water and water, each into its jug.",
 			"kind": "T",
 			"section": "a_little",
 			"bench": "puzzles/four_clear_cups.json",
 			"tutorial": null,
 			"hints": [
 				"Keep the cups clean and test a little of each in a tube. Which one can a crumb of chalk pick out?",
-				"Once a cup has a name it is a tool. What could the one you know do to an unknown so that the chalk answers again? And what does boiling show?",
-				"Chalk finds the acid. Add some of that acid and a crumb to each other cup's sample: the one that lies still is soda. Boil drops of the last two dry."
+				"Once a cup has a name it is a tool. What could the one you know do to an unknown so that the chalk answers again? Boiling tells water from what holds a salt. And which salt gives itself back in the cold?",
+				"Chalk finds the acid. Add some of it to the tubes where the crumb lay still: the one that stays still is soda. Boil drops of the last three dry: no crust is water. Boil a little of each crusting cup down to a third, let it cool, then stir it in the ice bath: crystals mean saltpetre."
 			],
-			"explain": "First: a crumb in a little of each. Only the acid fizzes. Then: a cup you have named is a tool. Solved: in fresh tubes put a little of each other cup, some of that acid, and a crumb. Where the chalk lies still, the acid was used up: caustic soda. Boil a few drops of each of the last two dry. A crust is salt water, nothing is water. Pour each cup into its jug. Test a little, and let each answer help with the next."
+			"explain": "First: a crumb in a little of each. Only the acid fizzes. Then: a cup you have named is a tool. Solved: to the tubes where the crumb lay still, add some of that acid. Where the chalk still lies still, the acid was used up: caustic soda. Boil a few drops of each of the last three dry. Nothing is water; salt water and saltpetre water both leave a crust. The cold alone brings nothing back from either: neither is full. Boil a little of each down to a third, let it cool, and stir it in the ice: crystals grow only from the saltpetre, which water holds far less of cold. Pour each cup into its jug. Test a little, and let each answer help with the next."
 		},
 		{
 			"id": "blue_yellow_blue",
