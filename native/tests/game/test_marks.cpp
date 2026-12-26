@@ -155,10 +155,10 @@ TEST_CASE("measured: a mark's yellow tape reflects as the BabelColor average of 
 
 namespace {
 
-void walk(lab::Ui &ui, float &px, float &py, float x, float y, int frames = 24) {
+void walk(lab::Ui &ui, float &px, float &py, float x, float y, int frames = 24, bool held = false) {
 	for (int f = 1; f <= frames; ++f) {
 		const float s = static_cast<float>(f) / static_cast<float>(frames);
-		ui.pointer(px + (x - px) * s, py + (y - py) * s, false);
+		ui.pointer(px + (x - px) * s, py + (y - py) * s, held);
 		ui.frame(1.0 / 60.0);
 	}
 	px = x;
@@ -284,7 +284,7 @@ TEST_CASE("marks: at a person's pace: a rectangle drawn over two cups and a mark
 	walk(*ui, px, py, ax, ay); // the rectangle, drawn at a person's pace
 	ui->pointer(ax, ay, true);
 	ui->frame(1.0 / 60.0);
-	walk(*ui, px, py, bx, by, 40);
+	walk(*ui, px, py, bx, by, 40, true); // (the button held)
 	ui->pointer(bx, by, false);
 	ui->frame(1.0 / 60.0);
 	const std::vector<std::string> taken = ui->selection();
@@ -296,12 +296,12 @@ TEST_CASE("marks: at a person's pace: a rectangle drawn over two cups and a mark
 	walk(*ui, px, py, cx, cy);
 	ui->pointer(cx, cy, true); // the group carried by its first cup
 	ui->frame(1.0 / 60.0);
-	walk(*ui, px, py, cx + 40.0f, cy - 30.0f, 30);
+	walk(*ui, px, py, cx + 40.0f, cy - 30.0f, 30, true);
 	CHECK(read(ui->lab(), "cup", "in_hand") == 1.0);
 	CHECK(read(ui->lab(), "cup2", "in_hand") == 1.0); // (carried with it: told the lab too)
 	CHECK_FALSE(read(ui->lab(), "cup2", "square_x").has_value());
 	CHECK(read(ui->lab(), "cup2", "on_mark", "spot_a") == 0.0);
-	walk(*ui, px, py, cx, cy, 30); // and back where it stood, let go
+	walk(*ui, px, py, cx, cy, 30, true); // and back where it stood, let go
 	ui->pointer(cx, cy, false);
 	ui->frame(1.0 / 60.0);
 	ui->frame(1.0 / 60.0);
