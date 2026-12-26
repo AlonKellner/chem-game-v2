@@ -129,11 +129,21 @@ TEST_CASE("badges cover: at the copper-ammonia lesson's step 5 every item on the
 		if (!e.name.starts_with("item:")) {
 			continue;
 		}
-		float x = 0.0f, y = 0.0f;
-		if (!p.ui->locate(e.name, x, y)) {
-			continue; // (not on the screen: out of the view, as the lesson leaves it)
+		// on the screen: a point across its box the screen names it at, or a badge holds (a vessel covered whole by badges
+		// is on the screen, and is the case this looks for); only one with neither is out of the view, as the lesson leaves it
+		bool shown = false;
+		for (int j = 1; j < 8 && !shown; ++j) {
+			for (int i = 1; i < 8 && !shown; ++i) {
+				const float sx = e.x + e.w * static_cast<float>(i) / 8.0f, sy = e.y + e.h * static_cast<float>(j) / 8.0f;
+				shown = p.ui->name_at(sx, sy) == e.name || in_badge(signs, sx, sy);
+			}
+		}
+		if (!shown) {
+			continue;
 		}
 		CAPTURE(e.name);
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(p.ui->locate(e.name, x, y));
 		CHECK_FALSE(in_badge(signs, x, y));
 		CHECK(p.ui->name_at(x, y) == e.name);
 	}

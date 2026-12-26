@@ -33,7 +33,8 @@ the next stage, first in Year1's queue, Screen's choice.
 1. At the lesson's own step 5, played through its gestures: a beaker badge lies over the water; `locate("item:water")` gives
    a point no badge holds and `name_at` names the water. At a person's pace, a press there takes the water up, and the right
    button's press over the beaker opens the pour panel (`locate("panel:pour")`). Fails before the mend.
-2. At the same step, every item `locate` finds is at a point no badge holds, and `name_at` names that item.
+2. At the same step, every item on the screen (a point across its box named as it, or held by a badge: one covered whole
+   by badges counts) is found by `locate`, at a point no badge holds, and `name_at` names that item there.
 3. At the same step, Tab round until the focus stands for the water, then Enter: the water is held and no sign's panel is
    pinned.
 
