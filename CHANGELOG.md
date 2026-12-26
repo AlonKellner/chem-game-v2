@@ -3,7 +3,9 @@
 ## Unreleased (2026-12-25, Stage 1345; a dried film settles in a few rounds)
 
 - `docs/TDD_1345_TRACE_FILM_SETTLE.md`. A dried microgram film at the activity model's edge is solved to the edge and
-  held there, not past it and back; a dish's drying passes stop once a pass moves nothing the step guide would see; a
+  held there, not past it and back; a dish's drying passes stop once a pass moves nothing the step guide would see (at
+  the edge still, its solvent boiled out with its salt first, as the passes' last two did: puzzle 71's brine kept its
+  sal ammoniac dissolved at 185 C without it, 0.45 g of 1 g left; with it 0.80 g, main's); a
   speck of liquid with ions in it is left to the step's own settling (one of neutral solutes alone, an acetone
   puddle's last quanta, is solved, and goes at once). copper_cycle's cooling dish settles in 21 to 26 rounds, not 470 to
   640; Stage 773's dearer steps are paid back for copper_cycle and separate, most of yield's.

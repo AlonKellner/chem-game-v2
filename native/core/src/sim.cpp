@@ -4115,6 +4115,7 @@ bool Simulation::project(CellId cell) {
 			// copper_cycle's cooling dish, 48 ug of water at the edge among four salts, gave up ten quanta of its water a
 			// pass, all eight passes every step
 			std::optional<CellState> solved_at; // the cell as the last pass's solve left it
+			bool ended = false; // (the passes' end found, and the solvent boiled out with its salt for it)
 			const auto within_floor = [](const CellState &was, const CellState &is) {
 				int64_t total = 0;
 				for (size_t s2 = is.amount.first(); s2 < is.amount.size(); s2 = is.amount.after(s2)) {
@@ -4150,6 +4151,18 @@ bool Simulation::project(CellId cell) {
 					}
 				}
 				if (solved_at && within_floor(*solved_at, state)) {
+					// (Stage 1345) ended as the passes' last two end them: at the edge still, the solvent and its salt together
+					// (Stage 563's, a trace alone crystallizing each pass), then a solve. Broken off before it, a brine boiled
+					// down to its last gram crystallized a trace a pass and never boiled its water out with its salt: puzzle 71's
+					// sal ammoniac stayed dissolved in it at 185 C, and more than half of it went off as its gases
+					if (!ended && pass + 1 < DRY_PASSES && at_edge()) {
+						ended = true;
+						const Settling together = boiled_out(cell, state);
+						if (together.solved && take(together, [](size_t place) { return place; })) {
+							moved = true;
+							continue;
+						}
+					}
 					break; // (Stage 1345: as the last pass, a solve its end)
 				}
 				if (!dry_rated_.empty()) {

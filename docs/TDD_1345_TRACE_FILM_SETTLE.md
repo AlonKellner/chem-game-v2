@@ -30,7 +30,9 @@ magnesium, nitrate and chloride, four salts crystallizing from it, at the activi
    film in dry air from crystallizing (`test_alum.cpp`, Stage 256's): the dry solve's answer lies inside the range.
 2. **The dry passes end when a pass moves the cell by no more than the step guide's floor** (`settle_cell`): a pass whose
    dry solve and solve moved no species by more than GUIDE_FLOOR of the cell's matter, or GUIDE_QUANTA, is the film drying
-   slower than passes can help; the next step's settling takes it on.
+   slower than passes can help; the next step's settling takes it on. Ended as the passes' last two end them: at the
+   edge still, the solvent and its salt together first (Stage 563's `boiled_out`), then a solve (below, "Puzzle 71's
+   brine").
 3. **A speck of liquid with ions in it, fewer quanta than GUIDE_QUANTA, is left to the step's own settling** (a reaction
    at a time, to its quanta), as Stage 560 leaves a speck of mixed liquid: no solution the activity model can say. A speck
    of a liquid and neutral solutes alone is solved: the model says it, and its solve takes its last quanta whole (below,
@@ -57,6 +59,66 @@ air over it holds a gas that dissolves in it") is not on this branch; its alum f
 place of oxygen (0, 20 % and all of the air), dried at the same step and gave up as many solves with rule 3 as without it
 (348 to 426 s, 38 to 167 given up, by the liquor's amount and the gas, each case the same to the step and the solve
 either way), and its carbon dioxide left it to the quantum.
+
+## Gate on main's merge (1533)
+
+The gate on 21b0ea7f2 (run 51881679317) failed three lab_tests entries, each main's new work meeting 773's or 1345's.
+
+### lab_tests.puzzles_1320.1: puzzle 71's brine (mended)
+
+
+Merged with main (Stages to 1533), puzzle 71 ("puzzles: 71, the base that leaves ... (Stage 1320)",
+`test_puzzles_1320.cpp`) kept 0.45 g of its 1 g of sal ammoniac boiled dry, not over 0.5 g (main: 0.80 g, Stage 1320's
+figure). Its cup, 3 g of salt and 1 g of sal ammoniac in 30 g of water at the burner's 0.12, ran as main's to 1.13 g of
+water (550 s). There, on main, the water went to 0.51 g in the next 10 s at 115.8 C, 0.46 g of the sal ammoniac
+crystallizing, and none was left by 580 s. Here the brine stood at 0.95 g of water at 185 C (195 C at its hottest, the
+burner off), its ammonium dissolved at some 18 mol/kg, and lost a third of it as ammonia and hydrogen chloride (Stage
+1364's) until it crystallized at 92 C, 720 s; its last 0.2 g of water stayed. With rule 2 off it ran as main's to the
+quantum's share (0.9605 g at 1770 s); rule 1 off changed nothing.
+
+The cause: each pass at the edge crystallized a trace alone, so a pass moved the cell by less than the floor and the
+passes ended. On main the passes went on to their last but one, which takes the solvent and its salt together at the
+edge (Stage 563's, for "a trace alone each pass") and so boils the brine's water out with what crystallizes from it;
+broken off first, no step did, the brine held its water, and the burner's heat went into it. The passes now end as their
+last two do: at the edge, the boiling out once, then a solve. Puzzle 71 keeps 0.80 g (2.94 g of salt, no water), main's
+trajectory within 0.1 mg of sal ammoniac. A trace crystallizing at the edge each pass is any brine boiled to its last
+gram, not this puzzle's alone.
+
+Confirmed remotely (run 51888613652): test_puzzles_1320.cpp's four cases pass. Locally, chem_tests' film settle, guide
+and corpus cases (7) and alum's (3) pass with it.
+
+### lab_tests.ui.9: the demo played with the pointer (half mended, left)
+
+"not on the screen: panel:tip:copper_sulfate_pentahydrate", at the crystals tipped from the flask onto the crucible.
+Main's Stage 1511 gives a vessel holding more than one solid one tip chip, "the solid" (a hand cannot pick one solid out
+of a mixed heap). This walk boils the flask on toward dryness and its flask holds 8.86 g of the pentahydrate with 0.60 g
+of the trihydrate and 0.52 g of the monohydrate, so the walk now clicks `panel:tip:solid` (the tutorial's flask holds
+the pentahydrate alone, and its own play, naming it, passes). Mended.
+
+Left: the walk then fails its drying, `watch(crucible water < 0.005 g, 6 h)`. The cake (10.24 g of the pentahydrate once
+the lower hydrates take up its liquor's water in the first hour) dries to 6.2 mg of water at 2.5 h and stands there:
+5.69 mg at 3 h, 5.74 mg at 6 h, 20 C. What holds it is the acid the three washes leave: 4.1 mg of hydrogen sulfate ion,
+0.05 mg of hydrogen ion, 0.28 mg of sulfate, some 4.4 mg as sulfuric acid, at about 43 % by mass with that water, as
+sulfuric acid stands in the room's air. Physical, to all appearances: a hygroscopic acid's water, not a film the rules
+keep. Before 1511 the walk tipped the pentahydrate alone (8.86 g), leaving 1.1 g of the lower hydrates in the flask;
+the cake is now some 15 % larger, keeps that much more liquor, and so more acid. 773's own figure for this walk was not
+measured here (likely just under 5 mg). Not mended: the 5 mg limit is 773's, set before these numbers; widening it, or
+judging "dry" by the water no longer falling, is the owner's call, not made after seeing them.
+
+### lab_tests.author.1: lab.json's bath (not mended: for the owner, q1452's question)
+
+The bath's rows (chloride 0, now 1.4e-11 mol; hydrogen ion +7e-12; bicarbonate -7e-12; carbon dioxide +6e-12) are
+14 quanta of hydrogen chloride dissolved in its 60 g of meltwater, the bicarbonate taking half its hydrogen ion: the
+same as Stage 1364's limewater on lab.json. Every one of lab.json's 57 items is a supply, so the arranged bench's copies
+are each made alone (no acid vapour in their air), while the bench written as items and opened again opens them
+together, beside the strong hydrochloric acid's 0.0113 mol of hydrogen chloride, and its bath and its limewater draw it
+in as they open (bath 1.4e-11 mol, limewater 1.07e-10 mol; the wash water under the test's two units). Over the
+bench's items the chloride is 4.35107107613 mol arranged and 4.351071076251 opened again: 1.21e-10 more, the bath's and
+the limewater's exactly; the bottles' own the same in both, each lab conserved. It came in with the air the opening
+gave them, not from nowhere, and main's lab.json had no bath (773 brought it), which is why it meets 1364 here. The
+user's approval for the limewater (q1452, part 2) covers that test alone, so the bath is not left out of the
+comparison here: whether it may be is the owner's question. lab.json was not lost in main's merge (773's suction
+flask, crucible, bath and wash are there).
 
 ## Why GUIDE_QUANTA is below every reading (rule 3; the inbox's q1392)
 
