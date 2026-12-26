@@ -256,6 +256,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1580.4 (2026-12-26, Stage 1558; a label is constant by default)
+
+- **The user's rule (2026-12-26): most labels are pre-written and constant:** they do not change when the contents do, so a puzzle controls exactly what a label says. Main already behaves so (no label reads the contents; no auto-updating kind exists); the rule is in GAME_SPEC §13.10 and the walkthroughs, and `test_label_constant.cpp` holds the words through pours (puzzle 2, 37). `docs/TDD_1558_LABELS_CONSTANT.md`. Docs and a test; no record moves.
+
 ## 0.1580.3 (2026-12-26, Stage 1555; the puzzle benches give their reference tables)
 
 - **Tools early and often** (the user's round 3, the Inbox's ask): 25 puzzle benches name the table the walkthroughs promise them: densities in 17a, 17b, 18, 19, 19a; solubility in 11, 12, 21 to 26, 28; the dyes' table in 43, 44, 45, 48, 61; the metals' row in 64, 69, 72, 75 to 77. `docs/TDD_1555_TOOLS_EARLY_AND_OFTEN.md`. Data and a test (`test_puzzle_tools.cpp`); no record moves.

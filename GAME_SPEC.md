@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1580.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1580.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9807,7 +9807,9 @@ be edited): a level edited is another challenge (T-COM-1).
   vessel's mouth with a thin line to it, clear of the others, types told apart by shape, texture, sign and colour;
   it goes with a carried vessel and fades or moves over 0.15 s, never at once (SM1); under an open panel it is not
   shown. The element tree has each as `label:<item>:<type>` (role "label") after its vessel, its words the type's and
-  then the text. A secret bench shows them: they are what their author wrote. (Stage 1342) A given label stays on its
+  then the text. A secret bench shows them: they are what their author wrote. (Stage 1558, the user 2026-12-26) **A label is constant by default:** its words are the bench's own and do not change when the
+  contents do, so a puzzle controls exactly what a label says; only a very specific label would update by itself, as an explicit
+  opt-in kind, and none is declared that way yet. (Stage 1342) A given label stays on its
   vessel all through, so it says what the vessel is for or what it was given ("for x = 0.5", "a gas syringe"), never
   that it is empty.
 - **A focused label's actions** (Stage 1246, `docs/TDD_1246_LABEL_ACTIONS.md`; R-LESSON-2). A press on a HUD label,
