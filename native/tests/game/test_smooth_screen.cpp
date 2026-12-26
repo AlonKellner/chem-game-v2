@@ -1760,13 +1760,13 @@ TEST_CASE("smooth: a solid tipped in at once rises from the vessel's floor over 
 		// (Stage 1522: this case as it was, but 40 g for 20: the ease it is drawn by now is ARRIVE_S's, not a tip's)
 		const auto [most, all] = frames_move(*ui, "beaker", [&] { must(R"({"do": "tip", "species": "sodium_carbonate", "from": "soda", "to": "beaker", "all": true})"); }, 40);
 		MESSAGE("a heap there at once: " << all << " samples about the beaker moved in all, at most " << most << " in a frame");
-		CHECK(all >= 8);
+		REQUIRE(all >= 8);
 		CHECK(most <= 0.6 * all);
 	}
 	SUBCASE("tipped in") {
 		const auto [most, all] = frames_move(*ui, "beaker", [&] { must(R"({"do": "tip", "species": "sodium_carbonate", "from": "soda", "to": "beaker", "g": 20, "begin": true})"); }, 120);
 		MESSAGE("a heap tipped in: " << all << " samples about the beaker moved in all, at most " << most << " in a frame");
-		CHECK(all >= 8); // (a thin bed on a 250 mL beaker's floor; at once, all of it was in one frame)
+		REQUIRE(all >= 8); // (a thin bed on a 250 mL beaker's floor; at once, all of it was in one frame)
 		// (Stage 1449) held again: printed and not held since inbox q547 (heap_first_grain: the first grain drew the floor's whole
 		// sheet in one frame, 22 of 23 samples) until the heap eased by its size; it holds on main at 2d4ae6d7e
 		CHECK(most <= 0.6 * all);
