@@ -1,0 +1,346 @@
+{
+ "format": "known-wrongs/1",
+ "note": "(Stage 1475, docs/TDD_1475_KNOWN_WRONGS.md) Every test case that holds a known wrong (a WARN, doctest::may_fail, a known wrong said in its comments, a known_wrong list), with its id (a GAME_SPEC §20 id where one is declared), its owner, the user's word and what ends it (until; none: kept). tools/known_wrongs.py --check holds it to the tests; tools/errors.py keeps a ledger row of each id.",
+ "rows": [
+  {
+   "id": "gentle_pour_copper_on_top",
+   "file": "native/tests/game/test_column_lab.cpp",
+   "case": "column: a gentle pour lays a lighter liquid on a denser one; a fast one's stream mixes them as far as its energy pays (Stage 47, Stage 51)",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Flow",
+   "why": "a gentle pour leaves copper sulfate on top (printed, not held)",
+   "until": "",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words"
+  },
+  {
+   "id": "stirred_front_merge",
+   "file": "native/tests/game/test_column_lab.cpp",
+   "case": "column: a stirrer mixes a layered vessel into one as its turning builds; a short stir leaves it part mixed; a burner heats its lowest layer (Stage 47, Stage 49)",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Flow",
+   "why": "a stirred two-layer vessel not one layer by 15 s: the blend's tail",
+   "until": "",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words"
+  },
+  {
+   "id": "gentle_pour_copper_on_top",
+   "file": "native/tests/game/test_column_lab.cpp",
+   "case": "column: on the screen the pour menu's \\\"pour gently\\\" lays the green on the blue, its \\\"pour\\\" mixes them (Stage 47, Stage 51)",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Flow",
+   "why": "the pour menu's gentle pour leaves copper sulfate on top (printed, not held)",
+   "until": "",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words"
+  },
+  {
+   "id": "gentle_pour_copper_on_top",
+   "file": "native/tests/game/test_column_lab.cpp",
+   "case": "column: the layered bench has vessels to layer by hand: the green poured gently onto the blue lies on it (Stage 47)",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Flow",
+   "why": "a gentle pour leaves copper sulfate on top, by hand (printed, not held)",
+   "until": "",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words"
+  },
+  {
+   "id": "flame_zone_step_split",
+   "file": "native/tests/game/test_converge.cpp",
+   "case": "converge: the spirit lamp under a flask, lit three and a half minutes, at steps of 1/30 s as at 1/240 s: its burning's heat released over the step, not at its start (Stage 483)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Torch",
+   "why": "a flame zone 1.33 resolutions apart between steps of 1/30 s and 1/240 s",
+   "until": "T-BURN-14 (Torch): burn, conduct and exchange taken together",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: known wrong until T-BURN-14"
+  },
+  {
+   "id": "drop_streak_time_average",
+   "file": "native/tests/game/test_drop_body.cpp",
+   "case": "drop as one body, person-paced: a falling copper sulfate drop has no stray pixels inside it, still or stirred, at any frame of its fall (Stage 1190)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Screen",
+   "why": "2 pixels inside a falling drop off their neighbours: its lens shows the beaker's rim as a fragment",
+   "until": "a falling drop's streak drawn as its time average (Screen, Artifact)",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: known wrong until a Screen/Artifact stage draws a streak as its time average"
+  },
+  {
+   "id": "potassium_flame_feed_depth",
+   "file": "native/tests/game/test_flame.cpp",
+   "case": "measured: potassium's violet line beside its red gives Meyerriecks and Kosanke's lilac, and copper chloride's bands their blue (Stage 498)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Torch",
+   "why": "potassium's light (0.581, 0.194), Meyerriecks' (0.676, 0.238)",
+   "until": "",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: potassium reads purplish: the feed's depth unfitted, by choice (request 1217)"
+  },
+  {
+   "id": "flame_salt_brightness",
+   "file": "native/tests/game/test_flame_brightness.cpp",
+   "case": "brightness: a flame's lines are Planck's law at its temperature times each line's equivalent width, against the room's white (Stage 1222)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Torch",
+   "why": "a thermal line 40 room whites at the feed's depth, not under 10",
+   "until": "the display's highlight roll-off for emitted light (request 1193 C), Torch's stage",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: known wrong until the highlight roll-off stage (request 1193 C)"
+  },
+  {
+   "id": "flame_band_ratios",
+   "file": "native/tests/game/test_flame_colours.cpp",
+   "case": "measured: each molecule's bands, read as its spectrum at its peaks, have the colour Meyerriecks and Kosanke measured of it (Stage 1195)",
+   "kinds": [
+    "list",
+    "said"
+   ],
+   "owner": "Torch",
+   "why": "the molecules' own bands, read at their peaks (not the drawn flame): CaOH's and CuOH's 0.023 and 0.021 off Meyerriecks' molecular colours, the limit 0.02; held at those. The drawn calcium flame holds the plain limit (0.0193, Stage 1449)",
+   "until": "",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, \"CaOH and CuOH bands read past 0.02 by their band ratios (Stage 1195); held at 0.023 and 0.021\""
+  },
+  {
+   "id": "flame_band_ratios",
+   "file": "native/tests/game/test_flame_colours.cpp",
+   "case": "measured: each salt's flame, as the optics draws it, has its measured colour: its light within 0.02 in u'v', drawn on a dark ground within 0.03 (Stage 1195)",
+   "kinds": [
+    "list",
+    "said"
+   ],
+   "owner": "Torch",
+   "why": "the drawn copper flame 0.021 off its colour (CuOH's bands), the limit 0.02; held at it. Calcium's flame holds the plain limit since Stage 1449 (0.0193)",
+   "until": "",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, \"CaOH and CuOH bands read past 0.02 by their band ratios (Stage 1195); held at 0.023 and 0.021\""
+  },
+  {
+   "id": "potassium_flame_feed_depth",
+   "file": "native/tests/game/test_flame_colours.cpp",
+   "case": "measured: potassium's lines, each taken back by its own atoms, have the colour of both its pairs and its red doublet near Meyerriecks and Kosanke's 100 : 78 (Stage 1195)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Torch",
+   "why": "potassium's pairs 0.074 off their colour in u'v'",
+   "until": "",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: potassium reads purplish: the feed's depth unfitted, by choice (request 1217)"
+  },
+  {
+   "id": "potassium_flame_feed_depth",
+   "file": "native/tests/game/test_flame_names.cpp",
+   "case": "flame names: each salt's flame is named as a light of its chromaticity is, sodium's orange, lithium's and strontium's red (Stage 1152)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Torch",
+   "why": "potassium's flame named purplish red, not red",
+   "until": "",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: potassium reads purplish: the feed's depth unfitted, by choice (request 1217)"
+  },
+  {
+   "id": "prism_band_temporal_accumulation",
+   "file": "native/tests/game/test_footprint.cpp",
+   "case": "footprint: where a prism's rays part along the spectrum, a band's light is its wavelengths' together too, by the mean of its rays over the frames (Stage 35)",
+   "kinds": [
+    "may_fail",
+    "said"
+   ],
+   "owner": "Screen",
+   "why": "a prism band's light differs as its rays race through it within a frame (docs/TDD_35_ONE.md, Open)",
+   "until": "Screen sizes the renderer's temporal accumulation; one stage for both",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: known wrong until Screen sizes the temporal accumulation; then one stage for both"
+  },
+  {
+   "id": "prism_band_temporal_accumulation",
+   "file": "native/tests/game/test_refraction.cpp",
+   "case": "optics: a bent view sweeping across a drawn edge is read exactly: the prism's spectrum settles, and stays right when turned (Stage 11, 20)",
+   "kinds": [
+    "may_fail",
+    "said"
+   ],
+   "owner": "Screen",
+   "why": "a bent view sweeping an edge: the prism's spectrum does not settle exactly (docs/TDD_35_ONE.md, Open)",
+   "until": "Screen sizes the renderer's temporal accumulation; one stage for both",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: known wrong until Screen sizes the temporal accumulation; then one stage for both"
+  },
+  {
+   "id": "sediment_flat_residue",
+   "file": "native/tests/game/test_vortex.cpp",
+   "case": "vortex: on the screen a stirred vessel's liquid has its vortex, a cone the pass traces, and its powder is a haze in the liquid while it turns (Stage 32)",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Screen",
+   "why": "the lying solve leaves a flat 0.1 um section under the cone, covering the floor beside it (printed)",
+   "until": "",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words"
+  },
+  {
+   "id": "front_two_cells",
+   "file": "native/tests/test_front.cpp",
+   "case": "front: a thin layer over a deep one, its mean against a fine grid at h^2/D and 4 h^2/D (Stage 909)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Chem",
+   "why": "a thin layer's mean some 16 % under the fine grid's at h^2/D: the front's path taken as two uniform media's",
+   "until": "",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row front_two_cells's words"
+  },
+  {
+   "id": "potassium_chlorate_alone_rate",
+   "file": "native/tests/test_potassium_chlorate.cpp",
+   "case": "measured: potassium chlorate alone gives a third of its oxygen at Freeman and Rudloff's rate, 535 and 560 C (Stage 1037)",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Chem",
+   "why": "the source's 550 C run loses less than its 535 C run: no rising law meets all four",
+   "until": "",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words (its source contradicts itself)"
+  },
+  {
+   "id": "potassium_chlorate_decomposition_rate",
+   "file": "native/tests/test_potassium_chlorate.cpp",
+   "case": "measured: potassium chlorate with manganese dioxide loses its oxygen at Goldblatt's rates, 260 to 339 C (Stage 911)",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Chem",
+   "why": "two of eight fitted runs' rates 0.48 and 1.96 of the measured, past 25 %",
+   "until": "",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words"
+  },
+  {
+   "id": "potassium_chlorate_alone_rate",
+   "file": "native/tests/test_potassium_chlorate.cpp",
+   "case": "potassium chlorate alone, the known wrong: past three quarters of its first stage the oxygen comes too slowly, the perchlorate standing (Stage 1037)",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Chem",
+   "why": "past three quarters of the first stage the oxygen comes too slowly, the perchlorate standing (nine rates printed)",
+   "until": "",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words (its source contradicts itself)"
+  },
+  {
+   "id": "lead_and_tartrate_species",
+   "file": "native/tests/test_salts_on_demand.cpp",
+   "case": "measured: lead chloride dissolves in water as Lichty measured from 0 to 80 C, and in hydrochloric acid to 0.5 N as von Ende did: less than in water (Stage 827)",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Chem",
+   "why": "lead chloride 16 % low at 95 C; in HCl past 1 N 1.5 to 12 times high",
+   "until": "",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words",
+   "follow_up": "Chem to size the HCl past 1 N (up to 12 times high): worth a stage or not"
+  },
+  {
+   "id": "lead_and_tartrate_species",
+   "file": "native/tests/test_salts_on_demand.cpp",
+   "case": "measured: tartaric acid's two constants are Bates and Canham's from 0 to 50 C, and cream of tartar dissolves as Noyes and Clement measured (Stage 827)",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Chem",
+   "why": "lead tartrate 22 % low at 80 C",
+   "until": "",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words"
+  },
+  {
+   "id": "cream_of_tartar_nucleation",
+   "file": "native/tests/test_tartar.cpp",
+   "case": "measured: cream of tartar's first crystal comes at Gerbaud's induction times (Stage 951)",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Chem",
+   "why": "cream of tartar's first crystal against Bajul 2017, past the factor of 3 set beforehand (printed)",
+   "until": "",
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words"
+  },
+  {
+   "id": "sal_ammoniac_pressure_high",
+   "file": "native/tests/test_sal_ammoniac.cpp",
+   "case": "measured: sal ammoniac's two gases press as its rows say, over Smith and Calvert's by a quarter: known wrong, its one crystal's (Stage 1364)",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Chem",
+   "why": "the salt's one row (its two crystals one, its heat capacity constant): its pressure 15 to 26 % over Smith and Calvert's at 250 to 350 °C (docs/TDD_1364_*, section 3)",
+   "until": "looked at again when heat capacities follow temperature",
+   "decided": "the user, 2026-12-25 (via the Inbox, q1549): recommendations approved: A, the row as it is, the pressure listed as known wrong"
+  },
+  {
+   "id": "picture_waits_turn",
+   "file": "native/tests/game/test_work.cpp",
+   "case": "work: changed pixels coloured again in turns wait under eight frames and stay within the budget's room (O42); at rest none waits, and each shows what it shows with no turns (Stage 495)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Screen",
+   "why": "a change that fills few rows (a vessel seen close) counts its row's times the rows, too many, and a third of it waits (data/simplifications.json picture_waits_turn)",
+   "until": "",
+   "decided": "the user, 2026-12-23 (via the Inbox): q509 'B: LGTM', the provisional answer stands"
+  },
+  {
+   "id": "picture_waits_turn",
+   "file": "native/tests/game/test_work.cpp",
+   "case": "work: a change after a quiet time is coloured within the budget from its first frame, and every pixel within eight (O42); by the count kept alone it was coloured in that one frame, and O42 fires (Stage 534)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Screen",
+   "why": "the last pixel coloured in the eighth frame, not the first (picture_waits_turn)",
+   "until": "",
+   "decided": "the user, 2026-12-23 (via the Inbox): q509 'B: LGTM', the provisional answer stands"
+  },
+  {
+   "id": "wet_powders",
+   "file": "native/tests/game/test_wet_powders.cpp",
+   "case": "wet powders: crushed ice in its meltwater is seen through, whiter where it stands out of it; a precipitate's bed is opaque, as before (Stage 490)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Screen",
+   "why": "with the bench at the screen's foot the view stands 80.75 px lower, and the ice out of the water reads 2.76 L* over the ice in it (data/simplifications.json wet_powders)",
+   "until": "",
+   "decided": "the user, 2026-12-23 (via the Inbox): q509 'B: LGTM', the provisional answer stands"
+  },
+  {
+   "id": "carried_flask_beams",
+   "file": "native/tests/game/test_kept.cpp",
+   "case": "kept: a vessel carried across the bench leaves the beams whose rays fly beside it as they were, each the beam traced afresh (O12); rays said to have flown nowhere: O12 fires (Stage 518)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Screen",
+   "why": "at 2x about the flask's square the carried flask's flight crosses more of the screen, and 11,614 beams are traced again of 14,677 for every move everywhere (79 %, the check half)",
+   "until": "mended by Screen's Stage 1537",
+   "decided": "the user, 2026-12-26 (via the Inbox, q1598, 09:10 UTC): A, 779 lands with test_kept.cpp:321 marked known wrong (\"Recommendations approved\")"
+  }
+ ]
+}
