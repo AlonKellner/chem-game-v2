@@ -683,6 +683,15 @@
 			"error": "A stir bar in an unbaffled beaker swirls more than it blends: no measured blend time for one was found, and a real beaker likely blends slower; tall or squat liquids (H/T far from 1) blend in the same law's time; a pour's jet keeps its own law (Stage 51)"
 		},
 		{
+			"id": "stir_near_the_brim",
+			"about": "model",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "A stir near the brim (Stage 1464): a stirred cup's vortex hangs no deeper than its free one does in the share of the room left over a margin of one capillary length of its liquid (2.7 mm of water) to the rise its free one makes (a bar turned slower makes its dip and its rim's rise shallower together, both as its speed squared), and its rim keeps that margin under the pouring lip; the bar gives the free power times that depth's share to the one and a half (a turbulent stirrer's power as its speed cubed). A cup too full for any such vortex is stirred at the floor: the power of a vortex one capillary length deep, with its surface all but flat, though so shallow a dip would take less by the same law: the game's choice, a bar that still mixes without disturbing its surface (the user's words). The share and the power are worked out as its liquid's volume changes by a part in two hundred, the share that fits at every picture",
+			"error": "The floor's power and the margin are the game's: no measured speed at which a bar's vortex stays under a surface's tension was found. The drawn vortex is a cone that widens as it deepens, its rim rising as its share cubed where the law has it rise as its depth: under the cap the drawn rise is under the law's, and the rim keeps the margin by its own bound besides. Where a beaker begins to stir more gently rests on the free vortex, which is always the largest that fits (the stir's 0.015 J is more than any small cup's largest cone holds; unsourced, ledger C-23): a smaller true vortex would soften the stir only fuller than the 64 % it does now. The floor's stir blends by Grenville and Nienow's turbulent law, which holds only above an impeller Reynolds number of ten thousand (Fořt and Jirout 2011, as they cite it); a weak stir is below it (puzzle 4's brim-full cup at some 1,400, its power number taken as 1) and so blends too fast there: Grenville's transitional law (his 1992 thesis, as Yu 2023, Loughborough, sets it out: Po^(1/3) Re = 183 / sqrt(Fo), below Po^(1/3) Re = 6440; no lower bound stated) would have cup A blend in some 24 s for the turbulent law's 6, both with the liquid as deep as the cup is wide: its own stage, since every weak stir and landing would move"
+		},
+		{
 			"id": "plume_drawn",
 			"about": "picture",
 			"touches": [
@@ -1144,7 +1153,7 @@
 			"touches": [
 				"all"
 			],
-			"text": "A balloon is a ball, whatever it is drawn as; a vessel is its glassware turned about its axis, with no spout, no thread and no cap; its floor is a slab of calibrated thickness, and what a standard leaves open of its curves is calibrated (Stage 24; until then every vessel was a cylinder)",
+			"text": "A balloon is its rubber's simulated shape turned about its axis, with no knot and no sag (Stage 1429; until then a ball, whatever it was drawn as); a vessel is its glassware turned about its axis, with no spout, no thread and no cap; its floor is a slab of calibrated thickness, and what a standard leaves open of its curves is calibrated (Stage 24; until then every vessel was a cylinder)",
 			"error": "A beaker pours over its whole brim; a bottle stands open"
 		},
 		{
@@ -2103,6 +2112,10 @@
 			],
 			"text": "(Stage 1364) The hydrogen chloride over hydrochloric acid follows from the ions' activity, whose law was fitted to weaker solutions",
 			"error": "Right within 0.1 % at 3.2 and 5.0 mol/kg at 25 C; 14 % too much at 7.1 mol/kg and 40 % at 10, and more in the strongest acid; over boiling salt water, its acid a trace, 9 % too little at 1 mol/kg of salt and 6 % at 4.7"
-		}
+		},
+		{"id": "balloon_neck_rest", "about": "picture", "touches": ["kind:balloon"], "text": "(Stage 1429) A balloon's neck is 5 mm in radius at rest, a choice (a party balloon's is some 4 to 6 mm; none read); on a wider mouth its rim is stretched to the mouth's outside, on a narrower one held at its own", "error": "Its neck's stretch on a mouth, and so how thin its rubber is drawn there, is right in kind; a real neck rolled over a lip is thicker where it is rolled"},
+		{"id": "balloon_limp_sleeve", "about": "picture", "touches": ["kind:balloon"], "text": "(Stage 1429) Under the volume at which its rubber is taut (a pressure over it of 400 Pa, some 32 mL) a balloon is drawn as a limp sleeve: its least taut shape drawn in toward a flat disc on the mouth, its volume what it holds; how slack rubber folds and falls is not simulated", "error": "A nearly empty balloon stands up as a small dome where a real one flops over the mouth"},
+		{"id": "balloon_rest_pair", "about": "picture", "touches": ["kind:balloon"], "text": "(Stage 1429) A balloon's rest shape is Merritt and Weinhaus's balloon, a sphere of 1.9173 cm, and its rubber the palette's 2 g, so 0.47 mm thick at rest; the two are not one real balloon (by Mangan and Destrade's fit, a modulus near 350 kPa, that sphere's rubber would weigh some 0.34 g), and no real party balloon's rest size and mass were found in one source", "error": "Its shapes are its own sphere's (a 2 g, 10-inch balloon is wider at rest and holds some 8 L before it bursts); its rubber's thickness, and so its absorbance, is the 2 g's"},
+		{"id": "balloon_rubber_at_one_atmosphere", "about": "model", "touches": ["kind:balloon"], "text": "(Stage 1429) The rubber's pressure on the gas, the simulated shell's (some 1.3 to 1.9 kPa over the room's for the shapes drawn), is not fed to the kernel: its bag stays a slack cell at the room's pressure", "error": "A balloon's gas is 1 to 2 % denser than the room's in a real one; its volume, for a given gas, 1 to 2 % larger in the lab"}
 	]
 }

@@ -261,6 +261,82 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1582.0 (2026-12-26, Stage 1582; the tap's stop reads no freed view: main's ASan on ui_tap_stand.3)
+
+- `docs/TDD_1582_NO_REFERENCE_ACROSS_ACT.md`. `Ui::Impl::stand_fill` kept references into `view.items` across `act()`, which makes the
+  view again (use-after-free at the spoken "The tap stopped: N mL" line when a running tap is stopped by its key). It takes
+  what it needs as values before `act`; the figures are the same. No record moves.
+
+## 0.1580.16 (2026-12-25, Stage 1429; a balloon's shapes simulated, its rubber drawn as a vessel's wall)
+
+- `docs/TDD_1429_BALLOON_SHAPES.md` (the user's walkthrough 20, q1480). **A balloon's shape** (GAME_SPEC §13): its rubber, a
+  thin Gent-Gent membrane (Mangan and Destrade 2015, fitted to Merritt and Weinhaus 1978's balloon) whose neck is held at the
+  mouth it is on, simulated at build time (`chem_balloongen`, `data/balloon.json`) on five mouths at 48 volumes, each shape
+  kept as 18 numbers and interpolated at runtime; under its taut volume a limp sleeve, declared.
+- **It is drawn as a vessel's wall** (GAME_SPEC §12.3), upside down: it refracts with latex's index (Wood and Tilton 1949)
+  and reflects by Fresnel's law, and absorbs over its own thickness, `h0 / (l1 l2)`, clearer the further it is stretched,
+  in place of a ball thinned by its size on the screen. Its box on the screen is its shape's.
+- **Its lens and its cost**: the rubber's concentric faces turn rays outward (3.9 degrees at 0.9 of a slack balloon's
+  radius), the bench's grid bent through it. Traced as a complex of its own, its drawn shape held to a quarter of the
+  screen's pixel; a wall's visible absorption read at each wavelength from the path carried in its glass (`KEPT_VECS` 71),
+  so the latex's colour holds at the GPU's one spectral node. Against the ball: +0.52 ms at 1x, +3.17 ms filling at 600x.
+- **Reshaped** (GAME_SPEC §12.3 "What moves is shown where it is"): a body that bends the view and whose outline moved by
+  more than a pixel as its own size changed (its made height and width: not a bottle lifted nearer; a balloon filling, at 600x from 19 px high to 125 in a frame) is a carry of no
+  distance, marked: each of its pixels last stepped since its outline stood more than a pixel away (its outline kept over
+  8 scenes) is marked and traced at once, where in tiles it showed the shape before inside
+  the new one (the pictures' ghost). What is left, known wrong and open: the history rule's lag on a lens-seen image at 1x,
+  the fill's neighbour at the jump, the neck's speckle and the filling's faint stripes.
+
+## 0.1580.15 (2026-12-25, Stage 1464; a stir near the brim)
+
+- **A stir near the brim** (the user's, of puzzle 4): near the brim a stirred cup's vortex hangs no deeper than its free
+  one does in the share of the room left (over a margin of one capillary length of its liquid, 2.7 mm of water) to the
+  rise its free one makes, its rim keeping that margin besides, and its bar gives as that depth's share to the one and a
+  half (a slower bar's dip and rise shallow together, as its speed squared; its power as its speed cubed). A cup too full
+  for any such vortex is stirred at the floor, its surface flat: puzzle 4's cup A at about a hundredth of the full
+  stir's power, its chalk half up in 4.6 s for 1.05 s. A 50 mL beaker stirs more gently from some 64 % full. Nothing
+  goes over the lip; a cup with room stirs as before.
+  - **Declared** (§20, `stir_near_the_brim`): the floor's power and the margin are the game's; the drawn rise is under
+    the law's. Two known limits, each for its own stage: where the stir softens rests on the free vortex, always the
+    largest that fits (ledger C-23; Stage 1506 from Halász 2007), and a weak stir blends by the turbulent law below its
+    range: cup A at the floor in some 6 s, some 24 s by Grenville's transitional law (Stage 1505).
+
+## 0.1580.14 (2026-12-26, Stage 1577; a species' secant slope is read only across a round where the temperature stood)
+
+- `docs/TDD_1577_SECANT_ACROSS_A_STEADY_TEMPERATURE.md`. Main's red since Stage 1393 (puzzle 40, P1 on hydrogen
+  chloride at step 2461): a film solved at a temperature that swung by a hundred kelvin a round read its slope from
+  the temperature's change of the activity, not the amount's. A slope is now read only across a temperature that
+  stood within a thousandth of itself; over more, the ideal one.
+
+## 0.1580.13 (2026-12-26, Stage 1548; a lesson: copper won from green rock)
+
+- `docs/TDD_1548_COPPER_FROM_GREEN_ROCK.md`. A new experiment, `copper_ore`: crushed malachite and sand leached with acid,
+  filtered and rinsed, its copper brought out by iron dust, cleaned with warm acid and weighed for the rock's grade
+  (19.10 % against 19.17). The metal track's first stage (T-METAL). No other experiment moves.
+
+## 0.1580.12 (2026-12-26, Stage 1553; puzzle 3's words keep to the HUD rule)
+
+- **Puzzle 3's explanation no longer says "a blue glow":** the user's HUD rule is flat icons, never a glow over the rendered bench; the explanation says the cup's temperature falls and a falling arrow shows it (Inbox, 2026-12-26). No other puzzle's words say "glow" (grep). The icon's look is Screen's HUD stage. Data only; no record moves.
+
+## 0.1580.11 (2026-12-26, Stage 1569; puzzle 48 (green) under the least pour: ten drops end it green)
+
+- `docs/TDD_1569_GREEN_IN_DROPS.md`. After Stage 1561 each of 48's fourteen "0.05 mL" pours is one drop (0.078 mL, 0.78 umol
+  of the 0.01 M soda) against a window of 6.8 to 9.5 umol: pH after each drop on the lab, drops 9 to 12 inside 6.8 to 7.4
+  (four drops of room), the fourteenth at 7.59 past the green. PZ1's steps are cut to ten drops; the `explain` says
+  "a drop at a time". A drop "a fifth of the window" (a thinner soda, 20 pours a cup) was set aside by Puzzle for the
+  clicking. No bench, goal or data row moves.
+
+## 0.1580.10 (2026-12-26, Stage 1566; the stirred drop's plume in the test's view again: main's drop_body.3)
+
+- The drop tests zoom about a point that keeps the beaker's foot on the screen: since Stage 779 the bench stands lower
+  and the stirred beaker's plume fell off the screen's bottom at the test's zoom. Test only; no limit or record changes.
+
+## 0.1580.9 (2026-12-26, Stage 1568; lay.10's person seconds)
+
+- `docs/TDD_1568_LAY_PERSON_SECONDS.md`: `lab_tests.lay.10` failed on main after Stage 1326 (no frame with a tube frozen
+  through): its person plays freezing_point 82 s, not 72, Stage 1326's rests and slides given back (measured: 0 frames at
+  72 s, 432 at 78 s and on). No game change; no record moves.
+
 ## 0.1580.8 (2026-12-26, Stage 1573; a hand on the tap's bar is named fill:<id>@<mark>: main's recorder test on Stage 1412's lesson)
 
 - `docs/TDD_1573_NAME_THE_MARK.md`. `name_at` was not `locate`'s inverse for Stage 1412's `fill:<id>@<mark>` (the recorded click
