@@ -1257,6 +1257,9 @@ header. The clauses stage by stage follow, a section a layer.
   `ref_given_words` (the help card's "given:"), `Ui::reference_pages`/`reference_page`. `ui_impl.hpp`: `eased_scroll`,
   `scrolled_to` (the one scroller of the compendium's list and the tables), `value_runs` (shared). Test:
   `test_reference_pages.cpp`.
+- (Stage 1546, `docs/TDD_1546_REFERENCE_PAGES_MENDED.md`, GAME_SPEC §13.35) `ui_impl.hpp`: `Ui::Impl::BenchText` (the bench's text with `rev`,
+  its identity, which `ref_pages`' key is made of); `ui_reference.cpp`: `swatch_rect`, `reference:<table>:swatch:<row>:<column>:few|strong`
+  (`ref_locate`, `ref_names`, `ref_said`), `REF_ROW_DEEP` 64 px. Tests: `test_reference_pages.cpp`, `test_calculator.cpp`.
 - (Stage 1432, `docs/TDD_1432_CALCULATORS_FORM.md`, GAME_SPEC §13.34, §18 CA1) `calculators.hpp`, `src/calculators.cpp`
   (namespace `lab::calcs`, pure): `Dim`, `Unit`, `parse_unit`, `words`, `si`, `convert` (the lab's units over the SI's six
   base dimensions; °C alone a point, Δ°C a difference); `Source`, `Input`, `Result`, `Calculator`, `read`, `write` (the
