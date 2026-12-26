@@ -50,7 +50,7 @@ activity coefficient's slope, a later stage's (1589's second derivatives).
   table as a test (`Simulation::probe_joint`): the same flask with iodine_l at 5e9 quanta (past the
   aqueous iodine's saturation, so the liquid remains; a difference needs a species of more than a few quanta, and the
   bromine_aq, consumed at once, leaves its columns without one) and the bromine at 1e6; on the one solve whose table
-  has the most differences to read, every entry above a thousandth of the geometric mean of its two diagonals within
+  has the most differences to read, every entry above a millionth of the geometric mean of its two diagonals within
   3.5 % of its central difference, the hypobromite pair's excepted (9 %, 8.7 %, 60 %: the ionic-strength slope), at least
   6 entries compared (7 are), and the iodine's own diagonal (iodine_aq to iodine_l) within 2 %: measured -44.31 against
   -44.81 (1.1 %; before the mend, a thirteenth of it).
