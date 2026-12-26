@@ -179,11 +179,13 @@ TEST_CASE("shares: the trust page shows each item's table under its second secti
 	lab::trust::Data data{ read("data/simplifications.json"), read("data/sources.json"), read("data/instruments.json"), {}, kept };
 	const nlohmann::json c = nlohmann::json::parse(read("data/experiments.json"));
 	std::string why;
+	int pages = 0; // (Stage 1508) both read: one renamed would take its checks away without a word
 	for (const nlohmann::json &x : c.at("experiments")) {
 		const std::string id = x.at("id").get<std::string>();
 		if (id != "beer" && id != "calorimeter") {
 			continue;
 		}
+		++pages;
 		lab::trust::Experiment e{ id, x.value("title", std::string()), x.value("summary", std::string()), read("data/" + x.at("bench").get<std::string>()),
 			read("data/" + x.at("tutorial").get<std::string>()), "", x.at("bench").get<std::string>(), x.at("tutorial").get<std::string>() };
 		lab::doc::Document d;
@@ -201,6 +203,7 @@ TEST_CASE("shares: the trust page shows each item's table under its second secti
 			CHECK(section.find("not measured: no item of its report is a number of the real lab") != std::string::npos);
 		}
 	}
+	CHECK(pages == 2);
 	// the lab report of a session of Beer's experiment
 	pupil::Pupil p("data/benches/beer.json", "data/tutorials/beer.json");
 	p.ui->record("test");
