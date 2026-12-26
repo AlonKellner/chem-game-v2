@@ -104,6 +104,10 @@ const std::vector<Substance> &substances(const chem::SpeciesTable &table);
 // (Stage 1581, review) the labels of any of a substance's species, in the rules' order (COMPENDIUM_VIEWS.md §2: ammonia gas is a base
 // for its solution's sake); a page and a compounds' row hold these
 std::vector<std::string> substance_labels(const chem::SpeciesTable &table, const Substance &s);
+// (Stage 1581, mend) whether the table holds S only dissolved: its state is `a`, it is no ion (an ion is met only dissolved, which is no
+// fact about this lab's table), and no dry (solid, liquid or gas) species of the table has its formula or its formula and water of
+// crystallisation ("PbCl2" beside dissolved dichloridolead(II); "FeSO4.7H2O" beside iron(II) sulfate's solution), under whatever name
+bool kept_only_dissolved(const chem::SpeciesTable &table, const Substance &s);
 // the substance SPECIES is a state of; null where it has none (not keepable)
 const Substance *substance_of(const chem::SpeciesTable &table, std::string_view species);
 // an element's simple substances (O2 and O3 of oxygen; mercury and its vapour one): the substances of kind Element whose

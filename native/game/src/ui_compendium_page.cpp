@@ -200,7 +200,10 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		const float pw = static_cast<float>(typeset::width(phase, 12.0f)) + 14.0f;
 		add(PagePart::Chip, "", Rect{ x, y, pw, 24.0f }, phase, 0, DIM, 12.0f);
 		x += pw + 6.0f;
-		if (k.sub.state != 'n') { // (Stage 1581) its state at 25 C, the compounds view's facet; (review) only where the table can tell it
+		// (mend) "only in solution" is said where the table keeps no dry species of the formula or a hydrate of it, and of no ion; else a dissolved substance tells no state chip
+		const compendium::Substance *whole = compendium::substance_of(table, k.sub.species);
+		const bool says_state = k.sub.state != 'n' && (k.sub.state != 'a' || (whole != nullptr && compendium::kept_only_dissolved(table, *whole)));
+		if (says_state) { // (Stage 1581) its state at 25 C, the compounds view's facet; (review) only where the table can tell it
 			// a dissolved species' page names the substance whose state it is (hydrogen chloride at 25 C: gas; the solution is no gas)
 			const std::string who = k.sub.phase == 'a' ? (k.sub.scientific.empty() ? k.sub.first : k.sub.scientific) + " " : std::string();
 			const std::string at = k.sub.state == 'a' ? std::string("this lab keeps it only in solution")
@@ -220,6 +223,23 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 			x += cw + 6.0f;
 		}
 		y += 32.0f;
+	}
+	// (mend) the list folds a substance's states into one row, so each other state met has its page here: its facts, its reactions seen (each page keeps its own)
+	if (const compendium::Substance *whole = compendium::substance_of(table, k.sub.species)) {
+		std::vector<std::string> others;
+		for (const std::string &o : whole->species) {
+			if (o != k.sub.species && memory.met.count(o) != 0) {
+				others.push_back(o);
+			}
+		}
+		if (!others.empty()) {
+			heading("OTHER STATES YOU HAVE MET");
+			for (const std::string &o : others) {
+				add(PagePart::Met, "", Rect{ x0, y, W, 36.0f }, o);
+				add(PagePart::Goto, "page:goto:" + o, Rect{ x0 + W - 48.0f, y + 2.0f, 46.0f, 32.0f }, o);
+				y += 40.0f;
+			}
+		}
 	}
 	if (!k.sub.elements.empty()) {
 		add(PagePart::MadeOf, "", Rect{ x0, y, W, 24.0f });

@@ -740,6 +740,32 @@ std::vector<std::string> substance_labels(const chem::SpeciesTable &table, const
 	return out;
 }
 
+bool kept_only_dissolved(const chem::SpeciesTable &table, const Substance &s) {
+	if (s.state != 'a' || s.kind == Kind::Ion) {
+		return false;
+	}
+	// a formula plus water of crystallisation: F, then "." and an optional count and "H2O"
+	const auto hydrate_of = [&](std::string_view formula) {
+		if (formula == s.formula) {
+			return true;
+		}
+		if (formula.size() <= s.formula.size() + 1 || formula.compare(0, s.formula.size(), s.formula) != 0 || formula[s.formula.size()] != '.') {
+			return false;
+		}
+		std::string_view water = formula.substr(s.formula.size() + 1);
+		while (!water.empty() && std::isdigit(static_cast<unsigned char>(water.front())) != 0) {
+			water.remove_prefix(1);
+		}
+		return water == "H2O";
+	};
+	for (const chem::SpeciesDef &d : table.all_species()) {
+		if (!d.wall && d.phase != chem::Phase::Aqueous && hydrate_of(d.formula)) {
+			return false;
+		}
+	}
+	return true;
+}
+
 const Substance *substance_of(const chem::SpeciesTable &table, std::string_view species) {
 	const Made &m = made(table);
 	const auto it = m.of.find(std::string(species));

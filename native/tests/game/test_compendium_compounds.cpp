@@ -956,3 +956,125 @@ TEST_CASE("compounds: a gas's or a solid's solution is no gas or solid: its row 
 		CHECK_MESSAGE(hand.alpha_of("dissolved") == 255, wet);
 	}
 }
+
+// ---- the mend after the third review (Stage 1581, "After the pass")
+
+namespace {
+// a page's text after a row's "›" is pressed (the ions chip first where the substance is an ion)
+std::string page_text_of(const std::vector<std::string> &met, const std::string &species, bool ions = false) {
+	Hand hand;
+	hand.remember(met);
+	hand.open_compounds();
+	if (ions) {
+		hand.press("compendium:filter:ions");
+	}
+	hand.press("compendium:open:" + species);
+	REQUIRE(hand.ui->compendium_page() == species);
+	return hand.ui->draw().text;
+}
+const char *const ONLY = "this lab keeps it only in solution";
+} // namespace
+
+TEST_CASE("compounds: \"only in solution\" is said where the table holds no dry species of the formula or a hydrate of it, and of no ion (Stage 1581, mend 1)") {
+	const chem::SpeciesTable &table = lab::builtin_table();
+	const auto only = [&](const char *species) { return cp::kept_only_dissolved(table, *cp::substance_of(table, species)); };
+	CHECK(only("sodium_hydroxide_aq")); // (no NaOH solid in the table)
+	CHECK_FALSE(only("lead_dichloro")); // (lead(II) chloride, PbCl2, is a solid there)
+	CHECK_FALSE(only("iron_ii_sulfate_aq")); // (FeSO4.7H2O, .4H2O, .H2O)
+	CHECK_FALSE(only("magnesium_chloride_aq"));
+	CHECK_FALSE(only("barium_chloride_aq"));
+	CHECK_FALSE(only("sodium_thiosulfate_aq"));
+	CHECK_FALSE(only("sulfate_ion")); // (an ion)
+	CHECK_FALSE(only("water"));
+	// the rule held over the whole table, by a replica: a substance said so has no dry species with its formula or its formula and water
+	for (const cp::Substance &s : cp::substances(table)) {
+		bool dry = false;
+		for (const chem::SpeciesDef &d : table.all_species()) {
+			const std::string f(d.formula);
+			dry = dry || (!d.wall && d.phase != chem::Phase::Aqueous && (f == s.formula || (f.rfind(s.formula + ".", 0) == 0 && f.size() >= 3 && f.compare(f.size() - 3, 3, "H2O") == 0)));
+		}
+		CHECK_MESSAGE(cp::kept_only_dissolved(table, s) == (s.state == 'a' && s.kind != cp::Kind::Ion && !dry), s.key);
+	}
+}
+
+TEST_CASE("compounds: the page of a dissolved substance whose formula has a solid or a hydrate, and an ion's, does not say it is kept only in solution; sodium hydroxide's still does (Stage 1581, mend 1)") {
+	CHECK(page_text_of({ "sodium_hydroxide_aq" }, "sodium_hydroxide_aq").find(ONLY) != std::string::npos);
+	CHECK(page_text_of({ "lead_dichloro" }, "lead_dichloro").find(ONLY) == std::string::npos);
+	CHECK(page_text_of({ "iron_ii_sulfate_aq" }, "iron_ii_sulfate_aq").find(ONLY) == std::string::npos);
+	CHECK(page_text_of({ "sulfate_ion" }, "sulfate_ion", true).find(ONLY) == std::string::npos);
+}
+
+TEST_CASE("compounds: at a person's pace, the ions chip changes none of the label chips (SM1): each stays in its place at its strength, frame by frame (Stage 1581, mend 2)") {
+	Hand hand;
+	hand.remember(met_things());
+	hand.open_compounds();
+	const std::vector<std::string> labels = cp::labels_of(lab::builtin_table(), "sulfate_ion");
+	REQUIRE_FALSE(labels.empty());
+	std::vector<std::string> names{ "compendium:label:salt", "compendium:label:acid", "compendium:label:base" };
+	for (const std::string &l : labels) {
+		names.push_back("compendium:label:" + l);
+	}
+	float wx = 0.0f, wy = 0.0f;
+	REQUIRE(hand.seen("compendium:filter:ions", wx, wy));
+	hand.glide(wx, wy, 0.4);
+	hand.pause(0.1);
+	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "compendium:filter:ions");
+	struct Mark {
+		bool seen;
+		float x, y;
+		int alpha;
+	};
+	const auto look = [&] {
+		std::vector<Mark> v;
+		for (const std::string &n : names) {
+			Mark m{ false, 0.0f, 0.0f, hand.alpha_of(n.substr(n.rfind(':') + 1)) };
+			m.seen = hand.ui->locate(n, m.x, m.y);
+			v.push_back(m);
+		}
+		return v;
+	};
+	for (int round = 0; round < 2; ++round) { // (on, then off)
+		std::vector<Mark> was = look();
+		for (int k = 0; k < 40; ++k) {
+			hand.held = k == 0;
+			hand.frame();
+			const std::vector<Mark> now = look();
+			for (size_t i = 0; i < now.size(); ++i) {
+				CHECK_MESSAGE(now[i].seen == was[i].seen, names[i] << " appeared or vanished in frame " << k << ", round " << round);
+				if (now[i].seen && was[i].seen) {
+					CHECK_MESSAGE((std::fabs(now[i].x - was[i].x) <= 1.0f && std::fabs(now[i].y - was[i].y) <= 1.0f), names[i] << " moved in frame " << k);
+					CHECK_MESSAGE(std::abs(now[i].alpha - was[i].alpha) <= 5, names[i] << " changed strength in frame " << k);
+				}
+			}
+			was = now;
+		}
+	}
+	// a label only ions have, pressed with the chip off, turns the chip on (the list would be empty else)
+	hand.press("compendium:label:anion");
+	CHECK(hand.has_row("sulfate_ion"));
+}
+
+TEST_CASE("compounds: a folded substance's page links each other state met, so every species of it is reached by presses from the list (Stage 1581, mend 3)") {
+	for (const std::vector<std::string> &met : { std::vector<std::string>{ "water", "ice", "steam" }, std::vector<std::string>{ "ammonia", "ammonia_aq" }, std::vector<std::string>{ "carbon_dioxide", "carbon_dioxide_aq" } }) {
+		Hand hand;
+		hand.remember(met);
+		hand.open_compounds();
+		const std::vector<std::string> rows = hand.ui->compendium_rows();
+		REQUIRE(rows.size() == 1);
+		hand.press("compendium:open:" + rows[0]);
+		std::set<std::string> reached{ hand.ui->compendium_page() };
+		for (const std::string &other : met) {
+			if (other == rows[0]) {
+				continue;
+			}
+			CHECK_MESSAGE(hand.seen("page:goto:" + other), other << " not linked from " << rows[0]);
+			hand.press("page:goto:" + other);
+			reached.insert(hand.ui->compendium_page());
+			CHECK(hand.ui->compendium_page() == other);
+			CHECK(hand.seen("page:goto:" + rows[0]) == true); // (and back to the row's species)
+			hand.press("page:goto:" + rows[0]);
+			CHECK(hand.ui->compendium_page() == rows[0]);
+		}
+		CHECK(reached.size() == met.size());
+	}
+}

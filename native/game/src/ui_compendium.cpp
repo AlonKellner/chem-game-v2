@@ -115,7 +115,7 @@ auto Ui::Impl::comp() const -> const CompKept & {
 		y += COMP_ROW;
 	}
 	k.height = y;
-	const std::vector<compendium::Row> all = compendium::compound_rows(table, memory.met, {}, 0, {}, comp_ions);
+	const std::vector<compendium::Row> all = compendium::compound_rows(table, memory.met, {}, 0, {}, true); // (mend, SM1: the label chips are of every substance met, ions too, whatever the ions chip says, so pressing it changes none of them)
 	k.met = compendium::compound_rows(table, memory.met).size(); // (review: compounds alone, so the number does not change with the ions chip)
 	k.empty_line.clear();
 	k.empty_hint.clear();
@@ -298,6 +298,9 @@ auto Ui::Impl::comp_press(float x, float y) -> bool {
 		} else {
 			const std::string l = name.substr(17);
 			comp_label = comp_label == l ? std::string() : l; // (pressed again: let go)
+			if (!comp_ions && !comp_label.empty() && compendium::compound_rows(table_of(view.table), memory.met, {}, 0, comp_label, false).empty()) {
+				comp_ions = true; // (mend: a label only ions have, "cation", turns the ions chip on, as the same chip on an ion's page does)
+			}
 		}
 		comp_changed();
 		return true;
