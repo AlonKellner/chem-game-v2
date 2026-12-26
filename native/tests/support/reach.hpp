@@ -16,6 +16,31 @@
 
 namespace reach {
 
+// (Stage 1607, docs/TDD_1607_THE_SUBJECT_IN_VIEW.md) What of WHAT ("item:flask") a test that zoomed to it would not see: "" where its
+// top, its foot and its two sides are on the screen and nothing covers them, and RISE of its height over its top is too (a
+// flame over its burner). Since Stage 779 a zoom's subject may stand past the screen's foot, and a test of its pixels
+// pass seeing little (Stage 1566). It asks for places alone: nothing is drawn, no record or count of rays moves.
+inline std::string cut_off(const lab::Ui &ui, const std::string &what, float rise = 0.0f) {
+	struct Part {
+		const char *name, *at;
+	};
+	std::string out;
+	float top = 0.0f, foot = 0.0f;
+	for (const Part &part : { Part{ "top", "@0.5,0.0" }, Part{ "foot", "@0.5,1.0" }, Part{ "left side", "@0.0,0.5" }, Part{ "right side", "@1.0,0.5" } }) {
+		float x = -1.0f, y = -1.0f;
+		const bool found = ui.locate(what + part.at, x, y);
+		if (!found || x < 0.0f || y < 0.0f || x > 1920.0f || y > 1080.0f) {
+			out += std::string(out.empty() ? "" : "; ") + what + "'s " + part.name + " is not seen" + (found ? " (" + std::to_string(static_cast<int>(x)) + ", " + std::to_string(static_cast<int>(y)) + ")" : "");
+		}
+		top = std::string(part.name) == "top" ? y : top;
+		foot = std::string(part.name) == "foot" ? y : foot;
+	}
+	if (out.empty() && top - rise * (foot - top) < 0.0f) {
+		out = "what stands over " + what + " is past the screen's top (its top at " + std::to_string(static_cast<int>(top)) + ", " + std::to_string(static_cast<int>(foot - top)) + " px tall)";
+	}
+	return out;
+}
+
 inline bool way_to(lab::Ui &ui, const std::string &what, float from_x, float from_y, bool down, std::vector<std::array<float, 2>> &way) {
 	way.clear();
 	float x = 0.0f, y = 0.0f;

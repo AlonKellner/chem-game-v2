@@ -60,6 +60,7 @@ void paced(const char *salt, bool edges = true) {
 	for (int i = 0; i < 30 || (ui->view_moving() && i < 900); ++i) {
 		ui->frame(1.0 / 60.0);
 	}
+	REQUIRE_MESSAGE(reach::cut_off(*ui, "item:burner", 0.5f).empty(), reach::cut_off(*ui, "item:burner", 0.5f)); // (Stage 1607)
 	REQUIRE(ui->locate("item:burner", bx, by));
 	// a row across the flame, 200 px above the burner (its inner cone and its body), 96 px wide
 	const int w = 96, x0 = static_cast<int>(bx) - w / 2;

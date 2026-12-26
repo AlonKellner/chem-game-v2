@@ -122,6 +122,7 @@ TEST_CASE("glare: at 1 % of the room's lights the veil beside a salt's flame is 
 	for (int i = 0; i < 30; ++i) {
 		ui->frame(1.0 / 60.0);
 	}
+	REQUIRE_MESSAGE(reach::cut_off(*ui, "item:burner", 0.5f).empty(), reach::cut_off(*ui, "item:burner", 0.5f)); // (Stage 1607)
 	REQUIRE(ui->locate("item:burner", bx, by));
 	// the flame's middle third of its height and the wall beside it: the light as the eye takes it (after its exposure)
 	const int w = 120, h = 90, x0 = static_cast<int>(bx) - w / 2, y0 = static_cast<int>(by) - 200 - h / 2;
