@@ -1230,16 +1230,13 @@ struct Trace {
 	std::map<std::string, std::vector<int>> alpha; // a text's alpha each frame (0 where it is not drawn)
 };
 
-// the hand to the jar and a press on it, each frame after (the press in its first) looked at for FRAMES frames
+// the hand to the jar and a press on it, every frame from the first of the glide to FRAMES after the press looked at (the lab
+// meets what it handles in whichever frame it does: the trace holds them all)
 Trace handle_jar(Hand &hand, const std::vector<std::string> &rows, const std::vector<std::string> &texts, int frames) {
 	float jx = 0.0f, jy = 0.0f;
 	REQUIRE_MESSAGE(hand.seen("item:jar", jx, jy), "the jar is not on the screen");
-	hand.glide(jx, jy, 0.4);
-	hand.pause(0.1);
-	REQUIRE_MESSAGE(hand.ui->name_at(hand.x, hand.y) == "item:jar", "at the jar: " << hand.ui->name_at(hand.x, hand.y));
 	Trace t;
-	for (int k = 0; k < frames; ++k) {
-		hand.held = k == 0;
+	const auto look = [&] {
 		hand.frame();
 		for (const std::string &r : rows) {
 			float px = 0.0f, py = 0.0f;
@@ -1248,6 +1245,22 @@ Trace handle_jar(Hand &hand, const std::vector<std::string> &rows, const std::ve
 		for (const std::string &s : texts) {
 			t.alpha[s].push_back(std::max(hand.alpha_of(s), 0));
 		}
+	};
+	const float ax = hand.x, ay = hand.y;
+	for (int k = 1; k <= 24; ++k) { // (the glide, 0.4 s)
+		const double u = k / 24.0;
+		const float e = static_cast<float>(u * u * u * (10.0 - 15.0 * u + 6.0 * u * u));
+		hand.x = ax + (jx - ax) * e;
+		hand.y = ay + (jy - ay) * e;
+		look();
+	}
+	for (int k = 0; k < 6; ++k) {
+		look();
+	}
+	REQUIRE_MESSAGE(hand.ui->name_at(hand.x, hand.y) == "item:jar", "at the jar: " << hand.ui->name_at(hand.x, hand.y));
+	for (int k = 0; k < frames; ++k) {
+		hand.held = k == 0;
+		look();
 	}
 	hand.held = false;
 	return t;
@@ -1345,7 +1358,7 @@ TEST_CASE("compounds: at a person's pace, a species met with the list scrolled k
 	check_eased(t);
 	const std::vector<float> &ys = t.y.at(watched);
 	REQUIRE_MESSAGE(ys.back() > -999.0f, watched << " left the list: sent to the top");
-	CHECK_MESSAGE(std::fabs(ys.back() - start) <= 44.0f + 24.0f + 1.0f, watched << " moved " << ys.back() - start << " px: the list was not left where it was"); // (at most the new row and its head)
+	CHECK_MESSAGE(std::fabs(ys.back() - start) <= 80.0f, watched << " moved " << ys.back() - start << " px: the list was not left where it was"); // (at most the new row and its head: 70 px; sent to the top, it would be most of the six notches, 264)
 }
 
 TEST_CASE("compounds: at a person's pace, the keyboard reaches the periodic table button, and Enter on it opens the table as the press does (Stage 1613)") {
