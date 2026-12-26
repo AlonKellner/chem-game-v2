@@ -697,3 +697,46 @@ Also worth keeping: the first trace was read with the wrong reading. `ribbon mag
 ribbon is an empty vessel at room temperature. Taken at face value -- metal gone, steps tiny -- that reading says
 HUNTING, by Chem's own rule, and it would have been a false verdict against my own stage. The guide's reasons named
 `crucible` in every one of its 3,624 substeps, which is what said the reading was pointed at the wrong vessel.
+
+## The trace read properly, which reverses the section above (2026-12-26)
+
+**Everything in the section above was measured on the wrong rows, and Chem caught it.** `--converge` plays the same ten
+seconds three times -- the guide's limits at a tenth, at a twentieth, and then at the scale asked for -- and
+CHEM_PACE_SERIES prints all three. Of step 10's 3,624 rows only **24** were my scale; the other 3,600 were reference
+plays whose steps are tiny ON PURPOSE. So "66.2 % at the floor, nothing oscillates, `crucible T` binds 3,390" was a
+description of the reference plays. `crucible T` binds NONE of the real play at that point.
+
+**A second fault of my own, found by counting.** 50,358 series lines were printed and my parser read 44,983 of them.
+The 5,375 it dropped were every row of the `+60 s` points, because the step's name there carries spaces (`step 10 (The
+flare) +60 s`) and my pattern took `+60` for the scale and then failed. **Those were the expensive rows** -- the 1083
+steps the pace failure names. A parser that silently drops the only rows that matter reports a clean result, which is
+the same shape of error as a zero-case run passing.
+
+### What the 1083-step play actually shows
+
+1,083 substeps over ten seconds at the real limits, time rising throughout:
+
+| | |
+|---|---|
+| step lengths | **62.0 % at the 0.004 s floor**, 23.6 % to 0.01, mean 0.0091 s, max 0.175 s |
+| the crucible | **1441.58 -> 851.61 C**: this window is the flare COOLING, its peak 1442.66 at t = 0.04 s |
+| oxygen | 7.6e-05 -> 0.002058 g, air flooding back after the burn |
+| the guide's reasons | `crucible magnesium_nitride` **855**, `crucible magnesium` 127, `crucible T` 88, `crucible oxygen` 13 |
+| direction changes | dt **16.2 %**, temperature **30.2 %** (against 0.2 % and 0.11 % in the reference plays) |
+
+And the reversals are not numerical dust: **409 steps RISE, totalling +174.0 K, against 673 falling by 763.9 K -- the
+rises are 22.8 % of the falls**, with single rises up to 3.8 K.
+
+Chem's third figure settles what the guide is answering to. Where `crucible T` binds (88 steps) the temperature moves a
+mean of **4.77 K**, above its own limit (GUIDE_KELVIN 0.5 K, scaled by the cell's temperature over GUIDE_KELVIN_AT
+373.15 K: about 2.3 K at 1714 K). Where anything else binds (994 steps) it moves **0.52 K**, far under. So four steps
+in five are being cut short by a SIDE SPECIES while the heat is nearly still -- Chem's "the guide reacts to a rate that
+something else cancels within the step", not the burn's price.
+
+### So this does not go to the user as the flare's own price
+
+By the rule as it was written before the trace: the temperature does not rise and fall once, dt turns in a sixth of
+substeps, and the dominant limit is magnesium nitride rather than heat. **Not asked.** What is still open, and needs
+main's own trace at the same point, is whether the oscillation is this stage's doing or older: the record says main
+takes 555 steps here where this branch takes 1,083, so whatever it is, main does some of it already and this stage
+doubles it.
