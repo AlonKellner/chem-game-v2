@@ -910,7 +910,22 @@ struct Ui::Impl {
 	// (Stage 362: the model's the lab runs on, what the study aids answer by)
 	const chem::SpeciesTable &lab_table() const { return *lab.held->model_tables().species; } // (the tables stand while steps run: Stage 164)
 	std::span<const chem::Reaction> lab_reactions() const { return lab.held->model_tables().reactions; }
-	std::string bench; // to open it again
+	// (Stage 1546) the bench's text, with an identity of its own: each set takes the next number, so a bench set again
+	// into the same buffer at the same length is another bench (the pages and tables kept by it are made again)
+	struct BenchText : std::string {
+		uint64_t rev = next();
+		BenchText &operator=(std::string s) {
+			std::string::operator=(std::move(s));
+			rev = next();
+			return *this;
+		}
+		BenchText &operator=(const char *s) { return *this = std::string(s); }
+		static uint64_t next() {
+			static uint64_t n = 0;
+			return ++n;
+		}
+	};
+	BenchText bench; // to open it again
 	LabView view;
 	DrawList list;
 	OpticsScene scene;
@@ -1420,7 +1435,7 @@ struct Ui::Impl {
 	mutable std::array<std::shared_ptr<const reftab::RefTable>, 4> ref_made;
 	mutable std::array<std::shared_ptr<const reftab::RefTable>, 4> ref_kept; // (as the bench gives it)
 	mutable std::string ref_kept_key;
-	static constexpr float REF_ROW = 30.0f, REF_ROW_DEEP = 44.0f;
+	static constexpr float REF_ROW = 30.0f, REF_ROW_DEEP = 64.0f; // (Stage 1546: two swatches 24 px high, stacked)
 	static constexpr Rect REF_LIST{ NOTEBOOK.x + 20, NOTEBOOK.y + 212, NOTEBOOK.w - 40, 744 }; // (the rows' room; the dyes' note under it)
 	// a page change fades (SM1): each page's share eased from where it was to 0 or 1
 	std::array<float, 7> ref_from{ 0, 1, 0, 0, 0, 0, 0 };
