@@ -2005,6 +2005,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1218, `docs/TDD_1218_PUZZLES_BY_TEXT.md`) `native/hosts/headless/`: `play` and `replay --screen` read `puzzles.json` beside the catalogue.
 - (Stage 1005, `docs/TDD_1005_CCACHE_ROOM.md`) `native/CMakeLists.txt`: the shared ccache 80G, its size in its ccache.conf.
 - (Stage 1020, `docs/TDD_1020_SIGNED_BY_RULE.md`) `tools/auto_sign.py`: routine tooling stages signed by rule at the ask.
+- (Stage 1521, `docs/TDD_1521_SIGNING_PAUSED.md`) `tools/auto_sign.py`: `pause`, `paused`, `resume` (`make sign-pause`): none
+  signed by rule until a time every session reads.
 - (Stage 1224, `docs/TDD_1224_WITHDRAWN.md`) `tools/train.py`: `taken_out` withdraws a branch the train put out (`withdrawable`; state "withdrawn", no alarm), `make land-out`.
 - (Stage 1030, `docs/TDD_1030_HIDDEN_RUNS_SILENT.md`) `tools/quiet_godot.py`: a GPU run is silent (`--audio-driver Dummy`; `GPU_AUDIO=1`: heard).
 - (Stage 1211, `docs/TDD_1211_SHOWN_BEHIND.md`) `tools/quiet_godot.m`: `shown_behind` (`QUIET_GODOT_SHOWN=1`, the shim's for `GPU_WINDOW=1`): shown behind every window, never key nor active; `GPU_WINDOW=front` the real one. `quiet_godot.py --self-test --shown`: the one-off that opens it.
