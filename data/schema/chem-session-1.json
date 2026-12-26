@@ -1651,6 +1651,10 @@
             "do": {
               "const": "lift"
             },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
             "item": {
               "description": "(Stage 1559) the thing on the bench taken into the hand (the screen's carry)",
               "type": "string"
@@ -1668,6 +1672,10 @@
           "properties": {
             "do": {
               "const": "set_down"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
             },
             "item": {
               "description": "(Stage 1559) the thing in the hand set down, where it now stands",

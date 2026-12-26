@@ -1809,11 +1809,16 @@
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
+            },
+            "label": {
+              "description": "(Stage 1559) its letter, the author's: shown as it is, whatever stands there",
+              "type": "string"
             }
           },
           "required": [
             "kind",
-            "id"
+            "id",
+            "label"
           ],
           "additionalProperties": false
         }
