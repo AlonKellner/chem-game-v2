@@ -675,6 +675,15 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
 				}
 			}
+			if (v.kind == "mark") { // (Stage 1559) a mark: its letter, and what stands on it
+				e.label = "mark " + v.label;
+				e.value = "nothing stands on it";
+				for (const ItemView &x : view.items) {
+					if (x.kind != "mark" && x.place == "bench" && !x.in_hand && x.col >= 0 && v.col >= x.col && v.col < x.col + x.w && v.row >= x.row && v.row < x.row + x.h) {
+						e.value = "on it: " + a11y::words_of(x.id);
+					}
+				}
+			}
 		} else if (Rect chip_at; const Goal *strip_goal = starts(name, "goals:") ? goal_chip_of(name, chip_at) : nullptr) {
 			e.label = strip_goal->name; // (Stage 1513) a goal's chip: its whole name, its state (as its target, not its eased fill)
 			e.value = goal_state(*strip_goal);

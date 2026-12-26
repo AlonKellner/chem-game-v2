@@ -18,6 +18,21 @@
   a pair stands the strip's top is the switch's row's foot and 8 px, eased there as its x is (SM1). Test:
   `test_goal_strip.cpp`, "both" pressed at a person's pace with goals handed in.
 
+## Unreleased (2026-12-26, Stage 1559; a marked place on the bench, and the hand)
+
+- **A mark on the bench, and a goal that a vessel stands on it** (GAME_SPEC 0.1604.6, §13.24 "A marked place on the
+  bench", "The hand"; `docs/TDD_1559_MARKS.md`; puzzle 2a): an item of kind `mark`, a square of yellow tape (measured:
+  the BabelColor average of the ColorChecker's yellow, `docs/DATA_SOURCES.md` "A mark's tape") with its letter a HUD
+  chip; the quantity `on_mark`. The lab keeps the hand while it runs: `lift` and `set_down`, sent by the screen with each
+  pointer as a carry begins and ends, `Item::in_hand` (the screen's, NOT saved: a bench saved mid-carry opens with an
+  empty hand, and a hand that only held moves no digest), read as `in_hand`; what is in the hand stands nowhere, and a
+  goal held for a time is timed from the putting down. Tests: `test_marks.cpp`
+  (the lab's, the measured tape, and a cup carried over the mark at a person's pace, set down on it, its goal met).
+
+- Stage 1550 (landed before) had a carried vessel read the square it LEFT, the lab not being told of a carry. With the
+  hand told, a vessel carried reads nothing at all (`square_x`, `square_y`, `on_mark`), so a cup lifted off a mark no
+  longer reads that mark while it is held; 1550's spec lines, its comments and this agree.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;

@@ -854,7 +854,8 @@
             "ultracentrifuge",
             "analytical_ultracentrifuge",
             "black_card",
-            "water_tap"
+            "water_tap",
+            "mark"
           ]
         },
         "place": {

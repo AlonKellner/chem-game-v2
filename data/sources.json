@@ -714,6 +714,14 @@
 			"doc": ["Calibrated things of the lab"]
 		},
 		{
+			"data": ["optics/media.json/surfaces/tape_yellow/**", "optics/media.json/lwir/emissivity/tape_yellow"],
+			"measured": "(Stage 1559) a mark's yellow vinyl tape, as a yellow pigment's reflectance: D. Pascale, BabelColor, the average of 30 ColorChecker Classic charts, patch 16 \"yellow\", 380 to 730 nm every 10 nm (as colour-science's sds.py carries it, DATA_BABELCOLOR_AVERAGE; BabelColor's data used by its permission there), fitted as a base 0.047, a logistic rise of 0.6 at 513 nm, 13.1 nm wide, and a band centred at 740 nm, 175 nm to its 1/e, peaking at 0.151: within 0.011 of every value; its long-wave emissivity 0.95, an opaque plastic's (Fluke's table)",
+			"licence": "facts",
+			"refs": ["pascale2012colorchecker", "colourscience2026sds", "fluke2017emissivity"],
+			"doc": ["A mark's tape (Stage 1559)", "Pascale"],
+			"tests": ["measured: a mark's yellow tape reflects as the BabelColor average of the ColorChecker's yellow, within 0.015 from 380 to 730 nm"]
+		},
+		{
 			"data": ["optics/media.json/surfaces/black_card/**"],
 			"measured": "(Stage 945) Marshall, Williams, Rheault, Prochaska, Allen and DePoy, \"Characterization of the Reflectivity of Various Black Materials\" (arXiv 1407.8265; Proc. SPIE 9147, 2014), Fig. 4: total reflectance (diffuse and specular, about 3 % of it specular, Fig. 6) of flat black enamel paint, a card painted matte black: 4.5 to 5 % across 400 to 700 nm, read from the figure to about 0.3 of a percent; taken as 0.047 flat", "licence": "facts",
 			"doc": ["A black card (Stage 945)", "Marshall"],

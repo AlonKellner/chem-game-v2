@@ -388,20 +388,33 @@ auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 		return hands_bar;
 	}
 	// (Stage 1550) where a vessel STANDS: on the bench only, not in the cabinet, the outbox or the trash, not on
-	// another's mouth, and not standing in one. The lab is NOT told of a carry (that is the screen's, ui.cpp
-	// `carrying`, and reaches the lab only as the `move` that puts the vessel down), so a vessel in the hand still
-	// reads the square it LEFT, never the one it is over: a goal asking for a mark is not met by carrying a cup across
-	// it, and is met once it is put down.
+	// another's mouth, not standing in one, and (Stage 1559) not in the hand: the screen tells the lab of a carry
+	// (`lift`, `set_down`), so a vessel carried reads nothing, never the square it is over: a goal asking for a mark
+	// is not met by carrying a cup across it, and is met once it is put down.
 	if (q.what == "square_x" || q.what == "square_y") {
 		for (const Item &i : items) {
 			if (i.id == q.item) {
-				if (i.place != Place::Bench || i.col < 0 || i.row < 0) {
+				if (i.place != Place::Bench || i.col < 0 || i.row < 0 || i.in_hand) { // (Stage 1559: nor what is in the hand)
 					return std::nullopt;
 				}
 				return static_cast<double>(q.what == "square_x" ? i.col : i.row);
 			}
 		}
 		return std::nullopt;
+	}
+	// (Stage 1559, GAME_SPEC §13.5) a thing in the person's hand (lift, set_down); a vessel standing on a mark
+	if (q.what == "in_hand") {
+		const int at = find(q.item);
+		return at < 0 ? std::nullopt : std::optional<double>(items[static_cast<size_t>(at)].in_hand ? 1.0 : 0.0);
+	}
+	if (q.what == "on_mark") {
+		const int at = find(q.item), m = q.measure.empty() ? -1 : find(q.measure);
+		if (at < 0 || m < 0 || items[static_cast<size_t>(m)].kind != Kind::Mark) {
+			return std::nullopt;
+		}
+		const Item &i = items[static_cast<size_t>(at)], &mark = items[static_cast<size_t>(m)];
+		const bool stands = i.place == Place::Bench && i.col >= 0 && i.row >= 0 && !i.in_hand;
+		return stands && mark.col >= i.col && mark.col < i.col + i.w && mark.row >= i.row && mark.row < i.row + i.h ? 1.0 : 0.0;
 	}
 	if (q.what == "met") { // a goal (§13.5)
 		const int g = find_goal(q.item);
