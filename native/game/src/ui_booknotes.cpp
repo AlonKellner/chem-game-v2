@@ -355,6 +355,7 @@ auto Ui::Impl::panels_slide(double seconds) -> void {
 	for (const Drawer d : { Drawer::Supplies, Drawer::Storage }) {
 		double &in = drawn_share[static_cast<size_t>(d)];
 		const double aim = drawer_shown(d) ? 1.0 : 0.0, step = seconds > 0.0 ? seconds / PANEL_SLIDE_S : 0.0;
+		if (std::getenv("PROBE1578") && d == Drawer::Supplies && (in < 1.0 || aim < 1.0) && in > 0.0) { const Rect o = drawn_open(d); std::fprintf(stderr, "P1578 f%lld in %.3f aim %.0f sec %g open %.0f,%.0f %.0fx%.0f drag %d", static_cast<long long>(frames_made), in, aim, seconds, o.x, o.y, o.w, o.h, drag); for (size_t k = 0; k < view.items.size(); ++k) if (hand_has(static_cast<int>(k))) { const Rect r = on_screen(drawn(static_cast<int>(k))); std::fprintf(stderr, " held %zu %s at %.0f,%.0f %.0fx%.0f", k, view.items[k].id.c_str(), r.x, r.y, r.w, r.h); } std::fprintf(stderr, " over %d\n", carried_over(o) ? 1 : 0); }
 		if (aim < in && seconds < 1e299 && carried_over(drawn_open(d))) {
 			continue; // (Stage 1578) shutting, it waits while what the hand carries is over it (see carried_over)
 		}
@@ -374,7 +375,7 @@ auto Ui::Impl::carried_over(const Rect &at) const -> bool {
 		if (!hand_has(static_cast<int>(i))) {
 			continue;
 		}
-		const Rect r = drawn(static_cast<int>(i));
+		const Rect r = on_screen(drawn(static_cast<int>(i))); // (the view's, on the screen where the panel is)
 		if (r.x - MARGIN < at.x + at.w && at.x < r.x + r.w + MARGIN && r.y - MARGIN < at.y + at.h && at.y < r.y + r.h + MARGIN) {
 			return true;
 		}
