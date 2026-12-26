@@ -602,6 +602,7 @@ Record<Item> make_item_record() {
 			.when([](const Item &x) { return spins(x.kind) && x.run.running(); })
 			.since(468));
 	f.push_back(ref<Item>("windage", ITEM(windage)).when([](const Item &x) { return x.windage.index >= 0; }).since(468));
+	f.push_back(truth<Item>("hangs", ITEM(hangs)).when([](const Item &x) { return x.kind == Kind::WaterTap; }).since(1386));
 	f.push_back(ref<Item>("sink", ITEM(sink)).when([](const Item &x) { return x.sink.index >= 0; }).since(1373)); // (a water tap's)
 	f.push_back(ref<Item>("drain", ITEM(drain)).when([](const Item &x) { return x.drain.index >= 0; }).since(1373));
 	f.push_back(ref<Item>("sink_vapour", ITEM(sink_vapour)).when([](const Item &x) { return x.sink_vapour.index >= 0; }).since(1373));
@@ -1824,6 +1825,8 @@ Record<Lab::Impl> make_bench_record() {
 			return j.is_string();
 		}).since(50));
 	f.push_back(whole<M>("seed", LAB(seed)).when(readings).since(50));
+	// (Stage 1367, GAME_SPEC §13.24) a puzzle's bench hiding what its reactions form: a bench without saves as before
+	f.push_back(truth<M>("products_hidden", LAB(products_hidden)).when([](const M &m) { return m.products_hidden; }).since(1367).not_digested());
 	// (Stage 340) the hand's count of amounts, its misses' key: a lab without one saves as before
 	f.push_back(whole<M>("hands", LAB(hands)).when([](const M &m) { return m.hands != 0; }).since(340));
 	// (Stage 1280, GAME_SPEC §13.25) the room's vent: the times its air is changed an hour. A room that changes its air

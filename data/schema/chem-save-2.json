@@ -594,6 +594,9 @@
         "seed": {
           "type": "integer"
         },
+        "products_hidden": {
+          "type": "boolean"
+        },
         "hands": {
           "type": "integer"
         },
@@ -1360,6 +1363,9 @@
         "windage": {
           "type": "integer",
           "minimum": -1.0
+        },
+        "hangs": {
+          "type": "boolean"
         },
         "sink": {
           "type": "integer",

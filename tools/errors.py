@@ -129,10 +129,11 @@ READ_EVERY_S = 150.0
 GONE_READS = 2
 BY_HAND = ("reported", "main_fails")   # (Stage 1022) closed by errors.py fixed alone
 BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "hold_cycle", "lane_idle")   # the Inbox is told at once
-TOOL_OWNER = {"train_failed": "Flow", "land_held": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "lane_idle": "Flow", "repo_upkeep": "Watch", "gate_loop": "Flow",
-              "main_unverified": "Flow", "slots_refused": "Dev", "local_hung": "Dev", "local_overrun": "?", "alarm_open": "Inbox", "asks_open": "Inbox", "source_unread": "Watch"}
+# (Stage 1434) the landing tools and this Mac's slots: Watch, their group's lead since 2026-12-25 (inbox/GROUPS.md)
+TOOL_OWNER = {"train_failed": "Watch", "land_held": "Watch", "land_stalled": "Watch", "conductor_down": "Watch", "lane_idle": "Watch", "repo_upkeep": "Watch", "gate_loop": "Watch",
+              "main_unverified": "Watch", "slots_refused": "Watch", "local_hung": "Watch", "local_overrun": "?", "alarm_open": "Inbox", "asks_open": "Inbox", "source_unread": "Watch"}
 MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms", "samples")  # (Stage 893: Windows, Linux, the web)
-RENAMED = {"dev-cycle": "Dev", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
+RENAMED = {"dev-cycle": "Watch", "dev": "Watch", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
 
 
 def cache():
@@ -165,6 +166,12 @@ def error(kind, at, what, owner="", url="", causes=()):
 
 
 # --- whose it is
+
+def lane_ref(ref):
+	"""(Stage 1434) A train's ref by its lane: one its records moved is judged on land/train-moved (train.py's moved_ref), the
+	same lane's. On 2026-12-25 a failed train's row came back after the next had passed there and landed."""
+	return re.sub(r"^land/train-moved", "land/train", ref or "")
+
 
 def branch_of(ref):
 	"""The stage's branch a run's ref is of (stage-N, gate/stage-N/SHA, run/stage-N/SHA), or ""."""
@@ -282,7 +289,7 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=No
 		asked[0] += 1
 		return jobs_of(r["databaseId"]) if asked[0] <= JOBS_READ else []
 	for r in sorted(runs, key=lambda r: r["createdAt"], reverse=True):
-		by.setdefault((r["workflowName"], r["headBranch"]), []).append(r)
+		by.setdefault((r["workflowName"], lane_ref(r["headBranch"])), []).append(r)
 	done = lambda r: r.get("conclusion") in ("success", "failure", "timed_out", "startup_failure")
 	newest_gate = {}
 	for (wf, ref), rs in by.items():
@@ -791,6 +798,7 @@ def one_cause(out, queue=()):
 
 def gather(now):
 	"""({key: error}, {source: ""} read or {source: why} not)."""
+	import alarms
 	import inbox
 	import land
 	import status
@@ -817,6 +825,7 @@ def gather(now):
 	with contextlib.suppress(OSError):
 		news = lines_of(os.path.join(c, "peers", "news.jsonl"))
 	landed = {f"stage-{n}" for e in news for n in e.get("stages", [])} | {b for b, s in states.items() if s.get("train") == "landed"}
+	landed |= alarms.tips_on_main({b: s for b, s in states.items() if b not in landed})  # (Stage 1457) within another stage's merge
 	log = os.path.join(d, "train.log")
 	early, held, owed = set(), {}, {}
 	with contextlib.suppress(OSError):
@@ -1131,6 +1140,10 @@ def self_test():
 	fires("gate_loop", R(loop), R(loop[:3]), R(loop + [run("stage", "stage-7", "success", 70, 60)]))
 	tr = run("preland", "land/train", "failure", 60, 30)
 	fires("train_failed", R([tr]), R([tr, run("preland", "land/train", "success", 20, 5)]), R([run("preland", "land/stage-7", "success", 20, 5)]))
+	# (Stage 1434) 2026-12-25 19:08: the next train's early run left out, its final one passed as land/train-moved
+	assert R([tr, run("preland", "land/train-moved", "success", 20, 5)]) == {}, "a pass on the lane's moved ref unseen"
+	assert kinds(R([tr, run("preland", "land/train-moved-2", "success", 20, 5)])) == ["train_failed"], "another lane's pass"
+	assert kinds(R([run("preland", "land/train-moved", "failure", 60, 30)])) == ["train_failed"]
 	# (Stage 874) 2026-12-23 00:19: an early run failed, its train on another tip by then; one whose tip stood is the train's
 	log = ["12-23 00:00:19 train: the train's early run on " + "a" * 9 + ": its tip moved to bf3ff0666 by its records alone (4 files)",
 	       "12-23 00:19:31 train: the train's early run on " + "b" * 9 + ": failed"]
@@ -1317,10 +1330,15 @@ def self_test():
 	fires("session_stuck", of_machine({}, [], [("Wall", "idle 40 min")], now))
 
 	# whose: the status line first, then the claim, its worktree's name read as its session's
-	names = ["Flow", "Wall", "Dev", "Mishap", "Chem"]  # (Stage 885) Chem: the repository's folder is not that session
+	names = ["Flow", "Wall", "Watch", "Mishap", "Chem"]  # (Stage 885) Chem: the repository's folder is not that session
 	who = lambda b, claims=(), lines=(): owner_of(b, claims, lines, names)
 	assert who("stage-7", [{"n": 7, "who": "flow-apart"}]) == "Flow" and who("stage-7", [{"n": 7, "who": "mishap-3"}]) == "Mishap"
-	assert who("stage-7", [{"n": 7, "who": "chem-game-v2"}], [{"branch": "stage-7", "who": "dev-cycle", "at": 1}]) == "Dev"
+	assert who("stage-7", [{"n": 7, "who": "chem-game-v2"}], [{"branch": "stage-7", "who": "dev-cycle", "at": 1}]) == "Watch"
+	assert who("stage-7", [{"n": 7, "who": "Dev"}]) == "Watch"  # (Stage 1434) retired: its claims are Watch's
+	# (Stage 1434) every fixed owner is a session the user keeps open: on 2026-12-25 71 rows were put to Dev, retired
+	import efficiency
+	open_ = set(efficiency.EXPECTED) | {"Inbox", "?"}
+	assert not (gone := (set(TOOL_OWNER.values()) | set(RENAMED.values())) - open_), f"owners no session has: {gone}"
 	assert who("stage-7", [{"n": 7, "who": "chem-2"}]) == "Chem"
 	assert who("stage-7", [{"n": 7, "who": "chem-game-v2"}]) == "?" and branch_of("land/train") == ""
 

@@ -843,6 +843,9 @@ struct LabView {
 	bool instruments = false;
 	uint64_t seed = 0;
 	double air_kg_m3 = 0.0;
+	// (Stage 1367, GAME_SPEC §13.24) the bench's "products_hidden": its reaction signs' panels name what each consumes and
+	// show "?" for what forms (a puzzle's: the player finds out)
+	bool products_hidden = false;
 	// (Stage 441) what the room's air holds, mol of each gas (what its dew comes from)
 	std::map<std::string, double> air_mol;
 	// (Stage 1280, GAME_SPEC §13.25) what is outside the building, mol of each gas: where the vent takes the room's air

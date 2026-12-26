@@ -409,6 +409,13 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			}
 			impl->instruments = r.get<std::string>() == "instruments";
 		}
+		if (bench.contains("products_hidden")) { // (Stage 1367, §13.24) a puzzle's: its signs hide what forms
+			if (!bench.at("products_hidden").is_boolean()) {
+				why = "a bench's products_hidden is true or false";
+				return nullptr;
+			}
+			impl->products_hidden = bench.at("products_hidden").get<bool>();
+		}
 		if (bench.contains("seed")) {
 			if (!bench.at("seed").is_number_unsigned()) {
 				why = "a bench's seed is a whole number, 0 or more";
@@ -495,6 +502,10 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				item.place = Place::Bench;
 				item.col = j.at("at").at(0).get<int>();
 				item.row = j.at("at").at(1).get<int>();
+				if (kind == "water_tap") { // (Stage 1386) a bench from before: its spout where it was
+					item.col += j.value("hangs", false) ? 0 : Impl::tap_shift_squares();
+					item.hangs = true;
+				}
 				if (!impl->on_grid(item.col, item.row, item.w, item.h) || impl->standing_in(item.col, item.row, item.w, item.h) >= 0) {
 					why = "item \"" + item.id + "\" stands off the bench's grid, or where something else stands";
 					return nullptr;
@@ -1605,6 +1616,7 @@ LabView Lab::view() const {
 	out.conserved = check_C9(m.genesis, m.supplied, m.retired, now).empty(); // (Stage 61: across the boundary)
 	out.room_celsius = m.world().meta(m.room).reservoir_temperature - 273.15; // GAME_SPEC §12.4 (Stage 46)
 	out.instruments = m.instruments; // (Stage 50)
+	out.products_hidden = m.products_hidden; // (Stage 1367)
 	out.notebook = m.notebook; // (Stage 54)
 	out.loggers = m.loggers;
 	out.seed = m.seed;

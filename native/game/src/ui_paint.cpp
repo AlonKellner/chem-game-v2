@@ -771,6 +771,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 		text(1220, 40, "keeping " + speed_text(achieved), WALL_INK, 14);
 	}
 	paint_labels(); // (Stage 1245) over the room, under every panel
+	paint_signs(); // (Stage 1367) each vessel's reaction signs, beside its top-right corner
 	paint_booknotes(); // (Stage 679) over the room, under every panel opened by a press
 	if (!opened.empty()) {
 		paint_circuit();
@@ -1255,7 +1256,7 @@ auto Ui::Impl::box(std::string_view what, Rect &r) const -> bool {
 					buttons.push_back(notebook_rect(n + std::to_string(k)));
 				}
 			}
-			for (const char *n : { "calc:prev", "calc:next", "calc:note" }) {
+			for (const char *n : { "calc:prev", "calc:next", "calc:note", "calc:compendium" }) {
 				buttons.push_back(notebook_rect(n));
 			}
 			for (int k = 0; k < 8; ++k) {
