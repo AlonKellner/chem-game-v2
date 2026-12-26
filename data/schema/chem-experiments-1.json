@@ -215,6 +215,17 @@
           "minItems": 2,
           "maxItems": 2
         },
+        "hood": {
+          "description": "(Stage 1329, §13.25) its fume hood over some of its squares; null for none",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/bench_s_hood"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "items": {
           "description": "its equipment; one with no square is a supply",
           "type": "array",
@@ -341,6 +352,21 @@
       "additionalProperties": {
         "type": "number"
       }
+    },
+    "bench_s_hood": {
+      "type": "object",
+      "description": "the bench's hood",
+      "properties": {
+        "col": {
+          "description": "its leftmost square (none: as far right as it fits)",
+          "type": "integer"
+        },
+        "cols": {
+          "description": "how many squares wide (none: the space a person is owed, data/hood.json)",
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
     },
     "item": {
       "type": "object",

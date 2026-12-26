@@ -577,6 +577,24 @@
           "type": "integer",
           "minimum": -1.0
         },
+        "hood": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "hood_face": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "hood_duct": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "hood_from": {
+          "type": "integer"
+        },
+        "hood_to": {
+          "type": "integer"
+        },
         "room": {
           "type": "integer",
           "minimum": -1.0
