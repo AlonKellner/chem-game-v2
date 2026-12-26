@@ -256,6 +256,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1562.5 (2026-12-26, Stage 1560; a reset compared with the bench as it opened, frame for frame: main's plume_bugs.2)
+
+- `plume_bugs.2` compares each vessel after a reset with the bench as it opened at the same frame (1, 30, 120), the user's
+  q1642 (A), 0.02 kept: a stirred liquid spins up from rest after either, and the reset draws exactly what opening does.
+  No behaviour or record changes.
+
 ## 0.1562.4 (2026-12-26, Stage 1556; the puzzles' titles by the user's rule)
 
 - **24 puzzle titles renamed** by the user's rule, the list approved by the user on 2026-12-26 at 14:55 UTC (relayed by the inbox) (a level's title mentions the central realization subtly; an introduction may be explicit; 6 keeps its title): the list is in `docs/TDD_1556_TITLES.md`, and in `data/puzzles.json` and the walkthroughs together. A test holds that no title is empty or repeated and that the walkthroughs' headings carry them (`test_puzzle_titles.cpp`). Ids and numbers do not change. Data, docs and tests; no record moves.
