@@ -59,64 +59,64 @@
 			},
 			"parts": [
 				{
-					"all_steps": 5925,
+					"all_steps": 5985,
 					"most_steps": 233,
-					"samples": 92,
+					"samples": 93,
 					"work_all": 96115212473,
 					"work_most": 4017000305,
 					"x100": {
-						"all_steps": 1632,
+						"all_steps": 1655,
 						"most_steps": 215,
-						"samples": 92,
+						"samples": 93,
 						"work_all": 25002847488,
 						"work_most": 3481659279
 					},
-					"points": "a838f49a375c8aeffd971e36481f582b8e8a"
+					"points": "7953608d385352a17b535eadf4fcf5128651"
 				},
 				{
-					"all_steps": 4140,
+					"all_steps": 4200,
 					"most_steps": 60,
-					"samples": 69,
+					"samples": 70,
 					"work_all": 69295410799,
 					"work_most": 1128097933,
 					"x100": {
-						"all_steps": 751,
+						"all_steps": 758,
 						"most_steps": 15,
-						"samples": 69,
+						"samples": 70,
 						"work_all": 12586181440,
 						"work_most": 254064473
 					},
-					"points": "a838f49a375c8aeffd971e36481f582b8e8a"
+					"points": "7953608d385352a17b535eadf4fcf5128651"
 				},
 				{
-					"all_steps": 3900,
+					"all_steps": 3960,
 					"most_steps": 60,
-					"samples": 65,
+					"samples": 66,
 					"work_all": 62107790372,
 					"work_most": 949992938,
 					"x100": {
-						"all_steps": 651,
+						"all_steps": 656,
 						"most_steps": 11,
-						"samples": 65,
+						"samples": 66,
 						"work_all": 11069977276,
 						"work_most": 172873821
 					},
-					"points": "a838f49a375c8aeffd971e36481f582b8e8a"
+					"points": "7953608d385352a17b535eadf4fcf5128651"
 				},
 				{
-					"all_steps": 5899,
+					"all_steps": 5718,
 					"most_steps": 159,
-					"samples": 93,
+					"samples": 90,
 					"work_all": 112663299198,
 					"work_most": 4325841656,
 					"x100": {
-						"all_steps": 1403,
+						"all_steps": 1370,
 						"most_steps": 155,
-						"samples": 93,
+						"samples": 90,
 						"work_all": 30578680652,
 						"work_most": 4209115682
 					},
-					"points": "a838f49a375c8aeffd971e36481f582b8e8a"
+					"points": "7953608d385352a17b535eadf4fcf5128651"
 				}
 			]
 		},
@@ -444,6 +444,22 @@
 				"worst": 16.0,
 				"work_all": 19360313760,
 				"work_most": 4955295461
+			}
+		},
+		"copper_ore": {
+			"all_steps": 7990,
+			"most_steps": 176,
+			"samples": 122,
+			"worst": 60.5,
+			"work_all": 85825996052,
+			"work_most": 1839387237,
+			"x100": {
+				"all_steps": 2021,
+				"most_steps": 176,
+				"samples": 122,
+				"worst": 58.7,
+				"work_all": 19006131998,
+				"work_most": 1731932186
 			}
 		},
 		"crystal_violet": {

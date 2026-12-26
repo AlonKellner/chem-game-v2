@@ -234,7 +234,7 @@ auto Ui::Impl::paint_signals() -> void {
 // (Stage 1517, GAME_SPEC §13.10) which of a secret's classes a goal term reads: "" for what the eye or the bench tells
 // freely (a colour by name, a label, a temperature, the apparatus' own settings), else contents, volume, ph, pressure,
 // conductivity or mass; what is not named here is contents (a species' amount, a spectrum), the strict side
-static std::string secret_class(const Quantity &q) {
+std::string secret_class(const Quantity &q) {
 	static const std::set<std::string> free{ "colour", "labelled", "celsius", "tap", "valve", "holder", "hand_n", "tubes" };
 	const std::string &w = q.what;
 	if (free.count(w) > 0) {
@@ -898,6 +898,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 	}
 	paint_labels(); // (Stage 1245) over the room, under every panel
 	paint_signs(); // (Stage 1367) each vessel's reaction signs, beside its top-right corner
+	paint_goal_strip(); // (Stage 1513) the bench's handed-in goals, in the room's top-left corner
 	paint_booknotes(); // (Stage 679) over the room, under every panel opened by a press
 	if (!opened.empty()) {
 		paint_circuit();
