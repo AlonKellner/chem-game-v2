@@ -733,6 +733,7 @@ func test_a_thermal_camera_its_frame_carried_and_the_cabinet_scrolled_by_the_whe
 	# the wheel over Supplies scrolls them: the room's view stays as it was (Stage 679: Supplies opened by its booknote)
 	var note := _lab.locate("booknote:supplies")
 	_lab.pointer(note.x, note.y, false)
+	_lab.frame(0.2) # (Stage 1326: rested on, as a hand rests, it opens)
 	var before: float = _lab.get_view_scale()
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN

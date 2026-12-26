@@ -288,7 +288,7 @@ TEST_CASE("measured: each molecule's bands, read as its spectrum at its peaks, h
 	};
 	const Row rows[] = { { "CaOH", "Ca", 0.0, 0.630, 0.369 }, { "SrOH", "Sr", 0.0, 0.679, 0.321 }, { "BaOH", "Ba", 0.0, 0.066, 0.606 }, { "CuOH", "Cu", 0.0, 0.290, 0.666 },
 		{ "CaCl", "Ca", 1.0, 0.661, 0.338 }, { "SrCl", "Sr", 1.0, 0.720, 0.280 }, { "BaCl", "Ba", 1.0, 0.094, 0.811 }, { "CuCl", "Cu", 1.0, 0.156, 0.073 } };
-	// known wrong, past the limit: CaOH (its 555 nm band's light too much against its 625 nm one's, read so) and CuOH
+	// known wrong, past the limit (flame_band_ratios): CaOH (its 555 nm band's light too much against its 625 nm one's, read so) and CuOH
 	// (too little between its green bands and its 605 nm one)
 	const std::map<std::string, double> known_wrong = { { "CaOH", 0.023 }, { "CuOH", 0.021 } };
 	for (const Row &r : rows) {
@@ -323,7 +323,7 @@ TEST_CASE("measured: potassium's lines, each taken back by its own atoms, have t
 		thin_deeper += std::abs(p.nm - 769.898) < 0.01 ? p.share : 0.0;
 	}
 	const double all = c[0] + c[1] + c[2];
-	// KNOWN WRONG (Stage 1222, inbox request 1217, the user's (1)): with the depth a photometer's feed through the bore
+	// KNOWN WRONG (potassium_flame_feed_depth; Stage 1222, inbox request 1217, the user's (1)): with the depth a photometer's feed through the bore
 	// and no fit, both pairs read 0.074 off their colour (0.581, 0.194 in x, y; under 0.002 at Stage 1195's fitted depth);
 	// the limit kept
 	MESSAGE("both pairs: " << apart(uv_of_xy(c[0] / all, c[1] / all), uv_of_xy(0.676, 0.238)) << " in u'v' from their colour");
