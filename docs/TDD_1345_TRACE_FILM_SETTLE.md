@@ -247,4 +247,8 @@ The gate on c83c06ef6 (run 51989434598) held 1 to 4, and no golden digest failed
 to make again.
 
 Left: yield's step 14 (most_steps 648 against its record's 85) and demo's 10,279 steps against 6,433 were already so
-before this rule, from 1393's merge (run 51967653503). They are the pace authority's.
+before this rule, from 1393's merge (run 51967653503). The inbox, as pace authority (2026-12-26, under q1310 and
+q1392): both owed to Speed (Stage 1595, the general mend after 1577, on the same secant), as measured on c83c06ef6:
+- yield's step 14 (The rest of the powder): most_steps 648 against the record's 85; at 100x, all_steps 2993 against
+  the 2519 owed before;
+- demo: all_steps 10,279 against the record's 6,433.
