@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:solubility"],
 	"note": "Puzzle 24 (Stage 1353; PUZZLE_WALKTHROUGHS.md, iteration 3): saltpetre back, by the cold. 40 g of water holding 12.5 g of saltpetre (full at 20 C: 31.6 g in 100 g), a few grains (0.3 g in 300) left at the bottom; an ice bath; a funnel with paper over a flask; a burner: at 0 C the water holds 13.3 g in 100 g, so some 7 g have no room; stirred, they grow on the grains within twenty minutes (Stage 1294's growth and breeding). (Stage 1471, round 3) No burner: boiling the water off would get the saltpetre without the lesson; this puzzle is about the cold.",
 	"grid": [
 		56,

@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:densities"],
 	"note": "Puzzle 17a (Stage 1540; PUZZLE_WALKTHROUGHS.md 18, set A, the same room; the user's round 3): three grey lumps, one piece each, each 5 mL by the data's densities (lead 56.70 g at 11.34 g/mL; aluminium 13.50 g at 2.70; iron 39.37 g at 7.874), spheres 21.2 mm wide, so they go into the jar (a 100 mL cylinder 29 mm outside, about 25 inside; LW1); the density jar (Stage 1460): a 100 mL measuring cylinder with 50 g of water on a top-loading balance, tared in the setup; three trays labelled with the data's densities. Each lump raises the water 5 mL; the scale reads 56.70, 13.49 and 39.37 g (its conventional mass, OIML D 28). The lumps tell neither their weight nor their room (the user's yes of 2026-12-26 09:25: weight shown only on the bench scale): the jar tells both. The extremes swapped (lead in the aluminium tray, aluminium in the lead tray) spoil the bench, with the set's hint.",
 	"grid": [
 		56,
