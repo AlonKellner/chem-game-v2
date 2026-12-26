@@ -655,24 +655,7 @@ if(CHEM_BUILD_TESTS)
     chem_repo_root_at_run_time(chem_tests)
     chem_apply_flags(chem_tests NO_CONVERSION)
     chem_test_flags(chem_tests) # (Stage 190) its own code lighter than the libraries' (cmake/fp.cmake)
-    # One ctest entry for each source file of a test binary (its test cases, by doctest's source-file
-    # filter): ctest runs them side by side, and the gate's cache keeps each apart. And one that fails if a
-    # test case is in a file no entry runs.
-    function(chem_add_tests target)
-        set(all "")
-        foreach(source ${ARGN})
-            get_filename_component(stem ${source} NAME_WE)
-            if(NOT stem STREQUAL "test_main")
-                string(REGEX REPLACE "^test_" "" short ${stem})
-                add_test(NAME ${target}.${short} COMMAND ${target} --source-file=*${stem}.cpp)
-                list(APPEND all "*${stem}.cpp")
-            endif()
-        endforeach()
-        list(JOIN all "," excluded)
-        add_test(NAME ${target}.every_file_runs COMMAND ${target} --count --source-file-exclude=${excluded})
-        set_tests_properties(${target}.every_file_runs PROPERTIES PASS_REGULAR_EXPRESSION "passing the current filters: 0")
-    endfunction()
-    # The same, a ctest entry for each test case (doctest's --first and --last within its file, counted from
+    # A ctest entry for each test case (doctest's --first and --last within its file, counted from
     # the source's lines that start with TEST_CASE): the cases of a file run side by side, so no file is the
     # run's last minutes alone (the gates, Stage 40). Each case keeps to one thread (LAB_THREADS=1: side by
     # side the cases fill the machine, and a thread more a case mostly waits; docs/TDD_40_GATES.md). Marks on

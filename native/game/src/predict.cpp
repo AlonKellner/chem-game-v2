@@ -437,34 +437,33 @@ std::vector<int32_t> forms_in_water(const chem::SpeciesTable &table, std::span<c
 	return form;
 }
 
-// (Stage 890) how many of HUB (the hydrogen or the hydroxide ion) each dissolved species can give up in water, one a fast
-// equilibrium, step after step: acetic acid one, phosphoric acid three; 0 where none
+// (Stage 1544) how many of HUB (the hydrogen or the hydroxide ion) each species gives up of its own, by the fast
+// equilibria, step after step: acetic acid one hydrogen ion, phosphoric acid three; magnesium hydroxide two hydroxide ions
+// (it makes water of two hydrogen ions alone); 0 where none. Not one taken from the water: Mg2+ + H2O -> MgOH+ + H+
 std::vector<int32_t> gives(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, int32_t hub) {
+	const int32_t proton = table.find("hydrogen_ion").index, water = table.find("water").index;
+	std::vector<int32_t> out(static_cast<size_t>(table.species_count()), 0);
 	std::vector<std::pair<int32_t, int32_t>> steps; // the giver, and what is left of it
 	for (const chem::Reaction &r : reactions) {
 		if (r.kinetics().law != chem::Kinetics::Law::Equilibrium && r.kinetics().law != chem::Kinetics::Law::None) {
 			continue; // (one with a rate)
 		}
-		for (const bool made : { true, false }) { // the side the hub is on
-			int32_t given = 0, of[2] = { -1, -1 };
-			bool one = true;
-			for (const bool on : { true, false }) {
-				for (const auto &[sp, n] : side(r, on ? made : !made)) {
-					if (hub_id(table, sp)) {
-						given += on && sp == hub ? n : 0;
-						continue;
-					}
-					int32_t &mine = of[on ? 0 : 1];
-					one = one && mine < 0 && n == 1 && table.species(SpeciesId{ sp }).phase == Phase::Aqueous;
-					mine = sp;
+		for (const bool reactants : { true, false }) {
+			const auto from = side(r, reactants), to = side(r, !reactants);
+			const auto in = [](const auto &terms, int32_t sp) { return std::find_if(terms.begin(), terms.end(), [&](const auto &x) { return x.first == sp; }); };
+			if (from.size() == 1 && to.size() == 2 && from[0].second == 1 && !hub_id(table, from[0].first) && in(to, hub) != to.end() && in(to, hub)->second == 1) {
+				const auto &left = to[to[0].first == hub ? 1 : 0];
+				if (!hub_id(table, left.first) && left.second == 1) {
+					steps.emplace_back(from[0].first, left.first);
 				}
-			}
-			if (one && given == 1 && of[0] >= 0 && of[1] >= 0) {
-				steps.emplace_back(of[1], of[0]);
+			} else if (hub != proton && from.size() == 2 && in(from, proton) != from.end() && in(to, water) != to.end()) {
+				const auto &base = from[from[0].first == proton ? 1 : 0];
+				if (!hub_id(table, base.first) && base.second == 1) {
+					out[static_cast<size_t>(base.first)] = std::max(out[static_cast<size_t>(base.first)], in(from, proton)->second);
+				}
 			}
 		}
 	}
-	std::vector<int32_t> out(static_cast<size_t>(table.species_count()), 0);
 	bool moved = true;
 	for (int pass = 0; pass < 8 && moved; ++pass) { // (no acid here gives more)
 		moved = false;
@@ -542,7 +541,7 @@ std::vector<Process> processes_of(const Lab &lab, std::span<const std::string> i
 				}
 			}
 		}
-		// a hydrogen ion (or a hydroxide) past what was there may be what an acid held back: where those that give it up fell
+		// (Stage 1544) a hydrogen ion (or a hydroxide) past what was there may be what an acid held back: where those that give it up fell
 		// by as much as is missing, they were there for it (acetic acid's, a two-step acid's), and the acid is what runs short
 		for (auto &[form, pool] : pools) {
 			if (table.species(SpeciesId{ form }).phase != Phase::Aqueous || !hub_id(table, form) || pool.took <= pool.start * (1.0 + SEEN_SHARE)) {
@@ -623,6 +622,13 @@ std::set<int32_t> family(const chem::SpeciesTable &table, std::span<const chem::
 	std::set<int32_t> fam{ s.index };
 	for (const auto &[ion, count] : table.as_species(s)) {
 		fam.insert(ion.index);
+	}
+	// (Stage 1544) and the hydrogen or hydroxide ion it gives up of its own, as hydrochloric acid's is of its ions
+	for (const char *ion : { "hydrogen_ion", "hydroxide_ion" }) {
+		const std::vector<int32_t> each = gives(table, reactions, table.find(ion).index);
+		if (std::any_of(fam.begin(), fam.end(), [&](int32_t s) { return each[static_cast<size_t>(s)] > 0; })) {
+			fam.insert(table.find(ion).index);
+		}
 	}
 	// (the hubs, water and its ions, are free on a side and never added: every substance's water has them)
 	for (bool grew = true; grew;) {

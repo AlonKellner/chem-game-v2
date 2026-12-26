@@ -341,11 +341,6 @@ auto Ui::Impl::notebook_rect(const std::string &what) -> Rect {
 	if (what == "plan:goal") {
 		return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 960, 240, 30 };
 	}
-	for (int k = 0; k < 4; ++k) {
-		if (what == std::string("ref:") + PAGES[k]) {
-			return Rect{ NOTEBOOK.x + 20 + static_cast<float>(k) * 122, NOTEBOOK.y + 60, 116, 30 };
-		}
-	}
 	for (int k = 0; k < 5; ++k) {
 		if (what == std::string("calc:") + KINDS[k]) {
 			return Rect{ NOTEBOOK.x + 20 + static_cast<float>(k) * 98, NOTEBOOK.y + 60, 94, 30 };
@@ -621,8 +616,8 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 		return NOTEBOOK.has(x, y); // (Stage 1173) rows to read: a press on them does nothing
 	}
 	if (notebook_tab == 2) {
-		for (int k = 0; k < 4; ++k) {
-			if (notebook_rect(std::string("ref:") + PAGES[k]).has(x, y)) {
+		for (int k = 0; k < PAGE_COUNT; ++k) {
+			if (Rect strip; ref_button(k, strip) && strip.has(x, y)) { // (Stage 1486: the pages the bench gives, in two rows)
 				if (k <= 1) { // (Stage 1487) "elements" and "compendium": the compendium's table and its list, one state with its switch
 					const bool table = k == 0, gently = comp_views_shown();
 					if (!page_open.empty() && (reference_page == 1 || table)) { // (Stage 1295) the compendium again: its views
@@ -638,7 +633,9 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 				return true;
 			}
 		}
-		if (page_shown()) {
+		if (ref_table_shown()) {
+			ref_press(x, y); // (Stage 1486, §13.35) a table's why, a marker, a row
+		} else if (page_shown()) {
 			page_press(x, y); // (Stage 1295, §13.28) a page's parts
 		} else if (compendium_shown()) {
 			comp_press(x, y); // (Stage 1277, §13.27) its search, its chips, a row

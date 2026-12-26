@@ -235,5 +235,5 @@ Two faults of this stage, found by reading and mended, each with a test:
   kept when a run's reactions changed (the `law` command), so a running lab and the same lab saved and loaded could hold
   their steps by different tables (D2). They are made again. main's narrower tables had the same fault (Stage 256).
 - **The calculator's scarcer reactant.** This stage's rule tells how far by what the vessels held at the start; the hydrogen
-  ions an acid holds back were not counted as held, so magnesium oxide with acetic acid, 0.1 mol each, was told by the
-  oxide. What each dissolved form can still give up, step by step, is counted where it fell by what was missing.
+  ions an acid holds back were not counted as held, so magnesium with acetic acid was not told by the acid. The rule for
+  it is Stage 1544's, applied here to what this stage gathers of each substance's forms.

@@ -270,6 +270,9 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 	if (type_compendium(key, codepoint)) {
 		return; // (Stage 1277) the compendium's search
 	}
+	if (type_reference(key)) {
+		return; // (Stage 1486) a table's source box, shut by Esc
+	}
 	if (type_predict(key, codepoint) || type_report(key, codepoint)) {
 		return; // a prediction's field (Stage 55), the report's (Stage 54)
 	}
