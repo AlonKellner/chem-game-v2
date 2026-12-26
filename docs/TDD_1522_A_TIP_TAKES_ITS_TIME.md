@@ -67,8 +67,12 @@ The limits were set before any run. `native/tests/game/test_timed_tip.cpp`:
 0.08: s is fastest half way, 1.875 times its mean, and the shortest tip is 24 steps, 1.875 / 24 = 0.078. (The build plan's
 0.07 was the plain smoothstep's, 1.5 / 24, written before s was changed.)
 
-**Owed before the behaviour is built**: today's energy of the rattle, `TODAY_DB`, measured by the sound test's own case on
-main, without `begin`. Until it is written in, that check fails (it holds not-a-number).
+**Today's rattle**, `TODAY_DB`: -8.64 dB, the sound test's own case on main at 3efd7b0f8e without `begin`, on a runner
+(2026-12-26).
+
+**The tests run before the behaviour** (the same run): of 11, 3 pass and 8 fail. Its first run opened no bench at all (a
+100 mL beaker, a size the lab has not: 50 mL now), and one test read a view already gone; both were the tests' own faults.
+The others fail as they should: today all goes over at once.
 
 Stage 720's test (test_smooth_screen.cpp) tips with `begin` and keeps its limits. Stage 1167's (test_wet_solid.cpp) must
 pass unchanged.

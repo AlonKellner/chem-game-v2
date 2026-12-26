@@ -28,13 +28,13 @@ std::string read(const std::string &relative) {
 	out << in.rdbuf();
 	return out.str();
 }
-// a 100 mL beaker of solids by an empty (or filled) 250 mL one
+// a 50 mL beaker of solids by an empty (or filled) 250 mL one
 std::string bench(const json &solids, const json &into) {
 	const auto vessel = [](const char *id, int ml, int col, int row, const json &contents) {
 		return json{ { "id", id }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", ml }, { "wall", "glass" }, { "wall_g", 80 }, { "at", { col, row } }, { "contents", contents } };
 	};
 	return json{ { "format", "chem-bench/2" }, { "grid", { 40, 15 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } },
-		{ "items", { vessel("jar", 100, 3, 7, solids), vessel("into", 250, 20, 7, into) } } }.dump();
+		{ "items", { vessel("jar", 50, 3, 7, solids), vessel("into", 250, 20, 7, into) } } }.dump();
 }
 std::unique_ptr<lab::Lab> open(const json &solids, const json &into = json::object()) {
 	std::string why;
@@ -212,7 +212,7 @@ TEST_CASE("timed tip: heard as one rattle of its own length, its energy today's 
 	for (int k = 0; k < 30; ++k) {
 		frame();
 	}
-	ok(ui->lab(), BEGIN); // (on main, for TODAY_DB: without "begin")
+	ok(ui->lab(), BEGIN); // (TODAY_DB: the same without "begin", on main)
 	std::vector<double> e;
 	for (int k = 0; k < 120; ++k) {
 		e.push_back(frame());
@@ -222,8 +222,8 @@ TEST_CASE("timed tip: heard as one rattle of its own length, its energy today's 
 		sum += x;
 	}
 	const double db = 10.0 * std::log10(std::max(sum, 1e-30));
-	// TODAY_DB: this case run on main BEFORE the kernel commit and written here. Not known yet: NaN fails until it is
-	const double TODAY_DB = std::nan("");
+	// TODAY_DB: this case on main at 3efd7b0f8e, before the kernel commit, the tip without "begin" (a runner, 2026-12-26)
+	const double TODAY_DB = -8.64;
 	MESSAGE("the tip's whole energy " << db << " dB");
 	CHECK(std::fabs(db - TODAY_DB) <= 3.0); // limit: the design's "a few dB": 3 is a doubling, what a part played twice would give
 	double most = 0.0, late = 0.0;
@@ -267,7 +267,8 @@ TEST_CASE("timed tip: a mass recorded by a quick player right after the tip is t
 	}
 	REQUIRE(p->tutorial().step == 1);
 	double tablet = 0.0;
-	for (const lab::SubstanceView &s : item(p->ui->lab().view(), "tablet").contents) {
+	const lab::LabView before = p->ui->lab().view();
+	for (const lab::SubstanceView &s : item(before, "tablet").contents) {
 		tablet += s.phase == 's' && !s.wall ? s.g : 0.0;
 	}
 	REQUIRE(tablet > 0.2);
