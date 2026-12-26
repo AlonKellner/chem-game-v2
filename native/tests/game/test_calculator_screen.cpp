@@ -263,6 +263,13 @@ TEST_CASE("calculator screen: at a person's pace, the hand opens a page, picks t
 	CHECK(said->value.find("silver chloride") != std::string::npos);
 	CHECK(hand.drawn("They react"));
 	CHECK(hand.drawn("how far"));
+	// the answer's last lines under the view's foot (Stage 1488: the page is longer by its reactions' section, so the
+	// wheel goes further down before it stops): a person's wheel, two notches, to read them
+	for (int notch = 0; notch < 2; ++notch) {
+		hand.ui->zoom(1100.0f, 600.0f, 1.0f / 1.1f);
+		hand.pause(0.12);
+	}
+	hand.pause(0.3);
 	CHECK(hand.drawn("falls "));
 	// its numbers' sources: each a marker, read unopened by the tree (whether in view or not)
 	REQUIRE(hand.element("page:source:predict:share:0"));
