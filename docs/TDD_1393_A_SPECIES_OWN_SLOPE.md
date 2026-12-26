@@ -112,9 +112,15 @@ coefficient's own slope on the diagonal, the rest as before.
   with no pentahydrate (lab_tests.debug.2: 21.6 against 20): a slope read this round is the step's own, and the bound's
   column governs the rest in a held cell. The factor is now only for a slope kept from older rounds (its own move under
   SECANT_LEAST), in a cell that is not held at the range.
-- Records made again on the runners after the rest change (made beyond their resolution, listed for the user): `antacid`
-  (the flask's pH after step 14, 9.073 to 9.104, 3.07 resolutions), `lechatelier` (the warm tube's end temperature,
-  55.29 to 55.10 C, 1.93), `sulfate` (the crucible's temperature at step 21, 88.78 to 88.43 C, 3.59), `copper_cycle`
-  (4.59, step 12's drain wait ending a lab step sooner) and `ammine` (7.41; the suction drying ends a few steps later).
-  Every one is a species' last quanta settling a step earlier or later, the same cause as copper_cycle's before. The
-  sessions moved within their resolution (8.9e-06 of one at most).
+- Records made again on the runners after the rest change, compared with main's own records (merge base 5d0b41bb9e):
+  `antacid`, `lechatelier`, `copper_cycle` and `sulfate` read within their resolution of main's (1.5e-06, 0.00064,
+  2.1e-05 and 0.00026 of one at most), the first three on the same lab steps, sulfate three lab steps later from step
+  22 on. `ammine` alone is beyond its resolution, made again and listed for the user: 6350 readings moved, the most by
+  3.77 of its resolution (the bath's water, 169.57 to 169.61 g); the crucible's conductivity at step 17 reads 931.11
+  against 931.43 uS/cm on main (64 of its resolution, though 0.03 %), and the suction drying ends 8 steps later. Its
+  cause is not traced: the drying's end moves by steps, and the conductivity moves before that with the same step count.
+  (A first reading of these five was against this branch's older records, from before Stage 1364: copper_cycle then
+  4.59, antacid 3.07, sulfate 3.59, lechatelier 1.93.) The sessions moved within their resolution (8.9e-06 of one at most).
+- Sulfate's owed row (Stage 1364's, 3.25 G at 10x and 1.59 G at 100x) is cleared on the gate of ffb9416b3, run
+  51938644235, whose pace job on the runner says it is no longer dearer than its record (`make pace-work ONLY=sulfate
+  PAID=51938644235`, Stage 1539).
