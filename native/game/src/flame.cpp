@@ -43,7 +43,7 @@ struct Data {
 		double light = 0.0, at_mol = 1.0;
 	};
 	std::map<std::string, Chloride> chloride_of; // (Stage 498; Stage 1195: every metal whose chloride's bands are held)
-	double fade = 3.0, drop = 0.01, loop_heat = 1.0; // (Stage 1293) a dipped loop's heating time (s)
+	double fade = 3.0, drop = 0.01;
 	// (Stage 1222) each element's lines' Voigt damping measured in a flame at a temperature (van Trigt, Hollander and
 	// Alkemade), going as T to `damping_power`; an element unmeasured takes `damping_else`'s
 	std::map<std::string, std::pair<double, double>> damping;
@@ -283,7 +283,6 @@ const Data &data() {
 			}
 		}
 		o.fade = m.at("fade_s").get<double>();
-		o.loop_heat = m.at("loop_heat_s").get<double>(); // (Stage 1293)
 		{
 			// (Stage 1296) the free-atom fractions measured in an air-acetylene flame; an element measured only in a hotter
 			// flame, that flame's (the mean of its figures) times the ratio of the two flames' for the element measured in
@@ -593,10 +592,6 @@ double free_fraction(const std::string &element) {
 
 double fade_s() {
 	return data().fade;
-}
-
-double loop_heat_s() {
-	return data().loop_heat;
 }
 
 double drop_ml() {

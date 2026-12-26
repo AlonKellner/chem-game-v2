@@ -309,30 +309,36 @@ air); so the alcohol flames' columns and what a spirit lamp heats.
 `make flame-fields` (run/stage-1293/beb9d57dc, 83 columns, 199 runner-minutes): 170 rungs, all new to the store
 (refs/store/flame-rungs-2). The records are not yet made (F.5).
 
-### F.4 The dip, read (run/stage-1293/633d378ed, 5fe709dba)
+### F.4 The dip: moved to Stage 1575 (Torch, 2026-12-26)
 
-- **The hand's dip, watched from the frame the hand is free and its vessel home** (15 frames after it lets go): lit, the
-  most a frame 0.59 at the edge and in the body, its 3 % place 0.006 px; at 1 %, 0.51 and 0.99, 0.0001 px (limits 4,
-  0.5): holds. The first run's 32 / 77 and 14 px were the carried bottle going home across the watched rows.
+The user's q1604 (2026-12-26 ~09:25 UTC): "recommendation approved = (c)", and with it 1293 = the edge test, the dip's
+ramp (the loop heating, 1 s) and QA's data fixes in one solve. Built and read, the ramp did not hold (run/stage-1293/
+633d378ed, 5fe709dba), and Torch moved the dip to a stage of its own, **Stage 1575** (worktree `salt-dip`): a feed that
+starts from nought, the flash and the fade, what the colour checks read at the light's most and the flames lesson's
+viewer are a design of their own, and the plume's height and Q-19 should not wait on it. The ramp (R.3: `flame_bead`,
+`loop_heat_s`, its sources entry and simplification, the conditions' and the save's reading of the loop) and its paced
+tests are taken back here: the dip is main's (all of the drop in the flame at once, fading by 3 s), no record rows added.
+
+What the reading found, for 1575:
+- **The hand's dip watched from the frame the hand is free and its vessel home** (15 frames after it lets go): lit, the
+  most a frame 0.59 at the edge and in the body, its 3 % place 0.006 px; at 1 %, 0.51 and 0.99 (limits 4, 0.5 px). The
+  first run's 32 / 77 and 14 px were the carried bottle going home across the watched rows.
 - **The same dip watched from its first frame** (a command, no vessel in sight): lit, 33 at the edge and 32 in the body
-  at frame 2, its 3 % place 13 px; at 1 %, 43 and 54 at frame 2: fails. The flame itself steps once, as the light first
-  comes: the loop's feed (two first-order steps, now solved exactly over a step of any length) starts at its fastest,
-  1/60 of the drop in the first frame, into a flame that held none; a line's light is far past thin there, so that
-  frame brings a large share of the light's most at once. Any feed that starts at a finite rate does the same; the
-  light comes in smoothly to the eye only where the feed starts from nought and rises by decades over many frames (a
-  salt leaving its loop by its vapour pressure as the wire heats, say). That is a new model of the dip, not settled by
-  the user's decision (a 1 s ramp): asked, not built.
-- **What the ramp moves at its most** (the flame holds at most 0.58 of the drop, at 1.6 s, against all of it at once):
-  copper's chloride blue in the flame of a drop with salt 0.075 against its check's 0.1 (`test_flame.cpp`, Stage 498);
-  calcium's light 0.0201 from its measured colour against 0.02 (`test_flame_colours.cpp`, Stage 1195); both fail at
-  the light's most. The flames lesson (`test_flames.cpp`, "the viewer lists each metal's lines"): the step after the dip
-  asks for a gesture, so the lesson holds the lab's clock with the drop still on its loop and nothing in the flame; the
-  viewer lists no lines. Each waits on the same answer.
-- The pictures (the eight flames by position, before: main 7621f87, the frame after its dip; after: this stage at its
-  light's most; lit and at 1 %): `~/Library/Caches/chem-game-v2/evidence/stage-1293/final/`. Alike in shape and colour;
-  lit, the stage's a little more translucent; at 1 %, the whitened cores of the 2nd, 5th and 6th shorter.
+  at its first frame, its 3 % place 13 px; at 1 %, 43 and 54: the flame itself steps once, as the light first comes.
+  The loop's feed (two first-order steps, solved exactly over a step) starts at its fastest: the first frame puts 1/60
+  of the drop into an empty flame, and a line's light is far past thin there, so that frame brings a large share of
+  the light's most. Any feed that starts at a finite rate steps so; the light comes in smoothly only where the feed
+  starts from nought and rises by decades over many frames (the salt leaving its wire by its vapour pressure as the
+  wire heats, say).
+- **The peak**: the flame holds at most 0.58 of the drop (at 1.6 s), against all of it at once. Three tests it moved:
+  copper's chloride blue in a salted drop's flame 0.075 against `test_flame.cpp`'s 0.1 (Stage 498); calcium's light
+  0.0201 from its measured colour against `test_flame_colours.cpp`'s 0.02 (Stage 1195), both at the light's most; and
+  the flames lesson (`test_flames.cpp`): the step after the dip asks for a gesture, so the lesson holds the lab's clock
+  with the drop still on its loop, and the viewer lists no lines.
 
-### F.5 Owed
+### F.5 The pictures
 
-The dip's model (F.4), then the records (the flames walk's SM1 rows; the Q-19 rungs' readings), the CHANGELOG entry and
-one remote check on the final tip.
+The eight flames by position, before (main 7621f87) and with the ramp (at its light's most), lit and at 1 %:
+`~/Library/Caches/chem-game-v2/evidence/stage-1293/final/` (`lit-`, `dim-before-top-after-bottom.png`). Alike in shape
+and colour; lit, the ramp's a little more translucent; at 1 %, the whitened cores of the 2nd, 5th and 6th shorter.
+With the ramp taken back, what this stage changes in a flame's picture is Q-19's alone (its rungs).

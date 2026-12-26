@@ -45,37 +45,13 @@ lab::ItemView item(lab::Lab &l, const std::string &id) {
 	return lab::ItemView{};
 }
 
-// what a flame test's drops hold of an element at the flame: in it, and (Stage 1293) still on the loop, fed in as it heats
 double load_of(const lab::ItemView &v, const std::string &el) {
-	double all = 0.0;
-	for (const auto *held : { &v.flame_load, &v.flame_bead }) {
-		for (const auto &[e, mol] : *held) {
-			all += e == el ? mol : 0.0;
-		}
-	}
-	return all;
-}
-
-double in_flame(const lab::ItemView &v, const std::string &el) {
 	for (const auto &[e, mol] : v.flame_load) {
 		if (e == el) {
 			return mol;
 		}
 	}
 	return 0.0;
-}
-
-// the elements a flame test's drops hold at the flame
-size_t held_elements(const lab::ItemView &v) {
-	std::vector<std::string> all;
-	for (const auto *held : { &v.flame_load, &v.flame_bead }) {
-		for (const auto &[e, mol] : *held) {
-			if (std::find(all.begin(), all.end(), e) == all.end()) {
-				all.push_back(e);
-			}
-		}
-	}
-	return all.size();
 }
 
 // a lab burner (1927 C, the benches') and a beaker of 0.1 M sodium chloride, one of strontium chloride, one of water
@@ -172,8 +148,6 @@ TEST_CASE("flame: its glow keeps each line's light and its centre, as a multiple
 }
 
 TEST_CASE("flame: a flame test fills a lit burner's flame with what the drop carries, it fades by its 1/e time, and a save keeps it (Stage 82)") {
-	// (Stage 1293) the drop is on the loop at first, fed into the flame as the loop heats (1/e 1 s, data/flame.json model
-	// "loop_heat_s"), what is in it fading by its 1/e time (3 s): in the flame after t, M tf / (tf - tl) (e^(-t/tf) - e^(-t/tl))
 	auto l = open(BENCH);
 	std::string why;
 	// an unlit burner refuses
@@ -185,19 +159,18 @@ TEST_CASE("flame: a flame test fills a lit burner's flame with what the drop car
 	// chlorine shown
 	const double na = load_of(item(*l, "burner"), "Na");
 	CHECK(na == doctest::Approx(0.01e-3 / 20.1e-3 * 0.002).epsilon(0.02));
-	CHECK(held_elements(item(*l, "burner")) == 1);
-	CHECK(item(*l, "burner").flame_load.empty()); // (Stage 1293: on the loop, none in the flame yet)
+	CHECK(item(*l, "burner").flame_load.size() == 1);
 	// the vessel keeps its matter (the drop too small to count)
 	CHECK(item(*l, "salt").liquid_ml > 20.0);
-	// it comes in and fades: after 3 s, 1.5 (e^-1 - e^-3) of it in the flame
+	// it fades: after 3 s, e^-1 of it
 	ok(*l, R"({"do": "wait", "seconds": 3})");
-	CHECK(in_flame(item(*l, "burner"), "Na") == doctest::Approx(na * 1.5 * (std::exp(-1.0) - std::exp(-3.0))).epsilon(0.02));
+	CHECK(load_of(item(*l, "burner"), "Na") == doctest::Approx(na * std::exp(-1.0)).epsilon(0.02));
 	// two metals at once; water adds nothing; (Stage 1195) strontium's chloride comes with it, its SrCl's bands shown
 	ok(*l, R"({"do": "flame_test", "burner": "burner", "from": "strontium"})");
 	ok(*l, R"({"do": "flame_test", "burner": "burner", "from": "water"})");
 	CHECK(load_of(item(*l, "burner"), "Sr") > 0.0);
 	CHECK(load_of(item(*l, "burner"), "Cl") > 0.0);
-	CHECK(held_elements(item(*l, "burner")) == 3);
+	CHECK(item(*l, "burner").flame_load.size() == 3);
 	// a save keeps what is in the flame, and the digest follows it
 	const std::string saved = l->save();
 	auto again = lab::Lab::load(saved, why);
@@ -207,7 +180,6 @@ TEST_CASE("flame: a flame test fills a lit burner's flame with what the drop car
 	// long after, gone
 	ok(*l, R"({"do": "wait", "seconds": 120})");
 	CHECK(item(*l, "burner").flame_load.empty());
-	CHECK(item(*l, "burner").flame_bead.empty());
 }
 
 TEST_CASE("flame: a sodium flame is drawn yellow, and the spectral viewer sees its D lines (Stage 82)") {
@@ -530,7 +502,6 @@ TEST_CASE("flame: a drop holding copper carries its chloride into the flame, whe
 	ok(*l, R"({"do": "flame_test", "burner": "two", "from": "blue"})");
 	CHECK(load_of(item(*l, "one"), "Cl") == 0.0);
 	CHECK(load_of(item(*l, "two"), "Cl") == doctest::Approx(2.0 * load_of(item(*l, "two"), "Cu")).epsilon(0.01));
-	ok(*l, R"({"do": "wait", "seconds": 2})"); // (Stage 1293: fed into the flame as the loop heats)
 	const auto blue_of = [&](const char *id) {
 		const std::array<double, 401> g = lab::flame::glow(item(*l, id).flame_load, 2200.15);
 		return g[436 - 380] / g[546 - 380];

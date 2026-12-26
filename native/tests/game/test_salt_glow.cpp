@@ -9,9 +9,8 @@
 // - the plume's height (height.py, on ONE image as on a photograph: on the axis column, the salt's light, the red, at 10 %
 //   of its axis peak, over the flame's top, its own glow, the blue, at 10 % of its axis peak; q1604): 9 to 33 mm, the
 //   photographs' 13 to 25 with a third for their camera and their few flames (q1558);
-// - SM1 (lab/smooth.hpp SmoothMeasure's `moved`, 4): as the salt's load fades, as it comes in from a dipped loop and as
-//   the room's lights are dragged, no pixel of a row across the flame's edge moves by more than SM1's step in a frame,
-//   and the edge's place (where the row's own light falls to 3 % of its peak) by no more than half a pixel.
+// - SM1 (lab/smooth.hpp SmoothMeasure's `moved`, 4): as the salt's load fades and as the room's lights are dragged, no
+//   pixel of a row across the flame's edge moves by more than SM1's step in a frame, and the edge's place (where the row's own light falls to 3 % of its peak) by no more than half a pixel.
 
 #include "lab/colour.hpp"
 #include "lab/optics_scene.hpp"
@@ -321,124 +320,6 @@ TEST_CASE("salt glow: as a salt's load fades from the flame and as the room's li
 	MESSAGE("the lights dragged: the most a pixel's shown colour moved in a frame " << dragged.worst_shown << ", its 3 % place " << dragged.worst_place << " px");
 	CHECK(dragged.worst_shown <= MOVED);
 	CHECK(dragged.worst_place <= 0.5);
-}
-
-namespace {
-
-// (Stage 1293) the dip comes in as the loop heats (data/flame.json model "loop_heat_s"): watched from the frame the hand
-// is free and the vessel back at its home (what moves is then the flame's alone), the flame's edge and five rows of its
-// body, through the light's rise (two seconds: its most at 1.6 s), then, lit, the lights dragged
-void dipped(bool dim) {
-	{
-		INFO((dim ? "dipped at 1 %" : "dipped lit"));
-		auto ui = bench(nullptr, false); // (the bench's first view: the bottle and the burner both in sight)
-		if (dim) {
-			lights_to(*ui, 4);
-			REQUIRE(ui->room_level() == doctest::Approx(0.01));
-		}
-		// the sodium's vessel carried to the flame four pixels a frame and let go there: a loop dipped and held in it
-		float sx = 0, sy = 0, fx = 0, fy = 0, bx = 0, by = 0;
-		REQUIRE(ui->locate("item:sodium", sx, sy));
-		REQUIRE(ui->locate("item:burner", fx, fy));
-		REQUIRE(ui->locate("item:burner", bx, by));
-		// (the hand comes to it from up and to the left, as Pupil::person's, and rests on it before it takes it)
-		for (int i = 1; i <= 20; ++i) {
-			const float t = static_cast<float>(i) / 20.0f;
-			ui->pointer(sx - 200.0f * (1.0f - t), sy - 100.0f * (1.0f - t), false);
-			ui->frame(1.0 / 60.0);
-		}
-		for (int i = 0; i < 10; ++i) {
-			ui->pointer(sx, sy, i > 4);
-			ui->frame(1.0 / 60.0);
-		}
-		const int steps = static_cast<int>(std::ceil(std::hypot(fx - sx, fy - sy) / 4.0));
-		for (int s = 1; s <= steps; ++s) {
-			const float t = static_cast<float>(s) / static_cast<float>(steps);
-			ui->pointer(sx + (fx - sx) * t, sy + (fy - sy) * t, true);
-			ui->frame(1.0 / 60.0);
-		}
-		for (int i = 0; i < 30; ++i) { // (held still over it: what moves after is the flame's)
-			ui->frame(1.0 / 60.0);
-		}
-		Watch watch(*ui);
-		watch.edge_up = 40;
-		for (int up = 24; up < 260 && by - static_cast<float>(up) > 0.0f; up += 48) {
-			watch.ups.push_back(up);
-		}
-		REQUIRE(watch.ups.size() >= 3);
-		ui->pointer(fx, fy, false);
-		int back = 0; // (the frames the vessel takes back home: the hand free)
-		for (; back < 600 && ui->hand_busy(); ++back) {
-			ui->frame(1.0 / 60.0);
-		}
-		REQUIRE_FALSE(ui->hand_busy());
-		float hx = 0, hy = 0;
-		REQUIRE(ui->locate("item:sodium", hx, hy));
-		MESSAGE("bottle " << sx << "," << sy << " (home now " << hx << "," << hy << "); burner " << bx << "," << by << "; the hand free " << back << " frames after it let go; view " << px_per_mm(*ui) << " px a mm");
-		watch.look(*ui);
-		bool in = false;
-		for (const lab::ItemView &v : ui->lab().view().items) {
-			in = in || (v.id == "burner" && (!v.flame_load.empty() || !v.flame_bead.empty()));
-		}
-		REQUIRE(in); // (the hand's dip made the flame test)
-		for (int f = 0; f < 120; ++f) {
-			ui->frame(1.0 / 60.0);
-			watch.look(*ui);
-		}
-		const std::string when = dim ? "at 1 %" : "lit";
-		MESSAGE(when << ", " << watch.ups.size() << " rows of its body from " << watch.ups.front() << " px over the mouth: as the dip comes in, the most a pixel's shown colour moved in a frame "
-					<< watch.worst_shown << " at its edge (frame " << watch.shown_at_frame << "), " << watch.worst_body << " in its body (frame " << watch.body_at_frame << "); its 3 % place "
-					<< watch.worst_place << " px (frame " << watch.place_at_frame << ")");
-		CHECK(watch.worst_shown <= MOVED);
-		CHECK(watch.worst_body <= MOVED);
-		CHECK(watch.worst_place <= 0.5);
-		if (!dim) {
-			watch.ups.clear();
-			drag_lights(*ui, watch);
-			MESSAGE("the lights dragged: the most a pixel's shown colour moved in a frame " << watch.worst_shown << ", its 3 % place " << watch.worst_place << " px");
-			CHECK(watch.worst_shown <= MOVED);
-			CHECK(watch.worst_place <= 0.5);
-		}
-	}
-}
-
-} // namespace
-
-TEST_CASE("salt glow: at a person's pace a salt dipped in by the hand and the room's lights dragged to 1 %, frame by frame, the flame's edge never changes at once (Stage 1293)") {
-	dipped(false);
-}
-
-TEST_CASE("salt glow: at a person's pace a salt dipped in by the hand at 1 % (where it is some hundred times the room's white), frame by frame, the flame's edge never changes at once (Stage 1293)") {
-	dipped(true);
-}
-
-TEST_CASE("salt glow: a salt's light comes in from the frame it is dipped, lit and at 1 %, no pixel of the flame's edge or body moving by more than SM1's step a frame (Stage 1293)") {
-	// (the hand's dip is watched from the frame its vessel is home: these the frames before it, no vessel in sight, the
-	// dip a command)
-	for (const bool dim : { false, true }) {
-		INFO((dim ? "at 1 %" : "lit"));
-		auto ui = bench(nullptr, false);
-		if (dim) {
-			lights_to(*ui, 4);
-		}
-		Watch watch(*ui);
-		watch.edge_up = 40;
-		for (int up = 24; up < 260; up += 48) {
-			watch.ups.push_back(up);
-		}
-		watch.look(*ui);
-		std::string why;
-		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "flame_test", "burner": "burner", "from": "sodium"})", why), why);
-		for (int f = 0; f < 120; ++f) {
-			ui->frame(1.0 / 60.0);
-			watch.look(*ui);
-		}
-		MESSAGE((dim ? "at 1 %" : "lit") << ": from the dip, the most a pixel's shown colour moved in a frame " << watch.worst_shown << " at its edge (frame " << watch.shown_at_frame << "), "
-										<< watch.worst_body << " in its body (frame " << watch.body_at_frame << "); its 3 % place " << watch.worst_place << " px (frame " << watch.place_at_frame << ")");
-		CHECK(watch.worst_shown <= MOVED);
-		CHECK(watch.worst_body <= MOVED);
-		CHECK(watch.worst_place <= 0.5);
-	}
 }
 
 namespace {

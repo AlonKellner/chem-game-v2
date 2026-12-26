@@ -55,9 +55,6 @@ std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::s
 // 4 mm loop's 10 uL)
 double fade_s();
 double drop_ml();
-// (Stage 1293, GAME_SPEC §13 flame_test) a dipped loop's drop is fed to the flame as the loop heats in it: what it carries
-// passes from the loop into the flame at 1 / loop_heat_s of it a second (data/flame.json model "loop_heat_s")
-double loop_heat_s();
 // (Stage 1222) a line's optical depth at its centre (the line `nm` of an element's lines, its Doppler profile's) at the
 // flame's middle, `mol` of the element in the flame (negative: a loop's drop of 0.1 M): from a flame photometer's feed
 // (data/flame.json's "feed") through the bench burner's bore, no salt's colour fitted; and its Voigt damping there, its
