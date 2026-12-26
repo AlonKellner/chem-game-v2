@@ -2014,6 +2014,22 @@
 						"seconds": 5
 					},
 					{
+						"weigh": "t1",
+						"as": "t1"
+					},
+					{
+						"weigh": "t2",
+						"as": "t2"
+					},
+					{
+						"weigh": "t3",
+						"as": "t3"
+					},
+					{
+						"weigh": "t4",
+						"as": "t4"
+					},
+					{
 						"expect": {
 							"heavier": "t2",
 							"than": "t1",
