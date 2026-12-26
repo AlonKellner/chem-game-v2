@@ -1733,8 +1733,6 @@ struct Ui::Impl {
 	static constexpr double SEEN_FLOW_PX = 0.05; // (Stage 265) a frame's change of a surface drawn, px at the least (a design number)
 	uint64_t drawn_frame = ~0ull;
 	const ItemView &drawn_item(const ItemView &v); // v, or its copy at the frame's time
-	// (Stage 720, as Stage 764's) the seconds an ease has run: the lab's steps drawn since it was seen, at the clock's speed
-	// then (the same whether the steps ran on a thread or not), the screen's clock while no step has; never back
 	// (Stage 764) the share of ARRIVE_S an ease has run: the lab's steps drawn since it was seen, at the clock's speed then
 	// (the same whether the steps ran on a thread or not, D1; a command's long wait ends it), the screen's clock while no
 	// step has; never back

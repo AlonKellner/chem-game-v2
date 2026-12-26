@@ -1,7 +1,6 @@
 # Stage 1522: a tip takes its time (T-REN-ARRIVE, first piece)
 
-Design agreed by Chem and Screen, 2026-12-25; the sound's part with Speed. **State of this document: the tests and the
-state are written; the behaviour (section 6, from 3 on) is not built, and no test has been run.**
+Design agreed by Chem and Screen, 2026-12-25; the sound's part with Speed.
 
 ## 1. The fault
 
@@ -29,9 +28,11 @@ does not know of jumps.
    has gone is gone; the rest stays.
 8. **The clock.** Paused, a tip runs its own T and the clock stands again. In a bench being authored it waits. A tutorial's
    clock, standing for a gesture, runs while a tip goes, and no step passes until the tip has ended.
-9. **A step is at most 1/60 s while a tip goes**, and the tip's end is a step's end: at 1x, 10x and 100x it is one tip.
-10. **The solid's stream is its own body** (`<id>~grains`, beside the liquid's `<id>~stream`), begun with its tip whatever
-    else is in the air. Today it waits until the liquid's tail has landed. That wait is the first of three candidates for
+9. **The clock goes no faster than the lab's own while a tip goes**, as for a pour by hand: at 60x its 0.4 s would be one
+   frame, and the heap would be gone between two pictures.
+10. **A step is at most 1/60 s while a tip goes**, and the tip's end is a step's end: at 1x, 10x and 100x it is one tip.
+11. **The solid's stream is its own body** (`<id>~grains`, beside the liquid's `<id>~stream`), begun with its tip whatever
+    else is in the air. Before this stage it waited until the liquid's tail had landed. That wait is the first of three candidates for
     SM1's row in `sulfate` step 15 (docs/TDD_1425_STREAM_FRONT.md, on Stage 1425's branch): **not confirmed**.
 
 Known limits: a wet solid is tipped as a dry one is; the fall itself, from lip to surface, stays the screen's.

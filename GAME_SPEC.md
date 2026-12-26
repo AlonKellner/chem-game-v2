@@ -5604,29 +5604,21 @@ of every ray through its area, and its colour is their average (a box filter).
       layer taken whole, is as it is at once. Liquid that freezes or melts where it is neither came nor went. A command
       that runs no step (the clock standing for a gesture, a pipette drawn up) is noted as it is seen. The lab's
       liquid is the lab's at once; only the drawing eases, each lab's of a pair (§13.20) by its own flows.
-      (Stage 720, `SM1`; `docs/TDD_720_A_TIP_FALLS.md`) A heap tipped out (`tip`, which the lab moves whole) leaves its
-      vessel and lands in the other over 0.4 s of the screen's clock (`TIP_S`, a smoothstep), each solid species by
-      what it lost or gained, what it holds up and what lies in strata as much less; a heap from or to nothing by the
-      cube of the ease, so that its height (as its volume's cube root) falls or rises as the ease does. Its grains are
-      seen falling over the mouth of the vessel gaining it, a powder's stream (Stage 475) of what it lost, all left by
-      the time the last can land. What dissolves, settles out, freezes or melts where it is neither came nor went;
-      a heap is a tip's only where another vessel lost or gained the same solid at that moment (a precipitate stays as
-      the lab has it). A reaction's gas comes as its heap arrives (its share of the gas the lab's solids drawn are of
-      it). A vessel a tip empties draws what goes as it lay: its grains (one at least while any is left), its strata and
-      packing, the liquid in its pores and its wetting of the glass, less what has gone.
-      (Stage 1147, `SM1`; `docs/TDD_1147_RESIDUE_GOES.md`) A residue too thin to see by its height, gone whole or come
-      from none, goes over a tip too, its grains seen by their colour; a tip is paired by what the other vessel moved of
-      the same solid, and seen if either vessel's move is (a residue onto a filter's cake). Its grains fall from the lip
-      of the vessel held over (or a lip's gap over the vessel gaining it) to where they land, in the time that fall takes
-      under gravity (in cm/s², not a tenth of it), on the layer the vessel was on as the tip began.
+      (Stage 1522, `SM1`; `docs/TDD_1522_A_TIP_TAKES_ITS_TIME.md`; before it Stages 720 and 1147 eased a tip the lab
+      moved whole) A heap tipped out leaves its vessel and lands in the other as the lab's own steps move it (§13 `tip`),
+      drawn at each frame as it stands. Its grains are seen falling over the mouth of the vessel gaining it: a powder's
+      stream (Stage 475) of its own, `<id>~grains`, beside whatever liquid the vessel lets fall, begun with the tip, as
+      wide as the lab lets them go at that moment (nought as it begins and as it ends), from the lip (or a lip's gap over
+      the mouth) to where they land, in the time that fall takes. A script's tip, waited out in one command, is drawn as
+      whatever else comes at once is, by the next rule.
       (Stage 764, `SM1`; the user, 2026-12-22: "never by mistake"; `docs/TDD_764_EVERYTHING_ARRIVES.md`) The same for all
       else a vessel gains or loses at once: its solids (a heap tipped in rises from its floor, one taken out sinks to it,
       every amount of them together: its strata, slabs, held sizes and species, its level with them); all its liquid
       emptied at once, drawn from what it last held, going; and what its liquid is, changed at once (an indicator turned,
       a starch stirred in, the iodine clock's turn: in one step, its colour through 3 cm by 4 % of the light at some wavelength, by its species' own absorptivities), drawn from what
       was drawn then to what it is, its species (so its colour) a share of the way. Over the same 0.3 s. A floor, never
-      in the way of a law that takes its own time (Stage 697's blend: a change spread over steps is not at once); a fall
-      drawn (Stage 720's tip) is the fall's own. (Stage 837) A solid that came with a pour and is too little to raise the
+      in the way of a law that takes its own time (Stage 697's blend: a change spread over steps is not at once); a tip
+      under way (Stage 1522) comes by its own steps. (Stage 837) A solid that came with a pour and is too little to raise the
       level is eased in too where what formed of it shades 3 cm of its liquid by 4 % of the light (its grains' shadows).
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
@@ -7525,7 +7517,7 @@ input to them, and a session script is a list of them.
 | `stir` | `vessel`, `on` | stirring: the vessel's mixing is 3 while on (§7) |
 | `shake` | `vessel`, `on`, `m_s`, `per_s` | (Stage 560) a shut vessel moved up and down by hand, `m_s` at its fastest (1.6) and `per_s` times a second (4), until `on` is false (§13 Shaken by hand) |
 | `pour` | `from`, `to`, `ml` or `all`; `about` | moves liquid, with what is dissolved in it in proportion, and its enthalpy; with `about` (Stage 50), the hand's amount (Readings) |
-| `tip` | `from`, `to`, `species`, `g` or `all`; `about` | moves a solid, with its particles in proportion; with no `species` (Stage 50), the solids in proportion to their masses; with `about`, the hand's amount |
+| `tip` | `from`, `to`, `species`, `g` or `all`; `about` | moves a solid, with its particles in proportion; with no `species` (Stage 50), the solids in proportion to their masses; with `about`, the hand's amount. (Stage 1522) It takes the longer of 0.4 s (`TIP_S`) and the heap's bulk (its solids over a packing of 0.5) over its vessel's `pour_ml_s`; the share gone at t is s(t/T), s(u) = 6u^5 - 15u^4 + 10u^3, whole quanta a step, no step longer than 1/60 s, and what wets the heap goes with it by the same share. With `begin` it starts and the lab's steps run it (the screen's); without, the command waits it out. A second from the same vessel waits for the first; either vessel moved, sealed, burst or binned ends it, the rest staying. The clock runs no faster than the lab's own meanwhile, and runs for it while paused or standing for a tutorial's gesture (not in a bench being authored); no tutorial step passes till it has ended |
 | `weigh` | `balance`, `vessel`, `onto` | (Stage 50) puts the balance under the vessel where the vessel stands, from the bench or straight from the cabinet; with `onto`, sets the vessel on the balance where the balance stands (its foot on the balance's, centred), from the bench or the cabinet, as `place` moves it. Refused under a vessel with a burner or a balance under it, and over anything the vessel would stand on. (Stage 124) A spirit burner is weighed as a vessel is, its bottle's fuel and its glass; a weighed one goes under nothing until it is off the balance |
 | `unweigh` | `balance` | (Stage 50) takes it away, to stand beside the vessel |
 | `tare` | `balance` | (Stage 50) its tare becomes its load's conventional mass now (0 with nothing on it). Saved; not digested |
@@ -10708,7 +10700,7 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **Every gas burner by its jet** (Stage 842, `docs/TDD_842_BURNERS_ROAR.md`): a gas burner roars as the Bunsen heard
   wide open, scaled by Smith and Kilham's law (rho U^2 D^2 S_L^2 a port, a grid's holes heard apart), its peak a
   grid's by their Strouhal number; turned down, softer as its flow's square; a Meker's laminar holes softer and higher.
-- **A solid landing** (Stage 956, `docs/TDD_956_GRAINS_LAND.md`): a heap tipped out (Stage 720's fall) or a powder
+- **A solid landing** (Stage 956, `docs/TDD_956_GRAINS_LAND.md`): a heap tipped out (Stage 1522's, by the lab's rate) or a powder
   poured lands in a vessel over its fall's time: into its liquid, its grains' splash as a stream's of their volume; onto
   its glass, each grain a blow on its floor as its momentum over a set-down's (Stage 745's, from 1 cm), their count a
   sample a Poisson draw. A fine powder is all but silent on glass; the same mass in coarser grains louder as each
