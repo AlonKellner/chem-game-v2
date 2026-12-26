@@ -2681,10 +2681,29 @@ ideal mixture's slope, the activities the step's own (`detail::activities`: the 
 species of a mixture has its amount from the potentials, so a trace is a real number and costs nothing. A solid
 joins where it would form and leaves where it is used up; a mixture that is not there (a gas in a cell that holds
 none, a liquid in a dry one) forms where it would; the ionic strength stays within the activity model's range
-(§10). It gives amounts in real numbers, not a state, and nothing in the step reads it yet. Held to: the step's
+(§10). It gives amounts in real numbers, not a state; the step reads it as whole amounts (below). Held to: the step's
 settling on cells made by hand (within three quanta of every species), and Stage 149's corpus (of its 1,429 open
 cells 1,420 solved; where the solve and the settling differ, the solve's is the state of more entropy at the same
 matter and energy: the settling stops short where the way between two species passes through one of a quantum).
+
+**The solve's slope** (Stage 1589, `docs/TDD_1589_THE_SOLVER_ALONE.md`; T-CORE-5; `EquilibriumSolver::solve`). The same
+problem, by Newton's rounds with the slope it has: each mixture's own second derivatives, its activity coefficients' in
+them (§10, The activities' slopes), where the ideal mixture's stood with rules beside it. Four things follow.
+- **A mixture's amount is a number, not a logarithm**, so a liquid or a gas comes to nought in a round, as a solid does.
+  One that something holds (a solute with nowhere else to be, a part that takes no part) only thins.
+- **A round is judged by the entropy.** Where the exact slope gives a step along which it would fall (a mixture not stable
+  that way), the round goes by the ideal part's slope, along which it always rises.
+- **A round changes what is there by what it can bear**: a large share falls by a power of e and grows by its change; the
+  species that holds a conserved sum moves with the sum, and the others follow its logarithm; a trace is judged against its
+  own mixture and holds nothing back.
+- **One law for a cell's standing.** Its volume may move by so much a pascal: not at all where it is sealed, by what its
+  cushion gives where it is a sealed vessel's layer, without end where it is open. Its enthalpy moves with it by V dP. The
+  pressure is found each round from the models the step reads (§6), so its condensed species stand at it too.
+
+So sealed cells and pressed layers have a solve, and every cell of Stage 149's corpus has an answer: none of less entropy
+than the settling's, and none at which a fast reaction could go (P1). The answer of a cell a million times as large is a
+million times as large. The step still asks `equilibrium_open`; it changes over in T-CORE-6. Not here yet: a rigid cell's
+draw, a liquid born at its own best composition, and what holds past the activities' range.
 
 **A cell settled by its solve** (Stage 158, `docs/TDD_158_SETTLED.md`; the redesign's T-CORE-6, its first part).
 The solve's answer is made a state, and a step can take it:
@@ -3446,7 +3465,7 @@ parameters (ctest `excess_behind_interface`).
 **The activities' slopes** (Stage 1589; `docs/TDD_1589_THE_SOLVER_ALONE.md`; T-CORE-5). Each model gives its energy's
 second derivatives too: how every ln activity moves with every amount, exact, at the mixture's temperature. Symmetric, and
 each row over the amounts comes to nought (Gibbs and Duhem). Liquids that stand apart keep one potential a species across
-them, and their slopes are those of the whole. The solver's (§8); no step reads them yet.
+them, and their slopes are those of the whole. The solver's (§8, The solve's slope); no step reads them yet.
 
 **As many as a table has** (Stage 575; `docs/TDD_575_CAPS_IN_PLAY.md`; T-FND-6, R-PACK-3). A table holds as many dissolved
 particles and as many liquids as it names (up to 65,535 particles, a particle's index 16 bits). What the kernel keeps of each (a cell's

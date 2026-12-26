@@ -15,7 +15,7 @@
 // A cell's fast equilibrium as one solve (GAME_SPEC §8, A cell's equilibrium; docs/TDD_152_EQUILIBRIUM.md): the
 // amounts and the temperature at which no fast reaction of the cell can go, found in the potentials of what those
 // reactions conserve (chem/components.hpp), with the activities the step's affinities are made of. Real numbers
-// throughout: what it gives is not a state. Nothing in the step reads it yet.
+// throughout: what it gives is not a state (settle_open makes one of it, which the step takes since Stage 160).
 namespace chem {
 
 struct Equilibrium {
