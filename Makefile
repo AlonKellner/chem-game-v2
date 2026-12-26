@@ -865,6 +865,11 @@ inbox-decide:
 	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY) $(if $(PROVISIONAL),--provisional $(call text,PROVISIONAL))
 inbox-filtered:
 	@python3 -I tools/inbox.py filtered
+# (Stage 1521) nothing signed by rule for MINUTES= (180 at most), WHY='...': each tooling ask waits for the inbox's hand;
+# OFF=1 ends it; with neither, whether one holds
+.PHONY: sign-pause
+sign-pause:
+	@python3 -I tools/auto_sign.py $(if $(OFF),resume,$(if $(MINUTES),pause '$(MINUTES)' $(call text,WHY),paused))
 inbox-user:
 	@python3 -I tools/inbox.py user $(ID) $(VERDICT) --note $(call text,NOTE)
 inbox-verdicts:

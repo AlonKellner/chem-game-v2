@@ -584,7 +584,7 @@ void excess_of_kept(const SpeciesTable &table, Mix &mix) {
 		double solvent_excess = 0.0, solvent_slope = 0.0, solvent_curve = 0.0, lambda = 0.0, kappa = 0.0;
 		bool set = false;
 	};
-	static constexpr size_t SLOTS = 16;
+	static constexpr size_t SLOTS = 128; // (Stage 1364; 16 before: a bench of several flasks, each asked in turn, put each other's out)
 	thread_local std::array<Slot, SLOTS> slots{};
 	Slot &slot = slots[hash % SLOTS];
 	const auto to = static_cast<std::ptrdiff_t>(n);
