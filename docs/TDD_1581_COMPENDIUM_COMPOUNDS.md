@@ -36,6 +36,16 @@ Seven words in the free lab (elements, compounds, reactions; densities, solubili
 the test records each word's rect and requires no overlap, inside the notebook and at least 4 px between at both widths. Nothing moved
 behind a "tables" entry; "compounds" is the longest of the first row (about 82 px) and the row has room (about 490 px).
 
+Measured (Screen's reading from run 51979986587; the design's eighth word became the "periodic table" button):
+
+- At 1280 wide the strip is two rows. Row 1, y 76-92: elements x 546.7 w 46.8, compendium 598.8 w 57.2, reactions 661.3 w 46.9. Row 2,
+  y 97.3-113.3: densities x 546.7 w 45.6, solubility 597.6 w 46.1, dyes 649.1 w 27.2, metals 681.6 w 36.4. The narrowest gap is 5.3 px,
+  between neighbours in a row and between the rows; everything spans x 546.7-718.0.
+- At 1920 wide: x 820-1077, y 114-170, gaps of 8 px.
+
+The test checks each word's rectangle against the notebook's own (its edges from the tree: the first tab and the close button), not
+only x >= 0; a copy of a word widened past the notebook's right edge, and one pushed left of its left edge, are checked not to pass.
+
 ## Tests (`test_compendium_compounds.cpp`, all `(Stage 1581)`)
 
 The list is over substances; CV1's clause holds and fires; at a person's pace: the tab says compounds and the ions chip shows

@@ -2,7 +2,7 @@
 // docs/TDD_1581_COMPENDIUM_COMPOUNDS.md): the compendium's tab is "compounds" (its id stays "compendium"), its list is over
 // SUBSTANCES (water, ice and steam one row; an element's simple substance none; ions only behind their chip), its facet is the
 // state at 25 C, a "periodic table" button atop the list opens the view the reference's "elements" entry opens, an element's
-// page links its slot on the table; the strip's eight words fit; a change of rows eases (SM1). Played at a person's pace:
+// page links its slot on the table; the strip's seven words fit; a change of rows eases (SM1). Played at a person's pace:
 // the hand glides a frame at a time and finds a thing only where Ui::locate says the screen shows it.
 #include "chem/species.hpp"
 #include "lab/a11y.hpp"
@@ -449,7 +449,7 @@ TEST_CASE("compounds: at a person's pace, the tab opens with no frame's jump (SM
 	}
 }
 
-TEST_CASE("compounds: at a person's pace, the strip's eight words fit, apart, inside the notebook, at both window widths (Stage 1581)") {
+TEST_CASE("compounds: at a person's pace, the strip's seven words fit, apart, inside the notebook, at both window widths (Stage 1581)") {
 	Hand hand;
 	hand.remember(met_things());
 	hand.open_compounds();
@@ -478,11 +478,30 @@ TEST_CASE("compounds: at a person's pace, the strip's eight words fit, apart, in
 			}
 		}
 	}
-	// the words are inside the notebook (the periodic table button, under them, is too)
+	// the words are inside the notebook's own rectangle, which the tree gives by its edges: the first tab sits 20 px in from its left edge
+	// and the close button 6 px in from its right, 12 px under its top (ui_notebook.cpp: `notebook_rect`); it is 1010 high
+	const lab::a11y::Element *first_tab = find(tree, "notebook:tab:notebook");
+	const lab::a11y::Element *close = find(tree, "notebook:close");
+	REQUIRE(first_tab != nullptr);
+	REQUIRE(close != nullptr);
+	struct Box {
+		float x0, y0, x1, y1;
+	};
+	const Box book{ first_tab->x - 20.0f, close->y - 12.0f, close->x + close->w + 6.0f, close->y - 12.0f + 1010.0f };
 	float bx = 0.0f, by = 0.0f;
-	REQUIRE(hand.seen("compendium:ptable", bx, by));
+	REQUIRE(hand.seen("compendium:ptable", bx, by)); // (the periodic table button, under the words, is inside too)
+	const auto inside = [&](const lab::a11y::Element &e) { return e.x >= book.x0 && e.y >= book.y0 && e.x + e.w <= book.x1 && e.y + e.h <= book.y1; };
 	for (const lab::a11y::Element &e : words) {
-		CHECK(e.x >= 0.0f);
+		CHECK_MESSAGE(inside(e), e.name << " (x " << e.x << " to " << e.x + e.w << ") is not inside the notebook (x " << book.x0 << " to " << book.x1 << ")");
 		CHECK(e.y + e.h <= by - 4.0f);
 	}
+	CHECK(bx >= book.x0);
+	CHECK(bx <= book.x1);
+	// the check fires: a word widened past the notebook's right edge, or pushed left of its left edge, is not inside
+	lab::a11y::Element spill = words.back();
+	spill.w += book.x1 - spill.x; // (a copy of the data: the product is not touched)
+	CHECK_FALSE(inside(spill));
+	lab::a11y::Element left = words.front();
+	left.x = book.x0 - 1.0f;
+	CHECK_FALSE(inside(left));
 }
