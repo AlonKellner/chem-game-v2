@@ -497,6 +497,25 @@ TEST_CASE("compounds: at a person's pace, the strip's seven words fit, apart, in
 	}
 	CHECK(bx >= book.x0);
 	CHECK(bx <= book.x1);
+	// the rebuilt box is the real one (Ui::name_at, the screen's own hit test): 2 px inside each edge is the notebook's (a name of
+	// "notebook:" or the blank its panel gives where nothing is named), 2 px outside it is not. The blank is read in the panel's
+	// own empty foot; a drift of NOTEBOOK in ui_impl.hpp fails here, not silently in `book`
+	const float mid_x = (book.x0 + book.x1) / 2.0f, mid_y = (book.y0 + book.y1) / 2.0f;
+	const std::string blank = hand.ui->name_at(mid_x, book.y1 - 4.0f);
+	MESSAGE("the notebook's blank (4 px above its foot): \"" << blank << "\"");
+	const auto of_notebook = [&](const std::string &n) { return n.rfind("notebook:", 0) == 0 || n == blank; };
+	const std::pair<const char *, std::pair<float, float>> ins[] = { { "left", { book.x0 + 2.0f, mid_y } }, { "right", { book.x1 - 2.0f, mid_y } }, { "top", { mid_x, book.y0 + 2.0f } }, { "bottom", { mid_x, book.y1 - 2.0f } } };
+	const std::pair<const char *, std::pair<float, float>> outs[] = { { "left", { book.x0 - 2.0f, mid_y } }, { "right", { book.x1 + 2.0f, mid_y } }, { "top", { mid_x, book.y0 - 2.0f } }, { "bottom", { mid_x, book.y1 + 2.0f } } };
+	for (const auto &[edge, at] : ins) {
+		const std::string n = hand.ui->name_at(at.first, at.second);
+		MESSAGE("2 px inside the " << edge << " edge (" << at.first << ", " << at.second << "): \"" << n << "\"");
+		CHECK_MESSAGE(of_notebook(n), "2 px inside the " << edge << " edge names \"" << n << "\", not the notebook's");
+	}
+	for (const auto &[edge, at] : outs) {
+		const std::string n = hand.ui->name_at(at.first, at.second);
+		MESSAGE("2 px outside the " << edge << " edge (" << at.first << ", " << at.second << "): \"" << n << "\"");
+		CHECK_MESSAGE(!of_notebook(n), "2 px outside the " << edge << " edge names \"" << n << "\", the notebook's");
+	}
 	// the check fires: a word widened past the notebook's right edge, or pushed left of its left edge, is not inside
 	lab::a11y::Element spill = words.back();
 	spill.w += book.x1 - spill.x; // (a copy of the data: the product is not touched)
