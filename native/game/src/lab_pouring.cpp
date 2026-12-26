@@ -2321,6 +2321,25 @@ auto Lab::Impl::lets_go(Item &x, double came, double solids) const -> void {
 	}
 }
 
+// (Stage 1413, GAME_SPEC §6 A settling suspension, §18 SM1) What came out of its liquid in the step was born through
+// it, not in its cloud: a cloud let go is that much younger, its top that share of the way to its level, as Stage 513's
+// clock is made younger for a cloud of several sizes. The user's nickel salt boiled down: its crystals, born through the
+// liquid, were packed into the last sliver of the cloud before them, which lay down with them at once, and the bottle's
+// haze went for a frame
+auto Lab::Impl::born_through(Item &x, double came) const -> void {
+	if (!(came > 0.0) || !(x.cloud_m3 > 0.0) || x.lying_m3 < 0.0 || x.falling.began_m3 > 0.0) {
+		return; // (no cloud: what is born is one through the whole liquid, zones_of; of several sizes: their clock)
+	}
+	const Whole all = whole_of(x);
+	const Zones z = zones_of(set_of(x, false), all);
+	const double every = solid_m3(all.state);
+	if (!(z.held > 0.0) || !(every > 0.0) || !(z.top < z.bulk)) {
+		return;
+	}
+	const double born = std::min(came * z.solids / every, z.held), old = (z.held - born) / z.held;
+	x.cloud_m3 = old * z.top + (1.0 - old) * z.bulk;
+}
+
 auto Lab::Impl::follow_grown() -> void {
 	const double packing = flocs::constants().packing;
 	for (Item &x : items) {
@@ -2346,6 +2365,7 @@ auto Lab::Impl::follow_grown() -> void {
 			continue;
 		}
 		lets_go(x, came, solids);
+		born_through(x, came);
 		// what was there before: as it lay, and what has arrived since a heap
 		const double grew = std::clamp(came, 0.0, solids), was = solids - grew;
 		const double bulk = x.grown > 0.0 ? std::min(was, x.grown_m3) / x.grown + std::max(was - x.grown_m3, 0.0) / packing : was / packing;
@@ -2858,6 +2878,12 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 	}
 	double lost_total = 0.0;
 	std::vector<double> lost(x.strata.size(), 0.0);
+	std::vector<std::vector<double>> was_m3(x.strata.size()); // (Stage 1426) each stratum's solids as they were
+	for (size_t k = 0; k < x.strata.size(); ++k) {
+		for (const auto &in : x.strata[k].solids) {
+			was_m3[k].push_back(in.m3);
+		}
+	}
 	for (const auto &s : held_now) {
 		double loss = s.m3 - amount_of(every, s.species);
 		if (loss <= 1e-12 * s.m3) {
@@ -2877,17 +2903,32 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 	}
 	// (Stage 500) its grains: what dissolves shrinks them, their number kept; more than there are (poured off, or gone with
 	// the last of them), taken from the strata that lost some, top down, then from any
+	// (Stage 1426, GAME_SPEC §11 Each deposit its own packing) a stratum that lost some gives up no more of its grains than
+	// went with it, its share of them as of its volume (all of them with the last of it); the rest from every stratum
+	// alike, by its grains. Taken top down to a billionth of each, the few grains a step that came to lie over the
+	// kernel's count cut every stratum above the deepest to a billionth of its grains a step: the user's nickel bottle,
+	// its strata's grains 1e-300 and their size past a metre, then infinite
 	for (const auto &s : held_now) {
 		double over = s.grains - grains_of(every, s.species);
-		for (int pass = 0; pass < 2; ++pass) {
-			for (size_t k = x.strata.size(); k-- > 0 && over > 0.0;) {
-				for (auto &in : x.strata[k].solids) {
-					if (in.species == s.species && (pass > 0 || lost[k] > 0.0)) {
-						const double taken = std::min(in.grains * (in.m3 > 0.0 ? 1.0 - 1e-9 : 1.0), over);
-						in.grains -= taken;
-						over -= taken;
-					}
+		for (size_t k = x.strata.size(); k-- > 0 && over > 0.0;) {
+			for (size_t j = 0; j < x.strata[k].solids.size() && over > 0.0; ++j) {
+				auto &in = x.strata[k].solids[j];
+				const double was = j < was_m3[k].size() ? was_m3[k][j] : in.m3;
+				if (in.species == s.species && lost[k] > 0.0 && was > in.m3) {
+					const double taken = std::min(in.grains * (was > 0.0 ? 1.0 - in.m3 / was : 1.0), over);
+					in.grains -= taken;
+					over -= taken;
 				}
+			}
+		}
+		double all = 0.0;
+		for (const Item::Stratum &d : x.strata) {
+			all += grains_of(d.solids, s.species);
+		}
+		const double keeps = over > 0.0 && all > 0.0 ? std::max(1.0 - over / all, 0.0) : 1.0;
+		for (Item::Stratum &d : x.strata) {
+			for (auto &in : d.solids) {
+				in.grains *= in.species == s.species ? keeps : 1.0;
 			}
 		}
 	}

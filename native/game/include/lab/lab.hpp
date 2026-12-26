@@ -629,6 +629,9 @@ struct ItemView {
 	std::string model;
 	double readability_g = 0.0, capacity_g = 0.0, linearity_g = 0.0;
 	double gross_g = 0.0, tare_g = 0.0;
+	// (Stage 1460, the density jar) the reading of the vessel on its pan by its marks as it was tared, mL (none: it was
+	// tared with none, or another stands there now): what went in since raised its level by its reading less this
+	std::optional<double> tare_ml;
 	std::optional<double> display_g;
 	std::optional<double> volts; // (Stage 110) a multimeter's display, V (none: a lead of its off); (Stage 151) a supply's
 	std::optional<double> amps; // (Stage 151) a multimeter's display on its mA input, A (none: not on it); a supply's
@@ -844,6 +847,9 @@ struct LabView {
 	bool instruments = false;
 	uint64_t seed = 0;
 	double air_kg_m3 = 0.0;
+	// (Stage 1367, GAME_SPEC §13.24) the bench's "products_hidden": its reaction signs' panels name what each consumes and
+	// show "?" for what forms (a puzzle's: the player finds out)
+	bool products_hidden = false;
 	// (Stage 441) what the room's air holds, mol of each gas (what its dew comes from)
 	std::map<std::string, double> air_mol;
 	Limits limits; // (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view

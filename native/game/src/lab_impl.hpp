@@ -721,6 +721,9 @@ struct Item : Air {
 	std::vector<VesselLabel> labels; // (Stage 1245) the bench's declared ones
 	std::vector<StartedSubstance> started; // (Stage 1292) what it held as the bench was opened (a mystery's vessel alone)
 	double tare = 0.0;
+	// (Stage 1460, the density jar) the vessel on its pan as it was tared, and its marks' reading then, mL (-1, NaN: none)
+	int tare_under = -1;
+	double tare_ml = std::numeric_limits<double>::quiet_NaN();
 	// a vessel's thermometer by instruments (Stage 52): what it reads, K, following its vessel with its own lag; NaN until
 	// it has read anything
 	double read_kelvin = std::numeric_limits<double>::quiet_NaN();
@@ -1137,6 +1140,9 @@ struct Lab::Impl {
 	// misses are drawn from
 	bool instruments = false;
 	uint64_t seed = 0;
+	// (Stage 1367, GAME_SPEC §13.24) the bench's "products_hidden": a reaction sign's panel names what is consumed and
+	// not what forms (a puzzle's: the player finds out)
+	bool products_hidden = false;
 	// (Stage 340) the hand's amounts drawn so far: the key a hand's miss is drawn with, so that it follows what the hand
 	// did and not how many steps the world took meanwhile
 	int64_t hands = 0;
@@ -2407,6 +2413,7 @@ struct Lab::Impl {
 	// stacks as a heap up to the surface, and past that fills the pores it grew in (Item::grown)
 	void follow_grown();
 	void lets_go(Item &x, double came, double solids) const; // (Stage 661)
+	void born_through(Item &x, double came) const; // (Stage 1413)
 	// the solids a cell's reactions brought out of its liquid in the last step, net, m^3 (what dissolved or melted: less than
 	// nought)
 	double came_out_m3(chem::CellId cell) const;

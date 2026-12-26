@@ -1588,6 +1588,9 @@
 			"group": "classic",
 			"smiles": "Cl",
 			"cid": 313,
+			"species": [
+				"hydrogen_chloride"
+			],
 			"decision": "described",
 			"words": "pungent, irritating, sharp, sour, acrid",
 			"judged": [

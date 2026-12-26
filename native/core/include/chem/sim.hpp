@@ -153,6 +153,15 @@ double penetrative_power(double heat_w, double alpha, double height, double spec
 double split_offset(double share);
 double split_chord(double area, double share);
 
+// (Stage 1364, GAME_SPEC §7 Surface law) Gases a solid gives off, or that make it, carried between a grain d across (m) and the
+// still gas round it (Sh 2), each by its own diffusion: at a rate J of the reaction, mol/(m^2 s), a gas stands at the surface at
+// c + nu J d / (2 D), and J is where all of them there are at the equilibrium. `drive` is A / RT with the gases at `from`
+// (their `c`, or a trace where there is none), mol/m^3. |J|, its way the drive's
+struct SpreadingGas {
+	int32_t nu = 0;
+	double diffusion = 0.0, c = 0.0, from = 0.0;
+};
+double spreading_rate(std::span<const SpreadingGas> gases, double d, double drive);
 // (Stage 57) `dissipation`: the power stirring dissipates in the cell's liquid, W/kg: transport to a grain is Sano,
 // Yamaguchi and Adachi's (1974), Sh = 2 + 0.4 (eps d^4 / nu^3)^(1/4) Sc^(1/3), 2 at rest
 // (Stage 71) A surface reaction that carries no dissolved species (a pure liquid freezing, a solid melting) is
@@ -1247,7 +1256,7 @@ struct DropsIn {
 // (Stage 785, GAME_SPEC §6 A membrane) what drives water across a membrane, Pa: Kedem and Katchalsky's dP - sigma dPi as
 // its chemical potential's difference over its molar volume, dp + (RT / V_w) driving (ln a_from - ln a_to), `driving`
 // the share of the solutes' osmotic pressure that drives it (1: every solute held back). Times L_p: its flux, m/s
-double membrane_drive(double dp, double ln_a_from, double ln_a_to, double kelvin, double v_w, double driving);
+double membrane_drive(double dp, double ln_a_from, double ln_a_to, double kelvin, double v_w, double driving_from, double driving_to);
 // (Stage 882) a species' reflection at a membrane: 1 held back by its cut-off, its own where listed, else the membrane's
 double reflection_of(const SpeciesTable &table, const CellMeta::Divider &divider, int32_t species);
 bool drops_in(const SpeciesTable &table, const CellState &cell, double kelvin, double field, DropsIn &out, bool soap = true); // (Stage 605: soap false, the knob M11)
