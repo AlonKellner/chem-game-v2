@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1521.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1521.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -10785,6 +10785,11 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   "not known".
 - **A press on a badge is the sign's**: its box is exactly the badge, so a press there pins the panel and takes nothing
   up, while a press a pixel off it, on the glass, takes the vessel up (Stage 1248).
+- **A badge over a vessel beside its own covers it** (Stage 1525, main's person walk of the copper-ammonia lesson): the
+  row past a vessel's top-right corner can lie over the next vessel on the bench, and a press there is the sign's; the
+  hand that goes for that vessel goes for the part of it the badges leave seen, as past a name's open card (§13.26). Every
+  item a lesson's step leaves on the screen keeps a part a press reaches. Where the badge row should stand when it would
+  lie over another vessel is a stage of its own (Screen's), until which a player pressing the covered part pins the sign.
 - **A puzzle's bench** (`"products_hidden": true`, chem-bench/2; saved, not digested) has the panel name what each sign
   takes and show "?" for what it makes, "to find out"; the tree says "products to find out" and never names them.
 - **A secret bench** (Stage 1170's `"secret": true`, R-LESSON-2) not yet solved names no substance in a sign at all,
