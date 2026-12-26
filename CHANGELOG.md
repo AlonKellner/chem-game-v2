@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1548; a lesson: copper won from green rock)
+
+- `docs/TDD_1548_COPPER_FROM_GREEN_ROCK.md`. A new experiment, `copper_ore`: crushed malachite and sand leached with acid,
+  filtered and rinsed, its copper brought out by iron dust, cleaned with warm acid and weighed for the rock's grade
+  (19.10 % against 19.17). The metal track's first stage (T-METAL). No other experiment moves.
+
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land

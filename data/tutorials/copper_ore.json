@@ -1,0 +1,609 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC 7, 9, 13.7; Stage 1548) on data/benches/copper_ore.json: copper won from a green rock by acid and iron, the metal track's first stage, and the rock's grade.",
+	"title": "Experiment: copper from green rock",
+	"bench": "../benches/copper_ore.json",
+	"steps": [
+		{
+			"part": "Predict",
+			"title": "Your guess",
+			"text": "The dish of crushed rock weighs 2.500 g. Its green is malachite, a mineral of copper; the rest is sand. What part of the rock's mass do you expect to be copper, in per cent? Type your guess, then click \"predict\".",
+			"why": "People won copper from green rock long before they had iron, with fire. You will use acid. Miners call the answer the ore's grade.",
+			"checks": [
+				{
+					"text": "a prediction made",
+					"when": {
+						"predicted": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "predict:0"
+				},
+				{
+					"type": "30"
+				},
+				{
+					"click": "predict:make"
+				}
+			]
+		},
+		{
+			"part": "1: Out of the rock",
+			"title": "Rock into acid",
+			"text": "Pick up the green rock, right-click the sulfuric acid and click \"tip in\". Then right-click the acid and stir it.",
+			"why": "Cu2CO3(OH)2 + 2 H2SO4 -> 2 CuSO4 + CO2 + 3 H2O. It fizzes because malachite is a carbonate.",
+			"checks": [
+				{
+					"text": "the rock in the acid",
+					"when": {
+						"item": "rock",
+						"species": "malachite",
+						"below_g": 0.001
+					}
+				},
+				{
+					"text": "the acid stirred",
+					"when": {
+						"item": "acid",
+						"stirred": true
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:rock",
+						"item:acid"
+					]
+				},
+				{
+					"click": "panel:tip:solid"
+				},
+				{
+					"click": "item:acid"
+				},
+				{
+					"click": "stir:acid"
+				},
+				{
+					"click": "speed:60"
+				}
+			]
+		},
+		{
+			"title": "The green goes",
+			"text": "Watch the green go and the water turn blue. Speed up time if you like. The sand stays: acid does nothing to it.",
+			"why": "The copper is now in the water, as blue Cu2+ ions. Dissolving a metal out of its rock is called leaching.",
+			"checks": [
+				{
+					"text": "the malachite gone",
+					"wait": true,
+					"when": {
+						"item": "acid",
+						"species": "malachite",
+						"below_g": 0.0005
+					}
+				}
+			]
+		},
+		{
+			"part": "2: Away from the sand",
+			"title": "The first funnel",
+			"text": "Pick up the funnel for the rock and click the first flask: it stands in its neck.",
+			"checks": [
+				{
+					"text": "the funnel on the flask",
+					"when": {
+						"item": "funnel",
+						"on": "flask"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:funnel",
+						"item:flask"
+					]
+				}
+			]
+		},
+		{
+			"title": "Pour the blue through",
+			"text": "Pick up the beaker of blue water, right-click the funnel, type 80 and click \"pour\".",
+			"checks": [
+				{
+					"text": "the liquid poured",
+					"when": {
+						"quantity": {
+							"item": "acid",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 2
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:acid",
+						"item:funnel"
+					]
+				},
+				{
+					"type": "80"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Rinse",
+			"text": "Pick up the water, right-click the beaker, type 15 and click \"pour\". Then pour the beaker through the funnel again.",
+			"why": "A little blue water always stays behind on the sand and the glass. A rinse carries most of that copper along.",
+			"checks": [
+				{
+					"text": "15 mL of rinse taken",
+					"when": {
+						"quantity": {
+							"item": "water",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 186.5
+					}
+				},
+				{
+					"text": "the rinse poured through",
+					"when": {
+						"quantity": {
+							"item": "acid",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 2
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:water",
+						"item:acid"
+					]
+				},
+				{
+					"type": "15"
+				},
+				{
+					"click": "panel:pour"
+				},
+				{
+					"drag": [
+						"item:acid",
+						"item:funnel"
+					]
+				},
+				{
+					"type": "80"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Until it has drained",
+			"text": "Wait for the funnel to drain.",
+			"checks": [
+				{
+					"text": "the funnel drained",
+					"wait": true,
+					"when": {
+						"item": "funnel",
+						"species": "water",
+						"below_g": 0.3
+					}
+				}
+			]
+		},
+		{
+			"title": "The funnel off",
+			"text": "Pick up the funnel and put it down on an empty part of the bench.",
+			"checks": [
+				{
+					"text": "the funnel off the flask",
+					"when": {
+						"not": {
+							"item": "funnel",
+							"on": "flask"
+						}
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:funnel",
+						"square:48,21"
+					]
+				}
+			]
+		},
+		{
+			"part": "3: Out of the water",
+			"title": "Iron dust",
+			"text": "Pick up the iron dust, right-click the flask of blue water and click \"tip in\". Then right-click the flask and stir it.",
+			"why": "Fe + Cu2+ -> Fe2+ + Cu. Iron gives up electrons more easily than copper, so it goes into the water and pushes the copper out as red metal. Mines have long done this with scrap iron.",
+			"checks": [
+				{
+					"text": "the iron in",
+					"when": {
+						"item": "iron",
+						"species": "iron",
+						"below_g": 0.001
+					}
+				},
+				{
+					"text": "the flask stirred",
+					"when": {
+						"item": "flask",
+						"stirred": true
+					}
+				},
+				{
+					"text": "no copper left in the water",
+					"wait": true,
+					"when": {
+						"item": "flask",
+						"species": "copper_ion",
+						"below_g": 0.001
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:iron",
+						"item:flask"
+					]
+				},
+				{
+					"click": "panel:tip:solid"
+				},
+				{
+					"click": "item:flask"
+				},
+				{
+					"click": "stir:flask"
+				},
+				{
+					"click": "speed:60"
+				}
+			]
+		},
+		{
+			"part": "4: Clean copper",
+			"title": "The iron left over",
+			"text": "Pour 15 mL of the hydrochloric acid into the flask. Then put the burner under the flask and open its valve about a third.",
+			"why": "There was more iron than the copper needed. Fe + 2 HCl -> FeCl2 + H2: acid takes iron and leaves copper, and warm acid is far quicker.",
+			"checks": [
+				{
+					"text": "hydrochloric acid in",
+					"when": {
+						"quantity": {
+							"item": "hcl",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 90
+					}
+				},
+				{
+					"text": "the burner under the flask",
+					"when": {
+						"item": "burner",
+						"under": "flask"
+					}
+				},
+				{
+					"text": "the valve open",
+					"when": {
+						"item": "burner",
+						"valve_at_least": 0.2
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:hcl",
+						"item:flask"
+					]
+				},
+				{
+					"type": "15"
+				},
+				{
+					"click": "panel:pour"
+				},
+				{
+					"drag": [
+						"item:burner",
+						"item:flask"
+					]
+				},
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@0.33"
+				}
+			]
+		},
+		{
+			"title": "The grey goes",
+			"text": "Wait until no iron is left.",
+			"checks": [
+				{
+					"text": "no iron left",
+					"wait": true,
+					"when": {
+						"item": "flask",
+						"species": "iron",
+						"below_g": 0.0005
+					}
+				}
+			]
+		},
+		{
+			"title": "Burner off",
+			"text": "Close the burner's valve.",
+			"checks": [
+				{
+					"text": "the burner off",
+					"when": {
+						"item": "burner",
+						"valve_at_most": 0
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@0"
+				}
+			]
+		},
+		{
+			"part": "5: Weighing",
+			"title": "The second funnel",
+			"text": "Pick up the funnel for the copper and click the second flask.",
+			"checks": [
+				{
+					"text": "the funnel on the flask",
+					"when": {
+						"item": "funnel_2",
+						"on": "flask_2"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:funnel_2",
+						"item:flask_2"
+					]
+				}
+			]
+		},
+		{
+			"title": "Pour it through",
+			"text": "Pick up the flask, right-click the funnel, type 150 and click \"pour\".",
+			"checks": [
+				{
+					"text": "the liquid poured",
+					"when": {
+						"quantity": {
+							"item": "flask",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 2
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:flask",
+						"item:funnel_2"
+					]
+				},
+				{
+					"type": "150"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "The rest of the copper",
+			"text": "Pick up the flask again, right-click the funnel and click \"tip in\": the copper left in it.",
+			"checks": [
+				{
+					"text": "the copper on the paper",
+					"when": {
+						"item": "flask",
+						"species": "copper",
+						"below_g": 0.001
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:flask",
+						"item:funnel_2"
+					]
+				},
+				{
+					"click": "panel:tip:solid"
+				}
+			]
+		},
+		{
+			"title": "Until it has drained",
+			"text": "Wait for the funnel to drain.",
+			"checks": [
+				{
+					"text": "the funnel drained",
+					"wait": true,
+					"when": {
+						"item": "funnel_2",
+						"species": "water",
+						"below_g": 0.05
+					}
+				}
+			]
+		},
+		{
+			"title": "The dish on the balance",
+			"text": "Pick up the dish and click the balance; right-click the balance and tare it.",
+			"checks": [
+				{
+					"text": "the dish on the balance, tared",
+					"when": {
+						"all": [
+							{
+								"item": "scale",
+								"under": "dish"
+							},
+							{
+								"quantity": {
+									"item": "scale",
+									"what": "reads_g"
+								},
+								"compare": "between",
+								"values": [
+									-0.0002,
+									0.0002
+								]
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:dish",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "tare:scale"
+				}
+			]
+		},
+		{
+			"title": "The copper into the dish",
+			"text": "Pick up the funnel, right-click the dish and click \"tip in\": the copper scraped off the paper.",
+			"checks": [
+				{
+					"text": "the copper in the dish",
+					"when": {
+						"item": "funnel_2",
+						"species": "copper",
+						"below_g": 0.0005
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:funnel_2",
+						"item:dish"
+					]
+				},
+				{
+					"click": "panel:tip:solid"
+				}
+			]
+		},
+		{
+			"title": "Let it cool",
+			"text": "Wait until the dish is back at the room's temperature.",
+			"why": "Warm air over the dish is lighter than the room's, so the balance reads low. Never weigh anything warm.",
+			"checks": [
+				{
+					"text": "the dish under 20.5 C",
+					"wait": true,
+					"when": {
+						"item": "dish",
+						"below_c": 20.5
+					}
+				}
+			]
+		},
+		{
+			"title": "Its mass",
+			"text": "Right-click the balance and write down what it reads.",
+			"checks": [
+				{
+					"text": "its mass recorded",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_of": "dish"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		}
+	],
+	"report": [
+		{
+			"label": "the copper won",
+			"unit": "g",
+			"truth": "0.4794",
+			"answer": "first(scale.reads_g)",
+			"tolerance": 0.01,
+			"why": "What the balance reads, the dish tared: the copper scraped off the paper."
+		},
+		{
+			"label": "copper in the rock",
+			"unit": "%",
+			"truth": "19.17",
+			"answer": "100 * first(scale.reads_g) / 2.500",
+			"tolerance": 0.4,
+			"predict": true,
+			"why": "100 x the copper won / 2.500 g of rock: the ore's grade."
+		},
+		{
+			"label": "malachite in the rock",
+			"unit": "%",
+			"truth": "33.36",
+			"answer": "100 * first(scale.reads_g) * 221.12 / (2 * 63.55) / 2.500",
+			"tolerance": 0.7,
+			"why": "Each formula of malachite, 221.12 g/mol, holds two of copper, 63.55 g/mol each. The rest of the rock is sand."
+		}
+	]
+}

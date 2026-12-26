@@ -1,0 +1,202 @@
+{
+	"format": "chem-bench/2",
+	"note": "Copper from green rock (GAME_SPEC 7, 9, 13.7; Stage 1548, the metal track's first stage): 2.500 g of rock, crushed: 0.834 g of malachite (3.772 mmol, 0.4794 g of copper) in 1.666 g of quartz sand. 10 mmol of sulfuric acid in 60 g of water (the malachite takes 7.5); 0.6 g of iron dust (10.7 mmol: the copper takes 7.5, the acid left 2.5); hydrochloric acid, 2 M, for the iron left over; two funnels on two flasks. The amounts are puzzle 74's, its black oxide made an ore.",
+	"readings": "instruments",
+	"seed": 48,
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "scale",
+			"kind": "balance",
+			"model": "analytical",
+			"at": [
+				6,
+				28
+			]
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				7,
+				23
+			]
+		},
+		{
+			"id": "rock",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				11,
+				23
+			],
+			"label": "green rock, crushed: 2.500 g",
+			"contents": {
+				"malachite": {
+					"g": 0.834,
+					"particles": 416000
+				},
+				"quartz": {
+					"g": 1.666,
+					"particles": 83000
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				15,
+				22
+			],
+			"label": "dilute sulfuric acid",
+			"contents": {
+				"water": {
+					"g": 60
+				},
+				"sulfuric_acid_aq": {
+					"mol": 0.01
+				}
+			}
+		},
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "bottle",
+			"volume_ml": 500,
+			"wall": "glass",
+			"wall_g": 300,
+			"at": [
+				20,
+				22
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 200
+				}
+			}
+		},
+		{
+			"id": "iron",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				24,
+				23
+			],
+			"label": "iron dust, 0.6 g",
+			"contents": {
+				"iron": {
+					"g": 0.6,
+					"particles": 5400000
+				}
+			}
+		},
+		{
+			"id": "hcl",
+			"kind": "vessel",
+			"glassware": "bottle",
+			"volume_ml": 500,
+			"wall": "glass",
+			"wall_g": 300,
+			"at": [
+				28,
+				22
+			],
+			"label": "hydrochloric acid, 2 M",
+			"contents": {
+				"water": {
+					"g": 96
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.2
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				33,
+				15
+			],
+			"label": "filter funnel, for the rock"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 100,
+			"at": [
+				33,
+				23
+			],
+			"label": "flask"
+		},
+		{
+			"id": "funnel_2",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				39,
+				15
+			],
+			"label": "filter funnel, for the copper"
+		},
+		{
+			"id": "flask_2",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 100,
+			"at": [
+				39,
+				23
+			],
+			"label": "flask for what is left over"
+		},
+		{
+			"id": "dish",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 30,
+			"at": [
+				44,
+				23
+			],
+			"label": "weighing dish"
+		}
+	]
+}
