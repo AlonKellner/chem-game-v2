@@ -1033,8 +1033,103 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 	return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
 }
 
+namespace {
+
+// (Stage 1589, Held) a composition's pressure, its temperature with it, and how its volume moves, by its standing: the same
+// models thermal_state asks (Sealed, Pressed against its Cushion). heat.defined false where it has none
+void stand(const SpeciesTable &table, std::span<const double> quanta, std::span<const size_t> held, std::span<const size_t> wanted, const ExcessHeat &own, const Mix &mix, Heat &heat, Held &at) {
+	const double room = at.meta != nullptr ? at.meta->room : P_ATMOSPHERE, head = head_of(at.meta);
+	const bool sealed = is_sealed(at.meta), pressed = is_pressed(at.meta);
+	at.pressure = room;
+	at.moves = false;
+	at.grows = at.gives = at.empty = 0.0;
+	at.volume.assign(quanta.size(), 0.0);
+	at.mixing.assign(quanta.size(), 0.0);
+	MixingVolume mixes;
+	if ((sealed || pressed || head != 0.0) && has_mixing_volume(table)) {
+		mixes = mixing_volume(table, mix, true);
+	}
+	if (sealed || pressed) {
+		double fixed = 0.0;
+		Expanding expanding(table);
+		int liquids = 0;
+		for (const size_t s : held) { // (volumes_of's)
+			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (!(quanta[s] > 0.0) || def.wall || def.phase == Phase::Gas) {
+				continue;
+			}
+			const double v = quanta[s] * MOL_PER_QUANTUM * def.molar_volume;
+			if (def.phase != Phase::Aqueous && !(def.molar_volume > 0.0)) {
+				heat.defined = false;
+				return;
+			}
+			(def.phase == Phase::Solid ? fixed : expanding.by[def.phase == Phase::Liquid ? static_cast<size_t>(def.liquid) : 0]) += v;
+			liquids += def.phase == Phase::Liquid ? 1 : 0;
+		}
+		if (mixes.any && (liquids >= 2 || (liquids > 0 && mix.dissolved > 0.0))) {
+			expanding.by.grow(mixes.by.size());
+			mixes.by.each([&](size_t k) { expanding.by[k] += mixes.by[k]; });
+		}
+		const double gas = mix.gas * MOL_PER_QUANTUM, formation = heat.formation + own.enthalpy;
+		Pressed contents{ formation, heat.total_capacity, gas, fixed, expanding, 0.0, room };
+		Pressed::State state;
+		heat.defined = false;
+		if (sealed) {
+			const Sealed model{ formation, heat.total_capacity, gas, at.meta->volume, fixed, expanding, room };
+			Sealed::State found;
+			if (!model.solve(table, heat.energy, 0.0, found)) {
+				return;
+			}
+			heat.kelvin = found.temperature;
+			at.pressure = found.pressure;
+			at.moves = found.pressure > 0.0; // (a void: nothing presses, whatever a little of it does)
+			at.empty = at.moves ? 0.0 : found.free;
+		} else {
+			const Cushion cushion(*at.meta);
+			if (!layer_state(table, contents, cushion, heat.energy, 0.0, state, at.pressure)) {
+				return;
+			}
+			heat.kelvin = state.temperature;
+			at.moves = !cushion.none();
+			at.gives = cushion.none() ? 0.0 : cushion.cushion / (CUSHION_POWER * at.pressure) * pow(cushion.p0 / at.pressure, 1.0 / CUSHION_POWER);
+		}
+		heat.defined = heat.kelvin > 0.0 && at.pressure >= 0.0;
+		contents.over = at.pressure - room;
+		if (at.pressure > 0.0) {
+			contents.at(table, heat.kelvin, state);
+			heat.total_capacity = state.slope; // (at its pressure)
+			at.grows = gas * GAS_CONSTANT / at.pressure;
+			at.gives += gas * GAS_CONSTANT * heat.kelvin / (at.pressure * at.pressure);
+		}
+		expanding.by.each([&](size_t g) {
+			if (expanding.by[g] != 0.0) {
+				double de = 0.0, dk = 0.0;
+				const double e = expansion(table, static_cast<int32_t>(g), heat.kelvin, &de), k = compressibility(table, static_cast<int32_t>(g), heat.kelvin, &dk);
+				at.grows += expanding.by[g] * (de * (1.0 - k * contents.over) - e * dk * contents.over);
+				at.gives += expanding.by[g] * e * k;
+			}
+		});
+	}
+	at.over = at.pressure - room + head;
+	for (const size_t s : wanted) {
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (def.wall) {
+			continue;
+		}
+		if (def.phase == Phase::Gas) {
+			at.volume[s] = at.pressure > 0.0 ? GAS_CONSTANT * heat.kelvin / (at.pressure + head) : 0.0;
+			continue;
+		}
+		at.mixing[s] = mixing_partial(def, static_cast<int32_t>(s), mix, mixes);
+		const int32_t group = def.phase == Phase::Liquid ? def.liquid : 0;
+		at.volume[s] = def.phase == Phase::Solid ? def.molar_volume : (def.molar_volume + at.mixing[s]) * expansion(table, group, heat.kelvin) * (1.0 - compressibility(table, group, heat.kelvin) * at.over);
+	}
+}
+
+} // namespace
+
 Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, Heat &heat, std::span<double> ln_activity, std::span<Presence> presence,
-		std::span<double> excess_enthalpy, std::span<const size_t> held, std::span<const size_t> wanted, Liquids *strata) {
+		std::span<double> excess_enthalpy, std::span<const size_t> held, std::span<const size_t> wanted, Liquids *strata, Held *at) {
 	Mix mix(table.solution().ions.size());
 	if (strata != nullptr) {
 		strata->count = 1;
@@ -1067,10 +1162,16 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 	heat.total_capacity = heat.capacity + own.capacity;
 	heat.kelvin = heat.total_capacity > 0.0 ? T0 + (heat.energy - heat.formation - own.enthalpy) / heat.total_capacity : 0.0;
 	heat.defined = heat.total_capacity > 0.0 && heat.kelvin > 0.0;
+	if (at != nullptr) {
+		stand(table, quanta, held, wanted, own, mix, heat, *at);
+	}
 	if (!heat.defined) {
 		return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
 	}
 	mix.kelvin = heat.kelvin;
+	if (at != nullptr) {
+		mix.pressure_ratio = (at->pressure + head_of(at->meta)) / P_STANDARD;
+	}
 	excess::at_kelvin(table, mix);
 	const SolutionDef &model = table.solution();
 	for (const size_t s : wanted) {
@@ -1085,6 +1186,133 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 		excess_enthalpy[s] = partial_excess_enthalpy(model, def, mix, heat.kelvin);
 	}
 	return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
+}
+
+void solution_bend(const SpeciesTable &table, std::span<const double> quanta, double kelvin, std::span<const size_t> held, std::span<const size_t> members, bool excess, const Liquids &strata,
+		SolutionBend &out) {
+	Mix mix(table.solution().ions.size());
+	mix.kelvin = kelvin;
+	std::vector<size_t> liquids; // its liquids, as the mixture lists them
+	std::vector<ParticleIndex> of; // its particles
+	for (const size_t s : held) {
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (!(quanta[s] > 0.0) || def.wall) {
+			continue;
+		}
+		if (def.phase == Phase::Liquid) {
+			mix.liquid += quanta[s];
+			mix.solvent += def.dissolves ? quanta[s] * def.solvent_weight : 0.0;
+			mix.add_liquid(def, static_cast<int32_t>(s), quanta[s]);
+			liquids.push_back(s);
+		} else if (def.phase == Phase::Aqueous) {
+			for (const IonCount &ion : def.ions) {
+				if (ion.count > 0 && !(mix.particles[static_cast<size_t>(ion.ion)] > 0.0)) {
+					of.push_back(static_cast<ParticleIndex>(ion.ion));
+				}
+			}
+			add_particles(def, quanta[s], mix);
+		}
+	}
+	std::sort(of.begin(), of.end());
+	excess::Slopes slopes(of, mix.liquid_kinds);
+	if (excess) {
+		excess::slopes(table, mix, slopes);
+	}
+	// each member's row among the slopes' (none: a liquid past those the mixture tells apart), its share of each stratum
+	const size_t n = members.size();
+	const bool apart = strata.count > 1;
+	out.strata = apart ? static_cast<size_t>(strata.count) : 1;
+	const auto share = [&](size_t p, size_t s) {
+		for (size_t q = 0; apart && q < static_cast<size_t>(strata.kinds); ++q) {
+			if (static_cast<size_t>(strata.species[q]) == s) {
+				return strata.share[p][q];
+			}
+		}
+		return p == 0 ? 1.0 : 0.0;
+	};
+	size_t solutes = 0; // the stratum what is dissolved is in
+	double most = 0.0;
+	for (size_t p = 0; p < out.strata; ++p) {
+		double in = 0.0;
+		for (const size_t s : liquids) {
+			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			in += def.dissolves ? share(p, s) * quanta[s] * def.solvent_weight : 0.0;
+		}
+		if (in > most) {
+			most = in;
+			solutes = p;
+		}
+	}
+	std::vector<const SpeciesDef *> def(n);
+	std::vector<size_t> row(n, slopes.size()), particle(n, 0);
+	out.d.assign(n * n, 0.0);
+	out.e.assign(n * out.strata, 0.0);
+	for (size_t i = 0; i < n; ++i) {
+		def[i] = &table.species(SpeciesId{ static_cast<int32_t>(members[i]) });
+		if (def[i]->phase == Phase::Liquid) {
+			for (size_t k = 0; k < slopes.liquids; ++k) {
+				row[i] = static_cast<size_t>(mix.liquid_species[k]) == members[i] ? of.size() + k : row[i];
+			}
+			for (size_t p = 0; p < out.strata; ++p) {
+				out.e[i * out.strata + p] = share(p, members[i]);
+			}
+		} else {
+			for (const IonCount &ion : def[i]->ions) {
+				if (ion.count > 0) {
+					particle[i] = static_cast<size_t>(ion.ion);
+				}
+			}
+			row[i] = static_cast<size_t>(std::lower_bound(of.begin(), of.end(), static_cast<ParticleIndex>(particle[i])) - of.begin());
+			out.e[i * out.strata + solutes] = 1.0;
+		}
+	}
+	out.m.assign(out.strata * out.strata, 0.0);
+	for (size_t p = 0; p < out.strata; ++p) {
+		for (size_t q = 0; q < out.strata; ++q) {
+			for (const size_t s : liquids) {
+				out.m[p * out.strata + q] += share(p, s) * share(q, s) * quanta[s];
+			}
+		}
+	}
+	out.m[solutes * out.strata + solutes] += mix.dissolved;
+	// M^-1 E^T, by Gauss and Jordan's (as many as there are strata)
+	std::vector<double> m = out.m, into(out.strata * n, 0.0);
+	for (size_t p = 0; p < out.strata; ++p) {
+		for (size_t i = 0; i < n; ++i) {
+			into[p * n + i] = out.e[i * out.strata + p];
+		}
+	}
+	for (size_t p = 0; p < out.strata; ++p) {
+		for (size_t q = 0; q < out.strata; ++q) {
+			const double by = q == p ? 0.0 : m[q * out.strata + p] / m[p * out.strata + p];
+			for (size_t k = 0; k < out.strata && by != 0.0; ++k) {
+				m[q * out.strata + k] -= by * m[p * out.strata + k];
+			}
+			for (size_t i = 0; i < n && by != 0.0; ++i) {
+				into[q * n + i] -= by * into[p * n + i];
+			}
+		}
+	}
+	for (size_t i = 0; i < n; ++i) {
+		const bool li = def[i]->phase == Phase::Liquid;
+		const double wi = li && def[i]->dissolves && mix.solvent > 0.0 ? def[i]->solvent_weight / mix.solvent : 0.0;
+		for (size_t j = 0; j < n; ++j) {
+			const bool lj = def[j]->phase == Phase::Liquid;
+			const double wj = lj && def[j]->dissolves && mix.solvent > 0.0 ? def[j]->solvent_weight / mix.solvent : 0.0;
+			double h = 0.0; // the ideal part: ln x of a liquid less the solutes' share, ln m of a solute
+			if (li && lj) {
+				h = (i == j ? 1.0 / quanta[members[i]] : 0.0) - 1.0 / mix.liquid + wi * wj * mix.dissolved;
+			} else if (li || lj) {
+				h = -(li ? wi : wj);
+			} else {
+				h = particle[i] == particle[j] ? 1.0 / mix.particles[particle[i]] : 0.0;
+			}
+			for (size_t p = 0; p < out.strata; ++p) {
+				h += out.e[i * out.strata + p] * into[p * n + j] / m[p * out.strata + p];
+			}
+			out.d[i * n + j] = h + (row[i] < slopes.size() && row[j] < slopes.size() ? slopes.at(row[i], row[j]) : 0.0);
+		}
+	}
 }
 
 } // namespace detail

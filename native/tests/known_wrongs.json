@@ -3,6 +3,18 @@
  "note": "(Stage 1475, docs/TDD_1475_KNOWN_WRONGS.md) Every test case that holds a known wrong (a WARN, doctest::may_fail, a known wrong said in its comments, a known_wrong list), with its id (a GAME_SPEC §20 id where one is declared), its owner, the user's word and what ends it (until; none: kept). tools/known_wrongs.py --check holds it to the tests; tools/errors.py keeps a ledger row of each id.",
  "rows": [
   {
+   "id": "carry_across_o50_308",
+   "file": "tools/carry_record.py",
+   "case": "carry_record: across",
+   "kinds": [
+    "list"
+   ],
+   "owner": "Screen",
+   "why": "a bottle carried across the bench (data/plays/carried.json, mark across): O50's holes clause fails on frame 308, 9 of 92 sampled pixels on the CPU (9.8 %, 8 % allowed), 10 of 92 on the GPU (carried_gpu); the bench's ruling seen through the moving glass. Let be there alone: frame 308, the holes clause alone, at most 12 %; the O50 line only, every figure of the row held as before",
+   "until": "a fix makes across hold O50 (Stage 1578)",
+   "decided": "the user, 2026-12-26 (q1699, via the Inbox): \"Approved, mark frame 308 known-wrong with Screen as owner.\""
+  },
+  {
    "id": "gentle_pour_copper_on_top",
    "file": "native/tests/game/test_column_lab.cpp",
    "case": "column: a gentle pour lays a lighter liquid on a denser one; a fast one's stream mixes them as far as its energy pays (Stage 47, Stage 51)",
@@ -343,6 +355,18 @@
    "decided": "the user, 2026-12-26 (via the Inbox, q1598, 09:10 UTC): A, 779 lands with test_kept.cpp:321 marked known wrong (\"Recommendations approved\")"
   },
   {
+   "id": "saturated_salts_too_strong",
+   "file": "native/tests/test_equilibrium_solve.cpp",
+   "case": "solve: a dry salt takes up the air's water from its saturated solution's humidity on, as Greenspan evaluated it at 25 C (C-9, Stage 1593)",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Chem",
+   "why": "the humidity a dry salt takes up water from, against Greenspan 1977, limit 2 points: ammonium chloride 74.6 for 78.6 %, magnesium chloride 29.4 for 32.8, strontium chloride 68.3 for 70.9: their data dissolves too much of them (docs/TDD_1593_A_SALT_IN_DAMP_AIR.md, 5)",
+   "until": "finding C-14, what holds past the activities' measured range, and those salts' solubilities (Chem)",
+   "decided": "the user, 2026-12-26 (via the Inbox, q1704): approved on its recommendation, the 2-point limit kept"
+   },
+   {
    "id": "balloon_fill_grid_lag",
    "file": "native/tests/game/test_balloon.cpp",
    "case": "balloon: filled at a person's pace, its pixels on the pass's own frames never jump and are never torn (SM1, O50) (Stage 1429)",

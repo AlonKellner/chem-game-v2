@@ -269,6 +269,63 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1604.6 (2026-12-26, Stage 1593; a salt in damp air, in the new solver)
+
+- The equilibrium solver that is to replace the settling lets a solution form at its own best composition, so a dry salt takes up the
+  air's water from its own humidity on (`docs/TDD_1593_A_SALT_IN_DAMP_AIR.md`). No step asks it yet: nothing in the game changes.
+
+## 0.1604.5 (2026-12-26, Stage 1603; the GPU's carry record for across, as Stage 779 left it)
+
+- `docs/TDD_1603_ACROSS_GPU_RECORD.md`. GAME_SPEC 0.1599.2 (no design change). `bench/carry/carried_gpu.json`'s `across` row made
+  again as main measures it (b1360bd8f8): hole_most 6 to 10, jump_share 2.96 to 4.01, share_worst 16.67 to 17.95,
+  share 2.86 to 2.56. By the user's word on q1706 (2026-12-26: A, the player's governed frame within ~5 %): Stage
+  779's mockup made the cabinet's jars painted tiles, so the move begins over fewer bodies (GPU A/B 439f886321 to
+  7af6dcbaf7: hole_most 6 to 10, jump_share 2.95 to 3.68), and 1326's panels after it (to 4.01); the governed frame
+  by mark within 4 % (779) and 1 % (main). Frame 308's O50 stays Stage 1597's row; the mend stays Stage 1578's.
+
+## 0.1604.4 (2026-12-26, Stage 1597; a known-wrong row: the carried bottle's frame 308)
+
+- `docs/TDD_1597_ACROSS_KNOWN_WRONG.md`. GAME_SPEC 0.1599.1, §18 O50. The user's word (q1699, 2026-12-26): "Approved,
+  mark frame 308 known-wrong with Screen as owner." `carry_record` lets be the `across` mark's O50 holes on frame 308 alone, at most 12 % (the CPU's record and the
+  GPU's, `carried_gpu`): the O50 line only, and nothing wider: any other frame, clause, share or mark fails as before,
+  and every figure of the row is held (the GPU's hole_most and jump_share stay failing: a question for the user). The study
+  records each frame O50 fails in (`o50_frames`: frame, clause, share); `tools/known_wrongs.py` reads a tool's own
+  rows, and the row is in `native/tests/known_wrongs.json`, owned by Screen until Stage 1578's fix holds O50.
+
+## 0.1604.3 (2026-12-26, Stage 1550; the safety gear, and the person's four bars)
+
+- `docs/TDD_1550_THE_GEAR.md`. GAME_SPEC §13.24. Four pieces a bench may put out (`bench.gear`): goggles, a lab
+  coat, gloves, a gas mask, worn and taken off by `{"do": "wear", "gear": ...}` and `take_off` from anywhere on the
+  bench; nothing may be worn that the bench does not put out. BY COMMAND ONLY -- this stage adds no screen code and
+  no screen code knows `wear`, so a person at the game cannot yet put anything on. The control to click is Screen's
+  Stage 1570, and until it lands the gear is reachable from a script and a test and nowhere else.
+- Four bars for the person, read as `eyes`, `body`, `hands` and `lungs` and naming no item, each 1 whole and 0
+  gone. All four take the lungs' own law (Stage 1220) rather than a second law resembling it, so a healed bar
+  reads exactly 1 and harm stops the moment its cause does.
+- A worn gas mask keeps the lungs' bar from falling in bad air, and never cleans the room: the room's own bar counts
+  every gas, masked or not. Which gases a mask stops is declared a simplification (`gas_mask_stops`) rather than
+  claimed as a filter's rating; what a filter cannot hold is named and never stopped.
+- `square_x` and `square_y` of a vessel, read only while it STANDS on the bench: in the cabinet, the outbox or the
+  trash, on another's mouth or standing in one it reads nothing. The lab is not told of a CARRY -- that is the
+  screen's, and reaches the lab only as the `move` that puts the vessel down -- so a carried vessel still reads the
+  square it left, never the one it is held over. A goal asking for a mark is thus not met by carrying a cup across it
+  and is met once it is put down; a cup lifted OFF a mark goes on reading that mark until it is set down elsewhere.
+- Of the four pieces only the mask has a cause yet: the gloves wait on the burn table (Stage 1551), the goggles
+  and coat on the spill stage.
+
+## 0.1604.2 (2026-12-26, Stage 1594; iodic acid)
+
+- Iodate takes up a hydrogen ion in strong acid (iodic acid, Ka 0.156 at 25 °C, by the NBS tables), so a salt of iodate dissolves
+  more in acid than in water, and the notebook's acid chart gains its row, pKa 0.81 (`docs/TDD_1594_IODIC_ACID.md`). No record moves.
+
+## 0.1604.1 (2026-12-26, Stage 1589; the equilibrium solver with its own slopes, sealed cells and layers with it)
+
+- `docs/TDD_1589_THE_SOLVER_ALONE.md`, GAME_SPEC §8 (The solve's slope), §10 (The activities' slopes); T-CORE-5's first half.
+  Each activity model gives its exact second derivatives, and `EquilibriumSolver::solve` settles a cell's fast reactions by
+  them: open, sealed, or a sealed vessel's layer, by one law. Every cell of the corpus has an answer (1,373 open, 131 sealed,
+  30 pressed), with no less entropy than the settling's and no fast reaction left to go. No step asks it yet: nothing in the
+  game changes and no record moves. It costs half as much again a cell as today's solve, which T-CORE-6 has to bring down.
+
 ## 0.1604.0 (2026-12-26, Stage 1604; the memory cap's test on Homebrew's Python)
 
 - `memory_cap_self_test` passes with Homebrew's Python, the train trees' own: it looked for words that the 160 letters kept of a
