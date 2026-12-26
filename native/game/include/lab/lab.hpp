@@ -754,6 +754,9 @@ struct Goal {
 	std::string name;
 	int slot = 1; // 1 to 6
 	bool game = false; // the bench's: locked
+	// (Stage 1513, GAME_SPEC §13.5 "The goal strip"; PUZZLES.md §8) how the strip shows its way: "bar" (its progress),
+	// "box" (open, not met or met, nothing between: a hand-in judged whole, whose partial would tell)
+	std::string shown = "bar";
 	std::vector<GoalTerm> terms;
 	bool met = false; // now
 	// (Stage 1169, GAME_SPEC §13.5; puzzle system 2) a bench vessel judged where it stands, not what a slot is handed (a
