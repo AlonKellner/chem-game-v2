@@ -1,7 +1,7 @@
 {
 	"format": "chem-bench/2",
 	"tools": ["reference:dyes"],
-	"note": "Puzzle 45 (Stage 1335; PUZZLE_WALKTHROUGHS.md, iteration 3): one dye, and a little base. Four clear cups at different heights, two of 0.01 M hydrochloric acid (20 and 30 g of water) and two of water (25 and 35 g); the first dye (bromothymol blue, yellow below pH 6: it cannot tell acid from water); two micropipettes of 0.1 M caustic soda (0.2 mL, four drops each); eight test tubes; two jugs: a drop (0.05 mL, 5 umol) turns 3 mL of water blue and is used up in 3 mL of the acid (30 umol).",
+	"note": "Puzzle 45 (Stage 1335; PUZZLE_WALKTHROUGHS.md, iteration 3): one dye, and a little base. Four clear cups at different heights, two of 0.01 M hydrochloric acid (20 and 30 g of water) and two of water (25 and 35 g); the first dye (bromothymol blue, yellow below pH 6: it cannot tell acid from water); two micropipettes of 0.1 M caustic soda (a few drops each); eight test tubes; two jugs: a drop (0.05 mL, 5 umol) turns 3 mL of water blue and is used up in 3 mL of the acid (30 umol).",
 	"grid": [
 		56,
 		30
