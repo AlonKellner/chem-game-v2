@@ -277,6 +277,17 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1549.0 (2026-12-26, Stage 1549; "Carry it safely" first)
+
+- **The first puzzle is about moving things and the minimum safety gear, with no pouring** (the user, 2026-12-26, via the Inbox): `docs/roadmap/PUZZLE_WALKTHROUGHS.md` puts "2a. Carry it safely" in a new first section, "Move things, and wear the gear", before "Pour it all, or a little at a time". Its id stays 2a (no renumbering until the one renumbering with the user). The bench, its data and its place in `data/puzzles.json` wait for Mishap's gear and four bars. No behaviour moves; no record moves.
+
+## 0.1545.3 (2026-12-26, Stage 1544; the calculator knows a weak acid joins what it dissolves)
+
+- `docs/TDD_1544_WEAK_ACIDS_JOIN.md`, GAME_SPEC §13.32. Asked of magnesium and acetic acid it said the lab knows no process
+  that joins them, over its own list of the magnesium dissolving: an acid's hydrogen ion counted as its own only where the
+  acid is held as ions. The hydrogen ion a substance gives up itself is now of it, and the
+  hydroxide ions of a hydroxide; how far it went is told of all the acid held, not of the ions free at a time: vinegar's acid and milk of magnesia react too. No record moves.
+
 ## 0.1545.2 (2026-12-25, Stage 1497; a list's doc that is gone, by name; the docs after the code)
 
 - **doc_test_names names a doc or folder it lists that is gone** (QA, after Stage 1443; Watch's note;

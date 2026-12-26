@@ -1233,6 +1233,8 @@ header. The clauses stage by stage follow, a section a layer.
   (`Where`), `Job` (a worker thread of its own, 8 MB). `lab.hpp`: `Lab::keep_totals`, `Lab::kept` (`Lab::Kept`): every
   step's extents kept for a whole run (`lab_impl.hpp`: `sign_total`, derived; `signs_of`, what `signs_into` now calls,
   over any cells and any sums). Schema: `chem-bench/2`'s `tools`. Test: `test_predict.cpp`.
+  (Stage 1544) `family` holds the hydrogen ion a substance gives up itself (an equilibrium of it alone, no water beside it)
+  and the hydroxide ions of what makes water of hydrogen ions alone, at once (`gives`).
 - (Stage 1433, `docs/TDD_1433_REFERENCE_TABLES.md`, GAME_SPEC §13.35, §18 RT1) `reference_tables.hpp`,
   `src/reference_tables.cpp` (namespace `lab::reftab`): `Table`, `TABLE_NAMES`, `name_of`, `table_named`, `SOLUBILITY_C`,
   `DENSITY_C`, `Solution`, `SOLUTIONS`; `RefTable` (`Column`, `Row`, `waits`), `make` (densities: each solid's and
