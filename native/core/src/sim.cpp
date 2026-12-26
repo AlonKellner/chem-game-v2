@@ -4414,7 +4414,7 @@ bool Simulation::solve_together(CellId cell) {
 				for (size_t u = 0; u < terms_i.size(); ++u) {
 					const Term &tr = terms_i[u];
 					const Phase phase = table.species(tr.species).phase;
-					if (phase != Phase::Aqueous && phase != Phase::Gas && phase != Phase::Liquid) {
+					if (phase != Phase::Aqueous && phase != Phase::Gas) {
 						continue;
 					}
 					sum += static_cast<double>(tr.nu) * static_cast<double>(nu_of[on[i]][on[j]][u]) / x[static_cast<size_t>(tr.species.index)];
@@ -4429,7 +4429,7 @@ bool Simulation::solve_together(CellId cell) {
 				if (gas_total > 0.0) {
 					sum -= gas_i * gas_j / gas_total;
 				}
-				if (liquid_total > 0.0) {
+				if (false && liquid_total > 0.0) {
 					sum -= liquid_i * liquid_j / liquid_total;
 				}
 				m[i][j] = -rt * sum;
