@@ -362,6 +362,12 @@ TEST_CASE("reactions seen: at a person's pace, chalk seen fizzing in acid is the
 	CHECK(has(theirs[0].value, "CaCO3(s) + 2 HCl(aq) -> "));
 	const std::vector<std::string> back_names = hand.names_in(theirs[0]);
 	MESSAGE("their row: ", theirs[0].value, " names ", nlohmann::json(back_names).dump());
+	MESSAGE("row box ", theirs[0].x, ",", theirs[0].y, " ", theirs[0].w, "x", theirs[0].h);
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		if (starts(e.name, "name:")) {
+			MESSAGE(e.name, " at ", e.x, ",", e.y, " ", e.w, "x", e.h);
+		}
+	}
 	CHECK(std::find(back_names.begin(), back_names.end(), "calcium_carbonate") != back_names.end()); // (chalk a name here)
 	// back: chalk's page again, its row where it was
 	hand.press("page:back");
