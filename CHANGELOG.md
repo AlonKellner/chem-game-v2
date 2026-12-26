@@ -1,13 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1528; puzzle 41 gains a fifth clear cup)
-
-- **Puzzle 41, "Five clear cups"** (round 3, q1481): a fifth cup of saltpetre water (1 mol/kg), its jug, and a new step. Boiled dry, salt
-  water and saltpetre water both leave a crust; a sample of each boiled down to about a third in a 50 mL beaker, cooled ten minutes
-  (a hot beaker cracks in the ice) and stirred in the ice gives crystals from the saltpetre alone (0.285 g), and nothing from either with
-  no boiling. The jugs' limits fall to what the road leaves; the water's jug refuses nitrate and potassium.
-  - **No record moves**: a puzzle bench only. Stage 1335's 41 case moves to `test_puzzles_1528.cpp`.
-
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land
@@ -251,6 +243,14 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1539.3 (2026-12-26, Stage 1528; puzzle 41 gains a fifth clear cup)
+
+- **Puzzle 41, "Five clear cups"** (round 3, q1481): a fifth cup of saltpetre water (1 mol/kg), its jug, and a new step. Boiled dry, salt
+  water and saltpetre water both leave a crust; a sample of each boiled down to about a third in a 50 mL beaker, cooled ten minutes
+  (a hot beaker cracks in the ice) and stirred in the ice gives crystals from the saltpetre alone (0.285 g), and nothing from either with
+  no boiling. The jugs' limits fall to what the road leaves; the water's jug refuses nitrate and potassium.
+  - **No record moves**: a puzzle bench only. Stage 1335's 41 case moves to `test_puzzles_1528.cpp`.
 
 ## 0.1539.2 (2026-12-25, Stage 1456; a crystal's saturation searched inside a bracket)
 
