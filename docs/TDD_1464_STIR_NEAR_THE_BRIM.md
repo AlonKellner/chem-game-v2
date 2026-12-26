@@ -15,7 +15,11 @@ counted as at its brim, its swirl spent at the floor's power: now only an uprigh
 state depend on history: now saved with the brim), batch_settling's pace at 1.28 of its record (the cap's cost cut: eleven
 halvings, the rim asked only where the depth law's does not keep it, asked again past a part in ten thousand), schema.4
 (written again) and the screen's walk past its entry's fifteen minutes (split in two). sulfate's pace is main's (Stage
-1538). Owed before the ask, by name: the three puzzles, shaken.2, the two walks, copper_cycle's record (back within a
+1538). The small run after (on 62e92a83f) passed the puzzles, copper_cycle's record (back within its resolution) and
+batch_settling's pace; it failed shaken.2 again and the walk's emptying (a cup tipped to pour drew its vortex again at
+once, body 25). Mended since, not yet run: a tipped cup at its lip draws no vortex over its margin but spends its swirl at
+the full power; and the cap is worked out at the nearest ten-thousandth of the cup's capacity, a pure function of what it
+holds, so it no longer depends on when it was asked (the likely cause of shaken.2: it is still to be confirmed). Owed before the ask, by name: the three puzzles, shaken.2, the two walks, copper_cycle's record (back within a
 resolution, or traced gesture by gesture before any record is made) and batch_settling's pace counted; then one gate.
 
 ## 1. Before

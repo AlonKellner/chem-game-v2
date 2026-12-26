@@ -245,10 +245,17 @@ auto Lab::Impl::brim_of(Item &x) const -> void {
 	if (!still.liquid || !(free > 0.0) || !(deep > 0.0)) {
 		return;
 	}
-	if (!(headroom > 0.0) && turn == 0.0) {
+	if (!(headroom > 0.0) && turn != 0.0) {
+		// (a cup tipped to pour, its liquid at the lip: no vortex drawn over its margin, but its swirl spends itself as it
+		// did, at the full power)
+		x.brim_near = true;
+		x.brim_margin_cm = margin;
+		x.brim_deep = 1.0;
+		return;
+	}
+	if (!(headroom > 0.0)) {
 		// (at or over its margin already, upright, a cup filled to its brim or past it as a pour spills: no vortex, and the
-		// floor's power; its rise is nought there, for what lies is cut at the lip. A cup tipped to pour is not: its swirl
-		// spends itself as it did)
+		// floor's power; its rise is nought there, for what lies is cut at the lip. A cup tipped to pour: above)
 		x.brim_near = true;
 		x.brim_margin_cm = margin;
 		x.brim_deep = 1.0;
@@ -294,18 +301,23 @@ auto Lab::Impl::brim_cap(const Item &x) const -> double {
 	double mixture = 0.0, sediment = 0.0;
 	lying_in(x, mixture, sediment);
 	const double turn = turn_of(x);
-	// (as it fills, every picture: its vortex shallows smoothly; asked again past a part in ten thousand of what it holds,
-	// a level some ten microns)
-	if (!(std::fabs(mixture + sediment - x.cap_cm3) <= 1e-4 * (mixture + sediment)) || turn != x.cap_turn) {
-		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	// (as it fills, every picture: its vortex shallows smoothly. Worked out at the nearest step of a ten-thousandth of its
+	// capacity, a level some ten microns, so the share is what it holds' alone, whenever it is asked)
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	const double step = g != nullptr ? 1e-4 * g->capacity() : 0.0;
+	const double held = mixture + sediment, at = step > 0.0 ? std::round(held / step) : 0.0;
+	if (at != x.cap_cm3 || turn != x.cap_turn) {
 		double share = 1.0;
-		if (g != nullptr) {
+		if (g != nullptr && held > 0.0) {
+			const double by = at * step / held; // (what it holds, at the step)
+			mixture *= by;
+			sediment *= by;
 			const contents::Lying still = contents::lying(*g, turn, mixture, sediment, 0.0, 1);
 			const double headroom = still.lip_level - x.brim_margin_cm - still.liquid_level;
 			share = brim_fits(*g, turn, mixture, sediment, headroom, x.brim_deep, x.brim_margin_cm);
 		}
 		x.cap_share = share;
-		x.cap_cm3 = mixture + sediment;
+		x.cap_cm3 = at;
 		x.cap_turn = turn;
 	}
 	return x.cap_share;
