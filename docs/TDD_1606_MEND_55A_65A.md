@@ -7,8 +7,9 @@ Stage 1606 mends Stages 1585 (55a, make these solids) and 1588 (65a, blue into b
 
 A mixed cup handed in whole, unfiltered, with its water, was not checked by 55a's goals: they asked for the solid at least and the
 other solids at most, never the water, so the funnels were optional against the walk-through and the third hint. Puzzle's answer:
-the paper is required ("the solid you separate"). Each of the five goals now has a term `water <= 1 g` on the handed-in item:
-the allowance `base_leaves`' `salt` goal holds, taken, not a new number. Whether a filtered cake's water stays within it is read on
+the solid must be separated from its water ("the solid you separate"): by the paper, or by pouring the water off a settled
+cup (the review's finding: `all` carries no solids and leaves only the bed's pore water, about 0.1 g; a test hands such a cup in). Each of the five goals now has a term `water <= 1 g` on the handed-in item:
+the allowance puzzle 71's `base_leaves` salt goal holds (for a cup boiled dry), taken, not a new number. Whether a filtered cake's water stays within it is read on
 the runner (the messages of the first test: "water on the paper").
 
 ## What changes

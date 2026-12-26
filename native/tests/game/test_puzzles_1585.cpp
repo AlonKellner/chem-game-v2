@@ -145,11 +145,29 @@ TEST_CASE("puzzles: 55a, make these solids: two pairs in one cup (a flask, with 
 	}
 }
 
-TEST_CASE("puzzles: 55a, make these solids: the paper is required: a mixed cup handed in whole, with its water, meets no goal (Stage 1585)") {
-	// (Puzzle's answer: the lesson is the solid you separate; a goal holds the solid with at most a gram of water, as 23's paper does)
+TEST_CASE("puzzles: 55a, make these solids: a mixed cup handed in whole, with its water, meets no goal, whichever pair it is (Stage 1585)") {
+	// (the goals hold the solid apart from its water, at most a gram of it, as puzzle 71's `base_leaves` salt goal holds a dried cup's)
+	struct Pair {
+		const char *from, *to, *goal;
+		int slot;
+	};
+	for (const Pair &p : { Pair{ "soda_water", "calcium", "chalk", 1 }, Pair{ "baryta", "sulfuric", "barium_white", 2 }, Pair{ "soda_1", "blue", "blue_flakes", 3 },
+			 Pair{ "soda_2", "brown", "rust", 4 }, Pair{ "soda_3", "zinc", "zinc_white", 5 } }) {
+		CAPTURE(p.goal);
+		auto l = bench();
+		mixed(*l, p.from, p.to);
+		must(*l, nlohmann::json{ { "do", "submit" }, { "item", p.to }, { "slot", p.slot } });
+		CHECK_FALSE(met(*l, p.goal));
+	}
+}
+
+TEST_CASE("puzzles: 55a, make these solids: the solid settled and its water poured off into a flask is as good as the paper: separated from its water by pouring (Stage 1585)") {
+	// (Stage 1606's review: the goals ask for the solid apart from its water, by paper or by pouring off; the bed keeps its pore water)
 	auto l = bench();
 	mixed(*l, "soda_1", "blue");
-	CHECK(grams_in(*l, "blue", "copper_hydroxide") > 0.32);
+	must(*l, wait_s(300));
+	must(*l, pour("blue", "flask_1"));
+	MESSAGE("the blue cup poured off: " << grams_in(*l, "blue", "copper_hydroxide") << " g of blue flakes, " << grams_in(*l, "blue", "water") << " g of water left");
 	must(*l, nlohmann::json{ { "do", "submit" }, { "item", "blue" }, { "slot", 3 } });
-	CHECK_FALSE(met(*l, "blue_flakes"));
+	CHECK(met(*l, "blue_flakes"));
 }
