@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1459.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1521.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -751,10 +751,12 @@ reactions to the step, gas activities, affinity and the affinity factor.
   joined by conducting edges is solved at once over the step**, `C dT/dt = −K T + r`, its capacities and
   conductances as the step begins and a reservoir's temperature fixed (Stage 2's edge-by-edge relaxation let the last
   edge win over a long step: a flask between a flame and the room came out 250 K colder at steps of 10 s). A network
-  of one or two cells in closed form, exactly; of up to 64 by backward Euler over the step and over its two halves,
+  of one or two cells in closed form, exactly; of more, whatever its size (Stage 1461: one of more than 64 cells was
+  skipped, and conducted nothing: sixteen test tubes in a water bath stayed cold), by backward Euler over the step and
+  over its two halves,
   extrapolated (Richardson's: second order), each solve direct by an elimination kept in the network's own terms
-  (Grassmann, Taksar and Heyman's: every pivot a sum of positive terms, nothing lost however stiff); a larger network,
-  or one whose solution would take a cell past the network's extremes as the step began or make less entropy than
+  (Grassmann, Taksar and Heyman's: every pivot a sum of positive terms, nothing lost however stiff); one whose solution
+  would take a cell past the network's extremes as the step began or make less entropy than
   nothing, edge by edge by exact two-body relaxation in turn, `Q = C_eff (T_a − T_b)(1 − e^(−UA·h/C_eff))` with
   `C_eff = C_a C_b / (C_a + C_b)` (against a reservoir, the cell's capacity). Between two reservoirs, `Q = UA ΔT h`.
   An edge moves `UA` times its difference's integral over the step; on the tree of each network's strongest edges (to
@@ -1979,8 +1981,9 @@ partition's length that chord (`split_chord`).
   divider that passes water by its chemical potential (`CellMeta::Divider::water_permeability`, L_p, m s⁻¹ Pa⁻¹; nought, a
   porous divider). Kedem and Katchalsky's J_v = L_p (ΔP − σΔΠ), written as an affinity: at each height where both sides
   hold liquid, L_p (Δp + (RT / V̄_w) Δln a_w) (`membrane_drive`), Δp the two sides' heads there (their own surfaces, the
-  vessel's field), a_w each side's layer's own (its activity, Pitzer's for the salts), water alone moved from the higher
-  potential's layer to the lower's: it never runs up its potential, so its entropy made is never below nought. The levels
+  vessel's field), a_w each side's layer's own (its activity, Pitzer's for the salts). Where every solute is held (σ 1)
+  water moves from the higher potential's layer to the lower's and never runs up its potential; against a leaky solute
+  it may (Stage 1463, below), paid for by what it carries of that solute, and the entropy made is never below nought. The levels
   either side are free (no levelling, no exchange by height): water runs to the side with more dissolved until the head
   it stands to is the osmotic pressure. At most half the way to one potential in a step (the heads' stiffness, ρa over
   each side's area, and the activities', RT/V̄_w² their osmotic moles over their water's square), never past the
@@ -1995,9 +1998,20 @@ partition's length that chord (`split_chord`).
 - **A membrane's own solutes** (Stage 882, `docs/TDD_882_MEMBRANE_SOLUTES.md`; T-Y1-3, the inbox's q518): Kedem
   and Katchalsky in full. A membrane may list solutes (`CellMeta::Divider::solutes`: a species, its σ and its permeability
   P_s = ωRT, m/s). A listed solute crosses at its own P_s, J_s = P_s Δc over the two layers' facing area (at most half
-  the way to one concentration a step), not at its D over the slab; drives the water at its own σ (the water's σ the
-  solutes' each weighted by its difference across, Σσ_i Δc_i / Σ Δc_i; alike on both sides, by its amount); and every
-  crossing solute is carried with the water at 1 − σ at the two layers' mean concentration ((1 − σ) c̄ J_v). A held
+  the way to one concentration a step), not at its D over the slab; drives the water at its own σ; and every
+  crossing solute is carried with the water at 1 − σ. **Each solute's own difference, with its sign** (Stage 1463,
+  `docs/TDD_1463_MEMBRANE_SIGNS.md`; the red team's C-6): J_v = L_p (Δp − Σσ_i ΔΠ_i). A side's osmotic pressure
+  is its solutes' together, each by its share of the moles dissolved there, so each side has its own share of its
+  −(RT / V̄_w) ln a_w that drives (`membrane::driving`: s_k = Σσ_i n_i,k / Σ n_i,k; the drive L_p (Δp + (RT / V̄_w)
+  (s_from ln a_from − s_to ln a_to))). One share for the two sides, weighted by |Δc_i|, lost the signs: a leaky solute
+  opposite a held one turned the water the wrong way. Solutes alike on both sides drive nothing. **What is carried is
+  Spiegler and Kedem's**, the local law (1 − σ) c J_v − P dc/dx across the membrane's thickness: beside its own
+  crossing P Δc, (1 − σ) J_v (w c_from + (1 − w) c_to), w = 1 / (1 − e^−Pe) − 1 / Pe, Pe = (1 − σ) J_v / P
+  (`membrane::upstream_share`; P its listed permeability, else its D over the slab): the two sides' mean where the
+  solute's own crossing outruns the water (Kedem and Katchalsky's c̄), the upstream side's where the water outruns it.
+  At the mean always, a solute with (1 − σ) c̄ over its logarithmic mean above 1 (σ 0.163 across a tenfold difference:
+  1.18) was carried up its difference faster than the water's drop paid for, and the world's entropy fell. A membrane
+  with no list carries its crossing solutes the same way (it carried none). A held
   one's σ is 1, an unlisted crossing one's the membrane's own. `visking` (regenerated cellulose dialysis tubing):
   Ginzburg and Katchalsky's L_p and sucrose's σ 0.163 and ω (docs/DATA_SOURCES.md, Membranes (Stage 882)), so sucrose
   leaks: the water it draws rises and then falls back as it comes to either side alike. P_s held at 25 °C's (§20).
@@ -2234,7 +2248,8 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
 - **Solution law** (`"law": "solution"`, Stage 87): a reaction among dissolved species, in moles of the reaction per
   kg of the cell's solvent per second,
   `r = k(T) · Π m_j^{n_j} · (Π γ_j^{n_j} / γ‡) · f(A)`, `orders` its list of species `j` with their orders `n_j`
-  (one to four, each ≥ 0), `m_j` each one's molality.
+  (one to four, each ≥ 0), `m_j` each one's molality: (Stage 1448) the activities' own (§10), mol per kg of the cell's
+  liquids that hold what is dissolved, each by its mass; a liquid that dissolves nothing (an oil, mercury) is not in it.
   - **Activities** (Brønsted and Bjerrum's primary salt effect): each `γ_j` the activity model's (§10), and `γ‡` the
     activated complex's, a particle of their charge `z‡ = Σ n_j z_j` with the model's Debye–Hückel part alone. Oppositely
     charged reactants (crystal violet and hydroxide) slow as the ionic strength rises, like charges speed, a neutral
@@ -3036,7 +3051,10 @@ no cell is ever charged.
   **sum of the couple's paths** (Stage 139), each measured in its own solution: its exchange current density at its
   source's molality, scaled by the ion's molality to its reaction order (`1 − α_c`: the source's eq. (12), in
   concentrations) and by another species it goes with to its own (copper's in acid, first order in H⁺: §20). `i_L` the
-  limiting current of the reacting ion reaching a vertical surface by natural convection, `i_L = n F D c Sh / h`, Sh
+  limiting current of the reacting ion reaching a vertical surface by natural convection, `i_L = n F D c Sh / (|ν| h)`
+  (Stage 1445: the ion's flux `D c Sh / h` times the charge one of it carries through the couple, `n F / |ν|`, ν its
+  own coefficient in the half-reaction: F a hydrogen ion in `2 H⁺ + 2 e⁻ → H₂`, 2F/3 an iodide in `3 I⁻ → I₃⁻ + 2 e⁻`,
+  2F a copper ion), Sh
   Wilke, Eisenberg and Tobias's correlation over the immersed height h, the density difference the solution's over its
   water's (a stirred vessel's by its dissipation, as a grain's, §7, is Open). Several half-reactions on one surface (Stage
   139: hydrogen beside copper) each run at the same η-less potential, the current their sum.
@@ -3605,6 +3623,9 @@ any angle about the eye's axis:
     lands is graded; a pour's slice and a draw's take the sizes that stand in them (`Edge::carried_sizes`); turbidity
     and the picture's haze are each size's own, by height. A cloud of one size, or all of it flocs, is the one front
     above, bit for bit.
+  - (Stage 1413, `docs/TDD_1413_BORN_THROUGH_AND_THIN_FILMS.md`) **Born through the liquid.** What a step makes of a
+    sinking solid comes out through the liquid, not in its cloud: a cloud of one size let go is that much younger, its
+    top that share of the way to the level (as a cloud of several sizes' clock is, above).
   - (Stage 522, T-SEP-12, `docs/TDD_522_MIXED_SIZES.md`) **On a wall that narrows, and spun.** What falls on a wall that
     slopes slides down it to the bed: a cloud clears as fast as its grains fall over the widest section it fills
     (Ponder, Nakamura and Kuroda), not its bed's, and keeps its share. In a field that grows with depth its grains part
@@ -3966,6 +3987,10 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   is gone at a twentieth of its size: a third of a millimetre up in cold water, a centimetre or two a kelvin
   under the boil. At the boil they reach the surface, still shrinking a little low down, where the floor's
   boiling point is the higher.
+- **A film** (Stage 1413, `docs/TDD_1413_BORN_THROUGH_AND_THIN_FILMS.md`; Stage 1192's thin film) shallower than a
+  bubble is wide boils by the share of each bubble it holds, a sphere's under a height x of its diameter, x²(3 − 2x):
+  that share leaves as bubbles, the rest through the surface a bubble breaks as it grows. A film making under one
+  bubble a second makes none (Stage 1192's dry salts).
 - **A layered vessel** (Stage 1077, `docs/TDD_1077_LAYERS_BOIL.md`; the user's "Two layers", 2026-12-23) boils by its
   layers: its floor's liquid is its lowest layer's, at that layer's own temperature and activity, under the whole
   column's depth (its head); a bubble rises through each layer above at that layer's own temperature. A hot lower
@@ -4142,7 +4167,9 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   mesh (the flocs' Darcy flow) over the height of them all, and a sludge kept as several deposits packs as it would as
   one. What lies packed on them presses them: the liquid is driven by its weight and theirs, so a loaded sludge packs
   sooner. A heap of grains stays at a heap's packing. The bed's share (`bed_share`, digested) is theirs by bulk. A deposit's grains keep
-  their number as they dissolve; a tip's are its own until it lands (`Item::tipped`). **The cloud clumps, falls, gels
+  their number as they dissolve; a tip's are its own until it lands (`Item::tipped`). More than the solid's count (Stage 1426,
+  `docs/TDD_1426_STRATA_KEEP_THEIR_GRAINS.md`): a deposit that lost some gives up the share of its grains that went with it,
+  and the rest comes from every deposit alike, by its grains. **The cloud clumps, falls, gels
   and shades by its own grains**, what is held up less what lies (a turbidity sensor reads those too); what a stirrer
   must lift is all of it. Drawn, each deposit is at its own bulk: a heap of grains stands while a sludge rises about it,
   and what the sludge buries of it is hidden behind it (but where a heap is as wide as its vessel: there it lies against
@@ -6243,9 +6270,19 @@ per-pixel source's own (`bezold_bruecke`, `whiten`, `shoulder`, `display_light`;
   brightest channel, after the whitening, its hue and chroma kept (Stage 82's rule): the room's white at 95 % of the display's signal
   (BT.2408-9), 1000 room whites at the display's white, brighter flat. Below the knee (0.86) a light is as it was.
   The wall is shown through it too.
-- **Not drawn: the eye's glare** (CIE 135/1999's veil of the light past the display's white). A reference of it, CIE's
-  total glare equation as Gaussians on a pyramid (`lab::optics_glare_veil`), is held to the equation; drawing it is a
-  stage of its own, built only if the reference meets its limit (`data/simplifications.json` `display_glare`).
+- **The eye's glare** (Stage 1332, `docs/TDD_1332_GLARE.md`; `data/simplifications.json` `display_glare`): CIE
+  135/1999's veil of the light past the display's white, drawn over what the passes show, the frame's last pass (the
+  GPU's `GLARE`; the per-pixel source's glare steps). One rule for any light: each pixel's own light at the exposure it
+  is shown at, past its brightest channel's 1 (the colour scaled to 1 is shown, the rest its excess), written by the
+  meter's pass from what it reads, on a pyramid (each level half the one under it, taken by 1, 3, 3 and 1 eighths each
+  way, the reverse of the bilinear taking up, so a light's place within a coarse pixel is kept), each level blurred by
+  a Gaussian of 1.2 of its pixels (the finest by one of 0.5 too) and taken up again bilinearly, as many levels as reach
+  the screen's diagonal or 30 degrees, the nearer, the levels' weights fitted by least squares to the reference's sum
+  of Gaussians (Stage 1275's `lab::optics_glare_veil`: CIE's total glare equation, age 25, pigmentation 0.5, the person
+  half a metre from the bench) at the eye's angle a pixel (`Ui::eye_deg_per_px`). A pixel is shown with its veil added
+  to its light before the display's rules; where the veil is none, as the passes showed it, to the byte: nothing past
+  white, nothing changed. While the view moves, the light is the anchor's where the view carries it from. Held: within
+  a tenth of the reference at 0.1 to 2 degrees, on the CPU's build and on the GPU (`make glare-check`).
 
 **A flame's fields (Stage 313; the roadmap's T-LIQ-6, R-LIQ-6).** A flame's shape is solved, not drawn
 (`lab/flame_field.hpp`; data `data/flame.json` "field"; `docs/DATA_SOURCES.md`, "A flame's fields (Stage 313)"):
@@ -7596,8 +7633,9 @@ input to them, and a session script is a list of them.
       left, M mL in the <vessel> after", or what spills). Letting go is as before.
       What is left ends within 1 % of the brim of the target (the plan's own catch-up; its stream's last drops);
       the lab is asked `pour {from, rate}` as by any hand.
-    The keys `[` and `]` (or `-` and `+`) set the clock's speed a stop of its slider down and up, at any time, to
-    watch a pour begin slowly (a hand at work still runs at 1x at the most).
+    The keys `[` and `]` (or `-` and `+`) set the clock's speed a stop down and up, at any time, to watch a pour
+    begin slowly (a hand at work still runs at 1x at the most). Since Stage 1421 the stops are 1, 2 and 5 a decade
+    (0.2x, 0.5x, 1x, 2x, 5x, 10x, 20x ...), so the lab's sound is heard faster and slower without the slider.
     (Stage 475; the user, 2026-12-14: "Solids should be pourable just like liquids") A powder, dry or under its
     liquid, is poured as a liquid is: the same approach, bar, target, five seconds and let-go, the vessel turned to
     the tilt its law gives the rate the hand means, that rate as what it holds stands (`Lab::pour_tilt`: what runs of
@@ -8173,7 +8211,7 @@ tree names each chip `panel:<name>`, so every player reaches what the rule gives
 | carry an item to the cabinet | `stow` |
 | carry an item or a part to the trash (the box at the cabinet's foot), or Backspace with it in hand or chosen and nothing being typed (Stage 34) | `trash`; the last put there stands in the box and is taken up again as an item of the cabinet is (`place`, `stow`) |
 | the undo key (Ctrl+Z, Cmd+Z; Stage 34) | `restore`: the last put in the trash is back where it stood, and chosen |
-| `]` or `+`, `[` or `-`, nothing being typed (Stage 174) | the clock's speed a stop of its slider up or down (the screen's: no command) |
+| `]` or `+`, `[` or `-`, nothing being typed (Stage 174) | the clock's speed a stop up or down, 1, 2, 5 a decade (Stage 1421; the screen's: no command) |
 | the trash box's "empty", while something is in it (Stage 38) | `empty_trash` |
 | carry a burner onto a vessel | `heat` |
 | carry a balloon, a condenser or a stopper onto a vessel | `attach` (a stopper: into its neck, sealing it; Stage 28) |
@@ -8986,7 +9024,9 @@ stand on.
   experiment is, and a catalogue with one that is not, or one without a kind or a known section, is refused whole.
   (Stage 1365, the user's look of 2026-12-25) A puzzle's `"number"` is its number in the walk-throughs, shown before its
   title in the list and on its card ("48. Green"), so the user's notes, the reports and the docs use one number; every
-  number and title is held to the walk-throughs' headings by a test, and changes only with the user's word.
+  number and title is held to the walk-throughs' headings by a test, and changes only with the user's word. (Stage 1470) A
+  puzzle put between two carries the walk-throughs' letter, its number a string of digits and one lower-case letter
+  ("19a. Heavier water"), until the one renumbering; any other string is refused.
   Solved is chem-progress/1's, as an experiment's done (`Ui::puzzle_list`). Its benches are in `data/puzzles/`, their
   goals on bench vessels (§13.5). The first two: `pour_apart` (1, three liquids, three cups) and `one_cup_short` (2,
   one cup short), each solved in `test_puzzles.cpp` by its walkthrough's steps.
@@ -11728,8 +11768,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g; (Stage 1195) each line taken back by its own atoms by its curve of growth (Stage 1222: a Voigt line's, its depth a photometer's feed through the bench burner's bore); a molecule's bands its measured peaks read as a spectrum, straight between them; (Stage 1296) only a metal's free, neutral atoms (its measured share in an air-acetylene flame) give and take back its lines, its bands keeping their share | The drop is not taken from the vessel (Stage 1222: a loop's 0.01 mL, under the hand's resolution); every metal's free atoms its measured share in an air-acetylene flame (Stage 1296, flame_free_atoms: their depth that share of the feed's), at the burner's temperature through its bore's width whatever the flame; each element's lines one damping (its resonance line's, van Trigt's at 1 atm, as T to the -1.2), calcium's, strontium's, barium's and copper's sodium's (none measured), and the measured ones perhaps half the truth: Hofmann and Kohn's (air-acetylene, 2500 K) and Behmenburg's Lorentz cross sections, quoted only in van Trigt's Table 3, are about twice van Trigt's, which they could not explain; at twice a' a loop's sodium is 1.41 times as bright (its deep D lines go as the root of a', the same colour) and its potassium 1.27 times, its x 0.01 the redder, a line drawn at its centre whatever its depth (a strong sodium flame's lines do not reverse on the screen); the chlorides' bands beside the hydroxides' at copper's measured share for every metal; a molecule's spectrum between its measured peaks is a straight line (calcium hydroxide's colour so 0.023 off its measured one in u'v'); potassium's faint continuum is not modelled; a solid's grains on the loop are not taken (a solution only) |
 | (Stage 1222) A salt flame's light is Planck's law at the flame's temperature times each line's equivalent width (a Doppler line's curve of growth) where the flame's mantle is thickest, and each pixel's a share of it as its mantle's column is of the most; a molecule's bands a share of sodium's light (calibrated); the eye adapts to the room's light alone | The salt's atoms lie as the mantle's light does (no field of their own: in a real flame they fill the burnt gas up its plume as well); a pixel's light goes as its column, not by the curve of growth along its own path (a thin edge's lines the more taken back); the depth is a photometer's feed (Jenway's uptake, Harvey's 5 %) through the bench burner's bore, (Stage 1296) its free atoms' share of it, whatever burner shows it; the plain flame's own brightness is calibrated (no absolute luminance of a Bunsen flame read); a flame large in the view does not close the eye at all, nor dazzle; known wrong: where it is brighter than the display's white (a sodium flame's middle, 1.5 room whites, its red some 3; barium's and strontium's bands more) it is shown on the display's shoulder (Stage 1275), its core shaded by about 1 L* across its decades and nearly flat (none of a sodium flame's 2632 pixels within the display's white in its truth; at least half was the limit) |
 | (Stage 1275) A light is shown of the hue it is seen as (Bezold-Bruecke): Purdy's measured shift of a spectral light's matching wavelength across 100 to 1000 trolands (its luminance through a pupil open to the room's white, Watson and Yellott's), as far as its retinal illuminance passes the display's of it (a 100 cd/m2 display, a pupil open to it), on its OKLab hue, its lightness and chroma kept, after the spectrum and its colorimetry | Purdy measured one decade, 100 to 1000 trolands: past 1000 the shift is held at his decade's, not carried further (no measurement read beyond it; carried over the decades past the room's white it turned a green flame lime); a light the display shows brighter than it is (the eye's adaptation) is not shifted back; the pupil is Watson and Yellott's for both eyes, a field 60 degrees across and an eye of 25, read through a library's code, not the paper; trolands without the Stiles-Crawford effect; a colour is moved as the spectral light of its OKLab hue would be (a pale colour as a pure one); the purples, unmeasured, move as the spectrum's ends do by their place between them |
-| (Stage 1275) Light past the display's white is rolled off on a shoulder (BT.2446-1 Method C's form: linear to a knee, then logarithmic, continuous in slope) on its brightest channel, its hue and chroma kept: the room's white at 95 % of the display's signal (BT.2408-9), 1000 room whites the display's white; before it, past the room's white, its CIELAB chroma is lowered toward a grey at 1000 room whites (BT.2446-1 6.1.8's whitening, the user's choice), its lightness and hue kept | Light past 1000 room whites is shown flat; everything brighter than the knee (0.86 of the display's white, a lit white paper or a glint) is shown up to 5 % of the signal dimmer than before; a sodium flame's core shades by about 1 L* across its decades, so a salt flame's edge stays as sharp as its light (its glare, the eye's veil past it, is not drawn: display_glare) |
-| (Stage 1275) The eye's glare of the light past the display's white is not drawn; a reference of it (CIE 135/1999's total glare equation as Gaussians on a pyramid; age 25, pigmentation 0.5, the person half a metre from the bench) is held to the equation, for a stage that would draw it | A bright flame shows no veil of scattered light round it on the screen, which an eye looking at it sees (CIE 135: the veil at 0.1 degrees of a light is some 400 times its illuminance a steradian); the age, the pigmentation and the eye's distance are the game's |
+| (Stage 1275) Light past the display's white is rolled off on a shoulder (BT.2446-1 Method C's form: linear to a knee, then logarithmic, continuous in slope) on its brightest channel, its hue and chroma kept: the room's white at 95 % of the display's signal (BT.2408-9), 1000 room whites the display's white; before it, past the room's white, its CIELAB chroma is lowered toward a grey at 1000 room whites (BT.2446-1 6.1.8's whitening, the user's choice), its lightness and hue kept | Light past 1000 room whites is shown flat; everything brighter than the knee (0.86 of the display's white, a lit white paper or a glint) is shown up to 5 % of the signal dimmer than before; a sodium flame's core shades by about 1 L* across its decades, so a salt flame's edge stays as sharp as its light (the eye's veil past it is drawn over it: display_glare) |
+| (Stage 1275, drawn since Stage 1332) The eye's glare of the light past the display's white (CIE 135/1999's total glare equation; age 25, pigmentation 0.5, the person half a metre from the bench) is drawn as a pyramid's levels, each blurred by a Gaussian of 1.2 of its pixels (the finest by one of 0.5 too), weighted by least squares to Stage 1275's sum of Gaussians, as many levels as reach the screen's diagonal or 30 degrees, the nearer; its light is each pixel's own as the meter's pass reads it (not the bubbles, the relays or the shimmer laid over it after), kept in half precision | The veil is within a tenth of the equation's at 0.1 to 2 degrees from a light, a light anywhere in a pixel; past 30 degrees (or the screen's edge) none is drawn, where the equation's is some ten thousandth of its at 0.1 degrees; a light under a bubble or a relayed light has no veil of its own; the age, the pigmentation and the eye's distance are the game's |
 | (Stage 1222) A loop's drop feeds the flame for a 1/e time of 3 s, an estimate: no measurement of how long a loop's solution lasts in a flame found | A loop's flame test is seen for a few seconds (a second to some ten, by how wet the loop is and how hot its wire); the 1/e time 3 s could be a factor of 2 either way, and with it how long the light is seen |
 | (Stage 1296) A metal's free-atom fraction in the bench's methane flame at 2200 K is its measured one in an air-acetylene flame (some 2500 K); calcium's, measured only in a helium-oxygen-acetylene flame, scaled to air-acetylene by barium's two; strontium's taken as calcium's (none read: an alkaline earth whose monohydroxide binds it alike, Saturday and Hieftje's two within a tenth in the hotter flame by its report's abstract as a search quotes it) | A cooler flame frees fewer of the alkaline earths' atoms (Verma 2006, Table 6: calcium's beta in a methane-oxygen flame falls ten times from 2400 to 2000 K by CEA), so their lines may be some times too bright here; calcium's two figures differ by half with the flame's mixture; the alkalis' near 1 (potassium's 0.85 holds its ionisation); one fraction for all of a metal's atoms, not by where in the flame |
 | A discharge lamp's lines are their sources' relative intensities, not a radiometric calibration: mercury's from an arc, hydrogen's calculated (Stage 520); a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
@@ -11826,3 +11866,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 783) A spirit burner stands in a vessel as a cylinder 34 mm across and 29 mm tall, its size as the screen draws it, though its bottle holds 60 mL (a real lamp's is some 50 to 60 mm across); its plume leaves by the vessel's mouth at once, none of its heat into the vessel's gas but what its zone's own gas carries back | It fits in a 50 mL beaker a real lamp would not; the gas of a narrow vessel it burns in is cooler than it would be, its carbon dioxide stirred less by the flame's heat |
 | (Stage 1294) Saltpetre's crystals breed in proportion to the stirring's power per kg, the game's form for every bred crystal (Stage 66). Miller and Rawlings' measured law, B = exp(17.142) S^1.78 mu3, has no stirring term: theirs is one vessel's, its stirring taken as 0.3 W/kg | Stirred harder or gentler than 0.3 W/kg, the crystals bred go up or down in proportion; a real crystalliser's breeding grows more slowly with the stirrer's speed than its power does, and depends on the impeller |
 | (Stage 1380) The front between two layers is widened by an eddy diffusivity only where gas crosses it: a bubble column's axial dispersion at the gas's superficial velocity across it (Kato and Nishiwaki 1971), no more than the bubbles' work in the two layers pays for (MIXING_EFFICIENCY of it, as the blend's). A lower layer heated from below and entraining the one over it (Stage 1192: Deardorff, Willis and Stockton) leaves the front at its molecular width | A front eroded by penetrative convection has some thickness of its own (entrainment's interfaces are found sharp, but not a molecule's width); none is cited, so while a boiling beaker's lower layer heats, its bubbles collapsing below the front, the front stays some half a millimetre wide, widening only in the last seconds, when the bubbles cross it |
+| (Stage 1364) Sal ammoniac is one crystal with one heat capacity at every temperature. The real salt changes its crystal at 184 C, taking 3.9 kJ/mol, and its heat capacity grows as it warms | Heated, its vapour reaches a measured pressure 3.5 K early at 250 C, 6.9 at 300 and 8.1 at 350: 15 to 26 % too much at one temperature. It holds one atmosphere at 329.6 C, measured 337.6 |
+| (Stage 1364) Every molecule of ammonia and hydrogen chloride that strikes sal ammoniac's crystals sticks, and they leave as freely: only their spreading through the air holds them back. No measured sticking coefficient was found, and one study's abstract says the surface is far slower | Heated sal ammoniac may leave faster than the real salt does; by how much is not known |
+| (Stage 1364) The ammonia and hydrogen chloride of heated sal ammoniac stay gases as they cool in the air: no white smoke forms, and no white crust on cool glass | All of the salt driven off leaves as gas; really it comes back as a white solid on what is cool nearby; how much of it was not looked up |
+| (Stage 1364) The hydrogen chloride over hydrochloric acid follows from the ions' activity, whose law was fitted to weaker solutions | Right within 0.1 % at 3.2 and 5.0 mol/kg at 25 C; 14 % too much at 7.1 mol/kg and 40 % at 10, and more in the strongest acid; over boiling salt water, its acid a trace, 9 % too little at 1 mol/kg of salt and 6 % at 4.7 |
