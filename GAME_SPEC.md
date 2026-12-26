@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1562.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1562.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6954,6 +6954,10 @@ cabinet, unlimited). Items:
   while it runs. By the keys the bar shows at once with the focus on the vessel's square; it is a stop of that square
   (`fill:<id>`, a slider), reached by Tab: Up and Down step its line a mark, Enter fills, and while it fills Enter
   stops it (said: "The tap stopped: N mL in ..."); Esc goes back to the square (the fill running on).
+  (Stage 1412, the inbox's q1460) The experiment "Filling from the tap" (`data/benches/tap.json`) walks it: a play
+  clicks `fill:<id>@<mL>`, the bar at that mark (by the vessel's marks), the hand resting on the vessel first; the keys
+  reach its stop and step up to the mark. In a strict tutorial the bar shows only for the vessel its step asks for, and
+  the clock, which stands while a gesture is owed, runs while a fill it set going runs (as a plunger's, Stage 79).
 - **density meter** (`density_meter`, Stage 474): a portable oscillating U-tube density meter, an Anton Paar DMA 35
   (`data/instruments.json`, from the maker's manual: 0 to 3 g/cm³ to 0.0001, within ±0.001; its sample's temperature
   to 0.1 °C within ±0.2 °C; 2 mL of a sample drawn by its pump; it measures at the sample's own temperature). An
@@ -7988,6 +7992,15 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   covered is where it goes. A
   carried thing opens a panel over its booknote, as the pointer does. An opened circuit (Stage 14) opens beside
   Supplies, over where Storage opens, while it is open.
+- **A booknote rested on, a panel slid in** (Stage 1326, `docs/TDD_1326_BOOKNOTE_REST.md`, `SM1`; the inbox,
+  2026-12-25: "a brushed tab should not snap open ... a real person's pointer brushes tabs"): the pointer opens a
+  booknote's panel once it has rested on the booknote `lab::BOOKNOTE_REST_S` (0.15 s, the screen's own clock, every
+  frame's): a hand that brushes it on its way elsewhere opens nothing. The keys' focus and a press open at once, with no
+  slide (no brush, and a press's frame is the hand's act). Supplies and Storage slide in from their edge of the screen over `lab::PANEL_SLIDE_S` (0.2 s, eased) and back as
+  they shut, what they cover of the bench with them (the pass's panels, their ruled glass, what they hide); a press goes
+  where the panel is drawn while it slides in, where it is once it settles (sliding shut it is shut). The details, the
+  clock's menu (the screen's own, under its pill) and an opened circuit do not slide. A play or a test that jumps rests by `Ui::hand_rests` (the lab's time
+  standing; journaled, replayed); a person-paced hand rests through frames.
 - **The debug view** (the top bar's "debug") keeps the details open, the debug panel (§13.6) on the screen's left, the
   lab's middle clear between them; Supplies or Storage open over it hides it while they are open.
 - **A panel is the screen's, never the room's** (as the cabinet and the outbox were beyond the view, Stage 290): each
@@ -11404,6 +11417,11 @@ show them (`notebook:ref:<table>`, the compendium's look) are RT-B's.
   list scrolling to keep the next row coming; Enter pins the card), markers (group `<table> sources`), the "why" a
   button on while open. A puzzle that gives tables says so on its help card, "given: a table of densities and ...",
   with a link that opens the first. Rows are found only whole in the list.
+- **Mended** (Stage 1546, `docs/TDD_1546_REFERENCE_PAGES_MENDED.md`): the pages kept by the bench's own identity (`Ui::Impl::BenchText::rev`,
+  a number each set takes), never its buffer's address and length, so a bench set again into the same buffer at the same
+  length shows its own pages; a dyes cell with two strengths draws each as a swatch 24 px high, the few drops' over the
+  strong's, its name beside it and which strength it is under that, every row of a table with a second strength `REF_ROW_DEEP`
+  high (`reference:dyes:swatch:<row>:<column>:few|strong`, a region of the tree: its label the strength, its value the colour's name).
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
