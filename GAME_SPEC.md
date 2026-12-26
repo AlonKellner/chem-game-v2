@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1557.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1557.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -10979,6 +10979,8 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
   label "structure of <scientific name>" and its value the card's names and formula in words (Stage 1423).
 
 ### 13.27 The compendium
+
+(Stage 1562, designed, not built: the compendium gets four views, elements, compounds, mixtures, and reactions and phenomena, one to a tab: `docs/roadmap/COMPENDIUM_VIEWS.md`.)
 
 The notebook's reference tab lists the substances the player has met, and only those (Stage 1277,
 `docs/TDD_1277_COMPENDIUM_LIST.md`; `docs/roadmap/COMPENDIUM.md` row c, its mock-up C; the user's answers to q1179 and
