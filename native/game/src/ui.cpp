@@ -1,3 +1,5 @@
+#include <cstdio>
+#include <cstdlib>
 // Ui: opening, the pointer, keys, the frame, the draw list and every query of the screen (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include <limits>
 #include "lab/scan.hpp"
@@ -1144,6 +1146,13 @@ void Ui::frame(double seconds) {
 		return; // (Stage 1079) asleep: nothing runs, the lab's clock stands
 	}
 	++m.frames_made; // (Stage 244)
+	for (size_t i = 0; i < m.view.items.size() && std::getenv("SEP_PROBE") != nullptr; ++i) {
+		const ItemView &v = m.view.items[i];
+		if (v.id == "water" || v.id == "crucible") {
+			const auto at = m.landings.find(v.id);
+			std::fprintf(stderr, "PROBE %p clk %.4f tick %lld paused %d %s into %d turn %.4f pours %.3f aloft %zu liq %.3f land %d since %.4f lturn %.4f drag %d\n", static_cast<void *>(this), m.clock, static_cast<long long>(m.lab.held ? m.lab.held->ticks() : -1), paused() ? 1 : 0, v.id.c_str(), v.pours_into, v.turn, v.pours_ml_s, v.aloft.size(), v.liquid_ml, at != m.landings.end() ? 1 : 0, at != m.landings.end() ? at->second.since : 0.0, at != m.landings.end() ? at->second.turn : 0.0, m.drag);
+		}
+	}
 	m.lights_ease(seconds); // (Stage 1222) the room's lights follow the dimmer
 	if (m.beside_running()) { // (Stage 527) a command that runs the lab's time, beside the frames
 		m.frame_beside(*this, seconds);

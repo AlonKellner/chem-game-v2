@@ -1,3 +1,5 @@
+#include <cstdio>
+#include <cstdlib>
 // (Stage 1572, GAME_SPEC §18 SM1; Screen's 1534 with it) A pour's end: the vessel eases back upright and the stream's last
 // liquid falls on as a tail, never stood upright or cleared in a frame. Main's walk found gravimetric's and sulfate's
 // wash bottle (10 mL typed, "pour") stood up at once as its pour ended, its stream gone with it (steps 17 and 19, 78 by
@@ -55,6 +57,7 @@ std::string lesson(const std::string &speed, bool stood) {
 
 // walked as main's walk walks a lesson (chem_tool smooth: lab::Pupil, frames of 1/60 s), what SM1 finds; the beaker's water
 lab::SmoothReport poured(const std::string &speed, bool stood, double &got_g) {
+	setenv("SEP_PROBE", "1", 1);
 	const std::string tutorial = lesson(speed, stood), bench = bench_text();
 	std::string why;
 	std::unique_ptr<lab::Pupil> pupil = lab::Pupil::open(bench, tutorial, true, why);
@@ -62,6 +65,7 @@ lab::SmoothReport poured(const std::string &speed, bool stood, double &got_g) {
 	double clock_ms = 0.0;
 	const auto clock = [&clock_ms] { return clock_ms += 0.25; };
 	pupil->ui->set_clock(clock);
+	std::fprintf(stderr, "PROBE playing %p\n", static_cast<void *>(pupil->ui.get()));
 	lab::SmoothScreen screen(*pupil->ui, [&] {
 		std::string refused;
 		std::unique_ptr<lab::Pupil> other = lab::Pupil::open(bench, tutorial, true, refused);
