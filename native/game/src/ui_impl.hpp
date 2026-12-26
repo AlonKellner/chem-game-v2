@@ -2521,7 +2521,9 @@ struct Ui::Impl {
 	static Rect tutor_button_rect() { return Rect{ 1446, 14, 120, 36 }; } // (Stage 237) "tutorial": its texts in the readout
 	static Rect test_button_rect() { return Rect{ 1576, 14, 90, 36 }; } // (Stage 237) "test": verified as chem_tool verify does
 	static Rect recorder_button(int k) { // its bar while recording: end step, stop, discard
-		return k == 0 ? Rect{ 1120, 14, 120, 36 } : k == 1 ? Rect{ 1246, 14, 84, 36 } : Rect{ 1336, 14, 96, 36 };
+		// (Stage 1570) left of the room's pill, so a step may record a piece of gear worn (the pills stay the player's)
+		const float x = ROOM_PILL.x - 12 - (120 + 6 + 84 + 6 + 96);
+		return k == 0 ? Rect{ x, 14, 120, 36 } : k == 1 ? Rect{ x + 126, 14, 84, 36 } : Rect{ x + 216, 14, 96, 36 };
 	}
 	bool recorder_locate(std::string_view what, Rect &r) const;
 	std::unique_ptr<TutorialRecorder> make_recorder(); // (its names and its drops the screen's)

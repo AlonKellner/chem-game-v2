@@ -862,40 +862,47 @@ auto Ui::Impl::paint_gear(int k) -> void {
 	const Rect r = gear_rect(k);
 	const bool offered = gear_offered(k), worn = offered && gear_worn(k);
 	const uint32_t ink = offered ? INK : 0x5c5c5cffu; // greyed: between the grid and the dim words
+	const uint32_t hollow = worn ? BUTTON_ON : BACKGROUND;
 	const float cx = r.cx(), cy = r.cy();
+	// a stroke as a filled quad (the HUD's, not a line of the bench's)
+	const auto stroke = [&](float x1, float y1, float x2, float y2, float w, uint32_t c) {
+		const float dx = x2 - x1, dy = y2 - y1, len = std::max(std::sqrt(dx * dx + dy * dy), 1e-3f); // (sqrt is exact: IEEE)
+		const float nx = -dy / len * w / 2, ny = dx / len * w / 2;
+		polygon({ x1 + nx, y1 + ny, x2 + nx, y2 + ny, x2 - nx, y2 - ny, x1 - nx, y1 - ny }, c);
+	};
 	if (worn) {
 		card(r, BUTTON_ON, 4.0f, 0);
 	}
 	switch (k) {
 	case 0: // goggles: two lenses on a strap
+		rect_fill(Rect{ r.x + 1, cy - 1, r.w - 2, 2 }, ink);
 		circle(cx - 5, cy, 4.5f, ink);
 		circle(cx + 5, cy, 4.5f, ink);
 		if (!worn) {
-			circle(cx - 5, cy, 3.0f, worn ? BUTTON_ON : BACKGROUND);
-			circle(cx + 5, cy, 3.0f, worn ? BUTTON_ON : BACKGROUND);
+			circle(cx - 5, cy, 3.0f, hollow);
+			circle(cx + 5, cy, 3.0f, hollow);
 		}
-		line(r.x + 1, cy, r.x + r.w - 1, cy, ink, 1.0f);
 		break;
 	case 1: // a lab coat: shoulders, a body, its front
-		line(cx - 8, cy - 5, cx + 8, cy - 5, ink, 2.0f);
-		line(cx - 8, cy - 5, cx - 6, cy + 8, ink, 2.0f);
-		line(cx + 8, cy - 5, cx + 6, cy + 8, ink, 2.0f);
-		line(cx - 6, cy + 8, cx + 6, cy + 8, ink, 2.0f);
-		line(cx, cy - 5, cx, cy + 8, ink, 1.0f);
+		stroke(cx - 8, cy - 5, cx + 8, cy - 5, 2.0f, ink);
+		stroke(cx - 8, cy - 5, cx - 6, cy + 8, 2.0f, ink);
+		stroke(cx + 8, cy - 5, cx + 6, cy + 8, 2.0f, ink);
+		stroke(cx - 6, cy + 8, cx + 6, cy + 8, 2.0f, ink);
+		rect_fill(Rect{ cx - 0.5f, cy - 5, 1, 13 }, ink);
 		break;
 	case 2: // a glove: a palm and its thumb
 		outline(Rect{ cx - 5, cy - 7, 10, 14 }, ink, 2.0f);
-		line(cx - 5, cy, cx - 9, cy - 4, ink, 2.0f);
+		stroke(cx - 5, cy, cx - 9, cy - 4, 2.0f, ink);
 		break;
 	default: // a gas mask: its face and its filter
 		circle(cx, cy - 1, 7.0f, ink);
-		circle(cx, cy - 1, 5.0f, worn ? BUTTON_ON : BACKGROUND);
+		circle(cx, cy - 1, 5.0f, hollow);
 		rect_fill(Rect{ cx - 3, cy + 4, 6, 5 }, ink);
 		break;
 	}
 	if (worn) { // its tick (colour is never alone)
-		line(r.x + r.w - 7, r.y + 4, r.x + r.w - 5, r.y + 6, GOOD, 2.0f);
-		line(r.x + r.w - 5, r.y + 6, r.x + r.w - 1, r.y + 1, GOOD, 2.0f);
+		stroke(r.x + r.w - 8, r.y + 4, r.x + r.w - 5, r.y + 7, 2.0f, GOOD);
+		stroke(r.x + r.w - 5, r.y + 7, r.x + r.w - 1, r.y + 1, 2.0f, GOOD);
 	}
 }
 

@@ -12,6 +12,9 @@ four bars), whose commands and view it uses and does not change.
   left of it, `safety_bar(true)` its bar. `safety_bar(false)` stays the lungs' bar (Stage 1220's callers).
 - `paint_gear`: a flat icon per piece (lenses on a strap, a coat, a glove, a mask), solid on the "on" fill with a
   green tick when worn, an outline when not, greyed (0x5c5c5c) when the bench does not put it out.
+- The recorder's bar (end step, stop, discard) moves left of the room's pill (`recorder_button`), where the pills
+  stood over it: a step may record a piece worn (the gate's recorder.3 and .5 found a press on "end step" taken by
+  the room's bar). The icons are drawn as filled shapes, not lines (view.9 holds the top bar free of the bench's lines).
 - `gear_press`: before the clock's buttons; a piece offered sends `wear` or `take_off`, a refusal shown as the
   message; one not offered takes the press and does nothing.
 - `Ui::locate` and the tree: `gear:<piece>` (label "goggles", "lab coat" ...; value "worn", "not worn", "not on
