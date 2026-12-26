@@ -774,16 +774,33 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 			const double room_kelvin = top.cells[static_cast<size_t>(impl->room.index)].meta.reservoir_temperature;
 			impl->outdoors = b.add_cell("outdoors");
 			double air_mol = 0.0;
+			// (Stage 1280) a hundred rooms of THE ATMOSPHERE'S air, not of this room's: the room's own carbon dioxide
+			// multiplied a hundredfold would overflow the cell's enthalpy (its hf, at a quarter of a 1000 mol room:
+			// -9.8 GJ against the integer range's 9.2) and would leave the vent swapping the room's air for a copy of
+			// itself. Lab::build takes the same care (lab.cpp, air_of's co2_share), and the two must agree: a bench
+			// built and the same bench loaded are one world.
+			int64_t dry = 0;
+			for (const SpeciesId s : { builtin::nitrogen, builtin::oxygen, builtin::carbon_dioxide }) {
+				const auto at = static_cast<size_t>(s.index);
+				dry += s.index >= 0 && at < indoors.state.amount.size() ? indoors.state.amount[at] : 0;
+			}
 			for (const SpeciesId s : { builtin::nitrogen, builtin::oxygen, builtin::carbon_dioxide, builtin::steam }) {
 				const auto at = static_cast<size_t>(s.index);
-				const int64_t held = s.index >= 0 && at < indoors.state.amount.size() ? indoors.state.amount[at] : 0;
+				const int64_t saved = s.index >= 0 && at < indoors.state.amount.size() ? indoors.state.amount[at] : 0;
+				// carbon dioxide comes from the air outside, whatever this room has made of its own
+				const int64_t held = s.index == builtin::carbon_dioxide.index
+						? static_cast<int64_t>(static_cast<double>(dry) * ROOM_CO2_PPM * 1e-6)
+						: saved;
 				if (held > 0) {
 					b.set_amount(impl->outdoors, s, Amount{ held * OUTSIDE_ROOMS });
 					air_mol += static_cast<double>(held) * chem::MOL_PER_QUANTUM;
 				}
 			}
 			b.set_temperature(impl->outdoors, room_kelvin);
-			b.add_edge(impl->outdoors, impl->room, PHASES_NONE, 1000.0);
+			// (Stage 1280) NO heat edge from the outdoors to the room here either: Lab::build leaves it out on purpose
+			// and says why (lab.cpp, "NO HEAT EDGE FROM THE OUTDOORS TO THE ROOM"), and a loaded bench that carried one
+			// was a second world -- the same save opening two ways. merges_keep_lines caught its loss from lab.cpp;
+			// what it had found was this copy left behind.
 			impl->vent = b.add_edge(impl->air, impl->outdoors, PHASES_GAS, 0.0);
 			// its volume, as Lab::build works it out: the room's air at its own pressure and temperature
 			const double room_pa = stage.room_pa ? *stage.room_pa : P_ATMOSPHERE;

@@ -330,7 +330,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		// air of its nitrogen, oxygen and carbon dioxide (none: the two alone, as they always were) and its water vapour
 		// (Stage 256), added to what the cell holds of each already (`held`: a bench's own carbon dioxide in a vessel,
 		// its quanta by species)
-		const auto air_of = [&](CellId cell, double mol, const std::map<int32_t, int64_t> *held = nullptr) {
+		// (Stage 1280) co2_share is the room's own by default; the OUTDOORS asks for the atmosphere's instead, because
+		// it is a hundred rooms of it and a room's share multiplied a hundredfold both overflows a cell's enthalpy
+		// (carbon dioxide's hf, at 25 % of a 1000 mol room: -9.8 GJ against the integer range's 9.2) and leaves the
+		// vent exchanging a room's air for a copy of itself, which clears nothing
+		const auto air_of = [&](CellId cell, double mol, double co2_share,
+								const std::map<int32_t, int64_t> *held = nullptr) {
 			const auto with = [&](SpeciesId s, double air_mol) {
 				int64_t base = 0;
 				if (held != nullptr) {
@@ -340,10 +345,10 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				b.set_amount(cell, s, Amount{ base + amount(air_mol).quanta });
 			};
 			const double dry = (1.0 - vapour) * mol;
-			if (co2 > 0.0) {
-				with(builtin::nitrogen, 0.79 * (1.0 - co2) * dry);
-				with(builtin::oxygen, 0.21 * (1.0 - co2) * dry);
-				with(builtin::carbon_dioxide, co2 * dry);
+			if (co2_share > 0.0) {
+				with(builtin::nitrogen, 0.79 * (1.0 - co2_share) * dry);
+				with(builtin::oxygen, 0.21 * (1.0 - co2_share) * dry);
+				with(builtin::carbon_dioxide, co2_share * dry);
 			} else {
 				with(builtin::nitrogen, 0.79 * dry);
 				with(builtin::oxygen, 0.21 * dry);
@@ -352,7 +357,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				with(builtin::steam, vapour * mol);
 			}
 		};
-		air_of(impl->air, air_mol);
+		air_of(impl->air, air_mol, co2);
 		b.set_temperature(impl->air, room_kelvin);
 		b.add_edge(impl->air, impl->room, PHASES_NONE, 1000.0);
 		// (Stage 1280, GAME_SPEC §13.25) what else the room's air holds, mol by species (`room.air`): a bench whose room
@@ -393,7 +398,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		// finding on spectra, 1.9 times main's, 2026-12-25)
 		impl->room_m3 = room_pa > 0.0 ? air_mol * chem::GAS_CONSTANT * room_kelvin / room_pa : 0.0;
 		impl->outdoors = b.add_cell("outdoors");
-		air_of(impl->outdoors, static_cast<double>(OUTSIDE_ROOMS) * air_mol);
+		air_of(impl->outdoors, static_cast<double>(OUTSIDE_ROOMS) * air_mol, ROOM_CO2_PPM * 1e-6);
 		b.set_temperature(impl->outdoors, room_kelvin);
 		// (Stage 1280) NO HEAT EDGE FROM THE OUTDOORS TO THE ROOM, and it needs none: the bench's heat goes from its
 		// vessels to the room's reservoir by their own edges, so the outdoors never warms enough to matter. Measured,
@@ -593,14 +598,14 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				item.spirit.glass_g = number(j, "glass_g", s.glass_g);
 				item.spirit.radiant_fraction = number(j, "radiant_fraction", s.radiant_fraction);
 				item.cell = b.add_rigid_cell(item.id, s.zone_volume);
-				air_of(item.cell, air_in(s.zone_volume));
+				air_of(item.cell, air_in(s.zone_volume), co2);
 				b.set_temperature(item.cell, room_kelvin);
 				item.spirit.wick = b.add_rigid_cell(item.id + ".wick", s.wick_volume);
-				air_of(item.spirit.wick, air_in(s.wick_volume));
+				air_of(item.spirit.wick, air_in(s.wick_volume), co2);
 				b.set_temperature(item.spirit.wick, room_kelvin);
 				item.spirit.fuel = b.add_rigid_cell(item.id + ".fuel", s.bottle_volume);
 				b.set_amount(item.spirit.fuel, liquid, amount(fuel_mol));
-				air_of(item.spirit.fuel, air_in(s.bottle_volume - fuel_m3));
+				air_of(item.spirit.fuel, air_in(s.bottle_volume - fuel_m3), co2);
 				b.set_temperature(item.spirit.fuel, room_kelvin);
 				Edge air;
 				air.a = item.cell;
@@ -655,7 +660,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				item.safety.fitted = j.value("safety", false); // (Stage 608) a flame-failure device: its tip at the room's temperature
 				item.safety.tip_k = room_kelvin;
 				item.cell = b.add_cell(item.id);
-				air_of(item.cell, make.zone_mol);
+				air_of(item.cell, make.zone_mol, co2);
 				b.set_temperature(item.cell, room_kelvin);
 				b.set_passing(item.cell); // (what it holds as a step ends is its flow's, as a spirit burner's zone)
 				if (!(make.can_volume > 0.0)) { // (on the bench's gas main: a Bunsen's, Stage 595 a Meker's)
@@ -1047,7 +1052,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 						b.set_amount(item.cell, s, Amount{ (found == own.end() ? 0 : found->second) + amount(air * share.get<double>() / sum).quanta });
 					}
 				} else if (air > 0.0 && !closed) {
-					air_of(item.cell, air, &own);
+					air_of(item.cell, air, co2, &own);
 				}
 				if (!item.screwed && !closed && (made == nullptr || !made->chamber)) { // (Stage 79: a syringe's nozzle capped seals it; Stage 101: a bell jar's stopcock, made below)
 					item.mouth = b.add_edge(item.cell, impl->air, PHASES_GAS);
