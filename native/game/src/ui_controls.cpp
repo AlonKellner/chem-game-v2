@@ -1107,7 +1107,9 @@ auto Ui::Impl::act(const json &command) -> bool {
 // screen carries is lifted, what it no longer carries set down, however the carry ended (put down, put back, stowed,
 // a fresh start). Said to the lab, not through act: a hand is no gesture of its own, and says nothing.
 auto Ui::Impl::tell_hand() -> void {
-	if (!lab || shown_scene) {
+	// (not while a bench is authored, whose time stands and whose moves are its file's; nor while a command runs beside the
+	// frames, which the lab is busy with: told when it is done, as the hand is then)
+	if (!lab || shown_scene || author.on || beside_running()) {
 		return;
 	}
 	const std::string held = carrying && drag >= 0 && drag < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(drag)].id : std::string();

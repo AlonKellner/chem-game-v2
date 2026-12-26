@@ -26,7 +26,7 @@ TEST_CASE("Every kind written as components has its screen entry, its jacks its 
 	}
 	// (Stage 185) the instruments' screen entries too
 	CHECK(lab_names == ui_names);
-	CHECK(lab_names == std::set<std::string>{ "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge", "refractometer", "density_meter", "ultracentrifuge", "analytical_ultracentrifuge", "black_card", "water_tap" }); // (Stage 423: a rack; Stage 468: a centrifuge; Stage 474: a refractometer, a density meter; Stage 508: an ultracentrifuge; Stage 1164: a water tap)
+	CHECK(lab_names == std::set<std::string>{ "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge", "refractometer", "density_meter", "ultracentrifuge", "analytical_ultracentrifuge", "black_card", "water_tap", "mark" }); // (Stage 423: a rack; Stage 468: a centrifuge; Stage 474: a refractometer, a density meter; Stage 508: an ultracentrifuge; Stage 1164: a water tap; Stage 1559: a mark)
 	for (const lab::UiKind &k : lab::ui_kinds()) {
 		CAPTURE(k.name);
 		const lab::KindDef *def = lab::kind_def(k.name);
