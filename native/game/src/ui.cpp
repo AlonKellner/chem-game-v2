@@ -621,6 +621,12 @@ int64_t Ui::pointer_presses() const {
 	return impl_->pointer_presses;
 }
 
+void Ui::hand_rests(double seconds) {
+	impl_->recorded("h", { seconds }); // (a screen replay rests where it was recorded)
+	impl_->booknotes_rest(seconds);
+	impl_->panels_slide(1e300); // (a jump: no frames between, its panels drawn where they settle)
+}
+
 void Ui::pointer(float x, float y, bool down, int mods) {
 	if (impl_->woken(down)) {
 		return; // (Stage 1079) it woke the screen, no more
@@ -1190,6 +1196,7 @@ void Ui::frame(double seconds) {
 	}
 	++m.frames_made; // (Stage 244)
 	m.hud_hover_settle(); // (Stage 779) a pointer at rest: its card follows it with every frame, painted or not (a text player's)
+	m.booknotes_rest(seconds); // (Stage 1326) a booknote rested on opens its panel, whatever the frame does after
 	m.lights_ease(seconds); // (Stage 1222) the room's lights follow the dimmer
 	if (m.beside_running()) { // (Stage 527) a command that runs the lab's time, beside the frames
 		m.frame_beside(*this, seconds);
@@ -1614,6 +1621,11 @@ void Ui::set_strict(bool strict) {
 bool Ui::strict() const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->strict;
+}
+
+bool Ui::clock_held() const {
+	impl_->collect();
+	return impl_->held();
 }
 
 std::optional<doc::Document> Ui::trust_page(std::string_view id, std::string &why) const {
@@ -2789,12 +2801,20 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "tutorial:strict") {
 		return m.strict_shown() && centre(Impl::strict_rect());
 	}
-	if (after("fill:", rest)) { // (Stage 1400) a standing vessel's fill bar, its keys' stop
-		const std::optional<Impl::Bar> bar = m.tap_fill < 0 && m.stand_vessel >= 0 && m.id(m.stand_vessel) == rest ? m.tap_bar() : std::nullopt;
+	if (after("fill:", rest)) { // (Stage 1400) a standing vessel's fill bar, its keys' stop; (Stage 1412) `fill:<id>@<mL>` a height on it, by its marks
+		const size_t at = rest.find('@');
+		const std::string_view vessel = rest.substr(0, at);
+		const std::optional<Impl::Bar> bar = m.tap_fill < 0 && m.stand_vessel >= 0 && m.id(m.stand_vessel) == vessel ? m.tap_bar() : std::nullopt;
 		if (!bar) {
 			return false;
 		}
 		covers(bar->box());
+		if (at != std::string_view::npos) {
+			const double ml = std::atof(std::string(rest.substr(at + 1)).c_str()) / bar->scale;
+			x = bar->box().cx();
+			y = bar->y_of(std::clamp(ml, 0.0, bar->capacity));
+			return true;
+		}
 		return centre(bar->box());
 	}
 	if (what == "bar:pour" || what == "bar:into" || what == "bar:tap") { // (Stage 1231) a pour's bars, while a hand pours; (Stage 1398) a tap's

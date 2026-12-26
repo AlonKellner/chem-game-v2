@@ -670,6 +670,7 @@ TEST_CASE("supplies: a flask held over Supplies sees through its glass exactly w
 		ui->pointer(fx, fy, true);
 		ui->pointer(fx, fy, false);
 		ui->pointer(x, y, false);
+		ui->hand_rests(lab::BOOKNOTE_REST_S); // (Stage 1326: held there, as a hand holds it: Supplies where it settles)
 		return glass_colours(*ui);
 	};
 	// the free lab, its boxes under the flask; and a lab whose only supply is the flask, its parts searched away (nothing
