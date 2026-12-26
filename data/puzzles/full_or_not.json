@@ -1,0 +1,288 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 27a (Stage 1609; PUZZLE_WALKTHROUGHS.md, iteration 4, the user's round 3): full or not. Four clear cups of different heights, as 27's (20, 35, 25 and 40 g of water): two of full salt water (6.10 mol/kg: 0.2135 mol of table salt in 35 g, 0.1525 in 25 g; 26.3 %, a hair under its 26.4 % saturation at 20 C) and two of thin salt water (1 M, 0.020 mol in 20 g, 0.040 in 40 g, puzzle 27's); a pipette (a few drops, 0.2 mL, Stage 1451); four test tubes; a jar of table salt; two jugs. A pinch of salt into a few drops of each: it vanishes in the thin, it lies in the full. The weights are told as in 27 (the Inbox's answer): a cup's height and weight alone tell nothing (no two stand alike); weighing the pipette's 0.2 mL from each cup would (full 0.24 g, thin 0.21 g), a road like 27's, accepted.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"limits": {
+		"secret": true
+	},
+	"items": [
+		{
+			"id": "cup_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				3,
+				23
+			],
+			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "full salt water",
+					"right": false
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"sodium_chloride_aq": {
+					"mol": 0.02
+				}
+			}
+		},
+		{
+			"id": "cup_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				6,
+				23
+			],
+			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "full salt water",
+					"right": true
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 35
+				},
+				"sodium_chloride_aq": {
+					"mol": 0.2135
+				}
+			}
+		},
+		{
+			"id": "cup_3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				9,
+				23
+			],
+			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "full salt water",
+					"right": true
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 25
+				},
+				"sodium_chloride_aq": {
+					"mol": 0.1525
+				}
+			}
+		},
+		{
+			"id": "cup_4",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				12,
+				23
+			],
+			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "full salt water",
+					"right": false
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"sodium_chloride_aq": {
+					"mol": 0.04
+				}
+			}
+		},
+		{
+			"id": "t1",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				16,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t2",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				18,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t3",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				20,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t4",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				22,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "salt",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				26,
+				23
+			],
+			"label": "table salt",
+			"contents": {
+				"sodium_chloride": {
+					"g": 5,
+					"particles": 500000
+				}
+			}
+		},
+		{
+			"id": "pipette",
+			"kind": "vessel",
+			"glassware": "pipette",
+			"volume_ml": 0.2,
+			"wall": "glass",
+			"wall_g": 1,
+			"at": [
+				30,
+				20
+			],
+			"label": "pipette (a few drops)"
+		},
+		{
+			"id": "jug_full",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				35,
+				22
+			],
+			"label": "full salt water"
+		},
+		{
+			"id": "jug_thin",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				40,
+				22
+			],
+			"label": "not full"
+		}
+	],
+	"goals": [
+		{
+			"id": "full",
+			"name": "the full salt water in its jug",
+			"slot": 1,
+			"item": "jug_full",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 55
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.33
+				}
+			]
+		},
+		{
+			"id": "thin",
+			"name": "the rest in its jug",
+			"slot": 2,
+			"item": "jug_thin",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 55
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.08
+				}
+			]
+		}
+	]
+}

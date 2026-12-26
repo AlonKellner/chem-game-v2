@@ -1744,6 +1744,350 @@
 				]
 			}
 		},
+		"full_or_not": {
+			"ways": {
+				"a pinch of salt in a few drops": [
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_1"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "t1",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "tip",
+						"from": "salt",
+						"to": "t1",
+						"species": "sodium_chloride",
+						"g": 0.02
+					},
+					{
+						"do": "stir",
+						"vessel": "t1",
+						"on": true
+					},
+					{
+						"do": "wait",
+						"seconds": 300
+					},
+					{
+						"do": "stir",
+						"vessel": "t1",
+						"on": false
+					},
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_2"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "t2",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "tip",
+						"from": "salt",
+						"to": "t2",
+						"species": "sodium_chloride",
+						"g": 0.02
+					},
+					{
+						"do": "stir",
+						"vessel": "t2",
+						"on": true
+					},
+					{
+						"do": "wait",
+						"seconds": 300
+					},
+					{
+						"do": "stir",
+						"vessel": "t2",
+						"on": false
+					},
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_3"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "t3",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "tip",
+						"from": "salt",
+						"to": "t3",
+						"species": "sodium_chloride",
+						"g": 0.02
+					},
+					{
+						"do": "stir",
+						"vessel": "t3",
+						"on": true
+					},
+					{
+						"do": "wait",
+						"seconds": 300
+					},
+					{
+						"do": "stir",
+						"vessel": "t3",
+						"on": false
+					},
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_4"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "t4",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "tip",
+						"from": "salt",
+						"to": "t4",
+						"species": "sodium_chloride",
+						"g": 0.02
+					},
+					{
+						"do": "stir",
+						"vessel": "t4",
+						"on": true
+					},
+					{
+						"do": "wait",
+						"seconds": 300
+					},
+					{
+						"do": "stir",
+						"vessel": "t4",
+						"on": false
+					},
+					{
+						"do": "pour",
+						"from": "cup_1",
+						"to": "jug_thin",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_2",
+						"to": "jug_full",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_3",
+						"to": "jug_full",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_4",
+						"to": "jug_thin",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 10
+					}
+				],
+				"the pipette's drops weighed": [
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_1"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "t1",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_2"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "t2",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_3"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "t3",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_4"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "t4",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"weigh": "t1",
+						"as": "t1"
+					},
+					{
+						"weigh": "t2",
+						"as": "t2"
+					},
+					{
+						"weigh": "t3",
+						"as": "t3"
+					},
+					{
+						"weigh": "t4",
+						"as": "t4"
+					},
+					{
+						"expect": {
+							"heavier": "t2",
+							"than": "t1",
+							"by_g": 0.004
+						}
+					},
+					{
+						"expect": {
+							"heavier": "t2",
+							"than": "t4",
+							"by_g": 0.004
+						}
+					},
+					{
+						"expect": {
+							"heavier": "t3",
+							"than": "t1",
+							"by_g": 0.004
+						}
+					},
+					{
+						"expect": {
+							"heavier": "t3",
+							"than": "t4",
+							"by_g": 0.004
+						}
+					},
+					{
+						"do": "pour",
+						"from": "cup_1",
+						"to": "jug_thin",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_2",
+						"to": "jug_full",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_3",
+						"to": "jug_full",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_4",
+						"to": "jug_thin",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 10
+					}
+				]
+			}
+		},
 		"both_alone": [
 			{
 				"do": "tip",

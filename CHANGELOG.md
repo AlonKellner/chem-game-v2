@@ -264,13 +264,19 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
-## 0.1607.1 (2026-12-26, Stage 1600; the joint solve's matrix holds a liquid's own slope)
+## 0.1609.2 (2026-12-26, Stage 1600; the joint solve's matrix holds a liquid's own slope)
 
 - `docs/TDD_1600_THE_LIQUIDS_OWN_SLOPE.md`. `Simulation::solve_together` summed Aqueous and Gas species only in its
   matrix, so iodine with a second liquid had no slope of its own there (a finite difference of the matrix: 13.228 times
   it, against 1 + n_aq / n_l = 13.26). Its Newton overshot, and 98 % of triiodide's solves ran their 32 iterations and
   settled nothing. A liquid species' slope, 1/n minus 1/N over the cell's liquid, is in it. 98 of 408 solves
   settled before, 299 of 308 after; triiodide's dearest step 187.4 G to 16.4 G instructions.
+
+## 0.1609.0 (2026-12-26, Stage 1609; puzzle 27a, full or not)
+
+- Puzzle 27a: four cups of different heights, two of full salt water and two of thin; a pinch of salt into a few drops of each
+  from the pipette vanishes in the thin and lies in the full; each cup to its jug. Data only: a bench, a catalogue entry after
+  27, its PZ1 steps and its mystery words (`docs/TDD_1609_FULL_OR_NOT.md`). No record moves.
 
 ## 0.1607.0 (2026-12-26, Stage 1607; a zoomed test sees its subject)
 
