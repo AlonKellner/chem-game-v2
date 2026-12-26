@@ -185,7 +185,9 @@ Existing tests changed: none.
   still one substance. A scan of every row with a gas and a dissolved species (oxygen, ammonia, hydrogen chloride, iodine, chlorine, bromine,
   sulfur dioxide) found no other with an everyday name. Tests: `test_names.cpp` holds the rule over the data (`check_names_phase`: a row with an
   everyday name holds no gas beside a dissolved species) and that it fires on a corrupted row; `test_compendium_compounds.cpp` handles the real
-  flask of `data/benches/buffer.json` (a press on `item:hcl`, so the game's own `meet_frame`) and requires the row's name, mark and facet to be the gas's.
+  flask of `data/benches/buffer.json` (a press on `item:hcl`, so the game's own `meet_frame`) and holds that no met row of a gas is called "hydrochloric acid",
+  and shows the gas's row on the screen: its name, mark and facet are the gas's. Unproven: that this flask gives off a trace of the gas at that moment (the
+  first run of the test on the old tip, which asked for it, found none met); the rule is held on the data and on the gas met by `remember`.
 - **Minor: other states say which.** The row paints its species' phase before the link, and the link's spoken label ends ", dissolved" (and so on). Test.
 - **Minor: a label only ions have, with a state filter held.** The press lets go of the state filter and the search as it turns "ions" on, as a page's
   label chip does. Test: "anion" pressed with "solids" held lists the ion.

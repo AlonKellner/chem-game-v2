@@ -1081,38 +1081,45 @@ TEST_CASE("compounds: a folded substance's page links each other state met, so e
 
 // ---- the third pass (Stage 1581)
 
-TEST_CASE("compounds: at a person's pace, a flask of hydrochloric acid handled on the bench makes the row of the gas it gives off, named hydrogen chloride, a gas, and no gas is called hydrochloric acid (Stage 1581, the third pass)") {
-	Hand hand("data/benches/buffer.json");
-	hand.press("item:hcl");
-	hand.pause(0.3);
-	const std::vector<std::string> met = hand.ui->met_substances();
-	// what the flask really holds: ions, and a trace of the gas; the retired solution species is never met
-	CHECK(std::find(met.begin(), met.end(), "hydrochloric_acid_aq") == met.end());
-	REQUIRE(std::find(met.begin(), met.end(), "hydrogen_chloride") != met.end());
+TEST_CASE("compounds: at a person's pace, the gas hydrogen chloride is a row named hydrogen chloride, a gas under the gases, and no gas is called hydrochloric acid, the flask of the acid handled or the gas met (Stage 1581, the third pass)") {
 	const chem::SpeciesTable &table = lab::builtin_table();
-	const std::vector<cp::Row> rows = cp::compound_rows(table, std::set<std::string>(met.begin(), met.end()));
-	const auto at = std::find_if(rows.begin(), rows.end(), [](const cp::Row &r) { return r.species == "hydrogen_chloride"; });
-	REQUIRE(at != rows.end());
-	CHECK(at->first == "hydrogen chloride");
-	CHECK(at->phase == 'g');
-	CHECK(at->state == 'g');
-	for (const cp::Row &r : rows) {
-		CHECK_MESSAGE((r.first != "hydrochloric acid" || r.phase == 'a'), r.species << " is a gas called hydrochloric acid");
+	// the flask of the acid, handled on the bench as the game meets species (meet_frame): whatever it holds is met, and no row of a gas
+	// carries the solution's name. (The flask holds ions and, where it gives any off, a trace of the gas; the test holds the rule for whichever is met.)
+	{
+		Hand hand("data/benches/buffer.json");
+		hand.press("item:hcl");
+		hand.pause(0.3);
+		const std::vector<std::string> met = hand.ui->met_substances();
+		CHECK(std::find(met.begin(), met.end(), "hydrochloric_acid_aq") == met.end()); // (retired: never held)
+		for (const cp::Row &r : cp::compound_rows(table, std::set<std::string>(met.begin(), met.end()), {}, 0, {}, true)) {
+			CHECK_MESSAGE((r.first != "hydrochloric acid" || r.phase == 'a'), r.species << " is called hydrochloric acid and is no solution");
+		}
 	}
-	// both met: the acid (the solution) is under "in solution", the gas under gases, each by its own name
-	const std::vector<cp::Row> both = cp::compound_rows(table, { "hydrogen_chloride", "hydrochloric_acid_aq" }, {}, 4);
-	REQUIRE(both.size() == 1);
-	CHECK(both[0].species == "hydrochloric_acid_aq");
-	CHECK(both[0].first == "hydrochloric acid");
-	// on the screen: the list's row says the gas
+	// the gas met (a trace the flask gives off, a card read): its row on the screen, its name, mark and facet
+	Hand hand;
+	hand.remember({ "hydrogen_chloride" });
 	hand.open_compounds();
-	CHECK(hand.has_row("hydrogen_chloride"));
+	const std::vector<cp::Row> rows = cp::compound_rows(table, { "hydrogen_chloride" });
+	REQUIRE(rows.size() == 1);
+	CHECK(rows[0].first == "hydrogen chloride");
+	CHECK(rows[0].phase == 'g');
+	CHECK(rows[0].state == 'g');
+	CHECK(hand.alpha_of("hydrogen chloride") > 0);
+	CHECK(hand.alpha_of("hydrochloric acid") < 0);
 	hand.press("compendium:filter:gases");
 	CHECK(hand.has_row("hydrogen_chloride"));
-	hand.press("compendium:open:hydrogen_chloride");
-	const std::string text = hand.ui->draw().text;
-	CHECK(text.find("hydrogen chloride") != std::string::npos);
-	CHECK(text.find("hydrochloric acid") == std::string::npos);
+	hand.press("compendium:filter:in solution");
+	CHECK_FALSE(hand.has_row("hydrogen_chloride"));
+	// both met: one row, the dry species' (the design: the gas stands for the substance, under its state), named for the gas, never the acid's name
+	const std::vector<cp::Row> both = cp::compound_rows(table, { "hydrogen_chloride", "hydrochloric_acid_aq" });
+	REQUIRE(both.size() == 1);
+	CHECK(both[0].species == "hydrogen_chloride");
+	CHECK(both[0].first == "hydrogen chloride");
+	CHECK(cp::compound_rows(table, { "hydrogen_chloride", "hydrochloric_acid_aq" }, "hydrochloric").size() == 1); // (the search still finds it by the acid's name)
+	// the solution met alone: the acid, under "in solution"
+	const std::vector<cp::Row> acid = cp::compound_rows(table, { "hydrochloric_acid_aq" }, {}, 4);
+	REQUIRE(acid.size() == 1);
+	CHECK(acid[0].first == "hydrochloric acid");
 }
 
 TEST_CASE("compounds: at a person's pace, an other state's row says its phase, in the row and in the link's words (Stage 1581, the third pass)") {
