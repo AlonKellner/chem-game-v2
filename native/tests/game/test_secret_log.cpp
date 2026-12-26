@@ -346,9 +346,9 @@ const char *const CHALK = "CaCO3(s) + 2 HCl(aq) -> CO2(g) + CaCl2(aq) + H2O(l)";
 
 TEST_CASE("secret log: a row's \"hidden\" is kept with progress only where it applies, an older file is written back as it was, and another word is refused (Stage 1514)") {
 	lab::ReactionLog log;
-	log.rows.push_back(lab::LoggedReaction{ "A(s) -> B(g)", -1000.0, "cup", "", 5 });
-	log.rows.push_back(lab::LoggedReaction{ "C(s) -> D(g)", std::nullopt, "tube", "sharp_or_deep", 6, lab::Hidden::All });
-	log.rows.push_back(lab::LoggedReaction{ "E(s) -> F(g)", -2000.0, "flask", "a_puzzle", 7, lab::Hidden::Products });
+	log.rows.push_back(lab::LoggedReaction{ "A(s) -> B(g)", -1000.0, "cup", "", 5, {}, {}, lab::Hidden::None });
+	log.rows.push_back(lab::LoggedReaction{ "C(s) -> D(g)", std::nullopt, "tube", "sharp_or_deep", 6, {}, {}, lab::Hidden::All });
+	log.rows.push_back(lab::LoggedReaction{ "E(s) -> F(g)", -2000.0, "flask", "a_puzzle", 7, {}, {}, lab::Hidden::Products });
 	const nlohmann::json j = lab::log_json(log);
 	CHECK_FALSE(j[0].contains("hidden"));
 	CHECK(j[1].at("hidden") == "all");
