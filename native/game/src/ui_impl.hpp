@@ -1127,8 +1127,8 @@ struct Ui::Impl {
 	double comp_since = 0.0;
 	static constexpr float COMP_ROW = 44.0f, COMP_HEAD = 26.0f, COMP_FADE_PX = 14.0f;
 	static constexpr Rect COMP_LIST{ NOTEBOOK.x + 20, NOTEBOOK.y + 280, NOTEBOOK.w - 40, 692 };
-	static Rect comp_search(); // (Stage 1411: beside the views' switch)
-	bool compendium_shown() const { return comp_views_shown() && !comp_table; } // (the list: no page over it, Stage 1295; the switch's choice, Stage 1411)
+	static Rect comp_search(); // (Stage 1411; Stage 1487: the views' switch retired, the field the full width)
+	bool compendium_shown() const { return comp_views_shown() && !comp_table; } // (the list: no page over it, Stage 1295; the tab's choice, Stage 1411)
 	struct CompEntry { // a line of the list: a letter's head or a row, at `y` from the list's top
 		bool head = false;
 		size_t row = 0; // (a row's) its index in comp_rows()
@@ -1157,21 +1157,19 @@ struct Ui::Impl {
 	bool comp_press(float x, float y);
 	bool type_compendium(Ui::Key key, uint32_t codepoint);
 	void paint_compendium();
-	// ---- (Stage 1411, §13.33) the periodic table: the compendium's other view, chosen by its switch over the list's place
-	bool comp_table = false; // the switch's choice: the table, else the list
+	// ---- (Stage 1411, §13.33) the periodic table: the compendium's other view, chosen by the reference's entries (Stage 1487: no switch)
+	bool comp_table = false; // the entry's choice: "elements" the table, "compendium" the list
 	float comp_view_from = 0.0f; // the table's share shown (0 the list, 1 the table) at comp_view_since, eased toward comp_table (SM1)
 	double comp_view_since = -1.0e9;
 	bool comp_views_shown() const { return notebook_open && notebook_tab == 2 && reference_page == 1 && page_open.empty(); } // (the list or the table: no page over them)
 	bool ptable_shown() const { return comp_views_shown() && comp_table; }
 	float comp_view_share() const; // the table's share shown now
-	std::vector<std::pair<std::string, Rect>> comp_switch() const; // "compendium:view:substances", "compendium:view:table"
-	bool comp_switch_press(float x, float y);
-	// (Stage 1487) the list or the table chosen, by the switch or the reference's "compendium" and "elements" entries: eased
+	// (Stage 1487) the list or the table chosen, by the reference's "compendium" and "elements" entries: eased
 	// from where it is (SM1) where GENTLY, else at once (from another page, as the reference's pages swap)
 	void comp_choose(bool table, bool gently);
 	// (Stage 1487) the reference's entry K chosen: "elements" while the compendium shows the table, "compendium" the list
 	bool ref_chosen(int k) const { return k <= 1 ? reference_page == 1 && comp_table == (k == 0) : reference_page == k; }
-	void paint_comp_views(); // the list, the table and the switch, the one going faded out as the other fades in
+	void paint_comp_views(); // the list and the table, the one going faded out as the other fades in
 	void fade_commands(size_t first, float share); // the draw list's commands from `first` on, their alpha times `share`
 	std::map<int, double> pt_open_since; // a slot first drawn open while new: when (its fade from its "?")
 	std::map<int, double> pt_dot_since; // a slot's "new" dot seen: when (its fade out)

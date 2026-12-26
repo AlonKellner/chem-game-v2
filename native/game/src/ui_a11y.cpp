@@ -775,10 +775,6 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		if (starts(name, "ptable:")) { // (Stage 1411, §13.33) a slot: its element where it is open; a hidden one, nothing of it (PT1)
 			pt_said(name, e.label, e.value);
 		}
-		if (starts(name, "compendium:view:")) { // (Stage 1411) the switch's halves
-			e.label = name == "compendium:view:table" ? "periodic table" : "substances";
-			e.value = "the compendium's view";
-		}
 		if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) { // (Stage 1277) a row: its name, told as words
 			for (const compendium::Row &row : comp().rows) {
 				if (name == "compendium:" + row.species) {

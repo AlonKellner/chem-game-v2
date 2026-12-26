@@ -161,6 +161,15 @@ const lab::a11y::Element *find(const std::vector<lab::a11y::Element> &tree, cons
 	return nullptr;
 }
 
+bool tree_lacks(const std::vector<lab::a11y::Element> &tree, const std::string &name) {
+	for (const lab::a11y::Element &e : tree) {
+		if (e.name == name) {
+			return false;
+		}
+	}
+	return true;
+}
+
 bool on(const std::vector<lab::a11y::Element> &tree, const std::string &name) {
 	const lab::a11y::Element *e = find(tree, name);
 	return e != nullptr && (e->state & lab::a11y::On) != 0;
@@ -244,7 +253,8 @@ TEST_CASE("elements page: at a person's pace, the reference's elements entry is 
 	const std::vector<lab::a11y::Element> tree = hand.ui->elements();
 	CHECK(on(tree, "notebook:ref:elements"));
 	CHECK_FALSE(on(tree, "notebook:ref:compendium"));
-	CHECK(on(tree, "compendium:view:table"));
+	CHECK(tree_lacks(tree, "compendium:view:table")); // (Screen 12-25: the switch is retired, each tab one view)
+	CHECK(tree_lacks(tree, "compendium:view:substances"));
 	// its slots on the screen, as the compendium's table has them
 	float px = 0.0f, py = 0.0f;
 	CHECK(hand.seen("ptable:29", px, py));
@@ -294,22 +304,20 @@ TEST_CASE("elements page: at a person's pace, an element looked at in the compen
 		CHECK(hand.slot(z).open);
 	}
 	CHECK_FALSE(hand.slot(11).open);
-	// one view: the compendium's switch shows the very same slots
+	// each tab one view: "compendium" the list, "elements" the table again, the same slots as before
 	const std::vector<lab::Ui::PtableSlotView> from_elements = hand.ui->periodic_table();
 	hand.press("notebook:ref:compendium");
 	hand.pause(0.3);
 	CHECK(hand.ui->compendium_view() == "substances");
-	hand.press("compendium:view:table");
+	hand.press("notebook:ref:elements");
 	hand.pause(0.5);
-	CHECK(on(hand.ui->elements(), "notebook:ref:elements")); // (the table chosen in the compendium: the elements entry's view)
-	const std::vector<lab::Ui::PtableSlotView> from_switch = hand.ui->periodic_table();
-	REQUIRE(from_switch.size() == from_elements.size());
-	for (size_t k = 0; k < from_switch.size(); ++k) {
-		const lab::Ui::PtableSlotView &a = from_elements[k], &b = from_switch[k];
+	CHECK(on(hand.ui->elements(), "notebook:ref:elements"));
+	const std::vector<lab::Ui::PtableSlotView> again = hand.ui->periodic_table();
+	REQUIRE(again.size() == from_elements.size());
+	for (size_t k = 0; k < again.size(); ++k) {
+		const lab::Ui::PtableSlotView &a = from_elements[k], &b = again[k];
 		CHECK_MESSAGE((a.open == b.open && a.fresh == b.fresh && a.symbol == b.symbol && a.x == b.x && a.y == b.y && a.w == b.w && a.h == b.h), "slot " << a.z);
 	}
-	hand.press("notebook:ref:elements");
-	hand.pause(0.3);
 	// a rest on copper's slot sees it: its card beside the notebook, its dot gone
 	float sx = 0.0f, sy = 0.0f;
 	REQUIRE(hand.seen("ptable:29", sx, sy));
@@ -382,4 +390,41 @@ TEST_CASE("elements page: a hidden element's name, symbol and weight are drawn n
 			CHECK_MESSAGE(telling(said, *e) == "", symbol << " told by " << t.name << ": \"" << said << "\"");
 		}
 	}
+}
+
+TEST_CASE("elements page: at a person's pace, the elements entry is reached by the hand's glide and by the keyboard, its tab is the table, and a click on an open slot opens its card (Stage 1487)") {
+	Hand hand;
+	hand.remember(progress_of({}, { "Cl", "Cu" }, {}));
+	hand.press("notebook");
+	hand.press("notebook:tab:reference");
+	// the keyboard: Tab to the entry, Enter presses it
+	std::string reached;
+	for (int k = 0; k < 400 && reached != "notebook:ref:elements"; ++k) {
+		hand.ui->key(lab::Ui::KeyTab);
+		hand.pause(0.05);
+		reached = hand.ui->focused();
+	}
+	REQUIRE_MESSAGE(reached == "notebook:ref:elements", "Tab came to " << reached);
+	hand.ui->key(lab::Ui::KeyEnter);
+	// (SM1: the list and the table ease one into the other over FOCUS_FADE_S: no frame jumps the whole way)
+	float last = hand.slot(29).share, widest = 0.0f;
+	for (int k = 0; k < 40; ++k) {
+		hand.frame();
+		const float now = hand.slot(29).share;
+		widest = std::max(widest, std::fabs(now - last));
+		last = now;
+	}
+	CHECK(widest < 0.5f);
+	CHECK(hand.ui->compendium_view() == "periodic table");
+	CHECK(on(hand.ui->elements(), "notebook:ref:elements"));
+	CHECK(hand.drawn("Compendium: periodic table"));
+	// the hand: a click on copper's open slot, its card beside the notebook
+	float sx = 0.0f, sy = 0.0f;
+	REQUIRE(hand.seen("ptable:29", sx, sy));
+	hand.glide(sx, sy, 0.5);
+	hand.pause(0.7);
+	CHECK(hand.card("element:Cu") != nullptr);
+	hand.click();
+	hand.pause(0.4);
+	CHECK(hand.ui->compendium_page() == "element:Cu");
 }

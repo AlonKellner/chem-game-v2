@@ -638,9 +638,6 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 				return true;
 			}
 		}
-		if (comp_switch_press(x, y)) {
-			return true; // (Stage 1411, §13.33) the compendium's switch: the list or the periodic table
-		}
 		if (page_shown()) {
 			page_press(x, y); // (Stage 1295, §13.28) a page's parts
 		} else if (compendium_shown()) {

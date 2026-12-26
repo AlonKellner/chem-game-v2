@@ -139,3 +139,15 @@ and no runner was started. Owed before the ask: the files listed under "Tests th
 ## Screen's review (2026-12-25)
 
 **Retire the compendium's switch to the periodic table.** Each tab is then one view, with no second route to the same state, and 1411's tests reach the table through the tab. Nothing is renamed. The build follows: drop the switch's "periodic table" choice, and move 1411's tests to the tab.
+
+## Built after Screen's review (2026-12-26)
+
+The switch is retired as the review says: `comp_switch`, `comp_switch_press`, the names `compendium:view:substances` and
+`compendium:view:table` (the tree, `Ui::locate`, `names_now`), the switch's drawing and `comp_search`'s narrowing are gone;
+each tab is one view and `comp_choose` is called only by the tab bar. SM1: the view between the two tabs is eased, as the
+switch's was (`FOCUS_FADE_S`, from where it is), not absent; from another page (reactions, solubility) it is at once.
+1411's tests reach the table through `notebook:ref:elements` (`test_periodic_table.cpp`, the same presses; the tree check
+reads the tab bar's On). A fourth case, `elements page: at a person's pace, the elements entry is reached by the hand's
+glide and by the keyboard ...` (`test_elements_page.cpp`): Tab to the entry and Enter, the ease frame by frame (no frame
+past half the share), the title drawn, then the hand to copper's slot, its card at a rest, its page by a click. No
+record moves. Merged with main (Stages 1173 to 1541); version 0.1541.1.

@@ -1,5 +1,5 @@
 // Stage 1411: the periodic table (GAME_SPEC §13.33; docs/roadmap/COMPENDIUM.md row d2, its answers q1211;
-// docs/TDD_1411_PERIODIC_TABLE.md). Another view of the element pages in the compendium, chosen by its switch: the standard
+// docs/TDD_1411_PERIODIC_TABLE.md). Another view of the element pages in the compendium, chosen by the reference's "elements" entry (Stage 1487; its switch retired): the standard
 // eighteen columns and the two f-block rows below, every slot hidden ("?" and its outline) until its element is looked
 // at (a card of a substance whose formula has it, or the element's own), then open with a fade, its "new" dot until the
 // pointer rests on it; a press or Enter on an open slot opens its element's page, a rest its element's card. A hidden
@@ -270,7 +270,7 @@ TEST_CASE("periodic table: PT1 holds for hidden slots told without their element
 	CHECK(lab::ptable::check_PT1(slots, shown) == "");
 }
 
-TEST_CASE("periodic table: at a person's pace, the hand rests on a name holding copper, Cu's slot opens with its new dot, the switch shows the table, and a press on the slot opens copper's page (Stage 1411)") {
+TEST_CASE("periodic table: at a person's pace, the hand rests on a name holding copper, Cu's slot opens with its new dot, the elements entry shows the table, and a press on the slot opens copper's page (Stage 1411)") {
 	Hand hand;
 	hand.remember(progress_of({ "malachite" }, {}, {}));
 	hand.open_compendium();
@@ -283,10 +283,10 @@ TEST_CASE("periodic table: at a person's pace, the hand rests on a name holding 
 	hand.pause(0.6);
 	REQUIRE(hand.card("name:malachite") != nullptr);
 	CHECK(hand.looked_new("Cu"));
-	// away, then the switch: the table
+	// away, then the reference's elements entry: the table
 	hand.glide(nx, ny - 200.0f, 0.4);
 	hand.pause(0.3);
-	hand.press("compendium:view:table");
+	hand.press("notebook:ref:elements");
 	hand.pause(0.6);
 	CHECK(hand.ui->compendium_view() == "periodic table");
 	CHECK(hand.drawn_in(0, 0, 1920, 1080).find("Compendium: periodic table") != std::string::npos);
@@ -320,7 +320,7 @@ TEST_CASE("periodic table: at a person's pace, resting on a found slot opens its
 	Hand hand;
 	hand.remember(progress_of({}, { "Cl", "Cu", "H", "Na", "O", "C" }, { "Cu" }));
 	hand.open_compendium();
-	hand.press("compendium:view:table");
+	hand.press("notebook:ref:elements");
 	hand.pause(0.8);
 	REQUIRE(hand.slot(29).fresh);
 	float sx = 0.0f, sy = 0.0f;
@@ -353,7 +353,7 @@ TEST_CASE("periodic table: at a person's pace, Tab then the arrows go slot to sl
 	Hand hand;
 	hand.remember(progress_of({}, { "Cl", "Cu", "H", "Na", "O", "C" }, {}));
 	hand.open_compendium();
-	hand.press("compendium:view:table");
+	hand.press("notebook:ref:elements");
 	hand.pause(0.5);
 	std::vector<lab::a11y::Element> tree = hand.ui->elements();
 	for (int z = 1; z <= 118; ++z) {
@@ -368,8 +368,8 @@ TEST_CASE("periodic table: at a person's pace, Tab then the arrows go slot to sl
 	CHECK(find(tree, "ptable:lanthanides")->label == "lanthanides, 57 to 71: the rows below");
 	REQUIRE(find(tree, "ptable:actinides") != nullptr);
 	CHECK(find(tree, "ptable:actinides")->label == "actinides, 89 to 103: the rows below");
-	REQUIRE(find(tree, "compendium:view:table") != nullptr);
-	CHECK((find(tree, "compendium:view:table")->state & lab::a11y::On) != 0);
+	REQUIRE(find(tree, "notebook:ref:elements") != nullptr);
+	CHECK((find(tree, "notebook:ref:elements")->state & lab::a11y::On) != 0);
 	// Tab to the table's stop
 	std::string reached;
 	for (int k = 0; k < 400 && reached.rfind("ptable:", 0) != 0; ++k) {
@@ -417,7 +417,7 @@ TEST_CASE("periodic table: a hidden slot never names its element in the tree or 
 	}
 	hand.remember(progress_of({}, looked, {}));
 	hand.open_compendium();
-	hand.press("compendium:view:table");
+	hand.press("notebook:ref:elements");
 	hand.pause(0.8);
 	const std::shared_ptr<const chemdata::Sources> sources = data_sources();
 	lab::compendium::Memory memory;
@@ -468,7 +468,7 @@ TEST_CASE("periodic table: progress round-trips byte for byte, an older file sti
 	hand.pause(0.3);
 	CHECK(hand.ui->progress() == kept);
 	hand.press("notebook:ref:compendium");
-	hand.press("compendium:view:table");
+	hand.press("notebook:ref:elements");
 	hand.pause(0.8);
 	float sx = 0.0f, sy = 0.0f;
 	REQUIRE(hand.seen("ptable:29", sx, sy));
@@ -482,12 +482,12 @@ TEST_CASE("periodic table: progress round-trips byte for byte, an older file sti
 	CHECK_FALSE(other.slot(29).fresh);
 }
 
-TEST_CASE("periodic table: a slot newly open fades in, its dot fades out, and the switch eases between the views, no frame's jump (SM1) (Stage 1411)") {
+TEST_CASE("periodic table: a slot newly open fades in, its dot fades out, and the tab eases between the views, no frame's jump (SM1) (Stage 1411)") {
 	Hand hand;
 	hand.remember(progress_of({ "malachite" }, { "Cu" }, { "Cu" }));
 	hand.open_compendium();
 	float sx = 0.0f, sy = 0.0f;
-	REQUIRE(hand.seen("compendium:view:table", sx, sy));
+	REQUIRE(hand.seen("notebook:ref:elements", sx, sy));
 	hand.glide(sx, sy, 0.4);
 	hand.pause(0.1);
 	std::vector<int> title{ hand.alpha_of("Compendium: periodic table") }, list{ hand.alpha_of("Compendium: substances you have met (1)") };

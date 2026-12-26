@@ -1,15 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1487; the reference's "elements" page is the periodic table)
-
-- `docs/TDD_1487_ELEMENTS_PAGE_IS_THE_TABLE.md`, GAME_SPEC §13.1 (the reference), §13.33, §18 PT1 (the inbox's answer to
-  q1473). The notebook reference tab's "elements" entry no longer draws Stage 58's page, which lit every element the
-  tables hold in periods 1 to 4 with its weight, and so showed what the periodic table's hidden slots hide. It opens the
-  compendium's periodic table of Stage 1411: the same view, slots, memory and PT1. The tab bar and the compendium's
-  switch are one state: "elements" is chosen while the table shows, "compendium" while the list does, and a turn while
-  they show eases (SM1). The reference opens on the compendium's list. A hidden slot is "?" there too, and nothing of a
-  hidden element is drawn on the page or told by its tree. No record moves.
-
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land
@@ -253,6 +243,17 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1541.1 (2026-12-26, Stage 1487; the reference's "elements" page is the periodic table)
+
+- `docs/TDD_1487_ELEMENTS_PAGE_IS_THE_TABLE.md`, GAME_SPEC §13.1 (the reference), §13.33, §18 PT1 (the inbox's answer to
+  q1473). The notebook reference tab's "elements" entry no longer draws Stage 58's page, which lit every element the
+  tables hold in periods 1 to 4 with its weight, and so showed what the periodic table's hidden slots hide. It opens the
+  compendium's periodic table of Stage 1411: the same view, slots, memory and PT1. Screen's review (12-25) retired the
+  compendium's switch (`compendium:view:*`; the search field has its full width again): each tab is one view, "elements"
+  the table, "compendium" the list, and a turn from one to the other eases as the switch did (SM1). The reference opens
+  on the compendium's list. A hidden slot is "?" there too, and nothing of a hidden element is drawn on the page or told
+  by its tree. No record moves.
 
 ## 0.1541.0 (2026-12-26, Stage 1541; the signs past the first seconds: chalk in acid still joined an acid's and a base's processes)
 

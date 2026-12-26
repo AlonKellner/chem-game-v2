@@ -139,12 +139,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 			add("compendium:open:" + r.species); // (Stage 1295) its "›": its page
 		}
 	}
-	// (Stage 1411, §13.33) the compendium's switch, while the list or the table is shown; the table's slots
-	if (comp_views_shown()) {
-		for (const auto &[name, r] : comp_switch()) {
-			add(name);
-		}
-	}
+	// (Stage 1411, §13.33) the table's slots, while it is shown (Stage 1487: its switch retired)
 	if (ptable_shown()) {
 		for (int z = 1; z <= ptable::SLOTS; ++z) {
 			add("ptable:" + std::to_string(z));

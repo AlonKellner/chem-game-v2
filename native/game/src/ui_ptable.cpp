@@ -28,9 +28,6 @@ bool starts(std::string_view s, std::string_view prefix) {
 
 constexpr uint32_t TILE_FILL = 0x35596affu, TILE_EDGE = 0x5f8aa3ffu, TILE_NUMBER = 0xc8ced5ffu, TILE_NAME = 0xd5dae0ffu;
 constexpr uint32_t HIDDEN_EDGE = 0x4a525cffu, HIDDEN_MARK = 0x6a7480ffu;
-constexpr float SWITCH_H = 26.0f, SWITCH_Y = 135.0f;
-const char *const SWITCH_WORDS[] = { "substances", "periodic table" };
-const char *const SWITCH_NAMES[] = { "compendium:view:substances", "compendium:view:table" };
 
 // the size a word is drawn at to fit `room` px: `size`, or less where it is wider
 float fitted(const std::string &s, float size, float room, typeset::Face face = typeset::Face::Regular) {
@@ -40,47 +37,16 @@ float fitted(const std::string &s, float size, float room, typeset::Face face = 
 
 } // namespace
 
-// ---- the switch
-
-auto Ui::Impl::comp_switch() const -> std::vector<std::pair<std::string, Rect>> {
-	std::vector<std::pair<std::string, Rect>> out;
-	float right = NOTEBOOK.x + NOTEBOOK.w - 20.0f;
-	for (int k = 1; k >= 0; --k) {
-		const float w = static_cast<float>(typeset::width(SWITCH_WORDS[k], 13.0f)) + 14.0f;
-		right -= w;
-		out.emplace(out.begin(), SWITCH_NAMES[k], Rect{ right, NOTEBOOK.y + SWITCH_Y, w, SWITCH_H });
-		right -= 2.0f;
-	}
-	return out;
-}
+// ---- the views (Stage 1487: the reference's entries "compendium" and "elements" choose the list or the table; no switch)
 
 auto Ui::Impl::comp_search() -> Rect {
-	// (Stage 1277) the list's search field; (Stage 1411) as far as the views' switch at its right
-	float w = 0.0f;
-	for (const char *word : SWITCH_WORDS) {
-		w += static_cast<float>(typeset::width(word, 13.0f)) + 14.0f + 2.0f;
-	}
-	return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 132, NOTEBOOK.w - 40 - w - 8.0f, 32 };
+	return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 132, NOTEBOOK.w - 40, 32 };
 }
 
 auto Ui::Impl::comp_view_share() const -> float {
 	const float toward = comp_table ? 1.0f : 0.0f;
 	const float t = static_cast<float>(std::clamp((a11y_clock - comp_view_since) / FOCUS_FADE_S, 0.0, 1.0));
 	return std::clamp(comp_view_from + (toward - comp_view_from) * t, 0.0f, 1.0f);
-}
-
-auto Ui::Impl::comp_switch_press(float x, float y) -> bool {
-	if (!comp_views_shown()) {
-		return false;
-	}
-	for (const auto &[name, r] : comp_switch()) {
-		if (!r.has(x, y)) {
-			continue;
-		}
-		comp_choose(name == SWITCH_NAMES[1], true);
-		return true;
-	}
-	return false;
 }
 
 auto Ui::Impl::comp_choose(bool table, bool gently) -> void {
@@ -122,10 +88,6 @@ auto Ui::Impl::paint_comp_views() -> void {
 		if (!comp_table) {
 			name_spots.resize(s0);
 		}
-	}
-	for (const auto &[name, r] : comp_switch()) {
-		const bool table = name == SWITCH_NAMES[1];
-		button(r, SWITCH_WORDS[table ? 1 : 0], table == comp_table, 13.0f); // (the chosen as a filter chip is chosen, Stage 1277)
 	}
 }
 
