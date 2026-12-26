@@ -3072,9 +3072,21 @@ def known_by_hand(path=None):
 HAND_ENTRY = re.compile(r"[A-Za-z0-9_\-]+(\.[A-Za-z0-9_\-]+)+")  # one ctest entry by its full name, no pattern
 
 
+def one_entry(entry, cmake=None):
+    """(Stage 1580) Whether ENTRY, a name with no dot (shares_drift), is one ctest entry's full name: native/CMakeLists.txt
+    adds a test of that very name."""
+    if not re.fullmatch(r"[A-Za-z0-9_\-]+", entry or ""):
+        return False
+    try:
+        text = cmake if cmake is not None else open(os.path.join(ROOT, "native", "CMakeLists.txt"), encoding="utf-8").read()
+    except OSError:
+        return False
+    return re.search(rf"\badd_test\(NAME {re.escape(entry)}\s", text) is not None
+
+
 def hand_refused(entry, seen, on_main=None):
     """(Stage 932; Watch's guards) Why ENTRY at SEEN may not be said main's by hand, or None."""
-    if not HAND_ENTRY.fullmatch(entry or ""):
+    if not HAND_ENTRY.fullmatch(entry or "") and not one_entry(entry):
         return f"{entry!r} is not one entry's full name (lab_tests.freezing_lab.4): no patterns"
     if not re.fullmatch(r"[0-9a-f]{7,40}", seen or ""):
         return f"{seen!r} is not a commit"
@@ -4133,8 +4145,28 @@ def culprit_of(scratch, tip, main_tip, carried, entries, run=None):
 LAND_MAIN_PROBE = os.environ.get("LAND_MAIN_PROBE", "1")
 
 
-def main_fails_told(main_tip, entries, logf, path=None):
-    """(Stage 1021) Main's own failure found by a train's search, kept for Watch and the inbox: main_fails.jsonl."""
+def failed_named(logf):
+    """(Stage 1580) The entries ctest's summary in LOGF names as failed (not one cut at its time: the Mac's load)."""
+    try:
+        text = open(logf, encoding="utf-8", errors="replace").read()
+    except OSError:
+        return []
+    at = text.rfind("The following tests FAILED:")
+    return re.findall(r"^\s*\d+ - (\S+) \(Failed\)", text[at:], re.M) if at >= 0 else []
+
+
+def main_fails_told(main_tip, entries, logf, path=None, known=None):
+    """(Stage 1021) Main's own failure found by a train's search, kept for Watch and the inbox: main_fails.jsonl.
+    (Stage 1580, docs/TDD_1580_WHAT_MAIN_FAILS_IS_KEPT.md) And as main's known, those ctest names failed on main alone: the halves
+    after it fail on them too, and the last, a train of one, went out of the queue for main's failure. Held as one said by
+    hand: until main's verification passes it, LAND_KNOWN_MOST_H hours at most."""
+    for e in sorted(set(entries) & set(failed_named(logf))):
+        try:
+            known_hand_said(e, f"main {main_tip[:9]} alone fails it, tried by a train's search ({logf})", known,
+                            seen=main_tip, who="the conductor")
+            log(f"{e}: main's known failure from now on: main {main_tip[:9]} alone fails it (at most {KNOWN_MOST_H:g} h)")
+        except OSError as err:
+            log(f"{e}: not kept as main's known ({err})")
     try:
         with open(path or os.path.join(L.cache_dir(), "main_fails.jsonl"), "a") as f:
             f.write(json.dumps({"at": int(time.time()), "main": main_tip, "entries": list(entries)[:40], "log": logf}) + "\n")
@@ -9004,6 +9036,17 @@ def self_test_932():
         assert set(got) == {"lab_tests.freezing_lab.4"} and got["lab_tests.freezing_lab.4"]["by_hand"] == "Watch: Screen's fix owed"
         assert hand_refused("lab_tests.freezing_lab.*", "3abc4bf63", lambda c: True), "no patterns"
         assert hand_refused("freezing_lab", "3abc4bf63", lambda c: True), "a full name"
+        # (Stage 1580) a name with no dot: only where a test of that very name is added
+        assert one_entry("shares_drift") and hand_refused("shares_drift", "3abc4bf63", lambda c: True) is None
+        assert not one_entry("shares", "add_test(NAME shares_drift COMMAND x)") and not one_entry("shares.*") and not one_entry("")
+        # what a search found main alone to fail is kept: those the log names failed, not one cut at its time, nor another's
+        logf, kept = os.path.join(os.path.dirname(path), "culprit.log"), os.path.join(os.path.dirname(path), "kept.json")
+        open(logf, "w").write("The following tests FAILED:\n\t4278 - shares_drift (Failed)    reads:data\n\t9 - x.1 (Timeout)\n\t10 - y.2 (Failed)\n")
+        main_fails_told("m" * 40, ["shares_drift", "x.1", "z.3"], logf, os.path.join(os.path.dirname(path), "fails.jsonl"), kept)
+        assert set(known_by_hand(kept)) == {"shares_drift"} and known_by_hand(kept)["shares_drift"]["seen"] == "m" * 40
+        os.unlink(kept)
+        main_fails_told("m" * 40, ["shares_drift"], logf + ".none", os.path.join(os.path.dirname(path), "fails.jsonl"), kept)
+        assert not os.path.exists(kept), "no log, nothing kept"
         assert hand_refused("lab_tests.freezing_lab.4", "3abc4bf63", lambda c: False), "on main"
         assert hand_refused("lab_tests.freezing_lab.4", "3abc4bf63", lambda c: True) is None
         ran = {"r1": {"ran": {"release": ["lab_tests.freezing_lab.4"]}, "entries": {}},

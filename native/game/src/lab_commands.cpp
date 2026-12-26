@@ -2096,6 +2096,15 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 			why = c.value("all", false) ? refuse("holds_no_liquid", "\"{id}\" holds no liquid", { { "id", x.id } }) : refuse("pour_rate_ml_all", "a pour is of a \"rate\", or of \"ml\" or \"all\"");
 			return false;
 		}
+		// (Stage 1561, GAME_SPEC §13 A pour's least; no drop the law gives for a pouring lip is over 0.3 mL, water's under a wide face 0.22 mL) nothing smaller than one drop of that liquid off that lip (Tate's law,
+		// Stage 174): a request under it gives the drop, or all there is, told as a warning (not refused); over it, as asked
+		if (!c.value("all", false) && wanted < LEAST_DROP_BOUND_M3) { // (the law solves for a drop by halving: asked only of a small request)
+			const double drop = lip_drop_m3(x);
+			if (drop > 0.0 && wanted < drop * (1.0 - 1e-9)) {
+				note(Notice::Warning, x.id, text_of("the least a pour gives is one drop: %.3f mL of this", drop * 1.0e6));
+				wanted = std::min(drop, volume);
+			}
+		}
 		if (wanted > volume * (1.0 + 1e-9)) {
 			if (started) {
 				end_pour(static_cast<size_t>(from), why);

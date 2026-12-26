@@ -290,6 +290,7 @@ TEST_CASE("text player: a square under a puzzle's help card is said to be under 
 	REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, beside), why);
 	REQUIRE_MESSAGE(ui->choose("pour_apart", why), why);
 	lab::TextPlayer t(std::move(ui), {}, "test");
+	took(t, "click booknote:help"); // (Stage 1382) its card folded to its tab: pinned open by a click
 	REQUIRE(has(t.look(), "walkthrough \"walk-through\", button")); // the help's card is up
 	int under = 0; // (the card stands at the top of the screen: some squares of the grid are behind it at any view)
 	for (int r = 0; r < 12; ++r) {

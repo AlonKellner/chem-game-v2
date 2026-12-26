@@ -72,6 +72,8 @@ final exam (P14).
 
 ## Names (P9)
 
+**Labels (the user, 2026-12-26):** most labels are pre-written and constant; they do not change when the contents change, so a puzzle controls exactly what a label says. Only a very specific label updates by itself (none yet). An empty vessel wears no label and is told by its name.
+
 **Titles (the user, 2026-12-26):** a level's title does not explain the exact idea but mentions the central realization subtly; an introduction (I) may be more explicit; and a title may guide the player where that helps (6 keeps "Wait before you pour"). A title is never repeated (a test holds it, `test_puzzle_titles.cpp`).
 
 On labels and in lessons, every substance is named by its everyday name, its scientific name and its formula.

@@ -425,18 +425,21 @@ TEST_CASE("reference pages: a puzzle that gives a table says so where the puzzle
 		Hand hand;
 		hand.open_puzzle(puzzle_densities());
 		hand.pause(0.3);
+		CHECK(reach::rest_on_help(*hand.ui, "", hand.x, hand.y)); // (Stage 1382) the card, folded to its tab: the tab first
 		CHECK(hand.drawn("given: a table of densities"));
 	}
 	{
 		Hand hand;
 		hand.open_puzzle(nlohmann::json::array({ "reference:densities", "reference:metals" }));
 		hand.pause(0.3);
+		CHECK(reach::rest_on_help(*hand.ui, "", hand.x, hand.y)); // (Stage 1382) the card, folded to its tab: the tab first
 		CHECK(hand.drawn("given: a table of densities and the metals' willingness"));
 	}
 	{
 		Hand hand;
 		hand.open_puzzle(nlohmann::json::array());
 		hand.pause(0.3);
+		CHECK(reach::rest_on_help(*hand.ui, "", hand.x, hand.y)); // (Stage 1382) the card, folded to its tab: the tab first
 		CHECK_FALSE(hand.drawn("given: a table"));
 	}
 }

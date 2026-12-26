@@ -11,7 +11,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -288,4 +290,255 @@ TEST_CASE("sign truth: every puzzle's signs hold at 0.5, 2, 6, 8 and 20 lab seco
 	}
 	CHECK(checked >= 60);
 	CHECK_MESSAGE(wrong.empty(), wrong);
+}
+
+// ---- Stage 1542: the signs along the steps (GAME_SPEC §13.24, §18 RS3; docs/TDD_1542_SIGNS_ALONG_THE_STEPS.md) ----
+
+namespace {
+
+// a sign's coefficients, in both texts: each a whole number (no "0.358 HCO3-(aq)")
+bool all_whole(const lab::ReactionSign &s) {
+	for (const std::string &text : { s.equation, s.ionic }) {
+		for (size_t at = 0; at < text.size(); ++at) {
+			if ((at == 0 || text[at - 1] == ' ') && text[at] >= '0' && text[at] <= '9') {
+				const size_t end = text.find(' ', at);
+				if (text.substr(at, end - at).find('.') != std::string::npos) {
+					return false;
+				}
+			}
+		}
+	}
+	return true;
+}
+
+// what a vessel's signs get wrong at this moment: RS1, RS3 (its clauses), and a non-whole coefficient
+std::string wrong_at(const lab::ItemView &v, const std::string &what) {
+	std::string out;
+	for (const std::string &r : { lab::check_RS1(v), lab::check_RS3(v) }) {
+		out += r.empty() ? std::string() : "\n" + what + ": " + r + said(v);
+	}
+	for (const lab::ReactionSign &s : v.reactions) {
+		out += all_whole(s) ? std::string() : "\n" + what + ": a coefficient not whole: " + s.equation + " [" + s.ionic + "]" + said(v);
+	}
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("sign truth: puzzle 4's acid poured onto the chalk under its water tells chalk and acid as one reaction, the bicarbonate's apart, every coefficient whole (Stage 1542)") {
+	// before the stage (main 321491292e) at 0.5 s here, 3 s by the slider: "0.644 HCO3-(aq) + 5.68 CaCO3(s) + 12 H+(aq) -> 6.32 CO2(g) ..." / "0.358 HCO3-(aq) + 5.82 CaCO3(s) + 12 H+(aq) -> 6.18 CO2(g) + 5.82 Ca2+(aq) + 6.18 H2O(l)"
+	auto l = puzzle("no_room");
+	std::string why;
+	REQUIRE_MESSAGE(l->command(R"({"do": "pour", "from": "acid", "to": "cup_a", "all": true})", why), why);
+	std::string wrong;
+	bool chalk = false;
+	double at = 0.0;
+	for (const double t : { 0.5, 3.0, 13.0 }) {
+		wait(*l, t - at);
+		at = t;
+		const lab::LabView view = l->view();
+		const lab::ItemView &cup = item(view, "cup_a");
+		MESSAGE("cup_a at " << t << " s:" << said(cup));
+		wrong += wrong_at(cup, "cup_a at " + std::to_string(t) + " s");
+		for (const lab::ReactionSign &s : cup.reactions) {
+			chalk = chalk || (s.ionic.rfind("CaCO3(s) + 2 H+(aq) -> ", 0) == 0 && !has(s.ionic, "HCO3-"));
+			CHECK_FALSE((has(s.ionic, "CaCO3") && has(s.ionic, "HCO3-")));
+		}
+	}
+	CHECK_MESSAGE(wrong.empty(), wrong);
+	CHECK(chalk);
+}
+
+TEST_CASE("sign truth: a formula unit names a reagent only where the vessel holds it: no Ca(OH)2 over chalk under water (Stage 1542)") {
+	// before the stage: puzzles 4 and 34 opened with "2 H2CO3(aq) + Ca(OH)2(aq) -> 2 H2O(l) + Ca(HCO3)2(aq)", no calcium hydroxide put there
+	for (const char *bench : { "no_room", "count_the_acid" }) {
+		auto l = puzzle(bench);
+		std::string spelled; // what every vessel holds, by formula
+		double at = 0.0;
+		for (const double t : { 0.5, 2.0, 6.0 }) {
+			wait(*l, t - at);
+			at = t;
+			const lab::LabView view = l->view();
+			for (const lab::ItemView &v : view.items) {
+				if (v.reactions.empty()) {
+					continue;
+				}
+				MESSAGE(std::string(bench) << " " << v.id << " at " << t << " s:" << said(v));
+				std::set<std::string> held;
+				for (const lab::SubstanceView &c : v.contents) {
+					if (c.mol > 0.0 || c.g > 0.0) {
+						held.insert(c.formula);
+					}
+				}
+				for (const lab::ReactionSign &s : v.reactions) {
+					const auto sides = std::vector<std::string>{ s.equation.substr(0, s.equation.find(" -> ")) };
+					for (const std::string reagent : { "Ca(OH)2(aq)", "H2CO3(aq)", "HHCO3(aq)" }) {
+						CHECK_MESSAGE(!has(sides[0], reagent), bench << " " << v.id << " at " << std::to_string(t) << " s takes up " << reagent << " the vessel does not hold: " << s.equation);
+					}
+				}
+			}
+		}
+	}
+}
+
+TEST_CASE("sign truth: RS3's whole-coefficient clause fires on a decimal coefficient (Stage 1542)") {
+	lab::ItemView v;
+	v.id = "flask";
+	lab::ReactionSign good;
+	good.equation = good.ionic = "CaCO3(s) + 2 H+(aq) -> CO2(g) + Ca2+(aq) + H2O(l)";
+	v.reactions.push_back(good);
+	CHECK(lab::check_RS3(v).empty());
+	lab::ItemView sum = v;
+	sum.reactions[0].equation = sum.reactions[0].ionic = "0.358 HCO3-(aq) + 5.82 CaCO3(s) + 12 H+(aq) -> 6.18 CO2(g) + 5.82 Ca2+(aq) + 6.18 H2O(l)";
+	CHECK(lab::check_RS3(sum).find("not whole") != std::string::npos);
+}
+
+namespace {
+
+// the solutions of puzzle_solutions.json, every `of`-th from `part` (the sorted ids: ten cases, each inside lab_tests' budget)
+void sweep_solutions(size_t part, size_t of) {
+	const nlohmann::json solutions = nlohmann::json::parse(pupil::read("native/tests/data/puzzle_solutions.json"));
+	const nlohmann::json catalogue = nlohmann::json::parse(pupil::read("data/puzzles.json"));
+	std::map<std::string, std::string> bench_of;
+	for (const nlohmann::json &e : catalogue["experiments"]) {
+		if (e.contains("bench") && e["bench"].is_string()) {
+			bench_of[e["id"].get<std::string>()] = e["bench"].get<std::string>();
+		}
+	}
+	int puzzles = 0, steps_read = 0, readings = 0, refused = 0;
+	std::string wrong;
+	size_t index = 0;
+	for (const auto &[id, given] : solutions.at("solutions").items()) {
+		if (index++ % of != part) {
+			continue;
+		}
+		if (!bench_of.count(id)) {
+			continue;
+		}
+		std::map<std::string, nlohmann::json> ways;
+		if (given.is_object()) {
+			for (const auto &[name, steps] : given.at("ways").items()) {
+				ways[name] = steps;
+			}
+		} else {
+			ways[""] = given;
+		}
+		for (const auto &[way, steps] : ways) {
+			std::string why;
+			auto l = lab::Lab::open(pupil::read("data/" + bench_of[id]), why);
+			REQUIRE_MESSAGE(l != nullptr, id << ": " << why);
+			l->set_checking(false);
+			++puzzles;
+			const auto read = [&](const std::string &when) {
+				const lab::LabView view = l->view();
+				for (const lab::ItemView &v : view.items) {
+					wrong += wrong_at(v, id + " " + way + " " + v.id + " " + when);
+					++readings;
+				}
+			};
+			size_t n = 0;
+			for (nlohmann::json step : steps) {
+				++n;
+				if (step.contains("weigh") || step.contains("expect")) {
+					continue;
+				}
+				step.erase("optional");
+				const bool waiting = step.value("do", "") == "wait";
+				const double seconds = waiting ? step.value("seconds", 0.0) : 0.0;
+				if (!waiting && !l->command(step.dump(), why)) {
+					++refused; // (a step the capped waits left refused, a solid not yet tipped: no sign is read there)
+					continue;
+				}
+				// (a wait is played to 10 s at most; each step is read at one of 0.5, 2, 6 and 10 s after it, in turn, the first
+				// of a solution at all five, to 20 s: the lab_tests' budget)
+				const double cap = waiting ? std::min(seconds, 10.0) : (n == 1 ? 20.0 : 10.0);
+				double at = 0.0;
+				const std::vector<double> times = n == 1 ? std::vector<double>{ 0.5, 2.0, 6.0, 10.0, 20.0 } : std::vector<double>{ std::vector<double>{ 0.5, 2.0, 6.0, 10.0 }[n % 4] };
+				for (const double t : times) {
+					if (t > cap) {
+						break;
+					}
+					wait(*l, t - at);
+					at = t;
+					read("step " + std::to_string(n) + " +" + std::to_string(t) + " s");
+				}
+				if (waiting && cap > at) {
+					wait(*l, cap - at);
+				}
+				++steps_read;
+			}
+		}
+	}
+	MESSAGE(puzzles << " solutions, " << steps_read << " steps, " << readings << " vessel readings, " << refused << " steps refused");
+	CHECK(puzzles >= 60 / static_cast<int>(of) - 1);
+	CHECK_MESSAGE(wrong.empty(), wrong);
+}
+
+} // namespace
+
+TEST_CASE("sign truth: every puzzle's signs hold after each step of its solution, at 0.5, 2, 6, 10 and 20 s, part 1 of 10 (Stage 1542)") {
+	sweep_solutions(0, 10);
+}
+
+TEST_CASE("sign truth: every puzzle's signs hold after each step of its solution, at 0.5, 2, 6, 10 and 20 s, part 2 of 10 (Stage 1542)") {
+	sweep_solutions(1, 10);
+}
+
+TEST_CASE("sign truth: every puzzle's signs hold after each step of its solution, at 0.5, 2, 6, 10 and 20 s, part 3 of 10 (Stage 1542)") {
+	sweep_solutions(2, 10);
+}
+
+TEST_CASE("sign truth: every puzzle's signs hold after each step of its solution, at 0.5, 2, 6, 10 and 20 s, part 4 of 10 (Stage 1542)") {
+	sweep_solutions(3, 10);
+}
+
+TEST_CASE("sign truth: every puzzle's signs hold after each step of its solution, at 0.5, 2, 6, 10 and 20 s, part 5 of 10 (Stage 1542)") {
+	sweep_solutions(4, 10);
+}
+
+TEST_CASE("sign truth: every puzzle's signs hold after each step of its solution, at 0.5, 2, 6, 10 and 20 s, part 6 of 10 (Stage 1542)") {
+	sweep_solutions(5, 10);
+}
+
+TEST_CASE("sign truth: every puzzle's signs hold after each step of its solution, at 0.5, 2, 6, 10 and 20 s, part 7 of 10 (Stage 1542)") {
+	sweep_solutions(6, 10);
+}
+
+TEST_CASE("sign truth: every puzzle's signs hold after each step of its solution, at 0.5, 2, 6, 10 and 20 s, part 8 of 10 (Stage 1542)") {
+	sweep_solutions(7, 10);
+}
+
+TEST_CASE("sign truth: every puzzle's signs hold after each step of its solution, at 0.5, 2, 6, 10 and 20 s, part 9 of 10 (Stage 1542)") {
+	sweep_solutions(8, 10);
+}
+
+TEST_CASE("sign truth: every puzzle's signs hold after each step of its solution, at 0.5, 2, 6, 10 and 20 s, part 10 of 10 (Stage 1542)") {
+	sweep_solutions(9, 10);
+}
+
+TEST_CASE("sign truth: puzzle 41's ice bath tells its freezing and melting and never its steam, at every second from 1 to 20 (Stage 1542)") {
+	// before the stage: the steam condensing (H2O(g) -> H2O(l), 4.9e-7 mol/s, 0.022 W) was told from 3 s to 6 s, while the freezing
+	// (3.66 W at 1 s) turned to melting and passed through 0.35 W: a fiftieth of the instant's largest is 0.007 W
+	auto l = puzzle("four_clear_cups");
+	std::set<std::string> told;
+	for (int t = 1; t <= 20; ++t) {
+		wait(*l, 1.0);
+		const lab::LabView view = l->view();
+		for (const lab::ItemView &v : view.items) {
+			if (v.id != "ice bath" && v.label != "ice bath") {
+				continue;
+			}
+			MESSAGE("t=" << t << said(v));
+			CHECK_MESSAGE(v.reactions.size() == 1, "t=" << t << said(v));
+			for (const lab::ReactionSign &s : v.reactions) {
+				CHECK_FALSE(has(s.equation, "H2O(g)"));
+				std::string joined;
+				for (const std::string &r : s.reactions) {
+					joined += r + " ";
+				}
+				told.insert(joined);
+			}
+		}
+	}
+	CHECK(told.size() == 1); // (freezing, then melting: one reaction both ways)
 }
