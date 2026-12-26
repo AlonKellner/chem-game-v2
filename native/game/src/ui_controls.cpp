@@ -1254,7 +1254,14 @@ auto Ui::Impl::own_place(int index, float x, float y) const -> bool {
 	// (Stage 557) back where it was taken, it is seen as it was there: at an instrument's middle, by the same shift
 	const int col = std::clamp(static_cast<int>((x - anchor_shift - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));
 	const int row = std::clamp(static_cast<int>((y - BENCH.y) / square()) - anchor_r, 0, std::max(0, view.rows - v.h));
-	return BENCH.has(x, y) && col == v.col && row == v.row;
+	if (!BENCH.has(x, y) || col != v.col || row != v.row) {
+		return false;
+	}
+	// (Stage 1612) over a mark's tape it does not stand on, its own place is not where it goes: let go there, it is
+	// snapped onto the mark (snap_to_mark), as anything let go on a tape is
+	int at_col = col, at_row = row;
+	snap_to_mark(x, y, v, at_col, at_row);
+	return at_col == v.col && at_row == v.row;
 }
 
 auto Ui::Impl::take_marquee() -> void {
@@ -2084,8 +2091,9 @@ auto Ui::Impl::drop_group(int index, float x, float y) -> void {
 		message = "A selection moves along the bench together, or back to the cabinet; one item at a time goes anywhere else";
 		return;
 	}
-	const int col = std::clamp(static_cast<int>((x - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));
-	const int row = std::clamp(static_cast<int>((y - BENCH.y) / square()) - anchor_r, 0, std::max(0, view.rows - v.h));
+	int col = std::clamp(static_cast<int>((x - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));
+	int row = std::clamp(static_cast<int>((y - BENCH.y) / square()) - anchor_r, 0, std::max(0, view.rows - v.h));
+	snap_to_mark(x, y, v, col, row); // (Stage 1612) let go on a tape: the one carrying the rest stands on it, the rest move with it
 	json names = json::array();
 	for (const int i : standing) {
 		names.push_back(id(i));

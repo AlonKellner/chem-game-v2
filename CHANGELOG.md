@@ -1,3 +1,11 @@
+## Unreleased (2026-12-27, Stage 1612; a selection let go on a mark's tape)
+
+- `docs/TDD_1612_TAPE_SNAP_GROUP.md`. GAME_SPEC 0.1604.7, §13.24 "The hand". Stage 1559's last review: the tape's snap was a
+  single thing's drop. Now a chosen pair let go with the pointer on a tape stands the one carrying it on the mark, the
+  other moved with it, and a cup standing a row low over a tape, taken through the tape and let go on it again, is set
+  on the mark (its own place is not where it goes there). Test: `test_marks.cpp`, at a person's pace, both failing on
+  1559's controls.
+
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
