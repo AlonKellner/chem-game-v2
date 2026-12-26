@@ -7,4 +7,6 @@
 
 - **Puzzle 60** (`without_a_bubble`): hint 1 has the player pour the soda into the acid to watch it fizz, which loses the gas for good; hint 3's plan then runs on the same liquids and the goal (0.04 mol of bicarbonate in A) cannot be met. Hint 3 now begins "Start again (reset) if the bench has already lost gas." A spoils rule for the lost gas is the better fix and is left for a later stage (Playtest sitting 8).
 
+- **Puzzle 15** (`water_three_ways`): the tube's water cools below 0 °C before it freezes (-6.8 C after four minutes) and a player stopped at -8 C. Hint 2 and the explanation say it may dip first (Playtest sitting 9).
+
 Data only: no record moves. The 1484 test (hints present and non-empty) still holds.
