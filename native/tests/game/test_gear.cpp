@@ -83,6 +83,11 @@ TEST_CASE("gear: the four bars start whole and read EXACTLY one, so a goal may t
 TEST_CASE("gear: a piece is worn and taken off, and only what the bench puts out (Stage 1550)") {
 	auto l = open(bench(0.0, false));
 	CHECK(l->view().worn.empty());
+	// what the bench OFFERS is in the view too, so the screen can grey a piece the bench lacks instead of offering a
+	// click that would only be refused (Screen's HUD, Stage 1570)
+	REQUIRE(l->view().gear.size() == 4);
+	CHECK(l->view().gear[0] == "gas_mask"); // (a set: in its own order)
+	CHECK(l->view().gear[3] == "lab_coat");
 	ok(*l, R"({"do": "wear", "gear": "goggles"})");
 	REQUIRE(l->view().worn.size() == 1);
 	CHECK(l->view().worn[0] == "goggles");
@@ -95,6 +100,7 @@ TEST_CASE("gear: a piece is worn and taken off, and only what the bench puts out
 	auto no_gear = open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "cup", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80}]})");
 	CHECK(refused(*no_gear, R"({"do": "wear", "gear": "goggles"})", why));
+	CHECK(no_gear->view().gear.empty()); // (and the screen sees that it offers none)
 }
 
 TEST_CASE("gear: a worn mask keeps the lungs' bar from falling in bad air, and bare lungs fall (Stage 1550)") {
