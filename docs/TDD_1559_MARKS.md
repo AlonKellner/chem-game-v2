@@ -116,10 +116,8 @@ hold as they were.
 - A water tap's pillar is covered by no mark. The hand is told only of what stands on the bench: a copy taken from
   Supplies, or a tube lifted out of a bath, reads `in_hand` 0 while carried (GAME_SPEC says so).
 - Tests 8, 10 and 11 as listed above; 11 fails on the drop before `snap_to_mark`.
-- Left for a follow-up (the round 5 review's major, the inbox told): the snap is a single thing's drop. A selection
-  let go on a tape moves by the pointer as any selection does, and a thing let go on its own place stays as it was,
-  so a cup standing a row low (left so by a group's drop) is not snapped by a click on the tape where it stands.
-  GAME_SPEC says the snap is a single thing's.
+- Left for a follow-up, and done in Stage 1612 (`docs/TDD_1612_TAPE_SNAP_GROUP.md`): the snap for a selection let go
+  on a tape, and for a thing let go on its own place over a tape it does not stand on.
 
 ## The review's mends, round 3 (Opus 5.6, 2026-12-26)
 
