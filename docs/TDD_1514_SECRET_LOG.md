@@ -12,7 +12,8 @@ process runs here: to find out", and on a bench with `"products_hidden": true` i
 not taught the same. So on a secret puzzle, chalk tipped into one of the clear cups is logged at once, and the tab
 says `CaCO3(s) + 2 HCl(aq) -> CO2(g) + CaCl2(aq) + H2O(l)`. That names the acid the puzzle asks the player to find.
 
-Neither 1173 nor 1367 is on main yet (main at 50db5b5a19, 2026-12-25): 1173's log reaches main inside 1367's branch.
+When this stage began (main at 50db5b5a19, 2026-12-25) neither 1173 nor 1367 was on main: 1173's log reaches main
+inside 1367's branch, which landed while this stage was built (main 4f6552a25, merged here).
 **Main leaks from 1367's land until this stage lands.** Found by Stage 1488 (the reactions seen on a substance's page),
 which had the fix mixed into its larger change. This stage takes out only the tab's part, so it can land first.
 
@@ -104,5 +105,5 @@ eight puzzles, `tab:reactions`, `notebook:reaction`, progress's `"reactions"` or
 
 ## Docs
 
-GAME_SPEC §13.29's "What a row keeps from view" bullet, version 0.1459.9; CHANGELOG; ARCHITECTURE's 1514 line (no new
+GAME_SPEC §13.29's "What a row keeps from view" bullet, version 0.1521.2; CHANGELOG; ARCHITECTURE's 1514 line (no new
 header: `lab/reaction_log.hpp` grows).
