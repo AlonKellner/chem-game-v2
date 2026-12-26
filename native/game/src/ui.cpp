@@ -621,6 +621,12 @@ int64_t Ui::pointer_presses() const {
 	return impl_->pointer_presses;
 }
 
+void Ui::hand_rests(double seconds) {
+	impl_->recorded("h", { seconds }); // (a screen replay rests where it was recorded)
+	impl_->booknotes_rest(seconds);
+	impl_->panels_slide(1e300); // (a jump: no frames between, its panels drawn where they settle)
+}
+
 void Ui::pointer(float x, float y, bool down, int mods) {
 	if (impl_->woken(down)) {
 		return; // (Stage 1079) it woke the screen, no more
@@ -1184,6 +1190,7 @@ void Ui::frame(double seconds) {
 	}
 	++m.frames_made; // (Stage 244)
 	m.hud_hover_settle(); // (Stage 779) a pointer at rest: its card follows it with every frame, painted or not (a text player's)
+	m.booknotes_rest(seconds); // (Stage 1326) a booknote rested on opens its panel, whatever the frame does after
 	m.lights_ease(seconds); // (Stage 1222) the room's lights follow the dimmer
 	if (m.beside_running()) { // (Stage 527) a command that runs the lab's time, beside the frames
 		m.frame_beside(*this, seconds);

@@ -1984,6 +1984,10 @@ header. The clauses stage by stage follow, a section a layer.
   command near what Windows's cmd.exe takes (ctest `custom_command_length`)
 - (Stage 1457, `docs/TDD_1457_CARRIED_IS_LANDED.md`) `tools/alarms.py` `tips_on_main`: a branch on main under another stage's name
 - (Stage 1442, `docs/TDD_1442_MAINS_OLDER_RECORD.md`) `tools/merge_records.py` `newer`: main's record of now over an older one of main's
+- (Stage 1475, `docs/TDD_1475_KNOWN_WRONGS.md`) `tools/known_wrongs.py`, `native/tests/known_wrongs.json`: every known wrong
+  in the tests with its id, owner and the user's word (ctest `known_wrongs`); `tools/errors.py` kind `known_wrong`
+- (Stage 1508, `docs/TDD_1508_TESTS_THAT_COULD_NOT_FAIL.md`) `plume.hpp`'s `check_heat` over slices given at their heights,
+  so its self-test can hand it a wrong one
 - (Stage 1497, `docs/TDD_1497_A_LIST_THAT_IS_GONE.md`) `tools/check_doc_tests.py` `gone`: a doc or folder of its lists not
   there is named with its list, where it gave a traceback
 - (Stage 1481, `docs/TDD_1481_EACH_PART_OF_A_FILTER.md`) `tools/remote.py` `filter_unknown`, `regex_parts`,
@@ -2093,6 +2097,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1025, `docs/TDD_1025_PLUNGER_BY_NAME.md`) `lab/text_player`: a slider's setting by its bare name (`plunger:co2@65`).
 - (Stage 1201, `docs/TDD_1201_HELD_BY_NAME.md`) `lab/text_player`: `hold NAME SECONDS`, a button kept down.
 - (Stage 1230, `docs/TDD_1230_BEHIND_A_PANEL.md`) `Ui::covered` names an open side panel too (`Impl::panel_over`).
+- (Stage 1326, `docs/TDD_1326_BOOKNOTE_REST.md`) `lab/ui.hpp`: `BOOKNOTE_REST_S`, `PANEL_SLIDE_S`, `Ui::hand_rests` (a jump's rest, journaled `in.h`); `ui_booknotes`: a booknote's rest (`Side::resting`, `notes_clock`, `booknotes_rest`), the panels' slide (`drawn_share`, `drawn_open`, `drawn_shift`, `panels_slide`) and a press where they are drawn (`hit_open`, `hit_shift`).
 - (Stage 1341, `docs/TDD_1341_UNDER_A_PANEL_BY_HAND.md`) `HandPlayer::screen` tells `Ui::covered` of what it lists.
 - (Stage 1354, `docs/TDD_1354_STREAM_ON_ITS_LAYER.md`) `ui_compose`: `Impl::nearer_eye`, the one rule a vessel's glass and its stream are on the hand's layer by.
 - (Stage 1231, `docs/TDD_1231_POUR_TOLD.md`) `ui_a11y`: a pour's bars in the tree (`bars_told`, as `paint_bar` last had them); `ui_controls`: its stop said (`say_poured`).

@@ -290,6 +290,13 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 			const float bx = note.x + note.w / 2, by = note.y + note.h / 2;
 			move(px, py, bx, by, down);
 			px = bx, py = by;
+			// (Stage 1326) rested on until its panel opens, as a hand that means it does: one brushed opens nothing
+			for (double rested = 0.0; rested < lab::BOOKNOTE_REST_S - 1e-9 && !ui->locate(name, x, y); rested += 1.0 / 60.0) {
+				frame(1.0 / 60.0);
+			}
+			for (double slid = 0.0; slid < lab::PANEL_SLIDE_S - 1e-9; slid += 1.0 / 60.0) {
+				frame(1.0 / 60.0); // (and watched while it slides in, to be pressed where it settles)
+			}
 			if (!ui->locate(name, x, y)) {
 				continue;
 			}
