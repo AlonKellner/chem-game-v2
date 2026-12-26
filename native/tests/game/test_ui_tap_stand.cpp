@@ -252,3 +252,37 @@ TEST_CASE("tap stand: the tap's experiment by the keys: its big beaker filled to
 	CHECK(b.item("beaker_1000ml").liquid_ml * b.item("beaker_1000ml").print_scale <= 501.0);
 	CHECK(b.item("water_tap").cap == 0.0);
 }
+
+TEST_CASE("tap stand: the pointer reached at a person's pace to the beaker, a hand on the bar is named as `locate` puts it there: `fill:<id>@<mark>`, so a recorded click keeps its mark (Stage 1573)") {
+	Bench b;
+	// the pointer rested on the beaker shows its bar (Stage 1400); then each mark `locate` finds is named by name_at as it is asked
+	const lab::ItemView v = b.item("beaker");
+	float bx = 0.0f, by = 0.0f;
+	REQUIRE(b.ui->locate("item:beaker", bx, by));
+	b.go(bx, by, false);
+	b.frames(30);
+	REQUIRE(b.shown());
+	for (const int mark : { 0, 50, 100, 175, 250 }) {
+		float x = 0.0f, y = 0.0f;
+		const std::string asked = "fill:beaker@" + std::to_string(mark);
+		REQUIRE_MESSAGE(b.ui->locate(asked, x, y), asked);
+		CHECK_MESSAGE(b.ui->name_at(x, y) == asked, asked << " named " << b.ui->name_at(x, y));
+	}
+	// and the other way (Screen's): a pixel on the bar is named a mark, and `locate` puts that mark within half a mark's height of it
+	float top = 0.0f, foot = 0.0f, tx = 0.0f;
+	REQUIRE(b.ui->locate("fill:beaker@250", tx, top));
+	REQUIRE(b.ui->locate("fill:beaker@0", tx, foot));
+	for (const float t : { 0.13f, 0.38f, 0.61f, 0.87f }) {
+		const float py = foot + (top - foot) * t;
+		const std::string named = b.ui->name_at(tx, py);
+		REQUIRE_MESSAGE(named.rfind("fill:beaker@", 0) == 0, named);
+		float qx = 0.0f, qy = 0.0f;
+		REQUIRE(b.ui->locate(named, qx, qy));
+		CHECK(std::fabs(qy - py) <= std::fabs(top - foot) / 250.0f * 0.5f + 0.01f);
+	}
+	// off the bar, it is no mark; and without its bar shown none is named
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(b.ui->locate("fill:beaker@100", x, y));
+	CHECK(b.ui->name_at(x - 300.0f, y).rfind("fill:", 0) != 0);
+	(void)v;
+}

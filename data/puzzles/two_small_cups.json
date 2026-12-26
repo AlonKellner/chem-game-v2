@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:solubility"],
 	"note": "Puzzle 12 (Stage 1259; PUZZLE_WALKTHROUGHS.md, iteration 3): two solids, two small cups. 12 g of table salt, 8 g of saltpetre, two cups of 20 mL of water: a cup for each keeps a rest of both, half of each in each cup dissolves all (puzzle 3: 6 g and 4 g in one such cup).",
 	"grid": [
 		56,

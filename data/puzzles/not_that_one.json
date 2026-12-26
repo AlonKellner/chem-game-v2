@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:metals"],
 	"note": "Puzzle 75 (Stage 1320; PUZZLE_WALKTHROUGHS.md, iteration 3): not that one. 0.3 g each of magnesium and aluminium, mixed, in two portions (3000 grains of each); 60 mmol of hydrochloric acid in 50 g of water; 100 mmol of caustic soda in 50 g; a burner; a funnel with paper over a flask: acid takes the magnesium and leaves the aluminium; hot caustic soda takes the aluminium and leaves the magnesium (R12 a7: 0.300 g of magnesium; aluminium 0.01 g after 15 min hot).",
 	"grid": [
 		56,
