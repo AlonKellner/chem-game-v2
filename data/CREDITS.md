@@ -588,7 +588,7 @@ Creative Commons Attribution-NonCommercial 4.0: kept in a part of its own that a
 
 ## CC0 1.0
 
-CC0 1.0, as refractiveindex.info gives its database.
+CC0 1.0, as refractiveindex.info gives its database and PubChem (NCBI) its compounds' records.
 
 - `optics/metal_aluminium.csv`, `optics/metal_lead.csv`: each metal's n + k as refractiveindex.info gives it (CC0): aluminium McPeak et al. 2015 (ACS Photonics 2, 326), lead Mathewson and Myers 1971 (Phys. Scr. 4, 291; an optical measurement at 298 K)
 - `optics/metal_copper.csv`, `optics/metal_silver.csv`, `optics/metal_iron.csv`, `optics/metal_magnesium.csv`, `optics/metal_zinc.csv`: each metal's n + k as refractiveindex.info gives it (CC0): copper and silver McPeak et al. 2015 (ACS Photonics 2, 326), iron Johnson and Christy 1974 (Phys. Rev. B 9, 5056), magnesium Palm et al. 2018 (ACS Photonics 5, 4677: a 25 nm film), zinc Werner et al. 2009 (J. Phys. Chem. Ref. Data 38, 1013: from electron energy-loss spectra, the only visible set without a fault); its reflectance by Fresnel at normal incidence, as a diffuse colour (the user's choice: no gloss) (Stage 92)
@@ -602,6 +602,7 @@ CC0 1.0, as refractiveindex.info gives its database.
 - `species.json`: (Stage 563) from each crystal's unit cell, its formula units' mass over its volume: the Crystallography Open Database, the entries of docs/DATA_SOURCES.md
 - `smell/table.json`: (Stage 684) Keller and Vosshall 2016, BMC Neurosci. 17, 55: the raters' mean of 0 to 100 at the dilution they smelled more strongly, where that is 40 of 100 or more; about 50, times 1.4, held to -1 to 1
 - `species.json`: (Stage 827) from each crystal's unit cell, the Crystallography Open Database's 1530320 (Lumbreras et al.) and 1509389 (Masse and Guitel 1980), read 2026-12-22
+- `structures.json`: (Stage 1423) each substance's structure as PubChem gives it: its compound found by the substance's scientific name (PUG REST, read 2026-12-25), its cid and its ConnectivitySMILES, kept where the record's formula and charge are the species' own and the name is among its synonyms (tools/structures_fetch.py; what was left out, and why, in docs/DATA_SOURCES.md)
 
 ## MIT licence
 
@@ -924,6 +925,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [prohaska2022atomic] Prohaska; et al. (2022). Standard atomic weights of the elements 2021 (IUPAC Technical Report). Pure and Applied Chemistry 94(5), 573-600. https://doi.org/10.1515/pac-2019-0603
 - [prohaska2022weights] Prohaska, T. (2022). Standard atomic weights of the elements 2021 (IUPAC Technical Report). Pure and Applied Chemistry 94, 573-600. https://doi.org/10.1515/pac-2019-0603
 - [prosen1945paraffin] Prosen, E. J.; Rossini, F. D. (1945). Heats of combustion and formation of the paraffin hydrocarbons at 25 °C (RP1642). Journal of Research of the National Bureau of Standards 34(3), 263-269. https://doi.org/10.6028/jres.034.013
+- [pubchem2026compound] National Center for Biotechnology Information (2026). PubChem: compound records (structures, ConnectivitySMILES). https://pubchem.ncbi.nlm.nih.gov (accessed 2026-12-25)
 - [pubchem2026hsdb] National Center for Biotechnology Information (2026). PubChem: Hazardous Substances Data Bank records. (accessed 2026-12-17)
 - [purdy1931bezold] Purdy, D. M. (1931). Spectral hue as a function of intensity. The American Journal of Psychology 43, 541-559. https://doi.org/10.2307/1415157
 - [pytzer2026] pytzer (2026). pytzer.

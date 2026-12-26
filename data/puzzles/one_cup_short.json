@@ -204,7 +204,7 @@
 						"measure": "g"
 					},
 					"compare": "above",
-					"value": 40
+					"value": 42
 				},
 				{
 					"quantity": {
@@ -228,7 +228,7 @@
 						"measure": "g"
 					},
 					"compare": "above",
-					"value": 40
+					"value": 42
 				},
 				{
 					"quantity": {
@@ -252,7 +252,7 @@
 						"measure": "g"
 					},
 					"compare": "above",
-					"value": 40
+					"value": 42
 				},
 				{
 					"quantity": {
