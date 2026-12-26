@@ -78,6 +78,7 @@ const std::vector<Mystery> &mysteries() {
 	static const std::vector<std::string> acid_base = { "hydrochloric", "chloride", "hcl", "sodium", "hydroxide", "naoh", "acid", "caustic" };
 	static const std::vector<Mystery> all = {
 		{ "hold_salt", { "cup_1", "cup_2", "cup_3", "cup_4", "cup_5", "cup_6" }, { "sodium", "chloride", "nacl", "salt" } }, // (its salt water reads pH 5.59 to 5.65 as told, its water 5.69 to 5.74)
+		{ "full_or_not", { "cup_1", "cup_2", "cup_3", "cup_4" }, { "saturat", "thin", "dilute", "nacl" } }, // (Stage 1609: "salt" is no answer word here, every cup holds salt)
 		{ "same_room", { "lump_1", "lump_2", "lump_3" }, { "aluminium", "iron", "lead", "al(s)", "fe(s)", "pb(s)" } },
 		{ "same_weight", { "lump_1", "lump_2", "lump_3" }, { "aluminium", "iron", "lead", "al(s)", "fe(s)", "pb(s)" } },
 		{ "heavier_for_size", { "lump_1", "lump_2", "lump_3", "lump_4", "lump_5" }, { "aluminium", "iron", "lead", "al(s)", "fe(s)", "pb(s)" } },
