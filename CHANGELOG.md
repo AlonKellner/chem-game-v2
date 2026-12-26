@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1535; two hints from the sequence sittings)
+
+- **Puzzle 10's hint 3** says to tip the salt left in the cup onto the paper; **puzzle 5's hint 3 and explanation** say to hand the sand in on its goal's slot in Storage (Playtest, R-PUZ-SEQ sittings 4-6). `docs/TDD_1535_HINTS_FROM_THE_SEQUENCE.md`. No record moves.
+
 ## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
 
 - `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1. The user's item 53 (the inbox's answer to question 1384): a

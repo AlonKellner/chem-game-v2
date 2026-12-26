@@ -188,9 +188,9 @@
 			"hints": [
 				"Try each solid in each liquid, a pinch at a time. What does each one do?",
 				"The chalk does nothing in water, but in acid it fizzes. One of the three does nothing anywhere.",
-				"Salt into the water, chalk into the acid, and hand in all of the sand: it dissolves in neither."
+				"Salt into the water, chalk into the acid, and hand in all of the sand on its goal's slot in Storage: it dissolves in neither."
 			],
-			"explain": "First: so far everything has gone into something, so the sand goes into water: nothing. Into acid: nothing, not even a bubble. Solved: the salt into the water, the chalk into the acid (it fizzes and goes), and all of the sand handed in, dry. Some solids go into nothing on the bench; sand is one."
+			"explain": "First: so far everything has gone into something, so the sand goes into water: nothing. Into acid: nothing, not even a bubble. Solved: the salt into the water, the chalk into the acid (it fizzes and goes), and all of the sand handed in, dry, on its goal's slot in Storage. Some solids go into nothing on the bench; sand is one."
 		},
 		{
 			"id": "wait_pour",
@@ -252,7 +252,7 @@
 			"hints": [
 				"Try one jar with water, and filter. Look at what stays on the paper and what has gone through.",
 				"Filtering worked, but the liquid was wrong. You need one that takes the iodine and leaves the salt. Is there a liquid you have not asked?",
-				"Tip the second jar into the oil and stir until the iodine is gone, then pour it all through the funnel. The salt stays on the paper."
+				"Tip the second jar into the oil and stir until the iodine is gone, then pour the oil through the funnel, and tip the salt left in the cup onto the paper."
 			],
 			"explain": "First: water and paper. The salt dissolves and goes through, and the dark iodine stays: the wrong one was kept. Then: what dissolves goes through the paper, so the liquid must take the iodine and leave the salt. Solved: put the funnel over the flask. Tip the second jar into the oil and stir: the oil turns purple, and the salt lies white under it. Pour it through the funnel and tip any salt left in the cup onto the paper. All the salt is there, dry of water and free of iodine. Choose the liquid that takes away what you do not want."
 		},
