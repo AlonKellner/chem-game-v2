@@ -1,16 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1541; the signs past the first seconds: chalk in acid still joined an acid's and a base's processes)
-
-- `docs/TDD_1541_SIGNS_PAST_THE_FIRST_SECONDS.md`, GAME_SPEC §13.24, §18 RS3. Fix-forward of Stage 1531's open row (found by a
-  builder of Stage 1488): after a few lab seconds of chalk in acid, and in acetic acid from the first, a sign held H+
-  consumed and OH- formed (`3 CaCO3(s) + 4 H+(aq) -> ... + 2 OH-(aq)`), the acid's own sign OH- consumed and H+ formed.
-  The water-ions reaction (H+ + OH- <-> H2O) was shared among the signs by weight; now a sign takes from it only what
-  cancels the surplus ion it holds, and the rest is a sign of its own. A phase change joined to a reaction so that one
-  formula is used up in one phase and made in another is its own sign; a sign forming H+ or OH- is written in ions.
-  RS3 gains two clauses (H+ and OH- on opposite sides; a formula on both sides in two phases) with a self-test. Measured:
-  107 of 144 readings of 24 chalk benches failed before, none after. No limit widened; no golden found moved.
-
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land
@@ -254,6 +243,17 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1541.0 (2026-12-26, Stage 1541; the signs past the first seconds: chalk in acid still joined an acid's and a base's processes)
+
+- `docs/TDD_1541_SIGNS_PAST_THE_FIRST_SECONDS.md`, GAME_SPEC §13.24, §18 RS3. Fix-forward of Stage 1531's open row (found by a
+  builder of Stage 1488): after a few lab seconds of chalk in acid, and in acetic acid from the first, a sign held H+
+  consumed and OH- formed (`3 CaCO3(s) + 4 H+(aq) -> ... + 2 OH-(aq)`), the acid's own sign OH- consumed and H+ formed.
+  The water-ions reaction (H+ + OH- <-> H2O) was shared among the signs by weight; now a sign takes from it only what
+  cancels the surplus ion it holds, and the rest is a sign of its own. A phase change joined to a reaction so that one
+  formula is used up in one phase and made in another is its own sign; a sign forming H+ or OH- is written in ions.
+  RS3 gains two clauses (H+ and OH- on opposite sides; a formula on both sides in two phases) with a self-test. Measured:
+  107 of 144 readings of 24 chalk benches failed before, none after. No limit widened; no golden found moved.
 
 ## 0.1539.8 (2026-12-25, Stage 1488; a substance's page lists the reactions seen with it)
 
