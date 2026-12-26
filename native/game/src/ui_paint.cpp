@@ -861,7 +861,7 @@ auto Ui::Impl::part_left(int k) const -> double {
 auto Ui::Impl::paint_gear(int k) -> void {
 	const Rect r = gear_rect(k);
 	const bool offered = gear_offered(k), worn = offered && gear_worn(k);
-	const uint32_t ink = offered ? INK : faded(DIM, 0.45f);
+	const uint32_t ink = offered ? INK : 0x5c5c5cffu; // greyed: between the grid and the dim words
 	const float cx = r.cx(), cy = r.cy();
 	if (worn) {
 		card(r, BUTTON_ON, 4.0f, 0);
