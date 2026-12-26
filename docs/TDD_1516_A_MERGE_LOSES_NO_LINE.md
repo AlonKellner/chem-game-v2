@@ -71,7 +71,26 @@ put it back, passes.
 
 ## The replay (main's last 200 merges)
 
-REPLAY
+The replay ran over every merge reachable from main's tip (`50db5b5a1`, 2026-12-25 23:50 UTC; 216 s on this machine).
+One merge of 200 is named: 3a35f4a48 (Stage 1275's merge with main), which lost two blank lines of `docs/DATA_SOURCES.md`.
+
+The old driver's blank lines were found by their own trace: a heading with no blank line before it. There were 11 in
+DATA_SOURCES and 3 in GAME_SPEC (§13.24, §13.26, §20). They are put back here. CommonMark draws such a heading all the
+same, so nothing read wrong.
+
+A first, broader pass flagged more. It counted every file and judged the merges by one merge base. Its other flags were
+of three kinds:
+
+- **Hand-written files** (the check now leaves these to their author). Four texts it flagged are gone from main today,
+  and each was replaced by the very stage whose merge dropped it:
+  - 1391's "the screen that draws it comes after", dropped by 1404, which draws it;
+  - 1228's drag words, dropped by 1248, which carries a dragged item;
+  - 1240's "no screen draws runs yet", dropped by 1254, which draws them.
+- **Criss-crosses of merges**: lines both sides held, judged against one of two merge bases. The check now uses git's
+  virtual base.
+- **Conflicts resolved by hand**: never judged.
+
+It is set to fail: its only flag on main's last 200 merges is the one mended here, and 1475's merge fails it.
 
 ## Q-15: a gate just asked reads "none"
 

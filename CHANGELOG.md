@@ -7,6 +7,7 @@
   1475's merge with main had dropped an `endforeach()` of `native/CMakeLists.txt` with no conflict.
 - **A merge that lost a line is named**: ctest `merges_keep_lines` (among the quick checks) and `make conflicts`.
 - **A gate just asked is waited for** (ledger Q-15): "none" is believed after 60 s, not at once.
+- The 14 blank lines the old driver had dropped before headings (DATA_SOURCES, GAME_SPEC) put back.
 - `docs/TDD_1516_A_MERGE_LOSES_NO_LINE.md`. No record moves.
 
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
