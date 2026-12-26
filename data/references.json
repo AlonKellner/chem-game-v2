@@ -1175,6 +1175,45 @@
 			}
 		},
 		{
+			"id": "bustos2016latex",
+			"type": "article-journal",
+			"title": "Numerical simulation and experimental validation of the inflation test of latex balloons",
+			"author": [
+				{
+					"family": "Bustos"
+				},
+				{
+					"family": "García Herrera"
+				},
+				{
+					"family": "Celentano"
+				},
+				{
+					"family": "Chen"
+				},
+				{
+					"family": "Cruchaga"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2016
+					]
+				]
+			},
+			"container-title": "Latin American Journal of Solids and Structures",
+			"volume": "13",
+			"issue": "14",
+			"page": "2657-2678",
+			"DOI": "10.1590/1679-78252622",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "butt1996magnesium",
 			"type": "article-journal",
 			"title": "Kinetics of Thermal Dehydroxylation and Carbonation of Magnesium Hydroxide",
@@ -5043,6 +5082,37 @@
 			"issue": "1"
 		},
 		{
+			"id": "mangan2015gent",
+			"type": "article-journal",
+			"title": "Gent models for the inflation of spherical balloons",
+			"author": [
+				{
+					"family": "Mangan",
+					"given": "Rodrigo"
+				},
+				{
+					"family": "Destrade",
+					"given": "Michel"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2015
+					]
+				]
+			},
+			"container-title": "International Journal of Non-Linear Mechanics",
+			"volume": "68",
+			"page": "52-58",
+			"DOI": "10.1016/j.ijnonlinmec.2014.05.016",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "manomenova2016nickel",
 			"type": "article-journal",
 			"title": "Crystals of the simple and complex nickel and cobalt sulfates as optical filters for the solar-blind technology",
@@ -5278,6 +5348,38 @@
 			"custom": {
 				"access": "second-hand: search results' quotation; page not opened",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "merritt1978balloon",
+			"type": "article-journal",
+			"title": "The pressure curve for a rubber balloon",
+			"author": [
+				{
+					"family": "Merritt",
+					"given": "D. R."
+				},
+				{
+					"family": "Weinhaus",
+					"given": "F."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1978
+					]
+				]
+			},
+			"container-title": "American Journal of Physics",
+			"volume": "46",
+			"issue": "10",
+			"page": "976-977",
+			"DOI": "10.1119/1.11486",
+			"custom": {
+				"access": "second-hand",
+				"licence": "facts",
+				"checked": "Crossref"
 			}
 		},
 		{
@@ -9156,6 +9258,38 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1016/j.marchem.2007.04.007"
+		},
+		{
+			"id": "wood1949rubber",
+			"type": "article-journal",
+			"title": "Refractive index of natural rubber for different wavelengths",
+			"author": [
+				{
+					"family": "Wood",
+					"given": "Lawrence A."
+				},
+				{
+					"family": "Tilton",
+					"given": "Leroy W."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1949
+					]
+				]
+			},
+			"container-title": "Journal of Research of the National Bureau of Standards",
+			"volume": "43",
+			"issue": "1",
+			"page": "57-64",
+			"DOI": "10.6028/jres.043.005",
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov",
+				"checked": "Crossref"
+			}
 		},
 		{
 			"id": "wu2022magnesium",

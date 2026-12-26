@@ -2129,6 +2129,9 @@ auto Ui::Impl::compose() -> void {
 			vessel_body[static_cast<size_t>(i)] = static_cast<int>(bodies.size());
 			body.named = i >= supply_base ? supply_name(v.id) : nullptr; // (Stage 61: a supply's box is not its first copy)
 			body.flipped = v.inverted && v.pours_into >= 0; // upside down (Stage 27)
+			if (v.kind == "balloon" && (body.shaped = balloon_shape(*body.item)) != nullptr) {
+				body.flipped = true; // (Stage 1429) its rubber a vessel upside down: its base its top, its brim its neck
+			}
 			if (int side = 1; turn_drawn(i, r, body.angle, body.pivot_x, body.pivot_y, side)) { // pouring by hand: about its lip (Stage 31)
 				body.side = side;
 			}

@@ -120,6 +120,11 @@ auto Ui::Impl::rect(int index) const -> Rect {
 		const float mouth = mouth_px(v.on) + (v.lid_mm > 0.0 ? 10.0f : 4.0f);
 		return Rect{ holder.cx() - mouth / 2, holder.y - (v.lid_mm > 0.0 ? h - 2.0f : h * 0.5f), mouth, h };
 	}
+	if (v.place == "on" && v.on >= 0 && v.kind == "balloon" && !v.burst) {
+		// (Stage 1429) its neck held round the mouth: its rectangle's foot at the rim
+		const Rect holder = rect(v.on);
+		return Rect{ holder.cx() - w / 2, holder.y - h, w, h };
+	}
 	if (v.place == "on" && v.on >= 0) {
 		const Rect holder = rect(v.on);
 		// (Stage 437) a piece of glassware resting on the mouth: sunk in it till its outside meets the mouth
