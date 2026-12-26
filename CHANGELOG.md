@@ -3,9 +3,9 @@
 ## Unreleased (2026-12-26, Stage 1611; the records of main made again)
 
 - **28 records made again** (GAME_SPEC 0.1609.1, no design change; `docs/TDD_1611_RECORDS_STALE_SINCE_1577.md`): main's own
-  code had stopped matching them since Stage 1577's settling rule (quota: 0 resolutions on 1577's first parent, 37.7 on its
-  merge). Six conductivity readings are beyond their resolution (quota, iodine_clock, rate, boiling_point, crystal_violet,
-  entropy: for `make approvals`); the rest within. No code, no data. Extraction's and triiodide's are Stage 1600's.
+  code had stopped matching them since Stage 1577's settling rule (an A/B on quota across 1577's merge). Every reading is
+  within its resolution (the largest, 0.28 of it: iodine_clock's c2 celsius, quota's funnel celsius): nothing for
+  `make approvals`. No code, no data. Extraction's and triiodide's are Stage 1600's.
 
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
