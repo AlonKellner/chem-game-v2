@@ -489,7 +489,7 @@ std::set<int32_t> family(const chem::SpeciesTable &table, std::span<const chem::
 	// (Stage 1544) the hydrogen ion an acid gives up is of it, as hydrochloric acid's is of its ions: a fast equilibrium
 	// that holds it alone, no water beside it, against one other and hydrogen ions (acetic acid's; not a metal ion's, which
 	// takes the hydrogen from the water: "Fe3+ + H2O -> FeOH2+ + H+")
-	const int32_t proton = table.find("hydrogen_ion").index;
+	const int32_t proton = table.find("hydrogen_ion").index, hydroxide = table.find("hydroxide_ion").index, water = table.find("water").index;
 	for (const chem::Reaction &r : reactions) {
 		if (proton < 0 || r.kinetics().law != chem::Kinetics::Law::Equilibrium) {
 			continue;
@@ -500,6 +500,19 @@ std::set<int32_t> family(const chem::SpeciesTable &table, std::span<const chem::
 					(left[0].first == proton || left[1].first == proton)) {
 				fam.insert(proton);
 				break;
+			}
+		}
+	}
+	// and a base's hydroxide ion: what makes water of hydrogen ions alone (a hydroxide, an oxide) gives it up in water
+	for (const chem::Reaction &r : reactions) {
+		for (const bool reactants : { true, false }) {
+			const auto base = side(r, reactants), left = side(r, !reactants);
+			if (hydroxide < 0 || base.size() != 2 || (base[0].first == proton) == (base[1].first == proton)) {
+				continue;
+			}
+			const auto &[sp, n] = base[base[0].first == proton ? 1 : 0];
+			if (n == 1 && !hub_id(table, sp) && fam.count(sp) > 0 && std::any_of(left.begin(), left.end(), [&](const auto &x) { return x.first == water; })) {
+				fam.insert(hydroxide);
 			}
 		}
 	}

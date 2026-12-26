@@ -18,7 +18,12 @@ is, being held as its ions; a weak acid's is made by an equilibrium, and was pas
 A metal ion that takes its hydrogen from the water (Fe3+ + H2O -> FeOH2+ + H+) is not one, by the water in its equation: so
 zinc in iron(II) sulfate is still told by the iron. What dissolved carbon dioxide does by its water is left out by the same.
 
+The base's side is the same fault. Milk of magnesia (magnesium hydroxide) and acetic acid run as three processes, as the
+signs tell them since Stage 1541: the acid gives hydrogen ions, the solid gives hydroxide ions, the two meet as water. None
+took of both. So the hydroxide ion is of what makes water of hydrogen ions alone (an oxide, a hydroxide, a hydroxide's
+complex): the meeting is then the process that joins them.
+
 ## 3. Test
 
 `test_predict.cpp`, "a weak acid joins what its hydrogen ions take": three pairs that must react or be slow by the named
-reaction, two that must not, and nine substances' own hydrogen. CP1 over the data's pairs is run with it.
+reaction, two acids with hydroxides that must react, two pairs that must not, and what ions each of nine substances gives. CP1 over the data's pairs is run with it.

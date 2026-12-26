@@ -148,6 +148,12 @@ TEST_CASE("calculator: a weak acid joins what its hydrogen ions take, as a stron
 			CHECK(std::find(p->reactions.begin(), p->reactions.end(), by) != p->reactions.end());
 		}
 	}
+	// a weak acid and a hydroxide that is a solid: what the one gives up meets what the other does
+	for (const auto &[a, b] : { std::pair{ "magnesium_hydroxide", "acetic_acid_aq" }, std::pair{ "calcium_hydroxide", "acetic_acid_aq" }, std::pair{ "magnesium_hydroxide", "hydrochloric_acid_aq" } }) {
+		const Result r = ask(a, b);
+		MESSAGE(std::string(a), " + ", std::string(b), ": ", std::string(lab::predict::name_of(r.kind)), "; ", r.why);
+		CHECK(r.kind == Kind::reacts);
+	}
 	// copper gives no hydrogen to an acid, weak or strong; table salt has none to give
 	for (const auto &[a, b] : { std::pair{ "copper", "acetic_acid_aq" }, std::pair{ "magnesium", "sodium_chloride_aq" } }) {
 		const Result r = ask(a, b);
@@ -156,7 +162,13 @@ TEST_CASE("calculator: a weak acid joins what its hydrogen ions take, as a stron
 		CHECK(r.kind != Kind::slow);
 	}
 	const chem::SpeciesTable &table = *lab::builtin_tables().species;
-	const auto gives = [&](const char *id) { return lab::predict::family(table, lab::builtin_tables().reactions, table.find(id)).count(table.find("hydrogen_ion").index) > 0; };
+	const auto gives = [&](const char *id, const char *ion = "hydrogen_ion") { return lab::predict::family(table, lab::builtin_tables().reactions, table.find(id)).count(table.find(ion).index) > 0; };
+	for (const char *id : { "magnesium_oxide", "magnesium_hydroxide", "sodium_hydroxide_aq" }) {
+		CHECK_MESSAGE(gives(id, "hydroxide_ion"), id);
+	}
+	for (const char *id : { "magnesium", "sodium_chloride_aq", "acetic_acid_aq", "calcium_carbonate" }) {
+		CHECK_MESSAGE(!gives(id, "hydroxide_ion"), id);
+	}
 	for (const char *id : { "acetic_acid_aq", "phosphoric_acid_aq", "sulfuric_acid_aq", "tartaric_acid_aq" }) {
 		CHECK_MESSAGE(gives(id), id);
 	}
