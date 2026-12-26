@@ -1251,6 +1251,10 @@ header. The clauses stage by stage follow, a section a layer.
   `lists_wheel` (from `Ui::zoom`), `paint_lists`, `paint_laid` (`src/ui_log.cpp`, `src/ui_text.cpp`); the names
   `notebook:reaction:K`, `notebook:metal:<ion>`, `notebook:list`; `Ui::progress`'s "reactions". Tests:
   `test_reaction_log.cpp`, `test_metal_chart.cpp`.
+- (Stage 1514, `docs/TDD_1514_SECRET_LOG.md`, GAME_SPEC §13.29) `reaction_log.hpp`, `src/reaction_log.cpp`: `Hidden`,
+  `LoggedReaction::hidden` (set and lowered by `ReactionLog::see` from the view's `secret`, `products_hidden`; kept with
+  progress only where it applies), `shown_as`. `ui_impl.hpp`: `log_row_words`; `log_row_runs` and `log_row_words` follow
+  `shown_as` (`src/ui_log.cpp`). Tests: `test_secret_log.cpp`.
 - (Stage 1368, `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1) `acid_chart.hpp` (`MeasuredPka`, `AcidStep`,
   `AcidRow`, `AcidChart`, `make_acid_chart`, `builtin_acid_constants` (`data/acid_constants.json`), `form_shares`,
   `acid_chart_json`, `parse_acid_chart`, `builtin_acid_chart` (`data/acid_chart.json`; both embedded as
@@ -2045,6 +2049,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1009, `docs/TDD_1009_THE_TARGET.md`) `tools/efficiency.py`, `make efficiency`: landings per usage week (docs/WORKFLOW.md, "The target").
 - (Stage 1111, `docs/TDD_1111_SPEC_20_WRITTEN_AGAIN.md`) `tools/merge_tables.py` `WRITTEN_FROM`: a data file merged from both sides marks the document written from it (§20).
 - (Stage 1040, `docs/TDD_1040_REFERENCES.md`) `tools/references.py` (ctest `references`): `data/references.json`, the works cited by id (`refs`, `[@id]`); `data/references_todo.json` only shrinks; `cite KEY IDS` migrates an entry.
+- (Stage 1469, `docs/TDD_1469_EVERY_BENCH_RUN.md`) `tools/run_every_bench.py`: every bench in data/benches run by `chem_tool run` to its closing report (ctest `chem_tool_run_every_bench` and its self-test).
 - (Stage 1450, `docs/TDD_1450_SOURCES_OF_CHANGES.md`) `tools/check_source_changes.py`: data/ against main's merge base, by unit (a list of unnamed rows, a CSV, a value); a change under an entry that is no design needs that entry's text changed (gate.yml's verdict job; ctest `data_source_changes_self_test`; `make source-changes`).
 - (Stage 1443, `docs/TDD_1443_DOCS_CITE_TESTS.md`) `tools/check_doc_tests.py` (ctest `doc_test_names` and its self-test): the living docs' backticked test names each start a TEST_CASE's name, and "The map" names every public header.
 - (Stage 1453, `docs/TDD_1453_A_CHECK_THAT_RAN_NOTHING.md`) `tools/remote.py`: a filtered check (TC, LTC, LSF, RE) whose shards together ran no test case or entry fails, naming its filter; TC= with LTC=/LSF= refused.
@@ -2062,6 +2067,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 923, `docs/TDD_923_LONGEST_WAITS_PACED.md`) a record past pace's wait limit is taken from its golden run (`verify --pace-out`); `--update` keeps `"unpaced"`.
 - (Stage 921, `docs/TDD_921_EVERY_RECORD_PACED.md`) `tools/check_pace.py --covered` (ctest `pace_covered`); `data/pace.json`'s `"unpaced"`.
 - (Stage 1181, `docs/TDD_1181_LONGEST_WAITS_DAILY.md`) `tools/check_pace.py`: `WAITS_LONGEST` (with `longs`, out of `shorts`), played by `verify --modes strict --pace-out`; `self_test_1181`.
+- (Stage 1501, `docs/TDD_1501_PACE_AT_THE_EDGE.md`) `tools/check_pace.py`: `EDGE`, `edge`, `last_owner`, `missed`, `paid_from_history` (`--paid-from-history`), the hold's `check_pace: edge` line; `lowered_row` keeps `paid`; `tools/pace_daily.py` keeps the last passing hold's edge and names its owner in an alarm; `tools/merge_records.py` merges `paid` with its debt; `tools/records_scope.py` reads no change in `paid` (`HISTORY`).
 - (Stage 896, `docs/TDD_896_MAIN_BUILDS_EVERYWHERE.md`) `walls.cpp`'s memo hash cast for 32-bit `size_t`; wasm's `chem_tool` starts with 64 MB.
 - (Stage 883, `docs/TDD_883_REFUSED_PLAINLY.md`) `tools/slots.py`: `refused_again`, `plainly`, `refuse(plain=)`.
 - (Stage 856, `docs/TDD_856_TICKETS_WRITTEN_WHOLE.md`) `tools/slots.py`: `pid_of`; tickets and holders by `write_holder`;

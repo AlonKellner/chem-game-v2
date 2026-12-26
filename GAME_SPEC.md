@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1521.13 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1521.16 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -11112,6 +11112,12 @@ and "metals", a row for each metal met so far.
   gives them): its heat per mole of that equation (or "not known", as the sign says), the vessel it was first seen in
   and the lab's clock then, and the experiment. Kept with progress: `chem-progress/1`'s "reactions", written only
   where it holds a row, so an old file is read and written back as it was.
+- **What a row keeps from view** (Stage 1514, `docs/TDD_1514_SECRET_LOG.md`; R-LESSON-2): what its bench kept from view
+  when it was seen (`lab::Hidden`; progress's "hidden": "all" on a secret bench not yet solved, "products" on one with
+  `products_hidden`, written only where it applies), lowered when the same reaction is seen again on a bench that keeps
+  less (where and when it was first seen stay). Until its bench is solved (its id in progress's "done"; the free lab's
+  never is), the tab shows a secret row as `signs::SECRET_WORDS` and its heat, and a row hiding its products with "?"
+  for what it makes (`lab::shown_as`); its words in the tree the same.
 - **Its rows** are text in runs (§13.25), the newest on top: each formula's counts lowered and its charge raised, a
   coefficient glued to its formula, its phase after it, and the arrow, which the bundled face has not, a mark drawn as a
   line and a head (`typeset::Mark::Arrow`), `ARROW_EM` (1.25) of its run's size wide, part of the run's measured width
