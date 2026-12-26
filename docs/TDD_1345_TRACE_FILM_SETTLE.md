@@ -208,3 +208,43 @@ the film's few rounds a solve, a step. separate's cooling dish runs at 120 to 18
   ion, set by the solve again every step, hold it most (960 and 161 of 1514 steps). Measuring a species the fast solve
   sets by its components' share would free it; that changes the guide for every solution (a titration's pH is such a
   species), a stage of its own.
+
+## A species' own slope, credited by its own move (after main's Stage 1393; Chem's rule, 2026-12-26)
+
+Main's Stage 1393 steepens each species' slope in the joint solve by its activity coefficient's own slope, read by a
+secant: the activity's non-ideal change over its amount's. Merged into 1345, separate's dried dish (`film_settle.1`)
+gave no answer: "the rounds take next to nothing of their steps". Traced on a runner (CHEM_EQ_TRACE, the round's
+`stiff` beside each step):
+- round 3 read a hydrogen ion of 6e-19 mol at a slope of 6.1e5 and a copper hydroxide ion at 2.8e6, across a step
+  that was not cut at the edge: the sulfate rose from 1e-21 to 2e-9 mol between the readings, and the trace ion's
+  activity turned with that ionic strength, which the secant gave to its own amount;
+- by round 13 the hydrogen ion was at 1e-110 mol and carbonate at 1e-88; their steps of 1e5 in the logarithm held
+  every round's take under 2 / most, about 1.2e-5, and from round 14 the steepest slopes were kept (their moves under
+  SECANT_LEAST), so the rounds crawled to their last.
+
+A trace's true own slope is its amount times the excess's second derivative, nought with it. So the slope read is now
+credited by what the species' own move did to the ionic strength over the same two readings:
+- an ion: z² |Δn| over Σ z² n of the liquid's ions;
+- the solvent: |Δ ln n|;
+- a neutral solute or a gas: none.
+
+The credit is that share over the largest such move in the cell. It is measured against the largest mover, not the
+total, because a film's main ions move together and keep 1393's damping together; a trace keeps next to none. No tuned
+number. A kept slope keeps its credited value. Stage 1577's temperature rule and SECANT_LEAST are as they were.
+
+This is an approximation of the diagonal. Stage 1589 brings the excess's exact second derivatives; T-CORE-6 can take
+the slope from them, and the secants go.
+
+The limits were set by Chem before any run:
+1. `film_settle.1`'s cell comes to rest, as a test that failed first (it failed at 60c8f39e3, run 51984885242).
+2. Puzzle 40, `test_residue_dries` and sulfate's settling cells pass unchanged.
+3. No cell newly without an answer.
+4. Sulfate's pace no worse than 1393's record.
+5. Every digest moved outside 1345's own experiments listed.
+
+The gate on c83c06ef6 (run 51989434598) held 1 to 4, and no golden digest failed. The sessions' replays
+(`chemsim_run`, `chem_tool_tables_in_play`, `pressure_session`) differ by some 1e-5 of a reading and are the train's
+to make again.
+
+Left: yield's step 14 (most_steps 648 against its record's 85) and demo's 10,279 steps against 6,433 were already so
+before this rule, from 1393's merge (run 51967653503). They are the pace authority's.
