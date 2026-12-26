@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1580.12 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1592.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1645,6 +1645,21 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     first by its own landing (a pour's stream, below): a burette's drop falling a few centimetres pays to mix itself
     into the flask's liquid. Each blend is the step's trace's
     (`Blended`: its column, power, stirrer, width, density, time and share; BL1).
+    **Near the brim** (Stage 1464, the user's, of puzzle 4: "the stir should happen, but be constrained to some margin
+    from the brim ... a gentle stir, which doesn't change the liquid surface geometry"): a bar turned slower makes its
+    vortex's dip and its rim's rise shallower together, both as its speed squared (a free surface's ω² r² / 2 g), and gives
+    as its speed cubed. So a stirred cup's vortex hangs no deeper than its free one does in the share of the room left
+    (its still surface's distance under the lip, less a margin of one capillary length of its liquid, sqrt(σ / ρ g), 2.7
+    mm of water) to the rise its free one makes (`contents::depth_share`; where the free one's rim would stand over the
+    lip, which cuts what is drawn there, the largest under it gives the ratio), and its rim keeps the margin besides
+    (`rim_share`: near its whole share the drawn rise outruns the law's). The bar gives the free power times (depth / free
+    depth)^1.5: its heat in the liquid, its blend and what it holds up alike. A cup too full for any such vortex is
+    stirred at the floor, the power of a vortex one capillary length deep, its surface all but flat (§20: the game's
+    choice). The free vortex at the full stir is the largest that fits (§20, ledger C-23), so a 50 mL beaker stirs more
+    gently from some 64 % full: at 75 % about 0.6 of the full stir's power, at 90 % about a fifth, puzzle 4's brim-full
+    cup at the floor (about a hundredth), its chalk half up in 4.6 s for 1.05 s, its surface flat. A cup with room is
+    stirred as before. Worked out with `swirl_most` (as its liquid's volume changes by a part in two hundred, saved as
+    `brim` where it is near); the share that fits, at every picture as it fills;
     Off (the knob M12, `mixing.blend`, a vessel's: `Ideal::Blended`): the turning mixes at once as far as its work pays
     (Stage 49's, above);
   - a pour's stream (Stage 51): what drained into the top this step landed at the speed of its fall (from a lip, an
@@ -8933,6 +8948,21 @@ does not judge the player: it says what is wanted, and whether what is there mee
   with, so a cup at the room's 20 C asked for above 40 C stands at 0, not at a half; the goal's progress is its least
   term's. A goal held for a time is half its terms' and half its time held. It is 1 only when the goal is met (a bar is
   never full before), and 0 with nothing to read (an empty slot). Derived each step, and after a load.
+  (Stage 1513) A slot goal's term asking for at least an amount (a species' g, count or moles; a volume; a weight) is
+  measured from what an empty slot holds, 0, not from its first hand-in: 0.54 g of the 0.9 g asked, handed in first, is
+  60 %.
+- **The goal strip** (Stage 1513, `docs/TDD_1513_GOAL_STRIP.md`; R-UI-4; the user's q1559: the corner stack, dark
+  chips, a percent, only the goals handed in). A bench's game goals handed in to a slot (none with an `item`: its label
+  carries it) stand on the HUD as chips, 320 by 52, stacked in the room's top-left corner at (12, 76), 6 apart, four a
+  column; right of a left panel that is open, easing there; while a shadow lab stands (§13, Stage 300), under its
+  switch's row, 8 apart, easing there (Stage 1574: it covered "both"). Each chip: its fill and edge dark and opaque, the goal's
+  target sign, its name (cut at 36 characters), its way as a bar, and its state in words at the right: "open", "NN %",
+  "n of m" (counted), "not met", or "met" with a tick box. A goal reading what the bench keeps (§13.10's classes,
+  Stage 1517; or `card_values` false) is counted by terms met, in segments, never an amount; a goal `"shown": "box"` has
+  no partial at all. A press on a chip opens Storage pinned at its slot (Storage stays the one road a thing is handed in
+  by); the strip fades out under Storage and a spoilt bench's card. Its fill eases (most of the way in 0.15 s, at most a
+  bar in 0.5 s), met crossfades over 0.25 s (SM1). The tree: a group "goals", an element `goals:<id>` each (role item),
+  its label the goal's whole name, its value its state.
 - **A label of the player's** (Stage 1249, `docs/TDD_1249_LABELLED.md`; puzzle systems 2 and 3, q1088's answer: the goal
   term that reads Stage 1170's second label is the goals'). A quantity `"labelled"` whose measure is the words a label may
   be, `|` between them (`"acid|hydrochloric acid"`, none empty): 1 where the player's own label on the vessel is one of
@@ -12027,6 +12057,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A pour's stream (Stage 51): a free round jet's entrainment (Ricou and Spalding's, from gas jets far from their nozzle) and a forced fountain's reach, from where it lands; all of its kinetic energy work on the column at Linden's 0.2 | A stream a few centimetres long in a beaker is near its nozzle and confined, ± 30%; the energy that stays in the layer it lands in is counted as if it reached the interfaces below, so a pour mixes at most as much as it could |
 | Stirring a column (Stage 49): the mixing efficiency a constant, Linden's maximum (0.2); the stirring's work spent from the bottom up, at the interfaces alone | A weakly stratified column mixes faster than it would (its efficiency would be lower); the layer the stirrer stirs deepens up the column, the top's mixed last |
 | Blending (Stage 697): a stirred vessel blends in Grenville and Nienow's time (a baffled tank's turbulent law at H/T about 1, from a book read as Fořt and Jirout quote it), the game's stir bar taken as an impeller of its length; a column's layers relax to their hub's mix, each layer whole; a reading takes its vessel's whole (a probe in one layer is a later stage) | A stir bar in an unbaffled beaker swirls more than it blends: no measured blend time for one was found, and a real beaker likely blends slower; tall or squat liquids (H/T far from 1) blend in the same law's time; a pour's jet keeps its own law (Stage 51) |
+| A stir near the brim (Stage 1464): a stirred cup's vortex hangs no deeper than its free one does in the share of the room left over a margin of one capillary length of its liquid (2.7 mm of water) to the rise its free one makes (a bar turned slower makes its dip and its rim's rise shallower together, both as its speed squared), and its rim keeps that margin under the pouring lip; the bar gives the free power times that depth's share to the one and a half (a turbulent stirrer's power as its speed cubed). A cup too full for any such vortex is stirred at the floor: the power of a vortex one capillary length deep, with its surface all but flat, though so shallow a dip would take less by the same law: the game's choice, a bar that still mixes without disturbing its surface (the user's words). The share and the power are worked out as its liquid's volume changes by a part in two hundred, the share that fits at every picture | The floor's power and the margin are the game's: no measured speed at which a bar's vortex stays under a surface's tension was found. The drawn vortex is a cone that widens as it deepens, its rim rising as its share cubed where the law has it rise as its depth: under the cap the drawn rise is under the law's, and the rim keeps the margin by its own bound besides. Where a beaker begins to stir more gently rests on the free vortex, which is always the largest that fits (the stir's 0.015 J is more than any small cup's largest cone holds; unsourced, ledger C-23): a smaller true vortex would soften the stir only fuller than the 64 % it does now. The floor's stir blends by Grenville and Nienow's turbulent law, which holds only above an impeller Reynolds number of ten thousand (Fořt and Jirout 2011, as they cite it); a weak stir is below it (puzzle 4's brim-full cup at some 1,400, its power number taken as 1) and so blends too fast there: Grenville's transitional law (his 1992 thesis, as Yu 2023, Loughborough, sets it out: Po^(1/3) Re = 183 / sqrt(Fo), below Po^(1/3) Re = 6440; no lower bound stated) would have cup A blend in some 24 s for the turbulent law's 6, both with the liquid as deep as the cup is wide: its own stage, since every weak stir and landing would move |
 | A drop's plume where it lands (Stage 716): drawn by the screen, not held by the kernel (which mixes what lands at once, Stage 51); solved ahead about its axis (no swirl, no splash or crater, no air it takes in), at the nearest of 18 runs of its own side (18 for a denser drop, 18 for a lighter one), scaled by its radius and time; on the vessel's axis, its floor the vessel's, clipped at its wall; varied a little per drop (stretched, leaning); fading by the blend time, not by its own mixing; the liquid outside it drawn as the lab's whole, not short of what it holds; its mixes at the liquid's temperature, no heat of mixing, taken again each half second of the screen's clock; none for a stream, a drop of a liquid that does not mix with what it lands in, a stirred flow solved or a split vessel; a clear drop in a clear liquid shows nothing (no refraction) | A real drop's ring breaks into fingers and swirls, lands off the axis and is swept by a stirrer: drawn as a round plume sinking where it lands, or rising under the surface; its colour outside it is the vessel's as blended, a little ahead of it. A kernel-held unmixed share is T-SEP-17 |
 | One temperature per vessel (a vessel of no standard shape; any vessel while it is mixed) | The whole flask reaches the solid's temperature in stage 1; heat losses are overstated |
 | Constant heat capacities | A few percent over the demo's temperature range |

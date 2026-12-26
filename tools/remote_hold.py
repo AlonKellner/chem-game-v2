@@ -384,6 +384,9 @@ if __name__ == "__main__":
     if a == ["--self-test"]:
         ci.no_github()
         sys.exit(self_test())
+    if a == ["keep"]:
+        import memory_cap  # (Stage 1586)
+        memory_cap.guard("remote_hold.py's keeper", again=[sys.executable, "-I", os.path.abspath(__file__), "keep"])
     if a in (["list"], ["keep"]):
         sys.exit(listed() if a == ["list"] else keep())
     print(__doc__)
