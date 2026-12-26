@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1614; an older main is judged as one)
-
-- **Tooling** (`docs/TDD_1614_AN_OLDER_MAIN.md`): `references` no longer fails a slow run of main for what a newer main has cited
-  since; `make review-check B=` names the commit it judged; a branch that landed within another stage's merge is not told of as out
-  of the queue for a merge of main or a sign-off alone. The ARM pace ratios are made again, `copper_ore`'s among them. No game
-  code, no data.
-
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
@@ -270,6 +263,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1614.0 (2026-12-26, Stage 1614; an older main is judged as one)
+
+- **Tooling** (`docs/TDD_1614_AN_OLDER_MAIN.md`): `references` no longer fails a slow run of main for what a newer main has cited
+  since; `make review-check B=` names the commit it judged; a branch that landed within another stage's merge is not told of as out
+  of the queue for a merge of main or a sign-off alone. The ARM pace ratios are made again, `copper_ore`'s among them. No game
+  code, no data.
 
 ## 0.1609.3 (2026-12-26, Stage 1570; the person's pill: each bar beside its gear)
 
