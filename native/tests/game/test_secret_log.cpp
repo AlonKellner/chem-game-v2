@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -219,15 +220,31 @@ bool species_running(lab::Ui &ui, const std::string &equation, std::vector<std::
 	return false;
 }
 
-// the names a secret tab must not say: those of the species of each logged reaction still running, but a name the bench's
-// own labels already say ("caustic soda, by the drop", "salt water": the puzzle tells them)
-std::vector<std::string> secret_names(lab::Ui &ui, const nlohmann::json &rows) {
+// frames, and the species each reaction takes and makes as its sign names them in the frame it is logged (a sign's
+// equation moves with its rates: read later it may be written otherwise, or have stopped)
+struct Seen {
+	std::map<std::string, std::pair<std::vector<std::string>, std::vector<std::string>>> of; // by equation: takes, makes
+	void frames(lab::Ui &ui, int n) {
+		for (int f = 0; f < n; ++f) {
+			ui.frame(1.0 / 60.0);
+			for (const nlohmann::json &r : logged(ui)) {
+				const std::string e = r.at("equation").get<std::string>();
+				std::vector<std::string> takes, makes;
+				if (of.count(e) == 0 && species_running(ui, e, takes, makes)) {
+					of[e] = { takes, makes };
+				}
+			}
+		}
+	}
+};
+
+// the names a secret tab must not say: those of the species of each logged reaction, but a name the bench's own labels
+// already say ("caustic soda, by the drop", "crumbs of chalk": the puzzle tells them)
+std::vector<std::string> secret_names(lab::Ui &ui, const Seen &seen) {
 	std::vector<std::string> species, out;
-	for (const nlohmann::json &r : rows) {
-		std::vector<std::string> takes, makes;
-		species_running(ui, r.at("equation").get<std::string>(), takes, makes);
-		species.insert(species.end(), takes.begin(), takes.end());
-		species.insert(species.end(), makes.begin(), makes.end());
+	for (const auto &[e, lists] : seen.of) {
+		species.insert(species.end(), lists.first.begin(), lists.first.end());
+		species.insert(species.end(), lists.second.begin(), lists.second.end());
 	}
 	const lab::LabView v = ui.lab().view();
 	for (const std::string &n : names_of(species)) {
@@ -416,7 +433,8 @@ TEST_CASE("secret log: at a person's pace: chalk tipped into acid on a secret pu
 		REQUIRE_MESSAGE(ui->choose(id, why), why);
 		frames(*ui, 2);
 		must(*ui, m.command);
-		frames(*ui, 90);
+		Seen seen;
+		seen.frames(*ui, 90);
 		const nlohmann::json rows = logged(*ui);
 		MESSAGE(id, ": logged ", rows.dump());
 		if (std::string(m.vessel).empty() && rows.empty()) {
@@ -432,7 +450,7 @@ TEST_CASE("secret log: at a person's pace: chalk tipped into acid on a secret pu
 			equations.push_back(r.at("equation").get<std::string>());
 		}
 		const std::string equation = std::string(m.vessel).empty() ? equations.front() : equation_starting(rows, "CaCO3(s) + ");
-		const std::vector<std::string> names = secret_names(*ui, rows);
+		const std::vector<std::string> names = secret_names(*ui, seen);
 		MESSAGE(id, ": names kept: ", nlohmann::json(names).dump());
 		if (!std::string(m.vessel).empty()) {
 			CHECK_FALSE(names.empty()); // (the chalk still fizzing: its substances named by its sign)
@@ -448,7 +466,8 @@ TEST_CASE("secret log: at a person's pace: chalk tipped into acid on a secret pu
 
 TEST_CASE("secret log: at a person's pace: the free lab's secret bench is never done, so its row stays secret, and the same reaction seen on an open bench names it (Stage 1514)") {
 	std::unique_ptr<lab::Ui> ui = chalk_screen(false, true);
-	frames(*ui, 90);
+	Seen seen;
+	seen.frames(*ui, 90);
 	nlohmann::json rows = logged(*ui);
 	REQUIRE(rows.size() >= 1);
 	const std::string equation = equation_starting(rows, "CaCO3(s) + ");
@@ -456,7 +475,7 @@ TEST_CASE("secret log: at a person's pace: the free lab's secret bench is never 
 		CHECK(r.at("bench") == "");
 		CHECK(r.at("hidden") == "all");
 	}
-	const std::vector<std::string> names = secret_names(*ui, rows);
+	const std::vector<std::string> names = secret_names(*ui, seen);
 	REQUIRE_FALSE(names.empty());
 	// every puzzle done, and "" too: the free lab's bench is never solved
 	std::vector<std::string> done = secret_puzzles();
@@ -482,15 +501,16 @@ TEST_CASE("secret log: at a person's pace: the free lab's secret bench is never 
 
 TEST_CASE("secret log: at a person's pace: a bench hiding its products shows what a reaction takes and \"?\" for what it makes, until it is seen where they are shown (Stage 1514)") {
 	std::unique_ptr<lab::Ui> ui = chalk_screen(true, false);
-	frames(*ui, 90);
+	Seen seen;
+	seen.frames(*ui, 90);
 	nlohmann::json rows = logged(*ui);
 	REQUIRE(rows.size() >= 1);
 	const std::string equation = equation_starting(rows, "CaCO3(s) + ");
 	for (const nlohmann::json &r : rows) {
 		CHECK(r.at("hidden") == "products");
 	}
-	std::vector<std::string> takes, makes;
-	REQUIRE(species_running(*ui, equation, takes, makes));
+	REQUIRE_MESSAGE(seen.of.count(equation) > 0, "the chalk's sign not read as it was logged");
+	const std::vector<std::string> &takes = seen.of.at(equation).first, &makes = seen.of.at(equation).second;
 	REQUIRE_FALSE(takes.empty());
 	REQUIRE_FALSE(makes.empty());
 	Hand hand{ *ui };
