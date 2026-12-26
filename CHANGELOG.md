@@ -1,19 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1488; a substance's page lists the reactions seen with it)
-
-- `docs/TDD_1488_REACTIONS_SEEN.md`, GAME_SPEC §13.28, §13.29, §18 PG2 (the compendium's row d, "reactions seen", which
-  Stage 1295 left as a hook). A substance's page lists each reaction of the log that takes or makes it, the newest first:
-  its equation in runs, what it takes and makes with each other substance a name whose card opens its page, its heat,
-  and where and when it was first seen. A substance in none says "none seen yet". A row of the log now keeps what it
-  takes and makes, and what its bench kept from view. A reaction seen on a secret bench not yet solved is on no page,
-  and the log's own tab no longer names it (it did since Stage 1173). One seen on a bench hiding what forms is only on
-  the pages of what it takes, with "?" for what it makes, until its bench is solved. PG2 holds a page's list to the log.
-  The log's tab no longer jumps when a puzzle is solved with it open (SM1, brought by 1514): a row's height eases to what
-  its words now need, the rows under it moving with it (LG1, `lab::check_LG1`). Stage 1404's calculator test read the
-  answer where the page's end put it; the page is 5 px shorter, so it now reads on with the wheel until the line is drawn.
-  No record moves.
-
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land
@@ -257,6 +243,20 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1539.8 (2026-12-25, Stage 1488; a substance's page lists the reactions seen with it)
+
+- `docs/TDD_1488_REACTIONS_SEEN.md`, GAME_SPEC §13.28, §13.29, §18 PG2 (the compendium's row d, "reactions seen", which
+  Stage 1295 left as a hook). A substance's page lists each reaction of the log that takes or makes it, the newest first:
+  its equation in runs, what it takes and makes with each other substance a name whose card opens its page, its heat,
+  and where and when it was first seen. A substance in none says "none seen yet". A row of the log now keeps what it
+  takes and makes, and what its bench kept from view. A reaction seen on a secret bench not yet solved is on no page,
+  and the log's own tab no longer names it (it did since Stage 1173). One seen on a bench hiding what forms is only on
+  the pages of what it takes, with "?" for what it makes, until its bench is solved. PG2 holds a page's list to the log.
+  The log's tab no longer jumps when a puzzle is solved with it open (SM1, brought by 1514): a row's height eases to what
+  its words now need, the rows under it moving with it (LG1, `lab::check_LG1`). Stage 1404's calculator test read the
+  answer where the page's end put it; the page is 5 px shorter, so it now reads on with the wheel until the line is drawn.
+  No record moves.
 
 ## 0.1539.7 (2026-12-26, Stage 1485; the calculators' sources: typed, readings, shown words, the ±; CA2)
 
