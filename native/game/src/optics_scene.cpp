@@ -1279,33 +1279,6 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			j = stands_in(static_cast<size_t>(j));
 		}
 	}
-	// (Stage 1578, GAME_SPEC §12.3) what is on its way stands with its axis on the screen's whole pixel (from the layout's
-	// origin, as one at rest stands on the layout's: Stage 24): the pass carries a moved vessel's picture by whole pixels (Stage 578), and the vessel goes with it, so no edge in it (its liquid's surface, a mark)
-	// stands part of a pixel from where its picture was. Each run of bodies a way takes together (one hand, one axis_off: a
-	// vessel and what goes with it, its stopper, what stands in it) is moved by the one shift that puts its first upright
-	// glass vessel's axis there, so they stay as they are to each other; a turned one is carried by no move
-	for (size_t i = 0; i < resolved.size();) {
-		size_t end = i + 1;
-		if (resolved[i].on_its_way) {
-			while (end < resolved.size() && resolved[end].on_its_way && resolved[end].axis_off == resolved[i].axis_off && resolved[end].carried == resolved[i].carried) {
-				++end;
-			}
-			for (size_t k = i; k < end; ++k) {
-				const OpticsBody &lead = resolved[k];
-				if (lead.shape != OpticsBody::Item || lead.item == nullptr || lead.item->glassware.empty() || lead.angle != 0.0f || lead.flipped) {
-					continue;
-				}
-				const double x = static_cast<double>(lead.x) + lead.axis_off + 0.5 * lead.w - room.pixel_x0, y = static_cast<double>(lead.y); // (its axis, as it stands: Stage 24)
-				const double sx = std::round(x) - x, sy = std::round(y) - y;
-				for (size_t j = i; j < end; ++j) {
-					resolved[j].x = static_cast<float>(static_cast<double>(resolved[j].x) + sx);
-					resolved[j].y = static_cast<float>(static_cast<double>(resolved[j].y) + sy);
-				}
-				break;
-			}
-		}
-		i = end;
-	}
 	// (Stage 96) a tube's section: its shape from its path's stretch; its rectangle the shape's box as seen, at the
 	// room's scale, about where the path's own origin stands (one with no shape, a corner glass cannot make: not drawn)
 	std::vector<trace::Shape> tube_shapes(resolved.size());

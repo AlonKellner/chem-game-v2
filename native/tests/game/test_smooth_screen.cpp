@@ -411,19 +411,16 @@ TEST_CASE("smooth: a glass vessel in hand is where the hand has it, not on the l
 	for (int k = 0; k < 20; ++k) {
 		ui->frame(frame);
 	}
-	// a tenth of a pixel of the screen at a time: (Stage 1578) on the screen's whole pixel nearest where the hand has it, a
-	// pixel each ten frames (never the layout's, which is as many of the screen's as the view is close)
+	// a tenth of a pixel of the screen at a time: so much at a time it goes
 	const float from = left();
 	float last = from;
 	for (int k = 1; k <= 60; ++k) {
 		ui->pointer(x + 0.1f * static_cast<float>(k), y - up, false, 0);
 		ui->frame(frame);
 		const float now = left();
-		CHECK(std::fabs((now - last) - std::round(now - last)) < 1.0e-3f);
-		CHECK(std::fabs(now - last) <= 1.0f);
+		CHECK(now - last == doctest::Approx(0.1f).epsilon(0.05));
 		last = now;
 	}
-	CHECK(std::fabs(last - from - 6.0f) <= 1.0f);
 	ui->key(lab::Ui::KeyEscape);
 	for (int k = 0; k < 20; ++k) {
 		ui->frame(frame);
@@ -431,79 +428,6 @@ TEST_CASE("smooth: a glass vessel in hand is where the hand has it, not on the l
 		last = left();
 	}
 	CHECK(last == doctest::Approx(stood).epsilon(1e-6)); // and there again
-}
-
-// (Stage 1578, GAME_SPEC §12.3 "What moves is shown where it is") a glass vessel on its way stands on the screen's whole pixel
-// at every view: the pass carries its picture by whole pixels (Stage 578), and the vessel goes with it. Seen at 2x and 4x
-// (where the layout's pixel is two and four of the screen's: Stage 547's hops), a glide fast and slow (7.6 and 0.3 of a
-// pixel a frame, at a person's pace), each frame's step at most a pixel off the hand's, and it is let go with no jump
-TEST_CASE("smooth: a glass vessel on its way stands on the screen's whole pixel at 2x and 4x, its steps a pixel at most off the hand's, at a person's pace (Stage 1578)") {
-	namespace L = lab::optics_layout;
-	for (const float zoom : { 2.0f, 4.0f }) {
-		CAPTURE(zoom);
-		std::string why;
-		std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/boiling_point.json"), why);
-		REQUIRE_MESSAGE(ui != nullptr, why);
-		const double frame = 1.0 / 120.0;
-		ui->whole_view();
-		ui->frame(frame);
-		float x = 0, y = 0;
-		REQUIRE(reach::locate(*ui, "item:water", x, y));
-		ui->zoom(x, y, zoom);
-		for (int k = 0; k < 30; ++k) {
-			ui->frame(frame);
-		}
-		REQUIRE(reach::locate(*ui, "item:water", x, y));
-		const auto rect = [&](int part) {
-			const lab::OpticsScene &scene = ui->optics();
-			const int b = lab::optics_body(scene, "water");
-			REQUIRE(b >= 0);
-			return scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4 + static_cast<size_t>(part)];
-		};
-		ui->pointer(x, y, true, 0);
-		ui->pointer(x, y, false, 0);
-		float hx = x, hy = y;
-		for (int k = 1; k <= 60; ++k) { // (lifted clear of where it stood: then it is the hand's)
-			hy -= 2.5f;
-			ui->pointer(hx, hy, false, 0);
-			ui->frame(frame);
-		}
-		float last = rect(0), last_y = rect(1);
-		int held = 0;
-		for (const float pace : { 7.64f, 0.3f }) {
-			CAPTURE(pace);
-			for (int k = 0; k < (pace > 1.0f ? 40 : 80); ++k) {
-				hx += pace;
-				hy += 0.278f;
-				ui->pointer(hx, hy, false, 0);
-				ui->frame(frame);
-				const float now = rect(0), now_y = rect(1);
-				CHECK(std::fabs((now - last) - std::round(now - last)) < 1.0e-3f); // (whole pixels, as the pass carries it)
-				CHECK(std::fabs((now_y - last_y) - std::round(now_y - last_y)) < 1.0e-3f);
-				CHECK(std::fabs(now - last - pace) <= 1.0f);
-				CHECK(std::fabs(now_y - last_y - 0.278f) <= 1.0f);
-				held += 1;
-				last = now;
-				last_y = now_y;
-			}
-		}
-		CHECK(held == 120);
-		ui->pointer(hx, hy, true, 0); // (put down where it is: it goes to its squares, and stands on its layout's pixel)
-		ui->pointer(hx, hy, false, 0);
-		std::vector<float> back = { last };
-		for (int k = 0; k < 240; ++k) {
-			ui->frame(frame);
-			back.push_back(rect(0));
-		}
-		size_t landed = back.size() - 1; // (the frame it stands: no step into it more than a pixel past the step before)
-		while (landed > 0 && back[landed - 1] == back.back()) {
-			--landed;
-		}
-		CHECK(landed < back.size() - 30); // (it came to rest)
-		if (landed >= 2) {
-			CHECK(std::fabs(back[landed] - back[landed - 1]) <= std::fabs(back[landed - 1] - back[landed - 2]) + 1.0f);
-		}
-	}
 }
 
 // (Stage 557, the user) an instrument stays on its own squares as what it holds changes: what is put on its pan or in its
