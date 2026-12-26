@@ -929,10 +929,14 @@ TEST_CASE("equilibrium: a sealed two litres of sodium iodide and bromide with a 
 }
 
 TEST_CASE("equilibrium: the joint solve's matrix is the affinities' slope, as central differences read it, in a flask whose iodine has a second liquid (Stage 1600)") {
-	// the stage's evidence: each slope of the first matrix of the solve with the most reactions, beside central
-	// differences of the same reactions' affinities (Simulation::probe_joint). Every entry above a millionth of its diagonals' mean of the
-	// largest within 3.5 %, but the hypobromite pair's (its ionic-strength slope is not in the matrix: 9 %, 8.7 % and
-	// 60 % in the first table); the iodine's own diagonal, iodine_aq to iodine_l, within 2 % (it was 13 times short; 1.1 % measured)
+	// the stage's evidence: each slope of the first matrix of one joint solve, beside a central difference of the same
+	// reactions' affinities (Simulation::probe_joint: Richardson's of two steps, a thousandth of the scarcest species,
+	// whose own error is 0.8 (h / n)^4, JointProbe::bound). EVERY entry whose affinities are defined at the steps is
+	// held, the near-zero ones too: |slope - difference| <= abs + (3 % + the step's bound) |difference|, the 3 % set
+	// before the numbers (the matrix leaves out an ionic strength's slope and the mixture's excess one); abs, a
+	// millionth of the entry's two diagonals' geometric mean, is what a rounding of the affinities reads as; the iodine's own
+	// diagonal, iodine_aq to iodine_l (it was 13 times short), within 3 % as well. And the same held to a matrix with one
+	// coupling taken out, which must fail
 	CellId flask;
 	std::optional<World> world = iodide_flask(flask, 5000000000, 1000000);
 	Simulation sim(*world, std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
@@ -940,20 +944,22 @@ TEST_CASE("equilibrium: the joint solve's matrix is the affinities' slope, as ce
 	sim.probe_joint(true);
 	sim.equilibrate();
 	REQUIRE(!sim.joint_probes().empty());
-	// the solve whose table has the most entries a difference could be taken of (the others have a scarce species,
-	// which a step of a thousandth would take below a quantum), with the iodine's own diagonal among them
-	const auto readable = [](const Simulation::JointProbe &candidate) {
-		const size_t m = candidate.reaction.size();
-		size_t count = 0;
-		bool liquid = false;
-		for (size_t i = 0; i < m; ++i) {
-			const bool row = candidate.reaction[i].find("iodine_l") != std::string::npos && candidate.reaction[i].find("iodine_aq") != std::string::npos;
-			for (size_t j = 0; j < m; ++j) {
-				count += std::isnan(candidate.central[i * m + j]) ? 0 : 1;
+	const auto liquid_of = [](const Simulation::JointProbe &candidate) {
+		for (size_t i = 0; i < candidate.reaction.size(); ++i) {
+			if (candidate.reaction[i].find("iodine_l") != std::string::npos && candidate.reaction[i].find("iodine_aq") != std::string::npos) {
+				return i;
 			}
-			liquid = liquid || (row && !std::isnan(candidate.central[i * m + i]));
 		}
-		return liquid ? count : 0;
+		return candidate.reaction.size();
+	};
+	// the solve with the most differences to read, the iodine's diagonal among them (a scarce species of a few quanta takes the rest)
+	const auto readable = [&](const Simulation::JointProbe &candidate) {
+		const size_t m = candidate.reaction.size(), row = liquid_of(candidate);
+		size_t count = 0;
+		for (size_t q = 0; q < m * m; ++q) {
+			count += candidate.defined[q] ? 1 : 0;
+		}
+		return row < m && candidate.defined[row * m + row] ? count : 0;
 	};
 	const Simulation::JointProbe *probe = &sim.joint_probes().front();
 	for (const Simulation::JointProbe &candidate : sim.joint_probes()) {
@@ -961,28 +967,51 @@ TEST_CASE("equilibrium: the joint solve's matrix is the affinities' slope, as ce
 	}
 	REQUIRE(readable(*probe) > 0);
 	const size_t n = probe->reaction.size();
-	REQUIRE(n >= 3);
-	double largest = 0.0;
-	for (const double v : probe->slope) {
-		largest = std::max(largest, std::fabs(v));
-	}
-	size_t compared = 0, liquid_row = n;
-	for (size_t i = 0; i < n; ++i) {
-		const bool liquid = probe->reaction[i].find("iodine_l") != std::string::npos && probe->reaction[i].find("iodine_aq") != std::string::npos;
-		liquid_row = liquid ? i : liquid_row;
-		for (size_t j = 0; j < n; ++j) {
-			const double m = probe->slope[i * n + j], d = probe->central[i * n + j];
-			if (std::fabs(m) < 1e-6 * std::sqrt(std::fabs(probe->slope[i * n + i] * probe->slope[j * n + j])) || std::isnan(d) || probe->reaction[i].find("hypobromite_ion") != std::string::npos || probe->reaction[j].find("hypobromite_ion") != std::string::npos) {
-				continue;
+	const size_t liquid_row = liquid_of(*probe);
+	struct Held {
+		size_t compared = 0, failed = 0;
+		double worst = 0.0; // the largest |slope - difference| in units of its limit
+	};
+	const auto hold = [&](const std::vector<double> &slope, bool say) {
+		Held held;
+		for (size_t i = 0; i < n; ++i) {
+			for (size_t j = 0; j < n; ++j) {
+				if (!probe->defined[i * n + j]) {
+					continue;
+				}
+				const double m = slope[i * n + j], d = probe->central[i * n + j];
+				const double abs_tol = 1e-6 * std::sqrt(std::fabs(probe->slope[i * n + i] * probe->slope[j * n + j]));
+				const double limit = abs_tol + (0.03 + probe->bound[j]) * std::fabs(d);
+				++held.compared;
+				held.worst = std::max(held.worst, std::fabs(m - d) / limit);
+				if (std::fabs(m - d) > limit) {
+					++held.failed;
+					if (say) {
+						ADD_FAIL_CHECK(probe->reaction[i] << " | " << probe->reaction[j] << ": slope " << m << ", difference " << d << ", limit " << limit);
+					}
+				}
 			}
-			++compared;
-			CHECK_MESSAGE(std::fabs(d / m - 1.0) <= 0.035, probe->reaction[i], " | ", probe->reaction[j], ": slope ", m, ", difference ", d);
+		}
+		return held;
+	};
+	const Held real = hold(probe->slope, true);
+	INFO("n ", n, ", compared ", real.compared, ", the worst ", real.worst, " of its limit");
+	CHECK(real.compared >= 20);
+	CHECK(real.failed == 0);
+	// the iodine's diagonal on its own, within the 3 % and the step's own bound
+	const double m = probe->slope[liquid_row * n + liquid_row], d = probe->central[liquid_row * n + liquid_row];
+	INFO("the iodine's diagonal: slope ", m, ", difference ", d, ", bound ", probe->bound[liquid_row]);
+	CHECK(std::fabs(d / m - 1.0) <= 0.03 + probe->bound[liquid_row]);
+	// a self-check: with one off-diagonal coupling zeroed in the matrix (the iodine's with the triiodide's, a coupling the
+	// mend does not touch), the same hold fails
+	std::vector<double> broken = probe->slope;
+	size_t zeroed = 0;
+	for (size_t j = 0; j < n && !zeroed; ++j) {
+		if (j != liquid_row && probe->defined[liquid_row * n + j] && std::fabs(probe->central[liquid_row * n + j]) > 1e-6 * std::sqrt(std::fabs(probe->slope[liquid_row * n + liquid_row] * probe->slope[j * n + j]))) {
+			broken[liquid_row * n + j] = 0.0;
+			zeroed = j + 1;
 		}
 	}
-	INFO("n ", n, ", compared ", compared);
-	CHECK(compared >= 6); // (a count, so that a table of nothing does not pass)
-	REQUIRE(liquid_row < n);
-	const double m = probe->slope[liquid_row * n + liquid_row], d = probe->central[liquid_row * n + liquid_row];
-	INFO("the iodine's diagonal: slope ", m, ", difference ", d);
-	CHECK(std::fabs(d / m - 1.0) <= 0.02);
+	REQUIRE(zeroed > 0);
+	CHECK(hold(broken, false).failed >= 1);
 }

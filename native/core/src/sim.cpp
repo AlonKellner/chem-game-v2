@@ -4456,6 +4456,8 @@ bool Simulation::solve_together(CellId cell) {
 					probe.slope[i * n + j] = m[i][j];
 				}
 			}
+			probe.defined.assign(n * n, 0);
+			probe.bound.assign(n, 0.0);
 			for (size_t j = 0; j < n; ++j) {
 				double lowest = 1e300;
 				for (const Term &tr : spans[j]) {
@@ -4464,14 +4466,19 @@ bool Simulation::solve_together(CellId cell) {
 						lowest = std::min(lowest, xs);
 					}
 				}
+				// the step is a thousandth of the scarcest species (at least ten quanta); a central difference at h and at 2h,
+				// Richardson's (4 D(h) - D(2h)) / 3, whose error is the next order, 0.8 (h / lowest)^4 of the slope for a
+				// logarithm (the step's own, beside the matrix's)
 				const int64_t h = std::max<int64_t>(10, static_cast<int64_t>(1e-3 * lowest));
-				double col[2][MOST] = {};
-				bool okay = true;
-				for (int sign = 0; sign < 2 && okay; ++sign) {
+				probe.bound[j] = 0.8 * std::pow(static_cast<double>(h) / lowest, 4.0);
+				double col[4][MOST] = {};
+				bool okay = true, def[4][MOST] = {};
+				for (int k = 0; k < 4 && okay; ++k) {
+					const int64_t step = (k < 2 ? 1 : 2) * h * (k % 2 == 0 ? 1 : -1);
 					CellState moved = here;
 					for (const Term &tr : spans[j]) {
 						const size_t qi = static_cast<size_t>(tr.species.index);
-						const int64_t nq = static_cast<int64_t>(moved.amount[qi]) + (sign == 0 ? 1 : -1) * static_cast<int64_t>(tr.nu) * h;
+						const int64_t nq = static_cast<int64_t>(moved.amount[qi]) + static_cast<int64_t>(tr.nu) * step;
 						okay = okay && nq >= 1;
 						moved.amount[qi] = std::max<int64_t>(nq, 1);
 					}
@@ -4479,11 +4486,18 @@ bool Simulation::solve_together(CellId cell) {
 					std::array<bool, MOST> d2{};
 					affinities(table, moved, std::span<const std::span<const Term>>(spans.data(), n), t, &meta, std::span<double>(f2.data(), n), std::span<bool>(d2.data(), n));
 					for (size_t i = 0; i < n; ++i) {
-						col[sign][i] = f2[i];
+						col[k][i] = f2[i];
+						def[k][i] = d2[i];
 					}
 				}
 				for (size_t i = 0; i < n && okay; ++i) {
-					probe.central[i * n + j] = (col[0][i] - col[1][i]) / (2.0 * static_cast<double>(h));
+					if (!(def[0][i] && def[1][i] && def[2][i] && def[3][i])) {
+						continue; // (an affinity undefined at a step: no difference to read)
+					}
+					const double d1 = (col[0][i] - col[1][i]) / (2.0 * static_cast<double>(h));
+					const double d2h = (col[2][i] - col[3][i]) / (4.0 * static_cast<double>(h));
+					probe.central[i * n + j] = (4.0 * d1 - d2h) / 3.0;
+					probe.defined[i * n + j] = 1;
 				}
 			}
 			joint_probes_.push_back(std::move(probe));
@@ -4644,7 +4658,6 @@ bool Simulation::solve_together(CellId cell) {
 	if (most <= 1) {
 		return false; // a quantum here or there: project()'s own reach finishes it exactly
 	}
-	++joint_settled_;
 	bool any = false;
 	for (size_t pass = 0; pass < k; ++pass) {
 		bool progressed = false;
@@ -4680,6 +4693,7 @@ bool Simulation::solve_together(CellId cell) {
 			break;
 		}
 	}
+	joint_settled_ += any ? 1 : 0; // (those that moved something)
 	return any;
 }
 

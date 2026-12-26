@@ -401,11 +401,13 @@ public:
 	uint64_t joint_settled() const { return joint_settled_; } // (those that settled and moved something: not a call that left nothing to do)
 	// (Stage 1600) a test's look at the matrix: probe_joint(true) keeps, of each joint solve, its first iteration's slopes
 	// (row i, column j of n * n) beside central differences of the same reactions' affinities (one reaction's extent
-	// moved either way by about a thousandth of its scarcest species, the others' held), and each row's reaction as
+	// moved by about a thousandth of its scarcest species, the others' held, Richardson's of two steps), and each row's reaction as
 	// its species
 	struct JointProbe {
 		std::vector<std::string> reaction;
 		std::vector<double> slope, central;
+		std::vector<char> defined; // (1 where the difference could be taken: the affinities defined at every step, none below a quantum)
+		std::vector<double> bound; // (each column's relative error of its difference, the step's own: 0.8 (h / scarcest species)^4)
 	};
 	void probe_joint(bool on) { probe_joint_ = on; }
 	const std::vector<JointProbe> &joint_probes() const { return joint_probes_; }
@@ -670,6 +672,7 @@ public:
 		closure_misses_ = closure_nested_ = closure_loaded_ = closure_halved_ = halved_at_step_ = 0;
 		solved_ = unsolved_ = reach_rounds_ = equalized_ = gaps_measured_ = 0;
 		joint_tried_ = joint_settled_ = 0;
+		joint_probes_.clear();
 	}
 
 	// How far each reaction with a rate law ran in each cell since the tally was
