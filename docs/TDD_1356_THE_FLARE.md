@@ -570,3 +570,35 @@ Left as it stands, deliberately, and said here rather than mended quietly: `emit
 before a fixed four-step Newton (`R-CORE-3` wants every machine to walk it the same way), so moving it
 inside the loop changes both the iteration and the run-away fold, and would move `magnesium_oxide`'s
 records. That is the stage's call to put to the user with its records, not a thing for a test to force.
+
+## The step count still owed, and how it gets measured rather than argued (2026-12-26)
+
+The gate of 9138ddc2d failed on `verify_golden.magnesium_oxide` and on pace, and the pace part is still open. Step 10
+took **1083 steps against the record's 555**, and the whole run 7256 against 6336, work 1.27x with a worst sample of
+2.07. My reading is that those extra steps are the restored flare's own price -- fast chemistry costs substeps -- which
+would make the pace figure owed **dearer, not cheaper**. That is the opposite of convenient and it is **unmeasured**.
+
+**What is now ruled out, by Critic, on two readings.** Stage 1456 changes `surface_steps`' search for C_eq (a near/far
+bracket around the Newton steps, 40 rounds where there were 8), and this stage changes the same function, so the first
+question was whether the two are entangled. They are not, on main's side of it:
+
+- *Measured.* 1456's records check on the runners (run 51861619878, every record, on its merge with main) moved four
+  digests -- ammine, buffer, sulfate, capillary -- and `magnesium_oxide`'s **stood to the bit**. So its trajectory and
+  its step count are main's, not 1456's.
+- *By the code.* `magnesium_oxidation`'s carried species is its driver, O2(g). The search is Newton in ln n of the
+  carried species, and for a gas the affinity is of the first degree in ln n (RT per e-fold), so the first step lands
+  on the root and the second round ends at once. Nothing is refused, and the 40 rounds are never reached: the loop
+  bound is `halved ? 40 : 8`, and `halved` only becomes true after a refusal. A refusal needs a slope that TURNS -- a
+  hydrate by its own composition, or an activity that bends. An igniting ribbon's oxygen has neither.
+
+**What that does not settle, and what will.** This stage changes `surface_steps` and `carried_as` itself, so on this
+branch the search may be fed something the argument above does not cover. The instrument is already in the function:
+`halved`. One counter where it is set true, printed at the run's end, answers it with a 0 or a number and costs
+nothing. That is the measurement to make **in the same run** as the pace figures, not in a run of its own.
+
+**And it is a probe, so it goes nowhere near a commit of this stage.** Tonight a four-line probe of mine -- an edge set
+to 0.0 -- was swept into a merge by `git commit -a`, sat in the build for four hours, and cost Stage 1280 its records:
+every session record made in that window was of a bench that does not exist, and the gate found it at command 0. The
+counter is to be added, run, read, and reverted before anything is committed, with `git diff` read before every commit
+while it is in the tree. The lesson of 1280 is not "probes are bad"; it is that a probe which changes no number can
+still change a record, so it must never be in the tree when a record is made.
