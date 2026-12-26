@@ -828,6 +828,16 @@ shares-pending: core
 	@python3 -I tools/shares.py pending $(if $(ID),--ids $(ID))
 shares-smoke: core
 	@python3 -I tools/shares.py smoke $(if $(ID),--ids $(ID)) $(if $(filter only,$(LOCAL)),--local)
+# (Stage 1591, docs/TDD_1591_REVIEW_GATE.md; the user, 2026-12-26) the review a cheaper model's stage needs before its ask: make
+# review in its worktree, committed, in the background (some minutes; AGAIN=1: anew); make review-show [SHA=]; make review-check
+# [B=stage-N] whether a sign-off would be refused for it. The inbox's own way past it: make inbox-decide ... REVIEW_OVERRIDE='why'
+.PHONY: review review-show review-check
+review:
+	@python3 -I tools/review_gate.py run $(if $(filter 1,$(AGAIN)),--again)
+review-show:
+	@python3 -I tools/review_gate.py show $(SHA)
+review-check:
+	@python3 -I tools/review_gate.py check $(B)
 # (Stage 599, docs/TDD_599_INBOX.md; the user, 2026-12-19) a stage's sign-off asked of the inbox, not of the user
 # in its session: make ask SUMMARY='...' [LOOK='cd ... && make run'] [QUESTION='...'] [EVIDENCE='a.png,b.png'], then
 # make ask-wait in the background (exit 0: signed, then the sign-off commit and make land; 1: rejected, its why).
@@ -865,7 +875,7 @@ inbox:
 inbox-show:
 	@python3 -I tools/inbox.py show $(ID)
 inbox-decide:
-	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY) $(if $(PROVISIONAL),--provisional $(call text,PROVISIONAL))
+	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY) $(if $(PROVISIONAL),--provisional $(call text,PROVISIONAL)) $(if $(REVIEW_OVERRIDE),--review-override $(call text,REVIEW_OVERRIDE))
 inbox-filtered:
 	@python3 -I tools/inbox.py filtered
 # (Stage 1521) nothing signed by rule for MINUTES= (180 at most), WHY='...': each tooling ask waits for the inbox's hand;
