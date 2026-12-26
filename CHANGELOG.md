@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1569; puzzle 48 (green) under the least pour: ten drops end it green)
+
+- `docs/TDD_1569_GREEN_IN_DROPS.md`. After Stage 1561 each of 48's fourteen "0.05 mL" pours is one drop (0.078 mL, 0.78 umol
+  of the 0.01 M soda) against a window of 6.8 to 9.5 umol: pH after each drop on the lab, drops 9 to 12 inside 6.8 to 7.4
+  (four drops of room), the fourteenth at 7.59 past the green. PZ1's steps are cut to ten drops; the `explain` says
+  "a drop at a time". A drop "a fifth of the window" (a thinner soda, 20 pours a cup) was set aside by Puzzle for the
+  clicking. No bench, goal or data row moves.
+
 ## Unreleased (2026-12-26, Stage 1561; a hand pour is never smaller than one drop of that liquid off that lip)
 
 - `docs/TDD_1561_THE_LEAST_POUR.md`, GAME_SPEC §13 "A pour's least". An `"ml"` or `"about"` pour under one drop (Tate's law,

@@ -997,7 +997,7 @@ A thinner acid alone does not turn green on the engine: the lab's water holds th
 near 5.3 to 6, yellow.
 
 **Run:** both. Built and run (Flow's Stage 1335, 2026-12-25): the strong soda's smallest pour (0.05 mL of 1 M) takes the cup to pH 11.0,
-blue. The goal is the green's middle, pH 6.8 to 7.4 (decided with Flow, 2026-12-25; Flow's Stage 1336). Soda thinned a hundred times, in 0.05 mL pours: pH 5.6
+blue. The goal is the green's middle, pH 6.8 to 7.4 (decided with Flow, 2026-12-25; Flow's Stage 1336). Soda thinned a hundred times, in 0.05 mL pours (Stage 1569: a pour is never under one drop, 0.078 mL, so drops: pH 5.16 after 6 drops, 6.19 after 7, 6.89 after 9, 7.08 after 10, 7.36 after 12, 7.59 after 14: drops 9 to 12 are the green, four drops of room), as first built: pH 5.6
 at 0.50 mL, 6.73 at 0.65, 6.89 at 0.70, 7.13 at 0.80, 7.41 at 0.95, 7.65 at 1.10: about 0.28 mL of room. Thinned ten thousand times it
 never gets there: the air's carbon dioxide in the lab's water holds soda that thin near pH 7 (6.8 after 120 mL, 6.95 by 195 mL), as real
 water does.
