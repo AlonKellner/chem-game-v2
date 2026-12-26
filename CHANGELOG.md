@@ -271,27 +271,6 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
-## Unreleased (2026-12-26, Stage 1550; the safety gear, and the person's four bars)
-
-- `docs/TDD_1550_THE_GEAR.md`. GAME_SPEC §13.24. Four pieces a bench may put out (`bench.gear`) and the person may
-  wear from anywhere on it: goggles, a lab coat, gloves, a gas mask, by `{"do": "wear", "gear": ...}` and
-  `take_off`; nothing may be worn that the bench does not put out.
-- Four bars for the person, read as `eyes`, `body`, `hands` and `lungs` and naming no item, each 1 whole and 0
-  gone. All four take the lungs' own law (Stage 1220) rather than a second law resembling it, so a healed bar
-  reads exactly 1 and harm stops the moment its cause does.
-- A worn gas mask keeps the lungs' bar from falling in bad air, and never cleans the room: the room's own bar counts
-  every gas, masked or not. Which gases a mask stops is declared a simplification (`gas_mask_stops`) rather than
-  claimed as a filter's rating; what a filter cannot hold is named and never stopped.
-- `square_x` and `square_y` of a vessel, read only while it STANDS on the bench, so a goal may ask for one at a
-  marked place and a cup merely carried over it can never count as placed.
-- Of the four pieces only the mask has a cause yet: the gloves wait on the burn table (Stage 1551), the goggles
-  and coat on the spill stage.
-- **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
-  `docs/TDD_1574_STRIP_UNDER_SWITCH.md`): Playtest found, playing 1438's gestures over 1513, that in the free lab with
-  the ideal lab on the strip's first chip lay over "real", "ideal" and "both", so a press on "both" opened Storage. While
-  a pair stands the strip's top is the switch's row's foot and 8 px, eased there as its x is (SM1). Test:
-  `test_goal_strip.cpp`, "both" pressed at a person's pace with goals handed in.
-
 ## 0.1604.5 (2026-12-26, Stage 1603; the GPU's carry record for across, as Stage 779 left it)
 
 - `docs/TDD_1603_ACROSS_GPU_RECORD.md`. GAME_SPEC 0.1599.2 (no design change). `bench/carry/carried_gpu.json`'s `across` row made
