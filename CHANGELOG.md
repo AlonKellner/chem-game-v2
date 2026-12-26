@@ -269,6 +269,26 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1562.5 (2026-12-26, Stage 1560; a reset compared with the bench as it opened, frame for frame: main's plume_bugs.2)
+
+- `plume_bugs.2` compares each vessel after a reset with the bench as it opened at the same frame (1, 30, 120), the user's
+  q1642 (A), 0.02 kept: a stirred liquid spins up from rest after either, and the reset draws exactly what opening does.
+  No behaviour or record changes.
+
+## 0.1562.4 (2026-12-26, Stage 1556; the puzzles' titles by the user's rule)
+
+- **24 puzzle titles renamed** by the user's rule, the list approved by the user on 2026-12-26 at 14:55 UTC (relayed by the inbox) (a level's title mentions the central realization subtly; an introduction may be explicit; 6 keeps its title): the list is in `docs/TDD_1556_TITLES.md`, and in `data/puzzles.json` and the walkthroughs together. A test holds that no title is empty or repeated and that the walkthroughs' headings carry them (`test_puzzle_titles.cpp`). Ids and numbers do not change. Data, docs and tests; no record moves.
+
+## 0.1562.3 (2026-12-26, Stage 1546; the reference pages mended: a bench's identity keys them, a dye's two strengths are two swatches that say which they are)
+
+- `docs/TDD_1546_REFERENCE_PAGES_MENDED.md`, GAME_SPEC §13.35 (Screen's review of Stage 1486). (1) `ref_pages` kept its pages by the
+  bench's buffer address and length: a bench set again into the same buffer at the same length read the pages of the one
+  before. The bench's text now carries an identity, a number each set takes (`BenchText::rev`). (2) The dyes' cells stacked
+  two strengths in 12 px squares that said nothing: each is a swatch 24 px high with its colour's name beside it and "a few
+  drops" or "strong" under that, the rows of a table with a second strength 64 px (was 44), named in the tree
+  (`reference:dyes:swatch:<row>:<column>:few|strong`). (3) Stage 58's check of copper sulfate's 19.7 g/100 g, dropped at
+  1486, is back on the solubility page, and equals the table's own value. No golden or record moves.
+
 ## 0.1562.2 (2026-12-25, Stage 1412; the tap's experiment)
 
 - A new experiment, "Filling from the tap": a beaker standing under the tap filled to its 500 mark from its bar, then a
