@@ -1,8 +1,8 @@
-# Stage 1491: the roll-off's flame marks at their limits (draft)
+# Stage 1491: the roll-off's flame marks at their limits
 
-Session Torch. DRAFT: the plan only, written on main at 5e6c022252 (Stages 1275, 1332 and 1346 in it). No test was run
-for this document and no mark's number was read anew: every figure below is quoted from an earlier stage's TDD or a
-test's comment, with its source.
+Session Torch. Sections 1 to 8 are the plan, written on main at 5e6c022252 before any number was read (every figure
+in them quoted from an earlier stage's TDD or a test's comment); the user's answer (q1552) follows them, then the
+build (section 9), read on main at f740eabc7.
 
 ## 1. Goal
 
@@ -127,3 +127,47 @@ decision field quotes "the user, 2026-12-25 (via the Inbox): recommendations app
 - flame_brightness:242: its row goes; the mark counts the displayed picture and becomes a CHECK.
 - potassium_lilac_faint: its row goes; "K shows" becomes a CHECK at the 0.005 floor.
 - potassium_flame_feed_depth (K's name "purplish red"): stays.
+
+## 9. The build (main merged at f740eabc7)
+
+Read once, after the tests were written to q1552 (`make check LSF=test_exposure.cpp,test_flame_brightness.cpp,
+test_flame_colours.cpp`, this machine; 7.8 min, past the five, so the next run of these goes to the runners):
+
+| Mark | Now | Its limit | Reading | |
+|---|---|---|---|---|
+| exposure:122, Stage 90's pixel at exposure 1, red | CHECK | 1 within 1 % | 1.000 (0.994, 0.987) | holds |
+| exposure:123, the same at 0.25, red | WARN | 1 within 1 % | 0.996 (0.686, 0.021) | **within its limit**: see below |
+| flame_brightness:175, a drop's glow | WARN, kept | under 10 room whites | 39.9 | known wrong, kept |
+| flame_brightness:242, sodium within the display | CHECK, on the picture as shown | at least half | 2632 of 2632 (0 in its truth) | holds |
+| test_flame_colours "K shows", off the plain flame | CHECK | over 0.005 | 0.0147 | holds |
+| K's colour, both pairs; K's name | WARN, kept | 0.002; "red" | 0.073; "purplish red" | known wrong, kept (q1217, q1250) |
+
+- **exposure:123 passes at its limit.** The plan (section 3) and the question said the shoulder cannot give it; that was
+  Stage 1275's 0.975, read on its own tip before Stage 1275 merged main (Stage 1296's free atoms) and before its
+  whitening's fix (the signed cube root, TDD_1275 §2.4.1). On today's main its red is 0.996. The user's "known wrong
+  for good" was asked on the wrong premise, so the mark is left a WARN, its comment saying so, until Torch's word: a
+  CHECK at the same limit is the natural next step, and needs no new limit.
+- **flame_brightness:242 holds by every pixel.** As the plan's caveat said, on the displayed picture a pixel reaches the
+  display's white only past about 1000 room whites at its exposure, and a lit sodium flame is some 33 at its middle: the
+  count now measures the roll-off, not how shaded the core looks (TDD_1275: about 1 L* across it). That is the user's
+  eye to judge, at the next look.
+- Potassium: 0.0147 off the plain flame (1222's 0.0160, less by Stage 1296's free atoms), over the floor by three times.
+
+### 9.1 The registry (Stage 1475)
+
+`native/tests/known_wrongs.json` is Stage 1475's, and 1475 is not on main: it was taken out of the train at 01:00 on
+12-26 ("four rows owed for 779, which rides the same train: they follow once 779 is on main"). This stage is not
+stacked on it. Its edits are kept ready on the branch `stage-1491-registry` (this stage merged with stage-1475, the
+registry kept in step with q1552, `make known-wrongs CHECK=1` passing there), for whichever of the two lands second:
+- flame_salt_brightness, test_exposure.cpp: kept; until none; decided "the user, 2026-12-25 (via the Inbox):
+  recommendations approved: known wrong for good, the display's shoulder its reason (request 1552)".
+- flame_salt_brightness, test_flame_brightness.cpp (a drop's glow): kept; until none; decided "... recommendations
+  approved: known wrong, kept: a real 0.1 M sodium flame is that bright (requests 1250, 1552)".
+- flame_salt_brightness, test_flame_brightness.cpp (sodium within the display): dropped (a CHECK now).
+- potassium_lilac_faint: dropped (a CHECK now).
+- potassium_flame_feed_depth (K's colour, its name): unchanged.
+
+### 9.2 Records
+
+No game behaviour changes: no digest, golden, picture, pace or points record moves, and none goes to the approvals list.
+Generated text moved: GAME_SPEC §20 (`tools/simplifications.py --write`, `flame_salt_brightness`'s known-wrong part).
