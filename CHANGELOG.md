@@ -6,7 +6,9 @@
   four bars in one pill left of the clock's, each beside the piece of gear that guards it (goggles and eyes, the lab
   coat and body, gloves and hands, the gas mask and lungs); a click wears a piece or takes it off. Worn: solid with a
   tick; not worn: its outline; not on this bench: greyed, and a click on it changes nothing. No glow. The room's air
-  in a pill of its own. The tree says each piece and whether it is worn, and whose each bar is.
+  in a pill of its own. The tree says each piece and whether it is worn, and whose each bar is. This is the first way to
+  wear gear from the screen (1550 added the lab's `wear` and `take_off` and no screen). Only the mask does anything
+  yet; the gloves wait on Stage 1551, the goggles and coat on the spill stage.
 - No record moves: nothing of the lab changes; the screen's top bar is drawn differently (no screenshot record holds
   the safety pill's pixels: the screenshot tier's shots are main's).
 

@@ -31,6 +31,9 @@ four bars), whose commands and view it uses and does not change.
 ## Left out
 
 - What harms the eyes, body and hands: Stages 1551 (burns) and the spill stage. Until then those bars stay full.
+- Three of the four pieces do nothing yet: only the mask spares the person (the lungs' bar in bad air, Stage 1550).
+  The gloves bite with Stage 1551's burn table (which reads this stage's `in_hand`, 1559, with the worn gloves), the
+  goggles and coat with the spill stage. The pill shows all four, as the inbox signed 1550 to have them.
 - No screenshot or Godot look while the user plays (the inbox's hold on this machine); the look is asked of the user.
 
 ## Records
