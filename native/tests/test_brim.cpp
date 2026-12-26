@@ -147,7 +147,7 @@ TEST_CASE("brim: V2 holds an open cell to its volume and its brim; V1 to no gas 
 	CHECK(!check_V1(x->sim.world().species(), t).empty());
 }
 
-TEST_CASE("brim: a column's top holds its column's volume and its brim; L1 holds it there (Stage 264)") {
+TEST_CASE("brim: a column's top holds its column's volume and its brim; CL1 holds it there (Stage 264)") {
 	// a 250 mL beaker of three layers, 245 mL of water in it, 20 mL more poured in; its brim 10 mL, its coat its spill
 	World::Builder b(builtin_species());
 	const CellId air = b.add_cell("air");
@@ -192,9 +192,9 @@ TEST_CASE("brim: a column's top holds its column's volume and its brim; L1 holds
 	MESSAGE("245 + 20 mL into a 250 mL column with a 10 mL brim: the column " << held << " mL, its coat " << water_ml(w, coat));
 	CHECK(held == doctest::Approx(260.0).epsilon(1e-6));
 	CHECK(water_ml(w, coat) == doctest::Approx(5.0).epsilon(1e-5));
-	// L1's self-test: its brim less than what stands over the column's volume
+	// CL1's self-test: its brim less than what stands over the column's volume
 	last.meta[static_cast<size_t>(top.index)].brim = 5e-6;
-	CHECK(!check_L1(w.species(), last).empty());
+	CHECK(!check_CL1(w.species(), last).empty());
 }
 
 TEST_CASE("brim: a warm solution far past its vessel (a plunger pushed home) spills to its volume, read again at the temperature the spill leaves: V2 held (Stage 411)") {
@@ -250,6 +250,95 @@ TEST_CASE("brim: a warm solution far past its vessel (a plunger pushed home) spi
 		CHECK(fill.condensed <= SYRINGE);
 		CHECK(fill.condensed > SYRINGE * (1.0 - 1e-9));
 	}
+	}
+}
+
+TEST_CASE("brim: a solution smaller than its liquid alone (aluminium sulfate's, its ions' volume below nought) poured past a beaker's brim spills to it: V2 held (Stage 1478)") {
+	// (Stage 1478, the red team's C-19) 341.6 g of water with 0.108 mol of aluminium sulfate, poured into a 50 mL beaker
+	// (74.55 mL to its rim, 5.77 mL over it). Its ions' volume is below nought (Al3+ -45.3 mL/mol), so the solution is
+	// smaller than its water alone, by 0.6 %. The spill took its excess as a share of the LARGER of the two, so each
+	// round left 0.6 % of the excess in the beaker, and three rounds left it over its brim (V2) once a step's pour was
+	// past some 0.04 mL. Sodium chloride (its ions' volume above nought) beside it, as it always was
+	constexpr double RIM = 74.5539e-6, OVER = 5.77e-6; // m^3
+	for (const bool salt : { false, true }) {
+		CAPTURE(salt);
+		World::Builder b(builtin_species());
+		const CellId beaker = b.add_rigid_cell("beaker", RIM);
+		const CellId jug = b.add_cell("jug");
+		const CellId tray = b.add_cell("tray");
+		b.set_amount(jug, builtin::water, mol(341.62 / 18.01528)).set_temperature(jug, 298.15);
+		if (salt) {
+			b.set_amount(jug, builtin::sodium_ion, mol(0.34)).set_amount(jug, builtin::chloride_ion, mol(0.34));
+		} else {
+			b.set_amount(jug, builtin::aluminium_ion, mol(0.216)).set_amount(jug, builtin::sulfate_ion, mol(0.324));
+		}
+		b.set_amount(beaker, builtin::nitrogen, mol(1e-4)).set_temperature(beaker, 298.15);
+		b.set_amount(tray, builtin::nitrogen, mol(1.0)).set_temperature(tray, 298.15);
+		b.add_edge(beaker, tray, PHASES_GAS); // (open to the room)
+		b.set_spill(tray);
+		std::string why;
+		auto built = b.build(&why);
+		REQUIRE_MESSAGE(built.has_value(), why);
+		Simulation sim(std::move(*built), {});
+		World &w = sim.world();
+		EdgeId pour;
+		REQUIRE(w.connect_drain(jug, beaker, &pour) == Refusal::None);
+		REQUIRE(w.set_drain(pour, 10e-6, 1.0) == Refusal::None);
+		REQUIRE(w.set_brim(beaker, OVER) == Refusal::None);
+		int i = 0;
+		for (; i < 6000 && w.snapshot_cell(jug).amount[static_cast<size_t>(builtin::water.index)] > 0; ++i) {
+			const StepTrace trace = sim.step();
+			const Violations v = check_all(w.species(), trace, sim.equilibria());
+			REQUIRE_MESSAGE(v.empty(), "step " << i << ": " << v[0]);
+		}
+		REQUIRE(w.snapshot_cell(jug).amount[static_cast<size_t>(builtin::water.index)] == 0);
+		const Thermal at = thermal_state(w.species(), w.snapshot_cell(beaker), &w.meta(beaker));
+		const Fill fill = fill_of(w.species(), w.snapshot_cell(beaker), at.temperature, &w.open_meta());
+		MESSAGE(std::string(salt ? "sodium chloride" : "aluminium sulfate") << ": the beaker holds " << fill.condensed * 1e6 << " mL of " << (RIM + OVER) * 1e6 << " after " << i << " steps");
+		CHECK(fill.condensed <= (RIM + OVER) * (1.0 + 1e-12));
+		CHECK(fill.condensed > (RIM + OVER) * (1.0 - 1e-9));
+	}
+}
+
+TEST_CASE("brim: a wall's film of ethanol and water, smaller than the two apart, runs off to its hold and keeps it: the wall is not left dry (Stage 1478)") {
+	// a ring of glass wet with 2 uL of ethanol and water, one to one by moles (some 2 % under their parts' volume), over
+	// a hold of 0.02 uL, less than the film's shrinking, its spill a pool below: what stays is the hold, by the film's
+	// own volume (by its parts the film's worth over the hold was more than the whole film)
+	const double HOLD = 0.02e-9;
+	const SpeciesTable &table = builtin_species();
+	const SpeciesId glass = table.find("glass"), ethanol = table.find("ethanol");
+	REQUIRE(glass.index >= 0);
+	REQUIRE(ethanol.index >= 0);
+	World::Builder b(table);
+	const CellId ring = b.add_cell("ring"), pool = b.add_cell("pool"), room = b.add_cell("room");
+	const double v_water = table.species(builtin::water).molar_volume, v_ethanol = table.species(ethanol).molar_volume;
+	const double each = 2.0e-9 / (v_water + v_ethanol); // mol of each
+	b.set_amount(ring, glass, mol(0.01)).set_amount(ring, builtin::water, mol(each)).set_amount(ring, ethanol, mol(each)).set_temperature(ring, 298.15);
+	b.set_amount(pool, builtin::water, mol(1e-3)).set_temperature(pool, 298.15);
+	b.set_amount(room, builtin::nitrogen, mol(1.0)).set_temperature(room, 298.15);
+	b.set_spill(room);
+	b.set_spill_to(ring, pool);
+	std::string why;
+	auto built = b.build(&why);
+	REQUIRE_MESSAGE(built.has_value(), why);
+	Simulation sim(std::move(*built), {});
+	REQUIRE(sim.world().set_brim(ring, HOLD) == Refusal::None);
+	const auto film = [&] {
+		const World &w = sim.world();
+		const Thermal at = thermal_state(w.species(), w.snapshot_cell(ring), &w.meta(ring));
+		const Fill fill = fill_of(w.species(), w.snapshot_cell(ring), at.temperature, &w.open_meta());
+		REQUIRE(fill.defined);
+		return fill.condensed;
+	};
+	const double before = film();
+	REQUIRE(before < 0.99 * 2.0e-9); // the mixture is smaller than its parts, by more than a hundredth
+	REQUIRE(before > 0.96 * 2.0e-9);
+	for (int i = 0; i < 3; ++i) {
+		const StepTrace trace = sim.step();
+		const Violations v = check_all(sim.world().species(), trace, sim.equilibria());
+		REQUIRE_MESSAGE(v.empty(), "step " << i << ": " << v[0]);
+		// the wall keeps its hold: not nothing (the spill's measure against the caller's), nor the hold by its parts
+		CHECK(film() == doctest::Approx(HOLD).epsilon(0.002));
 	}
 }
 

@@ -40,6 +40,10 @@ namespace {
 constexpr int ROUNDS = 64;
 constexpr int ROUNDS_MOST = 256;
 constexpr int CRAWL = 16;
+// (Stage 1532) the part of a solid a round leaves that is only its numbers' rounding: a few units in the last place
+constexpr double SPENT = 1e-15;
+// (Stage 1532) the share of a quantum under which an answer's amount is of a species that is not there
+constexpr double TRACE_QUANTA = 1e-3;
 // (Stage 562) a round that would take every liquid there by more than this many powers of e is taking the liquid away: the
 // cell is tried without it. The rounds alone never come to that: an amount known by its logarithm is never nought
 constexpr double GOING = 5.0;
@@ -1077,8 +1081,12 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 				if (active[r]) {
 					const double now = m[r] + take * step[r];
 					moved = std::max(moved, std::fabs(step[r]) / MOL_PER_QUANTUM);
-					out.quanta[at[r]] = now > 0.0 ? now / MOL_PER_QUANTUM : 0.0;
-					if (!(now > 0.0) && step[r] < 0.0) {
+					// (Stage 1532) used up to the numbers' last place is used up: a part step taken to where a solid ends
+					// leaves it nought or, as the product rounds, a part in 1e16 of itself, and that speck then held every
+					// round after to a part of 1e-16 of its step, until the solve gave up (C-32)
+					const bool spent = step[r] < 0.0 && !(now > SPENT * m[r]);
+					out.quanta[at[r]] = now > 0.0 && !spent ? now / MOL_PER_QUANTUM : 0.0;
+					if (spent) {
 						active[r] = 0; // used up
 						moved = INFINITY;
 						phases_from = out.rounds;
@@ -1416,25 +1424,33 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 				int64_t way = 0;
 				int fewest = now;
 				double least = INFINITY;
-				for (size_t r = 0; r < n; ++r) {
-					// (a species the answer holds none of, and the cell none, is not there to be rounded)
-					if (leading[r] || !(solved[r] > 0.0 || from.amount[plan.at[r]] > 0)) {
-						continue;
-					}
-					for (const int64_t d : { int64_t{ 1 }, int64_t{ -1 }, int64_t{ 2 }, int64_t{ -2 }, int64_t{ 3 }, int64_t{ -3 } }) {
-						if (whole[r] + d < 0) {
+				// (Stage 1532) A species neither the cell nor the answer holds, but for a trace no part of a quantum (an amount
+				// known by its logarithm is never nought: permanganate of 1e-27 quanta beside iron(II)), is rounded up only
+				// where no species there brings a sum nearer: its quantum stands against its whole affinity (invariant T1)
+				for (const bool traces : { false, true }) {
+					for (size_t r = 0; r < n; ++r) {
+						// (a species the answer holds none of, and the cell none, is not there to be rounded)
+						if (leading[r] || !(solved[r] > (traces ? 0.0 : TRACE_QUANTA) || from.amount[plan.at[r]] > 0)) {
 							continue;
 						}
-						whole[r] += d;
-						const int left = unkept(whole);
-						whole[r] -= d;
-						const double then = std::fabs(static_cast<double>(whole[r] + d) - solved[r]);
-						if (left < fewest || (left == fewest && left < now && then < least)) {
-							fewest = left;
-							least = then;
-							best = r;
-							way = d;
+						for (const int64_t d : { int64_t{ 1 }, int64_t{ -1 }, int64_t{ 2 }, int64_t{ -2 }, int64_t{ 3 }, int64_t{ -3 } }) {
+							if (whole[r] + d < 0) {
+								continue;
+							}
+							whole[r] += d;
+							const int left = unkept(whole);
+							whole[r] -= d;
+							const double then = std::fabs(static_cast<double>(whole[r] + d) - solved[r]);
+							if (left < fewest || (left == fewest && left < now && then < least)) {
+								fewest = left;
+								least = then;
+								best = r;
+								way = d;
+							}
 						}
+					}
+					if (best != n) {
+						break;
 					}
 				}
 				if (best == n) {

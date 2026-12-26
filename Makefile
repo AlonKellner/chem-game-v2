@@ -56,7 +56,7 @@ BUILD_ASAN := native/build-asan
 # (Stage 1355) DEBUG_INFO=full: a debugger's variables too (-g); without it functions, files and lines alone, a third of the bytes
 DEBUG_SET = -DCHEM_DEBUG_INFO=$(or $(DEBUG_INFO),lines)
 
-.PHONY: alarms ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool chemsim land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
+.PHONY: alarms ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool chemsim land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost glare-check prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -218,6 +218,7 @@ check_re_lab := ^lab|^capi
 check_hint = make remote-check $(if $(filter-out all,$(AREA)),AREA=$(AREA),)$(if $(TC), TC='$(TC)',)$(if $(LTC), LTC='$(LTC)',)$(if $(LSF), LSF='$(LSF)',)
 check: $(if $(TC),chem-tests,$(if $(LTC)$(LSF),lab-tests,core))
 ifneq ($(TC),)
+	@[ -z "$(LTC)$(LSF)" ] || { echo "!! TC= filters chem_tests, LTC= and LSF= lab_tests: run them as two checks (Stage 1453)" >&2; exit 2; }
 	@$(SLOT) --slots 2 --kind test --name "chem_tests -tc=$(TC)" --hint "$(check_hint)" --away "$(check_hint)" -- \
 		tools/doctest_run.sh $(BUILD_CORE)/chem_tests -tc="$(TC)" $(if $(filter 0,$(SKIP)),--no-skip,)
 else ifneq ($(LTC)$(LSF),)
@@ -226,7 +227,7 @@ else ifneq ($(LTC)$(LSF),)
 		tools/doctest_run.sh $(BUILD_CORE)/lab_tests $(if $(LTC),-tc="$(LTC)",) $(if $(LSF),-sf="*$(subst $(comma),$(comma)*,$(LSF))",) $(if $(filter 0,$(SKIP)),--no-skip,)
 else
 	@$(SLOT) --slots $(CTEST_JOBS) --kind test --name "check $(AREA)" --hint "$(check_hint)" -- \
-		$(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure -R '$(check_re_$(AREA))'
+		$(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure --no-tests=error -R '$(check_re_$(AREA))'
 endif
 
 # (Stage 210) the same on GitHub's runners instead of this machine (tools/remote.py; docs/WORKFLOW.md "Remote runs"):
@@ -239,9 +240,11 @@ endif
 #   make remote-wait [RUN=ref|sha]             # a run's outcome (the newest of this worktree's)
 remote_os = $(if $(OS),--os $(OS),) $(if $(SHARDS),--shards $(SHARDS),) $(if $(filter 0,$(WAIT)),--no-wait,)
 # (Stage 417) with no filter, the branch's own commit gate waited for; THOROUGH=1: every entry at every sample, no cache
+# (Stage 1481) the filters as written: make read RE='^a$|^b$' as '^a^b' ($| and $) are its variables), and the run judged
+# something else; each by its raw value (text, Stage 1383)
 remote-check:
 	@REMOTE_THOROUGH=$(THOROUGH) python3 -I tools/remote.py check $(remote_os) $(if $(filter 1,$(ASAN)),--asan,) $(if $(filter-out all,$(AREA)),--area $(AREA),) \
-		$(if $(RE),--regex '$(RE)',) $(if $(TC),--tc '$(TC)',) $(if $(LTC),--ltc '$(LTC)',) $(if $(LSF),--lsf '$(LSF)',) \
+		$(if $(RE),--regex $(call text,RE),) $(if $(TC),--tc $(call text,TC),) $(if $(LTC),--ltc $(call text,LTC),) $(if $(LSF),--lsf $(call text,LSF),) \
 		$(if $(SPARSE),--sparse $(SPARSE),)
 # (Stage 601) CMD as written, one word for the runner's shell: $OUT and a redirect are the runner's, not make's or this shell's
 remote:
@@ -419,12 +422,17 @@ cov-build:
 # on GitHub's runners (impact.yml) and fetched (tools/impact.py fetch, make quick): here only when asked
 impact-map: cov-build
 	$(SLOT) --slots $(CTEST_JOBS) --kind test --name impact-map --hint "gh workflow run impact.yml, then tools/impact.py fetch --force" -- \
-		nice -n 15 tools/qos.sh utility python3 -I tools/impact.py map $(BUILD_COV) --jobs $(CTEST_JOBS) $(if $(IMPACT_RE),--regex '$(IMPACT_RE)',) $(if $(filter 1,$(IMPACT_STALE)),--stale,)
+		nice -n 15 tools/qos.sh utility python3 -I tools/impact.py map $(BUILD_COV) --jobs $(CTEST_JOBS) $(if $(IMPACT_RE),--regex $(call text,IMPACT_RE),) $(if $(filter 1,$(IMPACT_STALE)),--stale,)
 
 # (Stage 118) landing a stage (tools/land.py, docs/WORKFLOW.md, "Landing"): what merging main would leave; main merged
 # into a scratch copy and its fast tier run (in the background, while the user tests); at the sign-off, main
 land-check:
 	@python3 -I tools/land.py check
+# (Stage 1479) the files a merge of any branch would leave in conflict, with main and with others merged before it; tried in
+# no worktree and leaving no mark (never a bare git merge-tree: the drivers mark the git directory it runs in)
+.PHONY: conflicts
+conflicts:
+	@python3 -I tools/land.py conflicts '$(B)' '$(ONTO)'
 # (Stage 358) the shader's budgets written again on this tree's source (after a merge marked them: tools/merge_budget.sh);
 # (Stage 1097) and data/CREDITS.md on its data
 .PHONY: budgets
@@ -450,6 +458,11 @@ alarms:
 # (Stage 849) every open error (red, stuck or wasting), its owner, its age and what to do next (tools/errors.py);
 # WAIT=1: until one asks for something (in the background; MOST= seconds)
 .PHONY: errors
+# (Stage 1450) what this branch changes in data/ against its merge base with main, and whether its sources.json entries
+# say so (tools/check_source_changes.py; held in the commit gate's verdict job: BASE=rev to compare with another)
+source-changes:
+	@python3 -I tools/check_source_changes.py $(if $(BASE),--base $(BASE),)
+.PHONY: source-changes
 errors:
 	@python3 -I tools/errors.py $(if $(filter 1,$(WAIT)),wait $(if $(MOST),--most $(MOST),),list)
 # (Stage 448) what one session tells the others without a message (tools/peers.py): a stage number claimed (the next
@@ -466,7 +479,7 @@ news:
 # (Stage 641: GPU_MINUTES=m its expected length; past it, each of those runs gives the GPU first to whoever waits)
 gpu-study:
 	@test -n "$(RUN)" || (echo "make gpu-study RUN='COMMAND' [NAME=...] [GPU_MINUTES=m] [MOST=s] [QUIET=s]"; exit 2)
-	python3 -I tools/slots.py gpu --class long --name "$(or $(NAME),study) ($(notdir $(CURDIR)))" $(if $(GPU_MINUTES),--minutes $(GPU_MINUTES)) --most $(or $(MOST),7200) --quiet $(or $(QUIET),90) -- sh -c '$(RUN)'
+	python3 -I tools/slots.py gpu --class long --name "$(or $(NAME),study) ($(notdir $(CURDIR)))" $(if $(GPU_MINUTES),--minutes $(GPU_MINUTES)) --most $(or $(MOST),7200) --quiet $(or $(QUIET),90) -- sh -c $(call text,RUN)
 # (Stage 361) the dev cycle's KPI: hours wasted per landed stage over the last HOURS (72), by part, recorded
 # (make kpi-trend: its history); docs/TDD_361_DEV_KPI.md
 .PHONY: kpi kpi-trend
@@ -490,7 +503,7 @@ land-priority:
 # the train put out (a conflict, a failure): withdrawn, its alarm ended
 land-out:
 	@test -n "$(B)" -a -n "$(WHY)" || { echo "land-out: B=stage-N WHY='...' (WHO= your session)"; exit 2; }
-	@python3 -I tools/train.py out $(B) "$(or $(WHO),$(USER))" "$(WHY)"
+	@python3 -I tools/train.py out $(B) "$(or $(WHO),$(USER))" $(call text,WHY)
 # (Stage 192) CI in shadow: each pre-land's local verdict beside CI's on the same merge, and main's (tools/ci.py)
 ci-compare:
 	@python3 -I tools/ci.py compare
@@ -833,7 +846,7 @@ ask-wait:
 status:
 	@python3 -I tools/status.py set --doing $(call text,DOING) --waiting $(call text,WAITING) --who $(call text,WHO)
 status-clear:
-	@python3 -I tools/status.py clear
+	@python3 -I tools/status.py clear --who $(call text,WHO)
 usage:
 	@python3 -I tools/usage.py $(if $(TOP),--top $(TOP)) $(if $(SINCE),--since $(SINCE))
 # (Stage 1009, docs/WORKFLOW.md "The target") landings per usage week, now: what every session maximises
@@ -852,15 +865,21 @@ inbox-decide:
 	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY) $(if $(PROVISIONAL),--provisional $(call text,PROVISIONAL))
 inbox-filtered:
 	@python3 -I tools/inbox.py filtered
+# (Stage 1521) nothing signed by rule for MINUTES= (180 at most), WHY='...': each tooling ask waits for the inbox's hand;
+# OFF=1 ends it; with neither, whether one holds
+.PHONY: sign-pause
+sign-pause:
+	@python3 -I tools/auto_sign.py $(if $(OFF),resume,$(if $(MINUTES),pause '$(MINUTES)' $(call text,WHY),paused))
 inbox-user:
 	@python3 -I tools/inbox.py user $(ID) $(VERDICT) --note $(call text,NOTE)
 inbox-verdicts:
 	@python3 -I tools/inbox.py verdicts
 # (Stage 597, docs/TDD_597_LAND_FIRST.md; the user, 2026-12-19) the readings recorded beyond their instrument's
 # resolution, each stage gone on: listed for the user (DONE=1,2 or DONE=all: looked at and taken; one not taken is a
-# fix-forward stage)
+# fix-forward stage); (Stage 1474) one entry a move of main's record, a branch's lists from its land on (ALL=1: which
+# wait; DROP=N WHY='...': a stage given up)
 approvals:
-	@python3 -I tools/approvals.py $(if $(DONE),done $(DONE),$(if $(BISECT),bisect $(BISECT),list $(if $(filter 1,$(FULL)),--full,)))
+	@python3 -I tools/approvals.py $(if $(DONE),done $(DONE),$(if $(DROP),drop $(DROP) $(call text,WHY),$(if $(BISECT),bisect $(BISECT),list $(if $(filter 1,$(FULL)),--full,) $(if $(filter 1,$(ALL)),--all,))))
 # (Stage 416) a behaviour stage's records in one chain: the golden records (APPROVED=1 as verify-record's), pace's
 # parts, the times, the shares named pending (measured after the land) and smoked on the runners (SMOKE=0: not)
 records:
@@ -898,13 +917,14 @@ pace-parts: core
 # work_most; macOS counts them, the same within 0.3 % under any load). pace-hold: every short experiment's held to its
 # ceiling, about a minute (ONLY='a b': those). pace-work: the ceilings written, a lower one as it is, a dearer one only
 # with WHY='Stage N: what it pays for (the user, DATE)' (kept beside it; the user's alone to accept) or OWED='since Stage N; NAME owes the fix' (the ceiling stays)
+# (Stage 1459) WHOLE=1: one in parts whose play is another than its record's, accepted dearer: its whole, then its parts
 .PHONY: pace-hold pace-work
 pace-hold: chem-tool
 	@$(SLOT) --slots $$(python3 -I tools/check_pace.py --slots-for $(JOBS) $(ONLY)) --kind test --name "pace-hold$(ONLY_KEY)" \
 		--hint "make pace-hold ONLY='hydrate fizz': some alone" -- python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
 pace-work: chem-tool
 	@$(SLOT) --slots $(JOBS) --kind test --name "pace-work$(ONLY_KEY)" --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
-		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))
+		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(filter 1,$(WHOLE)),--whole) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED)) $(if $(PAID),--paid-on $(PAID))
 times-check: core
 	@$(SLOT) --slots 1 --kind test --name times-check --hint "make remote CMD='make times-check' OS=linux" -- \
 		$(BUILD_CORE)/chem_tool verify --times-check data/times.json > $(BUILD_CORE)/times_check.txt 2>&1; c=$$?; \
@@ -963,6 +983,15 @@ play-ready: native
 	@echo "play-ready: built; make run opens the game"
 	@# (Stage 477) the branch's gate asked on its pushed tip (none runs on a push), beside the user's look
 	@python3 -I tools/commit_gate.py ask --no-wait || true
+
+# (Stage 1332) The eye's glare on the GPU held to the reference (data/plays/glare.json, LAB_GLARE_PROBE; tools/glare_check.py):
+# under a plain flame lit the picture the same with it and without it, beside sodium's flame at 1 % the GPU's veil within a
+# tenth of the reference's. Headless first (the play alone), then the GPU's window (never shown), time-limited.
+glare-check: native
+	mkdir -p build/glare
+	$(SNAP) sh -c 'perl -e "alarm 60; exec @ARGV" $(GODOT) --headless --path "$$GPU_PROJECT" -s tools/play.gd -- $(CURDIR)/data/plays/glare.json && \
+		LAB_GLARE_PROBE=20 LAB_SHOTS=$(CURDIR)/build/glare LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 600; exec @ARGV" $(GODOT) --disable-vsync --path "$$GPU_PROJECT" -s tools/play.gd -- $(CURDIR)/data/plays/glare.json' 2>&1 | tee build/glare/run.log
+	python3 -I tools/glare_check.py build/glare/run.log
 
 # The optical pass's cost on the GPU (Stage 33): a play (data/plays/cost.json: settled, a vessel carried, poured
 # by hand, stirred), each mark's frames timed, then frames where every pixel's history starts again. Headless

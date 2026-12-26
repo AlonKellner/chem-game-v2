@@ -7,7 +7,7 @@ conservation laws enforced as invariants. Design: `GAME_SPEC.md`.
 
 - **Game**: engine-free native C++20 (`native/core`, `native/game`) behind a C API (`native/capi/include/chem_api.h`)
 - **Engine host**: Godot 4.7 (`engines/godot`; the host is one GDExtension node, `native/hosts/godot`)
-- **Testing**: doctest/ctest (`chem_tests`, `lab_tests`, a ctest entry a source file); GUT 9.6.0 for the Godot host only
+- **Testing**: doctest/ctest (`chem_tests`, `lab_tests`, a ctest entry a test case); GUT 9.6.0 for the Godot host only
 - **IDE**: VSCode
 
 ## Architecture

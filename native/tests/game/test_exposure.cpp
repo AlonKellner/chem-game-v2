@@ -117,10 +117,10 @@ TEST_CASE("exposure: the picture and its truth at an exposure: the bench darker 
 	CHECK(linear(bench_half[0]) == doctest::Approx(0.25 * linear(bench1[0])).epsilon(0.01));
 	// the flame, brighter than the display at either: its red the display's brightest, its hue orange-yellow both ways,
 	// and at 0.25 more of its own colour against the bench's (its green and blue relatively lower)
-	// KNOWN WRONG, awaiting the user (Stage 1222, docs/TDD_1222_FLAME_SHAPE.md): two drops at the feed's depth, its red
-	// shown 0.984 at both; the limits kept, warned
-	WARN(flame1[0] == doctest::Approx(1.0).epsilon(0.01));
-	WARN(flame_half[0] == doctest::Approx(1.0).epsilon(0.01));
+	// (Stage 1491, docs/TDD_1491_ROLLOFF_MARKS.md) held again at both, through the display's rules (Stage 1275: the
+	// shoulder and whitening), their limits unchanged
+	CHECK(flame1[0] == doctest::Approx(1.0).epsilon(0.01));
+	CHECK(flame_half[0] == doctest::Approx(1.0).epsilon(0.01));
 	CHECK(flame_half[2] <= flame1[2] + 1e-9);
 }
 

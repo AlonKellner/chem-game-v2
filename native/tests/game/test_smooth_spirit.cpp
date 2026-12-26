@@ -103,3 +103,91 @@ TEST_CASE("smooth: a match struck at a spirit burner on the bench, person-paced,
 	CHECK(report.shown > 0);
 	CHECK(lab::check_SM1(report) == "");
 }
+
+// (Stage 1473; combustion_ideal's SM1 row 5 "Cap it", lamp/flame) a lit spirit burner capped by the hand: its cap comes
+// over the mouth as a screw cap does (CAP_S), and its flame goes as it comes (FLAME_S), as a flame put out does: before,
+// the cap stood whole and the flame was gone in one frame. The frames from the press to two seconds after walked.
+TEST_CASE("smooth: a lit spirit burner capped at a person's pace, its cap comes and its flame goes, nothing at once from the press to two seconds after (Stage 1473)") {
+	const std::string bench = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "lamp", "kind": "spirit_burner", "fuel_g": 30, "at": [24, 22]}]})";
+	std::vector<lab::SmoothExcluded> declared;
+	std::vector<std::string> excluded;
+	std::string refused;
+	REQUIRE_MESSAGE(lab::smooth_excluded(repo_text("data/smooth.json"), declared, refused), refused);
+	for (const lab::SmoothExcluded &e : declared) {
+		excluded.push_back(e.id);
+	}
+	double clock_ms = 0.0;
+	const auto open = [&] {
+		std::string why;
+		auto ui = lab::Ui::open(bench, why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->set_clock([&clock_ms] { return clock_ms += 0.25; });
+		return ui;
+	};
+	auto ui = open();
+	std::unique_ptr<lab::SmoothScreen> screen;
+	std::unique_ptr<lab::SmoothWalk> walk;
+	float x = 960.0f, y = 20.0f;
+	const auto frames = [&](int n, bool down, int mods) {
+		for (int k = 0; k < n; ++k) {
+			ui->pointer(x, y, down, mods);
+			walk ? walk->frame(1.0 / 60.0) : ui->frame(1.0 / 60.0);
+		}
+	};
+	const auto glide = [&](const std::string &what) {
+		std::vector<std::array<float, 2>> way;
+		REQUIRE_MESSAGE(reach::way_to(*ui, what, x, y, false, way), "not on the screen: " << what);
+		for (const auto &to : way) {
+			const float from_x = x, from_y = y;
+			for (int k = 1; k <= 45; ++k) {
+				x = from_x + (to[0] - from_x) * static_cast<float>(k) / 45.0f;
+				y = from_y + (to[1] - from_y) * static_cast<float>(k) / 45.0f;
+				frames(1, false, 0);
+			}
+		}
+		frames(60, false, 0); // (rested on it)
+	};
+	const auto click = [&] {
+		frames(1, true, 0);
+		frames(6, true, 0);
+		frames(1, false, 0);
+	};
+	const auto lamp = [&]() -> lab::ItemView {
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			if (v.id == "lamp") {
+				return v;
+			}
+		}
+		FAIL("no lamp");
+		return {};
+	};
+	glide("item:lamp");
+	frames(1, true, lab::Ui::ModRight); // (chosen by the right button)
+	frames(6, true, lab::Ui::ModRight);
+	frames(1, false, lab::Ui::ModRight);
+	frames(60, false, 0);
+	glide("light:lamp");
+	click();
+	frames(2 * 60, false, 0); // (burning)
+	REQUIRE(lamp().lit);
+	glide("snuff:lamp");
+	REQUIRE_FALSE(ui->hand_busy());
+	screen = std::make_unique<lab::SmoothScreen>(*ui, open);
+	walk = std::make_unique<lab::SmoothWalk>(*screen, lab::SmoothMeasure{}, excluded);
+	REQUIRE_MESSAGE(ui->name_at(x, y) == "snuff:lamp", "under the hand: '" << ui->name_at(x, y) << "'");
+	frames(10, false, 0); // (walked from before the press: its first frame's picture is the walk's first)
+	click(); // the cap put on
+	frames(2 * 60, false, 0);
+	walk->finish();
+	CHECK(lamp().capped);
+	CHECK_FALSE(lamp().lit);
+	const lab::SmoothReport &report = walk->report();
+	for (const lab::SmoothFound &f : report.found) {
+		MESSAGE("changed at once at " << f.screen_s << " s after the press, a frame of " << f.frame_s << " s: the tile at " << f.move.x << "," << f.move.y << ", " << f.move.samples << " samples, "
+				<< f.move.eye << " on the eye, body " << f.move.body << "; excluded: " << f.excluded);
+	}
+	MESSAGE(report.frames << " frames walked, " << report.refined << " the halvings', " << report.large << " large, " << report.afresh << " afresh; " << report.violations() << " violations, " << report.unresolved << " unresolved");
+	CHECK(screen->failure() == "");
+	CHECK(report.shown > 0);
+	CHECK(lab::check_SM1(report) == "");
+}
