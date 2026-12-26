@@ -1060,17 +1060,17 @@
 			"id": "blue_no_acid",
 			"title": "More than it can eat",
 			"number": 73,
-			"summary": "Blue water, as deep as this acid can make it, with no acid left.",
+			"summary": "A blue water in the flask: at least 9.5 mmol of copper dissolved in it, pH 3.5 or above, and no solid in it.",
 			"kind": "R",
 			"section": "gases",
 			"bench": "puzzles/blue_no_acid.json",
 			"tutorial": null,
 			"hints": [
-				"Heat the acid, put a little black powder in, and watch the colour. Then ask yourself whether any acid is left.",
-				"Caustic soda would spoil your blue, and you cannot measure out just enough. What stops by itself once the acid is used up?",
-				"Heat the acid, tip in all of the black powder, wait until no more of it goes, and filter into the flask."
+				"Heat the acid, put a little black powder in, and watch the colour. Then read the pH of the water: is any acid left?",
+				"Caustic soda would use up the acid, but it brings something new into the water, and too much of it throws the copper down. What stops by itself once the acid is used up?",
+				"Heat the acid, tip in all of the black powder, keep it hot until no more of it goes, and filter into the flask."
 			],
-			"explain": "First: the black goes into hot acid and the water turns blue, but acid may be left, and caustic soda throws the copper down as flakes. Then: give the acid more than it can eat. Solved: heat it, tip in all 2 g, and wait until no more goes. Filter: about 1.2 g of black stays on the paper and the water is deep blue, pH 3.7, with almost all the acid's worth of copper. To be rid of the last acid, give it more than it can eat of what you want in the water."
+			"explain": "First: a little black goes into hot acid and the water turns blue, but the pH is still 2: acid is left. Caustic soda to use it up brings sodium into the water, and too much of it throws the copper down as blue flakes. Then: how to use up all of the acid and add nothing else? Solved: heat the acid, tip in all 2 g of the black, far too much, and keep it hot until no more goes. Filter: about 1.2 g of black stays on the paper, and the water is deep blue, pH 3.7, with 9.95 mmol of copper. To be rid of the last acid, give it more than it can eat of what you want in the water."
 		},
 		{
 			"id": "red_out_of_black",

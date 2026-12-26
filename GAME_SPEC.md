@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1521.16 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1536.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -913,6 +913,10 @@ its `Cp`.
 that holds more solids and liquids than its volume then spills the excess of its liquid, with
 what is dissolved in it, into that cell, at the end of the step: it is left full to the brim. In
 a world with no such cell, a drain gives a rigid cell only what fits and the rest stays above.
+**Stage 1478:** the share that spills is the excess over the solution's own volume, what is dissolved in it counted at
+its own volume in the mixture, below nought where it is (it was the larger of that and the liquid's alone, which left a
+solution smaller than its liquid over its brim). A wall's wet film over its hold (§11 Deposits) is measured the same way:
+the hold is the film's own volume, not its parts' (a film of ethanol and water is up to 3 % under the two apart).
 **Stage 264:** an open rigid cell may hold its **brim** over its volume (`CellMeta::brim`, m³: the liquid that stands
 over a vessel's brim by its tension, §11 Over the brim), and spills what is past both to its own **spill**
 (`CellMeta::spill_to`) where it has one, the world's where not. With no brim and no spill of its own, as before.
@@ -6364,7 +6368,9 @@ measured constants (`tools/flame_light.py`, `data/optics/flame_{ch,c2,co2}.csv`)
 **A flame comes and goes** (Stage 588, `SM1`). Lit, put out, its valve turned or its wick's fuel gone, the flame is
 drawn going to its new state over 0.25 s of the lab's clock (`FLAME_S`): its level, the valve's or the wick's, and its
 light together, its light from none as it is lit and to none as it goes out, drawn as it last burned. A spirit burner
-capped is smothered at once, as its cap comes. The lab's heat is the lab's at once: only the drawing eases. (Stage 664)
+capped is smothered as its cap comes (Stage 1473, `docs/TDD_1473_A_CAP_COMES.md`): the cap is put on and taken off over
+0.3 s as a screw cap is (§13), grown from nothing over its wick, and the flame goes out over `FLAME_S` as any flame put
+out; before, the cap stood whole and the flame was gone in one frame (combustion_ideal's row 5). The lab's heat is the lab's at once: only the drawing eases. (Stage 664)
 Its shimmer goes with its light: the heat it is drawn to release and its own hot gas's bending, by the same fade. Lit or put out
 since it was last drawn, it goes from there: none of the lab's time before is its fade's.
 
@@ -10825,6 +10831,11 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   "not known".
 - **A press on a badge is the sign's**: its box is exactly the badge, so a press there pins the panel and takes nothing
   up, while a press a pixel off it, on the glass, takes the vessel up (Stage 1248).
+- **A badge over a vessel beside its own covers it** (Stage 1525, main's person walk of the copper-ammonia lesson): the
+  row past a vessel's top-right corner can lie over the next vessel on the bench, and a press there is the sign's; the
+  hand that goes for that vessel goes for the part of it the badges leave seen, as past a name's open card (§13.26). Every
+  item a lesson's step leaves on the screen keeps a part a press reaches. Where the badge row should stand when it would
+  lie over another vessel is a stage of its own (Screen's), until which a player pressing the covered part pins the sign.
 - **A puzzle's bench** (`"products_hidden": true`, chem-bench/2; saved, not digested) has the panel name what each sign
   takes and show "?" for what it makes, "to find out"; the tree says "products to find out" and never names them.
 - **A secret bench** (Stage 1170's `"secret": true`, R-LESSON-2) not yet solved names no substance in a sign at all,
