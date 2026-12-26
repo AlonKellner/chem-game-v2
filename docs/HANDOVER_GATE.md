@@ -2,6 +2,9 @@
 
 Figures here are of the day they name.
 
+Session Gate closed on 2026-12-26; what is left of this is Watch's. Stage 1543 took the long lessons' gate and the long script tests
+("Half done", 1).
+
 ## The long lessons' gate: notes for the design (not begun; Watch takes it)
 
 - **What happened**: `verify_golden.ammine.person` failed on main from 2026-12-26 00:01 ("not on the screen: panel:pour (step 5 (Water))", after 12
