@@ -60,7 +60,12 @@ constexpr size_t SUMS_MOST = SUMS + LIQUID_KINDS - 1;
 // (Stage 1393) a secant of a species' own activity coefficient is read across a move of its logarithm of at least this
 // share of the logarithms' size: the square root of the doubles' epsilon, a finite difference's least step
 constexpr double SECANT_LEAST = 1.4901161193847656e-08;
-constexpr double SAME_KELVIN = 1e-3; // (a secant is read across a temperature that moved by under this share of itself)
+// (Stage 1577) A secant is read across a temperature that moved by under this share of itself. Over a change dT the
+// log activity moves by about (h_excess / RT)(dT / T) with h_excess / RT of order one to ten in a strong film, so at
+// a thousandth the temperature's share is of the order of 1e-3 to 1e-2, small beside the change of ln n the slope is
+// read over. Chosen from that; seen on puzzle 40's failing film (swings of 0.1 to 0.5 of itself): 1e-4 and 1e-3 pass,
+// 1e-2 fails (its rounds' smaller swings still read a slope off the temperature's)
+constexpr double SAME_KELVIN = 1e-3;
 constexpr size_t stratum_sum(size_t p) { return p == 0 ? static_cast<size_t>(LIQUID) : SUMS + p - 1; }
 
 // a x = b by elimination, each row over its largest entry first and the largest pivot of a column taken; false

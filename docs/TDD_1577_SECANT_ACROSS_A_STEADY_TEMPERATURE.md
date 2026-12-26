@@ -31,9 +31,23 @@ temperature. Boiling and drying solves, whose temperature moves by 1e-3 K a roun
 380.3635, 380.3622 K), keep the 1393 slopes; the sulfate crucible's film that Stage 1393 mended is to keep it (the pace below).
 - No case for hydrogen chloride, films or the dish: the rule is that a slope read across a change of the temperature
   is not the amount's own.
-- The threshold is the one number, a thousandth of the temperature: a boiling solve's rounds move it by 3e-6 of itself,
-  the failing solve's by 0.1 to 0.5. Between them no experiment is known to lie; the sulfate gain and the records are
-  the gate's and the pace's to show (below).
+- The threshold is the one number, a thousandth of the temperature, and it is chosen from the physics, then seen on the
+  one case: over a change dT the log activity moves by about (h_excess / RT)(dT / T), with h_excess / RT of order one
+  to ten in a strong film, so at a thousandth the temperature's share of a secant is of the order of 1e-3 to 1e-2,
+  small beside the change of ln n it is read over. A boiling solve's rounds move the temperature by 3e-6 of itself;
+  the failing film's by 0.1 to 0.5.
+- Seen on puzzle 40 (the only case that failed): 1e-4 passes, 1e-3 passes, 1e-2 fails (its rounds of smaller swings
+  still read a slope off the temperature's). A decade each side of the pass is not a knife's edge, but the number is
+  not fitted finer than that.
+
+## The exit that made it a failure is still there
+
+"The rounds take next to nothing of their steps" (`CRAWL`) ends a solve that is not at rest whenever `stiff` is too
+large for any reason. Counted on chem_tests `equilibrium*` (9 cases, all pass): 41,216 exits by that door, 41,214 with
+some active species' `stiff` above 1. The door is common and `project()`'s own rounds finish the cell after it (P1 holds
+in every one of those cases); the counter cannot say which cells P1 would fault, the lab runs do (the named tests
+below). Not grown here: a next stage, where at that door `stiff` goes back to 1 and the solve goes on, so 1393 can
+never end worse than before it.
 
 ## Tests
 
