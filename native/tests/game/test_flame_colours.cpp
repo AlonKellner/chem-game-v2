@@ -337,22 +337,17 @@ TEST_CASE("measured: potassium's lines, each taken back by its own atoms, have t
 
 TEST_CASE("measured: each salt's flame, as the optics draws it, has its measured colour: its light within 0.02 in u'v', drawn on a dark ground within 0.03 (Stage 1195)") {
 	const auto refs = references();
-	// known wrong, past a limit: calcium (its CaOH's bands so read 0.022 off their colour) and copper (its CuOH's so
-	// read, 0.020 off theirs)
-	const std::map<std::string, double> known_wrong = { { "calcium", 0.023 }, { "copper", 0.021 } };
-	// KNOWN WRONG, awaiting the user (Stage 1222, docs/TDD_1222_FLAME_SHAPE.md): with the feed's depth and Voigt wings,
-	// calcium's light 0.0239 off (listed at 0.023; 0.0226 at Stage 1195) and strontium's 0.0239 (0.0163); their limits
-	// kept, warned
-	const std::set<std::string> awaiting = { "calcium", "strontium" };
+	// known wrong, past a limit (flame_band_ratios): copper (its CuOH's bands so read, 0.020 off their colour)
+	const std::map<std::string, double> known_wrong = { { "copper", 0.021 } }; // (Stage 1449: calcium off it, 0.0193 on main)
+	// (Stage 1449) calcium and strontium held again: known wrong from Stage 1222 (docs/TDD_1222_FLAME_SHAPE.md: 0.0239
+	// off each with the feed's depth and Voigt wings), their limits kept; they hold on main at 2d4ae6d7e
 	for (const char *salt : { "sodium", "lithium", "calcium", "strontium", "barium", "copper" }) {
 		const std::array<double, 3> light = salt_light(salt), whole = flame_light(salt);
 		const Uv own = uv_of_rgb(light.data()), drawn = drawn_on_dark(light), all = uv_of_rgb(whole.data());
 		const double off = from_reference(own, refs.at(salt)), drawn_off = drawn_from_reference(drawn, refs.at(salt));
 		MESSAGE(salt << ": its light u'v' " << own.u << ", " << own.v << " (" << off << " from its reference), drawn " << drawn.u << ", " << drawn.v << " (" << drawn_off << "); the whole flame's " << all.u << ", " << all.v << " (" << from_reference(all, refs.at(salt)) << ")");
 		const auto wrong = known_wrong.find(salt);
-		if (awaiting.count(salt) != 0) {
-			WARN_MESSAGE(off <= (wrong == known_wrong.end() ? LIGHT_LIMIT : wrong->second), salt << " (known wrong, awaiting the user)");
-		} else if (wrong == known_wrong.end()) {
+		if (wrong == known_wrong.end()) {
 			CHECK_MESSAGE(off <= LIGHT_LIMIT, salt);
 		} else {
 			CHECK_MESSAGE(off > LIGHT_LIMIT, salt << " is within its limit now: take it off the known-wrong list");
