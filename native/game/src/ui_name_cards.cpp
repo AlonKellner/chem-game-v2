@@ -285,6 +285,9 @@ auto Ui::Impl::names_press(float x, float y, bool may_take) -> bool {
 			if (!it->box.has(x, y)) {
 				continue;
 			}
+			if (kb_pressing && it->name != kb_focus) {
+				continue; // (Stage 1525) a press the keyboard sends is its focus's: a badge or a word over it takes none of it
+			}
 			if (it->name.starts_with("page:open:")) { // (Stage 1295, §13.28) "open the page": the compendium on it
 				open_page(it->name.substr(10));
 				names_unpin();
@@ -304,7 +307,7 @@ auto Ui::Impl::names_press(float x, float y, bool may_take) -> bool {
 			return true;
 		}
 		for (auto it = name_cards.rbegin(); it != name_cards.rend(); ++it) {
-			if (it->open && it->at.has(x, y)) {
+			if (it->open && it->at.has(x, y) && !(kb_pressing && kb_focus != "card:" + it->name)) { // (Stage 1525: the keyboard's, its focus's)
 				it->pinned = true;
 				return true;
 			}

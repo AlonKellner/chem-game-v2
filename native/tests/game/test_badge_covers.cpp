@@ -138,3 +138,23 @@ TEST_CASE("badges cover: at the copper-ammonia lesson's step 5 every item on the
 		CHECK(p.ui->name_at(x, y) == e.name);
 	}
 }
+
+TEST_CASE("badges cover: at the copper-ammonia lesson's step 5 the keyboard's Enter on the water's square takes the water up, the beaker's badge over it taking none of the press (Stage 1525)") {
+	pupil::Pupil p("data/benches/ammine.json", "data/tutorials/ammine.json");
+	to_water_step(p);
+	// Tab round the stops until the focus stands for the water (a square of the bench whose item it is), as a keyboard player does
+	for (int k = 0; k < 600 && p.ui->focus_means() != "item:water"; ++k) {
+		p.ui->key(lab::Ui::KeyTab);
+		p.frames(1);
+	}
+	REQUIRE(p.ui->focus_means() == "item:water");
+	p.ui->key(lab::Ui::KeyEnter);
+	p.frames(2);
+	const std::vector<lab::a11y::Element> now = p.ui->elements();
+	const lab::a11y::Element *w = element(now, "item:water");
+	REQUIRE(w != nullptr);
+	CHECK((w->state & lab::a11y::Held) != 0);
+	for (const lab::Ui::NameCardView &c : p.ui->name_cards()) {
+		CHECK_FALSE(c.pinned); // (no sign's panel pinned by the keyboard's press)
+	}
+}

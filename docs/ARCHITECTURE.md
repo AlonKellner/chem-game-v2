@@ -1161,7 +1161,8 @@ header. The clauses stage by stage follow, a section a layer.
   (`ui_a11y.cpp`: in the group `bench`, `control_of` its vessel's, a button, its label and value its panel's).
   Tests: `test_reaction_signs_screen.cpp`.
 - (Stage 1525, `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24) `ui_impl.hpp`: `badge_covers` (`src/ui_name_cards.cpp`), counted
-  by `Ui::locate_screen`'s `covered` beside `card_covers`: a badge over another vessel covers it for the hand. Tests:
+  by `Ui::locate_screen`'s `covered` beside `card_covers`: a badge over another vessel covers it for the hand;
+  `names_press` gives a keyboard's press (`kb_pressing`) to its focus alone. Tests:
   `test_badge_covers.cpp`.
 - (Stage 1277, `docs/TDD_1277_COMPENDIUM_LIST.md`, GAME_SPEC §13.27) `compendium.hpp`, `src/compendium.cpp`: the labels
   (`LabelRule`, `label_rules`, `labels_of`, worked out once per table from its facts by `data/labels.json`'s rules,

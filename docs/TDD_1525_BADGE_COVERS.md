@@ -19,6 +19,11 @@ the water stayed put, and no pour panel opened.
 counts it beside the right button's held details (Stage 1191) and a name's open card (Stage 1254), so `part_seen` finds the
 part of the vessel the badges leave, nearest its middle. Where none is left, the vessel is not on the screen.
 
+**The keyboard** (Watch: `verify_keys.ammine` failed at the same step). Enter on the water's square presses through the
+pointer at the square's point (`kb_press`), and the badge over it took that press too. Now a press the keyboard sends belongs
+to its focus: in `names_press`, while `kb_pressing`, a badge or a word takes the press only if it is the focus itself, and an
+open card's body only if the focus is that card. Enter on a sign still pins its panel.
+
 This mends what `locate` says, not the player's case: a person pressing the bottle where the badge lies still pins the sign.
 Where the badge row goes when it would lie over another vessel (another side, or the press given to the vessel beneath) is
 the next stage, first in Year1's queue, Screen's choice.
@@ -29,8 +34,10 @@ the next stage, first in Year1's queue, Screen's choice.
    a point no badge holds and `name_at` names the water. At a person's pace, a press there takes the water up, and the right
    button's press over the beaker opens the pour panel (`locate("panel:pour")`). Fails before the mend.
 2. At the same step, every item `locate` finds is at a point no badge holds, and `name_at` names that item.
+3. At the same step, Tab round until the focus stands for the water, then Enter: the water is held and no sign's panel is
+   pinned.
 
-Gate-Must carries the seven long lessons' person walks, which no limit leaves out: ammine, emulsion, extraction, soap,
+Gate-Must carries `verify_keys.ammine` and the seven long lessons' person walks, which no limit leaves out: ammine, emulsion, extraction, soap,
 solubility, triiodide, alum.
 
 ## Records

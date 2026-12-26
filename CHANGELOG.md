@@ -6,8 +6,9 @@
   ("not on the screen: panel:pour (step 5 (Water))"): the beaker's reaction badges, past its top-right corner, lie over
   the water bottle beside it, and the hand pressed the bottle where a badge takes the press, so the sign's panel pinned
   and no water was taken up. `Ui::locate` now counts a badge as covering, as it does a name's open card (Stage 1254): the
-  hand goes for the part of a vessel the badges leave seen. Two person-paced cases from the lesson's own step 5: the water
-  taken up there and the pour panel opened over the beaker; every item on the bench keeps a part a press reaches. No
+  hand goes for the part of a vessel the badges leave seen; and a press the keyboard sends is its focus's (`verify_keys.ammine` failed the same way): a badge, a word or a card takes it only when it is the focus. Three cases from the lesson's own step 5: the water
+  taken up there and the pour panel opened over the beaker; every item on the bench keeps a part a press reaches; Enter on
+  the water's square takes it up. No
   record moves (the walk's record was made before 1367 and holds again). Still a fault for a player, said plainly: a press
   on the covered part of the bottle pins the sign; where the badge row goes when it would lie over another vessel is the
   next stage, Screen's choice.
