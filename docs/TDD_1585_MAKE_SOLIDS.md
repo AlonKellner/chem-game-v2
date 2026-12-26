@@ -22,10 +22,10 @@
 
 | Way | On the paper | Goal |
 |---|---|---|
-| Each pair mixed, filtered, handed in under its name | (fill in from the run's messages) | all five met |
+| Each pair mixed, filtered, handed in under its name | the pair's solid and at most a gram of water (the runner's messages, Stage 1606) | all five met |
 | The other way round (zinc into base, acid into baryta) | | met |
 | Barium white handed in as chalk; chalk as zinc white | | not met |
-| Blue water, zinc water and both sodas in one cup | blue flakes and zinc white together | not met |
-| The blue cup handed in whole, unfiltered | | (Puzzle's answer) |
+| Blue pair and zinc pair into one 250 mL flask (Stage 1606: the first test poured 80 mL into a 50 mL beaker, part spilled; a flask has the room) | blue flakes and zinc white together | neither met (each handed in in turn) |
+| The blue cup handed in whole, unfiltered | the solid with 40 g of water | not met: the paper is required (Puzzle: "the solid you separate"); each goal holds at most 1 g of water, as `base_leaves` does (Stage 1606, closes an exploit) |
 
 No record moves: a puzzle's bench is not digested.

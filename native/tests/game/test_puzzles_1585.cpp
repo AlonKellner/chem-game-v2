@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <initializer_list>
 #include <memory>
+#include <utility>
 #include <string>
 
 namespace {
@@ -76,7 +77,7 @@ void filtered_and_handed_in(lab::Lab &l, const char *cup, const char *funnel, co
 		}
 	}
 	must(l, wait_s(300));
-	MESSAGE(cup << " on " << funnel << ": " << grams_in(l, funnel, "calcium_carbonate") << " g chalk, " << grams_in(l, funnel, "barium_sulfate") << " g barium white, " << grams_in(l, funnel, "copper_hydroxide") << " g blue flakes, " << grams_in(l, funnel, "iron_iii_hydroxide") << " g rust, " << grams_in(l, funnel, "zinc_hydroxide") << " g zinc white; " << grams_in(l, cup, "water") << " g of water left in the cup");
+	MESSAGE(cup << " on " << funnel << ": " << grams_in(l, funnel, "calcium_carbonate") << " g chalk, " << grams_in(l, funnel, "barium_sulfate") << " g barium white, " << grams_in(l, funnel, "copper_hydroxide") << " g blue flakes, " << grams_in(l, funnel, "iron_iii_hydroxide") << " g rust, " << grams_in(l, funnel, "zinc_hydroxide") << " g zinc white; " << grams_in(l, cup, "water") << " g of water left in the cup" << "; water on the paper " << grams_in(l, funnel, "water") << " g");
 	must(l, nlohmann::json{ { "do", "detach" }, { "item", funnel } });
 	must(l, wait_s(30)); // (Stage 1319 mends a pour straight after a detach)
 	must(l, nlohmann::json{ { "do", "submit" }, { "item", funnel }, { "slot", slot } });
@@ -122,20 +123,33 @@ TEST_CASE("puzzles: 55a, make these solids: a white solid handed in under anothe
 	CHECK_FALSE(met(*l, "zinc_white"));
 }
 
-TEST_CASE("puzzles: 55a, make these solids: two pairs in one cup make two solids on one paper, and neither goal is met (Stage 1585)") {
-	auto l = bench();
-	mixed(*l, "soda_1", "blue");
-	mixed(*l, "zinc", "blue");
-	mixed(*l, "soda_3", "blue");
-	filtered_and_handed_in(*l, "blue", "funnel_1", "flask_1", 3);
-	CHECK(grams_in(*l, "funnel_1", "zinc_hydroxide") > 0.01);
-	CHECK_FALSE(met(*l, "blue_flakes"));
+TEST_CASE("puzzles: 55a, make these solids: two pairs in one cup (a flask, with the room for them) make two solids on one paper, and neither blue flakes nor zinc white is met (Stage 1585)") {
+	for (const auto &[goal, slot] : { std::pair<const char *, int>{ "blue_flakes", 3 }, std::pair<const char *, int>{ "zinc_white", 5 } }) {
+		CAPTURE(goal);
+		auto l = bench();
+		mixed(*l, "soda_1", "blue");
+		mixed(*l, "soda_3", "zinc");
+		must(*l, pour("blue", "flask_2")); // (the two pairs' 80 g of water: a 250 mL flask has room, a 50 mL beaker has not)
+		must(*l, pour("zinc", "flask_2"));
+		for (const char *s : SOLIDS) { // (what stayed on the cups' floors goes with them)
+			for (const char *cup : { "blue", "zinc" }) {
+				if (grams_in(*l, cup, s) > 0.0) {
+					must(*l, tip(cup, "flask_2", s));
+				}
+			}
+		}
+		filtered_and_handed_in(*l, "flask_2", "funnel_1", "flask_1", slot);
+		CHECK(grams_in(*l, "funnel_1", "copper_hydroxide") > 0.01);
+		CHECK(grams_in(*l, "funnel_1", "zinc_hydroxide") > 0.01);
+		CHECK_FALSE(met(*l, goal));
+	}
 }
 
-TEST_CASE("puzzles: 55a, make these solids: a mixed cup handed in whole, unfiltered, as it is (Stage 1585)") {
-	// (Puzzle's question: is the paper required? Told, not tuned; the CHECK follows the answer)
+TEST_CASE("puzzles: 55a, make these solids: the paper is required: a mixed cup handed in whole, with its water, meets no goal (Stage 1585)") {
+	// (Puzzle's answer: the lesson is the solid you separate; a goal holds the solid with at most a gram of water, as 23's paper does)
 	auto l = bench();
 	mixed(*l, "soda_1", "blue");
+	CHECK(grams_in(*l, "blue", "copper_hydroxide") > 0.32);
 	must(*l, nlohmann::json{ { "do", "submit" }, { "item", "blue" }, { "slot", 3 } });
-	MESSAGE("the blue cup handed in with its water: " << (met(*l, "blue_flakes") ? "met" : "not met"));
+	CHECK_FALSE(met(*l, "blue_flakes"));
 }

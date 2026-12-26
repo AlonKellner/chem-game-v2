@@ -1,3 +1,10 @@
+## Unreleased (2026-12-26, Stage 1606; 55a's goals hold the solid apart from its water, an exploit closed)
+
+- Puzzle 55a: each of its five goals now also holds the water on the handed-in item to at most 1 gram (the allowance
+  `base_leaves` uses), so a mixed cup handed in whole, unfiltered, is not met: the paper is required (Puzzle, the Inbox's
+  goals review). The two-pairs-in-one-cup test pours into a flask that has the room and checks both goals it names; the
+  benches' notes name their stages (`docs/TDD_1606_MEND_55A_65A.md`). No record moves.
+
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
