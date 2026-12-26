@@ -7,10 +7,9 @@
   than one solid (walls aside) the pour panel's one tip chip is "the solid", all its solids together in proportion, on
   every bench, secret or not; a vessel of one solid still names it. The text player is told why when it names one
   ("tip the solid (panel:tip:solid): a mix goes as a mix, every solid in its share"). The lab's own `tip` of a `species` is unchanged.
-  - The demo tutorial's two crystal tips are "tip in the solid" (the flask keeps a trace of malachite beside them).
 - **Boiled dry** (puzzle 27, read as "there was no salt"): "<id> boiled dry: no water is left", in place of "nothing is
   left for crystals to grow from".
-- `docs/TDD_1511_MIX_TIPS_WHOLE.md`; `test_mix_tips_whole.cpp`. Records: the demo's walk and the notice's words may move.
+- `docs/TDD_1511_MIX_TIPS_WHOLE.md`; `test_mix_tips_whole.cpp`. No record moves.
 
 ## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
 

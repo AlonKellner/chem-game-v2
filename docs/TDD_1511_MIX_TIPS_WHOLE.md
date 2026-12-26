@@ -23,8 +23,8 @@ makes it a mix, or tipping the heap by name would leave the trace behind, a sepa
   `Ui::locate`/`press` and the C API's `cg_ui_locate`, the hand player and `chem_tool play`, the plays. The lab's `tip ...
   species` command is unchanged; no player's route reaches it but through a chip.
 - The notice (`lab_step.cpp`): "<id> boiled dry: no water is left". It names nothing held, so a secret's limits keep.
-- `data/tutorials/demo.json`: the crystals' two tips (the flask over the funnel, the funnel back) click `panel:tip:solid`,
-  "tip in the solid": the flask keeps a trace of undecomposed malachite beside the pentahydrate (`test_demo_record.cpp`).
+- `data/tutorials/demo.json` is unchanged. Its crystals stand alone in the flask when tipped (the gate's walk found
+  `panel:tip:copper_sulfate_pentahydrate` on the screen at step 38, not "the solid"), so their chip still names them.
 
 **Tests** (`native/tests/game/test_mix_tips_whole.cpp`, failing first):
 - puzzle 13 at a person's pace (each glide half a second, every frame drawn): the powder carried over the funnel, the
@@ -44,5 +44,4 @@ tipped from the flask, where white salt may have come out of the full brine besi
 the goal names no white salt) and 77 (`test_puzzles_1337.cpp:115`, the copper oxide from the dish, beside a trace of
 unburnt copper at most).
 
-**Records**: the demo's walk (its two crystal tips now carry the malachite's trace) and any record holding the boiled-dry
-notice's words may move; made again on the train and listed.
+**Records**: none move. The demo is unchanged, and the boiled-dry notice's old words are in no record.
