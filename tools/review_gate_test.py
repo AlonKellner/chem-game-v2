@@ -97,10 +97,12 @@ BLOCKER = {"severity": "blocker", "category": "correctness", "file": "a", "line"
 
 def self_test():
     import inbox
+    import kernel_run
     import land
     import train
     here = os.path.join(R.ROOT, R.DIR)
     was = (R.REPO, R.PROJECTS, os.environ.get("CHEM_INBOX"))
+    kernel_run.said = lambda *a, **k: (True, "")  # (Stage 1599: its own test's)
     with tempfile.TemporaryDirectory() as d:
         t = Bench(d)
         R.REPO, R.PROJECTS = t.repo, t.projects
@@ -214,7 +216,7 @@ def self_test():
             t.session(new, SONNET)
             t.branch({"tools/x.py": "7\n"}, OPUS)
             refused(t.ask(new), "the session that asked is claude-sonnet-5-5's")
-            refused(t.ask(CHEM, author=None), "not known")
+            refused(t.ask(CHEM, author=None), "not known: asked with a branch's tools from before Stage 1591: merge main and ask again")
 
             # the kernel and the physics go to Fable; what a puzzle's words need, to the light route; the strongest of a change's
             t.branch({"native/core/a.cpp": "2\n", "data/puzzles/p.json": "{1}\n"})

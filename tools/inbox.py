@@ -21,6 +21,7 @@ Kept on this Mac, in ~/Library/Caches/chem-game-v2/inbox/ (CHEM_INBOX: another):
 taste.md (the inbox session's notes on what the user cares about, kept by it).
 """
 import argparse
+import contextlib
 import fcntl
 import json
 import os
@@ -163,6 +164,8 @@ def ask(summary, look="", question="", evidence="", kind="signoff", cwd=None, no
             entry["review"] = review_gate.brief(entry)
         except (review_gate.Unknown, OSError) as e:
             entry["review"] = f"its author is not known ({e})"
+        import kernel_run
+        entry["kernel"] = kernel_run.said(ctx.get("head") or "HEAD", cwd or os.getcwd())  # (Stage 1599)
     if open_one:
         entry["history"] = open_one.get("history", []) + [{"at": entry["at"], "by": "session", "verdict": "asked again"}]
     save(entry)
@@ -252,6 +255,10 @@ def decide(n, verdict, why, by="inbox", provisional="", review_override=""):
             raise ValueError(f"not signed: {lacks}")
         if over:
             why = f"{why} REVIEW OVERRIDDEN: {over}"
+        import kernel_run
+        e["kernel"] = kernel_run.said(e.get("head") or "")  # (Stage 1599) looked at again: a run may have ended since the ask
+        if not e["kernel"][0]:
+            print(f"!! inbox: request {n}: {e['kernel'][1]}", file=sys.stderr)
     e["status"] = verdict
     e["by"] = by
     e["why"] = why
@@ -466,6 +473,8 @@ def brief(e, whole=False):
         lines.append(f"    to look: {e['look']}")
     if e.get("review"):
         lines.append(f"    review: {e['review']}")
+    if (e.get("kernel") or [1, ""])[1]:
+        lines.append(f"    {'kernel' if e['kernel'][0] else '!! kernel'}: {e['kernel'][1]}")
     lines.append(f"    changed: {e.get('stat')}; records moved: {len(e.get('records_moved', []))}; pictures' records: "
                  f"{len(e.get('pictures_moved', []))}; approvals listed: {len(e.get('approvals', []))}"
                  + ("; UNCOMMITTED changes in its worktree" if e.get("dirty") else ""))
@@ -544,6 +553,9 @@ def self_test_1018():
 def self_test():
     import review_gate
     review_gate.off_for_tests()  # (Stage 1591)
+    import kernel_run
+    kernel_words = [(True, "")]  # (Stage 1599) their commits are made up: what is found is the test's to say
+    kernel_run.said = lambda *a, **k: kernel_words[-1]
     self_test_988()
     self_test_1018()
     # (Stage 678) the Makefile's `text`: a text given to make reaches its tool letter by letter ("$10 a month" was "0 a month")
@@ -584,7 +596,12 @@ def self_test():
         import io
         s = io.StringIO()
         assert wait(n, most_h=0, poll_s=0, out=s) == 3 and "brought to the user" in s.getvalue(), s.getvalue()
-        decide(n, "signed", "the user looked: fine", by="user")
+        kernel_words.append((False, "it changes the kernel and no run of every puzzle is found"))  # (Stage 1599)
+        with contextlib.redirect_stderr(io.StringIO()) as warned:
+            decide(n, "signed", "the user looked: fine", by="user")
+        assert "no run of every puzzle" in warned.getvalue() and load(n)["status"] == "signed", "warned, not refused"
+        assert "!! kernel: it changes the kernel" in brief(load(n)), brief(load(n))
+        kernel_words.pop()
         s = io.StringIO()
         assert wait(cwd=repo, poll_s=0, out=s) == 0 and "signed by the user" in s.getvalue(), s.getvalue()
         assert "make land at once" in s.getvalue() and "wait for nothing else" in s.getvalue(), s.getvalue()  # (Stage 614)
