@@ -161,6 +161,10 @@ TEST_CASE("calculator: a weak acid joins what its hydrogen ions take, as a stron
 		const Result r = ask(a, b);
 		MESSAGE(std::string(a), " + ", std::string(b), ": ", std::string(lab::predict::name_of(r.kind)), "; ", r.why);
 		CHECK(r.kind == Kind::reacts);
+		if (std::string(b) == "acetic_acid_aq" && joining(r) != nullptr) { // all of its 0.1 mol, and half of the hydroxide
+			CHECK(joining(r)->scarcer == b);
+			CHECK(joining(r)->share > 0.98);
+		}
 	}
 	// copper gives no hydrogen to an acid, weak or strong; table salt has none to give
 	for (const auto &[a, b] : { std::pair{ "copper", "acetic_acid_aq" }, std::pair{ "magnesium", "sodium_chloride_aq" } }) {
@@ -171,7 +175,7 @@ TEST_CASE("calculator: a weak acid joins what its hydrogen ions take, as a stron
 	}
 	const chem::SpeciesTable &table = *lab::builtin_tables().species;
 	const auto gives = [&](const char *id, const char *ion = "hydrogen_ion") { return lab::predict::family(table, lab::builtin_tables().reactions, table.find(id)).count(table.find(ion).index) > 0; };
-	for (const char *id : { "magnesium_oxide", "magnesium_hydroxide", "sodium_hydroxide_aq" }) {
+	for (const char *id : { "copper_hydroxide", "magnesium_hydroxide", "sodium_hydroxide_aq" }) {
 		CHECK_MESSAGE(gives(id, "hydroxide_ion"), id);
 	}
 	for (const char *id : { "magnesium", "sodium_chloride_aq", "acetic_acid_aq", "calcium_carbonate" }) {
