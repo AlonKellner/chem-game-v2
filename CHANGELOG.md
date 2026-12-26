@@ -8,7 +8,12 @@
   smaller, so each round spilled too little and the beaker was left over its brim: 342 g of 0.32 mol/kg aluminium
   sulfate poured into a 50 mL beaker failed V2. The share is now of the solution's own volume
   (`docs/TDD_1478_SPILL_OF_A_SMALLER_SOLUTION.md`).
-  - **No record is meant to move**: a solution larger than its liquid spills as it did, to the bit.
+  - **A wall's wet film is measured as its spill measures it.** A wall's run-off measured its film by its parts where
+    the spill now takes a share of the film's own volume: a film of ethanol and water, smaller than the two apart, was
+    taken whole and the wall left dry every other step (the gate's first run: `mixtures` moved by 33 resolutions).
+    The run-off now measures the film's own volume, and the wall keeps its hold.
+  - **One record is made again, within its resolution**: `mixtures`, 126 readings, the most by 0.208 of its
+    resolution. A solution larger than its liquid spills as it did, to the bit.
 
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 

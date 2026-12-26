@@ -2732,6 +2732,14 @@ void Simulation::run_off() {
 				held += !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Solid) ? static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table, def, kelvin) : 0.0;
 			}
 		}
+		// (Stage 1478) measured as its spill measures it, the solution's own volume and not its parts': a film of ethanol
+		// and water is up to 3 % smaller than the two apart, and a film's worth over its hold by its parts was more than
+		// the whole film by its own volume, so the spill took all of it and left the wall dry (the hold is the film's own)
+		if (wall && held > 0.0) {
+			if (const Fill fill = fill_of(table, state, kelvin, &world_.open_meta()); fill.defined && fill.condensed > 0.0) {
+				held = fill.condensed;
+			}
+		}
 		if (wall && held > meta.brim) {
 			spill_out(cell, held - meta.brim, kelvin, CellId{ meta.spill_to }, spilled);
 		}

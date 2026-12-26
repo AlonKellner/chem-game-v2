@@ -300,6 +300,48 @@ TEST_CASE("brim: a solution smaller than its liquid alone (aluminium sulfate's, 
 	}
 }
 
+TEST_CASE("brim: a wall's film of ethanol and water, smaller than the two apart, runs off to its hold and keeps it: the wall is not left dry (Stage 1478)") {
+	// a ring of glass wet with 2 uL of ethanol and water, one to one by moles (some 2 % under their parts' volume), over
+	// a hold of 0.02 uL, less than the film's shrinking, its spill a pool below: what stays is the hold, by the film's
+	// own volume (by its parts the film's worth over the hold was more than the whole film)
+	const double HOLD = 0.02e-9;
+	const SpeciesTable &table = builtin_species();
+	const SpeciesId glass = table.find("glass"), ethanol = table.find("ethanol");
+	REQUIRE(glass.index >= 0);
+	REQUIRE(ethanol.index >= 0);
+	World::Builder b(table);
+	const CellId ring = b.add_cell("ring"), pool = b.add_cell("pool"), room = b.add_cell("room");
+	const double v_water = table.species(builtin::water).molar_volume, v_ethanol = table.species(ethanol).molar_volume;
+	const double each = 2.0e-9 / (v_water + v_ethanol); // mol of each
+	b.set_amount(ring, glass, mol(0.01)).set_amount(ring, builtin::water, mol(each)).set_amount(ring, ethanol, mol(each)).set_temperature(ring, 298.15);
+	b.set_amount(pool, builtin::water, mol(1e-3)).set_temperature(pool, 298.15);
+	b.set_amount(room, builtin::nitrogen, mol(1.0)).set_temperature(room, 298.15);
+	b.set_spill(room);
+	b.set_spill_to(ring, pool);
+	std::string why;
+	auto built = b.build(&why);
+	REQUIRE_MESSAGE(built.has_value(), why);
+	Simulation sim(std::move(*built), {});
+	REQUIRE(sim.world().set_brim(ring, HOLD) == Refusal::None);
+	const auto film = [&] {
+		const World &w = sim.world();
+		const Thermal at = thermal_state(w.species(), w.snapshot_cell(ring), &w.meta(ring));
+		const Fill fill = fill_of(w.species(), w.snapshot_cell(ring), at.temperature, &w.open_meta());
+		REQUIRE(fill.defined);
+		return fill.condensed;
+	};
+	const double before = film();
+	REQUIRE(before < 0.99 * 2.0e-9); // the mixture is smaller than its parts, by more than a hundredth
+	REQUIRE(before > 0.96 * 2.0e-9);
+	for (int i = 0; i < 3; ++i) {
+		const StepTrace trace = sim.step();
+		const Violations v = check_all(sim.world().species(), trace, sim.equilibria());
+		REQUIRE_MESSAGE(v.empty(), "step " << i << ": " << v[0]);
+		// the wall keeps its hold: not nothing (the spill's measure against the caller's), nor the hold by its parts
+		CHECK(film() == doctest::Approx(HOLD).epsilon(0.002));
+	}
+}
+
 TEST_CASE("brim: a boiling liquid's swell takes its room under the brim: what it lifts past runs to its own spill, every invariant held, and V2 fires on a cell holding more (Stage 768)") {
 	auto x = bench(BRIM, true);
 	REQUIRE(x.has_value());
