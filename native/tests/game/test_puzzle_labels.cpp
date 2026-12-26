@@ -5,6 +5,7 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <fstream>
 #include <map>
 #include <sstream>
@@ -26,9 +27,11 @@ std::string read(const std::string &relative) {
 	return out.str();
 }
 
-std::map<std::string, std::string> labels_of(const std::string &bench, std::vector<std::string> *vessels = nullptr) {
+// (Stage 1508) a bench's labels from its text; VESSELS: the vessels that hold anything, liquid or solid (an empty one, or
+// one of gas alone, is told by its own name: Puzzle's rule, beside Stage 1247's "an empty cup is not said to hold anything")
+std::map<std::string, std::string> labels_from(const std::string &text, const std::string &bench, std::vector<std::string> *vessels = nullptr) {
 	std::string why;
-	auto ui = lab::Ui::open(read("data/puzzles/" + bench + ".json"), why);
+	auto ui = lab::Ui::open(text, why);
 	REQUIRE_MESSAGE(ui != nullptr, bench << ": " << why);
 	ui->whole_view();
 	for (int k = 0; k < 30; ++k) {
@@ -37,7 +40,7 @@ std::map<std::string, std::string> labels_of(const std::string &bench, std::vect
 	ui->draw();
 	if (vessels != nullptr) {
 		for (const lab::ItemView &v : ui->lab().view().items) {
-			if (v.kind == "vessel") {
+			if (v.kind == "vessel" && (v.liquid_ml > 0.0 || v.solid_ml > 0.0)) {
 				vessels->push_back(v.id);
 			}
 		}
@@ -49,6 +52,10 @@ std::map<std::string, std::string> labels_of(const std::string &bench, std::vect
 		}
 	}
 	return out;
+}
+
+std::map<std::string, std::string> labels_of(const std::string &bench, std::vector<std::string> *vessels = nullptr) {
+	return labels_from(read("data/puzzles/" + bench + ".json"), bench, vessels);
 }
 
 } // namespace
@@ -75,18 +82,42 @@ TEST_CASE("puzzle labels: puzzle 2's cups say what they hold, and none says what
 	}
 }
 
-TEST_CASE("puzzle labels: every puzzle bench opens, and each of its vessels wears a label (Stage 1247)") {
+// (Stage 1508) the vessels of VESSELS that wear no label of their own in L
+std::vector<std::string> unlabelled(const std::map<std::string, std::string> &l, const std::vector<std::string> &vessels) {
+	std::vector<std::string> out;
+	for (const std::string &v : vessels) {
+		const auto own = l.lower_bound("label:" + v + ":");
+		if (own == l.end() || own->first.rfind("label:" + v + ":", 0) != 0) {
+			out.push_back(v);
+		}
+	}
+	return out;
+}
+
+TEST_CASE("puzzle labels: every puzzle bench opens, and each of its vessels that holds anything wears a label (Stage 1247, Stage 1508)") {
+	// (Stage 1508) each vessel its own: a goal's label alone had passed the bench. A vessel that holds nothing (an empty
+	// cup, a funnel with paper, a flask) is told by its name (Puzzle, ledger Q-23)
 	for (const char *bench : BENCHES) {
 		std::vector<std::string> vessels;
 		const auto l = labels_of(bench, &vessels);
 		CHECK_MESSAGE(!l.empty(), std::string(bench));
-		// (Stage 1508) each vessel its own: a goal's label alone passed the bench
 		CHECK_MESSAGE(!vessels.empty(), std::string(bench));
-		for (const std::string &v : vessels) {
-			const auto own = l.lower_bound("label:" + v + ":");
-			CHECK_MESSAGE((own != l.end() && own->first.rfind("label:" + v + ":", 0) == 0), std::string(bench) << ": " << v << " wears no label");
+		for (const std::string &v : unlabelled(l, vessels)) {
+			FAIL_CHECK(std::string(bench) << ": " << v << " holds something and wears no label");
 		}
 	}
+	// it fires: cloud's cloudy water, its labels taken off, is named
+	nlohmann::json cloud = nlohmann::json::parse(read("data/puzzles/cloud.json"));
+	for (nlohmann::json &item : cloud.at("items")) {
+		if (item.value("id", "") == "cloudy") {
+			item.erase("label");
+			item.erase("labels");
+		}
+	}
+	std::vector<std::string> vessels;
+	const auto l = labels_from(cloud.dump(), "cloud (corrupted)", &vessels);
+	CHECK(std::find(vessels.begin(), vessels.end(), "cloudy") != vessels.end());
+	CHECK(unlabelled(l, vessels) == std::vector<std::string>{ "cloudy" });
 }
 
 TEST_CASE("puzzle labels: no declared label on any puzzle bench says what is wanted (Stage 1292)") {
