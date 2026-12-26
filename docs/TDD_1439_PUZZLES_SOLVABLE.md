@@ -44,7 +44,7 @@ left out where the solid is gone by then (23, 66, 72, 74, 75, 76, 77). The first
 
 ## What follows
 
-- 19a (Flow's Stage 1470) gets its solution when it lands. A puzzle landing without one fails PZ1, so its stage adds it.
+- 19a (Flow's Stage 1470, landed before this one) is here: each cup weighed on the scale, the salt two at least 2 g heavier. From now on a puzzle landing without a solution fails PZ1, so its stage adds it.
 - Playtest's items 6 and 7 (a report per puzzle at close, a journal per puzzle): Stage 1482.
 
 **Records**: none moves (a test and its data).

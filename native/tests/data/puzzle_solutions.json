@@ -2055,6 +2055,132 @@
 				"seconds": 700
 			}
 		],
+		"heavier_water": [
+			{
+				"do": "weigh",
+				"balance": "scale",
+				"vessel": "cup_1"
+			},
+			{
+				"do": "wait",
+				"seconds": 2
+			},
+			{
+				"weigh": "cup_1",
+				"as": "cup_1"
+			},
+			{
+				"do": "unweigh",
+				"balance": "scale"
+			},
+			{
+				"do": "weigh",
+				"balance": "scale",
+				"vessel": "cup_2"
+			},
+			{
+				"do": "wait",
+				"seconds": 2
+			},
+			{
+				"weigh": "cup_2",
+				"as": "cup_2"
+			},
+			{
+				"do": "unweigh",
+				"balance": "scale"
+			},
+			{
+				"do": "weigh",
+				"balance": "scale",
+				"vessel": "cup_3"
+			},
+			{
+				"do": "wait",
+				"seconds": 2
+			},
+			{
+				"weigh": "cup_3",
+				"as": "cup_3"
+			},
+			{
+				"do": "unweigh",
+				"balance": "scale"
+			},
+			{
+				"do": "weigh",
+				"balance": "scale",
+				"vessel": "cup_4"
+			},
+			{
+				"do": "wait",
+				"seconds": 2
+			},
+			{
+				"weigh": "cup_4",
+				"as": "cup_4"
+			},
+			{
+				"do": "unweigh",
+				"balance": "scale"
+			},
+			{
+				"expect": {
+					"heavier": "cup_1",
+					"than": "cup_2",
+					"by_g": 2.0
+				}
+			},
+			{
+				"expect": {
+					"heavier": "cup_1",
+					"than": "cup_3",
+					"by_g": 2.0
+				}
+			},
+			{
+				"expect": {
+					"heavier": "cup_4",
+					"than": "cup_2",
+					"by_g": 2.0
+				}
+			},
+			{
+				"expect": {
+					"heavier": "cup_4",
+					"than": "cup_3",
+					"by_g": 2.0
+				}
+			},
+			{
+				"do": "pour",
+				"from": "cup_1",
+				"to": "jug_salt",
+				"all": true
+			},
+			{
+				"do": "pour",
+				"from": "cup_2",
+				"to": "jug_water",
+				"all": true
+			},
+			{
+				"do": "pour",
+				"from": "cup_3",
+				"to": "jug_water",
+				"all": true
+			},
+			{
+				"do": "pour",
+				"from": "cup_4",
+				"to": "jug_salt",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			}
+		],
 		"chalk_with_acid": [
 			{
 				"do": "pour",
