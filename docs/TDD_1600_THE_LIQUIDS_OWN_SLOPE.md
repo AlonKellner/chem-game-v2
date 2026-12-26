@@ -87,11 +87,11 @@ within its resolution, and made again here:
 - `extraction` 0.054 of its resolution (a conductivity, flask_2 uS/cm, step 51); 1,202 readings differ;
 - `triiodide` 0.017 of its resolution (a conductivity, flask_2 uS/cm, step 42); 1,660 readings differ.
 
-Main's own code, with no change, already moves 28 other experiments' records from main's files, six of them beyond their
-resolution, all conductivity (uS/cm, resolution 0.005 on values of 1e4 to 6e5): quota 2.9e3 resolutions, iodine_clock 1.2e3,
-rate 143, boiling_point 21, crystal_violet 11, entropy 3.4. Those are main's: their files were last made at Stage 1393
-(11:04), before Stage 1577 changed the settling (14:12). They are not Stage 1600's and are left as main has them (Chem's A,
-shown by `verify-record ID=boiling_point,entropy,quota` on main: 21.2, 3.4 and 2,942 resolutions, as on this branch).
+Main's own code, with no change, also no longer matches 28 other experiments' records from main's files (measured on the
+same runners: `boiling_point`, `entropy` and `quota` made alone on main moved the same as on this branch). Those are main's,
+not Stage 1600's, and are left as main has them; Stage 1611 makes them again and measures each against its resolution (all
+within it: a conductivity's resolution is relative, which an earlier version of this section read as absolute and called six
+of them beyond it: withdrawn).
 
 ## Puzzle 40's film
 
