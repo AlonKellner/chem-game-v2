@@ -10,6 +10,7 @@
 #include <doctest/doctest.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace {
@@ -20,6 +21,7 @@ namespace {
 std::string bench(double ammonia_mol, bool burner = true) {
 	return R"({"format": "chem-bench/2", "grid": [28, 15], "gear": ["goggles", "lab_coat", "gloves", "gas_mask"],
 		"room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "bath", "at": [14, 7], "kind": "vessel", "volume_ml": 2000, "wall": "glass", "glassware": "beaker", "wall_g": 300},
 		{"id": "cup", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
 			"contents": {"water": {"g": 100}, "ammonia_aq": {"mol": )" +
 			std::to_string(ammonia_mol) + R"(}}})" + (burner ? R"(,
@@ -136,15 +138,39 @@ TEST_CASE("gear: the mask taken off in bad air, and the bar falls from then on (
 	CHECK(l->view().lungs > worst);
 }
 
-TEST_CASE("gear: a vessel's square is read only where it STANDS on the bench (Stage 1550)") {
+// what `square_x` reads for an item, or nothing
+std::optional<double> square(const lab::Lab &l, const std::string &item, const std::string &what = "square_x") {
+	lab::Quantity q;
+	q.item = item;
+	q.what = what;
+	return lab::measure(l.view(), q);
+}
+
+TEST_CASE("gear: a vessel's square is read where it stands and NOWHERE else (Stage 1550)") {
 	auto l = open(bench(0.0, false));
 	CHECK(read(*l, "cup", "square_x") == 8.0);
 	CHECK(read(*l, "cup", "square_y") == 7.0);
 	// nothing is read of what the bench does not hold, so a goal naming it is simply never met
-	lab::Quantity gone;
-	gone.item = "no_such_cup";
-	gone.what = "square_x";
-	CHECK_FALSE(lab::measure(l->view(), gone).has_value());
+	CHECK_FALSE(square(*l, "no_such_cup").has_value());
+
+	SUBCASE("stowed in the cabinet: nothing, and its square again once it is put back") {
+		ok(*l, R"({"do": "stow", "item": "cup"})");
+		CHECK_FALSE(square(*l, "cup").has_value());
+		CHECK_FALSE(square(*l, "cup", "square_y").has_value());
+		ok(*l, R"({"do": "place", "item": "cup", "at": [3, 4]})");
+		CHECK(read(*l, "cup", "square_x") == 3.0); // (its new square, not the one it left)
+		CHECK(read(*l, "cup", "square_y") == 4.0);
+	}
+	SUBCASE("standing in another vessel: nothing") {
+		ok(*l, R"({"do": "stand", "item": "cup", "in": "bath"})");
+		CHECK_FALSE(square(*l, "cup").has_value());
+		CHECK_FALSE(square(*l, "cup", "square_y").has_value());
+		CHECK(read(*l, "bath", "square_x") == 14.0); // (the one it stands IN is still read, where it stands)
+	}
+	SUBCASE("thrown in the trash: nothing") {
+		ok(*l, R"({"do": "trash", "item": "cup"})");
+		CHECK_FALSE(square(*l, "cup").has_value());
+	}
 }
 
 TEST_CASE("gear: what is worn and what is hurt live through a save (Stage 1550)") {

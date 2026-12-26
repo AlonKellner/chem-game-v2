@@ -97,9 +97,13 @@ auto Lab::Impl::breathe(double seconds) -> void {
 	};
 	spoke(lungs, lungs_said, "Your lungs' health", ". Breathe cleaner air and it comes back");
 	spoke(room_now, room_said, "The room's air", ". Keep what you boil out of it");
-	spoke(eyes_bar, eyes_said, "Your eyes", ". Wear the goggles and they come back");
-	spoke(body_bar, body_said, "Your skin", ". Wear the coat and it comes back");
-	spoke(hands_bar, hands_said, "Your hands", ". Wear the gloves and they come back");
+	// (Stage 1550) these three name what STOPS the harm, as the lungs' does, and not a piece of gear: a bar fills
+	// because its cause ended, and no piece of gear heals one. They cannot fire yet -- nothing harms these three until
+	// the burn table (Stage 1551) and the spill stage -- and each of those stages words its own cause in ("...:
+	// gloves keep the heat out") once it has one to name.
+	spoke(eyes_bar, eyes_said, "Your eyes", ". Stop what is hurting them and they come back");
+	spoke(body_bar, body_said, "Your skin", ". Stop what is hurting it and it comes back");
+	spoke(hands_bar, hands_said, "Your hands", ". Stop what is hurting them and they come back");
 }
 
 } // namespace lab

@@ -11,8 +11,11 @@
 - A worn gas mask keeps the lungs' bar from falling in bad air, and never cleans the room: the room's own bar counts
   every gas, masked or not. Which gases a mask stops is declared a simplification (`gas_mask_stops`) rather than
   claimed as a filter's rating; what a filter cannot hold is named and never stopped.
-- `square_x` and `square_y` of a vessel, read only while it STANDS on the bench, so a goal may ask for one at a
-  marked place and a cup merely carried over it can never count as placed.
+- `square_x` and `square_y` of a vessel, read only while it STANDS on the bench: in the cabinet, the outbox or the
+  trash, on another's mouth or standing in one it reads nothing. The lab is not told of a CARRY -- that is the
+  screen's, and reaches the lab only as the `move` that puts the vessel down -- so a carried vessel still reads the
+  square it left, never the one it is held over. A goal asking for a mark is thus not met by carrying a cup across it
+  and is met once it is put down; a cup lifted OFF a mark goes on reading that mark until it is set down elsewhere.
 - Of the four pieces only the mask has a cause yet: the gloves wait on the burn table (Stage 1551), the goggles
   and coat on the spill stage.
 

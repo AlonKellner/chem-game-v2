@@ -65,8 +65,23 @@ square_x between [..], square_y between [..], hands at_least 0.5, eyes at_least 
 
 **Nothing is read unless the vessel stands on the bench.** Not in the cabinet, the outbox or the trash, not on another's
 mouth, not standing in one. Chem found the hole this closes: `for_s` alone does *not* catch a cup held still over the
-mark, because every term would hold without a break. With the reading silent unless it stands, a cup carried across or
-held above reads nothing and can never count as placed, and `for_s` times the putting down alone.
+mark, because every term would hold without a break.
+
+**What a carry actually does, which is not what I first wrote here.** The lab is never told that a vessel is in the
+hand. The carry lives on the screen (`ui.cpp`, `carrying`) and reaches the lab only as the `move` that puts the vessel
+down. So a carried vessel keeps `place == Bench` and goes on reading **the square it left** -- it does not read the
+square it is held over. Puzzle 2a's need still holds, because a cup carried over the mark does not read the mark; but
+it holds for that reason, not because a held cup reads nothing. Two consequences follow and are stated rather than
+discovered later:
+
+- A cup **lifted off** a mark goes on satisfying that mark until it is set down somewhere else. If a puzzle needs
+  lifting to break the goal, that is a further need and Puzzle must say so (asked).
+- A goal's `for_s` therefore times the **standing**, and a Ui test at a person's pace is what holds it: press, carry
+  over the mark, wait past `for_s`, goal not met; put down, met.
+
+Chem caught this claim in the first draft, where the code comment, the TDD, GAME_SPEC and the commit message all said a
+carried cup "reads nothing and can never count as placed". The behaviour the puzzle needs was right; the account of why
+was wrong.
 
 ## Two names that were already taken
 

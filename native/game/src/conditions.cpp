@@ -209,9 +209,11 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		return view.hands;
 	}
 	// (Stage 1550) where a vessel STANDS, so a goal can ask for it at a marked place. Nothing is read unless it stands
-	// on the bench: not in the cabinet, the outbox or the trash, not on another's mouth, not standing in one, and not
-	// while it is being carried. A goal's for_s then covers only the putting down -- a cup held over the mark, or
-	// carried across it, reads nothing and can never count as placed.
+	// on the bench: not in the cabinet, the outbox or the trash, not on another's mouth, and not standing in one.
+	// The lab is NOT told that a vessel is being carried -- the carry lives on the screen (ui.cpp `carrying`) and
+	// reaches the lab only as the `move` that puts the vessel down -- so a vessel in the hand still reads the square it
+	// LEFT, never the one it is held over. A goal asking for a mark is therefore not met by carrying a cup across it,
+	// and is met once it is put down; a goal's for_s then times the standing.
 	if (q.what == "square_x" || q.what == "square_y") {
 		for (const ItemView &i : view.items) {
 			if (i.id == q.item) {

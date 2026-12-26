@@ -386,8 +386,11 @@ auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 	if (q.what == "hands") {
 		return hands_bar;
 	}
-	// (Stage 1550) where a vessel STANDS. Nothing is read unless it stands on the bench, so a cup held over a mark or
-	// carried across it reads nothing and can never count as placed; a goal's for_s then times the putting down alone.
+	// (Stage 1550) where a vessel STANDS: on the bench only, not in the cabinet, the outbox or the trash, not on
+	// another's mouth, and not standing in one. The lab is NOT told of a carry (that is the screen's, ui.cpp
+	// `carrying`, and reaches the lab only as the `move` that puts the vessel down), so a vessel in the hand still
+	// reads the square it LEFT, never the one it is over: a goal asking for a mark is not met by carrying a cup across
+	// it, and is met once it is put down.
 	if (q.what == "square_x" || q.what == "square_y") {
 		for (const Item &i : items) {
 			if (i.id == q.item) {

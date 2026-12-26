@@ -10941,9 +10941,12 @@ limits and by how much of it is in the air.
     (`data/simplifications.json`, `gas_mask_stops`): no breakthrough time, no cartridge class, no face-seal leak. What
     a filter cannot hold is named and never stopped (carbon dioxide passes one; too little oxygen is not cured by one).
   - **Where a vessel stands** (`square_x`, `square_y`): read only while it stands on the bench, so a goal may ask for
-    one at a marked place. A vessel held, carried, in the cabinet, the outbox or the trash, on another's mouth or
-    standing in one reads nothing, so a cup carried over a mark can never count as placed and a goal's `for_s` (§13.5)
-    times the putting down alone.
+    one at a marked place. A vessel in the cabinet, the outbox or the trash, on another's mouth or standing in one
+    reads nothing. The lab is not told that a vessel is being CARRIED: the carry is the screen's (§13.10, `carrying`)
+    and reaches the lab only as the `move` that puts the vessel down, so a vessel in the hand still reads the square it
+    LEFT, never the one it is held over. A goal asking for a mark is therefore not met by carrying a cup across it, and
+    is met once it is put down, its `for_s` (§13.5) timing the standing. A cup LIFTED off a mark goes on reading that
+    mark until it is set down elsewhere.
   - Of the four pieces only the mask has a cause when this lands: the gloves wait on the burn table (Stage 1551) and
     the goggles and coat on the spill stage. The other three are worn and inert until then, and the lab says so.
 - **The lungs' bar** (`LabView::lungs`, state): full at 1. Over a gas's short-term limit it falls by how far over the
