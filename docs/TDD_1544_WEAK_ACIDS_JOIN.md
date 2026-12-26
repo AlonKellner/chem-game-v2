@@ -20,13 +20,14 @@ zinc in iron(II) sulfate is still told by the iron. What dissolved carbon dioxid
 
 The base's side is the same fault. Milk of magnesia (magnesium hydroxide) and acetic acid run as three processes, as the
 signs tell them since Stage 1541: the acid gives hydrogen ions, the solid gives hydroxide ions, the two meet as water. None
-took of both. So the hydroxide ion is of what makes water of hydrogen ions alone (an oxide, a hydroxide, a hydroxide's
-complex): the meeting is then the process that joins them.
+took of both. So the hydroxide ions are of what makes water of hydrogen ions alone at once (a hydroxide, silver oxide; magnesium
+oxide has a rate and takes the hydrogen ions itself): the meeting is then the process that joins them.
 
 **How far it went.** Told of these processes, the share was of the hydrogen ions passing through: "93 % of the H+" of
 magnesium in acetic acid, of which 0.0025 mol of 0.1 had dissolved. Hydrogen ions past what was free at the start came of
 an acid that held them back; where the acids fell by as much as is missing, the share is of all they held, and the acid is
-named as what runs short: 4.8 % of the acetic acid. Several steps are counted, phosphoric acid's three.
+named as what runs short: 4.8 % of the acetic acid. Several steps are counted, phosphoric acid's three; a solid hydroxide's
+ions the same way.
 
 ## 3. Test
 

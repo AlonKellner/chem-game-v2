@@ -5,7 +5,7 @@
 - `docs/TDD_1544_WEAK_ACIDS_JOIN.md`, GAME_SPEC §13.32. Asked of magnesium and acetic acid it said the lab knows no process
   that joins them, over its own list of the magnesium dissolving: an acid's hydrogen ion counted as its own only where the
   acid is held as ions. The hydrogen ion a substance gives up itself is now of it, and the
-  hydroxide ion of an oxide or a hydroxide: vinegar's acid and milk of magnesia react too. No record moves.
+  hydroxide ions of a hydroxide; how far it went is told of all the acid held, not of the ions free at a time: vinegar's acid and milk of magnesia react too. No record moves.
 
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
