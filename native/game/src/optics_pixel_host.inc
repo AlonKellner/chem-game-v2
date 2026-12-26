@@ -78,6 +78,10 @@ inline vec4 scene_vec(int i) {
 inline real display_exposure() {
 	return static_cast<real>(current->exposure);
 }
+// (Stage 1275) the room's lights' level the scene is shown at (its white 100 cd/m2 at 1)
+inline real display_level() {
+	return static_cast<real>(current->lights_level);
+}
 inline real row_value(int i) {
 	return current->rows[static_cast<size_t>(i)];
 }
@@ -294,6 +298,18 @@ inline vec4 anchor_vec(int which, int x, int y) {
 // (Stage 352) where they are, a part that cannot be put apart has no correction, as on the GPU's full pass
 // (parts_frames: the pixel's step is the full pass's of frames that read parts apart, a sensor's display's too)
 thread_local bool parts_apart = false, parts_blind = false, parts_frames = false;
+// (Stage 1332) the glare's store and head (lab::optics_glare_drawn's: the GPU's are its buffer's)
+thread_local std::vector<vec3> *glare_store = nullptr;
+thread_local const real *glare_heads = nullptr;
+inline vec3 glare_get(int i) {
+	return (*glare_store)[static_cast<size_t>(i)];
+}
+inline void glare_set(int i, const vec3 &c) {
+	(*glare_store)[static_cast<size_t>(i)] = c;
+}
+inline real glare_head(int i) {
+	return glare_heads[i];
+}
 #define OPTICS_CORRECTIONS_APART 1
 #define CORRECTIONS_IN_PLACE (!parts_frames)
 #include "../shader/optics_pixel.glsl"

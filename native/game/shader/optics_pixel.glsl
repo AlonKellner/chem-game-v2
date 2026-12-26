@@ -11241,6 +11241,511 @@ float hue_degrees(float b, float a) {
 	return h < 0.0 ? h + 360.0 : h;
 }
 
+// ---- (Stage 1275, GAME_SPEC §12.5 "A light past the display's white") after the spectrum and its colorimetry, what the
+// eye and the display do with a light brighter than the room's white (eye-whites: the light at its exposure, the room's
+// white 1); data/display.json, held to it by native/tests/game/test_display.cpp.
+// Bezold-Bruecke: a light is seen of a hue nearer yellow or blue as its retinal illuminance rises. Purdy measured the
+// shift of the wavelength a spectral light matches from 100 to 1000 trolands (Iwai et al. 1961's replot); the display
+// adds what it cannot give: the shift across that range between the light's own retinal illuminance (its luminance,
+// the room's white 100 cd/m2 at the lights' level, through a pupil open to the room's white: Watson and Yellott 2012)
+// and the pixel's as shown (at most the display's white, 100 cd/m2, a player's pupil open to it), where the light's is
+// the more (what the display shows brighter than it is, the eye's adaptation, Stage 1222, is not taken back). Under
+// 100 trolands none; past 1000 held at the decade's (not carried past Purdy's range); between, its share of his shift
+// (straight in the logarithm). A colour's OKLab hue is a spectral light's, moved as that light's would be, its
+// lightness and chroma kept. A hue past the
+// spectrum's ends (the purples) moves as its ends do, by its place between them.
+// the spectrum's OKLab hue (degrees) at 460 + 5 i nm (the CIE 1931 observer's)
+float bb_hue(int i) {
+	switch (i) {
+	case 0:
+		return 263.268;
+	case 1:
+		return 251.199;
+	case 2:
+		return 236.595;
+	case 3:
+		return 222.752;
+	case 4:
+		return 211.130;
+	case 5:
+		return 201.076;
+	case 6:
+		return 192.159;
+	case 7:
+		return 183.886;
+	case 8:
+		return 176.865;
+	case 9:
+		return 171.159;
+	case 10:
+		return 166.366;
+	case 11:
+		return 162.325;
+	case 12:
+		return 159.072;
+	case 13:
+		return 156.332;
+	case 14:
+		return 153.658;
+	case 15:
+		return 150.946;
+	case 16:
+		return 148.033;
+	case 17:
+		return 144.723;
+	case 18:
+		return 140.795;
+	case 19:
+		return 135.939;
+	case 20:
+		return 129.763;
+	case 21:
+		return 121.784;
+	case 22:
+		return 111.530;
+	case 23:
+		return 98.871;
+	case 24:
+		return 84.568;
+	case 25:
+		return 70.355;
+	case 26:
+		return 57.952;
+	case 27:
+		return 48.111;
+	case 28:
+		return 40.921;
+	case 29:
+		return 35.549;
+	case 30:
+		return 31.710;
+	case 31:
+		return 28.901;
+	case 32:
+		return 26.849;
+	case 33:
+		return 25.337;
+	case 34:
+		return 24.186;
+	case 35:
+		return 23.262;
+	case 36:
+		return 22.532;
+	case 37:
+		return 21.967;
+	case 38:
+		return 21.560;
+	case 39:
+		return 21.248;
+	case 40:
+		return 21.019;
+	default:
+		return 21.019;
+	}
+}
+// Purdy's shift (nm a decade of light) at 460 + 5 i nm (data/display.json)
+float bb_shift(int i) {
+	switch (i) {
+	case 0:
+		return 5.000;
+	case 1:
+		return 2.500;
+	case 2:
+		return 0.000;
+	case 3:
+		return -1.000;
+	case 4:
+		return -2.000;
+	case 5:
+		return -2.500;
+	case 6:
+		return -3.000;
+	case 7:
+		return -4.000;
+	case 8:
+		return -5.000;
+	case 9:
+		return 0.500;
+	case 10:
+		return 6.000;
+	case 11:
+		return 12.000;
+	case 12:
+		return 18.000;
+	case 13:
+		return 20.000;
+	case 14:
+		return 15.000;
+	case 15:
+		return 13.500;
+	case 16:
+		return 12.000;
+	case 17:
+		return 10.000;
+	case 18:
+		return 8.000;
+	case 19:
+		return 6.000;
+	case 20:
+		return 4.000;
+	case 21:
+		return 2.000;
+	case 22:
+		return 0.000;
+	case 23:
+		return -1.500;
+	case 24:
+		return -3.000;
+	case 25:
+		return -4.750;
+	case 26:
+		return -6.500;
+	case 27:
+		return -6.500;
+	case 28:
+		return -6.500;
+	case 29:
+		return -7.500;
+	case 30:
+		return -8.500;
+	case 31:
+		return -10.500;
+	case 32:
+		return -12.500;
+	case 33:
+		return -13.875;
+	case 34:
+		return -15.250;
+	case 35:
+		return -16.625;
+	case 36:
+		return -18.000;
+	case 37:
+		return -23.500;
+	case 38:
+		return -29.000;
+	case 39:
+		return -31.000;
+	case 40:
+		return -33.000;
+	default:
+		return -33.000;
+	}
+}
+// the spectrum's OKLab hue at a wavelength (460 to 660 nm), and Purdy's shift there
+float bb_hue_at(float nm) {
+	float f = clamp((nm - 460.0) / 5.0, 0.0, 40.0);
+	int i = min(int(f), 39);
+	return mix(bb_hue(i), bb_hue(i + 1), f - float(i));
+}
+float bb_shift_at(float nm) {
+	float f = clamp((nm - 460.0) / 5.0, 0.0, 40.0);
+	int i = min(int(f), 39);
+	return mix(bb_shift(i), bb_shift(i + 1), f - float(i));
+}
+// the wavelength whose hue it is (the hue within the spectrum's, 21 to 263 degrees: it falls as the wavelength rises)
+float bb_nm_of(float h) {
+	int lo = 0;
+	int hi = 40;
+	for (int k = 0; k < 6; k++) {
+		int mid = (lo + hi) / 2;
+		if (bb_hue(mid) > h) {
+			lo = mid;
+		} else {
+			hi = mid;
+		}
+	}
+	float a = bb_hue(lo);
+	float b = bb_hue(hi);
+	return 460.0 + 5.0 * (float(lo) + (a > b ? clamp((a - h) / (a - b), 0.0, 1.0) * float(hi - lo) : 0.0));
+}
+// the pupil's area (mm2) open to a room of `adapting` cd/m2: Watson and Yellott's unified formula (2012), both eyes, a
+// field 60 degrees across (3600 deg2), an eye of 25 (its reference age 28.58)
+float pupil_mm2(float adapting) {
+	float f = pow(max(adapting, 1.0e-6) * 3600.0 / 846.0, 0.41);
+	float d = 7.75 - 5.75 * (f / (f + 2.0));
+	d = d + (25.0 - 28.58) * (0.02132 - 0.009562 * d);
+	return 0.7853981633974483 * d * d;
+}
+// of trolands, Purdy's range's share: 0 at 100 or under, 1 at 1000 or over
+float purdy_decades(float trolands) {
+	return clamp(log(max(trolands, 1.0e-30)) / log(10.0), 2.0, 3.0) - 2.0;
+}
+// `c` the light as the eye takes it (the room's white 1), `cd` the cd/m2 of its 1, `adapting` the room's white's cd/m2
+vec3 bezold_bruecke(vec3 c, float cd, float adapting) {
+	float y = 0.2126729 * c.x + 0.7151522 * c.y + 0.0721750 * c.z;
+	if (!(y > 0.0)) {
+		return c;
+	}
+	float decades = max(purdy_decades(y * cd * pupil_mm2(adapting)) - purdy_decades(min(y, 1.0) * 100.0 * pupil_mm2(100.0)), 0.0);
+	if (!(decades > 1.0e-6)) { // (a light at the display's white, the last bits of its sum apart)
+		return c;
+	}
+	vec3 lab = to_oklab(c);
+	float chroma = sqrt(lab.y * lab.y + lab.z * lab.z);
+	if (!(chroma > 0.0)) {
+		return c;
+	}
+	float h = hue_degrees(lab.z, lab.y);
+	float h_red = bb_hue(40);
+	float h_violet = bb_hue(0);
+	float moved;
+	if (h <= h_violet && h >= h_red) {
+		float nm = bb_nm_of(h);
+		moved = bb_hue_at(clamp(nm + decades * bb_shift_at(nm), 460.0, 660.0));
+	} else {
+		// the purples: their place from the red end (0) round to the violet (1), each end's rate of hue a decade
+		float from_red = h < h_red ? h_red - h : h_red + 360.0 - h;
+		float u = from_red / (h_red + 360.0 - h_violet);
+		float rate_red = (bb_hue_at(660.0 + 0.1 * bb_shift(40)) - h_red) / 0.1;
+		float rate_violet = (bb_hue_at(460.0 + 0.1 * bb_shift(0)) - h_violet) / 0.1;
+		moved = h + decades * mix(rate_red, rate_violet, u);
+	}
+	float r = moved / 57.29577951308232;
+	return from_oklab(vec3(lab.x, chroma * cos(r), chroma * sin(r)));
+}
+// The shoulder: BT.2446-1 Method C's form (linear to a knee, logarithmic past it, continuous in slope: a ln(x / knee -
+// c) + b) on a pixel's brightest channel, its hue and chroma kept (Stage 82's way): the room's white at 95 % of the
+// display's signal (BT.2408-9 7.7), 1000 eye-whites the display's white, past them flat. Its knee and c solved from them.
+const float SHOULDER_KNEE = 0.8585720502515688;
+const float SHOULDER_C = 0.9854051373618902;
+const float SHOULDER_PEAK = 1000.0;
+float shoulder1(float x) {
+	if (!(x > SHOULDER_KNEE)) {
+		return x;
+	}
+	if (x >= SHOULDER_PEAK) {
+		return 1.0;
+	}
+	float a = SHOULDER_KNEE * (1.0 - SHOULDER_C);
+	return a * log(x / SHOULDER_KNEE - SHOULDER_C) + SHOULDER_KNEE - a * log(1.0 - SHOULDER_C);
+}
+vec3 shoulder(vec3 c) {
+	float brightest = max(c.x, max(c.y, c.z));
+	if (!(brightest > SHOULDER_KNEE)) {
+		return c;
+	}
+	return c * (shoulder1(brightest) / brightest);
+}
+// The whitening (BT.2446-1 6.1.8; request 1267, the user's C): past the room's white (CIELAB L* 100), a light's CIELAB
+// chroma lowered by (L* - 100) / (L* at the shoulder's peak - 100), its L* and hue kept, so the brightest light the
+// display shows is a grey, as a bright light looks; at or under the room's white nothing changes (D65, sRGB's primaries)
+// (Stage 1275, after reading) CIELAB's f is defined for t >= 0; a light the Bezold-Bruecke turn has taken past the
+// spectral locus has a negative X or Z, where f's straight part, carried on, grew as t and not as its cube root (589 nm at
+// 984 room whites: Z/Zn -14.5 read as f -113, a chroma of 24 500 for some 2 500). Past 0, f is f's own turned about its
+// value at 0 (f(-t) = 2 f(0) - f(t)): a signed cube root, continuous and smooth through 0, and so its inverse
+float cielab_f1(float t) {
+	return t > 0.008856451679035631 ? pow(t, 1.0 / 3.0) : t * 7.787037037037037 + 0.13793103448275862;
+}
+float cielab_f(float t) {
+	return t >= 0.0 ? cielab_f1(t) : 0.27586206896551724 - cielab_f1(-t);
+}
+float cielab_back1(float f) {
+	return f > 0.20689655172413793 ? f * f * f : (f - 0.13793103448275862) / 7.787037037037037;
+}
+float cielab_back(float f) {
+	return f >= 0.13793103448275862 ? cielab_back1(f) : -cielab_back1(0.27586206896551724 - f);
+}
+vec3 whiten(vec3 c) {
+	float y = 0.2126729 * c.x + 0.7151522 * c.y + 0.0721750 * c.z;
+	if (!(y > 1.0)) {
+		return c;
+	}
+	float x = 0.4124564 * c.x + 0.3575761 * c.y + 0.1804375 * c.z;
+	float z = 0.0193339 * c.x + 0.1191920 * c.y + 0.9503041 * c.z;
+	float fx = cielab_f(x / 0.95047);
+	float fy = cielab_f(y);
+	float fz = cielab_f(z / 1.08883);
+	float lightness = 116.0 * fy - 16.0;
+	float most = 116.0 * pow(SHOULDER_PEAK, 1.0 / 3.0) - 16.0;
+	float share = max(1.0 - (lightness - 100.0) / (most - 100.0), 0.0);
+	float wx = 0.95047 * cielab_back(fy + (fx - fy) * share);
+	float wz = 1.08883 * cielab_back(fy + (fz - fy) * share);
+	return vec3(3.2404542 * wx - 1.5371385 * y - 0.4985314 * wz, -0.9692660 * wx + 1.8760108 * y + 0.0415560 * wz, 0.0556434 * wx - 0.2040259 * y + 1.0572252 * wz);
+}
+// what the display shows of a light as the eye takes it (linear, at its exposure): Bezold-Bruecke (its cd/m2 the room's
+// white's at the lights' level, over the exposure), the whitening, the shoulder, the gamut
+vec3 display_light(vec3 c) {
+	float adapting = 100.0 * clamp(display_level(), 1.0e-4, 1.0); // (as exposure_target takes it)
+	return gamut(shoulder(whiten(bezold_bruecke(c, adapting / max(display_exposure(), 1.0e-6), adapting))));
+}
+
+// ---- (Stage 1332, GAME_SPEC §12.5 "A light past the display's white") The eye's glare drawn: CIE 135/1999's veil of
+// the light past the display's white, on a pyramid. Its store, the includer's (glare_get, glare_set: a colour at an
+// index; glare_head: its head's numbers, GLARE_HEAD of them: each level's weight, the finest's narrower Gaussian's, how
+// many levels, the picture's width and height, the two Gaussians' taps):
+//   D  each level's light past the white (level 0 the picture's own), its pixels taken from the four by four under them
+//      by 1, 3, 3 and 1 eighths each way: the bilinear taking up's own reverse, which keeps where in a pixel a light
+//      lies (a mean of the two by two under it moved a light by up to half a coarse pixel: half its veil at 2 degrees);
+//   T  a level's light blurred across, by a Gaussian of 1.2 of its pixels (the finest's by one of 0.5 in F too);
+//   U  each level's veil (from level 1): its light blurred down too, weighted, and the coarser level's taken up again
+//      (bilinear between its pixels' middles; none outside the picture), the last level's alone.
+// The veil of a pixel is level 0's so made; its weights optics_glare_fit's (least squares to the reference's
+// Gaussians: lab::optics_glare_veil). A host runs each step over each pixel of its level in turn: glare_down from level
+// 1 up, glare_across and glare_upward from the last level down to 1, then glare_across and glare_veil at level 0.
+const int GLARE_MOST = 12;
+const int GLARE_TAPS = GLARE_MOST + 4; // (the head: the weights, the levels, w, h, then the taps)
+const int GLARE_REACH = 4;
+const int GLARE_FINE_REACH = 2;
+const int GLARE_HEAD = GLARE_TAPS + GLARE_REACH + GLARE_FINE_REACH + 2;
+int glare_levels() {
+	return int(glare_head(GLARE_MOST + 1));
+}
+int glare_w(int l) {
+	return (int(glare_head(GLARE_MOST + 2)) + (1 << l) - 1) >> l;
+}
+int glare_h(int l) {
+	return (int(glare_head(GLARE_MOST + 3)) + (1 << l) - 1) >> l;
+}
+// where level l begins in D; D's end (T's beginning: one level 0's size, then F's, then U's levels from 1)
+int glare_at(int l) {
+	int at = 0;
+	for (int k = 0; k < GLARE_MOST; k++) {
+		if (k >= l) {
+			break;
+		}
+		at += glare_w(k) * glare_h(k);
+	}
+	return at;
+}
+int glare_t() {
+	return glare_at(glare_levels());
+}
+int glare_f() {
+	return glare_t() + glare_w(0) * glare_h(0);
+}
+int glare_u(int l) {
+	return glare_f() + glare_w(0) * glare_h(0) + glare_at(l) - glare_at(1);
+}
+// the light past the display's white of a light as the eye takes it: past its brightest channel's 1, the colour scaled
+// to it is shown, the rest is its excess
+vec3 glare_excess(vec3 c) {
+	float b = max(c.x, max(c.y, c.z));
+	if (!(b > 1.0)) {
+		return vec3(0.0);
+	}
+	return c * (1.0 - 1.0 / b);
+}
+// level l's pixel (x, y) of D: the four by four under it, 1, 3, 3 and 1 eighths each way (none outside the picture)
+void glare_down(int l, int x, int y) {
+	int w = glare_w(l - 1);
+	int h = glare_h(l - 1);
+	int at = glare_at(l - 1);
+	vec3 sum = vec3(0.0);
+	for (int j = 0; j < 4; j++) {
+		for (int i = 0; i < 4; i++) {
+			int u = 2 * x - 1 + i;
+			int v = 2 * y - 1 + j;
+			if (u >= 0 && u < w && v >= 0 && v < h) {
+				float a = i == 0 || i == 3 ? 1.0 : 3.0;
+				float b = j == 0 || j == 3 ? 1.0 : 3.0;
+				sum = sum + glare_get(at + v * w + u) * (a * b);
+			}
+		}
+	}
+	glare_set(glare_at(l) + y * glare_w(l) + x, sum * (1.0 / 64.0));
+}
+// a Gaussian's tap at d: the head's (of 1.2 pixels to GLARE_REACH, or the fine one's of 0.5 to GLARE_FINE_REACH; each
+// over its taps' sum)
+float glare_tap(int d, bool fine) {
+	int a = d < 0 ? -d : d;
+	return glare_head(fine ? GLARE_TAPS + GLARE_REACH + 1 + a : GLARE_TAPS + a);
+}
+// a row's blur at (x, y) of a w-wide picture at `from`
+vec3 glare_row(int from, int w, int x, int y, bool fine) {
+	int reach = fine ? GLARE_FINE_REACH : GLARE_REACH;
+	vec3 sum = vec3(0.0);
+	for (int d = -GLARE_REACH; d <= GLARE_REACH; d++) {
+		int u = x + d;
+		if (d >= -reach && d <= reach && u >= 0 && u < w) {
+			sum = sum + glare_get(from + y * w + u) * glare_tap(d, fine);
+		}
+	}
+	return sum;
+}
+// and a column's
+vec3 glare_column(int from, int w, int h, int x, int y, bool fine) {
+	int reach = fine ? GLARE_FINE_REACH : GLARE_REACH;
+	vec3 sum = vec3(0.0);
+	for (int d = -GLARE_REACH; d <= GLARE_REACH; d++) {
+		int v = y + d;
+		if (d >= -reach && d <= reach && v >= 0 && v < h) {
+			sum = sum + glare_get(from + v * w + x) * glare_tap(d, fine);
+		}
+	}
+	return sum;
+}
+// level l's pixel across: into T (and at level 0, by the narrower Gaussian, into F)
+void glare_across(int l, int x, int y) {
+	int w = glare_w(l);
+	glare_set(glare_t() + y * w + x, glare_row(glare_at(l), w, x, y, false));
+	if (l == 0) {
+		glare_set(glare_f() + y * w + x, glare_row(glare_at(0), w, x, y, true));
+	}
+}
+// level l + 1's veil taken up to level l's pixel (x, y): bilinear between its pixels' middles, none outside
+vec3 glare_up(int l, int x, int y) {
+	if (l + 1 >= glare_levels()) {
+		return vec3(0.0);
+	}
+	int w = glare_w(l + 1);
+	int h = glare_h(l + 1);
+	int at = glare_u(l + 1);
+	float fx = (float(x) + 0.5) * 0.5 - 0.5;
+	float fy = (float(y) + 0.5) * 0.5 - 0.5;
+	int x0 = int(floor(fx));
+	int y0 = int(floor(fy));
+	float tx = fx - float(x0);
+	float ty = fy - float(y0);
+	vec3 sum = vec3(0.0);
+	for (int j = 0; j < 2; j++) {
+		for (int i = 0; i < 2; i++) {
+			int u = x0 + i;
+			int v = y0 + j;
+			if (u >= 0 && v >= 0 && u < w && v < h) {
+				float share = (i == 0 ? 1.0 - tx : tx) * (j == 0 ? 1.0 - ty : ty);
+				sum = sum + glare_get(at + v * w + u) * share;
+			}
+		}
+	}
+	return sum;
+}
+// level l's (from 1) pixel down: its veil into U
+void glare_upward(int l, int x, int y) {
+	int w = glare_w(l);
+	vec3 own = glare_column(glare_t(), w, glare_h(l), x, y, false) * glare_head(l);
+	glare_set(glare_u(l) + y * w + x, own + glare_up(l, x, y));
+}
+// level 0's pixel down: its veil
+vec3 glare_veil(int x, int y) {
+	int w = glare_w(0);
+	int h = glare_h(0);
+	return glare_column(glare_t(), w, h, x, y, false) * glare_head(0) + glare_column(glare_f(), w, h, x, y, true) * glare_head(GLARE_MOST) + glare_up(0, x, y);
+}
+// what a pixel shows with its veil: `seen` as it was shown (sRGB), `excess` its own light past the white (its light
+// again from it: the excess e of a light c is c (1 - 1 / b), b its brightest channel's, so b = 1 + e's brightest), at
+// the display's exposure; where the veil is none, as it was
+float glare_linear(float v) {
+	return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4);
+}
+vec4 glare_shown(vec4 seen, vec3 excess, vec3 veil) {
+	if (!(veil.x > 0.0 || veil.y > 0.0 || veil.z > 0.0) || !(seen.w > 0.0)) {
+		return seen;
+	}
+	float e = max(excess.x, max(excess.y, excess.z));
+	vec3 c = e > 0.0 ? excess * ((1.0 + e) / e) : vec3(glare_linear(seen.x), glare_linear(seen.y), glare_linear(seen.z));
+	vec3 t = c + veil;
+	// (under the shoulder's knee, and too dim for Bezold-Bruecke's 100 trolands, the display's rules leave a light as it
+	// is: shown at once, as display_light would)
+	float adapting = 100.0 * clamp(display_level(), 1.0e-4, 1.0);
+	float y = 0.2126729 * t.x + 0.7151522 * t.y + 0.0721750 * t.z;
+	if (max(t.x, max(t.y, t.z)) <= SHOULDER_KNEE && y * adapting / max(display_exposure(), 1.0e-6) * pupil_mm2(adapting) <= 100.0) {
+		return vec4(encode1(t.x), encode1(t.y), encode1(t.z), seen.w);
+	}
+	vec3 d = display_light(t);
+	return vec4(encode1(d.x), encode1(d.y), encode1(d.z), seen.w);
+}
+
 // the eye metric (GAME_SPEC §12.2), fitted to the user's marks: CIEDE2000 with lightness weighed double
 // (kL 0.5), chroma a third (kC 3), hue a half (kH 2), and a grey shown as a colour counted by chroma's ratio
 float eye(vec3 p, vec3 q) {
@@ -12355,7 +12860,7 @@ vec4 wall_shown(vec2 p, float size) {
 		return infrared_shown(1.0); // the room's own temperature (Stage 46)
 	}
 	int profile = wall_profile(p.y);
-	float v = encode1(min(display_exposure() * wall_span(profile, p.x - 0.5 * size, p.x + 0.5 * size), 1.0)); // (Stage 90: at the display's exposure)
+	float v = encode1(min(shoulder1(display_exposure() * wall_span(profile, p.x - 0.5 * size, p.x + 0.5 * size)), 1.0)); // (Stage 90: at the display's exposure; Stage 1275: its shoulder)
 	return vec4(v, v, v, 1.0);
 }
 
@@ -12818,7 +13323,7 @@ vec4 wall_box_shown(vec4 r) {
 	if (scene_vec(4).w > 0.5) {
 		return infrared_shown(1.0);
 	}
-	float v = encode1(min(display_exposure() * wall_box(r), 1.0));
+	float v = encode1(min(shoulder1(display_exposure() * wall_box(r)), 1.0)); // (Stage 1275: its shoulder)
 	return vec4(v, v, v, 1.0);
 }
 
@@ -13068,7 +13573,7 @@ bool seen_apart(vec3 a, vec3 b) {
 	return max(abs(a.x - b.x), max(abs(a.y - b.y), abs(a.z - b.z))) > SEEN_APART;
 }
 vec3 seen_plain(PixelState s) {
-	vec3 c = gamut(display_exposure() * vec3(s.prox.x + s.hist.x, s.prox.y + s.hist.y, s.prox.z + s.hist.z));
+	vec3 c = display_light(display_exposure() * vec3(s.prox.x + s.hist.x, s.prox.y + s.hist.y, s.prox.z + s.hist.z));
 	return vec3(encode1(c.x), encode1(c.y), encode1(c.z));
 }
 
@@ -13104,7 +13609,7 @@ vec4 shown_bare(Path q, PixelState s) {
 		shimmer = shimmer_through(vec2(q.x, q.y), seen, q.size);
 	}
 #endif
-	vec3 c = gamut(display_exposure() * (vec3(s.prox.x + s.hist.x, s.prox.y + s.hist.y, s.prox.z + s.hist.z) + bubbles_shown(s) + relay_light(q) + shimmer)); // (Stage 90: its exposure)
+	vec3 c = display_light(display_exposure() * (vec3(s.prox.x + s.hist.x, s.prox.y + s.hist.y, s.prox.z + s.hist.z) + bubbles_shown(s) + relay_light(q) + shimmer)); // (Stage 90: its exposure)
 	return vec4(encode1(c.x), encode1(c.y), encode1(c.z), 1.0);
 }
 
