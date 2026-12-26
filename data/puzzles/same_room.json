@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 17a (Stage 1540; PUZZLE_WALKTHROUGHS.md 18, set A, the same room; the user's round 3): three grey lumps, one piece each, each 10 mL by the data's densities (lead 113.40 g at 11.34 g/mL; aluminium 27.00 g at 2.70; iron 78.74 g at 7.874); the density jar (Stage 1460): a 100 mL measuring cylinder with 50 g of water on a top-loading balance, tared in the setup; three trays labelled with the data's densities. Each lump raises the water 10 mL; the scale reads 26.99, 78.74 and 113.40 g (its conventional mass, OIML D 28). The lumps tell neither their weight nor their room: the jar tells both. A lump in a tray not its metal spoils the bench, with the set's hint.",
+	"note": "Puzzle 17a (Stage 1540; PUZZLE_WALKTHROUGHS.md 18, set A, the same room; the user's round 3): three grey lumps, one piece each, each 5 mL by the data's densities (lead 56.70 g at 11.34 g/mL; aluminium 13.50 g at 2.70; iron 39.37 g at 7.874), spheres 21.2 mm wide, so they go into the jar (a 100 mL cylinder 29 mm outside, about 25 inside; LW1); the density jar (Stage 1460): a 100 mL measuring cylinder with 50 g of water on a top-loading balance, tared in the setup; three trays labelled with the data's densities. Each lump raises the water 5 mL; the scale reads 56.70, 13.49 and 39.37 g (its conventional mass, OIML D 28). The lumps tell neither their weight nor their room (the user's yes of 2026-12-26 09:25: weight shown only on the bench scale): the jar tells both. The extremes swapped (lead in the aluminium tray, aluminium in the lead tray) spoil the bench, with the set's hint.",
 	"grid": [
 		56,
 		30
@@ -64,7 +64,7 @@
 			"label": "a grey lump",
 			"contents": {
 				"lead": {
-					"g": 113.4,
+					"g": 56.7,
 					"particles": 1
 				}
 			}
@@ -83,7 +83,7 @@
 			"label": "a grey lump",
 			"contents": {
 				"aluminium": {
-					"g": 27.0,
+					"g": 13.5,
 					"particles": 1
 				}
 			}
@@ -102,7 +102,7 @@
 			"label": "a grey lump",
 			"contents": {
 				"iron": {
-					"g": 78.74,
+					"g": 39.37,
 					"particles": 1
 				}
 			}
@@ -198,7 +198,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 25
+					"value": 12.8
 				},
 				{
 					"quantity": {
@@ -230,7 +230,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 75
+					"value": 37.4
 				},
 				{
 					"quantity": {
@@ -262,7 +262,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 108
+					"value": 53.9
 				},
 				{
 					"quantity": {
@@ -287,7 +287,7 @@
 		{
 			"id": "pb_in_al",
 			"name": "another metal in the aluminium tray",
-			"hint": "These three take the same room: each raised the jar's water by the same 10 mL. What else does the jar's scale tell you about each one?",
+			"hint": "These three take the same room: each raised the jar's water by the same 5 mL. What else does the jar's scale tell you about each one?",
 			"item": "tray_al",
 			"terms": [
 				{
@@ -303,7 +303,7 @@
 		{
 			"id": "al_in_pb",
 			"name": "another metal in the lead tray",
-			"hint": "These three take the same room: each raised the jar's water by the same 10 mL. What else does the jar's scale tell you about each one?",
+			"hint": "These three take the same room: each raised the jar's water by the same 5 mL. What else does the jar's scale tell you about each one?",
 			"item": "tray_pb",
 			"terms": [
 				{

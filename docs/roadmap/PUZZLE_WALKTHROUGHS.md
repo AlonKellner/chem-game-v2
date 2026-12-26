@@ -410,15 +410,15 @@ water, no tap.*
 **Asked:** sort the three lumps into the trays aluminium, iron and lead. *Bench: the density jar: a jar of water standing on a scale, which
 shows the weight of what goes in and how far the water rises, together; three trays labelled with the grams in each mL; the lumps hide their
 mass (the user's yes, 2026-12-26 09:25: weight shown only on the bench scale), so the scale is the one weigher.*
-**First:** they look alike. Into the jar, one at a time: each raises the water 10 mL.
-**Solved:** the scale tells them apart: 27 g, 79 g, 113 g. Same room, different weight: the heaviest is lead.
+**First:** they look alike. Into the jar, one at a time: each raises the water 5 mL.
+**Solved:** the scale tells them apart: 13.5 g, 39.4 g, 56.7 g. Same room, different weight: the heaviest is lead.
 *Things of the same size differ in weight by what they are.* An obvious mistake (the extremes swapped, lead in aluminium's tray or the other
 way) shows as one (Stage 1209).
 
 ### 17b. The same weight (R) (the user's round 3, set B of three)
-**Asked:** as 17a, with three lumps of 50 g each, of different sizes.
-**First:** the scale says 50 g each time. Weight cannot sort them.
-**Solved:** the water rises 18.5 mL, 6.3 mL, 4.4 mL. Same weight, different room: the biggest is aluminium.
+**Asked:** as 17a, with three lumps of 16.2 g each, of different sizes.
+**First:** the scale says 16.2 g each time. Weight cannot sort them.
+**Solved:** the water rises 6.0 mL, 2.1 mL, 1.4 mL. Same weight, different room: the biggest is aluminium.
 *Things of the same weight differ in size by what they are.* The obvious mistake is by size (the biggest in lead's tray, the smallest in
 aluminium's).
 
@@ -428,16 +428,16 @@ aluminium's).
 mistake (iron in aluminium's tray, lead in iron's).
 **Then:** 17a sorted by weight because the room was the same, and 17b by room because the weight was. Here both differ. The trays' labels give
 the grams in each mL.
-**Solved:** each lump into the jar: the scale and the rise together, 27 g in 10 mL, 39.4 g in 5 mL, 113.4 g in 10 mL ... Weight over room, and
+**Solved:** each lump into the jar: the scale and the rise together, 13.5 g in 5 mL, 19.7 g in 2.5 mL, 56.7 g in 5 mL ... Weight over room, and
 they sort.
 *What a thing is shows in its weight for its size, not its weight alone.*
 
-The rises are round enough (4.4, 5, 6.3, 10, 18.5 mL) that the sum is done at a glance (P18). A calculator, "weight (g)" / "room (mL)", can be
+The rises are 2.5 or 5 mL, so the sum is done at a glance (P18); no lump is wider than the jar (LW1). A calculator, "weight (g)" / "room (mL)", can be
 given the first time (the user's round 3, Year1's calculators); the player has the labels to compare.
 
-**Run:** set C as built (Flow's Stage 1324, 2026-12-25, with a measuring glass in place of the jar; Stage 1460 the jar): aluminium 10 mL
-27.0 g, iron 5 mL 39.37 g and 10 mL 78.74 g, lead 5 mL 56.7 g and 10 mL 113.4 g (the data's 2.70, 7.874 and 11.34 g/mL), each raising the
-water by exactly 5 or 10 mL. Since Stage 1402 its lumps tell their weight and keep their room. Sets A and B as built (Flow's Stage 1540,
+**Run:** set C as built (Flow's Stage 1324, 2026-12-25, with a measuring glass in place of the jar; Stage 1460 the jar): aluminium 5 mL
+13.5 g, iron 2.5 mL 19.69 g and 5 mL 39.37 g, lead 2.5 mL 28.35 g and 5 mL 56.7 g (the data's 2.70, 7.874 and 11.34 g/mL; halved in Stage 1540: a 10 mL
+lump, 26.7 mm, is wider than the jar), each raising the water by exactly 2.5 or 5 mL. Since Stage 1402 its lumps tell their weight and keep their room. Sets A and B as built (Flow's Stage 1540,
 2026-12-26): see docs/TDD_1540_HEAVIER_IN_THREE_SETS.md.
 
 ### 19. The bead that hangs (R) (the user's 3, made a riddle; layered, round 3)

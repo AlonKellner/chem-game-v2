@@ -507,10 +507,10 @@
 			"tutorial": null,
 			"hints": [
 				"Put each lump into the density jar, one at a time, and read its scale: what goes in, and how far the water rises.",
-				"Each lump raises the water the same 10 mL: they take the same room. So what still tells them apart?",
-				"Same room, different weight: the scale reads about 27 g, 79 g and 113 g. The lightest is aluminium, the heaviest lead."
+				"Each lump raises the water the same 5 mL: they take the same room. So what still tells them apart?",
+				"Same room, different weight: the scale reads about 13.5 g, 39.4 g and 56.7 g. The lightest is aluminium, the heaviest lead."
 			],
-			"explain": "First: the three lumps look alike. Into the jar, one at a time: each raises the water 10 mL, so they take the same room. Solved: the scale tells them apart: 27 g, 79 g, 113 g. With the same room, the heaviest is lead and the lightest aluminium. Things of the same size differ in weight by what they are."
+			"explain": "First: the three lumps look alike. Into the jar, one at a time: each raises the water 5 mL, so they take the same room. Solved: the scale tells them apart: 13.5 g, 39.4 g, 56.7 g. With the same room, the heaviest is lead and the lightest aluminium. Things of the same size differ in weight by what they are."
 		},
 		{
 			"id": "same_weight",
@@ -523,10 +523,10 @@
 			"tutorial": null,
 			"hints": [
 				"Put each lump into the density jar and read its scale. Can the weight sort them this time?",
-				"The scale says 50 g each time, so weight cannot sort them. Watch the water instead: how far does each lump push it up?",
-				"The water rises about 18.5, 6.3 and 4.4 mL. The same weight in the most room is aluminium, in the least room lead."
+				"The scale says 16.2 g each time, so weight cannot sort them. Watch the water instead: how far does each lump push it up?",
+				"The water rises about 6.0, 2.1 and 1.4 mL. The same weight in the most room is aluminium, in the least room lead."
 			],
-			"explain": "First: the scale says 50 g each time. Weight cannot sort them. Solved: the water rises 18.5 mL, 6.3 mL and 4.4 mL. With the same weight, the biggest is aluminium and the smallest lead. Things of the same weight differ in size by what they are."
+			"explain": "First: the scale says 16.2 g each time. Weight cannot sort them. Solved: the water rises 6.0 mL, 2.1 mL and 1.4 mL. With the same weight, the biggest is aluminium and the smallest lead. Things of the same weight differ in size by what they are."
 		},
 		{
 			"id": "heavier_for_size",
@@ -542,7 +542,7 @@
 				"The first set sorted by weight because the room was the same, the second by room because the weight was. Here both differ. The trays' labels give the grams in each mL.",
 				"Put each lump into the density jar: the scale reads its weight and, beside it, how far the water rose. Weight divided by the rise, and into the tray with that figure."
 			],
-			"explain": "First: sort by weight, as in the first set. It fails: a big lump of iron outweighs a small lump of lead. Then: the first set sorted by weight because the room was the same, and the second by room because the weight was. Here both differ. Solved: each lump into the density jar: the scale and the rise together, 27 g in 10 mL, 39.4 g in 5 mL, 113.4 g in 10 mL ... Weight over room gives 2.70 (aluminium), 7.87 (iron) or 11.34 (lead) g in each mL, and they sort. What a thing is shows in its weight for its size, not its weight alone."
+			"explain": "First: sort by weight, as in the first set. It fails: a big lump of iron outweighs a small lump of lead. Then: the first set sorted by weight because the room was the same, and the second by room because the weight was. Here both differ. Solved: each lump into the density jar: the scale and the rise together, 13.5 g in 5 mL, 19.7 g in 2.5 mL, 56.7 g in 5 mL ... Weight over room gives 2.70 (aluminium), 7.87 (iron) or 11.34 (lead) g in each mL, and they sort. What a thing is shows in its weight for its size, not its weight alone."
 		},
 		{
 			"id": "bead_hangs",

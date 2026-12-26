@@ -109,15 +109,15 @@ std::vector<Reading> sorted_by_the_jar(lab::Lab &l, const std::vector<std::strin
 
 } // namespace
 
-TEST_CASE("puzzles: 17a, the same room: each lump raises the jar's water 10 mL and the scale tells them apart; sorted by it, met, nothing spoilt (Stage 1540)") {
+TEST_CASE("puzzles: 17a, the same room: each lump raises the jar's water 5 mL and the scale tells them apart; sorted by it, met, nothing spoilt (Stage 1540)") {
 	auto l = bench_of(SAME_ROOM);
 	const std::vector<Reading> r = sorted_by_the_jar(*l, { "lump_1", "lump_2", "lump_3" }); // lead, aluminium, iron
 	for (const Reading &x : r) {
-		CHECK(x.ml == doctest::Approx(10.0).epsilon(0.05)); // the same room, to the jar's 1 mL marks
+		CHECK(x.ml == doctest::Approx(5.0).epsilon(0.05)); // the same room, to the jar's 1 mL marks
 	}
-	CHECK(r[0].g == doctest::Approx(113.40).epsilon(0.002));
-	CHECK(r[1].g == doctest::Approx(26.99).epsilon(0.002));
-	CHECK(r[2].g == doctest::Approx(78.74).epsilon(0.002));
+	CHECK(r[0].g == doctest::Approx(56.70).epsilon(0.002));
+	CHECK(r[1].g == doctest::Approx(13.50).epsilon(0.002)); // (13.496: the balance reads conventional mass)
+	CHECK(r[2].g == doctest::Approx(39.37).epsilon(0.002));
 	CHECK(all_met(*l));
 	CHECK(spoils_met(*l) == 0);
 	// the jar given back as it was: nothing on the scale, nothing risen
@@ -140,20 +140,25 @@ TEST_CASE("puzzles: 17a, the extremes swapped: the lead into aluminium's tray sp
 TEST_CASE("puzzles: 17b, the same weight: the scale reads the same for each; the water rises 6, 19 and 4 mL; by the rise, met (Stage 1540)") {
 	auto l = bench_of(SAME_WEIGHT);
 	const std::vector<Reading> r = sorted_by_the_jar(*l, { "lump_1", "lump_2", "lump_3" }); // iron, aluminium, lead
-	// weight cannot sort them: the same to the scale's last digit (each lump's mass the one that reads 50.00 g in the room's air: aluminium 50.015, iron 50.00, lead 49.998)
+	// weight cannot sort them: the same to the scale's last digit (each lump's mass the one that reads 16.20 g in the room's air: aluminium 16.205, iron 16.200, lead 16.199)
 	CHECK(std::lround(r[0].g * 100.0) == std::lround(r[1].g * 100.0));
 	CHECK(std::lround(r[1].g * 100.0) == std::lround(r[2].g * 100.0));
-	CHECK(r[0].g == doctest::Approx(50.0).epsilon(0.001));
-	CHECK(r[0].ml == doctest::Approx(6.35).epsilon(0.1)); // (by the jar's 1 mL marks: 6, 19 and 4)
-	CHECK(r[1].ml == doctest::Approx(18.52).epsilon(0.1));
-	CHECK(r[2].ml == doctest::Approx(4.41).epsilon(0.1));
+	CHECK(r[0].g == doctest::Approx(16.2).epsilon(0.001));
+	CHECK(r[0].ml == doctest::Approx(2.06).epsilon(0.1)); // (read from the jar's marks)
+	CHECK(r[1].ml == doctest::Approx(6.00).epsilon(0.1));
+	CHECK(r[2].ml == doctest::Approx(1.43).epsilon(0.15));
+	// readable: the jar's reading tells iron from lead, 2.1 from 1.4 mL, even as a person rounds it to half a mL (the marks are 1 mL)
+	CHECK(r[0].ml - r[2].ml >= 0.5);
+	CHECK(tray_for(r[0].g / (std::round(r[0].ml * 2.0) / 2.0)) == "tray_fe");
+	CHECK(tray_for(r[1].g / (std::round(r[1].ml * 2.0) / 2.0)) == "tray_al");
+	CHECK(tray_for(r[2].g / (std::round(r[2].ml * 2.0) / 2.0)) == "tray_pb");
 	CHECK(all_met(*l));
 	CHECK(spoils_met(*l) == 0);
 }
 
 TEST_CASE("puzzles: 17b, big is heavy: the biggest lump into lead's tray spoils the bench with the set's hint (Stage 1540)") {
 	auto l = bench_of(SAME_WEIGHT);
-	must(*l, tip("lump_2", "tray_pb", "aluminium")); // (18.5 mL of aluminium, the biggest)
+	must(*l, tip("lump_2", "tray_pb", "aluminium")); // (6.0 mL of aluminium, the biggest)
 	must(*l, wait_s(5));
 	CHECK(spoilt(*l, "al_in_pb"));
 	CHECK_FALSE(all_met(*l));
@@ -163,7 +168,7 @@ TEST_CASE("puzzles: 17b, big is heavy: the biggest lump into lead's tray spoils 
 
 TEST_CASE("puzzles: 18, by weight as in set A: iron goes to aluminium's tray and lead to iron's, and the bench is spoilt; by weight over rise, met, nothing spoilt (Stage 1540)") {
 	auto weight = bench_of(HEAVIER);
-	const char *by_weight[] = { "lump_3", "lump_1", "lump_4", "lump_5", "lump_2" }; // 27.0, 39.37, 56.7, 78.74, 113.4 g
+	const char *by_weight[] = { "lump_3", "lump_1", "lump_4", "lump_5", "lump_2" }; // 13.5, 19.69, 28.35, 39.37, 56.7 g: the two lightest in aluminium's tray, the two middle in iron's, the heaviest in lead's: the same two ways wrong as before
 	const char *trays[] = { "tray_al", "tray_al", "tray_fe", "tray_fe", "tray_pb" };
 	for (int i = 0; i < 5; ++i) {
 		must(*weight, tip(by_weight[i], trays[i], metal_in(*weight, by_weight[i])));
@@ -238,7 +243,7 @@ std::string details(lab::Ui &ui, const std::string &id) {
 
 } // namespace
 
-TEST_CASE("puzzles: 17a and 17b at a person's pace: a lump tells neither weight nor room; the hand reads only the scale's \"reads 26.99 g, +10 mL\" and sorts them (Stage 1540)") {
+TEST_CASE("puzzles: 17a and 17b at a person's pace: a lump tells neither weight nor room; the hand reads only the scale's \"reads 13.5 g, +5 mL\" and sorts them (Stage 1540)") {
 	for (const char *path : { SAME_ROOM, SAME_WEIGHT }) {
 		CAPTURE(path);
 		std::unique_ptr<lab::Ui> ui = open_ui(path);

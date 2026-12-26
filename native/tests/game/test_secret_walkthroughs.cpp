@@ -143,7 +143,7 @@ TEST_CASE("secret walk-throughs: at a person's pace: puzzle 18's lump, the hand 
 		CHECK_MESSAGE(rows.find("aluminium") == std::string::npos, rows);
 		CHECK_MESSAGE(rows.find("mL solids and liquids") == std::string::npos, rows);
 	}
-	CHECK_MESSAGE(told(rows, "g in it") > 26.9, rows); // (27.0 g of aluminium, its weight told)
+	CHECK_MESSAGE(told(rows, "g in it") > 13.4, rows); // (13.5 g of aluminium, its weight told; Stage 1540 halved the lumps)
 }
 
 TEST_CASE("secret walk-throughs: no secret puzzle's vessel tells both its weight and its room, so its density is a road, not a reading; its weight is told (Stage 1424)") {
