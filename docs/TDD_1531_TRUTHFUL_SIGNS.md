@@ -67,6 +67,9 @@ read: the log keeps running whole signs by their equation, so a log made with fa
 `test_reaction_signs.cpp` and `test_reaction_log.cpp` read signs live. No golden is made now; any that moves is listed
 below.
 
+Puzzle goals: none of `data/puzzles/*.json`'s `goals` reads a reaction, a sign or the log (searched for "reaction", "sign", "log"),
+so `test_puzzle_solutions` is not owed by this stage.
+
 Moved goldens: none found by reading (the gate on the tip decides).
 
 The calculator's whole-run processes (`Lab::kept`) are all told: it reports slow ones as slow (Stage 1391's zinc in iron(II)
