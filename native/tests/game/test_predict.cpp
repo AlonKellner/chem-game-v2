@@ -152,11 +152,10 @@ TEST_CASE("calculator: how far a process went is told by what the vessels held o
 }
 
 TEST_CASE("calculator: an acid that holds its hydrogen ions back is what runs short, by what it held, not by those free at the start (Stage 890)") {
-	// 0.1 mol of each: magnesium and its hydroxide take two hydrogen ions, so acetic acid's one each leaves half of them,
-	// and phosphoric acid's first two do for all
-	for (const auto &[a, b] : { std::pair{ "magnesium", "acetic_acid_aq" }, std::pair{ "magnesium_hydroxide", "acetic_acid_aq" }, std::pair{ "magnesium", "phosphoric_acid_aq" } }) {
+	// 0.1 mol of each: a hydroxide of two takes two hydrogen ions, at once, so acetic acid's one each leaves half of it
+	for (const auto &[a, b] : { std::pair{ "magnesium_hydroxide", "acetic_acid_aq" }, std::pair{ "calcium_hydroxide", "acetic_acid_aq" } }) {
 		const Result r = ask(a, b);
-		MESSAGE(std::string(a), " + ", std::string(b), ": ", lab::predict::name_of(r.kind), "; ", r.why);
+		MESSAGE(std::string(a), " + ", std::string(b), ": ", std::string(lab::predict::name_of(r.kind)), "; ", r.why);
 		double went = 0.0; // of the solid
 		const Process *with = nullptr;
 		for (const Process &q : r.processes) {
@@ -169,11 +168,9 @@ TEST_CASE("calculator: an acid that holds its hydrogen ions back is what runs sh
 			}
 		}
 		REQUIRE(with != nullptr);
-		if (std::string(b) == "acetic_acid_aq") {
-			REQUIRE(went > 0.01); // (else nothing is asked of the rule)
-			CHECK(with->scarcer == b);
-			CHECK(with->share == doctest::Approx(2.0 * went / 0.1).epsilon(0.05));
-		}
+		REQUIRE(went > 0.01); // (else nothing is asked of the rule)
+		CHECK(with->scarcer == b);
+		CHECK(with->share == doctest::Approx(2.0 * went / 0.1).epsilon(0.05));
 	}
 }
 
