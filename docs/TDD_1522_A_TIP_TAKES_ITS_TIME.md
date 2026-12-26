@@ -111,6 +111,14 @@ demo's session.
 - **Any other experiment that moves is a fault**: with no tip under way the state is silent.
 - SM1 finds nothing at any tip of the walks.
 
+**Seen so far** (the branch's gate on 31effc3b7, before any record is made again):
+
+- `solution_heat`'s record has 13 entries, not 14: no command is lost (35 gestures, strict and at a person's pace, both
+  complete). A step met as it begins gets no entry of its own. Taken, not yet checked: step 11 ("above 28 C"), the first
+  beaker warming while the second salt is tipped.
+- More steps than the pace's caps allow: `specific_heat` 558 (293), `heating_curve` 2807 (2486), `metal_unknown` 108 (96).
+  A tip runs in steps of 1/60 s at any speed, and a big heap takes seconds. For the Inbox to approve, or not.
+
 ## 6. The order of work
 
 1. These tests, and the command's key `begin` in its declared format (read by nothing yet).
