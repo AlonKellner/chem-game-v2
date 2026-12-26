@@ -669,7 +669,6 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 	double best = INFINITY;
 	int stale = 0;
 	int crawled = 0;
-	bool ideal_only = false; // (Stage 1595) the slopes are the ideal mixture's alone from here: the rounds had stopped taking their steps on steeper ones
 	std::vector<double> before; // the round before's step, where it was a full one of the species this one is of
 	bool paired = false;
 	const bool trace = std::getenv("CHEM_EQ_TRACE") != nullptr; // (a look at the rounds, while the solve is made)
@@ -831,7 +830,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			for (size_t q = SUMS; q < kinds; ++q) {
 				shared = shared || k[r][q] != 0.0;
 			}
-			if (ideal_only || solid[r] || !active[r] || !(m[r] > 0.0) || shared || (kinds > SUMS && k[r][LIQUID] != 0.0)) {
+			if (solid[r] || !active[r] || !(m[r] > 0.0) || shared || (kinds > SUMS && k[r][LIQUID] != 0.0)) {
 				continue;
 			}
 			const double lnm = log(m[r]), lna = ln_activity[at[r]];
@@ -1138,24 +1137,6 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			stale = moved < 2.0 && moved > 0.5 * best ? stale + 1 : 0;
 			crawled = take < 1e-3 ? crawled + 1 : 0;
 			if (crawled >= CRAWL) {
-				// (Stage 1595) a steepened slope (Stage 1393) shortens a step by what it steepens: where the rounds then take next to
-				// nothing of them, the slopes are the ideal ones again for the rest of the solve and the rounds go on as they did
-				// before the steepening, so that the steepening never ends a solve worse than the ideal slopes did. (Stage 1577's
-				// temperature rule keeps a secant from being read across a swing of the temperature; this is for what else may
-				// spoil one)
-				bool steep = false;
-				for (size_t r = 0; r < reacting; ++r) {
-					steep = steep || (active[r] && stiff[r] > 1.0);
-				}
-				if (steep && !ideal_only) {
-					ideal_only = true;
-					std::fill(stiff.begin(), stiff.end(), 1.0);
-					std::fill(old_slope.begin(), old_slope.end(), 0);
-					crawled = 0;
-					stale = 0;
-					best = INFINITY;
-					continue;
-				}
 				out.why = "the rounds take next to nothing of their steps";
 				return out;
 			}
