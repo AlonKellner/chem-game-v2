@@ -4,7 +4,7 @@
 
 - `docs/TDD_1561_THE_LEAST_POUR.md`, GAME_SPEC §13 "A pour's least". An `"ml"` or `"about"` pour under one drop (Tate's law,
   Stage 174: `lip_drop_m3`) pours the drop, or all there is, with one warning, folded when told again; over it, as
-  asked. The drop follows the liquid and its temperature (water 20 C 0.077 mL, water 60 C 0.066 mL, ethanol smaller).
+  asked. The drop follows the liquid and its temperature (a bottle's lip: water 20 C 0.078 mL, 60 C 0.070; ethanol 20 C 0.019, 60 C 0.015: ethanol's is 0.24 of water's, (tension/density)^1.5 by hand).
   The only scripted pours under it are 45's four 0.05 mL "from dropper" (a beaker, a lip's drop) and 48's fourteen 0.05 mL
   from a cup: each now gives a drop (PZ1 plays on). Records moved: listed in the TDD.
 
