@@ -49,13 +49,13 @@ inline bool way_to(lab::Ui &ui, const std::string &what, float from_x, float fro
 	return off;
 }
 
-// (Stage 779) A control in the clock's menu, reached at a person's pace: where `what` is not on the screen but the clock's
-// pill is, the hand glides from (from_x, from_y) to the pill over 0.4 s and rests there 0.4 s (the menu opens), and the
-// glide that follows starts from the pill. False, nothing moved, where `what` is already shown or there is no pill. One
-// place for every test whose hand goes to a control the menu holds (the notebook, the experiments, pause, reset, ...).
-inline bool rest_on_pill(lab::Ui &ui, const std::string &what, float &from_x, float &from_y) {
+// (Stage 779) A control behind a booknote that opens under the hand, reached at a person's pace: where `what` is not on
+// the screen (or is empty: whatever the panel holds) but the booknote `note` is, the hand glides from (from_x, from_y)
+// to the booknote over 0.4 s and rests there 0.4 s (its panel opens and settles), and the glide that follows starts from
+// the booknote. False, nothing moved, where `what` is already shown or there is no such booknote.
+inline bool rest_on_note(lab::Ui &ui, const std::string &note, const std::string &what, float &from_x, float &from_y) {
 	float x = 0.0f, y = 0.0f, cx = 0.0f, cy = 0.0f;
-	if (ui.locate(what, x, y) || !ui.locate("booknote:clock", cx, cy)) {
+	if ((!what.empty() && ui.locate(what, x, y)) || !ui.locate(note, cx, cy)) {
 		return false;
 	}
 	for (int f = 1; f <= 24; ++f) {
@@ -69,6 +69,33 @@ inline bool rest_on_pill(lab::Ui &ui, const std::string &what, float &from_x, fl
 	from_x = cx;
 	from_y = cy;
 	return true;
+}
+
+// (Stage 779) A control in the clock's menu: its pill first. One place for every test whose hand goes to a control the
+// menu holds (the notebook, the experiments, pause, reset, ...).
+inline bool rest_on_pill(lab::Ui &ui, const std::string &what, float &from_x, float &from_y) {
+	return rest_on_note(ui, "booknote:clock", what, from_x, from_y);
+}
+
+// (Stage 1382) A control on a puzzle's help card, or what the card tells (`what` empty), the card folded to its tab: the
+// tab first, as a person opens it. One place for every test whose hand goes to the card (next, previous, a hint, the
+// walk-through) or reads it (its title, the tables it gives).
+// The hand goes by the tab whenever it is not on the card already: the card open by the keys alone folds as the hand
+// moves off it, as it does for a person.
+inline bool on_help_card(const std::string &name) {
+	for (const char *part : { "puzzle:", "hint:", "walkthrough:", "given:", "booknote:help" }) {
+		if (name.rfind(part, 0) == 0) {
+			return true;
+		}
+	}
+	return false;
+}
+
+inline bool rest_on_help(lab::Ui &ui, const std::string &what, float &from_x, float &from_y) {
+	if (!what.empty() && (!on_help_card(what) || on_help_card(ui.name_at(from_x, from_y)))) {
+		return false; // (not the card's; or the hand on it already, which keeps it open)
+	}
+	return rest_on_note(ui, "booknote:help", "", from_x, from_y);
 }
 
 // The name found as a hand that jumps finds it (a test's click: no frames between): where it is now; else the panel it is
