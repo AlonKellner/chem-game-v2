@@ -374,6 +374,25 @@ def pause_self_test():
     assert 0 < free_percent() <= 100
 
 
+def found_self_test():
+    """Every tool that imports this file or playing.py finds them as it is really run: python3 -I leaves a script's own
+    directory out, and the wait for this stage's own sign-off stopped on it."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    users = []
+    for f in sorted(os.listdir(here)):
+        if f.endswith(".py") and f != "memory_cap.py":
+            with open(os.path.join(here, f), encoding="utf-8") as g:
+                if any(line.split()[:2] in (["import", "memory_cap"], ["import", "playing"]) for line in g):
+                    users.append(f)
+    assert {"inbox.py", "slots.py", "train.py", "errors.py"} <= set(users), users
+    code = "import runpy, sys; runpy.run_path(sys.argv[1], run_name='looked_at'); import memory_cap, playing"
+    runs = [(f, subprocess.Popen([sys.executable, "-I", "-c", code, os.path.join(here, f)], stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.PIPE, text=True)) for f in users]
+    said = [(f, p.communicate(timeout=60)[1][-300:], p.returncode) for f, p in runs]
+    bad = [(f, e) for f, e, code in said if code]
+    assert not bad, bad
+
+
 def self_test():
     mb = 1 << 20
     before = footprint(os.getpid())
@@ -423,6 +442,7 @@ def self_test():
             "while True: x.append(bytearray(b'a1'*(1<<20)))\n")
     r = subprocess.run([sys.executable, "-c", code, os.path.dirname(os.path.abspath(__file__))], capture_output=True, text=True, timeout=60)
     assert r.returncode == ENDED and "told a loop ended itself" in r.stdout, r
+    found_self_test()
     print("memory_cap.py: ok")
     return 0
 

@@ -22,6 +22,8 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (Stage 1586) python3 -I leaves the script's own directory out
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EVERY_S = 20 * 3600     # (a day less what a quiet hour moves)
 LATEST_S = 48 * 3600    # then whether the Mac is quiet or not

@@ -30,6 +30,8 @@ import sys
 import tempfile
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (Stage 1586) python3 -I leaves the script's own directory out
+
 FINAL = ("signed", "rejected", "withdrawn", "answered")
 VERDICTS = ("signed", "rejected", "escalated", "answered")
 # (Stage 609, the user, 2026-12-20: every question comes to the inbox before the user) a request is a sign-off or a

@@ -54,6 +54,9 @@ is gone; a job that grows is ended with the child that grew.
 Two older tests of `slots.py` (856, 988) went by fixed times, and at a load of 25 main's own failed four times in five. They now
 wait for what they are about to look at; what they check is as before.
 
+Every tool that uses the new files is started as it is really run (`python3 -I`, which leaves a script's own directory out): the
+wait for this stage's first sign-off had stopped on a module not found, and the gate had passed.
+
 ## Left out
 
 A job paused past a test's own time limit may fail on it. Jobs not under the slots are only reported, never ended or paused. A tool started before this stage lands keeps the old rules.
