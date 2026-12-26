@@ -4299,6 +4299,13 @@ struct TogetherCall {
 	int rounds = 0, j = -1, k = -1;
 	~TogetherCall() {
 		TogetherTally &t = together_tally;
+		if (rounds > 0) {
+			std::fprintf(stderr, "SEQ %d %d", j, rounds);
+			for (int i = 0; i < rounds && i < 33; ++i) {
+				std::fprintf(stderr, " %.3g", hist[i]);
+			}
+			std::fprintf(stderr, "\n");
+		}
 		++t.calls;
 		t.iterations += rounds;
 		if (j >= 0) {
