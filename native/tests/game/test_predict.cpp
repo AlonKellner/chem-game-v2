@@ -266,6 +266,7 @@ TEST_CASE("calculator: a lab's kept totals are no state: the same steps, the sam
 	v.id = "flask";
 	v.reactions = k.processes;
 	v.reacted = k.reacted;
+	v.untold = k.untold;
 	CHECK(lab::check_RS1(v).empty());
 }
 

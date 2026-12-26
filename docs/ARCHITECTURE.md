@@ -1302,6 +1302,13 @@ header. The clauses stage by stage follow, a section a layer.
   listed with why; `InstalledModel::modified`. Schemas: `chem-journal/1`'s `engine`, `model`; `chem-bench/2`'s `model`;
   `chem-save/2`'s `model`. Test: `test_model_identity.cpp`.
 
+- (Stage 1531, `docs/TDD_1531_TRUTHFUL_SIGNS.md`, GAME_SPEC §13.24, §18 RS3) `lab.hpp`: `ReactionSign::MOST_COEFFICIENT`,
+  `BUILD_UP_SHARE`, `TOLD_SHARE`; `ItemView::untold` and `Lab::Kept::untold` (the changes of the signs not told, RS1's
+  third term), `check_RS3`. `src/lab_signs.cpp`: signs_of joins reactions by a species only where it builds up by no more
+  than `BUILD_UP_SHARE` of what passes through it; a solid going to its ions is written in ions (dissolving); `salt_text`
+  (hydrogen's count joins an anion's own: H2CO3); `least_whole` caps its coefficients; a sign under `TOLD_SHARE` of the
+  vessel's largest, or under a micromole a lab minute, is not told. `ItemView::untold_w`; `ui_signs.cpp`'s `follow_signs` gives badges to signs by the largest overlap first. Tests: `test_sign_truth.cpp`, `test_reaction_signs_screen.cpp`.
+
 ## `native/capi/`
 
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
