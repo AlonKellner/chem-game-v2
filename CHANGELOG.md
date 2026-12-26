@@ -256,6 +256,15 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1562.1 (2026-12-25, Stage 1326; a booknote rested on, a panel slid in)
+
+- `docs/TDD_1326_BOOKNOTE_REST.md`, GAME_SPEC §13.1 "A booknote rested on, a panel slid in" (SM1). Main's smooth walk
+  (run 51756889526): 49 rows of the screen's own at a step's start (Watch's group A), the Supplies or Storage opened at
+  once as the tutorial's hand crossed or went to its booknote. A booknote opens once the pointer rests on it 0.15 s; the
+  keys and a press open at once; the three edge panels slide in and out over 0.2 s, a press where they are drawn while
+  they slide. `Ui::hand_rests` for plays and tests that jump, journaled as an input (`in.h`) and replayed. No digest
+  moves; the person-paced plays' times do (`data/times.json`, made again).
+
 ## 0.1562.0 (2026-12-26, Stage 1562; the compendium's four views designed: elements, compounds, mixtures, reactions and phenomena)
 
 - `docs/roadmap/COMPENDIUM_VIEWS.md`, `docs/TDD_1562_COMPENDIUM_VIEWS.md`, GAME_SPEC §13.27 (a pointer; version

@@ -67,6 +67,7 @@ static bool behind_booknote(Ui &ui, std::string_view what, bool down) {
 		float bx = 0.0f, by = 0.0f;
 		if (ui.locate(note, bx, by)) {
 			ui.pointer(bx, by, down);
+			ui.hand_rests(BOOKNOTE_REST_S); // (Stage 1326: its panel opens once the hand rests on it)
 			if (ui.locate(what, x, y)) {
 				return true;
 			}
@@ -90,6 +91,7 @@ std::vector<float> way_by_note(Ui &ui, std::string_view what, float x, float y, 
 		if (note != nullptr && ui.locate(note, bx, by)) {
 			// (into the panel beside it, on the side it opens to: a split screen's details open left of their note mid-screen)
 			ui.pointer(bx, by, down);
+			ui.hand_rests(BOOKNOTE_REST_S); // (Stage 1326)
 			const bool right = !ui.locate(what, px, py) || px > bx;
 			ui.pointer(x, y, down);
 			if (k == 5) {
@@ -282,6 +284,7 @@ bool scroll_to(Ui &ui, std::string_view what) {
 	const bool part = in_cabinet(what) && what.substr(0, 5) != "item:"; // (Stage 241: the parts' boxes, in the cabinet)
 	if (in_cabinet(what) && ui.locate("booknote:supplies", wx, wy)) {
 		ui.pointer(wx, wy, false); // (Stage 679) Supplies opened, to be looked through
+		ui.hand_rests(BOOKNOTE_REST_S); // (Stage 1326)
 	}
 	if (in_cabinet(what) && ui.locate("cabinet:scroll", wx, wy)) {
 		// an item scrolled out of the cabinet's sight: the wheel over the cabinet, a row a notch, down then up, no more
@@ -512,6 +515,7 @@ bool Play::next(Ui &ui, double seconds) {
 		from_x_ = to_x_ = x_;
 		from_y_ = to_y_ = y_;
 		via_.clear();
+		rested_ = false;
 		if (!step.placed && !step.to.empty() && step.to.rfind("busiest", 0) != 0) {
 			via_ = way_by_note(ui, step.to, x_, y_, down_);
 		}
@@ -543,6 +547,11 @@ bool Play::next(Ui &ui, double seconds) {
 		const float t = s - static_cast<float>(i);
 		x_ = way[2 * i] + (way[2 * i + 2] - way[2 * i]) * t;
 		y_ = way[2 * i + 1] + (way[2 * i + 3] - way[2 * i + 1]) * t;
+		if (!rested_ && i >= 1) { // (Stage 1326) at its first point, a jump's rest (the lab's time standing): a booknote's panel opens
+			ui.pointer(way[2], way[3], down_);
+			ui.hand_rests(BOOKNOTE_REST_S);
+			rested_ = true;
+		}
 	}
 	if (float mx = 0.0f, my = 0.0f; step.middle && ui.locate("view:middle", mx, my)) {
 		// (Stage 537) the view moved under the pointer, the thing with it: by as much a frame as is left of the way

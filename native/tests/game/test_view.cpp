@@ -171,6 +171,7 @@ TEST_CASE("view: a zoom is about the cursor, from 1x to 16x, and back to all of 
 		float nx = 0, ny = 0;
 		REQUIRE(reach::locate(*h.ui, note, nx, ny));
 		h.ui->pointer(nx, ny, false);
+		h.ui->hand_rests(lab::BOOKNOTE_REST_S); // (Stage 1326: rested on, it opens)
 	};
 	over("booknote:details");
 	h.ui->zoom(1500, 400, 2.0f); // over the readout: the screen's own
