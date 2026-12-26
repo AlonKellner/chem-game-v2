@@ -408,6 +408,7 @@ public:
 		std::vector<double> slope, central;
 	};
 	void probe_joint(bool on) { probe_joint_ = on; }
+	bool join_for_test(CellId cell) { return solve_together(cell); } // (the joint solve alone, once, on the cell as it stands)
 	const std::vector<JointProbe> &joint_probes() const { return joint_probes_; }
 	// (Stage 555) the rounds the solves of settled_reach took: how far a rated reaction goes through the fast equilibria
 	uint64_t reach_rounds() const { return reach_rounds_; }
