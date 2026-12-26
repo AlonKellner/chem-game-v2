@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1615; puzzle 2a, Carry it safely: the first puzzle)
+
+- The user's first puzzle (2026-12-26): before any pour, move things and meet the safety gear. `data/puzzles/carry_safely.json`: an empty beaker, a beaker of strong hydrochloric acid, a glass beaker of hot water (78 C to start; Mishap sets it from the wall's measured temperature, Stage 1551), three yellow marks A, B and C (Stage 1559), the four pieces of gear on the bench (Stages 1550, 1570), three goals (each beaker on its mark for 2 s, with the four bars at least half). It is the game's first puzzle: a new first section "safety" and a first entry number 2a in `data/puzzles.json` (the letter stays until the one renumbering). The first form: nothing can hurt yet: the hot water's burn is Stage 1551's (gloves), the acid's splash the spill stage's (goggles, coat). `test_puzzle_2a.cpp` (the list opens with it, the bench, a person carries the three beakers with gloves on, a wrong mark does not meet a goal), PZ1's steps. No record moves.
+
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";

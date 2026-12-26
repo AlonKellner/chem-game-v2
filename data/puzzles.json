@@ -3,6 +3,12 @@
 	"note": "The puzzles (Stage 1174; puzzle system 1, the inbox's answer to q1084): their own list, in sections, each puzzle's kind (I introduction, R riddle, T test, S show-off), section, hints and walk-through (written by session Puzzle). The text is the walkthroughs' (docs/roadmap/PUZZLE_WALKTHROUGHS.md, iteration 3).",
 	"sections": [
 		{
+			"id": "safety",
+			"title": "Move things, and wear the gear",
+			"summary": "Things are carried to where they belong. What can hurt you is carried with the right gear on.",
+			"explain": "A bench is a place to move things on. Some of what stands on it can hurt you: strong acid eats skin, hot glass burns it, some gases are not for breathing. The gear is there for that: goggles for the eyes, a coat for the body, gloves for the hands, a mask for the lungs. Put on what the thing in your hands asks for before you lift it, and take it off after."
+		},
+		{
 			"id": "pour",
 			"title": "Pour it all, or a little at a time",
 			"summary": "A cup can be poured out whole, or a little at a time. Layers pour apart, the top one first. Liquids that mix can never be parted again; liquids that lie in layers can share a cup for a while.",
@@ -112,6 +118,22 @@
 		}
 	],
 	"experiments": [
+		{
+			"id": "carry_safely",
+			"title": "Carry it safely",
+			"number": "2a",
+			"summary": "Put each beaker on its marked place, and keep every bar above half.",
+			"kind": "I",
+			"section": "safety",
+			"bench": "puzzles/carry_safely.json",
+			"tutorial": null,
+			"hints": [
+				"Pick up a beaker, carry it over the yellow mark it belongs on, and put it down. The goals name the marks: A, B and C.",
+				"The hot water is the one to be careful with. Look at the gear above the bench: what goes on the hands?",
+				"Put on gloves and goggles, carry the hot water to C, the acid to B and the empty one to A, and watch the four bars."
+			],
+			"explain": "First: pick up each beaker and put it down on its mark. Then: the bars. Four bars stand for you, eyes, body, hands and lungs, and they fall when something hurts you. Solved: each beaker on its mark, the four bars still above half. The gear is what guards them, so put it on before you carry what can hurt you."
+		},
 		{
 			"id": "pour_apart",
 			"title": "The top layer first",
