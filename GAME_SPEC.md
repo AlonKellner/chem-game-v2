@@ -11071,7 +11071,9 @@ limits and by how much of it is in the air.
     its carry begins and ends, however it ends (put down, put back, stowed, a fresh start), for the item in hand and
     every item of a selection carried with it, picked up by a click or dragged; a lift is a lifting command (refused
     for a clamped thing, and never asked for a part or a clamped thing, nor again within a carry once refused; `set_down`
-    names what is in the trash too). They are the journal's and no step of the procedure (the report, the replay
+    names what is in the trash too). The hand is told only of what is lifted from the bench: a copy taken
+    from Supplies, or a tube lifted out of a bath, reads `in_hand` 0 while it is carried. A thing let go with the
+    pointer on a mark's tape stands on the mark by its foot, however it was held. They are the journal's and no step of the procedure (the report, the replay
     library's chapters, the run comparison). A mark
     is never taken: a press on it takes nothing, and a rectangle drawn over it takes what stands about it. A thing in the hand reads `in_hand` 1, and nothing of
     where it stands (`square_x`, `square_y`, `on_mark` 0): the lab's fact, not the screen's, which Stage 1551's burn

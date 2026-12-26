@@ -15,7 +15,7 @@ reading), so it lands after 1550.
 - It takes no room: `standing_in` (placing, restoring, setting beside) and a move's overlap both pass over a mark, so
   anything may be set down over it.
 - `on_mark` (conditions.cpp for the view, lab_items.cpp for the lab, the same law): the item's square read as Stage
-  1550 reads it (on the bench, not in the hand), and the mark's square under its footprint: 1, else 0. A mark the
+  1550 reads it (on the bench, not in the hand), and the mark's square under its foot row (the footprint's bottom row, where its body stands): 1, else 0. A mark the
   bench does not hold, or a measure that is not a mark, reads nothing, so a goal naming it is never met.
 
 ## The hand
@@ -71,6 +71,16 @@ reading), so it lands after 1550.
    mark and held 3 s (not on it, the goal waiting, the mark telling "nothing stands on it"), put down (out of the hand,
    on it, "on it: cup", the label and the drawn letter still "A" where they were), met after 2.5 s.
 6. Screen: drawn flat, a yellow band at the mark's square.
+7. Lab: a cup listed before the mark it stands on opens; a cup whose top row only is over a mark is not on it;
+   `on_mark` and `in_hand` have no unit and a name.
+8. Screen, at a person's pace: a press on the mark takes nothing; a rectangle over two cups and the mark takes the
+   cups; the pair dragged (held a quarter square off a cup's middle) is in the hand, let go a square to the right
+   (checked), out of it; the report and the replay library's chapters (`summarize_journal` of the recorded journal)
+   hold no lift or set_down.
+9. Lab: a cup lifted and trashed is set down there.
+10. Screen: a timer and a clamped flask dragged: nothing asked, nothing refused; a cup taken by a press on the tape.
+11. Screen: a cup picked up by its middle and let go with the pointer on the tape stands on the mark (`snap_to_mark`);
+    a cup, and then a chosen pair, carried to the trash through the Supplies card are let go there, nothing refused.
 
 On 1550's tip all of them fail: there is no `mark` kind, no `lift` and no `on_mark`.
 
@@ -102,6 +112,15 @@ hold as they were.
 - A mark listed after what stands on its square opens; `on_mark` and `in_hand` have no unit and a name.
 - `separate`'s pending share line, left from the hand's first, saved design, taken out (no record moves).
 - GAME_SPEC §13.24 named where §13.5 was.
+
+## The review's mends, round 4 (Opus 5.6 PASS, its majors mended before the ask)
+
+- A thing let go with the pointer on a mark's tape stands on it by its foot (`snap_to_mark`), however it was held:
+  before, a cup held by its middle landed a row low and did not count.
+- A refused hand command is asked once a carry, the set cleared when a new carry begins (not when none is carried).
+- A water tap's pillar is covered by no mark. The hand is told only of what stands on the bench: a copy taken from
+  Supplies, or a tube lifted out of a bath, reads `in_hand` 0 while carried (GAME_SPEC says so).
+- Tests 8, 10 and 11 as listed above; 11 fails on the drop before `snap_to_mark`.
 
 ## The review's mends, round 3 (Opus 5.6, 2026-12-26)
 

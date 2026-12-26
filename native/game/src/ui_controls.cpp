@@ -337,7 +337,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 			bool covered = false;
 			for (int o = 0; o < static_cast<int>(view.items.size()) && !covered && pillar.has(x, y); ++o) {
 				const std::string &op = view.items[static_cast<size_t>(o)].place;
-				if (o != i && o != except && view.items[static_cast<size_t>(o)].kind != "tray" && visible(o) && (op == "in") == in_front) {
+				if (o != i && o != except && view.items[static_cast<size_t>(o)].kind != "tray" && view.items[static_cast<size_t>(o)].kind != "mark" && visible(o) && (op == "in") == in_front) { // (Stage 1559: a tape covers nothing)
 					Rect c = rect(o);
 					c.x -= m;
 					c.y -= m;
@@ -1120,6 +1120,9 @@ auto Ui::Impl::tell_hand() -> void {
 	// what is carried, picked up by a click or dragged with the button held: the item in hand, and with it every item of a
 	// selection carried by it (§13.1)
 	const bool carried = (carrying || moved) && !marquee && drag >= 0 && drag < static_cast<int>(view.items.size());
+	if (carried && !hand_carry_on) {
+		hand_refused.clear(); // (a new carry: what was refused in the last may be asked once again)
+	}
 	bool told = false;
 	for (size_t k = 0; k < view.items.size(); ++k) {
 		const ItemView &v = view.items[k];
@@ -1136,9 +1139,7 @@ auto Ui::Impl::tell_hand() -> void {
 			}
 		}
 	}
-	if (!carried) {
-		hand_refused.clear();
-	}
+	hand_carry_on = carried;
 	if (told) {
 		refresh();
 	}
