@@ -1405,6 +1405,7 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		}
 		left_notes.hover = d != Drawer::None && on_left(d) ? d : Drawer::None;
 		right_notes.hover = d != Drawer::None && !on_left(d) ? d : Drawer::None;
+		panels_slide(1e300); // (Stage 1326) the keys are no brush, nor a hand that slides it: where they leave it, at once
 	}
 	{
 		// (Stage 1382) the puzzle's help card as a booknote's panel: the focus on its tab, or on a name in it, opens it; on any

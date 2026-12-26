@@ -109,6 +109,9 @@ UNTOLD_MOST_S = float(os.environ.get("GATE_UNTOLD_MOST_S", "300") or 0)
 # train of seven, 2026-12-25)
 SPECIES = ("data/species.json", "data/reactions.json")
 SPECIES_ENTRIES = re.compile(r"chemsim_")
+# (Stage 1543, docs/TDD_1543_EVERY_LESSON.md) a train plays every lesson its change reaches, at a person's pace, whatever
+# it costs: ammine's, 94 s, was left out by three trains, and main could not be played from 2026-12-26 00:01
+LESSONS = re.compile(r"^verify_golden\.\w+\.person$")
 MUST_LINE = "Gate-Must:"
 MUST_CHARS = re.compile(r"[A-Za-z0-9_.|()^$\\]+")
 
@@ -135,6 +138,15 @@ def species_must(listing, changed):
     if not set(changed or ()) & set(SPECIES):
         return set()
     return must_names(listing, SPECIES_ENTRIES)
+
+
+def lessons_must(listing, message, changed):
+    """(Stage 1543) The lessons of LISTING (ctest's), each played whole at a person's pace, that no limit leaves out of a
+    train: a gate given its last merge's MESSAGE (preland.yml; a branch's gate has none). None where CHANGED
+    (changed_since's; None: not known) has no file of GAME's: what the game plays is as it was."""
+    if not message or (changed is not None and not any(f.startswith(GAME) for f in changed)):
+        return set()
+    return must_names(listing, LESSONS)
 
 
 def left_said(left, run=None):
@@ -688,7 +700,8 @@ def reached_by(reached, changed, reads):
 def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_cache):
     """(Stage 372) An entry over a limit, its key where the change reaches it: keyed by what it reaches (the impact
     map has it), not passed at that key, and setting up no fixture (an entry that needs one runs it). Else None; (Stage 1299) "" where it runs a binary
-    of the tree and nothing tells what it reaches: a script with no reads: label, or no row of the map's."""
+    of the tree and nothing tells what it reaches: a script with no reads: label, or no row of the map's. (Stage 1543) A
+    script that runs no binary of the tree: by what it reads, as it is keyed where no limit holds it (reads_key)."""
     import impact
     if props.get("FIXTURES_SETUP") or props.get("FIXTURES_REQUIRED"):
         return None
@@ -697,7 +710,8 @@ def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_ca
         # (Stage 772) or a script that runs one (an experiment's golden record): a stage runs its own experiments' replays
         also = reads_of(cmd, props)  # (Stage 1520: its own scripts too)
         if not cmd or not tree_binaries(cmd[1:], build):
-            return None
+            key = reads_key(cmd, props, env, also, []) if also else None
+            return None if key and use_cache and passed(cache, entry_of(build, name), key) else key
         if not also:
             return ""
         also = [r for r in also if os.path.isfile(os.path.join(ROOT, r))]
@@ -822,6 +836,10 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
     if species:
         print(f"gate_cache: the species or the reactions changed: {len(species)} headless sessions no limit leaves out", flush=True)
         must |= species
+    lessons = lessons_must(listing, os.environ.get("GATE_MESSAGE"), changed_since(os.environ.get("GATE_BASE"))) if measured else set()
+    if lessons:
+        print(f"gate_cache: a train: {len(lessons)} lessons at a person's pace no limit leaves out (each one its pass holds is a hit)", flush=True)
+        must |= lessons
     left_out = {"limit": [], "cover": []}  # (Stage 1458)
     too_long = lambda name: name not in must and any(m.get(name, 0.0) > most for m, most in measured)
     left = []
@@ -892,8 +910,7 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             # (Stage 1520) and the scripts it runs, whether a label names them or not
             reads = reads_of(cmd, props)
             given = tree_binaries(cmd[1:], build)
-            key = hashlib.sha256(json.dumps(["reads", [c.replace(ROOT, "") for c in cmd], props.get("ENVIRONMENT"), env,
-                                             fingerprint(reads), given]).encode()).hexdigest()
+            key = reads_key(cmd, props, env, reads, given)
             # (Stage 668) one that runs a binary of the tree: by its reach where the map has it, as a binary's entry
             if given and deps is not None:
                 reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env,
@@ -1111,6 +1128,13 @@ def reads_of(cmd, props, root=None):
         return []
     held = lambda p: any(p == r or p.startswith(r.rstrip("/") + "/") for r in reads)
     return sorted(reads | {p for p in own_scripts(cmd, root) if not held(p)})
+
+
+def reads_key(cmd, props, env, reads, given):
+    """(Stage 119) A script entry's key: the content of READS (reads_of's), its command (the repo's root left out), its
+    environment, and GIVEN, the tree's binaries it is given."""
+    return hashlib.sha256(json.dumps(["reads", [c.replace(ROOT, "") for c in cmd], props.get("ENVIRONMENT"), env,
+                                      fingerprint(reads), given]).encode()).hexdigest()
 
 
 def tree_binaries(args, build):

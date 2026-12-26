@@ -5,6 +5,18 @@
 - `docs/TDD_1382_HELP_FOLD.md`. The help card is folded to a "help" tab by default: resting on it (or the keys' focus)
   opens it, a click pins it, leaving folds it; one rule with the booknotes (`fold_keeps`); it fades over 0.2 s (SM1).
 
+## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
+
+- A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
+  a press on the bar, or Enter on it after the arrows, fills it to that height (`docs/TDD_1400_TAP_STAND.md`). No record
+  moves.
+
+## Unreleased (2026-12-25, Stage 1398; a vessel held under the tap)
+
+- A vessel in hand, pressed over the tap, is held under its nozzle and filled to the line its bar is set to, as a pour by
+  hand is set (`docs/TDD_1398_TAP_HELD.md`); `fill {tap, item, to_ml}` the lab's half. Let go early, the tap shuts. No
+  record moves.
+
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land
@@ -140,18 +152,6 @@
   - **Seen**: the poured gas falls from the lip into what it is poured into; a heavy gas that reaches the bench spreads
     over it as a gravity current (Britter's), and the room's draughts mix it away.
 
-## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
-
-- A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
-  a press on the bar, or Enter on it after the arrows, fills it to that height (`docs/TDD_1400_TAP_STAND.md`). No record
-  moves.
-
-## Unreleased (2026-12-25, Stage 1398; a vessel held under the tap)
-
-- A vessel in hand, pressed over the tap, is held under its nozzle and filled to the line its bar is set to, as a pour by
-  hand is set (`docs/TDD_1398_TAP_HELD.md`); `fill {tap, item, to_ml}` the lab's half. Let go early, the tap shuts. No
-  record moves.
-
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
 - `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:
@@ -260,6 +260,75 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1562.2 (2026-12-25, Stage 1412; the tap's experiment)
+
+- A new experiment, "Filling from the tap": a beaker standing under the tap filled to its 500 mark from its bar, then a
+  smaller one set in its place filled to 150, by pointer and by keys. The user's tap bench from before the sink loads
+  with its sink (`docs/TDD_1412_TAP_EXPERIMENT.md`). Its records are new.
+
+## 0.1562.1 (2026-12-25, Stage 1326; a booknote rested on, a panel slid in)
+
+- `docs/TDD_1326_BOOKNOTE_REST.md`, GAME_SPEC §13.1 "A booknote rested on, a panel slid in" (SM1). Main's smooth walk
+  (run 51756889526): 49 rows of the screen's own at a step's start (Watch's group A), the Supplies or Storage opened at
+  once as the tutorial's hand crossed or went to its booknote. A booknote opens once the pointer rests on it 0.15 s; the
+  keys and a press open at once; the three edge panels slide in and out over 0.2 s, a press where they are drawn while
+  they slide. `Ui::hand_rests` for plays and tests that jump, journaled as an input (`in.h`) and replayed. No digest
+  moves; the person-paced plays' times do (`data/times.json`, made again).
+
+## 0.1562.0 (2026-12-26, Stage 1562; the compendium's four views designed: elements, compounds, mixtures, reactions and phenomena)
+
+- `docs/roadmap/COMPENDIUM_VIEWS.md`, `docs/TDD_1562_COMPENDIUM_VIEWS.md`, GAME_SPEC §13.27 (a pointer; version
+  0.1557.3). The user's decision of 2026-12-26 (via the Inbox), written as a design: each view's entry, its general
+  rule of classification from the data, discovery, filters (the labels and the state at 25 C as a facet, one page for
+  ice, water and steam), links, tabs, a "periodic table" button, SM1, a11y, one search, the progress keys; mixtures as
+  a sourced `data/mixtures.json` (solutions and air; steel waits for a kernel alloys stage, named, not faked);
+  stages A to F proposed with invariants CV1 to CV5, `docs/roadmap/COMPENDIUM.md` and `ROADMAP.md` (T-COMPEND) updated.
+  Documents only: no code, no test, no record moves.
+
+## 0.1557.3 (2026-12-25, Stage 1475; every known wrong in one registry)
+
+- **Every known wrong has the user's word and an owner** (QA, Q-3; the Inbox's ask; `docs/TDD_1475_KNOWN_WRONGS.md`):
+  `make known-wrongs` lists the 27 test cases that print a limit and do not hold it (WARN, may_fail, said, a
+  known_wrong list), from `native/tests/known_wrongs.json`; ctest `known_wrongs` refuses one with no row, no id named,
+  no owner or no word of the user's, and a row whose test holds again; `tools/errors.py` keeps a `known_wrong` row
+  (a wait) for each id. signals' monitors' cost is reported, not warned, where work cannot be counted.
+  - **No limit or record moves**: comments, one WARN made a MESSAGE, tooling.
+
+## 0.1557.2 (2026-12-25, Stage 1508; tests that could not fail)
+
+- **Seven tests that passed whatever their subject did now hold what they name** (QA; ledger Q-16;
+  `docs/TDD_1508_TESTS_THAT_COULD_NOT_FAIL.md`): the plume's heat check fires on a slice a tenth too deep (a check over
+  given slices, `plume.hpp`); the surface test's 20 mL test tube, never in the tables, is the 18 mL one; a hand's 10 %
+  held at 10 %; the room's water deposit and each puzzle vessel's own label looked for (a vessel that holds anything; an empty one
+  is told by its name); two skipping loops counted.
+  - **No game change, no record moves**: tests, and one overload of the plume's check.
+
+## 0.1557.1 (2026-12-26, Stage 1540; puzzle 18 in three sets: 17a, 17b, 18)
+
+- **Puzzle 18 as three puzzles** (the user's round 3, iteration 4): 17a "The same room" (three lumps of 5 mL: the scale tells them apart),
+  17b "The same weight" (three lumps of 15 g: the water's rise tells them apart; each reads 15.00 g on the balance, conventional mass) and
+  18 "Heavier for its size" (Stage 1324's five lumps, now 1 to 5 mL, whole numbers each different; trays now labelled with the data's 2.70, 7.87 and 11.34 g in each mL, iron's lumps at
+  7.874). Each shows when sorted right, or when its set's tempting mistake is made (a spoil).
+  - 17a and 17b hide their lumps' mass, the bench scale the one weigher: the user's yes of 2026-12-26 09:25 (q1620).
+  - **LW1**: every lump on every puzzle's bench is narrower than the inside of each measuring cylinder on it (GAME_SPEC §18); the first sets' 10 mL and 18.5 mL lumps were not, which the check found.
+  - **No record moves**: puzzle benches only.
+
+## 0.1557.0 (2026-12-26, Stage 1557; main's carry hold is not played beside a person's game)
+
+- Tooling (docs/TDD_1557_NOT_BESIDE_A_GAME.md): after a land, main's GPU carry record waits while somebody plays on this Mac, and a run that failed beside
+  a Godot outside its lock is not judged but run again; it was reported as a fault of main's and may have slowed the game.
+
+## 0.1554.0 (2026-12-26, Stage 1554; a claim of a new topic is a new number)
+
+- Tooling (docs/TDD_1554_A_CLAIM_IS_NEW.md): in a worktree whose own number is claimed, `make claim` for another topic gives the next free number, not that one
+  again; and it prints no news before its number.
+
+## 0.1549.2 (2026-12-26, Stage 1543; a train plays every lesson its change reaches)
+
+- Tooling (docs/TDD_1543_EVERY_LESSON.md): in a train, no time limit leaves out a lesson played at a person's pace (`verify_golden.*.person`;
+  alum's stays with main's long run). ammine's, 94 s, was left out by the trains that reached it, and main's lesson could not be played from
+  2026-12-26 00:01. And the long script tests (`slots_self_test`, `gate_queue`, `asan_frames`) run in a gate whose change reaches them; none did.
 
 ## 0.1549.1 (2026-12-22, Stage 779; the screen as the approved mockup)
 

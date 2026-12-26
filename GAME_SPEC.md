@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1549.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1562.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6954,6 +6954,10 @@ cabinet, unlimited). Items:
   while it runs. By the keys the bar shows at once with the focus on the vessel's square; it is a stop of that square
   (`fill:<id>`, a slider), reached by Tab: Up and Down step its line a mark, Enter fills, and while it fills Enter
   stops it (said: "The tap stopped: N mL in ..."); Esc goes back to the square (the fill running on).
+  (Stage 1412, the inbox's q1460) The experiment "Filling from the tap" (`data/benches/tap.json`) walks it: a play
+  clicks `fill:<id>@<mL>`, the bar at that mark (by the vessel's marks), the hand resting on the vessel first; the keys
+  reach its stop and step up to the mark. In a strict tutorial the bar shows only for the vessel its step asks for, and
+  the clock, which stands while a gesture is owed, runs while a fill it set going runs (as a plunger's, Stage 79).
 - **density meter** (`density_meter`, Stage 474): a portable oscillating U-tube density meter, an Anton Paar DMA 35
   (`data/instruments.json`, from the maker's manual: 0 to 3 g/cm³ to 0.0001, within ±0.001; its sample's temperature
   to 0.1 °C within ±0.2 °C; 2 mL of a sample drawn by its pump; it measures at the sample's own temperature). An
@@ -7988,6 +7992,15 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   covered is where it goes. A
   carried thing opens a panel over its booknote, as the pointer does. An opened circuit (Stage 14) opens beside
   Supplies, over where Storage opens, while it is open.
+- **A booknote rested on, a panel slid in** (Stage 1326, `docs/TDD_1326_BOOKNOTE_REST.md`, `SM1`; the inbox,
+  2026-12-25: "a brushed tab should not snap open ... a real person's pointer brushes tabs"): the pointer opens a
+  booknote's panel once it has rested on the booknote `lab::BOOKNOTE_REST_S` (0.15 s, the screen's own clock, every
+  frame's): a hand that brushes it on its way elsewhere opens nothing. The keys' focus and a press open at once, with no
+  slide (no brush, and a press's frame is the hand's act). Supplies and Storage slide in from their edge of the screen over `lab::PANEL_SLIDE_S` (0.2 s, eased) and back as
+  they shut, what they cover of the bench with them (the pass's panels, their ruled glass, what they hide); a press goes
+  where the panel is drawn while it slides in, where it is once it settles (sliding shut it is shut). The details, the
+  clock's menu (the screen's own, under its pill) and an opened circuit do not slide. A play or a test that jumps rests by `Ui::hand_rests` (the lab's time
+  standing; journaled, replayed); a person-paced hand rests through frames.
 - **The debug view** (the top bar's "debug") keeps the details open, the debug panel (§13.6) on the screen's left, the
   lab's middle clear between them; Supplies or Storage open over it hides it while they are open.
 - **A panel is the screen's, never the room's** (as the cabinet and the outbox were beyond the view, Stage 290): each
@@ -10986,6 +10999,8 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
 
 ### 13.27 The compendium
 
+(Stage 1562, designed, not built: the compendium gets four views, elements, compounds, mixtures, and reactions and phenomena, one to a tab: `docs/roadmap/COMPENDIUM_VIEWS.md`.)
+
 The notebook's reference tab lists the substances the player has met, and only those (Stage 1277,
 `docs/TDD_1277_COMPENDIUM_LIST.md`; `docs/roadmap/COMPENDIUM.md` row c, its mock-up C; the user's answers to q1179 and
 q1211). Its second page, once the table of every species, is the compendium: the properties of each belong to its own
@@ -11777,6 +11792,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | LG1 | A row of the reaction log's tab never changes its height or its top at once (Stage 1488, SM1; §13.29; `lab::check_LG1`, `lab/reaction_log.hpp`): a row's height eases from where it stood to what its words now need (its bench solved: a secret row's one line of words becomes its equation), the rows under it moving with it and the scroll limit with the total; one row's height or top, frame by frame, moves no more than 600 px a second times the frame (10 px at 60 a second); held in the person-paced test of a puzzle solved with the tab open; the self-test fires on a row jumped at once, a jump back, and a height that is not a number | a hundredth | 1488 |
 | PT1 | A hidden slot of the periodic table shows nothing of its element (Stage 1411; §13.33; `lab::ptable::check_PT1`, `lab/periodic_table.hpp`): no word drawn in a hidden slot's rectangle, nor its tree's label or value, is its element's symbol, name or standard atomic weight (any element `data/elements.json` has of its number); held on the screen with every element of the file looked at but four, each slot's drawn text and tree words. **Self-test:** fires on a hidden slot told by its name, its symbol drawn and its weight drawn (`periodic table: PT1 holds ... and fires on ...`) | exact | 1411 |
 | PZ1 | Every puzzle can be solved (Stage 1439; §13.7; `test_puzzle_solutions.cpp`): each puzzle the game lists has a solution, its walk-through as the lab's commands (`native/tests/data/puzzle_solutions.json`), and played on the bench the game opens for it, a frame after each, it ends with the puzzle solved; a solution cut short leaves it unsolved, and a step the bench refuses fails it | exact | 1439 |
+| LW1 | A lump goes into the jar it is meant for (Stage 1540; §13.7; `test_lump_width.cpp`): on every bench a puzzle opens, every lump (a solid of one piece) is narrower than the inside of each measuring cylinder standing on it, so what the picture shows (a lump in the jar, the water risen by its room) is what the physics reads; a sphere of V mL is (6V/pi)^(1/3) wide and a 100 mL cylinder 29 mm outside (ISO 4788) of glass about 2 mm thick is about 25 mm inside. **Self-test:** fires on a 10 mL lead lump (26.7 mm) and an 18.5 mL aluminium lump (32.8 mm) in a 100 mL cylinder, and not on a 5 mL lump or a powder (`puzzles: LW1 fires ...`) | exact | 1540 |
 | CP1 | The calculator's prediction is the bench's own (Stage 1391; §13.32; `lab::predict::check_CP1`, `lab/predict.hpp`): of two substances, each net process that joins them, seen on either side (1 % of its scarcer reactant and a micromole), is on the other by its key (the formulas it takes and forms, terms of at least 5 % of its largest), and their shares of their scarcer reactants are within 5 points, or a tenth of the larger; held over every pair the data's tutorials and puzzles mix (the calculator's hidden tube against a player's beakers poured together; 219 pairs), but those it does not ask (an ion alone; more than a beaker holds), each with why. **Self-test:** fires on a share moved past its tolerance, a process dropped from either side and a product added (`calculator: CP1 fires on ...`) | 5 points, or a tenth | 1391 |
 | CA1 | A calculator's result is its formula's (Stage 1432; §13.34; `lab::calcs::check_CA1`, `lab/calculators.hpp`): every result shown equals its formula evaluated over the inputs and the results shown above it, in its stated unit (within 1e-12 of it), its unit is the formula's dimension (a temperature's point or difference too), every name its formula names is there, and a result is refused only where its formula gives none; held over the given calculators at 400 sets of values and over puzzle 53's. **Self-test:** fires on a result's value moved, a unit of the wrong dimension, one of the right dimension not converted, a name that is not there, a result refused that its formula gives, a result shown over an earlier one moved, and a result missing (`calculators: CA1 holds ...`) | 1e-12, relative | 1432 |
 | CA2 | No calculator input reads what the screen has not shown (Stage 1485; §13.34; `lab::calcs::check_CA2`, `lab/calculators.hpp`): a typed pick is its text's value and half-digit error; a reading is a notebook entry (or one a full notebook has let go) as recorded, never the truth behind it, its error not narrower than its instrument's stated, of no quantity the bench's `Limits::hides` keeps (unless solved), a `contents_g` entry no finer than its line (0.01 g); a label pick a number in a declared given label's words; a page pick a sourced fact of a met substance; a text pick a number in a text shown; every pick names an input, once. **Self-test:** fires on a reading's truth, a narrower error, an entry never recorded, a typed value not its text's, a secret vessel's contents or volume, a label or number not shown, a mystery label, a substance not met, a hint not shown, a stray input, and a `contents_g` finer than its line (`calculator sources: CA2 holds ...`, `... no pick offers what the bench's limits hide ...`) | 1e-12, relative | 1485 |

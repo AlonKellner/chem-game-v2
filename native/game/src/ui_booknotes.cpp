@@ -103,12 +103,58 @@ auto Ui::Impl::panel_open(Drawer d) const -> Rect {
 	return r;
 }
 
+auto Ui::Impl::drawn_shown(Drawer d) const -> bool {
+	return slides(d) ? drawn_share[static_cast<size_t>(d)] > 0.0 : drawer_shown(d);
+}
+
+auto Ui::Impl::drawn_shift(Drawer d) const -> float {
+	if (!slides(d)) {
+		return space_of(d);
+	}
+	// (eased: smooth at both ends; the left's past the screen's left edge, the details' past its right, at 0)
+	const double t = std::clamp(drawn_share[static_cast<size_t>(d)], 0.0, 1.0), e = t * t * (3.0 - 2.0 * t);
+	const Rect open = panel_open(d);
+	const float away = on_left(d) ? open.x + open.w : open.x - 1920.0f;
+	return space_of(d) + static_cast<float>(1.0 - e) * away;
+}
+
+auto Ui::Impl::drawn_open(Drawer d) const -> Rect {
+	if (!drawn_shown(d)) {
+		return Rect{};
+	}
+	Rect r = panel_open(d);
+	r.x -= drawn_shift(d) - space_of(d);
+	return r;
+}
+
+// (sliding shut it is shut: nothing of it pressed or named, as a shut panel's; it is only drawn going)
+auto Ui::Impl::hit_open(Drawer d) const -> Rect {
+	return !drawer_shown(d) ? Rect{} : sliding(d) ? drawn_open(d) : panel_open(d);
+}
+
+auto Ui::Impl::hit_shift(Drawer d) const -> float {
+	return drawer_shown(d) && sliding(d) ? drawn_shift(d) : space_of(d);
+}
+
 auto Ui::Impl::to_panel(float &x, float &y, bool through_right) const -> bool {
 	for (const Drawer d : { Drawer::Menu, Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) { // (an opened circuit over Storage)
 		// (Stage 1191) `through_right`: the details the right button opened, not yet gone to, passed (what lies under them)
-		if (drawer_shown(d) && panel_open(d).has(x, y) && !(through_right && under_details_by_right(d))) {
-			x += space_of(d);
+		// (Stage 1326) sliding in, it passes over the booknotes at its edge: they stay theirs (on_booknote), so a press on the
+		// tab the hand went to pins its panel at once, as it does a frame before the rest opens it or once it has settled
+		if (hit_open(d).has(x, y) && !(through_right && under_details_by_right(d)) && !(sliding(d) && on_booknote(x, y))) { // (as drawn, sliding)
+			x += hit_shift(d);
 			return true;
+		}
+	}
+	return false;
+}
+
+auto Ui::Impl::on_booknote(float x, float y) -> bool {
+	for (const bool left : { true, false }) {
+		for (const Drawer d : booknotes(left)) {
+			if (booknote_rect(d).has(x, y)) { // (where booknote_press takes a press)
+				return true;
+			}
 		}
 	}
 	return false;
@@ -120,10 +166,10 @@ auto Ui::Impl::from_panel(float &x, float &y) const -> bool {
 	if (d == Drawer::None) {
 		return true;
 	}
-	if (!drawer_shown(d)) {
+	if (!(hit_open(d).w > 0.0f)) {
 		return false;
 	}
-	x -= space_of(d);
+	x -= hit_shift(d); // (Stage 1326: as drawn, sliding)
 	return true;
 }
 
@@ -228,7 +274,7 @@ auto Ui::Impl::panel_over(float x, float y, bool held) const -> Drawer {
 	for (const Drawer d : { Drawer::Menu, Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
 		// (Stage 1028) the details the right button opened, `held` false: what lies under them is found there, as a press on
 		// it shuts them
-		if (drawer_shown(d) && panel_open(d).has(x, y) && (held || !under_details_by_right(d))) {
+		if (hit_open(d).has(x, y) && (held || !under_details_by_right(d)) && !(sliding(d) && on_booknote(x, y))) { // (Stage 1326: as drawn, sliding)
 			return d;
 		}
 	}
@@ -236,6 +282,8 @@ auto Ui::Impl::panel_over(float x, float y, bool held) const -> Drawer {
 }
 
 auto Ui::Impl::booknotes_hover(float x, float y) -> void {
+	note_px = x;
+	note_py = y;
 	help_follow(x, y); // (Stage 1382) the puzzle's help card, folded to its tab
 	if (const Drawer d = drawer_in(x); d != Drawer::None) {
 		if (d != Drawer::Circuit) {
@@ -251,10 +299,19 @@ auto Ui::Impl::booknotes_hover(float x, float y) -> void {
 				over = d;
 			}
 		}
+		// (Stage 1326) over a booknote its panel opens once the pointer has rested there (booknotes_rest): one brushed on the
+		// way elsewhere opens nothing (the supplies' opened and shut in 70 ms at a tutorial step's start, a person's hand
+		// crossing its tab); while it rests, what is open on its side is kept
 		if (over != Drawer::None) {
-			side.hover = over;
+			if (over == side.hover) {
+				side.resting = Drawer::None;
+			} else if (side.resting != over) {
+				side.resting = over;
+				side.rest_since = notes_clock;
+			}
 			continue;
 		}
+		side.resting = Drawer::None;
 		if (side.hover == Drawer::None) {
 			continue;
 		}
@@ -277,16 +334,64 @@ auto Ui::Impl::booknotes_hover(float x, float y) -> void {
 	}
 }
 
-std::array<int, 4> Ui::booknotes_open() const {
-	const Impl &m = *impl_;
-	return { static_cast<int>(m.left_notes.hover), static_cast<int>(m.left_notes.pinned), static_cast<int>(m.right_notes.hover), static_cast<int>(m.right_notes.pinned) };
+auto Ui::Impl::booknotes_rest(double seconds) -> void {
+	notes_clock += seconds > 0.0 ? seconds : 0.0;
+	for (Side *side : { &left_notes, &right_notes }) {
+		if (side->resting == Drawer::None) {
+			continue;
+		}
+		if (!booknote_rect(side->resting).has(note_px, note_py)) {
+			side->resting = Drawer::None;
+		} else if (notes_clock - side->rest_since >= BOOKNOTE_REST_S - 1e-9) {
+			side->hover = side->resting;
+			side->resting = Drawer::None;
+		}
+	}
+	help_rest(); // (Stage 1382) the help card's tab by the same rest
+	panels_slide(seconds);
 }
 
-void Ui::set_booknotes_open(const std::array<int, 4> &open) {
+auto Ui::Impl::panels_slide(double seconds) -> void {
+	for (const Drawer d : { Drawer::Supplies, Drawer::Storage }) {
+		double &in = drawn_share[static_cast<size_t>(d)];
+		const double aim = drawer_shown(d) ? 1.0 : 0.0, step = seconds > 0.0 ? seconds / PANEL_SLIDE_S : 0.0;
+		in = aim > in ? std::min(aim, in + step) : std::max(aim, in - step);
+	}
+}
+
+std::array<int, 4> Ui::booknotes_open() const { return booknotes_state().open; }
+
+void Ui::set_booknotes_open(const std::array<int, 4> &open) { // (Stage 1326) settled where it stands, no rest begun
+	Booknotes notes = booknotes_state();
+	notes.open = open;
+	notes.resting = {};
+	notes.rested_s = {};
+	set_booknotes_state(notes);
+}
+
+Ui::Booknotes Ui::booknotes_state() const {
+	const Impl &m = *impl_;
+	Booknotes out;
+	out.open = { static_cast<int>(m.left_notes.hover), static_cast<int>(m.left_notes.pinned), static_cast<int>(m.right_notes.hover), static_cast<int>(m.right_notes.pinned) };
+	out.drawn = { m.drawn_share[static_cast<size_t>(Impl::Drawer::Supplies)], m.drawn_share[static_cast<size_t>(Impl::Drawer::Storage)] };
+	out.resting = { static_cast<int>(m.left_notes.resting), static_cast<int>(m.right_notes.resting) };
+	out.rested_s = { m.notes_clock - m.left_notes.rest_since, m.notes_clock - m.right_notes.rest_since };
+	return out;
+}
+
+void Ui::set_booknotes_state(const Booknotes &notes) {
 	Impl &m = *impl_;
 	m.collect();
-	m.left_notes = { static_cast<Impl::Drawer>(open[0]), static_cast<Impl::Drawer>(open[1]) };
-	m.right_notes = { static_cast<Impl::Drawer>(open[2]), static_cast<Impl::Drawer>(open[3]) };
+	m.left_notes = { static_cast<Impl::Drawer>(notes.open[0]), static_cast<Impl::Drawer>(notes.open[1]) };
+	m.right_notes = { static_cast<Impl::Drawer>(notes.open[2]), static_cast<Impl::Drawer>(notes.open[3]) };
+	// (Stage 1326) and where they stand in their slide, and a rest on a booknote begun: a walk's screen placed mid-slide
+	// draws the panel where the one it stands for drew it, and opens it when that one would
+	m.drawn_share[static_cast<size_t>(Impl::Drawer::Supplies)] = notes.drawn[0];
+	m.drawn_share[static_cast<size_t>(Impl::Drawer::Storage)] = notes.drawn[1];
+	m.left_notes.resting = static_cast<Impl::Drawer>(notes.resting[0]);
+	m.right_notes.resting = static_cast<Impl::Drawer>(notes.resting[1]);
+	m.left_notes.rest_since = m.notes_clock - notes.rested_s[0];
+	m.right_notes.rest_since = m.notes_clock - notes.rested_s[1];
 }
 
 auto Ui::Impl::booknote_press(float x, float y) -> bool {
@@ -296,6 +401,7 @@ auto Ui::Impl::booknote_press(float x, float y) -> bool {
 				Side &side = side_of(d);
 				side.pinned = side.pinned == d ? Drawer::None : d;
 				side.hover = d;
+				panels_slide(1e300); // (Stage 1326) a press is no brush: where it leaves the panels, at once
 				return true;
 			}
 		}
@@ -821,19 +927,19 @@ auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
 		DrawCommand c = painted.commands[k];
 		if (c.type == DrawCommand::Line) {
 			const Drawer a = drawer_in(c.x), b = drawer_in(c.w);
-			if (a != Drawer::None && b != Drawer::None && !drawer_shown(a) && !drawer_shown(b)) {
+			if (a != Drawer::None && b != Drawer::None && !drawn_shown(a) && !drawn_shown(b)) {
 				continue; // (all of it within shut panels)
 			}
-			if (a != Drawer::None) {
-				if (drawer_shown(a)) {
-					c.x -= space_of(a);
+			if (a != Drawer::None) { // (Stage 1326: where it is drawn, sliding)
+				if (drawn_shown(a)) {
+					c.x -= drawn_shift(a);
 				} else {
 					noted(a, c.x, c.y);
 				}
 			}
 			if (b != Drawer::None) {
-				if (drawer_shown(b)) {
-					c.w -= space_of(b);
+				if (drawn_shown(b)) {
+					c.w -= drawn_shift(b);
 				} else {
 					noted(b, c.w, c.h);
 				}
@@ -847,10 +953,13 @@ auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
 			out.commands.push_back(c);
 			continue;
 		}
-		if (!drawer_shown(d)) {
+		if (!drawn_shown(d)) {
 			continue;
 		}
-		const float dx = space_of(d);
+		if (c.type == DrawCommand::Text && !drawer_shown(d)) {
+			continue; // (Stage 1326) sliding shut it is shut: its words go at once, as its names leave the tree (D28)
+		}
+		const float dx = drawn_shift(d); // (Stage 1326: where it is drawn, sliding)
 		if (c.type == DrawCommand::Polygon) {
 			for (int32_t p = 0; p < c.count; ++p) {
 				out.points[2 * static_cast<size_t>(c.first + p)] -= dx;
