@@ -11,6 +11,10 @@
   goal held for a time is timed from the putting down. Tests: `test_marks.cpp`
   (the lab's, the measured tape, and a cup carried over the mark at a person's pace, set down on it, its goal met).
 
+- Stage 1550 (landed before) had a carried vessel read the square it LEFT, the lab not being told of a carry. With the
+  hand told, a vessel carried reads nothing at all (`square_x`, `square_y`, `on_mark`), so a cup lifted off a mark no
+  longer reads that mark while it is held; 1550's spec lines, its comments and this agree.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;

@@ -69,3 +69,11 @@ beside the frames and a plain one tell the same.
 
 Left out: marks of other colours, sizes or shapes (Puzzle: one for now); a mark placed or moved by the player (it is
 the author's); an on-screen hint of the goal at the mark (the goal strip carries it, Stage 1513).
+
+## After Stage 1550 (merged from main)
+
+Stage 1550 wrote that the lab is not told of a carry, so a vessel in the hand reads the square it LEFT and a cup lifted
+off a mark goes on reading it. This stage tells the lab (`lift`, `set_down`): a vessel in the hand reads no square and
+no mark. 1550's paragraph (GAME_SPEC "Where a vessel stands") and its comments in `lab_items.cpp` and `conditions.cpp`
+are made to say so; its tests read a vessel stowed, standing in another and put back, none of them in the hand, and
+hold as they were.
