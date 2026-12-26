@@ -867,8 +867,8 @@ TEST_CASE("equilibrium: a pour of manganese sulfate and phosphate into a little 
 
 TEST_CASE("equilibrium: a sealed two litres of sodium iodide and bromide with a trace of iodine, whose iodine has a second liquid of two quanta, is joined by solves that settle: the matrix holds the liquid's own slope (Stage 1600)") {
 	// Stage 1600: the joint solve's matrix summed Aqueous and Gas species only, so a solute with a share in a liquid of
-	// its own (iodine_l) had no slope of its own there: its step was a thirteenth of the slope's too long (a difference
-	// table of the matrix: 13.228 against 1 + n_aq / n_l = 13.26), the Newton overshot, and 22,636 of triiodide's
+	// its own (iodine_l) had no slope of its own there: the matrix held a thirteenth of it, so the step was thirteen times
+	// too long (a difference table of the matrix: 13.228 against 1 + n_aq / n_l = 13.26), the Newton overshot, and 22,636 of triiodide's
 	// 23,008 solves ran their 32 iterations and settled nothing. The cell as the 75th solve of the solution, equilibrium
 	// and iodide tests had it (sealed, two litres; its temperature taken as 20 C)
 	const SpeciesTable &table = builtin_species();
@@ -897,8 +897,53 @@ TEST_CASE("equilibrium: a sealed two litres of sodium iodide and bromide with a 
 	REQUIRE_MESSAGE(world, why);
 	Simulation sim(*world, std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
 	sim.set_checking(false);
+	sim.probe_joint(true);
+	const auto iodine_atoms = [&]() {
+		const CellState &state = sim.world().snapshot_cell(flask);
+		const auto n = [&](const char *id) { return static_cast<int64_t>(state.amount[static_cast<size_t>(table.find(id).index)]); };
+		return 2 * (n("iodine_aq") + n("iodine_l") + n("iodine_vapour")) + n("iodide_ion") + 3 * n("triiodide_ion");
+	};
+	const int64_t atoms_before = iodine_atoms();
 	sim.equilibrate();
-	INFO("joint solves tried ", sim.joint_tried(), ", settled ", sim.joint_settled());
+	INFO("joint solves tried ", sim.joint_tried(), ", settled and moved ", sim.joint_settled());
 	REQUIRE(sim.joint_tried() > 0);
-	CHECK(2 * sim.joint_settled() >= sim.joint_tried()); // (before: 2 in 100)
+	CHECK(2 * sim.joint_settled() >= sim.joint_tried()); // (before: none of 45)
+	// the matrix against central differences of the affinities, on the first matrix of the solve with the most
+	// reactions: every entry above a millionth of the largest within 3.5 % (the slope is the difference's), but the
+	// hypobromite pair's, whose ionic-strength slope the matrix leaves out (6 of 203 entries in the table: 9 %, 8.7 %,
+	// 60 %); and the liquid solute's own diagonal, iodine_aq to iodine_l, within 1 % (it was 13 times short)
+	REQUIRE(!sim.joint_probes().empty());
+	const Simulation::JointProbe *probe = &sim.joint_probes().front();
+	for (const Simulation::JointProbe &candidate : sim.joint_probes()) {
+		probe = candidate.reaction.size() > probe->reaction.size() ? &candidate : probe;
+	}
+	const size_t n = probe->reaction.size();
+	REQUIRE(n >= 3);
+	double largest = 0.0;
+	for (const double v : probe->slope) {
+		largest = std::max(largest, std::fabs(v));
+	}
+	size_t compared = 0, liquid_row = n;
+	for (size_t i = 0; i < n; ++i) {
+		const bool liquid = probe->reaction[i].find("iodine_l") != std::string::npos && probe->reaction[i].find("iodine_aq") != std::string::npos;
+		liquid_row = liquid ? i : liquid_row;
+		for (size_t j = 0; j < n; ++j) {
+			const double m = probe->slope[i * n + j], d = probe->central[i * n + j];
+			if (std::fabs(m) < 1e-6 * largest || std::isnan(d) || probe->reaction[i].find("hypobromite_ion") != std::string::npos || probe->reaction[j].find("hypobromite_ion") != std::string::npos) {
+				continue;
+			}
+			++compared;
+			CHECK_MESSAGE(std::fabs(d / m - 1.0) <= 0.035, probe->reaction[i], " | ", probe->reaction[j], ": slope ", m, ", difference ", d);
+		}
+	}
+	CHECK(compared >= 20); // (a count, so that a table of nothing does not pass)
+	REQUIRE(liquid_row < n);
+	CHECK(std::fabs(probe->central[liquid_row * n + liquid_row] / probe->slope[liquid_row * n + liquid_row] - 1.0) <= 0.01);
+	// the end state: the iodine's atoms as they were, the liquid's two quanta gone into the solution or stood
+	// (printed for the pin: see the message)
+	CHECK(iodine_atoms() == atoms_before);
+	const CellState &end = sim.world().snapshot_cell(flask);
+	for (const char *id : { "iodine_aq", "iodine_l", "iodine_vapour", "iodide_ion", "triiodide_ion" }) {
+		MESSAGE("END ", id, " ", static_cast<int64_t>(end.amount[static_cast<size_t>(table.find(id).index)]));
+	}
 }

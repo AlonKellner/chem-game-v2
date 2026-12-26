@@ -398,7 +398,17 @@ public:
 	uint64_t unsolved() const { return unsolved_; }
 	// (Stage 1600) the joint solves tried of project()'s rounds (solve_together), and how many of those settled
 	uint64_t joint_tried() const { return joint_tried_; }
-	uint64_t joint_settled() const { return joint_settled_; }
+	uint64_t joint_settled() const { return joint_settled_; } // (those that settled and moved something: not a call that left nothing to do)
+	// (Stage 1600) a test's look at the matrix: probe_joint(true) keeps, of each joint solve, its first iteration's slopes
+	// (row i, column j of n * n) beside central differences of the same reactions' affinities (one reaction's extent
+	// moved either way by about a thousandth of its scarcest species, the others' held), and each row's reaction as
+	// its species
+	struct JointProbe {
+		std::vector<std::string> reaction;
+		std::vector<double> slope, central;
+	};
+	void probe_joint(bool on) { probe_joint_ = on; }
+	const std::vector<JointProbe> &joint_probes() const { return joint_probes_; }
 	// (Stage 555) the rounds the solves of settled_reach took: how far a rated reaction goes through the fast equilibria
 	uint64_t reach_rounds() const { return reach_rounds_; }
 	// (Stage 561) how often two sealed cells were brought to one pressure, and the pressures measured for it
@@ -1245,6 +1255,8 @@ private:
 	uint64_t solved_ = 0, unsolved_ = 0;
 	mutable uint64_t reach_rounds_ = 0;
 	uint64_t joint_tried_ = 0, joint_settled_ = 0; // (Stage 1600)
+	bool probe_joint_ = false;
+	std::vector<JointProbe> joint_probes_;
 	uint64_t equalized_ = 0, gaps_measured_ = 0;
 };
 

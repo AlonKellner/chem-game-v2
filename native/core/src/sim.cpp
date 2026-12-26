@@ -4401,7 +4401,7 @@ bool Simulation::solve_together(CellId cell) {
 		}
 		// (Stage 1600) and a liquid species' ln x = ln n - ln N over the cell's liquid (what affinities() reads of every
 		// liquid, in one mixture): the same slope as a gas's, so a solute that crosses into a second liquid (iodine into
-		// its own: its step was a thirteenth of the slope's too long) is in the matrix
+		// its own: the matrix held a thirteenth of its slope, so the step was thirteen times too long) is in the matrix
 		double liquid_total = 0.0;
 		for (const size_t q : liquids) {
 			liquid_total += mixture ? x[q] : 0.0;
@@ -4438,6 +4438,55 @@ bool Simulation::solve_together(CellId cell) {
 			}
 			m[i][n] = -a[on[i]];
 			within = within && std::fabs(a[on[i]]) <= std::fabs(m[i][i]); // within a quantum of it
+		}
+		if (probe_joint_ && iteration == 0) {
+			// (Stage 1600) the slopes beside central differences of the affinities, for a test
+			JointProbe probe;
+			probe.slope.assign(n * n, 0.0);
+			probe.central.assign(n * n, std::nan(""));
+			std::array<std::span<const Term>, MOST> spans{};
+			for (size_t i = 0; i < n; ++i) {
+				std::string name;
+				for (const Term &tr : equilibria_[which[on[i]]].terms()) {
+					name += (name.empty() ? "" : " ") + std::string(table.species(tr.species).id);
+				}
+				probe.reaction.push_back(name);
+				spans[i] = equilibria_[which[on[i]]].terms();
+				for (size_t j = 0; j < n; ++j) {
+					probe.slope[i * n + j] = m[i][j];
+				}
+			}
+			for (size_t j = 0; j < n; ++j) {
+				double lowest = 1e300;
+				for (const Term &tr : spans[j]) {
+					const double xs = x[static_cast<size_t>(tr.species.index)];
+					if (tr.nu != 0 && xs > 0.0) {
+						lowest = std::min(lowest, xs);
+					}
+				}
+				const int64_t h = std::max<int64_t>(10, static_cast<int64_t>(1e-3 * lowest));
+				double col[2][MOST] = {};
+				bool okay = true;
+				for (int sign = 0; sign < 2 && okay; ++sign) {
+					CellState moved = here;
+					for (const Term &tr : spans[j]) {
+						const size_t qi = static_cast<size_t>(tr.species.index);
+						const int64_t nq = static_cast<int64_t>(moved.amount[qi]) + (sign == 0 ? 1 : -1) * static_cast<int64_t>(tr.nu) * h;
+						okay = okay && nq >= 1;
+						moved.amount[qi] = std::max<int64_t>(nq, 1);
+					}
+					std::array<double, MOST> f2{};
+					std::array<bool, MOST> d2{};
+					affinities(table, moved, std::span<const std::span<const Term>>(spans.data(), n), t, &meta, std::span<double>(f2.data(), n), std::span<bool>(d2.data(), n));
+					for (size_t i = 0; i < n; ++i) {
+						col[sign][i] = f2[i];
+					}
+				}
+				for (size_t i = 0; i < n && okay; ++i) {
+					probe.central[i * n + j] = (col[0][i] - col[1][i]) / (2.0 * static_cast<double>(h));
+				}
+			}
+			joint_probes_.push_back(std::move(probe));
 		}
 		if (within) {
 			settled = true;
@@ -4586,7 +4635,6 @@ bool Simulation::solve_together(CellId cell) {
 	if (!settled) {
 		return false;
 	}
-	++joint_settled_;
 	std::array<int64_t, MOST> go{};
 	int64_t most = 0;
 	for (size_t r = 0; r < k; ++r) {
@@ -4596,6 +4644,7 @@ bool Simulation::solve_together(CellId cell) {
 	if (most <= 1) {
 		return false; // a quantum here or there: project()'s own reach finishes it exactly
 	}
+	++joint_settled_;
 	bool any = false;
 	for (size_t pass = 0; pass < k; ++pass) {
 		bool progressed = false;
