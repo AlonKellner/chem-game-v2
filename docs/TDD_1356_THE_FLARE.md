@@ -817,3 +817,25 @@ the guide is loosened to buy steps back.
 
 **Still to read (Chem's second item): the nitride's extent by sign through the cooling.** 174 K of rises in a cooling
 crucible needs a heat source that comes and goes, and the nitride binds 855 of the 1,083 steps.
+
+### Stage 1456 is on main, and it changes the function this fault lives in (2026-12-26)
+
+Critic's Stage 1456 landed at main's 0fd3f2c78: the bracketed saturation search in `surface_steps`, `rate_surface.cpp`,
+with the `halved` loop bound. Recorded now, worked next turn (we are over the usage budget until about 09:00 UTC).
+
+**Why the order matters more than the news.** Every figure in this document -- the 1,083 substeps, the 62 % at the
+floor, the 88 steps moving 4.77 K, main's calm 59 -- was measured against a `surface_steps` that main has since
+changed. `surface_steps` is exactly where this stage's surface balance sits and exactly where the lag that makes it
+hunt is evaluated. So:
+
+**MERGE 1456 FROM MAIN BEFORE RE-MEASURING ANYTHING.** Measuring the hunt again on the old kernel would spend the
+runner on a number that no longer describes either side, and worse, could credit the mend with a change that is
+Critic's. Main's own 59 substeps will need taking again too, on the new main, before it can serve as the comparison.
+
+**And a claim of mine to keep withdrawn.** Earlier I wrote that `halved ? 40 : 8` was "already in the function". It was
+not: on this branch and on main at the time, the loop was `for (int step = 0; step < 4; ++step)`. I had written a
+peer's account of their unlanded code down as a fact about mine. It is landed NOW, which makes the statement true
+today and does not make it any less wrong when I made it -- the error was asserting a peer's code as my tree's without
+opening the file, and that is the same error I made twice more tonight.
+
+Critic also notes its ammine, sulfate and buffer records were made again on tonight's merge of main.
