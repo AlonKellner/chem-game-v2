@@ -36,25 +36,47 @@ constexpr double THINNER = 0.99; // the most of itself a stratum that stays lose
 constexpr double OUTGROWN = 20.0; // a mixture gains this many times the reacting matter in a round at most (a hydrate's water: 10)
 constexpr double LAST = 1e-6; // the least share of a stratum a round leaves, where others of its mixture stay
 
-// d = L L^T in place, n by n with rows of `width`; false: d is not positive (a mixture not stable where it stands)
-bool cholesky(std::vector<double> &d, size_t n) {
-	for (size_t j = 0; j < n; ++j) {
-		for (size_t i = j; i < n; ++i) {
-			double sum = d[i * n + j];
-			for (size_t k = 0; k < j; ++k) {
-				sum -= d[i * n + k] * d[j * n + k];
-			}
-			if (i == j) {
-				if (!(sum > 1e-14)) {
-					return false;
-				}
-				d[j * n + j] = std::sqrt(sum);
-			} else {
-				d[i * n + j] = sum / d[j * n + j];
+// d = P L U in place, n by n, `turns` each step's pivot row; false: d has no inverse
+bool factor(std::vector<double> &d, std::vector<size_t> &turns, size_t n) {
+	turns.resize(n);
+	for (size_t k = 0; k < n; ++k) {
+		size_t pivot = k;
+		for (size_t i = k + 1; i < n; ++i) {
+			pivot = std::fabs(d[i * n + k]) > std::fabs(d[pivot * n + k]) ? i : pivot;
+		}
+		turns[k] = pivot;
+		if (!(std::fabs(d[pivot * n + k]) > 1e-14)) {
+			return false;
+		}
+		for (size_t q = 0; q < n && pivot != k; ++q) {
+			std::swap(d[k * n + q], d[pivot * n + q]);
+		}
+		for (size_t i = k + 1; i < n; ++i) {
+			const double by = d[i * n + k] /= d[k * n + k];
+			for (size_t q = k + 1; q < n && by != 0.0; ++q) {
+				d[i * n + q] -= by * d[k * n + q];
 			}
 		}
 	}
 	return true;
+}
+
+// d x = b, by its factor: the answer in b
+void answer(const std::vector<double> &d, const std::vector<size_t> &turns, size_t n, std::vector<double> &b) {
+	for (size_t k = 0; k < n; ++k) { // (the rows' whole order first: the factor's lower part was turned with them)
+		std::swap(b[k], b[turns[k]]);
+	}
+	for (size_t i = 0; i < n; ++i) {
+		for (size_t q = 0; q < i; ++q) {
+			b[i] -= d[i * n + q] * b[q];
+		}
+	}
+	for (size_t i = n; i-- > 0;) {
+		for (size_t q = i + 1; q < n; ++q) {
+			b[i] -= d[i * n + q] * b[q];
+		}
+		b[i] /= d[i * n + i];
+	}
 }
 
 } // namespace
@@ -154,7 +176,7 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 	std::vector<double> ln_activity(count, 0.0), excess_enthalpy(count, 0.0), g(reacting), h(reacting), theta(reacting), step(reacting), grows(reacting), a, x, d, b, root;
 	std::vector<detail::Presence> presence(count, detail::Presence::Present);
 	std::vector<std::vector<double>> cm;
-	std::vector<size_t> order, ordered, in_it, members;
+	std::vector<size_t> order, ordered, in_it, members, leads, turns; // (leads: each sum's own species; turns: the rows' order in D's factor)
 	Liquids strata;
 	detail::SolutionBend bend;
 	bool bound = false;
@@ -182,7 +204,8 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 		}
 		detail::order_of(m, ordered);
 		if (ordered != order) {
-			cm = detail::in_basis(comp.conserved, ordered);
+			leads.clear();
+			cm = detail::in_basis(comp.conserved, ordered, &leads);
 			order = ordered;
 		}
 		for (size_t j = 0; j < c; ++j) {
@@ -248,176 +271,181 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 		}
 		// each stratum's place among the unknowns: the gas's, then the solution's
 		const size_t n_in = in_it.size(), n_sol = members.size(), gases = gas && n_in > n_sol ? 1 : 0;
-		// S = R (R D R)^-1 R, R the amounts' roots: the scaled D is near one, whatever a trace's is
-		bool stable = true;
+		// S = R (R D R)^-1 R, R the amounts' roots: the scaled D is near one, whatever a trace's is. By the exact slope; where
+		// the step it gives is not one the entropy rises along (a mixture not stable the way the reactions could take it), by
+		// the ideal part's, along which it always does
+		bool exact = true, found = false;
+		size_t kinds = 0, n = 0, last = 0, edge = 0;
 		for (const bool excess : { true, false }) {
+			exact = excess;
 			if (n_sol == 0) {
 				bend.strata = 0;
-				break;
-			}
-			detail::solution_bend(table, out.quanta, kelvin, maybe, members, excess, strata, bend);
-			d.assign(bend.d.begin(), bend.d.end());
-			root.resize(n_sol);
-			for (size_t i = 0; i < n_sol; ++i) {
-				root[i] = std::sqrt(out.quanta[members[i]]);
-			}
-			for (size_t i = 0; i < n_sol; ++i) {
-				for (size_t k = 0; k < n_sol; ++k) {
-					d[i * n_sol + k] *= root[i] * root[k];
-				}
-			}
-			stable = excess && cholesky(d, n_sol);
-			if (stable || (!excess && cholesky(d, n_sol))) {
-				break;
-			}
-			if (!excess) {
-				return refuse("the solution's slope has no inverse");
-			}
-		}
-		unstable += n_sol > 0 && !stable;
-		const size_t kinds = gases + bend.strata;
-		// the columns a mixture's species answers to: pi, y, (its solids none), the bound, tau, and its own -g
-		const size_t n = c + kinds + solids + (bound ? 1 : 0) + 1, last = n - 1, edge = last - 1, wide = n + 1;
-		b.assign(n_in * wide, 0.0);
-		size_t place = 0;
-		for (size_t i = 0; i < n_in; ++i) {
-			const size_t r = in_it[i];
-			double *row = &b[i * wide];
-			for (size_t j = 0; j < c; ++j) {
-				row[j] = cm[j][r];
-			}
-			if (in_solution(r)) {
-				for (size_t p = 0; p < bend.strata; ++p) {
-					row[c + gases + p] = bend.e[place * bend.strata + p];
-				}
-				++place;
 			} else {
-				row[c] = 1.0;
+				detail::solution_bend(table, out.quanta, kelvin, maybe, members, excess, strata, bend);
+				d.assign(bend.d.begin(), bend.d.end());
+				root.resize(n_sol);
+				for (size_t i = 0; i < n_sol; ++i) {
+					root[i] = std::sqrt(out.quanta[members[i]]);
+				}
+				for (size_t i = 0; i < n_sol; ++i) {
+					for (size_t k = 0; k < n_sol; ++k) {
+						d[i * n_sol + k] *= root[i] * root[k];
+					}
+				}
+				if (!factor(d, turns, n_sol)) {
+					continue;
+				}
 			}
+			kinds = gases + bend.strata;
+			// the columns a mixture's species answers to: pi, y, (its solids none), the bound, tau, and its own -g
+			n = c + kinds + solids + (bound ? 1 : 0) + 1;
+			last = n - 1;
+			edge = last - 1;
+			const size_t wide = n + 1;
+			b.assign(n_in * wide, 0.0);
+			size_t place = 0;
+			for (size_t i = 0; i < n_in; ++i) {
+				const size_t r = in_it[i];
+				double *row = &b[i * wide];
+				for (size_t j = 0; j < c; ++j) {
+					row[j] = cm[j][r];
+				}
+				if (in_solution(r)) {
+					for (size_t p = 0; p < bend.strata; ++p) {
+						row[c + gases + p] = bend.e[place * bend.strata + p];
+					}
+					++place;
+				} else {
+					row[c] = 1.0;
+				}
+				if (bound) {
+					row[edge] = -plan.range[r];
+				}
+				row[last] = theta[r];
+				row[n] = -g[r];
+			}
+			std::vector<double> column_of, moved_by = b; // S times each column, mol
+			place = 0;
+			std::vector<size_t> rows_of; // the solution's rows, in its members' order
+			for (size_t i = 0; i < n_in; ++i) {
+				if (in_solution(in_it[i])) {
+					rows_of.push_back(i);
+					continue;
+				}
+				for (size_t k = 0; k < wide; ++k) {
+					moved_by[i * wide + k] *= m[in_it[i]];
+				}
+			}
+			for (size_t k = 0; k < wide && n_sol > 0; ++k) {
+				column_of.resize(n_sol);
+				for (size_t i = 0; i < n_sol; ++i) {
+					column_of[i] = moved_by[rows_of[i] * wide + k] * root[i];
+				}
+				answer(d, turns, n_sol, column_of);
+				for (size_t i = 0; i < n_sol; ++i) {
+					moved_by[rows_of[i] * wide + k] = column_of[i] * root[i] * MOL_PER_QUANTUM;
+				}
+			}
+			a.assign(n * n, 0.0);
+			x.assign(n, 0.0);
+			// a row of the system: a weight a species, over what each moves by
+			const auto spread = [&](size_t row, size_t i, double weight) {
+				for (size_t k = 0; k < n; ++k) {
+					a[row * n + k] += weight * moved_by[i * wide + k];
+				}
+				x[row] -= weight * moved_by[i * wide + n];
+			};
+			for (size_t j = 0; j < c; ++j) {
+				for (size_t i = 0; i < n_in; ++i) {
+					if (cm[j][in_it[i]] != 0.0) {
+						spread(j, i, cm[j][in_it[i]]);
+					}
+				}
+				double held = 0.0;
+				bool any = false;
+				size_t column = c + kinds;
+				for (size_t r = 0; r < reacting; ++r) {
+					held += cm[j][r] * m[r];
+					any = any || (active[r] && cm[j][r] != 0.0);
+					if (solid[r] && active[r]) {
+						a[j * n + column++] += cm[j][r];
+					}
+				}
+				x[j] += balance[j] - held;
+				if (!any) { // none of its species is there: its potential is no one's yet
+					a[j * n + j] = 1.0;
+					x[j] = 0.0;
+				}
+			}
+			for (size_t p = 0; p < kinds; ++p) { // E^T dm = M y
+				for (size_t i = 0; i < n_in; ++i) {
+					if (b[i * wide + c + p] != 0.0) {
+						spread(c + p, i, b[i * wide + c + p]);
+					}
+				}
+				if (p < gases) {
+					a[(c + p) * n + c + p] -= sums.gas * MOL_PER_QUANTUM;
+				} else {
+					for (size_t q = 0; q < bend.strata; ++q) {
+						a[(c + p) * n + c + gases + q] -= bend.m[(p - gases) * bend.strata + q] * MOL_PER_QUANTUM;
+					}
+				}
+			}
+			size_t place_of = c + kinds;
+			for (size_t r = 0; r < reacting; ++r) {
+				if (solid[r] && active[r]) {
+					for (size_t j = 0; j < c; ++j) {
+						a[place_of * n + j] = cm[j][r];
+					}
+					a[place_of * n + last] = theta[r];
+					x[place_of] = g[r];
+					a[last * n + place_of] = h[r];
+					++place_of;
+				}
+			}
+			for (size_t i = 0; i < n_in; ++i) {
+				spread(last, i, h[in_it[i]]);
+				if (bound) {
+					spread(edge, i, plan.range[in_it[i]]);
+				}
+			}
+			a[last * n + last] += heat.total_capacity;
 			if (bound) {
-				row[edge] = -plan.range[r];
+				x[edge] -= beyond;
 			}
-			row[last] = theta[r];
-			row[n] = -g[r];
-		}
-		std::vector<double> moved_by = b; // S times each column, mol
-		place = 0;
-		std::vector<size_t> rows_of; // the solution's rows, in its members' order
-		for (size_t i = 0; i < n_in; ++i) {
-			if (in_solution(in_it[i])) {
-				rows_of.push_back(i);
+			if (!detail::eliminate(a, x, n) || !std::all_of(x.begin(), x.end(), [](double v) { return std::isfinite(v); })) {
 				continue;
 			}
-			for (size_t k = 0; k < wide; ++k) {
-				moved_by[i * wide + k] *= m[in_it[i]];
-			}
-		}
-		for (size_t k = 0; k < wide && n_sol > 0; ++k) {
-			for (size_t i = 0; i < n_sol; ++i) {
-				double sum = moved_by[rows_of[i] * wide + k] * root[i];
-				for (size_t q = 0; q < i; ++q) {
-					sum -= d[i * n_sol + q] * moved_by[rows_of[q] * wide + k];
-				}
-				moved_by[rows_of[i] * wide + k] = sum / d[i * n_sol + i];
-			}
-			for (size_t i = n_sol; i-- > 0;) {
-				double sum = moved_by[rows_of[i] * wide + k];
-				for (size_t q = i + 1; q < n_sol; ++q) {
-					sum -= d[q * n_sol + i] * moved_by[rows_of[q] * wide + k];
-				}
-				moved_by[rows_of[i] * wide + k] = sum / d[i * n_sol + i];
-			}
-			for (size_t i = 0; i < n_sol; ++i) {
-				moved_by[rows_of[i] * wide + k] *= root[i] * MOL_PER_QUANTUM;
-			}
-		}
-		a.assign(n * n, 0.0);
-		x.assign(n, 0.0);
-		// a row of the system: a weight a species, over what each moves by
-		const auto spread = [&](size_t row, size_t i, double weight) {
-			for (size_t k = 0; k < n; ++k) {
-				a[row * n + k] += weight * moved_by[i * wide + k];
-			}
-			x[row] -= weight * moved_by[i * wide + n];
-		};
-		for (size_t j = 0; j < c; ++j) {
+			// each species' change, mol, and its mixture's share of it (`grows`: y, each stratum's by the species' share there)
+			std::fill(step.begin(), step.end(), 0.0);
+			std::fill(grows.begin(), grows.end(), 0.0);
+			double curve = heat.total_capacity * x[last] * x[last] / (rt * kelvin); // the energy's second derivative along the step, over RT
 			for (size_t i = 0; i < n_in; ++i) {
-				if (cm[j][in_it[i]] != 0.0) {
-					spread(j, i, cm[j][in_it[i]]);
+				double sum = moved_by[i * wide + n], y = 0.0;
+				for (size_t k = 0; k < n; ++k) {
+					sum += moved_by[i * wide + k] * x[k];
 				}
-			}
-			double held = 0.0;
-			bool any = false;
-			size_t column = c + kinds;
-			for (size_t r = 0; r < reacting; ++r) {
-				held += cm[j][r] * m[r];
-				any = any || (active[r] && cm[j][r] != 0.0);
-				if (solid[r] && active[r]) {
-					a[j * n + column++] += cm[j][r];
+				for (size_t p = 0; p < kinds; ++p) {
+					y += b[i * wide + c + p] * x[c + p];
 				}
+				step[in_it[i]] = sum;
+				grows[in_it[i]] = y;
+				double pull = b[i * wide + n] - y; // H dm, its own row of it
+				for (size_t k = 0; k < n; ++k) {
+					pull += b[i * wide + k] * x[k];
+				}
+				curve += sum * pull;
 			}
-			x[j] += balance[j] - held;
-			if (!any) { // none of its species is there: its potential is no one's yet
-				a[j * n + j] = 1.0;
-				x[j] = 0.0;
+			found = curve >= 0.0 || !excess;
+			if (found) {
+				break;
 			}
 		}
-		for (size_t p = 0; p < kinds; ++p) { // E^T dm = M y
-			for (size_t i = 0; i < n_in; ++i) {
-				if (b[i * wide + c + p] != 0.0) {
-					spread(c + p, i, b[i * wide + c + p]);
-				}
-			}
-			if (p < gases) {
-				a[(c + p) * n + c + p] -= sums.gas * MOL_PER_QUANTUM;
-			} else {
-				for (size_t q = 0; q < bend.strata; ++q) {
-					a[(c + p) * n + c + gases + q] -= bend.m[(p - gases) * bend.strata + q] * MOL_PER_QUANTUM;
-				}
-			}
-		}
-		size_t column = c + kinds;
-		for (size_t r = 0; r < reacting; ++r) {
-			if (solid[r] && active[r]) {
-				for (size_t j = 0; j < c; ++j) {
-					a[column * n + j] = cm[j][r];
-				}
-				a[column * n + last] = theta[r];
-				x[column] = g[r];
-				a[last * n + column] = h[r];
-				++column;
-			}
-		}
-		for (size_t i = 0; i < n_in; ++i) {
-			spread(last, i, h[in_it[i]]);
-			if (bound) {
-				spread(edge, i, plan.range[in_it[i]]);
-			}
-		}
-		a[last * n + last] += heat.total_capacity;
-		if (bound) {
-			x[edge] -= beyond;
-		}
-		if (!detail::eliminate(a, x, n)) {
+		if (!found) {
 			return refuse("the round's system has no answer");
 		}
-		if (!std::all_of(x.begin(), x.end(), [](double v) { return std::isfinite(v); })) {
-			return refuse("the round's numbers are not numbers");
-		}
-		// each species' change, mol, and its mixture's share of it (`grows`: y, each stratum's by the species' share there)
-		std::fill(step.begin(), step.end(), 0.0);
-		std::fill(grows.begin(), grows.end(), 0.0);
-		for (size_t i = 0; i < n_in; ++i) {
-			double sum = moved_by[i * wide + n], y = 0.0;
-			for (size_t k = 0; k < n; ++k) {
-				sum += moved_by[i * wide + k] * x[k];
-			}
-			for (size_t p = 0; p < kinds; ++p) {
-				y += b[i * wide + c + p] * x[c + p];
-			}
-			step[in_it[i]] = sum;
-			grows[in_it[i]] = y;
-		}
+		unstable += !exact;
+		size_t column = 0;
 		// how much of it: no solid under nought, no mixture under nought, a large species' share by at most e^2 in a round, a
 		// trace to at most a ten-thousandth of the matter
 		double take = 1.0, most = 0.0;
@@ -479,8 +507,21 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 			take = 2.0 / most;
 			gas_goes = solution_goes = false;
 		}
-		const auto factor = [&](size_t r) {
-			const double mixture = std::max(1.0 + take * grows[r], LAST), by = take * turn(r);
+		// (A species that holds the most of a conserved sum has its amount by the sum: its change is linear in it, and the sum's
+		// potential moves by the logarithm of what it comes to, not by the change's share; every other holder follows that)
+		std::vector<double> over_of(leads.size(), 0.0);
+		for (size_t j = 0; j < leads.size(); ++j) {
+			if (!solid[leads[j]] && active[leads[j]]) {
+				const double by = take * turn(leads[j]);
+				over_of[j] = by > -0.9 ? by - log(1.0 + by) : -0.9 - log(0.1);
+			}
+		}
+		const auto becomes = [&](size_t r) {
+			const double mixture = std::max(1.0 + take * grows[r], LAST);
+			double by = take * turn(r);
+			for (size_t j = 0; j < leads.size(); ++j) {
+				by -= cm[j][r] != 0.0 ? cm[j][r] * over_of[j] : 0.0;
+			}
 			if (by <= 0.0) {
 				return mixture * exp(std::max(by, -30.0));
 			}
@@ -506,13 +547,13 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 					q = 0.0;
 					active[r] = 0;
 				} else {
-					q *= factor(r);
+					q *= becomes(r);
 				}
 			}
 		}
 		if (trace) {
-			std::fprintf(stderr, "solve %3d: T %.9f take %.3e moved %.3e quanta, gas %d liquid %d strata %zu solids %zu stable %d bound %d matter %.6e tau %.3e\n", out.rounds, kelvin, take, moved, gas,
-					liquid, bend.strata, solids, stable, bound, matter, x[last]);
+			std::fprintf(stderr, "solve %3d: T %.9f take %.3e moved %.3e quanta, gas %d liquid %d strata %zu solids %zu exact %d bound %d matter %.6e tau %.3e\n", out.rounds, kelvin, take, moved, gas,
+					liquid, bend.strata, solids, exact, bound, matter, x[last]);
 			for (size_t r = 0; r < reacting && (out.rounds % 10 == 0 || out.rounds <= 4); ++r) {
 				if (active[r]) {
 					std::fprintf(stderr, "    %-26s m %.6e step %+.3e grows %+.3e\n", std::string(def[r]->id).c_str(), m[r], step[r], grows[r]);
@@ -602,12 +643,12 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 		out.bounded = bound;
 		for (const std::vector<std::pair<size_t, int>> &terms : plan.terms) {
 			double sum = 0.0;
-			bool whole = true;
+			bool there = true;
 			for (const auto &[r, nu] : terms) {
-				whole = whole && active[r];
+				there = there && active[r];
 				sum += static_cast<double>(nu) * g[r];
 			}
-			out.affinity = whole ? std::max(out.affinity, std::fabs(sum)) : out.affinity;
+			out.affinity = there ? std::max(out.affinity, std::fabs(sum)) : out.affinity;
 		}
 		for (size_t j = 0; j < c; ++j) {
 			double held = 0.0;

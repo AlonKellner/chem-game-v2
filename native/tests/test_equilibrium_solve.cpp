@@ -115,6 +115,9 @@ TEST_CASE("solve: every open cell of the corpus has an answer, of no less entrop
 		const Equilibrium was = solver.open(table, line.before, p, nullptr, line.head), is = solver.solve(table, line.before, p, line.head);
 		today[kind].push_back(was.rounds);
 		rounds[kind].push_back(is.rounds);
+		if (std::getenv("CHEM_EQ_ROUNDS") != nullptr && is.rounds > 13) { // (a look at the slow ones)
+			MESSAGE("slow: " << line.number << " " << kind << " " << line.where << ": " << is.rounds << " rounds, today " << was.rounds);
+		}
 		if (!is.converged) {
 			++none;
 			++whys[is.why];
