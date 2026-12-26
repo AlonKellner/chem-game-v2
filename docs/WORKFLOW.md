@@ -708,6 +708,11 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   session, each run as many as its `-j` (`JOBS`, `CTEST_JOBS`: half the cores). They are admitted in the order they
   asked; a make inside a make takes none again. So the machine is never loaded past its cores, and a run's length is
   its own work, not the others'.
+- (Stage 1586) **While a person plays** on this Mac (a Steam game, our own, or `touch ~/Library/Caches/chem-game-v2/playing`:
+  `tools/playing.py`) no GPU run starts and the slots drop to 4 in all; what runs is let finish. Under 20 % of the memory free
+  nothing starts and what runs is paused until 25 % is. A job past 6 GB of memory in one
+  process (a GPU job: 12) is ended, "memory cap", and the error ledger told (`tools/memory_cap.py`); `slots.py report` names
+  the largest.
 - **Refused past `LOCAL_MOST_S`** (300 s), exit 75, with the remote run to start instead: a test run whose past runs
   (the history) and its wait for slots say it would pass it, before it starts; any run whose wait alone passes it.
   A build is not refused on its estimate (ninja's dry run with each object's last real compile on the machine: the
