@@ -24,3 +24,10 @@ A species that is not there stays the last resort, not forbidden, so no cell tha
 - The pour replayed over 520 recipes (a's contents times 0.8 to 1.2): P1 0, T1 0 (main, 130 recipes: 1 and 16).
 
 A fault of one recipe in a hundred needs a sweep, not a case: Critic's one recipe passed on builds that hold the fault.
+
+## Records
+
+Every experiment's strict run was held to its record on a runner: nothing passes its resolution. Of the 23 with a reading
+moved at all, 22 are moved by the same figures on main's own solver (their digests had moved before this stage). One is
+this stage's: `gravimetric` (822 readings, the most by 0.0285 of a resolution; on main 830, by 0.0224), whose record is
+made again.
