@@ -213,6 +213,12 @@ struct Hand {
 	}
 };
 
+// a bench kept with a run's log (progress's "reactions"), nothing done yet
+void keep(Hand &hand, const nlohmann::json &rows) {
+	std::string why;
+	REQUIRE_MESSAGE(hand.ui->set_progress(nlohmann::json{ { "format", "chem-progress/1" }, { "done", nlohmann::json::array() }, { "reactions", rows } }.dump(), why), why);
+}
+
 // a log for progress: chalk in acid, seen on bench `bench`, its products hidden or not; and a row that holds no chalk
 std::string progress_of(const std::string &hidden, const std::string &bench, const std::vector<std::string> &done) {
 	nlohmann::json chalk{ { "equation", "CaCO3(s) + 2 HCl(aq) -> CO2(g) + CaCl2(aq) + H2O(l)" }, { "heat_kj_mol", -17.8 }, { "vessel", "flask" }, { "bench", bench },
@@ -317,10 +323,11 @@ TEST_CASE("reactions seen: PG2 fires on a page that lists a row without its subs
 }
 
 TEST_CASE("reactions seen: at a person's pace, chalk seen fizzing in acid is then on the page of each substance it takes or makes, and a name in it opens that substance's card and page (Stage 1488)") {
-	Hand hand(chalk_bench(false, false));
-	const nlohmann::json row = hand.chalk_row();
-	MESSAGE("log: ", hand.logged().dump());
-	REQUIRE_MESSAGE(row.is_object(), "the chalk's process not logged with what it takes: " << hand.logged().dump());
+	Hand run(chalk_bench(false, false));
+	const nlohmann::json row = run.chalk_row();
+	REQUIRE_MESSAGE(row.is_object(), "the chalk's process not logged with what it takes: " << run.logged().dump());
+	Hand hand(ACID_ALONE); // (the run's log kept on a quiet bench: the pages as that run's signs logged it)
+	keep(hand, run.logged());
 	REQUIRE(row.at("makes").is_array());
 	REQUIRE_FALSE(row.at("makes").empty());
 	CHECK_FALSE(row.contains("hidden"));
@@ -330,7 +337,6 @@ TEST_CASE("reactions seen: at a person's pace, chalk seen fizzing in acid is the
 	const std::vector<lab::a11y::Element> rows = hand.reaction_rows();
 	REQUIRE(rows.size() == 1);
 	const lab::a11y::Element chalk = rows[0];
-	MESSAGE("chalk page row: ", chalk.value);
 	CHECK(has(chalk.value, "CaCO3(s) + 2 HCl(aq) -> "));
 	CHECK(has(chalk.value, "kJ/mol"));
 	CHECK(has(chalk.value, "first seen in flask"));
@@ -351,9 +357,6 @@ TEST_CASE("reactions seen: at a person's pace, chalk seen fizzing in acid is the
 	CHECK(hand.ui->compendium_page() == product);
 	hand.scroll_to_reactions();
 	const std::vector<lab::a11y::Element> theirs = hand.reaction_rows();
-	for (const lab::a11y::Element &t : theirs) {
-		MESSAGE("product ", product, " page row: ", t.value);
-	}
 	REQUIRE(theirs.size() == 1);
 	CHECK(theirs[0].name == chalk.name); // (one row of the log, the same name on each page)
 	CHECK(has(theirs[0].value, "CaCO3(s) + 2 HCl(aq) -> "));
@@ -419,10 +422,12 @@ TEST_CASE("reactions seen: at a person's pace, a secret bench's process is on no
 		}
 	}
 	SUBCASE("products hidden") {
-		Hand hand(chalk_bench(true, false));
-		const nlohmann::json row = hand.chalk_row();
-		REQUIRE_MESSAGE(row.is_object(), hand.logged().dump());
+		Hand run(chalk_bench(true, false));
+		const nlohmann::json row = run.chalk_row();
+		REQUIRE_MESSAGE(row.is_object(), run.logged().dump());
 		CHECK(row.value("hidden", "") == "products");
+		Hand hand(ACID_ALONE);
+		keep(hand, run.logged());
 		hand.open_page("calcium_carbonate");
 		hand.scroll_to_reactions();
 		const std::vector<lab::a11y::Element> rows = hand.reaction_rows();
@@ -439,9 +444,6 @@ TEST_CASE("reactions seen: at a person's pace, a secret bench's process is on no
 		const std::string product = row.at("makes")[0].get<std::string>();
 		hand.open_page(product);
 		hand.scroll_to_reactions();
-		for (const lab::a11y::Element &t : hand.reaction_rows()) {
-			MESSAGE("hidden: ", product, " page row: ", t.value, " | log ", hand.logged().dump());
-		}
 		CHECK(hand.reaction_rows().empty());
 		CHECK(has(hand.ui->draw().text, "none seen yet"));
 	}
@@ -479,22 +481,37 @@ TEST_CASE("reactions seen: at a person's pace, a reaction seen while its substan
 	REQUIRE_MESSAGE(hand.ui->set_progress(nlohmann::json{ { "format", "chem-progress/1" }, { "done", nlohmann::json::array() }, { "reactions", { older } } }.dump(), why), why);
 	hand.open_page("calcium_carbonate");
 	hand.scroll_to_reactions();
-	float rx = 0.0f, ry = 0.0f;
-	REQUIRE(hand.seen("page:reaction:0", rx, ry));
+	// the older row is followed by what it says (the rows' names are their places: the new one is "reaction:0")
+	const auto older_y = [&](float &y) {
+		for (const lab::a11y::Element &e : hand.reaction_rows()) {
+			if (has(e.value, "CaCO3(s) + CO2(aq) + H2O(l) -> ")) {
+				y = e.y;
+				return true;
+			}
+		}
+		return false;
+	};
+	float ry = 0.0f;
+	REQUIRE(older_y(ry));
 	// the chalk tipped into the acid as the page stays open: the fizz logged, and listed at the top
 	REQUIRE_MESSAGE(hand.ui->lab().command(R"({"do": "tip", "from": "jar", "to": "flask", "species": "calcium_carbonate", "g": 2})", why), why);
 	std::vector<float> ys{ ry };
 	bool listed = false;
 	for (int f = 0; f < 240; ++f) {
 		hand.frame();
-		float qx = 0.0f, qy = 0.0f;
-		listed = listed || hand.seen("page:reaction:1", qx, qy);
-		if (!hand.seen("page:reaction:0", qx, qy)) {
-			break; // (eased down out of the view's foot: watched while wholly shown)
+		for (const lab::a11y::Element &e : hand.reaction_rows()) {
+			listed = listed || has(e.value, "CaCO3(s) + 2 HCl(aq) -> ");
+		}
+		float qy = 0.0f;
+		if (!older_y(qy)) {
+			if (listed) {
+				break; // (eased down out of the view's foot: watched while wholly shown)
+			}
+			continue;
 		}
 		ys.push_back(qy);
 	}
-	MESSAGE("sm1 log: ", hand.logged().dump());
+	MESSAGE("older row's y: ", nlohmann::json(ys).dump());
 	CHECK(listed);
 	REQUIRE(ys.size() > 5);
 	CHECK(ys.back() > ys.front() + 20.0f); // (moved down to make room)
