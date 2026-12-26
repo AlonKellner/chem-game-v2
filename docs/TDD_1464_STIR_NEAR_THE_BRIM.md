@@ -19,7 +19,13 @@ halvings, the rim asked only where the depth law's does not keep it, asked again
 batch_settling's pace; it failed shaken.2 again and the walk's emptying (a cup tipped to pour drew its vortex again at
 once, body 25). Mended since, not yet run: a tipped cup at its lip draws no vortex over its margin but spends its swirl at
 the full power; and the cap is worked out at the nearest ten-thousandth of the cup's capacity, a pure function of what it
-holds, so it no longer depends on when it was asked (the likely cause of shaken.2: it is still to be confirmed). Owed before the ask, by name: the three puzzles, shaken.2, the two walks, copper_cycle's record (back within a
+holds. shaken.2's cause was another: a shaken cup near its brim saved its brim but not the swirl's signature (saved only
+while it swirls), so a load worked the signature out again, and the brim with it, from the liquid as it then was: the
+signature is now saved where the brim is near too (main passes shaken.2 alone; the two saves differed in the brim alone, a
+second on). On 657c64a9b every test passes, the walks within their limit (328 and 412 s); the second gate failed on
+batch_settling's pace alone, 1.25 of its record and margin (step 3, Until they are mixed; 0.05 G instructions). A likely
+cost mended since, not run: the cap looked the glass's capacity up at every ask (a sum over its profile); it now steps by
+its nominal volume and finds the glass only when it works the share out. Owed before the ask, by name: the three puzzles, shaken.2, the two walks, copper_cycle's record (back within a
 resolution, or traced gesture by gesture before any record is made) and batch_settling's pace counted; then one gate.
 
 ## 1. Before
