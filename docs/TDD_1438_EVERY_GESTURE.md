@@ -55,7 +55,7 @@ Protective equipment and a fume hood are no gestures on main (Mishap, 2026-12-25
 - `test_hand_player.cpp`: Supplies' tab changed under the last thing pointed at. Before the mend the assert fired in two
   scripts (supplies_tab, author_bench), after it in none.
 - `gestures_self_test`, `gestures_list` (ctest): what is owed and since when; the file as the tool writes it.
-- `errors_self_test`: `gesture_owed` fires past three days, with the reason where one is given, and not without.
+- `errors_self_test`: `gesture_owed` fires past three days (seven for the list's first rows, the Inbox's word on request 1544), with the reason where one is given, and not without.
 
 ## Records
 

@@ -5,7 +5,7 @@ tested by a playtester of Playtest using the hand gesture CLI") The gestures a p
 data/gestures.json holds a row a gesture, a line each: its script is played by CI (lab_tests, test_gestures*.cpp); its
 `played` is a beginner's, given the aim and never the gesture, on a build of main. A row is owed until it is played since
 the stage that made or last changed it (`since`), and from the day that row reached main, which git says. Owed never fails a
-gate; past OWED_DAYS it is an error of the ledger (tools/errors.py gesture_owed), Playtest's.
+gate; past OWED_DAYS (the list's first rows: BACK_FILL_DAYS) it is an error of the ledger (tools/errors.py gesture_owed), Playtest's.
 
   gestures.py [owed]      (make gestures) what is owed, the oldest first, and the last plays that failed
   gestures.py played IDS RESULT [--main SHA] [--note TEXT]   RESULT passed or failed (NOTE: the finding and its stage)
@@ -22,6 +22,7 @@ import sys
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILE = "data/gestures.json"
 OWED_DAYS = 3  # (the Inbox, 2026-12-25)
+BACK_FILL_DAYS = 7  # the rows the list first landed with, of gestures made before it (the Inbox, request 1544)
 DAY = 86400
 
 
@@ -72,7 +73,8 @@ def owed(d, first):
 
 
 def late(d, first, now):
-	return [(r, t) for r, t in owed(d, first) if now - t > OWED_DAYS * DAY]
+	began = min(first.values(), default=now)  # the list's own land: its first rows, still as they were, are the back-fill
+	return [(r, t) for r, t in owed(d, first) if now - t > (BACK_FILL_DAYS if t == began else OWED_DAYS) * DAY]
 
 
 def git(*args, cwd=REPO):
@@ -114,7 +116,8 @@ def self_test():
 	first = landed([(now - DAY, json.dumps({"rows": [x for x in d["rows"] if x["id"] != "ahead"]})), (now - 9 * DAY, json.dumps(was)), (now - 5 * DAY, "not json")])
 	assert [(x["id"], (now - t) // DAY) for x, t in owed(d, first)] == [("old", 9), ("changed", 1), ("new", 1)], "a changed gesture is owed from its change"
 	assert [x["id"] for x, _ in late(d, first, now)] == ["old"], "late past three days alone"
-	assert not late(d, first, now - 7 * DAY)
+	assert not late(d, first, now - 3 * DAY), "the list's first rows have their seven days"
+	assert [x["id"] for x, _ in late(d, first, now + 3 * DAY)] == ["old", "changed", "new"], "a row since then, or changed since, has three"
 	d["rows"][1]["played"] = p(5)
 	assert not late(d, first, now), "a play clears it"
 	assert "the label hides it" in said(d, first, now) and "owed  1.0 days  new" in said(d, first, now)

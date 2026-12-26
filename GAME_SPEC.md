@@ -10580,7 +10580,8 @@ player's words, the stage that made or last changed it, the experiment it is tri
   so that a layout moved breaks none. A gate plays each and holds it to its row's marks; one that gives the lab no command
   also says what is told once it has worked (`says`).
 - **A beginner plays every row**: given the aim and never the gesture, on a build of main. A row is owed from the day it
-  reaches main until it is played as of its stage; owed fails no gate, and past three days is an error of the ledger.
+  reaches main until it is played as of its stage; owed fails no gate, and past three days (seven for the rows the list landed
+  with) is an error of the ledger.
 
 ### 13.22 Sound
 
