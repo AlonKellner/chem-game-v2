@@ -10,6 +10,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cstdint>
+#include <cstdio>
 #include <fstream>
 #include <map>
 #include <optional>
@@ -168,6 +169,45 @@ std::string settles(const json &line) {
 	return "";
 }
 
+// (scratch) the line's settling made again: its outcome as JSON
+std::string remade(const json &line) {
+	Made made = make(line);
+	if (!made.world) {
+		return "";
+	}
+	Simulation sim(std::move(*made.world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	sim.set_checking(false);
+	sim.set_solving(false);
+	int rounds = 0;
+	bool joint = false;
+	sim.set_settle_observer([&](const Settled &s) {
+		rounds = s.rounds;
+		joint = s.joint;
+	});
+	if (!sim.settle_cell(made.cell)) {
+		return "";
+	}
+	const SpeciesTable &table = builtin_species();
+	const CellState &st = sim.world().snapshot_cell(made.cell);
+	json out;
+	json am = json::object(), pa = json::object();
+	for (size_t k = 0; k < st.amount.size(); ++k) {
+		const std::string id(table.species(SpeciesId{ static_cast<int32_t>(k) }).id);
+		if (st.amount[k] != 0) {
+			am[id] = std::to_string(st.amount[k]);
+		}
+		if (k < st.particles.size() && st.particles[k] != 0) {
+			pa[id] = st.particles[k];
+		}
+	}
+	out["after"] = am;
+	out["particles_after"] = pa;
+	out["energy_after"] = std::to_string(st.energy);
+	out["rounds"] = rounds;
+	out["joint"] = joint;
+	return out.dump();
+}
+
 } // namespace
 
 TEST_CASE("corpus: every settling kept from the experiments, its cell made again alone, settles to the state that was left, to the quantum (Stage 149)") {
@@ -180,6 +220,9 @@ TEST_CASE("corpus: every settling kept from the experiments, its cell made again
 		++standings[line.at("standing").get<std::string>()];
 		joint += line.at("joint").get<bool>() ? 1 : 0;
 		const std::string why = settles(line);
+		if (!why.empty()) {
+			std::fprintf(stderr, "CORPUS_REMADE %zu %s\n", k, remade(line).c_str());
+		}
 		if (!why.empty() && ++wrong <= 10) {
 			FAIL_CHECK("line " << k + 1 << " (" << line.at("experiment").get<std::string>() << ", " << line.at("at").get<std::string>() << ", " << line.at("standing").get<std::string>()
 							   << "): " << why);
