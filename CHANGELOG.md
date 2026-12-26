@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1573; a hand on the tap's bar is named fill:<id>@<mark>: main's recorder test on Stage 1412's lesson)
-
-- `docs/TDD_1573_NAME_THE_MARK.md`. `name_at` was not `locate`'s inverse for Stage 1412's `fill:<id>@<mark>` (the recorded click
-  read "square:19,19" for "click fill:beaker_1000ml@500", failing `recorder.1.4` on main). `name_through` now names a hand on a
-  standing vessel's fill bar by its mark. No record moves.
-
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
@@ -261,6 +255,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1580.8 (2026-12-26, Stage 1573; a hand on the tap's bar is named fill:<id>@<mark>: main's recorder test on Stage 1412's lesson)
+
+- `docs/TDD_1573_NAME_THE_MARK.md`. `name_at` was not `locate`'s inverse for Stage 1412's `fill:<id>@<mark>` (the recorded click
+  read "square:19,19" for "click fill:beaker_1000ml@500", failing `recorder.1.4` on main). `name_through` now names a hand on a
+  standing vessel's fill bar by its mark. No record moves.
 
 ## 0.1580.7 (2026-12-26, Stage 1576; a merge that leaves lines out on purpose says so)
 
