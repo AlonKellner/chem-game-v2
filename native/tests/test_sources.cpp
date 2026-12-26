@@ -76,6 +76,7 @@ TEST_CASE("sources: every species' thermodynamic row is the one cited (NIST, COD
 		{ builtin::copper_sulfate_monohydrate, -1085.83, 146.0, 134.0 },
 		{ builtin::lead_ion, -1.7, 10.5, -485.8368 }, // (Stage 827) NBS 1982, p. 2-119; OBIGT's Cp -12.7 cal less 216.35 x 2
 		{ builtin::iodate_ion, -221.3, 118.4, 148.5692 }, // NBS 1982, p. 2-52; OBIGT's -16.2 cal and 216.35
+		{ builtin::iodic_acid_aq, -211.3, 167.37, 74.0 }, // (Stage 1594) p. 2-53; S by the tables' free energies; Cp: Swenson and Woolley's
 		{ builtin::hydrogen_tartrate_ion, -0.93, 80.4668, 414.07 }, // Goldberg et al. 2002, Table 7.63, from tartrate's nought
 		{ builtin::tartaric_acid_aq, -4.12, 127.8909, 344.72 },
 		// Atkins's SO4 2-(aq); Cp its ions' sum (Stage 64: H+ on the ions' footing; NBS's -293, where it was the pure

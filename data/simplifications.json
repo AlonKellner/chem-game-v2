@@ -1959,7 +1959,7 @@
 				"species:hydrogen_tartrate_ion",
 				"species:tartaric_acid_aq"
 			],
-			"text": "(Stage 827) Lead(II) in water is Pb2+, its four chloro complexes and PbOH+; lead's other salts and hydroxides, the complexes tartrate makes with metals and iodic acid's undissociated form are left out; hydrogen's pairs with PbCl3- and PbCl4 2- are sodium's, a stand-in; the other new ions have no interaction parameters (Debye and Hückel's law alone), iodate has no diffusion coefficient, and the tartrates take no room",
+			"text": "(Stage 827) Lead(II) in water is Pb2+, its four chloro complexes and PbOH+; lead's other salts and hydroxides, and the complexes tartrate makes with metals are left out; hydrogen's pairs with PbCl3- and PbCl4 2- are sodium's, a stand-in; the other new ions have no interaction parameters (Debye and Hückel's law alone), iodate has no diffusion coefficient, and the tartrates take no room",
 			"error": "Lead ions meeting sulfate, iodide or carbonate stay clear, where real ones give a precipitate at once; in hydrochloric acid lead chloride dissolves 28 % too much at 0.5 N, 1.5 times too much at 1 N, 2.5 times at 2 N, 4 times at 3 N and over 12 times at 5 N (von Ende 1901); in water at 95 °C 16 % too little (Lichty); cream of tartar at 80 °C 22 % too little (one old series)"
 		},
 		{
@@ -2103,6 +2103,16 @@
 			],
 			"text": "(Stage 1364) The hydrogen chloride over hydrochloric acid follows from the ions' activity, whose law was fitted to weaker solutions",
 			"error": "Right within 0.1 % at 3.2 and 5.0 mol/kg at 25 C; 14 % too much at 7.1 mol/kg and 40 % at 10, and more in the strongest acid; over boiling salt water, its acid a trace, 9 % too little at 1 mol/kg of salt and 6 % at 4.7"
+		},
+		{
+			"id": "iodic_acid_dilute",
+			"about": "model",
+			"touches": [
+				"species:iodic_acid_aq",
+				"reaction:iodic_acid_dissociation"
+			],
+			"text": "(Stage 1594) Iodic acid is one dissolved molecule and its ions; the pairs and chains its molecules make in a strong solution, and its solid, are left out; its heat capacity is one number, 74 J/(mol K), where the measurements ask from 2 to 103 as the solution gets stronger",
+			"error": "Its particles counted by their effect on the freezing point are 7 % too many at 0.10 mol/kg, 12 % at 0.26 and 20 % at 0.44 (Groschuff 1905), and about three times too many at 6.7 mol/kg; a strong solution never gives crystals"
 		}
 	]
 }

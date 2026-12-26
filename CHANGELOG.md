@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1594; iodic acid)
+
+- Iodate takes up a hydrogen ion in strong acid (iodic acid, Ka 0.156 at 25 °C, by the NBS tables), so a salt of iodate dissolves
+  more in acid than in water (`docs/TDD_1594_IODIC_ACID.md`). No record moves.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;

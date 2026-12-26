@@ -8355,6 +8355,36 @@
 			}
 		},
 		{
+			"id": "swenson2008iodic",
+			"type": "article-journal",
+			"title": "Apparent molar volumes and apparent molar heat capacities of aqueous KI, HIO3, NaIO3, and KIO3 at temperatures from 278.15 K to 393.15 K and at the pressure 0.35 MPa",
+			"author": [
+				{
+					"family": "Swenson",
+					"given": "D. M."
+				},
+				{
+					"family": "Woolley",
+					"given": "E. M."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2008
+					]
+				]
+			},
+			"container-title": "The Journal of Chemical Thermodynamics",
+			"volume": "40",
+			"page": "54-66",
+			"custom": {
+				"access": "second-hand: the ThermoML record",
+				"licence": "facts"
+			},
+			"DOI": "10.1016/j.jct.2007.05.008"
+		},
+		{
 			"id": "urrejola2011copper",
 			"type": "article-journal",
 			"title": "Solubilities of Sodium, Potassium, and Copper(II) Sulfates in Ethanol−Water Solutions",
