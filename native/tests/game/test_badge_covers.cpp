@@ -160,15 +160,19 @@ TEST_CASE("badges cover: at the copper-ammonia lesson's step 5 the keyboard's En
 		const lab::a11y::Element *w = element(tree, "item:water");
 		REQUIRE(w != nullptr);
 		float best = 1e30f;
-		for (const lab::a11y::Element &e : tree) {
-			if (!e.name.starts_with("square:")) {
-				continue;
-			}
-			p.ui->focus(e.name);
-			const float dx = e.x + e.w / 2 - (w->x + w->w / 2), dy = e.y + e.h / 2 - (w->y + w->h / 2);
-			if (p.ui->focus_means() == "item:water" && dx * dx + dy * dy < best) {
-				best = dx * dx + dy * dy;
-				target = e.name;
+		for (int c = 0; c < 80; ++c) { // (the squares are no elements of the tree: the bench is one, the keyboard's by name)
+			for (int r = 0; r < 60; ++r) {
+				const std::string name = "square:" + std::to_string(c) + "," + std::to_string(r);
+				p.ui->focus(name);
+				float sx = 0.0f, sy = 0.0f;
+				if (p.ui->focused() != name || p.ui->focus_means() != "item:water" || !p.ui->locate(name, sx, sy)) {
+					continue;
+				}
+				const float dx = sx - (w->x + w->w / 2), dy = sy - (w->y + w->h / 2);
+				if (dx * dx + dy * dy < best) {
+					best = dx * dx + dy * dy;
+					target = name;
+				}
 			}
 		}
 		REQUIRE_MESSAGE(!target.empty(), "no square of the bench stands for the water");
