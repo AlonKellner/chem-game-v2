@@ -992,7 +992,7 @@ def own_gate(tip, api=None, now=None, failures=None, known=None, ceilings=None, 
             if forgiven(got_f.get("entries", {}), got_f.get("only_tests"), now_known):
                 v = "main"
             elif forgiven(got_f.get("entries", {}), got_f.get("only_tests"),
-                          {**(mended or mended_since)(ask, run_of(url or "")), **(now_known or {})}):
+                          known_then_too((mended or mended_since)(ask, run_of(url or "")), now_known or {})):
                 v = "main"  # (Stage 1360) main's when that gate ran, mended since: the train's gate judges the merged build
             elif RECORDS_BOARD != "0" and got_f.get("only_tests") and records_or_sessions(sorted(entries), tip):
                 # (Stage 757) golden records alone: the train makes them again on its tip (Stage 618's records_moved),
@@ -3159,8 +3159,19 @@ def known_in(n, tree, known):
     info = known.get(n)
     if not info or info.get("expired"):
         return False
-    t = info.get("tree")
-    return KNOWN_TREES == "0" or not t or not tree or t == tree
+    trees = ci.run_kinds(info)
+    return KNOWN_TREES == "0" or not trees or not tree or tree in trees
+
+
+def known_then_too(mended, known):
+    """(Stage 1596) What main failed when a gate began (MENDED) with what it fails now (KNOWN): an entry in both is main's in
+    the kinds of run of each; one whose time is up is main's in none."""
+    out = {**mended, **known}
+    for n in mended.keys() & known.keys():
+        if not known[n].get("expired"):
+            a, b = ci.run_kinds(mended[n]), ci.run_kinds(known[n])
+            out[n] = {**known[n], "tree": None, "trees": sorted({*a, *b}) if a and b else []}
+    return out
 
 
 def forgiven(entries, only_tests, known):
@@ -11333,6 +11344,13 @@ def self_test_447():
             assert own_gate("m1", api=lambda p: {}, failures=mains, known={}, mended=then)[0] == "main"
             assert own_gate("m2", api=lambda p: {}, failures=mine, known={}, mended=then)[0] == "failed"
             assert own_gate("m3", api=lambda p: {}, failures=mains, known={}, mended=lambda api, run: {})[0] == "failed"
+            # (Stage 1596) lay.10, 2026-12-26: mended in the ordinary run, main's still under the sanitizer: 1582 was put out
+            core = lambda run: {"entries": {"core": ["lab_tests.k.1"]}, "only_tests": True}
+            asan_now = lambda **k: {"lab_tests.k.1": {"since": "abc", "tree": "asan", "trees": ["asan"], **k}}
+            was_core = lambda api, run: {"lab_tests.k.1": {"since": "abc", "tree": None, "trees": ["core"]}}
+            assert own_gate("m4", api=lambda p: {}, failures=core, known=asan_now(), mended=was_core)[0] == "main"
+            assert own_gate("m5", api=lambda p: {}, failures=core, known=asan_now(), mended=lambda api, run: {})[0] == "failed"
+            assert own_gate("m6", api=lambda p: {}, failures=core, known=asan_now(expired=True), mended=was_core)[0] == "failed"
             got = own_gate("t2", api=lambda p: {}, failures=mine, known=known)
             assert got[0] == "failed" and got[3] == "lab_tests.k.1, lab_tests.y.2", got
             golden = lambda run: {"entries": {"shard": ["verify_golden.charles", "verify_golden.alum.2"]}, "only_tests": True}

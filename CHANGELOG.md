@@ -256,6 +256,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1596.0 (2026-12-26, Stage 1596; main's failures, by the kind of run)
+
+- A test main fails in two kinds of run is known, and mended, in each, so a branch is no longer put out of the queue for what
+  main has mended; and main's pace check leaves two slots while a person plays (`docs/TDD_1596_KNOWN_IN_EACH_RUN.md`). No
+  record moves.
+
 ## 0.1592.3 (2026-12-26, Stage 1579; a carry record in which nothing moved is refused)
 
 - Tooling (docs/TDD_1579_A_MARK_THAT_MOVES.md): `carry_record.py` fails, and never writes, a mark whose figures are all zero: `across` held nothing from
