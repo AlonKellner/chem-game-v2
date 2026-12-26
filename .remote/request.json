@@ -1,0 +1,22 @@
+{
+ "branch": "stage-1548",
+ "build": [
+  "chem_tool"
+ ],
+ "command": "timeout $(python3 -I tools/smooth_record.py limit {item}) $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} --json > $OUT/walk.json || echo \"{item}: exit $?\"",
+ "costs": {
+  "copper_ore": 30
+ },
+ "items": [
+  "copper_ore"
+ ],
+ "kind": "cmd",
+ "made": 1798280041,
+ "os_split": {
+  "linux": null
+ },
+ "shards": 1,
+ "version": 1,
+ "what": "timeout $(python3 -I tools/smooth_record.py limit {item}) $(find . -name chem_tool -type f -perm -u+x | head -n 1) smoot",
+ "worktree": "stage-1548"
+}
