@@ -12,7 +12,7 @@
     Fe(NO3)3), and a clear water with zinc in it (4 mmol Zn(NO3)2, 2.1 hydroxides to a zinc as in 67's 13 mL);
   - five funnels with paper and two flasks.
 - Five handed-in goals: chalk, barium white, blue flakes, rust and zinc white. Each is its solid at 80 % of what its pair makes (0.32,
-  0.37, 0.31, 0.22 and 0.31 g) and each other solid ≤ 0.01 g. The bench is not secret: the reaction's notice and sign name the solid,
+  0.37, 0.31, 0.22 and 0.31 g) and each other solid ≤ 0.01 g and at most 1 g of water on the handed-in item (Stage 1606). The bench is not secret: the reaction's notice and sign name the solid,
   as the walk-through's "Then" asks.
 - `data/puzzles.json`: 55a after 55 in `two_waters`, with its hints and explanation from the walk-through.
 - `data/sources.json`: the bench's design row.

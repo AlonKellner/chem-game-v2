@@ -156,6 +156,11 @@ TEST_CASE("puzzles: 55a, make these solids: a mixed cup handed in whole, with it
 		CAPTURE(p.goal);
 		auto l = bench();
 		mixed(*l, p.from, p.to);
+		double solid = 0; // (the cup holds its solid, so the water is why it is not met)
+		for (const char *sp : SOLIDS) {
+			solid += grams_in(*l, p.to, sp);
+		}
+		CHECK(solid > 0.27);
 		must(*l, nlohmann::json{ { "do", "submit" }, { "item", p.to }, { "slot", p.slot } });
 		CHECK_FALSE(met(*l, p.goal));
 	}
