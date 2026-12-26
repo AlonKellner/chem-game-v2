@@ -163,12 +163,12 @@ TEST_CASE("the reaction log: kept with progress, written only when it holds a ro
 	CHECK(nlohmann::json::parse(ui->progress()) == nlohmann::json::parse(two)); // (a refused file changes nothing)
 	// a heat not known is null, and read back so
 	lab::ReactionLog log;
-	log.rows.push_back(lab::LoggedReaction{ "X(s) -> Y(g)", std::nullopt, "tube", "", 5 });
+	log.rows.push_back(lab::LoggedReaction{ "X(s) -> Y(g)", std::nullopt, "tube", "", 5, {}, {}, lab::Hidden::None });
 	lab::ReactionLog back;
 	REQUIRE(lab::log_from_json(lab::log_json(log), back, why));
 	CHECK(back == log);
 	CHECK(lab::heat_said(back.rows[0]) == "not known");
-	CHECK(lab::heat_said(lab::LoggedReaction{ "", -17800.0, "", "", 0 }) == "\u221217.8 kJ/mol");
+	CHECK(lab::heat_said(lab::LoggedReaction{ "", -17800.0, "", "", 0, {}, {}, lab::Hidden::None }) == "\u221217.8 kJ/mol");
 }
 
 TEST_CASE("the reaction log: at a person's pace: chalk tipped into acid is logged once, the reactions tab shows its equation and heat, it survives a progress round-trip, and the log scrolls with no jump (Stage 1173)") {
