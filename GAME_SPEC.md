@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1580.8 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1580.15 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -10973,6 +10973,14 @@ limits and by how much of it is in the air.
     mark until it is set down elsewhere.
   - Of the four pieces only the mask has a cause when this lands: the gloves wait on the burn table (Stage 1551) and
     the goggles and coat on the spill stage. The other three are worn and inert until then, and the lab says so.
+- **The person's pill** (Stage 1570, `docs/TDD_1570_GEAR_PILL.md`; the user, q1664 A, 2026-12-26): the four bars
+  in one pill left of the clock's, each beside the piece of gear that guards it, two by two: goggles and eyes, the
+  lab coat and body; gloves and hands, the gas mask and lungs. A click on a piece wears it, a second takes it off
+  (`wear`, `take_off`). Worn, the piece is drawn solid with a tick; not worn, its outline; a piece the bench does not
+  put out, its outline greyed, and a click on it changes nothing. There is no glow: the HUD's icons are flat (round 3).
+  The room's air is a bar in a pill of its own, further left: a mask spares the person, not the room. The tree says
+  each piece (`gear:goggles` ... `gear:gas_mask`: "worn", "not worn" or "not on this bench") and whose each bar is
+  (`safety:eyes`, `safety:body`, `safety:hands`, `safety:lungs`, `safety:room`).
 - **The lungs' bar** (`LabView::lungs`, state): full at 1. Over a gas's short-term limit it falls by how far over the
   air is, as a share of the way from that limit to the IDLH, over the law's `empty_s`: air at the IDLH empties it in
   thirty seconds, twice as far over twice as fast. Under the long-term limits it fills again over `recover_s`, ten

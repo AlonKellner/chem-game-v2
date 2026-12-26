@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1570; the person's pill: each bar beside its gear)
+
+- `docs/TDD_1570_GEAR_PILL.md`. GAME_SPEC 0.1580.15, §13.24 "The person's pill" (the user's q1664 A). The person's
+  four bars in one pill left of the clock's, each beside the piece of gear that guards it (goggles and eyes, the lab
+  coat and body, gloves and hands, the gas mask and lungs); a click wears a piece or takes it off. Worn: solid with a
+  tick; not worn: its outline; not on this bench: greyed, and a click on it changes nothing. No glow. The room's air
+  in a pill of its own. The tree says each piece and whether it is worn, and whose each bar is.
+- No record moves: nothing of the lab changes; the screen's top bar is drawn differently (no screenshot record holds
+  the safety pill's pixels: the screenshot tier's shots are main's).
+
 ## Unreleased (2026-12-26, Stage 1550; the safety gear, and the person's four bars)
 
 - `docs/TDD_1550_THE_GEAR.md`. GAME_SPEC §13.24. Four pieces a bench may put out (`bench.gear`) and the person may
