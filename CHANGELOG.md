@@ -256,6 +256,14 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1580.11 (2026-12-26, Stage 1569; puzzle 48 (green) under the least pour: ten drops end it green)
+
+- `docs/TDD_1569_GREEN_IN_DROPS.md`. After Stage 1561 each of 48's fourteen "0.05 mL" pours is one drop (0.078 mL, 0.78 umol
+  of the 0.01 M soda) against a window of 6.8 to 9.5 umol: pH after each drop on the lab, drops 9 to 12 inside 6.8 to 7.4
+  (four drops of room), the fourteenth at 7.59 past the green. PZ1's steps are cut to ten drops; the `explain` says
+  "a drop at a time". A drop "a fifth of the window" (a thinner soda, 20 pours a cup) was set aside by Puzzle for the
+  clicking. No bench, goal or data row moves.
+
 ## 0.1580.10 (2026-12-26, Stage 1566; the stirred drop's plume in the test's view again: main's drop_body.3)
 
 - The drop tests zoom about a point that keeps the beaker's foot on the screen: since Stage 779 the bench stands lower
