@@ -102,3 +102,9 @@ coefficient's own slope on the diagonal, the rest as before.
   931.43 µS/cm against 931.11 (64 of its resolution, 0.03 %). The suction drying (step 22) ends 8 steps later
   (17806 against 17798), and from then on the bath's water is 0.088 g heavier (8.76 of its resolution). The salt
   collected moves by 0.002 of its resolution. Nothing else moved beyond its resolution; the sessions moved within theirs.
+- The gate on 3864c330e failed chem_tests.equilibrium.4 (6 corpus cells, mostly water and steam, moved again when solved
+  from their own answer, 3 allowed): a species whose last move was too small to read a slope from kept a steep slope, and
+  the rest test read its damped step. The rest test now reads the step the ideal slope would take (the damped step times
+  the slope's factor): at the answer both are nought, and a damping can no longer pass for rest. Floors tried: 8 ulps
+  x 1000 (4 cells moved), the ideal slope reset below the floor (2 moved, but a settled cell took 8 rounds, 6 allowed);
+  the square root of epsilon with the undamped rest passes all of chem_tests.equilibrium.

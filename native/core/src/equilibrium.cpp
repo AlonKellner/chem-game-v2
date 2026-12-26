@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <cmath>
 #include <array>
+#include <limits>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -53,7 +54,7 @@ enum Sum : size_t { GAS = 0, SOLVENT = 1, LIQUID = 2, DISSOLVED = 3, SUMS = 4 };
 // (Stage 532) the liquids' second stratum's sum and those after it, behind the four: LIQUID is the first's
 constexpr size_t SUMS_MOST = SUMS + LIQUID_KINDS - 1;
 // (Stage 1393) a secant of a species' own activity coefficient is read across a move of its logarithm of at least this
-// share of the logarithm's size: the square root of the doubles' epsilon, a finite difference's least step
+// share of the logarithms' size: the square root of the doubles' epsilon, a finite difference's least step
 constexpr double SECANT_LEAST = 1.4901161193847656e-08;
 constexpr size_t stratum_sum(size_t p) { return p == 0 ? static_cast<size_t>(LIQUID) : SUMS + p - 1; }
 
@@ -829,9 +830,9 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			}
 			// A secant is read only across a move its numbers can carry: a species near rest moves by a few parts in
 			// 1e16 a round while its activity still turns with the others', and over that the quotient is rounding over
-			// rounding, as large as it likes (a step divided by it stands still; the rounds run out). Under the square
-			// root of the doubles' epsilon of its logarithm's size (a finite difference's least step) its last slope is
-			// kept, and so is the point it is read from, until it has moved that far
+			// rounding, as large as it likes (a step divided by it stands still; the rounds run out). Under SECANT_LEAST
+			// (three figures at the least) its last slope is kept, and so is the point it is read from, until it has
+			// moved that far
 			const double least = SECANT_LEAST * std::max({ 1.0, std::fabs(lnm), std::fabs(lna) });
 			if (!seen[r]) {
 				seen[r] = 1;
@@ -839,7 +840,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 				const double moved_n = lnm - was_lnm[r], ideal = moved_n - (of_sums - was_sums[r]);
 				stiff[r] = 1.0 + std::max(0.0, ((lna - was_lna[r]) - ideal) / moved_n);
 			} else {
-				continue; // (the point it is read from kept)
+				continue; // (its last slope kept, and the point it is read from)
 			}
 			was_lnm[r] = lnm;
 			was_lna[r] = lna;
@@ -1084,7 +1085,10 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 					}
 				}
 			} else if (active[r]) {
-				moved = std::max(moved, std::fabs(step[r]) * std::max(out.quanta[at[r]], 1e4));
+				// (Stage 1393) the step as its ideal slope would take it: a slope steepened by what the last rounds read damps the
+				// way there, never the rest (at the answer the ideal step is nought too); a damped step read as the rest left
+				// water a few quanta short of its steam, where its own move was too small to read a slope from
+				moved = std::max(moved, std::fabs(step[r]) * stiff[r] * std::max(out.quanta[at[r]], 1e4));
 				// (a trace falls by thirty powers of e in a round at most: it stays an amount)
 				out.quanta[at[r]] *= exp(std::max(take * step[r], -30.0));
 			}
