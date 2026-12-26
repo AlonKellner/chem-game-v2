@@ -49,6 +49,28 @@ inline bool way_to(lab::Ui &ui, const std::string &what, float from_x, float fro
 	return off;
 }
 
+// (Stage 779) A control in the clock's menu, reached at a person's pace: where `what` is not on the screen but the clock's
+// pill is, the hand glides from (from_x, from_y) to the pill over 0.4 s and rests there 0.4 s (the menu opens), and the
+// glide that follows starts from the pill. False, nothing moved, where `what` is already shown or there is no pill. One
+// place for every test whose hand goes to a control the menu holds (the notebook, the experiments, pause, reset, ...).
+inline bool rest_on_pill(lab::Ui &ui, const std::string &what, float &from_x, float &from_y) {
+	float x = 0.0f, y = 0.0f, cx = 0.0f, cy = 0.0f;
+	if (ui.locate(what, x, y) || !ui.locate("booknote:clock", cx, cy)) {
+		return false;
+	}
+	for (int f = 1; f <= 24; ++f) {
+		const float s = static_cast<float>(f) / 24.0f;
+		ui.pointer(from_x + (cx - from_x) * s, from_y + (cy - from_y) * s, false);
+		ui.frame(1.0 / 60.0);
+	}
+	for (int f = 0; f < 24; ++f) {
+		ui.frame(1.0 / 60.0);
+	}
+	from_x = cx;
+	from_y = cy;
+	return true;
+}
+
 // The name found as a hand that jumps finds it (a test's click: no frames between): where it is now; else the panel it is
 // in opened by its booknote and the pointer left just inside it (the panel's reach keeps it open while the hand goes on to
 // it); else off the panels (the top bar's empty part), the pointer left there. Its button up: a thing is carried so (a

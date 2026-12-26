@@ -135,6 +135,9 @@ struct ReactionSign {
 	static constexpr double RUNNING_SHARE = 1.0e-3; // a lab minute's
 	static constexpr double LEAST_MOL_MINUTE = 1.0e-6; // a micromole a lab minute: less, no player sees it (§13.24)
 	static constexpr double SHOWN_SHARE = 0.02; // a term under this share of its largest is left out of the equation
+	static constexpr int MOST_COEFFICIENT = 12; // (Stage 1531) no coefficient over it, after the greatest common divisor
+	static constexpr double BUILD_UP_SHARE = 0.5; // (Stage 1531) parts that share a species keep one ratio where it builds up by no more of what passes
+	static constexpr double TOLD_SHARE = 0.02; // (Stage 1531) a sign under this share of its vessel's largest is not told (a fiftieth, as SHOWN_SHARE)
 	static constexpr int MOST_DENOMINATOR = 12; // the whole numbers looked for: a coefficient's share times 1 to this
 	struct Change {
 		int32_t species = -1;
@@ -628,6 +631,9 @@ struct ItemView {
 	std::string model;
 	double readability_g = 0.0, capacity_g = 0.0, linearity_g = 0.0;
 	double gross_g = 0.0, tare_g = 0.0;
+	// (Stage 1460, the density jar) the reading of the vessel on its pan by its marks as it was tared, mL (none: it was
+	// tared with none, or another stands there now): what went in since raised its level by its reading less this
+	std::optional<double> tare_ml;
 	std::optional<double> display_g;
 	std::optional<double> volts; // (Stage 110) a multimeter's display, V (none: a lead of its off); (Stage 151) a supply's
 	std::optional<double> amps; // (Stage 151) a multimeter's display on its mA input, A (none: not on it); a supply's
@@ -679,6 +685,8 @@ struct ItemView {
 	double reactions_w = 0.0;
 	bool reactions_w_known = true;
 	std::vector<ReactionSign::Change> reacted;
+	std::vector<ReactionSign::Change> untold; // (Stage 1531) the changes of the signs not told (RS1 adds them back)
+	double untold_w = 0.0; // (Stage 1531) and their watts (known heats), so the signs' watts and these are `reactions_w`
 	// (Stage 148) the species table of the lab that made it (lab/tables.hpp); none: made by hand, read by the built-in
 	// one. Not state: no save, digest or export holds it.
 	const chem::SpeciesTable *table = nullptr;
@@ -692,6 +700,10 @@ std::string check_WP2(const ItemView &v);
 // change its cells' reaction extents made over the same lab second (`reacted`), to a billionth of the largest. "" where
 // it holds; else what fails
 std::string check_RS1(const ItemView &v);
+// (Stage 1531, GAME_SPEC §18 RS3) a sign tells one reaction: no term on both sides of its equation (a spectator, a species
+// that does not change), no coefficient over ReactionSign::MOST_COEFFICIENT, no doubled hydrogen ("HHCO3"). "" where it
+// holds; else what fails
+std::string check_RS3(const ItemView &v);
 // (Stage 661, GAME_SPEC §18 H4) a block is held where it froze until it melts: between two views of one vessel a step or
 // more apart, a block is off its floor only once it has let go, and it lets go only where its solid fell (it melted at
 // its faces). "" where it holds; else what fails
@@ -843,6 +855,9 @@ struct LabView {
 	bool instruments = false;
 	uint64_t seed = 0;
 	double air_kg_m3 = 0.0;
+	// (Stage 1367, GAME_SPEC §13.24) the bench's "products_hidden": its reaction signs' panels name what each consumes and
+	// show "?" for what forms (a puzzle's: the player finds out)
+	bool products_hidden = false;
 	// (Stage 441) what the room's air holds, mol of each gas (what its dew comes from)
 	std::map<std::string, double> air_mol;
 	Limits limits; // (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view
@@ -1136,6 +1151,19 @@ public:
 	std::optional<Reason> ideal_refusal() const;
 	// (Stage 300) how the ideal lab was made: its `shadow` command's "preset" and "knobs", as JSON; "" where there is none
 	std::string shadow_made() const;
+	// (Stage 1391, GAME_SPEC §13.32 The calculator) every step's reaction extents summed from now on (`on`; off: none
+	// kept), as the signs sum a lab second's (§13.24). Not state: no save or digest holds them, and the steps are
+	// the same kept or not
+	void keep_totals(bool on);
+	// the net processes of everything kept since keep_totals, over the cells of ITEMS (their own and their layers' as
+	// they stand), made as a sign is (§13.24): each `changes` and rate in mol/s over `seconds`, the time kept; `reacted`
+	// RS1's other side. Empty where nothing is kept
+	struct Kept {
+		std::vector<ReactionSign> processes;
+		std::vector<ReactionSign::Change> reacted, untold;
+		double seconds = 0.0;
+	};
+	Kept kept(std::span<const std::string> items) const;
 
 	// the lab's state, opaque outside it (Stage 177: named, not complete, so the lab's own records can name it)
 	struct Impl;

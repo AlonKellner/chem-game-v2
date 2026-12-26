@@ -31,8 +31,14 @@ int shares(int argc, char **argv); // shares.cpp (Stage 332)
 int smell(int argc, char **argv); // smell.cpp (Stage 684)
 int sound(int argc, char **argv); // sound.cpp (Stage 715)
 int glass_modes(int argc, char **argv); // glass_modes.cpp (Stage 745)
+int structures(int argc, char **argv); // structures.cpp (Stage 1423)
+int metal_chart(int argc, char **argv); // metal_chart.cpp (Stage 1173)
+int acid_chart(int argc, char **argv); // acid_chart.cpp (Stage 1368)
 int levels(int argc, char **argv); // levels.cpp (Stage 236)
 int pack(int argc, char **argv); // pack.cpp (Stage 245)
+int predict(int argc, char **argv); // predict.cpp (Stage 1391)
+int reference(int argc, char **argv); // reference.cpp (Stage 1433)
+int calc(int argc, char **argv); // calc.cpp (Stage 1432)
 
 namespace {
 
@@ -44,6 +50,9 @@ int usage() {
 						 "  estimate [ID...] [--missing] [--check FILE | --record FILE [--approved]] [--data DIR]  the general laws' estimators on the data's own rows, each value left out in turn (Stage 519)\n"
 						 "  sound SCENES.json OUT.wav [--rate HZ]  the lab's sound of scenes given as key frames, through the game's mixer, as a WAV (Stage 715)\n"
 						 "  glass-modes --write PATH | --check PATH  every glassware size's shell modes, the table data/glass_modes.json (Stage 745)\n"
+						 "  structures --write PATH | --check PATH | --print [--data DIR]  each substance's structure picture laid out from its SMILES, data/structure_pictures.json (Stage 1423)\n"
+						 "  metal-chart --write PATH | --check PATH | --print  the notebook's metal chart by the engine's speciation, data/metal_chart.json (Stage 1173)\n"
+						 "  acid-chart --write PATH | --check PATH | --print  the notebook's acid chart from the engine's equilibria, data/acid_chart.json (Stage 1368)\n"
 						 "  smell [SPECIES|NAME...] [--table FILE]  how a compound smells, from data/smell/table.json, a file beside the game; every species that can be in the air has a row (Stage 684)\n"
 						 "  run SESSION [--record FILE | --check FILE] [--quiet] [--export DIR] [--bench FILE [--items]] [--save-at N FILE]\n"
 						 "             a session script played through the C API, every invariant checked;\n"
@@ -95,6 +104,11 @@ int usage() {
 						 "  smooth ID... [--frames N] [--shots DIR] [--json]  an experiment played as a person plays it (one with no tutorial watched, left to itself: Stage 695) and walked for what changes at once (SM1; Stage 526, GAME_SPEC 12.8)\n"
 						 "  shares [ID...] [--data DIR] [--record|--check|--drift FILE] [--golden DIR] [--jobs N] [--budget S]  each reason's share of each experiment's report items (Stage 332, D34)\n"
 						 "  levels [--data DIR]  each level's id, identity (SHA-256 of its files as played) and title (Stage 236, D20)\n"
+						 "  predict A B [--T C] [--mol-a MOL] [--mol-b MOL] [--water G] [--seconds S] [--add acid|base] [--add-mol MOL] [--data DIR]\n"
+						 "             what the bench does with two substances, in the calculator's hidden test tube (Stage 1391)\n"
+						 "  reference densities|solubility|dyes|metals [--bench FILE] [--data DIR]  a reference table, each number with its source; --bench: as that bench gives it (Stage 1433)\n"
+						 "  calc --file FILE [--calc NAME] | --given [NAME] | --formula TEXT [--unit U], [--set 'NAME=VALUE UNIT']...\n"
+						 "             a calculator in the one JSON form, evaluated, each result in its unit and held by CA1; or a formula (Stage 1432)\n"
 						 "  pack make DIR NAME [ID ...]  NAME.zip, a level pack of DIR's catalogue; pack check FILE.zip  each level as the game reads it (Stage 245, D24)\n");
 	return 2;
 }
@@ -181,8 +195,26 @@ int main(int argc, char **argv) {
 	if (std::strcmp(argv[1], "glass-modes") == 0) {
 		return glass_modes(argc - 2, argv + 2);
 	}
+	if (std::strcmp(argv[1], "structures") == 0) {
+		return structures(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "metal-chart") == 0) {
+		return metal_chart(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "acid-chart") == 0) {
+		return acid_chart(argc - 2, argv + 2);
+	}
 	if (std::strcmp(argv[1], "smell") == 0) {
 		return smell(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "predict") == 0) {
+		return predict(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "reference") == 0) {
+		return reference(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "calc") == 0) {
+		return calc(argc - 2, argv + 2);
 	}
 	if (std::strcmp(argv[1], "estimate") == 0) {
 		return estimate(argc - 2, argv + 2);

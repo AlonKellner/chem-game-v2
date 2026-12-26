@@ -47,8 +47,8 @@
 		{
 			"id": "back",
 			"title": "Cold gives back, fire gives back",
-			"summary": "What boils away leaves behind what does not. A little of a cup tells about all of it.",
-			"explain": "Water holds only so much of a dissolved solid, and how much can change with temperature. Saltpetre is far more soluble in hot water than in cold, so cooling brings much of it out, while table salt stays near 36 g in 100 g of water. For salt the way back is to remove the water: it boils off as steam, and the salt, which does not boil away, is left behind. A dissolved solid is also spread evenly through its water, so a few drops boiled dry show what the whole cup holds."
+			"summary": "A full liquid gives back what it has no room for: cold takes room from saltpetre, and boiling takes the water from salt. A crystal needs a first crystal of its own kind. A little of a cup tells about all of it.",
+			"explain": "Water holds only so much of a dissolved solid, and how much can change with temperature. Saltpetre is far more soluble in hot water than in cold, so cooling brings much of it out, while table salt stays near 36 g in 100 g of water. For salt the way back is to remove the water: it boils off as steam, and the salt, which does not boil away, is left behind. Cooled water can hold more than it has room for and stay clear, until a crystal of the same kind is put in for the rest to grow on. A dissolved solid is also spread evenly through its water, so a few drops boiled dry show what the whole cup holds."
 		},
 		{
 			"id": "room",
@@ -188,9 +188,9 @@
 			"hints": [
 				"Try each solid in each liquid, a pinch at a time. What does each one do?",
 				"The chalk does nothing in water, but in acid it fizzes. One of the three does nothing anywhere.",
-				"Salt into the water, chalk into the acid, and hand in all of the sand: it dissolves in neither."
+				"Salt into the water, chalk into the acid, and hand in all of the sand on its goal's slot in Storage: it dissolves in neither."
 			],
-			"explain": "First: so far everything has gone into something, so the sand goes into water: nothing. Into acid: nothing, not even a bubble. Solved: the salt into the water, the chalk into the acid (it fizzes and goes), and all of the sand handed in, dry. Some solids go into nothing on the bench; sand is one."
+			"explain": "First: so far everything has gone into something, so the sand goes into water: nothing. Into acid: nothing, not even a bubble. Solved: the salt into the water, the chalk into the acid (it fizzes and goes), and all of the sand handed in, dry, on its goal's slot in Storage. Some solids go into nothing on the bench; sand is one."
 		},
 		{
 			"id": "wait_pour",
@@ -252,7 +252,7 @@
 			"hints": [
 				"Try one jar with water, and filter. Look at what stays on the paper and what has gone through.",
 				"Filtering worked, but the liquid was wrong. You need one that takes the iodine and leaves the salt. Is there a liquid you have not asked?",
-				"Tip the second jar into the oil and stir until the iodine is gone, then pour it all through the funnel. The salt stays on the paper."
+				"Tip the second jar into the oil and stir until the iodine is gone, then pour the oil through the funnel, and tip the salt left in the cup onto the paper."
 			],
 			"explain": "First: water and paper. The salt dissolves and goes through, and the dark iodine stays: the wrong one was kept. Then: what dissolves goes through the paper, so the liquid must take the iodine and leave the salt. Solved: put the funnel over the flask. Tip the second jar into the oil and stir: the oil turns purple, and the salt lies white under it. Pour it through the funnel and tip any salt left in the cup onto the paper. All the salt is there, dry of water and free of iodine. Choose the liquid that takes away what you do not want."
 		},
@@ -331,10 +331,10 @@
 			"tutorial": null,
 			"hints": [
 				"Put the burner under the cup and stand the tube in the cold bath. Watch the two thermometers: do they keep moving?",
-				"Each thermometer stops for a while, though the burner still heats and the bath is still cold. Look at what is happening to the water while the number stands still.",
+				"Each thermometer stops for a while, though the burner still heats and the bath is still cold. Look at what is happening to the water while the number stands still (cold water may dip below 0 °C for a while before the ice starts).",
 				"Heat the cup until all its water has boiled away, and leave the tube in the cold bath until it is ice all through."
 			],
-			"explain": "First: the burner under the cup. The thermometer climbs to 100 °C and stops there. The water boils, and the number does not move until the cup is empty. Then: the tube in the cold bath does the same at the other end. It falls to 0 °C and waits while ice grows, and only when it is all ice does it fall further. Solved: leave the cup on the burner until it is empty, and the tube in the bath until it is all ice. Water is ice, water or steam, depending on its temperature. While it is changing from one to another, the temperature waits."
+			"explain": "First: the burner under the cup. The thermometer climbs to 100 °C and stops there. The water boils, and the number does not move until the cup is empty. Then: the tube in the cold bath does the same at the other end. It may dip a few degrees below 0 °C first, then jump back to 0 °C as the ice starts; it waits there while ice grows, and only when it is all ice does it fall further. Solved: leave the cup on the burner until it is empty, and the tube in the bath until it is all ice. Water is ice, water or steam, depending on its temperature. While it is changing from one to another, the temperature waits."
 		},
 		{
 			"id": "too_little_water",
@@ -370,7 +370,7 @@
 		},
 		{
 			"id": "filter_hot",
-			"title": "Filter it hot",
+			"title": "While it is warm",
 			"number": 23,
 			"summary": "The sand, clean, with no saltpetre on it.",
 			"kind": "R",
@@ -380,9 +380,9 @@
 			"hints": [
 				"Tip the mix into the water, stir, and filter it. Look at what lies on the paper, and watch the thermometer.",
 				"The saltpetre on the paper is what the water had no room for, and there is no more water. You have made room in water before.",
-				"Heat the cup with both solids in it until the saltpetre is gone, at about 71 °C, and pour it through the funnel at once, while it is hot."
+				"Heat the cup with both solids in it until the saltpetre is gone, at about 71 °C. Shut the burner, pour it through the funnel at once, while it is hot, and tip the sand left in the cup onto the paper."
 			],
-			"explain": "First: water and stir. The cup cools to 12 °C, 9.6 g of saltpetre stay with the sand, and they end up on the paper together. Then: there is no more water, but warm water has more room. Solved: heat until the saltpetre is gone, by about 71 °C, and filter at once. The paper keeps 2 g of clean sand. Crystals growing later in the flask do no harm. What heat has dissolved stays dissolved only while it is hot: filter before it cools."
+			"explain": "First: water and stir. The cup cools to 12 °C, 9.6 g of saltpetre stay with the sand, and they end up on the paper together. Then: there is no more water, but warm water has more room. Solved: heat until the saltpetre is gone, by about 71 °C, shut the burner, pour it through the funnel at once, and tip the sand left in the cup onto the paper (with the burner left lit the film dries and leaves saltpetre with the sand). The paper keeps 2 g of clean sand. Crystals growing later in the flask do no harm. What heat has dissolved stays dissolved only while it is hot: filter before it cools."
 		},
 		{
 			"id": "no_cold_bath",
@@ -417,6 +417,38 @@
 			"explain": "First: salt made the ice cold, so salt goes in. It dissolves, and the water only reaches about 18 °C. Then: that cold came from the ice melting, and there is no ice. But a cup has gone cold before with no ice near it: the saltpetre's. Solved: tip the saltpetre into the water and stir. Within two minutes it is at about 10 °C. Some solids take heat from the water as they dissolve."
 		},
 		{
+			"id": "cold_back",
+			"title": "Saltpetre back, by the cold",
+			"number": 24,
+			"summary": "At least 5 g of saltpetre, solid.",
+			"kind": "R",
+			"section": "back",
+			"bench": "puzzles/cold_back.json",
+			"tutorial": null,
+			"hints": [
+				"Pour the cup through the funnel and see what stays on the paper. Why were only those few grains still solid?",
+				"The water is full: it has no room for more saltpetre. You have made room in water before; think what taking room away would do.",
+				"Stand the cup in the ice bath and stir it for about twenty minutes, until some 7 g lie at the bottom. Take it out and pour it through the funnel."
+			],
+			"explain": "First: filter it. The few grains, 0.3 g, stay on the paper; the rest runs through, as dissolved things do. Then: the water is full, and heat made room in it. Take room away, and what has no room left has to come out. Solved: stand the cup in the ice bath and stir. Crystals grow from the grains until about 7 g lie there. Left still, they come far more slowly. Take the cup out of the bath and filter. What has no room left comes out. Cold takes room away."
+		},
+		{
+			"id": "first_crystal",
+			"title": "The first crystal",
+			"number": 25,
+			"summary": "At least 2 g of saltpetre, solid.",
+			"kind": "R",
+			"section": "back",
+			"bench": "puzzles/first_crystal.json",
+			"tutorial": null,
+			"hints": [
+				"Stand the cup in the ice bath and wait. Does anything come out, and is the cold cup still clear?",
+				"The cold water holds more than it has room for, yet nothing comes. When saltpetre came back before, there were grains at the bottom. What is in the two dishes?",
+				"Cool the cup in the ice bath, tip in the saltpetre's pinch and stir. When grams lie at the bottom, take the cup out and pour it through the funnel."
+			],
+			"explain": "First: the ice bath, as before. Nothing comes. The water is cold, and still clear: it holds more than it should. Then: what was different when saltpetre came back before? The grains at the bottom. And on the bench are two dishes with a pinch each. Solved: the salt's pinch, and stir: nothing. The saltpetre's pinch, and stir: crystals run out from it, and in ten minutes about 2.5 g lie in the cup. Take the cup out of the bath, and filter. A crystal needs one of its own kind to start on."
+		},
+		{
 			"id": "salt_fire",
 			"title": "Salt back, by the fire",
 			"number": 26,
@@ -449,6 +481,22 @@
 			"explain": "First: boil a whole cup. A white crust shows it was salt water, but the cup is gone and the jug goes short. Then: a few drops are just the same mixture as the whole cup. Solved: put about 2 mL of each cup in the dish and boil it dry, one at a time. Salt water leaves a crust, water leaves nothing. An old crust stays in the dish, so look for more of it. Then pour each cup into its jug. A little of a cup tells about all of it."
 		},
 		{
+			"id": "both_alone",
+			"title": "Both of them, solid and alone",
+			"number": 28,
+			"summary": "Hand in 8 g of saltpetre and 5 g of table salt, each with none of the other.",
+			"kind": "T",
+			"section": "back",
+			"bench": "puzzles/both_alone.json",
+			"tutorial": null,
+			"hints": [
+				"Dissolve the powder in the water and boil it dry. What comes back, and is either of them alone?",
+				"You have got each of them back before, by different roads. Which one leaves its water in the cold, and which one only when the water goes?",
+				"Heat until all of it is dissolved, at about 65 °C. Stand the cup in the ice bath, tip in the pinch of saltpetre, stir, and filter. Boil what came through until about 7 mL of water are left, and filter it at once, while it is hot."
+			],
+			"explain": "First: dissolve it and boil it dry. Both come back, mixed. Then: the saltpetre left its water in the cold, and the salt only when the water went, so take them one at a time. Solved: heat until all of it is dissolved, by about 65 °C. Stand the cup in the ice bath, put in the pinch of saltpetre and stir: about 14 g of saltpetre come out, with no salt. Filter. Boil what came through until only about 7 mL of water are left: hot water still has room for the saltpetre, but not for the salt, which falls out as it boils. Filter it hot: about 7 g of salt, with no saltpetre. The saltpetre leaves in the cold, the salt in the heat."
+		},
+		{
 			"id": "heavier_for_size",
 			"title": "Heavier for its size",
 			"number": 18,
@@ -463,6 +511,38 @@
 				"Put each lump into the measuring glass, read how far the water rises, divide its weight by that, and put it in the tray with that figure."
 			],
 			"explain": "First: sort by weight. It fails: a big lump of iron outweighs a small lump of lead. Then: how big is a lump? In water it raises the level by its own volume. Solved: drop each into the measuring glass. It rises 5 or 10 mL. Weight divided by that rise gives 2.7 (aluminium), 7.9 (iron) or 11.3 (lead) g in each mL. There is one lump of aluminium, two of iron and two of lead. What a thing is shows in its weight for its size, not in its weight alone."
+		},
+		{
+			"id": "bead_hangs",
+			"title": "The bead that hangs",
+			"number": 19,
+			"summary": "Make the bead hang in the middle of the glass for ten minutes.",
+			"kind": "R",
+			"section": "room",
+			"bench": "puzzles/bead_hangs.json",
+			"tutorial": null,
+			"hints": [
+				"Pour salt water and water together into the glass and watch the bead. Where does it go?",
+				"The bead floats in what is heavier for its size than itself, and sinks in what is lighter. Mixed, the glass is one liquid, the same all through.",
+				"The heavier one first, then the lighter laid gently on top, down the wall: the bead rises to where they meet."
+			],
+			"explain": "First: mix salt water and water in the glass. The bead goes to the top or stays at the bottom, never the middle. Then: it floats in what is heavier for its size than itself (18) and sinks in what is lighter. The salt water is heavier than the bead, the water lighter. Solved: the salt water first, 20 mL, then the water poured gently on top, 20 mL. The bead rises off the floor to where they meet and stays there. A thing floats in what is heavier for its size than itself. Layers that are not stirred keep their places."
+		},
+		{
+			"id": "heavier_water",
+			"title": "Heavier water",
+			"number": "19a",
+			"summary": "The salt water cups into their jug, the water cups into theirs.",
+			"kind": "R",
+			"section": "room",
+			"bench": "puzzles/heavier_water.json",
+			"tutorial": null,
+			"hints": [
+				"The cups look alike and are equally full. What else could tell them apart?",
+				"In 18, the same room meant the weight told what a thing is. Each cup here holds the same room, 50 mL.",
+				"Stand each cup on the scale: the heavier ones hold salt water. The jugs' labels give each one's grams in each mL."
+			],
+			"explain": "First: they look alike and are equally full. Then: as in 18's first set, the same room means the weight tells what it is. Solved: each cup on the scale. The salt water cups weigh 3.6 g more than the water cups, for the same 50 mL. The heavier are salt water. Salt water is heavier for its size than water."
 		},
 		{
 			"id": "chalk_with_acid",
@@ -588,9 +668,9 @@
 			"hints": [
 				"Tip the saltpetre into the acid, then add the water. Watch the cup's temperature and what stays at the bottom.",
 				"Water makes room, but there is not enough of it, and there is no burner. You have seen two liquids grow warm when they meet.",
-				"With the saltpetre and the water in the acid's cup, pour in the strong caustic soda."
+				"With the saltpetre and the water in the acid's cup, pour in the strong caustic soda, stir, and give it a few minutes."
 			],
-			"explain": "First: in the acid alone, 21 g of saltpetre will not go. Add the water: the cup falls to 10 °C and 13.3 g still lie there. Then: heat makes room too, and there is no fire. But a base poured into an acid grows warm. Solved: pour the strong caustic soda into the cup. It turns hot, about 48 °C, and the last grain goes. When acid and base undo each other, the heat they give is a tool."
+			"explain": "First: in the acid alone, 21 g of saltpetre will not go. Add the water: the cup falls to 10 °C and 13.3 g still lie there. Then: heat makes room too, and there is no fire. But a base poured into an acid grows warm. Solved: pour the strong caustic soda into the cup and stir. It turns hot, about 48 °C, and in a few minutes the last grain goes. When acid and base undo each other, the heat they give is a tool."
 		},
 		{
 			"id": "salt_from_two",
@@ -610,19 +690,19 @@
 		},
 		{
 			"id": "four_clear_cups",
-			"title": "Four clear cups",
+			"title": "Five clear cups",
 			"number": 41,
-			"summary": "Acid, caustic soda, salt water and water, each into its jug.",
+			"summary": "Acid, caustic soda, salt water, saltpetre water and water, each into its jug.",
 			"kind": "T",
 			"section": "a_little",
 			"bench": "puzzles/four_clear_cups.json",
 			"tutorial": null,
 			"hints": [
 				"Keep the cups clean and test a little of each in a tube. Which one can a crumb of chalk pick out?",
-				"Once a cup has a name it is a tool. What could the one you know do to an unknown so that the chalk answers again? And what does boiling show?",
-				"Chalk finds the acid. Add some of that acid and a crumb to each other cup's sample: the one that lies still is soda. Boil drops of the last two dry."
+				"Once a cup has a name it is a tool. What could the one you know do to an unknown so that the chalk answers again? Boiling tells water from what holds a salt. And which salt gives itself back in the cold?",
+				"Chalk finds the acid. Add some of it to the tubes where the crumb lay still: the one that stays still is soda. Boil drops of the last three dry: no crust is water. Boil a little of each crusting cup down to a third, let it cool, then stir it in the ice bath: crystals mean saltpetre."
 			],
-			"explain": "First: a crumb in a little of each. Only the acid fizzes. Then: a cup you have named is a tool. Solved: in fresh tubes put a little of each other cup, some of that acid, and a crumb. Where the chalk lies still, the acid was used up: caustic soda. Boil a few drops of each of the last two dry. A crust is salt water, nothing is water. Pour each cup into its jug. Test a little, and let each answer help with the next."
+			"explain": "First: a crumb in a little of each. Only the acid fizzes. Then: a cup you have named is a tool. Solved: to the tubes where the crumb lay still, add some of that acid. Where the chalk still lies still, the acid was used up: caustic soda. Boil a few drops of each of the last three dry. Nothing is water; salt water and saltpetre water both leave a crust. The cold alone brings nothing back from either: neither is full. Boil a little of each down to a third, let it cool, and stir it in the ice: crystals grow only from the saltpetre, which water holds far less of cold. Pour each cup into its jug. Test a little, and let each answer help with the next."
 		},
 		{
 			"id": "blue_yellow_blue",
@@ -652,9 +732,9 @@
 			"hints": [
 				"Put a little of each cup in its own tube and try the first dye. Which cups can it not tell apart?",
 				"The first dye only says base or not base. The second changes somewhere else: you know which cups are base, so see what they do with it.",
-				"Use the first dye to find the two caustic sodas. Try the second dye on the other four: the two that turn full red are acid, the other two water."
+				"Use the first dye to find the two caustic sodas. Try the second dye on the other four: the two that turn red are acid, the other two water."
 			],
-			"explain": "First: the first dye in a little of each. Two turn blue, the bases; four turn yellow, all alike. Then: that dye changes at one point, and acid and water lie on the same side of it. Solved: try the second dye in fresh tubes of those four. Two turn full red, the acids. Water turns only orange-yellow. Pour each cup into its jug. A dye answers one question; two dyes with different questions box the answer in."
+			"explain": "First: the first dye in a little of each. Two turn blue, the bases; four turn yellow, all alike. Then: that dye changes at one point, and acid and water lie on the same side of it. Solved: try the second dye in fresh tubes of those four. Two turn red, the acids. Water stays yellow, the same yellow as the caustic soda in it. Pour each cup into its jug. A dye answers one question; two dyes with different questions box the answer in."
 		},
 		{
 			"id": "one_dye_a_little_base",
@@ -718,7 +798,7 @@
 				"Rust shows how sour a cup is now. It does not show how much acid is behind it. Watch how long each cup can keep eating chalk.",
 				"Tip all of a dish of chalk into cup B, the vinegar, wait until it is all gone, and hand that cup in."
 			],
-			"explain": "First: rust dissolves in A and lies whole in B, so A bites harder. But in A only about a quarter of the chalk goes, and 1.55 g stay. Then: how sour a cup is now is not how much acid it holds. Solved: tip the fresh dish of chalk into B. It fizzes gently and keeps on until all 2 g are gone. A strong acid shows all it has at once; a weak one holds most back, and lets it out as it is used."
+			"explain": "First: rust dissolves in A and lies whole in B, so A bites harder. But A eats only a little more than half of the chalk, and then stops with well over a gram left. Then: how sour a cup is now is not how much acid it holds. Solved: tip the fresh dish of chalk into B. It keeps on until all 4 g are gone. A strong acid shows all it has at once; a weak one holds most back, and lets it out as it is used."
 		},
 		{
 			"id": "chalk_off_rust",
@@ -802,7 +882,7 @@
 		},
 		{
 			"id": "without_a_bubble",
-			"title": "Without a bubble",
+			"title": "Which into which",
 			"number": 60,
 			"summary": "Beaker A must hold the acid and the soda water mixed, with nothing lost.",
 			"kind": "R",
@@ -812,13 +892,13 @@
 			"hints": [
 				"Pour the soda water into the acid and watch. Then think what the bubbles carried away.",
 				"Whichever is poured in meets a great deal of the other. A drop of acid falling into soda meets far more soda than it can use up.",
-				"Pour the acid out of A into C. Pour the soda water into A. Then pour the acid back into A slowly, in short bursts."
+				"Start again (reset) if the bench has already lost gas. Pour all of the acid out of A into C (the pour bar's slider to the end). Pour the soda water into A. Then pour the acid back into A slowly, in short bursts."
 			],
 			"explain": "First: soda water into the acid. It fizzes, and what leaves as gas is lost. Then: swap which one is poured. Solved: put the acid into C, the soda into A, and give the acid back a little at a time. Not one bubble. With soda all round it, each drop takes washing soda, Na2CO3, only halfway, to baking soda, NaHCO3, and there is a little less acid than soda. What is poured into what matters: washing soda takes acid in two steps, and only the second one fizzes."
 		},
 		{
 			"id": "blue_no_base",
-			"title": "Blue, with no base",
+			"title": "The stronger half",
 			"number": 61,
 			"summary": "Make this yellow cup blue.",
 			"kind": "R",
@@ -978,19 +1058,19 @@
 		},
 		{
 			"id": "blue_no_acid",
-			"title": "Blue water with no acid in it",
+			"title": "More than it can eat",
 			"number": 73,
-			"summary": "Blue water, as deep as this acid can make it, with no acid left.",
+			"summary": "A blue water in the flask: at least 9.5 mmol of copper dissolved in it, pH 3.5 or above, and no solid in it.",
 			"kind": "R",
 			"section": "gases",
 			"bench": "puzzles/blue_no_acid.json",
 			"tutorial": null,
 			"hints": [
-				"Heat the acid, put a little black powder in, and watch the colour. Then ask yourself whether any acid is left.",
-				"Caustic soda would spoil your blue, and you cannot measure out just enough. What stops by itself once the acid is used up?",
-				"Heat the acid, tip in all of the black powder, wait until no more of it goes, and filter into the flask."
+				"Heat the acid, put a little black powder in, and watch the colour. Then read the pH of the water: is any acid left?",
+				"Caustic soda would use up the acid, but it brings something new into the water, and too much of it throws the copper down. What stops by itself once the acid is used up?",
+				"Heat the acid, tip in all of the black powder, keep it hot until no more of it goes, and filter into the flask."
 			],
-			"explain": "First: the black goes into hot acid and the water turns blue, but acid may be left, and caustic soda throws the copper down as flakes. Then: give the acid more than it can eat. Solved: heat it, tip in all 2 g, and wait until no more goes. Filter: about 1.2 g of black stays on the paper and the water is deep blue, pH 3.7, with almost all the acid's worth of copper. To be rid of the last acid, give it more than it can eat of what you want in the water."
+			"explain": "First: a little black goes into hot acid and the water turns blue, but the pH is still 2: acid is left. Caustic soda to use it up brings sodium into the water, and too much of it throws the copper down as blue flakes. Then: how to use up all of the acid and add nothing else? Solved: heat the acid, tip in all 2 g of the black, far too much, and keep it hot until no more goes. Filter: about 1.2 g of black stays on the paper, and the water is deep blue, pH 3.7, with 9.95 mmol of copper. To be rid of the last acid, give it more than it can eat of what you want in the water."
 		},
 		{
 			"id": "red_out_of_black",

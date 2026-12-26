@@ -3,6 +3,7 @@
 an experiment, kept per experiment, and made again by a run of that build.
 
   merge_records.py BASE OURS THEIRS PATH      # git's driver (%O %A %B %P): the result into OURS; 0 merged, 1 not
+  merge_records.py --newer OURS THEIRS PATH   # (Stage 1442) "ours" or "theirs": main's own of now, the other an older one
   merge_records.py --clear                    # the mark emptied: the marked experiments made again on the merged build
   merge_records.py --self-test
 
@@ -66,6 +67,29 @@ def mark(path, ids):
           f"merged build ({f})", file=sys.stderr)
 
 
+def git_out(*args):
+    r = subprocess.run(["git", *args], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def newer(ours, theirs, path):
+    """(Stage 1442, docs/TDD_1442_MAINS_OLDER_RECORD.md) "ours" or "theirs" where that side is PATH as main has it now and
+    the other is one main had before: neither side made it, and main's of now is the later. Else "" (both sides' own: one
+    kept and marked, as before). 2026-12-25: Stage 1368 held main's demo session of before a train, brought in by the
+    branch it stood on; merging main kept it, and its gate failed after half an hour."""
+    if not path or os.path.isabs(path):
+        return ""
+    o, t = git_out("hash-object", ours), git_out("hash-object", theirs)
+    if not o or not t or o == t:
+        return ""
+    for ref in ("origin/main", "main"):
+        now = git_out("rev-parse", "--verify", "-q", f"{ref}:{path}")
+        for side, one, other in (("ours", o, t), ("theirs", t, o)):
+            if now == one and git_out("log", "-1", "--format=%H", f"--find-object={other}", ref, "--", path):
+                return side
+    return ""
+
+
 def marked(text):
     """The experiments a mark names (its lines' last words), in order, once each."""
     out = []
@@ -116,16 +140,21 @@ def work_kept(entry, base, branch, main):
     if not all(isinstance(e, dict) for e in (entry, base, branch, main)):
         return entry
     want = work_of(branch if measured_again(main, base) else main)
+    side = branch if main.get("owed") == base.get("owed") and main.get("paid") == base.get("paid") else main
     debt = (branch if main.get("owed") == base.get("owed") else main).get("owed")
+    paid = None if debt is not None else side.get("paid")  # (Stage 1501) who last owed it goes with its debt
     # (Stage 1263) steps accepted with a why, main's steps and why the base's still: the branch's. Any others: ENTRY's own
     said = branch.get("steps_why") != base.get("steps_why") and work_of(main, STEPS) == work_of(base, STEPS)
     steps = work_of(branch if said else entry, STEPS)
-    if work_of(entry) == want and entry.get("owed") == debt and work_of(entry, STEPS) == steps:
+    if work_of(entry) == want and entry.get("owed") == debt and entry.get("paid") == paid and work_of(entry, STEPS) == steps:
         return entry
     out = json.loads(json.dumps(entry))
     out.pop("owed", None)
+    out.pop("paid", None)
     if debt is not None:
         out["owed"] = json.loads(json.dumps(debt))
+    if paid is not None:
+        out["paid"] = json.loads(json.dumps(paid))
     for at, work, step in ((out, want[0], steps[0]), (out.get("x100"), want[1], steps[1])):
         if isinstance(at, dict):
             for k in WORK + STEPS:
@@ -171,7 +200,14 @@ def driver(argv):
     v = VERIFY.search(path)
     if v:  # a golden record, its readings or points: ours kept, marked
         if read(ours) != read(theirs):
-            mark(path, [v.group(1)])
+            side = newer(ours, theirs, path)
+            if side == "theirs":
+                with open(ours, "w", encoding="utf-8", newline="") as f:
+                    f.write(open(theirs, encoding="utf-8", newline="").read())
+            if side:
+                print(f"merge_records: {path}: main's of now, the other side's being an older one of main's", file=sys.stderr)
+            else:
+                mark(path, [v.group(1)])
         return 0
     mt = tables()
     text, ids = merge_experiments(read(base), read(ours), read(theirs), main_is_ours=mt.on_main())
@@ -242,7 +278,14 @@ def self_test():
             ("the branch's debt paid", dict(sep, owed=older), sep, dict(cheaper, owed=older), cheaper),
             ("main's debt alone", sep, dict(sep, n=1), dict(cheaper, owed=older), dict(cheaper, owed=older)),
             ("main's paid", dict(sep, owed=older), dict(sep, owed=older, n=1), cheaper, cheaper),
-            ("both sides'", sep, dict(sep, owed=debt), dict(cheaper, owed=older), dict(cheaper, owed=older))):
+            ("both sides'", sep, dict(sep, owed=debt), dict(cheaper, owed=older), dict(cheaper, owed=older)),
+            # (Stage 1501) who last owed it goes with the debt: kept where it was paid, dropped beside a debt
+            ("the branch's debt paid, its owner kept", dict(sep, owed=older), dict(sep, paid={"why": "older"}), dict(cheaper, owed=older),
+             dict(cheaper, paid={"why": "older"})),
+            ("main's paid, its owner kept", dict(sep, owed=older), dict(sep, owed=older, n=1), dict(cheaper, paid={"why": "older"}),
+             dict(cheaper, paid={"why": "older"})),
+            ("a debt again beside an owner", dict(sep, paid={"why": "older"}), dict(sep, owed=debt), dict(cheaper, paid={"why": "older"}),
+             dict(cheaper, owed=debt))):
         for way, args in (("a branch merges main", (branch_, mains_, False)), ("main merges a branch", (mains_, branch_, True))):
             text, ids = merge_experiments(doc({"separate": b_}), doc({"separate": args[0]}), doc({"separate": args[1]}), args[2])
             got = json.loads(text)["experiments"]["separate"] if text else None
@@ -298,6 +341,9 @@ if __name__ == "__main__":
         f = mark_file()
         if os.path.exists(f):
             open(f, "w").close()
+        sys.exit(0)
+    if a[:1] == ["--newer"] and len(a) == 4:
+        print(newer(*a[1:]))
         sys.exit(0)
     if len(a) < 3:
         print(__doc__)

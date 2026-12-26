@@ -34,15 +34,12 @@ auto Ui::Impl::meet(std::string_view species) -> void {
 
 // (§13.27) what a vessel the player handles holds, while it is on the bench (or in the hand), as the readout tells it: no
 // wall, no dissolved trace that reads nothing (Stage 63's), and nothing by instruments (what it holds is for the student
-// to find out); the elements' table seen (reference page 0): its new slots seen
+// to find out); (Stage 1411, §13.33) a slot of the periodic table rested on: seen
 auto Ui::Impl::meet_frame() -> void {
 	if (!lab || shown_scene) {
 		return;
 	}
-	if (notebook_open && notebook_tab == 2 && reference_page == 0 && std::any_of(memory.looked.begin(), memory.looked.end(), [](const auto &e) { return e.second; })) {
-		memory.seen();
-		++memory_stamp;
-	}
+	pt_frame();
 	std::vector<int> handled = group;
 	for (const int i : { selected, drag, pair_from(), pair_to() }) {
 		handled.push_back(i);
@@ -159,16 +156,13 @@ auto Ui::Impl::comp_chips() const -> std::vector<std::pair<std::string, Rect>> {
 }
 
 auto Ui::Impl::comp_scroll() const -> float {
-	const float most = comp_most();
-	const float dur = FOCUS_FADE_S * std::clamp(std::fabs(comp_to - comp_from) / COMP_ROW, 1.0f, 3.0f);
-	const float t = static_cast<float>(std::clamp((a11y_clock - comp_since) / dur, 0.0, 1.0));
-	return std::clamp(comp_from + (comp_to - comp_from) * t, 0.0f, most);
+	return eased_scroll(comp_from, comp_to, comp_since, a11y_clock, comp_most(), COMP_ROW, FOCUS_FADE_S);
 }
 
 auto Ui::Impl::comp_scroll_by(float by) -> void {
 	const float now = comp_scroll();
 	comp_from = now;
-	comp_to = std::clamp(std::clamp(comp_to, 0.0f, comp_most()) + by, 0.0f, comp_most());
+	comp_to = scrolled_to(comp_to, by, comp_most());
 	comp_since = a11y_clock;
 }
 

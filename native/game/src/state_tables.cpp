@@ -556,6 +556,8 @@ Record<Item> make_item_record() {
 
 	// each instrument's own settings: a balance (Stage 50), an electrode (Stage 110), a resistor (Stage 140), a
 	// supply (Stage 151), a spectrophotometer (Stage 55) and its holder (Stage 56)
+	f.push_back(whole<Item>("tare_under", ITEM(tare_under)).when([](const Item &x) { return x.tare_under >= 0; }).since(1460).not_digested());
+	f.push_back(num<Item>("tare_ml", ITEM(tare_ml)).when([](const Item &x) { return x.tare_under >= 0; }).since(1460).not_digested());
 	f.push_back(object<Item>("balance", { text<Item>("model", ITEM(model)), num<Item>("tare", ITEM(tare)) })
 			.when([](const Item &x) { return is(x, Kind::Balance); })
 			.since(50)
@@ -1821,6 +1823,8 @@ Record<Lab::Impl> make_bench_record() {
 			return j.is_string();
 		}).since(50));
 	f.push_back(whole<M>("seed", LAB(seed)).when(readings).since(50));
+	// (Stage 1367, GAME_SPEC §13.24) a puzzle's bench hiding what its reactions form: a bench without saves as before
+	f.push_back(truth<M>("products_hidden", LAB(products_hidden)).when([](const M &m) { return m.products_hidden; }).since(1367).not_digested());
 	// (Stage 340) the hand's count of amounts, its misses' key: a lab without one saves as before
 	f.push_back(whole<M>("hands", LAB(hands)).when([](const M &m) { return m.hands != 0; }).since(340));
 	// (Stage 1220, GAME_SPEC §13.24) the person at the bench: their lungs' health and the level each bar has spoken at
@@ -2119,6 +2123,7 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "restored_notices", "restored_tally" }, "what a load hands on to the step after it (the notices' tally)"));
 	f.push_back(derived<M>({ "fuels_known", "critical_known" }, "(Stage 770) each spirit's fuel as its liquid's vapour, and the critical flame temperature: worked out once from the tables (caches)"));
 	f.push_back(derived<M>({ "sign_quarters", "sign_now" }, "(Stage 1165) the reaction signs' last lab second of extents, summed from each step's flows: a loaded lab's from its first step"));
+	f.push_back(derived<M>({ "sign_total" }, "(Stage 1391) the calculator's whole run of extents, summed from each step's flows since Lab::keep_totals: none in a save or a copy's state"));
 	f.push_back(derived<M>({ "read_view", "speciated", "in_water", "above_of", "above_version", "above_edges", "below_of", "shaped_with", "laws_view", "laws_view_of" }, "caches of what the state implies"));
 	f.push_back(derived<M>({ "inside_made" }, "(Stage 589) each species' grains' conductivity and its emittance, from the tables: made at the walls' first need"));
 	f.push_back(derived<M>({ "stood", "spilled_ml" }, "what the tubings saw stand, and the room's spilt liquid as told: found again as a lab loads (Stage 97)"));

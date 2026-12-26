@@ -182,6 +182,15 @@ TEST_CASE("tap held: Esc mid-fill shuts the tap and puts the beaker back; taken 
 	b.frames(75);
 	b.ui->pointer(b.at.x, b.at.y, false);
 	b.frames(2);
+	// (Stage 779) reset is in the clock's menu: the hand, the beaker still in it, rests on the clock's pill first, as a
+	// person's does; that ends no fill and drops nothing
+	const bool held_before = b.ui->locate("held:beaker", x, y);
+	const double cap_before = b.item("water_tap").cap;
+	const lab::hand::Point pill = b.where("booknote:clock");
+	b.go(pill.x, pill.y, false);
+	b.frames(40);
+	CHECK(b.ui->locate("held:beaker", x, y) == held_before);
+	CHECK(b.item("water_tap").cap == doctest::Approx(cap_before));
 	float rx = 0.0f, ry = 0.0f;
 	REQUIRE(b.ui->locate("reset", rx, ry));
 	b.press(rx, ry);

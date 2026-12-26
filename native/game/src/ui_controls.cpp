@@ -1121,11 +1121,16 @@ auto Ui::Impl::acted(bool ok, const std::string &why) -> bool {
 			}
 		}
 	}
+	if (!ok) {
+		said_back(); // (Stage 1409)
+	} else if (dropping == 0) {
+		put_down.reset(); // (a put-down the lab took: nothing to say of it; within the drop, a step of it, as the lab taking it off what it stood on)
+	}
 	if (faced) {
 		other_face.message = ideal_shown ? real_says : ideal_says;
 	}
 	if (cleared && ok && running()) { // (Stage 689) taken, and the step said again
-		message = "Out of the way, as the lab asked. The tutorial asks: " + tutorial->view().text;
+		message = "Out of the way, as the lab asked. " + asks_still();
 	}
 	return shown_ideal ? !ideal : ok;
 }

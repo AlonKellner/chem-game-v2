@@ -1,5 +1,7 @@
 // search, notes, the calculator, the reference, the planner, the notebook's paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_impl.hpp"
+
+#include "lab/text_metrics.hpp"
 #include "chem/builtin_ids.hpp"
 
 namespace lab {
@@ -296,89 +298,64 @@ auto Ui::Impl::paint_calculator() -> void {
 		}
 	}
 	button(notebook_rect("calc:note"), r.ok ? "write " + r.label + " in the notebook" : std::string("nothing to write yet"), false, 13);
+	// (Stage 1404, §13.32; Screen: no eighth tab, so it is found) what two substances do: on a substance's page
+	const Rect link = notebook_rect("calc:compendium");
+	text_in(NOTEBOOK.x + 20, link.y + 17.0f, CALC_TO_PAGE, DIM, 13.0f, typeset::Face::Regular);
+	text_in(link.x, link.y + 17.0f, "compendium", cards::ACCENT, 13.0f, typeset::Face::Bold);
+	line(link.x, link.y + 20.0f, link.x + link.w - 4.0f, link.y + 20.0f, cards::ACCENT, 1);
+	text_in(link.x + link.w - 2.0f, link.y + 17.0f, ")", DIM, 13.0f, typeset::Face::Regular);
 }
 
 auto Ui::Impl::paint_reference() -> void {
-	static const char *const NAMES[] = { "elements", "compendium", "reactions", "solubility" };
-	for (int k = 0; k < 4; ++k) {
-		button(notebook_rect(std::string("ref:") + PAGES[k]), NAMES[k], reference_page == k, 13);
+	// (Stage 1486) the strip: the pages the bench gives, in two rows (what has been met, the tables)
+	for (int k = 0; k < PAGE_COUNT; ++k) {
+		if (Rect strip; ref_button(k, strip)) {
+			button(strip, PAGES[k], ref_chosen(k), 13); // (Stage 1487: "elements" the compendium's table)
+		}
 	}
+	if (!ref_given(reference_page)) {
+		reference_page = 1; // (a page this bench does not give: the compendium, always given)
+	}
+	ref_settle();
 	const chem::SpeciesTable &table = lab_table();
 	const float x0 = NOTEBOOK.x + 20, y0 = NOTEBOOK.y + 110;
-	if (reference_page == 0) {
-		// the periodic table's first four periods; the elements the tables hold, with their weights
-		static const char *const SYMBOLS[] = { "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne", "Na", "Mg", "Al", "Si", "P", "S", "Cl", "Ar", "K", "Ca", "Sc", "Ti", "V", "Cr", "Mn", "Fe", "Co", "Ni", "Cu", "Zn", "Ga",
-			"Ge", "As", "Se", "Br", "Kr" };
-		for (int z = 1; z <= 36; ++z) {
-			const int period = z <= 2 ? 1 : z <= 10 ? 2 : z <= 18 ? 3 : 4;
-			const int first = period == 1 ? 1 : period == 2 ? 3 : period == 3 ? 11 : 19, i = z - first;
-			const int column = period == 1 ? (z == 1 ? 1 : 18) : period == 4 ? i + 1 : (i < 2 ? i + 1 : i + 11);
-			const Rect cell{ x0 + static_cast<float>(column - 1) * 27, y0 + 10 + static_cast<float>(period - 1) * 36, 25, 33 };
-			bool held = false;
-			for (int e = 0; e < table.element_count(); ++e) {
-				held = held || table.element(e).symbol == SYMBOLS[z - 1];
+	// each page painted while any of it shows, faded as a whole by its share (SM1: a page change is a fade); the names
+	// of a page not wholly shown are no names of the screen
+	for (int k = 1; k < PAGE_COUNT; ++k) {
+		const float share = ref_share(k);
+		if (share <= 0.0f) {
+			continue;
+		}
+		const size_t c0 = list.commands.size(), s0 = name_spots.size();
+		if (k == 1) { // (Stage 1487: the "elements" entry is the compendium's periodic table, Stage 58's page gone)
+			if (page_shown()) {
+				paint_page(); // (Stage 1295, §13.28) a substance's or an element's page, in the list's place
+			} else {
+				paint_comp_views(); // (Stage 1277, §13.27) the substances met, in place of the species' table; (Stage 1411, §13.33) or the periodic table
 			}
-			rect_fill(cell, held ? BUTTON_ON : BUTTON);
-			text(cell.x + 3, cell.y + 14, SYMBOLS[z - 1], held ? INK : DIM, 13);
-			text(cell.x + 3, cell.y + 29, std::to_string(z), DIM, 10);
-		}
-		float y = y0 + 170;
-		text(x0, y, "in the simulation's tables (standard atomic weights):", DIM, 14);
-		for (int e = 0; e < table.element_count(); ++e) {
-			y += 21;
-			text(x0, y, std::string(table.element(e).symbol) + text_of("  %.3f g/mol", static_cast<double>(table.element(e).mass_ug_per_mol) * 1e-6), INK, 14);
-		}
-	} else if (reference_page == 1) {
-		if (page_shown()) {
-			paint_page(); // (Stage 1295, §13.28) a substance's or an element's page, in the list's place
-		} else {
-			paint_compendium(); // (Stage 1277, §13.27) the substances met, in place of the species' table
-		}
-	} else if (reference_page == 2) {
-		float y = y0;
-		for (const chem::Reaction &r : lab_reactions()) {
-			y += 22;
-			text(x0, y, calc::equation(table, r), INK, 13);
-			y += 18;
-			const chem::Kinetics &k = r.kinetics();
-			const std::string law = k.law == chem::Kinetics::Law::FirstOrder ? text_of(k.share_order > 0.0 ? "slowing as it thins, Ea %.1f kJ/mol" : "first order, Ea %.1f kJ/mol", k.activation / 1000.0) + (k.catalyst_full > 0.0 ? ", with " + chem::written(table.species(k.driver).formula) : std::string()) // (Stage 911)
-					: k.law == chem::Kinetics::Law::Surface											   ? text_of("at a surface, Ea %.1f kJ/mol", k.activation / 1000.0) + (table.has(k.driver) ? text_of(", order %.2g in ", k.driver_order) + chem::written(table.species(k.driver).formula) : std::string())
-					: k.law == chem::Kinetics::Law::Solution ? text_of("in solution, Ea %.1f kJ/mol", k.activation / 1000.0) + orders_of(table, r) // (Stage 87)
-					: k.law == chem::Kinetics::Law::Gas ? text_of("among gases, Ea %.1f kJ/mol", k.activation / 1000.0) + orders_of(table, r) // (Stage 108)
-					: k.law == chem::Kinetics::Law::Autocatalytic ? text_of("speeding up as it goes, Ea %.1f kJ/mol", k.activation / 1000.0) // (Stage 914)
-					: k.law == chem::Kinetics::Law::Scale ? text_of("through its own coat, the slower the thicker, Ea %.1f kJ/mol", k.activation / 1000.0) // (Stage 1168)
-					: k.law == chem::Kinetics::Law::Equilibrium										   ? std::string("fast: always at its equilibrium")
-																									   : std::string("runs when it is brought about");
-			text(x0 + 16, y, law, DIM, 12);
-		}
-	} else {
-		// the model's own solubility: copper sulfate under its pentahydrate, at each ten degrees
-		if (solubility_rows.empty()) {
-			// (Stage 148) the lab's own crystallization, found by its id; a lab without it has no such page to show
+		} else if (k == 2) {
+			float y = y0;
 			for (const chem::Reaction &r : lab_reactions()) {
-				if (r.id() != "pentahydrate_crystallization") {
-					continue;
-				}
-				for (int c = 0; c <= 90; c += 10) {
-					solubility_rows.emplace_back(c, calc::solubility(table, r, chem::builtin::copper_sulfate_aq, c + 273.15));
-				}
-				break;
+				y += 22;
+				text(x0, y, calc::equation(table, r), INK, 13);
+				y += 18;
+				const chem::Kinetics &kin = r.kinetics();
+				const std::string law = kin.law == chem::Kinetics::Law::FirstOrder ? text_of(kin.share_order > 0.0 ? "slowing as it thins, Ea %.1f kJ/mol" : "first order, Ea %.1f kJ/mol", kin.activation / 1000.0) + (kin.catalyst_full > 0.0 ? ", with " + chem::written(table.species(kin.driver).formula) : std::string()) // (Stage 911)
+						: kin.law == chem::Kinetics::Law::Surface											   ? text_of("at a surface, Ea %.1f kJ/mol", kin.activation / 1000.0) + (table.has(kin.driver) ? text_of(", order %.2g in ", kin.driver_order) + chem::written(table.species(kin.driver).formula) : std::string())
+						: kin.law == chem::Kinetics::Law::Solution ? text_of("in solution, Ea %.1f kJ/mol", kin.activation / 1000.0) + orders_of(table, r) // (Stage 87)
+						: kin.law == chem::Kinetics::Law::Gas ? text_of("among gases, Ea %.1f kJ/mol", kin.activation / 1000.0) + orders_of(table, r) // (Stage 108)
+						: kin.law == chem::Kinetics::Law::Autocatalytic ? text_of("speeding up as it goes, Ea %.1f kJ/mol", kin.activation / 1000.0) // (Stage 914)
+						: kin.law == chem::Kinetics::Law::Scale ? text_of("through its own coat, the slower the thicker, Ea %.1f kJ/mol", kin.activation / 1000.0) // (Stage 1168)
+						: kin.law == chem::Kinetics::Law::Equilibrium										   ? std::string("fast: always at its equilibrium")
+																										   : std::string("runs when it is brought about");
+				text(x0 + 16, y, law, DIM, 12);
 			}
-			if (solubility_rows.empty()) {
-				return;
-			}
+		} else {
+			paint_ref_page(k); // (Stage 1486, §13.35) a table: the densities, the solubility, the dyes' colours, the metals' willingness
 		}
-		float y = y0 + 20;
-		text(x0, y, "copper sulfate in water, under its blue crystals: the simulation's own", DIM, 13);
-		y += 30;
-		text(x0, y, "C", DIM, 13);
-		text(x0 + 80, y, "mol/kg", DIM, 13);
-		text(x0 + 200, y, "g CuSO4 per 100 g of water", DIM, 13);
-		for (const auto &[c, m] : solubility_rows) {
-			y += 22;
-			text(x0, y, text_of("%.0f", c), INK, 14);
-			text(x0 + 80, y, text_of("%.3f", m), INK, 14);
-			text(x0 + 200, y, text_of("%.1f", m * 159.61 / 10.0), INK, 14);
+		fade_commands(c0, share);
+		if (share < 1.0f) {
+			name_spots.resize(std::min(name_spots.size(), s0));
 		}
 	}
 }
@@ -617,11 +594,20 @@ auto Ui::Impl::paint_notebook() -> void {
 	}
 	rect_fill(NOTEBOOK, PANEL_FILL);
 	outline(NOTEBOOK, GLASS, 1);
-	static const char *const TAB_NAMES[] = { "notebook", "calculator", "reference", "planner" };
-	for (int k = 0; k < 4; ++k) {
-		button(notebook_rect(TABS[k]), TAB_NAMES[k], notebook_tab == k, 14); // (Stage 58)
+	static const char *const TAB_NAMES[] = { "notebook", "calculator", "reference", "planner", "log", "metal", "pH" }; // (Stage 1368, Screen: the new three short; the tree says them whole)
+	for (int k = 0; k < TAB_COUNT; ++k) {
+		button(notebook_rect(TABS[k]), TAB_NAMES[k], notebook_tab == k, list_tab(k) ? 16.0f : 14.0f); // (Stage 58; Stage 1173: the log, the chart; Stage 1368: the acids, the three at 16 px)
 	}
-	button(notebook_rect("close"), "close");
+	{ // (Stage 1173) "×" in the middle of its 40 by 30, which a press takes whole; read aloud "close" (ui_a11y.cpp)
+		const Rect r = notebook_rect("close");
+		const float size = 22.0f, w = static_cast<float>(typeset::width("\u00d7", size, typeset::Face::Regular));
+		rect_fill(r, BUTTON);
+		text(r.x + (r.w - w) / 2.0f, r.y + r.h / 2.0f + size / 3.0f, "\u00d7", INK, size);
+	}
+	if (list_tab(notebook_tab)) {
+		paint_lists();
+		return;
+	}
 	if (notebook_tab == 1) {
 		paint_calculator();
 		return;
@@ -639,8 +625,10 @@ auto Ui::Impl::paint_notebook() -> void {
 	if (view.instruments) {
 		text(NOTEBOOK.x + 20, NOTEBOOK.y + 64, "by instruments: what they read", DIM, 13);
 	}
-	// the table: the newest at the foot, as written
-	float y = NOTEBOOK.y + 80;
+	// the table: the newest at the foot, as written; (Stage 1403, Playtest: its first row's value was drawn over "export", told
+	// "export 0.05 (written)") under the erase and export buttons (their foot at NOTEBOOK.y + 82), its ten rows over the plot's
+	// axes (NOTEBOOK.y + 316)
+	float y = NOTEBOOK.y + 100;
 	const size_t shown_rows = 10, first = view.notebook.size() > shown_rows ? view.notebook.size() - shown_rows : 0;
 	for (size_t i = first; i < view.notebook.size(); ++i) {
 		const NoteEntry &e = view.notebook[i];

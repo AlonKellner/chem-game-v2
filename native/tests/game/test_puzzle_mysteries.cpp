@@ -52,6 +52,17 @@ void choose(lab::Ui &ui, const std::string &what) {
 	ui.pointer(x, y, false, lab::Ui::ModRight);
 }
 
+// (Stage 1416) a line with each of the bench's mystery labels' guesses taken out: a guess is the puzzle's question, written by its
+// author, the same on every cup; everything else on the line is still held to the answer words
+std::string without_guesses(std::string line, const std::set<std::string> &guesses) {
+	for (const std::string &g : guesses) {
+		for (size_t at = line.find(g); at != std::string::npos; at = line.find(g)) {
+			line.erase(at, g.size());
+		}
+	}
+	return line;
+}
+
 std::string lower(std::string s) {
 	std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 	return s;
@@ -70,7 +81,7 @@ const std::vector<Mystery> &mysteries() {
 		{ "heavier_for_size", { "lump_1", "lump_2", "lump_3", "lump_4", "lump_5" }, { "aluminium", "iron", "lead", "al(s)", "fe(s)", "pb(s)" } },
 		{ "acid_or_water", { "c1", "c2", "c3", "c4", "c5", "c6" }, acid_base },
 		{ "acid_water_base", { "c1", "c2", "c3", "c4", "c5", "c6" }, acid_base },
-		{ "four_clear_cups", { "cup_a", "cup_b", "cup_c", "cup_d" }, { "hydrochloric", "chloride", "hcl", "sodium", "hydroxide", "naoh", "acid", "caustic", "salt" } },
+		{ "four_clear_cups", { "cup_a", "cup_b", "cup_c", "cup_d", "cup_e" }, { "hydrochloric", "chloride", "hcl", "sodium", "hydroxide", "naoh", "acid", "caustic", "salt", "potassium", "nitrate", "kno3", "nitre", "saltpeter" } },
 		{ "two_dyes", { "c1", "c2", "c3", "c4", "c5", "c6" }, acid_base },
 		{ "one_dye_a_little_base", { "cup_1", "cup_2", "cup_3", "cup_4" }, acid_base },
 		{ "sharp_or_deep", { "cup_a", "cup_b" }, { "hydrochloric", "chloride", "hcl", "acetic", "acetate", "vinegar", "strong", "weak" } },
@@ -80,12 +91,31 @@ const std::vector<Mystery> &mysteries() {
 
 } // namespace
 
+TEST_CASE("puzzle mysteries: the guesses taken out leave an answer word outside them standing, so a real leak still fails (Stage 1439, q1478)") {
+	const std::set<std::string> guesses = { "salt water" };
+	const std::string leak = without_guesses("cup_2: \"salt water\" (a guess); sodium chloride 0.10 g", guesses);
+	CHECK(lower(leak).find("salt water") == std::string::npos); // the question, taken out
+	CHECK(lower(leak).find("sodium") != std::string::npos); // the answer beside it, left
+	CHECK(lower(leak).find("chloride") != std::string::npos);
+	CHECK(without_guesses("salt water; salt", guesses).find("salt") != std::string::npos); // a word of the guess, alone, stays
+}
+
 TEST_CASE("puzzle mysteries: a which-is-which puzzle's cup or lump, chosen, tells nothing of what it holds, nor do its actions (Stage 1362)") {
 	for (const Mystery &m : mysteries()) {
 		CAPTURE(m.puzzle);
 		std::unique_ptr<lab::Ui> ui = open_puzzle(m.puzzle);
 		const std::set<std::string> before = said(*ui);
 		const lab::LabView view = ui->lab().view();
+		std::set<std::string> guesses; // (Stage 1416) the bench's mystery labels' words, as their author wrote them
+		for (const lab::ItemView &v : view.items) {
+			for (const lab::VesselLabel &l : v.labels) {
+				if (l.type == "mystery") {
+					guesses.insert(l.text);
+				}
+			}
+		}
+		// (Stage 1439, q1478) one guess a bench: a guess a cup would erase another cup's answer word from its own lines
+		CHECK_MESSAGE(guesses.size() <= 1, m.puzzle << " writes " << guesses.size() << " different guesses: give each cup the same question");
 		for (const std::string &item : m.items) {
 			CAPTURE(item);
 			choose(*ui, "item:" + item);
@@ -93,8 +123,9 @@ TEST_CASE("puzzle mysteries: a which-is-which puzzle's cup or lump, chosen, tell
 				if (before.count(line) > 0 || line.rfind("supplies", 0) == 0) {
 					continue; // (on the screen before: a jug's, a tray's or the goal's words; the cabinet's list of what it offers)
 				}
+				const std::string rest = without_guesses(line, guesses);
 				for (const std::string &w : m.words) {
-					CHECK_MESSAGE(lower(line).find(w) == std::string::npos, "\"" << w << "\" in: " << line);
+					CHECK_MESSAGE(lower(rest).find(w) == std::string::npos, "\"" << w << "\" in: " << line);
 				}
 				CHECK_MESSAGE(!std::regex_search(line, std::regex("pH -?[0-9]")), "a pH as told in: " << line); // (a meter's reads "pH meter")
 			}

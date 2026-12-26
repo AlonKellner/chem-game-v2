@@ -53,6 +53,52 @@ auto Ui::Impl::next_puzzle() const -> int {
 	return -1;
 }
 
+// (Stage 1435, §13.7 "In sequence") the puzzle before or after k in the journey's order
+auto Ui::Impl::puzzle_beside(int k, int step) const -> int {
+	for (int j = k + step; j >= 0 && j < static_cast<int>(catalogue.size()); j += step) {
+		if (catalogue[static_cast<size_t>(j)].puzzle) {
+			return j;
+		}
+	}
+	return -1;
+}
+
+// open: out of sequence, solved, the first, after a solved one, or no later than the one the player was let in up to
+auto Ui::Impl::puzzle_lock(int k) const -> std::string {
+	if (!puzzles_in_order || k < 0 || k >= static_cast<int>(catalogue.size()) || !catalogue[static_cast<size_t>(k)].puzzle || done.count(catalogue[static_cast<size_t>(k)].id) != 0) {
+		return {};
+	}
+	const int before = puzzle_beside(k, -1);
+	if (before < 0 || done.count(catalogue[static_cast<size_t>(before)].id) != 0) {
+		return {};
+	}
+	for (int j = k; j >= 0 && !sequence_reached.empty(); j = puzzle_beside(j, 1)) {
+		if (catalogue[static_cast<size_t>(j)].id == sequence_reached) {
+			return {};
+		}
+	}
+	return "locked: solve " + catalogue[static_cast<size_t>(before)].title + " first";
+}
+
+auto Ui::Impl::open_in_order(int k, std::string &why) -> bool {
+	if (const std::string lock = puzzle_lock(k); !lock.empty()) {
+		why = catalogue[static_cast<size_t>(k)].title + " is " + lock;
+		return false;
+	}
+	if (!open_experiment(k, why)) {
+		return false;
+	}
+	if (puzzles_in_order && catalogue[static_cast<size_t>(k)].puzzle) {
+		// (Stage 1435) said once, as it opens: its number and title, and its goals
+		std::string goals;
+		for (const Goal &g : view.goals) {
+			goals += g.game ? (goals.empty() ? "" : "; ") + g.name : std::string();
+		}
+		spoken += (spoken.empty() ? "" : ". ") + catalogue[static_cast<size_t>(k)].title + (goals.empty() ? std::string() : ". Goals: " + goals);
+	}
+	return true;
+}
+
 auto Ui::Impl::section_of(const std::string &id) const -> const SectionView * {
 	const auto s = std::find_if(sections.begin(), sections.end(), [&](const SectionView &v) { return v.id == id; });
 	return s == sections.end() ? nullptr : &*s;
@@ -242,6 +288,10 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 		menu_filter();
 		return true;
 	}
+	if (menu_puzzles && !menu_models && !menu_packs && !menu_settings && !menu_replays && order_button().has(x, y)) {
+		puzzles_in_order = !puzzles_in_order; // (Stage 1435) the puzzles in sequence, or all open
+		return true;
+	}
 	const Rect t = menu_track();
 	if (menu_most_from() > 0 && Rect{ t.x - 6, t.y, t.w + 12, t.h }.has(x, y)) {
 		menu_scrolling = true; // its bar, held (Stage 78)
@@ -281,7 +331,7 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 		}
 		if (row && row->has(x, y)) {
 			std::string why;
-			if (!open_experiment(menu_shown[static_cast<size_t>(j)], why)) {
+			if (!open_in_order(menu_shown[static_cast<size_t>(j)], why)) { // (Stage 1435: a locked puzzle says why)
 				message = why;
 			}
 			return true;
@@ -376,6 +426,7 @@ auto Ui::Impl::paint_menu() -> void {
 		const int solved = static_cast<int>(std::count_if(puzzles.begin(), puzzles.end(), [&](const Experiment &e) { return done.count(e.id) != 0; }));
 		text(r.x + 20, r.y + 60,
 			text_of("Puzzles: %.0f of %.0f solved", solved, static_cast<double>(puzzles.size())) + (next >= 0 ? "; next: " + catalogue[static_cast<size_t>(next)].title : std::string()), DIM, 15);
+		button(order_button(), puzzles_in_order ? "in order: on" : "in order: off", puzzles_in_order, 15); // (Stage 1435)
 	} else {
 		text(r.x + 20, r.y + 60,
 			text_of("%.0f of %.0f with steps done", finished, lessons) + (next >= 0 ? "; next: " + catalogue[static_cast<size_t>(next)].title : std::string()), DIM, 15);
@@ -428,6 +479,8 @@ auto Ui::Impl::paint_menu() -> void {
 		}
 		if (e.puzzle && done.count(e.id) != 0) {
 			text(row.x + row.w - 72, row.y + 26, "solved", DIM, 15); // (Stage 1180) a quiet mark: open still
+		} else if (e.puzzle && !puzzle_lock(k).empty()) {
+			text(row.x + row.w - 72, row.y + 26, "locked", DIM, 15); // (Stage 1435) in sequence: not yet
 		} else if (done.count(e.id) != 0) {
 			text(row.x + row.w - 64, row.y + 26, "done", GOOD, 16);
 		} else if (k == next) {
@@ -485,7 +538,7 @@ auto Ui::Impl::guided_commit(const json &command) -> bool {
 	if (tutorial->would_pass(copy->view(), after, missing)) {
 		return true;
 	}
-	message = "Not that: the tutorial asks for " + missing + ". " + tutorial->view().text;
+	message = "Not that: the tutorial asks for " + missing + ". " + tutorial->view().left; // (Stage 1363) what is left of it
 	return false;
 }
 
@@ -498,7 +551,7 @@ auto Ui::Impl::allowed_text(const std::string &text) -> bool {
 			return true;
 		}
 	}
-	message = "Not that: the tutorial asks you to type what its step says. " + tutorial->view().text;
+	message = "Not that: the tutorial asks you to type what its step says. " + tutorial->view().left;
 	return false;
 }
 

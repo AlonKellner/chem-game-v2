@@ -64,6 +64,8 @@
 		{"id": "bromothymol_blue_ion", "formula": "C27H27Br2O5S-1", "phase": "aq", "ions": {"C27H27Br2O5S-1": 1}, "basis": {"C27H26Br2O5S-2": 1, "H+1": 1}, "thermo": {"hf_kj": 0.0, "cp": 216.35, "s0": 143.5857}},
 		{"id": "methyl_red_ion", "formula": "C15H14N3O2-1", "phase": "aq", "ions": {"C15H14N3O2-1": 1}, "thermo": {"hf_kj": 0.0, "cp": 216.35, "s0": 0.0}},
 		{"id": "methyl_red_aq", "formula": "C15H15N3O2", "phase": "aq", "basis": {"C15H14N3O2-1": 1, "H+1": 1}, "thermo": {"hf_kj": 0.0, "cp": -0.0, "s0": 92.2777}},
+		{"id": "methyl_orange_ion", "formula": "C14H14N3O3S-1", "phase": "aq", "ions": {"C14H14N3O3S-1": 1}, "thermo": {"hf_kj": 0.0, "cp": 216.35, "s0": 0.0}},
+		{"id": "methyl_orange_aq", "formula": "C14H15N3O3S", "phase": "aq", "basis": {"C14H14N3O3S-1": 1, "H+1": 1}, "thermo": {"hf_kj": 0.0, "cp": -0.0, "s0": 65.6857}},
 		{"id": "sodium_bromothymol_blue_aq", "retired": true, "formula": "NaC27H27Br2O5S", "phase": "aq", "ions": {"Na+1": 1, "C27H27Br2O5S-1": 1}, "volume_cm3": -1.204, "thermo": {"hf_kj": -240.12, "cp": 46.4, "s0": 202.5857}},
 		{"id": "phthalate_ion", "formula": "C8H4O4-2", "phase": "aq", "ions": {"C8H4O4-2": 1}, "thermo": {"hf_kj": -751.9943, "cp": 432.7, "s0": 81.0559}},
 		{"id": "hydrogen_phthalate_ion", "formula": "C8H5O4-1", "phase": "aq", "ions": {"C8H5O4-1": 1}, "basis": {"C8H4O4-2": 1, "H+1": 1}, "thermo": {"hf_kj": -749.9203, "cp": 509.65, "s0": 191.5559}},
@@ -358,6 +360,7 @@
 		{"id": "helium", "formula": "He", "phase": "g", "thermo": {"hf_kj": 0, "cp": 20.786, "s0": 126.153}, "viscosity": {"kelvin": [200, 250, 300, 350, 400, 450, 500, 550, 600], "upa_s": [15.142, 17.603, 19.930, 22.154, 24.292, 26.359, 28.363, 30.313, 32.215]}},
 		{"id": "nickel_sulfate_tetrahydrate", "formula": "NiSO4.4H2O", "phase": "s", "density": 2.35, "thermo": {"hf_kj": -2104.1, "cp": 250, "s0": 207.6}},
 		{"id": "nickel_sulfate_monohydrate", "formula": "NiSO4.H2O", "phase": "s", "density": 3.357, "thermo": {"hf_kj": -1188.9, "cp": 133.1, "s0": 134.6}},
-		{"id": "nickel_sulfate", "formula": "NiSO4", "phase": "s", "density": 4.01, "thermo": {"hf_kj": -872.91, "cp": 99.08, "s0": 101.3}}
+		{"id": "nickel_sulfate", "formula": "NiSO4", "phase": "s", "density": 4.01, "thermo": {"hf_kj": -872.91, "cp": 99.08, "s0": 101.3}},
+		{"id": "hydrogen_chloride", "formula": "HCl", "phase": "g", "thermo": {"hf_kj": -92.312, "cp": 29.136, "s0": 186.901}, "air_diffusion": {"cm2_s": 0.1577, "exponent": 2.135}}
 	]
 }
