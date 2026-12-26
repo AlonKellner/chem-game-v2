@@ -8,6 +8,7 @@
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -93,6 +94,7 @@ void to_mark(lab::Ui &ui, lab::Play &play, const std::string &mark, bool close =
 	REQUIRE(ui.locate("item:flask", fx, fy));
 	ui.zoom(fx, fy, 2.0f);
 	ui.frame(1.0 / 120.0);
+	REQUIRE_MESSAGE(reach::cut_off(ui, "item:flask").empty(), reach::cut_off(ui, "item:flask")); // (Stage 1607)
 }
 
 // the rays' budget that holds a fifth of the bench's asks: most pixels wait many frames for a batch

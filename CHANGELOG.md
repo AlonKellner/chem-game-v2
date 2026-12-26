@@ -1,3 +1,5 @@
+# GAME_SPEC version history
+
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
@@ -262,6 +264,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1607.0 (2026-12-26, Stage 1607; a zoomed test sees its subject)
+
+- The tests that zoom to a flask or a flame require that it is on the screen; none was found blind
+  (`docs/TDD_1607_THE_SUBJECT_IN_VIEW.md`). Tests alone; no record moves.
+- This file's title is at its first line again, once: a merge had left it among the entries. The merge tool puts it there and the
+  lint holds it.
+
 ## 0.1606.0 (2026-12-26, Stage 1606; 55a's goals hold the solid apart from its water, an exploit closed)
 
 - Puzzle 55a: each of its five goals now also holds the water on the handed-in item to at most 1 gram (the allowance
@@ -376,8 +385,6 @@
   comes down as rust for the paper to keep; data only, a bench, a catalogue entry and its PZ1 steps
   (`docs/TDD_1588_BLUE_INTO_BROWN.md`). No record moves.
 
-# GAME_SPEC version history
-
 ## 0.1602.4 (2026-12-26, Stage 1548; a lesson: copper won from green rock)
 
 - `docs/TDD_1548_COPPER_FROM_GREEN_ROCK.md`. A new experiment, `copper_ore`: crushed malachite and sand leached with acid,
@@ -389,8 +396,6 @@
 - Puzzle 55a: five pairs of 50 mL cups, each pair to be poured together, filtered and the solid handed in under its own
   name (chalk, barium white, blue flakes, rust, zinc white); data only, a bench, a catalogue entry and its PZ1 steps
   (`docs/TDD_1585_MAKE_SOLIDS.md`). No record moves.
-
-# GAME_SPEC version history
 
 ## 0.1602.2 (2026-12-26, Stage 1582; the tap's stop reads no freed view: main's ASan on ui_tap_stand.3)
 
