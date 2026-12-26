@@ -250,10 +250,10 @@
 		{
 			"id": "dropper",
 			"kind": "vessel",
-			"glassware": "beaker",
-			"volume_ml": 50,
+			"glassware": "pipette",
+			"volume_ml": 1,
 			"wall": "glass",
-			"wall_g": 40,
+			"wall_g": 1,
 			"at": [
 				35,
 				23
@@ -261,10 +261,10 @@
 			"label": "caustic soda, by the drop",
 			"contents": {
 				"water": {
-					"g": 10
+					"g": 1
 				},
 				"sodium_hydroxide_aq": {
-					"mol": 0.001
+					"mol": 0.0001
 				}
 			}
 		},
