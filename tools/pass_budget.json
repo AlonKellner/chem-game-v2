@@ -1,28 +1,28 @@
 {
 	"passes": {
 		"BEAMS": {
-			"functions": 357,
-			"instructions": 63113,
-			"reached": 355,
-			"written_out": 535439
+			"functions": 374,
+			"instructions": 64043,
+			"reached": 372,
+			"written_out": 540603
 		},
 		"BEAMS_GROUPS": {
-			"functions": 377,
-			"instructions": 69451,
-			"reached": 375,
-			"written_out": 609105
+			"functions": 394,
+			"instructions": 70381,
+			"reached": 392,
+			"written_out": 614269
 		},
 		"BEAMS_GROUPS_LEAN": {
-			"functions": 400,
-			"instructions": 71815,
-			"reached": 271,
-			"written_out": 254662
+			"functions": 417,
+			"instructions": 72745,
+			"reached": 288,
+			"written_out": 259826
 		},
 		"BEAMS_LEAN": {
-			"functions": 380,
-			"instructions": 65477,
-			"reached": 271,
-			"written_out": 254656
+			"functions": 397,
+			"instructions": 66407,
+			"reached": 288,
+			"written_out": 259820
 		},
 		"CORNERS": {
 			"functions": 246,
@@ -55,22 +55,28 @@
 			"written_out": 377
 		},
 		"FINISH": {
-			"functions": 82,
-			"instructions": 7058,
-			"reached": 82,
-			"written_out": 14731
+			"functions": 99,
+			"instructions": 7988,
+			"reached": 99,
+			"written_out": 17313
+		},
+		"GLARE": {
+			"functions": 59,
+			"instructions": 3864,
+			"reached": 59,
+			"written_out": 9466
 		},
 		"METER": {
-			"functions": 17,
-			"instructions": 1220,
-			"reached": 17,
-			"written_out": 1757
+			"functions": 22,
+			"instructions": 1353,
+			"reached": 22,
+			"written_out": 1886
 		},
 		"RELAY": {
-			"functions": 296,
-			"instructions": 54272,
-			"reached": 296,
-			"written_out": 551779
+			"functions": 314,
+			"instructions": 55238,
+			"reached": 314,
+			"written_out": 554361
 		},
 		"RESAMPLE": {
 			"functions": 109,
@@ -79,10 +85,10 @@
 			"written_out": 57643
 		},
 		"SCREEN": {
-			"functions": 400,
-			"instructions": 69607,
-			"reached": 338,
-			"written_out": 651303
+			"functions": 417,
+			"instructions": 70540,
+			"reached": 355,
+			"written_out": 656595
 		}
 	},
 	"tools": "glslang 11:16.7.0, spirv-opt v2026.4"
