@@ -1253,13 +1253,17 @@ header. The clauses stage by stage follow, a section a layer.
   `lab::ptable`): `place_of`, `BLOCKS`, `Slot`, `openable` (its number sourced, `page::sourced`), `slots`, `label_of`,
   `said`, `check_PT1`. `compendium.hpp`: `Memory::seen(symbol)` (one element's "new"; `seen()` gone). `ui.hpp`:
   `Ui::compendium_view`, `Ui::periodic_table`. `ui_impl.hpp`: the switch's state (`comp_table`, `comp_view_from`,
-  `comp_view_since`), `comp_views_shown`, `ptable_shown`, `comp_view_share`, `comp_switch`, `comp_switch_press` (from
-  `notebook_press`), `paint_comp_views` (from `paint_reference`: the list and the table, `fade_commands`), the slots'
+  `comp_view_since`), `comp_views_shown`, `ptable_shown`, `comp_view_share`, `paint_comp_views` (from `paint_reference`: the list and the table, `fade_commands`), the slots'
   fades (`pt_open_since`, `pt_dot_since`), `pt_cell`, `pt_slots`, `pt_at`, `pt_share`, `pt_dot`, `pt_frame` (from
   `meet_frame`: a rest sees a slot), `pt_open` (from `pt_press` and `names_press`), `pt_locate`, `pt_said`,
-  `paint_ptable` (`src/ui_ptable.cpp`); `comp_search` narrower by the switch; `compendium_shown` the list alone; an open
+  `paint_ptable` (`src/ui_ptable.cpp`); `comp_search` narrower by the switch (Stage 1487: full width again); `compendium_shown` the list alone; an open
   slot's element spot no name of `names_now`; the slots in `locate_area`, `names_now`, the tree (`ui_a11y.cpp`: the group
   `periodic table`, a grid). Tests: `test_periodic_table.cpp`.
+- (Stage 1487, `docs/TDD_1487_ELEMENTS_PAGE_IS_THE_TABLE.md`, GAME_SPEC §13.1, §13.33) `ui_impl.hpp`: `comp_choose` (the
+  list or the table, eased or at once: from the reference's "elements" and "compendium" entries
+  in `notebook_press`), `ref_chosen` (the tab bar's chosen entry, from the one state); `reference_page` starts at the
+  compendium, 0 no page. `paint_reference`'s Stage 58 page of elements gone; the switch (`comp_switch`,
+  `comp_switch_press`, `compendium:view:*`) retired (Screen). No header or directory added.
 - (Stage 1404, `docs/TDD_1404_CALCULATOR_SCREEN.md`, GAME_SPEC §13.32) `predict.hpp`: `refused`, `how_added`, `terms_of`
   (`Term`), `facts_of` (each number a `page::Fact`), `shown`, `note_of` (`Note`). `ui_impl.hpp`: the calculator's state
   (`pred_with`, its search `pred_picking`/`pred_query`, `pred_add`, `pred_job`, `pred_dropped`, `pred_result`, the

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1541.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1541.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8141,8 +8141,9 @@ panel has three tabs (`notebook:tab:<notebook|calculator|reference>`).
   c1; a reaction (chosen with `notebook:calc:prev`, `:next`): a mass for each term, each reactant's extent, the limiting
   one, what each term uses or makes, and from what was got of its first product, the yield. `notebook:calc:note`
   writes its main result in the notebook under its label (M, n, m, V1, theoretical, yield).
-- **The reference** (`notebook:ref:<elements|compendium|reactions|solubility>`), from the simulation's own tables: the
-  periodic table's first four periods with the elements the tables hold lit and their weights; (Stage 1277, §13.27) the
+- **The reference** (`notebook:ref:<elements|compendium|reactions|solubility>`), from the simulation's own tables: (Stage
+  1487) the compendium's periodic table (§13.33), where Stage 58's page lit the first four periods' elements the tables
+  hold, with their weights, and so showed what the hidden slots hide; (Stage 1277, §13.27) the
   compendium of the substances met, where every species' formula, phase, molar mass, ΔfH, S°, Cp were; every reaction's
   equation and law; copper sulfate's solubility every ten degrees from
   0 to 90 C, the model's own equilibrium. (Stage 1433, §13.35) The reference tables a bench gives: densities, how much
@@ -11042,11 +11043,11 @@ The compendium's other view: the periodic table, every slot hidden until its ele
 pages ... unlockable like in games where there are hidden slots", and the six answers of q1211; Screen's review of its
 mock-up). It goes with the notebook, as the list and the pages do (§13.27, §13.28).
 
-- **The switch** over the list's place, "substances · periodic table" (`compendium:view:substances`,
-  `compendium:view:table`), at the right of the list's search field, its chosen half drawn as a chosen filter chip is.
-  Turned, the view going fades out as the other fades in over `FOCUS_FADE_S`, from where it is (SM1); the names of the
-  one going are no names of the screen. No list of elements exists (§13.27's "elements" chip filters substances), so
-  the switch has two halves. A page opened from the table goes back to it.
+- **The views, one to a tab** (Stage 1487, Screen's review of 2026-12-25: the switch of Stage 1411, "substances ·
+  periodic table", is retired, and with it `compendium:view:substances` and `compendium:view:table`; the list's search
+  field has its full width again): the reference's "compendium" entry shows the list, its "elements" entry the table.
+  Turned from one to the other, the view going fades out as the other fades in over `FOCUS_FADE_S`, from where it is
+  (SM1); the names of the one going are no names of the screen. A page opened from the table goes back to it.
 - **The slots** (`lab::ptable`, `lab/periodic_table.hpp`; `ui_ptable.cpp`): all 118 by atomic number in the standard
   eighteen columns, the lanthanides and actinides in two rows below them, named at their left, and group 3's place in
   periods 6 and 7 a dim "57–71" and "89–103", numbers only. A hidden slot is "?" and its outline, nothing of its element
@@ -11059,7 +11060,12 @@ mock-up). It goes with the notebook, as the list and the pages do (§13.27, §13
   fades from its "?" to its element over `ptable::OPEN_FADE_S` (0.5 s); one seen before is open at once.
 - **New until seen** (q1211, 3): a slot looked at has a "new" dot (`looked_new`) until the pointer, or the keys' focus,
   rests on it `REST_S`, or its page is opened from it (`compendium::Memory::seen`); the dot then fades out over
-  `FOCUS_FADE_S`. No sound. The reference's "elements" page (periods 1 to 4, the tables' elements) sees no slot.
+  `FOCUS_FADE_S`. No sound. Opening the view sees no slot.
+- **Reached from the reference** (Stage 1487, `docs/TDD_1487_ELEMENTS_PAGE_IS_THE_TABLE.md`; the inbox's answer to
+  q1473): its "elements" entry (`notebook:ref:elements`) opens this view: the entry is chosen
+  while the compendium shows the table, "compendium" while it shows the list; turned while the views show it eases
+  (SM1), from another page it is at once. A page opened from the table goes back to it.
+  The reference opens on the list.
 - **Pressed**: a rest on an open slot opens its element's card (§13.26: the slot a name of the screen, its card beside
   the notebook); a press, or Enter, opens its page (`page:element:<symbol>`, §13.28) and sees it. A hidden slot does
   nothing.
@@ -11067,7 +11073,7 @@ mock-up). It goes with the notebook, as the list and the pages do (§13.27, §13
   arrows slot to slot by the grid's rule; an open one's label its name and its value "Cu, atomic number 29, standard
   atomic weight 63.546; new; press for its page", a hidden one's "hidden element" and "not found yet: ...", never its
   element. Group 3's two places are regions, `ptable:lanthanides` and `ptable:actinides`, "lanthanides, 57 to 71: the
-  rows below". The switch's halves are buttons, On when chosen. `Ui::locate` finds each while the table is shown;
+  rows below". The tab bar's "elements" is On while the table shows. `Ui::locate` finds each while the table is shown;
   `Ui::compendium_view` and `Ui::periodic_table` tell the view and every slot as drawn (its share and its dot's).
 
 ### 13.32 The calculator: what two substances do
