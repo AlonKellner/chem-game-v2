@@ -261,6 +261,81 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1580.9 (2026-12-26, Stage 1568; lay.10's person seconds)
+
+- `docs/TDD_1568_LAY_PERSON_SECONDS.md`: `lab_tests.lay.10` failed on main after Stage 1326 (no frame with a tube frozen
+  through): its person plays freezing_point 82 s, not 72, Stage 1326's rests and slides given back (measured: 0 frames at
+  72 s, 432 at 78 s and on). No game change; no record moves.
+
+## 0.1580.8 (2026-12-26, Stage 1573; a hand on the tap's bar is named fill:<id>@<mark>: main's recorder test on Stage 1412's lesson)
+
+- `docs/TDD_1573_NAME_THE_MARK.md`. `name_at` was not `locate`'s inverse for Stage 1412's `fill:<id>@<mark>` (the recorded click
+  read "square:19,19" for "click fill:beaker_1000ml@500", failing `recorder.1.4` on main). `name_through` now names a hand on a
+  standing vessel's fill bar by its mark. No record moves.
+
+## 0.1580.7 (2026-12-26, Stage 1576; a merge that leaves lines out on purpose says so)
+
+- Tooling (docs/TDD_1576_A_MERGE_MEANT.md): merges_keep_lines takes a branch's own word, `Merge-Meant: HASH why` in a commit's message, for one merge's
+  lines left out on purpose, and prints them each time; Stage 1345 could pass it only by putting back a rule it had replaced.
+- `separate`'s shares are listed to be measured again on main: Stage 1393 moved its golden record, and shares_drift failed on main from its land on.
+
+## 0.1580.6 (2026-12-25, Stage 1382; the puzzle's help card folds to its tab)
+
+- `docs/TDD_1382_HELP_FOLD.md`. The help card is folded to a "help" tab by default: resting on it (or the keys' focus)
+  opens it, a click pins it, leaving folds it; one rule with the booknotes (`fold_keeps`); it fades over 0.2 s (SM1).
+
+## 0.1580.5 (2026-12-26, Stage 1561; a hand pour is never smaller than one drop of that liquid off that lip)
+
+- `docs/TDD_1561_THE_LEAST_POUR.md`, GAME_SPEC §13 "A pour's least". An `"ml"` or `"about"` pour under one drop (Tate's law,
+  Stage 174: `lip_drop_m3`) pours the drop, or all there is, with one warning, folded when told again; over it, as
+  asked. The drop follows the liquid and its temperature (a bottle's lip: water 20 C 0.078 mL, 60 C 0.070; ethanol 20 C 0.019, 60 C 0.015: ethanol's is 0.24 of water's, (tension/density)^1.5 by hand).
+  The only scripted pours under it are 45's four 0.05 mL "from dropper" (a beaker, a lip's drop) and 48's fourteen 0.05 mL
+  from a cup: each now gives a drop (PZ1 plays on). Records moved: listed in the TDD.
+
+## 0.1580.4 (2026-12-26, Stage 1558; a label is constant by default)
+
+- **The user's rule (2026-12-26): most labels are pre-written and constant:** they do not change when the contents do, so a puzzle controls exactly what a label says. Main already behaves so (no label reads the contents; no auto-updating kind exists); the rule is in GAME_SPEC §13.10 and the walkthroughs, and `test_label_constant.cpp` holds the words through pours (puzzle 2, 37). `docs/TDD_1558_LABELS_CONSTANT.md`. Docs and a test; no record moves.
+
+## 0.1580.3 (2026-12-26, Stage 1555; the puzzle benches give their reference tables)
+
+- **Tools early and often** (the user's round 3, the Inbox's ask): 25 puzzle benches name the table the walkthroughs promise them: densities in 17a, 17b, 18, 19, 19a; solubility in 11, 12, 21 to 26, 28; the dyes' table in 43, 44, 45, 48, 61; the metals' row in 64, 69, 72, 75 to 77. `docs/TDD_1555_TOOLS_EARLY_AND_OFTEN.md`. Data and a test (`test_puzzle_tools.cpp`); no record moves.
+
+## 0.1580.2 (2026-12-26, Stage 1563; the compendium's substances and kinds, engine-free: T-COMPEND-A)
+
+- `docs/TDD_1563_COMPENDIUM_SUBSTANCES.md`, GAME_SPEC §13.27 and §18 CV1, CV5 (version 0.1562.3).
+  `lab::compendium::kind_of` (a species is an element's simple substance, a compound or an ion, from its atoms and charge
+  alone), `substances`, `substance_of` (the species of one scientific name and one formula one page: water, ice and steam
+  one; a hydrate its own), `simple_substances` (an element's allotropes together), the state at 25 C (the species not
+  dissolved of lowest standard Gibbs energy per formula unit, from the table's own thermo) and `standard_gibbs`; CV1 and CV5
+  each with a self-test. The lab's table: 372 species, 27 elements', 243 compounds, 102 ions; 314 pages, 42 folded. The
+  Inbox's five unverified things settled, each with a test: the readout is `ItemView::contents` (its formula as written,
+  the wall among it); the air is the kernel's air cell, `LabView::air_mol` (no argon); signs carry no kind; there was no
+  per-species Gibbs routine; the progress reader takes an unknown key (and does not keep it). The compendium's list is
+  untouched. No record moves.
+
+## 0.1580.1 (2026-12-26, Stage 1542; the signs along the steps: whole coefficients, no reagent the vessel does not hold, no steam told as the freezing wanes)
+
+- `docs/TDD_1542_SIGNS_ALONG_THE_STEPS.md`, GAME_SPEC §13.24, §18 RS3. Playtest: puzzle 4 with all the acid poured on the
+  chalk read `0.644 HCO3-(aq) + 5.68 CaCO3(s) + 12 H+(aq) -> 6.32 CO2(g) + ...`, two reactions summed with decimal
+  coefficients, and puzzles 4 and 34 opened with `2 H2CO3(aq) + Ca(OH)2(aq) -> 2 H2O(l) + Ca(HCO3)2(aq)` over chalk under water.
+  A joined group whose numbers are not whole is cut at its most unlike species and the surplus is a sign of its own; H+ or
+  OH- taken up is paired into an acid or base only where the vessel holds it; a sign once judged too small is told again only
+  after growing by 2 (Watch's train 51927593112: puzzle 41's ice bath told its steam for 3 to 6 s). RS3 gains "no coefficient
+  that is not whole". Tests: `test_sign_truth.cpp` (puzzle 4, the reagents, the ice bath at each second, ten cases reading every
+  puzzle's solution along its steps), `test_secret_log.cpp` (the log at each second, no hand). No record moves found by reading.
+
+## 0.1580.0 (2026-12-26, Stage 1580; what a search proves main fails is kept as main's known)
+
+- Tooling (docs/TDD_1580_WHAT_MAIN_FAILS_IS_KEPT.md): an entry that a train's search finds main alone to fail counts as main's known failure from then on, 24 hours
+  at most; six stages were halved on 2026-12-26 for main's own `shares_drift`. `train.py known` takes a test's name with no dot.
+
+## 0.1567.1 (2026-12-25, Stage 1393; the joint solve steepened by each species' own activity coefficient)
+
+- `docs/TDD_1393_A_SPECIES_OWN_SLOPE.md`. The joint solve's slope is an ideal mixture's; in a strong film of a few
+  quanta it overshot and swung to its last round. Each species' own activity coefficient's turn, from the last round,
+  now steepens its slope. Pays Stage 1364's owed sulfate rows (q1427 A, q1444 A): on 1364's tree sulfate's dearest
+  sample 3.11 G to 1.45 G instructions, its whole 78.9 G to 70.7 G. On main every pace row held.
+
 ## 0.1567.0 (2026-12-26, Stage 1567; what a land names reaches the entry its sign-off made)
 
 - Tooling (docs/TDD_1567_WHAT_A_LAND_NAMES.md): the land's CARRIES, WITH, LANE and PRIORITY are taken by a branch its sign-off had queued already;

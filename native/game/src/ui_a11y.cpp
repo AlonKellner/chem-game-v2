@@ -432,6 +432,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) {
 		return "compendium rows"; // (Stage 1277, §13.27) its rows: one stop of Tab, the arrows between them
 	}
+	if (name == "booknote:help") {
+		return "booknotes"; // (Stage 1382) the puzzle help card's tab, a booknote of its own
+	}
 	if (starts(name, "reference:") && name != "reference:cite") { // (Stage 1486) a table's rows, one stop of Tab, the arrows between them; its markers, another
 		const size_t colon = name.find(':', 10);
 		const std::string table(name.substr(10, colon == std::string_view::npos ? std::string_view::npos : colon - 10));
@@ -1406,6 +1409,13 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		left_notes.hover = d != Drawer::None && on_left(d) ? d : Drawer::None;
 		right_notes.hover = d != Drawer::None && !on_left(d) ? d : Drawer::None;
 		panels_slide(1e300); // (Stage 1326) the keys are no brush, nor a hand that slides it: where they leave it, at once
+	}
+	{
+		// (Stage 1382) the puzzle's help card as a booknote's panel: the focus on its tab, or on a name in it, opens it; on any
+		// other name it folds (pinned, it stays)
+		const std::vector<HelpPart> open = help_layout_as(true);
+		const bool in_help = std::any_of(open.begin(), open.end(), [&](const HelpPart &p) { return !p.name.empty() && p.name == name; });
+		help_fold.set_hover(in_help, a11y_clock);
 	}
 	const bool square = starts(name, "square:");
 	if (square) {
