@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1600",
+ "kind": "check",
+ "lsf": "test_experiments.cpp,test_experiments_e.cpp,test_experiments_ui.cpp,test_puzzle_green_drops.cpp,test_puzzle_guide.cpp,test_puzzle_help.cpp,test_puzzle_labels.cpp,test_puzzle_meter.cpp,test_puzzle_mysteries.cpp,test_puzzle_numbers.cpp,test_puzzle_sequence.cpp,test_puzzle_solutions.cpp,test_puzzle_titles.cpp,test_puzzle_tools.cpp,test_puzzles.cpp,test_puzzles_1209.cpp,test_puzzles_1276.cpp,test_puzzles_1281.cpp,test_puzzles_1290.cpp,test_puzzles_1301.cpp,test_puzzles_1305.cpp,test_puzzles_1308.cpp,test_puzzles_1309.cpp,test_puzzles_1312.cpp,test_puzzles_1313.cpp,test_puzzles_1316.cpp,test_puzzles_1320.cpp,test_puzzles_1321.cpp,test_puzzles_1324.cpp,test_puzzles_1327.cpp,test_puzzles_1334.cpp,test_puzzles_1335.cpp,test_puzzles_1336.cpp,test_puzzles_1337.cpp,test_puzzles_1353.cpp,test_puzzles_1369.cpp,test_puzzles_1372.cpp,test_puzzles_1431.cpp,test_puzzles_1451.cpp,test_puzzles_1465.cpp,test_puzzles_1470.cpp,test_puzzles_1471.cpp,test_puzzles_1509.cpp,test_puzzles_1528.cpp,test_puzzles_1536.cpp,test_puzzles_1540.cpp,test_tap_experiment.cpp",
+ "made": 1798312999,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_experiments.cpp,test_experiments_e.cpp,test_experiments_ui.cpp,test_puzzle_green_drops.cpp,test_puzzle_guide.cpp,test_puzzle_help.cpp,test_puzzle_labels.cpp,test_puzzle_meter.cpp,test_puzzle_mysteries.cpp,test_puzzle_numbers.cpp,test_puzzle_sequence.cpp,test_puzzle_solutions.cpp,test_puzzle_titles.cpp,test_puzzle_tools.cpp,test_puzzles.cpp,test_puzzles_1209.cpp,test_puzzles_1276.cpp,test_puzzles_1281.cpp,test_puzzles_1290.cpp,test_puzzles_1301.cpp,test_puzzles_1305.cpp,test_puzzles_1308.cpp,test_puzzles_1309.cpp,test_puzzles_1312.cpp,test_puzzles_1313.cpp,test_puzzles_1316.cpp,test_puzzles_1320.cpp,test_puzzles_1321.cpp,test_puzzles_1324.cpp,test_puzzles_1327.cpp,test_puzzles_1334.cpp,test_puzzles_1335.cpp,test_puzzles_1336.cpp,test_puzzles_1337.cpp,test_puzzles_1353.cpp,test_puzzles_1369.cpp,test_puzzles_1372.cpp,test_puzzles_1431.cpp,test_puzzles_1451.cpp,test_puzzles_1465.cpp,test_puzzles_1470.cpp,test_puzzles_1471.cpp,test_puzzles_1509.cpp,test_puzzles_1528.cpp,test_puzzles_1536.cpp,test_puzzles_1540.cpp,test_tap_experiment.cpp",
+ "worktree": "stage-1600"
+}
