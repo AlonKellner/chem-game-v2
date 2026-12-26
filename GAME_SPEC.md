@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1609.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1614.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -11054,14 +11054,45 @@ limits and by how much of it is in the air.
     (`data/simplifications.json`, `gas_mask_stops`): no breakthrough time, no cartridge class, no face-seal leak. What
     a filter cannot hold is named and never stopped (carbon dioxide passes one; too little oxygen is not cured by one).
   - **Where a vessel stands** (`square_x`, `square_y`): read only while it stands on the bench, so a goal may ask for
-    one at a marked place. A vessel in the cabinet, the outbox or the trash, on another's mouth or standing in one
-    reads nothing. The lab is not told that a vessel is being CARRIED: the carry is the screen's (§13.10, `carrying`)
-    and reaches the lab only as the `move` that puts the vessel down, so a vessel in the hand still reads the square it
-    LEFT, never the one it is held over. A goal asking for a mark is therefore not met by carrying a cup across it, and
-    is met once it is put down, its `for_s` (§13.5) timing the standing. A cup LIFTED off a mark goes on reading that
-    mark until it is set down elsewhere.
+    one at a marked place. A vessel held, carried, in the cabinet, the outbox or the trash, on another's mouth or
+    standing in one reads nothing, so a cup carried over a mark can never count as placed and a goal's `for_s` (§13.5)
+    times the putting down alone.
+  - **A marked place on the bench** (Stage 1559, `docs/TDD_1559_MARKS.md`; puzzle 2a, Puzzle's design): an item of
+    kind `mark`, `{"id": "spot_a", "kind": "mark", "at": [c, r], "label": "A"}`, one square, the bench's own (clamped:
+    never lifted, moved or put away) and taking no room: anything may stand over it. It is drawn by the pass as a
+    square of yellow vinyl tape 1 cm wide laid 2 mm in from its square's edges, behind what stands on it
+    (`surfaces.tape_yellow`, a measured yellow pigment's reflectance: `docs/DATA_SOURCES.md` "A mark's tape"); its
+    letter is the author's label, a dark chip of the screen's own in the square's middle, the same whatever stands
+    there. One colour and one size for every mark. The quantity `on_mark`, its measure the mark's id: 1 while the item
+    STANDS on the bench (where a vessel stands, above) with the mark's square under its foot (its footprint's bottom
+    row, where its body stands; the rows above are its height's room), 0 otherwise, and
+    nothing of a mark the bench does not hold. The tree tells a mark as an item: "mark A", its value "nothing stands on
+    it" or "on it: <name>".
+  - **The hand** (Stage 1559): the lab keeps what is in the person's hand, `Item::in_hand`, as the screen tells
+    it: saved, so a lab opened again goes on as it would have (its goals' timing reads the hand), and not digested, so
+    a hand that only holds moves no digest; the screen sets down, at its first frame, what it does not carry. The
+    commands `lift` and `set_down` (`{"do": "lift", "item": id}`) say so; the screen sends them with each pointer as
+    its carry begins and ends, however it ends (put down, put back, stowed, a fresh start), for the item in hand and
+    every item of a selection carried with it, picked up by a click or dragged; a lift is a lifting command (refused
+    for a clamped thing, and never asked for a part or a clamped thing, nor again within a carry once refused; `set_down`
+    names what is in the trash too). `lift` and `set_down` are the journal's and no step of the procedure (the report, the replay
+    library's chapters, the run comparison). The hand is told only of what is lifted from the bench: a copy taken from Supplies, or a
+    tube lifted out of a bath, reads `in_hand` 0 while it is carried. A single thing let go with the pointer on a
+    mark's tape stands on the mark by its foot, however it was held (a selection let go moves by the pointer, as any
+    selection does). A mark
+    is never taken: a press on it takes nothing, and a rectangle drawn over it takes what stands about it. A thing in the hand reads `in_hand` 1, and nothing of
+    where it stands (`square_x`, `square_y`, `on_mark` 0): the lab's fact, not the screen's, which Stage 1551's burn
+    reads with what is worn.
   - Of the four pieces only the mask has a cause when this lands: the gloves wait on the burn table (Stage 1551) and
     the goggles and coat on the spill stage. The other three are worn and inert until then, and the lab says so.
+- **The person's pill** (Stage 1570, `docs/TDD_1570_GEAR_PILL.md`; the user, q1664 A, 2026-12-26): the four bars
+  in one pill left of the clock's, each beside the piece of gear that guards it, two by two: goggles and eyes, the
+  lab coat and body; gloves and hands, the gas mask and lungs. A click on a piece wears it, a second takes it off
+  (`wear`, `take_off`). Worn, the piece is drawn solid with a tick; not worn, its outline; a piece the bench does not
+  put out, its outline greyed, and a click on it changes nothing. There is no glow: the HUD's icons are flat (round 3).
+  The room's air is a bar in a pill of its own, further left: a mask spares the person, not the room. The tree says
+  each piece (`gear:goggles` ... `gear:gas_mask`: "worn", "not worn" or "not on this bench") and whose each bar is
+  (`safety:eyes`, `safety:body`, `safety:hands`, `safety:lungs`, `safety:room`).
 - **The lungs' bar** (`LabView::lungs`, state): full at 1. Over a gas's short-term limit it falls by how far over the
   air is, as a share of the way from that limit to the IDLH, over the law's `empty_s`: air at the IDLH empties it in
   thirty seconds, twice as far over twice as fast. Under the long-term limits it fills again over `recover_s`, ten

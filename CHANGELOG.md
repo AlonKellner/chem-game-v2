@@ -280,6 +280,49 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1614.1 (2026-12-26, Stage 1611; the records of main made again)
+
+- **28 records made again** (GAME_SPEC 0.1609.1, no design change; `docs/TDD_1611_RECORDS_OF_MAIN_MADE_AGAIN.md`): main's own
+  code no longer matched them; quota's record matched at Stage 1577's merge's first parent and not at the merge (measured), the
+  other 27 probably for the same cause (not measured one by one). Every reading is
+  within its resolution (the largest, 0.28 of it: iodine_clock's c2 celsius, quota's funnel celsius): nothing for
+  `make approvals`. No code, no data. Extraction's and triiodide's are Stage 1600's.
+
+## 0.1614.0 (2026-12-26, Stage 1614; an older main is judged as one)
+
+- **Tooling** (`docs/TDD_1614_AN_OLDER_MAIN.md`): `references` no longer fails a slow run of main for what a newer main has cited
+  since; `make review-check B=` names the commit it judged; a branch that landed within another stage's merge is not told of as out
+  of the queue for a merge of main or a sign-off alone. The ARM pace ratios are made again, `copper_ore`'s among them. No game
+  code, no data.
+
+## 0.1609.3 (2026-12-26, Stage 1570; the person's pill: each bar beside its gear)
+
+- `docs/TDD_1570_GEAR_PILL.md`. GAME_SPEC 0.1609.2, §13.24 "The person's pill" (the user's q1664 A). The person's
+  four bars in one pill left of the clock's, each beside the piece of gear that guards it (goggles and eyes, the lab
+  coat and body, gloves and hands, the gas mask and lungs); a click wears a piece or takes it off. Worn: solid with a
+  tick; not worn: its outline; not on this bench: greyed, and a click on it changes nothing. No glow. The room's air
+  in a pill of its own. The tree says each piece and whether it is worn, and whose each bar is. This is the first way to
+  wear gear from the screen (1550 added the lab's `wear` and `take_off` and no screen). Only the mask does anything
+  yet; the gloves wait on Stage 1551, the goggles and coat on the spill stage.
+- No record moves: nothing of the lab changes; the screen's top bar is drawn differently (no screenshot record holds
+  the safety pill's pixels: the screenshot tier's shots are main's).
+
+## 0.1609.2 (2026-12-26, Stage 1559; a marked place on the bench, and the hand)
+
+- **A mark on the bench, and a goal that a vessel stands on it** (GAME_SPEC 0.1609.1, §13.24 "A marked place on the
+  bench", "The hand"; `docs/TDD_1559_MARKS.md`; puzzle 2a): an item of kind `mark`, a square of yellow tape (measured:
+  the BabelColor average of the ColorChecker's yellow, `docs/DATA_SOURCES.md` "A mark's tape") with its letter a HUD
+  chip; the quantity `on_mark`. The lab keeps the hand while it runs: `lift` and `set_down`, sent by the screen with each
+  pointer as a carry begins and ends, `Item::in_hand` (saved, so a bench saved mid-carry goes on as it would have, and
+  not digested, so a hand that only held moves no digest; every item of a carried selection, by click or drag; no
+  step of the report; a mark never taken by a press or a rectangle), read as `in_hand`; what is in the hand stands nowhere, and a
+  goal held for a time is timed from the putting down. Tests: `test_marks.cpp`
+  (the lab's, the measured tape, and a cup carried over the mark at a person's pace, set down on it, its goal met).
+
+- Stage 1550 (landed before) had a carried vessel read the square it LEFT, the lab not being told of a carry. With the
+  hand told, a vessel carried reads nothing at all (`square_x`, `square_y`, `on_mark`), so a cup lifted off a mark no
+  longer reads that mark while it is held; 1550's spec lines, its comments and this agree.
+
 ## 0.1609.0 (2026-12-26, Stage 1609; puzzle 27a, full or not)
 
 - Puzzle 27a: four cups of different heights, two of full salt water and two of thin; a pinch of salt into a few drops of each

@@ -648,7 +648,11 @@ std::vector<std::string> procedure_steps(const std::vector<ProcedureEntry> &proc
 		if (!e.ok || !c.is_object()) {
 			continue;
 		}
-		std::string word = c.value("do", std::string("?"));
+		std::string word = str(c, "do");
+		if (word == "lift" || word == "set_down") { // (Stage 1559) the hand is no step: a journal's own lines read without it
+			continue;
+		}
+		word = word.empty() ? std::string("?") : word;
 		for (const auto &[key, value] : c.items()) {
 			if (key != "do" && value.is_string()) {
 				word += " " + value.get<std::string>();

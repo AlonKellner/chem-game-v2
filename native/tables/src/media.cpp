@@ -438,6 +438,9 @@ chem::optics::MediaDef read_media(const Files &files, const TableSet &set) {
 					const double d = (nm - b.at("centre_nm").get<double>()) / b.at("width_nm").get<double>();
 					v += b.at("peak").get<double>() * chem::portable::exp(-d * d);
 				}
+				if (m.contains("rise")) { // (Stage 1559) a pigment's edge: a logistic rise, as a transmitting medium's
+					v += m.at("rise").get<double>() / (1.0 + chem::portable::exp(-(nm - m.at("edge_nm").get<double>()) / m.at("edge_width_nm").get<double>()));
+				}
 				for (const auto &[share, energy] : energies) {
 					v += share * energy[i] / (white[i] / white[560 - 380]);
 				}
