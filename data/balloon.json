@@ -1,0 +1,11 @@
+{
+	"format": "chem-balloon/1",
+	"note": "A balloon's rubber and its simulated shapes (GAME_SPEC §13 A balloon's shape, Stage 1429): native/datagen/balloongen.cpp settles a thin Gent-Gent membrane (lab/balloon_solve.hpp) on each mouth at each volume of the ladder and keeps each shape as a few numbers (its meridian's length, its angle's and its thinning's Chebyshev series), never a grid of points. rubber: Mangan & Destrade 2015's Gent-Gent constants fitted to Merritt & Weinhaus 1978's balloon (Table 1; W = -c1 Jm ln(1 - (I1 - 3) / Jm) + c2 ln(I2 / 3)). rest: the rest shape, a sphere of Merritt & Weinhaus's balloon's radius with an opening of the neck's radius at its foot; wall_g its rubber's mass (the palette's balloon's), its rest thickness that over its rest area at latex's density (data/instruments.json's walls_g_cm3). curve_mm: the thickness of latex whose transmittance the optics' latex curve is. mouths_cm: the mouths it is simulated on (its neck held at each); volumes_ml: the ladder of volumes (geometric, least to most, count). walk: how the family is walked: inflated on its own neck to from_ml, its rim walked to the mouth there, then down by the ratio while its pressure stays over least_pa (under it the rubber is drawn slack, a limp sleeve), and up while it solves.",
+	"rubber": {"law": "gent_gent", "c1_pa": 27650, "c2_pa": 3851, "jm": 53.33},
+	"source": {"rest_radius_cm": 1.9173, "thickness_mm": 0.5},
+	"rest": {"radius_cm": 1.9173, "neck_cm": 0.5, "wall_g": 2},
+	"curve_mm": 0.47,
+	"mouths_cm": [0.5, 1.0, 1.5, 2.0, 2.5],
+	"volumes_ml": {"least": 1, "most": 4000, "count": 48},
+	"walk": {"from_ml": 45, "ratio": 1.02, "least_pa": 400}
+}
