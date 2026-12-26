@@ -35,8 +35,8 @@ malachite in the rock, 0.7 points (the same 2 %).
 
 ## 4. What came
 
-Played strict: 0.4776 g of copper won of 0.4794 g; 19.10 % of the rock against 19.17; malachite 33.24 % against 33.36. All
-three ways of playing complete; about 31 lab minutes; 150 s at the screen at a person's pace, with 277 s of reading.
+Played strict: 0.4775 g of copper won of 0.4794 g; 19.10 % of the rock against 19.17; malachite 33.23 % against 33.36. All
+three ways of playing complete; about 84 lab minutes, most of them the flask cooling (the clock is sped up); 207 s at the screen at a person's pace, with 288 s of reading.
 
 ## 5. After it
 
