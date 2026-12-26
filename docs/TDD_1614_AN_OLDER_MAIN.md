@@ -34,7 +34,13 @@ tip is on main, and both alarmed (inbox request 1729). `alarms.tips_on_main` now
 main are merges and commits that change no file. Work done inside a merge commit alone is not seen by this. Tried on the branches of
 that night: 1173 and 1574 are landed; 1345, 890, 1438, 1522 and 1584 are not.
 
-## 5. Tests
+## 5. copper_ore's pace ratio
+
+`tools/ci/pace_arm.json` had no ratio for `copper_ore` (Stage 1548), so no behaviour stage's gate counted every short experiment's pace,
+and each ask read INCOMPLETE for it. Made again by `tools/pace_arm.py ratios --write` from main's last five tips, as Stage 1598 did:
+copper_ore 0.92, and six small moves of others (all in the diff).
+
+## 6. Tests
 
 `references.py --self-test`: main's newest, an older main, a train, and git silent. `review_gate.py --self-test`: the three sentences.
 On ad435623d itself, as a run of `main` against main's list of today: failed before, passes with the warning after.
