@@ -29,7 +29,7 @@ namespace {
 constexpr int ROUNDS = 64, ROUNDS_MOST = 256; // (open()'s: since the phases last changed, and in all)
 constexpr int CRAWL = 16;
 constexpr double SEED = 1e-9; // quanta: what a species that could be there and is not starts at
-constexpr double MAJOR = 1e-8; // a share of the reacting matter over which a species is no trace
+constexpr double MAJOR = 1e-8; // a share of its mixture over which a species is no trace
 constexpr double REST = 0.1; // quanta: a full round that moves no species by this is rest
 constexpr double SPENT = 1e-15; // the part of a solid a round leaves that is only its numbers' rounding
 constexpr double THINNER = 0.99; // the most of itself a stratum that stays loses in a round
@@ -494,12 +494,13 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 		}
 		const bool thinned = take < 1.0;
 		// a species' share of its mixture moves by what its own change is over the mixture's, of the amount the round leaves
+		const auto of_mixture = [&](size_t r) { return (in_solution(r) ? sums.liquid + sums.dissolved : sums.gas) * MOL_PER_QUANTUM; };
 		const auto turn = [&](size_t r) { return (step[r] / m[r] - grows[r]) / std::max(1.0, 1.0 + take * grows[r]); };
 		// A large species that falls does so by a power of e, by e^2 in a round at most, and one that grows by its change as it
-		// is, so that the balances hold what the round gives them; a trace grows by a power of e, to a ten-thousandth of the
-		// matter at most, and holds no other back
+		// is, so that the balances hold what the round gives them; a trace grows by a power of e, to a ten-thousandth of its
+		// mixture at most, and holds no other back
 		for (const size_t r : in_it) {
-			if (m[r] > MAJOR * matter) {
+			if (m[r] > MAJOR * of_mixture(r)) {
 				most = std::max(most, -turn(r));
 			}
 		}
@@ -527,7 +528,7 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 			if (by <= 0.0) {
 				return mixture * exp(std::max(by, -30.0));
 			}
-			const double room = std::max(log(1e-4 * matter / (m[r] * mixture)), 0.0);
+			const double room = std::max(log(1e-4 * of_mixture(r) / (m[r] * mixture)), 0.0);
 			return mixture * (by <= room ? exp(by) : exp(room) * (1.0 + by - room));
 		};
 		double moved = 0.0;
