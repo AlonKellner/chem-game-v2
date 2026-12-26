@@ -1371,8 +1371,10 @@ auto Ui::Impl::box(std::string_view what, Rect &r) const -> bool {
 			for (const char *n : KINDS) {
 				buttons.push_back(notebook_rect(std::string("calc:") + n));
 			}
-			for (const char *n : PAGES) {
-				buttons.push_back(notebook_rect(std::string("ref:") + n));
+			for (int k = 0; k < PAGE_COUNT; ++k) {
+				if (Rect strip; ref_button(k, strip)) {
+					buttons.push_back(strip); // (Stage 1486: the pages the bench gives)
+				}
 			}
 			for (const char *n : { "plan:target", "plan:grams", "plan:purity", "plan:add", "plan:remove", "plan:goal" }) {
 				buttons.push_back(notebook_rect(n));

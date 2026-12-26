@@ -139,6 +139,9 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 			add("compendium:open:" + r.species); // (Stage 1295) its "›": its page
 		}
 	}
+	for (std::string &n : ref_names()) { // (Stage 1486, §13.35) a reference table's rows, markers, "why", while its page is shown
+		add(std::move(n));
+	}
 	// (Stage 1411, §13.33) the table's slots, while it is shown (Stage 1487: its switch retired)
 	if (ptable_shown()) {
 		for (int z = 1; z <= ptable::SLOTS; ++z) {

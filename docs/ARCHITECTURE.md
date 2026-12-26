@@ -36,6 +36,12 @@ header. The clauses stage by stage follow, a section a layer.
 - `native/hosts/godot/` — the Godot host: `ChemLab`, one `Node2D` that forwards input, calls a frame and paints (the
   optical pass in compute shaders). No game logic. Its headers (Stage 1443: named in the map): `chem_lab.hpp` (`ChemLab`), `draw_list.hpp` (a draw list painted on a canvas item), `optics_compute.hpp` (the optical pass on the GPU), `chem_optics_demo.hpp` (`ChemOpticsDemo`, the optics demo's node).
 - `engines/godot/` — the Godot project (`make native` builds the extension and copies `data/` and the shader in).
+- (Stage 1497: folders the map did not name) `native/tests/` — `chem_tests` (`*.cpp`), `lab_tests` (`game/`), the C
+  API's (`capi/`), `chem_tool`'s (`headless/`), their helpers (`support/`) and inputs (`data/`); `native/cmake/` and
+  `native/tools/` — the build's own scripts (the flags, the generated tables' cache, the `*_no_engine`, `*_no_libm` and
+  `godot_adapter_includes` checks); `native/godot-api/` — Godot's extension API as the host builds against it;
+  `native/extern/` — vendored doctest and nlohmann/json, and the godot-cpp submodule; `tools/` — the scripts behind make
+  and CI (`docs/WORKFLOW.md`, "Commands").
 - `data/` — source-of-truth data: the tables embedded at build, benches, sessions, tutorials, experiments, puzzles (`puzzles.json`, `puzzles/`: Stage 1174); the screen's font (`fonts/`, Open Sans under the OFL; `font_metrics.json` its advances: Stage 1240);
   `bench/sessions/` the sessions' records (digests, and what instruments read); `bench/verify/` each experiment's
   golden record (Stage 204). `simplifications.json` is GAME_SPEC §20 (§20 written from it: `tools/simplifications.py --write`). Every number has an entry in `data/sources.json`;
@@ -1228,6 +1234,8 @@ header. The clauses stage by stage follow, a section a layer.
   (`Where`), `Job` (a worker thread of its own, 8 MB). `lab.hpp`: `Lab::keep_totals`, `Lab::kept` (`Lab::Kept`): every
   step's extents kept for a whole run (`lab_impl.hpp`: `sign_total`, derived; `signs_of`, what `signs_into` now calls,
   over any cells and any sums). Schema: `chem-bench/2`'s `tools`. Test: `test_predict.cpp`.
+  (Stage 1544) `family` holds the hydrogen ion a substance gives up itself (an equilibrium of it alone, no water beside it)
+  and the hydroxide ions of what makes water of hydrogen ions alone, at once (`gives`).
 - (Stage 1433, `docs/TDD_1433_REFERENCE_TABLES.md`, GAME_SPEC §13.35, §18 RT1) `reference_tables.hpp`,
   `src/reference_tables.cpp` (namespace `lab::reftab`): `Table`, `TABLE_NAMES`, `name_of`, `table_named`, `SOLUBILITY_C`,
   `DENSITY_C`, `Solution`, `SOLUTIONS`; `RefTable` (`Column`, `Row`, `waits`), `make` (densities: each solid's and
@@ -1241,6 +1249,14 @@ header. The clauses stage by stage follow, a section a layer.
   `species_path`, `dissolving_paths` (the page's own, now shared; a salt given by its measured solubility stands on those
   rows). `calculator.hpp`: `SOLUBILITY_MOST` (`solubility_of`'s last step is to it). Schema: `chem-bench/2`'s `tools` takes
   `reference:<table>`, or `{"reference:<table>": [rows]}`. Test: `test_reference_tables.cpp`.
+- (Stage 1486, `docs/TDD_1486_REFERENCE_PAGES.md`, GAME_SPEC §13.35, RT-B) `reference_tables.hpp`: `Row::deep`, `colour`,
+  `colour_deep` (a words column's second strength and the swatches), `RefTable::why` (`Why`), `ends`, `DYE_STRONG_ABSORBANCE`,
+  `dye_rgba`. The screen (`native/game/src/ui_reference.cpp`, `Ui::Impl`): `ref_pages`/`ref_given`/`ref_button` (the strip,
+  two rows), `ref_table` (a table as the bench gives it, kept), `paint_ref_page` (one page for every table), `ref_settle`/
+  `ref_share` (a page change fades), `ref_press`, `ref_locate`, `ref_names`, `ref_said` (the tree), `ref_cite_lines`,
+  `ref_given_words` (the help card's "given:"), `Ui::reference_pages`/`reference_page`. `ui_impl.hpp`: `eased_scroll`,
+  `scrolled_to` (the one scroller of the compendium's list and the tables), `value_runs` (shared). Test:
+  `test_reference_pages.cpp`.
 - (Stage 1432, `docs/TDD_1432_CALCULATORS_FORM.md`, GAME_SPEC §13.34, §18 CA1) `calculators.hpp`, `src/calculators.cpp`
   (namespace `lab::calcs`, pure): `Dim`, `Unit`, `parse_unit`, `words`, `si`, `convert` (the lab's units over the SI's six
   base dimensions; °C alone a point, Δ°C a difference); `Source`, `Input`, `Result`, `Calculator`, `read`, `write` (the
@@ -1968,6 +1984,8 @@ header. The clauses stage by stage follow, a section a layer.
   command near what Windows's cmd.exe takes (ctest `custom_command_length`)
 - (Stage 1457, `docs/TDD_1457_CARRIED_IS_LANDED.md`) `tools/alarms.py` `tips_on_main`: a branch on main under another stage's name
 - (Stage 1442, `docs/TDD_1442_MAINS_OLDER_RECORD.md`) `tools/merge_records.py` `newer`: main's record of now over an older one of main's
+- (Stage 1497, `docs/TDD_1497_A_LIST_THAT_IS_GONE.md`) `tools/check_doc_tests.py` `gone`: a doc or folder of its lists not
+  there is named with its list, where it gave a traceback
 - (Stage 1481, `docs/TDD_1481_EACH_PART_OF_A_FILTER.md`) `tools/remote.py` `filter_unknown`, `regex_parts`,
   `filter_parts_unmatched`: each part of a remote check's filter that names nothing is said; `NOT_ASKED` (4) a gate never asked;
   `tools/check_make_words.py` (ctest `make_passes_words`): a person's words through make as written
