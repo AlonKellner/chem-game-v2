@@ -1412,12 +1412,13 @@ auto Ui::Impl::caps_follow() -> void {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		const auto at = caps.find(v.id);
 		here.insert(v.id);
+		const bool on = cap_on(v);
 		if (at == caps.end()) { // (first seen: as it is, on or off, so a cap put on later is put on over CAP_S)
-			caps[v.id] = Cap{ v.screwed, -1.0e9, v.screwed ? 1.0 : 0.0 };
+			caps[v.id] = Cap{ on, -1.0e9, on ? 1.0 : 0.0 };
 			continue;
 		}
-		if (at->second.on != v.screwed) { // (turned round half way: back from there)
-			at->second = Cap{ v.screwed, clock, at->second.share(clock) };
+		if (at->second.on != on) { // (turned round half way: back from there)
+			at->second = Cap{ on, clock, at->second.share(clock) };
 		}
 	}
 	std::erase_if(caps, [&](const auto &c) { return here.count(c.first) == 0; });
@@ -1425,7 +1426,7 @@ auto Ui::Impl::caps_follow() -> void {
 
 auto Ui::Impl::cap_share(const ItemView &v) const -> float {
 	const auto at = caps.find(v.id);
-	return at != caps.end() ? static_cast<float>(at->second.share(clock)) : v.screwed ? 1.0f : 0.0f;
+	return at != caps.end() ? static_cast<float>(at->second.share(clock)) : cap_on(v) ? 1.0f : 0.0f;
 }
 
 // (Stage 644) a held tube's bucket: its place among the rotor's, across the housing, its top under the housing's
@@ -2521,14 +2522,19 @@ auto Ui::Impl::compose() -> void {
 				thing(who, "fuel", OpticsBody::Slab, Rect{ r.x + 3 * ks, r.y + r.h - 2 * ks - level, r.w - 6 * ks, level }, 5.0f * ks, "outlet_glass", nullptr, in_hand);
 			}
 			thing(who, "collar", OpticsBody::Slab, Rect{ r.cx() - 8 * ks, r.y, 16 * ks, collar + 1 * ks }, 1.0f * ks, "burner_metal", nullptr, in_hand);
-			if (v.capped) {
-				thing(who, "cap", OpticsBody::Slab, spirit_cap_rect(r), 3.0f * ks, "burner_metal", nullptr, in_hand);
-			} else {
+			// (Stage 1473, SM1) its cap as a screw cap is put on or taken off (CAP_S): grown from nothing over its wick, coming
+			// down onto its collar; its wick seen until the cap is whole over it
+			const float capped = i < supply_base ? cap_share(v) : (v.capped ? 1.0f : 0.0f);
+			if (capped > 0.0f) {
+				const Rect c = spirit_cap_rect(r);
+				const float away = -8.0f * ks * (1.0f - capped);
+				thing(who, "cap", OpticsBody::Slab, Rect{ c.cx() - 0.5f * c.w * capped, c.y + 0.5f * c.h * (1.0f - capped) + away, c.w * capped, c.h * capped }, 3.0f * ks, "burner_metal", nullptr, in_hand);
+			}
+			if (capped < 1.0f) {
 				bar(who, "wick", r.cx(), r.y + 1 * ks, r.cx(), r.y - 4 * ks, 3.0f * ks, "probe_head", in_hand);
 			}
-			if (v.capped) {
-				flames_shown.erase(who); // (Stage 588: capped, it is smothered under the cap at once, as the cap comes)
-			} else if (const FlameShown &f = flame_shown(who, v, v.lit); f.on > 0.0) {
+			// (Stage 588; Stage 1473: capped, it is smothered as the cap comes, going out over FLAME_S as any flame put out)
+			if (const FlameShown &f = flame_shown(who, v, v.lit); f.on > 0.0) {
 				ItemView drawn_as = v.lit ? v : f.lit; // (Stage 588: as it is drawn, coming or going: going out, as it last burned)
 				drawn_as.burning = f.level;
 				drawn_as.flame_c = f.celsius;
@@ -2731,7 +2737,10 @@ auto Ui::Impl::compose() -> void {
 			// (Stage 61) a supply's box: its picture, captured ahead, shown by a screen of the box's size; drawn by the
 			// pass only until it has one (and while its own is being captured)
 			// (Stage 61) a supply's box with its picture: painted by the screen under the pass (paint), no body of it
-			if (i >= supply_base && capture_only.empty() && pictures.find(picture_key(view.items[static_cast<size_t>(i)])) != pictures.end()) {
+			// (Stage 779, the mockup) a vessel's box is a tile the screen paints, a tube in its contents' colour: no body, and no
+			// picture to wait for
+			if (i >= supply_base && capture_only.empty() &&
+					(view.items[static_cast<size_t>(i)].kind == "vessel" || pictures.find(picture_key(view.items[static_cast<size_t>(i)])) != pictures.end())) {
 				continue;
 			}
 			const size_t first = bodies.size();
@@ -2779,13 +2788,13 @@ auto Ui::Impl::compose() -> void {
 	std::vector<std::pair<int, Rect>> boxed; // (each a DRAWN kind's index, DRAWN_KINDS the tubing's; its box)
 	if (const int capturing_part = part_of_entry(capture_only); capturing_part >= 0) {
 		if (const std::optional<Rect> first = cabinet_box(0)) {
-			boxed.emplace_back(capturing_part, *first);
+			boxed.emplace_back(capturing_part, tile_picture(*first)); // (Stage 779: where its picture is painted)
 		}
 	} else if (capture_only.empty()) {
 		for (size_t j = 0; j < cabinet_parts.size(); ++j) {
 			const std::optional<Rect> box = part_box(static_cast<int>(j));
 			if (box && pictures.find(part_picture_key(cabinet_parts[j])) == pictures.end()) {
-				boxed.emplace_back(cabinet_parts[j], *box);
+				boxed.emplace_back(cabinet_parts[j], tile_picture(*box));
 			}
 		}
 	}
@@ -3078,8 +3087,9 @@ auto Ui::Impl::compose() -> void {
 	const double ahead = ahead_s();
 	const float bench_foot = BENCH.y + static_cast<float>(view.rows) * square() - stand_px();
 	// (Stage 265, GAME_SPEC §11 The floor and its puddles) the floor: the bench's top, a plate across its bottom row, the
-	// lowest place of the lab, which everything on the bench stands on
-	thing("bench", "floor", OpticsBody::Slab, Rect{ BENCH.x, bench_foot, static_cast<float>(view.cols) * square(), BENCH.y + static_cast<float>(view.rows) * square() - bench_foot }, 0.0f, "bench_plate", nullptr, false);
+	// lowest place of the lab, which everything on the bench stands on (Stage 779, the mockup: its front down to the room's
+	// foot, so no wall shows under the bench)
+	thing("bench", "floor", OpticsBody::Slab, Rect{ BENCH.x, bench_foot, static_cast<float>(view.cols) * square(), std::max(ROOM.y + ROOM.h, BENCH.y + static_cast<float>(view.rows) * square()) - bench_foot }, 0.0f, "bench_plate", nullptr, false);
 	// A blob: an ellipsoid of its liquid about a place (bench cm), `half` long each way along a unit way, `deep` into
 	// the depth and `thick` across; a path's shape (trace::Stream's ball), alone. No thinner than a pixel and a tenth
 	// (a thing thinner than a pixel that moves is not seen: Stage 172).

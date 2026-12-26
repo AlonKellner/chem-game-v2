@@ -28,8 +28,8 @@ written under a lock, so gates in several worktrees share what passed.
       covers that binary and the shared libraries it links from BUILD_DIR, its
       arguments and ENVIRONMENT property, the CHEM_*/LAB_* variables of this
       process, and DATA (the repo data the tests read). (Stage 119) A script entry
-      with `reads:PATH` labels is keyed by those paths' content and any binary
-      of BUILD_DIR it is given. Others (lints, CMake scripts) always run.
+      with `reads:PATH` labels is keyed by those paths' content, the scripts it
+      runs and what they import (Stage 1520), and any binary of BUILD_DIR it is given. Others (lints, CMake scripts) always run.
       (--local S, Stage 210: this machine's share, `make quick`'s: what fits S seconds of N cores runs here, the
       cheapest first; the rest is named in BUILD_DIR/Testing/local_rest.txt and its remote run said, or started with
       LOCAL_REST=remote: tools/remote.py)
@@ -66,6 +66,7 @@ written under a lock, so gates in several worktrees share what passed.
       line above GATE_STEPCOST_WARN percent (10). It fails only if the bench does.
   gate_cache.py clear
 """
+import ast
 import glob
 import hashlib
 import html
@@ -694,7 +695,7 @@ def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_ca
     also = []
     if not (cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep)):
         # (Stage 772) or a script that runs one (an experiment's golden record): a stage runs its own experiments' replays
-        also = [l[6:] for l in (props.get("LABELS") or []) if l.startswith("reads:")]
+        also = reads_of(cmd, props)  # (Stage 1520: its own scripts too)
         if not cmd or not tree_binaries(cmd[1:], build):
             return None
         if not also:
@@ -888,7 +889,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         elif cmd and any(l.startswith("reads:") for l in (props.get("LABELS") or [])):
             # (Stage 119) a script entry that names what it reads (CMake's `reads:PATH` labels): keyed by those paths'
             # content, its command (the repo's root left out), its environment, and any binary of the tree it is given
-            reads = sorted(l[6:] for l in props["LABELS"] if l.startswith("reads:"))
+            # (Stage 1520) and the scripts it runs, whether a label names them or not
+            reads = reads_of(cmd, props)
             given = tree_binaries(cmd[1:], build)
             key = hashlib.sha256(json.dumps(["reads", [c.replace(ROOT, "") for c in cmd], props.get("ENVIRONMENT"), env,
                                              fingerprint(reads), given]).encode()).hexdigest()
@@ -913,10 +915,10 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
               f"the impact map): {len(chosen)} run" + (f" ({', '.join(chosen)})" if chosen else "")
               + (f"; left to main's gate: {', '.join(over)}" if over else ""), flush=True)
     if reached:  # (Stage 372) the long entries the change reaches: the cheapest first, within GATE_REACHED_MOST_S
-        labels = {t["name"]: next((p["value"] for p in t.get("properties", []) if p["name"] == "LABELS"), []) or []
-                  for t in listing["tests"]}
+        reads = {t["name"]: reads_of(t.get("command") or [], {p["name"]: p["value"] for p in t.get("properties", [])})
+                 for t in listing["tests"]}
         reached, before = reached_by(reached, changed_since(os.environ.get("GATE_BASE")), lambda n: list(impact_map.get(n, {}).get("data", []))
-                                     + list(impact_map.get(n, {}).get("sources", [])) + [l[6:] for l in labels[n] if l.startswith("reads:")])
+                                     + list(impact_map.get(n, {}).get("sources", [])) + reads[n])
         left += before
         if before:
             print(f"gate_cache: nothing of the game differs from main's: {len(before)} long entries that wait for a pass since "
@@ -1048,6 +1050,67 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
 # that touched no data left its key, and its cached pass, as they were (carry_record failed on main unseen, 2026-12-21).
 TREE_PATH = r"[^\s\"';|&()<>]+"
 LINKED = {}  # (a binary's libraries, read once a run: a hundred golden records name one chem_tool)
+
+
+SCRIPT_PATH = re.compile(r"(?:tools|native/(?:tools|tests|cmake))/[\w./-]+\.(?:py|sh|cmake)\b")
+_script_text = {}
+
+
+def script_uses(path, root):
+    """The scripts of the tree that PATH, one of them, uses: (the modules it imports, wherever in it; those it names by path)."""
+    if (path, root) not in _script_text:
+        there = lambda p: os.path.isfile(os.path.join(root, p))
+        try:
+            text = open(os.path.join(root, path), encoding="utf-8", errors="replace").read()
+        except OSError:
+            text = ""
+        named = {os.path.normpath(p) for p in SCRIPT_PATH.findall(text)}
+        found = set()
+        try:
+            nodes = list(ast.walk(ast.parse(text))) if path.endswith(".py") else []
+        except SyntaxError:
+            nodes = []
+        for n in nodes:
+            for m in [a.name for a in n.names] if isinstance(n, ast.Import) else [n.module or ""] if isinstance(n, ast.ImportFrom) else []:
+                for d in dict.fromkeys((os.path.dirname(path), "tools", "tools/ci", "native/tools")):
+                    f = os.path.join(d, *m.split(".")) + ".py"
+                    if m and there(f):
+                        found.add(f)
+                        break
+        _script_text[(path, root)] = found, {p for p in named if there(p)} - {path}
+    return _script_text[(path, root)]
+
+
+def own_scripts(cmd, root=None):
+    """(Stage 1520, docs/TDD_1520_ITS_OWN_SCRIPT.md) The scripts of the tree that an entry's command runs: those it is given,
+    whole or inside a word of it, what those import, at any depth, and what those it is given name by path."""
+    root = root or ROOT
+    given = set()
+    for word in cmd:
+        for p in re.findall(re.escape(root + os.sep) + r"([^\s\"';]+\.(?:py|sh|cmake))(?![\w.])", word):
+            p = os.path.normpath(p)
+            if os.path.isfile(os.path.join(root, p)) and not p.startswith("native/build"):
+                given.add(p)
+    seen, todo = set(), list(given)
+    while todo:
+        p = todo.pop()
+        if p not in seen:
+            seen.add(p)
+            todo += script_uses(p, root)[0]
+    # (a script named by path, itself alone: it may be a word in a comment, and what gate_cache.py imports would have the
+    # 22 s of asan_frames run at every change of the tools)
+    return seen | {p for g in given for p in script_uses(g, root)[1]}
+
+
+def reads_of(cmd, props, root=None):
+    """What a script entry reads: its `reads:PATH` labels, and (Stage 1520) the scripts it runs that no label holds. A label
+    names what the script looks at, and the script itself was in no key: 1453 and 1481 changed tools/remote.py, and its
+    self-test, whose labels name two other files, was taken from main's pass before them. [] where it has no label."""
+    reads = {l[6:] for l in (props.get("LABELS") or []) if l.startswith("reads:")}
+    if not reads:
+        return []
+    held = lambda p: any(p == r or p.startswith(r.rstrip("/") + "/") for r in reads)
+    return sorted(reads | {p for p in own_scripts(cmd, root) if not held(p)})
 
 
 def tree_binaries(args, build):

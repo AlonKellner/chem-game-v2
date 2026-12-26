@@ -9,6 +9,7 @@
 // it. Run off the frame: `Job` runs one on a worker thread of its own (start, poll, result).
 #include "lab/compendium.hpp"
 #include "lab/compendium_page.hpp"
+#include "lab/reference_tables.hpp"
 #include "lab/lab.hpp"
 #include "lab/tables.hpp"
 
@@ -136,7 +137,7 @@ std::map<std::string, double> held(const Lab &lab, std::span<const std::string> 
 // the net processes a lab kept (Lab::keep_totals) over ITEMS' cells; START what the items held as it began
 std::vector<Process> processes_of(const Lab &lab, std::span<const std::string> items, const std::map<std::string, double> &start, const compendium::Memory *met = nullptr);
 // what a substance is or makes in water by the lab's own reactions (itself, a retired unit's ions, and what any reaction
-// one side of which it holds alone with water makes, again and again)
+// one side of which it holds alone with water makes, again and again; an acid's own hydrogen ion and a base's hydroxide ion too, Stage 1544)
 std::set<int32_t> family(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, chem::SpeciesId s);
 // marks each process that takes of both families (of what one is or makes and the other not)
 void mark_joins(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, std::string_view a, std::string_view b, std::vector<Process> &processes);
@@ -158,8 +159,8 @@ struct Pair {
 std::vector<Pair> pairs_mixed(std::string_view tutorial_json, std::string_view bench_json, std::string_view where);
 
 // ---- (§13.32, the inbox's condition e) whether a bench offers the calculator: its "tools" where it says ("calculator"
-// among them), else on everywhere but in a puzzle
-enum class Where { free_lab, tutorial, puzzle };
+// among them), else on everywhere but in a puzzle (Stage 1433: lab::reftab::given's rule, read for every aid alike)
+using Where = reftab::Where;
 bool calculator_allowed(std::string_view bench_json, Where where);
 
 // ---- (Stage 1404, §13.32) what the screen draws of it
@@ -194,7 +195,9 @@ Note note_of(const chem::SpeciesTable &table, const Result &r, const Ask &ask);
 // its result read once done. The tables (and the sources) are the caller's to keep alive until it is done
 class Job {
 public:
-	Job(Ask ask, Tables tables, std::optional<compendium::Memory> met = std::nullopt, const chemdata::Sources *sources = nullptr);
+	// `held` (Stage 1456; a test's, none in play): the worker begins only once it reads false, so a test of what the
+	// screen shows while a job runs hangs on no pair's cost. It outlives the job, and is false before the job is ended
+	Job(Ask ask, Tables tables, std::optional<compendium::Memory> met = std::nullopt, const chemdata::Sources *sources = nullptr, const std::atomic<bool> *held = nullptr);
 	~Job(); // waits for it
 	Job(const Job &) = delete;
 	Job &operator=(const Job &) = delete;

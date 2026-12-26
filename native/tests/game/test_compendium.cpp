@@ -82,6 +82,10 @@ struct Hand {
 	// to a thing where the screen shows it, and a click on it (a person's reach, a moment's rest)
 	void press(const std::string &what) {
 		float px = 0.0f, py = 0.0f;
+		if (!seen(what, px, py) && seen("booknote:clock", px, py)) { // (Stage 779) the notebook's button in the clock's menu: the hand by its pill first
+			glide(px, py, 0.4);
+			pause(0.2);
+		}
 		REQUIRE_MESSAGE(seen(what, px, py), what << " not on the screen");
 		glide(px, py, 0.4);
 		pause(0.1);
@@ -310,12 +314,13 @@ TEST_CASE("compendium: progress keeps what was met and looked at, and an older f
 	CHECK_FALSE(hand.ui->set_progress(R"({"format": "chem-progress/1", "done": [], "met": [3]})", why));
 	CHECK_FALSE(hand.ui->set_progress(R"({"format": "chem-progress/1", "done": [], "looked": "Cu"})", why));
 	CHECK(hand.ui->progress() == kept);
-	// the elements' table seen: its new slots seen, kept so
+	// (Stage 1411, §13.33) a slot is new until it is seen in the periodic table (test_periodic_table.cpp): (Stage 1487) the
+	// reference's elements entry shows the table, and opening it sees no slot: a slot is seen by a rest on it
 	hand.open_compendium();
 	hand.press("notebook:ref:elements");
 	hand.pause(0.2);
-	CHECK(hand.ui->looked_elements() == std::vector<std::pair<std::string, bool>>{ { "Cl", false }, { "Cu", false } });
-	CHECK(nlohmann::json::parse(hand.ui->progress()).count("looked_new") == 0);
+	CHECK(hand.ui->looked_elements() == std::vector<std::pair<std::string, bool>>{ { "Cl", false }, { "Cu", true } });
+	CHECK(hand.ui->progress() == kept);
 }
 
 TEST_CASE("compendium: at a person's pace, a substance is met by handling its vessel on the bench and appears in the list; one not met stays hidden (Stage 1277)") {
@@ -353,7 +358,7 @@ TEST_CASE("compendium: at a person's pace, a substance is met by handling its ve
 	const lab::Ui::NameCardView *c = hand.card("name:malachite");
 	REQUIRE(c != nullptr);
 	CHECK(c->share == doctest::Approx(1.0f));
-	CHECK(c->x + c->w <= 736.0f + 1.0f); // (the notebook's left edge: the card beside it)
+	CHECK(c->x + c->w <= 800.0f + 1.0f); // (the notebook's left edge: the card beside it; Stage 779: the booknotes narrower, the notebook at 800)
 	// the elements of its formula looked at by that: new
 	const std::vector<std::pair<std::string, bool>> looked = hand.ui->looked_elements();
 	CHECK(looked == std::vector<std::pair<std::string, bool>>{ { "C", true }, { "Cu", true }, { "H", true }, { "O", true } });
