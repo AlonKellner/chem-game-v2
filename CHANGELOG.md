@@ -1,10 +1,10 @@
+# GAME_SPEC version history
+
 ## Unreleased (2026-12-26, Stage 1609; puzzle 27a, full or not)
 
 - Puzzle 27a: four cups of different heights, two of full salt water and two of thin; a pinch of salt into a few drops of each
   from the pipette vanishes in the thin and lies in the full; each cup to its jug. Data only: a bench, a catalogue entry after
   27, its PZ1 steps and its mystery words (`docs/TDD_1609_FULL_OR_NOT.md`). No record moves.
-# GAME_SPEC version history
-
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
