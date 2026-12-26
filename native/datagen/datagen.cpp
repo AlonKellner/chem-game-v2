@@ -11,12 +11,17 @@
 //   <out dir>/builtin_optics.cpp             the observer, the illuminant and the table's media
 //   <out dir>/builtin_flow.cpp               a conduit's flow law
 //   <out dir>/include/chem/builtin_ids.hpp   the species' and reactions' indices by name
+//   <out dir>/flame.json, <out dir>/lab_include/lab/flame_data.hpp   (Stage 1293) data/flame.json with what it derives
+//                                            from the tables and data/walls.json worked out, and it embedded
 #include "chemdata/tables.hpp"
 #include "lab/sha256.hpp"
 
 #include "chem/conduit.hpp"
 
+#include <nlohmann/json.hpp>
+
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -80,6 +85,87 @@ void written(const std::filesystem::path &path, const std::string &text) {
 	if (!in || was.str() != text) {
 		std::ofstream(path, std::ios::binary) << text;
 	}
+}
+
+// (Stage 1293, GAME_SPEC §12.5 "A flame's fields"; QA's Q-19) data/flame.json as the game and chem_flamegen read it: what
+// the tables already hold worked out here, not typed twice. Each fuel's molar mass its species' (its formula by the
+// elements' standard weights), its diffusivity in air its species' (species.json air_diffusion, at 298.15 K: taken at
+// the solve's air temperature, as the rows typed before it were), and a liquid fuel's boiling point where its liquid's
+// and its vapour's Gibbs energies meet at one atmosphere (species.json thermo, each c_p constant); the air's kinematic
+// viscosity at its temperature, and its power of T, the least-squares slope of ln nu on ln T over data/walls.json's
+// rows from there up (Lemmon and Jacobsen's, as a wall's convection reads them)
+std::string flame_worked_out(const std::string &flame_text, const std::string &walls_text, const chemdata::TableSet &set) {
+	nlohmann::json j = nlohmann::json::parse(flame_text);
+	const auto row_of = [&](const std::string &id) -> const SpeciesRow & {
+		for (const SpeciesRow &r : set.species) {
+			if (r.id == id) {
+				return r;
+			}
+		}
+		throw std::runtime_error("data/flame.json: no species " + id);
+	};
+	const auto grams = [&](const SpeciesRow &r) {
+		double g = 0.0;
+		for (size_t e = 0; e < set.masses.size(); ++e) {
+			g += static_cast<double>(r.atoms[e]) * static_cast<double>(set.masses[e]) * 1e-6;
+		}
+		return g;
+	};
+	for (auto &[name, fuel] : j.at("field").at("fuels").items()) {
+		const SpeciesRow &gas = row_of(fuel.at("species").get<std::string>());
+		if (!(gas.air_diffusion > 0.0)) {
+			throw std::runtime_error("data/flame.json: fuel " + name + "'s species " + gas.id + " has no diffusivity in air");
+		}
+		fuel["molar_mass"] = grams(gas);
+		fuel["diffusivity_m2_s"] = gas.air_diffusion;
+		if (fuel.contains("liquid")) {
+			// dG(T) = dH + dcp (T - T0) - T (dS + dcp ln(T / T0)) = 0, bisected between 200 and 1000 K
+			const SpeciesRow &liq = row_of(fuel.at("liquid").get<std::string>());
+			const double t0 = 298.15, dh = gas.hf - liq.hf, ds = gas.s0 - liq.s0, dcp = gas.cp - liq.cp;
+			const auto dg = [&](double t) { return dh + dcp * (t - t0) - t * (ds + dcp * std::log(t / t0)); };
+			double lo = 200.0, hi = 1000.0;
+			if (!(dg(lo) > 0.0 && dg(hi) < 0.0)) {
+				throw std::runtime_error("data/flame.json: fuel " + name + " does not boil between 200 and 1000 K by its table");
+			}
+			for (int i = 0; i < 200; ++i) {
+				const double mid = 0.5 * (lo + hi);
+				(dg(mid) > 0.0 ? lo : hi) = mid;
+			}
+			fuel["boils_k"] = 0.5 * (lo + hi);
+		}
+	}
+	nlohmann::json &air = j.at("field").at("air");
+	const double kelvin = air.at("kelvin").get<double>();
+	std::vector<std::pair<double, double>> rows; // ln T, ln nu
+	for (const nlohmann::json &r : nlohmann::json::parse(walls_text).at("air")) {
+		rows.emplace_back(std::log(r.at("kelvin").get<double>()), std::log(r.at("nu").get<double>()));
+	}
+	std::sort(rows.begin(), rows.end());
+	double nu = 0.0, mx = 0.0, my = 0.0, sxy = 0.0, sxx = 0.0;
+	std::vector<std::pair<double, double>> up;
+	for (size_t i = 0; i < rows.size(); ++i) {
+		const double lt = std::log(kelvin);
+		if (i + 1 < rows.size() && rows[i].first <= lt && lt <= rows[i + 1].first) { // (log-log between its rows)
+			nu = std::exp(rows[i].second + (rows[i + 1].second - rows[i].second) * (lt - rows[i].first) / (rows[i + 1].first - rows[i].first));
+		}
+		if (rows[i].first >= lt - 1e-12) {
+			up.push_back(rows[i]);
+		}
+	}
+	if (!(nu > 0.0) || up.size() < 2) {
+		throw std::runtime_error("data/flame.json: its air's temperature is not within data/walls.json's air");
+	}
+	for (const auto &[x, y] : up) {
+		mx += x / static_cast<double>(up.size());
+		my += y / static_cast<double>(up.size());
+	}
+	for (const auto &[x, y] : up) {
+		sxy += (x - mx) * (y - my);
+		sxx += (x - mx) * (x - mx);
+	}
+	air["nu_m2_s"] = nu;
+	air["exponent"] = sxy / sxx;
+	return j.dump(1, '\t');
 }
 
 int run(const std::filesystem::path &data, const std::filesystem::path &out) {
@@ -675,6 +761,19 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		}
 		flow << "};\n\treturn law;\n}\n\n} // namespace chem\n";
 		written(out / "builtin_flow.cpp", flow.str());
+	}
+	// (Stage 1293) data/flame.json worked out, as chem_flamegen reads it and the lab embeds it
+	{
+		std::string flame_text, walls_text;
+		if (!files.read("flame.json", flame_text) || !files.read("walls.json", walls_text)) {
+			throw std::runtime_error("no data/flame.json or data/walls.json");
+		}
+		const std::string worked = flame_worked_out(flame_text, walls_text, set);
+		written(out / "flame.json", worked);
+		std::filesystem::create_directories(out / "lab_include" / "lab");
+		written(out / "lab_include" / "lab" / "flame_data.hpp",
+			"#pragma once\n// Generated by chem_datagen from data/flame.json (GAME_SPEC §12, Stage 82; Stage 1293: what it derives worked out). Do not edit.\n"
+			"namespace lab::flame {\ninline constexpr const char *FLAME_JSON = R\"flame(" + worked + ")flame\";\n}\n");
 	}
 	written(out / "builtin_tables.cpp", cpp.str());
 	written(out / "include" / "chem" / "builtin_ids.hpp", hpp.str());

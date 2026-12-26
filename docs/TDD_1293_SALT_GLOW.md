@@ -271,3 +271,35 @@ flame) is struck: a photograph has no plain-flame twin, so the two could not bot
 decades/mm, 0.64-0.96), the dip's ramp (the loop heating, 1 s), and QA's data fixes (Q-19 a-d) in one solve. The
 burnt gas's cooling by radiation and entrained air, with sodium binding as it cools, is its own T-BURN stage next
 (every rung solved again; it moves the plume and the heat above a flame, its records in that stage's ask).
+
+## F. Finished (2026-12-26, Torch's brief after q1604)
+
+Main merged first (bb9b6a2f23; the generated files after it, 5804d482d3).
+
+### F.1 The height read in one image
+
+`salt glow: a salt's light rises 9 to 33 mm over its flame's top, measured on its axis in one image ...`: the sodium
+flame's own blue at 10 % of its axis peak is the flame's top, its red at 10 % of its own the salt's, in the one image
+(q1604), the limit unchanged (9 to 33 mm). The plain flame's twin is gone from the test.
+
+### F.2 QA's data fixes (Q-19 a to d), worked out at build
+
+`data/flame.json` no longer types what the tables hold. Each fuel names its species (`species`, and a liquid fuel its
+`liquid`); `chem_datagen` (`native/datagen/datagen.cpp`, `flame_worked_out`) works the rest out at build, writes
+`generated/flame.json` and embeds it as `lab/flame_data.hpp` (the CMake `configure_file` of `flame_data.hpp.in`
+retired); `chem_flamegen` reads that file (`tools/flame_fields.py`, `tools/flame_study.py` the build's too, and the
+store's key holds `datagen.cpp`, `species.json`, `elements.json`, `walls.json`). `flame.json` model/mass and the code
+near `flame.cpp`'s fuel rows are left to QA.
+
+| what | typed before | worked out | from |
+|---|---|---|---|
+| (a) ethanol's diffusivity in air | 1.2e-5 m²/s | 1.29e-5 | species.json `ethanol_vapour` air_diffusion (298.15 K) |
+| methane's diffusivity | 2.2e-5 | 2.21e-5 | species.json `methane` (the others' equal their species' already) |
+| (b) boiling points: ethanol, methanol, propan-2-ol | 351.4, 337.8, 355.5 K | 351.16, 337.38, 355.07 K | species.json thermo: dG = 0 between liquid and vapour, each c_p constant |
+| (c) the air's kinematic viscosity at 300 K, its power of T | 1.6e-5 m²/s, 1.7 | 1.576e-5, 1.702 | walls.json air (at 300 K; the least-squares slope of ln nu on ln T, 300 to 1000 K) |
+| (d) molar masses: methane, ethanol, butane | 16.04, 46.07, 58.123 | 16.043, 46.069, 58.124 g/mol | elements.json's weights by each species' formula (methanol's, propan-2-ol's, propane's unchanged) |
+
+The species' diffusivities are at 298.15 K and the solve takes its at its air's 300 K, as the typed rows did (some 1 %).
+What moves: every Bunsen and Meker rung (methane's diffusivity and molar mass, the air), the spirit burners' (ethanol's
+diffusivity and each alcohol's boiling point: the vapour's density at its wick), the cartridge's (butane's mass, the
+air); so the alcohol flames' columns and what a spirit lamp heats.

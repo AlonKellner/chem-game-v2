@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "pupil.hpp"
+#include "reach.hpp"
 
 namespace {
 
@@ -150,37 +151,66 @@ TEST_CASE("measured: a light of each of Kelly's dominant wavelengths is named it
 }
 
 TEST_CASE("flame names: each metal's flame as a picture, where asked (Stage 1152)") {
+	// (Stage 1293) lit and at 1 % (the lights' switch pressed four times), each at its salt's light's most after the dip
+	// (the frame its flame's load stops rising), named by its place in the strip alone: lit-1.ppm to dim-8.ppm
 	const char *dir = std::getenv("FLAME_SHOTS");
 	if (dir == nullptr) {
 		return;
 	}
-	for (const char *from : { "none", "sodium", "lithium", "potassium", "calcium", "strontium", "barium", "copper" }) {
-		std::string why;
-		auto ui = lab::Ui::open(pupil::read("data/benches/flames.json"), why);
-		REQUIRE_MESSAGE(ui != nullptr, why);
-		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
-		for (int i = 0; i < 120; ++i) {
-			ui->frame(1.0 / 60.0);
-		}
-		if (std::string(from) != "none") {
-			REQUIRE_MESSAGE(ui->lab().command(std::string(R"({"do": "flame_test", "burner": "burner", "from": ")") + from + "\"}", why), why);
-		}
-		for (int i = 0; i < 30; ++i) {
-			ui->frame(1.0 / 60.0);
-		}
-		float bx = 0.0f, by = 0.0f;
-		REQUIRE(ui->locate("item:burner", bx, by));
-		ui->zoom(bx, by - 40.0f, 2.0f);
-		for (int i = 0; i < 30; ++i) {
-			ui->frame(1.0 / 60.0);
-		}
-		REQUIRE(ui->locate("item:burner", bx, by));
-		const int w = 200, h = 380, x = static_cast<int>(bx) - w / 2, y = static_cast<int>(by) - 340;
-		const std::vector<uint8_t> f = lab::optics_picture(ui->optics(), x, y, w, h);
-		std::ofstream file(std::string(dir) + "/" + from + ".ppm", std::ios::binary);
-		file << "P6 " << w << " " << h << " 255\n";
-		for (size_t n = 0; n < static_cast<size_t>(w * h); ++n) {
-			file.write(reinterpret_cast<const char *>(f.data() + 4 * n), 3);
+	for (const bool dim : { false, true }) {
+		int place = 0;
+		for (const char *from : { "none", "sodium", "lithium", "potassium", "calcium", "strontium", "barium", "copper" }) {
+			++place;
+			std::string why;
+			auto ui = lab::Ui::open(pupil::read("data/benches/flames.json"), why);
+			REQUIRE_MESSAGE(ui != nullptr, why);
+			REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
+			for (int i = 0; i < 120; ++i) {
+				ui->frame(1.0 / 60.0);
+			}
+			for (int c = 0; dim && c < 4; ++c) {
+				float lx = 0, ly = 0;
+				REQUIRE(reach::locate(*ui, "lights", lx, ly));
+				ui->pointer(lx, ly, false);
+				ui->pointer(lx, ly, true);
+				ui->pointer(lx, ly, false);
+				for (int f = 0; f < 45; ++f) {
+					ui->frame(1.0 / 60.0);
+				}
+			}
+			float bx = 0.0f, by = 0.0f;
+			REQUIRE(ui->locate("item:burner", bx, by));
+			ui->zoom(bx, by - 40.0f, 2.0f);
+			for (int i = 0; i < 30 || (ui->view_moving() && i < 900); ++i) {
+				ui->frame(1.0 / 60.0);
+			}
+			const auto load = [&] {
+				double all = 0.0;
+				for (const lab::ItemView &v : ui->lab().view().items) {
+					for (const auto &[el, mol] : v.flame_load) {
+						all += v.id == "burner" ? mol : 0.0;
+					}
+				}
+				return all;
+			};
+			if (std::string(from) != "none") {
+				REQUIRE_MESSAGE(ui->lab().command(std::string(R"({"do": "flame_test", "burner": "burner", "from": ")") + from + "\"}", why), why);
+				for (double was = load(), i = 0; i < 600; ++i) { // (to its load's most: the frame after which it falls)
+					ui->frame(1.0 / 60.0);
+					if (!(load() > was)) {
+						break;
+					}
+					was = load();
+				}
+			}
+			REQUIRE(ui->locate("item:burner", bx, by));
+			const int w = 200, h = 380, x = static_cast<int>(bx) - w / 2, y = static_cast<int>(by) - 340;
+			const std::vector<uint8_t> f = lab::optics_picture(ui->optics(), x, y, w, h);
+			std::ofstream file(std::string(dir) + "/" + (dim ? "dim-" : "lit-") + std::to_string(place) + ".ppm", std::ios::binary);
+			file << "P6 " << w << " " << h << " 255\n";
+			for (size_t n = 0; n < static_cast<size_t>(w * h); ++n) {
+				file.write(reinterpret_cast<const char *>(f.data() + 4 * n), 3);
+			}
 		}
 	}
 }

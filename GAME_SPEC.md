@@ -6304,7 +6304,12 @@ per-pixel source's own (`bezold_bruecke`, `whiten`, `shoulder`, `display_light`;
   the corner smoothed, its density the ideal gas's at T and the mixture's molar mass. Z and the soot are carried
   by MacCormack's semi-Lagrangian step (limited) and diffused, with viscosity and diffusivity as T^1.7. The flow is
   buoyant and expands where Z's diffusion heats it, and Dodd and Ferrante's projection solves its pressure
-  directly.
+  directly. (Stage 1293, QA's Q-19) What the tables already hold is not typed again in `data/flame.json`: `chem_datagen`
+  works it out at build and embeds the result (the solver and the lab read it): each fuel's molar mass from its
+  species' formula by the elements' weights, its diffusivity in air its species' `air_diffusion`, a liquid fuel's
+  boiling point where its liquid's and its vapour's Gibbs energies meet at one atmosphere (each c_p constant), and the
+  air's kinematic viscosity at its temperature and its power of T (the least-squares slope over `data/walls.json`'s air
+  from there up).
 - **Its soot** (Stage 535, `docs/TDD_535_SOOT.md`; `docs/DATA_SOURCES.md`, "A flame's soot (Stage 535)"): formed and
   burnt at Lautenberger et al.'s rates, each a kg/(m^3 s) by the mixture (a multiple of the stoichiometric) and by the
   temperature. It forms from 1.05 to 2.15 of the stoichiometric and from 1375 to 1825 K, and burns from 0.56 to 1.05 above

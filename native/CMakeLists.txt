@@ -201,8 +201,9 @@ else()
 endif()
 add_custom_command(
     OUTPUT "${CHEM_GEN_DIR}/builtin_tables.cpp" "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GEN_DIR}/builtin_flow.cpp" "${CHEM_GEN_DIR}/include/chem/builtin_ids.hpp"
+        "${CHEM_GEN_DIR}/flame.json" "${CHEM_GEN_DIR}/lab_include/lab/flame_data.hpp" # (Stage 1293: data/flame.json worked out from the tables)
     COMMAND chem_datagen "${CHEM_DATA_DIR}" "${CHEM_GEN_DIR}"
-    DEPENDS chem_datagen "${CHEM_DATA_DIR}/elements.json" "${CHEM_DATA_DIR}/species.json" "${CHEM_DATA_DIR}/reactions.json" "${CHEM_DATA_DIR}/solutions.json" "${CHEM_DATA_DIR}/liquids.json" "${CHEM_DATA_DIR}/flow.json" "${CHEM_DATA_DIR}/electrodes.json" "${CHEM_DATA_DIR}/estimators.json"
+    DEPENDS chem_datagen "${CHEM_DATA_DIR}/flame.json" "${CHEM_DATA_DIR}/walls.json" "${CHEM_DATA_DIR}/elements.json" "${CHEM_DATA_DIR}/species.json" "${CHEM_DATA_DIR}/reactions.json" "${CHEM_DATA_DIR}/solutions.json" "${CHEM_DATA_DIR}/liquids.json" "${CHEM_DATA_DIR}/flow.json" "${CHEM_DATA_DIR}/electrodes.json" "${CHEM_DATA_DIR}/estimators.json"
             "${CHEM_DATA_DIR}/optics/media.json" "${CHEM_DATA_DIR}/optics/cie_1931_2deg.csv" "${CHEM_DATA_DIR}/optics/d65.csv"
             "${CHEM_DATA_DIR}/optics/flame_ch.csv" "${CHEM_DATA_DIR}/optics/flame_c2.csv" "${CHEM_DATA_DIR}/optics/flame_co2.csv" # (Stage 498)
             "${CHEM_DATA_DIR}/optics/flame_soot.csv" # (Stage 535)
@@ -260,10 +261,8 @@ configure_file(game/walls_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/walls_dat
 file(READ "${CHEM_DATA_DIR}/thermal.json" CHEM_THERMAL_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/thermal.json")
 configure_file(game/thermal_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/thermal_data.hpp" @ONLY)
-# A flame's lines and bands (data/flame.json, GAME_SPEC §12, Stage 82), embedded the same way.
-file(READ "${CHEM_DATA_DIR}/flame.json" CHEM_FLAME_JSON)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/flame.json")
-configure_file(game/flame_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/flame_data.hpp" @ONLY)
+# A flame's lines and bands (data/flame.json, GAME_SPEC §12, Stage 82): (Stage 1293) embedded by chem_datagen, above, with
+# what it derives from the tables (its fuels' molar masses, diffusivities and boiling points; its air's viscosity) worked out.
 # Heat shimmer's constants (data/shimmer.json, GAME_SPEC §12.5 Heat shimmer, Stage 319), embedded the same way (apart
 # from data/flame.json, so they are not chem_flamegen's: a change to them solves no flame again).
 file(READ "${CHEM_DATA_DIR}/shimmer.json" CHEM_SHIMMER_JSON)
@@ -393,7 +392,8 @@ if(EMSCRIPTEN)
     add_executable(chem_flamegen IMPORTED)
     set_target_properties(chem_flamegen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_flamegen")
 else()
-    add_executable(chem_flamegen datagen/flamegen.cpp game/src/flame_solve.cpp game/src/flame_solve_data.cpp core/src/math.cpp game/src/sha256.cpp)
+    add_executable(chem_flamegen datagen/flamegen.cpp game/src/flame_solve.cpp game/src/flame_solve_data.cpp core/src/math.cpp game/src/sha256.cpp
+        "${CHEM_GEN_DIR}/lab_include/lab/flame_data.hpp") # (Stage 1293: chem_datagen's)
     # (Stage 481) the solver's sources, from the repository's root: their text is each rung's key (with what of the
     # data it read); its self-test holds that they include nothing of the repository's the list leaves out
     target_include_directories(chem_flamegen PRIVATE game/include core/include "${CHEM_GEN_DIR}/lab_include")
@@ -430,9 +430,9 @@ set(CHEM_FLAME_FIELD_BUILT "${CHEM_GEN_DIR}/lab_include/lab/flame_field_built.in
 set(CHEM_GEN_CACHE_DIR "${CHEM_CCACHE_DIR}/chem-gen" CACHE PATH "the generators' outputs kept by their inputs (Stages 354, 481)")
 add_custom_command(
     OUTPUT "${CHEM_FLAME_FIELD_BUILT}"
-    COMMAND chem_flamegen "${CHEM_FLAME_FIELD_BUILT}" --data "${CHEM_DATA_DIR}/flame.json"
+    COMMAND chem_flamegen "${CHEM_FLAME_FIELD_BUILT}" --data "${CHEM_GEN_DIR}/flame.json" # (Stage 1293: worked out)
         --cache "${CHEM_GEN_CACHE_DIR}/flame-rungs" --root "${CMAKE_SOURCE_DIR}/.."
-    DEPENDS chem_flamegen "${CHEM_DATA_DIR}/flame.json"
+    DEPENDS chem_flamegen "${CHEM_GEN_DIR}/flame.json"
     COMMENT "Every burner's ladder of flame fields (data/flame.json): its rungs from the cache, or solved"
     VERBATIM)
 set(CHEM_DROP_PLUME_BUILT "${CHEM_GEN_DIR}/lab_include/lab/drop_plume_built.inc")

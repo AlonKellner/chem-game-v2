@@ -858,8 +858,7 @@
 			"kelvin": 300,
 			"molar_mass": 28.97,
 			"oxygen": 0.233,
-			"nu_m2_s": 1.6e-05,
-			"exponent": 1.7
+			"note": "(Stage 1293) its kinematic viscosity at its temperature and its power of T worked out at build from data/walls.json's air (chem_datagen)"
 		},
 		"courant": 1.5,
 		"sheet": 0.25,
@@ -964,8 +963,7 @@
 		},
 		"fuels": {
 			"methane": {
-				"molar_mass": 16.04,
-				"diffusivity_m2_s": 2.2e-05,
+				"species": "methane",
 				"oxygen_per_fuel": 3.99,
 				"air_mol_per_mol": 9.52,
 				"adiabatic_k": 2226,
@@ -986,16 +984,14 @@
 				"cone_fade": 0.15
 			},
 			"ethanol": {
-				"molar_mass": 46.07,
-				"diffusivity_m2_s": 1.2e-05,
+				"species": "ethanol_vapour",
+				"liquid": "ethanol",
 				"oxygen_per_fuel": 2.084,
 				"adiabatic_k": 2196,
-				"soot_kg_m3_s": 0.048,
-				"boils_k": 351.4
+				"soot_kg_m3_s": 0.048
 			},
 			"propane": {
-				"molar_mass": 44.097,
-				"diffusivity_m2_s": 1.14e-05,
+				"species": "propane_vapour",
 				"oxygen_per_fuel": 3.628,
 				"air_mol_per_mol": 23.81,
 				"adiabatic_k": 2240,
@@ -1016,8 +1012,7 @@
 				"cone_fade": 0.15
 			},
 			"butane": {
-				"molar_mass": 58.123,
-				"diffusivity_m2_s": 9.9e-06,
+				"species": "butane_vapour",
 				"oxygen_per_fuel": 3.579,
 				"air_mol_per_mol": 30.95,
 				"adiabatic_k": 2246,
@@ -1038,20 +1033,18 @@
 				"cone_fade": 0.15
 			},
 			"methanol": {
-				"molar_mass": 32.042,
-				"diffusivity_m2_s": 1.66e-05,
+				"species": "methanol_vapour",
+				"liquid": "methanol",
 				"oxygen_per_fuel": 1.498,
 				"adiabatic_k": 2151,
-				"soot_kg_m3_s": 0,
-				"boils_k": 337.8
+				"soot_kg_m3_s": 0
 			},
 			"isopropanol": {
-				"molar_mass": 60.096,
-				"diffusivity_m2_s": 1.04e-05,
+				"species": "isopropanol_vapour",
+				"liquid": "isopropanol",
 				"oxygen_per_fuel": 2.396,
 				"adiabatic_k": 2210,
-				"soot_kg_m3_s": 0.048,
-				"boils_k": 355.5
+				"soot_kg_m3_s": 0.048
 			}
 		},
 		"cartridge": {
