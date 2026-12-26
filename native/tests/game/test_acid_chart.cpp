@@ -314,6 +314,19 @@ TEST_CASE("the acid chart: at a person's pace: the acids tab shows a row once vi
 	float hx = 960.0f, hy = 540.0f;
 	const auto click = [&](const std::string &what) {
 		float x = 0.0f, y = 0.0f;
+		float cx = 0.0f, cy = 0.0f; // (Stage 779) a control in the clock's menu: the hand rests on its pill first, as a person's does
+		if (!ui->locate(what, x, y) && ui->locate("booknote:clock", cx, cy)) {
+			for (int f = 1; f <= 24; ++f) {
+				const float s = static_cast<float>(f) / 24.0f;
+				ui->pointer(hx + (cx - hx) * s, hy + (cy - hy) * s, false);
+				ui->frame(1.0 / 60.0);
+			}
+			for (int f = 0; f < 24; ++f) {
+				ui->frame(1.0 / 60.0);
+			}
+			hx = cx;
+			hy = cy;
+		}
 		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), "not on the screen: " << what);
 		for (int f = 1; f <= 30; ++f) { // (the hand there over half a second)
 			const float s = static_cast<float>(f) / 30.0f;
