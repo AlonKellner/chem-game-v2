@@ -3729,46 +3729,6 @@
 			{
 				"do": "wait",
 				"seconds": 30
-			},
-			{
-				"do": "pour",
-				"from": "cup_1",
-				"to": "cup",
-				"ml": 0.05
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "pour",
-				"from": "cup_1",
-				"to": "cup",
-				"ml": 0.05
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "pour",
-				"from": "cup_1",
-				"to": "cup",
-				"ml": 0.05
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "pour",
-				"from": "cup_1",
-				"to": "cup",
-				"ml": 0.05
-			},
-			{
-				"do": "wait",
-				"seconds": 30
 			}
 		],
 		"rust_clean": [
