@@ -635,7 +635,7 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	p.click("panel:stand");
 	CHECK(p.item("wash").place == "in");
 	p.click("valve:burner@1");
-	p.watch([&] { return p.grams("flask", "water") < 10.0; }, 1800);
+	p.watch([&] { return p.grams("flask", "water") < 12.0; }, 1800); // (Stage 1345; question 1623, the user's, 2026-12-26: as the lesson, "boil it down, not dry": under 12 g)
 	p.click("valve:burner@0");
 	// (Stage 53: its glass cools by its own outside; Stage 441: its walls' dew, given back slowly, hydrates its copper
 	// sulfate, whose heat holds it some 1 K over the room for hours)
@@ -651,9 +651,10 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	p.click("panel:slider@1");
 	p.click("panel:pour");
 	p.drag("item:flask", "item:crucible");
-	// (Stage 1511) a hand tips a mixed heap whole: the flask boiled on toward dryness holds the lower hydrates beside the
-	// pentahydrate (0.6 g of the trihydrate, 0.5 g of the monohydrate), so its one tip chip is "the solid"
-	p.click("panel:tip:solid");
+	// (Stage 1345) boiled down as the lesson, not on toward dryness, the flask holds the pentahydrate alone (Stage 1511's
+	// "the solid" is for a mixed heap), as the lesson's own play tips it
+	MESSAGE("the flask holds " << p.grams("flask", "copper_sulfate_pentahydrate") << " g of the pentahydrate, " << p.grams("flask", "copper_sulfate_trihydrate") << " g of the trihydrate, " << p.grams("flask", "copper_sulfate_monohydrate") << " g of the monohydrate");
+	p.click("panel:tip:copper_sulfate_pentahydrate");
 	const auto drained = [&] { return p.item("crucible").liquid_ml < p.item("crucible").pores_ml + 0.6 + 0.1; }; // (its frit's own 0.6 mL)
 	p.watch(drained, 600);
 	MESSAGE("the cake keeps " << p.item("crucible").liquid_ml << " mL, its pores " << p.item("crucible").pores_ml << " mL, under " << p.item("crucible").solid_ml << " mL of crystals");
@@ -672,6 +673,7 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	CHECK(p.grams("wash", "water") < 32.0);
 	MESSAGE("the wash water at " << p.item("wash").celsius << " C after the washing");
 	CHECK(p.item("wash").celsius < 5.0);
+	MESSAGE("the crucible keeps " << p.grams("crucible", "water") * 1000.0 << " mg of water before its drying");
 	p.watch([&] { return p.grams("crucible", "water") < 0.005; }, 6 * 3600.0); // (some 4 hours: its pump's air at the cake's wet bulb)
 	p.drag("item:beaker", "outbox");
 	p.drag("item:crucible", "outbox");

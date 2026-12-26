@@ -105,6 +105,11 @@ the cake is now some 15 % larger, keeps that much more liquor, and so more acid.
 measured here (likely just under 5 mg). Not mended: the 5 mg limit is 773's, set before these numbers; widening it, or
 judging "dry" by the water no longer falling, is the owner's call, not made after seeing them.
 
+**Answered (question 1623, the user, 2026-12-26: A).** The limit stays 5 mg; the walk boils its flask down as the lesson
+does ("boil it down, not dry": under 12 g of water, where it boiled on to 10 g), so the flask holds the pentahydrate alone
+and the walk tips it by name, as the lesson's own play does. Its cake then dries under 5 mg within the walk's 6 h (ui.9
+passes on the runners, run of stage-1345 at c97141a772 with this change).
+
 ### lab_tests.author.1: lab.json's bath (not mended: for the owner, q1452's question)
 
 The bath's rows (chloride 0, now 1.4e-11 mol; hydrogen ion +7e-12; bicarbonate -7e-12; carbon dioxide +6e-12) are
@@ -117,7 +122,10 @@ bench's items the chloride is 4.35107107613 mol arranged and 4.351071076251 open
 the limewater's exactly; the bottles' own the same in both, each lab conserved. It came in with the air the opening
 gave them, not from nowhere, and main's lab.json had no bath (773 brought it), which is why it meets 1364 here. The
 user's approval for the limewater (q1452, part 2) covers that test alone, so the bath is not left out of the
-comparison here: whether it may be is the owner's question. lab.json was not lost in main's merge (773's suction
+comparison here: whether it may be is the owner's question.
+
+**Answered (question 1623, the user, 2026-12-26: yes).** The bath is held to its own source as q1452 holds the limewater:
+the comparison leaves both out (`test_author.cpp`, `unlike`'s items left out a set). lab.json was not lost in main's merge (773's suction
 flask, crucible, bath and wash are there).
 
 ## Why GUIDE_QUANTA is below every reading (rule 3; the inbox's q1392)
