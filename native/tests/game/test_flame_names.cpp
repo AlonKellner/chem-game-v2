@@ -45,6 +45,27 @@ void play(lab::Ui &ui, const std::string &steps) {
 	}
 }
 
+// (Stage 1293) the frames after a dip until what the burner's flame holds stops rising (the loop's feed, 1/e 1 s, against
+// its fade, 3 s: its most at some 1.6 s)
+void most_in_flame(lab::Ui &ui) {
+	const auto load = [&] {
+		double all = 0.0;
+		for (const lab::ItemView &v : ui.lab().view().items) {
+			for (const auto &[el, mol] : v.flame_load) {
+				all += v.id == "burner" ? mol : 0.0;
+			}
+		}
+		return all;
+	};
+	for (double was = load(), i = 0; i < 600; ++i) {
+		ui.frame(1.0 / 60.0);
+		if (!(load() > was)) {
+			break;
+		}
+		was = load();
+	}
+}
+
 // the colour the tree gives the burner's flame after `from` is held in it, its valve open and the lab run
 std::string flame_colour(const std::string &from) {
 	std::string why;
@@ -55,7 +76,7 @@ std::string flame_colour(const std::string &from) {
 		ui->frame(1.0 / 60.0);
 	}
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "flame_test", "burner": "burner", "from": ")" + from + "\"}", why), why);
-	ui->frame(1.0 / 60.0);
+	most_in_flame(*ui); // (Stage 1293: as the loop heats, to its light's most)
 	for (const lab::a11y::Element &e : tree(*ui)) {
 		if (e.name == "item:burner") {
 			const size_t at = e.value.find("its flame coloured ");
@@ -184,24 +205,9 @@ TEST_CASE("flame names: each metal's flame as a picture, where asked (Stage 1152
 			for (int i = 0; i < 30 || (ui->view_moving() && i < 900); ++i) {
 				ui->frame(1.0 / 60.0);
 			}
-			const auto load = [&] {
-				double all = 0.0;
-				for (const lab::ItemView &v : ui->lab().view().items) {
-					for (const auto &[el, mol] : v.flame_load) {
-						all += v.id == "burner" ? mol : 0.0;
-					}
-				}
-				return all;
-			};
 			if (std::string(from) != "none") {
 				REQUIRE_MESSAGE(ui->lab().command(std::string(R"({"do": "flame_test", "burner": "burner", "from": ")") + from + "\"}", why), why);
-				for (double was = load(), i = 0; i < 600; ++i) { // (to its load's most: the frame after which it falls)
-					ui->frame(1.0 / 60.0);
-					if (!(load() > was)) {
-						break;
-					}
-					was = load();
-				}
+				most_in_flame(*ui);
 			}
 			REQUIRE(ui->locate("item:burner", bx, by));
 			const int w = 200, h = 380, x = static_cast<int>(bx) - w / 2, y = static_cast<int>(by) - 340;

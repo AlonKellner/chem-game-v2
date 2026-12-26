@@ -4097,16 +4097,19 @@ auto Lab::Impl::push_surface(Item &t) -> void {
 }
 
 auto Lab::Impl::fade_flames() -> void {
-	const double keep = chem::portable::exp(-sim->step_seconds() / flame::fade_s());
-	// (Stage 1293) a dipped loop's drop fed into the flame as the loop heats there: its share of what it still carries
-	const double fed = 1.0 - chem::portable::exp(-sim->step_seconds() / flame::loop_heat_s());
+	const double dt = sim->step_seconds(), tf = flame::fade_s(), tl = flame::loop_heat_s();
+	const double keep = chem::portable::exp(-dt / tf);
+	// (Stage 1293) a dipped loop's drop fed into the flame as the loop heats there, what is fed fading as the rest: over a
+	// step, of what the loop carried, e^(-dt/tl) still on it and tf / (tf - tl) (e^(-dt/tf) - e^(-dt/tl)) in the flame (the
+	// two first-order steps solved exactly, so a step of any length moves it alike)
+	const double on = chem::portable::exp(-dt / tl), in_flame = tf / (tf - tl) * (keep - on);
 	for (Item &item : items) {
 		for (auto &[el, mol] : item.flame_load) {
 			mol *= keep;
 		}
 		for (auto &[el, mol] : item.flame_bead) {
-			const double in = mol * fed;
-			mol -= in;
+			const double in = mol * in_flame;
+			mol *= on;
 			const std::string &symbol = el;
 			auto at = std::find_if(item.flame_load.begin(), item.flame_load.end(), [&](const auto &x) { return x.first == symbol; });
 			if (at == item.flame_load.end()) {

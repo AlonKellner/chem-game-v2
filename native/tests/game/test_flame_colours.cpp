@@ -157,17 +157,32 @@ Shot shoot(const std::string &from, bool burning) {
 	for (int i = 0; i < 120; ++i) {
 		ui->frame(1.0 / 60.0);
 	}
-	if (burning && from != "none") {
-		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "flame_test", "burner": "burner", "from": ")" + from + "\"}", why), why);
-	}
-	for (int i = 0; i < 30; ++i) {
-		ui->frame(1.0 / 60.0);
-	}
 	float bx = 0.0f, by = 0.0f;
 	REQUIRE(ui->locate("item:burner", bx, by));
 	ui->zoom(bx, by - 40.0f, 2.0f);
 	for (int i = 0; i < 30; ++i) {
 		ui->frame(1.0 / 60.0);
+	}
+	if (burning && from != "none") {
+		// (Stage 1293) dipped with the view at rest, and read at its light's most: the loop's feed (1/e 1 s) against its
+		// fade (3 s), what the flame holds rising to some 1.6 s
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "flame_test", "burner": "burner", "from": ")" + from + "\"}", why), why);
+		const auto load = [&] {
+			double all = 0.0;
+			for (const lab::ItemView &v : ui->lab().view().items) {
+				for (const auto &[el, mol] : v.flame_load) {
+					all += v.id == "burner" ? mol : 0.0;
+				}
+			}
+			return all;
+		};
+		for (double was = load(), i = 0; i < 600; ++i) {
+			ui->frame(1.0 / 60.0);
+			if (!(load() > was)) {
+				break;
+			}
+			was = load();
+		}
 	}
 	REQUIRE(ui->locate("item:burner", bx, by));
 	const int x0 = static_cast<int>(bx) - W / 2, y0 = static_cast<int>(by) - 340;

@@ -412,6 +412,35 @@ TEST_CASE("salt glow: at a person's pace a salt dipped in by the hand at 1 % (wh
 	dipped(true);
 }
 
+TEST_CASE("salt glow: a salt's light comes in from the frame it is dipped, lit and at 1 %, no pixel of the flame's edge or body moving by more than SM1's step a frame (Stage 1293)") {
+	// (the hand's dip is watched from the frame its vessel is home: these the frames before it, no vessel in sight, the
+	// dip a command)
+	for (const bool dim : { false, true }) {
+		INFO((dim ? "at 1 %" : "lit"));
+		auto ui = bench(nullptr, false);
+		if (dim) {
+			lights_to(*ui, 4);
+		}
+		Watch watch(*ui);
+		watch.edge_up = 40;
+		for (int up = 24; up < 260; up += 48) {
+			watch.ups.push_back(up);
+		}
+		watch.look(*ui);
+		std::string why;
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "flame_test", "burner": "burner", "from": "sodium"})", why), why);
+		for (int f = 0; f < 120; ++f) {
+			ui->frame(1.0 / 60.0);
+			watch.look(*ui);
+		}
+		MESSAGE((dim ? "at 1 %" : "lit") << ": from the dip, the most a pixel's shown colour moved in a frame " << watch.worst_shown << " at its edge (frame " << watch.shown_at_frame << "), "
+										<< watch.worst_body << " in its body (frame " << watch.body_at_frame << "); its 3 % place " << watch.worst_place << " px (frame " << watch.place_at_frame << ")");
+		CHECK(watch.worst_shown <= MOVED);
+		CHECK(watch.worst_body <= MOVED);
+		CHECK(watch.worst_place <= 0.5);
+	}
+}
+
 namespace {
 
 // (height.py's method, the photographs' and the game's alike) a row's axis channels: the x of its most luminance smoothed
