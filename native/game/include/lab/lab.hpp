@@ -628,6 +628,9 @@ struct ItemView {
 	std::string model;
 	double readability_g = 0.0, capacity_g = 0.0, linearity_g = 0.0;
 	double gross_g = 0.0, tare_g = 0.0;
+	// (Stage 1460, the density jar) the reading of the vessel on its pan by its marks as it was tared, mL (none: it was
+	// tared with none, or another stands there now): what went in since raised its level by its reading less this
+	std::optional<double> tare_ml;
 	std::optional<double> display_g;
 	std::optional<double> volts; // (Stage 110) a multimeter's display, V (none: a lead of its off); (Stage 151) a supply's
 	std::optional<double> amps; // (Stage 151) a multimeter's display on its mA input, A (none: not on it); a supply's

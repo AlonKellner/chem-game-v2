@@ -722,6 +722,9 @@ struct Item : Air {
 	std::vector<VesselLabel> labels; // (Stage 1245) the bench's declared ones
 	std::vector<StartedSubstance> started; // (Stage 1292) what it held as the bench was opened (a mystery's vessel alone)
 	double tare = 0.0;
+	// (Stage 1460, the density jar) the vessel on its pan as it was tared, and its marks' reading then, mL (-1, NaN: none)
+	int tare_under = -1;
+	double tare_ml = std::numeric_limits<double>::quiet_NaN();
 	// a vessel's thermometer by instruments (Stage 52): what it reads, K, following its vessel with its own lag; NaN until
 	// it has read anything
 	double read_kelvin = std::numeric_limits<double>::quiet_NaN();

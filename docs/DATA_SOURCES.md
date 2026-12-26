@@ -6577,8 +6577,22 @@ Check: `compendium: the labels' gate: every substance's labels follow from the r
 ...` (the formula's rules read again from the file; every substance of a puzzle's or an experiment's bench labelled, but a
 listed few) and LB1's self-test `compendium: LB1 fires on a label no rule gives ...`.
 
-## Sal ammoniac's vapour (Stage 1364)
+## Calculators' constants (Stage 1432)
 
+GAME_SPEC §13.34. `data/calculators.json`'s `constants`; `lab::calcs::constants` (`lab/calculators.hpp`), the names a
+formula may use (R, F, N_A). CODATA 2018: E. Tiesinga, P. J. Mohr, D. B. Newell, B. N. Taylor, "CODATA recommended
+values of the fundamental physical constants: 2018", Rev. Mod. Phys. 93, 025010 (2021), doi 10.1103/RevModPhys.93.025010
+[@tiesinga2021codata]. Since the SI's revision of 2019 the Avogadro constant N_A = 6.022 140 76 × 10²³ mol⁻¹, the
+Boltzmann constant k = 1.380 649 × 10⁻²³ J K⁻¹ and the elementary charge e = 1.602 176 634 × 10⁻¹⁹ C are exact, so
+the molar gas constant R = N_A k = 8.314 462 618 15... J mol⁻¹ K⁻¹ and the Faraday constant F = N_A e = 96 485.332 123...
+C mol⁻¹ are exact too; the file holds them to 15 figures. The rest of the file is no data: the given calculators'
+names, units and formulas (Stage 58's sums, GAME_SPEC §13.1). The units' sizes (`lab/calculators.cpp`) are definitions:
+the litre 10⁻³ m³, the standard atmosphere 101 325 Pa, the torr 1/760 of it, the thermochemical calorie 4.184 J, 0 °C
+273.15 K.
+
+Check: `calculators: the constants are CODATA 2018's, R and F from the SI's defining constants, ...` holds R and F to
+N_A k and N_A e from the defining constants (within 1e-15).
+## Sal ammoniac's vapour (Stage 1364)
 - **Hydrogen chloride, the gas**: NIST-JANAF table Cl-026 (Chase 1998), 298.15 K: ΔfH −92.312 kJ/mol, S 186.901 and Cp 29.136 J/(mol K).
 - **Its diffusion in air**: Tang, Cox and Kalberer 2014 (Atmos. Chem. Phys. 14, 9233), (118 ± 7) Torr cm²/s at 296 K. The power of the temperature, 2.135, is fitted to the five rows of
   Mian 1969 they give in nitrogen, 324 to 523 K (132, 198, 259, 318, 370), and lies within 9 % of each. The game carries it on past 523 K.
