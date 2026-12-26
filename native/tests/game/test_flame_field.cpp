@@ -7,6 +7,7 @@
 #include "lab/optics_scene.hpp"
 
 #include "chem/optics.hpp"
+#include "chem/species.hpp"
 
 #include "approx.hpp"
 
@@ -224,7 +225,9 @@ TEST_CASE("measured: methane's laminar flame speed through its measured points, 
 	CHECK(ff::flame_speed(1.68) == 0.0);
 	// the spirit burner's stream: its wick's rate (Stage 124, flame::wick_kg_s) as ethanol's vapour at its boiling point
 	const ff::Stream s = ff::spirit(1.0);
-	const double vapour = 101325.0 * 46.07e-3 / (8.314462618 * s.kelvin);
+	// (Stage 1293) its molar mass the table's (data/flame.json's worked out from it at build)
+	const chem::SpeciesTable &t = chem::builtin_species();
+	const double vapour = 101325.0 * static_cast<double>(t.molar_mass_ug(t.find("ethanol_vapour"))) * 1e-9 / (8.314462618 * s.kelvin);
 	CHECK(s.speed_m_s * vapour * PI * s.bore_radius_m * s.bore_radius_m == doctest::Approx(lab::flame::wick_kg_s(lab::flame::spirit())).epsilon(1e-9));
 }
 
