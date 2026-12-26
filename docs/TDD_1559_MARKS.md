@@ -3,7 +3,9 @@
 GAME_SPEC §13.24, "A marked place on the bench" and "The hand". Puzzle 2a ("set the cup down on A"); the user asked for
 "a general place goal, reusable later". The design was settled with Puzzle (approved: one colour, one square, `on_mark`
 built on Stage 1550's `square_x`/`square_y` rather than as a reading of its own, the letter fixed). Mishap asked that
-the hand be the lab's fact, per item and saved, so Stage 1551's burn can read it. Stacked on Stage 1550 (its squares'
+the hand be the lab's fact, per item, so Stage 1551's burn can read it; it is, but not saved (the gate's in_the_way
+test: a refused guided step must leave the lab's digest as it was, and a hand that only held changed it). A bench
+saved mid-carry opens with an empty hand, as its screen does; the burn reads the hand while the lab runs. Stacked on Stage 1550 (its squares'
 reading), so it lands after 1550.
 
 ## What a mark is
