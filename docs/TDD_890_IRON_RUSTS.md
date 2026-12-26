@@ -226,3 +226,14 @@ The gate on 693389d28 (run 51852692185) failed two things, both this stage's.
    (29 %) and is not kept. Now 0.056 % at 25 °C and 0.8 % at 80 °C. Its test asks zinc in iron(II) sulfate and iron in hydrochloric acid; all the calculator's cases pass (run 51858767429, on the runners).
 2. `qualitative`'s dearest frame at 100x, 1.29 of its record's instructions. Paid by the larger memory of a solution's excess, which 1364 brings (its TDD, section 8): on this branch it takes `qualitative` from 1.30 to 1.18 and `rates` from 1.29 to 1.18
    (the Mac's counts), the steps the same.
+
+## A fresh reading, before the last ask (2026-12-26)
+
+Two faults of this stage, found by reading and mended, each with a test:
+
+- **The guide's tables** (which dissolved gas only follows its gas, by what each reaction of it needs) were made once and
+  kept when a run's reactions changed (the `law` command), so a running lab and the same lab saved and loaded could hold
+  their steps by different tables (D2). They are made again. main's narrower tables had the same fault (Stage 256).
+- **The calculator's scarcer reactant.** This stage's rule tells how far by what the vessels held at the start; the hydrogen
+  ions an acid holds back were not counted as held, so magnesium oxide with acetic acid, 0.1 mol each, was told by the
+  oxide. What each dissolved form can still give up, step by step, is counted where it fell by what was missing.

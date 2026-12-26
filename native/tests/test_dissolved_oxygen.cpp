@@ -96,3 +96,39 @@ TEST_CASE("steps: oxygen going into water never sets the step's length, its gas 
 		CHECK((sim.changed().species == dissolved.index) == carbonic);
 	}
 }
+
+TEST_CASE("steps: the guide's tables are of the reactions there are: changed in a run, the next step is held as in a simulation made anew of the same world, as a loaded one is (Stage 890, D2)") {
+	using namespace builtin;
+	bool ok = false;
+	World::Builder b(builtin_species());
+	const CellId room = b.add_cell("room");
+	const CellId flask = b.add_rigid_cell("flask", 1e-3);
+	b.set_amount(room, nitrogen, amount_from_mol(40.0, ok));
+	b.set_amount(flask, water, amount_from_mol(0.5 / 0.018015, ok));
+	b.set_amount(flask, nitrogen, amount_from_mol(0.016, ok));
+	b.set_amount(flask, oxygen, amount_from_mol(0.0043, ok)); // none dissolved yet
+	b.set_temperature(room, 298.15).set_temperature(flask, 298.15);
+	std::string why;
+	auto world = b.build(&why);
+	REQUIRE_MESSAGE(world, why);
+	const std::vector<Reaction> all(builtin_reactions().begin(), builtin_reactions().end());
+	std::vector<Reaction> without;
+	for (const Reaction &r : all) {
+		if (r.id() != "oxygen_dissolution") {
+			without.push_back(r);
+		}
+	}
+	REQUIRE(without.size() + 1 == all.size());
+	Simulation ran(*world, without);
+	ran.set_guiding(true);
+	ran.step();
+	REQUIRE(ran.world().amount(flask, oxygen_aq).quanta == 0);
+	Simulation anew(ran.world(), all);
+	anew.set_guiding(true);
+	REQUIRE(ran.retable(builtin_species(), all));
+	ran.step();
+	anew.step();
+	REQUIRE(anew.world().amount(flask, oxygen_aq).mol() > 1e-5); // it went in, in the step
+	CHECK(ran.changed().species == anew.changed().species);
+	CHECK(ran.changed().share == anew.changed().share);
+}

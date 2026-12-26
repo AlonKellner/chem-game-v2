@@ -151,6 +151,21 @@ TEST_CASE("calculator: how far a process went is told by what the vessels held o
 	}
 }
 
+TEST_CASE("calculator: an acid that holds its hydrogen ions back is what runs short, by what it held, not by those free at the start (Stage 890)") {
+	// 0.1 mol of each: magnesium oxide takes two hydrogen ions, so acetic acid's one each end it with half the oxide left
+	const Result r = ask("magnesium_oxide", "acetic_acid_aq");
+	REQUIRE(!r.processes.empty());
+	const Process *p = joining(r);
+	REQUIRE(p != nullptr);
+	MESSAGE(p->ionic, "; the scarcer ", p->scarcer, ", ", p->share);
+	double oxide = 0.0;
+	for (const auto &[id, mol] : p->changes) {
+		oxide = id == "magnesium_oxide" ? -mol : oxide;
+	}
+	CHECK(p->scarcer == "acetic_acid_aq");
+	CHECK(p->share == doctest::Approx(2.0 * oxide / 0.1).epsilon(0.05)); // (its own two for one, however far it went)
+}
+
 TEST_CASE("calculator: (c) table salt and saltpetre: potassium chloride would go back, its K from its own Gibbs energy (Stage 1391)") {
 	const Result r = ask("sodium_chloride", "potassium_nitrate_aq", nullptr, &sources());
 	MESSAGE(lab::predict::to_json(r));

@@ -61,6 +61,7 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 	dry_slot_.clear();
 	dry_gases_.clear();
 	boils_.clear();
+	guide_gases_.clear(); // (Stage 890: the guide's tables are of the reactions: made again at the next guided step)
 	dry_solver_ = EquilibriumSolver();
 	for (Reaction &r : reactions) {
 		if (r.table() != &world_.species()) {
