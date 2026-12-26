@@ -259,16 +259,16 @@
 			"all_steps": 565,
 			"most_steps": 63,
 			"samples": 9,
-			"worst": 2096.4,
-			"work_all": 507290948,
-			"work_most": 65582361,
+			"worst": 1134.3,
+			"work_all": 453650428,
+			"work_most": 58851451,
 			"x100": {
 				"all_steps": 106,
 				"most_steps": 12,
 				"samples": 9,
-				"worst": 10787.5,
-				"work_all": 84447659,
-				"work_most": 11127386
+				"worst": 4388.8,
+				"work_all": 79432561,
+				"work_most": 10702032
 			},
 			"paid": {
 				"why": "since Stage 591; Wall owes the fix"
@@ -802,14 +802,14 @@
 			"all_steps": 3462,
 			"most_steps": 82,
 			"samples": 55,
-			"worst": 258.2,
+			"worst": 148.0,
 			"work_all": 13975374011,
 			"work_most": 499736031,
 			"x100": {
 				"all_steps": 657,
 				"most_steps": 31,
 				"samples": 55,
-				"worst": 661.5,
+				"worst": 368.3,
 				"work_all": 2727928533,
 				"work_most": 205729315
 			}
@@ -1433,14 +1433,14 @@
 			"all_steps": 414,
 			"most_steps": 91,
 			"samples": 5,
-			"worst": 118.1,
-			"work_all": 2511008349,
+			"worst": 100.5,
+			"work_all": 2487712667,
 			"work_most": 807330803,
 			"x100": {
 				"all_steps": 293,
 				"most_steps": 87,
 				"samples": 5,
-				"worst": 131.5,
+				"worst": 106.7,
 				"work_all": 1804970375,
 				"work_most": 679684171
 			}
@@ -1721,16 +1721,16 @@
 			"all_steps": 317,
 			"most_steps": 65,
 			"samples": 5,
-			"worst": 112.6,
-			"work_all": 4232815557,
-			"work_most": 885534644,
+			"worst": 100.5,
+			"work_all": 4162975070,
+			"work_most": 871375214,
 			"x100": {
 				"all_steps": 62,
 				"most_steps": 14,
 				"samples": 5,
-				"worst": 458.7,
-				"work_all": 850993249,
-				"work_most": 196022096
+				"worst": 383.6,
+				"work_all": 844335095,
+				"work_most": 194218891
 			}
 		},
 		"tap": {

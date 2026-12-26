@@ -125,6 +125,23 @@ On labels and in lessons, every substance is named by its everyday name, its sci
 
 # Part one: mixing and separating
 
+## Move things, and wear the gear
+
+### 2a. Carry it safely (I) (new, the user's round 3 on 70; the FIRST puzzle, before any pour: the user 2026-12-26)
+**Asked:** move three things to their marked places across the lab. *Bench: an empty beaker; a beaker of strong acid; a crucible just off
+the flame, at 400 °C; the four pieces of gear on a hook: goggles, a lab coat, gloves, a gas mask. Each piece has its own health bar: eyes,
+body, hands, lungs.*
+**First:** pick up the empty beaker and carry it: nothing happens. The acid next: a splash on the way, and the hands' bar and the eyes' bar
+drop. The crucible: the hands' bar falls fast.
+**Then:** each bar is a part of the person, and each piece of gear guards one of them.
+**Solved:** goggles, coat and gloves on, then the three carried. The bars stay green.
+*Each part of you has its own guard. Put it on before you need it.*
+
+It teaches moving things, the gear, and its four bars, early; from here the player wears what they like, and later puzzles judge it (70: the
+mask and the hood). **Run:** only written; the gear and the bars are Mishap's to design (asked of the user first).
+
+**Section summary:** carry what is safe, wear what is not. Each part of you has its own guard.
+
 ## Pour it all, or a little at a time
 
 ### 1. Three liquids, three cups (I) (the user's 2)
@@ -163,19 +180,6 @@ only liquid that can wait in someone else's cup.
 
 **Run:** only written. Its parts were run: oil lies on water and pours off (`a23`). The engine mixes every watery liquid at once, so oil lies
 on the acid as it does on water.
-
-### 2a. Carry it safely (I) (new, the user's round 3 on 70)
-**Asked:** move three things to their marked places across the lab. *Bench: an empty beaker; a beaker of strong acid; a crucible just off
-the flame, at 400 °C; the four pieces of gear on a hook: goggles, a lab coat, gloves, a gas mask. Each piece has its own health bar: eyes,
-body, hands, lungs.*
-**First:** pick up the empty beaker and carry it: nothing happens. The acid next: a splash on the way, and the hands' bar and the eyes' bar
-drop. The crucible: the hands' bar falls fast.
-**Then:** each bar is a part of the person, and each piece of gear guards one of them.
-**Solved:** goggles, coat and gloves on, then the three carried. The bars stay green.
-*Each part of you has its own guard. Put it on before you need it.*
-
-It teaches moving things, the gear, and its four bars, early; from here the player wears what they like, and later puzzles judge it (70: the
-mask and the hood). **Run:** only written; the gear and the bars are Mishap's to design (asked of the user first).
 
 **Section summary:** pour it whole, or hold it and pour a little. Some liquids become one and stay one. Others lie in layers, lighter on top,
 and pour apart.
