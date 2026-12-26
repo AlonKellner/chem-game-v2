@@ -470,6 +470,17 @@ def losses_said(lost, what):
             for (path, side), ls in by.items()]
 
 
+# (Stage 1576, docs/TDD_1576_A_MERGE_MEANT.md) 773's merge with 1167 wrote its own rule anew as 1167's, in the merge
+# itself; its message said so, and the check, two days younger, could be answered only by putting the old rule back
+MEANT = re.compile(r"^Merge-Meant: ([0-9a-f]{9,40}) (\S.{9,})$", re.M)
+
+
+def merges_meant(text):
+    """(Stage 1576) The merges a branch's messages (TEXT) say left lines out on purpose: {the hash given: why}. A line of
+    a commit after the merge, `Merge-Meant: HASH why` (nine digits of the hash and ten letters of a reason at least)."""
+    return {m.group(1): m.group(2).strip() for m in MEANT.finditer(text)}
+
+
 def merges_lost(root=ROOT):
     """(Stage 1516) ctest `merges_keep_lines`: the merge commits on HEAD since main, each held to merge_losses (a line
     the tip holds more of than the merge left: put back, mended). 0 none lost, 1 some, or one that cannot be read.
@@ -492,7 +503,8 @@ def merges_lost(root=ROOT):
         print("merges_keep_lines: !! no main here to read the merges since (origin/main or main)")
         return 1
     merges = git("rev-list", "--merges", f"{base}..HEAD", cwd=root).stdout.split()
-    said = []
+    said, meant = [], []
+    given = merges_meant(git("log", "--no-merges", "--format=%B", f"{base}..HEAD", cwd=root).stdout)
     count = lambda rev, path, line: git("show", f"{rev}:{path}", cwd=root, check=False).stdout.split("\n").count(line)
     for m in merges:
         got = merge_losses(m, root)
@@ -502,7 +514,14 @@ def merges_lost(root=ROOT):
             continue
         # a line put back since (the tip holds more of it than the merge left) is mended
         lost = [x for x in got if count("HEAD", x[0], x[2]) <= count(m, x[0], x[2])]
+        why = next((w for h, w in given.items() if m.startswith(h)), None)
+        if lost and why:  # (Stage 1576) said by the branch: shown each time, and no failure
+            meant += [f"merges_keep_lines: the merge {m[:9]} left out on purpose ({why}): {path}, {side}'s: {line.strip()[:100]!r}"
+                      for path, side, line in lost]
+            continue
         said += losses_said(lost, f"the merge {m[:9]}")
+    if meant:
+        print("\n".join(meant))
     print("\n".join(said) or f"merges_keep_lines: ok ({len(merges)} merge(s) since {base}"
           + (f"; a shallow checkout deepened by {MERGES_DEEPEN}" if shallow else "") + ")")
     return 1 if said else 0
@@ -600,6 +619,15 @@ def self_test_1516():
             os.environ["T_OUT"] = os.path.join(d, "lossy.out")
             g("checkout", "-q", "-B", "tip", lossy)
             with contextlib.redirect_stdout(io.StringIO()):
+                assert merges_lost(d) == 1
+                # (Stage 1576) said on purpose by a commit after it, by its hash and with a reason; any other hash is no word
+                top = g("rev-parse", "HEAD")
+                lossy = g("rev-list", "--merges", "-n", "1", "HEAD")
+                for text, want in ((f"Merge-Meant: {'0' * 40} another merge altogether", 1), (f"Merge-Meant: {lossy}", 1),
+                                   (f"Merge-Meant: {lossy[:9]} the old rule written anew", 0)):
+                    g("commit", "-q", "--allow-empty", "-m", "said", "-m", text)
+                    assert merges_lost(d) == want, text
+                    g("reset", "-q", "--hard", top)
                 assert merges_lost(d) == 1
                 # (Stage 1516, the train's shards) a clone of one commit deepens itself and reads the same; one deepened
                 # too little to reach the merge's base fails, plainly, never a pass

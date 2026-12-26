@@ -340,8 +340,10 @@ TEST_CASE("lay: a haze that thickens at one height while its level creeps is dra
 TEST_CASE("lay: two tubes freezing in a bath of ice and salt, seen close: every pixel that goes on as it was while their fine ice forms shows what it would read again (O48), and a fifth of them or more do (Stage 568)") {
 	// (Stage 679, inbox q472 A) 72 s: its 22 gestures take a person 58 s with the panels shut behind their booknotes (the
 	// hand's way through the Details booknote to stir and record), 48 s before; the 10 s over is the travel, given back so
-	// the tubes are seen where they had frozen through
-	const Close c = close_up("freezing_point", 1, 72);
+	// the tubes are seen where they had frozen through. (Stage 1568) 82 s: Stage 1326's rest on each booknote and the panels'
+	// slide add 10 s more (freezing_point's person screen time 71.1 to 81.6 s); measured on the runners (run 51946412852):
+	// at 72 s no frame has a tube frozen through, at 78 s 432 do, and from 82 s the reading no longer changes
+	const Close c = close_up("freezing_point", 1, 82);
 	REQUIRE_MESSAGE(c.why == "", c.why);
 	MESSAGE("freezing_point: ", c.held, " went on as they were; while held close, ", c.with, " pixels read where every one's colours were ", c.without, "; ", c.dry, " frames with a tube frozen through (O52)");
 	CHECK(c.held * 5 > c.without);
