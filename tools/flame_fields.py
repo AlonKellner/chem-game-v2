@@ -65,8 +65,10 @@ SOLVER_SOURCES = ["native/game/src/flame_solve.cpp", "native/game/include/lab/fl
                   "native/core/src/math.cpp"]
 KINDS = {
     # (Stage 761) 1500, not 300: one version of the solver is 184 rungs now, so 300 held less than two (FLAME_STORE_KEEP)
-    "flame": Kind("flame", "chem_flamegen", "data/flame.json", int(os.environ.get("FLAME_STORE_KEEP", "1500")), SOLVER_SOURCES,  # (rungs: some six of the solver's
-                  [*SOLVER_SOURCES, "native/datagen/flamegen.cpp", "native/game/src/flame_solve_data.cpp", "data/flame.json"],  # versions, 90 kB each)
+    # (Stage 1293) its data the build's data/flame.json worked out (chem_datagen: its fuels' and air's numbers from the tables)
+    "flame": Kind("flame", "chem_flamegen", "{build}/generated/flame.json", int(os.environ.get("FLAME_STORE_KEEP", "1500")), SOLVER_SOURCES,  # (rungs: some six of the solver's
+                  [*SOLVER_SOURCES, "native/datagen/flamegen.cpp", "native/game/src/flame_solve_data.cpp", "data/flame.json",  # versions, 90 kB each)
+                   "native/datagen/datagen.cpp", "data/species.json", "data/elements.json", "data/walls.json"],
                   "--column", "flame", 40, store="-2"),  # (Stage 1002: the first store is the tools' from before Stage 761)
     "plume": Kind("plume", "chem_plumegen", "data/drop_plume.json", 120,  # (runs: some three of the solver's versions, 36 each since Stage 1146)
                   ["native/game/src/drop_plume_solve.cpp", "native/game/src/drop_plume_pack.cpp", "native/game/include/lab/drop_plume.hpp",
@@ -98,8 +100,13 @@ def generator(build, k=FLAME):
     return gen
 
 
+def data_of(build, k=FLAME):
+    """The data a kind's generator reads: the repository's file, or (Stage 1293, "{build}/...") the build's."""
+    return k.data.replace("{build}", build) if k.data.startswith("{build}") else os.path.join(ROOT, k.data)
+
+
 def missing(build, what="--missing", k=FLAME):
-    out = subprocess.run([generator(build, k), what, "--data", os.path.join(ROOT, k.data),
+    out = subprocess.run([generator(build, k), what, "--data", data_of(build, k),
                           "--cache", cache_dir(build, k), "--root", ROOT], capture_output=True, text=True)
     if out.returncode != 0:
         raise SystemExit(f"flame_fields: {k.gen} {what} failed:\n{out.stderr}")
@@ -303,8 +310,9 @@ def share_here(solve_too=False, say=print, root=ROOT, run=None, key=None, path=N
 
 def shard_command(k=FLAME):
     """What a runner runs for each column ({item}): its rungs solved into $OUT, which comes back."""
+    data = k.data.replace("{build}", '$(dirname "$g")')  # (Stage 1293: the build's, beside its generator)
     return (f'g=$(ls native/build*/{k.gen} | head -1); '
-            f'"$g" {k.shard} "{{item}}" --data {k.data} --cache "$OUT" --root .')
+            f'"$g" {k.shard} "{{item}}" --data "{data}" --cache "$OUT" --root .')
 
 
 def keep(files, cache):

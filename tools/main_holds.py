@@ -159,11 +159,11 @@ TRIES = 4  # and a tip's holds are run this often at most: after that the next l
 
 def played(godots=None):
     """(Stage 1557) The games a person plays on this Mac (make run, the editor): a Godot with a window and no script of ours
-    (every tool gives it one, -s)."""
+    (every tool gives it one, -s). (Stage 1586) Or a Steam game, or the flag file (tools/playing.py)."""
+    import playing
     if godots is None:
-        import slots
-        godots = slots.other_godots()
-    return [(pid, cmd) for pid, cmd in godots if not re.search(r"\s(-s|--script|--headless)(\s|$)", cmd)]
+        return playing.people()
+    return [(pid, cmd) for pid, cmd in godots if playing.godot_of_a_person(cmd)]
 
 
 def ledger_entry():
@@ -216,8 +216,8 @@ def hold_once(sha, held, changed, run, tell, log, asked=None, entry=None, lands=
         log(f"main_holds: {sha[:9]}: {name} ({' '.join(argv[2:3])})")
         rc = run(argv)
         rc, said = rc if isinstance(rc, tuple) else (rc, "")
-        if name == "carry" and rc != 0 and SHARED in said:
-            log(f"main_holds: {sha[:9]}: carry not judged: it failed beside a Godot outside its lock")
+        if name == "carry" and rc != 0 and (SHARED in said or playing()):  # (Stage 1586: or a game opened as it ran)
+            log(f"main_holds: {sha[:9]}: carry not judged: it failed beside a person's game or a Godot outside its lock")
             state["put_off"].append(name)
             continue
         why_not = refused(said) if rc != 0 else None
@@ -493,6 +493,8 @@ def main(argv):
     if argv[:1] == ["--self-test"]:
         return self_test()
     if argv[:1] == ["run"] and len(argv) > 1:
+        import memory_cap  # (Stage 1586) a loop that grows ends itself, said; the next land's holds take its tip up
+        memory_cap.guard("main_holds.py")
         return run_holds(argv[1])
     if argv[:1] == ["status"]:
         return status()

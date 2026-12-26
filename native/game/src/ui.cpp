@@ -150,7 +150,7 @@ bool Ui::Impl::batch_done() {
 
 bool Ui::Impl::at_rest() const {
 	return !(down || drag >= 0 || carrying || putting_down || pouring || tap_fill >= 0 || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
-		room_level != room_set || names_moving() || signs_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
+		room_level != room_set || names_moving() || signs_moving() || goal_strip_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
 		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || lists_moving() || // (Stage 1277: the compendium's rows scrolling; Stage 1173: the log's and the chart's lists easing)
 		pred_moving()); // (Stage 1404: the calculator's job running, its answer easing in)
 }
@@ -772,6 +772,12 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.py = y;
 			return;
 		}
+		if (down && !m.down && m.drag < 0 && m.goal_strip_press(x, y)) { // (Stage 1513) a goal's chip: Storage at its slot
+			m.down = down;
+			m.px = x;
+			m.py = y;
+			return;
+		}
 		// (Stage 1254, §13.26) a press on a name or its card pins the card; anywhere else lets the cards go and goes on
 		if (down && !m.down && m.names_press(names_x, names_y, m.drag < 0 && !m.menu)) {
 			m.down = down;
@@ -1221,6 +1227,7 @@ void Ui::frame(double seconds) {
 	m.meet_frame(); // (Stage 1277) what a handled vessel holds, met
 	m.say_step(); // (Stage 685) and a tutorial's step as it comes
 	m.ease_lists(seconds); // (Stage 1173) the notebook's log and chart scrolled, eased
+	m.ease_goal_strip(seconds); // (Stage 1513) the goal strip's chips to their goals, eased
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
 	// with what the frames owe: a screen replay seeks from it
 	if (m.journal && m.lab && m.screen_due) {
@@ -2703,6 +2710,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	std::string_view rest;
 	if (after("booknote:", rest)) { // (Stage 679) a panel's booknote, on the screen's edge
+		if (Rect r; rest == "help") {
+			return m.help_rect(what, r) && centre(r); // (Stage 1382) the puzzle's help card's tab
+		}
 		for (const Impl::Drawer d : { Impl::Drawer::Supplies, Impl::Drawer::Storage, Impl::Drawer::Details, Impl::Drawer::Menu }) {
 			if (rest == Impl::booknote_name(d)) {
 				return centre(Impl::booknote_rect(d));
@@ -2872,6 +2882,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	// (Stage 200) the closing question's answers; the list's replays, and each kept journal in it; a replay's bar
 	if (what == "journal:keep" || what == "journal:discard") {
 		return !m.keep_question.empty() && centre(Impl::keep_button(what == "journal:keep"));
+	}
+	if (what.substr(0, 6) == "goals:") { // (Stage 1513) a goal's chip on the strip
+		Rect r;
+		return m.goal_chip_of(std::string(what), r) != nullptr && centre(r);
 	}
 	if (what == "spoilt:again" || what == "spoilt:on") { // (Stage 1209)
 		return m.spoil_shown() != nullptr && centre(Impl::spoil_button(what == "spoilt:again"));

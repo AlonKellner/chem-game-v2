@@ -2766,6 +2766,12 @@ C2H5OH), adiabatic 2196 K (Stage 124's), boiling point 351.4 K (NIST WebBook); i
 Air at 300 K: 28.97 g/mol, oxygen 0.233 by mass, kinematic viscosity 1.6e-5 m^2/s, viscosity and diffusivities as
 T^1.7 (rho D as T^0.7). Confidence: medium. The diffusivities are the tables' to some 10 %, and they set the heights
 the gate reads.
+(Stage 1293, QA's Q-19) Derived since, not typed: `chem_datagen` works each fuel's molar mass out from its species'
+formula by `data/elements.json` (methane 16.043, ethanol 46.069, butane 58.124 g/mol), its diffusivity in air as its
+species' `air_diffusion` (ethanol 1.29e-5, methane 2.21e-5 m^2/s, at 298.15 K, taken at the solve's 300 K as before), a
+liquid fuel's boiling point where its liquid's and vapour's Gibbs energies meet (ethanol 351.16, methanol 337.38,
+propan-2-ol 355.07 K, against the WebBook's 351.4, 337.8, 355.5) and the air's viscosity at 300 K and its power of T
+from `data/walls.json`'s air (1.576e-5 m^2/s, T^1.702).
 
 **The flame's sheet (calibrated).** The mantle's light where its mixture is stoichiometric,
 exp(-(ln phi / 0.25)^2), times its scalar dissipation. Its soot is measured rates' since Stage 535 ("A flame's soot").
