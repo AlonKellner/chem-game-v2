@@ -267,6 +267,29 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1580.0 (2026-12-26, Stage 1580; what a search proves main fails is kept as main's known)
+
+- Tooling (docs/TDD_1580_WHAT_MAIN_FAILS_IS_KEPT.md): an entry that a train's search finds main alone to fail counts as main's known failure from then on, 24 hours
+  at most; six stages were halved on 2026-12-26 for main's own `shares_drift`. `train.py known` takes a test's name with no dot.
+
+## 0.1567.1 (2026-12-25, Stage 1393; the joint solve steepened by each species' own activity coefficient)
+
+- `docs/TDD_1393_A_SPECIES_OWN_SLOPE.md`. The joint solve's slope is an ideal mixture's; in a strong film of a few
+  quanta it overshot and swung to its last round. Each species' own activity coefficient's turn, from the last round,
+  now steepens its slope. Pays Stage 1364's owed sulfate rows (q1427 A, q1444 A): on 1364's tree sulfate's dearest
+  sample 3.11 G to 1.45 G instructions, its whole 78.9 G to 70.7 G. On main every pace row held.
+
+## 0.1567.0 (2026-12-26, Stage 1567; what a land names reaches the entry its sign-off made)
+
+- Tooling (docs/TDD_1567_WHAT_A_LAND_NAMES.md): the land's CARRIES, WITH, LANE and PRIORITY are taken by a branch its sign-off had queued already;
+  they were dropped unsaid, and Stage 1345 was held for a stage its land carried. CARRIES=773 is read as stage-773.
+
+## 0.1562.5 (2026-12-26, Stage 1560; a reset compared with the bench as it opened, frame for frame: main's plume_bugs.2)
+
+- `plume_bugs.2` compares each vessel after a reset with the bench as it opened at the same frame (1, 30, 120), the user's
+  q1642 (A), 0.02 kept: a stirred liquid spins up from rest after either, and the reset draws exactly what opening does.
+  No behaviour or record changes.
+
 ## 0.1562.4 (2026-12-26, Stage 1556; the puzzles' titles by the user's rule)
 
 - **24 puzzle titles renamed** by the user's rule, the list approved by the user on 2026-12-26 at 14:55 UTC (relayed by the inbox) (a level's title mentions the central realization subtly; an introduction may be explicit; 6 keeps its title): the list is in `docs/TDD_1556_TITLES.md`, and in `data/puzzles.json` and the walkthroughs together. A test holds that no title is empty or repeated and that the walkthroughs' headings carry them (`test_puzzle_titles.cpp`). Ids and numbers do not change. Data, docs and tests; no record moves.
