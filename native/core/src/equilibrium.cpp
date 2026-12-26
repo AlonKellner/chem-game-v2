@@ -626,7 +626,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 	// it (a secant): 1 + it, the round's slope of that species steepened by it, never flattened (stiff); and what the
 	// round its slope was last read at left (its amount's, its activity's and its sums' logarithms)
 	std::vector<double> stiff(reacting, 1.0), was_lna(reacting, 0.0), was_lnm(reacting, 0.0), was_sums(reacting, 0.0);
-	std::vector<char> seen(reacting, 0);
+	std::vector<char> seen(reacting, 0), old_slope(reacting, 0); // (old_slope: its slope this round is an older one)
 	std::vector<detail::Presence> presence(count, detail::Presence::Present);
 	std::vector<std::array<double, SUMS_MOST>> k(reacting), w(reacting);
 	Liquids strata; // (Stage 532) the liquids the cell's stand as, a round
@@ -838,12 +838,14 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			// (three figures at the least) its last slope is kept, and so is the point it is read from, until it has
 			// moved that far
 			const double least = SECANT_LEAST * std::max({ 1.0, std::fabs(lnm), std::fabs(lna) });
+			old_slope[r] = 0;
 			if (!seen[r]) {
 				seen[r] = 1;
 			} else if (std::fabs(lnm - was_lnm[r]) > least) {
 				const double moved_n = lnm - was_lnm[r], ideal = moved_n - (of_sums - was_sums[r]);
 				stiff[r] = 1.0 + std::max(0.0, ((lna - was_lna[r]) - ideal) / moved_n);
 			} else {
+				old_slope[r] = 1;
 				continue; // (its last slope kept, and the point it is read from)
 			}
 			was_lnm[r] = lnm;
@@ -1093,10 +1095,11 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 					}
 				}
 			} else if (active[r]) {
-				// (Stage 1393) the step as its ideal slope would take it: a slope steepened by what the last rounds read damps the
-				// way there, never the rest (at the answer the ideal step is nought too); a damped step read as the rest left
-				// water a few quanta short of its steam, where its own move was too small to read a slope from
-				moved = std::max(moved, std::fabs(step[r]) * stiff[r] * std::max(out.quanta[at[r]], 1e4));
+				// (Stage 1393) a slope kept from older rounds (its own move too small to read one from) damps the way there, never
+				// the rest: read as the ideal slope's step (at the answer that is nought too), where the damped one left water a
+				// few quanta short of its steam. A slope read this round is the step's own, and so is any in a cell held at the activity model's range
+				// (its bound's column governs the rest there: copper sulfate's pentahydrate, test_debug)
+				moved = std::max(moved, std::fabs(step[r]) * (old_slope[r] && !bound ? stiff[r] : 1.0) * std::max(out.quanta[at[r]], 1e4));
 				// (a trace falls by thirty powers of e in a round at most: it stays an amount)
 				out.quanta[at[r]] *= exp(std::max(take * step[r], -30.0));
 			}

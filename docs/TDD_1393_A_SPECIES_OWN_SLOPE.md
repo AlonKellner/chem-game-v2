@@ -108,3 +108,7 @@ coefficient's own slope on the diagonal, the rest as before.
   the slope's factor): at the answer both are nought, and a damping can no longer pass for rest. Floors tried: 8 ulps
   x 1000 (4 cells moved), the ideal slope reset below the floor (2 moved, but a settled cell took 8 rounds, 6 allowed);
   the square root of epsilon with the undamped rest passes all of chem_tests.equilibrium.
+- The undamped rest, first as every species' step times its slope, left copper sulfate over the activity model's range
+  with no pentahydrate (lab_tests.debug.2: 21.6 against 20): a slope read this round is the step's own, and the bound's
+  column governs the rest in a held cell. The factor is now only for a slope kept from older rounds (its own move under
+  SECANT_LEAST), in a cell that is not held at the range.
