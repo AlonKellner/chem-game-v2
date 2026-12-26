@@ -2,6 +2,7 @@
 // The lab's sounds (GAME_SPEC §13.22, Stage 715)
 #include "chem/math.hpp"
 #include "chem/quantity.hpp"
+#include "lab/shock.hpp"
 #include "lab/sound_data.hpp"
 
 #include <nlohmann/json.hpp>
@@ -81,9 +82,11 @@ const Data &data() {
 		o.splash_efficiency = jet.at("splash").at("efficiency").get<double>();
 		o.splash_hz = jet.at("splash").at("hz").get<double>();
 		const auto &wall = j.at("wall");
-		o.glass_e_pa = wall.at("young_pa").get<double>();
-		o.glass_kg_m3 = wall.at("kg_m3").get<double>();
-		o.glass_poisson = wall.at("poisson").get<double>();
+		// (Stage 1452) borosilicate glass's: data/walls.json's, its one home (shock's materials)
+		const shock::Material &glass = *shock::material("glass");
+		o.glass_e_pa = glass.young;
+		o.glass_kg_m3 = glass.density;
+		o.glass_poisson = glass.poisson;
 		o.mode_q_dry = wall.at("q_dry").get<double>();
 		o.mode_q_wet = wall.at("q_wet").get<double>();
 		o.mode_gain = wall.at("gain").get<double>();
