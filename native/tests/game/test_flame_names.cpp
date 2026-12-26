@@ -205,6 +205,7 @@ TEST_CASE("flame names: each metal's flame as a picture, where asked (Stage 1152
 			for (int i = 0; i < 30 || (ui->view_moving() && i < 900); ++i) {
 				ui->frame(1.0 / 60.0);
 			}
+			REQUIRE_MESSAGE(reach::flame_cut_off(*ui, "item:burner").empty(), reach::flame_cut_off(*ui, "item:burner")); // (Stage 1607)
 			if (std::string(from) != "none") {
 				REQUIRE_MESSAGE(ui->lab().command(std::string(R"({"do": "flame_test", "burner": "burner", "from": ")") + from + "\"}", why), why);
 				most_in_flame(*ui);

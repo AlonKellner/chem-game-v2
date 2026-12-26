@@ -1,3 +1,5 @@
+# GAME_SPEC version history
+
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
@@ -262,13 +264,27 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
-## 0.1604.7 (2026-12-26, Stage 1600; the joint solve's matrix holds a liquid's own slope)
+## 0.1607.1 (2026-12-26, Stage 1600; the joint solve's matrix holds a liquid's own slope)
 
 - `docs/TDD_1600_THE_LIQUIDS_OWN_SLOPE.md`. `Simulation::solve_together` summed Aqueous and Gas species only in its
   matrix, so iodine with a second liquid had no slope of its own there (a finite difference of the matrix: 13.228 times
   it, against 1 + n_aq / n_l = 13.26). Its Newton overshot, and 98 % of triiodide's solves ran their 32 iterations and
   settled nothing. A liquid species' slope, 1/n minus 1/N over the cell's liquid, is in it. 98 of 408 solves
   settled before, 299 of 308 after; triiodide's dearest step 187.4 G to 16.4 G instructions.
+
+## 0.1607.0 (2026-12-26, Stage 1607; a zoomed test sees its subject)
+
+- The tests that zoom to a flask or a flame require that it is on the screen; none was found blind
+  (`docs/TDD_1607_THE_SUBJECT_IN_VIEW.md`). Tests alone; no record moves.
+- This file's title is at its first line again, once: a merge had left it among the entries. The merge tool puts it there and the
+  lint holds it.
+
+## 0.1606.0 (2026-12-26, Stage 1606; 55a's goals hold the solid apart from its water, an exploit closed)
+
+- Puzzle 55a: each of its five goals now also holds the water on the handed-in item to at most 1 gram (the allowance
+  `base_leaves` uses), so a mixed cup handed in whole is not met: the solid must be separated from its water, by the paper or by pouring a
+  settled cup off (Puzzle, the Inbox's goals review). The two-pairs-in-one-cup test pours into a flask that has the room and checks both goals it names; the
+  benches' notes name their stages (`docs/TDD_1606_MEND_55A_65A.md`). No record moves.
 
 ## 0.1604.6 (2026-12-26, Stage 1593; a salt in damp air, in the new solver)
 
@@ -377,8 +393,6 @@
   comes down as rust for the paper to keep; data only, a bench, a catalogue entry and its PZ1 steps
   (`docs/TDD_1588_BLUE_INTO_BROWN.md`). No record moves.
 
-# GAME_SPEC version history
-
 ## 0.1602.4 (2026-12-26, Stage 1548; a lesson: copper won from green rock)
 
 - `docs/TDD_1548_COPPER_FROM_GREEN_ROCK.md`. A new experiment, `copper_ore`: crushed malachite and sand leached with acid,
@@ -390,8 +404,6 @@
 - Puzzle 55a: five pairs of 50 mL cups, each pair to be poured together, filtered and the solid handed in under its own
   name (chalk, barium white, blue flakes, rust, zinc white); data only, a bench, a catalogue entry and its PZ1 steps
   (`docs/TDD_1585_MAKE_SOLIDS.md`). No record moves.
-
-# GAME_SPEC version history
 
 ## 0.1602.2 (2026-12-26, Stage 1582; the tap's stop reads no freed view: main's ASan on ui_tap_stand.3)
 
