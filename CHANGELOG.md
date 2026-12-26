@@ -3,7 +3,7 @@
 ## Unreleased (2026-12-26, Stage 1594; iodic acid)
 
 - Iodate takes up a hydrogen ion in strong acid (iodic acid, Ka 0.156 at 25 °C, by the NBS tables), so a salt of iodate dissolves
-  more in acid than in water (`docs/TDD_1594_IODIC_ACID.md`). No record moves.
+  more in acid than in water, and the notebook's acid chart gains its row, pKa 0.81 (`docs/TDD_1594_IODIC_ACID.md`). No record moves.
 
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 

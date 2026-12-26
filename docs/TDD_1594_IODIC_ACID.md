@@ -5,7 +5,8 @@ Iodate stayed an ion in any acid. Iodic acid is strong, but not wholly: Ka is 0.
 A salt of iodate then dissolved too little in acid.
 
 ## 2. What is added
-One dissolved species, `iodic_acid_aq`, last in the table, and one fast balance, `iodic_acid_dissociation`. No code. The numbers and their sources:
+One dissolved species, `iodic_acid_aq`, last in the table, and one fast balance, `iodic_acid_dissociation`. No code. The notebook's acid chart,
+made from the balances, gains its row (pKa 0.806). The numbers and their sources:
 docs/DATA_SOURCES.md, "Iodic acid (Stage 1594)". None was set by a silver iodate measurement.
 
 ## 3. Tests (`test_salts_on_demand.cpp`)
