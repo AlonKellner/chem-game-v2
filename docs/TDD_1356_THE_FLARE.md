@@ -624,3 +624,41 @@ every session record made in that window was of a bench that does not exist, and
 counter is to be added, run, read, and reverted before anything is committed, with `git diff` read before every commit
 while it is in the tree. The lesson of 1280 is not "probes are bad"; it is that a probe which changes no number can
 still change a record, so it must never be in the tree when a record is made.
+
+## What the trace must show, written down before the trace is run (2026-12-26)
+
+Chem's objection to the measurement above is the right one and it is not answered by any number already in it:
+**"charged to step 10" says where the cost is, not why.** A real flare is short and dear; a stepper hunting between two
+states is long and dear; in a total of 1083 substeps over 60 s -- 0.055 s a step on average -- the two look alike. One
+is this stage's physics being right. The other is a bug of mine, and it would be a bug I asked the user to accept as
+a cost.
+
+So the trace is one line per substep of step 10: time, dt, which guide set dt, the surface's temperature, the metal
+left, and the rate. **The verdict rule is set here, before the trace exists**, because a rule written afterwards is
+only a description of what was found:
+
+- **The flare's own price** -- small steps ONLY while the metal burns, dt wide again once it is gone, and the surface
+  temperature rising and falling ONCE. Then the cost is the chemistry's and the figure goes to the Inbox.
+- **Hunting** -- small steps continuing after the metal is gone, or dt, the surface temperature or the rate going up
+  and down step by step rather than once. Then it is mine to mend inside 1356, and the figure is counted again after.
+
+**"After the burn" is defined now, not later: the metal under 1 % of what it started with, or its rate under 1 % of its
+peak** (Chem's own suggestion, taken as written so the threshold is not mine to tune once I have seen the numbers).
+
+The trace is a print to stderr. It does not enter a commit, by the rule this document already carries.
+
+### And the baseline was not what I first reported
+
+I compared against the row's recorded figures and said 1.28x and 2.17x. The row also carries an **`owed`** block --
+`work_all` 16.54 G, `work_most` 1.22 G, x100 8.69 G and 1.14 G, "since Stage 591; Wall owes the fix" -- an allowance
+already accepted above the record, for a cost that is Wall's to mend and not this stage's. Chem named it; I had looked
+only at `work_why` and missed a field beside it. Both comparisons belong in the ask, because only one of them is this
+stage's own doing:
+
+| work_most | against the record (0.945 G) | against what is already owed (1.22 G) |
+|---|---|---|
+| now 2.05 G | 2.17x | **1.68x** |
+| at 100x's cap, now 1.99 G | 2.25x | **1.75x** |
+
+The whole run: 17.98 G against the record's 14.10 G is 1.28x, and against the owed 16.54 G it is **1.087x**. The figure
+this stage is answerable for is the right-hand column; the left-hand one includes a debt someone else owes.
