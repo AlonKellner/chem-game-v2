@@ -429,7 +429,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 				}
 				// all of it, or the grams typed (Stage 50; from a vessel with no liquid); by instruments the solids, by hand
 				json command = { { "do", "tip" }, { "from", id(from) }, { "to", id(to) } };
-				if (species != "solid" || !(view.instruments || lab_view.secret)) { // (Stage 1170)
+				if (species != "solid") { // (Stage 1170; Stage 1511: "the solid", a mix's or by instruments, all its solids in proportion)
 					command["species"] = species;
 				}
 				if (const std::optional<double> g = typed(); g && !amount_in_ml()) {
