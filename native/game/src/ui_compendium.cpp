@@ -183,11 +183,6 @@ auto Ui::Impl::comp_scroll_by(float by) -> void {
 	comp_since = a11y_clock;
 }
 
-auto Ui::Impl::comp_line_a(const CompLine &l) const -> float {
-	const float t = comp_swap_t();
-	return l.wanted ? l.a0 + (1.0f - l.a0) * t : l.a0 * (1.0f - t);
-}
-
 auto Ui::Impl::comp_swap_t() const -> float {
 	return static_cast<float>(std::clamp((a11y_clock - comp_swap_since) / FOCUS_FADE_S, 0.0, 1.0));
 }
@@ -233,29 +228,29 @@ auto Ui::Impl::comp_changed() -> void {
 			a[key] = at->second * (1.0f - t);
 		}
 	}
-	{ // (SM1, mend) each empty-list line eases by its own words: one that stays keeps its alpha, a new one comes in, one dropped goes out from where it was
-		std::vector<CompLine> lines;
-		const auto want = [&](const std::string &text, int slot) {
-			if (text.empty()) {
-				return;
-			}
-			float shown_a = 0.0f;
+	{ // (SM1, mend) the lines the list that was showed, each at the alpha it has now (they ease on, or out, in paint_compendium by what the new list says)
+		const auto shown = [&](const std::string &text, int slot) {
 			for (const CompLine &l : comp_lines) {
 				if (l.text == text && l.slot == slot) {
-					shown_a = comp_line_a(l);
+					return l.a0 + (1.0f - l.a0) * t; // (one that was coming in goes on from there)
 				}
 			}
-			lines.push_back(CompLine{ text, slot, shown_a, true });
+			return t; // (no line of it before: it came in from nothing at the change, or stands at full where none is easing: t is 1)
+		};
+		std::vector<CompLine> lines;
+		const auto had = [&](const std::string &text, int slot) {
+			return std::any_of(lines.begin(), lines.end(), [&](const CompLine &n) { return n.text == text && n.slot == slot; });
 		};
 		if (now.rows.empty()) {
-			want(now.empty_line, 0);
-			want(now.empty_hint, 1);
+			for (const auto &[text, slot] : { std::pair<std::string, int>{ now.empty_line, 0 }, std::pair<std::string, int>{ now.empty_hint, 1 } }) {
+				if (!text.empty()) {
+					lines.push_back(CompLine{ text, slot, std::min(shown(text, slot), 1.0f) });
+				}
+			}
 		}
-		for (const CompLine &l : comp_lines) {
-			const float cur = comp_line_a(l);
-			const bool stays = std::any_of(lines.begin(), lines.end(), [&](const CompLine &n) { return n.text == l.text && n.slot == l.slot; });
-			if (!stays && cur >= 0.002f) {
-				lines.push_back(CompLine{ l.text, l.slot, cur, false });
+		for (const CompLine &l : comp_lines) { // (lines still going out from the change before keep going from where they are)
+			if (!had(l.text, l.slot) && l.a0 * (1.0f - t) >= 0.002f && t < 1.0f) {
+				lines.push_back(CompLine{ l.text, l.slot, l.a0 * (1.0f - t) });
 			}
 		}
 		comp_lines = std::move(lines);
@@ -496,25 +491,30 @@ auto Ui::Impl::paint_compendium() -> void {
 		const float a0 = t >= 1.0f || was == comp_prev_a.end() ? (t >= 1.0f ? 1.0f : 0.0f) : was->second;
 		paint_comp_entry(k, e, r, comp_shown(r) * (a0 + (1.0f - a0) * t), t >= 1.0f);
 	}
-	{ // the empty list's lines (SM1, mend): each at its own alpha, by its own words; one the list never changed from is shown at full
-		const auto at = [&](int slot) { return COMP_LIST.y + (slot == 0 ? 24.0f : 46.0f); };
-		const auto put = [&](const std::string &s, int slot, float alpha) {
-			if (alpha > 0.0f) {
-				text(NOTEBOOK.x + 20, at(slot), s, faded(DIM, alpha), slot == 0 ? 14 : 13);
+	{ // the empty list's lines (SM1, mend): each by its own words, easing on from the alpha it was shown at, or in from 0; one the list no longer says, out
+		const auto put = [&](const std::string &words, int slot, float alpha) {
+			if (!words.empty() && alpha > 0.0f) {
+				text(NOTEBOOK.x + 20, COMP_LIST.y + (slot == 0 ? 24.0f : 46.0f), words, faded(DIM, alpha), slot == 0 ? 14 : 13);
 			}
 		};
-		const auto known = [&](const std::string &s, int slot) {
-			return std::any_of(comp_lines.begin(), comp_lines.end(), [&](const CompLine &l) { return l.wanted && l.text == s && l.slot == slot; });
+		const auto was_a = [&](const std::string &words, int slot) { // (its alpha when the rows last changed: -1 where it was not shown)
+			for (const CompLine &l : comp_lines) {
+				if (l.text == words && l.slot == slot) {
+					return l.a0;
+				}
+			}
+			return -1.0f;
 		};
+		const bool says = k.rows.empty();
+		const auto now_says = [&](const std::string &words, int slot) { return says && words == (slot == 0 ? k.empty_line : k.empty_hint); };
 		for (const CompLine &l : comp_lines) {
-			put(l.text, l.slot, comp_line_a(l));
+			put(l.text, l.slot, now_says(l.text, l.slot) ? l.a0 + (1.0f - l.a0) * t : (t < 1.0f ? l.a0 * (1.0f - t) : 0.0f));
 		}
-		if (k.rows.empty()) {
-			if (!known(k.empty_line, 0)) {
-				put(k.empty_line, 0, 1.0f);
-			}
-			if (!known(k.empty_hint, 1)) {
-				put(k.empty_hint, 1, 1.0f);
+		if (says) {
+			for (const auto &[words, slot] : { std::pair<std::string, int>{ k.empty_line, 0 }, std::pair<std::string, int>{ k.empty_hint, 1 } }) {
+				if (was_a(words, slot) < 0.0f) {
+					put(words, slot, t); // (a new line comes in from nothing; one the list never changed from stands at full strength: t is 1)
+				}
 			}
 		}
 	}

@@ -198,7 +198,7 @@ Existing tests changed: none.
 
 - **The empty list's lines ease by their own words.** Only the message's alpha was carried, so the hint under it ("elements: the periodic table")
   came or went in a frame at full strength when the list stayed empty across a change ("copper" to "copperz", a state chip on an empty list). Each
-  line (`CompLine`: its words, its slot, its alpha when the rows last changed, whether the list still says it) now keeps its own alpha: one that stays
+  line of the list that was (`CompLine`: its words, its slot, its alpha when the rows last changed) keeps its own alpha, and the new list's lines ease on from it by their words: one that stays
   goes on, a new one comes in from 0, one dropped goes out from where it was, a changed message crossfades. Test (frame by frame, at a person's pace):
   the hint goes out and comes in by the views' own step, the message beside it never moves, by key and by chip.
 - **The fast-typing test saw only what was drawn.** A watched text not drawn is alpha 0 now (as the other SM1 cases take it), so a row that vanishes at
