@@ -1,14 +1,17 @@
-// Stage 1293: a salt's glow follows the flame's heat, and its side falls as real salt flames are photographed to (GAME_SPEC
-// §12.5 "A flame's fields"; docs/TDD_1293_SALT_GLOW.md). The rate is measured (data/flame.json "salt_edge"; Stage 1332,
-// docs/TDD_1332_GLARE.md §5): Skyr's photographed sodium and lithium flames fall 0.8 decades a millimetre at their side
-// (0.5 to 1.3 by the photographs' scale). Measured here as the photographs were (photo_fall.py, the same method on both):
-// the drawn truth's linear luminance less each row's background (its 5th percentile), the log10's least-squares slope
-// where the light stands between 3 % and 60 % of the row's peak. These limits were written before any number was read:
-// - the fall, the median over the flame's middle rows and both its sides: 0.8 decades a mm within a fifth (0.64 to 0.96;
-//   the photographs' tone curve alone puts a fifth on their slope);
-// - SM1 (lab/smooth.hpp SmoothMeasure's `moved`, 4): as the salt's load fades and as the room's lights are dragged, no
-//   pixel of a row across the flame's edge moves by more than SM1's step in a frame, and the edge's place (where the row's
-//   own light falls to 3 % of its peak) by no more than half a pixel.
+// Stage 1293: a salt flame's light as real salt flames are photographed (GAME_SPEC §12.5 "A salt's flame";
+// docs/TDD_1293_SALT_GLOW.md). Skyr's sodium and lithium flames on Wikimedia Commons [@skyr2024sodium] [@skyr2024lithium]
+// (CC BY 4.0) are measured by the same method as the drawn truth here (the cache's evidence/stage-1332/scripts/photo_fall.py
+// and evidence/stage-1293/height/scripts/height.py). These limits were written before any number was read:
+// - the side's fall (photo_fall.py: each row's linear luminance less its background, its 5th percentile, the log10's
+//   least-squares slope where the light stands between 3 % and 60 % of the row's peak), the median over the flame's
+//   middle rows and both its sides: the photographs' 0.8 decades a mm within a fifth (0.64 to 0.96; their tone curve
+//   alone puts a fifth on their slope);
+// - the plume's height (height.py: on the axis column, the salt's light, the red, at 10 % of its axis peak, over the
+//   flame's top, its own glow, the blue, at 10 % of its axis peak; the game's flame top its plain flame's): 9 to 33 mm,
+//   the photographs' 13 to 25 with a third for their camera and their few flames (q1558);
+// - SM1 (lab/smooth.hpp SmoothMeasure's `moved`, 4): as the salt's load fades, as it comes in from a dipped loop and as
+//   the room's lights are dragged, no pixel of a row across the flame's edge moves by more than SM1's step in a frame,
+//   and the edge's place (where the row's own light falls to 3 % of its peak) by no more than half a pixel.
 
 #include "lab/colour.hpp"
 #include "lab/optics_scene.hpp"
@@ -20,6 +23,9 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
+#include <cstdio>
+#include <cstdlib>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -98,7 +104,7 @@ double place_of(const std::vector<double> &ys, double share) {
 }
 
 // the flames bench, its burner wide open, a salt's drop in it (none: nullptr), the view zoomed 2 at its flame and at rest
-std::unique_ptr<lab::Ui> bench(const char *salt) {
+std::unique_ptr<lab::Ui> bench(const char *salt, bool zoomed = true) {
 	std::string why;
 	auto ui = lab::Ui::open(pupil::read("data/benches/flames.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -114,6 +120,9 @@ std::unique_ptr<lab::Ui> bench(const char *salt) {
 	}
 	float bx = 0.0f, by = 0.0f;
 	REQUIRE(ui->locate("item:burner", bx, by));
+	if (!zoomed) { // (the bench's first view: its bottles and its burner in sight)
+		return ui;
+	}
 	ui->zoom(bx, by - 40.0f, 2.0f);
 	for (int i = 0; i < 30 || (ui->view_moving() && i < 900); ++i) {
 		ui->frame(1.0 / 60.0);
@@ -186,28 +195,47 @@ double fall_of(lab::Ui &ui) {
 // what a row across the flame's left edge shows, frame by frame (the truth at the exposure the screen's meter has stepped
 // to, through the display's rules and the gamut), and its own light's 3 % place; the worst of either's step a frame
 struct Watch {
-	int w = 96;
-	double exposure = 0.0, worst_shown = 0.0, worst_place = 0.0, last_place = -1.0;
+	int w = 96, edge_up = 200; // (its row across the edge: this far over the burner's mouth, px)
+	double exposure = 0.0, worst_shown = 0.0, worst_place = 0.0, last_place = -1.0, worst_body = 0.0;
 	std::vector<lab::CieLab> before;
-	explicit Watch(const lab::Ui &ui) : exposure(lab::optics_exposure_target(ui.optics().lights_level)) {}
+	// (Stage 1293) and the flame's body: rows at these heights over the burner's mouth (px), 120 px across its axis
+	std::vector<int> ups;
+	std::vector<std::vector<lab::CieLab>> body_before;
+	explicit Watch(lab::Ui &ui) : exposure(lab::optics_exposure_target(ui.optics().lights_level)) {}
+	lab::CieLab shown_at(lab::Ui &ui, int x, int y, double level, double *own = nullptr) const {
+		double c[3];
+		lab::optics_truth(ui.optics(), x, y, c);
+		if (own != nullptr) {
+			*own = luminance(c);
+		}
+		for (double &v : c) {
+			v *= exposure;
+		}
+		lab::optics_display_light(c, level, exposure);
+		lab::gamut_map(c);
+		return shown_of(c);
+	}
 	void look(lab::Ui &ui) {
 		float bx = 0.0f, by = 0.0f;
 		REQUIRE(ui.locate("item:burner", bx, by));
-		const int y = static_cast<int>(by) - 200, x0 = static_cast<int>(bx) - w;
+		const int y = static_cast<int>(by) - edge_up, x0 = static_cast<int>(bx) - w;
 		const double level = ui.optics().lights_level;
 		exposure = lab::optics_exposure_step(exposure, lab::optics_exposure_target(level), 1.0 / 60.0);
+		body_before.resize(ups.size());
+		for (size_t r = 0; r < ups.size(); ++r) {
+			std::vector<lab::CieLab> row;
+			for (int x = static_cast<int>(bx) - 60; x < static_cast<int>(bx) + 60; ++x) {
+				row.push_back(shown_at(ui, x, static_cast<int>(by) - ups[r], level));
+				if (!body_before[r].empty()) {
+					worst_body = std::max(worst_body, lab::eye_difference(body_before[r][row.size() - 1], row.back()));
+				}
+			}
+			body_before[r] = row;
+		}
 		std::vector<lab::CieLab> now(static_cast<size_t>(w));
 		std::vector<double> own(static_cast<size_t>(w));
 		for (int i = 0; i < w; ++i) {
-			double c[3];
-			lab::optics_truth(ui.optics(), x0 + i, y, c);
-			own[static_cast<size_t>(i)] = luminance(c);
-			for (double &v : c) {
-				v *= exposure;
-			}
-			lab::optics_display_light(c, level, exposure);
-			lab::gamut_map(c);
-			now[static_cast<size_t>(i)] = shown_of(c);
+			now[static_cast<size_t>(i)] = shown_at(ui, x0 + i, y, level, &own[static_cast<size_t>(i)]);
 			if (!before.empty()) {
 				worst_shown = std::max(worst_shown, lab::eye_difference(before[static_cast<size_t>(i)], now[static_cast<size_t>(i)]));
 			}
@@ -288,36 +316,179 @@ TEST_CASE("salt glow: as a salt's load fades from the flame and as the room's li
 }
 
 TEST_CASE("salt glow: at a person's pace a salt dipped in by the hand and the room's lights dragged to 1 %, frame by frame, the flame's edge never changes at once (Stage 1293)") {
-	auto ui = bench(nullptr);
-	// the sodium's vessel carried to the flame four pixels a frame and let go there: a loop dipped and held in it
-	float sx = 0, sy = 0, fx = 0, fy = 0;
-	REQUIRE(ui->locate("item:sodium", sx, sy));
-	REQUIRE(ui->locate("flame:burner", fx, fy));
-	ui->pointer(sx, sy, false);
-	ui->frame(1.0 / 60.0);
-	ui->pointer(sx, sy, true);
-	ui->frame(1.0 / 60.0);
-	const int steps = static_cast<int>(std::ceil(std::hypot(fx - sx, fy - sy) / 4.0));
-	for (int s = 1; s <= steps; ++s) {
-		const float t = static_cast<float>(s) / static_cast<float>(steps);
-		ui->pointer(sx + (fx - sx) * t, sy + (fy - sy) * t, true);
-		ui->frame(1.0 / 60.0);
-	}
-	ui->pointer(fx, fy, false);
-	ui->frame(1.0 / 60.0);
-	bool in = false;
-	for (const lab::ItemView &v : ui->lab().view().items) {
-		in = in || (v.id == "burner" && !v.flame_load.empty());
-	}
-	REQUIRE(in); // (the hand's dip made the flame test)
-	// from the frame the salt is in: the edge watched as it settles, then as the lights are dragged
-	Watch watch(*ui);
-	for (int f = 0; f < 30; ++f) {
+	// (Stage 1293) the dip comes in as the loop heats (data/flame.json model "loop_heat_s"): watched from the frame before
+	// the hand lets go, the flame's edge and its body over the carried vessel, through the light's rise, then the lights
+	// dragged; a sodium flame lit and one dipped at 1 % (where it is some hundred times the room's white)
+	for (const bool dim : { false, true }) {
+		INFO((dim ? "dipped at 1 %" : "dipped lit"));
+		auto ui = bench(nullptr, false); // (the bench's first view: the bottle and the burner both in sight)
+		if (dim) {
+			lights_to(*ui, 4);
+			REQUIRE(ui->room_level() == doctest::Approx(0.01));
+		}
+		// the sodium's vessel carried to the flame four pixels a frame and let go there: a loop dipped and held in it
+		float sx = 0, sy = 0, fx = 0, fy = 0, bx = 0, by = 0;
+		REQUIRE(ui->locate("item:sodium", sx, sy));
+		REQUIRE(ui->locate("item:burner", fx, fy));
+		REQUIRE(ui->locate("item:burner", bx, by));
+		// (the hand comes to it from up and to the left, as Pupil::person's, and rests on it before it takes it)
+		for (int i = 1; i <= 20; ++i) {
+			const float t = static_cast<float>(i) / 20.0f;
+			ui->pointer(sx - 200.0f * (1.0f - t), sy - 100.0f * (1.0f - t), false);
+			ui->frame(1.0 / 60.0);
+		}
+		for (int i = 0; i < 10; ++i) {
+			ui->pointer(sx, sy, i > 4);
+			ui->frame(1.0 / 60.0);
+		}
+		const int steps = static_cast<int>(std::ceil(std::hypot(fx - sx, fy - sy) / 4.0));
+		for (int s = 1; s <= steps; ++s) {
+			const float t = static_cast<float>(s) / static_cast<float>(steps);
+			ui->pointer(sx + (fx - sx) * t, sy + (fy - sy) * t, true);
+			ui->frame(1.0 / 60.0);
+		}
+		for (int i = 0; i < 30; ++i) { // (held still over it: what moves after is the flame's)
+			ui->frame(1.0 / 60.0);
+		}
+		float hx = 0, hy = 0;
+		REQUIRE(ui->locate("item:sodium", hx, hy));
+		Watch watch(*ui);
+		watch.edge_up = 40;
+		for (int up = 12; up < 300 && by - static_cast<float>(up) > 0.0f; up += 12) {
+			watch.ups.push_back(up);
+		}
+		MESSAGE("bottle " << sx << "," << sy << "; burner " << bx << "," << by << "; the held vessel " << hx << "," << hy << "; hand busy " << ui->hand_busy() << "; view " << px_per_mm(*ui) << " px a mm");
+		REQUIRE(watch.ups.size() >= 3);
+		watch.look(*ui);
+		ui->pointer(fx, fy, false);
 		ui->frame(1.0 / 60.0);
 		watch.look(*ui);
+		bool in = false;
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			in = in || (v.id == "burner" && (!v.flame_load.empty() || !v.flame_bead.empty()));
+		}
+		REQUIRE(in); // (the hand's dip made the flame test)
+		for (int f = 0; f < 240; ++f) {
+			ui->frame(1.0 / 60.0);
+			watch.look(*ui);
+		}
+		const char *when = dim ? "at 1 %" : "lit";
+		MESSAGE(when << ", " << watch.ups.size() << " rows of its body from " << watch.ups.front() << " px over the mouth: as the dip comes in, the most a pixel's shown colour moved in a frame "
+					<< watch.worst_shown << " at its edge, " << watch.worst_body << " in its body; its 3 % place " << watch.worst_place << " px");
+		CHECK(watch.worst_shown <= MOVED);
+		CHECK(watch.worst_body <= MOVED);
+		CHECK(watch.worst_place <= 0.5);
+		if (!dim) {
+			watch.ups.clear();
+			drag_lights(*ui, watch);
+			MESSAGE("the lights dragged: the most a pixel's shown colour moved in a frame " << watch.worst_shown << ", its 3 % place " << watch.worst_place << " px");
+			CHECK(watch.worst_shown <= MOVED);
+			CHECK(watch.worst_place <= 0.5);
+		}
 	}
-	drag_lights(*ui, watch);
-	MESSAGE("dipped by hand, the lights dragged: the most a pixel's shown colour moved in a frame " << watch.worst_shown << ", its 3 % place " << watch.worst_place << " px");
-	CHECK(watch.worst_shown <= MOVED);
-	CHECK(watch.worst_place <= 0.5);
+}
+
+namespace {
+
+// (height.py's method, the photographs' and the game's alike) a row's axis channels: the x of its most luminance smoothed
+// over 15 px, its linear R, G, B averaged over +-3 px there, each less the row's own background (its 5th percentile)
+std::array<double, 3> axis_of(const std::vector<std::array<double, 3>> &rgb) {
+	const int w = static_cast<int>(rgb.size());
+	std::vector<double> lum(rgb.size()), sm(rgb.size());
+	for (int x = 0; x < w; ++x) {
+		lum[static_cast<size_t>(x)] = luminance(rgb[static_cast<size_t>(x)].data());
+	}
+	int ax = 0;
+	for (int x = 0; x < w; ++x) {
+		for (int k = std::max(0, x - 7); k < std::min(w, x + 8); ++k) {
+			sm[static_cast<size_t>(x)] += lum[static_cast<size_t>(k)];
+		}
+		ax = sm[static_cast<size_t>(x)] > sm[static_cast<size_t>(ax)] ? x : ax;
+	}
+	std::array<double, 3> out{};
+	for (size_t c = 0; c < 3; ++c) {
+		std::vector<double> col;
+		for (const auto &p : rgb) {
+			col.push_back(p[c]);
+		}
+		std::sort(col.begin(), col.end());
+		const double bg = col[col.size() / 20];
+		double s = 0.0;
+		int n = 0;
+		for (int x = std::max(0, ax - 3); x < std::min(w, ax + 4); ++x, ++n) {
+			s += rgb[static_cast<size_t>(x)][c];
+		}
+		out[c] = s / n - bg;
+	}
+	return out;
+}
+
+// walking up (the rows falling) from a profile's peak, the row where it first falls under 10 % of the peak (linear)
+double top_of(const std::vector<int> &ys, const std::vector<double> &v) {
+	const size_t k = static_cast<size_t>(std::max_element(v.begin(), v.end()) - v.begin());
+	const double at = 0.1 * v[k];
+	for (size_t i = k; i > 0; --i) {
+		if (v[i - 1] < at && v[i] >= at) {
+			return ys[i] - (v[i] - at) / (v[i] - v[i - 1]) * (ys[i] - ys[i - 1]);
+		}
+	}
+	return ys.front();
+}
+
+
+// the axis column of the drawn truth (height.py's), every other row from the burner's mouth up 1000 px: its rows, its red
+// and its blue (CHEM_PLUME_DUMP: the rows written, linear, as height.py reads the game's)
+struct Axis {
+	std::vector<int> ys;
+	std::vector<double> red, blue;
+};
+Axis axis_column(lab::Ui &ui, const char *dump_as) {
+	float bx = 0.0f, by = 0.0f;
+	REQUIRE(ui.locate("item:burner", bx, by));
+	Axis a;
+	const char *dir = std::getenv("CHEM_PLUME_DUMP");
+	std::FILE *dump = dir != nullptr ? std::fopen((std::string(dir) + "/" + dump_as + ".txt").c_str(), "w") : nullptr;
+	for (int y = static_cast<int>(by); y >= std::max(0, static_cast<int>(by) - 1000); y -= 2) {
+		std::vector<std::array<double, 3>> row;
+		for (int x = static_cast<int>(bx) - 60; x < static_cast<int>(bx) + 60; ++x) {
+			std::array<double, 3> c{};
+			lab::optics_truth(ui.optics(), x, y, c.data());
+			row.push_back(c);
+		}
+		if (dump != nullptr) {
+			std::fprintf(dump, "%d", y);
+			for (const auto &c : row) {
+				std::fprintf(dump, " %.6g %.6g %.6g", c[0], c[1], c[2]);
+			}
+			std::fprintf(dump, "\n");
+		}
+		const std::array<double, 3> v = axis_of(row);
+		a.ys.insert(a.ys.begin(), y);
+		a.red.insert(a.red.begin(), v[0]);
+		a.blue.insert(a.blue.begin(), v[2]);
+	}
+	if (dump != nullptr) {
+		std::fclose(dump);
+	}
+	return a;
+}
+
+} // namespace
+
+TEST_CASE("salt glow: a salt's light rises 9 to 33 mm over its flame's top, measured on its axis as on the photographs of real salt flames (Stage 1293)") {
+	// the flame's top: its own glow (the blue) at 10 % of its axis peak, the plain flame's; the salt's: its light (the red)
+	// at 10 % of its own axis peak, the sodium flame's; the same burner wide open, the same view
+	auto plain = bench(nullptr);
+	const Axis own = axis_column(*plain, "plain");
+	auto salted = bench("sodium");
+	const Axis salt = axis_column(*salted, "sodium");
+	const double scale = px_per_mm(*salted);
+	REQUIRE(px_per_mm(*plain) == doctest::Approx(scale));
+	const double flame_top = top_of(own.ys, own.blue), salt_top = top_of(salt.ys, salt.red), height = (flame_top - salt_top) / scale;
+	float bx = 0.0f, by = 0.0f;
+	REQUIRE(salted->locate("item:burner", bx, by));
+	MESSAGE(scale << " px a mm: the plain flame's top " << (by - flame_top) / scale << " mm over the mouth (the sodium flame's own blue: " << (by - top_of(salt.ys, salt.blue)) / scale
+				  << "), the sodium's light's " << (by - salt_top) / scale << ": " << height << " mm over the flame's top");
+	CHECK(height >= 9.0);
+	CHECK(height <= 33.0);
 }

@@ -403,6 +403,7 @@ struct ItemView {
 	bool safety = false, button_held = false, safety_holds = false, gas_shut = false;
 	double tip_c = 0.0;
 	std::vector<std::pair<std::string, double>> flame_load; // (Stage 82) a burner: the metals in its flame (symbol, mol)
+	std::vector<std::pair<std::string, double>> flame_bead; // (Stage 1293) a dipped loop's, not yet fed into its flame (the same)
 	std::string lamp; // (Stage 85) a discharge lamp's gas: a burner that heats nothing, its valve its power
 	bool oven = false; // (Stage 85) a drying oven: a burner with no flame, at 110 C
 	// (Stage 124) a spirit burner: its flame lit (its zone above its fuel's autoignition, its cap off), its cap on, a match

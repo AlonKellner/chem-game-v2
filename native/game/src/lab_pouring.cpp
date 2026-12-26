@@ -4098,11 +4098,26 @@ auto Lab::Impl::push_surface(Item &t) -> void {
 
 auto Lab::Impl::fade_flames() -> void {
 	const double keep = chem::portable::exp(-sim->step_seconds() / flame::fade_s());
+	// (Stage 1293) a dipped loop's drop fed into the flame as the loop heats there: its share of what it still carries
+	const double fed = 1.0 - chem::portable::exp(-sim->step_seconds() / flame::loop_heat_s());
 	for (Item &item : items) {
 		for (auto &[el, mol] : item.flame_load) {
 			mol *= keep;
 		}
+		for (auto &[el, mol] : item.flame_bead) {
+			const double in = mol * fed;
+			mol -= in;
+			const std::string &symbol = el;
+			auto at = std::find_if(item.flame_load.begin(), item.flame_load.end(), [&](const auto &x) { return x.first == symbol; });
+			if (at == item.flame_load.end()) {
+				item.flame_load.emplace_back(el, in);
+			} else {
+				at->second += in;
+			}
+		}
+		std::sort(item.flame_load.begin(), item.flame_load.end());
 		std::erase_if(item.flame_load, [](const auto &e) { return !(e.second > 1e-12); });
+		std::erase_if(item.flame_bead, [](const auto &e) { return !(e.second > 1e-12); });
 	}
 }
 

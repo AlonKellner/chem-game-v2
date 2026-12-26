@@ -668,6 +668,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.gas_shut = !item.safety.open();
 	v.tip_c = item.safety.fitted ? item.safety.tip_k - 273.15 : 0.0;
 	v.flame_load = item.flame_load; // (Stage 82)
+	v.flame_bead = item.flame_bead; // (Stage 1293)
 	v.lamp = item.lamp; // (Stage 85)
 	v.oven = item.oven;
 	if (item.kind == Kind::Burner) {

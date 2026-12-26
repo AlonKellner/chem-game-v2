@@ -691,6 +691,7 @@
 		"band_edge_nm": 4.0,
 		"band_gap_nm": 60.0,
 		"fade_s": 3.0,
+		"loop_heat_s": 1.0,
 		"drop_ml": 0.01,
 		"band_light": {
 			"Ca": 0.56,

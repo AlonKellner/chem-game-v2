@@ -1,17 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1293; the salt flame's edges at the measured 0.8 decades a millimetre)
-
-- `docs/TDD_1293_SALT_GLOW.md`, revived by the user's word (2026-12-25, through the Inbox): "revive Stage 1293, the salt
-  flame's edges at the measured 0.8 decades per mm". A flame's fifth column: its burner's stream glowing by heat, its
-  density times its share of the gas times the Boltzmann factor of a 589 nm line at the gas's temperature (the soot's
-  law, now one function). A salt's light is drawn by it, a body of its own over the flame's box, not by the mantle's
-  sheet: it fills the hot gas inside the sheet and up the plume. The flame's own blue stays in the sheet.
-- Its side falls 0.8 decades a millimetre past 60 % of each row's most, as real salt flames photographed do
-  (`data/flame.json` "salt_edge"; Skyr's sodium and lithium on Wikimedia Commons, CC BY 4.0, measured on linear light by
-  Stage 1332, 0.5 to 1.3); before, main's salt light fell 1.45 at the bench's view. Measured on the drawn truth as the
-  photographs were. Every flame rung solved again (`SOLVER_REVISION`).
-
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land

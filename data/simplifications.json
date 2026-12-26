@@ -1283,8 +1283,8 @@
 			"touches": [
 				"kind:burner"
 			],
-			"text": "(Stage 1222) A loop's drop feeds the flame for a 1/e time of 3 s, an estimate: no measurement of how long a loop's solution lasts in a flame found",
-			"error": "A loop's flame test is seen for a few seconds (a second to some ten, by how wet the loop is and how hot its wire); the 1/e time 3 s could be a factor of 2 either way, and with it how long the light is seen"
+			"text": "(Stage 1222) A loop's drop feeds the flame for a 1/e time of 3 s, an estimate: no measurement of how long a loop's solution lasts in a flame found; (Stage 1293) it comes in as the loop heats, passing from the loop into the flame at a 1/e time of 1 s (its drop warmed and boiled by the burnt gas, an estimate), so a dipped salt's light rises over a second or two, never at once",
+			"error": "A loop's flame test is seen for a few seconds (a second to some ten, by how wet the loop is and how hot its wire); the 1/e time 3 s could be a factor of 2 either way, and with it how long the light is seen; the loop's heating one time for every metal and every wetness of loop (a dry bead feeds sooner, a wet loop spatters)"
 		},
 		{
 			"id": "flame_free_atoms",

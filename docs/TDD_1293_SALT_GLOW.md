@@ -170,3 +170,89 @@ range with a tolerance of one third named now for the camera's share (TDD_1332 Â
 quarter of what is seen) and the photographs' few flames. Widening it after the numbers is the user's. The script
 that reads the photographs reads the game's image too, and both readings go in the TDD. The ask carries before/after
 side-by-sides for a blind look.
+
+## R. The re-scoped stage, built (2026-12-26, Torch's brief after q1558)
+
+Main merged first (0dad929b34, main 8a2e1cf397). Every measurement below is of main's drawing unless it says otherwise.
+
+### R.1 The edge: main's, held
+
+- **Taken back**: the glow column (`GLOW`, the fifth channel), `glow_side`, its `SOLVER_REVISION`, the salt's light as a
+  body of its own, `test_flame_glow.cpp`, and `data/flame.json` "salt_edge" with its sources entry (no test read it: the
+  limit is the test's own). The photographs' references (`skyr2024sodium`, `skyr2024lithium`) are kept, cited by the
+  test's comment. The solver and its data are main's: the build took 170 rungs from the cache and solved none.
+- **The reading** (`salt glow: a salt flame's light falls at its side 0.8 decades a millimetre ...`, photo_fall.py's
+  method on the drawn truth at 2.894 px a mm): median **0.800 decades a mm** (50 sides of 31 rows, 0.65 to 0.99), for
+  sodium and barium, lit and at 1 % alike (the side is the mantle column's shape, whatever its colour or brightness).
+  Limit 0.64 to 0.96: holds.
+
+### R.2 The plume's height: read on both by one script, and what makes it
+
+**The script** (`evidence/stage-1293/height/scripts/height.py` in the cache; the test's `axis_of` and `top_of` are the
+same steps): each row's axis (its most luminance smoothed over 15 px), its linear R, G, B averaged over +-3 px there,
+each less the row's background (its 5th percentile); the flame's own glow is the blue, the salt's light the red; each
+top where its profile, walking up from its axis peak, first falls under 10 % of that peak. The game's truth is dumped
+(`CHEM_PLUME_DUMP`) and read by the same script: it agrees with the test to 0.1 mm.
+
+| image | flame's top | salt's top | height | at 6 to 12 px a mm |
+|---|---|---|---|---|
+| Skyr's lithium (photograph) | row 727 | row 572 | 155 px | **12.9 to 25.9 mm** |
+| Skyr's sodium (photograph) | row 620 | row 364 | 255 px | 21.3 to 42.6 mm (its blue inside the yellow is the saturated core's whitening: B 0.7 to 1.0 at rows 650 to 950) |
+| Skyr's strontium (photograph) | row 942 | row 622 | 320 px | 26.7 to 53.3 mm |
+| main, sodium, one image (its own blue) | 119.7 mm over the mouth | 146.9 mm | | **27.3 mm** (2.894 px a mm) |
+| main, sodium over the plain flame's blue (the limit's text) | 90.0 mm | 146.9 mm | | **56.9 mm** |
+
+So the photographs by this method are not all 13 to 25 mm (lithium's is; sodium's and strontium's read higher, sodium's
+blue spoilt by its clipped core), and the game reads 27.3 mm by the photographs' own one-image method and 56.9 mm by
+the limit's text (its flame top the plain flame's). The limit, 9 to 33 mm, is unchanged: the second reading fails it.
+
+**What makes the game's height (main).** A salt's light is drawn where the flame's mantle is, each pixel its share of
+its light as its mantle's column is of the most (Stage 1222). On the axis the mantle's column (the drawn rung, the
+Bunsen wide open) falls slowly with height: 0.218 at 2 mm, 0.124 at 11, 0.089 at 39, 0.059 at 85, 0.043 at 113, 0.028
+at 140, 0.020 at 158, 0.013 at 177, 0.007 at 204 mm; a tenth of its most at about 154 mm, where the sodium's light's
+top is read (147 mm). The flame's own light is brightest at its foot (its inner cone and the mantle's foot: the plain
+flame's blue peaks at the mouth's row, 0.676) and is a tenth of that by 90 mm. So the two tops differ because the salt's
+light has the mantle's shape while the flame's own glow has the cone's peak, not because anything in the salt's light
+rises: no temperature, no cooling and no atom enters it. In the sodium image the flame's "own" blue holds the salt's
+own share of blue, which lifts its top to 120 mm.
+
+**Why the column taken back reached 257 mm** (its rung, 2026-12-25): it was the stream's density times its mixture
+fraction times the Boltzmann factor of 589 nm at Burke and Schumann's temperature, a function of the mixture alone. On
+main's rung the axis's hot column (1 - rho across the line of sight) does not fall from 2 to 213 mm (0.0125, 0.0134 at
+39 mm, 0.0140 at 113, 0.0143 at 213): the burnt gas does not cool within the domain (no heat lost by radiation; the
+air drawn in dilutes the core slowly), so the Boltzmann factor, which falls a decade for some 300 K near 2000 K, stays
+near its flame value 25 cm up. A real flame's burnt gas cools by the air it entrains and by radiation, and its sodium
+binds as NaOH as it cools: the photographs' light ends some 13 to 26 mm (lithium's) over the blue.
+
+**A choice the user's decision does not settle** (asked, not taken here): the height can be mended only by giving the
+salt's light the physics that ends it, which main's model has none of:
+- (a) the salt's light as its free atoms' thermal emission in the burnt gas (the stream's density times its mixture
+  times the Boltzmann factor, Stage 1296's free share) with the burnt gas made to cool as it rises (radiative loss of
+  its CO2 and H2O, or a methane flame's measured temperature by its mixture, Stage 535's, in place of the adiabatic
+  one): the glow column q1558 declined, and a change to the solver: every rung solved again;
+- (b) main's kept, the height declared known wrong (56.9 mm against 9 to 33);
+- (c) the limit's method read as the photographs' (one image, its own blue): main's 27.3 mm holds; a change of method
+  after the numbers, the user's.
+The gate (`salt glow: a salt's light rises 9 to 33 mm over its flame's top ...`) is written to the limit's text and
+fails on main (56.9 mm); QA's data audit (Q-19) is held for the one solve the choice decides.
+
+### R.3 A dipped salt comes in as its loop heats
+
+A flame test's drop went into the flame's load at once (the flames walk's SM1 rows 8, 16, 19, 22, 25, 28, 31: each a
+dip's frame). Now it goes onto the loop (`Item::flame_bead`, saved as `flame_bead`) and passes into the flame's load at
+a 1/e time of 1 s as the loop heats (`data/flame.json` model `loop_heat_s`, estimated in `data/sources.json`: its 10 uL
+take some 26 J to warm and boil, and the loop and its drop take some 20 to 30 W from the burnt gas, Hilpert's
+correlation for a 0.5 mm wire); what is in the flame fades by its 3 s as before. In the flame after t: M tf / (tf - tl)
+(e^(-t/tf) - e^(-t/tl)), its most 0.58 M at 1.6 s (before: M at once). A burner's `flame_umol` reads both, so a
+walk's "in the flame" check is met at the dip as before.
+
+### R.4 Where it stopped (2026-12-26, the day's usage spent)
+
+- Built: the loop's feed (R.3), its paced test watching from the frame before the hand lets go (the edge and the flame's
+  body, lit and at 1 %), `test_flame.cpp`'s Stage 82 checks taken to the feed. Not yet read: the paced test's first run
+  (at the bench's first view the bottle's `locate` stays at its home while carried; the body's rows are then chosen over
+  the burner, not over the vessel), its cost (some 800,000 truth reads: to be thinned), the other flame tests a slower
+  rise reaches (`test_flame_brightness`, `test_flame_colours`, `test_flame_names`, `test_glare*`, `test_display_paced`:
+  each reads its flame some frames after a dip), the flames walk's SM1 rows.
+- Held for the one solve: QA's data audit (Q-19 a to d), which the plume's choice (R.2) decides with it.
+- Not made: records, the pictures, the remote gate.

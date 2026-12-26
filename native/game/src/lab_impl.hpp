@@ -450,6 +450,8 @@ struct Item : Air {
 	double air_open() const { return collar < 0.0 ? valve : collar; }
 	// (Stage 82) a burner: the metals in its flame (an element's symbol and its mol), each fading (lab/flame.hpp)
 	std::vector<std::pair<std::string, double>> flame_load;
+	// (Stage 1293) a dipped loop's metals not yet in its flame (the same): fed into it as the loop heats (lab/flame.hpp loop_heat_s)
+	std::vector<std::pair<std::string, double>> flame_bead;
 	std::string lamp; // (Stage 85) a discharge lamp's gas: a burner that heats nothing, its valve its power (lab/lamps.hpp)
 	bool oven = false; // (Stage 85) a drying oven: a burner with no flame, at its own temperature (110 C), what stands in it warmed
 	int home_col = -1, home_row = -1; // (Stage 85) an oven's own square, while something stands in it

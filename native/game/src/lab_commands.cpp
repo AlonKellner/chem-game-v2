@@ -1653,9 +1653,10 @@ bool Lab::Impl::cmd_flame_test(const json &c, std::string &why) {
 			const bool metal = def.charge > 0 && symbol != "H" && symbol != "C" && symbol != "N" && symbol != "O";
 			if (def.atoms[static_cast<size_t>(e)] > 0 && (metal || flame::shows(symbol) || (chlorides && flame::binds(symbol)))) {
 				const double mol = share * static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.atoms[static_cast<size_t>(e)];
-				auto at = std::find_if(flame.flame_load.begin(), flame.flame_load.end(), [&](const auto &x) { return x.first == symbol; });
-				if (at == flame.flame_load.end()) {
-					flame.flame_load.emplace_back(symbol, mol);
+				// (Stage 1293) onto the loop, fed into the flame as it heats there (fade_flames)
+				auto at = std::find_if(flame.flame_bead.begin(), flame.flame_bead.end(), [&](const auto &x) { return x.first == symbol; });
+				if (at == flame.flame_bead.end()) {
+					flame.flame_bead.emplace_back(symbol, mol);
 				} else {
 					at->second += mol;
 				}
@@ -1663,7 +1664,7 @@ bool Lab::Impl::cmd_flame_test(const json &c, std::string &why) {
 			}
 		}
 	}
-	std::sort(flame.flame_load.begin(), flame.flame_load.end());
+	std::sort(flame.flame_bead.begin(), flame.flame_bead.end());
 	record(flame.id, "flame_test", 1.0, "player");
 	note(Notice::Event, flame.id, any ? "the flame takes the colour of what " + items[static_cast<size_t>(from)].id + " holds" : "the flame keeps its own colour: nothing in " + items[static_cast<size_t>(from)].id + " colours a flame");
 	return true;
