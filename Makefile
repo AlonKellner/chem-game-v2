@@ -249,6 +249,12 @@ remote-check:
 	@REMOTE_THOROUGH=$(THOROUGH) python3 -I tools/remote.py check $(remote_os) $(if $(filter 1,$(ASAN)),--asan,) $(if $(filter-out all,$(AREA)),--area $(AREA),) \
 		$(if $(RE),--regex $(call text,RE),) $(if $(TC),--tc $(call text,TC),) $(if $(LTC),--ltc $(call text,LTC),) $(if $(LSF),--lsf $(call text,LSF),) \
 		$(if $(SPARSE),--sparse $(SPARSE),)
+# (Stage 1599) a stage that changes native/core, before its ask: every puzzle's and experiment's test on the runners, the long
+# ones too (a branch's gate leaves those over 10 s out); make ask names the run. On the commit asked, nothing uncommitted
+.PHONY: kernel-check
+kernel-check:
+	@test -z "$$(git status --porcelain)" || { echo "kernel-check: commit first: the run counts for a commit"; exit 1; }
+	@python3 -I tools/remote.py check $(remote_os) --regex "$$(python3 -I tools/kernel_run.py re)"
 # (Stage 601) CMD as written, one word for the runner's shell: $OUT and a redirect are the runner's, not make's or this shell's
 remote:
 	@python3 -I tools/remote.py cmd $(remote_os) $(if $(BUILD),--build $(BUILD),) $(if $(ITEMS),--items '$(ITEMS)',) $(if $(AGAIN),--again $(call text,AGAIN),) -- '$(subst ','"'"',$(value CMD))'

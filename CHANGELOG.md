@@ -2,7 +2,7 @@
 
 ## Unreleased (2026-12-26, Stage 1603; the GPU's carry record for across, as Stage 779 left it)
 
-- `docs/TDD_1603_ACROSS_GPU_RECORD.md`. GAME_SPEC 0.1598.1 (no design change). `bench/carry/carried_gpu.json`'s `across` row made
+- `docs/TDD_1603_ACROSS_GPU_RECORD.md`. GAME_SPEC 0.1599.1 (no design change). `bench/carry/carried_gpu.json`'s `across` row made
   again as main measures it (b1360bd8f8): hole_most 6 to 10, jump_share 2.96 to 4.01, share_worst 16.67 to 17.95,
   share 2.86 to 2.56. By the user's word on q1706 (2026-12-26: A, the player's governed frame within ~5 %): Stage
   779's mockup made the cabinet's jars painted tiles, so the move begins over fewer bodies (GPU A/B 439f886321 to
@@ -264,6 +264,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1599.0 (2026-12-26, Stage 1599; the kernel's change runs every puzzle)
+
+- A stage that changes the kernel runs every puzzle's and experiment's test on the runners before its ask (`make
+  kernel-check`), and the ask names that run (`docs/TDD_1599_THE_KERNEL_RUNS_EVERY_PUZZLE.md`). No record moves.
 
 ## 0.1598.0 (2026-12-26, Stage 1598; the tap's pace counted in the gate)
 
