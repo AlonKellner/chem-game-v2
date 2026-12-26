@@ -12,6 +12,22 @@
   with "?" for what it makes. The free lab is never done. The same reaction seen later on a bench that hides less
   un-hides the row. Tests: `test_secret_log.cpp`. No record moves.
 
+## Unreleased (2026-12-25, Stage 1432; the calculators' form: typed formulas, units checked, CA1)
+
+- `docs/TDD_1432_CALCULATORS_FORM.md`, GAME_SPEC §13.34, §18 CA1; stage A of the player-built calculators
+  (`docs/roadmap/CALCULATORS.md`, the user's q1479). A calculator is data in one JSON form (its name, its inputs: a
+  name, a unit and a source; its results: a name, a unit and a formula over the inputs and the results above), the same
+  for a puzzle's and a player's (`lab/calculators.hpp`, engine-free).
+  - **Formulas are typed**: + − × ÷ (and * / x), ^, brackets, unary minus, log10 ln exp sqrt, CODATA 2018's R, F and
+    N_A, M(CaCO3) by the tables' molar mass; a name of many words is one token ("chalk dissolved per 1 mL of vinegar"),
+    its unit in brackets read past. A refusal names its column and its reason. Names complete what is typed.
+  - **Units are checked and converted**: mL with L, mL × g/mL a mass, the stated unit the formula's dimension;
+    "mass (g) + volume (mL): a mass and a volume cannot be added". °C alone is a temperature, Δ°C a difference.
+  - **CA1** holds every result to its formula; its self-test fires on a value moved, a unit of the wrong dimension and a
+    name that is not there. Stage 58's sums (amount, mass, a solution, a dilution, a yield) are the first given
+    calculators (`data/calculators.json`), equal to them over many values; `chem_tool calc`.
+  - **Nothing on the screen yet** (stages C and D); no record moves: nothing a bench or a play runs reads it.
+
 ## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
 
 - `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1. The user's item 53 (the inbox's answer to question 1384): a
@@ -226,6 +242,81 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1521.13 (2026-12-25, Stage 1511; a mix tipped whole, a dish boiled dry says no water is left)
+
+- **A hand cannot pick one solid out of a mixed heap** (Playtest's finding: one press of "Tip pink_rock_salt" sorted a
+  mixed powder and solved puzzles 10, 13, 14, 23, 28, 51, 54, 62 and 75; the rule Puzzle's): from a vessel holding more
+  than one solid (walls aside) the pour panel's one tip chip is "the solid", all its solids together in proportion, on
+  every bench, secret or not; a vessel of one solid still names it. The text player is told why when it names one
+  ("tip the solid (panel:tip:solid): a mix goes as a mix, every solid in its share"). The lab's own `tip` of a `species` is unchanged.
+- **Boiled dry** (puzzle 27, read as "there was no salt"): "<id> boiled dry: no water is left", in place of "nothing is
+  left for crystals to grow from".
+- `docs/TDD_1511_MIX_TIPS_WHOLE.md`; `test_mix_tips_whole.cpp`. No record moves.
+
+## 0.1521.12 (2026-12-25, Stage 1433; the reference tables a bench gives, made from the data and the model)
+
+- `docs/TDD_1433_REFERENCE_TABLES.md`, GAME_SPEC §13.35, §18 RT1 (`docs/roadmap/REFERENCE_TABLES.md` stage RT-A, Puzzle's
+  iteration 4). Reference tables, each heading what its numbers are, each row a kind of substance, each number with its
+  unit and its source by the compendium page's rule (a value as given, or the model's own computation): densities
+  ("g in each mL, at 25 °C": every solid's and liquid's own sourced density to the data's own places; salt water at 5, 10
+  and 20 %, the bench's own `chem::liquid_density`) and solubility ("g in 100 g of water" at 0, 20, 60 and 100 °C, the
+  model's own equilibrium; Stage 58's copper sulfate one row), the dyes' colours (each colour change of Stage 1368's
+  acid chart: its two forms' colours by the bench's optics, the pH it changes over) and the metals' willingness (the
+  engine's own standard potentials from the tables' free energies, most willing first: magnesium −2.36 V to silver
+  0.80 V, each within 0.05 V of the measured; Stage 1173's chart orders the hydroxides' pH, not willingness). A bench's `"tools"` takes `"reference:<table>"`, or `{"reference:<table>":
+  [rows]}`; one rule for every aid (a puzzle only what it gives). RT1, `chem_tool reference <table> [--bench FILE]`. No
+  screen yet (RT-B).
+- Found on the way, a change players will see: the 45 salts given by a measured solubility curve (saltpetre, the
+  nitrates, most sulfate hydrates) now show their solubility and solubility product on their compendium pages, standing
+  on those rows (they were left off as unsourced); the model's solubility
+  is found up to 16 mol/kg (from 10 the search jumped to 100 and found none: caesium chloride, saltpetre hot). No record
+  moves: nothing the lab steps reads the tables, the pages or the solubility search.
+
+## 0.1521.11 (2026-12-25, Stage 1517; a secret bench's goal slot tells no live value it keeps)
+
+- **A goal's slot keeps a secret** (Screen's find while designing Stage 1513's goal strip; GAME_SPEC §13.10): Storage's
+  slot told "now 0.0198 mol" of what was handed in, under `card_values` alone, so puzzle 52's cup told its calcium.
+  Now a term's live line is drawn only where the bench does not keep its class (`secret_class` in `ui_paint.cpp`:
+  contents, volume, ph, pressure, conductivity, mass; a colour, a label, a temperature, the apparatus' settings free;
+  anything else contents). Tests: `test_goals.cpp`, 52's cup carried by hand to its slot (no "now"), and the bench made
+  plain (a "now"). No record moves. `docs/TDD_1517_SLOT_KEEPS_SECRET.md`.
+
+## 0.1521.10 (2026-12-25, Stage 1460; the density jar)
+
+- **The density jar** (`docs/TDD_1460_DENSITY_JAR.md`; PUZZLE_WALKTHROUGHS iteration 4, a tool for 18): a balance tared with a
+  vessel on its pan keeps the vessel's level, and its readout says beside the grams how far it rose: "reads 27.00 g, +10 mL".
+  Not where the bench keeps the vessel's volume. Puzzle 18's glass stands on a balance, tared. No record moves.
+
+## 0.1521.9 (2026-12-25, Stage 1483; mystery labels on puzzles 37, 45 and 52)
+
+- `docs/TDD_1483_MYSTERY_LABELS_MORE.md`. Puzzles 37 and 45's cups each wear the mystery guess "acid", and puzzle 52's two
+  cups "dissolves all the chalk" (Stage 1416's labels, puzzle 27's way); solved, the right ones tick and the others cross
+  with what they held. No record moves.
+
+## 0.1521.8 (2026-12-26, Stage 1509; puzzle 52 at 1 M acid against 5 M vinegar)
+
+- **Puzzle 52, "Sharp, or deep?", as round 3 has it** (q1481): 1 M hydrochloric acid against 5 M vinegar, 4 g of chalk in
+  each dish. The strong acid takes the rust and eats 2.25 g of the chalk, then stops with 1.75 g left; the vinegar leaves
+  the rust (89 %) and takes all 4 g. The goal's calcium is 0.0396 mol, which the acid's cup can never hold.
+  - The explain no longer says the vinegar fizzes "gently": the chalk has no rate law, so both fizz as fast.
+  - **No record moves**: a puzzle bench only. Stage 1308's and 1309's 52 cases move to `test_puzzles_1509.cpp`.
+
+## 0.1521.7 (2026-12-25, Stage 1481; each part of a filter, and NOT ASKED)
+
+- **A filter's part that names nothing is said** (QA, Q-13; Watch's; `docs/TDD_1481_EACH_PART_OF_A_FILTER.md`): a
+  TC or LTC pattern no test case has, or an LSF name no file has, refuses a remote check before a runner is asked,
+  saying what to type where it is an entry's name; on the runner each RE alternative and each TC, LTC and LSF name that
+  reaches nothing fails the run by name. A gate never asked exits 4 with a last line `NOT ASKED:`, apart from a
+  failed one's 1. `make remote-check` passes RE, TC, LTC and LSF as written: it sent `RE='^a$|^b$'` as `^a^b`.
+  - **No game change, no record moves**: tooling.
+
+## 0.1521.6 (2026-12-25, Stage 1484; hints for every puzzle)
+
+- Puzzles 24 (saltpetre back, by the cold), 25 (the first crystal) and 28 (both of them, solid and alone) have three
+  hints and a walk-through each, and the section "Cold gives back, fire gives back" a summary and explanation that name
+  the cold and the first crystal, in `data/puzzles.json`. A test holds every listed puzzle to three hints and a
+  walk-through. Content only; no record moves. `docs/TDD_1484_HINTS_FOR_EVERY_PUZZLE.md`.
 
 ## 0.1521.5 (2026-12-25, Stage 1435; the puzzles in sequence, R-PUZ-SEQ)
 
