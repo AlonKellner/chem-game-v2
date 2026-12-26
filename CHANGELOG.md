@@ -260,6 +260,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1545.0 (2026-12-26, Stage 1545; CLAUDE.md says a ctest entry a test case)
+
+- `docs/TDD_1545_CLAUDE_MD_TEST_ENTRIES.md`. `CLAUDE.md`'s Stack line said a ctest entry a source file; it has been one a
+  test case since Stage 68 (QA's 1497 found it). The user approved the correction on 2026-12-26; the Inbox made it. No
+  code, test or record moves.
+
 ## 0.1541.1 (2026-12-26, Stage 1487; the reference's "elements" page is the periodic table)
 
 - `docs/TDD_1487_ELEMENTS_PAGE_IS_THE_TABLE.md`, GAME_SPEC §13.1 (the reference), §13.33, §18 PT1 (the inbox's answer to
