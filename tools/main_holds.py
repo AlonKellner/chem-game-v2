@@ -159,11 +159,11 @@ TRIES = 4  # and a tip's holds are run this often at most: after that the next l
 
 def played(godots=None):
     """(Stage 1557) The games a person plays on this Mac (make run, the editor): a Godot with a window and no script of ours
-    (every tool gives it one, -s)."""
+    (every tool gives it one, -s). (Stage 1586) Or a Steam game, or the flag file (tools/playing.py)."""
+    import playing
     if godots is None:
-        import slots
-        godots = slots.other_godots()
-    return [(pid, cmd) for pid, cmd in godots if not re.search(r"\s(-s|--script|--headless)(\s|$)", cmd)]
+        return playing.people()
+    return [(pid, cmd) for pid, cmd in godots if playing.godot_of_a_person(cmd)]
 
 
 def ledger_entry():
@@ -193,6 +193,9 @@ def ask_why(causes, asked, entry, landed):
     return f"it still fails with Stage {', '.join(fixes)} landed, its fix" if fixes else None
 
 
+PLAY_JOBS = 2  # (Stage 1596) 2026-12-26 17:33: all four for 20 minutes, its last on one, a train's build behind it
+
+
 def hold_once(sha, held, changed, run, tell, log, asked=None, entry=None, lands=lands_between, kept=None, keep=lambda paces: None,
               playing=lambda: []):
     """The holds on SHA where the files changed since HELD (the tip that last held) can move them: the new state. RUN
@@ -213,11 +216,13 @@ def hold_once(sha, held, changed, run, tell, log, asked=None, entry=None, lands=
             log(f"main_holds: {sha[:9]}: carry put off: a person plays on this Mac")
             state["put_off"].append(name)
             continue
+        if name == "pace" and playing():  # (Stage 1596) two of the four slots a person's play leaves: the train's build has the rest
+            argv = [*argv, f"JOBS={PLAY_JOBS}"]
         log(f"main_holds: {sha[:9]}: {name} ({' '.join(argv[2:3])})")
         rc = run(argv)
         rc, said = rc if isinstance(rc, tuple) else (rc, "")
-        if name == "carry" and rc != 0 and SHARED in said:
-            log(f"main_holds: {sha[:9]}: carry not judged: it failed beside a Godot outside its lock")
+        if name == "carry" and rc != 0 and (SHARED in said or playing()):  # (Stage 1586: or a game opened as it ran)
+            log(f"main_holds: {sha[:9]}: carry not judged: it failed beside a person's game or a Godot outside its lock")
             state["put_off"].append(name)
             continue
         why_not = refused(said) if rc != 0 else None
@@ -459,7 +464,7 @@ def self_test():
     write("holds_next.json", {})
     told.clear()
     ran.clear()
-    games, slept, answer = [[user], [user], [user], []], [], {"carry": (0, "")}
+    games, slept, answer = [[user]] * 4 + [[]], [], {"carry": (0, "")}  # (asked twice a round, Stage 1596)
 
     def runs(argv):
         ran.append("pace" if "pace-hold" in argv else "carry")
@@ -475,6 +480,11 @@ def self_test():
     s = read("holds.json", {})
     assert s["held"] == "g1" and s["put_off"] == ["carry"] and not s["failed"] and not told, (s, told)
     assert sum(slept) == PLAYED_MOST_S, len(slept)
+    asked_of = []  # (Stage 1596) the pace while a person plays: on two slots; else as it was
+    for people in ([1], []):
+        hold_once("w1", "w", lambda a, b: ["native/game/src/lab.cpp"], lambda argv: asked_of.append(argv) or 0, lambda *a: None, lambda *a: None,
+                  entry=dict, lands=lambda a, b: [], playing=lambda: people)
+    assert [("JOBS=2" in a) for a in asked_of] == [True, False], asked_of
     ran.clear()  # beside a tool's Godot at every try, nobody playing: a tip is tried TRIES times, not for ever
     run_holds("g2b", run=runs, tell=lambda *a: told.append(a), changed=changed, log=lambda *a: None, tree="", playing=lambda: [],
               sleep=slept.append)
@@ -493,6 +503,8 @@ def main(argv):
     if argv[:1] == ["--self-test"]:
         return self_test()
     if argv[:1] == ["run"] and len(argv) > 1:
+        import memory_cap  # (Stage 1586) a loop that grows ends itself, said; the next land's holds take its tip up
+        memory_cap.guard("main_holds.py")
         return run_holds(argv[1])
     if argv[:1] == ["status"]:
         return status()

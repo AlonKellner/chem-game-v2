@@ -1153,6 +1153,17 @@
           "minItems": 4,
           "maxItems": 4
         },
+        "brim": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "boolean"
+            ]
+          },
+          "minItems": 7,
+          "maxItems": 7
+        },
         "lying_m3": {
           "type": "string"
         },

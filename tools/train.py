@@ -992,7 +992,7 @@ def own_gate(tip, api=None, now=None, failures=None, known=None, ceilings=None, 
             if forgiven(got_f.get("entries", {}), got_f.get("only_tests"), now_known):
                 v = "main"
             elif forgiven(got_f.get("entries", {}), got_f.get("only_tests"),
-                          {**(mended or mended_since)(ask, run_of(url or "")), **(now_known or {})}):
+                          known_then_too((mended or mended_since)(ask, run_of(url or "")), now_known or {})):
                 v = "main"  # (Stage 1360) main's when that gate ran, mended since: the train's gate judges the merged build
             elif RECORDS_BOARD != "0" and got_f.get("only_tests") and records_or_sessions(sorted(entries), tip):
                 # (Stage 757) golden records alone: the train makes them again on its tip (Stage 618's records_moved),
@@ -1731,10 +1731,57 @@ def tops_told(held, queued=None, tell=None):
         (tell or outcome)(e["branch"], "queued", train_held=why, train_held_at=held_since(e["branch"], why))
 
 
+# (Stage 1591, docs/TDD_1591_REVIEW_GATE.md; the user, 2026-12-26) the review gate's second lock: a stage that needs a review
+# and has none that passes neither boards nor is pushed, whatever its request says (the first: inbox.py's decide). A self-test's
+# branches have no requests: it gives a lock of its own
+REVIEW_LOCK = None
+REVIEW_PASSED = set()
+
+
+def unreviewed(entries, lock=None, asked=None):
+    """(Stage 1591) [(entry, why)] of ENTRIES that may not land for want of a review."""
+    lock = lock or REVIEW_LOCK
+    if lock is None:
+        if L.MAIN != "main" or DRY:
+            return []
+        import review_gate
+        lock, asked = review_gate.lock, asked or review_gate.newest
+    out = []
+    for e in entries:
+        key = None
+        try:
+            r = asked(e["branch"]) if asked else {}
+            key = (e["branch"], e["tip"], json.dumps(r, sort_keys=True)) if r else None
+            if key and key in REVIEW_PASSED:
+                continue
+            why = "no sign-off request of its is found" if r is None else lock(r, e["tip"])
+        except Exception as err:  # (a guard: closed, never the conductor's end)
+            why = f"the review gate cannot tell: {type(err).__name__}: {err}"
+        if why:
+            out.append((e, why))
+        elif key:
+            REVIEW_PASSED.add(key)
+    return out
+
+
+def take_out_unreviewed(out):
+    """(Stage 1591) They leave the queue, each told what it lacks."""
+    if not out:
+        return
+    with Queue() as q:
+        q.items = dequeued(q.items, {e["branch"] for e, _ in out})
+    for e, why in out:
+        log(f"{e['branch']}: not landed without its review: {why}: out of the queue")
+        outcome(e["branch"], "failed", train_hint=f"{e['branch']}: {why}. Then make land again")
+
+
 def boarded(entries, aboard=(), idle=False):
     """(Stage 499, docs/TDD_499_ONE_WAY_ABOARD.md) Those of ENTRIES (one lane's) that board a train now, by `boarding`:
     the red out of the queue, the held said once. Every train made of the queue asks it, a stacked one too (Stage 687:
     ABOARD, the stages of the train it is stacked on). (Stage 687) One made on a stage not landed waits for that one."""
+    out = unreviewed(entries)  # (Stage 1591)
+    take_out_unreviewed(out)
+    entries = [e for e in entries if e["branch"] not in {x["branch"] for x, _ in out}]
     entries = hold_stacked(entries, aboard)  # (first: one held so does not ride, so one beside it may ride alone; `boarding`)
     if not entries:
         return []
@@ -3159,8 +3206,19 @@ def known_in(n, tree, known):
     info = known.get(n)
     if not info or info.get("expired"):
         return False
-    t = info.get("tree")
-    return KNOWN_TREES == "0" or not t or not tree or t == tree
+    trees = ci.run_kinds(info)
+    return KNOWN_TREES == "0" or not trees or not tree or tree in trees
+
+
+def known_then_too(mended, known):
+    """(Stage 1596) What main failed when a gate began (MENDED) with what it fails now (KNOWN): an entry in both is main's in
+    the kinds of run of each; one whose time is up is main's in none."""
+    out = {**mended, **known}
+    for n in mended.keys() & known.keys():
+        if not known[n].get("expired"):
+            a, b = ci.run_kinds(mended[n]), ci.run_kinds(known[n])
+            out[n] = {**known[n], "tree": None, "trees": sorted({*a, *b}) if a and b else []}
+    return out
 
 
 def forgiven(entries, only_tests, known):
@@ -6580,7 +6638,9 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
             if err:
                 log(f"the train {tip[:9]}: {err}: made again")
                 return None
-            err = land_train(tip, main_tip, carried, moved, ref, held)
+            lacking = unreviewed([e for e, _ in carried])  # (Stage 1591) whatever way it came here
+            err = ("; ".join(f"{e['branch']}: {why}" for e, why in lacking) if lacking else
+                   land_train(tip, main_tip, carried, moved, ref, held))
         if err:
             log(f"not landed: {err}")
             for e, _ in carried:
@@ -7649,6 +7709,7 @@ def pre_banner(branch, s, head, now):
 
 
 def self_test(cases=None):
+    os.environ["LAND_UNDER_SLOTS"] = "0"  # (Stage 1586: the machine's slots are not the tests')
     # (Stage 424) the whole suite in a land state of its own: a case that forgot its own (397's prepare did) wrote
     # "stage-1: on its way" and an empty queue into the real one at every gate. A case that lets LAND_STATE_DIR go,
     # as the restores do, still writes into a folder of the suite's, and the suite fails naming what it wrote.
@@ -11332,6 +11393,13 @@ def self_test_447():
             assert own_gate("m1", api=lambda p: {}, failures=mains, known={}, mended=then)[0] == "main"
             assert own_gate("m2", api=lambda p: {}, failures=mine, known={}, mended=then)[0] == "failed"
             assert own_gate("m3", api=lambda p: {}, failures=mains, known={}, mended=lambda api, run: {})[0] == "failed"
+            # (Stage 1596) lay.10, 2026-12-26: mended in the ordinary run, main's still under the sanitizer: 1582 was put out
+            core = lambda run: {"entries": {"core": ["lab_tests.k.1"]}, "only_tests": True}
+            asan_now = lambda **k: {"lab_tests.k.1": {"since": "abc", "tree": "asan", "trees": ["asan"], **k}}
+            was_core = lambda api, run: {"lab_tests.k.1": {"since": "abc", "tree": None, "trees": ["core"]}}
+            assert own_gate("m4", api=lambda p: {}, failures=core, known=asan_now(), mended=was_core)[0] == "main"
+            assert own_gate("m5", api=lambda p: {}, failures=core, known=asan_now(), mended=lambda api, run: {})[0] == "failed"
+            assert own_gate("m6", api=lambda p: {}, failures=core, known=asan_now(expired=True), mended=was_core)[0] == "failed"
             got = own_gate("t2", api=lambda p: {}, failures=mine, known=known)
             assert got[0] == "failed" and got[3] == "lab_tests.k.1, lab_tests.y.2", got
             golden = lambda run: {"entries": {"shard": ["verify_golden.charles", "verify_golden.alum.2"]}, "only_tests": True}
@@ -11623,6 +11691,7 @@ def main(argv):
         # (Stage 687) never this repository's main: a runner's checkout has no branch main (train 3991d3191 failed so);
         # `by_below`'s own cases hold the stacked stages' rule
         globals()["LAND_BELOW"] = "0"
+        globals()["REVIEW_LOCK"] = lambda request, tip: ""  # (Stage 1591: tools/review_gate_test.py asks the real one)
         globals()["SELF_TEST_PRIMARY"] = tempfile.mkdtemp(prefix="train-primary.")  # (Stage 1119)
         self_test_1119()
         self_test_775()
@@ -11636,6 +11705,10 @@ def main(argv):
         # children too: the land's and the gates' tools it runs)
         os.environ["CI_PRIORITY"] = "1"
         ci.PRIORITY = True
+        import memory_cap  # (Stage 1586) past its cap it ends itself, said, and a new conductor starts
+        memory_cap.guard("the land train's conductor", again=[sys.executable, "-I", os.path.abspath(__file__), "conduct"])
+        import slots
+        slots.start_play_hold()  # (Stage 1590) the older copies of slots.py keep to the play guard too
         return conduct()
     if argv[:1] == ["queue"]:
         return show_queue()
