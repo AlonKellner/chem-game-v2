@@ -11,28 +11,28 @@
 {"digest":"90b61014de8737705ecc42ee59d4ee14b90f536abe9d5277c115faaf08323c77","do":"step 11: Out of the bath","i":10,"step":3592}
 {"digest":"5760118ba97987955877adbb12036094ea2a605603ed1525a2ec0b2a7d817867","do":"step 12: Pour it through","i":11,"step":3644}
 {"digest":"8edd1e3ade67a084a60268cad6ff133c5fdc4171bace72d61863154f199f8db1","do":"step 13: Until it has run through","i":12,"step":3848}
-{"digest":"7f3ccde333cc8dd5960d6fc5dcc5b11e9dee225d9938fae631be4edc6ae3b84a","do":"step 14: The rest","i":13,"step":3889}
-{"digest":"8f0a6a07ef192a06d713803d10c091d512bbea2a4d481f4dd4e30973cb09de35","do":"step 15: Until it has run through","i":14,"step":4472}
+{"digest":"efb21cbe93bae5c97e6a5612fd781b8aa497c44b3deba6f218164c537fe5cdb3","do":"step 14: The rest","i":13,"step":3889}
+{"digest":"82058de3495058a48dffad9887dcebe9eb6789db6ca4a4d1924d3f47ea18cb98","do":"step 15: Until it has run through","i":14,"step":4472}
 {"digest":"772d2429646708ee1dd7bc517c1e95179bf995e8b3ec82985278bdbb2b8311ef","do":"step 16: Washed","i":15,"step":4514}
 {"digest":"dd1608b739a10177be0a549da96c9aaaa33aa7b21f7468ba3b6864068f925c2a","do":"step 17: Until it has run through","i":16,"step":4752}
-{"digest":"cb2a2cb5b2b5fc8f8f17644ba31d7b291e86c3deaad166070520fb9f2379a2fb","do":"step 18: Washed with ethanol","i":17,"step":4793}
+{"digest":"001efab7f531c3cc46a2c9c3928cd61773c523684ab24d9fbbab6ee576fd6f98","do":"step 18: Washed with ethanol","i":17,"step":4793}
 {"digest":"0f2b0d838dfa8c4135ec8a3b675dc6e4c186b0e94483db94fddc936916b01717","do":"step 19: Until it has run through","i":18,"step":5006}
 {"digest":"dbf1031b67deec0f31b5c6de2614e924e3307864684a76234e15fc8f68a3f4aa","do":"step 20: Washed with acetone","i":19,"step":5048}
-{"digest":"412e692b190901e558026d748154c62fec4e62a61f75cf34b6782dfc8a467fee","do":"step 21: Until it has run through","i":20,"step":5278}
-{"digest":"3f39e0c18771d2c7755f95201e842e5fccd63d81c6353007862f39d7efa48f41","do":"step 22: Dry on the suction","i":21,"step":16231}
-{"digest":"e75372807903cae7f6a55dcc3fc20918d1a0d1d7eb75a5814a6a02f31be6ef81","do":"step 23: Back to the room's temperature","i":22,"step":22554}
-{"digest":"70504ff6844420aa7c9b267348d56be52198b9eaf61519e80a21e4c5da1c794b","do":"step 24: Weighed","i":23,"step":22554}
-{"digest":"d88387d07dc04d6947b0483eee66c3eab06480ad0570b1d5bebd98fdb920b839","do":"step 25: Off the balance","i":24,"step":22554}
-{"digest":"38e8ff7fe639601e35fae22c1115b5f3b2321852ff5b8ce8caffba9f8c4c57df","do":"step 26: The volumetric flask, tared","i":25,"step":22554}
-{"digest":"c3639b388b9ab3564dccfe0c61a27555bd52f79c0ad901dd6342d33267acc746","do":"step 27: About 0.3 g of your salt","i":26,"step":22554}
-{"digest":"a1892e6130fe0ee6a71f81c138968fdf69bf03e8825137741f5e7bc21b164216","do":"step 28: Dissolved in ammonia","i":27,"step":22742}
-{"digest":"4730b17640a85f88e9f5734ce67b6c51eff609580d98459c7b059958d0c646db","do":"step 30: To the mark","i":28,"step":22742}
-{"digest":"77315d3bc8480055083cdb6a76521cf0928a463dd7ecba45b5333e087413dbc1","do":"step 31: A cuvette of it","i":29,"step":22763}
-{"digest":"a20a0441d63de5bc5c5fccc2622a88b19a295e9543411403cdb08ccc83327cd9","do":"step 32: The spectrophotometer","i":30,"step":22763}
-{"digest":"e4038e10a528ad569cd593eb7b18dfd196b9fe0de139f22bb284befac2f40c32","do":"step 33: The blank","i":31,"step":22763}
-{"digest":"de9193b52ef8483915df365f69d7482b7f36d6ec88fa432727cacd2a3919a2b3","do":"step 34: The 0.0050 M standard","i":32,"step":22763}
-{"digest":"944f9d3714f96a7e045d87b363b19d31b1cc9166dbee543c82c45a6a235c9ec9","do":"step 35: The 0.0100 M standard","i":33,"step":22763}
-{"digest":"12f5bb2898f14ff23a41eb9d9e1a02f78c14f0a273df976ab2d90ace5968ab59","do":"step 36: The 0.0150 M standard","i":34,"step":22763}
-{"digest":"eaf64e83cbed97c76a9a8f89b02bf98b5c675f299e32e50295143789ca786256","do":"step 37: The 0.0200 M standard","i":35,"step":22763}
-{"digest":"50b7a242082b3c05e10651cbc1b1cacff62b13910adfb40985d0db8c834c7ad2","do":"step 38: Your sample","i":36,"step":22763}
-{"digest":"50b7a242082b3c05e10651cbc1b1cacff62b13910adfb40985d0db8c834c7ad2","do":"the report","i":37,"step":22763}
+{"digest":"1254617eabe878af54935dfa111704acdd3e50dbcbf82f493b4df6330c304a2f","do":"step 21: Until it has run through","i":20,"step":5278}
+{"digest":"8239cd8a10b0195d7037c8eafacb526ca5991209b32c2d9a08b425045deb7ffd","do":"step 22: Dry on the suction","i":21,"step":16231}
+{"digest":"573f3e3ffa856f37fc01b5def1f539e6393c00e641e0d0a497eff04dc7e2593d","do":"step 23: Back to the room's temperature","i":22,"step":22554}
+{"digest":"97d1e7c332edb2591374e37e9646c2cf72b540a6ee5c35b408fa6204d692cc97","do":"step 24: Weighed","i":23,"step":22554}
+{"digest":"d442c5e469c5f0ec66f3b63d7df000c4b95f73c417cad3d0265cfd27f84a7ec0","do":"step 25: Off the balance","i":24,"step":22554}
+{"digest":"d755145b05bcc576bdbb2c12840d18a61c10fceb2a3b7bc3e1504b47ad32066f","do":"step 26: The volumetric flask, tared","i":25,"step":22554}
+{"digest":"6c6fe331b9229edcd2c1119372ab6e1868979f5163c23a394210e2fe42e9b1f7","do":"step 27: About 0.3 g of your salt","i":26,"step":22554}
+{"digest":"4eafedab4fb3c03ac159c46c2dc0e37d49856b80b7fb50b11017c89455e038c0","do":"step 28: Dissolved in ammonia","i":27,"step":22742}
+{"digest":"6eb6ab4fbdab7284395f5233aab642dd0ab070a385214cf5cc702459598d1748","do":"step 30: To the mark","i":28,"step":22742}
+{"digest":"43a1ae9d90485cadf28ae66191246d44883b8e5f7349a90179fbefbf71057e8f","do":"step 31: A cuvette of it","i":29,"step":22763}
+{"digest":"9b642c6088534457142ae52265ceb93e19ba380f4bba58bb0fc2933b7db642f6","do":"step 32: The spectrophotometer","i":30,"step":22763}
+{"digest":"16b6e56b455a5701a9e081146123481731e62156cec80dcde766dc3739ae7cc1","do":"step 33: The blank","i":31,"step":22763}
+{"digest":"ed3d57dc506121a96fea0eed21e1625499f7991704dbb864d884e91324e98141","do":"step 34: The 0.0050 M standard","i":32,"step":22763}
+{"digest":"76c184f4e25284ba04f72b9a793989676852ea80845c200b2f1169cb699171a9","do":"step 35: The 0.0100 M standard","i":33,"step":22763}
+{"digest":"eb097e9e5f462c83138e95720fcac4df71be561f707a53720cde70f4caf429bc","do":"step 36: The 0.0150 M standard","i":34,"step":22763}
+{"digest":"aa365f84d1b2e619005a50c3ced04c48f1b1fd21647c0e33da09cf4d3f6d588e","do":"step 37: The 0.0200 M standard","i":35,"step":22763}
+{"digest":"5f15b2c37ce9ff4025aea8433f8ec5372de4b553d17f139cb9d5584e4fad58ef","do":"step 38: Your sample","i":36,"step":22763}
+{"digest":"5f15b2c37ce9ff4025aea8433f8ec5372de4b553d17f139cb9d5584e4fad58ef","do":"the report","i":37,"step":22763}
