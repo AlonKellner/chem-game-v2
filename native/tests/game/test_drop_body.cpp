@@ -700,3 +700,22 @@ TEST_CASE("drop as one body, person-paced: a falling copper sulfate drop has no 
 		WARN(sp.over == 0);
 	}
 }
+
+// PROBE (Stage 1566, not to land): where the stirred beaker stands, zoomed as the test zooms, and about its middle
+TEST_CASE("PROBE stirred beaker in view (Stage 1566)") {
+	for (const float at : { 0.4f, 0.6f, 0.75f }) {
+		pupil::Pupil p;
+		open(p);
+		p.click("item:burette_cu_strong");
+		for (int k = 0; k < 30; ++k) {
+			p.ui->frame(1.0 / 60.0);
+		}
+		const Box b0 = box(p.ui->optics(), "stirred");
+		p.ui->zoom(b0.x + 0.5f * b0.w, b0.y + at * b0.h, 4.0f);
+		for (int k = 0; k < 10; ++k) {
+			p.ui->frame(1.0 / 60.0);
+		}
+		const Box b = box(p.ui->optics(), "stirred");
+		MESSAGE("at " << at << ": before the zoom y " << b0.y << " h " << b0.h << "; after: y " << b.y << " h " << b.h << ", its foot " << b.y + b.h << " (the screen's 1080)");
+	}
+}
