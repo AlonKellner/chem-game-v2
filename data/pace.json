@@ -1513,13 +1513,13 @@
 					"all_steps": 2330,
 					"most_steps": 107,
 					"samples": 35,
-					"work_all": 21144191954,
+					"work_all": 21123774144,
 					"work_most": 873235320,
 					"x100": {
 						"all_steps": 631,
 						"most_steps": 84,
 						"samples": 35,
-						"work_all": 4868435257,
+						"work_all": 4866232804,
 						"work_most": 585686942
 					},
 					"points": "4a7311ae6f0a4d4298c3c45e"
@@ -1528,13 +1528,13 @@
 					"all_steps": 2297,
 					"most_steps": 63,
 					"samples": 37,
-					"work_all": 20588206974,
+					"work_all": 20368158037,
 					"work_most": 567195403,
 					"x100": {
 						"all_steps": 429,
 						"most_steps": 13,
 						"samples": 37,
-						"work_all": 3434200518,
+						"work_all": 3393897432,
 						"work_most": 101078846
 					},
 					"points": "4a7311ae6f0a4d4298c3c45e"
