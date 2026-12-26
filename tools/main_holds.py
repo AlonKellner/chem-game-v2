@@ -464,7 +464,7 @@ def self_test():
     write("holds_next.json", {})
     told.clear()
     ran.clear()
-    games, slept, answer = [[user], [user], [user], []], [], {"carry": (0, "")}
+    games, slept, answer = [[user]] * 4 + [[]], [], {"carry": (0, "")}  # (asked twice a round, Stage 1596)
 
     def runs(argv):
         ran.append("pace" if "pace-hold" in argv else "carry")
