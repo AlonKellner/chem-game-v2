@@ -313,3 +313,122 @@ TEST_CASE("solve: a cell a thousand and a million times as large has an answer a
 	CHECK(lines > 1000);
 	CHECK(off == 0);
 }
+
+namespace {
+
+const Reaction &reaction_of(const std::string &id) {
+	for (const Reaction &r : builtin_reactions()) {
+		if (r.id() == id) {
+			return r;
+		}
+	}
+	FAIL("no reaction " << id);
+	return builtin_reactions()[0];
+}
+
+// air over a solid at 25 C and one atmosphere: a mole of nitrogen, steam at `humidity` of what pure water gives (the rows' own)
+CellState air_over(const char *solid, double mol, double humidity) {
+	const SpeciesTable &table = builtin_species();
+	const SpeciesDef &l = table.species(table.find("water")), &v = table.species(table.find("steam"));
+	const double t = 298.15, pure = std::exp(((l.hf - v.hf) - t * (l.s0 - v.s0)) / (GAS_CONSTANT * t)); // (bar: both rows are given at 25 C)
+	const double share = humidity * pure / 1.01325;
+	CellState s;
+	s.amount.assign(static_cast<size_t>(table.species_count()), 0);
+	const auto put = [&](const char *id, double n) { s.amount[static_cast<size_t>(table.find(id).index)] = std::llround(n * 1e12); };
+	put("nitrogen", 1.0);
+	put("steam", share / (1.0 - share));
+	if (mol > 0.0) {
+		put(solid, mol);
+	}
+	bool ok = false;
+	s.energy = std::llround(enthalpy_at(table, s, t, ok) * 1e9);
+	REQUIRE(ok);
+	return s;
+}
+
+double quanta_of(const Equilibrium &e, const char *id) { return e.quanta[static_cast<size_t>(builtin_species().find(id).index)]; }
+
+// a salt, its crystallization, and the humidity over its saturated solution at 25 C by Greenspan's equation for it (Table 1)
+struct Damp {
+	const char *solid, *reaction;
+	double humidity;
+};
+const Damp DAMP[] = {
+	{ "magnesium_chloride_hexahydrate", "magnesium_chloride_hexahydrate_precipitation", 0.3279 },
+	{ "cobalt_chloride_hexahydrate", "cobalt_chloride_hexahydrate_precipitation", 0.6492 },
+	{ "potassium_iodide", "potassium_iodide_precipitation", 0.6887 },
+	{ "strontium_chloride_hexahydrate", "strontium_chloride_hexahydrate_precipitation", 0.7086 },
+	{ "sodium_nitrate", "sodium_nitrate_precipitation", 0.7425 },
+	{ "sodium_chloride", "sodium_chloride_crystallization", 0.7529 },
+	{ "ammonium_chloride", "ammonium_chloride_crystallization", 0.7857 },
+	{ "potassium_chloride", "potassium_chloride_crystallization", 0.8435 },
+	{ "potassium_nitrate", "potassium_nitrate_precipitation", 0.9359 },
+	{ "potassium_sulfate", "potassium_sulfate_crystallization", 0.9730 },
+};
+
+EquilibriumSolver damp_solver(const Damp &salt) {
+	std::vector<Reaction> fast = fast_reactions();
+	fast.push_back(reaction_of(salt.reaction));
+	return EquilibriumSolver(std::move(fast));
+}
+
+} // namespace
+
+TEST_CASE("solve: a dry salt takes up the air's water from its saturated solution's humidity on, as Greenspan evaluated it at 25 C (C-9, Stage 1593)") {
+	// L. Greenspan, J. Res. NBS 81A, 89 (1977), Table 1. The limit, two parts in a hundred of humidity, was set before the first run:
+	// his own uncertainties are up to one, and our solubilities and activities make the rest
+	for (const Damp &salt : DAMP) {
+		CAPTURE(salt.solid);
+		EquilibriumSolver solver = damp_solver(salt);
+		const auto wets = [&](double humidity) {
+			const Equilibrium e = solver.solve(builtin_species(), air_over(salt.solid, 1e-5, humidity));
+			CAPTURE(humidity);
+			CHECK_MESSAGE(e.converged, e.why);
+			return quanta_of(e, "water") > 0.0;
+		};
+		double dry = 0.05, wet = 0.999;
+		CHECK(!wets(dry));
+		CHECK(wets(wet));
+		for (int i = 0; i < 14; ++i) {
+			const double middle = 0.5 * (dry + wet);
+			(wets(middle) ? wet : dry) = middle;
+		}
+		MESSAGE(salt.solid << ": wet from " << 100.0 * wet << " % on, Greenspan " << 100.0 * salt.humidity);
+		CHECK(std::abs(wet - salt.humidity) < 0.02);
+	}
+	// air alone, and one with a solid that hardly dissolves, make no dew under a hundred
+	EquilibriumSolver solver(fast_reactions());
+	CHECK(quanta_of(solver.solve(builtin_species(), air_over("calcium_carbonate", 0.0, 0.99)), "water") == 0.0);
+	CHECK(quanta_of(solver.solve(builtin_species(), air_over("calcium_carbonate", 1e-3, 0.99)), "water") == 0.0);
+	CHECK(quanta_of(solver.solve(builtin_species(), air_over("calcium_carbonate", 0.0, 1.05)), "water") > 0.0);
+}
+
+TEST_CASE("solve: a cell of damp air and salt has one answer, begun dry or begun wet (C-9, Stage 1593)") {
+	const SpeciesTable &table = builtin_species();
+	for (const Damp &salt : DAMP) {
+		for (const double above : { 0.9, 1.01, 1.05 }) {
+			for (const double mol : { 1e-5, 1e-2 }) {
+				const double humidity = std::min(salt.humidity * above, 0.99);
+				CAPTURE(salt.solid);
+				CAPTURE(humidity);
+				CAPTURE(mol);
+				EquilibriumSolver solver = damp_solver(salt);
+				const CellState dry = air_over(salt.solid, mol, humidity);
+				CellState wet = dry; // a tenth of the steam as water, at the same energy
+				const auto l = static_cast<size_t>(table.find("water").index), v = static_cast<size_t>(table.find("steam").index);
+				const int64_t some = wet.amount[v] / 10;
+				wet.amount[l] = some;
+				wet.amount[v] = wet.amount[v] - some;
+				const Equilibrium a = solver.solve(table, dry), b = solver.solve(table, wet);
+				REQUIRE_MESSAGE(a.converged, a.why);
+				REQUIRE_MESSAGE(b.converged, b.why);
+				double most = 0.0;
+				for (size_t s = 0; s < a.quanta.size(); ++s) {
+					most = std::max(most, std::fabs(a.quanta[s] - b.quanta[s]));
+				}
+				CHECK(most < 10.0); // (quanta of 1e12 a mole)
+				CHECK(std::fabs(a.temperature - b.temperature) < 1e-6);
+			}
+		}
+	}
+}
