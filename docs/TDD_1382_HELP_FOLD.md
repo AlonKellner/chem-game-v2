@@ -31,3 +31,17 @@ default until focused, and pinnable." The Inbox chose the second, the house patt
   on the tab first); `test_text_player.cpp`'s card test pins it by "click booknote:help".
 
 **Records**: none moves.
+
+## After 779 and 1326 landed (2026-12-26)
+
+- **Main's tests that read the card** (1365's number and title, 1435's next and previous, 1486's "given: a table"; the
+  branch's first gate on main merged, run 51935939353) read it folded. One way for all of them, as 779's
+  `reach::rest_on_pill`: `reach::rest_on_help` (tests/support/reach.hpp) takes the hand to the tab and rests there before
+  a card control, or before what the card tells, unless the hand is on the card already (a card the keys alone opened folds
+  as the hand moves off it, as for a person). 1435's reader reaches next and previous by name while the card is folded (the
+  focus opens it: its `said`); its text play opens it at the tab (`hover booknote:help`). Every other test that loads the
+  puzzles passed that gate: none reads the card. The card's tests on the runners: 24 of 24 (run 51939891991).
+- **Stage 1326's rest** (the Inbox: one reach rule for both): the tab opens the card once the pointer has rested on it
+  `BOOKNOTE_REST_S`, on the booknotes' clock (`Fold::rest`, from `booknotes_rest`, so `Ui::hand_rests` rests on it too);
+  a brushed tab opens nothing (a new test, at a person's pace); a press, or the keys, open it at once. The fold's own
+  tests rest on the tab where the hand lands on it.
