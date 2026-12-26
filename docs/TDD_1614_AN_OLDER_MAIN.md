@@ -38,7 +38,7 @@ that night: 1173 and 1574 are landed; 1345, 890, 1438, 1522 and 1584 are not.
 
 `tools/ci/pace_arm.json` had no ratio for `copper_ore` (Stage 1548), so no behaviour stage's gate counted every short experiment's pace,
 and each ask read INCOMPLETE for it. Made again by `tools/pace_arm.py ratios --write` from main's last five tips, as Stage 1598 did:
-copper_ore 0.92, and six small moves of others (all in the diff).
+copper_ore 0.92; the largest move of another is hydrate's, by under 3 %.
 
 ## 6. Tests
 
