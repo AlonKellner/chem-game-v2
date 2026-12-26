@@ -25,6 +25,7 @@
 #include <vector>
 
 #include "pupil.hpp"
+#include "reach.hpp"
 
 namespace {
 
@@ -120,6 +121,7 @@ Shot shoot(const std::string &from) {
 	for (int i = 0; i < 30; ++i) {
 		ui->frame(1.0 / 60.0);
 	}
+	REQUIRE_MESSAGE(reach::flame_cut_off(*ui, "item:burner").empty(), reach::flame_cut_off(*ui, "item:burner")); // (Stage 1607)
 	REQUIRE(ui->locate("item:burner", bx, by));
 	const int x0 = static_cast<int>(bx) - W / 2, y0 = static_cast<int>(by) - 340;
 	Shot s;

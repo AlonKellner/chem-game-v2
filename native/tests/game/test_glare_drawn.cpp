@@ -89,6 +89,7 @@ void zoomed(lab::Ui &ui) {
 	for (int i = 0; i < 30 || (ui.view_moving() && i < 900); ++i) {
 		ui.frame(1.0 / 60.0);
 	}
+	REQUIRE_MESSAGE(reach::flame_cut_off(ui, "item:burner").empty(), reach::flame_cut_off(ui, "item:burner")); // (Stage 1607)
 	(void)ui.optics();
 	REQUIRE(ui.scene_view() == ui.view());
 }
