@@ -677,6 +677,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 	double best = INFINITY;
 	int stale = 0;
 	int crawled = 0;
+	bool released = false; // (Stage 1345) the edge's hold let go at the crawl's end, once a solve
 	std::vector<double> before; // the round before's step, where it was a full one of the species this one is of
 	bool paired = false;
 	const bool trace = std::getenv("CHEM_EQ_TRACE") != nullptr; // (a look at the rounds, while the solve is made)
@@ -1204,6 +1205,20 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			stale = moved < 2.0 && moved > 0.5 * best ? stale + 1 : 0;
 			crawled = take < 1e-3 ? crawled + 1 : 0;
 			if (crawled >= CRAWL) {
+				// (Stage 1345) a cell held at the activity model's edge whose hold pulls the other way is let go only at rest,
+				// and rounds of part steps never come to it (separate's dried dish: held from its first round, x at the
+				// edge -45 from its third, each round taking 5e-4 of its step to the last): let go once, the rounds go on
+				// from there, and the exit is as it was after. (Once in the whole of chem_tests: that dish)
+				if (bound && x[edge] < 0.0 && !released) {
+					released = true;
+					bound = false;
+					crawled = 0;
+					best = INFINITY;
+					paired = false;
+					stale = 0;
+					phases_from = out.rounds;
+					continue;
+				}
 				out.why = "the rounds take next to nothing of their steps";
 				return out;
 			}

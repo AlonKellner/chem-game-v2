@@ -253,3 +253,26 @@ q1392): both owed to Speed (Stage 1595, the general mend after 1577, on the same
 - yield's step 14 (The rest of the powder): most_steps 648 against the record's 85; at 100x, all_steps 2993 against
   the 2519 owed before;
 - demo: all_steps 10,279 against the record's 6,433.
+
+### The edge's hold let go at the crawl's end (Chem's case, 2026-12-26)
+
+With the slope rule in, the dish still gave no answer, and its trace (with the rule) showed why:
+- the cell is held at the activity model's edge from its first round, and from its third round the hold pulls the
+  other way (x at the edge -45, -46 by round 10);
+- the hold is judged, and let go, only at rest, and rounds of part steps (each 4.7e-4 of its step, 8.3e10 quanta) never
+  come to rest;
+- so CRAWL ended the solve.
+
+Now at the crawl's end, a cell held where its hold pulls the other way is let go once, and the rounds go on. A second
+crawl ends the solve as before.
+
+Tried on the runners, each with every chem_tests case and the release counted:
+
+| Version | film_settle.1 | chem_tests | Releases |
+|---|---|---|---|
+| Release and slope rule | passes | 836 of 836 | once, the dish (T 312.495 K) |
+| Release alone | fails: released at round 28, then crawled again | 835 of 836 | once |
+
+Only the two together close the dish, so both stay. The release fires nowhere else in chem_tests: no cell that settles
+today goes another way. The second variant Chem agreed beforehand (the amounts taken back to the round the hold was
+taken in) was not needed.
