@@ -427,10 +427,17 @@ auto Ui::Impl::camera_buttons(int index) const -> std::vector<CameraButton> {
 		fields["item"] = v.id;
 		return fields;
 	};
-	static const char *const SHORT[] = { "iron", "white", "black", "rainbow", "arctic" };
+	// (Stage 1454) each button says its own palette's short name: the names come in their table's order, not this list's
+	const auto short_name = [](const std::string &name) -> std::string {
+		if (name == "ironbow") {
+			return "iron";
+		}
+		const size_t hot = name.find("_hot");
+		return hot == std::string::npos ? name : name.substr(0, hot);
+	};
 	const std::vector<std::string> &names = thermal_palette_names();
 	for (size_t k = 0; k < names.size() && k < 5; ++k) {
-		out.push_back({ Rect{ x0 + static_cast<float>(k) * 92, y0, 86, 28 }, "palette:" + names[k], SHORT[k], set({ { "palette", names[k] } }), t.palette == names[k] });
+		out.push_back({ Rect{ x0 + static_cast<float>(k) * 92, y0, 86, 28 }, "palette:" + names[k], short_name(names[k]), set({ { "palette", names[k] } }), t.palette == names[k] });
 	}
 	const auto round2 = [](double x) { return std::round(x * 100.0) / 100.0; };
 	const CameraState *st = cameras.count(v.id) ? &cameras.at(v.id) : nullptr;

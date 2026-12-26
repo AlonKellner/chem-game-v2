@@ -8,17 +8,17 @@
 	},
 	"experiments": {
 		"activity_series": {
-			"all_steps": 801,
-			"most_steps": 141,
+			"all_steps": 771,
+			"most_steps": 126,
 			"samples": 9,
-			"worst": 29.3,
+			"worst": 27.4,
 			"work_all": 17780739161,
 			"work_most": 3186427040,
 			"x100": {
-				"all_steps": 482,
-				"most_steps": 135,
+				"all_steps": 454,
+				"most_steps": 121,
 				"samples": 9,
-				"worst": 47.8,
+				"worst": 50.8,
 				"work_all": 8253436107,
 				"work_most": 1801753240
 			}
@@ -121,14 +121,14 @@
 			"all_steps": 6557,
 			"most_steps": 350,
 			"samples": 91,
-			"worst": 8.7,
+			"worst": 9.0,
 			"work_all": 247458488495,
 			"work_most": 10238323319,
 			"x100": {
 				"all_steps": 3676,
 				"most_steps": 350,
 				"samples": 91,
-				"worst": 10.0,
+				"worst": 9.9,
 				"work_all": 104890205944,
 				"work_most": 9586137381
 			}
@@ -137,15 +137,15 @@
 			"all_steps": 4112,
 			"most_steps": 114,
 			"samples": 65,
-			"worst": 137.6,
-			"work_all": 31499336898,
-			"work_most": 822002409,
+			"worst": 96.6,
+			"work_all": 30518305695,
+			"work_most": 821564744,
 			"x100": {
 				"all_steps": 910,
 				"most_steps": 94,
 				"samples": 65,
-				"worst": 143.8,
-				"work_all": 6247954933,
+				"worst": 174.0,
+				"work_all": 6082468580,
 				"work_most": 520570120
 			}
 		},
@@ -407,17 +407,17 @@
 			}
 		},
 		"copper_cycle": {
-			"all_steps": 2689,
+			"all_steps": 2709,
 			"most_steps": 663,
 			"samples": 21,
-			"worst": 18.0,
+			"worst": 15.4,
 			"work_all": 27466288650,
 			"work_most": 5107584908,
 			"x100": {
-				"all_steps": 2045,
+				"all_steps": 2088,
 				"most_steps": 665,
 				"samples": 21,
-				"worst": 17.4,
+				"worst": 16.0,
 				"work_all": 19360313760,
 				"work_most": 4955295461
 			}
@@ -718,17 +718,17 @@
 			}
 		},
 		"gravimetric": {
-			"all_steps": 7795,
+			"all_steps": 7784,
 			"most_steps": 186,
 			"samples": 82,
-			"worst": 58.0,
+			"worst": 50.8,
 			"work_all": 73187492866,
 			"work_most": 1564576342,
 			"x100": {
-				"all_steps": 5384,
+				"all_steps": 5389,
 				"most_steps": 186,
 				"samples": 82,
-				"worst": 63.1,
+				"worst": 59.2,
 				"work_all": 37165626492,
 				"work_most": 1195708493
 			}
@@ -737,14 +737,14 @@
 			"all_steps": 1038,
 			"most_steps": 105,
 			"samples": 15,
-			"worst": 124.7,
+			"worst": 98.8,
 			"work_all": 10895128188,
 			"work_most": 789636689,
 			"x100": {
 				"all_steps": 321,
 				"most_steps": 77,
 				"samples": 15,
-				"worst": 170.8,
+				"worst": 160.7,
 				"work_all": 2551035153,
 				"work_most": 565059645
 			}
@@ -1173,6 +1173,13 @@
 				"worst": 474.8,
 				"work_all": 965964040,
 				"work_most": 147472959
+			},
+			"owed": {
+				"why": "since Stage 1364; Chem owes the fix: the open acid bottle, its dissolved carbon dioxide followed in more steps now that the acid gives off its gas (read from what holds the steps, not traced; the inbox, question 1444, A, 2026-12-25)",
+				"x100": {
+					"all_steps": 92,
+					"most_steps": 14
+				}
 			}
 		},
 		"quota": {
@@ -1421,14 +1428,14 @@
 					"all_steps": 2454,
 					"most_steps": 107,
 					"samples": 37,
-					"work_all": 24378111655,
-					"work_most": 991105975,
+					"work_all": 21919560861,
+					"work_most": 874075788,
 					"x100": {
 						"all_steps": 653,
 						"most_steps": 84,
 						"samples": 37,
-						"work_all": 5513402440,
-						"work_most": 662191002
+						"work_all": 4917965238,
+						"work_most": 586840651
 					},
 					"points": "cb1f7d2b0184a668ad9e25a0"
 				},
@@ -1436,14 +1443,14 @@
 					"all_steps": 2421,
 					"most_steps": 63,
 					"samples": 39,
-					"work_all": 22616109600,
-					"work_most": 612334581,
+					"work_all": 21125886037,
+					"work_most": 567195403,
 					"x100": {
 						"all_steps": 456,
 						"most_steps": 13,
 						"samples": 39,
-						"work_all": 3681180309,
-						"work_most": 108675931
+						"work_all": 3471371036,
+						"work_most": 101078846
 					},
 					"points": "cb1f7d2b0184a668ad9e25a0"
 				},
@@ -1451,14 +1458,14 @@
 					"all_steps": 2298,
 					"most_steps": 63,
 					"samples": 37,
-					"work_all": 22691218567,
-					"work_most": 723158498,
+					"work_all": 21113174429,
+					"work_most": 661341256,
 					"x100": {
 						"all_steps": 494,
 						"most_steps": 33,
 						"samples": 37,
-						"work_all": 4144938941,
-						"work_most": 265152016
+						"work_all": 3908702892,
+						"work_most": 251453057
 					},
 					"points": "cb1f7d2b0184a668ad9e25a0"
 				}
@@ -1608,19 +1615,24 @@
 			}
 		},
 		"sulfate": {
-			"all_steps": 7729,
+			"all_steps": 7795,
 			"most_steps": 186,
 			"samples": 82,
-			"worst": 60.9,
+			"worst": 39.6,
 			"work_all": 67243386201,
 			"work_most": 1312808910,
 			"x100": {
-				"all_steps": 5387,
+				"all_steps": 5446,
 				"most_steps": 186,
 				"samples": 82,
-				"worst": 63.2,
+				"worst": 53.3,
 				"work_all": 36525902491,
 				"work_most": 1151677473
+			},
+			"owed": {
+				"why": "since Stage 1364; Speed owes the fix (Stage 1393: a joint solve quick on a cell of a few quanta): the dried crucible now holds a trace of the hydrogen chloride of its acid (the inbox, question 1427, A, 2026-12-25; work_most the x86 runner's, the Mac's 3.05 G; work_all the Mac's; its owed figure at 100x paid in the same stage)",
+				"work_all": 76992326266,
+				"work_most": 3047461191
 			}
 		},
 		"syringes": {

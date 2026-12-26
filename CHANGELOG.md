@@ -15,6 +15,56 @@
   - **One record is made again, within its resolution**: `mixtures`, 126 readings, the most by 0.208 of its
     resolution. A solution larger than its liquid spills as it did, to the bit.
 
+## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
+
+- `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1. The user's item 53 (the inbox's answer to question 1384): a
+  chart of how an acid or a base answers its surroundings. The notebook's seventh tab, "pH" (the tree's "acids"), after the metal chart's: a row
+  for each acid or base met (Stage 1277's compendium memory: one of its forms met, or a formula unit holding one), the
+  share of each of its forms stacked against pH from 0 to 14, each pKa a tick with its number, and, once an indicator
+  is met, its colour change (its step's pKa plus or minus one) marked under every row with its name. The rows are the
+  engine's own: each equilibrium that moves one hydrogen ion between two dissolved species is a step, the steps joined
+  by their forms a row (17, methyl orange Stage 1307's: phosphoric acid's four forms, carbonic acid's three from dissolved CO2, ammonium and ammonia,
+  EDTA's five, the indicators...); a metal's hydroxo ions stay the metal chart's. Each pKa is the tables' free energy at
+  25 C, made at build by `chem_tool acid-chart` (`data/acid_chart.json`, embedded), held to a fresh making by AB1 (ctest
+  `acid_chart_drift`). A measured pKa beside it where `data/acid_constants.json` (new, every number cited) holds one;
+  never fitted. The shares are the ideal dilute solution's, held to the lab's live vessels within what the activities
+  move them. Each row is an element of the tree, its pKa in words. The tabs' row is full, so the three new tabs (the log's,
+  the metal chart's and this one) are short words at 16 px, "log", "metal" and "pH", the tree saying them whole; the
+  close stays at the row's top right. No record moves.
+
+## Unreleased (2026-12-25, Stage 1173; the notebook's reaction log and metal chart)
+
+- `docs/TDD_1173_REACTION_LOG_AND_METAL_CHART.md`, GAME_SPEC §13.29, §18 MC1 (0.1343.7). The notebook's two new tabs.
+  "reactions": each net process the player has seen running (a reaction sign of Stage 1165, running and whole, for a
+  vessel on the bench), once, by its equation: its heat, the vessel and the lab's clock where first seen; kept with
+  progress (`chem-progress/1`'s "reactions", written only where it holds a row: an old file is written back as it was);
+  rows of text runs, newest on top, the arrow a drawn mark (`typeset::Mark::Arrow`, 1.25 em, in the measured width:
+  TX1), scrolled by the wheel and eased (no frame's jump). "metals": a row for each metal met (a vessel holding it
+  handled: a species of it met in Stage 1277's compendium memory, progress's "met"), its solid's pH range on a 0 to 14 bar with the edges' numbers,
+  amphoteric aluminium and zinc dissolving again in strong base, copper's "dissolves in much ammonia" once ammonia was
+  met. The rows are the engine's own speciation at 0.01 mol/kg and 25 C, made at build by `chem_tool metal-chart`
+  (`data/metal_chart.json`, embedded), held to a fresh making by MC1 (ctest `metal_chart_drift`) and to the lab's live
+  vessels. `data/` holds no measured precipitation pH, so none is shown. The notebook's first four tabs stand where they
+  were; "close" is a 40 by 30 "×" at the panel's edge, named "close" for the accessibility tree. No record moves.
+
+## Unreleased (2026-12-25, Stage 1411; the periodic table, the compendium's row d2)
+
+- **The compendium has a periodic table** (GAME_SPEC §13.33; `docs/roadmap/COMPENDIUM.md` row d2, the user's six answers
+  of q1211; Screen's review of its mock-up): a switch, "substances · periodic table", turns the notebook's compendium
+  from its list to the table and back, the one fading into the other.
+  - **118 slots**, the standard eighteen columns with the lanthanides and actinides in two rows below (group 3's place in
+    periods 6 and 7 a dim "57–71" and "89–103"). A hidden slot is "?" and its outline, nothing of its element (PT1, a new
+    invariant).
+  - **A slot opens on a look**: a card of a substance whose formula has the element, the element's own card or its page
+    (Stage 1277's memory, kept with progress as it was: old files load, every slot hidden). It shows the element's
+    number, symbol and name, only where its number has its source (Stage 1295's rule); it fades open, with a "new" dot
+    until the pointer or the keys' focus rests on it.
+  - **A rest** on an open slot opens its element's card; **a press or Enter** its page, and back comes to the table. In
+    the element tree each slot is `ptable:<z>`, one stop of Tab, the arrows slot to slot; a hidden one is told as "hidden
+    element".
+  - The reference's "elements" page no longer clears the elements' "new" (1277's stand-in for this table).
+  - **No record moves**: nothing on a bench changes, and no walk opens the table.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
@@ -179,6 +229,338 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1521.11 (2026-12-25, Stage 1517; a secret bench's goal slot tells no live value it keeps)
+
+- **A goal's slot keeps a secret** (Screen's find while designing Stage 1513's goal strip; GAME_SPEC §13.10): Storage's
+  slot told "now 0.0198 mol" of what was handed in, under `card_values` alone, so puzzle 52's cup told its calcium.
+  Now a term's live line is drawn only where the bench does not keep its class (`secret_class` in `ui_paint.cpp`:
+  contents, volume, ph, pressure, conductivity, mass; a colour, a label, a temperature, the apparatus' settings free;
+  anything else contents). Tests: `test_goals.cpp`, 52's cup carried by hand to its slot (no "now"), and the bench made
+  plain (a "now"). No record moves. `docs/TDD_1517_SLOT_KEEPS_SECRET.md`.
+
+## 0.1521.10 (2026-12-25, Stage 1460; the density jar)
+
+- **The density jar** (`docs/TDD_1460_DENSITY_JAR.md`; PUZZLE_WALKTHROUGHS iteration 4, a tool for 18): a balance tared with a
+  vessel on its pan keeps the vessel's level, and its readout says beside the grams how far it rose: "reads 27.00 g, +10 mL".
+  Not where the bench keeps the vessel's volume. Puzzle 18's glass stands on a balance, tared. No record moves.
+
+## 0.1521.9 (2026-12-25, Stage 1483; mystery labels on puzzles 37, 45 and 52)
+
+- `docs/TDD_1483_MYSTERY_LABELS_MORE.md`. Puzzles 37 and 45's cups each wear the mystery guess "acid", and puzzle 52's two
+  cups "dissolves all the chalk" (Stage 1416's labels, puzzle 27's way); solved, the right ones tick and the others cross
+  with what they held. No record moves.
+
+## 0.1521.8 (2026-12-26, Stage 1509; puzzle 52 at 1 M acid against 5 M vinegar)
+
+- **Puzzle 52, "Sharp, or deep?", as round 3 has it** (q1481): 1 M hydrochloric acid against 5 M vinegar, 4 g of chalk in
+  each dish. The strong acid takes the rust and eats 2.25 g of the chalk, then stops with 1.75 g left; the vinegar leaves
+  the rust (89 %) and takes all 4 g. The goal's calcium is 0.0396 mol, which the acid's cup can never hold.
+  - The explain no longer says the vinegar fizzes "gently": the chalk has no rate law, so both fizz as fast.
+  - **No record moves**: a puzzle bench only. Stage 1308's and 1309's 52 cases move to `test_puzzles_1509.cpp`.
+
+## 0.1521.7 (2026-12-25, Stage 1481; each part of a filter, and NOT ASKED)
+
+- **A filter's part that names nothing is said** (QA, Q-13; Watch's; `docs/TDD_1481_EACH_PART_OF_A_FILTER.md`): a
+  TC or LTC pattern no test case has, or an LSF name no file has, refuses a remote check before a runner is asked,
+  saying what to type where it is an entry's name; on the runner each RE alternative and each TC, LTC and LSF name that
+  reaches nothing fails the run by name. A gate never asked exits 4 with a last line `NOT ASKED:`, apart from a
+  failed one's 1. `make remote-check` passes RE, TC, LTC and LSF as written: it sent `RE='^a$|^b$'` as `^a^b`.
+  - **No game change, no record moves**: tooling.
+
+## 0.1521.6 (2026-12-25, Stage 1484; hints for every puzzle)
+
+- Puzzles 24 (saltpetre back, by the cold), 25 (the first crystal) and 28 (both of them, solid and alone) have three
+  hints and a walk-through each, and the section "Cold gives back, fire gives back" a summary and explanation that name
+  the cold and the first crystal, in `data/puzzles.json`. A test holds every listed puzzle to three hints and a
+  walk-through. Content only; no record moves. `docs/TDD_1484_HINTS_FOR_EVERY_PUZZLE.md`.
+
+## 0.1521.5 (2026-12-25, Stage 1435; the puzzles in sequence, R-PUZ-SEQ)
+
+- `docs/TDD_1435_PUZZLE_SEQUENCE.md`, GAME_SPEC §13.7 "In sequence": the puzzles' list's "in order" switch; next and previous on
+  the puzzle's card; each row solved, open or locked; kept in chem-progress/1; `chem_tool play --sequence [PUZZLE] --progress FILE`.
+
+## 0.1521.4 (2026-12-25, Stage 1463; a membrane's solutes each with its own sign, carried by Spiegler and Kedem's law)
+
+- **Water crosses a membrane toward the right side when its solutes differ** (the red team's finding C-6). Kedem and
+  Katchalsky's J_v = L_p (Δp − Σσ_i ΔΠ_i) takes each solute's own difference with its sign; the model weighted one
+  share for both sides by the sizes of the differences and lost the signs.
+  - **What was wrong**: sucrose held whole on one side, hydrogen peroxide at σ 0.1 on the other at twice its
+    strength: the law draws water to the sucrose at 0.8 of what the sucrose alone draws; the model sent it the other
+    way, at 0.40. At equal strengths it stood still (0.0005 where the law gives 0.9).
+  - **Now**: each side's osmotic pressure drives at its own solutes' reflections (`membrane::driving`, a share a
+    side). Solutes alike on both sides drive nothing, as before.
+- **What the water carries of a solute is Spiegler and Kedem's**: the upstream side's strength where the water
+  outruns the solute's own crossing, the two sides' mean where the solute's crossing outruns the water. At the mean
+  always, a solute carried up a tenfold difference took more entropy than the water's fall made. Every crossing
+  solute is carried so, on a membrane with a list of its own or without one.
+  - **What moves**: osmosis and dialysis across Visking tubing by a little (its solutes' own crossing outruns its
+    water: the share is within a few parts in a hundred of the mean); a membrane with opposed solutes by its sign.
+    The records it moved are in `docs/TDD_1463_MEMBRANE_SIGNS.md`.
+
+## 0.1521.3 (2026-12-25, Stage 1364; sal ammoniac heated leaves as two gases)
+
+- `docs/TDD_1364_SAL_AMMONIAC_HEATED.md`. Heated dry, sal ammoniac parts into ammonia and hydrogen chloride and is gone, as fast as the two spread away through the air. Before, a gram of it reached
+  546 °C and stayed whole. The surface law carries several gases off a solid together; iodine's is as it was.
+- New: `hydrogen_chloride`, `ammonium_chloride_dissociation`, `hydrogen_chloride_dissolution`. Hydrochloric acid holds the gas over it as measured (Bates and Kirschman 1919) up to 5 mol/kg. It harms who breathes it.
+- Known wrong: the salt's pressure is 15 to 26 % over the measured. The white solid does not yet settle on cool glass.
+
+## 0.1521.2 (2026-12-25, Stage 1507; a quick check that main fails too is main's fault)
+
+- Tooling (docs/TDD_1507_MAINS_OWN_FAULT.md): where a session's ask for a gate is refused by a quick check that main's own tip fails too, it
+  says that the fault is main's, and whom to tell.
+
+## 0.1521.1 (2026-12-25, Stage 1520; a script entry is keyed by its own script)
+
+- Tooling (docs/TDD_1520_ITS_OWN_SCRIPT.md; QA's Q-22): the gate's result cache keys an entry with `reads:` labels by the scripts it runs and
+  what they import too. `remote_self_test` had been skipped by two gates whose stages changed `tools/remote.py`.
+
+## 0.1521.0 (2026-12-26, Stage 1521; the signing by rule can be paused for all)
+
+- **`make sign-pause MINUTES=60 WHY='...'`** (tooling): until then every routine tooling ask, from any session, waits for
+  the inbox's hand; 180 minutes at most, so one forgotten ends by itself; `OFF=1` ends it.
+
+## 0.1504.1 (2026-12-25, Stage 1470; puzzle 19a, heavier water)
+
+- **Puzzle 19a, heavier water** (`docs/TDD_1470_HEAVIER_WATER.md`): four cups alike, 50 mL each, two of salt water and two of
+  water; only the scale tells them, 3.6 g apart. A puzzle's number may carry the walk-throughs' letter ("19a"), until the one
+  renumbering. No record moves.
+
+## 0.1504.0 (2026-12-25, Stage 1504; the bead puzzle's entry says it names no work)
+
+- **`puzzles/bead_hangs.json`'s entry in `data/sources.json` has its `refs`** (none: a design, as every other puzzle's).
+  Without them ctest `references` fails from 2026-12-26 01:00 UTC, when its grace ends. No value, reading or limit moves.
+
+## 0.1480.2 (2026-12-25, Stage 1461; a conduction network of any size conducts)
+
+- **Heat conducts through more than 64 joined cells** (the red team's finding C-12). A network over 64 cells was skipped
+  by the heat's solve and conducted nothing at all: a 2 L beaker of water at 80 °C warmed fifteen test tubes standing
+  in it to 71 °C in five minutes, and left sixteen at 20.0 °C, its own glass no longer conducting either.
+  - **The mend**: the same direct solve at any size (each row's bits in as many words of 64 as its network needs). A
+    network of 64 cells or fewer is solved in the same order, to the bit.
+  - **What moves**: benches whose joined cells pass 64, which stood still before; listed in
+    `docs/TDD_1461_LARGE_NETWORKS.md`.
+
+## 0.1480.1 (2026-12-25, Stage 1452; one home each for water's surface tension and borosilicate glass)
+
+- **A value stands in one file** (QA, the findings ledger's Q-8; Chem's choices; `docs/TDD_1452_ONE_HOME_EACH.md`):
+  water's surface tension is `data/flow.json`'s alone (boiling's bubbles read the core's), and borosilicate glass's
+  density, Young's modulus and Poisson's ratio are `data/walls.json`'s alone (the balance and the sound of a wall read
+  them there). Water's two dielectric constants, the mixture's and the solvent's by temperature, are written down as
+  a choice and held together by a test.
+  - **No record moves**: every value read is the same number.
+
+## 0.1480.0 (2026-12-25, Stage 1480; commas on a substance's page)
+
+- **A substance's page lists what it is made of with commas**, as its card does ("made of copper, oxygen").
+  `docs/TDD_1480_PAGE_MADE_OF_COMMAS.md`.
+
+## 0.1479.12 (2026-12-25, Stage 1448; a rate law's molality is the activities' own)
+
+- **A reaction in solution reads its molalities per kilogram of the liquids that dissolve, each by its own mass** (the
+  red team's finding C-7), as the activities always did. It counted every liquid's moles as 18.015 g of water: in equal
+  masses of water and ethanol each molality came out 1.44 times too high (a second-order rate 2.07 times), and an oil
+  or mercury in the cell slowed every rate.
+  - **In water alone nothing moves**, to the bit. The records it moved are in `docs/TDD_1448_RATE_MOLALITY.md`.
+
+## 0.1479.11 (2026-12-25, Stage 1450; what a branch changes in data/ it says in sources.json)
+
+- **A row under a sourced list needs its source said** (QA, the findings ledger's Q-5; Gate's and Watch's design, Chem's
+  form; `docs/TDD_1450_SOURCES_OF_CHANGES.md`): `data_sources` counted a list's rows, and a CSV, as one value, so a row
+  added or changed asked nothing. `tools/check_source_changes.py`, in every branch's commit gate (the verdict job),
+  compares data/ with main's merge base: a changed list, table or value under a measured, calibrated or estimated entry
+  needs that entry's text changed too, its rows printed beside it. Its self-test is a ctest; `make source-changes`.
+  - `flame.json`'s chloride `at_umol` entry now says what Stage 1222 left unsaid: the chloride in a loop's 10 uL drop of
+    0.2 M CuCl2 (no number changes).
+  - **No record moves**: tooling alone.
+
+## 0.1479.10 (2026-12-25, Stage 1449; known-wrong limits that hold again are held)
+
+- **Three warned limits are held again** (QA, the findings ledger's Q-3; the Inbox's word;
+  `docs/TDD_1449_KNOWN_WRONGS_HELD_AGAIN.md`): a heap's first grain no longer draws the floor's whole sheet in one frame
+  (q547), strontium's flame bands carry 0.99 of its light, and calcium's and strontium's flame light are back within
+  their limits (Stage 1222's): each is a CHECK again, and calcium is off the flame colours' known-wrong list. The
+  thirteen still failing are listed for the user with their decisions.
+  - **No record moves**: tests alone, tightened.
+
+## 0.1479.9 (2026-12-25, Stage 1367; the reaction signs on the screen, their panels, and a bench that hides what forms)
+
+- `docs/TDD_1367_REACTION_SIGNS_SCREEN.md`, GAME_SPEC §13.24, §18 RS2 (puzzle system 11, inbox questions 1085 and 1115;
+  Screen's review of the mock-up). Each running net process of a vessel on the bench is a badge beside the vessel's
+  top-right corner. Its ring is coloured by its heat, with a mark in it (a flame, a tick down, "?"), in a row of three
+  and a "+n". It fades over 2 s as the process starts and stops, and over a quarter second as its vessel is carried.
+  A rest opens its panel, a press pins it, and leaving unpins it. The panel gives the equation in runs, what it takes
+  and makes as names whose cards open, and the heat, never over its vessel. A press on the badge is the sign's, and a
+  pixel off it the vessel's. In the tree it is `sign:<vessel>:<n>`, a button after its vessel's controls. A bench's
+  `"products_hidden": true` shows "?" for what forms and never names it. On a secret bench not yet solved (Stage
+  1170), a sign names no substance at all: its badge and heat show, and its panel and the tree say "a process runs
+  here: to find out". No record moves.
+
+## 0.1479.8 (2026-12-25, Stage 1477; the gate's quick checks before it is asked)
+
+- Tooling (docs/TDD_1477_QUICK_CHECKS_FIRST.md): a session's ask for a gate first runs the gate's checks that need no build, on its merge with
+  main, 13 s in the median; a fault is said with its mend and no gate asked. On a day's gates: 20 of 20 that had failed on these alone, none
+  of 40 that had passed. A gate asked meanwhile for the same commit is seen.
+
+## 0.1479.7 (2026-12-25, Stage 1466; indicator lamps a named SM1 exception)
+
+- **An indicator lamp lit or put out at once is no SM1 violation** (the user's choice through the inbox, beside their
+  "a light switch turning on ... rare and explicitly excluded"): a monitor's alarm lamp, a pump's run lamp. Only the
+  lamp's own pixels are not judged. `docs/TDD_1466_INDICATOR_LAMPS.md`.
+
+## 0.1479.6 (2026-12-25, Stage 1445; an ion's limiting current by its own coefficient)
+
+- **An electrode's limiting current divides by the ion's coefficient in its couple** (the red team's finding C-5):
+  `i_L = n F D c Sh / (|ν| h)`. It was `n F D c Sh / h`, right only where one ion takes the couple's electrons (Cu²⁺,
+  Zn²⁺, I₃⁻): hydrogen ions' limit (`2 H⁺ + 2 e⁻ → H₂`) was twice the law's and iodide's at an anode
+  (`3 I⁻ → I₃⁻ + 2 e⁻`) three times.
+  - **What moves**: a current held by hydrogen ions' or iodide's reaching the rod; where neither is near its limit the
+    change is the limit's small term in Butler and Volmer's law. The records it moved are in
+    `docs/TDD_1445_LIMITING_CURRENT.md`.
+
+## 0.1479.5 (2026-12-25, Stage 1421; the clock's keys step 1, 2, 5 a decade)
+
+- `docs/TDD_1421_SPEED_KEYS_ONE_TWO_FIVE.md`. The user's yes to q1415: `]`/`+`/`=` step the clock 1x, 2x, 5x, 10x,
+  20x ... and `[`/`-` 1/2x, 1/5x, 1/10x ..., so the lab's sound is heard on its tape (Stage 1359) between 1x and 10x
+  without the slider. The slider's stops are as they were. No record moves: no play or session presses these keys.
+
+## 0.1479.4 (2026-12-25, Stage 1462; the notebook tells only the buttons it draws)
+
+- **The notebook tells a screen reader only what it draws** (Playtest): its log buttons were told nameless before any
+  reading was recorded, and "submit" and "merge", with no place, at a corner. `docs/TDD_1462_NOTEBOOK_TOLD_AS_DRAWN.md`.
+
+## 0.1479.3 (2026-12-25, Stage 1472; tooling: a command too long for Windows)
+
+- `docs/TDD_1472_A_LONG_COMMAND.md`. Main's Windows build failed since methyl orange's spectra: the renderer's key took its
+  79 files in the command itself, past the 8191 characters Windows takes. The lists go by a file; the key is the same. A
+  ctest (`custom_command_length`) holds every generated command to 4000 characters, on any machine.
+
+## 0.1479.2 (2026-12-25, Stage 1471; puzzles 22, 24 and 34 as round 3 has them)
+
+- `docs/TDD_1471_ROUND3_BENCHES.md`: 22 starts with its burner under the wrong cup; 24 has no burner; 34's four cups are clamped.
+  Each is still solved as before. No record moves.
+
+## 0.1479.1 (2026-12-25, Stage 1426; a bed's strata keep their grains)
+
+- `docs/TDD_1426_STRATA_KEEP_THEIR_GRAINS.md`. A crystallising bed's strata no longer lose all but a billionth of their
+  grains a step (the user's nickel bottle: grain sizes past a metre, then infinite, read by each stratum's packing). What the
+  strata hold over the solid's count comes from a stratum that lost some by the share that went with it, the rest from every
+  stratum alike.
+
+## 0.1479.0 (2026-12-25, Stage 1479; a merge tried leaves no mark)
+
+- **`make conflicts B=stage-N [ONTO='stage-M ...']`** (tooling): the files a merge of a branch would leave in conflict,
+  with main and with others merged before it, tried in no worktree.
+- **A merge tried and never made leaves no "make again" mark**: the conductor's own (`merges_nothing`) gave the merge
+  drivers no file of their own, so they wrote into the main checkout's git directory (270 lines since 15 December).
+  `land.git` now gives every `merge-tree` one thrown away.
+
+## 0.1474.0 (2026-12-25, Stage 1474; tooling: the approvals, one entry a move)
+
+- `docs/TDD_1474_ONE_ENTRY_A_MOVE.md`. `make approvals` showed 461 lists; it shows the 22 moves of main's records that wait.
+  A branch's lists wait for its land, its newest replaces the older, a move listed several times is one entry under the
+  stage that moved it, and an older record a merge brought back is no move. Nothing is deleted (`superseded/`, `withdrawn/`).
+
+## 0.1465.0 (2026-12-25, Stage 1465; puzzle 19, the bead that hangs)
+
+- **Puzzle 19, the bead that hangs** (`docs/TDD_1465_BEAD_HANGS.md`): full salt water, then water laid gently over it, and a nylon
+  bead hangs at their boundary for ten minutes. Stirred, or the other way round, it lies on the floor. The goal reads where the bead
+  rests (`rests_ml`). No record moves.
+
+## 0.1459.11 (2026-12-25, Stage 1413; crystals born through the liquid, and a film's bubbles thinned out)
+
+- `docs/TDD_1413_BORN_THROUGH_AND_THIN_FILMS.md`. The user's bottle of nickel sulfate boiling down no longer jumps (SM1)
+  as its crystals come out or as its water thins to a film: what a step makes is born through the liquid (the settling
+  cloud's top goes up by its share), and a film shallower than a bubble boils by the share of each bubble it holds,
+  x²(3 − 2x), where Stage 1192 stopped its bubbles in one frame.
+
+## 0.1459.10 (2026-12-25, Stage 1454; each thermal camera palette button says the palette it sets)
+
+- **The thermal camera's palette buttons are named by their own palette** (Playtest, found writing the gesture scripts):
+  four of the five said another palette's name ("arctic" set white_hot). Each now says its palette's short name.
+  `docs/TDD_1454_CAMERA_PALETTE_NAMES.md`.
+
+## 0.1459.9 (2026-12-25, Stage 1440; a check within a share of one or more fails)
+
+- **`within` takes a share under one** (QA, the findings ledger's Q-1 and Q-2; `docs/TDD_1440_WITHIN_A_SHARE.md`): the
+  tests' `testing_support::within(value, share, margin)` fails a share outside (0, 1) or a negative margin, with a
+  self-test. Two checks it held to nothing are mended: methane's heat in `test_shimmer.cpp` (its share and margin had
+  changed places: a share of 1500 passed nought) and a Bunsen's mirror bend (a thousandth of the bend squared).
+  - **No record moves**: tests alone.
+
+## 0.1459.8 (2026-12-25, Stage 1332; the eye's glare)
+
+- `docs/TDD_1332_GLARE.md`. The eye's glare drawn (§12.5, `display_glare`): CIE 135's veil of the light past the
+  display's white over what the passes show, one rule for any light (flames, lamps, glints): each pixel's excess past
+  its brightest channel's 1, written by the meter's pass, on a pyramid (each level taken by 1, 3, 3 and 1 eighths each
+  way, so a light's place within a coarse pixel is kept), each level blurred by a Gaussian of 1.2 of its pixels (the
+  finest by 0.5 too), taken up bilinearly, the levels' weights fitted by least squares to Stage 1275's reference
+  (`lab::optics_glare_fit`, `optics_glare_drawn`, `optics_glare_shown`; the GPU's `GLARE` pass, its pyramid in a
+  storage buffer in half precision). Where nothing is past white the picture is the same to the byte.
+- `make glare-check`: the GPU's veil read back and held to the reference (within a tenth at 0.1 to 2 degrees), and the
+  lit bench with its burner out held the same to the byte (`data/plays/glare.json`, `tools/glare_check.py`;
+  `LAB_GLARE_PROBE`, `LAB_GLARE=0`, `LAB_PASS_TIMES=glare` each step's milliseconds).
+- C API: `cg_optics.eye_deg_per_px`, `cg_optics_glare_head`, `cg_optics_glare_held`.
+- Tests: `test_glare_drawn.cpp` (the pass against the reference for a small light and a barium flame at 1 %; the lit
+  bench, its burner out, the same to the byte; a plain flame lit measured; the lights dragged over a lit sodium flame
+  frame by frame, no jump).
+
+## 0.1459.7 (2026-12-25, Stage 1444; an invariant's id is its alone)
+
+- **§18's ids one invariant each** (QA, the findings ledger's Q-4; Chem's review; `docs/TDD_1444_ONE_ID_ONE_INVARIANT.md`):
+  L1 named three invariants and L2 two. NRTL's activity and Gibbs and Duhem keep L1 and L2; a refused command is RF1;
+  the column's three are CL1, CL2 and CL3 (`check_CL1`..., their messages "CL1: step ..."). `tools/catalogue_names.py`
+  refuses an id given twice, so the lab's build names it.
+  - **No record moves**: names and messages alone.
+
+## 0.1459.6 (2026-12-25, Stage 1455; GAME_SPEC §20's iodine and metals rows say what the model holds)
+
+- **Two declared simplifications no longer deny what the model has** (Critic's find, QA's mend;
+  `docs/TDD_1455_SIMPLIFICATIONS_SINCE.md`): iodine's row said there was no liquid iodine and no iodine in water
+  (species since Stage 572), the metals' row that there were no zincate, aluminate or ammine complexes (since Stage 81).
+  - **No record moves**: the text of §20 and the trust pages alone.
+
+## 0.1459.5 (2026-12-25, Stage 1446; chem_tool run reports a bench with a balance)
+
+- **`chem_tool run` no longer aborts on a balance** (Critic's find, the findings ledger's Q-9;
+  `docs/TDD_1446_RUN_WITH_A_BALANCE.md`): its closing results read each item's "submitted", which a kind reported by its
+  components has not; a bench with a balance (27 of them) threw, uncaught, and wrote no record. Held by ctest
+  `chem_tool_run_balance`.
+  - **No record moves**: the headless host's printing alone.
+
+## 0.1459.4 (2026-12-25, Stage 1451; the pipette (a few drops) on puzzles 27 and 37)
+
+- **A tool: the pipette (a few drops)** (`docs/TDD_1451_PIPETTE_TOOL.md`; PUZZLE_WALKTHROUGHS iteration 4): the 0.2 mL pipette
+  on 27's and 37's benches, to take a little of a cup with nothing wasted. Both are solved with it, and on their secret benches
+  it tells no more than the cup it drew from. No record moves.
+
+## 0.1459.3 (2026-12-25, Stage 1275; a flame's light past white rolled off, Bezold-Bruecke and glare)
+
+- `docs/TDD_1275_FLAME_EDGES.md`. Why a flame's edges look sharp, investigated (§1): the display flat past its white
+  first, the salt's light following the mantle's thin sheet second.
+- A light past the display's white rolls off on a shoulder (BT.2446-1 Method C's form, linear to a knee then
+  logarithmic, on the brightest channel: hue and chroma kept, Stage 82's rule): the room's white at 95 % of the signal
+  (BT.2408-9), 1000 room whites the display's white. Below the knee (0.86) nothing changes; the bench's wall is as it
+  was.
+- The whitening (BT.2446-1 §6.1.8; the user's C in request 1267): past the room's white a light's CIELAB chroma is
+  lowered toward a grey at the shoulder's peak (1000 room whites), its lightness and hue kept, before the shoulder;
+  one rule for every light (`whiten`, `lab::optics_whiten`).
+- Bezold-Brücke: a light the display cannot show as bright as it is shown of the hue the eye sees it at, by Purdy's
+  measured shifts across 100 to 1000 trolands (Iwai, Oikawa and Motokawa's replot; a pupil by Watson and Yellott's
+  unified formula), held past 1000; what is lit never moves. The salt flames' hues move by 2° of OKLab hue or less.
+- The eye's glare: a reference of CIE 135's veil (the total glare equation as Gaussians on a pyramid) is held to the
+  equation within a tenth, at 1 % of the lights too; it is not drawn (a stage of its own, which it now permits).
+- Known wrong, still: a salt flame's edge is as sharp as its light (the next stage: the salt's glow across the hot
+  gas); none of a sodium flame's pixels is within the display (the truth's, not the display's).
+
+## 0.1459.2 (2026-12-25, Stage 1443; the docs cite only tests that exist)
+
+- **A test the living docs name is a test** (QA, the findings ledger's Q-6 and Q-7; `docs/TDD_1443_DOCS_CITE_TESTS.md`):
+  ctest `doc_test_names` (`tools/check_doc_tests.py`, with its self-test) holds every backticked test name in GAME_SPEC.md,
+  ARCHITECTURE, WORKFLOW, DATA_SOURCES, SESSIONS and REQUIREMENTS to the start of a TEST_CASE's name, and the map to every
+  public header. The eight citations of renamed or removed tests it found are mended, and the map names `chem/error.hpp`,
+  `chem/fp_check.hpp`, the optics demos' headers and the Godot host's four.
+  - **No record moves**: docs and a tooling check alone.
 
 ## 0.1459.1 (2026-12-25, Stage 1453; a filtered check that ran no test fails)
 
