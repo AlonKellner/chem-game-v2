@@ -1963,6 +1963,7 @@ bool Lab::Impl::cmd_hand(const json &c, std::string &why) {
 		return false;
 	}
 	x.in_hand = lift;
+	detect_goals(false); // (a goal held for a time is timed from the putting down itself, not from the next step's end)
 	return true;
 }
 
