@@ -258,6 +258,19 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1539.7 (2026-12-26, Stage 1485; the calculators' sources: typed, readings, shown words, the ±; CA2)
+
+- `docs/TDD_1485_CALCULATOR_SOURCES.md`, GAME_SPEC §13.34, §18 CA2; stage B of the player-built calculators
+  (`docs/roadmap/CALCULATORS.md`, q1479 points 4 and 5). An input takes a number typed (± half its last digit), a
+  notebook reading as recorded (± its instrument's stated error and half its resolution, kept until picked again), a
+  number in a given label's words, a met substance's sourced page fact or a text shown; `offers` lists them, never a
+  quantity the bench's limits hide (until solved), and a result carries its ± by first-order propagation, inputs
+  picking one source moved together, in sensible figures. A picks form (`read_filled`, `write_filled`) read strictly.
+  CA2 holds each pick to what was shown and fires on a corrupted one. Screen's answer: a secret vessel's "N g in it" is
+  taken into the notebook (`contents_g`, to 0.01 g, no more than its line); CA2 refuses one finer than its line. Engine-free
+  (`lab/calculators.hpp`, `src/calculator_sources.cpp`); the screen's pickers and the notebook's "+" for the line are
+  stage C's. No record moves (nothing a bench, play or session runs reads it).
+
 ## 0.1539.5 (2026-12-26, Stage 1531; a sign tells one true reaction)
 
 - `docs/TDD_1531_TRUTHFUL_SIGNS.md`, GAME_SPEC §13.24, §18 RS3. Fix-forward of Stage 1165's signs (Playtest's reports,
