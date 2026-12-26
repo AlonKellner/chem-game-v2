@@ -47,8 +47,11 @@ _setup_git := $(shell tools/setup_git.sh 1>&2)
 # beyond their resolution, until the user has looked (tools/approvals.py); (Stage 599) this worktree's sign-off
 # request's verdict, from the inbox (tools/inbox.py). (Stage 601) Each line said once a worktree, again after an hour
 # (SAID_S) or when it changes, not at every make (tools/said.py; BANNERS=all: every make)
+# (Stage 1554) none before make claim: its first "Stage N" was the news's, and was taken for the number claimed
+ifneq ($(MAKECMDGOALS),claim)
 _banners := $(shell { python3 -I tools/verify_main.py banner; python3 -I tools/train.py banner; \
 	python3 -I tools/approvals.py banner; python3 -I tools/inbox.py banner; } 2>&1 >/dev/null | python3 -I tools/said.py 1>&2)
+endif
 
 BUILD_CORE := native/build-core
 BUILD_EXT := native/build
