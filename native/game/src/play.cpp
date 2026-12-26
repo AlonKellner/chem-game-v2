@@ -63,7 +63,7 @@ static bool in_cabinet(std::string_view what) {
 // them first (an empty place of the top bar: they shut)
 static bool behind_booknote(Ui &ui, std::string_view what, bool down) {
 	float x = 0.0f, y = 0.0f;
-	for (const char *note : { "booknote:supplies", "booknote:storage", "booknote:details" }) {
+	for (const char *note : { "booknote:supplies", "booknote:storage", "booknote:details", "booknote:clock" }) {
 		float bx = 0.0f, by = 0.0f;
 		if (ui.locate(note, bx, by)) {
 			ui.pointer(bx, by, down);
@@ -85,13 +85,16 @@ std::vector<float> way_by_note(Ui &ui, std::string_view what, float x, float y, 
 	}
 	if (px >= 3000.0f) {
 		const int k = static_cast<int>(px / 4000.0f);
-		const char *note = k == 1 ? "booknote:supplies" : k == 2 ? "booknote:storage" : k == 3 ? "booknote:details" : nullptr;
+		const char *note = k == 1 ? "booknote:supplies" : k == 2 ? "booknote:storage" : k == 3 ? "booknote:details" : k == 5 ? "booknote:clock" : nullptr;
 		float bx = 0.0f, by = 0.0f;
 		if (note != nullptr && ui.locate(note, bx, by)) {
 			// (into the panel beside it, on the side it opens to: a split screen's details open left of their note mid-screen)
 			ui.pointer(bx, by, down);
 			const bool right = !ui.locate(what, px, py) || px > bx;
 			ui.pointer(x, y, down);
+			if (k == 5) {
+				return { bx, by, bx, by + 60.0f }; // (Stage 779: the clock's menu opens under its pill)
+			}
 			return { bx, by, right ? bx + 90.0f : bx - 90.0f, by };
 		}
 		return {};

@@ -16,6 +16,7 @@
 #include "lab/reference_tables.hpp"
 #include "lab/tables.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 #include <doctest/doctest.h>
 #include "pupil.hpp"
 
@@ -120,6 +121,7 @@ struct Hand {
 	// to a thing where the screen shows it, and a click on it (a person's reach, a moment's rest)
 	void press(const std::string &what) {
 		float px = 0.0f, py = 0.0f;
+		reach::rest_on_pill(*ui, what, x, y); // (Stage 779) a control in the clock's menu: its pill first
 		REQUIRE_MESSAGE(seen(what, px, py), what << " not on the screen");
 		glide(px, py, 0.4);
 		pause(0.1);
@@ -542,7 +544,12 @@ TEST_CASE("reference pages: at a person's pace, the notebook's reference to a dy
 				hand.press(name);
 				return;
 			}
-			REQUIRE_MESSAGE(hand.seen(name), name << " not on the screen");
+			if (!hand.seen(name)) { // (Stage 779) a control of the clock's menu, shut: by the keyboard, as Tab's focus on it opens it
+				REQUIRE_MESSAGE(hand.ui->press(name), name << " not on the screen");
+				CHECK(hand.ui->focused() == name);
+				hand.pause(0.3);
+				return;
+			}
 			hand.ui->focus(name);
 			hand.pause(0.1);
 			CHECK(hand.ui->focused() == name);
