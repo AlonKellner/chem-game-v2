@@ -137,7 +137,8 @@ std::string flame_worked_out(const std::string &flame_text, const std::string &w
 	nlohmann::json &air = j.at("field").at("air");
 	const double kelvin = air.at("kelvin").get<double>();
 	std::vector<std::pair<double, double>> rows; // ln T, ln nu
-	for (const nlohmann::json &r : nlohmann::json::parse(walls_text).at("air")) {
+	const nlohmann::json walls = nlohmann::json::parse(walls_text);
+	for (const nlohmann::json &r : walls.at("air")) {
 		rows.emplace_back(std::log(r.at("kelvin").get<double>()), std::log(r.at("nu").get<double>()));
 	}
 	std::sort(rows.begin(), rows.end());
@@ -153,7 +154,7 @@ std::string flame_worked_out(const std::string &flame_text, const std::string &w
 		}
 	}
 	if (!(nu > 0.0) || up.size() < 2) {
-		throw std::runtime_error("data/flame.json: its air's temperature is not within data/walls.json's air");
+		throw std::runtime_error("data/flame.json: its air's temperature (" + std::to_string(kelvin) + " K) is not within data/walls.json's air (" + std::to_string(rows.size()) + " rows)");
 	}
 	for (const auto &[x, y] : up) {
 		mx += x / static_cast<double>(up.size());
