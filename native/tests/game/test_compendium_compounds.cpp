@@ -566,7 +566,7 @@ TEST_CASE("compounds: a state at 25 C is told only where the table can tell it: 
 		++counts[s.state];
 	}
 	CHECK_MESSAGE(counts['n'] == 1, "none told: " << counts['n'] << " (bromine alone)");
-	CHECK_MESSAGE((counts['s'] == 138 && counts['l'] == 8 && counts['g'] == 12 && counts['a'] == 155), "s " << counts['s'] << ", l " << counts['l'] << ", g " << counts['g'] << ", a " << counts['a']);
+	CHECK_MESSAGE((counts['s'] == 138 && counts['l'] == 8 && counts['g'] == 12 && counts['a'] == 156), "s " << counts['s'] << ", l " << counts['l'] << ", g " << counts['g'] << ", a " << counts['a']);
 	CHECK(state("sodium_hydroxide_aq") == 'a'); // (a solid in the lab only in solution: no state of matter)
 	CHECK(state("sulfuric_acid_aq") == 'a');
 	CHECK(state("acetic_acid_aq") == 'a');

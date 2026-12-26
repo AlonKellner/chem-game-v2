@@ -90,9 +90,9 @@ A strong-model review of the tip 220647d300 found two blockers, four majors and 
    no state, and the gases facet empty of them; the declared phase of a lone row is the table's own statement, as a lone solid's is).
    A substance held only dissolved is `a`, shown as "this lab keeps it only in solution" (a limit of the game's table, not a fact about
    laboratories) and the facet "only in solution" (renamed from "dissolved", which is no state of matter); a substance with no state
-   told is `n`: no chip on its page, no mark of a state, under "all" only. Counts (the table's 314 substances, with ions; the test
-   `a state at 25 C is told only where ...` holds them): 158 tell a state (138 solids, 8 liquids, 12 gases), 155 in solution only, 1
-   none (bromine). Of the 195 compounds: 7 gases, 7 liquids, 128 solids = 142 told, 53 in solution only, none without. (The counts come from the
+   told is `n`: no chip on its page, no mark of a state, under "all" only. Counts (the table's 315 substances after main's Stage 1602 and the others merged, with ions; the test
+   `a state at 25 C is told only where ...` holds them): 158 tell a state (138 solids, 8 liquids, 12 gases), 156 in solution only, 1
+   none (bromine). Of the compounds (195 when this was first counted, by a replica; one more in solution only since): 7 gases, 7 liquids, 128 solids, the rest in solution only, none without. (The counts come from the
    C++ test's assertions, which the gate holds.) Tests: bromine none, oxygen, carbon dioxide, ammonia gas, sodium hydroxide only in
    solution, water and mercury liquid, sodium chloride solid; a gas compound met stands under the gases chip; CV5 fires on a state
    it cannot tell and one it could.
