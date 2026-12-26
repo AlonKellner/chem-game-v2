@@ -264,6 +264,18 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1609.3 (2026-12-26, Stage 1570; the person's pill: each bar beside its gear)
+
+- `docs/TDD_1570_GEAR_PILL.md`. GAME_SPEC 0.1609.2, §13.24 "The person's pill" (the user's q1664 A). The person's
+  four bars in one pill left of the clock's, each beside the piece of gear that guards it (goggles and eyes, the lab
+  coat and body, gloves and hands, the gas mask and lungs); a click wears a piece or takes it off. Worn: solid with a
+  tick; not worn: its outline; not on this bench: greyed, and a click on it changes nothing. No glow. The room's air
+  in a pill of its own. The tree says each piece and whether it is worn, and whose each bar is. This is the first way to
+  wear gear from the screen (1550 added the lab's `wear` and `take_off` and no screen). Only the mask does anything
+  yet; the gloves wait on Stage 1551, the goggles and coat on the spill stage.
+- No record moves: nothing of the lab changes; the screen's top bar is drawn differently (no screenshot record holds
+  the safety pill's pixels: the screenshot tier's shots are main's).
+
 ## 0.1609.2 (2026-12-26, Stage 1559; a marked place on the bench, and the hand)
 
 - **A mark on the bench, and a goal that a vessel stands on it** (GAME_SPEC 0.1609.1, §13.24 "A marked place on the
