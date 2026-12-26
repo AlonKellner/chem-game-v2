@@ -5,6 +5,7 @@
 #include "lab/balloon_solve.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/tear.hpp"
+#include "reach.hpp"
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
@@ -56,7 +57,7 @@ std::unique_ptr<lab::Ui> fizzing() {
 std::vector<lab::TearFrame> balloon_frames(int frames, int fast, int from) {
 	const auto click = [](lab::Ui &ui, const char *what) {
 		float x = 0.0f, y = 0.0f;
-		REQUIRE(ui.locate(what, x, y));
+		REQUIRE(reach::locate(ui, what, x, y)); // (Stage 779: the speed is in the clock's menu)
 		ui.pointer(x, y, true);
 		ui.frame(1.0 / 60.0);
 		ui.pointer(x, y, false);
@@ -397,7 +398,7 @@ TEST_CASE("balloon: filled at a person's pace, its pixels on the pass's own fram
 	MESSAGE(judged << " frames judged; the most jumped " << worst_jump * 100.0 << " %");
 	CHECK(judged >= 30);
 	// KNOWN WRONG (Stage 1429; the user, 2026-12-26 (q1628): known wrong, owner Screen, until Screen's history-rule stage):
-	// 5.94 % against the 5 % written before it was read.
+	// 5.94 % against the 5 % written before it was read (8.97 % after merging main of 2026-12-26, its screen Stage 779's).
 	// No pixel is behind at 1x (each is stepped every frame); the places that jump are the bench's grid seen through the lens
 	// and the row on the flask's mouth, trailing by the history rule (Stages 316, 1241: a pixel whose rays moved and whose
 	// estimate moved by under a quarter keeps half its history), which every body shares: docs/TDD_1429_BALLOON_SHAPES.md,

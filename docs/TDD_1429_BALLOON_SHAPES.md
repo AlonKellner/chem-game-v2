@@ -373,6 +373,22 @@ not measured on the GPU here (the user's game was open: nothing on this Mac's GP
 
 ## Open, for a later attempt
 
+- **The jump's last 610 lagging places** (test 1, its limit 0: a `WARN` until fixed; the user, q1628: fixed in this stage).
+  Read pixel by pixel on the CPU's frames (2026-12-26; diagnostics env-gated, not kept), 110 lagging places of the first
+  frames after the jump sampled with their state that frame. Every one was marked behind its reshaped body and stepped in
+  full that frame: none waited its turn, idled, rested, was found done, was filled, or took the lean pass's step; its beam
+  was not held (its record's rays moved, traced again). Yet what it shows after the step is what it showed before, to the
+  third place (0.827 0.558 0.499 at four pixels some 25 px apart, the truth now 0.79 0.48 0.41, the truth before 0.83 0.57
+  0.53), while a fresh pass of 5 by 5 pixels on the same scene comes to the truth in 12 frames. Ruled out by probes, each
+  610 or 611 unchanged: the history kept (a behind pixel keeps nothing when traced); the per-pixel kept record (cleared
+  for a behind pixel as it is marked). Not the fill, the turns, idling, resting or the lean pass (none applied to them).
+  Not checked: where in the full step the estimate is read that stays the shape before (the relays; a part of the step
+  that reads the state's own estimate and not the rays); Torch's lead, a stale copy of the shape read by the trace, is
+  not ruled out for the pass's per-frame data either, though the scene and the truth's are one object. After merging
+  main (Stage 779 moved the speed to the clock's menu, which the test now reaches as a person does) the readings are
+  110,177 places changed and 611 lagging (44 at the worst). Test 2 on the merged tree reads 8.97 % (5.94 % before the
+  merge; its frames are main's screen now, not looked into); tear.3 none carried at rest.
+
 - **The history rule's lag on a reshaping body and on what is seen through a lens.** Measured (the CPU's frames, `lab::Tear`,
   the demo's flask at 1x): at 1x no pixel of the filling balloon is behind, every one is stepped each frame, and 24 of the
   404 places a growth of 0.21 mL (0.54 px) changed jump in the worst frame (5.94 %, the limit 5 %: `WARN`, known wrong), all
