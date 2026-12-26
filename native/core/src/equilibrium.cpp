@@ -1116,9 +1116,9 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 		}
 		if (out.rounds == 1 && std::fabs(matter - 3.033679e-03) < 5e-9) {
 			std::fprintf(stderr, "CELLDBG pressure %.9e fixed %d over %.6e dried %d energy %lld\n", room_pressure, fixed ? 1 : 0, over, dried ? 1 : 0, (long long)cell.energy);
-			for (size_t i = 0; i < table.size(); ++i) {
+			for (size_t i = 0; i < static_cast<size_t>(table.species_count()); ++i) {
 				if (cell.amount[i] != 0) {
-					std::fprintf(stderr, "CELLDBG species %s %lld\n", std::string(table.at(i).id).c_str(), (long long)cell.amount[i]);
+					std::fprintf(stderr, "CELLDBG species %s %lld\n", std::string(table.species(SpeciesId{ static_cast<int32_t>(i) }).id).c_str(), (long long)cell.amount[i]);
 				}
 			}
 		}
