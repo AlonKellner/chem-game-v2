@@ -1352,6 +1352,13 @@ header. The clauses stage by stage follow, a section a layer.
   than `BUILD_UP_SHARE` of what passes through it; a solid going to its ions is written in ions (dissolving); `salt_text`
   (hydrogen's count joins an anion's own: H2CO3); `least_whole` caps its coefficients; a sign under `TOLD_SHARE` of the
   vessel's largest, or under a micromole a lab minute, is not told. `ItemView::untold_w`; `ui_signs.cpp`'s `follow_signs` gives badges to signs by the largest overlap first. Tests: `test_sign_truth.cpp`, `test_reaction_signs_screen.cpp`.
+- (Stage 1563, `docs/TDD_1563_COMPENDIUM_SUBSTANCES.md`, GAME_SPEC §13.27, §18 CV1, CV5) `compendium.hpp`, `src/compendium.cpp`: `Kind`
+  (element, compound, ion; `kind_of`, `kind_word`, from the atoms and charge alone), `standard_gibbs` (hf - T s0 of the table),
+  `Substance` (the species of one scientific name and one formula folded: its key, kind, element for a simple substance, species,
+  state at 25 C and the species it is the state of), `substances`, `substance_of`, `simple_substances` (an element's allotropes
+  together), `kinds_of`, `check_CV1`, `check_CV5`. The compendium's list is untouched. No header or directory added. Test:
+  `test_compendium_substances.cpp` (also the five facts of the design: a vessel's readout, the room's air, a sign's lack of
+  a kind, Gibbs energy across species, the progress reader and a key it does not know).
 
 ## `native/capi/`
 
