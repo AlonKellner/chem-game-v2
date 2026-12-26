@@ -1,14 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1517; a secret bench's goal slot tells no live value it keeps)
-
-- **A goal's slot keeps a secret** (Screen's find while designing Stage 1513's goal strip; GAME_SPEC §13.10): Storage's
-  slot told "now 0.0198 mol" of what was handed in, under `card_values` alone, so puzzle 52's cup told its calcium.
-  Now a term's live line is drawn only where the bench does not keep its class (`secret_class` in `ui_paint.cpp`:
-  contents, volume, ph, pressure, conductivity, mass; a colour, a label, a temperature, the apparatus' settings free;
-  anything else contents). Tests: `test_goals.cpp`, 52's cup carried by hand to its slot (no "now"), and the bench made
-  plain (a "now"). No record moves. `docs/TDD_1517_SLOT_KEEPS_SECRET.md`.
-
 ## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
 
 - `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1. The user's item 53 (the inbox's answer to question 1384): a
@@ -223,6 +214,15 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1521.11 (2026-12-25, Stage 1517; a secret bench's goal slot tells no live value it keeps)
+
+- **A goal's slot keeps a secret** (Screen's find while designing Stage 1513's goal strip; GAME_SPEC §13.10): Storage's
+  slot told "now 0.0198 mol" of what was handed in, under `card_values` alone, so puzzle 52's cup told its calcium.
+  Now a term's live line is drawn only where the bench does not keep its class (`secret_class` in `ui_paint.cpp`:
+  contents, volume, ph, pressure, conductivity, mass; a colour, a label, a temperature, the apparatus' settings free;
+  anything else contents). Tests: `test_goals.cpp`, 52's cup carried by hand to its slot (no "now"), and the bench made
+  plain (a "now"). No record moves. `docs/TDD_1517_SLOT_KEEPS_SECRET.md`.
 
 ## 0.1521.10 (2026-12-25, Stage 1460; the density jar)
 
