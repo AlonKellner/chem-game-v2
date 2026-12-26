@@ -2767,6 +2767,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		covers(OUTBOX);
 		return true;
 	}
+	if (what == "clock") {
+		return centre(CLOCK_PILL); // (Stage 1570) the clock's pill, the person's pills left of it
+	}
 	if (what == "pause") {
 		return !m.author.on && centre(Impl::pause_rect()); // (Stage 220: the author's bar in its place)
 	}
@@ -2776,8 +2779,16 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "reset") {
 		return !m.author.on && centre(Impl::reset_rect()); // (Stage 220: the author's bar in its place)
 	}
-	if (what == "safety:lungs" || what == "safety:room") { // (Stage 1220) the person's two bars
-		return !m.author.on && centre(Impl::safety_bar(what == "safety:room"));
+	if (what == "safety:room") { // (Stage 1220) the room's bar; (Stage 1570) in its own pill
+		return !m.author.on && centre(Impl::safety_bar(true));
+	}
+	for (int k = 0; k < 4; ++k) { // (Stage 1570) the person's four bars, and the gear beside each
+		if (what == std::string("safety:") + Impl::GEAR[k].part) {
+			return !m.author.on && centre(Impl::person_bar(k));
+		}
+		if (what == std::string("gear:") + Impl::GEAR[k].piece) {
+			return !m.author.on && centre(Impl::gear_rect(k));
+		}
 	}
 	if (what == "shadow:real" || what == "shadow:ideal" || what == "shadow:both") { // (Stage 300) a pair's toggle; (Stage 301) "both"
 		return m.lab->ideal() != nullptr && centre(Impl::shadow_rect(what == "shadow:both" ? 2 : what == "shadow:ideal" ? 1 : 0));
