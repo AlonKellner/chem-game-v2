@@ -1,3 +1,9 @@
+## Unreleased (2026-12-26, Stage 1585; puzzle 55a, make these solids)
+
+- Puzzle 55a: five pairs of 50 mL cups, each pair to be poured together, filtered and the solid handed in under its own
+  name (chalk, barium white, blue flakes, rust, zinc white); data only, a bench, a catalogue entry and its PZ1 steps
+  (`docs/TDD_1585_MAKE_SOLIDS.md`). No record moves.
+
 # GAME_SPEC version history
 
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
