@@ -231,6 +231,14 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1521.16 (2026-12-25, Stage 1501; a row at the edge of its pace limit, and the stage that last owed it)
+
+- `docs/TDD_1501_PACE_AT_THE_EDGE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make pace-hold` lists every experiment within 3 % under its limit as "at the edge", with the stage that last owed it.
+  A miss names that stage too, and an alarm on main's daily hold names it beside the stages that tipped it (q1523: the
+  alarm on `rates` blamed Stage 1307's 0.7 %, where Stage 591 had left it a hair under its limit).
+- `data/pace.json`: a row whose debt is paid keeps who owed it (`paid`); 28 rows were given theirs from the file's history.
+
 ## 0.1521.15 (2026-12-25, Stage 1469; every bench run by chem_tool run)
 
 - **Every bench is run to its closing report** (QA, after Stage 1446; Watch's proposal;
