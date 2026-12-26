@@ -4294,13 +4294,14 @@ struct TogetherTally {
 	}
 };
 TogetherTally together_tally;
+long together_id = 0;
 struct TogetherCall {
 	double hist[33] = {};
 	int rounds = 0, j = -1, k = -1;
 	~TogetherCall() {
 		TogetherTally &t = together_tally;
 		if (rounds > 0) {
-			std::fprintf(stderr, "SEQ %d %d", j, rounds);
+			std::fprintf(stderr, "SEQ %ld %d %d", together_id, j, rounds);
 			for (int i = 0; i < rounds && i < 33; ++i) {
 				std::fprintf(stderr, " %.3g", hist[i]);
 			}
@@ -4335,6 +4336,8 @@ struct TogetherCall {
 
 bool Simulation::solve_together(CellId cell) {
 	TogetherCall tally_call;
+	const long call_id = ++together_id;
+	const bool tabulate = call_id % 25 == 0 || (call_id >= 5000 && call_id < 5003);
 	const SpeciesTable &table = world_.species();
 	const CellState &state = world_.snapshot_cell(cell);
 	constexpr size_t MOST = 16;
@@ -4491,6 +4494,54 @@ bool Simulation::solve_together(CellId cell) {
 			worst_ratio = std::max(worst_ratio, std::fabs(a[on[i]]) / std::max(std::fabs(m[i][i]), 1e-300));
 		}
 		tally_call.hist[iteration] = worst_ratio;
+		if (tabulate && (iteration == 0 || iteration == 3) && n >= 2) {
+			std::fprintf(stderr, "TAB call %ld iter %d n %zu T %.3f\n", call_id, iteration, n, t);
+			for (size_t i = 0; i < n; ++i) {
+				std::fprintf(stderr, "TABRX call %ld iter %d i %zu a %.6e mii %.6e :", call_id, iteration, i, a[on[i]], m[i][i]);
+				for (const Term &tr : equilibria_[which[on[i]]].terms()) {
+					const SpeciesDef &sd = table.species(tr.species);
+					std::fprintf(stderr, " %d*%s(%c,%.4g)", tr.nu, std::string(sd.id).c_str(), "sladg"[std::min<int>(static_cast<int>(sd.phase), 4)], x[static_cast<size_t>(tr.species.index)]);
+				}
+				std::fprintf(stderr, "\n");
+			}
+			for (size_t j = 0; j < n; ++j) {
+				double lowest = 1e300;
+				for (const Term &tr : equilibria_[which[on[j]]].terms()) {
+					const double xs = x[static_cast<size_t>(tr.species.index)];
+					if (tr.nu != 0 && xs > 0.0) {
+						lowest = std::min(lowest, xs);
+					}
+				}
+				const int64_t h = std::max<int64_t>(10, static_cast<int64_t>(1e-3 * lowest));
+				double col[2][MOST] = {};
+				bool okay = true;
+				for (int sgn = 0; sgn < 2 && okay; ++sgn) {
+					CellState moved = here;
+					for (const Term &tr : equilibria_[which[on[j]]].terms()) {
+						const size_t qi = static_cast<size_t>(tr.species.index);
+						const int64_t nq = static_cast<int64_t>(moved.amount[qi]) + (sgn == 0 ? 1 : -1) * static_cast<int64_t>(tr.nu) * h;
+						if (nq < 1) {
+							okay = false;
+						}
+						moved.amount[qi] = std::max<int64_t>(nq, 1);
+					}
+					std::array<std::span<const Term>, MOST> terms2{};
+					std::array<double, MOST> f2{};
+					std::array<bool, MOST> d2{};
+					for (size_t i = 0; i < n; ++i) {
+						terms2[i] = equilibria_[which[on[i]]].terms();
+					}
+					affinities(table, moved, std::span<const std::span<const Term>>(terms2.data(), n), t, &meta, std::span<double>(f2.data(), n), std::span<bool>(d2.data(), n));
+					for (size_t i = 0; i < n; ++i) {
+						col[sgn][i] = f2[i];
+					}
+				}
+				for (size_t i = 0; i < n; ++i) {
+					const double fd = okay ? (col[0][i] - col[1][i]) / (2.0 * static_cast<double>(h)) : NAN;
+					std::fprintf(stderr, "TABM call %ld iter %d i %zu j %zu m %.6e fd %.6e ratio %.4f\n", call_id, iteration, i, j, m[i][j], fd, fd / m[i][j]);
+				}
+			}
+		}
 		if (within) {
 			settled = true;
 			tally_call.j = iteration;
