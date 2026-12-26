@@ -8,22 +8,6 @@
   a pair stands the strip's top is the switch's row's foot and 8 px, eased there as its x is (SM1). Test:
   `test_goal_strip.cpp`, "both" pressed at a person's pace with goals handed in.
 
-## Unreleased (2026-12-26, Stage 1581; the compendium's compounds view: T-COMPEND-B)
-
-- `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, GAME_SPEC §13.27 (version 0.1607.1) and CV1's list clause (`check_CV1_rows`). The
-  compendium's tab reads "compounds" (id unchanged); its list is over substances (`compound_rows`: water, ice and steam one row;
-  no element's simple substance; ions behind an "ions" chip, off); the state at 25 C is the facet (replacing the species'
-  phase chips and the "elements" chip); a "periodic table" button (`compendium:ptable`) atop the list opens the view the strip's
-  "elements" opens; an element's page has an "AS A SUBSTANCE" section and "on the periodic table" (`page:slot:<symbol>`); a
-  compound's page says its state at 25 C. A change of rows eases (rows move, fade in, fade out). Tests:
-  `test_compendium_compounds.cpp`; `test_compendium.cpp`, `test_periodic_table.cpp`, `test_compendium_pages.cpp` adapted
-  (the title "Compounds you have met (N)", rows over substances, the heading "COMPOUNDS AND IONS YOU HAVE MET WITH COPPER"). The tab opening is tested frame by frame (SM1). The sanitizers found two test bugs, mended (never a limit): `test_compendium.cpp` built a set from the iterators of two different temporaries (a heap overflow), and `test_reference_pages.cpp` (cases 4 and 10) kept a pointer into a tree it had let go (main's Stage 1579 mended the same two; its version is taken). The strip-fit test holds each word to `Ui::name_at` (its own edges) and to the notebook group (the notebook box itself is not reachable by `name_at`: the bench squares under its empty parts are named, measured).
-  After the review (`docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, "After the review"): a label chip on an element's page goes to the periodic table and on an ion's turns the ions on; a state at 25 C is told only where the table can tell the stable phase (bromine's lone vapour, the one element not in its standard state, none; a solid held only in solution reads "this lab keeps it only in solution", the facet "in solution"; a compound's lone gas row is a gas); a row carries the labels of any of its species, is filed by its substance's state, and a search finds it by any name of a species met; a change of rows under way eases on from the alphas shown, and the empty line does not restart; the element page's heading names ions; "on the periodic table" from the list shows no jump; the page's header and the title count the list's compounds; an empty list speaks of compounds and points to the table or the ions chip; LB1 holds over the compounds' rows; a gas's solution (hydrochloric acid) is filed in solution and says whose state it names; the doors to the periodic table follow the strip's "elements" entry. No record moves.
-
-  After the pass (`docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, "After the pass"): "this lab keeps it only in solution" is said only where the table holds no dry species of the formula or a hydrate of it, and of no ion (`kept_only_dissolved`); the label chips no longer depend on the ions chip (no chip appears or vanishes in a frame; a label only ions have turns the chip on); a substance's page lists each other state met as a link ("OTHER STATES YOU HAVE MET"). No record moves.
-  After the pass's review: `data/names.json` gives the gas hydrogen chloride its own row (it carried "hydrochloric acid", the solution's name, so a flask of the acid made a gas row of that name; a names check, `check_names_phase`, holds that no gas shares an everyday name with a dissolved species); an other state's row says its phase; a label only ions have, pressed with a state filter held, lets go of it; GAME_SPEC 13.28 brought up to the stage. No record moves.
-  After the withdrawn sign-off (SM1): the empty list's hint and message ease by their own words when the list stays empty across a change; the list's cache holds the periodic table's door; the fast-typing test counts an undrawn row as alpha 0 and fires on a corrupted trace. No record moves.
-
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
@@ -279,6 +263,22 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1614.2 (2026-12-26, Stage 1581; the compendium's compounds view: T-COMPEND-B)
+
+- `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, GAME_SPEC §13.27 (version 0.1607.1) and CV1's list clause (`check_CV1_rows`). The
+  compendium's tab reads "compounds" (id unchanged); its list is over substances (`compound_rows`: water, ice and steam one row;
+  no element's simple substance; ions behind an "ions" chip, off); the state at 25 C is the facet (replacing the species'
+  phase chips and the "elements" chip); a "periodic table" button (`compendium:ptable`) atop the list opens the view the strip's
+  "elements" opens; an element's page has an "AS A SUBSTANCE" section and "on the periodic table" (`page:slot:<symbol>`); a
+  compound's page says its state at 25 C. A change of rows eases (rows move, fade in, fade out). Tests:
+  `test_compendium_compounds.cpp`; `test_compendium.cpp`, `test_periodic_table.cpp`, `test_compendium_pages.cpp` adapted
+  (the title "Compounds you have met (N)", rows over substances, the heading "COMPOUNDS AND IONS YOU HAVE MET WITH COPPER"). The tab opening is tested frame by frame (SM1). The sanitizers found two test bugs, mended (never a limit): `test_compendium.cpp` built a set from the iterators of two different temporaries (a heap overflow), and `test_reference_pages.cpp` (cases 4 and 10) kept a pointer into a tree it had let go (main's Stage 1579 mended the same two; its version is taken). The strip-fit test holds each word to `Ui::name_at` (its own edges) and to the notebook group (the notebook box itself is not reachable by `name_at`: the bench squares under its empty parts are named, measured).
+  After the review (`docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, "After the review"): a label chip on an element's page goes to the periodic table and on an ion's turns the ions on; a state at 25 C is told only where the table can tell the stable phase (bromine's lone vapour, the one element not in its standard state, none; a solid held only in solution reads "this lab keeps it only in solution", the facet "in solution"; a compound's lone gas row is a gas); a row carries the labels of any of its species, is filed by its substance's state, and a search finds it by any name of a species met; a change of rows under way eases on from the alphas shown, and the empty line does not restart; the element page's heading names ions; "on the periodic table" from the list shows no jump; the page's header and the title count the list's compounds; an empty list speaks of compounds and points to the table or the ions chip; LB1 holds over the compounds' rows; a gas's solution (hydrochloric acid) is filed in solution and says whose state it names; the doors to the periodic table follow the strip's "elements" entry. No record moves.
+
+  After the pass (`docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, "After the pass"): "this lab keeps it only in solution" is said only where the table holds no dry species of the formula or a hydrate of it, and of no ion (`kept_only_dissolved`); the label chips no longer depend on the ions chip (no chip appears or vanishes in a frame; a label only ions have turns the chip on); a substance's page lists each other state met as a link ("OTHER STATES YOU HAVE MET"). No record moves.
+  After the pass's review: `data/names.json` gives the gas hydrogen chloride its own row (it carried "hydrochloric acid", the solution's name, so a flask of the acid made a gas row of that name; a names check, `check_names_phase`, holds that no gas shares an everyday name with a dissolved species); an other state's row says its phase; a label only ions have, pressed with a state filter held, lets go of it; GAME_SPEC 13.28 brought up to the stage. No record moves.
+  After the withdrawn sign-off (SM1): the empty list's hint and message ease by their own words when the list stays empty across a change; the list's cache holds the periodic table's door; the fast-typing test counts an undrawn row as alpha 0 and fires on a corrupted trace. No record moves.
 
 ## 0.1614.1 (2026-12-26, Stage 1611; the records of main made again)
 
