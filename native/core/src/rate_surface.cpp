@@ -3,6 +3,8 @@
 
 #include "chem/math.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <span>
@@ -103,6 +105,45 @@ static double carried_as(const SpeciesTable &table, const CellState &cell, const
 		more += d / coefficient * all * k / ((1.0 + k * here) * (1.0 + k * there)); // (the bound's difference over its own)
 	}
 	return more;
+}
+
+double spreading_rate(std::span<const SpreadingGas> gases, double d, double drive) {
+	// f(J) = sum nu ln((c + nu J k) / from) - drive, k = d / 2D, rises with J wherever every gas is there: one root
+	const bool leaving = drive > 0.0;
+	const auto f = [&](double j) {
+		double sum = -drive;
+		for (const SpreadingGas &g : gases) {
+			const double at = g.c + g.nu * j * d / (2.0 * g.diffusion);
+			if (!(at > 0.0)) {
+				return g.nu > 0 ? -HUGE_VAL : HUGE_VAL;
+			}
+			sum += g.nu * log(at / g.from);
+		}
+		return sum;
+	};
+	// the end where a gas that is used up at the surface has none left there; none is: as far as it takes
+	double end = HUGE_VAL, unit = 0.0;
+	for (const SpreadingGas &g : gases) {
+		const double per = 2.0 * g.diffusion / (d * (g.nu < 0 ? -g.nu : g.nu)); // of J, a mol/m^3 of it
+		if ((g.nu < 0) == leaving) {
+			end = std::min(end, g.c * per);
+		}
+		unit = std::max(unit, std::max(g.c, g.from) * per);
+	}
+	const double way = leaving ? 1.0 : -1.0;
+	double low = 0.0, high = end;
+	if (end == HUGE_VAL) {
+		high = unit;
+		for (int i = 0; i < 1000 && way * f(way * high) < 0.0; ++i) {
+			low = high;
+			high *= 4.0;
+		}
+	}
+	for (int i = 0; i < 60 && high - low > 1e-14 * high; ++i) {
+		const double mid = 0.5 * (low + high);
+		(way * f(way * mid) < 0.0 ? low : high) = mid;
+	}
+	return 0.5 * (low + high);
 }
 
 SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double temperature, double a, double dissipation, const CellMeta *meta, double pressure,
@@ -208,14 +249,54 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		// a gas or a gas depositing on it (iodine's sublimation). The gas carried through the cell's gas round the grains
 		// by diffusion (Sh 2: Maxwell's law for a sphere in still gas), from its concentration there to the equilibrium's
 		// at the surface, c_eq = c e^(A / (nu RT)) (an ideal gas's activity its fraction), per its coefficient
+		// (Stage 1364) Several gases (a salt that leaves as two): each spreads by its own diffusion, and the surface stands
+		// where their concentrations there are together at the equilibrium (spreading_rate); one gas, its closed form
 		SpeciesId vapour{};
-		int32_t nu_vapour = 0, gases = 0;
+		int32_t nu_vapour = 0;
+		size_t gases = 0;
+		std::array<SpreadingGas, MAX_TERMS> spread{};
+		std::array<SpeciesId, MAX_TERMS> each{};
 		for (const Term &t : reaction.terms()) {
-			if (table.species(t.species).phase == Phase::Gas) {
+			if (table.species(t.species).phase == Phase::Gas && t.nu != 0) {
 				vapour = t.species;
 				nu_vapour = t.nu;
-				++gases;
+				each[gases] = t.species;
+				spread[gases++].nu = t.nu;
 			}
+		}
+		if (gases > 1) {
+			double gas = 0.0;
+			for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
+				gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(cell.amount[s]) : 0.0;
+			}
+			if (!(gas > 0.0)) {
+				return steps; // (no gas round the grains to carry them: the surface sets the pace)
+			}
+			CellState here = cell; // (none of one yet: from one quantum's worth)
+			for (size_t i = 0; i < gases; ++i) {
+				const auto x = static_cast<size_t>(each[i].index);
+				here.amount[x] = here.amount[x] > 0 ? here.amount[x] : 1;
+				gas += static_cast<double>(here.amount[x] - cell.amount[x]);
+			}
+			bool defined = false;
+			const double at = affinity(table, here, reaction.terms(), temperature, defined, meta);
+			if (!defined || at != at || at == HUGE_VAL || at == -HUGE_VAL || at == 0.0) {
+				return steps;
+			}
+			for (size_t i = 0; i < gases; ++i) {
+				const auto x = static_cast<size_t>(each[i].index);
+				spread[i].diffusion = gas_diffusion(table, each[i], temperature);
+				if (!(spread[i].diffusion > 0.0)) {
+					return steps;
+				}
+				spread[i].c = static_cast<double>(cell.amount[x]) * pressure / rt / gas;
+				spread[i].from = static_cast<double>(here.amount[x]) * pressure / rt / gas;
+			}
+			steps.transport = spreading_rate(std::span<const SpreadingGas>(spread.data(), gases), d, at / rt);
+			steps.still = steps.transport * d; // (every gas's part goes as 1 / d, so the root does)
+			steps.transported = true;
+			steps.both = steps.surface > 0.0 && steps.transport > 0.0 ? steps.surface * steps.transport / (steps.surface + steps.transport) : 0.0;
+			return steps;
 		}
 		if (gases == 1 && nu_vapour != 0) {
 			const double dg = gas_diffusion(table, vapour, temperature);
