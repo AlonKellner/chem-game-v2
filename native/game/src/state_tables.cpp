@@ -1832,6 +1832,63 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(num<M>("lungs", LAB(lungs)).when([](const M &m) { return m.lungs != 1.0; }).since(1220));
 	f.push_back(whole<M>("lungs_said", LAB(lungs_said)).when([](const M &m) { return m.lungs_said != 0; }).since(1220));
 	f.push_back(whole<M>("room_said", LAB(room_said)).when([](const M &m) { return m.room_said != 0; }).since(1220));
+	// (Stage 1550, GAME_SPEC §13.24) the person's other three bars and what they wear. Saved as bar_* because `hands`
+	// is already the hand's count of amounts (Stage 340). A bench where nobody was hurt and nothing worn saves as
+	// before, so every save made until now reads unchanged.
+	f.push_back(num<M>("bar_eyes", LAB(eyes_bar)).when([](const M &m) { return m.eyes_bar != 1.0; }).since(1550));
+	f.push_back(num<M>("bar_body", LAB(body_bar)).when([](const M &m) { return m.body_bar != 1.0; }).since(1550));
+	f.push_back(num<M>("bar_hands", LAB(hands_bar)).when([](const M &m) { return m.hands_bar != 1.0; }).since(1550));
+	f.push_back(whole<M>("eyes_said", LAB(eyes_said)).when([](const M &m) { return m.eyes_said != 0; }).since(1550));
+	f.push_back(whole<M>("body_said", LAB(body_said)).when([](const M &m) { return m.body_said != 0; }).since(1550));
+	f.push_back(whole<M>("hands_said", LAB(hands_said)).when([](const M &m) { return m.hands_said != 0; }).since(1550));
+	f.push_back(custom<M>(
+			"worn", { "worn" }, schema::ARRAY, [](const M &m) { return !m.worn.empty(); },
+			[](const M &m, const Ctx &) {
+				json out = json::array();
+				for (const std::string &g : m.worn) { // (a set: in its own order, so two equal labs save alike)
+					out.push_back(g);
+				}
+				return out;
+			},
+			[](const json &j, M &m, const Ctx &) {
+				if (!j.is_array()) {
+					return false;
+				}
+				m.worn.clear();
+				for (const json &g : j) {
+					if (!g.is_string()) {
+						return false;
+					}
+					m.worn.insert(g.get<std::string>());
+				}
+				return true;
+			})
+					.since(1550));
+	// (Stage 1550) and what the bench OFFERS to wear, or a loaded lab could take its goggles off and never put them on
+	// again
+	f.push_back(custom<M>(
+			"gear", { "gear" }, schema::ARRAY, [](const M &m) { return !m.gear.empty(); },
+			[](const M &m, const Ctx &) {
+				json out = json::array();
+				for (const std::string &g : m.gear) {
+					out.push_back(g);
+				}
+				return out;
+			},
+			[](const json &j, M &m, const Ctx &) {
+				if (!j.is_array()) {
+					return false;
+				}
+				m.gear.clear();
+				for (const json &g : j) {
+					if (!g.is_string()) {
+						return false;
+					}
+					m.gear.insert(g.get<std::string>());
+				}
+				return true;
+			})
+					.since(1550));
 	f.push_back(knobs_field<M>().since(269)); // (Stage 269, GAME_SPEC §13.19) the bench's knobs: a lab with none saves as before
 	// (Stage 360, GAME_SPEC §13.19) the bench's areas, in their order (the later over one it overlaps): a lab with none
 	// saves as before

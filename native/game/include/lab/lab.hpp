@@ -848,6 +848,12 @@ struct LabView {
 	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person at the bench: their lungs' health and what the room's air is
 	// worth, each 1 whole and 0 gone; `unsafe` either of them gone (the bench stops for it with the hood's stage)
 	double lungs = 1.0, room_air = 1.0;
+	// (Stage 1550) and the rest of them, each 1 whole and 0 gone, healing by the lungs' own law: their eyes, their
+	// body, their hands. Nothing harms these three yet -- the gloves wait on the burn table (Stage 1551) and the
+	// goggles and coat on the spill -- so they stand at 1 and a goal may already name them.
+	double eyes = 1.0, body = 1.0, hands = 1.0;
+	// (Stage 1550) what they are wearing: goggles, lab_coat, gloves, gas_mask
+	std::vector<std::string> worn;
 	bool unsafe = false;
 	double room_celsius = 20.0; // the room's air (Stage 46: what the long-wave range sees as its light)
 	// readings (GAME_SPEC §13, Readings; Stage 50): by instruments (the readout shows them, not what a vessel holds);

@@ -40,4 +40,10 @@ double room_share(const Limits &g, double ppm);
 // negative (it fills, whole in recover_s); between them zero, it stands
 double lungs_rate(double harm, double share);
 
+// (Stage 1550) whether a worn gas mask stops this gas. A simplification, declared as one (data/simplifications.json,
+// gas_mask_stops): a mask takes ALL of a stopped gas's harm away, with no breakthrough time, no cartridge class and no
+// face-seal leak, so it is too kind. What a filter cannot hold is named in the data and is never stopped: carbon
+// dioxide passes a cartridge and too little oxygen is not cured by one.
+bool mask_stops(std::string_view species);
+
 } // namespace lab::breath

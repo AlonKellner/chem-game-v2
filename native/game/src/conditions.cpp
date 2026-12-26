@@ -50,6 +50,8 @@ const Display *display(const std::string &what) {
 
 bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" || what == "collar" ||
+			what == "lungs" || what == "eyes" || what == "body" || what == "hands" || // (Stage 1550) the person's bars
+			what == "square_x" || what == "square_y" || // (Stage 1550) where a vessel stands
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
 			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "cloud_ml" || what == "boundary_ml" || what == "drops_mm" || what == "plunger_ml" || what == "reading_c" || what == "hand_n" || what == "locked" ||
 			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts" || what == "amps" || what == "set_volts" || what == "set_amps" || what == "lightness" || what == "absorbance_at" || what == "colour" || what == "labelled" ||
@@ -192,6 +194,35 @@ double purity(const ItemView &v, const std::string &species) {
 }
 
 std::optional<double> measure(const LabView &view, const Quantity &q) {
+	// (Stage 1550, GAME_SPEC §13.24) the person's four bars. They are the PERSON's, not any item's, so the quantity
+	// names no item and whatever item a goal is judged on is ignored here. Each is 1 whole and 0 gone.
+	if (q.what == "lungs") {
+		return view.lungs;
+	}
+	if (q.what == "eyes") {
+		return view.eyes;
+	}
+	if (q.what == "body") {
+		return view.body;
+	}
+	if (q.what == "hands") {
+		return view.hands;
+	}
+	// (Stage 1550) where a vessel STANDS, so a goal can ask for it at a marked place. Nothing is read unless it stands
+	// on the bench: not in the cabinet, the outbox or the trash, not on another's mouth, not standing in one, and not
+	// while it is being carried. A goal's for_s then covers only the putting down -- a cup held over the mark, or
+	// carried across it, reads nothing and can never count as placed.
+	if (q.what == "square_x" || q.what == "square_y") {
+		for (const ItemView &i : view.items) {
+			if (i.id == q.item) {
+				if (i.place != "bench" || i.col < 0 || i.row < 0) {
+					return std::nullopt;
+				}
+				return static_cast<double>(q.what == "square_x" ? i.col : i.row);
+			}
+		}
+		return std::nullopt;
+	}
 	if (q.what == "met") { // a goal (§13.5): 1 while it is met
 		for (const Goal &g : view.goals) {
 			if (g.id == q.item) {

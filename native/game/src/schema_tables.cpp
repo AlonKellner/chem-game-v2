@@ -436,6 +436,9 @@ const Object &bench() {
 			K("readings", STRING).words({ "truth", "instruments" }).d("(Stage 50) readings true, or an instrument's"),
 			K("seed", UNSIGNED).d("what draws its unknowns and a hand's misses"),
 			K("grid", ARRAY).el(INTEGER).len(2).d("its squares [columns, rows]"),
+			K("gear", ARRAY)
+					.el(STRING)
+					.d("(Stage 1550) the safety gear this bench offers, to be worn: goggles, lab_coat, gloves, gas_mask"),
 			K("items", ARRAY).req().el(OBJECT).of_(item()).d("its equipment; one with no square is a supply"),
 			K("goals", ARRAY).el(OBJECT).of_(goal()).d("(§13.5) the game's goals"),
 			K("spoils", ARRAY).el(OBJECT).of_(spoil()).d("(Stage 1209, §13.5) the mistakes that spoil the bench, each with its hint"),
@@ -759,6 +762,12 @@ const Object &command() {
 			K("membrane", STRING).req().d("the membrane, by its name (data/walls.json's membranes)"),
 		} };
 	static const Object untie{ .name = "untie", .keys = { K("item", STRING).req().d("(Stage 900) the vessel its membrane is taken off, standing in nothing") } };
+	// (Stage 1550, GAME_SPEC §13.24) the safety gear: worn on the person, not stood on a square, so it is named by its
+	// kind and no square is given. The bench says which pieces it offers (`gear`).
+	static const Object wear{ .name = "wear",
+		.keys = { K("gear", STRING).req().words({ "goggles", "lab_coat", "gloves", "gas_mask" }).d("(Stage 1550) the piece put on") } };
+	static const Object take_off{ .name = "take_off",
+		.keys = { K("gear", STRING).req().words({ "goggles", "lab_coat", "gloves", "gas_mask" }).d("(Stage 1550) the piece taken off") } };
 	static const Object lead{ .name = "lead",
 		.keys = {
 			K("a", STRING).req().d("(Stage 110) one end: an electrode, a multimeter's terminal (meter.com, meter.v; Stage 151 meter.a, its mA input), a supply's (psu.pos, psu.neg), an LED's (led.anode, led.cathode; Stage 140) or a resistor's (r.a, r.b)"),
@@ -977,6 +986,8 @@ const Object &command() {
 			{ "divider", &divider },
 			{ "tie", &tie },
 			{ "untie", &untie },
+			{ "wear", &wear },
+			{ "take_off", &take_off },
 			{ "hold", &hold },
 			{ "invert", &invert },
 			{ "unpour", &unpour },

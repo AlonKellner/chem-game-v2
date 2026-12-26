@@ -28,6 +28,26 @@ const Limits *of(std::string_view species) {
 	return nullptr;
 }
 
+// (Stage 1550) the gases a worn mask stops, and the ones it never does (data/breath.json `mask`)
+bool mask_stops(std::string_view species) {
+	static const std::vector<std::string> stops = [] {
+		std::vector<std::string> out;
+		const nlohmann::json file = nlohmann::json::parse(breath_data::BREATH_JSON);
+		if (file.contains("mask")) {
+			for (const auto &g : file.at("mask").at("stops")) {
+				out.push_back(g.get<std::string>());
+			}
+		}
+		return out;
+	}();
+	for (const std::string &g : stops) {
+		if (g == species) {
+			return true;
+		}
+	}
+	return false;
+}
+
 const Law &law() {
 	static const Law made = [] {
 		const nlohmann::json j = nlohmann::json::parse(breath_data::BREATH_JSON).at("dose");

@@ -75,6 +75,8 @@ const Command COMMANDS[] = {
 	{ "divider", &Lab::Impl::cmd_divider, 0 },
 	{ "tie", &Lab::Impl::cmd_tie, 0 }, // (Stage 900)
 	{ "untie", &Lab::Impl::cmd_tie, 0 },
+	{ "wear", &Lab::Impl::cmd_wear, 0 }, // (Stage 1550)
+	{ "take_off", &Lab::Impl::cmd_wear, 0 },
 	{ "hold", &Lab::Impl::cmd_hold, 0 },
 	{ "invert", &Lab::Impl::cmd_hold, 0 },
 	{ "unpour", &Lab::Impl::cmd_unpour, 0 },
@@ -1912,6 +1914,32 @@ bool Lab::Impl::cmd_divider(const json &c, std::string &why) {
 }
 
 // `tie`, `untie` (GAME_SPEC §13; Stage 900, §6 "A membrane between two vessels")
+// (Stage 1550, GAME_SPEC §13.24) the safety gear put on or taken off. It is worn on the person rather than stood on a
+// square, so it is reached from anywhere on the bench: reaching for your goggles is not a thing a puzzle should make
+// anyone walk for. A bench offers what it offers; nothing may be worn that it does not.
+bool Lab::Impl::cmd_wear(const json &c, std::string &why) {
+	const std::string what = c.at("do").get<std::string>();
+	const std::string piece = c.contains("gear") && c.at("gear").is_string() ? c.at("gear").get<std::string>() : std::string();
+	if (gear.count(piece) == 0) {
+		why = refuse("no_gear_here", "this bench has no \"{name}\" to wear", { { "name", piece } });
+		return false;
+	}
+	if (what == "take_off") {
+		if (worn.count(piece) == 0) {
+			why = refuse("not_worn", "\"{name}\" is not being worn", { { "name", piece } });
+			return false;
+		}
+		worn.erase(piece);
+		return true;
+	}
+	if (worn.count(piece) != 0) {
+		why = refuse("already_worn", "\"{name}\" is already being worn", { { "name", piece } });
+		return false;
+	}
+	worn.insert(piece);
+	return true;
+}
+
 bool Lab::Impl::cmd_tie(const json &c, std::string &why) {
 	// a membrane tied over a vessel's mouth (a thistle funnel's bell, stood stem up): stood in another's liquid, water
 	// crosses it by its chemical potential (set_mouths); or untied

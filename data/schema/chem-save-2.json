@@ -601,6 +601,30 @@
         "room_said": {
           "type": "integer"
         },
+        "bar_eyes": {
+          "type": "string"
+        },
+        "bar_body": {
+          "type": "string"
+        },
+        "bar_hands": {
+          "type": "string"
+        },
+        "eyes_said": {
+          "type": "integer"
+        },
+        "body_said": {
+          "type": "integer"
+        },
+        "hands_said": {
+          "type": "integer"
+        },
+        "worn": {
+          "type": "array"
+        },
+        "gear": {
+          "type": "array"
+        },
         "knobs": {
           "type": "object"
         },

@@ -1125,7 +1125,9 @@
 		{
 			"id": "air_heat_capacity_ideal",
 			"about": "model",
-			"touches": ["all"],
+			"touches": [
+				"all"
+			],
 			"text": "Air's heat capacity (Stage 675), where a wall gives heat to the room's air or to the gas over its liquid: dry air's as an ideal gas's, from NASA Glenn's coefficients of nitrogen and oxygen and argon's 5/2 R, at one atmosphere",
 			"error": "Real air's at one atmosphere is a little higher: 0.3 % at 250 K, 0.1 % at 300 K, less above; its moisture aside"
 		},
@@ -1856,50 +1858,109 @@
 			"text": "A metal in a solution of a more noble metal's ions both cements by its grains' surface law (§7) and, as an electrode, by its mixed potential: the two are separate models of one reaction (Stage 110)",
 			"error": "A zinc rod in copper sulfate corrodes by the first alone while no circuit joins it; joined, the circuit's current adds the second"
 		},
-		{"id": "liquid_mist_without_nuclei", "about": "model", "touches": ["species:iodine_l", "species:iodine_vapour"], "text": "(Stage 572) A vapour over its liquid's vapour pressure condenses as that liquid at once, needing no droplet to start on (every liquid's change to its gas is an equilibrium, Stage 532), while a crystal needs a surface to grow on: iodine's vapour with no crystals falls to its liquid's pressure as a mist of liquid iodine held under its melting point, which freezes in its time", "error": "Real iodine vapour three times over its liquid's pressure, with no surface, stays a vapour for a long while; the game's falls to the liquid's pressure in a step"},
-		{"id": "iodine_oil_one_temperature", "about": "model", "touches": ["species:iodine_l"], "text": "(Stage 572) Iodine's pair with cyclohexane is fitted at 25 C alone (its tau held at every temperature): a warmer oil dissolves more of it by the ideal part only; iodine's own liquid in water is kept a hundred-millionth of the aqueous species (a design), and its viscosity is one point's (116 C)", "error": "Its solubility in cyclohexane at 40 C is the ideal part's rise, 1.3 times 25 C's, where measured data would decide it; its share with water 60 at 25 C against a teaching lab's 66"},
-		{"id": "starch_amylose_only", "about": "model", "touches": ["species:starch_aq", "species:starch_iodine_aq"], "text": "(Stage 572) Starch is its amylose alone, a segment of 8 glucose units holding one I2 by Khan's constants: its amylopectin (some 78 % of potato starch, red-violet with iodine and some twenty times less avid) is left out; it holds I2 whether iodide is there or not (really triiodide, more firmly) and lets it go at once; dried out it stays as it was dissolved; it does not diffuse", "error": "A strong iodine solution's starch gives up its iodine to thiosulfate at once, where a lab's does so slowly (so starch is put in near the end point); a starch solution's blue a little bluer than a whole starch's (its peak 620 nm, potato starch's 571)"},
-		{"id": "soap_films", "about": "model", "touches": ["species:dodecyl_sulfate_ion", "species:sodium_dodecyl_sulfate"], "text": "(Stage 605) A soap between two liquids: micelles are only where the laws put them, past the critical micelle concentration, holding nothing and scattering nothing; what the boundary adsorbs takes nothing from the water; its tension is Szyszkowski's at once, never under 0.1 mN/m; a film's charge is held fixed as two drops near (DLVO's weak overlap, no hydration nor steric force), its zeta potential the surface's own; the cream holds by one length, L = 0.4986 um, calibrated to one measured pressure; one soap a column, the first its water holds; the Krafft point is not modelled", "error": "A tube's cream holds or breaks at a pressing within a factor of about two of a real one's (the measured span is 0.1 to 0.4 Pa m); a soap below its Krafft point (about 16 C) still lowers the tension; drops in a very dilute soap stay apart a little longer than real ones, which take what their boundary adsorbs from it"},
-		{"id": "soap_as_parts", "about": "model", "touches": ["species:dodecyl_sulfate_ion", "species:sodium_dodecyl_sulfate"], "text": "(Stage 605) Sodium dodecyl sulfate's data: its ion's enthalpy of formation is dodecanol's and the hydrogen sulfate ion's, less water's, and its entropy is set by its measured solubility at 20 C; the solid's heat capacity and entropy are estimates; it dissolves and crystallises at the soluble salts' surface rates", "error": "Its heat of solution is about nought, and its solubility follows the right one at 20 C only: hot or cold it may be some tens of per cent off; it dissolves at a common salt's pace"},
+		{
+			"id": "liquid_mist_without_nuclei",
+			"about": "model",
+			"touches": [
+				"species:iodine_l",
+				"species:iodine_vapour"
+			],
+			"text": "(Stage 572) A vapour over its liquid's vapour pressure condenses as that liquid at once, needing no droplet to start on (every liquid's change to its gas is an equilibrium, Stage 532), while a crystal needs a surface to grow on: iodine's vapour with no crystals falls to its liquid's pressure as a mist of liquid iodine held under its melting point, which freezes in its time",
+			"error": "Real iodine vapour three times over its liquid's pressure, with no surface, stays a vapour for a long while; the game's falls to the liquid's pressure in a step"
+		},
+		{
+			"id": "iodine_oil_one_temperature",
+			"about": "model",
+			"touches": [
+				"species:iodine_l"
+			],
+			"text": "(Stage 572) Iodine's pair with cyclohexane is fitted at 25 C alone (its tau held at every temperature): a warmer oil dissolves more of it by the ideal part only; iodine's own liquid in water is kept a hundred-millionth of the aqueous species (a design), and its viscosity is one point's (116 C)",
+			"error": "Its solubility in cyclohexane at 40 C is the ideal part's rise, 1.3 times 25 C's, where measured data would decide it; its share with water 60 at 25 C against a teaching lab's 66"
+		},
+		{
+			"id": "starch_amylose_only",
+			"about": "model",
+			"touches": [
+				"species:starch_aq",
+				"species:starch_iodine_aq"
+			],
+			"text": "(Stage 572) Starch is its amylose alone, a segment of 8 glucose units holding one I2 by Khan's constants: its amylopectin (some 78 % of potato starch, red-violet with iodine and some twenty times less avid) is left out; it holds I2 whether iodide is there or not (really triiodide, more firmly) and lets it go at once; dried out it stays as it was dissolved; it does not diffuse",
+			"error": "A strong iodine solution's starch gives up its iodine to thiosulfate at once, where a lab's does so slowly (so starch is put in near the end point); a starch solution's blue a little bluer than a whole starch's (its peak 620 nm, potato starch's 571)"
+		},
+		{
+			"id": "soap_films",
+			"about": "model",
+			"touches": [
+				"species:dodecyl_sulfate_ion",
+				"species:sodium_dodecyl_sulfate"
+			],
+			"text": "(Stage 605) A soap between two liquids: micelles are only where the laws put them, past the critical micelle concentration, holding nothing and scattering nothing; what the boundary adsorbs takes nothing from the water; its tension is Szyszkowski's at once, never under 0.1 mN/m; a film's charge is held fixed as two drops near (DLVO's weak overlap, no hydration nor steric force), its zeta potential the surface's own; the cream holds by one length, L = 0.4986 um, calibrated to one measured pressure; one soap a column, the first its water holds; the Krafft point is not modelled",
+			"error": "A tube's cream holds or breaks at a pressing within a factor of about two of a real one's (the measured span is 0.1 to 0.4 Pa m); a soap below its Krafft point (about 16 C) still lowers the tension; drops in a very dilute soap stay apart a little longer than real ones, which take what their boundary adsorbs from it"
+		},
+		{
+			"id": "soap_as_parts",
+			"about": "model",
+			"touches": [
+				"species:dodecyl_sulfate_ion",
+				"species:sodium_dodecyl_sulfate"
+			],
+			"text": "(Stage 605) Sodium dodecyl sulfate's data: its ion's enthalpy of formation is dodecanol's and the hydrogen sulfate ion's, less water's, and its entropy is set by its measured solubility at 20 C; the solid's heat capacity and entropy are estimates; it dissolves and crystallises at the soluble salts' surface rates",
+			"error": "Its heat of solution is about nought, and its solubility follows the right one at 20 C only: hot or cold it may be some tens of per cent off; it dissolves at a common salt's pace"
+		},
 		{
 			"id": "magnesium_oxide_rate_secondhand",
 			"about": "model",
-			"touches": ["reaction:magnesium_oxide_dissolution"],
+			"touches": [
+				"reaction:magnesium_oxide_dissolution"
+			],
 			"text": "(Stage 786) Magnesium oxide dissolves in acid at one powder's rate per area: Segall, Smart and Turner's at pH 1 and 30 C, half order in the hydrogen ions, 57 kJ/mol, read second-hand; the grains' area is geometric, from the table's 10 um",
 			"error": "Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here"
 		},
 		{
 			"id": "clay_by_salt",
 			"about": "model",
-			"touches": ["species:kaolinite"],
+			"touches": [
+				"species:kaolinite"
+			],
 			"text": "(Stage 1166) Clay is pure kaolinite and inert. Its grains stay apart by their surface charge until the positive ions dissolved with them pass a critical concentration, one measured near pH 5.8, less for ions of more charge; what has clumped stays clumped when its salt is washed out",
 			"error": "The critical concentration moves with the acidity by a hundredfold (69 mM of sodium chloride at pH 8.8 by one work, none needed at pH 5.8 by the same, 0.6 mM by the one used), so clay in a base clumps too readily here; aluminium's and iron's own hydrolysis (sweeping clay down with their hydroxide, or giving it a charge of the other sign when overdosed) is left out; how fast the sticking falls under the critical concentration is a latex's"
 		},
 		{
 			"id": "wet_bed_keeps",
 			"about": "model",
-			"touches": [["phase:solid", "phase:liquid"]],
+			"touches": [
+				[
+					"phase:solid",
+					"phase:liquid"
+				]
+			],
 			"text": "(Stage 1167) What a poured vessel's bed keeps is a drained bed's at rest, as if it had stood level as long as it needs: Brownell and Katz's height and film, of a heap half solid whatever its deposits, its grains one size by their surface",
 			"error": "A tipped vessel's bed stands higher than level, and coarse gravel then keeps less than here; draining past what its pores hold takes minutes, here none; a fresh sludge keeps more than a heap's pores; a siphon, a pipette and a filter paper still take a bed's liquid whole; gas first enters a sand at half the height taken here as full; the film is a fifth to a third low in sands over 1 mm"
 		},
 		{
 			"id": "sand_inert",
 			"about": "model",
-			"touches": ["species:quartz"],
+			"touches": [
+				"species:quartz"
+			],
 			"text": "(Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures",
 			"error": "Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals"
 		},
 		{
 			"id": "pink_salt_one_make",
 			"about": "model",
-			"touches": ["reaction:pink_rock_salt_dissolution"],
+			"touches": [
+				"reaction:pink_rock_salt_dissolution"
+			],
 			"text": "(Stage 1177) Pink rock salt is one substance of a set make, 12,000 of table salt to one of iron oxide spread evenly; it gives its oxide up as it dissolves, as specks of one size, and grows again only where such specks and more salt than the water holds are together",
 			"error": "Real pieces run from white to blood red, in bands, with other minerals in them; salt grown from a solution with specks in it takes few of them in"
 		},
 		{
 			"id": "copper_scale_black",
 			"about": "model",
-			"touches": ["reaction:copper_oxidation"],
+			"touches": [
+				"reaction:copper_oxidation"
+			],
 			"text": "(Stage 1168) Copper's coat is black copper(II) oxide through and through, growing by one parabolic law from 500 to 900 C whatever the oxygen's pressure, its grains round, its coat whole; oxide already with it is counted as its coat",
 			"error": "Under a thin black skin the real coat is mostly red copper(I) oxide, so twice the metal is used up for the oxygen taken; below 500 C it goes several times faster than here and over 950 C up to twice; it flakes as it cools"
 		},
@@ -1936,19 +1997,41 @@
 		{
 			"id": "membrane_rigid",
 			"about": "model",
-			"touches": ["sides"],
+			"touches": [
+				"sides"
+			],
 			"text": "(Stage 785) A membrane between a split vessel's sides is rigid and flat down the vessel's middle: it neither stretches nor bulges under the head across it; one reflection coefficient for every solute that crosses it but those it lists (Stage 882: each its own, its permeability held at 25 C's), every unlisted solute through its one slab at its own D; no unstirred layers beside it (concentration polarisation) but what the sides' own layers hold",
 			"error": "A real membrane under some tens of centimetres of head bulges a little (a dialysis bag swells markedly); each solute's sigma is its own (Ginzburg and Katchalsky's for urea, glucose and sucrose differ); the unstirred layers either side slow a real osmometer's rate by some tens of per cent (polarisation: the BW30's calibration carries its element's mean)"
 		},
 		{
 			"id": "membrane_mouth_pair",
 			"about": "model",
-			"touches": ["sides"],
+			"touches": [
+				"sides"
+			],
 			"text": "(Stage 900) A membrane between two vessels crosses at one facing pair: the inner's lowest liquid layer and the outer's layer at the mouth's height, the mouth's area flat across the inner's floor; no heat crosses it, and the outer's own layers beside the mouth feel it only through that one",
 			"error": "A real thistle funnel's membrane is a little bag, bulging under the head; it meets the outer's liquid over its whole face and conducts heat (a few W/(m2 K) across a wet film); the unstirred layers either side slow its rate by some tens of per cent"
 		},
-		{"id": "foam_from_a_lifetime", "about": "model", "touches": ["species:dodecyl_sulfate_ion", "species:sodium_dodecyl_sulfate"], "text": "(Stage 881) A soap's foam on a boiling liquid grows toward its steam's flow times one lifetime and collapses at that lifetime's rate (first order: Bikerman's foaminess is the lifetime); the lifetime is a nitrogen foam's of 1 wt% sodium dodecyl sulfate at 100 C under 100 psi (Thakore et al. 2021), taken for steam at the room's pressure; under its critical micelle concentration in proportion to its share of it, past it all of it; its CMC's parabola, fitted from 15 to 40 C, carried to boiling; its gas share their foams' injected quality; the foam the same all through, its films its liquid's, and what passes the brim runs over as its liquid's share of it at once", "error": "A foam at the room's pressure stands for less than one under 7 bar (their half-life rises with pressure, 6 to 15 min from 100 to 400 psi); steam in a foam also condenses on a cooler glass and in the air above it; a foam's lifetime is no straight line under the CMC (a frother's foams are fleeting); the CMC near 100 C may be a quarter lower (15 mM against 20); a foam's liquid drains to its foot and its bubbles coarsen up it; foam that runs over carries its gas away with it as a foam, not as a liquid; other soaps, starch and proteins hold no foam"},
-		{"id": "hydrogen_tartrate_ph_low", "about": "model", "touches": ["species:hydrogen_tartrate_ion", "species:tartaric_acid_aq"], "text": "(Stage 1112, known wrong, validation case saturated-hydrogen-tartrate-ph-25c, the inbox's question 985) Saturated potassium hydrogen tartrate in water at 25 C reads too acid", "error": "pH 3.528 against the paper's 3.555 ± 0.02 (E -1.34), run once on Stage 827's species and scored; reported to Chem, who owns the tartrates; not fitted"},
+		{
+			"id": "foam_from_a_lifetime",
+			"about": "model",
+			"touches": [
+				"species:dodecyl_sulfate_ion",
+				"species:sodium_dodecyl_sulfate"
+			],
+			"text": "(Stage 881) A soap's foam on a boiling liquid grows toward its steam's flow times one lifetime and collapses at that lifetime's rate (first order: Bikerman's foaminess is the lifetime); the lifetime is a nitrogen foam's of 1 wt% sodium dodecyl sulfate at 100 C under 100 psi (Thakore et al. 2021), taken for steam at the room's pressure; under its critical micelle concentration in proportion to its share of it, past it all of it; its CMC's parabola, fitted from 15 to 40 C, carried to boiling; its gas share their foams' injected quality; the foam the same all through, its films its liquid's, and what passes the brim runs over as its liquid's share of it at once",
+			"error": "A foam at the room's pressure stands for less than one under 7 bar (their half-life rises with pressure, 6 to 15 min from 100 to 400 psi); steam in a foam also condenses on a cooler glass and in the air above it; a foam's lifetime is no straight line under the CMC (a frother's foams are fleeting); the CMC near 100 C may be a quarter lower (15 mM against 20); a foam's liquid drains to its foot and its bubbles coarsen up it; foam that runs over carries its gas away with it as a foam, not as a liquid; other soaps, starch and proteins hold no foam"
+		},
+		{
+			"id": "hydrogen_tartrate_ph_low",
+			"about": "model",
+			"touches": [
+				"species:hydrogen_tartrate_ion",
+				"species:tartaric_acid_aq"
+			],
+			"text": "(Stage 1112, known wrong, validation case saturated-hydrogen-tartrate-ph-25c, the inbox's question 985) Saturated potassium hydrogen tartrate in water at 25 C reads too acid",
+			"error": "pH 3.528 against the paper's 3.555 ± 0.02 (E -1.34), run once on Stage 827's species and scored; reported to Chem, who owns the tartrates; not fitted"
+		},
 		{
 			"id": "lead_and_tartrate_species",
 			"about": "model",
@@ -2007,49 +2090,77 @@
 		{
 			"id": "sulfur_dioxide_species",
 			"about": "model",
-			"touches": ["species:sulfur_dioxide_aq", "species:bisulfite_ion", "species:sulfite_ion"],
+			"touches": [
+				"species:sulfur_dioxide_aq",
+				"species:bisulfite_ion",
+				"species:sulfite_ion"
+			],
 			"text": "(Stage 800) Sulfur(IV) in water is SO2(aq), HSO3- and SO3 2- alone, each species' heat capacity constant (Goldberg and Parker's own model, without the slope of the reactions' heat capacities they estimate to reach 100 C): the pyrosulfite ion S2O5 2- is left out, air does not oxidise sulfite to sulfate, and the three have no diffusion coefficient or Born radius of their own (none read)",
 			"error": "Their estimated slope would move pKa1 and pKa2 by 0.035 and 0.053 at 90 C; under one per cent of the sulfur(IV) is pyrosulfite at 0.1 mol/kg of hydrogen sulfite, some 6 per cent at 1 mol/kg; a sulfite solution open to air for hours keeps sulfite a real one loses slowly; the three do not spread through a still solution of themselves"
 		},
 		{
 			"id": "sulfur_unchanged",
 			"about": "model",
-			"touches": ["species:sulfur"],
+			"touches": [
+				"species:sulfur"
+			],
 			"text": "(Stage 800) Sulfur is rhombic (alpha) sulfur at every temperature, and inert: no reaction is listed for it",
 			"error": "Real sulfur turns monoclinic at 95.3 C, melts at 115 C and burns in air to sulfur dioxide; a heated jar of the game's stays a yellow powder"
 		},
 		{
 			"id": "aluminium_sulfate_heat_of_solution",
 			"about": "model",
-			"touches": ["species:aluminium_sulfate", "reaction:aluminium_sulfate_crystallization"],
+			"touches": [
+				"species:aluminium_sulfate",
+				"reaction:aluminium_sulfate_crystallization"
+			],
 			"text": "(Stage 944) Anhydrous aluminium sulfate dissolves into the tables' own aluminium and sulfate ions (NBS's Al3+ -531. and SO4 2- -909.27 kJ/mol), whose sum, -3789.81 kJ/mol, is 1.19 over NBS's own ai row of the salt, -3791.; the solid is NBS's cr row",
 			"error": "Its heat of solution at 25 C is -348.97 kJ/mol, NBS's ai row -350.16 (0.34 % less); its entropy of solution NBS's to 0.1 J/(mol K)"
 		},
 		{
 			"id": "third_liquid_dielectric",
 			"about": "model",
-			"touches": ["species:water", "species:ethanol", "species:acetone"],
+			"touches": [
+				"species:water",
+				"species:ethanol",
+				"species:acetone"
+			],
 			"text": "(Stage 1135) The dielectric constant of three liquids that mix is not measured here: the liquids' mole-fraction mean, and each measured pair's deviation from it times the square of the pair's share (Kohler's rule); of the pairs only ethanol and water's is measured, so acetone's with either is the mean",
 			"error": "Not known for water, ethanol and acetone (no measurement of it found that could be read); the mean alone is as much as 11.9 over ethanol and water's own at x(ethanol) 0.4"
 		},
 		{
 			"id": "sediment_flat_residue",
 			"about": "picture",
-			"touches": ["all"],
+			"touches": [
+				"all"
+			],
 			"text": "(Stage 891) A sediment all in its pile is drawn with a flat section under it of what the lying solve leaves (some 0.1 um), and a thin sediment covers its floor by its depth's share (1 - e^-(phi 1.5/D h)): that residue covers a share of the floor beside the pile where none lies",
 			"error": "A 3 g copper(II) oxide powder of 10 um grains, all in its cone in a 250 mL beaker (test_vortex): 0.7 % of its floor beside the cone drawn covered where none is"
 		},
 		{
 			"id": "nickel_sulfate_dries_by_estimate",
 			"about": "model",
-			"touches": ["reaction:nickel_hexahydrate_dehydration", "reaction:nickel_tetrahydrate_dehydration", "reaction:nickel_monohydrate_dehydration"],
+			"touches": [
+				"reaction:nickel_hexahydrate_dehydration",
+				"reaction:nickel_tetrahydrate_dehydration",
+				"reaction:nickel_monohydrate_dehydration"
+			],
 			"text": "(Stage 1196) Nickel sulfate's crystals dry by an estimated rate, not a measured one: each of three first-order steps peaks where one work measured it (134, 178 and 345 C at 5 C a minute), with energies of other works, the last two given to the steps in order by assumption; the monohydrate's heat of formation is its neighbours'. The dihydrate and the crystal's wetting of its own surface are left out",
 			"error": "Near those temperatures some tens of degrees; at room temperature the rate is not known. The monohydrate's heat 4 kJ/mol (a standard deviation). No independent measurement checks it"
 		},
 		{
 			"id": "effusion_unmeasured_gases",
 			"about": "model",
-			"touches": [["species:helium", "glassware:gas_syringe"], ["species:methane", "glassware:gas_syringe"]],
+			"touches": [
+				[
+					"species:helium",
+					"glassware:gas_syringe"
+				],
+				[
+					"species:methane",
+					"glassware:gas_syringe"
+				]
+			],
 			"text": "(Stage 843) Helium's and methane's flow through orifice No. 28 (the syringe's pinhole_28 plate) is held to no measurement; Stage 780 holds hydrogen and CO2 to Buckingham and Edwards",
 			"error": "The engine's helium ratio departs from Graham by more than Buckingham and Edwards' departures for hydrogen and CO2; it is not checked"
 		},
@@ -2062,12 +2173,60 @@
 			"text": "(Stage 1164) A water tap's water is pure, at the room's temperature. A town's tap water carries some hundreds of milligrams of salts a litre (calcium, sodium, hydrogencarbonate, chloride) and comes from its main colder than the room",
 			"error": "What is rinsed with it and dried is left without the few tenths of a gram of salts a litre that real tap water leaves; its conductivity is pure water's, not some hundreds of uS/cm"
 		},
-		{"id": "flame_put_out_adiabatic", "about": "model", "touches": ["kind:spirit_burner"], "text": "(Stage 770) A flame goes out where its fuel burnt with the gas it draws reaches less than a critical flame temperature, 2333 K, taken from methane's and heptane's measured carbon dioxide limits by the same law: an adiabatic temperature at the table's 298 K heat capacities, nothing dissociated, no radiation, no stretch. It is the model's own constant, not a flame's: the literature's 1600 to 1700 K are a real flame's", "error": "The limit it gives a fuel is about a tenth off where its own is measured (ethanol 19.0 % against 20.8 %, methane 16.7 % against 15.7 %); agents other than carbon dioxide (nitrogen, water vapour) and oxygen taken away go by the same law, untested against their own measured limits"},
-		{"id": "gas_share_mean_plume", "about": "model", "touches": ["kind:vessel"], "text": "(Stage 813) A mouth's gas at a point is the mean plume's or the room's dispersal's share, whichever is larger, in the bench's front plane: no puffs, no depth across the bench, a tipped vessel's and a tube's gas not placed (counted only in the room's mean), and a draught that carries it nowhere in particular", "error": "A reading near a mouth is steadier than a nose finds it (a plume's puffs come and go); gas poured from a tipped vessel smells only once it is in the room's air"},
-		{"id": "smell_mixture_rule", "about": "model", "touches": ["kind:vessel"], "text": "(Stage 813) A mixture smells by one rule (mixture.py's: intensity from each odour activity value, the strongest overshadowing the character, a p-norm of intensities), an assumption no public model of unequal mixtures supports or refutes; irritation only as a row's flag, with no irritation thresholds", "error": "Mixtures whose parts mask or enhance each other are not; an irritant is shown at any strength it is smelled at"},
-		{"id": "burner_stood_as_drawn", "about": "model", "touches": ["kind:spirit_burner"], "text": "(Stage 783) A spirit burner stands in a vessel as a cylinder 34 mm across and 29 mm tall, its size as the screen draws it, though its bottle holds 60 mL (a real lamp's is some 50 to 60 mm across); its plume leaves by the vessel's mouth at once, none of its heat into the vessel's gas but what its zone's own gas carries back", "error": "It fits in a 50 mL beaker a real lamp would not; the gas of a narrow vessel it burns in is cooler than it would be, its carbon dioxide stirred less by the flame's heat"},
-		{"id": "kno3_breeding_stirring", "about": "model", "touches": ["reaction:potassium_nitrate_crystallization"], "text": "(Stage 1294) Saltpetre's crystals breed in proportion to the stirring's power per kg, the game's form for every bred crystal (Stage 66). Miller and Rawlings' measured law, B = exp(17.142) S^1.78 mu3, has no stirring term: theirs is one vessel's, its stirring taken as 0.3 W/kg", "error": "Stirred harder or gentler than 0.3 W/kg, the crystals bred go up or down in proportion; a real crystalliser's breeding grows more slowly with the stirrer's speed than its power does, and depends on the impeller"},
-		{"id": "front_widened_by_bubbles_alone", "about": "model", "touches": ["phase:liquid"], "text": "(Stage 1380) The front between two layers is widened by an eddy diffusivity only where gas crosses it: a bubble column's axial dispersion at the gas's superficial velocity across it (Kato and Nishiwaki 1971), no more than the bubbles' work in the two layers pays for (MIXING_EFFICIENCY of it, as the blend's). A lower layer heated from below and entraining the one over it (Stage 1192: Deardorff, Willis and Stockton) leaves the front at its molecular width", "error": "A front eroded by penetrative convection has some thickness of its own (entrainment's interfaces are found sharp, but not a molecule's width); none is cited, so while a boiling beaker's lower layer heats, its bubbles collapsing below the front, the front stays some half a millimetre wide, widening only in the last seconds, when the bubbles cross it"},
+		{
+			"id": "flame_put_out_adiabatic",
+			"about": "model",
+			"touches": [
+				"kind:spirit_burner"
+			],
+			"text": "(Stage 770) A flame goes out where its fuel burnt with the gas it draws reaches less than a critical flame temperature, 2333 K, taken from methane's and heptane's measured carbon dioxide limits by the same law: an adiabatic temperature at the table's 298 K heat capacities, nothing dissociated, no radiation, no stretch. It is the model's own constant, not a flame's: the literature's 1600 to 1700 K are a real flame's",
+			"error": "The limit it gives a fuel is about a tenth off where its own is measured (ethanol 19.0 % against 20.8 %, methane 16.7 % against 15.7 %); agents other than carbon dioxide (nitrogen, water vapour) and oxygen taken away go by the same law, untested against their own measured limits"
+		},
+		{
+			"id": "gas_share_mean_plume",
+			"about": "model",
+			"touches": [
+				"kind:vessel"
+			],
+			"text": "(Stage 813) A mouth's gas at a point is the mean plume's or the room's dispersal's share, whichever is larger, in the bench's front plane: no puffs, no depth across the bench, a tipped vessel's and a tube's gas not placed (counted only in the room's mean), and a draught that carries it nowhere in particular",
+			"error": "A reading near a mouth is steadier than a nose finds it (a plume's puffs come and go); gas poured from a tipped vessel smells only once it is in the room's air"
+		},
+		{
+			"id": "smell_mixture_rule",
+			"about": "model",
+			"touches": [
+				"kind:vessel"
+			],
+			"text": "(Stage 813) A mixture smells by one rule (mixture.py's: intensity from each odour activity value, the strongest overshadowing the character, a p-norm of intensities), an assumption no public model of unequal mixtures supports or refutes; irritation only as a row's flag, with no irritation thresholds",
+			"error": "Mixtures whose parts mask or enhance each other are not; an irritant is shown at any strength it is smelled at"
+		},
+		{
+			"id": "burner_stood_as_drawn",
+			"about": "model",
+			"touches": [
+				"kind:spirit_burner"
+			],
+			"text": "(Stage 783) A spirit burner stands in a vessel as a cylinder 34 mm across and 29 mm tall, its size as the screen draws it, though its bottle holds 60 mL (a real lamp's is some 50 to 60 mm across); its plume leaves by the vessel's mouth at once, none of its heat into the vessel's gas but what its zone's own gas carries back",
+			"error": "It fits in a 50 mL beaker a real lamp would not; the gas of a narrow vessel it burns in is cooler than it would be, its carbon dioxide stirred less by the flame's heat"
+		},
+		{
+			"id": "kno3_breeding_stirring",
+			"about": "model",
+			"touches": [
+				"reaction:potassium_nitrate_crystallization"
+			],
+			"text": "(Stage 1294) Saltpetre's crystals breed in proportion to the stirring's power per kg, the game's form for every bred crystal (Stage 66). Miller and Rawlings' measured law, B = exp(17.142) S^1.78 mu3, has no stirring term: theirs is one vessel's, its stirring taken as 0.3 W/kg",
+			"error": "Stirred harder or gentler than 0.3 W/kg, the crystals bred go up or down in proportion; a real crystalliser's breeding grows more slowly with the stirrer's speed than its power does, and depends on the impeller"
+		},
+		{
+			"id": "front_widened_by_bubbles_alone",
+			"about": "model",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "(Stage 1380) The front between two layers is widened by an eddy diffusivity only where gas crosses it: a bubble column's axial dispersion at the gas's superficial velocity across it (Kato and Nishiwaki 1971), no more than the bubbles' work in the two layers pays for (MIXING_EFFICIENCY of it, as the blend's). A lower layer heated from below and entraining the one over it (Stage 1192: Deardorff, Willis and Stockton) leaves the front at its molecular width",
+			"error": "A front eroded by penetrative convection has some thickness of its own (entrainment's interfaces are found sharp, but not a molecule's width); none is cited, so while a boiling beaker's lower layer heats, its bubbles collapsing below the front, the front stays some half a millimetre wide, widening only in the last seconds, when the bubbles cross it"
+		},
 		{
 			"id": "sal_ammoniac_one_crystal",
 			"about": "model",
@@ -2103,6 +2262,18 @@
 			],
 			"text": "(Stage 1364) The hydrogen chloride over hydrochloric acid follows from the ions' activity, whose law was fitted to weaker solutions",
 			"error": "Right within 0.1 % at 3.2 and 5.0 mol/kg at 25 C; 14 % too much at 7.1 mol/kg and 40 % at 10, and more in the strongest acid; over boiling salt water, its acid a trace, 9 % too little at 1 mol/kg of salt and 6 % at 4.7"
+		},
+		{
+			"id": "gas_mask_stops",
+			"about": "model",
+			"touches": [
+				"species:ammonia",
+				"species:bromine_vapour",
+				"species:chlorine",
+				"species:hydrogen_chloride",
+				"species:sulfur_dioxide"
+			],
+			"text": "What a gas mask stops (Stage 1550): a worn mask takes away ALL the harm of the five gases this lab gives limits for (ammonia, bromine vapour, chlorine, hydrogen chloride, sulfur dioxide), which are acid gases and ammonia, the class a cartridge respirator is rated for. Not read from a filter's own rating: no breakthrough time, no cartridge class, no saturation, and a mask never wears out. It is therefore too kind -- a real filter has a service life and leaks at the face seal. It stops nothing a filter cannot hold: carbon dioxide passes a cartridge and too little oxygen is not cured by one, both named in data/breath.json's `passes` so a later stage giving them limits does not inherit a mask that wrongly stops them. To be read against NIOSH's respirator recommendations per chemical (its Pocket Guide), which are open."
 		}
 	]
 }

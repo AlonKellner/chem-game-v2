@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1550; the safety gear, and the person's four bars)
+
+- `docs/TDD_1550_THE_GEAR.md`. GAME_SPEC §13.24. Four pieces a bench may put out (`bench.gear`) and the person may
+  wear from anywhere on it: goggles, a lab coat, gloves, a gas mask, by `{"do": "wear", "gear": ...}` and
+  `take_off`; nothing may be worn that the bench does not put out.
+- Four bars for the person, read as `eyes`, `body`, `hands` and `lungs` and naming no item, each 1 whole and 0
+  gone. All four take the lungs' own law (Stage 1220) rather than a second law resembling it, so a healed bar
+  reads exactly 1 and harm stops the moment its cause does.
+- A worn gas mask keeps the lungs' bar from falling in bad air, and never cleans the room: the room's own bar counts
+  every gas, masked or not. Which gases a mask stops is declared a simplification (`gas_mask_stops`) rather than
+  claimed as a filter's rating; what a filter cannot hold is named and never stopped.
+- `square_x` and `square_y` of a vessel, read only while it STANDS on the bench, so a goal may ask for one at a
+  marked place and a cup merely carried over it can never count as placed.
+- Of the four pieces only the mask has a cause yet: the gloves wait on the burn table (Stage 1551), the goggles
+  and coat on the spill stage.
+
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land

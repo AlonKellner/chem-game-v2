@@ -5,6 +5,7 @@
 #include "lab_impl.hpp"
 
 #include <algorithm>
+#include <string_view>
 
 namespace lab {
 
@@ -14,7 +15,7 @@ namespace lab {
 // (Stage 1220) what the room's air is worth to breathe now, read from the air itself and never kept: a gas with limits
 // of its own at its share of the air, in ppm by volume, each taking its part of the bar away (1 whole, 0 nothing of it
 // safe). The plume at their face is the next stage's (T-SMELL-6): a gas is as strong here as the room's own air is.
-auto Lab::Impl::breathed_air(double &harm) const -> double {
+auto Lab::Impl::breathed_air(double &harm, double *lungs_share) const -> double {
 	harm = 0.0;
 	const auto set = knobs.find(knobs::id_of(knobs::Knob::SafetyAir));
 	if (set != knobs.end() && !set->second) { // the knob off: nobody breathes, and both bars read full (W5)
@@ -25,20 +26,32 @@ auto Lab::Impl::breathed_air(double &harm) const -> double {
 	for (size_t s = breath.amount.first(); s < breath.amount.size(); s = breath.amount.after(s)) {
 		whole += static_cast<double>(breath.amount[s]);
 	}
-	double share = 0.0;
+	// (Stage 1550) a worn mask changes what the PERSON breathes, never what the room holds: the room's bar is every
+	// gas's share, masked or not, because the air is as foul as it is whatever is on your face. Only `harm` and the
+	// lungs' share are filtered.
+	const bool masked = worn.count("gas_mask") != 0;
+	double share = 0.0, theirs = 0.0;
 	if (whole > 0.0) {
 		for (size_t s = breath.amount.first(); s < breath.amount.size(); s = breath.amount.after(s)) {
 			if (breath.amount[s] <= 0) {
 				continue;
 			}
-			const breath::Limits *g = breath::of(table().species(chem::SpeciesId{ static_cast<int32_t>(s) }).id);
+			const std::string_view id = table().species(chem::SpeciesId{ static_cast<int32_t>(s) }).id;
+			const breath::Limits *g = breath::of(id);
 			if (g == nullptr) { // no limits of its own: it harms nothing (data/breath.json)
 				continue;
 			}
 			const double ppm = 1e6 * static_cast<double>(breath.amount[s]) / whole;
-			harm += breath::harm_rate(*g, ppm);
 			share += breath::room_share(*g, ppm);
+			if (masked && breath::mask_stops(id)) {
+				continue; // (the mask takes this one away from them: simplifications.json, gas_mask_stops)
+			}
+			harm += breath::harm_rate(*g, ppm);
+			theirs += breath::room_share(*g, ppm);
 		}
+	}
+	if (lungs_share != nullptr) {
+		*lungs_share = theirs;
 	}
 	return std::clamp(1.0 - share, 0.0, 1.0);
 }
@@ -47,15 +60,20 @@ auto Lab::Impl::breathed_air(double &harm) const -> double {
 // have taken in, which only time and cleaner air give back.
 auto Lab::Impl::breathe(double seconds) -> void {
 	const auto set = knobs.find(knobs::id_of(knobs::Knob::SafetyAir));
-	if (set != knobs.end() && !set->second) { // the knob off: they breathe nothing, and neither bar moves (W5)
-		lungs = 1.0;
-		lungs_said = room_said = 0;
+	if (set != knobs.end() && !set->second) { // the knob off: they breathe nothing, and no bar moves (W5)
+		lungs = eyes_bar = body_bar = hands_bar = 1.0;
+		lungs_said = room_said = eyes_said = body_said = hands_said = 0;
 		return;
 	}
-	double harm = 0.0;
-	const double room_now = breathed_air(harm);
-	const double share = 1.0 - room_now;
+	double harm = 0.0, share = 0.0;
+	const double room_now = breathed_air(harm, &share);
 	lungs = std::clamp(lungs - breath::lungs_rate(harm, share) * seconds, 0.0, 1.0);
+	// (Stage 1550) the other three take the SAME law, with no harm of their own yet: the gloves wait on the burn table
+	// (Stage 1551) and the goggles and coat on the spill stage. So they stand at 1, and where a later stage harms one
+	// it fills again by this one rule and not a second that merely resembles it.
+	eyes_bar = std::clamp(eyes_bar - breath::lungs_rate(0.0, 0.0) * seconds, 0.0, 1.0);
+	body_bar = std::clamp(body_bar - breath::lungs_rate(0.0, 0.0) * seconds, 0.0, 1.0);
+	hands_bar = std::clamp(hands_bar - breath::lungs_rate(0.0, 0.0) * seconds, 0.0, 1.0);
 	// said once as each bar passes a share of itself, and again where it has filled back over it (Stage 1220)
 	const auto spoke = [&](double now, int &said, const char *whose, const char *falling) {
 		const breath::Law &law = breath::law();
@@ -79,6 +97,9 @@ auto Lab::Impl::breathe(double seconds) -> void {
 	};
 	spoke(lungs, lungs_said, "Your lungs' health", ". Breathe cleaner air and it comes back");
 	spoke(room_now, room_said, "The room's air", ". Keep what you boil out of it");
+	spoke(eyes_bar, eyes_said, "Your eyes", ". Wear the goggles and they come back");
+	spoke(body_bar, body_said, "Your skin", ". Wear the coat and it comes back");
+	spoke(hands_bar, hands_said, "Your hands", ". Wear the gloves and they come back");
 }
 
 } // namespace lab

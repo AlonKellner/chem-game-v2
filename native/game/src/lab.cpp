@@ -395,6 +395,15 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			}
 			impl->instruments = impl->instruments || impl->limits.instruments; // (a file's readings, as the bench's own)
 		}
+		// (Stage 1550) the safety gear this bench offers. Nothing may be worn that the bench does not put out, so a
+		// puzzle that means you to go without goggles simply does not hang any on the wall.
+		if (bench.contains("gear")) {
+			for (const auto &g : bench.at("gear")) {
+				if (g.is_string()) {
+					impl->gear.insert(g.get<std::string>());
+				}
+			}
+		}
 		if (bench.contains("grid")) {
 			impl->cols = bench.at("grid").at(0).get<int>();
 			impl->rows = bench.at("grid").at(1).get<int>();
@@ -1602,6 +1611,11 @@ LabView Lab::view() const {
 	out.lungs = m.lungs; // (Stage 1220) the person at the bench
 	double breathed_harm = 0.0; // (its harm is the step's, not the view's)
 	out.room_air = m.breathed_air(breathed_harm);
+	// (Stage 1550) the person's other three bars and what they are wearing
+	out.eyes = m.eyes_bar;
+	out.body = m.body_bar;
+	out.hands = m.hands_bar;
+	out.worn.assign(m.worn.begin(), m.worn.end());
 	out.unsafe = m.unsafe();
 	{
 		const chem::CellState &air = m.world().snapshot_cell(m.air);

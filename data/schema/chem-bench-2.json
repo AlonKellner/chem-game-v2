@@ -45,6 +45,13 @@
           "minItems": 2,
           "maxItems": 2
         },
+        "gear": {
+          "description": "(Stage 1550) the safety gear this bench offers, to be worn: goggles, lab_coat, gloves, gas_mask",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "items": {
           "description": "its equipment; one with no square is a supply",
           "type": "array",
@@ -3253,6 +3260,54 @@
           "required": [
             "do",
             "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "wear",
+          "properties": {
+            "do": {
+              "const": "wear"
+            },
+            "gear": {
+              "description": "(Stage 1550) the piece put on",
+              "type": "string",
+              "enum": [
+                "goggles",
+                "lab_coat",
+                "gloves",
+                "gas_mask"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "gear"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "take_off",
+          "properties": {
+            "do": {
+              "const": "take_off"
+            },
+            "gear": {
+              "description": "(Stage 1550) the piece taken off",
+              "type": "string",
+              "enum": [
+                "goggles",
+                "lab_coat",
+                "gloves",
+                "gas_mask"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "gear"
           ],
           "additionalProperties": false
         },

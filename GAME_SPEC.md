@@ -10915,6 +10915,24 @@ limits and by how much of it is in the air.
   (REL TWA), its short-term limit (REL STEL; a ceiling's gas, that ceiling as both) and what is immediately dangerous
   to life or health (IDLH), in ppm by volume. A gas with none harms nothing, and the bench says so rather than refusing
   it.
+- **The safety gear and the person's four bars** (Stage 1550; the user, q1586, 2026-12-26, for puzzle 2a): four pieces
+  a bench may put out (`bench.gear`) and the person may wear from anywhere on it, since reaching for your goggles is
+  not a thing a puzzle should make anyone walk for: `goggles`, `lab_coat`, `gloves`, `gas_mask`, by `{"do": "wear",
+  "gear": ...}` and `take_off`. Nothing may be worn that the bench does not put out. Four bars go with them, read as
+  the quantities `eyes`, `body`, `hands` and `lungs`, each the PERSON's and naming no item, 1 whole and 0 gone; all
+  four take the lungs' own law below, so a bar that has healed reads exactly 1 and harm stops the moment its cause
+  does. A bar at nought warns and no more: the bench's stop waits for the hood (q1171).
+  - **A worn mask spares the person, never the room** (`data/breath.json`'s `mask`): it takes away all the harm of the
+    gases it stops, while the room's own bar counts every gas, masked or not, because the air is as foul as it is
+    whatever is on your face. Which gases it stops is a declared simplification, not a filter's measured rating
+    (`data/simplifications.json`, `gas_mask_stops`): no breakthrough time, no cartridge class, no face-seal leak. What
+    a filter cannot hold is named and never stopped (carbon dioxide passes one; too little oxygen is not cured by one).
+  - **Where a vessel stands** (`square_x`, `square_y`): read only while it stands on the bench, so a goal may ask for
+    one at a marked place. A vessel held, carried, in the cabinet, the outbox or the trash, on another's mouth or
+    standing in one reads nothing, so a cup carried over a mark can never count as placed and a goal's `for_s` (§13.5)
+    times the putting down alone.
+  - Of the four pieces only the mask has a cause when this lands: the gloves wait on the burn table (Stage 1551) and
+    the goggles and coat on the spill stage. The other three are worn and inert until then, and the lab says so.
 - **The lungs' bar** (`LabView::lungs`, state): full at 1. Over a gas's short-term limit it falls by how far over the
   air is, as a share of the way from that limit to the IDLH, over the law's `empty_s`: air at the IDLH empties it in
   thirty seconds, twice as far over twice as fast. Under the long-term limits it fills again over `recover_s`, ten
