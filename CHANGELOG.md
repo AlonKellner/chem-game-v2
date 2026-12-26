@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1584; puzzle 45's dropper is a pipette)
+
+- Puzzle 45's "dropper" (a 50 mL beaker of caustic soda that poured by its lip) is two real 0.2 mL micropipettes of 0.1 M caustic soda (ISO 7550, the 0.2 mL row of the glassware table: the table has no 1 mL pipette). A micropipette keeps a film, so each gives a few drops: PZ1's fourth drop is from the second. The bench note and walkthrough say so. Stage 1561's one-drop floor was the reason: a beaker's lip gave 0.078 mL, not the 0.05 mL the puzzle's premise names. Data only; no record moves.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;

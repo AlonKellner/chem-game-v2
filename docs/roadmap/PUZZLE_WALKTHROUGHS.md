@@ -945,7 +945,7 @@ both together are. Flow builds 44 with methyl orange once 1307 lands.
 
 ### 45. One dye, and a little base (R) (the user's idea in 31)
 **Asked:** two cups of acid and two of water into their jugs. *Bench: four clear cups; the first dye (it cannot tell acid from water: 44); a
-small dropper bottle of caustic soda; eight test tubes.*
+two micropipettes of caustic soda (a few drops each); eight test tubes.*
 **First:** the dye in each. Yellow, all four.
 **Then:** the dye only sees bases. In 38 they found base by adding acid. Here it is the other way: add a little base, and see whose base
 lives.
