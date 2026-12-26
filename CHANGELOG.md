@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1586; tooling: while a person plays, and a cap on memory)
-
-- `docs/TDD_1586_WHILE_A_PERSON_PLAYS.md`. While a person plays on this Mac (a Steam game, our own, or the flag file) no GPU run
-  of ours starts and the local slots drop to 4. Every local job's memory is recorded and capped, all are paused while under 20 % of the Mac's is free, a land's own checks take slots too, the long-running tools end
-  themselves past 2 GB, and the error ledger names any process of ours over 8 GB (one had reached 363 GB on 12-23). No game
-  file, no record, no limit of a check.
-
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
@@ -262,6 +255,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1586.0 (2026-12-26, Stage 1586; tooling: while a person plays, and a cap on memory)
+
+- `docs/TDD_1586_WHILE_A_PERSON_PLAYS.md`. While a person plays on this Mac (a Steam game, our own, or the flag file) no GPU run
+  of ours starts and the local slots drop to 4. Every local job's memory is recorded and capped, all are paused while under 20 % of the Mac's is free, a land's own checks take slots too, the long-running tools end
+  themselves past 2 GB, and the error ledger names any process of ours over 8 GB (one had reached 363 GB on 12-23). No game
+  file, no record, no limit of a check.
 
 ## 0.1580.12 (2026-12-26, Stage 1553; puzzle 3's words keep to the HUD rule)
 
