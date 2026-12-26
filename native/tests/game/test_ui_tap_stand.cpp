@@ -5,6 +5,7 @@
 #include "lab/conditions.hpp"
 #include "lab/hand.hpp"
 #include "lab/lab.hpp"
+#include "lab/play.hpp"
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
@@ -13,6 +14,8 @@
 
 #include <cmath>
 #include <cstdlib>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <string>
 
@@ -34,6 +37,14 @@ struct Bench {
 		REQUIRE_MESSAGE(ui != nullptr, why);
 		frames(10);
 		REQUIRE(item("water_tap").runs_into == "beaker");
+	}
+	explicit Bench(const std::string &file) { // (Stage 1412) a shipped bench
+		std::ifstream f(std::string(CHEM_REPO_ROOT) + "/" + file);
+		const std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+		std::string why;
+		ui = lab::Ui::open(text, why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		frames(10);
 	}
 	void frames(int n) {
 		for (int k = 0; k < n; ++k) {
@@ -163,4 +174,81 @@ TEST_CASE("tap stand: by the keys, Enter on its stop while it fills stops it sho
 	CHECK(b.times_said() == 0); // (not filled to its line)
 	b.frames(120);
 	CHECK(b.item("beaker").liquid_ml == doctest::Approx(got));
+}
+
+TEST_CASE("tap stand: a play's click on `fill:<id>@<mL>` rests on the vessel, then presses its bar at that mark, as a hand does: filled to it (Stage 1412)") {
+	Bench b;
+	float x = 0, y = 0; // (Screen's check) no bar shown: neither its own nor another vessel's mark is located
+	CHECK_FALSE(b.ui->locate("fill:beaker@175", x, y));
+	CHECK_FALSE(b.ui->locate("fill:nothing@50", x, y));
+	std::string missed;
+	REQUIRE_MESSAGE(lab::tap(*b.ui, "fill:beaker@175", missed), missed);
+	CHECK_FALSE(b.ui->locate("fill:nothing@50", x, y)); // (its bar shown, or its fill under way: another's still none)
+	b.frames(60 * 8);
+	CHECK(b.item("beaker").liquid_ml * b.item("beaker").print_scale == doctest::Approx(175.0).epsilon(0.02));
+	CHECK(b.times_said() == 1);
+}
+
+TEST_CASE("tap stand: by the keys, a beaker taken up while its fill runs and set down away gets no more than its line: the tap shut as it is taken (Stage 1412)") {
+	Bench b;
+	b.ui->focus("square:21,16");
+	b.frames(4);
+	for (int k = 0; k < 6 && b.ui->focused() != "fill:beaker"; ++k) {
+		b.ui->key(lab::Ui::KeyTab);
+		b.frames(4);
+	}
+	REQUIRE(b.ui->focused() == "fill:beaker");
+	for (int k = 0; k < 4; ++k) { // 100 by its marks
+		b.ui->key(lab::Ui::KeyUp);
+		b.frames(4);
+	}
+	b.ui->key(lab::Ui::KeyEnter);
+	b.frames(20);
+	REQUIRE(b.item("water_tap").cap > 0.0);
+	b.ui->key(lab::Ui::KeyEscape); // to its square,
+	b.frames(4);
+	b.ui->key(lab::Ui::KeyEnter); // taken up,
+	b.frames(4);
+	for (int k = 0; k < 10; ++k) { // carried away along the bench,
+		b.ui->key(lab::Ui::KeyRight);
+		b.frames(6);
+	}
+	b.ui->key(lab::Ui::KeyEnter); // and set down
+	b.frames(600);
+	CAPTURE(b.said);
+	CHECK(b.item("beaker").col > 25);
+	CHECK(b.item("beaker").liquid_ml * b.item("beaker").print_scale <= 101.0);
+	CHECK(b.item("water_tap").cap == 0.0);
+}
+
+TEST_CASE("tap stand: the tap's experiment by the keys: its big beaker filled to 500 by its marks, taken up a second and a half on and carried away, gets no more than its line (Stage 1412)") {
+	Bench b("data/benches/tap.json");
+	b.ui->focus("square:20,16");
+	b.frames(4);
+	for (int k = 0; k < 6 && b.ui->focused() != "fill:beaker_1000ml"; ++k) {
+		b.ui->key(lab::Ui::KeyTab);
+		b.frames(4);
+	}
+	REQUIRE(b.ui->focused() == "fill:beaker_1000ml");
+	for (int k = 0; k < 5; ++k) {
+		b.ui->key(lab::Ui::KeyUp);
+		b.frames(4);
+	}
+	b.ui->key(lab::Ui::KeyEnter);
+	b.frames(90);
+	REQUIRE(b.item("water_tap").cap > 0.0);
+	b.ui->key(lab::Ui::KeyEscape);
+	b.frames(4);
+	b.ui->key(lab::Ui::KeyEnter);
+	b.frames(4);
+	for (int k = 0; k < 20; ++k) {
+		b.ui->key(lab::Ui::KeyRight);
+		b.frames(6);
+	}
+	b.ui->key(lab::Ui::KeyEnter);
+	b.frames(600);
+	CAPTURE(b.said);
+	CHECK(b.item("beaker_1000ml").col > 30);
+	CHECK(b.item("beaker_1000ml").liquid_ml * b.item("beaker_1000ml").print_scale <= 501.0);
+	CHECK(b.item("water_tap").cap == 0.0);
 }
