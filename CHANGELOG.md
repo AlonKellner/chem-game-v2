@@ -15,6 +15,14 @@
   bench's square behind them), and can click with the shift key held (`click shift`).
 - No record moves: a game played by a person keeps no marks.
 
+## Unreleased (2026-12-26, Stage 1513; the goal strip: a bench's handed-in goals on the HUD, the user's q1559)
+
+- A bench's handed-in game goals stand as chips in the room's top-left corner (the user's B, dark chips, a percent,
+  only the goals handed in): each its target sign, its name, a bar and its state in words; counted by terms where the
+  bench keeps what they read (puzzle 52: "0 of 2"); a box where `"shown": "box"` (puzzle 5's sand); a press opens Storage
+  at its slot. The lab: a slot goal's "at least an amount" measured from 0, not from its first hand-in.
+- Records: a walk's frame on a puzzle bench with a handed-in goal shows the strip (listed in the TDD).
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;

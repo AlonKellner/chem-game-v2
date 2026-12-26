@@ -55,6 +55,9 @@ Layer layer_of(std::string_view name) {
 // a name's role, by its family
 a11y::Role role_of(std::string_view name) {
 	using a11y::Role;
+	if (starts(name, "goals:")) {
+		return Role::Item; // (Stage 1513) a goal's chip: read, and pressed to open Storage at its slot
+	}
 	if (starts(name, "label:")) {
 		if (name.ends_with(":edit") || name.ends_with(":remove") || name.ends_with(":counts") || name.ends_with(":progress")) {
 			return Role::Button; // (Stage 1246) its ring's chips
@@ -199,6 +202,11 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 		add("spoilt:card"); // (Stage 1438) its words
 		add("spoilt:again"); // (Stage 1209)
 		add("spoilt:on");
+	}
+	if (goal_strip_told()) { // (Stage 1513) the goal strip's chips, before the bench's labels
+		for (const GoalChip &c : goal_chips) {
+			add("goals:" + c.id);
+		}
 	}
 	for (const HudLabel &l : hud_labels) { // (Stage 1245)
 		add(l.name);
@@ -447,6 +455,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 			return region;
 		}
 	}
+	if (starts(name, "goals:")) {
+		return "goals"; // (Stage 1513) the goal strip, in the room's top-left corner
+	}
 	if (starts(name, "booknote:")) {
 		return "booknotes"; // (Stage 679) on the screen's edges, the panels' tabs
 	}
@@ -662,6 +673,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
 				}
 			}
+		} else if (Rect chip_at; const Goal *strip_goal = starts(name, "goals:") ? goal_chip_of(name, chip_at) : nullptr) {
+			e.label = strip_goal->name; // (Stage 1513) a goal's chip: its whole name, its state (as its target, not its eased fill)
+			e.value = goal_state(*strip_goal);
 		} else if (name == "notebook:close") {
 			e.label = "close"; // (Stage 1173) its "×" said in words
 		} else if (starts(name, "notebook:tab:")) {

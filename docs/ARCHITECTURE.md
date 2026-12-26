@@ -1187,6 +1187,10 @@ header. The clauses stage by stage follow, a section a layer.
   by `Ui::locate_screen`'s `covered` beside `card_covers`: a badge over another vessel covers it for the hand;
   `names_press` gives a keyboard's press (`kb_pressing`) to its focus alone. Tests:
   `test_badge_covers.cpp`.
+- (Stage 1513, `docs/TDD_1513_GOAL_STRIP.md`, GAME_SPEC §13.5 "The goal strip") `ui_impl.hpp`: `GoalChip`, `strip_goals`,
+  `goal_chip_rect`, `goal_counted`, `goal_way`, `goal_state`, `ease_goal_strip`, `paint_goal_strip`, `goal_strip_press`,
+  `open_goal_slot`, `goal_chip_of` (`src/ui_goal_strip.cpp`); `secret_class` shared (`src/ui_paint.cpp`); `lab.hpp`:
+  `Goal::shown`; `lab_items.cpp`: a slot goal's amount term measured from 0.
 - (Stage 1277, `docs/TDD_1277_COMPENDIUM_LIST.md`, GAME_SPEC §13.27) `compendium.hpp`, `src/compendium.cpp`: the labels
   (`LabelRule`, `label_rules`, `labels_of`, worked out once per table from its facts by `data/labels.json`'s rules,
   embedded as `lab/labels_data.hpp`; `check_LB1`), what was met (`Memory`: `met`, `looked`, `meet`, `look`, `seen`;

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1567.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1567.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8932,6 +8932,20 @@ does not judge the player: it says what is wanted, and whether what is there mee
   with, so a cup at the room's 20 C asked for above 40 C stands at 0, not at a half; the goal's progress is its least
   term's. A goal held for a time is half its terms' and half its time held. It is 1 only when the goal is met (a bar is
   never full before), and 0 with nothing to read (an empty slot). Derived each step, and after a load.
+  (Stage 1513) A slot goal's term asking for at least an amount (a species' g, count or moles; a volume; a weight) is
+  measured from what an empty slot holds, 0, not from its first hand-in: 0.54 g of the 0.9 g asked, handed in first, is
+  60 %.
+- **The goal strip** (Stage 1513, `docs/TDD_1513_GOAL_STRIP.md`; R-UI-4; the user's q1559: the corner stack, dark
+  chips, a percent, only the goals handed in). A bench's game goals handed in to a slot (none with an `item`: its label
+  carries it) stand on the HUD as chips, 320 by 52, stacked in the room's top-left corner at (12, 76), 6 apart, four a
+  column; right of a left panel that is open, easing there. Each chip: its fill and edge dark and opaque, the goal's
+  target sign, its name (cut at 36 characters), its way as a bar, and its state in words at the right: "open", "NN %",
+  "n of m" (counted), "not met", or "met" with a tick box. A goal reading what the bench keeps (§13.10's classes,
+  Stage 1517; or `card_values` false) is counted by terms met, in segments, never an amount; a goal `"shown": "box"` has
+  no partial at all. A press on a chip opens Storage pinned at its slot (Storage stays the one road a thing is handed in
+  by); the strip fades out under Storage and a spoilt bench's card. Its fill eases (most of the way in 0.15 s, at most a
+  bar in 0.5 s), met crossfades over 0.25 s (SM1). The tree: a group "goals", an element `goals:<id>` each (role item),
+  its label the goal's whole name, its value its state.
 - **A label of the player's** (Stage 1249, `docs/TDD_1249_LABELLED.md`; puzzle systems 2 and 3, q1088's answer: the goal
   term that reads Stage 1170's second label is the goals'). A quantity `"labelled"` whose measure is the words a label may
   be, `|` between them (`"acid|hydrochloric acid"`, none empty): 1 where the player's own label on the vessel is one of
