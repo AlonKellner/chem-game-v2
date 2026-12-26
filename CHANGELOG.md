@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1509; puzzle 52 at 1 M acid against 5 M vinegar)
+
+- **Puzzle 52, "Sharp, or deep?", as round 3 has it** (q1481): 1 M hydrochloric acid against 5 M vinegar, 4 g of chalk in
+  each dish. The strong acid takes the rust and eats 2.25 g of the chalk, then stops with 1.75 g left; the vinegar leaves
+  the rust (89 %) and takes all 4 g. The goal's calcium is 0.0396 mol, which the acid's cup can never hold.
+  - The explain no longer says the vinegar fizzes "gently": the chalk has no rate law, so both fizz as fast.
+  - **No record moves**: a puzzle bench only. Stage 1308's and 1309's 52 cases move to `test_puzzles_1509.cpp`.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

@@ -770,7 +770,7 @@
 				"Rust shows how sour a cup is now. It does not show how much acid is behind it. Watch how long each cup can keep eating chalk.",
 				"Tip all of a dish of chalk into cup B, the vinegar, wait until it is all gone, and hand that cup in."
 			],
-			"explain": "First: rust dissolves in A and lies whole in B, so A bites harder. But in A only about a quarter of the chalk goes, and 1.55 g stay. Then: how sour a cup is now is not how much acid it holds. Solved: tip the fresh dish of chalk into B. It fizzes gently and keeps on until all 2 g are gone. A strong acid shows all it has at once; a weak one holds most back, and lets it out as it is used."
+			"explain": "First: rust dissolves in A and lies whole in B, so A bites harder. But A eats only a little more than half of the chalk, and then stops with well over a gram left. Then: how sour a cup is now is not how much acid it holds. Solved: tip the fresh dish of chalk into B. It keeps on until all 4 g are gone. A strong acid shows all it has at once; a weak one holds most back, and lets it out as it is used."
 		},
 		{
 			"id": "chalk_off_rust",
