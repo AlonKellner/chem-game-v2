@@ -157,20 +157,42 @@ def older_main(tip, than):
 MENDED_H = 24.0  # (Stage 1360) how long what main mended still excuses a gate that ran before
 
 
+def ends_of(row):
+	"""(Stage 1596) A mended ROW's {tree ("" any): (when read as mended, until when main may have failed it there)}."""
+	return row.get("ends") or {t: (row.get("mended_at", 0), row.get("until", 0)) for t in run_kinds(row) or [""]}
+
+
+def run_kinds(info):
+	import ci
+	return ci.run_kinds(info)
+
+
 def mended_of(prev, known, now, until):
 	"""(Stage 1360, docs/TDD_1360_JUDGED_BY_ITS_TIME.md) What main failed and passes now: {entry: its row, "mended_at" (when
-	read) and "until": a run begun before then may have had main's failure in it}. PREV: main_known.json as it stands."""
+	read) and "until": a run begun before then may have had main's failure in it}. PREV: main_known.json as it stands.
+	(Stage 1596) In each kind of run by itself, "ends" (`ends_of`): one still failing under the sanitizer hid that the
+	ordinary run's was mended."""
 	was, out = prev.get("known"), {}
-	for n, i in {**(prev.get("mended") or {}), **{n: {**i, "mended_at": now, "until": until or now} for n, i in
-	             (was.items() if isinstance(was, dict) else ()) if isinstance(i, dict)}}.items():
-		if n not in known and now - i.get("mended_at", 0) < MENDED_H * 3600 and not i.get("expired"):
-			out[n] = i
+	rows = [(n, i, ends_of(i)) for n, i in (prev.get("mended") or {}).items()]
+	rows += [(n, i, {t: (now, until or now) for t in run_kinds(i) or [""]}) for n, i in (was.items() if isinstance(was, dict) else ()) if isinstance(i, dict)]
+	for n, i, ends in rows:
+		fails = (run_kinds(known[n]) or None) if n in known else []  # None: in any kind of run
+		left = {t: tuple(e) for t, e in ends.items() if fails is not None and t not in fails and not (t == "" and fails) and now - e[0] < MENDED_H * 3600}
+		if left and not i.get("expired"):
+			ends = {**(out[n]["ends"] if n in out else {}), **left}
+			at, till = max(ends.values())
+			out[n] = {**i, "ends": ends, "trees": sorted(t for t in ends if t), "mended_at": at, "until": till}
 	return out
 
 
 def mended_then(got, began):
-	"""(Stage 1360) {entry: its row} of GOT's (main_known.json) mended ones that main still failed for a run begun at BEGAN."""
-	return {n: i for n, i in (got.get("mended") or {}).items() if began and began < i.get("until", 0)}
+	"""(Stage 1360) {entry: its row} of GOT's (main_known.json) mended ones that main still failed for a run begun at BEGAN,
+	(Stage 1596) "trees" those kinds of run it still failed in."""
+	out = {}
+	for n, i in (got.get("mended") or {}).items():
+		if held := {t for t, (_, until) in ends_of(i).items() if began and began < until}:
+			out[n] = {**i, "tree": None, "trees": [] if "" in held else sorted(held)}
+	return out
 
 
 def note_known(known, main_tip, now=None, older=older_main, until=None):
@@ -714,6 +736,17 @@ def self_test_1289():
 			assert load(known_path(), {})["mended"]["p"]["until"] == 1500.0, "kept as it was"
 			note_known({"p": {}}, "c", now=6000.0, older=older)
 			assert load(known_path(), {})["mended"] == {}, "failed again: main's known"
+			# (Stage 1596) 2026-12-26, lay.10: mended in the ordinary run, failing still under the sanitizer
+			save(known_path(), {})
+			note_known({"p": {"tree": "asan", "trees": ["asan", "core"]}}, "b", now=1000.0, older=older)
+			note_known({"p": {"tree": "asan", "trees": ["asan"]}}, "c", now=2000.0, older=older, until=1500.0)
+			got = load(known_path(), {})
+			assert mended_then(got, 1400.0)["p"]["trees"] == ["core"] and mended_then(got, 1600.0) == {}, got
+			note_known({}, "c", now=3000.0, older=older, until=2500.0)
+			got = load(known_path(), {})
+			assert mended_then(got, 1400.0)["p"]["trees"] == ["asan", "core"] and mended_then(got, 1600.0)["p"]["trees"] == ["asan"], got
+			note_known({"p": {"tree": "core", "trees": ["core"]}}, "c", now=4000.0, older=older)
+			assert mended_then(load(known_path(), {}), 1400.0)["p"]["trees"] == ["asan"], "failed again in one: that one is main's known"
 			note_known({}, "c", now=6000.0, older=older)
 			note_known({}, "c", now=6000.0 + 25 * 3600, older=older)
 			assert load(known_path(), {})["mended"] == {}, "a day at most"

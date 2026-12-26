@@ -3,6 +3,18 @@
  "note": "(Stage 1475, docs/TDD_1475_KNOWN_WRONGS.md) Every test case that holds a known wrong (a WARN, doctest::may_fail, a known wrong said in its comments, a known_wrong list), with its id (a GAME_SPEC §20 id where one is declared), its owner, the user's word and what ends it (until; none: kept). tools/known_wrongs.py --check holds it to the tests; tools/errors.py keeps a ledger row of each id.",
  "rows": [
   {
+   "id": "carry_across_o50_308",
+   "file": "tools/carry_record.py",
+   "case": "carry_record: across",
+   "kinds": [
+    "list"
+   ],
+   "owner": "Screen",
+   "why": "a bottle carried across the bench (data/plays/carried.json, mark across; the CPU's record and the GPU's, carried_gpu: 10 of 92 there): O50's holes clause fails on frame 308, 9 of 92 sampled pixels (9.8 %, 8 % allowed); the bench's ruling seen through the moving glass, at O50's line on frames 302-310. Let be there alone: the holes clause, frames 302-310, at most 12 % a frame",
+   "until": "a fix makes across hold O50 (Stage 1578)",
+   "decided": "the user, 2026-12-26 (q1699, via the Inbox): \"Approved, mark frame 308 known-wrong with Screen as owner.\""
+  },
+  {
    "id": "gentle_pour_copper_on_top",
    "file": "native/tests/game/test_column_lab.cpp",
    "case": "column: a gentle pour lays a lighter liquid on a denser one; a fast one's stream mixes them as far as its energy pays (Stage 47, Stage 51)",
@@ -341,18 +353,6 @@
    "why": "at 2x about the flask's square the carried flask's flight crosses more of the screen, and 11,614 beams are traced again of 14,677 for every move everywhere (79 %, the check half)",
    "until": "mended by Screen's Stage 1537",
    "decided": "the user, 2026-12-26 (via the Inbox, q1598, 09:10 UTC): A, 779 lands with test_kept.cpp:321 marked known wrong (\"Recommendations approved\")"
-  },
-  {
-   "id": "carry_across_o50_308",
-   "file": "tools/carry_record.py",
-   "case": "carry_record: across",
-   "kinds": [
-    "list"
-   ],
-   "owner": "Screen",
-   "why": "a bottle carried across the bench (data/plays/carried.json, mark across; the CPU's record and the GPU's, carried_gpu: 10 of 92 there): O50's holes clause fails on frame 308, 9 of 92 sampled pixels (9.8 %, 8 % allowed); the bench's ruling seen through the moving glass, at O50's line on frames 302-310. Let be there alone: the holes clause, frames 302-310, at most 12 % a frame",
-   "until": "a fix makes across hold O50 (Stage 1578)",
-   "decided": "the user, 2026-12-26 (q1699, via the Inbox): \"Approved, mark frame 308 known-wrong with Screen as owner.\""
   }
  ]
 }
