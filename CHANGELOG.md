@@ -1,16 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1542; the signs along the steps: whole coefficients, no reagent the vessel does not hold, no steam told as the freezing wanes)
-
-- `docs/TDD_1542_SIGNS_ALONG_THE_STEPS.md`, GAME_SPEC §13.24, §18 RS3. Playtest: puzzle 4 with all the acid poured on the
-  chalk read `0.644 HCO3-(aq) + 5.68 CaCO3(s) + 12 H+(aq) -> 6.32 CO2(g) + ...`, two reactions summed with decimal
-  coefficients, and puzzles 4 and 34 opened with `2 H2CO3(aq) + Ca(OH)2(aq) -> 2 H2O(l) + Ca(HCO3)2(aq)` over chalk under water.
-  A joined group whose numbers are not whole is cut at its most unlike species and the surplus is a sign of its own; H+ or
-  OH- taken up is paired into an acid or base only where the vessel holds it; a sign once judged too small is told again only
-  after growing by 2 (Watch's train 51927593112: puzzle 41's ice bath told its steam for 3 to 6 s). RS3 gains "no coefficient
-  that is not whole". Tests: `test_sign_truth.cpp` (puzzle 4, the reagents, the ice bath at each second, ten cases reading every
-  puzzle's solution along its steps), `test_secret_log.cpp` (the log at each second, no hand). No record moves found by reading.
-
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
@@ -266,6 +255,17 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1580.1 (2026-12-26, Stage 1542; the signs along the steps: whole coefficients, no reagent the vessel does not hold, no steam told as the freezing wanes)
+
+- `docs/TDD_1542_SIGNS_ALONG_THE_STEPS.md`, GAME_SPEC §13.24, §18 RS3. Playtest: puzzle 4 with all the acid poured on the
+  chalk read `0.644 HCO3-(aq) + 5.68 CaCO3(s) + 12 H+(aq) -> 6.32 CO2(g) + ...`, two reactions summed with decimal
+  coefficients, and puzzles 4 and 34 opened with `2 H2CO3(aq) + Ca(OH)2(aq) -> 2 H2O(l) + Ca(HCO3)2(aq)` over chalk under water.
+  A joined group whose numbers are not whole is cut at its most unlike species and the surplus is a sign of its own; H+ or
+  OH- taken up is paired into an acid or base only where the vessel holds it; a sign once judged too small is told again only
+  after growing by 2 (Watch's train 51927593112: puzzle 41's ice bath told its steam for 3 to 6 s). RS3 gains "no coefficient
+  that is not whole". Tests: `test_sign_truth.cpp` (puzzle 4, the reagents, the ice bath at each second, ten cases reading every
+  puzzle's solution along its steps), `test_secret_log.cpp` (the log at each second, no hand). No record moves found by reading.
 
 ## 0.1580.0 (2026-12-26, Stage 1580; what a search proves main fails is kept as main's known)
 
