@@ -19,7 +19,15 @@ proposed in the design).
 - Progress: additive keys in `chem-progress/1` (`met_mixtures`); `chem-screen/1` is untouched.
 - Stages A to E in that order, then F; K is Chem's.
 
-## Open questions (each with a recommendation)
+## Open questions (each with a recommendation), answered 2026-12-26
+
+The Inbox answered (question 1640, on the user's behalf): agreed, all six. Two sharpenings: question 1's
+section holds allotropes (O2 and O3) together; question 6's Gibbs energy is per formula unit, across the phases of one
+compound. Conditions: (1) stage A settles the five unverified things below, each with a test, before anything builds
+on them; above all that the progress reader takes an unknown key without refusing it (a test on an old file); no guess
+is written as fact. (2) The recognizer is one general function per kind, held by a self-test that fires on a corrupted
+vessel. (3) Critic reads the mixtures' sources at stage C. (4) The design lands as Stage 1562 (docs only), then A.
+Alloys: the Inbox takes K to Chem's group when D is on main.
 
 1. Do an element's simple substances (iron, O2, mercury) have a page of their own, or a section on the element's page?
    Recommended: a section on the element's page, so iron is on the table only (the user's example), and the compounds
