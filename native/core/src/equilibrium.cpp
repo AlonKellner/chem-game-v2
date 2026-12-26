@@ -1114,6 +1114,14 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 				out.quanta[at[r]] *= exp(std::max(take * step[r], -30.0));
 			}
 		}
+		if (out.rounds == 1 && std::fabs(matter - 3.033679e-03) < 5e-9) {
+			std::fprintf(stderr, "CELLDBG pressure %.9e fixed %d over %.6e dried %d energy %lld\n", room_pressure, fixed ? 1 : 0, over, dried ? 1 : 0, (long long)cell.energy);
+			for (size_t i = 0; i < table.size(); ++i) {
+				if (cell.amount[i] != 0) {
+					std::fprintf(stderr, "CELLDBG species %s %lld\n", std::string(table.at(i).id).c_str(), (long long)cell.amount[i]);
+				}
+			}
+		}
 		if (std::fabs(matter - 3.033679e-03) < 5e-9 || std::fabs(matter - 3.297041e-03) < 5e-9 || (out.rounds > 1 && cap_why[0] != 'n' && matter > 3.0e-3 && matter < 3.4e-3)) {
 			std::fprintf(stderr, "CAPDBG round %d T %.9f matter %.6e take %.3e cap %s species %s bound %d xedge %.6e moved %.3e\n", out.rounds, kelvin, matter, take, cap_why, (cap_why[0] == 't' || cap_why[1] == 'o') && cap_idx < reacting ? std::string(def[cap_idx]->id).c_str() : "-", bound ? 1 : 0, bound ? x[edge] : 0.0, moved);
 		}
