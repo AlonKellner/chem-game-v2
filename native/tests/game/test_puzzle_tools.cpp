@@ -1,6 +1,6 @@
 // Stage 1555: the reference tables the puzzle benches give, by the walkthroughs' own promises (docs/roadmap/PUZZLE_WALKTHROUGHS.md,
 // "tools early and often"; GAME_SPEC §13.35; the user's round 3). A puzzle bench gives only the tables its "tools" names; here
-// the density table in 18, 19 and 19a, the solubility table where a liquid fills (11, 12, 21 to 26, 28), the dyes' table with the
+// the density table in 17a, 17b, 18, 19 and 19a, the solubility table where a liquid fills (11, 12, 21 to 26, 28), the dyes' table with the
 // dyes (43, 44, 45, 48, 61) and the metals' row with the metals (64, 69, 72, 75 to 77).
 #include "lab/reference_tables.hpp"
 #include <doctest/doctest.h>
@@ -19,6 +19,8 @@ using lab::reftab::Where;
 
 const std::map<std::string, std::vector<std::pair<std::string, Table>>> &promised() {
 	static const std::map<std::string, std::vector<std::pair<std::string, Table>>> m = {
+		{ "same_room", { { "17a", Table::densities } } },
+		{ "same_weight", { { "17b", Table::densities } } },
 		{ "heavier_for_size", { { "18", Table::densities } } },
 		{ "bead_hangs", { { "19", Table::densities } } },
 		{ "heavier_water", { { "19a", Table::densities } } },
