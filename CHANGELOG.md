@@ -15,6 +15,35 @@
   - **One record is made again, within its resolution**: `mixtures`, 126 readings, the most by 0.208 of its
     resolution. A solution larger than its liquid spills as it did, to the bit.
 
+## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
+
+- `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land
+  ("not on the screen: panel:pour (step 5 (Water))"): the beaker's reaction badges, past its top-right corner, lie over
+  the water bottle beside it, and the hand pressed the bottle where a badge takes the press, so the sign's panel pinned
+  and no water was taken up. `Ui::locate` now counts a badge as covering, as it does a name's open card (Stage 1254): the
+  hand goes for the part of a vessel the badges leave seen; and a press the keyboard sends is its focus's (`verify_keys.ammine` failed the same way): a badge, a word or a card takes it only when it is the focus. Three cases from the lesson's own step 5: the water
+  taken up there and the pour panel opened over the beaker; every item on the bench keeps a part a press reaches; Enter on
+  the water's square takes it up. No
+  record moves (the walk's record was made before 1367 and holds again). Still a fault for a player, said plainly: a press
+  on the covered part of the bottle pins the sign; where the badge row goes when it would lie over another vessel is the
+  next stage, Screen's choice.
+
+## Unreleased (2026-12-25, Stage 1432; the calculators' form: typed formulas, units checked, CA1)
+
+- `docs/TDD_1432_CALCULATORS_FORM.md`, GAME_SPEC §13.34, §18 CA1; stage A of the player-built calculators
+  (`docs/roadmap/CALCULATORS.md`, the user's q1479). A calculator is data in one JSON form (its name, its inputs: a
+  name, a unit and a source; its results: a name, a unit and a formula over the inputs and the results above), the same
+  for a puzzle's and a player's (`lab/calculators.hpp`, engine-free).
+  - **Formulas are typed**: + − × ÷ (and * / x), ^, brackets, unary minus, log10 ln exp sqrt, CODATA 2018's R, F and
+    N_A, M(CaCO3) by the tables' molar mass; a name of many words is one token ("chalk dissolved per 1 mL of vinegar"),
+    its unit in brackets read past. A refusal names its column and its reason. Names complete what is typed.
+  - **Units are checked and converted**: mL with L, mL × g/mL a mass, the stated unit the formula's dimension;
+    "mass (g) + volume (mL): a mass and a volume cannot be added". °C alone is a temperature, Δ°C a difference.
+  - **CA1** holds every result to its formula; its self-test fires on a value moved, a unit of the wrong dimension and a
+    name that is not there. Stage 58's sums (amount, mass, a solution, a dilution, a yield) are the first given
+    calculators (`data/calculators.json`), equal to them over many values; `chem_tool calc`.
+  - **Nothing on the screen yet** (stages C and D); no record moves: nothing a bench or a play runs reads it.
+
 ## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
 
 - `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1. The user's item 53 (the inbox's answer to question 1384): a
@@ -229,6 +258,76 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1521.17 (2026-12-25, Stage 1473; a spirit burner's cap comes, and its flame goes as it comes)
+
+- **A spirit burner capped is smothered as its cap comes** (SM1; combustion_ideal's walk row 5, lamp/flame, 79 on the
+  eye): its cap is put on and taken off over 0.3 s as a screw cap is (Stage 644's `CAP_S`), grown from nothing over its
+  wick, and its flame goes out over a quarter of a second as any flame put out (Stage 588). Before, the cap stood whole
+  and the flame was gone in one frame. The lab is as it was: out at once, its heat with it.
+- **Where main's new walk rows came from** (`docs/TDD_1473_A_CAP_COMES.md`): not from the behaviour of Stage 1179's five
+  stages but from Stage 783's change to the walk, which gives the screen it plays again the panels the playing screen
+  had open, so frames with a panel open are judged. Each row walked on main, without that line, and before the merge
+  with it alone; the panel rows are Stage 1326's, the probe's and the cuvettes' Screen's.
+- **No record moves**: no smooth record written, nothing added to `data/smooth.json`.
+
+## 0.1521.16 (2026-12-25, Stage 1501; a row at the edge of its pace limit, and the stage that last owed it)
+
+- `docs/TDD_1501_PACE_AT_THE_EDGE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make pace-hold` lists every experiment within 3 % under its limit as "at the edge", with the stage that last owed it.
+  A miss names that stage too, and an alarm on main's daily hold names it beside the stages that tipped it (q1523: the
+  alarm on `rates` blamed Stage 1307's 0.7 %, where Stage 591 had left it a hair under its limit).
+- `data/pace.json`: a row whose debt is paid keeps who owed it (`paid`); 28 rows were given theirs from the file's history.
+
+## 0.1521.15 (2026-12-25, Stage 1469; every bench run by chem_tool run)
+
+- **Every bench is run to its closing report** (QA, after Stage 1446; Watch's proposal;
+  `docs/TDD_1469_EVERY_BENCH_RUN.md`): ctest `chem_tool_run_every_bench` runs each bench in data/benches for 2 s by
+  `chem_tool run`, each to its closing report with its totals unchanged, every failure named; 118 benches in 7 s. A
+  bench that aborts as it opens, as one with a balance did, now fails the gate.
+  - **No record moves**: a test alone.
+
+## 0.1521.14 (2026-12-25, Stage 1514; the reactions tab keeps a bench's secret)
+
+- `docs/TDD_1514_SECRET_LOG.md`, GAME_SPEC §13.29 (R-LESSON-2), version 0.1521.2. The notebook's reactions tab (Stage
+  1173's log) wrote the equation of every reaction run on any bench. So on a secret puzzle it named the substances as
+  soon as they ran: chalk in a cup of acid named the acid in puzzles 37, 38, 41 and 52, two cups mixed named the acid and the base in
+  44 and 45, and the salt in 27. Stage 1367 hid only the sign.
+  Each log row now keeps what its bench kept from view when it was seen ("hidden" in progress, written only where it
+  applies, so an older file is written back as it was). Until that bench is in progress's "done", the tab shows a
+  secret bench's row as "a process runs here: to find out" and its heat, and a row from a bench hiding its products
+  with "?" for what it makes. The free lab is never done. The same reaction seen later on a bench that hides less
+  un-hides the row. Tests: `test_secret_log.cpp`. No record moves.
+
+## 0.1521.13 (2026-12-25, Stage 1511; a mix tipped whole, a dish boiled dry says no water is left)
+
+- **A hand cannot pick one solid out of a mixed heap** (Playtest's finding: one press of "Tip pink_rock_salt" sorted a
+  mixed powder and solved puzzles 10, 13, 14, 23, 28, 51, 54, 62 and 75; the rule Puzzle's): from a vessel holding more
+  than one solid (walls aside) the pour panel's one tip chip is "the solid", all its solids together in proportion, on
+  every bench, secret or not; a vessel of one solid still names it. The text player is told why when it names one
+  ("tip the solid (panel:tip:solid): a mix goes as a mix, every solid in its share"). The lab's own `tip` of a `species` is unchanged.
+- **Boiled dry** (puzzle 27, read as "there was no salt"): "<id> boiled dry: no water is left", in place of "nothing is
+  left for crystals to grow from".
+- `docs/TDD_1511_MIX_TIPS_WHOLE.md`; `test_mix_tips_whole.cpp`. No record moves.
+
+## 0.1521.12 (2026-12-25, Stage 1433; the reference tables a bench gives, made from the data and the model)
+
+- `docs/TDD_1433_REFERENCE_TABLES.md`, GAME_SPEC §13.35, §18 RT1 (`docs/roadmap/REFERENCE_TABLES.md` stage RT-A, Puzzle's
+  iteration 4). Reference tables, each heading what its numbers are, each row a kind of substance, each number with its
+  unit and its source by the compendium page's rule (a value as given, or the model's own computation): densities
+  ("g in each mL, at 25 °C": every solid's and liquid's own sourced density to the data's own places; salt water at 5, 10
+  and 20 %, the bench's own `chem::liquid_density`) and solubility ("g in 100 g of water" at 0, 20, 60 and 100 °C, the
+  model's own equilibrium; Stage 58's copper sulfate one row), the dyes' colours (each colour change of Stage 1368's
+  acid chart: its two forms' colours by the bench's optics, the pH it changes over) and the metals' willingness (the
+  engine's own standard potentials from the tables' free energies, most willing first: magnesium −2.36 V to silver
+  0.80 V, each within 0.05 V of the measured; Stage 1173's chart orders the hydroxides' pH, not willingness). A bench's `"tools"` takes `"reference:<table>"`, or `{"reference:<table>":
+  [rows]}`; one rule for every aid (a puzzle only what it gives). RT1, `chem_tool reference <table> [--bench FILE]`. No
+  screen yet (RT-B).
+- Found on the way, a change players will see: the 45 salts given by a measured solubility curve (saltpetre, the
+  nitrates, most sulfate hydrates) now show their solubility and solubility product on their compendium pages, standing
+  on those rows (they were left off as unsourced); the model's solubility
+  is found up to 16 mol/kg (from 10 the search jumped to 100 and found none: caesium chloride, saltpetre hot). No record
+  moves: nothing the lab steps reads the tables, the pages or the solubility search.
 
 ## 0.1521.11 (2026-12-25, Stage 1517; a secret bench's goal slot tells no live value it keeps)
 
