@@ -79,12 +79,12 @@ TEST_CASE("puzzle labels: every puzzle bench opens, and each of its vessels wear
 	for (const char *bench : BENCHES) {
 		std::vector<std::string> vessels;
 		const auto l = labels_of(bench, &vessels);
-		CHECK_MESSAGE(!l.empty(), bench);
+		CHECK_MESSAGE(!l.empty(), std::string(bench));
 		// (Stage 1508) each vessel its own: a goal's label alone passed the bench
-		CHECK_MESSAGE(!vessels.empty(), bench);
+		CHECK_MESSAGE(!vessels.empty(), std::string(bench));
 		for (const std::string &v : vessels) {
 			const auto own = l.lower_bound("label:" + v + ":");
-			CHECK_MESSAGE((own != l.end() && own->first.rfind("label:" + v + ":", 0) == 0), bench << ": " << v << " wears no label");
+			CHECK_MESSAGE((own != l.end() && own->first.rfind("label:" + v + ":", 0) == 0), std::string(bench) << ": " << v << " wears no label");
 		}
 	}
 }
