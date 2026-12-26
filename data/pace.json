@@ -1708,9 +1708,13 @@
 				"work_most": 1151677473
 			},
 			"owed": {
-				"why": "since Stage 1364; Speed owes the fix (Stage 1393: a joint solve quick on a cell of a few quanta): the dried crucible now holds a trace of the hydrogen chloride of its acid (the inbox, question 1427, A, 2026-12-25; work_most the x86 runner's, the Mac's 3.05 G; work_all the Mac's; its owed figure at 100x paid in the same stage)",
+				"why": "since Stage 1364; Speed owes the fix (Stage 1393: a joint solve quick on a cell of a few quanta): the dried crucible now holds a trace of the hydrogen chloride of its acid (the inbox, question 1427, A, 2026-12-25; work_most the x86 runner's, the Mac's 3.05 G; work_all the Mac's; at 100x question 1444, A: the runner's)",
 				"work_all": 76992326266,
-				"work_most": 3250000000
+				"work_most": 3250000000,
+				"x100": {
+					"work_all": 40928168646,
+					"work_most": 1590000000
+				}
 			}
 		},
 		"syringes": {
