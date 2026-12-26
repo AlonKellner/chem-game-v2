@@ -834,11 +834,75 @@ auto Ui::Impl::paint_speed() -> void {
 }
 
 // (Stage 1220, GAME_SPEC §13.24) the person at the bench: their lungs' health and the room's air, each a bar that
-// empties; where one is empty it says so (LabView::unsafe; the bench stops for it with the hood's stage)
+// empties; where one is empty it says so (LabView::unsafe; the bench stops for it with the hood's stage). (Stage 1570,
+// q1664 A) the person's four bars, each beside the piece of gear that guards it; the room's air in a pill apart
+auto Ui::Impl::gear_offered(int k) const -> bool {
+	return k >= 0 && std::find(view.gear.begin(), view.gear.end(), GEAR[k].piece) != view.gear.end();
+}
+
+auto Ui::Impl::gear_worn(int k) const -> bool {
+	return k >= 0 && std::find(view.worn.begin(), view.worn.end(), GEAR[k].piece) != view.worn.end();
+}
+
+auto Ui::Impl::part_left(int k) const -> double {
+	switch (k) {
+	case 0:
+		return view.eyes;
+	case 1:
+		return view.body;
+	case 2:
+		return view.hands;
+	default:
+		return view.lungs;
+	}
+}
+
+// a piece of gear, drawn: worn, solid with a tick; not worn, its outline; not on this bench, its outline greyed (no glow)
+auto Ui::Impl::paint_gear(int k) -> void {
+	const Rect r = gear_rect(k);
+	const bool offered = gear_offered(k), worn = offered && gear_worn(k);
+	const uint32_t ink = offered ? INK : faded(DIM, 0.45f);
+	const float cx = r.cx(), cy = r.cy();
+	if (worn) {
+		card(r, BUTTON_ON, 4.0f, 0);
+	}
+	switch (k) {
+	case 0: // goggles: two lenses on a strap
+		circle(cx - 5, cy, 4.5f, ink);
+		circle(cx + 5, cy, 4.5f, ink);
+		if (!worn) {
+			circle(cx - 5, cy, 3.0f, worn ? BUTTON_ON : BACKGROUND);
+			circle(cx + 5, cy, 3.0f, worn ? BUTTON_ON : BACKGROUND);
+		}
+		line(r.x + 1, cy, r.x + r.w - 1, cy, ink, 1.0f);
+		break;
+	case 1: // a lab coat: shoulders, a body, its front
+		line(cx - 8, cy - 5, cx + 8, cy - 5, ink, 2.0f);
+		line(cx - 8, cy - 5, cx - 6, cy + 8, ink, 2.0f);
+		line(cx + 8, cy - 5, cx + 6, cy + 8, ink, 2.0f);
+		line(cx - 6, cy + 8, cx + 6, cy + 8, ink, 2.0f);
+		line(cx, cy - 5, cx, cy + 8, ink, 1.0f);
+		break;
+	case 2: // a glove: a palm and its thumb
+		outline(Rect{ cx - 5, cy - 7, 10, 14 }, ink, 2.0f);
+		line(cx - 5, cy, cx - 9, cy - 4, ink, 2.0f);
+		break;
+	default: // a gas mask: its face and its filter
+		circle(cx, cy - 1, 7.0f, ink);
+		circle(cx, cy - 1, 5.0f, worn ? BUTTON_ON : BACKGROUND);
+		rect_fill(Rect{ cx - 3, cy + 4, 6, 5 }, ink);
+		break;
+	}
+	if (worn) { // its tick (colour is never alone)
+		line(r.x + r.w - 7, r.y + 4, r.x + r.w - 5, r.y + 6, GOOD, 2.0f);
+		line(r.x + r.w - 5, r.y + 6, r.x + r.w - 1, r.y + 1, GOOD, 2.0f);
+	}
+}
+
 auto Ui::Impl::paint_safety() -> void {
 	card(SAFETY_PILL, BACKGROUND, 14.0f, 8); // (Stage 779) a pill of their own, as the clock's
-	const auto bar = [&](bool room, double of, const std::string &label) {
-		const Rect r = safety_bar(room);
+	card(ROOM_PILL, BACKGROUND, 14.0f, 8); // (Stage 1570) and the room's, apart
+	const auto bar = [&](const Rect &r, double of, const std::string &label) {
 		rect_fill(r, GRID);
 		const float wide = r.w * static_cast<float>(std::clamp(of, 0.0, 1.0));
 		if (wide > 0.0f) {
@@ -847,21 +911,38 @@ auto Ui::Impl::paint_safety() -> void {
 		// (the user, inbox q1149) the line a bar is well above: at four fifths of it, green, drawn over the fill
 		rect_fill(Rect{ r.x + 0.8f * r.w, r.y, 1.0f, r.h }, GOOD);
 		outline(r, DIM, 1);
-		// whose bar it is: beside it where its place is wide enough, else in it (the tree says it in words: ui_a11y)
-		if (safety_wide()) {
-			text(r.x + r.w + 6, r.y + r.h - 4, label, DIM, 14);
-		} else {
-			text(r.x + 4, r.y + r.h - 5, label, INK, 11);
-		}
+		text(r.x + r.w + 6, r.y + r.h - 2, label, DIM, 13); // whose bar it is (the tree says it in words: ui_a11y)
 	};
-	// (the words are the tree's own: a11y's "not told" gap holds the screen to saying what it paints, and the tree says
-	// "your lungs' health" and "the room's air", whose words these are)
-	bar(false, view.lungs, "lungs");
-	bar(true, view.room_air, "air");
+	// (the words are the tree's own: a11y's "not told" gap holds the screen to saying what it paints)
+	for (int k = 0; k < 4; ++k) {
+		paint_gear(k);
+		bar(person_bar(k), part_left(k), GEAR[k].word);
+	}
+	bar(safety_bar(true), view.room_air, "air");
 	if (view.unsafe) { // where a bar is empty, said under them (the bench stops for it in the hood's stage)
-		text(safety_rect().x, safety_rect().y + safety_rect().h + 16,
+		text(ROOM_PILL.x, SAFETY_PILL.y + SAFETY_PILL.h + 16,
 			view.lungs <= 0.0 ? "your lungs' health is gone" : "the room's air is past what is safe to work in", BAD, 14);
 	}
+}
+
+// (Stage 1570) a click on a piece: worn, taken off; else worn. A piece this bench has not put out takes the press and
+// does nothing (greyed: the lab would refuse it, no_gear_here)
+auto Ui::Impl::gear_press(float x, float y) -> bool {
+	for (int k = 0; k < 4; ++k) {
+		if (!gear_rect(k).has(x, y)) {
+			continue;
+		}
+		if (gear_offered(k)) {
+			std::string why;
+			const std::string c = std::string(R"({"do": ")") + (gear_worn(k) ? "take_off" : "wear") + R"(", "gear": ")" + GEAR[k].piece + "\"}";
+			if (!lab->command(c, why)) {
+				message = why;
+			}
+			refresh();
+		}
+		return true;
+	}
+	return false;
 }
 
 auto Ui::Impl::paint_screen_own() -> void {
