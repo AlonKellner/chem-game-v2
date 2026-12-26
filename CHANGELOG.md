@@ -215,6 +215,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1521.6 (2026-12-25, Stage 1484; hints for every puzzle)
+
+- Puzzles 24 (saltpetre back, by the cold), 25 (the first crystal) and 28 (both of them, solid and alone) have three
+  hints and a walk-through each, and the section "Cold gives back, fire gives back" a summary and explanation that name
+  the cold and the first crystal, in `data/puzzles.json`. A test holds every listed puzzle to three hints and a
+  walk-through. Content only; no record moves. `docs/TDD_1484_HINTS_FOR_EVERY_PUZZLE.md`.
+
 ## 0.1521.5 (2026-12-25, Stage 1435; the puzzles in sequence, R-PUZ-SEQ)
 
 - `docs/TDD_1435_PUZZLE_SEQUENCE.md`, GAME_SPEC §13.7 "In sequence": the puzzles' list's "in order" switch; next and previous on
