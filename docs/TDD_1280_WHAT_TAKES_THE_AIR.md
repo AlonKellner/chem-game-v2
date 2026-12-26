@@ -10,7 +10,7 @@ ammonia leaving an open vessel is measured against something.
 
 Stage 1220 ends with a promise its own code could not keep: "it fills only as the room's air is changed", and nothing
 changed it. The room was a sealed jar — what was boiled into it stood there for the rest of the session, and the bar
-could only fall. That is not a laboratory. So the vent comes first, alone, and the hood and the stop follow together.
+could only fall. That is not a laboratory. So the vent comes first, alone, and the hood and the stop follow together. (**They did not.** Stage 1329 brought the hood alone; the stop with its bench reset is still to come. Corrected by that stage, which is the one that knows. The order was right, and the hood existing is what now lets the stop land at all.)
 
 The order is deliberate, not convenient. **The stop must not land before the hood.** A run that ends when the room's
 air goes bad, in a lab with no way to keep it clean, would make experiments that pass today impossible — exactly what
