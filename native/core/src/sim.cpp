@@ -4368,6 +4368,8 @@ bool Simulation::solve_together(CellId cell) {
 			}
 		}
 	}
+	// (Stage 1600) one liquid species alone is no mixture: its ln x is nought, so its slope is nought, as before
+	const bool mixture = liquids.size() >= 2;
 	bool settled = false;
 	++joint_tried_;
 	for (int iteration = 0; iteration < 32; ++iteration) {
@@ -4402,7 +4404,7 @@ bool Simulation::solve_together(CellId cell) {
 		// its own: its step was a thirteenth of the slope's too long) is in the matrix
 		double liquid_total = 0.0;
 		for (const size_t q : liquids) {
-			liquid_total += x[q];
+			liquid_total += mixture ? x[q] : 0.0;
 		}
 		bool within = true;
 		for (size_t i = 0; i < n; ++i) {
@@ -4414,7 +4416,7 @@ bool Simulation::solve_together(CellId cell) {
 				for (size_t u = 0; u < terms_i.size(); ++u) {
 					const Term &tr = terms_i[u];
 					const Phase phase = table.species(tr.species).phase;
-					if (phase != Phase::Aqueous && phase != Phase::Gas && phase != Phase::Liquid) {
+					if (phase != Phase::Aqueous && phase != Phase::Gas && !(mixture && phase == Phase::Liquid)) {
 						continue;
 					}
 					sum += static_cast<double>(tr.nu) * static_cast<double>(nu_of[on[i]][on[j]][u]) / x[static_cast<size_t>(tr.species.index)];
