@@ -35,6 +35,18 @@ the tipped-cup branch, the cap worked out at a ten-thousandth step, the swirl's 
 next turn: which of them moved the share at 47 g, and why the whole vortex's rise did not judge it near. Owed before the ask, by name: the three puzzles, shaken.2, the two walks, copper_cycle's record (back within a
 resolution, or traced gesture by gesture before any record is made) and batch_settling's pace counted; then one gate.
 
+Both found (6294a9738). The 47 g fault was the nominal step (Chem's suspect): a "50 mL" beaker holds some 74 mL to its
+brim, so the cap stepped by the wrong number near the lip; it steps again by the glass's capacity, worked out once and
+kept beside the item (derived). A case of its own, 40 to 48 g every frame, fails on 9e67b08e9 and passes since. The
+pace, counted in instructions by probes (timings misled): the cap is asked some 580 times a run and brim_of once a
+cylinder as the stirring starts, 3.5 M instructions each, the dearest step's own. Each now looks once before its
+halvings, at the halvings' next step over the share asked (the cap) or over the free vortex (the power): where that
+keeps the depth law and the margin, the halvings would give it or more, so what is drawn and the power are theirs to
+the bit, and they are not run; the cap's look is kept as a share known to fit (a derived flag: a load takes the saved
+cap as one). batch_settling's dearest step: 1.047 of its record here, its merge base 1.041 (it was 1.244). A save
+gains the brim and the swirl's signature where the brim is near; one made before, without them, opens and stirs on
+(its own case).
+
 ## 1. Before
 
 A stirred liquid's turning goes toward the bar's 0.01 W over 1.5 s, no more than the largest vortex its vessel holds (Stage
