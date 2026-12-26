@@ -399,7 +399,8 @@ TEST_CASE("secret log: at a person's pace: on each puzzle that hides anything, t
 		set_progress(*ui, progress_of(nlohmann::json::array({ { { "equation", CHALK }, { "heat_kj_mol", -17.8 }, { "vessel", "cup" }, { "bench", id }, { "ticks", 60000000 }, { "hidden", "all" } } }), {}));
 		Hand hand{ *ui };
 		hand.open_tab();
-		REQUIRE(rows_of(*ui).size() >= 1); // (a bench with an ice bath, 41's, logs its ice's rows too)
+		// one row, the seeded chalk one; 41's bench (Stage 1528) stands an ice bath that logs its own two rows besides
+		REQUIRE(rows_of(*ui).size() == (id == "four_clear_cups" ? 3u : 1u));
 		tab_keeps_secret(*ui, { CHALK }, names_of({ "calcium_carbonate", "carbon_dioxide", "calcium_chloride_aq", "calcium_ion", "hydrogen_ion" }));
 		for (const lab::a11y::Element &row : rows_of(*ui)) {
 			CHECK(row.value.find("kJ/mol") != std::string::npos); // (its heat told)
