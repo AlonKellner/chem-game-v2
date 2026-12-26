@@ -71,12 +71,14 @@ excess by parts (6.74e-11 m^3) was more than the film's own volume (6.68e-11), s
 the old left the hold, and the wall, dry every other step, ran off half as often and twice as much (1.34e-10 m^3 a
 spill). That is the mismatch of §2, mended there.
 
-**With the mend `mixtures` is within its resolution of main's record**: 126 readings moved, the most by 0.208 of its
-resolution (the half ethanol's mass at steps 12 and 13, 3.3718881 to 3.3718586 g; the fifth's conductivity 0.40586264 to
-0.405868605 uS/cm, 0.00294 of a resolution by the list's own column; the ethanol tube's conductivity 0.000687636652 to
-0.000687640597), and the wall runs off 1505 times again. What moves it: the wall keeps its hold by the film's own
-volume, not by its parts (up to 3 % more of 1e-12 m^3). The record is made again (a moved reading within its
-resolution): `mixtures`.
+**With the mend `mixtures` is within its resolution of main's record**, made again on the runners on the stage's merge
+with main (37ab1e2e05; run 51877059244, its strict play ok, 30 gestures): 124 readings moved, the most by 0.208 of its
+resolution (the bath's water at steps 11 and 12, 138.4167739 to 138.4146964 g against 0.01 g; at step 10 by 0.185; every
+other by 0.0101 or less: the bath's ethanol at step 10, 0.001776588515 to 0.001675982803 g, the fifth's water at steps 11
+and 12, 6.162929795 to 6.163016453 g), and one reading is new: the bath's carbonate at steps 11 and 12, one quantum
+(6.0008e-11 g against 0.01 g), where it had none. The wall runs off 1505 times again (the probe build of before the
+merge). What moves it: the wall keeps its hold by the film's own volume, not by its parts (up to 3 % more of 1e-12 m^3).
+The record is made again (a moved reading within its resolution): `mixtures`.
 
 ## 5. Beside it, not this stage
 
