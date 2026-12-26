@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1591; the review gate)
-
-- A stage written by a cheaper model is signed and landed only with a passing review of its commit by Opus or Fable: `make review`
-  (`docs/TDD_1591_REVIEW_GATE.md`). No record moves.
-
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
@@ -260,6 +255,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1596.1 (2026-12-26, Stage 1591; the review gate)
+
+- A stage written by a cheaper model is signed and landed only with a passing review of its commit by Opus or Fable: `make review`
+  (`docs/TDD_1591_REVIEW_GATE.md`). No record moves.
 
 ## 0.1596.0 (2026-12-26, Stage 1596; main's failures, by the kind of run)
 
