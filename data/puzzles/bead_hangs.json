@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:densities"],
 	"note": "Puzzle 19 (Stage 1465; PUZZLE_WALKTHROUGHS.md, iteration 4): the bead that hangs. A tall glass (a 100 mL measuring cylinder) with a nylon bead (5 mm, 0.074 g, nylon 66 at 1.14 g/mL) on its floor; a cup of 30 mL of full salt water (26 %, 1.20 g/mL, as density_column.json's); a jug of water. The bead floats in the salt water and sinks in the water: the salt water first, the water laid gently over it, and the bead hangs at their boundary.",
 	"grid": [56, 30],
 	"room": {"celsius": 20},
