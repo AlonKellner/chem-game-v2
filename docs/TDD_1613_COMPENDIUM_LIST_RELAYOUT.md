@@ -25,7 +25,12 @@ GAME_SPEC §13.27; the user's rule SM1: a jump is made smooth in its stage.
 - `test_reference_pages.cpp`: the element's page left open into a puzzle that gives the calculator but not "elements".
 - `test_calculator_screen.cpp`: the tab's word.
 
-Which failed first on the base: see the report of the early run (recorded below once made).
+Failed first on the base (Stage 1581's tip, remote run of the new tests; the jar met while the hand glides to it, so the trace starts at the glide's first frame):
+the ease-in test (the new row's alpha 0 to 255 in a frame; a row 140 px in a frame), the empty-list test (the line's alpha 255 to 0 in a frame),
+the scroll test (a row 70 px in a frame), "anion" with "ions" on and "solids" held (an empty list, no hint), the calculator tab's word.
+Did NOT fail on the base: the page-key test (another part of the key moves when a puzzle is loaded, so the stale page is not reproduced:
+the door in the key is defensive, as the review said) and the keyboard test (the button was already a plain button). A first run of the ease tests traced
+only from the hand's rest and so missed the jump; the traces now start with the glide.
 
 ## Unproven / still open
 
