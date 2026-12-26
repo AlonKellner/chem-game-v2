@@ -231,6 +231,14 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1521.15 (2026-12-25, Stage 1469; every bench run by chem_tool run)
+
+- **Every bench is run to its closing report** (QA, after Stage 1446; Watch's proposal;
+  `docs/TDD_1469_EVERY_BENCH_RUN.md`): ctest `chem_tool_run_every_bench` runs each bench in data/benches for 2 s by
+  `chem_tool run`, each to its closing report with its totals unchanged, every failure named; 118 benches in 7 s. A
+  bench that aborts as it opens, as one with a balance did, now fails the gate.
+  - **No record moves**: a test alone.
+
 ## 0.1521.14 (2026-12-25, Stage 1514; the reactions tab keeps a bench's secret)
 
 - `docs/TDD_1514_SECRET_LOG.md`, GAME_SPEC §13.29 (R-LESSON-2), version 0.1521.2. The notebook's reactions tab (Stage
