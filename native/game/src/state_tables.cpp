@@ -1822,6 +1822,8 @@ Record<Lab::Impl> make_bench_record() {
 			return j.is_string();
 		}).since(50));
 	f.push_back(whole<M>("seed", LAB(seed)).when(readings).since(50));
+	// (Stage 1367, GAME_SPEC §13.24) a puzzle's bench hiding what its reactions form: a bench without saves as before
+	f.push_back(truth<M>("products_hidden", LAB(products_hidden)).when([](const M &m) { return m.products_hidden; }).since(1367).not_digested());
 	// (Stage 340) the hand's count of amounts, its misses' key: a lab without one saves as before
 	f.push_back(whole<M>("hands", LAB(hands)).when([](const M &m) { return m.hands != 0; }).since(340));
 	// (Stage 1220, GAME_SPEC §13.24) the person at the bench: their lungs' health and the level each bar has spoken at

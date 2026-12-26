@@ -463,7 +463,10 @@ two of water; the density jar's scale; the reference table (water 1.00, salt wat
 **Solved:** each cup on the scale: 50 g, 53.5 g, 50 g, 53.5 g. The heavier are salt water.
 *Salt water is heavier for its size than water.*
 
-The first of the "salt water or water" roads (27). **Run:** only written.
+The first of the "salt water or water" roads (27). **Run:** built (Flow's Stage 1470, `data/puzzles/heavier_water.json`, numbered
+"19a"): four 250 mL cups of 50 mL each, two of 10 % salt water and two of water; on the top-loading scale they read 133.44 g and
+129.82 g (each cup's glass 80 g), 3.6 g apart; the heavier two into the salt water jug, and both goals are met. The bench keeps
+each cup's contents and weight from its details: only the scale tells.
 
 ### 20. The balloon on the empty flask (R) (the user's 14 and 15)
 **Asked:** make a balloon grow, without boiling anything. *Bench: two flasks, each with a balloon on its neck. One flask is full to the neck
@@ -509,6 +512,8 @@ the hot salt keeps 1.6 g, the saltpetre 7 g.
 **Round 3** *(approved, q1481)*: start it the wrong way round. The burner already stands under the salt cup, and the saltpetre's cup is off it; the
 cups are clamped, so the burner is what moves. The first step of the solution is to see that the fire is under the wrong cup. It keeps the
 constraints: each cup's goal still names its solid, and sharing is still shut out.
+Built (Flow's Stage 1471): the bench's setup sets the burner under the salt cup, unlit; the solution takes it off (`unheat`) and under the
+saltpetre.
 
 ### 23. While it is warm (R) (before 28, the user's C)
 **Asked:** the sand, clean, with no saltpetre on it. *Bench: 14 g of saltpetre and 2 g of sand mixed; 20 mL of water; a burner; a funnel with
@@ -737,6 +742,7 @@ into each, both piles gone.
 
 **Round 3:** the two chalk cups and the two acid cups are clamped. The water cannot be shared out evenly first, which would teach the wrong
 thing: the acid is what must be shared, not the water.
+Built (Flow's Stage 1471): the four cups clamped; 7 mL from the big acid cup into the small one, then each into its pile, still solves it.
 
 ### 35. Fill the balloon, keep it full (R) (the user's 26)
 **Asked:** a balloon that is still full when everything is back at room temperature. *Bench: a flask, a balloon, acid, chalk, a burner.*
@@ -782,6 +788,9 @@ With the pipette (a few drops) (Flow's Stage 1451): 0.2 mL of each on a 5 mg cru
 
 **Round 3:** a pipette for the samples, a few drops each, nothing spilled (as in 27). The meter reads here (P16): the lesson is the
 sample, and the meter is one honest way to test it.
+
+**Built (Puzzle's Stage 1483):** each of the six cups wears a mystery tag, "acid?", the same on each; solved, the three acid cups' tags
+tick, the others' cross with what they held.
 
 ### 38. Acid, water or base (R) (the user's 27)
 **Asked:** two cups of acid, two of water and two of caustic soda, each pair into its jug. *Bench: six clear cups at different heights,
@@ -935,6 +944,9 @@ pH 11.2, and the acid stays yellow at pH 2.2. One drop is enough.
 **Round 3** *(approved, q1481)*: it works as designed (Chem): in the first dye the water is yellow like the acid (pH 5.6, 1 % blue), so the drop of
 base is truly needed. No pH meter here (P16): the dye is the lesson.
 
+**Built (Puzzle's Stage 1483):** each of the four cups wears a mystery tag, "acid?", the same on each; solved, the two acid cups' tags tick,
+the others' cross with what they held.
+
 ### 46. Ten times thinner (I) (the user's 34: dilution)
 **Asked:** a cup of acid of pH 2. *Bench: 50 mL of acid at pH 1; a jug of water; a measuring glass; cups of 100 mL.*
 **First:** water into the acid, and watch the pH. Half acid, half water: pH 1.3. More water would not fit.
@@ -1030,16 +1042,15 @@ chalk on the paper).
 
 ### 52. Sharp, or deep? (R) (the user's 35, second part)
 **Asked:** dissolve all of the chalk in one of the two cups. *Bench: two dishes of 4 g of chalk; two cups of 50 mL, a strong acid (1 M,
-pH 0.0) and a thick vinegar (5 M, pH 2.0); two pinches of rust.* (Round 3: the strong acid made stronger; the amounts below are iteration
-3's and are set again when it is built: A stops with 1.49 g left, B takes all 4 g within a minute.)
-**First:** which bites harder? Rust tells (50): it dissolves in 5 mL of the first (pH 0.8) and lies whole in the second (pH 2.4). So the
-chalk goes in the first. About a quarter of it is eaten (0.45 g), then nothing: 1.55 g lie there.
+pH 0.0) and a thick vinegar (5 M, pH 2.0); two pinches of rust.*
+**First:** which bites harder? Rust tells (50): it dissolves in 5 mL of the first (pH 0.1) and lies whole in the second (pH 2.0). So the
+chalk goes in the first. It fizzes hard, and more than half of it is eaten (2.25 g), then nothing: 1.75 g lie there.
 **Then:** the rust told how sour the cup is *now*. It did not tell how much acid there is behind it (34).
-**Solved:** a fresh portion of chalk into the vinegar. It fizzes gently and keeps on until all 2 g are gone.
+**Solved:** a fresh portion of chalk into the vinegar. It keeps on until all 4 g are gone.
 *A strong acid shows all it has at once. A weak one holds most of it back, and lets it out as it is used.*
 
 The goal is handed in (slot 1), so it does not name a cup. The chalk spent in the first cup is no loss: the second dish is fresh (Flow's
-Stage 1309). The vinegar poured onto the first cup's 1.55 g also solves it, the same lesson from the other side.
+Stage 1309). The vinegar poured onto the first cup's leftover chalk also solves it, the same lesson from the other side.
 
 **Run:** both (Flow's Stage 1308, 2026-12-25).
 
@@ -1047,6 +1058,12 @@ Stage 1309). The vinegar poured onto the first cup's 1.55 g also solves it, the 
 mol), cup B 5 M vinegar (pH 2.0, 0.25 mol), 4 g of chalk in each dish. A stops with 1.49 g left; B takes all 4 g within a minute. With 2 g
 both cups would take it all, and the puzzle would break. The goal's calcium doubles, to about 0.040 mol. Whether the stronger fizz foams
 over is to be run.
+Built and run (Flow's Stage 1509): A takes the rust (pH 0.09) and stops with 1.75 g of chalk left after its 5 mL sample; B leaves 89 %
+of the rust (pH 2.03) and takes all 4 g within 5 minutes; nothing foams over. The chalk has no rate law yet (it is at its balance where
+acid meets it), so B fizzes as fast as A, not gently: only the "how much" half of the lesson stands until Chem gives chalk a rate.
+
+**Built (Puzzle's Stage 1483):** both cups wear a mystery tag, "dissolves all the chalk?" (a choice for the Inbox; Stage 1416 proposed "the
+strong acid"); solved, the vinegar's ticks, the strong acid's crosses with what it held. The cup handed in takes its tag with it.
 
 ### 53. Exactly enough (R) (the user's 35: measuring what an acid can take)
 **Asked:** put exactly enough chalk into the big cup, in one go: when it is over, no chalk lies there and no acid is left. *Bench: 200 mL of
