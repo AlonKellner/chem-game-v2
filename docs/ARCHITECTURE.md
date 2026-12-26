@@ -1196,6 +1196,7 @@ header. The clauses stage by stage follow, a section a layer.
   `names_press` opens it; the page in `locate_area`, `names_now`, the tree (`ui_a11y.cpp`: the group `page`, a grid that
   scrolls at its edge; `page:open:` in the names'). Tests: `test_compendium_pages.cpp`.
 - (Stage 1488, `docs/TDD_1488_REACTIONS_SEEN.md`, GAME_SPEC §13.28, §13.29) `reaction_log.hpp`, `src/reaction_log.cpp`:
+- (Stage 1488, SM1, LG1) `ui_log.cpp`: the log tab's rows' heights as shown (`log_h`) eased to what their words need, laid and summed from those (`log_shown_h`); `reaction_log.hpp`: `check_LG1`.
   `Hidden`, `LoggedReaction::takes`, `makes`, `hidden` (filled by `ReactionLog::see` from `signs::species_of` and the
   view's `secret`, `products_hidden`; kept with progress only where a row has them), `shown_as`, `species_in`,
   `seen_with`, `check_PG2`. `ui_impl.hpp`: `PagePart::Seen`, `PageKept::seen`, `seen_key` (in `page_now`'s key), the rows' easing (`seen_page`,

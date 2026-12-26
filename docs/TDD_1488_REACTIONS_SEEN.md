@@ -135,6 +135,33 @@ Nothing new moves at once: the section's rows are page parts, scrolled with the 
 down (above); a card opened from a name in a row fades in as every name's card does (§13.26). No row comes or goes in a
 frame: the page is laid again only on a new key, and what was shown stands where it was until it eases.
 
+## The log tab's heights (SM1, LG1; the user's rule: made smooth in the stage that touches the tab)
+
+Stage 1514 left one jump: a puzzle solved with the reactions tab open changed a row's words at once (the secret words,
+one line, became the equation, two or more), and so its height, and every row under it. Now each row's height as shown
+(`Ui::Impl::log_h`, oldest first) eases from where it stood to what its words need (`ease_lists`, the scroll's own time
+constant, 0.12 s); the rows under it move with it (`list_rows` lays them from the shown heights), and the scroll limit
+follows the shown total (`list_height`). Text changing at once is fine: only the height is eased. A row new is shown at
+its own height; the tab shut shows every row at its height (the list is cleared); a progress loaded with another number
+of rows is shown at once (`set_progress` clears it), the same rows solved ease. LG1 (§18, `lab::check_LG1`): one row's
+height or top, frame by frame, moves no more than 600 px a second times the frame; held in the person-paced case of
+puzzles 52 and 38 solved with the tab open (every frame of 120, in the tree all the while), the self-test firing on a
+jump, a jump back and a height that is not a number.
+
+## The calculator's test (Stage 1404), and why it failed on this stage
+
+`test_calculator_screen.cpp`'s case "the hand opens a page, picks the second substance ... works it out" failed at
+`hand.drawn("falls ")` on the first gate. Measured on the runners (a probe case, removed): when the hand has come to the
+calculator (`down_to_calculator`: wheel notches of 40 px until `page:predict:with` is above y 330, at most 80), the
+wheel is already at the page's end: `with` stood at y 627 at the stop and 627 after sixty notches more, 0 px still to
+go. It never reached 330: the stop was the clamp, `page_most() = page height + pred_shift() - PAGE_VIEW.h`. So where the
+answer lands was fixed by the page's height, to the pixel. This stage changed the page's last section: the hook was a
+heading (18 + 26 px) and a 24 px line, 68 px; the section with no row is the heading and one line of words (13 + 6 px),
+63 px. The page is 5 px shorter, the content at the clamp 5 px lower, and the answer's last line ("falls out") fell under
+the area's foot, where `pred_area_bottom` fades parts out (14 px): it was drawn before by about a pixel. The test was
+fragile: it read the answer where the page's end happened to put it, by a count of notches. Now it reads on as a person
+does, a notch of the wheel at a time until the line is drawn (at most 20), the page's end no longer its measure.
+
 ## Records
 
 None expected. The page is the screen's: no save, digest, export or record holds it (progress, the host's, holds the

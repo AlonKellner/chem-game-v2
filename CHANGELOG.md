@@ -9,6 +9,9 @@
   takes and makes, and what its bench kept from view. A reaction seen on a secret bench not yet solved is on no page,
   and the log's own tab no longer names it (it did since Stage 1173). One seen on a bench hiding what forms is only on
   the pages of what it takes, with "?" for what it makes, until its bench is solved. PG2 holds a page's list to the log.
+  The log's tab no longer jumps when a puzzle is solved with it open (SM1, brought by 1514): a row's height eases to what
+  its words now need, the rows under it moving with it (LG1, `lab::check_LG1`). Stage 1404's calculator test read the
+  answer where the page's end put it; the page is 5 px shorter, so it now reads on with the wheel until the line is drawn.
   No record moves.
 
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)

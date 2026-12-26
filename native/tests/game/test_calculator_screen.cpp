@@ -513,19 +513,3 @@ TEST_CASE("calculator screen: offered in the free lab, off in a puzzle unless it
 	hand.press("notebook:calc:compendium");
 	CHECK(hand.seen("compendium:search"));
 }
-
-TEST_CASE("calculator screen DIAG: where the page stands when the hand has come to the calculator, and how far it can still go (Stage 1488)") {
-	Hand hand;
-	hand.remember({ "silver_nitrate_aq", "sodium_chloride_aq" });
-	hand.open_page("silver_nitrate_aq");
-	hand.down_to_calculator();
-	float px = 0.0f, w0 = 0.0f, w1 = 0.0f;
-	REQUIRE(hand.seen("page:predict:with", px, w0));
-	for (int notch = 0; notch < 60; ++notch) {
-		hand.ui->zoom(1100.0f, 600.0f, 1.0f / 1.1f);
-		hand.pause(0.12);
-	}
-	hand.pause(1.0);
-	REQUIRE(hand.seen("page:predict:with", px, w1));
-	MESSAGE("DIAG with at the stop ", w0, ", at the page's end ", w1, ": ", w0 - w1, " px still to go");
-}

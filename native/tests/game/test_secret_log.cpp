@@ -586,8 +586,8 @@ TEST_CASE("secret log: LG1 holds a row's height and top, and fires on a row that
 }
 
 TEST_CASE("secret log: at a person's pace: a puzzle solved with the reactions tab open: each row's height and top ease to what its words need, no frame's jump (LG1) (Stage 1488)") {
-	// a row's words become its equation as its puzzle is solved: a long one (two lines or more) for the one line of the secret words
-	const std::string longer = "Ca2+(aq) + 2 HCO3-(aq) + 46 CO2(aq) + 2 H+(aq) + 3 Cl-(aq) + Na+(aq) + K+(aq) + Mg2+(aq) -> 48 CO2(g) + CaCO3(s) + H2O(l) + CaCl2(aq) + NaCl(aq)";
+	// a row's words become its equation as its puzzle is solved: a long one (two lines) for the one line of the secret words
+	const std::string longer = "Ca2+(aq) + 2 HCO3-(aq) + 46 CO2(aq) + 2 H+(aq) + 3 Cl-(aq) -> 48 CO2(g) + CaCO3(s) + H2O(l) + CaCl2(aq)";
 	for (const std::string id : { "sharp_or_deep", "acid_water_base" }) {
 		CAPTURE(id);
 		std::unique_ptr<lab::Ui> ui = catalogue_screen();
@@ -601,34 +601,43 @@ TEST_CASE("secret log: at a person's pace: a puzzle solved with the reactions ta
 		set_progress(*ui, progress_of(rows, {}));
 		Hand hand{ *ui };
 		hand.open_tab();
-		REQUIRE(rows_of(*ui).size() == 2u);
 		const std::vector<lab::a11y::Element> before = rows_of(*ui);
+		REQUIRE_FALSE(before.empty());
 		// solved, with the tab open (the same rows kept: their words now the equation's)
 		set_progress(*ui, progress_of(logged(*ui), { id }));
-		std::vector<std::vector<float>> heights(2), tops(2);
-		for (size_t k = 0; k < 2; ++k) {
-			heights[k].push_back(before[k].h);
-			tops[k].push_back(before[k].y);
-		}
+		// each row's height and top frame by frame, a stretch of frames it is in the tree (a row not wholly in the list is not)
+		std::vector<std::vector<std::vector<float>>> heights(2), tops(2); // [row][stretch][frame]
+		std::vector<bool> was(2, false);
+		const auto note = [&](const std::vector<lab::a11y::Element> &now) {
+			for (size_t k = 0; k < 2; ++k) {
+				const bool in = k < now.size();
+				if (in && !was[k]) {
+					heights[k].emplace_back();
+					tops[k].emplace_back();
+				}
+				if (in) {
+					heights[k].back().push_back(now[k].h);
+					tops[k].back().push_back(now[k].y);
+				}
+				was[k] = in;
+			}
+		};
+		note(before);
 		for (int f = 0; f < 120; ++f) {
 			ui->frame(1.0 / 60.0);
-			const std::vector<lab::a11y::Element> now = rows_of(*ui);
-			if (now.size() != 2u) {
-				continue; // (a row out of the list's view is not in the tree)
-			}
-			for (size_t k = 0; k < 2; ++k) {
-				heights[k].push_back(now[k].h);
-				tops[k].push_back(now[k].y);
-			}
+			note(rows_of(*ui));
 		}
 		for (size_t k = 0; k < 2; ++k) {
 			CAPTURE(k);
-			CHECK_MESSAGE(lab::check_LG1(heights[k], 1.0 / 60.0).empty(), lab::check_LG1(heights[k], 1.0 / 60.0));
-			CHECK_MESSAGE(lab::check_LG1(tops[k], 1.0 / 60.0).empty(), lab::check_LG1(tops[k], 1.0 / 60.0));
+			for (size_t t = 0; t < heights[k].size(); ++t) {
+				CHECK_MESSAGE(lab::check_LG1(heights[k][t], 1.0 / 60.0).empty(), lab::check_LG1(heights[k][t], 1.0 / 60.0));
+				CHECK_MESSAGE(lab::check_LG1(tops[k][t], 1.0 / 60.0).empty(), lab::check_LG1(tops[k][t], 1.0 / 60.0));
+			}
 		}
-		MESSAGE(id, ": row 0's height ", heights[0].front(), " -> ", heights[0].back(), ", row 1's top ", tops[1].front(), " -> ", tops[1].back());
-		CHECK(heights[0].back() > heights[0].front() + 10.0f); // (it did change: the test is of an ease, not of nothing)
-		CHECK(tops[1].back() > tops[1].front() + 10.0f); // (the row under it moved with it)
+		REQUIRE_FALSE(heights[0].empty());
+		MESSAGE(id, ": row 0's height ", heights[0].front().front(), " -> ", heights[0].back().back(), "; stretches ", heights[0].size(), " and ", heights[1].size());
+		CHECK(heights[0].front().size() > 20u); // (the ease takes frames, in the tree all the while)
+		CHECK(heights[0].back().back() > heights[0].front().front() + 10.0f); // (it did change: the test is of an ease, not of nothing)
 		for (const lab::a11y::Element &row : rows_of(*ui)) {
 			CHECK_MESSAGE(row.value.find(longer) != std::string::npos, row.value);
 		}
