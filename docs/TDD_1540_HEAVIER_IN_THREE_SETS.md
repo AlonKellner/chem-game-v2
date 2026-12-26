@@ -15,16 +15,18 @@ trays aluminium, iron and lead, one set at a time; each set shows when it is sor
   let them in and read +18.5 mL while the picture showed a lump wider than the jar. So all three sets are of lumps that go in:
   - **17a**: lead 56.70 g, aluminium 13.50 g, iron 39.37 g, each 5 mL by the data's densities. The jar reads 56.70, 13.50 (13.496,
     conventional mass, OIML D 28) and 39.37 g, each "+5 mL".
-  - **17b**: three lumps of 16.2 g: iron 16.200 g (2.06 mL), aluminium 16.205 g (6.00 mL, 22.5 mm), lead 16.199 g (1.43 mL). The balance
-    reads conventional mass: m (1 - a/rho) / (1 - a/8000) with a = 1.199 kg/m3 (20 C), so these masses each read 16.20 g, and a true
-    16.2 g of aluminium would read 16.19: air's buoyancy would tell the lumps apart by weight to the last digit. The jar reads +2.1, +6.0
-    and +1.4 mL. **Readability** (Puzzle's): the marks are 1 mL and the jar's reading is to a tenth; iron and lead differ by 0.6 mL, less than
-    a mark, so the set is held to sort even as a person rounds the reading to half a mL (iron 2.0 mL: 8.1 g/mL, lead 1.5 mL: 10.8 g/mL, the cut
-    at 9.6; tested). The rises are small (1.4 and 2.1 mL): the set is the hardest read of the three, which a look may judge.
-  - **18** (the kept set, its lumps changed): five lumps of at most 5 mL, halved from 5 and 10 mL: aluminium 5 mL 13.50 g; iron 2.5 mL
-    19.69 g and 5 mL 39.37 g; lead 2.5 mL 28.35 g and 5 mL 56.70 g (the data's 2.70, 7.874, 11.34 g/mL). By weight (13.5, 19.7, 28.4, 39.4,
-    56.7 g) the two lightest go to aluminium's tray, the two middle to iron's and the heaviest to lead's, wrong the same two ways as
-    before (iron in aluminium's tray, lead in iron's); tested. Its goals follow the lumps (12.8, 56 and 80 g).
+  - **17b**: three lumps of 15 g (a whole number, the user's round 3 "nice whole numbers"): iron 15.000 g (1.91 mL), aluminium 15.004 g
+    (5.56 mL, 22.0 mm), lead 14.999 g (1.32 mL). The balance reads conventional mass: m (1 - a/rho) / (1 - a/8000) with a = 1.199 kg/m3
+    (20 C), so these masses each read 15.00 g, and a true 15.00 g of aluminium would read 14.99: air's buoyancy would tell the lumps apart by
+    weight to the last digit. The jar reads +1.9, +5.5 and +1.3 mL. **Readability** (Puzzle's): the marks are 1 mL and the jar's reading is to
+    a tenth; iron and lead differ by 0.6 mL, less than a mark, so the set is held to sort even as a person rounds the reading to half a mL (iron
+    2.0 mL: 7.5 g/mL, lead 1.5 mL: 10.0 g/mL, the cut at 9.6; tested). The rises are small: the set is the hardest read of the three; the
+    inbox: 0.6 mL is fine, Playtest will tell.
+  - **18** (the kept set, its lumps changed): five lumps of whole millilitres, each different, none over 5 mL (the user's "nice whole
+    numbers" for the mental sum): aluminium 1 mL 2.70 g; iron 2 mL 15.75 g and 5 mL 39.37 g; lead 3 mL 34.02 g and 4 mL 45.36 g (the data's
+    2.70, 7.874, 11.34 g/mL). By weight (2.7, 15.75, 34.02, 39.37, 45.36 g) the two lightest, the aluminium and the small iron, go to
+    aluminium's tray, the two middle, the 3 mL lead and the 5 mL iron, to iron's, and the heaviest to lead's: wrong the same two ways as before
+    (iron in aluminium's tray, lead in iron's); tested. Its goals follow the lumps (2.5, 52 and 75 g).
 - **Trays** on all three: "aluminium: 2.70 g in each mL", "iron: 7.87 g in each mL", "lead: 11.34 g in each mL", the data's densities.
   18's iron lumps at the data's 7.874: 39.37 and 78.74 g (were 39.35 and 78.7).
 - **The lumps of 17a and 17b hide their mass** (tags and details; the density jar's scale is the one weigher). This is the user's own yes,
@@ -39,8 +41,8 @@ trays aluminium, iron and lead, one set at a time; each set shows when it is sor
   `native/tests/data/puzzle_solutions.json` (PZ1, Stage 1439).
 
 ## Why these numbers
-Cut points between the trays' labels: 5.3 and 9.6 g in each mL. 17a 13.5/5 = 2.70, 39.37/5 = 7.87, 56.7/5 = 11.34; 17b 16.2/6.0 = 2.70, 16.2/2.06 = 7.87,
-16.2/1.43 = 11.34. The lumps were first 100 g, then 50 g (an aluminium sphere of 37, then 18.5 mL), each wider than the jar: LW1 is why they are small.
+Cut points between the trays' labels: 5.3 and 9.6 g in each mL. 17a 13.5/5 = 2.70, 39.37/5 = 7.87, 56.7/5 = 11.34; 17b 15/5.56 = 2.70, 15/1.91 = 7.87,
+15/1.32 = 11.34. The lumps were first 100 g, then 50 g (an aluminium sphere of 37, then 18.5 mL), each wider than the jar: LW1 is why they are small.
 
 ## Tests
 `test_lump_width.cpp` (LW1, GAME_SPEC §18, for every puzzle's bench; its self-test fires on today's old 10 mL and 18.5 mL lumps, and the check
@@ -53,5 +55,4 @@ Numbers from the run: (below).
 ## Records
 No record moves: a puzzle's bench is not digested.
 
-**Numbers from the run:** 17a the jar reads 56.70 g +5 mL, 13.50 g +5 mL, 39.37 g +5 mL (11.34, 2.70, 7.87 g in each mL); 17b 16.2 g +2.1 mL (7.9),
-16.2 g +6.0 mL (2.70), 16.2 g +1.4 mL (11.4); 18 19.69 g +2.5, 56.7 g +5, 13.5 g +5, 28.35 g +2.5, 39.37 g +5 mL (see the run's messages).
+**Numbers from the run:** 17a the jar reads 56.70 g +5 mL, 13.50 g +5 mL, 39.37 g +5 mL; 17b 15 g each, +1.9 mL (7.9 g in each mL), +5.5 (2.73), +1.3 (11.5); 18 as the run's messages say.

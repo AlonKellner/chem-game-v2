@@ -3,8 +3,8 @@
 ## Unreleased (2026-12-26, Stage 1540; puzzle 18 in three sets: 17a, 17b, 18)
 
 - **Puzzle 18 as three puzzles** (the user's round 3, iteration 4): 17a "The same room" (three lumps of 5 mL: the scale tells them apart),
-  17b "The same weight" (three lumps of 16.2 g: the water's rise tells them apart; each reads 16.20 g on the balance, conventional mass) and
-  18 "Heavier for its size" (Stage 1324's five lumps, halved to at most 5 mL; trays now labelled with the data's 2.70, 7.87 and 11.34 g in each mL, iron's lumps at
+  17b "The same weight" (three lumps of 15 g: the water's rise tells them apart; each reads 15.00 g on the balance, conventional mass) and
+  18 "Heavier for its size" (Stage 1324's five lumps, now 1 to 5 mL, whole numbers each different; trays now labelled with the data's 2.70, 7.87 and 11.34 g in each mL, iron's lumps at
   7.874). Each shows when sorted right, or when its set's tempting mistake is made (a spoil).
   - 17a and 17b hide their lumps' mass, the bench scale the one weigher: the user's yes of 2026-12-26 09:25 (q1620).
   - **LW1**: every lump on every puzzle's bench is narrower than the inside of each measuring cylinder on it (GAME_SPEC §18); the first sets' 10 mL and 18.5 mL lumps were not, which the check found.

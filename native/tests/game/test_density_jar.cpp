@@ -87,11 +87,11 @@ TEST_CASE("density jar: tared with the jar on it, the balance keeps the jar's le
 	REQUIRE(scale.tare_ml.has_value());
 	CHECK(scale.display_g.value_or(-1.0) == doctest::Approx(0.0));
 	CHECK(item(*l, "cylinder").label == "density jar");
-	drop(*l, "lump_3"); // (5 mL of aluminium, 13.5 g: Stage 1540 halved 18's lumps to go into the jar)
+	drop(*l, "lump_3"); // (1 mL of aluminium, 2.7 g: Stage 1540 made 18's lumps whole millilitres, each different, to go into the jar)
 	const double rise = *item(*l, "cylinder").read_ml - *item(*l, "scale").tare_ml;
 	MESSAGE("aluminium: " << *item(*l, "scale").display_g << " g, risen " << rise << " mL");
-	CHECK(*item(*l, "scale").display_g == doctest::Approx(13.5).epsilon(0.002));
-	CHECK(rise == doctest::Approx(5.0).epsilon(0.05));
+	CHECK(*item(*l, "scale").display_g == doctest::Approx(2.7).epsilon(0.002));
+	CHECK(rise == doctest::Approx(1.0).epsilon(0.1));
 	// kept in a save, and lost when the jar is lifted off
 	auto again = lab::Lab::load(l->save(), why);
 	REQUIRE_MESSAGE(again != nullptr, why);
@@ -110,8 +110,8 @@ TEST_CASE("density jar: at a person's pace, the balance chosen on the screen rea
 	}
 	const std::string line = reads(*ui);
 	MESSAGE(line);
-	CHECK(line.find("56.") != std::string::npos);
-	CHECK(line.find("+5 mL") != std::string::npos);
+	CHECK(line.find("45.") != std::string::npos);
+	CHECK(line.find("+4 mL") != std::string::npos);
 }
 
 TEST_CASE("density jar: at a person's pace, where the bench keeps the jar's volume, the balance tells no rise (Stage 1460)") {
@@ -125,6 +125,6 @@ TEST_CASE("density jar: at a person's pace, where the bench keeps the jar's volu
 	}
 	const std::string line = reads(*ui);
 	MESSAGE(line);
-	CHECK(line.find("reads 13.5") != std::string::npos);
+	CHECK(line.find("reads 2.7") != std::string::npos);
 	CHECK(line.find(" mL") == std::string::npos);
 }

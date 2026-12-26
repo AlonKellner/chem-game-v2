@@ -89,7 +89,7 @@ TEST_CASE("secret walk-throughs: 18, heavier for its size, by what the screen te
 		REQUIRE_MESSAGE(!std::isnan(before), "the glass tells no level");
 		h.tip_solid(lump, "cylinder");
 		const double rise = told(h.details("cylinder"), "mL solids and liquids") - before;
-		REQUIRE(rise > 1.0);
+		REQUIRE(rise >= 1.0);
 		const double per_ml = g / rise;
 		const char *tray = per_ml < 5.0 ? "tray_al" : (per_ml < 9.6 ? "tray_fe" : "tray_pb"); // between the trays' labels
 		MESSAGE(lump << ": " << g << " g, the water up " << rise << " mL, " << per_ml << " g in each mL, to " << tray);
@@ -143,7 +143,7 @@ TEST_CASE("secret walk-throughs: at a person's pace: puzzle 18's lump, the hand 
 		CHECK_MESSAGE(rows.find("aluminium") == std::string::npos, rows);
 		CHECK_MESSAGE(rows.find("mL solids and liquids") == std::string::npos, rows);
 	}
-	CHECK_MESSAGE(told(rows, "g in it") > 13.4, rows); // (13.5 g of aluminium, its weight told; Stage 1540 halved the lumps)
+	CHECK_MESSAGE(told(rows, "g in it") > 2.6, rows); // (2.7 g of aluminium, its weight told; Stage 1540 made the lumps whole millilitres)
 }
 
 TEST_CASE("secret walk-throughs: no secret puzzle's vessel tells both its weight and its room, so its density is a road, not a reading; its weight is told (Stage 1424)") {
