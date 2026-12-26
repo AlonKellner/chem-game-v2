@@ -85,7 +85,10 @@ put it back, passes.
 ## The replay (main's last 200 merges)
 
 The replay ran over every merge reachable from main's tip (`50db5b5a1`, 2026-12-25 23:50 UTC; 216 s on this machine).
-One merge of 200 is named: 3a35f4a48 (Stage 1275's merge with main), which lost two blank lines of `docs/DATA_SOURCES.md`.
+Two merges of 200 are named, both for blank lines:
+- 3a35f4a48 (Stage 1275's merge with main): two of `docs/DATA_SOURCES.md`;
+- b79008f7e (Stage 1367's merge of stage-1411): two of `GAME_SPEC.md`, found once a lone blank was no longer held (the
+  first replay, before that rule, named only the first).
 
 The old driver's blank lines were found by their own trace: a heading with no blank line before it. There were 11 in
 DATA_SOURCES and 3 in GAME_SPEC (§13.24, §13.26, §20). They are put back here. CommonMark draws such a heading all the
@@ -103,7 +106,7 @@ of three kinds:
   virtual base.
 - **Conflicts resolved by hand**: never judged.
 
-It is set to fail: its only flag on main's last 200 merges is the one mended here, and 1475's merge fails it.
+It is set to fail: its only flags on main's last 200 merges are the blank lines mended here, and 1475's merge fails it.
 
 ## Q-15: a gate just asked reads "none"
 
