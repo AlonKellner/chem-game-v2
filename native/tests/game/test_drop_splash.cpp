@@ -349,6 +349,32 @@ void report(const Watch &w) {
 }
 
 // what every splash holds to (limits set before any number was read)
+// SM1 over a trace of the drop's liquid under the surface, frame by frame (the hand-overs' limits, drop_bench::held): each
+// step in colour under 0.1, and in width no more than a quarter of it or 2 px. (The user, q1557: a frame where no pixel of
+// it is dark enough to have a width is held by its colour step alone, from or to the plain picture; but it may not
+// flicker: once seen and then lost, it is not found again in the trace)
+struct Smooth {
+	int stepped = 0, flickers = 0;
+	std::vector<std::string> told;
+};
+Smooth smooth_steps(const std::vector<Body> &trace) {
+	Smooth out;
+	bool seen = false, lost = false;
+	for (size_t k = 1; k < trace.size(); ++k) {
+		const Body &a = trace[k - 1], &b = trace[k];
+		const double colour = colour_step(a, b);
+		const float wider = a.any && b.any ? std::fabs(b.width - a.width) : 0.0f, most = std::max(2.0f, 0.25f * a.width);
+		const bool step = !(colour < 0.1 && wider <= most);
+		seen = seen || a.any;
+		const bool flicker = lost && b.any; // (found again, after it was seen and lost)
+		lost = lost || (seen && !b.any);
+		out.stepped += step ? 1 : 0;
+		out.flickers += flicker ? 1 : 0;
+		out.told.push_back("step colour " + std::to_string(colour) + " width " + std::to_string(wider) + (step ? "  <- a step" : "") + (flicker ? "  <- found again" : ""));
+	}
+	return out;
+}
+
 void held(const Watch &w, const Law &law, bool clear) {
 	REQUIRE(w.frames.size() > 12);
 	const Frame &first = w.frames.front();
@@ -416,19 +442,18 @@ void held(const Watch &w, const Law &law, bool clear) {
 		// its splash is gone and its plume spreads (150 ms), frame by frame, the drop's liquid under the surface (its ball,
 		// its lining, its plume) steps in colour and in width no more than the hand-overs' limits (drop_bench::held: 0.1;
 		// a quarter of its width, or 2 px)
-		int stepped = 0;
-		for (size_t k = 1; k < w.frames.size() && w.frames[k].at_s <= 0.150 + 1.0e-9; ++k) {
-			const Body &a = w.frames[k - 1].liquid, &b = w.frames[k].liquid;
-			const double colour = colour_step(a, b);
-			// (a frame where it is under the darkness a body is found by, against the plain picture, has no width: it is held by
-			// its colour alone, its step from or to that picture)
-			const float wider = a.any && b.any ? std::fabs(b.width - a.width) : 0.0f, most = std::max(2.0f, 0.25f * a.width);
-			MESSAGE("  liquid at " << w.frames[k].at_s * 1000.0 << " ms: rows " << b.top << ".." << b.bottom << " width " << b.width << " dark " << b.darkness() << " (" << b.through[0] << " " << b.through[1] << " " << b.through[2] << "); step colour " << colour << " width " << wider << std::string(colour < 0.1 && wider <= most ? "" : "  <- a step") << "; all: " << w.frames[k].bodies);
-			stepped += colour < 0.1 && wider <= most ? 0 : 1;
-			CHECK(colour < 0.1);
-			CHECK(wider <= most);
+		std::vector<Body> trace;
+		for (size_t k = 0; k < w.frames.size() && w.frames[k].at_s <= 0.150 + 1.0e-9; ++k) {
+			trace.push_back(w.frames[k].liquid);
 		}
-		CHECK(stepped == 0);
+		const Smooth sm = smooth_steps(trace);
+		for (size_t k = 1; k < trace.size(); ++k) {
+			const Body &b = trace[k];
+			MESSAGE("  liquid at " << w.frames[k].at_s * 1000.0 << " ms: rows " << b.top << ".." << b.bottom << " width " << b.width << " dark " << b.darkness() << " (" << b.through[0] << " " << b.through[1] << " " << b.through[2] << "); " << sm.told[k - 1] << "; all: " << w.frames[k].bodies);
+		}
+		CHECK(trace.size() > 10);
+		CHECK(sm.stepped == 0);
+		CHECK(sm.flickers == 0);
 		CHECK(deep.crater_changed * 3 >= deep.crater_px);
 		if (jet_at >= 0 && w.frames[static_cast<size_t>(jet_at)].jet_px > 4) {
 			const Frame &up = w.frames[static_cast<size_t>(jet_at)];
@@ -523,4 +548,26 @@ TEST_CASE("drop splash, person-paced: over stirred water the crater opens where 
 
 TEST_CASE("drop splash, person-paced: a clear drop, ethanol into water, opens a crater seen by what it bends (Stage 1186)") {
 	watch("burette_ethanol", "for_ethanol", false, true, "splash_clear", "ethanol into water");
+}
+
+TEST_CASE("drop splash, SM1 self-test: the liquid under the surface flickering between a width and none fails, fading once to none passes (Stage 1186)") {
+	// (the user, q1557: a faded frame is held by its colour alone, a flicker still fails) a faint body, darkness 0.09, its
+	// colour steps to and from the plain picture each under 0.1
+	Body faint;
+	faint.any = true;
+	faint.width = 9.0f;
+	faint.through = { 0.91, 0.98, 0.99 };
+	const Body none{};
+	std::vector<Body> fades, flickers;
+	for (int k = 0; k < 12; ++k) {
+		Body b = faint;
+		b.through[0] = 0.91 + 0.002 * k; // (a little fainter each frame)
+		fades.push_back(k < 8 ? b : none);
+		flickers.push_back(k % 2 == 0 ? b : none); // (the corrupted trace: seen, lost, seen again, frame by frame)
+	}
+	const Smooth clean = smooth_steps(fades), corrupt = smooth_steps(flickers);
+	CHECK(clean.stepped == 0);
+	CHECK(clean.flickers == 0);
+	CHECK(corrupt.stepped == 0); // (each of its steps alone within the limits: the colour rule alone lets it through)
+	CHECK(corrupt.flickers > 0);
 }

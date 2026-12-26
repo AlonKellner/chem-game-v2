@@ -290,3 +290,92 @@ still, 96 % stirred.
 measure a width is held by its colour step alone (under 0.1); every limit unchanged. The check must still fail when
 the plume flickers between measurable and not: a fail-first self-test feeds a corrupted trace that toggles
 measurable/unmeasurable from frame to frame and shows the check fires.
+
+## 8. The drop's liquid into its plume, smooth (SM1 at 1/120 s)
+
+The check (75c485c4b3, on 62e81dc2a2's drawing): from the landing to 150 ms, frame by frame, the drop's liquid under the
+surface (found by darkness as the hand-overs find it) steps in colour under 0.1 and in width at most a quarter of it or
+2 px. Limits set before any reading, never widened. Four drawings were tried blind and each failed somewhere new:
+
+| drawing | still water | stirred water |
+|---|---|---|
+| baseline (62e81dc2a2) | width 5 and 6 px at 42 to 50 ms | colour 0.32 and 0.19 at 50 to 58 ms |
+| 1: the ball shrinks in place | width 13 to 5 px at 75 ms | colour 0.12, 0.13 |
+| 2: the ball follows the plume's middle | width 12 to 5 px at 117 ms | the plume sank below the rows read |
+| 3: rows read to the floor | width 4 px | colour 0.15, width 19 px at the floor, 100 to 141 ms |
+| 4: the ball keeps its size, thins, follows the run's darkest row (5dca948447) | width 6 and 5 px at 75 to 83 ms; a 2 to 3 px near-black spot at 117 to 141 ms | colour 0.13 to 0.15, width 6 to 20 px at the floor |
+
+### 8.1 What the ball and the plume are
+
+- **The plume is the drop.** Its run (Stage 716, `drop_plume::solve`) starts from the drop itself: a ball of the drop's
+  liquid of its radius, its middle 1.05 radii under the surface, with the ring its landing makes; the solved flow carries
+  it, and what it holds of the drop's liquid is kept (`Frames::held`). Its band 0 is the drop's liquid diluted by under a
+  quarter. Read from the built runs (a probe of every run, its band 0's volume and moments; the benches take Re 25 to
+  60, ring 3, floors 8 and 16): band 0 holds 0.96 of the drop's volume at the landing and still 0.93 at one time unit,
+  0.89 at two, 0.86 at three. Its middle sinks from 1.05 radii to 2.3 by half a unit, 3.3 by one, 4.9 by two; its spreads
+  stay a ball's (0.45 to 0.57 radii across and down, a ball's own 0.45) until it meets the floor, where it widens
+  (2.3 radii across by five units on a floor of 8) and thins. So over the 150 ms watched (under two time units still,
+  some four stirred) the run does not dilute the drop: it carries it down, a ball, to the floor.
+- **The ball is the drop drawn a second time.** The crater's gathered ball (`~landed`) is a sharp body of the drop's
+  liquid, refracting, a layer nearer the eye. At the crater's close the drawing switched (baseline), or cross-faded
+  (tries 1 to 4), from that body to the run's band 0 on the vessel's plume grid: 48 cells across the whole vessel
+  (3 to 4 px each at this zoom, a 13 px drop three or four cells), read between cells, and drawn by colour alone. The
+  same liquid at two resolutions and by two kinds of light: §2 read the drop as a ball on the plume's grid at 9 px wide
+  against the body's 13, its colour 0.118 off over stirred water, its edges averaged over a cell under the darkness a
+  body is found by. No matter passes between them: the hand-over was a switch (baseline) or
+  a fade at a declared time (tries 1 to 4), not a transfer at any rate the physics has. Each try moved where the two
+  drawings disagreed: a fading ball over a lighter grid ball gives a width that falls by the grid's edge once the ball
+  is under the darkness found (tries 1, 2, 4); the plume sinking under the rows read lost it (2).
+- **At the floor** (stirred: the cone's foot 7 radii over it) the run's band 0 meets the floor by 100 ms and spreads.
+  On the grid that is a lens a pixel or two thick and wide, its darkness near the finding's, so the width found jumps
+  between its middle and its whole spread (6 to 20 px) as its rows cross the darkness found.
+
+### 8.2 The design: the drop's undiluted liquid is one body, the rest the grid (GAME_SPEC §20 `drop_core`)
+
+Written before any reading of it. One law for every drop's plume, splash or none:
+
+- The drop's liquid the run has not yet diluted (band 0) is drawn as one body of the drop's liquid, as the crater's
+  gathered ball is, from the run's first frame for as long as its plume is drawn. Its volume is the share of band 0
+  the run has left (its volume at that age over its volume at the landing): the rate the drop's liquid passes into
+  the plume is the run's own mixing, solved (Stage 716's flow; a few per cent a time unit here), not a declared time.
+  Its shape is the ellipsoid of band 0's moments (a uniform ellipsoid's half widths, sqrt(5) times its spreads), scaled
+  to that volume at the drop's own size; its middle goes down as band 0's does, from just under the surface (the
+  gathered ball's place) at the run's depth scale, no lower than the floor. At the landing that is the drop's ball
+  itself (its moments are a ball's of the drop's radius), so the gathered ball goes on as it was: nothing switches at
+  the crater's close.
+- The run's grid draws its other bands (the drop's liquid diluted past a quarter): the plume grows out of the ball at
+  the rate the run dilutes it. All of the drop's liquid is drawn once, at every frame.
+- **The floor by the same law**: where band 0 meets the floor its moments flatten and widen; the body is that ellipsoid,
+  so the ball becomes a lens there as the run's liquid does, with no rule of its own.
+- It fades with its plume (its colour and the edge it bends by, as the plume's `kept`).
+- Its cost: one body a plume (a few in a titration), reserved with the others.
+
+Tests (§3's SM1 check, the user's q1557): a frame where no pixel of the liquid is dark enough to have a width is held by
+its colour step alone, from or to the plain picture; and it may not flicker: once found and then lost, it is not found
+again within the 150 ms. Its self-test (fail-first) feeds a corrupted trace, a faint body (darkness 0.09: each colour
+step to and from the plain picture under 0.1) found and lost frame by frame, and shows the check fires; a trace fading
+once to none passes.
+
+### 8.3 Where it stands (2026-12-26, 05:40 UTC: stopped for the day's usage)
+
+- **The strips are not looked at yet.** Rendered on the runners (run/stage-1186/53cd062bc, Actions run 51884829637:
+  try 4 and the baseline, still and stirred, every 1/120 s frame, every pixel, DROP_TRACE on), they were still running
+  after three hours. Why the case is so slow: each frame reads the truth's tracer (`optics_area_truth`) per pixel, for
+  the crater's displacement, every body down the column to the floor (Stage 1186 try 3's rows), and the strip; the
+  still case alone took 735 s on a runner, and a strip of every pixel down to the floor at every frame took over two
+  hours. A look needs a short window (the strip from 30 to 150 ms, every other pixel, the column's rows only), not the
+  whole case. A local run of it was stopped at 18 minutes (two of the Mac's slots).
+- **Read from try 4's run log instead** (run ea447a3a9): into still water the width steps 14, 8, 13 px at 66, 75, 83 ms,
+  a one-frame dip at the row its middle is read at, not a trend; at 117 and 133 ms a single row (934, 937), 2 to 3 px
+  wide, darkness 0.98 and blue-saturated (red let through 0.02, green 0.5): a path far longer than the drop's through its
+  liquid, next to the thinned ball (a ray turned inside the ball's lens, which is a ball of liquid in air at index 1.34
+  where under water it would be 1.005: to be seen in the strips). Over stirred water the liquid reaches row 1079, the last
+  row read (the floor 2 px under it), by 100 ms, and its width found steps 18, 2, 8, 28, 17 px as the lens's rows cross
+  the darkness found; then none.
+- **Built, not run**: §8.2's drawing, compiled, on a local commit (not pushed); the q1557 check and its self-test,
+  pushed: the self-test failed first against the check without its flicker rule (its corrupted trace: 0 flickers found),
+  and passes with it.
+- **Next**: look at the strips (or render the short window), confirm or correct §8.1 by them, then run §8.2's drawing:
+  two runs of the drop checks at most, then four strips and one remote-check of the pushed tip. The temporary probe of
+  the runs' band 0 (`test_zz_probe1186.cpp`) and the baseline patch for the strips are kept outside the tree
+  (/tmp/splash1186/kept).

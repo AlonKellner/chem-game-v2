@@ -323,7 +323,8 @@ struct Strip {
 		if (std::getenv("DROP_SHOTS") == nullptr) {
 			return;
 		}
-		constexpr int UP = 3, STEP = 2; // (every other pixel, each drawn as STEP x STEP of UP: the truth's pixel is dear)
+		constexpr int UP = 3; // (every other pixel, each drawn as STEP x STEP of UP: the truth's pixel is dear; DROP_SHOTS_STEP=1 every one)
+		const int STEP = std::getenv("DROP_SHOTS_STEP") != nullptr ? std::clamp(std::atoi(std::getenv("DROP_SHOTS_STEP")), 1, 4) : 2;
 		const bool pass = std::getenv("DROP_SHOTS_PASS") != nullptr; // (Stage 1190: as the screen's own pass shows it)
 		const lab::OpticsScene &s = d.p.ui->optics();
 		const int x0 = d.left - 6, x1 = d.right + 6;
