@@ -96,10 +96,10 @@ TEST_CASE("compendium substances: every species is exactly one of an element's, 
 	CHECK(counts[Kind::Element] > 0);
 	CHECK(counts[Kind::Compound] > 0);
 	CHECK(counts[Kind::Ion] > 0);
-	for (const auto &[species, kind] : std::vector<std::pair<const char *, Kind>>{ { "iron", Kind::Element }, { "oxygen", Kind::Element }, { "oxygen_aq", Kind::Element },
+	for (const auto &[species, kind] : std::vector<std::pair<const char *, Kind>>{ { "iron", Kind::Element }, { "oxygen", Kind::Element }, { "iodine_aq", Kind::Element },
 				{ "mercury_vapour", Kind::Element }, { "water", Kind::Compound }, { "steam", Kind::Compound }, { "sodium_chloride_aq", Kind::Compound },
 				{ "copper_sulfate_pentahydrate", Kind::Compound }, { "sodium_ion", Kind::Ion }, { "sulfate_ion", Kind::Ion }, { "hydrogen_ion", Kind::Ion } }) {
-		INFO(species);
+		INFO(std::string(species));
 		CHECK(cp::kind_of(table, species) == kind);
 	}
 	CHECK(cp::kind_of(table, "unobtainium") == Kind::None);
@@ -179,6 +179,7 @@ TEST_CASE("compendium substances: the state at 25 C is the non-dissolved species
 	CHECK(state("oxygen") == 'g');
 	CHECK(state("ethanol") == 'l');
 	CHECK(state("copper_sulfate") == 's');
+	CHECK(state("bromine_vapour") == 'g'); // (the table has no liquid bromine, only its vapour and its solution: a gap in the data, not the rule's)
 	CHECK(state("hydrogen_chloride") == 'g'); // (its aqueous state is no state at 25 C: a gas)
 	CHECK(state("sulfuric_acid_aq") == 'a'); // (the table keeps it dissolved only)
 	CHECK(page(table, "sulfuric_acid_aq")->state_species == "sulfuric_acid_aq");
@@ -376,7 +377,7 @@ TEST_CASE("compendium substances, fact (a): a vessel's contents are read as Item
 	for (const lab::SubstanceView &s : it->contents) {
 		REQUIRE_MESSAGE(table.has(table.find(s.species)), s.species); // (a species id of the table, as the recognizer will name it)
 		CHECK(std::string("slgta").find(s.phase) != std::string::npos);
-		CHECK(s.formula == table.species(table.find(s.species)).formula);
+		CHECK(s.formula == chem::written(std::string(table.species(table.find(s.species)).formula))); // (as the screen writes it: "CO3 2-", the table's "CO3-2")
 		wall = wall || s.wall;
 		water = water || (s.species == "water" && s.phase == 'l' && !s.wall && s.g == doctest::Approx(50.0).epsilon(0.001));
 		salt = salt || (s.species == "sodium_chloride" && s.phase == 's' && s.mol > 0.0);
