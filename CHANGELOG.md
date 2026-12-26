@@ -244,6 +244,25 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1539.2 (2026-12-25, Stage 1456; a crystal's saturation searched inside a bracket)
+
+- **A hydrate dissolving from a dilute solution no longer goes all at once** (the red team's finding C-11): the surface
+  law's search for the concentration at the crystal keeps a bracket. 60 g of Epsom salt under 50 g of water at 55 °C
+  lost 29 g and 7.8 K in one frame of a sixtieth of a second; it now gives up 0.06 g a second, the film's own pace.
+  - **Why**: a hydrate's affinity turns down past the hydrate's own composition; a Newton step that landed by that turn
+    was thrown anywhere, and the film's gap came out up to e^14 times the solution's own. Magnesium, zinc and iron(II)
+    sulfates' heptahydrates and calcium chloride's hexahydrate were out, by a tenth to many decades, from most dilute
+    solutions; sodium sulfate's decahydrate and the anhydrous salts were right.
+  - **The calculator's hidden tube holds a solid in Storage's grains** (the red team's finding C-17; §13.32): it held
+    one lump, which dissolves by its film in hours. Iron and zinc in copper sulfate, aluminium in caustic soda and
+    copper oxide in sulfuric acid were told "slow", and iodine with thiosulfate "goes back"; all five now "react".
+    Blue vitriol in caustic soda was told "react" only by the search's fault above (the lump went at fifteen times its
+    film's rate, in 6.6 s of work); in grains it reacts whole, in 0.2 s. CP1's bench side takes the same grains.
+    `Ui::hold_predictions` (a test's) holds a prediction's job at its start, so the test of "working" hangs on no
+    pair's cost.
+  - **What moves**: those hydrates' dissolving (slower, and steady). Where the old search converged its steps are the
+    same to the bit. The records it moved are in `docs/TDD_1456_SATURATION_SEARCH.md`.
+
 ## 0.1539.1 (2026-12-26, Stage 1535; two hints from the sequence sittings)
 
 - **Puzzle 60's hint 3** begins "Start again (reset) if the bench has already lost gas"; **puzzle 10's hint 3** says to tip the salt left in the cup onto the paper; **puzzle 5's hint 3 and explanation** say to hand the sand in on its goal's slot in Storage (Playtest, R-PUZ-SEQ sittings 4-6). `docs/TDD_1535_HINTS_FROM_THE_SEQUENCE.md`. No record moves.

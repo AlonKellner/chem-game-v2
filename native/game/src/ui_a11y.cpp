@@ -1790,6 +1790,10 @@ std::string Ui::focus_means() const {
 	return item >= 0 ? "item:" + impl_->id(item) : std::string();
 }
 
+void Ui::hold_predictions(bool held) {
+	impl_->pred_held.store(held, std::memory_order_release);
+}
+
 std::string Ui::take_spoken() {
 	std::string out;
 	out.swap(impl_->spoken);

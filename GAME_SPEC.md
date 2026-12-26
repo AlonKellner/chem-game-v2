@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1539.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1539.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2192,7 +2192,12 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
     held: what the surface is at when transport alone limits. It is found from the affinity
     itself (Newton's steps in `ln n`, from the affinity's slope, until a step would move the gap
     by under 1%: one or two near equilibrium), so activity coefficients count as they do
-    everywhere (§10). An absent species is read from one quantum's worth; where another species
+    everywhere (§10). **The search keeps a bracket** (Stage 1456): the furthest point met this side of `C_eq` and the
+    nearest one past it; a step that would leave it, or that turns back this side of `C_eq`, is the bracket's middle
+    instead. A hydrate's affinity turns down past the hydrate's own composition (55.5 / n mol/kg for n waters: each mole
+    dissolved takes n of the water), so a step landing by that turn was thrown anywhere, and a dilute solution's `C_eq`
+    came out e^14 times its own. Where the affinity has no root under the turn (the hydrate melts in its own water),
+    `C_eq` is the turn: its own composition at its face. An absent species is read from one quantum's worth; where another species
     is absent and the affinity infinite, `C_eq` is 0 for what the direction uses up, and
     transport puts no limit on what it makes.
   - **Carried as what it is bound in too** (Stage 563). A molecule that dissolves whole and that a fast equilibrium binds one to
@@ -11053,7 +11058,9 @@ The prediction is the lab's side (Stage 1391); its screen, on a substance's page
   fresh `Lab`, opened from a bench as any bench is, on the tables the bench runs on. The first substance (and an acid or
   a base added, where asked: hydrochloric acid, sodium hydroxide) in the water of a beaker, in a room at the asked
   temperature and 1 atm; the second beside it, dissolved in a tenth of the water or, a solid or a liquid, as it is; poured
-  or tipped in at once, as a hand adds a reagent, and the lab run to the asked time. A bench's contents are set out at
+  or tipped in at once, as a hand adds a reagent, and the lab run to the asked time. **A solid is in the grains Storage's
+  jar hands it out in** (Stage 1456; §13.11: so many grains to so many grams, `jar_amount`), as a player has it: as one
+  lump it dissolved by its film in hours, and iron in copper sulfate was "slow". A bench's contents are set out at
   their fast equilibria (§4, Stage 64), so two given in one vessel would meet in no step: they meet in the steps, which
   are the bench's own. As given: 25 °C, 0.1 mol of each in 1 kg of water (0.1 mol/kg), 10 lab minutes; the caller may
   change the temperature (the water liquid), the amounts, the water and the time.
