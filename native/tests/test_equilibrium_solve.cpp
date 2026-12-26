@@ -1,6 +1,7 @@
 // The solve by the activities' own slopes (Stage 1589, GAME_SPEC §8; docs/TDD_1589_THE_SOLVER_ALONE.md): held to the corpus of
 // cells the step met, beside the solve the step asks today
 #include "chem/equilibrium.hpp"
+#include "chem/invariants.hpp"
 #include "chem/species.hpp"
 #include "chem/thermo.hpp"
 
@@ -90,6 +91,23 @@ double gained(const Line &line, const std::vector<double> &quanta) {
 	}
 	const Thermal a = thermal_state(table, line.after, &line.meta), b = thermal_state(table, solved, &line.meta);
 	return a.defined && b.defined ? entropy(table, solved, b.temperature, &line.meta) - entropy(table, line.after, a.temperature, &line.meta) : -1.0;
+}
+
+CellState made_whole(const CellState &from, const std::vector<double> &quanta) {
+	CellState out = from;
+	for (size_t k = 0; k < quanta.size(); ++k) {
+		out.amount[k] = std::llround(quanta[k]);
+	}
+	return out;
+}
+
+// the step's own check that no fast reaction can go (invariant P1), asked of an answer as a cell alone
+Violations at_rest(const CellState &cell, const CellMeta &meta, const std::vector<Reaction> &fast, const ReactionsBySpecies &by) {
+	StepTrace trace;
+	trace.thermal = true;
+	trace.after.cells = { cell };
+	trace.meta = { meta };
+	return check_P1(builtin_species(), trace, fast, &by);
 }
 
 double liquid_quanta(const CellState &cell) {
@@ -204,4 +222,87 @@ TEST_CASE("solve: every sealed and pressed cell of the corpus has an answer, of 
 		CHECK(none == 0);
 		CHECK(lower == 0);
 	}
+}
+
+TEST_CASE("solve: at each answer no fast reaction can go, by the step's own invariant; an answer with its solids left out is caught (P1, Stage 1589)") {
+	const SpeciesTable &table = builtin_species();
+	const std::vector<Reaction> fast = fast_reactions();
+	const ReactionsBySpecies by = equilibria_by_species(table, fast);
+	EquilibriumSolver solver(fast);
+	std::vector<Reaction> without; // the same, no solid in any
+	for (const Reaction &r : fast) {
+		if (std::none_of(r.terms().begin(), r.terms().end(), [&](const Term &t) { return table.species(t.species).phase == Phase::Solid; })) {
+			without.push_back(r);
+		}
+	}
+	EquilibriumSolver blind(without);
+	int lines = 0, moving = 0, missing = 0, caught = 0;
+	std::string which;
+	for (const char *standing : { "open", "sealed", "pressed" }) {
+		for (const Line &line : corpus(standing)) {
+			if (const char *only = std::getenv("CHEM_EQ_ONLY"); only != nullptr && std::atoi(only) != line.number) {
+				continue;
+			}
+			const Equilibrium is = solver.solve(table, line.before, &line.meta);
+			if (!is.converged) {
+				continue; // (the tests above count them)
+			}
+			++lines;
+			const Violations moves = at_rest(made_whole(line.before, is.quanta), line.meta, fast, by);
+			moving += moves.empty() ? 0 : 1;
+			which += moves.empty() || moving > 20 ? "" : "  line " + std::to_string(line.number) + " " + line.where + ": " + moves.front() + "\n";
+			const Equilibrium short_of = blind.solve(table, line.before, &line.meta);
+			if (short_of.converged && gained(line, short_of.quanta) < gained(line, is.quanta) - 1e-6) {
+				++missing;
+				caught += at_rest(made_whole(line.before, short_of.quanta), line.meta, fast, by).empty() ? 0 : 1;
+			}
+		}
+	}
+	MESSAGE(lines << " answers, " << moving << " where a reaction could go; " << missing << " with their solids left out, " << caught << " of them caught\n" << which);
+	CHECK(lines > 1000);
+	CHECK(moving == 0);
+	CHECK(missing > 0);
+	CHECK(caught == missing);
+}
+
+TEST_CASE("solve: a cell a thousand and a million times as large has an answer as many times as large, its phases the same (Stage 1589)") {
+	const SpeciesTable &table = builtin_species();
+	EquilibriumSolver solver(fast_reactions());
+	int lines = 0, off = 0;
+	double most = 0.0;
+	std::string which;
+	for (const char *standing : { "open", "sealed" }) {
+		for (const Line &line : corpus(standing)) {
+			if (const char *only = std::getenv("CHEM_EQ_ONLY"); only != nullptr && std::atoi(only) != line.number) {
+				continue;
+			}
+			std::vector<Equilibrium> of;
+			for (const int64_t times : { int64_t{ 1 }, int64_t{ 1000 }, int64_t{ 1000000 } }) {
+				CellState cell = line.before; // a millionth of it in whole quanta, so many times
+				line.before.amount.each([&](size_t s, int64_t n) { cell.amount[s] = (n + 500000) / 1000000 * times; });
+				cell.energy = (line.before.energy - 500000) / 1000000 * times;
+				CellMeta meta = line.meta;
+				meta.volume *= 1e-6 * static_cast<double>(times);
+				of.push_back(solver.solve(table, cell, &meta));
+			}
+			if (!of[0].converged && !of[1].converged && !of[2].converged) {
+				continue; // (what is left of it in a millionth is no cell)
+			}
+			++lines;
+			double apart = of[0].converged && of[1].converged && of[2].converged ? 0.0 : 1e300;
+			for (size_t s = 0; s < of[0].quanta.size() && apart < 1e300; ++s) {
+				apart = std::fmax(apart, std::fmax(std::fabs(of[1].quanta[s] / 1e3 - of[0].quanta[s]), std::fabs(of[2].quanta[s] / 1e6 - of[0].quanta[s])));
+			}
+			most = std::fmax(most, apart);
+			if (apart > 0.1) {
+				++off;
+				char row[260];
+				std::snprintf(row, sizeof row, "  line %d %s: %.3g quanta apart (%s; %s; %s)\n", line.number, line.where.c_str(), apart, of[0].why.c_str(), of[1].why.c_str(), of[2].why.c_str());
+				which += off <= 20 ? row : "";
+			}
+		}
+	}
+	MESSAGE(lines << " cells, " << off << " that do not scale, by " << most << " quanta at most\n" << which);
+	CHECK(lines > 1000);
+	CHECK(off == 0);
 }
