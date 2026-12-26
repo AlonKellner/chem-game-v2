@@ -37,7 +37,8 @@ the next stage, first in Year1's queue, Screen's choice.
 3. At the same step, Tab round until the focus stands for the water, then Enter: the water is held and no sign's panel is
    pinned.
 
-Gate-Must carries `verify_keys.ammine` and the seven long lessons' person walks, which no limit leaves out: ammine, emulsion, extraction, soap,
+Gate-Must carries `lab_tests.rekey.8` (test_rekey.cpp's ammine lesson, Stage 422, which saw 0 of its 240 frames on main),
+`verify_keys.ammine` and the seven long lessons' person walks, which no limit leaves out: ammine, emulsion, extraction, soap,
 solubility, triiodide, alum.
 
 ## Records
