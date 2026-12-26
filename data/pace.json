@@ -1616,10 +1616,10 @@
 		},
 		"sulfate": {
 			"samples": 82,
-			"worst": 60.6,
+			"worst": 60.9,
 			"x100": {
 				"samples": 82,
-				"worst": 64.6,
+				"worst": 63.2,
 				"work_all": 36525902491,
 				"work_most": 1151677473,
 				"all_steps": 5387,
