@@ -165,6 +165,9 @@ inline constexpr int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4);
 // as it was. Which scene they are from, and where on the screen they reach: OpticsScene's carry_from and carry_box.
 inline constexpr int CARRY_BASE = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2;
 inline constexpr int CARRY_MOST = 16;
+// (Stage 1429, "What moves is shown where it is": reshaped) a carry whose w is 1 is of no distance: its body's size changed
+// and its outline moved by more than RESHAPED_PX since the scene before (a balloon filling)
+inline constexpr double RESHAPED_PX = 1.0;
 inline constexpr int SIZE_VECS = CARRY_BASE + 1 + CARRY_MOST;
 // within a body; REFRACT: its glass's thickness (cm), its layer (0: the bench's; each one more a gap nearer
 // the eye), its floor's thickness (cm: glass all through, which what it holds rests on), whether it refracts.

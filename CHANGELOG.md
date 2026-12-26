@@ -13,6 +13,10 @@
   radius), the bench's grid bent through it. Traced as a complex of its own, its drawn shape held to a quarter of the
   screen's pixel; a wall's visible absorption read at each wavelength from the path carried in its glass (`KEPT_VECS` 71),
   so the latex's colour holds at the GPU's one spectral node. Against the ball: +0.52 ms at 1x, +3.17 ms filling at 600x.
+- **Reshaped** (GAME_SPEC §12.3 "What moves is shown where it is"): a body that bends the view and whose outline moved by
+  more than a pixel as its size changed (a balloon filling, at 600x from 19 px high to 125 in a frame) is a carry of no
+  distance, marked: its pixels take Stage 583's turns of their own and its fill until traced, where in tiles they showed the
+  shape before inside the new one (the pictures' ghost).
 
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 

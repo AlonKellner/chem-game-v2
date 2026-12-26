@@ -4446,12 +4446,46 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(CARRY_BASE + 1 + carries, 0, b);
 				put(CARRY_BASE + 1 + carries, 1, dx);
 				put(CARRY_BASE + 1 + carries, 2, dy);
+				put(CARRY_BASE + 1 + carries, 3, 0.0);
 				++carries;
 				for (const double back : { 0.0, 1.0 }) {
 					carried_in[0] = std::min(carried_in[0], static_cast<double>(is[0]) - back * dx - 2.0);
 					carried_in[1] = std::min(carried_in[1], static_cast<double>(is[1]) - back * dy - 2.0);
 					carried_in[2] = std::max(carried_in[2], static_cast<double>(is[0]) + is[2] - back * dx + 2.0);
 					carried_in[3] = std::max(carried_in[3], static_cast<double>(is[1]) + is[3] - back * dy + 2.0);
+				}
+			}
+			// (Stage 1429, "What moves is shown where it is": reshaped) and each body that bends the view, as turned and of the
+			// same form as it was, whose size changed and whose outline moved by more than a pixel since the scene before (a
+			// balloon filling): a carry of no distance, marked (its w). What its pixels showed is no picture of what it is now,
+			// as a pixel's over another when a carry moved what shows through it: they take the same turns of their own and the
+			// fill (Stage 583) until traced, where in tiles they showed the shape before inside the new one
+			for (int b = 0; b < count && same_view && carries < CARRY_MOST; ++b) {
+				const int o = before[static_cast<size_t>(b)];
+				const size_t at = static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4;
+				if (o < 0 || !(t[at + REFRACT * 4 + 3] > 0.5f)) {
+					continue;
+				}
+				const size_t was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
+				const float *is = &t[at + RECT * 4], *was = &scene.table[was_at + RECT * 4];
+				if ((is[2] == was[2] && is[3] == was[3]) || t[at + FORM * 4] != scene.table[was_at + FORM * 4] || lie_of(lies, b)[3] != lie_of(scene.lies, o)[3]) {
+					continue; // (as large: moved straight, if at all, which a carry takes; or another form, or turned)
+				}
+				const double moved = std::max({ std::abs(static_cast<double>(is[0]) - was[0]), std::abs(static_cast<double>(is[1]) - was[1]),
+						std::abs(static_cast<double>(is[0]) + is[2] - was[0] - was[2]), std::abs(static_cast<double>(is[1]) + is[3] - was[1] - was[3]) });
+				if (!(moved > RESHAPED_PX)) {
+					continue;
+				}
+				put(CARRY_BASE + 1 + carries, 0, b);
+				put(CARRY_BASE + 1 + carries, 1, 0.0);
+				put(CARRY_BASE + 1 + carries, 2, 0.0);
+				put(CARRY_BASE + 1 + carries, 3, 1.0);
+				++carries;
+				for (const float *r : { is, was }) {
+					carried_in[0] = std::min(carried_in[0], static_cast<double>(r[0]) - 2.0);
+					carried_in[1] = std::min(carried_in[1], static_cast<double>(r[1]) - 2.0);
+					carried_in[2] = std::max(carried_in[2], static_cast<double>(r[0]) + r[2] + 2.0);
+					carried_in[3] = std::max(carried_in[3], static_cast<double>(r[1]) + r[3] + 2.0);
 				}
 			}
 			put(CARRY_BASE, 0, carries);

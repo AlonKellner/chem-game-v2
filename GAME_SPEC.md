@@ -5317,6 +5317,11 @@ of every ray through its area, and its colour is their average (a box filter).
     Its turns are taken pixel by pixel on a lattice that spreads them evenly, not by tiles, and one that waits shows the
     picture of the nearest traced that frame through the same bodies until its own turn: pixelated, a pixel or two aside,
     rather than in strips of earlier frames that catch up each on a frame of its own (the user's choice, 2026-12-19).
+    *Reshaped* (Stage 1429, `docs/TDD_1429_BALLOON_SHAPES.md`): a body that bends the view and changes its size as it stands
+    (a balloon filling: at 600 times from some 19 px high to 125 in one frame) is not carried, and its pixels waited their
+    tiles' turns showing the shape before, inside the new one, while those it newly covered were traced at once. Where its
+    outline moved by more than a pixel since the scene before, as turned and of the same form, the scene says it as a carry of no distance, marked: each pixel it bends is marked as one over another whose picture changed
+    and takes those pixels' turns, pixel by pixel, and their fill, the nearest traced that frame through it, until its own.
     Held by the truth: in every frame of a straight move, of the pixels the move changed no more
     than a fifth show an earlier frame, and no more than 8 % a body that has gone or lack one that has come (`O50`).
     *Before a vessel* (Stage 665, `docs/TDD_665_OPAQUE_BEFORE_A_VESSEL.md`). An opaque thing (an instrument's case, a burner)

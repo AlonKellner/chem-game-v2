@@ -558,7 +558,7 @@ struct Frames final : OpticsFramesCore {
 				// (Stage 583) one over another body whose carried picture is not the one that stood here: marked (the wall's
 				// stood here: so too); a free move's pixels are not (carry_over: carry_at's, this pixel's)
 				const PixelState &here = was[static_cast<size_t>(row - r0) * static_cast<size_t>(across) + static_cast<size_t>(col - c0)];
-				const bool apart = carry_over && (!carried_from(here.key) || seen_apart(seen_plain(from), seen_plain(here)));
+				const bool apart = carry_reshaped || (carry_over && (!carried_from(here.key) || seen_apart(seen_plain(from), seen_plain(here)))); // (Stage 1429: or reshaped)
 				states_[i].s = carried_state(from, carry_key);
 				if (apart) {
 					states_[i].s.key.w = CARRIED_APART;
@@ -796,7 +796,7 @@ struct Frames final : OpticsFramesCore {
 						// sample's as many times over; how many came before it as below)
 						// (Stage 583) one that looks through a carried vessel and another that stood, its carried picture not the
 						// one that stood at its place: among its own, by their count
-						const bool urgent = f.carry && to_double(st.key.w) == to_double(CARRIED_APART) && carried_over_another(q);
+						const bool urgent = f.carry && to_double(st.key.w) == to_double(CARRIED_APART) && (carried_over_another(q) || carried_reshaped(q)); // (Stage 1429: or reshaped)
 						const double whole = static_cast<double>(step_) * step_, before_it = static_cast<double>((urgent ? urgent_of : moved_of)[static_cast<size_t>(row)]++) * h_;
 						const real found = real(f.turns_unforeseen ? 0.0 : before_it * whole);
 						const real stride = urgent ? urgent_stride(real(f.urgent_kept * whole), found) : moved_stride(real(f.moved_kept * whole), found);

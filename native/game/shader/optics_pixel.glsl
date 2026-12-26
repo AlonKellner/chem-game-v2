@@ -11397,6 +11397,24 @@ bool carried_over_another(Path q) {
 	return went && stood;
 }
 
+// (Stage 1429, "What moves is shown where it is": reshaped) Whether the body that bends a pixel's view is one whose outline
+// moved by more than a pixel as its size changed (the scene's carries of no distance, their w 1: a balloon filling): what the
+// pixel showed is no picture of it now, and such a pixel, once marked (CARRIED_APART), takes the over-another class's turns
+// and its fill until traced
+bool carried_reshaped(Path q) {
+	int n = min(int(scene_vec(CARRY_BASE).x), CARRY_MOST);
+	for (int j = 0; j < CARRY_MOST; j++) {
+		if (j >= n) {
+			break;
+		}
+		vec4 c = scene_vec(CARRY_BASE + 1 + j);
+		if (c.w > 0.5 && int(c.x) == q.refractor) {
+			return true;
+		}
+	}
+	return false;
+}
+
 // Their stride: as moved_stride's by their count, each frame's share of them MOVED_A_FRAME at the most; a frame that finds
 // more than the count foresaw (past the stride's share of them) takes the rest by the longest.
 float urgent_stride(float moved, float before) {
@@ -12966,8 +12984,10 @@ PixelState anchor_state(vec2 p, vec4 now, vec4 from, float key_z) {
 OPTICS_THREAD float carry_key = 0.0;
 OPTICS_THREAD float carry_cover = 0.0; // (and how much of the pixel a body covers)
 OPTICS_THREAD bool carry_over = false; // (Stage 583: and whether it looks through the carried body and another that stood)
+OPTICS_THREAD bool carry_reshaped = false; // (Stage 1429: and whether the body is one reshaped, carried no distance: carried_reshaped)
 vec3 carry_at(vec2 p, float size, bool carries) {
 	carry_over = false;
+	carry_reshaped = false;
 	int n = carries ? min(int(scene_vec(CARRY_BASE).x), CARRY_MOST) : 0; // (none asked: the pixel's path alone, its key and cover)
 	for (int k = -1; k < CARRY_MOST; k++) {
 		if (k >= n) {
@@ -12977,6 +12997,9 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 		int body = -1;
 		if (k >= 0) {
 			vec4 c = scene_vec(CARRY_BASE + 1 + k);
+			if (c.w > 0.5) {
+				continue; // (reshaped: it stands where it stood, and no other's pixel is its)
+			}
 			body = int(c.x);
 			vec4 rect = scene_vec(HEADER_VECS + body * BODY_VECS);
 			at = vec2(p.x + c.y, p.y + c.z); // (where the body's part that was here is now)
@@ -13003,6 +13026,7 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 			vec4 c = scene_vec(CARRY_BASE + 1 + j);
 			if (int(c.x) == q.refractor) {
 				carry_over = carried_over_another(q);
+				carry_reshaped = c.w > 0.5;
 				return vec3(p.x - c.y, p.y - c.z, 1.0);
 			}
 		}

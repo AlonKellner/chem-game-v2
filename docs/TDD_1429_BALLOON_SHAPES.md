@@ -293,6 +293,42 @@ the bubbles' phase, and (since the mended hold) its re-traces. **Follow-up rende
 pixels stepping in the full pass while the scene runs, first the screen's squares they share with the fizzing flask (a tile
 at rest is looked at again when its squares change, Stage 550).
 
+## The ghost at the jump: reshaped (Torch, 2026-12-26)
+
+Torch, at the pictures: the small shot shows a smaller balloon inside the new one's outline, a jagged white arc and a dark
+wedge at its neck; the ball's picture has none. Found:
+
+- **Not two shapes, not the lens.** No carry was said in any frame of the fizz (the scene's carries read frame by frame), and
+  the optics' box is the drawn one. The wedge is the stand's arm seen through the earlier balloon's rim (the wall 37.5 cm
+  behind, turned by its lens), not the balloon's own image.
+- **The turns.** At 600 times the balloon goes from some 19 px high to 125 in one frame (the demo's flask at 1x), and on to
+  164 over some ten. A pixel it covered before keeps a record of its own whose rays moved (`record_waits` 2), so it waits
+  its tile's turn (2 by 32 pixels, up to 8 frames apart: Stage 537) and shows the shape before; one it newly covers showed
+  the wall, has no record, and is traced at once. So the new outline is drawn at once and the old balloon inside it, cut by
+  the columns whose turn came (the arc's streaks). The ball bent no view: drawn at once, no ghost.
+
+**The rule** (Torch's choice of two, 2026-12-26: Stage 583's fill rather than tracing them all at once, which would add to
+the filling's cost): a body that bends the view and whose outline moved by more than a pixel (`RESHAPED_PX`) since the
+scene before, its size changed, as turned and of the same form, the view the same, is said by the scene as a carry of no distance, marked (the carry's `w` 1). Each pixel it bends is then
+marked as a pixel over another whose picture changed (`CARRIED_APART`, `carry_reshaped`), and takes those pixels' turns
+(`urgent_stride`, `interleaved_turn`) and their fill (the GPU's resample pass's mode 4, the CPU's frames' `fill`) until it is
+traced: the new shape, a pixel or two aside, where the old one showed. `carried_reshaped` (the per-pixel source) tells the
+class at its turn. Both hosts; the CPU's frames with their carry (off by default, as every digest's).
+
+| test (`test_balloon.cpp`, the pass's own frames, `lab::Tear`) | limit | before | after |
+| --- | --- | --- | --- |
+| the jump at 600 times: lagging pieces in any frame from it on, 24 frames; O50 | none; holds | 13,934 lagging (1,731 at the worst, the jump's first frame 149); O50 fails (32.8 %, frame 2) | 2,500 (225 at the worst, the jump's frame 0); O50 holds |
+| at a person's pace (1x), 60 frames of filling: O50; the most a frame jumps | holds; 5 % | holds; 5.94 % | holds; 5.94 % (as before: the outline moves under a pixel a frame, so the rule is not met) |
+
+Both limits were written before the numbers and are not met; neither is widened. What is left (the pass's frames' torn
+places, `lab::tear_strip`): from the jump's second frame on, the balloon grows by under a pixel a frame (at 600 times
+161 to 164 px over 13 frames; at 1x some 0.7 px), so the rule is not met and its pixels wait in tiles as before: what lags
+is the bench's grid seen through the lens, a pixel or two inside where it now is, and the top's edge in the tiles' columns.
+Tried and not kept: the rule held over the last 8 scenes (an outline moved by a pixel in any of them), so that a slow
+growth fills too: 2,350 lagging (149 at the worst), but the filled pixels flicker as they are traced in turns (jumps up
+to 323 of 5,590 a frame, against 8 to 75), and at 1x the most a frame jumped stayed 5.94 %. Lagging none in every frame
+would need every pixel the balloon bends traced again whenever it grows at all.
+
 ## Pictures
 
 `~/Library/Caches/chem-game-v2/evidence/stage-1429/`: `before_ball/` (the ball, through the knob kept out of the commits) and
