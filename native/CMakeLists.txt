@@ -1480,6 +1480,10 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME docs_only_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/docs_only.py --self-test)
     # (Stage 599) tools/inbox.py: sign-off requests, their verdicts, the user's kept
     add_test(NAME inbox_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/inbox.py --self-test)
+    # (Stage 1591) tools/review_gate.py: a stage that needs a review and has none that passes is neither signed nor landed
+    add_test(NAME review_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_gate.py --self-test)
+    # (Stage 1599) tools/kernel_run.py: a kernel stage's ask names its run of every puzzle and experiment
+    add_test(NAME kernel_run_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/kernel_run.py --self-test)
     # (Stage 822) GAME_SPEC §18's ids and names, as the lab names a failure by them (made as it builds)
     add_test(NAME catalogue_names_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/catalogue_names.py --self-test)
     add_test(NAME said_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/said.py --self-test)
@@ -1550,6 +1554,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 210) tools/slots.py: the machine's slots taken and freed, a build's and a run's estimates, the report
     add_test(NAME slots_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/slots.py --self-test)
     set_property(TEST slots_self_test APPEND PROPERTY LABELS "reads:tools/slots.py") # (Stage 1543)
+    # (Stage 1586) who plays on this Mac, and what our processes take of its memory
+    add_test(NAME playing_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/playing.py --self-test)
+    add_test(NAME memory_cap_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/memory_cap.py --self-test)
     # (Stage 516) tools/quiet_godot.py: an application run by a tool on the GPU shows no window, takes no focus, at no one's pace
     add_test(NAME quiet_godot_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/quiet_godot.py --self-test)
     # (Stage 448) tools/peers.py: a stage number claimed once, the lands said once at a worktree's make
