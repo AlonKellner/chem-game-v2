@@ -321,8 +321,8 @@ class at its turn. Both hosts; the CPU's frames with their carry (off by default
 
 | test (`test_balloon.cpp`, the pass's own frames, `lab::Tear`) | limit | before | after |
 | --- | --- | --- | --- |
-| the jump at 600 times: lagging pieces in any frame from it on, 24 frames; O50 | none; holds | 13,934 lagging (1,731 at the worst, the jump's first frame 149); O50 fails (32.8 %, frame 2) | by the frame's step: 2,500 (225 at the worst, the jump's frame 0); by how far behind each pixel is: 1,463 (149; frame 0: none); O50 holds |
-| at a person's pace (1x), 60 frames of filling: O50; the most a frame jumps | holds; 5 % | holds; 5.94 % | holds; 5.94 % (as before: the outline moves under a pixel a frame, so the rule is not met) |
+| the jump at 600 times: lagging pieces in any frame from it on, 24 frames; O50 | none (a `WARN`, known wrong); holds | 13,934 lagging (1,731 at the worst, the jump's first frame 149); O50 fails (32.8 %, frame 2) | by the frame's step: 2,500 (225 at the worst, the jump's frame 0); by how far behind each pixel is: 1,463 (149; frame 0: none); O50 holds |
+| at a person's pace (1x), 60 frames of filling: O50; the most a frame jumps | holds; 5 % (a `WARN`, known wrong) | holds; 5.94 % | holds; 5.94 % (at 1x no pixel is behind: the history rule, below) |
 
 Both limits were written before the numbers and are not met; neither is widened (Torch, 2026-12-26: kept as written).
 
@@ -336,17 +336,54 @@ Both limits were written before the numbers and are not met; neither is widened 
   by under a quarter (`halved`), so what a pixel shows is part of where the grid stood a frame and more before, and catches
   up when its drift passes `DRIFT_MOST` (a jump). The growth is real; what jumps is the shown picture beyond the truth's
   own change, so it is the history, not the growth.
-- **At the jump** the same rule: a pixel behind is filled and then traced, and the trace keeps half its history (its
-  estimate moved little at that pixel), so for a frame or two it shows a share of the shape before: lagging 43 to 149 a
-  frame in the fast frames, where every pixel is marked.
+- **At the jump** lagging 43 to 149 a frame in the fast frames, where every pixel is behind and marked: first taken for the
+  same rule, but a pixel behind starting its history again changed nothing (below). What is left there is likely the
+  fill's own: a pixel shows a neighbour's picture a pixel or two aside, which `lab::Tear` finds nearer an earlier frame's
+  truth (Stage 583 found the fill off by as much as a pixel that waits).
 
 Both go with the history a reshaped body's pixel keeps when it is traced again, which is the renderer's rule for every
-body (its digests are records): not changed here; asked of Torch.
+body (its digests are records): not changed here (Torch: method-level; found, documented, moved on).
+
+Tried once (Torch): a pixel behind starts its history again when traced (its drift set past `DRIFT_MOST` as it is marked),
+which touches no body but one reshaped. Test 1 read 1,463 lagging again, the same to the place, so the jump's residue is
+not the history it keeps; reverted. Test 1's limit is a `WARN`, known wrong, as test 2's.
+
+## Open, for a later attempt
+
+- **The history rule's lag on a reshaping body and on what is seen through a lens.** Measured (the CPU's frames, `lab::Tear`,
+  the demo's flask at 1x): at 1x no pixel of the filling balloon is behind, every one is stepped each frame, and 24 of the
+  404 places a growth of 0.21 mL (0.54 px) changed jump in the worst frame (5.94 %, the limit 5 %: `WARN`, known wrong), all
+  on the bench's grid seen through the lens and on the row along the flask's mouth. The cause is `halved` in the step's
+  drift rule (Stages 316, 1241): a pixel whose rays moved and whose estimate moved by under a quarter (settled) or a
+  hundredth (young) keeps half its history, so what it shows trails a moving lens image and then catches up. Built and
+  ruled out here: by the frame's step (2,500 lagging at the jump), by how far behind each pixel is (1,463), the rule held
+  over 8 scenes for every pixel (2,350, and jumps up to 323 a frame where the fill's pixels are traced in turns); none
+  costs the GPU beyond the fill (the filling mark +3.59 ms against the ball, +3.17 before); nor did a pixel behind
+  starting its history again move the jump's count (1,463). Test 1's residue at the jump is open too: likely the fill's
+  neighbour a pixel or two aside, which only tracing every pixel behind at once would remove (Torch's option 1, its cost
+  on the filling mark). The likely fix for the 1x lag: a pixel whose
+  rays moved because its own body's outline moved (not an index's slight move) starts its history again rather than
+  halving it, as a pixel behind does here; its cost is a young pixel's noise for some frames. It would move the CPU's frames'
+  digests of every play with a body that changes size or a lens image that moves (`pass_digest`, `make pass-ab`), the
+  carry records (`bench/carry/`) and the screenshots, so it is a stage of its own, with the user's look.
+- **The neck's speckle** (the small shot, the 600x jump): the pixels along the flask's mouth look through the balloon's
+  sleeve and the flask's lip, and where the lip is the nearer body that bends the view they are no pixel of the reshaped
+  body: not marked, they wait their tiles; where they are marked, the fill finds no neighbour traced that frame through the
+  same bodies (the key's content part differs pixel to pixel at the lip) and keeps its own. The strips show them lagging
+  and off along that row at 1x too. Not fixed: the fill's neighbour rule is Stage 583's.
+- **The faint level stripes while filling** (`after_behind/balloon-filling-1.png`, `-2`): horizontal, some 5 screen pixels
+  apart, absent at rest (`balloon-full.png`); not the tiles (2 by 32, columns) nor the interleaved turns (diagonal). Some
+  100 across the balloon's height, near the 96 frusta its shape is solved on: the likely cause is the revolved profile's
+  joints (its normal turns at each), which a young pixel's estimate shows and a settled one's average hides. Not found
+  within the time given; the next step is a truth (`optics_pixel`) of a filling frame against a settled one.
 
 ## Pictures
 
-`~/Library/Caches/chem-game-v2/evidence/stage-1429/`: `before_ball/` (the ball, through the knob kept out of the commits) and
-`after_shape/`, the fizz experiment on its flask at 6.2x, at four of the play's shots (`pass-times`, the final shader):
+`~/Library/Caches/chem-game-v2/evidence/stage-1429/`: `before_ball/` (the ball, through the knob kept out of the commits),
+`after_shape/` (the reshaped rule by the frame's step), `after_behind/` (the final rule, by how far behind each pixel is: the
+renderer as it lands), `ghost/` (the ghost, before either), the fizz experiment on its flask at 6.2x, at the play's shots
+(`pass-times`). Of `after_behind/`: the small shot one balloon, no smaller one inside, its neck speckled; filling, the faint
+level stripes (Open); full, smooth. Of the earlier sets:
 
 - **empty** (slack on the mouth): the shape is a thin red cap on the flask's lip, the latex's tint where the rubber is
   thick; no grid seen through it at that size.

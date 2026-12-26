@@ -579,9 +579,6 @@ struct Frames final : OpticsFramesCore {
 				const PixelState &here = was[static_cast<size_t>(row - r0) * static_cast<size_t>(across) + static_cast<size_t>(col - c0)];
 				const bool apart = to_double(carry_reshaped) > 0.0 || (carry_over && (!carried_from(here.key) || seen_apart(seen_plain(from), seen_plain(here)))); // (Stage 1429: or reshaped)
 				states_[i].s = carried_state(from, carry_key);
-				if (to_double(carry_reshaped) > 0.0) {
-					states_[i].s.prox.w = real(2.0) * DRIFT_MOST; // (Stage 1429: behind its reshaped body: traced, its history starts again)
-				}
 				if (apart) {
 					states_[i].s.key.w = CARRIED_APART;
 				}

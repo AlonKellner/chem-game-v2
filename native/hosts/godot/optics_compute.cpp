@@ -604,9 +604,6 @@ void main() {
 		}
 		PixelState s = carried_state(was, carry_key);
 		s.aux.w = was.aux.w;
-		if (carry_reshaped > 0.0) {
-			s.prox.w = 2.0 * DRIFT_MOST; // (Stage 1429: behind its reshaped body: traced, its history starts again, none of the shape before kept)
-		}
 		// (Stage 583) one over another body whose carried picture is not the one that stood here: marked, for its turn and the
 		// fill (a free move's pixels are not: O50 holds them as Stage 578 did)
 		vec4 came_seen = imageLoad(anchor_seen, came);
