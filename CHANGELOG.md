@@ -19,8 +19,6 @@
   is found up to 16 mol/kg (from 10 the search jumped to 100 and found none: caesium chloride, saltpetre hot). No record
   moves: nothing the lab steps reads the tables, the pages or the solubility search.
 
-## Unreleased (2026-12-25, Stage 1432; the calculators' form: typed formulas, units checked, CL1)
-
 ## Unreleased (2026-12-25, Stage 1432; the calculators' form: typed formulas, units checked, CA1)
 
 - `docs/TDD_1432_CALCULATORS_FORM.md`, GAME_SPEC §13.34, §18 CA1; stage A of the player-built calculators
