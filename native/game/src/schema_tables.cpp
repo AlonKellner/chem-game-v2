@@ -734,7 +734,7 @@ const Object &command() {
 		} };
 	static const Object fill_to{ .name = "fill",
 		.keys = {
-			K("item", STRING).d("(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`)"),
+			K("item", STRING).d("(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`); (Stage 1398) with `tap`: a vessel held in hand under its spout, filled though its place on the bench is elsewhere"),
 			K("from", STRING).d("the vessel it is filled from"),
 			K("at_mm", NUMBER).u("mm").d("(Stage 474) where its tip stands, over the vessel's inside floor: drawn from there by height"),
 			K("tap", STRING).d("(Stage 1378) a water tap: the vessel under its spout filled from it to `to_ml`, the tap shut as it is reached"),
@@ -1657,6 +1657,7 @@ const Object &journal_record() {
 			K("v", ARRAY).el(NUMBER).len(2).d("the view moved by a hand: dx, dy"),
 			K("o", ARRAY).el(NUMBER).d("the view back to the experiment's first view: what is placed, fitted (no numbers; Stage 290: until then, the room whole)"),
 			K("w", ARRAY).el(NUMBER).d("(Stage 290) the view seen whole again (no numbers)"),
+			K("h", ARRAY).el(NUMBER).len(1).u("s").d("(Stage 1326) a jump's hand rested where it is, the lab standing (Ui::hand_rests): a booknote rested on opens"),
 		} };
 	static const Object f{ .name = "f",
 		.keys = { K("s", ARRAY).req().el(NUMBER).d("frames, three numbers a run of equal ones: the length in seconds, how many, the ticks a frame cut short ran (-1: not cut)") } };

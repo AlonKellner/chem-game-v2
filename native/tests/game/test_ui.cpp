@@ -360,12 +360,12 @@ TEST_CASE("ui: everything on the bench that takes space is a body of the optical
 		parts += kind == 5.0f ? static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FLAME_CYCLE) * 4 + 2]) : 0;
 		vessels += kind == 0.0f ? 1 : 0;
 	}
-	CHECK(vessels == 6 + 1); // the flask, and the vessels in the cabinet, as they always were; (Stage 61) and the flask's own box in Supplies, which never runs out
+	CHECK(vessels == 1); // the flask (Stage 779, the mockup: the cabinet's vessels, its box of the flask's too, tiles the screen paints, no bodies)
 	CHECK(cones == 1); // (Stage 648: one body, its soot and inner cone its parts)
 	CHECK(parts == 2); // the burner's flame: (Stage 313) its mantle and, at 0.7 open, its inner cone; (Stage 535) and its soot, still some there as solved (its brightest two thirds of its mantle's under a flask)
 	CHECK(slabs == 1 + 1 + 2 * 2 + 1 + 1 + 1 + 1 + 1 + 3 + 2 + 3 + 1); // (Stage 265: the first, the floor's plate) (Stage 61: the last, the burner's own box in Supplies, which never runs out) the burner; two faces and two lamps; the monitor's port and sensing port; the rig's knob; the gauze (Stage 27); the stopper, in the cabinet (Stage 28); the spectral viewer's case, screen and holder, in the cabinet (Stage 42); the thermal camera's case and its dark screen, in the cabinet (Stage 48); the balance's case, pan and dark display, in the cabinet (Stage 50)
-	CHECK(prints == 6); // (Stage 345) the graduated vessels' prints: the flask's and the cabinet's
-	CHECK(bars == 3 + 2 + 6 + 1 + 6); // the wire and the rig; the condenser's outlet, in the cabinet; the tripod's two legs (Stage 27); the viewer's probe in its holder: its ring, its handle, its cable (Stage 42)
+	CHECK(prints == 1); // (Stage 345) the graduated vessels' prints: the flask's (Stage 779: the cabinet's are tiles)
+	CHECK(bars == 3 + 2 + 6 + 6); // the wire and the rig; (Stage 779: the condenser's outlet, in the cabinet, a tile now); the tripod's two legs (Stage 27); the viewer's probe in its holder: its ring, its handle, its cable (Stage 42)
 	// the flame's light is the burner's valve's: half way to blue at 0.7, between the sooty and the blue
 	MESSAGE("bodies: " << vessels << " vessel, " << slabs << " slabs, " << bars << " bars, " << cones << " cone");
 	// and none of it is drawn over the pass: no polygon (a flame) anywhere, no circle (a lamp, a port, a knob) on
@@ -377,7 +377,7 @@ TEST_CASE("ui: everything on the bench that takes space is a body of the optical
 	const lab::DrawList &list = p.ui->draw();
 	for (size_t k = static_cast<size_t>(list.above); k < list.commands.size(); ++k) {
 		const lab::DrawCommand &c = list.commands[k];
-		CHECK(c.type != lab::DrawCommand::Polygon);
+		CHECK((c.type != lab::DrawCommand::Polygon || list.points[2 * static_cast<size_t>(c.first) + 1] < 92.0f)); // (Stage 779: but the clock pill's play mark, over the room)
 		if (c.type == lab::DrawCommand::Circle) {
 			for (const auto &[x, y] : { std::pair{ mx, my }, std::pair{ ax, ay }, std::pair{ bx, by } }) {
 				CHECK((std::fabs(c.x - x) > 45.0f || std::fabs(c.y - y) > 45.0f));
@@ -1195,7 +1195,7 @@ TEST_CASE("ui: chosen parts become a circuit, opened to work inside, nested, and
 	};
 	make("timer", "square:16,16");
 	make("alarm", "square:18,17");
-	make("monitor", "square:23,16");
+	make("monitor", "square:40,16"); // (Stage 779: right of the opened circuit, beside the cabinet card 512 px wide)
 	p.drag("port:timer1", "item:alarm1");
 	CHECK(p.seen("circuit:create", x, y)); // the part just made is chosen
 	p.ui->key(lab::Ui::KeyEscape);
@@ -1222,7 +1222,7 @@ TEST_CASE("ui: chosen parts become a circuit, opened to work inside, nested, and
 	CHECK_FALSE(p.ui->locate("edit:cancel", x, y)); // it senses nothing: its settings wait for that (Stage 26)
 	p.drag("port:timer1", "item:monitor1"); // a wire out of it, to the bench
 	CHECK(p.ui->lab().view().wires.size() == 2);
-	p.drag("item:alarm1", "square:26,16"); // out of the panel: it stays in
+	p.drag("item:alarm1", "square:44,18"); // out of the panel: it stays in (Stage 779: right of it, beside the cabinet card)
 	CHECK(p.ui->message().find("stays in it") != std::string::npos);
 	CHECK(p.item("alarm1").part.in == "circuit1");
 	p.click("circuit:close");

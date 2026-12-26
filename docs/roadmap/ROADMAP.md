@@ -471,6 +471,20 @@ numbers are the walkthroughs' since the rework of 2026-12-21.
 | T-PUZ-9 | **Metal lumps, and volume by the level they raise.** Met without an engine change (Chem, 2026-12-24): a lump is `{"g": .., "particles": 1}`, tipped in; a 10 mL piece raises a cylinder's reading by 10.0 mL. **Met** (its test lands with Stage 1168). | — | — | 17, 18 |
 | T-PUZ-10 | **Copper burns black in air.** Copper dust heated in air becomes copper(II) oxide, from measured rates. **Met** (Stage 1168, on main 2026-12-24: `copper_oxidation`, slowed by its own coat; powder much faster than a piece). | S-M | Pack's check | **Needs it:** 63, 77 (iteration 3) |
 
+### T-COMPEND: the compendium's four views (`COMPENDIUM_VIEWS.md`; the user, 2026-12-26)
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-COMPEND-A | substances (one page per substance, ice, water and steam one), kinds, the state at 25 °C; CV1, CV5 | M | nothing | the user's 2026-12-26 decision |
+| T-COMPEND-B | the compounds view, the state facet, the "periodic table" button | M | A; Screen reviews | idem |
+| T-COMPEND-C | `data/mixtures.json`: named solutions and air, sourced and gated; CV2 | M | nothing | idem |
+| T-COMPEND-D | the mixtures view; CV3 | M | A, B, C; Screen reviews | idem |
+| T-COMPEND-E | one search over the views; CV4 | S | A, D | idem |
+| T-COMPEND-F | reactions and phenomena (its own design first) | L | A to E | idem |
+| T-COMPEND-K | the kernel's alloys: steel, brass, bronze (Chem's; not designed) | L | T-CORE | idem |
+
+All proposed (Stage 1562); none is a stage number until taken.
+
 ### T-LIC: licence
 
 | Label | Scope | Size | Needs | Meets |
@@ -523,7 +537,7 @@ sees starts with a question to the inbox carrying pictures or mock-ups; each des
 | T-3D-2 | **Realistic 3D, the rest:** the instruments of plastic, coated or bare metal; reflections where a surface is shiny enough. **Open.** | L | T-3D-1 | R-3D-1 |
 | T-WIRE-1 | **Wires:** plastic, colour coded by meaning; a sensor's probe on the vessel's wall, tilted to its slope; paths in 45 degree directions round what stands on the bench, margins, crossings bumped apart in depth; adjusted by hand. Artifact's, after Smooth's new screen. **Open.** | M-L | T-UI-1 | R-WIRE-1 |
 | T-LESSON-1 | **Puzzle lessons, the design:** levels, breakthroughs, kinds of puzzle, the first puzzles (`PUZZLES.md`); the engine's gaps the puzzles found are T-PUZ. Stage 677 (Puzzle, which closes after it lands). **Open.** | S (docs) | — | R-LESSON-1 |
-| T-LESSON-2 | **The first puzzles built and played,** secret vessels and labels with them; the automatic beginner plays them first (T-AGENT-3). No owner yet. **Open.** | L | T-LESSON-1, T-UI-2 | R-LESSON-1, R-LESSON-2 |
+| T-LESSON-2 | **The first puzzles built and played,** secret vessels and labels with them; the automatic beginner plays them first (T-AGENT-3). Puzzle's. **Built** (puzzles from Stage 1174, `data/puzzles/`; Stage 1497 set the status after the stages). | L | T-LESSON-1, T-UI-2 | R-LESSON-1, R-LESSON-2 |
 | T-PLUME-1 | **Plumes:** the gas over an open mouth and where it goes, up if lighter than air, down over the rim if heavier, solved and drawn as the flames are; one description of an open mouth shared with T-SEP-14 and T-SMELL-6. Torch's, after Stage 648. **Open.** | L | — | R-PLUME-1 |
 | T-PLUME-3 | **A surface's evaporation rated** (the inbox, 2026-12-22, from Stage 721): a liquid's, and a solution's dissolved gas's, evaporation at its surface as a mass-transfer rate (its surface, the gas over it, a boundary layer), so a wet vessel's vapours leave by buoyancy at what the surface gives, not held to diffusion: a fizzing generator flask tipped pours its carbon dioxide, an open bottle of ammonia reeks at its true rate. Torch's, after the plumes. **Open.** | M–L | T-PLUME-2 | R-PLUME-1 |
 | T-PLUME-4 | **Britter's constant confirmed** (the inbox, 2026-12-22, at Stage 721's sign-off): 0.84 (+- 0.06) in r = 0.84 (g'Q)^(1/4) t^(3/4) was read from the abstract alone; read the full paper (Atmos. Environ. 13, 1241, 1979) or confirm it from a second source (an axisymmetric gravity current from a steady source: Simpson's *Gravity Currents*, Huppert 1982), and mark `data/sources.json`'s entry read in full. Torch's. **Open.** | S | T-PLUME-2 | R-PLUME-1 |

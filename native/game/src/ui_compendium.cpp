@@ -156,16 +156,13 @@ auto Ui::Impl::comp_chips() const -> std::vector<std::pair<std::string, Rect>> {
 }
 
 auto Ui::Impl::comp_scroll() const -> float {
-	const float most = comp_most();
-	const float dur = FOCUS_FADE_S * std::clamp(std::fabs(comp_to - comp_from) / COMP_ROW, 1.0f, 3.0f);
-	const float t = static_cast<float>(std::clamp((a11y_clock - comp_since) / dur, 0.0, 1.0));
-	return std::clamp(comp_from + (comp_to - comp_from) * t, 0.0f, most);
+	return eased_scroll(comp_from, comp_to, comp_since, a11y_clock, comp_most(), COMP_ROW, FOCUS_FADE_S);
 }
 
 auto Ui::Impl::comp_scroll_by(float by) -> void {
 	const float now = comp_scroll();
 	comp_from = now;
-	comp_to = std::clamp(std::clamp(comp_to, 0.0f, comp_most()) + by, 0.0f, comp_most());
+	comp_to = scrolled_to(comp_to, by, comp_most());
 	comp_since = a11y_clock;
 }
 

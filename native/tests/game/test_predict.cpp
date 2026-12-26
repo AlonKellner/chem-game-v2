@@ -135,6 +135,60 @@ TEST_CASE("calculator: (b) iron in hydrochloric acid goes, but slowly: an hour a
 	}
 }
 
+TEST_CASE("calculator: a weak acid joins what its hydrogen ions take, as a strong one does; a salt's metal ion does not (Stage 1544)") {
+	// acetic acid with magnesium and with its oxide, tartaric acid with zinc: never "no process joins them"
+	for (const auto &[a, b, by] : { std::tuple{ "magnesium", "acetic_acid_aq", "magnesium_in_acid" }, std::tuple{ "magnesium_oxide", "acetic_acid_aq", "magnesium_oxide_dissolution" }, std::tuple{ "zinc", "tartaric_acid_aq", "zinc_in_acid" } }) {
+		const Result r = ask(a, b);
+		MESSAGE(std::string(a), " + ", std::string(b), ": ", std::string(lab::predict::name_of(r.kind)), "; ", r.why);
+		CHECK((r.kind == Kind::reacts || r.kind == Kind::slow));
+		if (r.kind == Kind::slow) {
+			CHECK(r.reaction == by);
+			CHECK(r.share_hot > r.share_cold);
+		} else if (const Process *p = joining(r); p != nullptr) {
+			CHECK(std::find(p->reactions.begin(), p->reactions.end(), by) != p->reactions.end());
+			// told by the acid's 0.1 mol, one hydrogen ion each, not by the few free at a time (93 % of those had passed)
+			double solid = 0.0;
+			for (const auto &[id, mol] : p->changes) {
+				solid = id == a ? -mol : solid;
+			}
+			REQUIRE(solid > 0.0);
+			CHECK(p->scarcer == b);
+			CHECK(p->share == doctest::Approx(2.0 * solid / 0.1).epsilon(0.05));
+		}
+	}
+	// a weak acid and a hydroxide that is a solid: what the one gives up meets what the other does
+	for (const auto &[a, b] : { std::pair{ "magnesium_hydroxide", "acetic_acid_aq" }, std::pair{ "calcium_hydroxide", "acetic_acid_aq" }, std::pair{ "magnesium_hydroxide", "hydrochloric_acid_aq" } }) {
+		const Result r = ask(a, b);
+		MESSAGE(std::string(a), " + ", std::string(b), ": ", std::string(lab::predict::name_of(r.kind)), "; ", r.why);
+		CHECK(r.kind == Kind::reacts);
+		if (std::string(b) == "acetic_acid_aq" && joining(r) != nullptr) { // all of its 0.1 mol, and half of the hydroxide
+			CHECK(joining(r)->scarcer == b);
+			CHECK(joining(r)->share > 0.98);
+		}
+	}
+	// copper gives no hydrogen to an acid, weak or strong; table salt has none to give
+	for (const auto &[a, b] : { std::pair{ "copper", "acetic_acid_aq" }, std::pair{ "magnesium", "sodium_chloride_aq" } }) {
+		const Result r = ask(a, b);
+		MESSAGE(std::string(a), " + ", std::string(b), ": ", std::string(lab::predict::name_of(r.kind)), "; ", r.why);
+		CHECK(r.kind != Kind::reacts);
+		CHECK(r.kind != Kind::slow);
+	}
+	const chem::SpeciesTable &table = *lab::builtin_tables().species;
+	const auto gives = [&](const char *id, const char *ion = "hydrogen_ion") { return lab::predict::family(table, lab::builtin_tables().reactions, table.find(id)).count(table.find(ion).index) > 0; };
+	for (const char *id : { "copper_hydroxide", "magnesium_hydroxide", "sodium_hydroxide_aq" }) {
+		CHECK_MESSAGE(gives(id, "hydroxide_ion"), id);
+	}
+	for (const char *id : { "magnesium", "sodium_chloride_aq", "acetic_acid_aq", "calcium_carbonate" }) {
+		CHECK_MESSAGE(!gives(id, "hydroxide_ion"), id);
+	}
+	for (const char *id : { "acetic_acid_aq", "phosphoric_acid_aq", "sulfuric_acid_aq", "tartaric_acid_aq" }) {
+		CHECK_MESSAGE(gives(id), id);
+	}
+	for (const char *id : { "sodium_chloride_aq", "sodium_hydroxide_aq", "copper_sulfate_aq", "iron_ii_sulfate_aq", "magnesium_oxide" }) {
+		CHECK_MESSAGE(!gives(id), id);
+	}
+}
+
 TEST_CASE("calculator: (c) table salt and saltpetre: potassium chloride would go back, its K from its own Gibbs energy (Stage 1391)") {
 	const Result r = ask("sodium_chloride", "potassium_nitrate_aq", nullptr, &sources());
 	MESSAGE(lab::predict::to_json(r));
