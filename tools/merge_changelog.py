@@ -24,8 +24,15 @@ import subprocess
 import sys
 
 
+TITLE = "# GAME_SPEC version history"
+
+
 def entries_of(text):
-    """(head, [entry]): each entry its '## ' heading line and the lines to the next."""
+    """(head, [entry]): each entry its '## ' heading line and the lines to the next. (Stage 1607) The title is the head's
+    alone: a union that left it among the entries made it a part of the one above, moved and kept twice with it (main,
+    2026-12-26: at lines 372 and 386)."""
+    if TITLE in (lines := text.splitlines()) and (lines[0] != TITLE or lines.count(TITLE) > 1):
+        text = TITLE + "\n\n" + "\n".join(l for l in lines if l != TITLE).lstrip("\n") + "\n"
     parts = re.split(r"(?m)^(?=## )", text)
     return parts[0], parts[1:]
 
@@ -92,6 +99,10 @@ def driver(base, ours, theirs, path=None):
 def self_test():
     import tempfile
     head = "# GAME_SPEC version history\n\n"
+    # (Stage 1607) the title left among the entries, and twice: first, once, and nothing else of the text lost
+    one, two = "## 0.2.0 (2026-12-01, Stage 2; b)\n\n- b.\n", "## 0.1.0 (2026-12-01, Stage 1; a)\n\n- a.\n"
+    assert settle(one + "\n" + head + two)[0] == settle(one + "\n" + head + head + two)[0] == head + one + "\n" + two
+    assert settle(head + one + "\n" + two) == (head + one + "\n" + two, []), "as it was where it is right"
     e346u = "## Unreleased (2026-12-08, Stage 346; flakes)\n\n- flakes do not fail a train\n"
     e346 = "## 0.346.0 (2026-12-08, Stage 346; flakes)\n\n- flakes do not fail a train\n"
     e265 = "## 0.346.1 (2026-12-08, Stage 265; puddles)\n\n- the floor\n"

@@ -6,6 +6,7 @@
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -44,6 +45,7 @@ lab::OpticsScene settled_scene() {
 	REQUIRE(ui->locate("item:flask", fx, fy));
 	ui->zoom(fx, fy, 2.0f);
 	ui->frame(1.0 / 120.0);
+	REQUIRE_MESSAGE(reach::cut_off(*ui, "item:flask").empty(), reach::cut_off(*ui, "item:flask")); // (Stage 1607)
 	return ui->optics();
 }
 
