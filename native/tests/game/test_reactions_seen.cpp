@@ -361,6 +361,7 @@ TEST_CASE("reactions seen: at a person's pace, chalk seen fizzing in acid is the
 	CHECK(theirs[0].name == chalk.name); // (one row of the log, the same name on each page)
 	CHECK(has(theirs[0].value, "CaCO3(s) + 2 HCl(aq) -> "));
 	const std::vector<std::string> back_names = hand.names_in(theirs[0]);
+	MESSAGE("their row: ", theirs[0].value, " names ", nlohmann::json(back_names).dump());
 	CHECK(std::find(back_names.begin(), back_names.end(), "calcium_carbonate") != back_names.end()); // (chalk a name here)
 	// back: chalk's page again, its row where it was
 	hand.press("page:back");
