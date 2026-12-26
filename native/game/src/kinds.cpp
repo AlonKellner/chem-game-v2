@@ -247,6 +247,9 @@ void view_balance(const Lab::Impl &m, const Item &item, ItemView &v) {
 	v.linearity_g = model.linearity_g;
 	v.gross_g = m.gross_g(item);
 	v.tare_g = item.tare;
+	if (item.tare_under >= 0 && item.tare_under == item.under) { // (Stage 1460: what its vessel's level was as it was tared)
+		v.tare_ml = item.tare_ml;
+	}
 	v.overload = v.gross_g > model.capacity_g;
 	if (item.place == Place::Bench || item.place == Place::Under) {
 		// (Stage 405: its linearity nought where I1a is off, every digit where I1b is)
@@ -814,7 +817,7 @@ const KindDef KINDS[] = {
 		.words = { "ultracentrifuge", "analytical", "centrifuge", "spin", "rotor", "sedimentation", "svedberg", "protein", "scan" }, .measure = measure_analytical,
 		.theme = "instruments", .places = 4 },
 	// (Stage 1164, GAME_SPEC §13 water tap) a cold tap on the water main, its cell the main's
-	{ .kind = Kind::WaterTap, .name = "water_tap", .w = 3, .h = 12, .cell = true, .reads = { "tap" }, .build = build_tap, .view = view_tap, .report = report_tap,
+	{ .kind = Kind::WaterTap, .name = "water_tap", .w = 4, .h = 2, .cell = true, .reads = { "tap" }, .build = build_tap, .view = view_tap, .report = report_tap,
 		.a = "a water tap", .commands = {}, .words = { "tap", "faucet", "water", "sink", "main", "rinse", "wash" }, .measure = measure_tap, .step = step_tap, .theme = "glass" },
 };
 
@@ -884,12 +887,21 @@ bool kind_size(std::string_view kind, int &w, int &h) {
 
 } // namespace lab_impl
 
-// how far down from its top its spout's mouth is, squares: what stands under it is no taller
+// how far down from its top its spout's mouth is, squares: what stands under it is no taller (Stage 1386: its footprint's
+// foot, what hangs over its sink)
 constexpr int TAP_CLEARS_SQUARES = 2;
 
-// (Stage 1164, GAME_SPEC §13 water tap) where its spout's mouth is along the bench, cm
+// (Stage 1164, GAME_SPEC §13 water tap) where its spout's mouth is along the bench, cm: (Stage 1386, the user's "facing
+// the player") its footprint is what hangs over its sink, its nozzle at its middle
 double Lab::Impl::spout_x_cm(const Item &tap) const {
-	return (static_cast<double>(tap.col + tap.w) + instruments::water_tap().reach_squares) * glass::square_cm();
+	return (static_cast<double>(tap.col) + 0.5 * static_cast<double>(tap.w)) * glass::square_cm();
+}
+
+// (Stage 1386, the inbox's q1399) a bench or a save from before it: its tap's "at" its foot's, 3 squares wide, its spout
+// reach_squares past it. Placed so its spout stays where it was: what stood under it stands under it still
+int Lab::Impl::tap_shift_squares() {
+	constexpr int OLD_FOOT_W = 3;
+	return OLD_FOOT_W + static_cast<int>(instruments::water_tap().reach_squares) - 2; // (the new footprint's half, 4 / 2)
 }
 
 double Lab::Impl::sink_floor_cm2() {

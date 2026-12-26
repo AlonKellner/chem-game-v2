@@ -306,6 +306,7 @@ struct Item : Air {
 	CellId cell; // a vessel's or a bag's contents; a burner's flame
 	CellId sink, drain; // (Stage 1373) a water tap's sink, and what has gone down its drain (counted); none in a save from before it
 	EdgeId sink_vapour; // (Stage 1373) its sink's gas's edge to the room's air, as a puddle's (Stage 350)
+	bool hangs = false; // (Stage 1386) a water tap: placed as what hangs over its sink (false: a save from before, placed on load)
 	// (Stage 1378) a water tap filling the vessel under it (`fill_into`, its index) to `fill_to_ml` (0: none), open at most
 	// `fill_most` of full
 	double fill_to_ml = 0.0, fill_most = 1.0;
@@ -720,6 +721,9 @@ struct Item : Air {
 	std::vector<VesselLabel> labels; // (Stage 1245) the bench's declared ones
 	std::vector<StartedSubstance> started; // (Stage 1292) what it held as the bench was opened (a mystery's vessel alone)
 	double tare = 0.0;
+	// (Stage 1460, the density jar) the vessel on its pan as it was tared, and its marks' reading then, mL (-1, NaN: none)
+	int tare_under = -1;
+	double tare_ml = std::numeric_limits<double>::quiet_NaN();
 	// a vessel's thermometer by instruments (Stage 52): what it reads, K, following its vessel with its own lag; NaN until
 	// it has read anything
 	double read_kelvin = std::numeric_limits<double>::quiet_NaN();
@@ -1136,6 +1140,9 @@ struct Lab::Impl {
 	// misses are drawn from
 	bool instruments = false;
 	uint64_t seed = 0;
+	// (Stage 1367, GAME_SPEC §13.24) the bench's "products_hidden": a reaction sign's panel names what is consumed and
+	// not what forms (a puzzle's: the player finds out)
+	bool products_hidden = false;
 	// (Stage 340) the hand's amounts drawn so far: the key a hand's miss is drawn with, so that it follows what the hand
 	// did and not how many steps the world took meanwhile
 	int64_t hands = 0;
@@ -1696,6 +1703,7 @@ struct Lab::Impl {
 	CellId sink_at(double x_cm) const; // (Stage 1373) the sink of a tap on the bench whose span holds the place, or none
 	bool fill_from_tap(const json &c, std::string &why); // (Stage 1378) `fill` from a tap to a volume
 	static double sink_floor_cm2(); // (Stage 1373) a tap's sink's floor
+	static int tap_shift_squares(); // (Stage 1386) how far an older bench's tap moves along the bench, its spout kept
 	// a puddle's shape on the floor of `ml` of what `cell` holds: its round and its thickness, cm (none: nought)
 	void puddle_shape(CellId cell, double ml, double &radius_cm, double &thick_cm) const;
 	// After a step: what came to the tray with no place of its own to the floor's middle; puddles that touch, one;
@@ -2400,6 +2408,7 @@ struct Lab::Impl {
 	// stacks as a heap up to the surface, and past that fills the pores it grew in (Item::grown)
 	void follow_grown();
 	void lets_go(Item &x, double came, double solids) const; // (Stage 661)
+	void born_through(Item &x, double came) const; // (Stage 1413)
 	// the solids a cell's reactions brought out of its liquid in the last step, net, m^3 (what dissolved or melted: less than
 	// nought)
 	double came_out_m3(chem::CellId cell) const;

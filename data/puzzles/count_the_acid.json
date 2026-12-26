@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 34 (Stage 1324; PUZZLE_WALKTHROUGHS.md, iteration 3): count the acid. 1 g of chalk under 30 g of water; 1 g of chalk under 170 g of water; the same 2.2 M hydrochloric acid in a cup of 3 mL and a cup of 17 mL: 20 mL is just enough for both piles, a tenth over (each gram of chalk takes 9.1 mL); matched to the water, the small pile keeps most of its gram.",
+	"note": "Puzzle 34 (Stage 1324; PUZZLE_WALKTHROUGHS.md, iteration 3): count the acid. 1 g of chalk under 30 g of water; 1 g of chalk under 170 g of water; the same 2.2 M hydrochloric acid in a cup of 3 mL and a cup of 17 mL: 20 mL is just enough for both piles, a tenth over (each gram of chalk takes 9.1 mL); matched to the water, the small pile keeps most of its gram. (Stage 1471, round 3) The two chalk cups and the two acid cups are clamped: the water cannot be shared out first; the acid is what is shared.",
 	"grid": [
 		56,
 		30
@@ -16,6 +16,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
+			"clamped": true,
 			"at": [
 				4,
 				23
@@ -38,6 +39,7 @@
 			"volume_ml": 250,
 			"wall": "glass",
 			"wall_g": 80,
+			"clamped": true,
 			"at": [
 				8,
 				22
@@ -60,6 +62,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
+			"clamped": true,
 			"at": [
 				14,
 				23
@@ -81,6 +84,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
+			"clamped": true,
 			"at": [
 				17,
 				23

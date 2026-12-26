@@ -1,5 +1,7 @@
 // Glass that cracks from sudden heat or cold (GAME_SPEC §6 "Glass that cracks", Stage 714): the materials and their
 // strength at their makers' own conditions, the three readings of a wall's thermal stress, a crack's slit, and CR1.
+#include "chem/builtin_ids.hpp"
+#include "chem/optics.hpp"
 #include "chem/species.hpp"
 #include "lab/shock.hpp"
 #include "lab/lab.hpp"
@@ -390,4 +392,14 @@ TEST_CASE("shock: a lab loaded with its beaker cracked shows its crack whole at 
 	for (const float h : first) {
 		CHECK(std::any_of(later.begin(), later.end(), [&](float x) { return std::fabs(x - h) < 1e-3f; }));
 	}
+}
+
+TEST_CASE("shock: the optics' glass is as dense as the walls' glass, its one home (Stage 1452)") {
+	// (Stage 1452) borosilicate glass's density stands in data/walls.json (the balance, the sound, the shock read it);
+	// the optics' table set (optics/media.json, below the lab, a model's to swap) keeps its own, held to it here in the
+	// default set: a drift of either fails
+	const lab::shock::Material *glass = lab::shock::material("glass");
+	REQUIRE(glass != nullptr);
+	CHECK(glass->density == 2230.0);
+	CHECK(chem::optics::index_density(chem::builtin::glass) * 1000.0 == glass->density);
 }

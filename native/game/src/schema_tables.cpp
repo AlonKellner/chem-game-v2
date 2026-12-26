@@ -270,7 +270,8 @@ const Object &item() {
 		} };
 	static const Object refractometer{ .name = "an Abbe refractometer" }; // (Stage 474)
 	static const Object density_meter{ .name = "a portable density meter" }; // (Stage 474)
-	static const Object water_tap{ .name = "a water tap on its main" }; // (Stage 1164)
+	static const Object water_tap{ .name = "a water tap on its main", // (Stage 1164)
+		.keys = { K("hangs", BOOL).d("(Stage 1386) its \"at\" is where what hangs over its sink is, its nozzle at its middle; none: a bench from before, its \"at\" its foot's, its spout reach_squares past it, placed so its spout stays there") } };
 	static const Object supply{ .name = "a bench supply",
 		.keys = {
 			K("volts", NUMBER).u("V").d("(Stage 151) its voltage at the start, 0 to 30"),
@@ -392,6 +393,11 @@ const Object &room() {
 // (Stage 231: a seed per student or per group, and its names, retired)
 const Object &limits() {
 	static const Object withheld{ .name = "instruments withheld", .free = BOOL, .doc = "a quantity's name (ph, us_cm, celsius, ...): false, none of it shown or noted" };
+	static const Object secret{ .name = "a secret rule",
+		.keys = {
+			K("items", ARRAY).el(STRING).d("(Stage 1402) the vessels it covers, by id; none named: all"),
+			K("hides", ARRAY).el(STRING).words({ "contents", "mass", "volume", "ph", "pressure", "conductivity" }).d("(Stage 1402) what each keeps from its details; none named: contents, volume, ph, pressure and conductivity (Stage 1424)"),
+		} };
 	static const Object o{ .name = "a file's limits",
 		.keys = {
 			K("debug", BOOL).d("false: no debug panel, no export from it"),
@@ -402,7 +408,7 @@ const Object &limits() {
 			K("report_truth", STRING).words({ "after_check", "never" }).d("a checked report's truth shown, or never"),
 			K("speed_most", NUMBER).in(1e-6, 1e6).u("x").d("the clock no faster"),
 			K("supplies", ARRAY).el(STRING).d("the cabinet only these, by id"),
-			K("secret", BOOL).d("(Stage 1170) true: a vessel tells its label and what an eye sees, not what it holds, until the goals are met; no debug panel meanwhile"),
+			K("secret", BOOL | OBJECT | ARRAY).of_(secret).el(OBJECT).d("(Stage 1170) true: a vessel tells its label and what an eye sees, not what it holds, until the goals are met; no debug panel meanwhile. (Stage 1402) Or a rule, or a list of rules: what each covers and keeps"),
 		},
 		.doc = "the strictest of a bench's, its tutorial's and its entry's holds while they are open" };
 	return o;
@@ -428,6 +434,7 @@ const Object &bench() {
 			K("shadow", OBJECT).of_(shadow_made()).d("(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run"),
 			K("model", OBJECT).of_(model_named()).d("(Stage 1225, §4.1) the model it was made with, as the editor writes it (none: the official model, any version); on another it is warned of, and opens"),
 			K("tools", ARRAY).el(STRING).words({ "calculator" }).d("(Stage 1391, §13.32) the study aids it offers (none said: the calculator everywhere but in a puzzle)"),
+			K("products_hidden", BOOL).d("(Stage 1367, §13.24) true: its reaction signs' panels name what each consumes, and \"?\" for what forms"),
 		},
 		.doc = "chem-bench/2 (GAME_SPEC §13): the room, the items and what they hold" };
 	return o;
@@ -1292,7 +1299,7 @@ const Object &experiments() {
 			K("section", STRING).d("(Stage 1174) a puzzle's section, by its id"),
 			K("hints", ARRAY).el(STRING).d("(Stage 1174) a puzzle's hints, asked for one at a time (session Puzzle's help layer)"),
 			K("explain", STRING).d("(Stage 1174) a puzzle's optional walk-through of its solution"),
-			K("number", INTEGER).d("(Stage 1365) a puzzle's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md, shown before its title"),
+			K("number", INTEGER | STRING).d("(Stage 1365) a puzzle's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md, shown before its title; (Stage 1470) or its digits and one lower-case letter, \"19a\", until the one renumbering"),
 		} };
 	static const Object section{ .name = "a section of the puzzles",
 		.keys = {
@@ -1444,7 +1451,7 @@ const Object &times() {
 const Object &smooth() {
 	static const Object cause{ .name = "a cause excluded",
 		.keys = {
-			K("id", STRING).req().words({ "room_lights", "displays" }).d("the cause, as the game knows it (lab::smooth_known_causes)"),
+			K("id", STRING).req().words({ "room_lights", "displays", "indicator_lamps" }).d("the cause, as the game knows it (lab::smooth_known_causes)"),
 			K("what", STRING).req().d("what it is"),
 			K("why", STRING).req().d("why what it changes may change at once"),
 		} };

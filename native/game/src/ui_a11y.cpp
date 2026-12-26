@@ -78,8 +78,17 @@ a11y::Role role_of(std::string_view name) {
 	if (starts(name, "compendium:") && name.find(':', 11) == std::string_view::npos && name != "compendium:search") {
 		return Role::Row; // (Stage 1277) a compendium's row
 	}
+	if (name == "ptable:lanthanides" || name == "ptable:actinides") {
+		return Role::Region; // (Stage 1411, §13.33) group 3's place in periods 6 and 7: words to read
+	}
 	if (starts(name, "page:calc:") && !starts(name, "page:calc:note:")) {
 		return Role::TextField; // (Stage 1295) a page's calculator's field
+	}
+	if (name == "page:predict:search") {
+		return Role::TextField; // (Stage 1404) the calculator's search of what was met
+	}
+	if (name == "page:predict:result" || name == "page:predict:working") {
+		return Role::Region; // (Stage 1404) its answer, in words
 	}
 	if (starts(name, "page:") && name != "page:back") { // (Stage 1295) the page itself ("page:<species>", "page:element:<symbol>"), its words
 		const std::string_view rest = starts(name, "page:element:") ? name.substr(13) : name.substr(5);
@@ -87,7 +96,8 @@ a11y::Role role_of(std::string_view name) {
 			return Role::Region;
 		}
 	}
-	if (starts(name, "experiment:") || starts(name, "library:row:") || starts(name, "library:chapter:") || starts(name, "compare:row:") || starts(name, "slot:")) {
+	if (starts(name, "experiment:") || starts(name, "library:row:") || starts(name, "library:chapter:") || starts(name, "compare:row:") || starts(name, "slot:") ||
+			starts(name, "notebook:reaction:") || starts(name, "notebook:metal:") || starts(name, "notebook:acid:")) { // (Stage 1173: the log's rows, the chart's; Stage 1368: the acids')
 		return Role::Row;
 	}
 	if (starts(name, "item:") || starts(name, "drawer:") || (starts(name, "tubing:") && name != "tubing:new" && name.find(":off") == std::string_view::npos)) {
@@ -115,6 +125,10 @@ bool control_of(std::string_view name, std::string_view id) {
 	const size_t colon = name.find(':');
 	if (colon == std::string_view::npos || starts(name, "item:") || starts(name, "square:") || id.empty()) {
 		return false;
+	}
+	if (starts(name, "sign:")) { // (Stage 1367) a vessel's reaction sign, "sign:<vessel>:<n>": after its own controls
+		const std::string_view rest = name.substr(5);
+		return rest.substr(0, rest.rfind(':')) == id;
 	}
 	std::string_view rest = name.substr(colon + 1);
 	rest = rest.substr(0, rest.find('@'));
@@ -151,6 +165,7 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	const auto add = [&](std::string n) { out.push_back(std::move(n)); };
 	if (!puzzles.empty()) {
 		add("menu:puzzles"); // (Stage 1180)
+		add("menu:puzzles:order"); // (Stage 1435)
 	}
 	if (spoil_shown() != nullptr) {
 		add("spoilt:again"); // (Stage 1209)
@@ -358,6 +373,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (layer_of(name) != LabLayer) {
 		return layer_of(name) == ReplayLayer ? "replay" : layer_of(name) == SideLayer ? "side by side" : "question";
 	}
+	if (starts(name, "sign:")) {
+		return "bench"; // (Stage 1367, §13.24) a vessel's reaction sign: Tab comes to it after its vessel's controls
+	}
 	if (starts(name, "name:") || starts(name, "element:") || starts(name, "card:") || starts(name, "page:open:")) {
 		return "names"; // (Stage 1254, §13.26) the names on the screen, one stop of Tab, the arrows between them (Stage 1295: a card's "open the page")
 	}
@@ -366,6 +384,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	}
 	if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) {
 		return "compendium rows"; // (Stage 1277, §13.27) its rows: one stop of Tab, the arrows between them
+	}
+	if (starts(name, "ptable:")) {
+		return "periodic table"; // (Stage 1411, §13.33) its slots: one stop of Tab, the arrows slot to slot
 	}
 	const float x = r.cx(), y = r.cy();
 	for (const auto &[region, at] : a11y_regions()) {
@@ -405,12 +426,13 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 // whether an element of a group is a grid's (one stop of Tab, the arrows within it)
 bool Ui::Impl::a11y_grid(std::string_view group) {
 	return group == "bench" || group == "cabinet" || group == "storage" || group == "list rows" || group == "library rows" || group == "comparison rows" ||
-			group == "cabinet tabs" || group == "names" || group == "compendium rows" || group == "page";
+			group == "cabinet tabs" || group == "names" || group == "compendium rows" || group == "page" || group == "periodic table";
 }
 
 auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::Element> {
 	// (Stage 1349) the vessel the hand is over while it carries something (on the bench, never what it carries)
-	const int carried_over = carrying && drag >= 0 ? item_at(px, py, drag, true) : -1;
+	// (Stage 1349) what the hand is over while it carries something; (Stage 1371) or with nothing in it, whatever is chosen
+	const int pointed_at = carrying && drag >= 0 ? item_at(px, py, drag, true) : hover;
 	std::vector<a11y::Element> out;
 	std::set<std::string> seen;
 	const int layer = a11y_layer();
@@ -478,6 +500,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		return false;
 	};
 	const std::vector<HelpPart> help = help_layout();
+	const std::vector<ListRow> listed = list_rows(); // (Stage 1173)
 	for (const std::string &name : screen_names()) {
 		if (left_out(name) || !seen.insert(name).second) {
 			continue;
@@ -542,7 +565,8 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			// vessel's through the one door, what may be told of it (`told_of`), with its label first
 			// (Stage 1349, Playtest round 2) and what the hand is over while it carries something: told as with an empty
 			// hand (the readout tells what is carried; the hand chooses where it goes)
-			if (std::vector<Told> told; (told_shown == i || i == carried_over) && told_of(i, told)) {
+			// (Stage 1371, Playtest) and what the hand points at while another is chosen (the readout tells the one chosen)
+			if (std::vector<Told> told; (told_shown == i || i == pointed_at) && told_of(i, told)) {
 				std::string label;
 				for (const Told &t : told) {
 					if (t.spectrum || t.text.empty()) {
@@ -581,6 +605,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
 				}
 			}
+		} else if (name == "notebook:close") {
+			e.label = "close"; // (Stage 1173) its "×" said in words
+		} else if (starts(name, "notebook:tab:")) {
+			e.label = std::string(name.substr(13)); // (Stage 1368) a tab by its whole word, as its short one is drawn ("log": reactions)
 		} else if (e.role != a11y::Role::Region && !starts(name, "label:")) {
 			e.label = drawn_in(r);
 			if (e.label.empty() && (starts(name, "drawer:") || name == "tubing:new")) {
@@ -672,6 +700,13 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				e.state |= c.open && c.pinned && c.name == name ? a11y::On : 0u;
 			}
 		}
+		if (cards::Content content; starts(name, "sign:") && card_content(name, content)) {
+			e.label = content.label; // (Stage 1367, §13.24) a sign: its equation as written (hidden products not named), its heat
+			e.value = content.said;
+			for (const NameCard &c : name_cards) {
+				e.state |= c.open && c.pinned && c.name == name ? a11y::On : 0u;
+			}
+		}
 		if (starts(name, "page:source:")) { // (Stage 1295) a fact's source marker: its sources in words, whether its box is open or not
 			e.label = "source";
 			e.value = page_cite_text(name.substr(12));
@@ -681,11 +716,49 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			const auto f = page_fields.find(name.substr(10));
 			e.value = f == page_fields.end() ? std::string() : f->second;
 		}
+		if (starts(name, "page:predict:")) { // (Stage 1404, §13.32) the calculator's parts, in words
+			const std::string part = name.substr(13);
+			if (part == "with") {
+				e.label = "with";
+				e.value = pred_with.empty() ? std::string("none chosen: press to search what you have met") : pred_name(pred_with);
+				e.state |= pred_picking ? a11y::On : 0u;
+			} else if (part == "search") {
+				e.label = "search what you have met";
+				e.value = pred_query;
+			} else if (starts(part, "pick:")) {
+				e.label = pred_name(part.substr(5));
+			} else if (part == "run") {
+				e.label = "work it out";
+				e.value = pred_with.empty() ? std::string("choose the second substance first") : pred_name(page_open) + " with " + pred_name(pred_with);
+			} else if (starts(part, "add:")) {
+				const std::string what = part.substr(4);
+				e.label = "added: " + (what == "none" ? std::string("nothing") : what == "acid" ? std::string("hydrochloric acid") : std::string("sodium hydroxide"));
+				e.state |= (what == "none" ? pred_add.empty() : pred_add == what) ? a11y::On : 0u;
+			} else if (starts(part, "unmet:")) {
+				e.label = pred_name(part.substr(6));
+				e.value = "not yet met: press to open its card";
+			} else if (part == "note") {
+				e.label = "write it in the notebook";
+			} else if (part == "working") {
+				e.label = "working it out";
+				e.value = "the lab runs a hidden test tube";
+			} else if (part == "result") {
+				e.label = "the calculator's answer";
+				e.value = page_now().pred_said;
+			}
+		}
 		if (starts(name, "page:goto:") || starts(name, "page:open:") || starts(name, "compendium:open:")) { // (Stage 1295) a page opened by it: whose, in words
 			const std::string page_of_it = name.substr(starts(name, "compendium:open:") ? 16 : 10);
 			cards::Content content;
 			const bool known = cards::content_of(page_of_it.starts_with("element:") ? page_of_it : "name:" + page_of_it, table_of(view.table), content);
 			e.label = "open the page of " + (known ? content.label : page_of_it);
+		}
+		if (starts(name, "ptable:")) { // (Stage 1411, §13.33) a slot: its element where it is open; a hidden one, nothing of it (PT1)
+			pt_said(name, e.label, e.value);
+		}
+		if (starts(name, "compendium:view:")) { // (Stage 1411) the switch's halves
+			e.label = name == "compendium:view:table" ? "periodic table" : "substances";
+			e.value = "the compendium's view";
 		}
 		if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) { // (Stage 1277) a row: its name, told as words
 			for (const compendium::Row &row : comp().rows) {
@@ -727,6 +800,19 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		if (starts(name, "label:") && name.ends_with(":answer")) {
 			e.actions.clear(); // (Stage 1246: shown, not pressed)
 		}
+		if (name == "menu:puzzles:order") { // (Stage 1435) the sequence, in words
+			e.value = puzzles_in_order ? "on: a puzzle opens once the one before it is solved" : "off: every puzzle open";
+			e.state |= puzzles_in_order ? a11y::On : 0u;
+		}
+		if (of == ListLayer && starts(name, "experiment:")) { // (Stage 1435) a puzzle's row: solved, open or locked, and why
+			for (int k = 0; k < static_cast<int>(catalogue.size()); ++k) {
+				const Experiment &x = catalogue[static_cast<size_t>(k)];
+				if (x.puzzle && name.substr(11) == x.id) {
+					const std::string lock = puzzle_lock(k);
+					e.value = done.count(x.id) != 0 ? "solved" : lock.empty() ? "open" : lock;
+				}
+			}
+		}
 		if (of == ListLayer && starts(name, "summary:")) {
 			if (const SectionView *s = section_of(name.substr(8))) {
 				e.value = s->title; // (Stage 1171) whose summary
@@ -739,6 +825,13 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				if (!p.button) {
 					e.actions.clear();
 				}
+			}
+		}
+		for (const ListRow &row : listed) { // (Stage 1173, §13.29) a row of the reaction log or the metal chart: its words
+			if (name.size() == 9 + row.name.size() && name.compare(9, std::string::npos, row.name) == 0) {
+				e.label = row.metal != nullptr ? row.metal->name : row.acid != nullptr ? row.acid->name : "reaction seen";
+				e.value = row.said;
+				e.actions.clear();
 			}
 		}
 		if (starts(name, "item:")) {
@@ -1573,9 +1666,15 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		return true;
 	}
 	if (e.role == a11y::Role::Slider && starts(e.name, "speed:")) {
-		const uint32_t speed_key = dx < 0 || dy > 0 ? '-' : '='; // (the speed's own keys: a step slower, a step faster; recorded as they are)
-		recorded("k", { static_cast<double>(Ui::KeyText), static_cast<double>(speed_key) });
-		type(Ui::KeyText, speed_key);
+		// a stop of the slider slower or faster, pressed as a pointer would press it there (Stage 1421: the slider's
+		// stops, each power of ten, 60x and 600x; the keys [ and ] step 1, 2, 5 a decade)
+		const double next = speed_slider_stop(speed_now(), dx < 0 || dy > 0 ? -1 : 1);
+		const float x = speed_x(next), y = SPEED_TRACK.cy();
+		kb_pressing = true;
+		ui.pointer(x, y, false);
+		ui.pointer(x, y, true);
+		ui.pointer(x, y, false);
+		kb_pressing = false;
 		char said[48];
 		std::snprintf(said, sizeof said, "speed, %gx", speed_now()); // (what the clock is now: said as the slider moves)
 		spoken = said;

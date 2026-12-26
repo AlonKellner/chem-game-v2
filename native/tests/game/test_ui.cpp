@@ -2275,7 +2275,7 @@ TEST_CASE("ui: a hand pouring asks its vessel's law at a few tilts a frame, not 
 	CHECK(back <= 16.0);
 }
 
-TEST_CASE("ui: a hand goes to its pouring place, and back to the hand, in the same half second of the screen's time at any speed of the clock; ] and [ (or + and -) set the clock's speed a stop of the slider up and down (Stage 174)") {
+TEST_CASE("ui: a hand goes to its pouring place, and back to the hand, in the same half second of the screen's time at any speed of the clock; ] and [ (or + and -) set the clock's speed a stop up and down (Stage 174; Stage 1421: 1, 2, 5 a decade)") {
 	for (const double speed : { 1.0, 0.01 }) {
 		CAPTURE(speed);
 		Player p;
@@ -2285,8 +2285,12 @@ TEST_CASE("ui: a hand goes to its pouring place, and back to the hand, in the sa
 		const auto key = [&](char c) { p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c)); };
 		if (speed < 1.0) {
 			key('[');
-			CHECK(p.ui->draw().text.find("1/10x") != std::string::npos);
+			CHECK(p.ui->draw().text.find("1/2x") != std::string::npos);
 			key('-');
+			CHECK(p.ui->draw().text.find("1/5x") != std::string::npos);
+			for (int k = 0; k < 4; ++k) { // (1/10x, 1/20x, 1/50x, 1/100x)
+				key(k % 2 == 0 ? '[' : '-');
+			}
 			CHECK(p.ui->draw().text.find("1/100x") != std::string::npos);
 		}
 		float ax = 0, ay = 0, fx = 0, fy = 0;
@@ -2321,14 +2325,49 @@ TEST_CASE("ui: a hand goes to its pouring place, and back to the hand, in the sa
 		CHECK(s.turning < 75.0);
 		CHECK(s.moving < 120.0);
 		if (speed < 1.0) {
-			key(']');
-			key('+');
-			key('=');
+			for (int k = 0; k < 9; ++k) { // (1/50x ... 1x, 2x, 5x, 10x)
+				key(k % 3 == 0 ? ']' : k % 3 == 1 ? '+' : '=');
+			}
 			const std::string text = p.ui->draw().text;
 			CHECK(text.find("10x") != std::string::npos);
 			CHECK(text.find("1/10x") == std::string::npos);
 		}
 	}
+}
+
+TEST_CASE("ui: a person steps the clock by its keys at their own pace, 1, 2, 5 a decade, and the sound's tape follows each step (Stage 1421)") {
+	// the user's yes to q1415: the keys step through 2x and 5x (and 1/2x, 1/5x), so the tape is heard without the
+	// slider. A person presses a key, listens a second or so, presses again; the clock is each stop in turn, its label
+	// says so, and the mixer is told each speed (Stage 1359's tape)
+	Player p;
+	const auto key = [&](char c) {
+		p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+		for (int k = 0; k < 72; ++k) { // a person's 1.2 s between presses
+			p.ui->frame(1.0 / 60.0);
+		}
+	};
+	CHECK(p.ui->speed() == 1.0);
+	const double ups[] = { 2.0, 5.0, 10.0, 20.0, 50.0, 100.0 };
+	for (const double want : ups) {
+		key(']');
+		CAPTURE(want);
+		CHECK(p.ui->speed() == doctest::Approx(want));
+		CHECK(p.ui->draw().text.find(std::to_string(static_cast<int>(want)) + "x") != std::string::npos);
+	}
+	const double downs[] = { 50.0, 20.0, 10.0, 5.0, 2.0, 1.0, 0.5, 0.2, 0.1, 0.05 };
+	for (const double want : downs) {
+		key('-');
+		CAPTURE(want);
+		CHECK(p.ui->speed() == doctest::Approx(want));
+	}
+	CHECK(p.ui->draw().text.find("1/20x") != std::string::npos);
+	// from a slider's place between the stops (60x), the keys go to the stop beside it: 100x up, 50x down
+	p.click("speed:60");
+	key('=');
+	CHECK(p.ui->speed() == doctest::Approx(100.0));
+	p.click("speed:60");
+	key('[');
+	CHECK(p.ui->speed() == doctest::Approx(50.0));
 }
 
 TEST_CASE("ui: a person pours by hand at their own pace: carries the bottle over slowly, holds, lets go as the acid runs, presses again before it is back upright, and lets go for good; the stream is the acid's, from the lip into the flask, while it runs and not after (Stage 31)") {
