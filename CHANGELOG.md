@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1529; puzzle 2's spoils at its goal's own limit)
+
+- **A right pour was called spoilt** (Playtest, R-PUZ-SEQ sitting 2): puzzle 2's three spoils read water above 40 g, the acid's own water; a few mg more from a held pour tripped it while the goal allows 42 g. Now the spoils read 42 g. `docs/TDD_1529_PUZZLE_2_SPOILS_AT_THE_GOAL.md`. No record moves.
+
 ## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
 
 - `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1. The user's item 53 (the inbox's answer to question 1384): a
