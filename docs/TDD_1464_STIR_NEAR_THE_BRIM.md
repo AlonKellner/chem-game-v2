@@ -25,7 +25,14 @@ signature is now saved where the brim is near too (main passes shaken.2 alone; t
 second on). On 657c64a9b every test passes, the walks within their limit (328 and 412 s); the second gate failed on
 batch_settling's pace alone, 1.25 of its record and margin (step 3, Until they are mixed; 0.05 G instructions). A likely
 cost mended since, not run: the cap looked the glass's capacity up at every ask (a sum over its profile); it now steps by
-its nominal volume and finds the glass only when it works the share out. Owed before the ask, by name: the three puzzles, shaken.2, the two walks, copper_cycle's record (back within a
+its nominal volume and finds the glass only when it works the share out.
+
+The third gate (9e67b08e9, run 51938566390): batch_settling's pace 1.25 again on the runners (0.993 of its limit by
+`make pace-hold` here: its three 100 mL cylinders stand some 90 % full, so the cap is theirs), and the slow fill red again:
+at 47 g, a pour's first frame, the drawn share 0.98 stands at the lip (depth 52.6 to 56.9 mm, rim 4.5 mm to the lip) with
+"near" judged false (the still surface 21 mm under it). It passed on 62e92a83f; between the two: main merged (31ac48a0e),
+the tipped-cup branch, the cap worked out at a ten-thousandth step, the swirl's signature saved, the nominal step. To find
+next turn: which of them moved the share at 47 g, and why the whole vortex's rise did not judge it near. Owed before the ask, by name: the three puzzles, shaken.2, the two walks, copper_cycle's record (back within a
 resolution, or traced gesture by gesture before any record is made) and batch_settling's pace counted; then one gate.
 
 ## 1. Before
