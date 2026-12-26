@@ -20,7 +20,7 @@ A species that is not there stays the last resort, not forbidden, so no cell tha
 
 - `test_equilibrium.cpp` (Stage 1532): the two cells as the steps met them, one at 400 amounts of its last solid, one at
   400 temperatures over 0.2 K: every one solved, none with permanganate, none to less entropy than T1 allows. On main's
-  solver RED_RESULT
+  solver 6 of the first 400 are unsolved, 46 of the second hold permanganate and 2 fall under T1's allowance.
 - The pour replayed over 520 recipes (a's contents times 0.8 to 1.2): P1 0, T1 0 (main, 130 recipes: 1 and 16).
 
 A fault of one recipe in a hundred needs a sweep, not a case: Critic's one recipe passed on builds that hold the fault.
