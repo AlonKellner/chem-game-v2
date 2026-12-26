@@ -177,18 +177,31 @@ auto Ui::Impl::comp_ptable_rect() -> Rect {
 }
 
 auto Ui::Impl::comp_changed() -> void {
-	if (comp_swap_t() >= 1.0f) { // (SM1: the list that was fades out as the new one fades in; a change under way keeps the list it began from)
-		comp_prev = comp();
-		comp_prev_scroll = comp_scroll();
+	// (SM1: the list that was fades out and moves as the new one fades in; a change under way starts from what is shown)
+	std::map<std::string, float> shown;
+	for (const CompEntry &e : comp().entries) {
+		shown[comp_key(comp(), e)] = comp_entry_rect(e).y; // (where each is shown now, easing or not)
 	}
+	comp_prev = comp();
+	comp_prev_y = std::move(shown);
 	comp_swap_since = a11y_clock;
 	++memory_stamp;
 	comp_from = comp_to = 0.0f; // (other rows: the list from its top)
 	comp_since = a11y_clock;
 }
 
+auto Ui::Impl::comp_key(const CompKept &k, const CompEntry &e) -> std::string {
+	return e.head ? std::string("#") + e.letter : k.rows[e.row].species;
+}
+
 auto Ui::Impl::comp_entry_rect(const CompEntry &e) const -> Rect {
-	return Rect{ COMP_LIST.x, COMP_LIST.y + e.y - comp_scroll(), COMP_LIST.w, e.h - (e.head ? 0.0f : 4.0f) };
+	float y = COMP_LIST.y + e.y - comp_scroll();
+	if (const float t = comp_swap_t(); t < 1.0f) { // (Stage 1581, SM1) a row that stood in the list that was eases from where it stood
+		if (const auto was = comp_prev_y.find(comp_key(comp(), e)); was != comp_prev_y.end()) {
+			y += (was->second - (COMP_LIST.y + e.y)) * (1.0f - t);
+		}
+	}
+	return Rect{ COMP_LIST.x, y, COMP_LIST.w, e.h - (e.head ? 0.0f : 4.0f) };
 }
 
 auto Ui::Impl::comp_shown(const Rect &r) const -> float {
@@ -293,17 +306,15 @@ auto Ui::Impl::type_compendium(Ui::Key key, uint32_t codepoint) -> bool {
 	return true;
 }
 
-auto Ui::Impl::paint_comp_rows(const CompKept &k, float scroll) -> void {
-	for (const CompEntry &e : k.entries) {
-		const Rect r = Rect{ COMP_LIST.x, COMP_LIST.y + e.y - scroll, COMP_LIST.w, e.h - (e.head ? 0.0f : 4.0f) };
-		const float a = comp_shown(r);
+auto Ui::Impl::paint_comp_entry(const CompKept &k, const CompEntry &e, const Rect &r, float a, bool spots) -> void {
+	{
 		if (a <= 0.0f) {
-			continue;
+			return;
 		}
 		if (e.head) {
 			text(r.x + 4, r.y + 17, std::string(1, e.letter), faded(DIM, a), 13);
 			line(r.x, r.y + 23, r.x + r.w, r.y + 23, faded(GRID, a), 1);
-			continue;
+			return;
 		}
 		const compendium::Row &row = k.rows[e.row];
 		if (kb_shown && kb_focus == "compendium:" + row.species) {
@@ -329,7 +340,7 @@ auto Ui::Impl::paint_comp_rows(const CompKept &k, float scroll) -> void {
 		const std::vector<typeset::Run> one{ name };
 		const std::vector<typeset::Placed> placed = typeset::lay(one, r.x + 30.0f, base, 15.0f);
 		text_in(placed[0].x, placed[0].y, name.text, faded(name.color, a), 15.0f, name.face);
-		if (a >= 1.0f) {
+		if (a >= 1.0f && spots) {
 			name_spots.push_back(NameSpot{ name.hover, hover_box(name, placed[0]), 0 });
 		}
 		const std::vector<typeset::Run> formula = typeset::formula_runs(row.formula, INK, 0);
@@ -358,9 +369,6 @@ auto Ui::Impl::paint_comp_rows(const CompKept &k, float scroll) -> void {
 			text_in(r.x + 30.0f, r.y + 34.0f, labels, faded(DIM, a), 11.0f, typeset::Face::Regular);
 		}
 	}
-	if (k.rows.empty()) {
-		text(NOTEBOOK.x + 20, COMP_LIST.y + 24, k.met == 0 ? "nothing met yet: handle a vessel on the bench, or read a name's card" : "no substance you have met matches", DIM, 14);
-	}
 }
 
 auto Ui::Impl::paint_compendium() -> void {
@@ -379,19 +387,29 @@ auto Ui::Impl::paint_compendium() -> void {
 		button(r, label, on, filter ? 13.0f : 12.0f);
 	}
 	button(comp_ptable_rect(), "periodic table", false, 13.0f); // (Stage 1581)
-	// the rows, each faded as it leaves the list's edge (never cut, never a jump); (Stage 1581) a change of rows a crossfade
+	// the rows, each faded as it leaves the list's edge (never cut, never a jump); (Stage 1581, SM1) a change of rows eases: a row
+	// that stays moves from where it stood to where it is now, one that goes fades out where it stood, one that comes fades in
 	const float t = comp_swap_t();
 	if (t < 1.0f) {
-		const size_t c0 = list.commands.size(), s0 = name_spots.size();
-		paint_comp_rows(comp_prev, comp_prev_scroll);
-		fade_commands(c0, 1.0f - t);
-		name_spots.resize(s0); // (the list going is no names of the screen)
+		std::set<std::string> now;
+		for (const CompEntry &e : k.entries) {
+			now.insert(comp_key(k, e));
+		}
+		for (const CompEntry &e : comp_prev.entries) {
+			const std::string key = comp_key(comp_prev, e);
+			if (now.count(key) == 0) {
+				const Rect r{ COMP_LIST.x, comp_prev_y.at(key), COMP_LIST.w, e.h - (e.head ? 0.0f : 4.0f) };
+				paint_comp_entry(comp_prev, e, r, comp_shown(r) * (1.0f - t), false);
+			}
+		}
 	}
-	const size_t c1 = list.commands.size(), s1 = name_spots.size();
-	paint_comp_rows(k, comp_scroll());
-	if (t < 1.0f) {
-		fade_commands(c1, t);
-		name_spots.resize(s1);
+	for (const CompEntry &e : k.entries) {
+		const Rect r = comp_entry_rect(e);
+		const bool stays = t >= 1.0f || comp_prev_y.count(comp_key(k, e)) != 0;
+		paint_comp_entry(k, e, r, comp_shown(r) * (stays ? 1.0f : t), stays && t >= 1.0f);
+	}
+	if (k.rows.empty()) {
+		text(NOTEBOOK.x + 20, COMP_LIST.y + 24, k.met == 0 ? "nothing met yet: handle a vessel on the bench, or read a name's card" : "no substance you have met matches", faded(DIM, t), 14);
 	}
 	// the foot: what is below, and that what is not met stays hidden
 	int below = 0;

@@ -110,6 +110,10 @@ inline constexpr int STATE_FILTER_COUNT = 5;
 // QUERY (as `rows`), STATE (an index of STATE_FILTERS, by the substance's state at 25 C: the row's `phase`) and LABEL ("" any);
 // kind Compound, and Ion where IONS; in the order of their first names (then state, then id)
 std::vector<Row> compound_rows(const chem::SpeciesTable &table, const std::set<std::string> &met, std::string_view query = {}, int state = 0, std::string_view label = {}, bool ions = false);
+// CV1 (§18), the compounds' list's clause (Stage 1581): ROWS (as `compound_rows` made them, IONS as asked) are each of a substance
+// of kind Compound (Ion only where IONS), no element's simple substance among them, each substance once, each row's `phase` its
+// substance's state at 25 C and its species one of the substance's; "" where it holds, else what fails (starting "CV1")
+std::string check_CV1_rows(const chem::SpeciesTable &table, std::span<const Row> rows, bool ions);
 // an element's simple substances MET, each once (the species of its page that is met): the "as a substance" section of its page
 std::vector<std::string> simple_met(const chem::SpeciesTable &table, const std::set<std::string> &met, std::string_view symbol);
 

@@ -457,6 +457,26 @@ std::vector<Row> compound_rows(const chem::SpeciesTable &table, const std::set<s
 	return out;
 }
 
+std::string check_CV1_rows(const chem::SpeciesTable &table, std::span<const Row> rows, bool ions) {
+	std::set<const Substance *> seen;
+	for (const Row &r : rows) {
+		const Substance *s = substance_of(table, r.species);
+		if (s == nullptr) {
+			return "CV1: row " + r.species + " is no page's";
+		}
+		if (s->kind != Kind::Compound && !(s->kind == Kind::Ion && ions)) {
+			return std::string("CV1: row ") + r.species + " is a " + kind_word(s->kind) + ", which the compounds' list does not hold";
+		}
+		if (!seen.insert(s).second) {
+			return "CV1: the substance of " + r.species + " has two rows";
+		}
+		if (r.phase != s->state) {
+			return "CV1: row " + r.species + " is not at its substance's state at 25 C";
+		}
+	}
+	return {};
+}
+
 std::vector<std::string> simple_met(const chem::SpeciesTable &table, const std::set<std::string> &met, std::string_view symbol) {
 	std::vector<std::string> out;
 	for (const Substance *s : simple_substances(table, symbol)) {

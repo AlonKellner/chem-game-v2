@@ -148,6 +148,10 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		add(PagePart::Title, "", Rect{ x0, y, W, 36.0f }, k.el.element->name + "\t" + k.el.element->symbol, 0, cards::ACCENT, 26.0f);
 		y += 44.0f;
 		add(PagePart::Picture, "", Rect{ x0, y, 120.0f, 120.0f });
+		{ // (Stage 1581) its slot on the periodic table: the table's view, eased as the reference's "elements" entry eases it
+			const std::string at = "on the periodic table";
+			add(PagePart::Chip, "page:slot:" + k.el.element->symbol, Rect{ x0 + 132.0f, y + 4.0f, static_cast<float>(typeset::width(at, 12.0f)) + 14.0f, 24.0f }, at, 2, INK, 12.0f);
+		}
 		y += 128.0f;
 		facts(k.facts);
 		if (!k.el.simple.empty()) { // (Stage 1581) its own simple substances: iron, or oxygen's O2 and O3 together
@@ -666,6 +670,12 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 		if (p.kind == PagePart::Field) {
 			page_focus = p.name.substr(10);
 			page_fresh = true;
+			return true;
+		}
+		if (p.kind == PagePart::Chip && starts(p.name, "page:slot:")) { // (Stage 1581) an element's page to its slot: the table
+			page_trail.clear();
+			page_back_to();
+			comp_choose(true, true);
 			return true;
 		}
 		if (p.kind == PagePart::Chip) { // (§13.28) a label's chip: the list, filtered by it

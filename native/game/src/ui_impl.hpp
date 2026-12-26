@@ -1266,11 +1266,12 @@ struct Ui::Impl {
 	// (a search, a chip) is a crossfade of the list that was into the list that is (SM1: nothing changes at once)
 	bool comp_ions = false;
 	CompKept comp_prev; // the list as it stood when its rows last changed, painted fading out while the new one fades in
-	float comp_prev_scroll = 0.0f;
+	std::map<std::string, float> comp_prev_y; // each entry of the list that was (a row's species, a letter's "#L"): its top on the screen then
 	double comp_swap_since = -1.0e9;
 	float comp_swap_t() const; // the new list's share shown now (1 when no change is easing)
 	static Rect comp_ptable_rect(); // the "periodic table" button, atop the list, right of its title
-	void paint_comp_rows(const CompKept &k, float scroll); // a list's entries (or its "none" line) painted at `scroll`
+	void paint_comp_entry(const CompKept &k, const CompEntry &e, const Rect &r, float a, bool spots); // one entry of a list, at R, its alpha A
+	static std::string comp_key(const CompKept &k, const CompEntry &e); // a row's species, a letter's head "#L": what an easing list matches
 	static const char *page_word(int page) { return page == 1 ? "compounds" : PAGES[page]; } // the strip's word (the id of the compendium's tab stays "compendium")
 	// ---- (Stage 1411, §13.33) the periodic table: the compendium's other view, chosen by the reference's entries (Stage 1487: no switch)
 	bool comp_table = false; // the entry's choice: "elements" the table, "compendium" the list
