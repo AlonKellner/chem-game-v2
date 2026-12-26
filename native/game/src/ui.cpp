@@ -149,8 +149,8 @@ bool Ui::Impl::batch_done() {
 
 bool Ui::Impl::at_rest() const {
 	return !(down || drag >= 0 || carrying || putting_down || pouring || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
-		room_level != room_set || names_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame)
-		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || // (Stage 1277: the compendium's rows scrolling)
+		room_level != room_set || names_moving() || signs_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
+		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || lists_moving() || // (Stage 1277: the compendium's rows scrolling; Stage 1173: the log's and the chart's lists easing)
 		pred_moving()); // (Stage 1404: the calculator's job running, its answer easing in)
 }
 
@@ -514,6 +514,9 @@ void Ui::Impl::frame_beside(Ui &ui, double seconds) {
 		lab_view = std::move(*on[k]);
 		view = composed(lab_view, supplies_query, capture_only, tab_shown(cabinet_tab) ? cabinet_tab : static_cast<int>(themes::All));
 		note_flows();
+		if (k == 0) {
+			see_reactions(); // (Stage 1173) the real lab's
+		}
 		if (swaps) {
 			swap_face();
 		}
@@ -1165,10 +1168,12 @@ void Ui::frame(double seconds) {
 		m.side_by->watch(seconds); // (Stage 250) side by side: their transport
 	}
 	m.say_settled(seconds); // (Stage 273) a focused reading said once it holds
+	m.follow_signs(); // (Stage 1367) each vessel's reaction signs to its badges, faded
 	m.names_follow(); // (Stage 1254) a name rested on opens its card; left, it goes
 	m.pred_follow(); // (Stage 1404) the calculator's answer taken as it comes, its height eased
 	m.meet_frame(); // (Stage 1277) what a handled vessel holds, met
 	m.say_step(); // (Stage 685) and a tutorial's step as it comes
+	m.ease_lists(seconds); // (Stage 1173) the notebook's log and chart scrolled, eased
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
 	// with what the frames owe: a screen replay seeks from it
 	if (m.journal && m.lab && m.screen_due) {
@@ -1660,7 +1665,14 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 		x.explain = e.value("explain", "");
 		// (Stage 1365) its number in the walk-throughs, before its title: the user's notes, the reports and the docs use one
 		if (e.contains("number")) {
-			x.title = std::to_string(e.at("number").get<int64_t>()) + ". " + x.title;
+			// (Stage 1470) or digits and one lower-case letter ("19a"): a puzzle put between two until the one renumbering
+			std::string n = e.at("number").is_string() ? e.at("number").get<std::string>() : std::to_string(e.at("number").get<int64_t>());
+			const bool lettered = n.size() >= 2 && n.back() >= 'a' && n.back() <= 'z';
+			if (n.empty() || !std::all_of(n.begin(), n.end() - (lettered ? 1 : 0), [](char c) { return c >= '0' && c <= '9'; }) || (e.at("number").is_string() && !lettered)) {
+				why = "experiment " + x.id + ": a number is a whole number, or its digits and one lower-case letter (\"19a\")";
+				return false;
+			}
+			x.title = n + ". " + x.title;
 		}
 		for (const json &h : e.value("hints", json::array())) {
 			x.hints.push_back(h.get<std::string>());
@@ -2011,6 +2023,10 @@ std::string Ui::progress() const {
 		done.push_back(id);
 	}
 	nlohmann::json out{ { "format", "chem-progress/1" }, { "done", done } };
+	// (Stage 1173, GAME_SPEC §13.29) the reaction log, only where it holds a row: an old file is written back as it was
+	if (!impl_->reaction_log.rows.empty()) {
+		out["reactions"] = log_json(impl_->reaction_log);
+	}
 	// (Stage 1277, §13.27) the compendium's memory, each field only once it holds one: a file of an older game, or of one
 	// that met nothing, is as it was
 	const compendium::Memory &mem = impl_->memory;
@@ -2048,6 +2064,10 @@ bool Ui::set_progress(std::string_view progress_json, std::string &why) {
 		}
 		done.insert(id.get<std::string>()); // (an id the catalogue has not is kept: another catalogue may)
 	}
+	ReactionLog log; // (Stage 1173, §13.29)
+	if (j.contains("reactions") && !log_from_json(j.at("reactions"), log, why)) {
+		return false;
+	}
 	// (Stage 1277, §13.27) the compendium's memory, where the file has it (an older one has not: nothing met); an id the
 	// table has not is kept, as a done one is (another table may)
 	compendium::Memory memory;
@@ -2070,6 +2090,8 @@ bool Ui::set_progress(std::string_view progress_json, std::string &why) {
 	impl_->done = std::move(done);
 	impl_->memory = std::move(memory);
 	++impl_->memory_stamp;
+	impl_->reaction_log = std::move(log); // (Stage 1173)
+	impl_->log_scroll = impl_->chart_scroll = impl_->acid_scroll = Impl::Scrolled{};
 	return true;
 }
 
@@ -2207,6 +2229,9 @@ void Ui::zoom(float x, float y, float factor) {
 	}
 	m.booknotes_hover(x, y); // (Stage 679: the wheel's point is the pointer's)
 	m.to_panel(x, y);
+	if (factor > 0.0f && factor != 1.0f && std::isfinite(factor) && m.lists_wheel(x, y, factor > 1.0f ? -1.0 : 1.0)) {
+		return; // (Stage 1173) over the notebook's reaction log or metal chart: it scrolls, eased
+	}
 	if (CABINET.has(x, y) && factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
 		m.cabinet_scroll(factor > 1.0f ? -1 : 1); // the wheel over the cabinet scrolls it, a row a notch (Stage 48)
 		return;
@@ -2557,6 +2582,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 				return centre(s.box);
 			}
 		}
+	}
+	if (what.starts_with("sign:")) { // (Stage 1367, §13.24) a vessel's reaction sign: its badge, the screen's own
+		const SignBadge *b = m.sign_badge(what);
+		return b != nullptr && b->takes() && centre(b->box);
 	}
 	if (what.starts_with("card:")) { // (Stage 1254) a name's card, open
 		for (const NameCard &c : m.name_cards) {
@@ -3226,6 +3255,18 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		const int n = std::atoi(std::string(rest).c_str());
 		return n >= 0 && n < static_cast<int>(m.predicted_items().size()) && centre(Impl::guess_field(n));
 	}
+	if (what.starts_with("compendium:view:")) { // (Stage 1411, §13.33) the compendium's switch, over the list or the table
+		for (const auto &[name, r] : m.comp_switch()) {
+			if (name == what) {
+				return m.comp_views_shown() && centre(r);
+			}
+		}
+		return false;
+	}
+	if (what.starts_with("ptable:")) { // (Stage 1411) a slot of the periodic table, while it is shown
+		Rect r;
+		return m.pt_locate(what, r) && centre(r);
+	}
 	if (after("compendium:", rest)) { // (Stage 1277, §13.27) the compendium's, while its page is shown: a row all in its list
 		if (!m.compendium_shown()) {
 			return false;
@@ -3262,6 +3303,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (after("notebook:", rest)) {
 		// (Stage 58) on the tab that shows it: the calculator's, the reference's, the notebook's own
 		const std::string name(rest);
+		if (name.rfind("reaction:", 0) == 0 || name.rfind("metal:", 0) == 0 || name.rfind("acid:", 0) == 0 || name == "list") { // (Stage 1173) a row wholly in sight; the list (Stage 1368: the acids' too)
+			Rect row_box;
+			return m.notebook_open && m.list_rect(name, row_box) && centre(row_box);
+		}
 		const int tab = name.rfind("calc:", 0) == 0 ? 1 : name.rfind("ref:", 0) == 0 ? 2 : name.rfind("plan:", 0) == 0 ? 3 : name.rfind("tab:", 0) == 0 || name == "close" ? m.notebook_tab : 0;
 		if (name.rfind("plan:", 0) == 0 && name.find_first_of("0123456789") != std::string::npos && std::atoi(name.c_str() + name.rfind(':') + 1) >= static_cast<int>(m.plan_reactions.size())) {
 			return false;
@@ -3271,6 +3316,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		if ((name.rfind("format:", 0) == 0 || name == "save" || name == "export:panel") && !m.export_open) {
 			return false; // (Stage 205) the export panel's, while it is open
+		}
+		if ((name.rfind("log:", 0) == 0 || name == "unlog") && std::none_of(m.view.notebook.begin(), m.view.notebook.end(), [](const NoteEntry &e) { return !e.quantity.item.empty(); })) {
+			return false; // (Stage 1462) the log's buttons, drawn only once a reading is recorded: none, nowhere (as its press does)
 		}
 		return m.notebook_open && m.notebook_tab == tab && centre(Impl::notebook_rect(name));
 	}

@@ -11,7 +11,7 @@
 
 namespace chem {
 
-using rates::liquid_quanta;
+using rates::solvent_quanta;
 using rates::order_of;
 using rates::WATER_KG_PER_MOL;
 
@@ -67,7 +67,7 @@ static double carried_as(const SpeciesTable &table, const CellState &cell, const
 			return 1.0; // (it does not dissolve whole)
 		}
 	}
-	const double kg = liquid_quanta(table, cell) * MOL_PER_QUANTUM * WATER_KG_PER_MOL;
+	const double kg = solvent_quanta(table, cell) * MOL_PER_QUANTUM * WATER_KG_PER_MOL;
 	if (!(kg > 0.0) || !(coefficient > 0.0) || c == c_eq) {
 		return 1.0;
 	}
