@@ -213,7 +213,7 @@ TEST_CASE("view: zoomed, the room is the same room larger, laid out anew (O18), 
 	set_up(h);
 	const lab::OpticsScene whole = h.ui->optics();
 	float rx = 0, ry = 0, wx = 0, wy = 0;
-	REQUIRE(h.text_at("reset", rx, ry));
+	REQUIRE(h.text_at("storage", rx, ry)); // (Stage 779: a booknote's word; the bar's buttons are in the clock's menu)
 	REQUIRE(h.text_at("supplies", wx, wy)); // (Stage 61: the cabinet panel is named Supplies)
 	float ax = 0, ay = 0;
 	h.point("item:acid", ax, ay);
@@ -260,7 +260,7 @@ TEST_CASE("view: zoomed, the room is the same room larger, laid out anew (O18), 
 	CHECK(lab::check_O18(whole, shallow, v.scale, v.x, v.y, ROOM_X, ROOM_Y, x0, y0, x1, y1, 3.0) != "");
 	// the top bar's button is where it was; (Stage 290) and the cabinet's name, the cabinet as it is at any view
 	float zx = 0, zy = 0;
-	REQUIRE(h.text_at("reset", zx, zy));
+	REQUIRE(h.text_at("storage", zx, zy));
 	CHECK(zx == rx);
 	CHECK(zy == ry);
 	REQUIRE(h.text_at("supplies", zx, zy)); // (Stage 61: Supplies, as above)
@@ -710,7 +710,7 @@ TEST_CASE("view: zoomed, a pixel past the view's part of the screen shows no bod
 	const auto apart = [&](const lab::OpticsScene &z) {
 		int n = 0;
 		for (int y = 762; y < 1058; y += 7) {
-			for (int x = 126; x < 1242; x += 7) { // (within Storage as it opens)
+			for (int x = 66; x < 1178; x += 7) { // (within Storage as it opens; Stage 779: from the screen's floating margin)
 				const double a = lab::optics_cover(whole, x, y), b = lab::optics_cover(z, x, y);
 				if (std::fabs(a - b) > 1e-6) {
 					++n;

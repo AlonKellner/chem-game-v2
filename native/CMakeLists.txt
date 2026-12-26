@@ -655,24 +655,7 @@ if(CHEM_BUILD_TESTS)
     chem_repo_root_at_run_time(chem_tests)
     chem_apply_flags(chem_tests NO_CONVERSION)
     chem_test_flags(chem_tests) # (Stage 190) its own code lighter than the libraries' (cmake/fp.cmake)
-    # One ctest entry for each source file of a test binary (its test cases, by doctest's source-file
-    # filter): ctest runs them side by side, and the gate's cache keeps each apart. And one that fails if a
-    # test case is in a file no entry runs.
-    function(chem_add_tests target)
-        set(all "")
-        foreach(source ${ARGN})
-            get_filename_component(stem ${source} NAME_WE)
-            if(NOT stem STREQUAL "test_main")
-                string(REGEX REPLACE "^test_" "" short ${stem})
-                add_test(NAME ${target}.${short} COMMAND ${target} --source-file=*${stem}.cpp)
-                list(APPEND all "*${stem}.cpp")
-            endif()
-        endforeach()
-        list(JOIN all "," excluded)
-        add_test(NAME ${target}.every_file_runs COMMAND ${target} --count --source-file-exclude=${excluded})
-        set_tests_properties(${target}.every_file_runs PROPERTIES PASS_REGULAR_EXPRESSION "passing the current filters: 0")
-    endfunction()
-    # The same, a ctest entry for each test case (doctest's --first and --last within its file, counted from
+    # A ctest entry for each test case (doctest's --first and --last within its file, counted from
     # the source's lines that start with TEST_CASE): the cases of a file run side by side, so no file is the
     # run's last minutes alone (the gates, Stage 40). Each case keeps to one thread (LAB_THREADS=1: side by
     # side the cases fill the machine, and a thread more a case mostly waits; docs/TDD_40_GATES.md). Marks on
@@ -1319,6 +1302,7 @@ if(CHEM_BUILD_TESTS)
     endforeach()
     # one gate at a time on the machine: the queue every worktree's heavy runs wait in (docs/WORKFLOW.md)
     add_test(NAME gate_queue COMMAND bash ${CHEM_REPO_ROOT}/tools/test_gate_queue.sh)
+    set_property(TEST gate_queue APPEND PROPERTY LABELS "reads:tools/gate_queue.sh") # (Stage 1543: keyed, so a gate can tell)
     # (Stage 189) the long runs' scheduler class (tools/qos.sh): each class runs its command, an unknown one refused
     add_test(NAME qos COMMAND bash ${CHEM_REPO_ROOT}/tools/test_qos.sh)
     set_property(TEST qos APPEND PROPERTY LABELS "reads:tools/qos.sh" "reads:tools/test_qos.sh")
@@ -1565,6 +1549,7 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME quick_checks_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/quick_checks.py --self-test)
     # (Stage 210) tools/slots.py: the machine's slots taken and freed, a build's and a run's estimates, the report
     add_test(NAME slots_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/slots.py --self-test)
+    set_property(TEST slots_self_test APPEND PROPERTY LABELS "reads:tools/slots.py") # (Stage 1543)
     # (Stage 516) tools/quiet_godot.py: an application run by a tool on the GPU shows no window, takes no focus, at no one's pace
     add_test(NAME quiet_godot_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/quiet_godot.py --self-test)
     # (Stage 448) tools/peers.py: a stage number claimed once, the lands said once at a worktree's make
