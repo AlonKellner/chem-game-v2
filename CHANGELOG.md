@@ -2,8 +2,9 @@
 
 ## Unreleased (2026-12-26, Stage 1611; the records of main made again)
 
-- **28 records made again** (GAME_SPEC 0.1609.1, no design change; `docs/TDD_1611_RECORDS_STALE_SINCE_1577.md`): main's own
-  code had stopped matching them since Stage 1577's settling rule (an A/B on quota across 1577's merge). Every reading is
+- **28 records made again** (GAME_SPEC 0.1609.1, no design change; `docs/TDD_1611_RECORDS_OF_MAIN_MADE_AGAIN.md`): main's own
+  code no longer matched them; quota's record matched at Stage 1577's merge's first parent and not at the merge (measured), the
+  other 27 probably for the same cause (not measured one by one). Every reading is
   within its resolution (the largest, 0.28 of it: iodine_clock's c2 celsius, quota's funnel celsius): nothing for
   `make approvals`. No code, no data. Extraction's and triiodide's are Stage 1600's.
 

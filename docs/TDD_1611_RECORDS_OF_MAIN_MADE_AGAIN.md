@@ -1,4 +1,4 @@
-# Stage 1611: the records of main made again (28, stale since Stage 1577)
+# Stage 1611: the records of main made again (28 that no longer matched main's code)
 
 Requests: Chem and the Inbox (Speed's Stage 1600 found them; 2026-12-26). No code, no data: the records only.
 
@@ -12,6 +12,8 @@ the runners:
 - The A/B of Stage 1577's merge (cfb6e1fcbd) against its first parent (cfb6e1fcbd^1), `make verify-record ID=quota`, each held to
   the record file as it stood at that commit: on the parent quota's record is the code's (nothing moves); on the merge it moves.
   The merge changed the settling (Stage 1577's rule, `SAME_KELVIN`), after Stage 1393 made these records at 11:04.
+  Measured for quota only. The other 27 are in the same span (main's records and code since Stage 1577), probably
+  the same cause, but not measured one by one across that merge.
 - This stage: every record made again on the runners from main's tip 6549c0480 (`make verify-record`), the 28 listed here
   (extraction's and triiodide's are Stage 1600's).
 
