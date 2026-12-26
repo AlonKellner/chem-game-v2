@@ -893,6 +893,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [mukerjee1971cmc] Mukerjee; Mysels (1971). Critical Micelle Concentrations of Aqueous Surfactant Systems (NSRDS-NBS 36). https://nvlpubs.nist.gov
 - [mulero2012tension] Mulero; Cachadiña; Parra (2012). Recommended Correlations for the Surface Tension of Common Fluids. Journal of Physical and Chemical Reference Data 41, 043105. https://doi.org/10.1063/1.4768782
 - [mysels1965cmc] Mysels (1965). [CMC of sodium dodecyl sulfate in 0.2 M salt].
+- [naca1959report1300] National Advisory Committee for Aeronautics (1959). Basic Considerations in the Combustion of Hydrocarbon Fuels with Air (NACA Report 1300).
 - [nagy2003robust] Nagy; Braatz (2003). Robust nonlinear model predictive control of batch processes. AIChE Journal 49, 1776-1786. https://doi.org/10.1002/aic.690490715
 - [nicol2018cupric] Nicol; Akilan (2018). The kinetics of the dissolution of chrysocolla in acid solutions. Hydrometallurgy 178, 7-11. https://doi.org/10.1016/j.hydromet.2018.04.001
 - [nicol2018malachite] Nicol (2018). The kinetics of the dissolution of malachite in acid solutions. Hydrometallurgy 177, 214-217. https://doi.org/10.1016/j.hydromet.2018.03.017
