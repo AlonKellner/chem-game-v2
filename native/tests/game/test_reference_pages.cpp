@@ -467,6 +467,68 @@ TEST_CASE("reference pages: at a person's pace, the dyes' page says at which str
 	CAPTURE(deep);
 	CHECK(hand.alpha_of(few) == 255);
 	CHECK(hand.alpha_of(deep) == 255);
+	// (Stage 1546) each dye's cell says which strength each swatch is, and each swatch is a colour a person can see: at least 24 px
+	// high, a few drops' over the strong's, the words drawn beside it; every row on the page the same way
+	CHECK(hand.alpha_of("a few drops") == 255);
+	CHECK(hand.alpha_of("strong") == 255);
+	size_t rows_seen = 0;
+	for (size_t k = 0; k < dyes.rows.size(); ++k) {
+		if (!hand.seen("reference:dyes:" + std::to_string(k))) {
+			continue; // (a row scrolled off the list has no swatches on the screen)
+		}
+		++rows_seen;
+		for (size_t col = 0; col < dyes.rows[k].deep.size(); ++col) {
+			if (dyes.rows[k].deep[col].value.empty()) {
+				continue;
+			}
+			const std::string base = "reference:dyes:swatch:" + std::to_string(k) + ":" + std::to_string(col) + ":";
+			const std::vector<lab::a11y::Element> tree = hand.ui->elements();
+			const lab::a11y::Element *few_e = hand.element(tree, base + "few"), *strong_e = hand.element(tree, base + "strong");
+			REQUIRE_MESSAGE(few_e != nullptr, base << "few not in the tree");
+			REQUIRE_MESSAGE(strong_e != nullptr, base << "strong not in the tree");
+			CHECK(few_e->label == "a few drops");
+			CHECK(strong_e->label == "strong");
+			CHECK(few_e->value == dyes.rows[k].cells[col].value);
+			CHECK(strong_e->value == dyes.rows[k].deep[col].value);
+			CHECK(few_e->h >= 24.0f);
+			CHECK(strong_e->h >= 24.0f);
+			CHECK(few_e->w >= 24.0f);
+			CHECK(few_e->y + few_e->h <= strong_e->y); // (one over the other, not overlapping)
+		}
+	}
+	CHECK(rows_seen >= 3);
+	// a hand reaches a swatch where the screen shows it and rests on it
+	float sx = 0.0f, sy = 0.0f;
+	REQUIRE(hand.seen("reference:dyes:swatch:0:0:strong", sx, sy));
+	hand.glide(sx, sy, 0.4);
+	hand.pause(0.1);
+	CHECK(hand.alpha_of("strong") == 255);
+}
+
+TEST_CASE("reference pages: a bench set again into the same buffer at the same length gives its own pages, not the one before it (Stage 1546)") {
+	// two puzzles whose benches differ in one given row (iron, lead) and so in length not at all; a third opened between
+	// them frees the first's buffer for the next to take, the address and the size the old key was made of
+	Hand hand;
+	const auto first_row = [&](const char *row) {
+		hand.open_puzzle(nlohmann::json::array({ nlohmann::json{ { "reference:densities", nlohmann::json::array({ row }) } } }));
+		if (!hand.seen("notebook:tab:reference")) {
+			hand.press("notebook");
+		}
+		hand.press("notebook:tab:reference");
+		hand.press("notebook:ref:densities");
+		const std::vector<lab::a11y::Element> rows = hand.rows_of("densities");
+		REQUIRE(rows.size() == 1);
+		return rows[0].label;
+	};
+	const RefTable &all = made(Table::densities);
+	const lab::reftab::Row *iron = all.row("iron"), *lead = all.row("lead");
+	REQUIRE(iron != nullptr);
+	REQUIRE(lead != nullptr);
+	CHECK(first_row("iron").find(iron->name) != std::string::npos);
+	hand.open_puzzle(nlohmann::json::array()); // (another bench between, its pages not asked)
+	const std::string second = first_row("lead");
+	CHECK(second.find(lead->name) != std::string::npos);
+	CHECK(second.find(iron->name) == std::string::npos);
 }
 
 TEST_CASE("reference pages: at a person's pace, the notebook's reference to a dye's row and a metal's \"why\" eased open, by the hand and by the keys (Stage 1486)") {

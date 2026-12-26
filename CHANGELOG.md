@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1546; the reference pages mended: a bench's identity keys them, a dye's two strengths are two swatches that say which they are)
+
+- `docs/TDD_1546_REFERENCE_PAGES_MENDED.md`, GAME_SPEC §13.35 (Screen's review of Stage 1486). (1) `ref_pages` kept its pages by the
+  bench's buffer address and length: a bench set again into the same buffer at the same length read the pages of the one
+  before. The bench's text now carries an identity, a number each set takes (`BenchText::rev`). (2) The dyes' cells stacked
+  two strengths in 12 px squares that said nothing: each is a swatch 24 px high with its colour's name beside it and "a few
+  drops" or "strong" under that, the rows of a table with a second strength 64 px (was 44), named in the tree
+  (`reference:dyes:swatch:<row>:<column>:few|strong`). (3) Stage 58's check of copper sulfate's 19.7 g/100 g, dropped at
+  1486, is back on the solubility page, and equals the table's own value. No golden or record moves.
+
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land

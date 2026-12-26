@@ -3,6 +3,9 @@
 #include "lab/calculator.hpp"
 
 #include "chem/builtin_ids.hpp"
+#include "chemdata/provenance.hpp"
+#include "lab/reference_tables.hpp"
+#include "lab/tables.hpp"
 
 #include <doctest/doctest.h>
 
@@ -111,6 +114,26 @@ TEST_CASE("calculator screen: the notebook's tabs, the reference's pages from th
 	p.click("notebook:ref:solubility"); // (Stage 1486: Stage 58's copper sulfate page is the solubility table, one row of it: its pages test_reference_pages.cpp)
 	eased();
 	CHECK(p.drawn("g/100 g"));
+	{ // (Stage 1546; Stage 58's check of copper sulfate's 19.7 restored) its row's 20 C cell: the table's own value, the model's
+		std::string why;
+		const std::shared_ptr<const chemdata::Sources> sources = chemdata::read_sources(pupil::read("data/sources.json"), chemdata::OFFICIAL, why);
+		REQUIRE_MESSAGE(sources != nullptr, why);
+		lab::page::Works works;
+		REQUIRE_MESSAGE(lab::page::read_works(pupil::read("data/references.json"), works, why), why);
+		const lab::reftab::RefTable table = lab::reftab::make(lab::reftab::Table::solubility, lab::builtin_tables(), sources.get(), works);
+		const lab::reftab::Row *row = table.row("copper_sulfate_pentahydrate");
+		REQUIRE(row != nullptr);
+		size_t at = table.columns.size();
+		for (size_t c = 0; c < table.columns.size(); ++c) {
+			if (table.columns[c].label.find("20") == 0) {
+				at = c;
+			}
+		}
+		REQUIRE(at < row->cells.size());
+		const std::string value = row->cells[at].value;
+		CHECK(value.find("19.7") == 0); // g per 100 g of water at 20 C: the model's own 19.66 (Stage 341)
+		CHECK(p.drawn(value));
+	}
 	p.click("notebook:tab:calculator");
 	p.click("notebook:calc:mass");
 	p.click("notebook:calc:field:0");

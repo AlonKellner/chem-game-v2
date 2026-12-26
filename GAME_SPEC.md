@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1545.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1545.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -11368,6 +11368,11 @@ show them (`notebook:ref:<table>`, the compendium's look) are RT-B's.
   list scrolling to keep the next row coming; Enter pins the card), markers (group `<table> sources`), the "why" a
   button on while open. A puzzle that gives tables says so on its help card, "given: a table of densities and ...",
   with a link that opens the first. Rows are found only whole in the list.
+- **Mended** (Stage 1546, `docs/TDD_1546_REFERENCE_PAGES_MENDED.md`): the pages kept by the bench's own identity (`Ui::Impl::BenchText::rev`,
+  a number each set takes), never its buffer's address and length, so a bench set again into the same buffer at the same
+  length shows its own pages; a dyes cell with two strengths draws each as a swatch 24 px high, the few drops' over the
+  strong's, its name beside it and which strength it is under that, every row of a table with a second strength `REF_ROW_DEEP`
+  high (`reference:dyes:swatch:<row>:<column>:few|strong`, a region of the tree: its label the strength, its value the colour's name).
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
