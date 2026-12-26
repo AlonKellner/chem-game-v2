@@ -289,7 +289,7 @@
 		{
 			"part": "4: Clean copper",
 			"title": "The iron left over",
-			"text": "Pour 15 mL of the hydrochloric acid into the flask. Then put the burner under the flask and open its valve about a third.",
+			"text": "Pour 15 mL of the hydrochloric acid into the flask. Then put the burner under the flask, right-click the burner and open its valve about a third.",
 			"why": "There was more iron than the copper needed. Fe + 2 HCl -> FeCl2 + H2: acid takes iron and leaves copper, and warm acid is far quicker.",
 			"checks": [
 				{
@@ -362,7 +362,7 @@
 		},
 		{
 			"title": "Burner off",
-			"text": "Close the burner's valve, and let the flask cool. Speed up time if you like.",
+			"text": "Right-click the burner and close its valve, then let the flask cool. Speed up time if you like.",
 			"why": "Never carry or pour hot acid: it burns, and it fumes.",
 			"checks": [
 				{
