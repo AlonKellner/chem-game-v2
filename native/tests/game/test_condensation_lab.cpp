@@ -58,8 +58,9 @@ double water_in(const lab::ItemView &v) {
 	return mol;
 }
 
-std::string bench(const std::string &contents, double celsius) {
-	return R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+std::string bench(const std::string &contents, double celsius, bool sealed = false) {
+	const std::string shut = sealed ? R"(, "air_changes_per_h": 0)" : "";
+	return R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000)" + shut + R"(}, "items": [
 		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [10, 7], "celsius": )" +
 		std::to_string(celsius) + R"(, "contents": )" + contents + "}]}";
 }
@@ -287,6 +288,66 @@ TEST_CASE("condensation: a beaker of ice water in the room's humid air takes dew
 	MESSAGE("by its mouth: " << mouth_g * 1e3 << " mg; the room's air lost " << (steam_before - air_steam()) * WATER_G * 1e3
 							 << " mg and the outdoors " << (outside_before - out_steam()) * WATER_G * 1e3 << " mg");
 	CHECK(lost_g == doctest::Approx(out_g + in_g + mouth_g).epsilon(0.01));
+}
+
+// (Stage 1280) the two halves of the claim above, which the Inbox asked for because its number was seen first: the old
+// form is still exactly true where it was true before, and the new form still catches steam that really goes missing.
+TEST_CASE("condensation: in a SEALED room the dew is the room's air alone, as it was before the vent (Stage 1280)") {
+	auto l = open(bench(R"({"ice": {"g": 60}, "water": {"g": 60}})", 0.0, true));
+	const auto air_steam = [&] {
+		const lab::LabView view = l->view();
+		return view.air_mol.count("steam") != 0 ? view.air_mol.at("steam") : 0.0;
+	};
+	const auto out_steam = [&] {
+		const lab::LabView view = l->view();
+		return view.outdoors_mol.count("steam") != 0 ? view.outdoors_mol.at("steam") : 0.0;
+	};
+	ok(*l, R"({"do": "wait", "seconds": 1})");
+	const double steam_before = air_steam(), outside_before = out_steam(),
+				 water_before = water_in(*find(l->view(), "beaker"));
+	ok(*l, R"({"do": "wait", "seconds": 600})");
+	const lab::LabView view = l->view();
+	const lab::ItemView *b = find(view, "beaker");
+	REQUIRE(b != nullptr);
+	const double out_g = on(*b, "water", 1) * WATER_G, in_g = on(*b, "water", -1) * WATER_G;
+	const double mouth_g = (water_in(*b) - water_before) * WATER_G;
+	const double room_lost = (steam_before - air_steam()) * WATER_G;
+	MESSAGE("sealed: the room's air lost " << room_lost * 1e3 << " mg, the outdoors "
+										   << (outside_before - out_steam()) * WATER_G * 1e3 << " mg");
+	CHECK(out_g > 0.05); // the dew still forms: a sealed room is not a still one
+	// the vent shut, the outdoors gives nothing and takes nothing, so the OLD form holds exactly
+	CHECK(outside_before - out_steam() == doctest::Approx(0.0).epsilon(0.01).scale(1e-6));
+	CHECK(room_lost == doctest::Approx(out_g + in_g + mouth_g).epsilon(0.01));
+}
+
+TEST_CASE("condensation: the dew's balance catches steam that really goes missing (Stage 1280)") {
+	// the catalogue's rule (GAME_SPEC §18): a check earns its place by firing on a corrupted trace. Here the trace is
+	// corrupted by hand -- the air is told it gave up a twentieth less than it did -- and the balance must refuse it.
+	auto l = open(bench(R"({"ice": {"g": 60}, "water": {"g": 60}})", 0.0));
+	const auto air_steam = [&] {
+		const lab::LabView view = l->view();
+		return view.air_mol.count("steam") != 0 ? view.air_mol.at("steam") : 0.0;
+	};
+	const auto out_steam = [&] {
+		const lab::LabView view = l->view();
+		return view.outdoors_mol.count("steam") != 0 ? view.outdoors_mol.at("steam") : 0.0;
+	};
+	ok(*l, R"({"do": "wait", "seconds": 1})");
+	const double steam_before = air_steam(), outside_before = out_steam(),
+				 water_before = water_in(*find(l->view(), "beaker"));
+	ok(*l, R"({"do": "wait", "seconds": 600})");
+	const lab::LabView view = l->view();
+	const lab::ItemView *b = find(view, "beaker");
+	REQUIRE(b != nullptr);
+	const double out_g = on(*b, "water", 1) * WATER_G, in_g = on(*b, "water", -1) * WATER_G;
+	const double mouth_g = (water_in(*b) - water_before) * WATER_G;
+	const double lost_g = ((steam_before - air_steam()) + (outside_before - out_steam())) * WATER_G;
+	const double dew_g = out_g + in_g + mouth_g;
+	REQUIRE(dew_g > 0.0);
+	CHECK(lost_g == doctest::Approx(dew_g).epsilon(0.01)); // the true trace balances
+	// and a trace short by a twentieth does not: the balance is tight enough to see a real loss, not only a gross one
+	CHECK_FALSE(lost_g * 0.95 == doctest::Approx(dew_g).epsilon(0.01));
+	CHECK_FALSE(lost_g * 1.05 == doctest::Approx(dew_g).epsilon(0.01));
 }
 
 TEST_CASE("condensation: a beaker of hot water: its steam condenses on its own cooler upper walls, held there up to its hold, the rest run back into it; nothing made or lost (Stage 441)") {

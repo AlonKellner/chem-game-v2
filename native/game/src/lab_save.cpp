@@ -786,11 +786,11 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 			}
 			for (const SpeciesId s : { builtin::nitrogen, builtin::oxygen, builtin::carbon_dioxide, builtin::steam }) {
 				const auto at = static_cast<size_t>(s.index);
-				const int64_t saved = s.index >= 0 && at < indoors.state.amount.size() ? indoors.state.amount[at] : 0;
+				const int64_t in_room = s.index >= 0 && at < indoors.state.amount.size() ? indoors.state.amount[at] : 0;
 				// carbon dioxide comes from the air outside, whatever this room has made of its own
 				const int64_t held = s.index == builtin::carbon_dioxide.index
 						? static_cast<int64_t>(static_cast<double>(dry) * ROOM_CO2_PPM * 1e-6)
-						: saved;
+						: in_room;
 				if (held > 0) {
 					b.set_amount(impl->outdoors, s, Amount{ held * OUTSIDE_ROOMS });
 					air_mol += static_cast<double>(held) * chem::MOL_PER_QUANTUM;
