@@ -463,7 +463,10 @@ two of water; the density jar's scale; the reference table (water 1.00, salt wat
 **Solved:** each cup on the scale: 50 g, 53.5 g, 50 g, 53.5 g. The heavier are salt water.
 *Salt water is heavier for its size than water.*
 
-The first of the "salt water or water" roads (27). **Run:** only written.
+The first of the "salt water or water" roads (27). **Run:** built (Flow's Stage 1470, `data/puzzles/heavier_water.json`, numbered
+"19a"): four 250 mL cups of 50 mL each, two of 10 % salt water and two of water; on the top-loading scale they read 133.44 g and
+129.82 g (each cup's glass 80 g), 3.6 g apart; the heavier two into the salt water jug, and both goals are met. The bench keeps
+each cup's contents and weight from its details: only the scale tells.
 
 ### 20. The balloon on the empty flask (R) (the user's 14 and 15)
 **Asked:** make a balloon grow, without boiling anything. *Bench: two flasks, each with a balloon on its neck. One flask is full to the neck
@@ -509,6 +512,8 @@ the hot salt keeps 1.6 g, the saltpetre 7 g.
 **Round 3** *(approved, q1481)*: start it the wrong way round. The burner already stands under the salt cup, and the saltpetre's cup is off it; the
 cups are clamped, so the burner is what moves. The first step of the solution is to see that the fire is under the wrong cup. It keeps the
 constraints: each cup's goal still names its solid, and sharing is still shut out.
+Built (Flow's Stage 1471): the bench's setup sets the burner under the salt cup, unlit; the solution takes it off (`unheat`) and under the
+saltpetre.
 
 ### 23. While it is warm (R) (before 28, the user's C)
 **Asked:** the sand, clean, with no saltpetre on it. *Bench: 14 g of saltpetre and 2 g of sand mixed; 20 mL of water; a burner; a funnel with
@@ -737,6 +742,7 @@ into each, both piles gone.
 
 **Round 3:** the two chalk cups and the two acid cups are clamped. The water cannot be shared out evenly first, which would teach the wrong
 thing: the acid is what must be shared, not the water.
+Built (Flow's Stage 1471): the four cups clamped; 7 mL from the big acid cup into the small one, then each into its pile, still solves it.
 
 ### 35. Fill the balloon, keep it full (R) (the user's 26)
 **Asked:** a balloon that is still full when everything is back at room temperature. *Bench: a flask, a balloon, acid, chalk, a burner.*

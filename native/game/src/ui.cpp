@@ -1665,7 +1665,14 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 		x.explain = e.value("explain", "");
 		// (Stage 1365) its number in the walk-throughs, before its title: the user's notes, the reports and the docs use one
 		if (e.contains("number")) {
-			x.title = std::to_string(e.at("number").get<int64_t>()) + ". " + x.title;
+			// (Stage 1470) or digits and one lower-case letter ("19a"): a puzzle put between two until the one renumbering
+			std::string n = e.at("number").is_string() ? e.at("number").get<std::string>() : std::to_string(e.at("number").get<int64_t>());
+			const bool lettered = n.size() >= 2 && n.back() >= 'a' && n.back() <= 'z';
+			if (n.empty() || !std::all_of(n.begin(), n.end() - (lettered ? 1 : 0), [](char c) { return c >= '0' && c <= '9'; }) || (e.at("number").is_string() && !lettered)) {
+				why = "experiment " + x.id + ": a number is a whole number, or its digits and one lower-case letter (\"19a\")";
+				return false;
+			}
+			x.title = n + ". " + x.title;
 		}
 		for (const json &h : e.value("hints", json::array())) {
 			x.hints.push_back(h.get<std::string>());
@@ -3309,6 +3316,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		if ((name.rfind("format:", 0) == 0 || name == "save" || name == "export:panel") && !m.export_open) {
 			return false; // (Stage 205) the export panel's, while it is open
+		}
+		if ((name.rfind("log:", 0) == 0 || name == "unlog") && std::none_of(m.view.notebook.begin(), m.view.notebook.end(), [](const NoteEntry &e) { return !e.quantity.item.empty(); })) {
+			return false; // (Stage 1462) the log's buttons, drawn only once a reading is recorded: none, nowhere (as its press does)
 		}
 		return m.notebook_open && m.notebook_tab == tab && centre(Impl::notebook_rect(name));
 	}

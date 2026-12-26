@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1479.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1521.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -751,10 +751,12 @@ reactions to the step, gas activities, affinity and the affinity factor.
   joined by conducting edges is solved at once over the step**, `C dT/dt = −K T + r`, its capacities and
   conductances as the step begins and a reservoir's temperature fixed (Stage 2's edge-by-edge relaxation let the last
   edge win over a long step: a flask between a flame and the room came out 250 K colder at steps of 10 s). A network
-  of one or two cells in closed form, exactly; of up to 64 by backward Euler over the step and over its two halves,
+  of one or two cells in closed form, exactly; of more, whatever its size (Stage 1461: one of more than 64 cells was
+  skipped, and conducted nothing: sixteen test tubes in a water bath stayed cold), by backward Euler over the step and
+  over its two halves,
   extrapolated (Richardson's: second order), each solve direct by an elimination kept in the network's own terms
-  (Grassmann, Taksar and Heyman's: every pivot a sum of positive terms, nothing lost however stiff); a larger network,
-  or one whose solution would take a cell past the network's extremes as the step began or make less entropy than
+  (Grassmann, Taksar and Heyman's: every pivot a sum of positive terms, nothing lost however stiff); one whose solution
+  would take a cell past the network's extremes as the step began or make less entropy than
   nothing, edge by edge by exact two-body relaxation in turn, `Q = C_eff (T_a − T_b)(1 − e^(−UA·h/C_eff))` with
   `C_eff = C_a C_b / (C_a + C_b)` (against a reservoir, the cell's capacity). Between two reservoirs, `Q = UA ΔT h`.
   An edge moves `UA` times its difference's integral over the step; on the tree of each network's strongest edges (to
@@ -2234,7 +2236,8 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
 - **Solution law** (`"law": "solution"`, Stage 87): a reaction among dissolved species, in moles of the reaction per
   kg of the cell's solvent per second,
   `r = k(T) · Π m_j^{n_j} · (Π γ_j^{n_j} / γ‡) · f(A)`, `orders` its list of species `j` with their orders `n_j`
-  (one to four, each ≥ 0), `m_j` each one's molality.
+  (one to four, each ≥ 0), `m_j` each one's molality: (Stage 1448) the activities' own (§10), mol per kg of the cell's
+  liquids that hold what is dissolved, each by its mass; a liquid that dissolves nothing (an oil, mercury) is not in it.
   - **Activities** (Brønsted and Bjerrum's primary salt effect): each `γ_j` the activity model's (§10), and `γ‡` the
     activated complex's, a particle of their charge `z‡ = Σ n_j z_j` with the model's Debye–Hückel part alone. Oppositely
     charged reactants (crystal violet and hydroxide) slow as the ionic strength rises, like charges speed, a neutral
@@ -3036,7 +3039,10 @@ no cell is ever charged.
   **sum of the couple's paths** (Stage 139), each measured in its own solution: its exchange current density at its
   source's molality, scaled by the ion's molality to its reaction order (`1 − α_c`: the source's eq. (12), in
   concentrations) and by another species it goes with to its own (copper's in acid, first order in H⁺: §20). `i_L` the
-  limiting current of the reacting ion reaching a vertical surface by natural convection, `i_L = n F D c Sh / h`, Sh
+  limiting current of the reacting ion reaching a vertical surface by natural convection, `i_L = n F D c Sh / (|ν| h)`
+  (Stage 1445: the ion's flux `D c Sh / h` times the charge one of it carries through the couple, `n F / |ν|`, ν its
+  own coefficient in the half-reaction: F a hydrogen ion in `2 H⁺ + 2 e⁻ → H₂`, 2F/3 an iodide in `3 I⁻ → I₃⁻ + 2 e⁻`,
+  2F a copper ion), Sh
   Wilke, Eisenberg and Tobias's correlation over the immersed height h, the density difference the solution's over its
   water's (a stirred vessel's by its dissipation, as a grain's, §7, is Open). Several half-reactions on one surface (Stage
   139: hydrogen beside copper) each run at the same η-less potential, the current their sum.
@@ -4149,7 +4155,9 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   mesh (the flocs' Darcy flow) over the height of them all, and a sludge kept as several deposits packs as it would as
   one. What lies packed on them presses them: the liquid is driven by its weight and theirs, so a loaded sludge packs
   sooner. A heap of grains stays at a heap's packing. The bed's share (`bed_share`, digested) is theirs by bulk. A deposit's grains keep
-  their number as they dissolve; a tip's are its own until it lands (`Item::tipped`). **The cloud clumps, falls, gels
+  their number as they dissolve; a tip's are its own until it lands (`Item::tipped`). More than the solid's count (Stage 1426,
+  `docs/TDD_1426_STRATA_KEEP_THEIR_GRAINS.md`): a deposit that lost some gives up the share of its grains that went with it,
+  and the rest comes from every deposit alike, by its grains. **The cloud clumps, falls, gels
   and shades by its own grains**, what is held up less what lies (a turbidity sensor reads those too); what a stirrer
   must lift is all of it. Drawn, each deposit is at its own bulk: a heap of grains stands while a sludge rises about it,
   and what the sludge buries of it is hidden behind it (but where a heap is as wide as its vessel: there it lies against
@@ -7613,8 +7621,9 @@ input to them, and a session script is a list of them.
       left, M mL in the <vessel> after", or what spills). Letting go is as before.
       What is left ends within 1 % of the brim of the target (the plan's own catch-up; its stream's last drops);
       the lab is asked `pour {from, rate}` as by any hand.
-    The keys `[` and `]` (or `-` and `+`) set the clock's speed a stop of its slider down and up, at any time, to
-    watch a pour begin slowly (a hand at work still runs at 1x at the most).
+    The keys `[` and `]` (or `-` and `+`) set the clock's speed a stop down and up, at any time, to watch a pour
+    begin slowly (a hand at work still runs at 1x at the most). Since Stage 1421 the stops are 1, 2 and 5 a decade
+    (0.2x, 0.5x, 1x, 2x, 5x, 10x, 20x ...), so the lab's sound is heard faster and slower without the slider.
     (Stage 475; the user, 2026-12-14: "Solids should be pourable just like liquids") A powder, dry or under its
     liquid, is poured as a liquid is: the same approach, bar, target, five seconds and let-go, the vessel turned to
     the tilt its law gives the rate the hand means, that rate as what it holds stands (`Lab::pour_tilt`: what runs of
@@ -8193,7 +8202,7 @@ tree names each chip `panel:<name>`, so every player reaches what the rule gives
 | carry an item to the cabinet | `stow` |
 | carry an item or a part to the trash (the box at the cabinet's foot), or Backspace with it in hand or chosen and nothing being typed (Stage 34) | `trash`; the last put there stands in the box and is taken up again as an item of the cabinet is (`place`, `stow`) |
 | the undo key (Ctrl+Z, Cmd+Z; Stage 34) | `restore`: the last put in the trash is back where it stood, and chosen |
-| `]` or `+`, `[` or `-`, nothing being typed (Stage 174) | the clock's speed a stop of its slider up or down (the screen's: no command) |
+| `]` or `+`, `[` or `-`, nothing being typed (Stage 174) | the clock's speed a stop up or down, 1, 2, 5 a decade (Stage 1421; the screen's: no command) |
 | the trash box's "empty", while something is in it (Stage 38) | `empty_trash` |
 | carry a burner onto a vessel | `heat` |
 | carry a balloon, a condenser or a stopper onto a vessel | `attach` (a stopper: into its neck, sealing it; Stage 28) |
@@ -9006,7 +9015,9 @@ stand on.
   experiment is, and a catalogue with one that is not, or one without a kind or a known section, is refused whole.
   (Stage 1365, the user's look of 2026-12-25) A puzzle's `"number"` is its number in the walk-throughs, shown before its
   title in the list and on its card ("48. Green"), so the user's notes, the reports and the docs use one number; every
-  number and title is held to the walk-throughs' headings by a test, and changes only with the user's word.
+  number and title is held to the walk-throughs' headings by a test, and changes only with the user's word. (Stage 1470) A
+  puzzle put between two carries the walk-throughs' letter, its number a string of digits and one lower-case letter
+  ("19a. Heavier water"), until the one renumbering; any other string is refused.
   Solved is chem-progress/1's, as an experiment's done (`Ui::puzzle_list`). Its benches are in `data/puzzles/`, their
   goals on bench vessels (§13.5). The first two: `pour_apart` (1, three liquids, three cups) and `one_cup_short` (2,
   one cup short), each solved in `test_puzzles.cpp` by its walkthrough's steps.
