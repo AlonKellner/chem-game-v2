@@ -828,7 +828,7 @@ auto Ui::Impl::paint_speed() -> void {
 	const float at = speed_x(speed_now());
 	rect_fill(Rect{ at - 6, r.y + 2, 12, r.h - 4 }, paused ? DIM : BUTTON_ON);
 	outline(Rect{ at - 6, r.y + 2, 12, r.h - 4 }, INK, 1);
-	const std::string shown = speed_text(speed_now()) + (hand_working() && speed_now() > 1.0 ? "  (hand: 1x)" : "") +
+	const std::string shown = speed_text(speed_now()) + ((hand_working() || view.tipping) && speed_now() > 1.0 ? "  (hand: 1x)" : "") +
 			(most < SPEED_MOST ? "  (" + speed_text(most) + " at most: the file's)" : "");
 	text(r.x, r.y + r.h + 14, shown, paused ? DIM : INK, 14);
 }

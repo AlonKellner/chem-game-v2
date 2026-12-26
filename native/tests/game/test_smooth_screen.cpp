@@ -1527,6 +1527,51 @@ TEST_CASE("smooth: a heap tipped out whole leaves its jar and lands in the flask
 	CHECK(moving[1] >= 12);
 }
 
+// (Stage 1522, SM1; Screen's) the same by a hand: fizz's first step as a person plays it, every frame of it walked as a
+// lesson's walk is, the picture's every tile: the jar picked up, held over the flask, its powder tipped, the jar set back
+TEST_CASE("smooth: a jar of powder tipped into a flask of acid by a hand at a person's pace, no tile of the picture changes at once (Stage 1522)") {
+	std::vector<lab::SmoothExcluded> declared;
+	std::vector<std::string> excluded;
+	std::string refused, why;
+	REQUIRE_MESSAGE(lab::smooth_excluded(read("data/smooth.json"), declared, refused), refused);
+	for (const lab::SmoothExcluded &e : declared) {
+		excluded.push_back(e.id);
+	}
+	double clock_ms = 0.0;
+	const auto open = [&] {
+		std::unique_ptr<lab::Ui> ui = std::move(opened("fizz")->ui);
+		ui->set_clock([&clock_ms] { return clock_ms += 0.25; });
+		return ui;
+	};
+	std::unique_ptr<lab::Pupil> p = opened("fizz");
+	p->ui->set_clock([&clock_ms] { return clock_ms += 0.25; });
+	lab::SmoothScreen screen(*p->ui, open);
+	lab::SmoothWalk walk(screen, lab::SmoothMeasure{}, excluded);
+	int frames = 0, tipping = 0;
+	p->on_frame = [&](double seconds) {
+		walk.frame(seconds);
+		++frames;
+		tipping += p->ui->lab().view().tipping ? 1 : 0;
+	};
+	for (const lab::TutorialGesture &g : std::vector<lab::TutorialGesture>(p->ui->tutorial()->gestures())) {
+		REQUIRE_MESSAGE(p->person(g, why), why);
+	}
+	p->frames(120); // (the tip, and the jar back on its place)
+	walk.finish();
+	p->on_frame = nullptr;
+	const lab::SmoothReport &report = walk.report();
+	for (const lab::SmoothFound &f : report.found) {
+		MESSAGE("changed at once at " << f.screen_s << " s, a frame of " << f.frame_s << " s: the tile at " << f.move.x << "," << f.move.y << ", " << f.move.samples << " samples, " << f.move.eye << " on the eye, body "
+				<< f.move.body << "; excluded: " << f.excluded);
+	}
+	MESSAGE(frames << " frames, a tip under way after " << tipping << "; " << report.violations() << " violations, " << report.unresolved << " unresolved");
+	CHECK(p->tutorial().step == 1);
+	CHECK(tipping >= 20); // (its 24 frames were walked)
+	CHECK(screen.failure() == "");
+	CHECK(report.shown > 0);
+	CHECK(lab::check_SM1(report) == "");
+}
+
 // (Stage 1147, SM1) a residue too thin to raise the floor's level by a step's seen height, gone whole at once: seen by its
 // colour over the floor, it went in one frame (separate 7: 0.15 mL of the mix's residue, 81 um deep, by 85.8)
 TEST_CASE("smooth: a residue too thin to see by its height, tipped out whole while the clock stands, goes over a tip, not in a frame (Stage 1147)") {
@@ -1702,10 +1747,22 @@ TEST_CASE("smooth: a solid tipped in at once rises from the vessel's floor over 
 			items.push_back(it);
 		}
 	}
+	for (nlohmann::json &it : items) {
+		if (it["id"] == "soda") {
+			it["contents"]["sodium_carbonate"]["g"] = 40;
+		}
+	}
 	bench["items"] = items;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench.dump(), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	const auto must = [&](const char *c) { REQUIRE_MESSAGE(ui->lab().command(c, why), why); };
+	SUBCASE("tipped in by a script, all of it there at once") {
+		// (Stage 1522: this case as it was, but 40 g for 20: the ease it is drawn by now is ARRIVE_S's, not a tip's)
+		const auto [most, all] = frames_move(*ui, "beaker", [&] { must(R"({"do": "tip", "species": "sodium_carbonate", "from": "soda", "to": "beaker", "all": true})"); }, 40);
+		MESSAGE("a heap there at once: " << all << " samples about the beaker moved in all, at most " << most << " in a frame");
+		CHECK(all >= 8);
+		CHECK(most <= 0.6 * all);
+	}
 	SUBCASE("tipped in") {
 		const auto [most, all] = frames_move(*ui, "beaker", [&] { must(R"({"do": "tip", "species": "sodium_carbonate", "from": "soda", "to": "beaker", "g": 20, "begin": true})"); }, 120);
 		MESSAGE("a heap tipped in: " << all << " samples about the beaker moved in all, at most " << most << " in a frame");

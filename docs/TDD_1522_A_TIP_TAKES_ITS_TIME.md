@@ -35,6 +35,8 @@ does not know of jumps.
     else is in the air. Before this stage it waited until the liquid's tail had landed. That wait is the first of three candidates for
     SM1's row in `sulfate` step 15 (docs/TDD_1425_STREAM_FRONT.md, on Stage 1425's branch): **not confirmed**.
 
+**What a player sees change.** A big heap takes seconds: heating_curve's tray of ice goes at its lip's rate, not in 0.4 s.
+
 Known limits: a wet solid is tipped as a dry one is; the fall itself, from lip to surface, stays the screen's.
 Not in this stage: a pour by command, an emptying, a powder tipped by a held tilt.
 
@@ -70,6 +72,22 @@ The limits were set before any run. `native/tests/game/test_timed_tip.cpp`:
 
 **Today's rattle**, `TODAY_DB`: -8.64 dB, the sound test's own case on main at 3efd7b0f8e without `begin`, on a runner
 (2026-12-26).
+
+**A hand at a person's pace** (test_smooth_screen.cpp): fizz's first step, its powder tipped into the flask, every frame
+walked as a lesson's walk is (SM1). **The clock's pill**: at 60x its figure goes to 1x over some 0.06 s as the tip begins
+and back after, no frame more than half of the way.
+
+### Tests whose watching changed
+
+No limit moved. Each judges at least the frames and the same pixels it did, but for the last row.
+
+| Test | Before | Now |
+|---|---|---|
+| Stage 720's heap | 40 frames after the tip; both piles' heights; the grains' body `jar~stream` | the same frames and heights; the grains' body by its new name |
+| Stage 1147's residue | 40 frames, paused; no step may run | the same frames; the clock moves by the tip's 0.4 s, within one frame, and stands again. "No step ran" cannot hold any more: rule 8 |
+| Stage 720's wet tray | the first 12 frames, half of the 0.4 s ease; the bed's level, its wetness and what is seen through | every frame of the tip's first half, however long (12 or more); the same three. The most a frame moves is held, as before, against what the first half moved: in 12 frames of a tip of seconds that was 2.5 of the picture's own steps of a quarter pixel, one of them 0.4 of it |
+| Stage 764's heap there at once | 40 frames; samples about the beaker; 20 g by a script's command | the same frames and pixels; **40 g**. Now drawn by the 0.3 s ease alone, 20 g moved 6 samples in all where the test asks for 8 to have anything to judge |
+| (new beside it) the same heap tipped as the screen tips it | | 120 frames, the same pixels, the same two limits |
 
 **The tests run before the behaviour** (the same run): of 11, 3 pass and 8 fail. Its first run opened no bench at all (a
 100 mL beaker, a size the lab has not: 50 mL now), and one test read a view already gone; both were the tests' own faults.

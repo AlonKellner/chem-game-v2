@@ -336,3 +336,52 @@ TEST_CASE("timed tip: tipped while its liquid still pours, the solid has a strea
 	CHECK(*first <= 0.2 * most); // limit: Stage 720's for a frame's change
 	CHECK(both > 0); // (two bodies, each with its own name)
 }
+
+TEST_CASE("timed tip: with the clock at 60x the pill's figure goes to the 1x a tip runs at, and back once it has ended, never in one frame (Stage 1522)") {
+	std::string why;
+	auto ui = lab::Ui::open(bench({ { "quartz", { { "g", 10 } } } }, json::object()), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(lab::tap(*ui, "speed:60", why), why);
+	const auto shown = [&] { // the pill's speed: the text under the clock's time, at the top right
+		const lab::DrawList &d = ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text && c.y < 56.0f && c.x > 1840.0f) {
+				const std::string t(d.text.c_str() + c.first);
+				if (!t.empty() && t.back() == 'x') {
+					return t.rfind("1/", 0) == 0 ? 1.0 / std::stod(t.substr(2)) : std::stod(t);
+				}
+			}
+		}
+		return 0.0;
+	};
+	const double frame = 1.0 / 60.0;
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	const double chosen = ui->speed();
+	REQUIRE(chosen > 50.0);
+	CHECK(std::fabs(shown() - chosen) <= 0.5); // limit: the figure's own rounding
+	ok(ui->lab(), BEGIN);
+	const int64_t began = ui->lab().ticks();
+	double was = shown(), least = was, most_step = 0.0;
+	int tip_frames = 0;
+	std::string figures;
+	for (int k = 0; k < 90; ++k) {
+		ui->frame(frame);
+		const bool tipping = ui->lab().view().tipping;
+		tip_frames += tipping ? 1 : 0;
+		const double now = shown();
+		REQUIRE(now > 0.0);
+		least = std::min(least, now);
+		most_step = std::max(most_step, std::fabs(std::log(now / was)));
+		figures += " " + std::to_string(std::llround(now));
+		was = now;
+	}
+	MESSAGE("the pill, frame by frame:" << figures);
+	CHECK(tip_frames >= 22); // (the 0.4 s of the tip were seen, not run through in a frame)
+	CHECK(ui->lab().ticks() > began);
+	CHECK(least == 1.0);
+	CHECK(most_step <= 0.5 * std::log(chosen)); // limit: no frame shows half of the way
+	CHECK(std::fabs(was - chosen) <= 0.5); // (back at the player's own)
+	CHECK(ui->speed() == chosen); // (which was never changed)
+}

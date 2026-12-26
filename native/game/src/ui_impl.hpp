@@ -3624,6 +3624,16 @@ struct Ui::Impl {
 	bool exchanging = false;
 	// (Stage 1522) and a tip, a hand's work, at its own pace: no faster than the lab's
 	double clock_speed() const { return std::min(hand_working() || view.tipping ? std::min(speed_now(), 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
+	// (Stage 1522; Screen) the clock's figure on its pill: the speed it runs at, on its way there over some SPEED_EASE_S when
+	// something but the player holds it (a tip, a hand's work, an exchange) or lets it go; the player's own choice, at once
+	static constexpr double SPEED_EASE_S = 0.06; // (s of the screen: a design number, so that a tip's 0.4 s shows it there)
+	double slowed_ln = 0.0; // ln of the share of the player's speed shown
+	void ease_speed(double seconds) {
+		const double want = chem::portable::log(clock_speed() / speed_now());
+		slowed_ln = want + (slowed_ln - want) * (seconds > 0.0 ? chem::portable::exp(-seconds / SPEED_EASE_S) : 1.0);
+		slowed_ln = std::fabs(slowed_ln - want) < 0.005 ? want : slowed_ln;
+	}
+	double speed_seen() const { return slowed_ln == 0.0 ? speed_now() : speed_now() * chem::portable::exp(slowed_ln); }
 	void set_speed(float x) {
 		speed = std::min(speed_at(x), lab_view.limits.speed_most);
 	}

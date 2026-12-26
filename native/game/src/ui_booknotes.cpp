@@ -441,7 +441,7 @@ auto Ui::Impl::paint_clock_pill() -> void {
 		polygon({ r.x + 18, cy - 9, r.x + 18, cy + 9, r.x + 32, cy }, GOOD);
 	}
 	bold(r.x + 44, cy + 7, clock_shown(seconds_of_ticks(view.ticks), speed), INK, 19);
-	text(r.x + r.w - 64, cy + 6, speed_text(speed_now()), DIM, 16);
+	text(r.x + r.w - 64, cy + 6, speed_text(speed_seen()), DIM, 16);
 	if (right_notes.pinned == Drawer::Menu) {
 		circle(r.x + r.w - 12, r.y + 10, 3.0f, INK); // (pinned open)
 	}
