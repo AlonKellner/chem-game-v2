@@ -2147,6 +2147,9 @@ bool Ui::set_progress(std::string_view progress_json, std::string &why) {
 	impl_->done = std::move(done);
 	impl_->memory = std::move(memory);
 	++impl_->memory_stamp;
+	if (log.rows.size() != impl_->reaction_log.rows.size()) {
+		impl_->log_h.clear(); // (Stage 1488) another log: its rows shown at their heights; the same rows, solved, ease
+	}
 	impl_->reaction_log = std::move(log); // (Stage 1173)
 	impl_->log_scroll = impl_->chart_scroll = impl_->acid_scroll = Impl::Scrolled{};
 	return true;
@@ -2651,6 +2654,16 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 				return centre(s.box);
 			}
 		}
+	}
+	if (what.starts_with("card:structure:")) { // (Stage 1423, §13.26) an open card's structure picture
+		const Impl::NameCard *c = m.card_of_structure(what.substr(15));
+		if (c == nullptr) {
+			return false;
+		}
+		cards::Content content;
+		cards::content_of(c->name, table_of(m.view.table), content);
+		const Impl::CardLaid laid = m.card_laid(content, c->at.x, c->at.y, c->at.w);
+		return laid.structure != nullptr && centre(laid.picture);
 	}
 	if (what.starts_with("sign:")) { // (Stage 1367, §13.24) a vessel's reaction sign: its badge, the screen's own
 		const SignBadge *b = m.sign_badge(what);
@@ -3420,14 +3433,6 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		const int n = std::atoi(std::string(rest).c_str());
 		return n >= 0 && n < static_cast<int>(m.predicted_items().size()) && centre(Impl::guess_field(n));
-	}
-	if (what.starts_with("compendium:view:")) { // (Stage 1411, §13.33) the compendium's switch, over the list or the table
-		for (const auto &[name, r] : m.comp_switch()) {
-			if (name == what) {
-				return m.comp_views_shown() && centre(r);
-			}
-		}
-		return false;
 	}
 	if (what.starts_with("ptable:")) { // (Stage 1411) a slot of the periodic table, while it is shown
 		Rect r;

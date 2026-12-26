@@ -195,7 +195,9 @@ Note note_of(const chem::SpeciesTable &table, const Result &r, const Ask &ask);
 // its result read once done. The tables (and the sources) are the caller's to keep alive until it is done
 class Job {
 public:
-	Job(Ask ask, Tables tables, std::optional<compendium::Memory> met = std::nullopt, const chemdata::Sources *sources = nullptr);
+	// `held` (Stage 1456; a test's, none in play): the worker begins only once it reads false, so a test of what the
+	// screen shows while a job runs hangs on no pair's cost. It outlives the job, and is false before the job is ended
+	Job(Ask ask, Tables tables, std::optional<compendium::Memory> met = std::nullopt, const chemdata::Sources *sources = nullptr, const std::atomic<bool> *held = nullptr);
 	~Job(); // waits for it
 	Job(const Job &) = delete;
 	Job &operator=(const Job &) = delete;

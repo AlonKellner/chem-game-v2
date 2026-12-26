@@ -93,7 +93,7 @@ make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the in
 make ask KIND=question SUMMARY='...' QUESTION='...'   # (Stage 609) any other question for the user, asked of the inbox first; make ask-wait ID=n: 0 answered, 4 the user's (ask them now, with the inbox's opinion)
 make approvals                  # (Stage 597) the readings recorded beyond their resolution, the stages gone on, for the user to look at (DONE=1,2 or DONE=all: taken; Stage 631: each list's mover and its ranked moves, the answer's first; FULL=1 every big move; BISECT=n|all a train's lists' mover found on the runners; Stage 1474: one entry a move of main's record, a branch's lists from its land on: ALL=1 says which wait; DROP=N WHY='...': a stage given up)
 make pace-hold [ONLY='a b']     # (Stage 676) the short experiments' cost in instructions held to data/pace.json's ceilings, a quarter over at most (one just over is played again, the least of three: Stage 1109; the Mac; about a minute; held where a change moved the game or its data; Stage 776: on main after the land, by tools/main_holds.py, an ALARM to the inbox on failure; LAND_PACE=1: at make land too)
-make pace-work ONLY='a b' [WHY='Stage N: what it pays for (the user, DATE)'] [OWED='since Stage N; NAME owes the fix']  # (Stage 676) their ceilings made again: a lower cost written, one over a quarter dearer refused without WHY= (the ceiling raised, WHY kept: a slower pace is the user's alone to accept, asked of the inbox) or OWED= (the ceiling kept, the cost beside it a second one, said at every gate until it is fixed)
+make pace-work ONLY='a b' [WHY='Stage N: what it pays for (the user, DATE)'] [OWED='since Stage N; NAME owes the fix'] [PAID=RUN]  # (Stage 1539: a debt goes only on PAID=, a gate whose pace job says it is no longer dearer) (Stage 676) their ceilings made again: a lower cost written, one over a quarter dearer refused without WHY= (the ceiling raised, WHY kept: a slower pace is the user's alone to accept, asked of the inbox) or OWED= (the ceiling kept, the cost beside it a second one, said at every gate until it is fixed)
 make records                    # (Stage 416) a behaviour stage's records in one chain: verify-record (APPROVED=1 as its), pace-parts, times-record, then shares-pending (a record moved past its shares: named in bench/verify/shares_pending.txt, measured on main after the land, written in by the next train) and shares-smoke (once over on the runners; SMOKE=0 not)
 ```
 
@@ -579,7 +579,9 @@ nor is replaced by it.
   in the main checkout, a push, and the verifier told. Lands go one at a time (a lock).
 - **`make conflicts B=stage-N [ONTO='stage-M ...']`** (Stage 1479): the files a merge of that branch would leave in
   conflict, with main and with each named branch merged into main before it; tried in no worktree, no mark left. Never a
-  bare `git merge-tree`: the merge drivers write "make again" marks into the git directory it runs in.
+  bare `git merge-tree`: the merge drivers write "make again" marks into the git directory it runs in. (Stage 1516) And
+  the lines the merge with main would lose with no conflict (`merge: !! ...`, exit 1); ctest `merges_keep_lines`
+  (`tools/land.py merges-lost`, among the quick checks) holds every merge on the branch since main to the same.
 - **`make land-check`**: what merging main would leave (git's merge-tree with the drivers), and a hint where git
   merges silently wrong (the scene file's size assert when both sides grew `OpticsScene`). Every gate prints it.
   (Stage 357) It also merges the branch with each queued branch as the train would (onto main and the ones before it)

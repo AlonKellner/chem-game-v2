@@ -309,34 +309,11 @@ auto Ui::Impl::paint_calculator() -> void {
 auto Ui::Impl::paint_reference() -> void {
 	static const char *const NAMES[] = { "elements", "compendium", "reactions", "solubility" };
 	for (int k = 0; k < 4; ++k) {
-		button(notebook_rect(std::string("ref:") + PAGES[k]), NAMES[k], reference_page == k, 13);
+		button(notebook_rect(std::string("ref:") + PAGES[k]), NAMES[k], ref_chosen(k), 13); // (Stage 1487: "elements" the compendium's table)
 	}
 	const chem::SpeciesTable &table = lab_table();
 	const float x0 = NOTEBOOK.x + 20, y0 = NOTEBOOK.y + 110;
-	if (reference_page == 0) {
-		// the periodic table's first four periods; the elements the tables hold, with their weights
-		static const char *const SYMBOLS[] = { "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne", "Na", "Mg", "Al", "Si", "P", "S", "Cl", "Ar", "K", "Ca", "Sc", "Ti", "V", "Cr", "Mn", "Fe", "Co", "Ni", "Cu", "Zn", "Ga",
-			"Ge", "As", "Se", "Br", "Kr" };
-		for (int z = 1; z <= 36; ++z) {
-			const int period = z <= 2 ? 1 : z <= 10 ? 2 : z <= 18 ? 3 : 4;
-			const int first = period == 1 ? 1 : period == 2 ? 3 : period == 3 ? 11 : 19, i = z - first;
-			const int column = period == 1 ? (z == 1 ? 1 : 18) : period == 4 ? i + 1 : (i < 2 ? i + 1 : i + 11);
-			const Rect cell{ x0 + static_cast<float>(column - 1) * 27, y0 + 10 + static_cast<float>(period - 1) * 36, 25, 33 };
-			bool held = false;
-			for (int e = 0; e < table.element_count(); ++e) {
-				held = held || table.element(e).symbol == SYMBOLS[z - 1];
-			}
-			rect_fill(cell, held ? BUTTON_ON : BUTTON);
-			text(cell.x + 3, cell.y + 14, SYMBOLS[z - 1], held ? INK : DIM, 13);
-			text(cell.x + 3, cell.y + 29, std::to_string(z), DIM, 10);
-		}
-		float y = y0 + 170;
-		text(x0, y, "in the simulation's tables (standard atomic weights):", DIM, 14);
-		for (int e = 0; e < table.element_count(); ++e) {
-			y += 21;
-			text(x0, y, std::string(table.element(e).symbol) + text_of("  %.3f g/mol", static_cast<double>(table.element(e).mass_ug_per_mol) * 1e-6), INK, 14);
-		}
-	} else if (reference_page == 1) {
+	if (reference_page == 1) { // (Stage 1487: the "elements" entry is the compendium's periodic table, Stage 58's page gone)
 		if (page_shown()) {
 			paint_page(); // (Stage 1295, §13.28) a substance's or an element's page, in the list's place
 		} else {

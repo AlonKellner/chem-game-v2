@@ -61,6 +61,9 @@ a11y::Role role_of(std::string_view name) {
 		}
 		return Role::Label; // (Stage 1245)
 	}
+	if (starts(name, "card:structure:") || starts(name, "page:structure:")) {
+		return Role::Region; // (Stage 1423) a structure picture: looked at, not pressed
+	}
 	if (name == "hint:shown" || name == "walkthrough:text" || name == "summary:card") {
 		return Role::Region; // (Stage 1171) words to read
 	}
@@ -98,7 +101,7 @@ a11y::Role role_of(std::string_view name) {
 		}
 	}
 	if (starts(name, "experiment:") || starts(name, "library:row:") || starts(name, "library:chapter:") || starts(name, "compare:row:") || starts(name, "slot:") ||
-			starts(name, "notebook:reaction:") || starts(name, "notebook:metal:") || starts(name, "notebook:acid:")) { // (Stage 1173: the log's rows, the chart's; Stage 1368: the acids')
+			starts(name, "notebook:reaction:") || starts(name, "notebook:metal:") || starts(name, "notebook:acid:") || starts(name, "page:reaction:")) { // (Stage 1173: the log's rows, the chart's; Stage 1368: the acids'; Stage 1488: a page's reactions seen)
 		return Role::Row;
 	}
 	if (starts(name, "item:") || starts(name, "drawer:") || (starts(name, "tubing:") && name != "tubing:new" && name.find(":off") == std::string_view::npos)) {
@@ -724,6 +727,14 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				e.state |= c.open && c.pinned && c.name == name ? a11y::On : 0u;
 			}
 		}
+		if (starts(name, "card:structure:") || starts(name, "page:structure:")) { // (Stage 1423) a structure picture, by its substance's name
+			cards::Content content;
+			const std::string species = name.substr(name.find(':', 5) + 1);
+			const bool known = cards::content_of("name:" + species, table_of(view.table), content);
+			e.label = "structure of " + (known ? content.scientific : a11y::words_of(species));
+			const std::string::size_type made = content.said.find("; made of");
+			e.value = known ? content.said.substr(0, made) : std::string(); // (its names and formula, as its card says them)
+		}
 		if (cards::Content content; starts(name, "sign:") && card_content(name, content)) {
 			e.label = content.label; // (Stage 1367, §13.24) a sign: its equation as written (hidden products not named), its heat
 			e.value = content.said;
@@ -735,6 +746,14 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			e.label = "source";
 			e.value = page_cite_text(name.substr(12));
 			e.state |= page_cite_open && "page:source:" + page_cite == name ? a11y::On : 0u;
+		}
+		if (starts(name, "page:reaction:")) { // (Stage 1488, §13.28) a reaction seen with the page's substance, in words
+			e.label = "reaction seen";
+			for (const PagePart &p : page_now().parts) {
+				if (p.name == name) {
+					e.value = p.text;
+				}
+			}
 		}
 		if (starts(name, "page:calc:") && !starts(name, "page:calc:note:")) {
 			const auto f = page_fields.find(name.substr(10));
@@ -779,10 +798,6 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		if (starts(name, "ptable:")) { // (Stage 1411, §13.33) a slot: its element where it is open; a hidden one, nothing of it (PT1)
 			pt_said(name, e.label, e.value);
-		}
-		if (starts(name, "compendium:view:")) { // (Stage 1411) the switch's halves
-			e.label = name == "compendium:view:table" ? "periodic table" : "substances";
-			e.value = "the compendium's view";
 		}
 		if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) { // (Stage 1277) a row: its name, told as words
 			for (const compendium::Row &row : comp().rows) {
@@ -1873,6 +1888,10 @@ std::string Ui::focus_means() const {
 		return impl_->kb_focus;
 	}
 	return item >= 0 ? "item:" + impl_->id(item) : std::string();
+}
+
+void Ui::hold_predictions(bool held) {
+	impl_->pred_held.store(held, std::memory_order_release);
 }
 
 std::string Ui::take_spoken() {

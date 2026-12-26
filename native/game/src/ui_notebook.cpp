@@ -645,17 +645,20 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 	if (notebook_tab == 2) {
 		for (int k = 0; k < 4; ++k) {
 			if (notebook_rect(std::string("ref:") + PAGES[k]).has(x, y)) {
-				if (k == 1 && reference_page == 1 && !page_open.empty()) { // (Stage 1295) the compendium again: its list
-					page_trail.clear();
-					page_back_to();
+				if (k <= 1) { // (Stage 1487) "elements" and "compendium": the compendium's table and its list, one state with its switch
+					const bool table = k == 0, gently = comp_views_shown();
+					if (!page_open.empty() && (reference_page == 1 || table)) { // (Stage 1295) the compendium again: its views
+						page_trail.clear();
+						page_back_to();
+					}
+					comp_choose(table, gently);
+					reference_page = 1;
+				} else {
+					reference_page = k;
 				}
-				reference_page = k;
 				comp_focus = false;
 				return true;
 			}
-		}
-		if (comp_switch_press(x, y)) {
-			return true; // (Stage 1411, §13.33) the compendium's switch: the list or the periodic table
 		}
 		if (page_shown()) {
 			page_press(x, y); // (Stage 1295, §13.28) a page's parts
