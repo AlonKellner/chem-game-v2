@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1513",
+ "kind": "check",
+ "lsf": "test_goal_strip.cpp",
+ "made": 1798297005,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_goal_strip.cpp",
+ "worktree": "stage-1513"
+}
