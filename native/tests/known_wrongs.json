@@ -341,6 +341,18 @@
    "why": "at 2x about the flask's square the carried flask's flight crosses more of the screen, and 11,614 beams are traced again of 14,677 for every move everywhere (79 %, the check half)",
    "until": "mended by Screen's Stage 1537",
    "decided": "the user, 2026-12-26 (via the Inbox, q1598, 09:10 UTC): A, 779 lands with test_kept.cpp:321 marked known wrong (\"Recommendations approved\")"
+  },
+  {
+   "id": "saturated_salts_too_strong",
+   "file": "native/tests/test_equilibrium_solve.cpp",
+   "case": "solve: a dry salt takes up the air's water from its saturated solution's humidity on, as Greenspan evaluated it at 25 C (C-9, Stage 1593)",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Chem",
+   "why": "the humidity a dry salt takes up water from, against Greenspan 1977, limit 2 points: ammonium chloride 74.6 for 78.6 %, magnesium chloride 29.4 for 32.8, strontium chloride 68.3 for 70.9: their data dissolves too much of them (docs/TDD_1593_A_SALT_IN_DAMP_AIR.md, 5)",
+   "until": "finding C-14, what holds past the activities' measured range, and those salts' solubilities (Chem)",
+   "decided": "the user, 2026-12-26 (via the Inbox, q1704): approved on its recommendation, the 2-point limit kept"
   }
  ]
 }

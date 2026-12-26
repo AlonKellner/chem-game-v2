@@ -60,8 +60,14 @@ their miss, no worse than it is, and the list fails once one of them comes withi
 strontium salts' solubilities are fits over 0 to 80 and 61 C, up to 13 % off. The range's continuation (C-14) and those salts' data are where they are
 mended.
 
+The user approved the three as known wrongs on 2026-12-26 (via the Inbox, q1704): `saturated_salts_too_strong` in `native/tests/known_wrongs.json`,
+Chem's, ending at C-14.
+
 The test was changed after its first runs in that way, and one reaction's name in it was corrected (potassium nitrate's). Stage 1589's tests pass
 unchanged: 1,373, 131 and 30 cells, none without an answer; P1 on 1,534; scaling on 1,502.
+
+Puzzle 40's film of hydrochloric acid (2.5 mmol of water at 5.9 mol/kg, 302 K), which the settling's solve gives up on when it is run alone (21
+rounds), has an answer here in 3 rounds, a test of its own.
 
 ## 6. Left
 - What holds past the activities' range (C-14): the strongest solutions (calcium chloride's at saturation, 7.4 mol/kg, is past it). A stage of its own: it

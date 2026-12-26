@@ -406,7 +406,7 @@ double saturated_humidity(const Damp &salt, double &molality) {
 
 } // namespace
 
-TEST_CASE("solve: a dry salt takes up the air's water the air's water from its saturated solution's humidity on, as Greenspan evaluated it at 25 C (C-9, Stage 1593)") {
+TEST_CASE("solve: a dry salt takes up the air's water from its saturated solution's humidity on, as Greenspan evaluated it at 25 C (C-9, Stage 1593)") {
 	// L. Greenspan, J. Res. NBS 81A, 89 (1977), Table 1. The limit, two parts in a hundred of humidity, was set before the first run:
 	// his own uncertainties are up to one, and our solubilities and activities make the rest
 	for (const Damp &salt : DAMP) {
@@ -436,7 +436,7 @@ TEST_CASE("solve: a dry salt takes up the air's water the air's water from its s
 										<< " mol/kg, Greenspan " << 100.0 * salt.humidity);
 		if (salt.miss == 0.0) {
 			CHECK(std::abs(wet - salt.humidity) < 0.02);
-		} else { // three that did not meet the limit in the first runs: no worse than they were, and no longer listed once they meet it
+		} else { // known wrong (saturated_salts_too_strong): three past the limit, no worse than they are, and no longer listed once within it
 			CHECK(std::abs(wet - salt.humidity) < salt.miss + 0.001);
 			CHECK(std::abs(wet - salt.humidity) >= 0.02);
 		}
@@ -476,4 +476,24 @@ TEST_CASE("solve: a cell of damp air and salt has one answer, begun dry or begun
 			}
 		}
 	}
+}
+
+TEST_CASE("solve: puzzle 40's film of hydrochloric acid, which the settling's solve does not close alone, has an answer (Stage 1593)") {
+	// (its cell as dumped 2026-12-26: the first solve of the failing step whose matter is 3.03 mmol, with Stage 1577's rule off)
+	const SpeciesTable &table = builtin_species();
+	CellState s;
+	s.amount.assign(static_cast<size_t>(table.species_count()), 0);
+	const auto put = [&](const char *id, int64_t n) { s.amount[static_cast<size_t>(table.find(id).index)] = n; };
+	put("water", 2'498'200'106);
+	put("hydrogen_ion", 267'739'398);
+	put("chloride_ion", 267'739'398);
+	put("hydrogen_chloride", 1);
+	s.energy = -757'266'408'075;
+	EquilibriumSolver solver(fast_reactions());
+	const Equilibrium was = solver.open(table, s, 101325.0), is = solver.solve(table, s);
+	MESSAGE("the settling's: " << was.converged << " " << was.why << " in " << was.rounds << "; solve: " << is.converged << " " << is.why << " in " << is.rounds << " rounds, " << is.temperature << " K, affinity "
+							   << is.affinity << " RT, water " << is.quanta[static_cast<size_t>(table.find("water").index)] << " steam " << is.quanta[static_cast<size_t>(table.find("steam").index)] << " HCl(g) "
+							   << is.quanta[static_cast<size_t>(table.find("hydrogen_chloride").index)] << " bounded " << is.bounded);
+	CHECK(is.converged);
+	CHECK(is.affinity < 1e-6);
 }
