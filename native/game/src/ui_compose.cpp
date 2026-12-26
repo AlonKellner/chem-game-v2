@@ -1492,12 +1492,13 @@ auto Ui::Impl::caps_follow() -> void {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		const auto at = caps.find(v.id);
 		here.insert(v.id);
+		const bool on = cap_on(v);
 		if (at == caps.end()) { // (first seen: as it is, on or off, so a cap put on later is put on over CAP_S)
-			caps[v.id] = Cap{ v.screwed, -1.0e9, v.screwed ? 1.0 : 0.0 };
+			caps[v.id] = Cap{ on, -1.0e9, on ? 1.0 : 0.0 };
 			continue;
 		}
-		if (at->second.on != v.screwed) { // (turned round half way: back from there)
-			at->second = Cap{ v.screwed, clock, at->second.share(clock) };
+		if (at->second.on != on) { // (turned round half way: back from there)
+			at->second = Cap{ on, clock, at->second.share(clock) };
 		}
 	}
 	std::erase_if(caps, [&](const auto &c) { return here.count(c.first) == 0; });
@@ -1505,7 +1506,7 @@ auto Ui::Impl::caps_follow() -> void {
 
 auto Ui::Impl::cap_share(const ItemView &v) const -> float {
 	const auto at = caps.find(v.id);
-	return at != caps.end() ? static_cast<float>(at->second.share(clock)) : v.screwed ? 1.0f : 0.0f;
+	return at != caps.end() ? static_cast<float>(at->second.share(clock)) : cap_on(v) ? 1.0f : 0.0f;
 }
 
 // (Stage 644) a held tube's bucket: its place among the rotor's, across the housing, its top under the housing's
@@ -1661,6 +1662,11 @@ auto Ui::Impl::landed(int index, const Rect &r) const -> Rect {
 // where a part of it was past the view's edge, which the bench's layer ends at, and that part was gone at once; Stage 557: all
 // the way, for a vessel let go over an instrument was behind its case at once, and an instrument let go low behind the bench's
 // edge). It stands on an instrument, or on the bench, with nothing of it behind either: there the layer is told by nothing
+auto Ui::Impl::nearer_eye(int index, const Rect &r) const -> bool {
+	const ItemView &it = view.items[static_cast<size_t>(index)];
+	return hand_has(index) || (alongside.on && index == alongside.drag) || (it.place == "bench" && it.pours_into >= 0 && !it.inverted) || lands_in_hand(index, r);
+}
+
 auto Ui::Impl::lands_in_hand(int index, const Rect &r) const -> bool {
 	const auto at = index < supply_base ? landings.find(id(index)) : landings.end();
 	if (const int on = at == landings.end() && index < supply_base ? holder_of(index) : -1; on >= 0) {
@@ -2600,14 +2606,19 @@ auto Ui::Impl::compose() -> void {
 				thing(who, "fuel", OpticsBody::Slab, Rect{ r.x + 3 * ks, r.y + r.h - 2 * ks - level, r.w - 6 * ks, level }, 5.0f * ks, "outlet_glass", nullptr, in_hand);
 			}
 			thing(who, "collar", OpticsBody::Slab, Rect{ r.cx() - 8 * ks, r.y, 16 * ks, collar + 1 * ks }, 1.0f * ks, "burner_metal", nullptr, in_hand);
-			if (v.capped) {
-				thing(who, "cap", OpticsBody::Slab, spirit_cap_rect(r), 3.0f * ks, "burner_metal", nullptr, in_hand);
-			} else {
+			// (Stage 1473, SM1) its cap as a screw cap is put on or taken off (CAP_S): grown from nothing over its wick, coming
+			// down onto its collar; its wick seen until the cap is whole over it
+			const float capped = i < supply_base ? cap_share(v) : (v.capped ? 1.0f : 0.0f);
+			if (capped > 0.0f) {
+				const Rect c = spirit_cap_rect(r);
+				const float away = -8.0f * ks * (1.0f - capped);
+				thing(who, "cap", OpticsBody::Slab, Rect{ c.cx() - 0.5f * c.w * capped, c.y + 0.5f * c.h * (1.0f - capped) + away, c.w * capped, c.h * capped }, 3.0f * ks, "burner_metal", nullptr, in_hand);
+			}
+			if (capped < 1.0f) {
 				bar(who, "wick", r.cx(), r.y + 1 * ks, r.cx(), r.y - 4 * ks, 3.0f * ks, "probe_head", in_hand);
 			}
-			if (v.capped) {
-				flames_shown.erase(who); // (Stage 588: capped, it is smothered under the cap at once, as the cap comes)
-			} else if (const FlameShown &f = flame_shown(who, v, v.lit); f.on > 0.0) {
+			// (Stage 588; Stage 1473: capped, it is smothered as the cap comes, going out over FLAME_S as any flame put out)
+			if (const FlameShown &f = flame_shown(who, v, v.lit); f.on > 0.0) {
 				ItemView drawn_as = v.lit ? v : f.lit; // (Stage 588: as it is drawn, coming or going: going out, as it last burned)
 				drawn_as.burning = f.level;
 				drawn_as.flame_c = f.celsius;
@@ -2821,7 +2832,7 @@ auto Ui::Impl::compose() -> void {
 			Rect stands = to_pour && it.pours_into < 0 && alongside.over.w > 0.0f ? alongside.over : drawn(i);
 			stands.y += with_hand || to_pour || i >= supply_base ? 0.0f : rising(i);
 			const Rect at = landed(i, stands);
-			add(i, at, with_hand || to_pour || (it.place == "bench" && it.pours_into >= 0 && !it.inverted) || lands_in_hand(i, at));
+			add(i, at, nearer_eye(i, at));
 			for (size_t k = first; with_hand && k < bodies.size(); ++k) {
 				bodies[k].carried = true;
 			}
@@ -3619,9 +3630,11 @@ auto Ui::Impl::compose() -> void {
 		if ((into < 0 && !tap) || into >= static_cast<int>(view.items.size())) {
 			continue;
 		}
-		// (Stage 172: a vessel a command holds over another is held as a hand's is, a layer nearer the eye, its stream with it)
-		const int layer = (i == drag && (moved || carrying)) || (i != drag && v.pours_into >= 0 && !v.inverted && v.place == "bench") ? 1 : 0;
+		// (Stage 172: a vessel a command holds over another is held as a hand's is, a layer nearer the eye, its stream with it;
+		// Stage 1354: its stream on its glass's own layer, by the one rule: held still over the crucible its glass was the
+		// hand's and its stream the bench's, behind that glass, until the hand let go)
 		const Rect from_r = seen(i), to_r = into >= 0 ? seen(into) : from_r;
+		const int layer = nearer_eye(i, from_r) ? 1 : 0;
 		const bool at_lip = v.pours_into >= 0 && !v.inverted, at_tip = tap || v.drains_to >= 0 || (v.pours_into >= 0 && v.inverted);
 		// where it leaves, on the screen: a lip's edge as the vessel is turned, and the axis its stream comes down on;
 		// a tip's foot on its vessel's axis. A vessel no longer over what its air lands in: where it was (over the

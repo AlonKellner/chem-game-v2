@@ -556,6 +556,7 @@ void Simulation::weigh_column(const Column &col, double before, double warmth, d
 		row.top = col.top;
 		row.before = before;
 		row.after = after;
+		row.unweighed = unweighed; // (Stage 1420: what the weight was rounded from, as below)
 		row.weight = weight;
 		row.cells.push_back(world_.stirs_cell());
 		row.shares.push_back(weight);
@@ -3099,6 +3100,11 @@ void Simulation::stratify(const Column &col) {
 	// is, its power a stirrer's (below: MIXING_EFFICIENCY of it, as fast as Grenville's blend time lets it, the gas a stirrer
 	// as wide as the column); the layers' fronts made again (Stage 909)
 	double bubbled = 0.0;
+	struct Eddy { // (Stage 1380) the gas's dispersion across the interface under a layer, m^2/s, and the two it was between
+		Who over, under;
+		double k = 0.0;
+	};
+	std::vector<Eddy> eddy(n);
 	if (!world_.ideal(Ideal::Bubbling, col.top) && std::any_of(rose.begin(), rose.end(), [](double m) { return m > 0.0; })) { // (Stage 270: M off, none)
 		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
 		const auto work = [&](size_t k, double mol) {
@@ -3114,6 +3120,26 @@ void Simulation::stratify(const Column &col) {
 			bubbled += work(k, rose[k]);
 		}
 		bubbled += work(0, rose[1]);
+		// (Stage 1380, GAME_SPEC §6 A front between two layers) the gas crossing an interface disperses the liquid about it:
+		// a bubble column's axial dispersion at its superficial velocity there (Kato and Nishiwaki's), no more than its work
+		// in the two layers pays for in the front's widening (an erf front's potential energy over a sharp step's, g drho
+		// s^2 / 2 a square metre, s^2 its variance: d s^2 / dt = 2 K, so K = MIXING_EFFICIENCY u_G sum(rho h) / drho)
+		for (size_t p = 0; p + 1 < n; ++p) {
+			const Thermal &gas_t = thermal(col.cells[p + 1]);
+			const double gas_pa = gas_t.defined && gas_t.pressure > 0.0 ? gas_t.pressure : world_.meta(col.top).room;
+			double rho_over = 0.0, rho_under = 0.0;
+			if (!(rose[p + 1] > 0.0) || !gas_t.defined || !(gas_pa > 0.0) || !liquid(p) || !liquid(p + 1) || !liquid_density(table, state(p), kelvin(p), rho_over) ||
+					!liquid_density(table, state(p + 1), kelvin(p + 1), rho_under)) {
+				continue;
+			}
+			const double across_m2 = column_area(world_.meta(col.top), at.top[p + 1]) * col.share;
+			if (!(across_m2 > 0.0)) {
+				continue;
+			}
+			const double u_gas = rose[p + 1] * GAS_CONSTANT * gas_t.temperature / gas_pa / (across_m2 * step_seconds_);
+			const double paid = rho_under > rho_over ? MIXING_EFFICIENCY * u_gas * (rho_over * at.thick(p) + rho_under * at.thick(p + 1)) / (rho_under - rho_over) : std::numeric_limits<double>::infinity();
+			eddy[p] = Eddy{ who[p], who[p + 1], std::min(axial_dispersion(u_gas, 2.0 * std::sqrt(across_m2 / 3.14159265358979323846)), paid) };
+		}
 	}
 	// the layers in use stay together under the top: one with no liquid over it rises into that place. (Stage 532) Into
 	// one that is dry, too, solids alone, and a dry one into the liquid over it: films that froze are no layers of their
@@ -4557,6 +4583,28 @@ void Simulation::stratify(const Column &col) {
 				}
 			}
 		}
+		// (Stage 1380) where the gas crossed between these two this step, the front widens at its dispersion too: its age
+		// grows by what a front at the dissolved matter's mean D takes to widen by 2 K dt (as a landing's, Stage 704)
+		for (const Eddy &gap_eddy : eddy) {
+			if (gap_eddy.k > 0.0 && now > 0.0 && now < SETTLED && gap_eddy.over == who[p] && gap_eddy.under == who[p + 1] && liquid(p) && liquid(p + 1)) {
+				const double mean_k = 0.5 * (kelvin(p) + kelvin(p + 1));
+				double d_sum = 0.0, d_count = 0.0;
+				for (const size_t layer : { p, p + 1 }) {
+					const CellState &layer_state = state(layer);
+					for (size_t sp = layer_state.amount.first(); sp < layer_state.amount.size(); sp = layer_state.amount.after(sp)) {
+						if (layer_state.amount[sp] > 0 && table.species(SpeciesId{ static_cast<int32_t>(sp) }).phase == Phase::Aqueous) {
+							d_sum += diffusion(table, SpeciesId{ static_cast<int32_t>(sp) }, mean_k) * static_cast<double>(layer_state.amount[sp]);
+							d_count += static_cast<double>(layer_state.amount[sp]);
+						}
+					}
+				}
+				if (d_sum > 0.0 && d_count > 0.0) {
+					now = std::min(now + dt * gap_eddy.k / (d_sum / d_count), SETTLED);
+					thickened_.push_back(Thickened{ col.up[p], now - dt }); // (FP1: grown by its step from this)
+				}
+				break;
+			}
+		}
 		const Edge &e = world_.edges()[static_cast<size_t>(col.up[p].index)];
 		// (Stage 1045) with it what has reacted in it, where it is the front the step began with
 		const bool kept = now > 0.0 && now < SETTLED && who[p].hi >= 0 && static_cast<size_t>(who[p].hi) < fronts.size() && who[p + 1].lo == who[p].hi + 1;
@@ -5764,8 +5812,10 @@ void Simulation::sideways() {
 		// (Stage 785, GAME_SPEC §6 "A membrane") water crosses a membrane by its chemical potential: at each height,
 		// Kedem and Katchalsky's J_v = L_p (dP - sigma dPi) as an affinity, L_p (dp + (RT / V_w) d ln a_w), dp the two
 		// sides' heads there and a_w each side's layer's own (Pitzer's), a crossing solute's share of it at its reflection.
-		// Water alone, from the higher potential's layer to the lower's: so it never runs up its potential, its entropy
-		// made never below nought (T2). At most half the way to one potential in a step (the heads' stiffness, rho a
+		// (Stage 1463) Each side's osmotic pressure is its own solutes', each at its own reflection (sum sigma_i dPi_i,
+		// `membrane::driving`), so against a leaky solute the water may run up its own potential (negative osmosis): what
+		// it carries of that solute, down the solute's, pays for it (Spiegler and Kedem's, `membrane::drag`), and the
+		// entropy made is never below nought (T2). At most half the way to one potential in a step (the heads' stiffness, rho a
 		// over each side's area, and the activities', RT / V_w^2 their osmotic moles over their water's square), never
 		// past the receiving side's room, nor more of a layer's water than ACROSS_AT_MOST
 		if (!joining && osmotic) {
@@ -5788,7 +5838,7 @@ void Simulation::sideways() {
 						if (!liquid(k, i) || !(lv.top[i] > lv.bottom[i])) {
 							continue;
 						}
-						if (!membrane::gather(table, divider, state(k, i), water, volume(k, i), k, sums, ln_a[k][i])) {
+						if (!membrane::gather(table, state(k, i), water, volume(k, i), k, sums, ln_a[k][i])) {
 							continue;
 						}
 						faces[k].push_back(Face{ lv.bottom[i], lv.top[i], i });
@@ -5799,7 +5849,7 @@ void Simulation::sideways() {
 					const double kelvin_mean = 0.5 * (kelvin(0, faces[0].front().at) + kelvin(1, faces[1].front().at));
 					const double v_w = molar_volume_at(table, table.species(water), kelvin_mean);
 					const double rt_v = GAS_CONSTANT * kelvin_mean / v_w;
-					const double driving = membrane::driving(table, divider, sums);
+					const membrane::Driving driving = membrane::driving(table, divider, sums);
 					const double level = std::max(surface[0], surface[1]);
 					const auto pressure = [&](int k, double z) { // side k's head over z, its own surface's
 						double p = 0.0, deeper = 0.0;
@@ -5838,6 +5888,7 @@ void Simulation::sideways() {
 						size_t from_at, to_at;
 						int from;
 						double m3; // this step's
+						double m2; // (Stage 1463) the faces' overlap it crosses
 					};
 					std::vector<Flow> flows;
 					double net = 0.0, drive_area = 0.0, area = 0.0; // m^3 left to right; Pa m^2; m^2
@@ -5848,10 +5899,10 @@ void Simulation::sideways() {
 							continue;
 						}
 						const double width = (cuts[s + 1] - cuts[s]) * split_chord(area_at(top, z), l.share);
-						const double drive = membrane_drive(pressure(0, z) - pressure(1, z), ln_a[0][a->at], ln_a[1][b->at], kelvin_mean, v_w, driving); // the left's water's over the right's
+						const double drive = membrane_drive(pressure(0, z) - pressure(1, z), ln_a[0][a->at], ln_a[1][b->at], kelvin_mean, v_w, driving.share[0], driving.share[1]); // the left's water's over the right's
 						const double q = membrane::flow(divider, drive, width, dt);
 						if (q != 0.0) {
-							flows.push_back(Flow{ q > 0.0 ? a->at : b->at, q > 0.0 ? b->at : a->at, q > 0.0 ? 0 : 1, std::fabs(q) });
+							flows.push_back(Flow{ q > 0.0 ? a->at : b->at, q > 0.0 ? b->at : a->at, q > 0.0 ? 0 : 1, std::fabs(q), width });
 						}
 						net += q;
 						drive_area += drive * width;
@@ -5862,7 +5913,7 @@ void Simulation::sideways() {
 						double stiff = 0.0;
 						for (int k = 0; k < 2; ++k) {
 							const double across_m2 = surface[k] > 0.0 ? liquid_m3[k] / surface[k] : 0.0;
-							stiff += membrane::stiffness(held.field, density(0, faces[0].front().at) + density(1, faces[1].front().at), across_m2, rt_v, driving, osmotic_mol[k], held_mol[k], v_w);
+							stiff += membrane::stiffness(held.field, density(0, faces[0].front().at) + density(1, faces[1].front().at), across_m2, rt_v, driving.share[k], osmotic_mol[k], held_mol[k], v_w);
 						}
 						const double drive_mean = drive_area / area;
 						double scale = membrane::half_way(net, drive_mean, stiff);
@@ -5882,7 +5933,7 @@ void Simulation::sideways() {
 								// (Stage 882) what crosses is carried with it at 1 - its reflection
 								const int to = 1 - f.from;
 								const double v_from = volume(f.from, f.from_at), v_to = volume(to, f.to_at), carried_m3 = static_cast<double>(q) * MOL_PER_QUANTUM * v_w;
-								membrane::drag(table, divider, c, state(to, f.to_at), v_from, v_to, carried_m3, amounts);
+								membrane::drag(table, divider, c, state(to, f.to_at), v_from, v_to, carried_m3, f.m2 * dt, kelvin_mean, amounts);
 								across(f.from, f.from_at, f.to_at, amounts);
 							}
 						}
@@ -6034,7 +6085,7 @@ void Simulation::across_mouths() {
 			const auto state = [&](int k) -> const CellState & { return world_.snapshot_cell(cell[k]); };
 			membrane::Sums sums(species_n);
 			double ln_a[2] = { 0.0, 0.0 };
-			if (membrane::gather(table, divider, state(0), water, volume(0), 0, sums, ln_a[0]) && membrane::gather(table, divider, state(1), water, volume(1), 1, sums, ln_a[1]) &&
+			if (membrane::gather(table, state(0), water, volume(0), 0, sums, ln_a[0]) && membrane::gather(table, state(1), water, volume(1), 1, sums, ln_a[1]) &&
 					sums.held_mol[0] > 0.0 && sums.held_mol[1] > 0.0) {
 				faced = true;
 				double before[2] = { 0.0, 0.0 }, warmth[2] = { 0.0, 0.0 }, weighed_surface[2] = { -1.0, -1.0 };
@@ -6055,7 +6106,7 @@ void Simulation::across_mouths() {
 				const double kelvin_mean = 0.5 * (kelvin[0] + kelvin[1]);
 				const double v_w = molar_volume_at(table, table.species(water), kelvin_mean);
 				const double rt_v = GAS_CONSTANT * kelvin_mean / v_w;
-				const double driving = osmotic ? membrane::driving(table, divider, sums) : 0.0; // (the knob M13 off: by dp alone)
+				const membrane::Driving driving = osmotic ? membrane::driving(table, divider, sums) : membrane::Driving{ { 0.0, 0.0 } }; // (the knob M13 off: by dp alone)
 				// each column's head over `from` to its own surface, in its own top's field, and its top's pressure over
 				// the room's where it is sealed
 				const auto head = [&](int k, double from) {
@@ -6072,7 +6123,7 @@ void Simulation::across_mouths() {
 					const double gas = m.sealed ? thermal(col[k]->top).pressure - world_.room_pressure() : 0.0;
 					return (m.field_gradient != 0.0 ? m.field * p + m.field_gradient * deeper : m.field * p) + gas;
 				};
-				const double drive = membrane_drive(head(0, 0.0) - head(1, mouth.height), ln_a[0], ln_a[1], kelvin_mean, v_w, driving); // the inner's water's over the outer's
+				const double drive = membrane_drive(head(0, 0.0) - head(1, mouth.height), ln_a[0], ln_a[1], kelvin_mean, v_w, driving.share[0], driving.share[1]); // the inner's water's over the outer's
 				const double q = membrane::flow(divider, drive, mouth.area, dt); // m^3, the inner's to the outer's
 				if (q != 0.0) {
 					double stiff = 0.0;
@@ -6080,7 +6131,7 @@ void Simulation::across_mouths() {
 						const CellMeta &m = world_.meta(col[k]->top);
 						const double across_m2 = area_at(m, surface[k]);
 						const double rho = column_density(cell[k], kelvin[k]);
-						stiff += membrane::stiffness(m.field, rho + rho, across_m2, rt_v, driving, sums.osmotic_mol[k], sums.held_mol[k], v_w);
+						stiff += membrane::stiffness(m.field, rho + rho, across_m2, rt_v, driving.share[k], sums.osmotic_mol[k], sums.held_mol[k], v_w);
 					}
 					double scale = membrane::half_way(q, drive, stiff);
 					for (int k = 0; k < 2; ++k) {
@@ -6099,7 +6150,7 @@ void Simulation::across_mouths() {
 					if (n > 0) {
 						std::vector<SpeciesAmount> amounts{ SpeciesAmount{ water, Amount{ n } } };
 						const double carried_m3 = static_cast<double>(n) * MOL_PER_QUANTUM * v_w;
-						membrane::drag(table, divider, state(from), state(to), volume(from), volume(to), carried_m3, amounts);
+						membrane::drag(table, divider, state(from), state(to), volume(from), volume(to), carried_m3, mouth.area * dt, kelvin_mean, amounts);
 						pass(e, cell[from], amounts);
 					}
 				}
@@ -6168,6 +6219,15 @@ double blend_share(double seconds, double theta) {
 	}
 	// 1 - (1 - h)^(t / theta), as -expm1(t / theta ln(1 - h)): exact for a short step
 	return -expm1(seconds / theta * log(1.0 - builtin_flow().blend_homogeneity));
+}
+
+double axial_dispersion(double gas_m_s, double column_m) {
+	if (!(gas_m_s > 0.0) || !(column_m > 0.0)) {
+		return 0.0;
+	}
+	const std::array<double, 3> &k = builtin_flow().dispersion;
+	const double fr = gas_m_s / std::sqrt(STANDARD_GRAVITY * column_m);
+	return gas_m_s * column_m * (1.0 + k[1] * chem::pow(fr, k[2])) / (k[0] * fr);
 }
 
 std::vector<Simulation::Wet> Simulation::wet_spans(const Column &col) {

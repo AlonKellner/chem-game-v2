@@ -9,7 +9,10 @@
 		"celsius": 20
 	},
 	"limits": {
-		"secret": true
+		"secret": true,
+		"instruments": {
+			"ph": false
+		}
 	},
 	"items": [
 		{
@@ -24,6 +27,13 @@
 				23
 			],
 			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "acid",
+					"right": false
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 25
@@ -42,6 +52,13 @@
 				23
 			],
 			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "acid",
+					"right": true
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 20
@@ -63,6 +80,13 @@
 				23
 			],
 			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "acid",
+					"right": false
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 35
@@ -81,6 +105,13 @@
 				23
 			],
 			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "acid",
+					"right": true
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 30

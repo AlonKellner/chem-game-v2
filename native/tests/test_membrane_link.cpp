@@ -2,8 +2,9 @@
 // is a membrane stands with its mouth in a beaker's water, sucrose inside. Water crosses by its chemical potential, its
 // dp the inner's head over its membrane less the beaker's over the mouth's height: at rest the inner stands over the
 // beaker by its osmotic pressure (sigma 1), a leaking solute's rise comes and goes (Visking's terms), and with the knob
-// M13 off the levels come level. L3 holds the link's structure. Every invariant holds.
+// M13 off the levels come level. CL3 holds the link's structure. Every invariant holds.
 #include "tables.hpp"
+#include "../core/src/membrane.hpp"
 #include "chem/builtin_ids.hpp"
 #include "chem/invariants.hpp"
 #include "chem/sim.hpp"
@@ -243,7 +244,7 @@ TEST_CASE("a membrane between two vessels: refused on one vessel, on a split ves
 	CHECK(o.sim->untie_mouth(o.inner) == Refusal::BadValue);
 }
 
-TEST_CASE("L3: a membrane edge within one vessel, to a third vessel, left open after an untie, or a mouth of no area fires it (Stage 900)") {
+TEST_CASE("CL3: a membrane edge within one vessel, to a third vessel, left open after an untie, or a mouth of no area fires it (Stage 900)") {
 	Osmometer o = osmometer(250.0, 0.005, 2.0, 2e-6, 0.03);
 	CellMeta::Divider d = membrane_of(1e-6);
 	d.holds_above_g = 100.0;
@@ -251,7 +252,7 @@ TEST_CASE("L3: a membrane edge within one vessel, to a third vessel, left open a
 	o.sim->set_checking(true);
 	const StepTrace good = o.sim->step();
 	const SpeciesTable &table = builtin_species();
-	REQUIRE(check_L3(table, good).empty());
+	REQUIRE(check_CL3(table, good).empty());
 	const auto membrane_edge = [](CellId a, CellId b) {
 		Edge e{ a, b, PHASES_LIQUID, true, 0.0 };
 		e.membrane = true;
@@ -259,16 +260,16 @@ TEST_CASE("L3: a membrane edge within one vessel, to a third vessel, left open a
 	};
 	StepTrace within = good;
 	within.edges.push_back(membrane_edge(o.inner_layers[0], o.inner_layers[1]));
-	CHECK_FALSE(check_L3(table, within).empty());
+	CHECK_FALSE(check_CL3(table, within).empty());
 	StepTrace third = good;
 	third.edges.push_back(membrane_edge(o.inner_layers[0], CellId{ 0 })); // (the room's air)
-	CHECK_FALSE(check_L3(table, third).empty());
+	CHECK_FALSE(check_CL3(table, third).empty());
 	StepTrace untied = good;
 	untied.meta[static_cast<size_t>(o.inner.index)].mouth = CellMeta::Mouth{};
-	CHECK_FALSE(check_L3(table, untied).empty());
+	CHECK_FALSE(check_CL3(table, untied).empty());
 	StepTrace no_area = good;
 	no_area.meta[static_cast<size_t>(o.inner.index)].mouth.area = 0.0;
-	CHECK_FALSE(check_L3(table, no_area).empty());
+	CHECK_FALSE(check_CL3(table, no_area).empty());
 	StepTrace column = good;
 	for (Edge &e : column.edges) {
 		if (e.open && e.membrane) {
@@ -276,5 +277,19 @@ TEST_CASE("L3: a membrane edge within one vessel, to a third vessel, left open a
 			break;
 		}
 	}
-	CHECK_FALSE(check_L3(table, column).empty());
+	CHECK_FALSE(check_CL3(table, column).empty());
+}
+
+TEST_CASE("Spiegler and Kedem's share of a carried solute at the upstream side's strength: a half where its own crossing outruns the water, all where the water outruns it (Stage 1463)") {
+	// w = 1 / (1 - e^-Pe) - 1 / Pe, by hand: 1/2 at nought, 0.5819767 at 1, 0.9000454 at 10, 1 without end
+	CHECK(membrane::upstream_share(0.0) == doctest::Approx(0.5).epsilon(1e-12));
+	CHECK(membrane::upstream_share(1e-6) == doctest::Approx(0.5 + 1e-6 / 12.0).epsilon(1e-12));
+	CHECK(membrane::upstream_share(1.0) == doctest::Approx(0.5819767069).epsilon(1e-9));
+	CHECK(membrane::upstream_share(10.0) == doctest::Approx(0.9000454020).epsilon(1e-9));
+	CHECK(membrane::upstream_share(HUGE_VAL) == 1.0);
+	for (double pe = 1e-5; pe < 1e3; pe *= 1.7) { // (it only rises, a half to one)
+		CHECK(membrane::upstream_share(pe * 1.7) >= membrane::upstream_share(pe));
+		CHECK(membrane::upstream_share(pe) > 0.5);
+		CHECK(membrane::upstream_share(pe) <= 1.0);
+	}
 }

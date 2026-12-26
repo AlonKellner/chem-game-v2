@@ -628,6 +628,9 @@ struct ItemView {
 	std::string model;
 	double readability_g = 0.0, capacity_g = 0.0, linearity_g = 0.0;
 	double gross_g = 0.0, tare_g = 0.0;
+	// (Stage 1460, the density jar) the reading of the vessel on its pan by its marks as it was tared, mL (none: it was
+	// tared with none, or another stands there now): what went in since raised its level by its reading less this
+	std::optional<double> tare_ml;
 	std::optional<double> display_g;
 	std::optional<double> volts; // (Stage 110) a multimeter's display, V (none: a lead of its off); (Stage 151) a supply's
 	std::optional<double> amps; // (Stage 151) a multimeter's display on its mA input, A (none: not on it); a supply's
@@ -843,6 +846,9 @@ struct LabView {
 	bool instruments = false;
 	uint64_t seed = 0;
 	double air_kg_m3 = 0.0;
+	// (Stage 1367, GAME_SPEC §13.24) the bench's "products_hidden": its reaction signs' panels name what each consumes and
+	// show "?" for what forms (a puzzle's: the player finds out)
+	bool products_hidden = false;
 	// (Stage 441) what the room's air holds, mol of each gas (what its dew comes from)
 	std::map<std::string, double> air_mol;
 	Limits limits; // (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view
@@ -1136,6 +1142,19 @@ public:
 	std::optional<Reason> ideal_refusal() const;
 	// (Stage 300) how the ideal lab was made: its `shadow` command's "preset" and "knobs", as JSON; "" where there is none
 	std::string shadow_made() const;
+	// (Stage 1391, GAME_SPEC §13.32 The calculator) every step's reaction extents summed from now on (`on`; off: none
+	// kept), as the signs sum a lab second's (§13.24). Not state: no save or digest holds them, and the steps are
+	// the same kept or not
+	void keep_totals(bool on);
+	// the net processes of everything kept since keep_totals, over the cells of ITEMS (their own and their layers' as
+	// they stand), made as a sign is (§13.24): each `changes` and rate in mol/s over `seconds`, the time kept; `reacted`
+	// RS1's other side. Empty where nothing is kept
+	struct Kept {
+		std::vector<ReactionSign> processes;
+		std::vector<ReactionSign::Change> reacted;
+		double seconds = 0.0;
+	};
+	Kept kept(std::span<const std::string> items) const;
 
 	// the lab's state, opaque outside it (Stage 177: named, not complete, so the lab's own records can name it)
 	struct Impl;
