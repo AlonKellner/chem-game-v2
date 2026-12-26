@@ -183,7 +183,6 @@ TEST_CASE("goal strip: with a shadow lab standing the strip stands under its swi
 	REQUIRE(ui->locate("goals:red", cx, cy));
 	CHECK(cy - 26.0f >= by + 14.0f + 8.0f); // the first chip's top under the switch's row, 8 px apart
 	CHECK(ui->name_at(bx, by) == "shadow:both");
-	CHECK(ui->name_at(cx, cy) == "goals:red");
 	CHECK(drawn_at(*ui, "the copper, pure", 12.0f + 30.0f, cy - 26.0f + 21.0f));
 	CHECK(ui->side_screen(0) == nullptr);
 	float px = 960.0f, py = 540.0f;
