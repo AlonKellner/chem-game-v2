@@ -27,8 +27,8 @@ surface's ω² r² / 2 g), and a turbulent stirrer gives as its speed cubed.
 - **The rim.** And its rim stands no nearer the lip than one capillary length of its liquid (sqrt(σ / ρ g), 2.7 mm of
   water; `contents::rim_share`): the drawn vortex is a cone that widens as it deepens, and near its whole share the level
   it lifts runs up faster than its depth grows, past the law's line. The share drawn is the smaller of the two
-  (`Lab::Impl::brim_cap`, at every picture as the cup fills, asked again past a part in a hundred thousand of what it
-  holds).
+  (`Lab::Impl::brim_cap`, at every picture as the cup fills, asked again past a part in ten thousand of what it
+  holds, and saved).
 - **The power.** The free power times (depth / free depth)^1.5 (`brim_power`): its heat in the liquid, its blend and what
   it holds up alike. Where the cap starts the two are the same.
 - **The floor.** Never less than a vortex one capillary length deep would take, though its drawn dip may be shallower:

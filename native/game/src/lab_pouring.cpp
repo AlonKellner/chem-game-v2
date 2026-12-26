@@ -197,6 +197,22 @@ auto Lab::Impl::vortex(const Item &x) const -> double {
 // to the one and a half. Never less than a vortex one capillary length deep would take: the floor, a bar that still mixes
 // though its surface's tension holds it flat (the game's choice, §20). A cup with room is stirred as before.
 // (The drawn vortex widens as it deepens, so it lifts its rim as its share cubed, under the law's: §20)
+namespace {
+// (Stage 1464) the share a cup near its brim allows: the depth law's, and no more than keeps its rim the margin under the
+// lip (asked only where the depth law's rim does not already keep it: the rim rises with the share)
+double brim_fits(const glass::Vessel &g, double turn, double mixture, double sediment, double headroom, double deep_ratio, double margin) {
+	if (!(headroom > 0.0)) {
+		return 0.0;
+	}
+	const double deep = contents::depth_share(g, turn, mixture, sediment, headroom * deep_ratio);
+	const contents::Lying l = contents::lying(g, turn, mixture, sediment, deep, 1);
+	if (!l.liquid || l.liquid_level - l.lip_level <= -margin) {
+		return deep;
+	}
+	return std::min(deep, contents::rim_share(g, turn, mixture, sediment, margin));
+}
+} // namespace
+
 auto Lab::Impl::brim_of(Item &x) const -> void {
 	x.brim_near = false;
 	x.brim_margin_cm = x.brim_deep = 0.0;
@@ -249,7 +265,7 @@ auto Lab::Impl::brim_of(Item &x) const -> void {
 	double ref_deep = deep, ref_rise = rise;
 	if (!(turning.liquid_level < turning.lip_level)) {
 		double lo = 0.0, hi = free;
-		for (int pass = 0; pass < 16; ++pass) {
+		for (int pass = 0; pass < 11; ++pass) {
 			const double mid = 0.5 * (lo + hi);
 			const contents::Lying l = contents::lying(*g, turn, mixture, sediment, mid, 1);
 			(l.liquid_level < l.lip_level ? lo : hi) = mid;
@@ -266,7 +282,7 @@ auto Lab::Impl::brim_of(Item &x) const -> void {
 	x.brim_deep = ref_deep / ref_rise;
 	// (and its rim no nearer the lip than the margin, where the drawn vortex's own rise outruns the law's: near its whole
 	// share, the level a vortex lifts runs up faster than its depth grows)
-	const double fits = std::min(headroom > 0.0 ? contents::depth_share(*g, turn, mixture, sediment, headroom * x.brim_deep) : 0.0, contents::rim_share(*g, turn, mixture, sediment, margin));
+	const double fits = brim_fits(*g, turn, mixture, sediment, headroom, x.brim_deep, margin);
 	const double hangs = fits > 0.0 ? contents::lying(*g, turn, mixture, sediment, fits, 1).vortex.height : 0.0;
 	x.brim_power = chem::portable::pow(std::min(1.0, std::max(hangs, margin) / deep), 1.5);
 }
@@ -278,15 +294,15 @@ auto Lab::Impl::brim_cap(const Item &x) const -> double {
 	double mixture = 0.0, sediment = 0.0;
 	lying_in(x, mixture, sediment);
 	const double turn = turn_of(x);
-	// (as it fills, every picture: its vortex shallows smoothly; asked again past a part in a hundred thousand of what it
-	// holds, a level some microns)
-	if (!(std::fabs(mixture + sediment - x.cap_cm3) <= 1e-5 * (mixture + sediment)) || turn != x.cap_turn) {
+	// (as it fills, every picture: its vortex shallows smoothly; asked again past a part in ten thousand of what it holds,
+	// a level some ten microns)
+	if (!(std::fabs(mixture + sediment - x.cap_cm3) <= 1e-4 * (mixture + sediment)) || turn != x.cap_turn) {
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 		double share = 1.0;
 		if (g != nullptr) {
 			const contents::Lying still = contents::lying(*g, turn, mixture, sediment, 0.0, 1);
 			const double headroom = still.lip_level - x.brim_margin_cm - still.liquid_level;
-			share = headroom > 0.0 ? std::min(contents::depth_share(*g, turn, mixture, sediment, headroom * x.brim_deep), contents::rim_share(*g, turn, mixture, sediment, x.brim_margin_cm)) : 0.0;
+			share = brim_fits(*g, turn, mixture, sediment, headroom, x.brim_deep, x.brim_margin_cm);
 		}
 		x.cap_share = share;
 		x.cap_cm3 = mixture + sediment;

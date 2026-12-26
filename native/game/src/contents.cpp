@@ -1240,7 +1240,7 @@ Swirl swirl(const glass::Vessel &vessel, double turn, double liquid_cm3, double 
 	return out;
 }
 
-// (Stage 1464) by halving: the vortex deepens as its share grows (16 halvings: a share to 2e-5)
+// (Stage 1464) by halving: the vortex deepens as its share grows (11 halvings: a share to 5e-4, a few microns of rim)
 double depth_share(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double depth_cm) {
 	if (!(liquid_cm3 > 0.0) || !(depth_cm > 0.0)) {
 		return 0.0;
@@ -1250,7 +1250,7 @@ double depth_share(const glass::Vessel &vessel, double turn, double liquid_cm3, 
 		return 1.0;
 	}
 	double lo = 0.0, hi = 1.0;
-	for (int pass = 0; pass < 16; ++pass) {
+	for (int pass = 0; pass < 11; ++pass) {
 		const double mid = 0.5 * (lo + hi);
 		(over(mid) ? hi : lo) = mid;
 	}
@@ -1272,7 +1272,7 @@ double rim_share(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 		return 0.0;
 	}
 	double lo = 0.0, hi = 1.0;
-	for (int pass = 0; pass < 16; ++pass) {
+	for (int pass = 0; pass < 11; ++pass) {
 		const double mid = 0.5 * (lo + hi);
 		(over(mid) ? hi : lo) = mid;
 	}

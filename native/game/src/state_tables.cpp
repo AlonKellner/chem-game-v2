@@ -417,8 +417,10 @@ Record<Item> make_item_record() {
 	f.push_back(tuple<Item>("swirl_holds", { num<Item>("swirl_for", ITEM(swirl_for)), num<Item>("swirl_most", ITEM(swirl_most)), num<Item>("swirl_lifts", ITEM(swirl_lifts)), num<Item>("settles", ITEM(settles)) })
 			.when(swirls)
 			.since(32));
-	// (Stage 1464) what the room to its brim allows its stir, worked out with swirl_most (none: room enough)
-	f.push_back(tuple<Item>("brim", { truth<Item>("near", ITEM(brim_near)), num<Item>("margin_cm", ITEM(brim_margin_cm)), num<Item>("deep", ITEM(brim_deep)), num<Item>("power", ITEM(brim_power)) })
+	// (Stage 1464) what the room to its brim allows its stir, worked out with swirl_most (none: room enough), and the share
+	// that fits as last worked out and for what (asked again past a part in a hundred thousand: saved, so a save resumes as
+	// the run went on)
+	f.push_back(tuple<Item>("brim", { truth<Item>("near", ITEM(brim_near)), num<Item>("margin_cm", ITEM(brim_margin_cm)), num<Item>("deep", ITEM(brim_deep)), num<Item>("power", ITEM(brim_power)), num<Item>("cap_share", ITEM(cap_share)), num<Item>("cap_cm3", ITEM(cap_cm3)), num<Item>("cap_turn", ITEM(cap_turn)) })
 			.when([](const Item &x) { return x.brim_near; })
 			.since(1464));
 	// (Stage 316) its sinking solids' zones (below 0: all lie, as a bench sets them out and a dry vessel holds them), and its
@@ -681,7 +683,6 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing", "room_faces", "oven_faces", "oven_cell", "sky", "sky_sought" },
 		"a vessel's wall's contacts, found again from the world's edges at its first step (Stage 53, 71, 80)"));
 	f.push_back(derived<Item>({ "share", "share_energy", "share_for", "share_held_up" }, "a vortex's share as last worked out, and for what (a cache)"));
-	f.push_back(derived<Item>({ "cap_share", "cap_cm3", "cap_turn" }, "(Stage 1464) the largest vortex share its brim allows, as last worked out, and for what (a cache)"));
 	f.push_back(derived<Item>({ "going" }, "(Stage 701) its floor's heap as the picture before drew it (the picture's alone, a cache)"));
 	f.push_back(derived<Item>({ "grain_m", "grain_excess", "fine_share", "coarse_fall" }, "(Stage 316) what its solids are, read from it each step its zones settle (a cache)"));
 	f.push_back(derived<Item>({ "many", "bed_field", "gelled" }, "(Stage 500) whether its solids are several, its bed's field and what its cloud gelled at, set as its zones settle, read by its strata in the same step"));
