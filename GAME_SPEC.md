@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1521.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1521.13 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6781,6 +6781,11 @@ cabinet, unlimited). Items:
   - **Its models** (`data/instruments.json`, design): `top_loading`, 0.01 g to 620 g, linearity 0.02 g; and
     `analytical`, 0.1 mg to 220 g, linearity 0.2 mg.
   - It is in the report; its tare is saved, not digested. Off the bench its display is dark.
+  - **The density jar** (Stage 1460, `docs/TDD_1460_DENSITY_JAR.md`): tared with a vessel with marks on its pan, it
+    keeps that vessel's reading by its marks (saved, not digested; forgotten when the vessel leaves the pan or it is
+    tared again). Its readout then says, beside its grams, how far the level rose since: "reads 27.00 g, +10 mL", to
+    the vessel's marks. What goes in, its weight and its room together. Not where the bench keeps the vessel's volume
+    (§13.10, `hides(item, "volume")`).
 - **rack** (Stage 423, T-SEP-2; `docs/TDD_423_HOLDERS.md`): a test-tube rack of stainless steel wire, an instrument
   with no cell and no edge that **holds** vessels at its **places**: six, one square each, along its foot (its holes
   `data/instruments.json`'s `rack`, design). It is the first kind that holds more than one thing (`KindDef::places`;
@@ -8127,7 +8132,10 @@ panel has three tabs (`notebook:tab:<notebook|calculator|reference>`).
   periodic table's first four periods with the elements the tables hold lit and their weights; (Stage 1277, §13.27) the
   compendium of the substances met, where every species' formula, phase, molar mass, ΔfH, S°, Cp were; every reaction's
   equation and law; copper sulfate's solubility every ten degrees from
-  0 to 90 C, the model's own equilibrium.
+  0 to 90 C, the model's own equilibrium. (Stage 1433, §13.35) The reference tables a bench gives: densities, how much
+  of each salt water takes cold and hot (of which copper sulfate's is one row), the dyes' colours and the metals'
+  willingness, each made from the data and the model (`notebook:ref:<densities|solubility|dyes|metals>`, the screen's
+  RT-B).
 - A tutorial's check `calculated` (§13.2): the calculator shows a result of that kind.
 - **The planner** (Stage 60, `lab/planner.hpp`; `docs/TDD_60_PLANNER.md`), the panel's fourth tab
   (`notebook:tab:planner`): a target's formula, grams and purity (`notebook:plan:target`, `:grams`, `:purity`); the
@@ -8190,8 +8198,13 @@ nothing.
 
 **What the pair can do** (Stage 738; the user, 2026-12-22, R-UI-8). One rule (`lab::actions`) lists everything a thing
 in hand can do with what it is over, the first what a plain drop does: for a vessel over a vessel, pour, pour gently, tip
-each solid, to the mark, a salt bridge, stand it in, on its mouth or a tube to it, upside down; otherwise the one the
-table below gives (heat, onto, sample, fill, deliver, load, a flame test, attach). Carried over an element it can do
+its solid, to the mark, a salt bridge, stand it in, on its mouth or a tube to it, upside down; otherwise the one the
+table below gives (heat, onto, sample, fill, deliver, load, a flame test, attach). (Stage 1511, Playtest's finding: one press of a solid's
+name sorted a mixed powder and solved nine puzzles) **A hand cannot pick one solid out of a mixed heap**: from a vessel
+holding more than one solid (walls aside) the one tip chip is "the solid", all of its solids together in proportion, on
+every bench and by every player's route (the pour panel, the keys, the element tree, the text player); from one holding a
+single solid the chip names it (by instruments, "the solid" still). The lab's own `tip` of a named `species` stays, for
+tests and benches. Carried over an element it can do
 something with and rested there a third of a second (passed over on the way to another, none), the pair's chips are
 **held in space in a ring about the element** (the user, 2026-12-22, inbox request 354: "widgets held in space, designed to
 stay put as long as I am in the area ... in a circle around the target object"): each chip as wide as its words, at its
@@ -9715,6 +9728,10 @@ be edited): a level edited is another challenge (T-COM-1).
   volume, ph, pressure and conductivity: a secret vessel tells its weight ("N g in it", by instrument too) and keeps its
   room, as puzzle 18's lumps do, so a density is a road (18's method: a measuring glass's rise) and never read off two
   numbers. No secret puzzle's vessel tells both (18's glass keeps its weight, its lumps their room).
+  (Stage 1517, Screen's find) Nor does a goal's slot: what is handed in tells no live value ("now ...") of a term
+  whose class its vessel keeps (a species' amount or a spectrum: contents; a mark in mL: volume; pH; pressure;
+  conductivity); a colour by name, a label, a temperature and the apparatus' settings are told (puzzle 52's slot, its
+  calcium untold).
 - **The player's own label** (Stage 1170). Any vessel, on any bench, takes a second label of the player's, at most 24
   characters (the command `relabel`, `{"item", "text"}`; empty clears it), shown under its first and spoken by the
   element tree; saved with the item, not digested. A goal may read it (Flow's `labelled` term, a later stage).
@@ -10937,7 +10954,8 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   of formation, entropy and heat capacity, a solid's or wall's heat conduction, a gas's own viscosity at 25 °C; and how it
   dissolves, the model's own (`calc::crystallization_of`, `calc::solubility_of`): where its crystals neither grow nor
   dissolve at 25 °C, in mol per kg of water, and, into ions, its solubility product from its terms' standard Gibbs
-  energies (`calc::log10_k_dissolving`), each standing on every term's enthalpy and entropy, or on a salt's given log K.
+  energies (`calc::log10_k_dissolving`), each standing on every term's enthalpy and entropy, or on a salt's given log K,
+  or (Stage 1433) on a salt's measured solubility rows and heats of dissolving where it is given by them.
   Melting and boiling, colour, hazards and a description are not in the rows the lab reads (left to rows d2 and f).
 - **Sources**: a fact is shown only where every value it stands on has a source: its entry in `data/sources.json` is a
   claim (measured, calibrated or estimated; a design is no claim) and names its source, each work it cites
@@ -11152,6 +11170,94 @@ changes colour.
   its label its name, its value its forms and pKa in words ("acetic acid: CH3COOH below pH 4.77, CH3COO- above; pKa
   4.77, measured 4.76 (nist2026srd46)") and the colour changes marked on it.
 
+### 13.34 The calculators: a form, typed formulas, units
+The calculators a puzzle gives and a player makes, stage A (Stage 1432, `docs/TDD_1432_CALCULATORS_FORM.md`; the
+user's puzzle 53, `docs/roadmap/CALCULATORS.md`, q1479, all seven recommendations approved). Engine-free and pure
+(`lab::calcs`, `lab/calculators.hpp`); nothing on the screen yet (stages C, D), and an input's source declared alone
+(stage B fills readings and shown properties, with CL2).
+- **One JSON form**, the same for a puzzle's and a player's: `{"name", "inputs": [{"name", "unit", "source"?}],
+  "results": [{"name", "unit", "formula"}]}`; a source is `typed` (as given), `reading` or `shown`. Read strictly: a key
+  it does not know is refused, naming where (`calculator.inputs[0].colour: not a key of a calculator's input`).
+- **Names.** A name is one or more words: it starts with a letter, holds no `+ - * / ^ = ( )` nor `× ÷ − ·`, its words
+  one space apart; its unit is apart from it (the label "chalk amount (g)" is the name "chalk amount" and the unit g).
+  The constants' symbols, the functions' names and `x` are taken; a calculator's names are each its own. In a formula
+  a name is one token whatever its words: the longest name that fits there and ends at a word's end (the spaces between
+  its words any run of spaces), followed, if it likes, by its own unit in brackets, which is read past; another unit
+  there is refused ("volume is in mL, not L"). A result reads the inputs and the results above it, never one below.
+- **Formulas**: numbers (`6.02e23`, `.5`), `+`, `−` (and `-`), `×` (and `*`, `·`, `x` alone), `÷` (and `/`), `^`
+  (right to left; a unary minus below it: −2^2 is −4), brackets, `log10`, `ln`, `exp`, `sqrt`, the constants R, F and N_A
+  (`data/calculators.json`: CODATA 2018's, exact from the SI's defining constants), and `M(formula)`, its molar mass by
+  the tables (§13.1, `lab::calc::molar_mass`). No two values side by side (no implicit ×). A refusal names its column
+  (in characters) and its reason: "col 6: two values side by side: put × or ÷ between them".
+- **Units** (the lab's: g kg mg µg; m cm mm µm nm km; L mL µL dL, cm3 or cm³; s ms min h; mol mmol µmol; M mM; K °C;
+  J kJ cal kcal; Pa kPa bar atm Torr; W N A C V Hz; % ppm; any product, quotient and whole power of them: `g/mL`,
+  `J/(mol K)`, `m^3`, `s-1`; all after a `/` is under the line, `J/mol K` is J/(mol K); "" or 1 a plain number). Each is
+  a dimension over the SI's kg m s mol K A and a size; the formula is worked in SI. `+` and `−` take one dimension
+  ("mass (g) + volume (mL): a mass and a volume cannot be added") and convert (mL with L); `×`, `÷` and whole powers make
+  new ones (mL × g/mL a mass); log10, ln and exp take a plain number, sqrt a unit with a square root; a quantity with a
+  unit takes a number as its power. A result's stated unit must be its formula's dimension ("the formula gives a mass
+  (kg), not a volume (mL)"); its value is converted to it.
+- **Temperatures.** °C or K alone is a temperature, a point on the scale (25 °C is 298.15 K); Δ°C and ΔK are
+  differences; inside a compound unit (J/(g °C)) a degree is a kelvin's size. A formula counts the temperatures in it:
+  a temperature less a temperature is a difference; a temperature and a difference add to a temperature; their mean,
+  (a + b) ÷ 2, is one; a temperature in a product is its kelvin and is carried through it (R × T; T1 × V2 ÷ V1 a
+  temperature, q ÷ (m c) a difference). A result in °C must be a temperature, in Δ°C a difference, in K either, never a
+  sum of temperatures; else it is refused, saying which ("the formula gives a difference of temperatures (or a kelvin
+  temperature by a law): state it in Δ°C or K").
+- **Names completed as typed** (`complete`): the longest end of what is typed that a name begins (any case), and the
+  names it begins: the inputs, the results above, the constants, the functions.
+- **Evaluation** (`evaluate`): the inputs' values each in its own unit; each result in order, in its stated unit, or
+  refused with why: a refusal of its formula or its unit, "needs a value for vinegar volume", divided by nought.
+- **The given calculators** (`data/calculators.json`, `lab::calcs::given`): Stage 58's sums in this form, held equal to
+  `lab::calc`'s by test: an amount from a mass (n = m ÷ M), a mass from an amount, making a solution (m = c V M), a
+  dilution (V1 = c2 V2 ÷ c1), the percent yield. A molar mass from a formula is `M(...)` in any formula (a formula is no
+  quantity an input holds). The limiting reagent stays the reaction view: a reaction is no input, and a least-of is no
+  formula's.
+- **The headless tool**: `chem_tool calc --file FILE [--calc NAME] | --given [NAME] | --formula TEXT [--unit U]`, with
+  `--set 'NAME=VALUE UNIT'` (a value in any unit of the input's dimension).
+- **CA1** (§18): every result holds to its formula.
+### 13.35 Reference tables a bench gives
+Tables a player looks things up in, given by a bench as a tool (Stage 1433, `docs/TDD_1433_REFERENCE_TABLES.md`;
+`docs/roadmap/REFERENCE_TABLES.md`, stage RT-A, checked by Puzzle; the user: "tools ... with more technical info more
+often"). This section is the tables, the lab's side (`lab::reftab`, `lab/reference_tables.hpp`); the notebook's pages that
+show them (`notebook:ref:<table>`, the compendium's look) are RT-B's.
+- **Made, never typed in** (`lab::reftab::make`): each table from the data and the model, each heading saying what its
+  numbers are; each row a kind of substance (a species of the tables, or a solution of one at a stated strength), named
+  by its first name (§13.26); each number with its unit and standing on values of the data, each with its source, by the
+  compendium page's rule (§13.28, `lab::page::fact`, `keep`, PG1): a value as given, or the model's own computation from
+  such values (its `how` says so). A number whose values are not all sourced is left off, never filled in.
+  - **Densities**, "g in each mL, at 25 °C": each solid's and liquid's `density` (`data/species.json`; no gas, nothing
+    dissolved, no vessel's wall), to the data's own places (aluminium 2.7, iron 7.874, lead 11.34, water 0.997048); and
+    salt water at 5, 10 and 20 % by mass, the model's own: the density the bench gives such a liquid
+    (`chem::liquid_density` at 25 °C over the water and the salt's ions; it stands on water's density, the ions'
+    volumes and the elements' weights), within 3 % of the measured.
+  - **Solubility**, "g in 100 g of water" at 0, 20, 60 and 100 °C: each solid with a way into water in the model
+    (`calc::crystallization_of`), its equilibrium there (`calc::solubility_of`), in grams of what dissolves (a hydrate's
+    water counted with the water, as Stage 58's copper sulfate in g of CuSO4, which is one row of it); a temperature at
+    which the model finds none (past `calc::SOLUBILITY_MOST`, 16 mol/kg) is a dash. A salt given by its measured
+    solubility stands on those rows and its heats of dissolving (§13.28's rule names them since this stage).
+  - **Dyes' colours**, at 25 °C: each colour change of Stage 1368's acid chart (§13.30), its acid form's colour and its
+    base form's, the model's own (daylight through each form as the bench's optics have it, at the strength that takes
+    its strongest absorbance to 1, named as the readout names a liquid's colour), and the pH it changes over (the chart's
+    pKa ± 1, standing on the forms' thermo; a convention it rests on, H+'s nought or a form's anchor, is named, not
+    cited). A change whose two colours have one name is left off (hydrogen chromate's). Methyl orange purplish pink to
+    yellow over pH 2.4 to 4.4; phenolphthalein colourless to purple over 8.5 to 10.5.
+  - **Metals' willingness**, at 25 °C, most willing first: each solid element of the tables with a bare ion in water, the
+    ion it goes in as (of its ions, the least standard potential) and the electrons it gives up, and that standard
+    potential, the model's own: M^n+ + n/2 H2 → M + n H+, its ΔG° from the tables' enthalpies and entropies over −nF
+    (`reftab::standard_potential`). Magnesium −2.36 V, aluminium, zinc, iron, lead, copper, silver 0.80 V, each within
+    0.05 V of the measured. Not Stage 1173's chart's order: that is the pH at which each hydroxide comes down.
+  - A column of words (a colour, an ion) is the model's own and says how; no number stands in it to cite.
+- **Given by a bench** (`lab::reftab::given`): its `"tools"` (§13.32's field) takes `"reference:densities"`,
+  `"reference:solubility"`, `"reference:dyes"`, `"reference:metals"`, each a string (every row) or with the rows it
+  shows, by key (a species' id, a solution's name): `{"reference:densities": ["aluminium", "iron", "lead", "water", "salt
+  water"]}`, so a table gives no mystery away. One rule for every aid: a bench that says its tools gives those alone,
+  wherever it is; one that says none gives every aid in the free lab and the tutorials, and none in a puzzle
+  (`calculator_allowed` is the same reading). A row a bench names must be one the table has (`unknown_rows`).
+- **The headless tool**: `chem_tool reference <densities|solubility|dyes|metals> [--bench FILE] [--data DIR]` prints a
+  table with each number's source class (or "model"), then its works; with a bench, as that bench gives it in a puzzle.
+- **RT1** (§18): every row stands on sourced data or the model's own computation; a bench's table shows only the rows it
+  names; a row is a kind of substance, never one vessel's contents, so on a secret bench no row is the answer itself.
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -11519,6 +11625,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | PT1 | A hidden slot of the periodic table shows nothing of its element (Stage 1411; §13.33; `lab::ptable::check_PT1`, `lab/periodic_table.hpp`): no word drawn in a hidden slot's rectangle, nor its tree's label or value, is its element's symbol, name or standard atomic weight (any element `data/elements.json` has of its number); held on the screen with every element of the file looked at but four, each slot's drawn text and tree words. **Self-test:** fires on a hidden slot told by its name, its symbol drawn and its weight drawn (`periodic table: PT1 holds ... and fires on ...`) | exact | 1411 |
 | PZ1 | Every puzzle can be solved (Stage 1439; §13.7; `test_puzzle_solutions.cpp`): each puzzle the game lists has a solution, its walk-through as the lab's commands (`native/tests/data/puzzle_solutions.json`), and played on the bench the game opens for it, a frame after each, it ends with the puzzle solved; a solution cut short leaves it unsolved, and a step the bench refuses fails it | exact | 1439 |
 | CP1 | The calculator's prediction is the bench's own (Stage 1391; §13.32; `lab::predict::check_CP1`, `lab/predict.hpp`): of two substances, each net process that joins them, seen on either side (1 % of its scarcer reactant and a micromole), is on the other by its key (the formulas it takes and forms, terms of at least 5 % of its largest), and their shares of their scarcer reactants are within 5 points, or a tenth of the larger; held over every pair the data's tutorials and puzzles mix (the calculator's hidden tube against a player's beakers poured together; 219 pairs), but those it does not ask (an ion alone; more than a beaker holds), each with why. **Self-test:** fires on a share moved past its tolerance, a process dropped from either side and a product added (`calculator: CP1 fires on ...`) | 5 points, or a tenth | 1391 |
+| CA1 | A calculator's result is its formula's (Stage 1432; §13.34; `lab::calcs::check_CA1`, `lab/calculators.hpp`): every result shown equals its formula evaluated over the inputs and the results shown above it, in its stated unit (within 1e-12 of it), its unit is the formula's dimension (a temperature's point or difference too), every name its formula names is there, and a result is refused only where its formula gives none; held over the given calculators at 400 sets of values and over puzzle 53's. **Self-test:** fires on a result's value moved, a unit of the wrong dimension, one of the right dimension not converted, a name that is not there, a result refused that its formula gives, a result shown over an earlier one moved, and a result missing (`calculators: CA1 holds ...`) | 1e-12, relative | 1432 |
+| RT1 | A reference table stands on the data and the model (Stage 1433; §13.35; `lab::reftab::check_RT1`, `lab/reference_tables.hpp`): every row shows at least one number, and each number shown stands on values of the data each with its source, by PG1's rule (a value as given, or the model's own computation from such values); a bench's table shows only the rows it names; a column of words (a colour, an ion) says how the model made it; each row is a kind of substance the tables have, and no row's key or name is a vessel's (an item's id, its label or its labels' texts) on that bench; held over every table, whole and as each of the data's benches and puzzles gives it. **Self-test:** fires on a number whose source entry is gone, a number on no value, a row with no number, a row the bench did not name, a row named as a vessel, a row that is no substance and a colour that says not how it was made (`reference tables: RT1 fires on ...`) | exact | 1433 |
 
 Full-model additions (§6): mechanical equilibrium at rest, booked work equals `∫P dV`.
 

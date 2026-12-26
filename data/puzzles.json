@@ -47,8 +47,8 @@
 		{
 			"id": "back",
 			"title": "Cold gives back, fire gives back",
-			"summary": "What boils away leaves behind what does not. A little of a cup tells about all of it.",
-			"explain": "Water holds only so much of a dissolved solid, and how much can change with temperature. Saltpetre is far more soluble in hot water than in cold, so cooling brings much of it out, while table salt stays near 36 g in 100 g of water. For salt the way back is to remove the water: it boils off as steam, and the salt, which does not boil away, is left behind. A dissolved solid is also spread evenly through its water, so a few drops boiled dry show what the whole cup holds."
+			"summary": "A full liquid gives back what it has no room for: cold takes room from saltpetre, and boiling takes the water from salt. A crystal needs a first crystal of its own kind. A little of a cup tells about all of it.",
+			"explain": "Water holds only so much of a dissolved solid, and how much can change with temperature. Saltpetre is far more soluble in hot water than in cold, so cooling brings much of it out, while table salt stays near 36 g in 100 g of water. For salt the way back is to remove the water: it boils off as steam, and the salt, which does not boil away, is left behind. Cooled water can hold more than it has room for and stay clear, until a crystal of the same kind is put in for the rest to grow on. A dissolved solid is also spread evenly through its water, so a few drops boiled dry show what the whole cup holds."
 		},
 		{
 			"id": "room",
@@ -425,8 +425,12 @@
 			"section": "back",
 			"bench": "puzzles/cold_back.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Pour the cup through the funnel and see what stays on the paper. Why were only those few grains still solid?",
+				"The water is full: it has no room for more saltpetre. You have made room in water before; think what taking room away would do.",
+				"Stand the cup in the ice bath and stir it for about twenty minutes, until some 7 g lie at the bottom. Take it out and pour it through the funnel."
+			],
+			"explain": "First: filter it. The few grains, 0.3 g, stay on the paper; the rest runs through, as dissolved things do. Then: the water is full, and heat made room in it. Take room away, and what has no room left has to come out. Solved: stand the cup in the ice bath and stir. Crystals grow from the grains until about 7 g lie there. Left still, they come far more slowly. Take the cup out of the bath and filter. What has no room left comes out. Cold takes room away."
 		},
 		{
 			"id": "first_crystal",
@@ -437,8 +441,12 @@
 			"section": "back",
 			"bench": "puzzles/first_crystal.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Stand the cup in the ice bath and wait. Does anything come out, and is the cold cup still clear?",
+				"The cold water holds more than it has room for, yet nothing comes. When saltpetre came back before, there were grains at the bottom. What is in the two dishes?",
+				"Cool the cup in the ice bath, tip in the saltpetre's pinch and stir. When grams lie at the bottom, take the cup out and pour it through the funnel."
+			],
+			"explain": "First: the ice bath, as before. Nothing comes. The water is cold, and still clear: it holds more than it should. Then: what was different when saltpetre came back before? The grains at the bottom. And on the bench are two dishes with a pinch each. Solved: the salt's pinch, and stir: nothing. The saltpetre's pinch, and stir: crystals run out from it, and in ten minutes about 2.5 g lie in the cup. Take the cup out of the bath, and filter. A crystal needs one of its own kind to start on."
 		},
 		{
 			"id": "salt_fire",
@@ -481,8 +489,12 @@
 			"section": "back",
 			"bench": "puzzles/both_alone.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Dissolve the powder in the water and boil it dry. What comes back, and is either of them alone?",
+				"You have got each of them back before, by different roads. Which one leaves its water in the cold, and which one only when the water goes?",
+				"Heat until all of it is dissolved, at about 65 °C. Stand the cup in the ice bath, tip in the pinch of saltpetre, stir, and filter. Boil what came through until about 7 mL of water are left, and filter it at once, while it is hot."
+			],
+			"explain": "First: dissolve it and boil it dry. Both come back, mixed. Then: the saltpetre left its water in the cold, and the salt only when the water went, so take them one at a time. Solved: heat until all of it is dissolved, by about 65 °C. Stand the cup in the ice bath, put in the pinch of saltpetre and stir: about 14 g of saltpetre come out, with no salt. Filter. Boil what came through until only about 7 mL of water are left: hot water still has room for the saltpetre, but not for the salt, which falls out as it boils. Filter it hot: about 7 g of salt, with no saltpetre. The saltpetre leaves in the cold, the salt in the heat."
 		},
 		{
 			"id": "heavier_for_size",
@@ -656,9 +668,9 @@
 			"hints": [
 				"Tip the saltpetre into the acid, then add the water. Watch the cup's temperature and what stays at the bottom.",
 				"Water makes room, but there is not enough of it, and there is no burner. You have seen two liquids grow warm when they meet.",
-				"With the saltpetre and the water in the acid's cup, pour in the strong caustic soda."
+				"With the saltpetre and the water in the acid's cup, pour in the strong caustic soda, stir, and give it a few minutes."
 			],
-			"explain": "First: in the acid alone, 21 g of saltpetre will not go. Add the water: the cup falls to 10 °C and 13.3 g still lie there. Then: heat makes room too, and there is no fire. But a base poured into an acid grows warm. Solved: pour the strong caustic soda into the cup. It turns hot, about 48 °C, and the last grain goes. When acid and base undo each other, the heat they give is a tool."
+			"explain": "First: in the acid alone, 21 g of saltpetre will not go. Add the water: the cup falls to 10 °C and 13.3 g still lie there. Then: heat makes room too, and there is no fire. But a base poured into an acid grows warm. Solved: pour the strong caustic soda into the cup and stir. It turns hot, about 48 °C, and in a few minutes the last grain goes. When acid and base undo each other, the heat they give is a tool."
 		},
 		{
 			"id": "salt_from_two",
@@ -880,7 +892,7 @@
 			"hints": [
 				"Pour the soda water into the acid and watch. Then think what the bubbles carried away.",
 				"Whichever is poured in meets a great deal of the other. A drop of acid falling into soda meets far more soda than it can use up.",
-				"Pour the acid out of A into C. Pour the soda water into A. Then pour the acid back into A slowly, in short bursts."
+				"Pour all of the acid out of A into C (the pour bar's slider to the end). Pour the soda water into A. Then pour the acid back into A slowly, in short bursts."
 			],
 			"explain": "First: soda water into the acid. It fizzes, and what leaves as gas is lost. Then: swap which one is poured. Solved: put the acid into C, the soda into A, and give the acid back a little at a time. Not one bubble. With soda all round it, each drop takes washing soda, Na2CO3, only halfway, to baking soda, NaHCO3, and there is a little less acid than soda. What is poured into what matters: washing soda takes acid in two steps, and only the second one fizzes."
 		},
