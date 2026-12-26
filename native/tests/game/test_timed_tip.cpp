@@ -345,7 +345,7 @@ TEST_CASE("timed tip: with the clock at 60x the pill's figure goes to the 1x a t
 	const auto shown = [&] { // the pill's speed: the text under the clock's time, at the top right
 		const lab::DrawList &d = ui->draw();
 		for (const lab::DrawCommand &c : d.commands) {
-			if (c.type == lab::DrawCommand::Text && c.y < 56.0f && c.x > 1840.0f) {
+			if (c.type == lab::DrawCommand::Text && c.y < 56.0f && c.x > 1820.0f) {
 				const std::string t(d.text.c_str() + c.first);
 				if (!t.empty() && t.back() == 'x') {
 					return t.rfind("1/", 0) == 0 ? 1.0 / std::stod(t.substr(2)) : std::stod(t);

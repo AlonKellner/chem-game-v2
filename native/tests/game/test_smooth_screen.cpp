@@ -1547,6 +1547,7 @@ TEST_CASE("smooth: a jar of powder tipped into a flask of acid by a hand at a pe
 	p->ui->set_clock([&clock_ms] { return clock_ms += 0.25; });
 	lab::SmoothScreen screen(*p->ui, open);
 	lab::SmoothWalk walk(screen, lab::SmoothMeasure{}, excluded);
+	walk.keep_scenes(true);
 	int frames = 0, tipping = 0;
 	p->on_frame = [&](double seconds) {
 		walk.frame(seconds);
@@ -1563,6 +1564,17 @@ TEST_CASE("smooth: a jar of powder tipped into a flask of acid by a hand at a pe
 	for (const lab::SmoothFound &f : report.found) {
 		MESSAGE("changed at once at " << f.screen_s << " s, a frame of " << f.frame_s << " s: the tile at " << f.move.x << "," << f.move.y << ", " << f.move.samples << " samples, " << f.move.eye << " on the eye, body "
 				<< f.move.body << "; excluded: " << f.excluded);
+		namespace L = lab::optics_layout;
+		for (const char *name : { "jar", "flask", "jar~grains" }) { // (where each stands before it and after)
+			for (const auto &scene : { f.before, f.after }) {
+				const int b = lab::optics_body(*scene, name);
+				std::string at;
+				for (int i = 0; b >= 0 && i < 4; ++i) {
+					at += " " + std::to_string(scene->table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4 + static_cast<size_t>(i)]);
+				}
+				MESSAGE(name << ", body " << b << " of " << scene->table[0] << ":" << at);
+			}
+		}
 	}
 	MESSAGE(frames << " frames, a tip under way after " << tipping << "; " << report.violations() << " violations, " << report.unresolved << " unresolved");
 	CHECK(p->tutorial().step == 1);

@@ -693,6 +693,9 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_heights(); // (Stage 94: where everything stands now)
 	set_mouths(); // (Stage 900: a tied vessel's mouth in the liquid it stands in)
 	set_fields(); // (Stage 468: a centrifuge's field on each tube it holds, before anything reads it: settling first)
+	// (Stage 1522) what each tip gives over the step: before the settling, so that it lies, or is held up, by the step's end (after
+	// it, each step's share was drawn one way for a step and another the next)
+	advance_tips();
 	set_stirring();
 	step_kinds(); // (Stage 56: a spectrophotometer's cell holder; Stage 184: each kind's entry's step)
 	follow_columns(); // (Stage 49: before the pours' rates are set, a drain it moves among them)
@@ -712,7 +715,6 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_stems(); // (Stage 100) a thermometer's glass at its temperature, its stem's thread to what is about it
 	set_knobs(); // (Stage 269, §13.19: last, over the edges every pass above left)
 	move_splits(); // (Stage 591) each wall's split to its liquid's level: moved now, after every pass that sets an edge
-	advance_tips(); // (Stage 1522) what each tip gives over the step: moved now alike
 	set_puddles(); // (Stage 350) what each puddle sends to the room's air over the step, or takes from it: moved now
 	const bool traceable = !(untraced && mid_step);
 	mid_step = false;
