@@ -1,0 +1,160 @@
+// (Stage 1513, GAME_SPEC §13.5 "The goal strip"; the user's q1559: B, the corner stack, dark chips, a percent, only the
+// goals handed in) a bench's handed-in goals on the HUD, and the lab's one change under it: a handed-in amount
+// measured from an empty slot's 0
+#include "lab/lab.hpp"
+#include "lab/ui.hpp"
+#include "pupil.hpp"
+
+#include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
+
+#include <memory>
+#include <optional>
+#include <string>
+
+namespace {
+
+// a slot goal asking for at least 0.9 g of copper, pure, and a dish of 0.54 g; a second, a box, and a vessel's own goal
+std::string copper_bench() {
+	return R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
+		{"id": "dish", "at": [0, 0], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "loss": 0.3,
+		 "contents": {"copper": {"g": 0.54, "particles": 10000000}}},
+		{"id": "sand", "at": [3, 0], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "loss": 0.3,
+		 "contents": {"quartz": {"g": 1.0, "particles": 10000000}}},
+		{"id": "cup", "at": [6, 0], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "loss": 0.3, "contents": {"water": {"g": 20}}}],
+	"goals": [
+		{"id": "red", "name": "the copper, pure", "slot": 1, "terms": [
+			{"quantity": {"what": "copper", "measure": "g"}, "compare": "at_least", "value": 0.9},
+			{"quantity": {"what": "iron", "measure": "g"}, "compare": "at_most", "value": 0.005}]},
+		{"id": "grit", "name": "all the sand, and nothing else", "slot": 2, "shown": "box", "terms": [
+			{"quantity": {"what": "quartz", "measure": "g"}, "compare": "at_least", "value": 0.99},
+			{"quantity": {"what": "copper", "measure": "g"}, "compare": "at_most", "value": 0.001}]},
+		{"id": "warm", "name": "the cup warm", "slot": 3, "item": "cup", "terms": [
+			{"quantity": {"what": "celsius"}, "compare": "above", "value": 40}]}]})";
+}
+
+void frames(lab::Ui &ui, int n) {
+	for (int f = 0; f < n; ++f) {
+		ui.frame(1.0 / 60.0);
+	}
+}
+
+std::optional<lab::a11y::Element> element(lab::Ui &ui, const std::string &name) {
+	for (const lab::a11y::Element &e : ui.elements()) {
+		if (e.name == name) {
+			return e;
+		}
+	}
+	return std::nullopt;
+}
+
+bool drawn(lab::Ui &ui, const std::string &text) {
+	const lab::DrawList &d = ui.draw();
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first) == text) {
+			return true;
+		}
+	}
+	return false;
+}
+
+void hand_in(lab::Ui &ui, const std::string &item, int slot) {
+	std::string why;
+	REQUIRE_MESSAGE(ui.lab().command(R"({"do": "submit", "item": ")" + item + R"(", "slot": )" + std::to_string(slot) + "}", why), why);
+}
+
+} // namespace
+
+TEST_CASE("goal strip: a slot goal asking for at least an amount measures from the empty slot's 0: 0.54 g of the 0.9 asked, handed in first, is 60 % (Stage 1513)") {
+	std::string why;
+	std::unique_ptr<lab::Lab> l = lab::Lab::open(copper_bench(), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	REQUIRE(l->command(R"({"do": "submit", "item": "dish", "slot": 1})", why));
+	REQUIRE(l->command(R"({"do": "wait", "seconds": 1})", why));
+	const lab::LabView v = l->view();
+	const lab::Goal &g = v.goals[0];
+	CHECK(g.terms[0].from == 0.0); // (where its first hand-in stood: 0.54, and 0 % until then)
+	CHECK(g.progress == doctest::Approx(0.6).epsilon(0.02));
+	CHECK(l->view().goals[1].shown == "box");
+	CHECK(l->view().goals[0].shown == "bar");
+	nlohmann::json bad = nlohmann::json::parse(copper_bench());
+	bad["goals"][1]["shown"] = "dial";
+	CHECK(lab::Lab::open(bad.dump(), why) == nullptr); // (a bar or a box)
+}
+
+TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in the room's top-left corner, each told; the copper's fills to 60 % by frames, never at once; the box tells only not met; a press opens Storage at its slot and the strip fades out under it (Stage 1513)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(copper_bench(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 30);
+	// the two handed-in goals, not the cup's own (its label carries it)
+	const std::optional<lab::a11y::Element> red = element(*ui, "goals:red"), grit = element(*ui, "goals:grit");
+	REQUIRE(red);
+	REQUIRE(grit);
+	CHECK_FALSE(element(*ui, "goals:warm"));
+	CHECK(red->label == "the copper, pure");
+	CHECK(red->value == "open");
+	CHECK(red->group == "goals");
+	CHECK(red->role == lab::a11y::Role::Item);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("goals:red", x, y));
+	CHECK(x == doctest::Approx(12.0f + 160.0f)); // the corner stack: at x 12, its top at y 76, 320 by 52
+	CHECK(y == doctest::Approx(76.0f + 26.0f));
+	float gx = 0.0f, gy = 0.0f;
+	REQUIRE(ui->locate("goals:grit", gx, gy));
+	CHECK(gx == doctest::Approx(x));
+	CHECK(gy == doctest::Approx(y + 58.0f)); // (6 px apart)
+	CHECK(drawn(*ui, "the copper, pure"));
+	CHECK(drawn(*ui, "open"));
+	// handed in: told at once (the target), drawn by frames (the fill eased, never a jump)
+	hand_in(*ui, "dish", 1);
+	hand_in(*ui, "sand", 2);
+	ui->frame(1.0 / 60.0);
+	CHECK(element(*ui, "goals:red")->value == "60 %");
+	CHECK(element(*ui, "goals:grit")->value == "met");
+	CHECK(drawn(*ui, "60 %"));
+	frames(*ui, 60);
+	CHECK(element(*ui, "goals:red")->value == "60 %");
+	// a press on the chip at a person's pace: Storage opens, pinned, and the strip fades out under it (its slots show
+	// the same goals in full)
+	float px = 960.0f, py = 540.0f;
+	for (int f = 1; f <= 24; ++f) {
+		const float s = static_cast<float>(f) / 24.0f;
+		ui->pointer(px + (x - px) * s, py + (y - py) * s, false);
+		ui->frame(1.0 / 60.0);
+	}
+	frames(*ui, 6);
+	ui->pointer(x, y, true);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(x, y, false);
+	ui->frame(1.0 / 60.0);
+	CHECK(ui->name_at(x, y) != "goals:red"); // (Storage over it now: the chip neither told nor pressed)
+	CHECK_FALSE(element(*ui, "goals:red"));
+	float sx = 0.0f, sy = 0.0f;
+	CHECK(ui->locate("slot:1", sx, sy)); // Storage open at the copper's slot
+	frames(*ui, 30);
+	CHECK_FALSE(drawn(*ui, "the copper, pure")); // faded out under Storage
+}
+
+TEST_CASE("goal strip: a box tells open, not met or met, and nothing between: the sand's goal with the copper's dish handed in reads not met, its bar empty (Stage 1513)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(copper_bench(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 10);
+	hand_in(*ui, "dish", 2);
+	frames(*ui, 30);
+	CHECK(element(*ui, "goals:grit")->value == "not met");
+	CHECK_FALSE(drawn(*ui, "0 %"));
+}
+
+TEST_CASE("goal strip: on a secret bench a goal reading what the bench keeps is counted by terms met, never an amount: puzzle 52's chalk handed in reads 0 of 2, the acid's cup 1 of 2 (Stage 1513, Puzzle's rule)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/sharp_or_deep.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 10);
+	REQUIRE(element(*ui, "goals:dissolved"));
+	hand_in(*ui, "chalk", 1);
+	frames(*ui, 30);
+	CHECK(element(*ui, "goals:dissolved")->value == "0 of 2 terms met");
+	CHECK_FALSE(drawn(*ui, "0 %"));
+}

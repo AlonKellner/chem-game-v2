@@ -203,3 +203,25 @@ Approved for the user. A handed-in amount starts at 0 g (the data's intent: "at 
 slot). The secret rule keys on `Limits::hides` per vessel and uses Stage 1517's `secret_class` (ui_paint.cpp: a term to
 §13.10's classes), not a second mapping: 1513 builds on 1517. Stage 1517 also mended a live leak found here: puzzle 52's
 slot drew its calcium amount.
+
+## The user's answers (q1559, 2026-12-26 ~09:25 UTC: "recommendations approved")
+
+1. **B**, the corner stack. 2. **Dark chips**. 3. **No drop-to-hand-in**: Storage's slot stays the one road (§2's drop is
+not built; a press opens Storage at the slot). 4. **Percent**. 5. **Only the vessel-free goals** (handed in to a slot).
+6. Settled by Stage 1517 (the slot keeps a secret).
+
+## As built
+
+- Since Stage 779 the top bar is the clock's pill and its menu; the corner stack stands at (12, 76) as designed, clear of
+  Supplies' booknote (y 308), right of an open Supplies or circuit panel (12 px from its edge) or the debug view
+  (x 656), easing there at Stage 1245's ease. Four chips a column, then a second column 12 px right.
+- Names: `goals:<id>` (the slot's own `goal:<k>` is its editor's button). The strip is told and pressed only while it
+  shows (not under Storage, a spoilt bench's card or the menu).
+- Counted chips: where any term reads what the bench keeps of the slot's hand-in (`Limits::hides(held, class)` with
+  Stage 1517's `secret_class`, now shared from `ui_paint.cpp`), or `card_values` false: segments, one a term, filled in
+  turn by the count met, words "n of m" (the tree: "n of m terms met").
+- Tests (`native/tests/game/test_goal_strip.cpp`): the lab's 60 % from an empty slot; at a person's pace the chips'
+  places, names and states, the fill eased, a press opening Storage at its slot and the strip fading under it; the box's
+  "not met"; puzzle 52's "0 of 2 terms met" and no percent drawn.
+- Records: none of the goals' own; a recorded walk or screenshot of a puzzle bench with a handed-in goal shows the strip
+  (listed with the gate's results).

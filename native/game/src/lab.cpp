@@ -1170,6 +1170,13 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				}
 				g.for_s = j.at("for_s").get<double>();
 			}
+			if (j.contains("shown")) { // (Stage 1513) how the goal strip shows its way
+				if (!j.at("shown").is_string() || (j.at("shown") != "bar" && j.at("shown") != "box")) {
+					why = "the bench's goal \"" + g.id + "\": its \"shown\" is \"bar\" or \"box\"";
+					return nullptr;
+				}
+				g.shown = j.at("shown").get<std::string>();
+			}
 			if (impl->find_goal(g.id) >= 0 || impl->goal_in(g.slot) >= 0 || impl->find(g.id) >= 0) {
 				why = "the bench's goal \"" + g.id + "\" shares its id or its slot";
 				return nullptr;
