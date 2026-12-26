@@ -28,7 +28,7 @@ header. The clauses stage by stage follow, a section a layer.
   optics (`optics_scene.hpp`, `optics_trace.hpp`, `prism_demo.hpp` and `bent_demo.hpp` (the optics demos' scenes, §12.3), `coat.hpp` (a vessel's dew, steam and frost drawn as a texture the pass makes), `native/game/shader/optics_pixel.glsl`: one per-pixel source for
   the GPU and the CPU), `tutorial.hpp`, `limits.hpp` (a level's rules: what a file keeps from view while it is open), `knobs.hpp` (the physics knobs: `data/knobs.json`, each phenomenon on or off as its ideal limit), `shadow.hpp` (a lab's ideal lab: one input, one clock, D32), `level.hpp` (a level's identity: SHA-256 over its files; what a replay's level is to its viewer), `conditions.hpp`, `signals.hpp`, `control.hpp`, instruments and glassware
   (`instruments.hpp`, `glassware.hpp`, `spectro.hpp`, `spectrometer.hpp`, `thermal.hpp`, `lamps.hpp`, `flame.hpp`; `flame_field.hpp`, a flame's shape solved at build time by `chem_flamegen` (`flame_solve.hpp`, the solver alone, Stage 481); `shimmer.hpp`, what its hot gas bends; `plume.hpp`, a plume whose heat is kept at every height; `drop_plume.hpp`, a drop's plume in a liquid solved at build time by `chem_plumegen`, `drop_plume_table.hpp` what the play reads of its table, Stage 716; `sound.hpp`, the lab's sounds, Stage 715; `shell.hpp`, a glass vessel's shell modes, Stage 745),
-  what lies in a vessel and what leaves it (`contents.hpp`, `surface.hpp`, `drops.hpp`, `stream.hpp`, `rivulet.hpp`, `walls.hpp`, `wall_profile.hpp`, `bubbles.hpp`), study aids (`notebook.hpp`, `calculator.hpp`, `predict.hpp` (Stage 1391: the calculator's prediction, a hidden test tube),
+  what lies in a vessel and what leaves it (`contents.hpp`, `surface.hpp`, `drops.hpp`, `stream.hpp`, `rivulet.hpp`, `walls.hpp`, `wall_profile.hpp`, `bubbles.hpp`), study aids (`notebook.hpp`, `calculator.hpp`, `calculators.hpp` (Stage 1432: the calculators a puzzle gives and a player makes, one JSON form: typed formulas, units checked and converted, CA1), `predict.hpp` (Stage 1391: the calculator's prediction, a hidden test tube), `reference_tables.hpp` (Stage 1433: the reference tables a bench gives, made from the data and the model, RT1; a bench's "tools" read for every aid),
   `planner.hpp`; `reaction_log.hpp` and `metal_chart.hpp`, Stage 1173: the notebook's reaction log and metal chart, the chart made by the engine at build; `acid_chart.hpp`, Stage 1368: its acid chart, made the same way), the journal and its replays (`journal.hpp`, `screen_replay.hpp`; `library.hpp`, the replay library's reading of a journal; `compare.hpp`, two runs read by replay and compared; `side_by_side.hpp`, two replays on one transport), `text_player.hpp` (the game played by lines of text), `text_metrics.hpp` and `text_spans.hpp` (Stage 1240, `lab::typeset`: the screen's font measured by its advances, and text in runs: faces, subscripts, hover names, wrapping by width), `verify.hpp` (an experiment verified by playing it), `colour.hpp`, `mie.hpp` (a sphere's scattering by Mie's series; a powder's colour under a liquid), `view.hpp`, `search.hpp`, `play.hpp`, `actions.hpp` (Stage 738: what a thing in hand can do with what it is over, one rule for every player), `governor.hpp` (the frame's ray budget held to its cost), `pass_digest.hpp` (the optical pass's frames as a digest: what a change of the per-pixel source is held to), `smooth.hpp` and `smooth_screen.hpp` (nothing on the bench changes at once, SM1: a play walked frame by frame, a frame that moves the picture by much halved to a tick of the lab's clock; `chem_tool smooth`, `data/smooth.json` the declared exceptions), `tear.hpp` (what moves is shown where it is, O50: each frame of a move held to the truth of its scene, the pixels that show an earlier frame; `chem_tool study carry`, `bench/carry/` the record). `shock.hpp` (a vessel's glass under heat: its thermal stress, its strength and its crack; Stage 714).
 - `native/capi/` — `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
 - `native/hosts/headless/` — `chem_tool`: the game without an engine (`run`, `bench`, `capture`, `study <name>`, `play`, `verify`, `trust`, `levels`, `pack`).
@@ -724,6 +724,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1402, `docs/TDD_1402_SECRET_RULES.md`) `limits.hpp`: `Limits::SecretRule`, `secret_rules`, `hides(item, what)`; `ui_readout.cpp` and `ui_reports.cpp` ask it per vessel; `test_secret_walkthroughs.cpp` plays a secret puzzle by what the screen tells
 - (Stage 1460, `docs/TDD_1460_DENSITY_JAR.md`) `lab.hpp`: `ItemView::tare_ml`; `lab_impl.hpp`: `Item::tare_under`, `tare_ml`; `ui_kinds.cpp`: `rise_text`, the balance's readout's rise.
 - (Stage 1424, `docs/TDD_1424_SECRET_WEIGHT.md`) `limits.cpp`'s `secret_default()`: volume in, mass out; `ui_readout.cpp` tells a secret vessel's weight by instrument too
+- (Stage 1511, `docs/TDD_1511_MIX_TIPS_WHOLE.md`) `src/actions.cpp`: one tip chip, `tip:solid` from more than one solid (walls aside) or by instruments, else the solid's name; `ui_press.cpp` sends `tip:solid` with no `species`; `text_player.cpp` refuses a named one beside it; `lab_step.cpp`'s boiled-dry notice; `test_mix_tips_whole.cpp`
 - (Stage 1245, GAME_SPEC §13.10) `label_types.hpp`: the label types, one entry each (a new type is an entry there); `lab.hpp`: `VesselLabel`, `ItemView::labels` (saved, not digested); `ui_labels.cpp`: the HUD labels placed, eased and painted; `a11y::Role::Label`.
 - (Stage 1246, GAME_SPEC §13.10) a label type's `actions`; the ring is Stage 738's (`Ui::Impl::ring_about`, shared with the pair's chips); `LabView::solved`.
 - (Stage 1292, GAME_SPEC §13.10) `lab.hpp`: `StartedSubstance`, `ItemView::started` (what a mystery's vessel held as its bench was opened; saved, not digested); `held_lines`, `held_words` (`ui_readout.cpp`) take a list of substances.
@@ -1193,6 +1194,26 @@ header. The clauses stage by stage follow, a section a layer.
   (`Where`), `Job` (a worker thread of its own, 8 MB). `lab.hpp`: `Lab::keep_totals`, `Lab::kept` (`Lab::Kept`): every
   step's extents kept for a whole run (`lab_impl.hpp`: `sign_total`, derived; `signs_of`, what `signs_into` now calls,
   over any cells and any sums). Schema: `chem-bench/2`'s `tools`. Test: `test_predict.cpp`.
+- (Stage 1433, `docs/TDD_1433_REFERENCE_TABLES.md`, GAME_SPEC §13.35, §18 RT1) `reference_tables.hpp`,
+  `src/reference_tables.cpp` (namespace `lab::reftab`): `Table`, `TABLE_NAMES`, `name_of`, `table_named`, `SOLUBILITY_C`,
+  `DENSITY_C`, `Solution`, `SOLUTIONS`; `RefTable` (`Column`, `Row`, `waits`), `make` (densities: each solid's and
+  liquid's own sourced density, salt water by `chem::liquid_density`; solubility: `calc::solubility_of` at each
+  temperature in g of what dissolves; dyes: each colour change of `builtin_acid_chart`, its forms' colours by
+  `dye_colour` (`DYE_PEAK_ABSORBANCE`); metals: by `standard_potential`, the tables' own free energies, least first;
+  `Column::words`, a column the model's own words), `given_rows`, `unknown_rows`, `model_own`, `gibbs_paths` (a free
+  energy's sourced paths, its designs named apart); `Given`, `given` (a bench's `"tools"`, read for every aid: the calculator
+  and each table with its rows; `Where`), `vessels_of`, `check_RT1`, `printed`. `predict.hpp`: `Where` is
+  `reftab::Where`, `calculator_allowed` is `given(...).calculator`. `compendium_page.hpp`: `fact`, `keep`,
+  `species_path`, `dissolving_paths` (the page's own, now shared; a salt given by its measured solubility stands on those
+  rows). `calculator.hpp`: `SOLUBILITY_MOST` (`solubility_of`'s last step is to it). Schema: `chem-bench/2`'s `tools` takes
+  `reference:<table>`, or `{"reference:<table>": [rows]}`. Test: `test_reference_tables.cpp`.
+- (Stage 1432, `docs/TDD_1432_CALCULATORS_FORM.md`, GAME_SPEC §13.34, §18 CA1) `calculators.hpp`, `src/calculators.cpp`
+  (namespace `lab::calcs`, pure): `Dim`, `Unit`, `parse_unit`, `words`, `si`, `convert` (the lab's units over the SI's six
+  base dimensions; °C alone a point, Δ°C a difference); `Source`, `Input`, `Result`, `Calculator`, `read`, `write` (the
+  one JSON form, strict); `Constant`, `constants`, `given` (`data/calculators.json`, embedded as
+  `lab/calculators_data.hpp`: CODATA 2018's R, F, N_A and Stage 58's sums as given calculators); `valid_name`,
+  `complete` (`Completion`); `problems`, `evaluate` (`Shown`), `evaluate_formula` (`Named`, `Formula`); `check_CA1`.
+  Reads M(formula) through `calculator.hpp`'s `molar_mass` on the table it is given. Test: `test_calculators.cpp`.
 - (Stage 1411, `docs/TDD_1411_PERIODIC_TABLE.md`, GAME_SPEC §13.33) `periodic_table.hpp`, `src/periodic_table.cpp` (namespace
   `lab::ptable`): `place_of`, `BLOCKS`, `Slot`, `openable` (its number sourced, `page::sourced`), `slots`, `label_of`,
   `said`, `check_PT1`. `compendium.hpp`: `Memory::seen(symbol)` (one element's "new"; `seen()` gone). `ui.hpp`:
@@ -1230,6 +1251,10 @@ header. The clauses stage by stage follow, a section a layer.
   `lists_wheel` (from `Ui::zoom`), `paint_lists`, `paint_laid` (`src/ui_log.cpp`, `src/ui_text.cpp`); the names
   `notebook:reaction:K`, `notebook:metal:<ion>`, `notebook:list`; `Ui::progress`'s "reactions". Tests:
   `test_reaction_log.cpp`, `test_metal_chart.cpp`.
+- (Stage 1514, `docs/TDD_1514_SECRET_LOG.md`, GAME_SPEC §13.29) `reaction_log.hpp`, `src/reaction_log.cpp`: `Hidden`,
+  `LoggedReaction::hidden` (set and lowered by `ReactionLog::see` from the view's `secret`, `products_hidden`; kept with
+  progress only where it applies), `shown_as`. `ui_impl.hpp`: `log_row_words`; `log_row_runs` and `log_row_words` follow
+  `shown_as` (`src/ui_log.cpp`). Tests: `test_secret_log.cpp`.
 - (Stage 1368, `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1) `acid_chart.hpp` (`MeasuredPka`, `AcidStep`,
   `AcidRow`, `AcidChart`, `make_acid_chart`, `builtin_acid_constants` (`data/acid_constants.json`), `form_shares`,
   `acid_chart_json`, `parse_acid_chart`, `builtin_acid_chart` (`data/acid_chart.json`; both embedded as
@@ -1362,6 +1387,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 621) `study carry`: the tear's room is `Ui::view_room`; `MARK_MOST` 640000.
 - (Stage 695, `docs/TDD_695_WALKED_LEFT_TO_ITSELF.md`) `smooth ID`: an experiment with no tutorial walked by `lab::Pupil::watching_tutorial` (its catalogue entry's `watch_s`, 600 s where none).
 - (Stage 622) `study pass --limits` with `LAB_SECOND_RATIO=N` (the second colour by ratio while its changes count under N; 1 every one read) and `LAB_RATIO_STUDY` (each one by ratio held to the exact one: a `ratio` line a mark, its distances by quarters and by changes since a read, and O51; `pass_limits.cpp` `optics_ratio_report`).
+- (Stage 1432) `calc --file FILE [--calc NAME] | --given [NAME] | --formula TEXT [--unit U], [--set 'NAME=VALUE UNIT']...` (`calc.cpp`): a calculator in the one JSON form evaluated on `lab::calcs` (each result in its unit, CA1 held; exit 1 where one is refused), or a formula alone; ctest `chem_tool_calc`.
 - (Stage 1173) `metal-chart --write PATH | --check PATH | --print` (`metal_chart.cpp`): the notebook's metal chart made
   by the engine's speciation (`lab::make_metal_chart`), `data/metal_chart.json`; ctest `metal_chart_drift` holds the file
   to it (MC1).
@@ -1369,6 +1395,7 @@ header. The clauses stage by stage follow, a section a layer.
   the engine's equilibria (`lab::make_acid_chart`), `data/acid_chart.json`; ctest `acid_chart_drift` holds the file to it
   (AB1).
 - (Stage 1391) `predict A B [--T C] [--mol-a MOL] [--mol-b MOL] [--water G] [--seconds S] [--add acid|base] [--add-mol MOL] [--data DIR]` (`predict.cpp`): the calculator's prediction through the C API, as JSON, with its milliseconds.
+- (Stage 1433) `reference densities|solubility|dyes|metals [--bench FILE] [--data DIR]` (`reference.cpp`): a reference table (`lab/reference_tables.hpp`) printed with each number's source; with a bench, the rows it gives in a puzzle; held to RT1 (ctest `chem_tool_reference`).
 - (Stage 715) `sound SCENES.json OUT.wav [--rate HZ]` (`sound.cpp`): the lab's sound of scenes given as key frames, a 1/60 s frame each, through `lab::sound::Mixer`, as a 16-bit stereo WAV (a maker's ear: the samples asked of the user).
 - (Stage 1446, `docs/TDD_1446_RUN_WITH_A_BALANCE.md`) `run.cpp`'s closing results: an item with no "submitted" (a kind reported by its components, a balance) is not submitted; ctest `chem_tool_run_balance` (`native/tests/data/sessions/balance.json`).
 
@@ -2022,6 +2049,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1009, `docs/TDD_1009_THE_TARGET.md`) `tools/efficiency.py`, `make efficiency`: landings per usage week (docs/WORKFLOW.md, "The target").
 - (Stage 1111, `docs/TDD_1111_SPEC_20_WRITTEN_AGAIN.md`) `tools/merge_tables.py` `WRITTEN_FROM`: a data file merged from both sides marks the document written from it (§20).
 - (Stage 1040, `docs/TDD_1040_REFERENCES.md`) `tools/references.py` (ctest `references`): `data/references.json`, the works cited by id (`refs`, `[@id]`); `data/references_todo.json` only shrinks; `cite KEY IDS` migrates an entry.
+- (Stage 1469, `docs/TDD_1469_EVERY_BENCH_RUN.md`) `tools/run_every_bench.py`: every bench in data/benches run by `chem_tool run` to its closing report (ctest `chem_tool_run_every_bench` and its self-test).
 - (Stage 1450, `docs/TDD_1450_SOURCES_OF_CHANGES.md`) `tools/check_source_changes.py`: data/ against main's merge base, by unit (a list of unnamed rows, a CSV, a value); a change under an entry that is no design needs that entry's text changed (gate.yml's verdict job; ctest `data_source_changes_self_test`; `make source-changes`).
 - (Stage 1443, `docs/TDD_1443_DOCS_CITE_TESTS.md`) `tools/check_doc_tests.py` (ctest `doc_test_names` and its self-test): the living docs' backticked test names each start a TEST_CASE's name, and "The map" names every public header.
 - (Stage 1453, `docs/TDD_1453_A_CHECK_THAT_RAN_NOTHING.md`) `tools/remote.py`: a filtered check (TC, LTC, LSF, RE) whose shards together ran no test case or entry fails, naming its filter; TC= with LTC=/LSF= refused.
@@ -2039,6 +2067,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 923, `docs/TDD_923_LONGEST_WAITS_PACED.md`) a record past pace's wait limit is taken from its golden run (`verify --pace-out`); `--update` keeps `"unpaced"`.
 - (Stage 921, `docs/TDD_921_EVERY_RECORD_PACED.md`) `tools/check_pace.py --covered` (ctest `pace_covered`); `data/pace.json`'s `"unpaced"`.
 - (Stage 1181, `docs/TDD_1181_LONGEST_WAITS_DAILY.md`) `tools/check_pace.py`: `WAITS_LONGEST` (with `longs`, out of `shorts`), played by `verify --modes strict --pace-out`; `self_test_1181`.
+- (Stage 1501, `docs/TDD_1501_PACE_AT_THE_EDGE.md`) `tools/check_pace.py`: `EDGE`, `edge`, `last_owner`, `missed`, `paid_from_history` (`--paid-from-history`), the hold's `check_pace: edge` line; `lowered_row` keeps `paid`; `tools/pace_daily.py` keeps the last passing hold's edge and names its owner in an alarm; `tools/merge_records.py` merges `paid` with its debt; `tools/records_scope.py` reads no change in `paid` (`HISTORY`).
 - (Stage 896, `docs/TDD_896_MAIN_BUILDS_EVERYWHERE.md`) `walls.cpp`'s memo hash cast for 32-bit `size_t`; wasm's `chem_tool` starts with 64 MB.
 - (Stage 883, `docs/TDD_883_REFUSED_PLAINLY.md`) `tools/slots.py`: `refused_again`, `plainly`, `refuse(plain=)`.
 - (Stage 856, `docs/TDD_856_TICKETS_WRITTEN_WHOLE.md`) `tools/slots.py`: `pid_of`; tickets and holders by `write_holder`;

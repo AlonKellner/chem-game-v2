@@ -8209,6 +8209,40 @@
 			"DOI": "10.1021/ed081p1341"
 		},
 		{
+			"id": "tiesinga2021codata",
+			"type": "article-journal",
+			"title": "CODATA recommended values of the fundamental physical constants: 2018",
+			"author": [
+				{
+					"family": "Tiesinga"
+				},
+				{
+					"family": "Mohr"
+				},
+				{
+					"family": "Newell"
+				},
+				{
+					"family": "Taylor"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2021
+					]
+				]
+			},
+			"container-title": "Reviews of Modern Physics",
+			"volume": "93",
+			"page": "025010",
+			"DOI": "10.1103/RevModPhys.93.025010",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "toolbox2026airviscosity",
 			"type": "webpage",
 			"title": "Air - Dynamic and Kinematic Viscosity",
