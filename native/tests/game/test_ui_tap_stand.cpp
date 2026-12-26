@@ -286,3 +286,34 @@ TEST_CASE("tap stand: the pointer reached at a person's pace to the beaker, a ha
 	CHECK(b.ui->name_at(x - 300.0f, y).rfind("fill:", 0) != 0);
 	(void)v;
 }
+
+TEST_CASE("tap stand: by the keys at a person's pace, the tap stopped by its stop says the mL the beaker holds, read before the view is made again (Stage 1582)") {
+	// (the use-after-free ASan found in `stand_fill`: it read the old view's items after `act` made it again; the figure it
+	// speaks is what the beaker held as the key was pressed, by the beaker's print)
+	Bench b;
+	b.ui->focus("square:21,16");
+	b.frames(4);
+	for (int k = 0; k < 6 && b.ui->focused() != "fill:beaker"; ++k) {
+		b.ui->key(lab::Ui::KeyTab);
+		b.frames(4);
+	}
+	REQUIRE(b.ui->focused() == "fill:beaker");
+	for (int k = 0; k < 20; ++k) {
+		b.ui->key(lab::Ui::KeyUp);
+		b.frames(6); // a key a tenth of a second
+	}
+	b.ui->key(lab::Ui::KeyEnter);
+	b.frames(45);
+	REQUIRE(b.item("water_tap").cap > 0.0);
+	b.ui->key(lab::Ui::KeyEnter); // stopped
+	b.frames(2);
+	const double held_then = b.item("beaker").held_ml() * b.item("beaker").print_scale;
+	b.frames(180);
+	const std::string key = "The tap stopped: ";
+	const size_t at = b.said.find(key);
+	REQUIRE_MESSAGE(at != std::string::npos, b.said);
+	const double spoken = std::atof(b.said.c_str() + at + key.size());
+	CHECK(spoken > 1.0);
+	CHECK(std::fabs(spoken - held_then) <= 0.05 * held_then + 2.0);
+	CHECK(b.times_said() == 0); // (the fill line is not said: it was stopped short)
+}

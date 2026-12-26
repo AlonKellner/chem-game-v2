@@ -291,20 +291,23 @@ auto Ui::Impl::stand_fill(double ml) -> void {
 	if (stand_vessel < 0 || stand_tap < 0) {
 		return;
 	}
+	// (Stage 1582) what is needed is taken before `act`, which makes the view again and frees its items: a reference kept
+	// across it reads freed memory (ASan, main's run 51947755070: use-after-free at the spoken line)
 	const ItemView &v = view.items[static_cast<size_t>(stand_vessel)], &t = view.items[static_cast<size_t>(stand_tap)];
-	if (ml <= v.held_ml() + BAR_NEAR_ML) { // at or under what it holds: the tap shut, if it runs; said once
-		if (stand_running || t.cap > 0.0) {
-			act({ { "do", "cap" }, { "item", t.id }, { "to", 0.0 } });
-			const double scale = v.print_scale > 0.0 ? v.print_scale : 1.0;
-			spoken += (spoken.empty() ? "" : ". ") + text_of("The tap stopped: %.0f mL in ", v.held_ml() * scale) + plain_name(stand_vessel);
+	const std::string tap_id = t.id;
+	const double tap_cap = t.cap, held = v.held_ml(), liquid = v.liquid_ml, scale = v.print_scale > 0.0 ? v.print_scale : 1.0;
+	if (ml <= held + BAR_NEAR_ML) { // at or under what it holds: the tap shut, if it runs; said once
+		if (stand_running || tap_cap > 0.0) {
+			act({ { "do", "cap" }, { "item", tap_id }, { "to", 0.0 } });
+			spoken += (spoken.empty() ? "" : ". ") + text_of("The tap stopped: %.0f mL in ", held * scale) + plain_name(stand_vessel);
 		}
 		stand_running = false;
-		bar_ml = v.held_ml();
+		bar_ml = held; // (what it held as the tap was shut)
 		return;
 	}
 	stand_to = ml;
 	stand_seen_open = false;
-	stand_running = act({ { "do", "fill" }, { "tap", t.id }, { "to_ml", ml - (v.held_ml() - v.liquid_ml) } });
+	stand_running = act({ { "do", "fill" }, { "tap", tap_id }, { "to_ml", ml - (held - liquid) } });
 }
 
 } // namespace lab
