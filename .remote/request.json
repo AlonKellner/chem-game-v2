@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1584",
+ "command": "make check LSF=test_puzzle_solutions.cpp,*test_puzzle_tools.cpp,*test_puzzle_labels.cpp",
+ "kind": "cmd",
+ "made": 1798308748,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "make check LSF=test_puzzle_solutions.cpp,*test_puzzle_tools.cpp,*test_puzzle_labels.cpp",
+ "worktree": "stage-1584"
+}
