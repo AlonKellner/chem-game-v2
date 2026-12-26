@@ -6,23 +6,23 @@
 	"marks": {
 		"across": {
 			"judged": 105,
-			"share": 0.0,
-			"share_worst": 0.0,
-			"ghost_most": 0,
-			"hole_most": 0,
-			"lagging_most": 0,
-			"off_most": 0,
-			"clean_most": 1,
+			"share": 2.69,
+			"share_worst": 15.03,
+			"ghost_most": 5,
+			"hole_most": 8,
+			"lagging_most": 17,
+			"off_most": 39,
+			"clean_most": 3,
 			"o50": 0,
-			"over_frames": 0,
-			"over_share": 0.0,
-			"over_share_worst": 0.0,
+			"over_frames": 5,
+			"over_share": 2.54,
+			"over_share_worst": 8.7,
 			"rest_frames": 5,
 			"rest_share": 0.0,
 			"rest_over_share": 0.0,
-			"jump_share": 0.0,
-			"jump_share_worst": 0.0,
-			"over_jump_share": 0.0
+			"jump_share": 4.51,
+			"jump_share_worst": 11.33,
+			"over_jump_share": 9.02
 		},
 		"before_another": {
 			"judged": 135,
@@ -160,7 +160,7 @@
 			"rest_frames": 25,
 			"rest_share": 0.18,
 			"rest_over_share": 0.0,
-			"jump_share": 3.76,
+			"jump_share": 4.59,
 			"jump_share_worst": 21.74,
 			"over_jump_share": 2.91
 		}

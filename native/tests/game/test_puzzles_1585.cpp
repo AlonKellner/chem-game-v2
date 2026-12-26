@@ -1,0 +1,141 @@
+// (Stage 1585) Puzzle 55a, make these solids (GAME_SPEC §13.7 Puzzles; docs/roadmap/PUZZLE_WALKTHROUGHS.md, iteration 4, the
+// user's round 3 on 56): five pairs of clear waters, each pair poured together makes one solid; each filtered and handed in under
+// its own name. Handed in under another's name, or two pairs in one cup, it is not met.
+#include "lab/lab.hpp"
+#include "pupil.hpp"
+
+#include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <initializer_list>
+#include <memory>
+#include <string>
+
+namespace {
+
+std::unique_ptr<lab::Lab> bench() {
+	std::string why;
+	auto l = lab::Lab::open(pupil::read("data/puzzles/make_solids.json"), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	return l;
+}
+void must(lab::Lab &l, const nlohmann::json &c) {
+	std::string why;
+	REQUIRE_MESSAGE(l.command(c.dump(), why), c.dump() << ": " << why);
+}
+nlohmann::json pour(const char *from, const char *to) {
+	return nlohmann::json{ { "do", "pour" }, { "from", from }, { "to", to }, { "all", true } };
+}
+nlohmann::json wait_s(double s) {
+	return nlohmann::json{ { "do", "wait" }, { "seconds", s } };
+}
+nlohmann::json stir(const char *vessel, bool on) {
+	return nlohmann::json{ { "do", "stir" }, { "vessel", vessel }, { "on", on } };
+}
+nlohmann::json tip(const char *from, const char *to, const char *species) {
+	return nlohmann::json{ { "do", "tip" }, { "from", from }, { "to", to }, { "species", species }, { "all", true } };
+}
+lab::ItemView item(const lab::Lab &l, const std::string &id) { // (a copy: view() is made anew each call)
+	const lab::LabView v = l.view();
+	const auto it = std::find_if(v.items.begin(), v.items.end(), [&](const lab::ItemView &x) { return x.id == id; });
+	REQUIRE(it != v.items.end());
+	return *it;
+}
+double grams_in(const lab::Lab &l, const std::string &id, const std::string &species) {
+	return lab::grams(item(l, id), species);
+}
+bool met(const lab::Lab &l, const std::string &goal) {
+	const auto &g = l.view().goals;
+	const auto it = std::find_if(g.begin(), g.end(), [&](const lab::Goal &x) { return x.id == goal; });
+	REQUIRE(it != g.end());
+	return it->met;
+}
+bool all_met(const lab::Lab &l) {
+	const auto &g = l.view().goals;
+	return !g.empty() && std::all_of(g.begin(), g.end(), [](const lab::Goal &x) { return x.met; });
+}
+
+constexpr const char *SOLIDS[] = { "calcium_carbonate", "barium_sulfate", "copper_hydroxide", "iron_iii_hydroxide", "zinc_hydroxide" };
+
+// one cup of a pair into the other, stirred a while
+void mixed(lab::Lab &l, const char *from, const char *to) {
+	must(l, pour(from, to));
+	must(l, stir(to, true));
+	must(l, wait_s(120));
+	must(l, stir(to, false));
+	must(l, wait_s(30));
+}
+// poured through the funnel on the flask, what stayed behind tipped after it, drained; the funnel lifted off, handed in
+void filtered_and_handed_in(lab::Lab &l, const char *cup, const char *funnel, const char *flask, int slot) {
+	must(l, nlohmann::json{ { "do", "attach" }, { "item", funnel }, { "to", flask } });
+	must(l, pour(cup, funnel));
+	for (const char *s : SOLIDS) {
+		if (grams_in(l, cup, s) > 0.0) {
+			must(l, tip(cup, funnel, s));
+		}
+	}
+	must(l, wait_s(300));
+	MESSAGE(cup << " on " << funnel << ": " << grams_in(l, funnel, "calcium_carbonate") << " g chalk, " << grams_in(l, funnel, "barium_sulfate") << " g barium white, " << grams_in(l, funnel, "copper_hydroxide") << " g blue flakes, " << grams_in(l, funnel, "iron_iii_hydroxide") << " g rust, " << grams_in(l, funnel, "zinc_hydroxide") << " g zinc white; " << grams_in(l, cup, "water") << " g of water left in the cup");
+	must(l, nlohmann::json{ { "do", "detach" }, { "item", funnel } });
+	must(l, wait_s(30)); // (Stage 1319 mends a pour straight after a detach)
+	must(l, nlohmann::json{ { "do", "submit" }, { "item", funnel }, { "slot", slot } });
+}
+
+} // namespace
+
+TEST_CASE("puzzles: 55a, make these solids: each pair poured together, filtered and handed in under its own name: chalk, barium white, blue flakes, rust and zinc white (Stage 1585)") {
+	auto l = bench();
+	struct Pair {
+		const char *from, *to, *funnel, *flask, *goal;
+		int slot;
+	};
+	for (const Pair &p : { Pair{ "soda_water", "calcium", "funnel_1", "flask_1", "chalk", 1 }, Pair{ "baryta", "sulfuric", "funnel_2", "flask_1", "barium_white", 2 },
+			 Pair{ "soda_1", "blue", "funnel_3", "flask_1", "blue_flakes", 3 }, Pair{ "soda_2", "brown", "funnel_4", "flask_2", "rust", 4 },
+			 Pair{ "soda_3", "zinc", "funnel_5", "flask_2", "zinc_white", 5 } }) {
+		CAPTURE(p.goal);
+		mixed(*l, p.from, p.to);
+		MESSAGE(p.from << " into " << p.to << ": pH " << item(*l, p.to).ph.value_or(-1));
+		filtered_and_handed_in(*l, p.to, p.funnel, p.flask, p.slot);
+		CHECK(met(*l, p.goal));
+	}
+	CHECK(all_met(*l));
+}
+
+TEST_CASE("puzzles: 55a, make these solids: the other way round, each partner poured into the first, is as good (Stage 1585)") {
+	auto l = bench();
+	mixed(*l, "zinc", "soda_3"); // (the zinc into the base: its white, as 67 with the soda's 2.1 hydroxides to a zinc)
+	mixed(*l, "sulfuric", "baryta");
+	filtered_and_handed_in(*l, "soda_3", "funnel_1", "flask_1", 5);
+	filtered_and_handed_in(*l, "baryta", "funnel_2", "flask_1", 2);
+	CHECK(met(*l, "zinc_white"));
+	CHECK(met(*l, "barium_white"));
+}
+
+TEST_CASE("puzzles: 55a, make these solids: a white solid handed in under another white's name is not met (Stage 1585)") {
+	auto l = bench();
+	mixed(*l, "baryta", "sulfuric");
+	filtered_and_handed_in(*l, "sulfuric", "funnel_1", "flask_1", 1); // barium white, handed in as chalk
+	CHECK_FALSE(met(*l, "chalk"));
+	mixed(*l, "soda_water", "calcium");
+	filtered_and_handed_in(*l, "calcium", "funnel_2", "flask_1", 5); // chalk, handed in as zinc white
+	CHECK_FALSE(met(*l, "zinc_white"));
+}
+
+TEST_CASE("puzzles: 55a, make these solids: two pairs in one cup make two solids on one paper, and neither goal is met (Stage 1585)") {
+	auto l = bench();
+	mixed(*l, "soda_1", "blue");
+	mixed(*l, "zinc", "blue");
+	mixed(*l, "soda_3", "blue");
+	filtered_and_handed_in(*l, "blue", "funnel_1", "flask_1", 3);
+	CHECK(grams_in(*l, "funnel_1", "zinc_hydroxide") > 0.01);
+	CHECK_FALSE(met(*l, "blue_flakes"));
+}
+
+TEST_CASE("puzzles: 55a, make these solids: a mixed cup handed in whole, unfiltered, as it is (Stage 1585)") {
+	// (Puzzle's question: is the paper required? Told, not tuned; the CHECK follows the answer)
+	auto l = bench();
+	mixed(*l, "soda_1", "blue");
+	must(*l, nlohmann::json{ { "do", "submit" }, { "item", "blue" }, { "slot", 3 } });
+	MESSAGE("the blue cup handed in with its water: " << (met(*l, "blue_flakes") ? "met" : "not met"));
+}
