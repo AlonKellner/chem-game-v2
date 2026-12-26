@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1521.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1521.12 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1981,8 +1981,9 @@ partition's length that chord (`split_chord`).
   divider that passes water by its chemical potential (`CellMeta::Divider::water_permeability`, L_p, m s⁻¹ Pa⁻¹; nought, a
   porous divider). Kedem and Katchalsky's J_v = L_p (ΔP − σΔΠ), written as an affinity: at each height where both sides
   hold liquid, L_p (Δp + (RT / V̄_w) Δln a_w) (`membrane_drive`), Δp the two sides' heads there (their own surfaces, the
-  vessel's field), a_w each side's layer's own (its activity, Pitzer's for the salts), water alone moved from the higher
-  potential's layer to the lower's: it never runs up its potential, so its entropy made is never below nought. The levels
+  vessel's field), a_w each side's layer's own (its activity, Pitzer's for the salts). Where every solute is held (σ 1)
+  water moves from the higher potential's layer to the lower's and never runs up its potential; against a leaky solute
+  it may (Stage 1463, below), paid for by what it carries of that solute, and the entropy made is never below nought. The levels
   either side are free (no levelling, no exchange by height): water runs to the side with more dissolved until the head
   it stands to is the osmotic pressure. At most half the way to one potential in a step (the heads' stiffness, ρa over
   each side's area, and the activities', RT/V̄_w² their osmotic moles over their water's square), never past the
@@ -1997,9 +1998,20 @@ partition's length that chord (`split_chord`).
 - **A membrane's own solutes** (Stage 882, `docs/TDD_882_MEMBRANE_SOLUTES.md`; T-Y1-3, the inbox's q518): Kedem
   and Katchalsky in full. A membrane may list solutes (`CellMeta::Divider::solutes`: a species, its σ and its permeability
   P_s = ωRT, m/s). A listed solute crosses at its own P_s, J_s = P_s Δc over the two layers' facing area (at most half
-  the way to one concentration a step), not at its D over the slab; drives the water at its own σ (the water's σ the
-  solutes' each weighted by its difference across, Σσ_i Δc_i / Σ Δc_i; alike on both sides, by its amount); and every
-  crossing solute is carried with the water at 1 − σ at the two layers' mean concentration ((1 − σ) c̄ J_v). A held
+  the way to one concentration a step), not at its D over the slab; drives the water at its own σ; and every
+  crossing solute is carried with the water at 1 − σ. **Each solute's own difference, with its sign** (Stage 1463,
+  `docs/TDD_1463_MEMBRANE_SIGNS.md`; the red team's C-6): J_v = L_p (Δp − Σσ_i ΔΠ_i). A side's osmotic pressure
+  is its solutes' together, each by its share of the moles dissolved there, so each side has its own share of its
+  −(RT / V̄_w) ln a_w that drives (`membrane::driving`: s_k = Σσ_i n_i,k / Σ n_i,k; the drive L_p (Δp + (RT / V̄_w)
+  (s_from ln a_from − s_to ln a_to))). One share for the two sides, weighted by |Δc_i|, lost the signs: a leaky solute
+  opposite a held one turned the water the wrong way. Solutes alike on both sides drive nothing. **What is carried is
+  Spiegler and Kedem's**, the local law (1 − σ) c J_v − P dc/dx across the membrane's thickness: beside its own
+  crossing P Δc, (1 − σ) J_v (w c_from + (1 − w) c_to), w = 1 / (1 − e^−Pe) − 1 / Pe, Pe = (1 − σ) J_v / P
+  (`membrane::upstream_share`; P its listed permeability, else its D over the slab): the two sides' mean where the
+  solute's own crossing outruns the water (Kedem and Katchalsky's c̄), the upstream side's where the water outruns it.
+  At the mean always, a solute with (1 − σ) c̄ over its logarithmic mean above 1 (σ 0.163 across a tenfold difference:
+  1.18) was carried up its difference faster than the water's drop paid for, and the world's entropy fell. A membrane
+  with no list carries its crossing solutes the same way (it carried none). A held
   one's σ is 1, an unlisted crossing one's the membrane's own. `visking` (regenerated cellulose dialysis tubing):
   Ginzburg and Katchalsky's L_p and sucrose's σ 0.163 and ω (docs/DATA_SOURCES.md, Membranes (Stage 882)), so sucrose
   leaks: the water it draws rises and then falls back as it comes to either side alike. P_s held at 25 °C's (§20).
@@ -6769,6 +6781,11 @@ cabinet, unlimited). Items:
   - **Its models** (`data/instruments.json`, design): `top_loading`, 0.01 g to 620 g, linearity 0.02 g; and
     `analytical`, 0.1 mg to 220 g, linearity 0.2 mg.
   - It is in the report; its tare is saved, not digested. Off the bench its display is dark.
+  - **The density jar** (Stage 1460, `docs/TDD_1460_DENSITY_JAR.md`): tared with a vessel with marks on its pan, it
+    keeps that vessel's reading by its marks (saved, not digested; forgotten when the vessel leaves the pan or it is
+    tared again). Its readout then says, beside its grams, how far the level rose since: "reads 27.00 g, +10 mL", to
+    the vessel's marks. What goes in, its weight and its room together. Not where the bench keeps the vessel's volume
+    (§13.10, `hides(item, "volume")`).
 - **rack** (Stage 423, T-SEP-2; `docs/TDD_423_HOLDERS.md`): a test-tube rack of stainless steel wire, an instrument
   with no cell and no edge that **holds** vessels at its **places**: six, one square each, along its foot (its holes
   `data/instruments.json`'s `rack`, design). It is the first kind that holds more than one thing (`KindDef::places`;
@@ -9033,6 +9050,17 @@ stand on.
   puzzles' list a finished section has a "summary" button on its first row. A puzzle may have guided steps (a
   chem-tutorial/1 as an experiment's): they are always free (no strict switch), a held pour being taken, and only its
   goals mark it solved.
+  **In sequence** (Stage 1435, `docs/TDD_1435_PUZZLE_SEQUENCE.md`; the user's R-PUZ-SEQ). The puzzles' list has a
+  switch, "in order", off by default (every puzzle open, as above). On, a puzzle is open when it is solved, is the
+  first, follows a solved one, or comes no later than the one the player was let in up to (`"reached"`, a headless
+  start at puzzle N); any other is locked, and its row says so ("locked: solve 2. One cup short first"), a press on it
+  saying why and opening nothing. The puzzle's card has "previous" and "next", each telling where it goes or why it
+  is locked; next opens only once this puzzle is solved, however it was solved. Solving says once "Solved. Next is
+  open: <title>", and a puzzle opened by them says its title and goals. A solved puzzle stays solved; previous and
+  next open the bench fresh; reset resets this puzzle alone. The switch and `"reached"` are kept in chem-progress/1
+  (`"in_order"`, `"reached"`), so a restart keeps them. `chem_tool play --sequence [PUZZLE] --progress FILE` plays it
+  headless: from PUZZLE (an id or its number) or the first not solved, FILE read at the start and written at each
+  change.
 - **The experiments** (each played through the screen to its end, strict, strict at a person's
   pace, and free: `native/tests/game/test_experiments.cpp`):
   - `vacuum`, *boiling under a vacuum* (§6): steam drives a flask's air out; stoppered at once and
@@ -9688,6 +9716,10 @@ be edited): a level edited is another challenge (T-COM-1).
   volume, ph, pressure and conductivity: a secret vessel tells its weight ("N g in it", by instrument too) and keeps its
   room, as puzzle 18's lumps do, so a density is a road (18's method: a measuring glass's rise) and never read off two
   numbers. No secret puzzle's vessel tells both (18's glass keeps its weight, its lumps their room).
+  (Stage 1517, Screen's find) Nor does a goal's slot: what is handed in tells no live value ("now ...") of a term
+  whose class its vessel keeps (a species' amount or a spectrum: contents; a mark in mL: volume; pH; pressure;
+  conductivity); a colour by name, a label, a temperature and the apparatus' settings are told (puzzle 52's slot, its
+  calcium untold).
 - **The player's own label** (Stage 1170). Any vessel, on any bench, takes a second label of the player's, at most 24
   characters (the command `relabel`, `{"item", "text"}`; empty clears it), shown under its first and spoken by the
   element tree; saved with the item, not digested. A goal may read it (Flow's `labelled` term, a later stage).
@@ -11848,3 +11880,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 783) A spirit burner stands in a vessel as a cylinder 34 mm across and 29 mm tall, its size as the screen draws it, though its bottle holds 60 mL (a real lamp's is some 50 to 60 mm across); its plume leaves by the vessel's mouth at once, none of its heat into the vessel's gas but what its zone's own gas carries back | It fits in a 50 mL beaker a real lamp would not; the gas of a narrow vessel it burns in is cooler than it would be, its carbon dioxide stirred less by the flame's heat |
 | (Stage 1294) Saltpetre's crystals breed in proportion to the stirring's power per kg, the game's form for every bred crystal (Stage 66). Miller and Rawlings' measured law, B = exp(17.142) S^1.78 mu3, has no stirring term: theirs is one vessel's, its stirring taken as 0.3 W/kg | Stirred harder or gentler than 0.3 W/kg, the crystals bred go up or down in proportion; a real crystalliser's breeding grows more slowly with the stirrer's speed than its power does, and depends on the impeller |
 | (Stage 1380) The front between two layers is widened by an eddy diffusivity only where gas crosses it: a bubble column's axial dispersion at the gas's superficial velocity across it (Kato and Nishiwaki 1971), no more than the bubbles' work in the two layers pays for (MIXING_EFFICIENCY of it, as the blend's). A lower layer heated from below and entraining the one over it (Stage 1192: Deardorff, Willis and Stockton) leaves the front at its molecular width | A front eroded by penetrative convection has some thickness of its own (entrainment's interfaces are found sharp, but not a molecule's width); none is cited, so while a boiling beaker's lower layer heats, its bubbles collapsing below the front, the front stays some half a millimetre wide, widening only in the last seconds, when the bubbles cross it |
+| (Stage 1364) Sal ammoniac is one crystal with one heat capacity at every temperature. The real salt changes its crystal at 184 C, taking 3.9 kJ/mol, and its heat capacity grows as it warms | Heated, its vapour reaches a measured pressure 3.5 K early at 250 C, 6.9 at 300 and 8.1 at 350: 15 to 26 % too much at one temperature. It holds one atmosphere at 329.6 C, measured 337.6 |
+| (Stage 1364) Every molecule of ammonia and hydrogen chloride that strikes sal ammoniac's crystals sticks, and they leave as freely: only their spreading through the air holds them back. No measured sticking coefficient was found, and one study's abstract says the surface is far slower | Heated sal ammoniac may leave faster than the real salt does; by how much is not known |
+| (Stage 1364) The ammonia and hydrogen chloride of heated sal ammoniac stay gases as they cool in the air: no white smoke forms, and no white crust on cool glass | All of the salt driven off leaves as gas; really it comes back as a white solid on what is cool nearby; how much of it was not looked up |
+| (Stage 1364) The hydrogen chloride over hydrochloric acid follows from the ions' activity, whose law was fitted to weaker solutions | Right within 0.1 % at 3.2 and 5.0 mol/kg at 25 C; 14 % too much at 7.1 mol/kg and 40 % at 10, and more in the strongest acid; over boiling salt water, its acid a trace, 9 % too little at 1 mol/kg of salt and 6 % at 4.7 |
