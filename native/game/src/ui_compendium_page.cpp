@@ -194,8 +194,16 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		add(PagePart::MadeOf, "", Rect{ x0, y, W, 24.0f });
 		y += 28.0f;
 	}
-	add(PagePart::Picture, "", Rect{ x0, y, W, 110.0f }); // (row e's structure; the formula large until then)
-	y += 116.0f;
+	if (const structures::Picture *pic = structures::picture_of(page_open)) {
+		// (Stage 1423, §13.28; Screen's review) its structure at full size, its bonds MAX_BOND_PX where its box lets them:
+		// a big dye's here, whose card shows its formula alone
+		const float h = std::clamp(static_cast<float>(pic->h) * structures::MAX_BOND_PX + 2.0f * structures::BOX_MARGIN_PX, structures::CARD_BOX_H, 320.0f);
+		add(PagePart::Picture, "page:structure:" + page_open, Rect{ x0, y, W, h });
+		y += h + 6.0f;
+	} else {
+		add(PagePart::Picture, "", Rect{ x0, y, W, 110.0f }); // (no structure: the formula large)
+		y += 116.0f;
+	}
 	facts(k.facts);
 	heading("CALCULATORS");
 	// grams and moles
@@ -701,7 +709,9 @@ auto Ui::Impl::paint_page() -> void {
 				text_in(r.cx() - sw / 2.0f, r.cy() + 16.0f, e.symbol, faded(cards::ACCENT, a), 44.0f, typeset::Face::Bold);
 				const float mw = static_cast<float>(typeset::width(e.mass, 13.0f));
 				text_in(r.cx() - mw / 2.0f, r.y + r.h - 10.0f, e.mass, faded(cards::DIM, a), 13.0f, typeset::Face::Regular);
-			} else { // (row e's structure later: the formula, large, in its place)
+			} else if (const structures::Picture *pic = structures::picture_of(page_open); pic != nullptr && !p.name.empty()) {
+				paint_structure(*pic, r, a); // (Stage 1423) its structure
+			} else { // (no structure: the formula, large, in its place)
 				const std::vector<typeset::Run> f = typeset::formula_runs(k.sub.formula, INK, 0);
 				const float fw = static_cast<float>(typeset::width_of(f, 34.0f));
 				runs_at(f, r.cx() - fw / 2.0f, r.cy() + 12.0f, 34.0f, a);

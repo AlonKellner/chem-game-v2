@@ -822,3 +822,45 @@ TEST_CASE("equilibrium: a cell whose liquid goes whole is answered without it, w
 		CHECK(std::all_of(atoms.begin(), atoms.end(), [](int64_t change) { return change == 0; }));
 	}
 }
+
+TEST_CASE("equilibrium: a pour of manganese sulfate and phosphate into a little lye is solved at every amount of its last hydroxide, and its whole amounts make no species that is not there (Stage 1532)") {
+	// The review's C-32 (Critic, 2026-12-25): one recipe in some thirty left its cell 14 kJ/mol from neutralisation's balance
+	// (P1), one in eight settled to less entropy (T1). The cells as the steps met them
+	const SpeciesTable &table = builtin_species();
+	const std::vector<std::pair<std::string, int64_t>> spent = { { "carbon_dioxide", 701 }, { "water", 460557562186 }, { "steam", 837339285 }, { "nitrogen", 20489382346 }, { "oxygen", 5446544667 }, { "hydrogen_ion", 3312 }, { "hydroxide_ion", 61542 }, { "sulfate_ion", 119723320 }, { "hydrogen_sulfate_ion", 2263 }, { "sodium_ion", 40300000 }, { "chloride_ion", 6400000 }, { "potassium_ion", 13426465 }, { "carbonate_ion", 118 }, { "bicarbonate_ion", 2326 }, { "carbon_dioxide_aq", 2714 }, { "phosphate_ion", 9422 }, { "hydrogen_phosphate_ion", 10609485 }, { "dihydrogen_phosphate_ion", 674265 }, { "phosphoric_acid_aq", 682 }, { "iron_ii_ion", 1005 }, { "nitrate_ion", 2100000 }, { "iron_iii_hydroxide", 700000 }, { "manganese_ion", 107745506 }, { "manganese_carbonate", 11234651 }, { "manganese_hydroxide", 33803 }, { "iron_ii_phosphate", 1066296 }, { "iron_ii_hydroxo_ion", 107 }, { "manganese_hydroxo_ion", 711602 } };
+	const std::vector<std::pair<std::string, int64_t>> led = { { "carbon_dioxide", 1928588 }, { "water", 794564749028 }, { "steam", 828739508 }, { "nitrogen", 20294167412 }, { "oxygen", 5394652090 }, { "hydrogen_ion", 1921 }, { "hydroxide_ion", 1799 }, { "sulfate_ion", 264242963 }, { "hydrogen_sulfate_ion", 1117 }, { "sodium_ion", 40300000 }, { "chloride_ion", 6400000 }, { "potassium_ion", 29633320 }, { "carbonate_ion", 180 }, { "bicarbonate_ion", 193789 }, { "carbon_dioxide_aq", 35776 }, { "phosphate_ion", 253 }, { "hydrogen_phosphate_ion", 15439006 }, { "dihydrogen_phosphate_ion", 12085372 }, { "phosphoric_acid_aq", 133 }, { "iron_ii_ion", 37107 }, { "nitrate_ion", 2100000 }, { "iron_iii_hydroxide", 700000 }, { "manganese_ion", 255055499 }, { "manganese_carbonate", 9161959 }, { "iron_ii_phosphate", 1054278 }, { "iron_ii_hydroxo_ion", 59 }, { "manganese_hydroxo_ion", 26622 } };
+	const std::vector<Reaction> fast = fast_reactions();
+	const auto settled = [&](const std::vector<std::pair<std::string, int64_t>> &holds, const std::string &varied, int64_t more, double kelvin, CellState &before) {
+		World::Builder b(table);
+		const CellId cell = b.add_cell("cell");
+		for (const auto &[id, n] : holds) {
+			b.set_amount(cell, table.find(id), Amount{ n + (id == varied ? more : 0) });
+		}
+		b.set_temperature(cell, kelvin);
+		std::string why;
+		const std::optional<World> world = b.build(&why);
+		REQUIRE_MESSAGE(world, why);
+		before = world->snapshot_cell(cell);
+		return settle_open(table, fast, before);
+	};
+	// a solid that runs out in a part step: what is left of it is nought, or its numbers' last place, by the amount
+	int unsolved = 0;
+	for (int64_t k = 0; k < 400; ++k) {
+		CellState before;
+		unsolved += !settled(spent, "manganese_hydroxide", 7 * k, 298.169, before).solved;
+	}
+	CHECK(unsolved == 0);
+	// a sum brought to divide by its species' rounding: never by a quantum of one neither the cell nor the answer holds
+	// (the temperature sets what the rounding meets: main's solver made it in one cell in nine of these 0.2 K)
+	const auto permanganate = static_cast<size_t>(table.find("permanganate_ion").index);
+	int made = 0, fell = 0;
+	for (int64_t k = 0; k < 400; ++k) {
+		CellState before;
+		const Settling s = settled(led, "", 0, 298.0 + 0.0005 * static_cast<double>(k), before);
+		REQUIRE_MESSAGE(s.solved, s.why);
+		made += s.after.amount[permanganate] != 0;
+		fell += s.gained < -(1e-9 + 8e-16 * std::fabs(s.entropy)); // (T1's own allowance)
+	}
+	CHECK(made == 0);
+	CHECK(fell == 0);
+}
