@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1522; a tip takes its time)
+
+- `docs/TDD_1522_A_TIP_TAKES_ITS_TIME.md`, GAME_SPEC §12, §13. A solid tipped out goes over 0.4 s of the lab's own time (a
+  big heap over as long as its lip lets it: seconds), in whole quanta, where it went between two steps and the picture
+  alone eased it. `tip` with `"begin": true`, the screen's, starts it; without, a script's waits it out. While one goes the
+  clock runs at 1x at most, and runs for it though it is paused; the solid falls as a stream of its own, drawn at each
+  frame's own time and heard as one rattle. The experiments that tip have their records made again.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
