@@ -1912,6 +1912,8 @@ header. The clauses stage by stage follow, a section a layer.
   command near what Windows's cmd.exe takes (ctest `custom_command_length`)
 - (Stage 1457, `docs/TDD_1457_CARRIED_IS_LANDED.md`) `tools/alarms.py` `tips_on_main`: a branch on main under another stage's name
 - (Stage 1442, `docs/TDD_1442_MAINS_OLDER_RECORD.md`) `tools/merge_records.py` `newer`: main's record of now over an older one of main's
+- (Stage 1475, `docs/TDD_1475_KNOWN_WRONGS.md`) `tools/known_wrongs.py`, `native/tests/known_wrongs.json`: every known wrong
+  in the tests with its id, owner and the user's word (ctest `known_wrongs`); `tools/errors.py` kind `known_wrong`
 - (Stage 1481, `docs/TDD_1481_EACH_PART_OF_A_FILTER.md`) `tools/remote.py` `filter_unknown`, `regex_parts`,
   `filter_parts_unmatched`: each part of a remote check's filter that names nothing is said; `NOT_ASKED` (4) a gate never asked;
   `tools/check_make_words.py` (ctest `make_passes_words`): a person's words through make as written
