@@ -11,6 +11,7 @@
 #include <cmath>
 #include <fstream>
 #include <memory>
+#include <map>
 #include <sstream>
 #include <string>
 
@@ -38,16 +39,22 @@ void run(lab::Lab &l, double seconds) {
 }
 
 // a gas's share of the room's air, ppm by volume
-// (Stage 1280) the same, for the air OUTSIDE: what the vent brings in
-double outdoor_ppm_of(const lab::Lab &l, const std::string &gas) {
-	double whole = 0.0, there = 0.0;
-	for (const auto &[id, mol] : l.view().outdoors_mol) {
-		whole += mol;
+// (Stage 1280) a share of the DRY air, which is what a bench's co2_ppm means: air_of gives carbon dioxide `co2 * dry`,
+// where dry is what is left once the room's water vapour is taken out. Measured against the wet air instead, an
+// ordinary room reads 1.04 % low -- 45 % humidity at 20 C -- and that is the humidity, not a fault. ppm_of above
+// measures against the wet whole, which is right for a gas given off INTO the air (its ammonia); this is right for a
+// share the bench declared.
+double dry_ppm(const std::map<std::string, double> &air, const std::string &gas) {
+	double dry = 0.0, there = 0.0;
+	for (const auto &[id, mol] : air) {
+		if (id != "steam") {
+			dry += mol;
+		}
 		if (id == gas) {
 			there = mol;
 		}
 	}
-	return whole > 0.0 ? 1e6 * there / whole : 0.0;
+	return dry > 0.0 ? 1e6 * there / dry : 0.0;
 }
 
 double ppm_of(const lab::Lab &l, const std::string &gas) {
@@ -348,21 +355,23 @@ TEST_CASE("the room's air: a room that says what is outside it is the same world
 	// it opens at all: a quarter of carbon dioxide in a hundred rooms of outdoor air was -9.8 GJ against the integer
 	// range's 9.2, and the bench refused to be built
 	REQUIRE_MESSAGE(l != nullptr, why);
-	CHECK(ppm_of(*l, "carbon_dioxide") == doctest::Approx(250000.0).epsilon(0.01));
-	CHECK(outdoor_ppm_of(*l, "carbon_dioxide") == doctest::Approx(420.0).epsilon(0.01));
+	CHECK(dry_ppm(l->view().air_mol, "carbon_dioxide") == doctest::Approx(250000.0).epsilon(0.001));
+	CHECK(dry_ppm(l->view().outdoors_mol, "carbon_dioxide") == doctest::Approx(420.0).epsilon(0.001));
 	run(*l, 60.0);
-	const double inside = ppm_of(*l, "carbon_dioxide"), outside = outdoor_ppm_of(*l, "carbon_dioxide");
+	const double inside = dry_ppm(l->view().air_mol, "carbon_dioxide"),
+				 outside = dry_ppm(l->view().outdoors_mol, "carbon_dioxide");
 	MESSAGE("after a minute: " << inside << " ppm inside, " << outside << " ppm outside");
 	const std::string saved = l->save();
 	REQUIRE(!saved.empty());
 	auto again = lab::Lab::load(saved, why);
 	REQUIRE_MESSAGE(again != nullptr, why);
-	CHECK(ppm_of(*again, "carbon_dioxide") == doctest::Approx(inside).epsilon(0.001));
-	CHECK(outdoor_ppm_of(*again, "carbon_dioxide") == doctest::Approx(outside).epsilon(0.001));
+	CHECK(dry_ppm(again->view().air_mol, "carbon_dioxide") == doctest::Approx(inside).epsilon(0.001));
+	CHECK(dry_ppm(again->view().outdoors_mol, "carbon_dioxide") == doctest::Approx(outside).epsilon(0.001));
 	// and it goes on venting toward the same air: both labs run another hour and still agree
 	run(*l, 3600.0);
 	run(*again, 3600.0);
-	CHECK(ppm_of(*again, "carbon_dioxide") == doctest::Approx(ppm_of(*l, "carbon_dioxide")).epsilon(0.001));
+	CHECK(dry_ppm(again->view().air_mol, "carbon_dioxide")
+			== doctest::Approx(dry_ppm(l->view().air_mol, "carbon_dioxide")).epsilon(0.001));
 }
 
 TEST_CASE("the room's air: a room that does not say what is outside it is outside what it says inside (Stage 1280)") {
@@ -376,8 +385,8 @@ TEST_CASE("the room's air: a room that does not say what is outside it is outsid
 	std::string why;
 	auto l = lab::Lab::open(text, why);
 	REQUIRE_MESSAGE(l != nullptr, why);
-	CHECK(outdoor_ppm_of(*l, "carbon_dioxide") == doctest::Approx(0.0).epsilon(0.01).scale(1.0));
+	CHECK(dry_ppm(l->view().outdoors_mol, "carbon_dioxide") == doctest::Approx(0.0).epsilon(0.01).scale(1.0));
 	run(*l, 3600.0);
 	// an hour of venting brings in no carbon dioxide at all, because there is none out there to bring
-	CHECK(ppm_of(*l, "carbon_dioxide") == doctest::Approx(0.0).epsilon(0.01).scale(1.0));
+	CHECK(dry_ppm(l->view().air_mol, "carbon_dioxide") == doctest::Approx(0.0).epsilon(0.01).scale(1.0));
 }
