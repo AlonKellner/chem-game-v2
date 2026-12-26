@@ -89,7 +89,8 @@ struct Hand {
 	float x = 960.0f, y = 540.0f;
 	void to(const std::string &what) {
 		float tx = 0.0f, ty = 0.0f;
-		REQUIRE_MESSAGE(reach::locate(ui, what, tx, ty), "not on the screen: " << what);
+		reach::rest_on_pill(ui, what, x, y); // (Stage 779) a control in the clock's menu: its pill first
+		REQUIRE_MESSAGE(ui.locate(what, tx, ty), "not on the screen: " << what);
 		for (int f = 1; f <= 30; ++f) {
 			const float s = static_cast<float>(f) / 30.0f;
 			ui.pointer(x + (tx - x) * s, y + (ty - y) * s, false);
