@@ -256,6 +256,16 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1599.0 (2026-12-26, Stage 1599; the kernel's change runs every puzzle)
+
+- A stage that changes the kernel runs every puzzle's and experiment's test on the runners before its ask (`make
+  kernel-check`), and the ask names that run (`docs/TDD_1599_THE_KERNEL_RUNS_EVERY_PUZZLE.md`). No record moves.
+
+## 0.1598.0 (2026-12-26, Stage 1598; the tap's pace counted in the gate)
+
+- The ARM pace ratios are made again, the tap's among them, so a behaviour stage's gate counts its whole pace, and an
+  experiment with no ratio is an error of `make errors` (`docs/TDD_1598_THE_TAPS_RATIO.md`). No record moves.
+
 ## 0.1596.1 (2026-12-26, Stage 1591; the review gate)
 
 - A stage written by a cheaper model is signed and landed only with a passing review of its commit by Opus or Fable: `make review`

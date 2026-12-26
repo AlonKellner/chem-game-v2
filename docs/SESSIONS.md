@@ -52,6 +52,9 @@ usage is off, so 100 % stops every session).
    stage runs only its build, the tests its change reaches and its own experiments' records; the full smooth walk, ASan
    and the sanitizers, and the long tier run on main after the land, are attributed to their land, and are fixed forward
    by its owner at once; nothing is loosened; `make gates` or `AGAIN='why'` only when a stage wants them before it lands)
+   (Stage 1599, the user, 2026-12-26) A stage that changes `native/core` runs every puzzle's and experiment's test on the runners
+   before its ask: `make kernel-check` in the background, on the final commit (a branch's gate leaves out the entries over 10 s,
+   and Stage 1393 broke puzzle 40 in one). `make ask` names the run; the inbox is warned where there is none that passed.
    (Stage 1591, the user, 2026-12-26) A stage of Flow's, Puzzle's, Year1's or Speed's, or with a commit of a model other than
    Opus or Fable, needs a review that passes before it is asked: `make review` in the background on the final commit (some
    minutes; it uses the week's budget, so once, when the gate has passed). Mend every blocker, commit, `make review` again
