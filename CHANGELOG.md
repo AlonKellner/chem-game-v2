@@ -23,6 +23,11 @@
   at its slot. The lab: a slot goal's "at least an amount" measured from 0, not from its first hand-in.
 - Records: a walk's frame on a puzzle bench with a handed-in goal shows the strip (listed in the TDD).
 
+## Unreleased (2026-12-25, Stage 1382; the puzzle's help card folds to its tab)
+
+- `docs/TDD_1382_HELP_FOLD.md`. The help card is folded to a "help" tab by default: resting on it (or the keys' focus)
+  opens it, a click pins it, leaving folds it; one rule with the booknotes (`fold_keeps`); it fades over 0.2 s (SM1).
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
