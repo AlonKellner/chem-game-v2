@@ -640,6 +640,12 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	}
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
+	// (Stage 1559) the lab told what is in the hand as the pointer leaves it, in the pointers' own order (a pointer kept
+	// for later, beside a running command, tells it when it is done), not by the frames between
+	struct TellHand {
+		Impl &m;
+		~TellHand() { m.tell_hand(); }
+	} tell_hand{ m };
 	// (Stage 301, GAME_SPEC §13.20) a pair side by side: a point of the window; over a half, the same point of the screen
 	// in that half, the half the pointer is over the one shown (its lab's face). The keys' presses give the screen's own
 	// point, and are recorded so (MOD_SCREEN), as a replay gives them back
