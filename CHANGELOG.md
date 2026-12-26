@@ -6,14 +6,6 @@
   a pair stands the strip's top is the switch's row's foot and 8 px, eased there as its x is (SM1). Test:
   `test_goal_strip.cpp`, "both" pressed at a person's pace with goals handed in.
 
-## Unreleased (2026-12-26, Stage 1589; the equilibrium solver with its own slopes, sealed cells and layers with it)
-
-- `docs/TDD_1589_THE_SOLVER_ALONE.md`, GAME_SPEC §8 (The solve's slope), §10 (The activities' slopes); T-CORE-5's first half.
-  Each activity model gives its exact second derivatives, and `EquilibriumSolver::solve` settles a cell's fast reactions by
-  them: open, sealed, or a sealed vessel's layer, by one law. Every cell of the corpus has an answer (1,373 open, 131 sealed,
-  30 pressed), with no less entropy than the settling's and no fast reaction left to go. No step asks it yet: nothing in the
-  game changes and no record moves. It costs half as much again a cell as today's solve, which T-CORE-6 has to bring down.
-
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
@@ -269,6 +261,14 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1604.1 (2026-12-26, Stage 1589; the equilibrium solver with its own slopes, sealed cells and layers with it)
+
+- `docs/TDD_1589_THE_SOLVER_ALONE.md`, GAME_SPEC §8 (The solve's slope), §10 (The activities' slopes); T-CORE-5's first half.
+  Each activity model gives its exact second derivatives, and `EquilibriumSolver::solve` settles a cell's fast reactions by
+  them: open, sealed, or a sealed vessel's layer, by one law. Every cell of the corpus has an answer (1,373 open, 131 sealed,
+  30 pressed), with no less entropy than the settling's and no fast reaction left to go. No step asks it yet: nothing in the
+  game changes and no record moves. It costs half as much again a cell as today's solve, which T-CORE-6 has to bring down.
 
 ## 0.1604.0 (2026-12-26, Stage 1604; the memory cap's test on Homebrew's Python)
 
