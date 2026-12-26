@@ -72,7 +72,7 @@ TEST_CASE("flame names: each salt's flame is named as a light of its chromaticit
 	CHECK(flame_colour("sodium") == "orange");
 	CHECK(flame_colour("lithium") == "red");
 	CHECK(flame_colour("strontium") == "red");
-	// KNOWN WRONG, awaiting the user (Stage 1222, docs/TDD_1222_FLAME_SHAPE.md): at the feed's depth potassium's light
+	// KNOWN WRONG (potassium_flame_feed_depth; Stage 1222, docs/TDD_1222_FLAME_SHAPE.md): at the feed's depth potassium's light
 	// reads (0.581, 0.194), named "purplish red"; the check kept, warned
 	WARN(flame_colour("potassium") == "red");
 	CHECK(flame_colour("calcium") == "reddish orange");

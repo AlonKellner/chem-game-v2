@@ -610,6 +610,7 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("fill_to_ml", ITEM(fill_to_ml)).when([](const Item &x) { return x.fill_to_ml > 0.0; }).since(1378)); // (a tap's)
 	f.push_back(num<Item>("fill_most", ITEM(fill_most)).when([](const Item &x) { return x.fill_to_ml > 0.0; }).since(1378));
 	f.push_back(whole<Item>("fill_into", ITEM(fill_into)).when([](const Item &x) { return x.fill_to_ml > 0.0; }).since(1378));
+	f.push_back(whole<Item>("held_under", ITEM(held_under)).when([](const Item &x) { return x.held_under >= 0; }).since(1398));
 
 	// a vessel's label; a burette's stopcock and a thermometer by instruments (Stage 52)
 	f.push_back(text<Item>("label", ITEM(label)).not_digested());
@@ -2122,6 +2123,7 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "restored_notices", "restored_tally" }, "what a load hands on to the step after it (the notices' tally)"));
 	f.push_back(derived<M>({ "fuels_known", "critical_known" }, "(Stage 770) each spirit's fuel as its liquid's vapour, and the critical flame temperature: worked out once from the tables (caches)"));
 	f.push_back(derived<M>({ "sign_quarters", "sign_now" }, "(Stage 1165) the reaction signs' last lab second of extents, summed from each step's flows: a loaded lab's from its first step"));
+	f.push_back(derived<M>({ "sign_untold" }, "(Stage 1542) what each sign judged too small last turned, for the view only: a loaded lab starts it empty, and a sign is told once as before"));
 	f.push_back(derived<M>({ "sign_total" }, "(Stage 1391) the calculator's whole run of extents, summed from each step's flows since Lab::keep_totals: none in a save or a copy's state"));
 	f.push_back(derived<M>({ "read_view", "speciated", "in_water", "above_of", "above_version", "above_edges", "below_of", "shaped_with", "laws_view", "laws_view_of" }, "caches of what the state implies"));
 	f.push_back(derived<M>({ "inside_made" }, "(Stage 589) each species' grains' conductivity and its emittance, from the tables: made at the walls' first need"));

@@ -471,6 +471,20 @@ numbers are the walkthroughs' since the rework of 2026-12-21.
 | T-PUZ-9 | **Metal lumps, and volume by the level they raise.** Met without an engine change (Chem, 2026-12-24): a lump is `{"g": .., "particles": 1}`, tipped in; a 10 mL piece raises a cylinder's reading by 10.0 mL. **Met** (its test lands with Stage 1168). | — | — | 17, 18 |
 | T-PUZ-10 | **Copper burns black in air.** Copper dust heated in air becomes copper(II) oxide, from measured rates. **Met** (Stage 1168, on main 2026-12-24: `copper_oxidation`, slowed by its own coat; powder much faster than a piece). | S-M | Pack's check | **Needs it:** 63, 77 (iteration 3) |
 
+### T-COMPEND: the compendium's four views (`COMPENDIUM_VIEWS.md`; the user, 2026-12-26)
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-COMPEND-A | substances (one page per substance, ice, water and steam one), kinds, the state at 25 °C; CV1, CV5 | M | nothing | the user's 2026-12-26 decision; built (Stage 1563, engine-free; the list untouched) |
+| T-COMPEND-B | the compounds view, the state facet, the "periodic table" button | M | A; Screen reviews | idem |
+| T-COMPEND-C | `data/mixtures.json`: named solutions and air, sourced and gated; CV2 | M | nothing | idem |
+| T-COMPEND-D | the mixtures view; CV3 | M | A, B, C; Screen reviews | idem |
+| T-COMPEND-E | one search over the views; CV4 | S | A, D | idem |
+| T-COMPEND-F | reactions and phenomena (its own design first) | L | A to E | idem |
+| T-COMPEND-K | the kernel's alloys: steel, brass, bronze (Chem's; not designed) | L | T-CORE | idem |
+
+All proposed (Stage 1562); none is a stage number until taken (A is Stage 1563).
+
 ### T-LIC: licence
 
 | Label | Scope | Size | Needs | Meets |

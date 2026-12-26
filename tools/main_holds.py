@@ -17,6 +17,9 @@ an owner, no new request; again where another fails, one is dearer than asked by
   main_holds.py status
   main_holds.py --self-test
 
+(Stage 1557, docs/TDD_1557_NOT_BESIDE_A_GAME.md) The carry waits while a person plays the game on this Mac, and one that
+failed beside any Godot outside its lock is not judged: put off, and run again when the game is closed.
+
 MAIN_HOLDS=0: none run.
 """
 import fcntl
@@ -143,9 +146,24 @@ def causes_of(name, said):
 
 def refused(said):
     """(Stage 876) Why a hold's run played nothing, by what it printed (a GPU run's snapshot refused, the slots refused):
-    a tool's error, which says nothing of the hold; None where it played."""
-    m = re.search(r"^(?:gpu_snapshot: refused: |!! slots: )(.*)$", said, re.M)
+    a tool's error, which says nothing of the hold; None where it played. (Stage 1557) Slots' warnings of a run that goes
+    on are no refusal."""
+    m = re.search(r"^(?:gpu_snapshot: refused: |!! slots: (?!.*(?:%s|started all the same)))(.*)$" % SHARED, said, re.M)
     return m[1][:200] if m else None
+
+
+SHARED = "the GPU is shared with Godot outside the lock"  # (Stage 1557) tools/slots.py's own words
+PLAYED_MOST_S = float(os.environ.get("MAIN_HOLDS_PLAYED_MOST_S") or 6 * 3600)  # a carry put off is waited for this long
+TRIES = 4  # and a tip's holds are run this often at most: after that the next land's
+
+
+def played(godots=None):
+    """(Stage 1557) The games a person plays on this Mac (make run, the editor): a Godot with a window and no script of ours
+    (every tool gives it one, -s)."""
+    if godots is None:
+        import slots
+        godots = slots.other_godots()
+    return [(pid, cmd) for pid, cmd in godots if not re.search(r"\s(-s|--script|--headless)(\s|$)", cmd)]
 
 
 def ledger_entry():
@@ -175,22 +193,33 @@ def ask_why(causes, asked, entry, landed):
     return f"it still fails with Stage {', '.join(fixes)} landed, its fix" if fixes else None
 
 
-def hold_once(sha, held, changed, run, tell, log, asked=None, entry=None, lands=lands_between, kept=None, keep=lambda paces: None):
+def hold_once(sha, held, changed, run, tell, log, asked=None, entry=None, lands=lands_between, kept=None, keep=lambda paces: None,
+              playing=lambda: []):
     """The holds on SHA where the files changed since HELD (the tip that last held) can move them: the new state. RUN
     gives a hold's exit code, or that and what it printed. ASKED: what the inbox was asked of the failure before.
     (Stage 991) KEPT: the state's "held_figures" (the pace on the tip that last held), "before" (an alarm's experiments
     on the tip before it) and "partly" (told fixed forward in part), carried on.
-    (Stage 1088) KEEP is given the tips' paces once SHA's are counted: the pictures' holds after it take up to an hour."""
+    (Stage 1088) KEEP is given the tips' paces once SHA's are counted: the pictures' holds after it take up to an hour.
+    (Stage 1557) PLAYING gives the games a person plays: the carry is put off ("put_off") while there is one, and where it
+    failed beside a Godot outside its lock; SHA is then not yet held, and nobody is told."""
     files = changed(held, sha)
     todo = needed(files)
     kept = kept or {}
-    state = {"sha": sha, "at": int(time.time()), "ran": [n for n, _ in todo], "failed": [], "asked": None,
+    state = {"sha": sha, "at": int(time.time()), "ran": [n for n, _ in todo], "failed": [], "put_off": [], "asked": None,
              **{k: kept.get(k) for k in ("held_figures", "before", "partly", "paces")}}
     causes, figures = {}, {}
     for name, argv in todo:
+        if name == "carry" and playing():
+            log(f"main_holds: {sha[:9]}: carry put off: a person plays on this Mac")
+            state["put_off"].append(name)
+            continue
         log(f"main_holds: {sha[:9]}: {name} ({' '.join(argv[2:3])})")
         rc = run(argv)
         rc, said = rc if isinstance(rc, tuple) else (rc, "")
+        if name == "carry" and rc != 0 and SHARED in said:
+            log(f"main_holds: {sha[:9]}: carry not judged: it failed beside a Godot outside its lock")
+            state["put_off"].append(name)
+            continue
         why_not = refused(said) if rc != 0 else None
         if why_not:
             state["failed"].append(f"{name} (not played, a tool's error)")
@@ -223,15 +252,17 @@ def hold_once(sha, held, changed, run, tell, log, asked=None, entry=None, lands=
             log(f"main_holds: {sha[:9]}: still {', '.join(sorted(causes))}: asked already, its owner has it")
             state["asked"] = {"causes": {c: asked["causes"][c] for c in causes}, "sha": asked["sha"]}
     else:
-        state["held"] = sha
+        if not state["put_off"]:
+            state["held"] = sha
         state["before"], state["partly"] = won_back(state["before"], figures, state["partly"], tell, log, sha)
         if figures:
             state["held_figures"] = figures
     return state
 
 
-def run_holds(sha, run=None, tell=None, changed=None, log=print, tree=None):
-    """One run at a time, on the newest tip asked for; then once more if a newer one came meanwhile."""
+def run_holds(sha, run=None, tell=None, changed=None, log=print, tree=None, playing=None, sleep=time.sleep):
+    """One run at a time, on the newest tip asked for; then once more if a newer one came meanwhile. (Stage 1557) A hold put
+    off is run again once nobody plays (PLAYED_MOST_S at most), or on the newer tip."""
     if os.environ.get("MAIN_HOLDS", "1") == "0" or (sys.platform != "darwin" and run is None):
         return 0
     write("holds_next.json", {"sha": sha})
@@ -242,6 +273,7 @@ def run_holds(sha, run=None, tell=None, changed=None, log=print, tree=None):
         log(f"main_holds: a run goes on: {sha[:9]} is taken after it")
         return 0
     tree = tree or os.path.join(primary(), ".claude", "worktrees", "main-holds")
+    playing = playing or (played if run is None else lambda: [])  # (a test's runs: beside nobody)
     if run is None:
         if not os.path.isdir(tree):
             git("worktree", "add", "--detach", tree, sha, cwd=primary())
@@ -258,24 +290,33 @@ def run_holds(sha, run=None, tell=None, changed=None, log=print, tree=None):
         def tell(summary, question):
             subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "inbox.py"), "ask", "--kind", "question",
                             "--summary", summary, "--question", question], cwd=ROOT, capture_output=True)
-    done = None
+    done, at, put_off, tries = None, None, [], 0  # (AT: the tip last run, which DONE forgets where it is run again)
     while True:
         want = read("holds_next.json", {}).get("sha")
+        waited = 0
+        while put_off and want == done and waited < PLAYED_MOST_S and tries < TRIES:
+            sleep(60)
+            waited += 60
+            want = read("holds_next.json", {}).get("sha")
+            if not playing():
+                done = None
         if not want or want == done:
             return 0
         if tree and os.path.isdir(tree):
             git("checkout", "-q", "--detach", "--force", want, cwd=tree)
         state = read("holds.json", {})
         new = hold_once(want, state.get("held"), changed, run, tell, log, state.get("asked"), kept=state,
-                        keep=lambda paces: write("holds.json", {**state, "paces": paces}))
+                        keep=lambda paces: write("holds.json", {**state, "paces": paces}), playing=playing)
         write("holds.json", {**state, **new, "held": new.get("held", state.get("held"))})
-        done = want
+        tries = tries + 1 if want == at else 1
+        done, at, put_off = want, want, new["put_off"]
 
 
 def status():
     s = read("holds.json", {})
     print(f"main_holds: last run on {str(s.get('sha'))[:9]}: ran {', '.join(s.get('ran') or []) or 'none'}, "
-          f"failed {', '.join(s.get('failed') or []) or 'none'}; held through {str(s.get('held'))[:9]}")
+          f"failed {', '.join(s.get('failed') or []) or 'none'}"
+          + (f", put off while a game is open {', '.join(s['put_off'])}" if s.get("put_off") else "") + f"; held through {str(s.get('held'))[:9]}")
     return 0
 
 
@@ -406,6 +447,41 @@ def self_test():
     json.dump({"open": {"main_hold": {"owner": "Mishap"}}}, open(os.environ["ERRORS_LEDGER"], "w"))
     assert ledger_entry()["owner"] == "Mishap"
     os.environ.pop("ERRORS_LEDGER")
+    # (Stage 1557) beside a person's game: put off, nobody told, the tip not held; run once the game is closed
+    user, tool = (7, "godot --path engines/godot"), (8, "/x/Godot --disable-vsync --path /p -s tools/play.gd -- a b")
+    assert played([user, tool, (9, "godot --headless --path x")]) == [user], played([user, tool])
+    beside = f"!! slots: carry-gpu (main-holds): {SHARED}: 2240 (godot --path engines/godot) (its timings read both)\ncarry across: WORSE\n"
+    assert refused(beside) is None and refused("!! slots: x: not quiet after 5 min, started all the same: 3 (g)") is None
+    assert refused("!! slots: refused: 400 s\n") and refused(beside + "gpu_snapshot: refused: no tree\n") == "no tree"
+    files.clear()
+    files["native/game/shader/optics_pixel.glsl"] = True
+    write("holds.json", {"sha": "g0", "held": "g0", "failed": []})
+    write("holds_next.json", {})
+    told.clear()
+    ran.clear()
+    games, slept, answer = [[user], [user], [user], []], [], {"carry": (0, "")}
+
+    def runs(argv):
+        ran.append("pace" if "pace-hold" in argv else "carry")
+        return (0, "") if "pace-hold" in argv else answer["carry"]
+    run_holds("g1", run=runs, tell=lambda *a: told.append(a), changed=changed, log=lambda *a: None, tree="",
+              playing=lambda: games.pop(0) if games else [], sleep=slept.append)
+    s = read("holds.json", {})
+    assert ran.count("carry") == 1 and len(slept) == 3 and s["held"] == "g1" and not s["put_off"] and not told, (ran, slept, s, told)
+    answer["carry"] = (1, beside)  # a game opened while it ran: not judged; the wait is bounded
+    slept.clear()
+    run_holds("g2", run=runs, tell=lambda *a: told.append(a), changed=changed, log=lambda *a: None, tree="",
+              playing=lambda: [user] if slept else [], sleep=slept.append)
+    s = read("holds.json", {})
+    assert s["held"] == "g1" and s["put_off"] == ["carry"] and not s["failed"] and not told, (s, told)
+    assert sum(slept) == PLAYED_MOST_S, len(slept)
+    ran.clear()  # beside a tool's Godot at every try, nobody playing: a tip is tried TRIES times, not for ever
+    run_holds("g2b", run=runs, tell=lambda *a: told.append(a), changed=changed, log=lambda *a: None, tree="", playing=lambda: [],
+              sleep=slept.append)
+    assert ran.count("carry") == TRIES and not told and read("holds.json", {})["held"] == "g1", (ran, told)
+    answer["carry"] = (1, "carry across: WORSE\n")  # the same failure with nobody beside it: told
+    run_holds("g3", run=runs, tell=lambda *a: told.append(a), changed=changed, log=lambda *a: None, tree="", playing=lambda: [])
+    assert read("holds.json", {})["failed"] == ["carry"] and len(told) == 1, told
     os.environ["MAIN_HOLDS"] = "0"
     assert run_holds("s4", run=lambda a: 1 / 0) == 0
     os.environ.pop("MAIN_HOLDS")

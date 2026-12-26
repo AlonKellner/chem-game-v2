@@ -11,6 +11,7 @@
 #include "reach.hpp"
 #include <algorithm>
 #include <array>
+#include <cstdio>
 
 #include <doctest/doctest.h>
 
@@ -37,10 +38,12 @@ bool seen(lab::Ui &ui, const std::string &name) {
 	return ui.locate(name, x, y);
 }
 
+// over a booknote, rested on as a hand rests (Stage 1326: its panel opens then)
 void over(lab::Ui &ui, const std::string &name) {
 	float x = 0.0f, y = 0.0f;
 	REQUIRE_MESSAGE(reach::locate(ui, name, x, y), name);
 	ui.pointer(x, y, false);
+	ui.hand_rests(lab::BOOKNOTE_REST_S);
 }
 
 void press(lab::Ui &ui, const std::string &name) {
@@ -113,7 +116,7 @@ TEST_CASE("booknotes: the pointer over a booknote opens its panel beside it; ove
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(reach::locate(*ui, "search:supplies", x, y));
 	CHECK(x > 112.0f);
-	CHECK(x < 124.0f + 240.0f);
+	CHECK(x < 60.0f + 512.0f); // (Stage 779: at the top of the cabinet's card, to its right)
 	CHECK(ui->name_at(x, y) == "search:supplies");
 	ui->pointer(x, y, false); // over the panel: it stays
 	CHECK(seen(*ui, "search:supplies"));
@@ -129,6 +132,176 @@ TEST_CASE("booknotes: the pointer over a booknote opens its panel beside it; ove
 	over(*ui, "booknote:details");
 	CHECK_FALSE(seen(*ui, "search:storage"));
 	CHECK_FALSE(drawn_past_screen(ui->draw()));
+}
+
+// (Stage 1326, GAME_SPEC §13.1; the inbox, 2026-12-25: "a brushed tab should not snap open ... a real person's pointer
+// brushes tabs"; main's walks: carbonate_curve, demo, quota, the Supplies opened at a step's start and shut 70 ms after as
+// the tutorial's hand crossed its booknote) at a person's pace, frame by frame
+TEST_CASE("booknotes: a hand that brushes a booknote on its way, some 70 ms over it, opens no panel at any frame; one that rests there opens it (Stage 1326)") {
+	std::unique_ptr<lab::Ui> ui = opened();
+	const std::vector<lab::a11y::Element> tree = ui->elements();
+	const lab::a11y::Element *note = element(tree, "booknote:supplies");
+	REQUIRE(note != nullptr);
+	const float x = note->x + note->w / 2.0f;
+	const float step = note->h / 4.0f; // (over it four frames of 60 a second: 67 ms)
+	int over_frames = 0;
+	for (float y = note->y - 3.0f * step; y < note->y + note->h + 3.0f * step; y += step) {
+		ui->pointer(x, y, false);
+		ui->frame(1.0 / 60.0);
+		over_frames += y >= note->y && y < note->y + note->h ? 1 : 0;
+		INFO("y ", y);
+		CHECK_FALSE(seen(*ui, "search:supplies"));
+	}
+	CHECK(over_frames == 4);
+	// rested on: shut until the rest, open from it
+	const float y = note->y + note->h / 2.0f;
+	ui->pointer(x, y, false);
+	double rested = 0.0;
+	while (!seen(*ui, "search:supplies") && rested < 1.0) {
+		CHECK_FALSE(rested > lab::BOOKNOTE_REST_S + 1.0 / 60.0);
+		ui->frame(1.0 / 60.0);
+		rested += 1.0 / 60.0;
+	}
+	CHECK(seen(*ui, "search:supplies"));
+	CHECK(rested >= lab::BOOKNOTE_REST_S - 1e-9);
+	CHECK(rested <= lab::BOOKNOTE_REST_S + 1.0 / 60.0 + 1e-9);
+}
+
+// (Stage 1326, SM1; oxygen_chlorate's steps 4 and 7 on main: the balance covered at once by Storage as the hand went to it)
+// what a panel covers of the bench, the pass's own rectangle of it, comes and goes over frames at a person's pace
+TEST_CASE("booknotes: a panel opened slides in from its edge over frames, what it covers of the bench with it, and slides back as it shuts (Stage 1326)") {
+	std::unique_ptr<lab::Ui> ui = opened();
+	const auto right_edge = [&] { // (the seventh of the scene's vectors: Supplies' rectangle on the screen, Stage 61)
+		ui->frame(1.0 / 60.0);
+		const std::vector<float> &t = ui->optics().table;
+		return t[6 * 4 + 2] > 0.0f ? t[6 * 4] + t[6 * 4 + 2] : 0.0f;
+	};
+	REQUIRE(right_edge() == 0.0f);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("booknote:supplies", x, y));
+	ui->pointer(x, y, false);
+	std::vector<float> edges;
+	for (int k = 0; k < 90 && (edges.size() < 2 || edges.back() != edges[edges.size() - 2] || edges.back() == 0.0f); ++k) {
+		edges.push_back(right_edge());
+	}
+	REQUIRE(seen(*ui, "search:supplies"));
+	const float open = edges.back();
+	REQUIRE(open > 200.0f);
+	size_t moving = 0;
+	for (size_t k = 1; k < edges.size(); ++k) {
+		INFO("frame ", k, ": ", edges[k - 1], " to ", edges[k]);
+		CHECK(edges[k] >= edges[k - 1]);
+		CHECK(edges[k] - edges[k - 1] <= 0.2f * open);
+		moving += edges[k] > edges[k - 1] ? 1u : 0u;
+	}
+	CHECK(moving >= 10);
+	// shut: the hand gone to the bench, it slides back as it came
+	ui->pointer(960.0f, 600.0f, false);
+	CHECK_FALSE(seen(*ui, "search:supplies"));
+	std::vector<float> back{ open };
+	for (int k = 0; k < 90 && back.back() > 0.0f; ++k) {
+		back.push_back(right_edge());
+	}
+	CHECK(back.back() == 0.0f);
+	for (size_t k = 1; k < back.size(); ++k) {
+		INFO("frame ", k, ": ", back[k - 1], " to ", back[k]);
+		CHECK(back[k] <= back[k - 1]);
+		CHECK(back[k - 1] - back[k] <= 0.2f * open);
+	}
+	CHECK(back.size() >= 11);
+}
+
+// (Stage 1326, Screen's review) a press means what is drawn: while a panel slides in, where it has not come yet is the bench's
+TEST_CASE("booknotes: while a panel slides in, a press where it is not yet drawn is the bench's; where it settles, the panel's (Stage 1326)") {
+	float sx = 0.0f, sy = 0.0f;
+	{
+		std::unique_ptr<lab::Ui> settled = opened();
+		REQUIRE(reach::locate(*settled, "search:supplies", sx, sy)); // (where it is once open and settled)
+	}
+	std::unique_ptr<lab::Ui> ui = opened();
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("booknote:supplies", x, y));
+	ui->pointer(x, y, false);
+	for (int k = 0; k < 60 && !seen(*ui, "search:supplies"); ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	REQUIRE(seen(*ui, "search:supplies"));
+	for (int k = 0; k < 6; ++k) { // (0.1 s into its slide of PANEL_SLIDE_S)
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(ui->name_at(sx, sy) != "search:supplies");
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(ui->name_at(sx, sy) == "search:supplies");
+}
+
+// (Stage 1326, Screen's review) the keys are no brush: the focus on a booknote opens its panel at once, where it settles
+TEST_CASE("booknotes: the keys' focus on a booknote opens its panel within a frame, no rest, drawn where it settles (Stage 1326)") {
+	std::unique_ptr<lab::Ui> ui = opened();
+	ui->focus("booknote:supplies");
+	ui->frame(1.0 / 60.0);
+	CHECK(seen(*ui, "search:supplies"));
+	const std::vector<float> &t = ui->optics().table;
+	const float edge = t[6 * 4 + 2] > 0.0f ? t[6 * 4] + t[6 * 4 + 2] : 0.0f;
+	CHECK(edge > 0.0f);
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	const std::vector<float> &u = ui->optics().table;
+	CHECK(u[6 * 4] + u[6 * 4 + 2] == doctest::Approx(edge)); // (no slide: the keys' panel where it settles from its first frame)
+}
+
+// (Stage 1326, the inbox's control test of the look) a press on a booknote, at a person's pace, opens it at once (pinned:
+// no rest, no slide)
+TEST_CASE("booknotes: a hand that comes to a booknote and presses it at once, at a person's pace, opens its panel within a frame (Stage 1326)") {
+	std::unique_ptr<lab::Ui> ui = opened();
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("booknote:storage", x, y));
+	for (int k = 0; k <= 10; ++k) { // (in from the bench, a sixth of a second)
+		ui->pointer(x + 400.0f * static_cast<float>(10 - k) / 10.0f, y, false);
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK_FALSE(seen(*ui, "search:storage"));
+	ui->pointer(x, y, true);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(x, y, false);
+	ui->frame(1.0 / 60.0);
+	CHECK(seen(*ui, "search:storage"));
+}
+
+// (Stage 1326, Screen's review; Stage 1248's carry) a thing carried by a drag to a booknote and let go there before its rest
+// goes where it goes let go there after it
+TEST_CASE("booknotes: a beaker dragged onto the Storage booknote and let go at once ends as it does let go there after a rest (Stage 1326)") {
+	const auto dropped = [](int frames_on_note) {
+		std::unique_ptr<lab::Ui> ui = opened();
+		float bx = 0.0f, by = 0.0f, nx = 0.0f, ny = 0.0f;
+		REQUIRE(reach::locate(*ui, "item:beaker", bx, by));
+		ui->pointer(bx, by, false);
+		ui->pointer(bx, by, true);
+		ui->frame(1.0 / 60.0);
+		REQUIRE(ui->locate("booknote:storage", nx, ny));
+		for (int k = 1; k <= 20; ++k) {
+			const float f = static_cast<float>(k) / 20.0f;
+			ui->pointer(bx + (nx - bx) * f, by + (ny - by) * f, true);
+			ui->frame(1.0 / 60.0);
+		}
+		for (int k = 0; k < frames_on_note; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		ui->pointer(nx, ny, false);
+		for (int k = 0; k < 30; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		std::string bench; // (what a copy taken out is named is the lab's: the bench whole)
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			bench += v.id + " " + v.place + " " + std::to_string(v.col) + "," + std::to_string(v.row) + "\n";
+		}
+		return bench;
+	};
+	const std::string quick = dropped(2), rested = dropped(24);
+	CHECK(!quick.empty());
+	CHECK(quick == rested);
 }
 
 TEST_CASE("booknotes: a press on a booknote pins its panel open whatever the pointer does; a press again lets it go (Stage 679)") {
@@ -260,56 +433,67 @@ TEST_CASE("booknotes: with the details shut, the tutorial's card and checks stay
 	CHECK(reach::locate(*p.ui, "tutorial:card", x, y));
 }
 
-TEST_CASE("booknotes: a supply's glass in an open Supplies is seen through as the cabinet's wall, as it was beside the bench (Stage 679)") {
+// (Stage 779, the mockup; inbox q335 b) a supply vessel in an open Supplies is a tile the screen paints, not glass the pass
+// draws: no body of it in the scene, with no picture made (Stage 679's glass drawn by the pass there replaced)
+TEST_CASE("booknotes: a supply vessel in an open Supplies is a painted tile, no body in the optics' scene (Stage 779)") {
 	std::unique_ptr<lab::Ui> ui = opened();
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(reach::locate(*ui, "booknote:supplies", x, y));
 	ui->pointer(x, y, false);
 	REQUIRE(reach::locate(*ui, "item:flask", x, y));
 	ui->pointer(x, y, false); // (over it: Supplies stays open)
-	const auto truth = [&](float px, float py, double rgb[3]) { lab::optics_truth(ui->optics(), static_cast<int>(px), static_cast<int>(py), rgb); };
-	double at[3] = {}, wall[3] = {};
-	truth(x, y + 20.0f, at); // (low in the flask: through its glass)
-	truth(x, 1060.0f, wall); // (the cabinet's foot, where nothing stands)
-	CHECK(at[0] + at[1] + at[2] < wall[0] + wall[1] + wall[2]); // (its glass is drawn by the pass, at 1x too: it was not)
-	CHECK(at[0] + at[1] + at[2] > 0.6 * (wall[0] + wall[1] + wall[2])); // (and seen through: not dark)
+	ui->frame(1.0 / 60.0);
+	const lab::OpticsScene &scene = ui->optics();
+	CHECK(lab::optics_body(scene, "supply:flask") < 0);
+	CHECK(lab::optics_body(scene, "supply:acid") < 0);
 }
 
-TEST_CASE("booknotes: a supply's picture is made where Supplies opens: its glass seen through, as light as the wall beside it, not dark (Stage 679)") {
+// (Stage 779, the mockup; inbox q335 b) Supplies' tiles are light cards with simple icons: a vessel a tube, its contents
+// in their own colour as the optics give them (not a hand-picked colour), an empty one the tube alone; no picture of it
+TEST_CASE("booknotes: a supply vessel's tile is a light card with a tube in its contents' own colour as the optics give it, an empty one's the tube alone (Stage 779)") {
 	std::unique_ptr<lab::Ui> ui = opened();
-	ui->capture_pictures();
-	float x = 0.0f, y = 0.0f;
+	float x = 0.0f, y = 0.0f; // (no picture made: a vessel's tile needs none)
 	REQUIRE(reach::locate(*ui, "booknote:supplies", x, y));
 	ui->pointer(x, y, false);
 	ui->frame(1.0 / 60.0);
-	REQUIRE(reach::locate(*ui, "item:flask", x, y));
-	const lab::DrawList &d = ui->draw();
-	const lab::DrawCommand *pic = nullptr;
-	for (const lab::DrawCommand &c : d.commands) {
-		if (c.type == lab::DrawCommand::Image && x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h) {
-			pic = &c;
+	// the fills painted in a tile about where the name is, and whether a picture is
+	const auto tile = [&](const std::string &name, std::vector<uint32_t> &fills, bool &picture) {
+		fills.clear();
+		picture = false;
+		if (!reach::locate(*ui, name, x, y)) {
+			lab::scroll_to(*ui, name); // (lower in Supplies: scrolled to)
+			ui->frame(1.0 / 60.0);
 		}
-	}
-	REQUIRE(pic != nullptr);
-	const lab::DrawImage &im = d.images[static_cast<size_t>(pic->first)];
-	const auto light = [&](int px, int py) {
-		const size_t at = (static_cast<size_t>(py) * static_cast<size_t>(im.w) + static_cast<size_t>(px)) * 3;
-		return static_cast<int>(im.rgb[at]) + im.rgb[at + 1] + im.rgb[at + 2];
+		REQUIRE_MESSAGE(reach::locate(*ui, name, x, y), name);
+		const lab::DrawList &d = ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			const bool in = x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h;
+			picture = picture || (c.type == lab::DrawCommand::Image && in);
+			if (c.type == lab::DrawCommand::Rect && c.w < 40.0f && c.x >= x - 60.0f && c.x + c.w <= x + 60.0f && c.y >= y - 60.0f && c.y + c.h <= y + 60.0f) {
+				fills.push_back(c.color); // (the tube's contents: a card narrower than the tile, within it)
+			}
+		}
 	};
-	const int corner = light(1, im.h - 2); // (the wall, where nothing stands)
-	int least = 765;
-	for (int py = im.h / 2; py < im.h * 3 / 4; ++py) {
-		least = std::min(least, light(im.w / 2, py)); // (down the flask's middle, through its glass)
-	}
-	int darkest = 765;
-	for (int py = 0; py < im.h; ++py) {
-		for (int px = 0; px < im.w; ++px) {
-			darkest = std::min(darkest, light(px, py));
-		}
-	}
-	CHECK(corner > 400);
-	CHECK(darkest < corner - 60); // (the flask is in it: its glass's edges)
-	CHECK(least > corner * 6 / 10); // (and seen through, not dark)
+	const auto rgb = [](uint32_t c) { return std::array<int, 3>{ static_cast<int>(c >> 24), static_cast<int>((c >> 16) & 0xffu), static_cast<int>((c >> 8) & 0xffu) }; };
+	std::vector<uint32_t> fills;
+	bool picture = true;
+	tile("item:flask", fills, picture);
+	CHECK_FALSE(picture);
+	CHECK(fills.empty()); // (empty: the tube alone)
+	tile("item:bromothymol", fills, picture);
+	CHECK_FALSE(picture);
+	REQUIRE(fills.size() == 1u);
+	const auto dyed = rgb(fills[0]);
+	CHECK(std::max({ dyed[0], dyed[1], dyed[2] }) - std::min({ dyed[0], dyed[1], dyed[2] }) > 60); // (an indicator: coloured, as the optics give it)
+	tile("item:jar", fills, picture);
+	REQUIRE(fills.size() == 1u);
+	const auto green = rgb(fills[0]);
+	CHECK(green[1] > green[0]); // (malachite, green)
+	CHECK(green[1] > green[2]);
+	tile("item:acid", fills, picture);
+	REQUIRE(fills.size() == 1u);
+	const auto clear = rgb(fills[0]);
+	CHECK(clear[0] + clear[1] + clear[2] > 3 * 200); // (a colourless acid: as light as water)
 }
 
 namespace {
@@ -325,10 +509,20 @@ struct Whites {
 
 Whites whites_of(lab::Ui &ui) {
 	Whites out;
+	// (Stage 779, inbox request 587) a card's bar is the pour's, its marks and lines white: not the outline's (where the
+	// draw just made put it)
 	const lab::DrawList &d = ui.draw();
+	std::vector<std::array<float, 4>> bars;
+	for (const lab::ItemView &v : ui.lab().view().items) {
+		float bx = 0.0f, foot = 0.0f, top = 0.0f;
+		if (ui.locate("card-bar:" + v.id + "@0", bx, foot) && ui.locate("card-bar:" + v.id + "@1", bx, top)) {
+			bars.push_back({ bx - 22.0f, top - 6.0f, 44.0f, foot - top + 12.0f });
+		}
+	}
 	for (size_t k = static_cast<size_t>(d.above); k < d.commands.size(); ++k) {
 		const lab::DrawCommand &c = d.commands[k];
-		if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0xffffffu && c.w <= 1920.0f) {
+		const bool on_bar = std::any_of(bars.begin(), bars.end(), [&](const auto &b) { return c.x >= b[0] && c.x + c.w <= b[0] + b[2] && c.y >= b[1] && c.y + c.h <= b[1] + b[3]; });
+		if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0xffffffu && c.w <= 1920.0f && !on_bar) {
 			out.rects.push_back({ c.x, c.y, c.w, c.h });
 			out.alpha = std::max(out.alpha, static_cast<int>(c.color & 0xffu));
 		}
@@ -418,4 +612,290 @@ TEST_CASE("booknotes: what is chosen is outlined in white by its own shape, not 
 	const Whites both = whites_of(*ui);
 	CHECK(both.covers(br[0] + 0.5f * br[2], br[1] - 4.0f)); // (over the balloon's top)
 	CHECK(!both.covers(br[0] + 0.5f * br[2], br[1] + 0.5f * br[3])); // (not across it)
+}
+
+// (Stage 779, inbox request 583) the focus card tells its own vessel: the demo's beaker with the acid poured into it reads
+// the acid's pH, so its card names what makes it acid (its ions), not only the water and the air over it: a card too short
+// for every line puts the liquid's and the solids' before the gases' and says how many more the details hold
+TEST_CASE("booknotes: the focus card's readings are its own vessel's, told at its level; the pointer on its liquid tells what is in it, never the air over it (Stage 779)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "acid", "to": "beaker", "ml": 150})", why), why);
+	for (int k = 0; k < 60; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+	ui->pointer(x, y, false, lab::Ui::ModShift);
+	ui->pointer(x, y, true, lab::Ui::ModShift);
+	ui->pointer(x, y, false, lab::Ui::ModShift);
+	ui->pointer(960.0f, 200.0f, false);
+	for (int k = 0; k < 4; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	const auto card_now = [&]() {
+		const lab::DrawList &d = ui->draw();
+		std::string all;
+		bool in = false;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type != lab::DrawCommand::Text) {
+				continue;
+			}
+			const std::string t(&d.text[static_cast<size_t>(c.first)]);
+			in = in || t == "beaker"; // (the card's first line: its vessel's name)
+			if (in) {
+				all += t + " | ";
+			}
+		}
+		return all;
+	};
+	const std::string all = card_now();
+	REQUIRE(!all.empty());
+	MESSAGE(all);
+	// its readings: the beaker's own (the acid's pH, which pure water's 7 is not)
+	const lab::LabView view = ui->lab().view();
+	const lab::ItemView *beaker = nullptr;
+	for (const lab::ItemView &v : view.items) {
+		beaker = v.id == "beaker" ? &v : beaker;
+	}
+	REQUIRE(beaker != nullptr);
+	REQUIRE(beaker->ph.has_value());
+	CHECK(*beaker->ph < 2.0);
+	char ph[32];
+	std::snprintf(ph, sizeof ph, "pH %.2f", *beaker->ph);
+	CHECK(all.find(ph) != std::string::npos);
+	// (the user: "details by level") at its own level: its liquid whole and its mass, no species
+	CHECK(all.find("liquid 15") != std::string::npos);
+	CHECK(all.find("mass ") != std::string::npos);
+	CHECK(all.find("(aq)") == std::string::npos);
+	// the pointer on its liquid (low in it): what is in that liquid, the acid's ions with it, and nothing of the air's
+	ui->pointer(x, y + 30.0f, false);
+	for (int k = 0; k < 15; ++k) { // (a quarter second's rest: a card follows the pointer once it rests, Stage 779's hover intent)
+		ui->frame(1.0 / 60.0);
+	}
+	const std::string liquid = card_now();
+	MESSAGE(liquid);
+	CHECK(liquid.find("its liquid") != std::string::npos);
+	CHECK(liquid.find("(aq)") != std::string::npos);
+	CHECK(liquid.find("(g)  ") == std::string::npos);
+	// over the beaker's top, over the liquid: its level again
+	ui->pointer(960.0f, 200.0f, false);
+	for (int k = 0; k < 15; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(card_now().find("(aq)") == std::string::npos);
+}
+
+// (Stage 779, inbox request 587, the user: "I can't control burners at all") a burner chosen: its card's knobs are pressed
+// and turned as a person turns them, the pointer carried round the knob's centre, its value following the pointer's angle
+TEST_CASE("booknotes: a burner chosen is turned by its card's knobs: pressed, the pointer carried round the knob's centre, gas and air follow it (Stage 779)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	ui->frame(1.0 / 60.0);
+	{ // (chosen, not taken up: Stage 27)
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(reach::locate(*ui, "item:burner", x, y));
+		ui->pointer(x, y, false, lab::Ui::ModShift);
+		ui->pointer(x, y, true, lab::Ui::ModShift);
+		ui->pointer(x, y, false, lab::Ui::ModShift);
+	}
+	away(*ui);
+	ui->frame(1.0 / 60.0);
+	const auto burner = [&]() {
+		const lab::LabView view = ui->lab().view();
+		for (const lab::ItemView &v : view.items) {
+			if (v.id == "burner") {
+				return v;
+			}
+		}
+		FAIL("no burner");
+		return lab::ItemView{};
+	};
+	const auto turn = [&](const std::string &knob, double to) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE_MESSAGE(ui->locate(knob + "@0", x, y), knob);
+		ui->pointer(x, y, false);
+		ui->frame(1.0 / 60.0);
+		ui->pointer(x, y, true);
+		ui->frame(1.0 / 60.0);
+		// round the ring a little a frame, as a hand goes, to its share
+		for (int k = 1; k <= 30; ++k) {
+			REQUIRE(ui->locate(knob + "@" + std::to_string(to * k / 30.0), x, y));
+			ui->pointer(x, y, true);
+			ui->frame(1.0 / 60.0);
+		}
+		ui->pointer(x, y, false);
+		ui->frame(1.0 / 60.0);
+	};
+	CHECK(burner().valve == doctest::Approx(0.0));
+	turn("knob:gas:burner", 0.75);
+	CHECK(burner().valve == doctest::Approx(0.75).epsilon(0.02));
+	if (burner().gas) {
+		turn("knob:air:burner", 0.4);
+		CHECK(burner().air == doctest::Approx(0.4).epsilon(0.03));
+	}
+	// pressed a little past its centre's other side (in the gap under it, nearer none): shut
+	turn("knob:gas:burner", 0.0);
+	CHECK(burner().valve == doctest::Approx(0.0).epsilon(0.02));
+}
+
+// (Stage 779, inbox request 587, the user: "hovering an element opens its HUD even when it is not in focus") the pointer
+// over a vessel, nothing chosen: its card is drawn; carried onto the card it stays; away from both, it goes. A burner
+// hovered shows its knobs' card, and they turn from there with nothing chosen
+TEST_CASE("booknotes: the pointer over a thing shows its card with nothing chosen, kept while over the card, gone away from both; a hovered burner's knobs turn (Stage 779)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	const auto texts = [&]() {
+		const lab::DrawList &d = ui->draw();
+		std::vector<std::string> out;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				out.emplace_back(&d.text[static_cast<size_t>(c.first)]);
+			}
+		}
+		return out;
+	};
+	const auto card_of = [&](const std::string &name) { // (its card's name line, then a reading in degrees)
+		const std::vector<std::string> t = texts();
+		for (size_t k = 0; k + 1 < t.size(); ++k) {
+			if (t[k] == name && t[k + 1].find(" C") != std::string::npos) {
+				return true;
+			}
+		}
+		return false;
+	};
+	away(*ui);
+	for (int k = 0; k < 3; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK_FALSE(card_of("beaker"));
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+	for (int k = 0; k <= 20; ++k) { // (the pointer brought over it, as a hand does: no press)
+		ui->pointer(960.0f + (x - 960.0f) * static_cast<float>(k) / 20.0f, 200.0f + (y - 200.0f) * static_cast<float>(k) / 20.0f, false);
+		ui->frame(1.0 / 60.0);
+	}
+	for (int k = 0; k < 15; ++k) { // (a quarter second's rest: a card follows the pointer once it rests, Stage 779's hover intent)
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(card_of("beaker"));
+	{ // (the user: the card's bar is the pour's, its features too: its print's capacity noted on it, as a pour's bar notes it)
+		const std::vector<std::string> t = texts();
+		CHECK(std::find(t.begin(), t.end(), "max 250 mL") != t.end());
+	}
+	away(*ui);
+	for (int k = 0; k < 15; ++k) { // (a quarter second's rest: a card follows the pointer once it rests, Stage 779's hover intent)
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK_FALSE(card_of("beaker"));
+	// a burner hovered, nothing chosen: its knobs' card, and its gas turned from it
+	REQUIRE(reach::locate(*ui, "item:burner", x, y));
+	ui->pointer(x, y, false);
+	for (int k = 0; k < 15; ++k) { // (a quarter second's rest: a card follows the pointer once it rests, Stage 779's hover intent)
+		ui->frame(1.0 / 60.0);
+	}
+	float kx = 0.0f, ky = 0.0f;
+	REQUIRE_MESSAGE(ui->locate("knob:gas:burner@0", kx, ky), "the hovered burner's card");
+	for (int k = 0; k <= 12; ++k) { // (across to the knob: the card stays while the pointer goes over to it)
+		ui->pointer(x + (kx - x) * static_cast<float>(k) / 12.0f, y + (ky - y) * static_cast<float>(k) / 12.0f, false);
+		ui->frame(1.0 / 60.0);
+	}
+	REQUIRE_MESSAGE(ui->locate("knob:gas:burner@0", kx, ky), "kept while the pointer is on its card");
+	ui->pointer(kx, ky, true);
+	ui->frame(1.0 / 60.0);
+	for (int k = 1; k <= 20; ++k) {
+		REQUIRE(ui->locate("knob:gas:burner@" + std::to_string(0.5 * k / 20.0), kx, ky));
+		ui->pointer(kx, ky, true);
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(kx, ky, false);
+	ui->frame(1.0 / 60.0);
+	const lab::LabView view = ui->lab().view();
+	for (const lab::ItemView &v : view.items) {
+		if (v.id == "burner") {
+			CHECK(v.valve == doctest::Approx(0.5).epsilon(0.03));
+		}
+	}
+}
+
+// (Stage 779, inbox request 587, the user: "details by level") oil over water, the beaker chosen: its card tells the two
+// layers whole; the pointer carried down its card's bar, a person's pace, tells the top layer's own (the oil's), then the
+// bottom's (the water's), each its own species and no other's
+TEST_CASE("booknotes: the pointer down a card's bar tells each layer's own, top then bottom, and the card at its level off them (Stage 779)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/oil_and_water.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do":"pour","from":"oil","to":"blue","ml":30})", why), why);
+	for (int k = 0; k < 60; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	const lab::LabView view = ui->lab().view();
+	const lab::ItemView *blue = nullptr;
+	for (const lab::ItemView &v : view.items) {
+		blue = v.id == "blue" ? &v : blue;
+	}
+	REQUIRE(blue != nullptr);
+	REQUIRE(blue->layers.size() == 2);
+	{ // (chosen, not taken up: Stage 27)
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(reach::locate(*ui, "item:blue", x, y));
+		ui->pointer(x, y, false, lab::Ui::ModShift);
+		ui->pointer(x, y, true, lab::Ui::ModShift);
+		ui->pointer(x, y, false, lab::Ui::ModShift);
+	}
+	away(*ui);
+	for (int k = 0; k < 15; ++k) { // (a quarter second's rest: a card follows the pointer once it rests, Stage 779's hover intent)
+		ui->frame(1.0 / 60.0);
+	}
+	const auto card_now = [&]() {
+		const lab::DrawList &d = ui->draw();
+		std::string all;
+		bool in = false;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				const std::string t(&d.text[static_cast<size_t>(c.first)]);
+				in = in || t == "blue";
+				all += in ? t + " | " : std::string();
+			}
+		}
+		return all;
+	};
+	const std::string whole = card_now();
+	MESSAGE(whole);
+	CHECK(whole.find("in 2 layers") != std::string::npos);
+	std::vector<std::string> said;
+	for (int k = 0; k <= 30; ++k) { // (down the card's bar from its top to its foot, a person's pace)
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(ui->locate("card-bar:blue@" + std::to_string(1.0 - k / 30.0), x, y));
+		ui->pointer(x, y, false);
+		ui->frame(1.0 / 60.0);
+		said.push_back(card_now());
+	}
+	const auto any = [&](const std::string &what) {
+		return std::any_of(said.begin(), said.end(), [&](const std::string &s) { return s.find(what) != std::string::npos; });
+	};
+	CHECK(any("layer 1 of 2, the top"));
+	CHECK(any("layer 2 of 2, the bottom"));
+	for (const std::string &s : said) {
+		// each layer's own, by mass: the bottom's first the water, the top's the oil (a trace of water dissolved in it after)
+		const size_t water = s.find("H2O(l)"), oil = s.find("C12H26(l)");
+		if (s.find("layer 2 of 2") != std::string::npos) {
+			CHECK_MESSAGE((water != std::string::npos && (oil == std::string::npos || water < oil)), s);
+		}
+		if (s.find("layer 1 of 2") != std::string::npos) {
+			CHECK_MESSAGE((oil != std::string::npos && (water == std::string::npos || oil < water)), s);
+		}
+	}
+	away(*ui);
+	for (int k = 0; k < 15; ++k) { // (a quarter second's rest: a card follows the pointer once it rests, Stage 779's hover intent)
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(card_now().find("in 2 layers") != std::string::npos);
 }

@@ -311,6 +311,7 @@ struct Item : Air {
 	// `fill_most` of full
 	double fill_to_ml = 0.0, fill_most = 1.0;
 	int fill_into = -1;
+	int held_under = -1; // (Stage 1398) a water tap: the vessel a hand holds under its spout (its index; none: what stands there)
 	// pouring (Stage 47): 0 nothing yet; 1 it has laid its liquid on the other's as a layer of its own (Stage 51: every
 	// pour, its stream then mixing in what it entrains); and whether it runs down the wall (a gentle pour: it lands
 	// at no speed), for a scripted pour's while
@@ -1269,6 +1270,10 @@ struct Lab::Impl {
 	static constexpr size_t SIGN_QUARTERS = 5;
 	std::array<SignQuarter, SIGN_QUARTERS> sign_quarters;
 	size_t sign_now = 0;
+	// (Stage 1542) a sign judged too small beside its vessel's largest (by the vessel's first cell and the reactions it joins:
+	// "cell|id id") keeps the amount it turned then, mol/s: it is told only once it has grown to twice that, so a sign's being
+	// told does not flicker as the vessel's largest wanes (a bath's freezing turning to melting, its steam told for four seconds)
+	mutable std::map<std::string, double> sign_untold;
 	// (Stage 1391, GAME_SPEC §13.32 The calculator) every step's extents summed since Lab::keep_totals (none, as opened)
 	std::optional<SignQuarter> sign_total;
 
