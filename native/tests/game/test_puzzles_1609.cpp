@@ -59,8 +59,8 @@ nlohmann::json pour_all(const std::string &from, const std::string &to) {
 nlohmann::json stir(const std::string &vessel, bool on) {
 	return { { "do", "stir" }, { "vessel", vessel }, { "on", on } };
 }
-nlohmann::json pinch(const std::string &to) {
-	return { { "do", "tip" }, { "from", "salt" }, { "to", to }, { "species", "sodium_chloride" }, { "g", PINCH_G } };
+nlohmann::json pinch(const std::string &to, double g = PINCH_G) {
+	return { { "do", "tip" }, { "from", "salt" }, { "to", to }, { "species", "sodium_chloride" }, { "g", g } };
 }
 // the pipette drawn full from a cup, and let out into a tube: a few drops (Stage 1451's)
 void drops(lab::Lab &l, const std::string &from, const std::string &to) {
@@ -70,9 +70,9 @@ void drops(lab::Lab &l, const std::string &from, const std::string &to) {
 	must(l, wait_s(5));
 }
 // a pinch into a vessel, stirred for `s` seconds: the salt still lying there
-double pinch_left(lab::Lab &l, const std::string &vessel, double s) {
+double pinch_left(lab::Lab &l, const std::string &vessel, double s, double g = PINCH_G) {
 	const double was = grams_in(l, vessel, "sodium_chloride");
-	must(l, pinch(vessel));
+	must(l, pinch(vessel, g));
 	must(l, stir(vessel, true));
 	must(l, wait_s(s));
 	must(l, stir(vessel, false));
@@ -179,6 +179,8 @@ TEST_CASE("puzzles: 27a, full or not: unstirred, the pinch in the thin drops is 
 	for (int i = 0; i < 4; ++i) {
 		if (FULL[i]) {
 			CHECK(grams_in(*l, TUBES[i], "sodium_chloride") >= LIES_G);
+		} else {
+			CHECK(grams_in(*l, TUBES[i], "sodium_chloride") < GONE_G); // (as the title says: a player who does not stir sees the same)
 		}
 	}
 }
@@ -209,8 +211,8 @@ TEST_CASE("puzzles: 27a, full or not: a pinch straight into each whole cup tells
 	// (Puzzle's question 2: accepted as a road, the lesson the same; the pipette spares the cup a few grains)
 	auto l = bench();
 	for (int i = 0; i < 4; ++i) {
-		const double left = pinch_left(*l, CUPS[i], 300);
-		MESSAGE(CUPS[i] << " whole: " << left * 1000 << " mg of the pinch lies there");
+		const double left = pinch_left(*l, CUPS[i], 300, 0.1); // (a whole full cup has about 15 to 20 mg of room: the pinch is 0.1 g, so it lies there however long it is stirred)
+		MESSAGE(CUPS[i] << " whole: " << left * 1000 << " mg of the 100 mg pinch lies there");
 		CHECK((left >= LIES_G) == FULL[i]);
 		must(*l, pour_all(CUPS[i], FULL[i] ? "jug_full" : "jug_thin"));
 	}

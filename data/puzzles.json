@@ -494,7 +494,7 @@
 				"Remember 11: water that is full of salt takes no more of it, however long you stir. Water that is not full still has room.",
 				"With the pipette, put a few drops of each cup into its own tube. Tip a pinch of salt (0.02 g) into each tube and stir: where it vanishes the cup had room, where it lies there the cup is full. Then pour each cup into its jug."
 			],
-			"explain": "First: you may think of 27's way, boiling a few drops. Here it does not help: the cups that are not full are thin salt water, and they leave a crust too. Then: in 11, a full liquid took no more of its own kind. Solved: a few drops of each cup with the pipette into a tube, a pinch of salt into each, stirred. In two it vanishes, in two it lies there. The full ones are those it lies in. Pour each cup into its jug. A full liquid says so by refusing more."
+			"explain": "First: you may think of 27's way, boiling a few drops. Here a crust alone does not tell: every cup holds salt, so every cup leaves one. Then: in 11, a full liquid took no more of its own kind. Solved: a few drops of each cup with the pipette into a tube, a pinch of salt into each, stirred. In two it vanishes, in two it lies there. The full ones are those it lies in. Pour each cup into its jug. A full liquid says so by refusing more."
 		},
 		{
 			"id": "both_alone",

@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 27a (Stage 1609; PUZZLE_WALKTHROUGHS.md, iteration 4, the user's round 3): full or not. Four clear cups of different heights, as 27's (20, 35, 25 and 40 g of water): two of full salt water (6.10 mol/kg: 0.2135 mol of table salt in 35 g, 0.1525 in 25 g; 26.3 %, a hair under its 26.4 % saturation at 20 C) and two of thin salt water (1 M, 0.020 mol in 20 g, 0.040 in 40 g, puzzle 27's); a pipette (a few drops, 0.2 mL, Stage 1451); four test tubes; a jar of table salt; two jugs. A pinch of salt into a few drops of each: it vanishes in the thin, it lies in the full. The weights are kept as in 27 (the Inbox's answer): no height or weight alone tells a full cup from a thin one.",
+	"note": "Puzzle 27a (Stage 1609; PUZZLE_WALKTHROUGHS.md, iteration 4, the user's round 3): full or not. Four clear cups of different heights, as 27's (20, 35, 25 and 40 g of water): two of full salt water (6.10 mol/kg: 0.2135 mol of table salt in 35 g, 0.1525 in 25 g; 26.3 %, a hair under its 26.4 % saturation at 20 C) and two of thin salt water (1 M, 0.020 mol in 20 g, 0.040 in 40 g, puzzle 27's); a pipette (a few drops, 0.2 mL, Stage 1451); four test tubes; a jar of table salt; two jugs. A pinch of salt into a few drops of each: it vanishes in the thin, it lies in the full. The weights are told as in 27 (the Inbox's answer): a cup's height and weight alone tell nothing (no two stand alike); weighing the pipette's 0.2 mL from each cup would (full 0.24 g, thin 0.21 g), a road like 27's, accepted.",
 	"grid": [
 		56,
 		30

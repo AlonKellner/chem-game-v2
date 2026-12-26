@@ -18,7 +18,7 @@ again and again". 19a used weight, 27 used a sample boiled, and 27a uses a pinch
   - the other jug: at least 55 g of water and at most 0.08 mol of chloride.
 - `data/puzzles.json`: 27a after 27 (section "back", kind T), with its hints and explanation from the walk-through. Needs Stage
   1470's string numbers.
-- `data/sources.json`: the bench's design row, and 27a's number in Stage 1365's row.
+- `data/sources.json`: the bench's design row (the other lettered puzzles are not in Stage 1365's row either).
 - `native/tests/game/test_puzzle_mysteries.cpp`: 27a's cups and their answer words.
 
 No lab or screen code. No record moves, because a puzzle's bench is not digested.
@@ -35,11 +35,12 @@ No lab or screen code. No record moves, because a puzzle's bench is not digested
 
 | Way | Reading | Goal |
 |---|---|---|
-| The four cups as set, then half an hour | _ to _ mL; solid in the full cups _ mg | (no goal) |
-| A pipette of each into a tube, a pinch, stirred 300 s | full: _ and _ mg lie; thin: _ and _ mg; _ mL taken in all | met |
-| The same, unstirred, every 100 s | _ | (pace only) |
-| A full cup and a thin one in each jug; all four in one jug | | not met |
-| A pinch straight into each whole cup | full: _ mg lie; thin: _ | met (Puzzle's question 2) |
+| The four cups as set, then half an hour | 20.0 to 40.1 mL (more than 10 mL apart); no solid in any cup (0 mg) | (no goal) |
+| A pipette of each into a tube, a pinch, stirred 300 s | full: 19.92 and 19.93 mg of the 20 mg lie; thin: 0 and 0 mg; 0.75 mL taken in all (jugs 59.6 g of water each) | met |
+| The same, unstirred, every 100 s to 600 s | full 19.94 to 19.95 mg lie; thin 0 mg from 100 s | the full lie, the thin are gone (checked) |
+| A full cup and a thin one in each jug; all four in one jug | | not met (checked) |
+| A 20 mg pinch straight into each whole cup (first run) | full: 16.0 and 16.6 mg lie (the cup's room is 15 to 20 mg: marginal); thin: 0 | met, but marginal: the review's finding |
+| A 0.1 g pinch straight into each whole cup (Stage 1609, after the review) | full: at least 80 mg lie, however long it is stirred; thin: 0 | met (Puzzle's question 2) |
 | The screen: a cup, the pipette from a full cup, its tube with a pinch, each chosen | no room, no word of how full (the weight is told, as in 27) | |
 
 ## Notes
@@ -48,3 +49,6 @@ No lab or screen code. No record moves, because a puzzle's bench is not digested
   11 (TDD 1259). The measured value is 6.14 (CRC), which would leave 0.5 mg. A 20 mg pinch therefore lies there either way.
 - In life, the full cups would stand 3.4 mL higher than the thin ones (1.197 against 1.037 g/mL). The engine reads salt water at
   about water's own volume, as TDD 1465 noted for the science owners.
+
+- The review's finding on the pipette's weight: the details tell "g in it" (the user's rule, weight shown freely), so 0.2 mL from a full cup
+  reads about 0.24 g and from a thin one 0.21 g. A road like 27's, accepted and named in the bench's note.
