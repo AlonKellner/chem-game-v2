@@ -1,13 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1509; puzzle 52 at 1 M acid against 5 M vinegar)
-
-- **Puzzle 52, "Sharp, or deep?", as round 3 has it** (q1481): 1 M hydrochloric acid against 5 M vinegar, 4 g of chalk in
-  each dish. The strong acid takes the rust and eats 2.25 g of the chalk, then stops with 1.75 g left; the vinegar leaves
-  the rust (89 %) and takes all 4 g. The goal's calcium is 0.0396 mol, which the acid's cup can never hold.
-  - The explain no longer says the vinegar fizzes "gently": the chalk has no rate law, so both fizz as fast.
-  - **No record moves**: a puzzle bench only. Stage 1308's and 1309's 52 cases move to `test_puzzles_1509.cpp`.
-
 ## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
 
 - `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1. The user's item 53 (the inbox's answer to question 1384): a
@@ -222,6 +214,14 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1521.8 (2026-12-26, Stage 1509; puzzle 52 at 1 M acid against 5 M vinegar)
+
+- **Puzzle 52, "Sharp, or deep?", as round 3 has it** (q1481): 1 M hydrochloric acid against 5 M vinegar, 4 g of chalk in
+  each dish. The strong acid takes the rust and eats 2.25 g of the chalk, then stops with 1.75 g left; the vinegar leaves
+  the rust (89 %) and takes all 4 g. The goal's calcium is 0.0396 mol, which the acid's cup can never hold.
+  - The explain no longer says the vinegar fizzes "gently": the chalk has no rate law, so both fizz as fast.
+  - **No record moves**: a puzzle bench only. Stage 1308's and 1309's 52 cases move to `test_puzzles_1509.cpp`.
 
 ## 0.1521.7 (2026-12-25, Stage 1481; each part of a filter, and NOT ASKED)
 
