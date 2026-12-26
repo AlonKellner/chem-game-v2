@@ -12,6 +12,7 @@
 #include "lab/name_cards.hpp"
 #include "lab/periodic_table.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 #include <doctest/doctest.h>
 #include "pupil.hpp"
 
@@ -95,6 +96,7 @@ struct Hand {
 	// to a thing where the screen shows it (a person's reach), and a click on it
 	void press(const std::string &what) {
 		float px = 0.0f, py = 0.0f;
+		reach::rest_on_pill(*ui, what, x, y); // (Stage 779) a control in the clock's menu: its pill first
 		REQUIRE_MESSAGE(seen(what, px, py), what << " not on the screen");
 		glide(px, py, 0.4);
 		pause(0.1);

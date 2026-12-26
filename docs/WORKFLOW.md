@@ -37,12 +37,13 @@ make gate                       # before every commit: core, ctest's fast tier (
 SKIP_GODOT=1 make gate          # every engine-free gate
 python3 -I tools/quick_checks.py --at HEAD # (Stage 1477) the gate's checks that need no build, on HEAD merged with main; a session's ask runs them first (QUICK_CHECKS=0: not)
 python3 -I tools/ci.py left RUN # (Stage 1458) the tests a branch's gate (its run on GitHub) left out: over the limit, or by the cover; left out is not passed
+#   (Stage 1543) a train leaves out no lesson at a person's pace (verify_golden.*.person) that its change reaches; alum's is main's
 make gates                      # optional (the stage's close is the commit gate; main's verification runs everything after a land): every entry (the long tier too), plus ASan+UBSan on the short entries; the step's cost in instructions against main's (Stage 75); the truth's comparisons every third sample; its cache takes only what passed at a merge gate (GATE_CACHE=0: everything)
 make gates-full                 # before a release: every sample, every entry under the sanitizers
 make pre-land                   # optional (Stage 306): main merged into a scratch copy, its fast tier, then CI's full gate on it, before the sign-off (15-30 min); for a stage whose merge with main is in doubt
 make land                       # at the user's sign-off: the branch queued (Stage 276); a conductor lands every queued branch together, merged on main, on one CI full gate, the stage's only one (Stage 306; none again where a pre-land's merge passed), halved on a failure; the sessions' records re-made on the train within resolution (Stage 277); LAND_TRAIN=0: one land alone, LAND_CI=0, GitHub down: the local fast tier alone
 make land-status                # (Stage 277) the land queue, the train on its way, the last day's outcomes (every make says its branch's)
-make claim TOPIC='...'          # (Stage 448) the next free stage number, claimed (N=: one asked; Stage 453: in a stage-N worktree, N); make claims lists them: no message needed
+make claim TOPIC='...'          # (Stage 448) the next free stage number, claimed (N=: one asked; Stage 453: in a stage-N worktree, N; Stage 1554: where N is claimed, a new topic's is a new number); make claims lists them: no message needed
 make news                       # (Stage 448) the lands of the last day and what to do after merging main (every make says those since its last)
 make gpu-study RUN='./s.sh'     # (Stage 448) a study of many GPU runs holding the GPU once (MOST=7200 its limit, slots.py renew; QUIET=90); slots.py holder: who holds it
 make land-check                 # what merging main would leave (every gate prints it as a line)
@@ -97,7 +98,7 @@ make pace-work ONLY='a b' [WHY='Stage N: what it pays for (the user, DATE)'] [OW
 make records                    # (Stage 416) a behaviour stage's records in one chain: verify-record (APPROVED=1 as its), pace-parts, times-record, then shares-pending (a record moved past its shares: named in bench/verify/shares_pending.txt, measured on main after the land, written in by the next train) and shares-smoke (once over on the runners; SMOKE=0 not)
 ```
 
-- Native tests: doctest `TEST_CASE`s in `native/tests/*.cpp` (`chem_tests`) and `native/tests/game/*.cpp` (`lab_tests`); names end with their stage, `(Stage N)`. Each `chem_tests` source file is a ctest entry and each `lab_tests` test case one (`lab_tests.<file>.<n>`; a `// ctest: parts N` or `// ctest: threads N` line before a case splits its loop or gives it threads), run side by side; a test that holds many pixels to the brute-force truth leans on the reference's own threads (`LAB_THREADS`) and, under the sanitizers, samples sparsely (`sparse()`, `tests/support/sparse.hpp`): `docs/WORKFLOW.md`. A simulation several cases start from is played once, by a ctest fixture (`// ctest: fixture setup NAME` before the case that plays it, `// ctest: fixture NAME` before those that read it; `tests/support/fixtures.hpp`; the demo's: `test_demo_record.cpp`). The sanitizer build's labs check no invariant (`LAB_CHECK=0`: the release build checks every one on the same steps; `chem_tests` keeps them under the sanitizers). The result cache and the build cache are shared by every worktree (`~/Library/Caches/chem-game-v2/`; Stage 68).
+- Native tests: doctest `TEST_CASE`s in `native/tests/*.cpp` (`chem_tests`) and `native/tests/game/*.cpp` (`lab_tests`); names end with their stage, `(Stage N)`. Each test case of either is a ctest entry (since Stage 68 for `chem_tests`; Stage 1497 put it so here): `chem_tests.<file>.<n>`, `lab_tests.<file>.<n>`; a `// ctest: parts N` or `// ctest: threads N` line before a case splits its loop or gives it threads), run side by side; a test that holds many pixels to the brute-force truth leans on the reference's own threads (`LAB_THREADS`) and, under the sanitizers, samples sparsely (`sparse()`, `tests/support/sparse.hpp`): `docs/WORKFLOW.md`. A simulation several cases start from is played once, by a ctest fixture (`// ctest: fixture setup NAME` before the case that plays it, `// ctest: fixture NAME` before those that read it; `tests/support/fixtures.hpp`; the demo's: `test_demo_record.cpp`). The sanitizer build's labs check no invariant (`LAB_CHECK=0`: the release build checks every one on the same steps; `chem_tests` keeps them under the sanitizers). The result cache and the build cache are shared by every worktree (`~/Library/Caches/chem-game-v2/`; Stage 68).
 - **One full gate at a time on the machine** (`tools/gate_queue.sh`, `docs/WORKFLOW.md`): `make gates` and `gates-full` take a ticket in a queue every worktree shares (`~/Library/Caches/chem-game-v2/gate_queue`) and run in the order they asked; `make gate`, `quick` and `check` run at once, niced (Stage 118). `GATE_QUEUE=0`: beside the others. ctest `gate_queue`.
 - **Fetched data is documented and held to its source**: any data fetched from outside and used to change or fix the code (a measured or fitted value, a constant, a calibration) is documented in full (`docs/DATA_SOURCES.md`: the source, what was read, the fit, the confidence) and has a gate test that runs the model at the source's own conditions and checks what the source measured (the measured kinetics: `native/tests/test_measured.cpp`), so a change to the data or to the code that reads it fails the gate. Every number in `data/` has an entry in `data/sources.json` (measured with its tests and doc rows, calibrated with why, estimated with its method and error, or design; one entry a value; but for a design, the `licence` its source is used under, Stage 510); ctest `data_sources` fails on one without, so new data cannot enter undocumented or untested.
 - **Works are cited by id** (Stage 1040): a new `data/sources.json` entry carries `"refs": [ids]` from the start, the
@@ -946,6 +947,8 @@ which the train does (main's verification runs it as ever).
     free where no claim, branch (local or origin's) or worktree `stage-N`, "Stage N" in main's history, or
     `docs/TDD_N_*` holds it. `make claims` lists the last 14 days' claims.
     (Stage 453) In a `stage-N` worktree, `make claim` claims N: its own branch and worktree do not hold it against it.
+    (Stage 1554) Where N is claimed already, a claim of another topic there gets the next free number; and `make claim`
+    says its number alone, with no news of the lands before it.
   - **Each land is news.** The train writes it down at the land, and every make in a worktree prints the lands since
     that worktree's last make (`!! news: ...`), with what to do after merging main: `make budgets` after a shader
     change, main's record files whole where they conflict, merge main soon after a tools change. `make news` lists
@@ -1052,9 +1055,9 @@ into it: without this each of their builds solved the flame fields again until m
 
 ## What keeps the gates quick
 
-- **A ctest entry for each test case of the lab's tests** (`lab_tests.<file>.<n>`, the n-th case of the
-  file, by doctest's `--source-file` with `--first` and `--last`; Stage 40), and for each source file of
-  the core's (`chem_tests.<file>`): ctest runs them side by side, the longest first once it has their
+- **A ctest entry for each test case** (`lab_tests.<file>.<n>`, the n-th case of the file, by doctest's
+  `--source-file` with `--first` and `--last`; Stage 40; the core's the same since Stage 68, `chem_tests.<file>.<n>`):
+  ctest runs them side by side, the longest first once it has their
   times (`Testing/Temporary/CTestCostData.txt`), and the result cache keeps each apart. The cases are
   counted from the source's lines that start with `TEST_CASE(`; `lab_tests.<file>.count` fails if
   doctest counts another number (configure again: an edit to a test file does it), each entry fails if
@@ -1193,7 +1196,7 @@ In the reacting sweeps one world in three has a reaction of the equilibrium law,
 
 | Entry | Checks |
 |---|---|
-| `chem_tests.<file>`, `lab_tests.<file>.<n>` | the core's doctest cases, an entry a source file; the lab layer's, an entry a test case (`.<n>.<i>`: a part of one); `lab_tests.<file>.count`: the file's cases are those counted; `.every_file_runs`: no test case is left out |
+| `chem_tests.<file>.<n>`, `lab_tests.<file>.<n>` | the core's doctest cases and the lab layer's, an entry a test case (Stage 68 for the core's; `.<n>.<i>`: a part of one); `lab_tests.<file>.count`: the file's cases are those counted; `.every_file_runs`: no test case is left out |
 | `capi_c_smoke` | a C11 host compiles against `chem_api.h` and links the shared library |
 | `chem_tool_version`, `chem_tool_tables` | the headless host runs and prints the built-in tables |
 | `lab_tests.demo_record.1` | the 3-stage demo reproduces its golden record digest for digest, its results and notices as measured, and keeps the screen's scenes for the O2 scan and the saves D2's windows start from (Stage 68; `demo_session` before) |

@@ -125,6 +125,23 @@ On labels and in lessons, every substance is named by its everyday name, its sci
 
 # Part one: mixing and separating
 
+## Move things, and wear the gear
+
+### 2a. Carry it safely (I) (new, the user's round 3 on 70; the FIRST puzzle, before any pour: the user 2026-12-26)
+**Asked:** move three things to their marked places across the lab. *Bench: an empty beaker; a beaker of strong acid; a crucible just off
+the flame, at 400 °C; the four pieces of gear on a hook: goggles, a lab coat, gloves, a gas mask. Each piece has its own health bar: eyes,
+body, hands, lungs.*
+**First:** pick up the empty beaker and carry it: nothing happens. The acid next: a splash on the way, and the hands' bar and the eyes' bar
+drop. The crucible: the hands' bar falls fast.
+**Then:** each bar is a part of the person, and each piece of gear guards one of them.
+**Solved:** goggles, coat and gloves on, then the three carried. The bars stay green.
+*Each part of you has its own guard. Put it on before you need it.*
+
+It teaches moving things, the gear, and its four bars, early; from here the player wears what they like, and later puzzles judge it (70: the
+mask and the hood). **Run:** only written; the gear and the bars are Mishap's to design (asked of the user first).
+
+**Section summary:** carry what is safe, wear what is not. Each part of you has its own guard.
+
 ## Pour it all, or a little at a time
 
 ### 1. Three liquids, three cups (I) (the user's 2)
@@ -163,19 +180,6 @@ only liquid that can wait in someone else's cup.
 
 **Run:** only written. Its parts were run: oil lies on water and pours off (`a23`). The engine mixes every watery liquid at once, so oil lies
 on the acid as it does on water.
-
-### 2a. Carry it safely (I) (new, the user's round 3 on 70)
-**Asked:** move three things to their marked places across the lab. *Bench: an empty beaker; a beaker of strong acid; a crucible just off
-the flame, at 400 °C; the four pieces of gear on a hook: goggles, a lab coat, gloves, a gas mask. Each piece has its own health bar: eyes,
-body, hands, lungs.*
-**First:** pick up the empty beaker and carry it: nothing happens. The acid next: a splash on the way, and the hands' bar and the eyes' bar
-drop. The crucible: the hands' bar falls fast.
-**Then:** each bar is a part of the person, and each piece of gear guards one of them.
-**Solved:** goggles, coat and gloves on, then the three carried. The bars stay green.
-*Each part of you has its own guard. Put it on before you need it.*
-
-It teaches moving things, the gear, and its four bars, early; from here the player wears what they like, and later puzzles judge it (70: the
-mask and the hood). **Run:** only written; the gear and the bars are Mishap's to design (asked of the user first).
 
 **Section summary:** pour it whole, or hold it and pour a little. Some liquids become one and stay one. Others lie in layers, lighter on top,
 and pour apart.
@@ -406,36 +410,39 @@ water, no tap.*
 
 **Run:** only written.
 
-### 18. Heavier for its size (R), in three sets (the user's round 3)
-**Asked:** sort the lumps into the trays aluminium, iron and lead, one set at a time. Each set shows when it is sorted right, or when an
-obvious mistake is made. *Bench: the density jar: a jar of water standing on a scale, which shows the weight of what goes in and how far the
-water rises, together; three trays; the reference table. Set A, set B and set C of grey lumps, given in turn.*
+### 17a. The same room (R) (the user's round 3, set A of three)
+**Asked:** sort the three lumps into the trays aluminium, iron and lead. *Bench: the density jar: a jar of water standing on a scale, which
+shows the weight of what goes in and how far the water rises, together; three trays labelled with the grams in each mL; the lumps hide their
+mass (the user's yes, 2026-12-26 09:25: weight shown only on the bench scale), so the scale is the one weigher.*
+**First:** they look alike. Into the jar, one at a time: each raises the water 5 mL.
+**Solved:** the scale tells them apart: 13.5 g, 39.4 g, 56.7 g. Same room, different weight: the heaviest is lead.
+*Things of the same size differ in weight by what they are.* An obvious mistake (the extremes swapped, lead in aluminium's tray or the other
+way) shows as one (Stage 1209).
 
-**Set A: the same room** (a first jump). Three lumps, each pushing up exactly 10 mL.
-**First:** they look alike. Into the jar, one at a time: each raises the water 10 mL.
-**Solved:** the scale tells them apart: 27 g, 79 g, 113 g. Same room, different weight: the heaviest is lead.
-*Things of the same size differ in weight by what they are.*
+### 17b. The same weight (R) (the user's round 3, set B of three)
+**Asked:** as 17a, with three lumps of 15 g each, of different sizes.
+**First:** the scale says 15 g each time. Weight cannot sort them.
+**Solved:** the water rises 5.6 mL, 1.9 mL, 1.3 mL. Same weight, different room: the biggest is aluminium.
+*Things of the same weight differ in size by what they are.* The obvious mistake is by size (the biggest in lead's tray, the smallest in
+aluminium's).
 
-**Set B: the same weight** (the opposite jump). Three lumps of exactly 100 g each, of different sizes.
-**First:** the scale says 100 g each time. Weight cannot sort them.
-**Solved:** the water rises 37 mL, 12.7 mL, 8.8 mL. Same weight, different room: the biggest is aluminium.
-*Things of the same weight differ in size by what they are.*
-
-**Set C: neither the same** (the combination). Five lumps of different sizes and weights.
-**First:** by weight, as in A. The heaviest is a big lump of iron, and the lightest a small one of lead: wrong.
-**Then:** A sorted by weight because the room was the same, and B by room because the weight was. Here both differ. The table gives weight
-for each mL.
-**Solved:** each lump into the jar: the scale and the rise together, 27 g in 10 mL, 39.5 g in 5 mL, 113 g in 10 mL ... Weight over room, and
+### 18. Heavier for its size (R) (the user's round 3, set C of three)
+**Asked:** as 17a: five lumps of different sizes and weights. The tags show the weights again.
+**First:** by weight, as in 17a. The heaviest is a big lump of iron, and the lightest a small one of lead: wrong. That is the obvious
+mistake (iron in aluminium's tray, lead in iron's).
+**Then:** 17a sorted by weight because the room was the same, and 17b by room because the weight was. Here both differ. The trays' labels give
+the grams in each mL.
+**Solved:** each lump into the jar: the scale and the rise together, 2.7 g in 1 mL, 15.7 g in 2 mL, 45.4 g in 4 mL ... Weight over room, and
 they sort.
 *What a thing is shows in its weight for its size, not its weight alone.*
 
-The rises are whole numbers (5, 10, 20 mL in C) so the sum is done at a glance (P18). A calculator, "weight (g)" ÷ "room (mL)", can be given
-the first time (the user's round 3, Year1's calculators); the player has the table to compare.
+The rises are 1, 2, 3, 4 and 5 mL, whole numbers each different, so the sum is done at a glance (P18); no lump is wider than the jar (LW1). A calculator, "weight (g)" / "room (mL)", can be
+given the first time (the user's round 3, Year1's calculators); the player has the labels to compare.
 
-**Run:** set C as built (Flow's Stage 1324, 2026-12-25, with a measuring glass in place of the jar): aluminium 10 mL 27.0 g, iron 5 mL
-39.35 g and 10 mL 78.7 g, lead 5 mL 56.7 g and 10 mL 113.4 g, each raising the water by exactly 5 or 10 mL. Since Stage 1402 its lumps tell
-their weight and keep their room, and the glass its level (Playtest found 1362 had hidden the weights). Only written: sets A and B, and the
-density jar (an instrument to build: a jar on a scale that shows both).
+**Run:** set C as built (Flow's Stage 1324, 2026-12-25, with a measuring glass in place of the jar; Stage 1460 the jar): aluminium 1 mL
+2.7 g, iron 2 mL 15.75 g and 5 mL 39.37 g, lead 3 mL 34.02 g and 4 mL 45.36 g (the data's 2.70, 7.874 and 11.34 g/mL; Stage 1540: whole millilitres each different, none over
+5 mL, since a 10 mL lump, 26.7 mm, is wider than the jar), each raising the water by its own number of mL. Since Stage 1402 its lumps tell their weight and keep their room. Sets A and B as built (Flow's Stage 1540,
+2026-12-26): see docs/TDD_1540_HEAVIER_IN_THREE_SETS.md.
 
 ### 19. The bead that hangs (R) (the user's 3, made a riddle; layered, round 3)
 **Asked:** make the bead hang in the middle of the glass, neither on the bottom nor at the top, and stay there for ten minutes. *Bench: a tall

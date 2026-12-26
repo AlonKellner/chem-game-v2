@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <limits>
 #include <cmath>
 #include <set>
 
@@ -63,13 +64,13 @@ a11y::Role role_of(std::string_view name) {
 	if (starts(name, "card:structure:") || starts(name, "page:structure:")) {
 		return Role::Region; // (Stage 1423) a structure picture: looked at, not pressed
 	}
-	if (name == "hint:shown" || name == "walkthrough:text" || name == "summary:card") {
+	if (name == "hint:shown" || name == "given:text" || name == "walkthrough:text" || name == "summary:card") {
 		return Role::Region; // (Stage 1171) words to read
 	}
 	if (starts(name, "booknote:") || starts(name, "tab:") || (starts(name, "notebook:") && (name == "notebook:notes" || name == "notebook:calc" || name == "notebook:ref" || name == "notebook:plan" || name == "notebook:export"))) {
 		return Role::Tab;
 	}
-	if (name.find('@') != std::string_view::npos || starts(name, "speed:") || starts(name, "plunger:") || name == "replay:track" || name == "side:track") {
+	if (name.find('@') != std::string_view::npos || starts(name, "fill:") || starts(name, "speed:") || starts(name, "plunger:") || name == "replay:track" || name == "side:track") {
 		return Role::Slider;
 	}
 	for (const char *f : { "search:", "compendium:search", "experiments:search", "packs:name", "author:name", "panel:amount", "notebook:write:", "notebook:calc:field:", "notebook:plan:target",
@@ -80,6 +81,17 @@ a11y::Role role_of(std::string_view name) {
 	}
 	if (starts(name, "compendium:") && name.find(':', 11) == std::string_view::npos && name != "compendium:search") {
 		return Role::Row; // (Stage 1277) a compendium's row
+	}
+	if (starts(name, "reference:")) { // (Stage 1486) a reference table's: "reference:<table>:<k>" a row, ":cite:<k>" its marker, ":why", and the open source box
+		if (name == "reference:cite") {
+			return Role::Region;
+		}
+		const size_t colon = name.find(':', 10);
+		const std::string_view tail = colon == std::string_view::npos ? std::string_view() : name.substr(colon + 1);
+		if (!tail.empty() && std::all_of(tail.begin(), tail.end(), [](char c) { return c >= '0' && c <= '9'; })) {
+			return Role::Row;
+		}
+		return Role::Button;
 	}
 	if (name == "ptable:lanthanides" || name == "ptable:actinides") {
 		return Role::Region; // (Stage 1411, §13.33) group 3's place in periods 6 and 7: words to read
@@ -113,6 +125,16 @@ a11y::Role role_of(std::string_view name) {
 		return Role::Region;
 	}
 	return Role::Button;
+}
+
+// (Stage 1486) a reference table's groups: its rows, its source markers
+bool ref_group(std::string_view group) {
+	for (const std::string_view table : reftab::TABLE_NAMES) {
+		if (group.size() > table.size() && starts(group, table) && (group.substr(table.size()) == " rows" || group.substr(table.size()) == " sources")) {
+			return true;
+		}
+	}
+	return false;
 }
 
 // a name the tree leaves to another (where a press means what its own does): a region's scrolling, a valued name's
@@ -313,6 +335,9 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 	if (debug_shown()) {
 		out.emplace_back("debug", DEBUG);
 	}
+	if (drawer_shown(Drawer::Menu)) {
+		out.emplace_back("menu", panel_open(Drawer::Menu)); // (Stage 779, Playtest's word on 1151) the clock's menu, while open
+	}
 	return out;
 }
 
@@ -356,8 +381,24 @@ auto Ui::Impl::bars_told(std::vector<a11y::Element> &out) const -> void {
 		e.value += "; " + said.target + text_of("; its foot %.0f mL, its top %.0f mL", std::max(0.0, bar->ml_at(foot)) * bar->scale, bar->ml_at(top) * bar->scale);
 		out.push_back(std::move(e));
 	};
-	tell("bar:pour", "pour bar, ", pour_bar(), pour_said);
+	tell(tap_fill >= 0 ? "bar:tap" : "bar:pour", tap_fill >= 0 ? "fill bar, " : "pour bar, ", pour_bar(), pour_said); // (Stage 1398: a tap's)
 	tell("bar:into", "target bar, ", into_bar(), into_said);
+	if (const std::optional<Bar> stand = tap_fill < 0 && stand_vessel >= 0 ? tap_bar() : std::nullopt) {
+		// (Stage 1400, Screen's) a standing vessel's fill bar: a slider of its square, its value the line
+		a11y::Element e;
+		e.name = "fill:" + id(stand_vessel);
+		e.role = a11y::Role::Slider;
+		e.group = "bench";
+		e.label = "fill from the tap, " + plain_name(stand_vessel);
+		const Rect r = stand->box();
+		e.x = r.x;
+		e.y = r.y;
+		e.w = r.w;
+		e.h = r.h;
+		const double in = view.items[static_cast<size_t>(stand_vessel)].held_ml() * stand->scale;
+		e.value = stand_running ? text_of("%.0f mL in it; filling to %.0f mL: Enter stops it", in, stand_to * stand->scale) : text_of("%.0f mL in it; to be held: %.0f mL", in, bar_ml * stand->scale);
+		out.push_back(std::move(e));
+	}
 }
 
 auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::string {
@@ -373,7 +414,7 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 		}
 		return starts(name, "packs:") ? "packs" : starts(name, "models:") ? "models" : starts(name, "settings:") ? "settings" : "list"; // (Stage 1207: models)
 	}
-	if (layer_of(name) != LabLayer) {
+	if (layer_of(name) != LabLayer && name != "menu:experiments") { // (Stage 779: the experiments' button in the clock's menu, the bench's layer's)
 		return layer_of(name) == ReplayLayer ? "replay" : layer_of(name) == SideLayer ? "side by side" : "question";
 	}
 	if (starts(name, "sign:")) {
@@ -388,6 +429,11 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) {
 		return "compendium rows"; // (Stage 1277, §13.27) its rows: one stop of Tab, the arrows between them
 	}
+	if (starts(name, "reference:") && name != "reference:cite") { // (Stage 1486) a table's rows, one stop of Tab, the arrows between them; its markers, another
+		const size_t colon = name.find(':', 10);
+		const std::string table(name.substr(10, colon == std::string_view::npos ? std::string_view::npos : colon - 10));
+		return role_of(name) == a11y::Role::Row ? table + " rows" : name.find(":cite:") != std::string_view::npos ? table + " sources" : "reference";
+	}
 	if (starts(name, "ptable:")) {
 		return "periodic table"; // (Stage 1411, §13.33) its slots: one stop of Tab, the arrows slot to slot
 	}
@@ -400,8 +446,8 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (starts(name, "booknote:")) {
 		return "booknotes"; // (Stage 679) on the screen's edges, the panels' tabs
 	}
-	if (y < CABINET.y) {
-		return "top";
+	if (y < CABINET.y || drawer_in(x) == Drawer::Menu) {
+		return "top"; // (Stage 779: the bar's controls, in the clock's menu)
 	}
 	if (starts(name, "tab:") || starts(name, "search:supplies")) {
 		return "cabinet tabs";
@@ -429,7 +475,7 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 // whether an element of a group is a grid's (one stop of Tab, the arrows within it)
 bool Ui::Impl::a11y_grid(std::string_view group) {
 	return group == "bench" || group == "cabinet" || group == "storage" || group == "list rows" || group == "library rows" || group == "comparison rows" ||
-			group == "cabinet tabs" || group == "names" || group == "compendium rows" || group == "page" || group == "periodic table";
+			group == "cabinet tabs" || group == "names" || group == "compendium rows" || group == "page" || group == "periodic table" || ref_group(group);
 }
 
 auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::Element> {
@@ -590,6 +636,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				}
 			} else {
 				e.value = headline(v);
+			}
+			if (chosen(i) && v.kind != "burner" && !bare_kind(v.kind) && (v.place == "on" || v.place == "under" || v.place == "bench" || v.place == "in")) {
+				// (Stage 779) its temperature, as its name's label on the bench writes it while it is chosen (`paint_item`)
+				e.value += (e.value.empty() ? "" : "; ") + text_of("%.0f C", v.celsius);
 			}
 			if (v.kind == "burner" && v.flame_shows() && !v.flame_load.empty()) {
 				// (Stage 1047, Playtest: a flame test can't be done by who reads the screen) the colour its metals give its
@@ -775,6 +825,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		if (starts(name, "ptable:")) { // (Stage 1411, §13.33) a slot: its element where it is open; a hidden one, nothing of it (PT1)
 			pt_said(name, e.label, e.value);
 		}
+		if (starts(name, "reference:")) { // (Stage 1486) a reference table's row, marker or "why": in words
+			ref_said(name, e.label, e.value, e.state);
+		}
 		if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) { // (Stage 1277) a row: its name, told as words
 			for (const compendium::Row &row : comp().rows) {
 				if (name == "compendium:" + row.species) {
@@ -884,6 +937,34 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			e.state |= kb_shown && kb_focus == name ? a11y::Focused : 0u;
 			e.name = std::move(name);
+			out.push_back(std::move(e));
+		}
+	}
+	// (Stage 779, D28) each item's card the pointer shows (its readings by the item, on the screen): one region by its item,
+	// its value every row it reads, in order, as who reads the screen needs them
+	if (layer == LabLayer) {
+		for (const auto &[i, r] : hud_cards) {
+			if (i < 0 || i >= static_cast<int>(view.items.size())) {
+				continue;
+			}
+			std::string rows;
+			for (const DrawCommand &c : drawn.commands) {
+				if (c.type != DrawCommand::Text || !r.has(c.x + 1.0f, c.y - 0.3f * c.h)) {
+					continue;
+				}
+				const std::string t(drawn.text.data() + c.first, static_cast<size_t>(c.count));
+				rows += t.empty() ? std::string() : (rows.empty() ? "" : "; ") + t;
+			}
+			a11y::Element e;
+			e.name = "card:" + view.items[static_cast<size_t>(i)].id;
+			e.role = a11y::Role::Region;
+			e.group = "cards";
+			e.x = r.x;
+			e.y = r.y;
+			e.w = r.w;
+			e.h = r.h;
+			e.label = a11y::words_of(view.items[static_cast<size_t>(i)].id) + "'s card";
+			e.value = std::move(rows);
 			out.push_back(std::move(e));
 		}
 	}
@@ -1010,6 +1091,25 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 // one) and by the arrows within a group (the bench square by square); Enter, a space and the menu key press there as a
 // click does, through the pointer (so recorded as its press, and the tutorial recorder names it so)
 
+// (Stage 779: effusion's keys, the bench seen closer: a syringe's plunger over its body's middle and its square's, so the
+// press was the plunger's, which the tutorial refused) the point of a thing's body nearest a square's middle that the screen
+// names it at; none, the point as it was
+auto Ui::Impl::nearest_own(int item, const Rect &square, const Rect &body, float &x, float &y) const -> void {
+	const std::string named = "item:" + id(item);
+	float best = std::numeric_limits<float>::infinity();
+	for (int j = 0; j <= 8; ++j) {
+		for (int k = 0; k <= 8; ++k) {
+			const float qx = body.x + body.w * static_cast<float>(j) / 8.0f, qy = body.y + body.h * static_cast<float>(k) / 8.0f;
+			const float d = (qx - square.cx()) * (qx - square.cx()) + (qy - square.cy()) * (qy - square.cy());
+			if (d < best && name_at(qx, qy, "") == named) {
+				best = d;
+				x = qx;
+				y = qy;
+			}
+		}
+	}
+}
+
 auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, int &item) const -> bool {
 	Rect r;
 	item = -1;
@@ -1050,6 +1150,7 @@ auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, in
 				return true;
 			}
 		}
+		nearest_own(item, r, b, x, y);
 		return true;
 	}
 	const int c = std::atoi(square.c_str() + 7), row = std::atoi(square.c_str() + square.find(',') + 1);
@@ -1063,6 +1164,8 @@ auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, in
 			if (item < 0) {
 				x = r.cx();
 				y = r.cy();
+			} else if (name_at(x, y, "") != "item:" + id(item)) {
+				nearest_own(item, r, b, x, y);
 			}
 			return true;
 		}
@@ -1074,12 +1177,20 @@ auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, in
 // in the middle of the view's part of the screen (held within the room), as a page scrolls to what the keys move to
 auto Ui::Impl::reveal(const std::string &name) -> void {
 	float x = 0.0f, y = 0.0f;
-	if (!room_name(name) || !locate_area(name, x, y, nullptr) || !std::isfinite(x) || !std::isfinite(y) || !in_view(x, y)) {
+	Rect area{};
+	if (!room_name(name) || !locate_area(name, x, y, &area) || !std::isfinite(x) || !std::isfinite(y) || !in_view(x, y)) {
 		return;
 	}
 	float sx0 = x, sy0 = y;
 	to_screen(sx0, sy0);
-	if (in_view(sx0, sy0) && !under_panel(sx0, sy0)) {
+	// (Stage 779: galvanic_cell's keys, the bench seen closer: the meter's square, its middle half a pixel inside the screen's
+	// edge, its jack past it) shown means all of it where all of it can be: its area's corners in the view too
+	float ax0 = area.x, ay0 = area.y, ax1 = area.x + area.w, ay1 = area.y + area.h;
+	to_screen(ax0, ay0);
+	to_screen(ax1, ay1);
+	const bool fits = name.rfind("square:", 0) == 0 && ax1 - ax0 <= VIEWED.w && ay1 - ay0 <= VIEWED.h; // (a square of the bench: what stands on it is the keys' next stop)
+	const bool whole = !(area.w > 0.0f && area.h > 0.0f) || !fits || (ax0 >= VIEWED.x && ay0 >= VIEWED.y && ax1 <= VIEWED.x + VIEWED.w && ay1 <= VIEWED.y + VIEWED.h);
+	if (in_view(sx0, sy0) && whole && !under_panel(sx0, sy0)) {
 		return; // (Stage 679: nor under a booknote or an open panel, where a press of the keys would be the panel's)
 	}
 	set_view(view_within(view_centred_on(VIEW_ROOM, x, y, vw.scale), VIEW_ROOM));
@@ -1278,11 +1389,12 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 	kb_shown = true;
 	kb_point_on = false; // (Stage 288: a fine point's, moved again from the square's middle)
 	reveal(name); // (Stage 290) the focus always on the screen: a name of the bench past the view brought into it
+	ref_keep_in_sight(name); // (Stage 1486) a table's row in the list, and the next one coming
 	{
 		// (Stage 679) and a panel's: the panel opened, as the pointer over its booknote opens it (a booknote's own too); any
 		// other name, the panels the keys opened shut (a pinned one stays)
 		Drawer d = Drawer::None;
-		for (const Drawer b : { Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+		for (const Drawer b : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Menu }) {
 			d = name == std::string("booknote:") + booknote_name(b) ? b : d;
 		}
 		if (float fx = 0.0f, fy = 0.0f; d == Drawer::None && locate_area(name, fx, fy, nullptr)) {
@@ -1299,6 +1411,13 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		if (const int it = item_shown_at(r.cx(), r.cy()); it >= 0) {
 			reveal("item:" + id(it)); // (Stage 288) and what a square stands for, its middle past the view (behind a panel)
 		}
+	}
+	float tx = 0.0f, ty = 0.0f;
+	if (int it = -1; square && kb_square_point(name, tx, ty, it) && it >= 0 && (!in_view(tx, ty) || under_panel(tx, ty))) {
+		// (Stage 779: effusion's keys, the bench seen closer: a syringe's square clear of the storage's booknote, the body its
+		// press takes it by under it, so Enter opened the panel) the point a press takes the thing by brought clear too
+		to_layout(tx, ty);
+		set_view(view_within(view_centred_on(VIEW_ROOM, tx, ty, vw.scale), VIEW_ROOM));
 	}
 	const a11y::Element *e = nullptr;
 	for (const a11y::Element &x : tree) {
@@ -1735,6 +1854,11 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 			const float was = page_to;
 			page_scroll_by(static_cast<float>(dy) * 40.0f);
 			spoken = page_to == was ? std::string(dy > 0 ? "the page's end" : "the page's start") : std::string(dy > 0 ? "scrolled down" : "scrolled up");
+		} else if (ref_group(e.group) && e.group.ends_with(" rows") && dy != 0) {
+			// (Stage 1486) past a table's last row in sight (or its first): it scrolls a row, as the wheel does
+			const float was = ref_scroll_to, row = ref_table(reference_page) == nullptr ? REF_ROW : ref_row_h(*ref_table(reference_page));
+			ref_scroll_by(static_cast<float>(dy) * row);
+			spoken = ref_scroll_to == was ? std::string(dy > 0 ? "the list's end" : "the list's start") : std::string(dy > 0 ? "scrolled down" : "scrolled up");
 		} else if (e.group == "compendium rows" && dy != 0) {
 			// (Stage 1277) past the compendium's last row in sight (or its first): it scrolls a row, as the wheel does
 			const float was = comp_to;
@@ -1765,7 +1889,14 @@ bool Ui::press(std::string_view name, bool menu) {
 	impl_->collect();
 	Rect r;
 	if (!impl_->kb_rect(std::string(name), r)) {
-		return false;
+		// (Stage 779) a control of the clock's menu, shut: pressed by name, the menu opened for it, as Tab's focus on it opens it
+		Impl::Side &side = impl_->right_notes;
+		const Impl::Drawer was = side.hover;
+		side.hover = Impl::Drawer::Menu;
+		if (was == Impl::Drawer::Menu || !impl_->kb_rect(std::string(name), r)) {
+			side.hover = was;
+			return false;
+		}
 	}
 	focus(name);
 	if (role_of(name) != a11y::Role::TextField || menu) {
@@ -1898,3 +2029,4 @@ auto Ui::Impl::plunger_graduation(int index) const -> double {
 }
 
 } // namespace lab
+
