@@ -605,6 +605,8 @@ weighing is another puzzle's road (19a), and this one is about a sample.* A cup 
 **Then:** the crust came from the water in the cup, all of it alike. A few drops are as much salt water as the whole cup.
 **Solved:** a few drops of each cup on the dish with the pipette, boiled dry one at a time: a crust, or nothing. Then each cup into its jug.
 The tags turn over: three ticks, three crosses.
+**A second way** (kept, the inbox's decision 2026-12-25): the pipette's 0.2 mL of each cup weighed in the dish, the salt
+cups a few mg heavier for the same drops. Both ways are held by the solvability check (Stage 1439, PZ1).
 *A little of a cup tells about all of it.*
 
 **Salt water or water, again and again** (the user's round 3): the same question comes back, each time by a new road, so that the road is
@@ -1070,8 +1072,8 @@ strong acid"); solved, the vinegar's ticks, the strong acid's crosses with what 
 
 ### 53. Exactly enough (R) (the user's 35: measuring what an acid can take)
 **Asked:** put exactly enough chalk into the big cup, in one go: when it is over, no chalk lies there and no acid is left. *Bench: 200 mL of
-vinegar; a jar of chalk on a scale; a pipette; test tubes; a measuring glass; a calculator, given: "chalk taken by 1 mL of vinegar (g)" ×
-"vinegar (mL)" = "chalk needed (g)". The big cup takes chalk once only, and what lies in it afterwards is not weighed.*
+vinegar; a jar of chalk on a scale; a pipette; test tubes; a measuring glass; a calculator, given: "chalk dissolved per 1 mL of vinegar
+(g/mL)" × "vinegar volume (mL)" = "chalk amount (g)". The big cup takes chalk once only, and what lies in it afterwards is not weighed.*
 **First:** chalk by the spoon until it stops fizzing is shut out: one go only. A guess overshoots or falls short.
 **Then:** a little of a cup tells about all of it (27, 37). How much chalk does a *little* of this vinegar take?
 **Solved:** 10 mL of the vinegar into a tube with the pipette, and a weighed 1 g of chalk, far too much. Wait until it is done, and weigh what
@@ -1081,6 +1083,11 @@ ends with no chalk and pH near 6.
 
 The calculator is given because this is the first time (the user's round 3): later puzzles give none, and the player makes their own (34,
 46, 47 could have used one; Year1's design).
+
+**The calculator's units** (2026-12-25, the inbox agreed): the user wrote its first input as "chalk dissolved per 1ml of vinager (g)". The
+calculators check units (Year1's Stage 1432, the unit check the user approved in q1479), and g × mL is not grams, so as written it is
+refused. With the input's unit g/mL, "chalk dissolved per 1 mL of vinegar (g/mL)", it gives grams: the same idea, the unit made honest,
+and the unit itself says "per mL", which is the puzzle's point.
 
 **Run:** only written.
 
@@ -1501,6 +1508,8 @@ three numbers that can be read and checked, and the name points at the way.
 
 **Run:** both. Built and run (Flow's Stage 1320, 2026-12-25): 0.8 g of the black leaves pH 2.0; 2 g leaves 1.21 g over, pH 3.7, with
 9.95 mmol of copper in the water.
+Round 3 built and run (Flow's Stage 1536): three goals on the flask: copper at least 9.5 mmol, pH 3.5 or above, no solid and no sodium. The way meets all
+three (9.95 mmol, pH 3.68); 0.8 g fails copper and pH; all the soda fails copper and "nothing added"; unfiltered fails "no solid".
 
 ### 74. Red out of black (T)
 **Asked:** 0.4 g of clean red copper from a black powder. *Bench: 0.6 g of black copper powder, 1 M acid, a burner, fine iron dust, a funnel,

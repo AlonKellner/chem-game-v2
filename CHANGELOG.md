@@ -8,6 +8,11 @@
   no boiling. The jugs' limits fall to what the road leaves; the water's jug refuses nitrate and potassium.
   - **No record moves**: a puzzle bench only. Stage 1335's 41 case moves to `test_puzzles_1528.cpp`.
 
+## Unreleased (2026-12-25, Stage 1439; every puzzle can be solved, PZ1)
+
+- `docs/TDD_1439_PUZZLES_SOLVABLE.md`, GAME_SPEC §13.7 and §18 PZ1: every listed puzzle's walk-through as commands
+  (`native/tests/data/puzzle_solutions.json`), played on the game's own bench to the puzzle solved.
+
 ## Unreleased (2026-12-25, Stage 1432; the calculators' form: typed formulas, units checked, CA1)
 
 - `docs/TDD_1432_CALCULATORS_FORM.md`, GAME_SPEC §13.34, §18 CA1; stage A of the player-built calculators
@@ -23,6 +28,13 @@
     name that is not there. Stage 58's sums (amount, mass, a solution, a dilution, a yield) are the first given
     calculators (`data/calculators.json`), equal to them over many values; `chem_tool calc`.
   - **Nothing on the screen yet** (stages C and D); no record moves: nothing a bench or a play runs reads it.
+
+## Unreleased (2026-12-26, Stage 1536; puzzle 73 with three measured goals)
+
+- **Puzzle 73, "More than it can eat", asks three numbers** (round 3, q1481): at least 9.5 mmol of copper dissolved in the flask, pH 3.5
+  or above, and no solid and no sodium in it. The way (all the black, hot, filtered) meets them (9.95 mmol, pH 3.68); just enough black,
+  caustic soda, or an unfiltered flask each fail one.
+  - **No record moves**: a puzzle bench only; Stage 1320's case for 73 still passes.
 
 ## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
 
