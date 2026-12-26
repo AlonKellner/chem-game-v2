@@ -84,7 +84,7 @@ struct Hand {
 
 } // namespace
 
-TEST_CASE("badges cover: at the copper-ammonia lesson's step 5 the beaker's badges lie over the water, and a hand goes for the bottle's part they leave, takes it up and pours (Stage 1525)") {
+TEST_CASE("badges cover: at a person's pace, at the copper-ammonia lesson's step 5 the beaker's badges lie over the water, and a hand goes for the bottle's part they leave, takes it up and pours (Stage 1525)") {
 	pupil::Pupil p("data/benches/ammine.json", "data/tutorials/ammine.json");
 	to_water_step(p);
 	const std::vector<lab::Ui::SignView> signs = p.ui->signs();
@@ -149,7 +149,7 @@ TEST_CASE("badges cover: at the copper-ammonia lesson's step 5 every item on the
 	}
 }
 
-TEST_CASE("badges cover: at the copper-ammonia lesson's step 5 the keyboard's Enter on the water's square takes the water up, the beaker's badge over it taking none of the press (Stage 1525)") {
+TEST_CASE("badges cover: at a person's pace, at the copper-ammonia lesson's step 5 the keyboard's Enter on the water's square takes the water up, the beaker's badge over it taking none of the press (Stage 1525)") {
 	pupil::Pupil p("data/benches/ammine.json", "data/tutorials/ammine.json");
 	to_water_step(p);
 	// the water's square: the bench's square whose focus stands for it (§13.18: the bench a grid, one stop for Tab, its squares
