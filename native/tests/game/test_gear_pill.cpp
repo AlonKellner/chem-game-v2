@@ -140,7 +140,6 @@ TEST_CASE("gear pill: the pills stand clear of each other and of the clock's, ev
 		}
 	}
 	float cx = 0, cy = 0;
-	if (ui->locate("speed", cx, cy) || ui->locate("clock", cx, cy)) {
-		CHECK(cx > element(*ui, "safety:lungs")->x + element(*ui, "safety:lungs")->w);
-	}
+	REQUIRE(ui->locate("clock", cx, cy)); // (its pill's middle: the person's pills end left of the clock's)
+	CHECK(cx > element(*ui, "safety:lungs")->x + element(*ui, "safety:lungs")->w);
 }

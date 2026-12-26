@@ -952,7 +952,7 @@ auto Ui::Impl::gear_press(float x, float y) -> bool {
 	return false;
 }
 
-// (Stage 1559, GAME_SPEC §13.5 "A marked place on the bench") a mark's letter: the author's words (its label), a dark
+// (Stage 1559, GAME_SPEC §13.24 "A marked place on the bench") a mark's letter: the author's words (its label), a dark
 // chip in the middle of its square at the screen's own size at every zoom, the same whatever stands there
 auto Ui::Impl::mark_chip(int i) const -> Rect {
 	const ItemView &v = view.items[static_cast<size_t>(i)];

@@ -1775,7 +1775,7 @@
         },
         {
           "type": "object",
-          "description": "a mark: a square of yellow tape on the bench, its letter its label (Stage 1559, §13.5)",
+          "description": "a mark: a square of yellow tape on the bench, its letter its label (Stage 1559, §13.24)",
           "properties": {
             "kind": {
               "const": "mark"

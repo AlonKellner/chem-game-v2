@@ -272,7 +272,7 @@ const Object &item() {
 	static const Object density_meter{ .name = "a portable density meter" }; // (Stage 474)
 	static const Object water_tap{ .name = "a water tap on its main", // (Stage 1164)
 		.keys = { K("hangs", BOOL).d("(Stage 1386) its \"at\" is where what hangs over its sink is, its nozzle at its middle; none: a bench from before, its \"at\" its foot's, its spout reach_squares past it, placed so its spout stays there") } };
-	static const Object mark{ .name = "a mark: a square of yellow tape on the bench, its letter its label (Stage 1559, §13.5)",
+	static const Object mark{ .name = "a mark: a square of yellow tape on the bench, its letter its label (Stage 1559, §13.24)",
 		.keys = { K("label", STRING).req().d("(Stage 1559) its letter, the author's: shown as it is, whatever stands there") } };
 	static const Object supply{ .name = "a bench supply",
 		.keys = {
@@ -770,7 +770,7 @@ const Object &command() {
 	// kind and no square is given. The bench says which pieces it offers (`gear`).
 	static const Object wear{ .name = "wear",
 		.keys = { K("gear", STRING).req().words({ "goggles", "lab_coat", "gloves", "gas_mask" }).d("(Stage 1550) the piece put on") } };
-	// (Stage 1559, GAME_SPEC §13.5) the person's hand: what the screen carries, lifted, and set down where it goes
+	// (Stage 1559, GAME_SPEC §13.24) the person's hand: what the screen carries, lifted, and set down where it goes
 	static const Object lift{ .name = "lift", .keys = { K("item", STRING).req().d("(Stage 1559) the thing on the bench taken into the hand (the screen's carry)") } };
 	static const Object set_down{ .name = "set_down", .keys = { K("item", STRING).req().d("(Stage 1559) the thing in the hand set down, where it now stands") } };
 	static const Object take_off{ .name = "take_off",

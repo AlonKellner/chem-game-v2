@@ -469,7 +469,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 					item.col += j.value("hangs", false) ? 0 : Impl::tap_shift_squares();
 					item.hangs = true;
 				}
-				if (!impl->on_grid(item.col, item.row, item.w, item.h) || impl->standing_in(item.col, item.row, item.w, item.h) >= 0) {
+				if (!impl->on_grid(item.col, item.row, item.w, item.h) || (kind != "mark" && impl->standing_in(item.col, item.row, item.w, item.h) >= 0)) { // (Stage 1559: anything may stand over a mark, listed before it or after)
 					why = "item \"" + item.id + "\" stands off the bench's grid, or where something else stands";
 					return nullptr;
 				}

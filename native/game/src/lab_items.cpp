@@ -402,7 +402,7 @@ auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 		}
 		return std::nullopt;
 	}
-	// (Stage 1559, GAME_SPEC §13.5) a thing in the person's hand (lift, set_down); a vessel standing on a mark
+	// (Stage 1559, GAME_SPEC §13.24) a thing in the person's hand (lift, set_down); a vessel standing on a mark
 	if (q.what == "in_hand") {
 		const int at = find(q.item);
 		return at < 0 ? std::nullopt : std::optional<double>(items[static_cast<size_t>(at)].in_hand ? 1.0 : 0.0);

@@ -26,8 +26,9 @@
   bench", "The hand"; `docs/TDD_1559_MARKS.md`; puzzle 2a): an item of kind `mark`, a square of yellow tape (measured:
   the BabelColor average of the ColorChecker's yellow, `docs/DATA_SOURCES.md` "A mark's tape") with its letter a HUD
   chip; the quantity `on_mark`. The lab keeps the hand while it runs: `lift` and `set_down`, sent by the screen with each
-  pointer as a carry begins and ends, `Item::in_hand` (the screen's, NOT saved: a bench saved mid-carry opens with an
-  empty hand, and a hand that only held moves no digest), read as `in_hand`; what is in the hand stands nowhere, and a
+  pointer as a carry begins and ends, `Item::in_hand` (saved, so a bench saved mid-carry goes on as it would have, and
+  not digested, so a hand that only held moves no digest; every item of a carried selection, by click or drag; no
+  step of the report; a mark never taken by a press or a rectangle), read as `in_hand`; what is in the hand stands nowhere, and a
   goal held for a time is timed from the putting down. Tests: `test_marks.cpp`
   (the lab's, the measured tape, and a cup carried over the mark at a person's pace, set down on it, its goal met).
 

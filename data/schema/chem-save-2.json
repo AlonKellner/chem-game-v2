@@ -920,6 +920,9 @@
         "clamped": {
           "type": "boolean"
         },
+        "in_hand": {
+          "type": "boolean"
+        },
         "col": {
           "type": "integer"
         },

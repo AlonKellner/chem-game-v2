@@ -786,7 +786,7 @@ void readout_water_tap(Ui::Impl &, const KindReadout &o) {
 	row(v.liquid_ml > 0.0 ? text_of("the water main: pure water, %.1f L of it left", 0.001 * v.liquid_ml) : std::string("the water main is empty"), v.liquid_ml > 0.0 ? DIM : WARN, 15); // (Stage 1234)
 }
 
-// (Stage 1559, GAME_SPEC §13.5 "A marked place on the bench") a mark: a square of yellow tape 1 cm wide, laid 2 mm in
+// (Stage 1559, GAME_SPEC §13.24 "A marked place on the bench") a mark: a square of yellow tape 1 cm wide, laid 2 mm in
 // from its square's edges, behind what stands on it (seen through a beaker's glass, hidden by what is opaque); its letter
 // is the HUD's (its label), never drawn in the picture
 constexpr float MARK_W = static_cast<float>(glass::SQUARE_PX), MARK_H = MARK_W;

@@ -11064,10 +11064,13 @@ limits and by how much of it is in the air.
     nothing of a mark the bench does not hold. The tree tells a mark as an item: "mark A", its value "nothing stands on
     it" or "on it: <name>".
   - **The hand** (Stage 1559): the lab keeps what is in the person's hand, `Item::in_hand`, as the screen tells
-    it and not saved: a lab opened again stands with an empty hand, as its screen does, and a hand that only holds
-    moves no digest. The commands `lift` and `set_down` (`{"do": "lift", "item": id}`) say so; the screen sends them
-    with each pointer as its carry begins and ends, however it ends (put down, put back, stowed, a fresh start), and a
-    lift is a lifting command (refused for a clamped thing). A thing in the hand reads `in_hand` 1, and nothing of
+    it: saved, so a lab opened again goes on as it would have (its goals' timing reads the hand), and not digested, so
+    a hand that only holds moves no digest; the screen sets down, at its first frame, what it does not carry. The
+    commands `lift` and `set_down` (`{"do": "lift", "item": id}`) say so; the screen sends them with each pointer as
+    its carry begins and ends, however it ends (put down, put back, stowed, a fresh start), for the item in hand and
+    every item of a selection carried with it, picked up by a click or dragged; a lift is a lifting command (refused
+    for a clamped thing). They are the journal's and no step of the procedure (the report and its comparison). A mark
+    is never taken: a press on it takes nothing, and a rectangle drawn over it takes what stands about it. A thing in the hand reads `in_hand` 1, and nothing of
     where it stands (`square_x`, `square_y`, `on_mark` 0): the lab's fact, not the screen's, which Stage 1551's burn
     reads with what is worn.
   - Of the four pieces only the mask has a cause when this lands: the gloves wait on the burn table (Stage 1551) and

@@ -3,9 +3,9 @@
 GAME_SPEC §13.24, "A marked place on the bench" and "The hand". Puzzle 2a ("set the cup down on A"); the user asked for
 "a general place goal, reusable later". The design was settled with Puzzle (approved: one colour, one square, `on_mark`
 built on Stage 1550's `square_x`/`square_y` rather than as a reading of its own, the letter fixed). Mishap asked that
-the hand be the lab's fact, per item, so Stage 1551's burn can read it; it is, but not saved (the gate's in_the_way
-test: a refused guided step must leave the lab's digest as it was, and a hand that only held changed it). A bench
-saved mid-carry opens with an empty hand, as its screen does; the burn reads the hand while the lab runs. Stacked on Stage 1550 (its squares'
+the hand be the lab's fact, per item, so Stage 1551's burn can read it; it is, saved and not digested (the gate's
+in_the_way test: a refused guided step must leave the lab's digest as it was, and a hand that only held changed it; the
+review: a field that steers saved state, the goals' timing, must be saved, or a lab loaded mid-carry goes on otherwise). Stacked on Stage 1550 (its squares'
 reading), so it lands after 1550.
 
 ## What a mark is
@@ -50,20 +50,26 @@ reading), so it lands after 1550.
    after its `for_s` of 2 s, not before. Lifted again, it is off.
 2. Lab: a mark refuses lift and move; a set_down of what is not held and a second lift are refused; the label stays
    "A"; an unknown mark reads nothing.
-3. Lab: saved mid-carry, the bench opens again mid-carry, and set down it is out of the hand.
+3. Lab: saved mid-carry, the bench opens again with the cup in the hand (no square), its digest the same; set down,
+   out of it, and a save with nothing in the hand writes no hand.
+7. Lab: a cup listed before the mark it stands on opens (anything may stand over a mark); `on_mark` and `in_hand` are
+   said with no unit, by name ("on mark spot_a", "in the hand").
+8. Screen, at a person's pace: a press on the mark takes nothing and is refused nothing; a rectangle drawn over two
+   cups and the mark takes the cups, never the mark; the two carried together (dragged by the first) are both in the
+   hand and neither reads a square or the mark; let go, neither is; the report has no lift or set_down.
 4. Measured: the tape's reflectance against the 36 values.
 5. Screen, at a person's pace: the cup walked to over 24 frames, picked up (in the hand), walked a second to over the
    mark and held 3 s (not on it, the goal waiting, the mark telling "nothing stands on it"), put down (out of the hand,
    on it, "on it: cup", the label and the drawn letter still "A" where they were), met after 2.5 s.
 6. Screen: drawn flat, a yellow band at the mark's square.
 
-On 1550's tip all six fail: there is no `mark` kind, no `lift` and no `on_mark`.
+On 1550's tip all of them fail: there is no `mark` kind, no `lift` and no `on_mark`.
 
 ## Records
 
 The screen now sends `lift` and `set_down` as it carries, and these go into the lab's journal. A session's record that
 counts commands or hashes the journal may move. Every walked experiment carries things, so records of that kind are
-made again on the train, listed here when they move. No state digest moves: `in_hand` is not saved. The screen tells the hand with each pointer, in the pointers'
+made again on the train, listed here when they move. No state digest moves: `in_hand` is saved and not digested. The screen tells the hand with each pointer, in the pointers'
 order (not by the frames between, nor while a bench is authored or a command runs beside the frames), so a run
 beside the frames and a plain one tell the same.
 
@@ -77,3 +83,13 @@ off a mark goes on reading it. This stage tells the lab (`lift`, `set_down`): a 
 no mark. 1550's paragraph (GAME_SPEC "Where a vessel stands") and its comments in `lab_items.cpp` and `conditions.cpp`
 are made to say so; its tests read a vessel stowed, standing in another and put back, none of them in the hand, and
 hold as they were.
+
+## The review's mends (Opus 5.6, 2026-12-26)
+
+- The hand saved (not digested), not declared derived: it steers the goals' timing, which is saved.
+- `lift` and `set_down` left out of the procedure (journal.cpp): the report and the run comparison read no hand.
+- A selection carried together is told whole: every chosen item, and a drag as a click's carry.
+- A mark is out of a press's hit (`item_at`) and a rectangle's take, so a group never sends a `move` naming it.
+- A mark listed after what stands on its square opens; `on_mark` and `in_hand` have no unit and a name.
+- `separate`'s pending share line, left from the hand's first, saved design, taken out (no record moves).
+- GAME_SPEC §13.24 named where §13.5 was.

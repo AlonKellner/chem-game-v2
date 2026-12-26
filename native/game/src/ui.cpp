@@ -2767,6 +2767,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		covers(OUTBOX);
 		return true;
 	}
+	if (what == "clock") {
+		return centre(CLOCK_PILL); // (Stage 1570) the clock's pill, the person's pills left of it
+	}
 	if (what == "pause") {
 		return !m.author.on && centre(Impl::pause_rect()); // (Stage 220: the author's bar in its place)
 	}

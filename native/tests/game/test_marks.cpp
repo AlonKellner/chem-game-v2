@@ -1,13 +1,15 @@
-// (Stage 1559, GAME_SPEC §13.5 "A marked place on the bench"; puzzle 2a, the user's "a general place goal, reusable
+// (Stage 1559, GAME_SPEC §13.24 "A marked place on the bench"; puzzle 2a, the user's "a general place goal, reusable
 // later"): a bench's mark, a goal that a vessel stands on it, and the hand the lab is told of (lift, set_down)
 #include "chem/optics.hpp"
 #include "lab/conditions.hpp"
 #include "lab/lab.hpp"
+#include "lab/procedure.hpp"
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <iterator>
 #include <memory>
@@ -100,19 +102,41 @@ TEST_CASE("marks: a mark is the bench's: never lifted, moved or put away; a lift
 	CHECK_FALSE(read(*l, "cup", "on_mark", "cup").has_value());
 }
 
-TEST_CASE("marks: what the hand holds is the screen's: a bench saved with a cup in the hand opens again with an empty hand, as its screen does, and a hand that only held moves no digest (Stage 1559)") {
+TEST_CASE("marks: what the hand holds is the lab's, saved: a bench saved with a cup in the hand opens again with it in the hand (not on its mark, its goal unmet), and a hand that only held moves no digest (Stage 1559)") {
 	auto l = opened(marked_bench());
 	const std::string stood = l->digest();
 	ok(*l, R"({"do": "lift", "item": "cup"})");
 	CHECK(read(*l, "cup", "in_hand") == 1.0);
-	CHECK(l->digest() == stood); // (held, nothing else changed: the screen's)
+	CHECK(l->digest() == stood); // (held, nothing else changed)
 	std::string why;
 	auto again = lab::Lab::load(l->save(), why);
 	REQUIRE_MESSAGE(again != nullptr, why);
-	CHECK(read(*again, "cup", "in_hand") == 0.0);
+	CHECK(read(*again, "cup", "in_hand") == 1.0); // (goes on as it would have: its goals read the hand)
+	CHECK_FALSE(read(*again, "cup", "square_x").has_value());
+	CHECK(again->digest() == l->digest());
 	ok(*l, R"({"do": "set_down", "item": "cup"})");
 	CHECK(read(*l, "cup", "in_hand") == 0.0);
 	CHECK(l->digest() == stood);
+	auto fresh = lab::Lab::load(l->save(), why); // (and a save with nothing in the hand writes no hand: as before 1559)
+	REQUIRE_MESSAGE(fresh != nullptr, why);
+	CHECK(l->save().find("in_hand") == std::string::npos);
+}
+
+TEST_CASE("marks: anything may stand over a mark, listed before it or after; a mark's quantities are said without a unit, by name (Stage 1559)") {
+	auto l = opened(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
+		{"id": "cup", "at": [8, 10], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "loss": 0.3},
+		{"id": "spot_a", "at": [8, 10], "kind": "mark", "label": "A"}]})");
+	CHECK(read(*l, "cup", "on_mark", "spot_a") == 1.0);
+	lab::Quantity q;
+	q.item = "cup";
+	q.what = "on_mark";
+	q.measure = "spot_a";
+	CHECK(lab::unit(q).empty());
+	CHECK(lab::label(l->view(), q).find("on mark spot_a") != std::string::npos);
+	q.what = "in_hand";
+	q.measure.clear();
+	CHECK(lab::unit(q).empty());
+	CHECK(lab::label(l->view(), q).find("in the hand") != std::string::npos);
 }
 
 TEST_CASE("measured: a mark's yellow tape reflects as the BabelColor average of the ColorChecker's yellow, within 0.015 from 380 to 730 nm (Stage 1559)") {
@@ -236,4 +260,56 @@ TEST_CASE("marks: the tape is seen: drawn flat, a yellow band over its square's 
 		MESSAGE("the square's middle " << sx << "," << sy << "; " << d.commands.size() << " commands");
 	}
 	CHECK(yellow);
+}
+
+TEST_CASE("marks: at a person's pace: a rectangle drawn over two cups and a mark takes the cups and never the mark; the two carried together are both in the hand and neither stands on the mark; put down, neither is; the report has no lift or set_down; a press on a mark takes nothing and is refused nothing (Stage 1559)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
+		{"id": "cup", "at": [2, 10], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "loss": 0.3},
+		{"id": "cup2", "at": [5, 10], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "loss": 0.3},
+		{"id": "spot_a", "at": [8, 10], "kind": "mark", "label": "A"}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f, mx = 0.0f, my = 0.0f;
+	REQUIRE(ui->locate("square:1,8", ax, ay));
+	REQUIRE(ui->locate("square:10,12", bx, by));
+	REQUIRE(ui->locate("item:spot_a", mx, my));
+	float px = 960.0f, py = 540.0f;
+	walk(*ui, px, py, mx, my); // a press on the mark alone
+	click(*ui, mx, my);
+	CHECK(ui->selection().empty());
+	CHECK(ui->message().empty());
+	walk(*ui, px, py, ax, ay); // the rectangle, drawn at a person's pace
+	ui->pointer(ax, ay, true);
+	ui->frame(1.0 / 60.0);
+	walk(*ui, px, py, bx, by, 40);
+	ui->pointer(bx, by, false);
+	ui->frame(1.0 / 60.0);
+	const std::vector<std::string> taken = ui->selection();
+	CHECK(std::find(taken.begin(), taken.end(), "spot_a") == taken.end());
+	REQUIRE(std::find(taken.begin(), taken.end(), "cup") != taken.end());
+	REQUIRE(std::find(taken.begin(), taken.end(), "cup2") != taken.end());
+	float cx = 0.0f, cy = 0.0f;
+	REQUIRE(ui->locate("item:cup", cx, cy));
+	walk(*ui, px, py, cx, cy);
+	ui->pointer(cx, cy, true); // the group carried by its first cup
+	ui->frame(1.0 / 60.0);
+	walk(*ui, px, py, cx + 40.0f, cy - 30.0f, 30);
+	CHECK(read(ui->lab(), "cup", "in_hand") == 1.0);
+	CHECK(read(ui->lab(), "cup2", "in_hand") == 1.0); // (carried with it: told the lab too)
+	CHECK_FALSE(read(ui->lab(), "cup2", "square_x").has_value());
+	CHECK(read(ui->lab(), "cup2", "on_mark", "spot_a") == 0.0);
+	walk(*ui, px, py, cx, cy, 30); // and back where it stood, let go
+	ui->pointer(cx, cy, false);
+	ui->frame(1.0 / 60.0);
+	ui->frame(1.0 / 60.0);
+	CHECK(read(ui->lab(), "cup", "in_hand") == 0.0);
+	CHECK(read(ui->lab(), "cup2", "in_hand") == 0.0);
+	CHECK(ui->message().empty());
+	for (const lab::ProcedureEntry &e : ui->procedure()) {
+		CHECK_MESSAGE(e.command.find("lift") == std::string::npos, e.command);
+		CHECK_MESSAGE(e.command.find("set_down") == std::string::npos, e.command);
+	}
 }
