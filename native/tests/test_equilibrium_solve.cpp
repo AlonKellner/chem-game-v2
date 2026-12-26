@@ -1,0 +1,150 @@
+// The solve by the activities' own slopes (Stage 1589, GAME_SPEC §8; docs/TDD_1589_THE_SOLVER_ALONE.md): held to the corpus of
+// cells the step met, beside the solve the step asks today
+#include "chem/equilibrium.hpp"
+#include "chem/species.hpp"
+#include "chem/thermo.hpp"
+
+#include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <map>
+#include <string>
+#include <vector>
+
+using namespace chem;
+
+namespace {
+
+std::vector<Reaction> fast_reactions() {
+	std::vector<Reaction> fast;
+	for (const Reaction &r : builtin_reactions()) {
+		if (r.kinetics().law == Kinetics::Law::Equilibrium) {
+			fast.push_back(r);
+		}
+	}
+	return fast;
+}
+
+struct Line {
+	int number = 0;
+	std::string where, standing;
+	CellState before, after;
+	double room = 0.0, head = 0.0;
+};
+std::vector<Line> corpus(const std::string &standing) {
+	using json = nlohmann::json;
+	const SpeciesTable &table = builtin_species();
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/native/tests/data/corpus/settled.jsonl");
+	REQUIRE(static_cast<bool>(in));
+	std::vector<Line> out;
+	int number = 0;
+	for (std::string text; std::getline(in, text);) {
+		if (text.empty()) {
+			continue;
+		}
+		const json line = json::parse(text);
+		++number;
+		if (line.at("standing") != standing) {
+			continue;
+		}
+		Line of;
+		of.number = number;
+		of.where = line.at("experiment").get<std::string>() + " " + line.at("at").dump();
+		of.standing = standing;
+		const auto cell = [&](const char *key) {
+			CellState s;
+			s.amount.assign(static_cast<size_t>(table.species_count()), 0);
+			for (const auto &[id, quanta] : line.at(key).items()) {
+				s.amount[static_cast<size_t>(table.find(id).index)] = std::stoll(quanta.get<std::string>());
+			}
+			s.energy = std::stoll(line.at("energy").get<std::string>());
+			return s;
+		};
+		of.before = cell("before");
+		of.after = cell("after");
+		of.room = line.at("meta").at("room").get<double>();
+		of.head = line.at("meta").value("head", 0.0);
+		out.push_back(std::move(of));
+	}
+	return out;
+}
+
+// the entropy of a solve's amounts made whole over the settling's, J/K, by the step's own measure
+double gained(const Line &line, const std::vector<double> &quanta) {
+	const SpeciesTable &table = builtin_species();
+	CellState solved = line.before;
+	for (size_t k = 0; k < quanta.size(); ++k) {
+		solved.amount[k] = std::llround(quanta[k]);
+	}
+	const Thermal a = thermal_state(table, line.after), b = thermal_state(table, solved);
+	return a.defined && b.defined ? entropy(table, solved, b.temperature) - entropy(table, line.after, a.temperature) : 0.0;
+}
+
+double liquid_quanta(const CellState &cell) {
+	double sum = 0.0;
+	cell.amount.each([&](size_t s, int64_t n) { sum += builtin_species().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid ? static_cast<double>(n) : 0.0; });
+	return sum;
+}
+
+int percentile(std::vector<int> &rounds, double p) {
+	std::sort(rounds.begin(), rounds.end());
+	return rounds.empty() ? 0 : rounds[std::min(rounds.size() - 1, static_cast<size_t>(p * static_cast<double>(rounds.size())))];
+}
+
+} // namespace
+
+TEST_CASE("solve: every open cell of the corpus has an answer, of no less entropy than the settling's, a film in as few rounds as a beaker (Stage 1589)") {
+	const SpeciesTable &table = builtin_species();
+	EquilibriumSolver solver(fast_reactions());
+	std::map<std::string, std::vector<int>> rounds, today;
+	std::map<std::string, int> whys;
+	std::string unsolved, low;
+	int lines = 0, none = 0, lower = 0;
+	double lowest = 0.0, affinity = 0.0, imbalance = 0.0;
+	for (const Line &line : corpus("open")) {
+		++lines;
+		const double p = line.room + line.head, liquid = liquid_quanta(line.before);
+		const std::string kind = liquid <= 0.0 ? "dry" : liquid < 1e9 ? "film" : "beaker";
+		const Equilibrium was = solver.open(table, line.before, p, nullptr, line.head), is = solver.solve(table, line.before, p, line.head);
+		today[kind].push_back(was.rounds);
+		rounds[kind].push_back(is.rounds);
+		if (!is.converged) {
+			++none;
+			++whys[is.why];
+			unsolved += none <= 40 ? "  line " + std::to_string(line.number) + " " + kind + " " + line.where + ": " + is.why + (was.converged ? " (today " + std::to_string(was.rounds) + ")" : " (nor today)") + "\n" : "";
+			continue;
+		}
+		affinity = std::fmax(affinity, is.affinity);
+		imbalance = std::fmax(imbalance, is.imbalance);
+		const double by = gained(line, is.quanta);
+		if (by < -2e-8 && !is.bounded) {
+			++lower;
+			char row[200];
+			std::snprintf(row, sizeof row, "  line %d %s: %.3e J/K, %d rounds\n", line.number, line.where.c_str(), by, is.rounds);
+			low += lower <= 20 ? row : "";
+		}
+		lowest = is.bounded ? lowest : std::fmin(lowest, by);
+	}
+	for (auto &[kind, r] : rounds) {
+		double sum = 0.0, then = 0.0;
+		for (size_t k = 0; k < r.size(); ++k) {
+			sum += r[k];
+			then += today[kind][k];
+		}
+		const auto n = static_cast<double>(r.size());
+		MESSAGE(kind << ": " << r.size() << " cells, " << sum / n << " rounds each (p90 " << percentile(r, 0.9) << ", most " << r.back() << "); today " << then / n << " (p90 " << percentile(today[kind], 0.9)
+					 << ", most " << today[kind].back() << ")");
+	}
+	for (const auto &[why, n] : whys) {
+		MESSAGE(n << " of them: " << why);
+	}
+	MESSAGE(lines << " cells, " << none << " with no answer:\n" << unsolved);
+	MESSAGE("of less entropy: " << lower << ", at most by " << lowest << " J/K; affinity left " << affinity << " RT, imbalance " << imbalance << "\n" << low);
+	CHECK(lines > 1000);
+	CHECK(none == 0);
+	CHECK(lower == 0);
+	CHECK(percentile(rounds["film"], 0.9) <= 13);
+}

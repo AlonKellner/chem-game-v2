@@ -14,6 +14,7 @@
 #include "chem/math.hpp"
 #include "chem/thermo.hpp"
 
+#include "equilibrium_plan.hpp"
 #include "thermo_detail.hpp"
 
 #include <algorithm>
@@ -28,43 +29,11 @@
 
 namespace chem {
 
-namespace {
-
-// the most rounds a solve is given since its phases last changed (the corpus's cells that come to rest do in 37 at the
-// most), and the most in a row that take less than a thousandth of their step (a cell the rounds do not lead out of: a
-// liquid alone far over its boiling point; a cell that comes to rest crawls for fewer): past either there is no answer,
-// and the cell is the step's own settling's. (Stage 403) A change of its phases (a solid joins or goes, a liquid or a
-// gas forms, the range's bound holds or lets go) is a solve begun again from where it stands, and is given its rounds
-// again, to ROUNDS_MOST in all: until then a film's second solid, joining at round 42, came to rest at the 64th or
-// not, as the last bit fell (the opening of 6 mol/kg copper sulfate: its pentahydrate, or Cu(OH)2 by the step's own)
-constexpr int ROUNDS = 64;
-constexpr int ROUNDS_MOST = 256;
-constexpr int CRAWL = 16;
-// (Stage 1532) the part of a solid a round leaves that is only its numbers' rounding: a few units in the last place
-constexpr double SPENT = 1e-15;
-// (Stage 1532) the share of a quantum under which an answer's amount is of a species that is not there
-constexpr double TRACE_QUANTA = 1e-3;
-// (Stage 562) a round that would take every liquid there by more than this many powers of e is taking the liquid away: the
-// cell is tried without it. The rounds alone never come to that: an amount known by its logarithm is never nought
-constexpr double GOING = 5.0;
-constexpr double SEED = 1e-9; // quanta: what a species that could be there and is not starts at
-constexpr double MAJOR = 1e-8; // a share of the reacting matter over which a species is no trace
-// quanta: a full round that moves no species by this is rest. What is left of the series is then a few hundredths of
-// a quantum: less than the whole numbers the answer is made into can tell
-constexpr double REST = 0.1;
-// quanta: a species of fewer is small: a quantum of it is a difference (two are more than a millionth of it)
-constexpr int64_t SMALL = 2000000;
-enum Sum : size_t { GAS = 0, SOLVENT = 1, LIQUID = 2, DISSOLVED = 3, SUMS = 4 };
-// (Stage 532) the liquids' second stratum's sum and those after it, behind the four: LIQUID is the first's
-constexpr size_t SUMS_MOST = SUMS + LIQUID_KINDS - 1;
-// (Stage 1393) a secant of a species' own activity coefficient is read across a move of its logarithm of at least this
-// share of the logarithms' size: the square root of the doubles' epsilon, a finite difference's least step
-constexpr double SECANT_LEAST = 1.4901161193847656e-08;
-constexpr size_t stratum_sum(size_t p) { return p == 0 ? static_cast<size_t>(LIQUID) : SUMS + p - 1; }
+namespace detail {
 
 // a x = b by elimination, each row over its largest entry first and the largest pivot of a column taken; false
 // where a column has none. The answer in b.
-bool solve(std::vector<double> &a, std::vector<double> &b, size_t n) {
+bool eliminate(std::vector<double> &a, std::vector<double> &b, size_t n) {
 	for (size_t i = 0; i < n; ++i) {
 		double most = 0.0;
 		for (size_t k = 0; k < n; ++k) {
@@ -128,7 +97,7 @@ void order_of(const std::vector<double> &amount, std::vector<size_t> &order) {
 	std::stable_sort(order.begin(), order.end(), [&](size_t p, size_t q) { return amount[p] > amount[q]; });
 }
 
-std::vector<std::vector<double>> in_basis(const std::vector<std::vector<int64_t>> &conserved, const std::vector<size_t> &order, std::vector<size_t> *leads = nullptr) {
+std::vector<std::vector<double>> in_basis(const std::vector<std::vector<int64_t>> &conserved, const std::vector<size_t> &order, std::vector<size_t> *leads) {
 	const size_t c = conserved.size(), n = c > 0 ? conserved[0].size() : 0;
 	std::vector<std::vector<double>> out(c, std::vector<double>(n, 0.0));
 	for (size_t j = 0; j < c; ++j) {
@@ -170,6 +139,46 @@ std::vector<std::vector<double>> in_basis(const std::vector<std::vector<int64_t>
 	}
 	return out;
 }
+
+} // namespace detail
+
+using detail::eliminate;
+using detail::in_basis;
+using detail::order_of;
+
+namespace {
+
+// the most rounds a solve is given since its phases last changed (the corpus's cells that come to rest do in 37 at the
+// most), and the most in a row that take less than a thousandth of their step (a cell the rounds do not lead out of: a
+// liquid alone far over its boiling point; a cell that comes to rest crawls for fewer): past either there is no answer,
+// and the cell is the step's own settling's. (Stage 403) A change of its phases (a solid joins or goes, a liquid or a
+// gas forms, the range's bound holds or lets go) is a solve begun again from where it stands, and is given its rounds
+// again, to ROUNDS_MOST in all: until then a film's second solid, joining at round 42, came to rest at the 64th or
+// not, as the last bit fell (the opening of 6 mol/kg copper sulfate: its pentahydrate, or Cu(OH)2 by the step's own)
+constexpr int ROUNDS = 64;
+constexpr int ROUNDS_MOST = 256;
+constexpr int CRAWL = 16;
+// (Stage 1532) the part of a solid a round leaves that is only its numbers' rounding: a few units in the last place
+constexpr double SPENT = 1e-15;
+// (Stage 1532) the share of a quantum under which an answer's amount is of a species that is not there
+constexpr double TRACE_QUANTA = 1e-3;
+// (Stage 562) a round that would take every liquid there by more than this many powers of e is taking the liquid away: the
+// cell is tried without it. The rounds alone never come to that: an amount known by its logarithm is never nought
+constexpr double GOING = 5.0;
+constexpr double SEED = 1e-9; // quanta: what a species that could be there and is not starts at
+constexpr double MAJOR = 1e-8; // a share of the reacting matter over which a species is no trace
+// quanta: a full round that moves no species by this is rest. What is left of the series is then a few hundredths of
+// a quantum: less than the whole numbers the answer is made into can tell
+constexpr double REST = 0.1;
+// quanta: a species of fewer is small: a quantum of it is a difference (two are more than a millionth of it)
+constexpr int64_t SMALL = 2000000;
+enum Sum : size_t { GAS = 0, SOLVENT = 1, LIQUID = 2, DISSOLVED = 3, SUMS = 4 };
+// (Stage 532) the liquids' second stratum's sum and those after it, behind the four: LIQUID is the first's
+constexpr size_t SUMS_MOST = SUMS + LIQUID_KINDS - 1;
+// (Stage 1393) a secant of a species' own activity coefficient is read across a move of its logarithm of at least this
+// share of the logarithms' size: the square root of the doubles' epsilon, a finite difference's least step
+constexpr double SECANT_LEAST = 1.4901161193847656e-08;
+constexpr size_t stratum_sum(size_t p) { return p == 0 ? static_cast<size_t>(LIQUID) : SUMS + p - 1; }
 
 // The conserved sums in a basis in which they are of whole numbers: in_basis's (the species there is most of), and
 // where a species stands in a sum with a fraction (the sum's own species holds two of it: a dimer leading its
@@ -305,23 +314,6 @@ bool below_cell(const SpeciesTable &table, const CellState &cell, const std::vec
 }
 
 } // namespace
-
-// What a solve needs of a holding (which species are over nought): the same for every cell of it.
-struct EquilibriumSolver::Plan {
-	bool gas = false, liquid = false, solvent = false; // the mixtures such a cell holds
-	std::vector<size_t> live; // the reactions that can go in it, of the solver's
-	Components comp; // of those (their invariant factors unfound)
-	std::string why; // not empty: no solve of such a cell
-	std::vector<size_t> at; // each reacting species' place in the table
-	std::vector<char> solid, reacts; // each reacting species: a solid; each of the table's: reacting
-	std::vector<double> range; // each reacting species' weight in the ionic strength's bound (open())
-	std::vector<std::vector<std::pair<size_t, int>>> terms; // each live reaction's: a reacting species and its number
-	std::vector<size_t> held; // the species that can be over nought in a solve of it: those there and the reacting, ascending
-	// a change's extents (settle()): the independent reactions' `rank` species of their own (`pivots`, reacting species),
-	// and what makes extents of the change at those: extent k = sum over j of change[pivots[j]] * extents[j * rank + k]
-	std::vector<size_t> pivots;
-	std::vector<double> extents;
-};
 
 std::shared_ptr<const EquilibriumSolver::Plan> EquilibriumSolver::plan_of(const SpeciesTable &table, const CellState &cell, const std::vector<char> *fixed) {
 	const auto count = static_cast<size_t>(table.species_count());
@@ -946,7 +938,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			}
 		}
 		a[last * n + last] += capacity;
-		if (!solve(a, x, n)) {
+		if (!eliminate(a, x, n)) {
 			out.why = "the round's system has no answer";
 			return out;
 		}

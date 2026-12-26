@@ -1087,6 +1087,133 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 	return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
 }
 
+void solution_bend(const SpeciesTable &table, std::span<const double> quanta, double kelvin, std::span<const size_t> held, std::span<const size_t> members, bool excess, const Liquids &strata,
+		SolutionBend &out) {
+	Mix mix(table.solution().ions.size());
+	mix.kelvin = kelvin;
+	std::vector<size_t> liquids; // its liquids, as the mixture lists them
+	std::vector<ParticleIndex> of; // its particles
+	for (const size_t s : held) {
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (!(quanta[s] > 0.0) || def.wall) {
+			continue;
+		}
+		if (def.phase == Phase::Liquid) {
+			mix.liquid += quanta[s];
+			mix.solvent += def.dissolves ? quanta[s] * def.solvent_weight : 0.0;
+			mix.add_liquid(def, static_cast<int32_t>(s), quanta[s]);
+			liquids.push_back(s);
+		} else if (def.phase == Phase::Aqueous) {
+			for (const IonCount &ion : def.ions) {
+				if (ion.count > 0 && !(mix.particles[static_cast<size_t>(ion.ion)] > 0.0)) {
+					of.push_back(static_cast<ParticleIndex>(ion.ion));
+				}
+			}
+			add_particles(def, quanta[s], mix);
+		}
+	}
+	std::sort(of.begin(), of.end());
+	excess::Slopes slopes(of, mix.liquid_kinds);
+	if (excess) {
+		excess::slopes(table, mix, slopes);
+	}
+	// each member's row among the slopes' (none: a liquid past those the mixture tells apart), its share of each stratum
+	const size_t n = members.size();
+	const bool apart = strata.count > 1;
+	out.strata = apart ? static_cast<size_t>(strata.count) : 1;
+	const auto share = [&](size_t p, size_t s) {
+		for (size_t q = 0; apart && q < static_cast<size_t>(strata.kinds); ++q) {
+			if (static_cast<size_t>(strata.species[q]) == s) {
+				return strata.share[p][q];
+			}
+		}
+		return p == 0 ? 1.0 : 0.0;
+	};
+	size_t solutes = 0; // the stratum what is dissolved is in
+	double most = 0.0;
+	for (size_t p = 0; p < out.strata; ++p) {
+		double in = 0.0;
+		for (const size_t s : liquids) {
+			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			in += def.dissolves ? share(p, s) * quanta[s] * def.solvent_weight : 0.0;
+		}
+		if (in > most) {
+			most = in;
+			solutes = p;
+		}
+	}
+	std::vector<const SpeciesDef *> def(n);
+	std::vector<size_t> row(n, slopes.size()), particle(n, 0);
+	out.d.assign(n * n, 0.0);
+	out.e.assign(n * out.strata, 0.0);
+	for (size_t i = 0; i < n; ++i) {
+		def[i] = &table.species(SpeciesId{ static_cast<int32_t>(members[i]) });
+		if (def[i]->phase == Phase::Liquid) {
+			for (size_t k = 0; k < slopes.liquids; ++k) {
+				row[i] = static_cast<size_t>(mix.liquid_species[k]) == members[i] ? of.size() + k : row[i];
+			}
+			for (size_t p = 0; p < out.strata; ++p) {
+				out.e[i * out.strata + p] = share(p, members[i]);
+			}
+		} else {
+			for (const IonCount &ion : def[i]->ions) {
+				if (ion.count > 0) {
+					particle[i] = static_cast<size_t>(ion.ion);
+				}
+			}
+			row[i] = static_cast<size_t>(std::lower_bound(of.begin(), of.end(), static_cast<ParticleIndex>(particle[i])) - of.begin());
+			out.e[i * out.strata + solutes] = 1.0;
+		}
+	}
+	out.m.assign(out.strata * out.strata, 0.0);
+	for (size_t p = 0; p < out.strata; ++p) {
+		for (size_t q = 0; q < out.strata; ++q) {
+			for (const size_t s : liquids) {
+				out.m[p * out.strata + q] += share(p, s) * share(q, s) * quanta[s];
+			}
+		}
+	}
+	out.m[solutes * out.strata + solutes] += mix.dissolved;
+	// M^-1 E^T, by Gauss and Jordan's (as many as there are strata)
+	std::vector<double> m = out.m, into(out.strata * n, 0.0);
+	for (size_t p = 0; p < out.strata; ++p) {
+		for (size_t i = 0; i < n; ++i) {
+			into[p * n + i] = out.e[i * out.strata + p];
+		}
+	}
+	for (size_t p = 0; p < out.strata; ++p) {
+		for (size_t q = 0; q < out.strata; ++q) {
+			const double by = q == p ? 0.0 : m[q * out.strata + p] / m[p * out.strata + p];
+			for (size_t k = 0; k < out.strata && by != 0.0; ++k) {
+				m[q * out.strata + k] -= by * m[p * out.strata + k];
+			}
+			for (size_t i = 0; i < n && by != 0.0; ++i) {
+				into[q * n + i] -= by * into[p * n + i];
+			}
+		}
+	}
+	for (size_t i = 0; i < n; ++i) {
+		const bool li = def[i]->phase == Phase::Liquid;
+		const double wi = li && def[i]->dissolves && mix.solvent > 0.0 ? def[i]->solvent_weight / mix.solvent : 0.0;
+		for (size_t j = 0; j < n; ++j) {
+			const bool lj = def[j]->phase == Phase::Liquid;
+			const double wj = lj && def[j]->dissolves && mix.solvent > 0.0 ? def[j]->solvent_weight / mix.solvent : 0.0;
+			double h = 0.0; // the ideal part: ln x of a liquid less the solutes' share, ln m of a solute
+			if (li && lj) {
+				h = (i == j ? 1.0 / quanta[members[i]] : 0.0) - 1.0 / mix.liquid + wi * wj * mix.dissolved;
+			} else if (li || lj) {
+				h = -(li ? wi : wj);
+			} else {
+				h = particle[i] == particle[j] ? 1.0 / mix.particles[particle[i]] : 0.0;
+			}
+			for (size_t p = 0; p < out.strata; ++p) {
+				h += out.e[i * out.strata + p] * into[p * n + j] / m[p * out.strata + p];
+			}
+			out.d[i * n + j] = h + (row[i] < slopes.size() && row[j] < slopes.size() ? slopes.at(row[i], row[j]) : 0.0);
+		}
+	}
+}
+
 } // namespace detail
 
 Fill fill_of(const SpeciesTable &table, const CellState &cell, double temperature, const CellMeta *meta) {

@@ -84,6 +84,9 @@ public:
 	// (potential_over, at the cell's mixture as it stands); `room_pressure` its pressure with it
 	Equilibrium open(const SpeciesTable &table, const CellState &cell, double room_pressure = P_ATMOSPHERE, const std::vector<char> *fixed = nullptr, double over = 0.0);
 	Settling settle(const SpeciesTable &table, const CellState &cell, const CellMeta *meta = nullptr);
+	// (Stage 1589, GAME_SPEC §8, The solve's slope) The same cell's answer by Newton's rounds with the activities' own slopes,
+	// each mixture's amount a number that can come to nought: what open() is to give way to (T-CORE-6). No step asks it yet
+	Equilibrium solve(const SpeciesTable &table, const CellState &cell, double room_pressure = P_ATMOSPHERE, double over = 0.0);
 	// how many holdings it keeps a plan for
 	size_t plans() const { return plans_.size(); }
 

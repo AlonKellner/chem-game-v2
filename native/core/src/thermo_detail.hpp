@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <vector>
 
 // What the solve of a cell's equilibrium reads of the thermodynamics (Stage 152, GAME_SPEC §8; chem/equilibrium.hpp):
 // the same activities the step's affinities are made of (thermo.cpp's own mixture), of amounts in real numbers.
@@ -43,5 +44,20 @@ struct Heat {
 // given, the liquids the mixture stands as: `count` 1 where it is one (nothing else of it set), or each one's shares.
 Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, Heat &heat, std::span<double> ln_activity, std::span<Presence> presence,
 		std::span<double> excess_enthalpy, std::span<const size_t> held, std::span<const size_t> wanted, Liquids *strata = nullptr);
+
+// (Stage 1589, GAME_SPEC §8, The solve's slope) How the potentials (over RT) of a composition's liquids and of what is
+// dissolved in them move with their amounts, per quantum: the second derivatives H of their Gibbs energy, ideal part and
+// excess, of the species `members` lists. What a mixture is taken in proportion moves none of its potentials, so H has no
+// inverse: it is given as D - E M^-1 E^T, E each species' share of each stratum (its solutes in the one that holds most of
+// the solvent), M the strata's amounts, D of an inverse where the mixture is stable.
+struct SolutionBend {
+	size_t strata = 0;
+	std::vector<double> d; // members by members, row-major, 1/quantum
+	std::vector<double> e; // members by strata
+	std::vector<double> m; // strata by strata, quanta
+};
+// `excess` false: the ideal part alone (stable at every composition). `strata`: what activities() told of the composition
+void solution_bend(const SpeciesTable &table, std::span<const double> quanta, double kelvin, std::span<const size_t> held, std::span<const size_t> members, bool excess, const Liquids &strata,
+		SolutionBend &out);
 
 } // namespace chem::detail
