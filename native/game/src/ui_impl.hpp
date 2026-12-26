@@ -110,6 +110,77 @@ struct Rect {
 	float cy() const { return y + h / 2; }
 };
 
+// (Stage 1382, GAME_SPEC §13.1) a folding panel's one rule, the booknotes' and the puzzle help's: open, it is kept while the
+// pointer is in its reach, or on its tab, or between the two (the few pixels a hand crosses from one to the other)
+inline bool fold_keeps(const Rect &tab, const Rect &open, const Rect &reach, float x, float y) {
+	const float hx = std::min(open.x, tab.x), hy = std::min(open.y, tab.y);
+	const Rect between{ hx, hy, std::max(open.x + open.w, tab.x + tab.w) - hx, std::max(open.y + open.h, tab.y + tab.h) - hy };
+	return reach.has(x, y) || between.has(x, y);
+}
+
+// (Stage 1382) a panel folded to its tab: resting on the tab (or the keys' focus on it) opens it, a press on the tab pins
+// it or lets it go, the pointer gone from its reach folds it unless pinned. It comes and goes over FADE_S (SM1): `since` is
+// set so that how far it had got is kept when it turns back midway
+struct Fold {
+	static constexpr double FADE_S = 0.2;
+	bool hover = false, pinned = false;
+	double since = -1.0e9;
+	bool shown() const { return hover || pinned; }
+	// how far it has come (shown) or gone (shut), 0 to 1
+	double fade(double now) const { return std::clamp((now - since) / FADE_S, 0.0, 1.0); }
+	void turned(bool was, double now) {
+		if (shown() != was) {
+			since = now - (1.0 - fade(now)) * FADE_S;
+		}
+	}
+	void set_hover(bool on, double now) {
+		const bool was = shown();
+		hover = on;
+		turned(was, now);
+	}
+	// (Stage 1326's rest, on the booknotes' clock) the tab opens the card once the pointer has rested on it
+	// BOOKNOTE_REST_S: a hand that brushes it opens nothing
+	bool resting = false;
+	double rest_since = 0.0;
+	void follow(const Rect &tab, const Rect &open, float x, float y, double now, double notes_now) {
+		if (tab.has(x, y)) {
+			if (!hover && !resting) {
+				resting = true;
+				rest_since = notes_now;
+			}
+			return;
+		}
+		resting = false;
+		if (hover && !fold_keeps(tab, open, open, x, y)) {
+			set_hover(false, now);
+		}
+	}
+	void rest(const Rect &tab, float x, float y, double now, double notes_now) {
+		if (!resting) {
+			return;
+		}
+		if (!tab.has(x, y)) {
+			resting = false;
+		} else if (notes_now - rest_since >= BOOKNOTE_REST_S - 1e-9) {
+			resting = false;
+			set_hover(true, now);
+		}
+	}
+	bool press(const Rect &tab, float x, float y, double now) {
+		if (!tab.has(x, y)) {
+			return false;
+		}
+		const bool was = shown();
+		pinned = !pinned;
+		hover = true;
+		resting = false; // (a press opens it at once, as a booknote's does)
+		turned(was, now);
+		return true;
+	}
+	// what the element tree says of its tab (as Stage 1349 says of a booknote's)
+	const char *told() const { return pinned ? "pinned open: a press unpins it" : hover ? "open, not pinned" : "shut, not pinned"; }
+};
+
 // (Stage 151) an instrument's jacks, as drawn on it: its name (a lead's terminal is the item's id and it: "meter.com"),
 // where, and whether it is red. (Stage 183) A kind's are its screen entry's (ui_kinds.cpp), named as its lab entry's ports
 struct Jack {
@@ -910,7 +981,22 @@ struct Ui::Impl {
 	// (Stage 362: the model's the lab runs on, what the study aids answer by)
 	const chem::SpeciesTable &lab_table() const { return *lab.held->model_tables().species; } // (the tables stand while steps run: Stage 164)
 	std::span<const chem::Reaction> lab_reactions() const { return lab.held->model_tables().reactions; }
-	std::string bench; // to open it again
+	// (Stage 1546) the bench's text, with an identity of its own: each set takes the next number, so a bench set again
+	// into the same buffer at the same length is another bench (the pages and tables kept by it are made again)
+	struct BenchText : std::string {
+		uint64_t rev = next();
+		BenchText &operator=(std::string s) {
+			std::string::operator=(std::move(s));
+			rev = next();
+			return *this;
+		}
+		BenchText &operator=(const char *s) { return *this = std::string(s); }
+		static uint64_t next() {
+			static uint64_t n = 0;
+			return ++n;
+		}
+	};
+	BenchText bench; // to open it again
 	LabView view;
 	DrawList list;
 	OpticsScene scene;
@@ -1024,7 +1110,12 @@ struct Ui::Impl {
 	struct Side {
 		Drawer hover = Drawer::None; // the panel the pointer opened
 		Drawer pinned = Drawer::None; // the panel a press keeps open, while the pointer opens none on its side
+		Drawer resting = Drawer::None; // (Stage 1326) the booknote the pointer rests on, its panel not yet open
+		double rest_since = 0.0; // (notes_clock when it came there)
 	};
+	float note_px = -1.0f, note_py = -1.0f; // (Stage 1326) the pointer where booknotes_hover last saw it
+	double notes_clock = 0.0; // (Stage 1326) the screen's seconds, every frame's (a frame kept for the lab's batch too)
+	void booknotes_rest(double seconds); // (Stage 1326) with each frame: a booknote rested on BOOKNOTE_REST_S opens its panel
 	Side left_notes, right_notes;
 	bool held_in_menu = false; // (Stage 779) the pointer pressed in the clock's menu and still held: it stays open
 	Rect menu_opened{}; // (Stage 779) the panel a choice in the clock's menu opened: the hand moved onto it shuts the menu
@@ -1036,6 +1127,18 @@ struct Ui::Impl {
 	static float space_of(Drawer d); // how far past the screen its space is (PANEL_SPACE times 1, 2, 3, 4, 5)
 	static Drawer drawer_in(float x); // the panel whose space a point of x is in; None: the screen's
 	Rect panel_open(Drawer d) const; // where it is on the screen, open
+	// (Stage 1326) as drawn: a booknote's panel slides in from its edge and back over PANEL_SLIDE_S (the hand's at once:
+	// drawer_shown, panel_open, to_panel); drawn_share its share in, 0 shut to 1 open, stepped by booknotes_rest
+	std::array<double, 6> drawn_share{};
+	static bool slides(Drawer d) { return d == Drawer::Supplies || d == Drawer::Storage; } // (the details open for a thing chosen, its readout: as before)
+	bool drawn_shown(Drawer d) const; // any of it on the screen
+	float drawn_shift(Drawer d) const; // from its own space onto the screen, as space_of, where it is drawn now
+	Rect drawn_open(Drawer d) const; // panel_open where it is drawn now; none while shut
+	// (Stage 1326, Screen's review) where a press goes: where it is drawn while it slides, where the hand has it once settled
+	Rect hit_open(Drawer d) const;
+	float hit_shift(Drawer d) const;
+	bool sliding(Drawer d) const { return slides(d) && drawn_share[static_cast<size_t>(d)] > 0.0 && drawn_share[static_cast<size_t>(d)] < 1.0; }
+	void panels_slide(double seconds); // (Stage 1326) each toward where the hand has it, by seconds (1e300: there)
 	// a point of the screen within an open panel: moved into its space (true); a point of a panel's space: moved onto the
 	// screen where the panel is open (true), left as it is where it is shut (false)
 	bool to_panel(float &x, float &y, bool through_right = false) const;
@@ -1046,6 +1149,7 @@ struct Ui::Impl {
 	void booknotes_hover(float x, float y); // with every point the pointer is at, on the screen
 	bool booknote_press(float x, float y);
 	static bool booknote_at(float x, float y);
+	static bool on_booknote(float x, float y); // (Stage 1326) within a booknote's own rect: a panel sliding over it does not take it
 	bool under_panel(float x, float y, bool held = true) const; // a point of the screen within an open panel, or on a booknote
 	Drawer panel_over(float x, float y, bool held) const; // (Stage 1230) the open panel a point of the screen is within
 	bool under_details_by_right(Drawer d) const; // (Stage 1191) the details the right button opened, not yet gone to
@@ -1402,7 +1506,7 @@ struct Ui::Impl {
 	mutable std::array<std::shared_ptr<const reftab::RefTable>, 4> ref_made;
 	mutable std::array<std::shared_ptr<const reftab::RefTable>, 4> ref_kept; // (as the bench gives it)
 	mutable std::string ref_kept_key;
-	static constexpr float REF_ROW = 30.0f, REF_ROW_DEEP = 44.0f;
+	static constexpr float REF_ROW = 30.0f, REF_ROW_DEEP = 64.0f; // (Stage 1546: two swatches 24 px high, stacked)
 	static constexpr Rect REF_LIST{ NOTEBOOK.x + 20, NOTEBOOK.y + 212, NOTEBOOK.w - 40, 744 }; // (the rows' room; the dyes' note under it)
 	// a page change fades (SM1): each page's share eased from where it was to 0 or 1
 	std::array<float, 7> ref_from{ 0, 1, 0, 0, 0, 0, 0 };
@@ -2280,6 +2384,10 @@ struct Ui::Impl {
 	bool puzzle_shown() const;
 	bool section_solved(const std::string &section) const;
 	std::vector<HelpPart> help_layout() const;
+	std::vector<HelpPart> help_layout_as(bool open) const; // (Stage 1382) as it is folded (its tab alone) or open
+	Fold help_fold; // (Stage 1382) the puzzle's help card, folded to its tab
+	void help_follow(float x, float y);
+	void help_rest(); // (Stage 1382) with booknotes_rest: the tab rested on opens the card
 	bool help_at(float x, float y) const;
 	bool help_press(float x, float y);
 	std::optional<Rect> summary_row_button(int j) const;
@@ -3131,8 +3239,9 @@ struct Ui::Impl {
 	bool running() const { return tutorial && tutorial->view().state == TutorialView::Running; }
 	bool guided() const { return running() && strictly(); }
 	// its clock stands while the step asks for a gesture; free, the clock is the player's
-	// (Stage 79: not while a hand works a physical control, a plunger's handle: what it does takes the lab's time)
-	bool held() const { return guided() && !tutorial->waiting() && plunging < 0; }
+	// (Stage 79: not while a hand works a physical control, a plunger's handle: what it does takes the lab's time; Stage 1412:
+	// nor while a tap fills to the height its bar was pressed at)
+	bool held() const { return guided() && !tutorial->waiting() && plunging < 0 && !stand_running && tap_fill < 0; }
 	bool asks_click(const std::string &what) const;
 	bool asks_drag(int index) const;
 	// refused, with what the step asks for instead

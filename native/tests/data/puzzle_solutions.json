@@ -7497,6 +7497,142 @@
 				"item": "funnel_2",
 				"slot": 1
 			}
+		],
+		"same_room": [
+			{
+				"do": "tip",
+				"from": "lump_1",
+				"to": "cylinder",
+				"species": "lead",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 5
+			},
+			{
+				"do": "tip",
+				"from": "cylinder",
+				"to": "tray_pb",
+				"species": "lead",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 5
+			},
+			{
+				"do": "tip",
+				"from": "lump_2",
+				"to": "cylinder",
+				"species": "aluminium",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 5
+			},
+			{
+				"do": "tip",
+				"from": "cylinder",
+				"to": "tray_al",
+				"species": "aluminium",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 5
+			},
+			{
+				"do": "tip",
+				"from": "lump_3",
+				"to": "cylinder",
+				"species": "iron",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 5
+			},
+			{
+				"do": "tip",
+				"from": "cylinder",
+				"to": "tray_fe",
+				"species": "iron",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 5
+			}
+		],
+		"same_weight": [
+			{
+				"do": "tip",
+				"from": "lump_1",
+				"to": "cylinder",
+				"species": "iron",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 5
+			},
+			{
+				"do": "tip",
+				"from": "cylinder",
+				"to": "tray_fe",
+				"species": "iron",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 5
+			},
+			{
+				"do": "tip",
+				"from": "lump_2",
+				"to": "cylinder",
+				"species": "aluminium",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 5
+			},
+			{
+				"do": "tip",
+				"from": "cylinder",
+				"to": "tray_al",
+				"species": "aluminium",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 5
+			},
+			{
+				"do": "tip",
+				"from": "lump_3",
+				"to": "cylinder",
+				"species": "lead",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 5
+			},
+			{
+				"do": "tip",
+				"from": "cylinder",
+				"to": "tray_pb",
+				"species": "lead",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 5
+			}
 		]
 	}
 }
