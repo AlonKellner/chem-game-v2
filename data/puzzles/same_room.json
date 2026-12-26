@@ -1,0 +1,320 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 17a (Stage 1540; PUZZLE_WALKTHROUGHS.md 18, set A, the same room; the user's round 3): three grey lumps, one piece each, each 5 mL by the data's densities (lead 56.70 g at 11.34 g/mL; aluminium 13.50 g at 2.70; iron 39.37 g at 7.874), spheres 21.2 mm wide, so they go into the jar (a 100 mL cylinder 29 mm outside, about 25 inside; LW1); the density jar (Stage 1460): a 100 mL measuring cylinder with 50 g of water on a top-loading balance, tared in the setup; three trays labelled with the data's densities. Each lump raises the water 5 mL; the scale reads 56.70, 13.49 and 39.37 g (its conventional mass, OIML D 28). The lumps tell neither their weight nor their room (the user's yes of 2026-12-26 09:25: weight shown only on the bench scale): the jar tells both. The extremes swapped (lead in the aluminium tray, aluminium in the lead tray) spoil the bench, with the set's hint.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"limits": {
+		"secret": [
+			{
+				"hides": [
+					"contents",
+					"ph",
+					"pressure",
+					"conductivity"
+				]
+			},
+			{
+				"items": [
+					"lump_1",
+					"lump_2",
+					"lump_3"
+				],
+				"hides": [
+					"volume",
+					"mass"
+				]
+			},
+			{
+				"items": [
+					"tray_al",
+					"tray_fe",
+					"tray_pb"
+				],
+				"hides": [
+					"volume"
+				]
+			},
+			{
+				"items": [
+					"cylinder"
+				],
+				"hides": [
+					"mass"
+				]
+			}
+		]
+	},
+	"items": [
+		{
+			"id": "lump_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				3,
+				23
+			],
+			"label": "a grey lump",
+			"contents": {
+				"lead": {
+					"g": 56.7,
+					"particles": 1
+				}
+			}
+		},
+		{
+			"id": "lump_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				7,
+				23
+			],
+			"label": "a grey lump",
+			"contents": {
+				"aluminium": {
+					"g": 13.5,
+					"particles": 1
+				}
+			}
+		},
+		{
+			"id": "lump_3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				11,
+				23
+			],
+			"label": "a grey lump",
+			"contents": {
+				"iron": {
+					"g": 39.37,
+					"particles": 1
+				}
+			}
+		},
+		{
+			"id": "scale",
+			"kind": "balance",
+			"model": "top_loading",
+			"at": [
+				46,
+				27
+			]
+		},
+		{
+			"id": "cylinder",
+			"kind": "vessel",
+			"glassware": "measuring_cylinder",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 100,
+			"at": [
+				22,
+				22
+			],
+			"label": "density jar",
+			"contents": {
+				"water": {
+					"g": 50
+				}
+			}
+		},
+		{
+			"id": "tray_al",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				28,
+				22
+			],
+			"label": "aluminium: 2.70 g in each mL"
+		},
+		{
+			"id": "tray_fe",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				33,
+				22
+			],
+			"label": "iron: 7.87 g in each mL"
+		},
+		{
+			"id": "tray_pb",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				38,
+				22
+			],
+			"label": "lead: 11.34 g in each mL"
+		}
+	],
+	"setup": [
+		{
+			"do": "weigh",
+			"balance": "scale",
+			"vessel": "cylinder"
+		},
+		{
+			"do": "tare",
+			"balance": "scale"
+		}
+	],
+	"goals": [
+		{
+			"id": "al",
+			"name": "aluminium",
+			"slot": 1,
+			"item": "tray_al",
+			"terms": [
+				{
+					"quantity": {
+						"what": "aluminium",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 12.8
+				},
+				{
+					"quantity": {
+						"what": "iron",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0
+				},
+				{
+					"quantity": {
+						"what": "lead",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0
+				}
+			]
+		},
+		{
+			"id": "fe",
+			"name": "iron",
+			"slot": 2,
+			"item": "tray_fe",
+			"terms": [
+				{
+					"quantity": {
+						"what": "iron",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 37.4
+				},
+				{
+					"quantity": {
+						"what": "aluminium",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0
+				},
+				{
+					"quantity": {
+						"what": "lead",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0
+				}
+			]
+		},
+		{
+			"id": "pb",
+			"name": "lead",
+			"slot": 3,
+			"item": "tray_pb",
+			"terms": [
+				{
+					"quantity": {
+						"what": "lead",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 53.9
+				},
+				{
+					"quantity": {
+						"what": "aluminium",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0
+				},
+				{
+					"quantity": {
+						"what": "iron",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0
+				}
+			]
+		}
+	],
+	"spoils": [
+		{
+			"id": "pb_in_al",
+			"name": "another metal in the aluminium tray",
+			"hint": "These three take the same room: each raised the jar's water by the same 5 mL. What else does the jar's scale tell you about each one?",
+			"item": "tray_al",
+			"terms": [
+				{
+					"quantity": {
+						"what": "lead",
+						"measure": "g"
+					},
+					"compare": "above",
+					"value": 0.5
+				}
+			]
+		},
+		{
+			"id": "al_in_pb",
+			"name": "another metal in the lead tray",
+			"hint": "These three take the same room: each raised the jar's water by the same 5 mL. What else does the jar's scale tell you about each one?",
+			"item": "tray_pb",
+			"terms": [
+				{
+					"quantity": {
+						"what": "aluminium",
+						"measure": "g"
+					},
+					"compare": "above",
+					"value": 0.5
+				}
+			]
+		}
+	]
+}
