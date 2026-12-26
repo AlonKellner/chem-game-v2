@@ -31,8 +31,7 @@
 		"side": "two recorded runs side by side: its list needs a recorded run, which a script has none of; tested in test_library.cpp",
 		"test": "an author's lesson tried; tested by its own tests",
 		"summary": "a chapter's summary, given once all its puzzles are solved; tested in test_puzzle_help.cpp",
-		"fill": "a water tap's fill bar: no experiment or puzzle has a tap yet; tested in test_ui_tap_held.cpp and test_ui_tap_stand.cpp. The first bench with one brings its rows (tap_held, tap_stand)",
-		"do fill": "a vessel filled from a water tap (fill): no experiment or puzzle has one yet"
+		"fill": "a water tap's fill bar: no experiment or puzzle has a tap yet; tested in test_ui_tap_held.cpp and test_ui_tap_stand.cpp. The first bench with one brings its rows (tap_held, tap_stand)"
 	},
 	"no_script": {
 		"compendium_scroll": "the wheel over the compendium's rows: a script meets too few substances to fill the page (compendium_page_scroll scrolls a page); Playtest's",
