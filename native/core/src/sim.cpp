@@ -4337,6 +4337,10 @@ struct TogetherCall {
 bool Simulation::solve_together(CellId cell) {
 	TogetherCall tally_call;
 	const long call_id = ++together_id;
+	if (call_id == 75 || call_id == 300) {
+		std::fprintf(stderr, "CELL call %ld sealed %d volume %.9e energy %lld\n", call_id, world_.meta(cell).sealed ? 1 : 0, world_.meta(cell).volume, (long long)world_.snapshot_cell(cell).energy);
+		world_.snapshot_cell(cell).amount.each([&](size_t sp, int64_t q) { std::fprintf(stderr, "CELLSP call %ld %s %lld\n", call_id, std::string(world_.species().species(SpeciesId{ static_cast<int32_t>(sp) }).id).c_str(), (long long)q); });
+	}
 	const bool tabulate = call_id % 25 == 0 || (call_id >= 5000 && call_id < 5003);
 	const SpeciesTable &table = world_.species();
 	const CellState &state = world_.snapshot_cell(cell);
