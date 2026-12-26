@@ -1,6 +1,7 @@
 // (Stage 183, GAME_SPEC §13; docs/TDD_183_SCREEN_KINDS.md) The screen's side of the item kinds written as components: each
 // kind once (its lab side: kinds.cpp); (Stage 185) the instruments' too
 #include "ui_kinds.hpp"
+#include "lab/conditions.hpp"
 
 namespace lab {
 
@@ -807,7 +808,7 @@ void readout_mark(Ui::Impl &ui, const KindReadout &o) {
 	const auto &[row, y, v, showing] = o;
 	std::string on;
 	for (const ItemView &x : ui.view.items) {
-		if (x.kind != "mark" && x.place == "bench" && !x.in_hand && x.col >= 0 && v.col >= x.col && v.col < x.col + x.w && v.row >= x.row && v.row < x.row + x.h) {
+		if (x.kind != "mark" && x.place == "bench" && !x.in_hand && x.col >= 0 && stands_on_square(x.col, x.row, x.w, x.h, v.col, v.row)) {
 			on = x.id;
 		}
 	}

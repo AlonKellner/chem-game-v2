@@ -1,6 +1,7 @@
 // supplies, taking, finding, readings, notes, loggers, goals (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "kinds.hpp"
 #include "lab_impl.hpp"
+#include "lab/conditions.hpp"
 #include "lab/reasons.hpp"
 #include "state_tables.hpp"
 
@@ -414,7 +415,7 @@ auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 		}
 		const Item &i = items[static_cast<size_t>(at)], &mark = items[static_cast<size_t>(m)];
 		const bool stands = i.place == Place::Bench && i.col >= 0 && i.row >= 0 && !i.in_hand;
-		return stands && mark.col >= i.col && mark.col < i.col + i.w && mark.row >= i.row && mark.row < i.row + i.h ? 1.0 : 0.0;
+		return stands && stands_on_square(i.col, i.row, i.w, i.h, mark.col, mark.row) ? 1.0 : 0.0;
 	}
 	if (q.what == "met") { // a goal (§13.5)
 		const int g = find_goal(q.item);

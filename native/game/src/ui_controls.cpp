@@ -1125,10 +1125,19 @@ auto Ui::Impl::tell_hand() -> void {
 		const ItemView &v = view.items[k];
 		const int i = static_cast<int>(k);
 		const bool in = carried && (i == drag || (carrying_group_of(drag) && chosen(i)));
-		if (v.in_hand != in && (!in || v.place == "bench") && v.kind != "mark") {
+		// (a part, a mark or a clamped thing is no thing a hand lifts: never asked; and a hand command the lab refused is not
+		// asked again until the carry ends, so a refusal is one journal line, not one a frame)
+		if (v.in_hand != in && (!in || (v.place == "bench" && !v.clamped && !is_part_kind(v.kind))) && v.kind != "mark" && !hand_refused.contains(v.id)) {
 			std::string why;
-			told = lab->command(json{ { "do", in ? "lift" : "set_down" }, { "item", v.id } }.dump(), why) || told;
+			if (lab->command(json{ { "do", in ? "lift" : "set_down" }, { "item", v.id } }.dump(), why)) {
+				told = true;
+			} else {
+				hand_refused.insert(v.id);
+			}
 		}
+	}
+	if (!carried) {
+		hand_refused.clear();
 	}
 	if (told) {
 		refresh();

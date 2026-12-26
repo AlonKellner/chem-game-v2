@@ -20,16 +20,25 @@ reading), so it lands after 1550.
 
 ## The hand
 
-- `Item::in_hand`, declared in state_tables as derived (the screen's, not saved: a lab opened again has an empty
-  hand, and a hand that only held moves no digest: the gate's in_the_way and threaded tests hold that), told in `ItemView::in_hand`, read as `in_hand` (1 or 0).
+- `Item::in_hand`, saved and not digested (state_tables: a lab opened again goes on with what was in the hand, and a
+  hand that only held moves no digest: the gate's in_the_way and threaded tests hold that), told in
+  `ItemView::in_hand`, read as `in_hand` (1 or 0).
 - `lift` (a LIFTS command: refused for a clamped thing, a mark, or what is off the bench) and `set_down` (anything in
-  the hand, wherever it went). A second lift or a set_down of what is not held is refused.
+  the hand, wherever it went: TRASH_OK, so a thing carried to the trash is let go there). A second lift or a set_down
+  of what is not held is refused.
 - What is in the hand stands nowhere: `square_x`/`square_y` read nothing and `on_mark` reads 0. This replaces any rule
   on the screen's side: the goal reads the lab's fact.
+- What stands on a mark stands on it by its foot: the footprint's bottom row (where the body is drawn), in its columns
+  (`stands_on_square`, conditions.hpp; the lab's, the view's, the tree's and the readout's readings all call it). The
+  rows above are the vessel's height's room, not where it stands.
 - The screen (`Ui::Impl::tell_hand`, each frame after the lab's last steps are collected) compares the lab's hands with
-  its own carry (`carrying` and `drag`) and sends a lift or a set_down when they differ. It is sent to the lab
-  directly, not through `act`: a hand is no gesture of its own and says nothing on the screen. One place serves
-  every way a carry ends (put down, put back, stowed, trashed, a fresh start), without a call in each.
+  its own carry (picked up by a click, `carrying`, or dragged with the button held, `moved`; the item in hand and every
+  item of a selection carried with it) and sends a lift or a set_down when they differ. A signal part, a mark or a
+  clamped thing is never asked, and a hand command the lab refused is not asked again until the carry ends
+  (`hand_refused`). It is sent to the lab directly, not through `act`: a hand is no gesture of its own; the journal
+  keeps the two commands, the procedure (the report) and `procedure_steps` (the replay library's chapters, the run
+  comparison) leave them out. One place serves every way a carry ends (put down, put back, stowed, trashed, a fresh
+  start), without a call in each.
 
 ## What is seen
 
@@ -93,3 +102,14 @@ hold as they were.
 - A mark listed after what stands on its square opens; `on_mark` and `in_hand` have no unit and a name.
 - `separate`'s pending share line, left from the hand's first, saved design, taken out (no record moves).
 - GAME_SPEC §13.24 named where §13.5 was.
+
+## The review's mends, round 3 (Opus 5.6, 2026-12-26)
+
+- `set_down` is TRASH_OK: a thing carried to the trash is let go there (before, refused, and asked again a frame).
+- A part, a clamped thing and a refused hand command are not asked of the lab again within a carry.
+- `on_mark` by the footprint's foot row, not its whole box (a cup's top row over a tape is not on it).
+- `procedure_steps` leaves the hand out (the replay library's chapters, next step, the comparison).
+- The journal reads "do" only where it is a string.
+- Tests 9 to 11: a cup carried to the trash and set down; at a person's pace a timer and a clamped flask dragged with
+  nothing refused, and a cup taken by a press on the tape and let go on it; the report test recorded, its procedure
+  required not empty. Each fails on the code before these mends (the footprint, the trash, the refusals).
