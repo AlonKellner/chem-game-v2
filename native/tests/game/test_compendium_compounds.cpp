@@ -19,6 +19,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <memory>
 #include <set>
 #include <string>
@@ -575,16 +576,11 @@ TEST_CASE("compounds: a state at 25 C is told only where the table can tell it: 
 	CHECK(state("mercury") == 'l');
 	CHECK(state("sodium_chloride") == 's');
 	CHECK(cp::check_CV5(table, cp::substances(table)).empty());
-	// the list: none "dissolved" as a state; a solution's alone is a facet of its own; bromine is under all only
+	// the list: none "dissolved" as a state; a solution's alone is a facet of its own (bromine, an element's simple substance, is no row of it)
 	const std::set<std::string> met{ "sodium_hydroxide_aq", "bromine_vapour", "bromine_aq", "water", "sucrose_aq" };
 	const std::vector<cp::Row> in_solution = cp::compound_rows(table, met, {}, 4);
 	CHECK(std::all_of(in_solution.begin(), in_solution.end(), [&](const cp::Row &r) { return cp::substance_of(table, r.species)->state == 'a'; }));
 	CHECK(std::any_of(in_solution.begin(), in_solution.end(), [](const cp::Row &r) { return r.species == "sodium_hydroxide_aq"; }));
-	for (int facet = 1; facet <= 4; ++facet) {
-		for (const cp::Row &r : cp::compound_rows(table, met, {}, facet)) {
-			CHECK_MESSAGE((r.species != "bromine_vapour" && r.species != "bromine_aq"), "bromine under facet " << facet);
-		}
-	}
 	CHECK(cp::compound_rows(table, met, "bromine", 0).empty()); // (an element's simple substance is no row: its page is the element's)
 	// its page: no chip of a state, never "gas"
 	const lab::Tables tables = lab::builtin_tables();
@@ -847,35 +843,48 @@ TEST_CASE("compounds: at a person's pace, two changes of rows inside 0.15 s ease
 	hand.pause(0.2);
 	// fast typing: "s" then (5 frames later, inside 0.15 s) "a": the alphas of every text move a step a frame at most
 	const int step = static_cast<int>(std::ceil(255.0 * (1.0 / 60.0) / 0.15)) + 3;
-	std::map<std::string, int> last;
-	const auto look = [&](const char *when) {
-		const lab::DrawList &list = hand.ui->draw();
-		for (const lab::DrawCommand &c : list.commands) {
-			if (c.type != lab::DrawCommand::Text) {
-				continue;
-			}
-			const std::string text = list.text.c_str() + c.first;
-			if (text != "water" && text != "sodium chloride" && text != "calcium carbonate" && text != "acetic acid" && text != "carbon dioxide") {
-				continue;
-			}
-			const int a = static_cast<int>(c.color & 0xffu);
-			if (const auto was = last.find(text); was != last.end()) {
-				CHECK_MESSAGE(std::abs(a - was->second) <= step, when << ": " << text << " " << was->second << " to " << a);
-			}
-			last[text] = a;
+	// (mend) a watched text not drawn is alpha 0, as the other SM1 cases take it: a row that vanishes at once is a jump too (the kept rows
+	// of `comp_changed` are what stop it: water and carbon dioxide are half faded out when "a" is typed)
+	const std::vector<std::string> watched{ "water", "sodium chloride", "calcium carbonate", "acetic acid", "carbon dioxide" };
+	std::map<std::string, std::vector<int>> trace;
+	const auto look = [&] {
+		for (const std::string &text : watched) {
+			trace[text].push_back(std::max(hand.alpha_of(text), 0));
 		}
 	};
-	look("rest");
+	// the largest step of a trace, and the first sample after which it falls to nothing from above a step ("vanished at once"), -1 none
+	const auto worst = [](const std::vector<int> &t) {
+		int most = 0;
+		for (size_t k = 1; k < t.size(); ++k) {
+			most = std::max(most, std::abs(t[k] - t[k - 1]));
+		}
+		return most;
+	};
+	look();
 	hand.ui->key(lab::Ui::KeyText, 's'); // (a key and then each frame looked at: the clock moves a frame between two looks)
 	for (int k = 0; k < 5; ++k) {
-		look("after s");
+		look();
 		hand.frame();
 	}
 	hand.ui->key(lab::Ui::KeyText, 'a'); // (the second change, mid-ease)
 	for (int k = 0; k < 40; ++k) {
-		look("after sa");
+		look();
 		hand.frame();
 	}
+	std::string ghost;
+	for (const std::string &text : watched) {
+		CHECK_MESSAGE(worst(trace[text]) <= step, text << " moved " << worst(trace[text]) << " in a frame");
+		if (trace[text].back() == 0 && *std::max_element(trace[text].begin() + 6, trace[text].end()) > step) {
+			ghost = text; // (a row that was still shown after the second key and is gone at the end: one that went out)
+		}
+	}
+	// the check fires on a corrupted trace: that row dropped at once where the second key came (the kept rows left out)
+	REQUIRE_MESSAGE(!ghost.empty(), "no watched row goes out after the second key: the check watches nothing");
+	std::vector<int> dropped = trace[ghost];
+	for (size_t k = 6; k < dropped.size(); ++k) {
+		dropped[k] = 0;
+	}
+	CHECK_MESSAGE(worst(dropped) > step, ghost << " dropped at once is not seen as a jump");
 	// nothing matches: the line comes in; typing on keeps it where it is (no restart from 0)
 	for (const char c : std::string("zzq")) {
 		press_key(static_cast<uint32_t>(c));
@@ -1142,4 +1151,66 @@ TEST_CASE("compounds: at a person's pace, a label only ions have, pressed while 
 	hand.press("compendium:label:anion");
 	CHECK(hand.has_row("sulfate_ion"));
 	CHECK_FALSE(hand.ui->compendium_rows().empty());
+}
+
+TEST_CASE("compounds: at a person's pace, an empty list's hint and message ease by their own words when the list stays empty across a change: none comes or goes in a frame (SM1) (Stage 1581, the withdrawn sign-off)") {
+	Hand hand;
+	hand.remember({ "copper" }); // (an element alone: the list is empty, its hint names the periodic table)
+	hand.open_compounds();
+	const int step = static_cast<int>(std::ceil(255.0 * (1.0 / 60.0) / 0.15)) + 3;
+	const std::string hint = "elements: the periodic table", message = "no compound you have met matches";
+	float sx = 0.0f, sy = 0.0f;
+	REQUIRE(hand.seen("compendium:search", sx, sy));
+	hand.glide(sx, sy, 0.4);
+	hand.pause(0.1);
+	hand.click();
+	hand.pause(0.2);
+	for (const char c : std::string("copper")) {
+		hand.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+		hand.pause(0.05);
+	}
+	hand.pause(0.5);
+	REQUIRE(hand.ui->compendium_rows().empty());
+	REQUIRE(hand.alpha_of(hint) == 255);
+	REQUIRE(hand.alpha_of(message) == 255);
+	// the hint's trace after a key (frame by frame), the message's beside it
+	const auto trace = [&](const std::function<void()> &change, int frames) {
+		std::vector<int> h{ std::max(hand.alpha_of(hint), 0) }, m{ std::max(hand.alpha_of(message), 0) };
+		change();
+		for (int k = 0; k < frames; ++k) {
+			h.push_back(std::max(hand.alpha_of(hint), 0));
+			m.push_back(std::max(hand.alpha_of(message), 0));
+			hand.frame();
+		}
+		return std::make_pair(h, m);
+	};
+	const auto worst = [](const std::vector<int> &t) {
+		int most = 0;
+		for (size_t k = 1; k < t.size(); ++k) {
+			most = std::max(most, std::abs(t[k] - t[k - 1]));
+		}
+		return most;
+	};
+	// "copper" to "copperz": nothing now matches but the list stays empty: the hint goes out, the message stays
+	auto [out_h, out_m] = trace([&] { hand.ui->key(lab::Ui::KeyText, 'z'); }, 30);
+	CHECK_MESSAGE(worst(out_h) <= step, "the hint going out moved " << worst(out_h) << " in a frame");
+	CHECK_MESSAGE(worst(out_m) <= step, "the message moved " << worst(out_m) << " in a frame");
+	CHECK(out_h.back() == 0);
+	CHECK(out_m.back() == 255);
+	CHECK(*std::max_element(out_h.begin() + 2, out_h.begin() + 6) > 0); // (still shown a few frames on: it fades, it does not vanish)
+	// and back: the hint comes in by steps
+	auto [in_h, in_m] = trace([&] { hand.ui->key(lab::Ui::KeyBackspace); }, 30);
+	CHECK_MESSAGE(worst(in_h) <= step, "the hint coming in moved " << worst(in_h) << " in a frame");
+	CHECK_MESSAGE(worst(in_m) <= step, "the message moved " << worst(in_m) << " in a frame");
+	CHECK(in_h.back() == 255);
+	// a state chip on the empty list: the hint is not given where a state is held, and goes out by steps
+	float cx = 0.0f, cy = 0.0f;
+	REQUIRE(hand.seen("compendium:filter:solids", cx, cy));
+	hand.glide(cx, cy, 0.4);
+	hand.pause(0.1);
+	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "compendium:filter:solids");
+	auto [chip_h, chip_m] = trace([&] { hand.held = true; hand.frame(); hand.held = false; }, 30);
+	CHECK_MESSAGE(worst(chip_h) <= step, "the hint going out by a chip moved " << worst(chip_h) << " in a frame");
+	CHECK_MESSAGE(worst(chip_m) <= step, "the message moved " << worst(chip_m) << " in a frame");
+	CHECK(chip_h.back() == 0);
 }

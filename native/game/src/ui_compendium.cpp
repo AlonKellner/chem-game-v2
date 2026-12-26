@@ -98,9 +98,10 @@ auto Ui::Impl::meet_card(const std::string &name) -> void {
 auto Ui::Impl::comp() const -> const CompKept & {
 	const chem::SpeciesTable &table = table_of(view.table);
 	CompKept &k = comp_kept;
-	if (k.stamp == memory_stamp && k.serial == table.serial()) {
+	if (k.stamp == memory_stamp && k.serial == table.serial() && k.door == ptable_door()) {
 		return k;
 	}
+	k.door = ptable_door();
 	k.stamp = memory_stamp;
 	k.serial = table.serial();
 	k.rows = compendium::compound_rows(table, memory.met, comp_query, comp_filter, comp_label, comp_ions); // (Stage 1581: over substances)
@@ -182,6 +183,11 @@ auto Ui::Impl::comp_scroll_by(float by) -> void {
 	comp_since = a11y_clock;
 }
 
+auto Ui::Impl::comp_line_a(const CompLine &l) const -> float {
+	const float t = comp_swap_t();
+	return l.wanted ? l.a0 + (1.0f - l.a0) * t : l.a0 * (1.0f - t);
+}
+
 auto Ui::Impl::comp_swap_t() const -> float {
 	return static_cast<float>(std::clamp((a11y_clock - comp_swap_since) / FOCUS_FADE_S, 0.0, 1.0));
 }
@@ -227,10 +233,32 @@ auto Ui::Impl::comp_changed() -> void {
 			a[key] = at->second * (1.0f - t);
 		}
 	}
-	comp_empty_a = now.rows.empty() ? (t >= 1.0f ? 1.0f : comp_empty_a + (1.0f - comp_empty_a) * t) : (t < 1.0f ? comp_empty_a * (1.0f - t) : 0.0f);
-	if (now.rows.empty()) { // (a line that is fading out keeps its words while rows are shown)
-		comp_empty_text = now.empty_line;
-		comp_empty_hint = now.empty_hint;
+	{ // (SM1, mend) each empty-list line eases by its own words: one that stays keeps its alpha, a new one comes in, one dropped goes out from where it was
+		std::vector<CompLine> lines;
+		const auto want = [&](const std::string &text, int slot) {
+			if (text.empty()) {
+				return;
+			}
+			float shown_a = 0.0f;
+			for (const CompLine &l : comp_lines) {
+				if (l.text == text && l.slot == slot) {
+					shown_a = comp_line_a(l);
+				}
+			}
+			lines.push_back(CompLine{ text, slot, shown_a, true });
+		};
+		if (now.rows.empty()) {
+			want(now.empty_line, 0);
+			want(now.empty_hint, 1);
+		}
+		for (const CompLine &l : comp_lines) {
+			const float cur = comp_line_a(l);
+			const bool stays = std::any_of(lines.begin(), lines.end(), [&](const CompLine &n) { return n.text == l.text && n.slot == l.slot; });
+			if (!stays && cur >= 0.002f) {
+				lines.push_back(CompLine{ l.text, l.slot, cur, false });
+			}
+		}
+		comp_lines = std::move(lines);
 	}
 	comp_prev = std::move(kept);
 	comp_prev_y = std::move(y);
@@ -468,16 +496,26 @@ auto Ui::Impl::paint_compendium() -> void {
 		const float a0 = t >= 1.0f || was == comp_prev_a.end() ? (t >= 1.0f ? 1.0f : 0.0f) : was->second;
 		paint_comp_entry(k, e, r, comp_shown(r) * (a0 + (1.0f - a0) * t), t >= 1.0f);
 	}
-	if (k.rows.empty()) { // (SM1, review) the line stays at the alpha it was shown at where the list stays empty
-		const float a = t >= 1.0f ? 1.0f : comp_empty_a + (1.0f - comp_empty_a) * t;
-		text(NOTEBOOK.x + 20, COMP_LIST.y + 24, k.empty_line, faded(DIM, a), 14);
-		if (!k.empty_hint.empty()) {
-			text(NOTEBOOK.x + 20, COMP_LIST.y + 46, k.empty_hint, faded(DIM, a), 13);
+	{ // the empty list's lines (SM1, mend): each at its own alpha, by its own words; one the list never changed from is shown at full
+		const auto at = [&](int slot) { return COMP_LIST.y + (slot == 0 ? 24.0f : 46.0f); };
+		const auto put = [&](const std::string &s, int slot, float alpha) {
+			if (alpha > 0.0f) {
+				text(NOTEBOOK.x + 20, at(slot), s, faded(DIM, alpha), slot == 0 ? 14 : 13);
+			}
+		};
+		const auto known = [&](const std::string &s, int slot) {
+			return std::any_of(comp_lines.begin(), comp_lines.end(), [&](const CompLine &l) { return l.wanted && l.text == s && l.slot == slot; });
+		};
+		for (const CompLine &l : comp_lines) {
+			put(l.text, l.slot, comp_line_a(l));
 		}
-	} else if (t < 1.0f && comp_empty_a > 0.0f) { // (and one that was shown fades out)
-		text(NOTEBOOK.x + 20, COMP_LIST.y + 24, comp_empty_text, faded(DIM, comp_empty_a * (1.0f - t)), 14);
-		if (!comp_empty_hint.empty()) {
-			text(NOTEBOOK.x + 20, COMP_LIST.y + 46, comp_empty_hint, faded(DIM, comp_empty_a * (1.0f - t)), 13);
+		if (k.rows.empty()) {
+			if (!known(k.empty_line, 0)) {
+				put(k.empty_line, 0, 1.0f);
+			}
+			if (!known(k.empty_hint, 1)) {
+				put(k.empty_hint, 1, 1.0f);
+			}
 		}
 	}
 	// the foot: what is below, and that what is not met stays hidden

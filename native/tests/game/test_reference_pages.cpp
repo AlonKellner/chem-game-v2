@@ -661,3 +661,22 @@ TEST_CASE("reference pages: at a person's pace, the compendium's doors to the pe
 		}
 	}
 }
+
+// (Stage 1581, the withdrawn sign-off) the empty list's hint names the periodic table only where the bench gives that door: the list is kept by
+// what is met and the table, so the door is in its key: nothing new met between the free lab and a puzzle, and the hint is gone
+TEST_CASE("reference pages: at a person's pace, the empty list's hint names the periodic table in the free lab and not in a puzzle that does not give it, nothing new met between (Stage 1581)") {
+	Hand hand;
+	std::string why;
+	REQUIRE_MESSAGE(hand.ui->set_progress(R"({"format":"chem-progress/1","done":[],"met":["copper"]})", why), why);
+	hand.open_reference();
+	hand.press("notebook:ref:compendium");
+	CHECK(hand.alpha_of("elements: the periodic table") > 0);
+	CHECK(hand.seen("compendium:ptable"));
+	hand.press("notebook:close");
+	hand.open_puzzle(puzzle_densities());
+	hand.open_reference();
+	hand.press("notebook:ref:compendium");
+	CHECK_FALSE(hand.seen("compendium:ptable"));
+	CHECK_MESSAGE(hand.alpha_of("elements: the periodic table") < 0, "the hint names a door the puzzle does not give");
+	CHECK(hand.alpha_of("no compound met yet") > 0);
+}

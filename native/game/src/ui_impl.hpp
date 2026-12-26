@@ -1313,6 +1313,7 @@ struct Ui::Impl {
 	};
 	struct CompKept {
 		uint64_t stamp = ~0ull, serial = 0;
+		bool door = true; // (mend) the periodic table's door when it was made: the hint names it
 		std::vector<compendium::Row> rows;
 		std::vector<CompEntry> entries;
 		std::vector<std::string> labels; // the labels any met substance has, in the rules' order: their chips
@@ -1343,8 +1344,16 @@ struct Ui::Impl {
 	CompKept comp_prev; // the list as it stood when its rows last changed, painted fading out while the new one fades in
 	std::map<std::string, float> comp_prev_y; // each entry of the list that was (a row's species, a letter's "#L"): its top on the screen then
 	std::map<std::string, float> comp_prev_a; // (SM1, review) and the alpha it was shown at then (a half-faded row eases on from there)
-	float comp_empty_a = 0.0f; // the alpha the "no match" line was shown at when the rows last changed (it keeps it where the list stays empty)
-	std::string comp_empty_text, comp_empty_hint; // (and what it read)
+	// (SM1, mend) the empty list's lines, each by its own words: the alpha it was shown at when the rows last changed, its slot (0 the message, 1 the hint)
+	// and whether the list now says it (it eases to 1) or has dropped it (it eases to 0): a changed message or a hint comes and goes by itself
+	struct CompLine {
+		std::string text;
+		int slot = 0;
+		float a0 = 0.0f;
+		bool wanted = true;
+	};
+	std::vector<CompLine> comp_lines;
+	float comp_line_a(const CompLine &l) const; // its alpha now
 	double comp_swap_since = -1.0e9;
 	float comp_swap_t() const; // the new list's share shown now (1 when no change is easing)
 	static Rect comp_ptable_rect(); // the "periodic table" button, atop the list, right of its title
