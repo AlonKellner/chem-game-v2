@@ -1480,6 +1480,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME docs_only_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/docs_only.py --self-test)
     # (Stage 599) tools/inbox.py: sign-off requests, their verdicts, the user's kept
     add_test(NAME inbox_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/inbox.py --self-test)
+    # (Stage 1591) tools/review_gate.py: a stage that needs a review and has none that passes is neither signed nor landed
+    add_test(NAME review_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_gate.py --self-test)
     # (Stage 822) GAME_SPEC §18's ids and names, as the lab names a failure by them (made as it builds)
     add_test(NAME catalogue_names_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/catalogue_names.py --self-test)
     add_test(NAME said_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/said.py --self-test)
