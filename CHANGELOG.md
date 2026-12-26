@@ -1,5 +1,11 @@
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
+- **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
+  `docs/TDD_1574_STRIP_UNDER_SWITCH.md`): Playtest found, playing 1438's gestures over 1513, that in the free lab with
+  the ideal lab on the strip's first chip lay over "real", "ideal" and "both", so a press on "both" opened Storage. While
+  a pair stands the strip's top is the switch's row's foot and 8 px, eased there as its x is (SM1). Test:
+  `test_goal_strip.cpp`, "both" pressed at a person's pace with goals handed in.
+
 ## Unreleased (2026-12-26, Stage 1559; a marked place on the bench, and the hand)
 
 - **A mark on the bench, and a goal that a vessel stands on it** (GAME_SPEC 0.1604.6, §13.24 "A marked place on the
