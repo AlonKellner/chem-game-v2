@@ -2105,6 +2105,9 @@ bool Ui::set_progress(std::string_view progress_json, std::string &why) {
 	impl_->done = std::move(done);
 	impl_->memory = std::move(memory);
 	++impl_->memory_stamp;
+	if (log.rows.size() != impl_->reaction_log.rows.size()) {
+		impl_->log_h.clear(); // (Stage 1488) another log: its rows shown at their heights; the same rows, solved, ease
+	}
 	impl_->reaction_log = std::move(log); // (Stage 1173)
 	impl_->log_scroll = impl_->chart_scroll = impl_->acid_scroll = Impl::Scrolled{};
 	return true;

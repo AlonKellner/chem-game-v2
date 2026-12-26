@@ -11017,8 +11017,14 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   other worked out); making a solution (mol/L × mL → g), warned where the concentration passes the model's solubility;
   dilution (c1 V1 = c2 V2). Each writes its result to the notebook (`page:calc:note:<moles|solution|dilution>`), as the
   notebook's calculator does.
-- **Reactions you have seen**: a titled hook only (`page:reactions`); its data (Stage 1165's reaction signs) is not on
-  this stage's base.
+- **Reactions you have seen** (Stage 1488, `docs/TDD_1488_REACTIONS_SEEN.md`; row d's "reactions seen"): under the
+  heading (`page:reactions`), each row of the reaction log (§13.29) that takes or makes the substance, the newest first
+  (`lab::seen_with`, `lab/reaction_log.hpp`; PG2): its equation in runs (§13.25, the arrow a drawn mark), "from ... ·
+  makes ..." with each other substance a name (§13.26: its card, and from it its page; the page's own substance in the
+  text's ink), and its heat and where and when it was first seen; each row `page:reaction:<k>`, k its index in the log,
+  its words in the tree the equation and the rest. A substance in none: "none seen yet: each reaction you see it in is
+  listed here". A row seen on a secret bench not yet solved is on no page; one seen on a bench hiding what forms is on
+  the pages of what it takes only, "?" for what it makes, until its bench is solved (§13.29, R-LESSON-2).
 - **An element's page** (`lab::page::element_page`): its name and symbol, its tile, its atomic number and standard atomic
   weight (`data/elements.json`, IUPAC and CIAAW), and the substances met whose formula has it, each a name with its "›"
   to its page. Its shells and configuration are row d2's; the periodic table is §13.33's.
@@ -11026,7 +11032,7 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   part out of the view fades over 14 px. `Ui::locate` finds a part only wholly in the view: `page:<species>` or
   `page:element:<symbol>` (the page), `page:back`, `page:label:<l>`, `page:source:<fact>`, `page:cite:<fact>` (its open
   box), `page:calc:<grams|moles|molarity|volume|stock|wanted|made>`, `page:calc:note:<...>`, `page:goto:<species>`,
-  `page:reactions`. In the element tree its parts are the group `page`, one stop of Tab, the arrows between them,
+  `page:reactions`, `page:reaction:<k>` (Stage 1488). In the element tree its parts are the group `page`, one stop of Tab, the arrows between them,
   scrolling it at its edge; a card's "open the page" is in the names' group, Enter on it opens the page.
 
 ### 13.33 The periodic table
@@ -11170,6 +11176,13 @@ and "metals", a row for each metal met so far.
   less (where and when it was first seen stay). Until its bench is solved (its id in progress's "done"; the free lab's
   never is), the tab shows a secret row as `signs::SECRET_WORDS` and its heat, and a row hiding its products with "?"
   for what it makes (`lab::shown_as`); its words in the tree the same.
+- **What a row keeps from view** (Stage 1488, R-LESSON-2): a row keeps the species it takes and makes, by id, as its
+  sign's panel names them (`signs::species_of`; "takes", "makes" in progress), and what its bench kept from view when it
+  was seen (`lab::Hidden`; "hidden": "all" on a secret bench not yet solved, "products" on one with `products_hidden`),
+  lowered when it is seen again on a bench that keeps less. Until its bench is solved (its id in progress's "done";
+  the free lab's never is), the tab shows a secret row as `signs::SECRET_WORDS` and its heat, and a row hiding its
+  products with "?" on the right (`lab::shown_as`); a compendium page lists it as §13.28 says. A row of an older file
+  has no lists: its terms are read back to the table's species (`lab::species_in`).
 - **Its rows** are text in runs (§13.25), the newest on top: each formula's counts lowered and its charge raised, a
   coefficient glued to its formula, its phase after it, and the arrow, which the bundled face has not, a mark drawn as a
   line and a head (`typeset::Mark::Arrow`), `ARROW_EM` (1.25) of its run's size wide, part of the run's measured width
@@ -11696,6 +11709,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | NC1 | A name's card never comes or goes in one frame (Stage 1254; §13.26; `lab::cards::check_NC1`, `lab/name_cards.hpp`; SM1 on the screen's cards): its share shown, frame by frame, is within 0 and 1 and moves by no more than a frame's part of `FOCUS_FADE_S` (and a hundredth), from nothing before its first frame; held by the person-paced tests `name cards: at a person's pace, ...` over a card opened, travelled to, left and nested. **Self-test:** fires on a card come at once, one gone at once and a share past 1 (`name cards: NC1 holds a fade and fires on ...`) | 1/100 of the share | 1254 |
 | LB1 | A label is its rule's (Stage 1277; §13.27; `lab::compendium::check_LB1`, `lab/compendium.hpp`): every label a compendium row shows is one `data/labels.json` states, each in the rules' order, and every label the rules give the substance is shown, none missing; the gate reads the formula's rules (ion, element, oxide, hydrate) again from `data/species.json` and holds every substance of a puzzle's or an experiment's bench to a label, but a listed few. **Self-test:** fires on a label no rule gives and on a rule's label missing (`compendium: LB1 fires on ...`) | exact | 1277 |
 | PG1 | Every fact on a page has its source (Stage 1295; §13.28; `lab::page::check_PG1`, `lab/compendium_page.hpp`): each fact a compendium page shows stands on values of the data, and each of those has an entry of `data/sources.json` that is a claim (measured, calibrated or estimated) and names its source, every work it cites in `data/references.json` (an entry not yet migrated: its own words); a fact any of whose values lacks one is left off; held over every species' and every element's page. **Self-test:** fires on a value with no entry, a design's, an entry citing no work, a work not in the registry, an unmigrated entry with no words, and a fact on no value (`pages: PG1 fires on ...`) | exact | 1295 |
+| PG2 | A page lists the reactions seen with its substance, and no secret (Stage 1488; §13.28; `lab::check_PG2`, `lab/reaction_log.hpp`): the rows a substance's page lists are every row of the reaction log that takes or makes it and may be shown on its page (`lab::shown_as`: a row of a secret bench not yet solved on no page, one hiding its products not on a page of what it makes), each once, the newest first; checked as each page is laid; the self-test lists a row that holds no substance of it, misses one, lists one twice, lists them oldest first, names a row the log has not, lists a secret row, and lists a row hiding its products on its product's page | exact | 1488 |
+| LG1 | A row of the reaction log's tab never changes its height or its top at once (Stage 1488, SM1; §13.29; `lab::check_LG1`, `lab/reaction_log.hpp`): a row's height eases from where it stood to what its words now need (its bench solved: a secret row's one line of words becomes its equation), the rows under it moving with it and the scroll limit with the total; one row's height or top, frame by frame, moves no more than 600 px a second times the frame (10 px at 60 a second); held in the person-paced test of a puzzle solved with the tab open; the self-test fires on a row jumped at once, a jump back, and a height that is not a number | a hundredth | 1488 |
 | PT1 | A hidden slot of the periodic table shows nothing of its element (Stage 1411; §13.33; `lab::ptable::check_PT1`, `lab/periodic_table.hpp`): no word drawn in a hidden slot's rectangle, nor its tree's label or value, is its element's symbol, name or standard atomic weight (any element `data/elements.json` has of its number); held on the screen with every element of the file looked at but four, each slot's drawn text and tree words. **Self-test:** fires on a hidden slot told by its name, its symbol drawn and its weight drawn (`periodic table: PT1 holds ... and fires on ...`) | exact | 1411 |
 | PZ1 | Every puzzle can be solved (Stage 1439; §13.7; `test_puzzle_solutions.cpp`): each puzzle the game lists has a solution, its walk-through as the lab's commands (`native/tests/data/puzzle_solutions.json`), and played on the bench the game opens for it, a frame after each, it ends with the puzzle solved; a solution cut short leaves it unsolved, and a step the bench refuses fails it | exact | 1439 |
 | CP1 | The calculator's prediction is the bench's own (Stage 1391; §13.32; `lab::predict::check_CP1`, `lab/predict.hpp`): of two substances, each net process that joins them, seen on either side (1 % of its scarcer reactant and a micromole), is on the other by its key (the formulas it takes and forms, terms of at least 5 % of its largest), and their shares of their scarcer reactants are within 5 points, or a tenth of the larger; held over every pair the data's tutorials and puzzles mix (the calculator's hidden tube against a player's beakers poured together; 219 pairs), but those it does not ask (an ion alone; more than a beaker holds), each with why. **Self-test:** fires on a share moved past its tolerance, a process dropped from either side and a product added (`calculator: CP1 fires on ...`) | 5 points, or a tenth | 1391 |

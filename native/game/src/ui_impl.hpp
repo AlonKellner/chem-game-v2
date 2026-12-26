@@ -1207,7 +1207,8 @@ struct Ui::Impl {
 	struct PagePart { // a part of the page, its rectangle on the page (x the screen's, y from the page's top)
 		// (Stage 1404) Runs: words in runs (a name's hover among them); a prediction's: Pred (its box, the result's
 		// state: working, the verdict), a toggle chip, a button, a line of its result
-		enum Kind { Title, Formula, Chip, MadeOf, Picture, Heading, FactRow, Marker, Box, Field, Note, Words, Met, Goto, Runs, Toggle, Button, Working };
+		// (Stage 1488) Seen: a reaction seen with the substance, its box (its words the part's text; its runs over it)
+		enum Kind { Title, Formula, Chip, MadeOf, Picture, Heading, FactRow, Marker, Box, Field, Note, Words, Met, Goto, Runs, Toggle, Button, Working, Seen };
 		Kind kind = Words;
 		std::string name; // what locate finds it by ("" none)
 		Rect r;
@@ -1216,7 +1217,7 @@ struct Ui::Impl {
 		uint32_t color = 0;
 		float size = 13.0f;
 		std::vector<typeset::Run> runs; // (Stage 1404) a Runs part's
-		int8_t layer = 0; // (Stage 1404) 0 the page's; 1 the prediction's result (faded in), 2 below it (moved as its height eases)
+		int8_t layer = 0; // (Stage 1404) 0 the page's; 1 the prediction's result (faded in), 2 below it (moved as its height eases); (Stage 1488) 3, 4, 5 the reactions seen's (seen_dy)
 	};
 	struct PageKept {
 		std::string key;
@@ -1233,13 +1234,24 @@ struct Ui::Impl {
 		std::vector<page::Fact> pred_facts;
 		std::string pred_said;
 		bool pred_offered = false;
+		std::vector<size_t> seen; // (Stage 1488, §13.28) the reactions it lists, by their index in the log, newest first
 	};
 	mutable PageKept page_kept;
+	std::string seen_key() const; // (Stage 1488) what the page's reactions stand on: the log's rows, what each hides, what was solved
 	const PageKept &page_now() const; // the page as it stands (kept by its name, the memory and the sources)
 	float page_scroll() const;
 	float page_most() const { return std::max(0.0f, page_now().height + pred_shift() - PAGE_VIEW.h); }
 	void page_scroll_by(float by);
-	Rect page_rect(const PagePart &p) const { return Rect{ p.r.x, PAGE_VIEW.y + p.r.y - page_scroll() + (p.layer == 2 ? pred_shift() : 0.0f), p.r.w, p.r.h }; }
+	Rect page_rect(const PagePart &p) const { return Rect{ p.r.x, PAGE_VIEW.y + p.r.y - page_scroll() + (p.layer >= 2 ? pred_shift() : 0.0f) + seen_dy(p), p.r.w, p.r.h }; }
+	// (Stage 1488, §13.28) the reactions seen, as the log grows with the page open (SM1): a part's layer 3 a seen row's (its
+	// index the row's), 4 a row new since the page was last laid (faded in), 5 what is under the rows. Each row's top and the
+	// rows' foot as last laid; what each row and what is under them still has to move, eased to nought from `seen_since`
+	mutable std::string seen_page;
+	mutable std::map<size_t, float> seen_row_y, seen_from_dy;
+	mutable float seen_end = 0.0f, seen_below_dy = 0.0f, seen_dur = 0.0f;
+	mutable double seen_since = -1.0e9;
+	float seen_t() const; // 0 as the rows began to move, 1 once they are where they were laid
+	float seen_dy(const PagePart &p) const;
 	float page_part_shown(const Rect &r) const; // 1 within the view, fading to 0 COMP_FADE_PX past its edge
 	bool page_locate(std::string_view what, Rect &r) const; // a part all within the view; the page itself
 	std::vector<std::string> page_names() const;
@@ -2773,6 +2785,11 @@ struct Ui::Impl {
 	};
 	std::vector<ListRow> list_rows() const; // the tab shown's (none on another)
 	float log_row_height(const LoggedReaction &r) const;
+	// (Stage 1488, SM1) each row's height as shown, oldest first: a row's height changes with what its words say (its bench
+	// solved), and eases from where it stood to there, the rows under it moving with it, the scroll limit with the total;
+	// none while the log's tab is shut (every row then shown at its height)
+	std::vector<double> log_h;
+	float log_shown_h(size_t row) const;
 	std::vector<typeset::Run> log_row_runs(const LoggedReaction &r) const;
 	std::string log_row_words(const LoggedReaction &r) const; // (Stage 1514) its equation in words, as it may be told (shown_as)
 	double list_height(int tab) const; // all its rows, px

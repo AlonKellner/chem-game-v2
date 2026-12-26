@@ -1195,6 +1195,15 @@ header. The clauses stage by stage follow, a section a layer.
   the list alone; `comp_open_rect` (a row's "›"); `card_laid` lays a card's "open the page", `names_shown` a nested card's,
   `names_press` opens it; the page in `locate_area`, `names_now`, the tree (`ui_a11y.cpp`: the group `page`, a grid that
   scrolls at its edge; `page:open:` in the names'). Tests: `test_compendium_pages.cpp`.
+- (Stage 1488, `docs/TDD_1488_REACTIONS_SEEN.md`, GAME_SPEC §13.28, §13.29) `reaction_log.hpp`, `src/reaction_log.cpp`:
+- (Stage 1488, SM1, LG1) `ui_log.cpp`: the log tab's rows' heights as shown (`log_h`) eased to what their words need, laid and summed from those (`log_shown_h`); `reaction_log.hpp`: `check_LG1`.
+  `Hidden`, `LoggedReaction::takes`, `makes`, `hidden` (filled by `ReactionLog::see` from `signs::species_of` and the
+  view's `secret`, `products_hidden`; kept with progress only where a row has them), `shown_as`, `species_in`,
+  `seen_with`, `check_PG2`. `ui_impl.hpp`: `PagePart::Seen`, `PageKept::seen`, `seen_key` (in `page_now`'s key), the rows' easing (`seen_page`,
+  `seen_row_y`, `seen_from_dy`, `seen_t`, `seen_dy`, in `page_rect`: layers 3 to 5);
+  `page_now` lays the reactions seen (`src/ui_compendium_page.cpp`; a Runs part draws an arrow mark), `log_row_runs` and
+  `log_row_words` follow `shown_as` (`src/ui_log.cpp`); the rows in the tree (`ui_a11y.cpp`: `page:reaction:<k>`, a
+  row, its value its words). Tests: `test_reactions_seen.cpp`.
 - (Stage 1423, `docs/TDD_1423_STRUCTURE_PICTURES.md`, GAME_SPEC §13.26, §13.28, §18 ST1) `structures.hpp`,
   `src/structures.cpp` (namespace `lab::structures`): `Atom`, `Bond`, `Count`, `Bracket`, `Picture`, `layout` (a SMILES's
   2D layout: rings as regular polygons, chains zigzagged, a salt as its ions, a counted polyatomic ion bracketed),

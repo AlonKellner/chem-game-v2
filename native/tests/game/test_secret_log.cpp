@@ -346,9 +346,9 @@ const char *const CHALK = "CaCO3(s) + 2 HCl(aq) -> CO2(g) + CaCl2(aq) + H2O(l)";
 
 TEST_CASE("secret log: a row's \"hidden\" is kept with progress only where it applies, an older file is written back as it was, and another word is refused (Stage 1514)") {
 	lab::ReactionLog log;
-	log.rows.push_back(lab::LoggedReaction{ "A(s) -> B(g)", -1000.0, "cup", "", 5 });
-	log.rows.push_back(lab::LoggedReaction{ "C(s) -> D(g)", std::nullopt, "tube", "sharp_or_deep", 6, lab::Hidden::All });
-	log.rows.push_back(lab::LoggedReaction{ "E(s) -> F(g)", -2000.0, "flask", "a_puzzle", 7, lab::Hidden::Products });
+	log.rows.push_back(lab::LoggedReaction{ "A(s) -> B(g)", -1000.0, "cup", "", 5, {}, {}, lab::Hidden::None });
+	log.rows.push_back(lab::LoggedReaction{ "C(s) -> D(g)", std::nullopt, "tube", "sharp_or_deep", 6, {}, {}, lab::Hidden::All });
+	log.rows.push_back(lab::LoggedReaction{ "E(s) -> F(g)", -2000.0, "flask", "a_puzzle", 7, {}, {}, lab::Hidden::Products });
 	const nlohmann::json j = lab::log_json(log);
 	CHECK_FALSE(j[0].contains("hidden"));
 	CHECK(j[1].at("hidden") == "all");
@@ -575,4 +575,71 @@ TEST_CASE("secret log: at a person's pace: a bench hiding its products shows wha
 	Hand other{ *open };
 	other.open_tab();
 	tab_shows(*open, equation);
+}
+
+TEST_CASE("secret log: LG1 holds a row's height and top, and fires on a row that jumps (Stage 1488)") {
+	const double frame = 1.0 / 60.0;
+	CHECK(lab::check_LG1(std::vector<float>{ 40.0f, 43.0f, 47.0f, 52.0f, 52.0f }, frame).empty());
+	CHECK(lab::check_LG1(std::vector<float>{ 40.0f, 40.0f, 62.0f }, frame).rfind("LG1", 0) == 0); // (at once)
+	CHECK(lab::check_LG1(std::vector<float>{ 62.0f, 62.0f, 40.0f }, frame).rfind("LG1", 0) == 0); // (and back at once)
+	CHECK(lab::check_LG1(std::vector<float>{ 40.0f, std::nanf("") }, frame).rfind("LG1", 0) == 0);
+}
+
+TEST_CASE("secret log: at a person's pace: a puzzle solved with the reactions tab open: each row's height and top ease to what its words need, no frame's jump (LG1) (Stage 1488)") {
+	// a row's words become its equation as its puzzle is solved: a long one (two lines) for the one line of the secret words
+	const std::string longer = "Ca2+(aq) + 2 HCO3-(aq) + 46 CO2(aq) + 2 H+(aq) + 3 Cl-(aq) -> 48 CO2(g) + CaCO3(s) + H2O(l) + CaCl2(aq)";
+	for (const std::string id : { "sharp_or_deep", "acid_water_base" }) {
+		CAPTURE(id);
+		std::unique_ptr<lab::Ui> ui = catalogue_screen();
+		std::string why;
+		REQUIRE_MESSAGE(ui->choose(id, why), why);
+		frames(*ui, 2);
+		nlohmann::json rows = nlohmann::json::array();
+		for (const char *vessel : { "cup", "tube" }) {
+			rows.push_back({ { "equation", longer }, { "heat_kj_mol", -17.8 }, { "vessel", vessel }, { "bench", id }, { "ticks", 60000000 }, { "hidden", "all" } });
+		}
+		set_progress(*ui, progress_of(rows, {}));
+		Hand hand{ *ui };
+		hand.open_tab();
+		const std::vector<lab::a11y::Element> before = rows_of(*ui);
+		REQUIRE_FALSE(before.empty());
+		// solved, with the tab open (the same rows kept: their words now the equation's)
+		set_progress(*ui, progress_of(logged(*ui), { id }));
+		// each row's height and top frame by frame, a stretch of frames it is in the tree (a row not wholly in the list is not)
+		std::vector<std::vector<std::vector<float>>> heights(2), tops(2); // [row][stretch][frame]
+		std::vector<bool> was(2, false);
+		const auto note = [&](const std::vector<lab::a11y::Element> &now) {
+			for (size_t k = 0; k < 2; ++k) {
+				const bool in = k < now.size();
+				if (in && !was[k]) {
+					heights[k].emplace_back();
+					tops[k].emplace_back();
+				}
+				if (in) {
+					heights[k].back().push_back(now[k].h);
+					tops[k].back().push_back(now[k].y);
+				}
+				was[k] = in;
+			}
+		};
+		note(before);
+		for (int f = 0; f < 120; ++f) {
+			ui->frame(1.0 / 60.0);
+			note(rows_of(*ui));
+		}
+		for (size_t k = 0; k < 2; ++k) {
+			CAPTURE(k);
+			for (size_t t = 0; t < heights[k].size(); ++t) {
+				CHECK_MESSAGE(lab::check_LG1(heights[k][t], 1.0 / 60.0).empty(), lab::check_LG1(heights[k][t], 1.0 / 60.0));
+				CHECK_MESSAGE(lab::check_LG1(tops[k][t], 1.0 / 60.0).empty(), lab::check_LG1(tops[k][t], 1.0 / 60.0));
+			}
+		}
+		REQUIRE_FALSE(heights[0].empty());
+		MESSAGE(id, ": row 0's height ", heights[0].front().front(), " -> ", heights[0].back().back(), "; stretches ", heights[0].size(), " and ", heights[1].size());
+		CHECK(heights[0].front().size() > 20u); // (the ease takes frames, in the tree all the while)
+		CHECK(heights[0].back().back() > heights[0].front().front() + 10.0f); // (it did change: the test is of an ease, not of nothing)
+		for (const lab::a11y::Element &row : rows_of(*ui)) {
+			CHECK_MESSAGE(row.value.find(longer) != std::string::npos, row.value);
+		}
+	}
 }
