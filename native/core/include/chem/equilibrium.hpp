@@ -24,6 +24,7 @@ struct Equilibrium {
 	std::string why;
 	int rounds = 0;
 	double temperature = 0.0; // K
+	double pressure = 0.0; // Pa (solve()'s alone, its layer's head apart)
 	// each species' amount, in quanta as CellState::amount counts them, real
 	std::vector<double> quanta;
 	// what is left at the answer: the largest affinity over RT among the reactions that can go, and the largest
@@ -86,7 +87,9 @@ public:
 	Settling settle(const SpeciesTable &table, const CellState &cell, const CellMeta *meta = nullptr);
 	// (Stage 1589, GAME_SPEC §8, The solve's slope) The same cell's answer by Newton's rounds with the activities' own slopes,
 	// each mixture's amount a number that can come to nought: what open() is to give way to (T-CORE-6). No step asks it yet
-	Equilibrium solve(const SpeciesTable &table, const CellState &cell, double room_pressure = P_ATMOSPHERE, double over = 0.0);
+	// `meta`: the cell's standing: open at its room's pressure (and its layer's head), sealed at its volume, or a sealed
+	// vessel's layer against its cushion; null: open, a room at one atmosphere
+	Equilibrium solve(const SpeciesTable &table, const CellState &cell, const CellMeta *meta = nullptr);
 	// how many holdings it keeps a plan for
 	size_t plans() const { return plans_.size(); }
 

@@ -1033,8 +1033,103 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 	return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
 }
 
+namespace {
+
+// (Stage 1589, Held) a composition's pressure, its temperature with it, and how its volume moves, by its standing: the same
+// models thermal_state asks (Sealed, Pressed against its Cushion). heat.defined false where it has none
+void stand(const SpeciesTable &table, std::span<const double> quanta, std::span<const size_t> held, std::span<const size_t> wanted, const ExcessHeat &own, const Mix &mix, Heat &heat, Held &at) {
+	const double room = at.meta != nullptr ? at.meta->room : P_ATMOSPHERE, head = head_of(at.meta);
+	const bool sealed = is_sealed(at.meta), pressed = is_pressed(at.meta);
+	at.pressure = room;
+	at.moves = false;
+	at.grows = at.gives = at.empty = 0.0;
+	at.volume.assign(quanta.size(), 0.0);
+	at.mixing.assign(quanta.size(), 0.0);
+	MixingVolume mixes;
+	if ((sealed || pressed || head != 0.0) && has_mixing_volume(table)) {
+		mixes = mixing_volume(table, mix, true);
+	}
+	if (sealed || pressed) {
+		double fixed = 0.0;
+		Expanding expanding(table);
+		int liquids = 0;
+		for (const size_t s : held) { // (volumes_of's)
+			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (!(quanta[s] > 0.0) || def.wall || def.phase == Phase::Gas) {
+				continue;
+			}
+			const double v = quanta[s] * MOL_PER_QUANTUM * def.molar_volume;
+			if (def.phase != Phase::Aqueous && !(def.molar_volume > 0.0)) {
+				heat.defined = false;
+				return;
+			}
+			(def.phase == Phase::Solid ? fixed : expanding.by[def.phase == Phase::Liquid ? static_cast<size_t>(def.liquid) : 0]) += v;
+			liquids += def.phase == Phase::Liquid ? 1 : 0;
+		}
+		if (mixes.any && (liquids >= 2 || (liquids > 0 && mix.dissolved > 0.0))) {
+			expanding.by.grow(mixes.by.size());
+			mixes.by.each([&](size_t k) { expanding.by[k] += mixes.by[k]; });
+		}
+		const double gas = mix.gas * MOL_PER_QUANTUM, formation = heat.formation + own.enthalpy;
+		Pressed contents{ formation, heat.total_capacity, gas, fixed, expanding, 0.0, room };
+		Pressed::State state;
+		heat.defined = false;
+		if (sealed) {
+			const Sealed model{ formation, heat.total_capacity, gas, at.meta->volume, fixed, expanding, room };
+			Sealed::State found;
+			if (!model.solve(table, heat.energy, 0.0, found)) {
+				return;
+			}
+			heat.kelvin = found.temperature;
+			at.pressure = found.pressure;
+			at.moves = found.pressure > 0.0; // (a void: nothing presses, whatever a little of it does)
+			at.empty = at.moves ? 0.0 : found.free;
+		} else {
+			const Cushion cushion(*at.meta);
+			if (!layer_state(table, contents, cushion, heat.energy, 0.0, state, at.pressure)) {
+				return;
+			}
+			heat.kelvin = state.temperature;
+			at.moves = !cushion.none();
+			at.gives = cushion.none() ? 0.0 : cushion.cushion / (CUSHION_POWER * at.pressure) * pow(cushion.p0 / at.pressure, 1.0 / CUSHION_POWER);
+		}
+		heat.defined = heat.kelvin > 0.0 && at.pressure >= 0.0;
+		contents.over = at.pressure - room;
+		if (at.pressure > 0.0) {
+			contents.at(table, heat.kelvin, state);
+			heat.total_capacity = state.slope; // (at its pressure)
+			at.grows = gas * GAS_CONSTANT / at.pressure;
+			at.gives += gas * GAS_CONSTANT * heat.kelvin / (at.pressure * at.pressure);
+		}
+		expanding.by.each([&](size_t g) {
+			if (expanding.by[g] != 0.0) {
+				double de = 0.0, dk = 0.0;
+				const double e = expansion(table, static_cast<int32_t>(g), heat.kelvin, &de), k = compressibility(table, static_cast<int32_t>(g), heat.kelvin, &dk);
+				at.grows += expanding.by[g] * (de * (1.0 - k * contents.over) - e * dk * contents.over);
+				at.gives += expanding.by[g] * e * k;
+			}
+		});
+	}
+	at.over = at.pressure - room + head;
+	for (const size_t s : wanted) {
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (def.wall) {
+			continue;
+		}
+		if (def.phase == Phase::Gas) {
+			at.volume[s] = at.pressure > 0.0 ? GAS_CONSTANT * heat.kelvin / (at.pressure + head) : 0.0;
+			continue;
+		}
+		at.mixing[s] = mixing_partial(def, static_cast<int32_t>(s), mix, mixes);
+		const int32_t group = def.phase == Phase::Liquid ? def.liquid : 0;
+		at.volume[s] = def.phase == Phase::Solid ? def.molar_volume : (def.molar_volume + at.mixing[s]) * expansion(table, group, heat.kelvin) * (1.0 - compressibility(table, group, heat.kelvin) * at.over);
+	}
+}
+
+} // namespace
+
 Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, Heat &heat, std::span<double> ln_activity, std::span<Presence> presence,
-		std::span<double> excess_enthalpy, std::span<const size_t> held, std::span<const size_t> wanted, Liquids *strata) {
+		std::span<double> excess_enthalpy, std::span<const size_t> held, std::span<const size_t> wanted, Liquids *strata, Held *at) {
 	Mix mix(table.solution().ions.size());
 	if (strata != nullptr) {
 		strata->count = 1;
@@ -1067,10 +1162,16 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 	heat.total_capacity = heat.capacity + own.capacity;
 	heat.kelvin = heat.total_capacity > 0.0 ? T0 + (heat.energy - heat.formation - own.enthalpy) / heat.total_capacity : 0.0;
 	heat.defined = heat.total_capacity > 0.0 && heat.kelvin > 0.0;
+	if (at != nullptr) {
+		stand(table, quanta, held, wanted, own, mix, heat, *at);
+	}
 	if (!heat.defined) {
 		return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
 	}
 	mix.kelvin = heat.kelvin;
+	if (at != nullptr) {
+		mix.pressure_ratio = (at->pressure + head_of(at->meta)) / P_STANDARD;
+	}
 	excess::at_kelvin(table, mix);
 	const SolutionDef &model = table.solution();
 	for (const size_t s : wanted) {

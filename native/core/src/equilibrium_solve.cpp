@@ -4,6 +4,8 @@
 // The Gibbs energy's stationary point under what the reactions conserve and the enthalpy: a round is Newton's on
 //   g_r + sum_s H_rs dm_s - theta_r tau = sum_j C_jr pi_j   (a mixture's species; a solid's the same with no H)
 //   sum_r C_jr (m_r + dm_r) = b_j,   sum_r h_r dm_r + Cp tau = 0
+// (a cell whose pressure moves with it, sealed or against its cushion: v_r dP on the potentials' left, - T V_T dP on the
+// enthalpy's, and sum_r v_r dm_r + V_T tau = (its cushion's give - V_P) dP; its pressure is each round's own, thermo_detail.hpp)
 // with H the mixtures' second derivatives, the activity coefficients' in them. H alone has no inverse (a mixture taken in
 // proportion moves none of its potentials): H = D - E M^-1 E^T (thermo_detail.hpp), so with y = M^-1 E^T dm, each
 // stratum's change as a share of it, dm = S (C^T pi + E y + theta tau - g), S = D^-1: what is left is a small system in pi, y,
@@ -81,7 +83,7 @@ void answer(const std::vector<double> &d, const std::vector<size_t> &turns, size
 
 } // namespace
 
-Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState &cell, double room_pressure, double over) {
+Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState &cell, const CellMeta *meta) {
 	Equilibrium out;
 	const auto count = static_cast<size_t>(table.species_count());
 	out.quanta.assign(count, 0.0);
@@ -93,7 +95,9 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 	const std::shared_ptr<const Plan> kept = plan_of(table, cell);
 	const Plan &plan = *kept;
 	const std::vector<size_t> &maybe = plan.held, &at = plan.at;
-	const std::vector<double> mixing = over != 0.0 ? mixing_partials(table, cell, at) : std::vector<double>{};
+	detail::Held standing;
+	standing.meta = meta;
+	const double head = meta != nullptr && meta->layer && !meta->reservoir ? meta->head : 0.0;
 	const double energy = static_cast<double>(cell.energy) * JOULE_PER_QUANTUM;
 	out.live = static_cast<int>(plan.live.size());
 	const auto refuse = [&](std::string why) {
@@ -116,10 +120,12 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 		return capacity > 0.0;
 	};
 	double formation = 0.0, capacity = 0.0;
-	if (!own_sums(formation, capacity) || !(T0 + (energy - formation) / capacity > 0.0)) {
+	if (const Thermal thermal = thermal_state(table, cell, meta); thermal.defined && thermal.temperature > 0.0) {
+		out.temperature = thermal.temperature;
+		out.pressure = thermal.pressure;
+	} else {
 		return refuse("the cell has no temperature");
 	}
-	out.temperature = T0 + (energy - formation) / capacity;
 	if (plan.live.empty()) {
 		out.converged = true;
 		return out;
@@ -173,7 +179,7 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 		}
 	}
 
-	std::vector<double> ln_activity(count, 0.0), excess_enthalpy(count, 0.0), g(reacting), h(reacting), theta(reacting), step(reacting), grows(reacting), a, x, d, b, root;
+	std::vector<double> ln_activity(count, 0.0), excess_enthalpy(count, 0.0), g(reacting), h(reacting), theta(reacting), takes(reacting), step(reacting), grows(reacting), a, x, d, b, root;
 	std::vector<detail::Presence> presence(count, detail::Presence::Present);
 	std::vector<std::vector<double>> cm;
 	std::vector<size_t> order, ordered, in_it, members, leads, turns; // (leads: each sum's own species; turns: the rows' order in D's factor)
@@ -193,12 +199,13 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 			return refuse("the cell has no temperature");
 		}
 		detail::Heat heat{ energy, formation, capacity };
-		const detail::Totals sums = detail::activities(table, out.quanta, room_pressure / P_STANDARD, heat, ln_activity, presence, excess_enthalpy, maybe, at, &strata);
+		const detail::Totals sums = detail::activities(table, out.quanta, 1.0, heat, ln_activity, presence, excess_enthalpy, maybe, at, &strata, &standing);
 		if (!heat.defined) {
 			return refuse("the cell has no temperature");
 		}
 		const double kelvin = heat.kelvin, rt = GAS_CONSTANT * kelvin;
 		out.temperature = kelvin;
+		out.pressure = standing.pressure;
 		for (size_t r = 0; r < reacting; ++r) {
 			m[r] = out.quanta[at[r]] * MOL_PER_QUANTUM;
 		}
@@ -244,9 +251,10 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 			const SpeciesDef &sp = *def[r];
 			const double standard = sp.hf + sp.cp * (kelvin - T0);
 			g[r] = (standard - kelvin * (sp.s0 + sp.cp * log(kelvin / T0))) / rt;
-			if (over != 0.0) {
-				g[r] += potential_over(table, sp, kelvin, over, mixing[at[r]]) / rt;
+			if (standing.over != 0.0) {
+				g[r] += potential_over(table, sp, kelvin, standing.over, standing.mixing[at[r]]) / rt;
 			}
+			takes[r] = standing.volume[at[r]] * P_STANDARD / rt;
 			h[r] = standard + (solid[r] ? 0.0 : excess_enthalpy[at[r]]);
 			theta[r] = h[r] / (rt * kelvin);
 			solids += solid[r] && active[r];
@@ -275,7 +283,8 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 		// the step it gives is not one the entropy rises along (a mixture not stable the way the reactions could take it), by
 		// the ideal part's, along which it always does
 		bool exact = true, found = false;
-		size_t kinds = 0, n = 0, last = 0, edge = 0;
+		size_t kinds = 0, n = 0, last = 0, edge = 0, press = 0;
+		const double grows_by = standing.grows * P_STANDARD / rt, gives = standing.gives * P_STANDARD * P_STANDARD / rt; // (the pressure's change in bars, its row over RT)
 		for (const bool excess : { true, false }) {
 			exact = excess;
 			if (n_sol == 0) {
@@ -297,10 +306,12 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 				}
 			}
 			kinds = gases + bend.strata;
-			// the columns a mixture's species answers to: pi, y, (its solids none), the bound, tau, and its own -g
-			n = c + kinds + solids + (bound ? 1 : 0) + 1;
+			// the columns a mixture's species answers to: pi, y, (its solids none), the pressure's change, the bound, tau, and
+			// its own -g
+			n = c + kinds + solids + (standing.moves ? 1 : 0) + (bound ? 1 : 0) + 1;
 			last = n - 1;
 			edge = last - 1;
+			press = c + kinds + solids;
 			const size_t wide = n + 1;
 			b.assign(n_in * wide, 0.0);
 			size_t place = 0;
@@ -320,6 +331,9 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 				}
 				if (bound) {
 					row[edge] = -plan.range[r];
+				}
+				if (standing.moves) {
+					row[press] = -takes[r];
 				}
 				row[last] = theta[r];
 				row[n] = -g[r];
@@ -400,16 +414,28 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 					a[place_of * n + last] = theta[r];
 					x[place_of] = g[r];
 					a[last * n + place_of] = h[r];
+					if (standing.moves) {
+						a[place_of * n + press] = -takes[r];
+						a[press * n + place_of] = takes[r];
+					}
 					++place_of;
 				}
 			}
 			for (size_t i = 0; i < n_in; ++i) {
 				spread(last, i, h[in_it[i]]);
+				if (standing.moves) {
+					spread(press, i, takes[in_it[i]]);
+				}
 				if (bound) {
 					spread(edge, i, plan.range[in_it[i]]);
 				}
 			}
 			a[last * n + last] += heat.total_capacity;
+			if (standing.moves) { // its volume's row, and its enthalpy's V dP less what its contents take in growing colder
+				a[press * n + press] -= gives;
+				a[press * n + last] += grows_by;
+				a[last * n + press] -= kelvin * standing.grows * P_STANDARD;
+			}
 			if (bound) {
 				x[edge] -= beyond;
 			}
@@ -420,6 +446,9 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 			std::fill(step.begin(), step.end(), 0.0);
 			std::fill(grows.begin(), grows.end(), 0.0);
 			double curve = heat.total_capacity * x[last] * x[last] / (rt * kelvin); // the energy's second derivative along the step, over RT
+			if (standing.moves) {
+				curve += (gives * x[press] - 2.0 * grows_by * x[last]) * x[press];
+			}
 			for (size_t i = 0; i < n_in; ++i) {
 				double sum = moved_by[i * wide + n], y = 0.0;
 				for (size_t k = 0; k < n; ++k) {
@@ -622,20 +651,22 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 			continue;
 		}
 		if (!gas) { // where the gases that could be there would together press harder than the cell's pressure
-			const double ln_ratio = log(room_pressure / P_STANDARD);
+			const double presses = (standing.pressure + head) / P_STANDARD;
 			double together = 0.0;
 			for (size_t r = 0; r < reacting; ++r) {
 				if (def[r]->phase == Phase::Gas) {
-					step[r] = exp(std::min(past(r) - ln_ratio, 700.0));
+					step[r] = exp(std::min(past(r), 700.0));
 					together += step[r];
 				}
 			}
-			if (together > 1.0 + 1e-9) {
+			if (together > presses * (1.0 + 1e-9)) {
 				gas = true;
+				// (into a void: as much as fills it at what it presses; else a quantum, to grow)
+				const double fills = standing.empty > 0.0 ? std::max(together * P_STANDARD * standing.empty / rt / MOL_PER_QUANTUM, 1.0) : 1.0;
 				for (size_t r = 0; r < reacting; ++r) {
 					if (def[r]->phase == Phase::Gas) {
 						active[r] = 1;
-						out.quanta[at[r]] = std::max(SEED, step[r] / together);
+						out.quanta[at[r]] = std::max(SEED, fills * step[r] / together);
 					}
 				}
 				changed();

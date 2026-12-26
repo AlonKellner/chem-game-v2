@@ -33,7 +33,7 @@ struct Line {
 	int number = 0;
 	std::string where, standing;
 	CellState before, after;
-	double room = 0.0, head = 0.0;
+	CellMeta meta;
 };
 std::vector<Line> corpus(const std::string &standing) {
 	using json = nlohmann::json;
@@ -66,8 +66,16 @@ std::vector<Line> corpus(const std::string &standing) {
 		};
 		of.before = cell("before");
 		of.after = cell("after");
-		of.room = line.at("meta").at("room").get<double>();
-		of.head = line.at("meta").value("head", 0.0);
+		const json &m = line.at("meta");
+		of.meta.sealed = m.at("sealed").get<bool>();
+		of.meta.pressed = m.at("pressed").get<bool>();
+		of.meta.layer = m.at("layer").get<bool>();
+		of.meta.rigid = m.at("rigid").get<bool>();
+		of.meta.volume = m.at("volume").get<double>();
+		of.meta.over = m.at("over").get<double>();
+		of.meta.cushion = m.at("cushion").get<double>();
+		of.meta.room = m.at("room").get<double>();
+		of.meta.head = m.value("head", 0.0);
 		out.push_back(std::move(of));
 	}
 	return out;
@@ -80,8 +88,8 @@ double gained(const Line &line, const std::vector<double> &quanta) {
 	for (size_t k = 0; k < quanta.size(); ++k) {
 		solved.amount[k] = std::llround(quanta[k]);
 	}
-	const Thermal a = thermal_state(table, line.after), b = thermal_state(table, solved);
-	return a.defined && b.defined ? entropy(table, solved, b.temperature) - entropy(table, line.after, a.temperature) : 0.0;
+	const Thermal a = thermal_state(table, line.after, &line.meta), b = thermal_state(table, solved, &line.meta);
+	return a.defined && b.defined ? entropy(table, solved, b.temperature, &line.meta) - entropy(table, line.after, a.temperature, &line.meta) : -1.0;
 }
 
 double liquid_quanta(const CellState &cell) {
@@ -110,9 +118,9 @@ TEST_CASE("solve: every open cell of the corpus has an answer, of no less entrop
 			continue; // (one line, for a look: CHEM_EQ_TRACE=1 beside it)
 		}
 		++lines;
-		const double p = line.room + line.head, liquid = liquid_quanta(line.before);
+		const double p = line.meta.room + line.meta.head, liquid = liquid_quanta(line.before);
 		const std::string kind = liquid <= 0.0 ? "dry" : liquid < 1e9 ? "film" : "beaker";
-		const Equilibrium was = solver.open(table, line.before, p, nullptr, line.head), is = solver.solve(table, line.before, p, line.head);
+		const Equilibrium was = solver.open(table, line.before, p, nullptr, line.meta.head), is = solver.solve(table, line.before, &line.meta);
 		today[kind].push_back(was.rounds);
 		rounds[kind].push_back(is.rounds);
 		if (std::getenv("CHEM_EQ_ROUNDS") != nullptr && is.rounds > 13) { // (a look at the slow ones)
@@ -154,4 +162,46 @@ TEST_CASE("solve: every open cell of the corpus has an answer, of no less entrop
 	CHECK(none == 0);
 	CHECK(lower == 0);
 	CHECK(percentile(rounds["film"], 0.9) <= 13);
+}
+
+TEST_CASE("solve: every sealed and pressed cell of the corpus has an answer, of no less entropy than the settling's (Stage 1589)") {
+	const SpeciesTable &table = builtin_species();
+	EquilibriumSolver solver(fast_reactions());
+	for (const char *standing : { "sealed", "pressed" }) {
+		std::vector<int> rounds;
+		std::string unsolved, low;
+		int none = 0, lower = 0;
+		double lowest = 0.0, highest = 0.0, affinity = 0.0, imbalance = 0.0, sum = 0.0;
+		for (const Line &line : corpus(standing)) {
+			if (const char *only = std::getenv("CHEM_EQ_ONLY"); only != nullptr && std::atoi(only) != line.number) {
+				continue;
+			}
+			const Equilibrium is = solver.solve(table, line.before, &line.meta);
+			rounds.push_back(is.rounds);
+			sum += is.rounds;
+			if (!is.converged) {
+				++none;
+				unsolved += "  line " + std::to_string(line.number) + " " + line.where + ": " + is.why + "\n";
+				continue;
+			}
+			affinity = is.bounded ? affinity : std::fmax(affinity, is.affinity);
+			imbalance = std::fmax(imbalance, is.imbalance);
+			const double by = gained(line, is.quanta);
+			highest = std::fmax(highest, by);
+			lowest = std::fmin(lowest, by);
+			if (by < -2e-8) {
+				++lower;
+				char row[200];
+				std::snprintf(row, sizeof row, "  line %d %s: %.3e J/K, %d rounds, at %.0f Pa\n", line.number, line.where.c_str(), by, is.rounds, is.pressure);
+				low += row;
+			}
+		}
+		const int p90 = percentile(rounds, 0.9);
+		MESSAGE(std::string(standing) << ": " << rounds.size() << " cells, " << sum / static_cast<double>(rounds.size()) << " rounds each (p90 " << p90 << ", most " << (rounds.empty() ? 0 : rounds.back()) << "); " << none
+						 << " with no answer\n" << unsolved);
+		MESSAGE(std::string(standing) << ": of less entropy " << lower << ", from " << lowest << " to " << highest << " J/K; affinity left " << affinity << " RT, imbalance " << imbalance << "\n" << low);
+		CHECK(rounds.size() >= 25);
+		CHECK(none == 0);
+		CHECK(lower == 0);
+	}
 }
