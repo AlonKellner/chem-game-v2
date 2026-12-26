@@ -244,6 +244,16 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1536.5 (2026-12-26, Stage 1516; a merge loses no line, and a gate just asked is waited for)
+
+- **The `added` merge driver keeps both blocks** (ledger Q-21): two blocks added at one place are kept whole unless the
+  same whole. A line is dropped for being in the other's block only in lists named `added-lines` in `.gitattributes`.
+  1475's merge with main had dropped an `endforeach()` of `native/CMakeLists.txt` with no conflict.
+- **A merge that lost a line is named**: ctest `merges_keep_lines` (among the quick checks) and `make conflicts`.
+- **A gate just asked is waited for** (ledger Q-15): "none" is believed after 60 s, not at once.
+- The 14 blank lines the old driver had dropped before headings (DATA_SOURCES, GAME_SPEC) put back.
+- `docs/TDD_1516_A_MERGE_LOSES_NO_LINE.md`. No record moves.
+
 ## 0.1536.4 (2026-12-26, Stage 1491; the roll-off's flame marks judged as shown)
 
 - `docs/TDD_1491_ROLLOFF_MARKS.md`; GAME_SPEC §12.5 "A light past the display's white", §20 `flame_salt_brightness`.

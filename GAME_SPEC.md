@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1536.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1536.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -10852,6 +10852,7 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   Tab after its vessel's own controls. Its label is the equation as written (hidden products not named), and its value
   "gives heat, 105 W now", "takes heat, 3.2 W now" or "not known". Enter pins its panel. `Ui::locate` and `Ui::name_at`
   find it, its open panel as `card:sign:<vessel>:<n>`; `Ui::signs` lists the badges with their shares.
+
 ### 13.24 Safety: what the air does to the person
 The person at the bench breathes the room (Stage 1220, `docs/TDD_1220_WHAT_IS_BREATHED.md`; the user's item 50, the
 Inbox's q1149: "a health bar ... it should act as if it's the lungs of a person", and a room's own "because
@@ -10873,6 +10874,7 @@ limits and by how much of it is in the air.
 - **The bench says so** as each bar passes half of itself, a fifth, and all of it (`Notice::Warning`, `Danger`), once
   at each, and again where a bar has filled back over one.
 - **The knob** `safety.air` (W5, the lab's own) off: nobody at the bench breathes, and neither bar moves.
+
 ### 13.26 Names and their cards
 
 A substance named in a lesson is drawn as its name, and its name opens a card (Stage 1254,
@@ -11778,6 +11780,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
   asked only where a species it cannot go without is held. The order is the table's, so the bits are the same. At ten times
   the species and the reactions a step costs 1.07 to 1.15 times as much (2.8 to 4.2 before), and composing a frame the same.
   Held by ctest `table_cost`: at most 1.25 and 1.05 times, in instructions.
+
 ## 20. Declared simplifications of the demo
 
 (Written from `data/simplifications.json` by `tools/simplifications.py --write`: edit the data, where each row also says what it is about and which experiments it touches; Stage 223, an experiment's trust page.)
