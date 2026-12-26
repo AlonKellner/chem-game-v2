@@ -1,14 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1508; tests that could not fail)
-
-- **Seven tests that passed whatever their subject did now hold what they name** (QA; ledger Q-16;
-  `docs/TDD_1508_TESTS_THAT_COULD_NOT_FAIL.md`): the plume's heat check fires on a slice a tenth too deep (a check over
-  given slices, `plume.hpp`); the surface test's 20 mL test tube, never in the tables, is the 18 mL one; a hand's 10 %
-  held at 10 %; the room's water deposit and each puzzle vessel's own label looked for (a vessel that holds anything; an empty one
-  is told by its name); two skipping loops counted.
-  - **No game change, no record moves**: tests, and one overload of the plume's check.
-
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land
@@ -264,6 +255,15 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1557.2 (2026-12-25, Stage 1508; tests that could not fail)
+
+- **Seven tests that passed whatever their subject did now hold what they name** (QA; ledger Q-16;
+  `docs/TDD_1508_TESTS_THAT_COULD_NOT_FAIL.md`): the plume's heat check fires on a slice a tenth too deep (a check over
+  given slices, `plume.hpp`); the surface test's 20 mL test tube, never in the tables, is the 18 mL one; a hand's 10 %
+  held at 10 %; the room's water deposit and each puzzle vessel's own label looked for (a vessel that holds anything; an empty one
+  is told by its name); two skipping loops counted.
+  - **No game change, no record moves**: tests, and one overload of the plume's check.
 
 ## 0.1557.1 (2026-12-26, Stage 1540; puzzle 18 in three sets: 17a, 17b, 18)
 
