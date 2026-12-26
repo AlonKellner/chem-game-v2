@@ -100,15 +100,19 @@ TEST_CASE("marks: a mark is the bench's: never lifted, moved or put away; a lift
 	CHECK_FALSE(read(*l, "cup", "on_mark", "cup").has_value());
 }
 
-TEST_CASE("marks: a bench saved with a cup in the hand opens again with it in the hand (Stage 1559, Mishap's burn reads it)") {
+TEST_CASE("marks: what the hand holds is the screen's: a bench saved with a cup in the hand opens again with an empty hand, as its screen does, and a hand that only held moves no digest (Stage 1559)") {
 	auto l = opened(marked_bench());
+	const std::string stood = l->digest();
 	ok(*l, R"({"do": "lift", "item": "cup"})");
+	CHECK(read(*l, "cup", "in_hand") == 1.0);
+	CHECK(l->digest() == stood); // (held, nothing else changed: the screen's)
 	std::string why;
 	auto again = lab::Lab::load(l->save(), why);
 	REQUIRE_MESSAGE(again != nullptr, why);
-	CHECK(read(*again, "cup", "in_hand") == 1.0);
-	ok(*again, R"({"do": "set_down", "item": "cup"})");
 	CHECK(read(*again, "cup", "in_hand") == 0.0);
+	ok(*l, R"({"do": "set_down", "item": "cup"})");
+	CHECK(read(*l, "cup", "in_hand") == 0.0);
+	CHECK(l->digest() == stood);
 }
 
 TEST_CASE("measured: a mark's yellow tape reflects as the BabelColor average of the ColorChecker's yellow, within 0.015 from 380 to 730 nm (Stage 1559)") {

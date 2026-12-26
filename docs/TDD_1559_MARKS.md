@@ -18,8 +18,8 @@ reading), so it lands after 1550.
 
 ## The hand
 
-- `Item::in_hand`, declared in state_tables (`since(1559)`, written only while true, so no save without a carry
-  moves), told in `ItemView::in_hand`, read as `in_hand` (1 or 0).
+- `Item::in_hand`, declared in state_tables as derived (the screen's, not saved: a lab opened again has an empty
+  hand, and a hand that only held moves no digest: the gate's in_the_way and threaded tests hold that), told in `ItemView::in_hand`, read as `in_hand` (1 or 0).
 - `lift` (a LIFTS command: refused for a clamped thing, a mark, or what is off the bench) and `set_down` (anything in
   the hand, wherever it went). A second lift or a set_down of what is not held is refused.
 - What is in the hand stands nowhere: `square_x`/`square_y` read nothing and `on_mark` reads 0. This replaces any rule
@@ -61,8 +61,9 @@ On 1550's tip all six fail: there is no `mark` kind, no `lift` and no `on_mark`.
 
 The screen now sends `lift` and `set_down` as it carries, and these go into the lab's journal. A session's record that
 counts commands or hashes the journal may move. Every walked experiment carries things, so records of that kind are
-made again on the train, listed here when they move. No state digest moves: `in_hand` is saved only while true, and
-no record is taken mid-carry.
+made again on the train, listed here when they move. No state digest moves: `in_hand` is not saved. The screen tells the hand with each pointer, in the pointers'
+order (not by the frames between, nor while a bench is authored or a command runs beside the frames), so a run
+beside the frames and a plain one tell the same.
 
 Left out: marks of other colours, sizes or shapes (Puzzle: one for now); a mark placed or moved by the player (it is
 the author's); an on-screen hint of the goal at the mark (the goal strip carries it, Stage 1513).

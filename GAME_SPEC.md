@@ -10959,9 +10959,10 @@ limits and by how much of it is in the air.
     STANDS on the bench (where a vessel stands, above) with the mark's square under its footprint, 0 otherwise, and
     nothing of a mark the bench does not hold. The tree tells a mark as an item: "mark A", its value "nothing stands on
     it" or "on it: <name>".
-  - **The hand** (Stage 1559): the lab keeps what is in the person's hand, `Item::in_hand`, saved (a bench saved
-    mid-carry opens again mid-carry). The commands `lift` and `set_down` (`{"do": "lift", "item": id}`) say so; the
-    screen sends them as its carry begins and ends, however it ends (put down, put back, stowed, a fresh start), and a
+  - **The hand** (Stage 1559): the lab keeps what is in the person's hand, `Item::in_hand`, as the screen tells
+    it and not saved: a lab opened again stands with an empty hand, as its screen does, and a hand that only holds
+    moves no digest. The commands `lift` and `set_down` (`{"do": "lift", "item": id}`) say so; the screen sends them
+    with each pointer as its carry begins and ends, however it ends (put down, put back, stowed, a fresh start), and a
     lift is a lifting command (refused for a clamped thing). A thing in the hand reads `in_hand` 1, and nothing of
     where it stands (`square_x`, `square_y`, `on_mark` 0): the lab's fact, not the screen's, which Stage 1551's burn
     reads with what is worn.
