@@ -553,3 +553,33 @@ Worth keeping, because its figure looks alarming out of context: the first list 
 on main and 0 here, so the "2704 resolutions" is the warning's own timestamp in seconds against a one-second
 resolution -- the warning not happening at all, which is the section above this one, with its arithmetic and its
 twenty-minute probe. Once the record was made again the figure is gone and ammine's worst is 4.84, a water bath's mass.
+
+## Not landed: a bench refuses to open, and that is this stage's own (2026-12-26)
+
+The stage was signed (inbox request 1599, provisional) and queued, and its train run on main's dad45160b found a fault
+that no record or figure can excuse. Written here before any work on it, so the next turn starts from the fault and not
+from my memory of it. **Watch found it; we are over the usage budget until about 09:00 UTC, so it is recorded and left.**
+
+**`lab_tests.flame_out.2` (`test_flame_out.cpp:39`): "the bench cannot be built: a cell's enthalpy does not fit the
+integer range".** Energy is an integer in 1e-9 J (GAME_SPEC's conserved quantities are integers), so some cell's
+enthalpy has grown past what that integer holds. Watch's reading, which I have not yet checked: the outdoors, or a room
+of air the test sets up, is now too large a cell to hold -- which is this stage's doing, since this stage is what gave
+the room its air and its changes.
+
+**Why it outranks everything else owed here: NO BENCH MAY REFUSE TO OPEN.** This is not a reading that moved or a pace
+that slipped; it is the lab failing to start. A stage that makes a bench unopenable is not landable whatever its
+records say, and the provisional sign-off does not cover it -- the sign-off was given on evidence that did not include
+this.
+
+**What the next turn does, in this order:**
+
+1. **Find WHICH cell overflows**, not which test fails. The test is the messenger.
+2. **Ask whether any real lesson or puzzle comes near the limit** -- Watch's point, and the one that matters more than
+   the test. A room-sized cell of air is not peculiar to `flame_out`; if the margin is thin, every bench with a big
+   room is near it, and a limit that a test trips today is a limit a player trips tomorrow.
+3. Only then the mend, and it is a kernel question (an integer range against a cell's size), not a knob to widen.
+
+**Also owed, and smaller:** main took Chem's Stage 1532 (the solver's mend) at 03:11, AFTER these records were made, so
+sulfate (3.59 of its resolution), copper_cycle (4.6) and alum's part 0 (another digest) must be made again on main
+merged, and whatever is past its resolution against MAIN's records listed. Since the overflow mend is code, the whole
+goes back through Chem for a re-ask; the sign-off already given does not carry across a code change.
