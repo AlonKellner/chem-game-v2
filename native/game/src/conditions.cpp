@@ -230,7 +230,7 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		}
 		return std::nullopt;
 	}
-	// (Stage 1559, GAME_SPEC §13.5) a thing in the person's hand, as the screen tells the lab (lift, set_down): 1 or 0
+	// (Stage 1559, GAME_SPEC §13.24) a thing in the person's hand, as the screen tells the lab (lift, set_down): 1 or 0
 	if (q.what == "in_hand") {
 		for (const ItemView &i : view.items) {
 			if (i.id == q.item) {
@@ -743,7 +743,7 @@ std::string unit(const Quantity &q) {
 	if (q.what == "bubbles_cm") {
 		return "cm";
 	}
-	if (q.what == "lightness" || q.what == "absorbance_at" || q.what == "colour" || q.what == "labelled") { // (Stage 288) numbers without a unit
+	if (q.what == "lightness" || q.what == "absorbance_at" || q.what == "colour" || q.what == "labelled" || q.what == "on_mark" || q.what == "in_hand") { // (Stage 288) numbers without a unit (Stage 1559: a mark, the hand)
 		return "";
 	}
 	if (fixed(q.what)) {
@@ -844,6 +844,10 @@ std::string label(const LabView &view, const Quantity &q) {
 		what = "colour";
 	} else if (q.what == "labelled") { // (Stage 1249)
 		what = "your label";
+	} else if (q.what == "on_mark") { // (Stage 1559) a mark by its id, as the author named it
+		what = "on mark " + q.measure;
+	} else if (q.what == "in_hand") {
+		what = "in the hand";
 	} else if (q.what == "absorbance_at") {
 		what = wavelength_of(q) < 0 ? std::string("absorbance") : "absorbance at " + q.measure + " nm";
 	} else if (q.what == "valve") {

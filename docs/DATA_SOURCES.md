@@ -6247,7 +6247,7 @@ AD0814879 (1967, archive.org/details/DTIC_AD0814879), read on the page 2026-12-2
   Schusterius 1932, COD 1010611), 2.546 g/cm³; the temperature is not stated, and handbooks give about 2.52.
 
 ## A mark's tape (Stage 1559)
-`data/optics/media.json`, `surfaces.tape_yellow`, the yellow vinyl tape a bench's mark is laid in (GAME_SPEC §13.5 "A
+`data/optics/media.json`, `surfaces.tape_yellow`, the yellow vinyl tape a bench's mark is laid in (GAME_SPEC §13.24 "A
 marked place on the bench"): a yellow pigment's reflectance, dark in the blue (0.05 to 460 nm), its edge near 515 nm,
 0.67 at 560 nm and 0.80 at 730. D. Pascale, BabelColor, "ColorChecker 24 spectral data", the average of 30
 ColorChecker Classic charts, patch 16 "yellow", 380 to 730 nm every 10 nm, as colour-science's

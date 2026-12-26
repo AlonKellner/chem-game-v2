@@ -1942,8 +1942,8 @@ bool Lab::Impl::cmd_wear(const json &c, std::string &why) {
 	return true;
 }
 
-// (Stage 1559, GAME_SPEC §13.5 "A marked place on the bench") the person's hand: a thing lifted from the bench, carried
-// where the screen's hand takes it (a move), and set down. The screen says so; the lab keeps it (saved): what stands is
+// (Stage 1559, GAME_SPEC §13.24 "A marked place on the bench") the person's hand: a thing lifted from the bench, carried
+// where the screen's hand takes it (a move), and set down. The screen says so; the lab keeps it (saved, not digested): what stands is
 // read where it stands (Stage 1550's squares, a mark), what is in the hand is not; Mishap's burn reads what is held.
 bool Lab::Impl::cmd_hand(const json &c, std::string &why) {
 	const bool lift = c.at("do").get<std::string>() == "lift";

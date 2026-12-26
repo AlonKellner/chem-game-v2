@@ -288,7 +288,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 	float nearest_d = 0.0f;
 	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
 		const std::string &place = view.items[static_cast<size_t>(i)].place;
-		if (i == except || view.items[static_cast<size_t>(i)].kind == "tray" || (on_bench && !in_reach(view.items[static_cast<size_t>(i)])) ||
+		if (i == except || view.items[static_cast<size_t>(i)].kind == "tray" || view.items[static_cast<size_t>(i)].kind == "mark" || (on_bench && !in_reach(view.items[static_cast<size_t>(i)])) ||
 				!visible(i) || (place == "in") != in_front) {
 			continue;
 		}
@@ -1108,7 +1108,7 @@ auto Ui::Impl::act(const json &command) -> bool {
 	return acted(ok, why);
 }
 
-// (Stage 1559, GAME_SPEC §13.5 "A marked place on the bench") the lab keeps what is in the person's hand: what the
+// (Stage 1559, GAME_SPEC §13.24 "A marked place on the bench") the lab keeps what is in the person's hand: what the
 // screen carries is lifted, what it no longer carries set down, however the carry ended (put down, put back, stowed,
 // a fresh start). Said to the lab, not through act: a hand is no gesture of its own, and says nothing.
 auto Ui::Impl::tell_hand() -> void {
@@ -1117,10 +1117,14 @@ auto Ui::Impl::tell_hand() -> void {
 	if (!lab || shown_scene || author.on || beside_running()) {
 		return;
 	}
-	const std::string held = carrying && drag >= 0 && drag < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(drag)].id : std::string();
+	// what is carried, picked up by a click or dragged with the button held: the item in hand, and with it every item of a
+	// selection carried by it (§13.1)
+	const bool carried = (carrying || moved) && !marquee && drag >= 0 && drag < static_cast<int>(view.items.size());
 	bool told = false;
-	for (const ItemView &v : view.items) {
-		const bool in = !held.empty() && v.id == held;
+	for (size_t k = 0; k < view.items.size(); ++k) {
+		const ItemView &v = view.items[k];
+		const int i = static_cast<int>(k);
+		const bool in = carried && (i == drag || (carrying_group_of(drag) && chosen(i)));
 		if (v.in_hand != in && (!in || v.place == "bench") && v.kind != "mark") {
 			std::string why;
 			told = lab->command(json{ { "do", in ? "lift" : "set_down" }, { "item", v.id } }.dump(), why) || told;
@@ -1250,7 +1254,7 @@ auto Ui::Impl::take_marquee() -> void {
 	}
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
-		if (v.place != "bench" || v.kind == "tray" || v.col < 0 || chosen(i)) {
+		if (v.place != "bench" || v.kind == "tray" || v.kind == "mark" || v.col < 0 || chosen(i)) { // (Stage 1559: a mark is the bench's, never taken)
 			continue;
 		}
 		const Rect f = foot(v);
