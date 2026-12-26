@@ -119,8 +119,11 @@ and the grains); and the grains passed behind the flask as the hand set its jar 
 **Seen so far** (the branch's gate on 31effc3b7, before any record is made again):
 
 - `solution_heat`'s record has 13 entries, not 14: no command is lost (35 gestures, strict and at a person's pace, both
-  complete). A step met as it begins gets no entry of its own. Taken, not yet checked: step 11 ("above 28 C"), the first
-  beaker warming while the second salt is tipped.
+  complete). A step met as it begins gets no entry of its own, and that is step 11 ("the left beaker above 28 C"). Checked, both
+  runs side by side: a tip that took no time left the beaker at 20.4 C when step 11 began, and it waited for 79 steps; a
+  tip that takes its time has the salt dissolving as it falls, and the beaker stands at 34.9 C there. The lesson's answers move
+  within their resolution (0.35 kJ/mol): the white salt's heat -59.67 to -59.76, the blue's 10.00 to 10.01, the hydration's
+  -69.67 to -69.77. Its record is made again with the others (below), once Stages 890 and 1476 have landed.
 - More steps than the pace's caps allow: `specific_heat` 558 (293), `heating_curve` 2807 (2486), `metal_unknown` 108 (96).
   A tip runs in steps of 1/60 s at any speed, and a big heap takes seconds. For the Inbox to approve, or not.
 
