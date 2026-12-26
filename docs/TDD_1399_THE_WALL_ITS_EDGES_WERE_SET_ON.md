@@ -135,3 +135,28 @@ make its glass worse off than filling it did.
 days with its central claim never once executed, and I wrote "complete but UNRUN" in my own notes four times without
 treating UNRUN as the blocker it was. A stage whose test has never run is not a stage that is nearly done; it is a
 stage whose behaviour is unknown.
+
+### Before any mend: is the CLAIM true of real glass? (Chem, 2026-12-26 -- a question, not a finding)
+
+I wrote the failure up as the kernel's fault. Chem's question is whether the fault is in the claim instead, and it is a
+physical argument rather than a convenient one:
+
+**Full**, the wall is held near its liquid's temperature on the inside. **Just emptied**, it keeps a wet film that
+EVAPORATES and cools the inside, while the outside still holds its heat -- a flux through the glass that was not there
+when it was full. A small rise in strain on tipping could therefore be REAL, and the test would be asserting something
+that glass does not obey.
+
+The sizes support taking this seriously rather than dismissing it: **0.022 and 0.026 of the glass's strength, where the
+lab warns at 0.5**. These are not a vessel near breaking; they are a fifth of a warning. And WS1 has already ruled out
+the split-pairing as the source, so what remains is a real flux or a wrong model of one.
+
+**So the next block does arithmetic before it touches code**: work out BY HAND, from GAME_SPEC §6's own formula, the
+strain that the film's evaporation gives through that wall, and only then set it beside 0.022.
+
+- **If the hand figure agrees with 0.022**, the kernel is right and the claim is wrong. The stage then needs a claim
+  that is TRUE -- no crack and no warning, rather than no more strain than full. That is changing a test's limit after
+  a number has been seen, which is loosening unless the user says otherwise, so **it goes to the Inbox as a question
+  with the hand figure beside it, never as a quiet edit.**
+- **If the hand figure is far below 0.022**, the kernel has the fault and the test stays exactly as written.
+
+Either way the test is not edited first and the number is not the thing that decides -- the formula is.
