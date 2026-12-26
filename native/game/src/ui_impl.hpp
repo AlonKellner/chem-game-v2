@@ -41,6 +41,7 @@
 #include "lab/calculator.hpp"
 #include "lab/compendium.hpp"
 #include "lab/compendium_page.hpp"
+#include "lab/structures.hpp"
 #include "lab/periodic_table.hpp"
 #include "lab/predict.hpp"
 #include "lab/sign_cards.hpp"
@@ -1054,7 +1055,15 @@ struct Ui::Impl {
 		std::vector<typeset::Laid> runs;
 		Rect picture;
 		float h = 0.0f;
+		const structures::Picture *structure = nullptr; // (Stage 1423) its structure, drawn in `picture`; none: its formula there
 	};
+	// (Stage 1423, §13.26) a structure picture drawn in `box`, centred, its bonds structures::bond_px long, faded by `a`
+	void paint_structure(const structures::Picture &p, const Rect &box, float a);
+	// (Stage 1423) the structure a card shows: its species' picture where its bonds are MIN_CARD_BOND_PX or more in the
+	// card's box (a big dye's is its page's)
+	static const structures::Picture *card_structure(const cards::Content &c);
+	// (Stage 1423) the open card of a substance's name that shows its structure ("card:structure:<species>"), or none
+	const NameCard *card_of_structure(std::string_view species) const;
 	CardLaid card_laid(const cards::Content &c, float x, float y, float w) const;
 	std::vector<NameSpot> names_shown() const; // every name on the screen now: a panel's (where it is open), an open card's
 	void names_pointer(float x, float y); // the pointer on the screen

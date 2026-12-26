@@ -321,6 +321,21 @@ configure_file(game/colour_names_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/co
 file(READ "${CHEM_DATA_DIR}/font_metrics.json" CHEM_FONT_METRICS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/font_metrics.json")
 configure_file(game/font_metrics_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/font_metrics_data.hpp" @ONLY)
+# (Stage 1423) Each substance's structure picture (data/structure_pictures.json, GAME_SPEC §13.26; made by chem_tool structures
+# from the SMILES of data/species.json and data/structures.json), embedded the same way.
+# Pieces of 30,000 bytes: a string literal past 65,536 is more than a compiler must take (-Woverlength-strings); the file is
+# ASCII, so no piece cuts a character.
+file(READ "${CHEM_DATA_DIR}/structure_pictures.json" chem_structure_pictures)
+string(LENGTH "${chem_structure_pictures}" chem_structure_pictures_n)
+set(CHEM_STRUCTURE_PICTURES_PIECES "")
+set(chem_at 0)
+while(chem_at LESS chem_structure_pictures_n)
+    string(SUBSTRING "${chem_structure_pictures}" ${chem_at} 30000 chem_piece)
+    string(APPEND CHEM_STRUCTURE_PICTURES_PIECES "R\"pictures(${chem_piece})pictures\",\n")
+    math(EXPR chem_at "${chem_at} + 30000")
+endwhile()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/structure_pictures.json")
+configure_file(game/structure_pictures_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/structure_pictures_data.hpp" @ONLY)
 # (Stage 1173) The metal chart (data/metal_chart.json, GAME_SPEC §13.29; made by chem_tool metal-chart from the engine's own
 # equilibria), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/metal_chart.json" CHEM_METAL_CHART_JSON)
@@ -849,6 +864,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME chem_tool_calc COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" calc --given 'Making a solution' --set 'concentration=0.1 M' --set 'volume=0.25 L' --set 'molar mass=249.68 g/mol' > calc_given.txt && grep -q '\"value\": 6.24' calc_given.txt && grep -q '\"CA1\": \"holds\"' calc_given.txt && \"$<TARGET_FILE:chem_tool>\" calc --formula '2 x M(CaCO3)' --unit g/mol | grep -q '\"value\": 200.17' && ! \"$<TARGET_FILE:chem_tool>\" calc --formula 'a + b' --set 'a=1 g' --set 'b=1 mL' > calc_refused.txt && grep -q 'a mass and a volume cannot be added' calc_refused.txt")
     # (Stage 745, GAME_SPEC §13.22) data/glass_modes.json, every glassware size's shell modes, is the solver's table made again
     add_test(NAME glass_modes_drift COMMAND chem_tool glass-modes --check ${CHEM_REPO_ROOT}/data/glass_modes.json)
+    # (Stage 1423, GAME_SPEC §13.26, §18 ST1) data/structure_pictures.json, each substance's structure picture, is the layout made again
+    add_test(NAME structures_drift COMMAND chem_tool structures --check ${CHEM_REPO_ROOT}/data/structure_pictures.json --data ${CHEM_REPO_ROOT}/data)
     # (Stage 1173, GAME_SPEC §13.29, §18 MC1) data/metal_chart.json, the notebook's metal chart, is the engine's speciation made again
     add_test(NAME metal_chart_drift COMMAND chem_tool metal-chart --check ${CHEM_REPO_ROOT}/data/metal_chart.json)
     # (Stage 1368, GAME_SPEC §13.30, §18 AB1) data/acid_chart.json, the notebook's acid chart, is the engine's equilibria made again
@@ -1465,6 +1482,9 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME verify_main_rule COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/verify_main.py --self-test)
     # (Stage 119) which branches' pre-lands a land makes again on the new main, and which records it forgets
     add_test(NAME land_refresh COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py self-test)
+    # (Stage 1516) no merge on the branch since main lost a line its drivers' merge dropped with no conflict (1475's merge
+    # with main lost an endforeach() of this file); a shallow checkout (a train's shard) deepened first, never skipped
+    add_test(NAME merges_keep_lines COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py merges-lost ${CHEM_REPO_ROOT})
     # (Stage 192) tools/ci.py's pure parts: a check's name, a land's gated run, the shadow log's agreement
     # (Stage 1472) no generated command near the 8191 characters Windows's cmd.exe takes, its self-test first
     if(CMAKE_GENERATOR MATCHES "Ninja")
