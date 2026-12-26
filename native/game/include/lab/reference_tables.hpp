@@ -12,6 +12,7 @@
 #include "lab/compendium_page.hpp"
 
 #include <array>
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <string>
@@ -68,6 +69,18 @@ struct Row {
 	std::string species; // the kind of substance it is: a species id (a solution's: its salt's)
 	std::string name; // as a reader reads it: its first name (data/names.json), a solution's "salt water, 5 %"
 	std::vector<page::Fact> cells; // one a column, in order; a cell with no value is one the model has not
+	// (Stage 1486; dyes) a column of words' second reading, at the deeper strength (DYE_STRONG_ABSORBANCE): `deep[k]` for
+	// column k, drawn under `cells[k]`; fewer than the columns, or a cell with no value, where a column has none
+	std::vector<page::Fact> deep;
+	// (Stage 1486; dyes) each words cell's colour as the screen shows it (sRGB 0xRRGGBBff; 0 where colourless or none), and its
+	// deeper reading's: the swatch drawn by its name
+	std::vector<uint32_t> colour, colour_deep;
+};
+// (Stage 1486; metals) a reading a press opens: the columns from `from` on are shut until asked (the table's own words for
+// the button shut and open, and the line that tells what the columns are, shown with them)
+struct Why {
+	size_t from = 0;
+	std::string shut, open, note;
 };
 struct RefTable {
 	Table which = Table::densities;
@@ -77,6 +90,8 @@ struct RefTable {
 	std::vector<Row> rows;
 	std::vector<std::string> left_off; // "<key>: why" for each cell the data has that was left off for want of a source
 	std::string note; // (Stage 1486) a line under the rows, where the numbers need one: the dyes' two strengths ("" none)
+	std::optional<Why> why; // (Stage 1486) the metals' electrons, shut until asked
+	std::array<std::string, 2> ends; // (Stage 1486) an ordered table's plain words by its first row and its last ("" none)
 	std::string waits; // a table declared whose data is not yet in the build: what it waits for ("" where made; none now)
 	const Row *row(std::string_view key) const; // the first of KEY's rows; null where none
 };
@@ -99,6 +114,8 @@ double standard_potential(const chem::SpeciesTable &table, std::string_view ion,
 // (dyes) a dissolved species' colour by daylight, named as the readout names a liquid's (ISCC-NBS Level 2), at the
 // strength that takes its strongest absorbance across a tube to PEAK_ABSORBANCE (Stage 1486: DYE_STRONG_ABSORBANCE too); "colourless" where it absorbs no visible light
 std::string dye_colour(const chem::SpeciesTable &table, std::string_view species, double peak_absorbance = DYE_PEAK_ABSORBANCE);
+// (Stage 1486) the same colour as the screen shows it: sRGB, 0xRRGGBBff; 0 where the species is colourless (an outlined box)
+uint32_t dye_rgba(const chem::SpeciesTable &table, std::string_view species, double peak_absorbance = DYE_PEAK_ABSORBANCE);
 
 // ---- what a bench gives (its "tools"): the calculator and the tables, each with the rows it names
 enum class Where { free_lab, tutorial, puzzle };

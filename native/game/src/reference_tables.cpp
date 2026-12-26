@@ -92,7 +92,7 @@ RefTable densities(const Tables &tables, const chemdata::Sources *sources, const
 		}
 		// (as the compendium's page has it) the table keeps its molar volume, made from the density the data gives
 		const double g_ml = static_cast<double>(table.molar_mass_ug(id)) * 1e-6 / (d.molar_volume * 1e6);
-		Row r{ c.species, c.species, c.first, {} };
+		Row r{ c.species, c.species, c.first, {}, {}, {}, {} };
 		if (page::keep(page::fact("density", "density", own_places(g_ml) + " g/mL", { page::species_path(c.species, "density") }, sources), works, r.cells, t.left_off)) {
 			t.rows.push_back(std::move(r));
 		}
@@ -133,7 +133,7 @@ RefTable densities(const Tables &tables, const chemdata::Sources *sources, const
 				t.left_off.push_back(key + ": the model gives it no density");
 				continue;
 			}
-			Row r{ key, std::string(s.salt), key + ", " + printed_with("%.0f", percent) + " %", {} };
+			Row r{ key, std::string(s.salt), key + ", " + printed_with("%.0f", percent) + " %", {}, {}, {}, {} };
 			if (page::keep(page::fact("density", "density", printed_with("%.4g", rho / 1000.0) + " g/mL", paths, sources,
 								   "the model's own: " + printed_with("%.0f", percent) + " g of the salt in 100 g of the solution, its density as the bench has it (the water's density and the salt's ions' volumes)"),
 						works, r.cells, t.left_off)) {
@@ -172,7 +172,7 @@ RefTable solubility(const Tables &tables, const chemdata::Sources *sources, cons
 		}
 		std::vector<std::string> paths = page::dissolving_paths(table, *way, sources);
 		weight_paths(table, dissolved, paths);
-		Row r{ c.species, c.species, c.first, {} };
+		Row r{ c.species, c.species, c.first, {}, {}, {}, {} };
 		bool any = false;
 		for (const double celsius : SOLUBILITY_C) {
 			const double m = calc::solubility_of(table, *way, id, celsius + 273.15); // mol/kg of water
@@ -220,9 +220,13 @@ RefTable dyes(const Tables &tables, const chemdata::Sources *sources, const page
 	t.which = Table::dyes;
 	t.title = "Dyes' colours";
 	t.heading = "each indicator's colour in acid and in base, and the pH it changes over, at 25 " + std::string(DEGREES) + "C";
-	t.columns = { Column{ "in acid", "", true }, Column{ "in base", "", true }, Column{ "changes over", "pH" } };
+	// (Stage 1486) a colour's name depends on strength: each form is told at a few drops and strong, the two stacked in its cell
+	const std::string both = "a few drops / strong";
+	t.columns = { Column{ "in acid", both, true }, Column{ "in base", both, true }, Column{ "changes over", "pH" } };
+	t.note = "a few drops: strong enough that its strongest absorbance across a tube is " + printed_with("%.0f", DYE_PEAK_ABSORBANCE) + "; strong: " + printed_with("%.0f", DYE_STRONG_ABSORBANCE);
 	const AcidChart &chart = builtin_acid_chart();
 	const std::string colour_how = "the model's own: daylight through it as the bench's optics have it (data/optics/media.json), at the strength that takes its strongest absorbance to " + printed_with("%.0f", DYE_PEAK_ABSORBANCE) + ", named as the readout names a liquid's colour";
+	const std::string deep_how = "the model's own: daylight through it as the bench's optics have it (data/optics/media.json), at the strength that takes its strongest absorbance to " + printed_with("%.0f", DYE_STRONG_ABSORBANCE) + ", named as the readout names a liquid's colour";
 	for (const AcidRow &row : chart.rows) {
 		size_t changes = 0;
 		for (const AcidStep &step : row.steps) {
@@ -235,13 +239,18 @@ RefTable dyes(const Tables &tables, const chemdata::Sources *sources, const page
 			}
 			++k;
 			const std::string in_acid = dye_colour(table, step.acid), in_base = dye_colour(table, step.base);
-			if (in_acid == in_base) { // (its spectra differ, but a reader would see one colour by its name: no dye to them)
+			const std::string deep_acid = dye_colour(table, step.acid, DYE_STRONG_ABSORBANCE), deep_base = dye_colour(table, step.base, DYE_STRONG_ABSORBANCE);
+			if (in_acid == in_base && deep_acid == deep_base) { // (its spectra differ, but a reader would see one colour by its name at either strength: no dye to them)
 				t.left_off.push_back(step.acid + ": its two forms' colours are both " + in_acid);
 				continue;
 			}
-			Row r{ step.acid, step.acid, changes > 1 ? row.name + ", its " + (k == 1 ? "first" : k == 2 ? "second" : "third") + " change" : row.name, {} };
+			Row r{ step.acid, step.acid, changes > 1 ? row.name + ", its " + (k == 1 ? "first" : k == 2 ? "second" : "third") + " change" : row.name, {}, {}, {}, {} };
 			r.cells.push_back(page::Fact{ "acid_colour", "in acid", in_acid, colour_how, {} });
 			r.cells.push_back(page::Fact{ "base_colour", "in base", in_base, colour_how, {} });
+			r.deep.push_back(page::Fact{ "acid_colour_strong", "in acid, strong", deep_acid, deep_how, {} });
+			r.deep.push_back(page::Fact{ "base_colour_strong", "in base, strong", deep_base, deep_how, {} });
+			r.colour = { dye_rgba(table, step.acid), dye_rgba(table, step.base) };
+			r.colour_deep = { dye_rgba(table, step.acid, DYE_STRONG_ABSORBANCE), dye_rgba(table, step.base, DYE_STRONG_ABSORBANCE) };
 			std::vector<std::string> paths, designs;
 			gibbs_paths(step.acid, sources, paths, designs);
 			gibbs_paths(step.base, sources, paths, designs);
@@ -271,6 +280,10 @@ RefTable metals(const Tables &tables, const chemdata::Sources *sources, const pa
 	t.title = "Metals' willingness";
 	t.heading = "the order in which metals go into water as ions, most willing first, at 25 " + std::string(DEGREES) + "C";
 	t.columns = { Column{ "goes into water as", "", true }, Column{ "standard potential", "V" } };
+	// (Stage 1486) the order first, in plain words; a press opens the electrons each gives up and its potential
+	t.ends = { "gives up its electrons most readily", "gives up its electrons least readily" };
+	t.why = Why{ 0, "why? the electrons \xE2\x80\xBA", "why: hide the electrons",
+		"E\xC2\xB0: the standard potential of each metal's ion, from the tables' own energies; the lower, the more readily its electrons go" };
 	const auto symbol_of = [](std::string_view formula, int &charge) {
 		size_t n = formula.size() > 1 && formula[1] >= 'a' && formula[1] <= 'z' ? 2 : 1;
 		if (formula.empty() || formula[0] < 'A' || formula[0] > 'Z') {
@@ -321,7 +334,7 @@ RefTable metals(const Tables &tables, const chemdata::Sources *sources, const pa
 		if (ion == nullptr) {
 			continue;
 		}
-		Row r{ c.species, c.species, c.first, {} };
+		Row r{ c.species, c.species, c.first, {}, {}, {}, {} };
 		r.cells.push_back(page::Fact{ "ion", "goes into water as", chem::written(ion->formula) + ", giving up " + std::to_string(ion->charge) + (ion->charge == 1 ? " electron" : " electrons"), "the model's own: of its ions in the tables, the one it goes into water as most willingly (the least standard potential)", {} });
 		std::vector<std::string> paths, designs;
 		gibbs_paths(ion->id, sources, paths, designs);
@@ -434,11 +447,15 @@ double standard_potential(const chem::SpeciesTable &table, std::string_view ion,
 	return -dg / (n * chem::FARADAY);
 }
 
-std::string dye_colour(const chem::SpeciesTable &table, std::string_view species, double peak_absorbance) {
+namespace {
+
+// the daylight through a dissolved species at the strength that takes its strongest absorbance across a tube to PEAK; false
+// where it absorbs no visible light
+bool dye_through(const chem::SpeciesTable &table, std::string_view species, double peak_absorbance, chem::optics::Spectrum &through) {
 	const chem::SpeciesId id = table.find(species);
 	const chem::optics::Media &media = table.media();
 	if (!table.has(id) || media.kind(id) != chem::optics::Kind::Absorb) {
-		return "colourless";
+		return false;
 	}
 	const chem::optics::Spectrum &eps = media.spectrum(id);
 	double most = 0.0;
@@ -446,13 +463,32 @@ std::string dye_colour(const chem::SpeciesTable &table, std::string_view species
 		most = std::max(most, e);
 	}
 	if (!(most > 0.0)) {
-		return "colourless";
+		return false;
 	}
-	chem::optics::Spectrum through{};
 	for (size_t k = 0; k < eps.size(); ++k) {
 		through[k] = chem::portable::pow(10.0, -peak_absorbance * eps[k] / most);
 	}
+	return true;
+}
+
+} // namespace
+
+std::string dye_colour(const chem::SpeciesTable &table, std::string_view species, double peak_absorbance) {
+	chem::optics::Spectrum through{};
+	if (!dye_through(table, species, peak_absorbance, through)) {
+		return "colourless";
+	}
 	return colour_name(to_lab(chem::optics::colour(through))).name;
+}
+
+uint32_t dye_rgba(const chem::SpeciesTable &table, std::string_view species, double peak_absorbance) {
+	chem::optics::Spectrum through{};
+	if (!dye_through(table, species, peak_absorbance, through)) {
+		return 0;
+	}
+	int code[3] = { 0, 0, 0 };
+	shown(chem::optics::colour(through), code);
+	return (static_cast<uint32_t>(code[0]) << 24) | (static_cast<uint32_t>(code[1]) << 16) | (static_cast<uint32_t>(code[2]) << 8) | 0xffu;
 }
 
 const Given::Named *Given::table(Table t) const {
@@ -592,6 +628,11 @@ std::string check_RT1(const RefTable &t, const chem::SpeciesTable &table, const 
 				continue;
 			}
 			shown.push_back(c);
+		}
+		for (size_t k = 0; k < r.deep.size(); ++k) { // (Stage 1486: a second strength's words: the model's own, saying how)
+			if (!r.deep[k].value.empty() && !model_own(r.deep[k])) {
+				return of + r.key + ": its " + r.deep[k].label + " says not how the model makes it";
+			}
 		}
 		if (cells == 0) {
 			return of + r.key + " shows no number";

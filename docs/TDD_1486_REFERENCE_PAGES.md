@@ -17,12 +17,12 @@ shows).
 | Phase | What | Test |
 |---|---|---|
 | 0 | The tests first, failing, against stubs (`Ui::reference_pages`, `Ui::reference_page`: `ui_reference.cpp`) | `test_reference_pages.cpp` (lab_tests) |
-| 1 | The strip: the pages a bench gives (`reftab::given`), word-wide buttons; Stage 58's solubility page becomes the table. **Begun:** `Impl::ref_pages` / `Ui::reference_pages` (which pages; not yet drawn) | case 1 |
-| 2 | A table's page: title, heading, columns with units, rows (names of §13.26), source markers; scrolled as the compendium is | cases 2, 3, 6 |
-| 2b | The dyes at two strengths (Chem): RT-A's dyes table gains each form's strong colour and its `note` | case 8; `test_reference_tables.cpp`'s dyes case |
-| 3 | The metals' "why"; the page change's fade (SM1) | cases 4, 5 |
-| 4 | The puzzle says what it gives ("given: a table of densities") | case 7 |
-| 5 | The tree (a11y): the strip's buttons, the rows one stop of Tab, the markers and "why" buttons | case 6 |
+| 1 | The strip: the pages a bench gives (`reftab::given`), word-wide buttons; Stage 58's solubility page becomes the table. **Built** (`Impl::ref_pages`, `ref_button`: two rows, per Screen's review) | case 1 |
+| 2 | A table's page: title, heading, columns with units, rows (names of §13.26), source markers; scrolled as the compendium is | cases 2, 3, 6. **Built** (`ui_reference.cpp`, `paint_ref_page`; one general page, the scroller `eased_scroll` shared with the compendium) |
+| 2b | The dyes at two strengths (Chem): RT-A's dyes table gains each form's strong colour and its `note` | case 8. **Built**: `Row::deep`, `RefTable::note`, `dye_rgba`; the strong names stacked under the few drops' (the tests' reading of Screen's "two columns": the width holds two colour columns only stacked) |
+| 3 | The metals' "why"; the page change's fade (SM1) | cases 4, 5, 9. **Built**: `RefTable::why` and `ends`, `ref_why_share`; `ref_settle`, `ref_share` |
+| 4 | The puzzle says what it gives ("given: a table of densities") | case 7. **Built**: `ref_given_words`, the help card's "given:" and its link `given:open` |
+| 5 | The tree (a11y): the strip's buttons, the rows one stop of Tab, the markers and "why" buttons | case 6. **Built** (`ref_names`, `ref_said`, groups `<table> rows`, `<table> sources`) |
 | N | Sign-off (LOOK: the four pages in the free lab and in a puzzle) | |
 
 ## The strip: which pages the tab lists
@@ -214,3 +214,15 @@ The answers to the questions above. A choice the user would notice still goes th
 7. **The metals' "why" is a button with its state in the tree** ("why, shut"). It is shut by default, and opening it eases (SM1).
 
 The compendium's scroller is made general and shared, not copied.
+
+## Built (2026-12-26): what the build chose where the TDD left a choice
+
+- Two strip rows at y + 50 and y + 82 (24 px high, 8 px apart); a compendium page's back button moved from y + 104 to y + 110
+  to clear the second row. The page's rows run from y + 212 to y + 956 (the list is 744 px, 24 rows of 30, 16 of the dyes' 44),
+  the note under it at y + 976, the foot at the panel's foot.
+- Dyes: two colour columns each holding a pair (few drops above, strong below, a swatch each, the names beside). Screen's
+  "two columns" and the tests' "a few drops / strong" under each label are one stacked pair; two more columns do not fit 490 px.
+- A table's rows are found by `Ui::locate` only whole in the list; the keys' focus eases the list so that the next row comes.
+- The "why" is remembered while the bench stays, shut on a new one; the source box shuts on a page change, Esc or a press elsewhere.
+- `test_reference_pages.cpp`'s bench is given the data's sources by `experiments()` as `test_compendium_pages.cpp`'s is
+  (the screen reads the sources beside its catalogue); `test_calculator.cpp` checks the solubility page's unit line.

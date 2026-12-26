@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1486; the reference tables as pages of the notebook's reference tab: RT-B)
+
+- `docs/TDD_1486_REFERENCE_PAGES.md`, GAME_SPEC §13.35. Stage 1433's four tables (densities, solubility, the dyes'
+  colours, the metals' willingness) are pages of the notebook's reference tab, in the compendium's look. The tab's strip
+  is two rows (what has been met above; the tables below, each button as wide as its word, 24 px high, 8 px apart) and
+  lists the pages a bench gives: every page in the free lab and the tutorials, in a puzzle the compendium and the tables
+  its `"tools"` give with the rows they name (a puzzle's tab no longer holds `elements` and `reactions`). Stage 58's
+  copper sulfate page is the solubility table. One general page draws every table: title, heading, columns with their
+  units dim under their labels, a row a kind of substance whose name opens its card, one source marker a row, scrolled by
+  the compendium's own scroller (made one: `eased_scroll`). The dyes show each form at a few drops and strong (RT-A's
+  `Row::deep`, `RefTable::note`, `dye_rgba`), the metals' order in plain words with a "why" that eases open
+  (`RefTable::why`, `ends`). A page change fades (SM1); the keys reach every row. A puzzle's help card says "given: a
+  table of densities ..." with a link. Test: `test_reference_pages.cpp` (9 cases, three of them at a person's pace). Changed:
+  `test_calculator.cpp` (the solubility page is the table: its unit line, not copper sulfate's 19.7 in a list's
+  middle); `RefTable`'s dyes left off a step only where its two forms have one name at both strengths.
+
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land

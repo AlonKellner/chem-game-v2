@@ -63,7 +63,7 @@ a11y::Role role_of(std::string_view name) {
 	if (starts(name, "card:structure:") || starts(name, "page:structure:")) {
 		return Role::Region; // (Stage 1423) a structure picture: looked at, not pressed
 	}
-	if (name == "hint:shown" || name == "walkthrough:text" || name == "summary:card") {
+	if (name == "hint:shown" || name == "given:text" || name == "walkthrough:text" || name == "summary:card") {
 		return Role::Region; // (Stage 1171) words to read
 	}
 	if (starts(name, "booknote:") || starts(name, "tab:") || (starts(name, "notebook:") && (name == "notebook:notes" || name == "notebook:calc" || name == "notebook:ref" || name == "notebook:plan" || name == "notebook:export"))) {
@@ -80,6 +80,17 @@ a11y::Role role_of(std::string_view name) {
 	}
 	if (starts(name, "compendium:") && name.find(':', 11) == std::string_view::npos && name != "compendium:search") {
 		return Role::Row; // (Stage 1277) a compendium's row
+	}
+	if (starts(name, "reference:")) { // (Stage 1486) a reference table's: "reference:<table>:<k>" a row, ":cite:<k>" its marker, ":why", and the open source box
+		if (name == "reference:cite") {
+			return Role::Region;
+		}
+		const size_t colon = name.find(':', 10);
+		const std::string_view tail = colon == std::string_view::npos ? std::string_view() : name.substr(colon + 1);
+		if (!tail.empty() && std::all_of(tail.begin(), tail.end(), [](char c) { return c >= '0' && c <= '9'; })) {
+			return Role::Row;
+		}
+		return Role::Button;
 	}
 	if (name == "ptable:lanthanides" || name == "ptable:actinides") {
 		return Role::Region; // (Stage 1411, §13.33) group 3's place in periods 6 and 7: words to read
@@ -113,6 +124,16 @@ a11y::Role role_of(std::string_view name) {
 		return Role::Region;
 	}
 	return Role::Button;
+}
+
+// (Stage 1486) a reference table's groups: its rows, its source markers
+bool ref_group(std::string_view group) {
+	for (const std::string_view table : reftab::TABLE_NAMES) {
+		if (group.size() > table.size() && starts(group, table) && (group.substr(table.size()) == " rows" || group.substr(table.size()) == " sources")) {
+			return true;
+		}
+	}
+	return false;
 }
 
 // a name the tree leaves to another (where a press means what its own does): a region's scrolling, a valued name's
@@ -388,6 +409,11 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) {
 		return "compendium rows"; // (Stage 1277, §13.27) its rows: one stop of Tab, the arrows between them
 	}
+	if (starts(name, "reference:") && name != "reference:cite") { // (Stage 1486) a table's rows, one stop of Tab, the arrows between them; its markers, another
+		const size_t colon = name.find(':', 10);
+		const std::string table(name.substr(10, colon == std::string_view::npos ? std::string_view::npos : colon - 10));
+		return role_of(name) == a11y::Role::Row ? table + " rows" : name.find(":cite:") != std::string_view::npos ? table + " sources" : "reference";
+	}
 	if (starts(name, "ptable:")) {
 		return "periodic table"; // (Stage 1411, §13.33) its slots: one stop of Tab, the arrows slot to slot
 	}
@@ -429,7 +455,7 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 // whether an element of a group is a grid's (one stop of Tab, the arrows within it)
 bool Ui::Impl::a11y_grid(std::string_view group) {
 	return group == "bench" || group == "cabinet" || group == "storage" || group == "list rows" || group == "library rows" || group == "comparison rows" ||
-			group == "cabinet tabs" || group == "names" || group == "compendium rows" || group == "page" || group == "periodic table";
+			group == "cabinet tabs" || group == "names" || group == "compendium rows" || group == "page" || group == "periodic table" || ref_group(group);
 }
 
 auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::Element> {
@@ -774,6 +800,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		if (starts(name, "ptable:")) { // (Stage 1411, §13.33) a slot: its element where it is open; a hidden one, nothing of it (PT1)
 			pt_said(name, e.label, e.value);
+		}
+		if (starts(name, "reference:")) { // (Stage 1486) a reference table's row, marker or "why": in words
+			ref_said(name, e.label, e.value, e.state);
 		}
 		if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) { // (Stage 1277) a row: its name, told as words
 			for (const compendium::Row &row : comp().rows) {
@@ -1278,6 +1307,7 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 	kb_shown = true;
 	kb_point_on = false; // (Stage 288: a fine point's, moved again from the square's middle)
 	reveal(name); // (Stage 290) the focus always on the screen: a name of the bench past the view brought into it
+	ref_keep_in_sight(name); // (Stage 1486) a table's row in the list, and the next one coming
 	{
 		// (Stage 679) and a panel's: the panel opened, as the pointer over its booknote opens it (a booknote's own too); any
 		// other name, the panels the keys opened shut (a pinned one stays)
@@ -1735,6 +1765,11 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 			const float was = page_to;
 			page_scroll_by(static_cast<float>(dy) * 40.0f);
 			spoken = page_to == was ? std::string(dy > 0 ? "the page's end" : "the page's start") : std::string(dy > 0 ? "scrolled down" : "scrolled up");
+		} else if (ref_group(e.group) && e.group.ends_with(" rows") && dy != 0) {
+			// (Stage 1486) past a table's last row in sight (or its first): it scrolls a row, as the wheel does
+			const float was = ref_scroll_to, row = ref_table(reference_page) == nullptr ? REF_ROW : ref_row_h(*ref_table(reference_page));
+			ref_scroll_by(static_cast<float>(dy) * row);
+			spoken = ref_scroll_to == was ? std::string(dy > 0 ? "the list's end" : "the list's start") : std::string(dy > 0 ? "scrolled down" : "scrolled up");
 		} else if (e.group == "compendium rows" && dy != 0) {
 			// (Stage 1277) past the compendium's last row in sight (or its first): it scrolls a row, as the wheel does
 			const float was = comp_to;

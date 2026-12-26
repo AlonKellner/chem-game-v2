@@ -78,6 +78,8 @@ struct Hand {
 		std::string why;
 		ui = lab::Ui::open(pupil::read(bench), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
+		// (given the data's sources and works as the game reads them beside its catalogue, as test_compendium_pages.cpp's bench is)
+		REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
 		pause(0.5);
 	}
 	void frame() {
@@ -465,4 +467,77 @@ TEST_CASE("reference pages: at a person's pace, the dyes' page says at which str
 	CAPTURE(deep);
 	CHECK(hand.alpha_of(few) == 255);
 	CHECK(hand.alpha_of(deep) == 255);
+}
+
+TEST_CASE("reference pages: at a person's pace, the notebook's reference to a dye's row and a metal's \"why\" eased open, by the hand and by the keys (Stage 1486)") {
+	// the whole path, twice: a hand that reaches and presses each thing where the screen shows it, and the keys that focus
+	// it and press Enter; each frame of the "why" opening looked at (SM1)
+	for (const bool keys : { false, true }) {
+		CAPTURE(keys);
+		Hand hand;
+		const auto go = [&](const std::string &name) {
+			if (!keys) {
+				hand.press(name);
+				return;
+			}
+			REQUIRE_MESSAGE(hand.seen(name), name << " not on the screen");
+			hand.ui->focus(name);
+			hand.pause(0.1);
+			CHECK(hand.ui->focused() == name);
+			hand.ui->key(lab::Ui::KeyEnter);
+			hand.pause(0.3);
+		};
+		go("notebook");
+		go("notebook:tab:reference");
+		go("notebook:ref:dyes");
+		hand.pause(0.4);
+		CHECK(hand.ui->reference_page() == "dyes");
+		// a row read: methyl orange's, told with each column and at both strengths, its colours drawn
+		const RefTable &dyes = made(Table::dyes);
+		const lab::reftab::Row *orange = dyes.row("methyl_orange_aq");
+		REQUIRE(orange != nullptr);
+		const chem::SpeciesTable &table = *lab::builtin_tables().species;
+		const std::string few = lab::reftab::dye_colour(table, orange->species), deep = lab::reftab::dye_colour(table, orange->species, lab::reftab::DYE_STRONG_ABSORBANCE);
+		bool read = false;
+		for (const lab::a11y::Element &row : hand.rows_of("dyes")) {
+			if (row.label == orange->name) {
+				read = row.value.find(few) != std::string::npos && row.value.find(deep) != std::string::npos && row.value.find("in acid") != std::string::npos;
+			}
+		}
+		CHECK_MESSAGE(read, "methyl orange's row says not its colours at both strengths");
+		CHECK(hand.alpha_of(few) == 255);
+		CHECK(hand.alpha_of(deep) == 255);
+		// the metals, and a "why" pressed: the potentials come in over frames
+		go("notebook:ref:metals");
+		hand.pause(0.4);
+		const std::string potential = made(Table::metals).rows[0].cells[1].value;
+		CHECK(hand.alpha_of(potential) <= 0);
+		float wx = 0.0f, wy = 0.0f;
+		REQUIRE(hand.seen("reference:metals:why", wx, wy));
+		std::vector<int> alphas{ 0 };
+		if (keys) {
+			hand.ui->focus("reference:metals:why");
+			hand.pause(0.1);
+			hand.ui->key(lab::Ui::KeyEnter);
+		} else {
+			hand.glide(wx, wy, 0.4);
+			hand.pause(0.1);
+		}
+		for (int k = 0; k < 45; ++k) {
+			hand.held = !keys && k == 0;
+			hand.frame();
+			alphas.push_back(std::max(hand.alpha_of(potential), 0));
+		}
+		const int step = static_cast<int>(std::ceil(255.0 * (1.0 / 60.0) / lab::cards::FADE_S)) + 3;
+		int moving = 0;
+		for (size_t k = 1; k < alphas.size(); ++k) {
+			CHECK_MESSAGE(std::abs(alphas[k] - alphas[k - 1]) <= step, "the potential, frame " << k << ": " << alphas[k - 1] << " to " << alphas[k]);
+			moving += alphas[k] != alphas[k - 1] ? 1 : 0;
+		}
+		CHECK(moving >= 4); // (eased over frames, not cut)
+		CHECK(alphas.back() == 255);
+		const lab::a11y::Element *why = hand.element(hand.ui->elements(), "reference:metals:why");
+		REQUIRE(why != nullptr);
+		CHECK((why->state & lab::a11y::On) != 0);
+	}
 }
