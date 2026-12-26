@@ -1,0 +1,12 @@
+{
+ "branch": "scratch-1597-count",
+ "kind": "check",
+ "made": 1798310300,
+ "os_split": {
+  "linux": null
+ },
+ "tc": "solution*,equilibrium*,*iodine*,*iodide*,*precip*",
+ "version": 1,
+ "what": "check tc=solution*,equilibrium*,*iodine*,*iodide*,*precip*",
+ "worktree": "count"
+}
