@@ -1,17 +1,17 @@
 {"digest":"a7e9ac9b379db9cbc5f611d98db74b339dde968db19437a53cff977e610811c2","do":"step 1: Your guess","i":0,"step":0}
 {"digest":"a63a3d8ac5a1fef4e538382845545abee3e384897c9797dd32209969cb92d5fd","do":"step 2: Base in excess","i":1,"step":37}
-{"digest":"2f302b3e95f1c1a58c9a8fcb333f7be5cb282f1afa8a9d843e5732631cf9b503","do":"step 3: Heat it","i":2,"step":37}
-{"digest":"374f33a2a2914a2eea7d9cfb028add17f5eec8c5fa3670ec9152efd2728a2e9d","do":"step 4: It turns black","i":3,"step":1107}
-{"digest":"563558ba3995f375c060c19b1bec39d4f355e639060da68eb518035757d16c10","do":"step 5: Burner off","i":4,"step":1107}
-{"digest":"234d99a75b50421c6fde399f2cddefa8432e955c1a2b87160f2d3e5a48a76134","do":"step 6: Sulfuric acid","i":5,"step":1201}
-{"digest":"b02a0ccf7376ed17d8a17c85f7fa259dde873d873e5d7af9a6cd14cdbe04a471","do":"step 7: Magnesium","i":6,"step":1708}
-{"digest":"597ddbf87b093fa2f968eaedc1a272b30d227ce454eb96ef53f709973d8aa16d","do":"step 8: The leftover magnesium","i":7,"step":1870}
-{"digest":"95275eb2e53ac02b0244b3c325048fd53a439c926755133e0e5ba5ce22902da1","do":"step 9: The funnel on the flask","i":8,"step":1870}
-{"digest":"9e0b8814c5590edee9175a15e7f54a080fb2dc5e00e0978067635bc64205d7c2","do":"step 10: Pour it through","i":9,"step":1997}
-{"digest":"7c4b1b4113b513841ddcc20fe3684fd66befb7c5ff9c0982a334fe2f386e6364","do":"step 11: The rest of the copper","i":10,"step":1997}
-{"digest":"b44eed084a53dcd56bcfbe00115491f2658db89550147c4ac6ed4f8b21780de1","do":"step 12: Until it has drained","i":11,"step":2283}
-{"digest":"08f28fe39c0fff770f9022bfdd0f4aa95c17222d951e9442c33a1357b8dfa5e5","do":"step 13: The dish on the balance","i":12,"step":2283}
-{"digest":"2f69f5a296af6cbdcd4a625989022ec954bbf621fafbf2063c75e0e711b8efdc","do":"step 14: The copper into the dish","i":13,"step":2283}
-{"digest":"916f7f348edaa83bd8ef94e4e9deb39eaf15fcaa374d6682b6ba9034aad81cb6","do":"step 15: Let it cool","i":14,"step":2521}
-{"digest":"916f7f348edaa83bd8ef94e4e9deb39eaf15fcaa374d6682b6ba9034aad81cb6","do":"step 16: Its mass","i":15,"step":2521}
-{"digest":"916f7f348edaa83bd8ef94e4e9deb39eaf15fcaa374d6682b6ba9034aad81cb6","do":"the report","i":16,"step":2521}
+{"digest":"294f95ebb041c555f3dceccaa713e2bb667b12ca7fa03df9e88fb25589785264","do":"step 3: Heat it","i":2,"step":37}
+{"digest":"8aca124f603614f367fafb849542b334a411ab65567081a162e515a054ae5736","do":"step 4: It turns black","i":3,"step":1107}
+{"digest":"dab9563f93924fb9ddcda8fcb01562e157b89aceb4fe8417c77d950f85aa6fc1","do":"step 5: Burner off","i":4,"step":1107}
+{"digest":"cd73cfe85ee9e3ed180de621ebbb4ce48f0821e64d8786fb10f434bfa63c16e5","do":"step 6: Sulfuric acid","i":5,"step":1201}
+{"digest":"7e0385fc33fed72aad442849cf51587ffd7efc8c431045f54e24350b4409e494","do":"step 7: Magnesium","i":6,"step":1708}
+{"digest":"726def5ab0f57294b34a6bdc495dde72fcf33eeeaf50ea5ea5423c6b066d5623","do":"step 8: The leftover magnesium","i":7,"step":1870}
+{"digest":"3660cd1b4bc4963a9b3b9319f82d7766a19b511124122dc926adde18a5556510","do":"step 9: The funnel on the flask","i":8,"step":1870}
+{"digest":"ab931996ce4f69da25b4592f6b3a9dd57f827b0c9a35df8ed52ca504b75fbe91","do":"step 10: Pour it through","i":9,"step":1997}
+{"digest":"c5a2ad81cc675afaad3e368a6deb15287907d8d7ea55316feeadd536e18cd34f","do":"step 11: The rest of the copper","i":10,"step":1997}
+{"digest":"6b55557498fb834c90586b5b51939a28367140483d0bc5839e8d800ea61a3b6b","do":"step 12: Until it has drained","i":11,"step":2283}
+{"digest":"19a52d899868abd3dbe8c59d63d6fb2db404e0d1dd91893518a2047fd2648f31","do":"step 13: The dish on the balance","i":12,"step":2283}
+{"digest":"8b6729ef0f051bedb55e147dabe2ae5ea9e25a9be4c52f387aabc240effd10c3","do":"step 14: The copper into the dish","i":13,"step":2283}
+{"digest":"0fe9600a3d253c5cdb17e75906203fee139e57402d9461cf6660610cbeb13eb7","do":"step 15: Let it cool","i":14,"step":2521}
+{"digest":"0fe9600a3d253c5cdb17e75906203fee139e57402d9461cf6660610cbeb13eb7","do":"step 16: Its mass","i":15,"step":2521}
+{"digest":"0fe9600a3d253c5cdb17e75906203fee139e57402d9461cf6660610cbeb13eb7","do":"the report","i":16,"step":2521}
