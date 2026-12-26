@@ -81,6 +81,147 @@ void answer(const std::vector<double> &d, const std::vector<size_t> &turns, size
 	}
 }
 
+constexpr int SOLUTION_ROUNDS = 80; // a solution's best composition: its activities found again at most
+constexpr double SOLUTION_CHANGE = 1.0; // and each solute's logarithm moving by so much at most
+
+// (Stage 1593, GAME_SPEC §8, The solve's slope: a solution that forms) Whether a solution of a liquid that is not there
+// would stand beside what is, at the round's potentials `x` (over RT, of the sums `cm`) and standard ones `g`; `trial`, each
+// species' amount to one of its liquid. At a composition m (a mole of liquid's) the Gibbs energy of forming it is
+// sum m_i (g_i + ln a_i - sum_j x_j cm_ji); a sum that nothing there holds has no potential yet, and must be nought in it.
+bool solution_over(const SpeciesTable &table, const Components &comp, const std::vector<std::vector<double>> &cm, const std::vector<char> &active, const std::vector<const SpeciesDef *> &def,
+		const std::vector<size_t> &at, const std::vector<double> &x, const std::vector<double> &g, double kelvin, const std::vector<double> &range, std::vector<double> &trial) {
+	const size_t reacting = comp.species.size();
+	std::vector<size_t> solutes, unheld;
+	for (size_t r = 0; r < reacting; ++r) {
+		if (def[r]->phase == Phase::Aqueous) {
+			solutes.push_back(r);
+		}
+	}
+	for (size_t j = 0; j < cm.size(); ++j) {
+		bool held = false;
+		for (size_t r = 0; r < reacting && !held; ++r) {
+			held = active[r] && cm[j][r] != 0.0;
+		}
+		if (!held) {
+			unheld.push_back(j);
+		}
+	}
+	if (solutes.empty()) {
+		return false;
+	}
+	const size_t f = unheld.size(), n = solutes.size();
+	std::vector<double> quanta(static_cast<size_t>(table.species_count()), 0.0), ln_activity(quanta.size(), 0.0), ln_m(n), wants(n), y(f), a, b;
+	std::vector<detail::Presence> presence(quanta.size(), detail::Presence::Present);
+	const auto pull = [&](size_t r) { // what its parts have where they are, less its own standard
+		double sum = -g[r];
+		for (size_t j = 0; j < cm.size(); ++j) {
+			sum += x[j] * cm[j][r];
+		}
+		return sum;
+	};
+	for (size_t w = 0; w < reacting; ++w) {
+		if (def[w]->phase != Phase::Liquid || !def[w]->dissolves || active[w]) {
+			continue;
+		}
+		constexpr double MOST_LN = 3.0; // (e^3 of a solute to one of its liquid: past any solution)
+		std::fill(y.begin(), y.end(), 0.0);
+		std::fill(ln_activity.begin(), ln_activity.end(), 0.0);
+		std::vector<double> gamma(n, 0.0); // ln of its activity over its amount to the liquid's
+		std::vector<double> was(n, 0.0); // the last round's change asked, each solute's
+		double over = -1.0, before = 0.0, last_moved = 0.0, part = 0.5; // (part: how much of the change is taken: less where it turns about)
+		for (int round = 0; round < SOLUTION_ROUNDS; ++round) {
+			// the composition at these activities: the unheld sums' potentials make the sum of m_i e^(y N_i) least (convex)
+			for (int turn = 0; turn < 200; ++turn) {
+				a.assign(f * f, 0.0);
+				b.assign(f, 0.0);
+				for (size_t k = 0; k < n; ++k) {
+					wants[k] = pull(solutes[k]) - gamma[k];
+					for (size_t u = 0; u < f; ++u) {
+						wants[k] += y[u] * cm[unheld[u]][solutes[k]];
+					}
+					const double m = exp(std::clamp(wants[k], -300.0, 300.0)); // (as far as it goes: a bound here would hide its slope)
+					for (size_t u = 0; u < f; ++u) {
+						b[u] -= m * cm[unheld[u]][solutes[k]];
+						for (size_t v = 0; v < f; ++v) {
+							a[u * f + v] += m * cm[unheld[u]][solutes[k]] * cm[unheld[v]][solutes[k]];
+						}
+					}
+				}
+				double most = 0.0;
+				for (size_t u = 0; u < f; ++u) {
+					b[u] -= cm[unheld[u]][w];
+					a[u * f + u] += a[u * f + u] * 1e-12 + 1e-140;
+				}
+				if (f > 0 && !detail::eliminate(a, b, f)) {
+					return false;
+				}
+				for (const double step : b) {
+					most = std::max(most, std::fabs(step));
+				}
+				for (size_t u = 0; u < f; ++u) {
+					y[u] += b[u] * std::min(1.0, 2.0 / std::max(most, 1e-300));
+				}
+				if (most < 1e-10) {
+					break;
+				}
+			}
+			double moved = 0.0, ionic = range[w], same = 0.0;
+			for (size_t k = 0; k < n && round > 0; ++k) {
+				same += exp(ln_m[k]) * was[k] * (std::clamp(wants[k], -60.0, MOST_LN) - ln_m[k]);
+			}
+			part = same < 0.0 ? 0.5 * part : std::min(1.2 * part, 1.0);
+			for (size_t k = 0; k < n; ++k) {
+				const double to = std::clamp(wants[k], -60.0, MOST_LN), change = round == 0 ? 0.0 : to - ln_m[k];
+				ln_m[k] = round == 0 ? to : ln_m[k] + std::clamp(part * change, -SOLUTION_CHANGE, SOLUTION_CHANGE);
+				was[k] = change;
+				moved = std::max(moved, to > -59.0 ? std::fabs(change) : 0.0);
+				ionic += range[solutes[k]] * exp(ln_m[k]);
+			}
+			// (past the activities' range: the same solutes, as strong as they may be)
+			const double down = ionic > 0.0 ? log(-range[w] / (ionic - range[w])) : 0.0;
+			std::fill(quanta.begin(), quanta.end(), 0.0);
+			constexpr double PART = 1e12; // (quanta of the liquid: a mole)
+			quanta[at[w]] = PART;
+			for (size_t k = 0; k < n; ++k) {
+				quanta[at[solutes[k]]] = PART * exp(ln_m[k] + down);
+			}
+			detail::activities(table, quanta, 1.0, kelvin, ln_activity, presence);
+			if (presence[at[w]] != detail::Presence::Present) {
+				return false;
+			}
+			over = pull(w) - ln_activity[at[w]];
+			for (size_t u = 0; u < f; ++u) {
+				over += y[u] * cm[unheld[u]][w];
+			}
+			for (size_t k = 0; k < n; ++k) {
+				const double lna = ln_activity[at[solutes[k]]];
+				gamma[k] = lna - (ln_m[k] + down);
+				double own = pull(solutes[k]) - lna;
+				for (size_t u = 0; u < f; ++u) {
+					own += y[u] * cm[unheld[u]][solutes[k]];
+				}
+				over += exp(ln_m[k] + down) * own;
+			}
+			// (`over` is least there: a thousandth off in the composition is a millionth in it)
+			const bool rest = round > 0 && (moved < 1e-5 || (down < 0.0 && std::fabs(over - before) < 1e-9 && std::fabs(moved - last_moved) < 1e-3));
+			last_moved = moved;
+			before = over;
+			if (rest) {
+				break;
+			}
+		}
+		if (over > 1e-9) {
+			std::fill(trial.begin(), trial.end(), 0.0);
+			trial[w] = 1.0;
+			for (const size_t r : solutes) {
+				trial[r] = quanta[at[r]] / quanta[at[w]];
+			}
+			return true;
+		}
+	}
+	return false;
+}
+
 } // namespace
 
 Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState &cell, const CellMeta *meta, const std::vector<char> *fixed) {
@@ -179,6 +320,7 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 		}
 	}
 
+	std::vector<double> trial(reacting, 0.0); // (a solution that would form: each species' amount to its liquid's)
 	std::vector<double> ln_activity(count, 0.0), excess_enthalpy(count, 0.0), g(reacting), h(reacting), theta(reacting), takes(reacting), step(reacting), grows(reacting), a, x, d, b, root;
 	std::vector<detail::Presence> presence(count, detail::Presence::Present);
 	std::vector<std::vector<double>> cm;
@@ -237,6 +379,29 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 				active[can] = 1;
 				out.quanta[at[can]] = balance[j] / cm[j][can] / MOL_PER_QUANTUM;
 				came = true;
+			}
+		}
+		if (came) {
+			changed();
+			continue;
+		}
+		// (Stage 1593) a sum of nought that only ones of one sign could hold has none of them: hydrogen chloride over a dry
+		// salt, with nothing there to take its other half (a trace would halve for ever)
+		for (size_t j = 0; j < c; ++j) {
+			bool up = false, down = false;
+			for (size_t r = 0; r < reacting; ++r) {
+				up = up || (active[r] && cm[j][r] > 0.0);
+				down = down || (active[r] && cm[j][r] < 0.0);
+			}
+			if (up == down || std::fabs(balance[j]) >= 0.5 * MOL_PER_QUANTUM) {
+				continue;
+			}
+			for (size_t r = 0; r < reacting; ++r) {
+				if (active[r] && !solid[r] && cm[j][r] != 0.0) {
+					active[r] = 0;
+					out.quanta[at[r]] = 0.0;
+					came = true;
+				}
 			}
 		}
 		if (came) {
@@ -566,7 +731,9 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 				return mixture * exp(std::max(by, -30.0));
 			}
 			const double room = std::max(log(1e-4 * of_mixture(r) / (m[r] * mixture)), 0.0);
-			return mixture * (by <= room ? exp(by) : exp(room) * (1.0 + by - room));
+			// (Stage 1593: a trace comes to that level in a round and to twice it at most, however large its share's change: that
+			// is a change of next to nothing; a seed of 1e-21 mol asked to be 1e-15 had been made twelve moles)
+			return mixture * (by <= room ? exp(by) : exp(room) * (1.0 + (room > 0.0 ? std::min(by - room, 1.0) : by)));
 		};
 		double moved = 0.0;
 		for (size_t r = 0; r < reacting; ++r) {
@@ -634,10 +801,25 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 			}
 			return sum;
 		};
+		// (Stage 1593: a solid that needs a sum nothing there holds cannot form alone, and has no potential to be judged by)
+		std::vector<char> unheld(c, 1);
+		for (size_t j = 0; j < c; ++j) {
+			for (size_t r = 0; r < reacting && unheld[j]; ++r) {
+				unheld[j] = !(active[r] && cm[j][r] != 0.0);
+			}
+		}
+		const auto can_form = [&](size_t r) {
+			for (size_t j = 0; j < c; ++j) {
+				if (unheld[j] && cm[j][r] != 0.0) {
+					return false;
+				}
+			}
+			return true;
+		};
 		size_t forms = reacting;
 		double furthest = 1e-9;
 		for (size_t r = 0; r < reacting; ++r) {
-			if (!active[r] && (solid[r] || (!liquid && def[r]->phase == Phase::Liquid)) && past(r) > furthest) {
+			if (!active[r] && (solid[r] || (!liquid && def[r]->phase == Phase::Liquid)) && can_form(r) && past(r) > furthest) {
 				furthest = past(r);
 				forms = r;
 			}
@@ -650,6 +832,24 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 				wake();
 			}
 			active[forms] = 1;
+			wake();
+			changed();
+			continue;
+		}
+		// (Stage 1593) no liquid, and none that could stand pure: a solution may, its liquid held down by what it dissolves
+		// (a salt that takes up the air's water). What stands is the composition of the least Gibbs energy over what its parts
+		// have where they are: each solute's activity the one its potential there asks, a sum nothing yet holds (the charge
+		// among them) nought in it, its potential y the solution's own
+		if (!liquid && solution_over(table, comp, cm, active, def, at, x, g, kelvin, plan.range, trial)) {
+			liquid = solvent = true;
+			const double some = std::min(1.0, 1e-3 * whole / MOL_PER_QUANTUM); // (as a pure liquid's)
+			for (size_t r = 0; r < reacting; ++r) {
+				if (!solid[r] && in_solution(r)) {
+					active[r] = 1;
+					out.quanta[at[r]] = std::max(some * trial[r], SEED);
+				}
+			}
+			wake();
 			changed();
 			continue;
 		}
