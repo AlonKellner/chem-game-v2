@@ -740,3 +740,37 @@ substeps, and the dominant limit is magnesium nitride rather than heat. **Not as
 main's own trace at the same point, is whether the oscillation is this stage's doing or older: the record says main
 takes 555 steps here where this branch takes 1,083, so whatever it is, main does some of it already and this stage
 doubles it.
+
+## Main at the same point, and the share: all of it is this stage's (2026-12-26)
+
+Run from `.claude/worktrees/stage-1532/native/build-core/chem_tool` (Chem's build: tonight's main plus two solver mends
+of theirs), same command, same parser, printed and parsed counted both times -- 48,720 of 48,720 on main, 50,358 of
+50,358 here, so neither reading rests on dropped rows. That tree was left clean; nothing was rebuilt in it.
+
+| at `step 10 (The flare) +60 s`, scale 1 | main | this stage |
+|---|---|---|
+| substeps | **59** | **1,083** (18.4 times as many) |
+| dt, mean | 0.169 s | 0.0091 s |
+| at the 0.004 s floor | **0 %** | **62.0 %** |
+| the crucible | 760.47 -> 824.62 C | **1441.58 -> 851.61 C** |
+| its direction changes | **0.0 %** -- 58 rises, 0 falls | 30.2 % -- 409 rises (+174.0 K), 673 falls (-763.9 K) |
+| `crucible T` steps | **none** | 88, moving 4.77 K where about 2.3 K is allowed |
+| the guide's reason | `crucible magnesium_nitride` 59, all of them | nitride 855, magnesium 127, T 88, oxygen 13 |
+
+**Main does not hunt.** The nitride binds every one of its 59 steps too, so the nitride is not by itself the fault --
+it binds calmly there, with the temperature climbing monotonically and no step near the floor. So 1356 owes the whole
+of this, not a half, and no stage of main's is wanted for it.
+
+**And the two builds are not in the same state at the same point of the same script.** Main's crucible is at 760 C and
+warming to 825. This branch's is at 1,442 C and cooling to 852 -- about 600 K hotter at its peak, from the same
+gestures. The hunting is downstream of that: at 1,442 C the step is cut to its floor and the temperature oscillates,
+while at 825 C it is not.
+
+That is Chem's third lead showing itself as a number. If the rate is taken at the LAST step's surface rather than this
+one's, the burn overshoots and comes back -- which is exactly a crucible that reaches 1,442 C where the same script
+reaches 825, and exactly the 88 steps that move 4.77 K where the guide allowed about 2.3. **The next thing to read is
+where this stage's surface temperature enters the rate, and whether the value used is the one solved inside the step
+or the one left over from the step before.** Not yet read; this is a lead, not a finding.
+
+No guide limit is to be loosened to buy the steps back, and main's 555 for the whole of step 10 is the figure to come
+back near.
