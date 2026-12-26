@@ -77,6 +77,8 @@ const Command COMMANDS[] = {
 	{ "untie", &Lab::Impl::cmd_tie, 0 },
 	{ "wear", &Lab::Impl::cmd_wear, 0 }, // (Stage 1550)
 	{ "take_off", &Lab::Impl::cmd_wear, 0 },
+	{ "lift", &Lab::Impl::cmd_hand, LIFTS }, // (Stage 1559)
+	{ "set_down", &Lab::Impl::cmd_hand, 0 },
 	{ "hold", &Lab::Impl::cmd_hold, 0 },
 	{ "invert", &Lab::Impl::cmd_hold, 0 },
 	{ "unpour", &Lab::Impl::cmd_unpour, 0 },
@@ -482,7 +484,7 @@ bool Lab::Impl::cmd_move(const json &c, std::string &why) {
 		int col = 0, row = 0, w = 0, h = 0;
 		footprint(thing, col, row, w, h);
 		for (int other = 0; other < n + static_cast<int>(parts.size()); ++other) {
-			if (std::find(moving.begin(), moving.end(), other) != moving.end() || (other < n && (items[static_cast<size_t>(other)].place != Place::Bench || items[static_cast<size_t>(other)].col < 0))) {
+			if (std::find(moving.begin(), moving.end(), other) != moving.end() || (other < n && (items[static_cast<size_t>(other)].place != Place::Bench || items[static_cast<size_t>(other)].col < 0 || items[static_cast<size_t>(other)].kind == Kind::Mark))) { // (Stage 1559: a mark takes no room)
 				continue;
 			}
 			int oc = 0, orow = 0, ow = 0, oh = 0;
@@ -1937,6 +1939,30 @@ bool Lab::Impl::cmd_wear(const json &c, std::string &why) {
 		return false;
 	}
 	worn.insert(piece);
+	return true;
+}
+
+// (Stage 1559, GAME_SPEC §13.5 "A marked place on the bench") the person's hand: a thing lifted from the bench, carried
+// where the screen's hand takes it (a move), and set down. The screen says so; the lab keeps it (saved): what stands is
+// read where it stands (Stage 1550's squares, a mark), what is in the hand is not; Mishap's burn reads what is held.
+bool Lab::Impl::cmd_hand(const json &c, std::string &why) {
+	const bool lift = c.at("do").get<std::string>() == "lift";
+	const std::string id = c.contains("item") && c.at("item").is_string() ? c.at("item").get<std::string>() : std::string();
+	const int at = id.empty() ? -1 : find(id);
+	if (at < 0) {
+		why = refuse("no_such_item_hand", "there is no such item to {value}: {id}", { { "value", lift ? "lift" : "set down" }, { "id", id } });
+		return false;
+	}
+	Item &x = items[static_cast<size_t>(at)];
+	if (x.kind == Kind::Mark || (lift && x.place != Place::Bench)) { // (set down wherever it went: stowed, trashed)
+		why = refuse("not_lifted_from_bench", "\"{id}\" is not a thing on the bench a hand lifts", { { "id", id } });
+		return false;
+	}
+	if (lift == x.in_hand) {
+		why = lift ? refuse("in_hand_already", "\"{id}\" is in the hand already", { { "id", id } }) : refuse("not_in_hand", "\"{id}\" is not in the hand", { { "id", id } });
+		return false;
+	}
+	x.in_hand = lift;
 	return true;
 }
 

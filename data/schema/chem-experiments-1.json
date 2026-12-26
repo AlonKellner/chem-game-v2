@@ -1772,6 +1772,50 @@
             "id"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "a mark: a square of yellow tape on the bench, its letter its label (Stage 1559, §13.5)",
+          "properties": {
+            "kind": {
+              "const": "mark"
+            },
+            "id": {
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
+              "type": "string"
+            },
+            "at": {
+              "description": "the square [column, row] it stands on; none: a supply (Stage 61)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "description": "its footprint [columns, rows] (chem-bench/2)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -3481,6 +3525,42 @@
           "required": [
             "do",
             "gear"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "lift",
+          "properties": {
+            "do": {
+              "const": "lift"
+            },
+            "item": {
+              "description": "(Stage 1559) the thing on the bench taken into the hand (the screen's carry)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "set_down",
+          "properties": {
+            "do": {
+              "const": "set_down"
+            },
+            "item": {
+              "description": "(Stage 1559) the thing in the hand set down, where it now stands",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item"
           ],
           "additionalProperties": false
         },

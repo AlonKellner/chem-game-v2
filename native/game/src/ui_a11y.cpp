@@ -661,6 +661,15 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
 				}
 			}
+			if (v.kind == "mark") { // (Stage 1559) a mark: its letter, and what stands on it
+				e.label = "mark " + v.label;
+				e.value = "nothing stands on it";
+				for (const ItemView &x : view.items) {
+					if (x.kind != "mark" && x.place == "bench" && !x.in_hand && x.col >= 0 && v.col >= x.col && v.col < x.col + x.w && v.row >= x.row && v.row < x.row + x.h) {
+						e.value = "on it: " + a11y::words_of(x.id);
+					}
+				}
+			}
 		} else if (name == "notebook:close") {
 			e.label = "close"; // (Stage 1173) its "×" said in words
 		} else if (starts(name, "notebook:tab:")) {

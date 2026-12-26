@@ -66,6 +66,12 @@ void report_electrode(const Lab::Impl &m, const Item &x, json &j) {
 
 // ------------------------------------------------------------- a multimeter (Stage 110, 151)
 
+// (Stage 1559) a mark: the bench's, clamped where it is put
+bool build_mark(Lab::Impl &, const json &, Item &x, KindBuild &, std::string &) {
+	x.clamped = true;
+	return true;
+}
+
 bool build_nothing(Lab::Impl &, const json &, Item &, KindBuild &, std::string &) {
 	return true; // no matter, no cell, no edge
 }
@@ -821,6 +827,10 @@ const KindDef KINDS[] = {
 	// (Stage 1164, GAME_SPEC §13 water tap) a cold tap on the water main, its cell the main's
 	{ .kind = Kind::WaterTap, .name = "water_tap", .w = 4, .h = 2, .cell = true, .reads = { "tap" }, .build = build_tap, .view = view_tap, .report = report_tap,
 		.a = "a water tap", .commands = {}, .words = { "tap", "faucet", "water", "sink", "main", "rinse", "wash" }, .measure = measure_tap, .step = step_tap, .theme = "glass" },
+	// (Stage 1559, GAME_SPEC §13.5 "A marked place on the bench") a square of tape on the bench, its letter the author's:
+	// the bench's own, never lifted; what is set down on it stands on it (on_mark)
+	{ .kind = Kind::Mark, .name = "mark", .w = 1, .h = 1, .cell = false, .build = build_mark, .matter = false, .a = "a mark", .commands = {},
+		.words = { "mark", "spot", "tape", "place" } },
 };
 
 } // namespace

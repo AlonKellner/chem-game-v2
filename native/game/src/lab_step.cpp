@@ -966,8 +966,8 @@ auto Lab::Impl::burst_balloons() -> void {
 auto Lab::Impl::standing_in(int col, int row, int w, int h, int except, int also) const -> int {
 	for (size_t i = 0; i < items.size(); ++i) {
 		const Item &o = items[i];
-		if (static_cast<int>(i) == except || static_cast<int>(i) == also || o.place != Place::Bench || o.col < 0) {
-			continue;
+		if (static_cast<int>(i) == except || static_cast<int>(i) == also || o.place != Place::Bench || o.col < 0 || o.kind == Kind::Mark) {
+			continue; // (Stage 1559: a mark is tape on the bench: it takes no room)
 		}
 		if (col < o.col + o.w && o.col < col + w && row < o.row + o.h && o.row < row + h) {
 			return static_cast<int>(i);

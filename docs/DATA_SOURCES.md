@@ -6240,6 +6240,19 @@ AD0814879 (1967, archive.org/details/DTIC_AD0814879), read on the page 2026-12-2
 - **Potassium perchlorate**: the NBS tables (Wagman et al. 1982), p. 2-331. Its density from its cell, 361.4 Å³, four formulas (Gottfried and
   Schusterius 1932, COD 1010611), 2.546 g/cm³; the temperature is not stated, and handbooks give about 2.52.
 
+## A mark's tape (Stage 1559)
+`data/optics/media.json`, `surfaces.tape_yellow`, the yellow vinyl tape a bench's mark is laid in (GAME_SPEC §13.5 "A
+marked place on the bench"): a yellow pigment's reflectance, dark in the blue (0.05 to 460 nm), its edge near 515 nm,
+0.67 at 560 nm and 0.80 at 730. D. Pascale, BabelColor, "ColorChecker 24 spectral data", the average of 30
+ColorChecker Classic charts, patch 16 "yellow", 380 to 730 nm every 10 nm, as colour-science's
+`colour/characterisation/datasets/colour_checkers/sds.py` carries it (`DATA_BABELCOLOR_AVERAGE`; "BabelColor
+ColorChecker data: Copyright (C) 2004-2012 Danny Pascale (www.babelcolor.com); used by permission"). Only the fitted
+curve is kept: a base of 0.047, a logistic rise of 0.6 at 513 nm, 13.1 nm wide (a surface's `rise`, `edge_nm`,
+`edge_width_nm`, as a transmitting medium's), and a band centred at 740 nm, 175 nm to its 1/e, peaking at 0.151; it is
+within 0.011 of every measured value, held to them within 0.015 (the gate test, `test_marks.cpp`, which quotes the 36
+values). Past 730 nm the curve runs on (0.81 at 780). A floor-marking tape's own spectrum was not found; the chart's
+yellow is a measured yellow pigment's. Its long-wave emissivity is 0.95, an opaque plastic's (Fluke's table).
+
 ## A black card (Stage 945)
 `data/optics/media.json`, `surfaces.black_card`, a card painted matte black: **0.047, flat** across 380 to 780 nm.
 Marshall, J. L., Williams, P., Rheault, J.-P., Prochaska, T., Allen, R. D. and DePoy, D. L., "Characterization of the

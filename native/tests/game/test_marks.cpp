@@ -1,0 +1,227 @@
+// (Stage 1559, GAME_SPEC §13.5 "A marked place on the bench"; puzzle 2a, the user's "a general place goal, reusable
+// later"): a bench's mark, a goal that a vessel stands on it, and the hand the lab is told of (lift, set_down)
+#include "chem/optics.hpp"
+#include "lab/conditions.hpp"
+#include "lab/lab.hpp"
+#include "lab/ui.hpp"
+
+#include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
+
+#include <cmath>
+#include <iterator>
+#include <memory>
+#include <optional>
+#include <string>
+
+namespace {
+
+// a beaker on the bench, a mark "A" four squares to its right, and a goal: the beaker set down on the mark for 2 s
+std::string marked_bench() {
+	return R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
+		{"id": "cup", "at": [2, 10], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "loss": 0.3, "contents": {"water": {"g": 20}}},
+		{"id": "spot_a", "at": [8, 10], "kind": "mark", "label": "A"}],
+	"goals": [{"id": "placed", "name": "the cup on A", "slot": 1, "item": "cup", "for_s": 2, "terms": [
+		{"quantity": {"what": "on_mark", "measure": "spot_a"}, "compare": "at_least", "value": 1}]}]})";
+}
+
+std::unique_ptr<lab::Lab> opened(const std::string &text) {
+	std::string why;
+	auto l = lab::Lab::open(text, why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	return l;
+}
+
+void ok(lab::Lab &l, const std::string &c) {
+	std::string why;
+	REQUIRE_MESSAGE(l.command(c, why), c << ": " << why);
+}
+
+std::string refused(lab::Lab &l, const std::string &c) {
+	std::string why;
+	CHECK_FALSE(l.command(c, why));
+	return why;
+}
+
+std::optional<double> read(const lab::Lab &l, const std::string &item, const std::string &what, const std::string &measure = "") {
+	lab::Quantity q;
+	q.item = item;
+	q.what = what;
+	q.measure = measure;
+	return lab::measure(l.view(), q);
+}
+
+const lab::ItemView *item(const lab::Lab &l, const std::string &id) {
+	for (const lab::ItemView &v : l.view().items) {
+		if (v.id == id) {
+			return &v;
+		}
+	}
+	return nullptr;
+}
+
+} // namespace
+
+TEST_CASE("marks: a cup carried over a mark and held there does not stand on it; set down it does, and the goal is met after its time; lifted, it stands on it no more (Stage 1559)") {
+	auto l = opened(marked_bench());
+	REQUIRE(read(*l, "cup", "on_mark", "spot_a") == 0.0);
+	REQUIRE(read(*l, "cup", "in_hand") == 0.0);
+	ok(*l, R"({"do": "lift", "item": "cup"})");
+	CHECK(read(*l, "cup", "in_hand") == 1.0);
+	CHECK(item(*l, "cup")->in_hand);
+	ok(*l, R"({"do": "move", "items": ["cup"], "by": [6, 0]})"); // (over the mark, still in the hand)
+	CHECK(read(*l, "cup", "on_mark", "spot_a") == 0.0);
+	CHECK_FALSE(read(*l, "cup", "square_x").has_value()); // (Stage 1550's: nothing read of what is carried)
+	ok(*l, R"({"do": "wait", "seconds": 3})");
+	CHECK_FALSE(l->view().goals[0].met);
+	ok(*l, R"({"do": "set_down", "item": "cup"})");
+	CHECK(read(*l, "cup", "in_hand") == 0.0);
+	CHECK(read(*l, "cup", "on_mark", "spot_a") == 1.0);
+	CHECK(read(*l, "cup", "square_x") == 8.0);
+	ok(*l, R"({"do": "wait", "seconds": 1})");
+	CHECK_FALSE(l->view().goals[0].met); // (not yet its 2 s)
+	ok(*l, R"({"do": "wait", "seconds": 1.5})");
+	CHECK(l->view().goals[0].met);
+	ok(*l, R"({"do": "lift", "item": "cup"})");
+	CHECK(read(*l, "cup", "on_mark", "spot_a") == 0.0);
+}
+
+TEST_CASE("marks: a mark is the bench's: never lifted, moved or put away; a lift is refused twice, a set_down of what is not in the hand too (Stage 1559)") {
+	auto l = opened(marked_bench());
+	CHECK_FALSE(refused(*l, R"({"do": "lift", "item": "spot_a"})").empty());
+	CHECK_FALSE(refused(*l, R"({"do": "move", "items": ["spot_a"], "by": [1, 0]})").empty());
+	CHECK_FALSE(refused(*l, R"({"do": "set_down", "item": "cup"})").empty());
+	ok(*l, R"({"do": "lift", "item": "cup"})");
+	CHECK_FALSE(refused(*l, R"({"do": "lift", "item": "cup"})").empty());
+	CHECK(item(*l, "spot_a")->label == "A");
+	CHECK(item(*l, "spot_a")->kind == "mark");
+	// a quantity naming no mark, or a mark of no such id, reads nothing
+	CHECK_FALSE(read(*l, "cup", "on_mark", "no_such").has_value());
+	CHECK_FALSE(read(*l, "cup", "on_mark", "cup").has_value());
+}
+
+TEST_CASE("marks: a bench saved with a cup in the hand opens again with it in the hand (Stage 1559, Mishap's burn reads it)") {
+	auto l = opened(marked_bench());
+	ok(*l, R"({"do": "lift", "item": "cup"})");
+	std::string why;
+	auto again = lab::Lab::load(l->save(), why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(read(*again, "cup", "in_hand") == 1.0);
+	ok(*again, R"({"do": "set_down", "item": "cup"})");
+	CHECK(read(*again, "cup", "in_hand") == 0.0);
+}
+
+TEST_CASE("measured: a mark's yellow tape reflects as the BabelColor average of the ColorChecker's yellow, within 0.015 from 380 to 730 nm (Stage 1559)") {
+	// Pascale, BabelColor, the average of 30 ColorChecker Classic charts, patch 16 "yellow", every 10 nm (as colour-science
+	// carries it, DATA_BABELCOLOR_AVERAGE): a yellow pigment's, dark in the blue, its edge near 515 nm
+	const double measured[] = { 0.058, 0.054, 0.052, 0.052, 0.053, 0.054, 0.056, 0.059, 0.067, 0.081, 0.107, 0.152, 0.225, 0.336, 0.462, 0.559, 0.616, 0.650,
+		0.672, 0.694, 0.710, 0.723, 0.731, 0.739, 0.746, 0.752, 0.758, 0.764, 0.769, 0.771, 0.776, 0.782, 0.790, 0.796, 0.799, 0.804 };
+	const chem::optics::Spectrum *tape = chem::optics::surface("tape_yellow");
+	REQUIRE(tape != nullptr);
+	for (size_t k = 0; k < std::size(measured); ++k) {
+		const int nm = 380 + 10 * static_cast<int>(k);
+		CAPTURE(nm);
+		CHECK(std::abs((*tape)[static_cast<size_t>(nm - chem::optics::FIRST_NM)] - measured[k]) <= 0.015);
+	}
+}
+
+namespace {
+
+void walk(lab::Ui &ui, float &px, float &py, float x, float y, int frames = 24) {
+	for (int f = 1; f <= frames; ++f) {
+		const float s = static_cast<float>(f) / static_cast<float>(frames);
+		ui.pointer(px + (x - px) * s, py + (y - py) * s, false);
+		ui.frame(1.0 / 60.0);
+	}
+	px = x;
+	py = y;
+}
+
+void click(lab::Ui &ui, float x, float y) {
+	ui.pointer(x, y, true);
+	ui.frame(1.0 / 60.0);
+	ui.pointer(x, y, false);
+	ui.frame(1.0 / 60.0);
+}
+
+std::optional<lab::a11y::Element> element(lab::Ui &ui, const std::string &name) {
+	for (const lab::a11y::Element &e : ui.elements()) {
+		if (e.name == name) {
+			return e;
+		}
+	}
+	return std::nullopt;
+}
+
+bool letter_drawn(lab::Ui &ui, const std::string &text, float x, float y) {
+	const lab::DrawList &d = ui.draw();
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first) == text && std::abs(c.x - x) < 20.0f && std::abs(c.y - y) < 20.0f) {
+			return true;
+		}
+	}
+	return false;
+}
+
+} // namespace
+
+TEST_CASE("marks: at a person's pace: the cup picked up is in the hand, carried over the mark it is not on it and the goal waits; put down on it, it stands on it and the goal is met after its 2 s; the letter A stays A, told and drawn, whatever stands there (Stage 1559)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(marked_bench(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const std::optional<lab::a11y::Element> mark = element(*ui, "item:spot_a");
+	REQUIRE(mark);
+	CHECK(mark->label == "mark A");
+	CHECK(mark->value == "nothing stands on it");
+	float mx = 0.0f, my = 0.0f;
+	REQUIRE(ui->locate("item:spot_a", mx, my));
+	CHECK(letter_drawn(*ui, "A", mx - 6.0f, my + 6.0f));
+	float cx = 0.0f, cy = 0.0f, from_x = 0.0f, from_y = 0.0f, to_x = 0.0f, to_y = 0.0f;
+	REQUIRE(ui->locate("item:cup", cx, cy));
+	REQUIRE(ui->locate("square:2,10", from_x, from_y));
+	REQUIRE(ui->locate("square:8,10", to_x, to_y));
+	float px = 960.0f, py = 540.0f;
+	walk(*ui, px, py, cx, cy);
+	click(*ui, cx, cy); // picked up
+	CHECK(read(ui->lab(), "cup", "in_hand") == 1.0);
+	walk(*ui, px, py, cx + (to_x - from_x), cy + (to_y - from_y), 60); // carried over the mark, a second
+	for (int f = 0; f < 180; ++f) { // and held there 3 s
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(read(ui->lab(), "cup", "on_mark", "spot_a") == 0.0);
+	CHECK_FALSE(ui->lab().view().goals[0].met);
+	CHECK(element(*ui, "item:spot_a")->value == "nothing stands on it");
+	click(*ui, px, py); // put down
+	ui->frame(1.0 / 60.0);
+	CHECK(read(ui->lab(), "cup", "in_hand") == 0.0);
+	CHECK(read(ui->lab(), "cup", "on_mark", "spot_a") == 1.0);
+	CHECK(element(*ui, "item:spot_a")->value == "on it: cup");
+	CHECK(element(*ui, "item:spot_a")->label == "mark A");
+	CHECK(letter_drawn(*ui, "A", mx - 6.0f, my + 6.0f)); // the same letter where it was
+	for (int f = 0; f < 150; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(ui->lab().view().goals[0].met);
+}
+
+TEST_CASE("marks: the tape is seen: drawn flat, a yellow band over its square's top, in the measured tape's colour (Stage 1559)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(marked_bench(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_flat(true);
+	for (int f = 0; f < 10; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	float sx = 0.0f, sy = 0.0f;
+	REQUIRE(ui->locate("square:8,10", sx, sy));
+	const lab::DrawList &d = ui->draw();
+	bool yellow = false;
+	for (const lab::DrawCommand &c : d.commands) {
+		const unsigned r = c.color >> 24, g = (c.color >> 16) & 0xffu, b = (c.color >> 8) & 0xffu;
+		yellow = yellow || (c.type == lab::DrawCommand::Rect && r > 150 && g > 120 && b < 0.6 * g && c.x <= sx && c.x + c.w >= sx && c.y < sy && c.y + c.h > sy - 25.0f);
+	}
+	CHECK(yellow);
+}

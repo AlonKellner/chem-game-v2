@@ -531,6 +531,19 @@
 		"bench_plate": {
 			"base": 0.3
 		},
+		"tape_yellow": {
+			"base": 0.047,
+			"rise": 0.6,
+			"edge_nm": 513,
+			"edge_width_nm": 13.1,
+			"bands": [
+				{
+					"centre_nm": 740,
+					"width_nm": 175,
+					"peak": 0.151
+				}
+			]
+		},
 		"outlet_glass": {
 			"base": 0.07,
 			"bands": [
@@ -760,6 +773,7 @@
 			"ground_glass": 0.9,
 			"burner_metal": 0.8,
 			"bench_plate": 0.93,
+			"tape_yellow": 0.95,
 			"outlet_glass": 0.85,
 			"lamp_glass": 0.85,
 			"lcd_black": 0.85,

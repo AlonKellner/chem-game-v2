@@ -1206,6 +1206,7 @@ void Ui::frame(double seconds) {
 	if (m.lab && !m.shown_scene && m.seen().stamp() != m.viewed) {
 		m.refresh(); // (Stage 547) the lab changed behind the screen: seen before the frame, its steps on a thread or not
 	}
+	m.tell_hand(); // (Stage 1559) the lab told what is in the hand (lift, set_down)
 	m.chip_hold_frame(); // (Stage 738) a chip held: a hand's pour
 	m.chips_rest_frame(); // (Stage 738) the hand rested on an element: its chips
 	m.hand_follow(); // (Stage 547) what begins to unfold does at this frame's clock

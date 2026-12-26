@@ -1103,6 +1103,27 @@ auto Ui::Impl::act(const json &command) -> bool {
 	return acted(ok, why);
 }
 
+// (Stage 1559, GAME_SPEC §13.5 "A marked place on the bench") the lab keeps what is in the person's hand: what the
+// screen carries is lifted, what it no longer carries set down, however the carry ended (put down, put back, stowed,
+// a fresh start). Said to the lab, not through act: a hand is no gesture of its own, and says nothing.
+auto Ui::Impl::tell_hand() -> void {
+	if (!lab || shown_scene) {
+		return;
+	}
+	const std::string held = carrying && drag >= 0 && drag < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(drag)].id : std::string();
+	bool told = false;
+	for (const ItemView &v : view.items) {
+		const bool in = !held.empty() && v.id == held;
+		if (v.in_hand != in && (!in || v.place == "bench") && v.kind != "mark") {
+			std::string why;
+			told = lab->command(json{ { "do", in ? "lift" : "set_down" }, { "item", v.id } }.dump(), why) || told;
+		}
+	}
+	if (told) {
+		refresh();
+	}
+}
+
 auto Ui::Impl::acted(bool ok, const std::string &why) -> bool {
 	// (Stage 300, §13.20) a pair's: the gesture goes on as the lab drawn took it; each lab's refusal said on its own screen
 	const std::optional<Reason> ideal = lab->ideal() != nullptr ? lab->ideal_refusal() : std::nullopt;

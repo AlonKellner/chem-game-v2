@@ -678,7 +678,7 @@
 			"tests": ["measured: glass's long-wave reflectance peaks as Kitamura's fused silica does"]
 		},
 		{
-			"data": ["optics/media.json/lwir/emissivity/{timer_face,monitor_face,alarm_face,notice_face,writer_face,controller_face,part_face,circuit_face,wire,sense,rig,cap_plastic,viewer_case,probe_head,probe_cable,rubber,burner_metal,bench_plate,outlet_glass,lamp_glass,lcd_black,black_card}"],
+			"data": ["optics/media.json/lwir/emissivity/{timer_face,monitor_face,alarm_face,notice_face,writer_face,controller_face,part_face,circuit_face,wire,sense,rig,cap_plastic,viewer_case,probe_head,probe_cable,rubber,burner_metal,bench_plate,outlet_glass,lamp_glass,lcd_black,black_card,tape_yellow}"],
 			"measured": "Fluke Process Instruments' emissivity tables, 8-14 um: plastic, opaque; rubber; glass, plate; steel, oxidised; and the Fluke 64 Max manual's nominal emissivities (8-14 um): paint, 0.93 (the bench's plate, Stage 265)", "licence": "facts",
 			"doc": ["Grey emissivities over 8–14 µm", "Fluke Process Instruments"],
 			"tests": ["measured: each long-wave emissivity is its table's"]
@@ -710,6 +710,13 @@
 			"calibrated": "the lab's things that are no substance: the colours the screen drew them in, until measured",
 			"licence": "own",
 			"doc": ["Calibrated things of the lab"]
+		},
+		{
+			"data": ["optics/media.json/surfaces/tape_yellow/**"],
+			"measured": "(Stage 1559) a mark's yellow vinyl tape, as a yellow pigment's reflectance: D. Pascale, BabelColor, the average of 30 ColorChecker Classic charts, patch 16 \"yellow\", 380 to 730 nm every 10 nm (as colour-science's sds.py carries it, DATA_BABELCOLOR_AVERAGE; BabelColor's data used by its permission there), fitted as a base 0.047, a logistic rise of 0.6 at 513 nm, 13.1 nm wide, and a band centred at 740 nm, 175 nm to its 1/e, peaking at 0.151: within 0.011 of every value",
+			"licence": "facts",
+			"doc": ["A mark's tape (Stage 1559)", "Pascale"],
+			"tests": ["measured: a mark's yellow tape reflects as the BabelColor average of the ColorChecker's yellow, within 0.015 from 380 to 730 nm"]
 		},
 		{
 			"data": ["optics/media.json/surfaces/black_card/**"],

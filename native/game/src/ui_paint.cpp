@@ -864,6 +864,32 @@ auto Ui::Impl::paint_safety() -> void {
 	}
 }
 
+// (Stage 1559, GAME_SPEC §13.5 "A marked place on the bench") a mark's letter: the author's words (its label), a dark
+// chip in the middle of its square at the screen's own size at every zoom, the same whatever stands there
+auto Ui::Impl::mark_chip(int i) const -> Rect {
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	const Rect r = drawn(i);
+	float x = r.cx(), y = r.cy();
+	to_screen(x, y);
+	const float w = std::max(MARK_CHIP_H, 10.0f * static_cast<float>(v.label.size()) + 12.0f);
+	return Rect{ x - 0.5f * w, y - 0.5f * MARK_CHIP_H, w, MARK_CHIP_H };
+}
+
+auto Ui::Impl::paint_marks() -> void {
+	const int was = room_paint;
+	room_paint = 0;
+	for (size_t i = 0; i < view.items.size(); ++i) {
+		const ItemView &v = view.items[i];
+		if (v.kind != "mark" || v.place != "bench" || v.label.empty()) {
+			continue;
+		}
+		const Rect c = mark_chip(static_cast<int>(i));
+		card(c, BACKGROUND, 6.0f);
+		text(c.x + 6.0f, c.y + c.h - 6.0f, v.label, INK, 16);
+	}
+	room_paint = was;
+}
+
 auto Ui::Impl::paint_screen_own() -> void {
 	// (Stage 779) the clock's menu, a card in its own space (onto the screen under the clock's pill while it is open)
 	card(MENU_CARD, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW));
@@ -896,6 +922,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 	if (budget_ms > 0.0 && !paused && !held() && achieved < 0.9 * clock_speed()) {
 		text(SPEED_TRACK.x + 180, SPEED_TRACK.y + SPEED_TRACK.h + 14, "keeping " + speed_text(achieved), WARN, 14);
 	}
+	paint_marks(); // (Stage 1559) each mark's letter, on its square
 	paint_labels(); // (Stage 1245) over the room, under every panel
 	paint_signs(); // (Stage 1367) each vessel's reaction signs, beside its top-right corner
 	paint_booknotes(); // (Stage 679) over the room, under every panel opened by a press

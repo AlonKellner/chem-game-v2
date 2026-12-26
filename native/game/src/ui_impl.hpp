@@ -3664,6 +3664,10 @@ struct Ui::Impl {
 	void type_amount(Ui::Key key, uint32_t codepoint);
 
 	bool act(const json &command);
+	void tell_hand(); // (Stage 1559)
+	void paint_marks(); // (Stage 1559) a mark's letter
+	Rect mark_chip(int i) const; // (Stage 1559) where a mark's letter stands on the screen
+	static constexpr float MARK_CHIP_H = 24.0f;
 
 	const std::string &id(int index) const { return view.items[static_cast<size_t>(index)].id; }
 	// (Stage 61) a fresh copy's carry over: put where it stays (on the bench, on or under equipment, handed in to

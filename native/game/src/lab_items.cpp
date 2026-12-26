@@ -391,13 +391,27 @@ auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 	if (q.what == "square_x" || q.what == "square_y") {
 		for (const Item &i : items) {
 			if (i.id == q.item) {
-				if (i.place != Place::Bench || i.col < 0 || i.row < 0) {
+				if (i.place != Place::Bench || i.col < 0 || i.row < 0 || i.in_hand) { // (Stage 1559: nor what is in the hand)
 					return std::nullopt;
 				}
 				return static_cast<double>(q.what == "square_x" ? i.col : i.row);
 			}
 		}
 		return std::nullopt;
+	}
+	// (Stage 1559, GAME_SPEC §13.5) a thing in the person's hand (lift, set_down); a vessel standing on a mark
+	if (q.what == "in_hand") {
+		const int at = find(q.item);
+		return at < 0 ? std::nullopt : std::optional<double>(items[static_cast<size_t>(at)].in_hand ? 1.0 : 0.0);
+	}
+	if (q.what == "on_mark") {
+		const int at = find(q.item), m = q.measure.empty() ? -1 : find(q.measure);
+		if (at < 0 || m < 0 || items[static_cast<size_t>(m)].kind != Kind::Mark) {
+			return std::nullopt;
+		}
+		const Item &i = items[static_cast<size_t>(at)], &mark = items[static_cast<size_t>(m)];
+		const bool stands = i.place == Place::Bench && i.col >= 0 && i.row >= 0 && !i.in_hand;
+		return stands && mark.col >= i.col && mark.col < i.col + i.w && mark.row >= i.row && mark.row < i.row + i.h ? 1.0 : 0.0;
 	}
 	if (q.what == "met") { // a goal (§13.5)
 		const int g = find_goal(q.item);
