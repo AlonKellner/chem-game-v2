@@ -262,6 +262,14 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1592.8 (2026-12-26, Stage 1588; puzzle 65a, blue into brown)
+
+- Puzzle 65a: brown water with iron in it, and a beaker of blue flakes; stirred in, the flakes go into the water and the iron
+  comes down as rust for the paper to keep; data only, a bench, a catalogue entry and its PZ1 steps
+  (`docs/TDD_1588_BLUE_INTO_BROWN.md`). No record moves.
+
+# GAME_SPEC version history
+
 ## 0.1592.7 (2026-12-26, Stage 1548; a lesson: copper won from green rock)
 
 - `docs/TDD_1548_COPPER_FROM_GREEN_ROCK.md`. A new experiment, `copper_ore`: crushed malachite and sand leached with acid,

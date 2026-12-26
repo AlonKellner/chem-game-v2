@@ -4793,6 +4793,58 @@
 				"seconds": 300
 			}
 		],
+		"blue_into_brown": [
+			{
+				"do": "tip",
+				"from": "flakes",
+				"to": "water",
+				"species": "copper_hydroxide",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "water",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 600
+			},
+			{
+				"do": "stir",
+				"vessel": "water",
+				"on": false
+			},
+			{
+				"do": "attach",
+				"item": "funnel",
+				"to": "flask"
+			},
+			{
+				"do": "pour",
+				"from": "water",
+				"to": "funnel",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "water",
+				"to": "funnel",
+				"species": "iron_iii_hydroxide",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "water",
+				"to": "funnel",
+				"species": "copper_hydroxide",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			}
+		],
 		"own_helper": [
 			{
 				"do": "pour",
