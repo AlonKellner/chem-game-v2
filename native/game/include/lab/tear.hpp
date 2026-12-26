@@ -164,6 +164,15 @@ private:
 		double rest_share_sum = 0.0, rest_over_share_sum = 0.0;
 		int after_move = -1; // frames since the last frame of a move (-1: none yet)
 		std::string o50_first; // the first's
+		// (Stage 1597) each frame O50 does not hold in, for a known-wrong row scoped by frame (tools/carry_record.py): its
+		// frame, every clause it broke ("ghost", "hole", "share", joined by "+") and the holes' share where they are one,
+		// else the first's (percent)
+		struct Broken {
+			int frame = 0;
+			std::string clause;
+			double percent = 0.0;
+		};
+		std::vector<Broken> o50_frames;
 		int since_move = -1; // frames since the last frame of a move (-1: none ended yet, or its clean frame was found)
 		bool moving = false;
 	};

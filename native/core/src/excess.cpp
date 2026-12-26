@@ -31,6 +31,14 @@ void complete(const SpeciesTable &table, Mix &mix, const Subset *subset) {
 	at_kelvin(table, mix, subset);
 }
 
+void slopes(const SpeciesTable &table, const Mix &mix, Slopes &out) {
+	for (const Model *m : models()) {
+		if (m->in(table)) {
+			m->slopes(table, mix, out);
+		}
+	}
+}
+
 bool has_mixing_volume(const SpeciesTable &table, bool electrolyte) {
 	for (const Model *m : models()) {
 		if (m->has_volume(table, electrolyte)) {
