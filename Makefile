@@ -56,7 +56,7 @@ BUILD_ASAN := native/build-asan
 # (Stage 1355) DEBUG_INFO=full: a debugger's variables too (-g); without it functions, files and lines alone, a third of the bytes
 DEBUG_SET = -DCHEM_DEBUG_INFO=$(or $(DEBUG_INFO),lines)
 
-.PHONY: alarms ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool chemsim land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost glare-check prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
+.PHONY: alarms ci-reads approvals known-wrongs ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool chemsim land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost glare-check prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -874,6 +874,10 @@ inbox-user:
 	@python3 -I tools/inbox.py user $(ID) $(VERDICT) --note $(call text,NOTE)
 inbox-verdicts:
 	@python3 -I tools/inbox.py verdicts
+# (Stage 1475, docs/TDD_1475_KNOWN_WRONGS.md) every known-wrong test with its id, owner, the user's word and what ends it
+# (native/tests/known_wrongs.json); CHECK=1 the lint (ctest known_wrongs)
+known-wrongs:
+	@python3 -I tools/known_wrongs.py $(if $(filter 1,$(CHECK)),--check,)
 # (Stage 597, docs/TDD_597_LAND_FIRST.md; the user, 2026-12-19) the readings recorded beyond their instrument's
 # resolution, each stage gone on: listed for the user (DONE=1,2 or DONE=all: looked at and taken; one not taken is a
 # fix-forward stage); (Stage 1474) one entry a move of main's record, a branch's lists from its land on (ALL=1: which

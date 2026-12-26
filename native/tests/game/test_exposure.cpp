@@ -117,7 +117,7 @@ TEST_CASE("exposure: the picture and its truth at an exposure: the bench darker 
 	CHECK(linear(bench_half[0]) == doctest::Approx(0.25 * linear(bench1[0])).epsilon(0.01));
 	// the flame, brighter than the display at either: its red the display's brightest, its hue orange-yellow both ways,
 	// and at 0.25 more of its own colour against the bench's (its green and blue relatively lower)
-	// KNOWN WRONG, awaiting the user (Stage 1222, docs/TDD_1222_FLAME_SHAPE.md): two drops at the feed's depth, its red
+	// KNOWN WRONG (flame_salt_brightness; Stage 1222, docs/TDD_1222_FLAME_SHAPE.md): two drops at the feed's depth, its red
 	// shown 0.984 at both (Stage 1275: through the shoulder, 0.976 and 0.974); the limits kept, warned
 	WARN(flame1[0] == doctest::Approx(1.0).epsilon(0.01));
 	WARN(flame_half[0] == doctest::Approx(1.0).epsilon(0.01));
@@ -260,6 +260,7 @@ TEST_CASE("exposure: the lights dragged at a person's pace dim the room a decade
 	CHECK(ui->room_level() == doctest::Approx(0.01)); // (let go after a drag: no click's step)
 	CHECK(ui->optics().lights_level == doctest::Approx(0.01));
 	// pressed again and dragged right by about half a button's width (56 px): 1 % times 10^(56 / 110), to a whole per cent
+	REQUIRE(reach::locate(*ui, "lights", x, y)); // (Stage 779: its button in the clock's menu, shut as the hand went far left)
 	ui->pointer(x, y, false);
 	ui->pointer(x, y, true);
 	for (int f = 0; f < 28; ++f) {
