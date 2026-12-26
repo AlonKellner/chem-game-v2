@@ -138,6 +138,8 @@ struct ReactionSign {
 	static constexpr int MOST_COEFFICIENT = 12; // (Stage 1531) no coefficient over it, after the greatest common divisor
 	static constexpr double BUILD_UP_SHARE = 0.5; // (Stage 1531) parts that share a species keep one ratio where it builds up by no more of what passes
 	static constexpr double TOLD_SHARE = 0.02; // (Stage 1531) a sign under this share of its vessel's largest is not told (a fiftieth, as SHOWN_SHARE)
+	static constexpr double TURNED_SHARE = 0.1; // (Stage 1542) an acid or a base taken up is a compound the vessel holds where it turns this of its counter-ion
+	static constexpr double TOLD_GROWTH = 2.0; // (Stage 1542) a sign once too small to tell is told again only after growing by this
 	static constexpr int MOST_DENOMINATOR = 12; // the whole numbers looked for: a coefficient's share times 1 to this
 	struct Change {
 		int32_t species = -1;

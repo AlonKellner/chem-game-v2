@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:solubility"],
 	"note": "Puzzle 11 (Stage 1259; PUZZLE_WALKTHROUGHS.md, iteration 3): too much salt. 10 g of table salt, a cup with 20 mL of water, a second cup of 20 mL of water: 20 g of water takes 7.2 g of salt, 40 g all of it.",
 	"grid": [
 		56,

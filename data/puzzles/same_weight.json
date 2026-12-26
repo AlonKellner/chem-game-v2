@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:densities"],
 	"note": "Puzzle 17b (Stage 1540; PUZZLE_WALKTHROUGHS.md 18, set B, the same weight; the user's round 3): three grey lumps, one piece each, each 15 g on the scale: the balance reads conventional mass (OIML D 28: against 8000 kg/m3 weights in air of 1.2 kg/m3, 1.199 at 20 C), so each lump's mass is the one that reads 15.00 g: iron 15.000 g (1.91 mL at 7.874 g/mL), aluminium 15.004 g (5.56 mL at 2.70), lead 14.999 g (1.32 mL at 11.34); the biggest, the aluminium, is a sphere 22.0 mm wide, so all go into the jar (about 25 mm inside; LW1). The jar's water reads +1.9, +5.6 and +1.3 mL by its marks (1 mL marks, read to a tenth). The lumps hide their mass (the user's yes of 2026-12-26 09:25), the scale the one weigher; the density jar, trays and secrecy as 17a's. A lump in the tray its size suggests (the biggest in the lead tray, the smallest in the aluminium tray) spoils the bench, with the set's hint.",
 	"grid": [
 		56,
