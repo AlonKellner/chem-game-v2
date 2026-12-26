@@ -1,7 +1,7 @@
 // The compendium on the screen (Stage 1277, GAME_SPEC §13.27; docs/roadmap/COMPENDIUM.md row c, mock-up C): what the player
 // has met (a species on the bench in a vessel they handle, or named on a card they read; an element looked at), and the
-// notebook reference tab's list of it: its title and count, a search over names, formulas and labels, the filter chips
-// (a phase, the elements, a label), the rows grouped by first letter, each its name in the accent, its scientific name,
+// notebook reference tab's list of it (Stage 1581: over substances): its title and count, a search over names, formulas and
+// labels, the chips (the state at 25 C, ions, a label), the "periodic table" button, the rows grouped by first letter, each its name in the accent, its scientific name,
 // its formula in runs and a phase mark, scrolled by the wheel and the keys from where it is (SM1: no frame's jump), a
 // press on a row pinning its substance's card. The rows of what is not met are never made.
 #include "ui_impl.hpp"
@@ -28,7 +28,11 @@ constexpr uint32_t ROW_FILL = 0x2c4a55ffu, SOLID = 0xd8d8d8ffu, LIQUID = 0x64a8f
 
 auto Ui::Impl::meet(std::string_view species) -> void {
 	if (memory.meet(table_of(view.table), species)) {
-		++memory_stamp;
+		if (compendium_shown()) {
+			comp_changed(false); // (Stage 1613, SM1) the list open: the new rows ease in as a search's change does, the scroll kept (the cache still holds the list shown, the stamp not yet moved)
+		} else {
+			++memory_stamp;
+		}
 	}
 }
 
@@ -192,7 +196,7 @@ auto Ui::Impl::comp_ptable_rect() -> Rect {
 	return Rect{ NOTEBOOK.x + NOTEBOOK.w - 20.0f - w, NOTEBOOK.y + 109.0f, w, 20.0f };
 }
 
-auto Ui::Impl::comp_changed() -> void {
+auto Ui::Impl::comp_changed(bool to_top) -> void {
 	// (SM1: the list that was fades out and moves as the new one fades in; a change under way starts from what is shown, its
 	// positions and its alphas: a row half faded in goes on from there, one half faded out goes on out, and a line that is shown stays)
 	const CompKept &now = comp();
@@ -260,8 +264,10 @@ auto Ui::Impl::comp_changed() -> void {
 	comp_prev_a = std::move(a);
 	comp_swap_since = a11y_clock;
 	++memory_stamp;
-	comp_from = comp_to = 0.0f; // (other rows: the list from its top)
-	comp_since = a11y_clock;
+	if (to_top) {
+		comp_from = comp_to = 0.0f; // (other rows: the list from its top)
+		comp_since = a11y_clock;
+	}
 }
 
 auto Ui::Impl::comp_key(const CompKept &k, const CompEntry &e) -> std::string {
@@ -321,9 +327,9 @@ auto Ui::Impl::comp_press(float x, float y) -> bool {
 		} else {
 			const std::string l = name.substr(17);
 			comp_label = comp_label == l ? std::string() : l; // (pressed again: let go)
-			if (!comp_ions && !comp_label.empty() && compendium::compound_rows(table_of(view.table), memory.met, {}, 0, comp_label, false).empty()) {
+			if (!comp_label.empty() && compendium::compound_rows(table_of(view.table), memory.met, {}, 0, comp_label, false).empty()) {
 				comp_ions = true; // (mend: a label only ions have, "cation", turns the ions chip on, as the same chip on an ion's page does)
-				comp_filter = 0; // (and, as that chip does, lets go of the state and the search: an ion is no solid, the list is not left empty by them)
+				comp_filter = 0; // (Stage 1613: whether the chip was on or not: "solids" held with "ions" on gave an empty list) // (and, as that chip does, lets go of the state and the search: an ion is no solid, the list is not left empty by them)
 				comp_query.clear();
 			}
 		}

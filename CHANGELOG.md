@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1613; the compendium's list lays out smoothly when a species is met, and the review's five minors)
+
+- **A species met with the list open eases in** (GAME_SPEC 0.1609.3, §13.27; `docs/TDD_1613_COMPENDIUM_LIST_RELAYOUT.md`): picking up a
+  vessel that meets a new species laid the list anew at once (new rows at full strength, the rows below 44 px or more down in a
+  frame, the empty line gone in a frame). `meet()` now records the shown list as a search's change does (`comp_changed(false)`):
+  new rows fade in, rows below glide, the empty line fades, the scroll stays. Minors: the page's key holds the door to the
+  periodic table and a `page:slot` press with the door shut does nothing; a label only ions have lets go of the state filter with
+  "ions" already on; the calculator tab names "compounds"; the 1581 entry's version and `ui_compendium.cpp`'s header corrected.
+  Tests: `test_compendium_compounds.cpp`, `test_reference_pages.cpp`, `test_calculator_screen.cpp`.
+
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
@@ -10,7 +20,7 @@
 
 ## Unreleased (2026-12-26, Stage 1581; the compendium's compounds view: T-COMPEND-B)
 
-- `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, GAME_SPEC §13.27 (version 0.1607.1) and CV1's list clause (`check_CV1_rows`). The
+- `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, GAME_SPEC §13.27 (version 0.1609.1) and CV1's list clause (`check_CV1_rows`). The
   compendium's tab reads "compounds" (id unchanged); its list is over substances (`compound_rows`: water, ice and steam one row;
   no element's simple substance; ions behind an "ions" chip, off); the state at 25 C is the facet (replacing the species'
   phase chips and the "elements" chip); a "periodic table" button (`compendium:ptable`) atop the list opens the view the strip's

@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <map>
 #include <memory>
 #include <set>
 #include <string>
@@ -1217,4 +1218,169 @@ TEST_CASE("compounds: at a person's pace, an empty list's hint and message ease 
 	CHECK_MESSAGE(worst(chip_h) <= step, "the hint going out by a chip moved " << worst(chip_h) << " in a frame");
 	CHECK_MESSAGE(worst(chip_m) <= step, "the message moved " << worst(chip_m) << " in a frame");
 	CHECK(chip_h.back() == 0);
+}
+
+// ---- Stage 1613 (SM1): a species met while the list is open lays it anew as a search's change does: the new rows ease in, the rows below
+// glide, an empty line fades, the scroll stays where it is. The species is met as the game meets them: the jar handled on the bench
+// (a press on "item:jar" is the lab's meet_frame), the notebook open beside it.
+namespace {
+
+struct Trace {
+	std::map<std::string, std::vector<float>> y; // a row's top each frame it is on the screen (-1000 where it is not)
+	std::map<std::string, std::vector<int>> alpha; // a text's alpha each frame (0 where it is not drawn)
+};
+
+// the hand to the jar and a press on it, each frame after (the press in its first) looked at for FRAMES frames
+Trace handle_jar(Hand &hand, const std::vector<std::string> &rows, const std::vector<std::string> &texts, int frames) {
+	float jx = 0.0f, jy = 0.0f;
+	REQUIRE_MESSAGE(hand.seen("item:jar", jx, jy), "the jar is not on the screen");
+	hand.glide(jx, jy, 0.4);
+	hand.pause(0.1);
+	REQUIRE_MESSAGE(hand.ui->name_at(hand.x, hand.y) == "item:jar", "at the jar: " << hand.ui->name_at(hand.x, hand.y));
+	Trace t;
+	for (int k = 0; k < frames; ++k) {
+		hand.held = k == 0;
+		hand.frame();
+		for (const std::string &r : rows) {
+			float px = 0.0f, py = 0.0f;
+			t.y[r].push_back(hand.seen("compendium:" + r, px, py) ? py : -1000.0f);
+		}
+		for (const std::string &s : texts) {
+			t.alpha[s].push_back(std::max(hand.alpha_of(s), 0));
+		}
+	}
+	hand.held = false;
+	return t;
+}
+
+const int STEP_1613 = static_cast<int>(std::ceil(255.0 * (1.0 / 60.0) / 0.15)) + 3; // (the views' own limit: a card's fade)
+
+void check_eased(const Trace &t) {
+	for (const auto &[text, a] : t.alpha) {
+		for (size_t k = 1; k < a.size(); ++k) {
+			CHECK_MESSAGE(std::abs(a[k] - a[k - 1]) <= STEP_1613, text << ", frame " << k << ": " << a[k - 1] << " to " << a[k]);
+		}
+	}
+	for (const auto &[row, ys] : t.y) {
+		for (size_t k = 1; k < ys.size(); ++k) {
+			if (ys[k] > -999.0f && ys[k - 1] > -999.0f) {
+				CHECK_MESSAGE(std::fabs(ys[k] - ys[k - 1]) <= 44.0f * 6.0f / 9.0f, row << " jumped " << std::fabs(ys[k] - ys[k - 1]) << " px in frame " << k);
+			}
+		}
+	}
+}
+
+} // namespace
+
+TEST_CASE("compounds: at a person's pace, a species met with the list open eases in: the new row fades in, the rows below glide down, none changes at once (SM1) (Stage 1613)") {
+	Hand hand;
+	hand.remember({ "water" });
+	hand.open_compounds();
+	REQUIRE(hand.has_row("water"));
+	REQUIRE_FALSE(hand.has_row("malachite"));
+	float wx = 0.0f, wy0 = 0.0f;
+	REQUIRE(hand.seen("compendium:water", wx, wy0));
+	const Trace t = handle_jar(hand, { "water", "malachite" }, { "water", "malachite" }, 40);
+	REQUIRE(hand.has_row("malachite"));
+	check_eased(t);
+	// the new row came in over frames (not at full strength in one), and the row below went down by the new rows' room, over frames
+	const std::vector<int> &m = t.alpha.at("malachite");
+	CHECK(m.back() == 255);
+	CHECK(std::count_if(m.begin(), m.end(), [](int a) { return a > 0 && a < 255; }) >= 4);
+	const std::vector<float> &w = t.y.at("water");
+	REQUIRE(w.back() > -999.0f);
+	CHECK(w.back() >= wy0 + 44.0f); // (malachite's row, and its letter's head, above it)
+	CHECK(std::count_if(w.begin() + 1, w.end(), [&](float y) { return y > wy0 + 0.5f && y < w.back() - 0.5f; }) >= 4);
+	const std::vector<int> &wa = t.alpha.at("water");
+	CHECK(*std::min_element(wa.begin(), wa.end()) == 255); // (it stays)
+}
+
+TEST_CASE("compounds: at a person's pace, a species met into an empty list fades the empty line out as the row fades in (SM1) (Stage 1613)") {
+	Hand hand;
+	hand.remember({});
+	hand.open_compounds();
+	const std::string line = "nothing met yet: handle a vessel on the bench, or read a name's card";
+	REQUIRE(hand.alpha_of(line) == 255);
+	const Trace t = handle_jar(hand, { "malachite" }, { line, "malachite" }, 40);
+	REQUIRE(hand.has_row("malachite"));
+	check_eased(t);
+	const std::vector<int> &l = t.alpha.at(line);
+	CHECK(l.back() == 0);
+	CHECK(std::count_if(l.begin(), l.end(), [](int a) { return a > 0 && a < 255; }) >= 4); // (faded, not cut)
+	CHECK(t.alpha.at("malachite").back() == 255);
+}
+
+TEST_CASE("compounds: at a person's pace, a species met with the list scrolled keeps the scroll: no row is sent to the top (SM1) (Stage 1613)") {
+	Hand hand;
+	std::vector<std::string> met{ "sodium_chloride", "sodium_chloride_aq", "copper_sulfate_pentahydrate", "copper_sulfate", "water", "hydrochloric_acid_aq", "sodium_hydroxide_aq", "calcium_carbonate",
+		"copper_oxide", "carbon_dioxide", "silver_chloride", "barium_sulfate", "acetic_acid_aq", "ammonia_aq", "ethanol", "sodium_bicarbonate", "sodium_carbonate", "potassium_nitrate", "calcium_hydroxide" };
+	hand.remember(met);
+	hand.open_compounds();
+	std::vector<std::string> in_sight;
+	for (const std::string &r : hand.ui->compendium_rows()) {
+		in_sight.push_back(r);
+	}
+	REQUIRE(in_sight.size() >= 14); // (more than the list holds: it scrolls)
+	float lx = 0.0f, ly = 0.0f;
+	REQUIRE(hand.seen("compendium:" + in_sight.front(), lx, ly));
+	hand.glide(lx + 80.0f, ly, 0.4);
+	for (int notch = 0; notch < 6; ++notch) { // (a person's wheel: a notch a tenth of a second)
+		hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
+		hand.pause(0.1);
+	}
+	hand.pause(0.8);
+	std::string watched;
+	float start = 0.0f;
+	for (const std::string &r : in_sight) { // the last of the rows wholly in sight: the one the scroll took the most
+		float px = 0.0f, py = 0.0f;
+		if (hand.seen("compendium:" + r, px, py) && py > 200.0f && py < 800.0f) {
+			watched = r;
+			start = py;
+		}
+	}
+	REQUIRE_FALSE(watched.empty());
+	REQUIRE_FALSE(hand.seen("compendium:" + in_sight.front())); // (the first rows are scrolled out of sight)
+	const Trace t = handle_jar(hand, { watched }, { watched }, 40);
+	REQUIRE(hand.has_row("malachite"));
+	check_eased(t);
+	const std::vector<float> &ys = t.y.at(watched);
+	REQUIRE_MESSAGE(ys.back() > -999.0f, watched << " left the list: sent to the top");
+	CHECK_MESSAGE(std::fabs(ys.back() - start) <= 44.0f + 24.0f + 1.0f, watched << " moved " << ys.back() - start << " px: the list was not left where it was"); // (at most the new row and its head)
+}
+
+TEST_CASE("compounds: at a person's pace, the keyboard reaches the periodic table button, and Enter on it opens the table as the press does (Stage 1613)") {
+	Hand hand;
+	hand.remember(met_things());
+	hand.open_compounds();
+	std::string reached;
+	for (int k = 0; k < 400 && reached != "compendium:ptable"; ++k) {
+		hand.ui->key(lab::Ui::KeyTab);
+		hand.pause(0.05);
+		reached = hand.ui->focused();
+	}
+	REQUIRE_MESSAGE(reached == "compendium:ptable", "Tab never came to the button: " << reached);
+	hand.ui->key(lab::Ui::KeyEnter);
+	hand.pause(0.4);
+	CHECK(hand.ui->compendium_view() == "periodic table");
+	CHECK(hand.seen("ptable:29"));
+	// and the table's slots are reached by Tab on from there
+	std::string on;
+	for (int k = 0; k < 400 && on.rfind("ptable:", 0) != 0; ++k) {
+		hand.ui->key(lab::Ui::KeyTab);
+		hand.pause(0.05);
+		on = hand.ui->focused();
+	}
+	CHECK_MESSAGE(on.rfind("ptable:", 0) == 0, "Tab never came to a slot of the table: " << on);
+}
+
+TEST_CASE("compounds: at a person's pace, a label only ions have, pressed with the ions chip already on and a state filter held, lists the ion (Stage 1613)") {
+	Hand hand;
+	hand.remember(met_things());
+	hand.open_compounds();
+	hand.press("compendium:filter:ions");
+	hand.press("compendium:filter:solids");
+	hand.press("compendium:label:anion");
+	CHECK(hand.has_row("sulfate_ion"));
+	CHECK_FALSE(hand.ui->compendium_rows().empty());
+	CHECK(hand.alpha_of("no compound you have met matches") < 0);
 }
