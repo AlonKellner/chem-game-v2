@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1521.9 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1521.10 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6781,6 +6781,11 @@ cabinet, unlimited). Items:
   - **Its models** (`data/instruments.json`, design): `top_loading`, 0.01 g to 620 g, linearity 0.02 g; and
     `analytical`, 0.1 mg to 220 g, linearity 0.2 mg.
   - It is in the report; its tare is saved, not digested. Off the bench its display is dark.
+  - **The density jar** (Stage 1460, `docs/TDD_1460_DENSITY_JAR.md`): tared with a vessel with marks on its pan, it
+    keeps that vessel's reading by its marks (saved, not digested; forgotten when the vessel leaves the pan or it is
+    tared again). Its readout then says, beside its grams, how far the level rose since: "reads 27.00 g, +10 mL", to
+    the vessel's marks. What goes in, its weight and its room together. Not where the bench keeps the vessel's volume
+    (§13.10, `hides(item, "volume")`).
 - **rack** (Stage 423, T-SEP-2; `docs/TDD_423_HOLDERS.md`): a test-tube rack of stainless steel wire, an instrument
   with no cell and no edge that **holds** vessels at its **places**: six, one square each, along its foot (its holes
   `data/instruments.json`'s `rack`, design). It is the first kind that holds more than one thing (`KindDef::places`;

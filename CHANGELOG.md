@@ -215,6 +215,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1521.10 (2026-12-25, Stage 1460; the density jar)
+
+- **The density jar** (`docs/TDD_1460_DENSITY_JAR.md`; PUZZLE_WALKTHROUGHS iteration 4, a tool for 18): a balance tared with a
+  vessel on its pan keeps the vessel's level, and its readout says beside the grams how far it rose: "reads 27.00 g, +10 mL".
+  Not where the bench keeps the vessel's volume. Puzzle 18's glass stands on a balance, tared. No record moves.
+
 ## 0.1521.9 (2026-12-25, Stage 1483; mystery labels on puzzles 37, 45 and 52)
 
 - `docs/TDD_1483_MYSTERY_LABELS_MORE.md`. Puzzles 37 and 45's cups each wear the mystery guess "acid", and puzzle 52's two
