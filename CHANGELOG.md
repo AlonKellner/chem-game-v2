@@ -6,7 +6,7 @@
   Chem's judgement, ledger Y-1): over puzzle 22's salt cup the sign read `NaCl(s) + HHCO3(aq) -> NaHCO3(aq) + HCl(aq)`,
   over puzzles 4 and 34 two or three reactions were one sum with the moment's ratios as coefficients (`73 CO2(g) + ...`),
   in plain salt water `9 CO2(g) + H2O(l) + NaCl(aq) -> NaHCO3(aq) + 8 CO2(aq) + HCl(aq)`. Now: reactions are joined only
-  where a species is made by one and used up by another and builds up by no more than a quarter of what passes (else two
+  where a species is made by one and used up by another and builds up by no more than half of what passes (else two
   signs); a solid going to its ions is its own sign, in ions; an acid's hydrogens counted once (H2CO3); no coefficient over
   12; a sign under a fiftieth of its vessel's largest, or a micromole a lab minute, is not told (`ItemView::untold`, RS1
   adds it back). RS3. Test: `test_sign_truth.cpp`. No record moves.

@@ -10790,7 +10790,7 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   with each other on the other side; chalk in hydrochloric acid, CaCO3(s) + 2 HCl(aq) -> CaCl2(aq) + CO2(g) + H2O(l).
   Where no spectator pairs, its ions. Both forms are kept; `data/reactions.json` "written" is not read for signs.
 - **One reaction, true (Stage 1531, RS3).** Reactions are joined by a species (other than a hub) only where one makes
-  what the other uses up and the species builds up by no more than a quarter of what passes through it
+  what the other uses up and the species builds up by no more than half of what passes through it
   (`BUILD_UP_SHARE`): parts that keep a ratio are one process; where the thing between them builds up (a gas going into
   the water, then reacting there) they are two signs, never a sum written with the moment's ratios. No coefficient is over
   12 once divided by the greatest common divisor (`MOST_COEFFICIENT`): else the shares are written as they are, the

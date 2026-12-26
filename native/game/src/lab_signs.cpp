@@ -265,7 +265,7 @@ auto Lab::Impl::signs_into(const Item &x, ItemView &v) const -> void {
 	signs_of(holding(x), sign_quarters, v); // what turned in its cells (its own, and its layers'), over the last lab second
 }
 
-auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQuarter> quarters, ItemView &v) const -> void {
+auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQuarter> quarters, ItemView &v, bool tell_all) const -> void {
 	if (!sim) {
 		return;
 	}
@@ -422,6 +422,10 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 			}
 		});
 	}
+	double ions_total[2] = { 0.0, 0.0 }; // (Stage 1531) what it holds of anions and of cations, the hubs left out
+	for (const auto &[s, n] : ions_held) {
+		ions_total[table.species(SpeciesId{ s }).charge > 0 ? 1 : 0] += hub(s) ? 0.0 : n;
+	}
 	std::vector<std::pair<ReactionSign, double>> told;
 	for (Group &g : groups) {
 		ReactionSign sign;
@@ -516,10 +520,6 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 			dissolving = solid_in && ions_out && !other;
 		}
 		if (sign.whole && !dissolving) {
-			double most_turned = 0.0;
-			for (const Shown &t : kept) {
-				most_turned = std::max(most_turned, std::fabs(t.mol_s));
-			}
 			int32_t cation = -1, anion = -1;
 			double most_cation = 0.0, most_anion = 0.0;
 			for (const auto &[s, n] : ions_held) {
@@ -529,10 +529,10 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 				if (hub(s)) {
 					continue; // (Stage 1531: water's ions write acids and bases that are not there)
 				}
-				if (n < most_turned) {
-					continue; // (Stage 1531: a trace the sign turns more than a second's worth of is no spectator to write a formula by)
-				}
 				const bool positive = table.species(SpeciesId{ s }).charge > 0;
+				if (n < ReactionSign::TOLD_SHARE * ions_total[positive ? 1 : 0]) {
+					continue; // (Stage 1531: a trace beside the vessel's ions of its charge is no spectator to write a formula by)
+				}
 				int32_t &which = positive ? cation : anion;
 				double &most = positive ? most_cation : most_anion;
 				if (n > most) {
@@ -568,12 +568,16 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 		// its size: its largest term's change, mol/s (Stage 1531: told only where an instrument there would read it)
 		told.emplace_back(std::move(sign), most_told(kept));
 	}
-	double largest_of_all = 0.0;
+	// (Stage 1531) told where its amount or its heat is a TOLD_SHARE of its vessel's largest, and an instrument would read it
+	double largest_of_all = 0.0, largest_watts = 0.0;
 	for (const auto &[sign, size] : told) {
 		largest_of_all = std::max(largest_of_all, size);
+		largest_watts = std::max(largest_watts, sign.watts ? std::fabs(*sign.watts) : 0.0);
 	}
 	for (auto &[sign, size] : told) {
-		if (size * 60.0 < ReactionSign::LEAST_MOL_MINUTE || size < ReactionSign::TOLD_SHARE * largest_of_all) {
+		const bool small_amount = size < ReactionSign::TOLD_SHARE * largest_of_all;
+		const bool small_heat = !sign.watts || std::fabs(*sign.watts) < ReactionSign::TOLD_SHARE * largest_watts;
+		if (!tell_all && (size * 60.0 < ReactionSign::LEAST_MOL_MINUTE || (small_amount && small_heat))) {
 			for (const ReactionSign::Change &c : sign.changes) { // (kept for RS1: what no sign tells)
 				v.untold.push_back(c);
 			}
@@ -609,7 +613,7 @@ Lab::Kept Lab::kept(std::span<const std::string> items) const {
 	}
 	ItemView v;
 	v.id = items.empty() ? std::string() : items.front();
-	impl_->signs_of(cells, std::span<const Impl::SignQuarter>(&*impl_->sign_total, 1), v);
+	impl_->signs_of(cells, std::span<const Impl::SignQuarter>(&*impl_->sign_total, 1), v, true); // (the calculator tells every process, slow ones too)
 	out.processes = std::move(v.reactions);
 	out.reacted = std::move(v.reacted);
 	out.untold = std::move(v.untold);

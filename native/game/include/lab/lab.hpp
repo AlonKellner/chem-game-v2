@@ -136,7 +136,7 @@ struct ReactionSign {
 	static constexpr double LEAST_MOL_MINUTE = 1.0e-6; // a micromole a lab minute: less, no player sees it (§13.24)
 	static constexpr double SHOWN_SHARE = 0.02; // a term under this share of its largest is left out of the equation
 	static constexpr int MOST_COEFFICIENT = 12; // (Stage 1531) no coefficient over it, after the greatest common divisor
-	static constexpr double BUILD_UP_SHARE = 0.25; // (Stage 1531) parts that share a species keep one ratio where it builds up by no more of what passes
+	static constexpr double BUILD_UP_SHARE = 0.5; // (Stage 1531) parts that share a species keep one ratio where it builds up by no more of what passes
 	static constexpr double TOLD_SHARE = 0.02; // (Stage 1531) a sign under this share of its vessel's largest is not told (a fiftieth, as SHOWN_SHARE)
 	static constexpr int MOST_DENOMINATOR = 12; // the whole numbers looked for: a coefficient's share times 1 to this
 	struct Change {

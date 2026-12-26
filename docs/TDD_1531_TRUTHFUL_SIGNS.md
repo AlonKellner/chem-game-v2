@@ -21,16 +21,17 @@ A sum is one process only where its parts keep a fixed ratio because one makes w
 between them builds up, they are two. So:
 
 - **Joining** (`lab_signs.cpp`): two reactions are joined by a species other than a hub (H2O, H+, OH-) where it is made by
-  some and used up by others and builds up by no more than `ReactionSign::BUILD_UP_SHARE` = 1/4 of what passes through
-  it (|made - used| <= 1/4 max(made, used)). A species only made, only used, or made much faster than used joins nothing.
-  Why a quarter: the intermediates of chalk in acid (CO3 2-, HCO3-) pass nearly all they receive on; the CO2 the chalk
+  some and used up by others and builds up by no more than `ReactionSign::BUILD_UP_SHARE` = 1/2 of what passes through
+  it (|made - used| <= 1/2 max(made, used)). A species only made, only used, or made much faster than used joins nothing.
+  Why a half (a quarter first, then widened: chalk in acid split in the transient of its first seconds, and its badge's identity jumped, RS2): the intermediates of chalk in acid (CO3 2-, HCO3-) pass nearly all they receive on; the CO2 the chalk
   makes is about 12 % still in the water; a gas going in and reacting in the water (salt water: 8 of 9 stays as CO2(aq))
-  builds up most of what passes. A quarter lies between the two, away from both. The hub joining is as before.
+  builds up most of what passes. A half keeps what mostly passes through as one and splits what mostly stays. The hub joining is as before.
 - **Dissolving** (a solid going to its ions, with or without water, nothing else changing) is its own equation, written
   in ions (`NaCl(s) -> Na+(aq) + Cl-(aq)`): no spectator is borrowed (a spectator only writes a neutral formula and is never
   left in the sign).
-- **A spectator is bulk**: an ion no process of the sign changes writes a formula only where the vessel holds at least what
-  the sign's largest term turns in a lab second (`most_turned`); a trace of the air's carbonic acid does not. The first
+- **A spectator is bulk**: an ion no process of the sign changes writes a formula only where the vessel holds at least a
+  `TOLD_SHARE` (a fiftieth) of the vessel's ions of its charge (water's ions left out); a trace of the air's carbonic acid
+  does not. The first
   run on the runners found it: salt crystallizing in `cold_back` and `salt_fire` read `NaHCO3(aq) + HCl(aq) -> NaCl(s) +
   H2CO3(aq)`; now `Na+(aq) + Cl-(aq) -> NaCl(s)`.
 - **H+ and OH- are never spectators** (the hubs): they wrote an acid or a base the vessel did not hold (`cold_back`:
@@ -41,7 +42,7 @@ between them builds up, they are two. So:
   denominator that gives more; the shares then written as they are are scaled so the largest is 12.
 - **A least to tell** (`TOLD_SHARE` = 1/50, `LEAST_MOL_MINUTE` a micromole a lab minute): a sign whose largest term turns
   under a micromole a lab minute lies under any instrument the bench gives in a minute's watching and reads as a
-  chemistry that is not there ("hydrochloric acid forming"); one under a fiftieth of the largest sign of its vessel is
+  chemistry that is not there ("hydrochloric acid forming"); one under a fiftieth of the largest sign of its vessel in both its amount and its heat is
   noise beside it (the same fiftieth as `SHOWN_SHARE`, the panel's names). The micromole is the number Stage 1165's
   "running" already used. Such a sign is not in `ItemView::reactions`; its changes are in `ItemView::untold` (and
   `Lab::Kept::untold`), which RS1 adds back, so the signs still add up to what the reactions did.
@@ -67,3 +68,6 @@ read: the log keeps running whole signs by their equation, so a log made with fa
 below.
 
 Moved goldens: none found by reading (the gate on the tip decides).
+
+The calculator's whole-run processes (`Lab::kept`) are all told: it reports slow ones as slow (Stage 1391's zinc in iron(II)
+sulfate is under a micromole a minute and is the answer).
