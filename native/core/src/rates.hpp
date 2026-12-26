@@ -16,8 +16,10 @@ namespace chem::rates {
 
 inline constexpr double WATER_KG_PER_MOL = 0.018015; // (molality's own: a kg of solvent is 55.51 mol of its liquid)
 
-// (Stage 87) the cell's liquid, quanta (what `molality` reads a species' amount against)
-double liquid_quanta(const SpeciesTable &table, const CellState &cell);
+// (Stage 87; Stage 1448) the cell's solvent, quanta of water's weight: the liquids that hold what is dissolved, each by
+// its mass over water's (what `molality` reads a species' amount against: thermo.cpp's Mix::solvent, term for term;
+// in water alone its quanta, to the bit)
+double solvent_quanta(const SpeciesTable &table, const CellState &cell);
 // a species' order in the rate, nought where it has none
 double order_of(const Kinetics &kinetics, SpeciesId species);
 

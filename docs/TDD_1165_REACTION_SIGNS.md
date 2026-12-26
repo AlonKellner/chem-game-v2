@@ -8,9 +8,9 @@ they came from.
 | Phase | What | Test |
 |---|---|---|
 | 1 | The lab's side: `ReactionSign`, `ItemView::reactions`, `reactions_w`, `reactions_w_known`, `reacted`, `check_RS1` (`lab/lab.hpp`); `src/lab_signs.cpp` (`Lab::Impl::tally_signs`, `next_sign_quarter`, `signs_into`); `calc::equation`'s `reversed`, `calc::heat_j_mol` (`lab/calculator.hpp`); `chem::SpeciesDef::hf_estimated` (core), `chemdata::SpeciesRow::hf_estimated` (tables), printed by `chem_datagen` | `test_reaction_signs.cpp` (lab_tests) |
-| 2 | The sign on the vessel and its panel (the screen's; Screen sees a mock-up first): faded over 2 s | |
+| 2 | The sign on the vessel and its panel (the screen's; Screen sees a mock-up first): faded over 2 s | Stage 1367, `docs/TDD_1367_REACTION_SIGNS_SCREEN.md` |
 | 3 | The atoms coloured by origin, from an optional, cited `origin` map of each reaction | |
-| 4 | A bench's flag hiding the products until they form | |
+| 4 | A bench's flag hiding the products until they form | Stage 1367 (`products_hidden`) |
 | N | Sign-off | |
 
 ## Phase 1: the lab's side

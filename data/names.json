@@ -43,7 +43,7 @@
 		{"scientific": "hydrogen phosphate ion", "species": ["hydrogen_phosphate_ion"]},
 		{"scientific": "dihydrogen phosphate ion", "species": ["dihydrogen_phosphate_ion"]},
 		{"scientific": "phosphoric acid", "species": ["phosphoric_acid_aq"]},
-		{"everyday": "hydrochloric acid", "scientific": "hydrogen chloride", "species": ["hydrochloric_acid_aq"]},
+		{"everyday": "hydrochloric acid", "scientific": "hydrogen chloride", "species": ["hydrochloric_acid_aq", "hydrogen_chloride"]},
 		{"everyday": "table salt", "scientific": "sodium chloride", "species": ["sodium_chloride_aq", "sodium_chloride"]},
 		{"everyday": "potash salt", "scientific": "potassium chloride", "species": ["potassium_chloride_aq", "potassium_chloride"]},
 		{"everyday": "sal ammoniac", "scientific": "ammonium chloride", "species": ["ammonium_chloride_aq", "ammonium_chloride"]},
