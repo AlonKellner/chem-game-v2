@@ -5,4 +5,6 @@
 - **Puzzle 10** (`wrong_kept`): hint 3 said "pour it all through the funnel. The salt stays on the paper"; a pour leaves the salt in the cup (2.9997 of 3 g reproduced), and only the explanation said to tip it onto the paper. Hint 3 now says it.
 - **Puzzle 5** (`nothing_takes`): a sand "handed in" by dropping on Storage as a whole goes to a new slot 4 and goal 3 stays open. Hint 3 and the explanation say "on its goal's slot in Storage". Screen's stage makes the drop find its slot; the words stay true either way.
 
+- **Puzzle 60** (`without_a_bubble`): hint 1 has the player pour the soda into the acid to watch it fizz, which loses the gas for good; hint 3's plan then runs on the same liquids and the goal (0.04 mol of bicarbonate in A) cannot be met. Hint 3 now begins "Start again (reset) if the bench has already lost gas." A spoils rule for the lost gas is the better fix and is left for a later stage (Playtest sitting 8).
+
 Data only: no record moves. The 1484 test (hints present and non-empty) still holds.
