@@ -447,6 +447,9 @@ typedef struct cg_optics {
 	int32_t carry_count;
 	uint64_t carry_from;
 	float carry_box[4];
+	/* Stage 1332 (GAME_SPEC §12.5 "A light past the display's white"): the angle a pass's pixel subtends at the eye of a
+	 * person at the bench, in degrees, for the eye's glare (cg_optics_glare_head); 0: none drawn. */
+	float eye_deg_per_px;
 } cg_optics;
 
 /* A host whose pass traces its rays live keeps each pixel's beams between frames
@@ -462,6 +465,26 @@ typedef struct cg_optics {
 
 /* Borrowed until the next call on this ui. */
 CG_API cg_status cg_ui_optics(cg_ui *ui, cg_optics *out);
+
+/* Stage 1332 (GAME_SPEC §12.5): the eye's glare, as a host's pass draws it (the per-pixel source's glare steps): its head
+ * (CG_OPTICS_GLARE_HEAD floats: each of its pyramid's levels' weights, fitted to CIE 135/1999's total glare equation as
+ * the reference has it at `deg_per_px` over a width x height picture; how many levels, at most CG_OPTICS_GLARE_MOST; the
+ * picture's size; its Gaussians' taps). */
+#define CG_OPTICS_GLARE_HEAD 24
+#define CG_OPTICS_GLARE_MOST 12
+CG_API cg_status cg_optics_glare_head(float deg_per_px, int32_t width, int32_t height, float *head, int32_t count);
+
+/* Stage 1332: a host's glare held to the reference (lab::optics_glare_veil): from its light past the display's white
+ * (`excess`, 3 floats a pixel, linear, as the eye takes it) and the veil it drew of it (`veil`, the same), width x height,
+ * at `deg_per_px`; on the row where that light is brightest, at 0.1, 0.3, 0.6, 1 and 2 degrees left of its first pixel
+ * past the white, the most the two veils' luminances stand apart, in a share of the reference's (`worst`), and each. */
+typedef struct cg_optics_glare_check {
+	uint32_t size; /* sizeof(cg_optics_glare_check), set by the caller */
+	int32_t row, edge; /* the row and its first pixel past the white (-1: none) */
+	float worst;
+	float drawn[5], reference[5]; /* at each angle (0 where it is off the picture) */
+} cg_optics_glare_check;
+CG_API cg_status cg_optics_glare_held(const float *excess, const float *veil, int32_t width, int32_t height, float deg_per_px, cg_optics_glare_check *out);
 
 /* A host's picture of the optical pass alone, the whole screen (width x height
  * pixels of 4 bytes, red first, rows from the top), settled, held to the

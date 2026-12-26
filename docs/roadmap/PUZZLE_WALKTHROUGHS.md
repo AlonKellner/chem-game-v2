@@ -450,6 +450,10 @@ there. (The other way round, salt water onto water, they mix and the bead sinks.
 
 **Run:** on the engine (Chem, 2026-12-25): the bead rests at the boundary (20.0 mL) within 10 s and is still there after an hour (19.94 mL);
 salt water poured onto water mixes, and the bead sinks to the floor. Iteration 3's stirred form is gone.
+Built as a puzzle (Flow's Stage 1465, `data/puzzles/bead_hangs.json`): 20 mL of the 26 % salt water, then 20 mL of water poured
+gently: the bead rests at 22.6 mL, the top of the salt water's layer, for ten minutes and more (the goal: between the 15 and 25 mL
+marks for 600 s). Stirred half and half, and water first with the salt water laid over it, it lies on the floor. The matched mix
+(all the cup's salt water and 0.29/0.71 of it of water, stirred) sends it to the top (40.9 mL): no second way on the engine.
 
 ### 19a. Heavier water (R) (new, the user's round 3 on 27)
 **Asked:** the salt water cups into their jug, the water cups into theirs. *Bench: four cups, each holding exactly 50 mL, two of salt water and
@@ -459,7 +463,10 @@ two of water; the density jar's scale; the reference table (water 1.00, salt wat
 **Solved:** each cup on the scale: 50 g, 53.5 g, 50 g, 53.5 g. The heavier are salt water.
 *Salt water is heavier for its size than water.*
 
-The first of the "salt water or water" roads (27). **Run:** only written.
+The first of the "salt water or water" roads (27). **Run:** built (Flow's Stage 1470, `data/puzzles/heavier_water.json`, numbered
+"19a"): four 250 mL cups of 50 mL each, two of 10 % salt water and two of water; on the top-loading scale they read 133.44 g and
+129.82 g (each cup's glass 80 g), 3.6 g apart; the heavier two into the salt water jug, and both goals are met. The bench keeps
+each cup's contents and weight from its details: only the scale tells.
 
 ### 20. The balloon on the empty flask (R) (the user's 14 and 15)
 **Asked:** make a balloon grow, without boiling anything. *Bench: two flasks, each with a balloon on its neck. One flask is full to the neck
@@ -505,6 +512,8 @@ the hot salt keeps 1.6 g, the saltpetre 7 g.
 **Round 3** *(approved, q1481)*: start it the wrong way round. The burner already stands under the salt cup, and the saltpetre's cup is off it; the
 cups are clamped, so the burner is what moves. The first step of the solution is to see that the fire is under the wrong cup. It keeps the
 constraints: each cup's goal still names its solid, and sharing is still shut out.
+Built (Flow's Stage 1471): the bench's setup sets the burner under the salt cup, unlit; the solution takes it off (`unheat`) and under the
+saltpetre.
 
 ### 23. While it is warm (R) (before 28, the user's C)
 **Asked:** the sand, clean, with no saltpetre on it. *Bench: 14 g of saltpetre and 2 g of sand mixed; 20 mL of water; a burner; a funnel with
@@ -596,6 +605,8 @@ weighing is another puzzle's road (19a), and this one is about a sample.* A cup 
 **Then:** the crust came from the water in the cup, all of it alike. A few drops are as much salt water as the whole cup.
 **Solved:** a few drops of each cup on the dish with the pipette, boiled dry one at a time: a crust, or nothing. Then each cup into its jug.
 The tags turn over: three ticks, three crosses.
+**A second way** (kept, the inbox's decision 2026-12-25): the pipette's 0.2 mL of each cup weighed in the dish, the salt
+cups a few mg heavier for the same drops. Both ways are held by the solvability check (Stage 1439, PZ1).
 *A little of a cup tells about all of it.*
 
 **Salt water or water, again and again** (the user's round 3): the same question comes back, each time by a new road, so that the road is
@@ -604,7 +615,9 @@ Some puzzles make a measurement easy, others keep it behind an instrument; the b
 
 **Run:** both. Built and run (Flow's Stage 1334, 2026-12-25; 1 M salt water): 2 mL of each, boiled dry in a 50 mL dish, leaves 0.117 g
 of crust from each salt cup and nothing from the water. A whole cup boiled leaves 1.14 g, and that cup is lost. The tags: Stage 1416. Only
-written: the pipette, and the weights kept (a rule of the bench's own, Stage 1402).
+written: the weights kept (a rule of the bench's own, Stage 1402).
+With the pipette (a few drops) in their place (Flow's Stage 1451): 0.2 mL of each boiled dry leaves 11.5 mg of crust from a
+salt cup and none from water; the six cups gave 1.19 mL in all, not 12.
 
 ### 27a. Full or not (T) (new, the user's round 3)
 **Asked:** the cups of full salt water into one jug, the cups of water into the other. *Bench: four clear cups, alike in height; a pipette; a
@@ -731,6 +744,7 @@ into each, both piles gone.
 
 **Round 3:** the two chalk cups and the two acid cups are clamped. The water cannot be shared out evenly first, which would teach the wrong
 thing: the acid is what must be shared, not the water.
+Built (Flow's Stage 1471): the four cups clamped; 7 mL from the big acid cup into the small one, then each into its pile, still solves it.
 
 ### 35. Fill the balloon, keep it full (R) (the user's 26)
 **Asked:** a balloon that is still full when everything is back at room temperature. *Bench: a flask, a balloon, acid, chalk, a burner.*
@@ -771,9 +785,14 @@ different heights, crumbs of chalk, six test tubes.* A cup with anything added t
 *Chalk finds acid. Test a little, keep the rest.*
 
 **Run:** both: a crumb in acid and in water (iteration 2's 4 and 27).
+With the pipette (a few drops) (Flow's Stage 1451): 0.2 mL of each on a 5 mg crumb in its tube eats it all in the acid
+(1 M) and leaves it whole in water.
 
 **Round 3:** a pipette for the samples, a few drops each, nothing spilled (as in 27). The meter reads here (P16): the lesson is the
 sample, and the meter is one honest way to test it.
+
+**Built (Puzzle's Stage 1483):** each of the six cups wears a mystery tag, "acid?", the same on each; solved, the three acid cups' tags
+tick, the others' cross with what they held.
 
 ### 38. Acid, water or base (R) (the user's 27)
 **Asked:** two cups of acid, two of water and two of caustic soda, each pair into its jug. *Bench: six clear cups at different heights,
@@ -819,7 +838,7 @@ The goal sits on the dish, so either order of pouring meets it (Flow's Stage 130
 **Round 3:** table salt's formula, NaCl, is on its label with its subscripts, and a hover over it shows its details: the first hint. Its
 compendium page and the reactions met so far are the further hints.
 
-### 41. Four clear cups (T)
+### 41. Five clear cups (T)
 **Asked:** acid, caustic soda, salt water, saltpetre water and water, all clear and at different heights. Write each one's name on its second
 label. *Bench: the five cups, ten test tubes, crumbs of chalk, a dish, a burner, the cold bath. No dye.* (Round 3: the fifth cup.)
 **First:** a crumb in a little of each. It fizzes in one: the acid. The other three are all "not acid".
@@ -846,6 +865,9 @@ recommendation: yes, a fifth cup, because it brings a new step and not only a fi
 leave a crust, so the dish cannot part them. Part one can: a little of each, boiled down until it is nearly full and cooled in the cold
 bath, gives crystals back only from the saltpetre (24: cold takes room away; salt hardly cares, 22). So the test uses chalk, the acid just
 found, the dish and the cold, four doors, in an order the player has to think out.
+Built and run (Flow's Stage 1528): the sample is boiled in a 50 mL beaker, not a tube, to 1.5 g of water, left ten minutes to cool (a hot
+beaker cracks in the ice), then stirred in the bath twenty minutes: 0.285 g of saltpetre, none from the salt, none from either with no boiling.
+Six tubes (the same five serve the first two steps), two pans, a 2000 mL bath.
 
 ### 42. Clean up the spill (S)
 **Asked:** the sand clean and dry, and the spilled acid made into salt you can hand in. *Bench: 20 g of sand that acid was spilled on, a jar of
@@ -926,6 +948,9 @@ pH 11.2, and the acid stays yellow at pH 2.2. One drop is enough.
 
 **Round 3** *(approved, q1481)*: it works as designed (Chem): in the first dye the water is yellow like the acid (pH 5.6, 1 % blue), so the drop of
 base is truly needed. No pH meter here (P16): the dye is the lesson.
+
+**Built (Puzzle's Stage 1483):** each of the four cups wears a mystery tag, "acid?", the same on each; solved, the two acid cups' tags tick,
+the others' cross with what they held.
 
 ### 46. Ten times thinner (I) (the user's 34: dilution)
 **Asked:** a cup of acid of pH 2. *Bench: 50 mL of acid at pH 1; a jug of water; a measuring glass; cups of 100 mL.*
@@ -1022,16 +1047,15 @@ chalk on the paper).
 
 ### 52. Sharp, or deep? (R) (the user's 35, second part)
 **Asked:** dissolve all of the chalk in one of the two cups. *Bench: two dishes of 4 g of chalk; two cups of 50 mL, a strong acid (1 M,
-pH 0.0) and a thick vinegar (5 M, pH 2.0); two pinches of rust.* (Round 3: the strong acid made stronger; the amounts below are iteration
-3's and are set again when it is built: A stops with 1.49 g left, B takes all 4 g within a minute.)
-**First:** which bites harder? Rust tells (50): it dissolves in 5 mL of the first (pH 0.8) and lies whole in the second (pH 2.4). So the
-chalk goes in the first. About a quarter of it is eaten (0.45 g), then nothing: 1.55 g lie there.
+pH 0.0) and a thick vinegar (5 M, pH 2.0); two pinches of rust.*
+**First:** which bites harder? Rust tells (50): it dissolves in 5 mL of the first (pH 0.1) and lies whole in the second (pH 2.0). So the
+chalk goes in the first. It fizzes hard, and more than half of it is eaten (2.25 g), then nothing: 1.75 g lie there.
 **Then:** the rust told how sour the cup is *now*. It did not tell how much acid there is behind it (34).
-**Solved:** a fresh portion of chalk into the vinegar. It fizzes gently and keeps on until all 2 g are gone.
+**Solved:** a fresh portion of chalk into the vinegar. It keeps on until all 4 g are gone.
 *A strong acid shows all it has at once. A weak one holds most of it back, and lets it out as it is used.*
 
 The goal is handed in (slot 1), so it does not name a cup. The chalk spent in the first cup is no loss: the second dish is fresh (Flow's
-Stage 1309). The vinegar poured onto the first cup's 1.55 g also solves it, the same lesson from the other side.
+Stage 1309). The vinegar poured onto the first cup's leftover chalk also solves it, the same lesson from the other side.
 
 **Run:** both (Flow's Stage 1308, 2026-12-25).
 
@@ -1039,11 +1063,17 @@ Stage 1309). The vinegar poured onto the first cup's 1.55 g also solves it, the 
 mol), cup B 5 M vinegar (pH 2.0, 0.25 mol), 4 g of chalk in each dish. A stops with 1.49 g left; B takes all 4 g within a minute. With 2 g
 both cups would take it all, and the puzzle would break. The goal's calcium doubles, to about 0.040 mol. Whether the stronger fizz foams
 over is to be run.
+Built and run (Flow's Stage 1509): A takes the rust (pH 0.09) and stops with 1.75 g of chalk left after its 5 mL sample; B leaves 89 %
+of the rust (pH 2.03) and takes all 4 g within 5 minutes; nothing foams over. The chalk has no rate law yet (it is at its balance where
+acid meets it), so B fizzes as fast as A, not gently: only the "how much" half of the lesson stands until Chem gives chalk a rate.
+
+**Built (Puzzle's Stage 1483):** both cups wear a mystery tag, "dissolves all the chalk?" (a choice for the Inbox; Stage 1416 proposed "the
+strong acid"); solved, the vinegar's ticks, the strong acid's crosses with what it held. The cup handed in takes its tag with it.
 
 ### 53. Exactly enough (R) (the user's 35: measuring what an acid can take)
 **Asked:** put exactly enough chalk into the big cup, in one go: when it is over, no chalk lies there and no acid is left. *Bench: 200 mL of
-vinegar; a jar of chalk on a scale; a pipette; test tubes; a measuring glass; a calculator, given: "chalk taken by 1 mL of vinegar (g)" ×
-"vinegar (mL)" = "chalk needed (g)". The big cup takes chalk once only, and what lies in it afterwards is not weighed.*
+vinegar; a jar of chalk on a scale; a pipette; test tubes; a measuring glass; a calculator, given: "chalk dissolved per 1 mL of vinegar
+(g/mL)" × "vinegar volume (mL)" = "chalk amount (g)". The big cup takes chalk once only, and what lies in it afterwards is not weighed.*
 **First:** chalk by the spoon until it stops fizzing is shut out: one go only. A guess overshoots or falls short.
 **Then:** a little of a cup tells about all of it (27, 37). How much chalk does a *little* of this vinegar take?
 **Solved:** 10 mL of the vinegar into a tube with the pipette, and a weighed 1 g of chalk, far too much. Wait until it is done, and weigh what
@@ -1053,6 +1083,11 @@ ends with no chalk and pH near 6.
 
 The calculator is given because this is the first time (the user's round 3): later puzzles give none, and the player makes their own (34,
 46, 47 could have used one; Year1's design).
+
+**The calculator's units** (2026-12-25, the inbox agreed): the user wrote its first input as "chalk dissolved per 1ml of vinager (g)". The
+calculators check units (Year1's Stage 1432, the unit check the user approved in q1479), and g × mL is not grams, so as written it is
+refused. With the input's unit g/mL, "chalk dissolved per 1 mL of vinegar (g/mL)", it gives grams: the same idea, the unit made honest,
+and the unit itself says "per mL", which is the puzzle's point.
 
 **Run:** only written.
 
@@ -1473,6 +1508,8 @@ three numbers that can be read and checked, and the name points at the way.
 
 **Run:** both. Built and run (Flow's Stage 1320, 2026-12-25): 0.8 g of the black leaves pH 2.0; 2 g leaves 1.21 g over, pH 3.7, with
 9.95 mmol of copper in the water.
+Round 3 built and run (Flow's Stage 1536): three goals on the flask: copper at least 9.5 mmol, pH 3.5 or above, no solid and no sodium. The way meets all
+three (9.95 mmol, pH 3.68); 0.8 g fails copper and pH; all the soda fails copper and "nothing added"; unfiltered fails "no solid".
 
 ### 74. Red out of black (T)
 **Asked:** 0.4 g of clean red copper from a black powder. *Bench: 0.6 g of black copper powder, 1 M acid, a burner, fine iron dust, a funnel,
