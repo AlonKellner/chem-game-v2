@@ -38,7 +38,7 @@
 			"minutes": 15
 		},
 		"beer": {
-			"screen_s": 138.0,
+			"screen_s": 152.6,
 			"reading_s": 270.5,
 			"minutes": 7
 		},
@@ -98,7 +98,7 @@
 			"minutes": 3
 		},
 		"combustion_ideal": {
-			"screen_s": 31.7,
+			"screen_s": 35.4,
 			"reading_s": 142.5,
 			"minutes": 3
 		},
@@ -133,7 +133,7 @@
 			"minutes": 3
 		},
 		"divider": {
-			"screen_s": 12.1,
+			"screen_s": 14.1,
 			"reading_s": 100.5,
 			"minutes": 2
 		},
@@ -183,7 +183,7 @@
 			"minutes": 20
 		},
 		"freezing_ideal": {
-			"screen_s": 36.9,
+			"screen_s": 43.5,
 			"reading_s": 176.5,
 			"minutes": 4
 		},
@@ -253,7 +253,7 @@
 			"minutes": 11
 		},
 		"kc": {
-			"screen_s": 119.2,
+			"screen_s": 135.5,
 			"reading_s": 105.0,
 			"minutes": 4
 		},
@@ -373,7 +373,7 @@
 			"minutes": 4
 		},
 		"sedimentation_velocity": {
-			"screen_s": 55.5,
+			"screen_s": 62.5,
 			"reading_s": 161.0,
 			"minutes": 4
 		},
@@ -418,7 +418,7 @@
 			"minutes": 111
 		},
 		"solution_heat": {
-			"screen_s": 93.4,
+			"screen_s": 106.4,
 			"reading_s": 261.0,
 			"minutes": 6
 		},
