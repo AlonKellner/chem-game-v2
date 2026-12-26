@@ -1250,7 +1250,7 @@ double depth_share(const glass::Vessel &vessel, double turn, double liquid_cm3, 
 		return 1.0;
 	}
 	double lo = 0.0, hi = 1.0;
-	for (int pass = 0; pass < 11; ++pass) {
+	for (int pass = 0; (1 << pass) < BRIM_HALVINGS; ++pass) {
 		const double mid = 0.5 * (lo + hi);
 		(over(mid) ? hi : lo) = mid;
 	}
@@ -1272,7 +1272,7 @@ double rim_share(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 		return 0.0;
 	}
 	double lo = 0.0, hi = 1.0;
-	for (int pass = 0; pass < 11; ++pass) {
+	for (int pass = 0; (1 << pass) < BRIM_HALVINGS; ++pass) {
 		const double mid = 0.5 * (lo + hi);
 		(over(mid) ? hi : lo) = mid;
 	}

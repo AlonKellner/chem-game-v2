@@ -185,7 +185,7 @@ auto Lab::Impl::vortex(const Item &x) const -> double {
 		x.share_held_up = x.suspended;
 	}
 	const double share = x.share < 1.0 ? std::min(1.0, x.share * chem::portable::cbrt(x.swirl / x.share_energy)) : 1.0;
-	return std::min(share, brim_cap(x));
+	return std::min(share, brim_cap(x, share));
 }
 
 // (Stage 1464, GAME_SPEC §6 A stir near the brim) the user's: "the stir should happen, but be constrained to some margin
@@ -289,12 +289,19 @@ auto Lab::Impl::brim_of(Item &x) const -> void {
 	x.brim_deep = ref_deep / ref_rise;
 	// (and its rim no nearer the lip than the margin, where the drawn vortex's own rise outruns the law's: near its whole
 	// share, the level a vortex lifts runs up faster than its depth grows)
+	// (where the free vortex, at the halvings' next step over it, keeps the law and the margin, the halvings would find
+	// the fit there or over it, and the power is the full one, to the bit: one look in place of their twenty-two)
+	const double over = std::ceil(free * contents::BRIM_HALVINGS) / contents::BRIM_HALVINGS;
+	const contents::Lying l = contents::lying(*g, turn, mixture, sediment, std::min(over, 1.0), 1);
+	if (!(l.vortex.height > headroom * x.brim_deep) && !(l.liquid && l.liquid_level - l.lip_level > -margin)) {
+		return;
+	}
 	const double fits = brim_fits(*g, turn, mixture, sediment, headroom, x.brim_deep, margin);
 	const double hangs = fits > 0.0 ? contents::lying(*g, turn, mixture, sediment, fits, 1).vortex.height : 0.0;
 	x.brim_power = chem::portable::pow(std::min(1.0, std::max(hangs, margin) / deep), 1.5);
 }
 
-auto Lab::Impl::brim_cap(const Item &x) const -> double {
+auto Lab::Impl::brim_cap(const Item &x, double asked) const -> double {
 	if (!x.brim_near) {
 		return 1.0;
 	}
@@ -310,7 +317,11 @@ auto Lab::Impl::brim_cap(const Item &x) const -> double {
 	}
 	const double step = 1e-4 * x.brim_cm3;
 	const double held = mixture + sediment, at = step > 0.0 ? std::round(held / step) : 0.0;
-	if (at != x.cap_cm3 || turn != x.cap_turn) {
+	// (kept: the halvings' cap, or a share known to fit, which answers any share asked under it)
+	if (at == x.cap_cm3 && turn == x.cap_turn && (x.cap_exact || asked <= x.cap_share)) {
+		return x.cap_exact ? x.cap_share : 1.0;
+	}
+	{
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 		double share = 1.0;
 		if (g != nullptr && held > 0.0) {
@@ -319,9 +330,25 @@ auto Lab::Impl::brim_cap(const Item &x) const -> double {
 			sediment *= by;
 			const contents::Lying still = contents::lying(*g, turn, mixture, sediment, 0.0, 1);
 			const double headroom = still.lip_level - x.brim_margin_cm - still.liquid_level;
+			// (what is drawn is the less of the share asked and the cap: where the share asked, at the halvings' next
+			// step over it, keeps both the depth law and the margin, the halvings would find the cap there or over it,
+			// and what is drawn is the share asked, to the bit: one look in place of their twenty-two. A bar in a cup
+			// near its brim with room yet, its stir at full power, is all asked so)
+			if (headroom > 0.0 && asked < 1.0) {
+				const double over = std::ceil(std::max(asked, 0.0) * contents::BRIM_HALVINGS) / contents::BRIM_HALVINGS;
+				const contents::Lying l = contents::lying(*g, turn, mixture, sediment, over, 1);
+				if (!(l.vortex.height > headroom * x.brim_deep) && !(l.liquid && l.liquid_level - l.lip_level > -x.brim_margin_cm)) {
+					x.cap_share = over;
+					x.cap_exact = false;
+					x.cap_cm3 = at;
+					x.cap_turn = turn;
+					return 1.0;
+				}
+			}
 			share = brim_fits(*g, turn, mixture, sediment, headroom, x.brim_deep, x.brim_margin_cm);
 		}
 		x.cap_share = share;
+		x.cap_exact = true;
 		x.cap_cm3 = at;
 		x.cap_turn = turn;
 	}

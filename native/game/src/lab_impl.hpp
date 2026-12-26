@@ -687,6 +687,7 @@ struct Item : Air {
 	bool brim_near = false;
 	double brim_margin_cm = 0.0, brim_deep = 0.0, brim_power = 1.0;
 	mutable double cap_share = 1.0, cap_cm3 = -1.0, cap_turn = 0.0;
+	mutable bool cap_exact = false; // (cap_share the halvings' cap; else a share known to fit, the cap at it or over: derived)
 	mutable double brim_cm3 = -1.0; // (its glass's capacity to the brim, cm^3, worked out once: derived)
 	bool submitted = false;
 	int slot = 0; // in the outbox: its slot, 1 to 6 (GAME_SPEC §13.5)
@@ -1552,7 +1553,7 @@ struct Lab::Impl {
 	// share is a dozen searches of how the contents lie)
 	double vortex(const Item &x) const;
 	void brim_of(Item &x) const; // (Stage 1464)
-	double brim_cap(const Item &x) const; // (Stage 1464)
+	double brim_cap(const Item &x, double asked) const; // (Stage 1464)
 	// (Stage 701) and with EXTRA_CM3 more of its solids on its floor, the picture's (not cached)
 	double vortex(const Item &x, double extra_cm3) const;
 	// (Stage 701) its floor's heap that goes, drawn going: V's going_ml and going (and its strata where none is left)
