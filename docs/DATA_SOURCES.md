@@ -2766,6 +2766,12 @@ C2H5OH), adiabatic 2196 K (Stage 124's), boiling point 351.4 K (NIST WebBook); i
 Air at 300 K: 28.97 g/mol, oxygen 0.233 by mass, kinematic viscosity 1.6e-5 m^2/s, viscosity and diffusivities as
 T^1.7 (rho D as T^0.7). Confidence: medium. The diffusivities are the tables' to some 10 %, and they set the heights
 the gate reads.
+(Stage 1293, QA's Q-19) Derived since, not typed: `chem_datagen` works each fuel's molar mass out from its species'
+formula by `data/elements.json` (methane 16.043, ethanol 46.069, butane 58.124 g/mol), its diffusivity in air as its
+species' `air_diffusion` (ethanol 1.29e-5, methane 2.21e-5 m^2/s, at 298.15 K, taken at the solve's 300 K as before), a
+liquid fuel's boiling point where its liquid's and vapour's Gibbs energies meet (ethanol 351.16, methanol 337.38,
+propan-2-ol 355.07 K, against the WebBook's 351.4, 337.8, 355.5) and the air's viscosity at 300 K and its power of T
+from `data/walls.json`'s air (1.576e-5 m^2/s, T^1.702).
 
 **The flame's sheet (calibrated).** The mantle's light where its mixture is stoichiometric,
 exp(-(ln phi / 0.25)^2), times its scalar dissipation. Its soot is measured rates' since Stage 535 ("A flame's soot").
@@ -6569,6 +6575,44 @@ Check: `compendium: the labels' gate: every substance's labels follow from the r
 ...` (the formula's rules read again from the file; every substance of a puzzle's or an experiment's bench labelled, but a
 listed few) and LB1's self-test `compendium: LB1 fires on a label no rule gives ...`.
 
+## A balloon's rubber (Stage 1429)
+
+GAME_SPEC §13 "A balloon's shape". Read 2026-12-25. `data/balloon.json`; `lab::balloon::solve` (`lab/balloon_solve.hpp`),
+run at build time by `chem_balloongen`; `docs/TDD_1429_BALLOON_SHAPES.md`.
+
+- **The rubber's law**: Mangan and Destrade 2015, *Gent models for the inflation of spherical balloons*, Int. J.
+  Non-Linear Mech. 68, 52-58, doi 10.1016/j.ijnonlinmec.2014.05.016, read in its open copy (arXiv 2009.08752)
+  [@mangan2015gent]. Their eq. 3.2, the Gent-Gent strain energy `W = -c1 Jm ln(1 - (I1 - 3) / Jm) + c2 ln(I2 / 3)`,
+  and their Table 1's constants fitted to Merritt and Weinhaus 1978's balloon: c1 = 27.65 kPa, c2 = 3851 Pa,
+  Jm = 53.33. Their balloon: Merritt and Weinhaus, *The pressure curve for a rubber balloon*, Am. J. Phys. 46,
+  976-977 (1978), doi 10.1119/1.11486 [@merritt1978balloon], rest radius 1.9173 cm; its thickness, 0.5 mm, is Mangan
+  and Destrade's assumption, not a measurement.
+- **What the gate holds**: Merritt and Weinhaus's own pressures are behind a paywall and were not read. The test (`balloon:
+  the simulated rubber is Mangan and Destrade's balloon at its own conditions`) holds the solver, which knows no sphere,
+  to the published fit's curve, their eq. 2.14 `P = delta W'(l) / l^2` at the source's radius and thickness: within
+  0.1 % at every stretch from 1.02 to 4.6, its hump's top (1927 Pa at a stretch of 1.40) and its trough (1349 Pa at
+  3.09) within 0.03 of the stretch and 0.1 % of the pressure. It holds the solver to the fit, not to the balloon.
+- **The paper's modulus**: its text gives the Gent-Gent shear modulus as "5.8 kPa"; its own constants give
+  `mu = 2 (c1 + c2 / 3)` = 57.9 kPa, ten times that (a slip in the text, the table's constants being the fit). It does
+  not matter here: the shape depends on `Jm` and `c2 / c1` alone, and the pressure on the thickness times `c1`, which the
+  fit fixes together (a wall 0.5 mm thick and 58 kPa, or some 0.08 mm and latex's 350 kPa, inflate alike).
+- **Its rest size and mass**: no source gives one real party balloon's rest size and mass together. The rest radius is
+  Merritt and Weinhaus's (`estimated`, a stand-in); the mass the palette's 2 g; the thickness that mass of rubber
+  (data/instruments.json's 0.92 g/cm3) over the rest sphere's area, 0.47 mm. The two are not one balloon: declared in
+  `data/simplifications.json` (`balloon_rest_pair`). For context only: makers list a 9-inch balloon at 1.2 to 1.6 g, a
+  10-inch at 1.5 to 2.2 g and a 12-inch at 2.1 to 3.2 g (none gives its flat size); Bustos et al. 2016 measured a
+  balloon's walls 0.115 to 0.184 mm thick (Lat. Am. J. Solids Struct. 13, 2657, doi 10.1590/1679-78252622)
+  [@bustos2016latex].
+
+## Latex's index (Stage 1429)
+
+GAME_SPEC §12.3. Read 2026-12-25. `data/optics/media.json` "indices" "latex". Wood and Tilton 1949, *Refractive index of
+natural rubber for different wavelengths*, J. Res. Natl. Bur. Stand. 43, 57-64 (RP2004), doi 10.6028/jres.043.005
+[@wood1949rubber], Table 6: pale crepe rubber by the prism method at 25 C, n = 1.515345 (C, 656.27 nm), 1.519093 (D,
+589.29 nm), 1.522415 (e, 546.07 nm), 1.528536 (F, 486.13 nm), 1.536292 (g, 435.83 nm); its change with temperature,
+some -3.7e-4 per K, not used (the room's 20 C moves it by 0.002). The test `balloon: latex's index is Wood and Tilton's`
+holds the table to those rows. A balloon's latex is compounded and pigmented; its index is taken as the raw rubber's.
+
 ## Structures from PubChem (Stage 1423)
 
 A substance's card and page draw its structure (GAME_SPEC §13.26, `docs/roadmap/COMPENDIUM.md` row e, point 4 as the
@@ -6598,7 +6642,7 @@ Left out, PubChem draws a salt as a molecule (a metal bonded in a neutral part, 
 draws ionic solids as their ions: iron(II) chloride (`iron_ii_chloride_aq`), zinc chloride (`zinc_chloride_aq`), aluminium chloride (`aluminium_chloride_aq`), cobalt(II) chloride (`cobalt_chloride_aq`), silver chloride (`silver_chloride`), magnesium oxide (`magnesium_oxide`), silver iodide (`silver_iodide`), manganese(II) chloride tetrahydrate (`manganese_chloride_tetrahydrate`), lead(II) chloride (`lead_ii_chloride`), manganese(IV) oxide (`manganese_dioxide`).
 
 Left out, PubChem writes a hypervalent atom outside brackets ("[O-]Cl(=O)(=O)=O"), which the game's SMILES reader
-refuses (OpenSMILES gives such an atom no hydrogens; `smiles.hpp` asks for brackets): potassium perchlorate (`potassium_perchlorate`), iodate ion (`iodate_ion`), silver iodate (`silver_iodate`), potassium chlorate (`potassium_chlorate`).
+refuses (OpenSMILES gives such an atom no hydrogens; `smiles.hpp` asks for brackets): potassium perchlorate (`potassium_perchlorate`), iodate ion (`iodate_ion`), silver iodate (`silver_iodate`), potassium chlorate (`potassium_chlorate`). Iodic acid (`iodic_acid_aq`, Stage 1594) is not drawn either, and PubChem was not asked for it.
 
 Check: `measured: PubChem's SMILES are its species' structures, each its formula's atoms and charge, a few as PubChem gives them (Stage 1423)`
 (every row parsed and held to each of its species' atoms and charge; eight rows written out as PubChem gives them, cid
@@ -6616,6 +6660,28 @@ the litre 10⁻³ m³, the standard atmosphere 101 325 Pa, the torr 1/760 of it,
 273.15 K.
 Check: `calculators: the constants are CODATA 2018's, R and F from the SI's defining constants, ...` holds R and F to
 N_A k and N_A e from the defining constants (within 1e-15).
+## Iodic acid (Stage 1594)
+Iodate, IO3⁻, takes up a hydrogen ion in acid: HIO3(aq) = IO3⁻ + H⁺, a fast balance (`iodic_acid_aq`, `iodic_acid_dissociation`).
+- **Its constant**: the NBS tables (Wagman et al. 1982), p. 2-53, HIO3(aq): ΔfG −132.6, ΔfH −211.3 kJ/mol; iodate's, p. 2-52, −128.0 and −221.3. So
+  ΔG 4.6 and ΔH −10.0 kJ/mol: Ka 0.156 at 25 °C. The entropy, 167.37 J/(mol K), is the one the free energies ask (as Stage 64 does); the
+  printed 166.9 would give 0.165. The tables' rounding, 0.1 kJ/mol, is 4 to 6 % of Ka.
+- **Its volume and heat capacity**: Swenson and Woolley 2008 (J. Chem. Thermodyn. 40, 54) [@swenson2008iodic], densities and apparent molar heat capacities
+  of eight solutions, 0.015 to 1.0 mol/kg at 25 °C, as NIST's ThermoML record gives them (the paper's text was not read). The ions' part is taken off
+  (iodate's own row and the game's own activities) and, of the heat capacity, the balance's shift with
+  temperature, at Ka 0.156; what is left, over the share still whole, weighted by the record's uncertainties, is the molecule's: 28.2 ± 1.1 cm³/mol and
+  87 ± 10 J/(mol K). The volume is one number at every strength; the heat capacity is not: the measured apparent one is -12, 20, 42 and 55 at 0.25, 0.5, 0.8 and 1.0 mol/kg,
+  the game's 13, 27, 36 and 40. **One number is a simplification** (`iodic_acid_dilute`): at most 15 J/K of a 1 mol/kg solution's 4200, a third of a percent.
+  (A first value, 74, came from the ions' part by a hand-written law beside the game's; its own check failed it, and the fit was made again with the game's.)
+- **Nothing here comes from silver iodate**, whose dissolving in nitric acid is an independent check and stays one.
+- **Known wrong, not held**: the freezing points of Groschuff 1905 (IUPAC Solubility Data Series 30, pp. 467-474): −0.30 °C at 1.78 % by
+  mass, −0.67 at 4.35, −1.01 at 7.17. The particles this law counts are 7, 12 and 20 % too many: the molecules also hold on to each other, more the
+  stronger the solution (at 6.7 mol/kg about three times too many). Neither one pair nor a neutral molecule's own term follows the curve,
+  so none is put in. For the same reason its solid (17.5 mol/kg saturated at 25 °C) is left out.
+- To be read, if found: Pethybridge and Prue 1967 (Trans. Faraday Soc. 63, 2019) and Palmer, Ramette and Mesmer 1985 (J. Nucl. Mater. 130, 280), Ka
+  measured in dilute solution and from 4 to 209 °C; Goldman, Bates and Robinson 1974 (J. Solution Chem. 3, 593), the strong solutions.
+
+Confidence: good in dilute solution, medium from 0.1 to 1 mol/kg, wrong above.
+
 ## Sal ammoniac's vapour (Stage 1364)
 - **Hydrogen chloride, the gas**: NIST-JANAF table Cl-026 (Chase 1998), 298.15 K: ΔfH −92.312 kJ/mol, S 186.901 and Cp 29.136 J/(mol K).
 - **Its diffusion in air**: Tang, Cox and Kalberer 2014 (Atmos. Chem. Phys. 14, 9233), (118 ± 7) Torr cm²/s at 296 K. The power of the temperature, 2.135, is fitted to the five rows of

@@ -5,6 +5,27 @@
 	"most_ph": 14.0,
 	"rows": [
 		{
+			"id": "iodic_acid_aq",
+			"name": "iodic acid",
+			"forms": [
+				"iodic_acid_aq",
+				"iodate_ion"
+			],
+			"formulas": [
+				"HIO3",
+				"IO3-1"
+			],
+			"steps": [
+				{
+					"id": "iodic_acid_dissociation",
+					"acid": "iodic_acid_aq",
+					"base": "iodate_ion",
+					"pka": 0.806,
+					"colour": false
+				}
+			]
+		},
+		{
 			"id": "sulfur_dioxide_aq",
 			"name": "sulfur dioxide",
 			"forms": [
