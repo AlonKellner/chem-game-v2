@@ -21,3 +21,9 @@ to rewrite the branch's history, which no stage may.
 
 `land.py self-test`: another hash, a hash with no reason (both fail), and the merge's own with one (passes). On stage-1345's tip: 11 lines named, exit 1;
 with the word, the 11 printed as meant, exit 0.
+
+## Beside it: separate's shares
+
+Main failed `shares_drift` from Stage 1393's land (12:33) on, found by Playtest: `separate`'s golden record moved with 1393, and "the copper oxide in
+the mixture" kept in `data/shares.json` (0.000033) is no longer the record's (0.000133, within 0.000095). It is listed in
+`bench/verify/shares_pending.txt`, Stage 416's way: the conductor measures it on main after the land and takes the line out.
