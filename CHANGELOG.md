@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1605; the goals review, 30: the cold cup holds its water)
+
+- Puzzle 30's goal read only "the cup below 12 C", so the cup's glass met it with the water poured away and the saltpetre on the bare glass. It also asks for at least 25 g of water in the cup (the bench's 30 g less what could leave). The first stage of the Inbox's goals review (PZ1 plays every puzzle; an exploit a goal allows is fixed in the same stage); `test_puzzle_goals_1605.cpp` holds it (the way meets it; the water poured away does not; the bench as opened does not). Puzzles 48 and 58 were read and need nothing (docs/TDD_1605_GOALS_REVIEW_30.md). No record moves.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
