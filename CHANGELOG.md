@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1382; the puzzle's help card folds to its tab)
-
-- `docs/TDD_1382_HELP_FOLD.md`. The help card is folded to a "help" tab by default: resting on it (or the keys' focus)
-  opens it, a click pins it, leaving folds it; one rule with the booknotes (`fold_keeps`); it fades over 0.2 s (SM1).
-
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
@@ -260,6 +255,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1580.6 (2026-12-25, Stage 1382; the puzzle's help card folds to its tab)
+
+- `docs/TDD_1382_HELP_FOLD.md`. The help card is folded to a "help" tab by default: resting on it (or the keys' focus)
+  opens it, a click pins it, leaving folds it; one rule with the booknotes (`fold_keeps`); it fades over 0.2 s (SM1).
 
 ## 0.1580.5 (2026-12-26, Stage 1561; a hand pour is never smaller than one drop of that liquid off that lip)
 
