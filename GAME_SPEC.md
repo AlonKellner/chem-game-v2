@@ -11099,7 +11099,8 @@ The prediction is the lab's side (Stage 1391); its screen, on a substance's page
   what it forms: a solid falls out, a gas leaves; the tube's liquid's colour by daylight before the second goes in and at
   the end, named as the readout names it (§13.5; the view's own spectrum, no optical pass). A process **joins** the two
   where it takes of what each is or makes in water and the other does not (each one's family: itself, a retired unit's
-  ions, and what any reaction one side of which it holds alone, water and its ions free, makes, again and again); seen
+  ions, and what any reaction one side of which it holds alone, water and its ions free, makes, again and again; and the
+  hydrogen ion an acid gives up itself, as acetic acid does, not one a metal ion takes from the water, Stage 1544); seen
   where it took at least 1 % of its scarcer reactant and a micromole. A joining process seen: they react.
 - **Why not, in three kinds**, each with its numbers and where they come from (`data/sources.json`'s path of each value
   stood on, with its entry's class and words where the sources are given):

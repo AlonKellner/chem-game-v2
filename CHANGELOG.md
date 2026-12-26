@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1544; the calculator knows a weak acid joins what it dissolves)
+
+- `docs/TDD_1544_WEAK_ACIDS_JOIN.md`, GAME_SPEC §13.32. Asked of magnesium and acetic acid it said the lab knows no process
+  that joins them, over its own list of the magnesium dissolving: an acid's hydrogen ion counted as its own only where the
+  acid is held as ions. The hydrogen ion a substance gives up itself is now of it. No record moves.
+
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land

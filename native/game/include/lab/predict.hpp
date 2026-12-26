@@ -137,7 +137,7 @@ std::map<std::string, double> held(const Lab &lab, std::span<const std::string> 
 // the net processes a lab kept (Lab::keep_totals) over ITEMS' cells; START what the items held as it began
 std::vector<Process> processes_of(const Lab &lab, std::span<const std::string> items, const std::map<std::string, double> &start, const compendium::Memory *met = nullptr);
 // what a substance is or makes in water by the lab's own reactions (itself, a retired unit's ions, and what any reaction
-// one side of which it holds alone with water makes, again and again)
+// one side of which it holds alone with water makes, again and again; an acid's own hydrogen ion too, Stage 1544)
 std::set<int32_t> family(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, chem::SpeciesId s);
 // marks each process that takes of both families (of what one is or makes and the other not)
 void mark_joins(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, std::string_view a, std::string_view b, std::vector<Process> &processes);

@@ -135,6 +135,36 @@ TEST_CASE("calculator: (b) iron in hydrochloric acid goes, but slowly: an hour a
 	}
 }
 
+TEST_CASE("calculator: a weak acid joins what its hydrogen ions take, as a strong one does; a salt's metal ion does not (Stage 1544)") {
+	// acetic acid with magnesium and with its oxide, tartaric acid with zinc: never "no process joins them"
+	for (const auto &[a, b, by] : { std::tuple{ "magnesium", "acetic_acid_aq", "magnesium_in_acid" }, std::tuple{ "magnesium_oxide", "acetic_acid_aq", "magnesium_oxide_dissolution" }, std::tuple{ "zinc", "tartaric_acid_aq", "zinc_in_acid" } }) {
+		const Result r = ask(a, b);
+		MESSAGE(std::string(a), " + ", std::string(b), ": ", std::string(lab::predict::name_of(r.kind)), "; ", r.why);
+		CHECK((r.kind == Kind::reacts || r.kind == Kind::slow));
+		if (r.kind == Kind::slow) {
+			CHECK(r.reaction == by);
+			CHECK(r.share_hot > r.share_cold);
+		} else if (const Process *p = joining(r); p != nullptr) {
+			CHECK(std::find(p->reactions.begin(), p->reactions.end(), by) != p->reactions.end());
+		}
+	}
+	// copper gives no hydrogen to an acid, weak or strong; table salt has none to give
+	for (const auto &[a, b] : { std::pair{ "copper", "acetic_acid_aq" }, std::pair{ "magnesium", "sodium_chloride_aq" } }) {
+		const Result r = ask(a, b);
+		MESSAGE(std::string(a), " + ", std::string(b), ": ", std::string(lab::predict::name_of(r.kind)), "; ", r.why);
+		CHECK(r.kind != Kind::reacts);
+		CHECK(r.kind != Kind::slow);
+	}
+	const chem::SpeciesTable &table = *lab::builtin_tables().species;
+	const auto gives = [&](const char *id) { return lab::predict::family(table, lab::builtin_tables().reactions, table.find(id)).count(table.find("hydrogen_ion").index) > 0; };
+	for (const char *id : { "acetic_acid_aq", "phosphoric_acid_aq", "sulfuric_acid_aq", "tartaric_acid_aq" }) {
+		CHECK_MESSAGE(gives(id), id);
+	}
+	for (const char *id : { "sodium_chloride_aq", "sodium_hydroxide_aq", "copper_sulfate_aq", "iron_ii_sulfate_aq", "magnesium_oxide" }) {
+		CHECK_MESSAGE(!gives(id), id);
+	}
+}
+
 TEST_CASE("calculator: (c) table salt and saltpetre: potassium chloride would go back, its K from its own Gibbs energy (Stage 1391)") {
 	const Result r = ask("sodium_chloride", "potassium_nitrate_aq", nullptr, &sources());
 	MESSAGE(lab::predict::to_json(r));

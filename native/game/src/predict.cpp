@@ -486,6 +486,23 @@ std::set<int32_t> family(const chem::SpeciesTable &table, std::span<const chem::
 	for (const auto &[ion, count] : table.as_species(s)) {
 		fam.insert(ion.index);
 	}
+	// (Stage 1544) the hydrogen ion an acid gives up is of it, as hydrochloric acid's is of its ions: a fast equilibrium
+	// that holds it alone, no water beside it, against one other and hydrogen ions (acetic acid's; not a metal ion's, which
+	// takes the hydrogen from the water: "Fe3+ + H2O -> FeOH2+ + H+")
+	const int32_t proton = table.find("hydrogen_ion").index;
+	for (const chem::Reaction &r : reactions) {
+		if (proton < 0 || r.kinetics().law != chem::Kinetics::Law::Equilibrium) {
+			continue;
+		}
+		for (const bool reactants : { true, false }) {
+			const auto acid = side(r, reactants), left = side(r, !reactants);
+			if (acid.size() == 1 && left.size() == 2 && !hub_id(table, acid[0].first) && fam.count(acid[0].first) > 0 &&
+					(left[0].first == proton || left[1].first == proton)) {
+				fam.insert(proton);
+				break;
+			}
+		}
+	}
 	// (the hubs, water and its ions, are free on a side and never added: every substance's water has them)
 	for (bool grew = true; grew;) {
 		grew = false;
