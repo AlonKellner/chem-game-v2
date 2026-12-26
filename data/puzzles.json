@@ -158,7 +158,7 @@
 				"Each solid needs room in the water, but each has its own room. Is there enough water for both?",
 				"Put both in the cup and stir. They go together; the cup turns cold as the saltpetre dissolves."
 			],
-			"explain": "First: the salt alone goes, and the cup barely changes temperature. The saltpetre after it turns the cup cold, a blue glow and a falling arrow. Solved: both in the one cup and stir: both go, and the water is clear. Water takes some solids, and more than one at a time; taking one in can cool the water."
+			"explain": "First: the salt alone goes, and the cup barely changes temperature. The saltpetre after it turns the cup cold: its temperature falls, and a falling arrow shows it. Solved: both in the one cup and stir: both go, and the water is clear. Water takes some solids, and more than one at a time; taking one in can cool the water."
 		},
 		{
 			"id": "no_room",

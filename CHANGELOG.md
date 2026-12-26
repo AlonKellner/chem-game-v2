@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1553; puzzle 3's words keep to the HUD rule)
+
+- **Puzzle 3's explanation no longer says "a blue glow":** the user's HUD rule is flat icons, never a glow over the rendered bench; the explanation says the cup's temperature falls and a falling arrow shows it (Inbox, 2026-12-26). No other puzzle's words say "glow" (grep). The icon's look is Screen's HUD stage. Data only; no record moves.
+
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land
