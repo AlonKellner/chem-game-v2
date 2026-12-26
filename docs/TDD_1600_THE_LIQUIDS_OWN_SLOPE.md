@@ -66,22 +66,21 @@ count of rounds. The file's text changed on 14 lines (ammine 10, alum 3, precipi
 same state). The most: `alum` step 6, 65,341 quanta (65 nmol) of aluminium hydroxide, in 15 rounds against 9, and
 59,014 quanta in 14 against 30; `ammine` step 12, 18,305 quanta (18 nmol) of ammonium ion; `precipitate` by one quantum.
 
-## The records (every experiment's strict run, on the runners, against main's records of 3012e0e76)
+## The records (every experiment, on the runners, against main's own run of its code)
 
-`make verify-record` on the stage's tip: 30 of the catalogue's experiments' digests moved, six of them (ammine, batch_settling,
-job, soap, standard_addition, yield) with no reading moved at all. Each reading's move against its instrument's resolution,
-the largest of each experiment:
+A cell with one liquid species keeps its joint solve as it was (Chem: one species has no mixture, its slope is nought; found
+by its form, no name). `make verify-record` on the stage's tip and on main's tip 3012e0e76 (scratch tree, no change), both
+on the runners: 208 of the 210 record files (digests, readings) come out the same on both. The two that differ, each
+within its resolution, and made again here:
 
-- Within the resolution (the record made again here, as WORKFLOW says): combustion_ideal 0.023, mixtures 0.017,
-  triiodide 0.017, extraction 0.054, heating_curve 0.034, demo 0.30, copper_cycle 0.93, oxygen_chlorate 0.005,
-  combustion 0.004, spin_law 0.001, manometer 0.001, dumas 5e-4, vacuum 4e-4, lechatelier 2e-5, neutralisation 3e-6,
-  vapour 2e-9, tap 2e-11, partial_molar_volume 8e-13; alum's digest did not move (its corpus lines do).
-- Beyond it, all of them conductivity (uS/cm, resolution 0.005 uS/cm on values of 1e4 to 6e5, a relative 1e-8 to 1e-9):
-  quota 2.9e3 resolutions (14 uS/cm on 347,846, a relative 4e-5), iodine_clock 1.2e3 (5.8 uS/cm on 10,662, 5e-4), rate
-  143 (2e-6 relative), boiling_point 21 (4e-7), crystal_violet 11 (8e-6), entropy 3.4 (3e-8). The likely cause (not
-  measured apart): the cells that hold a liquid solute settle to the nearby balance the matrix now reaches (the joint solves settle where they gave up
-  before), and the solution's conductivity sums every ion's amount against a resolution far finer than the settling's
-  own. They go to `make approvals` after the land.
+- `extraction` 0.054 of its resolution (a conductivity, flask_2 uS/cm, step 51); 1,202 readings differ;
+- `triiodide` 0.017 of its resolution (a conductivity, flask_2 uS/cm, step 42); 1,660 readings differ.
+
+Main's own code, with no change, already moves 28 other experiments' records from main's files, six of them beyond their
+resolution, all conductivity (uS/cm, resolution 0.005 on values of 1e4 to 6e5): quota 2.9e3 resolutions, iodine_clock 1.2e3,
+rate 143, boiling_point 21, crystal_violet 11, entropy 3.4. Those are main's: their files were last made at Stage 1393
+(11:04), before Stage 1577 changed the settling (14:12). They are not Stage 1600's and are left as main has them (Chem's A,
+shown by `verify-record ID=boiling_point,entropy,quota` on main: 21.2, 3.4 and 2,942 resolutions, as on this branch).
 
 ## Puzzle 40's film
 
