@@ -89,6 +89,8 @@ namespace lab {
 
 // (Stage 779) a reagent's own colour as the optics give it (ui_paint.cpp): its liquid through 2 cm, or its solids
 std::optional<uint32_t> contents_rgb(const chem::SpeciesTable &table, const ItemView &v);
+// (Stage 1517, GAME_SPEC §13.10; ui_paint.cpp) which of a secret's classes a goal term reads ("": what is told freely)
+std::string secret_class(const Quantity &q);
 
 using json = nlohmann::json;
 
@@ -108,6 +110,77 @@ struct Rect {
 	bool has(float px, float py) const { return px >= x && px < x + w && py >= y && py < y + h; }
 	float cx() const { return x + w / 2; }
 	float cy() const { return y + h / 2; }
+};
+
+// (Stage 1382, GAME_SPEC §13.1) a folding panel's one rule, the booknotes' and the puzzle help's: open, it is kept while the
+// pointer is in its reach, or on its tab, or between the two (the few pixels a hand crosses from one to the other)
+inline bool fold_keeps(const Rect &tab, const Rect &open, const Rect &reach, float x, float y) {
+	const float hx = std::min(open.x, tab.x), hy = std::min(open.y, tab.y);
+	const Rect between{ hx, hy, std::max(open.x + open.w, tab.x + tab.w) - hx, std::max(open.y + open.h, tab.y + tab.h) - hy };
+	return reach.has(x, y) || between.has(x, y);
+}
+
+// (Stage 1382) a panel folded to its tab: resting on the tab (or the keys' focus on it) opens it, a press on the tab pins
+// it or lets it go, the pointer gone from its reach folds it unless pinned. It comes and goes over FADE_S (SM1): `since` is
+// set so that how far it had got is kept when it turns back midway
+struct Fold {
+	static constexpr double FADE_S = 0.2;
+	bool hover = false, pinned = false;
+	double since = -1.0e9;
+	bool shown() const { return hover || pinned; }
+	// how far it has come (shown) or gone (shut), 0 to 1
+	double fade(double now) const { return std::clamp((now - since) / FADE_S, 0.0, 1.0); }
+	void turned(bool was, double now) {
+		if (shown() != was) {
+			since = now - (1.0 - fade(now)) * FADE_S;
+		}
+	}
+	void set_hover(bool on, double now) {
+		const bool was = shown();
+		hover = on;
+		turned(was, now);
+	}
+	// (Stage 1326's rest, on the booknotes' clock) the tab opens the card once the pointer has rested on it
+	// BOOKNOTE_REST_S: a hand that brushes it opens nothing
+	bool resting = false;
+	double rest_since = 0.0;
+	void follow(const Rect &tab, const Rect &open, float x, float y, double now, double notes_now) {
+		if (tab.has(x, y)) {
+			if (!hover && !resting) {
+				resting = true;
+				rest_since = notes_now;
+			}
+			return;
+		}
+		resting = false;
+		if (hover && !fold_keeps(tab, open, open, x, y)) {
+			set_hover(false, now);
+		}
+	}
+	void rest(const Rect &tab, float x, float y, double now, double notes_now) {
+		if (!resting) {
+			return;
+		}
+		if (!tab.has(x, y)) {
+			resting = false;
+		} else if (notes_now - rest_since >= BOOKNOTE_REST_S - 1e-9) {
+			resting = false;
+			set_hover(true, now);
+		}
+	}
+	bool press(const Rect &tab, float x, float y, double now) {
+		if (!tab.has(x, y)) {
+			return false;
+		}
+		const bool was = shown();
+		pinned = !pinned;
+		hover = true;
+		resting = false; // (a press opens it at once, as a booknote's does)
+		turned(was, now);
+		return true;
+	}
+	// what the element tree says of its tab (as Stage 1349 says of a booknote's)
+	const char *told() const { return pinned ? "pinned open: a press unpins it" : hover ? "open, not pinned" : "shut, not pinned"; }
 };
 
 // (Stage 151) an instrument's jacks, as drawn on it: its name (a lead's terminal is the item's id and it: "meter.com"),
@@ -2313,6 +2386,10 @@ struct Ui::Impl {
 	bool puzzle_shown() const;
 	bool section_solved(const std::string &section) const;
 	std::vector<HelpPart> help_layout() const;
+	std::vector<HelpPart> help_layout_as(bool open) const; // (Stage 1382) as it is folded (its tab alone) or open
+	Fold help_fold; // (Stage 1382) the puzzle's help card, folded to its tab
+	void help_follow(float x, float y);
+	void help_rest(); // (Stage 1382) with booknotes_rest: the tab rested on opens the card
 	bool help_at(float x, float y) const;
 	bool help_press(float x, float y);
 	std::optional<Rect> summary_row_button(int j) const;
@@ -3838,6 +3915,34 @@ struct Ui::Impl {
 	int slot_at(float x, float y) const;
 	Rect goal_button(int k) const { return Rect{ slot_rect(k).x + 20, slot_rect(k).y + 4, 58, 22 }; }
 	const Goal *goal_of(int k) const;
+	// ---- (Stage 1513, GAME_SPEC §13.5 "The goal strip"; the user's q1559) the bench's handed-in goals, a chip each in
+	// the room's top-left corner (ui_goal_strip.cpp)
+	static constexpr float GOAL_CHIP_W = 320.0f, GOAL_CHIP_H = 52.0f;
+	static constexpr std::size_t GOAL_CHIPS_A_COLUMN = 4;
+	struct GoalChip {
+		std::string id;
+		float fill = 0.0f; // its way as drawn, eased toward the goal's
+		float met = 0.0f; // 0 to 1: met, crossfaded
+	};
+	std::vector<GoalChip> goal_chips;
+	const Lab *goal_chips_of = nullptr; // the lab they are of (a bench just opened shows them at once)
+	float goal_strip_alpha = 0.0f, goal_strip_shown_x = 12.0f, goal_strip_shown_y = 76.0f; // (Stage 1574: y)
+	std::vector<const Goal *> strip_goals() const;
+	float goal_strip_x() const;
+	float goal_strip_y() const; // (Stage 1574)
+	Rect goal_chip_rect(std::size_t k) const;
+	bool goal_counted(const Goal &g, const std::string &held) const;
+	std::string held_in_slot(int slot) const;
+	float goal_way(const Goal &g, int &met_terms) const;
+	std::string goal_state(const Goal &g) const;
+	void ease_goal_strip(double seconds);
+	bool goal_strip_moving() const;
+	bool goal_strip_on() const;
+	bool goal_strip_told() const;
+	void paint_goal_strip();
+	bool goal_strip_press(float x, float y);
+	void open_goal_slot(int slot);
+	const Goal *goal_chip_of(const std::string &name, Rect &r) const;
 	// the first free slot, without a goal first: where a drop on "outbox" goes, as a submit with none
 	int free_slot() const;
 	bool goal_press(float x, float y);

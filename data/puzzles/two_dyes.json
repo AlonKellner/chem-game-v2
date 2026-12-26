@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:dyes"],
 	"note": "Puzzle 44 (Stage 1305; PUZZLE_WALKTHROUGHS.md, iteration 3): two dyes, six cups. Two cups each of 1 M hydrochloric acid, water and 1 M caustic soda; bromothymol blue, whose label gives where it changes; methyl orange (Stage 1431, Chem's Stage 1307; methyl red before it), as its sodium salt (sold so: the dye's acid met by as much caustic soda), whose label gives its colours only; twelve test tubes. The first dye splits the bases off; the second, the acids: in it water and caustic soda are one colour.",
 	"grid": [
 		56,

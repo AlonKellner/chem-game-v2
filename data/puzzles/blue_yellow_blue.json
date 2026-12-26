@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:dyes"],
 	"note": "Puzzle 43 (Stage 1305; PUZZLE_WALKTHROUGHS.md, iteration 3): blue, yellow, blue. A cup of 30 g of water with 5 umol of bromothymol blue (yellow at the room's pH, about 5.5 with the air's carbon dioxide); 20 mL each of 1 M hydrochloric acid and 1 M caustic soda to drop from. A goal is a state, not a sequence: the cup blue again with acid in it (the dye nearly all in its blue form, and at least 1 mmol of chloride), which the walkthrough's base, acid, base meets.",
 	"grid": [
 		56,

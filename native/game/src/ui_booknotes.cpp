@@ -284,6 +284,7 @@ auto Ui::Impl::panel_over(float x, float y, bool held) const -> Drawer {
 auto Ui::Impl::booknotes_hover(float x, float y) -> void {
 	note_px = x;
 	note_py = y;
+	help_follow(x, y); // (Stage 1382) the puzzle's help card, folded to its tab
 	if (const Drawer d = drawer_in(x); d != Drawer::None) {
 		if (d != Drawer::Circuit) {
 			side_of(d).hover = d; // (a point of a panel's own space, as the keys press there: it stays open)
@@ -327,9 +328,7 @@ auto Ui::Impl::booknotes_hover(float x, float y) -> void {
 			details_by_right = !reach.has(x, y) || at_right_press(x, y) || !right_holds(x, y);
 			continue;
 		}
-		const float hx = std::min(open.x, tab.x), hy = std::min(open.y, tab.y);
-		const Rect between{ hx, hy, std::max(open.x + open.w, tab.x + tab.w) - hx, std::max(open.y + open.h, tab.y + tab.h) - hy };
-		if (!reach.has(x, y) && !between.has(x, y) && !name_holds(side.hover, x, y)) {
+		if (!fold_keeps(tab, open, reach, x, y) && !name_holds(side.hover, x, y)) { // (Stage 1382: the rule the help's card keeps too)
 			side.hover = Drawer::None; // (Stage 1254: kept while a card of a name in it holds the pointer, or is pinned)
 		}
 	}
@@ -348,6 +347,7 @@ auto Ui::Impl::booknotes_rest(double seconds) -> void {
 			side->resting = Drawer::None;
 		}
 	}
+	help_rest(); // (Stage 1382) the help card's tab by the same rest
 	panels_slide(seconds);
 }
 

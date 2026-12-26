@@ -9,6 +9,7 @@ namespace {
 constexpr float HELP_X = 700, HELP_Y = 72, HELP_W = 540; // between Supplies' panel and the details'
 constexpr float CARD_X = 660, CARD_Y = 140, CARD_W = 620; // a section's summary's
 constexpr float HELP_LINE = 20, HELP_PAD = 12;
+constexpr float HELP_TAB_W = 120, HELP_TAB_H = 32; // (Stage 1382) the card's tab, folded
 constexpr size_t HELP_CHARS = 62, CARD_CHARS = 70; // wrapped at these, at size 16
 
 } // namespace
@@ -33,6 +34,12 @@ auto Ui::Impl::section_solved(const std::string &section) const -> bool {
 
 // the help's parts as they stand now: none while something else is over the lab
 auto Ui::Impl::help_layout() const -> std::vector<HelpPart> {
+	return help_layout_as(help_fold.shown());
+}
+
+// (Stage 1382) a puzzle's card folded to its tab (`open` false: the tab alone) or open under it; a section's summary is
+// never folded (it comes once, as its last puzzle is solved, and is shut by its own button)
+auto Ui::Impl::help_layout_as(bool open) const -> std::vector<HelpPart> {
 	std::vector<HelpPart> out;
 	if (menu || shown_scene || replaying || side_by || notebook_open || debug_shown() || panel || draft.edit != Draft::None || scanning() >= 0 || !keep_question.empty() || mini_asking) {
 		return out;
@@ -48,6 +55,20 @@ auto Ui::Impl::help_layout() const -> std::vector<HelpPart> {
 	const float top = section != nullptr ? CARD_Y : HELP_Y;
 	float y = top + HELP_PAD;
 	out.push_back(HelpPart{}); // the card itself, sized at the end
+	if (section == nullptr) { // (Stage 1382) its tab, first: the card hangs under it
+		HelpPart tab;
+		tab.name = "booknote:help";
+		tab.label = "help";
+		tab.value = help_fold.told();
+		tab.button = true;
+		tab.at = Rect{ x, top, HELP_TAB_W, HELP_TAB_H };
+		out.push_back(tab);
+		if (!open) {
+			out.front().at = tab.at;
+			return out;
+		}
+		y = top + HELP_TAB_H + HELP_PAD;
+	}
 	const auto words = [&](std::string name, std::string label, const std::vector<std::string> &paragraphs, uint32_t color) {
 		HelpPart p;
 		p.name = std::move(name);
@@ -152,6 +173,9 @@ auto Ui::Impl::help_press(float x, float y) -> bool {
 	if (parts.empty() || !parts.front().at.has(x, y)) {
 		return false;
 	}
+	if (parts.size() > 1 && parts[1].name == "booknote:help" && help_fold.press(parts[1].at, x, y, a11y_clock)) {
+		return true; // (Stage 1382) its tab: pinned, or let go
+	}
 	const std::string id = puzzle_shown() ? catalogue[static_cast<size_t>(shown_k)].id : std::string();
 	for (const HelpPart &p : parts) {
 		if (!p.button || !p.at.has(x, y)) {
@@ -239,22 +263,64 @@ auto Ui::Impl::help_names() const -> std::vector<std::string> {
 	return out;
 }
 
-auto Ui::Impl::paint_help() -> void {
-	const std::vector<HelpPart> parts = help_layout();
-	if (parts.empty()) {
+// (Stage 1382) the pointer over its tab opens the card; gone from the card's reach, it folds
+auto Ui::Impl::help_follow(float x, float y) -> void {
+	const std::vector<HelpPart> open = help_layout_as(true);
+	if (open.size() < 2 || open[1].name != "booknote:help") {
 		return;
 	}
-	rect_fill(parts.front().at, PANEL_FILL);
-	outline(parts.front().at, GRID, 1);
-	for (const HelpPart &p : parts) {
-		if (p.button) {
-			button(p.at, p.label, false, 16);
-			continue;
+	help_fold.follow(open[1].at, open.front().at, x, y, a11y_clock, notes_clock);
+}
+
+auto Ui::Impl::help_rest() -> void {
+	if (!help_fold.resting) {
+		return;
+	}
+	const std::vector<HelpPart> open = help_layout_as(true);
+	if (open.size() < 2 || open[1].name != "booknote:help") {
+		help_fold.resting = false;
+		return;
+	}
+	help_fold.rest(open[1].at, note_px, note_py, a11y_clock, notes_clock);
+}
+
+auto Ui::Impl::paint_help() -> void {
+	const std::vector<HelpPart> help_now = help_layout();
+	if (help_now.empty()) {
+		return;
+	}
+	const bool folds = help_now.size() > 1 && help_now[1].name == "booknote:help";
+	// (Stage 1382, SM1) a puzzle's card comes in and goes over Fold::FADE_S, its tab always there
+	const double fade = folds ? help_fold.fade(a11y_clock) : 1.0;
+	const double card_seen = folds ? (help_fold.shown() ? fade : 1.0 - fade) : 1.0;
+	const std::vector<HelpPart> parts = folds && card_seen > 0.0 ? help_layout_as(true) : help_now;
+	const size_t card_from = list.commands.size();
+	if (!folds || card_seen > 0.0) {
+		rect_fill(parts.front().at, PANEL_FILL);
+		outline(parts.front().at, GRID, 1);
+		for (const HelpPart &p : parts) {
+			if (p.name == "booknote:help") {
+				continue;
+			}
+			if (p.button) {
+				button(p.at, p.label, false, 16);
+				continue;
+			}
+			float y = p.at.y + 15;
+			for (const auto &[line, color] : p.lines) {
+				text(p.at.x, y, line, color, 16);
+				y += HELP_LINE;
+			}
 		}
-		float y = p.at.y + 15;
-		for (const auto &[line, color] : p.lines) {
-			text(p.at.x, y, line, color, 16);
-			y += HELP_LINE;
+	}
+	for (size_t k = card_from; k < list.commands.size() && card_seen < 1.0; ++k) {
+		uint32_t &c = list.commands[k].color;
+		c = (c & ~0xffu) | static_cast<uint32_t>(std::lround(static_cast<double>(c & 0xffu) * card_seen));
+	}
+	if (folds) {
+		button(help_now[1].at, help_now[1].label, help_fold.shown(), 16);
+		if (help_fold.pinned) {
+			circle(help_now[1].at.x + help_now[1].at.w - 10.0f, help_now[1].at.y + 10.0f, 3.0f, INK); // (pinned open, as a booknote's)
 		}
 	}
 }
