@@ -5,8 +5,10 @@
 - **A mark on the bench, and a goal that a vessel stands on it** (GAME_SPEC 0.1580.13, §13.24 "A marked place on the
   bench", "The hand"; `docs/TDD_1559_MARKS.md`; puzzle 2a): an item of kind `mark`, a square of yellow tape (measured:
   the BabelColor average of the ColorChecker's yellow, `docs/DATA_SOURCES.md` "A mark's tape") with its letter a HUD
-  chip; the quantity `on_mark`. The lab keeps the hand: `lift` and `set_down`, sent by the screen as a carry begins and
-  ends, `Item::in_hand` saved, the reading `in_hand`; what is in the hand stands nowhere. Tests: `test_marks.cpp`
+  chip; the quantity `on_mark`. The lab keeps the hand while it runs: `lift` and `set_down`, sent by the screen with each
+  pointer as a carry begins and ends, `Item::in_hand` (the screen's, NOT saved: a bench saved mid-carry opens with an
+  empty hand, and a hand that only held moves no digest), read as `in_hand`; what is in the hand stands nowhere, and a
+  goal held for a time is timed from the putting down. Tests: `test_marks.cpp`
   (the lab's, the measured tape, and a cup carried over the mark at a person's pace, set down on it, its goal met).
 
 ## Unreleased (2026-12-26, Stage 1550; the safety gear, and the person's four bars)
