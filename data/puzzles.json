@@ -114,7 +114,7 @@
 	"experiments": [
 		{
 			"id": "pour_apart",
-			"title": "Three liquids, three cups",
+			"title": "The top layer first",
 			"number": 1,
 			"summary": "The acid in cup A, the water in cup B, the oil in cup C.",
 			"kind": "I",
@@ -146,7 +146,7 @@
 		},
 		{
 			"id": "two_in_one",
-			"title": "Two in one cup",
+			"title": "One water, two solids",
 			"number": 3,
 			"summary": "Make both solids disappear.",
 			"kind": "I",
@@ -274,7 +274,7 @@
 		},
 		{
 			"id": "two_small_cups",
-			"title": "Two solids, two small cups",
+			"title": "Full, but not for that",
 			"number": 12,
 			"summary": "Dissolve both solids.",
 			"kind": "R",
@@ -290,7 +290,7 @@
 		},
 		{
 			"id": "pink_washed",
-			"title": "The pink salt, washed",
+			"title": "Pink wash",
 			"number": 13,
 			"summary": "At least 5 g of the pink salt, with no saltpetre on it.",
 			"kind": "R",
@@ -306,7 +306,7 @@
 		},
 		{
 			"id": "pink_saved",
-			"title": "Save the pink salt",
+			"title": "Keep the pink",
 			"number": 14,
 			"summary": "The pink salt, solid.",
 			"kind": "T",
@@ -322,7 +322,7 @@
 		},
 		{
 			"id": "water_three_ways",
-			"title": "Water three ways",
+			"title": "Where the number waits",
 			"number": 15,
 			"summary": "Boil one cup empty, and freeze the water in the tube.",
 			"kind": "I",
@@ -386,7 +386,7 @@
 		},
 		{
 			"id": "no_cold_bath",
-			"title": "Freeze it without the cold bath",
+			"title": "Ice that melts to freeze",
 			"number": 29,
 			"summary": "Freeze the water in the tube.",
 			"kind": "R",
@@ -402,7 +402,7 @@
 		},
 		{
 			"id": "cold_without_ice",
-			"title": "Cold without ice",
+			"title": "Cold from what dissolves",
 			"number": 30,
 			"summary": "Cool this water below 12 °C.",
 			"kind": "R",
@@ -418,7 +418,7 @@
 		},
 		{
 			"id": "cold_back",
-			"title": "Saltpetre back, by the cold",
+			"title": "Cooling for a change",
 			"number": 24,
 			"summary": "At least 5 g of saltpetre, solid.",
 			"kind": "R",
@@ -434,7 +434,7 @@
 		},
 		{
 			"id": "first_crystal",
-			"title": "The first crystal",
+			"title": "Where a crystal starts",
 			"number": 25,
 			"summary": "At least 2 g of saltpetre, solid.",
 			"kind": "R",
@@ -450,7 +450,7 @@
 		},
 		{
 			"id": "salt_fire",
-			"title": "Salt back, by the fire",
+			"title": "Heating for a change",
 			"number": 26,
 			"summary": "At least 5 g of table salt, solid.",
 			"kind": "R",
@@ -466,7 +466,7 @@
 		},
 		{
 			"id": "hold_salt",
-			"title": "Which ones hold salt?",
+			"title": "A little tells all",
 			"number": 27,
 			"summary": "The salt water cups into the salt water jug, the water cups into the water jug.",
 			"kind": "R",
@@ -482,7 +482,7 @@
 		},
 		{
 			"id": "both_alone",
-			"title": "Both of them, solid and alone",
+			"title": "Two ways back",
 			"number": 28,
 			"summary": "Hand in 8 g of saltpetre and 5 g of table salt, each with none of the other.",
 			"kind": "T",
@@ -497,6 +497,38 @@
 			"explain": "First: dissolve it and boil it dry. Both come back, mixed. Then: the saltpetre left its water in the cold, and the salt only when the water went, so take them one at a time. Solved: heat until all of it is dissolved, by about 65 °C. Stand the cup in the ice bath, put in the pinch of saltpetre and stir: about 14 g of saltpetre come out, with no salt. Filter. Boil what came through until only about 7 mL of water are left: hot water still has room for the saltpetre, but not for the salt, which falls out as it boils. Filter it hot: about 7 g of salt, with no saltpetre. The saltpetre leaves in the cold, the salt in the heat."
 		},
 		{
+			"id": "same_room",
+			"title": "The same room",
+			"number": "17a",
+			"summary": "Sort the three lumps into aluminium, iron and lead.",
+			"kind": "R",
+			"section": "room",
+			"bench": "puzzles/same_room.json",
+			"tutorial": null,
+			"hints": [
+				"Put each lump into the density jar, one at a time, and read its scale: what goes in, and how far the water rises.",
+				"Each lump raises the water the same 5 mL: they take the same room. So what still tells them apart?",
+				"Same room, different weight: the scale reads about 13.5 g, 39.4 g and 56.7 g. The lightest is aluminium, the heaviest lead."
+			],
+			"explain": "First: the three lumps look alike. Into the jar, one at a time: each raises the water 5 mL, so they take the same room. Solved: the scale tells them apart: 13.5 g, 39.4 g, 56.7 g. With the same room, the heaviest is lead and the lightest aluminium. Things of the same size differ in weight by what they are."
+		},
+		{
+			"id": "same_weight",
+			"title": "The same weight",
+			"number": "17b",
+			"summary": "Sort the three lumps into aluminium, iron and lead.",
+			"kind": "R",
+			"section": "room",
+			"bench": "puzzles/same_weight.json",
+			"tutorial": null,
+			"hints": [
+				"Put each lump into the density jar and read its scale. Can the weight sort them this time?",
+				"The scale says 15 g each time, so weight cannot sort them. Watch the water instead: how far does each lump push it up?",
+				"The water rises about 5.6, 1.9 and 1.3 mL. The same weight in the most room is aluminium, in the least room lead."
+			],
+			"explain": "First: the scale says 15 g each time. Weight cannot sort them. Solved: the water rises 5.6 mL, 1.9 mL and 1.3 mL. With the same weight, the biggest is aluminium and the smallest lead. Things of the same weight differ in size by what they are."
+		},
+		{
 			"id": "heavier_for_size",
 			"title": "Heavier for its size",
 			"number": 18,
@@ -506,11 +538,11 @@
 			"bench": "puzzles/heavier_for_size.json",
 			"tutorial": null,
 			"hints": [
-				"Sort the lumps by weight, and see whether the trays accept it. Then drop one lump into the measuring glass and watch the water.",
-				"Weight tells how much there is as well as what it is. The trays' labels give the grams in each mL, so you need each lump's mL.",
-				"Put each lump into the measuring glass, read how far the water rises, divide its weight by that, and put it in the tray with that figure."
+				"Sort the lumps by weight, as in the first set, and see whether the trays accept it.",
+				"The first set sorted by weight because the room was the same, the second by room because the weight was. Here both differ. The trays' labels give the grams in each mL.",
+				"Put each lump into the density jar: the scale reads its weight and, beside it, how far the water rose. Weight divided by the rise, and into the tray with that figure."
 			],
-			"explain": "First: sort by weight. It fails: a big lump of iron outweighs a small lump of lead. Then: how big is a lump? In water it raises the level by its own volume. Solved: drop each into the measuring glass. It rises 5 or 10 mL. Weight divided by that rise gives 2.7 (aluminium), 7.9 (iron) or 11.3 (lead) g in each mL. There is one lump of aluminium, two of iron and two of lead. What a thing is shows in its weight for its size, not in its weight alone."
+			"explain": "First: sort by weight, as in the first set. It fails: a big lump of iron outweighs a small lump of lead. Then: the first set sorted by weight because the room was the same, and the second by room because the weight was. Here both differ. Solved: each lump into the density jar: the scale and the rise together, 2.7 g in 1 mL, 15.7 g in 2 mL, 45.4 g in 4 mL ... Weight over room gives 2.70 (aluminium), 7.87 (iron) or 11.34 (lead) g in each mL, and they sort. What a thing is shows in its weight for its size, not its weight alone."
 		},
 		{
 			"id": "bead_hangs",
@@ -546,7 +578,7 @@
 		},
 		{
 			"id": "chalk_with_acid",
-			"title": "The chalk out of the salt, with only acid",
+			"title": "Acid for the chalk",
 			"number": 32,
 			"summary": "All of the chalk, with no salt left in it.",
 			"kind": "I",
@@ -562,7 +594,7 @@
 		},
 		{
 			"id": "spend_the_acid",
-			"title": "Spend the acid on the first pile",
+			"title": "Two piles, one acid",
 			"number": 33,
 			"summary": "At least 0.9 g of chalk with no salt in it.",
 			"kind": "R",
@@ -658,7 +690,7 @@
 		},
 		{
 			"id": "hot_without_fire",
-			"title": "Hot without a fire",
+			"title": "Heat when they meet",
 			"number": 39,
 			"summary": "Dissolve all of the saltpetre.",
 			"kind": "R",
@@ -690,7 +722,7 @@
 		},
 		{
 			"id": "four_clear_cups",
-			"title": "Five clear cups",
+			"title": "Name five clear cups",
 			"number": 41,
 			"summary": "Acid, caustic soda, salt water, saltpetre water and water, each into its jug.",
 			"kind": "T",
@@ -722,7 +754,7 @@
 		},
 		{
 			"id": "two_dyes",
-			"title": "Two dyes, six cups",
+			"title": "Two questions, one answer",
 			"number": 44,
 			"summary": "Each pair of cups into its own jug: acid, water, caustic soda.",
 			"kind": "R",
@@ -802,7 +834,7 @@
 		},
 		{
 			"id": "chalk_off_rust",
-			"title": "The chalk off the rust, with only a strong acid",
+			"title": "The chalk off the rust, no vinegar",
 			"number": 54,
 			"summary": "The rust, with no chalk in it.",
 			"kind": "R",
@@ -866,7 +898,7 @@
 		},
 		{
 			"id": "four_salts",
-			"title": "Four salts, four bottles",
+			"title": "Halves of a salt",
 			"number": 58,
 			"summary": "Fill each cup with its salt in water, the acid and the base spent on each other.",
 			"kind": "R",
@@ -962,7 +994,7 @@
 		},
 		{
 			"id": "own_helper",
-			"title": "Make your own helper",
+			"title": "No helper on the shelf",
 			"number": 66,
 			"summary": "The copper still dissolved, all of it, with none of the iron and no new salt in the water.",
 			"kind": "R",
@@ -994,7 +1026,7 @@
 		},
 		{
 			"id": "too_much",
-			"title": "Too much, on purpose",
+			"title": "Past the white",
 			"number": 68,
 			"summary": "The rust alone on one paper and the white alone on the other.",
 			"kind": "R",
@@ -1106,7 +1138,7 @@
 		},
 		{
 			"id": "three_metals",
-			"title": "Three metals in one water",
+			"title": "Three, and nothing lost",
 			"number": 76,
 			"summary": "Hand in the brown, the blue and the white solid, each alone.",
 			"kind": "T",
@@ -1122,7 +1154,7 @@
 		},
 		{
 			"id": "copper_round",
-			"title": "Copper all the way round",
+			"title": "Copper, there and back",
 			"number": 77,
 			"summary": "Take 1 g of copper dust all the way round and back, and hand in at least 0.9 g of red copper.",
 			"kind": "S",

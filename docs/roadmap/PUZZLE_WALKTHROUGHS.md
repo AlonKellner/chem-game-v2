@@ -72,6 +72,8 @@ final exam (P14).
 
 ## Names (P9)
 
+**Titles (the user, 2026-12-26):** a level's title does not explain the exact idea but mentions the central realization subtly; an introduction (I) may be more explicit; and a title may guide the player where that helps (6 keeps "Wait before you pour"). A title is never repeated (a test holds it, `test_puzzle_titles.cpp`).
+
 On labels and in lessons, every substance is named by its everyday name, its scientific name and its formula.
 
 | Everyday | Scientific | Formula | First met |
@@ -144,7 +146,7 @@ mask and the hood). **Run:** only written; the gear and the bars are Mishap's to
 
 ## Pour it all, or a little at a time
 
-### 1. Three liquids, three cups (I) (the user's 2)
+### 1. The top layer first (I) (the user's 2)
 **Asked:** the acid in cup A, the water in cup B, the oil in cup C. *Bench: a cup of 20 mL of acid; a cup with 30 mL of oil lying on 50 mL of
 water; three empty cups, A, B and C.*
 **First:** tip the oil-and-water cup into C. Both go, in a rush.
@@ -186,7 +188,7 @@ and pour apart.
 
 ## What water takes, and what it leaves
 
-### 3. Two in one cup (I)
+### 3. One water, two solids (I)
 **Asked:** make both solids disappear. *Bench: 6 g of table salt, 4 g of saltpetre, one cup of 20 mL of water.*
 **First:** the salt alone. It goes, and the cup barely changes temperature. The saltpetre goes in after it, and the cup turns cold: its temperature
 icon above it falls, down to about 13 °C.
@@ -318,7 +320,7 @@ through the paper, so choose the liquid that takes what you do not want. A wet s
 **Round 3:** the salt lies alone on a scale that reads "10 g", as 3's two powders did together. In 3, 10 g went; here 10 g does not. The
 difference is that 3 had two salts.
 
-### 12. Two solids, two small cups (R)
+### 12. Full, but not for that (R)
 **Asked:** dissolve both solids. *Bench: 12 g of table salt, 8 g of saltpetre, two cups of 20 mL of water.*
 **First:** a cup for each. Both cups keep a rest: 4.9 g of salt in one, and saltpetre in the other (3.47 g on the engine, Flow's Stage 1259; this page once said 2.6 g).
 **Then:** both cups are full, and there is no more water. But full of *what*? In 3, 6 g of salt and 4 g of saltpetre fitted in one cup this size.
@@ -330,7 +332,7 @@ That is exactly half of what is here.
 
 **Round 3:** the two solids are on the scale again (12 g and 8 g), so 3 and 11 are fresh: 3's halves in one cup, 11's one salt too much.
 
-### 13. The pink salt, washed (R) (the user's 12)
+### 13. Pink wash (R) (the user's 12)
 **Asked:** at least 5 g of the pink salt, with no saltpetre on it. *Bench: 6 g of pink rock salt with 1 g of saltpetre mixed in; 50 mL of water;
 a big jar of plain white table salt; a funnel, a flask.*
 The label says why the pink salt is pink: a trace of iron oxide inside each crystal. That colour does not wash off while the crystal is whole.
@@ -345,7 +347,7 @@ filter. The saltpetre has gone through, and the pink crystals lie whole on the p
 **Run:** both, with plain salt (iteration 2's 12). The pink salt is Chem's `pink_rock_salt` (Stage 1177, on main): 6 g gone in 50 g of water
 within two hours, leaving 1.4 mg of hematite specks; whole for two hours in full salt water. Only written: its colour on the screen.
 
-### 14. Save the pink salt (T)
+### 14. Keep the pink (T)
 **Asked:** the pink salt, solid. *Bench: 6 g of pink rock salt, 1 g of chalk and 1 g of saltpetre in one powder; thin acid; white table salt; a
 funnel, a flask.*
 **First:** the acid, for the chalk. It takes all three.
@@ -359,7 +361,7 @@ refuses the salt. Filter: 5.6 of 6 g.
 
 ## Ice, water and steam
 
-### 15. Water three ways (I)
+### 15. Where the number waits (I)
 **Asked:** take one tube above 105 °C and the other below −5 °C. *Bench: two sealed tubes, each with 2 mL of water and mostly air; a
 burner; the cold bath (its label: "ice and salt, −22 °C"). The tubes are big enough that the air's pressure hardly matters.*
 **First:** the burner under one tube, and they watch the temperature climb. At 100 °C it stops, and stays there while the water boils
@@ -410,36 +412,39 @@ water, no tap.*
 
 **Run:** only written.
 
-### 18. Heavier for its size (R), in three sets (the user's round 3)
-**Asked:** sort the lumps into the trays aluminium, iron and lead, one set at a time. Each set shows when it is sorted right, or when an
-obvious mistake is made. *Bench: the density jar: a jar of water standing on a scale, which shows the weight of what goes in and how far the
-water rises, together; three trays; the reference table. Set A, set B and set C of grey lumps, given in turn.*
+### 17a. The same room (R) (the user's round 3, set A of three)
+**Asked:** sort the three lumps into the trays aluminium, iron and lead. *Bench: the density jar: a jar of water standing on a scale, which
+shows the weight of what goes in and how far the water rises, together; three trays labelled with the grams in each mL; the lumps hide their
+mass (the user's yes, 2026-12-26 09:25: weight shown only on the bench scale), so the scale is the one weigher.*
+**First:** they look alike. Into the jar, one at a time: each raises the water 5 mL.
+**Solved:** the scale tells them apart: 13.5 g, 39.4 g, 56.7 g. Same room, different weight: the heaviest is lead.
+*Things of the same size differ in weight by what they are.* An obvious mistake (the extremes swapped, lead in aluminium's tray or the other
+way) shows as one (Stage 1209).
 
-**Set A: the same room** (a first jump). Three lumps, each pushing up exactly 10 mL.
-**First:** they look alike. Into the jar, one at a time: each raises the water 10 mL.
-**Solved:** the scale tells them apart: 27 g, 79 g, 113 g. Same room, different weight: the heaviest is lead.
-*Things of the same size differ in weight by what they are.*
+### 17b. The same weight (R) (the user's round 3, set B of three)
+**Asked:** as 17a, with three lumps of 15 g each, of different sizes.
+**First:** the scale says 15 g each time. Weight cannot sort them.
+**Solved:** the water rises 5.6 mL, 1.9 mL, 1.3 mL. Same weight, different room: the biggest is aluminium.
+*Things of the same weight differ in size by what they are.* The obvious mistake is by size (the biggest in lead's tray, the smallest in
+aluminium's).
 
-**Set B: the same weight** (the opposite jump). Three lumps of exactly 100 g each, of different sizes.
-**First:** the scale says 100 g each time. Weight cannot sort them.
-**Solved:** the water rises 37 mL, 12.7 mL, 8.8 mL. Same weight, different room: the biggest is aluminium.
-*Things of the same weight differ in size by what they are.*
-
-**Set C: neither the same** (the combination). Five lumps of different sizes and weights.
-**First:** by weight, as in A. The heaviest is a big lump of iron, and the lightest a small one of lead: wrong.
-**Then:** A sorted by weight because the room was the same, and B by room because the weight was. Here both differ. The table gives weight
-for each mL.
-**Solved:** each lump into the jar: the scale and the rise together, 27 g in 10 mL, 39.5 g in 5 mL, 113 g in 10 mL ... Weight over room, and
+### 18. Heavier for its size (R) (the user's round 3, set C of three)
+**Asked:** as 17a: five lumps of different sizes and weights. The tags show the weights again.
+**First:** by weight, as in 17a. The heaviest is a big lump of iron, and the lightest a small one of lead: wrong. That is the obvious
+mistake (iron in aluminium's tray, lead in iron's).
+**Then:** 17a sorted by weight because the room was the same, and 17b by room because the weight was. Here both differ. The trays' labels give
+the grams in each mL.
+**Solved:** each lump into the jar: the scale and the rise together, 2.7 g in 1 mL, 15.7 g in 2 mL, 45.4 g in 4 mL ... Weight over room, and
 they sort.
 *What a thing is shows in its weight for its size, not its weight alone.*
 
-The rises are whole numbers (5, 10, 20 mL in C) so the sum is done at a glance (P18). A calculator, "weight (g)" ÷ "room (mL)", can be given
-the first time (the user's round 3, Year1's calculators); the player has the table to compare.
+The rises are 1, 2, 3, 4 and 5 mL, whole numbers each different, so the sum is done at a glance (P18); no lump is wider than the jar (LW1). A calculator, "weight (g)" / "room (mL)", can be
+given the first time (the user's round 3, Year1's calculators); the player has the labels to compare.
 
-**Run:** set C as built (Flow's Stage 1324, 2026-12-25, with a measuring glass in place of the jar): aluminium 10 mL 27.0 g, iron 5 mL
-39.35 g and 10 mL 78.7 g, lead 5 mL 56.7 g and 10 mL 113.4 g, each raising the water by exactly 5 or 10 mL. Since Stage 1402 its lumps tell
-their weight and keep their room, and the glass its level (Playtest found 1362 had hidden the weights). Only written: sets A and B, and the
-density jar (an instrument to build: a jar on a scale that shows both).
+**Run:** set C as built (Flow's Stage 1324, 2026-12-25, with a measuring glass in place of the jar; Stage 1460 the jar): aluminium 1 mL
+2.7 g, iron 2 mL 15.75 g and 5 mL 39.37 g, lead 3 mL 34.02 g and 4 mL 45.36 g (the data's 2.70, 7.874 and 11.34 g/mL; Stage 1540: whole millilitres each different, none over
+5 mL, since a 10 mL lump, 26.7 mm, is wider than the jar), each raising the water by its own number of mL. Since Stage 1402 its lumps tell their weight and keep their room. Sets A and B as built (Flow's Stage 1540,
+2026-12-26): see docs/TDD_1540_HEAVIER_IN_THREE_SETS.md.
 
 ### 19. The bead that hangs (R) (the user's 3, made a riddle; layered, round 3)
 **Asked:** make the bead hang in the middle of the glass, neither on the bottom nor at the top, and stay there for ten minutes. *Bench: a tall
@@ -541,7 +546,7 @@ and 9.5 g on the paper with the sand; heated to 71 °C, all dissolved, and filte
 Puzzles 24 and 26 have the same bench and the same goal, with a different salt. The player should think of one when they meet the other (the
 user's 18 and 20).
 
-### 24. Saltpetre back, by the cold (R) (the user's 18)
+### 24. Cooling for a change (R) (the user's 18)
 **Asked:** at least 5 g of saltpetre, solid. *Bench: saltpetre dissolved in 40 mL of water at room temperature, with a few grains left at the
 bottom; a funnel with paper; the cold bath. No burner (the user's round 3: boiling the water off would get the saltpetre without the
 lesson; this puzzle is about the cold).*
@@ -555,7 +560,7 @@ lesson; this puzzle is about the cold).*
 it waits, with 25 and 28, on Chem's Stage 1294 (crystal growth and breeding). On 1294 (built, not landed): still, 1.8 g in an
 hour; stirred, 6.3 g at 10 minutes and 7.25 g at 20: hence "and stir".
 
-### 25. The first crystal (R) (the user's 19)
+### 25. Where a crystal starts (R) (the user's 19)
 **Asked:** at least 2 g of saltpetre, solid. *Bench: 8 g of saltpetre dissolved in 40 mL of water at room temperature, no grain left; the
 cold bath; a funnel; a dish with a pinch of table salt, a dish with a pinch of saltpetre (a pinch, not one grain: see the run).*
 **First:** the cold bath, as in 24. Nothing comes. The water is cold, and still clear: it holds more than it should.
@@ -589,7 +594,7 @@ crystallise on its own above a supersaturation of about 1.32 within some 12 minu
 would not stay clear long even still. The riddle as built is the game's present behaviour. When saltpetre gets its own first-speck law,
 the fill comes down to below that line (about 6.5 g in 40 g of water at 0 °C), and the goal with it to what the seed then gives.
 
-### 26. Salt back, by the fire (R) (the user's 20)
+### 26. Heating for a change (R) (the user's 20)
 **Asked:** at least 5 g of table salt, solid. *Bench: table salt dissolved in 40 mL of water at room temperature, with a few grains left at the
 bottom; a funnel with paper; the cold bath; a burner.*
 **First:** the cold bath, as in 24. Nothing comes: salt hardly cares about heat or cold (22). The burner: the last grains go, the wrong way.
@@ -601,7 +606,7 @@ mL are left. Filter it hot, or boil it dry.
 **Run:** both. Built and run (Flow's Stage 1334, 2026-12-25): half an hour in the ice bath (0.4 °C) leaves 0.31 g of salt solid, the
 grains it started with; boiled down to 10 g of water, 9.06 g of salt.
 
-### 27. Which ones hold salt? (R)
+### 27. A little tells all (R)
 **Asked:** the three cups of salt water into the jug marked "salt water", the three of water into the jug marked "water". *Bench: six clear
 cups, filled to different heights, each wearing the tag "salt water?"; a pipette; a dish; a burner. This bench keeps the cups' weights:
 weighing is another puzzle's road (19a), and this one is about a sample.* A cup that is boiled away cannot go into its jug.
@@ -638,7 +643,7 @@ full ones are those it lies in.
 **Labels** (Stage 1416, q1464): each of the six cups wears a mystery tag, "salt water?", the same on each; solved, the three salt
 cups' tags tick, the others' cross with what they held.
 
-### 28. Both of them, solid and alone (T)
+### 28. Two ways back (T)
 **Asked:** 22 g of saltpetre and 10 g of table salt in one powder. Hand in 8 g or more of saltpetre and 5 g or more of salt, each pure. *Bench:
 40 mL of water, a burner, the cold bath, a grain of saltpetre, two funnels, two flasks.*
 **First:** dissolve it and boil it dry. Both come back, mixed.
@@ -661,7 +666,7 @@ crystal needs a first crystal of its own kind. A few drops tell about a whole cu
 
 ## Cold from salt
 
-### 29. Freeze it without the cold bath (R)
+### 29. Ice that melts to freeze (R)
 **Asked:** freeze the water in the tube. *Bench: a tube of 10 mL of water, a bowl of crushed ice with a little meltwater, a jar of table salt.*
 **First:** stand the tube in the ice. It cools to 1.6 °C, and stays there.
 **Then:** ice holds 0 °C (16), and water freezes at 0 °C, so nothing pulls the last heat out. The cold bath's label said "ice and salt".
@@ -673,7 +678,7 @@ freezes.
 
 **Round 3:** the cold is a HUD icon above the bowl, falling, never a blue glow over the bowl itself.
 
-### 30. Cold without ice (I) (the user's 22)
+### 30. Cold from what dissolves (I) (the user's 22)
 **Asked:** cool this water below 12 °C. *Bench: 30 mL of water at 20 °C, 10 g of table salt, 10 g of saltpetre. No ice.*
 **First:** salt made the ice cold in 29, so salt goes in. It dissolves, and the water only reaches 18 °C.
 **Then:** in 29 the cold came from the ice melting, and there is no ice. But a cup has gone cold before with no ice near it: the saltpetre's,
@@ -706,7 +711,7 @@ pH is new here. The acid has shown "pH 1" since puzzle 1. From 32 the number mov
 
 ## A base undoes acid
 
-### 32. The chalk out of the salt, with only acid (I)
+### 32. Acid for the chalk (I)
 **Asked:** all of the chalk, with no salt left in it. *Bench: 3 g of table salt and 1 g of chalk as one pile, 30 mL of hydrochloric acid, a
 small bottle of 5 mL of caustic soda, an empty cup.*
 **First:** the way of 6, but the only big liquid is acid. It takes the salt, and eats every grain of the chalk with it.
@@ -717,7 +722,7 @@ unharmed: it is only salt water now. Onto the pile, stir, wait, pour off as in 6
 
 **Run:** both (`a22`).
 
-### 33. Spend the acid on the first pile (R) (the user's 24)
+### 33. Two piles, one acid (R) (the user's 24)
 **Asked:** at least 0.9 g of chalk with no salt in it. *Bench: two piles, each 3 g of table salt and 1 g of chalk; 30 mL of hydrochloric
 acid, the only liquid; two empty cups. No base.*
 **First:** as in 32, without the base: acid on a pile. All of its chalk is eaten. There is one pile left.
@@ -810,7 +815,7 @@ Where it lies still: base. Each cup into its jug.
 
 **Run:** both, a tube of each (`a22`: in the base tube the crumb stays at pH 9.7; in the water tube it is eaten).
 
-### 39. Hot without a fire (R)
+### 39. Heat when they meet (R)
 **Asked:** dissolve all of the saltpetre. *Bench: 20 g of water with 0.25 mol of hydrochloric acid in it, 28 g of saltpetre, water,
 23 g of water with 0.25 mol of caustic soda in it. No burner.*
 **First:** saltpetre into the acid: 21.0 g will not go. Water, because it makes room (11). It does, but the cup falls to 10 °C and 13.3 g
@@ -842,7 +847,7 @@ The goal sits on the dish, so either order of pouring meets it (Flow's Stage 130
 **Round 3:** table salt's formula, NaCl, is on its label with its subscripts, and a hover over it shows its details: the first hint. Its
 compendium page and the reactions met so far are the further hints.
 
-### 41. Five clear cups (T)
+### 41. Name five clear cups (T)
 **Asked:** acid, caustic soda, salt water, saltpetre water and water, all clear and at different heights. Write each one's name on its second
 label. *Bench: the five cups, ten test tubes, crumbs of chalk, a dish, a burner, the cold bath. No dye.* (Round 3: the fifth cup.)
 **First:** a crumb in a little of each. It fizzes in one: the acid. The other three are all "not acid".
@@ -901,7 +906,7 @@ teach base, acid, base (Flow's Stage 1305).
 
 **Run:** the solution, by which form the dye takes (iteration 2's 30); built and run as above (Flow's Stage 1305, 2026-12-25).
 
-### 44. Two dyes, six cups (R) (the user's 31)
+### 44. Two questions, one answer (R) (the user's 31)
 **Asked:** two cups of acid, two of water, two of caustic soda, each pair into its jug. *Bench: six clear cups at different heights; the
 first dye; a second dye whose label gives its colours but not where they change; twelve test tubes.*
 **First:** the first dye in a tube of each. Two go blue: the bases. Four go yellow, exactly alike.
@@ -1095,7 +1100,7 @@ and the unit itself says "per mL", which is the puzzle's point.
 
 **Run:** only written.
 
-### 54. The chalk off the rust, with only a strong acid (R)
+### 54. The chalk off the rust, no vinegar (R)
 **Asked:** the rust, with no chalk in it. *Bench: 0.5 g of rust and 1 g of chalk as one powder; 30 mL of strong hydrochloric acid, the only
 acid; table salt, saltpetre and vinegar's salt; a funnel, a flask. No vinegar.*
 **First:** 51 says vinegar, and there is none. Strong acid alone (pH −0.2) takes both: no rust left. Fill the acid with table salt (13): pH −0.6, and the
@@ -1172,7 +1177,7 @@ leave nothing behind.
 
 ## A salt is two halves
 
-### 58. Four salts, four bottles (R) (the user's 39)
+### 58. Halves of a salt (R) (the user's 39)
 **Asked:** four cups, labelled NaCl, KCl, NaNO₃ and KNO₃. Fill each with its salt in water, with no acid or base left in any. *Bench: one bottle each of HCl, HNO₃, NaOH and KOH, all of the same strength and each with enough for exactly two cups; measuring glasses. This time the reaction signs do not show the products' formulas.*
 **First:** any acid with any base. It makes *a* salt, but which one? The sign does not say.
 **Then:** a salt's letters must come from somewhere. In 40 the coloured sign showed it: Na from the base, Cl from the acid. Here every product
@@ -1363,7 +1368,7 @@ flakes (given); a funnel, a flask.*
 
 **Run:** only written (iteration 2's 46 ran blue flakes into the brownish water).
 
-### 66. Make your own helper (R) (the user's 46)
+### 66. No helper on the shelf (R) (the user's 46)
 **Asked:** the copper still dissolved, all of it, with none of the iron, and no new salt in the water. *Bench: 50 mL of a brownish water with
 copper and iron in it; caustic soda; a funnel, two flasks; cups.*
 **First:** caustic soda slowly, watching the pH. Rust falls first, at pH 3, and they stop before the blue falls. The iron is gone, but the water's
@@ -1397,7 +1402,7 @@ funnel, a flask.*
 given back 2 mL at a time, 0.33 g at 20 mL, 0.49 at 40, thickest at 44 (0.50 g), then 0.46 at 46, 0.33 at 50 and none at 60. All of the
 acid: nothing on the paper. Stopping at the first step that thins it: 0.46 g, against the goal's 0.38 g, so one step too far is forgiven.
 
-### 68. Too much, on purpose (R)
+### 68. Past the white (R)
 **Asked:** the rust alone, then the white alone, each on its own paper. *Bench: one water with iron and zinc in it; plenty of caustic soda; acid;
 two funnels, two flasks; the first dye.*
 **First:** base with care, as learned in 67. Both fall, and lie on the paper as one brown mud.
@@ -1530,7 +1535,7 @@ Acid, warmed: it eats the spare iron (62) and leaves the copper. Filter: about 0
 
 ## Every form of a metal (round 3: regrouped)
 
-### 76. Three metals in one water (T)
+### 76. Three, and nothing lost (T)
 **Asked:** one clear, coloured water holds iron, copper and aluminium. Hand in the brown, the blue and the white solid, each alone. *Bench:
 caustic soda, acid, ammonia, the first dye, two funnels, three flasks; no burner.*
 **First:** caustic soda with care: the brown and the white fall together (the blue only near the end of the soda), one mud.
@@ -1550,7 +1555,7 @@ No burner: boiling after step 4 turns the blue black (as in 72). The hood and ge
 0.32 g of brown, the copper deep blue; strong soda, 0.29 g of blue at once. With care (25 mL of soda), 0.32 g of brown and 0.22 g of
 white together, no blue yet. All three handed in: met.
 
-### 77. Copper all the way round (S)
+### 77. Copper, there and back (S)
 **Asked:** five goals, one after the other, each handed in before the next opens. *Bench: 1 g of copper dust, sulfuric acid, caustic soda,
 iron dust, hydrochloric acid, a burner, a dish, funnels, flasks.*
 1. at least 1.2 g of black copper powder (burnt);

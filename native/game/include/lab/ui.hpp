@@ -32,6 +32,13 @@
 // the outbox under it, the readouts on the right, the clock on top.
 namespace lab {
 
+// (Stage 1326, GAME_SPEC §13 Booknotes) how long the pointer rests on a booknote before its panel opens: a hand that brushes
+// it on its way elsewhere (some 70 ms) opens nothing, as a person's hover means to
+inline constexpr double BOOKNOTE_REST_S = 0.15;
+// (Stage 1326, SM1) how long a booknote's panel takes to slide in from its edge of the screen, or back: what it covers of
+// the bench is covered over frames, as a hand slides a drawer, never at once (it is where it opens for the hand at once)
+inline constexpr double PANEL_SLIDE_S = 0.2;
+
 struct DrawCommand {
 	enum Type : int32_t { Rect = 0, Outline = 1, Line = 2, Polygon = 3, Circle = 4, Text = 5, Image = 6 };
 	int32_t type = Rect;
@@ -111,6 +118,10 @@ public:
 	// keys held with the pointer, and its right button (Stage 27: the full menu over a vessel)
 	enum Mod : int32_t { ModShift = 1, ModCtrl = 2, ModMeta = 4, ModAny = 7, ModRight = 8 };
 	void pointer(float x, float y, bool down, int mods = 0);
+	// (Stage 1326) a jump's hand resting where it is for `seconds` of the screen's own time, the lab's standing: a booknote
+	// rested on opens its panel, and the panels are drawn where they settle (plays and tests that jump; a person-paced hand
+	// rests through frames)
+	void hand_rests(double seconds);
 	// A key for the part editor's focused field (GAME_SPEC §13.3): text (a
 	// character, by its code point), backspace, enter (set), escape (cancel; with
 	// no editor open, let go of the selection).
@@ -308,6 +319,9 @@ public:
 	// invariant "every body is seen" reads; empty when nothing was painted flat
 	const std::vector<int32_t> &flat_painted() const;
 	bool strict() const;
+	// (Stage 1412) a strict tutorial's clock standing for a gesture owed (not while a hand's plunger or a tap's fill it set
+	// going takes the lab's time)
+	bool clock_held() const;
 	// The experiments (GAME_SPEC §13.7, Stage 41; `chem-experiments/1`): each an id, a title, a summary, its
 	// bench and its tutorial (null for none) inlined, all of them opened here and refused if one cannot be
 	// (with the reason). The top bar's "experiments" opens a list of them; one chosen opens its bench and its
@@ -532,8 +546,18 @@ public:
 	bool set_frame_debt(std::string_view text, std::string &why);
 	// (Stage 783, GAME_SPEC §13.1) which booknote panel each side holds open, by the pointer and by a pin: no save holds
 	// it (a resumed screen's panels are shut); a walk's screen placed where another stood is given it (lab/smooth_screen.hpp)
+	// (Stage 1326) and each slid panel's share of the way in (Supplies, Storage), and a rest on a booknote begun: the
+	// booknote (0: none) and how long since, a side each
+	struct Booknotes {
+		std::array<int, 4> open{};
+		std::array<double, 2> drawn{};
+		std::array<int, 2> resting{};
+		std::array<double, 2> rested_s{};
+	};
 	std::array<int, 4> booknotes_open() const;
 	void set_booknotes_open(const std::array<int, 4> &open);
+	Booknotes booknotes_state() const; // (Stage 1326) and where each panel stands in its slide and a rest begun
+	void set_booknotes_state(const Booknotes &notes);
 	void set_replaying(bool on);
 	bool replaying() const;
 	// the screen's clock between the journal's checkpoints (five minutes, as opened; a test's shorter)
