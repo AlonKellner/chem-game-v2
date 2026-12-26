@@ -201,8 +201,9 @@ else()
 endif()
 add_custom_command(
     OUTPUT "${CHEM_GEN_DIR}/builtin_tables.cpp" "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GEN_DIR}/builtin_flow.cpp" "${CHEM_GEN_DIR}/include/chem/builtin_ids.hpp"
+        "${CHEM_GEN_DIR}/flame.json" "${CHEM_GEN_DIR}/lab_include/lab/flame_data.hpp" # (Stage 1293: data/flame.json worked out from the tables)
     COMMAND chem_datagen "${CHEM_DATA_DIR}" "${CHEM_GEN_DIR}"
-    DEPENDS chem_datagen "${CHEM_DATA_DIR}/elements.json" "${CHEM_DATA_DIR}/species.json" "${CHEM_DATA_DIR}/reactions.json" "${CHEM_DATA_DIR}/solutions.json" "${CHEM_DATA_DIR}/liquids.json" "${CHEM_DATA_DIR}/flow.json" "${CHEM_DATA_DIR}/electrodes.json" "${CHEM_DATA_DIR}/estimators.json"
+    DEPENDS chem_datagen "${CHEM_DATA_DIR}/flame.json" "${CHEM_DATA_DIR}/walls.json" "${CHEM_DATA_DIR}/elements.json" "${CHEM_DATA_DIR}/species.json" "${CHEM_DATA_DIR}/reactions.json" "${CHEM_DATA_DIR}/solutions.json" "${CHEM_DATA_DIR}/liquids.json" "${CHEM_DATA_DIR}/flow.json" "${CHEM_DATA_DIR}/electrodes.json" "${CHEM_DATA_DIR}/estimators.json"
             "${CHEM_DATA_DIR}/optics/media.json" "${CHEM_DATA_DIR}/optics/cie_1931_2deg.csv" "${CHEM_DATA_DIR}/optics/d65.csv"
             "${CHEM_DATA_DIR}/optics/flame_ch.csv" "${CHEM_DATA_DIR}/optics/flame_c2.csv" "${CHEM_DATA_DIR}/optics/flame_co2.csv" # (Stage 498)
             "${CHEM_DATA_DIR}/optics/flame_soot.csv" # (Stage 535)
@@ -260,10 +261,8 @@ configure_file(game/walls_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/walls_dat
 file(READ "${CHEM_DATA_DIR}/thermal.json" CHEM_THERMAL_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/thermal.json")
 configure_file(game/thermal_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/thermal_data.hpp" @ONLY)
-# A flame's lines and bands (data/flame.json, GAME_SPEC §12, Stage 82), embedded the same way.
-file(READ "${CHEM_DATA_DIR}/flame.json" CHEM_FLAME_JSON)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/flame.json")
-configure_file(game/flame_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/flame_data.hpp" @ONLY)
+# A flame's lines and bands (data/flame.json, GAME_SPEC §12, Stage 82): (Stage 1293) embedded by chem_datagen, above, with
+# what it derives from the tables (its fuels' molar masses, diffusivities and boiling points; its air's viscosity) worked out.
 # Heat shimmer's constants (data/shimmer.json, GAME_SPEC §12.5 Heat shimmer, Stage 319), embedded the same way (apart
 # from data/flame.json, so they are not chem_flamegen's: a change to them solves no flame again).
 file(READ "${CHEM_DATA_DIR}/shimmer.json" CHEM_SHIMMER_JSON)
@@ -385,6 +384,28 @@ add_custom_command(
     COMMAND chem_glassgen "${CHEM_GLASSWARE_BUILT}"
     DEPENDS chem_glassgen "${CHEM_DATA_DIR}/glassware.json"
     COMMENT "Making every shape of the glassware table (data/glassware.json)")
+# (Stage 1429, GAME_SPEC §13 A balloon's shape) a balloon's rubber simulated on each mouth at each volume of
+# data/balloon.json at build time: chem_balloongen compiles the membrane's solver (balloon_solve.cpp) as the lab does, and
+# writes each shape's few numbers out to the last bit; balloon.cpp reads them back. test_balloon.cpp holds the solver to its
+# source and the numbers to the solver.
+if(EMSCRIPTEN)
+    add_executable(chem_balloongen IMPORTED)
+    set_target_properties(chem_balloongen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_balloongen")
+else()
+    add_executable(chem_balloongen datagen/balloongen.cpp game/src/balloon_solve.cpp core/src/math.cpp)
+    target_include_directories(chem_balloongen PRIVATE game/include core/include)
+    target_include_directories(chem_balloongen SYSTEM PRIVATE extern)
+    set_target_properties(chem_balloongen PROPERTIES POSITION_INDEPENDENT_CODE ON) # (compiled as chem_lab's)
+    chem_apply_flags(chem_balloongen)
+    chem_unsanitized(chem_balloongen)
+endif()
+set(CHEM_BALLOON_BUILT "${CHEM_GEN_DIR}/lab_include/lab/balloon_built.inc")
+add_custom_command(
+    OUTPUT "${CHEM_BALLOON_BUILT}"
+    COMMAND chem_balloongen "${CHEM_BALLOON_BUILT}" --data "${CHEM_DATA_DIR}/balloon.json" --walls "${CHEM_DATA_DIR}/instruments.json"
+    DEPENDS chem_balloongen "${CHEM_DATA_DIR}/balloon.json" "${CHEM_DATA_DIR}/instruments.json"
+    COMMENT "A balloon's shapes on each mouth at each volume (data/balloon.json)"
+    VERBATIM)
 # Every burner's ladder of flame fields solved at build time (Stage 313, GAME_SPEC §12.5): chem_flamegen compiles
 # the solver (flame_solve.cpp, Stage 481: apart from the ladders' reading) as the lab does, solves each rung (side by
 # side), and writes them out to the last bit;
@@ -393,7 +414,8 @@ if(EMSCRIPTEN)
     add_executable(chem_flamegen IMPORTED)
     set_target_properties(chem_flamegen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_flamegen")
 else()
-    add_executable(chem_flamegen datagen/flamegen.cpp game/src/flame_solve.cpp game/src/flame_solve_data.cpp core/src/math.cpp game/src/sha256.cpp)
+    add_executable(chem_flamegen datagen/flamegen.cpp game/src/flame_solve.cpp game/src/flame_solve_data.cpp core/src/math.cpp game/src/sha256.cpp
+        "${CHEM_GEN_DIR}/lab_include/lab/flame_data.hpp") # (Stage 1293: chem_datagen's)
     # (Stage 481) the solver's sources, from the repository's root: their text is each rung's key (with what of the
     # data it read); its self-test holds that they include nothing of the repository's the list leaves out
     target_include_directories(chem_flamegen PRIVATE game/include core/include "${CHEM_GEN_DIR}/lab_include")
@@ -430,9 +452,9 @@ set(CHEM_FLAME_FIELD_BUILT "${CHEM_GEN_DIR}/lab_include/lab/flame_field_built.in
 set(CHEM_GEN_CACHE_DIR "${CHEM_CCACHE_DIR}/chem-gen" CACHE PATH "the generators' outputs kept by their inputs (Stages 354, 481)")
 add_custom_command(
     OUTPUT "${CHEM_FLAME_FIELD_BUILT}"
-    COMMAND chem_flamegen "${CHEM_FLAME_FIELD_BUILT}" --data "${CHEM_DATA_DIR}/flame.json"
+    COMMAND chem_flamegen "${CHEM_FLAME_FIELD_BUILT}" --data "${CHEM_GEN_DIR}/flame.json" # (Stage 1293: worked out)
         --cache "${CHEM_GEN_CACHE_DIR}/flame-rungs" --root "${CMAKE_SOURCE_DIR}/.."
-    DEPENDS chem_flamegen "${CHEM_DATA_DIR}/flame.json"
+    DEPENDS chem_flamegen "${CHEM_GEN_DIR}/flame.json"
     COMMENT "Every burner's ladder of flame fields (data/flame.json): its rungs from the cache, or solved"
     VERBATIM)
 set(CHEM_DROP_PLUME_BUILT "${CHEM_GEN_DIR}/lab_include/lab/drop_plume_built.inc")
@@ -451,13 +473,14 @@ file(GLOB CHEM_RENDERER_FILES CONFIGURE_DEPENDS RELATIVE "${CMAKE_SOURCE_DIR}/..
     "${CMAKE_SOURCE_DIR}/game/src/colour.cpp" "${CMAKE_SOURCE_DIR}/game/include/lab/colour.hpp"
     "${CMAKE_SOURCE_DIR}/game/src/contents.cpp" "${CMAKE_SOURCE_DIR}/game/include/lab/contents.hpp"
     "${CMAKE_SOURCE_DIR}/game/src/glassware.cpp" "${CMAKE_SOURCE_DIR}/game/include/lab/glassware.hpp"
+    "${CMAKE_SOURCE_DIR}/game/src/balloon*" "${CMAKE_SOURCE_DIR}/game/include/lab/balloon*" "${CHEM_DATA_DIR}/balloon.json"
     "${CMAKE_SOURCE_DIR}/core/src/optics.cpp" "${CMAKE_SOURCE_DIR}/core/include/chem/optics.hpp"
     "${CMAKE_SOURCE_DIR}/core/src/math.cpp" "${CMAKE_SOURCE_DIR}/core/include/chem/math.hpp"
     "${CHEM_DATA_DIR}/optics/*")
 list(SORT CHEM_RENDERER_FILES)
-set(CHEM_RENDERER_NAMES ${CHEM_RENDERER_FILES} "generated/builtin_optics.cpp" "generated/glassware_built.inc" "generated/flame_field_built.inc" "generated/drop_plume_built.inc")
+set(CHEM_RENDERER_NAMES ${CHEM_RENDERER_FILES} "generated/builtin_optics.cpp" "generated/glassware_built.inc" "generated/flame_field_built.inc" "generated/drop_plume_built.inc" "generated/balloon_built.inc")
 list(TRANSFORM CHEM_RENDERER_FILES PREPEND "${CMAKE_SOURCE_DIR}/../")
-list(APPEND CHEM_RENDERER_FILES "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}")
+list(APPEND CHEM_RENDERER_FILES "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}" "${CHEM_BALLOON_BUILT}")
 set(CHEM_RENDERER_KEY "${CHEM_GEN_DIR}/lab_include/lab/renderer_key.hpp")
 # (Stage 1472, docs/TDD_1472_A_LONG_COMMAND.md) the lists read from a file, never the command's own words: Windows's cmd.exe
 # takes 8191 characters, and a new spectrum's two names passed them (ctest custom_command_length holds every such command)
@@ -494,7 +517,7 @@ add_custom_command(
 # (Stage 1355, docs/TDD_1355_A_SMALLER_TREE.md) linked from its objects, never from an archive: libchem_lab.a was every object a
 # second time in each build tree (0.7 GB, 83 GB over the machine's 116). chem_lab names the objects and what they need, for
 # whatever links it, itself or through chem_capi (whose own archive does not take them).
-add_library(chem_lab_objects OBJECT ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}" "${CHEM_CATALOGUE_NAMES}")
+add_library(chem_lab_objects OBJECT ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_BALLOON_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}" "${CHEM_CATALOGUE_NAMES}")
 target_include_directories(chem_lab_objects PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
 # (Stage 247, `make pass-cpu-profile`) the per-pixel source's functions kept as functions in the single-precision
 # build: only what is marked inline is put in line (the arithmetic's own small helpers are; the source's functions

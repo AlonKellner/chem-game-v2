@@ -446,6 +446,22 @@
 				"work_most": 4955295461
 			}
 		},
+		"copper_ore": {
+			"all_steps": 7990,
+			"most_steps": 176,
+			"samples": 122,
+			"worst": 52.9,
+			"work_all": 85825996052,
+			"work_most": 1839387237,
+			"x100": {
+				"all_steps": 2021,
+				"most_steps": 176,
+				"samples": 122,
+				"worst": 52.4,
+				"work_all": 19006131998,
+				"work_most": 1731932186
+			}
+		},
 		"crystal_violet": {
 			"all_steps": 1073,
 			"most_steps": 64,
@@ -1494,49 +1510,49 @@
 			},
 			"parts": [
 				{
-					"all_steps": 2454,
+					"all_steps": 2330,
 					"most_steps": 107,
-					"samples": 37,
-					"work_all": 21919560861,
+					"samples": 35,
+					"work_all": 21144191954,
 					"work_most": 873235320,
 					"x100": {
-						"all_steps": 653,
+						"all_steps": 631,
 						"most_steps": 84,
-						"samples": 37,
-						"work_all": 4917965238,
+						"samples": 35,
+						"work_all": 4868435257,
 						"work_most": 585686942
 					},
-					"points": "5d7041e2ca61375ca433102f"
+					"points": "4a7311ae6f0a4d4298c3c45e"
 				},
 				{
-					"all_steps": 2421,
-					"most_steps": 63,
-					"samples": 39,
-					"work_all": 21125886037,
-					"work_most": 567195403,
-					"x100": {
-						"all_steps": 456,
-						"most_steps": 13,
-						"samples": 39,
-						"work_all": 3471371036,
-						"work_most": 101078846
-					},
-					"points": "5d7041e2ca61375ca433102f"
-				},
-				{
-					"all_steps": 2298,
+					"all_steps": 2297,
 					"most_steps": 63,
 					"samples": 37,
+					"work_all": 20588206974,
+					"work_most": 567195403,
+					"x100": {
+						"all_steps": 429,
+						"most_steps": 13,
+						"samples": 37,
+						"work_all": 3434200518,
+						"work_most": 101078846
+					},
+					"points": "4a7311ae6f0a4d4298c3c45e"
+				},
+				{
+					"all_steps": 2484,
+					"most_steps": 63,
+					"samples": 40,
 					"work_all": 21113174429,
 					"work_most": 661341256,
 					"x100": {
-						"all_steps": 494,
+						"all_steps": 531,
 						"most_steps": 33,
-						"samples": 37,
+						"samples": 40,
 						"work_all": 3908702892,
 						"work_most": 251453057
 					},
-					"points": "5d7041e2ca61375ca433102f"
+					"points": "4a7311ae6f0a4d4298c3c45e"
 				}
 			]
 		},

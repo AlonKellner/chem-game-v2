@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1602.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1602.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4932,9 +4932,14 @@ glowing body is measured against.
 - **A hot solid glows:** Planck's law times its emissivity `1 − reflectance`, at 1 nm, as a
   multiple of the room's light at each wavelength: a light in the pass (Stage 21; until then its
   colour, integrated in the lab layer, was added to the pixel outside its history).
-- **A balloon is a ball** of its volume. Its rubber is a wall crossed twice, aslant near the rim
-  (`2t / cos θ`, at most four reference thicknesses), and thinner the further it is stretched
-  (`t ∝ 1/R²`). What condensed inside lies at the bottom.
+- **A balloon is its rubber's shape** (Stage 1429, §13 "A balloon's shape"; until then a ball of its volume): a vessel
+  upside down, its base its top and its brim its neck, traced as any vessel's wall: its rubber refracts with latex's
+  index (Wood and Tilton) and reflects by Fresnel's law at each face, and absorbs by its latex curve over its own
+  thickness there, `h0 / (l1 l2)`, so it is clearer the further it is stretched. What condensed inside lies at the
+  bottom. Its two faces curve together, a weak negative (meniscus) lens: what is seen through it bends outward toward
+  its rim. It is traced as a complex of its own, never with the vessel it is on, and its drawn shape is held while its
+  outline moves by no more than a quarter of the screen's pixel. A wall's absorption in the visible is read at each
+  wavelength from the path carried in its glass, as a liquid's from its chord (a later branch's light without it).
 - **An edge covers a pixel by degrees:** depths are multiplied by the coverage (`T^coverage`), a
   solid is mixed in by it.
 
@@ -5025,8 +5030,8 @@ light bends at each of its surfaces:
   the rest of the body were not there, with what its surfaces have passed. Light held in the glass
   of a rim is not followed to its end; a ray through a surface, a vortex and a floor is turned
   back at none, and is followed.
-- **What it does not bend:** a heap of solid (its surface is seen as it lies), the balloon (thin
-  rubber around gas), the liquid's surface. Up and down, from Stage 24, a vessel bends where its
+- **What it does not bend:** a heap of solid (its surface is seen as it lies), the liquid's surface (Stage 1429: a
+  balloon's rubber bends as a vessel's wall does). Up and down, from Stage 24, a vessel bends where its
   shape does (a flare, a corner, a cone, a shoulder, a lip); until then nothing bent up and down.
 
 **A pixel is the light of all its rays** (Stage 20). A pixel is not a point: it gathers the light
@@ -5369,6 +5374,15 @@ of every ray through its area, and its colour is their average (a box filter).
     Its turns are taken pixel by pixel on a lattice that spreads them evenly, not by tiles, and one that waits shows the
     picture of the nearest traced that frame through the same bodies until its own turn: pixelated, a pixel or two aside,
     rather than in strips of earlier frames that catch up each on a frame of its own (the user's choice, 2026-12-19).
+    *Reshaped* (Stage 1429, `docs/TDD_1429_BALLOON_SHAPES.md`): a body that bends the view and changes its size as it stands
+    (a balloon filling: at 600 times from some 19 px high to 125 in one frame) is not carried, and its pixels waited their
+    tiles' turns showing the shape before, inside the new one, while those it newly covered were traced at once. The
+    scene keeps each such body's outline over the last 8 scenes and says how few scenes back it stood more than a pixel from
+    where it is while its own size (its made height and width) differed (as turned and of the same form; a body of one
+    size carried, or growing on the screen as it is lifted nearer, is its motion, not this), as a carry of no distance, marked: each pixel it bends that was last
+    stepped that long ago or longer (a slow growth's too, its tiles up to 8 frames apart) is marked as one over another whose
+    picture changed and is traced at once (a neighbour's picture, a pixel or two aside, is through a lens that grew what
+    stood there before); one stepped since goes on as it is.
     Held by the truth: in every frame of a straight move, of the pixels the move changed no more
     than a fifth show an earlier frame, and no more than 8 % a body that has gone or lack one that has come (`O50`).
     *Before a vessel* (Stage 665, `docs/TDD_665_OPAQUE_BEFORE_A_VESSEL.md`). An opaque thing (an instrument's case, a burner)
@@ -6323,7 +6337,12 @@ per-pixel source's own (`bezold_bruecke`, `whiten`, `shoulder`, `display_light`;
   the corner smoothed, its density the ideal gas's at T and the mixture's molar mass. Z and the soot are carried
   by MacCormack's semi-Lagrangian step (limited) and diffused, with viscosity and diffusivity as T^1.7. The flow is
   buoyant and expands where Z's diffusion heats it, and Dodd and Ferrante's projection solves its pressure
-  directly.
+  directly. (Stage 1293, QA's Q-19) What the tables already hold is not typed again in `data/flame.json`: `chem_datagen`
+  works it out at build and embeds the result (the solver and the lab read it): each fuel's molar mass from its
+  species' formula by the elements' weights, its diffusivity in air its species' `air_diffusion`, a liquid fuel's
+  boiling point where its liquid's and its vapour's Gibbs energies meet at one atmosphere (each c_p constant), and the
+  air's kinematic viscosity at its temperature and its power of T (the least-squares slope over `data/walls.json`'s air
+  from there up).
 - **Its soot** (Stage 535, `docs/TDD_535_SOOT.md`; `docs/DATA_SOURCES.md`, "A flame's soot (Stage 535)"): formed and
   burnt at Lautenberger et al.'s rates, each a kg/(m^3 s) by the mixture (a multiple of the stoichiometric) and by the
   temperature. It forms from 1.05 to 2.15 of the stoichiometric and from 1375 to 1825 K, and burns from 0.56 to 1.05 above
@@ -7774,6 +7793,18 @@ input to them, and a session script is a list of them.
 - **A balloon bursts** when its contents pass its capacity: it comes off the vessel it is on
   (whose mouth opens to the room), its gas is the room's, and it cannot be used again. The report
   lists it among the lab's events.
+- **A balloon's shape** (Stage 1429, `lab/balloon.hpp`, `docs/TDD_1429_BALLOON_SHAPES.md`): its rubber is a thin
+  hyperelastic membrane (Gent-Gent, Mangan and Destrade 2015 fitted to Merritt and Weinhaus's balloon), at rest a sphere
+  of 1.9173 cm with an opening of its neck's 5 mm at its foot, its neck held at the mouth it is on (a mouth's outside
+  radius, its own where it is on none). Its shapes are simulated at build time (`chem_balloongen`, `data/balloon.json`:
+  its least strain energy at its volume, on mouths 0.5 to 2.5 cm across at 48 volumes from 1 to 4000 mL) and kept as a
+  few numbers each (its meridian's length, its angle's Chebyshev series of 12 terms, its thinning's of 5), never a grid of
+  points; at runtime they are interpolated (by the mouth, and by the volume's logarithm) and drawn, its heights drawn out
+  till the drawn inside holds its gas. Its rubber's thickness is `h0 / (l1 l2)` where it is stretched `l1` along its
+  meridian and `l2` around (`h0` its mass of latex over its rest area). Under the volume at which it is taut (some
+  32 mL) it is a limp sleeve, drawn in toward a flat disc on the mouth (declared); past the most the law reaches (some
+  3 L) its last shape drawn out. The rubber's pressure on the gas (1.3 to 1.9 kPa over the room's) is not fed to the
+  kernel: the bag stays a slack cell at the room's pressure (§20).
 - **A crucible** (Stage 111; glassware `crucible`, 30 mL, a porcelain wall): over a burner it stands in a pipeclay
   triangle; its **lid** a stopper with `lid_mm`, which rests on any mouth up to its width rather than sealing a neck,
   with a gap (`bore_mm`, `bore_length_mm`) its air exchanges through. A thermometer's `caught_up` condition: its
@@ -8948,6 +8979,21 @@ does not judge the player: it says what is wanted, and whether what is there mee
   with, so a cup at the room's 20 C asked for above 40 C stands at 0, not at a half; the goal's progress is its least
   term's. A goal held for a time is half its terms' and half its time held. It is 1 only when the goal is met (a bar is
   never full before), and 0 with nothing to read (an empty slot). Derived each step, and after a load.
+  (Stage 1513) A slot goal's term asking for at least an amount (a species' g, count or moles; a volume; a weight) is
+  measured from what an empty slot holds, 0, not from its first hand-in: 0.54 g of the 0.9 g asked, handed in first, is
+  60 %.
+- **The goal strip** (Stage 1513, `docs/TDD_1513_GOAL_STRIP.md`; R-UI-4; the user's q1559: the corner stack, dark
+  chips, a percent, only the goals handed in). A bench's game goals handed in to a slot (none with an `item`: its label
+  carries it) stand on the HUD as chips, 320 by 52, stacked in the room's top-left corner at (12, 76), 6 apart, four a
+  column; right of a left panel that is open, easing there; while a shadow lab stands (§13, Stage 300), under its
+  switch's row, 8 apart, easing there (Stage 1574: it covered "both"). Each chip: its fill and edge dark and opaque, the goal's
+  target sign, its name (cut at 36 characters), its way as a bar, and its state in words at the right: "open", "NN %",
+  "n of m" (counted), "not met", or "met" with a tick box. A goal reading what the bench keeps (§13.10's classes,
+  Stage 1517; or `card_values` false) is counted by terms met, in segments, never an amount; a goal `"shown": "box"` has
+  no partial at all. A press on a chip opens Storage pinned at its slot (Storage stays the one road a thing is handed in
+  by); the strip fades out under Storage and a spoilt bench's card. Its fill eases (most of the way in 0.15 s, at most a
+  bar in 0.5 s), met crossfades over 0.25 s (SM1). The tree: a group "goals", an element `goals:<id>` each (role item),
+  its label the goal's whole name, its value its state.
 - **A label of the player's** (Stage 1249, `docs/TDD_1249_LABELLED.md`; puzzle systems 2 and 3, q1088's answer: the goal
   term that reads Stage 1170's second label is the goals'). A quantity `"labelled"` whose measure is the words a label may
   be, `|` between them (`"acid|hydrochloric acid"`, none empty): 1 where the player's own label on the vessel is one of
@@ -12090,7 +12136,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A vessel's wall is at its contents' temperature | The balloon's rubber and the flask's glass add heat capacity and nothing else |
 | Air's heat capacity (Stage 675), where a wall gives heat to the room's air or to the gas over its liquid: dry air's as an ideal gas's, from NASA Glenn's coefficients of nitrogen and oxygen and argon's 5/2 R, at one atmosphere | Real air's at one atmosphere is a little higher: 0.3 % at 250 K, 0.1 % at 300 K, less above; its moisture aside |
 | Every optical spectrum is calibrated to the substance's known colour, not measured | Colours are right in kind (the blue of copper sulfate deepens as it should with concentration and depth); the exact hue is the calibration's. `docs/DATA_SOURCES.md` |
-| A balloon is a ball, whatever it is drawn as; a vessel is its glassware turned about its axis, with no spout, no thread and no cap; its floor is a slab of calibrated thickness, and what a standard leaves open of its curves is calibrated (Stage 24; until then every vessel was a cylinder) | A beaker pours over its whole brim; a bottle stands open |
+| A balloon is its rubber's simulated shape turned about its axis, with no knot and no sag (Stage 1429; until then a ball, whatever it was drawn as); a vessel is its glassware turned about its axis, with no spout, no thread and no cap; its floor is a slab of calibrated thickness, and what a standard leaves open of its curves is calibrated (Stage 24; until then every vessel was a cylinder) | A beaker pours over its whole brim; a bottle stands open |
 | Glass, the acid and gases are perfectly clear; water absorbs as measured, and what it scatters is counted only as lost from the beam; nothing refracts (until Stage 11) | A clear liquid is seen by what it does to the light: it bends the view behind it otherwise than the air above it (until Stage 21 a line was drawn at its surface); metres of water would be blue, but the in-scattered light that makes a pool glow is not added |
 | A heap of mixed powders has the mass-weighted mean of their reflectances | Real powders mix darker than that |
 | Haze is single scattering, the light it turns back crossing its liquid to the mean depth of a first scattering: half a chord where it is thin, a scattering length where it is thick (Stage 316; its optical depth read to 16 at most) | A stirred suspension's colour is approximate (light scattered many times in a cloud is taken by its liquid more than once); its opacity follows the particles' count and size; a cloud thicker than an optical depth of 16 shows its liquid's colour through a sixteenth of its chord, not less |
@@ -12205,3 +12251,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 1364) Every molecule of ammonia and hydrogen chloride that strikes sal ammoniac's crystals sticks, and they leave as freely: only their spreading through the air holds them back. No measured sticking coefficient was found, and one study's abstract says the surface is far slower | Heated sal ammoniac may leave faster than the real salt does; by how much is not known |
 | (Stage 1364) The ammonia and hydrogen chloride of heated sal ammoniac stay gases as they cool in the air: no white smoke forms, and no white crust on cool glass | All of the salt driven off leaves as gas; really it comes back as a white solid on what is cool nearby; how much of it was not looked up |
 | (Stage 1364) The hydrogen chloride over hydrochloric acid follows from the ions' activity, whose law was fitted to weaker solutions | Right within 0.1 % at 3.2 and 5.0 mol/kg at 25 C; 14 % too much at 7.1 mol/kg and 40 % at 10, and more in the strongest acid; over boiling salt water, its acid a trace, 9 % too little at 1 mol/kg of salt and 6 % at 4.7 |
+| (Stage 1429) A balloon's neck is 5 mm in radius at rest, a choice (a party balloon's is some 4 to 6 mm; none read); on a wider mouth its rim is stretched to the mouth's outside, on a narrower one held at its own | Its neck's stretch on a mouth, and so how thin its rubber is drawn there, is right in kind; a real neck rolled over a lip is thicker where it is rolled |
+| (Stage 1429) Under the volume at which its rubber is taut (a pressure over it of 400 Pa, some 32 mL) a balloon is drawn as a limp sleeve: its least taut shape drawn in toward a flat disc on the mouth, its volume what it holds; how slack rubber folds and falls is not simulated | A nearly empty balloon stands up as a small dome where a real one flops over the mouth |
+| (Stage 1429) A balloon's rest shape is Merritt and Weinhaus's balloon, a sphere of 1.9173 cm, and its rubber the palette's 2 g, so 0.47 mm thick at rest; the two are not one real balloon (by Mangan and Destrade's fit, a modulus near 350 kPa, that sphere's rubber would weigh some 0.34 g), and no real party balloon's rest size and mass were found in one source | Its shapes are its own sphere's (a 2 g, 10-inch balloon is wider at rest and holds some 8 L before it bursts); its rubber's thickness, and so its absorbance, is the 2 g's |
+| (Stage 1429) The rubber's pressure on the gas, the simulated shell's (some 1.3 to 1.9 kPa over the room's for the shapes drawn), is not fed to the kernel: its bag stays a slack cell at the room's pressure | A balloon's gas is 1 to 2 % denser than the room's in a real one; its volume, for a given gas, 1 to 2 % larger in the lab |

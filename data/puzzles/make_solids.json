@@ -1,0 +1,551 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 55a (Stage NNNN; PUZZLE_WALKTHROUGHS.md, iteration 4, the user's round 3 on 56): make these solids. Five pairs of 50 mL beakers of 20 g of water each, side by side: 4.4 mmol of washing soda and 4 mmol of calcium chloride; 2 mmol of baryta and 2.4 mmol of sulfuric acid; 8.4 mmol of caustic soda and 4 mmol of copper sulfate; 8.4 mmol of caustic soda and 2.6 mmol of iron(III) nitrate; 8.4 mmol of caustic soda and 4 mmol of zinc nitrate (67's 2.08 hydroxides to a zinc); five funnels with paper, two flasks. Each pair poured together makes one solid (chalk 0.400 g, barium white 0.467 g, blue flakes 0.390 g, rust 0.278 g, zinc white 0.398 g); its goals are handed in, each solid alone, at 80 % of what its pair makes.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "soda_water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				2,
+				23
+			],
+			"label": "washing soda water",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"sodium_carbonate_aq": {
+					"mol": 0.0044
+				}
+			}
+		},
+		{
+			"id": "calcium",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				5,
+				23
+			],
+			"label": "calcium water",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"calcium_chloride_aq": {
+					"mol": 0.004
+				}
+			}
+		},
+		{
+			"id": "baryta",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				9,
+				23
+			],
+			"label": "baryta water",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"barium_hydroxide_aq": {
+					"mol": 0.002
+				}
+			}
+		},
+		{
+			"id": "sulfuric",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				12,
+				23
+			],
+			"label": "thin sulfuric acid",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"sulfuric_acid_aq": {
+					"mol": 0.0024
+				}
+			}
+		},
+		{
+			"id": "soda_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				16,
+				23
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.0084
+				}
+			}
+		},
+		{
+			"id": "blue",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				19,
+				23
+			],
+			"label": "blue water",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"copper_sulfate_aq": {
+					"mol": 0.004
+				}
+			}
+		},
+		{
+			"id": "soda_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				23,
+				23
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.0084
+				}
+			}
+		},
+		{
+			"id": "brown",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				26,
+				23
+			],
+			"label": "pale brown water with iron in it",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"iron_iii_nitrate_aq": {
+					"mol": 0.0026
+				}
+			}
+		},
+		{
+			"id": "soda_3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				30,
+				23
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.0084
+				}
+			}
+		},
+		{
+			"id": "zinc",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				33,
+				23
+			],
+			"label": "clear water with zinc in it",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"zinc_nitrate_aq": {
+					"mol": 0.004
+				}
+			}
+		},
+		{
+			"id": "funnel_1",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				36,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "funnel_2",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				40,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "funnel_3",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				44,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "funnel_4",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				48,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "funnel_5",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				52,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask_1",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				40,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "flask_2",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				48,
+				22
+			],
+			"label": "flask"
+		}
+	],
+	"goals": [
+		{
+			"id": "chalk",
+			"name": "chalk, alone",
+			"slot": 1,
+			"terms": [
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.32
+				},
+				{
+					"quantity": {
+						"what": "barium_sulfate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "copper_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "iron_iii_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "zinc_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		},
+		{
+			"id": "barium_white",
+			"name": "barium white, alone",
+			"slot": 2,
+			"terms": [
+				{
+					"quantity": {
+						"what": "barium_sulfate",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.37
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "copper_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "iron_iii_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "zinc_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		},
+		{
+			"id": "blue_flakes",
+			"name": "blue flakes, alone",
+			"slot": 3,
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.31
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "barium_sulfate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "iron_iii_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "zinc_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		},
+		{
+			"id": "rust",
+			"name": "rust, alone",
+			"slot": 4,
+			"terms": [
+				{
+					"quantity": {
+						"what": "iron_iii_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.22
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "barium_sulfate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "copper_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "zinc_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		},
+		{
+			"id": "zinc_white",
+			"name": "zinc white, alone",
+			"slot": 5,
+			"terms": [
+				{
+					"quantity": {
+						"what": "zinc_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.31
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "barium_sulfate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "copper_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "iron_iii_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		}
+	]
+}
