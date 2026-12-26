@@ -426,6 +426,11 @@ impact-map: cov-build
 # into a scratch copy and its fast tier run (in the background, while the user tests); at the sign-off, main
 land-check:
 	@python3 -I tools/land.py check
+# (Stage 1479) the files a merge of any branch would leave in conflict, with main and with others merged before it; tried in
+# no worktree and leaving no mark (never a bare git merge-tree: the drivers mark the git directory it runs in)
+.PHONY: conflicts
+conflicts:
+	@python3 -I tools/land.py conflicts '$(B)' '$(ONTO)'
 # (Stage 358) the shader's budgets written again on this tree's source (after a merge marked them: tools/merge_budget.sh);
 # (Stage 1097) and data/CREDITS.md on its data
 .PHONY: budgets
@@ -451,6 +456,11 @@ alarms:
 # (Stage 849) every open error (red, stuck or wasting), its owner, its age and what to do next (tools/errors.py);
 # WAIT=1: until one asks for something (in the background; MOST= seconds)
 .PHONY: errors
+# (Stage 1450) what this branch changes in data/ against its merge base with main, and whether its sources.json entries
+# say so (tools/check_source_changes.py; held in the commit gate's verdict job: BASE=rev to compare with another)
+source-changes:
+	@python3 -I tools/check_source_changes.py $(if $(BASE),--base $(BASE),)
+.PHONY: source-changes
 errors:
 	@python3 -I tools/errors.py $(if $(filter 1,$(WAIT)),wait $(if $(MOST),--most $(MOST),),list)
 # (Stage 448) what one session tells the others without a message (tools/peers.py): a stage number claimed (the next
@@ -853,15 +863,21 @@ inbox-decide:
 	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY) $(if $(PROVISIONAL),--provisional $(call text,PROVISIONAL))
 inbox-filtered:
 	@python3 -I tools/inbox.py filtered
+# (Stage 1521) nothing signed by rule for MINUTES= (180 at most), WHY='...': each tooling ask waits for the inbox's hand;
+# OFF=1 ends it; with neither, whether one holds
+.PHONY: sign-pause
+sign-pause:
+	@python3 -I tools/auto_sign.py $(if $(OFF),resume,$(if $(MINUTES),pause '$(MINUTES)' $(call text,WHY),paused))
 inbox-user:
 	@python3 -I tools/inbox.py user $(ID) $(VERDICT) --note $(call text,NOTE)
 inbox-verdicts:
 	@python3 -I tools/inbox.py verdicts
 # (Stage 597, docs/TDD_597_LAND_FIRST.md; the user, 2026-12-19) the readings recorded beyond their instrument's
 # resolution, each stage gone on: listed for the user (DONE=1,2 or DONE=all: looked at and taken; one not taken is a
-# fix-forward stage)
+# fix-forward stage); (Stage 1474) one entry a move of main's record, a branch's lists from its land on (ALL=1: which
+# wait; DROP=N WHY='...': a stage given up)
 approvals:
-	@python3 -I tools/approvals.py $(if $(DONE),done $(DONE),$(if $(BISECT),bisect $(BISECT),list $(if $(filter 1,$(FULL)),--full,)))
+	@python3 -I tools/approvals.py $(if $(DONE),done $(DONE),$(if $(DROP),drop $(DROP) $(call text,WHY),$(if $(BISECT),bisect $(BISECT),list $(if $(filter 1,$(FULL)),--full,) $(if $(filter 1,$(ALL)),--all,))))
 # (Stage 416) a behaviour stage's records in one chain: the golden records (APPROVED=1 as verify-record's), pace's
 # parts, the times, the shares named pending (measured after the land) and smoked on the runners (SMOKE=0: not)
 records:
