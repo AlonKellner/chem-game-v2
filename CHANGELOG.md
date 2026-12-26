@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1586; tooling: while a person plays, and a cap on memory)
+
+- `docs/TDD_1586_WHILE_A_PERSON_PLAYS.md`. While a person plays on this Mac (a Steam game, our own, or the flag file) no GPU run
+  of ours starts and the local slots drop to 4. Every local job's memory is recorded and capped, the long-running tools end
+  themselves past 2 GB, and the error ledger names any process of ours over 8 GB (one had reached 363 GB on 12-23). No game
+  file, no record, no limit of a check.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;

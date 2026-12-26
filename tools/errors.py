@@ -42,6 +42,7 @@ nothing). Kinds:
   alarm_open      an alarm the Inbox has not answered in ALARM_OPEN_S
   asks_open       (Stage 1243) a request the Inbox has not looked at in ASKS_OPEN_S, a row each (Stage 1343)
   disk_low        less than DISK_LOW_GB free on the disk the worktrees and caches are on
+  memory_high     (Stage 1586) a process of our programs over 8 GB, under the slots or not (12-23: one Python, 363 GB)
   repo_upkeep     (Stage 1131) the shared git repository not tidied (tools/git_upkeep.py), or many maintenances of it at once
   local_overrun   a run that holds the Mac OVERRUN_S past its estimate and OVERRUN_X times it
   local_hung      a run waiting LOCAL_HUNG_S for the Mac's slots, neither queued nor running (2026-12-22: 8 h 39 min)
@@ -87,6 +88,7 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import memory_cap  # noqa: E402  (Stage 1586)
 
 MIN, HOUR = 60.0, 3600.0
 RUNS_READ = 200
@@ -130,10 +132,10 @@ PROGRESS_S = 2 * HOUR        # answered and still open: to the Inbox
 READ_EVERY_S = 150.0
 GONE_READS = 2
 BY_HAND = ("reported", "main_fails")   # (Stage 1022) closed by errors.py fixed alone
-BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "hold_cycle", "lane_idle")   # the Inbox is told at once
+BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "memory_high", "hold_cycle", "lane_idle")   # the Inbox is told at once
 # (Stage 1434) the landing tools and this Mac's slots: Watch, their group's lead since 2026-12-25 (inbox/GROUPS.md)
 TOOL_OWNER = {"train_failed": "Watch", "land_held": "Watch", "land_stalled": "Watch", "conductor_down": "Watch", "lane_idle": "Watch", "repo_upkeep": "Watch", "gate_loop": "Watch",
-              "main_unverified": "Watch", "slots_refused": "Watch", "local_hung": "Watch", "local_overrun": "?", "alarm_open": "Inbox", "asks_open": "Inbox", "source_unread": "Watch"}
+              "main_unverified": "Watch", "slots_refused": "Watch", "local_hung": "Watch", "memory_high": "Watch", "local_overrun": "?", "alarm_open": "Inbox", "asks_open": "Inbox", "source_unread": "Watch"}
 MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms", "samples")  # (Stage 893: Windows, Linux, the web)
 RENAMED = {"dev-cycle": "Watch", "dev": "Watch", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
 
@@ -716,7 +718,7 @@ def upkeep_now(now):
 	return of_upkeep(int(said.split()[0]), len(re.findall(r"^\S*git (?:\S+ )*?maintenance run", ps, re.M)), now)
 
 
-def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None, over=()):
+def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None, over=(), large=()):
 	"""The Mac: main's holds after a land, the slots' refusals (their times), the sessions nothing will wake."""
 	out = {}
 	if holds.get("failed"):
@@ -736,6 +738,9 @@ def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None, over=()):
 	if free_gb is not None and free_gb < DISK_LOW_GB:
 		out["disk_low"] = error("disk_low", now, f"the Mac's disk has {free_gb:.0f} GB free (under {DISK_LOW_GB}): "
 		    "tools/worktrees.py prune --yes (landed trees), then clear --yes (build output untouched for a day), by the Inbox's standing rule; tell it how much", "Watch")
+	for pid, gb, cmd in large:  # (Stage 1586)
+		out[f"memory_high:{pid}"] = error("memory_high", now, f"pid {pid} takes {gb:.0f} GB of the Mac's memory (over {memory_cap.OURS_MOST_GB:g}): "
+		    f"{cmd} (whose: lsof -a -p PID -d cwd)")
 	for name, why in stuck:
 		out[f"session_stuck:{name}"] = error("session_stuck", now, f"{name}: {why}", name)
 	return out
@@ -872,7 +877,7 @@ def gather(now):
 	       now, own, queued_logs(os.path.join(d, "queued"), [e["id"] for e in asked if e.get("status") == "signed"])))
 	source("machine", None, lambda: of_machine(load(os.path.join(c, "verify", "holds.json"), {}),
 	       [h["at"] for h in lines_of(os.path.join(c, "slots", "history.jsonl")) if h.get("rc") == 75 and h.get("at")], stuck.stuck(now), now, local_waits(c), shutil.disk_usage(c).free / 2**30,
-	       overruns(local_holders(), now)))
+	       overruns(local_holders(), now), memory_cap.large()))
 	source("repo", None, lambda: upkeep_now(now))
 	source("known_wrongs", None, lambda: known_wrongs_now(now))
 	return one_cause(out, queue), read
@@ -881,7 +886,7 @@ def gather(now):
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land", "land_held": "land",
              "conductor_down": "land", "lane_idle": "lanes", "main_fails": "main_fails", "main_entry": "main_known", "hold_cycle": "cycles", "queued_behind": "behind", "signed_idle": "inbox", "alarm_open": "inbox", "asks_open": "inbox", "main_hold": "machine",
-             "repo_upkeep": "repo", "known_wrong": "known_wrongs", "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
+             "repo_upkeep": "repo", "known_wrong": "known_wrongs", "slots_refused": "machine", "disk_low": "machine", "memory_high": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
 
 # --- the ledger
@@ -1081,6 +1086,7 @@ def main(argv):
 		show(refresh(), now)
 		return 0
 	if args.cmd == "wait":
+		memory_cap.guard("errors.py wait")  # (Stage 1586)
 		end = now + args.most
 		while True:
 			led = refresh()
@@ -1342,6 +1348,7 @@ def self_test():
 	assert not set(again) & set(said_) and "asked again" in next(iter(again.values()))["what"], again
 	fires("main_hold", of_machine({"failed": ["pace"], "sha": "abc", "at": now}, [], [], now), of_machine({"failed": []}, [], [], now))
 	fires("disk_low", of_machine({}, [], [], now, free_gb=2.4), of_machine({}, [], [], now, free_gb=60), of_machine({}, [], [], now))
+	fires("memory_high", of_machine({}, [], [], now, large=[(5, 250.2, "python3 -I x.py")]), of_machine({}, [], [], now))
 	fires("repo_upkeep", of_upkeep(9000, 110, now), of_upkeep(9000, 1, now), of_upkeep(0, 0, now))
 	fires("repo_upkeep", of_upkeep(30000, 0, now), of_upkeep(12000, 2, now))
 	fires("slots_refused", of_machine({}, [now - i for i in range(120)], [], now), of_machine({}, [now - i for i in range(50)], [], now),

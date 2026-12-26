@@ -11636,6 +11636,8 @@ def main(argv):
         # children too: the land's and the gates' tools it runs)
         os.environ["CI_PRIORITY"] = "1"
         ci.PRIORITY = True
+        import memory_cap  # (Stage 1586) past its cap it ends itself, said, and a new conductor starts
+        memory_cap.guard("the land train's conductor", again=[sys.executable, "-I", os.path.abspath(__file__), "conduct"])
         return conduct()
     if argv[:1] == ["queue"]:
         return show_queue()

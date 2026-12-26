@@ -784,6 +784,8 @@ def main(argv):
                 print(f"inbox: left for the inbox's hand: {why}")
         return 0
     if args.cmd == "wait":
+        import memory_cap  # (Stage 1586)
+        memory_cap.guard(f"inbox.py's wait for request {args.id}")
         return wait(args.id, args.most_h, commit=args.commit)
     if args.cmd == "withdraw":
         e = load(args.id)
