@@ -115,3 +115,15 @@ Every limit unchanged.
 exposure:122 and flame:228 become checks, as found. The known-wrongs registry (Stage 1475) takes the rows: each row
 whose WARN this stage turns into a check is dropped in the same commit, its KNOWN WRONG comment with it
 (`make known-wrongs CHECK=1`).
+
+### The registry's rows (Inbox, 2026-12-26: Stage 1475 is signed and queued)
+
+native/tests/known_wrongs.json is kept in step with q1552 in the same commits (`make known-wrongs CHECK=1`). Each
+decision field quotes "the user, 2026-12-25 (via the Inbox): recommendations approved: ...".
+- flame_salt_brightness (test_exposure.cpp:123): stays, its reason changed from "until the highlight roll-off" to
+  "known wrong for good, the display's shoulder its reason". exposure:122 becomes a CHECK (the lint says whether the
+  row's words change).
+- flame_brightness:175: stays, "known wrong, kept" (q1250's reason).
+- flame_brightness:242: its row goes; the mark counts the displayed picture and becomes a CHECK.
+- potassium_lilac_faint: its row goes; "K shows" becomes a CHECK at the 0.005 floor.
+- potassium_flame_feed_depth (K's name "purplish red"): stays.
