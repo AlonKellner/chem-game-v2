@@ -244,6 +244,14 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1536.6 (2026-12-26, Stage 1532; a pour settles to its balance)
+
+- `docs/TDD_1532_POUR_SETTLES.md`, GAME_SPEC §8. The review's C-32: manganese sulfate and phosphate poured into a little
+  lye left a cell 14 kJ/mol from neutralisation's balance (P1) at one recipe in some hundred, and settled one to less
+  entropy (T1) at one in eight. A solid used up to its numbers' last place is now used up (its speck held every later
+  round of the solve to nothing), and an answer made whole no longer makes a quantum of a species that is not there
+  (permanganate beside iron(II)) to bring a sum to divide, unless no other can. No tolerance moves.
+
 ## 0.1536.5 (2026-12-26, Stage 1516; a merge loses no line, and a gate just asked is waited for)
 
 - **The `added` merge driver keeps both blocks** (ledger Q-21): two blocks added at one place are kept whole unless the
