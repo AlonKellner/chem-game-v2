@@ -19,6 +19,7 @@ STRUCTS = [
 	('native/game/src/lab_impl.hpp', 'struct Item : Air {', 'item', ''),
 	('native/game/src/lab_impl.hpp', 'struct Air {', 'item', ''),  # (Stage 264: what an item holds through the air, its own)
 	('native/game/src/lab_impl.hpp', 'struct Spirit {', 'item', 'spirit.'),
+	('native/game/src/lab_impl.hpp', 'struct Tip {', 'a tip under way', ''),  # (Stage 1522)
 	('native/game/include/lab/lab.hpp', 'struct ThermalSettings {', 'item', 'thermal.'),
 	('native/game/include/lab/signals.hpp', 'struct Part {', 'part', ''),
 	('native/game/include/lab/signals.hpp', 'struct Wire {', 'wire', ''),

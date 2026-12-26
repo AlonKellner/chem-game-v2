@@ -212,6 +212,28 @@ Record<Item::Stratum::Solid> make_stratum_solid_record() {
 									   num<T>("grains", &T::grains, "grains").when([](const T &s) { return s.grains > 0.0; }).since(500) }); // (none: its solid's mean)
 }
 
+// (Stage 1522, GAME_SPEC §13 `tip`) what goes in a tip of one species: all that is to go and what has gone, quanta
+Record<Item::Tip::Of> make_tip_part_record() {
+	using T = Item::Tip::Of;
+	return Record<T>("what goes in a tip", { text<T>("species", &T::species, "species").always().req(), whole<T>("whole", &T::whole, "whole").always().req(),
+												   whole<T>("gone", &T::gone, "gone").always().req(), truth<T>("rest", &T::rest, "rest") });
+}
+
+// (Stage 1522) a tip begun and not ended: into what, what was asked, and, once it is under way, when it began, how long it
+// takes and what goes
+Record<Item::Tip> make_tip_record() {
+	using T = Item::Tip;
+	std::vector<Field<T>> f;
+	f.push_back(whole<T>("into", &T::into, "into").always().req());
+	f.push_back(text<T>("only", &T::only, "only"));
+	f.push_back(num<T>("g", &T::g, "g"));
+	f.push_back(truth<T>("about", &T::about, "about"));
+	f.push_back(whole<T>("began", &T::began, "began").always().req());
+	f.push_back(whole<T>("lasts", &T::lasts, "lasts").always().req());
+	f.push_back(list<T>("of", &T::of, "of", tip_part_record));
+	return Record<T>("a tip under way", std::move(f));
+}
+
 // (Stage 513, GAME_SPEC §6 Sizes settling) what a cloud holds of a size: its species, its grains' width, m^3, and whether
 // those are in its flocs
 const Record<Item::Falling::Size> &falling_size_record() {
@@ -640,6 +662,8 @@ Record<Item> make_item_record() {
 			num<Item>("tilt", ITEM(tilt)).always().req(), num<Item>("cap", ITEM(cap)).always().req(), truth<Item>("runs", ITEM(runs)).since(172) })
 			.when([](const Item &x) { return x.pours_into >= 0; })
 			.since(27));
+	// (Stage 1522, GAME_SPEC §13 `tip`) the tips begun from it and not ended: a lab with none saves as before
+	f.push_back(list<Item>("tips", ITEM(tips), tip_record).when([](const Item &x) { return !x.tips.empty(); }).since(1522));
 	// (Stage 174, GAME_SPEC §11 Drops, The air between) what its tip's law has passed toward a drop that has not left,
 	// what has left it and not landed, and the air's own cell and drains: a lab that never let anything go through
 	// the air saves as before
@@ -2250,6 +2274,8 @@ const Record<ControlSetting> &control_record() {
 		static const Record<T> record = make();  \
 		return record;                           \
 	}
+RECORD(Item::Tip::Of, tip_part_record, make_tip_part_record)
+RECORD(Item::Tip, tip_record, make_tip_record)
 RECORD(Event, event_record, make_event_record)
 RECORD(Notice, notice_record, make_notice_record)
 RECORD(NoteEntry, page_record, make_page_record)
@@ -2300,6 +2326,8 @@ std::vector<DeclaredField> declared_state() {
 	declared(out, term_record());
 	declared(out, aloft_record());
 	declared(out, aloft_part_record());
+	declared(out, tip_record());
+	declared(out, tip_part_record());
 	declared(out, puddle_record());
 	declared(out, merge_record());
 	declared(out, trial_record());

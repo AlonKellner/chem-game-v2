@@ -543,6 +543,25 @@ struct Item : Air {
 	EdgeId coat_lands{};
 	Air foot;
 	double pour_left_m3 = -1.0; // a scripted pour's liquid still to run (below 0: no limit); not saved: a command waits it out
+	// (Stage 1522, GAME_SPEC §13 `tip`; docs/TDD_1522_A_TIP_TAKES_ITS_TIME.md) The tips begun from it and not ended, in the
+	// order they were asked for: the first is under way or next to begin, the rest wait for it. One that waits holds only what
+	// was asked; its amounts are worked out as it begins, from what is there then
+	struct Tip {
+		int into = -1; // the vessel tipped into
+		std::string only; // its one solid ("": every solid, by its share)
+		double g = 0.0; // the mass asked for, g, a hand's miss in it (0: all)
+		bool about = false; // by hand: no more than there is, never refused for it
+		int64_t began = -1, lasts = 0; // ticks: the clock as it began (-1: it waits), how long it takes
+		// what goes, the solids and what wets them, in quanta: all that is to go, what has gone; `rest`: its last step
+		// takes all that is left of it
+		struct Of {
+			std::string species;
+			int64_t whole = 0, gone = 0;
+			bool rest = false;
+		};
+		std::vector<Of> of;
+	};
+	std::vector<Tip> tips;
 	bool stirred = false;
 	// A stirred liquid's turning (GAME_SPEC §11, Stage 32): the edge its stirrer's work comes along, from the
 	// mains; its kinetic energy, J; the share of its solids it holds up. And what they were last worked out
