@@ -146,6 +146,14 @@ TEST_CASE("calculator: a weak acid joins what its hydrogen ions take, as a stron
 			CHECK(r.share_hot > r.share_cold);
 		} else if (const Process *p = joining(r); p != nullptr) {
 			CHECK(std::find(p->reactions.begin(), p->reactions.end(), by) != p->reactions.end());
+			// told by the acid's 0.1 mol, one hydrogen ion each, not by the few free at a time (93 % of those had passed)
+			double solid = 0.0;
+			for (const auto &[id, mol] : p->changes) {
+				solid = id == a ? -mol : solid;
+			}
+			REQUIRE(solid > 0.0);
+			CHECK(p->scarcer == b);
+			CHECK(p->share == doctest::Approx(2.0 * solid / 0.1).epsilon(0.05));
 		}
 	}
 	// a weak acid and a hydroxide that is a solid: what the one gives up meets what the other does

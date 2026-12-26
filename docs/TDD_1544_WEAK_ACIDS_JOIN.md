@@ -23,6 +23,11 @@ signs tell them since Stage 1541: the acid gives hydrogen ions, the solid gives 
 took of both. So the hydroxide ion is of what makes water of hydrogen ions alone (an oxide, a hydroxide, a hydroxide's
 complex): the meeting is then the process that joins them.
 
+**How far it went.** Told of these processes, the share was of the hydrogen ions passing through: "93 % of the H+" of
+magnesium in acetic acid, of which 0.0025 mol of 0.1 had dissolved. Hydrogen ions past what was free at the start came of
+an acid that held them back; where the acids fell by as much as is missing, the share is of all they held, and the acid is
+named as what runs short: 4.8 % of the acetic acid. Several steps are counted, phosphoric acid's three.
+
 ## 3. Test
 
 `test_predict.cpp`, "a weak acid joins what its hydrogen ions take": three pairs that must react or be slow by the named
