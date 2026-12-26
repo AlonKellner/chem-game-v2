@@ -1672,6 +1672,9 @@ auto Ui::Impl::behind_hand(int index) const -> float {
 
 // (Stage 1571) the item it goes with: itself, or the lowest of what it stands on, on or in that is in hand or on its way
 auto Ui::Impl::hand_layer_of(int index, bool raw) const -> bool {
+	if (raw && index >= 0 && index < supply_base && !view.items[static_cast<size_t>(index)].glassware.empty()) {
+		return false; // (Stage 1571, as Stage 644 a tube's: glass taken up stays on the bench's layer all its carry)
+	}
 	for (int k = index, n = 0; k >= 0 && k < supply_base && n < 8; k = holder_of(k), ++n) {
 		if (const auto at = hand_layer.find(id(k)); at != hand_layer.end()) {
 			return at->second;
