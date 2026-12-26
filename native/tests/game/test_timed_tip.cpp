@@ -400,8 +400,8 @@ TEST_CASE("timed tip: the procedure says what a begun tip left, once it has ende
 	l->set_journal(nullptr);
 	REQUIRE(said.size() == 1);
 	REQUIRE(said[0].held.size() == 2);
-	for (const lab::ProcedureEntry::Held &h : said[0].held) { // limit: the balance's 0.01 g
-		CHECK(std::fabs(h.before_g - (h.item == "jar" ? 10.0 : 0.0)) <= 0.01);
-		CHECK(std::fabs(h.after_g - (h.item == "jar" ? 0.0 : 10.0)) <= 0.01);
+	for (const lab::ProcedureEntry::Held &h : said[0].held) { // (what each holds, its air with it: 10 g changed places)
+		CHECK(std::fabs(h.after_g - h.before_g - (h.item == "jar" ? -10.0 : 10.0)) <= 0.01); // limit: the balance's 0.01 g
+		CHECK(std::min(h.before_g, h.after_g) < 1.0); // (its air alone)
 	}
 }
