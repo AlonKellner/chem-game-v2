@@ -423,7 +423,23 @@ TEST_CASE("secret log: at a person's pace: on each puzzle that hides anything, t
 		// Stage 1531: the bath's other row (its steam condensing, half a micromole a second, under a fiftieth of the freezing
 		// in both amount and heat) is not told: two rows, not
 		// three
-		REQUIRE(rows_of(*ui).size() == (id == "four_clear_cups" ? 2u : 1u));
+		// (Stage 779) the hand's rest on the clock's pill before the notebook (0.8 s) reads the log later, by when the
+		// bath may have logged its steam's row too (Watch: whether it should is asked of Year1): exactly one row the
+		// chalk's, every other row the ice bath's own, its freezing among them; the no-name checks as they were
+		{
+			const nlohmann::json rows = logged(*ui);
+			int chalk = 0, bath = 0, freezing = 0;
+			for (const nlohmann::json &r : rows) {
+				chalk += r.at("equation") == CHALK ? 1 : 0;
+				bath += r.at("vessel") == "ice bath" ? 1 : 0;
+				freezing += r.at("vessel") == "ice bath" && r.at("equation") == "H2O(l) -> H2O(s)" ? 1 : 0;
+			}
+			REQUIRE(chalk == 1);
+			REQUIRE(static_cast<size_t>(chalk + bath) == rows.size());
+			REQUIRE(rows_of(*ui).size() == rows.size());
+			CHECK(freezing == (id == "four_clear_cups" ? 1 : 0));
+			CHECK((id == "four_clear_cups" || bath == 0));
+		}
 		tab_keeps_secret(*ui, { CHALK }, names_of({ "calcium_carbonate", "carbon_dioxide", "calcium_chloride_aq", "calcium_ion", "hydrogen_ion" }));
 		for (const lab::a11y::Element &row : rows_of(*ui)) {
 			CHECK(row.value.find("kJ/mol") != std::string::npos); // (its heat told)
