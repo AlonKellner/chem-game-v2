@@ -1,7 +1,7 @@
 // (Stage 1608) The goals review (PZ1): an exploit is claimed only after it is run. Puzzle 7's goal (40 g of water in the flask with at
 // most 0.002 g of clay) against the other road: a long wait for the clay to settle, then the top poured off without the paper. It
 // meets the goal, and that is PHYSICS, not an exploit (the Inbox, for the user's simulationist rule: no spoils rule, no named clock):
-// 1.5 um clay settles in days, and the days cost the player their time. The walkthrough and the hints say "no wait of minutes".
+// 1.5 um clay settles in about two hours here, and the hours cost the player their time. The walkthrough and the hints say "no wait of minutes".
 #include "lab/lab.hpp"
 #include "pupil.hpp"
 
@@ -52,17 +52,14 @@ static bool by_hand_after(double seconds, double &clay_g) {
 	return all_met(*l);
 }
 
-TEST_CASE("goals review: 7, by hand: the clay settles in hours, not minutes: not met at ten minutes, met after a long wait; physics, not an exploit (Stage 1608)") {
-	// (Stage 1608; the review found the first claim, "days", false: Stokes' law gives a 1.5 um grain about 2 um/s, a few mm an hour,
-	// and 50 mL stands only about 14 mm deep in this beaker.) The hours are measured here, not told.
+TEST_CASE("goals review: 7, by hand: the clay settles in hours, not minutes: not met at ten minutes and an hour, met at two hours; physics, not an exploit (Stage 1608)") {
+	// (the review found the first claim, "days", false: Stokes' law gives a 1.5 um grain about 2 um/s, a few mm an hour, and 50 mL
+	// stands only about 14 mm deep in this beaker.) The hours are measured here, not told: 0.16 g still carried over at ten minutes,
+	// 0.077 g at an hour, none at two.
 	double clay = 0;
-	for (const double hours : { 1.0, 2.0, 3.0, 6.0 }) {
-		const bool met = by_hand_after(hours * 3600.0, clay);
-		MESSAGE(hours << " h: " << clay << " g of clay in the flask; goals met " << met);
-	}
-	CHECK_FALSE(by_hand_after(600.0, clay)); // the cloud goes with it after minutes
+	CHECK_FALSE(by_hand_after(600.0, clay));
 	CHECK(clay > 0.1);
-	CHECK_FALSE(by_hand_after(3600.0, clay)); // measured: 0.077 g still carried over after an hour
+	CHECK_FALSE(by_hand_after(3600.0, clay));
 	CHECK(clay > 0.002);
 	CHECK(by_hand_after(2 * 3600.0, clay)); // PHYSICS: two hours of the player's time (the paper does it in seconds)
 	CHECK(clay <= 0.002);
