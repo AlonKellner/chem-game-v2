@@ -256,6 +256,20 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1580.15 (2026-12-25, Stage 1464; a stir near the brim)
+
+- **A stir near the brim** (the user's, of puzzle 4): near the brim a stirred cup's vortex hangs no deeper than its free
+  one does in the share of the room left (over a margin of one capillary length of its liquid, 2.7 mm of water) to the
+  rise its free one makes, its rim keeping that margin besides, and its bar gives as that depth's share to the one and a
+  half (a slower bar's dip and rise shallow together, as its speed squared; its power as its speed cubed). A cup too full
+  for any such vortex is stirred at the floor, its surface flat: puzzle 4's cup A at about a hundredth of the full
+  stir's power, its chalk half up in 4.6 s for 1.05 s. A 50 mL beaker stirs more gently from some 64 % full. Nothing
+  goes over the lip; a cup with room stirs as before.
+  - **Declared** (§20, `stir_near_the_brim`): the floor's power and the margin are the game's; the drawn rise is under
+    the law's. Two known limits, each for its own stage: where the stir softens rests on the free vortex, always the
+    largest that fits (ledger C-23; Stage 1506 from Halász 2007), and a weak stir blends by the turbulent law below its
+    range: cup A at the floor in some 6 s, some 24 s by Grenville's transitional law (Stage 1505).
+
 ## 0.1580.14 (2026-12-26, Stage 1577; a species' secant slope is read only across a round where the temperature stood)
 
 - `docs/TDD_1577_SECANT_ACROSS_A_STEADY_TEMPERATURE.md`. Main's red since Stage 1393 (puzzle 40, P1 on hydrogen
