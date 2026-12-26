@@ -518,6 +518,14 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 		}
 		if (n_sol > 0 && solution_least * take < -THINNER) {
 			solution_goes = !solution_stays && solution_most * take <= -1.0;
+			// (nor does one whose solutes would have nowhere to be, no gas nor solid that could hold a sum of theirs)
+			for (size_t j = 0; j < c && solution_goes; ++j) {
+				bool kept_by = std::fabs(balance[j]) < 0.5 * MOL_PER_QUANTUM;
+				for (size_t r = 0; r < reacting && !kept_by; ++r) {
+					kept_by = cm[j][r] != 0.0 && (solid[r] ? cm[j][r] * balance[j] > 0.0 : active[r] && !in_solution(r));
+				}
+				solution_goes = kept_by;
+			}
 			take = solution_goes ? 1.0 / -solution_most : THINNER / -solution_least;
 			gas_goes = false;
 		}
