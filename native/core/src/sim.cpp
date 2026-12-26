@@ -4284,7 +4284,50 @@ bool Simulation::project(CellId cell) {
 // own affinity (T1) and has what it uses; what is left is project()'s. true when anything moved.
 constexpr int64_t FEW_QUANTA = 64;
 
+namespace {
+// (scratch, Stage 1597 counter) what the early exit would do, beside what solve_together does
+struct TogetherTally {
+	long calls = 0, settled = 0, settled_j1 = 0, settled_late = 0, fail = 0, unsettled = 0, unsettled_k = 0, saved = 0, detail = 0;
+	long iterations = 0;
+	~TogetherTally() {
+		std::fprintf(stderr, "SOLVTOG calls %ld settled %ld at_iter0 %ld settled_after_3 %ld FAIL_k_lt_j %ld unsettled %ld unsettled_with_k %ld iters_total %ld iters_saved %ld\n", calls, settled, settled_j1, settled_late, fail, unsettled, unsettled_k, iterations, saved);
+	}
+};
+TogetherTally together_tally;
+struct TogetherCall {
+	double hist[33] = {};
+	int rounds = 0, j = -1, k = -1;
+	~TogetherCall() {
+		TogetherTally &t = together_tally;
+		++t.calls;
+		t.iterations += rounds;
+		if (j >= 0) {
+			++t.settled;
+			t.settled_j1 += j == 0;
+			t.settled_late += j > 3;
+			if (k >= 0 && k < j) {
+				++t.fail;
+				if (t.detail++ < 30) {
+					std::fprintf(stderr, "SOLVTOG_FAIL k %d j %d hist", k, j);
+					for (int i = 0; i <= j && i < 33; ++i) {
+						std::fprintf(stderr, " %.3e", hist[i]);
+					}
+					std::fprintf(stderr, "\n");
+				}
+			}
+		} else {
+			++t.unsettled;
+			if (k >= 0) {
+				++t.unsettled_k;
+				t.saved += rounds - 1 - k;
+			}
+		}
+	}
+};
+} // namespace
+
 bool Simulation::solve_together(CellId cell) {
+	TogetherCall tally_call;
 	const SpeciesTable &table = world_.species();
 	const CellState &state = world_.snapshot_cell(cell);
 	constexpr size_t MOST = 16;
@@ -4394,6 +4437,8 @@ bool Simulation::solve_together(CellId cell) {
 			gas_total += x[q];
 		}
 		bool within = true;
+		double worst_ratio = 0.0;
+		tally_call.rounds = iteration + 1;
 		for (size_t i = 0; i < n; ++i) {
 			const Reaction &ri = equilibria_[which[on[i]]];
 			for (size_t j = 0; j < n; ++j) {
@@ -4419,10 +4464,16 @@ bool Simulation::solve_together(CellId cell) {
 			}
 			m[i][n] = -a[on[i]];
 			within = within && std::fabs(a[on[i]]) <= std::fabs(m[i][i]); // within a quantum of it
+			worst_ratio = std::max(worst_ratio, std::fabs(a[on[i]]) / std::max(std::fabs(m[i][i]), 1e-300));
 		}
+		tally_call.hist[iteration] = worst_ratio;
 		if (within) {
 			settled = true;
+			tally_call.j = iteration;
 			break;
+		}
+		if (iteration >= 3 && tally_call.k < 0 && !(worst_ratio < 0.5 * tally_call.hist[iteration - 3])) {
+			tally_call.k = iteration;
 		}
 		// (Stage 132) which reaction is the others' combination: told on the slopes scaled by their diagonal (each
 		// entry then at most 1 in size: the slopes are a Gibbs energy's), not against the system's largest slope. A
