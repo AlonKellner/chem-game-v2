@@ -3,6 +3,8 @@
 // it holds, to its own rubber's volume and to SM1. Every limit here was written before the number it holds was read.
 #include "lab/balloon.hpp"
 #include "lab/balloon_solve.hpp"
+#include "lab/optics_scene.hpp"
+#include "lab/tear.hpp"
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
@@ -11,6 +13,7 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <memory>
 #include <numbers>
 #include <sstream>
 #include <string>
@@ -35,6 +38,77 @@ solve::Rubber rubber_of(const nlohmann::json &j) {
 // the rubber's volume as drawn: what its outside encloses less what its inside does, cm^3
 double rubber_cm3(const lab::glass::Vessel &v) {
 	return v.outside_below(v.height) - v.capacity();
+}
+
+// (the fill seen on the pass's own frames) the demo's flask, its malachite and acid in, its balloon on, the fizz filling it
+std::unique_ptr<lab::Ui> fizzing() {
+	nlohmann::json bench = repo_json("data/benches/demo.json");
+	bench["setup"] = nlohmann::json::parse(R"([{"do": "tip", "species": "malachite", "from": "jar", "to": "flask", "all": true}, {"do": "pour", "from": "acid", "to": "flask", "ml": 40}, {"do": "attach", "item": "balloon", "to": "flask"}])");
+	std::string why;
+	auto ui = lab::Ui::open(bench.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	return ui;
+}
+
+// The balloon's frames through `frames` frames of 60 Hz (at 600 times from frame `fast`; never: -1), on the pass's own frames
+// as the GPU's are (its turns, its kept beams, the carry and the fill) over the part of the screen the balloon reaches, each
+// held to its scene's truth (lab::Tear, every second pixel): each frame's count from frame `from` on
+std::vector<lab::TearFrame> balloon_frames(int frames, int fast, int from) {
+	const auto click = [](lab::Ui &ui, const char *what) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(ui.locate(what, x, y));
+		ui.pointer(x, y, true);
+		ui.frame(1.0 / 60.0);
+		ui.pointer(x, y, false);
+	};
+	const auto balloon_box = [](lab::Ui &ui, int box[4]) {
+		for (const lab::a11y::Element &e : ui.elements()) {
+			if (e.name == "item:balloon") {
+				box[0] = std::min(box[0], static_cast<int>(std::floor(e.x)) - 8);
+				box[1] = std::min(box[1], static_cast<int>(std::floor(e.y)) - 8);
+				box[2] = std::max(box[2], static_cast<int>(std::ceil(e.x + e.w)) + 8);
+				box[3] = std::max(box[3], static_cast<int>(std::ceil(e.y + e.h)) + 8);
+			}
+		}
+	};
+	int box[4] = { 1920, 1080, 0, 0 };
+	{ // where it reaches
+		auto ui = fizzing();
+		for (int f = 0; f < frames; ++f) {
+			if (f == fast) {
+				click(*ui, "speed:600");
+			}
+			ui->frame(1.0 / 60.0);
+			balloon_box(*ui, box);
+		}
+	}
+	REQUIRE(box[2] > box[0]);
+	auto ui = fizzing();
+	lab::OpticsFrames pass(box[0], box[1], box[2] - box[0], box[3] - box[1], 16.0, 1, true);
+	pass.split(true);
+	pass.apart(true);
+	pass.fresh(true);
+	pass.idle(true);
+	pass.rest(true);
+	pass.turns(true);
+	pass.bare(true);
+	pass.carry(true);
+	lab::Tear tear(2);
+	tear.within(box[0], box[1], box[2], box[3]);
+	std::vector<lab::TearFrame> out;
+	for (int f = 0; f < frames; ++f) {
+		if (f == fast) {
+			click(*ui, "speed:600");
+		}
+		ui->frame(1.0 / 60.0);
+		const lab::OpticsScene &scene = ui->optics();
+		pass.frame(scene);
+		const lab::TearFrame t = tear.frame(scene, [&](int x, int y, double rgba[4]) { pass.shown(scene, x, y, rgba); });
+		if (f >= from) {
+			out.push_back(t);
+		}
+	}
+	return out;
 }
 
 } // namespace
@@ -272,3 +346,52 @@ TEST_CASE("balloon: filled by the fizz frame by frame at a person's pace, its dr
 	CHECK(worst_thick <= 0.02);
 	CHECK(worst_off <= 0.26);
 }
+
+TEST_CASE("balloon: at the fill's jump at 600 times, no pixel within its new outline shows an earlier shape's picture, on the pass's own frames (Stage 1429)") {
+	// 600 times from the 40th frame: the balloon goes from some 19 px high to 125 in one frame and on to 164 over some ten.
+	// The pixels it covered wait their turns (Stage 537), and until then showed the smaller balloon inside the new (the
+	// pictures' ghost). Limit: no lagging piece (lab::Tear: a place the balloon covered then and now, shown as it was) in
+	// any frame from the jump on, and O50 holds in each
+	const std::vector<lab::TearFrame> frames = balloon_frames(40 + 24, 40, 40);
+	int64_t lagging = 0, changed = 0, judged = 0, worst = 0;
+	std::string o50;
+	for (size_t i = 0; i < frames.size(); ++i) {
+		const lab::TearFrame &t = frames[i];
+		judged += t.judged ? 1 : 0;
+		lagging += t.lagging;
+		changed += t.changed;
+		worst = std::max(worst, t.lagging);
+		if (const std::string broken = lab::check_O50(t, lab::TearLimits{}); !broken.empty() && o50.empty()) {
+			o50 = "frame " + std::to_string(i) + ": " + broken;
+		}
+		MESSAGE("frame " << i << ": changed " << t.changed << ", lagging " << t.lagging << ", ghost " << t.ghost << ", hole " << t.hole << ", off " << t.off << ", jumps " << t.jumps);
+	}
+	MESSAGE(judged << " frames judged: " << changed << " places changed, " << lagging << " lagging (" << worst << " at the worst)");
+	CHECK(judged >= 10);
+	CHECK(changed > 1000);
+	CHECK(lagging == 0);
+	CHECK_MESSAGE(o50.empty(), o50);
+}
+
+TEST_CASE("balloon: filled at a person's pace, its pixels on the pass's own frames never jump and are never torn (SM1, O50) (Stage 1429)") {
+	// the fizz at 1x, its balloon filling by some 0.7 px a frame at first: what the pass shows of it follows the truth.
+	// Limits: O50 holds in every frame judged, and no frame's jumps (lab::Tear: a place whose picture changed visibly more
+	// than its truth did) are over 5 % of what the move changed
+	const std::vector<lab::TearFrame> frames = balloon_frames(90, -1, 30);
+	int64_t judged = 0;
+	double worst_jump = 0.0;
+	std::string o50;
+	for (size_t i = 0; i < frames.size(); ++i) {
+		const lab::TearFrame &t = frames[i];
+		judged += t.judged ? 1 : 0;
+		worst_jump = std::max(worst_jump, t.jump_share());
+		if (const std::string broken = lab::check_O50(t, lab::TearLimits{}); !broken.empty() && o50.empty()) {
+			o50 = "frame " + std::to_string(i) + ": " + broken;
+		}
+	}
+	MESSAGE(judged << " frames judged; the most jumped " << worst_jump * 100.0 << " %");
+	CHECK(judged >= 30);
+	CHECK(worst_jump <= 0.05);
+	CHECK_MESSAGE(o50.empty(), o50);
+}
+
