@@ -242,9 +242,10 @@ The limits were set by Chem before any run:
 4. Sulfate's pace no worse than 1393's record.
 5. Every digest moved outside 1345's own experiments listed.
 
-The gate on c83c06ef6 (run 51989434598) held 1 to 4, and no golden digest failed. The sessions' replays
-(`chemsim_run`, `chem_tool_tables_in_play`, `pressure_session`) differ by some 1e-5 of a reading and are the train's
-to make again.
+The gate on c83c06ef6 (run 51989434598) does not judge them: its build stopped at the quick checks (alum's pace
+points), so no test shard ran, only 168 entries and 16 of verify_golden (Chem's reading). Of those, the sessions'
+replays (`chemsim_run`, `chem_tool_tables_in_play`, `pressure_session`) differ by some 1e-5 of a reading. Limits 1 to
+3 and 5 are read by runs of their own filters, below.
 
 Left: yield's step 14 (most_steps 648 against its record's 85) and demo's 10,279 steps against 6,433 were already so
 before this rule, from 1393's merge (run 51967653503). The inbox, as pace authority (2026-12-26, under q1310 and
