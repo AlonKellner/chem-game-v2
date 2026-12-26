@@ -261,6 +261,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1592.0 (2026-12-26, Stage 1592; the games in a list)
+
+- The play guard sees Minecraft; a game that is not Steam's is a line in `tools/games.txt`
+  (`docs/TDD_1592_GAMES_IN_A_LIST.md`). No record moves.
+
 ## 0.1590.0 (2026-12-26, Stage 1590; the play guard's hold)
 
 - While a person plays on this Mac, one process holds the slots past four and the GPU, so the worktrees' older copies of

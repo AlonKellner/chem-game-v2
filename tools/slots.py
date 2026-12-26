@@ -605,14 +605,16 @@ def play_hold():
     """(Stage 1590) A worktree runs its own slots.py, and one without Stage 1586 knows nothing of a person's game: while a
     person plays this process holds the slots past PLAY_SLOTS and the GPU's lock, as each comes free, which every copy
     heeds. Copies from here on do not count its slots against theirs. One a machine; the conductor starts it. The user's own
-    GPU run (gpu_user.json) has the GPU from it at once. Its own file changed: it starts again on the new one."""
+    GPU run (gpu_user.json) has the GPU from it at once. One of its files changed: it starts again on the new ones."""
     d = state_dir()
     lock = open(os.path.join(d, "play_hold.lock"), "a")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         return 0  # (one runs)
-    me, mine = os.path.abspath(__file__), os.path.getmtime(os.path.abspath(__file__))
+    me = os.path.abspath(__file__)
+    parts = [me, os.path.abspath(playing.__file__), os.path.abspath(memory_cap.__file__)]  # (Stage 1592: what it runs on)
+    mine = [os.path.getmtime(f) for f in parts]
     memory_cap.guard("the play guard's hold", again=[sys.executable, "-I", me, "play-hold"])
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     slots, gpu_fd, since = {}, None, None
@@ -646,10 +648,10 @@ def play_hold():
     try:
         while True:
             try:
-                changed = os.path.getmtime(me)
+                changed = [os.path.getmtime(f) for f in parts]
             except OSError:
                 changed = mine
-            if changed != mine and time.time() - changed > 5:  # (whole by then)
+            if changed != mine and time.time() - max(changed) > 5:  # (whole by then)
                 let_go()
                 os.execv(sys.executable, [sys.executable, "-I", me, "play-hold"])
             if playing.people():
