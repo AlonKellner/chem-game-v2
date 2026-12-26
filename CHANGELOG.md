@@ -255,6 +255,28 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1545.1 (2026-12-26, Stage 1486; the reference tables as pages of the notebook's reference tab: RT-B)
+
+- `docs/TDD_1486_REFERENCE_PAGES.md`, GAME_SPEC §13.35. Stage 1433's four tables (densities, solubility, the dyes'
+  colours, the metals' willingness) are pages of the notebook's reference tab, in the compendium's look. The tab's strip
+  is two rows (what has been met above; the tables below, each button as wide as its word, 24 px high, 8 px apart) and
+  lists the pages a bench gives: every page in the free lab and the tutorials, in a puzzle the compendium and the tables
+  its `"tools"` give with the rows they name (a puzzle's tab no longer holds `elements` and `reactions`). Stage 58's
+  copper sulfate page is the solubility table. One general page draws every table: title, heading, columns with their
+  units dim under their labels, a row a kind of substance whose name opens its card, one source marker a row, scrolled by
+  the compendium's own scroller (made one: `eased_scroll`). The dyes show each form at a few drops and strong (RT-A's
+  `Row::deep`, `RefTable::note`, `dye_rgba`), the metals' order in plain words with a "why" that eases open
+  (`RefTable::why`, `ends`). A page change fades (SM1); the keys reach every row. A puzzle's help card says "given: a
+  table of densities ..." with a link. Test: `test_reference_pages.cpp` (9 cases, three of them at a person's pace). Changed:
+  `test_calculator.cpp` (the solubility page is the table: its unit line, not copper sulfate's 19.7 in a list's
+  middle); `RefTable`'s dyes left off a step only where its two forms have one name at both strengths.
+
+## 0.1545.0 (2026-12-26, Stage 1545; CLAUDE.md says a ctest entry a test case)
+
+- `docs/TDD_1545_CLAUDE_MD_TEST_ENTRIES.md`. `CLAUDE.md`'s Stack line said a ctest entry a source file; it has been one a
+  test case since Stage 68 (QA's 1497 found it). The user approved the correction on 2026-12-26; the Inbox made it. No
+  code, test or record moves.
+
 ## 0.1541.1 (2026-12-26, Stage 1487; the reference's "elements" page is the periodic table)
 
 - `docs/TDD_1487_ELEMENTS_PAGE_IS_THE_TABLE.md`, GAME_SPEC §13.1 (the reference), §13.33, §18 PT1 (the inbox's answer to

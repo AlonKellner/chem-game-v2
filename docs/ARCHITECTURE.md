@@ -1243,6 +1243,14 @@ header. The clauses stage by stage follow, a section a layer.
   `species_path`, `dissolving_paths` (the page's own, now shared; a salt given by its measured solubility stands on those
   rows). `calculator.hpp`: `SOLUBILITY_MOST` (`solubility_of`'s last step is to it). Schema: `chem-bench/2`'s `tools` takes
   `reference:<table>`, or `{"reference:<table>": [rows]}`. Test: `test_reference_tables.cpp`.
+- (Stage 1486, `docs/TDD_1486_REFERENCE_PAGES.md`, GAME_SPEC §13.35, RT-B) `reference_tables.hpp`: `Row::deep`, `colour`,
+  `colour_deep` (a words column's second strength and the swatches), `RefTable::why` (`Why`), `ends`, `DYE_STRONG_ABSORBANCE`,
+  `dye_rgba`. The screen (`native/game/src/ui_reference.cpp`, `Ui::Impl`): `ref_pages`/`ref_given`/`ref_button` (the strip,
+  two rows), `ref_table` (a table as the bench gives it, kept), `paint_ref_page` (one page for every table), `ref_settle`/
+  `ref_share` (a page change fades), `ref_press`, `ref_locate`, `ref_names`, `ref_said` (the tree), `ref_cite_lines`,
+  `ref_given_words` (the help card's "given:"), `Ui::reference_pages`/`reference_page`. `ui_impl.hpp`: `eased_scroll`,
+  `scrolled_to` (the one scroller of the compendium's list and the tables), `value_runs` (shared). Test:
+  `test_reference_pages.cpp`.
 - (Stage 1432, `docs/TDD_1432_CALCULATORS_FORM.md`, GAME_SPEC §13.34, §18 CA1) `calculators.hpp`, `src/calculators.cpp`
   (namespace `lab::calcs`, pure): `Dim`, `Unit`, `parse_unit`, `words`, `si`, `convert` (the lab's units over the SI's six
   base dimensions; °C alone a point, Δ°C a difference); `Source`, `Input`, `Result`, `Calculator`, `read`, `write` (the
