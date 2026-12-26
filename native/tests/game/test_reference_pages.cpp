@@ -330,7 +330,8 @@ TEST_CASE("reference pages: at a person's pace, the metals' order shows first in
 	for (size_t k = 1; k < alphas.size(); ++k) {
 		CHECK_MESSAGE(std::abs(alphas[k] - alphas[k - 1]) <= step, "the potential, frame " << k << ": " << alphas[k - 1] << " to " << alphas[k]);
 	}
-	const lab::a11y::Element *on = hand.element(hand.ui->elements(), "reference:metals:why");
+	const auto tree = hand.ui->elements(); // (Stage 1579: kept while ON points into it)
+	const lab::a11y::Element *on = hand.element(tree, "reference:metals:why");
 	REQUIRE(on != nullptr);
 	CHECK((on->state & lab::a11y::On) != 0);
 	// pressed again: shut
@@ -605,7 +606,8 @@ TEST_CASE("reference pages: at a person's pace, the notebook's reference to a dy
 		}
 		CHECK(moving >= 4); // (eased over frames, not cut)
 		CHECK(alphas.back() == 255);
-		const lab::a11y::Element *why = hand.element(hand.ui->elements(), "reference:metals:why");
+		const auto tree = hand.ui->elements(); // (Stage 1579: kept while WHY points into it)
+		const lab::a11y::Element *why = hand.element(tree, "reference:metals:why");
 		REQUIRE(why != nullptr);
 		CHECK((why->state & lab::a11y::On) != 0);
 	}
