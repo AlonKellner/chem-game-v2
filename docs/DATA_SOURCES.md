@@ -6629,3 +6629,10 @@ N_A k and N_A e from the defining constants (within 1e-15).
   USGS's `pitzer.dat` (0.678 at 1). The game's pressure is 9 and 6 % under the law with them, held to 20 %.
 - **The salt's pressure**: Smith and Calvert 1914 (J. Am. Chem. Soc. 36, 1363), Table VI. The game is 15 to 26 % over it (docs/TDD_1364, 3; `sal_ammoniac_one_crystal`).
 - **What it does to the person**: NIOSH's Pocket Guide, npgd0332: a ceiling of 5 ppm, IDLH 50 ppm. (A NIOSH profile of 2025 gives an IDLH of 45 ppm; the Pocket Guide's is used, as for the other gases.)
+
+## The humidity over saturated salts (Stage 1593)
+
+L. Greenspan, "Humidity fixed points of binary saturated aqueous solutions", J. Res. Natl. Bur. Stand. 81A, 89 (1977), read from NIST's own copy:
+Table 1's equations at 25 °C, for ten salts. A check only: no number of `data/` comes from it. The new solver's dry salts are held to it
+(`test_equilibrium_solve.cpp`); magnesium, strontium and ammonium chloride miss it by 3.4, 2.6 and 4.0 points
+(`docs/TDD_1593_A_SALT_IN_DAMP_AIR.md`, 5).
