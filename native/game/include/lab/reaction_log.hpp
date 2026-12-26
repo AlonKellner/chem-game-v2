@@ -85,4 +85,10 @@ std::vector<size_t> seen_with(const ReactionLog &log, std::string_view species, 
 std::string check_PG2(const ReactionLog &log, std::string_view species, std::span<const size_t> listed, const std::set<std::string> &done,
 	const chem::SpeciesTable &table);
 
+// LG1 (§18): a row of the log's tab never changes its height or its top at once (Stage 1488, SM1): SERIES is one row's
+// height (or top), frame by frame, FRAME_S apart; no frame moves it more than LG1_MOST_PX_S * FRAME_S (and a hundredth
+// of a pixel); "" where it holds, else what fails (starting "LG1")
+constexpr double LG1_MOST_PX_S = 600.0;
+std::string check_LG1(std::span<const float> series, double frame_s);
+
 } // namespace lab

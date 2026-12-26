@@ -2785,6 +2785,11 @@ struct Ui::Impl {
 	};
 	std::vector<ListRow> list_rows() const; // the tab shown's (none on another)
 	float log_row_height(const LoggedReaction &r) const;
+	// (Stage 1488, SM1) each row's height as shown, oldest first: a row's height changes with what its words say (its bench
+	// solved), and eases from where it stood to there, the rows under it moving with it, the scroll limit with the total;
+	// none while the log's tab is shut (every row then shown at its height)
+	std::vector<double> log_h;
+	float log_shown_h(size_t row) const;
 	std::vector<typeset::Run> log_row_runs(const LoggedReaction &r) const;
 	std::string log_row_words(const LoggedReaction &r) const; // (Stage 1514) its equation in words, as it may be told (shown_as)
 	double list_height(int tab) const; // all its rows, px

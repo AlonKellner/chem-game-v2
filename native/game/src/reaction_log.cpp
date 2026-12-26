@@ -417,4 +417,19 @@ std::string check_PG2(const ReactionLog &log, std::string_view species, std::spa
 	return {};
 }
 
+std::string check_LG1(std::span<const float> series, double frame_s) {
+	const double most = LG1_MOST_PX_S * frame_s + 0.01;
+	for (size_t k = 0; k < series.size(); ++k) {
+		if (!std::isfinite(series[k])) {
+			return "LG1: frame " + std::to_string(k) + ": a row's height or top is not a number";
+		}
+		if (k > 0 && std::fabs(static_cast<double>(series[k]) - static_cast<double>(series[k - 1])) > most) {
+			char at[160];
+			std::snprintf(at, sizeof at, "LG1: frame %zu: a row moved %.2f to %.2f px in one frame (most %.2f)", k, static_cast<double>(series[k - 1]), static_cast<double>(series[k]), most);
+			return at;
+		}
+	}
+	return {};
+}
+
 } // namespace lab

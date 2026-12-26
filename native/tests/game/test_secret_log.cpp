@@ -576,3 +576,61 @@ TEST_CASE("secret log: at a person's pace: a bench hiding its products shows wha
 	other.open_tab();
 	tab_shows(*open, equation);
 }
+
+TEST_CASE("secret log: LG1 holds a row's height and top, and fires on a row that jumps (Stage 1488)") {
+	const double frame = 1.0 / 60.0;
+	CHECK(lab::check_LG1(std::vector<float>{ 40.0f, 43.0f, 47.0f, 52.0f, 52.0f }, frame).empty());
+	CHECK(lab::check_LG1(std::vector<float>{ 40.0f, 40.0f, 62.0f }, frame).rfind("LG1", 0) == 0); // (at once)
+	CHECK(lab::check_LG1(std::vector<float>{ 62.0f, 62.0f, 40.0f }, frame).rfind("LG1", 0) == 0); // (and back at once)
+	CHECK(lab::check_LG1(std::vector<float>{ 40.0f, std::nanf("") }, frame).rfind("LG1", 0) == 0);
+}
+
+TEST_CASE("secret log: at a person's pace: a puzzle solved with the reactions tab open: each row's height and top ease to what its words need, no frame's jump (LG1) (Stage 1488)") {
+	// a row's words become its equation as its puzzle is solved: a long one (two lines or more) for the one line of the secret words
+	const std::string longer = "Ca2+(aq) + 2 HCO3-(aq) + 46 CO2(aq) + 2 H+(aq) + 3 Cl-(aq) + Na+(aq) + K+(aq) + Mg2+(aq) -> 48 CO2(g) + CaCO3(s) + H2O(l) + CaCl2(aq) + NaCl(aq)";
+	for (const std::string id : { "sharp_or_deep", "acid_water_base" }) {
+		CAPTURE(id);
+		std::unique_ptr<lab::Ui> ui = catalogue_screen();
+		std::string why;
+		REQUIRE_MESSAGE(ui->choose(id, why), why);
+		frames(*ui, 2);
+		nlohmann::json rows = nlohmann::json::array();
+		for (const char *vessel : { "cup", "tube" }) {
+			rows.push_back({ { "equation", longer }, { "heat_kj_mol", -17.8 }, { "vessel", vessel }, { "bench", id }, { "ticks", 60000000 }, { "hidden", "all" } });
+		}
+		set_progress(*ui, progress_of(rows, {}));
+		Hand hand{ *ui };
+		hand.open_tab();
+		REQUIRE(rows_of(*ui).size() == 2u);
+		const std::vector<lab::a11y::Element> before = rows_of(*ui);
+		// solved, with the tab open (the same rows kept: their words now the equation's)
+		set_progress(*ui, progress_of(logged(*ui), { id }));
+		std::vector<std::vector<float>> heights(2), tops(2);
+		for (size_t k = 0; k < 2; ++k) {
+			heights[k].push_back(before[k].h);
+			tops[k].push_back(before[k].y);
+		}
+		for (int f = 0; f < 120; ++f) {
+			ui->frame(1.0 / 60.0);
+			const std::vector<lab::a11y::Element> now = rows_of(*ui);
+			if (now.size() != 2u) {
+				continue; // (a row out of the list's view is not in the tree)
+			}
+			for (size_t k = 0; k < 2; ++k) {
+				heights[k].push_back(now[k].h);
+				tops[k].push_back(now[k].y);
+			}
+		}
+		for (size_t k = 0; k < 2; ++k) {
+			CAPTURE(k);
+			CHECK_MESSAGE(lab::check_LG1(heights[k], 1.0 / 60.0).empty(), lab::check_LG1(heights[k], 1.0 / 60.0));
+			CHECK_MESSAGE(lab::check_LG1(tops[k], 1.0 / 60.0).empty(), lab::check_LG1(tops[k], 1.0 / 60.0));
+		}
+		MESSAGE(id, ": row 0's height ", heights[0].front(), " -> ", heights[0].back(), ", row 1's top ", tops[1].front(), " -> ", tops[1].back());
+		CHECK(heights[0].back() > heights[0].front() + 10.0f); // (it did change: the test is of an ease, not of nothing)
+		CHECK(tops[1].back() > tops[1].front() + 10.0f); // (the row under it moved with it)
+		for (const lab::a11y::Element &row : rows_of(*ui)) {
+			CHECK_MESSAGE(row.value.find(longer) != std::string::npos, row.value);
+		}
+	}
+}

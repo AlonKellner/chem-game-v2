@@ -57,6 +57,19 @@ auto Ui::Impl::ease_lists(double seconds) -> void {
 		return;
 	}
 	const double keep = chem::portable::exp(-seconds / SCROLL_EASE_S);
+	// (Stage 1488, SM1) the log's rows' heights, eased to what their words now need (a row new is shown at its own)
+	if (notebook_open && notebook_tab == LOG_TAB) {
+		for (size_t n = 0; n < reaction_log.rows.size(); ++n) {
+			const double want = static_cast<double>(log_row_height(reaction_log.rows[n]));
+			if (n >= log_h.size()) {
+				log_h.push_back(want);
+			} else {
+				log_h[n] = std::fabs(log_h[n] - want) < 0.25 ? want : want + (log_h[n] - want) * keep;
+			}
+		}
+	} else {
+		log_h.clear();
+	}
 	for (Scrolled *s : { &log_scroll, &chart_scroll, &acid_scroll }) {
 		s->at = s->to + (s->at - s->to) * keep;
 		if (std::fabs(s->at - s->to) < 0.25) {
@@ -95,11 +108,15 @@ auto Ui::Impl::log_row_height(const LoggedReaction &r) const -> float {
 	return static_cast<float>(lines) * typeset::LINE_EM * LOG_SIZE + typeset::LINE_EM * LOG_NOTE_SIZE + LIST_GAP;
 }
 
+auto Ui::Impl::log_shown_h(size_t row) const -> float {
+	return row < log_h.size() ? static_cast<float>(log_h[row]) : log_row_height(reaction_log.rows[row]);
+}
+
 auto Ui::Impl::list_height(int tab) const -> double {
 	double h = 0.0;
 	if (tab == LOG_TAB) {
-		for (const LoggedReaction &r : reaction_log.rows) {
-			h += static_cast<double>(log_row_height(r));
+		for (size_t n = 0; n < reaction_log.rows.size(); ++n) {
+			h += static_cast<double>(log_shown_h(n));
 		}
 	} else if (tab == CHART_TAB) {
 		h = static_cast<double>(rows_met(builtin_metal_chart(), memory.met, table_of(lab_view.table)).size()) * CHART_ROW_H;
@@ -122,7 +139,7 @@ auto Ui::Impl::list_rows() const -> std::vector<ListRow> {
 		float top = area.y - static_cast<float>(log_scroll.at);
 		for (size_t n = 0; n < reaction_log.rows.size(); ++n) {
 			const LoggedReaction &r = reaction_log.rows[reaction_log.rows.size() - 1 - n]; // (the newest first)
-			const float h = log_row_height(r);
+			const float h = log_shown_h(reaction_log.rows.size() - 1 - n);
 			ListRow row;
 			row.name = "reaction:" + std::to_string(n);
 			row.box = Rect{ area.x, top, area.w, h - LIST_GAP };

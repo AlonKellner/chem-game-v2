@@ -263,9 +263,9 @@ TEST_CASE("calculator screen: at a person's pace, the hand opens a page, picks t
 	CHECK(said->value.find("silver chloride") != std::string::npos);
 	CHECK(hand.drawn("They react"));
 	CHECK(hand.drawn("how far"));
-	// the answer's last lines under the view's foot (Stage 1488: the page is longer by its reactions' section, so the
-	// wheel goes further down before it stops): a person's wheel, two notches, to read them
-	for (int notch = 0; notch < 2; ++notch) {
+	// the answer's last lines may stand under the view's foot: a person reads on with the wheel until the line is in view
+	// (not by a count of notches: Stage 1488 moved the page's end, and the count that was enough no longer was)
+	for (int notch = 0; notch < 20 && !hand.drawn("falls "); ++notch) {
 		hand.ui->zoom(1100.0f, 600.0f, 1.0f / 1.1f);
 		hand.pause(0.12);
 	}
@@ -512,4 +512,20 @@ TEST_CASE("calculator screen: offered in the free lab, off in a puzzle unless it
 	CHECK(hand.drawn("what one substance does with another: on its page (the "));
 	hand.press("notebook:calc:compendium");
 	CHECK(hand.seen("compendium:search"));
+}
+
+TEST_CASE("calculator screen DIAG: where the page stands when the hand has come to the calculator, and how far it can still go (Stage 1488)") {
+	Hand hand;
+	hand.remember({ "silver_nitrate_aq", "sodium_chloride_aq" });
+	hand.open_page("silver_nitrate_aq");
+	hand.down_to_calculator();
+	float px = 0.0f, w0 = 0.0f, w1 = 0.0f;
+	REQUIRE(hand.seen("page:predict:with", px, w0));
+	for (int notch = 0; notch < 60; ++notch) {
+		hand.ui->zoom(1100.0f, 600.0f, 1.0f / 1.1f);
+		hand.pause(0.12);
+	}
+	hand.pause(1.0);
+	REQUIRE(hand.seen("page:predict:with", px, w1));
+	MESSAGE("DIAG with at the stop ", w0, ", at the page's end ", w1, ": ", w0 - w1, " px still to go");
 }
