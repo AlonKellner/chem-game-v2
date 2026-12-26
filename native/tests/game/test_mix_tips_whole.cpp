@@ -129,14 +129,8 @@ bool has(const std::string &text, const std::string &part) {
 
 TEST_CASE("mix tips whole: puzzle 13's pink salt with saltpetre over the funnel, at a person's pace: the pour panel offers \"the solid\" alone, and it tips both in proportion (Stage 1511)") {
 	std::unique_ptr<lab::Ui> ui = screen();
-	ui->press("menu:experiments");
-	frames(*ui, 1);
-	float x = 0.0f, y = 0.0f;
-	if (!ui->locate("experiment:pink_washed", x, y)) {
-		REQUIRE(ui->press("menu:puzzles"));
-		frames(*ui, 1);
-	}
-	REQUIRE(ui->press("experiment:pink_washed"));
+	std::string why; // (the puzzle chosen as the list's press does: far down the list, past its first screen)
+	REQUIRE_MESSAGE(ui->choose("pink_washed", why), why);
 	frames(*ui, 10);
 	REQUIRE(ui->experiment() == "pink_washed");
 	REQUIRE(lab::grams(item(*ui, "powder"), "pink_rock_salt") > 5.9);
