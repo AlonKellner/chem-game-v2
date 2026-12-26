@@ -203,12 +203,22 @@ def owed_why(had, dear, owed):
 	return f'{old}; and {owed}' if old and still else owed
 
 
-def lowered_row(new, old, rules, why=None, owed=None, steps=None):
+def debt_kept(had, dear):
+	"""(Stage 1539; Chem, 2026-12-26) DEAR, a row's debt as a records run counts it, with the figures HAD as they were
+	accepted: sulfate's 3.25 G, the x86 runner's (question 1427), became this Mac's 3.05 G when a train made its record
+	again, and main then failed on the runner. Neither lower nor gone: only the stage that pays says so (pace-work)."""
+	out = {**dear, **{k: v for k, v in had.items() if k not in ('why', 'x100')}}
+	at100 = {**(dear.get('x100') or {}), **(had.get('x100') or {})}
+	return {**out, 'x100': at100} if at100 else out
+
+
+def lowered_row(new, old, rules, why=None, owed=None, steps=None, pays=True):
 	"""(Stage 676) An experiment's (or a part's) row NEW held to its OLD one by `lowered`, at both caps: what is over the
 	margin, said, where nothing accepts it. WHY accepts it (the ceiling raised, WHY kept beside it: `work_why`). OWED (who
 	made it so, who owes the fix) keeps the old ceiling and puts the figures beside it (`owed`), themselves a ceiling: a
 	slowdown known grows no further unseen. A row with no figure over its margin loses its `owed`. (Stage 1344) STEPS: the
-	run a ceiling is written from, its steps owed as its instructions are (`owed_steps`), never raised by WHY."""
+	run a ceiling is written from, its steps owed as its instructions are (`owed_steps`), never raised by WHY. (Stage 1539)
+	PAYS: false for a records run, which leaves an old debt's figures as they were accepted (`debt_kept`)."""
 	if not old:
 		return []
 	out, dear, had_owed = [], {}, old.get('owed') or {}
@@ -239,6 +249,8 @@ def lowered_row(new, old, rules, why=None, owed=None, steps=None):
 			dear.update(figures if cap is None else {cap: {**debt, **figures}})
 	if none:
 		dear = had_owed
+	elif had_owed and not (pays or why or owed):
+		dear = debt_kept(had_owed, dear)
 	if dear and (owed or had_owed):
 		new['owed'] = {'why': owed_why(had_owed, dear, owed), **{k: v for k, v in dear.items() if k != 'why'}}
 		new.pop('paid', None)
@@ -544,7 +556,7 @@ def recut_over(part, mains, over):
 	return out
 
 
-def record_parts(run_paths, why=None, owed=None, beside=None, recut=None):
+def record_parts(run_paths, why=None, owed=None, beside=None, recut=None, pays=False):
 	"""(Stage 299) Each experiment's parts' steps into data/pace.json, from its parts' own runs (every part, each once;
 	their CPU is held to the whole's), with the points they were played from. (Stage 873) BESIDE: main's tip's part
 	rows ({id: [row]}): a part over its record's where main's is too, and the part no more than the margin over main's,
@@ -596,7 +608,7 @@ def record_parts(run_paths, why=None, owed=None, beside=None, recut=None):
 			over = []
 			for k in range(n):
 				as_played = json.loads(json.dumps(parts[k]))
-				said = lowered_row(parts[k], was[k], pace['rules'], why, owed)
+				said = lowered_row(parts[k], was[k], pace['rules'], why, owed, pays=pays)
 				if said and k < len(mains) and main_own(as_played, mains[k], was[k], pace['rules'].get('work_over', 0.25)):
 					print(f"check_pace: main's own: {i} part {k}: {'; '.join(said)} (main's tip's as dear, within its margin)")
 					continue
@@ -645,7 +657,7 @@ def parts_figures(tool, ids):
 	return {i: [part_row(r[k]) for k in sorted(r)] for i, r in got.items()}
 
 
-def make_parts(tool, ids=None, why=None, owed=None, beside=None, recut=None):
+def make_parts(tool, ids=None, why=None, owed=None, beside=None, recut=None, pays=False):
 	"""(Stage 299) bench/verify/parts.json's experiments (or IDS): every part played at once by `TOOL pace ID --part K`,
 	each its own process (its JSON in a temporary directory), then recorded (record_parts)."""
 	import tempfile
@@ -662,7 +674,7 @@ def make_parts(tool, ids=None, why=None, owed=None, beside=None, recut=None):
 	if failed:
 		print(f"check_pace: !! failed: {', '.join(failed)} (their output: {out})")
 		return 1
-	return record_parts(paths, why, owed, beside, recut) if paths else 0
+	return record_parts(paths, why, owed, beside, recut, pays) if paths else 0
 
 
 def record(survey_paths, update=False, beside=None, again=None, why=None, owed=None):
@@ -691,8 +703,8 @@ def record(survey_paths, update=False, beside=None, again=None, why=None, owed=N
 	mains = recorded([json.load(open(beside))])[0] if beside else {}
 	margin = pace.get('rules', {}).get('work_over', 0.25)
 	own = {i for i, row in experiments.items() if i in mains and main_own(row, mains[i], pace.get('experiments', {}).get(i) or {}, margin)}
-	over = {i: lowered_row(row, pace.get('experiments', {}).get(i), pace.get('rules', {}), why, owed)
-		for i, row in experiments.items()}  # (Stage 676)
+	over = {i: lowered_row(row, pace.get('experiments', {}).get(i), pace.get('rules', {}), why, owed, pays=False)
+		for i, row in experiments.items()}  # (Stage 676; 1539: a records run pays no debt)
 	for i, row in experiments.items() if owed else ():  # (Stage 1459) the CPU's floor stays with the ceilings
 		old = pace.get('experiments', {}).get(i) or {}
 		for a, b in ((row, old), (row.get('x100') or {}, old.get('x100') or {})):
@@ -1046,7 +1058,7 @@ def write_work(tool, ids=None, why=None, jobs=6, runs=None, owed=None):
 	json.dump(pace, open(PACE, 'w'), indent='\t')
 	open(PACE, 'a').write('\n')
 	if split:
-		bad += make_parts(tool, split, why, owed)
+		bad += make_parts(tool, split, why, owed, pays=True)
 	print(f'check_pace: {len(whole)} ceilings in instructions looked at, {bad} refused')
 	return 1 if bad else 0
 
@@ -1260,8 +1272,44 @@ def self_test_1501():
 	assert 'last owed by Stage 591' in missed('rates', 'at 100x: work_most 1.27', {'paid': {'why': 'Stage 591'}})
 
 
+def self_test_1539():
+	"""(Stage 1539) A records run leaves a debt as it was accepted, a machine that counts fewer or none; pace-work pays."""
+	import contextlib
+	import io
+	rules = {'steps_over': 0.10, 'cpu_share': 0.5, 'work_over': 0.25, 'owed_over': 0.05}
+	at = lambda most: {'all_steps': 100, 'most_steps': 10, 'samples': 9, 'worst': 30.0, 'work_all': 1000, 'work_most': most}
+	debt = {'why': 'since Stage 1364; Speed owes the fix', 'work_all': 1000, 'work_most': 325, 'x100': {'work_all': 1000, 'work_most': 160}}
+	old = {**at(131), 'x100': at(115), 'owed': debt}
+	mac = lambda: {**at(305), 'x100': at(122)}  # (sulfate's figures: 10x still over, 100x under its margin on this machine)
+	row = mac()
+	assert lowered_row(row, old, rules, pays=False) == [] and row['owed'] == debt and 'paid' not in row and row['work_most'] == 131, row
+	row = {**at(120), 'x100': at(110)}  # (not dear here at all)
+	assert lowered_row(row, old, rules, pays=False) == [] and row['owed'] == debt and row['work_most'] == 120, row
+	row = mac()
+	assert lowered_row(row, old, rules) == [] and row['owed'] == {'why': debt['why'], 'work_all': 1000, 'work_most': 305}, ('the paying stage lowers it', row)
+	row = {**at(345), 'x100': at(122)}
+	assert lowered_row(row, old, rules, pays=False), 'over what is owed by more than its margin: refused as ever'
+	global PACE
+	saved = PACE
+	with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+		try:  # (the ways in: a train's --update keeps it, pace-work pays it)
+			PACE = os.path.join(d, 'pace.json')
+			json.dump({'rules': rules, 'experiments': {'e': old}}, open(PACE, 'w'))
+			survey = os.path.join(d, 's.json')
+			json.dump([{**mac(), 'id': 'e', 'ended': 'complete'}], open(survey, 'w'))
+			code = record([survey], update=True)
+			kept = json.load(open(PACE))['experiments']['e']
+			paid = write_work('t', ['e'], runs=lambda t, ids, j: {'e': {**mac(), 'ended': 'complete'}})
+			after = json.load(open(PACE))['experiments']['e']
+		finally:
+			PACE = saved
+	assert (code, kept['owed']) == (0, debt), (code, kept)
+	assert (paid, after['owed']) == (0, {'why': debt['why'], 'work_all': 1000, 'work_most': 305}), (paid, after)
+
+
 def self_test():
 	self_test_1501()
+	self_test_1539()
 	self_test_1323()
 	self_test_1159()
 	self_test_1176()

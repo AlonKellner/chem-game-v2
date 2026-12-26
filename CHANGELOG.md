@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1539; tooling: a pace debt is lowered by the stage that pays it)
+
+- `docs/TDD_1539_A_DEBT_KEPT.md`. Tooling only: no record moves. A records run on the Mac, which counts fewer
+  instructions than the x86 runner, lowered an accepted debt to its own count (`sulfate`, 3.25 G to 3.05 G as Stage 1364
+  landed), and main then failed on the runner with no code slower. A records run now leaves an owed figure as it was
+  accepted; only `make pace-work` lowers it or takes it out. No limit is looser than the one accepted.
+
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land
