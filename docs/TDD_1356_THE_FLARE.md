@@ -592,9 +592,31 @@ question was whether the two are entangled. They are not, on main's side of it:
   hydrate by its own composition, or an activity that bends. An igniting ribbon's oxygen has neither.
 
 **What that does not settle, and what will.** This stage changes `surface_steps` and `carried_as` itself, so on this
-branch the search may be fed something the argument above does not cover. The instrument is already in the function:
-`halved`. One counter where it is set true, printed at the run's end, answers it with a 0 or a number and costs
-nothing. That is the measurement to make **in the same run** as the pace figures, not in a run of its own.
+branch the search may be fed something the argument above does not cover.
+
+**The sentence that stood here was wrong, and finding out why removed the probe altogether.** It read: "The instrument
+is already in the function: `halved`. One counter where it is set true, printed at the run's end, answers it with a 0
+or a number and costs nothing." `halved` IS NOT IN THIS FUNCTION. It is not in `rate_surface.cpp` on this branch and it
+is not on main: `grep -n halved native/core/src/rate_surface.cpp` finds nothing, the loop here is
+`for (int step = 0; step < 4; ++step)` -- four rounds, not eight and not forty -- and the `halved ? 40 : 8` bound I
+quoted is Critic's own, inside Stage 1456, which has landed nowhere yet. I had taken a peer's description of THEIR
+code and written it down as a fact about MINE.
+
+Correcting it showed that two different questions had been folded into one:
+
+1. *Does 1456's C_eq bracket entangle with this stage?* That is what `halved` would answer, and it is Critic's
+   instrument in Critic's function. It is already settled twice over, above, and nothing here can add to it.
+2. *Does this stage take more SUBSTEPS, and are they the flare's own price?* That is the open question, and it is
+   about the adaptive stepper, not the C_eq search at all. 1083 against 555 is a count of simulation substeps.
+
+**And the instrument for question 2 is already in the tool**, with nothing to add and nothing to revert:
+`native/hosts/headless/pace.cpp:444` keeps `most_steps = std::max(most_steps, s.steps)` -- the pace run counts the
+steps of every experiment step and reports the worst. So `make pace-hold ONLY='magnesium_oxide'` answers it directly,
+against the record, without a line of probe code entering the tree.
+
+The safest probe is the one you find you do not need. The paragraph below was written to keep a probe from costing what
+one cost Stage 1280 tonight; it is kept because its rule still holds for the next probe, but this stage no longer has
+one to govern.
 
 **And it is a probe, so it goes nowhere near a commit of this stage.** Tonight a four-line probe of mine -- an edge set
 to 0.0 -- was swept into a merge by `git commit -a`, sat in the build for four hours, and cost Stage 1280 its records:
