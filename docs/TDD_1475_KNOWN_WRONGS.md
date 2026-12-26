@@ -17,7 +17,7 @@ A test case that prints a limit and does not hold it, or holds a looser one than
 | "known wrong" said in its comments or messages (a point skipped, a figure printed, a reversed check) | said |
 | a `known_wrong` list of looser limits | list |
 
-Measured on stage-1449's tree: 26 test cases, 15 ids; with Stage 1275 merged, 25 (flame's sodium drawn yellow is a CHECK again). With Stage 1364 merged (2026-12-26), 26 under 16 ids: `sal_ammoniac_pressure_high` (Chem; the user's q1549, A, relayed by the Inbox 2026-12-25 ~23:40 UTC: "The rest of the questions: Recommendations approved"). Before this stage nothing listed them: the Inbox's list of 13
+Measured on stage-1449's tree: 26 test cases, 15 ids; with Stage 1275 merged, 25 (flame's sodium drawn yellow is a CHECK again). With Stage 1364 merged (2026-12-26), 26 under 16 ids: `sal_ammoniac_pressure_high` (Chem; the user's q1549, A, relayed by the Inbox 2026-12-25 ~23:40 UTC: "The rest of the questions: Recommendations approved"). With Stage 1491 merged (2026-12-26), 23: the exposure case, flame_brightness's salt-at-its-middle case and potassium's lilac are CHECKs again (their rows dropped at the merge). With Stage 779 merged (2026-12-26), 27 under 18 ids: `picture_waits_turn` (work, two cases), `wet_powders` (Screen; the user's q509 "B: LGTM", relayed by the Inbox 2026-12-23) and `carried_flask_beams` (kept; Screen, until its Stage 1537; the user's q1598, A, relayed by the Inbox 2026-12-26 09:10 UTC: "Recommendations approved"). Before this stage nothing listed them: the Inbox's list of 13
 WARNs and may_fails missed 13 more test cases that say their known wrong in prose.
 
 ## The registry and the lint
@@ -46,7 +46,7 @@ The user, 2026-12-25 (via the Inbox): recommendations approved, for the 13 of St
 
 | Id | Tests | Owner | Until |
 |---|---|---|---|
-| flame_salt_brightness | exposure, flame_brightness (two); flame's sodium drawn held since Stage 1275 (whitening C), its row dropped at the merge | Torch | the display's highlight roll-off (request 1193 C) |
+| flame_salt_brightness | flame_brightness (its thermal line); flame's sodium drawn held since Stage 1275 (whitening C), exposure and flame_brightness's middle since Stage 1491, their rows dropped at the merges | Torch | the display's highlight roll-off (request 1193 C) |
 | potassium_flame_feed_depth | flame (violet beside red), flame_colours (pairs), flame_names | Torch | kept: "potassium reads purplish: the feed's depth unfitted, by choice (request 1217)" |
 | flame_zone_step_split | converge | Torch | T-BURN-14 |
 | front_two_cells | front | Chem | kept, in its §20 row's words |
@@ -61,7 +61,7 @@ The user, 2026-12-25 (via the Inbox, ~23:40 UTC): recommendations approved, for 
 | Id | Tests | Owner | Words |
 |---|---|---|---|
 | flame_band_ratios | flame_colours (bands, drawn copper) | Torch | "CaOH and CuOH bands read past 0.02 by their band ratios (Stage 1195); held at 0.023 and 0.021" |
-| potassium_lilac_faint | flame_colours (lilac) | Torch | "potassium's lilac too faint beside the burner's blue (Stage 1195)"; follow-up: Torch reconciles it with q1217, where the user chose "K visible lilac" |
+| potassium_lilac_faint | none since Stage 1491 (held; its row dropped at the merge) | Torch | "potassium's lilac too faint beside the burner's blue (Stage 1195)" with q1217, where the user chose "K visible lilac" |
 | potassium_chlorate_decomposition_rate | potassium_chlorate | Chem | its §20 row's |
 | potassium_chlorate_alone_rate | potassium_chlorate (two) | Chem | its §20 row's (its source contradicts itself) |
 | lead_and_tartrate_species | salts_on_demand (two) | Chem | its §20 row's; follow-up: Chem sizes the HCl past 1 N (up to 12 times high) |

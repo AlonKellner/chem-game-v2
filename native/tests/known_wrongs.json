@@ -289,6 +289,58 @@
    "why": "the salt's one row (its two crystals one, its heat capacity constant): its pressure 15 to 26 % over Smith and Calvert's at 250 to 350 °C (docs/TDD_1364_*, section 3)",
    "until": "looked at again when heat capacities follow temperature",
    "decided": "the user, 2026-12-25 (via the Inbox, q1549): recommendations approved: A, the row as it is, the pressure listed as known wrong"
+  },
+  {
+   "id": "picture_waits_turn",
+   "file": "native/tests/game/test_work.cpp",
+   "case": "work: changed pixels coloured again in turns wait under eight frames and stay within the budget's room (O42); at rest none waits, and each shows what it shows with no turns (Stage 495)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Screen",
+   "why": "a change that fills few rows (a vessel seen close) counts its row's times the rows, too many, and a third of it waits (data/simplifications.json picture_waits_turn)",
+   "until": "",
+   "decided": "the user, 2026-12-23 (via the Inbox): q509 'B: LGTM', the provisional answer stands"
+  },
+  {
+   "id": "picture_waits_turn",
+   "file": "native/tests/game/test_work.cpp",
+   "case": "work: a change after a quiet time is coloured within the budget from its first frame, and every pixel within eight (O42); by the count kept alone it was coloured in that one frame, and O42 fires (Stage 534)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Screen",
+   "why": "the last pixel coloured in the eighth frame, not the first (picture_waits_turn)",
+   "until": "",
+   "decided": "the user, 2026-12-23 (via the Inbox): q509 'B: LGTM', the provisional answer stands"
+  },
+  {
+   "id": "wet_powders",
+   "file": "native/tests/game/test_wet_powders.cpp",
+   "case": "wet powders: crushed ice in its meltwater is seen through, whiter where it stands out of it; a precipitate's bed is opaque, as before (Stage 490)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Screen",
+   "why": "with the bench at the screen's foot the view stands 80.75 px lower, and the ice out of the water reads 2.76 L* over the ice in it (data/simplifications.json wet_powders)",
+   "until": "",
+   "decided": "the user, 2026-12-23 (via the Inbox): q509 'B: LGTM', the provisional answer stands"
+  },
+  {
+   "id": "carried_flask_beams",
+   "file": "native/tests/game/test_kept.cpp",
+   "case": "kept: a vessel carried across the bench leaves the beams whose rays fly beside it as they were, each the beam traced afresh (O12); rays said to have flown nowhere: O12 fires (Stage 518)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Screen",
+   "why": "at 2x about the flask's square the carried flask's flight crosses more of the screen, and 11,614 beams are traced again of 14,677 for every move everywhere (79 %, the check half)",
+   "until": "mended by Screen's Stage 1537",
+   "decided": "the user, 2026-12-26 (via the Inbox, q1598, 09:10 UTC): A, 779 lands with test_kept.cpp:321 marked known wrong (\"Recommendations approved\")"
   }
  ]
 }
