@@ -56,16 +56,37 @@ activity coefficient's slope, a later stage's (1589's second derivatives).
   "The liquor through": 10279 all_steps against 6433), on a scratch merge of this stage with Stage 1345: unchanged.
   Not paid by this stage; they are another cause (Pack traces yield's step 14).
 
-## The settlings' corpus (Stage 149)
+## The settlings' corpus
 
 The branch's gate found 28 of the 1,534 kept settlings (`native/tests/data/corpus/settled.jsonl`) leaving another state
-or another count of rounds: those of `alum` (step 6 "Sulfuric acid", step 5 "Until the foil is gone"), `ammine`
-(step 12 "Pour it through", steps 7 and 9) and `precipitate`. Each line's outcome is made again from the same cell, as
-Stages 539's, 850's, 1135's and 1364's were; no cell is changed. 14 lines changed in their words (the other 14 settle
-to what they left, in the same rounds). The most: `alum` step 6, 65,341 quanta (65 nmol) of aluminium hydroxide, in
-15 rounds against 9, and 59,014 quanta in 14 against 30; `ammine` step 12, 18,305 quanta (18 nmol) of ammonium ion; the
-two of `precipitate` by one quantum. Alum's lines move by under 1e-7 mol, ammine's by under 2e-8 mol: within what the
-experiments' instruments read. The corpus test passes on the remade sample (runner run 52000200086).
+or another count of rounds or joint solves. Each line's outcome is made again from the same cell, as Stages 539's, 850's,
+1135's and 1364's were; no cell is changed. All 1,534 cells still settle (the test holds every one to a settled answer,
+and it passes on the remade sample: runner run 52000200086); the 28 are the same cells with a nearby answer or another
+count of rounds. The file's text changed on 14 lines (ammine 10, alum 3, precipitate 1; the other 14 settle to the
+same state). The most: `alum` step 6, 65,341 quanta (65 nmol) of aluminium hydroxide, in 15 rounds against 9, and
+59,014 quanta in 14 against 30; `ammine` step 12, 18,305 quanta (18 nmol) of ammonium ion; `precipitate` by one quantum.
+
+## The records (every experiment's strict run, on the runners, against main's records of 3012e0e76)
+
+`make verify-record` on the stage's tip: 30 of the catalogue's experiments' digests moved, six of them (ammine, batch_settling,
+job, soap, standard_addition, yield) with no reading moved at all. Each reading's move against its instrument's resolution,
+the largest of each experiment:
+
+- Within the resolution (the record made again here, as WORKFLOW says): combustion_ideal 0.023, mixtures 0.017,
+  triiodide 0.017, extraction 0.054, heating_curve 0.034, demo 0.30, copper_cycle 0.93, oxygen_chlorate 0.005,
+  combustion 0.004, spin_law 0.001, manometer 0.001, dumas 5e-4, vacuum 4e-4, lechatelier 2e-5, neutralisation 3e-6,
+  vapour 2e-9, tap 2e-11, partial_molar_volume 8e-13; alum's digest did not move (its corpus lines do).
+- Beyond it, all of them conductivity (uS/cm, resolution 0.005 uS/cm on values of 1e4 to 6e5, a relative 1e-8 to 1e-9):
+  quota 2.9e3 resolutions (14 uS/cm on 347,846, a relative 4e-5), iodine_clock 1.2e3 (5.8 uS/cm on 10,662, 5e-4), rate
+  143 (2e-6 relative), boiling_point 21 (4e-7), crystal_violet 11 (8e-6), entropy 3.4 (3e-8). The likely cause (not
+  measured apart): the cells that hold a liquid solute settle to the nearby balance the matrix now reaches (the joint solves settle where they gave up
+  before), and the solution's conductivity sums every ion's amount against a resolution far finer than the settling's
+  own. They go to `make approvals` after the land.
+
+## Puzzle 40's film
+
+Stage 1593 (landed 2026-12-26 20:40) tests that cell: the new solver settles it in 3 rounds; the old solver still gives up on
+it, and 1577's rule does not mend it. This stage leaves it.
 
 ## What is left
 
@@ -79,6 +100,6 @@ experiments' instruments read. The corpus test passes on the remade sample (runn
   2.2e-6, water's step about 1e8 to 1.8e9 quanta, the temperature stuck at 471 K after a 302 -> 438 -> 321 -> 471 K
   swing in the first four rounds). The exit's mend fired 41,214 times in the equilibrium tests alone and was dropped.
   The same cell run alone (`equilibrium_open` on main plus 1577) still gets no answer ("the rounds take next to
-  nothing of their steps"): an open miss, Chem's, in the new solver's corpus. Watch's per-secant share (the
+  nothing of their steps"): settled in 3 rounds by the new solver (Stage 1593), the old one still giving up. Watch's per-secant share (the
   temperature's share judged against the secant's own move) is not built: the fixed 1e-3 holds and no failure is known
   against it.
