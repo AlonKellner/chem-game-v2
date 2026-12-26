@@ -1,18 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1563; the compendium's substances and kinds, engine-free: T-COMPEND-A)
-
-- `docs/TDD_1563_COMPENDIUM_SUBSTANCES.md`, GAME_SPEC §13.27 and §18 CV1, CV5 (version 0.1562.3).
-  `lab::compendium::kind_of` (a species is an element's simple substance, a compound or an ion, from its atoms and charge
-  alone), `substances`, `substance_of` (the species of one scientific name and one formula one page: water, ice and steam
-  one; a hydrate its own), `simple_substances` (an element's allotropes together), the state at 25 C (the species not
-  dissolved of lowest standard Gibbs energy per formula unit, from the table's own thermo) and `standard_gibbs`; CV1 and CV5
-  each with a self-test. The lab's table: 372 species, 27 elements', 243 compounds, 102 ions; 314 pages, 42 folded. The
-  Inbox's five unverified things settled, each with a test: the readout is `ItemView::contents` (its formula as written,
-  the wall among it); the air is the kernel's air cell, `LabView::air_mol` (no argon); signs carry no kind; there was no
-  per-species Gibbs routine; the progress reader takes an unknown key (and does not keep it). The compendium's list is
-  untouched. No record moves.
-
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
@@ -268,6 +255,19 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1580.2 (2026-12-26, Stage 1563; the compendium's substances and kinds, engine-free: T-COMPEND-A)
+
+- `docs/TDD_1563_COMPENDIUM_SUBSTANCES.md`, GAME_SPEC §13.27 and §18 CV1, CV5 (version 0.1562.3).
+  `lab::compendium::kind_of` (a species is an element's simple substance, a compound or an ion, from its atoms and charge
+  alone), `substances`, `substance_of` (the species of one scientific name and one formula one page: water, ice and steam
+  one; a hydrate its own), `simple_substances` (an element's allotropes together), the state at 25 C (the species not
+  dissolved of lowest standard Gibbs energy per formula unit, from the table's own thermo) and `standard_gibbs`; CV1 and CV5
+  each with a self-test. The lab's table: 372 species, 27 elements', 243 compounds, 102 ions; 314 pages, 42 folded. The
+  Inbox's five unverified things settled, each with a test: the readout is `ItemView::contents` (its formula as written,
+  the wall among it); the air is the kernel's air cell, `LabView::air_mol` (no argon); signs carry no kind; there was no
+  per-species Gibbs routine; the progress reader takes an unknown key (and does not keep it). The compendium's list is
+  untouched. No record moves.
 
 ## 0.1580.1 (2026-12-26, Stage 1542; the signs along the steps: whole coefficients, no reagent the vessel does not hold, no steam told as the freezing wanes)
 
