@@ -863,6 +863,9 @@ recommendation: yes, a fifth cup, because it brings a new step and not only a fi
 leave a crust, so the dish cannot part them. Part one can: a little of each, boiled down until it is nearly full and cooled in the cold
 bath, gives crystals back only from the saltpetre (24: cold takes room away; salt hardly cares, 22). So the test uses chalk, the acid just
 found, the dish and the cold, four doors, in an order the player has to think out.
+Built and run (Flow's Stage 1528): the sample is boiled in a 50 mL beaker, not a tube, to 1.5 g of water, left ten minutes to cool (a hot
+beaker cracks in the ice), then stirred in the bath twenty minutes: 0.285 g of saltpetre, none from the salt, none from either with no boiling.
+Six tubes (the same five serve the first two steps), two pans, a 2000 mL bath.
 
 ### 42. Clean up the spill (S)
 **Asked:** the sand clean and dry, and the spilled acid made into salt you can hand in. *Bench: 20 g of sand that acid was spilled on, a jar of

@@ -97,45 +97,24 @@ bool crust(lab::Lab &l, const std::string &cup) {
 }
 // 5 mL boiled down in a tube to under `left` g of water, cooled 5 minutes, stood in the ice and stirred 20 minutes:
 // the grams of crystals in it
-double cold_back(lab::Lab &l, const std::string &cup, const std::string &tube, double left) {
-	must(l, pour_ml(cup, tube, 5));
+double cold_back(lab::Lab &l, const std::string &cup, const std::string &pan, const std::string &tube, double left) {
+	must(l, pour_ml(cup, left > 0.0 ? pan : tube, 5));
 	if (left > 0.0) {
-		boil_down(l, tube, left, 0.04);
-		MESSAGE("  " << cup << " boiled down: " << grams_in(l, tube, "water") << " g of water, " << solids(l, tube) << " g solid at " << item(l, tube).celsius << " C");
-		for (const lab::ItemView &it : l.view().items) {
-			const double na = lab::grams(it, "sodium_ion") + lab::grams(it, "potassium_ion") + lab::grams(it, "sodium_chloride") + lab::grams(it, "potassium_nitrate");
-			if (na > 1e-4) {
-				MESSAGE("  salt " << na << " g in " << it.id << " (" << it.kind << ")");
-			}
-		}
-		for (int k = 0; k < 1; ++k) {
-			must(l, wait_s(30));
-			for (const lab::ItemView &it : l.view().items) {
-				const double na = lab::grams(it, "sodium_ion") + lab::grams(it, "potassium_ion") + lab::grams(it, "sodium_chloride") + lab::grams(it, "potassium_nitrate");
-				if (na > 1e-4) {
-					MESSAGE("  after 30 s: salt " << na << " g in " << it.id << " (" << it.kind << ")");
-				}
-			}
-			{
-				std::string all;
-				for (const lab::SubstanceView &sv : item(l, tube).contents) {
-					all += sv.species + (sv.wall ? "[wall]" : "") + sv.phase + "=" + std::to_string(sv.g) + " ";
-				}
-				MESSAGE("  contents: " << all);
-			} // (glass rated to a 100 K quench: cooled first)
-			MESSAGE("    +" << 30 * (k + 1) << " s: water " << grams_in(l, tube, "water") << ", kno3 " << grams_in(l, tube, "potassium_nitrate") << ", nacl " << grams_in(l, tube, "sodium_chloride") << ", " << item(l, tube).celsius << " C");
-		}
-		MESSAGE("  " << cup << " cooled: " << grams_in(l, tube, "water") << " g of water, ice " << grams_in(l, tube, "ice") << ", saltpetre " << grams_in(l, tube, "potassium_nitrate") << " g at " << item(l, tube).celsius << " C");
+		boil_down(l, pan, left, 0.04);
+		MESSAGE("  " << cup << " boiled down: " << grams_in(l, pan, "water") << " g of water, " << solids(l, pan) << " g solid at " << item(l, pan).celsius << " C");
+		must(l, wait_s(600)); // (a hot glass cracks in the ice: 36 C after ten minutes did not, 98 C did (Stage 714))
+		MESSAGE("  " << cup << " cooled to " << item(l, pan).celsius << " C, " << grams_in(l, pan, "water") << " g of water");
 	}
-	must(l, stand_in(tube, "bath"));
-	must(l, stir(tube, true));
+	const std::string &cold = left > 0.0 ? pan : tube; // (the boiled-down pan itself goes into the ice)
+	must(l, stand_in(cold, "bath"));
+	must(l, stir(cold, true));
 	for (const double s : { 300.0, 300.0, 600.0 }) {
 		must(l, wait_s(s));
-		MESSAGE("  " << cup << " in the ice: " << grams_in(l, tube, "potassium_nitrate") << " g of saltpetre, " << grams_in(l, tube, "sodium_chloride") << " g of salt, water " << grams_in(l, tube, "water") << " g, ice " << grams_in(l, tube, "ice") << " at " << item(l, tube).celsius << " C");
+		MESSAGE("  " << cup << " in the ice: " << grams_in(l, cold, "potassium_nitrate") << " g of saltpetre, " << grams_in(l, cold, "sodium_chloride") << " g of salt, water " << grams_in(l, cold, "water") << " g, ice " << grams_in(l, cold, "ice") << " at " << item(l, cold).celsius << " C");
 	}
-	must(l, stir(tube, false));
-	CHECK(grams_in(l, tube, "water") > 0.3); // (nothing ran out of a cracked tube)
-	return solids(l, tube);
+	must(l, stir(cold, false));
+	CHECK(grams_in(l, cold, "water") > 0.3); // (nothing ran out of a cracked tube)
+	return solids(l, cold);
 }
 
 } // namespace
@@ -193,7 +172,7 @@ TEST_CASE("puzzles: 41, five clear cups: chalk finds the acid; the acid and a cr
 	REQUIRE(!water.empty());
 	REQUIRE(salts.size() == 2);
 	// 4. a little of each crusting cup boiled down to a third and stood in the ice: crystals from the saltpetre alone
-	const double first = cold_back(*l, salts[0], "pan_1", 1.5), second = cold_back(*l, salts[1], "pan_2", 1.5);
+	const double first = cold_back(*l, salts[0], "pan_1", "t1", 1.5), second = cold_back(*l, salts[1], "pan_2", "t2", 1.5);
 	MESSAGE("boiled down and cooled: " << salts[0] << " " << first << " g, " << salts[1] << " " << second << " g of crystals");
 	CHECK(std::max(first, second) > 0.1); // (some 0.29 g by the sums)
 	CHECK(std::min(first, second) < 0.005);
@@ -215,7 +194,7 @@ TEST_CASE("puzzles: 41's wrong ways: the dish leaves a crust from both salts; th
 	// cup_c is the salt water and cup_e the saltpetre water (the bench's own; the player does not know it)
 	CHECK(crust(*l, "cup_c"));
 	CHECK(crust(*l, "cup_e"));
-	const double salt = cold_back(*l, "cup_c", "t1", 0.0), saltpetre = cold_back(*l, "cup_e", "t2", 0.0);
+	const double salt = cold_back(*l, "cup_c", "", "t1", 0.0), saltpetre = cold_back(*l, "cup_e", "", "t2", 0.0);
 	MESSAGE("the cold alone: salt water " << salt << " g, saltpetre water " << saltpetre << " g of crystals");
 	CHECK(salt < 0.005);
 	CHECK(saltpetre < 0.005); // (1 mol/kg: under what water holds at 0 C, 1.30)
@@ -232,19 +211,4 @@ TEST_CASE("puzzles: 41's wrong ways: the dish leaves a crust from both salts; th
 	const auto w = std::find_if(g.begin(), g.end(), [](const lab::Goal &x) { return x.id == "water"; });
 	REQUIRE(w != g.end());
 	CHECK_FALSE(w->met); // (no chloride, no sodium: only its nitrate and potassium keep it out)
-}
-
-TEST_CASE("probe: a hot pan stood in the ice (Stage 1528, not kept)") {
-	auto l = bench_of(BENCH);
-	must(*l, pour_ml("cup_c", "pan_1", 5));
-	heat(*l, "pan_1", 0.1);
-	must(*l, wait_s(60));
-	off(*l);
-	must(*l, wait_s(20));
-	MESSAGE("before: water " << grams_in(*l, "pan_1", "water") << " g at " << item(*l, "pan_1").celsius << " C");
-	must(*l, stand_in("pan_1", "bath"));
-	for (int k = 0; k < 6; ++k) {
-		must(*l, wait_s(5));
-		MESSAGE("  +" << 5 * (k + 1) << " s: water " << grams_in(*l, "pan_1", "water") << " g, Na " << grams_in(*l, "pan_1", "sodium_ion") << " at " << item(*l, "pan_1").celsius << " C; bath water " << grams_in(*l, "bath", "water") << " g, Na " << grams_in(*l, "bath", "sodium_ion"));
-	}
 }

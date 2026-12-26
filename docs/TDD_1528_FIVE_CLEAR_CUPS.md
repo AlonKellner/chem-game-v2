@@ -21,7 +21,19 @@ the old terms let it in).
 `test_puzzles_1528.cpp`: the guess by height fails; the road (chalk, acid and chalk, the dish, boiled down and cold) meets all
 five; the dish crusts from both salts, the cold alone gives nothing from either, and saltpetre water in the water's jug
 fails. Stage 1335's 41 case removed (the bench it played changed); test_puzzle_mysteries' row gains cup_e and saltpetre's
-words. Numbers from the run: (fill in: the crystals at 5, 10 and 20 minutes; the boiled tube's water).
+words. Numbers from the run (the one case; Stage 1528): 5 mL of a crusting cup is boiled in a 50 mL beaker (a "pan") at valve 0.04 to 1.5 g of
+water (102 C), left 10 minutes (36 C, 1.16 g of water), then stood in the 2000 mL ice bath and stirred for 20 minutes: the saltpetre water
+gives 0.285 g of crystals (the sums said about 0.29), the salt water none; 5 mL of either cup straight into the ice with no boiling gives
+none (4.99 g of water kept).
+
+## What the run taught the bench
+- **A hot beaker cracks in the ice** (Stage 714, GAME_SPEC §6 Glass that cracks: glass is rated for a 100 K quench). The first run stood a
+  98 C pan in the bath at once; it cracked at 80 s and drained onto the floor (cell `floor~0`; the world's totals held, Chem read them cell
+  by cell). The pan must cool first: 10 minutes (36 C) did not crack, and the hints say "let it cool, then the ice".
+- **A tube is no pan.** The first draft boiled the sample in a test tube; its liquid and salt were gone within 30 s of the burner going
+  off, with no ice. Whether that tube cracked is Mishap's to say (T-MISHAP-7); the bench boils in pans (two 50 mL beakers) so nothing waits.
+- **Room**: two pans and two tubes cannot all stand on the shelf with the bath, so the bench has six tubes (the road needs five: the
+  same tubes serve the acid test and the crumb test) and the bath is a 2000 mL beaker (600 g of ice, 200 g of water) so the two pans stand in it at once.
 
 ## Records
 No record moves (a puzzle bench only).

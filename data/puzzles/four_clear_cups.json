@@ -255,9 +255,9 @@
 			"id": "bath",
 			"kind": "vessel",
 			"glassware": "beaker",
-			"volume_ml": 1000,
+			"volume_ml": 2000,
 			"wall": "glass",
-			"wall_g": 230,
+			"wall_g": 400,
 			"at": [
 				33,
 				20
@@ -266,11 +266,11 @@
 			"label": "ice bath",
 			"contents": {
 				"ice": {
-					"g": 300,
-					"particles": 6000
+					"g": 600,
+					"particles": 12000
 				},
 				"water": {
-					"g": 100
+					"g": 200
 				}
 			}
 		},

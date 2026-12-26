@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1528; puzzle 41 gains a fifth clear cup)
+
+- **Puzzle 41, "Five clear cups"** (round 3, q1481): a fifth cup of saltpetre water (1 mol/kg), its jug, and a new step. Boiled dry, salt
+  water and saltpetre water both leave a crust; a sample of each boiled down to about a third in a 50 mL beaker, cooled ten minutes
+  (a hot beaker cracks in the ice) and stirred in the ice gives crystals from the saltpetre alone (0.285 g), and nothing from either with
+  no boiling. The jugs' limits fall to what the road leaves; the water's jug refuses nitrate and potassium.
+  - **No record moves**: a puzzle bench only. Stage 1335's 41 case moves to `test_puzzles_1528.cpp`.
+
 ## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
 
 - `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1. The user's item 53 (the inbox's answer to question 1384): a
