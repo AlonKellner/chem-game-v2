@@ -1,0 +1,7 @@
+given {"do": "submit", "item": "chalk", "slot": 1}
+wait 1
+move <goals:dissolved>
+says all of the chalk dissolved
+wait 1
+click
+says all of the chalk dissolved in one cup Ca2+

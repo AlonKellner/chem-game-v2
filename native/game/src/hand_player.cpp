@@ -151,8 +151,8 @@ const a11y::Element *HandPlayer::under(const std::vector<a11y::Element> &tree, f
 		return smallest();
 	}
 	if (name.rfind("square:", 0) == 0) {
-		// (Stage 1438) a control over the bench that no tutorial's gesture names (a puzzle's hint, its walk-through)
-		if (const a11y::Element *e = smallest(); e != nullptr && (e->role == a11y::Role::Button || e->role == a11y::Role::Tab || e->role == a11y::Role::TextField || e->role == a11y::Role::Slider)) {
+		// (Stage 1438) a control over the bench that no tutorial's gesture names (a puzzle's hint, its walk-through, a goal's chip)
+		if (const a11y::Element *e = smallest(); e != nullptr && (e->role == a11y::Role::Button || e->role == a11y::Role::Tab || e->role == a11y::Role::TextField || e->role == a11y::Role::Slider || family_of(e->name) == "goals")) {
 			return e;
 		}
 		square = name.substr(7);

@@ -1,3 +1,5 @@
+move <booknote:help>
+wait 1
 move <walkthrough>
 click
 says walk-through

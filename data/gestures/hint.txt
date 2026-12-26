@@ -1,3 +1,5 @@
+move <booknote:help>
+wait 1
 move <hint>
 click
 says 1 of 3

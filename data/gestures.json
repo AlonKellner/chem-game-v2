@@ -216,7 +216,7 @@
 		{"id": "compendium_page_scroll", "since": 1295, "at": "fizz", "does": "scroll a substance's page in the compendium", "marks": ["click compendium", "wheel"]},
 		{"id": "experiments_bar", "since": 78, "at": "fizz", "does": "scroll the list of experiments by its bar", "marks": ["click menu", "drag nothing"]},
 		{"id": "element_card", "since": 1254, "at": "fizz", "does": "press an element's name on a substance's card to look it up", "marks": ["click element"]},
-		{"id": "ideal_sides", "since": 301, "at": "free_lab", "does": "show the real lab and the ideal one side by side, and look at the ideal one", "marks": ["click shadow", "do shadow"]},
+		{"id": "ideal_sides", "since": 301, "at": "fizz", "does": "show the real lab and the ideal one side by side, and look at the ideal one", "marks": ["click shadow", "do shadow"]},
 		{"id": "burner_gas_knob", "since": 779, "at": "boiling", "does": "light a burner and set its flame by the gas knob on the burner's own card", "marks": ["drag square", "do valve"]},
 		{"id": "burner_air_knob", "since": 779, "at": "boiling", "does": "set a burner's air by the air knob on the burner's own card", "marks": ["drag square", "do collar"]},
 		{"id": "clock_menu", "since": 779, "at": "fizz", "does": "pin the clock's menu open at the top of the screen, and read all it holds", "marks": ["click booknote"]},
@@ -224,6 +224,7 @@
 		{"id": "reference_row", "since": 1486, "at": "fizz", "does": "find a substance's density in the reference's table, and open its row", "marks": ["click reference"]},
 		{"id": "element_slot", "since": 1411, "at": "fizz", "does": "look at a substance of copper, then find copper in the periodic table and open its page", "marks": ["click ptable"]},
 		{"id": "tap_stand", "since": 1400, "at": "tap", "does": "fill the beaker that stands under the tap, part of the way", "marks": ["click fill", "do fill"]},
-		{"id": "tap_held", "since": 1398, "at": "tap", "does": "hold the small beaker under the tap in your hand, and let the tap fill it part of the way", "marks": ["drag item", "do fill"]}
+		{"id": "tap_held", "since": 1398, "at": "tap", "does": "hold the small beaker under the tap in your hand, and let the tap fill it part of the way", "marks": ["drag item", "do fill"]},
+		{"id": "goal_chip", "since": 1513, "at": "sharp_or_deep", "does": "press a goal's chip at the top of the bench, and see its slot in Storage", "marks": ["click goals"]}
 	]
 }
