@@ -62,7 +62,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	}
 	for (const char *n : { "cabinet", "trash", "trash:empty", "outbox", "pause", "check", "reset", "tutorial:strict", "notices", "notices:close", "debug", "lights",
 			     "notebook", "circuit:create", "circuit:close", "circuit:up", "readout:probe:holder", "search:supplies", "search:storage", "speed:1", "tubing:new",
-			     "choose:wire", "choose:reset", "report:check", "predict:make", "view:fit", "view:whole", "shadow:real", "shadow:ideal", "shadow:both", "safety:lungs", "safety:room" }) {
+			     "choose:wire", "choose:reset", "report:check", "predict:make", "view:fit", "view:whole", "shadow:real", "shadow:ideal", "shadow:both", "safety:lungs", "safety:eyes", "safety:body", "safety:hands", "gear:goggles", "gear:lab_coat", "gear:gloves", "gear:gas_mask", "safety:room" }) {
 		add(n);
 	}
 	for (int k = 0; k < 4; ++k) {
@@ -131,6 +131,9 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	// (Stage 1277, §13.27) the compendium's search, chips and rows, while its page is shown
 	if (compendium_shown()) {
 		add("compendium:search");
+		if (ptable_door()) {
+			add("compendium:ptable");
+		} // (Stage 1581) the "periodic table" button atop the list
 		for (const auto &[name, r] : comp_chips()) {
 			add(name);
 		}

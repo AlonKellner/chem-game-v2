@@ -12,7 +12,7 @@
     Fe(NO3)3), and a clear water with zinc in it (4 mmol Zn(NO3)2, 2.1 hydroxides to a zinc as in 67's 13 mL);
   - five funnels with paper and two flasks.
 - Five handed-in goals: chalk, barium white, blue flakes, rust and zinc white. Each is its solid at 80 % of what its pair makes (0.32,
-  0.37, 0.31, 0.22 and 0.31 g) and each other solid ≤ 0.01 g. The bench is not secret: the reaction's notice and sign name the solid,
+  0.37, 0.31, 0.22 and 0.31 g) and each other solid ≤ 0.01 g and at most 1 g of water on the handed-in item (Stage 1606). The bench is not secret: the reaction's notice and sign name the solid,
   as the walk-through's "Then" asks.
 - `data/puzzles.json`: 55a after 55 in `two_waters`, with its hints and explanation from the walk-through.
 - `data/sources.json`: the bench's design row.
@@ -22,10 +22,10 @@
 
 | Way | On the paper | Goal |
 |---|---|---|
-| Each pair mixed, filtered, handed in under its name | (fill in from the run's messages) | all five met |
+| Each pair mixed, filtered, handed in under its name | the pair's solid and at most a gram of water (the runner's messages, Stage 1606) | all five met |
 | The other way round (zinc into base, acid into baryta) | | met |
 | Barium white handed in as chalk; chalk as zinc white | | not met |
-| Blue water, zinc water and both sodas in one cup | blue flakes and zinc white together | not met |
-| The blue cup handed in whole, unfiltered | | (Puzzle's answer) |
+| Blue pair and zinc pair into one 250 mL flask (Stage 1606: the first test poured 80 mL into a 50 mL beaker, part spilled; a flask has the room) | blue flakes and zinc white together | neither met (each handed in in turn) |
+| The blue cup handed in whole, unfiltered | the solid with 40 g of water | not met: the solid is separated from its water (Puzzle: "the solid you separate"), by the paper or by pouring a settled cup off (0.1 g of pore water left); each goal holds at most 1 g of water, as puzzle 71's `base_leaves` does (Stage 1606, closes an exploit) |
 
 No record moves: a puzzle's bench is not digested.

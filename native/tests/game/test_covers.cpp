@@ -124,6 +124,7 @@ TEST_CASE("covers: an open panel's place is left out of the pass from the frame 
 		painted();
 	}
 	REQUIRE(!ui->view_moving());
+	REQUIRE_MESSAGE(reach::cut_off(*ui, "item:flask").empty(), reach::cut_off(*ui, "item:flask")); // (Stage 1607)
 	const auto click = [&](const std::string &what) {
 		float x = 0, y = 0;
 		if (!reach::locate(*ui, what, x, y)) {

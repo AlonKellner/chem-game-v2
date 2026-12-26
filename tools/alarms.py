@@ -371,15 +371,21 @@ def landed_stages():
 def tips_on_main(states, cwd=ROOT):
 	"""(Stage 1457, docs/TDD_1457_CARRIED_IS_LANDED.md) Those of the branches STATES ({branch: its land state}) whose work is on
 	main whatever stage's name it landed under: its tip on origin is on origin/main, or, its branch deleted there, the tip the
-	train had. A branch with a newer commit is not. 2026-12-25: 721 landed within 1179 at 13:18, and was told of 13.8 h out."""
+	train had. A branch with a newer commit is not. 2026-12-25: 721 landed within 1179 at 13:18, and was told of 13.8 h out.
+	(Stage 1614) Nor is it out where all it has past main are merges and commits of no file (a sign-off's): 1173, landed within
+	1514, was told of 27 h out for three merges of main, and 1574, landed within 1513, for its sign-off."""
 	def git(*args):
 		return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=60)
 	refs = "refs/remotes/origin/"
+
+	def no_work(b):  # (one of 30 newest commits that changes a file is enough to say no)
+		got = git("log", "--no-merges", "--max-count=30", "--format=", "--name-only", "origin/main.." + refs + b)
+		return got.returncode == 0 and not got.stdout.strip()
 	try:
 		of = lambda *merged: {r[len(refs):] for r in git("for-each-ref", *merged, "--format=%(refname)", refs + "stage-*").stdout.split()}
 		there, on = of(), of("--merged=origin/main")
 		return {b for b, s in states.items() if b in on or (b not in there and s.get("train_tip")
-		        and git("merge-base", "--is-ancestor", s["train_tip"], "origin/main").returncode == 0)}
+		        and git("merge-base", "--is-ancestor", s["train_tip"], "origin/main").returncode == 0) or (b in there and no_work(b))}
 	except (OSError, subprocess.SubprocessError):
 		return set()
 
@@ -601,10 +607,11 @@ def gather(now, known_reader=None, pending=None, smooth_reader=None):
 				pass
 	on_main = landed_stages()
 	out = {b: s for b, s in states.items() if s.get("train") in OUT and b not in queued}
-	carried = tips_on_main(out)  # (Stage 1457)
+	asked = signed_requests(now)
+	carried = tips_on_main({**{b: {} for b, _, _ in asked}, **out})  # (Stage 1457; and those signed alone, Stage 1614)
 	alarms = known_alarms(cached.get("known"), now, claims, lands_since_of, pending or pending_run, reached_by) + out_alarms(
 		{b: s for b, s in out.items() if b not in carried}, queued, now, claims, on_main) + held_alarms(states, queued, now, claims) + smooth_alarms(smooth, claims) + unqueued_alarms(
-		signed_requests(now), states, queued, now, claims, on_main)
+		[x for x in asked if x[0] not in carried], states, queued, now, claims, on_main)
 	import pace_daily  # (Stage 678) a long experiment dearer than its record, found by the daily hold
 	alarms += pace_daily.alarm(pace_daily.state(), lambda n: owner_said(n, claims))
 	import errors  # (Stage 1044) queued branches that hold each other
@@ -828,9 +835,14 @@ def self_test():
 			return got.stdout.strip()
 		g("init", "-q")
 		tip = {}
-		for name in ("base", "carried", "main", "newer"):
+		for name in ("base", "carried", "main", "signed", "newer", "last"):  # ("signed" and "last" change no file)
+			if name == "newer":
+				with open(os.path.join(r, "f"), "w") as f:
+					f.write("work")
+				g("add", "f")
 			g("commit", "-q", "--allow-empty", "-m", name)
 			tip[name] = g("rev-parse", "HEAD")
+		merged = g("commit-tree", tip["carried"] + "^{tree}", "-p", tip["carried"], "-p", tip["main"], "-m", "main merged")
 		g("update-ref", "refs/remotes/origin/main", tip["main"])
 		g("update-ref", "refs/remotes/origin/stage-721", tip["carried"])
 		g("update-ref", "refs/remotes/origin/stage-722", tip["newer"])
@@ -838,6 +850,11 @@ def self_test():
 		here = {"stage-721": s("carried"), "stage-722": s("carried"), "stage-723": s("carried"), "stage-724": s("newer"),
 		        "stage-725": {"train": "stopped"}}
 		assert tips_on_main(here, r) == {"stage-721", "stage-723"}, tips_on_main(here, r)
+		# (Stage 1614) past main by a sign-off or a merge of main alone: landed (1574, 1173); work under an empty commit: not
+		for b, at in (("726", tip["signed"]), ("727", merged), ("728", tip["last"])):
+			g("update-ref", f"refs/remotes/origin/stage-{b}", at)
+		got = tips_on_main({f"stage-{n}": {} for n in (726, 727, 728, 729)}, r)
+		assert got == {"stage-726", "stage-727"}, got
 	# (Stage 1264) a branch renamed: silent while the new one is queued or has landed since, told where it is neither
 	ren = {"stage-recfix": {"train": "stopped", "train_at": t0 - 4 * 3600,
 	                        "train_hint": "taken out of the queue by Screen: renamed stage-1191; queued again by its land"}}

@@ -148,9 +148,21 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		add(PagePart::Title, "", Rect{ x0, y, W, 36.0f }, k.el.element->name + "\t" + k.el.element->symbol, 0, cards::ACCENT, 26.0f);
 		y += 44.0f;
 		add(PagePart::Picture, "", Rect{ x0, y, 120.0f, 120.0f });
+		if (ptable_door()) { // (Stage 1581) its slot on the periodic table: the table's view, eased as the reference's "elements" entry eases it (review: where the bench gives it)
+			const std::string at = "on the periodic table";
+			add(PagePart::Chip, "page:slot:" + k.el.element->symbol, Rect{ x0 + 132.0f, y + 4.0f, static_cast<float>(typeset::width(at, 12.0f)) + 14.0f, 24.0f }, at, 2, INK, 12.0f);
+		}
 		y += 128.0f;
 		facts(k.facts);
-		heading("SUBSTANCES YOU HAVE MET WITH " + [&] {
+		if (!k.el.simple.empty()) { // (Stage 1581) its own simple substances: iron, or oxygen's O2 and O3 together
+			heading("AS A SUBSTANCE");
+			for (const std::string &s : k.el.simple) {
+				add(PagePart::Met, "", Rect{ x0, y, W, 36.0f }, s);
+				add(PagePart::Goto, "page:goto:" + s, Rect{ x0 + W - 48.0f, y + 2.0f, 46.0f, 32.0f }, s);
+				y += 40.0f;
+			}
+		}
+		heading("COMPOUNDS AND IONS YOU HAVE MET WITH " + [&] { // (review: the section holds ions too)
 			std::string up = k.el.element->name;
 			std::transform(up.begin(), up.end(), up.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
 			return up;
@@ -161,7 +173,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 			y += 40.0f;
 		}
 		if (k.el.met.empty()) {
-			words("none met yet", DIM, 13.0f, 60);
+			words(k.el.simple.empty() ? "none met yet" : "no compound met yet", DIM, 13.0f, 60);
 		}
 		sources_list();
 		k.height = y;
@@ -188,16 +200,46 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		const float pw = static_cast<float>(typeset::width(phase, 12.0f)) + 14.0f;
 		add(PagePart::Chip, "", Rect{ x, y, pw, 24.0f }, phase, 0, DIM, 12.0f);
 		x += pw + 6.0f;
+		// (mend) "only in solution" is said where the table keeps no dry species of the formula or a hydrate of it, and of no ion; else a dissolved substance tells no state chip
+		const compendium::Substance *whole = compendium::substance_of(table, k.sub.species);
+		const bool says_state = k.sub.state != 'n' && (k.sub.state != 'a' || (whole != nullptr && compendium::kept_only_dissolved(table, *whole)));
+		if (says_state) { // (Stage 1581) its state at 25 C, the compounds view's facet; (review) only where the table can tell it
+			// a dissolved species' page names the substance whose state it is (hydrogen chloride at 25 C: gas; the solution is no gas)
+			const std::string who = k.sub.phase == 'a' ? (k.sub.scientific.empty() ? k.sub.first : k.sub.scientific) + " " : std::string();
+			const std::string at = k.sub.state == 'a' ? std::string("this lab keeps it only in solution")
+														: who + "at 25 \xC2\xB0" "C: " + PHASE[k.sub.state == 's' ? 0 : k.sub.state == 'l' ? 1 : 2];
+			const float sw = static_cast<float>(typeset::width(at, 12.0f)) + 14.0f;
+			add(PagePart::Chip, "", Rect{ x, y, sw, 24.0f }, at, 0, DIM, 12.0f);
+			x += sw + 6.0f;
+		}
+		const bool plain = !ptable_door() && compendium::kind_of(table, k.sub.species) == compendium::Kind::Element; // (review: an element's label opens the table, withheld in a puzzle)
 		for (const std::string &l : k.sub.labels) {
 			const float cw = static_cast<float>(typeset::width(l, 12.0f)) + 14.0f;
 			if (x + cw > x0 + W) {
 				x = x0;
 				y += 28.0f;
 			}
-			add(PagePart::Chip, "page:label:" + l, Rect{ x, y, cw, 24.0f }, l, 1, INK, 12.0f);
+			add(PagePart::Chip, plain ? std::string() : "page:label:" + l, Rect{ x, y, cw, 24.0f }, l, plain ? 0 : 1, plain ? DIM : INK, 12.0f);
 			x += cw + 6.0f;
 		}
 		y += 32.0f;
+	}
+	// (mend) the list folds a substance's states into one row, so each other state met has its page here: its facts, its reactions seen (each page keeps its own)
+	if (const compendium::Substance *whole = compendium::substance_of(table, k.sub.species)) {
+		std::vector<std::string> others;
+		for (const std::string &o : whole->species) {
+			if (o != k.sub.species && memory.met.count(o) != 0) {
+				others.push_back(o);
+			}
+		}
+		if (!others.empty()) {
+			heading("OTHER STATES YOU HAVE MET");
+			for (const std::string &o : others) {
+				add(PagePart::Met, "", Rect{ x0, y, W, 36.0f }, o, 1); // (index 1: it says its phase, "gas")
+				add(PagePart::Goto, "page:goto:" + o, Rect{ x0 + W - 48.0f, y + 2.0f, 46.0f, 32.0f }, o);
+				y += 40.0f;
+			}
+		}
 	}
 	if (!k.sub.elements.empty()) {
 		add(PagePart::MadeOf, "", Rect{ x0, y, W, 24.0f });
@@ -654,12 +696,28 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 			page_fresh = true;
 			return true;
 		}
+		if (p.kind == PagePart::Chip && starts(p.name, "page:slot:") && ptable_door()) { // (Stage 1581) an element's page to its slot: the table
+			const bool gently = comp_views_shown(); // (review: from a page over the list, the table at once, as the strip's "elements" does)
+			page_trail.clear();
+			page_back_to();
+			comp_choose(true, gently);
+			return true;
+		}
 		if (p.kind == PagePart::Chip) { // (§13.28) a label's chip: the list, filtered by it
+			// (review) the list holds no elements, and ions only with their chip: an element's label goes to the periodic table, an ion's turns the ions on
+			const compendium::Kind kind = compendium::kind_of(table_of(view.table), k.sub.species);
+			const bool gently = comp_views_shown();
+			page_trail.clear();
+			page_back_to();
+			if (kind == compendium::Kind::Element && ptable_door()) {
+				comp_choose(true, gently);
+				return true;
+			}
 			comp_label = p.text;
 			comp_filter = 0;
 			comp_query.clear();
-			page_trail.clear();
-			page_back_to();
+			comp_ions = comp_ions || kind == compendium::Kind::Ion;
+			comp_choose(false, gently);
 			comp_changed();
 			return true;
 		}
@@ -747,8 +805,8 @@ auto Ui::Impl::paint_page() -> void {
 	const PageKept &k = page_now();
 	const double now = a11y_clock;
 	button(page_back(), "\xE2\x80\xB9 back", false, 14);
-	const std::string where = text_of("%.0f", static_cast<double>(memory.met.size()));
-	text_in(page_back().x + page_back().w + 14.0f, page_back().y + 19.0f, "Compendium" + std::string(k.element ? ": elements" : ": substances you have met (" + where + ")"), DIM, 13.0f, typeset::Face::Regular);
+	const std::string where = text_of("%.0f", static_cast<double>(comp().met)); // (review) the list's own count, of substances, in its words
+	text_in(page_back().x + page_back().w + 14.0f, page_back().y + 19.0f, "Compendium" + std::string(k.element ? ": elements" : ": compounds you have met (" + where + ")"), DIM, 13.0f, typeset::Face::Regular);
 	const chem::SpeciesTable &table = table_of(view.table);
 	const auto number = [&](const char *f) -> std::optional<double> {
 		const auto it = page_fields.find(f);
@@ -992,6 +1050,11 @@ auto Ui::Impl::paint_page() -> void {
 				runs.push_back(f);
 			}
 			runs_at(runs, r.x + 12.0f, r.y + 23.0f, 15.0f, a);
+			if (p.index == 1) { // (an other state of the page's substance: its phase, before the "›")
+				const chem::Phase ph = table.species(table.find(p.text)).phase;
+				const std::string word = ph == chem::Phase::Solid ? "solid" : ph == chem::Phase::Liquid ? "liquid" : ph == chem::Phase::Gas ? "gas" : "dissolved";
+				text_in(r.x + r.w - 58.0f - static_cast<float>(typeset::width(word, 13.0f)), r.y + 23.0f, word, faded(DIM, a), 13.0f, typeset::Face::Regular);
+			}
 			break;
 		}
 		case PagePart::Goto:

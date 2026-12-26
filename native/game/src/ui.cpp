@@ -151,7 +151,7 @@ bool Ui::Impl::batch_done() {
 bool Ui::Impl::at_rest() const {
 	return !(down || drag >= 0 || carrying || putting_down || pouring || tap_fill >= 0 || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
 		room_level != room_set || names_moving() || signs_moving() || goal_strip_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
-		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || lists_moving() || // (Stage 1277: the compendium's rows scrolling; Stage 1173: the log's and the chart's lists easing)
+		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || a11y_clock - comp_swap_since < FOCUS_FADE_S || lists_moving() || // (Stage 1277: the compendium's rows scrolling; Stage 1173: the log's and the chart's lists easing)
 		pred_moving()); // (Stage 1404: the calculator's job running, its answer easing in)
 }
 
@@ -2767,6 +2767,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		covers(OUTBOX);
 		return true;
 	}
+	if (what == "clock") {
+		return centre(CLOCK_PILL); // (Stage 1570) the clock's pill, the person's pills left of it
+	}
 	if (what == "pause") {
 		return !m.author.on && centre(Impl::pause_rect()); // (Stage 220: the author's bar in its place)
 	}
@@ -2776,8 +2779,16 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "reset") {
 		return !m.author.on && centre(Impl::reset_rect()); // (Stage 220: the author's bar in its place)
 	}
-	if (what == "safety:lungs" || what == "safety:room") { // (Stage 1220) the person's two bars
-		return !m.author.on && centre(Impl::safety_bar(what == "safety:room"));
+	if (what == "safety:room") { // (Stage 1220) the room's bar; (Stage 1570) in its own pill
+		return !m.author.on && centre(Impl::safety_bar(true));
+	}
+	for (int k = 0; k < 4; ++k) { // (Stage 1570) the person's four bars, and the gear beside each
+		if (what == std::string("safety:") + Impl::GEAR[k].part) {
+			return !m.author.on && centre(Impl::person_bar(k));
+		}
+		if (what == std::string("gear:") + Impl::GEAR[k].piece) {
+			return !m.author.on && centre(Impl::gear_rect(k));
+		}
 	}
 	if (what == "shadow:real" || what == "shadow:ideal" || what == "shadow:both") { // (Stage 300) a pair's toggle; (Stage 301) "both"
 		return m.lab->ideal() != nullptr && centre(Impl::shadow_rect(what == "shadow:both" ? 2 : what == "shadow:ideal" ? 1 : 0));
@@ -3501,6 +3512,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		if (rest == "search") {
 			return centre(Impl::comp_search());
+		}
+		if (rest == "ptable") { // (Stage 1581; the strip's "elements" entry's door: not in a puzzle)
+			return m.ptable_door() && centre(Impl::comp_ptable_rect());
 		}
 		for (const auto &[name, r] : m.comp_chips()) {
 			if (name == what) {

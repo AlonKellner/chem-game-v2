@@ -1,6 +1,8 @@
+# GAME_SPEC version history
+
 ## Unreleased (2026-12-27, Stage 1612; a selection let go on a mark's tape)
 
-- `docs/TDD_1612_TAPE_SNAP_GROUP.md`. GAME_SPEC 0.1604.7, §13.24 "The hand". Stage 1559's last review: the tape's snap was a
+- `docs/TDD_1612_TAPE_SNAP_GROUP.md`. GAME_SPEC 0.1614.3, §13.24 "The hand". Stage 1559's last review: the tape's snap was a
   single thing's drop. Now a chosen pair let go with the pointer on a tape stands the one carrying it on the mark, the
   other moved with it, and a cup standing a row low over a tape, taken through the tape and let go on it again, is set
   on the mark (its own place is not where it goes there). Test: `test_marks.cpp`, at a person's pace, both failing on
@@ -13,22 +15,6 @@
   the ideal lab on the strip's first chip lay over "real", "ideal" and "both", so a press on "both" opened Storage. While
   a pair stands the strip's top is the switch's row's foot and 8 px, eased there as its x is (SM1). Test:
   `test_goal_strip.cpp`, "both" pressed at a person's pace with goals handed in.
-
-## Unreleased (2026-12-26, Stage 1559; a marked place on the bench, and the hand)
-
-- **A mark on the bench, and a goal that a vessel stands on it** (GAME_SPEC 0.1604.6, §13.24 "A marked place on the
-  bench", "The hand"; `docs/TDD_1559_MARKS.md`; puzzle 2a): an item of kind `mark`, a square of yellow tape (measured:
-  the BabelColor average of the ColorChecker's yellow, `docs/DATA_SOURCES.md` "A mark's tape") with its letter a HUD
-  chip; the quantity `on_mark`. The lab keeps the hand while it runs: `lift` and `set_down`, sent by the screen with each
-  pointer as a carry begins and ends, `Item::in_hand` (saved, so a bench saved mid-carry goes on as it would have, and
-  not digested, so a hand that only held moves no digest; every item of a carried selection, by click or drag; no
-  step of the report; a mark never taken by a press or a rectangle), read as `in_hand`; what is in the hand stands nowhere, and a
-  goal held for a time is timed from the putting down. Tests: `test_marks.cpp`
-  (the lab's, the measured tape, and a cup carried over the mark at a person's pace, set down on it, its goal met).
-
-- Stage 1550 (landed before) had a carried vessel read the square it LEFT, the lab not being told of a carry. With the
-  hand told, a vessel carried reads nothing at all (`square_x`, `square_y`, `on_mark`), so a cup lifted off a mark no
-  longer reads that mark while it is held; 1550's spec lines, its comments and this agree.
 
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
@@ -286,6 +272,90 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1614.2 (2026-12-26, Stage 1581; the compendium's compounds view: T-COMPEND-B)
+
+- `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, GAME_SPEC §13.27 (version 0.1607.1) and CV1's list clause (`check_CV1_rows`). The
+  compendium's tab reads "compounds" (id unchanged); its list is over substances (`compound_rows`: water, ice and steam one row;
+  no element's simple substance; ions behind an "ions" chip, off); the state at 25 C is the facet (replacing the species'
+  phase chips and the "elements" chip); a "periodic table" button (`compendium:ptable`) atop the list opens the view the strip's
+  "elements" opens; an element's page has an "AS A SUBSTANCE" section and "on the periodic table" (`page:slot:<symbol>`); a
+  compound's page says its state at 25 C. A change of rows eases (rows move, fade in, fade out). Tests:
+  `test_compendium_compounds.cpp`; `test_compendium.cpp`, `test_periodic_table.cpp`, `test_compendium_pages.cpp` adapted
+  (the title "Compounds you have met (N)", rows over substances, the heading "COMPOUNDS AND IONS YOU HAVE MET WITH COPPER"). The tab opening is tested frame by frame (SM1). The sanitizers found two test bugs, mended (never a limit): `test_compendium.cpp` built a set from the iterators of two different temporaries (a heap overflow), and `test_reference_pages.cpp` (cases 4 and 10) kept a pointer into a tree it had let go (main's Stage 1579 mended the same two; its version is taken). The strip-fit test holds each word to `Ui::name_at` (its own edges) and to the notebook group (the notebook box itself is not reachable by `name_at`: the bench squares under its empty parts are named, measured).
+  After the review (`docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, "After the review"): a label chip on an element's page goes to the periodic table and on an ion's turns the ions on; a state at 25 C is told only where the table can tell the stable phase (bromine's lone vapour, the one element not in its standard state, none; a solid held only in solution reads "this lab keeps it only in solution", the facet "in solution"; a compound's lone gas row is a gas); a row carries the labels of any of its species, is filed by its substance's state, and a search finds it by any name of a species met; a change of rows under way eases on from the alphas shown, and the empty line does not restart; the element page's heading names ions; "on the periodic table" from the list shows no jump; the page's header and the title count the list's compounds; an empty list speaks of compounds and points to the table or the ions chip; LB1 holds over the compounds' rows; a gas's solution (hydrochloric acid) is filed in solution and says whose state it names; the doors to the periodic table follow the strip's "elements" entry. No record moves.
+
+  After the pass (`docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, "After the pass"): "this lab keeps it only in solution" is said only where the table holds no dry species of the formula or a hydrate of it, and of no ion (`kept_only_dissolved`); the label chips no longer depend on the ions chip (no chip appears or vanishes in a frame; a label only ions have turns the chip on); a substance's page lists each other state met as a link ("OTHER STATES YOU HAVE MET"). No record moves.
+  After the pass's review: `data/names.json` gives the gas hydrogen chloride its own row (it carried "hydrochloric acid", the solution's name, so a flask of the acid made a gas row of that name; a names check, `check_names_phase`, holds that no gas shares an everyday name with a dissolved species); an other state's row says its phase; a label only ions have, pressed with a state filter held, lets go of it; GAME_SPEC 13.28 brought up to the stage. No record moves.
+  After the withdrawn sign-off (SM1): the empty list's hint and message ease by their own words when the list stays empty across a change; the list's cache holds the periodic table's door; the fast-typing test counts an undrawn row as alpha 0 and fires on a corrupted trace. No record moves.
+
+## 0.1614.1 (2026-12-26, Stage 1611; the records of main made again)
+
+- **28 records made again** (GAME_SPEC 0.1609.1, no design change; `docs/TDD_1611_RECORDS_OF_MAIN_MADE_AGAIN.md`): main's own
+  code no longer matched them; quota's record matched at Stage 1577's merge's first parent and not at the merge (measured), the
+  other 27 probably for the same cause (not measured one by one). Every reading is
+  within its resolution (the largest, 0.28 of it: iodine_clock's c2 celsius, quota's funnel celsius): nothing for
+  `make approvals`. No code, no data. Extraction's and triiodide's are Stage 1600's.
+
+## 0.1614.0 (2026-12-26, Stage 1614; an older main is judged as one)
+
+- **Tooling** (`docs/TDD_1614_AN_OLDER_MAIN.md`): `references` no longer fails a slow run of main for what a newer main has cited
+  since; `make review-check B=` names the commit it judged; a branch that landed within another stage's merge is not told of as out
+  of the queue for a merge of main or a sign-off alone. The ARM pace ratios are made again, `copper_ore`'s among them. No game
+  code, no data.
+
+## 0.1609.3 (2026-12-26, Stage 1570; the person's pill: each bar beside its gear)
+
+- `docs/TDD_1570_GEAR_PILL.md`. GAME_SPEC 0.1609.2, §13.24 "The person's pill" (the user's q1664 A). The person's
+  four bars in one pill left of the clock's, each beside the piece of gear that guards it (goggles and eyes, the lab
+  coat and body, gloves and hands, the gas mask and lungs); a click wears a piece or takes it off. Worn: solid with a
+  tick; not worn: its outline; not on this bench: greyed, and a click on it changes nothing. No glow. The room's air
+  in a pill of its own. The tree says each piece and whether it is worn, and whose each bar is. This is the first way to
+  wear gear from the screen (1550 added the lab's `wear` and `take_off` and no screen). Only the mask does anything
+  yet; the gloves wait on Stage 1551, the goggles and coat on the spill stage.
+- No record moves: nothing of the lab changes; the screen's top bar is drawn differently (no screenshot record holds
+  the safety pill's pixels: the screenshot tier's shots are main's).
+
+## 0.1609.2 (2026-12-26, Stage 1559; a marked place on the bench, and the hand)
+
+- **A mark on the bench, and a goal that a vessel stands on it** (GAME_SPEC 0.1609.1, §13.24 "A marked place on the
+  bench", "The hand"; `docs/TDD_1559_MARKS.md`; puzzle 2a): an item of kind `mark`, a square of yellow tape (measured:
+  the BabelColor average of the ColorChecker's yellow, `docs/DATA_SOURCES.md` "A mark's tape") with its letter a HUD
+  chip; the quantity `on_mark`. The lab keeps the hand while it runs: `lift` and `set_down`, sent by the screen with each
+  pointer as a carry begins and ends, `Item::in_hand` (saved, so a bench saved mid-carry goes on as it would have, and
+  not digested, so a hand that only held moves no digest; every item of a carried selection, by click or drag; no
+  step of the report; a mark never taken by a press or a rectangle), read as `in_hand`; what is in the hand stands nowhere, and a
+  goal held for a time is timed from the putting down. Tests: `test_marks.cpp`
+  (the lab's, the measured tape, and a cup carried over the mark at a person's pace, set down on it, its goal met).
+
+- Stage 1550 (landed before) had a carried vessel read the square it LEFT, the lab not being told of a carry. With the
+  hand told, a vessel carried reads nothing at all (`square_x`, `square_y`, `on_mark`), so a cup lifted off a mark no
+  longer reads that mark while it is held; 1550's spec lines, its comments and this agree.
+
+## 0.1609.0 (2026-12-26, Stage 1609; puzzle 27a, full or not)
+
+- Puzzle 27a: four cups of different heights, two of full salt water and two of thin; a pinch of salt into a few drops of each
+  from the pipette vanishes in the thin and lies in the full; each cup to its jug. Data only: a bench, a catalogue entry after
+  27, its PZ1 steps and its mystery words (`docs/TDD_1609_FULL_OR_NOT.md`). No record moves.
+
+## 0.1607.0 (2026-12-26, Stage 1607; a zoomed test sees its subject)
+
+- The tests that zoom to a flask or a flame require that it is on the screen; none was found blind
+  (`docs/TDD_1607_THE_SUBJECT_IN_VIEW.md`). Tests alone; no record moves.
+- This file's title is at its first line again, once: a merge had left it among the entries. The merge tool puts it there and the
+  lint holds it.
+
+## 0.1606.0 (2026-12-26, Stage 1606; 55a's goals hold the solid apart from its water, an exploit closed)
+
+- Puzzle 55a: each of its five goals now also holds the water on the handed-in item to at most 1 gram (the allowance
+  `base_leaves` uses), so a mixed cup handed in whole is not met: the solid must be separated from its water, by the paper or by pouring a
+  settled cup off (Puzzle, the Inbox's goals review). The two-pairs-in-one-cup test pours into a flask that has the room and checks both goals it names; the
+  benches' notes name their stages (`docs/TDD_1606_MEND_55A_65A.md`). No record moves.
+
+## 0.1604.6 (2026-12-26, Stage 1593; a salt in damp air, in the new solver)
+
+- The equilibrium solver that is to replace the settling lets a solution form at its own best composition, so a dry salt takes up the
+  air's water from its own humidity on (`docs/TDD_1593_A_SALT_IN_DAMP_AIR.md`). No step asks it yet: nothing in the game changes.
+
 ## 0.1604.5 (2026-12-26, Stage 1603; the GPU's carry record for across, as Stage 779 left it)
 
 - `docs/TDD_1603_ACROSS_GPU_RECORD.md`. GAME_SPEC 0.1599.2 (no design change). `bench/carry/carried_gpu.json`'s `across` row made
@@ -388,8 +458,6 @@
   comes down as rust for the paper to keep; data only, a bench, a catalogue entry and its PZ1 steps
   (`docs/TDD_1588_BLUE_INTO_BROWN.md`). No record moves.
 
-# GAME_SPEC version history
-
 ## 0.1602.4 (2026-12-26, Stage 1548; a lesson: copper won from green rock)
 
 - `docs/TDD_1548_COPPER_FROM_GREEN_ROCK.md`. A new experiment, `copper_ore`: crushed malachite and sand leached with acid,
@@ -401,8 +469,6 @@
 - Puzzle 55a: five pairs of 50 mL cups, each pair to be poured together, filtered and the solid handed in under its own
   name (chalk, barium white, blue flakes, rust, zinc white); data only, a bench, a catalogue entry and its PZ1 steps
   (`docs/TDD_1585_MAKE_SOLIDS.md`). No record moves.
-
-# GAME_SPEC version history
 
 ## 0.1602.2 (2026-12-26, Stage 1582; the tap's stop reads no freed view: main's ASan on ui_tap_stand.3)
 
