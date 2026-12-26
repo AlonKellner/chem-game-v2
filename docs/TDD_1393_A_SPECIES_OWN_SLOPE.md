@@ -112,3 +112,9 @@ coefficient's own slope on the diagonal, the rest as before.
   with no pentahydrate (lab_tests.debug.2: 21.6 against 20): a slope read this round is the step's own, and the bound's
   column governs the rest in a held cell. The factor is now only for a slope kept from older rounds (its own move under
   SECANT_LEAST), in a cell that is not held at the range.
+- Records made again on the runners after the rest change (made beyond their resolution, listed for the user): `antacid`
+  (the flask's pH after step 14, 9.073 to 9.104, 3.07 resolutions), `lechatelier` (the warm tube's end temperature,
+  55.29 to 55.10 C, 1.93), `sulfate` (the crucible's temperature at step 21, 88.78 to 88.43 C, 3.59), `copper_cycle`
+  (4.59, step 12's drain wait ending a lab step sooner) and `ammine` (7.41; the suction drying ends a few steps later).
+  Every one is a species' last quanta settling a step earlier or later, the same cause as copper_cycle's before. The
+  sessions moved within their resolution (8.9e-06 of one at most).
