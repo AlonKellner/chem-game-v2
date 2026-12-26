@@ -261,8 +261,15 @@ TEST_CASE("condensation: a beaker of ice water in the room's humid air takes dew
 		const lab::LabView view = l->view();
 		return view.air_mol.count("steam") != 0 ? view.air_mol.at("steam") : 0.0;
 	};
+	// (Stage 1280) the outdoors too: the room's air is vented, so what the room loses is not all that moved. The sum
+	// below is the WORLD's air, and it is a stronger claim than the room's alone -- it holds across the vent.
+	const auto out_steam = [&] {
+		const lab::LabView view = l->view();
+		return view.outdoors_mol.count("steam") != 0 ? view.outdoors_mol.at("steam") : 0.0;
+	};
 	ok(*l, R"({"do": "wait", "seconds": 1})");
-	const double steam_before = air_steam(), water_before = water_in(*find(l->view(), "beaker"));
+	const double steam_before = air_steam(), outside_before = out_steam(),
+				 water_before = water_in(*find(l->view(), "beaker"));
 	ok(*l, R"({"do": "wait", "seconds": 600})");
 	const lab::LabView view = l->view();
 	const lab::ItemView *b = find(view, "beaker");
@@ -273,10 +280,13 @@ TEST_CASE("condensation: a beaker of ice water in the room's humid air takes dew
 	CHECK(out_g > 0.05);
 	CHECK(out_g < 1.0);
 	CHECK(frost_g == 0.0); // (its glass over 0 C)
-	// what the room's air lost is its dew and what went into the beaker by its mouth
+	// what the air lost -- the room's and the outdoors' together, since the vent moves steam between them -- is its dew
+	// and what went into the beaker by its mouth
 	const double mouth_g = (water_in(*b) - water_before) * WATER_G;
-	MESSAGE("by its mouth: " << mouth_g * 1e3 << " mg");
-	CHECK((steam_before - air_steam()) * WATER_G == doctest::Approx(out_g + in_g + mouth_g).epsilon(0.01));
+	const double lost_g = ((steam_before - air_steam()) + (outside_before - out_steam())) * WATER_G;
+	MESSAGE("by its mouth: " << mouth_g * 1e3 << " mg; the room's air lost " << (steam_before - air_steam()) * WATER_G * 1e3
+							 << " mg and the outdoors " << (outside_before - out_steam()) * WATER_G * 1e3 << " mg");
+	CHECK(lost_g == doctest::Approx(out_g + in_g + mouth_g).epsilon(0.01));
 }
 
 TEST_CASE("condensation: a beaker of hot water: its steam condenses on its own cooler upper walls, held there up to its hold, the rest run back into it; nothing made or lost (Stage 441)") {
