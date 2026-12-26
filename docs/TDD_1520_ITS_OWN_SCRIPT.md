@@ -21,7 +21,15 @@ Of the 235 labelled script entries, 5 lacked their own script or a module it imp
   program has both, and either was a hit), and the entries over the time limit.
 - An entry whose labels hold its scripts keeps its key, so its passes stay. One with no label has no key and runs always, as before.
 
-Not covered: a script that a named script runs in turn, and one whose path is put together at run time.
+Not covered, by a reading of the scripts' text (a path there may be a word in a comment):
+
+- **A second step**: a script named by path only in one of the scripts above that the entry was not itself given, or imported by one
+  that is named by path. It may touch `pace_self_test`, `pace_points`, `pace_covered`, `remote_self_test`, `smooth_record_self_test`,
+  `smooth_blame_self_test`, `compile_cost_self_test`, `sleep_cost_self_test`, `pass_ab_self_test`, `pass_times_self_test`, `census_self_test`,
+  `kit_unpack_self_test` and `asan_frames`. `kit_unpack_self_test`, for one, is keyed by `tools/ci.py`, not by the `tools/commit_gate.py`
+  it imports.
+- **A path put together at run time**: `pass_coverage_self_test` (`slots.py`) and `smooth_blame_self_test` (`ci.py`), found by a search for the
+  usual forms.
 
 ## The cost
 
