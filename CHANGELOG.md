@@ -257,6 +257,32 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1536.1 (2026-12-26, Stage 1529; puzzle 2's spoils at its goal's own limit)
+
+- **A right pour was called spoilt** (Playtest, R-PUZ-SEQ sitting 2): puzzle 2's three spoils read water above 40 g, the acid's own water; a few mg more from a held pour tripped it while the goal allows 42 g. Now the spoils read 42 g. `docs/TDD_1529_PUZZLE_2_SPOILS_AT_THE_GOAL.md`. No record moves.
+
+## 0.1536.0 (2026-12-26, Stage 1536; puzzle 73 with three measured goals)
+
+- **Puzzle 73, "More than it can eat", asks three numbers** (round 3, q1481): at least 9.5 mmol of copper dissolved in the flask, pH 3.5
+  or above, and no solid and no sodium in it. The way (all the black, hot, filtered) meets them (9.95 mmol, pH 3.68); just enough black,
+  caustic soda, or an unfiltered flask each fail one.
+  - **No record moves**: a puzzle bench only; Stage 1320's case for 73 still passes.
+
+## 0.1521.18 (2026-12-25, Stage 1478; a spill takes its share of the solution's own volume)
+
+- **A beaker overflowing with a solution smaller than its water is left at its brim** (the red team's finding C-19,
+  found by a fuzzer of random benches). The spill took its excess as a share of the larger of the solution's volume and
+  its liquid's alone; where what is dissolved has a volume below nought (aluminium sulfate's ions) the solution is the
+  smaller, so each round spilled too little and the beaker was left over its brim: 342 g of 0.32 mol/kg aluminium
+  sulfate poured into a 50 mL beaker failed V2. The share is now of the solution's own volume
+  (`docs/TDD_1478_SPILL_OF_A_SMALLER_SOLUTION.md`).
+  - **A wall's wet film is measured as its spill measures it.** A wall's run-off measured its film by its parts where
+    the spill now takes a share of the film's own volume: a film of ethanol and water, smaller than the two apart, was
+    taken whole and the wall left dry every other step (the gate's first run: `mixtures` moved by 33 resolutions).
+    The run-off now measures the film's own volume, and the wall keeps its hold.
+  - **One record is made again, within its resolution**: `mixtures`, 126 readings, the most by 0.208 of its
+    resolution. A solution larger than its liquid spills as it did, to the bit.
+
 ## 0.1521.17 (2026-12-25, Stage 1473; a spirit burner's cap comes, and its flame goes as it comes)
 
 - **A spirit burner capped is smothered as its cap comes** (SM1; combustion_ideal's walk row 5, lamp/flame, 79 on the
