@@ -40,6 +40,9 @@ left failing: neither its limit nor the rate is changed to pass it. Bode et al. 
 ## 4. Open
 
 - **A real bath was not found measured.** The vials held clear brine; a bath has grains of salt in it, and whether they start hydrohalite sooner is not known.
-- **Its growth** is every soluble salt's: Bode et al. measured it, in a paper that is not open.
+- **Its growth** is every soluble salt's still. Bode et al. 2015 was read on 2026-12-26 (Crystal Growth & Design 15, 3166, p. 3171 and Figure 9): at 7 %
+  over saturation its faces grow at 0.10, 0.14 and 0.17 um/s, some 2.4e-3 mol/(m2 s) by its density. The borrowed rate gives an estimated 2e-4 to
+  3e-4 there, about ten times too slow. Next: that growth in place of the borrowed prefactor. It is one supersaturation, so it gives the rate's size
+  and neither its order nor its change with temperature; those stay declared as borrowed, and the settling test above is run unchanged.
 - The law has no memory: their rate grew with time.
 - Archer's Table 6 disagrees with itself on its heat of formation by 0.7 kJ/mol; his fitted energies (Table 2) are used.
