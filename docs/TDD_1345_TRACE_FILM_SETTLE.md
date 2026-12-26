@@ -128,6 +128,13 @@ comparison here: whether it may be is the owner's question.
 the comparison leaves both out (`test_author.cpp`, `unlike`'s items left out a set). lab.json was not lost in main's merge (773's suction
 flask, crucible, bath and wash are there).
 
+### A card gone since the last paint (mended)
+
+A screen hover fix ships in Stage 1345 (found by Stage 773's yield lesson after main's merge): a card or bar left from
+the last paint counts for the hover only while its item still has a card, so a burner's card painted earlier no longer
+takes the hover of a dish carried to the balance, nor the click there (`test_booknotes.cpp`, "booknotes: a card gone
+since the last paint takes no hover: ... (Stage 1345)").
+
 ## Why GUIDE_QUANTA is below every reading (rule 3; the inbox's q1392)
 
 A speck is a liquid of fewer than 1000 quanta: 1e-9 mol, of water 18 ng and 1.8e-8 mL. What its solve could move is

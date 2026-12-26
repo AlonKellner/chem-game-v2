@@ -899,3 +899,80 @@ TEST_CASE("booknotes: the pointer down a card's bar tells each layer's own, top 
 	}
 	CHECK(card_now().find("in 2 layers") != std::string::npos);
 }
+
+// (Stage 1345, found by Stage 773's yield) a text player's steps, nothing painted between them: a burner's card painted
+// once and gone since, lying over the balance, took the hover of a vessel carried there, and the burner's card, shown
+// again at the drop, took the click on the balance at its gas knob
+TEST_CASE("booknotes: a card gone since the last paint takes no hover: a dish carried onto the balance where a burner's card was painted is set down, and the click there is the balance's (Stage 1345)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/yield.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const auto frames = [&](int n) {
+		for (int k = 0; k < n; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	float px = 960.0f, py = 200.0f;
+	const auto move = [&](float x, float y) { // (a person's pace: a third of a second across, no press)
+		for (int k = 1; k <= 20; ++k) {
+			const float f = static_cast<float>(k) / 20.0f;
+			ui->pointer(px + (x - px) * f, py + (y - py) * f, false);
+			frames(1);
+		}
+		px = x;
+		py = y;
+	};
+	const auto click = [&]() {
+		ui->pointer(px, py, true);
+		frames(1);
+		ui->pointer(px, py, false);
+		frames(1);
+	};
+	const auto at = [&](const std::string &name) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE_MESSAGE(ui->locate(name, x, y), name);
+		move(x, y);
+	};
+	// the beaker where the lesson heats it, the burner under it
+	at("item:beaker");
+	click();
+	at("square:23,27");
+	click();
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do":"heat","burner":"burner","vessel":"beaker"})", why), why);
+	frames(30);
+	float bx = 0.0f, by = 0.0f;
+	REQUIRE(ui->locate("item:scale", bx, by));
+	// the burner hovered and its card painted, the only paint; then left for the room's top
+	at("item:burner");
+	frames(30);
+	ui->draw();
+	{
+		bool over = false;
+		for (const lab::a11y::Element &e : ui->elements()) {
+			over = over || (e.name == "card:burner" && bx >= e.x && bx <= e.x + e.w && by >= e.y && by <= e.y + e.h);
+		}
+		REQUIRE_MESSAGE(over, "the scene: the burner's card lies over the balance");
+	}
+	move(960.0f, 200.0f);
+	frames(30);
+	// the dish carried to the balance, and held there
+	at("item:dish");
+	click();
+	move(bx, by);
+	frames(30);
+	CHECK(ui->name_at(bx, by, "item:dish") == "item:scale"); // (held over it, what is there is the balance's)
+	click(); // set down
+	frames(90);
+	float kx = 0.0f, ky = 0.0f;
+	CHECK_FALSE(ui->locate("knob:gas:burner@0", kx, ky)); // (the burner is not what the pointer is with)
+	const auto burner_valve = [&]() {
+		double valve = -1.0;
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			valve = v.id == "burner" ? v.valve : valve;
+		}
+		return valve;
+	};
+	click(); // the balance, clicked: taken in hand, as any item
+	CHECK(ui->locate("held:scale", kx, ky));
+	CHECK(burner_valve() == 0.0);
+}
