@@ -67,7 +67,12 @@ void report_electrode(const Lab::Impl &m, const Item &x, json &j) {
 // ------------------------------------------------------------- a multimeter (Stage 110, 151)
 
 // (Stage 1559) a mark: the bench's, clamped where it is put
-bool build_mark(Lab::Impl &, const json &, Item &x, KindBuild &, std::string &) {
+bool build_mark(Lab::Impl &, const json &j, Item &x, KindBuild &, std::string &why) {
+	if (!j.contains("label") || !j.at("label").is_string() || j.at("label").get<std::string>().empty()) {
+		why = "item \"" + x.id + "\": a mark's label is its letter, some text";
+		return false;
+	}
+	x.label = j.at("label").get<std::string>();
 	x.clamped = true;
 	return true;
 }

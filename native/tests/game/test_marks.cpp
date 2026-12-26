@@ -223,5 +223,13 @@ TEST_CASE("marks: the tape is seen: drawn flat, a yellow band over its square's 
 		const unsigned r = c.color >> 24, g = (c.color >> 16) & 0xffu, b = (c.color >> 8) & 0xffu;
 		yellow = yellow || (c.type == lab::DrawCommand::Rect && r > 150 && g > 120 && b < 0.6 * g && c.x <= sx && c.x + c.w >= sx && c.y < sy && c.y + c.h > sy - 25.0f);
 	}
+	if (!yellow) { // (what is drawn about the square, to see why)
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type != lab::DrawCommand::Text && std::abs(c.x + 0.5f * c.w - sx) < 60.0f && std::abs(c.y + 0.5f * c.h - sy) < 60.0f) {
+				MESSAGE("type " << c.type << " colour " << std::hex << c.color << std::dec << " at " << c.x << "," << c.y << " " << c.w << "x" << c.h);
+			}
+		}
+		MESSAGE("the square's middle " << sx << "," << sy << "; " << d.commands.size() << " commands");
+	}
 	CHECK(yellow);
 }
