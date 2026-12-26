@@ -1,0 +1,5 @@
+{
+ "_": "The user's file: changed at the user's word alone, and signed by the user alone (Stage 1591). A stage needs a passing review where the session that asks its sign-off is named here, or where any model that wrote it is not one of the trusted ones, or is not known.",
+ "sessions": ["Flow", "Puzzle", "Year1", "Speed"],
+ "trusted_models": ["claude-opus-", "claude-fable-"]
+}

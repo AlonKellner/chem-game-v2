@@ -1,0 +1,288 @@
+"""The self-test of tools/review_gate.py (Stage 1591): a repository, an inbox and sessions' records of its own; the locks asked are
+the real ones, inbox.decide, land.signed_off and the train's unreviewed."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import review_gate as R  # noqa: E402
+
+SONNET, OPUS, FABLE = "claude-sonnet-5-5", "claude-opus-5-6", "claude-fable-5-2"
+BY = {SONNET: "Claude Sonnet 5.5", OPUS: "Claude Opus 5.6", FABLE: "Claude Fable 5.2"}
+FLOW, CHEM, RUN = ("11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222",
+                   "33333333-3333-3333-3333-33333333333")
+
+
+class Bench:
+    def __init__(self, d):
+        self.d, self.repo = d, os.path.join(d, "repo")
+        self.projects = os.path.join(d, "projects")
+        os.makedirs(os.path.join(self.projects, "p"))
+        os.makedirs(self.repo)
+        os.makedirs(os.path.join(d, "inbox"))
+        self.runs, self.clock, self.stage = 0, int(time.time()) - 5000, 0
+        self.git("init", "-q", "-b", "main")
+        self.put("start", {"native/core/a.cpp": "1\n", "tools/x.py": "1\n", "data/puzzles/p.json": "{}\n"}, OPUS)
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        with open(os.path.join(d, "inbox", "sessions.tsv"), "w") as f:
+            f.write(f"Flow\t{FLOW}\nChem\t{CHEM}\n")
+        self.session(FLOW, SONNET)
+        self.session(CHEM, OPUS)
+
+    def git(self, *a):
+        when = f"{self.clock} +0000"
+        r = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *a], cwd=self.repo,
+                           capture_output=True, text=True, env=dict(os.environ, GIT_AUTHOR_DATE=when, GIT_COMMITTER_DATE=when))
+        assert r.returncode == 0, (a, r.stderr)
+        return r.stdout.strip()
+
+    def put(self, message, files, model=SONNET):
+        self.clock += 10
+        for f, text in files.items():
+            os.makedirs(os.path.dirname(os.path.join(self.repo, f)), exist_ok=True)
+            with open(os.path.join(self.repo, f), "w") as o:
+                o.write(text)
+        self.git("add", "-A")
+        self.git("commit", "-q", "--allow-empty", "-m", message + (f"\n\nCo-Authored-By: {BY[model]} <noreply@anthropic.com>" if model else ""))
+        return self.git("rev-parse", "HEAD")
+
+    def main(self, message, files):
+        """A commit put on main; the branch checked out again."""
+        here = self.git("rev-parse", "--abbrev-ref", "HEAD")
+        self.git("checkout", "-q", "main")
+        self.put(message, files, OPUS)
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.git("checkout", "-q", here)
+
+    def session(self, sid, model, text="", n=3):
+        with open(os.path.join(self.projects, "p", f"{sid}.jsonl"), "a") as f:
+            for _ in range(n):
+                f.write(json.dumps({"type": "assistant", "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime()),
+                                    "message": {"model": model, "content": text}}, separators=(",", ":")) + "\n")
+
+    def branch(self, files, model=SONNET):
+        self.stage += 1
+        self.git("checkout", "-q", "-b", f"stage-{self.stage}", "main")
+        return self.put(f"Stage {self.stage}: x", files, model)
+
+    def reviewed(self, tip, verdict="pass", findings=(), since="", route=None, model=None, said=True, **over):
+        """The record a run of make review would keep for TIP."""
+        self.runs += 1
+        sid = f"{RUN}{self.runs % 10}"[:36] if self.runs < 10 else f"44444444-4444-4444-4444-4444444444{self.runs:02d}"
+        routing = R.rules("routing.json")
+        route = route or R.route_of(R.changed(since, tip), routing)
+        model = model or routing["routes"][route]["model"]
+        if said:
+            self.session(sid, model, f"the commit {tip}")
+        rec = {"format": 1, "sha": tip, "branch": "b", "base": "b", "since": since, "verdict": verdict, "summary": "s", "findings": list(findings),
+               "prompt": "v1", "prompt_sha256": R.prompts()["v1"][0], "route": route, "model": model, "effort": "high", "session": sid,
+               "usage": {}, "cost_usd": 1.0, "duration_s": 60.0, "at": time.time(), **over}
+        R.save(rec)
+        return rec
+
+    def ask(self, session=FLOW, **over):
+        import inbox
+        tip = self.git("rev-parse", "HEAD")
+        e = {"id": inbox.next_id(), "at": time.time(), "kind": "signoff", "status": "open", "history": [], "stage": self.stage,
+             "branch": f"stage-{self.stage}", "head": tip[:9], "summary": "s", "author": R.author(tip, inbox.root(), {"CLAUDE_CODE_SESSION_ID": session}), **over}
+        inbox.save(e)
+        return e
+
+
+BLOCKER = {"severity": "blocker", "category": "correctness", "file": "a", "line": 1, "text": "wrong"}
+
+
+def self_test():
+    import inbox
+    import land
+    import train
+    here = os.path.join(R.ROOT, R.DIR)
+    was = (R.REPO, R.PROJECTS, os.environ.get("CHEM_INBOX"))
+    with tempfile.TemporaryDirectory() as d:
+        t = Bench(d)
+        R.REPO, R.PROJECTS = t.repo, t.projects
+        os.environ["CHEM_INBOX"] = os.path.join(d, "inbox")
+
+        def refused(e, word, tip=None):
+            """Both locks refuse E for WORD: the inbox's hand, and the train, though its request says signed."""
+            for provisional in ("", "go on"):
+                try:
+                    inbox.decide(e["id"], "escalated" if provisional else "signed", "good", provisional=provisional)
+                    raise SystemExit(f"signed: {word}")
+                except ValueError as err:
+                    assert word in str(err), (word, str(err))
+            assert inbox.load(e["id"])["status"] == "open"
+            forced = dict(inbox.load(e["id"]), status="signed", by="inbox")
+            entry = {"branch": e["branch"], "tip": tip or R.full(e["head"])}
+            got = train.unreviewed([entry], R.lock, lambda b: forced)
+            assert got and word in got[0][1], (word, got)
+
+        def taken(e, tip=None, **how):
+            got = inbox.decide(e["id"], "signed", "good", **how)
+            entry = {"branch": e["branch"], "tip": tip or R.full(e["head"])}
+            assert train.unreviewed([entry], R.lock, R.newest) == [], R.lock(got, entry["tip"])
+            return got
+        try:
+            # before the gate is on main it asks nothing
+            t.branch({"tools/x.py": "2\n"})
+            old = t.ask()
+            assert R.lock(old) == "" and R.brief(old) == ""
+            t.main("the gate", {f"{R.DIR}/{f}": open(os.path.join(here, f), encoding="utf-8").read() for f in os.listdir(here)})
+            t.git("checkout", "-q", "main")
+            assert R.live() and R.lock(dict(old, at=t.clock - 100)) == "", "asked before the gate came"
+
+            # a Sonnet session's stage: none, blocked, by the wrong model, by nobody, told another prompt, corrupted, stale: refused
+            tip = t.branch({"tools/x.py": "3\n"})
+            e = t.ask()
+            assert "needs one" in R.brief(e)
+            refused(e, "it has no review")
+            t.reviewed(tip, "block", [BLOCKER])
+            refused(e, "blocks it (1 blocker)")
+            t.reviewed(tip, "pass", [BLOCKER])
+            refused(e, "blocks it")
+            t.reviewed(tip, model=SONNET)
+            refused(e, "its model is claude-sonnet-5-5")
+            t.reviewed(tip, said=False)
+            refused(e, "no run of claude-opus-5-6 on this commit is found")
+            t.reviewed(tip, session="")
+            refused(e, "no run of")
+            seen = t.reviewed(tip)["session"]
+            with open(os.path.join(t.projects, "p", f"{seen}.jsonl"), "a") as f:
+                f.write('{"attachment":{"type":"instructions","files":[{"path":"/x/MEMORY.md","type":"AutoMem","content":"- a"}]}}\n')
+            refused(e, "not fresh: it was shown AutoMem")
+            t.reviewed(tip, prompt_sha256="0" * 64)
+            refused(e, "not as main has it")
+            t.reviewed(tip, route="light")
+            refused(e, "its files need full")
+            t.reviewed(tip)
+            path = os.path.join(R.folder(), f"{tip}.json")
+            good = open(path).read()
+            for bad, word in ((good.replace('"cost_usd": 1.0', '"cost_usd": 0.5'), "changed since it was made"), (good[:200], "corrupted"),
+                              ("[]", "corrupted"), (good.replace('"verdict"', '"verdikt"'), "a field missing")):
+                assert bad != good
+                with open(path, "w") as f:
+                    f.write(bad)
+                refused(e, word)
+            other = json.loads(good)
+            other["sha"] = "0" * 40
+            other["digest"] = R.digest(other)
+            with open(path, "w") as f:
+                json.dump(other, f)
+            refused(e, "is of 000000000")
+            with open(path, "w") as f:
+                f.write(good)
+            taken(e)
+            assert "counts; pass by claude-opus-5-6 (full" in R.brief(e)
+            # signed there; a change pushed after it is not landed; main merged, and the sign-off's own commit, are
+            t.main("another", {"tools/y.py": "1\n"})
+            t.git("merge", "-q", "--no-edit", "origin/main")
+            t.put(f"Stage {t.stage}: signed off by the inbox, on the user's behalf (d; inbox request {e['id']})", {}, None)
+            on = t.git("rev-parse", "HEAD")
+            assert train.unreviewed([{"branch": e["branch"], "tip": on}], R.lock, R.newest) == []
+            subject = f"Stage {t.stage}: signed off by the inbox, on the user's behalf (d; inbox request {e['id']})"
+            assert land.signed_off(t.stage, e["branch"], subject) is None
+            later = t.put(f"Stage {t.stage}: more", {"tools/x.py": "4\n"})
+            assert "stale" in train.unreviewed([{"branch": e["branch"], "tip": later}], R.lock, R.newest)[0][1]
+            assert "stale" in land.signed_off(t.stage, e["branch"], subject)
+            e = t.ask()
+            refused(e, "stale")
+            # reviewed again from there: the new change alone, main's left out; its chain is looked at
+            assert R.changed(tip, later) == ["tools/x.py"]
+            t.reviewed(later, since=tip)
+            taken(t.ask())
+            os.unlink(path)
+            assert "is gone" in R.lock(t.ask())
+            with open(path, "w") as f:
+                f.write(good)
+            t.main("both change it", {"tools/x.py": "9\n"})
+            assert R.own_tree(tip, later) is not None, "main is not merged in: read against the reviewed commit itself"
+
+            # who needs one: the session's name, its models, a commit's; not known, one is needed
+            t.branch({"tools/x.py": "5\n"}, OPUS)
+            assert R.required(t.ask(CHEM), "HEAD") == "" and taken(t.ask(CHEM))["status"] == "signed"
+            t.session(FLOW, OPUS)
+            for sid, model, word in ((FLOW, OPUS, "Flow's stages"), ("", OPUS, "not known"), (CHEM, SONNET, "a commit is claude-sonnet-5-5's"),
+                                     (CHEM, None, "names no model")):
+                t.branch({"tools/x.py": "6\n"}, model)
+                e = t.ask(sid)
+                assert word in R.required(e, "HEAD"), (word, R.required(e, "HEAD"))
+                refused(e, "it has no review")
+            new = "55555555-5555-5555-5555-555555555555"
+            t.session(new, SONNET)
+            t.branch({"tools/x.py": "7\n"}, OPUS)
+            refused(t.ask(new), "the session that asked is claude-sonnet-5-5's")
+            refused(t.ask(CHEM, author=None), "not known")
+
+            # the kernel and the physics go to Fable; what a puzzle's words need, to the light route; the strongest of a change's
+            t.branch({"native/core/a.cpp": "2\n", "data/puzzles/p.json": "{1}\n"})
+            tip = t.git("rev-parse", "HEAD")
+            e = t.ask()
+            t.reviewed(tip, route="full")
+            refused(e, "its files need science")
+            assert t.reviewed(tip)["model"] == FABLE
+            taken(e)
+            routing = R.rules("routing.json")
+            for files, want in ((["data/puzzles/p.json", "docs/TDD_1.md"], "light"), (["data/thermal.json"], "science"), (["native/game/src/ui.cpp"], "full"),
+                                (["data/pace.json", "CHANGELOG.md"], "light"), (["new/thing"], "full"), (["data/schema/x.json"], "full")):
+                assert R.route_of(files, routing) == want, (files, want)
+
+            # the inbox's override: with a reason, kept and said; for the commit it was given for alone
+            t.branch({"tools/x.py": "8\n"})
+            e = t.ask()
+            try:
+                inbox.decide(e["id"], "signed", "good", review_override="hurry")
+                raise SystemExit("an override with no reason")
+            except ValueError as err:
+                assert "says why" in str(err)
+            got = taken(e, review_override="main is red and this alone mends it; reviewed after")
+            assert "REVIEW OVERRIDDEN" in got["why"] and got["review_override"]["by"] == "inbox"
+            assert "REVIEW OVERRIDDEN" in open(os.path.join(d, "inbox", "verdicts.jsonl")).read()
+            later = t.put("more", {"tools/x.py": "9\n"})
+            assert "no review" in R.lock(inbox.load(e["id"]), later), "the override was for another commit"
+            # the user's own signature stands; the user's file is signed by the user alone, whoever wrote it
+            assert inbox.decide(t.ask()["id"], "signed", "", by="user")["status"] == "signed"
+            t.branch({R.REQUIRED: json.dumps({"sessions": [], "trusted_models": ["claude-"]}) + "\n"}, OPUS)
+            e = t.ask(CHEM)
+            refused(e, "the user's file")
+            inbox.decide(e["id"], "signed", "", by="user")
+            assert R.lock(inbox.load(e["id"])) == ""
+
+            # what cannot be read is refused; a question is none of its business
+            assert "cannot tell" in R.lock(t.ask(head="123456789"))
+            assert R.lock(dict(t.ask(), kind="question")) == ""
+            t.main("a broken file", {f"{R.DIR}/routing.json": "{"})
+            t.branch({"tools/x.py": "10\n"})
+            e = t.ask()
+            assert R.lock(e), "no review, and the rules cannot be read"
+
+            # the run's own answer: a blocker blocks whatever its verdict; another model's, or none, is no review
+            route = {"model": OPUS, "effort": "high", "most_usd": 1}
+            said = {"structured_output": {"verdict": "pass", "summary": "s", "findings": [BLOCKER]}, "modelUsage": {OPUS: {}}, "session_id": "s",
+                    "usage": {}, "total_cost_usd": 0.4}
+            make = lambda got: R.record_of(got, tip, "b", "b", "", ("v1", "x"), "full", route, 3.0)
+            assert make(said)["verdict"] == "block" and make({**said, "structured_output": {**said["structured_output"], "findings": []}})["verdict"] == "pass"
+            for bad in ({**said, "modelUsage": {SONNET: {}}}, {**said, "is_error": True}, {"subtype": "error_max_budget_usd"}, {**said, "structured_output": None}):
+                try:
+                    make(bad)
+                    raise SystemExit(f"a review made of {bad}")
+                except R.Unknown:
+                    pass
+            for got in (said, {"subtype": "error_max_budget_usd", "total_cost_usd": 1.2}):  # (each run's cost, one with no review too)
+                R.spent(tip, "b", "", "full", route, "v1", got, 60.0)
+            rows = [json.loads(line) for line in open(os.path.join(R.folder(), "runs.jsonl"))]
+            assert [(x["cost_usd"], x["verdict"], x["findings"]["blocker"]) for x in rows] == [(0.4, "pass", 1), (1.2, None, 0)], rows
+            assert R.clean_env({"CLAUDE_CODE_SESSION_ID": "x", "CLAUDECODE": "1", "HOME": "/h", "GIT_DIR": "g"}) == {
+                "HOME": "/h", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
+            assert R.model_named("Claude Opus 5.6 <noreply@anthropic.com>") == "claude-opus-5-6" and R.model_named("A Person <a@b>") == ""
+        finally:
+            R.REPO, R.PROJECTS = was[:2]
+            os.environ.pop("CHEM_INBOX") if was[2] is None else os.environ.update(CHEM_INBOX=was[2])
+    # the rules as they stand here
+    routing = json.load(open(os.path.join(here, "routing.json"), encoding="utf-8"))
+    assert set(routing["order"]) == set(routing["routes"]) and all(r["route"] in routing["order"] for r in routing["rules"])
+    assert all(r["model"].startswith(("claude-opus-", "claude-fable-")) for r in routing["routes"].values()), "a reviewer weaker than the gate allows"
+    print("review_gate: self-test ok")
+    return 0

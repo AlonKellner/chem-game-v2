@@ -1,0 +1,569 @@
+#!/usr/bin/env python3
+"""The review gate (Stage 1591, docs/TDD_1591_REVIEW_GATE.md; the user, 2026-12-26: cheaper models only behind "reviews by
+stronger models as a strictly enforced gate/requirement, either Opus or Fable").
+
+  review_gate.py run [--again]     # make review: HEAD reviewed by a run of its own, its record kept (0 pass, 1 block, 2 none made)
+  review_gate.py check [BRANCH]    # whether BRANCH's (this one's) sign-off would be refused for its review, and why
+  review_gate.py show [SHA]        # a review's findings (HEAD's)
+  review_gate.py --self-test
+
+Who needs a review: tools/review/required.json, the user's file. Who reviews what: tools/review/routing.json. What the reviewer
+is told: tools/review/prompt_vN.md, the highest N. All three are read from origin/main, never from the branch reviewed.
+
+Two locks ask lock(): tools/inbox.py refuses to sign (decide), tools/train.py refuses to land. What cannot be read, or is not
+known, is refused.
+"""
+import fnmatch
+import glob
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = ROOT  # (a test's: another repository)
+PROJECTS = os.path.expanduser("~/.claude/projects")  # (the same)
+MAIN = "origin/main"
+DIR = "tools/review"
+REQUIRED = f"{DIR}/required.json"
+VERDICTS, SEVERITIES = ("pass", "block"), ("blocker", "major", "minor")
+CHAIN_MOST = 5            # re-reviews on one whole review; then a whole one again
+INLINE_MOST = 300_000     # letters of diff given in the message; a longer one is a file beside the tree
+RUN_MOST_S = 45 * 60
+OVERRIDE_LEAST = 20       # letters of an override's reason
+FIELDS = {"format": int, "sha": str, "branch": str, "base": str, "since": str, "verdict": str, "findings": list, "prompt": str,
+          "prompt_sha256": str, "route": str, "model": str, "effort": str, "session": str, "usage": dict, "cost_usd": (int, float),
+          "duration_s": (int, float), "at": (int, float), "digest": str}
+SCHEMA = {"type": "object", "additionalProperties": False, "required": ["verdict", "summary", "findings"], "properties": {
+    "verdict": {"type": "string", "enum": list(VERDICTS)}, "summary": {"type": "string"},
+    "findings": {"type": "array", "items": {
+        "type": "object", "additionalProperties": False, "required": ["severity", "category", "file", "line", "text"], "properties": {
+            "severity": {"type": "string", "enum": list(SEVERITIES)}, "category": {"type": "string"}, "file": {"type": "string"},
+            "line": {"type": "integer"}, "text": {"type": "string"}}}}}}
+
+
+class Unknown(Exception):
+    """What a lock needs cannot be read: refused."""
+
+
+def git(*a, ok=(0,)):
+    r = subprocess.run(["git", *a], cwd=REPO, capture_output=True, text=True, errors="replace")
+    if r.returncode not in ok:
+        raise Unknown(f"git {' '.join(a[:3])}: {(r.stderr or r.stdout).strip()[:160]}")
+    return r.stdout.strip()
+
+
+def full(rev):
+    return git("rev-parse", "-q", "--verify", f"{rev}^{{commit}}")
+
+
+def under(a, b):
+    r = subprocess.run(["git", "merge-base", "--is-ancestor", a, b], cwd=REPO, capture_output=True)
+    if r.returncode not in (0, 1):
+        raise Unknown(f"{a[:9]} or {b[:9]} is not in the repository")
+    return r.returncode == 0
+
+
+# ---- the rules, main's own
+
+def live():
+    """Whether main has the gate: its required.json. (This stage's own land, and any branch, cannot turn it on or off.)"""
+    return bool(git("ls-tree", "--name-only", MAIN, "--", REQUIRED))
+
+
+def live_since():
+    """When required.json came to main: a sign-off asked before is not held to it."""
+    got = git("log", "--first-parent", "-m", "--diff-filter=A", "--format=%ct", MAIN, "--", REQUIRED).split()
+    if not got:
+        raise Unknown(f"when {REQUIRED} came to main")
+    return float(got[0])
+
+
+def rules(name, rev=None):
+    text = git("show", f"{rev or MAIN}:{DIR}/{name}")
+    try:
+        return json.loads(text)
+    except ValueError as e:
+        raise Unknown(f"{DIR}/{name} on main: {e}")
+
+
+def prompts(rev=None):
+    """{version: (its text's sha256, its text)} of the reviewer's instructions at REV (main)."""
+    rev = rev or MAIN
+    out = {}
+    for path in git("ls-tree", "--name-only", rev, "--", f"{DIR}/").splitlines():
+        if m := re.fullmatch(r".*/prompt_v(\d+)\.md", path):
+            text = git("show", f"{rev}:{path}")
+            out[f"v{m[1]}"] = (hashlib.sha256(text.encode()).hexdigest(), text)
+    return out
+
+
+def route_of(files, routing):
+    """The route FILES need: the strongest any of them asks for; a file no rule names, the default."""
+    order = routing["order"]
+    need = 0
+    for f in files:
+        got = next((r["route"] for r in routing["rules"] if any(fnmatch.fnmatchcase(f, p) for p in r["paths"])), routing["default"])
+        need = max(need, order.index(got))
+    return order[need]
+
+
+# ---- who wrote it
+
+def model_named(text):
+    """claude-sonnet-5-5 of "Claude Sonnet 5.5 <...>"; "" where it names none."""
+    m = re.search(r"\bclaude[ -]([a-z]+)[ -](\d+(?:[.-]\d+)*)", text or "", re.I)
+    return f"claude-{m[1].lower()}-{m[2].replace('.', '-')}" if m else ""
+
+
+def commits_models(tip):
+    """{model: commits} by the Co-Authored-By lines of TIP's own commits (not on main); "" for a commit that names none.
+    Merges, and the sign-off's own empty commits, are nobody's work."""
+    out = {}
+    for row in git("log", "--no-merges", "--format=%x1e%s%x1f%(trailers:key=Co-Authored-By,valueonly,separator=%x2c)",
+                   f"{MAIN}..{tip}").split("\x1e"):
+        if not row.strip():
+            continue
+        subject, _, who = row.strip("\n").partition("\x1f")
+        if re.match(r"Stage \d+[a-z]?: signed off by ", subject):
+            continue
+        for name in {model_named(w) for w in who.split(",")} - ({""} if model_named(who) else set()):
+            out[name] = out.get(name, 0) + 1
+    return out
+
+
+def transcript(session):
+    if not re.fullmatch(r"[0-9a-f-]{36}", session or ""):
+        return None
+    got = glob.glob(os.path.join(glob.escape(PROJECTS), "*", f"{session}.jsonl"))
+    return got[0] if got else None
+
+
+def session_models(session, since=0.0):
+    """{model: answers} the session's record says it was answered by from SINCE on: what ran, not what it says it is."""
+    path, out = transcript(session), {}
+    if not path:
+        return out
+    floor = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(since))
+    with open(path, "rb") as f:
+        for line in f:
+            if b'"model":"claude-' not in line or b'"assistant"' not in line:
+                continue
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            m = (row.get("message") or {}).get("model") if row.get("type") == "assistant" else None
+            if m and m.startswith("claude-") and str(row.get("timestamp") or "9") >= floor:
+                out[m] = out.get(m, 0) + 1
+    return out
+
+
+def session_name(session, inbox_root):
+    """The session's name by the inbox's own list (sessions.tsv)."""
+    try:
+        for line in open(os.path.join(inbox_root, "sessions.tsv"), encoding="utf-8"):
+            name, _, sid = line.rstrip("\n").partition("\t")
+            if sid.strip() == session:
+                return name
+    except OSError:
+        pass
+    return ""
+
+
+def author(tip, inbox_root, env=None):
+    """Kept in the request as it is asked: the asking session, its name, and the models that answered it since the stage's
+    first commit (two hours before it: the work the commit holds)."""
+    env = os.environ if env is None else env
+    session = env.get("CLAUDE_CODE_SESSION_ID", "")
+    times = git("log", "--no-merges", "--format=%at", f"{MAIN}..{tip}").split()
+    since = min(map(float, times)) - 7200 if times else 0.0
+    return {"session": session, "name": session_name(session, inbox_root), "models": session_models(session, since)}
+
+
+def required(entry, tip, req=None):
+    """Why the stage of request ENTRY at TIP needs a review; "" where it does not. Not known: it does."""
+    req = req or rules("required.json")
+    trusted = tuple(req["trusted_models"])
+    who = entry.get("author") or {}
+    if who.get("name") in req["sessions"]:
+        return f"{who['name']}'s stages are reviewed"
+    if not who.get("models"):
+        return "the models of the session that asked are not known"
+    seen = {**{m: "the session that asked" for m in who["models"]}, **{m: "a commit" for m in commits_models(tip)}}
+    for m, by in sorted(seen.items()):
+        if not m.startswith(trusted):
+            return f"{by} is {m}'s" if m else "a commit names no model (Co-Authored-By)"
+    return ""
+
+
+# ---- a review's record
+
+def folder():
+    import inbox
+    return os.path.join(inbox.root(), "reviews")
+
+
+def digest(rec):
+    return hashlib.sha256(json.dumps({k: v for k, v in rec.items() if k != "digest"}, sort_keys=True).encode()).hexdigest()
+
+
+def load(sha):
+    """SHA's record, whole; None where there is none. One not whole: Unknown."""
+    path = os.path.join(folder(), f"{sha}.json")
+    if not os.path.exists(path):
+        return None
+    try:
+        rec = json.load(open(path, encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise Unknown(f"the review of {sha[:9]} is corrupted ({type(e).__name__})")
+    if not isinstance(rec, dict) or any(not isinstance(rec.get(k), t) or isinstance(rec.get(k), bool) for k, t in FIELDS.items()):
+        raise Unknown(f"the review of {sha[:9]} is corrupted (a field missing)")
+    if rec["digest"] != digest(rec):
+        raise Unknown(f"the review of {sha[:9]} is corrupted (changed since it was made)")
+    if rec["sha"] != sha:
+        raise Unknown(f"the review kept for {sha[:9]} is of {rec['sha'][:9]}")
+    if rec["verdict"] not in VERDICTS or any(not isinstance(f, dict) or f.get("severity") not in SEVERITIES for f in rec["findings"]):
+        raise Unknown(f"the review of {sha[:9]} is corrupted (its verdict or a finding)")
+    return rec
+
+
+def save(rec):
+    rec["digest"] = digest(rec)
+    os.makedirs(folder(), exist_ok=True)
+    path = os.path.join(folder(), f"{rec['sha']}.json")
+    if os.path.exists(path):  # (kept: a second review of one commit is seen)
+        os.replace(path, f"{path[:-5]}.{int(time.time())}.old")
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(rec, f, indent=1, sort_keys=True)
+    os.replace(path + ".tmp", path)
+    return path
+
+
+def blockers(rec):
+    return [f for f in rec["findings"] if f["severity"] == "blocker"]
+
+
+def own_tree(since, sha):
+    """The tree of the reviewed commit SINCE with what SHA has of main merged in: what SHA's own changes since are read
+    against. None where the two do not merge by themselves (a whole review then)."""
+    base = git("merge-base", MAIN, sha)
+    if under(base, since):
+        return git("rev-parse", f"{since}^{{tree}}")
+    r = subprocess.run(["git", "merge-tree", "--write-tree", since, base], cwd=REPO, capture_output=True, text=True)
+    return r.stdout.split()[0] if r.returncode == 0 and r.stdout.split() else None
+
+
+def changed(since, sha):
+    """The files a review of SHA covers: the branch's own; since the reviewed commit SINCE, where it is a re-review."""
+    frm = own_tree(since, sha) if since else git("merge-base", MAIN, sha)
+    if frm is None:
+        raise Unknown(f"{since[:9]} and main no longer merge: a whole review")
+    return [f for f in git("diff", "--name-only", "--no-renames", frm, sha).splitlines() if f]
+
+
+def sound(rec, routing, texts, depth=0):
+    """Why the record REC, whatever its verdict, is no review by the rules; "" where it is one."""
+    if texts.get(rec["prompt"], ("",))[0] != rec["prompt_sha256"]:
+        return f"its reviewer was told {rec['prompt']}, not as main has it"
+    order, routes = routing["order"], routing["routes"]
+    need = route_of(changed(rec["since"], rec["sha"]), routing)
+    if rec["route"] not in order or order.index(rec["route"]) < order.index(need):
+        return f"it took the route {rec['route']}, its files need {need}"
+    if rec["model"] != routes[rec["route"]]["model"]:
+        return f"its model is {rec['model']}, the route's {routes[rec['route']]['model']}"
+    path = transcript(rec["session"])
+    text = open(path, encoding="utf-8", errors="replace").read() if path else ""
+    if rec["sha"] not in text or session_models(rec["session"]).get(rec["model"], 0) < 1:
+        return f"no run of {rec['model']} on this commit is found for it (session {rec['session'][:8] or 'none'})"
+    if shown_too := not_fresh(text):
+        return f"its reviewer was not fresh: it was shown {shown_too}"
+    if rec["since"]:
+        if depth >= CHAIN_MOST:
+            return f"more than {CHAIN_MOST} re-reviews on one whole review"
+        if not under(rec["since"], rec["sha"]):
+            return f"it goes on from {rec['since'][:9]}, not under it"
+        before = load(rec["since"])
+        return (f"the review it goes on from ({rec['since'][:9]}) is gone" if before is None else
+                sound(before, routing, texts, depth + 1))
+    return ""
+
+
+def moved_by(sha, tip):
+    """Why TIP is another change than the reviewed SHA ("": main merged, generated files made again, the sign-off's commit)."""
+    if sha == tip:
+        return ""
+    if not under(sha, tip):
+        return f"{sha[:9]} is not under {tip[:9]}"
+    import follow
+    try:
+        return follow.follow(sha, tip, MAIN, REPO)[0]
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as e:
+        raise Unknown(f"what {tip[:9]} adds to {sha[:9]}: {e}")
+
+
+def reviewed(tip):
+    """(TIP's review or None, why it does not pass, "" where it does): the newest commit of the branch with a record, where
+    all that follows it changes nothing that was judged."""
+    kept = {os.path.basename(p)[:-5] for p in glob.glob(os.path.join(glob.escape(folder()), "*.json"))}
+    line = [tip] + git("rev-list", "--first-parent", f"{MAIN}..{tip}").split()
+    sha = next((c for c in line if c in kept), None)
+    if sha is None:
+        return None, "it has no review: make review"
+    rec = load(sha)
+    why = moved_by(sha, tip)
+    if why:
+        return rec, f"its review is stale, of {sha[:9]} ({why}): make review, which reads what is new alone"
+    why = sound(rec, rules("routing.json"), prompts())
+    if why:
+        return rec, f"its review does not count: {why}"
+    if rec["verdict"] != "pass" or blockers(rec):
+        n = len(blockers(rec))
+        return rec, f"its review blocks it ({n} blocker{'' if n == 1 else 's'}): make review-show"
+    return rec, ""
+
+
+def lock(entry, tip=None, signing=""):
+    """Why the stage of sign-off request ENTRY may not be signed (SIGNING: by whom, "inbox" or "user") or landed at TIP (its
+    asked head); "" where it may. The user's own signature stands over a review; an override of the inbox's says why."""
+    try:
+        if (entry.get("kind") or "signoff") != "signoff" or not live():
+            return ""
+        tip = full(tip or entry.get("head") or "")
+        by_user = (signing or (entry.get("by") if entry.get("status") == "signed" else "")) == "user"
+        base = git("merge-base", MAIN, tip)
+        if git("diff", "--name-only", base, tip, "--", REQUIRED) and not by_user:
+            return f"it changes {REQUIRED}, the user's file: the user alone signs it (make inbox-user)"
+        if by_user or float(entry.get("at") or time.time()) < live_since():
+            return ""
+        needs = required(entry, tip)
+        if not needs:
+            return ""
+        over = entry.get("review_override") or {}
+        if len(str(over.get("why") or "").strip()) >= OVERRIDE_LEAST and over.get("head") and not moved_by(full(over["head"]), tip):
+            return ""
+        _, why = reviewed(tip)
+        return f"{why} ({needs})" if why else ""
+    except Unknown as e:
+        return f"the review gate cannot tell: {e}"
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        return f"the review gate cannot tell: {type(e).__name__}: {e}"
+
+
+def brief(entry):
+    """The review in a line, for the request: "" where none is needed and none was made."""
+    try:
+        if (entry.get("kind") or "signoff") != "signoff" or not live():
+            return ""
+        tip = full(entry.get("head") or "")
+        needs = required(entry, tip)
+        rec, why = reviewed(tip)
+        if rec is None:
+            return f"none, and it needs one ({needs})" if needs else ""
+        n = {s: sum(f["severity"] == s for f in rec["findings"]) for s in SEVERITIES}
+        return (f"{'counts' if not why else why}; {rec['verdict']} by {rec['model']} ({rec['route']}, prompt {rec['prompt']}"
+                + (f", on from {rec['since'][:9]}" if rec["since"] else "") + f"): {n['blocker']} blockers, {n['major']} major, "
+                f"{n['minor']} minor; {rec['duration_s'] / 60:.0f} min, ${rec['cost_usd']:.2f}; {folder()}/{rec['sha']}.json")
+    except (Unknown, OSError, ValueError, KeyError, TypeError) as e:
+        return f"cannot be read: {e}"
+
+
+# ---- the review itself
+
+def message(sha, branch, base, since, frm, before, routing, tree):
+    """What the reviewer is given: the change, its papers, and, going on from a review, that one's findings."""
+    skip = routing["not_read"]
+    files = [f for f in git("diff", "--name-only", "--no-renames", frm, sha).splitlines() if f]
+    read = [f for f in files if not any(fnmatch.fnmatchcase(f, p) for p in skip)]
+    diff = git("diff", "--no-renames", frm, sha, "--", *read) if read else ""
+    if len(diff) > INLINE_MOST:
+        with open(os.path.join(tree, "REVIEW_DIFF.patch"), "w", encoding="utf-8") as f:
+            f.write(diff)
+        diff = f"(the diff is long: read REVIEW_DIFF.patch in this directory, {len(diff.splitlines())} lines, whole)"
+    out = [f"The commit under review: {sha} (branch {branch}), on main's {base}. This directory is that commit.",
+           "Files changed:\n" + git("diff", "--stat=160", "--no-renames", frm, sha)]
+    if set(files) - set(read):
+        out.append(f"{len(files) - len(read)} of them are records a tool writes: in the list above, not in the diff.")
+    papers = [f for f in files if re.match(r"docs/TDD_\d+", f)]
+    if papers:
+        out.append("The stage's own account of itself: " + ", ".join(papers) + ". Hold it to the code; do not take its word.")
+    if since:
+        out.append(f"This goes on from a review of {since}. The diff below is what changed since then, main's own changes left out. "
+                   "Its findings were:\n" + json.dumps(before["findings"], indent=1, ensure_ascii=False)
+                   + "\nSay for each blocker whether it is mended (one that is not is a blocker again), and review what is new.")
+    out.append("The diff:\n<diff>\n" + diff + "\n</diff>")
+    return "\n\n".join(out)
+
+
+def command(route, system):
+    return ["claude", "-p", "--model", route["model"], "--effort", route["effort"], "--output-format", "json",
+            "--json-schema", json.dumps(SCHEMA), "--tools", "Read,Grep,Glob", "--allowedTools", "Read,Grep,Glob",
+            "--strict-mcp-config", "--setting-sources", "", "--settings", json.dumps({"autoMemoryEnabled": False}), "--max-budget-usd", str(route["most_usd"]), "--system-prompt", system]
+
+
+def clean_env(env=None):
+    """The reviewer's environment: nothing of the session that starts it (its id, its effort, its messages' socket), and not
+    the sessions' shared memory, which the first trial was shown."""
+    return {**{k: v for k, v in (os.environ if env is None else env).items() if not k.startswith(("CLAUDE", "GIT_"))},
+            "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
+
+
+def not_fresh(text):
+    """What a run's record TEXT says it was shown beside its message: a memory, a CLAUDE.md; "" where nothing."""
+    kinds = {k for part in re.findall(r'"type":"instructions","files":\[(.{0,4000})', text) for k in re.findall(r'"type":"(\w+)"', part)}
+    return ", ".join(sorted(kinds))
+
+
+def spent(sha, branch, since, route_name, route, prompt, got, took):
+    """Every run's cost, a line in reviews/runs.jsonl, those that gave no review too: what the scorecard adds up."""
+    said = got.get("structured_output") or {}
+    with open(os.path.join(folder(), "runs.jsonl"), "a", encoding="utf-8") as f:
+        f.write(json.dumps({"at": time.time(), "sha": sha, "branch": branch, "since": since, "route": route_name, "model": route["model"],
+                            "effort": route["effort"], "prompt": prompt, "session": got.get("session_id"), "cost_usd": got.get("total_cost_usd"),
+                            "usage": {k: v for k, v in (got.get("usage") or {}).items() if isinstance(v, int)}, "duration_s": round(took, 1),
+                            "ended": got.get("subtype"), "verdict": said.get("verdict"),
+                            "findings": {s: sum(x["severity"] == s for x in said.get("findings", [])) for s in SEVERITIES}}) + "\n")
+
+
+def record_of(got, sha, branch, base, since, prompt, route_name, route, took):
+    """The record of the run's own answer GOT (its --output-format json); Unknown where it is no review."""
+    said = got.get("structured_output")
+    if got.get("is_error") or not isinstance(said, dict):
+        raise Unknown(f"the run gave no review ({got.get('subtype') or got.get('result') or 'no answer'})"[:300])
+    if route["model"] not in (got.get("modelUsage") or {}):
+        raise Unknown(f"the run was answered by {sorted(got.get('modelUsage') or {})}, not {route['model']}")
+    verdict = "block" if any(f["severity"] == "blocker" for f in said["findings"]) else said["verdict"]
+    return {"format": 1, "sha": sha, "branch": branch, "base": base, "since": since, "verdict": verdict, "summary": said["summary"],
+            "findings": said["findings"], "prompt": prompt[0], "prompt_sha256": prompt[1], "route": route_name, "model": route["model"],
+            "effort": route["effort"], "session": got.get("session_id") or "", "usage": got.get("usage") or {},
+            "cost_usd": got.get("total_cost_usd") or 0, "duration_s": round(took, 1), "at": time.time()}
+
+
+def run(again=False):
+    if git("status", "--porcelain", "--untracked-files=no"):
+        print("review: the tree has changes not committed: a review is of a commit")
+        return 2
+    git("fetch", "-q", "origin", "main", ok=(0, 1, 128))
+    sha, branch = full("HEAD"), git("symbolic-ref", "--short", "-q", "HEAD", ok=(0, 1))
+    rev = MAIN if live() else "HEAD"  # (before the gate itself is on main: this branch's own rules)
+    routing, texts = rules("routing.json", rev), prompts(rev)
+    version = max(texts, key=lambda v: int(v[1:]))
+    before, since = None, ""
+    try:
+        before, why = reviewed(sha)
+        if before and not why and not again:
+            print(f"review: {sha[:9]} is reviewed: {before['verdict']}")
+            return shown(before)
+    except Unknown as e:
+        print(f"review: {e}: a whole review")
+    if before and before["sha"] == sha and not again and before["verdict"] == "block":
+        print("review: this very commit is blocked: mend it first (or AGAIN=1)")
+        return shown(before)
+    if before and before["sha"] != sha:
+        try:
+            if not sound(before, routing, texts, 1) and own_tree(before["sha"], sha):
+                since = before["sha"]
+        except Unknown:
+            pass
+    base = git("merge-base", MAIN, sha)
+    frm = own_tree(since, sha) if since else base
+    files = changed(since, sha)
+    if not files:
+        print("review: the branch changes nothing")
+        return 2
+    name = route_of(files, routing)
+    route = routing["routes"][name]
+    os.makedirs(folder(), exist_ok=True)
+    tree = os.path.join(folder(), f"tree-{sha[:9]}-{os.getpid()}")
+    print(f"review: {sha[:9]}, {len(files)} files{f' since {since[:9]}' if since else ''}: {name}, {route['model']} ({route['effort']}), "
+          f"prompt {version}, ${route['most_usd']} at most", flush=True)
+    t0 = time.time()
+    try:
+        git("worktree", "add", "-q", "--detach", tree, sha)
+        text = message(sha, branch, base, since, frm, before, routing, tree)
+        r = subprocess.run(command(route, texts[version][1]), cwd=tree, input=text, capture_output=True, text=True, env=clean_env(),
+                           timeout=RUN_MOST_S)
+        try:
+            got = json.loads(r.stdout)
+            spent(sha, branch, since, name, route, version, got, time.time() - t0)
+        except ValueError:
+            raise Unknown(f"the run ended {r.returncode} with no answer: {(r.stderr or r.stdout).strip()[-300:]}")
+        rec = record_of(got, sha, branch, base, since, (version, texts[version][0]), name, route, time.time() - t0)
+    except (Unknown, subprocess.TimeoutExpired, OSError) as e:
+        print(f"review: none made: {str(e)[:400]}")
+        return 2
+    finally:
+        subprocess.run(["git", "worktree", "remove", "--force", tree], cwd=REPO, capture_output=True)
+        shutil.rmtree(tree, ignore_errors=True)
+    path = save(rec)
+    print(f"review: kept in {path}")
+    try:
+        if why := sound(rec, routing, texts):
+            print(f"!! review: it does not count: {why}")
+    except Unknown as e:
+        print(f"!! review: it does not count: {e}")
+    return shown(rec)
+
+
+def shown(rec):
+    print(f"{rec['verdict'].upper()} {rec['sha'][:9]} by {rec['model']} ({rec['route']}, {rec['effort']}, prompt {rec['prompt']}), "
+          f"{rec['duration_s'] / 60:.1f} min, ${rec['cost_usd']:.2f}\n{rec.get('summary', '')}")
+    for f in sorted(rec["findings"], key=lambda f: SEVERITIES.index(f["severity"])):
+        print(f"- {f['severity']} [{f['category']}] {f['file']}:{f['line']}: {f['text']}")
+    return 0 if rec["verdict"] == "pass" else 1
+
+
+def newest(branch):
+    import inbox
+    mine = [e for e in inbox.requests() if e.get("branch") == branch and inbox.kind_of(e) == "signoff" and e["status"] != "withdrawn"]
+    return max(mine, key=lambda e: float(e.get("at") or 0)) if mine else None
+
+
+def off_for_tests():
+    """The self-tests of the tools that ask the lock (their stages and commits are made up): it asks nothing in this process.
+    review_gate_test.py asks the real one through each of them."""
+    globals().update(lock=lambda *a, **k: "", brief=lambda e: "", refuses_ask=lambda *a: "")
+
+
+def refuses_ask(cwd_env=None):
+    """What make ask says before a request that could not be signed: "" where it could."""
+    import inbox
+    try:
+        if not live():
+            return ""
+        tip = full("HEAD")
+        return lock({"kind": "signoff", "head": tip, "at": time.time(), "author": author(tip, inbox.root(), cwd_env)}, signing="inbox")
+    except Unknown as e:
+        return f"the review gate cannot tell: {e}"
+
+
+def main(argv):
+    if argv[:1] == ["--self-test"]:
+        import review_gate_test
+        return review_gate_test.self_test()
+    try:
+        if argv[:1] == ["run"]:
+            return run("--again" in argv)
+        if argv[:1] == ["show"]:
+            rec = load(full(argv[1] if len(argv) > 1 else "HEAD")) or reviewed(full(argv[1] if len(argv) > 1 else "HEAD"))[0]
+            return shown(rec) if rec else print("review: none") or 2
+        if argv[:1] == ["check"]:
+            e = newest(argv[1]) if len(argv) > 1 else None
+            why = lock(e) if e else refuses_ask()
+            print(f"review: refused: {why}" if why else "review: nothing in the way" if live() else "review: the gate is not on main yet")
+            return 1 if why else 0
+    except Unknown as e:
+        print(f"review: {e}")
+        return 2
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

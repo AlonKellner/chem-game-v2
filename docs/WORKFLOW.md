@@ -250,6 +250,14 @@ main for the first time has no `tools/merge_tables.py` of its own yet. Such a br
 probe merge by main's attributes always (the train's tip's), so a branch from before a new driver merges by it too. ctest `merge_drivers` holds them in a scratch
 repository.
 
+## The review gate (Stage 1591)
+
+(The user, 2026-12-26, `docs/TDD_1591_REVIEW_GATE.md`.) A stage written by a cheaper model is signed and landed only with a passing
+review of its commit by Opus or Fable. `make review` (committed, in the background; `AGAIN=1` anew), `make review-show [SHA=]`,
+`make review-check [B=stage-N]`: whether a sign-off would be refused for it, and why. `tools/review/`: `required.json` who needs one
+(the user's file), `routing.json` who reviews what, `prompt_vN.md` what the reviewer is told. The inbox goes past it with a reason
+alone: `make inbox-decide ... REVIEW_OVERRIDE='why'`.
+
 ## Sign-off: the inbox (Stage 599)
 
 (The user, 2026-12-19, `docs/TDD_599_INBOX.md`.) A stage's sign-off is asked of the inbox, not of the user in its

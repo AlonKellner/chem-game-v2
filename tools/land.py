@@ -1957,7 +1957,10 @@ def signed_off(n, b, subjects):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import inbox
     whys = [inbox.not_signed(int(r), n, b) for r in ids]
-    return None if None in whys else f"the sign-off is not in the inbox's records: {'; '.join(whys)}"
+    if None in whys:  # (Stage 1591) the train looks again
+        import review_gate
+        return review_gate.lock(inbox.load(int(ids[whys.index(None)])), "HEAD") or None
+    return f"the sign-off is not in the inbox's records: {'; '.join(whys)}"
 
 
 PACE_MOVERS = ("native/core/", "native/game/", "native/tables/", "native/datagen/", "native/hosts/headless/",
@@ -2452,6 +2455,9 @@ def queue_signed(b, tip, request):
     import train
     n = stage_of(b)
     why = inbox.not_signed(int(request), n, b)
+    if not why:
+        import review_gate
+        why = review_gate.lock(inbox.load(int(request)), tip)  # (Stage 1591)
     if why:
         print(f"land: queue-signed: {why}")
         return 1
@@ -3392,6 +3398,9 @@ def self_test_708():
 
 def self_test(args):
     os.environ["LAND_UNDER_SLOTS"] = "0"  # (Stage 1586: the machine's slots are not the tests')
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import review_gate
+    review_gate.off_for_tests()  # (Stage 1591)
     self_test_1586()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import ci

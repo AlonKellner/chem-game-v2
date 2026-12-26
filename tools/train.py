@@ -1731,10 +1731,57 @@ def tops_told(held, queued=None, tell=None):
         (tell or outcome)(e["branch"], "queued", train_held=why, train_held_at=held_since(e["branch"], why))
 
 
+# (Stage 1591, docs/TDD_1591_REVIEW_GATE.md; the user, 2026-12-26) the review gate's second lock: a stage that needs a review
+# and has none that passes neither boards nor is pushed, whatever its request says (the first: inbox.py's decide). A self-test's
+# branches have no requests: it gives a lock of its own
+REVIEW_LOCK = None
+REVIEW_PASSED = set()
+
+
+def unreviewed(entries, lock=None, asked=None):
+    """(Stage 1591) [(entry, why)] of ENTRIES that may not land for want of a review."""
+    lock = lock or REVIEW_LOCK
+    if lock is None:
+        if L.MAIN != "main" or DRY:
+            return []
+        import review_gate
+        lock, asked = review_gate.lock, asked or review_gate.newest
+    out = []
+    for e in entries:
+        key = None
+        try:
+            r = asked(e["branch"]) if asked else {}
+            key = (e["branch"], e["tip"], json.dumps(r, sort_keys=True)) if r else None
+            if key and key in REVIEW_PASSED:
+                continue
+            why = "no sign-off request of its is found" if r is None else lock(r, e["tip"])
+        except Exception as err:  # (a guard: closed, never the conductor's end)
+            why = f"the review gate cannot tell: {type(err).__name__}: {err}"
+        if why:
+            out.append((e, why))
+        elif key:
+            REVIEW_PASSED.add(key)
+    return out
+
+
+def take_out_unreviewed(out):
+    """(Stage 1591) They leave the queue, each told what it lacks."""
+    if not out:
+        return
+    with Queue() as q:
+        q.items = dequeued(q.items, {e["branch"] for e, _ in out})
+    for e, why in out:
+        log(f"{e['branch']}: not landed without its review: {why}: out of the queue")
+        outcome(e["branch"], "failed", train_hint=f"{e['branch']}: {why}. Then make land again")
+
+
 def boarded(entries, aboard=(), idle=False):
     """(Stage 499, docs/TDD_499_ONE_WAY_ABOARD.md) Those of ENTRIES (one lane's) that board a train now, by `boarding`:
     the red out of the queue, the held said once. Every train made of the queue asks it, a stacked one too (Stage 687:
     ABOARD, the stages of the train it is stacked on). (Stage 687) One made on a stage not landed waits for that one."""
+    out = unreviewed(entries)  # (Stage 1591)
+    take_out_unreviewed(out)
+    entries = [e for e in entries if e["branch"] not in {x["branch"] for x, _ in out}]
     entries = hold_stacked(entries, aboard)  # (first: one held so does not ride, so one beside it may ride alone; `boarding`)
     if not entries:
         return []
@@ -6580,7 +6627,9 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
             if err:
                 log(f"the train {tip[:9]}: {err}: made again")
                 return None
-            err = land_train(tip, main_tip, carried, moved, ref, held)
+            lacking = unreviewed([e for e, _ in carried])  # (Stage 1591) whatever way it came here
+            err = ("; ".join(f"{e['branch']}: {why}" for e, why in lacking) if lacking else
+                   land_train(tip, main_tip, carried, moved, ref, held))
         if err:
             log(f"not landed: {err}")
             for e, _ in carried:
@@ -11624,6 +11673,7 @@ def main(argv):
         # (Stage 687) never this repository's main: a runner's checkout has no branch main (train 3991d3191 failed so);
         # `by_below`'s own cases hold the stacked stages' rule
         globals()["LAND_BELOW"] = "0"
+        globals()["REVIEW_LOCK"] = lambda request, tip: ""  # (Stage 1591: tools/review_gate_test.py asks the real one)
         globals()["SELF_TEST_PRIMARY"] = tempfile.mkdtemp(prefix="train-primary.")  # (Stage 1119)
         self_test_1119()
         self_test_775()
