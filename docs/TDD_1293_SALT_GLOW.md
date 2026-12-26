@@ -256,3 +256,8 @@ walk's "in the flame" check is met at the dip as before.
   each reads its flame some frames after a dip), the flames walk's SM1 rows.
 - Held for the one solve: QA's data audit (Q-19 a to d), which the plume's choice (R.2) decides with it.
 - Not made: records, the pictures, the remote gate.
+- The paced test's first run (read after the stop): it fails, lit (the most a frame: 32 at the edge, 77 in the body; the
+  3 % place 14 px) and at 1 % (67, 72; 2.3 px). Not yet told apart: the flame's rise from the carried bottle going back
+  over the watched rows (the hand still busy as the watch began; `locate` gives the bottle's home while it is carried).
+  To do first next time: watch with the bottle back home, or the flame's own light (the truth less the plain flame's),
+  and print `when` as a string (it printed a pointer).
