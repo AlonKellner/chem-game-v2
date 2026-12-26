@@ -243,6 +243,22 @@ int carry_study(int argc, char **argv) {
 				const auto shown = [&](int x, int y, double rgba[4]) { win.frames->shown(scene, x, y, rgba); };
 				const lab::TearFrame t = win.tear->frame(scene, shown);
 				rows.add(mark, i, t);
+				if (std::getenv("PROBE1578") != nullptr && i >= 296 && i <= 312 && scene.carry_count > 0) { // PROBE1578
+					namespace Lo = lab::optics_layout;
+					const float *c = &scene.table[static_cast<size_t>(Lo::CARRY_BASE + 1) * 4];
+					const int b = static_cast<int>(c[0]);
+					const float *r = &scene.table[static_cast<size_t>(Lo::HEADER_VECS + b * Lo::BODY_VECS) * 4];
+					std::printf("C1578 i%d body %d dx %.0f dy %.0f rect %.3f %.3f %.3f %.3f lies", i, b, c[1], c[2], r[0], r[1], r[2], r[3]);
+					static std::vector<double> lies_was;
+					const size_t nn = static_cast<size_t>(Lo::SHAPE_BLOCK) * 4, lat = static_cast<size_t>(b) * nn;
+					for (size_t k = 0; k < nn && lat + k < scene.lies.size(); ++k) {
+						if (lies_was.size() == nn && lies_was[k] != scene.lies[lat + k]) {
+							std::printf(" [%zu] %.4f>%.4f", k, lies_was[k], scene.lies[lat + k]);
+						}
+					}
+					lies_was.assign(scene.lies.begin() + static_cast<long>(lat), scene.lies.begin() + static_cast<long>(std::min(lat + nn, scene.lies.size())));
+					std::printf("\n");
+				}
 				urgent_of[mark][0] += 1;
 				urgent_of[mark][1] += win.frames->urgent();
 				urgent_of[mark][2] += win.frames->moved();
