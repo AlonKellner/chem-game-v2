@@ -1,0 +1,45 @@
+# Stage 1577: a species' secant slope is read only across a round where the temperature stood
+
+GAME_SPEC §8. Fixes main's red since Stage 1393 landed (9315c741e): `lab_tests.puzzles_1301.2` ("puzzles: 40, salt from
+two that bite"), on the 1800 s wait of the acid boiled alone: `P1: step 2461: cell 2 is not at the equilibrium of
+hydrogen_chloride_dissolution: affinity 37.8736 J/mol, still 30.1615 after 373 quanta`.
+
+## Measured
+
+- On main before 1393 (aea7caa27c) the test passes (acid 0 g of water, soda 1.99 g, both 2.32 g of salt); on 9315c741e
+  it fails at that step. Same test, same bench, only 1393's solve between.
+- `CHEM_EQ_TRACE=1` on the failing run: the last solve before the failure is a film of 3.4 mmol (water 2.5 mmol,
+  hydrogen and chloride ions 0.27 mmol each, a trace of hydrogen chloride), begun at 302 K on the hot dish. Its rounds
+  swing the temperature by a hundred kelvin (302, 438, 321, 471 K), `moved` grows to 1e9 quanta, `take` falls to 2e-6
+  and the solve ends on "the rounds take next to nothing of their steps", the cell left 37.9 J/mol off its hydrogen
+  chloride balance.
+
+## The cause
+
+Stage 1393's `stiff` is a secant: the activity's change since the last read, less the ideal part, over the amount's
+change. Across rounds whose temperature moved by a hundred kelvin, the activity's change is mostly the temperature's
+(the coefficient's own temperature dependence, and the enthalpy of mixing in the activity), not the species' own
+amount's. The quotient is the temperature's slope laid on the amount's: `stiff` far above its true value, the step
+`d / stiff` far too short, and the solve cannot close the temperature's gap.
+
+## The change
+
+`EquilibriumSolver::open_from` (`src/equilibrium.cpp`): a species' secant is read only where the temperature stood,
+within `SAME_KELVIN` (a thousandth of itself, 0.3 K at 300 K) of where the last read was made. Over more the slope is
+the ideal one (`stiff` 1) and the point it is read from is this round's, so the next read is across a steady
+temperature. Boiling and drying solves, whose temperature moves by 1e-3 K a round at a boiling point (380.3652,
+380.3635, 380.3622 K), keep the 1393 slopes; so does the sulfate crucible's film that Stage 1393 mended.
+- No case for hydrogen chloride, films or the dish: the rule is that a slope read across a change of the temperature
+  is not the amount's own.
+- The threshold is the one number: a thousandth of the temperature, a reading's change by the temperature of under a
+  part in 1e3 of the activity's. A range: 1e-4 to 1e-2 leaves puzzle 40 and the sulfate gain as they are (checked).
+
+## Tests
+
+- `lab_tests.puzzles_1301.2` (Stage 1301) is the test that fails first, on main as it stands.
+- Holds: Stage 1393's own (`chem_tests` equilibrium, `lab_tests.debug.2`), the sulfate rows, and every record
+  (the gate's).
+
+## Records
+
+(see below once the gate has run)
