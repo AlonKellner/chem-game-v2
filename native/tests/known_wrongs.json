@@ -353,6 +353,32 @@
    "why": "the humidity a dry salt takes up water from, against Greenspan 1977, limit 2 points: ammonium chloride 74.6 for 78.6 %, magnesium chloride 29.4 for 32.8, strontium chloride 68.3 for 70.9: their data dissolves too much of them (docs/TDD_1593_A_SALT_IN_DAMP_AIR.md, 5)",
    "until": "finding C-14, what holds past the activities' measured range, and those salts' solubilities (Chem)",
    "decided": "the user, 2026-12-26 (via the Inbox, q1704): approved on its recommendation, the 2-point limit kept"
+   },
+   {
+   "id": "balloon_fill_grid_lag",
+   "file": "native/tests/game/test_balloon.cpp",
+   "case": "balloon: filled at a person's pace, its pixels on the pass's own frames never jump and are never torn (SM1, O50) (Stage 1429)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Screen",
+   "why": "at 1x the worst frame changes 8.97 % (5.94 % before main's Stage 779 screen) against the 5 % written before reading: the bench's grid seen through the balloon's lens lags by the renderer's history rule (Stages 316/1241)",
+   "until": "Screen's history-rule stage",
+   "decided": "the user, 2026-12-26 (via the Inbox, q1655): A: known wrong at 8.97 %, owner Screen, until Screen's history-rule stage (first q1628)"
+  },
+  {
+   "id": "balloon_jump_lag",
+   "file": "native/tests/game/test_balloon.cpp",
+   "case": "balloon: at the fill's jump at 600 times, no pixel within its new outline shows an earlier shape's picture, on the pass's own frames (Stage 1429)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Torch",
+   "why": "after a 600x jump, 610 pixels traced that very frame still show the balloon's earlier shape (from 13,934; limit 0): turns, fill, idling, rest, the history rule, the lean pass, held beams and the kept record ruled out; the relays or a part of the trace reading the pixel's own estimate untested",
+   "until": "Stage 1552",
+   "decided": "the user, 2026-12-26 (via the Inbox, q1655): A: known wrong until Stage 1552, owner Torch"
   }
  ]
 }

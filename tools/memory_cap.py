@@ -249,8 +249,14 @@ def end_tree(pid, grace=GRACE_S):
     signalled(reversed(mine), signal.SIGKILL)
 
 
-def run_job(cmd, env=None, name="", most_gb=None, look_s=None, popen=subprocess.Popen, pauses=True):
-    """CMD run and watched: (its return code, its Watch)."""
+def ninjas(pid):
+    """The ninja processes under PID."""
+    return [p for p in under(pid) if os.path.basename(program(p)) == "ninja"]
+
+
+def run_job(cmd, env=None, name="", most_gb=None, look_s=None, popen=subprocess.Popen, pauses=True, again=None):
+    """CMD run and watched: (its return code, its Watch). AGAIN (Stage 1602): asked at each look while ninja runs under it; the
+    (command, environment) it gives is started in CMD's place once ninja has stopped: what ninja had made stays made."""
     p = popen(cmd, env=env)
     w = Watch(p, name, most_gb, pauses=pauses)
     try:
@@ -261,6 +267,12 @@ def run_job(cmd, env=None, name="", most_gb=None, look_s=None, popen=subprocess.
                 pass
             if w.look() is not None:
                 return CAPPED, w
+            if again and w.since is None and (at := ninjas(p.pid)) and (new := again()):
+                signalled(at, signal.SIGINT)  # (ninja alone: it ends its compilers and takes away what they half made)
+                if p.wait() == 0:
+                    return 0, w  # (it was done as it was asked)
+                p = popen(new[0], env=new[1])
+                w.p, w.peak.pid = p, p.pid
     except BaseException:
         w.resume()
         if p.poll() is None:  # (Ctrl-C reaches it too: as subprocess.run, a moment for it, then ended)
@@ -420,12 +432,13 @@ def self_test():
         c.kill()
         c.wait()
     # a job that grows is ended, with the child that grew; one that does not gets its own return code
-    grow = "import time\nx=[]\nwhile len(x)<60: x.append(bytearray(b'a1'*(5<<20))); time.sleep(0.02)\ntime.sleep(60)"
+    # (its mark first: a line is kept to 160 letters, and Homebrew's Python alone is 124 of them)
+    grow = "grows=1\nimport time\nx=[]\nwhile len(x)<60: x.append(bytearray(b'a1'*(5<<20))); time.sleep(0.02)\ntime.sleep(60)"
     t0 = time.time()
     rc, w = run_job(["sh", "-c", f'{sys.executable} -c "{grow}"; true'], name="grows (a test's)", most_gb=0.2, look_s=0.1, pauses=False)
     k = w.peak
     assert rc == CAPPED and k.gb > 0.2 and "memory cap" in w.ended and time.time() - t0 < 30, (rc, vars(k))
-    assert k.of and footprint(k.of) == 0 and "while len(x)<60" in k.what, "its child, the one that grew, ended with it"
+    assert k.of and footprint(k.of) == 0 and "grows=1" in k.what, "its child, the one that grew, ended with it"
     rc, w = run_job([sys.executable, "-c", "import time, sys; time.sleep(1.5); sys.exit(3)"], name="small", most_gb=6, look_s=0.1, pauses=False)
     assert rc == 3 and 0 < w.peak.gb < 1 and not w.ended, (rc, vars(w.peak))
     pause_self_test()

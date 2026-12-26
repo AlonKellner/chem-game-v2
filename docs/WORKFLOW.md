@@ -719,7 +719,10 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   its own work, not the others'.
 - (Stage 1586) **While a person plays** on this Mac (a Steam game, our own, or `touch ~/Library/Caches/chem-game-v2/playing`:
   `tools/playing.py`) no GPU run starts and the slots drop to 4 in all; what runs is let finish. `slots.py play-hold`,
-  started by the conductor, holds the rest meanwhile, for the worktrees' older copies (Stage 1590). Under 20 % of the memory free
+  started by the conductor, holds the rest meanwhile, for the worktrees' older copies (Stage 1590). A build begun on the slots
+  play left goes on wider once the person stops (Stage 1602). A script that waits for the Mac asks
+  `python3 -I tools/slots.py free --wait` ("yes" or "no: why" without `--wait`), never play_hold's file or process: it lives on
+  after a game. Under 20 % of the memory free
   nothing starts and what runs is paused until 25 % is. A job past 6 GB of memory in one
   process (a GPU job: 12) is ended, "memory cap", and the error ledger told (`tools/memory_cap.py`); `slots.py report` names
   the largest.

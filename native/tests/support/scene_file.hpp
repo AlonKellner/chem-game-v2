@@ -3,6 +3,7 @@
 // played it (a ctest fixture, fixtures.hpp) for the cases that hold a pixel of it to the truth, which then play
 // nothing. Every number of the scene, bit for bit; its glassware by kind and size (glass::find, made once a
 // process). The case that writes one reads it back and holds it to the scene it wrote (test_demo_record.cpp).
+#include "lab/balloon.hpp"
 #include "lab/glassware.hpp"
 #include "lab/optics_scene.hpp"
 
@@ -60,12 +61,12 @@ struct Reader {
 
 } // namespace detail
 
-inline constexpr uint64_t MAGIC = 0x4765637332656863ull; // "chem2sceG" (Stage 578: its carries; Stage 441: the coats as drawn; Stage 564: what waits of a slight move; Stage 550: the squares' revision; Stage 549: what the open panels hide; Stage 518: the looks its records stand by; Stage 496: the sets whose colours are held; Stage 431: the bodies that drew a heap; Stage 314's span; Stage 233's phase; Stage 244: each body's slot; Stage 61's wall behind glass; Stage 294: the screen's own wall; Stage 333: the wall past the screen)
+inline constexpr uint64_t MAGIC = 0x4965637332656863ull; // "chem2sceI" (Stage 1429: a balloon's shape, the bodies' outlines; Stage 578: its carries; Stage 441: the coats as drawn; Stage 564: what waits of a slight move; Stage 550: the squares' revision; Stage 549: what the open panels hide; Stage 518: the looks its records stand by; Stage 496: the sets whose colours are held; Stage 431: the bodies that drew a heap; Stage 314's span; Stage 233's phase; Stage 244: each body's slot; Stage 61's wall behind glass; Stage 294: the screen's own wall; Stage 333: the wall past the screen)
 
 // (lab::OpticsScene's size where this was written: a member added there changes it, and this asks for it here)
 template <size_t N>
 struct SceneSize {
-	static_assert(N == 1024, "lab::OpticsScene has changed: write and read its new members here, then set its size");
+	static_assert(N == 1072, "lab::OpticsScene has changed: write and read its new members here, then set its size");
 };
 inline constexpr SceneSize<sizeof(lab::OpticsScene)> scene_size{};
 
@@ -114,12 +115,23 @@ inline std::string write(const lab::OpticsScene &s) {
 	for (const float v : s.carry_box) {
 		put(out, v);
 	}
+	put(out, static_cast<uint64_t>(s.outlines.size())); // (Stage 1429)
+	for (const std::vector<float> &v : s.outlines) {
+		put(out, v);
+	}
 	put(out, static_cast<uint64_t>(s.vessels.size()));
 	for (const lab::glass::Vessel *v : s.vessels) {
 		const std::string kind = v != nullptr ? v->kind : std::string();
 		put(out, static_cast<uint64_t>(kind.size()));
 		out += kind;
 		put(out, v != nullptr ? v->nominal_ml : 0.0);
+		double made[3] = { 0.0, 0.0, 0.0 }; // (Stage 1429) a balloon's: what its shape was made of (`shaped`, read back by it)
+		if (v != nullptr) {
+			lab::balloon::made_of(*v, made[0], made[1], made[2]);
+		}
+		for (const double x : made) {
+			put(out, x);
+		}
 	}
 	put(out, s.shapes);
 	put(out, s.shapes_revision);
@@ -223,9 +235,21 @@ inline bool read(const std::string &in, lab::OpticsScene &s) {
 	for (float &v : s.carry_box) {
 		r.get(v);
 	}
+	{ // (Stage 1429)
+		uint64_t n = 0;
+		r.get(n);
+		if (!r.ok || n > 4096) {
+			return false;
+		}
+		s.outlines.resize(static_cast<size_t>(n));
+		for (std::vector<float> &v : s.outlines) {
+			r.get(v);
+		}
+	}
 	uint64_t vessels = 0;
 	r.get(vessels);
 	s.vessels.clear();
+	s.shaped.clear();
 	for (uint64_t k = 0; r.ok && k < vessels; ++k) {
 		uint64_t n = 0;
 		r.get(n);
@@ -236,7 +260,16 @@ inline bool read(const std::string &in, lab::OpticsScene &s) {
 		r.at += n;
 		double ml = 0.0;
 		r.get(ml);
-		s.vessels.push_back(kind.empty() ? nullptr : lab::glass::find(kind, ml));
+		double made[3] = { 0.0, 0.0, 0.0 };
+		for (double &x : made) {
+			r.get(x);
+		}
+		if (kind == "balloon") { // (Stage 1429) its shape made again of what it was made of, kept with the scene
+			s.shaped.push_back(lab::balloon::vessel(made[0], made[1], made[2]));
+			s.vessels.push_back(s.shaped.back().get());
+		} else {
+			s.vessels.push_back(kind.empty() ? nullptr : lab::glass::find(kind, ml));
+		}
 	}
 	r.get(s.shapes);
 	r.get(s.shapes_revision);
