@@ -4,5 +4,4 @@ move <fill:beaker_1000ml>
 click
 wait 30
 wait 30
-wait 30
 says Filled from the tap
