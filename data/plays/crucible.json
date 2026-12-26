@@ -2,7 +2,7 @@
 	{"to": "menu:experiments", "button": "click"},
 	{"to": "experiment:magnesium_oxide", "button": "click"},
 	{"frames": 60, "mark": "settled", "shot": "crucible-bench"},
-	{"do": {"do": "tip", "from": "ribbon", "to": "crucible", "all": true}},
+	{"do": {"do": "tip", "from": "ribbon", "to": "crucible", "all": true, "begin": true}},
 	{"do": {"do": "attach", "item": "lid", "to": "crucible"}},
 	{"do": {"do": "heat", "burner": "burner", "vessel": "crucible"}},
 	{"do": {"do": "valve", "burner": "burner", "to": 1.0}},

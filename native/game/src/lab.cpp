@@ -1277,6 +1277,7 @@ bool Lab::run(int64_t ticks, std::string &why, const RunOptions &options, int64_
 		}
 		if (impl_->journal != nullptr) { // (Stage 186)
 			impl_->journal->ran(ticks, o, ran);
+			impl_->journal->tipped(*this);
 			if (!ok && impl_->broken) {
 				impl_->journal->failed(why);
 			}
@@ -1360,6 +1361,7 @@ bool Lab::advance(int64_t steps, std::string &why, bool stop_on_ring) {
 		if (impl_->journal != nullptr) {
 			if (ran > 0) {
 				impl_->journal->advanced(ran);
+				impl_->journal->tipped(*this);
 			}
 			if (!ok && impl_->broken) {
 				impl_->journal->failed(why);

@@ -185,6 +185,8 @@ struct ItemView {
 	// and the rates it gives at, cm^3 of solid a second
 	int tips_into = -1;
 	double tip_left_s = 0.0, tips_ml_s = 0.0;
+	double tip_gone_s = 0.0, tips_ml = 0.0; // how long it has run, s; all it is to give, cm^3 of solid
+	std::string tips_only; // its one solid ("": all it holds, by its share)
 	bool inverted = false;
 	double tilt = 0.0, cap = 0.0;
 	std::string runs_into; // (Stage 1164) a water tap: what stands under its spout, its water's ("": the floor)

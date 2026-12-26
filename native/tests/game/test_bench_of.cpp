@@ -80,7 +80,7 @@ TEST_CASE("bench_of: every bench of the game, opened, written back and opened ag
 TEST_CASE("bench_of: the demo's bench arranged by commands before it runs is written back as that arrangement, and goes on as it does (Stage 198)") {
 	auto l = opened(read(std::string(CHEM_REPO_ROOT) + "/data/benches/demo.json"), "demo");
 	for (const char *c : { R"({"do": "attach", "item": "balloon", "to": "flask"})", R"({"do": "heat", "burner": "burner", "vessel": "flask"})",
-				 R"({"do": "valve", "burner": "burner", "to": 1})", R"({"do": "tip", "species": "malachite", "from": "jar", "to": "flask", "all": true})" }) {
+				 R"({"do": "valve", "burner": "burner", "to": 1})", R"({"do": "tip", "species": "malachite", "from": "jar", "to": "flask", "all": true, "begin": true})" }) {
 		must(*l, c);
 	}
 	std::string why;
@@ -107,7 +107,7 @@ TEST_CASE("bench_of: the free lab with supplies taken out and arranged before it
 	CHECK_FALSE(l->command(R"({"do": "pour", "from": "vinegar", "to": "no_such_vessel", "ml": 5})", why));
 	CHECK_FALSE(l->command(R"({"do": "place", "item": "no_such_item", "at": [1, 1]})", why));
 	must(*l, R"({"do": "take", "supply": "soda", "at": [32, 19]})");
-	must(*l, R"({"do": "tip", "species": "sodium_carbonate", "from": "soda", "to": "beaker", "g": 0.5})");
+	must(*l, R"({"do": "tip", "species": "sodium_carbonate", "from": "soda", "to": "beaker", "g": 0.5, "begin": true})");
 	const nlohmann::json bench = nlohmann::json::parse(l->bench(why));
 	CHECK(bench.at("setup").size() == 3);
 	auto again = written_back(*l, "lab arranged");

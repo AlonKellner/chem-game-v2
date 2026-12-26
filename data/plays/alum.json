@@ -15,7 +15,7 @@
 	{"do": {"do": "place", "item": "beaker", "at": [17, 22]}},
 	{"do": {"do": "pour", "from": "beaker", "to": "crucible", "ml": 20}},
 	{"do": {"do": "wait", "seconds": 60}},
-	{"do": {"do": "tip", "from": "beaker", "to": "crucible", "all": true}},
+	{"do": {"do": "tip", "from": "beaker", "to": "crucible", "all": true, "begin": true}},
 	{"do": {"do": "wait", "seconds": 120}},
 	{"frames": 60, "mark": "settled", "shot": "alum-crucible"},
 	{"to": "menu:experiments", "button": "click"},

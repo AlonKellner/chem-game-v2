@@ -291,7 +291,7 @@ void Ui::Impl::finish_batch() {
 	}
 	b.samples.clear();
 	follow();
-	if (b.guided && tutorial && b.ok && !b.stopped && b.done < b.owed && !held() && !paused && !(b.budget_ms > 0.0) && b.steps < 1200) {
+	if (b.guided && tutorial && b.ok && !b.stopped && b.done < b.owed && !held() && !stopped_clock() && !(b.budget_ms > 0.0) && b.steps < 1200) {
 		b.screen = screen_now();
 		launch();
 		collect();
@@ -302,14 +302,14 @@ void Ui::Impl::finish_batch() {
 		owed = std::min(owed, 0.0);
 	}
 	achieved = 0.9 * achieved + 0.1 * (static_cast<double>(b.done) / TICKS_PER_SECOND / b.seconds);
-	if (held() || paused) {
+	if (held() || stopped_clock()) {
 		owed = 0.0;
 	}
 	framed(b.seconds, b.ok && !b.stopped && b.done < b.owed ? b.done : -1); // (Stage 200)
 }
 
 void Ui::Impl::frame_threaded(int64_t owed_ticks, int64_t longest, double asked, double seconds) {
-	if (tutorial && (held() || paused)) {
+	if (tutorial && (held() || stopped_clock())) {
 		// (its clock stands: nothing runs, as the frame's own loop finds)
 		owed = std::min(owed, std::max(asked, 1.0));
 		achieved = 0.9 * achieved;
@@ -1269,10 +1269,10 @@ void Ui::frame(double seconds) {
 	m.tap_stand_frame(seconds); // (Stage 1400)
 	m.shake_frame(seconds); // (Stage 560)
 	int64_t cut = -1; // (Stage 200) the ticks run, where the frame was cut short of what it owed
-	if ((m.paused || m.lab->failed() || m.held()) && seconds > 0.0) {
+	if ((m.stopped_clock() || m.lab->failed() || m.held()) && seconds > 0.0) {
 		m.paused_s += seconds; // (Stage 764) the lab standing: what changed at once eases by the screen's time
 	}
-	if (!m.paused && !m.lab->failed() && seconds > 0.0) {
+	if (!m.stopped_clock() && !m.lab->failed() && seconds > 0.0) {
 		// (Stage 117, GAME_SPEC §3, The step's length) the frame's span of the clock at its speed, in steps the lab
 		// chooses (Lab::run), each no longer than a frame's span at the speed (1/60 s at 1x; slowed, the speed's share of
 		// it, so a frame takes a step at any slowing), and taken whole: the steps are the same however the frames fall
@@ -1350,7 +1350,7 @@ void Ui::frame(double seconds) {
 		} else {
 			// a tutorial's clock stands while its step asks for a gesture (§13.2): the lab advances a second at a time,
 			// and stops in the second where a wait ends
-			while (ok && done < owed && !m.held() && !m.paused && !stopped && !(done > 0 && spent())) {
+			while (ok && done < owed && !m.held() && !m.stopped_clock() && !stopped && !(done > 0 && spent())) {
 				run(std::min(owed - done, static_cast<int64_t>(TICKS_PER_SECOND)), fits());
 				m.refresh();
 				m.follow();
@@ -1366,7 +1366,7 @@ void Ui::frame(double seconds) {
 			m.owed = std::min(m.owed, 0.0); // (Stage 527: a frame of no steps, drawn while a command ran the lab's time, owes none)
 		}
 		m.achieved = 0.9 * m.achieved + 0.1 * (static_cast<double>(done) / TICKS_PER_SECOND / seconds);
-		if (m.held() || m.paused) {
+		if (m.held() || m.stopped_clock()) {
 			m.owed = 0.0;
 		}
 		if (!ok) {

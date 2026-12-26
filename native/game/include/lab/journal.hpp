@@ -32,6 +32,7 @@ public:
 
 	// (the lab's own calls: Lab::command, run, advance, set_step_ticks, set_guide_limits)
 	void command(std::string_view text, bool ok, const Lab &lab);
+	void tipped(const Lab &lab); // (Stage 1522) after steps: the entries of tips that have ended
 	// (Stage 205) a command about to run: the lab's clock, and the vessels it names where matter moves, read for the
 	// procedure (Lab::command, before it runs)
 	void commanding(std::string_view text, const Lab &lab);
@@ -86,6 +87,7 @@ private:
 	std::vector<double> frames_;
 	// (Stage 205) the procedure, and the command about to run: its clock and its vessels as they were
 	std::vector<ProcedureEntry> procedure_;
+	std::vector<size_t> tipping_; // (Stage 1522) its entries whose tip was still under way: what they left is read as it ends
 	int64_t commanding_ticks_ = -1;
 	std::vector<ProcedureEntry::Held> commanding_held_;
 };

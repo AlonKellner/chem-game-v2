@@ -311,6 +311,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		const int64_t now = static_cast<int64_t>(world().ticks());
 		v.tips_into = tip.into;
 		v.tip_left_s = seconds_of_ticks(tip.began < 0 ? 0 : std::max<int64_t>(0, tip.began + tip.lasts - now));
+		v.tip_gone_s = seconds_of_ticks(tip.began < 0 ? 0 : std::clamp<int64_t>(now - tip.began, 0, tip.lasts));
+		v.tips_only = tip.only;
 		if (tip.began >= 0 && tip.lasts > 0) {
 			const double u = static_cast<double>(now - tip.began) / static_cast<double>(tip.lasts), rest = u * (1.0 - u);
 			double cm3 = 0.0;
@@ -318,6 +320,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				const SpeciesDef &def = table.species(table.find(of.species));
 				cm3 += def.phase == Phase::Solid ? static_cast<double>(of.whole) * MOL_PER_QUANTUM * def.molar_volume * 1e6 : 0.0;
 			}
+			v.tips_ml = cm3;
 			v.tips_ml_s = u < 0.0 || u > 1.0 ? 0.0 : cm3 * 30.0 * rest * rest / seconds_of_ticks(tip.lasts); // (tip_share's own slope)
 		}
 	}

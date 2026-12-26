@@ -1419,6 +1419,12 @@
         "pours": {
           "$ref": "#/$defs/item_s_pours"
         },
+        "tips": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tip_under_way"
+          }
+        },
         "air": {
           "$ref": "#/$defs/item_s_air"
         },
@@ -1835,6 +1841,66 @@
         "inverted",
         "tilt",
         "cap"
+      ],
+      "additionalProperties": false
+    },
+    "tip_under_way": {
+      "type": "object",
+      "description": "a tip under way",
+      "properties": {
+        "into": {
+          "type": "integer"
+        },
+        "only": {
+          "type": "string"
+        },
+        "g": {
+          "type": "string"
+        },
+        "about": {
+          "type": "boolean"
+        },
+        "began": {
+          "type": "integer"
+        },
+        "lasts": {
+          "type": "integer"
+        },
+        "of": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/what_goes_in_a_tip"
+          }
+        }
+      },
+      "required": [
+        "into",
+        "began",
+        "lasts"
+      ],
+      "additionalProperties": false
+    },
+    "what_goes_in_a_tip": {
+      "type": "object",
+      "description": "what goes in a tip",
+      "properties": {
+        "species": {
+          "type": "string"
+        },
+        "whole": {
+          "type": "integer"
+        },
+        "gone": {
+          "type": "integer"
+        },
+        "rest": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "species",
+        "whole",
+        "gone"
       ],
       "additionalProperties": false
     },

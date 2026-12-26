@@ -345,39 +345,24 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 			grains_into(v.lands_into, g * ml_s / ml, ml_s, n * ml_s / ml);
 		}
 	}
-	// a heap tipped out (Stage 720, the screen's): while it lands, from its fall's end over its leaving's time
+	// (Stage 1522) a heap being tipped: silent while its first grains fall, then all of it lands by the tip's end, by the lab's
+	// own way of letting it go (tip_share's slope) over what is left of its time
 	for (size_t i = 0; i < count; ++i) {
-		const auto f = flowing.find(view.items[i].id);
-		if (f == flowing.end()) {
-			continue;
+		const ItemView &v = view.items[i];
+		double g = 0.0, ml = 0.0, n = 0.0;
+		for (const SubstanceView &c : v.tips_into >= 0 && v.tips_ml > 0.0 ? v.contents : std::vector<SubstanceView>{}) {
+			if (c.phase == 's' && !c.wall && c.ml > 0.0 && (v.tips_only.empty() || c.species == v.tips_only)) {
+				g += c.g;
+				ml += c.ml;
+				n += static_cast<double>(c.particles);
+			}
 		}
-		for (const Flowing::Heaped &h : f->second.heaped) {
-			if (h.gained) {
-				continue;
-			}
-			int into = -1;
-			for (size_t j = 0; j < count && into < 0; ++j) {
-				const auto o = j != i ? flowing.find(view.items[j].id) : flowing.end();
-				if (o != flowing.end() && std::any_of(o->second.heaped.begin(), o->second.heaped.end(), [&](const Flowing::Heaped &k) { return k.gained && k.since == h.since; })) {
-					into = static_cast<int>(j);
-				}
-			}
-			if (into < 0) {
-				continue;
-			}
-			double g = 0.0, ml = 0.0, n = 0.0;
-			for (const SubstanceView &c : h.of) {
-				if (c.phase == 's' && c.g < 0.0) {
-					g -= c.g;
-					ml -= c.ml;
-					n -= static_cast<double>(c.particles);
-				}
-			}
-			const double falls_s = std::sqrt(2.0 * (1.0 + column_cm[static_cast<size_t>(into)]) / GRAVITY_CM_S2);
-			const double leaves_s = std::max(TIP_S - falls_s, 0.5 * TIP_S), t = eased_s(h.at) - falls_s;
-			if (t >= 0.0 && t < leaves_s && g > 0.0) {
-				grains_into(into, g / leaves_s, ml / leaves_s, n / leaves_s);
-			}
+		if (ml > 0.0 && static_cast<size_t>(v.tips_into) < count) {
+			const double lasts_s = v.tip_gone_s + v.tip_left_s;
+			const double falls_s = std::min(std::sqrt(2.0 * (1.0 + column_cm[static_cast<size_t>(v.tips_into)]) / GRAVITY_CM_S2), 0.5 * lasts_s), lands_s = lasts_s - falls_s;
+			const double u = lands_s > 0.0 ? std::clamp((v.tip_gone_s - falls_s) / lands_s, 0.0, 1.0) : 0.0;
+			const double ml_s = lands_s > 0.0 ? v.tips_ml * 30.0 * u * u * (1.0 - u) * (1.0 - u) / lands_s : 0.0;
+			grains_into(v.tips_into, g * ml_s / ml, ml_s, n * ml_s / ml);
 		}
 	}
 	for (size_t i = 0; i < count; ++i) {

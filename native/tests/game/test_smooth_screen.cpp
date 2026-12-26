@@ -1503,7 +1503,7 @@ TEST_CASE("smooth: a heap tipped out whole leaves its jar and lands in the flask
 	int moving[2] = { 0, 0 }, falling = 0, fell_last = -1;
 	for (int k = 0; k < 40; ++k) {
 		ui->frame(frame);
-		if (lab::optics_body(ui->optics(), "jar~stream") >= 0) { // its grains, falling from over the flask's mouth
+		if (lab::optics_body(ui->optics(), "jar~grains") >= 0) { // its grains (Stage 1522: a stream of their own), falling from over the flask's mouth
 			++falling;
 			fell_last = k;
 		}
@@ -1553,7 +1553,7 @@ TEST_CASE("smooth: a residue too thin to see by its height, tipped out whole whi
 	ui->frame(frame);
 	const int64_t ticks = ui->lab().ticks();
 	const double stood = heap();
-	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "jar", "to": "flask", "all": true})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "jar", "to": "flask", "all": true, "begin": true})", why), why);
 	double was = stood, most = 0.0;
 	int moving = 0;
 	for (int k = 0; k < 40; ++k) {
@@ -1564,7 +1564,9 @@ TEST_CASE("smooth: a residue too thin to see by its height, tipped out whole whi
 		was = now;
 	}
 	MESSAGE("the jar's residue: from " << stood << " to " << was << " cm, in a frame by at most " << most << " (" << moving << " frames)");
-	CHECK(ui->lab().ticks() == ticks); // (no step ran)
+	// (Stage 1522) the tip ran its own time, and the clock stands again once it has ended: within the frame it ended in
+	CHECK(ui->lab().ticks() - ticks >= std::llround(0.4 * lab::TICKS_PER_SECOND));
+	CHECK(ui->lab().ticks() - ticks <= std::llround(0.4 * lab::TICKS_PER_SECOND) + lab::STEP_TICKS);
 	CHECK(stood > 0.0);
 	CHECK(was < 0.1 * stood); // (gone)
 	CHECK(moving >= 12); // (0.4 s: some 24 frames)
@@ -1627,7 +1629,7 @@ TEST_CASE("smooth: a tray of wet ice tipped out goes as the wet bed it lay as, s
 	REQUIRE(lie(19) == 0.0); // (its bed seen through, not an opaque sediment)
 	REQUIRE(lie(14) > 0.5); // (its surface wet)
 	const double stood = lie(22);
-	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "cubes", "to": "cup", "species": "ice", "all": true})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "cubes", "to": "cup", "species": "ice", "all": true, "begin": true})", why), why);
 	double was = stood, most = 0.0;
 	int seen_through = 0, wet = 0;
 	for (int k = 0; k < 12; ++k) { // (the first half of the tip's 0.4 s)

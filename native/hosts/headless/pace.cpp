@@ -797,6 +797,10 @@ int pace(int argc, char **argv) {
 			std::string missed;
 			const bool made = lab::perform(*ui, g, missed);
 			watch();
+			for (int k = 0; k < 3600 && ui->lab().view().tipping && !ui->lab().failed(); ++k) { // (Stage 1522: a tip let finish, as Pupil::play)
+				ui->frame(1.0 / 60.0);
+				watch();
+			}
 			if (!made) {
 				ended = "step " + std::to_string(step + 1) + ": not on the screen: " + missed;
 				break;

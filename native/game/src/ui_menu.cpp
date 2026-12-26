@@ -619,7 +619,11 @@ auto Ui::Impl::clears(const std::string &command) -> bool {
 	};
 	const std::unique_ptr<Lab> after = lab->copy();
 	std::string why;
-	if (!after->command(command, why)) {
+	json whole = json::parse(command, nullptr, false);
+	if (whole.is_object()) {
+		whole.erase("begin"); // (Stage 1522: what a tip clears is seen once it is over)
+	}
+	if (!after->command(whole.is_object() ? whole.dump() : command, why)) {
 		// the lab refuses it too: it says why, where it is of a thing the lab named (its own way cleared in turn)
 		return std::any_of(in_the_way.begin(), in_the_way.end(), [&](const InTheWay &w) {
 			return std::any_of(w.reason.values.begin(), w.reason.values.end(), [&](const auto &v) { return command.find(json(v.second).dump()) != std::string::npos; });

@@ -108,7 +108,14 @@ bool Pupil::play(const TutorialGesture &g, std::string &why) {
 		type(g.type);
 		return true;
 	}
-	return g.drag ? drag(g.what, g.to, why, g.button) : click(g.what, why);
+	if (!(g.drag ? drag(g.what, g.to, why, g.button) : click(g.what, why))) {
+		return false;
+	}
+	// (Stage 1522) a tip is let finish before the hand goes on: what is read next is read of all of it
+	for (int k = 0; k < 3600 && ui->lab().view().tipping && !ui->lab().failed() && !ui->authoring(); ++k) {
+		frame(1.0 / 60.0);
+	}
+	return true;
 }
 
 std::optional<ItemView> Pupil::item(const std::string &id) const {

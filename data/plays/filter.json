@@ -10,7 +10,7 @@
 		{"do": {"do": "wait", "seconds": 600}},
 		{"do": {"do": "attach", "item": "funnel", "to": "flask"}},
 		{"do": {"do": "pour", "from": "mix", "to": "funnel", "all": true}},
-		{"do": {"do": "tip", "from": "mix", "to": "funnel", "species": "copper_oxide", "all": true}},
+		{"do": {"do": "tip", "from": "mix", "to": "funnel", "species": "copper_oxide", "all": true, "begin": true}},
 		{"do": {"do": "wait", "seconds": 8}},
 		{"frames": 60, "mark": "draining", "shot": "filter-draining"},
 		{"frames": 30}

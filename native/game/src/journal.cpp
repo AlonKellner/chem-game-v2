@@ -144,11 +144,31 @@ void Journal::commanding(std::string_view text, const Lab &lab) {
 void Journal::clear_procedure() {
 	const std::lock_guard<std::mutex> hold(mutex_);
 	procedure_.clear();
+	tipping_.clear();
 }
 
 std::vector<ProcedureEntry> Journal::procedure() const {
 	const std::lock_guard<std::mutex> hold(mutex_);
 	return procedure_;
+}
+
+// (Stage 1522) a tip begun and run by the lab's steps: once none is under way, what its entry's vessels hold is what it left
+void Journal::tipped(const Lab &lab) {
+	const std::lock_guard<std::mutex> hold(mutex_);
+	if (tipping_.empty() || lab.view().tipping) {
+		return;
+	}
+	for (const size_t k : tipping_) {
+		for (const ProcedureEntry::Held &now : procedure_held(procedure_[k].command, lab)) {
+			for (ProcedureEntry::Held &h : procedure_[k].held) {
+				if (h.item == now.item) {
+					h.after_g = now.before_g;
+					h.after_ml = now.before_ml;
+				}
+			}
+		}
+	}
+	tipping_.clear();
 }
 
 void Journal::command(std::string_view text, bool ok, const Lab &lab) {
@@ -175,6 +195,9 @@ void Journal::command(std::string_view text, bool ok, const Lab &lab) {
 	commanding_held_.clear();
 	commanding_ticks_ = -1;
 	procedure_add(procedure_, std::move(entry));
+	if (ok && !after.empty() && text.find("\"begin\"") != std::string_view::npos && lab.view().tipping && (tipping_.empty() || tipping_.back() + 1 != procedure_.size())) {
+		tipping_.push_back(procedure_.size() - 1);
+	}
 	const int64_t now = lab.ticks();
 	const bool digested = !ok || digest_every_ <= 0 || digested_at_ < 0 || now - digested_at_ >= digest_every_ || now < digested_at_;
 	json r{ { "r", "cmd" } };

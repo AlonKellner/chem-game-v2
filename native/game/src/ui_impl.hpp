@@ -1674,13 +1674,6 @@ struct Ui::Impl {
 		// comes or goes of its solids at once is drawn coming or going as its liquid's layers are, and an emptied vessel
 		// (its liquid, or its solids, all gone at once) is drawn with what it last held going
 		double solid = 0.0, solid_rate = 0.0, solid_was = 0.0;
-		// (Stage 720, SM1) its solids as its liquid: what a command gives or takes at once (a tip) is drawn arriving, or
-		// leaving, over TIP_S; each species' share, so a heap tipped out whole is drawn going, its colour its own
-		std::vector<SubstanceView> solids; // and each of them (its contents' solids, not its wall's)
-		bool block = false; // (Stage 720) what rested in it was one piece at its last step (a tray of ice frozen together)
-		std::vector<ItemView::Stratum> strata; // (Stage 720) and how it lay there: its strata, their packing
-		double bed_share = 0.5;
-		double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0; // (Stage 720: and how its liquid wet its glass)
 		ItemView last;
 		// (its time: Eased, the lab's steps since it was seen at the clock's speed then, and the screen's time since spent
 		// paused: what is drawn of a view is the view's alone however the frames were composed (a frame's picture made on a
@@ -1697,19 +1690,7 @@ struct Ui::Impl {
 		// drawn going from what was drawn then to what it is, over ARRIVE_S, its species (so its colour) a share of the way
 		struct Tint { Eased at; std::vector<SubstanceView> from; std::vector<std::vector<SubstanceView>> layers; };
 		Tint tint;
-		struct Heaped {
-			double since = 0.0; // (the screen's clock when it was seen: which heaps were seen together)
-			Eased at; // (its ease's time)
-			std::vector<SubstanceView> of;
-			bool bare = false, gained = false, block = false;
-			std::vector<ItemView::Stratum> strata; // (emptied: how what goes lay, its grains and packing, drawn as it lay)
-			double bed_share = 0.5;
-			double wet_ml = 0.0, liquid_ml = 0.0; // (emptied: what it held beyond its solids that went with them, of it liquid)
-			double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0; // (and its surface's shape on the glass, as it was)
-			bool seen = true; // (Stage 1147) its own move seen; else kept only with a tip of the same solids at the same moment seen
-			bool held_over = false; // (Stage 1147) its vessel held over another by a command as the tip began: its grains' stream on that layer
-		}; // (block: it went as one piece: drawn one as it goes) // (bare: from or to no solid at all: a pile from nothing, its height as its volume's cube root) // (of: each species' gain; under nought: loss)
-		std::vector<Heaped> heaped;
+		bool tipped = false; // (Stage 1522) a tip took from it or gave to it, as last noted
 		// (Stage 758, SM1; the user, 2026-12-22: "as the liquid collects at the bottom of the other side, the layer gets
 		// thicker") a split vessel's side of one liquid till its step before, that now holds a layer at its floor or under
 		// its surface of a liquid unlike the one there before (what runs across from the other side: the denser under, the
@@ -1754,7 +1735,6 @@ struct Ui::Impl {
 	const ItemView &drawn_item(const ItemView &v); // v, or its copy at the frame's time
 	// (Stage 720, as Stage 764's) the seconds an ease has run: the lab's steps drawn since it was seen, at the clock's speed
 	// then (the same whether the steps ran on a thread or not), the screen's clock while no step has; never back
-	double eased_s(const Flowing::Eased &e) const;
 	// (Stage 764) the share of ARRIVE_S an ease has run: the lab's steps drawn since it was seen, at the clock's speed then
 	// (the same whether the steps ran on a thread or not, D1; a command's long wait ends it), the screen's clock while no
 	// step has; never back
@@ -3240,7 +3220,10 @@ struct Ui::Impl {
 	// its clock stands while the step asks for a gesture; free, the clock is the player's
 	// (Stage 79: not while a hand works a physical control, a plunger's handle: what it does takes the lab's time; Stage 1412:
 	// nor while a tap fills to the height its bar was pressed at)
-	bool held() const { return guided() && !tutorial->waiting() && plunging < 0 && !stand_running && tap_fill < 0; }
+	bool held() const { return guided() && !tutorial->waiting() && plunging < 0 && !stand_running && tap_fill < 0 && !view.tipping; }
+	// (Stage 1522) the clock stands by the pause: but a tip begun runs its own time, and the clock stands again once it has
+	// ended; not while a bench is authored, which is kept as it stood before any step
+	bool stopped_clock() const { return paused && (!view.tipping || author.on); }
 	bool asks_click(const std::string &what) const;
 	bool asks_drag(int index) const;
 	// refused, with what the step asks for instead
@@ -3641,7 +3624,8 @@ struct Ui::Impl {
 	// (Stage 758, GAME_SPEC §6 Side by side) and no faster than half time while a split vessel's liquids run across
 	// (runs_across: a lock exchange is over in a lab second or less): its layers come as the lab makes them
 	bool exchanging = false;
-	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
+	// (Stage 1522) and a tip, a hand's work, at its own pace: no faster than the lab's
+	double clock_speed() const { return std::min(hand_working() || view.tipping ? std::min(speed_now(), 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
 	void set_speed(float x) {
 		speed = std::min(speed_at(x), lab_view.limits.speed_most);
 	}

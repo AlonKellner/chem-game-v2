@@ -3442,6 +3442,10 @@
             "about": {
               "description": "by hand: about that much, missed by the seed",
               "type": "boolean"
+            },
+            "begin": {
+              "description": "(Stage 1522) begun, and left to the lab's steps, as the screen tips (none: waited out)",
+              "type": "boolean"
             }
           },
           "required": [

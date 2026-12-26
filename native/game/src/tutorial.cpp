@@ -978,6 +978,10 @@ void Tutorial::follow(const LabView &lv, const TutorialScreen &screen) {
 			return;
 		}
 	}
+	if (lv.tipping) { // (Stage 1522) no step is judged on part of a heap: it passes once the tip has ended
+		m.fill(x);
+		return;
+	}
 	const int count = static_cast<int>(m.steps.size());
 	// (Stage 1339, GAME_SPEC §13.2) a passed step's kept check that no longer holds: that step again, and it says so
 	for (int s = 0; s < std::min(m.view.step, count); ++s) {
@@ -1143,6 +1147,9 @@ bool Tutorial::settled(const LabView &lv, const TutorialScreen &screen) const {
 		if (holds(f.when, x)) {
 			return false;
 		}
+	}
+	if (lv.tipping) {
+		return true; // (Stage 1522: follow() passes no step till it has ended)
 	}
 	if (m.view.step >= static_cast<int>(m.steps.size())) {
 		return false; // (at its goal: follow() judges it)

@@ -1260,7 +1260,7 @@ TEST_CASE("sound: a heap tipped out is heard as it lands: its grains rattling an
 			ui->sound(out.data(), 800, RATE);
 		}
 		const double before = rms(out);
-		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "jar", "to": "into", "all": true})", why), why);
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "jar", "to": "into", "all": true, "begin": true})", why), why);
 		std::vector<double> frames;
 		for (int k = 0; k < 60; ++k) {
 			ui->frame(1.0 / 60.0);

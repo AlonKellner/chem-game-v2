@@ -9,7 +9,7 @@
 		{"do": {"do": "holder", "spectrophotometer": "spec", "celsius": 35}},
 		{"do": {"do": "wait", "seconds": 120}},
 		{"do": {"do": "blank", "spectrophotometer": "spec"}},
-		{"do": {"do": "tip", "from": "o2", "to": "a35", "species": "copper_oxide", "all": true}},
+		{"do": {"do": "tip", "from": "o2", "to": "a35", "species": "copper_oxide", "all": true, "begin": true}},
 		{"do": {"do": "stir", "vessel": "a35", "on": true}},
 		{"do": {"do": "wait", "seconds": 60}},
 		{"to": "item:spec", "button": "right"},
