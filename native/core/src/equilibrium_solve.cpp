@@ -139,7 +139,7 @@ bool solution_over(const SpeciesTable &table, const Components &comp, const std:
 					for (size_t u = 0; u < f; ++u) {
 						wants[k] += y[u] * cm[unheld[u]][solutes[k]];
 					}
-					const double m = std::exp(std::clamp(wants[k], -300.0, 300.0)); // (as far as it goes: a bound here would hide its slope)
+					const double m = exp(std::clamp(wants[k], -300.0, 300.0)); // (as far as it goes: a bound here would hide its slope)
 					for (size_t u = 0; u < f; ++u) {
 						b[u] -= m * cm[unheld[u]][solutes[k]];
 						for (size_t v = 0; v < f; ++v) {
@@ -167,7 +167,7 @@ bool solution_over(const SpeciesTable &table, const Components &comp, const std:
 			}
 			double moved = 0.0, ionic = range[w], same = 0.0;
 			for (size_t k = 0; k < n && round > 0; ++k) {
-				same += std::exp(ln_m[k]) * was[k] * (std::clamp(wants[k], -60.0, MOST_LN) - ln_m[k]);
+				same += exp(ln_m[k]) * was[k] * (std::clamp(wants[k], -60.0, MOST_LN) - ln_m[k]);
 			}
 			part = same < 0.0 ? 0.5 * part : std::min(1.2 * part, 1.0);
 			for (size_t k = 0; k < n; ++k) {
@@ -175,15 +175,15 @@ bool solution_over(const SpeciesTable &table, const Components &comp, const std:
 				ln_m[k] = round == 0 ? to : ln_m[k] + std::clamp(part * change, -SOLUTION_CHANGE, SOLUTION_CHANGE);
 				was[k] = change;
 				moved = std::max(moved, to > -59.0 ? std::fabs(change) : 0.0);
-				ionic += range[solutes[k]] * std::exp(ln_m[k]);
+				ionic += range[solutes[k]] * exp(ln_m[k]);
 			}
 			// (past the activities' range: the same solutes, as strong as they may be)
-			const double down = ionic > 0.0 ? std::log(-range[w] / (ionic - range[w])) : 0.0;
+			const double down = ionic > 0.0 ? log(-range[w] / (ionic - range[w])) : 0.0;
 			std::fill(quanta.begin(), quanta.end(), 0.0);
 			constexpr double PART = 1e12; // (quanta of the liquid: a mole)
 			quanta[at[w]] = PART;
 			for (size_t k = 0; k < n; ++k) {
-				quanta[at[solutes[k]]] = PART * std::exp(ln_m[k] + down);
+				quanta[at[solutes[k]]] = PART * exp(ln_m[k] + down);
 			}
 			detail::activities(table, quanta, 1.0, kelvin, ln_activity, presence);
 			if (presence[at[w]] != detail::Presence::Present) {
@@ -200,7 +200,7 @@ bool solution_over(const SpeciesTable &table, const Components &comp, const std:
 				for (size_t u = 0; u < f; ++u) {
 					own += y[u] * cm[unheld[u]][solutes[k]];
 				}
-				over += std::exp(ln_m[k] + down) * own;
+				over += exp(ln_m[k] + down) * own;
 			}
 			// (`over` is least there: a thousandth off in the composition is a millionth in it)
 			const bool rest = round > 0 && (moved < 1e-5 || (down < 0.0 && std::fabs(over - before) < 1e-9 && std::fabs(moved - last_moved) < 1e-3));
