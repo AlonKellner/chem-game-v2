@@ -35,8 +35,8 @@ malachite in the rock, 0.7 points (the same 2 %).
 
 ## 4. What came
 
-Played strict: 0.4776 g of copper won of 0.4794 g; 19.10 % of the rock against 19.17; malachite 33.24 % against 33.36. All
-three ways of playing complete; about 84 lab minutes, most of them the flask cooling (the clock is sped up); 308 s at the screen at a person's pace, with 350 s of reading: 11 minutes.
+Played strict: 0.4774 g of copper won of 0.4794 g; 19.10 % of the rock against 19.17; malachite 33.22 % against 33.36. All
+three ways of playing complete; about 104 lab minutes, most of them the copper coming out and the flask cooling (the clock is sped up); 337 s at the screen at a person's pace, with 350 s of reading: 11 minutes.
 
 ## 5. After it
 
@@ -47,7 +47,7 @@ T-METAL stage 2: an impure copper bar refined by electricity.
 As first written the burner went off and the hot flask was poured at once. The steps after it were the lesson's slowest:
 the least 5.5x at 100x's cap, held by a boiling-hot flask's hydrogen ions. It is also bad practice: hot acid fumes and
 burns. So "Burner off" now waits until the flask is under 30 C (the clock may be sped up), and the lesson's least rose
-to 19.6x; with glass lifted at 1x (below) it is 83.8x.
+to 19.6x; with glass lifted at 1x (below) it is 58.7x.
 
 ## Glass is handled still, and at 1x
 
@@ -64,3 +64,5 @@ blue flask dark in the frame the iron was tipped in (37.8). Small copies of the 
 
 All four are a careful chemist's habits. The faults themselves are the screen's, met wherever a player does the same:
 told to Screen (the pour from a stirred vessel) and left to Stage 1522, the timed tip (the powder).
+
+The whole lesson walked after it (82d66bfac's run): no jump found.
