@@ -78,7 +78,7 @@
 	],
 	"goals": [
 		{
-			"id": "water",
+			"id": "clear",
 			"name": "the water, with none of its iron",
 			"slot": 1,
 			"item": "flask",
