@@ -260,6 +260,35 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1580.8 (2026-12-26, Stage 1573; a hand on the tap's bar is named fill:<id>@<mark>: main's recorder test on Stage 1412's lesson)
+
+- `docs/TDD_1573_NAME_THE_MARK.md`. `name_at` was not `locate`'s inverse for Stage 1412's `fill:<id>@<mark>` (the recorded click
+  read "square:19,19" for "click fill:beaker_1000ml@500", failing `recorder.1.4` on main). `name_through` now names a hand on a
+  standing vessel's fill bar by its mark. No record moves.
+
+## 0.1580.7 (2026-12-26, Stage 1576; a merge that leaves lines out on purpose says so)
+
+- Tooling (docs/TDD_1576_A_MERGE_MEANT.md): merges_keep_lines takes a branch's own word, `Merge-Meant: HASH why` in a commit's message, for one merge's
+  lines left out on purpose, and prints them each time; Stage 1345 could pass it only by putting back a rule it had replaced.
+- `separate`'s shares are listed to be measured again on main: Stage 1393 moved its golden record, and shares_drift failed on main from its land on.
+
+## 0.1580.6 (2026-12-25, Stage 1382; the puzzle's help card folds to its tab)
+
+- `docs/TDD_1382_HELP_FOLD.md`. The help card is folded to a "help" tab by default: resting on it (or the keys' focus)
+  opens it, a click pins it, leaving folds it; one rule with the booknotes (`fold_keeps`); it fades over 0.2 s (SM1).
+
+## 0.1580.5 (2026-12-26, Stage 1561; a hand pour is never smaller than one drop of that liquid off that lip)
+
+- `docs/TDD_1561_THE_LEAST_POUR.md`, GAME_SPEC §13 "A pour's least". An `"ml"` or `"about"` pour under one drop (Tate's law,
+  Stage 174: `lip_drop_m3`) pours the drop, or all there is, with one warning, folded when told again; over it, as
+  asked. The drop follows the liquid and its temperature (a bottle's lip: water 20 C 0.078 mL, 60 C 0.070; ethanol 20 C 0.019, 60 C 0.015: ethanol's is 0.24 of water's, (tension/density)^1.5 by hand).
+  The only scripted pours under it are 45's four 0.05 mL "from dropper" (a beaker, a lip's drop) and 48's fourteen 0.05 mL
+  from a cup: each now gives a drop (PZ1 plays on). Records moved: listed in the TDD.
+
+## 0.1580.4 (2026-12-26, Stage 1558; a label is constant by default)
+
+- **The user's rule (2026-12-26): most labels are pre-written and constant:** they do not change when the contents do, so a puzzle controls exactly what a label says. Main already behaves so (no label reads the contents; no auto-updating kind exists); the rule is in GAME_SPEC §13.10 and the walkthroughs, and `test_label_constant.cpp` holds the words through pours (puzzle 2, 37). `docs/TDD_1558_LABELS_CONSTANT.md`. Docs and a test; no record moves.
+
 ## 0.1580.3 (2026-12-26, Stage 1555; the puzzle benches give their reference tables)
 
 - **Tools early and often** (the user's round 3, the Inbox's ask): 25 puzzle benches name the table the walkthroughs promise them: densities in 17a, 17b, 18, 19, 19a; solubility in 11, 12, 21 to 26, 28; the dyes' table in 43, 44, 45, 48, 61; the metals' row in 64, 69, 72, 75 to 77. `docs/TDD_1555_TOOLS_EARLY_AND_OFTEN.md`. Data and a test (`test_puzzle_tools.cpp`); no record moves.
