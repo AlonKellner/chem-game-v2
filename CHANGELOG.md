@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1579; a carry record in which nothing moved is refused)
-
-- Tooling (docs/TDD_1579_A_MARK_THAT_MOVES.md): `carry_record.py` fails, and never writes, a mark whose figures are all zero: `across` held nothing from
-  2026-12-22 to 12-26, and has its figures of before then back (the user, request 1644). Two reads mended: a freed list in the reference pages' test, and an amount asked of no cell in `past_tested`.
-
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
@@ -260,6 +255,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1582.1 (2026-12-26, Stage 1579; a carry record in which nothing moved is refused)
+
+- Tooling (docs/TDD_1579_A_MARK_THAT_MOVES.md): `carry_record.py` fails, and never writes, a mark whose figures are all zero: `across` held nothing from
+  2026-12-22 to 12-26, and has its figures of before then back (the user, request 1644). Two reads mended: a freed list in the reference pages' test, and an amount asked of no cell in `past_tested`.
 
 ## 0.1582.0 (2026-12-26, Stage 1582; the tap's stop reads no freed view: main's ASan on ui_tap_stand.3)
 
