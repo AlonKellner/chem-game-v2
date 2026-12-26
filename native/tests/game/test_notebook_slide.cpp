@@ -42,6 +42,9 @@ std::string drawn_by(const lab::OpticsScene &scene, int body, const lab::Lab &la
 		roles.push_back("probe cable " + std::to_string(k));
 	}
 	for (const lab::ItemView &item : lab.view().items) {
+		if (lab::optics_body(scene, item.id) == body) {
+			return item.id + " (its own)" + box;
+		}
 		for (const std::string &role : roles) {
 			if (t == static_cast<float>(1 + (std::hash<std::string>{}(item.id + "/" + role) % ((1u << 20) - 1)))) {
 				return item.id + "/" + role + box;
@@ -83,7 +86,7 @@ TEST_CASE("notebook slides: the flames experiment played at a person's pace from
 	std::vector<std::pair<double, int>> stepped; // (the walk's seconds as each step began)
 	double walked_s = 0.0;
 	int played = 0;
-	bool notebook_open = false;
+	bool notebook_open = false, busy = false;
 	pupil->on_frame = [&](double seconds) {
 		++played;
 		const int step = pupil->tutorial().step;
@@ -106,6 +109,11 @@ TEST_CASE("notebook slides: the flames experiment played at a person's pace from
 		}
 		if (stepped.empty() || stepped.back().second != step + 1) {
 			stepped.emplace_back(walked_s, step + 1);
+			MESSAGE("step " << step + 1 << " from " << walked_s << " s of the walk");
+		}
+		if (pupil->ui->hand_busy() != busy) {
+			busy = !busy;
+			MESSAGE("the hand " << std::string(busy ? "busy" : "free") << " from " << walked_s << " s of the walk");
 		}
 		walk->frame(seconds);
 		walked_s += seconds;
@@ -113,7 +121,7 @@ TEST_CASE("notebook slides: the flames experiment played at a person's pace from
 		const bool open = pupil->ui->locate("notebook:write:label", nx, ny);
 		if (open != notebook_open) {
 			notebook_open = open;
-			MESSAGE("the notebook " << (open ? "opened" : "shut") << " by " << walked_s << " s of the walk");
+			MESSAGE("the notebook " << std::string(open ? "opened" : "shut") << " by " << walked_s << " s of the walk");
 		}
 	};
 	REQUIRE_MESSAGE(lab::play_as_person(*pupil, 600.0, why), why);
@@ -131,6 +139,19 @@ TEST_CASE("notebook slides: the flames experiment played at a person's pace from
 				<< (f.before && f.after ? drawn_by(f.move.body_after ? *f.after : *f.before, f.move.body, pupil->ui->lab()) : std::string("?")) << "); " << f.alike << " alike; excluded: " << f.excluded);
 		for (const auto &[id, what] : f.move.differ) {
 			MESSAGE("  differs: signature " << static_cast<long long>(id) << ", its numbers " << what);
+		}
+		for (int side = 0; side < 2 && f.before && f.after; ++side) {
+			namespace L = lab::optics_layout;
+			const lab::OpticsScene &sc = side == 0 ? *f.before : *f.after;
+			const int n = sc.table.empty() ? 0 : static_cast<int>(sc.table[0]);
+			std::string over;
+			for (int b = 0; b < n; ++b) {
+				const float *r = &sc.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4];
+				if (r[0] < f.move.x + 32 && r[0] + r[2] > f.move.x && r[1] < f.move.y + 32 && r[1] + r[3] > f.move.y) {
+					over += " #" + std::to_string(b) + " " + drawn_by(sc, b, pupil->ui->lab()) + ";";
+				}
+			}
+			MESSAGE("  " << (side == 0 ? "before" : "after") << ": " << n << " bodies, lights " << sc.lights_level << ", exposure " << sc.exposure << "; over the tile:" << over);
 		}
 	}
 	MESSAGE(played << " frames played, " << report.frames << " walked over " << walked_s << " s; " << report.violations() << " violations, " << report.unresolved << " unresolved");
