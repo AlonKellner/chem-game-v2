@@ -891,7 +891,8 @@ def gather(now):
 	with contextlib.suppress(OSError):
 		news = lines_of(os.path.join(c, "peers", "news.jsonl"))
 	landed = {f"stage-{n}" for e in news for n in e.get("stages", [])} | {b for b, s in states.items() if s.get("train") == "landed"}
-	landed |= alarms.tips_on_main({b: s for b, s in states.items() if b not in landed})  # (Stage 1457) within another stage's merge
+	signed_ = {b: {} for b, _, _ in alarms.signed_requests(now)}  # (Stage 1614) signed, and no train's record of it
+	landed |= alarms.tips_on_main({b: s for b, s in {**signed_, **states}.items() if b not in landed})  # (Stage 1457) within another stage's merge
 	log = os.path.join(d, "train.log")
 	early, held, owed = set(), {}, {}
 	with contextlib.suppress(OSError):

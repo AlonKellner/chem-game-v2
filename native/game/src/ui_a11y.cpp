@@ -2,6 +2,7 @@
 // made from the screen's own names (what Ui::locate finds), the rectangles they are found at and what is painted in
 // them; each element's group the screen's region it lies in; an element under an open panel, or on a layer a press
 // does not reach (the list over the lab, the closing question over everything), left out.
+#include "lab/conditions.hpp"
 #include "lab/label_types.hpp"
 #include "lab/names.hpp"
 #include "lab/about.hpp"
@@ -675,6 +676,15 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
 				}
 			}
+			if (v.kind == "mark") { // (Stage 1559) a mark: its letter, and what stands on it
+				e.label = "mark " + v.label;
+				e.value = "nothing stands on it";
+				for (const ItemView &x : view.items) {
+					if (x.kind != "mark" && x.place == "bench" && !x.in_hand && x.col >= 0 && stands_on_square(x.col, x.row, x.w, x.h, v.col, v.row)) {
+						e.value = "on it: " + a11y::words_of(x.id);
+					}
+				}
+			}
 		} else if (Rect chip_at; const Goal *strip_goal = starts(name, "goals:") ? goal_chip_of(name, chip_at) : nullptr) {
 			e.label = strip_goal->name; // (Stage 1513) a goal's chip: its whole name, its state (as its target, not its eased fill)
 			e.value = goal_state(*strip_goal);
@@ -858,8 +868,12 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		if (starts(name, "safety:")) { // (Stage 1220, GAME_SPEC 13.24) the bar in words: whose it is and how much is left
 			const bool whose_room = name == "safety:room";
-			const double left = whose_room ? view.room_air : view.lungs;
-			e.label = whose_room ? "the room's air" : "your lungs' health";
+			int k = 3;
+			for (int g = 0; g < 4; ++g) {
+				k = name == std::string("safety:") + GEAR[g].part ? g : k;
+			}
+			const double left = whose_room ? view.room_air : part_left(k); // (Stage 1570: the person's four)
+			e.label = whose_room ? "the room's air" : GEAR[k].said;
 			char at[96];
 			std::snprintf(at, sizeof at, "%.0f %% of itself%s", 100.0 * left,
 					left <= 0.0                                ? ", gone"
@@ -867,6 +881,14 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 							: left < lab::breath::law().warn_share   ? ", warned"
 																	 : "");
 			e.value = at;
+		}
+		if (starts(name, "gear:")) { // (Stage 1570) a piece of gear: what it is, and whether it is worn
+			const int k = gear_of(name.substr(5));
+			if (k >= 0) {
+				static constexpr const char *WORDS[4] = { "goggles", "lab coat", "gloves", "gas mask" };
+				e.label = WORDS[k];
+				e.value = !gear_offered(k) ? "not on this bench" : gear_worn(k) ? "worn" : "not worn";
+			}
 		}
 		if (starts(name, "speed:")) {
 			char at[32];

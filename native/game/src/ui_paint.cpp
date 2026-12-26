@@ -834,11 +834,82 @@ auto Ui::Impl::paint_speed() -> void {
 }
 
 // (Stage 1220, GAME_SPEC §13.24) the person at the bench: their lungs' health and the room's air, each a bar that
-// empties; where one is empty it says so (LabView::unsafe; the bench stops for it with the hood's stage)
+// empties; where one is empty it says so (LabView::unsafe; the bench stops for it with the hood's stage). (Stage 1570,
+// q1664 A) the person's four bars, each beside the piece of gear that guards it; the room's air in a pill apart
+auto Ui::Impl::gear_offered(int k) const -> bool {
+	return k >= 0 && std::find(view.gear.begin(), view.gear.end(), GEAR[k].piece) != view.gear.end();
+}
+
+auto Ui::Impl::gear_worn(int k) const -> bool {
+	return k >= 0 && std::find(view.worn.begin(), view.worn.end(), GEAR[k].piece) != view.worn.end();
+}
+
+auto Ui::Impl::part_left(int k) const -> double {
+	switch (k) {
+	case 0:
+		return view.eyes;
+	case 1:
+		return view.body;
+	case 2:
+		return view.hands;
+	default:
+		return view.lungs;
+	}
+}
+
+// a piece of gear, drawn: worn, solid with a tick; not worn, its outline; not on this bench, its outline greyed (no glow)
+auto Ui::Impl::paint_gear(int k) -> void {
+	const Rect r = gear_rect(k);
+	const bool offered = gear_offered(k), worn = offered && gear_worn(k);
+	const uint32_t ink = offered ? INK : 0x5c5c5cffu; // greyed: between the grid and the dim words
+	const uint32_t hollow = worn ? BUTTON_ON : BACKGROUND;
+	const float cx = r.cx(), cy = r.cy();
+	// a stroke as a filled quad (the HUD's, not a line of the bench's)
+	const auto stroke = [&](float x1, float y1, float x2, float y2, float w, uint32_t c) {
+		const float dx = x2 - x1, dy = y2 - y1, len = std::max(std::sqrt(dx * dx + dy * dy), 1e-3f); // (sqrt is exact: IEEE)
+		const float nx = -dy / len * w / 2, ny = dx / len * w / 2;
+		polygon({ x1 + nx, y1 + ny, x2 + nx, y2 + ny, x2 - nx, y2 - ny, x1 - nx, y1 - ny }, c);
+	};
+	if (worn) {
+		card(r, BUTTON_ON, 4.0f, 0);
+	}
+	switch (k) {
+	case 0: // goggles: two lenses on a strap
+		rect_fill(Rect{ r.x + 1, cy - 1, r.w - 2, 2 }, ink);
+		circle(cx - 5, cy, 4.5f, ink);
+		circle(cx + 5, cy, 4.5f, ink);
+		if (!worn) {
+			circle(cx - 5, cy, 3.0f, hollow);
+			circle(cx + 5, cy, 3.0f, hollow);
+		}
+		break;
+	case 1: // a lab coat: shoulders, a body, its front
+		stroke(cx - 8, cy - 5, cx + 8, cy - 5, 2.0f, ink);
+		stroke(cx - 8, cy - 5, cx - 6, cy + 8, 2.0f, ink);
+		stroke(cx + 8, cy - 5, cx + 6, cy + 8, 2.0f, ink);
+		stroke(cx - 6, cy + 8, cx + 6, cy + 8, 2.0f, ink);
+		rect_fill(Rect{ cx - 0.5f, cy - 5, 1, 13 }, ink);
+		break;
+	case 2: // a glove: a palm and its thumb
+		outline(Rect{ cx - 5, cy - 7, 10, 14 }, ink, 2.0f);
+		stroke(cx - 5, cy, cx - 9, cy - 4, 2.0f, ink);
+		break;
+	default: // a gas mask: its face and its filter
+		circle(cx, cy - 1, 7.0f, ink);
+		circle(cx, cy - 1, 5.0f, hollow);
+		rect_fill(Rect{ cx - 3, cy + 4, 6, 5 }, ink);
+		break;
+	}
+	if (worn) { // its tick (colour is never alone)
+		stroke(r.x + r.w - 8, r.y + 4, r.x + r.w - 5, r.y + 7, 2.0f, GOOD);
+		stroke(r.x + r.w - 5, r.y + 7, r.x + r.w - 1, r.y + 1, 2.0f, GOOD);
+	}
+}
+
 auto Ui::Impl::paint_safety() -> void {
 	card(SAFETY_PILL, BACKGROUND, 14.0f, 8); // (Stage 779) a pill of their own, as the clock's
-	const auto bar = [&](bool room, double of, const std::string &label) {
-		const Rect r = safety_bar(room);
+	card(ROOM_PILL, BACKGROUND, 14.0f, 8); // (Stage 1570) and the room's, apart
+	const auto bar = [&](const Rect &r, double of, const std::string &label) {
 		rect_fill(r, GRID);
 		const float wide = r.w * static_cast<float>(std::clamp(of, 0.0, 1.0));
 		if (wide > 0.0f) {
@@ -847,21 +918,64 @@ auto Ui::Impl::paint_safety() -> void {
 		// (the user, inbox q1149) the line a bar is well above: at four fifths of it, green, drawn over the fill
 		rect_fill(Rect{ r.x + 0.8f * r.w, r.y, 1.0f, r.h }, GOOD);
 		outline(r, DIM, 1);
-		// whose bar it is: beside it where its place is wide enough, else in it (the tree says it in words: ui_a11y)
-		if (safety_wide()) {
-			text(r.x + r.w + 6, r.y + r.h - 4, label, DIM, 14);
-		} else {
-			text(r.x + 4, r.y + r.h - 5, label, INK, 11);
-		}
+		text(r.x + r.w + 6, r.y + r.h - 2, label, DIM, 13); // whose bar it is (the tree says it in words: ui_a11y)
 	};
-	// (the words are the tree's own: a11y's "not told" gap holds the screen to saying what it paints, and the tree says
-	// "your lungs' health" and "the room's air", whose words these are)
-	bar(false, view.lungs, "lungs");
-	bar(true, view.room_air, "air");
+	// (the words are the tree's own: a11y's "not told" gap holds the screen to saying what it paints)
+	for (int k = 0; k < 4; ++k) {
+		paint_gear(k);
+		bar(person_bar(k), part_left(k), GEAR[k].word);
+	}
+	bar(safety_bar(true), view.room_air, "air");
 	if (view.unsafe) { // where a bar is empty, said under them (the bench stops for it in the hood's stage)
-		text(safety_rect().x, safety_rect().y + safety_rect().h + 16,
+		text(ROOM_PILL.x, SAFETY_PILL.y + SAFETY_PILL.h + 16,
 			view.lungs <= 0.0 ? "your lungs' health is gone" : "the room's air is past what is safe to work in", BAD, 14);
 	}
+}
+
+// (Stage 1570) a click on a piece: worn, taken off; else worn. A piece this bench has not put out takes the press and
+// does nothing (greyed: the lab would refuse it, no_gear_here)
+auto Ui::Impl::gear_press(float x, float y) -> bool {
+	for (int k = 0; k < 4; ++k) {
+		if (!gear_rect(k).has(x, y)) {
+			continue;
+		}
+		if (gear_offered(k)) {
+			std::string why;
+			const std::string c = std::string(R"({"do": ")") + (gear_worn(k) ? "take_off" : "wear") + R"(", "gear": ")" + GEAR[k].piece + "\"}";
+			if (!lab->command(c, why)) {
+				message = why;
+			}
+			refresh();
+		}
+		return true;
+	}
+	return false;
+}
+
+// (Stage 1559, GAME_SPEC §13.24 "A marked place on the bench") a mark's letter: the author's words (its label), a dark
+// chip in the middle of its square at the screen's own size at every zoom, the same whatever stands there
+auto Ui::Impl::mark_chip(int i) const -> Rect {
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	const Rect r = drawn(i);
+	float x = r.cx(), y = r.cy();
+	to_screen(x, y);
+	const float w = std::max(MARK_CHIP_H, 10.0f * static_cast<float>(v.label.size()) + 12.0f);
+	return Rect{ x - 0.5f * w, y - 0.5f * MARK_CHIP_H, w, MARK_CHIP_H };
+}
+
+auto Ui::Impl::paint_marks() -> void {
+	const int was = room_paint;
+	room_paint = 0;
+	for (size_t i = 0; i < view.items.size(); ++i) {
+		const ItemView &v = view.items[i];
+		if (v.kind != "mark" || v.place != "bench" || v.label.empty()) {
+			continue;
+		}
+		const Rect c = mark_chip(static_cast<int>(i));
+		card(c, BACKGROUND, 6.0f);
+		text(c.x + 6.0f, c.y + c.h - 6.0f, v.label, INK, 16);
+	}
+	room_paint = was;
 }
 
 auto Ui::Impl::paint_screen_own() -> void {
@@ -896,6 +1010,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 	if (budget_ms > 0.0 && !paused && !held() && achieved < 0.9 * clock_speed()) {
 		text(SPEED_TRACK.x + 180, SPEED_TRACK.y + SPEED_TRACK.h + 14, "keeping " + speed_text(achieved), WARN, 14);
 	}
+	paint_marks(); // (Stage 1559) each mark's letter, on its square
 	paint_labels(); // (Stage 1245) over the room, under every panel
 	paint_signs(); // (Stage 1367) each vessel's reaction signs, beside its top-right corner
 	paint_goal_strip(); // (Stage 1513) the bench's handed-in goals, in the room's top-left corner
