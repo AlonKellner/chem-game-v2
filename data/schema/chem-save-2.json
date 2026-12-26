@@ -854,7 +854,8 @@
             "ultracentrifuge",
             "analytical_ultracentrifuge",
             "black_card",
-            "water_tap"
+            "water_tap",
+            "mark"
           ]
         },
         "place": {
@@ -917,6 +918,9 @@
           "type": "boolean"
         },
         "clamped": {
+          "type": "boolean"
+        },
+        "in_hand": {
           "type": "boolean"
         },
         "col": {
