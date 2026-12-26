@@ -256,6 +256,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1592.3 (2026-12-26, Stage 1579; a carry record in which nothing moved is refused)
+
+- Tooling (docs/TDD_1579_A_MARK_THAT_MOVES.md): `carry_record.py` fails, and never writes, a mark whose figures are all zero: `across` held nothing from
+  2026-12-22 to 12-26, and has its figures of before then back (the user, request 1644). Two reads mended: a freed list in the reference pages' test, and an amount asked of no cell in `past_tested`.
+
 ## 0.1592.2 (2026-12-25, Stage 1464; a stir near the brim)
 
 - **A stir near the brim** (the user's, of puzzle 4): near the brim a stirred cup's vortex hangs no deeper than its free
