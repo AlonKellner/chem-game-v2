@@ -1,9 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1556; the puzzles' titles by the user's rule)
-
-- **24 puzzle titles renamed** by the user's rule, the list approved by the user on 2026-12-26 at 14:55 UTC (relayed by the inbox) (a level's title mentions the central realization subtly; an introduction may be explicit; 6 keeps its title): the list is in `docs/TDD_1556_TITLES.md`, and in `data/puzzles.json` and the walkthroughs together. A test holds that no title is empty or repeated and that the walkthroughs' headings carry them (`test_puzzle_titles.cpp`). Ids and numbers do not change. Data, docs and tests; no record moves.
-
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
@@ -259,6 +255,10 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1562.4 (2026-12-26, Stage 1556; the puzzles' titles by the user's rule)
+
+- **24 puzzle titles renamed** by the user's rule, the list approved by the user on 2026-12-26 at 14:55 UTC (relayed by the inbox) (a level's title mentions the central realization subtly; an introduction may be explicit; 6 keeps its title): the list is in `docs/TDD_1556_TITLES.md`, and in `data/puzzles.json` and the walkthroughs together. A test holds that no title is empty or repeated and that the walkthroughs' headings carry them (`test_puzzle_titles.cpp`). Ids and numbers do not change. Data, docs and tests; no record moves.
 
 ## 0.1562.3 (2026-12-26, Stage 1546; the reference pages mended: a bench's identity keys them, a dye's two strengths are two swatches that say which they are)
 
