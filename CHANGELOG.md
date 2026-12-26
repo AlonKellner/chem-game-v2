@@ -256,6 +256,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1557.0 (2026-12-26, Stage 1557; main's carry hold is not played beside a person's game)
+
+- Tooling (docs/TDD_1557_NOT_BESIDE_A_GAME.md): after a land, main's GPU carry record waits while somebody plays on this Mac, and a run that failed beside
+  a Godot outside its lock is not judged but run again; it was reported as a fault of main's and may have slowed the game.
+
 ## 0.1554.0 (2026-12-26, Stage 1554; a claim of a new topic is a new number)
 
 - Tooling (docs/TDD_1554_A_CLAIM_IS_NEW.md): in a worktree whose own number is claimed, `make claim` for another topic gives the next free number, not that one
