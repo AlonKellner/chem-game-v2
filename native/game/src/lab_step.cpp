@@ -347,11 +347,11 @@ auto Lab::Impl::past_tested(const Item &x, const std::vector<CellId> &its) -> vo
 		const double slack = told != untested.end() ? 1.0 : 0.0;
 		bool hot = false, strong = false;
 		for (const CellId c : its) {
-			const chem::SparseCounts &held = world().snapshot_cell(c).amount;
 			const double kg = grams(c, water) * 1e-3;
 			if (!(kg > 1e-6)) {
-				continue; // (dry: nothing dissolves)
+				continue; // (dry, or no cell at all: nothing dissolves)
 			}
+			const chem::SparseCounts &held = world().snapshot_cell(c).amount;
 			// the salt itself, or every one of its ions dissolved past a trace
 			bool there = held[static_cast<size_t>(salt)] > 0;
 			if (!there) {
