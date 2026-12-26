@@ -71,6 +71,19 @@ struct Hand {
 	float x = 960.0f, y = 540.0f;
 	void to(const std::string &what) {
 		float tx = 0.0f, ty = 0.0f;
+		float cx = 0.0f, cy = 0.0f; // (Stage 779) a control in the clock's menu: the hand rests on its pill first, as a person's does
+		if (!ui.locate(what, tx, ty) && ui.locate("booknote:clock", cx, cy)) {
+			for (int f = 1; f <= 24; ++f) {
+				const float s = static_cast<float>(f) / 24.0f;
+				ui.pointer(x + (cx - x) * s, y + (cy - y) * s, false);
+				ui.frame(1.0 / 60.0);
+			}
+			for (int f = 0; f < 24; ++f) {
+				ui.frame(1.0 / 60.0);
+			}
+			x = cx;
+			y = cy;
+		}
 		REQUIRE_MESSAGE(reach::locate(ui, what, tx, ty), "not on the screen: " << what);
 		for (int f = 1; f <= 30; ++f) {
 			const float s = static_cast<float>(f) / 30.0f;
