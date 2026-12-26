@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1557.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1567.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2738,7 +2738,12 @@ The solve's answer is made a state, and a step can take it:
   steps fall by a steady share a round: two full steps in a row that are one series are taken with what the series
   has left. A series that turns back each round (the second against the first, a share of −4 to −0.05: coefficients
   that turn faster than the slope, as an acid salt's film at the range's edge) is taken the same way, to where its
-  swing turns (Stage 297). A full round that moves nothing by a tenth of a quantum is rest; so are rounds at the
+  swing turns (Stage 297). Since Stage 1393 (`docs/TDD_1393_A_SPECIES_OWN_SLOPE.md`) each species' slope is
+  steepened by its own activity coefficient's turn, as the last round found it: its activity's change less the ideal
+  part, over its amount's change. Its step is the ideal one over one plus that, and a turn that flattens is left
+  ideal. A strong film of a few quanta (water beside hydrogen chloride in a dried crucible) no longer swings to its
+  last round. A species shared by strata that do not mix keeps the ideal slope: its activity is one stratum's, its
+  amount all of theirs. A full round that moves nothing by a tenth of a quantum is rest; so are rounds at the
   numbers' floor, under two quanta and no better than the best, two in a row whether whole or part (Stage 321).
 **A cell's speciation** (Stage 161, `docs/TDD_161_READ.md`; T-CORE-6's third part). The state is whole amounts;
 what reads a species of a few quanta wants a real number. `Simulation::speciation` gives a cell's species in real
@@ -6960,6 +6965,10 @@ cabinet, unlimited). Items:
   while it runs. By the keys the bar shows at once with the focus on the vessel's square; it is a stop of that square
   (`fill:<id>`, a slider), reached by Tab: Up and Down step its line a mark, Enter fills, and while it fills Enter
   stops it (said: "The tap stopped: N mL in ..."); Esc goes back to the square (the fill running on).
+  (Stage 1412, the inbox's q1460) The experiment "Filling from the tap" (`data/benches/tap.json`) walks it: a play
+  clicks `fill:<id>@<mL>`, the bar at that mark (by the vessel's marks), the hand resting on the vessel first; the keys
+  reach its stop and step up to the mark. In a strict tutorial the bar shows only for the vessel its step asks for, and
+  the clock, which stands while a gesture is owed, runs while a fill it set going runs (as a plunger's, Stage 79).
 - **density meter** (`density_meter`, Stage 474): a portable oscillating U-tube density meter, an Anton Paar DMA 35
   (`data/instruments.json`, from the maker's manual: 0 to 3 g/cm³ to 0.0001, within ±0.001; its sample's temperature
   to 0.1 °C within ±0.2 °C; 2 mL of a sample drawn by its pump; it measures at the sample's own temperature). An
@@ -7994,6 +8003,15 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   covered is where it goes. A
   carried thing opens a panel over its booknote, as the pointer does. An opened circuit (Stage 14) opens beside
   Supplies, over where Storage opens, while it is open.
+- **A booknote rested on, a panel slid in** (Stage 1326, `docs/TDD_1326_BOOKNOTE_REST.md`, `SM1`; the inbox,
+  2026-12-25: "a brushed tab should not snap open ... a real person's pointer brushes tabs"): the pointer opens a
+  booknote's panel once it has rested on the booknote `lab::BOOKNOTE_REST_S` (0.15 s, the screen's own clock, every
+  frame's): a hand that brushes it on its way elsewhere opens nothing. The keys' focus and a press open at once, with no
+  slide (no brush, and a press's frame is the hand's act). Supplies and Storage slide in from their edge of the screen over `lab::PANEL_SLIDE_S` (0.2 s, eased) and back as
+  they shut, what they cover of the bench with them (the pass's panels, their ruled glass, what they hide); a press goes
+  where the panel is drawn while it slides in, where it is once it settles (sliding shut it is shut). The details, the
+  clock's menu (the screen's own, under its pill) and an opened circuit do not slide. A play or a test that jumps rests by `Ui::hand_rests` (the lab's time
+  standing; journaled, replayed); a person-paced hand rests through frames.
 - **The debug view** (the top bar's "debug") keeps the details open, the debug panel (§13.6) on the screen's left, the
   lab's middle clear between them; Supplies or Storage open over it hides it while they are open.
 - **A panel is the screen's, never the room's** (as the cabinet and the outbox were beyond the view, Stage 290): each
@@ -10986,6 +11004,8 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
 
 ### 13.27 The compendium
 
+(Stage 1562, designed, not built: the compendium gets four views, elements, compounds, mixtures, and reactions and phenomena, one to a tab: `docs/roadmap/COMPENDIUM_VIEWS.md`.)
+
 The notebook's reference tab lists the substances the player has met, and only those (Stage 1277,
 `docs/TDD_1277_COMPENDIUM_LIST.md`; `docs/roadmap/COMPENDIUM.md` row c, its mock-up C; the user's answers to q1179 and
 q1211). Its second page, once the table of every species, is the compendium: the properties of each belong to its own
@@ -11408,6 +11428,11 @@ show them (`notebook:ref:<table>`, the compendium's look) are RT-B's.
   list scrolling to keep the next row coming; Enter pins the card), markers (group `<table> sources`), the "why" a
   button on while open. A puzzle that gives tables says so on its help card, "given: a table of densities and ...",
   with a link that opens the first. Rows are found only whole in the list.
+- **Mended** (Stage 1546, `docs/TDD_1546_REFERENCE_PAGES_MENDED.md`): the pages kept by the bench's own identity (`Ui::Impl::BenchText::rev`,
+  a number each set takes), never its buffer's address and length, so a bench set again into the same buffer at the same
+  length shows its own pages; a dyes cell with two strengths draws each as a swatch 24 px high, the few drops' over the
+  strong's, its name beside it and which strength it is under that, every row of a table with a second strength `REF_ROW_DEEP`
+  high (`reference:dyes:swatch:<row>:<column>:few|strong`, a region of the tree: its label the strength, its value the colour's name).
 ### 13.25 Safety: the room's vent
 A room is not a jar: its air is changed, and what is breathed into it goes out of the building (Stage 1280,
 `docs/TDD_1280_WHAT_TAKES_THE_AIR.md`; the Inbox's q1171, which asks that the room's size and its air changes be cited).

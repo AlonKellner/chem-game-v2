@@ -55,19 +55,19 @@
 			},
 			"parts": [
 				{
-					"all_steps": 5985,
+					"all_steps": 5925,
 					"most_steps": 233,
-					"samples": 93,
+					"samples": 92,
 					"work_all": 96115212473,
 					"work_most": 4017000305,
 					"x100": {
-						"all_steps": 1656,
+						"all_steps": 1632,
 						"most_steps": 215,
-						"samples": 93,
+						"samples": 92,
 						"work_all": 25002847488,
 						"work_most": 3481659279
 					},
-					"points": "fa01db8b5cbe9a8b17a1d2f989346c5da10b"
+					"points": "a838f49a375c8aeffd971e36481f582b8e8a"
 				},
 				{
 					"all_steps": 4140,
@@ -76,43 +76,43 @@
 					"work_all": 69295410799,
 					"work_most": 1128097933,
 					"x100": {
-						"all_steps": 749,
+						"all_steps": 751,
 						"most_steps": 15,
 						"samples": 69,
 						"work_all": 12586181440,
 						"work_most": 254064473
 					},
-					"points": "fa01db8b5cbe9a8b17a1d2f989346c5da10b"
+					"points": "a838f49a375c8aeffd971e36481f582b8e8a"
 				},
 				{
-					"all_steps": 4020,
+					"all_steps": 3900,
 					"most_steps": 60,
-					"samples": 67,
+					"samples": 65,
 					"work_all": 62107790372,
 					"work_most": 949992938,
 					"x100": {
-						"all_steps": 660,
-						"most_steps": 10,
-						"samples": 67,
+						"all_steps": 651,
+						"most_steps": 11,
+						"samples": 65,
 						"work_all": 11069977276,
 						"work_most": 172873821
 					},
-					"points": "fa01db8b5cbe9a8b17a1d2f989346c5da10b"
+					"points": "a838f49a375c8aeffd971e36481f582b8e8a"
 				},
 				{
-					"all_steps": 5718,
+					"all_steps": 5899,
 					"most_steps": 159,
-					"samples": 90,
+					"samples": 93,
 					"work_all": 112663299198,
 					"work_most": 4325841656,
 					"x100": {
-						"all_steps": 1367,
+						"all_steps": 1403,
 						"most_steps": 155,
-						"samples": 90,
+						"samples": 93,
 						"work_all": 30578680652,
 						"work_most": 4209115682
 					},
-					"points": "fa01db8b5cbe9a8b17a1d2f989346c5da10b"
+					"points": "a838f49a375c8aeffd971e36481f582b8e8a"
 				}
 			],
 			"work_all": 365203832671,
@@ -1435,14 +1435,14 @@
 			"all_steps": 414,
 			"most_steps": 91,
 			"samples": 5,
-			"worst": 100.5,
+			"worst": 86.9,
 			"work_all": 2487712667,
 			"work_most": 807330803,
 			"x100": {
 				"all_steps": 293,
 				"most_steps": 87,
 				"samples": 5,
-				"worst": 106.7,
+				"worst": 91.3,
 				"work_all": 1804970375,
 				"work_most": 679684171
 			}
@@ -1496,19 +1496,19 @@
 			},
 			"parts": [
 				{
-					"all_steps": 2392,
+					"all_steps": 2454,
 					"most_steps": 107,
-					"samples": 36,
-					"work_all": 21724457103,
-					"work_most": 874075788,
+					"samples": 37,
+					"work_all": 21919560861,
+					"work_most": 873235320,
 					"x100": {
-						"all_steps": 642,
+						"all_steps": 653,
 						"most_steps": 84,
-						"samples": 36,
-						"work_all": 4913821639,
-						"work_most": 586840651
+						"samples": 37,
+						"work_all": 4917965238,
+						"work_most": 585686942
 					},
-					"points": "95635f1be652b2c874fe1201"
+					"points": "5d7041e2ca61375ca433102f"
 				},
 				{
 					"all_steps": 2421,
@@ -1517,13 +1517,13 @@
 					"work_all": 21125886037,
 					"work_most": 567195403,
 					"x100": {
-						"all_steps": 454,
+						"all_steps": 456,
 						"most_steps": 13,
 						"samples": 39,
-						"work_all": 3458801438,
+						"work_all": 3471371036,
 						"work_most": 101078846
 					},
-					"points": "95635f1be652b2c874fe1201"
+					"points": "5d7041e2ca61375ca433102f"
 				},
 				{
 					"all_steps": 2298,
@@ -1538,7 +1538,7 @@
 						"work_all": 3908702892,
 						"work_most": 251453057
 					},
-					"points": "95635f1be652b2c874fe1201"
+					"points": "5d7041e2ca61375ca433102f"
 				}
 			]
 		},
@@ -1708,15 +1708,6 @@
 				"worst": 53.3,
 				"work_all": 36525902491,
 				"work_most": 1151677473
-			},
-			"owed": {
-				"why": "since Stage 1364; Speed owes the fix (Stage 1393: a joint solve quick on a cell of a few quanta): the dried crucible now holds a trace of the hydrogen chloride of its acid (the inbox, question 1427, A, 2026-12-25; work_most the x86 runner's, the Mac's 3.05 G; work_all the Mac's; at 100x question 1444, A: the runner's)",
-				"work_all": 76992326266,
-				"work_most": 3250000000,
-				"x100": {
-					"work_all": 40928168646,
-					"work_most": 1590000000
-				}
 			}
 		},
 		"syringes": {
@@ -1733,6 +1724,22 @@
 				"worst": 383.6,
 				"work_all": 844335095,
 				"work_most": 194218891
+			}
+		},
+		"tap": {
+			"all_steps": 140,
+			"most_steps": 72,
+			"samples": 2,
+			"worst": 428.8,
+			"work_all": 551960211,
+			"work_most": 286625474,
+			"x100": {
+				"all_steps": 47,
+				"most_steps": 25,
+				"samples": 2,
+				"worst": 711.7,
+				"work_all": 178243021,
+				"work_most": 96288435
 			}
 		},
 		"thermometer": {

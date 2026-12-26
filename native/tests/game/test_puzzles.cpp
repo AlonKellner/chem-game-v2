@@ -188,7 +188,7 @@ TEST_CASE("puzzles: their own list on the screen: the button where the list's ti
 // (Stage 1180; the inbox's 1113: new controls are played at a person's pace, frame by frame through Ui::locate) the
 // list's button, a puzzle opened from its row, its pours held by hand over each cup until what it asks is there, the
 // quiet mark and the next marked, and back to the experiments
-TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three liquids, three cups opened and played with held pours, solved in grey and the next outlined, back to the experiments (Stage 1180)") {
+TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, The top layer first opened and played with held pours, solved in grey and the next outlined, back to the experiments (Stage 1180)") {
 	std::string why;
 	lab::Pupil p;
 	p.ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
@@ -207,7 +207,7 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	click("menu:experiments");
 	REQUIRE(p.drawn("puzzles (" + n + ")"));
 	click("menu:puzzles");
-	CHECK(p.drawn("Puzzles: 0 of " + n + " solved; next: 1. Three liquids, three cups")); // (Stage 1365: its number)
+	CHECK(p.drawn("Puzzles: 0 of " + n + " solved; next: 1. The top layer first")); // (Stage 1365: its number)
 	CHECK(p.drawn("introduction"));
 	CHECK(p.drawn("Pour it all, or a little at a time")); // its section's title
 	click("experiment:pour_apart");
