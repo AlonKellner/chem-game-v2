@@ -58,6 +58,7 @@ bool there(lab::Ui &ui, const std::string &what) {
 std::optional<std::string> said(lab::Ui &ui, const std::string &name) {
 	if (float tx = 0.0f, ty = 0.0f; name != "booknote:help" && ui.locate("booknote:help", tx, ty)) {
 		ui.pointer(tx, ty, false);
+		ui.hand_rests(lab::BOOKNOTE_REST_S); // (Stage 1326's rest: the tab opens the card once the hand rests on it)
 	}
 	for (const lab::a11y::Element &e : ui.elements()) {
 		if (e.name == name) {

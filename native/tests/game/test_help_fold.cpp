@@ -8,6 +8,7 @@
 #include "reach.hpp"
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
+#include <algorithm>
 #include <array>
 #include <cstdlib>
 #include <memory>
@@ -48,7 +49,8 @@ struct Hand {
 		}
 		x = to_x;
 		y = to_y;
-		if (ui->name_at(x, y).rfind("booknote:", 0) == 0) {
+		const std::vector<lab::a11y::Element> tree = ui->elements();
+		if (std::any_of(tree.begin(), tree.end(), [&](const lab::a11y::Element &e) { return e.group == "booknotes" && e.x <= x && x <= e.x + e.w && e.y <= y && y <= e.y + e.h; })) {
 			for (double rested = 0.0; rested < lab::BOOKNOTE_REST_S + 1e-9; rested += 1.0 / 60.0) {
 				ui->frame(1.0 / 60.0); // (Stage 1326) on a tab, the hand rests until it opens, as a person's does
 			}
