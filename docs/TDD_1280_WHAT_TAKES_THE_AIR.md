@@ -746,3 +746,21 @@ And a grep read through `head -4` is not a census. I counted four `air_of` call 
 and one of them uses the `held` map I had called dead. The compiler found them. The same habit — a truncated view taken
 for the whole — is what produced the over-wide mend above, and asking "which records does this move?" is the question
 that catches it.
+
+### A share of the dry air, which cost a test run to learn
+
+The save round-trip test failed on its first run, and the kernel was right. It expected 250,000 ppm of carbon dioxide
+inside and 420 outside; it read 247,404.27 and 415.64 — both low by exactly the same factor, 0.989617.
+
+That factor is the room's humidity. A bench's `co2_ppm` is a share of the **dry** air: `air_of` gives carbon dioxide
+`co2 * dry`, where `dry` is what is left once the vapour is taken out. `ppm_of`, the helper the vent's tests already
+had, divides by the wet whole. At 45 % relative humidity and 20 °C the vapour is 0.010385 of an atmosphere, so the dry
+share is 0.989615 — against 0.989617 observed, which leaves nothing else to explain.
+
+Both helpers are right for their own question, and the test file now says so. `ppm_of` measures a gas given off *into*
+the air against the whole a breather breathes, which is what a short-term limit means. `dry_ppm` measures a share the
+bench *declared*, which is what `co2_ppm` means. The new tests use the second and at a tighter tolerance than the one
+that failed: 0.001 where 0.01 had been written.
+
+Worth carrying into the safety stages: a gas's short-term limit is a share of the air as breathed, so it is `ppm_of`'s
+question and not this one. Mixing them would be a 1 % error in an ordinary room and more in a humid one.
