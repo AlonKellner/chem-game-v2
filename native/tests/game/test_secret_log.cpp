@@ -643,3 +643,23 @@ TEST_CASE("secret log: at a person's pace: a puzzle solved with the reactions ta
 		}
 	}
 }
+
+TEST_CASE("secret log: puzzle 41's log holds the chalk's row and the bath's freezing and melting, never its steam, at every second from 1 to 20 (Stage 1542)") {
+	// (the ice bath's steam condensing was told from 3 s to 6 s as its freezing turned to melting: a row for those seconds only;
+	// read from the log, no hand and no tab, so no moment is the test's. The melting row comes when the melting is told, 15 s)
+	std::unique_ptr<lab::Ui> ui = catalogue_screen();
+	std::string why;
+	REQUIRE_MESSAGE(ui->choose("four_clear_cups", why), why);
+	frames(*ui, 2);
+	set_progress(*ui, progress_of(nlohmann::json::array({ { { "equation", CHALK }, { "heat_kj_mol", -17.8 }, { "vessel", "cup" }, { "bench", "four_clear_cups" }, { "ticks", 60000000 }, { "hidden", "all" } } }), {}));
+	for (int t = 1; t <= 20; ++t) {
+		frames(*ui, 60);
+		const nlohmann::json rows = logged(*ui);
+		MESSAGE("t=", t, ": ", rows.dump());
+		CHECK_MESSAGE(rows.dump().find("H2O(g)") == std::string::npos, "t=" << t << ": the steam is told");
+		CHECK_MESSAGE((rows.size() >= 2 && rows.size() <= 3), "t=" << t << ": " << rows.size() << " rows");
+		if (t <= 10) {
+			CHECK_MESSAGE(rows.size() == 2, "t=" << t << ": " << rows.size() << " rows");
+		}
+	}
+}

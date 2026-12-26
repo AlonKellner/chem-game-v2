@@ -1269,6 +1269,10 @@ struct Lab::Impl {
 	static constexpr size_t SIGN_QUARTERS = 5;
 	std::array<SignQuarter, SIGN_QUARTERS> sign_quarters;
 	size_t sign_now = 0;
+	// (Stage 1542) a sign judged too small beside its vessel's largest (by the vessel's first cell and the reactions it joins:
+	// "cell|id id") keeps the amount it turned then, mol/s: it is told only once it has grown to twice that, so a sign's being
+	// told does not flicker as the vessel's largest wanes (a bath's freezing turning to melting, its steam told for four seconds)
+	mutable std::map<std::string, double> sign_untold;
 	// (Stage 1391, GAME_SPEC §13.32 The calculator) every step's extents summed since Lab::keep_totals (none, as opened)
 	std::optional<SignQuarter> sign_total;
 
