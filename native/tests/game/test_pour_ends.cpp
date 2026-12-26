@@ -72,11 +72,17 @@ lab::SmoothReport poured(const std::string &speed, bool stood, double &got_g) {
 		return ui;
 	});
 	lab::SmoothWalk walk(screen, lab::SmoothMeasure{});
+	double before_g = 0.0; // (the crucible's slurry has its own water)
+	for (const lab::ItemView &v : pupil->ui->lab().view().items) {
+		if (v.id == "crucible" || v.id == "flask") {
+			before_g += lab::grams(v, "water");
+		}
+	}
 	pupil->on_frame = [&](double seconds) { walk.frame(seconds); };
 	const bool played = lab::play_as_person(*pupil, 60.0, why);
 	walk.finish();
 	REQUIRE_MESSAGE(played, why);
-	got_g = 0.0;
+	got_g = -before_g;
 	for (const lab::ItemView &v : pupil->ui->lab().view().items) {
 		if (v.id == "crucible" || v.id == "flask") {
 			got_g += lab::grams(v, "water");
@@ -86,7 +92,7 @@ lab::SmoothReport poured(const std::string &speed, bool stood, double &got_g) {
 	for (const lab::SmoothFound &f : r.found) {
 		MESSAGE(speed << ": changed at once at " << f.screen_s << " s (lab " << f.lab_s << "): the tile at " << f.move.x << "," << f.move.y << ", " << f.move.tiles << " tiles, body " << f.move.body);
 	}
-	MESSAGE(speed << std::string(stood ? ", stood" : "") << ": " << got_g << " g in the crucible and its flask; " << r.frames << " frames walked, " << r.found.size() << " found");
+	MESSAGE(speed << std::string(stood ? ", stood" : "") << ": " << got_g << " g more in the crucible and its flask; " << r.frames << " frames walked, " << r.found.size() << " found");
 	CHECK(screen.failure() == "");
 	CHECK(r.shown > 0);
 	return r;
