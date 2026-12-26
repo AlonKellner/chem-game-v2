@@ -31,6 +31,10 @@ same liquid are joined through it; symmetric, never negative on the diagonal. No
 pure liquid gives 1/n − 1/n = 0, the aqueous solvent next to nothing. `joint_tried()` and `joint_settled()` count the
 solves (`clear_counts()` clears them).
 
+Only when the cell holds two or more such liquid species (`mixture`): one liquid species has no mixture, its slope is nought
+(1/n − 1/n), and its joint solve is kept bit for bit as it was (Chem's skip; found by form, not by name). `joint_settled()`
+counts the solves that settled and moved something; `clear_counts()` clears the counts and the probe's tables.
+
 Left out, on purpose: the mixture's own excess (NRTL) slope, and an activity coefficient's ionic-strength slope.
 After the change the same table over 12 calls: 203 entries with m != 0 compared, 180 within 3 %, 23 not: 16 of them
 m of about 4e-11 against an FD of 0 or 1e-14 (below an affinity difference's floating-point noise), 1 at 3.0 % (call
@@ -47,13 +51,17 @@ activity coefficient's slope, a later stage's (1589's second derivatives).
   70,166,216,527, triiodide 9,833,783,477 quanta; to a millionth). With the mend taken out: "joint solves tried 45,
   settled 0" (this cell). On the mend: 41 tried, 41 settled and moved.
 - chem_tests `equilibrium: the joint solve's matrix is the affinities' slope ... (Stage 1600)`: the stage's difference
-  table as a test (`Simulation::probe_joint`): the same flask with iodine_l at 5e9 quanta (past the
-  aqueous iodine's saturation, so the liquid remains; a difference needs a species of more than a few quanta, and the
-  bromine_aq, consumed at once, leaves its columns without one) and the bromine at 1e6; on the one solve whose table
-  has the most differences to read, every entry above a millionth of the geometric mean of its two diagonals within
-  3.5 % of its central difference, the hypobromite pair's excepted (9 %, 8.7 %, 60 %: the ionic-strength slope), at least
-  6 entries compared (7 are), and the iodine's own diagonal (iodine_aq to iodine_l) within 2 %: measured -44.31 against
-  -44.81 (1.1 %; before the mend, a thirteenth of it).
+  table as a test (`Simulation::probe_joint`): the same flask with iodine_l at 5e9 quanta (past the aqueous iodine's
+  saturation, so the liquid remains) and the bromine at 1e6. On the solve with the most differences to read, EVERY entry
+  whose affinities are defined at the steps (`JointProbe::defined`; the near-zero entries too, none dropped by reaction):
+  |slope - difference| <= abs + (3 % + the step's bound) |difference|. The 3 % was set before the numbers (Chem's, one
+  entry of the first table stood at 3.0 %) and is kept, not widened. The difference is Richardson's of two central steps
+  (4 D(h) - D(2h)) / 3, h a thousandth of the scarcest species (at least ten quanta), whose own error is 0.8 (h / n)^4
+  (`JointProbe::bound`), the matrix's being the 3 % (the ionic-strength and excess slopes it leaves out); abs is a
+  millionth of the geometric mean of the entry's two diagonals, what a rounding of the affinities reads as, so a coupling
+  of 4e-7 against a diagonal of 44 and 8e-7 is held while 4e-11 against a difference of 1e-14 is noise. The iodine's own
+  diagonal (iodine_aq to iodine_l) within the 3 % and its bound. A self-check: with the iodine's coupling to the
+  triiodide's reaction zeroed in a copy of the matrix, the same hold fails.
 - Before, 98 of 408 solves settled; after, 299 of 308, 1,140 iterations against 9,954.
 
 ## Pace (the Mac, `chem_tool pace`, instructions; main 59e91d3738 against main plus the mend)

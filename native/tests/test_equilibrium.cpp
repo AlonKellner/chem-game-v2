@@ -987,7 +987,7 @@ TEST_CASE("equilibrium: the joint solve's matrix is the affinities' slope, as ce
 				if (std::fabs(m - d) > limit) {
 					++held.failed;
 					if (say) {
-						ADD_FAIL_CHECK(probe->reaction[i] << " | " << probe->reaction[j] << ": slope " << m << ", difference " << d << ", limit " << limit);
+						FAIL_CHECK("[", probe->reaction[i], "] | [", probe->reaction[j], "]: slope ", m, ", difference ", d, ", limit ", limit);
 					}
 				}
 			}
