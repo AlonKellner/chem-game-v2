@@ -360,6 +360,42 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 			}
 		}
 	}
+	// (Stage 1541) a phase change (all its terms one formula: CO2 in the water and out as gas) is joined to a reaction only
+	// where it carries what that one makes; where the joined whole holds a formula used up in one phase and made in another
+	// (CO2(aq) consumed, CO2(g) formed), the phase change was a process of its own, joined by a species it only shares: apart
+	std::vector<char> alone(went.size(), 0);
+	{
+		std::map<size_t, std::map<int32_t, double>> net_of_root;
+		for (size_t k = 0; k < went.size(); ++k) {
+			if (!went[k].hubs) {
+				for (const Term &t : went[k].reaction->terms()) {
+					net_of_root[top(k)][t.species.index] += t.nu * went[k].rate;
+				}
+			}
+		}
+		const auto phase_change = [&](size_t k) {
+			const auto &terms = went[k].reaction->terms();
+			return terms.size() >= 2 && std::all_of(terms.begin(), terms.end(), [&](const Term &t) {
+				return table.species(t.species).formula == table.species(terms.front().species).formula;
+			});
+		};
+		for (const auto &[r, net] : net_of_root) {
+			double largest = 0.0;
+			for (const auto &[s, d] : net) {
+				largest = std::max(largest, std::fabs(d));
+			}
+			bool split = false;
+			for (const auto &[a, da] : net) {
+				for (const auto &[b, db] : net) {
+					split = split || (a < b && da * db < 0.0 && std::min(std::fabs(da), std::fabs(db)) > 1e-9 * largest &&
+											 table.species(SpeciesId{ a }).formula == table.species(SpeciesId{ b }).formula);
+				}
+			}
+			for (size_t k = 0; k < went.size() && split; ++k) {
+				alone[k] = alone[k] || (!went[k].hubs && top(k) == r && phase_change(k));
+			}
+		}
+	}
 	struct Group {
 		std::vector<size_t> members;
 		std::map<int32_t, double> net;
@@ -381,6 +417,11 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 			add(pool[0], k, 1.0);
 			continue;
 		}
+		if (alone[k]) {
+			groups.emplace_back();
+			add(groups.back(), k, 1.0);
+			continue;
+		}
 		int &g = group_of[top(k)];
 		if (g < 0) {
 			g = static_cast<int>(groups.size());
@@ -388,28 +429,41 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 		}
 		add(groups[static_cast<size_t>(g)], k, 1.0);
 	}
-	// what changes the hubs alone (water's ions meeting) joins the processes whose ions it balances: each in proportion to
-	// how much of an ion it makes that this takes up, or takes up that this makes; balancing none, it is a process of its own
+	// (Stage 1541) what changes the hubs alone (water's ions meeting, H+ + OH- <-> H2O) is its own process, and joins another
+	// only where that one makes an ion it takes up (H+ consumed while OH- is formed, or the other way): it takes just what
+	// cancels the ion it holds in surplus, so no sign holds H+ and OH- on opposite sides; the rest of it is a sign of its own
 	if (!pool[0].members.empty()) {
 		const auto net_of = [](const Group &g, int32_t s) { return s >= 0 && g.net.count(s) ? g.net.at(s) : 0.0; };
-		std::vector<double> weight(groups.size(), 0.0);
-		double sum = 0.0;
-		for (size_t g = 0; g < groups.size(); ++g) {
-			for (const int32_t h : { proton, hydroxide }) {
-				weight[g] += std::max(0.0, -net_of(groups[g], h) * net_of(pool[0], h));
-			}
-			sum += weight[g];
-		}
-		if (sum > 0.0) {
+		const double ph = net_of(pool[0], proton), po = net_of(pool[0], hydroxide);
+		const double m = -ph; // the rate H+ and OH- are taken up at (negative: given off)
+		double left = 1.0;
+		if (m != 0.0 && std::fabs(ph - po) <= 1e-9 * std::fabs(m)) {
+			std::vector<double> need(groups.size(), 0.0);
+			double sum = 0.0;
 			for (size_t g = 0; g < groups.size(); ++g) {
-				for (const size_t k : pool[0].members) {
-					if (weight[g] > 0.0) {
-						add(groups[g], k, weight[g] / sum);
-					}
+				const double h = net_of(groups[g], proton), o = net_of(groups[g], hydroxide), scale = std::max(std::fabs(h), std::fabs(o));
+				if (h * o < 0.0 && std::min(std::fabs(h), std::fabs(o)) > 1e-9 * scale) {
+					need[g] = m > 0.0 ? std::max(h, o) : std::min(h, o); // (the surplus ion's amount: what cancels it)
+					sum += need[g];
 				}
 			}
-		} else {
-			groups.push_back(pool[0]);
+			const double fit = sum / m > 1.0 ? m / sum : 1.0;
+			for (size_t g = 0; g < groups.size(); ++g) {
+				if (need[g] != 0.0) {
+					const double share = need[g] / m * fit;
+					for (const size_t k : pool[0].members) {
+						add(groups[g], k, share);
+					}
+					left -= share;
+				}
+			}
+		}
+		if (left > 1e-12) {
+			Group own;
+			for (const size_t k : pool[0].members) {
+				add(own, k, left);
+			}
+			groups.push_back(std::move(own));
 		}
 	}
 	// the vessel's spectators: what it holds of the ions no process changes, the most plentiful of each charge
@@ -519,6 +573,11 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 			}
 			dissolving = solid_in && ions_out && !other;
 		}
+		// (Stage 1541) an acid or a base formed (H+ or OH- on the right) is ions in the water: paired with the vessel's most
+		// plentiful spectator it writes a compound the vessel does not hold ("H2CO3" from CO3 2-), where one taken up (HCl
+		// eaten by chalk) is a reagent the vessel does hold
+		const bool formed_hub = std::any_of(kept.begin(), kept.end(), [](const Shown &t) { return t.hub && t.charge != 0 && t.mol_s > 0.0; });
+		dissolving = dissolving || formed_hub; // (water splitting, H2O -> H+ + OH-, is one: its ions, never an acid and a base)
 		if (sign.whole && !dissolving) {
 			int32_t cation = -1, anion = -1;
 			double most_cation = 0.0, most_anion = 0.0;
@@ -695,6 +754,24 @@ std::string check_RS3(const ItemView &v) {
 				for (const auto &[n, term] : side) {
 					if (n > ReactionSign::MOST_COEFFICIENT + 1e-9) {
 						return "RS3: " + v.id + "'s sign \"" + text + "\" has a coefficient of " + std::to_string(n) + ", over " + std::to_string(ReactionSign::MOST_COEFFICIENT);
+					}
+				}
+			}
+			// (Stage 1541) water's ions on opposite sides: H+ consumed and OH- formed (or the reverse) is two processes joined
+			for (int a = 0; a < 2; ++a) {
+				const bool h = std::any_of(sides[static_cast<size_t>(a)].begin(), sides[static_cast<size_t>(a)].end(), [](const auto &t) { return t.second == "H+(aq)"; });
+				const bool o = std::any_of(sides[static_cast<size_t>(1 - a)].begin(), sides[static_cast<size_t>(1 - a)].end(), [](const auto &t) { return t.second == "OH-(aq)"; });
+				if (h && o) {
+					return "RS3: " + v.id + "'s sign \"" + text + "\" has H+ and OH- on opposite sides";
+				}
+			}
+			// (Stage 1541) a species on both sides in two phases is a phase change joined to a reaction, unless it is all the sign says
+			if (sides[0].size() + sides[1].size() > 2) {
+				for (const auto &[n, term] : sides[0]) {
+					for (const auto &[m, other] : sides[1]) {
+						if (term.substr(0, term.rfind('(')) == other.substr(0, other.rfind('('))) {
+							return "RS3: " + v.id + "'s sign \"" + text + "\" holds " + term.substr(0, term.rfind('(')) + " on both sides, in two phases";
+						}
 					}
 				}
 			}
