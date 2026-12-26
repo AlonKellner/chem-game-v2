@@ -227,7 +227,7 @@ int carry_study(int argc, char **argv) {
 		}
 		return true;
 	};
-	std::map<std::string, std::array<int64_t, 3>> urgent_of; // PROBE1578: frames, urgent, moved
+	std::map<std::string, std::array<int64_t, 5>> urgent_of; // PROBE1578: frames, urgent, moved
 	const auto began = std::chrono::steady_clock::now();
 	for (int i = 0; i < 60000 && p.play.next(*p.ui, FRAME_S); ++i) {
 		p.clock_ms += 1000.0 * FRAME_S;
@@ -262,6 +262,8 @@ int carry_study(int argc, char **argv) {
 				urgent_of[mark][0] += 1;
 				urgent_of[mark][1] += win.frames->urgent();
 				urgent_of[mark][2] += win.frames->moved();
+				urgent_of[mark][3] += win.frames->carried();
+				urgent_of[mark][4] += win.frames->left();
 				if (std::getenv("PROBE1578") != nullptr && i >= 290 && i <= 316) { // PROBE1578
 					std::printf("Q1578 i%d panel0 %.1f %.1f %.1f %.1f panel1 %.1f %.1f %.1f %.1f carries %d box %.0f %.0f %.0f %.0f rev %llu share %.3f judged %d changed %lld ghost %lld hole %lld lag %lld off %lld over %lld\n", i,
 						scene.table[(6 + 0) * 4 + 0], scene.table[(6 + 0) * 4 + 1], scene.table[(6 + 0) * 4 + 2], scene.table[(6 + 0) * 4 + 3], scene.table[(6 + 1) * 4 + 0], scene.table[(6 + 1) * 4 + 1], scene.table[(6 + 1) * 4 + 2], scene.table[(6 + 1) * 4 + 3],
@@ -288,7 +290,7 @@ int carry_study(int argc, char **argv) {
 	std::fputs(rows.lines(id).c_str(), stdout);
 	const std::string record = rows.record(id, step);
 	for (const auto &[m, u] : urgent_of) { // PROBE1578
-		std::printf("U1578 %s frames %lld urgent %lld moved %lld\n", m.c_str(), static_cast<long long>(u[0]), static_cast<long long>(u[1]), static_cast<long long>(u[2]));
+		std::printf("U1578 %s frames %lld urgent %lld moved %lld carried %lld left %lld\n", m.c_str(), static_cast<long long>(u[0]), static_cast<long long>(u[1]), static_cast<long long>(u[2]), static_cast<long long>(u[3]), static_cast<long long>(u[4]));
 	}
 	std::printf("carry %s: %.1f s, %lld truths read\n", id.c_str(), took, static_cast<long long>(truths));
 	if (!json.empty()) {

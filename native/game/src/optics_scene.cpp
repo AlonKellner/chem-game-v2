@@ -4424,6 +4424,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(CARRY_BASE + 1 + carries, 0, b);
 				put(CARRY_BASE + 1 + carries, 1, dx);
 				put(CARRY_BASE + 1 + carries, 2, dy);
+				{
+					// (Stage 1578) what of its move the whole pixels leave, each way (-1 to 1), in 32nds: carry_at's
+					const auto part = [](double r) { return std::clamp(std::round((r + 1.0) * CARRY_REST_PARTS), 0.0, 2.0 * CARRY_REST_PARTS); };
+					put(CARRY_BASE + 1 + carries, 3, part(static_cast<double>(is[0]) - static_cast<double>(was[0]) - dx) * CARRY_REST_ROW + part(static_cast<double>(is[1]) - static_cast<double>(was[1]) - dy));
+				}
 				++carries;
 				for (const double back : { 0.0, 1.0 }) {
 					carried_in[0] = std::min(carried_in[0], static_cast<double>(is[0]) - back * dx - 2.0);

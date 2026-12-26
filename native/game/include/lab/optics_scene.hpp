@@ -164,6 +164,9 @@ inline constexpr int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4);
 // picture carried many times over is never a pixel from where its body is). Nothing moved since the scene before: the block
 // as it was. Which scene they are from, and where on the screen they reach: OpticsScene's carry_from and carry_box.
 inline constexpr int CARRY_BASE = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2;
+// (Stage 1578) a carry's fourth part: what of its move its whole pixels leave, x and y, each (r + 1) * CARRY_REST_PARTS, x's
+// times CARRY_REST_ROW
+inline constexpr int CARRY_REST_PARTS = 32, CARRY_REST_ROW = 128;
 inline constexpr int CARRY_MOST = 16;
 inline constexpr int SIZE_VECS = CARRY_BASE + 1 + CARRY_MOST;
 // within a body; REFRACT: its glass's thickness (cm), its layer (0: the bench's; each one more a gap nearer

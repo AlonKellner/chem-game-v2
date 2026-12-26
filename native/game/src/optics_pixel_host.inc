@@ -398,6 +398,7 @@ static_assert(HEADER_VECS == optics_layout::HEADER_VECS && BODY_VECS == optics_l
 				TEMPS_HOTTEST == optics_layout::TEMPS_HOTTEST && BANDS_ROW == optics_layout::BANDS_ROW && BAND_STRIDE == optics_layout::BAND_STRIDE && MAX_BANDS == optics_layout::MAX_BANDS,
 		"the per-pixel source and lab/optics_scene.hpp lay the scene out alike");
 static_assert(CARRY_BASE == optics_layout::CARRY_BASE && CARRY_MOST == optics_layout::CARRY_MOST, "the scene's carries (Stage 578)");
+static_assert(CARRY_REST_PARTS == optics_layout::CARRY_REST_PARTS && CARRY_REST_ROW == optics_layout::CARRY_REST_ROW, "a carry's rest (Stage 1578)");
 static_assert(1 + KEPT_MOST * KEPT_BEAM == optics_layout::KEPT_VECS, "a pixel's kept beams are a record of KEPT_VECS");
 static_assert(RELAY_HEAD_VECS == optics_layout::RELAY_HEAD_VECS && RELAY_PALETTE == optics_layout::RELAY_PALETTE && RELAY_RECORD == optics_layout::RELAY_RECORD, "a sensor display's block and record");
 #ifndef OPTICS_LIMITS_HOST // (Stage 465: the limits study's build asks its own)
