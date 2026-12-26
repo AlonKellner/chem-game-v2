@@ -342,3 +342,14 @@ The eight flames by position, before (main 7621f87) and with the ramp (at its li
 `~/Library/Caches/chem-game-v2/evidence/stage-1293/final/` (`lit-`, `dim-before-top-after-bottom.png`). Alike in shape
 and colour; lit, the ramp's a little more translucent; at 1 %, the whitened cores of the 2nd, 5th and 6th shorter.
 With the ramp taken back, what this stage changes in a flame's picture is Q-19's alone (its rungs).
+
+### F.6 Records
+
+`make verify-record` on the runners (the tip with the dip taken back, on main 8a2e1cf397's records): every record made
+again. What burns a flame or a spirit lamp moved within its readings' resolutions: `flames` at most 4e-5 of a
+resolution, `combustion` 0.003, `combustion_ideal` 0.023, `oxygen_chlorate` (the crucible's temperature) 0.005,
+`specific_heat` 6e-6, `heating_curve` 0.034. The readings past their resolution in that run were all conductivities
+(uS/cm: `quota`, `alum`, `rate`, `boiling_point`, `entropy`, `solubility` and others), against which main's records
+moved on their own as main landed (they differ from main's newer records as much): not this stage's, and none was
+listed for approval. The records were not committed: main moves them faster than a branch can hold them, and the train
+makes them again on its merge (both sides). No golden other than the digests changes; no approvals list from 1293.
