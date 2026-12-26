@@ -17,7 +17,7 @@ A test case that prints a limit and does not hold it, or holds a looser one than
 | "known wrong" said in its comments or messages (a point skipped, a figure printed, a reversed check) | said |
 | a `known_wrong` list of looser limits | list |
 
-Measured on stage-1449's tree: 26 test cases, 15 ids; with Stage 1275 merged, 25 (flame's sodium drawn yellow is a CHECK again). Before this stage nothing listed them: the Inbox's list of 13
+Measured on stage-1449's tree: 26 test cases, 15 ids; with Stage 1275 merged, 25 (flame's sodium drawn yellow is a CHECK again). With Stage 1364 merged (2026-12-26), 26 under 16 ids: `sal_ammoniac_pressure_high` (Chem; the user's q1549, A, relayed by the Inbox 2026-12-25 ~23:40 UTC: "The rest of the questions: Recommendations approved"). Before this stage nothing listed them: the Inbox's list of 13
 WARNs and may_fails missed 13 more test cases that say their known wrong in prose.
 
 ## The registry and the lint

@@ -316,6 +316,18 @@
    "why": "cream of tartar's first crystal against Bajul 2017, past the factor of 3 set beforehand (printed)",
    "until": "",
    "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words"
+  },
+  {
+   "id": "sal_ammoniac_pressure_high",
+   "file": "native/tests/test_sal_ammoniac.cpp",
+   "case": "measured: sal ammoniac's two gases press as its rows say, over Smith and Calvert's by a quarter: known wrong, its one crystal's (Stage 1364)",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Chem",
+   "why": "the salt's one row (its two crystals one, its heat capacity constant): its pressure 15 to 26 % over Smith and Calvert's at 250 to 350 °C (docs/TDD_1364_*, section 3)",
+   "until": "looked at again when heat capacities follow temperature",
+   "decided": "the user, 2026-12-25 (via the Inbox, q1549): recommendations approved: A, the row as it is, the pressure listed as known wrong"
   }
  ]
 }
