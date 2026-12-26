@@ -626,3 +626,53 @@ is a candidate cause for readings that differ between a built and a loaded bench
 
 The overflow from Watch's run stays first in the order regardless: a bench that refuses to open outranks a bench that
 opens differently.
+
+## Which cell overflows, and why the answer is a second fault (2026-12-26, 09:xx UTC)
+
+Watch's question was "which cell, and whether any real lesson or puzzle comes near the limit, not only this test". Both
+answered, by reading rather than running.
+
+**The cell is THE OUTDOORS, and carbon dioxide is what fills it.** The path is `lab.cpp:396-397`:
+`air_of(impl->outdoors, OUTSIDE_ROOMS * air_mol)` then `b.set_temperature(impl->outdoors, room_kelvin)`, and the
+temperature is what trips it -- `world.cpp:634` refuses when `energy_from_joule` cannot hold the cell's enthalpy.
+Energy is an integer in 1e-9 J, so the range is **+/- 9.223 GJ**, and carbon dioxide carries `hf_kj: -393.51`
+(`data/species.json`), which dominates everything else in the sum.
+
+`test_flame_out.cpp`'s helper builds a room of 1000 mol at `co2 * 1e6` ppm, and its one caller asks for 0, 0.10 and
+**0.25**:
+
+| the room's CO2 | its CO2 | the outdoors' CO2 (x100) | its enthalpy | against the range |
+|---|---|---|---|---|
+| 0 % | 0 mol | 0 mol | 0.000 GJ | 0 % |
+| 10 % | 100 mol | 10,000 mol | -3.935 GJ | 43 % -- fits |
+| **25 %** | 250 mol | **25,000 mol** | **-9.838 GJ** | **OVERFLOWS, 1.067x** |
+
+**The threshold, which is Watch's real question:** the outdoors overflows past 23,439 mol of CO2, so past **234.4 mol
+in the room** -- 23.4 % of a 1000 mol room, 11.7 % of a 2000 mol one. Ordinary air at 420 ppm is 293 times under it, so
+no ordinary lesson is near. But 10 % already spends 43 % of the range, so ANY bench that fills a room with carbon
+dioxide -- smothering a flame, a carbonate and an acid in a shut room -- is on the way to it, and the margin is a factor
+of two, not of a hundred. **Note also that the ROOM itself never comes near: at 25 % it spends 1.07 %. Only the
+multiplication by 100 makes this reachable at all.**
+
+### The second fault, and it is the cure for the first
+
+`air_of` applies the BENCH'S OWN `co2` share (`lab.cpp:312`, the room's `co2_ppm`) to whatever cell it fills -- so the
+outdoors is given **the room's carbon dioxide, a hundred times over**. That contradicts this stage's own comment four
+lines above it: "The outdoors is a hundred rooms of CLEAN air, so what goes out is held, not destroyed (C1), and comes
+back only in the small."
+
+It is not clean. And the consequence is worse than an overflow:
+
+**A room at 25 % CO2 vents into an outdoors at 25 % CO2, so the vent clears nothing.** The whole point of this stage is
+that the room's air is changed at OSHA's rate; against an outdoors that is a copy of the room, the exchange moves
+nothing at all, and the stage silently does not do what it says. The overflow is the loud symptom of a quiet fault.
+
+**So the mend is to make the outdoors what it is documented to be: atmospheric air, `ROOM_CO2_PPM` = 420 ppm, not the
+room's share.** Then its CO2 is 42 mol for a 1000 mol room -- **-0.0165 GJ, 0.18 % of the range** -- and 1.71 % even for
+a 10,000 mol room, so no bench can overflow it by its carbon dioxide however much the room holds. It is not a knob
+widened to make a test pass: it is the design as written, implemented.
+
+**Still to settle before the code:** whether the outdoors should take the room's HUMIDITY either (water vapour carries
+`hf` of -241.8 kJ/mol, so 3 % of 100,000 mol is -0.73 GJ, 8 % of the range -- it fits, but it is the same question), and
+whether `lab_save.cpp:781`, which multiplies every held species by `OUTSIDE_ROOMS`, has the same fault for a loaded
+bench. On today's reading it does, and that is the same built-versus-loaded split as the heat edge above.
