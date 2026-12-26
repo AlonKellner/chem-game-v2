@@ -963,6 +963,11 @@ TEST_CASE("equilibrium: the joint solve's matrix is the affinities' slope, as ce
 			CHECK_MESSAGE(std::fabs(d / m - 1.0) <= 0.035, probe->reaction[i], " | ", probe->reaction[j], ": slope ", m, ", difference ", d);
 		}
 	}
+	for (size_t i = 0; i < n; ++i) {
+		for (size_t j = 0; j < n; ++j) {
+			MESSAGE("TAB ", i, " ", j, " [", probe->reaction[i], "] [", probe->reaction[j], "] slope ", probe->slope[i * n + j], " difference ", probe->central[i * n + j]);
+		}
+	}
 	INFO("n ", n, ", compared ", compared);
 	CHECK(compared >= 20); // (a count, so that a table of nothing does not pass)
 	REQUIRE(liquid_row < n);
