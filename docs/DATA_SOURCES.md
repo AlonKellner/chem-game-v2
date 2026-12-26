@@ -4422,6 +4422,7 @@ Kaolinite, Al2Si2O5(OH)4, a white clay whose grains stay up in clean water and c
 The sources disagree on the critical concentration: Goldberg, Forster and others (1991; USDA-ARS P1143, table 1) found a
 sodium kaolinite clumped with no salt at pH 5.8 and at 69 mM only at pH 8.8. The acidity's part is not modelled
 (GAME_SPEC §20, `clay_by_salt`). No measured critical concentration in an aluminium or iron(III) salt was found.
+
 ## Pink rock salt (Stage 1177)
 `data/species.json` `hematite` and `pink_rock_salt`, `data/reactions.json` `pink_rock_salt_dissolution`. Read 2026-12-24.
 | Hematite's enthalpy of formation, entropy, heat capacity | −826.2 ± 1.3 kJ/mol, 87.40 and 104.05 J/(mol K) | Robie and Hemingway (1995), USGS Bulletin 2131 | measured |
@@ -4433,6 +4434,7 @@ sodium kaolinite clumped with no salt at pH 5.8 and at 69 mM only at pH 8.8. The
 red; common in potash salts, rare in the halite of Texas and New Mexico. No work was found that gives the size of the specks or ties a pink salt's iron to
 hematite by measurement: the specks' 1 µm is the game's. Hematite in cold dilute acid goes at some 4e-10 mol/(m² s) at pH 0 (Palandri and Kharaka 2004):
 nothing in a lab's hour, so no reaction with acid is given.
+
 ## Iodine (Stage 382)
 
 Iodine as crystals and as a violet vapour, and its sublimation (GAME_SPEC §8 Iodine;
@@ -4768,6 +4770,7 @@ calibrated) is now the long wave's and a source's of no grains alone.
 wet, black mould 0.141 and 0.084 (Ångström 1925, as Lekner and Dorf 1988, *Appl. Opt.* 27, 1278 give them); opaque
 ooid sand some 10 % darker wetted, 16 % brighter submerged, translucent sands darker, crushed glass the most (Zhang and
 Voss 2006, *Appl. Opt.* 45, 8753); Spectralon 0.97 dry, 0.99 submerged (Voss and Zhang 2006).
+
 ## Ionic molar refractions (Stage 460)
 
 A solution's index (GAME_SPEC §12.3, "A solution's index"; `docs/TDD_460_GRADED_RAYS.md`): by Lorentz and Lorenz,
@@ -5940,6 +5943,7 @@ Confidence: high for silver iodate, good for lead chloride to 100 °C and in dil
 - **The growth's one check**: ten crystals of 1.5 mm grew to 2 or 3 mm, by eye, in 24 h at S' 1.23, 21 °C (Gerbaud, p. 155, Table 4.12): within a factor of 3.
 - **Not read**: C. Ratsimba's thesis (INP Toulouse, 1990), the growth law itself, not online; Dunsford and Boulton 1981, paywalled. No rate in
   plain water was found.
+
 ## Potassium nitrate's heat and entropy of solution (Stage 673)
 
 What the experiment `entropy` is held beside (its report's ideals; no input of the model's).
@@ -6123,6 +6127,7 @@ helium–argon at 293.15 K (Iwasaki and Kestin 1963): within 1.6 %; hydrogen–n
 1929): 1.5 % over at 20 % hydrogen, 4.0 % at 51 %, 6.6 % at 67 % and 7.9 % at 81 % (Wilke's rule is known to overstate
 mixtures rich in hydrogen); air (N₂ 79 %, O₂ 21 %, the table's composition) within 0.4 % of Lemmon and Jacobsen's
 18.54 µPa s at 300 K.
+
 ## Effusion through a pinhole (Stage 780)
 Buckingham and Edwards, *Efflux of gases through small orifices*, Scientific Papers of the Bureau of Standards 15
 (1920), No. 359 (NBS Sci. Paper 359): a test of Bunsen's method of a gas's density by its time of effusion. The gas in
@@ -6234,6 +6239,7 @@ AD0814879 (1967, archive.org/details/DTIC_AD0814879), read on the page 2026-12-2
   oxygen, three quarters through this stage, where most of the gas is the perchlorate's, which does not come apart in the game yet.
 - **Potassium perchlorate**: the NBS tables (Wagman et al. 1982), p. 2-331. Its density from its cell, 361.4 Å³, four formulas (Gottfried and
   Schusterius 1932, COD 1010611), 2.546 g/cm³; the temperature is not stated, and handbooks give about 2.52.
+
 ## A black card (Stage 945)
 `data/optics/media.json`, `surfaces.black_card`, a card painted matte black: **0.047, flat** across 380 to 780 nm.
 Marshall, J. L., Williams, P., Rheault, J.-P., Prochaska, T., Allen, R. D. and DePoy, D. L., "Characterization of the
@@ -6315,6 +6321,7 @@ that could be read gives a whole rate for one sample. Tests: `native/tests/test_
 - **To replace when read**: Nandi 1979 (Thermochim. Acta 32, 143), Tomaszewicz and Kotfica 2004 (J. Therm. Anal. Calorim. 77, 25).
 - **Not modelled**: the solids taking water up from moist air; the dihydrate Koga and Tanaka 1994 (J. Phys. Chem. 98, 10521) found between the tetrahydrate and the monohydrate; the crystal wetting its own
   surface as it dries; the oxide and sulfur trioxide it gives from some 700 °C.
+
 ## Names of lights (Stage 1152)
 GAME_SPEC §13.18. Read 2026-12-24. `data/light_names.json`; `lab::light_name`.
 K. L. Kelly, *Color designations for lights*, J. Res. NBS 31, 271 (1943), RP1565 (a US government work), from
@@ -6361,6 +6368,7 @@ them (Stage 1220)`): each gas's three values, and that a ceiling's gas has one v
 over it is as a share of the way to the IDLH, so air at the IDLH empties it in `empty_s` (30 s); under the long-term
 limit it fills again over `recover_s` (600 s); between them it stands. Gases add, as a mixture's exposures do (the
 additive rule). `warn_share` and `danger_share` are where the bench says so.
+
 ## Salt flames held to their spectra (Stage 1195)
 GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flame.json` "bands", "model"; `lab::flame`.
 - **Meyerriecks and Kosanke**, "Color values and spectra of the principal emitters in colored flames", J. Pyrotechnics
@@ -6402,6 +6410,7 @@ GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flam
 - **Photographs** (not a gate): Wikimedia Commons' flame tests measured by the inbox
   (`~/Library/Caches/chem-game-v2/evidence/flame-colours-2026-12-24/photo_stats.json`, each with its licence): cameras'
   sRGB, uncalibrated and clipped; they scatter more than any limit here (barium from blue to yellow), so compared only.
+
 ## A salt flame's brightness (Stage 1222)
 GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1222_FLAME_SHAPE.md`). `data/flame.json` "model"; `lab::flame`.
 - **No factor set by eye**: a line's light where the flame's mantle is thickest is Planck's law at the flame's temperature
@@ -6458,6 +6467,7 @@ the per-pixel source's `bezold_bruecke`, `shoulder` (`lab::optics_display_light`
   the person half a metre from the bench (`data/simplifications.json` `display_glare`). Gate: `glare: the eye's veil of a
   small light past the display's white is CIE 135's total glare equation at 0.1 to 2 degrees, within a tenth (Stage
   1275)`.
+
 ## Free atoms in a flame (Stage 1296)
 GAME_SPEC §12.5. Read 2026-12-25 (`docs/TDD_1296_FLAMES_WALK.md`). `data/flame.json` "model" "free_atoms";
 `lab::flame::free_fraction`.
@@ -6477,6 +6487,7 @@ GAME_SPEC §12.5. Read 2026-12-25 (`docs/TDD_1296_FLAMES_WALK.md`). `data/flame.
   K): a cooler flame frees fewer of the alkaline earths' atoms (Verma's Table 6, CEA: calcium's beta ten times less at
   2000 K than at 2400 K in methane-oxygen). Gate: `measured: each metal's free-atom fraction is its measured one in an
   air-acetylene flame, an alkaline earth measured only in a hotter flame scaled by barium's two (Stage 1296)`.
+
 ## The screen's font (Stage 1240)
 GAME_SPEC §13.25. Read 2026-12-24. `data/fonts/` (the font files and `OFL.txt`), `data/font_metrics.json`;
 `lab::typeset::width` (`lab/text_metrics.hpp`).

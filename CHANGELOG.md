@@ -251,6 +251,51 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1538.0 (2026-12-26, Stage 1538; sulfate's owed pace figure as accepted)
+
+- `docs/TDD_1538_SULFATE_OWED_FIGURE.md`. The owed figure of `sulfate`'s dearest sample is again the runner's 3.25 G that
+  question 1427 accepted; a train had lowered it to the Mac's 3.05 G, and main failed its own pace gate at 3.22 G. Its
+  figure at 100x, 1.59 G (question 1444), is back too: Stage 1364 had called it paid on the Mac's count alone, and the
+  runner counts 1.54 G where 1.44 G is allowed.
+
+## 0.1536.6 (2026-12-26, Stage 1532; a pour settles to its balance)
+
+- `docs/TDD_1532_POUR_SETTLES.md`, GAME_SPEC §8. The review's C-32: manganese sulfate and phosphate poured into a little
+  lye left a cell 14 kJ/mol from neutralisation's balance (P1) at one recipe in some hundred, and settled one to less
+  entropy (T1) at one in eight. A solid used up to its numbers' last place is now used up (its speck held every later
+  round of the solve to nothing), and an answer made whole no longer makes a quantum of a species that is not there
+  (permanganate beside iron(II)) to bring a sum to divide, unless no other can. No tolerance moves.
+
+## 0.1536.5 (2026-12-26, Stage 1516; a merge loses no line, and a gate just asked is waited for)
+
+- **The `added` merge driver keeps both blocks** (ledger Q-21): two blocks added at one place are kept whole unless the
+  same whole. A line is dropped for being in the other's block only in lists named `added-lines` in `.gitattributes`.
+  1475's merge with main had dropped an `endforeach()` of `native/CMakeLists.txt` with no conflict.
+- **A merge that lost a line is named**: ctest `merges_keep_lines` (among the quick checks) and `make conflicts`.
+- **A gate just asked is waited for** (ledger Q-15): "none" is believed after 60 s, not at once.
+- The 14 blank lines the old driver had dropped before headings (DATA_SOURCES, GAME_SPEC) put back.
+- `docs/TDD_1516_A_MERGE_LOSES_NO_LINE.md`. No record moves.
+
+## 0.1536.4 (2026-12-26, Stage 1491; the roll-off's flame marks judged as shown)
+
+- `docs/TDD_1491_ROLLOFF_MARKS.md`; GAME_SPEC §12.5 "A light past the display's white", §20 `flame_salt_brightness`.
+  QA's known-wrong flame marks that waited on the highlight roll-off (Stage 1275), each judged on the picture its words
+  mean, as the user chose before any number was read (q1552); no limit changed.
+  - **Held again**: Stage 90's sodium pixel, its red the display's brightest, at exposure 1 (1.000) and at 0.25 (0.996),
+    each within 1 % (the question had said the shoulder could not give 0.25: Stage 1275's 0.975, now stale); most of
+    a sodium flame within the display, now counted on the picture as shown (Stage 1275's rules, the gamut, 8 bits): all
+    2632 of its pixels under the display's white (none in its truth); potassium's lilac shows beside the burner's blue
+    (0.0147 off the plain flame, the test's 0.005 floor; q1217's "K visible lilac"), its 1195 words ("too faint")
+    dropped.
+  - **Kept known wrong**: a sodium drop's glow, 39.9 room whites against Stage 1222's under 10 (a real 0.1 M sodium
+    flame is that bright); potassium's colour and its name.
+  - No game behaviour changes: no record moves.
+
+## 0.1536.3 (2026-12-25, Stage 1439; every puzzle can be solved, PZ1)
+
+- `docs/TDD_1439_PUZZLES_SOLVABLE.md`, GAME_SPEC §13.7 and §18 PZ1: every listed puzzle's walk-through as commands
+  (`native/tests/data/puzzle_solutions.json`), played on the game's own bench to the puzzle solved.
+
 ## 0.1536.2 (2026-12-25, Stage 1423; a substance's structure on its card and its page)
 
 - **A name's card shows the substance's structure** (the compendium's row e; GAME_SPEC §13.26, §13.28): drawn at build
