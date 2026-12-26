@@ -396,6 +396,9 @@ public:
 	std::vector<double> speciation(const CellState &state, const CellMeta &meta) const;
 	uint64_t solved() const { return solved_; }
 	uint64_t unsolved() const { return unsolved_; }
+	// (Stage 1600) the joint solves tried of project()'s rounds (solve_together), and how many of those settled
+	uint64_t joint_tried() const { return joint_tried_; }
+	uint64_t joint_settled() const { return joint_settled_; }
 	// (Stage 555) the rounds the solves of settled_reach took: how far a rated reaction goes through the fast equilibria
 	uint64_t reach_rounds() const { return reach_rounds_; }
 	// (Stage 561) how often two sealed cells were brought to one pressure, and the pressures measured for it
@@ -656,6 +659,7 @@ public:
 	void clear_counts() {
 		closure_misses_ = closure_nested_ = closure_loaded_ = closure_halved_ = halved_at_step_ = 0;
 		solved_ = unsolved_ = reach_rounds_ = equalized_ = gaps_measured_ = 0;
+		joint_tried_ = joint_settled_ = 0;
 	}
 
 	// How far each reaction with a rate law ran in each cell since the tally was
@@ -1240,6 +1244,7 @@ private:
 	Settling boiled_out(CellId cell, const CellState &state) const;
 	uint64_t solved_ = 0, unsolved_ = 0;
 	mutable uint64_t reach_rounds_ = 0;
+	uint64_t joint_tried_ = 0, joint_settled_ = 0; // (Stage 1600)
 	uint64_t equalized_ = 0, gaps_measured_ = 0;
 };
 

@@ -4341,7 +4341,7 @@ bool Simulation::solve_together(CellId cell) {
 	}
 	// (Stage 132) the species the system's reactions name, ascending, and the cell's gases: what an iteration's sums
 	// and its damping read (every other species' change is nought, and its amount stands), in the order they were read
-	std::vector<size_t> involved, gases;
+	std::vector<size_t> involved, gases, liquids; // (Stage 1600) the cell's liquid species too: its one mixture's slope
 	{
 		std::vector<char> named(x.size(), 0);
 		for (size_t r = 0; r < k; ++r) {
@@ -4360,12 +4360,16 @@ bool Simulation::solve_together(CellId cell) {
 		std::sort(some.begin(), some.end());
 		some.erase(std::unique(some.begin(), some.end()), some.end());
 		for (const size_t q : some) {
-			if (table.species(SpeciesId{ static_cast<int32_t>(q) }).phase == Phase::Gas) {
+			const SpeciesDef &sd = table.species(SpeciesId{ static_cast<int32_t>(q) });
+			if (sd.phase == Phase::Gas) {
 				gases.push_back(q);
+			} else if (sd.phase == Phase::Liquid && !sd.wall) {
+				liquids.push_back(q);
 			}
 		}
 	}
 	bool settled = false;
+	++joint_tried_;
 	for (int iteration = 0; iteration < 32; ++iteration) {
 		size_t n = 0;
 		for (size_t r = 0; r < k; ++r) {
@@ -4393,27 +4397,40 @@ bool Simulation::solve_together(CellId cell) {
 		for (const size_t q : gases) {
 			gas_total += x[q];
 		}
+		// (Stage 1600) and a liquid species' ln x = ln n - ln N over the cell's liquid (what affinities() reads of every
+		// liquid, in one mixture): the same slope as a gas's, so a solute that crosses into a second liquid (iodine into
+		// its own: its step was a thirteenth of the slope's too long) is in the matrix
+		double liquid_total = 0.0;
+		for (const size_t q : liquids) {
+			liquid_total += x[q];
+		}
 		bool within = true;
 		for (size_t i = 0; i < n; ++i) {
 			const Reaction &ri = equilibria_[which[on[i]]];
 			for (size_t j = 0; j < n; ++j) {
 				const Reaction &rj = equilibria_[which[on[j]]];
-				double sum = 0.0, gas_i = 0.0, gas_j = 0.0;
+				double sum = 0.0, gas_i = 0.0, gas_j = 0.0, liquid_i = 0.0, liquid_j = 0.0;
 				const std::span<const Term> terms_i = ri.terms();
 				for (size_t u = 0; u < terms_i.size(); ++u) {
 					const Term &tr = terms_i[u];
 					const Phase phase = table.species(tr.species).phase;
-					if (phase != Phase::Aqueous && phase != Phase::Gas) {
+					if (phase != Phase::Aqueous && phase != Phase::Gas && phase != Phase::Liquid) {
 						continue;
 					}
 					sum += static_cast<double>(tr.nu) * static_cast<double>(nu_of[on[i]][on[j]][u]) / x[static_cast<size_t>(tr.species.index)];
 					gas_i += phase == Phase::Gas ? static_cast<double>(tr.nu) : 0.0;
+					liquid_i += phase == Phase::Liquid ? static_cast<double>(tr.nu) : 0.0;
 				}
 				for (const Term &tr : rj.terms()) {
-					gas_j += table.species(tr.species).phase == Phase::Gas ? static_cast<double>(tr.nu) : 0.0;
+					const Phase phase = table.species(tr.species).phase;
+					gas_j += phase == Phase::Gas ? static_cast<double>(tr.nu) : 0.0;
+					liquid_j += phase == Phase::Liquid ? static_cast<double>(tr.nu) : 0.0;
 				}
 				if (gas_total > 0.0) {
 					sum -= gas_i * gas_j / gas_total;
+				}
+				if (liquid_total > 0.0) {
+					sum -= liquid_i * liquid_j / liquid_total;
 				}
 				m[i][j] = -rt * sum;
 			}
@@ -4567,6 +4584,7 @@ bool Simulation::solve_together(CellId cell) {
 	if (!settled) {
 		return false;
 	}
+	++joint_settled_;
 	std::array<int64_t, MOST> go{};
 	int64_t most = 0;
 	for (size_t r = 0; r < k; ++r) {

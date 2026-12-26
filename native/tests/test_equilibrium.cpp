@@ -864,3 +864,41 @@ TEST_CASE("equilibrium: a pour of manganese sulfate and phosphate into a little 
 	CHECK(made == 0);
 	CHECK(fell == 0);
 }
+
+TEST_CASE("equilibrium: a sealed two litres of sodium iodide and bromide with a trace of iodine, whose iodine has a second liquid of two quanta, is joined by solves that settle: the matrix holds the liquid's own slope (Stage 1600)") {
+	// Stage 1600: the joint solve's matrix summed Aqueous and Gas species only, so a solute with a share in a liquid of
+	// its own (iodine_l) had no slope of its own there: its step was a thirteenth of the slope's too long (a difference
+	// table of the matrix: 13.228 against 1 + n_aq / n_l = 13.26), the Newton overshot, and 22,636 of triiodide's
+	// 23,008 solves ran their 32 iterations and settled nothing. The cell as the 75th solve of the solution, equilibrium
+	// and iodide tests had it (sealed, two litres; its temperature taken as 20 C)
+	const SpeciesTable &table = builtin_species();
+	World::Builder b(table);
+	const CellId flask = b.add_rigid_cell("flask", 2e-3);
+	const auto put = [&](const char *id, int64_t q) { b.set_amount(flask, table.find(id), Amount{ q }); };
+	put("water", 55508013481004);
+	put("steam", 1284143535);
+	put("hydrogen_ion", 185739);
+	put("hydroxide_ion", 77898);
+	put("sodium_ion", 100000000000);
+	put("iodide_ion", 70190862532);
+	put("iodine_aq", 188205616);
+	put("triiodide_ion", 9809393598);
+	put("iodine_vapour", 2272719);
+	put("iodine_l", 2);
+	put("bromine_vapour", 1);
+	put("bromine_aq", 1);
+	put("bromide_ion", 19999825699);
+	put("tribromide_ion", 23117);
+	put("hypobromite_ion", 2895);
+	put("hypobromous_acid", 102051);
+	b.set_temperature(flask, 293.15);
+	std::string why;
+	std::optional<World> world = b.build(&why);
+	REQUIRE_MESSAGE(world, why);
+	Simulation sim(*world, std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	sim.set_checking(false);
+	sim.equilibrate();
+	INFO("joint solves tried ", sim.joint_tried(), ", settled ", sim.joint_settled());
+	REQUIRE(sim.joint_tried() > 0);
+	CHECK(2 * sim.joint_settled() >= sim.joint_tried()); // (before: 2 in 100)
+}
