@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1596; main's failures, by the kind of run)
+
+- A test main fails in two kinds of run is known, and mended, in each, so a branch is no longer put out of the queue for what
+  main has mended; and main's pace check leaves two slots while a person plays (`docs/TDD_1596_KNOWN_IN_EACH_RUN.md`). No
+  record moves.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
