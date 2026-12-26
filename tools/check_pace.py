@@ -105,6 +105,56 @@ def counted(run, record):
 	return all(run.get(key) and record.get(key) for key in WORK)
 
 
+# (Stage 1501, TDD 1501) a row within EDGE under its limit is listed "at the edge", with the stage that last owed it: q1523's
+# alarm blamed Stage 1307 (+0.7 %) for `rates`, which Stage 591 had left a hair under its limit when its debt was paid
+EDGE = 0.03
+
+
+def last_owner(rec):
+	"""(Stage 1501) The stage that owes REC's slowdown (its `owed`), or last owed it (`paid`, kept when the debt was paid):
+	the first "Stage N" in its why, or None."""
+	why = (rec.get('owed') or {}).get('why') or (rec.get('paid') or {}).get('why') or ''
+	m = re.search(r'Stage (\d+)', why)
+	return int(m.group(1)) if m else None
+
+
+def edge(run, rec, rules):
+	"""(Stage 1501) (of_limit, where) of RUN's dearest instructions over REC's limit (the record and its margin, or an owed
+	cap's figures and theirs: what `held` fails beyond), where that is within EDGE under the limit; else None (a miss too)."""
+	dearest, where = 0.0, None
+	owed = rec.get('owed') or {}
+	for cap in (None, 'x100'):
+		r, b = (run, rec) if cap is None else (run.get('x100') or {}, rec.get('x100') or {})
+		o = owed if cap is None else owed.get('x100') or {}
+		if not counted(r, b):
+			continue
+		for key in WORK:
+			limit = max(b[key] * (1.0 + rules.get('work_over', 0.25)), o.get(key, 0) * (1.0 + rules.get('owed_over', 0.05)))
+			if r[key] / limit > dearest:
+				dearest, where = r[key] / limit, key if cap is None else f'{cap} {key}'
+	return (dearest, where) if 1.0 - EDGE < dearest <= 1.0 else None
+
+
+def paid_from_history(rows, versions):
+	"""(Stage 1501) ROWS (data/pace.json's experiments) with `paid` written where a row has neither `owed` nor `paid` and an
+	older version had an `owed`: its newest why. VERSIONS: the file's older experiments, the newest first. The names given."""
+	given = []
+	for i, row in rows.items():
+		if row.get('owed') or row.get('paid'):
+			continue
+		why = next((v[i]['owed']['why'] for v in versions if (v.get(i) or {}).get('owed', {}).get('why')), None)
+		if why:
+			row['paid'] = {'why': why}
+			given.append(i)
+	return given
+
+
+def missed(i, m, rec):
+	"""(Stage 1501) A miss's line for experiment I: M, and the stage that last owed REC's slowdown where one is known."""
+	n = last_owner(rec)
+	return f'{i}: {m}' + (f'; last owed by Stage {n}' if n is not None else '')
+
+
 def lowered(new, old, over):
 	"""(Stage 676) NEW (a cap's row of a record made again) with OLD's instructions where they are the fewer; the keys NEW
 	is more than OVER over. A ceiling creeps up by no re-record, and a slow build does not record its own."""
@@ -191,6 +241,11 @@ def lowered_row(new, old, rules, why=None, owed=None, steps=None):
 		dear = had_owed
 	if dear and (owed or had_owed):
 		new['owed'] = {'why': owed_why(had_owed, dear, owed), **{k: v for k, v in dear.items() if k != 'why'}}
+		new.pop('paid', None)
+	elif had_owed.get('why'):
+		new['paid'] = {'why': had_owed['why']}  # (Stage 1501) its debt paid: who owed it, kept
+	elif old.get('paid'):
+		new.setdefault('paid', old['paid'])
 	return out
 
 
@@ -849,6 +904,7 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 	arm = {'counted': [], 'near': [], 'mains': []}  # (Stage 1323) what a hold on ARM judged, for the ask and the land
 	figures = {}  # (Stage 991) every experiment's instructions as played, for main's holds to keep beside the tip
 	steps = {}  # (Stage 1344) and its steps: [in all, at most in a sample] at the ordinary cap and at 100x
+	edges = {}  # (Stage 1501) the rows within EDGE under their limit: {id: {of_limit, at, owed_by}}
 	ended = []  # (Stage 1159; Watch) those that did not complete under `pace` (TDD 923): named in the last line, not passed quietly
 	for i in ids:
 		run, rec = got.get(i), row_of(pace['experiments'], i)
@@ -896,9 +952,14 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 			arm['mains'] += [i] * (not left)
 			found = left
 		for _, m in found:
-			print(f'  !! pace: {i}: {m}')
+			print(f'  !! pace: {missed(i, m, rec)}')
 		bad += bool(found)
 		dearer += [i] * bool(found)
+		at = None if found else edge(run, rec, pace['rules'])
+		if at:  # (Stage 1501)
+			edges[i] = {'of_limit': round(at[0], 3), 'at': at[1], 'owed_by': last_owner(rec)}
+			print(f"  pace: {i}: at the edge, {at[0]:.3f} of its limit ({at[1]})"
+				  + (f"; last owed by Stage {edges[i]['owed_by']}" if edges[i]['owed_by'] is not None else ''))
 	if dearer:
 		print(f"check_pace: dearer: {' '.join(dearer)}")  # (Stage 1118) one line: tools/pace_arm.py reads it
 	said = [f'{bad} dearer'] * bool(bad) + [f'{len(unrated)} with no ratio'] * bool(unrated) + [f'{unseen} not compared'] * bool(unseen)
@@ -908,6 +969,7 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 	if ratios is not None:
 		print(f"check_pace: arm {json.dumps(arm)}")  # (Stage 1323) one line: tools/land.py arm_counts reads it
 	print(f"check_pace: steps {json.dumps(steps, sort_keys=True)}")  # (Stage 1344) counted: the same on every machine
+	print(f"check_pace: edge {json.dumps(edges, sort_keys=True)}")  # (Stage 1501) one line: tools/pace_daily.py reads it
 	print(f"check_pace: figures {json.dumps(figures, sort_keys=True)}")  # (Stage 991) one line: tools/main_holds.py reads it
 	print(f"check_pace: {seen} of {len(ids)} experiments' instructions held to {PACE}: " + (', '.join(said) or 'ok'))
 	here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1168,7 +1230,38 @@ def self_test_1323():
 		assert near_ceiling(at(k, x), rec, rules) is want, (k, x, want)
 
 
+def self_test_1501():
+	"""(Stage 1501) The edge of a row's limit, and the stage that last owed it: failing until built (TDD 1501)."""
+	rules = {'steps_over': 0.10, 'cpu_share': 0.5, 'work_over': 0.25, 'owed_over': 0.05}
+	assert last_owner({'owed': {'why': 'since Stage 591; Wall owes the fix'}}) == 591
+	assert last_owner({'paid': {'why': 'Stage 591: a pour of all'}}) == 591
+	assert last_owner({}) is None and last_owner({'paid': {'why': 'the user\'s'}}) is None
+	rec = {'all_steps': 100, 'most_steps': 10, 'samples': 9, 'worst': 30.0, 'work_all': 100, 'work_most': 10,
+		'x100': {'all_steps': 50, 'most_steps': 10, 'samples': 9, 'worst': 40.0, 'work_all': 50, 'work_most': 10}}
+	run = lambda most100: {'ended': 'complete', 'all_steps': 100, 'most_steps': 10, 'samples': 9, 'worst': 30.0, 'work_all': 100,
+		'work_most': 10, 'x100': {'all_steps': 50, 'most_steps': 10, 'samples': 9, 'worst': 40.0, 'work_all': 50, 'work_most': most100}}
+	got = edge(run(12.25), rec, rules)  # (0.98 of 12.5)
+	assert got is not None and abs(got[0] - 0.98) < 1e-9 and got[1] == 'x100 work_most', got
+	assert edge(run(12.0), rec, rules) is None, '0.96 of its limit: not at the edge'
+	assert edge(run(12.7), rec, rules) is None, 'over its limit: a miss, not an edge'
+	owed = {**rec, 'owed': {'why': 'Stage 591', 'x100': {'work_all': 50, 'work_most': 20}}}
+	got = edge(run(20.6), owed, rules)  # (0.981 of 21, the owed ceiling)
+	assert got is not None and abs(got[0] - 20.6 / 21.0) < 1e-9, got
+	new, old = dict(run(10)), {**rec, 'owed': {'why': 'since Stage 591; Wall owes the fix', 'x100': {'work_all': 50, 'work_most': 14}}}
+	new['x100'] = dict(new['x100'])
+	lowered_row(new, old, rules)
+	assert 'owed' not in new and new.get('paid') == {'why': 'since Stage 591; Wall owes the fix'}, new
+	still = {**dict(run(14)), 'x100': dict(run(14)['x100'])}
+	lowered_row(still, old, rules)
+	assert 'owed' in still and 'paid' not in still, still
+	rows = {'a': {}, 'b': {'owed': {'why': 'Stage 9'}}, 'c': {}, 'd': {'paid': {'why': 'Stage 7'}}}
+	assert paid_from_history(rows, [{'a': {'owed': {'why': 'Stage 591'}}}, {'a': {'owed': {'why': 'Stage 1'}}, 'd': {'owed': {'why': 'x'}}}]) == ['a']
+	assert rows['a']['paid'] == {'why': 'Stage 591'} and 'paid' not in rows['b'] and 'paid' not in rows['c'] and rows['d']['paid']['why'] == 'Stage 7'
+	assert 'last owed by Stage 591' in missed('rates', 'at 100x: work_most 1.27', {'paid': {'why': 'Stage 591'}})
+
+
 def self_test():
+	self_test_1501()
 	self_test_1323()
 	self_test_1159()
 	self_test_1176()
@@ -1609,6 +1702,24 @@ if __name__ == '__main__':
 		except (OSError, ValueError, KeyError):
 			ids = None
 		print(slots_for(ids, most) if ids else most)
+		sys.exit(0)
+	if a == ['--paid-from-history']:  # (Stage 1501) once: who last owed each row whose `owed` was dropped before `paid` was kept
+		root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+		shas = subprocess.run(['git', 'log', '--format=%H', '--', PACE], cwd=root, capture_output=True, text=True).stdout.split()
+		versions = []
+		for sha in shas:
+			try:
+				versions.append(json.loads(subprocess.run(['git', 'show', f'{sha}:{PACE}'], cwd=root, capture_output=True, text=True).stdout)['experiments'])
+			except (ValueError, KeyError):
+				continue
+		with open(os.path.join(root, PACE), encoding='utf-8') as f:
+			pace = json.load(f)
+		given = paid_from_history(pace['experiments'], versions)
+		for i in given:
+			print(f"check_pace: {i}: last owed by: {pace['experiments'][i]['paid']['why'][:120]}")
+		with open(os.path.join(root, PACE), 'w', encoding='utf-8') as f:
+			json.dump(pace, f, indent='\t')
+			f.write('\n')
 		sys.exit(0)
 	if a == ['--covered']:
 		root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
