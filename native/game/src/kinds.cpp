@@ -247,6 +247,9 @@ void view_balance(const Lab::Impl &m, const Item &item, ItemView &v) {
 	v.linearity_g = model.linearity_g;
 	v.gross_g = m.gross_g(item);
 	v.tare_g = item.tare;
+	if (item.tare_under >= 0 && item.tare_under == item.under) { // (Stage 1460: what its vessel's level was as it was tared)
+		v.tare_ml = item.tare_ml;
+	}
 	v.overload = v.gross_g > model.capacity_g;
 	if (item.place == Place::Bench || item.place == Place::Under) {
 		// (Stage 405: its linearity nought where I1a is off, every digit where I1b is)

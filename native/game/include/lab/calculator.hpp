@@ -60,8 +60,9 @@ double solubility(const chem::SpeciesTable &table, const chem::Reaction &crystal
 // alone, once, and whose other is dissolved species (and liquid water); null where none is
 const chem::Reaction *crystallization_of(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, chem::SpeciesId solid);
 // the molality of the solid dissolved (each dissolved term at its count times it, in a kilogram of water) at which that
-// reaction is at equilibrium, mol/kg: the model's own solubility, sparing salts' too (searched from 1e-10 to 16 mol/kg);
-// 0 where none is found
+// reaction is at equilibrium, mol/kg: the model's own solubility, sparing salts' too (searched from 1e-10 to
+// SOLUBILITY_MOST mol/kg); 0 where none is found
+inline constexpr double SOLUBILITY_MOST = 16.0;
 double solubility_of(const chem::SpeciesTable &table, const chem::Reaction &reaction, chem::SpeciesId solid, double kelvin);
 // its equilibrium constant at T from the standard Gibbs energies of its terms (dissolving: the solid a reactant); NaN
 // where a term has no thermodynamic data

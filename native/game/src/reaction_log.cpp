@@ -275,6 +275,11 @@ std::string heat_said(const LoggedReaction &row) {
 	return (kj < 0.0 && std::fabs(kj) >= 0.05 ? std::string("\u2212") : std::string()) + text;
 }
 
+// (Stage 1514, §13.29) as its bench let it be seen, until that bench is solved (the free lab never is)
+Hidden shown_as(const LoggedReaction &row, const std::set<std::string> &done) {
+	return row.hidden != Hidden::None && !row.bench.empty() && done.count(row.bench) > 0 ? Hidden::None : row.hidden;
+}
+
 } // namespace lab
 
 namespace lab {
@@ -325,10 +330,6 @@ bool holds(const std::vector<std::string> &ids, std::string_view species) {
 }
 
 } // namespace
-
-Hidden shown_as(const LoggedReaction &row, const std::set<std::string> &done) {
-	return row.hidden != Hidden::None && !row.bench.empty() && done.count(row.bench) > 0 ? Hidden::None : row.hidden;
-}
 
 void species_in(const LoggedReaction &row, const chem::SpeciesTable &table, std::vector<std::string> &takes, std::vector<std::string> &makes) {
 	if (!row.takes.empty() || !row.makes.empty()) {

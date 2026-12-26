@@ -1248,7 +1248,7 @@
 				"kind:burner"
 			],
 			"text": "(Stage 1222) A salt flame's light is Planck's law at the flame's temperature times each line's equivalent width (a Doppler line's curve of growth) where the flame's mantle is thickest, and each pixel's a share of it as its mantle's column is of the most; a molecule's bands a share of sodium's light (calibrated); the eye adapts to the room's light alone",
-			"error": "The salt's atoms lie as the mantle's light does (no field of their own: in a real flame they fill the burnt gas up its plume as well); a pixel's light goes as its column, not by the curve of growth along its own path (a thin edge's lines the more taken back); the depth is a photometer's feed (Jenway's uptake, Harvey's 5 %) through the bench burner's bore, (Stage 1296) its free atoms' share of it, whatever burner shows it; the plain flame's own brightness is calibrated (no absolute luminance of a Bunsen flame read); a flame large in the view does not close the eye at all, nor dazzle; known wrong: where it is brighter than the display's white (a sodium flame's middle, 1.5 room whites, its red some 3; barium's and strontium's bands more) it is shown on the display's shoulder (Stage 1275), its core shaded by about 1 L* across its decades and nearly flat (none of a sodium flame's 2632 pixels within the display's white in its truth; at least half was the limit)"
+			"error": "The salt's atoms lie as the mantle's light does (no field of their own: in a real flame they fill the burnt gas up its plume as well); a pixel's light goes as its column, not by the curve of growth along its own path (a thin edge's lines the more taken back); the depth is a photometer's feed (Jenway's uptake, Harvey's 5 %) through the bench burner's bore, (Stage 1296) its free atoms' share of it, whatever burner shows it; the plain flame's own brightness is calibrated (no absolute luminance of a Bunsen flame read); a flame large in the view does not close the eye at all, nor dazzle; known wrong: where it is brighter than the display's white (a sodium flame's middle, 1.5 room whites, its red some 3; barium's and strontium's bands more) it is shown on the display's shoulder (Stage 1275), its core shaded by about 1 L* across its decades and nearly flat (Stage 1491, the user's q1552: of a sodium flame's 2632 pixels all shown under the display's white, none in its truth; at least half the limit); a drop's glow 39.9 room whites against Stage 1222's estimate of under 10, kept (a real 0.1 M sodium flame is that bright)"
 		},
 		{
 			"id": "display_bezold_bruecke",
@@ -1266,7 +1266,7 @@
 				"all"
 			],
 			"text": "(Stage 1275) Light past the display's white is rolled off on a shoulder (BT.2446-1 Method C's form: linear to a knee, then logarithmic, continuous in slope) on its brightest channel, its hue and chroma kept: the room's white at 95 % of the display's signal (BT.2408-9), 1000 room whites the display's white; before it, past the room's white, its CIELAB chroma is lowered toward a grey at 1000 room whites (BT.2446-1 6.1.8's whitening, the user's choice), its lightness and hue kept",
-			"error": "Light past 1000 room whites is shown flat; everything brighter than the knee (0.86 of the display's white, a lit white paper or a glint) is shown up to 5 % of the signal dimmer than before; a sodium flame's core shades by about 1 L* across its decades, so a salt flame's edge stays as sharp as its light (its glare, the eye's veil past it, is not drawn: display_glare)"
+			"error": "Light past 1000 room whites is shown flat; everything brighter than the knee (0.86 of the display's white, a lit white paper or a glint) is shown up to 5 % of the signal dimmer than before; a sodium flame's core shades by about 1 L* across its decades, so a salt flame's edge stays as sharp as its light (the eye's veil past it is drawn over it: display_glare)"
 		},
 		{
 			"id": "display_glare",
@@ -1274,8 +1274,8 @@
 			"touches": [
 				"all"
 			],
-			"text": "(Stage 1275) The eye's glare of the light past the display's white is not drawn; a reference of it (CIE 135/1999's total glare equation as Gaussians on a pyramid; age 25, pigmentation 0.5, the person half a metre from the bench) is held to the equation, for a stage that would draw it",
-			"error": "A bright flame shows no veil of scattered light round it on the screen, which an eye looking at it sees (CIE 135: the veil at 0.1 degrees of a light is some 400 times its illuminance a steradian); the age, the pigmentation and the eye's distance are the game's"
+			"text": "(Stage 1275, drawn since Stage 1332) The eye's glare of the light past the display's white (CIE 135/1999's total glare equation; age 25, pigmentation 0.5, the person half a metre from the bench) is drawn as a pyramid's levels, each blurred by a Gaussian of 1.2 of its pixels (the finest by one of 0.5 too), weighted by least squares to Stage 1275's sum of Gaussians, as many levels as reach the screen's diagonal or 30 degrees, the nearer; its light is each pixel's own as the meter's pass reads it (not the bubbles, the relays or the shimmer laid over it after), kept in half precision",
+			"error": "The veil is within a tenth of the equation's at 0.1 to 2 degrees from a light, a light anywhere in a pixel; past 30 degrees (or the screen's edge) none is drawn, where the equation's is some ten thousandth of its at 0.1 degrees; a light under a bubble or a relayed light has no veil of its own; the age, the pigmentation and the eye's distance are the game's"
 		},
 		{
 			"id": "flame_loop_feed",
@@ -2067,6 +2067,42 @@
 		{"id": "smell_mixture_rule", "about": "model", "touches": ["kind:vessel"], "text": "(Stage 813) A mixture smells by one rule (mixture.py's: intensity from each odour activity value, the strongest overshadowing the character, a p-norm of intensities), an assumption no public model of unequal mixtures supports or refutes; irritation only as a row's flag, with no irritation thresholds", "error": "Mixtures whose parts mask or enhance each other are not; an irritant is shown at any strength it is smelled at"},
 		{"id": "burner_stood_as_drawn", "about": "model", "touches": ["kind:spirit_burner"], "text": "(Stage 783) A spirit burner stands in a vessel as a cylinder 34 mm across and 29 mm tall, its size as the screen draws it, though its bottle holds 60 mL (a real lamp's is some 50 to 60 mm across); its plume leaves by the vessel's mouth at once, none of its heat into the vessel's gas but what its zone's own gas carries back", "error": "It fits in a 50 mL beaker a real lamp would not; the gas of a narrow vessel it burns in is cooler than it would be, its carbon dioxide stirred less by the flame's heat"},
 		{"id": "kno3_breeding_stirring", "about": "model", "touches": ["reaction:potassium_nitrate_crystallization"], "text": "(Stage 1294) Saltpetre's crystals breed in proportion to the stirring's power per kg, the game's form for every bred crystal (Stage 66). Miller and Rawlings' measured law, B = exp(17.142) S^1.78 mu3, has no stirring term: theirs is one vessel's, its stirring taken as 0.3 W/kg", "error": "Stirred harder or gentler than 0.3 W/kg, the crystals bred go up or down in proportion; a real crystalliser's breeding grows more slowly with the stirrer's speed than its power does, and depends on the impeller"},
-		{"id": "front_widened_by_bubbles_alone", "about": "model", "touches": ["phase:liquid"], "text": "(Stage 1380) The front between two layers is widened by an eddy diffusivity only where gas crosses it: a bubble column's axial dispersion at the gas's superficial velocity across it (Kato and Nishiwaki 1971), no more than the bubbles' work in the two layers pays for (MIXING_EFFICIENCY of it, as the blend's). A lower layer heated from below and entraining the one over it (Stage 1192: Deardorff, Willis and Stockton) leaves the front at its molecular width", "error": "A front eroded by penetrative convection has some thickness of its own (entrainment's interfaces are found sharp, but not a molecule's width); none is cited, so while a boiling beaker's lower layer heats, its bubbles collapsing below the front, the front stays some half a millimetre wide, widening only in the last seconds, when the bubbles cross it"}
+		{"id": "front_widened_by_bubbles_alone", "about": "model", "touches": ["phase:liquid"], "text": "(Stage 1380) The front between two layers is widened by an eddy diffusivity only where gas crosses it: a bubble column's axial dispersion at the gas's superficial velocity across it (Kato and Nishiwaki 1971), no more than the bubbles' work in the two layers pays for (MIXING_EFFICIENCY of it, as the blend's). A lower layer heated from below and entraining the one over it (Stage 1192: Deardorff, Willis and Stockton) leaves the front at its molecular width", "error": "A front eroded by penetrative convection has some thickness of its own (entrainment's interfaces are found sharp, but not a molecule's width); none is cited, so while a boiling beaker's lower layer heats, its bubbles collapsing below the front, the front stays some half a millimetre wide, widening only in the last seconds, when the bubbles cross it"},
+		{
+			"id": "sal_ammoniac_one_crystal",
+			"about": "model",
+			"touches": [
+				"species:ammonium_chloride"
+			],
+			"text": "(Stage 1364) Sal ammoniac is one crystal with one heat capacity at every temperature. The real salt changes its crystal at 184 C, taking 3.9 kJ/mol, and its heat capacity grows as it warms",
+			"error": "Heated, its vapour reaches a measured pressure 3.5 K early at 250 C, 6.9 at 300 and 8.1 at 350: 15 to 26 % too much at one temperature. It holds one atmosphere at 329.6 C, measured 337.6"
+		},
+		{
+			"id": "sal_ammoniac_leaves_freely",
+			"about": "model",
+			"touches": [
+				"reaction:ammonium_chloride_dissociation"
+			],
+			"text": "(Stage 1364) Every molecule of ammonia and hydrogen chloride that strikes sal ammoniac's crystals sticks, and they leave as freely: only their spreading through the air holds them back. No measured sticking coefficient was found, and one study's abstract says the surface is far slower",
+			"error": "Heated sal ammoniac may leave faster than the real salt does; by how much is not known"
+		},
+		{
+			"id": "sal_ammoniac_no_white_crust",
+			"about": "model",
+			"touches": [
+				"reaction:ammonium_chloride_dissociation"
+			],
+			"text": "(Stage 1364) The ammonia and hydrogen chloride of heated sal ammoniac stay gases as they cool in the air: no white smoke forms, and no white crust on cool glass",
+			"error": "All of the salt driven off leaves as gas; really it comes back as a white solid on what is cool nearby; how much of it was not looked up"
+		},
+		{
+			"id": "strong_acid_vapour_high",
+			"about": "model",
+			"touches": [
+				"species:hydrogen_chloride"
+			],
+			"text": "(Stage 1364) The hydrogen chloride over hydrochloric acid follows from the ions' activity, whose law was fitted to weaker solutions",
+			"error": "Right within 0.1 % at 3.2 and 5.0 mol/kg at 25 C; 14 % too much at 7.1 mol/kg and 40 % at 10, and more in the strongest acid; over boiling salt water, its acid a trace, 9 % too little at 1 mol/kg of salt and 6 % at 4.7"
+		}
 	]
 }

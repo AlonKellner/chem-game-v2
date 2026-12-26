@@ -66,7 +66,7 @@ auto Ui::Impl::ease_lists(double seconds) -> void {
 }
 
 auto Ui::Impl::log_row_runs(const LoggedReaction &r) const -> std::vector<typeset::Run> {
-	switch (lab::shown_as(r, done)) { // (Stage 1488, R-LESSON-2) as its bench let it be seen, until that bench is solved
+	switch (lab::shown_as(r, done)) { // (Stage 1514, R-LESSON-2) as its bench let it be seen, until that bench is solved
 	case Hidden::All:
 		return { run_of(std::string(signs::SECRET_WORDS), INK) };
 	case Hidden::Products:
@@ -78,7 +78,7 @@ auto Ui::Impl::log_row_runs(const LoggedReaction &r) const -> std::vector<typese
 }
 
 auto Ui::Impl::log_row_words(const LoggedReaction &r) const -> std::string {
-	switch (lab::shown_as(r, done)) { // (Stage 1488) the row's equation in words, as it may be told
+	switch (lab::shown_as(r, done)) { // (Stage 1514) the row's equation in words, as it may be told
 	case Hidden::All:
 		return std::string(signs::SECRET_WORDS);
 	case Hidden::Products:

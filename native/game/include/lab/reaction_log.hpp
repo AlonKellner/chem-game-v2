@@ -20,7 +20,7 @@
 
 namespace lab {
 
-// (Stage 1488, R-LESSON-2) what the bench a row was seen on kept from the player: nothing; what it makes (a puzzle's
+// (Stage 1514, R-LESSON-2) what the bench a row was seen on kept from the player: nothing; what it makes (a puzzle's
 // "products_hidden", §13.24); or everything (a secret bench not yet solved, Stage 1170: no substance named)
 enum class Hidden : uint8_t { None, Products, All };
 

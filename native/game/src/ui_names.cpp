@@ -107,7 +107,8 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	for (const char *n : KINDS) {
 		add(std::string("notebook:calc:") + n);
 	}
-	for (const char *n : { "export", "submit", "merge", "save", "write:label", "write:value", "write", "calc:prev", "calc:next", "calc:note", "calc:compendium", "plan:target", "plan:grams",
+	// (Stage 1462) no "submit" nor "merge": names with no place on the notebook, told at 6,6 where nothing is painted
+	for (const char *n : { "export", "save", "write:label", "write:value", "write", "calc:prev", "calc:next", "calc:note", "calc:compendium", "plan:target", "plan:grams",
 			     "plan:purity", "plan:add", "plan:remove", "plan:goal" }) {
 		add(std::string("notebook:") + n);
 	}
@@ -294,6 +295,11 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		}
 		if (std::find(out.begin(), out.end(), s.name) == out.end()) {
 			add(s.name); // (Stage 1254, §13.26) the names painted, a panel's and an open card's
+		}
+	}
+	for (const NameCard &c : name_cards) {
+		if (c.name.starts_with("name:") && card_of_structure(std::string_view(c.name).substr(5)) == &c) {
+			add("card:structure:" + c.name.substr(5)); // (Stage 1423) an open card's structure picture
 		}
 	}
 	return out;
