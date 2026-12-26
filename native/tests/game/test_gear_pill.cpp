@@ -48,14 +48,20 @@ struct Hand {
 		x = tx;
 		y = ty;
 	}
-	void click(const std::string &name) {
+	void reach(const std::string &name) {
 		float tx = 0, ty = 0;
 		REQUIRE_MESSAGE(ui.locate(name, tx, ty), name);
 		walk(tx, ty);
+	}
+	void press(double dt = 1.0 / 60.0) { // a click where the hand is (dt 0: the lab's clock stands)
 		ui.pointer(x, y, true, 0);
-		ui.frame(1.0 / 60.0);
+		ui.frame(dt);
 		ui.pointer(x, y, false, 0);
-		ui.frame(1.0 / 60.0);
+		ui.frame(dt);
+	}
+	void click(const std::string &name) {
+		reach(name);
+		press();
 	}
 };
 
@@ -97,8 +103,9 @@ TEST_CASE("gear pill: a piece this bench has not put out is greyed and a click o
 	ui->frame(1.0 / 60.0);
 	Hand hand{ *ui };
 	CHECK(element(*ui, "gear:goggles")->value == "not on this bench");
+	hand.reach("gear:goggles");
 	const std::string stood = ui->lab().digest();
-	hand.click("gear:goggles");
+	hand.press(0.0);
 	CHECK(ui->lab().view().worn.empty());
 	CHECK(ui->lab().digest() == stood);
 	hand.click("gear:gas_mask");
