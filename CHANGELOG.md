@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1539; tooling: a pace debt goes when the machine that judges it says so)
-
-- `docs/TDD_1539_A_DEBT_KEPT.md`. Tooling only: no record moves. A records run on the Mac, which counts fewer
-  instructions than the x86 runner, lowered an accepted debt to its own count (`sulfate`, 3.25 G to 3.05 G as Stage 1364
-  landed), and main then failed on the runner with no code slower. A records run now leaves an owed figure as it was
-  accepted, and `make pace-work` takes it out only with PAID=RUN, a gate whose pace job counted it as paid. No limit is looser than the one accepted.
-
 ## Unreleased (2026-12-26, Stage 1525; a reaction sign's badge over the next vessel covers it for the hand: main's ammine walk)
 
 - `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24. Main's `verify_golden.ammine.person` failed from Stage 1367's land
@@ -250,6 +243,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1539.0 (2026-12-26, Stage 1539; tooling: a pace debt goes when the machine that judges it says so)
+
+- `docs/TDD_1539_A_DEBT_KEPT.md`. Tooling only: no record moves. A records run on the Mac, which counts fewer
+  instructions than the x86 runner, lowered an accepted debt to its own count (`sulfate`, 3.25 G to 3.05 G as Stage 1364
+  landed), and main then failed on the runner with no code slower. A records run now leaves an owed figure as it was
+  accepted, and `make pace-work` takes it out only with PAID=RUN, a gate whose pace job counted it as paid. No limit is looser than the one accepted.
 
 ## 0.1538.0 (2026-12-26, Stage 1538; sulfate's owed pace figure as accepted)
 
