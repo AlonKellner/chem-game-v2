@@ -300,6 +300,8 @@ auto Ui::Impl::comp_press(float x, float y) -> bool {
 			comp_label = comp_label == l ? std::string() : l; // (pressed again: let go)
 			if (!comp_ions && !comp_label.empty() && compendium::compound_rows(table_of(view.table), memory.met, {}, 0, comp_label, false).empty()) {
 				comp_ions = true; // (mend: a label only ions have, "cation", turns the ions chip on, as the same chip on an ion's page does)
+				comp_filter = 0; // (and, as that chip does, lets go of the state and the search: an ion is no solid, the list is not left empty by them)
+				comp_query.clear();
 			}
 		}
 		comp_changed();

@@ -235,7 +235,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		if (!others.empty()) {
 			heading("OTHER STATES YOU HAVE MET");
 			for (const std::string &o : others) {
-				add(PagePart::Met, "", Rect{ x0, y, W, 36.0f }, o);
+				add(PagePart::Met, "", Rect{ x0, y, W, 36.0f }, o, 1); // (index 1: it says its phase, "gas")
 				add(PagePart::Goto, "page:goto:" + o, Rect{ x0 + W - 48.0f, y + 2.0f, 46.0f, 32.0f }, o);
 				y += 40.0f;
 			}
@@ -1050,6 +1050,11 @@ auto Ui::Impl::paint_page() -> void {
 				runs.push_back(f);
 			}
 			runs_at(runs, r.x + 12.0f, r.y + 23.0f, 15.0f, a);
+			if (p.index == 1) { // (an other state of the page's substance: its phase, before the "›")
+				const chem::Phase ph = table.species(table.find(p.text)).phase;
+				const std::string word = ph == chem::Phase::Solid ? "solid" : ph == chem::Phase::Liquid ? "liquid" : ph == chem::Phase::Gas ? "gas" : "dissolved";
+				text_in(r.x + r.w - 58.0f - static_cast<float>(typeset::width(word, 13.0f)), r.y + 23.0f, word, faded(DIM, a), 13.0f, typeset::Face::Regular);
+			}
 			break;
 		}
 		case PagePart::Goto:

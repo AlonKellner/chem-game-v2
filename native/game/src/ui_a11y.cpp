@@ -844,6 +844,12 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			cards::Content content;
 			const bool known = cards::content_of(page_of_it.starts_with("element:") ? page_of_it : "name:" + page_of_it, table_of(view.table), content);
 			e.label = "open the page of " + (known ? content.label : page_of_it);
+			if (starts(name, "page:goto:") && page_shown() && !starts(page_open, "element:")) { // (mend) an other state of this page's substance: which state
+				if (const chem::SpeciesId id = table_of(view.table).find(page_of_it); table_of(view.table).has(id)) {
+					const chem::Phase ph = table_of(view.table).species(id).phase;
+					e.label += std::string(", ") + (ph == chem::Phase::Solid ? "solid" : ph == chem::Phase::Liquid ? "liquid" : ph == chem::Phase::Gas ? "gas" : "dissolved");
+				}
+			}
 		}
 		if (starts(name, "ptable:")) { // (Stage 1411, §13.33) a slot: its element where it is open; a hidden one, nothing of it (PT1)
 			pt_said(name, e.label, e.value);

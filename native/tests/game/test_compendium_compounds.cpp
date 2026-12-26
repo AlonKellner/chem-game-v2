@@ -1078,3 +1078,61 @@ TEST_CASE("compounds: a folded substance's page links each other state met, so e
 		CHECK(reached.size() == met.size());
 	}
 }
+
+// ---- the third pass (Stage 1581)
+
+TEST_CASE("compounds: at a person's pace, a flask of hydrochloric acid handled on the bench makes the row of the gas it gives off, named hydrogen chloride, a gas, and no gas is called hydrochloric acid (Stage 1581, the third pass)") {
+	Hand hand("data/benches/buffer.json");
+	hand.press("item:hcl");
+	hand.pause(0.3);
+	const std::vector<std::string> met = hand.ui->met_substances();
+	// what the flask really holds: ions, and a trace of the gas; the retired solution species is never met
+	CHECK(std::find(met.begin(), met.end(), "hydrochloric_acid_aq") == met.end());
+	REQUIRE(std::find(met.begin(), met.end(), "hydrogen_chloride") != met.end());
+	const chem::SpeciesTable &table = lab::builtin_table();
+	const std::vector<cp::Row> rows = cp::compound_rows(table, std::set<std::string>(met.begin(), met.end()));
+	const auto at = std::find_if(rows.begin(), rows.end(), [](const cp::Row &r) { return r.species == "hydrogen_chloride"; });
+	REQUIRE(at != rows.end());
+	CHECK(at->first == "hydrogen chloride");
+	CHECK(at->phase == 'g');
+	CHECK(at->state == 'g');
+	for (const cp::Row &r : rows) {
+		CHECK_MESSAGE((r.first != "hydrochloric acid" || r.phase == 'a'), r.species << " is a gas called hydrochloric acid");
+	}
+	// both met: the acid (the solution) is under "in solution", the gas under gases, each by its own name
+	const std::vector<cp::Row> both = cp::compound_rows(table, { "hydrogen_chloride", "hydrochloric_acid_aq" }, {}, 4);
+	REQUIRE(both.size() == 1);
+	CHECK(both[0].species == "hydrochloric_acid_aq");
+	CHECK(both[0].first == "hydrochloric acid");
+	// on the screen: the list's row says the gas
+	hand.open_compounds();
+	CHECK(hand.has_row("hydrogen_chloride"));
+	hand.press("compendium:filter:gases");
+	CHECK(hand.has_row("hydrogen_chloride"));
+	hand.press("compendium:open:hydrogen_chloride");
+	const std::string text = hand.ui->draw().text;
+	CHECK(text.find("hydrogen chloride") != std::string::npos);
+	CHECK(text.find("hydrochloric acid") == std::string::npos);
+}
+
+TEST_CASE("compounds: at a person's pace, an other state's row says its phase, in the row and in the link's words (Stage 1581, the third pass)") {
+	Hand hand;
+	hand.remember({ "ammonia", "ammonia_aq" });
+	hand.open_compounds();
+	hand.press("compendium:open:ammonia");
+	const std::vector<lab::a11y::Element> tree = hand.ui->elements();
+	const lab::a11y::Element *link = find(tree, "page:goto:ammonia_aq");
+	REQUIRE(link != nullptr);
+	CHECK(link->label.find("dissolved") != std::string::npos);
+	CHECK(hand.alpha_of("dissolved") > 0);
+}
+
+TEST_CASE("compounds: at a person's pace, a label only ions have, pressed while a state filter is held, lists the ion (Stage 1581, the third pass)") {
+	Hand hand;
+	hand.remember(met_things());
+	hand.open_compounds();
+	hand.press("compendium:filter:solids");
+	hand.press("compendium:label:anion");
+	CHECK(hand.has_row("sulfate_ion"));
+	CHECK_FALSE(hand.ui->compendium_rows().empty());
+}
