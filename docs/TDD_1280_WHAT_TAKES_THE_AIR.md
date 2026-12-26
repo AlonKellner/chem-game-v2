@@ -556,8 +556,10 @@ twenty-minute probe. Once the record was made again the figure is gone and ammin
 
 ## Not landed: a bench refuses to open, and that is this stage's own (2026-12-26)
 
-The stage was signed (inbox request 1599, provisional) and queued, and its train run on main's dad45160b found a fault
-that no record or figure can excuse. Written here before any work on it, so the next turn starts from the fault and not
+The stage was signed (inbox request 1599, provisional) and queued, and then TWO SEPARATE RUNS found faults. The
+section below first said the train run found the enthalpy overflow: that was wrong, and reading the train's own log
+corrected it. The overflow is from Watch's run 51889896999 (1280 alone on main's dad45160b); THE TRAIN failed on two
+different tests, set out in the section after this one. Both are this stage's, and no record or figure excuses either. Written here before any work on it, so the next turn starts from the fault and not
 from my memory of it. **Watch found it; we are over the usage budget until about 09:00 UTC, so it is recorded and left.**
 
 **`lab_tests.flame_out.2` (`test_flame_out.cpp:39`): "the bench cannot be built: a cell's enthalpy does not fit the
@@ -583,3 +585,44 @@ this.
 sulfate (3.59 of its resolution), copper_cycle (4.6) and alum's part 0 (another digest) must be made again on main
 merged, and whatever is past its resolution against MAIN's records listed. Since the overflow mend is code, the whole
 goes back through Chem for a re-ask; the sign-off already given does not carry across a code change.
+
+## What the TRAIN actually failed on, which is not the overflow (2026-12-26)
+
+`train.gate.cb4602c77.log`, the local tier, queued 03:09, on its way 03:33, **failed 03:42**. Two tests, neither of
+them `flame_out`:
+
+**1. `lab_tests.condensation_lab.4`** (`test_condensation_lab.cpp:279`), and it is a CONSERVATION check:
+
+    CHECK( (steam_before - air_steam()) * WATER_G == Approx(out_g + in_g + mouth_g) )
+    values: 0.052716393783075036 == Approx( 0.0871671336728051 )
+
+More dew is accounted for than steam left the air, by about 1.65 times: 84.36 mg on the outside, 0.0096 mg inside,
+2.79 mg by the mouth. The reading to test first is that THE VENT IS A SOURCE AND A SINK THE TEST DOES NOT COUNT -- in
+a vented room `steam_before - air_steam()` is no longer all the steam that moved, because air left and came back. If
+so the test's accounting is short, not the kernel's conservation. That is a hypothesis and it is not yet checked.
+
+**2. `merges_keep_lines`**, and this one needs care:
+
+    merge: !! the merge 4ff404892 lost 1 line(s) the branch added to native/game/src/lab.cpp with no conflict:
+    'b.add_edge(impl->outdoors, impl->room, PHASES_NONE, 1000.0);'
+
+**The line's absence from `lab.cpp` is DELIBERATE.** Lines 398-401 of that file say so in capitals -- "NO HEAT EDGE
+FROM THE OUTDOORS TO THE ROOM, and it needs none: the bench's heat goes from its vessels to the room's reservoir by
+their own edges, so the outdoors never warms enough to matter" -- with the measurement behind it in this document and a
+warning to any later stage that makes the room finite. My own check after the merge found `grep -c "outdoors,
+impl->room"` = 0 with that comment present, and that reading was RIGHT.
+
+**But `lab_save.cpp:786` still adds the edge.** So a bench LOADED from a save gets a heat edge that a bench BUILT fresh
+deliberately does not, and the same JSON yields two different worlds. That asymmetry is the real finding here, and it
+is a candidate cause for readings that differ between a built and a loaded bench.
+
+**Two questions for the next turn, in this order:**
+
+1. **Was the removal from `lab.cpp` mine or the merge's?** The comment is deliberate; whether the LINE went with a
+   commit of mine or was dropped by merge 4ff404892 is a `git log -S` question, and the answer decides whether
+   `merges_keep_lines` caught a real loss or is reporting an intended removal.
+2. **Which of `lab.cpp` and `lab_save.cpp` is right?** If the built bench needs no such edge, the saved bench needs
+   none either, and `lab_save.cpp` carries a line the design has since rejected.
+
+The overflow from Watch's run stays first in the order regardless: a bench that refuses to open outranks a bench that
+opens differently.
