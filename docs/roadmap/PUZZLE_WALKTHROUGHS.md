@@ -260,7 +260,7 @@ far.
 
 ### 7. Catch it on the way (R) (the user's 7, second way)
 **Asked:** 40 mL of clear water. *Bench: 50 mL of water clouded with fine clay; an empty cup; a funnel with paper.*
-**First:** wait and pour, as in 6. A minute, ten minutes: the cloud is as thick as it was, all the way down. Every pour is cloudy. (No wait of minutes clears it; days would, by the physics, and cost the player the time: Stage 1608.)
+**First:** wait and pour, as in 6. A minute, ten minutes: the cloud is as thick as it was, all the way down. Every pour is cloudy. (No wait of minutes clears it; about two hours would, by the physics, and cost the player the time: measured in Stage 1608, 0.077 g of clay still carried over after one hour, none after two.)
 **Then:** the chalk in 6 sank because its grains were coarse. This clay hangs in the water everywhere, not in a layer at the bottom. No pour of minutes can
 leave it behind. Something has to catch it on the way.
 **Solved:** paper in the funnel, the cloudy water through it. The clay stays on the paper, and the water runs through clear.

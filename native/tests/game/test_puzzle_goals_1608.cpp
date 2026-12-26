@@ -62,6 +62,8 @@ TEST_CASE("goals review: 7, by hand: the clay settles in hours, not minutes: not
 	}
 	CHECK_FALSE(by_hand_after(600.0, clay)); // the cloud goes with it after minutes
 	CHECK(clay > 0.1);
-	CHECK(by_hand_after(6 * 3600.0, clay)); // PHYSICS: hours of the player's time, and the paper does it in seconds
+	CHECK_FALSE(by_hand_after(3600.0, clay)); // measured: 0.077 g still carried over after an hour
+	CHECK(clay > 0.002);
+	CHECK(by_hand_after(2 * 3600.0, clay)); // PHYSICS: two hours of the player's time (the paper does it in seconds)
 	CHECK(clay <= 0.002);
 }
