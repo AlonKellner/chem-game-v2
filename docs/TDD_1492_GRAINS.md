@@ -331,6 +331,11 @@ Line numbers at main 5e6c022252.
 | `docs/ARCHITECTURE.md` | the game's optics lines | the grain block, `grain_seen`, O54 |
 | `native/tests/game/test_grains.cpp` | new | §7 |
 
+**Streams (Chem's Stage 1522, 2026-12-26):** this stage textures heaps and strata only, picking no stream by name. Once
+1522 is in, a vessel's solid stream is the body `<id>~grains` and `<id>~stream` stays the liquid's: grains in a falling
+solid stream (a later stage, or this one if it reaches them) select `~grains`. Whichever of 1492 and 1522 lands second takes
+the other's lines in `ui_compose.cpp`.
+
 ## 11. Open questions for the user
 
 1. **A mixture of powders**: salt and copper oxide stirred together dry. This stage draws one texture a set (its leading
