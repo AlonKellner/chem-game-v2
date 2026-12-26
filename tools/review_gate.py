@@ -195,7 +195,8 @@ def required(entry, tip, req=None):
     if who.get("name") in req["sessions"]:
         return f"{who['name']}'s stages are reviewed"
     if not who.get("models"):
-        return "the models of the session that asked are not known"
+        return "the models of the session that asked are not known" + (
+            "" if entry.get("author") else ": asked with a branch's tools from before Stage 1591: merge main and ask again")
     seen = {**{m: "the session that asked" for m in who["models"]}, **{m: "a commit" for m in commits_models(tip)}}
     for m, by in sorted(seen.items()):
         if not m.startswith(trusted):

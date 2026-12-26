@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1599; the kernel's change runs every puzzle)
+
+- A stage that changes the kernel runs every puzzle's and experiment's test on the runners before its ask (`make
+  kernel-check`), and the ask names that run (`docs/TDD_1599_THE_KERNEL_RUNS_EVERY_PUZZLE.md`). No record moves.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
