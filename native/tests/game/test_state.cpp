@@ -45,7 +45,7 @@ const Old OLD[] = {
 
 TEST_CASE("state: a save from before Stage 177 loads to the lab it held, and saved again loads to the same (Stage 177)") {
 	for (const Old &old : OLD) {
-		CAPTURE(old.file);
+		CAPTURE(std::string(old.file)); // (a const char* stringifies as a POINTER: say the name)
 		std::string why;
 		const std::string text = read(old.file);
 		auto lab = lab::Lab::load(text, why);
@@ -102,7 +102,7 @@ TEST_CASE("state: a save from before Stage 177 loads to the lab it held, and sav
 					}
 				};
 				walk(before, after, "", walk);
-				MESSAGE("1280 moved in " << old.file << ": digest now " << lab->digest() << "; cells "
+				MESSAGE("1280 moved in " << std::string(old.file) << ": digest now " << lab->digest() << "; cells "
 										 << before.at("cells").size() << " -> " << after.at("cells").size() << ", edges "
 										 << before.at("edges").size() << " -> " << after.at("edges").size()
 										 << "; fields outside cells/edges: " << (moved.empty() ? "(none)" : moved));
