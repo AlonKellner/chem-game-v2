@@ -14,8 +14,8 @@ frees the list; after it, `v.print_scale`, `v.held_ml()` and `bar_ml = v.held_ml
 `stand_fill` takes what it needs before `act`: the tap's id and cap, the vessel's held volume, its liquid and its print's
 scale, as plain values. The spoken "The tap stopped: N mL in ..." and `bar_ml` are the volume **as the tap was shut** (what it
 held when the key was pressed: the same reads as before, now from memory that is still there). The other functions in
-`ui_tap.cpp` that call `act` after taking a reference (`tap_fill_step` for a hand's fill, `end_tap_fill`,
-`stand_step`'s watch) were read for the same shape: each builds its command's arguments (`t.id`, `v.id`, `to_ml`) before
+`ui_tap.cpp` that call `act` after taking a reference (`tap_fill_frame` for a hand's fill, `end_tap_fill`,
+`tap_stand_frame`'s watch) were read for the same shape: each builds its command's arguments (`t.id`, `v.id`, `to_ml`) before
 the call and reads nothing of the reference after it; nothing else changes.
 
 ## Tests
