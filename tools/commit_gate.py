@@ -407,12 +407,12 @@ def quick_faults(api, sha, root, say, checks=None):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import quick_checks  # (imported here: stage.yml's `decide` checks this file out alone)
         got = quick_checks.at(sha, root)
-        checks = lambda: quick_checks.said(got) if got is not None else (False, ["quick checks: no checkout made: left to the gate"])
+        checks = lambda: quick_checks.said(got, quick_checks.mains(got, root)) if got is not None else (False, ["quick checks: no checkout made: left to the gate"])
     fails, lines = checks()
     for line in lines:
         say(line)
     if fails:
-        say(f"not asked: the gate of {sha[:9]}, merged with main, would fail too. Mend, commit, push, ask again "
+        say(f"not asked: the gate of {sha[:9]}, merged with main, would fail too. Mend what is yours, commit, push, ask again "
             f"(python3 -I tools/quick_checks.py --at HEAD runs these alone; QUICK_CHECKS=0 asks all the same)")
     return fails
 
