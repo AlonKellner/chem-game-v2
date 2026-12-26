@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
+
+- **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
+  `docs/TDD_1574_STRIP_UNDER_SWITCH.md`): Playtest found, playing 1438's gestures over 1513, that in the free lab with
+  the ideal lab on the strip's first chip lay over "real", "ideal" and "both", so a press on "both" opened Storage. While
+  a pair stands the strip's top is the switch's row's foot and 8 px, eased there as its x is (SM1). Test:
+  `test_goal_strip.cpp`, "both" pressed at a person's pace with goals handed in.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
@@ -255,6 +263,14 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1592.4 (2026-12-26, Stage 1513; the goal strip: a bench's handed-in goals on the HUD, the user's q1559)
+
+- A bench's handed-in game goals stand as chips in the room's top-left corner (the user's B, dark chips, a percent,
+  only the goals handed in): each its target sign, its name, a bar and its state in words; counted by terms where the
+  bench keeps what they read (puzzle 52: "0 of 2"); a box where `"shown": "box"` (puzzle 5's sand); a press opens Storage
+  at its slot. The lab: a slot goal's "at least an amount" measured from 0, not from its first hand-in.
+- Records: a walk's frame on a puzzle bench with a handed-in goal shows the strip (listed in the TDD).
 
 ## 0.1592.3 (2026-12-26, Stage 1579; a carry record in which nothing moved is refused)
 

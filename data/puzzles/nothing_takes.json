@@ -185,6 +185,7 @@
 			"id": "sand_out",
 			"name": "all the sand handed in, and nothing else",
 			"slot": 3,
+			"shown": "box",
 			"terms": [
 				{
 					"quantity": {
