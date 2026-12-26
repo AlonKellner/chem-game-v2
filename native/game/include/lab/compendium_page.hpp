@@ -55,6 +55,18 @@ struct Fact {
 	std::string how; // how it was worked out, "" where it is the value as given
 	std::vector<Source> sources; // the values it is, or is worked out from
 };
+// a fact standing on the values of PATHS (each with its entry in SOURCES, null: none). `how` "" where it is the value as
+// given (Stage 1433: the reference tables make their facts by it too)
+Fact fact(std::string id, std::string label, std::string value, std::vector<std::string> paths, const chemdata::Sources *sources, std::string how = {});
+// F kept in FACTS where every value it stands on is sourced (true); else "<id>: why" in LEFT_OFF (false)
+bool keep(Fact f, const Works &works, std::vector<Fact> &facts, std::vector<std::string> &left_off);
+// a species' value as data/sources.json names it: "species.json/species/<species>/<key>"
+std::string species_path(std::string_view species, std::string_view key);
+// what the model's solubility through REACTION (a solid's way into water) stands on: each term's given log K where its
+// entry has one; (Stage 1433) a salt given by its measured solubility, those rows and its heat (and heat capacity) of
+// dissolving; else its enthalpy and entropy of formation
+std::vector<std::string> dissolving_paths(const chem::SpeciesTable &table, const chem::Reaction &reaction, const chemdata::Sources *sources);
+
 // PG1 (§18): every fact shown has its source: each value it stands on sourced; "" where it holds, else what fails
 // (starting "PG1")
 std::string check_PG1(std::span<const Fact> facts, const Works &works);

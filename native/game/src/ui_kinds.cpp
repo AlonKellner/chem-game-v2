@@ -418,6 +418,24 @@ void body_balance(Ui::Impl &ui, const KindBody &b) {
 	bodies[k].image_hash = shows.hash;
 }
 
+// (Stage 1460, the density jar) how far the level of the vessel on its pan has risen by its marks since the tare, beside
+// its grams: ", +10 mL" (nothing where it was tared with none, another stands there, or its bench keeps its volume)
+std::string rise_text(const Ui::Impl &ui, const ItemView &v) {
+	if (!v.tare_ml || v.under < 0 || static_cast<size_t>(v.under) >= ui.view.items.size()) {
+		return "";
+	}
+	const ItemView &on = ui.view.items[static_cast<size_t>(v.under)];
+	if (!on.read_ml || (ui.view.secret && ui.view.limits.hides(on.id, "volume"))) {
+		return "";
+	}
+	const double rise = *on.read_ml - *v.tare_ml;
+	const double step = on.marks_ml > 0.0 ? on.marks_ml : 1.0;
+	const int decimals = std::clamp(static_cast<int>(std::lround(-chem::portable::log10(step) + 0.49)), 0, 3);
+	char text[32];
+	std::snprintf(text, sizeof text, ", %+.*f mL", decimals, std::fabs(rise) < 0.5 * step ? 0.0 : rise);
+	return text;
+}
+
 void readout_balance(Ui::Impl &ui, const KindReadout &o) {
 	const auto &[row, y, v, showing] = o;
 	// a balance (Stage 50): its tare, what it reads, what is on it, what it states of itself
@@ -430,7 +448,7 @@ void readout_balance(Ui::Impl &ui, const KindReadout &o) {
 	instruments::Balance finer = model != nullptr ? *model : instruments::Balance{};
 	finer.readability_g *= v.read_exact ? 0.01 : 1.0; // (Stage 405, I1b off: two places more than its display's)
 	const std::string says = model != nullptr ? instruments::display_text(finer, v.display_g, v.overload) : std::string();
-	row(says.empty() ? "off: put it on the bench to weigh" : v.overload ? text_of("OL: past its %.0f g", v.capacity_g) : "reads " + says, v.overload ? WARN : INK, 18);
+	row(says.empty() ? "off: put it on the bench to weigh" : v.overload ? text_of("OL: past its %.0f g", v.capacity_g) : "reads " + says + rise_text(ui, v), v.overload ? WARN : INK, 18);
 	row(v.under >= 0 ? "on its pan: " + ui.view.items[static_cast<size_t>(v.under)].id : "set a vessel on its pan to weigh it", DIM, 15);
 	std::string name = v.model;
 	std::replace(name.begin(), name.end(), '_', '-');

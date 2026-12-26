@@ -471,6 +471,68 @@ with tempfile.TemporaryDirectory() as d:
     check("untold: a binary's entry the impact map has no row for",
           gate_cache.reached_key("p.2", {}, {}, [os.path.join(d, "chem_tool")], d, None, {}, [], {}, True) == "")
 
+# (Stage 1520) a script entry is keyed by the scripts it runs, whatever its labels name: a small repository and ctest's own
+# list of it, selected as a gate selects. 1453 and 1481 changed remote.py, and its self-test, whose labels name two
+# other files, was a hit both times
+with tempfile.TemporaryDirectory() as d:
+    d = os.path.realpath(d)
+    build = os.path.join(d, "native", "build-core")
+    os.makedirs(build)
+    os.makedirs(os.path.join(d, "tools"))
+    os.makedirs(os.path.join(d, "data"))
+
+    def put1520(path, text):
+        with open(os.path.join(d, path), "w") as f:
+            f.write(text)
+        for table in (gate_cache._script_text, gate_cache.sha_file.__defaults__[0]):
+            table.clear()  # (a gate is a process of its own)
+    put1520("tools/check.py", "def main():\n    import helper\n    return helper.x\n# runs tools/run_by_path.sh\n")
+    put1520("tools/helper.py", "from deeper import x\n")
+    put1520("tools/deeper.py", "x = 1\n")
+    put1520("tools/run_by_path.sh", "true\n")
+    put1520("tools/other.py", "y = 1\n")
+    put1520("data/told.json", "{}\n")
+    put1520("native/build-core/CTestTestfile.cmake",
+            f'add_test(own.1 "{sys.executable}" "-I" "{d}/tools/check.py" "--self-test")\n'
+            'set_tests_properties(own.1 PROPERTIES LABELS "reads:data/told.json")\n'
+            f'add_test(own.2 "/bin/sh" "-c" "python3 \\"{d}/tools/check.py\\" --x")\n'
+            'set_tests_properties(own.2 PROPERTIES LABELS "reads:data/told.json")\n')
+    for a in (["init", "-q"], ["add", "tools", "data"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x"]):
+        subprocess.run(["git", "-C", d, *a], check=True, capture_output=True)
+    was = gate_cache.ROOT, gate_cache.CACHE, os.environ.get("GATE_IMPACT")
+    gate_cache.ROOT, gate_cache.CACHE = d, os.path.join(d, "cache.json")
+    os.environ["GATE_IMPACT"] = "0"
+
+    def runs1520(passes=False):
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = gate_cache.select(build, 1, None, True)
+        if passes:
+            kept = gate_cache.load()
+            for n in got.run:
+                gate_cache.record(kept, gate_cache.entry_of(build, n), got.keys[n], True)
+            with open(gate_cache.CACHE, "w") as f:
+                json.dump(kept, f)
+        return sorted(got.run)
+    try:
+        check("own script: never passed, both run", runs1520(passes=True) == ["own.1", "own.2"])
+        check("own script: nothing changed, both are hits", runs1520() == [])
+        put1520("tools/other.py", "y = 2\n")
+        check("own script: a script neither uses changed: hits", runs1520() == [])
+        for path, text in (("tools/check.py", "def main():\n    import helper\n    return 2\n# runs tools/run_by_path.sh\n"),
+                           ("tools/helper.py", "from deeper import x\nz = 1\n"), ("tools/deeper.py", "x = 2\n"),
+                           ("tools/run_by_path.sh", "false\n"), ("data/told.json", "[]\n")):
+            put1520(path, text)
+            check(f"own script: {path} changed is no hit, its labels on something else", runs1520(passes=True) == ["own.1", "own.2"])
+            check(f"own script: {path} as it is now passed: hits", runs1520() == [])
+        check("own script: one a label names already adds nothing (its passes stay)",
+              gate_cache.reads_of([f"{d}/tools/deeper.py"], {"LABELS": ["reads:tools"]}, d) == ["tools"])
+        check("own script: no label, no key (it always runs)", gate_cache.reads_of([f"{d}/tools/check.py"], {}, d) == [])
+    finally:
+        gate_cache.ROOT, gate_cache.CACHE = was[:2]
+        os.environ.pop("GATE_IMPACT", None)
+        if was[2] is not None:
+            os.environ["GATE_IMPACT"] = was[2]
+
 # (Stage 346) each entry's own time limit, from its cost: written at the end of ctest's file, made again each run
 # (Stage 379) the limits' bounds as the release tree's: the sanitizers' tree runs this with GATE_LIMIT_MAX_S=7200
 gate_cache.LIMIT_FACTOR, gate_cache.LIMIT_MIN_S, gate_cache.LIMIT_MAX_S = 10.0, 300.0, 900.0

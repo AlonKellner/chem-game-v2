@@ -263,7 +263,7 @@ auto Lab::Impl::detect(bool quiet) -> void {
 			boiling[i] = 0;
 			if (!quiet) {
 				if (water < 0.05) {
-					note(Notice::Warning, x.id, x.id + " boiled dry: nothing is left for crystals to grow from");
+					note(Notice::Warning, x.id, x.id + " boiled dry: no water is left"); // (Stage 1511: what stays solid is not denied)
 				} else {
 					note(Notice::Event, x.id, x.id + " stopped boiling");
 				}

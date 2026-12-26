@@ -39,6 +39,10 @@ struct SmoothMeasure {
 	// whether a display's pixels are judged (an instrument's screen, a sensor's: a slab whose light is its image). Not,
 	// where displays are declared to change at once (data/smooth.json's "displays"): what differs on one is counted
 	bool displays = true;
+	// (Stage 1466) whether an indicator lamp's pixels are judged (a part's alarm lamp, a pump's run lamp: a body drawn as
+	// "<item>/lamp"). Not, where indicator lamps are declared (data/smooth.json's "indicator_lamps"): counted, as displays
+	bool lamps = true;
+	std::vector<float> lamp_tags; // (their bodies' signatures where they are not judged: SmoothWalk sets them each frame)
 	// what a pixel shows, linear sRGB (smooth_first where none is given)
 	std::function<void(const OpticsScene &, int x, int y, double rgb[3])> pixel;
 	// A half that moved a tile by no more than this share of what its whole frame moved it by is motion, and is not
@@ -105,6 +109,7 @@ struct SmoothMove {
 	int x = 0, y = 0; // the tile's corner (pixels)
 	int tiles = 0; // how many tiles had more than the measure's `most` move (or differ: Tile::sure)
 	int on_displays = 0; // samples that differed on a display and were not judged (SmoothMeasure::displays)
+	int on_lamps = 0; // (Stage 1466) and on an indicator lamp (SmoothMeasure::lamps)
 	struct Tile {
 		int x = 0, y = 0, samples = 0;
 		double eye = 0.0;
@@ -139,7 +144,8 @@ SmoothMove smooth_move(SmoothPicture &before, SmoothPicture &after, const Smooth
 // What is declared to change at once (data/smooth.json, GAME_SPEC §12.8: rare, each by name with why): the causes a
 // frame from `before` to `after` shows, by the names the game knows them by ("room_lights": the room's lights' level).
 // One more is no frame's cause but the measure's own: "displays", an instrument's screen, whose pixels are then not
-// judged at all (SmoothMeasure::displays; SmoothWalk sets it where its excluded list names it).
+// judged at all (SmoothMeasure::displays; SmoothWalk sets it where its excluded list names it); and (Stage 1466)
+// "indicator_lamps", a part's alarm lamp or a pump's run lamp, likewise (SmoothMeasure::lamps).
 std::vector<std::string> smooth_causes(const OpticsScene &before, const OpticsScene &after);
 // every cause the game knows
 const std::vector<std::string> &smooth_known_causes();
@@ -168,6 +174,8 @@ public:
 	virtual bool hand_acts() { return false; }
 	// what the screen shows now
 	virtual const OpticsScene &scene() = 0;
+	// (Stage 1466) the items it is drawn for, by id: an indicator lamp's body is "<id>/lamp" (none: no lamp is known)
+	virtual std::vector<std::string> things() { return {}; }
 	// where it stands, for a report: the lab's seconds
 	virtual double lab_s() const = 0;
 };
@@ -198,6 +206,7 @@ struct SmoothReport {
 	std::vector<std::pair<double, SmoothMove>> held_whole_at; // each one's screen seconds and its move
 	int64_t samples = 0; // samples read: the walk's cost
 	int64_t on_displays = 0; // samples that differed on a display and were not judged: displays declared to change at once
+	int64_t on_lamps = 0; // (Stage 1466) and on an indicator lamp: indicator lamps declared
 	int64_t confirmed = 0, estimate_only = 0; // shortest frames the estimate found: those the truth held, those it did not
 	double read_s = 0.0, truth_s = 0.0; // (a study's: the walk's own time, reading by the estimate and by the truth: not the same twice)
 	int64_t afresh = 0; // shortest frames that moved the picture only between two screens' drawings of one place

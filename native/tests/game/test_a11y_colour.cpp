@@ -218,10 +218,22 @@ TEST_CASE("a11y colour: a focused reading is said once it has held a second, not
 	p.frames(2);
 	p.ui->focus("speed:1");
 	CHECK(p.ui->take_spoken().find("1x") != std::string::npos); // (the move: said at once, with its value)
-	p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>('=')); // (the clock's own key: 10x, not by the focus)
+	// (Stage 1421: the clock's keys step 1, 2, 5 a decade, the user's yes to q1415)
+	p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>('=')); // (the clock's own key: 2x, not by the focus)
 	p.frames(30);
 	CHECK(p.ui->take_spoken().empty()); // (half a second: not yet)
-	p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>('=')); // (moved again: 60x)
+	p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>('=')); // (moved again: 5x)
+	// a speed said as a whole word ("5x", not the 5x of "0.5x" or "25x")
+	const auto says = [](const std::string &text, const std::string &word) {
+		for (size_t at = text.find(word); at != std::string::npos; at = text.find(word, at + 1)) {
+			const bool starts = at == 0 || text[at - 1] == ' ' || text[at - 1] == ',';
+			const size_t end = at + word.size();
+			if (starts && (end == text.size() || text[end] == ' ' || text[end] == ',' || text[end] == ';')) {
+				return true;
+			}
+		}
+		return false;
+	};
 	std::string said;
 	int at = 0;
 	for (int f = 0; f < 240 && said.empty(); ++f) {
@@ -229,7 +241,9 @@ TEST_CASE("a11y colour: a focused reading is said once it has held a second, not
 		said = p.ui->take_spoken();
 		at = f;
 	}
-	CHECK(said.find("60x") != std::string::npos); // (what it settled on, never the 10x it passed)
+	CAPTURE(said);
+	CHECK(says(said, "5x")); // (what it settled on, never the 2x it passed)
+	CHECK_FALSE(says(said, "2x"));
 	CHECK(at >= 59); // (a second after it last moved, two after the focus's own words)
 	p.frames(300);
 	CHECK(p.ui->take_spoken().empty()); // (said once)

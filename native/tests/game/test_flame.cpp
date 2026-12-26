@@ -99,10 +99,10 @@ TEST_CASE("flame: each line's share is Boltzmann's at the flame's temperature, i
 	for (const lab::flame::Part &p : lab::flame::parts("Sr", T)) {
 		banded += p.fwhm > 0.0 ? p.share : 0.0;
 	}
-	// KNOWN WRONG, awaiting the user (Stage 1222, docs/TDD_1222_FLAME_SHAPE.md): with the feed's depth and Voigt wings,
-	// 0.976; the limit kept, warned
+	// (Stage 1449) held again: known wrong from Stage 1222 (docs/TDD_1222_FLAME_SHAPE.md: 0.976 with the feed's depth
+	// and Voigt wings), its limit kept; it holds on main at 2d4ae6d7e
 	MESSAGE("strontium's bands' share " << banded);
-	WARN(banded == doctest::Approx(0.99).epsilon(0.005));
+	CHECK(banded == doctest::Approx(0.99).epsilon(0.005));
 	// copper: its atoms barely excited at 2200 K, its light its CuOH's, half sodium's
 	CHECK(lab::flame::brightness("Cu", T) == doctest::Approx(0.5).epsilon(0.01));
 	// a hotter flame is brighter; calcium's atoms (its resonance line higher) a tenth of sodium's or less, its light

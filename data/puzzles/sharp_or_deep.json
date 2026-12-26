@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 52 (Stage 1308; PUZZLE_WALKTHROUGHS.md, iteration 3): sharp, or deep? 2 g of chalk, twice (a fresh portion for the second try); 50 mL of 0.2 M hydrochloric acid (10 mmol: a quarter of the chalk) and 50 mL of 1 M vinegar (50 mmol: all of it and more); two pinches of rust: rust tells how sour a cup is now, not how much acid is behind it. The goal is handed in: whichever cup holds all of the chalk dissolved.",
+	"note": "Puzzle 52 (Stage 1308, rebuilt in Stage 1509; PUZZLE_WALKTHROUGHS.md, iteration 4, round 3): sharp, or deep? 4 g of chalk, twice (a fresh portion for the second try); 50 mL of 1 M hydrochloric acid (50 mmol: 2.5 g of the chalk, so 1.5 g stay) and 5 M vinegar (250 mmol of acetic acid in 50 g of water: 12.5 g of chalk, all of it three times over); two pinches of rust: rust tells how sour a cup is now, not how much acid is behind it. The goal is handed in: whichever cup holds all 4 g of the chalk dissolved.",
 	"grid": [
 		56,
 		30
@@ -26,8 +26,8 @@
 			"label": "chalk",
 			"contents": {
 				"calcium_carbonate": {
-					"g": 2,
-					"particles": 1000000
+					"g": 4,
+					"particles": 2000000
 				}
 			}
 		},
@@ -45,8 +45,8 @@
 			"label": "chalk",
 			"contents": {
 				"calcium_carbonate": {
-					"g": 2,
-					"particles": 1000000
+					"g": 4,
+					"particles": 2000000
 				}
 			}
 		},
@@ -62,12 +62,19 @@
 				22
 			],
 			"label": "A",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "dissolves all the chalk",
+					"right": false
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 50
 				},
 				"hydrochloric_acid_aq": {
-					"mol": 0.01
+					"mol": 0.05
 				}
 			}
 		},
@@ -83,12 +90,19 @@
 				22
 			],
 			"label": "B",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "dissolves all the chalk",
+					"right": true
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 50
 				},
 				"acetic_acid_aq": {
-					"mol": 0.05
+					"mol": 0.25
 				}
 			}
 		},
@@ -169,7 +183,7 @@
 						"measure": "mol"
 					},
 					"compare": "at_least",
-					"value": 0.0198
+					"value": 0.0396
 				},
 				{
 					"quantity": {

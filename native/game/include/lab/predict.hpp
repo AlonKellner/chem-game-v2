@@ -9,6 +9,7 @@
 // it. Run off the frame: `Job` runs one on a worker thread of its own (start, poll, result).
 #include "lab/compendium.hpp"
 #include "lab/compendium_page.hpp"
+#include "lab/reference_tables.hpp"
 #include "lab/lab.hpp"
 #include "lab/tables.hpp"
 
@@ -158,8 +159,8 @@ struct Pair {
 std::vector<Pair> pairs_mixed(std::string_view tutorial_json, std::string_view bench_json, std::string_view where);
 
 // ---- (§13.32, the inbox's condition e) whether a bench offers the calculator: its "tools" where it says ("calculator"
-// among them), else on everywhere but in a puzzle
-enum class Where { free_lab, tutorial, puzzle };
+// among them), else on everywhere but in a puzzle (Stage 1433: lab::reftab::given's rule, read for every aid alike)
+using Where = reftab::Where;
 bool calculator_allowed(std::string_view bench_json, Where where);
 
 // ---- (Stage 1404, §13.32) what the screen draws of it
@@ -194,7 +195,9 @@ Note note_of(const chem::SpeciesTable &table, const Result &r, const Ask &ask);
 // its result read once done. The tables (and the sources) are the caller's to keep alive until it is done
 class Job {
 public:
-	Job(Ask ask, Tables tables, std::optional<compendium::Memory> met = std::nullopt, const chemdata::Sources *sources = nullptr);
+	// `held` (Stage 1456; a test's, none in play): the worker begins only once it reads false, so a test of what the
+	// screen shows while a job runs hangs on no pair's cost. It outlives the job, and is false before the job is ended
+	Job(Ask ask, Tables tables, std::optional<compendium::Memory> met = std::nullopt, const chemdata::Sources *sources = nullptr, const std::atomic<bool> *held = nullptr);
 	~Job(); // waits for it
 	Job(const Job &) = delete;
 	Job &operator=(const Job &) = delete;

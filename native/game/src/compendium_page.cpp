@@ -44,7 +44,9 @@ std::string who(const nlohmann::json &item) {
 	return names.size() == 1 ? names[0] : names.size() == 2 ? names[0] + " and " + names[1] : names[0] + " et al.";
 }
 
-Fact fact(std::string id, std::string label, std::string value, std::vector<std::string> paths, const chemdata::Sources *sources, std::string how = {}) {
+} // namespace
+
+Fact fact(std::string id, std::string label, std::string value, std::vector<std::string> paths, const chemdata::Sources *sources, std::string how) {
 	Fact f{ std::move(id), std::move(label), std::move(value), std::move(how), {} };
 	for (std::string &p : paths) {
 		const chemdata::SourceEntry *e = sources != nullptr ? sources->of(p) : nullptr;
@@ -53,23 +55,44 @@ Fact fact(std::string id, std::string label, std::string value, std::vector<std:
 	return f;
 }
 
-// a fact kept where every value it stands on is sourced; else its id and why, left off
-void keep(Fact f, const Works &works, std::vector<Fact> &facts, std::vector<std::string> &left_off) {
+bool keep(Fact f, const Works &works, std::vector<Fact> &facts, std::vector<std::string> &left_off) {
 	for (const Source &s : f.sources) {
 		std::string why;
 		if (!sourced(s, works, &why)) {
 			left_off.push_back(f.id + ": " + why);
-			return;
+			return false;
 		}
 	}
 	facts.push_back(std::move(f));
+	return true;
 }
 
 std::string species_path(std::string_view species, std::string_view key) {
 	return "species.json/species/" + std::string(species) + "/" + std::string(key);
 }
 
-} // namespace
+std::vector<std::string> dissolving_paths(const chem::SpeciesTable &table, const chem::Reaction &reaction, const chemdata::Sources *sources) {
+	std::vector<std::string> paths;
+	for (const chem::Term &t : reaction.terms()) {
+		const std::string ts(table.species(t.species).id);
+		if (sources != nullptr && sources->of(species_path(ts, "dissolves/log_k")) != nullptr) {
+			paths.push_back(species_path(ts, "dissolves/log_k"));
+		} else if (sources != nullptr && sources->of(species_path(ts, "dissolves/molality/#")) != nullptr) {
+			// (Stage 1433) a salt given by its measured solubility at each temperature: its rows, and the heat and heat
+			// capacity of dissolving that carry them, where it has them (the build makes its enthalpy and entropy from them)
+			paths.push_back(species_path(ts, "dissolves/molality/#"));
+			for (const char *k : { "dissolves/kj", "dissolves/cp" }) {
+				if (sources->of(species_path(ts, k)) != nullptr) {
+					paths.push_back(species_path(ts, k));
+				}
+			}
+		} else {
+			paths.push_back(species_path(ts, "thermo/hf_kj"));
+			paths.push_back(species_path(ts, "thermo/s0"));
+		}
+	}
+	return paths;
+}
 
 const std::string *Works::of(std::string_view id) const {
 	const auto at = short_form.find(id);
@@ -224,18 +247,11 @@ bool substance_page(const chem::SpeciesTable &table, std::span<const chem::React
 	// solubility product, each standing on every term's enthalpy and entropy (a salt given by its log K: that)
 	if (const chem::Reaction *r = calc::crystallization_of(table, reactions, id)) {
 		out.solubility = calc::solubility_of(table, *r, id, 298.15);
-		std::vector<std::string> paths;
+		const std::vector<std::string> paths = dissolving_paths(table, *r, sources);
 		bool ions = true;
 		for (const chem::Term &t : r->terms()) {
 			const chem::SpeciesDef &td = table.species(t.species);
-			const std::string ts(td.id);
-			if (sources != nullptr && sources->of(species_path(ts, "dissolves/log_k")) != nullptr) {
-				paths.push_back(species_path(ts, "dissolves/log_k"));
-			} else {
-				paths.push_back(species_path(ts, "thermo/hf_kj"));
-				paths.push_back(species_path(ts, "thermo/s0"));
-			}
-			ions = ions && (t.species.index == id.index || td.charge != 0 || ts == "water");
+			ions = ions && (t.species.index == id.index || td.charge != 0 || td.id == "water");
 		}
 		if (out.solubility > 0.0) {
 			keep(fact("solubility", "dissolves at 25 \xC2\xB0" "C", figures(out.solubility) + " mol per kg of water", paths, sources, "the model's own: where its crystals neither grow nor dissolve"), works, out.facts, out.left_off);

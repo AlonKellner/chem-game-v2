@@ -7,6 +7,7 @@
 // by hand within 1 % (arithmetic); the brightest pixel of a flame's own light within 25 % of the glow at the flame's
 // middle (the picture's flicker phase and the pass's sampling); at least half of a sodium flame's pixels within the
 // display (their brightest channel under its white).
+#include "lab/colour.hpp"
 #include "lab/flame.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
@@ -95,6 +96,7 @@ struct Shot {
 	std::vector<double> lit;
 	double wall[3] = { 0.0, 0.0, 0.0 }; // the wall's truth beside the flame, 150 pixels left of its box
 	double exposure = 0.0; // what the display shows it at: the room's lights' level's (as the host asks it)
+	double level = 1.0; // (Stage 1491) the room's lights' level, the display's rules read it
 };
 constexpr int W = 200, H = 380;
 
@@ -122,7 +124,8 @@ Shot shoot(const std::string &from) {
 	const int x0 = static_cast<int>(bx) - W / 2, y0 = static_cast<int>(by) - 340;
 	Shot s;
 	lab::optics_truth(ui->optics(), x0 - 150, y0 + 100, s.wall);
-	s.exposure = lab::optics_exposure_target(ui->room_level());
+	s.level = ui->room_level();
+	s.exposure = lab::optics_exposure_target(s.level);
 	for (int y = 0; y < H; y += 2) {
 		for (int x = 0; x < W; x += 2) {
 			double rgb[3];
@@ -169,8 +172,9 @@ TEST_CASE("brightness: a flame's lines are Planck's law at its temperature times
 	MESSAGE("sodium's drop: " << radiance_of(g) << " W/m2/sr from the glow, " << by_hand << " by hand (its D lines; the rest " << weak << " of it); " << luminance_of(g) << " room whites");
 	CHECK(weak < 0.01);
 	CHECK(radiance_of(g) * (1.0 - weak) == doctest::Approx(by_hand).epsilon(0.01));
-	// a thermal line no brighter than a black body over its own width's few Doppler widths; KNOWN WRONG, awaiting the user
-	// (docs/TDD_1222_FLAME_SHAPE.md): at the feed's depth its Voigt wings make it 40 room whites; the limit kept, warned
+	// a thermal line no brighter than a black body over its own width's few Doppler widths; KNOWN WRONG (flame_salt_brightness;
+	// docs/TDD_1222_FLAME_SHAPE.md), kept (the user, q1552; q1250: a real 0.1 M sodium flame is that bright): at the feed's
+	// depth its Voigt wings make it 40 room whites, the light itself, which no display rule moves; the limit kept, warned
 	CHECK(luminance_of(g) > 0.3);
 	WARN(luminance_of(g) < 10.0);
 }
@@ -223,23 +227,29 @@ TEST_CASE("brightness: a salt's flame at its middle is as bright as its glow the
 	const double glow = luminance_of(lab::flame::glow({ { "Na", mol } }, T));
 	MESSAGE("sodium's flame: its brightest pixel " << most << " room whites, its glow at the middle " << glow);
 	CHECK(most == doctest::Approx(glow).epsilon(0.25));
-	// shaped: of its pixels (a hundredth of its most or more), at least half within the display (the truth's brightest
-	// channel, plain flame and wall with it, under the display's white)
-	int seen = 0, within = 0;
+	// shaped: of its pixels (a hundredth of its most or more), at least half within the display. (Stage 1491, the user's
+	// q1552, docs/TDD_1491_ROLLOFF_MARKS.md) Counted on the picture as the display shows it: each pixel's truth, plain
+	// flame and wall with it, at the display's exposure through Stage 1275's rules (Bezold-Bruecke, whitening, the
+	// shoulder) and the gamut, in 8 bits; within, its brightest channel under 255. (Its truth's brightest channel under the
+	// display's white, the count until Stage 1491, printed.)
+	int seen = 0, within = 0, truth_within = 0;
 	for (size_t j = 0; j < added.size(); ++j) {
 		if (added[j] >= most / 100.0) {
 			++seen;
 			const double *p = &na.lit[3 * j];
-			within += std::max({ p[0], p[1], p[2] }) < 1.0 ? 1 : 0;
+			truth_within += std::max({ p[0], p[1], p[2] }) < 1.0 ? 1 : 0;
+			double shown[3] = { p[0] * na.exposure, p[1] * na.exposure, p[2] * na.exposure };
+			lab::optics_display_light(shown, na.level, na.exposure);
+			lab::gamut_map(shown);
+			long top = 0;
+			for (const double v : shown) {
+				top = std::max(top, std::lround(255.0 * lab::srgb_encode(std::clamp(v, 0.0, 1.0))));
+			}
+			within += top < 255 ? 1 : 0;
 		}
 	}
-	MESSAGE(within << " of its " << seen << " pixels within the display");
-	// KNOWN WRONG (Stage 1222, "flame_salt_brightness"; inbox request 1193, the user's C: the display's highlight roll-off
-	// for emitted light, a stage of its own with the Bezold-Bruecke rule), printed and not held, its limit kept: 0 of 2632
-	// (Stage 1275: the shoulder rolls the display off, but this counts the truth, under the display's white or not). A sodium flame is 1.5
-	// room whites at its middle (its red some 3), so in a lit room its core is at the display's brightest, scaled pixel by
-	// pixel, and drawn as one flat orange
-	WARN(within * 2 >= seen);
+	MESSAGE(within << " of its " << seen << " pixels within the display as shown (" << truth_within << " in its truth)");
+	CHECK(within * 2 >= seen);
 }
 
 TEST_CASE("brightness: the eye adapts to the room's light alone: the wall beside a bright flame as bright as beside none (Stage 1222)") {

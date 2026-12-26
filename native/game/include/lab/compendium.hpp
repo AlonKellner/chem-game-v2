@@ -33,11 +33,13 @@ std::string check_LB1(const chem::SpeciesTable &table, std::span<const std::pair
 // ---- what the player has met (kept with progress, chem-progress/1's "met", "looked", "looked_new")
 struct Memory {
 	std::set<std::string> met; // species ids: on the bench in a vessel the player handled, or named on a card they read
-	std::map<std::string, bool> looked; // element symbols looked at (q1211), each with its "new" flag until the table is seen
+	std::map<std::string, bool> looked; // element symbols looked at (q1211), each with its "new" flag until its slot is seen
 	// a species kept, where it is one a row may show (the table has it, not a vessel's own wall); true where it is new
 	bool meet(const chem::SpeciesTable &table, std::string_view species);
 	bool look(std::string_view symbol); // true where new
-	void seen(); // the looked-at elements' "new" flags cleared: the table where they open was seen
+	// (Stage 1411, §13.33) a looked-at element's "new" flag cleared: its slot in the periodic table was seen (rested on);
+	// true where it was new
+	bool seen(std::string_view symbol);
 	bool operator==(const Memory &) const = default;
 };
 // whether a species may be a row: the table has it, and it is no vessel's own wall

@@ -46,16 +46,19 @@ void vessel_over_vessel(const ItemView &v, const ItemView &t, bool instruments, 
 		out.push_back(PairAction{ "gentle", "pour gently", warn, true, true }); // (Stage 47) laid on what is there
 	}
 	if (pours) {
-		int tips = 0;
+		// (Stage 1511) a hand cannot pick one solid out of a mixed heap: from more than one solid (walls aside), one chip,
+		// "the solid", all of them in proportion; from one, its name (by instruments: "the solid" still)
+		std::string one;
+		bool mixed = false;
 		for (const SubstanceView &s : v.contents) {
-			if (s.phase == 's' && !s.wall && tips < 3) {
-				const std::string species = instruments ? "solid" : s.species;
-				out.push_back(PairAction{ "tip:" + species, "Tip " + (instruments ? std::string("the solid") : s.species), "", true, true });
-				++tips;
-				if (instruments) {
-					break;
-				}
+			if (s.phase == 's' && !s.wall) {
+				mixed = mixed || (!one.empty() && s.species != one);
+				one = one.empty() ? s.species : one;
 			}
+		}
+		if (!one.empty()) {
+			const bool whole = instruments || mixed;
+			out.push_back(PairAction{ "tip:" + (whole ? std::string("solid") : one), "Tip " + (whole ? std::string("the solid") : one), "", true, true });
 		}
 	}
 	if (has_mark(t) && !has_mark(v) && v.liquid_ml > 0.0) {

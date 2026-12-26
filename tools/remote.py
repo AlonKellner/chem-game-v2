@@ -320,6 +320,12 @@ def summary_of(statuses, expected):
     if filtered and sum(s.get("cases") or 0 if s.get("unit") == "filter" else s.get("count", 0) for s in filtered) == 0:
         ok = False
         lines.append(f"- **nothing matched the filter** ({filtered[0]['filter']}): no test case and no entry ran on any shard")
+    # (Stage 1481) a part of the filter that reached nothing (an RE alternative, a TC, LTC or LSF name), though others did
+    unmatched = list(dict.fromkeys(u for s in statuses for u in s.get("unmatched", [])))
+    if unmatched:
+        ok = False
+        lines.append(f"- **parts of the filter matched nothing**: {', '.join(unmatched)}: each part must reach a test, "
+                     f"or it was run for nothing (mend its name)")
     head = "**remote: every shard passed**" if ok else "**remote: FAILED**"
     return "\n".join([head, ""] + lines) + "\n", ok
 
@@ -417,6 +423,9 @@ def local_listing():
 THOROUGH = os.environ.get("REMOTE_THOROUGH", "0")
 GATE_BACK = 10      # how far back the branch's first parent is looked through for a gated commit (a documents' push runs none)
 GATE_POLL_S = 60  # (Stage 626)
+# (Stage 1516, ledger Q-15) a gate just asked whose run GitHub has not yet listed reads "none": waited for this long before
+# "none" is believed (1481's gate wait said "none" and failed at once; asked again, the same run was found)
+NONE_GRACE_S = 60
 
 
 def unfiltered(o):
@@ -524,7 +533,7 @@ def gate_reuse(o, git_=None, result=None, main_of=None, say=print):
 def branch_gate(no_wait=False, git_=None, result=None, failures=None, sleep=time.sleep, most=None, say=print, asker=None):
     """(Stage 417) The branch's commit gate on its pushed tip (or the newest of its first parent's last GATE_BACK
     commits that one ran on), waited for: 0 passed, 1 failed, 2 nothing to wait for (an uncommitted edit, an unpushed
-    commit: said what to do), 3 GitHub not reached."""
+    commit: said what to do; NOT_ASKED since Stage 1481), 3 GitHub not reached."""
     git_ = git_ or (lambda *a: subprocess.run(["git", "-C", ROOT, *a], capture_output=True, text=True))
     result = result or stage_state
     failures = failures or (lambda url: ci.run_failures(ci.run_id_of(url)))
@@ -538,10 +547,10 @@ def branch_gate(no_wait=False, git_=None, result=None, failures=None, sleep=time
     if dirty:
         say("remote: the worktree has edits not committed: commit and push them, then this asks their gate "
             "(or name what to check: RE=, LTC=, TC=)")
-        return 2
+        return not_asked("edits not committed", say)
     if git_("merge-base", "--is-ancestor", head, f"origin/{branch}").returncode != 0:
         say(f"remote: {head[:9]} is not on origin/{branch}: push the branch, then this asks its gate and waits for it")
-        return 2
+        return not_asked(f"{head[:9]} not pushed", say)
     # (Stage 477) a push runs no gate: one that judges HEAD (its own, or one below it through documents alone) is waited
     # for, else HEAD's is asked
     state, sha, url = None, None, ""
@@ -554,19 +563,23 @@ def branch_gate(no_wait=False, git_=None, result=None, failures=None, sleep=time
         asker = asker or (lambda: commit_gate.ask_here(wait=True, say=lambda line: say("remote: " + line.split(": ", 1)[-1])))
         if asker() != 0:
             say(f"remote: no gate judges {head[:9]}, and none could be asked (THOROUGH=1: every entry, no cache)")
-            return 2
+            return not_asked(f"the gate of {head[:9]}", say)
         sha = head
         state, url = result(head)
         state = "queued" if state in ("none", "cancelled") else state
     return gate_outcome(sha, head, state, url, no_wait, result, failures, sleep, most, say)
 
 
-def gate_outcome(sha, head, state, url, no_wait, result, failures, sleep, most, say, whose="the branch's gate"):
-    """(Stage 417) SHA's commit gate waited for (MOST seconds), said with its failures: 0 passed, 1 failed, 3 offline."""
-    end = time.time() + most
-    while state in ("queued", "running") and not no_wait and time.time() < end:
-        sleep(GATE_POLL_S)
+def gate_outcome(sha, head, state, url, no_wait, result, failures, sleep, most, say, whose="the branch's gate",
+                 now=time.time):
+    """(Stage 417) SHA's commit gate waited for (MOST seconds), said with its failures: 0 passed, 1 failed, 3 offline.
+    (Stage 1516) A "none" while waited for is believed only after NONE_GRACE_S of it."""
+    end, none_since = now() + most, None
+    while not no_wait and now() < end and (state in ("queued", "running")
+                                           or (state == "none" and now() - none_since < NONE_GRACE_S)):
+        sleep(GATE_POLL_S if state != "none" else min(GATE_POLL_S, NONE_GRACE_S / 4))
         state, url = result(sha)
+        none_since = (none_since or now()) if state == "none" else None
     say(f"remote: {whose} on {sha[:9]}" + (f" ({head[:9]}'s newest gated)" if sha != head else "")
         + f": {state} {url}")
     if state == "offline":
@@ -590,6 +603,8 @@ def gate_outcome(sha, head, state, url, no_wait, result, failures, sleep, most, 
                 say(f"remote: {said}")
         except (ci.Offline, OSError, ValueError, KeyError) as e:
             say(f"remote: what it left out not read ({e})")
+    if state == "none" and not no_wait:  # (Stage 1516) past the grace: no gate ran on it, which is no gate failed
+        return not_asked(f"no gate on {sha[:9]} after {NONE_GRACE_S:.0f} s of asking for it (`make remote-check` asks again)", say)
     return 0 if state == "ok" else (0 if no_wait else 1)
 
 
@@ -609,7 +624,7 @@ def gate_away(no_wait=False, git_=None, snap=None, tip=None, push=None, asker=No
     tree is HEAD's (its verdict on HEAD is the one a land reads), else a snapshot's (HEAD its parent, the branch and the
     index untouched). Asked on the branch where its pushed tip is that commit; else the commit is pushed to
     gate/<branch>/<sha> (the branch never moves: a train may carry it), asked there, waited for, and the ref deleted.
-    0 passed, 1 failed, 2 not asked (said), 3 GitHub not reached."""
+    0 passed, 1 failed, NOT_ASKED (4, Stage 1481; 2 before) not asked (said), 3 GitHub not reached."""
     git_ = git_ or (lambda *a: subprocess.run(["git", "-C", ROOT, *a], capture_output=True, text=True))
     snap = snap or (lambda: snapshot({"what": "gate"}, with_request=False)[0])
     tip = tip or commit_gate.origin_tip
@@ -622,7 +637,7 @@ def gate_away(no_wait=False, git_=None, snap=None, tip=None, push=None, asker=No
     head = git_("rev-parse", "HEAD").stdout.strip()
     if branch in ("main", "HEAD") or branch.startswith(("land/", GATE_REF)):
         say(f"remote: {branch} has no branch gate")
-        return 2
+        return not_asked(f"{branch} has no branch gate", say)
     dirty = git_("status", "--porcelain", "--", *SOURCE_DIRS).stdout.strip()
     sha = snap() if dirty else head
     ref = branch if tip(branch) == sha else gate_ref(branch, sha)
@@ -636,7 +651,7 @@ def gate_away(no_wait=False, git_=None, snap=None, tip=None, push=None, asker=No
                                                        say=lambda line: say("remote: " + line.split(": ", 1)[-1])))
         if asker() != 0:
             say(f"remote: its gate not asked on {ref}")
-            return 2
+            return not_asked(f"its gate on {ref}", say)
         state, url = result(sha)
         state = "queued" if state in ("none", "cancelled") else state
         if no_wait and ref != branch:
@@ -1100,6 +1115,184 @@ def lsf_said(lsf, files):
         f"\n!! LSF: no test file is named {', '.join(lost)}: none of its cases runs" if lost else "")
 
 
+NOT_ASKED = 4            # (Stage 1481) refused, or never asked: apart from a gate that failed (1), its last line NOT ASKED
+REGEX_PARTS_MOST = 400   # (Stage 1481) a regex's alternatives spelled out at most: past it, its top level's alone
+
+
+def not_asked(why, say=print):
+    """(Stage 1481) Said last, so a reader of the tail knows nothing was judged: a gate never asked is no gate failed."""
+    say(f"NOT ASKED: {why}")
+    return NOT_ASKED
+
+
+def regex_parse(s, i=0):
+    """(Stage 1481) S from I as alternatives, each a list of plain text and groups (opening, alternatives, closing with
+    its quantifier), and where it stopped (a ")" or the end)."""
+    alts, seq, buf = [], [], ""
+    while i < len(s):
+        c = s[i]
+        if c == "\\" and i + 1 < len(s):
+            buf, i = buf + s[i:i + 2], i + 2
+        elif c == "[":
+            j = i + 1 + (s[i + 1:i + 2] == "^")
+            j += s[j:j + 1] == "]"
+            while j < len(s) and s[j] != "]":
+                j += 2 if s[j] == "\\" else 1
+            buf, i = buf + s[i:j + 1], j + 1
+        elif c == "(":
+            op = "(?:" if s.startswith("(?:", i) else "("
+            inner, k = regex_parse(s, i + len(op))
+            if k >= len(s):
+                raise ValueError("unbalanced")
+            k += 1
+            q = ""
+            while k < len(s) and s[k] in "*+?{":
+                e = s.index("}", k) + 1 if s[k] == "{" else k + 1
+                q, k = q + s[k:e], e
+            if buf:
+                seq.append(buf)
+            buf = ""
+            seq.append((op, inner, ")" + q))
+            i = k
+        elif c == ")":
+            break
+        elif c == "|":
+            if buf:
+                seq.append(buf)
+            alts.append(seq)
+            seq, buf, i = [], "", i + 1
+        else:
+            buf, i = buf + c, i + 1
+    if buf:
+        seq.append(buf)
+    alts.append(seq)
+    return alts, i
+
+
+def regex_parts(regex, most=REGEX_PARTS_MOST):
+    """(Stage 1481) REGEX as the alternatives its reader means, each a regex of its own: a group's alternatives spelled
+    out where it has no quantifier and each names something (`^a\\.(b|c)` is `^a\\.(b)` and `^a\\.(c)`; `(\\.|$)` is
+    one choice, kept whole); past MOST, its top level's alone.
+    [REGEX] where it cannot be read."""
+    def render(seq):
+        return "".join(x if isinstance(x, str) else x[0] + "|".join(render(a) for a in x[1]) + x[2] for x in seq)
+
+    def spelled(seq):
+        out = [""]
+        for x in seq:
+            if isinstance(x, str):
+                choices = [x]
+            elif x[2] == ")" and all(re.search(r"[A-Za-z0-9]", render(a).replace("\\.", "")) for a in x[1]):
+                choices = [x[0] + c + ")" for a in x[1] for c in spelled(a)]  # names: each its own part
+            else:
+                choices = [render([x])]
+            out = [o + c for o in out for c in choices]
+            if len(out) > most:
+                raise OverflowError
+        return out
+    try:
+        top, end = regex_parse(regex)
+        if end != len(regex):
+            raise ValueError("unbalanced")
+    except (ValueError, IndexError):
+        return [regex]
+    try:
+        return [p for seq in top for p in spelled(seq)]
+    except OverflowError:
+        return [render(seq) for seq in top]
+
+
+def regex_unmatched(regex, names):
+    """(Stage 1481) REGEX's parts that match none of NAMES (ctest's search, as Python reads it; a part it cannot read is
+    taken to match)."""
+    out = []
+    for p in regex_parts(regex):
+        try:
+            hit = re.compile(p)
+        except re.error:
+            continue
+        if not any(hit.search(n) for n in names):
+            out.append(p)
+    return out
+
+
+def case_names(binary, lsf=""):
+    """(Stage 1481) BINARY's test case names (of the files LSF names, if given); None for one that cannot be read."""
+    d = os.path.join(ROOT, TEST_DIRS[binary])
+    out = []
+    for f in sorted(os.listdir(d)):
+        if f.endswith(".cpp") and not (lsf and not filter_matches(lsf_pattern(lsf), f)):
+            text = open(os.path.join(d, f), encoding="utf-8").read()
+            out += [case_text(n[1:-1]) for n in CASE.findall(text)]
+    return out
+
+
+# (Stage 1481) a C++ string's escapes doctest's name holds as their characters: \" \\ \uXXXX \UXXXXXXXX \xHH \n \t
+C_ESCAPE = re.compile(r'\\(?:u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8})|x([0-9A-Fa-f]{2})|(["\\\'?])|([nt]))')
+
+
+def case_text(lit):
+    """A TEST_CASE's name as doctest holds it, from its C++ literal LIT (its quotes off); None for an escape not read
+    (main's "a 40 by 30 \"\\u00d7\"" had turned the check off for every case of lab_tests)."""
+    def one(m):
+        u = m.group(1) or m.group(2) or m.group(3)
+        return chr(int(u, 16)) if u else m.group(4) or {"n": "\n", "t": "\t"}[m.group(5)]
+    text = C_ESCAPE.sub(one, lit)
+    return None if "\\" in C_ESCAPE.sub("", lit) else text
+
+
+def entry_hint(binary, pattern, files, names):
+    """(Stage 1481) What to type where PATTERN names a test file's entries (lab_tests.table_set.N) and no case."""
+    stems = [f[len("test_"):-len(".cpp")] for f in sorted(files) if f.startswith("test_") and f.endswith(".cpp")]
+    hit = [st for st in stems if any(filter_matches(pattern, x) for x in (st, f"{binary}.{st}", f"test_{st}.cpp"))]
+    spaced = pattern.replace("_", " ")
+    cases = spaced != pattern and any(n is not None and filter_matches(spaced, n) for n in names)
+    if not hit:
+        return f" (its cases are named so: '{spaced}')" if cases else ""
+    one = hit[0] if len(hit) == 1 else "(?:" + "|".join(hit) + ")"
+    return (f": that is an entry's name, not a case's: RE='^{binary}\\.{one}\\.'"
+            + (f", or {'TC' if binary == 'chem_tests' else 'LTC'}='{spaced}' by its cases' names" if cases else ""))
+
+
+def filter_unknown(o):
+    """(Stage 1481) Each TC or LTC pattern no test case is named by, and each LSF name no test file has, said here before
+    a runner is asked (doctest runs nothing for one, and the rest pass)."""
+    bad = []
+    lab = os.listdir(os.path.join(ROOT, TEST_DIRS["lab_tests"]))
+    if o.get("lsf"):
+        bad += [f"LSF={p}: no test file of lab_tests is so named" for p in lsf_unknown(o["lsf"], lab)]
+    for key, binary in (("tc", "chem_tests"), ("ltc", "lab_tests")):
+        if not o.get(key):
+            continue
+        lsf = o.get("lsf") or "" if binary == "lab_tests" else ""
+        names = case_names(binary, lsf)
+        if None in names:
+            continue  # a name not read: not judged here (the runner's count judges it)
+        files = os.listdir(os.path.join(ROOT, TEST_DIRS[binary]))
+        for p in [x for x in o[key].split(",") if x]:
+            if not any(filter_matches(p, n) for n in names):
+                bad.append(f"{key.upper()}='{p}': no test case of {binary}" + (" in the files LSF names" if lsf else "")
+                           + " is so named" + entry_hint(binary, p, files, case_names(binary)))
+    return bad
+
+
+def doctest_count(binary_path, args, env=None):
+    """(Stage 1481) The cases doctest's filter ARGS passes, as its --count says (None: not said)."""
+    done = subprocess.run([binary_path, "--count", *args], capture_output=True, text=True, env=env)
+    m = re.search(r"passing the current filters: (\d+)", done.stdout + done.stderr)
+    return int(m.group(1)) if m else None
+
+
+def filter_parts_unmatched(r, count):
+    """(Stage 1481) Each of R's TC, LTC and LSF names that alone (with the rest of the filter) passes no case, by COUNT(args)."""
+    tc = [("TC", p) for p in (r.get("tc") or "").split(",") if p] + [("LTC", p) for p in (r.get("ltc") or "").split(",") if p]
+    sf = [f"-sf={lsf_pattern(r['lsf'])}"] if r.get("lsf") else []
+    whole_tc = [f"-tc={r.get('tc') or r.get('ltc')}"] if tc else []
+    out = [f"{k}='{p}'" for k, p in tc if count([f"-tc={p}", *sf]) == 0]
+    out += [f"LSF={p}" for p in (r.get("lsf") or "").split(",") if p.strip() and count([*whole_tc, f"-sf={lsf_pattern(p)}"]) == 0]
+    return out
+
+
 def files_of_filter(sources, tc="", lsf=""):
     """(Stage 901) Of SOURCES {file name: its text}, the files a doctest filter (-tc, -sf='*LSF') can run a case of, with
     those that hold none (doctest's main) and those with a case whose name cannot be read; [] (every file) where no
@@ -1181,6 +1374,9 @@ def runner_build(os_):
             print(f"remote: {len(share)} entries on {os_}", flush=True)
             with open(os.path.join(ROOT, ".ci", "share.txt"), "w") as f:
                 f.write(entries_regex(share) if share else "^$")
+            unmatched = regex_unmatched(r["regex"], share) if r.get("regex") else []  # (Stage 1481)
+            if unmatched:
+                print(f"remote: RE='{r['regex']}': {len(unmatched)} of its parts match no entry: {', '.join(unmatched)}", flush=True)
             chosen = whole_sparse(r, len(share))
             if chosen:
                 r["sparse"] = chosen
@@ -1191,6 +1387,11 @@ def runner_build(os_):
                     f"--shards {min(r.get('shards') or SHARDS_MOST[os_], SHARDS_MOST[os_])} --cores {jobs}\"", env)
             if rc == 0 and chosen:
                 plan_sampled(os.path.join(ROOT, ".ci", "plan.json"), chosen)
+            if rc == 0 and unmatched:  # (Stage 1481) each shard says it, the collect fails on it
+                pp = os.path.join(ROOT, ".ci", "plan.json")
+                plan = json.load(open(pp))
+                plan["unmatched"] = [f"RE part '{u}'" for u in unmatched]
+                json.dump(plan, open(pp, "w"))
     else:
         targets = r.get("build") or ["chem_tool"]
         if targets != ["none"]:
@@ -1286,6 +1487,7 @@ def runner_shard(os_, index):
     status = {"os": os_, "index": index, "rc": 0, "failed": [], "count": 0}
     if any(r.get(k) for k in FILTERS):  # (Stage 1453) judged over the whole run: did the filter reach any test?
         status["filter"] = r.get("what") or "a filter"
+        status["unmatched"] = list(plan.get("unmatched", []))  # (Stage 1481) a part of it that reached none
     tree = tree_of(r)
     build = f"native/build-{tree}"
     asan_env = "CHEM_SWEEP_WORLDS=300 LAB_CHECK=0 " if tree == "asan" else ""
@@ -1297,6 +1499,7 @@ def runner_shard(os_, index):
         status["rc"] = sh(f"{asan_env}{sparse}{build}/{binary} {args}", env, log)
         status["unit"], status["count"] = "filter", 1
         status["cases"] = doctest_cases(open(log).read() if os.path.isfile(log) else "")  # (Stage 1453)
+        status["unmatched"] += filter_parts_unmatched(r, lambda a: doctest_count(os.path.join(ROOT, build, binary), a, env))  # (Stage 1481)
         if status["rc"]:
             status["failed"] = [f"{binary} {args}"]
     elif plan.get("kind") == "cmd":
@@ -1436,19 +1639,31 @@ def self_test_417():
         said.clear()
         assert gate_outcome("h", "h", "ok", "u/actions/runs/7/job/8", False, None, failures, None, 1, said.append) == 0
         assert len(said) == 1 + bool(word) and word in said[-1], said
+    # (Stage 1516) a run GitHub lists late: "none" for a while, then found; "none" past the grace: believed
+    clock = [0.0]
+    def tick(s):
+        clock[0] += s
+    seq = [("none", ""), ("none", ""), ("running", "u"), ("ok", "u")]
+    said.clear()
+    assert gate_outcome("h", "h", "queued", "", False, lambda sha: seq.pop(0), lambda url: {}, tick, 3600, said.append,
+                        now=lambda: clock[0]) == 0 and not seq and "ok" in said[-1], said
+    clock[0], said[:] = 0.0, []
+    assert gate_outcome("h", "h", "queued", "", False, lambda sha: ("none", ""), lambda url: {}, tick, 3600, said.append,
+                        now=lambda: clock[0]) == NOT_ASKED and NONE_GRACE_S <= clock[0] <= NONE_GRACE_S + GATE_POLL_S, clock
+    assert ": none" in said[-2] and said[-1].startswith("NOT ASKED:"), said
     # a documents' push ran no gate: its newest gated ancestor's
     said.clear()
     assert run({"h": ("none", ""), "p1": ("ok", "u1")}) == 0 and any("p1" in t and "newest gated" in t for t in said)
     # (Stage 477) none judges HEAD (none in reach, or code since the newest): HEAD's asked, then waited for
     asks = []
     refuse = lambda: asks.append("no") or 2
-    assert run({"h": ("none", ""), "p1": ("cancelled", ""), "p2": ("none", "")}, asker=refuse) == 2 and asks == ["no"]
+    assert run({"h": ("none", ""), "p1": ("cancelled", ""), "p2": ("none", "")}, asker=refuse) == NOT_ASKED and asks == ["no"]
     ask_ok = lambda: asks.append("h") or 0
     assert run({"h": [("none", ""), ("queued", "u"), ("ok", "u")], "p1": ("ok", "u1")},
                git_=fake_git(changed=("native/x.cpp",)), asker=ask_ok) == 0 and asks[-1] == "h"
     assert run({"h": [("none", ""), ("none", ""), ("ok", "u")], "p1": ("none", ""), "p2": ("none", "")}, asker=ask_ok) == 0
-    assert run({}, git_=fake_git(dirty=" M native/x.cpp")) == 2   # an edit not committed
-    assert run({}, git_=fake_git(pushed=False)) == 2              # a commit not pushed
+    assert run({}, git_=fake_git(dirty=" M native/x.cpp")) == NOT_ASKED   # an edit not committed
+    assert run({}, git_=fake_git(pushed=False)) == NOT_ASKED              # a commit not pushed
     assert run({"h": [("running", "u")] * 9}, no_wait=True) == 0  # not waited for: said
     assert run({"h": ("offline", "")}) == 3
     # the gate's state: its workflow run's under way, its verdict's once ended; ended with no verdict: none ran
@@ -1491,12 +1706,12 @@ def self_test_723():
     assert any("x.1" in t for t in said)
     # not asked: 2, the ref deleted all the same; not waited for: the ref left for prune
     rc, pushed, _ = run(tip="old", ask_rc=2)
-    assert rc == 2 and pushed[-1] == ":refs/heads/gate/stage-9/h"
+    assert rc == NOT_ASKED and pushed[-1] == ":refs/heads/gate/stage-9/h"
     rc, pushed, _ = run(tip="old", no_wait=True, states=("running",))
     assert rc == 0 and pushed == ["h:refs/heads/gate/stage-9/h"]
     # main, a land's or a gate ref's own branch: no branch gate
     main = lambda *a: subprocess.CompletedProcess(a, 0, "main" if "--abbrev-ref" in a else "h", "")
-    assert run(branch=main)[0] == 2
+    assert run(branch=main)[0] == NOT_ASKED
     assert gate_ref("stage-9", "abcdef0123456") == "gate/stage-9/abcdef012"
 
 
@@ -1631,6 +1846,53 @@ def self_test_789():
     assert ".remote" in ci.KIT_FREE_TOP
 
 
+def self_test_1481():
+    """(Stage 1481) Each part of a filter that names nothing is said: before the runners where the sources tell, else
+    on them; a gate never asked is NOT_ASKED, said last."""
+    watch = r"^lab_tests\.layers_boil|^verify_golden\.(alum\.0$|(ethanol_rises|gravimetric|sulfate)\.)"
+    parts = regex_parts(watch)
+    assert len(parts) == 5 and all(re.compile(p) for p in parts), parts
+    names = ["lab_tests.layers_boil.0", "lab_tests.layers_boil_user.2", "verify_golden.alum.0", "verify_golden.gravimetric",
+             "verify_golden.sulfate.1"]
+    # stage-1452's run 51857698923: gravimetric is unparted, so "gravimetric\." matched nothing, and it passed
+    lost = regex_unmatched(watch, names)
+    assert len(lost) == 2 and "ethanol_rises" in lost[0] and "gravimetric" in lost[1], lost
+    assert regex_unmatched(r"^verify_golden\.(alum\.0$|(gravimetric|sulfate)(\.|$))", names) == []
+    assert regex_parts("a(b|c)*d") == ["a(b|c)*d"], "a quantified group is not spelled out"
+    assert regex_parts("x[|(]y|z") == ["x[|(]y", "z"], "a class's | and ( are its own"
+    assert regex_parts(r"^v\.(g|s)(\.|$)") == [r"^v\.(g)(\.|$)", r"^v\.(s)(\.|$)"], "punctuation's choice is one part"
+    assert regex_parts("a(b|c") == ["a(b|c"], "unread: whole"
+    assert len(regex_parts("(a|b)(c|d)(e|f)", most=4)) == 1, "past MOST: the top level alone"
+    assert regex_unmatched(entries_regex(["a.1", "b.2"]), ["a.1"]) == [r"^(?:b\.2)$"], "a gone entry of ENTRIES is named"
+    # the summary fails on a part, naming it, though the run ran tests
+    text, ok = summary_of([{"os": "linux", "index": 0, "rc": 0, "failed": [], "count": 5, "filter": "check regex=x",
+                            "unmatched": ["RE part 'b'"]}], [("linux", 0)])
+    assert not ok and "RE part 'b'" in text and "matched nothing" in text, text
+    text, ok = summary_of([{"os": "linux", "index": 0, "rc": 0, "failed": [], "count": 5, "filter": "check regex=x", "unmatched": []}],
+                          [("linux", 0)])
+    assert ok, text
+    # TC, LTC, LSF on the runner: each name by doctest's own count
+    counts = {"-tc=table set*": 3, "-tc=table_set*": 0, "-sf=*test_table_set.cpp": 3, "-sf=*test_nope.cpp": 0}
+    assert filter_parts_unmatched({"ltc": "table set*,table_set*"}, lambda a: counts[a[0]]) == ["LTC='table_set*'"]
+    assert filter_parts_unmatched({"lsf": "test_table_set.cpp,test_nope.cpp"}, lambda a: counts[a[-1]]) == ["LSF=test_nope.cpp"]
+    # a case's name read through its literal's escapes; one not read is None (and only that one)
+    assert case_text(r'a 40 by 30 \"\u00d7\" read') == 'a 40 by 30 "\u00d7" read'
+    assert case_text(r'tab\there \\ \x41') == "tab\there \\ A" and case_text(r'odd \q') is None
+    assert None not in case_names("lab_tests"), "every lab_tests case's name read"
+    # here, from the sources: Mishap's LTC='table_set*' (its cases are "table set: ...") is told what to type
+    if os.path.isfile(os.path.join(ROOT, TEST_DIRS["lab_tests"], "test_table_set.cpp")):
+        bad = filter_unknown({"ltc": "table_set*"})
+        assert len(bad) == 1 and "RE='^lab_tests\\.table_set\\.'" in bad[0] and "LTC='table set*'" in bad[0], bad
+        assert filter_unknown({"ltc": "table set*"}) == []
+        assert filter_unknown({"ltc": "table set*", "lsf": "test_table_set.cpp"}) == []
+        assert len(filter_unknown({"ltc": "table set*", "lsf": "test_shock.cpp"})) == 1, "a case outside the files LSF names"
+    bad = filter_unknown({"tc": "no test is named this*,measured*", "lsf": ""})
+    assert len(bad) == 1 and "no test is named this*" in bad[0], bad
+    assert len(filter_unknown({"lsf": "test_shock.cpp,test_nope.cpp"})) == 1
+    said = []
+    assert not_asked("x", said.append) == NOT_ASKED and said == ["NOT ASKED: x"] and NOT_ASKED not in (0, 1, 2, 3)
+
+
 def self_test():
     self_test_789()
     self_test_682()
@@ -1662,6 +1924,7 @@ def self_test():
             raise RuntimeError("HTTP 502")
         assert parallel_now(8, refused, none) == 8 and parallel_now(8, lambda: True, refused) == 8
     self_test_417()
+    self_test_1481()
     self_test_1113()
     self_test_723()
     pats = ["demo_record", r"lab_tests\.state\."]
@@ -1857,8 +2120,14 @@ def main(argv):
                 o["regex"] = entries_regex(names)
                 o["entries_count"] = len(names)
             if o.get("tc") and (o.get("ltc") or o.get("lsf")):  # (Stage 1453) one binary is built and run
-                raise SystemExit("remote: TC= filters chem_tests, LTC= and LSF= lab_tests: run them as two checks, or name "
-                                 "their ctest entries with RE= (each would have run nothing of the other's)")
+                print("remote: TC= filters chem_tests, LTC= and LSF= lab_tests: run them as two checks, or name "
+                      "their ctest entries with RE= (each would have run nothing of the other's)")
+                return not_asked("the filter mixes two test binaries; nothing sent to the runners")
+            unknown = filter_unknown(o)  # (Stage 1481) before a runner is asked
+            if unknown:
+                print("\n".join(f"remote: {u}" for u in unknown))
+                return not_asked(f"{len(unknown)} part{'s' if len(unknown) > 1 else ''} of the filter name no test; "
+                                 "nothing sent to the runners")
             if o.get("area", "all") not in AREAS:
                 raise SystemExit(f"remote: no area {o['area']} ({', '.join(AREAS)})")
             what = "check " + " ".join(f"{k}={v}" for k, v in o.items() if k not in ("no_wait", "regex" if o.get("entries_count") else "")

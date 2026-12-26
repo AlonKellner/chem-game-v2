@@ -20,14 +20,14 @@ std::optional<std::string> data_file(const std::string &path) {
 }
 
 // the walk-throughs' headings, "### 48. Green (R) ...": each number's title
-std::map<int, std::string> walkthroughs() {
-	std::map<int, std::string> out;
+std::map<std::string, std::string> walkthroughs() {
+	std::map<std::string, std::string> out;
 	std::istringstream doc(pupil::read("docs/roadmap/PUZZLE_WALKTHROUGHS.md"));
-	const std::regex heading(R"(^### (\d+)\. (.*?) \((I|R|T|S)\))");
+	const std::regex heading(R"(^### (\d+[a-z]?)\. (.*?) \((I|R|T|S)\))"); // (Stage 1470: "19a" too)
 	for (std::string line; std::getline(doc, line);) {
 		std::smatch m;
 		if (std::regex_search(line, m, heading)) {
-			out[std::stoi(m[1].str())] = m[2].str();
+			out[m[1].str()] = m[2].str();
 		}
 	}
 	return out;
@@ -36,15 +36,15 @@ std::map<int, std::string> walkthroughs() {
 } // namespace
 
 TEST_CASE("puzzle numbers: each puzzle has its walk-through's number and title, no two the same (Stage 1365)") {
-	const std::map<int, std::string> walks = walkthroughs();
+	const std::map<std::string, std::string> walks = walkthroughs();
 	REQUIRE(walks.size() >= 77);
 	const nlohmann::json catalogue = nlohmann::json::parse(pupil::read("data/puzzles.json"));
-	std::set<int> seen;
+	std::set<std::string> seen; // (Stage 1470: "19" and "19a" two)
 	for (const nlohmann::json &e : catalogue.at("experiments")) {
 		const std::string id = e.at("id").get<std::string>(), title = e.at("title").get<std::string>();
 		CAPTURE(id);
 		REQUIRE_MESSAGE(e.contains("number"), id << " has no number");
-		const int n = e.at("number").get<int>();
+		const std::string n = e.at("number").is_string() ? e.at("number").get<std::string>() : std::to_string(e.at("number").get<int>());
 		CHECK_MESSAGE(seen.insert(n).second, "two puzzles are number " << n);
 		REQUIRE_MESSAGE(walks.count(n) > 0, "no walk-through " << n);
 		CHECK_MESSAGE(walks.at(n) == title, "walk-through " << n << " is \"" << walks.at(n) << "\", the game's \"" << title << "\"");
@@ -72,6 +72,9 @@ TEST_CASE("puzzle numbers: the list and the card show a puzzle's number before i
 	const auto green = std::find_if(listed.begin(), listed.end(), [](const lab::PuzzleView &v) { return v.id == "green"; });
 	REQUIRE(green != listed.end());
 	CHECK(green->title == "48. Green");
+	const auto lettered = std::find_if(listed.begin(), listed.end(), [](const lab::PuzzleView &v) { return v.id == "heavier_water"; });
+	REQUIRE(lettered != listed.end());
+	CHECK(lettered->title == "19a. Heavier water"); // (Stage 1470) a puzzle put between two, by its letter
 	click("experiment:blue_yellow_blue");
 	CHECK(p.drawn("43. Blue, yellow, blue")); // its help card
 }

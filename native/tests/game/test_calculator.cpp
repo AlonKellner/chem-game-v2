@@ -92,9 +92,17 @@ TEST_CASE("calculator screen: the notebook's tabs, the reference's pages from th
 	float x = 0, y = 0;
 	CHECK_FALSE(p.ui->locate("notebook:calc:mass", x, y)); // the notebook's own tab first
 	p.click("notebook:tab:reference");
-	p.click("notebook:ref:elements");
-	CHECK(p.drawn("Cu  63.546 g/mol"));
+	const auto eased = [&p] { // (Stage 1487) the compendium's list and table ease one into the other (SM1, FOCUS_FADE_S)
+		for (int k = 0; k < 20; ++k) {
+			p.ui->frame(1.0 / 60.0);
+		}
+	};
+	p.click("notebook:ref:elements"); // (Stage 1487: the compendium's periodic table, Stage 58's page of weights gone)
+	eased();
+	CHECK(p.drawn("Compendium: periodic table"));
+	CHECK_FALSE(p.drawn("Cu  63.546 g/mol"));
 	p.click("notebook:ref:compendium"); // (Stage 1277: the species' table became the compendium, the substances met)
+	eased();
 	CHECK(p.drawn("substances not yet met stay hidden"));
 	p.click("notebook:ref:reactions");
 	CHECK(p.drawn("CuO(s) + H2SO4(aq) -> CuSO4(aq) + H2O(l)"));

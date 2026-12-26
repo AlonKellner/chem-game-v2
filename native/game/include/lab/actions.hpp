@@ -24,7 +24,8 @@ struct PairAction {
 };
 
 // Everything `carried` can do with `placed`, the first what a plain drop on it does; none: it is put down beside it.
-// `instruments`: the bench's hand is by instruments (Stage 50: a solid tipped as "solid", by mass).
+// `instruments`: the bench's hand is by instruments (Stage 50: a solid tipped as "solid", by mass). (Stage 1511) A vessel of
+// more than one solid (walls aside) offers "tip:solid" alone, on any bench: a hand cannot pick one solid out of a mix.
 std::vector<PairAction> actions(const ItemView &carried, const ItemView &placed, bool instruments = false);
 
 } // namespace lab

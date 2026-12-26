@@ -3,6 +3,9 @@
 // ui_names.cpp's names_now).
 #include "ui_impl.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 namespace lab {
 
 void Ui::show_text(std::vector<typeset::Run> runs, float x, float y, float size, float width) {
@@ -24,9 +27,19 @@ auto Ui::Impl::text_in(float x, float y, const std::string &s, uint32_t color, f
 }
 
 auto Ui::Impl::paint_shown_text() -> void {
-	for (const typeset::Laid &l : shown_text.laid) {
-		if (!l.run.text.empty()) {
-			text_in(l.at.x, l.at.y, l.run.text, l.run.color, l.at.size, l.run.face);
+	paint_laid(shown_text.laid);
+}
+
+auto Ui::Impl::paint_laid(const std::vector<typeset::Laid> &laid, float fade) -> void {
+	for (const typeset::Laid &l : laid) {
+		const uint32_t alpha = static_cast<uint32_t>(std::lround(static_cast<float>(l.run.color & 0xffu) * std::clamp(fade, 0.0f, 1.0f)));
+		const uint32_t color = (l.run.color & 0xffffff00u) | alpha;
+		if (l.run.mark == typeset::Mark::Arrow) { // (Stage 1173) the arrow the face has not: its shaft and its head
+			const typeset::ArrowShape a = typeset::arrow_of(l.at);
+			line(a.x0, a.y, a.hx, a.y, color, a.stroke);
+			polygon({ a.x1, a.y, a.hx, a.y - a.hh, a.hx, a.y + a.hh }, color);
+		} else if (!l.run.text.empty()) {
+			text_in(l.at.x, l.at.y, l.run.text, color, l.at.size, l.run.face);
 		}
 	}
 }

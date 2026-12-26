@@ -237,18 +237,20 @@ double solubility_of(const chem::SpeciesTable &table, const chem::Reaction &reac
 		}
 		return static_cast<double>(side) * chem::affinity(table, state, reaction.terms(), kelvin, defined);
 	};
-	// up from 1e-10 by tenfolds until the solid would grow (none by 16 mol/kg: none found), then halved between
+	// up from 1e-10 by tenfolds until the solid would grow (none by 16 mol/kg: none found), then halved between.
+	// (Stage 1433) The last step is to 16 itself: from 10 it went to 100, past the activity model's range, where the
+	// affinity turns back, and a salt between 10 and 16 mol/kg (saltpetre hot, caesium chloride) was found to have none
 	double lo = 1e-10, hi = 1e-10;
 	bool defined = false;
 	if (!(affinity_at(lo, defined) < 0.0) || !defined) {
 		return 0.0;
 	}
 	while (!(affinity_at(hi, defined) > 0.0)) {
-		if (!defined || hi > 16.0) {
+		if (!defined || hi >= SOLUBILITY_MOST) {
 			return 0.0;
 		}
 		lo = hi;
-		hi *= 10.0;
+		hi = std::min(hi * 10.0, SOLUBILITY_MOST);
 	}
 	for (int i = 0; i < 60; ++i) {
 		const double mid = std::sqrt(lo * hi);
