@@ -263,7 +263,7 @@ TEST_CASE("compounds: at a person's pace, the state at 25 C and the acid, base a
 		const std::vector<std::string> rows = hand.ui->compendium_rows();
 		CHECK_MESSAGE(!rows.empty(), label);
 		for (const std::string &s : rows) {
-			const std::vector<std::string> l = cp::labels_of(table, s);
+			const std::vector<std::string> l = cp::substance_labels(table, *cp::substance_of(table, s)); // (the labels of any of its species)
 			CHECK_MESSAGE(std::find(l.begin(), l.end(), label) != l.end(), s << " is no " << label);
 		}
 		hand.press(chip); // (let go)
@@ -615,7 +615,7 @@ TEST_CASE("compounds: a row is named for its substance's state, steam met alone 
 	CHECK(said.find("vapour") == std::string::npos);
 	// the search runs over a folded row: any name of any species met finds it ("ice" where water is met too)
 	CHECK(cp::compound_rows(table, { "water", "ice" }, "ice").size() == 1);
-	CHECK(cp::compound_rows(table, { "water", "steam" }, "steam").size() == 1);
+	CHECK(cp::compound_rows(table, { "water", "steam" }, "vapour").size() == 1); // (steam's own name: "water vapour")
 	CHECK(cp::compound_rows(table, { "water" }, "ice").empty()); // (ice not met: no row by it)
 }
 
@@ -758,12 +758,12 @@ TEST_CASE("compounds: at a person's pace, two changes of rows inside 0.15 s ease
 		}
 	};
 	look("rest");
-	press_key('s');
+	hand.ui->key(lab::Ui::KeyText, 's'); // (a key and then each frame looked at: the clock moves a frame between two looks)
 	for (int k = 0; k < 5; ++k) {
 		look("after s");
 		hand.frame();
 	}
-	press_key('a'); // (the second change, mid-ease)
+	hand.ui->key(lab::Ui::KeyText, 'a'); // (the second change, mid-ease)
 	for (int k = 0; k < 40; ++k) {
 		look("after sa");
 		hand.frame();
