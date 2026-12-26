@@ -3,10 +3,14 @@
 // drained filter paper holds its own pores' water, and a residue on it its cake's.
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
+#include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
+#include <vector>
 #include <cmath>
 #include <cstdio>
 #include <memory>
@@ -106,6 +110,38 @@ double paper_pores_ml() {
 	const double r = 5.5, t = 180e-4, fibres = 87e-4 / 1.5;
 	return 3.14159265358979 * r * r * (t - fibres);
 }
+
+// a hand at a person's pace over the screen: it glides to a name over half a second, its button as it is, every frame drawn
+struct Cursor {
+	lab::Ui &ui;
+	float x = 960.0f, y = 540.0f;
+	bool down = false;
+
+	void frames(int n) {
+		for (int f = 0; f < n; ++f) {
+			ui.frame(1.0 / 60.0);
+		}
+	}
+	void glide(const std::string &what) {
+		std::vector<std::array<float, 2>> way;
+		REQUIRE_MESSAGE(reach::way_to(ui, what, x, y, down, way), "not on the screen: " << what);
+		for (const std::array<float, 2> &to : way) {
+			const float fx = x, fy = y;
+			for (int f = 1; f <= 30; ++f) {
+				const float s = static_cast<float>(f) / 30.0f;
+				x = fx + (to[0] - fx) * s;
+				y = fy + (to[1] - fy) * s;
+				ui.pointer(x, y, down);
+				frames(1);
+			}
+		}
+	}
+	void button(bool to) {
+		down = to;
+		ui.pointer(x, y, down);
+		frames(10);
+	}
+};
 
 } // namespace
 
@@ -223,4 +259,55 @@ TEST_CASE("measured: a filter paper's pores hold its water: Whatman grade 1, 180
 	CHECK(g->holds_ml == doctest::Approx(paper_pores_ml()).epsilon(1e-9));
 	CHECK(g->holds_ml == doctest::Approx(1.16).epsilon(0.005)); // (a 110 mm circle)
 	CHECK(g->cake_porosity == doctest::Approx(0.5)); // (its residue a heap's: as much pore as grain)
+}
+
+TEST_CASE("filter cake: at a person's pace, a drained paper funnel carried over a dish is scraped into it, its residue's kept water with it, though it holds more than a drop (Stage 773)") {
+	std::string why;
+	const std::string bench = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "funnel", "kind": "vessel", "glassware": "filter_funnel", "volume_ml": 100, "wall": "glass", "wall_g": 40, "at": [3, 2]},
+		{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 7]},
+		{"id": "water", "glassware": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [16, 7], "contents": {"water": {"g": 30}}},
+		{"id": "oxide", "glassware": "beaker", "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [20, 7], "contents": {"copper_oxide": {"g": 1.0, "particles": 700000}}},
+		{"id": "dish", "glassware": "beaker", "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [24, 7]}]})";
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	ui->frame(1.0 / 60.0);
+	lab::Lab &l = ui->lab();
+	must(l, R"({"do": "attach", "item": "funnel", "to": "flask"})");
+	must(l, R"({"do": "pour", "from": "water", "to": "funnel", "all": true})");
+	must(l, R"({"do": "tip", "from": "oxide", "to": "funnel", "all": true})");
+	drain(l);
+	ui->frame(1.0 / 60.0);
+
+	const lab::glass::Vessel *g = lab::glass::find("filter_funnel", 100);
+	REQUIRE(g != nullptr);
+	const lab::ItemView before = item(l, "funnel");
+	const double allowance = std::max(g->drained_ml(before.solid_ml), g->holds_ml + before.pores_ml) + 0.1;
+	const double oxide = grams(l, "funnel", "copper_oxide");
+	MESSAGE("drained: " << before.liquid_ml << " mL of liquid against an allowance of " << allowance << " mL (the paper " << g->holds_ml << ", the residue's pores " << before.pores_ml << "); " << oxide << " g of oxide");
+	REQUIRE(before.liquid_ml > 0.1); // (more than the old rule allowed)
+	REQUIRE(before.liquid_ml <= allowance);
+	REQUIRE(oxide == doctest::Approx(1.0).epsilon(1e-3));
+
+	// picked up off the flask, carried with the button held over the dish, and let go there
+	Cursor hand{ *ui };
+	hand.glide("item:funnel");
+	hand.button(true);
+	hand.glide("item:dish");
+	hand.button(false);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE_MESSAGE(ui->locate("panel:tip:copper_oxide", x, y), "let go over the dish, nothing asks to tip the residue: the funnel is on item " << item(l, "funnel").on);
+	hand.glide("panel:tip:copper_oxide");
+	hand.button(true);
+	hand.button(false);
+
+	const lab::ItemView funnel = item(l, "funnel"), dish = item(l, "dish");
+	MESSAGE("scraped: " << grams(l, "dish", "copper_oxide") << " g of oxide and " << dish.liquid_ml << " mL of its water (" << grams(l, "dish", "water") << " g) into the dish; " << funnel.liquid_ml << " mL left in the paper");
+	CHECK(grams(l, "dish", "copper_oxide") == doctest::Approx(oxide).epsilon(1e-6));
+	CHECK(grams(l, "funnel", "copper_oxide") < 1e-6);
+	// its kept water: the residue's pores' share goes with it (Lab::Impl::wet_with), the paper keeps its own
+	CHECK(dish.liquid_ml == doctest::Approx(before.pores_ml).epsilon(0.05));
+	CHECK(funnel.liquid_ml == doctest::Approx(before.liquid_ml - before.pores_ml).epsilon(0.05));
+	CHECK_FALSE(l.failed());
 }
