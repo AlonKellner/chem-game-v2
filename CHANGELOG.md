@@ -2,7 +2,7 @@
 
 ## Unreleased (2026-12-26, Stage 1581; the compendium's compounds view: T-COMPEND-B)
 
-- `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, GAME_SPEC §13.27 (version 0.1580.4) and CV1's list clause (`check_CV1_rows`). The
+- `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, GAME_SPEC §13.27 (version 0.1580.13) and CV1's list clause (`check_CV1_rows`). The
   compendium's tab reads "compounds" (id unchanged); its list is over substances (`compound_rows`: water, ice and steam one row;
   no element's simple substance; ions behind an "ions" chip, off); the state at 25 C is the facet (replacing the species'
   phase chips and the "elements" chip); a "periodic table" button (`compendium:ptable`) atop the list opens the view the strip's

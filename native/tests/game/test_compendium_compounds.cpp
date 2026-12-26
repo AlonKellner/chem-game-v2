@@ -410,6 +410,45 @@ TEST_CASE("compounds: at a person's pace, a change of rows eases: a row that goe
 	}
 }
 
+TEST_CASE("compounds: at a person's pace, the tab opens with no frame's jump (SM1): the list's rows and the button fade in, a step a frame (Stage 1581)") {
+	Hand hand;
+	hand.remember(met_things());
+	hand.open_compounds();
+	hand.press("notebook:ref:elements");
+	hand.pause(0.5);
+	REQUIRE(hand.ui->compendium_view() == "periodic table");
+	REQUIRE_FALSE(hand.seen("compendium:ptable"));
+	float tx = 0.0f, ty = 0.0f;
+	REQUIRE(hand.seen("notebook:ref:compendium", tx, ty));
+	hand.glide(tx, ty, 0.4);
+	hand.pause(0.1);
+	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "notebook:ref:compendium");
+	std::vector<int> water, button;
+	std::vector<float> water_y;
+	for (int k = 0; k < 40; ++k) { // (pressed in the first frame, let go in the next, each frame looked at)
+		hand.held = k == 0;
+		hand.frame();
+		water.push_back(hand.alpha_of("water"));
+		button.push_back(hand.alpha_of("periodic table"));
+		float py = 0.0f;
+		if (hand.seen("compendium:water", tx, py)) {
+			water_y.push_back(py);
+		}
+	}
+	hand.held = false;
+	CHECK(hand.ui->compendium_view() == "substances");
+	CHECK(water.back() == 255);
+	CHECK(button.back() == 255);
+	const int step = static_cast<int>(std::ceil(255.0 * (1.0 / 60.0) / 0.15)) + 3; // (the views' own limit: a card's fade)
+	for (size_t k = 1; k < water.size(); ++k) {
+		CHECK_MESSAGE(std::abs(std::max(water[k], 0) - std::max(water[k - 1], 0)) <= step, "water, frame " << k << ": " << water[k - 1] << " to " << water[k]);
+		CHECK_MESSAGE(std::abs(std::max(button[k], 0) - std::max(button[k - 1], 0)) <= step, "the button, frame " << k << ": " << button[k - 1] << " to " << button[k]);
+	}
+	for (size_t k = 1; k < water_y.size(); ++k) {
+		CHECK_MESSAGE(std::fabs(water_y[k] - water_y[k - 1]) <= 8.0f, "a row jumped " << std::fabs(water_y[k] - water_y[k - 1]) << " px in frame " << k);
+	}
+}
+
 TEST_CASE("compounds: at a person's pace, the strip's eight words fit, apart, inside the notebook, at both window widths (Stage 1581)") {
 	Hand hand;
 	hand.remember(met_things());
