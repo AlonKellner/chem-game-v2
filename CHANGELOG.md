@@ -215,6 +215,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1521.5 (2026-12-25, Stage 1435; the puzzles in sequence, R-PUZ-SEQ)
+
+- `docs/TDD_1435_PUZZLE_SEQUENCE.md`, GAME_SPEC §13.7 "In sequence": the puzzles' list's "in order" switch; next and previous on
+  the puzzle's card; each row solved, open or locked; kept in chem-progress/1; `chem_tool play --sequence [PUZZLE] --progress FILE`.
+
 ## 0.1521.4 (2026-12-25, Stage 1463; a membrane's solutes each with its own sign, carried by Spiegler and Kedem's law)
 
 - **Water crosses a membrane toward the right side when its solutes differ** (the red team's finding C-6). Kedem and
