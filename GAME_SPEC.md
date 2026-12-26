@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1541.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1545.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -11382,6 +11382,24 @@ show them (`notebook:ref:<table>`, the compendium's look) are RT-B's.
   table with each number's source class (or "model"), then its works; with a bench, as that bench gives it in a puzzle.
 - **RT1** (§18): every row stands on sourced data or the model's own computation; a bench's table shows only the rows it
   names; a row is a kind of substance, never one vessel's contents, so on a secret bench no row is the answer itself.
+- **The pages** (Stage 1486, `docs/TDD_1486_REFERENCE_PAGES.md`; RT-B, Screen's review): the notebook's reference tab
+  lists the pages a bench gives in a strip of two rows, what has been met above (`elements`, `compendium`, `reactions`)
+  and the tables below (`densities`, `solubility`, `dyes`, `metals`), each button as wide as its word and 24 px high, 8
+  px from the next (`Ui::reference_pages`, `notebook:ref:<page>`). One rule for every aid, `reftab::given`: the free lab
+  and the tutorials every page; a puzzle the compendium and the tables its `"tools"` give, with the rows they name, so
+  `elements` and `reactions` are not in a puzzle's tab. Stage 58's copper sulfate page is the solubility table. One page
+  draws every table: its title, its heading (what its numbers are), each column's label with its unit dim under it,
+  a row a kind of substance (its name a name of the screen, §13.26: a rest on it opens the card, a press pins it),
+  its numbers to their column's edge, one source marker a row whose box names each cell's column, value and works
+  (`reference:<table>:cite:<k>`, Esc or a press elsewhere shuts it), the list scrolled by the compendium's scroller
+  (`eased_scroll`, one for both). The dyes show each form at a few drops and strong (`Row::deep`, a second strength's
+  names, with `RefTable::note` saying which is which), swatches from the optics (`dye_rgba`); the metals' plain words
+  stand by the first and last rows and "why" (`reference:metals:why`, shut at first) opens the electrons and the
+  potentials by easing in (`RefTable::why`, `ends`). A page change fades over `cards::FADE_S`, the strip never moving
+  (SM1). The tree: rows `reference:<table>:<k>` (group `<table> rows`: one stop of Tab, the arrows between them, the
+  list scrolling to keep the next row coming; Enter pins the card), markers (group `<table> sources`), the "why" a
+  button on while open. A puzzle that gives tables says so on its help card, "given: a table of densities and ...",
+  with a link that opens the first. Rows are found only whole in the list.
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its

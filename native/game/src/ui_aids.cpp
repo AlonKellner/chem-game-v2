@@ -307,63 +307,55 @@ auto Ui::Impl::paint_calculator() -> void {
 }
 
 auto Ui::Impl::paint_reference() -> void {
-	static const char *const NAMES[] = { "elements", "compendium", "reactions", "solubility" };
-	for (int k = 0; k < 4; ++k) {
-		button(notebook_rect(std::string("ref:") + PAGES[k]), NAMES[k], ref_chosen(k), 13); // (Stage 1487: "elements" the compendium's table)
+	// (Stage 1486) the strip: the pages the bench gives, in two rows (what has been met, the tables)
+	for (int k = 0; k < PAGE_COUNT; ++k) {
+		if (Rect strip; ref_button(k, strip)) {
+			button(strip, PAGES[k], ref_chosen(k), 13); // (Stage 1487: "elements" the compendium's table)
+		}
 	}
+	if (!ref_given(reference_page)) {
+		reference_page = 1; // (a page this bench does not give: the compendium, always given)
+	}
+	ref_settle();
 	const chem::SpeciesTable &table = lab_table();
 	const float x0 = NOTEBOOK.x + 20, y0 = NOTEBOOK.y + 110;
-	if (reference_page == 1) { // (Stage 1487: the "elements" entry is the compendium's periodic table, Stage 58's page gone)
-		if (page_shown()) {
-			paint_page(); // (Stage 1295, §13.28) a substance's or an element's page, in the list's place
-		} else {
-			paint_comp_views(); // (Stage 1277, §13.27) the substances met, in place of the species' table; (Stage 1411, §13.33) or the periodic table
+	// each page painted while any of it shows, faded as a whole by its share (SM1: a page change is a fade); the names
+	// of a page not wholly shown are no names of the screen
+	for (int k = 1; k < PAGE_COUNT; ++k) {
+		const float share = ref_share(k);
+		if (share <= 0.0f) {
+			continue;
 		}
-	} else if (reference_page == 2) {
-		float y = y0;
-		for (const chem::Reaction &r : lab_reactions()) {
-			y += 22;
-			text(x0, y, calc::equation(table, r), INK, 13);
-			y += 18;
-			const chem::Kinetics &k = r.kinetics();
-			const std::string law = k.law == chem::Kinetics::Law::FirstOrder ? text_of(k.share_order > 0.0 ? "slowing as it thins, Ea %.1f kJ/mol" : "first order, Ea %.1f kJ/mol", k.activation / 1000.0) + (k.catalyst_full > 0.0 ? ", with " + chem::written(table.species(k.driver).formula) : std::string()) // (Stage 911)
-					: k.law == chem::Kinetics::Law::Surface											   ? text_of("at a surface, Ea %.1f kJ/mol", k.activation / 1000.0) + (table.has(k.driver) ? text_of(", order %.2g in ", k.driver_order) + chem::written(table.species(k.driver).formula) : std::string())
-					: k.law == chem::Kinetics::Law::Solution ? text_of("in solution, Ea %.1f kJ/mol", k.activation / 1000.0) + orders_of(table, r) // (Stage 87)
-					: k.law == chem::Kinetics::Law::Gas ? text_of("among gases, Ea %.1f kJ/mol", k.activation / 1000.0) + orders_of(table, r) // (Stage 108)
-					: k.law == chem::Kinetics::Law::Autocatalytic ? text_of("speeding up as it goes, Ea %.1f kJ/mol", k.activation / 1000.0) // (Stage 914)
-					: k.law == chem::Kinetics::Law::Scale ? text_of("through its own coat, the slower the thicker, Ea %.1f kJ/mol", k.activation / 1000.0) // (Stage 1168)
-					: k.law == chem::Kinetics::Law::Equilibrium										   ? std::string("fast: always at its equilibrium")
-																									   : std::string("runs when it is brought about");
-			text(x0 + 16, y, law, DIM, 12);
-		}
-	} else {
-		// the model's own solubility: copper sulfate under its pentahydrate, at each ten degrees
-		if (solubility_rows.empty()) {
-			// (Stage 148) the lab's own crystallization, found by its id; a lab without it has no such page to show
+		const size_t c0 = list.commands.size(), s0 = name_spots.size();
+		if (k == 1) { // (Stage 1487: the "elements" entry is the compendium's periodic table, Stage 58's page gone)
+			if (page_shown()) {
+				paint_page(); // (Stage 1295, §13.28) a substance's or an element's page, in the list's place
+			} else {
+				paint_comp_views(); // (Stage 1277, §13.27) the substances met, in place of the species' table; (Stage 1411, §13.33) or the periodic table
+			}
+		} else if (k == 2) {
+			float y = y0;
 			for (const chem::Reaction &r : lab_reactions()) {
-				if (r.id() != "pentahydrate_crystallization") {
-					continue;
-				}
-				for (int c = 0; c <= 90; c += 10) {
-					solubility_rows.emplace_back(c, calc::solubility(table, r, chem::builtin::copper_sulfate_aq, c + 273.15));
-				}
-				break;
+				y += 22;
+				text(x0, y, calc::equation(table, r), INK, 13);
+				y += 18;
+				const chem::Kinetics &kin = r.kinetics();
+				const std::string law = kin.law == chem::Kinetics::Law::FirstOrder ? text_of(kin.share_order > 0.0 ? "slowing as it thins, Ea %.1f kJ/mol" : "first order, Ea %.1f kJ/mol", kin.activation / 1000.0) + (kin.catalyst_full > 0.0 ? ", with " + chem::written(table.species(kin.driver).formula) : std::string()) // (Stage 911)
+						: kin.law == chem::Kinetics::Law::Surface											   ? text_of("at a surface, Ea %.1f kJ/mol", kin.activation / 1000.0) + (table.has(kin.driver) ? text_of(", order %.2g in ", kin.driver_order) + chem::written(table.species(kin.driver).formula) : std::string())
+						: kin.law == chem::Kinetics::Law::Solution ? text_of("in solution, Ea %.1f kJ/mol", kin.activation / 1000.0) + orders_of(table, r) // (Stage 87)
+						: kin.law == chem::Kinetics::Law::Gas ? text_of("among gases, Ea %.1f kJ/mol", kin.activation / 1000.0) + orders_of(table, r) // (Stage 108)
+						: kin.law == chem::Kinetics::Law::Autocatalytic ? text_of("speeding up as it goes, Ea %.1f kJ/mol", kin.activation / 1000.0) // (Stage 914)
+						: kin.law == chem::Kinetics::Law::Scale ? text_of("through its own coat, the slower the thicker, Ea %.1f kJ/mol", kin.activation / 1000.0) // (Stage 1168)
+						: kin.law == chem::Kinetics::Law::Equilibrium										   ? std::string("fast: always at its equilibrium")
+																										   : std::string("runs when it is brought about");
+				text(x0 + 16, y, law, DIM, 12);
 			}
-			if (solubility_rows.empty()) {
-				return;
-			}
+		} else {
+			paint_ref_page(k); // (Stage 1486, §13.35) a table: the densities, the solubility, the dyes' colours, the metals' willingness
 		}
-		float y = y0 + 20;
-		text(x0, y, "copper sulfate in water, under its blue crystals: the simulation's own", DIM, 13);
-		y += 30;
-		text(x0, y, "C", DIM, 13);
-		text(x0 + 80, y, "mol/kg", DIM, 13);
-		text(x0 + 200, y, "g CuSO4 per 100 g of water", DIM, 13);
-		for (const auto &[c, m] : solubility_rows) {
-			y += 22;
-			text(x0, y, text_of("%.0f", c), INK, 14);
-			text(x0 + 80, y, text_of("%.3f", m), INK, 14);
-			text(x0 + 200, y, text_of("%.1f", m * 159.61 / 10.0), INK, 14);
+		fade_commands(c0, share);
+		if (share < 1.0f) {
+			name_spots.resize(std::min(name_spots.size(), s0));
 		}
 	}
 }
