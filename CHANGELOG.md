@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1582; the tap's stop reads no freed view: main's ASan on ui_tap_stand.3)
-
-- `docs/TDD_1582_NO_REFERENCE_ACROSS_ACT.md`. `Ui::Impl::stand_fill` kept references into `view.items` across `act()`, which makes the
-  view again (use-after-free at the spoken "The tap stopped: N mL" line when a running tap is stopped by its key). It takes
-  what it needs as values before `act`; the figures are the same. No record moves.
-
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
@@ -269,6 +263,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1592.5 (2026-12-26, Stage 1582; the tap's stop reads no freed view: main's ASan on ui_tap_stand.3)
+
+- `docs/TDD_1582_NO_REFERENCE_ACROSS_ACT.md`. `Ui::Impl::stand_fill` kept references into `view.items` across `act()`, which makes the
+  view again (use-after-free at the spoken "The tap stopped: N mL" line when a running tap is stopped by its key). It takes
+  what it needs as values before `act`; the figures are the same. No record moves.
 
 ## 0.1592.4 (2026-12-26, Stage 1513; the goal strip: a bench's handed-in goals on the HUD, the user's q1559)
 
