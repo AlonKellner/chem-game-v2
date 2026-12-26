@@ -408,3 +408,34 @@ TEST_CASE("stir near the brim: a 50 mL beaker stirred at 60, 75 and 90 % of its 
 		CHECK(c.blend_s > 0.0);
 	}
 }
+
+TEST_CASE("stir near the brim: a save gains the brim and the swirl's signature where its brim is near; one made before, without them, still opens and stirs on, flat at its brim (Stage 1464)") {
+	auto l = bench(FILLING);
+	must(*l, nlohmann::json{ { "do", "pour" }, { "from", "jug" }, { "to", "cup" }, { "ml", 34.2 } });
+	must(*l, stir("cup"));
+	must(*l, wait_s(5.0));
+	nlohmann::json save = nlohmann::json::parse(l->save());
+	nlohmann::json *cup = nullptr;
+	for (nlohmann::json &i : save["bench"]["items"]) {
+		if (i.value("id", "") == "cup") {
+			cup = &i;
+		}
+	}
+	REQUIRE(cup != nullptr);
+	CHECK(cup->contains("brim"));
+	CHECK(cup->contains("swirl_holds"));
+	// as a save made before this stage holds it: neither
+	cup->erase("brim");
+	cup->erase("swirl_holds");
+	std::string why;
+	auto old = lab::Lab::load(save.dump(), why);
+	REQUIRE_MESSAGE(old != nullptr, why);
+	double deepest = 0.0;
+	for (int s = 0; s < 10; ++s) {
+		must(*old, wait_s(1.0));
+		deepest = std::max(deepest, item(*old, "cup").vortex);
+	}
+	MESSAGE("an older save stirred on ten seconds: its vortex's share at most " << deepest);
+	CHECK(item(*old, "cup").stirred);
+	CHECK(deepest < 1e-3);
+}
