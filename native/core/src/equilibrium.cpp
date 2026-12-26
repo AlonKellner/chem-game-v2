@@ -60,6 +60,7 @@ constexpr size_t SUMS_MOST = SUMS + LIQUID_KINDS - 1;
 // (Stage 1393) a secant of a species' own activity coefficient is read across a move of its logarithm of at least this
 // share of the logarithms' size: the square root of the doubles' epsilon, a finite difference's least step
 constexpr double SECANT_LEAST = 1.4901161193847656e-08;
+constexpr double SAME_KELVIN = 1e-3; // (a secant is read across a temperature that moved by under this share of itself)
 constexpr size_t stratum_sum(size_t p) { return p == 0 ? static_cast<size_t>(LIQUID) : SUMS + p - 1; }
 
 // a x = b by elimination, each row over its largest entry first and the largest pivot of a column taken; false
@@ -625,7 +626,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 	// (Stage 1393) each species' own activity coefficient's slope, d ln gamma over d ln n, as the last round's change found
 	// it (a secant): 1 + it, the round's slope of that species steepened by it, never flattened (stiff); and what the
 	// round its slope was last read at left (its amount's, its activity's and its sums' logarithms)
-	std::vector<double> stiff(reacting, 1.0), was_lna(reacting, 0.0), was_lnm(reacting, 0.0), was_sums(reacting, 0.0);
+	std::vector<double> stiff(reacting, 1.0), was_lna(reacting, 0.0), was_lnm(reacting, 0.0), was_sums(reacting, 0.0), was_kelvin(reacting, 0.0);
 	std::vector<char> seen(reacting, 0), old_slope(reacting, 0); // (old_slope: its slope this round is an older one)
 	std::vector<detail::Presence> presence(count, detail::Presence::Present);
 	std::vector<std::array<double, SUMS_MOST>> k(reacting), w(reacting);
@@ -841,6 +842,8 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			old_slope[r] = 0;
 			if (!seen[r]) {
 				seen[r] = 1;
+			} else if (std::fabs(kelvin - was_kelvin[r]) > SAME_KELVIN * kelvin) {
+				stiff[r] = 1.0; // (the activity's change since was the temperature's too: no slope of the amount's own is read from it)
 			} else if (std::fabs(lnm - was_lnm[r]) > least) {
 				const double moved_n = lnm - was_lnm[r], ideal = moved_n - (of_sums - was_sums[r]);
 				stiff[r] = 1.0 + std::max(0.0, ((lna - was_lna[r]) - ideal) / moved_n);
@@ -851,6 +854,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			was_lnm[r] = lnm;
 			was_lna[r] = lna;
 			was_sums[r] = of_sums;
+			was_kelvin[r] = kelvin;
 		}
 		const size_t n = c + kinds + solids + (bound ? 1 : 0) + 1, last = n - 1, edge = last - 1; // (edge: the bound's column, where it holds)
 		a.assign(n * n, 0.0);
