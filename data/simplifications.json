@@ -1153,7 +1153,7 @@
 			"touches": [
 				"all"
 			],
-			"text": "A balloon is a ball, whatever it is drawn as; a vessel is its glassware turned about its axis, with no spout, no thread and no cap; its floor is a slab of calibrated thickness, and what a standard leaves open of its curves is calibrated (Stage 24; until then every vessel was a cylinder)",
+			"text": "A balloon is its rubber's simulated shape turned about its axis, with no knot and no sag (Stage 1429; until then a ball, whatever it was drawn as); a vessel is its glassware turned about its axis, with no spout, no thread and no cap; its floor is a slab of calibrated thickness, and what a standard leaves open of its curves is calibrated (Stage 24; until then every vessel was a cylinder)",
 			"error": "A beaker pours over its whole brim; a bottle stands open"
 		},
 		{
@@ -2112,6 +2112,10 @@
 			],
 			"text": "(Stage 1364) The hydrogen chloride over hydrochloric acid follows from the ions' activity, whose law was fitted to weaker solutions",
 			"error": "Right within 0.1 % at 3.2 and 5.0 mol/kg at 25 C; 14 % too much at 7.1 mol/kg and 40 % at 10, and more in the strongest acid; over boiling salt water, its acid a trace, 9 % too little at 1 mol/kg of salt and 6 % at 4.7"
-		}
+		},
+		{"id": "balloon_neck_rest", "about": "picture", "touches": ["kind:balloon"], "text": "(Stage 1429) A balloon's neck is 5 mm in radius at rest, a choice (a party balloon's is some 4 to 6 mm; none read); on a wider mouth its rim is stretched to the mouth's outside, on a narrower one held at its own", "error": "Its neck's stretch on a mouth, and so how thin its rubber is drawn there, is right in kind; a real neck rolled over a lip is thicker where it is rolled"},
+		{"id": "balloon_limp_sleeve", "about": "picture", "touches": ["kind:balloon"], "text": "(Stage 1429) Under the volume at which its rubber is taut (a pressure over it of 400 Pa, some 32 mL) a balloon is drawn as a limp sleeve: its least taut shape drawn in toward a flat disc on the mouth, its volume what it holds; how slack rubber folds and falls is not simulated", "error": "A nearly empty balloon stands up as a small dome where a real one flops over the mouth"},
+		{"id": "balloon_rest_pair", "about": "picture", "touches": ["kind:balloon"], "text": "(Stage 1429) A balloon's rest shape is Merritt and Weinhaus's balloon, a sphere of 1.9173 cm, and its rubber the palette's 2 g, so 0.47 mm thick at rest; the two are not one real balloon (by Mangan and Destrade's fit, a modulus near 350 kPa, that sphere's rubber would weigh some 0.34 g), and no real party balloon's rest size and mass were found in one source", "error": "Its shapes are its own sphere's (a 2 g, 10-inch balloon is wider at rest and holds some 8 L before it bursts); its rubber's thickness, and so its absorbance, is the 2 g's"},
+		{"id": "balloon_rubber_at_one_atmosphere", "about": "model", "touches": ["kind:balloon"], "text": "(Stage 1429) The rubber's pressure on the gas, the simulated shell's (some 1.3 to 1.9 kPa over the room's for the shapes drawn), is not fed to the kernel: its bag stays a slack cell at the room's pressure", "error": "A balloon's gas is 1 to 2 % denser than the room's in a real one; its volume, for a given gas, 1 to 2 % larger in the lab"}
 	]
 }

@@ -165,6 +165,12 @@ inline constexpr int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4);
 // as it was. Which scene they are from, and where on the screen they reach: OpticsScene's carry_from and carry_box.
 inline constexpr int CARRY_BASE = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2;
 inline constexpr int CARRY_MOST = 16;
+// (Stage 1429, "What moves is shown where it is": reshaped) a carry whose w is 1 is of no distance: its body's own size changed
+// (a balloon filling; not its motion), and its y the fewest scenes back, of the last RESHAPE_KEPT, it differed and its outline
+// stood more than RESHAPED_PX from where it is: a pixel last stepped that many scenes back or more is behind it
+inline constexpr int RESHAPE_KEPT = 9;
+inline constexpr double RESHAPED_PX = 1.0;
+inline constexpr size_t OUTLINE_FLOATS = 6; // (a scene's: its rectangle, its made height and width in cm)
 inline constexpr int SIZE_VECS = CARRY_BASE + 1 + CARRY_MOST;
 // within a body; REFRACT: its glass's thickness (cm), its layer (0: the bench's; each one more a gap nearer
 // the eye), its floor's thickness (cm: glass all through, which what it holds rests on), whether it refracts.
@@ -280,7 +286,7 @@ inline constexpr int PRINT_BUCKETS = 256; // (Stage 345) a print's buckets along
 // corrections over a few frames, none of them long.
 inline constexpr double RAY_POINTS = 300000.0;
 // A pixel's kept beams (Stage 33): the vec4s of one pixel's record (the per-pixel source says what they hold).
-inline constexpr int KEPT_VECS = 69; // (Stage 584: a crystal's face's mirror, 2 more; Stage 109: 26 and the beam's mirror; Stage 169: its later branches as geometry, 12 more; Stage 201: the wall under it, 17 more; Stage 281: the body its later branch met next, 5 more; Stage 382: the gas its rays crossed, 2 more; Stage 518: where its rays cross the nearest layer, 1 more)
+inline constexpr int KEPT_VECS = 71; // (Stage 1429: the paths in their glass, 2 more; Stage 584: a crystal's face's mirror, 2 more; Stage 109: 26 and the beam's mirror; Stage 169: its later branches as geometry, 12 more; Stage 201: the wall under it, 17 more; Stage 281: the body its later branch met next, 5 more; Stage 382: the gas its rays crossed, 2 more; Stage 518: where its rays cross the nearest layer, 1 more)
 // The images things emit by (GAME_SPEC §12.1: image weights; Stage 42, the spectral viewer's screen), in vec4s
 // of their own buffer, one image after another: its head (its pixels across and down, how much of its third of
 // a pixel each subpixel fills across, how much of the pixel it fills down) and (where its channels' spectra
@@ -387,11 +393,13 @@ struct OpticsScene {
 	// of the scene they are from (frames whose last scene that was carry, once), and the part of the screen they reach
 	// (left, top, right, bottom: the carried bodies as they are and as they were, two pixels about them)
 	int carry_count = 0;
+	std::vector<std::vector<float>> outlines; // (Stage 1429) each body's rectangle and made height and width in the last RESHAPE_KEPT scenes, the latest first
 	uint64_t carry_from = 0;
 	float carry_box[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 	// each body's glassware, if it is made as one (GAME_SPEC §12.3, Stage 24): its whole shape, which the truth
 	// traces (null: a cylinder, a prism, a ball, a thing of the lab)
 	std::vector<const glass::Vessel *> vessels;
+	std::vector<std::shared_ptr<const glass::Vessel>> shaped; // (Stage 1429) the bodies' own shapes among them, kept while drawn
 	// The shapes (GAME_SPEC §12.3, Stage 29): each bending body's surfaces, as the tracer's patches, for the
 	// renderer that traces its rays live: vec4s, as native/game/shader/optics_pixel.glsl lays them out (where
 	// each body's begins, then each shape once). They change with a body's kind, size or glass, not its place.
@@ -646,6 +654,9 @@ struct OpticsBody {
 	// along, not on the layout's nearest whole pixel (GAME_SPEC §12.3), from which it goes and to which it comes
 	bool on_its_way = false;
 	float axis_off = 0.0f;
+	// (Stage 1429, GAME_SPEC §13 A balloon's shape) a shape of its own, made by the screen for what it holds now: a balloon's
+	// rubber as a vessel's glass, upside down (lab/balloon.hpp); traced as glassware is
+	std::shared_ptr<const glass::Vessel> shaped = nullptr;
 };
 
 inline constexpr int OPTICS_LAYERS = 6;
