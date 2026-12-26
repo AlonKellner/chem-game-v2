@@ -5,6 +5,7 @@
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <memory>
 #include <sstream>
@@ -60,6 +61,25 @@ double poured(double celsius, const std::string &from, const std::string &specie
 	}
 	return grams(*l, "flask", species);
 }
+// what a request under a drop takes from its bottle (g), and the drop the lab says it is (mL: the warning's, which is
+// `lip_drop_m3` itself). The bottle's loss, not the flask's liquid: a spirit's drop is in the flask as vapour as well
+// (some 70 % of a 0.019 mL drop of ethanol, in a 100 mL flask, 20 C), so the flask's liquid is a part of it
+struct Drop {
+	double left_g, told_ml;
+};
+Drop drop_of(double celsius, const std::string &liquid) {
+	auto l = bench(celsius);
+	const double before = grams(*l, liquid, liquid);
+	ok(*l, { { "do", "pour" }, { "from", liquid }, { "to", "flask" }, { "ml", 0.001 } });
+	Drop d{ before - grams(*l, liquid, liquid), 0.0 };
+	for (const lab::Notice &x : l->view().notices) {
+		const size_t at = x.says.find("one drop: ");
+		if (x.item == liquid && at != std::string::npos) {
+			d.told_ml = std::atof(x.says.c_str() + at + 10);
+		}
+	}
+	return d;
+}
 double notices_about(const lab::Lab &l, const std::string &item) {
 	double n = 0.0;
 	for (const lab::Notice &x : l.view().notices) {
@@ -79,15 +99,25 @@ TEST_CASE("pour drop: a pour under one drop gives one drop of that liquid off it
 	CHECK(poured(20.0, "water", "water", 0.02) == doctest::Approx(least).epsilon(1e-6));
 }
 
-TEST_CASE("pour drop: the drop follows the liquid and its temperature: spirit's is under water's, and hot water's under cold's (Stage 1561)") {
-	const double water = poured(20.0, "water", "water", 0.001);
-	const double spirit = poured(20.0, "ethanol", "ethanol", 0.001);
-	MESSAGE("ethanol 20 C one drop = " << spirit / 0.7893 << " mL, water 60 C " << poured(60.0, "water", "water", 0.001) / 0.9832 << " mL");
-	CHECK(spirit > 0.0);
-	CHECK(spirit < water * 0.7); // (a spirit's drop is under half of water's: its tension 22 against 72 mN/m, its density 0.79)
-	// (60 C is under ethanol's boiling point, 78.4 C; both at 20 and at 60)
-	CHECK(poured(60.0, "water", "water", 0.001) < water);
-	CHECK(poured(60.0, "ethanol", "ethanol", 0.001) < spirit);
+TEST_CASE("pour drop: the least pour equals the drop of Tate's law for its liquid, at 20 and 60 C (Stage 1561, Chem's)") {
+	// the bottle's loss over the liquid's density is the drop the lab names, within 5 % (its warning prints 3 places)
+	struct Row {
+		const char *liquid;
+		double celsius, density;
+	};
+	for (const Row &r : { Row{ "water", 20.0, 0.9982 }, Row{ "water", 60.0, 0.9832 }, Row{ "ethanol", 20.0, 0.7893 }, Row{ "ethanol", 60.0, 0.7541 } }) {
+		const Drop d = drop_of(r.celsius, r.liquid);
+		MESSAGE(r.liquid << " " << r.celsius << " C: told " << d.told_ml << " mL, left the bottle " << d.left_g / r.density << " mL");
+		REQUIRE(d.told_ml > 0.0);
+		CHECK(d.left_g / r.density == doctest::Approx(d.told_ml).epsilon(0.05));
+	}
+	// the law by hand: at a lip the rim is the liquid's own length, so a drop goes as (tension / density)^1.5: ethanol
+	// against water at 20 C ((22.3 / 0.789) / (72.8 / 0.998))^1.5 = 0.24, about 0.019 mL beside water's 0.077 to 0.079
+	const double water = drop_of(20.0, "water").told_ml, spirit = drop_of(20.0, "ethanol").told_ml;
+	CHECK(water == doctest::Approx(0.078).epsilon(0.05));
+	CHECK(spirit / water == doctest::Approx(0.24).epsilon(0.1));
+	CHECK(drop_of(60.0, "water").told_ml < water); // hot is smaller than cold, as each liquid's own numbers fall
+	CHECK(drop_of(60.0, "ethanol").told_ml < spirit);
 }
 
 TEST_CASE("pour drop: a floor, not whole drops: a request over a drop is poured as asked; a hair under it is the drop (Stage 1561)") {
@@ -130,3 +160,4 @@ TEST_CASE("pour drop: less than a drop left in the vessel, a small request gives
 	CHECK(grams(*l, "water", "water") == doctest::Approx(0.0).epsilon(1e-9));
 	CHECK(grams(*l, "flask", "water") == doctest::Approx(all).epsilon(1e-9)); // all there was, conserved
 }
+
