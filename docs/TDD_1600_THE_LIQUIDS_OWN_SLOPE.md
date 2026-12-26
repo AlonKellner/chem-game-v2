@@ -40,9 +40,18 @@ activity coefficient's slope, a later stage's (1589's second derivatives).
 
 ## Tests
 
-- chem_tests `equilibrium: a sealed two litres of sodium iodide and bromide ... (Stage 1600)`: the 75th call's cell
-  (sealed, 2 L; its temperature taken as 20 C), `Simulation::equilibrate()`; at least half of the joint solves
-  settle. With the mend taken out (scratch branch): "joint solves tried 45, settled 0". On the mend: passes.
+- chem_tests `equilibrium: a sealed two litres ... settle (Stage 1600)`: the 75th call's cell (sealed, 2 L; its
+  temperature taken as 20 C), `Simulation::equilibrate()`; at least half of the joint solves settle and move something
+  (`joint_settled`, counted since this stage's review only where a solve left something to do), the iodine's atoms are
+  as they were, and the end state is pinned (iodine_aq 164,699,144, iodine_l 2, iodine_vapour 1,517,375, iodide
+  70,166,216,527, triiodide 9,833,783,477 quanta; to a millionth). With the mend taken out: "joint solves tried 45,
+  settled 0" (this cell). On the mend: 41 tried, 41 settled and moved.
+- chem_tests `equilibrium: the joint solve's matrix is the affinities' slope ... (Stage 1600)`: the stage's difference
+  table as a test (`Simulation::probe_joint`): the same flask with iodine_l at 14e6 quanta (13.4 times in the aqueous
+  iodine's amount: a difference needs a scarce species of more than a few quanta) and the bromine at 1e6; every entry of the
+  first matrix of the solve with the most reactions above a millionth of the largest within 3.5 % of its central
+  difference, the hypobromite pair's excepted (9 %, 8.7 %, 60 %: the ionic-strength slope), a count of at least 20
+  entries, and the iodine's own diagonal within 1 %.
 - Before, 98 of 408 solves settled; after, 299 of 308, 1,140 iterations against 9,954.
 
 ## Pace (the Mac, `chem_tool pace`, instructions; main 59e91d3738 against main plus the mend)
@@ -62,9 +71,9 @@ The branch's gate found 28 of the 1,534 kept settlings (`native/tests/data/corpu
 or another count of rounds or joint solves. Each line's outcome is made again from the same cell, as Stages 539's, 850's,
 1135's and 1364's were; no cell is changed. All 1,534 cells still settle (the test holds every one to a settled answer,
 and it passes on the remade sample: runner run 52000200086); the 28 are the same cells with a nearby answer or another
-count of rounds. The file's text changed on 14 lines (ammine 10, alum 3, precipitate 1; the other 14 settle to the
-same state). The most: `alum` step 6, 65,341 quanta (65 nmol) of aluminium hydroxide, in 15 rounds against 9, and
-59,014 quanta in 14 against 30; `ammine` step 12, 18,305 quanta (18 nmol) of ammonium ion; `precipitate` by one quantum.
+count of rounds. The file's text changed on 12 lines (ammine 10, alum 2: cells that hold a real second liquid; the other 16 of the
+28 settle to what they left once a cell with one liquid species keeps its old solve). The most: `alum` step 6, 65,341 quanta (65 nmol) of aluminium hydroxide, in 15 rounds against 9, and
+59,014 quanta in 14 against 30; `ammine` step 12, 18,305 quanta (18 nmol) of ammonium ion.
 
 ## The records (every experiment, on the runners, against main's own run of its code)
 
