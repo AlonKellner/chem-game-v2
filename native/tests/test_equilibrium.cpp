@@ -934,7 +934,7 @@ TEST_CASE("equilibrium: the joint solve's matrix is the affinities' slope, as ce
 	// largest within 3.5 %, but the hypobromite pair's (its ionic-strength slope is not in the matrix: 9 %, 8.7 % and
 	// 60 % in the first table); the iodine's own diagonal, iodine_aq to iodine_l, within 1 % (it was 13 times short)
 	CellId flask;
-	std::optional<World> world = iodide_flask(flask, 14000000, 1000000);
+	std::optional<World> world = iodide_flask(flask, 5000000000, 1000000);
 	Simulation sim(*world, std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
 	sim.set_checking(false);
 	sim.probe_joint(true);
