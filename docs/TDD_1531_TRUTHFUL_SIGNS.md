@@ -47,6 +47,22 @@ between them builds up, they are two. So:
   "running" already used. Such a sign is not in `ItemView::reactions`; its changes are in `ItemView::untold` (and
   `Lab::Kept::untold`), which RS1 adds back, so the signs still add up to what the reactions did.
 
+- **The badge follows the part that carries most** (`ui_signs.cpp`): badges are given to signs by the most reactions
+  shared, the largest overlap first over every pair of a vessel's signs and badges (before, each sign in view's order took
+  the best badge left, so a small sign read first took the big one's). Chalk in acid ends in about a lab second (the acid is
+  gone: Stage 1367's tests had been held to a sign that ran for minutes by the old one-sum of what was left: the carbon
+  dioxide leaving, the bicarbonate settling); what is left is now its own signs, and the chalk's badge passes to the one
+  sharing most of its reactions, its fade unbroken (RS2), no limit widened. Played at a person's pace in
+  `test_reaction_signs_screen.cpp` (two lab seconds, frame by frame, the hand moving in the view).
+- **`reactions_w` is exact** (`ItemView::untold_w`): the vessel's total watts are the told signs' watts plus the untold signs'
+  watts, to 1e-9 (the tolerance of 1e-5 first put in the test was loosening, and is reversed).
+
+## Open
+
+Chalk in acetic acid shows, in one sign, H+ consumed and OH- formed together (`3 CaCO3(s) + 4 H+(aq) -> 3 CO2(g) + 3
+Ca2+(aq) + H2O(l) + 2 OH-(aq)`): the hub reaction (H+ + OH- -> H2O) is shared among the signs by weight and a sign that both
+takes H+ and makes OH- is left with both. Not touched here; its own stage.
+
 ## Tests (`test_sign_truth.cpp`, lab_tests)
 
 | What | Test |

@@ -1261,7 +1261,7 @@ header. The clauses stage by stage follow, a section a layer.
   third term), `check_RS3`. `src/lab_signs.cpp`: signs_of joins reactions by a species only where it builds up by no more
   than `BUILD_UP_SHARE` of what passes through it; a solid going to its ions is written in ions (dissolving); `salt_text`
   (hydrogen's count joins an anion's own: H2CO3); `least_whole` caps its coefficients; a sign under `TOLD_SHARE` of the
-  vessel's largest, or under a micromole a lab minute, is not told. Test: `test_sign_truth.cpp`.
+  vessel's largest, or under a micromole a lab minute, is not told. `ItemView::untold_w`; `ui_signs.cpp`'s `follow_signs` gives badges to signs by the largest overlap first. Tests: `test_sign_truth.cpp`, `test_reaction_signs_screen.cpp`.
 
 ## `native/capi/`
 

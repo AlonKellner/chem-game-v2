@@ -686,6 +686,7 @@ struct ItemView {
 	bool reactions_w_known = true;
 	std::vector<ReactionSign::Change> reacted;
 	std::vector<ReactionSign::Change> untold; // (Stage 1531) the changes of the signs not told (RS1 adds them back)
+	double untold_w = 0.0; // (Stage 1531) and their watts (known heats), so the signs' watts and these are `reactions_w`
 	// (Stage 148) the species table of the lab that made it (lab/tables.hpp); none: made by hand, read by the built-in
 	// one. Not state: no save, digest or export holds it.
 	const chem::SpeciesTable *table = nullptr;

@@ -13,7 +13,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -255,13 +257,6 @@ TEST_CASE("reaction signs: a sign fades in over 2 s beside its vessel's top-righ
 	int frames_fading = 0;
 	for (int k = 0; k < 600; ++k) {
 		hand.frame();
-		if (k % 10 == 0 && k < 200) {
-			std::string all;
-			for (const lab::Ui::SignView &x : hand.signs) {
-				all += "\n   [" + x.name + " " + std::to_string(x.share) + "] " + x.equation;
-			}
-			MESSAGE("frame " << k << ":" << all);
-		}
 		const lab::Ui::SignView *s = hand.chalk();
 		shares.push_back(s == nullptr ? 0.0f : s->share);
 		frames_fading += s != nullptr && s->share > 0.0f && s->share < 1.0f ? 1 : 0;
@@ -627,4 +622,48 @@ TEST_CASE("reaction signs: at a person's pace, a secret bench's sign names nothi
 		CHECK_MESSAGE(count(after) <= count(before), f);
 	}
 	CHECK(hand.ui->signs().front().equation == std::string(lab::signs::SECRET_WORDS));
+}
+
+TEST_CASE("reaction signs: at a person's pace, chalk in acid for two lab seconds: the badge's fade goes on across the frames where its sign splits, none jumps, its slot is kept (Stage 1531)") {
+	// the acid is gone in about a lab second: the sign of the chalk's dissolving ends and what is left (the carbon dioxide
+	// leaving, the bicarbonate settling) is its own signs; the chalk's badge passes to the one sharing most of its reactions
+	Hand hand;
+	std::map<std::string, std::vector<float>> shares; // each badge's share, frame by frame while it stands
+	std::map<std::string, std::string> first_said, last_said;
+	std::set<std::string> gone; // a badge that stood and was not in a later frame
+	std::set<std::string> was;
+	const float x0 = hand.x, y0 = hand.y, x1 = 900.0f, y1 = 520.0f; // the hand's reach across the game's view
+	for (int k = 0; k < 120; ++k) {
+		const double t = static_cast<double>(k + 1) / 120.0;
+		const float e = static_cast<float>(t * t * t * (10.0 - 15.0 * t + 6.0 * t * t));
+		hand.x = x0 + (x1 - x0) * e;
+		hand.y = y0 + (y1 - y0) * e;
+		hand.frame();
+		std::set<std::string> now;
+		for (const lab::Ui::SignView &s : hand.signs) {
+			if (s.vessel != "flask") {
+				continue;
+			}
+			now.insert(s.name);
+			shares[s.name].push_back(s.share);
+			first_said.emplace(s.name, s.equation);
+			last_said[s.name] = s.equation;
+		}
+		for (const std::string &n : was) {
+			if (now.count(n) == 0 && shares[n].back() > 0.0f) {
+				gone.insert(n); // (a badge that vanished while it still had a share: a pop)
+			}
+		}
+		was = now;
+	}
+	REQUIRE(!shares.empty());
+	for (const auto &[name, series] : shares) {
+		const std::string rs2 = lab::signs::check_RS2(series, 1.0 / 60.0);
+		CHECK_MESSAGE(rs2.empty(), name << " (" << first_said[name] << " .. " << last_said[name] << "): " << rs2);
+	}
+	CHECK_MESSAGE(gone.empty(), "a badge vanished at once: " << (gone.empty() ? std::string() : *gone.begin()));
+	// the first badge of the vessel (the chalk's) stands from its first frame to the last: its slot kept across the split
+	REQUIRE(shares.count("sign:flask:1") == 1);
+	CHECK(shares["sign:flask:1"].size() >= 100);
+	CHECK(first_said["sign:flask:1"].rfind("CaCO3(s) + ", 0) == 0);
 }

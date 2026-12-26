@@ -578,6 +578,7 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 		const bool small_amount = size < ReactionSign::TOLD_SHARE * largest_of_all;
 		const bool small_heat = !sign.watts || std::fabs(*sign.watts) < ReactionSign::TOLD_SHARE * largest_watts;
 		if (!tell_all && (size * 60.0 < ReactionSign::LEAST_MOL_MINUTE || (small_amount && small_heat))) {
+			v.untold_w += sign.watts.value_or(0.0);
 			for (const ReactionSign::Change &c : sign.changes) { // (kept for RS1: what no sign tells)
 				v.untold.push_back(c);
 			}
