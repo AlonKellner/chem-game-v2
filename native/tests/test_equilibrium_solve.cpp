@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <map>
 #include <string>
@@ -105,6 +106,9 @@ TEST_CASE("solve: every open cell of the corpus has an answer, of no less entrop
 	int lines = 0, none = 0, lower = 0;
 	double lowest = 0.0, affinity = 0.0, imbalance = 0.0;
 	for (const Line &line : corpus("open")) {
+		if (const char *only = std::getenv("CHEM_EQ_ONLY"); only != nullptr && std::atoi(only) != line.number) {
+			continue; // (one line, for a look: CHEM_EQ_TRACE=1 beside it)
+		}
 		++lines;
 		const double p = line.room + line.head, liquid = liquid_quanta(line.before);
 		const std::string kind = liquid <= 0.0 ? "dry" : liquid < 1e9 ? "film" : "beaker";

@@ -32,6 +32,8 @@ constexpr double SEED = 1e-9; // quanta: what a species that could be there and 
 constexpr double MAJOR = 1e-8; // a share of the reacting matter over which a species is no trace
 constexpr double REST = 0.1; // quanta: a full round that moves no species by this is rest
 constexpr double SPENT = 1e-15; // the part of a solid a round leaves that is only its numbers' rounding
+constexpr double THINNER = 0.99; // the most of itself a stratum that stays loses in a round
+constexpr double OUTGROWN = 20.0; // a mixture gains this many times the reacting matter in a round at most (a hydrate's water: 10)
 constexpr double LAST = 1e-6; // the least share of a stratum a round leaves, where others of its mixture stay
 
 // d = L L^T in place, n by n with rows of `width`; false: d is not positive (a mixture not stable where it stands)
@@ -211,7 +213,7 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 			changed();
 			continue;
 		}
-		double matter = 0.0, beyond = range_apart;
+		double matter = 0.0, whole = 0.0, beyond = range_apart; // (matter: the mixtures'; whole: the solids' with it)
 		in_it.clear(); // the mixtures' species that are there
 		members.clear();
 		size_t solids = 0;
@@ -225,6 +227,7 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 			h[r] = standard + (solid[r] ? 0.0 : excess_enthalpy[at[r]]);
 			theta[r] = h[r] / (rt * kelvin);
 			solids += solid[r] && active[r];
+			whole += m[r];
 			if (solid[r] || !active[r]) {
 				continue;
 			}
@@ -435,36 +438,55 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 			changed();
 			continue; // (the round again without it)
 		}
+		// a mixture that comes to nought within the step goes there, and is no more; a stratum of one that stays (something in it
+		// takes no part, or another stratum of it is left) goes to a hundredth of itself at most
+		bool gas_goes = false, solution_goes = false;
+		double gas_by = 0.0, solution_most = -std::numeric_limits<double>::infinity(), solution_least = 0.0; // (by its species: a stratum
+		// just coming or going may hold less than a quantum, and what it does is nothing to any of them)
 		for (const size_t r : in_it) {
-			const double by = step[r] / m[r] - grows[r];
-			if (m[r] > MAJOR * matter) {
-				most = std::max(most, std::fabs(by));
-			} else if (step[r] > 0.0) {
-				const double room = log(1e-4 * matter / m[r]);
-				if (by > room) {
-					take = std::min(take, room > 0.0 ? room / by : 1e-3);
-				}
+			if (in_solution(r)) {
+				solution_most = std::max(solution_most, grows[r]);
+				solution_least = std::min(solution_least, grows[r]);
+			} else {
+				gas_by = grows[r];
+			}
+			// (nor does a mixture grow past what the cell's matter could make of it)
+			if (grows[r] * take * m[r] > OUTGROWN * whole) {
+				take = OUTGROWN * whole / (grows[r] * m[r]);
 			}
 		}
-		if (most > 2.0) {
-			take = std::min(take, 2.0 / most);
+		if (gases == 1 && gas_by * take < -THINNER) {
+			take = (gas_stays ? THINNER : std::min(1.0, -gas_by)) / -gas_by;
+			gas_goes = !gas_stays && gas_by <= -1.0;
 		}
-		// a mixture that comes to nought within the step goes there, and is no more
-		bool gas_goes = false, solution_goes = false;
-		double solution_least = 0.0, solution_most = -std::numeric_limits<double>::infinity();
-		for (size_t p = gases; p < kinds; ++p) {
-			solution_least = std::min(solution_least, x[c + p]);
-			solution_most = std::max(solution_most, x[c + p]);
+		if (n_sol > 0 && solution_least * take < -THINNER) {
+			solution_goes = !solution_stays && solution_most * take <= -1.0;
+			take = solution_goes ? 1.0 / -solution_most : THINNER / -solution_least;
+			gas_goes = false;
 		}
-		if (gases == 1 && !gas_stays && x[c] * take <= -1.0) {
-			take = -1.0 / x[c];
-			gas_goes = true;
+		const bool thinned = take < 1.0;
+		// a species' share of its mixture moves by what its own change is over the mixture's, of the amount the round leaves
+		const auto turn = [&](size_t r) { return (step[r] / m[r] - grows[r]) / std::max(1.0, 1.0 + take * grows[r]); };
+		// A large species that falls does so by a power of e, by e^2 in a round at most, and one that grows by its change as it
+		// is, so that the balances hold what the round gives them; a trace grows by a power of e, to a ten-thousandth of the
+		// matter at most, and holds no other back
+		for (const size_t r : in_it) {
+			if (m[r] > MAJOR * matter) {
+				most = std::max(most, -turn(r));
+			}
 		}
-		if (kinds > gases && !solution_stays && solution_most * take <= -1.0) {
-			take = -1.0 / solution_most;
-			solution_goes = true;
-			gas_goes = gas_goes && x[c] * take <= -1.0;
+		if (most * take > 2.0) {
+			take = 2.0 / most;
+			gas_goes = solution_goes = false;
 		}
+		const auto factor = [&](size_t r) {
+			const double mixture = std::max(1.0 + take * grows[r], LAST), by = take * turn(r);
+			if (by <= 0.0) {
+				return mixture * exp(std::max(by, -30.0));
+			}
+			const double room = std::max(log(1e-4 * matter / (m[r] * mixture)), 0.0);
+			return mixture * (by <= room ? exp(by) : exp(room) * (1.0 + by - room));
+		};
 		double moved = 0.0;
 		for (size_t r = 0; r < reacting; ++r) {
 			double &q = out.quanta[at[r]];
@@ -484,7 +506,7 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 					q = 0.0;
 					active[r] = 0;
 				} else {
-					q *= exp(std::clamp(take * (step[r] / m[r] - grows[r]), -30.0, 700.0)) * std::max(1.0 + take * grows[r], LAST);
+					q *= factor(r);
 				}
 			}
 		}
@@ -509,7 +531,7 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 		}
 		if (take < 1.0) {
 			stale = moved < 2.0 && moved > 0.5 * best ? stale + 1 : 0;
-			crawled = take < 1e-3 ? crawled + 1 : 0;
+			crawled = take < 1e-3 && !thinned ? crawled + 1 : 0;
 			if (crawled >= CRAWL) {
 				return refuse("the rounds take next to nothing of their steps");
 			}
