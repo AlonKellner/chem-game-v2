@@ -353,3 +353,8 @@ resolution, `combustion` 0.003, `combustion_ideal` 0.023, `oxygen_chlorate` (the
 moved on their own as main landed (they differ from main's newer records as much): not this stage's, and none was
 listed for approval. The records were not committed: main moves them faster than a branch can hold them, and the train
 makes them again on its merge (both sides). No golden other than the digests changes; no approvals list from 1293.
+
+Sessions (`make sessions`, this Mac): `pressure` made again, 135 readings moved, the most by 0.587 of its resolution
+(the flask's pressure, water and temperature under the burner: methane's molar mass and the air worked out); `demo`'s
+digests moved, none of its readings. The gate's `pressure_session`,
+`chem_tool_tables_in_play` and `chemsim_run` read that record.
