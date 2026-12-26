@@ -271,7 +271,6 @@ Record<Item> make_item_record() {
 	f.push_back(truth<Item>("submitted", ITEM(submitted)).always().req().not_digested());
 	f.push_back(truth<Item>("burst", ITEM(burst)).always().req());
 	f.push_back(truth<Item>("clamped", ITEM(clamped)).when([](const Item &x) { return x.clamped; }).since(1199));
-	f.push_back(truth<Item>("in_hand", ITEM(in_hand)).when([](const Item &x) { return x.in_hand; }).since(1559));
 	f.push_back(whole<Item>("col", ITEM(col)).always().req().not_digested());
 	f.push_back(whole<Item>("row", ITEM(row)).always().req().not_digested());
 	// (written always since they came; read where they are, an older save without them taking their defaults)
@@ -675,6 +674,7 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "profile", "profile_from", "profile_wet_k", "profile_dry_k", "split_to", "laid_at", "burnt_at", "contact_span", "facing_span", "room_span", "facing_pieces", "face_knots" },
 		"(Stage 591) its wall's profile, where its split goes, where what comes to it is laid, its faces' stretches and knots: worked out again at each step from what is saved"));
 	f.push_back(derived<Item>({ "strain", "hoop_k", "hoop_cm", "hoop_made", "profile_made" }, "(Stage 714) its glass's stress read again from its cells each step, its hoop reading a cache of its profile"));
+	f.push_back(derived<Item>({ "in_hand" }, "(Stage 1559) what the screen's hand holds, told by lift and set_down: the screen's, not saved (a lab opened again stands with an empty hand, as its screen does), so a hand that only holds moves no digest"));
 	f.push_back(derived<Item>({ "boil_safe_cm3", "boil_safe_w" }, "(Stage 989) a liquid and a heat under which the vessel was found not to boil over, for warn_boil_over (a cache: read again past either)"));
 	f.push_back(derived<Item>({ "boil_read_step", "floor_read", "boil_read" }, "(Stage 953) its floor and its boil as swell_liquids read them this step, for bump_liquids after it in the same step (a cache: read again where its step is not this one)"));
 	f.push_back(derived<Item>({ "walls_knobs" }, "its wall's knobs as its walls were last worked out at (Stage 271): worked out again at a loaded lab's first step"));
