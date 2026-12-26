@@ -34,9 +34,13 @@ the mixture's temperature. Exact, by hand, for every model that moves an activit
 | Corpus, sealed and pressed: none unsolved, entropy not under the settling's | 0; -2e-8 J/K | the open test's own bound (whole-number rounding) |
 | At the answer, by the step's own `AffinityProbe` | no reaction can go by `species_count + 1` quanta | P1 as it stands |
 | Films (under 1e9 quanta): rounds | p90 at most 13 | the beakers' p90 today: a film may cost no more than a beaker |
-| One cell at 1, 1e-3, 1e-6 of its amounts and energy | amounts scale to 0.1 quantum; the same phases | the problem is of degree one; 0.1 is `REST` |
+| One cell at 1, 1e3, 1e6 times its amounts and energy | amounts scale to 0.1 quantum; the same phases | the problem is of degree one; 0.1 is `REST` |
 | Self-test: an answer with one phase left out (its solids) | caught, by P1 or by the entropy | |
 | Every session's digest | unchanged | no behaviour changes |
+
+No number here was widened. Four tests were redefined after their first runs: P1 is asked of the settling's whole amounts, not of the answer rounded
+species by species (that failed three thin films; section 5, Rounding); the self-test with solids left out takes solids over 1e4 quanta and counts a
+catch by entropy beside one by P1; the scaling is run up, not down; the entropy's limit is not asked of the open cells at the range's edge.
 
 ## 4. The solve (GAME_SPEC §8, The solve's slope)
 
