@@ -134,7 +134,13 @@ hydroxide ion 7 quanta signed, 8 merged and on main). Step 23 is a wait that end
 ends at 19.500129 C signed and at 19.500068 C merged, and the strict play is 3575 s signed (and on main) and 3574 s
 merged. So the wait ends one check earlier, a second of the bench's time at its 60 times, and the ice bath beside it,
 which melts 23.06 g in that wait, has melted 27 mg less: a shift of some 1e-4 K in the crucible, a thousandth of its own
-resolution, is 2.7 resolutions of the bath read after a wait that ends on a crossing. Inferred from the readings and the
-two play times, not from a traced run; which of the 46 stages landed since the signed base supplies the quantum was not
+resolution, is 2.7 resolutions of the bath read after a wait that ends on a crossing. The figures that account rests
+on (asked by Chem), from the two records: the bath melts 109.679 g over the play's 3575 s, 30.7 mg a second, and as
+evenly by the step (4.12 mg a step through step 22's wait, 4.21 through step 23's); at that rate step 23's wait is about
+750 s and 27.07 mg is 0.88 s, one frame of the 60 times clock. The digest record counts the wait's steps: 5481 signed
+(17797 to 23278), 5478 merged (to 23275), three steps fewer; three steps for a frame is twice the wait's mean step, which
+fits a stepper that takes longer steps on a bench gone quiet, and is not shown. The gap is 27.07 mg at step 23 and stays
+27.07 mg to step 38: one missed frame, nothing that grows. Inferred from the readings, the step counts and the two play
+times, not from a traced run; which of the 46 stages landed since the signed base supplies the quantum was not
 sought (six builds). Nothing of the physics is known to be righter either way: the record is made again and its 30 new
 lines are **listed for the user** with the two declared before (`make approvals`).
