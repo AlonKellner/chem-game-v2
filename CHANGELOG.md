@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1567; what a land names reaches the entry its sign-off made)
+
+- Tooling (docs/TDD_1567_WHAT_A_LAND_NAMES.md): the land's CARRIES, WITH, LANE and PRIORITY are taken by a branch its sign-off had queued already;
+  they were dropped unsaid, and Stage 1345 was held for a stage its land carried. CARRIES=773 is read as stage-773.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
