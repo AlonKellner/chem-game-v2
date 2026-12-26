@@ -41,6 +41,7 @@
 #include "lab/calculator.hpp"
 #include "lab/compendium.hpp"
 #include "lab/compendium_page.hpp"
+#include "lab/structures.hpp"
 #include "lab/periodic_table.hpp"
 #include "lab/predict.hpp"
 #include "lab/sign_cards.hpp"
@@ -1054,7 +1055,15 @@ struct Ui::Impl {
 		std::vector<typeset::Laid> runs;
 		Rect picture;
 		float h = 0.0f;
+		const structures::Picture *structure = nullptr; // (Stage 1423) its structure, drawn in `picture`; none: its formula there
 	};
+	// (Stage 1423, §13.26) a structure picture drawn in `box`, centred, its bonds structures::bond_px long, faded by `a`
+	void paint_structure(const structures::Picture &p, const Rect &box, float a);
+	// (Stage 1423) the structure a card shows: its species' picture where its bonds are MIN_CARD_BOND_PX or more in the
+	// card's box (a big dye's is its page's)
+	static const structures::Picture *card_structure(const cards::Content &c);
+	// (Stage 1423) the open card of a substance's name that shows its structure ("card:structure:<species>"), or none
+	const NameCard *card_of_structure(std::string_view species) const;
 	CardLaid card_laid(const cards::Content &c, float x, float y, float w) const;
 	std::vector<NameSpot> names_shown() const; // every name on the screen now: a panel's (where it is open), an open card's
 	void names_pointer(float x, float y); // the pointer on the screen
@@ -1063,6 +1072,7 @@ struct Ui::Impl {
 	bool names_unpin(); // (Esc) false where none was pinned
 	bool names_moving() const; // a rest on a name counting to its card, or a card fading: the screen's clock is wanted each frame
 	bool card_covers(float x, float y) const; // a point of the screen under an open card (one fading out covers nothing)
+	bool badge_covers(float x, float y) const; // (Stage 1525) a point of the screen a reaction sign's badge takes a press at
 	// the nearest part of a name's area (`area`, the layout's; x, y its point on the screen, moved there) that `covered`
 	// leaves seen and name_at names; false for none
 	bool part_seen(std::string_view what, const Rect &area, float &x, float &y, const std::function<bool(float, float)> &covered) const;
@@ -1987,6 +1997,8 @@ struct Ui::Impl {
 	bool rotored(int index, Rect &at, bool &in_hand, float *off = nullptr) const;
 	void caps_follow();
 	float cap_share(const ItemView &v) const; // how much of its cap is drawn now (0 to 1)
+	// (Stage 1473) whether its cap is on as the lab has it: a screw cap, or a spirit burner's
+	static bool cap_on(const ItemView &v) { return v.screwed || (v.spirit && v.capped); }
 	void supports_follow(); // which are needed now: as hand_follow
 	bool unfolding() const; // whether any of them is on its way
 	// (Stage 61) the supplies' pictures, by what is drawn of each (picture_key); the one being captured apart (its
@@ -2757,6 +2769,7 @@ struct Ui::Impl {
 	std::vector<ListRow> list_rows() const; // the tab shown's (none on another)
 	float log_row_height(const LoggedReaction &r) const;
 	std::vector<typeset::Run> log_row_runs(const LoggedReaction &r) const;
+	std::string log_row_words(const LoggedReaction &r) const; // (Stage 1514) its equation in words, as it may be told (shown_as)
 	double list_height(int tab) const; // all its rows, px
 	bool list_rect(const std::string &name, Rect &r) const;
 	std::string bench_id() const;
