@@ -36,7 +36,8 @@ height. Its sides are held apart while it stands (as a divider's).
 | `bw30` | 3.34 L m⁻² h⁻¹ bar⁻¹ | 0.2 µm × 128,000 | nothing | 1 | DuPont FilmTec BW30-400, Form 45-D01505-en Rev. 4 (calibrated: docs/DATA_SOURCES.md, Membranes) |
 
 Visking (regenerated cellulose dialysis tubing) waits for Ginzburg and Katchalsky 1963, its L_p, σ and ω for urea,
-glucose and sucrose: paywalled at its publisher, behind PMC's browser check and refused by Europe PMC from here.
+glucose and sucrose: paywalled at its publisher, behind PMC's browser check and refused by Europe PMC from here. (Stage 882: they came by
+Katchalsky's review, docs/DATA_SOURCES.md, "Membranes (Stage 882)".)
 
 ## The knob's code (the inbox's request 405)
 

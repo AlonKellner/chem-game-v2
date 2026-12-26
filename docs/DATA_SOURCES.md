@@ -2047,7 +2047,7 @@ oxidises iodide at Jette and King's rate...`, `measured: triiodide's balance is 
   kJ but Na₂S₂O₃'s (−1132.40, p. 2-307; its ions' sum −1128.74). **Manganese**: CIAAW's abridged 54.938.
 - **Pitzer's parameters** (Pitzer and Mayorga 1973, the LBL-1434 preprint, Table VI, as (4/3)β⁰, (4/3)β¹ and
   (2^(5/2)/3)C^φ, converted): Na₂S₂O₃ 0.06615, 1.2758, 0.003739 (to 3.5 mol/kg); MnCl₂ 0.3272, 1.5503, −0.0205 (to 2.5). Not
-  found open: KMnO₄, K₂S₂O₈, MnSO₄ (Pitzer and Mayorga 1974 not read): their ions meet by Debye and Hückel's part alone.
+  found open: KMnO₄, K₂S₂O₈: their ions meet by Debye and Hückel's part alone. MnSO₄'s is Pitzer and Mayorga 1974's since Stage 563.
 - **Diffusion** (the CRC Handbook, Vanýsek, *Ionic conductivity and diffusion at infinite dilution*): MnO₄⁻ 1.632e-9,
   Mn²⁺ 0.712e-9, S₂O₃²⁻ 1.132e-9, S₂O₈²⁻ 1.145e-9 m²/s. None read for I₂, I₃⁻ (estimated since Stage 563) and S₄O₆²⁻ (left at nought, as Stage 81's
   complexes).
@@ -2210,7 +2210,7 @@ this sheet's conditions. The gate (`test_membrane_lab.cpp`) holds the table's ow
 within 2 %, the flux to 45.05 L m⁻² h⁻¹ within 2 % and the rejection to 99.5 % within 0.05 %.
 
 **Not read.** Ginzburg and Katchalsky 1963 (J. Gen. Physiol. 47, 403: Visking and wet gel cellophane's L_p, σ and ω for
-urea, glucose and sucrose) is behind its publisher's paywall and PMC's browser check; Visking tubing waits for it.
+urea, glucose and sucrose) is behind its publisher's paywall and PMC's browser check. Its values came by a review in Stage 882: the next section.
 
 ## Membranes (Stage 882)
 
