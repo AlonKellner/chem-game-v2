@@ -651,7 +651,9 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	p.click("panel:slider@1");
 	p.click("panel:pour");
 	p.drag("item:flask", "item:crucible");
-	p.click("panel:tip:copper_sulfate_pentahydrate");
+	// (Stage 1511) a hand tips a mixed heap whole: the flask boiled on toward dryness holds the lower hydrates beside the
+	// pentahydrate (0.6 g of the trihydrate, 0.5 g of the monohydrate), so its one tip chip is "the solid"
+	p.click("panel:tip:solid");
 	const auto drained = [&] { return p.item("crucible").liquid_ml < p.item("crucible").pores_ml + 0.6 + 0.1; }; // (its frit's own 0.6 mL)
 	p.watch(drained, 600);
 	MESSAGE("the cake keeps " << p.item("crucible").liquid_ml << " mL, its pores " << p.item("crucible").pores_ml << " mL, under " << p.item("crucible").solid_ml << " mL of crystals");
