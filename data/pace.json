@@ -43,94 +43,113 @@
 			}
 		},
 		"alum": {
-			"samples": 320,
+			"all_steps": 19142,
+			"most_steps": 233,
+			"samples": 261,
 			"worst": 22.1,
+			"work_all": 365203832671,
+			"work_most": 4404937032,
 			"x100": {
-				"samples": 320,
+				"all_steps": 4440,
+				"most_steps": 215,
+				"samples": 261,
 				"worst": 26.5,
 				"work_all": 83360326170,
-				"work_most": 4287867074,
-				"all_steps": 4440,
-				"most_steps": 215
+				"work_most": 4287867074
 			},
 			"parts": [
 				{
-					"all_steps": 5985,
+					"all_steps": 5284,
 					"most_steps": 233,
-					"samples": 93,
-					"work_all": 96115212473,
+					"samples": 81,
+					"work_all": 84486195145,
 					"work_most": 4017000305,
 					"x100": {
-						"all_steps": 1656,
+						"all_steps": 1452,
 						"most_steps": 215,
-						"samples": 93,
-						"work_all": 25002847488,
+						"samples": 81,
+						"work_all": 22005378126,
 						"work_most": 3481659279
 					},
-					"points": "fa01db8b5cbe9a8b17a1d2f989346c5da10b"
+					"points": "8eb309a4bd7ed4684665d6ff54f3599f0d1e"
 				},
 				{
-					"all_steps": 4140,
+					"all_steps": 3360,
 					"most_steps": 60,
-					"samples": 69,
-					"work_all": 69295410799,
-					"work_most": 1128097933,
+					"samples": 56,
+					"work_all": 59710062522,
+					"work_most": 1121422982,
 					"x100": {
-						"all_steps": 749,
-						"most_steps": 15,
-						"samples": 69,
-						"work_all": 12586181440,
-						"work_most": 254064473
+						"all_steps": 513,
+						"most_steps": 13,
+						"samples": 56,
+						"work_all": 9097218172,
+						"work_most": 209269471
 					},
-					"points": "fa01db8b5cbe9a8b17a1d2f989346c5da10b"
+					"points": "8eb309a4bd7ed4684665d6ff54f3599f0d1e"
 				},
 				{
-					"all_steps": 4020,
-					"most_steps": 60,
-					"samples": 67,
-					"work_all": 62107790372,
+					"all_steps": 3543,
+					"most_steps": 63,
+					"samples": 59,
+					"work_all": 55438036826,
 					"work_most": 949992938,
 					"x100": {
-						"all_steps": 660,
+						"all_steps": 600,
 						"most_steps": 10,
-						"samples": 67,
-						"work_all": 11069977276,
+						"samples": 59,
+						"work_all": 9982346473,
 						"work_most": 172873821
 					},
-					"points": "fa01db8b5cbe9a8b17a1d2f989346c5da10b"
+					"points": "8eb309a4bd7ed4684665d6ff54f3599f0d1e",
+					"owed": {
+						"why": "since Stage 773 (the inbox, q1310 and q1392): alum's carried acid film holds the guide; Stage 1376 (the guide judging a species by its components' share) owes the fix",
+						"x100": {
+							"most_steps": 12
+						}
+					}
 				},
 				{
 					"all_steps": 5718,
 					"most_steps": 159,
-					"samples": 90,
+					"samples": 64,
 					"work_all": 112663299198,
 					"work_most": 4325841656,
 					"x100": {
 						"all_steps": 1367,
 						"most_steps": 155,
-						"samples": 90,
+						"samples": 64,
 						"work_all": 30578680652,
 						"work_most": 4209115682
 					},
-					"points": "fa01db8b5cbe9a8b17a1d2f989346c5da10b"
+					"points": "8eb309a4bd7ed4684665d6ff54f3599f0d1e",
+					"owed": {
+						"why": "since Stage 773 (the inbox, q1310 and q1392): alum's carried acid film holds the guide; Stage 1376 (the guide judging a species by its components' share) owes the fix",
+						"all_steps": 6895,
+						"most_steps": 1510,
+						"work_all": 197845138739,
+						"work_most": 55481584905,
+						"x100": {
+							"all_steps": 3765,
+							"most_steps": 1507,
+							"work_all": 132571277444,
+							"work_most": 55122695246
+						}
+					}
 				}
 			],
 			"owed": {
-				"why": "since Stage 773; Stage 1376 owes the fix (the inbox, q1392)",
-				"most_steps": 1520,
-				"work_all": 412809905992,
-				"work_most": 56880566754,
+				"why": "since Stage 773; Stage 1376 owes the fix (the inbox, q1392); and since Stage 773 (the inbox, q1310 and q1392): alum's carried acid film holds the guide; Stage 1376 (the guide judging a species by its components' share) owes the fix",
+				"most_steps": 1510,
+				"work_all": 398294656878,
+				"work_most": 55492175890,
 				"x100": {
-					"all_steps": 6341,
-					"most_steps": 1509,
-					"work_all": 177737173826,
-					"work_most": 56568472115
+					"all_steps": 6345,
+					"most_steps": 1507,
+					"work_all": 173938851133,
+					"work_most": 55135033434
 				}
-			},
-			"work_all": 365203832671,
-			"work_most": 4404937032,
-			"all_steps": 19923,
-			"most_steps": 233
+			}
 		},
 		"ammine": {
 			"all_steps": 6557,
