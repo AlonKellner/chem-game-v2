@@ -1,0 +1,68 @@
+# TDD 1559: a marked place on the bench, and the hand
+
+GAME_SPEC §13.24, "A marked place on the bench" and "The hand". Puzzle 2a ("set the cup down on A"); the user asked for
+"a general place goal, reusable later". The design was settled with Puzzle (approved: one colour, one square, `on_mark`
+built on Stage 1550's `square_x`/`square_y` rather than as a reading of its own, the letter fixed). Mishap asked that
+the hand be the lab's fact, per item and saved, so Stage 1551's burn can read it. Stacked on Stage 1550 (its squares'
+reading), so it lands after 1550.
+
+## What a mark is
+
+- An item of kind `mark` (`Kind::Mark`, kinds.cpp): one square, `"label"` its letter, no cell, no matter. It is built
+  clamped (`build_mark`), so every lifting command refuses it (Stage 1199's `clamped_not_lifted`), and `lift` too.
+- It takes no room: `standing_in` (placing, restoring, setting beside) and a move's overlap both pass over a mark, so
+  anything may be set down over it.
+- `on_mark` (conditions.cpp for the view, lab_items.cpp for the lab, the same law): the item's square read as Stage
+  1550 reads it (on the bench, not in the hand), and the mark's square under its footprint: 1, else 0. A mark the
+  bench does not hold, or a measure that is not a mark, reads nothing, so a goal naming it is never met.
+
+## The hand
+
+- `Item::in_hand`, declared in state_tables (`since(1559)`, written only while true, so no save without a carry
+  moves), told in `ItemView::in_hand`, read as `in_hand` (1 or 0).
+- `lift` (a LIFTS command: refused for a clamped thing, a mark, or what is off the bench) and `set_down` (anything in
+  the hand, wherever it went). A second lift or a set_down of what is not held is refused.
+- What is in the hand stands nowhere: `square_x`/`square_y` read nothing and `on_mark` reads 0. This replaces any rule
+  on the screen's side: the goal reads the lab's fact.
+- The screen (`Ui::Impl::tell_hand`, each frame after the lab's last steps are collected) compares the lab's hands with
+  its own carry (`carrying` and `drag`) and sends a lift or a set_down when they differ. It is sent to the lab
+  directly, not through `act`: a hand is no gesture of its own and says nothing on the screen. One place serves
+  every way a carry ends (put down, put back, stowed, trashed, a fresh start), without a call in each.
+
+## What is seen
+
+- The tape: four slabs of `tape_yellow` (ui_kinds.cpp `body_mark`), 1 cm wide (at most a quarter of the square), laid
+  2 mm in from the square's edges, 0.2 mm thick, half a square behind what stands on it.
+- `tape_yellow` is a measured yellow pigment: the BabelColor average of the ColorChecker Classic's yellow patch,
+  fitted as a base, a logistic rise and one band (a surface may now have a `rise`, as a transmitting medium may).
+  Gate test: within 0.015 of all 36 measured values (the fit's own worst is 0.011). `docs/DATA_SOURCES.md`, "A mark's
+  tape".
+- The letter is a dark chip of the screen's own (`paint_marks`, `mark_chip`), 24 px high, in the middle of the square
+  at every zoom, drawn under the HUD labels. It is the label, whatever stands there.
+- The tree: a mark is told as an item, `item:<id>`, its label "mark A" and its value "nothing stands on it" or "on it:
+  <name>". Its readout's line says the same.
+
+## Tests (`native/tests/game/test_marks.cpp`)
+
+1. Lab: carried over the mark and held 3 s, not on it and the goal not met. Set down, it is on it; the goal is met
+   after its `for_s` of 2 s, not before. Lifted again, it is off.
+2. Lab: a mark refuses lift and move; a set_down of what is not held and a second lift are refused; the label stays
+   "A"; an unknown mark reads nothing.
+3. Lab: saved mid-carry, the bench opens again mid-carry, and set down it is out of the hand.
+4. Measured: the tape's reflectance against the 36 values.
+5. Screen, at a person's pace: the cup walked to over 24 frames, picked up (in the hand), walked a second to over the
+   mark and held 3 s (not on it, the goal waiting, the mark telling "nothing stands on it"), put down (out of the hand,
+   on it, "on it: cup", the label and the drawn letter still "A" where they were), met after 2.5 s.
+6. Screen: drawn flat, a yellow band at the mark's square.
+
+On 1550's tip all six fail: there is no `mark` kind, no `lift` and no `on_mark`.
+
+## Records
+
+The screen now sends `lift` and `set_down` as it carries, and these go into the lab's journal. A session's record that
+counts commands or hashes the journal may move. Every walked experiment carries things, so records of that kind are
+made again on the train, listed here when they move. No state digest moves: `in_hand` is saved only while true, and
+no record is taken mid-carry.
+
+Left out: marks of other colours, sizes or shapes (Puzzle: one for now); a mark placed or moved by the player (it is
+the author's); an on-screen hint of the goal at the mark (the goal strip carries it, Stage 1513).

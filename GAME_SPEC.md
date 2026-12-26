@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1567.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1567.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -10949,6 +10949,22 @@ limits and by how much of it is in the air.
     one at a marked place. A vessel held, carried, in the cabinet, the outbox or the trash, on another's mouth or
     standing in one reads nothing, so a cup carried over a mark can never count as placed and a goal's `for_s` (§13.5)
     times the putting down alone.
+  - **A marked place on the bench** (Stage 1559, `docs/TDD_1559_MARKS.md`; puzzle 2a, Puzzle's design): an item of
+    kind `mark`, `{"id": "spot_a", "kind": "mark", "at": [c, r], "label": "A"}`, one square, the bench's own (clamped:
+    never lifted, moved or put away) and taking no room: anything may stand over it. It is drawn by the pass as a
+    square of yellow vinyl tape 1 cm wide laid 2 mm in from its square's edges, behind what stands on it
+    (`surfaces.tape_yellow`, a measured yellow pigment's reflectance: `docs/DATA_SOURCES.md` "A mark's tape"); its
+    letter is the author's label, a dark chip of the screen's own in the square's middle, the same whatever stands
+    there. One colour and one size for every mark. The quantity `on_mark`, its measure the mark's id: 1 while the item
+    STANDS on the bench (where a vessel stands, above) with the mark's square under its footprint, 0 otherwise, and
+    nothing of a mark the bench does not hold. The tree tells a mark as an item: "mark A", its value "nothing stands on
+    it" or "on it: <name>".
+  - **The hand** (Stage 1559): the lab keeps what is in the person's hand, `Item::in_hand`, saved (a bench saved
+    mid-carry opens again mid-carry). The commands `lift` and `set_down` (`{"do": "lift", "item": id}`) say so; the
+    screen sends them as its carry begins and ends, however it ends (put down, put back, stowed, a fresh start), and a
+    lift is a lifting command (refused for a clamped thing). A thing in the hand reads `in_hand` 1, and nothing of
+    where it stands (`square_x`, `square_y`, `on_mark` 0): the lab's fact, not the screen's, which Stage 1551's burn
+    reads with what is worn.
   - Of the four pieces only the mask has a cause when this lands: the gloves wait on the burn table (Stage 1551) and
     the goggles and coat on the spill stage. The other three are worn and inert until then, and the lab says so.
 - **The lungs' bar** (`LabView::lungs`, state): full at 1. Over a gas's short-term limit it falls by how far over the
