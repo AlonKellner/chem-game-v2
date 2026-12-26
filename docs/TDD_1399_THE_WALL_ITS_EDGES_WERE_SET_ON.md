@@ -147,7 +147,8 @@ when it was full. A small rise in strain on tipping could therefore be REAL, and
 that glass does not obey.
 
 The sizes support taking this seriously rather than dismissing it: **0.022 and 0.026 of the glass's strength, where the
-lab warns at 0.5**. These are not a vessel near breaking; they are a fifth of a warning. And WS1 has already ruled out
+lab warns at 0.5**. These are not a vessel near breaking; they are about **a twentieth** of a warning (0.022/0.5 is
+one part in 23, 0.026/0.5 one in 19). I first wrote "a fifth" here, out by a factor of four; Chem corrected it. And WS1 has already ruled out
 the split-pairing as the source, so what remains is a real flux or a wrong model of one.
 
 **So the next block does arithmetic before it touches code**: work out BY HAND, from GAME_SPEC §6's own formula, the
