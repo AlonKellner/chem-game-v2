@@ -34,7 +34,11 @@ bool starts(std::string_view s, std::string_view p) {
 constexpr uint32_t BOX_FILL = 0x30353cffu, BOX_EDGE = 0x4a5260ffu, CITE_FILL = 0x2b2f36ffu, CITE_EDGE = 0x5a6270ffu;
 constexpr float ROW_H = 28.0f, FIELD_H = 28.0f, PAGE_STEP = 40.0f, CITE_W = 380.0f;
 
-// a value's text as runs: what follows a '^' raised (a power of ten)
+} // namespace
+
+inline namespace ui_impl { // (ui_impl.hpp's)
+
+// a value's text as runs: what follows a '^' raised (a power of ten); (Stage 1486) shared with the reference's tables
 std::vector<typeset::Run> value_runs(const std::string &value, uint32_t color) {
 	std::vector<typeset::Run> out;
 	const size_t hat = value.find('^');
@@ -54,6 +58,9 @@ std::vector<typeset::Run> value_runs(const std::string &value, uint32_t color) {
 	return out;
 }
 
+} // namespace ui_impl
+
+namespace {
 
 std::string number_text(double x) {
 	return text_of("%.4g", x);
