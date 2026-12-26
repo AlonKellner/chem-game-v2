@@ -339,7 +339,7 @@ TEST_CASE("measured: each salt's flame, as the optics draws it, has its measured
 	const auto refs = references();
 	// known wrong, past a limit (flame_band_ratios): copper (its CuOH's bands so read, 0.020 off their colour)
 	const std::map<std::string, double> known_wrong = { { "copper", 0.021 } }; // (Stage 1449: calcium off it, 0.0193 on main)
-	// (Stage 1449) calcium and strontium held again: printed and not held since Stage 1222 (docs/TDD_1222_FLAME_SHAPE.md: 0.0239
+	// (Stage 1449) calcium and strontium held again: known wrong from Stage 1222 (docs/TDD_1222_FLAME_SHAPE.md: 0.0239
 	// off each with the feed's depth and Voigt wings), their limits kept; they hold on main at 2d4ae6d7e
 	for (const char *salt : { "sodium", "lithium", "calcium", "strontium", "barium", "copper" }) {
 		const std::array<double, 3> light = salt_light(salt), whole = flame_light(salt);
@@ -357,14 +357,15 @@ TEST_CASE("measured: each salt's flame, as the optics draws it, has its measured
 	}
 }
 
-TEST_CASE("measured: a potassium flame is on the line from the burner's own flame toward potassium's light; its lilac, off the plain flame by more than the limit, known wrong (Stage 1195)") {
+TEST_CASE("measured: a potassium flame is on the line from the burner's own flame toward potassium's light, and its lilac shows beside the burner's blue (Stage 1195, 1491)") {
 	const std::array<double, 3> plain = flame_light("none"), with = flame_light("potassium");
 	const Uv blue = uv_of_rgb(plain.data()), lilac = uv_of_rgb(with.data()), k = uv_of_xy(0.676, 0.238);
 	MESSAGE("plain flame u'v' " << blue.u << ", " << blue.v << "; with potassium " << lilac.u << ", " << lilac.v);
 	CHECK(from_segment(lilac, blue, k) <= LIGHT_LIMIT);
-	// known wrong (potassium_lilac_faint): off the plain flame by 0.008 alone (its light too faint beside the burner's blue to show its lilac)
+	// (Stage 1491, the user's q1552 on q1217's "K visible lilac", docs/TDD_1491_ROLLOFF_MARKS.md) its lilac shows: off the
+	// plain flame by more than the test's floor (Stage 1195's, which Stage 1222 read as showing)
 	const double shows = apart(lilac, blue);
-	CHECK_MESSAGE(!(shows > LIGHT_LIMIT), "potassium's lilac shows now: take it off the known-wrong list");
+	MESSAGE("potassium's flame off the plain flame by " << shows);
 	CHECK(shows > 0.005);
 }
 

@@ -77,19 +77,6 @@
    "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: known wrong until a Screen/Artifact stage draws a streak as its time average"
   },
   {
-   "id": "flame_salt_brightness",
-   "file": "native/tests/game/test_exposure.cpp",
-   "case": "exposure: the picture and its truth at an exposure: the bench darker by it, a light brighter than the display its own colour still (Stage 90)",
-   "kinds": [
-    "said",
-    "warn"
-   ],
-   "owner": "Torch",
-   "why": "a sodium flame's red shown 0.984, not the display's brightest (the feed's depth, its Voigt wings)",
-   "until": "the display's highlight roll-off for emitted light (request 1193 C), Torch's stage",
-   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: known wrong until the highlight roll-off stage (request 1193 C)"
-  },
-  {
    "id": "potassium_flame_feed_depth",
    "file": "native/tests/game/test_flame.cpp",
    "case": "measured: potassium's violet line beside its red gives Meyerriecks and Kosanke's lilac, and copper chloride's bands their blue (Stage 498)",
@@ -114,32 +101,6 @@
    "why": "a thermal line 40 room whites at the feed's depth, not under 10",
    "until": "the display's highlight roll-off for emitted light (request 1193 C), Torch's stage",
    "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: known wrong until the highlight roll-off stage (request 1193 C)"
-  },
-  {
-   "id": "flame_salt_brightness",
-   "file": "native/tests/game/test_flame_brightness.cpp",
-   "case": "brightness: a salt's flame at its middle is as bright as its glow there, and falls from it; most of a sodium flame within the display (Stage 1222)",
-   "kinds": [
-    "said",
-    "warn"
-   ],
-   "owner": "Torch",
-   "why": "a sodium core drawn as one flat orange: 281 of 2,632 pixels",
-   "until": "the display's highlight roll-off for emitted light (request 1193 C), Torch's stage",
-   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: known wrong until the highlight roll-off stage (request 1193 C)"
-  },
-  {
-   "id": "potassium_lilac_faint",
-   "file": "native/tests/game/test_flame_colours.cpp",
-   "case": "measured: a potassium flame is on the line from the burner's own flame toward potassium's light; its lilac, off the plain flame by more than the limit, known wrong (Stage 1195)",
-   "kinds": [
-    "said"
-   ],
-   "owner": "Torch",
-   "why": "potassium's lilac 0.008 off the plain burner's blue, too faint to show; held as not showing",
-   "until": "",
-   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, \"potassium's lilac too faint beside the burner's blue (Stage 1195)\"",
-   "follow_up": "Torch to reconcile with q1217, where the user chose \"K visible lilac\": this test holds that it does not show"
   },
   {
    "id": "flame_band_ratios",
