@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1479.8 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1504.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -751,10 +751,12 @@ reactions to the step, gas activities, affinity and the affinity factor.
   joined by conducting edges is solved at once over the step**, `C dT/dt = −K T + r`, its capacities and
   conductances as the step begins and a reservoir's temperature fixed (Stage 2's edge-by-edge relaxation let the last
   edge win over a long step: a flask between a flame and the room came out 250 K colder at steps of 10 s). A network
-  of one or two cells in closed form, exactly; of up to 64 by backward Euler over the step and over its two halves,
+  of one or two cells in closed form, exactly; of more, whatever its size (Stage 1461: one of more than 64 cells was
+  skipped, and conducted nothing: sixteen test tubes in a water bath stayed cold), by backward Euler over the step and
+  over its two halves,
   extrapolated (Richardson's: second order), each solve direct by an elimination kept in the network's own terms
-  (Grassmann, Taksar and Heyman's: every pivot a sum of positive terms, nothing lost however stiff); a larger network,
-  or one whose solution would take a cell past the network's extremes as the step began or make less entropy than
+  (Grassmann, Taksar and Heyman's: every pivot a sum of positive terms, nothing lost however stiff); one whose solution
+  would take a cell past the network's extremes as the step began or make less entropy than
   nothing, edge by edge by exact two-body relaxation in turn, `Q = C_eff (T_a − T_b)(1 − e^(−UA·h/C_eff))` with
   `C_eff = C_a C_b / (C_a + C_b)` (against a reservoir, the cell's capacity). Between two reservoirs, `Q = UA ΔT h`.
   An edge moves `UA` times its difference's integral over the step; on the tree of each network's strongest edges (to
@@ -2234,7 +2236,8 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
 - **Solution law** (`"law": "solution"`, Stage 87): a reaction among dissolved species, in moles of the reaction per
   kg of the cell's solvent per second,
   `r = k(T) · Π m_j^{n_j} · (Π γ_j^{n_j} / γ‡) · f(A)`, `orders` its list of species `j` with their orders `n_j`
-  (one to four, each ≥ 0), `m_j` each one's molality.
+  (one to four, each ≥ 0), `m_j` each one's molality: (Stage 1448) the activities' own (§10), mol per kg of the cell's
+  liquids that hold what is dissolved, each by its mass; a liquid that dissolves nothing (an oil, mercury) is not in it.
   - **Activities** (Brønsted and Bjerrum's primary salt effect): each `γ_j` the activity model's (§10), and `γ‡` the
     activated complex's, a particle of their charge `z‡ = Σ n_j z_j` with the model's Debye–Hückel part alone. Oppositely
     charged reactants (crystal violet and hydroxide) slow as the ionic strength rises, like charges speed, a neutral
@@ -9009,7 +9012,9 @@ stand on.
   experiment is, and a catalogue with one that is not, or one without a kind or a known section, is refused whole.
   (Stage 1365, the user's look of 2026-12-25) A puzzle's `"number"` is its number in the walk-throughs, shown before its
   title in the list and on its card ("48. Green"), so the user's notes, the reports and the docs use one number; every
-  number and title is held to the walk-throughs' headings by a test, and changes only with the user's word.
+  number and title is held to the walk-throughs' headings by a test, and changes only with the user's word. (Stage 1470) A
+  puzzle put between two carries the walk-throughs' letter, its number a string of digits and one lower-case letter
+  ("19a. Heavier water"), until the one renumbering; any other string is refused.
   Solved is chem-progress/1's, as an experiment's done (`Ui::puzzle_list`). Its benches are in `data/puzzles/`, their
   goals on bench vessels (§13.5). The first two: `pour_apart` (1, three liquids, three cups) and `one_cup_short` (2,
   one cup short), each solved in `test_puzzles.cpp` by its walkthrough's steps.
@@ -10735,8 +10740,8 @@ with, its advances precomputed at build, a gate holding the native widths to the
 Every process that gives or takes heat shows on its vessel as a sign (the user, inbox questions 1085 and 1115,
 2026-12-24): a reaction, a salt dissolving or crystallizing, a change of phase, each a reaction of the tables (§4.1). The
 sign opens to its equation, its heat and, later, its atoms coloured by where they came from. Stage 1165 builds the
-lab's side (`docs/TDD_1165_REACTION_SIGNS.md`); the screen's sign and panel, the atoms' colours and a bench's flag
-hiding what forms come after it.
+lab's side (`docs/TDD_1165_REACTION_SIGNS.md`); Stage 1367 the screen's sign and panel and a bench's flag hiding what
+forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after it.
 - **What turned** comes from the kernel's own extents (`StepFlows::extent`, §13.6: each cell's rated reactions and
   equilibria, in quanta, forward positive), nothing solved again: each step's are added to a quarter of a lab-second's
   sum, the lab keeps the last four quarters and the one filling, and a view reads them summed over the item's cells
@@ -10768,6 +10773,32 @@ hiding what forms come after it.
   change of each species, the reactions it is made of, both equations, its rate, heat, watts and whether running; with
   the vessel's total watts and what its reactions did (`ItemView::reacted`), RS1's two sides. Made only for the
   screen's view (shaped), never for a reading's.
+- **On the screen** (Stage 1367, `lab/sign_cards.hpp`, `ui_signs.cpp`; Screen's review of the mock-up): each running
+  sign of a vessel on the bench is a badge, 24 px across at every zoom, beside the vessel's top-right corner and outside
+  its glass (the mouth takes a pour's stream and the bar's foot), a row of three, then "+n". Its ring is coloured by
+  its heat, and colour is never alone: a small flame in it where it gives heat, a tick down where it takes it, "?" where
+  not known. It fades in and out over 2 s as its process starts and stops, and over a quarter second as its vessel is
+  taken up and set down or leaves the view (SM1, RS2). A badge keeps its slot while it is lit or fading, so none moves
+  along its row.
+- **Its panel** is a card (§13.26): a rest of 0.3 s on the badge opens it, a press pins it, and the pointer leaving the
+  badge, the panel and the gap between unpins it (the name cards' fold). It sits over its badge and is flipped beside the
+  row, or under the vessel, at the screen's top edge, and never covers its vessel. It says where the sign is and whether
+  it runs; its equation in runs (formulas with lowered counts and raised charges, phases after them, "->" until Stage
+  1173's drawn arrow is on main); "from" and what it takes, and "makes" and what it makes, each a name whose card opens
+  over it (the species over a fiftieth of its largest change); and its heat, "−17.8 kJ/mol, gives heat, 105 W now" or
+  "not known".
+- **A press on a badge is the sign's**: its box is exactly the badge, so a press there pins the panel and takes nothing
+  up, while a press a pixel off it, on the glass, takes the vessel up (Stage 1248).
+- **A puzzle's bench** (`"products_hidden": true`, chem-bench/2; saved, not digested) has the panel name what each sign
+  takes and show "?" for what it makes, "to find out"; the tree says "products to find out" and never names them.
+- **A secret bench** (Stage 1170's `"secret": true`, R-LESSON-2) not yet solved names no substance in a sign at all,
+  neither what it takes nor what it makes, in the tree or the drawing: its badge shows as on any bench (its ring and
+  its heat's mark), and its panel says where it runs, "a process runs here: to find out" and its heat. Its label in the
+  tree is those words. Once the bench is solved, its signs say their equations as on any bench.
+- **Accessible**: each badge is an element, `sign:<vessel>:<n>` (n its slot): a button in the group `bench`, reached by
+  Tab after its vessel's own controls. Its label is the equation as written (hidden products not named), and its value
+  "gives heat, 105 W now", "takes heat, 3.2 W now" or "not known". Enter pins its panel. `Ui::locate` and `Ui::name_at`
+  find it, its open panel as `card:sign:<vessel>:<n>`; `Ui::signs` lists the badges with their shares.
 ### 13.24 Safety: what the air does to the person
 The person at the bench breathes the room (Stage 1220, `docs/TDD_1220_WHAT_IS_BREATHED.md`; the user's item 50, the
 Inbox's q1149: "a health bar ... it should act as if it's the lungs of a person", and a room's own "because
@@ -10838,7 +10869,7 @@ page (row d), and a list of all would tell what the player has not met.
   player handles (held, carried, poured from or into, or picked out), as the readout would tell it (a wall, or a
   dissolved trace under 0.05 mg, is not), or when its name is on a card the player reads (a card opened, by rest or
   press; and the names the card shows). An element is looked at when a card of a substance whose formula has it opens, or
-  the element's own; looked at, it is new until the elements' page is seen (row d2's). Both are kept with progress
+  the element's own; looked at, it is new until its slot in the periodic table is seen (§13.33, Stage 1411). Both are kept with progress
   (§13.1's Progress, `chem-progress/1`). A substance not met is in no row and no count; a name of it in a lesson still
   opens its card.
 - **The page** (`Ui::compendium_rows`, `ui_compendium.cpp`): its title "Compendium: substances you have met (N)"; a search
@@ -10901,7 +10932,7 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   this stage's base.
 - **An element's page** (`lab::page::element_page`): its name and symbol, its tile, its atomic number and standard atomic
   weight (`data/elements.json`, IUPAC and CIAAW), and the substances met whose formula has it, each a name with its "›"
-  to its page. Its shells and configuration, and the periodic table, are row d2's.
+  to its page. Its shells and configuration are row d2's; the periodic table is §13.33's.
 - **Scrolled** by the wheel, a drag and the arrows, 40 px a notch, eased over `FOCUS_FADE_S` from where it is (SM1); a
   part out of the view fades over 14 px. `Ui::locate` finds a part only wholly in the view: `page:<species>` or
   `page:element:<symbol>` (the page), `page:back`, `page:label:<l>`, `page:source:<fact>`, `page:cite:<fact>` (its open
@@ -10909,8 +10940,42 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   `page:reactions`. In the element tree its parts are the group `page`, one stop of Tab, the arrows between them,
   scrolling it at its edge; a card's "open the page" is in the names' group, Enter on it opens the page.
 
-### 13.32 The calculator: what two substances do
+### 13.33 The periodic table
 
+The compendium's other view: the periodic table, every slot hidden until its element is looked at (Stage 1411,
+`docs/TDD_1411_PERIODIC_TABLE.md`; `docs/roadmap/COMPENDIUM.md` row d2; the user, 2026-12-24: "another view of the atom
+pages ... unlockable like in games where there are hidden slots", and the six answers of q1211; Screen's review of its
+mock-up). It goes with the notebook, as the list and the pages do (§13.27, §13.28).
+
+- **The switch** over the list's place, "substances · periodic table" (`compendium:view:substances`,
+  `compendium:view:table`), at the right of the list's search field, its chosen half drawn as a chosen filter chip is.
+  Turned, the view going fades out as the other fades in over `FOCUS_FADE_S`, from where it is (SM1); the names of the
+  one going are no names of the screen. No list of elements exists (§13.27's "elements" chip filters substances), so
+  the switch has two halves. A page opened from the table goes back to it.
+- **The slots** (`lab::ptable`, `lab/periodic_table.hpp`; `ui_ptable.cpp`): all 118 by atomic number in the standard
+  eighteen columns, the lanthanides and actinides in two rows below them, named at their left, and group 3's place in
+  periods 6 and 7 a dim "57–71" and "89–103", numbers only. A hidden slot is "?" and its outline, nothing of its element
+  (PT1). An open slot shows its atomic number, symbol and name (`data/elements.json`) in one tile colour, and only where
+  its atomic number has its source (§13.28's rule, `lab::page::sourced`; the name is the same table's, IUPAC's); an
+  element the file has not stays hidden. The view's title "Compendium: periodic table", "N of 118 found", and its foot
+  says what the marks mean.
+- **Opened by a look** (q1211, 2): a slot opens when its element is looked at (§13.27: a card of a substance whose
+  formula has it, the element's own card, its page), kept with progress as `looked`. The first time it is drawn new it
+  fades from its "?" to its element over `ptable::OPEN_FADE_S` (0.5 s); one seen before is open at once.
+- **New until seen** (q1211, 3): a slot looked at has a "new" dot (`looked_new`) until the pointer, or the keys' focus,
+  rests on it `REST_S`, or its page is opened from it (`compendium::Memory::seen`); the dot then fades out over
+  `FOCUS_FADE_S`. No sound. The reference's "elements" page (periods 1 to 4, the tables' elements) sees no slot.
+- **Pressed**: a rest on an open slot opens its element's card (§13.26: the slot a name of the screen, its card beside
+  the notebook); a press, or Enter, opens its page (`page:element:<symbol>`, §13.28) and sees it. A hidden slot does
+  nothing.
+- **Accessible**: each slot is an element of the tree, `ptable:<z>`, the group `periodic table`, one stop of Tab, the
+  arrows slot to slot by the grid's rule; an open one's label its name and its value "Cu, atomic number 29, standard
+  atomic weight 63.546; new; press for its page", a hidden one's "hidden element" and "not found yet: ...", never its
+  element. Group 3's two places are regions, `ptable:lanthanides` and `ptable:actinides`, "lanthanides, 57 to 71: the
+  rows below". The switch's halves are buttons, On when chosen. `Ui::locate` finds each while the table is shown;
+  `Ui::compendium_view` and `Ui::periodic_table` tell the view and every slot as drawn (its share and its dot's).
+
+### 13.32 The calculator: what two substances do
 Given two substances it tells their reaction (Stage 1391, `docs/TDD_1391_CALCULATOR.md`; the user's item 51: "a chemistry
 calculator, which given two molecules tells me their reaction"; the inbox's q1384, as recommended, with its conditions).
 The prediction is the lab's side (Stage 1391); its screen, on a substance's page, is Stage 1404's (below).
@@ -10997,6 +11062,72 @@ The prediction is the lab's side (Stage 1391); its screen, on a substance's page
   card following that word. The tree's value of a grey name: "not yet met: press to open its card".
 - **Where offered**: only where `calculator_allowed(bench)` is true (a puzzle shows the box only with `"tools":
   ["calculator"]`); the free lab and the tutorials always.
+
+### 13.29 The reaction log and the metal chart
+Two tabs of the notebook for planning before trying (puzzle system 12; the user's answers, inbox question 1089,
+2026-12-24; Stage 1173, `docs/TDD_1173_REACTION_LOG_AND_METAL_CHART.md`): "reactions", every process the player has seen,
+and "metals", a row for each metal met so far.
+- **The reaction log** (`lab/reaction_log.hpp`): a process is logged the first time it is seen running, a reaction sign
+  (§13.24) running and in whole numbers for a vessel on the bench (a sign in shares changes its numbers as its rates
+  do: it is no one process yet). Each net process once, by its equation as the sign writes it (in formula units where it
+  gives them): its heat per mole of that equation (or "not known", as the sign says), the vessel it was first seen in
+  and the lab's clock then, and the experiment. Kept with progress: `chem-progress/1`'s "reactions", written only
+  where it holds a row, so an old file is read and written back as it was.
+- **Its rows** are text in runs (§13.25), the newest on top: each formula's counts lowered and its charge raised, a
+  coefficient glued to its formula, its phase after it, and the arrow, which the bundled face has not, a mark drawn as a
+  line and a head (`typeset::Mark::Arrow`), `ARROW_EM` (1.25) of its run's size wide, part of the run's measured width
+  (TX1). Under each, its heat and where and when it was seen.
+- **The metal chart** (`lab/metal_chart.hpp`): a row for each metal ion an equilibrium of the tables joins to a solid of
+  that metal, oxygen and hydrogen alone (its hydroxide or oxide, whichever the engine's equilibria hold), shown once the
+  player has met the metal: a species the compendium's memory has met (§13.27, `lab::compendium::Memory::met`, kept with
+  progress as "met": what a vessel the player handled held, or a card they read named) holds its element. Each row draws a pH bar from 0 to 14 with the solid's range shaded and the
+  pH at each edge: where 0.1 % of the metal is first in the solid as base is added, and, for a metal whose solid
+  dissolves again in strong base (aluminium's, zinc's), where 0.1 % is left in it. A row whose solid the engine dissolves
+  in ammonia (an ammine equilibrium: copper's, silver's) says "dissolves in much ammonia" once the player has met
+  ammonia. A precipitation pH measured, where `data/` holds one, is shown beside its row with its source; `data/` holds
+  none yet.
+- **Made at build, never in play**: the engine's own speciation (`chem::equilibrium_open`, the simulation's equilibria),
+  a kilogram of water holding 0.01 mol of the metal's nitrate at 25 °C, sodium hydroxide or nitric acid added, each
+  mixture held at 25 °C, each edge bisected on the base added. `chem_tool metal-chart --write` writes
+  `data/metal_chart.json`, embedded; MC1 holds it to a fresh making (ctest `metal_chart_drift`, and lab_tests), and the
+  lab's own vessels are held to its edges.
+- **Scrolled** by the wheel over the list, a notch 60 px, eased by the screen's clock (a time constant of 0.12 s): no
+  row moves at once. A row logged while the tab is open comes on top and what was shown eases down to make room; a row
+  leaving the list fades as it goes, gone with half of it out.
+### 13.30 The acid chart
+A tab of the notebook for how an acid or a base answers its surroundings (the user's item 53, the inbox's answer to
+question 1384; Stage 1368, `docs/TDD_1368_ACID_CHART.md`): "pH" (named "acids"), after the metal chart's, a row for each acid or base met so
+far, the share of each of its forms against pH from 0 to 14, each pKa marked, and where an indicator the player has met
+changes colour.
+- **Its rows are the engine's** (`lab/acid_chart.hpp`): each equilibrium of the simulation (`Kinetics::Law::Equilibrium`)
+  whose terms besides water, H+ and OH- are one dissolved species on each side, and which moves one hydrogen ion between
+  them (an acid giving it, a base taking it by OH-), is a step; the steps joined by their forms make a row, the most
+  acid form first (H3PO4, H2PO4-, HPO4 2-, PO4 3-; NH4+, NH3; CO2(aq), HCO3-, CO3 2-). None is listed by hand. A form
+  holding an element the tables hold as a bare cation (a metal's hydroxo ions) is the metal chart's (§13.29). A row is
+  named by its most acid form's scientific name, an ion's without "ion".
+- **Each pKa is the engine's own**: the step's standard free energy at 25 °C from the species table (ΔfH − T S°, water
+  counted where the step takes it) over RT ln 10, to three decimals. A pKa measured, where `data/acid_constants.json`
+  holds one with its reference, is shown beside it; the engine is never fitted to it.
+- **The shares are the ideal dilute solution's**: each step's ratio 10^(pH − pKa), the shares whole at every pH. The
+  lab's vessels hold the ions' activities: a step between charges 0 and 1 crosses a few hundredths of a pH unit lower
+  in a 0.01 mol/kg vessel, one between charges 1 and 2 about two tenths (held to the lab's live speciation in lab_tests).
+- **An indicator's colour change**: a step whose two forms the optics colour differently (one absorbs and the other
+  not, or each by a spectrum of its own: `data/optics/media.json`) changes colour over its pKa ± 1. Once the player has
+  met the indicator (one of its forms), its range is marked under every row, with its name.
+- **Met** is the compendium's memory (§13.27): a row is shown once one of its forms is met, or a formula unit whose ions
+  hold one (a card's sodium bicarbonate brings carbonic acid's row).
+- **Made at build, never in play**: `chem_tool acid-chart --write` writes `data/acid_chart.json`, embedded with
+  `data/acid_constants.json`; AB1 holds it to a fresh making (ctest `acid_chart_drift`, and lab_tests).
+- **On the screen**: each row its name and its forms' formulas in runs (§13.25); a plot 0 to 14, its forms' shares
+  stacked (the most acid at the bottom, warm to cool), each form's formula where it is half or more; each pKa a tick
+  with its number over it; the axis's 0, 7 and 14; a line a colour change met, its range a bar with its indicator's name.
+  Scrolled by the wheel, eased, as §13.29's lists. The tabs' row is full (the first four stand where the records' hands
+  find them, the close at its top right where the player learned it): the three new tabs, the log's, the metal chart's
+  and this one, are short words at 16 px, each as wide as its word and 9 px ("log", "metal", "pH"), the tree saying
+  each whole ("reactions", "metals", "acids").
+- **Accessible**: each row wholly in sight is an element of the tree (`notebook:acid:<its most acid form>`, a row),
+  its label its name, its value its forms and pKa in words ("acetic acid: CH3COOH below pH 4.77, CH3COO- above; pKa
+  4.77, measured 4.76 (nist2026srd46)") and the colour changes marked on it.
 
 ## 14. C API and hosts
 
@@ -11354,11 +11485,15 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | K0 | A part held off moves nothing (Stage 266, §4.7): no ledger entry a step's process made (`LedgerEntry::process`) crosses an edge that process is held off along (the edge's bit or either end's), changes a cell it is held off in (a transform, a resize), or runs a circuit's leg through one; the settling's mask holds its equilibria alone. It fires on a heat transfer along an edge, or into a cell, held off for heat, and on a transform in a cell held off for the process that made it; not on another process's bit, nor on an entry made outside the step's parts | exact | 266 |
 | I1 | A reading is its truth within its stated error (Stage 50; `lab/instruments.hpp`): every vessel's thermometer, pH meter and (Stage 65) conductivity meter within its accuracy and half its resolution of the truth; its marks within their error of the liquid's volume and half a mark; every balance's display within its linearity and half its readability of its load's conventional mass less its tare. It fires on an offset drawn past its accuracy, and on a reading rounded to the wrong resolution | the instrument's error | 50 |
 | RS1 | A vessel's signs add up to what its reactions did (Stage 1165; §13.24; `lab::check_RS1`, `lab/lab.hpp`): over the last lab second, the net changes of a vessel's reaction signs, summed species by species, are the net change its cells' reaction extents made (Σ ν × extent, `ItemView::reacted`); checked as each screen's view is made, the self-test corrupts a sign's change, drops a sign, and moves the kernel's change | a billionth of the largest | 1165 |
+| MC1 | The metal chart is the engine's (Stage 1173; §13.29; `lab::check_MC1`, `lab/metal_chart.hpp`): `data/metal_chart.json`, made again from the tables' equilibria, has the same rows, ions and solids in the same order, each edge's pH within 0.01 of the file's (both there or neither) and the same ammonia note (ctest `metal_chart_drift`, lab_tests); the self-test moves a row's edge by 0.05, an amphoteric metal's by 0.2 and drops it, drops a row, and turns a note | 0.01 pH | 1173 |
+| AB1 | The acid chart is the engine's (Stage 1368; §13.30; `lab::check_AB1`, `lab/acid_chart.hpp`): `data/acid_chart.json`, made again from the tables' equilibria and free energies, has the same rows, forms and steps in the same order, each pKa within 0.01 of the file's, each step's colour change and measured pKa (`data/acid_constants.json`'s) the same (ctest `acid_chart_drift`, lab_tests); the self-test moves a pKa by 0.05, drops a row, swaps a row's forms, turns a colour change and moves a measured pKa | 0.01 | 1368 |
+| RS2 | A sign never comes or goes at once (Stage 1367; §13.24; `lab::signs::check_RS2`, `lab/sign_cards.hpp`): a badge's share frame by frame stays within 0 and 1 and moves no more than a frame's part of its quicker fade (a quarter second, the carry's) from the frame before, from nothing at its first; held in the person-paced tests of a sign starting, a vessel carried and set down and a zoom; the self-test fires on a sign come at once, gone at once, a jump and a share past 1 | a hundredth | 1367 |
 | S1 | No NaN or infinity in any output | exact | 2 |
-| TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel, a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
+| TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel (a drawn mark's, Stage 1173's arrow, its fixed width in em on the same 64th), a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
 | NC1 | A name's card never comes or goes in one frame (Stage 1254; §13.26; `lab::cards::check_NC1`, `lab/name_cards.hpp`; SM1 on the screen's cards): its share shown, frame by frame, is within 0 and 1 and moves by no more than a frame's part of `FOCUS_FADE_S` (and a hundredth), from nothing before its first frame; held by the person-paced tests `name cards: at a person's pace, ...` over a card opened, travelled to, left and nested. **Self-test:** fires on a card come at once, one gone at once and a share past 1 (`name cards: NC1 holds a fade and fires on ...`) | 1/100 of the share | 1254 |
 | LB1 | A label is its rule's (Stage 1277; §13.27; `lab::compendium::check_LB1`, `lab/compendium.hpp`): every label a compendium row shows is one `data/labels.json` states, each in the rules' order, and every label the rules give the substance is shown, none missing; the gate reads the formula's rules (ion, element, oxide, hydrate) again from `data/species.json` and holds every substance of a puzzle's or an experiment's bench to a label, but a listed few. **Self-test:** fires on a label no rule gives and on a rule's label missing (`compendium: LB1 fires on ...`) | exact | 1277 |
 | PG1 | Every fact on a page has its source (Stage 1295; §13.28; `lab::page::check_PG1`, `lab/compendium_page.hpp`): each fact a compendium page shows stands on values of the data, and each of those has an entry of `data/sources.json` that is a claim (measured, calibrated or estimated) and names its source, every work it cites in `data/references.json` (an entry not yet migrated: its own words); a fact any of whose values lacks one is left off; held over every species' and every element's page. **Self-test:** fires on a value with no entry, a design's, an entry citing no work, a work not in the registry, an unmigrated entry with no words, and a fact on no value (`pages: PG1 fires on ...`) | exact | 1295 |
+| PT1 | A hidden slot of the periodic table shows nothing of its element (Stage 1411; §13.33; `lab::ptable::check_PT1`, `lab/periodic_table.hpp`): no word drawn in a hidden slot's rectangle, nor its tree's label or value, is its element's symbol, name or standard atomic weight (any element `data/elements.json` has of its number); held on the screen with every element of the file looked at but four, each slot's drawn text and tree words. **Self-test:** fires on a hidden slot told by its name, its symbol drawn and its weight drawn (`periodic table: PT1 holds ... and fires on ...`) | exact | 1411 |
 | PZ1 | Every puzzle can be solved (Stage 1439; §13.7; `test_puzzle_solutions.cpp`): each puzzle the game lists has a solution, its walk-through as the lab's commands (`native/tests/data/puzzle_solutions.json`), and played on the bench the game opens for it, a frame after each, it ends with the puzzle solved; a solution cut short leaves it unsolved, and a step the bench refuses fails it | exact | 1439 |
 | CP1 | The calculator's prediction is the bench's own (Stage 1391; §13.32; `lab::predict::check_CP1`, `lab/predict.hpp`): of two substances, each net process that joins them, seen on either side (1 % of its scarcer reactant and a micromole), is on the other by its key (the formulas it takes and forms, terms of at least 5 % of its largest), and their shares of their scarcer reactants are within 5 points, or a tenth of the larger; held over every pair the data's tutorials and puzzles mix (the calculator's hidden tube against a player's beakers poured together; 219 pairs), but those it does not ask (an ion alone; more than a beaker holds), each with why. **Self-test:** fires on a share moved past its tolerance, a process dropped from either side and a product added (`calculator: CP1 fires on ...`) | 5 points, or a tenth | 1391 |
 

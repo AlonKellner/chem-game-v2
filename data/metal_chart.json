@@ -1,0 +1,130 @@
+{
+	"format": "chem-metal-chart/1",
+	"note": "Made by chem_tool metal-chart --write from the engine's own equilibria (Stage 1173, GAME_SPEC 13.29): each metal ion's nitrate at 0.01 mol/kg in water at 25 C, sodium hydroxide or nitric acid added (base_mol, mol a kg; negative: the acid), solved by chem::equilibrium_open; forms_ph where 0.1 % of the metal is in the solid, dissolves_ph where 0.1 % is left in it in strong base (null: it stands to pH 14). Not edited by hand; ctest lab_tests holds it to a fresh making (MC1).",
+	"molality": 0.01,
+	"celsius": 25.0,
+	"most_ph": 14.0,
+	"rows": [
+		{
+			"id": "iron_iii_ion",
+			"element": "Fe",
+			"name": "iron(III)",
+			"solid": "iron_iii_hydroxide",
+			"forms_ph": 2.056,
+			"forms_base_mol": -0.0097129,
+			"dissolves_ph": null,
+			"dissolves_base_mol": null,
+			"ammonia": false
+		},
+		{
+			"id": "aluminium_ion",
+			"element": "Al",
+			"name": "aluminium",
+			"solid": "aluminium_hydroxide",
+			"forms_ph": 4.596,
+			"forms_base_mol": 0.0010898,
+			"dissolves_ph": 9.789,
+			"dissolves_base_mol": 0.0400642,
+			"ammonia": false
+		},
+		{
+			"id": "copper_ion",
+			"element": "Cu",
+			"name": "copper(II)",
+			"solid": "copper_hydroxide",
+			"forms_ph": 5.42,
+			"forms_base_mol": 6.64e-05,
+			"dissolves_ph": 13.952,
+			"dissolves_base_mol": 1.3299268,
+			"ammonia": true
+		},
+		{
+			"id": "zinc_ion",
+			"element": "Zn",
+			"name": "zinc",
+			"solid": "zinc_hydroxide",
+			"forms_ph": 6.907,
+			"forms_base_mol": 7.42e-05,
+			"dissolves_ph": 13.078,
+			"dissolves_base_mol": 0.2060498,
+			"ammonia": false
+		},
+		{
+			"id": "nickel_ion",
+			"element": "Ni",
+			"name": "nickel(II)",
+			"solid": "nickel_hydroxide",
+			"forms_ph": 7.553,
+			"forms_base_mol": 5.08e-05,
+			"dissolves_ph": null,
+			"dissolves_base_mol": null,
+			"ammonia": false
+		},
+		{
+			"id": "cobalt_ion",
+			"element": "Co",
+			"name": "cobalt(II)",
+			"solid": "cobalt_hydroxide",
+			"forms_ph": 7.682,
+			"forms_base_mol": 8.2e-05,
+			"dissolves_ph": null,
+			"dissolves_base_mol": null,
+			"ammonia": false
+		},
+		{
+			"id": "iron_ii_ion",
+			"element": "Fe",
+			"name": "iron(II)",
+			"solid": "iron_ii_hydroxide",
+			"forms_ph": 7.933,
+			"forms_base_mol": 0.0002227,
+			"dissolves_ph": null,
+			"dissolves_base_mol": null,
+			"ammonia": false
+		},
+		{
+			"id": "silver_ion",
+			"element": "Ag",
+			"name": "silver",
+			"solid": "silver_oxide",
+			"forms_ph": 8.326,
+			"forms_base_mol": 1.27e-05,
+			"dissolves_ph": null,
+			"dissolves_base_mol": null,
+			"ammonia": true
+		},
+		{
+			"id": "manganese_ion",
+			"element": "Mn",
+			"name": "manganese(II)",
+			"solid": "manganese_hydroxide",
+			"forms_ph": 8.753,
+			"forms_base_mol": 0.0001133,
+			"dissolves_ph": null,
+			"dissolves_base_mol": null,
+			"ammonia": false
+		},
+		{
+			"id": "magnesium_ion",
+			"element": "Mg",
+			"name": "magnesium",
+			"solid": "magnesium_hydroxide",
+			"forms_ph": 9.557,
+			"forms_base_mol": 0.0001523,
+			"dissolves_ph": null,
+			"dissolves_base_mol": null,
+			"ammonia": false
+		},
+		{
+			"id": "calcium_ion",
+			"element": "Ca",
+			"name": "calcium",
+			"solid": "calcium_hydroxide",
+			"forms_ph": 12.671,
+			"forms_base_mol": 0.0623706,
+			"dissolves_ph": null,
+			"dissolves_base_mol": null,
+			"ammonia": false
+		}
+	]
+}
