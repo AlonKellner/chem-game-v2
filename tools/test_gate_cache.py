@@ -461,6 +461,16 @@ check("reached: an entry that sets up or needs a fixture is not run alone",
 check("reached: a script entry (no binary of the tree) is not",
       gate_cache.reached_key("s.1", {}, {}, ["/usr/bin/python3"], "/b", None, {}, [], {}, True) is None)
 
+# (Stage 1543) a train plays every lesson its change reaches; a branch's gate and a change of the tools alone: as before
+listing1543 = {"tests": [L815("verify_golden.ammine.person"), L815("verify_golden.alum.person"), L815("verify_golden.ammine.0"),
+                         L815("verify_keys.ammine"), L815("lab_tests.a.1")]}
+lessons1543 = {"verify_golden.ammine.person", "verify_golden.alum.person"}
+for what, message, changed, want in (
+        ("a train of the game", "Merge Stage 9: x", ["native/game/src/ui.cpp"], lessons1543), ("a train, its change not known", "Merge Stage 9: x", None, lessons1543),
+        ("a train of the tools", "Merge Stage 9: x", ["tools/train.py", "docs/x.md"], set()),
+        ("a branch's gate", "", ["native/game/src/ui.cpp"], set()), ("no message at all", None, ["data/species.json"], set())):
+    check(f"lessons: {what}: {len(want)}", gate_cache.lessons_must(listing1543, message, changed) == want)
+
 # (Stage 1299) chem_tool_play_puzzle: a script that runs the tree's own tool and names nothing it reads is told apart
 with tempfile.TemporaryDirectory() as d:
     d = os.path.realpath(d)
@@ -524,6 +534,31 @@ with tempfile.TemporaryDirectory() as d:
             put1520(path, text)
             check(f"own script: {path} changed is no hit, its labels on something else", runs1520(passes=True) == ["own.1", "own.2"])
             check(f"own script: {path} as it is now passed: hits", runs1520() == [])
+        # (Stage 1543) over the limit: a script test runs where the change reaches it, and is a hit where it has passed; a
+        # train runs the lesson past every budget. own.1 is 52 s, the lesson 94 s, the budget 60 s
+        put1520("native/build-core/chem_tool", "x")
+        open(os.path.join(build, "CTestTestfile.cmake"), "a").write(
+            f'add_test(verify_golden.ammine.person "/bin/sh" "-c" "\\"{build}/chem_tool\\" verify ammine")\n'
+            'set_tests_properties(verify_golden.ammine.person PROPERTIES LABELS "reads:data/told.json")\n')
+        costs = os.path.join(d, "costs.txt")
+        open(costs, "w").write("own.1 1 52.0\nown.2 1 1.0\nverify_golden.ammine.person 1 94.0\n---\n")
+        most, gate_cache.REACHED_MOST_S = gate_cache.REACHED_MOST_S, 60.0
+        os.environ["GATE_IMPACT"], told = "1", os.environ.pop("GATE_MESSAGE", None)
+        limited = lambda: sorted(gate_cache.select(build, 1, None, True, limits=[(costs, 11.0)]).run)
+        with contextlib.redirect_stdout(io.StringIO()):
+            as_it_was = limited()
+            put1520("tools/deeper.py", "x = 3\n")
+            changed = limited()
+            os.environ["GATE_MESSAGE"] = "Merge Stage 9: x"
+            train = limited()
+        gate_cache.REACHED_MOST_S = most
+        os.environ.pop("GATE_MESSAGE")
+        if told is not None:
+            os.environ["GATE_MESSAGE"] = told
+        check(f"long script test: passed as it is, no run: {as_it_was}", "own.1" not in as_it_was)
+        check(f"long script test: its script changed, it runs: {changed}", "own.1" in changed and "own.2" in changed)
+        check("lesson: past the budget, left out of a branch's gate", "verify_golden.ammine.person" not in as_it_was + changed)
+        check(f"lesson: a train runs it: {train}", "verify_golden.ammine.person" in train)
         check("own script: one a label names already adds nothing (its passes stay)",
               gate_cache.reads_of([f"{d}/tools/deeper.py"], {"LABELS": ["reads:tools"]}, d) == ["tools"])
         check("own script: no label, no key (it always runs)", gate_cache.reads_of([f"{d}/tools/check.py"], {}, d) == [])
