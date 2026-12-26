@@ -95,8 +95,9 @@ up in a minute.
    each, to 74 g): its vortex over half the largest with room, none at the brim, its rim's climb never past the margin
    (or the still surface, where that is over it), no pour's quarter second losing 0.01 g; the per-frame steps of its
    share, depth and rim said.
-4. **On the screen, SM1** (the check that counts): a cup of 64 g stirred by its control, filled from a jug held over it at
-   a person's pace to 74 g, then the jug put back and the cup poured into it to 64 g, within a minute each: SM1 finds
+4. **On the screen, SM1** (the check that counts), two walks at a person's pace, each its own entry (the one walk over
+   both ran past the gate's fifteen minutes): a cup of 64 g stirred by its control, filled from a jug held over it to 74
+   g within a minute; and a cup at its brim (74 g) stirred, poured into the jug to 64 g within a minute. SM1 finds
    nothing, nothing over the lip, flat at the brim.
    One row is main's own and let pass: the jug's press let go over the cup, its stream's tail ends in the cup's picture
    at once some 0.35 s after (the walk's 6.01 s, the cup's tile, 3 tiles, body 1), the same row at the same moment on

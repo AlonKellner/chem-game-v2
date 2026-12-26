@@ -131,6 +131,11 @@ const char *NEAR = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"cel
 	 "contents": {"water": {"g": 64}}},
 	{"id": "jug", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [26, 22],
 	 "contents": {"water": {"g": 100}}}]})";
+const char *NEAR_FULL = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20}, "items": [
+	{"id": "cup", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [10, 23],
+	 "contents": {"water": {"g": 74}}},
+	{"id": "jug", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [26, 22],
+	 "contents": {"water": {"g": 100}}}]})";
 
 } // namespace
 
@@ -246,7 +251,11 @@ TEST_CASE("stir near the brim: a 50 mL cup filled slowly while stirred: its vort
 	CHECK(lost < 0.01);
 }
 
-TEST_CASE("stir near the brim: on the screen, a stirred 50 mL cup filled from a jug held over it at a person's pace, from clear of its margin to its brim, and poured back: nothing on the bench changes at once (SM1), and nothing goes over its lip (Stage 1464)") {
+namespace {
+// (Stage 1464) a stirred 50 mL cup on the screen, walked by SM1 at a person's pace: filled from the jug held over it, from
+// 64 g (clear of its margin) to its brim; or, at its brim, poured into the jug to 64 g. Two walks, each its own entry (a
+// walk is dear: the one walk over both took the gate past its fifteen minutes)
+void stirred_walk(bool filling) {
 	std::vector<lab::SmoothExcluded> declared;
 	std::vector<std::string> excluded;
 	std::string refused;
@@ -258,7 +267,7 @@ TEST_CASE("stir near the brim: on the screen, a stirred 50 mL cup filled from a 
 	const auto clock = [&clock_ms] { return clock_ms += 0.25; };
 	const auto open = [&] {
 		std::string why;
-		auto u = lab::Ui::open(NEAR, why);
+		auto u = lab::Ui::open(filling ? NEAR : NEAR_FULL, why);
 		REQUIRE_MESSAGE(u != nullptr, why);
 		u->set_clock(clock);
 		return u;
@@ -291,64 +300,60 @@ TEST_CASE("stir near the brim: on the screen, a stirred 50 mL cup filled from a 
 	const lab::ItemView roomy = item(ui->lab(), "cup");
 	ui->key(lab::Ui::KeyEscape); // (the cup let go of as chosen: its details closed)
 	hand.rest();
-	float jug_x = 0, jug_y = 0;
-	if (!ui->locate("item:jug", jug_x, jug_y)) {
-		std::vector<std::array<float, 2>> way;
-		REQUIRE_MESSAGE(reach::way_to(*ui, "item:jug", hand.x, hand.y, false, way), "not on the screen: item:jug");
-		jug_x = way.back()[0];
-		jug_y = way.back()[1];
-	}
-	REQUIRE_FALSE(ui->hand_busy()); // (a walk begins where its screen can be placed: the jug not yet in hand)
+	REQUIRE_FALSE(ui->hand_busy()); // (a walk begins where its screen can be placed: nothing yet in hand)
 	screen = std::make_unique<lab::SmoothScreen>(*ui, open);
 	walk = std::make_unique<lab::SmoothWalk>(*screen, lab::SmoothMeasure{}, excluded);
 	walking = true;
 	const int walked_from = played;
-	hand.click("item:jug");
-	hand.rest();
-	hand.glide("item:cup");
-	hand.press(true);
-	// the limit, set before any reading: a minute of the screen held to fill it
-	const int pressed = played;
-	while (played - pressed < 60 * 60 && water_g(ui->lab(), "cup") < 74.0) {
-		hand.frames(1);
+	double filled_g = 0.0, filled_s = 0.0, emptied_g = 0.0, emptied_s = 0.0, let_go_s = -1.0;
+	lab::ItemView full;
+	if (filling) {
+		hand.click("item:jug");
+		hand.rest();
+		hand.glide("item:cup");
+		hand.press(true);
+		// the limit, set before any reading: a minute of the screen held to fill it
+		const int pressed = played;
+		while (played - pressed < 60 * 60 && water_g(ui->lab(), "cup") < 74.0) {
+			hand.frames(1);
+		}
+		filled_g = water_g(ui->lab(), "cup");
+		filled_s = (played - pressed) / 60.0;
+		let_go_s = (played - walked_from) / 60.0;
+		hand.press(false);
+		hand.frames(60);
+		full = item(ui->lab(), "cup");
+	} else {
+		// at its brim, poured into the jug to clear of its margin (the same minute's limit)
+		hand.click("item:cup");
+		hand.rest();
+		hand.glide("item:jug");
+		hand.press(true);
+		const int tipped = played;
+		while (played - tipped < 60 * 60 && water_g(ui->lab(), "cup") > 64.0) {
+			hand.frames(1);
+		}
+		emptied_g = water_g(ui->lab(), "cup");
+		emptied_s = (played - tipped) / 60.0;
+		hand.press(false);
+		hand.frames(60);
 	}
-	const double filled_g = water_g(ui->lab(), "cup"), filled_s = (played - pressed) / 60.0;
-	const double let_go_s = (played - walked_from) / 60.0;
-	hand.press(false);
-	hand.frames(3 * 60);
-	const lab::ItemView full = item(ui->lab(), "cup");
-	// and emptied again, by the jug put back and the cup poured into it, to clear of its margin (the same minute's limit)
-	hand.glide_to(jug_x, jug_y); // (the jug put back where it stood)
-	hand.frames(PacedHand::PRESS);
-	hand.click_here();
-	for (int k = 0; k < 10 * 60 && ui->hand_busy(); ++k) { // (set down as a hand does: some frames)
-		hand.frames(1);
-	}
-	MESSAGE("the jug put back: " << item(ui->lab(), "jug").place << ", the hand " << (ui->hand_busy() ? "busy" : "free"));
-	REQUIRE_FALSE(ui->hand_busy());
-	hand.click("item:cup");
-	hand.rest();
-	hand.glide("item:jug");
-	hand.press(true);
-	const int tipped = played;
-	while (played - tipped < 60 * 60 && water_g(ui->lab(), "cup") > 64.0) {
-		hand.frames(1);
-	}
-	const double emptied_g = water_g(ui->lab(), "cup"), emptied_s = (played - tipped) / 60.0;
-	hand.press(false);
-	hand.frames(3 * 60);
 	walk->finish();
 	walking = false;
 	const lab::SmoothReport &report = walk->report();
 	for (const lab::SmoothFound &f : report.found) {
 		MESSAGE("changed at once at " << f.screen_s << " s (lab " << f.lab_s << "): the tile at " << f.move.x << "," << f.move.y << ", " << f.move.tiles << " tiles, body " << f.move.body);
 	}
-	MESSAGE("with room, its vortex's share " << roomy.vortex << " at " << lab::grams(roomy, "water") << " g; filled to " << filled_g << " g in " << filled_s << " s held; three seconds after, " << full.vortex << " and " << lab::grams(full, "water") << " g; poured back to " << emptied_g << " g in " << emptied_s << " s held; " << report.frames << " frames walked, " << report.found.size() << " found, " << report.unresolved << " unresolved");
-	CHECK(roomy.vortex > 0.5);
-	CHECK(filled_g >= 74.0);
-	CHECK(lab::grams(full, "water") > filled_g - 0.05);
-	CHECK(full.vortex < 1e-3);
-	CHECK(emptied_g <= 64.0);
+	MESSAGE("before, its vortex's share " << roomy.vortex << " at " << lab::grams(roomy, "water") << " g; filled to " << filled_g << " g in " << filled_s << " s held; a second after, " << full.vortex << " and " << lab::grams(full, "water") << " g; poured to " << emptied_g << " g in " << emptied_s << " s held; " << report.frames << " frames walked, " << report.found.size() << " found, " << report.unresolved << " unresolved");
+	if (filling) {
+		CHECK(roomy.vortex > 0.5);
+		CHECK(filled_g >= 74.0);
+		CHECK(lab::grams(full, "water") > filled_g - 0.05);
+		CHECK(full.vortex < 1e-3);
+	} else {
+		CHECK(roomy.vortex < 1e-3);
+		CHECK(emptied_g <= 64.0);
+	}
 	CHECK(screen->failure() == "");
 	CHECK(report.shown > 0);
 	// (main's own, not the stir's: the jug's press let go over the cup, its stream's tail ends in the cup's picture at once,
@@ -356,10 +361,19 @@ TEST_CASE("stir near the brim: on the screen, a stirred 50 mL cup filled from a 
 	// makes it smooth and takes this out. Any other row is this stage's)
 	size_t own = 0;
 	for (const lab::SmoothFound &f : report.found) {
-		own += f.screen_s >= let_go_s && f.screen_s <= let_go_s + 1.0 ? 0 : 1;
+		own += filling && f.screen_s >= let_go_s && f.screen_s <= let_go_s + 1.0 ? 0 : 1;
 	}
 	MESSAGE("the press let go at " << let_go_s << " s of the walk");
 	CHECK(own == 0);
+}
+} // namespace
+
+TEST_CASE("stir near the brim: on the screen, a stirred 50 mL cup filled from a jug held over it at a person's pace, from clear of its margin to its brim: nothing on the bench changes at once (SM1), and nothing goes over its lip (Stage 1464)") {
+	stirred_walk(true);
+}
+
+TEST_CASE("stir near the brim: on the screen, a stirred 50 mL cup at its brim poured into a jug at a person's pace to clear of its margin: nothing on the bench changes at once (SM1) (Stage 1464)") {
+	stirred_walk(false);
 }
 
 TEST_CASE("stir near the brim: puzzle 4 solved with cup A stirred all along: its water poured off into B, the acid onto the chalk, both goals, and in what time (Stage 1464)") {
