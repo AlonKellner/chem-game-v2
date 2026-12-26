@@ -89,7 +89,8 @@ struct Hand {
 	float x = 960.0f, y = 540.0f;
 	void to(const std::string &what) {
 		float tx = 0.0f, ty = 0.0f;
-		REQUIRE_MESSAGE(reach::locate(ui, what, tx, ty), "not on the screen: " << what);
+		reach::rest_on_pill(ui, what, x, y); // (Stage 779) a control in the clock's menu: its pill first
+		REQUIRE_MESSAGE(ui.locate(what, tx, ty), "not on the screen: " << what);
 		for (int f = 1; f <= 30; ++f) {
 			const float s = static_cast<float>(f) / 30.0f;
 			ui.pointer(x + (tx - x) * s, y + (ty - y) * s, false);
@@ -346,9 +347,9 @@ const char *const CHALK = "CaCO3(s) + 2 HCl(aq) -> CO2(g) + CaCl2(aq) + H2O(l)";
 
 TEST_CASE("secret log: a row's \"hidden\" is kept with progress only where it applies, an older file is written back as it was, and another word is refused (Stage 1514)") {
 	lab::ReactionLog log;
-	log.rows.push_back(lab::LoggedReaction{ "A(s) -> B(g)", -1000.0, "cup", "", 5 });
-	log.rows.push_back(lab::LoggedReaction{ "C(s) -> D(g)", std::nullopt, "tube", "sharp_or_deep", 6, lab::Hidden::All });
-	log.rows.push_back(lab::LoggedReaction{ "E(s) -> F(g)", -2000.0, "flask", "a_puzzle", 7, lab::Hidden::Products });
+	log.rows.push_back(lab::LoggedReaction{ "A(s) -> B(g)", -1000.0, "cup", "", 5, {}, {}, lab::Hidden::None });
+	log.rows.push_back(lab::LoggedReaction{ "C(s) -> D(g)", std::nullopt, "tube", "sharp_or_deep", 6, {}, {}, lab::Hidden::All });
+	log.rows.push_back(lab::LoggedReaction{ "E(s) -> F(g)", -2000.0, "flask", "a_puzzle", 7, {}, {}, lab::Hidden::Products });
 	const nlohmann::json j = lab::log_json(log);
 	CHECK_FALSE(j[0].contains("hidden"));
 	CHECK(j[1].at("hidden") == "all");
@@ -399,9 +400,50 @@ TEST_CASE("secret log: at a person's pace: on each puzzle that hides anything, t
 		set_progress(*ui, progress_of(nlohmann::json::array({ { { "equation", CHALK }, { "heat_kj_mol", -17.8 }, { "vessel", "cup" }, { "bench", id }, { "ticks", 60000000 }, { "hidden", "all" } } }), {}));
 		Hand hand{ *ui };
 		hand.open_tab();
-		REQUIRE(rows_of(*ui).size() == 1);
+		// one row, the seeded chalk one; 41's bench (Stage 1528) stands an ice bath that logs its own two rows besides
+		MESSAGE(id, ": rows ", logged(*ui).dump());
+		if (id == "four_clear_cups") {
+			const lab::LabView lv = ui->lab().view();
+			for (const lab::ItemView &it : lv.items) {
+				if (it.id != "ice bath" && it.label != "ice bath") {
+					continue;
+				}
+				std::string said = it.id + ":";
+				for (const lab::ReactionSign &r : it.reactions) {
+					said += " [" + r.equation + (r.running ? " RUN" : "") + "]";
+				}
+				said += " untold:";
+				for (const lab::ReactionSign::Change &c : it.untold) {
+					said += " " + std::string(lab::builtin_table().species(chem::SpeciesId{ c.species }).id) + "=" + ([&] { char t[32]; std::snprintf(t, sizeof t, "%.3g", c.mol_s); return std::string(t); })();
+				}
+				MESSAGE(said);
+			}
+		}
+		// one row, the seeded chalk one; 41's bench (Stage 1528) stands an ice bath that logs its water freezing beside it.
+		// Stage 1531: the bath's other row (its steam condensing, half a micromole a second, under a fiftieth of the freezing
+		// in both amount and heat) is not told: two rows, not
+		// three
+		// (Stage 779) the hand's rest on the clock's pill before the notebook (0.8 s) reads the log later, by when the
+		// bath may have logged its steam's row too (Watch: whether it should is asked of Year1): exactly one row the
+		// chalk's, every other row the ice bath's own, its freezing among them; the no-name checks as they were
+		{
+			const nlohmann::json rows = logged(*ui);
+			int chalk = 0, bath = 0, freezing = 0;
+			for (const nlohmann::json &r : rows) {
+				chalk += r.at("equation") == CHALK ? 1 : 0;
+				bath += r.at("vessel") == "ice bath" ? 1 : 0;
+				freezing += r.at("vessel") == "ice bath" && r.at("equation") == "H2O(l) -> H2O(s)" ? 1 : 0;
+			}
+			REQUIRE(chalk == 1);
+			REQUIRE(static_cast<size_t>(chalk + bath) == rows.size());
+			REQUIRE(rows_of(*ui).size() == rows.size());
+			CHECK(freezing == (id == "four_clear_cups" ? 1 : 0));
+			CHECK((id == "four_clear_cups" || bath == 0));
+		}
 		tab_keeps_secret(*ui, { CHALK }, names_of({ "calcium_carbonate", "carbon_dioxide", "calcium_chloride_aq", "calcium_ion", "hydrogen_ion" }));
-		CHECK(rows_of(*ui).at(0).value.find("kJ/mol") != std::string::npos); // (its heat told)
+		for (const lab::a11y::Element &row : rows_of(*ui)) {
+			CHECK(row.value.find("kJ/mol") != std::string::npos); // (its heat told)
+		}
 		// the puzzle done: the same row named whole
 		set_progress(*ui, progress_of(logged(*ui), { id }));
 		frames(*ui, 30);
@@ -550,4 +592,71 @@ TEST_CASE("secret log: at a person's pace: a bench hiding its products shows wha
 	Hand other{ *open };
 	other.open_tab();
 	tab_shows(*open, equation);
+}
+
+TEST_CASE("secret log: LG1 holds a row's height and top, and fires on a row that jumps (Stage 1488)") {
+	const double frame = 1.0 / 60.0;
+	CHECK(lab::check_LG1(std::vector<float>{ 40.0f, 43.0f, 47.0f, 52.0f, 52.0f }, frame).empty());
+	CHECK(lab::check_LG1(std::vector<float>{ 40.0f, 40.0f, 62.0f }, frame).rfind("LG1", 0) == 0); // (at once)
+	CHECK(lab::check_LG1(std::vector<float>{ 62.0f, 62.0f, 40.0f }, frame).rfind("LG1", 0) == 0); // (and back at once)
+	CHECK(lab::check_LG1(std::vector<float>{ 40.0f, std::nanf("") }, frame).rfind("LG1", 0) == 0);
+}
+
+TEST_CASE("secret log: at a person's pace: a puzzle solved with the reactions tab open: each row's height and top ease to what its words need, no frame's jump (LG1) (Stage 1488)") {
+	// a row's words become its equation as its puzzle is solved: a long one (two lines) for the one line of the secret words
+	const std::string longer = "Ca2+(aq) + 2 HCO3-(aq) + 46 CO2(aq) + 2 H+(aq) + 3 Cl-(aq) -> 48 CO2(g) + CaCO3(s) + H2O(l) + CaCl2(aq)";
+	for (const std::string id : { "sharp_or_deep", "acid_water_base" }) {
+		CAPTURE(id);
+		std::unique_ptr<lab::Ui> ui = catalogue_screen();
+		std::string why;
+		REQUIRE_MESSAGE(ui->choose(id, why), why);
+		frames(*ui, 2);
+		nlohmann::json rows = nlohmann::json::array();
+		for (const char *vessel : { "cup", "tube" }) {
+			rows.push_back({ { "equation", longer }, { "heat_kj_mol", -17.8 }, { "vessel", vessel }, { "bench", id }, { "ticks", 60000000 }, { "hidden", "all" } });
+		}
+		set_progress(*ui, progress_of(rows, {}));
+		Hand hand{ *ui };
+		hand.open_tab();
+		const std::vector<lab::a11y::Element> before = rows_of(*ui);
+		REQUIRE_FALSE(before.empty());
+		// solved, with the tab open (the same rows kept: their words now the equation's)
+		set_progress(*ui, progress_of(logged(*ui), { id }));
+		// each row's height and top frame by frame, a stretch of frames it is in the tree (a row not wholly in the list is not)
+		std::vector<std::vector<std::vector<float>>> heights(2), tops(2); // [row][stretch][frame]
+		std::vector<bool> was(2, false);
+		const auto note = [&](const std::vector<lab::a11y::Element> &now) {
+			for (size_t k = 0; k < 2; ++k) {
+				const bool in = k < now.size();
+				if (in && !was[k]) {
+					heights[k].emplace_back();
+					tops[k].emplace_back();
+				}
+				if (in) {
+					heights[k].back().push_back(now[k].h);
+					tops[k].back().push_back(now[k].y);
+				}
+				was[k] = in;
+			}
+		};
+		note(before);
+		for (int f = 0; f < 120; ++f) {
+			ui->frame(1.0 / 60.0);
+			note(rows_of(*ui));
+		}
+		for (size_t k = 0; k < 2; ++k) {
+			CAPTURE(k);
+			for (size_t t = 0; t < heights[k].size(); ++t) {
+				CHECK_MESSAGE(lab::check_LG1(heights[k][t], 1.0 / 60.0).empty(), lab::check_LG1(heights[k][t], 1.0 / 60.0));
+				CHECK_MESSAGE(lab::check_LG1(tops[k][t], 1.0 / 60.0).empty(), lab::check_LG1(tops[k][t], 1.0 / 60.0));
+			}
+		}
+		REQUIRE_FALSE(heights[0].empty());
+		MESSAGE(id, ": row 0's height ", heights[0].front().front(), " -> ", heights[0].back().back(), "; stretches ", heights[0].size(), " and ", heights[1].size());
+		CHECK(heights[0].front().size() > 20u); // (the ease takes frames, in the tree all the while)
+		CHECK(heights[0].back().back() > heights[0].front().front() + 10.0f); // (it did change: the test is of an ease, not of nothing)
+		for (const lab::a11y::Element &row : rows_of(*ui)) {
+			CHECK_MESSAGE(row.value.find(longer) != std::string::npos, row.value);
+		}
+	}
 }

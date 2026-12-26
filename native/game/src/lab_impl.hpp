@@ -311,6 +311,7 @@ struct Item : Air {
 	// `fill_most` of full
 	double fill_to_ml = 0.0, fill_most = 1.0;
 	int fill_into = -1;
+	int held_under = -1; // (Stage 1398) a water tap: the vessel a hand holds under its spout (its index; none: what stands there)
 	// pouring (Stage 47): 0 nothing yet; 1 it has laid its liquid on the other's as a layer of its own (Stage 51: every
 	// pour, its stream then mixing in what it entrains); and whether it runs down the wall (a gentle pour: it lands
 	// at no speed), for a scripted pour's while
@@ -1998,7 +1999,7 @@ struct Lab::Impl {
 	void next_sign_quarter();
 	void signs_into(const Item &x, ItemView &v) const;
 	// (Stage 1391) the signs of QUARTERS' extents over CELLS, into V (its reactions, reactions_w, reacted)
-	void signs_of(const std::vector<CellId> &cells, std::span<const SignQuarter> quarters, ItemView &v) const;
+	void signs_of(const std::vector<CellId> &cells, std::span<const SignQuarter> quarters, ItemView &v, bool tell_all = false) const;
 
 	json water_bits() const;
 	void past_tested(const Item &x, const std::vector<CellId> &its); // (Stage 880)

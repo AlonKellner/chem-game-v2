@@ -59,64 +59,64 @@
 			},
 			"parts": [
 				{
-					"all_steps": 6525,
+					"all_steps": 5985,
 					"most_steps": 233,
-					"samples": 102,
-					"work_all": 111666213448,
-					"work_most": 4157611042,
+					"samples": 93,
+					"work_all": 96115212473,
+					"work_most": 4017000305,
 					"x100": {
-						"all_steps": 1784,
+						"all_steps": 1656,
 						"most_steps": 215,
-						"samples": 102,
-						"work_all": 28087228735,
-						"work_most": 3581120963
+						"samples": 93,
+						"work_all": 25002847488,
+						"work_most": 3481659279
 					},
-					"points": "38b4fbcb79dba6caeceaa48354f26243d881"
+					"points": "fa01db8b5cbe9a8b17a1d2f989346c5da10b"
 				},
 				{
-					"all_steps": 4620,
+					"all_steps": 4140,
 					"most_steps": 60,
-					"samples": 77,
-					"work_all": 77401107828,
-					"work_most": 1156282869,
+					"samples": 69,
+					"work_all": 69295410799,
+					"work_most": 1128097933,
 					"x100": {
-						"all_steps": 775,
+						"all_steps": 749,
 						"most_steps": 15,
-						"samples": 77,
-						"work_all": 13350757206,
+						"samples": 69,
+						"work_all": 12586181440,
 						"work_most": 254064473
 					},
-					"points": "38b4fbcb79dba6caeceaa48354f26243d881"
+					"points": "fa01db8b5cbe9a8b17a1d2f989346c5da10b"
 				},
 				{
-					"all_steps": 3900,
+					"all_steps": 4020,
 					"most_steps": 60,
-					"samples": 65,
+					"samples": 67,
 					"work_all": 62107790372,
-					"work_most": 971846591,
+					"work_most": 949992938,
 					"x100": {
-						"all_steps": 662,
-						"most_steps": 11,
-						"samples": 65,
-						"work_all": 11275726491,
-						"work_most": 186864990
+						"all_steps": 660,
+						"most_steps": 10,
+						"samples": 67,
+						"work_all": 11069977276,
+						"work_most": 172873821
 					},
-					"points": "38b4fbcb79dba6caeceaa48354f26243d881"
+					"points": "fa01db8b5cbe9a8b17a1d2f989346c5da10b"
 				},
 				{
-					"all_steps": 4758,
+					"all_steps": 5718,
 					"most_steps": 159,
-					"samples": 74,
+					"samples": 90,
 					"work_all": 112663299198,
-					"work_most": 4400945408,
+					"work_most": 4325841656,
 					"x100": {
-						"all_steps": 1194,
+						"all_steps": 1367,
 						"most_steps": 155,
-						"samples": 74,
+						"samples": 90,
 						"work_all": 30578680652,
-						"work_most": 4280019412
+						"work_most": 4209115682
 					},
-					"points": "38b4fbcb79dba6caeceaa48354f26243d881"
+					"points": "fa01db8b5cbe9a8b17a1d2f989346c5da10b"
 				}
 			]
 		},
@@ -259,16 +259,16 @@
 			"all_steps": 565,
 			"most_steps": 63,
 			"samples": 9,
-			"worst": 2096.4,
-			"work_all": 507290948,
-			"work_most": 65582361,
+			"worst": 1134.3,
+			"work_all": 453650428,
+			"work_most": 58851451,
 			"x100": {
 				"all_steps": 106,
 				"most_steps": 12,
 				"samples": 9,
-				"worst": 10787.5,
-				"work_all": 84447659,
-				"work_most": 11127386
+				"worst": 4388.8,
+				"work_all": 79432561,
+				"work_most": 10702032
 			},
 			"paid": {
 				"why": "since Stage 591; Wall owes the fix"
@@ -802,14 +802,14 @@
 			"all_steps": 3462,
 			"most_steps": 82,
 			"samples": 55,
-			"worst": 258.2,
+			"worst": 148.0,
 			"work_all": 13975374011,
 			"work_most": 499736031,
 			"x100": {
 				"all_steps": 657,
 				"most_steps": 31,
 				"samples": 55,
-				"worst": 661.5,
+				"worst": 368.3,
 				"work_all": 2727928533,
 				"work_most": 205729315
 			}
@@ -1433,14 +1433,14 @@
 			"all_steps": 414,
 			"most_steps": 91,
 			"samples": 5,
-			"worst": 118.1,
-			"work_all": 2511008349,
+			"worst": 100.5,
+			"work_all": 2487712667,
 			"work_most": 807330803,
 			"x100": {
 				"all_steps": 293,
 				"most_steps": 87,
 				"samples": 5,
-				"worst": 131.5,
+				"worst": 106.7,
 				"work_all": 1804970375,
 				"work_most": 679684171
 			}
@@ -1708,25 +1708,29 @@
 				"work_most": 1151677473
 			},
 			"owed": {
-				"why": "since Stage 1364; Speed owes the fix (Stage 1393: a joint solve quick on a cell of a few quanta): the dried crucible now holds a trace of the hydrogen chloride of its acid (the inbox, question 1427, A, 2026-12-25; work_most the x86 runner's, the Mac's 3.05 G; work_all the Mac's; its owed figure at 100x paid in the same stage)",
+				"why": "since Stage 1364; Speed owes the fix (Stage 1393: a joint solve quick on a cell of a few quanta): the dried crucible now holds a trace of the hydrogen chloride of its acid (the inbox, question 1427, A, 2026-12-25; work_most the x86 runner's, the Mac's 3.05 G; work_all the Mac's; at 100x question 1444, A: the runner's)",
 				"work_all": 76992326266,
-				"work_most": 3047461191
+				"work_most": 3250000000,
+				"x100": {
+					"work_all": 40928168646,
+					"work_most": 1590000000
+				}
 			}
 		},
 		"syringes": {
 			"all_steps": 317,
 			"most_steps": 65,
 			"samples": 5,
-			"worst": 112.6,
-			"work_all": 4232815557,
-			"work_most": 885534644,
+			"worst": 100.5,
+			"work_all": 4162975070,
+			"work_most": 871375214,
 			"x100": {
 				"all_steps": 62,
 				"most_steps": 14,
 				"samples": 5,
-				"worst": 458.7,
-				"work_all": 850993249,
-				"work_most": 196022096
+				"worst": 383.6,
+				"work_all": 844335095,
+				"work_most": 194218891
 			}
 		},
 		"thermometer": {

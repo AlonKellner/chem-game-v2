@@ -135,6 +135,9 @@ struct ReactionSign {
 	static constexpr double RUNNING_SHARE = 1.0e-3; // a lab minute's
 	static constexpr double LEAST_MOL_MINUTE = 1.0e-6; // a micromole a lab minute: less, no player sees it (§13.24)
 	static constexpr double SHOWN_SHARE = 0.02; // a term under this share of its largest is left out of the equation
+	static constexpr int MOST_COEFFICIENT = 12; // (Stage 1531) no coefficient over it, after the greatest common divisor
+	static constexpr double BUILD_UP_SHARE = 0.5; // (Stage 1531) parts that share a species keep one ratio where it builds up by no more of what passes
+	static constexpr double TOLD_SHARE = 0.02; // (Stage 1531) a sign under this share of its vessel's largest is not told (a fiftieth, as SHOWN_SHARE)
 	static constexpr int MOST_DENOMINATOR = 12; // the whole numbers looked for: a coefficient's share times 1 to this
 	struct Change {
 		int32_t species = -1;
@@ -682,6 +685,8 @@ struct ItemView {
 	double reactions_w = 0.0;
 	bool reactions_w_known = true;
 	std::vector<ReactionSign::Change> reacted;
+	std::vector<ReactionSign::Change> untold; // (Stage 1531) the changes of the signs not told (RS1 adds them back)
+	double untold_w = 0.0; // (Stage 1531) and their watts (known heats), so the signs' watts and these are `reactions_w`
 	// (Stage 148) the species table of the lab that made it (lab/tables.hpp); none: made by hand, read by the built-in
 	// one. Not state: no save, digest or export holds it.
 	const chem::SpeciesTable *table = nullptr;
@@ -695,6 +700,10 @@ std::string check_WP2(const ItemView &v);
 // change its cells' reaction extents made over the same lab second (`reacted`), to a billionth of the largest. "" where
 // it holds; else what fails
 std::string check_RS1(const ItemView &v);
+// (Stage 1531, GAME_SPEC §18 RS3) a sign tells one reaction: no term on both sides of its equation (a spectator, a species
+// that does not change), no coefficient over ReactionSign::MOST_COEFFICIENT, no doubled hydrogen ("HHCO3"). "" where it
+// holds; else what fails
+std::string check_RS3(const ItemView &v);
 // (Stage 661, GAME_SPEC §18 H4) a block is held where it froze until it melts: between two views of one vessel a step or
 // more apart, a block is off its floor only once it has let go, and it lets go only where its solid fell (it melted at
 // its faces). "" where it holds; else what fails
@@ -1151,7 +1160,7 @@ public:
 	// RS1's other side. Empty where nothing is kept
 	struct Kept {
 		std::vector<ReactionSign> processes;
-		std::vector<ReactionSign::Change> reacted;
+		std::vector<ReactionSign::Change> reacted, untold;
 		double seconds = 0.0;
 	};
 	Kept kept(std::span<const std::string> items) const;

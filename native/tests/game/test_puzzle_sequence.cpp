@@ -5,6 +5,7 @@
 #include "lab/text_player.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -42,11 +43,12 @@ bool there(lab::Ui &ui, const std::string &what) {
 
 // at a person's pace: the hand glides from the middle of the screen to the name over half a second, then presses
 void glide_press(lab::Ui &ui, const std::string &what) {
-	float x = 0.0f, y = 0.0f;
+	float x = 0.0f, y = 0.0f, fx = 960.0f, fy = 540.0f;
+	reach::rest_on_pill(ui, what, fx, fy); // (Stage 779) the experiments in the clock's menu: its pill first
 	REQUIRE_MESSAGE(ui.locate(what, x, y), "not on the screen: " << what);
 	for (int f = 1; f <= 30; ++f) {
 		const float s = static_cast<float>(f) / 30.0f;
-		ui.pointer(960.0f + (x - 960.0f) * s, 540.0f + (y - 540.0f) * s, false);
+		ui.pointer(fx + (x - fx) * s, fy + (y - fy) * s, false);
 		frames(ui, 1);
 	}
 	ui.pointer(x, y, true);

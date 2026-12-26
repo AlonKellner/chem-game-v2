@@ -78,10 +78,12 @@ const std::vector<Mystery> &mysteries() {
 	static const std::vector<std::string> acid_base = { "hydrochloric", "chloride", "hcl", "sodium", "hydroxide", "naoh", "acid", "caustic" };
 	static const std::vector<Mystery> all = {
 		{ "hold_salt", { "cup_1", "cup_2", "cup_3", "cup_4", "cup_5", "cup_6" }, { "sodium", "chloride", "nacl", "salt" } }, // (its salt water reads pH 5.59 to 5.65 as told, its water 5.69 to 5.74)
+		{ "same_room", { "lump_1", "lump_2", "lump_3" }, { "aluminium", "iron", "lead", "al(s)", "fe(s)", "pb(s)" } },
+		{ "same_weight", { "lump_1", "lump_2", "lump_3" }, { "aluminium", "iron", "lead", "al(s)", "fe(s)", "pb(s)" } },
 		{ "heavier_for_size", { "lump_1", "lump_2", "lump_3", "lump_4", "lump_5" }, { "aluminium", "iron", "lead", "al(s)", "fe(s)", "pb(s)" } },
 		{ "acid_or_water", { "c1", "c2", "c3", "c4", "c5", "c6" }, acid_base },
 		{ "acid_water_base", { "c1", "c2", "c3", "c4", "c5", "c6" }, acid_base },
-		{ "four_clear_cups", { "cup_a", "cup_b", "cup_c", "cup_d" }, { "hydrochloric", "chloride", "hcl", "sodium", "hydroxide", "naoh", "acid", "caustic", "salt" } },
+		{ "four_clear_cups", { "cup_a", "cup_b", "cup_c", "cup_d", "cup_e" }, { "hydrochloric", "chloride", "hcl", "sodium", "hydroxide", "naoh", "acid", "caustic", "salt", "potassium", "nitrate", "kno3", "nitre", "saltpeter" } },
 		{ "two_dyes", { "c1", "c2", "c3", "c4", "c5", "c6" }, acid_base },
 		{ "one_dye_a_little_base", { "cup_1", "cup_2", "cup_3", "cup_4" }, acid_base },
 		{ "sharp_or_deep", { "cup_a", "cup_b" }, { "hydrochloric", "chloride", "hcl", "acetic", "acetate", "vinegar", "strong", "weak" } },

@@ -47,8 +47,11 @@ _setup_git := $(shell tools/setup_git.sh 1>&2)
 # beyond their resolution, until the user has looked (tools/approvals.py); (Stage 599) this worktree's sign-off
 # request's verdict, from the inbox (tools/inbox.py). (Stage 601) Each line said once a worktree, again after an hour
 # (SAID_S) or when it changes, not at every make (tools/said.py; BANNERS=all: every make)
+# (Stage 1554) none before make claim: its first "Stage N" was the news's, and was taken for the number claimed
+ifneq ($(MAKECMDGOALS),claim)
 _banners := $(shell { python3 -I tools/verify_main.py banner; python3 -I tools/train.py banner; \
 	python3 -I tools/approvals.py banner; python3 -I tools/inbox.py banner; } 2>&1 >/dev/null | python3 -I tools/said.py 1>&2)
+endif
 
 BUILD_CORE := native/build-core
 BUILD_EXT := native/build
@@ -924,7 +927,7 @@ pace-hold: chem-tool
 		--hint "make pace-hold ONLY='hydrate fizz': some alone" -- python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
 pace-work: chem-tool
 	@$(SLOT) --slots $(JOBS) --kind test --name "pace-work$(ONLY_KEY)" --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
-		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(filter 1,$(WHOLE)),--whole) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))
+		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(filter 1,$(WHOLE)),--whole) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED)) $(if $(PAID),--paid-on $(PAID))
 times-check: core
 	@$(SLOT) --slots 1 --kind test --name times-check --hint "make remote CMD='make times-check' OS=linux" -- \
 		$(BUILD_CORE)/chem_tool verify --times-check data/times.json > $(BUILD_CORE)/times_check.txt 2>&1; c=$$?; \

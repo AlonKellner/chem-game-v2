@@ -36,6 +36,12 @@ header. The clauses stage by stage follow, a section a layer.
 - `native/hosts/godot/` — the Godot host: `ChemLab`, one `Node2D` that forwards input, calls a frame and paints (the
   optical pass in compute shaders). No game logic. Its headers (Stage 1443: named in the map): `chem_lab.hpp` (`ChemLab`), `draw_list.hpp` (a draw list painted on a canvas item), `optics_compute.hpp` (the optical pass on the GPU), `chem_optics_demo.hpp` (`ChemOpticsDemo`, the optics demo's node).
 - `engines/godot/` — the Godot project (`make native` builds the extension and copies `data/` and the shader in).
+- (Stage 1497: folders the map did not name) `native/tests/` — `chem_tests` (`*.cpp`), `lab_tests` (`game/`), the C
+  API's (`capi/`), `chem_tool`'s (`headless/`), their helpers (`support/`) and inputs (`data/`); `native/cmake/` and
+  `native/tools/` — the build's own scripts (the flags, the generated tables' cache, the `*_no_engine`, `*_no_libm` and
+  `godot_adapter_includes` checks); `native/godot-api/` — Godot's extension API as the host builds against it;
+  `native/extern/` — vendored doctest and nlohmann/json, and the godot-cpp submodule; `tools/` — the scripts behind make
+  and CI (`docs/WORKFLOW.md`, "Commands").
 - `data/` — source-of-truth data: the tables embedded at build, benches, sessions, tutorials, experiments, puzzles (`puzzles.json`, `puzzles/`: Stage 1174); the screen's font (`fonts/`, Open Sans under the OFL; `font_metrics.json` its advances: Stage 1240);
   `bench/sessions/` the sessions' records (digests, and what instruments read); `bench/verify/` each experiment's
   golden record (Stage 204). `simplifications.json` is GAME_SPEC §20 (§20 written from it: `tools/simplifications.py --write`). Every number has an entry in `data/sources.json`;
@@ -588,6 +594,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 474) A column read by height (GAME_SPEC §13 `fill` at a height, refractometer, density meter, §18 DR1; T-SEP-4): `lab/draw.hpp` (`src/draw.cpp`: `check_DR1`); `src/lab_draw.cpp` (`Lab::Impl::draw_at`: a slab centred on the tip, each layer by its profile, the solids by Stage 316's zones; `move_drawn` along handled edges); `lab/refraction.hpp` (`src/refraction.cpp`: `index_d`, Stage 460's index at the D line at 20 C); the instruments' laws in `lab/instruments.hpp` (`Refractometer`, `DensityMeter`, `air_index`, Ciddor); in the lab `src/lab_samplers.cpp` (`sample`, `empty`, `move_all`; the tray an item `tray`); `Kind::Refractometer`, `Kind::DensityMeter` (`src/kinds.cpp`: `build_sampler`, a sealed cell of its own with a heat edge to the air; `measure_sampler`); `ItemView::sample`; on the screen their bodies and readouts (`src/ui_kinds.cpp`), `wipe:` (`Ui::Impl::wipe_rect`), a pipette's tip height (`Ui::Impl::tip_mm`, `paint_tip_mark`; `fill`'s `at_mm` at its drop).
 - (Stage 1164, GAME_SPEC §13 water tap) `kinds.cpp`: the `water_tap` kind (its main's cell, `step_tap` through `aired`, `Impl::under_tap`, `spout_x_cm`); `ui_kinds.cpp` its body and `tap_mouth`, where the stream leaves on the screen (`ui_compose.cpp`)
 - (Stage 1373, GAME_SPEC §13 water tap: its sink) `lab_impl.hpp`: `Item::sink`, `Item::drain` (saved) and `Impl::sink_at`; `kinds.cpp`: `build_tap` makes them and their drain edge, `drain_sink` (an outlet's Torricelli); `lab_puddles.cpp`: `puddle_at` gives a sink over its span; `lab.hpp`: `ItemView::sink_ml`, `drained_ml`; `ui_kinds.cpp`: the sink's rim and its readout's row
+- (Stage 1400, GAME_SPEC §13 water tap: hands-free) `ui_tap.cpp`: `tap_stand_frame` (a vessel the tap runs into, rested on or focused: its bar), `press_stand_bar`, `stand_fill`, `bar_beside` (T4's and T5's bar), `bar_line`; `ui.cpp`: Enter and the arrows on `fill:<id>`, `locate`'s `fill:<id>`; `ui_a11y.cpp`: the `fill:<id>` slider, a stop of the vessel's square; `ui_press.cpp`: a press on the bar fills
+- (Stage 1398, GAME_SPEC §13 water tap: held under it) `lab_impl.hpp`: `Item::held_under` (saved); `kinds.cpp`: `fill_from_tap` takes `item`, `under_tap` gives the held vessel first, `step_fill` lets it go; `ui_tap.cpp`: the screen's fill from a tap with the vessel in hand (`begin_tap_fill`, `tap_fill_frame`, `end_tap_fill`, `tap_bar`), the pour bar's machinery (`pour_bar`, `bar_target`, `bar_stops`, `bar_step`) taking the tap's while `tap_fill` is set; `ui.cpp`: `locate`'s `held:<id>`, `bar:tap`
 - (Stage 1386, GAME_SPEC §13 water tap: seen from the front) `kinds.cpp`: the tap's footprint 4 by 2, `spout_x_cm` at its middle, `Impl::tap_shift_squares`; `Item::hangs` (saved): `lab.cpp` and `lab_save.cpp` place a bench's or a save's from before by it, `Lab::bench`'s fold marks a tap placed since; `ui_kinds.cpp`: `body_water_tap` front-on, `tap_pillar`; `ui_controls.cpp`: `item_at` takes the tap by its pillar where nothing is in front of it
 - (Stage 1378, GAME_SPEC §13 water tap: filled to a volume) `lab_impl.hpp`: `Item::fill_to_ml`, `fill_most`, `fill_into` (saved), `Impl::fill_from_tap`; `kinds.cpp`: `step_fill` (each step's opening), `fill_from_tap` (the command's checks); `lab_commands.cpp`: `fill` with `tap` goes to it; `lab_controls.cpp`: a hand on the handle lets it go; `schema_tables.cpp`: `fill`'s `tap`, `to_ml`, `rate`
 - (Stage 485) What floats, drawn and poured (GAME_SPEC §11 What floats): `lab_pouring.cpp` `floored_of` (a vessel's solids
@@ -1041,6 +1049,9 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 507, `docs/TDD_507_BURNED_AS_IT_COMES.md`) `src/sim.cpp`: `Simulation::burned_in`, what the gases a cell's rated reactions burned in the step add to its mouth's exchange (`exchange_gases`).
 - (Stage 515, `docs/TDD_515_ALUM_HELD_BY_TRACES.md`) `sim.hpp`: `guide_grains_` (the solids whose grains a law reads), `guide_burned_` (what `burned_in` tells the guide of each gas it solved); `src/sim.cpp`: `guide_after`'s `trace_floor` (a solid no surface law reads), `burned_in` (the burning's rate from what its law asks).
 - (Stage 1205, `docs/TDD_1205_THE_LAST_OF_A_CRYSTAL.md`) `sim.hpp`: `GUIDE_SOLID_TRACE`; `src/sim.cpp`'s `guide_after`: a surface law's solid that shrank in the step where there is a liquid, held by that part of its cell, in `trace_floor` and in its rate's driver.
+- (Stage 1456, §13.32) `src/predict.cpp`, `amount_of`: the calculator's tube takes a solid in the grains Storage's jar hands it out in (`lab/palette.hpp`, `jar_amount`), never one lump.
+  `predict::Job`'s last argument and `Ui::hold_predictions` are a test's hold on a job's start; play never sets it.
+- (Stage 1456, `docs/TDD_1456_SATURATION_SEARCH.md`, GAME_SPEC §7 Surface law) `src/rate_surface.cpp`, `surface_steps`: the search for `C_eq` keeps a bracket (`near`, `far`, in ln n the way `C_eq` lies); a refused step is its middle.
 - (Stage 1294, `docs/TDD_1294_SALTPETRE_GROWS.md`) `species.hpp`'s `Kinetics::growth_order` (read by `tables`, emitted by `datagen` only where it is not 1); `src/rate_surface.cpp`'s `surface_steps`: a crystal growing takes its surface's factor to that power.
 - (Stage 533, `docs/TDD_533_A_FLARE_THAT_SETTLES.md`) `sim.hpp`: `burn_asked_` (what each reaction of the first order in a gas asked of it in the step, from `react`, read by `burned_in`); `src/sim.cpp`: `react`'s `from_solid` (what another solid gives back of a solid makes no new crystals).
 - (Stage 589, GAME_SPEC §6 "What lies in a vessel", `docs/TDD_589_WHAT_LIES_IN_A_VESSEL.md`) `src/lab_vessels.cpp`: `Lab::Impl::inside` (each species' grains' conductivity, its own or its class's middle, and its emittance, the thermal camera's; made once for a lab's table, `Impl::inside_made`); `set_walls`: a bed by cell (`bed_of`), against a side ring as on the floor; the contents' top (`top`, `glow`), each ring over it radiating to it by the view between coaxial discs, and out of the open mouth along `Item::mouth`. `walls.hpp`: `disc_view`, `hemispherical_emittance`. `lab_impl.hpp`: `NONMETAL_EMITTANCE`.
@@ -1118,6 +1129,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 652, `docs/TDD_652_ONE_LAYER_IN.md`) `ui_impl.hpp`: `over_its_mouth` (one going down into what it stands in, its foot still over that one's mouth: the hand's, not yet in it; `lands_in_hand` and the link to what it stands in, `within`, read it: its glass and its parts on one layer). `native/hosts/headless/smooth.cpp`: `--shots-from K`. `optics_scene.cpp`: a complex's bodies together in the scene, at the earliest given of it. `optics_scene.hpp`: `check_O53` (GAME_SPEC §18).
 - (Stage 793, `docs/TDD_793_PRESSED_IN_PLACE.md`, GAME_SPEC §13) `ui_compose.cpp`: `drag_stands` takes a pressed item standing "in" a vessel too (kept in its place in the order until the hand has it).
 - (Stage 695, `docs/TDD_695_WALKED_LEFT_TO_ITSELF.md`) `verify.hpp`: `Pupil::watching_tutorial(title, seconds)`, a bench with no tutorial left to itself as a person watches it (one step: the clock sped to 60x, then SECONDS of the lab's waited).
+- (Stage 779, `docs/TDD_779_THE_MOCKUP.md`, GAME_SPEC §13.1 "The look: the approved mockup") `ui.hpp`: a `DrawCommand` Rect's `width` from 2 up its corners' radius, its `count` its soft shadow; a Text's `width` its style (bold, turned upright). `ui_impl.hpp`: `card`, `bold`; `Drawer::Menu` (the clock's pill its booknote, `MENU_CARD` in a sixth space); `CABINET` a floating card of `CAB_COLS` columns; `contents_rgb` (a reagent's colour as the optics give it); `paint_focus_card`, `paint_knob`. `ui_compose.cpp`: the bench's plate down to the room's foot.
 - (Stage 679, `docs/TDD_679_SCREEN_UX.md`, GAME_SPEC §13.1 "The lab across the screen, its panels behind booknotes") `ui_impl.hpp`: `ROOM` and `VIEWED` all of the screen under the top bar, `BENCH` in its middle; `PANEL_SPACE` (each panel laid out, pressed and named in a space of its own past the screen's right edge: `CABINET`, `TRASH`, `OUTBOX`, `READOUT`, `TUTOR` there; an opened circuit's, `circuit_panel`), `DETAILS_X` (`NOTICES`, `DEBUG`, `SCAN`, `NOTEBOOK` on the screen beside it); `Drawer`, `Side`, `left_notes`, `right_notes` (a side's panel the pointer opened, the one pinned). `src/ui_booknotes.cpp`: `drawer_shown`, `space_of`, `drawer_in`, `panel_open`, `to_panel` (a point of the screen over an open panel into its space: `Ui::pointer`, `zoom`, `name_at`, `press_takes`), `from_panel` (`Ui::locate`, `Ui::elements`), `booknotes_hover`, `booknote_press`, `paint_booknotes`, `onto_screen` (`Ui::draw`'s list: the panels' commands where they are open, a shut one's left out; `list` as painted, the tree reads it). `ui_compose.cpp`: the pass's `panels` the open ones'; `ui_readout.cpp`: a panel's bodies onto the screen with it, `covers` the details. `shader/optics_pixel.glsl`: `beyond_view` true within an open panel (`in_panels`). `play.cpp`: `behind_booknote`, `off_panels` (`scroll_to`, `tap`, `drag`); `ui_a11y.cpp`: the booknotes a tab group, `kb_move_to` opening a panel; `test_booknotes.cpp`. `play.hpp`'s `way_by_note`, `bring_into_sight` (`cg_ui_reveal`: a name brought from behind its booknote) (a glide's points by a booknote: `Play::next`, `TextPlayer::reach`); `tests/support/reach.hpp` (the tests' hands); `Ui::Impl::told_of`, `Told`, `told_shown` (`ui_readout.cpp`: what may be told of a vessel, the readout's lines and the tree's value through one door); `report_lines`, `report_pitch`, `report_top`; `debug_shown`. `complex_of`, `joined_to`, `focus_ring`, `focus_follow`, `paint_focus_outline` (`ui_booknotes.cpp`: the focus outline, in place of the chosen's box).
 - (Stage 1191, `docs/TDD_1191_RIGHT_RELEASE.md`) `ui_impl.hpp`: `right_x`, `right_y`, `at_right_press` (where the right button opened the details), `right_holds`,
   `under_details_by_right`; `name_through` (`name_at` where the details the right button opened hold nothing: what lies
@@ -1193,6 +1205,15 @@ header. The clauses stage by stage follow, a section a layer.
   the list alone; `comp_open_rect` (a row's "›"); `card_laid` lays a card's "open the page", `names_shown` a nested card's,
   `names_press` opens it; the page in `locate_area`, `names_now`, the tree (`ui_a11y.cpp`: the group `page`, a grid that
   scrolls at its edge; `page:open:` in the names'). Tests: `test_compendium_pages.cpp`.
+- (Stage 1488, `docs/TDD_1488_REACTIONS_SEEN.md`, GAME_SPEC §13.28, §13.29) `reaction_log.hpp`, `src/reaction_log.cpp`:
+- (Stage 1488, SM1, LG1) `ui_log.cpp`: the log tab's rows' heights as shown (`log_h`) eased to what their words need, laid and summed from those (`log_shown_h`); `reaction_log.hpp`: `check_LG1`.
+  `Hidden`, `LoggedReaction::takes`, `makes`, `hidden` (filled by `ReactionLog::see` from `signs::species_of` and the
+  view's `secret`, `products_hidden`; kept with progress only where a row has them), `shown_as`, `species_in`,
+  `seen_with`, `check_PG2`. `ui_impl.hpp`: `PagePart::Seen`, `PageKept::seen`, `seen_key` (in `page_now`'s key), the rows' easing (`seen_page`,
+  `seen_row_y`, `seen_from_dy`, `seen_t`, `seen_dy`, in `page_rect`: layers 3 to 5);
+  `page_now` lays the reactions seen (`src/ui_compendium_page.cpp`; a Runs part draws an arrow mark), `log_row_runs` and
+  `log_row_words` follow `shown_as` (`src/ui_log.cpp`); the rows in the tree (`ui_a11y.cpp`: `page:reaction:<k>`, a
+  row, its value its words). Tests: `test_reactions_seen.cpp`.
 - (Stage 1423, `docs/TDD_1423_STRUCTURE_PICTURES.md`, GAME_SPEC §13.26, §13.28, §18 ST1) `structures.hpp`,
   `src/structures.cpp` (namespace `lab::structures`): `Atom`, `Bond`, `Count`, `Bracket`, `Picture`, `layout` (a SMILES's
   2D layout: rings as regular polygons, chains zigzagged, a salt as its ions, a counted polyatomic ion bracketed),
@@ -1213,6 +1234,8 @@ header. The clauses stage by stage follow, a section a layer.
   (`Where`), `Job` (a worker thread of its own, 8 MB). `lab.hpp`: `Lab::keep_totals`, `Lab::kept` (`Lab::Kept`): every
   step's extents kept for a whole run (`lab_impl.hpp`: `sign_total`, derived; `signs_of`, what `signs_into` now calls,
   over any cells and any sums). Schema: `chem-bench/2`'s `tools`. Test: `test_predict.cpp`.
+  (Stage 1544) `family` holds the hydrogen ion a substance gives up itself (an equilibrium of it alone, no water beside it)
+  and the hydroxide ions of what makes water of hydrogen ions alone, at once (`gives`).
 - (Stage 1433, `docs/TDD_1433_REFERENCE_TABLES.md`, GAME_SPEC §13.35, §18 RT1) `reference_tables.hpp`,
   `src/reference_tables.cpp` (namespace `lab::reftab`): `Table`, `TABLE_NAMES`, `name_of`, `table_named`, `SOLUBILITY_C`,
   `DENSITY_C`, `Solution`, `SOLUTIONS`; `RefTable` (`Column`, `Row`, `waits`), `make` (densities: each solid's and
@@ -1226,6 +1249,14 @@ header. The clauses stage by stage follow, a section a layer.
   `species_path`, `dissolving_paths` (the page's own, now shared; a salt given by its measured solubility stands on those
   rows). `calculator.hpp`: `SOLUBILITY_MOST` (`solubility_of`'s last step is to it). Schema: `chem-bench/2`'s `tools` takes
   `reference:<table>`, or `{"reference:<table>": [rows]}`. Test: `test_reference_tables.cpp`.
+- (Stage 1486, `docs/TDD_1486_REFERENCE_PAGES.md`, GAME_SPEC §13.35, RT-B) `reference_tables.hpp`: `Row::deep`, `colour`,
+  `colour_deep` (a words column's second strength and the swatches), `RefTable::why` (`Why`), `ends`, `DYE_STRONG_ABSORBANCE`,
+  `dye_rgba`. The screen (`native/game/src/ui_reference.cpp`, `Ui::Impl`): `ref_pages`/`ref_given`/`ref_button` (the strip,
+  two rows), `ref_table` (a table as the bench gives it, kept), `paint_ref_page` (one page for every table), `ref_settle`/
+  `ref_share` (a page change fades), `ref_press`, `ref_locate`, `ref_names`, `ref_said` (the tree), `ref_cite_lines`,
+  `ref_given_words` (the help card's "given:"), `Ui::reference_pages`/`reference_page`. `ui_impl.hpp`: `eased_scroll`,
+  `scrolled_to` (the one scroller of the compendium's list and the tables), `value_runs` (shared). Test:
+  `test_reference_pages.cpp`.
 - (Stage 1432, `docs/TDD_1432_CALCULATORS_FORM.md`, GAME_SPEC §13.34, §18 CA1) `calculators.hpp`, `src/calculators.cpp`
   (namespace `lab::calcs`, pure): `Dim`, `Unit`, `parse_unit`, `words`, `si`, `convert` (the lab's units over the SI's six
   base dimensions; °C alone a point, Δ°C a difference); `Source`, `Input`, `Result`, `Calculator`, `read`, `write` (the
@@ -1233,17 +1264,26 @@ header. The clauses stage by stage follow, a section a layer.
   `lab/calculators_data.hpp`: CODATA 2018's R, F, N_A and Stage 58's sums as given calculators); `valid_name`,
   `complete` (`Completion`); `problems`, `evaluate` (`Shown`), `evaluate_formula` (`Named`, `Formula`); `check_CA1`.
   Reads M(formula) through `calculator.hpp`'s `molar_mass` on the table it is given. Test: `test_calculators.cpp`.
+- (Stage 1485, `docs/TDD_1485_CALCULATOR_SOURCES.md`, GAME_SPEC §13.34, §18 CA2) `calculators.hpp`, `src/calculator_sources.cpp`
+  (namespace `lab::calcs`, pure): `Written`, `written` (a number in words, its last digit, its unit); `Pick`, `Filled`,
+  `read_filled`, `write_filled`, `typed`, `taken`; `Seen` (what the screen has shown: notebook entries, given labels,
+  met pages, texts, the bench's `Limits`), `secret_word`, `offers`; `Uncertain`, `evaluate_uncertain`, `with_error`;
+  `check_CA2`. Reads `lab/limits.hpp`'s `Limits::hides` and `page::SubstancePage`. Test: `test_calculator_sources.cpp`.
 - (Stage 1411, `docs/TDD_1411_PERIODIC_TABLE.md`, GAME_SPEC §13.33) `periodic_table.hpp`, `src/periodic_table.cpp` (namespace
   `lab::ptable`): `place_of`, `BLOCKS`, `Slot`, `openable` (its number sourced, `page::sourced`), `slots`, `label_of`,
   `said`, `check_PT1`. `compendium.hpp`: `Memory::seen(symbol)` (one element's "new"; `seen()` gone). `ui.hpp`:
   `Ui::compendium_view`, `Ui::periodic_table`. `ui_impl.hpp`: the switch's state (`comp_table`, `comp_view_from`,
-  `comp_view_since`), `comp_views_shown`, `ptable_shown`, `comp_view_share`, `comp_switch`, `comp_switch_press` (from
-  `notebook_press`), `paint_comp_views` (from `paint_reference`: the list and the table, `fade_commands`), the slots'
+  `comp_view_since`), `comp_views_shown`, `ptable_shown`, `comp_view_share`, `paint_comp_views` (from `paint_reference`: the list and the table, `fade_commands`), the slots'
   fades (`pt_open_since`, `pt_dot_since`), `pt_cell`, `pt_slots`, `pt_at`, `pt_share`, `pt_dot`, `pt_frame` (from
   `meet_frame`: a rest sees a slot), `pt_open` (from `pt_press` and `names_press`), `pt_locate`, `pt_said`,
-  `paint_ptable` (`src/ui_ptable.cpp`); `comp_search` narrower by the switch; `compendium_shown` the list alone; an open
+  `paint_ptable` (`src/ui_ptable.cpp`); `comp_search` narrower by the switch (Stage 1487: full width again); `compendium_shown` the list alone; an open
   slot's element spot no name of `names_now`; the slots in `locate_area`, `names_now`, the tree (`ui_a11y.cpp`: the group
   `periodic table`, a grid). Tests: `test_periodic_table.cpp`.
+- (Stage 1487, `docs/TDD_1487_ELEMENTS_PAGE_IS_THE_TABLE.md`, GAME_SPEC §13.1, §13.33) `ui_impl.hpp`: `comp_choose` (the
+  list or the table, eased or at once: from the reference's "elements" and "compendium" entries
+  in `notebook_press`), `ref_chosen` (the tab bar's chosen entry, from the one state); `reference_page` starts at the
+  compendium, 0 no page. `paint_reference`'s Stage 58 page of elements gone; the switch (`comp_switch`,
+  `comp_switch_press`, `compendium:view:*`) retired (Screen). No header or directory added.
 - (Stage 1404, `docs/TDD_1404_CALCULATOR_SCREEN.md`, GAME_SPEC §13.32) `predict.hpp`: `refused`, `how_added`, `terms_of`
   (`Term`), `facts_of` (each number a `page::Fact`), `shown`, `note_of` (`Note`). `ui_impl.hpp`: the calculator's state
   (`pred_with`, its search `pred_picking`/`pred_query`, `pred_add`, `pred_job`, `pred_dropped`, `pred_result`, the
@@ -1307,6 +1347,14 @@ header. The clauses stage by stage follow, a section a layer.
   `OpticsBody::shaped`, `OpticsScene::shaped` (a balloon's vessel traced by `trace::revolved`, its wall's row per cm over
   `curve_cm`, keyed by its shape); `ui_impl.hpp`: `balloon_mouth_cm`, `rubber_g`, `balloon_shape`; `size_of` and `rect`
   a balloon's profile on its mouth; `ui_flat.cpp` its outline. Test: `test_balloon.cpp`.
+
+- (Stage 1531, `docs/TDD_1531_TRUTHFUL_SIGNS.md`, GAME_SPEC §13.24, §18 RS3) `lab.hpp`: `ReactionSign::MOST_COEFFICIENT`,
+- (Stage 1541, `docs/TDD_1541_SIGNS_PAST_THE_FIRST_SECONDS.md`, GAME_SPEC §13.24, §18 RS3) `src/lab_signs.cpp`: the water-ions reaction goes to a joined group only for the amount that cancels its surplus ion, the rest a sign of its own; a phase change joined so that one formula is used up and made in two phases is a sign of its own; a sign forming H+ or OH- is written in ions; `check_RS3` gains two clauses. Tests: `test_sign_truth.cpp`.
+  `BUILD_UP_SHARE`, `TOLD_SHARE`; `ItemView::untold` and `Lab::Kept::untold` (the changes of the signs not told, RS1's
+  third term), `check_RS3`. `src/lab_signs.cpp`: signs_of joins reactions by a species only where it builds up by no more
+  than `BUILD_UP_SHARE` of what passes through it; a solid going to its ions is written in ions (dissolving); `salt_text`
+  (hydrogen's count joins an anion's own: H2CO3); `least_whole` caps its coefficients; a sign under `TOLD_SHARE` of the
+  vessel's largest, or under a micromole a lab minute, is not told. `ItemView::untold_w`; `ui_signs.cpp`'s `follow_signs` gives badges to signs by the largest overlap first. Tests: `test_sign_truth.cpp`, `test_reaction_signs_screen.cpp`.
 
 ## `native/capi/`
 
@@ -1944,6 +1992,10 @@ header. The clauses stage by stage follow, a section a layer.
   command near what Windows's cmd.exe takes (ctest `custom_command_length`)
 - (Stage 1457, `docs/TDD_1457_CARRIED_IS_LANDED.md`) `tools/alarms.py` `tips_on_main`: a branch on main under another stage's name
 - (Stage 1442, `docs/TDD_1442_MAINS_OLDER_RECORD.md`) `tools/merge_records.py` `newer`: main's record of now over an older one of main's
+- (Stage 1508, `docs/TDD_1508_TESTS_THAT_COULD_NOT_FAIL.md`) `plume.hpp`'s `check_heat` over slices given at their heights,
+  so its self-test can hand it a wrong one
+- (Stage 1497, `docs/TDD_1497_A_LIST_THAT_IS_GONE.md`) `tools/check_doc_tests.py` `gone`: a doc or folder of its lists not
+  there is named with its list, where it gave a traceback
 - (Stage 1481, `docs/TDD_1481_EACH_PART_OF_A_FILTER.md`) `tools/remote.py` `filter_unknown`, `regex_parts`,
   `filter_parts_unmatched`: each part of a remote check's filter that names nothing is said; `NOT_ASKED` (4) a gate never asked;
   `tools/check_make_words.py` (ctest `make_passes_words`): a person's words through make as written
@@ -2098,6 +2150,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 921, `docs/TDD_921_EVERY_RECORD_PACED.md`) `tools/check_pace.py --covered` (ctest `pace_covered`); `data/pace.json`'s `"unpaced"`.
 - (Stage 1181, `docs/TDD_1181_LONGEST_WAITS_DAILY.md`) `tools/check_pace.py`: `WAITS_LONGEST` (with `longs`, out of `shorts`), played by `verify --modes strict --pace-out`; `self_test_1181`.
 - (Stage 1501, `docs/TDD_1501_PACE_AT_THE_EDGE.md`) `tools/check_pace.py`: `EDGE`, `edge`, `last_owner`, `missed`, `paid_from_history` (`--paid-from-history`), the hold's `check_pace: edge` line; `lowered_row` keeps `paid`; `tools/pace_daily.py` keeps the last passing hold's edge and names its owner in an alarm; `tools/merge_records.py` merges `paid` with its debt; `tools/records_scope.py` reads no change in `paid` (`HISTORY`).
+- (Stage 1539, `docs/TDD_1539_A_DEBT_KEPT.md`) `tools/check_pace.py`: `debt_kept`, `paid_there`,
+  `paid_on`; `make pace-work PAID=RUN`.
 - (Stage 896, `docs/TDD_896_MAIN_BUILDS_EVERYWHERE.md`) `walls.cpp`'s memo hash cast for 32-bit `size_t`; wasm's `chem_tool` starts with 64 MB.
 - (Stage 883, `docs/TDD_883_REFUSED_PLAINLY.md`) `tools/slots.py`: `refused_again`, `plainly`, `refuse(plain=)`.
 - (Stage 856, `docs/TDD_856_TICKETS_WRITTEN_WHOLE.md`) `tools/slots.py`: `pid_of`; tickets and holders by `write_holder`;
