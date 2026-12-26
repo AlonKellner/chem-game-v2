@@ -6,8 +6,13 @@
 
 #include <doctest/doctest.h>
 
+#include <nlohmann/json.hpp>
+
+#include "repo_root.hpp"
+
 #include <algorithm>
 #include <cmath>
+#include <fstream>
 
 using namespace lab::calcs;
 
@@ -323,12 +328,13 @@ TEST_CASE("calculator sources: a result carries the ± of its inputs' errors, fi
 	CHECK(u[0].error == doctest::Approx(std::sqrt(2.0) * 0.25));
 	CHECK(u[0].text == "6.6 ± 0.4 Δ°C");
 	// a result over a result above it carries its ± through
-	const Calculator chain = calc_of(R"j({"name": "Chain", "inputs": [{"name": "x", "unit": "g"}], "results": [{"name": "y", "unit": "g", "formula": "2 × x"}, {"name": "z", "unit": "g", "formula": "y + x"}]})j");
-	Filled cx{ chain.name, { typed_pick("x", "1.00", "g") } };
+	const Calculator chain = calc_of(R"j({"name": "Chain", "inputs": [{"name": "sample", "unit": "g"}], "results": [{"name": "twice", "unit": "g", "formula": "2 × sample"}, {"name": "total", "unit": "g", "formula": "twice + sample"}]})j");
+	Filled cx{ chain.name, { typed_pick("sample", "1.00", "g") } };
 	u = evaluate_uncertain(table(), chain, cx);
 	REQUIRE(u.size() == 2);
+	CHECK_MESSAGE(u[0].shown.ok, u[0].shown.why);
 	CHECK(u[0].error == doctest::Approx(0.01));
-	CHECK(u[1].error == doctest::Approx(0.015)); // 3 × 0.005: y moves with x
+	CHECK(u[1].error == doctest::Approx(0.015)); // 3 × 0.005: twice moves with sample
 	// a refused result has no ±, and says why as `evaluate` does
 	Filled none{ c.name, { typed_pick("chalk dissolved per 1 mL of vinegar", "0.0124", "g/mL") } };
 	u = evaluate_uncertain(table(), c, none);
@@ -493,4 +499,44 @@ TEST_CASE("calculator sources: CA2 holds every input to what the screen has show
 	Filled stray = honest;
 	stray.picks[0].input = "chalk";
 	fires(c, stray, s, "an input it has not");
+}
+
+// Puzzle 53's own bench is not in data yet (stage E writes it); a bench of the same kind stands in for it: the data's
+// "heavier for size" hides its trays' room (volume) and its cylinder's weight (mass) from their details
+TEST_CASE("calculator sources: no pick offers what the bench's limits hide, and a details line's weight is no more than its line (Stage 1485)") {
+	std::ifstream in(std::string(chem_repo_root()) + "/data/puzzles/heavier_for_size.json");
+	REQUIRE(static_cast<bool>(in));
+	const nlohmann::json bench = nlohmann::json::parse(in);
+	Seen s;
+	std::string why;
+	REQUIRE_MESSAGE(lab::limits_from(bench["limits"], s.limits, why), why);
+	REQUIRE(s.limits.secret);
+	REQUIRE(s.limits.hides("tray_al", "volume"));
+	REQUIRE(s.limits.hides("cylinder", "mass"));
+	s.notebook.push_back(entry("tray room", 100, "tray_al", "liquid_ml", 12.34, "mL", 0.0, 0.0));
+	s.notebook.back().instrument = false;
+	s.notebook.back().stated = false;
+	s.notebook.push_back(entry("cylinder weight", 200, "balance", "reads_g", 55.55, "g", 0.0, 0.0));
+	s.notebook.back().of = "cylinder";
+	s.notebook.push_back(entry("tray weight", 300, "balance", "reads_g", 7.0, "g", 0.0, 0.0));
+	s.notebook.back().of = "tray_al";
+	const Calculator vol = calc_of(R"j({"name": "V", "inputs": [{"name": "room", "unit": "mL"}], "results": [{"name": "same", "unit": "mL", "formula": "room"}]})j");
+	const Calculator mass = calc_of(R"j({"name": "M", "inputs": [{"name": "weight", "unit": "g"}], "results": [{"name": "same", "unit": "g", "formula": "weight"}]})j");
+	CHECK(find_pick(offers(vol, 0, s), Pick::Kind::Reading, "tray room") == nullptr);
+	CHECK(find_pick(offers(mass, 0, s), Pick::Kind::Reading, "cylinder weight") == nullptr);
+	CHECK(find_pick(offers(mass, 0, s), Pick::Kind::Reading, "tray weight") != nullptr); // the tray's weight is told
+	// CA2 refuses the same, were a pick made of them
+	CHECK(check_CA2(vol, Filled{ vol.name, { reading_pick("room", s.notebook[0]) } }, s).rfind("CA2", 0) == 0);
+	CHECK(check_CA2(mass, Filled{ mass.name, { reading_pick("weight", s.notebook[1]) } }, s).rfind("CA2", 0) == 0);
+	s.solved = true;
+	CHECK(check_CA2(vol, Filled{ vol.name, { reading_pick("room", s.notebook[0]) } }, s).empty());
+	// a details line's weight taken into the notebook (contents_g): as the line rounds it, to 0.01 g, no error
+	Seen line;
+	line.notebook.push_back(entry("tray contents", 400, "tray_al", "contents_g", 7.25, "g", 0.0, 0.01));
+	line.notebook.back().instrument = false;
+	CHECK(check_CA2(mass, Filled{ mass.name, { reading_pick("weight", line.notebook[0]) } }, line).empty());
+	line.notebook.push_back(entry("tray contents, more", 500, "tray_al", "contents_g", 7.2537, "g", 0.0, 0.01)); // more than its line
+	CHECK(check_CA2(mass, Filled{ mass.name, { reading_pick("weight", line.notebook[1]) } }, line).rfind("CA2", 0) == 0);
+	line.notebook.push_back(entry("tray contents, finer", 600, "tray_al", "contents_g", 7.25, "g", 0.0, 0.001)); // finer than its line
+	CHECK(check_CA2(mass, Filled{ mass.name, { reading_pick("weight", line.notebook[2]) } }, line).rfind("CA2", 0) == 0);
 }

@@ -729,6 +729,12 @@ std::string check_CA2(const Calculator &calc, const Filled &filled, const Seen &
 			if (kept(seen, *it)) {
 				return head + " reads \"" + p.label + "\" of " + (it->of.empty() ? it->item : it->of) + ", which its secret bench keeps (" + secret_word(*it) + ")";
 			}
+			if (it->what == "contents_g") { // a details line's weight, as the line rounds it: to 0.01 g, no more (TDD 1485, Screen)
+				const double cents = it->value / 0.01;
+				if (std::fabs(cents - std::round(cents)) > 1e-6 || it->resolution < 0.01 * (1.0 - 1e-9)) {
+					return head + ": \"" + p.label + "\" is more than its line shows (its weight to 0.01 g)";
+				}
+			}
 			if (!same(it->value, p.value) || it->unit != p.unit) {
 				return head + " holds " + number_text(p.value) + " " + p.unit + ", not its reading " + number_text(it->value) + " " + it->unit;
 			}
