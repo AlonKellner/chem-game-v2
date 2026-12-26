@@ -1415,19 +1415,6 @@ struct Ui::Impl {
 			// changes, as drops stop landing, changes how fast it fades from then, never at once how much)
 			double blended = 0.0, blended_at = 0.0;
 			const lab::drop_plume::Run *run = nullptr;
-			// (Stage 1186, SM1; GAME_SPEC §20 `drop_handover`) the share of its drop's liquid its run holds at the lab's second
-			// `when`: its crater closed, the drop just under the surface (a body: the splash's, going down with the run's own
-			// liquid) hands its liquid to its run at a rate, over HANDOVER_UNITS of its own time unit from the run's start, eased
-			// from rest to rest; what the run does not hold the ball does, so all of it is drawn once. A plume with no splash
-			// drawn holds all of it
-			static constexpr double HANDOVER_UNITS = 2.0;
-			double handed(double when) const {
-				if (!(landed_s > 0.0) || !(unit_s > 0.0)) {
-					return 1.0;
-				}
-				const double u = std::clamp((when - from_s) / (HANDOVER_UNITS * unit_s), 0.0, 1.0);
-				return u * u * (3.0 - 2.0 * u);
-			}
 		};
 		std::vector<Plume> plumes;
 		// (Stage 1162, SM1) the solids a drop makes where it lands (the iron(III) chloride's hydroxide in water), which the
@@ -1510,6 +1497,14 @@ struct Ui::Impl {
 	// what of a plume is drawn at the lab's second `at`: all of it from its landing (Stage 1190), fading as its vessel blends it
 	// and as its run ends
 	double plume_kept(const Flowing &f, const Flowing::Plume &p, double at) const;
+	// (Stage 1186, SM1; GAME_SPEC §20 `drop_core`) a drop's own liquid in its run at an age (its time units), as the
+	// ellipsoid of its moments (all in the drop's radii): the share of it left undiluted, its middle down from the run's
+	// top, its half widths across and down. Drawn as a body of its liquid; the run's grid draws the rest (its bands 1 to 3)
+	struct Core {
+		double share = 0.0, deep = 0.0, half_across = 0.0, half_down = 0.0;
+	};
+	static Core run_core(const lab::drop_plume::Run &r, double age);
+	auto plume_mix(const Flowing &s, size_t b) const -> LayerView; // (Stage 716) a band's mix at the frame, taken over from the one before
 	static constexpr double TIP_S = 0.4; // (Stage 720; inbox question 213) a tip's heap leaving and arriving (a design number)
 	static constexpr double TIP_TURN = 1.2, TIP_HEAD_CM = 0.3; // the turn its grains are seen to leave at (rad), how deep they run over the lip (cm)
 	static constexpr double RUNS_ON_S = 0.1; // steps noted further apart than this, on the screen's clock, are no flow (a design number)

@@ -657,30 +657,85 @@ auto Ui::Impl::plume_kept(const Flowing &f, const Flowing::Plume &p, double at) 
 	return e * e * (3.0 - 2.0 * e) * chem::portable::exp(-blended * 2.995732273553991); // (0.05^x: ln 20)
 }
 
-// (Stage 1186, SM1) where a drop's plume's own liquid (its run's band 0) is seen most at an age (in its time units): the row
-// it is most of across (a parabola through that row and the two beside it), down from its top, as a share of the run's
-// height, between the two frames about that age
-static double run_middle(const lab::drop_plume::Run &r, double age) {
-	if (r.ages.empty() || r.grid_z <= 0) {
-		return 0.0;
+// (Stage 716) a drop's plumes' band `b`'s mix at the frame: taken over from the one before it, smoothstep over PLUME_MIX_S
+// of the screen's clock (what is in it, by what of each it holds, as an absorbance is linear in what absorbs)
+auto Ui::Impl::plume_mix(const Flowing &s, size_t b) const -> LayerView {
+	const double over = std::clamp((clock - s.mixed_at) / PLUME_MIX_S, 0.0, 1.0), took = over * over * (3.0 - 2.0 * over);
+	const LayerView &was = b < s.mixes_was.size() ? s.mixes_was[b] : s.mixes[b];
+	LayerView m = s.mixes[b];
+	for (SubstanceView &c : m.contents) {
+		const auto old = std::find_if(was.contents.begin(), was.contents.end(), [&](const SubstanceView &o) { return o.species == c.species && o.phase == c.phase && o.wall == c.wall; });
+		const bool had = old != was.contents.end();
+		const double was_mol = had ? old->mol : 0.0, was_g = had ? old->g : 0.0, was_ml = had ? old->ml : 0.0;
+		c.mol = was_mol + took * (c.mol - was_mol);
+		c.g = was_g + took * (c.g - was_g);
+		c.ml = was_ml + took * (c.ml - was_ml);
+	}
+	for (const SubstanceView &o : was.contents) {
+		if (std::none_of(m.contents.begin(), m.contents.end(), [&](const SubstanceView &c) { return o.species == c.species && o.phase == c.phase && o.wall == c.wall; })) {
+			SubstanceView gone = o;
+			gone.mol *= 1.0 - took;
+			gone.g *= 1.0 - took;
+			gone.ml *= 1.0 - took;
+			m.contents.push_back(gone);
+		}
+	}
+	m.liquid_ml = was.liquid_ml + took * (m.liquid_ml - was.liquid_ml);
+	m.solutes_mixing_ml = was.solutes_mixing_ml + took * (m.solutes_mixing_ml - was.solutes_mixing_ml);
+	m.liquids_mixing_ml = was.liquids_mixing_ml + took * (m.liquids_mixing_ml - was.liquids_mixing_ml);
+	return m;
+}
+
+// (Stage 1186, SM1; GAME_SPEC §20 `drop_core`) the drop's own liquid in its run (band 0: what the solved flow has not yet
+// diluted past a quarter) at an age (in its time units), as the ellipsoid of its moments: the share of it left (its
+// volume over its volume at the landing: what the run's own mixing has passed to the bands under it), its middle down
+// from the run's top, and its half widths across and down (a uniform ellipsoid's: sqrt(5) times its moments' spreads),
+// all in the drop's radii; its sums kept once for each frame of a run, read between the two frames about the age as its
+// columns are, so that it moves as they do
+Ui::Impl::Core Ui::Impl::run_core(const lab::drop_plume::Run &r, double age) {
+	using Sums = std::array<double, 5>; // its volume, and that times its depth, its depth squared, its across squared
+	static std::mutex lock;
+	static std::map<const lab::drop_plume::Run *, std::vector<Sums>> kept;
+	Core out;
+	if (r.ages.empty() || r.grid_z <= 0 || r.grid_x <= 0) {
+		return out;
+	}
+	const std::vector<Sums> *sums = nullptr;
+	{
+		const std::lock_guard<std::mutex> held(lock);
+		std::vector<Sums> &k = kept[&r];
+		if (k.empty()) {
+			const double cx = r.half_width_radii / r.grid_x, cz = r.height_radii / r.grid_z;
+			for (size_t f = 0; f < r.ages.size(); ++f) {
+				Sums m{};
+				for (int z = 0; z < r.grid_z; ++z) {
+					const double deep = (z + 0.5) * cz;
+					for (int x = 0; x < r.grid_x; ++x) {
+						const double across = (x + 0.5) * cx, v = r.column(f, x, z, 0) * 2.0 * cx * cz; // (both sides of its axis)
+						m[0] += v, m[1] += v * deep, m[2] += v * deep * deep, m[3] += v * across * across;
+					}
+				}
+				k.push_back(m);
+			}
+		}
+		sums = &k;
 	}
 	const auto upper = std::upper_bound(r.ages.begin(), r.ages.end(), age);
 	const size_t hi = std::min(static_cast<size_t>(upper - r.ages.begin()), r.ages.size() - 1), lo = hi > 0 ? hi - 1 : 0;
 	const double between = hi > lo ? std::clamp((age - r.ages[lo]) / (r.ages[hi] - r.ages[lo]), 0.0, 1.0) : 0.0;
-	std::vector<double> rows(static_cast<size_t>(r.grid_z), 0.0);
-	int most = 0;
-	for (int z = 0; z < r.grid_z; ++z) {
-		for (int x = 0; x < r.grid_x; ++x) {
-			rows[static_cast<size_t>(z)] += (1.0 - between) * r.column(lo, x, z, 0) + between * r.column(hi, x, z, 0);
-		}
-		most = rows[static_cast<size_t>(z)] > rows[static_cast<size_t>(most)] ? z : most;
+	Sums m{};
+	for (size_t i = 0; i < m.size(); ++i) {
+		m[i] = (1.0 - between) * (*sums)[lo][i] + between * (*sums)[hi][i];
 	}
-	double off = 0.0;
-	if (most > 0 && most + 1 < r.grid_z) {
-		const double a = rows[static_cast<size_t>(most - 1)], b = rows[static_cast<size_t>(most)], c = rows[static_cast<size_t>(most + 1)], curve = a - 2.0 * b + c;
-		off = curve < 0.0 ? std::clamp(0.5 * (a - c) / curve, -0.5, 0.5) : 0.0;
+	const double first = sums->front()[0];
+	if (!(m[0] > 0.0) || !(first > 0.0)) {
+		return out;
 	}
-	return (most + 0.5 + off) / r.grid_z;
+	out.share = std::min(m[0] / first, 1.0);
+	out.deep = m[1] / m[0];
+	out.half_down = std::sqrt(5.0 * std::max(m[2] / m[0] - out.deep * out.deep, 0.0));
+	out.half_across = std::sqrt(5.0 * m[3] / m[0]);
+	return out;
 }
 
 // (Stage 716) a step's landings noted: what landed since the last step, while it came as drops into a liquid it mixes
@@ -1087,7 +1142,6 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			}
 			const lab::drop_plume::Run &r = *p.run;
 			const double age = (now_s - p.from_s) / p.unit_s;
-			const double handed = p.handed(now_s); // (Stage 1186, SM1: what its drop's ball has handed it yet; the ball the rest)
 			const auto upper = std::upper_bound(r.ages.begin(), r.ages.end(), age);
 			const size_t hi = std::min(static_cast<size_t>(upper - r.ages.begin()), r.ages.size() - 1), lo = hi > 0 ? hi - 1 : 0;
 			const double between = hi > lo ? std::clamp((age - r.ages[lo]) / (r.ages[hi] - r.ages[lo]), 0.0, 1.0) : 0.0;
@@ -1110,11 +1164,11 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 					}
 					const int x0 = std::clamp(static_cast<int>(std::floor(rx)), 0, r.grid_x - 1), x1 = std::min(x0 + 1, r.grid_x - 1);
 					const double fx = std::clamp(rx - x0, 0.0, 1.0);
-					for (int b = 0; b < 4; ++b) {
+					for (int b = 1; b < 4; ++b) { // (Stage 1186: band 0, the drop's own liquid, is its core's body: Core)
 						const auto read = [&](size_t k) {
 							return (1.0 - fz) * ((1.0 - fx) * r.column(k, x0, z0, b) + fx * r.column(k, x1, z0, b)) + fz * ((1.0 - fx) * r.column(k, x0, z1, b) + fx * r.column(k, x1, z1, b));
 						};
-						const double column = ((1.0 - between) * read(lo) + between * read(hi)) * a * kept * handed;
+						const double column = ((1.0 - between) * read(lo) + between * read(hi)) * a * kept;
 						if (column > 0.0) {
 							grid.columns[static_cast<size_t>((z * PLUME_NX + x) * 4 + b)] += static_cast<float>(column);
 							any = true;
@@ -1126,31 +1180,8 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		// (its mixes taken over from those before them, smoothstep over PLUME_MIX_S: what is in each band, by what of each
 		// it holds, as an absorbance is linear in what absorbs)
 		grid.mixes.clear();
-		const double over = std::clamp((clock - s.mixed_at) / PLUME_MIX_S, 0.0, 1.0), took = over * over * (3.0 - 2.0 * over);
 		for (size_t b = 0; any && b < s.mixes.size(); ++b) {
-			const LayerView &was = b < s.mixes_was.size() ? s.mixes_was[b] : s.mixes[b];
-			LayerView m = s.mixes[b];
-			for (SubstanceView &c : m.contents) {
-				const auto old = std::find_if(was.contents.begin(), was.contents.end(), [&](const SubstanceView &o) { return o.species == c.species && o.phase == c.phase && o.wall == c.wall; });
-				const bool had = old != was.contents.end();
-				const double was_mol = had ? old->mol : 0.0, was_g = had ? old->g : 0.0, was_ml = had ? old->ml : 0.0;
-				c.mol = was_mol + took * (c.mol - was_mol);
-				c.g = was_g + took * (c.g - was_g);
-				c.ml = was_ml + took * (c.ml - was_ml);
-			}
-			for (const SubstanceView &o : was.contents) {
-				if (std::none_of(m.contents.begin(), m.contents.end(), [&](const SubstanceView &c) { return o.species == c.species && o.phase == c.phase && o.wall == c.wall; })) {
-					SubstanceView gone = o;
-					gone.mol *= 1.0 - took;
-					gone.g *= 1.0 - took;
-					gone.ml *= 1.0 - took;
-					m.contents.push_back(gone);
-				}
-			}
-			m.liquid_ml = was.liquid_ml + took * (m.liquid_ml - was.liquid_ml);
-			m.solutes_mixing_ml = was.solutes_mixing_ml + took * (m.solutes_mixing_ml - was.solutes_mixing_ml);
-			m.liquids_mixing_ml = was.liquids_mixing_ml + took * (m.liquids_mixing_ml - was.liquids_mixing_ml);
-			grid.mixes.push_back(std::move(m));
+			grid.mixes.push_back(plume_mix(s, b));
 		}
 		if (!any) {
 			grid.columns.clear();
@@ -3088,8 +3119,12 @@ auto Ui::Impl::compose() -> void {
 	// (Stage 264: and what ran over its brim: its rivulet (Stage 265: one body) and beads, what hangs over its brim, its
 	// foot's drops and streams)
 	constexpr int COAT_BODIES = 1 + DROPS_MOST + 1 + DROPS_MOST + COATS_MOST;
-	streams.reserve(view.items.size() * static_cast<size_t>((1 + TAILS_MOST) * STREAM_LENGTHS + 2 + DROPS_MOST + BROKEN_MOST + COAT_BODIES));
-	stream_tubes.reserve(view.items.size() * static_cast<size_t>(2 + TAILS_MOST + DROPS_MOST + BROKEN_MOST + COAT_BODIES) + 8);
+	size_t cores = 0; // (Stage 1186: each drop's plume's core, a body of its own)
+	for (const auto &[id, f] : flowing) {
+		cores += f.plumes.size();
+	}
+	streams.reserve(view.items.size() * static_cast<size_t>((1 + TAILS_MOST) * STREAM_LENGTHS + 2 + DROPS_MOST + BROKEN_MOST + COAT_BODIES) + cores);
+	stream_tubes.reserve(view.items.size() * static_cast<size_t>(2 + TAILS_MOST + DROPS_MOST + BROKEN_MOST + COAT_BODIES) + 8 + cores);
 	// where a stream lands in a vessel: the row of its liquid's surface on its axis (or of what lies there with none);
 	// (Stage 1190: the user, "it should start at the bottom of the stir cone") at the screen's column `column`, a stirred
 	// liquid's surface where that upright meets its vortex's cone (on the vessel's axis, the cone's tip)
@@ -4004,20 +4039,7 @@ auto Ui::Impl::compose() -> void {
 			const int into = item_index(l.into), left_from = item_index(l.from);
 			const double age = at - (l.left + l.falls);
 			const drops::Splash s = drops::splash(l.across_cm, l.cm_s, l.capillary_cm, std::max(age, 0.0));
-			// (Stage 1186, SM1) its plume, once its crater has closed: what of the drop's liquid it has been handed yet (the ball
-			// just under the surface holds the rest, drawn on till it has handed it all)
-			double handed = 1.0;
-			const Flowing::Plume *its = nullptr;
-			if (const auto fl = flowing.find(l.into); fl != flowing.end()) {
-				for (const Flowing::Plume &p : fl->second.plumes) {
-					if (std::fabs(p.landed_s - (l.left + l.falls)) < 1.0e-9) {
-						handed = p.handed(at);
-						its = &p;
-					}
-				}
-			}
-			const bool handing = l.made && age >= s.closed_s && handed < 1.0;
-			if (into < 0 || left_from < 0 || now < l.left + l.falls - 1.0 / 30.0 || (s.over && !handing)) {
+			if (into < 0 || left_from < 0 || now < l.left + l.falls - 1.0 / 30.0 || s.over) {
 				return true;
 			}
 			const ItemView &t = view.items[static_cast<size_t>(into)];
@@ -4033,27 +4055,6 @@ auto Ui::Impl::compose() -> void {
 			const double under = std::max(static_cast<double>(y - level) / per_cm, 0.0), from_floor = static_cast<double>(r.y + r.h - y) / per_cm - g->floor;
 			const double wide = std::max(g->radius_inside(static_cast<double>(r.y + r.h - y) / per_cm) - std::fabs(static_cast<double>(l.aside)) / per_cm, 0.0);
 			OpticsBody &body = bodies[static_cast<size_t>(vb)];
-			if (handing) {
-				// (the ball the closed crater gathered its drop into, just under the surface where it met it, handing its liquid
-				// to its plume: as much thinner as it has handed, what colours it a share of what it was, its edge as much
-				// fainter, a body of its liquid as it fell, its size kept (shrunk, it was drawn narrower than the plume that grew
-				// round it, and the plume came into sight about it at once))
-				// (where the plume's own liquid is seen most, since it began: the ball goes with it, from just under the surface,
-				// down to its vessel's floor)
-				const double its_r = 0.5 * l.across_cm, keeps = 1.0 - handed;
-				const double sunk = its != nullptr && its->run != nullptr && its->unit_s > 0.0 ? std::clamp((run_middle(*its->run, std::max(at - its->from_s, 0.0) / its->unit_s) - run_middle(*its->run, 0.0)) * std::max(from_floor, 0.0), 0.0, std::max(from_floor - 2.0 * its_r, 0.0)) : 0.0;
-				LayerView thinned = *l.made;
-				for (SubstanceView &c : thinned.contents) {
-					if (c.phase == 'a') {
-						c.mol *= keeps;
-						c.g *= keeps;
-					}
-				}
-				blob(view.items[static_cast<size_t>(left_from)], l.from + "~landed", bench_cm_x(column), bench_cm_z(y) - its_r - sunk, 0.0, -1.0, its_r, its_r, its_r, std::min(body.layer + 1, OPTICS_LAYERS - 1), &thinned, keeps);
-			}
-			if (s.over) {
-				return false; // (its splash over: its ball alone, above)
-			}
 			body.crater_half = static_cast<float>(std::min(s.half, wide));
 			body.crater_depth = static_cast<float>(std::min(s.depth, 0.9 * std::max(from_floor, 0.0)));
 			body.crater_x = static_cast<float>(static_cast<double>(l.aside) / per_cm);
@@ -4084,6 +4085,62 @@ auto Ui::Impl::compose() -> void {
 			splashes.push_back(std::move(d));
 			return false;
 		});
+	}
+	// (Stage 1186, SM1; GAME_SPEC §20 `drop_core`) each drop's plume's core: the drop's own liquid its run has not yet
+	// diluted (Core), a body of it as the falling drop and its splash's are, a layer nearer the eye than its vessel, from its
+	// run's start (its crater closed: the ball the crater gathered it into) for as long as its plume is drawn. Its size is
+	// the drop's own (its volume the share left, its shape its moments'), so that its first frame is the drop just under the
+	// surface; it goes down as the run's core does at the run's depth scale (the run is solved for a floor and drawn over
+	// the vessel's depth), no lower than the floor, where its moments flatten it as the run spreads there; it fades as its
+	// plume does. The run's grid draws the rest of the drop's liquid (its bands 1 to 3), so that all of it is drawn once
+	if (records_falls) {
+		const double now_s = seconds_of_ticks(view.ticks) + ahead;
+		for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+			const auto f = flowing.find(view.items[static_cast<size_t>(i)].id);
+			const int vb = vessel_body[static_cast<size_t>(i)];
+			if (f == flowing.end() || f->second.plumes.empty() || f->second.mixes.size() != PLUME_SHARES.size() || vb < 0 || hidden(i) || bodies[static_cast<size_t>(vb)].angle != 0.0f || bodies[static_cast<size_t>(vb)].flipped) {
+				continue;
+			}
+			const Flowing &s = f->second;
+			const ItemView &t = *bodies[static_cast<size_t>(vb)].item; // (as drawn at the frame's time)
+			const glass::Vessel *g = t.glassware.empty() ? nullptr : glass::find(t.glassware, t.nominal_ml);
+			const int source = item_index(s.from);
+			if (g == nullptr || t.split > 0.0 || source < 0 || !s.streaks()) {
+				continue;
+			}
+			double x_cm = 0.0, top = g->level(t.liquid_ml);
+			plume_met(t, *g, s.from, x_cm, top);
+			const double depth = top - g->floor;
+			const Rect r = seen(i);
+			const double per_cm = static_cast<double>(r.w) / (2.0 * g->widest());
+			const float column = r.cx() + static_cast<float>(x_cm * per_cm), y = lands_at(i, r, column);
+			const LayerView liquid = plume_mix(s, 0); // (the drop's own liquid: band 0's mix)
+			const int layer = std::min(bodies[static_cast<size_t>(vb)].layer + 1, OPTICS_LAYERS - 1);
+			for (const Flowing::Plume &p : s.plumes) {
+				const double kept = depth > 0.0 ? plume_kept(s, p, now_s) : 0.0;
+				if (p.run == nullptr || !(kept > 0.0) || now_s < p.from_s || now_s < p.landed_s || !(p.unit_s > 0.0)) {
+					continue;
+				}
+				const lab::drop_plume::Run &run = *p.run;
+				const Core c = run_core(run, (now_s - p.from_s) / p.unit_s);
+				if (!(c.share > 0.0) || !(c.half_across > 0.0) || !(c.half_down > 0.0) || !(run.height_radii > 0.0)) {
+					continue;
+				}
+				// (its volume the share left of the drop's, its shape its moments')
+				const double grow = chem::portable::cbrt(c.share / (c.half_across * c.half_across * c.half_down));
+				const double wide = grow * c.half_across * p.a_cm, tall = grow * c.half_down * p.a_cm;
+				const double first = run_core(run, 0.0).deep, per_radius = depth / run.height_radii;
+				const double deep = std::min(first * p.a_cm + (c.deep - first) * per_radius, std::max(depth - tall, 0.0));
+				LayerView thinned = liquid;
+				for (SubstanceView &k : thinned.contents) {
+					if (k.phase == 'a') {
+						k.mol *= kept;
+						k.g *= kept;
+					}
+				}
+				blob(view.items[static_cast<size_t>(source)], s.from + "~core" + text_of("%.6f", p.at), bench_cm_x(column) + p.lean * (deep - first * p.a_cm), bench_cm_z(y) - deep, 0.0, -1.0, tall, wide, wide, layer, &thinned, kept);
+			}
+		}
 	}
 	// (Stage 264, GAME_SPEC §11 Over the brim; §12) What ran over a vessel's brim, as a lip's liquid goes (the user,
 	// 2026-12-07): on the screen's right, from under its surface over the brim's top and down its outside's contour to
