@@ -250,6 +250,14 @@ main for the first time has no `tools/merge_tables.py` of its own yet. Such a br
 probe merge by main's attributes always (the train's tip's), so a branch from before a new driver merges by it too. ctest `merge_drivers` holds them in a scratch
 repository.
 
+## The review gate (Stage 1591)
+
+(The user, 2026-12-26, `docs/TDD_1591_REVIEW_GATE.md`.) A stage written by a cheaper model is signed and landed only with a passing
+review of its commit by Opus or Fable. `make review` (committed, in the background; `AGAIN=1` anew), `make review-show [SHA=]`,
+`make review-check [B=stage-N]`: whether a sign-off would be refused for it, and why. `tools/review/`: `required.json` who needs one
+(the user's file), `routing.json` who reviews what, `prompt_vN.md` what the reviewer is told. The inbox goes past it with a reason
+alone: `make inbox-decide ... REVIEW_OVERRIDE='why'`.
+
 ## Sign-off: the inbox (Stage 599)
 
 (The user, 2026-12-19, `docs/TDD_599_INBOX.md`.) A stage's sign-off is asked of the inbox, not of the user in its
@@ -708,6 +716,12 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   session, each run as many as its `-j` (`JOBS`, `CTEST_JOBS`: half the cores). They are admitted in the order they
   asked; a make inside a make takes none again. So the machine is never loaded past its cores, and a run's length is
   its own work, not the others'.
+- (Stage 1586) **While a person plays** on this Mac (a Steam game, our own, or `touch ~/Library/Caches/chem-game-v2/playing`:
+  `tools/playing.py`) no GPU run starts and the slots drop to 4 in all; what runs is let finish. `slots.py play-hold`,
+  started by the conductor, holds the rest meanwhile, for the worktrees' older copies (Stage 1590). Under 20 % of the memory free
+  nothing starts and what runs is paused until 25 % is. A job past 6 GB of memory in one
+  process (a GPU job: 12) is ended, "memory cap", and the error ledger told (`tools/memory_cap.py`); `slots.py report` names
+  the largest.
 - **Refused past `LOCAL_MOST_S`** (300 s), exit 75, with the remote run to start instead: a test run whose past runs
   (the history) and its wait for slots say it would pass it, before it starts; any run whose wait alone passes it.
   A build is not refused on its estimate (ninja's dry run with each object's last real compile on the machine: the

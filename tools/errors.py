@@ -42,6 +42,7 @@ nothing). Kinds:
   alarm_open      an alarm the Inbox has not answered in ALARM_OPEN_S
   asks_open       (Stage 1243) a request the Inbox has not looked at in ASKS_OPEN_S, a row each (Stage 1343)
   disk_low        less than DISK_LOW_GB free on the disk the worktrees and caches are on
+  memory_high     (Stage 1586) a process of our programs over 8 GB, under the slots or not (12-23: one Python, 363 GB)
   repo_upkeep     (Stage 1131) the shared git repository not tidied (tools/git_upkeep.py), or many maintenances of it at once
   local_overrun   a run that holds the Mac OVERRUN_S past its estimate and OVERRUN_X times it
   local_hung      a run waiting LOCAL_HUNG_S for the Mac's slots, neither queued nor running (2026-12-22: 8 h 39 min)
@@ -87,6 +88,9 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import alarms  # noqa: E402  (Stage 1596)
+import ci  # noqa: E402  (Stage 1596)
+import memory_cap  # noqa: E402  (Stage 1586)
 
 MIN, HOUR = 60.0, 3600.0
 RUNS_READ = 200
@@ -130,10 +134,10 @@ PROGRESS_S = 2 * HOUR        # answered and still open: to the Inbox
 READ_EVERY_S = 150.0
 GONE_READS = 2
 BY_HAND = ("reported", "main_fails")   # (Stage 1022) closed by errors.py fixed alone
-BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "hold_cycle", "lane_idle")   # the Inbox is told at once
+BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "memory_high", "hold_cycle", "lane_idle")   # the Inbox is told at once
 # (Stage 1434) the landing tools and this Mac's slots: Watch, their group's lead since 2026-12-25 (inbox/GROUPS.md)
 TOOL_OWNER = {"train_failed": "Watch", "land_held": "Watch", "land_stalled": "Watch", "conductor_down": "Watch", "lane_idle": "Watch", "repo_upkeep": "Watch", "gate_loop": "Watch",
-              "main_unverified": "Watch", "slots_refused": "Watch", "local_hung": "Watch", "local_overrun": "?", "alarm_open": "Inbox", "asks_open": "Inbox", "source_unread": "Watch"}
+              "main_unverified": "Watch", "slots_refused": "Watch", "local_hung": "Watch", "memory_high": "Watch", "local_overrun": "?", "alarm_open": "Inbox", "asks_open": "Inbox", "source_unread": "Watch"}
 MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms", "samples")  # (Stage 893: Windows, Linux, the web)
 RENAMED = {"dev-cycle": "Watch", "dev": "Watch", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
 
@@ -242,18 +246,23 @@ KNOWN_OLD_S = 6 * HOUR  # (Stage 1251) main's known failures as the conductor la
 
 
 def known_now(got, now):
-	"""(Stage 1251) {entry: its tree} of main's known failures (land/main_known.json, GOT), those the trains still excuse."""
+	"""(Stage 1251) {entry: its trees} of main's known failures (land/main_known.json, GOT), those the trains still excuse."""
 	if now - got.get("at", 0) > KNOWN_OLD_S or not isinstance(got.get("known"), dict):
 		return {}
-	return {n: i.get("tree") for n, i in got["known"].items() if not i.get("expired")}
+	return {n: ci.run_kinds(i) or None for n, i in got["known"].items() if not i.get("expired")}
 
 
 def known_then(got, now):
-	"""(Stage 1360) {entry: (its tree, until when)} of what main mended in the last day (GOT's "mended", tools/alarms.py): a
+	"""(Stage 1360) {entry: {its tree ("" any): until when}} of what main mended in the last day (GOT's "mended", tools/alarms.py): a
 	run begun before that may have failed by main's own fault, as the conductor judges it too."""
 	if now - got.get("at", 0) > KNOWN_OLD_S:
 		return {}
-	return {n: (i.get("tree"), i.get("until", 0)) for n, i in (got.get("mended") or {}).items()}
+	return {n: {t: e[1] for t, e in alarms.ends_of(i).items()} for n, i in (got.get("mended") or {}).items()}
+
+
+def in_trees(held, tree):
+	"""(Stage 1596) Whether an entry HELD to be main's (a tree, several, None: any) is so in TREE."""
+	return held is None or tree in ([held] if isinstance(held, str) else held)
 
 
 def owed_alone(found, ids, known=()):
@@ -261,7 +270,7 @@ def owed_alone(found, ids, known=()):
 	train makes again (IDS None: a branch's gate, or a train that owes none), or (Stage 1251) by main's KNOWN failures, each in
 	its own tree, or by the times and the sessions that a train owing records makes again too (tools/train.py, Stage 1244)."""
 	def ok(tree, n):
-		if n in known and known[n] in (None, tree):
+		if n in known and in_trees(known[n], tree):
 			return True
 		m = re.match(r"verify_golden\.([a-z0-9_]+?)(\.\d+)?$", n)
 		return ids is not None and bool(m[1] in ids if m else re.match(r"lab_tests\.times\.\d+$", n))
@@ -278,8 +287,11 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=No
 	has records owed, or any branch or train while main has KNOWN failures (`known_now`). Main's own runs are never excused."""
 	def excused(r, red):
 		ids = (owed or {}).get(r["headSha"][:9]) or None
-		then = {n: t for n, (t, until) in (mended or {}).items() if iso_s(r["createdAt"]) < until}  # (Stage 1360)
-		return bool((ids or known or then) and fails_of) and owed_alone(fails_of(r["databaseId"], red), ids, {**then, **(known or {})})
+		then = {n: {t for t, until in ends.items() if iso_s(r["createdAt"]) < until} for n, ends in (mended or {}).items()}  # (Stage 1360)
+		then = {n: None if "" in ts else ts for n, ts in then.items() if ts}
+		for n, held in (known or {}).items():  # (Stage 1596) in the kinds of run of both
+			then[n] = None if held is None or then.get(n, ()) is None else {*then.get(n, ()), *([held] if isinstance(held, str) else held)}
+		return bool((ids or known or then) and fails_of) and owed_alone(fails_of(r["databaseId"], red), ids, then)
 	def causes(r, red, else_):
 		"""(Stage 1271) What a red run of main's failed by: one word where main's KNOWN failures alone did it, each of which has its
 		own row (main_entry), so the row noted stays noted at the next land's run; else ELSE_, which asks for a new look."""
@@ -599,7 +611,7 @@ def of_known(got, now):
 		by.setdefault(re.sub(r"^([a-z_]+\.[a-z_0-9]+\.\d+)\.\d+$", r"\1", n), []).append((n, i))
 	for test, es in by.items():
 		since = min(iso_s(i["since_at"]) if i.get("since_at") else now for _, i in es)
-		trees = sorted({i.get("tree") or "?" for _, i in es})
+		trees = sorted({t for _, i in es for t in ci.run_kinds(i) or ["?"]})
 		out[f"main_entry:{test}"] = error("main_entry", since, f"{test} fails on main ({', '.join(trees)}; {len(es)} "
 		    f"entr{'y' if len(es) == 1 else 'ies'}, first seen at {str(es[0][1].get('since'))[:9]}; the last run {es[0][1].get('run')})"
 		    + (": the trains excuse it no longer" if any(i.get("expired") for _, i in es) else ""), causes=trees)
@@ -716,7 +728,7 @@ def upkeep_now(now):
 	return of_upkeep(int(said.split()[0]), len(re.findall(r"^\S*git (?:\S+ )*?maintenance run", ps, re.M)), now)
 
 
-def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None, over=()):
+def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None, over=(), large=()):
 	"""The Mac: main's holds after a land, the slots' refusals (their times), the sessions nothing will wake."""
 	out = {}
 	if holds.get("failed"):
@@ -736,6 +748,9 @@ def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None, over=()):
 	if free_gb is not None and free_gb < DISK_LOW_GB:
 		out["disk_low"] = error("disk_low", now, f"the Mac's disk has {free_gb:.0f} GB free (under {DISK_LOW_GB}): "
 		    "tools/worktrees.py prune --yes (landed trees), then clear --yes (build output untouched for a day), by the Inbox's standing rule; tell it how much", "Watch")
+	for pid, gb, cmd in large:  # (Stage 1586)
+		out[f"memory_high:{pid}"] = error("memory_high", now, f"pid {pid} takes {gb:.0f} GB of the Mac's memory (over {memory_cap.OURS_MOST_GB:g}): "
+		    f"{cmd} (whose: lsof -a -p PID -d cwd)")
 	for name, why in stuck:
 		out[f"session_stuck:{name}"] = error("session_stuck", now, f"{name}: {why}", name)
 	return out
@@ -872,7 +887,7 @@ def gather(now):
 	       now, own, queued_logs(os.path.join(d, "queued"), [e["id"] for e in asked if e.get("status") == "signed"])))
 	source("machine", None, lambda: of_machine(load(os.path.join(c, "verify", "holds.json"), {}),
 	       [h["at"] for h in lines_of(os.path.join(c, "slots", "history.jsonl")) if h.get("rc") == 75 and h.get("at")], stuck.stuck(now), now, local_waits(c), shutil.disk_usage(c).free / 2**30,
-	       overruns(local_holders(), now)))
+	       overruns(local_holders(), now), memory_cap.large()))
 	source("repo", None, lambda: upkeep_now(now))
 	source("known_wrongs", None, lambda: known_wrongs_now(now))
 	return one_cause(out, queue), read
@@ -881,7 +896,7 @@ def gather(now):
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land", "land_held": "land",
              "conductor_down": "land", "lane_idle": "lanes", "main_fails": "main_fails", "main_entry": "main_known", "hold_cycle": "cycles", "queued_behind": "behind", "signed_idle": "inbox", "alarm_open": "inbox", "asks_open": "inbox", "main_hold": "machine",
-             "repo_upkeep": "repo", "known_wrong": "known_wrongs", "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
+             "repo_upkeep": "repo", "known_wrong": "known_wrongs", "slots_refused": "machine", "disk_low": "machine", "memory_high": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
 
 # --- the ledger
@@ -1081,6 +1096,7 @@ def main(argv):
 		show(refresh(), now)
 		return 0
 	if args.cmd == "wait":
+		memory_cap.guard("errors.py wait")  # (Stage 1586)
 		end = now + args.most
 		while True:
 			led = refresh()
@@ -1222,6 +1238,10 @@ def self_test():
 	for ago_s, want in ((-HOUR, []), (3 * HOUR, ["train_failed"])):
 		kf_ = {"at": now, "mended": {"lab_tests.kept.1": {"tree": None, "until": iso_s(tr["createdAt"]) - ago_s}}}
 		assert kinds(R([tr], known={}, mended=known_then(kf_, now), fails_of=went("lab_tests.kept.1"))) == want, (ago_s, want)
+	# (Stage 1596) mended in the ordinary run, main's still under the sanitizer: excused in both; in the ordinary one alone, not after
+	for ago_s, want in ((-60, []), (60, ["train_failed"])):
+		kf_ = {"at": now, "mended": {"lab_tests.kept.1": {"ends": {"core": [now, iso_s(tr["createdAt"]) - ago_s]}}}, "known": {"lab_tests.kept.1": {"trees": ["asan"]}}}
+		assert kinds(R([tr], known=known_now(kf_, now), mended=known_then(kf_, now), fails_of=lambda *a: {"entries": {"core": ["lab_tests.kept.1"]}, "why": [], "ran": {}})) == want, (ago_s, want)
 	assert known_then({"at": now - 7 * HOUR, "mended": {"x": {}}}, now) == {}
 	assert kinds(R([run("main", "main", "failure", 60, 20)], known=known, fails_of=went("lab_tests.kept.1"))) == ["main_red"], "main's own is never excused"
 	with tempfile.TemporaryDirectory() as d_:
@@ -1342,6 +1362,7 @@ def self_test():
 	assert not set(again) & set(said_) and "asked again" in next(iter(again.values()))["what"], again
 	fires("main_hold", of_machine({"failed": ["pace"], "sha": "abc", "at": now}, [], [], now), of_machine({"failed": []}, [], [], now))
 	fires("disk_low", of_machine({}, [], [], now, free_gb=2.4), of_machine({}, [], [], now, free_gb=60), of_machine({}, [], [], now))
+	fires("memory_high", of_machine({}, [], [], now, large=[(5, 250.2, "python3 -I x.py")]), of_machine({}, [], [], now))
 	fires("repo_upkeep", of_upkeep(9000, 110, now), of_upkeep(9000, 1, now), of_upkeep(0, 0, now))
 	fires("repo_upkeep", of_upkeep(30000, 0, now), of_upkeep(12000, 2, now))
 	fires("slots_refused", of_machine({}, [now - i for i in range(120)], [], now), of_machine({}, [now - i for i in range(50)], [], now),
