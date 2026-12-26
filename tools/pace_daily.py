@@ -172,6 +172,14 @@ def run():
     return code
 
 
+def held_off(people=None, short=None):
+    """(Stage 1586) Whether it is not begun now: a person plays on this Mac, or its memory is short. The next make asks again."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import memory_cap
+    import playing
+    return bool((people or playing.people)()) or (short or memory_cap.short)()
+
+
 def banner():
     """At a make: a run started (its own process) where one is due."""
     if sys.platform != "darwin" or os.environ.get("CI"):
@@ -181,6 +189,8 @@ def banner():
         return False
     tip = git("rev-parse", "origin/main").stdout.strip()
     if not due(s, tip, time.time(), busy, lambda: moved_at(s.get("sha"), tip)):
+        return False
+    if held_off():
         return False
     os.makedirs(folder(), exist_ok=True)
     with open(os.path.join(folder(), "daily.log"), "a") as log:
@@ -221,6 +231,7 @@ def alarm(s, owner_said, stages=None, now=None):
 
 
 def self_test():
+    assert held_off(lambda: [(1, "a game")], lambda: False) and held_off(list, lambda: True) and not held_off(list, lambda: False)
     day, never = 86400, lambda: (_ for _ in ()).throw(AssertionError("asked"))
     s = {"at": 10 * day, "sha": "a", "ok": True, "held": "a"}
     assert not due(s, "b", 10 * day + 3600, never), "a day has not passed"

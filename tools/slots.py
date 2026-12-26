@@ -499,7 +499,7 @@ class Slots:
 
     def most(self):
         """(Stage 1586) The slots that may be held now, all runs together: fewer while a person plays, but by the user's own."""
-        return SLOTS if FIRST or not playing.people() else min(SLOTS, PLAY_SLOTS)
+        return SLOTS if USER or not playing.people() else min(SLOTS, PLAY_SLOTS)
 
     def free_count(self, quick=False):
         n = self.free_files(quick)
@@ -521,14 +521,12 @@ class Slots:
 
     def try_take(self, need, least=None, quick=False):
         """NEED slots (the places beside them: QUICK), or (Stage 541) as many as are free, LEAST or more; how many. (Stage
-        1586) While a person plays, no more than most() in all; a run that needs more than that starts alone, never beside
-        another: else it would never start, and the lands with it."""
+        1586) While a person plays, no more than most() in all."""
         if not quick and (most := self.most()) < SLOTS:
-            held = SLOTS - self.free_files()
-            room = most - held
-            if room < (least or need) and (held or (least or need) <= most):
+            room = most - (SLOTS - self.free_files())
+            if room < (least or need):
                 return 0
-            need = min(need, room) if room >= (least or need) else (least or need)
+            need = min(need, room)
         got = []
         for f in self.files(quick):
             fd = os.open(f, os.O_CREAT | os.O_RDWR, 0o644)
@@ -721,12 +719,15 @@ def run(argv):
     asked = int(opts["slots"] or SLOTS // 2)
     narrows = opts["kind"] in NARROW_KINDS and with_jobs(cmd, asked, 1) is not None
     least = min(need, LEAST) if narrows else need
+    # (Stage 1586) one whose jobs can be cut starts on what a person's play leaves; another, of more slots, waits for its end
+    bends = with_jobs(cmd, asked, 1) is not None or any(str(a).endswith(HELD_READERS) for a in cmd)
+    fewest = lambda: 1 if bends and s.most() < SLOTS else least
     quick, got, in_quick, looked, is_open = quick_run(opts["kind"], est, need), 0, False, 0.0, False
     ticket = ticket_name(time.time(), os.getpid(), FIRST, TRAIN, LAND)  # (Stage 792, 981, 1238)
     if FIRST:
         least = 1
     qpath = os.path.join(s.d, "queue", ticket)
-    asked_q = {"pid": os.getpid(), "name": name, "slots": need, "least": least, "asked": time.time(), "kind": opts["kind"],
+    asked_q = {"pid": os.getpid(), "name": name, "slots": need, "least": least, "bends": bends, "asked": time.time(), "kind": opts["kind"],
                "estimate": est}
     write_holder(qpath, asked_q)  # (Stage 856) whole: a reader never sees it empty
     t0 = time.time()
@@ -736,7 +737,7 @@ def run(argv):
         ahead = [q for f, q in s.queue() if f < ticket]
         hs = s.holders()
         wait0 = wait_estimate(with_estimates(hs, hist) + [dict(q, started=time.time()) for q in with_estimates(ahead, hist)],
-                              s.free_count() - sum(q["slots"] for q in ahead), least, time.time())
+                              s.free_count() - sum(q["slots"] for q in ahead), fewest(), time.time())
         # (Stage 283) told at once, never after the whole wait: the wait alone (a build's own length a guess: a
         # compiler cache's hits), or the wait and the run, past LOCAL_MOST_S
         long_by = wait0 + (est or 0) if opts["kind"] != "build" else wait0
@@ -768,11 +769,22 @@ def run(argv):
                 write_holder(qpath, asked_q)
                 q = s.queue()
                 mine = [i for i, (f, _) in enumerate(q) if f == ticket]
+            if not USER and memory_cap.short():  # (Stage 1586) too little memory free: nothing of ours starts
+                if not said:
+                    print(f"slots: {name}: waiting: {memory_cap.free_percent()} % of this Mac's memory is free: nothing starts",
+                          file=sys.stderr, flush=True)
+                    said = True
+                t0 += POLL_S  # (its wait not counted toward a refusal)
+                time.sleep(POLL_S)
+                continue
+            if (most_now := s.most()) < SLOTS:  # (Stage 1586) those that wait for the game's end hold up nobody behind them
+                q = [(f, x) for f, x in q if f == ticket or x.get("bends") or (x.get("least") or x["slots"]) <= most_now]
+                mine = [i for i, (f, _) in enumerate(q) if f == ticket]
             at_head = bool(q) and q[0][0] == ticket
-            got = s.try_take(need, least) if at_head else 0
+            got = s.try_take(need, fewest()) if at_head else 0
             if got:
                 break
-            if FIRST and time.time() - t0 > FIRST_WAIT_S:
+            if FIRST and time.time() - t0 > FIRST_WAIT_S and most_now == SLOTS:
                 over = True
                 print(f"slots: {name}: the user's own run: over the cap, no slot held (SLOTS_FIRST)", file=sys.stderr, flush=True)
                 break
@@ -806,8 +818,8 @@ def run(argv):
             waited = time.time() - t0
             if not said and waited > 5:
                 hs = s.holders()
-                print(f"slots: {name}: waiting for {least} of {SLOTS} slots (held: {held_text(hs, hist, time.time())})",
-                      file=sys.stderr, flush=True)
+                print(f"slots: {name}: waiting for {fewest()} of {most_now} slots (held: {held_text(hs, hist, time.time())})"
+                      + (f"; a person plays on this Mac: {most_now} at most" if most_now < SLOTS else ""), file=sys.stderr, flush=True)
                 said = True
             if not exempt and waited > wait_most:
                 # (Stage 283) a wait that ran past its estimate is not thrown away when the slots are a minute off
@@ -848,7 +860,7 @@ def run(argv):
     # (Stage 834: a SLOTS_FIRST run over the cap holds none: it divided by zero, and every train's recheck and the
     # user's own `make run` with it failed whenever every slot was held, 12-22 22:36)
     if got < need and not over and not USER:  # (Stage 988) the user's own run keeps every job it asked for
-        cmd = with_jobs(cmd, asked, got)
+        cmd = with_jobs(cmd, asked, got) or cmd  # (Stage 1586: or it reads SLOTS_HELD)
         print(f"slots: {name}: starts on {got} (asked {need}): no wait for the rest", file=sys.stderr, flush=True)
     tree, peak = None, None
     t1 = time.time()
@@ -859,7 +871,8 @@ def run(argv):
             tree = tree_lock(opts["build"], name)
             heal_deps(opts["build"], name)
             env = tree_env(opts["build"], env)
-        rc, peak = memory_cap.run_job(cmd, env=env, name=name)  # (Stage 1586) its memory watched, and capped
+        # (Stage 1586) its memory watched and capped; paused while the machine is short of it (not the user's own)
+        rc, peak = memory_cap.run_job(cmd, env=env, name=name, pauses=not USER)
     except KeyboardInterrupt:
         rc = 130
     finally:
@@ -884,21 +897,20 @@ def run(argv):
          "run_s": round(run_s, 1), "rc": rc, "estimate": est and round(est, 1), "local": local or None,
          "wait_est": round(min(wait0, 1e6), 1),
          "reason": os.environ.get("REASON") if local else None, "worktree": os.path.basename(ROOT),
-         **memory_said(name, rc, peak)})
+         **memory_said(name, peak)})
     if not exempt and wait_s + run_s > MOST_S:
         print(f"!! slots: {name} took {(wait_s + run_s) / 60:.1f} min here (over LOCAL_MOST_S): next time on GitHub's "
               f"runners ({opts['hint'] or 'tools/remote.py'})", file=sys.stderr)
     return rc
 
 
-def memory_said(name, rc, peak):
+def memory_said(name, watch):
     """(Stage 1586) What a job took at most, for its line of the log; one ended for it told to the error ledger too."""
-    if peak is None:
+    if watch is None:
         return {}
-    capped = rc == memory_cap.CAPPED and peak.capped
-    if capped:
-        memory_cap.tell(f"slots: {name} ({os.path.basename(ROOT)}): memory cap: ended at {peak.gb:.1f} GB in one process: {peak.what[:80]}")
-    return {**peak.entry(), **({"memory_cap": True} if capped else {})}
+    if watch.ended:
+        memory_cap.tell(f"slots: {name} ({os.path.basename(ROOT)}): {watch.ended[:200]}")
+    return watch.entry()
 
 
 def is_godot(cmd, headless=False):
@@ -1159,10 +1171,10 @@ def gpu(argv):
     taken, said, told = False, False, False
     try:
         while True:
-            if not USER and (who := playing.people()):  # (Stage 1586) none starts while a person plays; one that runs ends
+            if not USER and ((who := playing.people()) or memory_cap.short()):  # (Stage 1586) none starts then; one that runs ends
                 if not told:
-                    print(f"slots: {name}: waiting: a person plays on this Mac ({playing.said(who)}): no GPU run starts",
-                          file=sys.stderr, flush=True)
+                    print(f"slots: {name}: waiting: " + (f"a person plays on this Mac ({playing.said(who)})" if who else
+                          f"{memory_cap.free_percent()} % of this Mac's memory is free") + ": no GPU run starts", file=sys.stderr, flush=True)
                     told = True
                 time.sleep(GPU_POLL_S)
                 continue
@@ -1250,7 +1262,7 @@ def gpu(argv):
     log({"at": int(t0), "key": name, "kind": "gpu", "slots": 0, "wait_s": waited, "run_s": time.time() - t1, "rc": rc,
          "local": "gpu", "shared": len(shared), "worktree": os.path.basename(ROOT), "class": cls, "passed": passed,
          "minutes": round(minutes, 2), "gave": len(gave), "gave_s": round(sum(gave), 1),
-         **memory_said(name, rc, peaks[0] if peaks else None)})
+         **memory_said(name, peaks[0] if peaks else None)})
     return rc
 
 
@@ -1331,18 +1343,18 @@ def held_run(cmd, holder, name, popen=subprocess.Popen, now=time.time, poll_s=5.
     cmd, env = quiet_godot.quieted(cmd, dict(os.environ))  # (Stage 516) its Godot's window is never shown
     p = popen(cmd, env=dict(env, GPU_HELD="1", GPU_HOLDER=holder, GPU_HOLDER_PID=str(os.getpid())))
     ending = None
-    peak, looked = memory_cap.Peak(p.pid) if peaks is not None else None, 0.0
-    if peak:
-        peaks.append(peak)  # (Stage 1586)
+    watch, looked = memory_cap.Watch(p, name, memory_cap.GPU_JOB_MOST_GB, "SLOTS_GPU_MEMORY_MOST_GB", not USER) if peaks is not None else None, 0.0
+    if watch:
+        peaks.append(watch)  # (Stage 1586)
     while True:
         try:
             return p.wait(timeout=poll_s)
         except subprocess.TimeoutExpired:
             pass
-        if peak and now() - looked >= 2:
+        if watch and now() - looked >= watch.LOOK_S:
             looked = now()
-            if peak.look() > memory_cap.GPU_JOB_MOST_GB:
-                return memory_cap.capped(p, peak, name, memory_cap.GPU_JOB_MOST_GB, "SLOTS_GPU_MEMORY_MOST_GB")
+            if (rc := watch.look()) is not None:
+                return rc
         if between is not None and ending is None:
             between()
         until = (read_json(holder, {}) or {}).get("until")
@@ -1441,7 +1453,7 @@ def report(hours=24.0):
     big = sorted((h for h in history() if h.get("peak_gb") and h.get("at", 0) > time.time() - hours * 3600), key=lambda h: -h["peak_gb"])
     for h in big[:3]:
         print(f"memory: {h['peak_gb']:.1f} GB in one process, {h['peak_all_gb']:.1f} in all: {h['key'][:60]} ({h.get('worktree')})"
-              + (", ended for it" if h.get("memory_cap") else ""))
+              + (", ended for it" if h.get("memory") else ""))
     # (Stage 373) the GPU's waits by class, and who waits for it now
     for cls, wait_h, run_h, n in gpu_waits(history(), time.time() - hours * 3600):
         print(f"the GPU, {cls}: {n} runs waited {wait_h:.1f} h for {run_h:.1f} h of running")
@@ -1889,12 +1901,38 @@ def self_test_1586():
                              env=dict(env, SLOTS_MEMORY_MOST_GB="0.2", LOCAL_SLOTS="2", MEMORY_TELL="0"), timeout=90)
         row = json.loads(open(os.path.join(d, "history.jsonl")).read().splitlines()[-1])
         assert got.returncode == memory_cap.CAPPED and "memory cap" in got.stderr, got
-        assert row["memory_cap"] and row["peak_gb"] >= 0.2 and row["rc"] == memory_cap.CAPPED, row
-    # the slots: four of ten in all; one that can be cut starts on what is left, one that cannot starts alone
-    was, was_first, people = globals()["SLOTS"], FIRST, playing.people
+        assert "memory cap" in row["memory"] and row["peak_gb"] >= 0.2 and row["rc"] == memory_cap.CAPPED, row
+        # the machine short of memory: no run starts until it is not
+        os.unlink(mark)
+        free = os.path.join(d, "free")
+        with open(free, "w") as g:
+            g.write("12")
+        p = subprocess.Popen([*me, "run", "--slots", "1", "--name", "t", "--", "touch", mark], env=dict(env, MEMORY_FREE_FILE=free),
+                             stderr=subprocess.PIPE, text=True)
+        said = p.stderr.readline()
+        time.sleep(0.5)
+        assert "12 % of this Mac's memory is free" in said and p.poll() is None and not os.path.exists(mark), said
+        with open(free, "w") as g:
+            g.write("60")
+        assert p.wait(timeout=30) == 0 and os.path.exists(mark)
+        p.stderr.close()
+        # while a person plays: a run of five that names its jobs starts on four, though one that cannot be cut waits before it
+        open(flag, "w").close()
+        env5 = dict(env, LOCAL_SLOTS="10", SLOTS_QUICK="0", SLOTS_SHORT_PLACES="0", LOCAL="only", REASON="a test")
+        wide = subprocess.Popen([*me, "run", "--slots", "5", "--name", "wide", "--", "true"], env=env5, stderr=subprocess.DEVNULL)
+        t0 = time.time()
+        while not Slots(d).queue() and time.time() - t0 < 30:
+            time.sleep(0.05)
+        cut = subprocess.run([*me, "run", "--slots", "5", "--kind", "build", "--name", "cut", "--", "echo", "-j", "5"], env=env5,
+                             capture_output=True, text=True, timeout=60)
+        assert cut.stdout.strip() == "-j 4" and wide.poll() is None, (cut, wide.poll())
+        os.unlink(flag)
+        assert wide.wait(timeout=60) == 0, "the game closed: it runs"
+    # the slots: four of ten in all
+    was, was_user, people = globals()["SLOTS"], USER, playing.people
     with tempfile.TemporaryDirectory() as d:
         try:
-            globals().update(SLOTS=10, FIRST=False)
+            globals().update(SLOTS=10, USER=False)
             playing.people = lambda: [(1, "a game")]
             one, two, three = Slots(d), Slots(d), Slots(d)
             assert one.free_count() == PLAY_SLOTS == 4 and one.try_take(3) == 3 and two.free_count() == 1
@@ -1902,20 +1940,19 @@ def self_test_1586():
             one.release()
             assert three.try_take(6) == 0, "six slots beside another run"
             two.release()
-            assert three.try_take(6) == 6 and one.try_take(1) == 0, "alone, and none beside it"
-            three.release()
+            assert three.try_take(6) == 0 and three.try_take(5) == 0, "nor alone: four at most"
             assert one.try_take(6, 3) == 4 and two.free_count() == 0, "cut to the four"
             one.release()
-            globals().update(FIRST=True)
+            globals().update(USER=True)
             assert one.try_take(8) == 8, "the user's own run"
             one.release()
-            globals().update(FIRST=False)
+            globals().update(USER=False)
             playing.people = lambda: []
             assert one.free_count() == 10 and one.try_take(6) == 6 and two.try_take(4) == 4, "nobody plays: as before"
             one.release()
             two.release()
         finally:
-            globals().update(SLOTS=was, FIRST=was_first)
+            globals().update(SLOTS=was, USER=was_user)
             playing.people = people
 
 

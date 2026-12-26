@@ -13,6 +13,7 @@ swapped out, which the resident size (ps's rss) does not. Elsewhere: /proc's res
 """
 import ctypes
 import os
+import signal
 import subprocess
 import sys
 import threading
@@ -22,6 +23,10 @@ GB = 2.0 ** 30
 JOB_MOST_GB = float(os.environ.get("SLOTS_MEMORY_MOST_GB") or 6)    # a job's largest process
 SELF_MOST_GB = float(os.environ.get("TOOL_MEMORY_MOST_GB") or 2)    # a long-running tool of ours
 GPU_JOB_MOST_GB = float(os.environ.get("SLOTS_GPU_MEMORY_MOST_GB") or 12)  # a GPU job's: what it holds on the GPU counts too
+FREE_LEAST = 20     # % of this Mac's memory free: under it no slot is given and every job of ours is paused,
+FREE_AGAIN = 25     # until so much is free again,
+FREE_FLOOR = 8      # ended where even so it falls under this,
+PAUSED_MOST_S = float(os.environ.get("SLOTS_PAUSED_MOST_S") or 600)  # or stays short this long: a paused job keeps its memory
 OURS_MOST_GB = 8.0  # any process of our programs, under the slots or not: the error ledger's (tools/errors.py)
 OURS = ("python", "chem", "lab_tests", "ctest", "ninja", "clang", "godot")
 SELF_POLL_S = 30.0
@@ -53,6 +58,26 @@ def footprint(pid):
             return sum(int(l.split()[1]) * 1024 for l in f if l.startswith(("VmRSS:", "VmSwap:")))
     except (OSError, ValueError, IndexError):
         return 0
+
+
+def free_percent():
+    """How much of this Mac's memory is free, % (what `memory_pressure` prints: kern.memorystatus_level); 100 elsewhere.
+    MEMORY_FREE_FILE: a test's, read from a file."""
+    f = os.environ.get("MEMORY_FREE_FILE")
+    if f:
+        try:
+            return int(open(f).read())
+        except (OSError, ValueError):
+            return 100
+    if sys.platform != "darwin":
+        return 100
+    v, n = ctypes.c_int(100), ctypes.c_size_t(4)
+    return v.value if libproc().sysctlbyname(b"kern.memorystatus_level", ctypes.byref(v), ctypes.byref(n), None, 0) == 0 else 100
+
+
+def short():
+    """Whether no new job of ours should start: too little memory free."""
+    return free_percent() < FREE_LEAST
 
 
 def pids_of(kind, info):
@@ -115,7 +140,7 @@ class Peak:
 
     def __init__(self, pid, read=footprint, kids=children, name=command):
         self.pid, self.read, self.kids, self.name = pid, read, kids, name
-        self.gb, self.what, self.all_gb, self.of, self.capped = 0.0, "", 0.0, None, False
+        self.gb, self.what, self.all_gb, self.of = 0.0, "", 0.0, None
 
     def look(self):
         """Read now: this look's largest process, in GB."""
@@ -133,45 +158,111 @@ class Peak:
         return {"peak_gb": round(self.gb, 2), "peak_all_gb": round(self.all_gb, 2), "peak_of": self.what[:80]}
 
 
+def signalled(pids, sig):
+    for p in pids:
+        try:
+            os.kill(p, sig)
+        except OSError:
+            pass
+
+
+class Watch:
+    """A job P of ours, looked at every LOOK_S: its memory (Peak) held to MOST_GB, and paused while the machine is short of it."""
+    LOOK_S = 2.0
+
+    def __init__(self, p, name, most_gb=None, knob="SLOTS_MEMORY_MOST_GB", pauses=True, free=free_percent, now=time.time):
+        self.p, self.name, self.knob, self.pauses, self.free, self.now = p, name, knob, pauses, free, now
+        self.most = JOB_MOST_GB if most_gb is None else most_gb
+        self.peak, self.since, self.paused_s, self.ended, self.was, self.stopped = Peak(p.pid), None, 0.0, "", None, []
+
+    def say(self, what):
+        print(f"!! slots: {self.name}: {what}", file=sys.stderr, flush=True)
+
+    def pause(self, free):
+        self.since = self.now()
+        self.say(f"paused: {free} % of the memory is free (under {FREE_LEAST})")
+
+        def gone(sig, _):  # (ended from outside while paused: its job goes on first, never left stopped)
+            self.resume()
+            signal.signal(sig, signal.SIG_DFL)
+            os.kill(os.getpid(), sig)
+        if threading.current_thread() is threading.main_thread():
+            self.was = signal.signal(signal.SIGTERM, gone)
+        self.stop()
+
+    def stop(self):
+        self.stopped = under(self.p.pid)
+        signalled(self.stopped, signal.SIGSTOP)
+
+    def resume(self):
+        if self.since is None:
+            return
+        signalled(reversed(self.stopped), signal.SIGCONT)
+        self.paused_s += self.now() - self.since
+        self.since = None
+        if self.was is not None:
+            signal.signal(signal.SIGTERM, self.was)
+            self.was = None
+
+    def end(self, why):
+        self.ended = why
+        self.say(f"{why}: ended")
+        self.resume()
+        end_tree(self.p.pid)
+        self.p.wait()
+        return CAPPED
+
+    def look(self):
+        """One look: CAPPED where it was ended, else None."""
+        if self.peak.look() > self.most:
+            return self.end(f"memory cap: {self.peak.gb:.1f} GB in one process (at most {self.most:g}: {self.knob}): {self.peak.what}")
+        if not self.pauses:
+            return None
+        free = self.free()
+        if free < FREE_FLOOR:
+            return self.end(f"memory low: {free} % of the machine's is free (under {FREE_FLOOR})")
+        if self.since is None:
+            if free < FREE_LEAST:
+                self.pause(free)
+        elif free >= FREE_AGAIN:
+            self.resume()
+            self.say(f"goes on: {free} % of the memory is free")
+        elif self.now() - self.since > PAUSED_MOST_S:
+            return self.end(f"memory low: paused {PAUSED_MOST_S / 60:.0f} min and {free} % of the machine's is free")
+        elif len(under(self.p.pid)) > len(self.stopped):
+            self.stop()  # (a child started as the others were stopped)
+        return None
+
+    def entry(self):
+        """For the job's line of the log."""
+        return {**self.peak.entry(), **({"paused_s": round(self.paused_s, 1)} if self.paused_s else {}),
+                **({"memory": self.ended[:160]} if self.ended else {})}
+
+
 def end_tree(pid, grace=GRACE_S):
     """PID and what runs under it ended: a job this process started, never another's."""
     mine = under(pid)
-    for sig in (15, 9):
-        for p in reversed(mine):
-            try:
-                os.kill(p, sig)
-            except OSError:
-                pass
-        if sig == 15:
-            t0 = time.time()
-            while time.time() - t0 < grace and any(footprint(p) for p in mine):
-                time.sleep(0.1)
+    signalled(reversed(mine), signal.SIGTERM)
+    t0 = time.time()
+    while time.time() - t0 < grace and any(footprint(p) for p in mine):
+        time.sleep(0.1)
+    signalled(reversed(mine), signal.SIGKILL)
 
 
-def capped(p, peak, name, most, knob="SLOTS_MEMORY_MOST_GB"):
-    """The job P, past its cap, ended with all it started: CAPPED."""
-    print(f"!! slots: {name}: memory cap: {peak.gb:.1f} GB in one process (at most {most:g}: {knob}): ended: {peak.what}",
-          file=sys.stderr, flush=True)
-    peak.capped = True
-    end_tree(p.pid)
-    p.wait()
-    return CAPPED
-
-
-def run_job(cmd, env=None, name="", most_gb=None, poll_s=2.0, popen=subprocess.Popen):
-    """CMD run and watched: (its return code, its Peak). Past MOST_GB (its largest process) it is ended: CAPPED."""
-    most = JOB_MOST_GB if most_gb is None else most_gb
+def run_job(cmd, env=None, name="", most_gb=None, look_s=None, popen=subprocess.Popen, pauses=True):
+    """CMD run and watched: (its return code, its Watch)."""
     p = popen(cmd, env=env)
-    peak = Peak(p.pid)
+    w = Watch(p, name, most_gb, pauses=pauses)
     try:
         while True:
             try:
-                return p.wait(timeout=poll_s), peak
+                return p.wait(timeout=w.LOOK_S if look_s is None else look_s), w
             except subprocess.TimeoutExpired:
                 pass
-            if peak.look() > most:
-                return capped(p, peak, name, most), peak
+            if w.look() is not None:
+                return CAPPED, w
     except BaseException:
+        w.resume()
         if p.poll() is None:  # (Ctrl-C reaches it too: as subprocess.run, a moment for it, then ended)
             try:
                 p.wait(timeout=0.25)
@@ -235,6 +326,54 @@ def guard(name, most_gb=None, poll_s=SELF_POLL_S, end=None, again=None):
     return t
 
 
+def pause_self_test():
+    """The machine short of memory: a real job and its child stopped, then going on; ended under the floor, or short too long."""
+    state = lambda pid: subprocess.run(["ps", "-o", "state=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()[:1]
+    free, at = [90], [0.0]
+
+    def started():
+        p = subprocess.Popen(["sh", "-c", "sleep 60; true"])
+        t0 = time.time()
+        while len(under(p.pid)) < 2 and time.time() - t0 < 20:
+            time.sleep(0.02)
+        return p, under(p.pid), Watch(p, "a test's", 6, free=lambda: free[0], now=lambda: at[0])
+    p, both, w = started()
+    try:
+        assert len(both) == 2 and w.look() is None and "T" not in map(state, both)
+        free[0] = FREE_LEAST
+        assert w.look() is None and "T" not in map(state, both), "at the limit, not under it"
+        free[0] = FREE_LEAST - 1
+        assert w.look() is None and [state(x) for x in both] == ["T", "T"], "paused, its child too"
+        at[0], free[0] = 60.0, FREE_AGAIN - 1
+        assert w.look() is None and state(p.pid) == "T", "a little more free: still paused"
+        free[0] = FREE_AGAIN
+        assert w.look() is None and "T" not in map(state, both) and w.entry()["paused_s"] == 60, w.entry()
+        free[0] = FREE_FLOOR - 1
+        assert w.look() == CAPPED and not any(footprint(x) for x in both) and "memory low" in w.entry()["memory"], w.entry()
+        p, both, w = started()
+        free[0] = FREE_LEAST - 1
+        assert w.look() is None and state(p.pid) == "T"
+        at[0] += PAUSED_MOST_S + 1
+        assert w.look() == CAPPED and not any(footprint(x) for x in both), "short for ten minutes: it gives its memory back"
+    finally:
+        p.kill()
+        p.wait()
+    # its watcher ended from outside while it is paused: the job is not left stopped
+    code = ("import sys, os, subprocess, time; sys.path.insert(0, sys.argv[1]); import memory_cap as m\n"
+            "p = subprocess.Popen(['sleep', '20']); w = m.Watch(p, 't', 6, free=lambda: 10)\n"
+            "w.look(); print(p.pid, flush=True); time.sleep(60)")
+    q = subprocess.Popen([sys.executable, "-c", code, os.path.dirname(os.path.abspath(__file__))], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    pid = int(q.stdout.readline())
+    try:
+        assert state(pid) == "T"
+        q.terminate()
+        assert q.wait(timeout=30) == -signal.SIGTERM and state(pid) in ("S", "R", "I"), state(pid)
+    finally:
+        signalled([pid], signal.SIGKILL)
+        q.stdout.close()
+    assert 0 < free_percent() <= 100
+
+
 def self_test():
     mb = 1 << 20
     before = footprint(os.getpid())
@@ -264,11 +403,13 @@ def self_test():
     # a job that grows is ended, with the child that grew; one that does not gets its own return code
     grow = "import time\nx=[]\nwhile len(x)<60: x.append(bytearray(b'a1'*(5<<20))); time.sleep(0.02)\ntime.sleep(60)"
     t0 = time.time()
-    rc, k = run_job(["sh", "-c", f'{sys.executable} -c "{grow}"; true'], name="grows (a test's)", most_gb=0.2, poll_s=0.1)
-    assert rc == CAPPED and k.gb > 0.2 and time.time() - t0 < 30, (rc, vars(k))
+    rc, w = run_job(["sh", "-c", f'{sys.executable} -c "{grow}"; true'], name="grows (a test's)", most_gb=0.2, look_s=0.1, pauses=False)
+    k = w.peak
+    assert rc == CAPPED and k.gb > 0.2 and "memory cap" in w.ended and time.time() - t0 < 30, (rc, vars(k))
     assert k.of and footprint(k.of) == 0 and "while len(x)<60" in k.what, "its child, the one that grew, ended with it"
-    rc, k = run_job([sys.executable, "-c", "import time, sys; time.sleep(1.5); sys.exit(3)"], name="small", most_gb=6, poll_s=0.1)
-    assert rc == 3 and 0 < k.gb < 1, (rc, vars(k))
+    rc, w = run_job([sys.executable, "-c", "import time, sys; time.sleep(1.5); sys.exit(3)"], name="small", most_gb=6, look_s=0.1, pauses=False)
+    assert rc == 3 and 0 < w.peak.gb < 1 and not w.ended, (rc, vars(w.peak))
+    pause_self_test()
     # a tool of its own past its cap: said, then ended; under it, nothing
     heard = []
     assert not look_at_self("t", 2, lambda _: GB, heard.append, lambda: heard.append("end")) and not heard
