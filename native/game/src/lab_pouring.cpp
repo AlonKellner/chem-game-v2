@@ -230,6 +230,7 @@ auto Lab::Impl::brim_of(Item &x) const -> void {
 	}
 	const surface::Liquid of = surface::of(table(), layered(x) ? whole(x) : world().snapshot_cell(x.cell), kelvin(x));
 	const double margin = std::isfinite(of.length) && of.length > 0.0 ? of.length : 0.0;
+	std::fprintf(stderr, "PROBE brim_of %s mix %.17g sed %.17g mass %.17g turn %.17g K %.17g layered %d margin %.17g\n", x.id.c_str(), mixture, sediment, mass, turn, kelvin(x), layered(x) ? 1 : 0, margin); // (probe, to be taken out)
 	// what the bar would turn it to with room enough, and whether a vortex's rise could come near the margin: the whole
 	// one's, within what the liquid's level rises by before this is asked again (a part in a hundred of its volume over its
 	// surface). (The whole one: what is drawn is its turning's as last worked out, which a vessel filling or a bar spinning
