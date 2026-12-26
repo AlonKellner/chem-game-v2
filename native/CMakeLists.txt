@@ -297,6 +297,10 @@ configure_file(game/palette_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/palette
 file(READ "${CHEM_DATA_DIR}/about.json" CHEM_ABOUT_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/about.json")
 configure_file(game/about_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/about_data.hpp" @ONLY)
+# (Stage 1432) The given calculators and the constants a formula names (data/calculators.json, GAME_SPEC §13.34), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/calculators.json" CHEM_CALCULATORS_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/calculators.json")
+configure_file(game/calculators_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/calculators_data.hpp" @ONLY)
 # The physics knobs' catalogue (data/knobs.json, GAME_SPEC §13.19, Stage 269), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/knobs.json" CHEM_KNOBS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/knobs.json")
@@ -317,6 +321,17 @@ configure_file(game/colour_names_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/co
 file(READ "${CHEM_DATA_DIR}/font_metrics.json" CHEM_FONT_METRICS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/font_metrics.json")
 configure_file(game/font_metrics_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/font_metrics_data.hpp" @ONLY)
+# (Stage 1173) The metal chart (data/metal_chart.json, GAME_SPEC §13.29; made by chem_tool metal-chart from the engine's own
+# equilibria), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/metal_chart.json" CHEM_METAL_CHART_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/metal_chart.json")
+configure_file(game/metal_chart_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/metal_chart_data.hpp" @ONLY)
+# (Stage 1368) The acid chart (data/acid_chart.json, GAME_SPEC §13.30; made by chem_tool acid-chart from the engine's own
+# equilibria) and the measured constants it shows beside its own (data/acid_constants.json), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/acid_chart.json" CHEM_ACID_CHART_JSON)
+file(READ "${CHEM_DATA_DIR}/acid_constants.json" CHEM_ACID_CONSTANTS_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/acid_chart.json" "${CHEM_DATA_DIR}/acid_constants.json")
+configure_file(game/acid_chart_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/acid_chart_data.hpp" @ONLY)
 # The substances' names for a reader (data/names.json, docs/TDD_1163_SUBSTANCE_NAMES.md, Stage 1163), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/names.json" CHEM_NAMES_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/names.json")
@@ -429,14 +444,15 @@ set(CHEM_RENDERER_NAMES ${CHEM_RENDERER_FILES} "generated/builtin_optics.cpp" "g
 list(TRANSFORM CHEM_RENDERER_FILES PREPEND "${CMAKE_SOURCE_DIR}/../")
 list(APPEND CHEM_RENDERER_FILES "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}")
 set(CHEM_RENDERER_KEY "${CHEM_GEN_DIR}/lab_include/lab/renderer_key.hpp")
-# (Stage 212) the lists joined by "|": an escaped ";" does not reach the script through Windows's batch files
-string(REPLACE ";" "|" CHEM_RENDERER_NAMES_ARG "${CHEM_RENDERER_NAMES}")
-string(REPLACE ";" "|" CHEM_RENDERER_FILES_ARG "${CHEM_RENDERER_FILES}")
+# (Stage 1472, docs/TDD_1472_A_LONG_COMMAND.md) the lists read from a file, never the command's own words: Windows's cmd.exe
+# takes 8191 characters, and a new spectrum's two names passed them (ctest custom_command_length holds every such command)
+set(CHEM_RENDERER_LIST "${CHEM_GEN_DIR}/renderer_files.cmake")
+file(GENERATE OUTPUT "${CHEM_RENDERER_LIST}" CONTENT "set(NAMES [==[${CHEM_RENDERER_NAMES}]==])\nset(FILES [==[${CHEM_RENDERER_FILES}]==])\n")
 add_custom_command(
     OUTPUT "${CHEM_RENDERER_KEY}"
-    COMMAND ${CMAKE_COMMAND} "-DOUT=${CHEM_RENDERER_KEY}" "-DNAMES=${CHEM_RENDERER_NAMES_ARG}" "-DFILES=${CHEM_RENDERER_FILES_ARG}"
+    COMMAND ${CMAKE_COMMAND} "-DOUT=${CHEM_RENDERER_KEY}" "-DLISTS=${CHEM_RENDERER_LIST}"
             -P "${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake"
-    DEPENDS ${CHEM_RENDERER_FILES} "${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake"
+    DEPENDS ${CHEM_RENDERER_FILES} "${CHEM_RENDERER_LIST}" "${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake"
     COMMENT "The renderer's key (the files a supply's picture is rendered by)"
     VERBATIM)
 # (Stage 242) the per-pixel source's per-thread globals set to their initialisers, as the GPU begins an invocation:
@@ -805,12 +821,24 @@ if(CHEM_BUILD_TESTS)
     endforeach()
     add_test(NAME chem_tool_version COMMAND chem_tool version)
     add_test(NAME chem_tool_tables COMMAND chem_tool tables)
+    # (Stage 1432, GAME_SPEC §13.34) chem_tool calc: a given calculator over values set in other units, a formula alone in a
+    # unit asked, and a refusal saying why (g + mL)
+    add_test(NAME chem_tool_calc COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" calc --given 'Making a solution' --set 'concentration=0.1 M' --set 'volume=0.25 L' --set 'molar mass=249.68 g/mol' > calc_given.txt && grep -q '\"value\": 6.24' calc_given.txt && grep -q '\"CA1\": \"holds\"' calc_given.txt && \"$<TARGET_FILE:chem_tool>\" calc --formula '2 x M(CaCO3)' --unit g/mol | grep -q '\"value\": 200.17' && ! \"$<TARGET_FILE:chem_tool>\" calc --formula 'a + b' --set 'a=1 g' --set 'b=1 mL' > calc_refused.txt && grep -q 'a mass and a volume cannot be added' calc_refused.txt")
     # (Stage 745, GAME_SPEC §13.22) data/glass_modes.json, every glassware size's shell modes, is the solver's table made again
     add_test(NAME glass_modes_drift COMMAND chem_tool glass-modes --check ${CHEM_REPO_ROOT}/data/glass_modes.json)
+    # (Stage 1173, GAME_SPEC §13.29, §18 MC1) data/metal_chart.json, the notebook's metal chart, is the engine's speciation made again
+    add_test(NAME metal_chart_drift COMMAND chem_tool metal-chart --check ${CHEM_REPO_ROOT}/data/metal_chart.json)
+    # (Stage 1368, GAME_SPEC §13.30, §18 AB1) data/acid_chart.json, the notebook's acid chart, is the engine's equilibria made again
+    add_test(NAME acid_chart_drift COMMAND chem_tool acid-chart --check ${CHEM_REPO_ROOT}/data/acid_chart.json)
     # (Stage 510, GAME_SPEC §4.1 "Where a value comes from") every value of the data with its class, source, pack and terms:
     # none without (1); one substance's; a name of nothing refused
     add_test(NAME chem_tool_provenance COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" tables --provenance --data ../../data && \"$<TARGET_FILE:chem_tool>\" tables --provenance malachite --data ../../data | grep -q 'estimated, pack official' && ! \"$<TARGET_FILE:chem_tool>\" tables --provenance unobtainium --data ../../data")
     set_property(TEST chem_tool_provenance APPEND PROPERTY LABELS "reads:data")
+    # (Stage 1433, GAME_SPEC §13.35, RT1) a reference table printed with its sources: the densities whole; as a bench gives
+    # them (its named rows alone); the metals and the dyes; a table the bench does not give, and one
+    # that is none, fail
+    add_test(NAME chem_tool_reference COMMAND sh -c "printf '{\"format\": \"chem-bench/2\", \"room\": {\"celsius\": 20}, \"items\": [], \"tools\": [{\"reference:densities\": [\"aluminium\", \"water\", \"salt water\"]}]}' > reference_bench.json && \"$<TARGET_FILE:chem_tool>\" reference densities --data ../../data > reference_all.txt && grep -q '^  lead | 11.34 g/mL' reference_all.txt && \"$<TARGET_FILE:chem_tool>\" reference densities --bench reference_bench.json --data ../../data > reference_given.txt && grep -q '^  salt water, 20 % | ' reference_given.txt && ! grep -q '^  lead ' reference_given.txt && \"$<TARGET_FILE:chem_tool>\" reference solubility --data ../../data | grep -q '^  table salt | ' && \"$<TARGET_FILE:chem_tool>\" reference metals --data ../../data | grep -q '^  magnesium | Mg2+, giving up 2 electrons' && \"$<TARGET_FILE:chem_tool>\" reference dyes --data ../../data | grep -q '^  methyl orange | ' && ! \"$<TARGET_FILE:chem_tool>\" reference solubility --bench reference_bench.json --data ../../data && ! \"$<TARGET_FILE:chem_tool>\" reference colours --data ../../data")
+    set_property(TEST chem_tool_reference APPEND PROPERTY LABELS "reads:data")
     # (Stage 519, GAME_SPEC §4.1 "Estimators") each estimator held to a tenth over its recorded hold-out on the rows the
     # record holds; and a record that says half the error is refused by the method it names (so the check can fail)
     add_test(NAME estimates_holdout COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" estimate --check ../../bench/estimates/holdout.json --data ../../data && sed '/\"kopp\"/,/\"rms\"/s/\"rms\": [0-9.]*/\"rms\": 1.0/' ../../bench/estimates/holdout.json > holdout_better.json && ! \"$<TARGET_FILE:chem_tool>\" estimate --check holdout_better.json --data ../../data 2>estimates_worse.txt && grep -q '^worse: kopp: rms' estimates_worse.txt")
@@ -1003,6 +1031,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 158, Stage 160) and with its open cells settled by the step's own settling alone (LAB_SOLVE=0: the lab's
     # solve off), every invariant checked at every step: the way that stays for what the solve leaves is kept working
     add_test(NAME pressure_session_unsolved COMMAND chem_tool run ../../data/sessions/pressure.json --quiet)
+    # (Stage 1446) a bench with a balance run to its closing report, not quiet: the results printed by each item, a kind
+    # reported by its components among them (it aborted on the balance's row, which has no "submitted")
+    add_test(NAME chem_tool_run_balance COMMAND chem_tool run ../../native/tests/data/sessions/balance.json)
     set_property(TEST pressure_session_unsolved PROPERTY ENVIRONMENT "LAB_SOLVE=0")
     # (Stage 465) the study's limits on a ray (LAB_NODES and the rest, `chem_tool study pass --limits`): none asked, the
     # single build's frames; one asked, fewer rays
@@ -1187,6 +1218,10 @@ if(CHEM_BUILD_TESTS)
     # the supplies' pictures from a store every tree shares, by key: none captured twice (Stage 93)
     add_test(NAME pictures_store COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_pictures.py $<TARGET_FILE:chem_tool>)
     add_test(NAME data_sources COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py)
+    # (Stage 1450) a branch's changes in data/ said in data/sources.json (the check itself runs in the commit gate's verdict
+    # job, which has main's history; here its self-test: the 999 mPa s row of water fails, a train of two sourced passes)
+    add_test(NAME data_source_changes_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_source_changes.py --self-test)
+    set_property(TEST data_source_changes_self_test APPEND PROPERTY LABELS "reads:tools/check_source_changes.py" "reads:tools/check_sources.py")
     # (Stage 510) the game's reader of data/sources.json (native/tables) finds the entry this checker does, for every value
     add_test(NAME data_sources_twin COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py --twin $<TARGET_FILE:chem_tool>)
     # (Stage 273, GAME_SPEC §13.18) the colour names' reference colours are what Kelly 1958 and the renotation make
@@ -1245,6 +1280,13 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME simplifications_drift_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/simplifications.py --self-test)
     foreach(t simplifications_drift simplifications_drift_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/simplifications.py" "reads:data/simplifications.json" "reads:GAME_SPEC.md")
+    endforeach()
+    # (Stage 1443) the living docs cite only tests that exist (tools/check_doc_tests.py): a renamed or removed TEST_CASE
+    # left GAME_SPEC.md, docs/DATA_SOURCES.md and docs/WORKFLOW.md naming eight tests that were not there
+    add_test(NAME doc_test_names COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_doc_tests.py)
+    add_test(NAME doc_test_names_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_doc_tests.py --self-test)
+    foreach(t doc_test_names doc_test_names_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_doc_tests.py" "reads:GAME_SPEC.md" "reads:docs" "reads:native/tests" "reads:native/core/include" "reads:native/game/include" "reads:native/tables/include" "reads:native/capi/include" "reads:native/hosts")
     endforeach()
     # one gate at a time on the machine: the queue every worktree's heavy runs wait in (docs/WORKFLOW.md)
     add_test(NAME gate_queue COMMAND bash ${CHEM_REPO_ROOT}/tools/test_gate_queue.sh)
@@ -1396,6 +1438,11 @@ if(CHEM_BUILD_TESTS)
     # (Stage 119) which branches' pre-lands a land makes again on the new main, and which records it forgets
     add_test(NAME land_refresh COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py self-test)
     # (Stage 192) tools/ci.py's pure parts: a check's name, a land's gated run, the shadow log's agreement
+    # (Stage 1472) no generated command near the 8191 characters Windows's cmd.exe takes, its self-test first
+    if(CMAKE_GENERATOR MATCHES "Ninja")
+        add_test(NAME custom_command_length COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/command_length.py ${CMAKE_BINARY_DIR}/build.ninja)
+        set_property(TEST custom_command_length APPEND PROPERTY LABELS "reads:tools/command_length.py" "reads:native/CMakeLists.txt")
+    endif()
     # (Stage 1385) tools/gh_direct.py: no script asks GitHub but through tools/ci.py, its self-test first
     add_test(NAME gh_direct COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gh_direct.py check)
     add_test(NAME ci_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ci.py --self-test)
@@ -1459,6 +1506,10 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME remote_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/remote.py --self-test)
     # (Stage 724) a whole SM1 walk goes through tools/smooth_record.py's guard, over data/experiments.json's experiments
     set_property(TEST remote_self_test APPEND PROPERTY LABELS "reads:tools/smooth_record.py" "reads:data/experiments.json")
+    # (Stage 1481) a person's words given to make (RE=, WHY=, RUN=, SUMMARY= ...) reach the tool as written, read from
+    # `make -n` itself: make took `$|` and `$5` for its own variables
+    add_test(NAME make_passes_words COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_make_words.py)
+    set_property(TEST make_passes_words APPEND PROPERTY LABELS "reads:Makefile" "reads:tools/check_make_words.py")
     # (Stage 726) tools/branch_cleanup.py: a merged branch deleted, an unmerged one kept, one in use kept, a landed one's
     add_test(NAME branch_cleanup_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/branch_cleanup.py --self-test)
     # (Stage 678) tools/reads_audit.py: which files a cached entry opened that its key does not name (run by hand, on Linux)
@@ -1478,6 +1529,8 @@ if(CHEM_BUILD_TESTS)
     # (Stage 1118) tools/pace_arm.py: a branch's pace held in its gate, main's own counted beside it
     add_test(NAME pace_arm_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pace_arm.py --self-test)
     add_test(NAME commit_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/commit_gate.py --self-test)
+    # (Stage 1477) the gate's checks that need no build, before a session asks for it: each ctest's own command
+    add_test(NAME quick_checks_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/quick_checks.py --self-test)
     # (Stage 210) tools/slots.py: the machine's slots taken and freed, a build's and a run's estimates, the report
     add_test(NAME slots_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/slots.py --self-test)
     # (Stage 516) tools/quiet_godot.py: an application run by a tool on the GPU shows no window, takes no focus, at no one's pace

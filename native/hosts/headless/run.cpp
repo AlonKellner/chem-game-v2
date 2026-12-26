@@ -46,7 +46,8 @@ void print_results(const json &report, const json &start) {
 		}
 	}
 	for (const json &item : report.at("items")) {
-		if (item.at("kind") == "burner" || !item.at("submitted").get<bool>()) {
+		// (Stage 1446) a kind reported by its components (a balance, a viewer: lab_report.cpp) has no "submitted": not submitted
+		if (item.at("kind") == "burner" || !item.value("submitted", false)) {
 			continue;
 		}
 		std::printf("\n  submitted: %s, at %.2f C, %.1f mL of gas, %.2f mL of solids and liquids\n", item.at("id").get<std::string>().c_str(), item.at("celsius").get<double>(),
