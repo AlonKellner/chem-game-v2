@@ -263,6 +263,17 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1539.1 (2026-12-26, Stage 1535; two hints from the sequence sittings)
+
+- **Puzzle 60's hint 3** begins "Start again (reset) if the bench has already lost gas"; **puzzle 10's hint 3** says to tip the salt left in the cup onto the paper; **puzzle 5's hint 3 and explanation** say to hand the sand in on its goal's slot in Storage (Playtest, R-PUZ-SEQ sittings 4-6). `docs/TDD_1535_HINTS_FROM_THE_SEQUENCE.md`. No record moves.
+
+## 0.1539.0 (2026-12-26, Stage 1539; tooling: a pace debt goes when the machine that judges it says so)
+
+- `docs/TDD_1539_A_DEBT_KEPT.md`. Tooling only: no record moves. A records run on the Mac, which counts fewer
+  instructions than the x86 runner, lowered an accepted debt to its own count (`sulfate`, 3.25 G to 3.05 G as Stage 1364
+  landed), and main then failed on the runner with no code slower. A records run now leaves an owed figure as it was
+  accepted, and `make pace-work` takes it out only with PAID=RUN, a gate whose pace job counted it as paid. No limit is looser than the one accepted.
+
 ## 0.1538.0 (2026-12-26, Stage 1538; sulfate's owed pace figure as accepted)
 
 - `docs/TDD_1538_SULFATE_OWED_FIGURE.md`. The owed figure of `sulfate`'s dearest sample is again the runner's 3.25 G that
