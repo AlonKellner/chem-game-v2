@@ -9,7 +9,8 @@ glass stands at O50's line over frames 302 to 310. The mend stays Stage 1578's, 
 
 ## The row, and nothing wider
 
-- `tools/carry_record.py`, `KNOWN_WRONG["across"]`: the holes clause, frames 302 to 310, at most 12 % a frame. A
+- `tools/carry_record.py`, `KNOWN_WRONG["across"]`, in the plays `carried` and `carried_gpu` (main's GPU hold at
+  ad435623d failed on the same frame and clause: 10 of 92, 10.9 %): the holes clause, frames 302 to 310, at most 12 % a frame. A
   frame outside them, another clause (ghosts, the torn share), a share past 12 %, another mark: failed as before. A
   run whose frames are not all told (`o50_frames` shorter than `o50`) is let off nothing. The turned marks (pour,
   upright) keep their rule; every other check is unchanged.

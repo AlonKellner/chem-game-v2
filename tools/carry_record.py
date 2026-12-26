@@ -63,23 +63,24 @@ def fmt(v):
 # Nothing wider: any other frame, clause or share is failed as before, and a run that does not record its frames
 # (o50_frames) is let off nothing.
 KNOWN_WRONG = {
-	"across": {"id": "carry_across_o50_308", "frames": (302, 310), "clause": "hole", "most": 12.0}, # the user, 2026-12-26 (q1699)
+	# the user, 2026-12-26 (q1699): the CPU's record and the GPU's (the same frame, the same holes: 9 and 10 of 92)
+	"across": {"id": "carry_across_o50_308", "plays": ("carried", "carried_gpu"), "frames": (302, 310), "clause": "hole", "most": 12.0},
 }
 
 
-def let_be(mark, row):
-	"""How many of a mark's O50 frames its known-wrong row lets be."""
+def let_be(mark, row, play):
+	"""How many of a mark's O50 frames its known-wrong row lets be (in the plays it names)."""
 	kw = KNOWN_WRONG.get(mark)
 	frames = row.get("o50_frames")
-	if kw is None or not isinstance(frames, list) or len(frames) != int(row.get("o50", 0)):
+	if kw is None or play not in kw["plays"] or not isinstance(frames, list) or len(frames) != int(row.get("o50", 0)):
 		return 0
 	return sum(1 for f in frames if kw["frames"][0] <= int(f[0]) <= kw["frames"][1] and f[1] == kw["clause"] and float(f[2]) <= kw["most"])
 
 
-def held(run):
+def held(run, play=""):
 	"""The marks O50 does not hold in, as lines (the turned ones are let be, and a known-wrong row's frames)."""
-	return ["carry %s: O50 does not hold in %d frames of a straight move" % (mark, int(row.get("o50", 0)) - let_be(mark, row))
-			for mark, row in sorted(run.items()) if int(row.get("o50", 0)) - let_be(mark, row) > 0 and mark not in TURNED and mark != "all"]
+	return ["carry %s: O50 does not hold in %d frames of a straight move" % (mark, int(row.get("o50", 0)) - let_be(mark, row, play))
+			for mark, row in sorted(run.items()) if int(row.get("o50", 0)) - let_be(mark, row, play) > 0 and mark not in TURNED and mark != "all"]
 
 
 # (Stage 1579) what a move leaves on a screen, some of it at least: 'across' was recorded as zero in all of them from
@@ -94,7 +95,7 @@ def still(marks, what):
 
 
 def verdict(run, record):
-	lines = held(run["marks"]) + still(run["marks"], "measured") + (still(record["marks"], "recorded") if record else []) + (worse(run["marks"], record["marks"]) if record else ["carry: no record (make carry-record)"])
+	lines = held(run["marks"], run.get("play", "")) + still(run["marks"], "measured") + (still(record["marks"], "recorded") if record else []) + (worse(run["marks"], record["marks"]) if record else ["carry: no record (make carry-record)"])
 	if record and int(record.get("step", 0)) != int(run.get("step", 0)):
 		lines.append("carry: measured on every %s-th pixel, recorded on every %s-th" % (run.get("step"), record.get("step")))
 	ok = not lines
@@ -127,9 +128,11 @@ def self_test():
 	assert verdict(dict(run, marks=dict(run["marks"], across=dict(row, share=0.5, share_worst=1.0))), record)[0] # better is no failure
 	assert not verdict(dict(run, marks=dict(run["marks"], across=dict(row, o50=1))), record)[0] # O50 in a straight move
 	# (Stage 1597) the known-wrong row: across's holes at 302-310 up to 12 % let be; any other frame, clause, share or mark not
-	known = lambda mark, frames: dict(run, marks=dict(run["marks"], **{mark: dict(row, o50=len(frames), o50_frames=frames)}))
+	known = lambda mark, frames, play="carried": dict(run, play=play, marks=dict(run["marks"], **{mark: dict(row, o50=len(frames), o50_frames=frames)}))
 	assert verdict(known("across", [[308, "hole", 9.78]]), record)[0]
 	assert verdict(known("across", [[302, "hole", 12.0], [310, "hole", 8.1]]), record)[0]
+	assert verdict(known("across", [[308, "hole", 10.87]], "carried_gpu"), record)[0] # the GPU's record too
+	assert not verdict(known("across", [[308, "hole", 9.78]], "p"), record)[0] # a play the row does not name
 	assert not verdict(known("across", [[311, "hole", 9.78]]), record)[0] # past its frames
 	assert not verdict(known("across", [[308, "hole", 12.5]]), record)[0] # past its share
 	assert not verdict(known("across", [[308, "ghost", 9.0]]), record)[0] # another clause
@@ -180,7 +183,7 @@ def main(argv):
 	path = argv[argv.index("--record") + 1] if "--record" in argv else record_path(run["play"])
 	record = load(path)
 	if argv[0] == "write":
-		invariant = held(run["marks"])
+		invariant = held(run["marks"], run.get("play", ""))
 		if invariant: # (Stage 583) O50 is an invariant: no approval writes a run it does not hold in
 			print("\n".join(invariant))
 			print("carry record: not written: O50 does not hold in a straight move (no approval takes that)")
