@@ -269,6 +269,27 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1599.0 (2026-12-26, Stage 1599; the kernel's change runs every puzzle)
+
+- A stage that changes the kernel runs every puzzle's and experiment's test on the runners before its ask (`make
+  kernel-check`), and the ask names that run (`docs/TDD_1599_THE_KERNEL_RUNS_EVERY_PUZZLE.md`). No record moves.
+
+## 0.1598.0 (2026-12-26, Stage 1598; the tap's pace counted in the gate)
+
+- The ARM pace ratios are made again, the tap's among them, so a behaviour stage's gate counts its whole pace, and an
+  experiment with no ratio is an error of `make errors` (`docs/TDD_1598_THE_TAPS_RATIO.md`). No record moves.
+
+## 0.1596.1 (2026-12-26, Stage 1591; the review gate)
+
+- A stage written by a cheaper model is signed and landed only with a passing review of its commit by Opus or Fable: `make review`
+  (`docs/TDD_1591_REVIEW_GATE.md`). No record moves.
+
+## 0.1596.0 (2026-12-26, Stage 1596; main's failures, by the kind of run)
+
+- A test main fails in two kinds of run is known, and mended, in each, so a branch is no longer put out of the queue for what
+  main has mended; and main's pace check leaves two slots while a person plays (`docs/TDD_1596_KNOWN_IN_EACH_RUN.md`). No
+  record moves.
+
 ## 0.1592.3 (2026-12-26, Stage 1579; a carry record in which nothing moved is refused)
 
 - Tooling (docs/TDD_1579_A_MARK_THAT_MOVES.md): `carry_record.py` fails, and never writes, a mark whose figures are all zero: `across` held nothing from
