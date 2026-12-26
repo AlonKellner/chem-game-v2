@@ -92,6 +92,7 @@ struct PuzzleView {
 	std::vector<std::string> hints; // (session Puzzle's help layer)
 	std::string explain; // its optional walk-through
 	bool solved = false; // chem-progress/1 holds it
+	bool open = true; // (Stage 1435) in sequence: solved, the first, after a solved one, or let in so far
 	bool operator==(const PuzzleView &) const = default;
 };
 

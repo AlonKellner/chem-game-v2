@@ -288,7 +288,7 @@ TEST_CASE("measured: each molecule's bands, read as its spectrum at its peaks, h
 	};
 	const Row rows[] = { { "CaOH", "Ca", 0.0, 0.630, 0.369 }, { "SrOH", "Sr", 0.0, 0.679, 0.321 }, { "BaOH", "Ba", 0.0, 0.066, 0.606 }, { "CuOH", "Cu", 0.0, 0.290, 0.666 },
 		{ "CaCl", "Ca", 1.0, 0.661, 0.338 }, { "SrCl", "Sr", 1.0, 0.720, 0.280 }, { "BaCl", "Ba", 1.0, 0.094, 0.811 }, { "CuCl", "Cu", 1.0, 0.156, 0.073 } };
-	// known wrong, past the limit: CaOH (its 555 nm band's light too much against its 625 nm one's, read so) and CuOH
+	// known wrong, past the limit (flame_band_ratios): CaOH (its 555 nm band's light too much against its 625 nm one's, read so) and CuOH
 	// (too little between its green bands and its 605 nm one)
 	const std::map<std::string, double> known_wrong = { { "CaOH", 0.023 }, { "CuOH", 0.021 } };
 	for (const Row &r : rows) {
@@ -323,7 +323,7 @@ TEST_CASE("measured: potassium's lines, each taken back by its own atoms, have t
 		thin_deeper += std::abs(p.nm - 769.898) < 0.01 ? p.share : 0.0;
 	}
 	const double all = c[0] + c[1] + c[2];
-	// KNOWN WRONG (Stage 1222, inbox request 1217, the user's (1)): with the depth a photometer's feed through the bore
+	// KNOWN WRONG (potassium_flame_feed_depth; Stage 1222, inbox request 1217, the user's (1)): with the depth a photometer's feed through the bore
 	// and no fit, both pairs read 0.074 off their colour (0.581, 0.194 in x, y; under 0.002 at Stage 1195's fitted depth);
 	// the limit kept
 	MESSAGE("both pairs: " << apart(uv_of_xy(c[0] / all, c[1] / all), uv_of_xy(0.676, 0.238)) << " in u'v' from their colour");
@@ -339,7 +339,7 @@ TEST_CASE("measured: each salt's flame, as the optics draws it, has its measured
 	const auto refs = references();
 	// known wrong, past a limit (flame_band_ratios): copper (its CuOH's bands so read, 0.020 off their colour)
 	const std::map<std::string, double> known_wrong = { { "copper", 0.021 } }; // (Stage 1449: calcium off it, 0.0193 on main)
-	// (Stage 1449) calcium and strontium held again: known wrong from Stage 1222 (docs/TDD_1222_FLAME_SHAPE.md: 0.0239
+	// (Stage 1449) calcium and strontium held again: printed and not held since Stage 1222 (docs/TDD_1222_FLAME_SHAPE.md: 0.0239
 	// off each with the feed's depth and Voigt wings), their limits kept; they hold on main at 2d4ae6d7e
 	for (const char *salt : { "sodium", "lithium", "calcium", "strontium", "barium", "copper" }) {
 		const std::array<double, 3> light = salt_light(salt), whole = flame_light(salt);
@@ -362,7 +362,7 @@ TEST_CASE("measured: a potassium flame is on the line from the burner's own flam
 	const Uv blue = uv_of_rgb(plain.data()), lilac = uv_of_rgb(with.data()), k = uv_of_xy(0.676, 0.238);
 	MESSAGE("plain flame u'v' " << blue.u << ", " << blue.v << "; with potassium " << lilac.u << ", " << lilac.v);
 	CHECK(from_segment(lilac, blue, k) <= LIGHT_LIMIT);
-	// known wrong: off the plain flame by 0.008 alone (its light too faint beside the burner's blue to show its lilac)
+	// known wrong (potassium_lilac_faint): off the plain flame by 0.008 alone (its light too faint beside the burner's blue to show its lilac)
 	const double shows = apart(lilac, blue);
 	CHECK_MESSAGE(!(shows > LIGHT_LIMIT), "potassium's lilac shows now: take it off the known-wrong list");
 	CHECK(shows > 0.005);
