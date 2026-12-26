@@ -1137,6 +1137,9 @@ struct Lab::Impl {
 	// misses are drawn from
 	bool instruments = false;
 	uint64_t seed = 0;
+	// (Stage 1367, GAME_SPEC §13.24) the bench's "products_hidden": a reaction sign's panel names what is consumed and
+	// not what forms (a puzzle's: the player finds out)
+	bool products_hidden = false;
 	// (Stage 340) the hand's amounts drawn so far: the key a hand's miss is drawn with, so that it follows what the hand
 	// did and not how many steps the world took meanwhile
 	int64_t hands = 0;
