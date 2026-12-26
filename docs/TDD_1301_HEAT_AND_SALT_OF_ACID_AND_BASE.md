@@ -18,7 +18,7 @@ bite", in "A little of a cup tells about all of it" after 37 and 38. Stacked on 
 With no CHEM_ASSERT:
 - 39: into the acid, 21.0 g lie; the water in, 13.3 g at 10.1 °C. Not met. The soda's own water, with no soda in it,
   still leaves 11.1 g. The caustic soda in: 48.3 °C and none left. Met.
-- 40: the acid boiled alone half an hour stays 2 g of syrup, no salt; the soda alone the same. Both into the dish, boiled
+- 40: the acid boiled alone half an hour goes whole, no salt (a syrup of 2 g until Stage 1364 gave it its gas); the soda alone stays 2 g of syrup. Both into the dish, boiled
   dry: 2.32 g of table salt. Met.
 
 ## Records

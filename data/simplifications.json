@@ -2076,6 +2076,42 @@
 		{"id": "smell_mixture_rule", "about": "model", "touches": ["kind:vessel"], "text": "(Stage 813) A mixture smells by one rule (mixture.py's: intensity from each odour activity value, the strongest overshadowing the character, a p-norm of intensities), an assumption no public model of unequal mixtures supports or refutes; irritation only as a row's flag, with no irritation thresholds", "error": "Mixtures whose parts mask or enhance each other are not; an irritant is shown at any strength it is smelled at"},
 		{"id": "burner_stood_as_drawn", "about": "model", "touches": ["kind:spirit_burner"], "text": "(Stage 783) A spirit burner stands in a vessel as a cylinder 34 mm across and 29 mm tall, its size as the screen draws it, though its bottle holds 60 mL (a real lamp's is some 50 to 60 mm across); its plume leaves by the vessel's mouth at once, none of its heat into the vessel's gas but what its zone's own gas carries back", "error": "It fits in a 50 mL beaker a real lamp would not; the gas of a narrow vessel it burns in is cooler than it would be, its carbon dioxide stirred less by the flame's heat"},
 		{"id": "kno3_breeding_stirring", "about": "model", "touches": ["reaction:potassium_nitrate_crystallization"], "text": "(Stage 1294) Saltpetre's crystals breed in proportion to the stirring's power per kg, the game's form for every bred crystal (Stage 66). Miller and Rawlings' measured law, B = exp(17.142) S^1.78 mu3, has no stirring term: theirs is one vessel's, its stirring taken as 0.3 W/kg", "error": "Stirred harder or gentler than 0.3 W/kg, the crystals bred go up or down in proportion; a real crystalliser's breeding grows more slowly with the stirrer's speed than its power does, and depends on the impeller"},
-		{"id": "front_widened_by_bubbles_alone", "about": "model", "touches": ["phase:liquid"], "text": "(Stage 1380) The front between two layers is widened by an eddy diffusivity only where gas crosses it: a bubble column's axial dispersion at the gas's superficial velocity across it (Kato and Nishiwaki 1971), no more than the bubbles' work in the two layers pays for (MIXING_EFFICIENCY of it, as the blend's). A lower layer heated from below and entraining the one over it (Stage 1192: Deardorff, Willis and Stockton) leaves the front at its molecular width", "error": "A front eroded by penetrative convection has some thickness of its own (entrainment's interfaces are found sharp, but not a molecule's width); none is cited, so while a boiling beaker's lower layer heats, its bubbles collapsing below the front, the front stays some half a millimetre wide, widening only in the last seconds, when the bubbles cross it"}
+		{"id": "front_widened_by_bubbles_alone", "about": "model", "touches": ["phase:liquid"], "text": "(Stage 1380) The front between two layers is widened by an eddy diffusivity only where gas crosses it: a bubble column's axial dispersion at the gas's superficial velocity across it (Kato and Nishiwaki 1971), no more than the bubbles' work in the two layers pays for (MIXING_EFFICIENCY of it, as the blend's). A lower layer heated from below and entraining the one over it (Stage 1192: Deardorff, Willis and Stockton) leaves the front at its molecular width", "error": "A front eroded by penetrative convection has some thickness of its own (entrainment's interfaces are found sharp, but not a molecule's width); none is cited, so while a boiling beaker's lower layer heats, its bubbles collapsing below the front, the front stays some half a millimetre wide, widening only in the last seconds, when the bubbles cross it"},
+		{
+			"id": "sal_ammoniac_one_crystal",
+			"about": "model",
+			"touches": [
+				"species:ammonium_chloride"
+			],
+			"text": "(Stage 1364) Sal ammoniac is one crystal with one heat capacity at every temperature. The real salt changes its crystal at 184 C, taking 3.9 kJ/mol, and its heat capacity grows as it warms",
+			"error": "Heated, its vapour reaches a measured pressure 3.5 K early at 250 C, 6.9 at 300 and 8.1 at 350: 15 to 26 % too much at one temperature. It holds one atmosphere at 329.6 C, measured 337.6"
+		},
+		{
+			"id": "sal_ammoniac_leaves_freely",
+			"about": "model",
+			"touches": [
+				"reaction:ammonium_chloride_dissociation"
+			],
+			"text": "(Stage 1364) Every molecule of ammonia and hydrogen chloride that strikes sal ammoniac's crystals sticks, and they leave as freely: only their spreading through the air holds them back. No measured sticking coefficient was found, and one study's abstract says the surface is far slower",
+			"error": "Heated sal ammoniac may leave faster than the real salt does; by how much is not known"
+		},
+		{
+			"id": "sal_ammoniac_no_white_crust",
+			"about": "model",
+			"touches": [
+				"reaction:ammonium_chloride_dissociation"
+			],
+			"text": "(Stage 1364) The ammonia and hydrogen chloride of heated sal ammoniac stay gases as they cool in the air: no white smoke forms, and no white crust on cool glass",
+			"error": "All of the salt driven off leaves as gas; really it comes back as a white solid on what is cool nearby; how much of it was not looked up"
+		},
+		{
+			"id": "strong_acid_vapour_high",
+			"about": "model",
+			"touches": [
+				"species:hydrogen_chloride"
+			],
+			"text": "(Stage 1364) The hydrogen chloride over hydrochloric acid follows from the ions' activity, whose law was fitted to weaker solutions",
+			"error": "Right within 0.1 % at 3.2 and 5.0 mol/kg at 25 C; 14 % too much at 7.1 mol/kg and 40 % at 10, and more in the strongest acid; over boiling salt water, its acid a trace, 9 % too little at 1 mol/kg of salt and 6 % at 4.7"
+		}
 	]
 }
