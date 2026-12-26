@@ -362,7 +362,7 @@ const Damp DAMP[] = {
 	{ "sodium_chloride", "sodium_chloride_crystallization", 0.7529 },
 	{ "ammonium_chloride", "ammonium_chloride_crystallization", 0.7857 },
 	{ "potassium_chloride", "potassium_chloride_crystallization", 0.8435 },
-	{ "potassium_nitrate", "potassium_nitrate_precipitation", 0.9359 },
+	{ "potassium_nitrate", "potassium_nitrate_crystallization", 0.9359 },
 	{ "potassium_sulfate", "potassium_sulfate_crystallization", 0.9730 },
 };
 
@@ -372,9 +372,40 @@ EquilibriumSolver damp_solver(const Damp &salt) {
 	return EquilibriumSolver(std::move(fast));
 }
 
+// the humidity over the model's own saturated solution of a salt at 25 C, begun as water over plenty of it, and its molality
+double saturated_humidity(const Damp &salt, double &molality) {
+	const SpeciesTable &table = builtin_species();
+	const SpeciesDef &l = table.species(table.find("water")), &v = table.species(table.find("steam"));
+	const auto crystal = static_cast<size_t>(table.find(salt.solid).index), water = static_cast<size_t>(table.find("water").index);
+	EquilibriumSolver solver = damp_solver(salt);
+	CellState s = air_over(salt.solid, 0.1, salt.humidity);
+	s.amount[water] = 100'000'000'000; // (0.1 mol)
+	bool ok = false;
+	s.energy = std::llround(enthalpy_at(table, s, 298.15, ok) * 1e9);
+	REQUIRE(ok);
+	Equilibrium e = solver.solve(table, s);
+	double slope = 50.0; // (J/K: the cell's own, made better as it goes; dissolving cools it)
+	for (int i = 0; i < 20 && e.converged && std::fabs(e.temperature - 298.15) > 1e-6; ++i) {
+		const double by = slope * (298.15 - e.temperature), was = e.temperature;
+		s.energy += std::llround(by * 1e9);
+		e = solver.solve(table, s);
+		slope = std::fabs(e.temperature - was) > 1e-9 ? by / (e.temperature - was) : slope;
+	}
+	REQUIRE_MESSAGE(e.converged, e.why);
+	REQUIRE(std::fabs(e.temperature - 298.15) < 1e-5);
+	REQUIRE(e.quanta[crystal] > 0.0);
+	const double t = 298.15, pure = std::exp(((l.hf - v.hf) - t * (l.s0 - v.s0)) / (GAS_CONSTANT * t));
+	double gas = quanta_of(e, "nitrogen");
+	for (const char *id : { "steam", "ammonia", "hydrogen_chloride" }) {
+		gas += quanta_of(e, id);
+	}
+	molality = (0.1e12 - e.quanta[crystal]) / (quanta_of(e, "water") * 0.018015);
+	return quanta_of(e, "steam") / gas * 1.01325 / pure;
+}
+
 } // namespace
 
-TEST_CASE("solve: a dry salt takes up the air's water from its saturated solution's humidity on, as Greenspan evaluated it at 25 C (C-9, Stage 1593)") {
+TEST_CASE("solve: a dry salt takes up the air's water the air's water from its saturated solution's humidity on, as Greenspan evaluated it at 25 C (C-9, Stage 1593)") {
 	// L. Greenspan, J. Res. NBS 81A, 89 (1977), Table 1. The limit, two parts in a hundred of humidity, was set before the first run:
 	// his own uncertainties are up to one, and our solubilities and activities make the rest
 	for (const Damp &salt : DAMP) {
@@ -396,7 +427,12 @@ TEST_CASE("solve: a dry salt takes up the air's water from its saturated solutio
 			const double middle = 0.5 * (dry + wet);
 			(wets(middle) ? wet : dry) = middle;
 		}
-		MESSAGE(std::string(salt.solid) << ": wet from " << 100.0 * wet << " % on, Greenspan " << 100.0 * salt.humidity);
+		// the model's own saturated solution stands at that humidity: a birth is exact, whatever its data are (limit set before the run)
+		double molality = 0.0;
+		const double over = saturated_humidity(salt, molality);
+		CHECK(std::abs(wet - over) < 1e-3);
+		MESSAGE(std::string(salt.solid) << ": wet from " << 100.0 * wet << " % on, over its own solution " << 100.0 * over << " at " << molality
+										<< " mol/kg, Greenspan " << 100.0 * salt.humidity);
 		CHECK(std::abs(wet - salt.humidity) < 0.02);
 	}
 	// air alone, and one with a solid that hardly dissolves, make no dew under a hundred

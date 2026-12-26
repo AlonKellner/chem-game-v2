@@ -127,10 +127,11 @@ bool solution_over(const SpeciesTable &table, const Components &comp, const std:
 		std::fill(y.begin(), y.end(), 0.0);
 		std::fill(ln_activity.begin(), ln_activity.end(), 0.0);
 		std::vector<double> gamma(n, 0.0); // ln of its activity over its amount to the liquid's
-		double over = -1.0, before = 0.0;
+		std::vector<double> was(n, 0.0); // the last round's change asked, each solute's
+		double over = -1.0, before = 0.0, last_moved = 0.0, part = 0.5; // (part: how much of the change is taken: less where it turns about)
 		for (int round = 0; round < SOLUTION_ROUNDS; ++round) {
 			// the composition at these activities: the unheld sums' potentials make the sum of m_i e^(y N_i) least (convex)
-			for (int turn = 0; turn < 60; ++turn) {
+			for (int turn = 0; turn < 200; ++turn) {
 				a.assign(f * f, 0.0);
 				b.assign(f, 0.0);
 				for (size_t k = 0; k < n; ++k) {
@@ -138,7 +139,7 @@ bool solution_over(const SpeciesTable &table, const Components &comp, const std:
 					for (size_t u = 0; u < f; ++u) {
 						wants[k] += y[u] * cm[unheld[u]][solutes[k]];
 					}
-					const double m = std::exp(std::clamp(wants[k], -60.0, MOST_LN));
+					const double m = std::exp(std::clamp(wants[k], -300.0, 300.0)); // (as far as it goes: a bound here would hide its slope)
 					for (size_t u = 0; u < f; ++u) {
 						b[u] -= m * cm[unheld[u]][solutes[k]];
 						for (size_t v = 0; v < f; ++v) {
@@ -149,7 +150,7 @@ bool solution_over(const SpeciesTable &table, const Components &comp, const std:
 				double most = 0.0;
 				for (size_t u = 0; u < f; ++u) {
 					b[u] -= cm[unheld[u]][w];
-					a[u * f + u] += a[u * f + u] * 1e-12 + 1e-30;
+					a[u * f + u] += a[u * f + u] * 1e-12 + 1e-140;
 				}
 				if (f > 0 && !detail::eliminate(a, b, f)) {
 					return false;
@@ -164,11 +165,16 @@ bool solution_over(const SpeciesTable &table, const Components &comp, const std:
 					break;
 				}
 			}
-			double moved = 0.0, ionic = range[w];
+			double moved = 0.0, ionic = range[w], same = 0.0;
+			for (size_t k = 0; k < n && round > 0; ++k) {
+				same += std::exp(ln_m[k]) * was[k] * (std::clamp(wants[k], -60.0, MOST_LN) - ln_m[k]);
+			}
+			part = same < 0.0 ? 0.5 * part : std::min(1.2 * part, 1.0);
 			for (size_t k = 0; k < n; ++k) {
-				const double to = std::clamp(wants[k], -60.0, MOST_LN);
-				ln_m[k] = round == 0 ? to : ln_m[k] + std::clamp(0.5 * (to - ln_m[k]), -SOLUTION_CHANGE, SOLUTION_CHANGE);
-				moved = std::max(moved, to > -59.0 ? std::fabs(to - ln_m[k]) : 0.0);
+				const double to = std::clamp(wants[k], -60.0, MOST_LN), change = round == 0 ? 0.0 : to - ln_m[k];
+				ln_m[k] = round == 0 ? to : ln_m[k] + std::clamp(part * change, -SOLUTION_CHANGE, SOLUTION_CHANGE);
+				was[k] = change;
+				moved = std::max(moved, to > -59.0 ? std::fabs(change) : 0.0);
 				ionic += range[solutes[k]] * std::exp(ln_m[k]);
 			}
 			// (past the activities' range: the same solutes, as strong as they may be)
@@ -196,7 +202,9 @@ bool solution_over(const SpeciesTable &table, const Components &comp, const std:
 				}
 				over += std::exp(ln_m[k] + down) * own;
 			}
-			const bool rest = round > 0 && (moved < 1e-8 || (down < 0.0 && std::fabs(over - before) < 1e-9));
+			// (`over` is least there: a thousandth off in the composition is a millionth in it)
+			const bool rest = round > 0 && (moved < 1e-5 || (down < 0.0 && std::fabs(over - before) < 1e-9 && std::fabs(moved - last_moved) < 1e-3));
+			last_moved = moved;
 			before = over;
 			if (rest) {
 				break;
@@ -723,7 +731,9 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 				return mixture * exp(std::max(by, -30.0));
 			}
 			const double room = std::max(log(1e-4 * of_mixture(r) / (m[r] * mixture)), 0.0);
-			return mixture * (by <= room ? exp(by) : exp(room) * (1.0 + by - room));
+			// (Stage 1593: a trace comes to that level in a round and to twice it at most, however large its share's change: that
+			// is a change of next to nothing; a seed of 1e-21 mol asked to be 1e-15 had been made twelve moles)
+			return mixture * (by <= room ? exp(by) : exp(room) * (1.0 + (room > 0.0 ? std::min(by - room, 1.0) : by)));
 		};
 		double moved = 0.0;
 		for (size_t r = 0; r < reacting; ++r) {
