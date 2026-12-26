@@ -1,9 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1555; the puzzle benches give their reference tables)
-
-- **Tools early and often** (the user's round 3, the Inbox's ask): 25 puzzle benches name the table the walkthroughs promise them: densities in 17a, 17b, 18, 19, 19a; solubility in 11, 12, 21 to 26, 28; the dyes' table in 43, 44, 45, 48, 61; the metals' row in 64, 69, 72, 75 to 77. `docs/TDD_1555_TOOLS_EARLY_AND_OFTEN.md`. Data and a test (`test_puzzle_tools.cpp`); no record moves.
-
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
@@ -259,6 +255,10 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1580.3 (2026-12-26, Stage 1555; the puzzle benches give their reference tables)
+
+- **Tools early and often** (the user's round 3, the Inbox's ask): 25 puzzle benches name the table the walkthroughs promise them: densities in 17a, 17b, 18, 19, 19a; solubility in 11, 12, 21 to 26, 28; the dyes' table in 43, 44, 45, 48, 61; the metals' row in 64, 69, 72, 75 to 77. `docs/TDD_1555_TOOLS_EARLY_AND_OFTEN.md`. Data and a test (`test_puzzle_tools.cpp`); no record moves.
 
 ## 0.1580.2 (2026-12-26, Stage 1563; the compendium's substances and kinds, engine-free: T-COMPEND-A)
 
