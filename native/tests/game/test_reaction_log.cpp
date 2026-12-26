@@ -351,5 +351,5 @@ TEST_CASE("the reaction log: at a person's pace: the notebook's close, a 40 by 3
 	CHECK_FALSE(element(*ui, "notebook:tab:reactions"));
 	float x = 0.0f, y = 0.0f;
 	CHECK_FALSE(reach::locate(*ui, "notebook:tab:reactions", x, y));
-	CHECK(element(*ui, "notebook")); // (its button back on the bar, to open it again)
+	CHECK(reach::locate(*ui, "notebook", x, y)); // (its button back where it opens from, to open it again: Stage 779, in the clock's menu)
 }
