@@ -40,7 +40,7 @@ No lab or screen code. No record moves, because a puzzle's bench is not digested
 | The same, unstirred, every 100 s to 600 s | full 19.94 to 19.95 mg lie; thin 0 mg from 100 s | the full lie, the thin are gone (checked) |
 | A full cup and a thin one in each jug; all four in one jug | | not met (checked) |
 | A 20 mg pinch straight into each whole cup (first run) | full: 16.0 and 16.6 mg lie (the cup's room is 15 to 20 mg: marginal); thin: 0 | met, but marginal: the review's finding |
-| A 0.1 g pinch straight into each whole cup (Stage 1609, after the review) | full: at least 80 mg lie, however long it is stirred; thin: 0 | met (Puzzle's question 2) |
+| A 0.1 g pinch straight into each whole cup (Stage 1609, after the review) | full: 86.7 and 89.8 mg of the 100 mg lie after 300 s; thin: 0 | met (Puzzle's question 2) |
 | The screen: a cup, the pipette from a full cup, its tube with a pinch, each chosen | no room, no word of how full (the weight is told, as in 27) | |
 
 ## Notes
