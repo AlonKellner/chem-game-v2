@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -29,7 +30,11 @@ struct LoggedReaction {
 	std::string vessel; // where it was first seen: the vessel's label, else its id
 	std::string bench; // the experiment it was seen in ("": the free lab)
 	int64_t ticks = 0; // and when: the lab's clock then
-	// (Stage 1514) what its bench kept from view when it was seen; seen again on a bench that keeps less, lowered to that
+	// (Stage 1488, §13.28) the species it takes and makes, by id, as its sign names them (signs::species_of: largest first,
+	// a term under SHOWN_SHARE left out): the pages it is listed on. Empty in a row of an older file: read from its
+	// equation's terms then (species_in)
+	std::vector<std::string> takes, makes;
+	// (Stage 1488) what its bench kept from view when it was seen; seen again on a bench that keeps less, lowered to that
 	Hidden hidden = Hidden::None;
 	bool operator==(const LoggedReaction &) const = default;
 };
@@ -37,17 +42,17 @@ struct LoggedReaction {
 struct ReactionLog {
 	std::vector<LoggedReaction> rows; // oldest first
 	// (§13.29) each sign of a vessel on the bench that is running and in whole numbers, logged where its equation is not
-	// yet (a sign in shares changes its numbers as its rates do: no one process); how many were. (Stage 1514) a row
-	// logged with what the bench kept from view (LabView::secret: All; products_hidden: Products); one logged already,
-	// seen on a bench that keeps less, has its `hidden` lowered (counted as none added)
+	// yet (a sign in shares changes its numbers as its rates do: no one process); how many were. (Stage 1488) a row
+	// logged with what it takes and makes and what the bench kept from view (LabView::secret: All; products_hidden:
+	// Products); one logged already, seen on a bench that keeps less, has its `hidden` lowered (counted as none added)
 	size_t see(const LabView &view, const std::string &bench);
 	bool has(std::string_view equation) const;
 	bool operator==(const ReactionLog &) const = default;
 };
 
 // chem-progress/1's "reactions": each row {"equation", "heat_kj_mol" (null: not known), "vessel", "bench", "ticks"}, oldest
-// first; (Stage 1514) and "hidden" ("products", "all") where it is not none, so an older file is written back as it was;
-// read back, false with the reason for what is not one
+// first; (Stage 1488) and "takes", "makes" (species' ids) where it has them, "hidden" ("products", "all") where it is not
+// none, so an older file is written back as it was; read back, false with the reason for what is not one
 nlohmann::json log_json(const ReactionLog &log);
 bool log_from_json(const nlohmann::json &rows, ReactionLog &out, std::string &why);
 
@@ -62,9 +67,28 @@ std::string table_formula(std::string_view written, const chem::SpeciesTable &ta
 // a row's heat as said: "-17.8 kJ/mol" (U+2212 for the minus), or "not known"
 std::string heat_said(const LoggedReaction &row);
 
-// (Stage 1514, §13.29, R-LESSON-2) what a row shows now: its `hidden`, or None once its bench is solved (its id in
-// progress's "done"; the free lab's "" never is). The log's tab shows a row so: All, SECRET_WORDS and its heat, no
-// equation and no names; Products, what it takes and "?" for what it makes (signs::equation_runs' products_hidden)
+// ---- (Stage 1488, GAME_SPEC §13.28, §13.29) the reactions seen, on a substance's page
+// what a row shows now: its `hidden`, or None once its bench is solved (its id in progress's "done"; the free lab's "" never
+// is). The log's tab and the pages both show a row so: All, SECRET_WORDS and its heat, no equation and no names; Products,
+// what it takes and "?" for what it makes (signs::equation_runs' products_hidden)
 Hidden shown_as(const LoggedReaction &row, const std::set<std::string> &done);
+// the species a row takes and makes: its own lists; a row of an older file (none), its equation's terms each read back
+// to the table's species of that formula and phase (table_formula), a term the table has not left out
+void species_in(const LoggedReaction &row, const chem::SpeciesTable &table, std::vector<std::string> &takes, std::vector<std::string> &makes);
+// the rows a substance's page lists, by their index in the log, newest first: each that takes or makes it, as it may be
+// shown (shown_as): All, on no page; Products, on the pages of what it takes only (a product's page would name it)
+std::vector<size_t> seen_with(const ReactionLog &log, std::string_view species, const std::set<std::string> &done, const chem::SpeciesTable &table);
+// PG2 (§18): a page lists the reactions seen with its substance, and no secret: LISTED (the page's rows, by their index
+// in the log, in its order) is every row that takes or makes SPECIES and may be shown on its page (shown_as: a secret
+// row on none, a row hiding its products not on a product's), each once, newest first; "" where it holds, else what
+// fails (starting "PG2")
+std::string check_PG2(const ReactionLog &log, std::string_view species, std::span<const size_t> listed, const std::set<std::string> &done,
+	const chem::SpeciesTable &table);
+
+// LG1 (§18): a row of the log's tab never changes its height or its top at once (Stage 1488, SM1): SERIES is one row's
+// height (or top), frame by frame, FRAME_S apart; no frame moves it more than LG1_MOST_PX_S * FRAME_S (and a hundredth
+// of a pixel); "" where it holds, else what fails (starting "LG1")
+constexpr double LG1_MOST_PX_S = 600.0;
+std::string check_LG1(std::span<const float> series, double frame_s);
 
 } // namespace lab

@@ -31,7 +31,8 @@ inline bool way_to(lab::Ui &ui, const std::string &what, float from_x, float fro
 		ui.pointer(bx, by, down);
 		if (ui.locate(what, x, y)) {
 			const float ex = x > bx ? note.x + note.w + 24.0f : note.x - 24.0f; // (into the panel beside it, on its side)
-			way = { { bx, by }, { ex, by }, { x, y } };
+			// (Stage 779: the clock's menu opens under its pill: into it downward)
+			way = y > note.y + note.h ? std::vector<std::array<float, 2>>{ { bx, by }, { bx, note.y + note.h + 12.0f }, { x, y } } : std::vector<std::array<float, 2>>{ { bx, by }, { ex, by }, { x, y } };
 			ui.pointer(from_x, from_y, down);
 			return true;
 		}
@@ -43,6 +44,28 @@ inline bool way_to(lab::Ui &ui, const std::string &what, float from_x, float fro
 	}
 	ui.pointer(from_x, from_y, down);
 	return off;
+}
+
+// (Stage 779) A control in the clock's menu, reached at a person's pace: where `what` is not on the screen but the clock's
+// pill is, the hand glides from (from_x, from_y) to the pill over 0.4 s and rests there 0.4 s (the menu opens), and the
+// glide that follows starts from the pill. False, nothing moved, where `what` is already shown or there is no pill. One
+// place for every test whose hand goes to a control the menu holds (the notebook, the experiments, pause, reset, ...).
+inline bool rest_on_pill(lab::Ui &ui, const std::string &what, float &from_x, float &from_y) {
+	float x = 0.0f, y = 0.0f, cx = 0.0f, cy = 0.0f;
+	if (ui.locate(what, x, y) || !ui.locate("booknote:clock", cx, cy)) {
+		return false;
+	}
+	for (int f = 1; f <= 24; ++f) {
+		const float s = static_cast<float>(f) / 24.0f;
+		ui.pointer(from_x + (cx - from_x) * s, from_y + (cy - from_y) * s, false);
+		ui.frame(1.0 / 60.0);
+	}
+	for (int f = 0; f < 24; ++f) {
+		ui.frame(1.0 / 60.0);
+	}
+	from_x = cx;
+	from_y = cy;
+	return true;
 }
 
 // The name found as a hand that jumps finds it (a test's click: no frames between): where it is now; else the panel it is
@@ -64,7 +87,11 @@ inline bool locate(lab::Ui &ui, const std::string &what, float &x, float &y) {
 		const float bx = note.x + note.w / 2.0f, by = note.y + note.h / 2.0f;
 		ui.pointer(bx, by, down);
 		if (ui.locate(what, x, y)) {
-			ui.pointer(x > bx ? note.x + note.w + 24.0f : note.x - 24.0f, by, down); // (into the panel beside it, on its side)
+			if (y > note.y + note.h) {
+				ui.pointer(bx, note.y + note.h + 12.0f, down); // (Stage 779: into the clock's menu, under its pill)
+			} else {
+				ui.pointer(x > bx ? note.x + note.w + 24.0f : note.x - 24.0f, by, down); // (into the panel beside it, on its side)
+			}
 			if (ui.locate(what, x, y)) {
 				return true;
 			}

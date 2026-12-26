@@ -188,9 +188,9 @@
 			"hints": [
 				"Try each solid in each liquid, a pinch at a time. What does each one do?",
 				"The chalk does nothing in water, but in acid it fizzes. One of the three does nothing anywhere.",
-				"Salt into the water, chalk into the acid, and hand in all of the sand: it dissolves in neither."
+				"Salt into the water, chalk into the acid, and hand in all of the sand on its goal's slot in Storage: it dissolves in neither."
 			],
-			"explain": "First: so far everything has gone into something, so the sand goes into water: nothing. Into acid: nothing, not even a bubble. Solved: the salt into the water, the chalk into the acid (it fizzes and goes), and all of the sand handed in, dry. Some solids go into nothing on the bench; sand is one."
+			"explain": "First: so far everything has gone into something, so the sand goes into water: nothing. Into acid: nothing, not even a bubble. Solved: the salt into the water, the chalk into the acid (it fizzes and goes), and all of the sand handed in, dry, on its goal's slot in Storage. Some solids go into nothing on the bench; sand is one."
 		},
 		{
 			"id": "wait_pour",
@@ -252,7 +252,7 @@
 			"hints": [
 				"Try one jar with water, and filter. Look at what stays on the paper and what has gone through.",
 				"Filtering worked, but the liquid was wrong. You need one that takes the iodine and leaves the salt. Is there a liquid you have not asked?",
-				"Tip the second jar into the oil and stir until the iodine is gone, then pour it all through the funnel. The salt stays on the paper."
+				"Tip the second jar into the oil and stir until the iodine is gone, then pour the oil through the funnel, and tip the salt left in the cup onto the paper."
 			],
 			"explain": "First: water and paper. The salt dissolves and goes through, and the dark iodine stays: the wrong one was kept. Then: what dissolves goes through the paper, so the liquid must take the iodine and leave the salt. Solved: put the funnel over the flask. Tip the second jar into the oil and stir: the oil turns purple, and the salt lies white under it. Pour it through the funnel and tip any salt left in the cup onto the paper. All the salt is there, dry of water and free of iodine. Choose the liquid that takes away what you do not want."
 		},
@@ -331,10 +331,10 @@
 			"tutorial": null,
 			"hints": [
 				"Put the burner under the cup and stand the tube in the cold bath. Watch the two thermometers: do they keep moving?",
-				"Each thermometer stops for a while, though the burner still heats and the bath is still cold. Look at what is happening to the water while the number stands still.",
+				"Each thermometer stops for a while, though the burner still heats and the bath is still cold. Look at what is happening to the water while the number stands still (cold water may dip below 0 °C for a while before the ice starts).",
 				"Heat the cup until all its water has boiled away, and leave the tube in the cold bath until it is ice all through."
 			],
-			"explain": "First: the burner under the cup. The thermometer climbs to 100 °C and stops there. The water boils, and the number does not move until the cup is empty. Then: the tube in the cold bath does the same at the other end. It falls to 0 °C and waits while ice grows, and only when it is all ice does it fall further. Solved: leave the cup on the burner until it is empty, and the tube in the bath until it is all ice. Water is ice, water or steam, depending on its temperature. While it is changing from one to another, the temperature waits."
+			"explain": "First: the burner under the cup. The thermometer climbs to 100 °C and stops there. The water boils, and the number does not move until the cup is empty. Then: the tube in the cold bath does the same at the other end. It may dip a few degrees below 0 °C first, then jump back to 0 °C as the ice starts; it waits there while ice grows, and only when it is all ice does it fall further. Solved: leave the cup on the burner until it is empty, and the tube in the bath until it is all ice. Water is ice, water or steam, depending on its temperature. While it is changing from one to another, the temperature waits."
 		},
 		{
 			"id": "too_little_water",
@@ -380,9 +380,9 @@
 			"hints": [
 				"Tip the mix into the water, stir, and filter it. Look at what lies on the paper, and watch the thermometer.",
 				"The saltpetre on the paper is what the water had no room for, and there is no more water. You have made room in water before.",
-				"Heat the cup with both solids in it until the saltpetre is gone, at about 71 °C, and pour it through the funnel at once, while it is hot."
+				"Heat the cup with both solids in it until the saltpetre is gone, at about 71 °C. Shut the burner, pour it through the funnel at once, while it is hot, and tip the sand left in the cup onto the paper."
 			],
-			"explain": "First: water and stir. The cup cools to 12 °C, 9.6 g of saltpetre stay with the sand, and they end up on the paper together. Then: there is no more water, but warm water has more room. Solved: heat until the saltpetre is gone, by about 71 °C, and filter at once. The paper keeps 2 g of clean sand. Crystals growing later in the flask do no harm. What heat has dissolved stays dissolved only while it is hot: filter before it cools."
+			"explain": "First: water and stir. The cup cools to 12 °C, 9.6 g of saltpetre stay with the sand, and they end up on the paper together. Then: there is no more water, but warm water has more room. Solved: heat until the saltpetre is gone, by about 71 °C, shut the burner, pour it through the funnel at once, and tip the sand left in the cup onto the paper (with the burner left lit the film dries and leaves saltpetre with the sand). The paper keeps 2 g of clean sand. Crystals growing later in the flask do no harm. What heat has dissolved stays dissolved only while it is hot: filter before it cools."
 		},
 		{
 			"id": "no_cold_bath",
@@ -497,6 +497,38 @@
 			"explain": "First: dissolve it and boil it dry. Both come back, mixed. Then: the saltpetre left its water in the cold, and the salt only when the water went, so take them one at a time. Solved: heat until all of it is dissolved, by about 65 °C. Stand the cup in the ice bath, put in the pinch of saltpetre and stir: about 14 g of saltpetre come out, with no salt. Filter. Boil what came through until only about 7 mL of water are left: hot water still has room for the saltpetre, but not for the salt, which falls out as it boils. Filter it hot: about 7 g of salt, with no saltpetre. The saltpetre leaves in the cold, the salt in the heat."
 		},
 		{
+			"id": "same_room",
+			"title": "The same room",
+			"number": "17a",
+			"summary": "Sort the three lumps into aluminium, iron and lead.",
+			"kind": "R",
+			"section": "room",
+			"bench": "puzzles/same_room.json",
+			"tutorial": null,
+			"hints": [
+				"Put each lump into the density jar, one at a time, and read its scale: what goes in, and how far the water rises.",
+				"Each lump raises the water the same 5 mL: they take the same room. So what still tells them apart?",
+				"Same room, different weight: the scale reads about 13.5 g, 39.4 g and 56.7 g. The lightest is aluminium, the heaviest lead."
+			],
+			"explain": "First: the three lumps look alike. Into the jar, one at a time: each raises the water 5 mL, so they take the same room. Solved: the scale tells them apart: 13.5 g, 39.4 g, 56.7 g. With the same room, the heaviest is lead and the lightest aluminium. Things of the same size differ in weight by what they are."
+		},
+		{
+			"id": "same_weight",
+			"title": "The same weight",
+			"number": "17b",
+			"summary": "Sort the three lumps into aluminium, iron and lead.",
+			"kind": "R",
+			"section": "room",
+			"bench": "puzzles/same_weight.json",
+			"tutorial": null,
+			"hints": [
+				"Put each lump into the density jar and read its scale. Can the weight sort them this time?",
+				"The scale says 15 g each time, so weight cannot sort them. Watch the water instead: how far does each lump push it up?",
+				"The water rises about 5.6, 1.9 and 1.3 mL. The same weight in the most room is aluminium, in the least room lead."
+			],
+			"explain": "First: the scale says 15 g each time. Weight cannot sort them. Solved: the water rises 5.6 mL, 1.9 mL and 1.3 mL. With the same weight, the biggest is aluminium and the smallest lead. Things of the same weight differ in size by what they are."
+		},
+		{
 			"id": "heavier_for_size",
 			"title": "Heavier for its size",
 			"number": 18,
@@ -506,11 +538,11 @@
 			"bench": "puzzles/heavier_for_size.json",
 			"tutorial": null,
 			"hints": [
-				"Sort the lumps by weight, and see whether the trays accept it. Then drop one lump into the measuring glass and watch the water.",
-				"Weight tells how much there is as well as what it is. The trays' labels give the grams in each mL, so you need each lump's mL.",
-				"Put each lump into the measuring glass, read how far the water rises, divide its weight by that, and put it in the tray with that figure."
+				"Sort the lumps by weight, as in the first set, and see whether the trays accept it.",
+				"The first set sorted by weight because the room was the same, the second by room because the weight was. Here both differ. The trays' labels give the grams in each mL.",
+				"Put each lump into the density jar: the scale reads its weight and, beside it, how far the water rose. Weight divided by the rise, and into the tray with that figure."
 			],
-			"explain": "First: sort by weight. It fails: a big lump of iron outweighs a small lump of lead. Then: how big is a lump? In water it raises the level by its own volume. Solved: drop each into the measuring glass. It rises 5 or 10 mL. Weight divided by that rise gives 2.7 (aluminium), 7.9 (iron) or 11.3 (lead) g in each mL. There is one lump of aluminium, two of iron and two of lead. What a thing is shows in its weight for its size, not in its weight alone."
+			"explain": "First: sort by weight, as in the first set. It fails: a big lump of iron outweighs a small lump of lead. Then: the first set sorted by weight because the room was the same, and the second by room because the weight was. Here both differ. Solved: each lump into the density jar: the scale and the rise together, 2.7 g in 1 mL, 15.7 g in 2 mL, 45.4 g in 4 mL ... Weight over room gives 2.70 (aluminium), 7.87 (iron) or 11.34 (lead) g in each mL, and they sort. What a thing is shows in its weight for its size, not its weight alone."
 		},
 		{
 			"id": "bead_hangs",
@@ -690,19 +722,19 @@
 		},
 		{
 			"id": "four_clear_cups",
-			"title": "Four clear cups",
+			"title": "Five clear cups",
 			"number": 41,
-			"summary": "Acid, caustic soda, salt water and water, each into its jug.",
+			"summary": "Acid, caustic soda, salt water, saltpetre water and water, each into its jug.",
 			"kind": "T",
 			"section": "a_little",
 			"bench": "puzzles/four_clear_cups.json",
 			"tutorial": null,
 			"hints": [
 				"Keep the cups clean and test a little of each in a tube. Which one can a crumb of chalk pick out?",
-				"Once a cup has a name it is a tool. What could the one you know do to an unknown so that the chalk answers again? And what does boiling show?",
-				"Chalk finds the acid. Add some of that acid and a crumb to each other cup's sample: the one that lies still is soda. Boil drops of the last two dry."
+				"Once a cup has a name it is a tool. What could the one you know do to an unknown so that the chalk answers again? Boiling tells water from what holds a salt. And which salt gives itself back in the cold?",
+				"Chalk finds the acid. Add some of it to the tubes where the crumb lay still: the one that stays still is soda. Boil drops of the last three dry: no crust is water. Boil a little of each crusting cup down to a third, let it cool, then stir it in the ice bath: crystals mean saltpetre."
 			],
-			"explain": "First: a crumb in a little of each. Only the acid fizzes. Then: a cup you have named is a tool. Solved: in fresh tubes put a little of each other cup, some of that acid, and a crumb. Where the chalk lies still, the acid was used up: caustic soda. Boil a few drops of each of the last two dry. A crust is salt water, nothing is water. Pour each cup into its jug. Test a little, and let each answer help with the next."
+			"explain": "First: a crumb in a little of each. Only the acid fizzes. Then: a cup you have named is a tool. Solved: to the tubes where the crumb lay still, add some of that acid. Where the chalk still lies still, the acid was used up: caustic soda. Boil a few drops of each of the last three dry. Nothing is water; salt water and saltpetre water both leave a crust. The cold alone brings nothing back from either: neither is full. Boil a little of each down to a third, let it cool, and stir it in the ice: crystals grow only from the saltpetre, which water holds far less of cold. Pour each cup into its jug. Test a little, and let each answer help with the next."
 		},
 		{
 			"id": "blue_yellow_blue",
@@ -892,7 +924,7 @@
 			"hints": [
 				"Pour the soda water into the acid and watch. Then think what the bubbles carried away.",
 				"Whichever is poured in meets a great deal of the other. A drop of acid falling into soda meets far more soda than it can use up.",
-				"Pour all of the acid out of A into C (the pour bar's slider to the end). Pour the soda water into A. Then pour the acid back into A slowly, in short bursts."
+				"Start again (reset) if the bench has already lost gas. Pour all of the acid out of A into C (the pour bar's slider to the end). Pour the soda water into A. Then pour the acid back into A slowly, in short bursts."
 			],
 			"explain": "First: soda water into the acid. It fizzes, and what leaves as gas is lost. Then: swap which one is poured. Solved: put the acid into C, the soda into A, and give the acid back a little at a time. Not one bubble. With soda all round it, each drop takes washing soda, Na2CO3, only halfway, to baking soda, NaHCO3, and there is a little less acid than soda. What is poured into what matters: washing soda takes acid in two steps, and only the second one fizzes."
 		},
