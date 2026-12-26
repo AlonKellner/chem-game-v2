@@ -262,6 +262,15 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1604.4 (2026-12-26, Stage 1597; a known-wrong row: the carried bottle's frame 308)
+
+- `docs/TDD_1597_ACROSS_KNOWN_WRONG.md`. GAME_SPEC 0.1599.1, §18 O50. The user's word (q1699, 2026-12-26): "Approved,
+  mark frame 308 known-wrong with Screen as owner." `carry_record` lets be the `across` mark's O50 holes on frame 308 alone, at most 12 % (the CPU's record and the
+  GPU's, `carried_gpu`): the O50 line only, and nothing wider: any other frame, clause, share or mark fails as before,
+  and every figure of the row is held (the GPU's hole_most and jump_share stay failing: a question for the user). The study
+  records each frame O50 fails in (`o50_frames`: frame, clause, share); `tools/known_wrongs.py` reads a tool's own
+  rows, and the row is in `native/tests/known_wrongs.json`, owned by Screen until Stage 1578's fix holds O50.
+
 ## 0.1604.3 (2026-12-26, Stage 1550; the safety gear, and the person's four bars)
 
 - `docs/TDD_1550_THE_GEAR.md`. GAME_SPEC §13.24. Four pieces a bench may put out (`bench.gear`): goggles, a lab
