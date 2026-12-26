@@ -152,21 +152,29 @@ TEST_CASE("calculator: how far a process went is told by what the vessels held o
 }
 
 TEST_CASE("calculator: an acid that holds its hydrogen ions back is what runs short, by what it held, not by those free at the start (Stage 890)") {
-	// 0.1 mol of each: magnesium oxide takes two hydrogen ions, so acetic acid's one each end it with half the oxide left
-	const Result r = ask("magnesium_oxide", "acetic_acid_aq");
-	REQUIRE(!r.processes.empty());
-	for (const Process &q : r.processes) {
-		MESSAGE(q.ionic, "; the scarcer ", q.scarcer, ", ", q.share, ", ", q.mol, " mol, joins ", q.joins, ", seen ", q.seen);
+	// 0.1 mol of each: magnesium and its hydroxide take two hydrogen ions, so acetic acid's one each leaves half of them,
+	// and phosphoric acid's first two do for all
+	for (const auto &[a, b] : { std::pair{ "magnesium", "acetic_acid_aq" }, std::pair{ "magnesium_hydroxide", "acetic_acid_aq" }, std::pair{ "magnesium", "phosphoric_acid_aq" } }) {
+		const Result r = ask(a, b);
+		MESSAGE(std::string(a), " + ", std::string(b), ": ", lab::predict::name_of(r.kind), "; ", r.why);
+		double went = 0.0; // of the solid
+		const Process *with = nullptr;
+		for (const Process &q : r.processes) {
+			MESSAGE(q.ionic, "; the scarcer ", q.scarcer, ", ", q.share, ", ", q.mol, " mol, joins ", q.joins, ", seen ", q.seen);
+			for (const auto &[id, mol] : q.changes) {
+				if (id == a && mol < 0.0) {
+					went = -mol;
+					with = &q;
+				}
+			}
+		}
+		REQUIRE(with != nullptr);
+		if (std::string(b) == "acetic_acid_aq") {
+			REQUIRE(went > 0.01); // (else nothing is asked of the rule)
+			CHECK(with->scarcer == b);
+			CHECK(with->share == doctest::Approx(2.0 * went / 0.1).epsilon(0.05));
+		}
 	}
-	const Process *p = joining(r);
-	REQUIRE(p != nullptr);
-	MESSAGE(p->ionic, "; the scarcer ", p->scarcer, ", ", p->share);
-	double oxide = 0.0;
-	for (const auto &[id, mol] : p->changes) {
-		oxide = id == "magnesium_oxide" ? -mol : oxide;
-	}
-	CHECK(p->scarcer == "acetic_acid_aq");
-	CHECK(p->share == doctest::Approx(2.0 * oxide / 0.1).epsilon(0.05)); // (its own two for one, however far it went)
 }
 
 TEST_CASE("calculator: (c) table salt and saltpetre: potassium chloride would go back, its K from its own Gibbs energy (Stage 1391)") {
