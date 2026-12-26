@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <cmath>
 #include <array>
+#include <limits>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -56,6 +57,15 @@ constexpr int64_t SMALL = 2000000;
 enum Sum : size_t { GAS = 0, SOLVENT = 1, LIQUID = 2, DISSOLVED = 3, SUMS = 4 };
 // (Stage 532) the liquids' second stratum's sum and those after it, behind the four: LIQUID is the first's
 constexpr size_t SUMS_MOST = SUMS + LIQUID_KINDS - 1;
+// (Stage 1393) a secant of a species' own activity coefficient is read across a move of its logarithm of at least this
+// share of the logarithms' size: the square root of the doubles' epsilon, a finite difference's least step
+constexpr double SECANT_LEAST = 1.4901161193847656e-08;
+// (Stage 1577) A secant is read across a temperature that moved by under this share of itself. Over a change dT the
+// log activity moves by about (h_excess / RT)(dT / T) with h_excess / RT of order one to ten in a strong film, so at
+// a thousandth the temperature's share is of the order of 1e-3 to 1e-2, small beside the change of ln n the slope is
+// read over. Chosen from that; seen on puzzle 40's failing film (swings of 0.1 to 0.5 of itself): 1e-4 and 1e-3 pass,
+// 1e-2 fails (its rounds' smaller swings still read a slope off the temperature's)
+constexpr double SAME_KELVIN = 1e-3;
 constexpr size_t stratum_sum(size_t p) { return p == 0 ? static_cast<size_t>(LIQUID) : SUMS + p - 1; }
 
 // a x = b by elimination, each row over its largest entry first and the largest pivot of a column taken; false
@@ -618,6 +628,11 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 	}
 
 	std::vector<double> ln_activity(count, 0.0), excess_enthalpy(count, 0.0), g(reacting), h(reacting), theta(reacting), m(reacting), step(reacting);
+	// (Stage 1393) each species' own activity coefficient's slope, d ln gamma over d ln n, as the last round's change found
+	// it (a secant): 1 + it, the round's slope of that species steepened by it, never flattened (stiff); and what the
+	// round its slope was last read at left (its amount's, its activity's and its sums' logarithms)
+	std::vector<double> stiff(reacting, 1.0), was_lna(reacting, 0.0), was_lnm(reacting, 0.0), was_sums(reacting, 0.0), was_kelvin(reacting, 0.0);
+	std::vector<char> seen(reacting, 0), old_slope(reacting, 0); // (old_slope: its slope this round is an older one)
 	std::vector<detail::Presence> presence(count, detail::Presence::Present);
 	std::vector<std::array<double, SUMS_MOST>> k(reacting), w(reacting);
 	Liquids strata; // (Stage 532) the liquids the cell's stand as, a round
@@ -800,13 +815,59 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 				continue; // (the round again with it)
 			}
 		}
+		// (Stage 1393, GAME_SPEC §8) The slope a round takes is an ideal mixture's: ln a_i moves as ln n_i less its sums'.
+		// In a strong film the activity coefficients turn with the amounts as well, steeply: a few quanta of water beside a
+		// quantum or two of hydrogen chloride, whose water's activity is its share of the film. There a full step of the
+		// ideal slope overshoots, the next comes back, and the rounds swing to their last (sulfate's dried crucible, 3143
+		// solves given up in one play). Each species' own share of that turn, from what the last round did to it (its
+		// activity's change less the ideal part, over its amount's), steepens its slope: its step is the ideal one over
+		// 1 + it. A turn that flattens (a dilute ion's coefficient falling as the ionic strength grows) is left to the
+		// ideal slope, which overshoots nothing there
+		for (size_t r = 0; r < reacting; ++r) {
+			// (a liquid's species among strata that do not mix is shared by them, each its share: its activity is one
+			// stratum's and its amount all of theirs, so the one over the other is no coefficient's slope; Stage 532)
+			bool shared = false;
+			for (size_t q = SUMS; q < kinds; ++q) {
+				shared = shared || k[r][q] != 0.0;
+			}
+			if (solid[r] || !active[r] || !(m[r] > 0.0) || shared || (kinds > SUMS && k[r][LIQUID] != 0.0)) {
+				continue;
+			}
+			const double lnm = log(m[r]), lna = ln_activity[at[r]];
+			double of_sums = 0.0; // its sums' part of ln a (K_r . ln of each sum)
+			for (size_t q = 0; q < kinds; ++q) {
+				of_sums += k[r][q] != 0.0 && total[q] > 0.0 ? k[r][q] * log(total[q]) : 0.0;
+			}
+			// A secant is read only across a move its numbers can carry: a species near rest moves by a few parts in
+			// 1e16 a round while its activity still turns with the others', and over that the quotient is rounding over
+			// rounding, as large as it likes (a step divided by it stands still; the rounds run out). Under SECANT_LEAST
+			// (three figures at the least) its last slope is kept, and so is the point it is read from, until it has
+			// moved that far
+			const double least = SECANT_LEAST * std::max({ 1.0, std::fabs(lnm), std::fabs(lna) });
+			old_slope[r] = 0;
+			if (!seen[r]) {
+				seen[r] = 1;
+			} else if (std::fabs(kelvin - was_kelvin[r]) > SAME_KELVIN * kelvin) {
+				stiff[r] = 1.0; // (the activity's change since was the temperature's too: no slope of the amount's own is read from it)
+			} else if (std::fabs(lnm - was_lnm[r]) > least) {
+				const double moved_n = lnm - was_lnm[r], ideal = moved_n - (of_sums - was_sums[r]);
+				stiff[r] = 1.0 + std::max(0.0, ((lna - was_lna[r]) - ideal) / moved_n);
+			} else {
+				old_slope[r] = 1;
+				continue; // (its last slope kept, and the point it is read from)
+			}
+			was_lnm[r] = lnm;
+			was_lna[r] = lna;
+			was_sums[r] = of_sums;
+			was_kelvin[r] = kelvin;
+		}
 		const size_t n = c + kinds + solids + (bound ? 1 : 0) + 1, last = n - 1, edge = last - 1; // (edge: the bound's column, where it holds)
 		a.assign(n * n, 0.0);
 		x.assign(n, 0.0);
 		// a row of the system from a weight a species: sum_r weight_r m_r (pi . C_r + K_r . y + theta_r tau) = ... + sum weight_r m_r g_r
 		// (Stage 532: a stratum's own row, where there are several: what a species has in it follows no other stratum's sum)
 		const auto spread = [&](size_t row, size_t r, double weight) {
-			const double coef = weight * m[r];
+			const double coef = weight * m[r] / stiff[r]; // (Stage 1393)
 			for (size_t j = 0; j < c; ++j) {
 				a[row * n + j] += coef * cm[j][r];
 			}
@@ -944,7 +1005,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			for (size_t s = 0; s < kinds; ++s) {
 				d += k[r][s] * x[c + s];
 			}
-			step[r] = d;
+			step[r] = d / stiff[r]; // (Stage 1393)
 			if (m[r] > MAJOR * matter) {
 				most = std::max(most, std::fabs(d));
 			} else if (d > 0.0) {
@@ -1043,7 +1104,11 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 					}
 				}
 			} else if (active[r]) {
-				moved = std::max(moved, std::fabs(step[r]) * std::max(out.quanta[at[r]], 1e4));
+				// (Stage 1393) a slope kept from older rounds (its own move too small to read one from) damps the way there, never
+				// the rest: read as the ideal slope's step (at the answer that is nought too), where the damped one left water a
+				// few quanta short of its steam. A slope read this round is the step's own, and so is any in a cell held at the activity model's range
+				// (its bound's column governs the rest there: copper sulfate's pentahydrate, test_debug)
+				moved = std::max(moved, std::fabs(step[r]) * (old_slope[r] && !bound ? stiff[r] : 1.0) * std::max(out.quanta[at[r]], 1e4));
 				// (a trace falls by thirty powers of e in a round at most: it stays an amount)
 				out.quanta[at[r]] *= exp(std::max(take * step[r], -30.0));
 			}
