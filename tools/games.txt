@@ -1,0 +1,5 @@
+# The games a person plays on this Mac that are not Steam's (tools/playing.py; Stage 1592), one a line: NAME = a part of the
+# game's program path (as Activity Monitor shows it, capitals aside). Steam's games and our own are seen without a line.
+# A line in ~/Library/Caches/chem-game-v2/games.txt counts at once, with no land.
+Minecraft = /Application Support/minecraft/runtime/
+Minecraft = /Applications/Minecraft.app/

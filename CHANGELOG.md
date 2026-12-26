@@ -1,4 +1,10 @@
-# GAME_SPEC version history
+## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
+
+- **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
+  `docs/TDD_1574_STRIP_UNDER_SWITCH.md`): Playtest found, playing 1438's gestures over 1513, that in the free lab with
+  the ideal lab on the strip's first chip lay over "real", "ideal" and "both", so a press on "both" opened Storage. While
+  a pair stands the strip's top is the switch's row's foot and 8 px, eased there as its x is (SM1). Test:
+  `test_goal_strip.cpp`, "both" pressed at a person's pace with goals handed in.
 
 ## Unreleased (2026-12-26, Stage 1548; a lesson: copper won from green rock)
 
@@ -261,6 +267,156 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1592.6 (2026-12-26, Stage 1585; puzzle 55a, make these solids)
+
+- Puzzle 55a: five pairs of 50 mL cups, each pair to be poured together, filtered and the solid handed in under its own
+  name (chalk, barium white, blue flakes, rust, zinc white); data only, a bench, a catalogue entry and its PZ1 steps
+  (`docs/TDD_1585_MAKE_SOLIDS.md`). No record moves.
+
+# GAME_SPEC version history
+
+## 0.1592.5 (2026-12-26, Stage 1582; the tap's stop reads no freed view: main's ASan on ui_tap_stand.3)
+
+- `docs/TDD_1582_NO_REFERENCE_ACROSS_ACT.md`. `Ui::Impl::stand_fill` kept references into `view.items` across `act()`, which makes the
+  view again (use-after-free at the spoken "The tap stopped: N mL" line when a running tap is stopped by its key). It takes
+  what it needs as values before `act`; the figures are the same. No record moves.
+
+## 0.1592.4 (2026-12-26, Stage 1513; the goal strip: a bench's handed-in goals on the HUD, the user's q1559)
+
+- A bench's handed-in game goals stand as chips in the room's top-left corner (the user's B, dark chips, a percent,
+  only the goals handed in): each its target sign, its name, a bar and its state in words; counted by terms where the
+  bench keeps what they read (puzzle 52: "0 of 2"); a box where `"shown": "box"` (puzzle 5's sand); a press opens Storage
+  at its slot. The lab: a slot goal's "at least an amount" measured from 0, not from its first hand-in.
+- Records: a walk's frame on a puzzle bench with a handed-in goal shows the strip (listed in the TDD).
+
+## 0.1592.3 (2026-12-26, Stage 1579; a carry record in which nothing moved is refused)
+
+- Tooling (docs/TDD_1579_A_MARK_THAT_MOVES.md): `carry_record.py` fails, and never writes, a mark whose figures are all zero: `across` held nothing from
+  2026-12-22 to 12-26, and has its figures of before then back (the user, request 1644). Two reads mended: a freed list in the reference pages' test, and an amount asked of no cell in `past_tested`.
+
+## 0.1592.2 (2026-12-25, Stage 1464; a stir near the brim)
+
+- **A stir near the brim** (the user's, of puzzle 4): near the brim a stirred cup's vortex hangs no deeper than its free
+  one does in the share of the room left (over a margin of one capillary length of its liquid, 2.7 mm of water) to the
+  rise its free one makes, its rim keeping that margin besides, and its bar gives as that depth's share to the one and a
+  half (a slower bar's dip and rise shallow together, as its speed squared; its power as its speed cubed). A cup too full
+  for any such vortex is stirred at the floor, its surface flat: puzzle 4's cup A at about a hundredth of the full
+  stir's power, its chalk half up in 4.6 s for 1.05 s. A 50 mL beaker stirs more gently from some 64 % full. Nothing
+  goes over the lip; a cup with room stirs as before.
+  - **Declared** (§20, `stir_near_the_brim`): the floor's power and the margin are the game's; the drawn rise is under
+    the law's. Two known limits, each for its own stage: where the stir softens rests on the free vortex, always the
+    largest that fits (ledger C-23; Stage 1506 from Halász 2007), and a weak stir blends by the turbulent law below its
+    range: cup A at the floor in some 6 s, some 24 s by Grenville's transitional law (Stage 1505).
+
+## 0.1592.1 (2026-12-26, Stage 1577; a species' secant slope is read only across a round where the temperature stood)
+
+- `docs/TDD_1577_SECANT_ACROSS_A_STEADY_TEMPERATURE.md`. Main's red since Stage 1393 (puzzle 40, P1 on hydrogen
+  chloride at step 2461): a film solved at a temperature that swung by a hundred kelvin a round read its slope from
+  the temperature's change of the activity, not the amount's. A slope is now read only across a temperature that
+  stood within a thousandth of itself; over more, the ideal one.
+
+## 0.1592.0 (2026-12-26, Stage 1592; the games in a list)
+
+- The play guard sees Minecraft; a game that is not Steam's is a line in `tools/games.txt`
+  (`docs/TDD_1592_GAMES_IN_A_LIST.md`). No record moves.
+
+## 0.1590.0 (2026-12-26, Stage 1590; the play guard's hold)
+
+- While a person plays on this Mac, one process holds the slots past four and the GPU, so the worktrees' older copies of
+  `tools/slots.py` keep to the play guard as well (`docs/TDD_1590_OLDER_COPIES_TOO.md`). No record moves.
+
+## 0.1586.0 (2026-12-26, Stage 1586; tooling: while a person plays, and a cap on memory)
+
+- `docs/TDD_1586_WHILE_A_PERSON_PLAYS.md`. While a person plays on this Mac (a Steam game, our own, or the flag file) no GPU run
+  of ours starts and the local slots drop to 4. Every local job's memory is recorded and capped, all are paused while under 20 % of the Mac's is free, a land's own checks take slots too, the long-running tools end
+  themselves past 2 GB, and the error ledger names any process of ours over 8 GB (one had reached 363 GB on 12-23). No game
+  file, no record, no limit of a check.
+
+## 0.1580.12 (2026-12-26, Stage 1553; puzzle 3's words keep to the HUD rule)
+
+- **Puzzle 3's explanation no longer says "a blue glow":** the user's HUD rule is flat icons, never a glow over the rendered bench; the explanation says the cup's temperature falls and a falling arrow shows it (Inbox, 2026-12-26). No other puzzle's words say "glow" (grep). The icon's look is Screen's HUD stage. Data only; no record moves.
+
+## 0.1580.11 (2026-12-26, Stage 1569; puzzle 48 (green) under the least pour: ten drops end it green)
+
+- `docs/TDD_1569_GREEN_IN_DROPS.md`. After Stage 1561 each of 48's fourteen "0.05 mL" pours is one drop (0.078 mL, 0.78 umol
+  of the 0.01 M soda) against a window of 6.8 to 9.5 umol: pH after each drop on the lab, drops 9 to 12 inside 6.8 to 7.4
+  (four drops of room), the fourteenth at 7.59 past the green. PZ1's steps are cut to ten drops; the `explain` says
+  "a drop at a time". A drop "a fifth of the window" (a thinner soda, 20 pours a cup) was set aside by Puzzle for the
+  clicking. No bench, goal or data row moves.
+
+## 0.1580.10 (2026-12-26, Stage 1566; the stirred drop's plume in the test's view again: main's drop_body.3)
+
+- The drop tests zoom about a point that keeps the beaker's foot on the screen: since Stage 779 the bench stands lower
+  and the stirred beaker's plume fell off the screen's bottom at the test's zoom. Test only; no limit or record changes.
+
+## 0.1580.9 (2026-12-26, Stage 1568; lay.10's person seconds)
+
+- `docs/TDD_1568_LAY_PERSON_SECONDS.md`: `lab_tests.lay.10` failed on main after Stage 1326 (no frame with a tube frozen
+  through): its person plays freezing_point 82 s, not 72, Stage 1326's rests and slides given back (measured: 0 frames at
+  72 s, 432 at 78 s and on). No game change; no record moves.
+
+## 0.1580.8 (2026-12-26, Stage 1573; a hand on the tap's bar is named fill:<id>@<mark>: main's recorder test on Stage 1412's lesson)
+
+- `docs/TDD_1573_NAME_THE_MARK.md`. `name_at` was not `locate`'s inverse for Stage 1412's `fill:<id>@<mark>` (the recorded click
+  read "square:19,19" for "click fill:beaker_1000ml@500", failing `recorder.1.4` on main). `name_through` now names a hand on a
+  standing vessel's fill bar by its mark. No record moves.
+
+## 0.1580.7 (2026-12-26, Stage 1576; a merge that leaves lines out on purpose says so)
+
+- Tooling (docs/TDD_1576_A_MERGE_MEANT.md): merges_keep_lines takes a branch's own word, `Merge-Meant: HASH why` in a commit's message, for one merge's
+  lines left out on purpose, and prints them each time; Stage 1345 could pass it only by putting back a rule it had replaced.
+- `separate`'s shares are listed to be measured again on main: Stage 1393 moved its golden record, and shares_drift failed on main from its land on.
+
+## 0.1580.6 (2026-12-25, Stage 1382; the puzzle's help card folds to its tab)
+
+- `docs/TDD_1382_HELP_FOLD.md`. The help card is folded to a "help" tab by default: resting on it (or the keys' focus)
+  opens it, a click pins it, leaving folds it; one rule with the booknotes (`fold_keeps`); it fades over 0.2 s (SM1).
+
+## 0.1580.5 (2026-12-26, Stage 1561; a hand pour is never smaller than one drop of that liquid off that lip)
+
+- `docs/TDD_1561_THE_LEAST_POUR.md`, GAME_SPEC §13 "A pour's least". An `"ml"` or `"about"` pour under one drop (Tate's law,
+  Stage 174: `lip_drop_m3`) pours the drop, or all there is, with one warning, folded when told again; over it, as
+  asked. The drop follows the liquid and its temperature (a bottle's lip: water 20 C 0.078 mL, 60 C 0.070; ethanol 20 C 0.019, 60 C 0.015: ethanol's is 0.24 of water's, (tension/density)^1.5 by hand).
+  The only scripted pours under it are 45's four 0.05 mL "from dropper" (a beaker, a lip's drop) and 48's fourteen 0.05 mL
+  from a cup: each now gives a drop (PZ1 plays on). Records moved: listed in the TDD.
+
+## 0.1580.4 (2026-12-26, Stage 1558; a label is constant by default)
+
+- **The user's rule (2026-12-26): most labels are pre-written and constant:** they do not change when the contents do, so a puzzle controls exactly what a label says. Main already behaves so (no label reads the contents; no auto-updating kind exists); the rule is in GAME_SPEC §13.10 and the walkthroughs, and `test_label_constant.cpp` holds the words through pours (puzzle 2, 37). `docs/TDD_1558_LABELS_CONSTANT.md`. Docs and a test; no record moves.
+
+## 0.1580.3 (2026-12-26, Stage 1555; the puzzle benches give their reference tables)
+
+- **Tools early and often** (the user's round 3, the Inbox's ask): 25 puzzle benches name the table the walkthroughs promise them: densities in 17a, 17b, 18, 19, 19a; solubility in 11, 12, 21 to 26, 28; the dyes' table in 43, 44, 45, 48, 61; the metals' row in 64, 69, 72, 75 to 77. `docs/TDD_1555_TOOLS_EARLY_AND_OFTEN.md`. Data and a test (`test_puzzle_tools.cpp`); no record moves.
+
+## 0.1580.2 (2026-12-26, Stage 1563; the compendium's substances and kinds, engine-free: T-COMPEND-A)
+
+- `docs/TDD_1563_COMPENDIUM_SUBSTANCES.md`, GAME_SPEC §13.27 and §18 CV1, CV5 (version 0.1562.3).
+  `lab::compendium::kind_of` (a species is an element's simple substance, a compound or an ion, from its atoms and charge
+  alone), `substances`, `substance_of` (the species of one scientific name and one formula one page: water, ice and steam
+  one; a hydrate its own), `simple_substances` (an element's allotropes together), the state at 25 C (the species not
+  dissolved of lowest standard Gibbs energy per formula unit, from the table's own thermo) and `standard_gibbs`; CV1 and CV5
+  each with a self-test. The lab's table: 372 species, 27 elements', 243 compounds, 102 ions; 314 pages, 42 folded. The
+  Inbox's five unverified things settled, each with a test: the readout is `ItemView::contents` (its formula as written,
+  the wall among it); the air is the kernel's air cell, `LabView::air_mol` (no argon); signs carry no kind; there was no
+  per-species Gibbs routine; the progress reader takes an unknown key (and does not keep it). The compendium's list is
+  untouched. No record moves.
+
+## 0.1580.1 (2026-12-26, Stage 1542; the signs along the steps: whole coefficients, no reagent the vessel does not hold, no steam told as the freezing wanes)
+
+- `docs/TDD_1542_SIGNS_ALONG_THE_STEPS.md`, GAME_SPEC §13.24, §18 RS3. Playtest: puzzle 4 with all the acid poured on the
+  chalk read `0.644 HCO3-(aq) + 5.68 CaCO3(s) + 12 H+(aq) -> 6.32 CO2(g) + ...`, two reactions summed with decimal
+  coefficients, and puzzles 4 and 34 opened with `2 H2CO3(aq) + Ca(OH)2(aq) -> 2 H2O(l) + Ca(HCO3)2(aq)` over chalk under water.
+  A joined group whose numbers are not whole is cut at its most unlike species and the surplus is a sign of its own; H+ or
+  OH- taken up is paired into an acid or base only where the vessel holds it; a sign once judged too small is told again only
+  after growing by 2 (Watch's train 51927593112: puzzle 41's ice bath told its steam for 3 to 6 s). RS3 gains "no coefficient
+  that is not whole". Tests: `test_sign_truth.cpp` (puzzle 4, the reagents, the ice bath at each second, ten cases reading every
+  puzzle's solution along its steps), `test_secret_log.cpp` (the log at each second, no hand). No record moves found by reading.
+
+## 0.1580.0 (2026-12-26, Stage 1580; what a search proves main fails is kept as main's known)
+
+- Tooling (docs/TDD_1580_WHAT_MAIN_FAILS_IS_KEPT.md): an entry that a train's search finds main alone to fail counts as main's known failure from then on, 24 hours
+  at most; six stages were halved on 2026-12-26 for main's own `shares_drift`. `train.py known` takes a test's name with no dot.
 
 ## 0.1567.1 (2026-12-25, Stage 1393; the joint solve steepened by each species' own activity coefficient)
 

@@ -470,6 +470,17 @@ def losses_said(lost, what):
             for (path, side), ls in by.items()]
 
 
+# (Stage 1576, docs/TDD_1576_A_MERGE_MEANT.md) 773's merge with 1167 wrote its own rule anew as 1167's, in the merge
+# itself; its message said so, and the check, two days younger, could be answered only by putting the old rule back
+MEANT = re.compile(r"^Merge-Meant: ([0-9a-f]{9,40}) (\S.{9,})$", re.M)
+
+
+def merges_meant(text):
+    """(Stage 1576) The merges a branch's messages (TEXT) say left lines out on purpose: {the hash given: why}. A line of
+    a commit after the merge, `Merge-Meant: HASH why` (nine digits of the hash and ten letters of a reason at least)."""
+    return {m.group(1): m.group(2).strip() for m in MEANT.finditer(text)}
+
+
 def merges_lost(root=ROOT):
     """(Stage 1516) ctest `merges_keep_lines`: the merge commits on HEAD since main, each held to merge_losses (a line
     the tip holds more of than the merge left: put back, mended). 0 none lost, 1 some, or one that cannot be read.
@@ -492,7 +503,8 @@ def merges_lost(root=ROOT):
         print("merges_keep_lines: !! no main here to read the merges since (origin/main or main)")
         return 1
     merges = git("rev-list", "--merges", f"{base}..HEAD", cwd=root).stdout.split()
-    said = []
+    said, meant = [], []
+    given = merges_meant(git("log", "--no-merges", "--format=%B", f"{base}..HEAD", cwd=root).stdout)
     count = lambda rev, path, line: git("show", f"{rev}:{path}", cwd=root, check=False).stdout.split("\n").count(line)
     for m in merges:
         got = merge_losses(m, root)
@@ -502,7 +514,14 @@ def merges_lost(root=ROOT):
             continue
         # a line put back since (the tip holds more of it than the merge left) is mended
         lost = [x for x in got if count("HEAD", x[0], x[2]) <= count(m, x[0], x[2])]
+        why = next((w for h, w in given.items() if m.startswith(h)), None)
+        if lost and why:  # (Stage 1576) said by the branch: shown each time, and no failure
+            meant += [f"merges_keep_lines: the merge {m[:9]} left out on purpose ({why}): {path}, {side}'s: {line.strip()[:100]!r}"
+                      for path, side, line in lost]
+            continue
         said += losses_said(lost, f"the merge {m[:9]}")
+    if meant:
+        print("\n".join(meant))
     print("\n".join(said) or f"merges_keep_lines: ok ({len(merges)} merge(s) since {base}"
           + (f"; a shallow checkout deepened by {MERGES_DEEPEN}" if shallow else "") + ")")
     return 1 if said else 0
@@ -600,6 +619,15 @@ def self_test_1516():
             os.environ["T_OUT"] = os.path.join(d, "lossy.out")
             g("checkout", "-q", "-B", "tip", lossy)
             with contextlib.redirect_stdout(io.StringIO()):
+                assert merges_lost(d) == 1
+                # (Stage 1576) said on purpose by a commit after it, by its hash and with a reason; any other hash is no word
+                top = g("rev-parse", "HEAD")
+                lossy = g("rev-list", "--merges", "-n", "1", "HEAD")
+                for text, want in ((f"Merge-Meant: {'0' * 40} another merge altogether", 1), (f"Merge-Meant: {lossy}", 1),
+                                   (f"Merge-Meant: {lossy[:9]} the old rule written anew", 0)):
+                    g("commit", "-q", "--allow-empty", "-m", "said", "-m", text)
+                    assert merges_lost(d) == want, text
+                    g("reset", "-q", "--hard", top)
                 assert merges_lost(d) == 1
                 # (Stage 1516, the train's shards) a clone of one commit deepens itself and reads the same; one deepened
                 # too little to reach the merge's base fails, plainly, never a pass
@@ -1056,6 +1084,14 @@ def records_env():
                 SLOTS_TRAIN="1")  # (Stage 981) its slots asked ahead of other waiting runs
 
 
+def under_a_slot(argv, name):
+    """(Stage 1586) ARGV, a run of the simulator for a land's records, under one of this Mac's slots (tools/slots.py): these ran
+    beside them, a dozen at once and unseen (2026-12-26, while the user played). LAND_UNDER_SLOTS=0: as before (the tests)."""
+    if os.environ.get("LAND_UNDER_SLOTS") == "0" or sys.platform != "darwin":
+        return argv
+    return [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "run", "--slots", "1", "--kind", "test", "--name", name, "--", *argv]
+
+
 def build_failed(moved):
     """(Stage 337) What a records step gave back is its merged build's failure, not a reading's move."""
     return bool(moved) and moved[0].startswith(BUILD_FAILED)
@@ -1159,8 +1195,8 @@ def parts_in_doubt(scratch, sides, merged="HEAD", lab_differs=None):
 def parts_hold(scratch, i, n, tool):
     """(Stage 310) Whether experiment I's points hold on SCRATCH's build: its N parts checked side by side (`chem_tool
     verify I --check bench/verify --part K`, each reaching the next point, the last the record): ([] or what failed)."""
-    runs = [(k, subprocess.Popen([tool, "verify", i, "--check", "bench/verify", "--part", str(k)], cwd=scratch,
-                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)) for k in range(n)]
+    runs = [(k, subprocess.Popen(under_a_slot([tool, "verify", i, "--check", "bench/verify", "--part", str(k)], f"points {i}"), cwd=scratch,
+                                 env=records_env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)) for k in range(n)]
     failed = []
     for k, p in runs:
         said, _ = p.communicate()
@@ -1199,6 +1235,8 @@ def records_run(argv, cwd):
     if ends and stopped(cwd):
         return 1, STOPPED
     # (Stage 981) a wait for slots said in the train's log as it comes, so that a quiet conductor is a dead one
+    if os.path.basename(str(argv[0])) != "make":  # (Stage 1586: make's own take theirs)
+        argv = under_a_slot(argv, "records " + " ".join(os.path.basename(str(a)) for a in argv if not str(a).startswith("-"))[:60])
     p = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=records_env(),
                          start_new_session=ends)
     if ends:
@@ -1218,6 +1256,21 @@ def records_run(argv, cwd):
     if ends and stopped(cwd) and p.returncode != 0:
         return 1, STOPPED
     return p.returncode, (out + "".join(err)).strip()
+
+
+def self_test_1586():
+    """A land's run of the simulator takes a slot of its own; the tests' and CI's run as they are."""
+    was = os.environ.pop("LAND_UNDER_SLOTS", None)
+    try:
+        got = under_a_slot(["/x/chem_tool", "verify", "alum"], "points alum")
+        if sys.platform == "darwin":
+            assert got[-4:] == ["--", "/x/chem_tool", "verify", "alum"] and "slots.py" in got[2] and got[got.index("--slots") + 1] == "1", got
+        os.environ["LAND_UNDER_SLOTS"] = "0"
+        assert under_a_slot(["x"], "n") == ["x"]
+    finally:
+        os.environ.pop("LAND_UNDER_SLOTS", None)
+        if was is not None:
+            os.environ["LAND_UNDER_SLOTS"] = was
 
 
 def self_test_1214():
@@ -1505,8 +1558,8 @@ def records_held(scratch, ids, main_rev, branches, check=None):
     counts = parted("HEAD", scratch)
 
     def codes(scratch, i, n, tool):
-        runs = [subprocess.Popen([tool, "verify", i, "--check", "bench/verify", *part], cwd=scratch,
-                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        runs = [subprocess.Popen(under_a_slot([tool, "verify", i, "--check", "bench/verify", *part], f"points {i}"), cwd=scratch,
+                                 env=records_env(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 for part in ([["--part", str(k)] for k in range(n)] if n > 1 else [[]])]
         return [p.wait() for p in runs]
     with ThreadPoolExecutor(3) as pool:
@@ -3338,6 +3391,8 @@ def self_test_708():
 
 
 def self_test(args):
+    os.environ["LAND_UNDER_SLOTS"] = "0"  # (Stage 1586: the machine's slots are not the tests')
+    self_test_1586()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import ci
     ci.no_github()  # (Stage 626) a self-test asks GitHub nothing, nor the machine's shared reader
