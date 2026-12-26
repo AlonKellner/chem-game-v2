@@ -1,0 +1,26 @@
+{
+ "format": "chem-session/1",
+ "bench": "pour_into_base.bench.json",
+ "script": [
+  {
+   "do": "pour",
+   "from": "a",
+   "to": "b",
+   "all": true
+  },
+  {
+   "do": "heat",
+   "burner": "burner",
+   "vessel": "a"
+  },
+  {
+   "do": "valve",
+   "burner": "burner",
+   "to": 1
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  }
+ ]
+}
