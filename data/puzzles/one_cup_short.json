@@ -16,12 +16,22 @@
 				10,
 				22
 			],
-			"label": "A: holds water, wants the acid",
+			"label": "cup A",
 			"contents": {
 				"water": {
 					"g": 40
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "marker",
+					"text": "A"
+				},
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
 		},
 		{
 			"id": "cup_b",
@@ -34,12 +44,22 @@
 				20,
 				22
 			],
-			"label": "B: holds oil, wants the water",
+			"label": "cup B",
 			"contents": {
 				"cyclohexane": {
 					"g": 31
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "marker",
+					"text": "B"
+				},
+				{
+					"type": "given",
+					"text": "oil"
+				}
+			]
 		},
 		{
 			"id": "cup_c",
@@ -52,7 +72,7 @@
 				30,
 				22
 			],
-			"label": "C: holds acid, wants the oil",
+			"label": "cup C",
 			"contents": {
 				"water": {
 					"g": 40
@@ -60,7 +80,17 @@
 				"hydrochloric_acid_aq": {
 					"mol": 0.04
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "marker",
+					"text": "C"
+				},
+				{
+					"type": "given",
+					"text": "hydrochloric acid"
+				}
+			]
 		}
 	],
 	"goals": [
@@ -156,6 +186,80 @@
 						"measure": "mol"
 					},
 					"compare": "at_most",
+					"value": 0.001
+				}
+			]
+		}
+	],
+	"spoils": [
+		{
+			"id": "mixed_cup_a",
+			"name": "the acid met the water in cup A",
+			"hint": "Water and acid never part once they touch. Only one liquid can wait in another's cup without mixing: which?",
+			"item": "cup_a",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "above",
+					"value": 42
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.001
+				}
+			]
+		},
+		{
+			"id": "mixed_cup_b",
+			"name": "the acid met the water in cup B",
+			"hint": "Water and acid never part once they touch. Only one liquid can wait in another's cup without mixing: which?",
+			"item": "cup_b",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "above",
+					"value": 42
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.001
+				}
+			]
+		},
+		{
+			"id": "mixed_cup_c",
+			"name": "the acid met the water in cup C",
+			"hint": "Water and acid never part once they touch. Only one liquid can wait in another's cup without mixing: which?",
+			"item": "cup_c",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "above",
+					"value": 42
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
 					"value": 0.001
 				}
 			]

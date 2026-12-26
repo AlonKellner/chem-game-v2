@@ -295,7 +295,7 @@ int main(void) {
 		fprintf(stderr, "the draw list is not in two parts around the optical pass\n");
 		return 1;
 	}
-	if (cg_ui_optics(ui, &optics) != CG_OK || optics.vec_count != 12 + 8 * 6 /* (Stage 706: a source its tint) */ + 256 * 13 /* (Stage 648: a flame's parts) */ + 48 * 27 * 8 /* (Stage 740: 31 bodies a square) */ + 4 /* (Stage 1241: and the slight move's wait before) */ + 2 * 256 / 4 /* (Stage 518: what moved) */ + 48 * 27 / 2 /* (Stage 550: the squares) */ + 2 * 256 / 4 /* (Stage 553: what lies in them moved) */ + 3 * 256 / 4 /* (Stage 564: what waits of a slight move) */ + 1 + 16 /* (Stage 578: the carries) */ || optics.table[0] < 1.0f || optics.revision == 0 || optics.row_count < 1 * 11 * (401 + 301) || optics.row_count % (11 * (401 + 301)) != 0 || /* (Stage 316: 12 vecs a body; Stage 382: 11 rows a set) */
+	if (cg_ui_optics(ui, &optics) != CG_OK || optics.vec_count != 12 + 8 * 7 /* (Stage 706: a source its tint; Stage 721: where its gas lands) */ + 256 * 13 /* (Stage 648: a flame's parts) */ + 48 * 27 * 8 /* (Stage 740: 31 bodies a square) */ + 4 /* (Stage 1241: and the slight move's wait before) */ + 2 * 256 / 4 /* (Stage 518: what moved) */ + 48 * 27 / 2 /* (Stage 550: the squares) */ + 2 * 256 / 4 /* (Stage 553: what lies in them moved) */ + 3 * 256 / 4 /* (Stage 564: what waits of a slight move) */ + 1 + 16 /* (Stage 578: the carries) */ || optics.table[0] < 1.0f || optics.revision == 0 || optics.row_count < 1 * 11 * (401 + 301) || optics.row_count % (11 * (401 + 301)) != 0 || /* (Stage 316: 12 vecs a body; Stage 382: 11 rows a set) */
 			optics.line_count != 256 || optics.light_count != 2 * (4097 + 401) || optics.rows == NULL || optics.lights == NULL || optics.lights[4 * 4096 + 2] < 0.99f || optics.phase < 0.0f || optics.phase >= 64.0f || /* (Stage 233: the phase) */
 			optics.carry_count != 0) { /* (Stage 578: nothing moved: no carry) */
 		/* (Stage 246) the cup first; after it, the cabinet's parts' boxes as bodies (each with its spectra's rows) until
@@ -311,7 +311,7 @@ int main(void) {
 	/* Stage 35: a pixel's own rays are traced in the pass, over the rectangle of each body that bends: the cup's, a
 	 * little more than its rectangle (the scene's body 0: x, y, w, h); (Stage 246) the first, the cabinet's glass
 	 * tubing's after it */
-	const float *cup = optics.table + 4 * (12 + 8 * 6); /* (after the header: its twelve vec4s, Stage 78; Stage 290: ten and eleven; Stage 319: twelve; Stage 380: eight sources of heat, five each; Stage 706: six) */
+	const float *cup = optics.table + 4 * (12 + 8 * 7); /* (Stage 721: a source its seven vectors) */ /* (after the header: its twelve vec4s, Stage 78; Stage 290: ten and eleven; Stage 319: twelve; Stage 380: eight sources of heat, five each; Stage 706: six) */
 	if (optics.rectangle_count < 1 || optics.rectangles == NULL || optics.rectangles[0] > cup[0] || optics.rectangles[1] > cup[1] || optics.rectangles[2] < cup[0] + cup[2] || optics.rectangles[3] < cup[1] + cup[3]) {
 		fprintf(stderr, "the optical pass's scene does not name the cup's rectangle for the pass over what bends\n");
 		return 1;
@@ -568,6 +568,30 @@ int main(void) {
 	}
 	cg_tables_free(tables);
 	cg_tables_free(NULL);
+
+	/* Stage 1391: the calculator's prediction, a job on a worker of its own: started, its result JSON once done; an unmet
+	 * substance refused by its kind; an ask that is no ask refused at the start. */
+	{
+		cg_prediction *p = cg_predict_start("{\"a\": \"silver_nitrate_aq\", \"b\": \"sodium_chloride_aq\"}", NULL, NULL, NULL);
+		const char *said = p != NULL ? cg_predict_result(p) : NULL;
+		if (said == NULL || strstr(said, "\"kind\": \"reacts\"") == NULL || !cg_predict_done(p) || !(cg_predict_ms(p) > 0.0)) {
+			fprintf(stderr, "the calculator did not see silver chloride fall: %s\n", said != NULL ? said : cg_last_error());
+			return 1;
+		}
+		cg_predict_free(p);
+		p = cg_predict_start("{\"a\": \"silver_nitrate_aq\", \"b\": \"sodium_chloride_aq\"}", NULL, "[\"silver_nitrate_aq\"]", NULL);
+		said = p != NULL ? cg_predict_result(p) : NULL;
+		if (said == NULL || strstr(said, "\"kind\": \"refused\"") == NULL || strstr(said, "sodium_chloride_aq") == NULL) {
+			fprintf(stderr, "the calculator answered of a substance not met: %s\n", said != NULL ? said : cg_last_error());
+			return 1;
+		}
+		cg_predict_free(p);
+		if (cg_predict_start("{\"a\": 1}", NULL, NULL, NULL) != NULL || cg_predict_start(NULL, NULL, NULL, NULL) != NULL || cg_predict_result(NULL) != NULL) {
+			fprintf(stderr, "the calculator took an ask that is none\n");
+			return 1;
+		}
+		cg_predict_free(NULL);
+	}
 	printf("capi_c_smoke: %s\n", cg_build_name());
 	return 0;
 }

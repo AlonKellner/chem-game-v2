@@ -28,8 +28,8 @@ written under a lock, so gates in several worktrees share what passed.
       covers that binary and the shared libraries it links from BUILD_DIR, its
       arguments and ENVIRONMENT property, the CHEM_*/LAB_* variables of this
       process, and DATA (the repo data the tests read). (Stage 119) A script entry
-      with `reads:PATH` labels is keyed by those paths' content and any binary
-      of BUILD_DIR it is given. Others (lints, CMake scripts) always run.
+      with `reads:PATH` labels is keyed by those paths' content, the scripts it
+      runs and what they import (Stage 1520), and any binary of BUILD_DIR it is given. Others (lints, CMake scripts) always run.
       (--local S, Stage 210: this machine's share, `make quick`'s: what fits S seconds of N cores runs here, the
       cheapest first; the rest is named in BUILD_DIR/Testing/local_rest.txt and its remote run said, or started with
       LOCAL_REST=remote: tools/remote.py)
@@ -66,6 +66,7 @@ written under a lock, so gates in several worktrees share what passed.
       line above GATE_STEPCOST_WARN percent (10). It fails only if the bench does.
   gate_cache.py clear
 """
+import ast
 import glob
 import hashlib
 import html
@@ -103,6 +104,11 @@ REACHED_MOST_S = float(os.environ.get("GATE_REACHED_MOST_S", "0") or 0)
 # (Stage 1299) GATE_UNTOLD_MOST_S=S: of those over a limit whose reach nobody can tell, the cheapest run within S seconds of
 # their cost, and the rest are named. Counted alone, chem_tool_play_puzzle reached main failing and unseen (2026-12-25)
 UNTOLD_MOST_S = float(os.environ.get("GATE_UNTOLD_MOST_S", "300") or 0)
+# (Stage 1458, docs/TDD_1458_WHAT_THE_GATE_LEFT.md) a branch that changes what the bench can hold or do runs these whatever
+# they cost: headless sessions that ask for every species (chemsim_folder, 26 s, was over the limit of 11, and failed on a
+# train of seven, 2026-12-25)
+SPECIES = ("data/species.json", "data/reactions.json")
+SPECIES_ENTRIES = re.compile(r"chemsim_")
 MUST_LINE = "Gate-Must:"
 MUST_CHARS = re.compile(r"[A-Za-z0-9_.|()^$\\]+")
 
@@ -121,6 +127,24 @@ def must_of(message):
         pass
     print(f"gate_cache: !! {MUST_LINE} not understood ({said!r}): no entry is left out by a limit", flush=True)
     return re.compile("")
+
+
+def species_must(listing, changed):
+    """(Stage 1458) The entries of LISTING (ctest's) no limit leaves out where CHANGED (changed_since's) has the species or
+    the reactions."""
+    if not set(changed or ()) & set(SPECIES):
+        return set()
+    return must_names(listing, SPECIES_ENTRIES)
+
+
+def left_said(left, run=None):
+    """(Stage 1458) What a gate left out of what the change reaches, in one line; "" where nothing. LEFT: {"limit": names,
+    "cover": names}; RUN: its workflow run, to list them by."""
+    limit, cover = len(left.get("limit") or ()), len(left.get("cover") or ())
+    if not limit + cover:
+        return ""
+    return (f"{limit + cover} tests the change reaches were NOT run ({limit} over the time limit, {cover} left out by the cover): "
+            f"left out is not passed, a train or main runs them. Their names: python3 -I tools/ci.py left {run or 'RUN'}")
 
 
 def must_names(listing, must):
@@ -229,8 +253,23 @@ def rc_env():
     return sorted((k, v) for k, v in os.environ.items() if k.startswith(("CHEM_", "LAB_")))
 
 
+_libs = {}
+
+
 def linked_libs(binary, build):
-    """The shared libraries of BUILD_DIR the binary links (the C API's)."""
+    """The shared libraries of BUILD_DIR the binary links (the C API's). (Stage 1385) Asked once a binary as it stands: a plan
+    asked for each entry that runs it."""
+    try:
+        st = os.stat(binary)
+        key = (binary, build, st.st_mtime_ns, st.st_size)
+    except OSError:
+        return linked_libs_read(binary, build)
+    if key not in _libs:
+        _libs[key] = linked_libs_read(binary, build)
+    return list(_libs[key])
+
+
+def linked_libs_read(binary, build):
     try:
         out = subprocess.run(["otool", "-L", binary], capture_output=True, text=True).stdout
     except FileNotFoundError:
@@ -605,6 +644,7 @@ class Selection:
     def __init__(self, build, listing, ident, keys, run, skipped, costs_for):
         self.build, self.listing, self.ident, self.keys = build, listing, ident, keys
         self.run, self.skipped, self.costs_for = run, skipped, costs_for
+        self.left = {"limit": [], "cover": []}  # (Stage 1458) reached and not run: by a limit, by the cover
 
 
 def reached_chosen(reached, cost_of, most):
@@ -655,7 +695,7 @@ def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_ca
     also = []
     if not (cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep)):
         # (Stage 772) or a script that runs one (an experiment's golden record): a stage runs its own experiments' replays
-        also = [l[6:] for l in (props.get("LABELS") or []) if l.startswith("reads:")]
+        also = reads_of(cmd, props)  # (Stage 1520: its own scripts too)
         if not cmd or not tree_binaries(cmd[1:], build):
             return None
         if not also:
@@ -778,6 +818,11 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
     if must:
         print(f"gate_cache: {len(must)} entries no limit leaves out ({MUST_LINE[:-1]}): " + ", ".join(sorted(must)[:8])
               + (", ..." if len(must) > 8 else ""), flush=True)
+    species = species_must(listing, changed_since(os.environ.get("GATE_BASE"))) if measured else set()
+    if species:
+        print(f"gate_cache: the species or the reactions changed: {len(species)} headless sessions no limit leaves out", flush=True)
+        must |= species
+    left_out = {"limit": [], "cover": []}  # (Stage 1458)
     too_long = lambda name: name not in must and any(m.get(name, 0.0) > most for m, most in measured)
     left = []
     # an entry left out takes the fixtures it sets up with it, and every entry that needs one of them: ctest would
@@ -844,7 +889,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         elif cmd and any(l.startswith("reads:") for l in (props.get("LABELS") or [])):
             # (Stage 119) a script entry that names what it reads (CMake's `reads:PATH` labels): keyed by those paths'
             # content, its command (the repo's root left out), its environment, and any binary of the tree it is given
-            reads = sorted(l[6:] for l in props["LABELS"] if l.startswith("reads:"))
+            # (Stage 1520) and the scripts it runs, whether a label names them or not
+            reads = reads_of(cmd, props)
             given = tree_binaries(cmd[1:], build)
             key = hashlib.sha256(json.dumps(["reads", [c.replace(ROOT, "") for c in cmd], props.get("ENVIRONMENT"), env,
                                              fingerprint(reads), given]).encode()).hexdigest()
@@ -864,14 +910,15 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         chosen, over = untold_chosen(untold, changed_since(os.environ.get("GATE_BASE")), cost_of, UNTOLD_MOST_S)
         run += chosen
         left += over
+        left_out["limit"] += over
         print(f"gate_cache: {len(untold)} entries over the limit that nothing tells the reach of (no reads: label, or no row in "
               f"the impact map): {len(chosen)} run" + (f" ({', '.join(chosen)})" if chosen else "")
               + (f"; left to main's gate: {', '.join(over)}" if over else ""), flush=True)
     if reached:  # (Stage 372) the long entries the change reaches: the cheapest first, within GATE_REACHED_MOST_S
-        labels = {t["name"]: next((p["value"] for p in t.get("properties", []) if p["name"] == "LABELS"), []) or []
-                  for t in listing["tests"]}
+        reads = {t["name"]: reads_of(t.get("command") or [], {p["name"]: p["value"] for p in t.get("properties", [])})
+                 for t in listing["tests"]}
         reached, before = reached_by(reached, changed_since(os.environ.get("GATE_BASE")), lambda n: list(impact_map.get(n, {}).get("data", []))
-                                     + list(impact_map.get(n, {}).get("sources", [])) + [l[6:] for l in labels[n] if l.startswith("reads:")])
+                                     + list(impact_map.get(n, {}).get("sources", [])) + reads[n])
         left += before
         if before:
             print(f"gate_cache: nothing of the game differs from main's: {len(before)} long entries that wait for a pass since "
@@ -879,6 +926,7 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         chosen, over, took = reached_chosen(reached, cost_of, REACHED_MOST_S)
         keys.update({n: k for n, k in reached if n in chosen})
         left += over
+        left_out["limit"] += over
         run += chosen
         print(f"gate_cache: {len(chosen)} of the {len(reached)} entries over the limit the change reaches run all the same "
               f"({took:.0f} s of their measured cost, at most {REACHED_MOST_S:g} s)"
@@ -920,8 +968,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         chosen = set(impact.cover_select(pool, held, cost_of, done))
         spared = [n for n in pool if n not in chosen]
         if spared:
-            left_out = set(spared)
-            run = [n for n in run if n not in left_out]
+            left_out["cover"] = spared
+            run = [n for n in run if n not in set(spared)]
             heavy = sorted(spared, key=lambda n: -cost_of(n))[:6]
             longest = max(chosen, key=cost_of) if chosen else None
             print(f"gate_cache: the cover: {len(chosen)} of the {len(pool)} entries the cover map holds run every line and "
@@ -991,7 +1039,9 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             if os.environ.get("LOCAL_REST") == "remote":
                 subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "remote.py"), "check", "--entries",
                                 rest_file, "--no-wait"])
-    return Selection(build, listing, ident, keys, run, skipped, costs_for)
+    out = Selection(build, listing, ident, keys, run, skipped, costs_for)
+    out.left = left_out
+    return out
 
 
 # (Stage 668) A path of the tree in a script's command: an argument of its own, or named inside one (`sh -c
@@ -1000,6 +1050,67 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
 # that touched no data left its key, and its cached pass, as they were (carry_record failed on main unseen, 2026-12-21).
 TREE_PATH = r"[^\s\"';|&()<>]+"
 LINKED = {}  # (a binary's libraries, read once a run: a hundred golden records name one chem_tool)
+
+
+SCRIPT_PATH = re.compile(r"(?:tools|native/(?:tools|tests|cmake))/[\w./-]+\.(?:py|sh|cmake)\b")
+_script_text = {}
+
+
+def script_uses(path, root):
+    """The scripts of the tree that PATH, one of them, uses: (the modules it imports, wherever in it; those it names by path)."""
+    if (path, root) not in _script_text:
+        there = lambda p: os.path.isfile(os.path.join(root, p))
+        try:
+            text = open(os.path.join(root, path), encoding="utf-8", errors="replace").read()
+        except OSError:
+            text = ""
+        named = {os.path.normpath(p) for p in SCRIPT_PATH.findall(text)}
+        found = set()
+        try:
+            nodes = list(ast.walk(ast.parse(text))) if path.endswith(".py") else []
+        except SyntaxError:
+            nodes = []
+        for n in nodes:
+            for m in [a.name for a in n.names] if isinstance(n, ast.Import) else [n.module or ""] if isinstance(n, ast.ImportFrom) else []:
+                for d in dict.fromkeys((os.path.dirname(path), "tools", "tools/ci", "native/tools")):
+                    f = os.path.join(d, *m.split(".")) + ".py"
+                    if m and there(f):
+                        found.add(f)
+                        break
+        _script_text[(path, root)] = found, {p for p in named if there(p)} - {path}
+    return _script_text[(path, root)]
+
+
+def own_scripts(cmd, root=None):
+    """(Stage 1520, docs/TDD_1520_ITS_OWN_SCRIPT.md) The scripts of the tree that an entry's command runs: those it is given,
+    whole or inside a word of it, what those import, at any depth, and what those it is given name by path."""
+    root = root or ROOT
+    given = set()
+    for word in cmd:
+        for p in re.findall(re.escape(root + os.sep) + r"([^\s\"';]+\.(?:py|sh|cmake))(?![\w.])", word):
+            p = os.path.normpath(p)
+            if os.path.isfile(os.path.join(root, p)) and not p.startswith("native/build"):
+                given.add(p)
+    seen, todo = set(), list(given)
+    while todo:
+        p = todo.pop()
+        if p not in seen:
+            seen.add(p)
+            todo += script_uses(p, root)[0]
+    # (a script named by path, itself alone: it may be a word in a comment, and what gate_cache.py imports would have the
+    # 22 s of asan_frames run at every change of the tools)
+    return seen | {p for g in given for p in script_uses(g, root)[1]}
+
+
+def reads_of(cmd, props, root=None):
+    """What a script entry reads: its `reads:PATH` labels, and (Stage 1520) the scripts it runs that no label holds. A label
+    names what the script looks at, and the script itself was in no key: 1453 and 1481 changed tools/remote.py, and its
+    self-test, whose labels name two other files, was taken from main's pass before them. [] where it has no label."""
+    reads = {l[6:] for l in (props.get("LABELS") or []) if l.startswith("reads:")}
+    if not reads:
+        return []
+    held = lambda p: any(p == r or p.startswith(r.rstrip("/") + "/") for r in reads)
+    return sorted(reads | {p for p in own_scripts(cmd, root) if not held(p)})
 
 
 def tree_binaries(args, build):
@@ -1589,7 +1700,7 @@ def write_plan(path, chosen, shards, cores, quick=False):
             "binaries": binaries_of(chosen.build, chosen.listing, chosen.run),
             "keys": {n: chosen.keys[n] for n in chosen.run if n in chosen.keys},
             "ident": {n: chosen.ident.get(n, n) for n in chosen.run},
-            "cost": {n: round(c, 3) for n, c in known.items()}, "first": first, "shards": parts, "loads": [round(l, 1) for l in loads]}
+            "cost": {n: round(c, 3) for n, c in known.items()}, "first": first, "left": {k: sorted(v) for k, v in chosen.left.items()}, "shards": parts, "loads": [round(l, 1) for l in loads]}
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w") as f:
         json.dump(plan, f, indent=0, sort_keys=True)
@@ -1660,7 +1771,13 @@ def run_plan(build, path, index, jobs, results_out):
     run = plan["shards"][index]
     print(f"gate_cache: shard {index + 1} of {len(plan['shards'])}: {len(run)} entries, about "
           f"{plan['loads'][index]:.0f} s on {plan['cores']} cores", flush=True)
-    return execute(build, run, plan["keys"], plan["ident"], jobs, results_out, plan.get("cost"), most_s=SHARD_MOST_S)
+    rc = execute(build, run, plan["keys"], plan["ident"], jobs, results_out, plan.get("cost"), most_s=SHARD_MOST_S)
+    if index == 0 and results_out and os.path.isfile(results_out) and any((plan.get("left") or {}).values()):
+        with open(results_out) as f:  # (Stage 1458) one shard's results say what the plan left: ci.py keeps them by run
+            got = json.load(f)
+        with open(results_out, "w") as f:
+            json.dump(dict(got, left=plan["left"]), f, indent=0, sort_keys=True)
+    return rc
 
 
 def union_history(files):
@@ -1779,10 +1896,13 @@ def merge_state(files, plan_path=None, summary=None):
             if n not in ok:
                 failed.append(n)
         times.update(r["times"])
-    missing = []
+    missing, left = [], {"limit": [], "cover": []}
     for path in ([plan_path] if isinstance(plan_path, str) else plan_path or []):
         plan = json.load(open(path))
         missing += [n for shard in plan["shards"] + [plan.get("first", [])] for n in shard if n not in ran]
+        for k in left:
+            left[k] += (plan.get("left") or {}).get(k, [])
+    said = left_said(left, os.environ.get("GITHUB_RUN_ID"))
     slowest = sorted(times.items(), key=lambda kv: -kv[1])[:10]
     print(f"gate_cache: merged {len(results)} results: {len(ran)} entries ran, {len(failed)} failed"
           + (f", {len(missing)} of the plan's never ran" if missing else "") + f"; {sum(times.values()):.0f} s summed",
@@ -1805,6 +1925,10 @@ def merge_state(files, plan_path=None, summary=None):
                 f.write(f"- never ran: `{n}`\n")
             if slowest:
                 f.write("\nThe slowest: " + ", ".join(f"`{n}` {t:.0f} s" for n, t in slowest) + "\n")
+            if said:
+                f.write(f"\n**{said}**\n")
+    if said:
+        print(f"gate_cache: {said}", flush=True)  # (its last line)
     return 1 if failed or missing or not results else 0
 
 

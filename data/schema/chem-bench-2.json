@@ -59,6 +59,13 @@
             "$ref": "#/$defs/goal"
           }
         },
+        "spoils": {
+          "description": "(Stage 1209, §13.5) the mistakes that spoil the bench, each with its hint",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/spoil"
+          }
+        },
         "setup": {
           "description": "(Stage 79) commands run once it is set out",
           "type": "array",
@@ -92,6 +99,31 @@
         "model": {
           "description": "(Stage 1225, §4.1) the model it was made with, as the editor writes it (none: the official model, any version); on another it is warned of, and opens",
           "$ref": "#/$defs/model"
+        },
+        "tools": {
+          "description": "(Stage 1391, §13.32) the study aids it offers (none said: every aid but in a puzzle, where none); (Stage 1433, §13.35) a reference table by its name, or with the rows it shows",
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/reference_rows"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "calculator",
+                  "reference:densities",
+                  "reference:solubility",
+                  "reference:dyes",
+                  "reference:metals"
+                ]
+              }
+            ]
+          }
+        },
+        "products_hidden": {
+          "description": "(Stage 1367, §13.24) true: its reaction signs' panels name what each consumes, and \"?\" for what forms",
+          "type": "boolean"
         }
       },
       "required": [
@@ -123,7 +155,7 @@
           "description": "(Stage 65) its carbon dioxide, a share of its air by moles (0: none) [ppm]",
           "type": "number",
           "minimum": 0.0,
-          "maximum": 100000.0
+          "maximum": 500000.0
         },
         "humidity_pct": {
           "description": "(Stage 256) its air's water vapour, % of water's saturation at its temperature (45 unless given; 0: dry) [%]",
@@ -1549,6 +1581,10 @@
             "knobs": {
               "description": "(Stage 269, §13.19) its own knobs, over its bench's",
               "$ref": "#/$defs/knobs"
+            },
+            "hangs": {
+              "description": "(Stage 1386) its \"at\" is where what hangs over its sink is, its nozzle at its middle; none: a bench from before, its \"at\" its foot's, its spout reach_squares past it, placed so its spout stays there",
+              "type": "boolean"
             }
           },
           "required": [
@@ -1830,6 +1866,46 @@
       },
       "required": [
         "what"
+      ],
+      "additionalProperties": false
+    },
+    "spoil": {
+      "type": "object",
+      "description": "a spoil",
+      "properties": {
+        "id": {
+          "description": "its name, unique among goals, spoils and items",
+          "type": "string"
+        },
+        "name": {
+          "description": "what the mistake is called, said when it spoils the bench",
+          "type": "string"
+        },
+        "hint": {
+          "description": "the hint offered when it spoils the bench",
+          "type": "string"
+        },
+        "terms": {
+          "description": "one to eight terms, all to be met: then the bench is spoilt",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/goal_s_term"
+          }
+        },
+        "item": {
+          "description": "a vessel of the bench judged where it stands",
+          "type": "string"
+        },
+        "for_s": {
+          "description": "spoilt once its terms have held this long without a break, on the lab's clock [s]",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "hint",
+        "terms"
       ],
       "additionalProperties": false
     },
@@ -3383,7 +3459,7 @@
               "const": "fill"
             },
             "item": {
-              "description": "(Stage 52) a vessel with a mark",
+              "description": "(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`); (Stage 1398) with `tap`: a vessel held in hand under its spout, filled though its place on the bench is elsewhere",
               "type": "string"
             },
             "from": {
@@ -3393,12 +3469,22 @@
             "at_mm": {
               "description": "(Stage 474) where its tip stands, over the vessel's inside floor: drawn from there by height [mm]",
               "type": "number"
+            },
+            "tap": {
+              "description": "(Stage 1378) a water tap: the vessel under its spout filled from it to `to_ml`, the tap shut as it is reached",
+              "type": "string"
+            },
+            "to_ml": {
+              "description": "(Stage 1378) the volume the vessel under the tap is filled to [mL]",
+              "type": "number"
+            },
+            "rate": {
+              "description": "(Stage 1378) how far the tap opens at most, a share of full (1, 100 mL a second)",
+              "type": "number"
             }
           },
           "required": [
-            "do",
-            "item",
-            "from"
+            "do"
           ],
           "additionalProperties": false
         },
@@ -4457,8 +4543,21 @@
           }
         },
         "secret": {
-          "description": "(Stage 1170) true: a vessel tells its label and what an eye sees, not what it holds, until the goals are met; no debug panel meanwhile",
-          "type": "boolean"
+          "description": "(Stage 1170) true: a vessel tells its label and what an eye sees, not what it holds, until the goals are met; no debug panel meanwhile. (Stage 1402) Or a rule, or a list of rules: what each covers and keeps",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/secret_rule"
+            },
+            {
+              "type": [
+                "boolean",
+                "array"
+              ],
+              "items": {
+                "$ref": "#/$defs/secret_rule"
+              }
+            }
+          ]
         }
       },
       "additionalProperties": false
@@ -4470,6 +4569,35 @@
       "additionalProperties": {
         "type": "boolean"
       }
+    },
+    "secret_rule": {
+      "type": "object",
+      "description": "a secret rule",
+      "properties": {
+        "items": {
+          "description": "(Stage 1402) the vessels it covers, by id; none named: all",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hides": {
+          "description": "(Stage 1402) what each keeps from its details; none named: contents, volume, ph, pressure and conductivity (Stage 1424)",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "contents",
+              "mass",
+              "volume",
+              "ph",
+              "pressure",
+              "conductivity"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
     },
     "area": {
       "type": "object",
@@ -4557,6 +4685,41 @@
         "id",
         "version"
       ],
+      "additionalProperties": false
+    },
+    "reference_rows": {
+      "type": "object",
+      "description": "(Stage 1433, §13.35) reference tables, each with the rows it shows (a puzzle's: only those, so a table gives no mystery away)",
+      "properties": {
+        "reference:densities": {
+          "description": "the densities' rows it shows",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reference:solubility": {
+          "description": "the solubility's rows it shows",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reference:dyes": {
+          "description": "the dyes' rows it shows",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reference:metals": {
+          "description": "the metals' rows it shows",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
       "additionalProperties": false
     }
   }

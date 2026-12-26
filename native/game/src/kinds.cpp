@@ -247,6 +247,9 @@ void view_balance(const Lab::Impl &m, const Item &item, ItemView &v) {
 	v.linearity_g = model.linearity_g;
 	v.gross_g = m.gross_g(item);
 	v.tare_g = item.tare;
+	if (item.tare_under >= 0 && item.tare_under == item.under) { // (Stage 1460: what its vessel's level was as it was tared)
+		v.tare_ml = item.tare_ml;
+	}
 	v.overload = v.gross_g > model.capacity_g;
 	if (item.place == Place::Bench || item.place == Place::Under) {
 		// (Stage 405: its linearity nought where I1a is off, every digit where I1b is)
@@ -650,7 +653,81 @@ bool build_tap(Lab::Impl &, const json &, Item &x, KindBuild &k, std::string &) 
 	return fits;
 }
 
+// (Stage 1373) its sink drains as an outlet does (Stage 52): Torricelli's through a sharp-edged orifice of its drain's
+// bore, under its water's depth over its floor (what it holds over its floor's area)
+void drain_sink(Lab::Impl &m, Item &x) {
+	const instruments::WaterTap t = instruments::water_tap();
+	const double floor_m2 = Lab::Impl::sink_floor_cm2() * 1e-4;
+	if (x.sink.index < 0 && x.place == Place::Bench && !m.world().mid_step()) {
+		// made as a puddle's cell is, with its first step on the bench: open to the room, its heat to the room's as a
+		// puddle's to the plate under it, over the sink's floor; and where its drain goes
+		Refusal why = Refusal::None;
+		x.sink = m.world().add_cell(x.id + "~sink", m.world().open_meta(), &why);
+		CHEM_ASSERT(why == Refusal::None, refusal_text(why));
+		x.drain = m.world().add_cell(x.id + "~drain", m.world().open_meta(), &why);
+		CHEM_ASSERT(why == Refusal::None, refusal_text(why));
+		for (const CellId c : { x.sink, x.drain }) {
+			why = m.world().connect(c, m.room, PHASES_NONE, nullptr, Lab::Impl::PUDDLE_W_M2K * floor_m2);
+			CHEM_ASSERT(why == Refusal::None, refusal_text(why));
+		}
+		why = m.world().connect_drain(x.sink, x.drain);
+		CHEM_ASSERT(why == Refusal::None, refusal_text(why));
+	}
+	if (x.sink.index < 0) {
+		return;
+	}
+	EdgeId edge;
+	const std::span<const Edge> edges = m.world().edges();
+	for (size_t e = 0; e < edges.size(); ++e) {
+		if (edges[e].drain && edges[e].a == x.sink && edges[e].b == x.drain) {
+			edge = EdgeId{ static_cast<int32_t>(e) };
+		}
+	}
+	if (edge.index < 0) {
+		return;
+	}
+	// what stands over the film its floor keeps wet (which dries as a puddle does)
+	const double over = std::max(m.liquid_m3(x.sink) - floor_m2 * 1e-3 * t.sink_film_mm, 0.0), bore_m = 1e-3 * t.drain_mm;
+	const double rate = ORIFICE_CD * (PI * bore_m * bore_m / 4.0) * std::sqrt(2.0 * GRAVITY * over / floor_m2);
+	m.world().set_drain(edge, std::min(rate, over / m.sim->step_seconds()), 0.0, 0.0);
+}
+
+// (Stage 1378, GAME_SPEC §13 water tap: filling to a volume) as a hand does it: full open (or as far as asked) while far
+// from it, eased over its last second, never more in a step than is still wanted, what is in the air from it counted;
+// shut within FILL_WITHIN_ML. The vessel under it gone (moved, or another): shut, and said
+constexpr double FILL_EASE_S = 1.0, FILL_LEAST = 0.01, FILL_WITHIN_ML = 0.05;
+
+void step_fill(Lab::Impl &m, Item &x) {
+	if (!(x.fill_to_ml > 0.0)) {
+		return;
+	}
+	const int under = x.place == Place::Bench ? m.under_tap(x) : -1;
+	if (under < 0 || under != x.fill_into) {
+		x.cap = 0.0;
+		x.fill_to_ml = 0.0;
+		x.fill_into = -1;
+		x.held_under = -1;
+		m.note(Notice::Event, x.id, x.id + ": shut, nothing to fill under its spout");
+		return;
+	}
+	// (what is in the air between: its cell's, the matter; `aloft` keeps what has landed a while, for the screen)
+	const double aloft = x.owed_m3 + (x.aloft_cell.index >= 0 ? m.liquid_m3(x.aloft_cell) : 0.0);
+	const Item &v = m.items[static_cast<size_t>(under)];
+	const double left = x.fill_to_ml - (m.liquid_m3(v) + aloft) * 1e6, full = instruments::water_tap().full_ml_s;
+	if (left <= FILL_WITHIN_ML) {
+		x.cap = 0.0;
+		m.note(Notice::Event, x.id, v.id + text_of(" filled to %.0f mL from ", x.fill_to_ml) + x.id);
+		x.fill_to_ml = 0.0;
+		x.fill_into = -1;
+		x.held_under = -1;
+		return;
+	}
+	x.cap = std::min({ x.fill_most, std::max(left / (full * FILL_EASE_S), FILL_LEAST), left / (full * m.sim->step_seconds()) });
+}
+
 void step_tap(Lab::Impl &m, Item &x) {
+	drain_sink(m, x);
+	step_fill(m, x);
 	if (!(x.cap > 0.0) || x.place != Place::Bench || x.col < 0) {
 		return; // (what is in the air still lands: air_lands)
 	}
@@ -666,12 +743,18 @@ void step_tap(Lab::Impl &m, Item &x) {
 void view_tap(const Lab::Impl &m, const Item &x, ItemView &v) {
 	const int under = x.place == Place::Bench ? m.under_tap(x) : -1;
 	v.runs_into = under >= 0 ? m.items[static_cast<size_t>(under)].id : std::string();
+	v.sink_ml = x.sink.index >= 0 ? m.liquid_m3(x.sink) * 1e6 : 0.0;
+	v.drained_ml = x.drain.index >= 0 ? m.liquid_m3(x.drain) * 1e6 : 0.0;
 }
 
 void report_tap(const Lab::Impl &m, const Item &x, json &j) {
 	j["open"] = x.cap;
 	const int under = x.place == Place::Bench ? m.under_tap(x) : -1;
 	j["under"] = under >= 0 ? json(m.items[static_cast<size_t>(under)].id) : json(nullptr);
+	if (x.sink.index >= 0) { // (Stage 1373)
+		j["sink_ml"] = m.liquid_m3(x.sink) * 1e6;
+		j["drained_ml"] = m.liquid_m3(x.drain) * 1e6;
+	}
 }
 
 std::optional<double> measure_tap(const ItemView &v, std::string_view what) {
@@ -736,7 +819,7 @@ const KindDef KINDS[] = {
 		.words = { "ultracentrifuge", "analytical", "centrifuge", "spin", "rotor", "sedimentation", "svedberg", "protein", "scan" }, .measure = measure_analytical,
 		.theme = "instruments", .places = 4 },
 	// (Stage 1164, GAME_SPEC §13 water tap) a cold tap on the water main, its cell the main's
-	{ .kind = Kind::WaterTap, .name = "water_tap", .w = 3, .h = 12, .cell = true, .reads = { "tap" }, .build = build_tap, .view = view_tap, .report = report_tap,
+	{ .kind = Kind::WaterTap, .name = "water_tap", .w = 4, .h = 2, .cell = true, .reads = { "tap" }, .build = build_tap, .view = view_tap, .report = report_tap,
 		.a = "a water tap", .commands = {}, .words = { "tap", "faucet", "water", "sink", "main", "rinse", "wash" }, .measure = measure_tap, .step = step_tap, .theme = "glass" },
 };
 
@@ -806,15 +889,97 @@ bool kind_size(std::string_view kind, int &w, int &h) {
 
 } // namespace lab_impl
 
-// how far down from its top its spout's mouth is, squares: what stands under it is no taller
+// how far down from its top its spout's mouth is, squares: what stands under it is no taller (Stage 1386: its footprint's
+// foot, what hangs over its sink)
 constexpr int TAP_CLEARS_SQUARES = 2;
 
-// (Stage 1164, GAME_SPEC §13 water tap) where its spout's mouth is along the bench, cm
+// (Stage 1164, GAME_SPEC §13 water tap) where its spout's mouth is along the bench, cm: (Stage 1386, the user's "facing
+// the player") its footprint is what hangs over its sink, its nozzle at its middle
 double Lab::Impl::spout_x_cm(const Item &tap) const {
-	return (static_cast<double>(tap.col + tap.w) + instruments::water_tap().reach_squares) * glass::square_cm();
+	return (static_cast<double>(tap.col) + 0.5 * static_cast<double>(tap.w)) * glass::square_cm();
+}
+
+// (Stage 1386, the inbox's q1399) a bench or a save from before it: its tap's "at" its foot's, 3 squares wide, its spout
+// reach_squares past it. Placed so its spout stays where it was: what stood under it stands under it still
+int Lab::Impl::tap_shift_squares() {
+	constexpr int OLD_FOOT_W = 3;
+	return OLD_FOOT_W + static_cast<int>(instruments::water_tap().reach_squares) - 2; // (the new footprint's half, 4 / 2)
+}
+
+double Lab::Impl::sink_floor_cm2() {
+	const instruments::WaterTap t = instruments::water_tap();
+	return t.sink_squares * glass::square_cm() * t.sink_deep_cm;
+}
+
+bool Lab::Impl::fill_from_tap(const json &c, std::string &why) {
+	int tap = -1;
+	if (!item(c, "tap", Kind::WaterTap, tap, why)) {
+		return false;
+	}
+	Item &t = items[static_cast<size_t>(tap)];
+	const double to_ml = number(c, "to_ml", -1.0), most = number(c, "rate", 1.0);
+	if (!(to_ml > 0.0) || !std::isfinite(to_ml)) {
+		why = refuse("fill_to_ml_volume", "\"to_ml\" is the volume to fill to, mL, more than nought");
+		return false;
+	}
+	if (!(most > 0.0 && most <= 1.0)) {
+		why = refuse("fill_rate_share", "\"rate\" is how far the tap opens at most, a share of full: more than nought, at most 1");
+		return false;
+	}
+	int held = -1; // (Stage 1398) a vessel held in hand under its spout: filled there, wherever it stands
+	if (c.contains("item")) {
+		if (!item(c, "item", Kind::Vessel, held, why)) {
+			return false;
+		}
+		const Item &h = items[static_cast<size_t>(held)];
+		if (h.screwed || h.burst || h.mouth.index < 0 || h.holds >= 0 || h.place != Place::Bench) {
+			why = refuse("fill_held_shut", "\"{id}\" is not open on the bench to be held under a tap", { { "id", h.id } });
+			return false;
+		}
+	}
+	const int was = t.held_under;
+	t.held_under = held;
+	const int under = t.place == Place::Bench ? under_tap(t) : -1;
+	t.held_under = was;
+	if (under < 0) {
+		why = refuse("tap_nothing_under_spout", "nothing open stands under the spout of \"{id}\"", { { "id", t.id } });
+		return false;
+	}
+	const Item &v = items[static_cast<size_t>(under)];
+	const CellMeta &meta = world().meta(v.cell);
+	const double holds_ml = (meta.column_volume > 0.0 ? meta.column_volume : meta.volume) * 1e6, has_ml = liquid_m3(v) * 1e6;
+	if (to_ml > holds_ml) {
+		why = refuse("fill_over_brim", "\"{id}\" holds {ml} mL to its brim", { { "id", v.id }, { "ml", text_of("%.0f", holds_ml) } });
+		return false;
+	}
+	if (to_ml <= has_ml) {
+		why = refuse("fill_has_already", "\"{id}\" has {ml} mL already", { { "id", v.id }, { "ml", text_of("%.0f", has_ml) } });
+		return false;
+	}
+	t.fill_to_ml = to_ml;
+	t.fill_most = most;
+	t.fill_into = under;
+	t.held_under = held;
+	return true;
+}
+
+CellId Lab::Impl::sink_at(double x_cm) const {
+	const double half = 0.5 * instruments::water_tap().sink_squares * glass::square_cm();
+	for (const Item &t : items) {
+		if (t.kind == Kind::WaterTap && t.sink.index >= 0 && t.place == Place::Bench && t.col >= 0 && std::fabs(x_cm - spout_x_cm(t)) <= half) {
+			return t.sink;
+		}
+	}
+	return CellId{};
 }
 
 int Lab::Impl::under_tap(const Item &tap) const {
+	if (tap.held_under >= 0 && tap.held_under < static_cast<int>(items.size())) { // (Stage 1398) held in hand under it
+		const Item &h = items[static_cast<size_t>(tap.held_under)];
+		if (h.kind == Kind::Vessel && h.place == Place::Bench && h.holds < 0 && !h.screwed && !h.burst && h.mouth.index >= 0) {
+			return tap.held_under;
+		}
+	}
 	const double at = spout_x_cm(tap) / glass::square_cm();
 	int best = -1;
 	for (size_t i = 0; i < items.size(); ++i) {

@@ -14,6 +14,10 @@ docs/roadmap/REQUIREMENTS.md merge=added
 # kept, ours (main's) first as the data's merge keeps main's first, and their drift tests hold the result to the data
 docs/DATA_SOURCES.md merge=added
 docs/roadmap/ROADMAP.md merge=added
+# (Stage 1516) the lists whose every line is a row of its own: a row both sides added kept once; in every other file of
+# the driver's, two blocks added at one place are kept whole unless the same whole (tools/merge_added.py)
+docs/roadmap/REQUIREMENTS.md added-lines
+docs/roadmap/ROADMAP.md added-lines
 GAME_SPEC.md merge=added
 # (Stage 859) the test list: two stages that each add an add_test line at one place, both kept (849 and 741 met there,
 # 2026-12-22); an edit of one line by both stays a conflict

@@ -10,6 +10,7 @@
 #include "reach.hpp"
 
 #include <algorithm>
+#include "lab/hand_player.hpp"
 #include <doctest/doctest.h>
 
 #include <nlohmann/json.hpp>
@@ -706,4 +707,31 @@ TEST_CASE("a11y: a vessel's value in the tree is what the readout draws of it, t
 		MESSAGE(std::string(bench) << ": " << told << " vessels told");
 		CHECK(told > 0);
 	}
+}
+
+// (Stage 1403, Playtest on a01ebe8a8: standard_addition, "Fe = 0.05" written, the notebook's "export" read "export 0.05
+// (written)") the notebook's table begins under its erase and export buttons: no entry drawn over them, each told as it is
+TEST_CASE("a11y: at a person's pace, a notebook entry is not drawn over its erase and export buttons: each is told by its own word (Stage 1403)") {
+	pupil::Pupil q;
+	std::string why;
+	REQUIRE_MESSAGE(q.ui->lab().command(R"({"do": "note", "label": "Fe", "value": 0.05})", why), why);
+	REQUIRE_MESSAGE(q.ui->lab().command(R"({"do": "note", "label": "conc", "value": 0.1, "unit": "M"})", why), why);
+	q.frames(2);
+	lab::HandPlayer p(std::move(q.ui), lab::TextLimits{}, "test");
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(p.ui(), "booknote:clock", x, y)); // (Stage 779) the notebook in the clock's menu: its pill first
+	p.act("move " + std::to_string(static_cast<int>(x)) + "," + std::to_string(static_cast<int>(y)) + " in 0.4");
+	p.act("wait 0.4");
+	REQUIRE(reach::locate(p.ui(), "notebook", x, y));
+	p.act("move " + std::to_string(static_cast<int>(x)) + "," + std::to_string(static_cast<int>(y)) + " in 0.6");
+	p.act("click");
+	p.act("wait 0.5");
+	int seen = 0;
+	for (const Element &e : p.ui().elements()) {
+		if (e.name == "notebook:export" || e.name == "notebook:erase") {
+			++seen;
+			CHECK_MESSAGE(e.label == e.name.substr(9), e.name << " reads \"" << e.label << "\"");
+		}
+	}
+	CHECK(seen == 2);
 }

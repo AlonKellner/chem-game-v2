@@ -418,6 +418,24 @@ void body_balance(Ui::Impl &ui, const KindBody &b) {
 	bodies[k].image_hash = shows.hash;
 }
 
+// (Stage 1460, the density jar) how far the level of the vessel on its pan has risen by its marks since the tare, beside
+// its grams: ", +10 mL" (nothing where it was tared with none, another stands there, or its bench keeps its volume)
+std::string rise_text(const Ui::Impl &ui, const ItemView &v) {
+	if (!v.tare_ml || v.under < 0 || static_cast<size_t>(v.under) >= ui.view.items.size()) {
+		return "";
+	}
+	const ItemView &on = ui.view.items[static_cast<size_t>(v.under)];
+	if (!on.read_ml || (ui.view.secret && ui.view.limits.hides(on.id, "volume"))) {
+		return "";
+	}
+	const double rise = *on.read_ml - *v.tare_ml;
+	const double step = on.marks_ml > 0.0 ? on.marks_ml : 1.0;
+	const int decimals = std::clamp(static_cast<int>(std::lround(-chem::portable::log10(step) + 0.49)), 0, 3);
+	char text[32];
+	std::snprintf(text, sizeof text, ", %+.*f mL", decimals, std::fabs(rise) < 0.5 * step ? 0.0 : rise);
+	return text;
+}
+
 void readout_balance(Ui::Impl &ui, const KindReadout &o) {
 	const auto &[row, y, v, showing] = o;
 	// a balance (Stage 50): its tare, what it reads, what is on it, what it states of itself
@@ -430,7 +448,7 @@ void readout_balance(Ui::Impl &ui, const KindReadout &o) {
 	instruments::Balance finer = model != nullptr ? *model : instruments::Balance{};
 	finer.readability_g *= v.read_exact ? 0.01 : 1.0; // (Stage 405, I1b off: two places more than its display's)
 	const std::string says = model != nullptr ? instruments::display_text(finer, v.display_g, v.overload) : std::string();
-	row(says.empty() ? "off: put it on the bench to weigh" : v.overload ? text_of("OL: past its %.0f g", v.capacity_g) : "reads " + says, v.overload ? WARN : INK, 18);
+	row(says.empty() ? "off: put it on the bench to weigh" : v.overload ? text_of("OL: past its %.0f g", v.capacity_g) : "reads " + says + rise_text(ui, v), v.overload ? WARN : INK, 18);
 	row(v.under >= 0 ? "on its pan: " + ui.view.items[static_cast<size_t>(v.under)].id : "set a vessel on its pan to weigh it", DIM, 15);
 	std::string name = v.model;
 	std::replace(name.begin(), name.end(), '_', '-');
@@ -722,31 +740,49 @@ void readout_density_meter(Ui::Impl &ui, const KindReadout &o) {
 	}
 }
 
-// (Stage 1164, GAME_SPEC §13 water tap) a cold tap on its swan neck, its foot 3 squares wide and 41 cm tall at 11.75 pixels
-// a centimetre (design, a laboratory bench outlet's shape): its foot, its pillar, its arm out past its foot, its nozzle
-// down, and its handle, turned as far as it is open
-constexpr float TAP_W = 120, TAP_H = 480;
+// (Stage 1164, GAME_SPEC §13 water tap) a cold tap on its swan neck, 41 cm tall at 11.75 pixels a centimetre (design, a
+// laboratory bench outlet's shape). (Stage 1386, the user's: "the tap drawn facing the player, spout from the back toward
+// the viewer") Seen from the front: its footprint what hangs over its sink, 4 squares by 2, its nozzle at its middle; its
+// pillar and its foot at the sink's back, behind what stands in it (a positive depth, as the black card's), down to the
+// bench 41 cm under its top (its old height, 11.75 pixels a cm, as the glass is drawn); its swan neck coming toward the eye, seen end on; its lever on
+// the pillar's side, out level shut, turned up as it opens
+constexpr float TAP_W = 160, TAP_H = 80, TAP_STANDS_SQUARES = 12, TAP_BEHIND_MM = 150;
 
 void body_water_tap(Ui::Impl &, const KindBody &b) {
 	const auto &[thing, bar, bodies, who, v, at, ks, in_hand, index] = b;
 	const Rect &r = at;
-	const float s = r.w / TAP_W, x = r.x + 0.5f * r.w;
+	const float s = r.w / TAP_W, square = 40.0f * s, x = r.x + 0.5f * r.w;
+	const float behind = TAP_BEHIND_MM * 1.175f * s, bench_y = r.y + TAP_STANDS_SQUARES * square;
 	float mx = 0, my = 0;
 	tap_mouth(r, mx, my);
-	thing(who, "foot", OpticsBody::Slab, Rect{ r.x + 20 * s, r.y + r.h - 16 * s, r.w - 40 * s, 16 * s }, 5.0f * s, "powder_grey", nullptr, in_hand);
-	thing(who, "pillar", OpticsBody::Slab, Rect{ x - 11 * s, r.y + 12 * s, 22 * s, r.h - 28 * s }, 6.0f * s, "powder_grey", nullptr, in_hand);
-	thing(who, "arm", OpticsBody::Slab, Rect{ x - 11 * s, r.y + 8 * s, mx + 8 * s - (x - 11 * s), 16 * s }, 7.0f * s, "powder_grey", nullptr, in_hand);
-	thing(who, "nozzle", OpticsBody::Slab, Rect{ mx - 8 * s, r.y + 16 * s, 16 * s, my - (r.y + 16 * s) }, 3.0f * s, "powder_grey", nullptr, in_hand);
-	// its handle: across its pillar shut, up as it opens
-	const float turn = static_cast<float>(v.cap), w = (46 - 26 * turn) * s, h = (12 + 26 * turn) * s;
-	thing(who, "handle", OpticsBody::Slab, Rect{ x - 0.5f * w, r.y + 0.36f * r.h - 0.5f * h, w, h }, 5.0f * s, "powder_dark", nullptr, in_hand);
+	if (!in_hand) { // (carried, it is what hangs alone: its pillar and foot stay with it only on the bench)
+		thing(who, "pillar", OpticsBody::Slab, tap_pillar(r), 6.0f * s, "powder_grey", nullptr, in_hand);
+		bodies.back().depth = behind;
+		thing(who, "foot", OpticsBody::Slab, Rect{ x - 24 * s, bench_y - 12 * s, 48 * s, 12 * s }, 4.0f * s, "powder_grey", nullptr, in_hand);
+		bodies.back().depth = behind;
+	}
+	// its neck, end on: the bend over the top of its pillar, nearer the eye than the pillar, behind its nozzle
+	thing(who, "arm", OpticsBody::Slab, Rect{ x - 16 * s, r.y + 2 * s, 32 * s, 24 * s }, 12.0f * s, "powder_grey", nullptr, in_hand);
+	bodies.back().depth = 0.5f * behind;
+	thing(who, "nozzle", OpticsBody::Slab, Rect{ mx - 7 * s, r.y + 18 * s, 14 * s, my - (r.y + 18 * s) }, 3.0f * s, "powder_grey", nullptr, in_hand);
+	// its lever, from the pillar's side: level shut, up as it opens (a quarter turn at full)
+	const float turn = static_cast<float>(std::clamp(v.cap, 0.0, 1.0)) * 1.5707963f, length = 40 * s;
+	const float px = x + 12 * s, py = r.y + 0.62f * r.h;
+	bar(who, "handle", px, py, px + length * static_cast<float>(chem::portable::cos(turn)), py - length * static_cast<float>(chem::portable::sin(turn)), 8.0f * s, "powder_dark", in_hand);
+	bodies.back().depth = 0.5f * behind;
+	// (Stage 1373) its sink's rim, set in the bench about its spout (its span, 40 pixels a square)
+	if (!in_hand) {
+		const float half = 0.5f * static_cast<float>(instruments::water_tap().sink_squares) * 40.0f * s;
+		thing(who, "sink", OpticsBody::Slab, Rect{ mx - half, bench_y - 3 * s, 2 * half, 6 * s }, 2.0f * s, "powder_dark", nullptr, in_hand);
+	}
 }
 
 void readout_water_tap(Ui::Impl &, const KindReadout &o) {
 	const auto &[row, y, v, showing] = o;
 	const double ml_s = v.cap * instruments::water_tap().full_ml_s;
 	row(v.cap > 0.0 ? text_of("open: %.0f mL a second", ml_s) : std::string("shut"), INK, 18);
-	row(v.runs_into.empty() ? std::string(v.cap > 0.0 ? "nothing open stands under its spout: its water runs onto the floor" : "nothing open stands under its spout: its water would run onto the floor") : "over " + v.runs_into, v.runs_into.empty() && v.cap > 0.0 ? WARN : DIM, 15);
+	row(v.runs_into.empty() ? std::string(v.cap > 0.0 ? "nothing open stands under its spout: its water runs into its sink" : "nothing open stands under its spout: its water would run into its sink") : "over " + v.runs_into, DIM, 15);
+	row(text_of("its sink: %.0f mL in it, %.1f L down its drain", v.sink_ml, 0.001 * v.drained_ml), DIM, 15); // (Stage 1373)
 	row(v.liquid_ml > 0.0 ? text_of("the water main: pure water, %.1f L of it left", 0.001 * v.liquid_ml) : std::string("the water main is empty"), v.liquid_ml > 0.0 ? DIM : WARN, 15); // (Stage 1234)
 }
 
@@ -796,9 +832,14 @@ std::span<const UiKind> ui_kinds() {
 	return KINDS;
 }
 
+Rect tap_pillar(const Rect &r) {
+	const float s = r.w / TAP_W, x = r.x + 0.5f * r.w;
+	return Rect{ x - 11 * s, r.y + 14 * s, 22 * s, TAP_STANDS_SQUARES * 40.0f * s - 14 * s };
+}
+
 void tap_mouth(const Rect &r, float &x, float &y) {
-	const float square = r.w / 3.0f; // (its foot is 3 squares: kinds.cpp)
-	x = r.x + r.w + static_cast<float>(instruments::water_tap().reach_squares) * square;
+	const float square = r.w / 4.0f; // (Stage 1386: what hangs over its sink is 4 squares, its nozzle at its middle: kinds.cpp)
+	x = r.x + 0.5f * r.w;
 	y = r.y + 1.6f * square;
 }
 

@@ -32,6 +32,7 @@ public:
 	double least_s() const override;
 	bool hand_acts() override;
 	const OpticsScene &scene() override;
+	std::vector<std::string> things() override; // (Stage 1466) the items the screen now shows, by id
 	// (Stage 545) which half is walked while a pair's two labs are shown side by side (GAME_SPEC §13.20; the screen's own
 	// scene is empty then): 0 the real lab, 1 the ideal lab; and whether two halves were ever shown
 	void set_half(int half) { half_ = half; }
@@ -63,6 +64,7 @@ private:
 		float x = 0.0f, y = 0.0f; // its pointer
 		int mods = 0;
 		bool pointed = false;
+		std::array<int, 4> booknotes{}; // (Stage 783: which panels stood open, which no resume point holds)
 		size_t given = 0; // how many of its first frame's inputs it had been given already
 		std::vector<Step> steps;
 	};

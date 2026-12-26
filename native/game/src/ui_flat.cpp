@@ -137,7 +137,7 @@ auto Ui::Impl::bar_capture(const std::vector<OpticsBody> &bodies) -> void {
 		bed = BED_COLOUR;
 		capture(k, colours, bed);
 	}
-	if (!pouring || !bar_on || drag < 0 || drag >= static_cast<int>(view.items.size())) {
+	if (!(pouring || tap_fill >= 0) || !bar_on || drag < 0 || drag >= static_cast<int>(view.items.size())) { // (Stage 1398: a tap's fill too)
 		return;
 	}
 	capture(drag, bar_colours, bar_bed);

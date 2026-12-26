@@ -277,6 +277,18 @@ auto Ui::Impl::booknotes_hover(float x, float y) -> void {
 	}
 }
 
+std::array<int, 4> Ui::booknotes_open() const {
+	const Impl &m = *impl_;
+	return { static_cast<int>(m.left_notes.hover), static_cast<int>(m.left_notes.pinned), static_cast<int>(m.right_notes.hover), static_cast<int>(m.right_notes.pinned) };
+}
+
+void Ui::set_booknotes_open(const std::array<int, 4> &open) {
+	Impl &m = *impl_;
+	m.collect();
+	m.left_notes = { static_cast<Impl::Drawer>(open[0]), static_cast<Impl::Drawer>(open[1]) };
+	m.right_notes = { static_cast<Impl::Drawer>(open[2]), static_cast<Impl::Drawer>(open[3]) };
+}
+
 auto Ui::Impl::booknote_press(float x, float y) -> bool {
 	for (const bool left : { true, false }) {
 		for (const Drawer d : booknotes(left)) {

@@ -1,12 +1,16 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 41 (Stage 1335; PUZZLE_WALKTHROUGHS.md, iteration 3): four clear cups. 1 M hydrochloric acid (25 g of water), 1 M caustic soda (35 g), 0.5 M table salt (30 g: 1.02 g/mL, too thin for its weight to give it away) and water (20 g), all clear, at different heights; eight test tubes; crumbs of chalk; a dish; a burner; four jugs, each with its name; no dye: chalk finds the acid; the acid with a crumb finds the caustic soda; a few drops boiled dry tell salt water from water.",
+	"note": "Puzzle 41 (Stage 1335, the fifth cup in Stage NNNN; PUZZLE_WALKTHROUGHS.md, iteration 4, round 3): five clear cups. 1 M hydrochloric acid (25 g of water), 1 M caustic soda (35 g), 0.5 M table salt (30 g: 1.02 g/mL, too thin for its weight to give it away), 1 M saltpetre (40 g: 10 g in 100 g, under what water holds even at 0 C, 13 g) and water (20 g), all clear, at different heights; ten test tubes; crumbs of chalk; a dish; a burner; an ice bath; five jugs, each with its name; no dye: chalk finds the acid; the acid with a crumb finds the caustic soda; a few drops boiled dry tell water from the two salts; a little of each salt boiled down to a third and stood in the ice gives crystals only from the saltpetre.",
 	"grid": [
 		56,
 		30
 	],
 	"room": {
 		"celsius": 20
+	},
+	"limits": {
+		"secret": true,
+		"readings": "instruments"
 	},
 	"items": [
 		{
@@ -17,7 +21,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				3,
+				1,
 				23
 			],
 			"label": "a clear cup",
@@ -38,7 +42,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				6,
+				4,
 				23
 			],
 			"label": "a clear cup",
@@ -52,6 +56,27 @@
 			}
 		},
 		{
+			"id": "cup_e",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				7,
+				23
+			],
+			"label": "a clear cup",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"potassium_nitrate_aq": {
+					"mol": 0.04
+				}
+			}
+		},
+		{
 			"id": "cup_c",
 			"kind": "vessel",
 			"glassware": "beaker",
@@ -59,7 +84,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				9,
+				10,
 				23
 			],
 			"label": "a clear cup",
@@ -80,7 +105,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				12,
+				13,
 				23
 			],
 			"label": "a clear cup",
@@ -98,7 +123,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				15,
+				16,
 				23
 			],
 			"label": "tube"
@@ -124,7 +149,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				19,
+				18,
 				23
 			],
 			"label": "tube"
@@ -137,7 +162,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				21,
+				19,
 				23
 			],
 			"label": "tube"
@@ -150,7 +175,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				23,
+				20,
 				23
 			],
 			"label": "tube"
@@ -163,33 +188,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				25,
-				23
-			],
-			"label": "tube"
-		},
-		{
-			"id": "t7",
-			"kind": "vessel",
-			"glassware": "test_tube",
-			"volume_ml": 18,
-			"wall": "glass",
-			"wall_g": 25,
-			"at": [
-				27,
-				23
-			],
-			"label": "tube"
-		},
-		{
-			"id": "t8",
-			"kind": "vessel",
-			"glassware": "test_tube",
-			"volume_ml": 18,
-			"wall": "glass",
-			"wall_g": 25,
-			"at": [
-				29,
+				21,
 				23
 			],
 			"label": "tube"
@@ -202,7 +201,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				35,
+				28,
 				23
 			],
 			"label": "crumbs of chalk",
@@ -221,10 +220,59 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				32,
+				30,
 				23
 			],
 			"label": "dish"
+		},
+		{
+			"id": "pan_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				22,
+				23
+			],
+			"label": "pan"
+		},
+		{
+			"id": "pan_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				25,
+				23
+			],
+			"label": "pan"
+		},
+		{
+			"id": "bath",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 2000,
+			"wall": "glass",
+			"wall_g": 400,
+			"at": [
+				33,
+				20
+			],
+			"celsius": 0,
+			"label": "ice bath",
+			"contents": {
+				"ice": {
+					"g": 600,
+					"particles": 12000
+				},
+				"water": {
+					"g": 200
+				}
+			}
 		},
 		{
 			"id": "jug_acid",
@@ -234,7 +282,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				37,
+				38,
 				22
 			],
 			"label": "acid"
@@ -260,10 +308,23 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				45,
+				44,
 				22
 			],
 			"label": "salt water"
+		},
+		{
+			"id": "jug_saltpetre",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				47,
+				22
+			],
+			"label": "saltpetre water"
 		},
 		{
 			"id": "jug_water",
@@ -273,7 +334,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				49,
+				50,
 				22
 			],
 			"label": "water"
@@ -284,7 +345,7 @@
 			"celsius": 1927,
 			"conductance": 0.25,
 			"at": [
-				52,
+				53,
 				22
 			]
 		}
@@ -302,7 +363,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 15
+					"value": 8
 				},
 				{
 					"quantity": {
@@ -348,7 +409,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 20
+					"value": 10
 				},
 				{
 					"quantity": {
@@ -356,7 +417,69 @@
 						"measure": "mol"
 					},
 					"compare": "at_least",
-					"value": 0.008
+					"value": 0.004
+				},
+				{
+					"quantity": {
+						"what": "ph"
+					},
+					"compare": "at_least",
+					"value": 5
+				},
+				{
+					"quantity": {
+						"what": "ph"
+					},
+					"compare": "at_most",
+					"value": 9
+				},
+				{
+					"quantity": {
+						"what": "nitrate_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-06
+				}
+			]
+		},
+		{
+			"id": "saltpetre",
+			"name": "the saltpetre water in its jug",
+			"slot": 4,
+			"item": "jug_saltpetre",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 15
+				},
+				{
+					"quantity": {
+						"what": "nitrate_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-06
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-06
 				},
 				{
 					"quantity": {
@@ -377,7 +500,7 @@
 		{
 			"id": "water",
 			"name": "the water in its jug",
-			"slot": 4,
+			"slot": 5,
 			"item": "jug_water",
 			"terms": [
 				{
@@ -386,7 +509,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 10
+					"value": 5
 				},
 				{
 					"quantity": {
@@ -399,6 +522,22 @@
 				{
 					"quantity": {
 						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-06
+				},
+				{
+					"quantity": {
+						"what": "nitrate_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-06
+				},
+				{
+					"quantity": {
+						"what": "potassium_ion",
 						"measure": "mol"
 					},
 					"compare": "at_most",

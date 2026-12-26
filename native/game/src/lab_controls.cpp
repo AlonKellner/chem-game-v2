@@ -349,6 +349,9 @@ auto Lab::Impl::set_control(const std::string &item_id, const std::string &contr
 	}
 	if (control == "cap" && ((x.pours_into >= 0 && x.inverted) || outlet_of(x) != nullptr || x.kind == Kind::WaterTap)) { // (Stage 52: an outlet's stopcock)
 		x.cap = std::clamp(value, 0.0, 1.0);
+		x.fill_to_ml = 0.0; // (Stage 1378) a tap turned by hand: its fill let go
+		x.fill_into = -1;
+		x.held_under = -1; // (Stage 1398) and what a hand held under it, let go
 		record(item_id, control, x.cap, by);
 		return true;
 	}

@@ -3,13 +3,15 @@
 
 #include "chem/math.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <span>
 
 namespace chem {
 
-using rates::liquid_quanta;
+using rates::solvent_quanta;
 using rates::order_of;
 using rates::WATER_KG_PER_MOL;
 
@@ -65,7 +67,7 @@ static double carried_as(const SpeciesTable &table, const CellState &cell, const
 			return 1.0; // (it does not dissolve whole)
 		}
 	}
-	const double kg = liquid_quanta(table, cell) * MOL_PER_QUANTUM * WATER_KG_PER_MOL;
+	const double kg = solvent_quanta(table, cell) * MOL_PER_QUANTUM * WATER_KG_PER_MOL;
 	if (!(kg > 0.0) || !(coefficient > 0.0) || c == c_eq) {
 		return 1.0;
 	}
@@ -103,6 +105,45 @@ static double carried_as(const SpeciesTable &table, const CellState &cell, const
 		more += d / coefficient * all * k / ((1.0 + k * here) * (1.0 + k * there)); // (the bound's difference over its own)
 	}
 	return more;
+}
+
+double spreading_rate(std::span<const SpreadingGas> gases, double d, double drive) {
+	// f(J) = sum nu ln((c + nu J k) / from) - drive, k = d / 2D, rises with J wherever every gas is there: one root
+	const bool leaving = drive > 0.0;
+	const auto f = [&](double j) {
+		double sum = -drive;
+		for (const SpreadingGas &g : gases) {
+			const double at = g.c + g.nu * j * d / (2.0 * g.diffusion);
+			if (!(at > 0.0)) {
+				return g.nu > 0 ? -HUGE_VAL : HUGE_VAL;
+			}
+			sum += g.nu * log(at / g.from);
+		}
+		return sum;
+	};
+	// the end where a gas that is used up at the surface has none left there; none is: as far as it takes
+	double end = HUGE_VAL, unit = 0.0;
+	for (const SpreadingGas &g : gases) {
+		const double per = 2.0 * g.diffusion / (d * (g.nu < 0 ? -g.nu : g.nu)); // of J, a mol/m^3 of it
+		if ((g.nu < 0) == leaving) {
+			end = std::min(end, g.c * per);
+		}
+		unit = std::max(unit, std::max(g.c, g.from) * per);
+	}
+	const double way = leaving ? 1.0 : -1.0;
+	double low = 0.0, high = end;
+	if (end == HUGE_VAL) {
+		high = unit;
+		for (int i = 0; i < 1000 && way * f(way * high) < 0.0; ++i) {
+			low = high;
+			high *= 4.0;
+		}
+	}
+	for (int i = 0; i < 60 && high - low > 1e-14 * high; ++i) {
+		const double mid = 0.5 * (low + high);
+		(way * f(way * mid) < 0.0 ? low : high) = mid;
+	}
+	return 0.5 * (low + high);
 }
 
 SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double temperature, double a, double dissipation, const CellMeta *meta, double pressure,
@@ -146,6 +187,11 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 	}
 	const double driver = !table.has(kinetics.driver) ? 1.0 : gas_driver ? gas_share * pressure / P_STANDARD : molality(table, cell, kinetics.driver); // its concentration (GAME_SPEC §7)
 	steps.surface = kinetics.prefactor * exp(-kinetics.activation / rt) * (kinetics.driver_order == 1.0 ? driver : pow(driver, kinetics.driver_order)) * (1.0 - exp(-drive));
+	// (Stage 1294) a crystal growing, to its measured law's order; dissolving stays first order
+	if (kinetics.growth_order != 1.0 && table.has(kinetics.in) && forward == (reaction.nu(kinetics.in) > 0)) {
+		steps.surface = kinetics.prefactor * exp(-kinetics.activation / rt) * (kinetics.driver_order == 1.0 ? driver : pow(driver, kinetics.driver_order)) *
+				pow(1.0 - exp(-drive), kinetics.growth_order);
+	}
 	// (Stage 57) a crystal dissolving into its solution: its surface gives its ions up a thousand times as fast as it
 	// builds them in (a detachment, no lattice to make), so transport sets the pace; the surface's factor still takes
 	// the rate to nothing at equilibrium (D3)
@@ -203,14 +249,54 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		// a gas or a gas depositing on it (iodine's sublimation). The gas carried through the cell's gas round the grains
 		// by diffusion (Sh 2: Maxwell's law for a sphere in still gas), from its concentration there to the equilibrium's
 		// at the surface, c_eq = c e^(A / (nu RT)) (an ideal gas's activity its fraction), per its coefficient
+		// (Stage 1364) Several gases (a salt that leaves as two): each spreads by its own diffusion, and the surface stands
+		// where their concentrations there are together at the equilibrium (spreading_rate); one gas, its closed form
 		SpeciesId vapour{};
-		int32_t nu_vapour = 0, gases = 0;
+		int32_t nu_vapour = 0;
+		size_t gases = 0;
+		std::array<SpreadingGas, MAX_TERMS> spread{};
+		std::array<SpeciesId, MAX_TERMS> each{};
 		for (const Term &t : reaction.terms()) {
-			if (table.species(t.species).phase == Phase::Gas) {
+			if (table.species(t.species).phase == Phase::Gas && t.nu != 0) {
 				vapour = t.species;
 				nu_vapour = t.nu;
-				++gases;
+				each[gases] = t.species;
+				spread[gases++].nu = t.nu;
 			}
+		}
+		if (gases > 1) {
+			double gas = 0.0;
+			for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
+				gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(cell.amount[s]) : 0.0;
+			}
+			if (!(gas > 0.0)) {
+				return steps; // (no gas round the grains to carry them: the surface sets the pace)
+			}
+			CellState here = cell; // (none of one yet: from one quantum's worth)
+			for (size_t i = 0; i < gases; ++i) {
+				const auto x = static_cast<size_t>(each[i].index);
+				here.amount[x] = here.amount[x] > 0 ? here.amount[x] : 1;
+				gas += static_cast<double>(here.amount[x] - cell.amount[x]);
+			}
+			bool defined = false;
+			const double at = affinity(table, here, reaction.terms(), temperature, defined, meta);
+			if (!defined || at != at || at == HUGE_VAL || at == -HUGE_VAL || at == 0.0) {
+				return steps;
+			}
+			for (size_t i = 0; i < gases; ++i) {
+				const auto x = static_cast<size_t>(each[i].index);
+				spread[i].diffusion = gas_diffusion(table, each[i], temperature);
+				if (!(spread[i].diffusion > 0.0)) {
+					return steps;
+				}
+				spread[i].c = static_cast<double>(cell.amount[x]) * pressure / rt / gas;
+				spread[i].from = static_cast<double>(here.amount[x]) * pressure / rt / gas;
+			}
+			steps.transport = spreading_rate(std::span<const SpreadingGas>(spread.data(), gases), d, at / rt);
+			steps.still = steps.transport * d; // (every gas's part goes as 1 / d, so the root does)
+			steps.transported = true;
+			steps.both = steps.surface > 0.0 && steps.transport > 0.0 ? steps.surface * steps.transport / (steps.surface + steps.transport) : 0.0;
+			return steps;
 		}
 		if (gases == 1 && nu_vapour != 0) {
 			const double dg = gas_diffusion(table, vapour, temperature);
@@ -342,7 +428,22 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		}
 		ratio = -1e300;
 	}
-	for (int i = 0; i < 8 && ratio > -1e300; ++i) {
+	// (Stage 1456) The search stays inside a bracket. `way`: C_eq lies over C (the crystal gives the species up) or under
+	// it (it is used up); `near`, the furthest point met this side of C_eq whose slope led on, `far` the nearest one
+	// past it, or this side of it with its slope turned back: a hydrate's affinity turns down past the hydrate's own
+	// composition, 55.5 / n mol/kg, each mole dissolved taking n of the water, so a step that lands by that turn was
+	// thrown anywhere (magnesium sulfate heptahydrate at 55 C from 0.08 mol/kg: to e^14 times it). A step that leaves
+	// the bracket, or turns back this side of C_eq, is the bracket's middle instead, and the search then goes on by its
+	// own rule to 40 rounds. No root under the turn (the hydrate melts in its own water): the turn itself, its own
+	// composition at its face. Where no step is refused, the steps are as they were, to the bit; a start whose own
+	// slope is turned back is searched as before
+	const double way = used ? -1.0 : 1.0;
+	double near = 0.0, far = HUGE_VAL; // way * ratio
+	bool open = true, halved = false; // the bracket kept; a step refused
+	for (int i = 0; i < (halved ? 40 : 8) && ratio > -1e300; ++i) {
+		if (at == 0.0) {
+			break;
+		}
 		const double from = static_cast<double>(here.amount[x]);
 		const int64_t dn = here.amount[x] / 1000000 > 0 ? here.amount[x] / 1000000 : 1;
 		const CellState held = here;
@@ -350,10 +451,30 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		const double moved = affinity(table, here, reaction.terms(), temperature, defined, meta);
 		here = held;
 		const double slope = (moved - at) / log((from + static_cast<double>(dn)) / from); // J/mol per unit of ln n
-		if (!defined || !(slope != 0.0) || slope != slope) {
+		const bool sloped = defined && slope != 0.0 && slope == slope;
+		double step = sloped ? -at / slope : 0.0;
+		if (open) {
+			const bool before = (at > 0.0) == forward; // this side of C_eq
+			const bool onward = sloped && (before ? way * step > 0.0 : way * step < 0.0);
+			const double v = way * ratio;
+			if (before && onward) {
+				near = v > near ? v : near;
+			} else if (i == 0) {
+				open = false;
+			} else {
+				far = v < far ? v : far;
+			}
+			if (open) {
+				const double to = way * (ratio + step);
+				if (!onward || !(to > near) || !(to < far)) {
+					step = way * 0.5 * (near + far) - ratio;
+					halved = true;
+				}
+			}
+		}
+		if (!open && !sloped) {
 			return steps;
 		}
-		const double step = -at / slope;
 		ratio += step;
 		if (ratio > 700.0) {
 			return steps; // it carries away far faster than the surface could make it

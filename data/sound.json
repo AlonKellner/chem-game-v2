@@ -18,6 +18,7 @@
 	"glide_s": 0.1,
 	"events_speed_most": 60,
 	"gain_glide_s": 0.03,
+	"speed": { "silent_x": 10, "glide_s": 0.4, "cue": { "pa": 0.003, "pink_hz": 600, "brown_hz": 400, "power": 0.5, "fall_db": 3 } },
 	"air_sound_m_s": 343,
 	"air_kg_m3": 1.204,
 	"column": { "end": 0.6133, "gain": 8.0, "least_q": 0.5, "most_q": 30 },
@@ -28,7 +29,7 @@
 		"bubble": { "least_m": 0.25e-3, "most_m": 2.5e-3, "exponent": 2.5 }
 	},
 	"drop": { "bubble": 0.5, "share": 0.6 },
-	"wall": { "young_pa": 63e9, "kg_m3": 2230, "poisson": 0.2, "q_dry": 300, "q_wet": 30, "gain": 0.4 },
+	"wall": { "q_dry": 300, "q_wet": 30, "gain": 0.4 },
 	"surface": { "merge": 1000, "grown": { "least": 3, "most": 15, "exponent": 2 }, "burst_excitation": 0.25, "cycles": 3, "depth": 0.25, "rising_excitation": 0.012, "click_s": 0.001, "click_pa": 2e-4 },
 	"flame": {
 		"roar": { "efficiency": 5e-10, "at_w": 950.6, "premix": 0.4, "air_power": 1.5, "m_s": 18, "q": 0.8, "below": 0.5 },

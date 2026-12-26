@@ -4,6 +4,8 @@
 #include "lab/breath.hpp"
 #include "lab/colour.hpp"
 
+#include <set>
+
 namespace lab {
 
 auto Ui::Impl::paint_part(int index, const Rect &r) -> void {
@@ -229,6 +231,33 @@ auto Ui::Impl::paint_signals() -> void {
 	}
 }
 
+// (Stage 1517, GAME_SPEC §13.10) which of a secret's classes a goal term reads: "" for what the eye or the bench tells
+// freely (a colour by name, a label, a temperature, the apparatus' own settings), else contents, volume, ph, pressure,
+// conductivity or mass; what is not named here is contents (a species' amount, a spectrum), the strict side
+static std::string secret_class(const Quantity &q) {
+	static const std::set<std::string> free{ "colour", "labelled", "celsius", "tap", "valve", "holder", "hand_n", "tubes" };
+	const std::string &w = q.what;
+	if (free.count(w) > 0) {
+		return "";
+	}
+	if (w == "ph") {
+		return "ph";
+	}
+	if (w == "kpa" || w == "pressure") {
+		return "pressure";
+	}
+	if (w == "conductivity" || w == "us_cm") {
+		return "conductivity";
+	}
+	if (w == "reads_g" || w == "mass") {
+		return "mass";
+	}
+	if (q.measure == "mL" || (w.size() > 3 && w.compare(w.size() - 3, 3, "_ml") == 0)) {
+		return "volume";
+	}
+	return "contents";
+}
+
 auto Ui::Impl::paint_slots() -> void {
 	for (const int k : shown_slots()) {
 		const Rect r = slot_rect(k);
@@ -269,7 +298,10 @@ auto Ui::Impl::paint_slots() -> void {
 			std::string says = t.quantity.what == "colour" || t.quantity.what == "labelled" ? "is " + shown(t.quantity, meets(t.comparison, 1.0, std::nullopt) ? 1.0 : 0.0) : std::string(op_name(t.comparison.op)) + " " + shown(t.quantity, t.comparison.a);
 			text(r.x + 6, y, says, DIM, 10);
 			y += 12;
-			if (!held.empty() && view.limits.card_values) { // (Stage 214: none where the open file keeps card values)
+			// (Stage 1517) nor a value a secret bench keeps of what was handed in: 52's slot told its calcium
+			const std::string kept = secret_class(t.quantity);
+			const bool keeps = view.secret && !kept.empty() && view.limits.hides(held, kept);
+			if (!held.empty() && view.limits.card_values && !keeps) { // (Stage 214: none where the open file keeps card values)
 				const std::optional<double> now = measure(view, Quantity{ held, t.quantity.what, t.quantity.measure });
 				const bool ok = now && meets(t.comparison, *now, std::nullopt);
 				const auto it = std::find_if(view.items.begin(), view.items.end(), [&](const ItemView &v) { return v.id == held; });
@@ -555,6 +587,20 @@ auto Ui::Impl::paint() -> void {
 auto Ui::Impl::paint_pour_bar() -> void {
 	const std::optional<Bar> pour = pour_bar();
 	if (!pour) {
+		// (Stage 1400) a standing vessel's fill bar: its line where the pointer is over it, or what it fills to, or what
+		// it holds
+		if (const std::optional<Bar> stand = tap_fill < 0 ? tap_bar() : std::nullopt) {
+			const double has = std::min(view.items[static_cast<size_t>(stand->item)].held_ml(), stand->capacity);
+			const double line = stand_running ? stand_to : stand_preview_y >= 0.0f ? bar_line(*stand, has, stand_preview_y) : std::max(bar_ml, has);
+			paint_bar(*stand, line, text_of("%.0f mL after", line * stand->scale), stand_running ? BAR_WRITING : GOOD, GUIDE, bar_colours, bar_bed);
+			pour_said.target = text_of("to be held: %.0f mL", line * stand->scale);
+		}
+		return;
+	}
+	if (tap_fill >= 0) { // (Stage 1398) what it is to hold: waiting its second, or filling to it
+		const uint32_t line = tap_running ? BAR_WRITING : GOOD;
+		paint_bar(*pour, bar_ml, text_of("%.0f mL after", bar_ml * pour->scale), line, GUIDE, bar_colours, bar_bed);
+		pour_said.target = text_of("to be held: %.0f mL", bar_ml * pour->scale);
 		return;
 	}
 	// the target: waiting its second, or pouring to it
@@ -851,6 +897,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 		text(SPEED_TRACK.x + 180, SPEED_TRACK.y + SPEED_TRACK.h + 14, "keeping " + speed_text(achieved), WARN, 14);
 	}
 	paint_labels(); // (Stage 1245) over the room, under every panel
+	paint_signs(); // (Stage 1367) each vessel's reaction signs, beside its top-right corner
 	paint_booknotes(); // (Stage 679) over the room, under every panel opened by a press
 	if (!opened.empty()) {
 		paint_circuit();
@@ -1324,8 +1371,10 @@ auto Ui::Impl::box(std::string_view what, Rect &r) const -> bool {
 			for (const char *n : KINDS) {
 				buttons.push_back(notebook_rect(std::string("calc:") + n));
 			}
-			for (const char *n : PAGES) {
-				buttons.push_back(notebook_rect(std::string("ref:") + n));
+			for (int k = 0; k < PAGE_COUNT; ++k) {
+				if (Rect strip; ref_button(k, strip)) {
+					buttons.push_back(strip); // (Stage 1486: the pages the bench gives)
+				}
 			}
 			for (const char *n : { "plan:target", "plan:grams", "plan:purity", "plan:add", "plan:remove", "plan:goal" }) {
 				buttons.push_back(notebook_rect(n));
@@ -1335,7 +1384,7 @@ auto Ui::Impl::box(std::string_view what, Rect &r) const -> bool {
 					buttons.push_back(notebook_rect(n + std::to_string(k)));
 				}
 			}
-			for (const char *n : { "calc:prev", "calc:next", "calc:note" }) {
+			for (const char *n : { "calc:prev", "calc:next", "calc:note", "calc:compendium" }) {
 				buttons.push_back(notebook_rect(n));
 			}
 			for (int k = 0; k < 8; ++k) {
