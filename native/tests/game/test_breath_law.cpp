@@ -35,6 +35,10 @@ TEST_CASE("measured: NIOSH's limits for the gases the lab makes, as its Pocket G
 	CHECK(gas("bromine_vapour").rel_ppm == doctest::Approx(0.1));
 	CHECK(gas("bromine_vapour").stel_ppm == doctest::Approx(0.3));
 	CHECK(gas("bromine_vapour").idlh_ppm == doctest::Approx(3.0));
+	// (Stage 1364) hydrogen chloride, npgd0332: "C 5 ppm (7 mg/m3)", IDLH "50 ppm"
+	CHECK(gas("hydrogen_chloride").rel_ppm == doctest::Approx(5.0));
+	CHECK(gas("hydrogen_chloride").stel_ppm == doctest::Approx(5.0));
+	CHECK(gas("hydrogen_chloride").idlh_ppm == doctest::Approx(50.0));
 	// every gas's limits in their own order, and none of them none
 	for (const lab::breath::Limits &g : lab::breath::gases()) {
 		CHECK_MESSAGE(g.rel_ppm > 0.0, g.id);

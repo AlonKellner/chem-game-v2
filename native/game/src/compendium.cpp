@@ -360,10 +360,13 @@ bool Memory::look(std::string_view symbol) {
 	return looked.emplace(std::string(symbol), true).second;
 }
 
-void Memory::seen() {
-	for (auto &[symbol, fresh] : looked) {
-		fresh = false;
+bool Memory::seen(std::string_view symbol) {
+	const auto at = looked.find(std::string(symbol));
+	if (at == looked.end() || !at->second) {
+		return false;
 	}
+	at->second = false;
+	return true;
 }
 
 std::vector<Row> rows(const chem::SpeciesTable &table, const std::set<std::string> &met, std::string_view query, int filter, std::string_view label) {
