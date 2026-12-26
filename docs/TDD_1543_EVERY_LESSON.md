@@ -1,6 +1,6 @@
 # Stage 1543: a train plays every lesson its change reaches
 
-Tooling; no behaviour, no record, no limit moves. From Gate's handover (`docs/HANDOVER_GATE.md` on `stage-1526`).
+Tooling; no behaviour, no record, no limit moves. From Gate's handover (`docs/HANDOVER_GATE.md`, which lands with this stage).
 
 ## The hole
 
@@ -21,7 +21,7 @@ magnesium oxide 2, the demo 1. So the hole is narrow, and what closes it need no
 - **Alum's** (198 s) stays with main's long run: `tools/ci/main_only.txt` (Stage 308) takes it out of a land's gate before this rule.
 - **Long script tests** (`reads_key`): `slots_self_test` (52 s), `gate_queue` (24 s) and `asan_frames` (22 s) run no built program, so
   over the limit they had no key, and no branch gate ran them or named them among those left out. They are now keyed by what they read, as
-  they are where no limit holds them, and share the 1,320 s: they run where the change reaches them. The first two had no `reads:` label and have one now.
+  they are where no limit holds them, and share the 1,320 s: where the change reaches them they run, the cheapest first as every entry there. The first two had no `reads:` label and have one now.
 
 ## What it costs
 
@@ -31,6 +31,9 @@ under the slowest shard of the last game train (4.8 min). A train that took 66 r
 
 ## Not covered
 
+- `slots_self_test` in a wide change: in this stage's first gate (run 51929894232) `asan_frames` and `gate_queue` ran, and it, 52 s, was left
+  out behind 49 cheaper entries of the 265 reached. Where only the tools change, the entries that read none of the change are set aside first
+  (Stage 899), so a change to `slots.py` alone runs it.
 - The other lessons' person runs are inside `verify_golden.ID` with the golden record, and stay within the 1,320 s.
 - The runs by keys alone (`verify_keys.*`): 102 entries, 1,814 s. ammine's failed with the same fault.
 
@@ -38,4 +41,4 @@ under the slowest shard of the last game train (4.8 min). A train that took 66 r
 
 `tools/test_gate_cache.py`: the rule on a train of the game, of the tools, of an unknown change, and on a branch's gate; then a whole selection
 from a small repository with a 60 s budget: the 94 s lesson runs in the train alone (it fails with the rule taken out), and a 52 s script test
-is a hit until a module it imports changes.
+is a hit until a module it imports changes. It brings a reach map of its own: the first gate failed on this test, since a runner's shard has none.

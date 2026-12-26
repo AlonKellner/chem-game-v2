@@ -544,6 +544,11 @@ with tempfile.TemporaryDirectory() as d:
         open(costs, "w").write("own.1 1 52.0\nown.2 1 1.0\nverify_golden.ammine.person 1 94.0\n---\n")
         most, gate_cache.REACHED_MOST_S = gate_cache.REACHED_MOST_S, 60.0
         os.environ["GATE_IMPACT"], told = "1", os.environ.pop("GATE_MESSAGE", None)
+        # (a map of its own: a runner's shard has none, and with none nothing over the limit is told to be reached)
+        maps, base = os.environ.get("IMPACT_FILE"), os.environ.pop("GATE_BASE", None)
+        os.environ["IMPACT_FILE"] = os.path.join(d, "map.json")
+        open(os.environ["IMPACT_FILE"], "w").write(json.dumps({"verify_golden.ammine.person": {
+            "version": impact.VERSION, "sources": [], "data": ["data/told.json"], "test_file": None}}))
         limited = lambda: sorted(gate_cache.select(build, 1, None, True, limits=[(costs, 11.0)]).run)
         with contextlib.redirect_stdout(io.StringIO()):
             as_it_was = limited()
@@ -553,8 +558,10 @@ with tempfile.TemporaryDirectory() as d:
             train = limited()
         gate_cache.REACHED_MOST_S = most
         os.environ.pop("GATE_MESSAGE")
-        if told is not None:
-            os.environ["GATE_MESSAGE"] = told
+        os.environ.pop("IMPACT_FILE")
+        for name, value in (("GATE_MESSAGE", told), ("IMPACT_FILE", maps), ("GATE_BASE", base)):
+            if value is not None:
+                os.environ[name] = value
         check(f"long script test: passed as it is, no run: {as_it_was}", "own.1" not in as_it_was)
         check(f"long script test: its script changed, it runs: {changed}", "own.1" in changed and "own.2" in changed)
         check("lesson: past the budget, left out of a branch's gate", "verify_golden.ammine.person" not in as_it_was + changed)
