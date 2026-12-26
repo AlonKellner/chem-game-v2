@@ -8,6 +8,7 @@
 #include "lab/smooth.hpp"
 #include "lab/smooth_screen.hpp"
 #include "lab/ui.hpp"
+#include "paced_hand.hpp"
 #include "reach.hpp"
 #include "pupil.hpp"
 
@@ -63,59 +64,6 @@ const char *FILLING = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"
 
 // A hand at a person's pace (as test_ui_candle.cpp's, Stage 783): the pointer glides over frames of 1/60 s, rests about a
 // second between gestures, holds its button a tenth of a second in a click. `frame` plays one frame.
-struct PacedHand {
-	static constexpr int GLIDE = 45, REST = 60, PRESS = 6;
-	lab::Ui &ui;
-	std::function<void()> frame;
-	float x = 960.0f, y = 20.0f;
-	bool down = false;
-	int mods = 0;
-
-	PacedHand(lab::Ui &screen, std::function<void()> play) :
-			ui(screen), frame(std::move(play)) {}
-
-	void frames(int n) {
-		for (int k = 0; k < n; ++k) {
-			ui.pointer(x, y, down, mods);
-			frame();
-			REQUIRE_MESSAGE(!ui.lab().failed(), ui.message());
-		}
-	}
-	void rest() { frames(REST); }
-	void glide_to(float to_x, float to_y) {
-		const float from_x = x, from_y = y;
-		for (int k = 1; k <= GLIDE; ++k) {
-			const float t = static_cast<float>(k) / static_cast<float>(GLIDE);
-			x = from_x + (to_x - from_x) * t;
-			y = from_y + (to_y - from_y) * t;
-			frames(1);
-		}
-	}
-	void glide(const std::string &what) {
-		std::vector<std::array<float, 2>> way;
-		REQUIRE_MESSAGE(reach::way_to(ui, what, x, y, down, way), "not on the screen: " << what);
-		for (const auto &point : way) {
-			glide_to(point[0], point[1]);
-		}
-	}
-	void press(bool held, int with = 0) {
-		down = held;
-		mods = with;
-		frames(1);
-	}
-	void click_here(int with = 0) {
-		press(true, with);
-		frames(PRESS);
-		press(false, with);
-		mods = 0;
-	}
-	void click(const std::string &what, int with = 0) {
-		rest();
-		glide(what);
-		frames(PRESS);
-		click_here(with);
-	}
-};
 
 std::string repo_text(const std::string &relative) {
 	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + relative);
@@ -329,8 +277,7 @@ void stirred_walk(bool filling) {
 	screen = std::make_unique<lab::SmoothScreen>(*ui, open);
 	walk = std::make_unique<lab::SmoothWalk>(*screen, lab::SmoothMeasure{}, excluded);
 	walking = true;
-	const int walked_from = played;
-	double filled_g = 0.0, filled_s = 0.0, emptied_g = 0.0, emptied_s = 0.0, let_go_s = -1.0;
+	double filled_g = 0.0, filled_s = 0.0, emptied_g = 0.0, emptied_s = 0.0;
 	lab::ItemView full;
 	if (filling) {
 		hand.click("item:jug");
@@ -344,9 +291,8 @@ void stirred_walk(bool filling) {
 		}
 		filled_g = water_g(ui->lab(), "cup");
 		filled_s = (played - pressed) / 60.0;
-		let_go_s = (played - walked_from) / 60.0;
 		hand.press(false);
-		hand.frames(60);
+		hand.frames(3 * 60); // (Stage 1572: three seconds, the jug eased back and its stream landed)
 		full = item(ui->lab(), "cup");
 	} else {
 		// at its brim, poured into the jug to clear of its margin (the same minute's limit)
@@ -374,6 +320,9 @@ void stirred_walk(bool filling) {
 		CHECK(roomy.vortex > 0.5);
 		CHECK(filled_g >= 74.0);
 		CHECK(lab::grams(full, "water") > filled_g - 0.05);
+		// (Stage 1572, Screen's 1534: let go, the jug eases back and no more leaves its lip than its turn allows: the cup no
+		// fuller than its brim, some 74.1 g)
+		CHECK(lab::grams(full, "water") <= 74.1);
 		CHECK(full.vortex < 1e-3);
 	} else {
 		CHECK(roomy.vortex < 1e-3);
@@ -381,15 +330,7 @@ void stirred_walk(bool filling) {
 	}
 	CHECK(screen->failure() == "");
 	CHECK(report.shown > 0);
-	// (main's own, not the stir's: the jug's press let go over the cup, its stream's tail ends in the cup's picture at once,
-	// the same row at the same moment on main's code (some 0.35 s after the press is let go: TDD §4); Screen's Stage 1534
-	// makes it smooth and takes this out. Any other row is this stage's)
-	size_t own = 0;
-	for (const lab::SmoothFound &f : report.found) {
-		own += filling && f.screen_s >= let_go_s && f.screen_s <= let_go_s + 1.0 ? 0 : 1;
-	}
-	MESSAGE("the press let go at " << let_go_s << " s of the walk");
-	CHECK(own == 0);
+	CHECK(report.found.empty()); // (Stage 1572: a held pour let go ends smoothly, Screen's 1534)
 }
 } // namespace
 
