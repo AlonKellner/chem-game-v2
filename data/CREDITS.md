@@ -527,6 +527,8 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `reactions.json`: (Stage 1196) Tomaszewicz and Kotfica 2004 (Coats-Redfern), read only as Hayat's thesis quotes them: 58.5, 117.0 and 179.0 kJ/mol "for the respective stages", which it does not name. That they are the three dehydrations in order is an assumption
 - `reactions.json`: (Stage 1196) to the DTG peaks of powder heated at 5 C a minute, 134, 178 and 345 C (Nandi, Deshpande and Kher 1979, as Russ. Chem. Rev. 85, 585 gives them; the atmosphere not stated), by the first-order peak condition, with the energies above
 - `reactions.json`: (Stage 1196) no source read: every soluble salt's, as the estimators' `soluble_salt` has them
+- `species.json`: NIST-JANAF table Cl-026 (Chase 1998), HCl(g) at 298.15 K: dfH -92.312 kJ/mol, S 186.901 and Cp 29.136 J/(mol K); Cp held constant (29.304 at 500 K, 29.575 at 600) (Stage 1364)
+- `species.json`: Tang, Cox and Kalberer 2014 (ACP 14, 9233), Table 6 and text: HCl in N2 or air (118 +- 7) Torr cm2/s at 296 K (0.1553 cm2/s at 1 atm), the mean of Matusca 1984 and Mian 1969 carried to 296 K; the power of the temperature 2.135 fitted here to Mian's five rows in N2 at 324 to 523 K, as ammonia's is to Weissman's; 0.1577 at 298.15 K (Stage 1364)
 
 ## Works of the United States government
 
@@ -574,6 +576,7 @@ A work of the United States government (NBS, NIST, USGS, NASA): not subject to c
 - `species.json`: (Stage 827) Goldberg, Kishore and Lennen 2002 (J. Phys. Chem. Ref. Data 31, 231), Table 7.63, L-tartaric acid at 298.15 K and no ionic strength: pK 3.036 and 4.366, 3.19 and 0.93 kJ/mol; from tartrate at nought
 - `species.json`: (Stage 827) their differences: Goldberg, Kishore and Lennen 2002, Table 7.63, -147 and -218 J/(mol K); their level sets cream of tartar's dissolving to no change of heat capacity, its crystal's 206 J/(mol K) being Kopp's
 - `breath.json`: NIOSH's Pocket Guide to Chemical Hazards, each gas's own page (reviewed 30 October 2019): its NIOSH REL's long-term value (TWA) and short-term value (ST), and its IDLH, in ppm by volume; chlorine is given a fifteen-minute ceiling and no mean, so that ceiling stands as both its limits
+- `breath.json`: NIOSH's Pocket Guide to Chemical Hazards, npgd0332 (reviewed 30 October 2019): REL a ceiling of 5 ppm and no mean, so that ceiling stands as both its limits, as chlorine's does; IDLH 50 ppm (Stage 1364)
 
 ## CC BY-NC 4.0
 
@@ -700,6 +703,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [atago2026nar1t] ATAGO Co., Ltd. (2026). Abbe refractometer NAR-1T LIQUID (Cat. No. 1211), catalogue page. (accessed 2026-12-14)
 - [atago2026nar2t] ATAGO Co., Ltd. (2026). NAR-2T instruction manual. (accessed 2026-12-14)
 - [bajul2017tartrate] Bajul; Gerbaud (2017). Effect of carboxymethylcellulose on potassium bitartrate crystallization on model solution and white wine. Journal of Crystal Growth 472, 54-63. https://doi.org/10.1016/j.jcrysgro.2017.03.024
+- [bates1919vapor] Bates; Kirschman (1919). The vapor pressures and free energies of the hydrogen halides in aqueous solution; the free energy of formation of hydrogen chloride. Journal of the American Chemical Society 41, 1991-2001. https://doi.org/10.1021/ja02233a016
 - [baur1976rutile] Baur, W. H. (1976). Rutile-type compounds. V. Refinement of MnO2 and MgF2. Acta Crystallographica Section B 32, 2200-2204. https://doi.org/10.1107/S0567740876007371
 - [beckman2008mls50] Beckman Coulter (2008). MLS-50 Rotor (TL-TB-023D).
 - [beckman2011analytical] Beckman Coulter (2011). An-50 Ti and An-60 Ti Analytical Rotor, Cells, and Counterbalance (LXL/A-TB-003HA).
@@ -872,6 +876,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [mcdowell2000iodine] McDowell (2000). The Distribution Constant of Iodine between Aqueous and Organic Phases. Journal of Chemical Education 77, 1213. https://doi.org/10.1021/ed077p1213
 - [mejia2008vle] Mejia; et al. (2008). Vapor–liquid equilibria and interfacial tensions for the ternary system acetone+2,2′-oxybis[propane]+cyclohexane and its constituent binary systems. Fluid Phase Equilibria 270, 75-86. https://doi.org/10.1016/j.fluid.2008.06.006
 - [merck2026iodine] Merck (2026). Iodine, product page MDA_CHEM-104760.
+- [mesmer1991ph] Mesmer; Holmes (1991). pH, definition and measurement at high temperatures (CONF-9108114-3). Oak Ridge National Laboratory. https://www.osti.gov/biblio/5388530
 - [meyerriecks2003color] Meyerriecks, W.; Kosanke, K. L. (2003). Color values and spectra of the principal emitters in colored flames. Journal of Pyrotechnics 18, 1-22. https://www.jpyro.co.uk/wp-content/uploads/j18_1_fglk1.pdf
 - [mhcc2005chlorate] Mt. Hood Community College (2005). Percent Potassium Chlorate in a Mixture (CH 104). https://mhchem.org/104/pdf104Labs/PercentKClO3.pdf
 - [mikron2026emissivity] Mikron (2026). [Infrared thermometry emissivity table].
@@ -894,6 +899,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [niosh2007ammonia] National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention (2007). NIOSH Pocket Guide to Chemical Hazards: Ammonia. https://www.cdc.gov/niosh/npg/npgd0028.html (accessed 2026-12-24)
 - [niosh2007bromine] National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention (2007). NIOSH Pocket Guide to Chemical Hazards: Bromine. https://www.cdc.gov/niosh/npg/npgd0064.html (accessed 2026-12-24)
 - [niosh2007chlorine] National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention (2007). NIOSH Pocket Guide to Chemical Hazards: Chlorine. https://www.cdc.gov/niosh/npg/npgd0115.html (accessed 2026-12-24)
+- [niosh2007hydrogenchloride] National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention (2007). NIOSH Pocket Guide to Chemical Hazards: Hydrogen chloride. https://www.cdc.gov/niosh/npg/npgd0332.html (accessed 2026-12-25)
 - [niosh2007sulfurdioxide] National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention (2007). NIOSH Pocket Guide to Chemical Hazards: Sulfur dioxide. https://www.cdc.gov/niosh/npg/npgd0575.html (accessed 2026-12-24)
 - [nist2026srd46] National Institute of Standards and Technology (2026). NIST Critically Selected Stability Constants of Metal Complexes (SRD 46) (46).
 - [nist2026thermoml] National Institute of Standards and Technology (2026). NIST/TRC ThermoML Archive. https://doi.org/10.18434/mds2-2422 (accessed 2026-11-28)
@@ -955,6 +961,8 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [shock1997inorganic] Shock; et al. (1997). Inorganic species in geologic fluids: Correlations among standard molal thermodynamic properties of aqueous ions and hydroxide complexes. Geochimica et Cosmochimica Acta 61, 907-950. https://doi.org/10.1016/s0016-7037(96)00339-0
 - [silvester1978derivatives] Silvester; Pitzer (1978). Thermodynamics of electrolytes. X. Enthalpy and the effect of temperature on the activity coefficients. Journal of Solution Chemistry 7, 327-337. https://doi.org/10.1007/bf00662893
 - [simoes2017radii] Simoes (2017). Estimation of the thermochemical radii and ionic volumes of complex ions. Inorganic Chemistry 56, 7566-7573. https://doi.org/10.1021/acs.inorgchem.7b01205
+- [simonson1994vapor] Simonson; Palmer; Carter (1994). Liquid-vapor partitioning of NaCl(aq) from concentrated brines at temperatures to 350 °C. Proceedings, Nineteenth Workshop on Geothermal Reservoir Engineering (Stanford), SGP-TR-147, 245-251. https://www.osti.gov/biblio/889220
+- [smith1914dissociation] Smith; Calvert (1914). The dissociation pressures of ammonium- and tetramethylammonium halides and of phosphonium iodide and phosphorus pentachloride. Journal of the American Chemical Society 36, 1363-1382. https://doi.org/10.1021/ja02184a003
 - [sotiriadou2023ethanol] Sotiriadou; et al. (2023). Reference Correlation for the Viscosity of Ethanol from the Triple Point to 620 K and Pressures Up to 102 MPa. International Journal of Thermophysics 44, 31. https://doi.org/10.1007/s10765-022-03149-z
 - [sotiriadou2024acetone] Sotiriadou (2024). Reference Correlations of the Viscosity and Thermal Conductivity of Acetone from the Triple Point to High Temperatures and Pressures. International Journal of Thermophysics 46(1). https://doi.org/10.1007/s10765-024-03465-6
 - [spie2012contact] SPIE (2012). [Contact angle of water on borosilicate slides as received]. Proc. SPIE 8351, 83512N.

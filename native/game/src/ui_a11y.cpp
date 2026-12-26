@@ -166,6 +166,7 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	const auto add = [&](std::string n) { out.push_back(std::move(n)); };
 	if (!puzzles.empty()) {
 		add("menu:puzzles"); // (Stage 1180)
+		add("menu:puzzles:order"); // (Stage 1435)
 	}
 	if (spoil_shown() != nullptr) {
 		add("spoilt:again"); // (Stage 1209)
@@ -822,6 +823,19 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		e.actions = { "press" };
 		if (starts(name, "label:") && name.ends_with(":answer")) {
 			e.actions.clear(); // (Stage 1246: shown, not pressed)
+		}
+		if (name == "menu:puzzles:order") { // (Stage 1435) the sequence, in words
+			e.value = puzzles_in_order ? "on: a puzzle opens once the one before it is solved" : "off: every puzzle open";
+			e.state |= puzzles_in_order ? a11y::On : 0u;
+		}
+		if (of == ListLayer && starts(name, "experiment:")) { // (Stage 1435) a puzzle's row: solved, open or locked, and why
+			for (int k = 0; k < static_cast<int>(catalogue.size()); ++k) {
+				const Experiment &x = catalogue[static_cast<size_t>(k)];
+				if (x.puzzle && name.substr(11) == x.id) {
+					const std::string lock = puzzle_lock(k);
+					e.value = done.count(x.id) != 0 ? "solved" : lock.empty() ? "open" : lock;
+				}
+			}
 		}
 		if (of == ListLayer && starts(name, "summary:")) {
 			if (const SectionView *s = section_of(name.substr(8))) {
