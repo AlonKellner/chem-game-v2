@@ -1,6 +1,20 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1280; the room's air is changed)
+## Unreleased (2026-12-26, Stage 1280; the room's air is changed, and a bench says what is outside it)
+
+- A bench's room may say what the air OUTSIDE it is (`outdoor_co2_ppm`), the room's own `co2_ppm` unless it names
+  another; a save older than the field reads it as the room's own share. One field could not carry both meanings a
+  bench puts on `co2_ppm`: a room naming 0 idealises the air of its whole world (`ksp`, `salts_ph`: no carbonic acid to
+  spoil a solubility product or a salt's pH) and must have none vented in, while a room filled with a quarter of it
+  means a local condition and wants ordinary air outside. A hundred rooms of the latter held more enthalpy than a
+  cell's integer range (-9.8 GJ against 9.2), so such a bench could not be built at all; now it says what is outside
+  and opens. Every bench in the repository is unchanged by this, and no golden moves for it.
+- The load path no longer adds a heat edge from the outdoors to the room. `Lab::build` leaves it out on purpose and
+  says why; `lab_save.cpp` still added one, so a bench built and the same bench loaded were two different worlds.
+- The dew's conservation is drawn round the whole world's air rather than the room's alone, since the vent moves steam
+  between them: wider in scope, the same 0.01 tolerance, and steam genuinely destroyed still fails it. Beside it, a
+  sealed room where the old room-only form holds exactly, and a corrupted trace the balance must refuse.
+
 
 - `docs/TDD_1280_WHAT_TAKES_THE_AIR.md`. GAME_SPEC §13.25, T-SAFE-2 (q1171's first condition: the room's size and its
   air changes cited). A room is not a jar. Its air is changed six times an hour, which is OSHA's own rate from 29 CFR
