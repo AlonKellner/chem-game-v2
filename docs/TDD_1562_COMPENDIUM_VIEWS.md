@@ -48,7 +48,7 @@ Alloys: the Inbox takes K to Chem's group when D is on main.
 How a vessel's contents are read for the recognizer (the readout's form); where the room's air composition lives
 (the kernel's air cells); whether signs (§13.24) carry a reaction's kind; whether `thermo` Gibbs comparison across
 species is already a routine; whether the progress file's reader refuses or ignores a key it does not know. Each is a
-first step of the stage that needs it.
+first step of the stage that needs it. (Stage 1563 settled all five, each with a test: `docs/TDD_1563_COMPENDIUM_SUBSTANCES.md`.)
 
 ## Phases
 

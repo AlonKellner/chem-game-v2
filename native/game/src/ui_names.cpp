@@ -368,6 +368,14 @@ auto Ui::Impl::name_through(float x, float y, std::string_view begun, bool throu
 			return "depth:" + id(in) + ":" + text_of("%.0f", *mm);
 		}
 	}
+	// (Stage 1573) a standing vessel's fill bar, as `locate` has it (Stage 1412's `fill:<id>@<mark>`): the mark under the hand,
+	// by the vessel's print, to the mL its marks read; the bar's keys' stop is `fill:<id>` alone
+	if (tap_fill < 0 && stand_vessel >= 0) {
+		if (const std::optional<Bar> bar = tap_bar(); bar && bar->scale > 0.0 && x >= bar->left && x <= bar->left + BAR_W && y >= bar->top() && y <= bar->foot) { // (its ends are its marks 0 and brim)
+			const double marks = std::clamp(bar->ml_at(y), 0.0, bar->capacity) * bar->scale;
+			return "fill:" + id(stand_vessel) + "@" + std::to_string(std::lround(marks));
+		}
+	}
 	std::vector<std::string> names = names_now();
 	// the bench's square under it (or the open circuit's), and a tubing's point while one is laid
 	if (rx >= BENCH.x && ry >= BENCH.y) {
