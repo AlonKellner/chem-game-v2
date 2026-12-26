@@ -1,6 +1,21 @@
 # The gates and the runners: a handover (Gate to Watch, 2026-12-26)
 
-The design for the long lessons is a document of its own on this branch (Stage 1526). Figures here are of the day they name.
+Figures here are of the day they name.
+
+## The long lessons' gate: notes for the design (not begun; Watch takes it)
+
+- **What happened**: `verify_golden.ammine.person` failed on main from 2026-12-26 00:01 ("not on the screen: panel:pour (step 5 (Water))", after 12
+  gestures, about 1 s). Trains e20310aed and 736cd4adc and 1435's gate reached it and left it out by the limit; so did the last passing gates of
+  1367, 1448, 1461, 1452 and 1480. The next train ran it only by 1364's `Gate-Must:`. Which stage broke it I did not trace.
+- **Why**: 94 s on record, and the 1,320 s go to the cheapest first: 89 of 375 long tests in e20310aed.
+- **The lessons over 11 s** (their recorded seconds): solubility 234, alum 198, triiodide 120, ammine 94, extraction 82, ethanol_rises 80, isopycnic 30,
+  sulfate 29, soap 28, gravimetric 25, entropy 17, emulsion 15. Alum's is in `tools/ci/main_only.txt` too (Stage 308).
+- **Where**: the entries, `native/CMakeLists.txt` at `verify_golden.${chem_experiment_id}.person`; the choice, `reached_chosen` in `tools/gate_cache.py`.
+- **Two ways, neither measured**: each lesson's opening as a short entry of its own; or its whole path of gestures without the chemistry at full
+  length, which would also see a fault at the 90th gesture. I have not read whether `chem_tool verify` can do either.
+- **To measure**: past `.person` failures on trains and main (`ci.py failures RUN`, kept in `~/Library/Caches/chem-game-v2/ci_failures/`), at which gesture
+  each failed, and the minutes a gate would pay.
+- **The closing line**: a train should name what it left out as loudly as a failure; `ci.py left` has the names, but not the three script tests below.
 
 ## Half done
 
