@@ -73,7 +73,7 @@ void boil_down(lab::Lab &l, const std::string &vessel, double left, double valve
 
 constexpr const char *BENCH = "data/puzzles/four_clear_cups.json";
 const std::vector<std::string> CUPS = { "cup_a", "cup_b", "cup_c", "cup_d", "cup_e" };
-const std::vector<std::string> TUBES = { "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10" };
+const std::vector<std::string> TUBES = { "t1", "t2", "t3", "t4", "t5", "t6" };
 
 double solids(const lab::Lab &l, const std::string &id) {
 	return grams_in(l, id, "sodium_chloride") + grams_in(l, id, "potassium_nitrate");
@@ -193,7 +193,7 @@ TEST_CASE("puzzles: 41, five clear cups: chalk finds the acid; the acid and a cr
 	REQUIRE(!water.empty());
 	REQUIRE(salts.size() == 2);
 	// 4. a little of each crusting cup boiled down to a third and stood in the ice: crystals from the saltpetre alone
-	const double first = cold_back(*l, salts[0], "t6", 1.5), second = cold_back(*l, salts[1], "t7", 1.5);
+	const double first = cold_back(*l, salts[0], "pan_1", 1.5), second = cold_back(*l, salts[1], "pan_2", 1.5);
 	MESSAGE("boiled down and cooled: " << salts[0] << " " << first << " g, " << salts[1] << " " << second << " g of crystals");
 	CHECK(std::max(first, second) > 0.1); // (some 0.29 g by the sums)
 	CHECK(std::min(first, second) < 0.005);

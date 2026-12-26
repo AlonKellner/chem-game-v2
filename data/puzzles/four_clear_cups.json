@@ -194,58 +194,6 @@
 			"label": "tube"
 		},
 		{
-			"id": "t7",
-			"kind": "vessel",
-			"glassware": "test_tube",
-			"volume_ml": 18,
-			"wall": "glass",
-			"wall_g": 25,
-			"at": [
-				22,
-				23
-			],
-			"label": "tube"
-		},
-		{
-			"id": "t8",
-			"kind": "vessel",
-			"glassware": "test_tube",
-			"volume_ml": 18,
-			"wall": "glass",
-			"wall_g": 25,
-			"at": [
-				23,
-				23
-			],
-			"label": "tube"
-		},
-		{
-			"id": "t9",
-			"kind": "vessel",
-			"glassware": "test_tube",
-			"volume_ml": 18,
-			"wall": "glass",
-			"wall_g": 25,
-			"at": [
-				24,
-				23
-			],
-			"label": "tube"
-		},
-		{
-			"id": "t10",
-			"kind": "vessel",
-			"glassware": "test_tube",
-			"volume_ml": 18,
-			"wall": "glass",
-			"wall_g": 25,
-			"at": [
-				25,
-				23
-			],
-			"label": "tube"
-		},
-		{
 			"id": "chalk",
 			"kind": "vessel",
 			"glassware": "beaker",
@@ -253,7 +201,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				27,
+				28,
 				23
 			],
 			"label": "crumbs of chalk",
@@ -276,6 +224,32 @@
 				23
 			],
 			"label": "dish"
+		},
+		{
+			"id": "pan_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				22,
+				23
+			],
+			"label": "pan"
+		},
+		{
+			"id": "pan_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				25,
+				23
+			],
+			"label": "pan"
 		},
 		{
 			"id": "bath",
