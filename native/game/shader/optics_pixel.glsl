@@ -11812,7 +11812,7 @@ float moved_stride(float moved, float before) {
 // does not; and where the two pictures are one, neither's edge is near and the pixel is as right as it was.
 bool carried_over_another(Path q) {
 	int n = min(int(scene_vec(CARRY_BASE).x), CARRY_MOST);
-	if (n <= 0 || q.layers < 2 || q.refractor < 0) {
+	if (n <= 0 || q.refractor < 0) {
 		return false;
 	}
 	bool went = false;
@@ -11835,6 +11835,15 @@ bool carried_over_another(Path q) {
 		}
 		went = went || carried;
 		stood = stood || !carried;
+	}
+	// (Stage 1578) or through it the edge of one of the screen's panels (the seventh and eighth vecs): within a panel the
+	// bench's ruling is drawn behind glass, past it not, and the edge stood where the carried vessel went
+	vec4 went_in = scene_vec(HEADER_VECS + q.refractor * BODY_VECS);
+	for (int k = 0; k < 2; k++) {
+		vec4 pane = scene_vec(6 + k);
+		bool edge_x = pane.y < went_in.y + went_in.w && went_in.y < pane.y + pane.w && ((pane.x > went_in.x && pane.x < went_in.x + went_in.z) || (pane.x + pane.z > went_in.x && pane.x + pane.z < went_in.x + went_in.z));
+		bool edge_y = pane.x < went_in.x + went_in.z && went_in.x < pane.x + pane.z && ((pane.y > went_in.y && pane.y < went_in.y + went_in.w) || (pane.y + pane.w > went_in.y && pane.y + pane.w < went_in.y + went_in.w));
+		stood = stood || (pane.z > 0.0 && (edge_x || edge_y));
 	}
 	return went && stood;
 }
