@@ -11639,6 +11639,8 @@ def main(argv):
         ci.PRIORITY = True
         import memory_cap  # (Stage 1586) past its cap it ends itself, said, and a new conductor starts
         memory_cap.guard("the land train's conductor", again=[sys.executable, "-I", os.path.abspath(__file__), "conduct"])
+        import slots
+        slots.start_play_hold()  # (Stage 1590) the older copies of slots.py keep to the play guard too
         return conduct()
     if argv[:1] == ["queue"]:
         return show_queue()
