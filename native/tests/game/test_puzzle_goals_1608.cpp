@@ -41,18 +41,27 @@ void pour_forty_by_hand(lab::Lab &l) {
 
 } // namespace
 
-TEST_CASE("goals review: 7, by hand: three days of waiting and the top poured off, against ten minutes (Stage 1608)") {
+// the settling time, by hand: one cup per wait, the same pour; what the flask holds, and whether the goals are met
+static bool by_hand_after(double seconds, double &clay_g) {
 	std::string why;
-	auto days = lab::Lab::open(pupil::read("data/puzzles/cloud.json"), why);
-	REQUIRE_MESSAGE(days != nullptr, why);
-	run(*days, nlohmann::json{ { "do", "wait" }, { "seconds", 3 * 86400.0 } });
-	pour_forty_by_hand(*days);
-	MESSAGE("three days: " << grams_in(*days, "flask", "water") << " g of water and " << grams_in(*days, "flask", "kaolinite") << " g of clay in the flask; " << grams_in(*days, "cloudy", "kaolinite") << " g of clay left in the cup; goals met " << all_met(*days));
-	auto minutes = lab::Lab::open(pupil::read("data/puzzles/cloud.json"), why);
-	REQUIRE_MESSAGE(minutes != nullptr, why);
-	run(*minutes, nlohmann::json{ { "do", "wait" }, { "seconds", 600.0 } });
-	pour_forty_by_hand(*minutes);
-	MESSAGE("ten minutes: " << grams_in(*minutes, "flask", "water") << " g of water and " << grams_in(*minutes, "flask", "kaolinite") << " g of clay in the flask; goals met " << all_met(*minutes));
-	CHECK_FALSE(all_met(*minutes)); // the cloud goes with it after minutes
-	CHECK(all_met(*days));           // PHYSICS, not an exploit (if it holds): the days cost the player their time
+	auto l = lab::Lab::open(pupil::read("data/puzzles/cloud.json"), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	run(*l, nlohmann::json{ { "do", "wait" }, { "seconds", seconds } });
+	pour_forty_by_hand(*l);
+	clay_g = grams_in(*l, "flask", "kaolinite");
+	return all_met(*l);
+}
+
+TEST_CASE("goals review: 7, by hand: the clay settles in hours, not minutes: not met at ten minutes, met after a long wait; physics, not an exploit (Stage 1608)") {
+	// (Stage 1608; the review found the first claim, "days", false: Stokes' law gives a 1.5 um grain about 2 um/s, a few mm an hour,
+	// and 50 mL stands only about 14 mm deep in this beaker.) The hours are measured here, not told.
+	double clay = 0;
+	for (const double hours : { 1.0, 2.0, 3.0, 6.0 }) {
+		const bool met = by_hand_after(hours * 3600.0, clay);
+		MESSAGE(hours << " h: " << clay << " g of clay in the flask; goals met " << met);
+	}
+	CHECK_FALSE(by_hand_after(600.0, clay)); // the cloud goes with it after minutes
+	CHECK(clay > 0.1);
+	CHECK(by_hand_after(6 * 3600.0, clay)); // PHYSICS: hours of the player's time, and the paper does it in seconds
+	CHECK(clay <= 0.002);
 }
