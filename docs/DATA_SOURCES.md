@@ -40,7 +40,9 @@ These rows are in `data/species.json` and used by the game. Sources:
 - **Cp** is the Shomate fit of Chase 1998, as listed in the WebBook, evaluated at 298.15 K:
   `Cp = A + B t + C t² + D t³ + E/t²`, `t = T/1000`. The game holds it constant (GAME_SPEC §20).
 - **ISO 3585**: borosilicate glass 3.3, mean specific heat 0.8 kJ/kg·K over 20–100 °C and density
-  2.23 g/cm³; the same figures are in SCHOTT's DURAN data sheet.
+  2.23 g/cm³; the same figures are in SCHOTT's DURAN data sheet. (Stage 1452) Its density, Young's modulus and Poisson's
+  ratio have one home, `data/walls.json` `shock.materials.glass`, read by the balance (a wall's air), the sound of a
+  wall and the thermal shock alike; `optics/media.json` keeps its own for the optics' table set (a model's set may differ).
 
 | Species | ΔHf° (kJ/mol) | S° (J/mol·K) | Cp (J/mol·K) | Source |
 |---|---|---|---|---|
@@ -420,7 +422,7 @@ Until Stage 675 they were Lienhard, *A Heat Transfer Textbook* 6.00, Table A.3, 
 conductivity is up to 1 % lower (the 2011 formulation), the viscosity up to 0.5 %, the rest within 0.1 %; the expansion within
 2 % from 12 °C up, and by 0.03 × 10⁻⁴ a kelvin about 4 °C, where it passes through nought.
 
-**Surface tension**, `surface_tension`: Lienhard's **eq. 9.2a** (IAPWS), σ = 235.8 (1 − T/Tc)^1.256 [1 − 0.625
+**Surface tension**, `surface_tension` (Stage 1452: the core's, `data/flow.json` `tension`, the IAPWS release itself: its one home; it stood here in `data/boiling.json` too, the same numbers in mN/m): Lienhard's **eq. 9.2a** (IAPWS), σ = 235.8 (1 − T/Tc)^1.256 [1 − 0.625
 (1 − T/Tc)] mN/m, Tc 647.096 K: 58.9 mN/m at 100 °C (his Example 9.2's 0.0589), 72.0 at 25 °C.
 
 **Natural convection off the floor** (code, `lab::bubbles::convection`): a plate heated from below, facing up,
@@ -3495,7 +3497,7 @@ amount). Pitzer's β are water's, held in the mixture (none read).
   record read, "ethanol + water, Relative permittivity at zero frequency", 293.15 K, 91.3 kPa): x(ethanol) 0, 0.05, 0.1,
   0.2 ... 0.9, 0.95, 0.98, 1: 79.99, 74.7, 69.4, 59.98, 52.2, 46.1, 41.1, 37.01, 33.5, 30.36, 27.55, 26.28, 25.53,
   25.02, read straight between its rows; water's 79.99 and ethanol's 25.02 its ends (Malmberg and Maryott 1956 give
-  water 80.10 at 20 C; NBS Circular 514 ethanol 25.07 at 20 C). At other temperatures the same (Åkerlöf 1932, which
+  water 80.10 at 20 C; NBS Circular 514 ethanol 25.07 at 20 C). (Stage 1452) Water has two by design: the mixture's 79.99 (`data/liquids.json`) is this series' own end, so a mixture's runs to pure water with no step; the solvent's by temperature (`data/solutions.json`, Malmberg and Maryott, 80.10 at 20 C) is the ions' atmosphere's. They are held together, the first to the series' row exactly and within half a percent of the second (`liquids: water's dielectric constant in a mixture is the ethanol series' own end, and within half a percent of its table by temperature at 20 C`). At other temperatures the same (Åkerlöf 1932, which
   has them, not read: paywalled). Primary.
 - **Acetone's**: 20.7 at 25 C, Engineering ToolBox's table (a secondary compilation; the CRC Handbook's not read).
   Weak. A mixture without a measured pair table takes its liquids' mole-fraction mean (a model choice; no salt in
@@ -4420,6 +4422,7 @@ Kaolinite, Al2Si2O5(OH)4, a white clay whose grains stay up in clean water and c
 The sources disagree on the critical concentration: Goldberg, Forster and others (1991; USDA-ARS P1143, table 1) found a
 sodium kaolinite clumped with no salt at pH 5.8 and at 69 mM only at pH 8.8. The acidity's part is not modelled
 (GAME_SPEC §20, `clay_by_salt`). No measured critical concentration in an aluminium or iron(III) salt was found.
+
 ## Pink rock salt (Stage 1177)
 `data/species.json` `hematite` and `pink_rock_salt`, `data/reactions.json` `pink_rock_salt_dissolution`. Read 2026-12-24.
 | Hematite's enthalpy of formation, entropy, heat capacity | −826.2 ± 1.3 kJ/mol, 87.40 and 104.05 J/(mol K) | Robie and Hemingway (1995), USGS Bulletin 2131 | measured |
@@ -4431,6 +4434,7 @@ sodium kaolinite clumped with no salt at pH 5.8 and at 69 mM only at pH 8.8. The
 red; common in potash salts, rare in the halite of Texas and New Mexico. No work was found that gives the size of the specks or ties a pink salt's iron to
 hematite by measurement: the specks' 1 µm is the game's. Hematite in cold dilute acid goes at some 4e-10 mol/(m² s) at pH 0 (Palandri and Kharaka 2004):
 nothing in a lab's hour, so no reaction with acid is given.
+
 ## Iodine (Stage 382)
 
 Iodine as crystals and as a violet vapour, and its sublimation (GAME_SPEC §8 Iodine;
@@ -4766,6 +4770,7 @@ calibrated) is now the long wave's and a source's of no grains alone.
 wet, black mould 0.141 and 0.084 (Ångström 1925, as Lekner and Dorf 1988, *Appl. Opt.* 27, 1278 give them); opaque
 ooid sand some 10 % darker wetted, 16 % brighter submerged, translucent sands darker, crushed glass the most (Zhang and
 Voss 2006, *Appl. Opt.* 45, 8753); Spectralon 0.97 dry, 0.99 submerged (Voss and Zhang 2006).
+
 ## Ionic molar refractions (Stage 460)
 
 A solution's index (GAME_SPEC §12.3, "A solution's index"; `docs/TDD_460_GRADED_RAYS.md`): by Lorentz and Lorenz,
@@ -5938,6 +5943,7 @@ Confidence: high for silver iodate, good for lead chloride to 100 °C and in dil
 - **The growth's one check**: ten crystals of 1.5 mm grew to 2 or 3 mm, by eye, in 24 h at S' 1.23, 21 °C (Gerbaud, p. 155, Table 4.12): within a factor of 3.
 - **Not read**: C. Ratsimba's thesis (INP Toulouse, 1990), the growth law itself, not online; Dunsford and Boulton 1981, paywalled. No rate in
   plain water was found.
+
 ## Potassium nitrate's heat and entropy of solution (Stage 673)
 
 What the experiment `entropy` is held beside (its report's ideals; no input of the model's).
@@ -6121,6 +6127,7 @@ helium–argon at 293.15 K (Iwasaki and Kestin 1963): within 1.6 %; hydrogen–n
 1929): 1.5 % over at 20 % hydrogen, 4.0 % at 51 %, 6.6 % at 67 % and 7.9 % at 81 % (Wilke's rule is known to overstate
 mixtures rich in hydrogen); air (N₂ 79 %, O₂ 21 %, the table's composition) within 0.4 % of Lemmon and Jacobsen's
 18.54 µPa s at 300 K.
+
 ## Effusion through a pinhole (Stage 780)
 Buckingham and Edwards, *Efflux of gases through small orifices*, Scientific Papers of the Bureau of Standards 15
 (1920), No. 359 (NBS Sci. Paper 359): a test of Bunsen's method of a gas's density by its time of effusion. The gas in
@@ -6232,6 +6239,7 @@ AD0814879 (1967, archive.org/details/DTIC_AD0814879), read on the page 2026-12-2
   oxygen, three quarters through this stage, where most of the gas is the perchlorate's, which does not come apart in the game yet.
 - **Potassium perchlorate**: the NBS tables (Wagman et al. 1982), p. 2-331. Its density from its cell, 361.4 Å³, four formulas (Gottfried and
   Schusterius 1932, COD 1010611), 2.546 g/cm³; the temperature is not stated, and handbooks give about 2.52.
+
 ## A black card (Stage 945)
 `data/optics/media.json`, `surfaces.black_card`, a card painted matte black: **0.047, flat** across 380 to 780 nm.
 Marshall, J. L., Williams, P., Rheault, J.-P., Prochaska, T., Allen, R. D. and DePoy, D. L., "Characterization of the
@@ -6313,6 +6321,7 @@ that could be read gives a whole rate for one sample. Tests: `native/tests/test_
 - **To replace when read**: Nandi 1979 (Thermochim. Acta 32, 143), Tomaszewicz and Kotfica 2004 (J. Therm. Anal. Calorim. 77, 25).
 - **Not modelled**: the solids taking water up from moist air; the dihydrate Koga and Tanaka 1994 (J. Phys. Chem. 98, 10521) found between the tetrahydrate and the monohydrate; the crystal wetting its own
   surface as it dries; the oxide and sulfur trioxide it gives from some 700 °C.
+
 ## Names of lights (Stage 1152)
 GAME_SPEC §13.18. Read 2026-12-24. `data/light_names.json`; `lab::light_name`.
 K. L. Kelly, *Color designations for lights*, J. Res. NBS 31, 271 (1943), RP1565 (a US government work), from
@@ -6359,6 +6368,7 @@ them (Stage 1220)`): each gas's three values, and that a ceiling's gas has one v
 over it is as a share of the way to the IDLH, so air at the IDLH empties it in `empty_s` (30 s); under the long-term
 limit it fills again over `recover_s` (600 s); between them it stands. Gases add, as a mixture's exposures do (the
 additive rule). `warn_share` and `danger_share` are where the bench says so.
+
 ## Salt flames held to their spectra (Stage 1195)
 GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flame.json` "bands", "model"; `lab::flame`.
 - **Meyerriecks and Kosanke**, "Color values and spectra of the principal emitters in colored flames", J. Pyrotechnics
@@ -6400,6 +6410,7 @@ GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flam
 - **Photographs** (not a gate): Wikimedia Commons' flame tests measured by the inbox
   (`~/Library/Caches/chem-game-v2/evidence/flame-colours-2026-12-24/photo_stats.json`, each with its licence): cameras'
   sRGB, uncalibrated and clipped; they scatter more than any limit here (barium from blue to yellow), so compared only.
+
 ## A salt flame's brightness (Stage 1222)
 GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1222_FLAME_SHAPE.md`). `data/flame.json` "model"; `lab::flame`.
 - **No factor set by eye**: a line's light where the flame's mantle is thickest is Planck's law at the flame's temperature
@@ -6456,6 +6467,7 @@ the per-pixel source's `bezold_bruecke`, `shoulder` (`lab::optics_display_light`
   the person half a metre from the bench (`data/simplifications.json` `display_glare`). Gate: `glare: the eye's veil of a
   small light past the display's white is CIE 135's total glare equation at 0.1 to 2 degrees, within a tenth (Stage
   1275)`.
+
 ## Free atoms in a flame (Stage 1296)
 GAME_SPEC §12.5. Read 2026-12-25 (`docs/TDD_1296_FLAMES_WALK.md`). `data/flame.json` "model" "free_atoms";
 `lab::flame::free_fraction`.
@@ -6475,6 +6487,7 @@ GAME_SPEC §12.5. Read 2026-12-25 (`docs/TDD_1296_FLAMES_WALK.md`). `data/flame.
   K): a cooler flame frees fewer of the alkaline earths' atoms (Verma's Table 6, CEA: calcium's beta ten times less at
   2000 K than at 2400 K in methane-oxygen). Gate: `measured: each metal's free-atom fraction is its measured one in an
   air-acetylene flame, an alkaline earth measured only in a hotter flame scaled by barium's two (Stage 1296)`.
+
 ## The screen's font (Stage 1240)
 GAME_SPEC §13.25. Read 2026-12-24. `data/fonts/` (the font files and `OFL.txt`), `data/font_metrics.json`;
 `lab::typeset::width` (`lab/text_metrics.hpp`).
@@ -6556,8 +6569,41 @@ Check: `compendium: the labels' gate: every substance's labels follow from the r
 ...` (the formula's rules read again from the file; every substance of a puzzle's or an experiment's bench labelled, but a
 listed few) and LB1's self-test `compendium: LB1 fires on a label no rule gives ...`.
 
-## Calculators' constants (Stage 1432)
+## Structures from PubChem (Stage 1423)
 
+A substance's card and page draw its structure (GAME_SPEC §13.26, `docs/roadmap/COMPENDIUM.md` row e, point 4 as the
+user accepted it). A species of `data/species.json` with a `"smiles"` (21 of them) is drawn from it; every other
+substance of `data/names.json` made of more than one atom was asked of PubChem (NCBI; its data CC0, the user's yes of
+2026-12-24) by its scientific name, through PUG REST (`compound/name/<name>/property/Title,IUPACName,MolecularFormula,
+Charge,ConnectivitySMILES/JSON`, then the compound's synonyms), read 2026-12-25 by `tools/structures_fetch.py fetch`
+(a generic client name, no more than four requests a second; each answer kept in a new folder of
+`~/Library/Caches/chem-game-v2/sources/pubchem_smiles/`). What was read: each compound's cid and its ConnectivitySMILES
+(no stereo marks), into `data/structures.json` (176 rows). A row is kept only where PubChem's own formula and
+charge are the species' (every species of the substance), the name asked (or PubChem's spelling of it: aluminum,
+cesium, an ion's name without "ion") is among the record's synonyms, and the SMILES writes every organic-subset atom
+within its valence; the build then reads each SMILES (`native/core/include/chem/smiles.hpp`) and holds its atoms,
+hydrogens and charge to the species' formula (ST1). Nothing is rewritten: a record that fails is left out, and its
+substance's card shows the formula alone. Not kept in `data/species.json`: a smiles there makes a liquid's Joback
+estimates and tells isomers apart, which would move the simulation; here it only draws the picture
+(`data/structure_pictures.json`).
+
+Left out by rule, no molecule to draw: an atom alone (a metal, a noble gas, carbon, sulfur, a monatomic ion: its formula
+is its picture); silica glass (`glass`), a network solid (an amorphous one): no molecule; polyisoprene (`latex`), a polymer: its formula is the repeating unit, PubChem's record a monomer or none; polystyrene (`polystyrene_foam`), a polymer: its formula is the repeating unit, PubChem's record a monomer or none; mullite (`porcelain`), a mineral of no molecular unit (an aluminosilicate network); polypropylene (`polypropylene`), a polymer: its formula is the repeating unit, PubChem's record a monomer or none; polyethylene (`polyethylene`), a polymer: its formula is the repeating unit, PubChem's record a monomer or none; nylon 6,6 (`nylon_66`), a polymer: its formula is the repeating unit, PubChem's record a monomer or none; poly(methyl methacrylate) (`pmma`), a polymer: its formula is the repeating unit, PubChem's record a monomer or none; poly(ethylene terephthalate) (`pet`), a polymer: its formula is the repeating unit, PubChem's record a monomer or none; haemoglobin (`haemoglobin`), a protein: no SMILES; starch (`starch_aq`), a polysaccharide: its formula is a stand-in unit; starch and iodine complex (`starch_iodine_aq`), a polysaccharide's complex: its formula is a stand-in unit; silicon dioxide (`quartz`), a network solid (quartz): PubChem's O=Si=O is the gas's molecule, not the solid; kaolinite (`kaolinite`), a layered mineral of no molecular unit; sodium chloride with a trace of iron(III) oxide (`pink_rock_salt`), a mixture: its formula is a stand-in.
+
+Left out, PubChem has no compound of the name (56): copper(II) sulfate trihydrate (`copper_sulfate_trihydrate`), hydroxidocopper(II) ion (`copper_hydroxide_ion`), phenolphthalein ion (2-) (`phenolphthalein_dianion`), phenolphthalein ion (1-) (`phenolphthalein_ion`), bromothymol blue ion (2-) (`bromothymol_blue_dianion`), bromothymol blue ion (1-) (`bromothymol_blue_ion`), hydroxidoiron(III) ion (`iron_hydroxo_ion`), hydroxidoaluminium ion (`aluminium_hydroxo_ion`), iron(III) chloride (`iron_iii_chloride_aq`), silver oxide (`silver_oxide`), iron(III) hydroxide (`iron_iii_hydroxide`), amminecopper(II) ion (`copper_ammine_1`), diamminecopper(II) ion (`copper_ammine_2`), triamminecopper(II) ion (`copper_ammine_3`), amminesilver(I) ion (`silver_ammine`), trihydroxidozincate ion (`zinc_trihydroxo`), tetrahydroxidozincate ion (`zinc_tetrahydroxo`), tetrahydroxidoaluminate ion (`aluminium_tetrahydroxo`), thiocyanatoiron(III) ion (`iron_thiocyanate`), dithiocyanatoiron(III) ion (`iron_dithiocyanate`), hydrogen edetate ion (`edta_h1`), dihydrogen edetate ion (`edta_h2`), trihydrogen edetate ion (`edta_h3`), magnesium edetate ion (`magnesium_edta`), copper(II) edetate ion (`copper_edta`), iron(III) edetate ion (`iron_iii_edta`), eriochrome black T ion (3-) (`ebt_ion`), eriochrome black T ion (2-) (`ebt_h1`), eriochrome black T ion (1-) (`ebt_h2`), magnesium eriochrome black T ion (`magnesium_ebt`), calcium eriochrome black T ion (`calcium_ebt`), trihydroxidocuprate(II) ion (`copper_trihydroxo`), tetrahydroxidocuprate(II) ion (`copper_tetrahydroxo`), magnesium nitride (`magnesium_nitride`), copper(II) sulfate hydroxide (`brochantite`), aluminium potassium sulfate trihydrate (`alum_trihydrate`), iron(II) phosphate octahydrate (`iron_ii_phosphate`), iron(II) sulfate tetrahydrate (`iron_ii_sulfate_tetrahydrate`), cobalt(II) sulfate hexahydrate (`cobalt_sulfate_hexahydrate`), calcium chloride tetrahydrate (`calcium_chloride_tetrahydrate`), disodium hydrogen phosphate heptahydrate (`disodium_hydrogen_phosphate_heptahydrate`), hydroxidonickel(II) ion (`nickel_hydroxo_ion`), hydroxidozinc ion (`zinc_hydroxo_ion`), hydroxidocobalt(II) ion (`cobalt_hydroxo_ion`), hydroxidoiron(II) ion (`iron_ii_hydroxo_ion`), hydroxidomanganese(II) ion (`manganese_hydroxo_ion`), hydroxidomagnesium ion (`magnesium_hydroxo_ion`), pentabromide ion (`pentabromide_ion`), chloridolead(II) ion (`lead_chloro`), dichloridolead(II) (`lead_dichloro`), trichloridoplumbate(II) ion (`lead_trichloro`), tetrachloridoplumbate(II) ion (`lead_tetrachloro`), hydroxidolead(II) ion (`lead_hydroxo_ion`), iron(III) oxide (`hematite`), nickel(II) sulfate tetrahydrate (`nickel_sulfate_tetrahydrate`), nickel(II) sulfate monohydrate (`nickel_sulfate_monohydrate`).
+
+Left out, PubChem's record is another formula or charge: copper(II) carbonate hydroxide (`malachite`): PubChem CID 156614043 is CH2Cu2O5-4 (charge -4), not Cu2CO3(OH)2; methyl red ion (`methyl_red_ion`): PubChem CID 10303 is C15H15N3O2 (charge 0), not C15H14N3O2-1; methyl orange ion (`methyl_orange_ion`): PubChem CID 23673835 is C14H14N3NaO3S (charge 0), not C14H14N3O3S-1; methyl orange (`methyl_orange_aq`): PubChem CID 23673835 is C14H14N3NaO3S (charge 0), not C14H15N3O3S; edetate ion (`edta_ion`): PubChem CID 6144 is C10H12N2Na4O8 (charge 0), not C10H12N2O8-4; calcium edetate ion (`calcium_edta`): PubChem CID 56845697 is C10H12Ca2N2O8 (charge 0), not CaC10H12N2O8-2; disodium edetate (`disodium_edta_aq`): PubChem CID 636371 is C10H18N2Na2O10 (charge 0), not Na2C10H14N2O8; crystal violet ion (`crystal_violet_ion`): PubChem CID 11057 is C25H30ClN3 (charge 0), not C25H30N3+1; calcium hydrogen phosphate dihydrate (`calcium_hydrogen_phosphate`): PubChem CID 45051564 is CaH5O5P (charge 0), not CaHPO4.2H2O; disodium hydrogen phosphate dodecahydrate (`disodium_hydrogen_phosphate_dodecahydrate`): PubChem CID 6335832 is H5NaO5P (charge 0), not Na2HPO4.12H2O.
+
+Left out, PubChem draws a salt as a molecule (a metal bonded in a neutral part, "Cl[Fe]Cl", "O=[Mg]"), where the design
+draws ionic solids as their ions: iron(II) chloride (`iron_ii_chloride_aq`), zinc chloride (`zinc_chloride_aq`), aluminium chloride (`aluminium_chloride_aq`), cobalt(II) chloride (`cobalt_chloride_aq`), silver chloride (`silver_chloride`), magnesium oxide (`magnesium_oxide`), silver iodide (`silver_iodide`), manganese(II) chloride tetrahydrate (`manganese_chloride_tetrahydrate`), lead(II) chloride (`lead_ii_chloride`), manganese(IV) oxide (`manganese_dioxide`).
+
+Left out, PubChem writes a hypervalent atom outside brackets ("[O-]Cl(=O)(=O)=O"), which the game's SMILES reader
+refuses (OpenSMILES gives such an atom no hydrogens; `smiles.hpp` asks for brackets): potassium perchlorate (`potassium_perchlorate`), iodate ion (`iodate_ion`), silver iodate (`silver_iodate`), potassium chlorate (`potassium_chlorate`).
+
+Check: `measured: PubChem's SMILES are its species' structures, each its formula's atoms and charge, a few as PubChem gives them (Stage 1423)`
+(every row parsed and held to each of its species' atoms and charge; eight rows written out as PubChem gives them, cid
+and SMILES); `python3 -I tools/structures_fetch.py check` holds the whole file to the cached answers where the cache is.
+## Calculators' constants (Stage 1432)
 GAME_SPEC §13.34. `data/calculators.json`'s `constants`; `lab::calcs::constants` (`lab/calculators.hpp`), the names a
 formula may use (R, F, N_A). CODATA 2018: E. Tiesinga, P. J. Mohr, D. B. Newell, B. N. Taylor, "CODATA recommended
 values of the fundamental physical constants: 2018", Rev. Mod. Phys. 93, 025010 (2021), doi 10.1103/RevModPhys.93.025010
@@ -6568,6 +6614,18 @@ C mol⁻¹ are exact too; the file holds them to 15 figures. The rest of the fil
 names, units and formulas (Stage 58's sums, GAME_SPEC §13.1). The units' sizes (`lab/calculators.cpp`) are definitions:
 the litre 10⁻³ m³, the standard atmosphere 101 325 Pa, the torr 1/760 of it, the thermochemical calorie 4.184 J, 0 °C
 273.15 K.
-
 Check: `calculators: the constants are CODATA 2018's, R and F from the SI's defining constants, ...` holds R and F to
 N_A k and N_A e from the defining constants (within 1e-15).
+## Sal ammoniac's vapour (Stage 1364)
+- **Hydrogen chloride, the gas**: NIST-JANAF table Cl-026 (Chase 1998), 298.15 K: ΔfH −92.312 kJ/mol, S 186.901 and Cp 29.136 J/(mol K).
+- **Its diffusion in air**: Tang, Cox and Kalberer 2014 (Atmos. Chem. Phys. 14, 9233), (118 ± 7) Torr cm²/s at 296 K. The power of the temperature, 2.135, is fitted to the five rows of
+  Mian 1969 they give in nitrogen, 324 to 523 K (132, 198, 259, 318, 370), and lies within 9 % of each. The game carries it on past 523 K.
+- **Over hydrochloric acid**: Bates and Kirschman 1919 (J. Am. Chem. Soc. 41, 1991), Table I, 25 °C: 0.00780 mmHg at 3.240 mol/kg, 0.0557 at 5.041, 0.385 at 7.148, 4.260 at 9.990; their mean deviation
+  2.8 %. No constant of its own is in `data/`: the balance is the gas's and the ions' own rows, and the ions' activity.
+- **Over hot water**: Simonson, Palmer and Carter 1994 (OSTI 889220), Fig. 4: the log of its distribution constant (mol per kg of steam over its ions' activities) at water's own vapour pressure, read off the
+  plot: -0.8 at 150 °C, 0.0 at 200. The game: -0.94 and -0.18, held to 0.2, how finely the plot can be read. So boiling salt water gives off a trace of it. Their own paper of 1993 (Geochim. Cosmochim. Acta 57),
+  50 to 350 °C, was not to be had: no measured value at 100 °C is in hand.
+- **Over boiling salt water**: the acid's mean activity coefficient at 100 °C, 0.691 in 1 mol/kg of salt: Mesmer and Holmes 1991 (OSTI 5388530), Table V, 0.01 mol/kg of acid; in 4.7 mol/kg 1.236, worked out from the
+  USGS's `pitzer.dat` (0.678 at 1). The game's pressure is 9 and 6 % under the law with them, held to 20 %.
+- **The salt's pressure**: Smith and Calvert 1914 (J. Am. Chem. Soc. 36, 1363), Table VI. The game is 15 to 26 % over it (docs/TDD_1364, 3; `sal_ammoniac_one_crystal`).
+- **What it does to the person**: NIOSH's Pocket Guide, npgd0332: a ceiling of 5 ppm, IDLH 50 ppm. (A NIOSH profile of 2025 gives an IDLH of 45 ppm; the Pocket Guide's is used, as for the other gases.)

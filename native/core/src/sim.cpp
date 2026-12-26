@@ -1711,8 +1711,8 @@ bool Simulation::conduct_heat_once() {
 				nodes_of[static_cast<size_t>(find(static_cast<int32_t>(u)))].push_back(u);
 			}
 			if (network) {
-				// a network of up to 64 nodes by backward Euler, over the step and over its halves, extrapolated (second order:
-				// Richardson's), each solve direct; a larger one edge by edge (below)
+				// a network by backward Euler, over the step and over its halves, extrapolated (second order: Richardson's),
+				// each solve direct; (Stage 1461) of any size: one of more than 64 nodes was skipped, and conducted nothing
 				std::vector<int32_t> place(n, -1);
 				for (const std::vector<size_t> &m : nodes_of) {
 					for (size_t k = 0; k < m.size(); ++k) {
@@ -1720,17 +1720,18 @@ bool Simulation::conduct_heat_once() {
 					}
 				}
 				// (Stage 168) the elimination's scratch, one for every network: the matrix's rows are sparse (a vessel's rings
-				// in a chain, its layers, its contents), so each row keeps which of its entries are not nought as bits (64
-				// nodes at most), and every sum and update runs over those alone, in the order it always ran: an entry that
-				// is nought adds nought, so the solution is the same to the bit
+				// in a chain, its layers, its contents), so each row keeps which of its entries are not nought as bits, and
+				// every sum and update runs over those alone, in the order it always ran: an entry that is nought adds
+				// nought, so the solution is the same to the bit. (Stage 1461) A row's bits are `words` words of 64, one for
+				// each 64 nodes of its network, read from the least: for 64 nodes or fewer the one word and the one order
+				// they always were
 				struct Factors {
 					std::vector<double> o, e, pivot;
-					std::vector<uint64_t> has; // each row's entries that may be other than nought
+					std::vector<uint64_t> has; // each row's entries that may be other than nought: `words` words a row
 				};
 				Factors whole, half;
 				std::vector<double> excess, between_nodes, rhs, full, first, second;
-				std::vector<uint64_t> joins;
-				const auto above = [](size_t p) { return p >= 63 ? uint64_t{ 0 } : ~uint64_t{ 0 } << (p + 1); };
+				std::vector<uint64_t> joins, row;
 				for (size_t root_k = 0; root_k < n; ++root_k) {
 					const std::vector<size_t> &m = nodes_of[root_k];
 					const std::vector<size_t> &ls = by[root_k];
@@ -1738,24 +1739,37 @@ bool Simulation::conduct_heat_once() {
 					if (z <= 2) {
 						continue;
 					}
-					if (z > 64) {
-						continue; // (taken edge by edge, below: what no solve of so many could hold)
-					}
+					const size_t words = (z + 63) / 64;
+					// a row's bits past `p`, into `row`; and each bit of a row, from the least
+					const auto above = [&](const std::vector<uint64_t> &rows, size_t r, size_t p) {
+						row.assign(words, 0);
+						for (size_t w = p / 64; w < words; ++w) {
+							const uint64_t keep = w > p / 64 ? ~uint64_t{ 0 } : p % 64 == 63 ? uint64_t{ 0 } : ~uint64_t{ 0 } << (p % 64 + 1);
+							row[w] = rows[r * words + w] & keep;
+						}
+					};
+					const auto each = [&](const uint64_t *bits, auto &&with) {
+						for (size_t w = 0; w < words; ++w) {
+							for (uint64_t left = bits[w]; left != 0; left &= left - 1) {
+								with(w * 64 + static_cast<size_t>(std::countr_zero(left)));
+							}
+						}
+					};
 					// (C + k K) x = rhs over the network directly, by elimination kept in the network's own terms (Grassmann,
 					// Taksar and Heyman's): the matrix as each node's excess c + k (its conductance to reservoirs) and the
 					// conductances between nodes, a pivot the excess and the conductances it still has, every update a sum of
 					// positive terms, so nothing is lost to a difference however stiff (an edge of 1e9 W/K at a speck)
 					excess.assign(z, 0.0);
 					between_nodes.assign(z * z, 0.0);
-					joins.assign(z, 0);
+					joins.assign(z * words, 0);
 					for (const size_t k : ls) {
 						const Link &l = links[k];
 						if (l.a >= 0 && l.b >= 0) {
 							const auto i = static_cast<size_t>(place[static_cast<size_t>(l.a)]), j = static_cast<size_t>(place[static_cast<size_t>(l.b)]);
 							between_nodes[i * z + j] += l.g;
 							between_nodes[j * z + i] += l.g;
-							joins[i] |= uint64_t{ 1 } << j;
-							joins[j] |= uint64_t{ 1 } << i;
+							joins[i * words + j / 64] |= uint64_t{ 1 } << (j % 64);
+							joins[j * words + i / 64] |= uint64_t{ 1 } << (i % 64);
 						} else {
 							excess[static_cast<size_t>(place[static_cast<size_t>(l.a >= 0 ? l.a : l.b)])] += l.g;
 						}
@@ -1767,46 +1781,39 @@ bool Simulation::conduct_heat_once() {
 						f.has = joins;
 						for (size_t i = 0; i < z; ++i) {
 							f.e[i] = c[m[i]] + k * excess[i];
-							for (uint64_t bits = joins[i]; bits != 0; bits &= bits - 1) {
-								const auto j = static_cast<size_t>(std::countr_zero(bits));
-								f.o[i * z + j] = k * between_nodes[i * z + j];
-							}
+							each(&joins[i * words], [&](size_t j) { f.o[i * z + j] = k * between_nodes[i * z + j]; });
 						}
 						for (size_t p = 0; p < z; ++p) {
-							const uint64_t row = f.has[p] & above(p);
+							above(f.has, p, p);
 							double sum = f.e[p];
-							for (uint64_t bits = row; bits != 0; bits &= bits - 1) {
-								sum += f.o[p * z + static_cast<size_t>(std::countr_zero(bits))];
-							}
+							each(row.data(), [&](size_t j) { sum += f.o[p * z + j]; });
 							f.pivot[p] = sum;
-							for (uint64_t rows = row; rows != 0; rows &= rows - 1) {
-								const auto i = static_cast<size_t>(std::countr_zero(rows));
+							each(row.data(), [&](size_t i) {
 								const double oip = f.o[i * z + p];
 								if (oip == 0.0) {
-									continue;
+									return;
 								}
 								f.e[i] += f.e[p] * oip / sum;
-								for (uint64_t bits = row & ~(uint64_t{ 1 } << i); bits != 0; bits &= bits - 1) {
-									const auto j = static_cast<size_t>(std::countr_zero(bits));
-									f.o[i * z + j] += oip * f.o[p * z + j] / sum;
+								each(row.data(), [&](size_t j) {
+									if (j != i) {
+										f.o[i * z + j] += oip * f.o[p * z + j] / sum;
+									}
+								});
+								for (size_t w = 0; w < words; ++w) {
+									f.has[i * words + w] |= row[w] & (w == i / 64 ? ~(uint64_t{ 1 } << (i % 64)) : ~uint64_t{ 0 });
 								}
-								f.has[i] |= row & ~(uint64_t{ 1 } << i);
-							}
+							});
 						}
 					};
 					const auto solve_with = [&](const Factors &f, std::vector<double> &y) { // y: the right-hand side, by node; then the solution
 						for (size_t p = 0; p < z; ++p) {
-							for (uint64_t rows = f.has[p] & above(p); rows != 0; rows &= rows - 1) {
-								const auto i = static_cast<size_t>(std::countr_zero(rows));
-								y[i] += f.o[i * z + p] * y[p] / f.pivot[p];
-							}
+							above(f.has, p, p);
+							each(row.data(), [&](size_t i) { y[i] += f.o[i * z + p] * y[p] / f.pivot[p]; });
 						}
 						for (size_t p = z; p-- > 0;) {
 							double t = y[p];
-							for (uint64_t bits = f.has[p] & above(p); bits != 0; bits &= bits - 1) {
-								const auto j = static_cast<size_t>(std::countr_zero(bits));
-								t += f.o[p * z + j] * y[j];
-							}
+							above(f.has, p, p);
+							each(row.data(), [&](size_t j) { t += f.o[p * z + j] * y[j]; });
 							y[p] = t / f.pivot[p];
 						}
 					};
@@ -1827,10 +1834,7 @@ bool Simulation::conduct_heat_once() {
 					second.resize(z);
 					for (size_t i = 0; i < z; ++i) { // f at the half: f0 - K d1
 						double kd = (excess[i]) * first[i];
-						for (uint64_t bits = joins[i]; bits != 0; bits &= bits - 1) {
-							const auto j = static_cast<size_t>(std::countr_zero(bits));
-							kd += between_nodes[i * z + j] * (first[i] - first[j]);
-						}
+						each(&joins[i * words], [&](size_t j) { kd += between_nodes[i * z + j] * (first[i] - first[j]); });
 						second[i] = h / 2.0 * (f0[m[i]] - kd);
 					}
 					solve_with(half, second);
@@ -2664,7 +2668,11 @@ double Simulation::spill_out(CellId cell, double excess, double kelvin, CellId i
 	if (!fill.defined || !(liquid > 0.0) || !(excess > 0.0)) {
 		return 0.0; // solids alone: nothing can run out (V2 reports it)
 	}
-	const double solution = std::max(fill.condensed - solids - walls, liquid);
+	// (Stage 1478) the solution's own volume, its liquid's alone only where that is not known: it took the larger of the
+	// two, and a solution smaller than its liquid (its solutes' volume below nought: aluminium sulfate's, by 0.6 % at
+	// 0.3 mol/kg) spilled that much too little each round, three rounds leaving its vessel over its brim (V2)
+	const double own = fill.condensed - solids - walls;
+	const double solution = own > 0.0 ? own : liquid;
 	const double fraction = excess < solution ? excess / solution : 1.0;
 	std::vector<SpeciesAmount> amounts;
 	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
@@ -2726,6 +2734,14 @@ void Simulation::run_off() {
 			if (state.amount[s] > 0) {
 				wall = wall || def.wall;
 				held += !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Solid) ? static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table, def, kelvin) : 0.0;
+			}
+		}
+		// (Stage 1478) measured as its spill measures it, the solution's own volume and not its parts': a film of ethanol
+		// and water is up to 3 % smaller than the two apart, and a film's worth over its hold by its parts was more than
+		// the whole film by its own volume, so the spill took all of it and left the wall dry (the hold is the film's own)
+		if (wall && held > 0.0) {
+			if (const Fill fill = fill_of(table, state, kelvin, &world_.open_meta()); fill.defined && fill.condensed > 0.0) {
+				held = fill.condensed;
 			}
 		}
 		if (wall && held > meta.brim) {

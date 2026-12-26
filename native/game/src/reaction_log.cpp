@@ -41,16 +41,22 @@ typeset::Run text_run(std::string text, uint32_t color, bool glued = false) {
 
 size_t ReactionLog::see(const LabView &view, const std::string &bench) {
 	size_t added = 0;
+	// (Stage 1514, R-LESSON-2) what this bench keeps from view now
+	const Hidden keeps = view.secret ? Hidden::All : view.products_hidden ? Hidden::Products : Hidden::None;
 	for (const ItemView &v : view.items) {
 		if (v.place == "cabinet" || v.place == "trash" || v.place == "outbox") {
 			continue; // (on the bench only: on it, on another's mouth, under one, standing in one)
 		}
 		for (const ReactionSign &s : v.reactions) {
-			if (!s.running || !s.whole || s.equation.empty() || has(s.equation)) {
+			if (!s.running || !s.whole || s.equation.empty()) {
+				continue;
+			}
+			if (const auto was = std::find_if(rows.begin(), rows.end(), [&](const LoggedReaction &r) { return r.equation == s.equation; }); was != rows.end()) {
+				was->hidden = std::min(was->hidden, keeps); // (seen where less is kept: lowered; first seen where and when it was)
 				continue;
 			}
 			const std::optional<double> heat = s.heat_j_mol ? std::optional<double>(std::round(*s.heat_j_mol / 10.0) * 10.0) : std::nullopt; // (to 0.01 kJ/mol)
-			rows.push_back(LoggedReaction{ s.equation, heat, v.label.empty() ? v.id : v.label, bench, view.ticks });
+			rows.push_back(LoggedReaction{ s.equation, heat, v.label.empty() ? v.id : v.label, bench, view.ticks, keeps });
 			++added;
 		}
 	}
@@ -64,8 +70,12 @@ bool ReactionLog::has(std::string_view equation) const {
 nlohmann::json log_json(const ReactionLog &log) {
 	nlohmann::json out = nlohmann::json::array();
 	for (const LoggedReaction &r : log.rows) {
-		out.push_back({ { "equation", r.equation }, { "heat_kj_mol", r.heat_j_mol ? nlohmann::json(*r.heat_j_mol / 1000.0) : nlohmann::json(nullptr) }, { "vessel", r.vessel },
-				{ "bench", r.bench }, { "ticks", r.ticks } });
+		nlohmann::json row{ { "equation", r.equation }, { "heat_kj_mol", r.heat_j_mol ? nlohmann::json(*r.heat_j_mol / 1000.0) : nlohmann::json(nullptr) }, { "vessel", r.vessel },
+			{ "bench", r.bench }, { "ticks", r.ticks } };
+		if (r.hidden != Hidden::None) { // (Stage 1514) only where it applies: an older file's row is written back as it was
+			row["hidden"] = r.hidden == Hidden::All ? "all" : "products";
+		}
+		out.push_back(std::move(row));
 	}
 	return out;
 }
@@ -105,6 +115,17 @@ bool log_from_json(const nlohmann::json &rows, ReactionLog &out, std::string &wh
 				return false;
 			}
 			row.ticks = r.at("ticks").get<int64_t>();
+		}
+		if (r.contains("hidden")) { // (Stage 1514) what its bench kept from view
+			const nlohmann::json &h = r.at("hidden");
+			if (h == "all") {
+				row.hidden = Hidden::All;
+			} else if (h == "products") {
+				row.hidden = Hidden::Products;
+			} else {
+				why = "a row's \"hidden\" is \"products\" or \"all\"";
+				return false;
+			}
 		}
 		if (!log.has(row.equation)) {
 			log.rows.push_back(std::move(row));
@@ -216,6 +237,11 @@ std::string heat_said(const LoggedReaction &row) {
 	const double kj = *row.heat_j_mol * 1e-3;
 	std::snprintf(text, sizeof text, "%.1f kJ/mol", std::fabs(kj));
 	return (kj < 0.0 && std::fabs(kj) >= 0.05 ? std::string("\u2212") : std::string()) + text;
+}
+
+// (Stage 1514, §13.29) as its bench let it be seen, until that bench is solved (the free lab never is)
+Hidden shown_as(const LoggedReaction &row, const std::set<std::string> &done) {
+	return row.hidden != Hidden::None && !row.bench.empty() && done.count(row.bench) > 0 ? Hidden::None : row.hidden;
 }
 
 } // namespace lab

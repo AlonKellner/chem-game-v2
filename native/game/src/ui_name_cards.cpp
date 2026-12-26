@@ -29,7 +29,27 @@ Rect spanning(const Rect &a, const Rect &b) {
 }
 
 constexpr uint32_t CARD_FILL = 0x2b2f36ffu, CARD_EDGE = 0x5a6270ffu;
-constexpr float FORMULA_PX = 30.0f, TILE = 96.0f;
+constexpr float FORMULA_PX = 30.0f, TILE = 96.0f, FORMULA_LINE_PX = 18.0f;
+
+// (Stage 1423) an element's colour in a structure's labels (carbon and hydrogen the card's ink)
+uint32_t atom_ink(std::string_view symbol) {
+	static constexpr std::pair<std::string_view, uint32_t> INKS[] = { { "O", 0xff8070ffu }, { "N", 0x80a8ffffu }, { "S", 0xe8c850ffu }, { "P", 0xf0a050ffu }, { "F", 0xa0e0a0ffu },
+		{ "Cl", 0x80d080ffu }, { "Br", 0xd09070ffu }, { "I", 0xc090e0ffu } };
+	for (const auto &[s, ink] : INKS) {
+		if (s == symbol) {
+			return ink;
+		}
+	}
+	return cards::INK;
+}
+
+std::string charge_said(int charge) {
+	if (charge == 0) {
+		return {};
+	}
+	const int n = charge < 0 ? -charge : charge;
+	return (n > 1 ? std::to_string(n) : std::string()) + (charge > 0 ? "+" : "\xE2\x88\x92");
+}
 
 } // namespace
 
@@ -90,8 +110,12 @@ auto Ui::Impl::card_laid(const cards::Content &c, float x, float y, float w) con
 	lines(c.over);
 	if (c.element != nullptr || !c.formula.empty()) { // (Stage 1367: a sign's panel has none)
 		at += 6.0f;
-		out.picture = Rect{ x + CARD_PAD, at, inner, c.element != nullptr ? TILE : 80.0f };
+		out.structure = card_structure(c);
+		out.picture = Rect{ x + CARD_PAD, at, inner, c.element != nullptr ? TILE : out.structure != nullptr ? structures::CARD_BOX_H : 80.0f };
 		at += out.picture.h + 6.0f;
+		if (out.structure != nullptr) { // (Stage 1423, Screen's review) its formula on a line of its own under its picture
+			lines(std::vector<cards::Line>{ cards::Line{ c.formula, FORMULA_LINE_PX } });
+		}
 	}
 	lines(c.under);
 	if (!c.page.empty()) { // (Stage 1295, §13.28) a quiet line under it all: its page in the compendium
@@ -210,8 +234,34 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 		x = to_left ? away.x + away.w + CARD_GAP : away.x - CARD_GAP - w; // (no room on that side: the other)
 	}
 	x = std::clamp(x, 4.0f, 1916.0f - w);
-	const float y = std::clamp(word.box.y - CARD_PAD, ROOM.y + 4.0f, 1076.0f - h);
+	const float top = ROOM.y + 4.0f, bottom = 1076.0f;
+	const float y = std::clamp(word.box.y - CARD_PAD, top, bottom - h);
 	card.at = Rect{ x, y, w, h };
+	// (Stage 1423, Screen's review: a card 40 px taller with its structure) never over a vessel on the bench, as a sign's
+	// panel is never over its vessel (a word on the screen, not in a panel): where the side it opens on would meet one, the other side, then over its word, then
+	// under it, each on the screen and off its word; none free, the side as before
+	std::vector<Rect> vessels;
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if ((v.place == "bench" || v.place == "under") && visible(i) && !hidden(i)) {
+			vessels.push_back(on_screen(i == drag ? taken(drawn(i)) : seen(i)));
+		}
+	}
+	const auto meets = [](const Rect &a, const Rect &b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; };
+	const auto free = [&](const Rect &r) {
+		return r.x >= 4.0f && r.x + r.w <= 1916.0f && r.y >= top && r.y + r.h <= bottom && !meets(r, word.box) &&
+				std::none_of(vessels.begin(), vessels.end(), [&](const Rect &v) { return meets(r, v); });
+	};
+	const bool by_word = word.level == 0 && card.drawer == Drawer::None && !(notebook_open && NOTEBOOK.has(word.box.cx(), word.box.cy())); // (a panel's word's card stays beside its panel)
+	if (by_word && !free(card.at)) {
+		const float other = to_left ? away.x + away.w + CARD_GAP : away.x - CARD_GAP - w, under_x = std::clamp(word.box.x - CARD_PAD, 4.0f, 1916.0f - w);
+		for (const Rect &r : { Rect{ other, y, w, h }, Rect{ under_x, word.box.y - CARD_GAP - h, w, h }, Rect{ under_x, word.box.y + word.box.h + CARD_GAP, w, h } }) {
+			if (free(r)) {
+				card.at = r;
+				break;
+			}
+		}
+	}
 	// (one card a side) the details the right button opened and holds, where this card opens on their side over the room
 	if (word.level == 0 && details_by_right && card.drawer != Drawer::Details && card.at.cx() >= 960.0f) {
 		details_by_right = false;
@@ -285,6 +335,9 @@ auto Ui::Impl::names_press(float x, float y, bool may_take) -> bool {
 			if (!it->box.has(x, y)) {
 				continue;
 			}
+			if (kb_pressing && it->name != kb_focus) {
+				continue; // (Stage 1525) a press the keyboard sends is its focus's: a badge or a word over it takes none of it
+			}
 			if (it->name.starts_with("page:open:")) { // (Stage 1295, §13.28) "open the page": the compendium on it
 				open_page(it->name.substr(10));
 				names_unpin();
@@ -304,7 +357,7 @@ auto Ui::Impl::names_press(float x, float y, bool may_take) -> bool {
 			return true;
 		}
 		for (auto it = name_cards.rbegin(); it != name_cards.rend(); ++it) {
-			if (it->open && it->at.has(x, y)) {
+			if (it->open && it->at.has(x, y) && !(kb_pressing && kb_focus != "card:" + it->name)) { // (Stage 1525: the keyboard's, its focus's)
 				it->pinned = true;
 				return true;
 			}
@@ -325,6 +378,12 @@ auto Ui::Impl::names_unpin() -> bool {
 
 auto Ui::Impl::card_covers(float x, float y) const -> bool {
 	return std::any_of(name_cards.begin(), name_cards.end(), [&](const NameCard &c) { return c.open && c.at.has(x, y); });
+}
+
+// (Stage 1525, §13.24) a badge drawn over another vessel takes the press there (Stage 1367: the badge's box is exactly the
+// badge), so that part of the vessel is not the hand's: as names_shown gives the badges to names_press
+auto Ui::Impl::badge_covers(float x, float y) const -> bool {
+	return std::any_of(sign_badges.begin(), sign_badges.end(), [&](const SignBadge &b) { return b.takes() && b.box.has(x, y); });
 }
 
 // (Stage 1254, Screen's review; Stage 1191's search for the right button's held details) the part of a name's area that
@@ -413,7 +472,10 @@ auto Ui::Impl::paint_name_cards() -> void {
 				text_in(tile.cx() - sw / 2.0f, tile.cy() + 13.0f, content.element->symbol, faded(cards::ACCENT, a), 36.0f, typeset::Face::Bold);
 				const float mw = static_cast<float>(typeset::width(content.element->mass, 12.0f));
 				text_in(tile.cx() - mw / 2.0f, tile.y + tile.h - 9.0f, content.element->mass, faded(cards::DIM, a), 12.0f, typeset::Face::Regular);
-			} else if (!content.formula.empty()) { // (row e's structure later: the formula, large, in its place)
+			} else if (laid.structure != nullptr) { // (Stage 1423, §13.26) its structure, its formula on the line under it
+				outline(p, faded(CARD_EDGE, a), 1);
+				paint_structure(*laid.structure, p, a);
+			} else if (!content.formula.empty()) { // (no structure: the formula, large, in its place; Stage 1367: a sign's panel has none)
 				outline(p, faded(CARD_EDGE, a), 1);
 				const float fw = static_cast<float>(typeset::width_of(content.formula, FORMULA_PX));
 				for (const typeset::Placed &q : typeset::lay(content.formula, p.cx() - fw / 2.0f, p.cy() + 0.36f * FORMULA_PX, FORMULA_PX)) {
@@ -422,6 +484,133 @@ auto Ui::Impl::paint_name_cards() -> void {
 				}
 			}
 		}
+	}
+}
+
+auto Ui::Impl::card_of_structure(std::string_view species) const -> const NameCard * {
+	for (const NameCard &c : name_cards) {
+		if (c.open && c.name.size() == 5 + species.size() && c.name.starts_with("name:") && std::string_view(c.name).substr(5) == species) {
+			cards::Content content;
+			if (cards::content_of(c.name, table_of(view.table), content) && card_structure(content) != nullptr) {
+				return &c;
+			}
+		}
+	}
+	return nullptr;
+}
+
+auto Ui::Impl::card_structure(const cards::Content &c) -> const structures::Picture * {
+	if (c.element != nullptr || c.page.empty() || c.formula.empty()) { // (a sign's panel: none)
+		return nullptr;
+	}
+	const structures::Picture *p = structures::picture_of(c.page);
+	return p != nullptr && structures::bond_px(*p, structures::CARD_BOX_W, structures::CARD_BOX_H) >= structures::MIN_CARD_BOND_PX ? p : nullptr;
+}
+
+// (Stage 1423, §13.26; GAME_SPEC §13.28) a structure as a textbook draws it: its bonds lines (a double two, the second
+// inside its ring or on the side the layout gave it; a triple three), shortened where they meet a label; its atoms other
+// than carbon written, with their hydrogens on the side away from their bonds, and their charges (a bracketed ion's once,
+// after its closing bracket); a part drawn once for several with its count before it
+auto Ui::Impl::paint_structure(const structures::Picture &p, const Rect &box, float a) -> void {
+	const float L = structures::bond_px(p, box.w, box.h);
+	const float font = std::clamp(0.55f * L, 9.0f, 15.0f), small = 0.72f * font;
+	const float ox = box.x + (box.w - static_cast<float>(p.w) * L) / 2.0f, oy = box.y + (box.h - static_cast<float>(p.h) * L) / 2.0f;
+	const auto at = [&](const structures::Atom &t) { return std::pair{ ox + static_cast<float>(t.x) * L, oy + static_cast<float>(t.y) * L }; };
+	const float stroke = std::max(1.2f, L / 18.0f);
+	const uint32_t ink = faded(cards::INK, a);
+	for (const structures::Bond &b : p.bonds) {
+		const structures::Atom &ta = p.atoms[static_cast<size_t>(b.a)], &tb = p.atoms[static_cast<size_t>(b.b)];
+		const auto [x1, y1] = at(ta);
+		const auto [x2, y2] = at(tb);
+		const float dx = x2 - x1, dy = y2 - y1, d = std::sqrt(dx * dx + dy * dy);
+		if (!(d > 0.0f)) {
+			continue;
+		}
+		const float ux = dx / d, uy = dy / d, nx = -uy, ny = ux;
+		const float t1 = ta.shown ? 0.62f * font : 0.0f, t2 = tb.shown ? 0.62f * font : 0.0f;
+		const float sx = x1 + ux * t1, sy = y1 + uy * t1, ex = x2 - ux * t2, ey = y2 - uy * t2;
+		const float gap = 0.17f * L;
+		const auto stroke_at = [&](float k, float s0, float e0) { line(sx + ux * s0 + nx * gap * k, sy + uy * s0 + ny * gap * k, ex - ux * e0 + nx * gap * k, ey - uy * e0 + ny * gap * k, ink, stroke); };
+		if (b.order == 2 && b.side != 0) { // (its second line inside, shortened at an unlabelled end)
+			stroke_at(0.0f, 0.0f, 0.0f);
+			stroke_at(static_cast<float>(-b.side), ta.shown ? 0.0f : 0.14f * d, tb.shown ? 0.0f : 0.14f * d);
+		} else if (b.order == 2) {
+			stroke_at(-0.5f, 0.0f, 0.0f);
+			stroke_at(0.5f, 0.0f, 0.0f);
+		} else if (b.order == 3) {
+			for (const float k : { -0.8f, 0.0f, 0.8f }) {
+				stroke_at(k, 0.0f, 0.0f);
+			}
+		} else {
+			stroke_at(0.0f, 0.0f, 0.0f);
+		}
+	}
+	std::vector<bool> held(p.atoms.size(), false); // (an atom in brackets: its charge the bracket's)
+	for (const structures::Bracket &b : p.brackets) {
+		for (int i = std::max(0, b.first); i <= b.last && i < static_cast<int>(p.atoms.size()); ++i) {
+			held[static_cast<size_t>(i)] = true;
+		}
+	}
+	const auto put = [&](const std::vector<typeset::Run> &runs, float x, float base) {
+		for (const typeset::Placed &q : typeset::lay(runs, x, base, font)) {
+			const typeset::Run &r = runs[q.run];
+			text_in(q.x, q.y, r.text, faded(r.color, a), q.size, r.face);
+		}
+	};
+	const auto run = [](std::string text, uint32_t colour, int level = 0, bool raised = false) {
+		typeset::Run r;
+		r.text = std::move(text);
+		r.color = colour;
+		r.level = level;
+		r.raised = raised;
+		r.glued = true;
+		return r;
+	};
+	for (size_t i = 0; i < p.atoms.size(); ++i) {
+		const structures::Atom &t = p.atoms[i];
+		if (!t.shown) {
+			continue;
+		}
+		const auto [ax, ay] = at(t);
+		const uint32_t colour = atom_ink(t.symbol);
+		std::vector<typeset::Run> hs;
+		if (t.hydrogens > 0) {
+			hs.push_back(run("H", colour));
+			if (t.hydrogens > 1) {
+				hs.push_back(run(std::to_string(t.hydrogens), colour, 1));
+			}
+		}
+		const std::vector<typeset::Run> sym{ run(t.symbol, colour) };
+		const float sw = static_cast<float>(typeset::width_of(sym, font));
+		std::vector<typeset::Run> line;
+		float x = ax - sw / 2.0f; // (the symbol centred on its place)
+		if (t.h_side == structures::Side::Left && !hs.empty()) {
+			x -= static_cast<float>(typeset::width_of(hs, font));
+			line = hs;
+			line.push_back(sym[0]);
+		} else {
+			line = sym;
+			line.insert(line.end(), hs.begin(), hs.end());
+		}
+		if (const std::string c = charge_said(t.charge); !c.empty() && !held[i]) {
+			line.push_back(run(c, colour, 1, true));
+		}
+		put(line, x, ay + 0.36f * font);
+	}
+	for (const structures::Count &c : p.counts) {
+		const std::string n = std::to_string(c.n);
+		const float w = static_cast<float>(typeset::width(n, font));
+		text_in(ox + static_cast<float>(c.x) * L - w / 2.0f, oy + static_cast<float>(c.y) * L + 0.36f * font, n, ink, font, typeset::Face::Regular);
+	}
+	for (const structures::Bracket &b : p.brackets) { // [ and ], the ion's charge after the closing one, at its top
+		const float x0 = ox + static_cast<float>(b.x0) * L, x1 = ox + static_cast<float>(b.x1) * L;
+		const float y0 = oy + static_cast<float>(b.y0) * L, y1 = oy + static_cast<float>(b.y1) * L, serif = 0.12f * L;
+		for (const auto &[edge, in] : { std::pair{ x0 + 0.05f * L, 1.0f }, std::pair{ x1 - 0.05f * L, -1.0f } }) {
+			line(edge, y0, edge, y1, ink, stroke);
+			line(edge, y0, edge + in * serif, y0, ink, stroke);
+			line(edge, y1, edge + in * serif, y1, ink, stroke);
+		}
+		text_in(x1 + 1.0f, y0 + 0.75f * small, charge_said(b.charge), ink, small, typeset::Face::Regular);
 	}
 }
 

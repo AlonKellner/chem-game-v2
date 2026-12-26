@@ -629,6 +629,35 @@
 			"DOI": "10.1016/j.jcrysgro.2017.03.024"
 		},
 		{
+			"id": "bates1919vapor",
+			"type": "article-journal",
+			"title": "The vapor pressures and free energies of the hydrogen halides in aqueous solution; the free energy of formation of hydrogen chloride",
+			"author": [
+				{
+					"family": "Bates"
+				},
+				{
+					"family": "Kirschman"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1919
+					]
+				]
+			},
+			"container-title": "Journal of the American Chemical Society",
+			"volume": "41",
+			"page": "1991-2001",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1021/ja02233a016"
+		},
+		{
 			"id": "baur1976rutile",
 			"type": "article-journal",
 			"title": "Rutile-type compounds. V. Refinement of MnO2 and MgF2",
@@ -5856,6 +5885,33 @@
 			}
 		},
 		{
+			"id": "niosh2007hydrogenchloride",
+			"type": "webpage",
+			"title": "NIOSH Pocket Guide to Chemical Hazards: Hydrogen chloride",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						2007
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/npg/npgd0332.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						25
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
 			"id": "niosh2007sulfurdioxide",
 			"type": "webpage",
 			"title": "NIOSH Pocket Guide to Chemical Hazards: Sulfur dioxide",
@@ -7555,6 +7611,35 @@
 			"container-title": "Inorganic Chemistry",
 			"volume": "56",
 			"page": "7566-7573"
+		},
+		{
+			"id": "smith1914dissociation",
+			"type": "article-journal",
+			"title": "The dissociation pressures of ammonium- and tetramethylammonium halides and of phosphonium iodide and phosphorus pentachloride",
+			"author": [
+				{
+					"family": "Smith"
+				},
+				{
+					"family": "Calvert"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1914
+					]
+				]
+			},
+			"container-title": "Journal of the American Chemical Society",
+			"volume": "36",
+			"page": "1363-1382",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1021/ja02184a003"
 		},
 		{
 			"id": "sotiriadou2023ethanol",
@@ -9277,6 +9362,92 @@
 				"checked": "the source"
 			},
 			"URL": "http://jiangq.weebly.com/uploads/1/1/7/2/11725009/mmta061.pdf"
+		},
+		{
+			"id": "simonson1994vapor",
+			"type": "paper-conference",
+			"title": "Liquid-vapor partitioning of NaCl(aq) from concentrated brines at temperatures to 350 °C",
+			"author": [
+				{
+					"family": "Simonson"
+				},
+				{
+					"family": "Palmer"
+				},
+				{
+					"family": "Carter"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1994
+					]
+				]
+			},
+			"container-title": "Proceedings, Nineteenth Workshop on Geothermal Reservoir Engineering (Stanford), SGP-TR-147",
+			"page": "245-251",
+			"URL": "https://www.osti.gov/biblio/889220",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "OSTI's record and the report itself"
+			}
+		},
+		{
+			"id": "mesmer1991ph",
+			"type": "report",
+			"title": "pH, definition and measurement at high temperatures",
+			"author": [
+				{
+					"family": "Mesmer"
+				},
+				{
+					"family": "Holmes"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1991
+					]
+				]
+			},
+			"publisher": "Oak Ridge National Laboratory",
+			"number": "CONF-9108114-3",
+			"URL": "https://www.osti.gov/biblio/5388530",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the report itself"
+			}
+		},
+		{
+			"id": "pubchem2026compound",
+			"type": "dataset",
+			"title": "PubChem: compound records (structures, ConnectivitySMILES)",
+			"publisher": "National Center for Biotechnology Information",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						25
+					]
+				]
+			},
+			"URL": "https://pubchem.ncbi.nlm.nih.gov",
+			"custom": {
+				"access": "database (PUG REST)",
+				"licence": "cc0"
+			}
 		}
 	]
 }
