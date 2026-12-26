@@ -3385,6 +3385,12 @@ ions, no state of its own: `κ = Σ c_i λ_i` over its ions, `c_i` per litre of 
   may explicitly turn it off"): 420 ppm of its air, today's atmosphere's, which every vessel's air takes at the
   bench's opening; a bench's room may name another `co2_ppm`, 0 for none. Water open to it reads 0.8 µS/cm, as
   distilled water does; a base open to it takes it up.
+- **The air outside the room** (Stage 1280): what the vent brings in, `outdoor_co2_ppm`, the room's own `co2_ppm`
+  unless its bench names another; a save older than the field reads it as the room's own share. One field could not
+  carry both meanings a bench puts on `co2_ppm`: a room naming 0 is idealising the air of its whole world, and must
+  not have carbon dioxide vented into it, while a room filled with a quarter of it means a local condition and wants
+  ordinary air outside. A room of a hundred rooms' worth of the latter holds more enthalpy than a cell's integer range
+  (−9.8 GJ against 9.2), so such a bench could not be built until it said what was outside.
 - **A room's water** (Stage 256; asked for by the user, 2026-12-06, after the demo's blue crystals lost their water in
   the dry room, "realistic ... university level, average lab requirements"): its air holds water vapour at a relative
   humidity, 45 % of water's saturation at the room's temperature unless its bench's room names another

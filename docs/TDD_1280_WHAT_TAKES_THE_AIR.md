@@ -676,3 +676,73 @@ widened to make a test pass: it is the design as written, implemented.
 `hf` of -241.8 kJ/mol, so 3 % of 100,000 mol is -0.73 GJ, 8 % of the range -- it fits, but it is the same question), and
 whether `lab_save.cpp:781`, which multiplies every held species by `OUTSIDE_ROOMS`, has the same fault for a loaded
 bench. On today's reading it does, and that is the same built-versus-loaded split as the heat edge above.
+
+## The three faults mended, and the mend that was itself too wide (2026-12-26)
+
+The train of 03:42 named three failures, and all three are this stage's own. They are mended; what follows is what each
+turned out to be, including the one where my first mend was worse than the fault.
+
+**The overflow.** `air_of` took the bench's own carbon-dioxide share for every cell it filled. The outdoors is a hundred
+rooms, so it was given a hundred times the room's carbon dioxide: at the quarter share `test_flame_out` asks for, 25,000
+mol and −9.838 GJ against the integer range's ±9.223, and the bench refused to be built. The threshold is 23,439 mol in
+the outdoors, 234.4 mol in the room — 23.4 % of a 1000 mol room. Ordinary air at 420 ppm is 293 times under it, which is
+why nothing had met this before.
+
+**The heat edge, which `merges_keep_lines` reported as a lost line.** The line's absence from `lab.cpp` is deliberate and
+says so in capitals, with the measurement behind it. What the gate had actually found was the copy left behind in
+`lab_save.cpp`, which still added the edge — so a bench built and the same bench loaded were two different worlds. The
+edge is gone from the load path. The gate was right to shout; it was pointing at the other end.
+
+**The dew's balance.** `(steam_before − air_steam()) × WATER_G` against the dew gave 0.0527 against 0.0872: the room's air
+had lost *less* than the dew that formed. Nothing was destroyed — the vent kept bringing steam in from the outdoors while
+it condensed, and a sum that stops at the room cannot see it. The balance is now drawn round the whole world's air. It is
+wider in scope, not looser in tolerance: the epsilon is the same 0.01, and steam genuinely destroyed still fails it.
+
+### The mend that was too wide, and how asking the right question found it
+
+My first mend gave the outdoors the atmosphere's 420 ppm for *every* bench. It passed its tests. It was wrong, and what
+found it was asking which records it could move rather than assuming the answer was "few".
+
+Only two benches in the repository set `co2_ppm` at all, and both set it to **zero on purpose**: `ksp` and `salts_ph`,
+which idealise carbon-dioxide-free air so that carbonic acid cannot spoil a solubility product or a salt's pH. Both are
+recorded. The mend would have vented carbon dioxide into precisely the two benches built to exclude it.
+
+So the defect was never the inheritance. `co2_ppm` carries two meanings: a bench writing 0 describes the air of its whole
+world; a bench filling a room with a quarter means a local condition and wants ordinary air outside. One field cannot be
+both. The bench now says `outdoor_co2_ppm`, defaulting to the room's own share — every bench in the repository unchanged,
+no golden moved by today's mends, and `test_flame_out` asking for the ordinary air it always meant, which is what cures
+the overflow.
+
+**And I had overstated the fault.** I wrote, in a commit message and to two sessions, that the vent "cleared nothing".
+That is true only of a bench whose declared baseline is already the thing you want cleared — `test_flame_out` alone. For
+every ordinary bench the baseline is 420 ppm, what a reaction gives off sits above it, and the vent cleared it correctly
+before this stage touched anything. The real fault was the overflow, and only that. The sentence is withdrawn.
+
+### What the numbers say
+
+The condensation cases: 17 test cases, 696 assertions, none failed.
+
+| | the room's air loses | the outdoors loses | together | the dew |
+|---|---|---|---|---|
+| sealed (`air_changes_per_h` 0) | 86.78 mg | 0 mg | 86.78 mg | 86.78 mg |
+| vented (OSHA's rate) | 52.72 mg | 34.08 mg | 86.80 mg | 87.17 mg |
+
+The same dew either way, drawn from one place or two. That agreement is the clearest evidence that the wider balance
+hides nothing: shut the vent and the old form is exactly true again, which is the case the sealed test now holds.
+
+### What the Inbox asked for, because the number was seen first
+
+A sealed case beside the vented one, where the old form still holds exactly; and a corrupted trace, where the balance is
+told the air gave up a twentieth less than it did and must refuse it, and likewise a twentieth more. Both are written.
+The second is what makes it a check rather than a formality: it is tight enough to see a 5 % loss, not only a gross one.
+
+### Two lessons worth keeping
+
+A syntax check that does not carry the build's own flags proves less than it appears to. Mine was a bare `-fsyntax-only`;
+the build rejected `lab_save.cpp` on `-Wshadow -Werror` for a local that shadowed a `json saved` further up the function.
+I now check with `-Wall -Wextra -Wshadow -Werror`.
+
+And a grep read through `head -4` is not a census. I counted four `air_of` call sites and changed three; there are seven,
+and one of them uses the `held` map I had called dead. The compiler found them. The same habit — a truncated view taken
+for the whole — is what produced the over-wide mend above, and asking "which records does this move?" is the question
+that catches it.

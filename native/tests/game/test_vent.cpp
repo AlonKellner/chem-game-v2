@@ -38,6 +38,18 @@ void run(lab::Lab &l, double seconds) {
 }
 
 // a gas's share of the room's air, ppm by volume
+// (Stage 1280) the same, for the air OUTSIDE: what the vent brings in
+double outdoor_ppm_of(const lab::Lab &l, const std::string &gas) {
+	double whole = 0.0, there = 0.0;
+	for (const auto &[id, mol] : l.view().outdoors_mol) {
+		whole += mol;
+		if (id == gas) {
+			there = mol;
+		}
+	}
+	return whole > 0.0 ? 1e6 * there / whole : 0.0;
+}
+
 double ppm_of(const lab::Lab &l, const std::string &gas) {
 	double whole = 0.0, there = 0.0;
 	for (const auto &[id, mol] : l.view().air_mol) {
@@ -319,4 +331,53 @@ TEST_CASE("the room's vent: a save from before this stage says so as it opens (S
 		}
 	}
 	CHECK(said);
+}
+
+
+TEST_CASE("the room's air: a room that says what is outside it is the same world when its lab is opened again (Stage 1280)") {
+	// (Stage 1280) outdoor_co2_ppm is the air the vent brings in. A room may be full of carbon dioxide while the air
+	// outside is ordinary -- a local condition, which is what test_flame_out means by a quarter -- and a save must
+	// carry both or the loaded world vents toward a different place for ever after. The outdoors is a cell, so its
+	// amounts are saved like any other cell's and no share is written; this test is what holds that to be true.
+	const std::string text =
+			R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000, "co2_ppm": 250000, "outdoor_co2_ppm": 420}, "items": [
+		{"id": "cup", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
+			"contents": {"water": {"g": 100}}}]})";
+	std::string why;
+	auto l = lab::Lab::open(text, why);
+	// it opens at all: a quarter of carbon dioxide in a hundred rooms of outdoor air was -9.8 GJ against the integer
+	// range's 9.2, and the bench refused to be built
+	REQUIRE_MESSAGE(l != nullptr, why);
+	CHECK(ppm_of(*l, "carbon_dioxide") == doctest::Approx(250000.0).epsilon(0.01));
+	CHECK(outdoor_ppm_of(*l, "carbon_dioxide") == doctest::Approx(420.0).epsilon(0.01));
+	run(*l, 60.0);
+	const double inside = ppm_of(*l, "carbon_dioxide"), outside = outdoor_ppm_of(*l, "carbon_dioxide");
+	MESSAGE("after a minute: " << inside << " ppm inside, " << outside << " ppm outside");
+	const std::string saved = l->save();
+	REQUIRE(!saved.empty());
+	auto again = lab::Lab::load(saved, why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(ppm_of(*again, "carbon_dioxide") == doctest::Approx(inside).epsilon(0.001));
+	CHECK(outdoor_ppm_of(*again, "carbon_dioxide") == doctest::Approx(outside).epsilon(0.001));
+	// and it goes on venting toward the same air: both labs run another hour and still agree
+	run(*l, 3600.0);
+	run(*again, 3600.0);
+	CHECK(ppm_of(*again, "carbon_dioxide") == doctest::Approx(ppm_of(*l, "carbon_dioxide")).epsilon(0.001));
+}
+
+TEST_CASE("the room's air: a room that does not say what is outside it is outside what it says inside (Stage 1280)") {
+	// the default, and the reason every bench in the repository is unchanged: a bench that says nothing about the air
+	// outside gets its own. ksp and salts_ph set co2_ppm to 0 on purpose -- no carbonic acid to spoil a solubility
+	// product or a salt's pH -- and must not have 420 ppm blown in through the vent.
+	const std::string text =
+			R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000, "co2_ppm": 0}, "items": [
+		{"id": "cup", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
+			"contents": {"water": {"g": 100}}}]})";
+	std::string why;
+	auto l = lab::Lab::open(text, why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	CHECK(outdoor_ppm_of(*l, "carbon_dioxide") == doctest::Approx(0.0).epsilon(0.01).scale(1.0));
+	run(*l, 3600.0);
+	// an hour of venting brings in no carbon dioxide at all, because there is none out there to bring
+	CHECK(ppm_of(*l, "carbon_dioxide") == doctest::Approx(0.0).epsilon(0.01).scale(1.0));
 }
