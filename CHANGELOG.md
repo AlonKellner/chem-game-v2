@@ -252,6 +252,60 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1536.5 (2026-12-26, Stage 1516; a merge loses no line, and a gate just asked is waited for)
+
+- **The `added` merge driver keeps both blocks** (ledger Q-21): two blocks added at one place are kept whole unless the
+  same whole. A line is dropped for being in the other's block only in lists named `added-lines` in `.gitattributes`.
+  1475's merge with main had dropped an `endforeach()` of `native/CMakeLists.txt` with no conflict.
+- **A merge that lost a line is named**: ctest `merges_keep_lines` (among the quick checks) and `make conflicts`.
+- **A gate just asked is waited for** (ledger Q-15): "none" is believed after 60 s, not at once.
+- The 14 blank lines the old driver had dropped before headings (DATA_SOURCES, GAME_SPEC) put back.
+- `docs/TDD_1516_A_MERGE_LOSES_NO_LINE.md`. No record moves.
+
+## 0.1536.4 (2026-12-26, Stage 1491; the roll-off's flame marks judged as shown)
+
+- `docs/TDD_1491_ROLLOFF_MARKS.md`; GAME_SPEC §12.5 "A light past the display's white", §20 `flame_salt_brightness`.
+  QA's known-wrong flame marks that waited on the highlight roll-off (Stage 1275), each judged on the picture its words
+  mean, as the user chose before any number was read (q1552); no limit changed.
+  - **Held again**: Stage 90's sodium pixel, its red the display's brightest, at exposure 1 (1.000) and at 0.25 (0.996),
+    each within 1 % (the question had said the shoulder could not give 0.25: Stage 1275's 0.975, now stale); most of
+    a sodium flame within the display, now counted on the picture as shown (Stage 1275's rules, the gamut, 8 bits): all
+    2632 of its pixels under the display's white (none in its truth); potassium's lilac shows beside the burner's blue
+    (0.0147 off the plain flame, the test's 0.005 floor; q1217's "K visible lilac"), its 1195 words ("too faint")
+    dropped.
+  - **Kept known wrong**: a sodium drop's glow, 39.9 room whites against Stage 1222's under 10 (a real 0.1 M sodium
+    flame is that bright); potassium's colour and its name.
+  - No game behaviour changes: no record moves.
+
+## 0.1536.3 (2026-12-25, Stage 1439; every puzzle can be solved, PZ1)
+
+- `docs/TDD_1439_PUZZLES_SOLVABLE.md`, GAME_SPEC §13.7 and §18 PZ1: every listed puzzle's walk-through as commands
+  (`native/tests/data/puzzle_solutions.json`), played on the game's own bench to the puzzle solved.
+
+## 0.1536.2 (2026-12-25, Stage 1423; a substance's structure on its card and its page)
+
+- **A name's card shows the substance's structure** (the compendium's row e; GAME_SPEC §13.26, §13.28): drawn at build
+  from its SMILES by the game's own 2D layout (`lab/structures.hpp`, `chem_tool structures`), in a 272 x 120 box with
+  bonds of at most 28 px, its formula on a line of its own under it; its page shows it too, a big dye's at full size
+  where its card shows the formula alone. An ionic solid is drawn as its ions, a counted polyatomic ion in brackets
+  ("3 [SO₄]²⁻"). Screen's review of 2026-12-25 built in: a card opened from a word on the screen meets no vessel on
+  the bench (the other side, over or under its word), and its "made of" names are parted by commas. ST1 (GAME_SPEC §18)
+  with its self-test.
+  - **PubChem's SMILES** (CC0) for 176 pictures, in `data/structures.json` (`tools/structures_fetch.py`), cited and
+    gated to their source; 95 substances left out, each with why (`docs/DATA_SOURCES.md`).
+  - **No record moves**: the SMILES live apart from `data/species.json`, and no record's bench opens a card.
+
+## 0.1536.1 (2026-12-26, Stage 1529; puzzle 2's spoils at its goal's own limit)
+
+- **A right pour was called spoilt** (Playtest, R-PUZ-SEQ sitting 2): puzzle 2's three spoils read water above 40 g, the acid's own water; a few mg more from a held pour tripped it while the goal allows 42 g. Now the spoils read 42 g. `docs/TDD_1529_PUZZLE_2_SPOILS_AT_THE_GOAL.md`. No record moves.
+
+## 0.1536.0 (2026-12-26, Stage 1536; puzzle 73 with three measured goals)
+
+- **Puzzle 73, "More than it can eat", asks three numbers** (round 3, q1481): at least 9.5 mmol of copper dissolved in the flask, pH 3.5
+  or above, and no solid and no sodium in it. The way (all the black, hot, filtered) meets them (9.95 mmol, pH 3.68); just enough black,
+  caustic soda, or an unfiltered flask each fail one.
+  - **No record moves**: a puzzle bench only; Stage 1320's case for 73 still passes.
+
 ## 0.1521.18 (2026-12-25, Stage 1478; a spill takes its share of the solution's own volume)
 
 - **A beaker overflowing with a solution smaller than its water is left at its brim** (the red team's finding C-19,
