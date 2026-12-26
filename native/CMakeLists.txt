@@ -1291,7 +1291,7 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME known_wrongs COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/known_wrongs.py --check)
     add_test(NAME known_wrongs_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/known_wrongs.py --self-test)
     foreach(t known_wrongs known_wrongs_self_test)
-        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/known_wrongs.py" "reads:native/tests")
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/known_wrongs.py" "reads:native/tests" "reads:tools/carry_record.py") # (Stage 1597: a tool's own rows)
     endforeach()
     # (Stage 1443) the living docs cite only tests that exist (tools/check_doc_tests.py): a renamed or removed TEST_CASE
     # left GAME_SPEC.md, docs/DATA_SOURCES.md and docs/WORKFLOW.md naming eight tests that were not there

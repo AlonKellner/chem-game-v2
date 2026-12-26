@@ -3,8 +3,9 @@
 ## Unreleased (2026-12-26, Stage 1597; a known-wrong row: the carried bottle's frame 308)
 
 - `docs/TDD_1597_ACROSS_KNOWN_WRONG.md`. GAME_SPEC 0.1596.3, §18 O50. The user's word (q1699, 2026-12-26): "Approved,
-  mark frame 308 known-wrong with Screen as owner." `carry_record` lets be the `across` mark's O50 holes (the CPU's record and the GPU's, `carried_gpu`) on frames 302
-  to 310, at most 12 % a frame, and nothing wider: any other frame, clause, share or mark fails as before. The study
+  mark frame 308 known-wrong with Screen as owner." `carry_record` lets be the `across` mark's O50 holes on frame 308 alone, at most 12 % (the CPU's record and the
+  GPU's, `carried_gpu`): the O50 line only, and nothing wider: any other frame, clause, share or mark fails as before,
+  and every figure of the row is held (the GPU's hole_most and jump_share stay failing: a question for the user). The study
   records each frame O50 fails in (`o50_frames`: frame, clause, share); `tools/known_wrongs.py` reads a tool's own
   rows, and the row is in `native/tests/known_wrongs.json`, owned by Screen until Stage 1578's fix holds O50.
 

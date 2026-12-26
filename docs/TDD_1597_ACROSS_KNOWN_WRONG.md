@@ -9,21 +9,28 @@ glass stands at O50's line over frames 302 to 310. The mend stays Stage 1578's, 
 
 ## The row, and nothing wider
 
-- `tools/carry_record.py`, `KNOWN_WRONG["across"]`, in the plays `carried` and `carried_gpu` (main's GPU hold at
-  ad435623d failed on the same frame and clause: 10 of 92, 10.9 %): the holes clause, frames 302 to 310, at most 12 % a frame. A
-  frame outside them, another clause (ghosts, the torn share), a share past 12 %, another mark: failed as before. A
-  run whose frames are not all told (`o50_frames` shorter than `o50`) is let off nothing. The turned marks (pour,
-  upright) keep their rule; every other check is unchanged.
-- The study tells each frame O50 fails in: `TearMarks::Mark::o50_frames` (frame, clause, share), written in the
-  record's row as `"o50_frames": [[308, "hole", 9.78]]` (only where `o50` > 0, so no kept record's row changes).
+- `tools/carry_record.py`, `KNOWN_WRONG["across"]`, in the plays `carried` and `carried_gpu`: frame 308 alone (the
+  user's word, "mark frame 308"), the holes clause alone, at most 12 % (9 of 92 on the CPU, 10 of 92 on the GPU). A
+  frame that breaks another clause as well, any other frame, a share past 12 %, another mark or play: failed as
+  before. A run whose frames are not all told (`o50_frames` shorter than `o50`) is let off nothing.
+- **The O50 line only.** Every figure of the row is held against its record as before. On the GPU that leaves two
+  lines failing that the user's word does not cover: `across: hole_most 10, 6 recorded` and `jump_share 3.99, 2.96
+  recorded` (main's GPU hold, q1706). They go to the user as their own question (the lead: Stage 779's scene); the
+  self-test holds both, from the kept records, so this row is never read as letting the GPU's record pass.
+- The study tells each frame O50 fails in: `TearMarks::Mark::o50_frames` (frame, EVERY clause it breaks joined by
+  "+", the holes' share where they are one), written in the record's row as `"o50_frames": [[308, "hole", 9.78]]`
+  (only where `o50` > 0, so no kept record's row changes).
 - `native/tests/known_wrongs.json`: the row `carry_across_o50_308`, owner Screen, the user's word, until Stage 1578.
-  `tools/known_wrongs.py` reads a tool's own rows (`TOOL_SITES`: `carry_record.py`'s `KNOWN_WRONG`), so the
-  registry and the ledger (`tools/errors.py`) hold it like a test's.
+  `tools/known_wrongs.py` reads a tool's own rows (`TOOL_SITES`), and its ctest reads `tools/carry_record.py`
+  (label), so a row added there is checked anew.
+- Review (Opus 5.6, dfe3d1b84) mended: the GPU claim made exact, the self-test on the kept records, the ctest label,
+  frame 308 alone (it read 302 to 310), every clause recorded.
 
 ## Tests
 
-- `carry_record.py --self-test`: across's holes at 308 (9.78 %) and at 302 and 310 let be; frame 311, 12.5 %, a
-  ghost frame, one frame outside among them, frames not all told, another mark: each still fails.
+- `carry_record.py --self-test`: across's holes at 308 (9.78 %) let be; frame 307, 12.5 %, a ghost frame, holes and
+  the torn share together, one frame outside among them, frames not all told, another mark or play: each still fails;
+  on the kept records, the CPU's run passes, the GPU's O50 line is let be and its hole_most and jump_share still fail.
 - `known_wrongs.py --self-test`: a tool's rows found in its KNOWN_WRONG dict alone; `--check`: the row and its site.
 - test_tear.cpp (Stage 578's record case): the row of a mark O50 failed in carries its frames.
 - carry_record on the runners: passes with the row (only across's 308 was failing).

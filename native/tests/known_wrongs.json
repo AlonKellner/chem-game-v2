@@ -10,7 +10,7 @@
     "list"
    ],
    "owner": "Screen",
-   "why": "a bottle carried across the bench (data/plays/carried.json, mark across; the CPU's record and the GPU's, carried_gpu: 10 of 92 there): O50's holes clause fails on frame 308, 9 of 92 sampled pixels (9.8 %, 8 % allowed); the bench's ruling seen through the moving glass, at O50's line on frames 302-310. Let be there alone: the holes clause, frames 302-310, at most 12 % a frame",
+   "why": "a bottle carried across the bench (data/plays/carried.json, mark across): O50's holes clause fails on frame 308, 9 of 92 sampled pixels on the CPU (9.8 %, 8 % allowed), 10 of 92 on the GPU (carried_gpu); the bench's ruling seen through the moving glass. Let be there alone: frame 308, the holes clause alone, at most 12 %; the O50 line only, every figure of the row held as before",
    "until": "a fix makes across hold O50 (Stage 1578)",
    "decided": "the user, 2026-12-26 (q1699, via the Inbox): \"Approved, mark frame 308 known-wrong with Screen as owner.\""
   },
