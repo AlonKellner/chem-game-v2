@@ -511,8 +511,10 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 		// potential moves by the logarithm of what it comes to, not by the change's share; every other holder follows that)
 		std::vector<double> over_of(leads.size(), 0.0);
 		for (size_t j = 0; j < leads.size(); ++j) {
-			if (!solid[leads[j]] && active[leads[j]]) {
-				const double by = take * turn(leads[j]);
+			const size_t r = leads[j];
+			// (a sum that comes to nought, the charge's, is no one's to hold: its ions pull against one another)
+			if (!solid[r] && active[r] && balance[j] > 0.5 * MOL_PER_QUANTUM && m[r] + take * step[r] < 2.0 * balance[j]) {
+				const double by = take * turn(r);
 				over_of[j] = by > -0.9 ? by - log(1.0 + by) : -0.9 - log(0.1);
 			}
 		}
