@@ -255,6 +255,13 @@ TEST_CASE("reaction signs: a sign fades in over 2 s beside its vessel's top-righ
 	int frames_fading = 0;
 	for (int k = 0; k < 600; ++k) {
 		hand.frame();
+		if (k % 10 == 0 && k < 200) {
+			std::string all;
+			for (const lab::Ui::SignView &x : hand.signs) {
+				all += "\n   [" + x.name + " " + std::to_string(x.share) + "] " + x.equation;
+			}
+			MESSAGE("frame " << k << ":" << all);
+		}
 		const lab::Ui::SignView *s = hand.chalk();
 		shares.push_back(s == nullptr ? 0.0f : s->share);
 		frames_fading += s != nullptr && s->share > 0.0f && s->share < 1.0f ? 1 : 0;
