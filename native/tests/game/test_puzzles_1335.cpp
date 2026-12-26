@@ -111,7 +111,7 @@ TEST_CASE("puzzles: 45, one dye and a little base: the dye alone leaves all four
 	for (int i = 0; i < 4; ++i) {
 		must(*l, pour_ml(cups[i], tubes[i], 3));
 		must(*l, pour_ml("dye", tubes[i], 0.5));
-		must(*l, pour_ml("dropper", tubes[i], 0.05));
+		must(*l, pour_ml(i < 3 ? "dropper" : "dropper_2", tubes[i], 0.05)); // (Stage 1584) a micropipette keeps a film: the fourth drop is from the second
 		must(*l, wait_s(30));
 		water[i] = blue_share(*l, tubes[i]) > 0.5;
 		MESSAGE(std::string(cups[i]) << " with a drop: " << blue_share(*l, tubes[i]) << " blue, pH " << item(*l, tubes[i]).ph.value_or(-1));
