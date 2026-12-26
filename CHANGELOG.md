@@ -55,9 +55,12 @@
   game as much as a pace point, which is a saved lab too. The cell outside and the vent's edge are now saved as what
   they are (`outdoors`, `vent`), and a test holds a reopened lab to the first one digest for digest; the two tests that
   covered this before called `Lab::open` on a save, which refuses one, so neither had ever run the path it named.
-- Not here: the hood over part of the bench, and the stop with its bench reset. They come together in the next stage,
-  in that order on purpose -- a stop before there is a way to keep the air clean would make an experiment that works
-  today impossible, which q1171's third condition forbids.
+- Not here: the hood over part of the bench, and the stop with its bench reset. (**Half of that promise was kept.**
+  Stage 1329, the next stage, brought the hood and nothing else: the stop with its bench reset is still to come, and
+  this line said the two would arrive together. Corrected here by that stage itself, which is the one that knows. The
+  order was right and the reason stands: a stop before there is a way to keep the air clean would make an experiment
+  that works today impossible, which q1171's third condition forbids -- and now that the hood exists, a stop no longer
+  would.)
 - `docs/ARCHITECTURE.md` says `breath.json` where it still said `exposure.json` (Stage 1220 renamed it).
 
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
