@@ -143,82 +143,44 @@ TEST_CASE("plume bench, person-paced: reset after every tap was opened, each ves
 	}
 }
 
-// PROBE (Stage 1560, not to land): the reset's first frame by three roads
+// PROBE (Stage 1560, not to land): the stirred vessel's first frames, opened and reset
 TEST_CASE("PROBE plume reset roads (Stage 1560)") {
 	const double frame = 1.0 / 60.0;
-	const char *vessels[] = { "stirred", "still", "tall", "big", "for_iron", "indicator", "for_ethanol", "for_cyclohexane" };
 	const char *taps[] = { "burette_cu_strong", "burette_cu_weak", "burette_permanganate", "burette_permanganate_weak", "burette_iron", "burette_base", "burette_ethanol", "burette_cyclohexane" };
-	for (int mode = 0; mode < 5; ++mode) {
-		pupil::Pupil p;
-		open(p);
-		const auto run = [&](int n) {
-			for (int k = 0; k < n; ++k) {
-				p.ui->frame(frame);
-				p.ui->optics();
-			}
-		};
-		using Seen = std::array<std::array<double, 4>, 2>;
-		const auto seen = [&](const char *id) {
-			const lab::OpticsScene &s = p.ui->optics();
-			Seen c{};
-			for (size_t k = 0; k < c.size(); ++k) {
-				const auto at = point(p, id, k == 0 ? 0.55 : 0.85);
-				lab::optics_pixel(s, at[0], at[1], c[k].data());
-			}
-			return c;
-		};
-		const auto apart = [](const Seen &a, const Seen &b) {
-			double most = 0.0;
-			for (size_t k = 0; k < a.size(); ++k) {
-				for (size_t c = 0; c < 3; ++c) {
-					most = std::max(most, std::fabs(a[k][c] - b[k][c]));
-				}
-			}
-			return most;
-		};
-		run(60);
-		std::array<Seen, 8> fresh;
-		for (size_t i = 0; i < 8; ++i) {
-			fresh[i] = seen(vessels[i]);
-		}
-		for (const char *t : taps) {
-			p.click(std::string("item:") + t);
-			run(30);
-			p.click(std::string("cap:") + t + "@0.05");
-			run(10);
-		}
-		run(60 * 20);
-		if (mode == 0) {
-			p.click("reset");
-		} else if (mode == 1) {
-			REQUIRE(p.ui->press("reset"));
-		} else if (mode == 2) {
-			p.click("reset");
-			p.ui->pointer(1450.0f, 600.0f, false);
-		} else if (mode == 3) {
-			p.click("reset");
-			p.ui->key(lab::Ui::KeyEscape);
-		} else {
-			p.ui->frame(frame); // the reset with the frame's own scene made first, then
-			const auto sp = point(p, "stirred", 0.85);
-			MESSAGE("stirred's point " << sp[0] << "," << sp[1] << " is " << p.ui->name_at(static_cast<float>(sp[0]), static_cast<float>(sp[1])));
-			p.click("reset");
-		}
-		{
-			const auto sp = point(p, "stirred", 0.85), sq = point(p, "stirred", 0.55);
-			MESSAGE("mode " << mode << " after the press: " << sp[0] << "," << sp[1] << " is " << p.ui->name_at(static_cast<float>(sp[0]), static_cast<float>(sp[1])) << "; " << sq[0] << "," << sq[1] << " is " << p.ui->name_at(static_cast<float>(sq[0]), static_cast<float>(sq[1])));
-		}
-		for (int k = 1; k <= 6; ++k) {
-			run(1);
-			std::string line;
-			for (size_t i = 0; i < 8; ++i) {
-				line += std::string(" ") + vessels[i] + "=" + std::to_string(apart(seen(vessels[i]), fresh[i]));
-			}
-			{
-				const Seen st = seen("stirred");
-				line += " | stirred now " + std::to_string(st[0][0]) + "," + std::to_string(st[0][1]) + "," + std::to_string(st[0][2]) + " / " + std::to_string(st[1][0]) + "," + std::to_string(st[1][1]) + "," + std::to_string(st[1][2]) + " fresh " + std::to_string(fresh[0][0][0]) + "," + std::to_string(fresh[0][0][1]) + "," + std::to_string(fresh[0][0][2]) + " / " + std::to_string(fresh[0][1][0]) + "," + std::to_string(fresh[0][1][1]) + "," + std::to_string(fresh[0][1][2]);
-			}
-			MESSAGE("mode " << mode << " k " << k << " paused " << p.ui->paused() << ":" << line);
+	pupil::Pupil p;
+	open(p);
+	const auto top = [&]() {
+		const lab::OpticsScene &s = p.ui->optics();
+		const auto at = point(p, "stirred", 0.55);
+		double c[4] = {};
+		lab::optics_pixel(s, at[0], at[1], c);
+		return c[0];
+	};
+	std::string opened;
+	for (int k = 1; k <= 60; ++k) {
+		p.ui->frame(frame);
+		const double v = top();
+		if (k <= 12 || k % 10 == 0) {
+			opened += " " + std::to_string(k) + ":" + std::to_string(v).substr(0, 6);
 		}
 	}
+	MESSAGE("opened:" << opened);
+	for (const char *t : taps) {
+		p.click(std::string("item:") + t);
+		for (int k = 0; k < 30; ++k) { p.ui->frame(frame); p.ui->optics(); }
+		p.click(std::string("cap:") + t + "@0.05");
+		for (int k = 0; k < 10; ++k) { p.ui->frame(frame); p.ui->optics(); }
+	}
+	for (int k = 0; k < 1200; ++k) { p.ui->frame(frame); p.ui->optics(); }
+	MESSAGE("before the reset: " << top());
+	p.click("reset");
+	std::string reset;
+	for (int k = 1; k <= 60; ++k) {
+		p.ui->frame(frame);
+		const double v = top();
+		if (k <= 12 || k % 10 == 0) {
+			reset += " " + std::to_string(k) + ":" + std::to_string(v).substr(0, 6);
+		}
+	}
+	MESSAGE("reset:" << reset);
 }
