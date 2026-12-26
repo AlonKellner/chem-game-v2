@@ -43,92 +43,76 @@
 			}
 		},
 		"alum": {
-			"all_steps": 19136,
-			"most_steps": 233,
-			"samples": 261,
+			"samples": 320,
 			"worst": 22.1,
-			"work_all": 365203832671,
-			"work_most": 4404937032,
 			"x100": {
-				"all_steps": 4440,
-				"most_steps": 215,
-				"samples": 261,
+				"samples": 320,
 				"worst": 26.5,
 				"work_all": 83360326170,
-				"work_most": 4287867074
+				"work_most": 4287867074,
+				"all_steps": 4440,
+				"most_steps": 215
 			},
 			"parts": [
 				{
-					"all_steps": 5644,
+					"all_steps": 5985,
 					"most_steps": 233,
-					"samples": 87,
-					"work_all": 93434585670,
+					"samples": 93,
+					"work_all": 96115212473,
 					"work_most": 4017000305,
 					"x100": {
-						"all_steps": 1505,
+						"all_steps": 1655,
 						"most_steps": 215,
-						"samples": 87,
-						"work_all": 23871773166,
+						"samples": 93,
+						"work_all": 25002847488,
 						"work_most": 3481659279
 					},
-					"points": "078358a14b61f1576d97aabbeceac100ac37"
+					"points": "7953608d385352a17b535eadf4fcf5128651"
 				},
 				{
-					"all_steps": 3900,
+					"all_steps": 4200,
 					"most_steps": 60,
-					"samples": 65,
-					"work_all": 68626939611,
+					"samples": 70,
+					"work_all": 69295410799,
 					"work_most": 1128097933,
 					"x100": {
-						"all_steps": 614,
-						"most_steps": 10,
-						"samples": 65,
-						"work_all": 11018477250,
-						"work_most": 179243561
+						"all_steps": 758,
+						"most_steps": 15,
+						"samples": 70,
+						"work_all": 12586181440,
+						"work_most": 254064473
 					},
-					"points": "078358a14b61f1576d97aabbeceac100ac37"
+					"points": "7953608d385352a17b535eadf4fcf5128651"
 				},
 				{
-					"all_steps": 3423,
-					"most_steps": 63,
-					"samples": 57,
-					"work_all": 54236558292,
+					"all_steps": 3960,
+					"most_steps": 60,
+					"samples": 66,
+					"work_all": 62107790372,
 					"work_most": 949992938,
 					"x100": {
-						"all_steps": 556,
-						"most_steps": 12,
-						"samples": 57,
-						"work_all": 9477922223,
+						"all_steps": 656,
+						"most_steps": 11,
+						"samples": 66,
+						"work_all": 11069977276,
 						"work_most": 172873821
 					},
-					"points": "078358a14b61f1576d97aabbeceac100ac37"
+					"points": "7953608d385352a17b535eadf4fcf5128651"
 				},
 				{
-					"all_steps": 6109,
+					"all_steps": 5718,
 					"most_steps": 159,
-					"samples": 51,
+					"samples": 90,
 					"work_all": 112663299198,
 					"work_most": 4325841656,
 					"x100": {
-						"all_steps": 1403,
+						"all_steps": 1370,
 						"most_steps": 155,
-						"samples": 51,
+						"samples": 90,
 						"work_all": 30578680652,
 						"work_most": 4209115682
 					},
-					"points": "078358a14b61f1576d97aabbeceac100ac37",
-					"owed": {
-						"why": "since Stage 773 (the inbox, q1310 and q1392): alum's carried acid film holds the guide; Stage 1376 (the guide judging a species by its components' share) owes the fix",
-						"most_steps": 1517,
-						"work_all": 183981316836,
-						"work_most": 58007164649,
-						"x100": {
-							"all_steps": 3678,
-							"most_steps": 1523,
-							"work_all": 131837724171,
-							"work_most": 58517046016
-						}
-					}
+					"points": "7953608d385352a17b535eadf4fcf5128651"
 				}
 			],
 			"owed": {
@@ -142,7 +126,11 @@
 					"work_all": 176499625975,
 					"work_most": 58485590762
 				}
-			}
+			},
+			"work_all": 365203832671,
+			"work_most": 4404937032,
+			"all_steps": 19923,
+			"most_steps": 233
 		},
 		"ammine": {
 			"all_steps": 6557,
