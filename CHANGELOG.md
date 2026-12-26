@@ -264,6 +264,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1592.5 (2026-12-26, Stage 1582; the tap's stop reads no freed view: main's ASan on ui_tap_stand.3)
+
+- `docs/TDD_1582_NO_REFERENCE_ACROSS_ACT.md`. `Ui::Impl::stand_fill` kept references into `view.items` across `act()`, which makes the
+  view again (use-after-free at the spoken "The tap stopped: N mL" line when a running tap is stopped by its key). It takes
+  what it needs as values before `act`; the figures are the same. No record moves.
+
 ## 0.1592.4 (2026-12-26, Stage 1513; the goal strip: a bench's handed-in goals on the HUD, the user's q1559)
 
 - A bench's handed-in game goals stand as chips in the room's top-left corner (the user's B, dark chips, a percent,
