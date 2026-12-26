@@ -8,6 +8,16 @@ passed on by Puzzle and Chem, 2026-12-25; the design agreed with Chem, the group
 > stir, which doesn't change the liquid surface gemoetry, just a slow introduction of turbulence into the liquid, like a
 > stir bar which is not strong enouch to disturb the surface."
 
+## Where it stands (2026-12-26, before the ask)
+
+The first gate (4e3574517) failed on what was this stage's: puzzles 6, 51 and 54 and copper_cycle (a cup tipped to pour
+counted as at its brim, its swirl spent at the floor's power: now only an upright cup), shaken.2 (the cap's cache made the
+state depend on history: now saved with the brim), batch_settling's pace at 1.28 of its record (the cap's cost cut: eleven
+halvings, the rim asked only where the depth law's does not keep it, asked again past a part in ten thousand), schema.4
+(written again) and the screen's walk past its entry's fifteen minutes (split in two). sulfate's pace is main's (Stage
+1538). Owed before the ask, by name: the three puzzles, shaken.2, the two walks, copper_cycle's record (back within a
+resolution, or traced gesture by gesture before any record is made) and batch_settling's pace counted; then one gate.
+
 ## 1. Before
 
 A stirred liquid's turning goes toward the bar's 0.01 W over 1.5 s, no more than the largest vortex its vessel holds (Stage
