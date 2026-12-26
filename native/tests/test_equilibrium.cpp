@@ -952,7 +952,7 @@ TEST_CASE("equilibrium: the joint solve's matrix is the affinities' slope, as ce
 	put("iodine_l", 14000000);
 	put("bromine_vapour", 1000000);
 	put("bromine_aq", 1000000);
-	put("bromide_ion", 19999825699);
+	put("bromide_ion", 19997843870); // (the cell neutral: charge 100,000,300,000 either side)
 	put("tribromide_ion", 1000000);
 	put("hypobromite_ion", 1000000);
 	put("hypobromous_acid", 1000000);
