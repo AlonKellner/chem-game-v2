@@ -516,11 +516,18 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 			dissolving = solid_in && ions_out && !other;
 		}
 		if (sign.whole && !dissolving) {
+			double most_turned = 0.0;
+			for (const Shown &t : kept) {
+				most_turned = std::max(most_turned, std::fabs(t.mol_s));
+			}
 			int32_t cation = -1, anion = -1;
 			double most_cation = 0.0, most_anion = 0.0;
 			for (const auto &[s, n] : ions_held) {
 				if (g.net.count(s)) {
 					continue; // (changed by it: no spectator)
+				}
+				if (n < most_turned) {
+					continue; // (Stage 1531: a trace the sign turns more than a second's worth of is no spectator to write a formula by)
 				}
 				const bool positive = table.species(SpeciesId{ s }).charge > 0;
 				int32_t &which = positive ? cation : anion;
