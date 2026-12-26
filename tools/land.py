@@ -1084,6 +1084,14 @@ def records_env():
                 SLOTS_TRAIN="1")  # (Stage 981) its slots asked ahead of other waiting runs
 
 
+def under_a_slot(argv, name):
+    """(Stage 1586) ARGV, a run of the simulator for a land's records, under one of this Mac's slots (tools/slots.py): these ran
+    beside them, a dozen at once and unseen (2026-12-26, while the user played). LAND_UNDER_SLOTS=0: as before (the tests)."""
+    if os.environ.get("LAND_UNDER_SLOTS") == "0" or sys.platform != "darwin":
+        return argv
+    return [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "run", "--slots", "1", "--kind", "test", "--name", name, "--", *argv]
+
+
 def build_failed(moved):
     """(Stage 337) What a records step gave back is its merged build's failure, not a reading's move."""
     return bool(moved) and moved[0].startswith(BUILD_FAILED)
@@ -1187,8 +1195,8 @@ def parts_in_doubt(scratch, sides, merged="HEAD", lab_differs=None):
 def parts_hold(scratch, i, n, tool):
     """(Stage 310) Whether experiment I's points hold on SCRATCH's build: its N parts checked side by side (`chem_tool
     verify I --check bench/verify --part K`, each reaching the next point, the last the record): ([] or what failed)."""
-    runs = [(k, subprocess.Popen([tool, "verify", i, "--check", "bench/verify", "--part", str(k)], cwd=scratch,
-                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)) for k in range(n)]
+    runs = [(k, subprocess.Popen(under_a_slot([tool, "verify", i, "--check", "bench/verify", "--part", str(k)], f"points {i}"), cwd=scratch,
+                                 env=records_env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)) for k in range(n)]
     failed = []
     for k, p in runs:
         said, _ = p.communicate()
@@ -1227,6 +1235,8 @@ def records_run(argv, cwd):
     if ends and stopped(cwd):
         return 1, STOPPED
     # (Stage 981) a wait for slots said in the train's log as it comes, so that a quiet conductor is a dead one
+    if os.path.basename(str(argv[0])) != "make":  # (Stage 1586: make's own take theirs)
+        argv = under_a_slot(argv, "records " + " ".join(os.path.basename(str(a)) for a in argv if not str(a).startswith("-"))[:60])
     p = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=records_env(),
                          start_new_session=ends)
     if ends:
@@ -1246,6 +1256,21 @@ def records_run(argv, cwd):
     if ends and stopped(cwd) and p.returncode != 0:
         return 1, STOPPED
     return p.returncode, (out + "".join(err)).strip()
+
+
+def self_test_1586():
+    """A land's run of the simulator takes a slot of its own; the tests' and CI's run as they are."""
+    was = os.environ.pop("LAND_UNDER_SLOTS", None)
+    try:
+        got = under_a_slot(["/x/chem_tool", "verify", "alum"], "points alum")
+        if sys.platform == "darwin":
+            assert got[-4:] == ["--", "/x/chem_tool", "verify", "alum"] and "slots.py" in got[2] and got[got.index("--slots") + 1] == "1", got
+        os.environ["LAND_UNDER_SLOTS"] = "0"
+        assert under_a_slot(["x"], "n") == ["x"]
+    finally:
+        os.environ.pop("LAND_UNDER_SLOTS", None)
+        if was is not None:
+            os.environ["LAND_UNDER_SLOTS"] = was
 
 
 def self_test_1214():
@@ -1533,8 +1558,8 @@ def records_held(scratch, ids, main_rev, branches, check=None):
     counts = parted("HEAD", scratch)
 
     def codes(scratch, i, n, tool):
-        runs = [subprocess.Popen([tool, "verify", i, "--check", "bench/verify", *part], cwd=scratch,
-                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        runs = [subprocess.Popen(under_a_slot([tool, "verify", i, "--check", "bench/verify", *part], f"points {i}"), cwd=scratch,
+                                 env=records_env(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 for part in ([["--part", str(k)] for k in range(n)] if n > 1 else [[]])]
         return [p.wait() for p in runs]
     with ThreadPoolExecutor(3) as pool:
@@ -3366,6 +3391,8 @@ def self_test_708():
 
 
 def self_test(args):
+    os.environ["LAND_UNDER_SLOTS"] = "0"  # (Stage 1586: the machine's slots are not the tests')
+    self_test_1586()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import ci
     ci.no_github()  # (Stage 626) a self-test asks GitHub nothing, nor the machine's shared reader

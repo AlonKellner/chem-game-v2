@@ -7649,6 +7649,7 @@ def pre_banner(branch, s, head, now):
 
 
 def self_test(cases=None):
+    os.environ["LAND_UNDER_SLOTS"] = "0"  # (Stage 1586: the machine's slots are not the tests')
     # (Stage 424) the whole suite in a land state of its own: a case that forgot its own (397's prepare did) wrote
     # "stage-1: on its way" and an empty queue into the real one at every gate. A case that lets LAND_STATE_DIR go,
     # as the restores do, still writes into a folder of the suite's, and the suite fails naming what it wrote.
@@ -11636,6 +11637,8 @@ def main(argv):
         # children too: the land's and the gates' tools it runs)
         os.environ["CI_PRIORITY"] = "1"
         ci.PRIORITY = True
+        import memory_cap  # (Stage 1586) past its cap it ends itself, said, and a new conductor starts
+        memory_cap.guard("the land train's conductor", again=[sys.executable, "-I", os.path.abspath(__file__), "conduct"])
         return conduct()
     if argv[:1] == ["queue"]:
         return show_queue()
