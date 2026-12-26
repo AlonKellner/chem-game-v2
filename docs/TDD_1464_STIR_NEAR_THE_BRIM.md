@@ -47,6 +47,17 @@ cap as one). batch_settling's dearest step: 1.047 of its record here, its merge 
 gains the brim and the swirl's signature where the brim is near; one made before, without them, opens and stirs on
 (its own case).
 
+Signed (inbox request 1665), then taken out of its train (17648f0c7, run 51958814414) by Watch's word: pour.4, a stirred
+beaker tipped to its lip by hand, ran 8.451364 g of copper oxide where its liquid's share brings at most 8.450970. The
+pour's slice is read of the contents laid out with the vortex, and that read the capped vortex: a cup tipped to its lip is
+near its brim, so its vortex came out capped to nought and the slice off it. A cup tipped to its lip is not a cup stirred
+full (Chem): the pour reads the vortex its turning makes (`free_vortex`), as on main, and the cap is the drawing's alone.
+pour.4 holds it (it fails on the tip before, run 51962920762; pour.*, stir_near_brim 1 to 4 and 6 to 8 and shaken.2
+pass since, run 51962923775). The one inconsistency left: a cup stirred gently because it stands near its brim, then
+tipped, sheds its solids by the free vortex, as on main. Which reading takes which: the capped stir (the brim's power) is
+what the stirrer spends, what mixes the column and holds its grains up, and the heat it gives; the free one is the
+swirl's own energy and the vortex a pour reads; what is drawn is the free vortex under the cap.
+
 ## 1. Before
 
 A stirred liquid's turning goes toward the bar's 0.01 W over 1.5 s, no more than the largest vortex its vessel holds (Stage
