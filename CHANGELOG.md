@@ -264,6 +264,42 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1592.3 (2026-12-26, Stage 1579; a carry record in which nothing moved is refused)
+
+- Tooling (docs/TDD_1579_A_MARK_THAT_MOVES.md): `carry_record.py` fails, and never writes, a mark whose figures are all zero: `across` held nothing from
+  2026-12-22 to 12-26, and has its figures of before then back (the user, request 1644). Two reads mended: a freed list in the reference pages' test, and an amount asked of no cell in `past_tested`.
+
+## 0.1592.2 (2026-12-25, Stage 1464; a stir near the brim)
+
+- **A stir near the brim** (the user's, of puzzle 4): near the brim a stirred cup's vortex hangs no deeper than its free
+  one does in the share of the room left (over a margin of one capillary length of its liquid, 2.7 mm of water) to the
+  rise its free one makes, its rim keeping that margin besides, and its bar gives as that depth's share to the one and a
+  half (a slower bar's dip and rise shallow together, as its speed squared; its power as its speed cubed). A cup too full
+  for any such vortex is stirred at the floor, its surface flat: puzzle 4's cup A at about a hundredth of the full
+  stir's power, its chalk half up in 4.6 s for 1.05 s. A 50 mL beaker stirs more gently from some 64 % full. Nothing
+  goes over the lip; a cup with room stirs as before.
+  - **Declared** (§20, `stir_near_the_brim`): the floor's power and the margin are the game's; the drawn rise is under
+    the law's. Two known limits, each for its own stage: where the stir softens rests on the free vortex, always the
+    largest that fits (ledger C-23; Stage 1506 from Halász 2007), and a weak stir blends by the turbulent law below its
+    range: cup A at the floor in some 6 s, some 24 s by Grenville's transitional law (Stage 1505).
+
+## 0.1592.1 (2026-12-26, Stage 1577; a species' secant slope is read only across a round where the temperature stood)
+
+- `docs/TDD_1577_SECANT_ACROSS_A_STEADY_TEMPERATURE.md`. Main's red since Stage 1393 (puzzle 40, P1 on hydrogen
+  chloride at step 2461): a film solved at a temperature that swung by a hundred kelvin a round read its slope from
+  the temperature's change of the activity, not the amount's. A slope is now read only across a temperature that
+  stood within a thousandth of itself; over more, the ideal one.
+
+## 0.1592.0 (2026-12-26, Stage 1592; the games in a list)
+
+- The play guard sees Minecraft; a game that is not Steam's is a line in `tools/games.txt`
+  (`docs/TDD_1592_GAMES_IN_A_LIST.md`). No record moves.
+
+## 0.1590.0 (2026-12-26, Stage 1590; the play guard's hold)
+
+- While a person plays on this Mac, one process holds the slots past four and the GPU, so the worktrees' older copies of
+  `tools/slots.py` keep to the play guard as well (`docs/TDD_1590_OLDER_COPIES_TOO.md`). No record moves.
+
 ## 0.1586.0 (2026-12-26, Stage 1586; tooling: while a person plays, and a cap on memory)
 
 - `docs/TDD_1586_WHILE_A_PERSON_PLAYS.md`. While a person plays on this Mac (a Steam game, our own, or the flag file) no GPU run
