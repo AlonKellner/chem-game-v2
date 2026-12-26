@@ -1,0 +1,128 @@
+diff --git a/native/game/src/ui_compose.cpp b/native/game/src/ui_compose.cpp
+index 07fef11941..a0d8f2984b 100644
+--- a/native/game/src/ui_compose.cpp
++++ b/native/game/src/ui_compose.cpp
+@@ -657,32 +657,6 @@ auto Ui::Impl::plume_kept(const Flowing &f, const Flowing::Plume &p, double at)
+ 	return e * e * (3.0 - 2.0 * e) * chem::portable::exp(-blended * 2.995732273553991); // (0.05^x: ln 20)
+ }
+ 
+-// (Stage 1186, SM1) where a drop's plume's own liquid (its run's band 0) is seen most at an age (in its time units): the row
+-// it is most of across (a parabola through that row and the two beside it), down from its top, as a share of the run's
+-// height, between the two frames about that age
+-static double run_middle(const lab::drop_plume::Run &r, double age) {
+-	if (r.ages.empty() || r.grid_z <= 0) {
+-		return 0.0;
+-	}
+-	const auto upper = std::upper_bound(r.ages.begin(), r.ages.end(), age);
+-	const size_t hi = std::min(static_cast<size_t>(upper - r.ages.begin()), r.ages.size() - 1), lo = hi > 0 ? hi - 1 : 0;
+-	const double between = hi > lo ? std::clamp((age - r.ages[lo]) / (r.ages[hi] - r.ages[lo]), 0.0, 1.0) : 0.0;
+-	std::vector<double> rows(static_cast<size_t>(r.grid_z), 0.0);
+-	int most = 0;
+-	for (int z = 0; z < r.grid_z; ++z) {
+-		for (int x = 0; x < r.grid_x; ++x) {
+-			rows[static_cast<size_t>(z)] += (1.0 - between) * r.column(lo, x, z, 0) + between * r.column(hi, x, z, 0);
+-		}
+-		most = rows[static_cast<size_t>(z)] > rows[static_cast<size_t>(most)] ? z : most;
+-	}
+-	double off = 0.0;
+-	if (most > 0 && most + 1 < r.grid_z) {
+-		const double a = rows[static_cast<size_t>(most - 1)], b = rows[static_cast<size_t>(most)], c = rows[static_cast<size_t>(most + 1)], curve = a - 2.0 * b + c;
+-		off = curve < 0.0 ? std::clamp(0.5 * (a - c) / curve, -0.5, 0.5) : 0.0;
+-	}
+-	return (most + 0.5 + off) / r.grid_z;
+-}
+-
+ // (Stage 716) a step's landings noted: what landed since the last step, while it came as drops into a liquid it mixes
+ // with, heavier (it sinks) or (Stage 1146) lighter (it rises: its runs' g' under nought), a drop's plume (several drops in one step: one plume of all of them); those gone dropped; the blend time as the
+ // step left it; the mixes taken again where they are due
+@@ -1087,7 +1061,6 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
+ 			}
+ 			const lab::drop_plume::Run &r = *p.run;
+ 			const double age = (now_s - p.from_s) / p.unit_s;
+-			const double handed = p.handed(now_s); // (Stage 1186, SM1: what its drop's ball has handed it yet; the ball the rest)
+ 			const auto upper = std::upper_bound(r.ages.begin(), r.ages.end(), age);
+ 			const size_t hi = std::min(static_cast<size_t>(upper - r.ages.begin()), r.ages.size() - 1), lo = hi > 0 ? hi - 1 : 0;
+ 			const double between = hi > lo ? std::clamp((age - r.ages[lo]) / (r.ages[hi] - r.ages[lo]), 0.0, 1.0) : 0.0;
+@@ -1114,7 +1087,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
+ 						const auto read = [&](size_t k) {
+ 							return (1.0 - fz) * ((1.0 - fx) * r.column(k, x0, z0, b) + fx * r.column(k, x1, z0, b)) + fz * ((1.0 - fx) * r.column(k, x0, z1, b) + fx * r.column(k, x1, z1, b));
+ 						};
+-						const double column = ((1.0 - between) * read(lo) + between * read(hi)) * a * kept * handed;
++						const double column = ((1.0 - between) * read(lo) + between * read(hi)) * a * kept;
+ 						if (column > 0.0) {
+ 							grid.columns[static_cast<size_t>((z * PLUME_NX + x) * 4 + b)] += static_cast<float>(column);
+ 							any = true;
+@@ -3991,20 +3964,7 @@ auto Ui::Impl::compose() -> void {
+ 			const int into = item_index(l.into), left_from = item_index(l.from);
+ 			const double age = at - (l.left + l.falls);
+ 			const drops::Splash s = drops::splash(l.across_cm, l.cm_s, l.capillary_cm, std::max(age, 0.0));
+-			// (Stage 1186, SM1) its plume, once its crater has closed: what of the drop's liquid it has been handed yet (the ball
+-			// just under the surface holds the rest, drawn on till it has handed it all)
+-			double handed = 1.0;
+-			const Flowing::Plume *its = nullptr;
+-			if (const auto fl = flowing.find(l.into); fl != flowing.end()) {
+-				for (const Flowing::Plume &p : fl->second.plumes) {
+-					if (std::fabs(p.landed_s - (l.left + l.falls)) < 1.0e-9) {
+-						handed = p.handed(at);
+-						its = &p;
+-					}
+-				}
+-			}
+-			const bool handing = l.made && age >= s.closed_s && handed < 1.0;
+-			if (into < 0 || left_from < 0 || now < l.left + l.falls - 1.0 / 30.0 || (s.over && !handing)) {
++			if (into < 0 || left_from < 0 || now < l.left + l.falls - 1.0 / 30.0 || s.over) {
+ 				return true;
+ 			}
+ 			const ItemView &t = view.items[static_cast<size_t>(into)];
+@@ -4020,27 +3980,6 @@ auto Ui::Impl::compose() -> void {
+ 			const double under = std::max(static_cast<double>(y - level) / per_cm, 0.0), from_floor = static_cast<double>(r.y + r.h - y) / per_cm - g->floor;
+ 			const double wide = std::max(g->radius_inside(static_cast<double>(r.y + r.h - y) / per_cm) - std::fabs(static_cast<double>(l.aside)) / per_cm, 0.0);
+ 			OpticsBody &body = bodies[static_cast<size_t>(vb)];
+-			if (handing) {
+-				// (the ball the closed crater gathered its drop into, just under the surface where it met it, handing its liquid
+-				// to its plume: as much thinner as it has handed, what colours it a share of what it was, its edge as much
+-				// fainter, a body of its liquid as it fell, its size kept (shrunk, it was drawn narrower than the plume that grew
+-				// round it, and the plume came into sight about it at once))
+-				// (where the plume's own liquid is seen most, since it began: the ball goes with it, from just under the surface,
+-				// down to its vessel's floor)
+-				const double its_r = 0.5 * l.across_cm, keeps = 1.0 - handed;
+-				const double sunk = its != nullptr && its->run != nullptr && its->unit_s > 0.0 ? std::clamp((run_middle(*its->run, std::max(at - its->from_s, 0.0) / its->unit_s) - run_middle(*its->run, 0.0)) * std::max(from_floor, 0.0), 0.0, std::max(from_floor - 2.0 * its_r, 0.0)) : 0.0;
+-				LayerView thinned = *l.made;
+-				for (SubstanceView &c : thinned.contents) {
+-					if (c.phase == 'a') {
+-						c.mol *= keeps;
+-						c.g *= keeps;
+-					}
+-				}
+-				blob(view.items[static_cast<size_t>(left_from)], l.from + "~landed", bench_cm_x(column), bench_cm_z(y) - its_r - sunk, 0.0, -1.0, its_r, its_r, its_r, std::min(body.layer + 1, OPTICS_LAYERS - 1), &thinned, keeps);
+-			}
+-			if (s.over) {
+-				return false; // (its splash over: its ball alone, above)
+-			}
+ 			body.crater_half = static_cast<float>(std::min(s.half, wide));
+ 			body.crater_depth = static_cast<float>(std::min(s.depth, 0.9 * std::max(from_floor, 0.0)));
+ 			body.crater_x = static_cast<float>(static_cast<double>(l.aside) / per_cm);
+diff --git a/native/game/src/ui_impl.hpp b/native/game/src/ui_impl.hpp
+index 0b1f5ddf35..99be956198 100644
+--- a/native/game/src/ui_impl.hpp
++++ b/native/game/src/ui_impl.hpp
+@@ -1240,19 +1240,6 @@ struct Ui::Impl {
+ 			// changes, as drops stop landing, changes how fast it fades from then, never at once how much)
+ 			double blended = 0.0, blended_at = 0.0;
+ 			const lab::drop_plume::Run *run = nullptr;
+-			// (Stage 1186, SM1; GAME_SPEC §20 `drop_handover`) the share of its drop's liquid its run holds at the lab's second
+-			// `when`: its crater closed, the drop just under the surface (a body: the splash's, going down with the run's own
+-			// liquid) hands its liquid to its run at a rate, over HANDOVER_UNITS of its own time unit from the run's start, eased
+-			// from rest to rest; what the run does not hold the ball does, so all of it is drawn once. A plume with no splash
+-			// drawn holds all of it
+-			static constexpr double HANDOVER_UNITS = 2.0;
+-			double handed(double when) const {
+-				if (!(landed_s > 0.0) || !(unit_s > 0.0)) {
+-					return 1.0;
+-				}
+-				const double u = std::clamp((when - from_s) / (HANDOVER_UNITS * unit_s), 0.0, 1.0);
+-				return u * u * (3.0 - 2.0 * u);
+-			}
+ 		};
+ 		std::vector<Plume> plumes;
+ 		// (Stage 1162, SM1) the solids a drop makes where it lands (the iron(III) chloride's hydroxide in water), which the
