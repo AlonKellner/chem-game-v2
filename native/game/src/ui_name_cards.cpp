@@ -285,6 +285,9 @@ auto Ui::Impl::names_press(float x, float y, bool may_take) -> bool {
 			if (!it->box.has(x, y)) {
 				continue;
 			}
+			if (kb_pressing && it->name != kb_focus) {
+				continue; // (Stage 1525) a press the keyboard sends is its focus's: a badge or a word over it takes none of it
+			}
 			if (it->name.starts_with("page:open:")) { // (Stage 1295, §13.28) "open the page": the compendium on it
 				open_page(it->name.substr(10));
 				names_unpin();
@@ -304,7 +307,7 @@ auto Ui::Impl::names_press(float x, float y, bool may_take) -> bool {
 			return true;
 		}
 		for (auto it = name_cards.rbegin(); it != name_cards.rend(); ++it) {
-			if (it->open && it->at.has(x, y)) {
+			if (it->open && it->at.has(x, y) && !(kb_pressing && kb_focus != "card:" + it->name)) { // (Stage 1525: the keyboard's, its focus's)
 				it->pinned = true;
 				return true;
 			}
@@ -325,6 +328,12 @@ auto Ui::Impl::names_unpin() -> bool {
 
 auto Ui::Impl::card_covers(float x, float y) const -> bool {
 	return std::any_of(name_cards.begin(), name_cards.end(), [&](const NameCard &c) { return c.open && c.at.has(x, y); });
+}
+
+// (Stage 1525, §13.24) a badge drawn over another vessel takes the press there (Stage 1367: the badge's box is exactly the
+// badge), so that part of the vessel is not the hand's: as names_shown gives the badges to names_press
+auto Ui::Impl::badge_covers(float x, float y) const -> bool {
+	return std::any_of(sign_badges.begin(), sign_badges.end(), [&](const SignBadge &b) { return b.takes() && b.box.has(x, y); });
 }
 
 // (Stage 1254, Screen's review; Stage 1191's search for the right button's held details) the part of a name's area that
