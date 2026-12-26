@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1580.8 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1580.16 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1645,6 +1645,21 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     first by its own landing (a pour's stream, below): a burette's drop falling a few centimetres pays to mix itself
     into the flask's liquid. Each blend is the step's trace's
     (`Blended`: its column, power, stirrer, width, density, time and share; BL1).
+    **Near the brim** (Stage 1464, the user's, of puzzle 4: "the stir should happen, but be constrained to some margin
+    from the brim ... a gentle stir, which doesn't change the liquid surface geometry"): a bar turned slower makes its
+    vortex's dip and its rim's rise shallower together, both as its speed squared (a free surface's ω² r² / 2 g), and gives
+    as its speed cubed. So a stirred cup's vortex hangs no deeper than its free one does in the share of the room left
+    (its still surface's distance under the lip, less a margin of one capillary length of its liquid, sqrt(σ / ρ g), 2.7
+    mm of water) to the rise its free one makes (`contents::depth_share`; where the free one's rim would stand over the
+    lip, which cuts what is drawn there, the largest under it gives the ratio), and its rim keeps the margin besides
+    (`rim_share`: near its whole share the drawn rise outruns the law's). The bar gives the free power times (depth / free
+    depth)^1.5: its heat in the liquid, its blend and what it holds up alike. A cup too full for any such vortex is
+    stirred at the floor, the power of a vortex one capillary length deep, its surface all but flat (§20: the game's
+    choice). The free vortex at the full stir is the largest that fits (§20, ledger C-23), so a 50 mL beaker stirs more
+    gently from some 64 % full: at 75 % about 0.6 of the full stir's power, at 90 % about a fifth, puzzle 4's brim-full
+    cup at the floor (about a hundredth), its chalk half up in 4.6 s for 1.05 s, its surface flat. A cup with room is
+    stirred as before. Worked out with `swirl_most` (as its liquid's volume changes by a part in two hundred, saved as
+    `brim` where it is near); the share that fits, at every picture as it fills;
     Off (the knob M12, `mixing.blend`, a vessel's: `Ideal::Blended`): the turning mixes at once as far as its work pays
     (Stage 49's, above);
   - a pour's stream (Stage 51): what drained into the top this step landed at the speed of its fall (from a lip, an
@@ -4917,9 +4932,14 @@ glowing body is measured against.
 - **A hot solid glows:** Planck's law times its emissivity `1 − reflectance`, at 1 nm, as a
   multiple of the room's light at each wavelength: a light in the pass (Stage 21; until then its
   colour, integrated in the lab layer, was added to the pixel outside its history).
-- **A balloon is a ball** of its volume. Its rubber is a wall crossed twice, aslant near the rim
-  (`2t / cos θ`, at most four reference thicknesses), and thinner the further it is stretched
-  (`t ∝ 1/R²`). What condensed inside lies at the bottom.
+- **A balloon is its rubber's shape** (Stage 1429, §13 "A balloon's shape"; until then a ball of its volume): a vessel
+  upside down, its base its top and its brim its neck, traced as any vessel's wall: its rubber refracts with latex's
+  index (Wood and Tilton) and reflects by Fresnel's law at each face, and absorbs by its latex curve over its own
+  thickness there, `h0 / (l1 l2)`, so it is clearer the further it is stretched. What condensed inside lies at the
+  bottom. Its two faces curve together, a weak negative (meniscus) lens: what is seen through it bends outward toward
+  its rim. It is traced as a complex of its own, never with the vessel it is on, and its drawn shape is held while its
+  outline moves by no more than a quarter of the screen's pixel. A wall's absorption in the visible is read at each
+  wavelength from the path carried in its glass, as a liquid's from its chord (a later branch's light without it).
 - **An edge covers a pixel by degrees:** depths are multiplied by the coverage (`T^coverage`), a
   solid is mixed in by it.
 
@@ -5010,8 +5030,8 @@ light bends at each of its surfaces:
   the rest of the body were not there, with what its surfaces have passed. Light held in the glass
   of a rim is not followed to its end; a ray through a surface, a vortex and a floor is turned
   back at none, and is followed.
-- **What it does not bend:** a heap of solid (its surface is seen as it lies), the balloon (thin
-  rubber around gas), the liquid's surface. Up and down, from Stage 24, a vessel bends where its
+- **What it does not bend:** a heap of solid (its surface is seen as it lies), the liquid's surface (Stage 1429: a
+  balloon's rubber bends as a vessel's wall does). Up and down, from Stage 24, a vessel bends where its
   shape does (a flare, a corner, a cone, a shoulder, a lip); until then nothing bent up and down.
 
 **A pixel is the light of all its rays** (Stage 20). A pixel is not a point: it gathers the light
@@ -5354,6 +5374,15 @@ of every ray through its area, and its colour is their average (a box filter).
     Its turns are taken pixel by pixel on a lattice that spreads them evenly, not by tiles, and one that waits shows the
     picture of the nearest traced that frame through the same bodies until its own turn: pixelated, a pixel or two aside,
     rather than in strips of earlier frames that catch up each on a frame of its own (the user's choice, 2026-12-19).
+    *Reshaped* (Stage 1429, `docs/TDD_1429_BALLOON_SHAPES.md`): a body that bends the view and changes its size as it stands
+    (a balloon filling: at 600 times from some 19 px high to 125 in one frame) is not carried, and its pixels waited their
+    tiles' turns showing the shape before, inside the new one, while those it newly covered were traced at once. The
+    scene keeps each such body's outline over the last 8 scenes and says how few scenes back it stood more than a pixel from
+    where it is while its own size (its made height and width) differed (as turned and of the same form; a body of one
+    size carried, or growing on the screen as it is lifted nearer, is its motion, not this), as a carry of no distance, marked: each pixel it bends that was last
+    stepped that long ago or longer (a slow growth's too, its tiles up to 8 frames apart) is marked as one over another whose
+    picture changed and is traced at once (a neighbour's picture, a pixel or two aside, is through a lens that grew what
+    stood there before); one stepped since goes on as it is.
     Held by the truth: in every frame of a straight move, of the pixels the move changed no more
     than a fifth show an earlier frame, and no more than 8 % a body that has gone or lack one that has come (`O50`).
     *Before a vessel* (Stage 665, `docs/TDD_665_OPAQUE_BEFORE_A_VESSEL.md`). An opaque thing (an instrument's case, a burner)
@@ -7759,6 +7788,18 @@ input to them, and a session script is a list of them.
 - **A balloon bursts** when its contents pass its capacity: it comes off the vessel it is on
   (whose mouth opens to the room), its gas is the room's, and it cannot be used again. The report
   lists it among the lab's events.
+- **A balloon's shape** (Stage 1429, `lab/balloon.hpp`, `docs/TDD_1429_BALLOON_SHAPES.md`): its rubber is a thin
+  hyperelastic membrane (Gent-Gent, Mangan and Destrade 2015 fitted to Merritt and Weinhaus's balloon), at rest a sphere
+  of 1.9173 cm with an opening of its neck's 5 mm at its foot, its neck held at the mouth it is on (a mouth's outside
+  radius, its own where it is on none). Its shapes are simulated at build time (`chem_balloongen`, `data/balloon.json`:
+  its least strain energy at its volume, on mouths 0.5 to 2.5 cm across at 48 volumes from 1 to 4000 mL) and kept as a
+  few numbers each (its meridian's length, its angle's Chebyshev series of 12 terms, its thinning's of 5), never a grid of
+  points; at runtime they are interpolated (by the mouth, and by the volume's logarithm) and drawn, its heights drawn out
+  till the drawn inside holds its gas. Its rubber's thickness is `h0 / (l1 l2)` where it is stretched `l1` along its
+  meridian and `l2` around (`h0` its mass of latex over its rest area). Under the volume at which it is taut (some
+  32 mL) it is a limp sleeve, drawn in toward a flat disc on the mouth (declared); past the most the law reaches (some
+  3 L) its last shape drawn out. The rubber's pressure on the gas (1.3 to 1.9 kPa over the room's) is not fed to the
+  kernel: the bag stays a slack cell at the room's pressure (§20).
 - **A crucible** (Stage 111; glassware `crucible`, 30 mL, a porcelain wall): over a burner it stands in a pipeclay
   triangle; its **lid** a stopper with `lid_mm`, which rests on any mouth up to its width rather than sealing a neck,
   with a gap (`bore_mm`, `bore_length_mm`) its air exchanges through. A thermometer's `caught_up` condition: its
@@ -12027,6 +12068,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A pour's stream (Stage 51): a free round jet's entrainment (Ricou and Spalding's, from gas jets far from their nozzle) and a forced fountain's reach, from where it lands; all of its kinetic energy work on the column at Linden's 0.2 | A stream a few centimetres long in a beaker is near its nozzle and confined, ± 30%; the energy that stays in the layer it lands in is counted as if it reached the interfaces below, so a pour mixes at most as much as it could |
 | Stirring a column (Stage 49): the mixing efficiency a constant, Linden's maximum (0.2); the stirring's work spent from the bottom up, at the interfaces alone | A weakly stratified column mixes faster than it would (its efficiency would be lower); the layer the stirrer stirs deepens up the column, the top's mixed last |
 | Blending (Stage 697): a stirred vessel blends in Grenville and Nienow's time (a baffled tank's turbulent law at H/T about 1, from a book read as Fořt and Jirout quote it), the game's stir bar taken as an impeller of its length; a column's layers relax to their hub's mix, each layer whole; a reading takes its vessel's whole (a probe in one layer is a later stage) | A stir bar in an unbaffled beaker swirls more than it blends: no measured blend time for one was found, and a real beaker likely blends slower; tall or squat liquids (H/T far from 1) blend in the same law's time; a pour's jet keeps its own law (Stage 51) |
+| A stir near the brim (Stage 1464): a stirred cup's vortex hangs no deeper than its free one does in the share of the room left over a margin of one capillary length of its liquid (2.7 mm of water) to the rise its free one makes (a bar turned slower makes its dip and its rim's rise shallower together, both as its speed squared), and its rim keeps that margin under the pouring lip; the bar gives the free power times that depth's share to the one and a half (a turbulent stirrer's power as its speed cubed). A cup too full for any such vortex is stirred at the floor: the power of a vortex one capillary length deep, with its surface all but flat, though so shallow a dip would take less by the same law: the game's choice, a bar that still mixes without disturbing its surface (the user's words). The share and the power are worked out as its liquid's volume changes by a part in two hundred, the share that fits at every picture | The floor's power and the margin are the game's: no measured speed at which a bar's vortex stays under a surface's tension was found. The drawn vortex is a cone that widens as it deepens, its rim rising as its share cubed where the law has it rise as its depth: under the cap the drawn rise is under the law's, and the rim keeps the margin by its own bound besides. Where a beaker begins to stir more gently rests on the free vortex, which is always the largest that fits (the stir's 0.015 J is more than any small cup's largest cone holds; unsourced, ledger C-23): a smaller true vortex would soften the stir only fuller than the 64 % it does now. The floor's stir blends by Grenville and Nienow's turbulent law, which holds only above an impeller Reynolds number of ten thousand (Fořt and Jirout 2011, as they cite it); a weak stir is below it (puzzle 4's brim-full cup at some 1,400, its power number taken as 1) and so blends too fast there: Grenville's transitional law (his 1992 thesis, as Yu 2023, Loughborough, sets it out: Po^(1/3) Re = 183 / sqrt(Fo), below Po^(1/3) Re = 6440; no lower bound stated) would have cup A blend in some 24 s for the turbulent law's 6, both with the liquid as deep as the cup is wide: its own stage, since every weak stir and landing would move |
 | A drop's plume where it lands (Stage 716): drawn by the screen, not held by the kernel (which mixes what lands at once, Stage 51); solved ahead about its axis (no swirl, no splash or crater, no air it takes in), at the nearest of 18 runs of its own side (18 for a denser drop, 18 for a lighter one), scaled by its radius and time; on the vessel's axis, its floor the vessel's, clipped at its wall; varied a little per drop (stretched, leaning); fading by the blend time, not by its own mixing; the liquid outside it drawn as the lab's whole, not short of what it holds; its mixes at the liquid's temperature, no heat of mixing, taken again each half second of the screen's clock; none for a stream, a drop of a liquid that does not mix with what it lands in, a stirred flow solved or a split vessel; a clear drop in a clear liquid shows nothing (no refraction) | A real drop's ring breaks into fingers and swirls, lands off the axis and is swept by a stirrer: drawn as a round plume sinking where it lands, or rising under the surface; its colour outside it is the vessel's as blended, a little ahead of it. A kernel-held unmixed share is T-SEP-17 |
 | One temperature per vessel (a vessel of no standard shape; any vessel while it is mixed) | The whole flask reaches the solid's temperature in stage 1; heat losses are overstated |
 | Constant heat capacities | A few percent over the demo's temperature range |
@@ -12074,7 +12116,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A vessel's wall is at its contents' temperature | The balloon's rubber and the flask's glass add heat capacity and nothing else |
 | Air's heat capacity (Stage 675), where a wall gives heat to the room's air or to the gas over its liquid: dry air's as an ideal gas's, from NASA Glenn's coefficients of nitrogen and oxygen and argon's 5/2 R, at one atmosphere | Real air's at one atmosphere is a little higher: 0.3 % at 250 K, 0.1 % at 300 K, less above; its moisture aside |
 | Every optical spectrum is calibrated to the substance's known colour, not measured | Colours are right in kind (the blue of copper sulfate deepens as it should with concentration and depth); the exact hue is the calibration's. `docs/DATA_SOURCES.md` |
-| A balloon is a ball, whatever it is drawn as; a vessel is its glassware turned about its axis, with no spout, no thread and no cap; its floor is a slab of calibrated thickness, and what a standard leaves open of its curves is calibrated (Stage 24; until then every vessel was a cylinder) | A beaker pours over its whole brim; a bottle stands open |
+| A balloon is its rubber's simulated shape turned about its axis, with no knot and no sag (Stage 1429; until then a ball, whatever it was drawn as); a vessel is its glassware turned about its axis, with no spout, no thread and no cap; its floor is a slab of calibrated thickness, and what a standard leaves open of its curves is calibrated (Stage 24; until then every vessel was a cylinder) | A beaker pours over its whole brim; a bottle stands open |
 | Glass, the acid and gases are perfectly clear; water absorbs as measured, and what it scatters is counted only as lost from the beam; nothing refracts (until Stage 11) | A clear liquid is seen by what it does to the light: it bends the view behind it otherwise than the air above it (until Stage 21 a line was drawn at its surface); metres of water would be blue, but the in-scattered light that makes a pool glow is not added |
 | A heap of mixed powders has the mass-weighted mean of their reflectances | Real powders mix darker than that |
 | Haze is single scattering, the light it turns back crossing its liquid to the mean depth of a first scattering: half a chord where it is thin, a scattering length where it is thick (Stage 316; its optical depth read to 16 at most) | A stirred suspension's colour is approximate (light scattered many times in a cloud is taken by its liquid more than once); its opacity follows the particles' count and size; a cloud thicker than an optical depth of 16 shows its liquid's colour through a sixteenth of its chord, not less |
@@ -12189,3 +12231,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 1364) Every molecule of ammonia and hydrogen chloride that strikes sal ammoniac's crystals sticks, and they leave as freely: only their spreading through the air holds them back. No measured sticking coefficient was found, and one study's abstract says the surface is far slower | Heated sal ammoniac may leave faster than the real salt does; by how much is not known |
 | (Stage 1364) The ammonia and hydrogen chloride of heated sal ammoniac stay gases as they cool in the air: no white smoke forms, and no white crust on cool glass | All of the salt driven off leaves as gas; really it comes back as a white solid on what is cool nearby; how much of it was not looked up |
 | (Stage 1364) The hydrogen chloride over hydrochloric acid follows from the ions' activity, whose law was fitted to weaker solutions | Right within 0.1 % at 3.2 and 5.0 mol/kg at 25 C; 14 % too much at 7.1 mol/kg and 40 % at 10, and more in the strongest acid; over boiling salt water, its acid a trace, 9 % too little at 1 mol/kg of salt and 6 % at 4.7 |
+| (Stage 1429) A balloon's neck is 5 mm in radius at rest, a choice (a party balloon's is some 4 to 6 mm; none read); on a wider mouth its rim is stretched to the mouth's outside, on a narrower one held at its own | Its neck's stretch on a mouth, and so how thin its rubber is drawn there, is right in kind; a real neck rolled over a lip is thicker where it is rolled |
+| (Stage 1429) Under the volume at which its rubber is taut (a pressure over it of 400 Pa, some 32 mL) a balloon is drawn as a limp sleeve: its least taut shape drawn in toward a flat disc on the mouth, its volume what it holds; how slack rubber folds and falls is not simulated | A nearly empty balloon stands up as a small dome where a real one flops over the mouth |
+| (Stage 1429) A balloon's rest shape is Merritt and Weinhaus's balloon, a sphere of 1.9173 cm, and its rubber the palette's 2 g, so 0.47 mm thick at rest; the two are not one real balloon (by Mangan and Destrade's fit, a modulus near 350 kPa, that sphere's rubber would weigh some 0.34 g), and no real party balloon's rest size and mass were found in one source | Its shapes are its own sphere's (a 2 g, 10-inch balloon is wider at rest and holds some 8 L before it bursts); its rubber's thickness, and so its absorbance, is the 2 g's |
+| (Stage 1429) The rubber's pressure on the gas, the simulated shell's (some 1.3 to 1.9 kPa over the room's for the shapes drawn), is not fed to the kernel: its bag stays a slack cell at the room's pressure | A balloon's gas is 1 to 2 % denser than the room's in a real one; its volume, for a given gas, 1 to 2 % larger in the lab |

@@ -6569,6 +6569,44 @@ Check: `compendium: the labels' gate: every substance's labels follow from the r
 ...` (the formula's rules read again from the file; every substance of a puzzle's or an experiment's bench labelled, but a
 listed few) and LB1's self-test `compendium: LB1 fires on a label no rule gives ...`.
 
+## A balloon's rubber (Stage 1429)
+
+GAME_SPEC §13 "A balloon's shape". Read 2026-12-25. `data/balloon.json`; `lab::balloon::solve` (`lab/balloon_solve.hpp`),
+run at build time by `chem_balloongen`; `docs/TDD_1429_BALLOON_SHAPES.md`.
+
+- **The rubber's law**: Mangan and Destrade 2015, *Gent models for the inflation of spherical balloons*, Int. J.
+  Non-Linear Mech. 68, 52-58, doi 10.1016/j.ijnonlinmec.2014.05.016, read in its open copy (arXiv 2009.08752)
+  [@mangan2015gent]. Their eq. 3.2, the Gent-Gent strain energy `W = -c1 Jm ln(1 - (I1 - 3) / Jm) + c2 ln(I2 / 3)`,
+  and their Table 1's constants fitted to Merritt and Weinhaus 1978's balloon: c1 = 27.65 kPa, c2 = 3851 Pa,
+  Jm = 53.33. Their balloon: Merritt and Weinhaus, *The pressure curve for a rubber balloon*, Am. J. Phys. 46,
+  976-977 (1978), doi 10.1119/1.11486 [@merritt1978balloon], rest radius 1.9173 cm; its thickness, 0.5 mm, is Mangan
+  and Destrade's assumption, not a measurement.
+- **What the gate holds**: Merritt and Weinhaus's own pressures are behind a paywall and were not read. The test (`balloon:
+  the simulated rubber is Mangan and Destrade's balloon at its own conditions`) holds the solver, which knows no sphere,
+  to the published fit's curve, their eq. 2.14 `P = delta W'(l) / l^2` at the source's radius and thickness: within
+  0.1 % at every stretch from 1.02 to 4.6, its hump's top (1927 Pa at a stretch of 1.40) and its trough (1349 Pa at
+  3.09) within 0.03 of the stretch and 0.1 % of the pressure. It holds the solver to the fit, not to the balloon.
+- **The paper's modulus**: its text gives the Gent-Gent shear modulus as "5.8 kPa"; its own constants give
+  `mu = 2 (c1 + c2 / 3)` = 57.9 kPa, ten times that (a slip in the text, the table's constants being the fit). It does
+  not matter here: the shape depends on `Jm` and `c2 / c1` alone, and the pressure on the thickness times `c1`, which the
+  fit fixes together (a wall 0.5 mm thick and 58 kPa, or some 0.08 mm and latex's 350 kPa, inflate alike).
+- **Its rest size and mass**: no source gives one real party balloon's rest size and mass together. The rest radius is
+  Merritt and Weinhaus's (`estimated`, a stand-in); the mass the palette's 2 g; the thickness that mass of rubber
+  (data/instruments.json's 0.92 g/cm3) over the rest sphere's area, 0.47 mm. The two are not one balloon: declared in
+  `data/simplifications.json` (`balloon_rest_pair`). For context only: makers list a 9-inch balloon at 1.2 to 1.6 g, a
+  10-inch at 1.5 to 2.2 g and a 12-inch at 2.1 to 3.2 g (none gives its flat size); Bustos et al. 2016 measured a
+  balloon's walls 0.115 to 0.184 mm thick (Lat. Am. J. Solids Struct. 13, 2657, doi 10.1590/1679-78252622)
+  [@bustos2016latex].
+
+## Latex's index (Stage 1429)
+
+GAME_SPEC §12.3. Read 2026-12-25. `data/optics/media.json` "indices" "latex". Wood and Tilton 1949, *Refractive index of
+natural rubber for different wavelengths*, J. Res. Natl. Bur. Stand. 43, 57-64 (RP2004), doi 10.6028/jres.043.005
+[@wood1949rubber], Table 6: pale crepe rubber by the prism method at 25 C, n = 1.515345 (C, 656.27 nm), 1.519093 (D,
+589.29 nm), 1.522415 (e, 546.07 nm), 1.528536 (F, 486.13 nm), 1.536292 (g, 435.83 nm); its change with temperature,
+some -3.7e-4 per K, not used (the room's 20 C moves it by 0.002). The test `balloon: latex's index is Wood and Tilton's`
+holds the table to those rows. A balloon's latex is compounded and pigmented; its index is taken as the raw rubber's.
+
 ## Structures from PubChem (Stage 1423)
 
 A substance's card and page draw its structure (GAME_SPEC §13.26, `docs/roadmap/COMPENDIUM.md` row e, point 4 as the
