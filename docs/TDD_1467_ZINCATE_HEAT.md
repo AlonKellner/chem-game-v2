@@ -113,7 +113,18 @@ more as it warms, by Dietrich and Johnston's rows on the solid itself`.
 | measured (Dietrich and Johnston 1927) | 0.7904 | 1.0755 |
 | the limit | 8.9 % | 3.4 % |
 | the heat alone, by hand | 0.774 (2.1 %) | 1.095 (1.8 %) |
+| the model as the user saw it (question 1546; the stage's first form) | 0.7116 (10.0 %) | 1.1566 (7.5 %) |
 | the model (this stage's run) | 0.696 (11.9 %) | 1.155 (7.4 %) |
+
+- **Why the cold ratio is 1.9 points further off than at question 1546**: the zincate ion's heat capacity. In the
+  first form it was zinc oxide's route's parts (ZnO, water and two hydroxides: 251.3 J/(mol K)), which gave the step
+  from the hydroxide a heat capacity of +43.2 (the hydroxide's own change to oxide and water) and a heat of 5.9 kJ/mol
+  at 0 °C for 6.95 at 25. Now it is the solid's own parts (208.1), the step's heat capacity nought: Reichle's rows
+  give a heat and no heat capacity, and read it as nought (the four rows within 0.004 in log K; with +43.2 the 75 °C
+  row is 0.023 off). By hand the +43.2 is a factor of 1.0206 on the cold ratio and 1.0028 on the warm: 0.6965 × 1.0206
+  = 0.711 and 1.1552 × 1.0028 = 1.158, the earlier figures (the trihydroxo ion's rows moved too: the rest). The
+  heats at 25 °C are the same in both forms (−1096.278 and −1096.288 kJ/mol). The change went against the test, not
+  toward it; the cause of the miss and its owner (C-16) are as they were.
 
 - **The heat alone meets both, by hand**: exp(−6950/R (1/273.15 − 1/298.15)) = 0.774 against 0.790, 2.1 %;
   exp(6950/R (1/298.15 − 1/308.15)) = 1.095 against 1.076, 1.8 %.
