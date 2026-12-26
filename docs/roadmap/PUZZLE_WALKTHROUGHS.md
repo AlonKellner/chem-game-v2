@@ -1505,6 +1505,8 @@ three numbers that can be read and checked, and the name points at the way.
 
 **Run:** both. Built and run (Flow's Stage 1320, 2026-12-25): 0.8 g of the black leaves pH 2.0; 2 g leaves 1.21 g over, pH 3.7, with
 9.95 mmol of copper in the water.
+Round 3 built and run (Flow's Stage 1536): three goals on the flask: copper at least 9.5 mmol, pH 3.5 or above, no solid and no sodium. The way meets all
+three (9.95 mmol, pH 3.68); 0.8 g fails copper and pH; all the soda fails copper and "nothing added"; unfiltered fails "no solid".
 
 ### 74. Red out of black (T)
 **Asked:** 0.4 g of clean red copper from a black powder. *Bench: 0.6 g of black copper powder, 1 M acid, a burner, fine iron dust, a funnel,
