@@ -1,17 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1514; the reactions tab keeps a bench's secret)
-
-- `docs/TDD_1514_SECRET_LOG.md`, GAME_SPEC §13.29 (R-LESSON-2), version 0.1521.2. The notebook's reactions tab (Stage
-  1173's log) wrote the equation of every reaction run on any bench. So on a secret puzzle it named the substances as
-  soon as they ran: chalk in a cup of acid named the acid in puzzles 37, 38, 41 and 52, two cups mixed named the acid and the base in
-  44 and 45, and the salt in 27. Stage 1367 hid only the sign.
-  Each log row now keeps what its bench kept from view when it was seen ("hidden" in progress, written only where it
-  applies, so an older file is written back as it was). Until that bench is in progress's "done", the tab shows a
-  secret bench's row as "a process runs here: to find out" and its heat, and a row from a bench hiding its products
-  with "?" for what it makes. The free lab is never done. The same reaction seen later on a bench that hides less
-  un-hides the row. Tests: `test_secret_log.cpp`. No record moves.
-
 ## Unreleased (2026-12-25, Stage 1432; the calculators' form: typed formulas, units checked, CA1)
 
 - `docs/TDD_1432_CALCULATORS_FORM.md`, GAME_SPEC §13.34, §18 CA1; stage A of the player-built calculators
@@ -242,6 +230,18 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1521.14 (2026-12-25, Stage 1514; the reactions tab keeps a bench's secret)
+
+- `docs/TDD_1514_SECRET_LOG.md`, GAME_SPEC §13.29 (R-LESSON-2), version 0.1521.2. The notebook's reactions tab (Stage
+  1173's log) wrote the equation of every reaction run on any bench. So on a secret puzzle it named the substances as
+  soon as they ran: chalk in a cup of acid named the acid in puzzles 37, 38, 41 and 52, two cups mixed named the acid and the base in
+  44 and 45, and the salt in 27. Stage 1367 hid only the sign.
+  Each log row now keeps what its bench kept from view when it was seen ("hidden" in progress, written only where it
+  applies, so an older file is written back as it was). Until that bench is in progress's "done", the tab shows a
+  secret bench's row as "a process runs here: to find out" and its heat, and a row from a bench hiding its products
+  with "?" for what it makes. The free lab is never done. The same reaction seen later on a bench that hides less
+  un-hides the row. Tests: `test_secret_log.cpp`. No record moves.
 
 ## 0.1521.13 (2026-12-25, Stage 1511; a mix tipped whole, a dish boiled dry says no water is left)
 
