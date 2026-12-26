@@ -631,7 +631,7 @@ With the pipette (a few drops) in their place (Flow's Stage 1451): 0.2 mL of eac
 salt cup and none from water; the six cups gave 1.19 mL in all, not 12.
 
 ### 27a. Full or not (T) (new, the user's round 3)
-**Asked:** the cups of full salt water into one jug, the cups of water into the other. *Bench: four clear cups, alike in height; a pipette; a
+**Asked:** the cups of full salt water into one jug, the cups of water into the other. *Bench: four clear cups, of different heights as in 27; a pipette; a
 jar of table salt; test tubes. Weights kept (as in 27).*
 **First:** boil a sample, as in 27: a crust from two of them. But the cups of water here are not plain: they are thin salt water, and they
 crust too.
@@ -640,7 +640,7 @@ crust too.
 full ones are those it lies in.
 *Uses 11 and 27. A full liquid says so by refusing more.*
 
-**Run:** only written.
+**Run:** Stage 1609 (`docs/TDD_1609_FULL_OR_NOT.md`): the pinch lies in the full cups and is gone in the thin ones.
 
 **Labels** (Stage 1416, q1464): each of the six cups wears a mystery tag, "salt water?", the same on each; solved, the three salt
 cups' tags tick, the others' cross with what they held.

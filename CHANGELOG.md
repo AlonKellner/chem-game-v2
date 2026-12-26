@@ -1,3 +1,5 @@
+# GAME_SPEC version history
+
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
@@ -262,6 +264,30 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## Unreleased (2026-12-26, Stage 1608; puzzle 7: waiting two hours clears the cloud, and the puzzle says so)
+
+- The goals review (PZ1; an exploit is claimed only after it is run) found a second road in puzzle 7: waiting two hours, then pouring the top off by hand into the flask, meets the goal with no paper (0 g of clay in the flask; 0.162 g after ten minutes and 0.077 g after one hour; measured by the hour, since the review found the first figure, 'days', false). The Inbox, for the user's simulationist rule (no spoils rule, no named clock): keep it, as physics that costs the player their time. So the walkthrough and the hints say "no wait of minutes clears it; the paper does in seconds", `test_puzzle_goals_1608.cpp` holds the hours (ten minutes and one hour do not meet the goal, two hours do), and the title "The cloud that never settles", now literally false, becomes "Catch it on the way" (proposed; the Inbox judges). Data text and a test; no record moves.
+
+## 0.1609.0 (2026-12-26, Stage 1609; puzzle 27a, full or not)
+
+- Puzzle 27a: four cups of different heights, two of full salt water and two of thin; a pinch of salt into a few drops of each
+  from the pipette vanishes in the thin and lies in the full; each cup to its jug. Data only: a bench, a catalogue entry after
+  27, its PZ1 steps and its mystery words (`docs/TDD_1609_FULL_OR_NOT.md`). No record moves.
+
+## 0.1607.0 (2026-12-26, Stage 1607; a zoomed test sees its subject)
+
+- The tests that zoom to a flask or a flame require that it is on the screen; none was found blind
+  (`docs/TDD_1607_THE_SUBJECT_IN_VIEW.md`). Tests alone; no record moves.
+- This file's title is at its first line again, once: a merge had left it among the entries. The merge tool puts it there and the
+  lint holds it.
+
+## 0.1606.0 (2026-12-26, Stage 1606; 55a's goals hold the solid apart from its water, an exploit closed)
+
+- Puzzle 55a: each of its five goals now also holds the water on the handed-in item to at most 1 gram (the allowance
+  `base_leaves` uses), so a mixed cup handed in whole is not met: the solid must be separated from its water, by the paper or by pouring a
+  settled cup off (Puzzle, the Inbox's goals review). The two-pairs-in-one-cup test pours into a flask that has the room and checks both goals it names; the
+  benches' notes name their stages (`docs/TDD_1606_MEND_55A_65A.md`). No record moves.
+
 ## 0.1604.6 (2026-12-26, Stage 1593; a salt in damp air, in the new solver)
 
 - The equilibrium solver that is to replace the settling lets a solution form at its own best composition, so a dry salt takes up the
@@ -369,12 +395,6 @@
   comes down as rust for the paper to keep; data only, a bench, a catalogue entry and its PZ1 steps
   (`docs/TDD_1588_BLUE_INTO_BROWN.md`). No record moves.
 
-# GAME_SPEC version history
-
-## Unreleased (2026-12-26, Stage 1608; puzzle 7: waiting two hours clears the cloud, and the puzzle says so)
-
-- The goals review (PZ1; an exploit is claimed only after it is run) found a second road in puzzle 7: waiting two hours, then pouring the top off by hand into the flask, meets the goal with no paper (0 g of clay in the flask; 0.162 g after ten minutes and 0.077 g after one hour; measured by the hour, since the review found the first figure, 'days', false). The Inbox, for the user's simulationist rule (no spoils rule, no named clock): keep it, as physics that costs the player their time. So the walkthrough and the hints say "no wait of minutes clears it; the paper does in seconds", `test_puzzle_goals_1608.cpp` holds the hours (ten minutes and one hour do not meet the goal, two hours do), and the title "The cloud that never settles", now literally false, becomes "Catch it on the way" (proposed; the Inbox judges). Data text and a test; no record moves.
-
 ## 0.1602.4 (2026-12-26, Stage 1548; a lesson: copper won from green rock)
 
 - `docs/TDD_1548_COPPER_FROM_GREEN_ROCK.md`. A new experiment, `copper_ore`: crushed malachite and sand leached with acid,
@@ -386,8 +406,6 @@
 - Puzzle 55a: five pairs of 50 mL cups, each pair to be poured together, filtered and the solid handed in under its own
   name (chalk, barium white, blue flakes, rust, zinc white); data only, a bench, a catalogue entry and its PZ1 steps
   (`docs/TDD_1585_MAKE_SOLIDS.md`). No record moves.
-
-# GAME_SPEC version history
 
 ## 0.1602.2 (2026-12-26, Stage 1582; the tap's stop reads no freed view: main's ASan on ui_tap_stand.3)
 

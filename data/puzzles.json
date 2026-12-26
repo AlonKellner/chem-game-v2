@@ -481,6 +481,22 @@
 			"explain": "First: boil a whole cup. A white crust shows it was salt water, but the cup is gone and the jug goes short. Then: a few drops are just the same mixture as the whole cup. Solved: put about 2 mL of each cup in the dish and boil it dry, one at a time. Salt water leaves a crust, water leaves nothing. An old crust stays in the dish, so look for more of it. Then pour each cup into its jug. A little of a cup tells about all of it."
 		},
 		{
+			"id": "full_or_not",
+			"title": "Full or not",
+			"number": "27a",
+			"summary": "The cups of full salt water into the jug marked \"full salt water\", the others into the jug marked \"not full\".",
+			"kind": "T",
+			"section": "back",
+			"bench": "puzzles/full_or_not.json",
+			"tutorial": null,
+			"hints": [
+				"In 27, a few drops boiled dry told salt water from water. Here every cup holds some salt: the cups that are not full are thin salt water, and they would leave a crust too.",
+				"Remember 11: water that is full of salt takes no more of it, however long you stir. Water that is not full still has room.",
+				"With the pipette, put a few drops of each cup into its own tube. Tip a pinch of salt (0.02 g) into each tube and stir: where it vanishes the cup had room, where it lies there the cup is full. Then pour each cup into its jug."
+			],
+			"explain": "First: you may think of 27's way, boiling a few drops. Here a crust alone does not tell: every cup holds salt, so every cup leaves one. Then: in 11, a full liquid took no more of its own kind. Solved: a few drops of each cup with the pipette into a tube, a pinch of salt into each, stirred. In two it vanishes, in two it lies there. The full ones are those it lies in. Pour each cup into its jug. A full liquid says so by refusing more."
+		},
+		{
 			"id": "both_alone",
 			"title": "Two ways back",
 			"number": 28,
