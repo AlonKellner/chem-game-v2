@@ -173,7 +173,13 @@ struct Drip {
 			const lab::OpticsScene &s = p.ui->optics();
 			const Box b = box(s, beaker);
 			const char *zoom = std::getenv("DROP_ZOOM"); // (a look at another zoom: DROP_ZOOM=1)
-			p.ui->zoom(b.x + 0.5f * b.w, b.y + 0.4f * b.h, zoom != nullptr ? static_cast<float>(std::atof(zoom)) : 4.0f);
+			const float by = zoom != nullptr ? static_cast<float>(std::atof(zoom)) : 4.0f;
+			// (Stage 1566) zoomed about a point, which stays where it is on the screen: about the top two fifths, or lower
+			// where the beaker stands low on the screen (Stage 779's bench), so that its foot stays 16 px over the screen's
+			// bottom (1080) and the plume under the cone is seen, as it was
+			const float foot = b.y + b.h, keep = 1080.0f - 16.0f;
+			const float about = by > 1.0f ? std::max(b.y + 0.4f * b.h, (by * foot - keep) / (by - 1.0f)) : b.y + 0.4f * b.h;
+			p.ui->zoom(b.x + 0.5f * b.w, about, by);
 		}
 		trace("opened");
 		run(settle ? 60 * 9 : 30); // (a stirred vortex has come to its size: TDD 716 §5.3's some 7 s)

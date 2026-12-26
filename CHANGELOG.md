@@ -2,7 +2,7 @@
 
 ## Unreleased (2026-12-26, Stage 1570; the person's pill: each bar beside its gear)
 
-- `docs/TDD_1570_GEAR_PILL.md`. GAME_SPEC 0.1580.15, §13.24 "The person's pill" (the user's q1664 A). The person's
+- `docs/TDD_1570_GEAR_PILL.md`. GAME_SPEC 0.1604.7, §13.24 "The person's pill" (the user's q1664 A). The person's
   four bars in one pill left of the clock's, each beside the piece of gear that guards it (goggles and eyes, the lab
   coat and body, gloves and hands, the gas mask and lungs); a click wears a piece or takes it off. Worn: solid with a
   tick; not worn: its outline; not on this bench: greyed, and a click on it changes nothing. No glow. The room's air
@@ -10,24 +10,13 @@
 - No record moves: nothing of the lab changes; the screen's top bar is drawn differently (no screenshot record holds
   the safety pill's pixels: the screenshot tier's shots are main's).
 
-## Unreleased (2026-12-26, Stage 1550; the safety gear, and the person's four bars)
+## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
-- `docs/TDD_1550_THE_GEAR.md`. GAME_SPEC §13.24. Four pieces a bench may put out (`bench.gear`) and the person may
-  wear from anywhere on it: goggles, a lab coat, gloves, a gas mask, by `{"do": "wear", "gear": ...}` and
-  `take_off`; nothing may be worn that the bench does not put out.
-- Four bars for the person, read as `eyes`, `body`, `hands` and `lungs` and naming no item, each 1 whole and 0
-  gone. All four take the lungs' own law (Stage 1220) rather than a second law resembling it, so a healed bar
-  reads exactly 1 and harm stops the moment its cause does.
-- A worn gas mask keeps the lungs' bar from falling in bad air, and never cleans the room: the room's own bar counts
-  every gas, masked or not. Which gases a mask stops is declared a simplification (`gas_mask_stops`) rather than
-  claimed as a filter's rating; what a filter cannot hold is named and never stopped.
-- `square_x` and `square_y` of a vessel, read only while it STANDS on the bench: in the cabinet, the outbox or the
-  trash, on another's mouth or standing in one it reads nothing. The lab is not told of a CARRY -- that is the
-  screen's, and reaches the lab only as the `move` that puts the vessel down -- so a carried vessel still reads the
-  square it left, never the one it is held over. A goal asking for a mark is thus not met by carrying a cup across it
-  and is met once it is put down; a cup lifted OFF a mark goes on reading that mark until it is set down elsewhere.
-- Of the four pieces only the mask has a cause yet: the gloves wait on the burn table (Stage 1551), the goggles
-  and coat on the spill stage.
+- **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
+  `docs/TDD_1574_STRIP_UNDER_SWITCH.md`): Playtest found, playing 1438's gestures over 1513, that in the free lab with
+  the ideal lab on the strip's first chip lay over "real", "ideal" and "both", so a press on "both" opened Storage. While
+  a pair stands the strip's top is the switch's row's foot and 8 px, eased there as its x is (SM1). Test:
+  `test_goal_strip.cpp`, "both" pressed at a person's pace with goals handed in.
 
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
@@ -284,6 +273,230 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1604.5 (2026-12-26, Stage 1603; the GPU's carry record for across, as Stage 779 left it)
+
+- `docs/TDD_1603_ACROSS_GPU_RECORD.md`. GAME_SPEC 0.1599.2 (no design change). `bench/carry/carried_gpu.json`'s `across` row made
+  again as main measures it (b1360bd8f8): hole_most 6 to 10, jump_share 2.96 to 4.01, share_worst 16.67 to 17.95,
+  share 2.86 to 2.56. By the user's word on q1706 (2026-12-26: A, the player's governed frame within ~5 %): Stage
+  779's mockup made the cabinet's jars painted tiles, so the move begins over fewer bodies (GPU A/B 439f886321 to
+  7af6dcbaf7: hole_most 6 to 10, jump_share 2.95 to 3.68), and 1326's panels after it (to 4.01); the governed frame
+  by mark within 4 % (779) and 1 % (main). Frame 308's O50 stays Stage 1597's row; the mend stays Stage 1578's.
+
+## 0.1604.4 (2026-12-26, Stage 1597; a known-wrong row: the carried bottle's frame 308)
+
+- `docs/TDD_1597_ACROSS_KNOWN_WRONG.md`. GAME_SPEC 0.1599.1, §18 O50. The user's word (q1699, 2026-12-26): "Approved,
+  mark frame 308 known-wrong with Screen as owner." `carry_record` lets be the `across` mark's O50 holes on frame 308 alone, at most 12 % (the CPU's record and the
+  GPU's, `carried_gpu`): the O50 line only, and nothing wider: any other frame, clause, share or mark fails as before,
+  and every figure of the row is held (the GPU's hole_most and jump_share stay failing: a question for the user). The study
+  records each frame O50 fails in (`o50_frames`: frame, clause, share); `tools/known_wrongs.py` reads a tool's own
+  rows, and the row is in `native/tests/known_wrongs.json`, owned by Screen until Stage 1578's fix holds O50.
+
+## 0.1604.3 (2026-12-26, Stage 1550; the safety gear, and the person's four bars)
+
+- `docs/TDD_1550_THE_GEAR.md`. GAME_SPEC §13.24. Four pieces a bench may put out (`bench.gear`): goggles, a lab
+  coat, gloves, a gas mask, worn and taken off by `{"do": "wear", "gear": ...}` and `take_off` from anywhere on the
+  bench; nothing may be worn that the bench does not put out. BY COMMAND ONLY -- this stage adds no screen code and
+  no screen code knows `wear`, so a person at the game cannot yet put anything on. The control to click is Screen's
+  Stage 1570, and until it lands the gear is reachable from a script and a test and nowhere else.
+- Four bars for the person, read as `eyes`, `body`, `hands` and `lungs` and naming no item, each 1 whole and 0
+  gone. All four take the lungs' own law (Stage 1220) rather than a second law resembling it, so a healed bar
+  reads exactly 1 and harm stops the moment its cause does.
+- A worn gas mask keeps the lungs' bar from falling in bad air, and never cleans the room: the room's own bar counts
+  every gas, masked or not. Which gases a mask stops is declared a simplification (`gas_mask_stops`) rather than
+  claimed as a filter's rating; what a filter cannot hold is named and never stopped.
+- `square_x` and `square_y` of a vessel, read only while it STANDS on the bench: in the cabinet, the outbox or the
+  trash, on another's mouth or standing in one it reads nothing. The lab is not told of a CARRY -- that is the
+  screen's, and reaches the lab only as the `move` that puts the vessel down -- so a carried vessel still reads the
+  square it left, never the one it is held over. A goal asking for a mark is thus not met by carrying a cup across it
+  and is met once it is put down; a cup lifted OFF a mark goes on reading that mark until it is set down elsewhere.
+- Of the four pieces only the mask has a cause yet: the gloves wait on the burn table (Stage 1551), the goggles
+  and coat on the spill stage.
+
+## 0.1604.2 (2026-12-26, Stage 1594; iodic acid)
+
+- Iodate takes up a hydrogen ion in strong acid (iodic acid, Ka 0.156 at 25 °C, by the NBS tables), so a salt of iodate dissolves
+  more in acid than in water, and the notebook's acid chart gains its row, pKa 0.81 (`docs/TDD_1594_IODIC_ACID.md`). No record moves.
+
+## 0.1604.1 (2026-12-26, Stage 1589; the equilibrium solver with its own slopes, sealed cells and layers with it)
+
+- `docs/TDD_1589_THE_SOLVER_ALONE.md`, GAME_SPEC §8 (The solve's slope), §10 (The activities' slopes); T-CORE-5's first half.
+  Each activity model gives its exact second derivatives, and `EquilibriumSolver::solve` settles a cell's fast reactions by
+  them: open, sealed, or a sealed vessel's layer, by one law. Every cell of the corpus has an answer (1,373 open, 131 sealed,
+  30 pressed), with no less entropy than the settling's and no fast reaction left to go. No step asks it yet: nothing in the
+  game changes and no record moves. It costs half as much again a cell as today's solve, which T-CORE-6 has to bring down.
+
+## 0.1604.0 (2026-12-26, Stage 1604; the memory cap's test on Homebrew's Python)
+
+- `memory_cap_self_test` passes with Homebrew's Python, the train trees' own: it looked for words that the 160 letters kept of a
+  command cut off after that Python's long path (`docs/TDD_1586_WHILE_A_PERSON_PLAYS.md`). No record moves.
+
+## 0.1602.7 (2026-12-25, Stage 1429; a balloon's shapes simulated, its rubber drawn as a vessel's wall)
+
+- `docs/TDD_1429_BALLOON_SHAPES.md` (the user's walkthrough 20, q1480). **A balloon's shape** (GAME_SPEC §13): its rubber, a
+  thin Gent-Gent membrane (Mangan and Destrade 2015, fitted to Merritt and Weinhaus 1978's balloon) whose neck is held at the
+  mouth it is on, simulated at build time (`chem_balloongen`, `data/balloon.json`) on five mouths at 48 volumes, each shape
+  kept as 18 numbers and interpolated at runtime; under its taut volume a limp sleeve, declared.
+- **It is drawn as a vessel's wall** (GAME_SPEC §12.3), upside down: it refracts with latex's index (Wood and Tilton 1949)
+  and reflects by Fresnel's law, and absorbs over its own thickness, `h0 / (l1 l2)`, clearer the further it is stretched,
+  in place of a ball thinned by its size on the screen. Its box on the screen is its shape's.
+- **Its lens and its cost**: the rubber's concentric faces turn rays outward (3.9 degrees at 0.9 of a slack balloon's
+  radius), the bench's grid bent through it. Traced as a complex of its own, its drawn shape held to a quarter of the
+  screen's pixel; a wall's visible absorption read at each wavelength from the path carried in its glass (`KEPT_VECS` 71),
+  so the latex's colour holds at the GPU's one spectral node. Against the ball: +0.52 ms at 1x, +3.17 ms filling at 600x.
+- **Reshaped** (GAME_SPEC §12.3 "What moves is shown where it is"): a body that bends the view and whose outline moved by
+  more than a pixel as its own size changed (its made height and width: not a bottle lifted nearer; a balloon filling, at 600x from 19 px high to 125 in a frame) is a carry of no
+  distance, marked: each of its pixels last stepped since its outline stood more than a pixel away (its outline kept over
+  8 scenes) is marked and traced at once, where in tiles it showed the shape before inside
+  the new one (the pictures' ghost). What is left, known wrong and open: the history rule's lag on a lens-seen image at 1x,
+  the fill's neighbour at the jump, the neck's speckle and the filling's faint stripes.
+
+## 0.1602.6 (2026-12-26, Stage 1293; a salt flame's side and plume held to the photographs, the flames' data worked out from the tables)
+
+- `docs/TDD_1293_SALT_GLOW.md`, GAME_SPEC §12.5 "A flame's fields". The user's q1558 and q1604. A salt flame's side
+  already falls at the photographs' 0.80 decades a millimetre by their own method (`photo_fall.py`): held by a test at
+  0.64 to 0.96. The salt's plume over the flame's own glow, read in one image as on the photographs (q1604): main's
+  sodium 27.3 mm, held at 9 to 33 mm. SM1 as a salt's load fades and as the lights are dragged over it: held.
+- QA's Q-19 (a to d): `data/flame.json` no longer types what the tables hold. `chem_datagen` works out each fuel's
+  molar mass (its species' formula by `elements.json`), its diffusivity in air (its species'; ethanol 1.2e-5 to
+  1.29e-5, methane 2.2e-5 to 2.21e-5), a liquid fuel's boiling point (dG = 0 between its liquid and vapour: 351.16,
+  337.38, 355.07 K against the typed 351.4, 337.8, 355.5) and the air's viscosity and its power of T (`walls.json`'s air:
+  1.576e-5, T^1.702 against 1.6e-5, T^1.7), writes `generated/flame.json` and embeds it (`flame_data.hpp.in` retired);
+  `chem_flamegen`, `tools/flame_fields.py` and `tools/flame_study.py` read the build's. Every rung solved once on the
+  runners (170, in the store). The records it moves: listed in the TDD.
+- The dip's ramp (a dipped salt coming in as its loop heats) was built, read and moved to Stage 1575: from its first
+  frame the flame still stepped (a feed that starts at a finite rate puts 1/60 of the drop into an empty flame), and the
+  flame held at most 0.58 of the drop (copper's chloride blue, calcium's colour and the flames lesson's viewer moved). The
+  dip is main's here.
+- `FLAME_SHOTS=DIR` writes the eight flames lit and at 1 %, named by their place alone.
+
+## 0.1602.5 (2026-12-26, Stage 1588; puzzle 65a, blue into brown)
+
+- Puzzle 65a: brown water with iron in it, and a beaker of blue flakes; stirred in, the flakes go into the water and the iron
+  comes down as rust for the paper to keep; data only, a bench, a catalogue entry and its PZ1 steps
+  (`docs/TDD_1588_BLUE_INTO_BROWN.md`). No record moves.
+
+# GAME_SPEC version history
+
+## 0.1602.4 (2026-12-26, Stage 1548; a lesson: copper won from green rock)
+
+- `docs/TDD_1548_COPPER_FROM_GREEN_ROCK.md`. A new experiment, `copper_ore`: crushed malachite and sand leached with acid,
+  filtered and rinsed, its copper brought out by iron dust, cleaned with warm acid and weighed for the rock's grade
+  (19.10 % against 19.17). The metal track's first stage (T-METAL). No other experiment moves.
+
+## 0.1602.3 (2026-12-26, Stage 1585; puzzle 55a, make these solids)
+
+- Puzzle 55a: five pairs of 50 mL cups, each pair to be poured together, filtered and the solid handed in under its own
+  name (chalk, barium white, blue flakes, rust, zinc white); data only, a bench, a catalogue entry and its PZ1 steps
+  (`docs/TDD_1585_MAKE_SOLIDS.md`). No record moves.
+
+# GAME_SPEC version history
+
+## 0.1602.2 (2026-12-26, Stage 1582; the tap's stop reads no freed view: main's ASan on ui_tap_stand.3)
+
+- `docs/TDD_1582_NO_REFERENCE_ACROSS_ACT.md`. `Ui::Impl::stand_fill` kept references into `view.items` across `act()`, which makes the
+  view again (use-after-free at the spoken "The tap stopped: N mL" line when a running tap is stopped by its key). It takes
+  what it needs as values before `act`; the figures are the same. No record moves.
+
+## 0.1602.1 (2026-12-26, Stage 1513; the goal strip: a bench's handed-in goals on the HUD, the user's q1559)
+
+- A bench's handed-in game goals stand as chips in the room's top-left corner (the user's B, dark chips, a percent,
+  only the goals handed in): each its target sign, its name, a bar and its state in words; counted by terms where the
+  bench keeps what they read (puzzle 52: "0 of 2"); a box where `"shown": "box"` (puzzle 5's sand); a press opens Storage
+  at its slot. The lab: a slot goal's "at least an amount" measured from 0, not from its first hand-in.
+- Records: a walk's frame on a puzzle bench with a handed-in goal shows the strip (listed in the TDD).
+
+## 0.1602.0 (2026-12-26, Stage 1602; the Mac used in full once a game ends)
+
+- A build begun on the few slots a person's play leaves goes on wider once they stop, and `slots.py free` tells a script
+  whether this Mac may be used in full (`docs/TDD_1602_AFTER_THE_GAME.md`). No record moves.
+
+## 0.1599.0 (2026-12-26, Stage 1599; the kernel's change runs every puzzle)
+
+- A stage that changes the kernel runs every puzzle's and experiment's test on the runners before its ask (`make
+  kernel-check`), and the ask names that run (`docs/TDD_1599_THE_KERNEL_RUNS_EVERY_PUZZLE.md`). No record moves.
+
+## 0.1598.0 (2026-12-26, Stage 1598; the tap's pace counted in the gate)
+
+- The ARM pace ratios are made again, the tap's among them, so a behaviour stage's gate counts its whole pace, and an
+  experiment with no ratio is an error of `make errors` (`docs/TDD_1598_THE_TAPS_RATIO.md`). No record moves.
+
+## 0.1596.1 (2026-12-26, Stage 1591; the review gate)
+
+- A stage written by a cheaper model is signed and landed only with a passing review of its commit by Opus or Fable: `make review`
+  (`docs/TDD_1591_REVIEW_GATE.md`). No record moves.
+
+## 0.1596.0 (2026-12-26, Stage 1596; main's failures, by the kind of run)
+
+- A test main fails in two kinds of run is known, and mended, in each, so a branch is no longer put out of the queue for what
+  main has mended; and main's pace check leaves two slots while a person plays (`docs/TDD_1596_KNOWN_IN_EACH_RUN.md`). No
+  record moves.
+
+## 0.1592.3 (2026-12-26, Stage 1579; a carry record in which nothing moved is refused)
+
+- Tooling (docs/TDD_1579_A_MARK_THAT_MOVES.md): `carry_record.py` fails, and never writes, a mark whose figures are all zero: `across` held nothing from
+  2026-12-22 to 12-26, and has its figures of before then back (the user, request 1644). Two reads mended: a freed list in the reference pages' test, and an amount asked of no cell in `past_tested`.
+
+## 0.1592.2 (2026-12-25, Stage 1464; a stir near the brim)
+
+- **A stir near the brim** (the user's, of puzzle 4): near the brim a stirred cup's vortex hangs no deeper than its free
+  one does in the share of the room left (over a margin of one capillary length of its liquid, 2.7 mm of water) to the
+  rise its free one makes, its rim keeping that margin besides, and its bar gives as that depth's share to the one and a
+  half (a slower bar's dip and rise shallow together, as its speed squared; its power as its speed cubed). A cup too full
+  for any such vortex is stirred at the floor, its surface flat: puzzle 4's cup A at about a hundredth of the full
+  stir's power, its chalk half up in 4.6 s for 1.05 s. A 50 mL beaker stirs more gently from some 64 % full. Nothing
+  goes over the lip; a cup with room stirs as before.
+  - **Declared** (§20, `stir_near_the_brim`): the floor's power and the margin are the game's; the drawn rise is under
+    the law's. Two known limits, each for its own stage: where the stir softens rests on the free vortex, always the
+    largest that fits (ledger C-23; Stage 1506 from Halász 2007), and a weak stir blends by the turbulent law below its
+    range: cup A at the floor in some 6 s, some 24 s by Grenville's transitional law (Stage 1505).
+
+## 0.1592.1 (2026-12-26, Stage 1577; a species' secant slope is read only across a round where the temperature stood)
+
+- `docs/TDD_1577_SECANT_ACROSS_A_STEADY_TEMPERATURE.md`. Main's red since Stage 1393 (puzzle 40, P1 on hydrogen
+  chloride at step 2461): a film solved at a temperature that swung by a hundred kelvin a round read its slope from
+  the temperature's change of the activity, not the amount's. A slope is now read only across a temperature that
+  stood within a thousandth of itself; over more, the ideal one.
+
+## 0.1592.0 (2026-12-26, Stage 1592; the games in a list)
+
+- The play guard sees Minecraft; a game that is not Steam's is a line in `tools/games.txt`
+  (`docs/TDD_1592_GAMES_IN_A_LIST.md`). No record moves.
+
+## 0.1590.0 (2026-12-26, Stage 1590; the play guard's hold)
+
+- While a person plays on this Mac, one process holds the slots past four and the GPU, so the worktrees' older copies of
+  `tools/slots.py` keep to the play guard as well (`docs/TDD_1590_OLDER_COPIES_TOO.md`). No record moves.
+
+## 0.1586.0 (2026-12-26, Stage 1586; tooling: while a person plays, and a cap on memory)
+
+- `docs/TDD_1586_WHILE_A_PERSON_PLAYS.md`. While a person plays on this Mac (a Steam game, our own, or the flag file) no GPU run
+  of ours starts and the local slots drop to 4. Every local job's memory is recorded and capped, all are paused while under 20 % of the Mac's is free, a land's own checks take slots too, the long-running tools end
+  themselves past 2 GB, and the error ledger names any process of ours over 8 GB (one had reached 363 GB on 12-23). No game
+  file, no record, no limit of a check.
+
+## 0.1580.12 (2026-12-26, Stage 1553; puzzle 3's words keep to the HUD rule)
+
+- **Puzzle 3's explanation no longer says "a blue glow":** the user's HUD rule is flat icons, never a glow over the rendered bench; the explanation says the cup's temperature falls and a falling arrow shows it (Inbox, 2026-12-26). No other puzzle's words say "glow" (grep). The icon's look is Screen's HUD stage. Data only; no record moves.
+
+## 0.1580.11 (2026-12-26, Stage 1569; puzzle 48 (green) under the least pour: ten drops end it green)
+
+- `docs/TDD_1569_GREEN_IN_DROPS.md`. After Stage 1561 each of 48's fourteen "0.05 mL" pours is one drop (0.078 mL, 0.78 umol
+  of the 0.01 M soda) against a window of 6.8 to 9.5 umol: pH after each drop on the lab, drops 9 to 12 inside 6.8 to 7.4
+  (four drops of room), the fourteenth at 7.59 past the green. PZ1's steps are cut to ten drops; the `explain` says
+  "a drop at a time". A drop "a fifth of the window" (a thinner soda, 20 pours a cup) was set aside by Puzzle for the
+  clicking. No bench, goal or data row moves.
+
+## 0.1580.10 (2026-12-26, Stage 1566; the stirred drop's plume in the test's view again: main's drop_body.3)
+
+- The drop tests zoom about a point that keeps the beaker's foot on the screen: since Stage 779 the bench stands lower
+  and the stirred beaker's plume fell off the screen's bottom at the test's zoom. Test only; no limit or record changes.
+
+## 0.1580.9 (2026-12-26, Stage 1568; lay.10's person seconds)
+
+- `docs/TDD_1568_LAY_PERSON_SECONDS.md`: `lab_tests.lay.10` failed on main after Stage 1326 (no frame with a tube frozen
+  through): its person plays freezing_point 82 s, not 72, Stage 1326's rests and slides given back (measured: 0 frames at
+  72 s, 432 at 78 s and on). No game change; no record moves.
 
 ## 0.1580.8 (2026-12-26, Stage 1573; a hand on the tap's bar is named fill:<id>@<mark>: main's recorder test on Stage 1412's lesson)
 
