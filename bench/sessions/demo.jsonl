@@ -9,7 +9,7 @@
 {"digest":"e66a39718b2b2afd1054f2af00a401a6516d96bb992dd44a52e27b12d0acca57","do":"wait_until","i":8,"step":2089}
 {"digest":"7db4e7ccb30a5b4eec704dbebac05223b10f6553a1a0b766d7795625414bf1e3","do":"pour","i":9,"step":2289}
 {"digest":"db911bdaeaceac975f8d045a8e95e3582efbcd38f1cdb0f52c2fb06f27a76967","do":"stir","i":10,"step":2289}
-{"digest":"5490559319801e74f4f2e223d5e219a591cdd020a62e8a525efcb0690c845a0a","do":"valve","i":11,"step":2289}
+{"digest":"e1f16564af389f726541088d495374472e22f053327d53a3e1a5bb552f37ed22","do":"valve","i":11,"step":2289}
 {"digest":"bbe7a844b71243fed0945a2e7c11a9862ea2e2373bbc7178e856b22a03975e75","do":"collar","i":12,"step":2289}
 {"digest":"32abe6c2b81a33f8e2ccdbd8ffeca9e4d643989992f068a5c11bc092ba96991d","do":"wait_until","i":13,"step":2618}
 {"digest":"24fae87035779bdf7494b28ef442797cab3e08d14137f442851c8b594924a779","do":"valve","i":14,"step":2618}
