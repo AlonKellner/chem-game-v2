@@ -310,6 +310,7 @@
 		{"scientific": "lead(II) chloride", "species": ["lead_ii_chloride"]},
 		{"scientific": "iodate ion", "species": ["iodate_ion"]},
 		{"scientific": "silver iodate", "species": ["silver_iodate"]},
+		{"scientific": "iodic acid", "species": ["iodic_acid_aq"]},
 		{"scientific": "tartrate ion", "species": ["tartrate_ion"]},
 		{"scientific": "hydrogen tartrate ion", "species": ["hydrogen_tartrate_ion"]},
 		{"scientific": "tartaric acid", "species": ["tartaric_acid_aq"]},

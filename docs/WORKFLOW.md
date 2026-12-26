@@ -49,6 +49,7 @@ make gpu-study RUN='./s.sh'     # (Stage 448) a study of many GPU runs holding t
 make land-check                 # what merging main would leave (every gate prints it as a line)
 make conflicts B=stage-N ONTO='stage-M'  # any branch's conflicts with main and with others, leaving no mark (Stage 1479)
 make flame-fields               # (Stage 481) the flame fields' rungs the cache lacks (a change to the solver or its data) solved on the runners and kept here: the build then solves none
+make kernel-check               # (Stage 1599) native/core changed: every puzzle's and experiment's test on the runners, before the ask
 make remote-check AREA=lab      # (Stage 210) the same on GitHub's runners (LTC=, TC=, RE=, ASAN=1; Linux): what would take this machine past 5 min; (Stage 417) with no filter, the branch's own CI gate waited for (THOROUGH=1: every entry at every sample) (Stage 1481) each part of the filter must reach a test, or the check is refused (here) or fails (on the runners), naming it; a gate never asked exits 4, its last line `NOT ASKED:`
 make core DEBUG_INFO=full       # (Stage 1355) this tree with every variable for a debugger (-g); without it functions, files and lines, a third of the bytes. Give it at each make: the next one without it builds the tree back
 make remote CMD='...{item}' ITEMS=@experiments   # a command per item in shards on the runners; files back in wip/remote/
@@ -249,6 +250,14 @@ main for the first time has no `tools/merge_tables.py` of its own yet. Such a br
 `git --attr-source=main merge main` (what `make land` does). (Stage 359) The train, `make pre-land` and `make land`'s
 probe merge by main's attributes always (the train's tip's), so a branch from before a new driver merges by it too. ctest `merge_drivers` holds them in a scratch
 repository.
+
+## The review gate (Stage 1591)
+
+(The user, 2026-12-26, `docs/TDD_1591_REVIEW_GATE.md`.) A stage written by a cheaper model is signed and landed only with a passing
+review of its commit by Opus or Fable. `make review` (committed, in the background; `AGAIN=1` anew), `make review-show [SHA=]`,
+`make review-check [B=stage-N]`: whether a sign-off would be refused for it, and why. `tools/review/`: `required.json` who needs one
+(the user's file), `routing.json` who reviews what, `prompt_vN.md` what the reviewer is told. The inbox goes past it with a reason
+alone: `make inbox-decide ... REVIEW_OVERRIDE='why'`.
 
 ## Sign-off: the inbox (Stage 599)
 
@@ -710,7 +719,10 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   its own work, not the others'.
 - (Stage 1586) **While a person plays** on this Mac (a Steam game, our own, or `touch ~/Library/Caches/chem-game-v2/playing`:
   `tools/playing.py`) no GPU run starts and the slots drop to 4 in all; what runs is let finish. `slots.py play-hold`,
-  started by the conductor, holds the rest meanwhile, for the worktrees' older copies (Stage 1590). Under 20 % of the memory free
+  started by the conductor, holds the rest meanwhile, for the worktrees' older copies (Stage 1590). A build begun on the slots
+  play left goes on wider once the person stops (Stage 1602). A script that waits for the Mac asks
+  `python3 -I tools/slots.py free --wait` ("yes" or "no: why" without `--wait`), never play_hold's file or process: it lives on
+  after a game. Under 20 % of the memory free
   nothing starts and what runs is paused until 25 % is. A job past 6 GB of memory in one
   process (a GPU job: 12) is ended, "memory cap", and the error ledger told (`tools/memory_cap.py`); `slots.py report` names
   the largest.
