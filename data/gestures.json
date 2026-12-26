@@ -31,7 +31,6 @@
 		"side": "two recorded runs side by side: its list needs a recorded run, which a script has none of; tested in test_library.cpp",
 		"test": "an author's lesson tried; tested by its own tests",
 		"summary": "a chapter's summary, given once all its puzzles are solved; tested in test_puzzle_help.cpp",
-		"fill": "a water tap's fill bar: no experiment or puzzle has a tap yet; tested in test_ui_tap_held.cpp and test_ui_tap_stand.cpp. The first bench with one brings its rows (tap_held, tap_stand)",
 		"given": "the tables a puzzle gives, opened from its card: no puzzle gives one yet; the first that does brings its row"
 	},
 	"no_script": {
@@ -223,6 +222,8 @@
 		{"id": "clock_menu", "since": 779, "at": "fizz", "does": "pin the clock's menu open at the top of the screen, and read all it holds", "marks": ["click booknote"]},
 		{"id": "reaction_sign", "since": 1367, "at": "one_burner", "does": "press the sign of a process over a cup, and read its equation and its heat", "marks": ["click sign"]},
 		{"id": "reference_row", "since": 1486, "at": "fizz", "does": "find a substance's density in the reference's table, and open its row", "marks": ["click reference"]},
-		{"id": "element_slot", "since": 1411, "at": "fizz", "does": "look at a substance of copper, then find copper in the periodic table and open its page", "marks": ["click ptable"]}
+		{"id": "element_slot", "since": 1411, "at": "fizz", "does": "look at a substance of copper, then find copper in the periodic table and open its page", "marks": ["click ptable"]},
+		{"id": "tap_stand", "since": 1400, "at": "tap", "does": "fill the beaker that stands under the tap, part of the way", "marks": ["click fill", "do fill"]},
+		{"id": "tap_held", "since": 1398, "at": "tap", "does": "hold the small beaker under the tap in your hand, and let the tap fill it part of the way", "marks": ["drag item", "do fill"]}
 	]
 }

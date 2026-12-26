@@ -1,4 +1,5 @@
 move <booknote:supplies>
+wait 1
 move <item:beaker>
 wheel down 2
 says item

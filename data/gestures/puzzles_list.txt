@@ -3,4 +3,4 @@ move <menu:experiments>
 click
 move <menu:puzzles>
 click
-says Three liquids, three cups
+says The top layer first

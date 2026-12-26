@@ -1,5 +1,6 @@
 move <item:beaker>
 click
 move <booknote:storage>
+wait 1
 move <slot:1>
 click

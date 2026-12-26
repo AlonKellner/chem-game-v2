@@ -1,5 +1,6 @@
 move <item:jar>
 click
 move <booknote:supplies>
+wait 1
 move <cabinet+0,150>
 click

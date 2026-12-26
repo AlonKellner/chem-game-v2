@@ -7,5 +7,6 @@ press
 move <square:17,27>
 release
 move <booknote:storage>
+wait 1
 move <circuit:create>
 click

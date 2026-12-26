@@ -1,4 +1,5 @@
 move <booknote:storage>
+wait 1
 move <slot:2>
 wheel down 2
 says +

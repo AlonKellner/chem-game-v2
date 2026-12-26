@@ -325,6 +325,7 @@ TEST_CASE("hand player: the last thing pointed at gone with Supplies' tab, the d
 		t.act("move " + std::to_string(static_cast<int>(e->x + e->w / 2)) + "," + std::to_string(static_cast<int>(e->y + e->h / 2)));
 	};
 	to("booknote:supplies");
+	t.act("wait 1"); // (Stage 1326: a rested booknote opens after its rest, and slides)
 	to("tab:parts");
 	const std::string parts = t.act("click");
 	CHECK_MESSAGE(has(parts, "monitor"), parts);

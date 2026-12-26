@@ -5,6 +5,7 @@ move <square:27,24>
 click
 wait 40
 move <booknote:details>
+wait 1
 move <report:0>
 click
 type 14.5

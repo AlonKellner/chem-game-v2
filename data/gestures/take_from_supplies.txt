@@ -1,4 +1,5 @@
 move <booknote:supplies>
+wait 1
 move <item:balloon>
 click
 move <square:24,23>

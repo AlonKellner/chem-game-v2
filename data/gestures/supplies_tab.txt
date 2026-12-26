@@ -1,4 +1,5 @@
 move <booknote:supplies>
+wait 1
 move <tab:parts>
 click
 says item "monitor"

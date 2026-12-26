@@ -1,4 +1,5 @@
 move <booknote:supplies>
+wait 1
 move <tubing:new>
 click
 move 1400,300

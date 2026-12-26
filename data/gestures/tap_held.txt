@@ -1,0 +1,8 @@
+move <item:beaker_250ml>
+click
+move <item:water_tap>
+press
+wait 1
+move <item:water_tap+0,-100> in 1
+wait 12
+release
