@@ -2105,6 +2105,9 @@ bool Ui::set_progress(std::string_view progress_json, std::string &why) {
 	impl_->done = std::move(done);
 	impl_->memory = std::move(memory);
 	++impl_->memory_stamp;
+	if (log.rows.size() != impl_->reaction_log.rows.size()) {
+		impl_->log_h.clear(); // (Stage 1488) another log: its rows shown at their heights; the same rows, solved, ease
+	}
 	impl_->reaction_log = std::move(log); // (Stage 1173)
 	impl_->log_scroll = impl_->chart_scroll = impl_->acid_scroll = Impl::Scrolled{};
 	return true;
@@ -2242,6 +2245,12 @@ void Ui::zoom(float x, float y, float factor) {
 		}
 		return;
 	}
+	if (m.ref_table_shown() && Impl::REF_LIST.has(x, y)) { // (Stage 1486) a table's rows: the same scroller, a row a notch
+		if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
+			m.ref_scroll_by(factor > 1.0f ? -Impl::REF_ROW : Impl::REF_ROW);
+		}
+		return;
+	}
 	m.booknotes_hover(x, y); // (Stage 679: the wheel's point is the pointer's)
 	m.to_panel(x, y);
 	if (factor > 0.0f && factor != 1.0f && std::isfinite(factor) && m.lists_wheel(x, y, factor > 1.0f ? -1.0 : 1.0)) {
@@ -2286,6 +2295,12 @@ void Ui::pan(float dx, float dy) {
 	if (m.compendium_shown() && Impl::COMP_LIST.has(m.name_px, m.name_py)) { // (Stage 1277) and a trackpad's two fingers
 		if (std::isfinite(dy)) {
 			m.comp_scroll_by(-dy);
+		}
+		return;
+	}
+	if (m.ref_table_shown() && Impl::REF_LIST.has(m.name_px, m.name_py)) { // (Stage 1486) and a table's
+		if (std::isfinite(dy)) {
+			m.ref_scroll_by(-dy);
 		}
 		return;
 	}
@@ -2598,6 +2613,16 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			}
 		}
 	}
+	if (what.starts_with("card:structure:")) { // (Stage 1423, §13.26) an open card's structure picture
+		const Impl::NameCard *c = m.card_of_structure(what.substr(15));
+		if (c == nullptr) {
+			return false;
+		}
+		cards::Content content;
+		cards::content_of(c->name, table_of(m.view.table), content);
+		const Impl::CardLaid laid = m.card_laid(content, c->at.x, c->at.y, c->at.w);
+		return laid.structure != nullptr && centre(laid.picture);
+	}
 	if (what.starts_with("sign:")) { // (Stage 1367, §13.24) a vessel's reaction sign: its badge, the screen's own
 		const SignBadge *b = m.sign_badge(what);
 		return b != nullptr && b->takes() && centre(b->box);
@@ -2702,7 +2727,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		covers(bar->box());
 		return centre(bar->box());
 	}
-	if (what == "hint" || what == "walkthrough" || what.substr(0, 5) == "hint:" || what.substr(0, 12) == "walkthrough:" || what.substr(0, 8) == "summary:" || what.substr(0, 7) == "puzzle:") { // (Stage 1435: next, previous)
+	if (what == "hint" || what == "walkthrough" || what.substr(0, 5) == "hint:" || what.substr(0, 12) == "walkthrough:" || what.substr(0, 8) == "summary:" || what.substr(0, 7) == "puzzle:" || what.substr(0, 6) == "given:") { // (Stage 1435: next, previous)
 		Rect r; // (Stage 1171) the puzzles' help
 		return m.help_rect(what, r) && centre(r);
 	}
@@ -3273,13 +3298,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		const int n = std::atoi(std::string(rest).c_str());
 		return n >= 0 && n < static_cast<int>(m.predicted_items().size()) && centre(Impl::guess_field(n));
 	}
-	if (what.starts_with("compendium:view:")) { // (Stage 1411, §13.33) the compendium's switch, over the list or the table
-		for (const auto &[name, r] : m.comp_switch()) {
-			if (name == what) {
-				return m.comp_views_shown() && centre(r);
-			}
-		}
-		return false;
+	if (what.starts_with("reference:")) { // (Stage 1486) a table's row, its source marker and box, its "why", while its page is shown
+		Rect r;
+		return m.ref_locate(what, r) && centre(r);
 	}
 	if (what.starts_with("ptable:")) { // (Stage 1411) a slot of the periodic table, while it is shown
 		Rect r;
@@ -3324,6 +3345,15 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		if (name.rfind("reaction:", 0) == 0 || name.rfind("metal:", 0) == 0 || name.rfind("acid:", 0) == 0 || name == "list") { // (Stage 1173) a row wholly in sight; the list (Stage 1368: the acids' too)
 			Rect row_box;
 			return m.notebook_open && m.list_rect(name, row_box) && centre(row_box);
+		}
+		if (name.rfind("ref:", 0) == 0) { // (Stage 1486) a page's button in the strip: only the pages this bench gives
+			for (int k = 0; k < Impl::PAGE_COUNT; ++k) {
+				if (name.substr(4) == Impl::PAGES[k]) {
+					Rect strip;
+					return m.notebook_open && m.notebook_tab == 2 && m.ref_button(k, strip) && centre(strip);
+				}
+			}
+			return false;
 		}
 		const int tab = name.rfind("calc:", 0) == 0 ? 1 : name.rfind("ref:", 0) == 0 ? 2 : name.rfind("plan:", 0) == 0 ? 3 : name.rfind("tab:", 0) == 0 || name == "close" ? m.notebook_tab : 0;
 		if (name.rfind("plan:", 0) == 0 && name.find_first_of("0123456789") != std::string::npos && std::atoi(name.c_str() + name.rfind(':') + 1) >= static_cast<int>(m.plan_reactions.size())) {
