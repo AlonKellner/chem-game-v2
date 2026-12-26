@@ -142,3 +142,67 @@ TEST_CASE("plume bench, person-paced: reset after every tap was opened, each ves
 		}
 	}
 }
+
+// PROBE (Stage 1560, not to land): the reset's first frame by three roads
+TEST_CASE("PROBE plume reset roads (Stage 1560)") {
+	const double frame = 1.0 / 60.0;
+	const char *vessels[] = { "stirred", "still", "tall", "big", "for_iron", "indicator", "for_ethanol", "for_cyclohexane" };
+	const char *taps[] = { "burette_cu_strong", "burette_cu_weak", "burette_permanganate", "burette_permanganate_weak", "burette_iron", "burette_base", "burette_ethanol", "burette_cyclohexane" };
+	for (int mode = 0; mode < 3; ++mode) {
+		pupil::Pupil p;
+		open(p);
+		const auto run = [&](int n) {
+			for (int k = 0; k < n; ++k) {
+				p.ui->frame(frame);
+				p.ui->optics();
+			}
+		};
+		using Seen = std::array<std::array<double, 4>, 2>;
+		const auto seen = [&](const char *id) {
+			const lab::OpticsScene &s = p.ui->optics();
+			Seen c{};
+			for (size_t k = 0; k < c.size(); ++k) {
+				const auto at = point(p, id, k == 0 ? 0.55 : 0.85);
+				lab::optics_pixel(s, at[0], at[1], c[k].data());
+			}
+			return c;
+		};
+		const auto apart = [](const Seen &a, const Seen &b) {
+			double most = 0.0;
+			for (size_t k = 0; k < a.size(); ++k) {
+				for (size_t c = 0; c < 3; ++c) {
+					most = std::max(most, std::fabs(a[k][c] - b[k][c]));
+				}
+			}
+			return most;
+		};
+		run(60);
+		std::array<Seen, 8> fresh;
+		for (size_t i = 0; i < 8; ++i) {
+			fresh[i] = seen(vessels[i]);
+		}
+		for (const char *t : taps) {
+			p.click(std::string("item:") + t);
+			run(30);
+			p.click(std::string("cap:") + t + "@0.05");
+			run(10);
+		}
+		run(60 * 20);
+		if (mode == 0) {
+			p.click("reset");
+		} else if (mode == 1) {
+			REQUIRE(p.ui->press("reset"));
+		} else {
+			p.click("reset");
+			p.ui->pointer(1450.0f, 600.0f, false);
+		}
+		for (int k = 1; k <= 6; ++k) {
+			run(1);
+			std::string line;
+			for (size_t i = 0; i < 8; ++i) {
+				line += std::string(" ") + vessels[i] + "=" + std::to_string(apart(seen(vessels[i]), fresh[i]));
+			}
+			MESSAGE("mode " << mode << " k " << k << " paused " << p.ui->paused() << ":" << line);
+		}
+	}
+}
