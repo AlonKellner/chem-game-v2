@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1582; the tap's stop reads no freed view: main's ASan on ui_tap_stand.3)
+
+- `docs/TDD_1582_NO_REFERENCE_ACROSS_ACT.md`. `Ui::Impl::stand_fill` kept references into `view.items` across `act()`, which makes the
+  view again (use-after-free at the spoken "The tap stopped: N mL" line when a running tap is stopped by its key). It takes
+  what it needs as values before `act`; the figures are the same. No record moves.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
