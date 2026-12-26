@@ -27,6 +27,8 @@ is held or a game's window is open.
       wait or length would pass LOCAL_MOST_S; LOCAL=here: it waits here as before)
       (Stage 307: --estimate, the run's length if its caller knows it; --most, its bound if under LOCAL_MOST_S: its
       wait and run past it refused at once, its wait given up past it less the run, no grace)
+  slots.py free [--wait]   # (Stage 1602) may this Mac be used in full, no person playing: "yes" (exit 0) or "no: why" (exit
+                           # 1); --wait: comes back once it may. What a script asks, never play_hold.json or a process
   slots.py gpu [--name NAME] [--class short|long] -- COMMAND...   # (Stage 224) the GPU alone: one run at a time times
       or pictures it; (Stage 373) its waiters queued, short runs before long ones (SLOTS_GPU_CLASS: the class)
       (Stage 448) --most S: the run's hard limit (SLOTS_GPU_MOST_S, two hours): past it, ended (renew moves it);
@@ -549,6 +551,13 @@ class Slots:
             os.close(fd)
         return 0
 
+    def widen(self, more, least):
+        """(Stage 1602) MORE slots beside those held, or as many as are free, LEAST or more; how many."""
+        had, self.held = self.held, []
+        got = self.try_take(more, least)
+        self.held = had + self.held
+        return got
+
     def release(self):
         for fd in self.held:
             os.close(fd)
@@ -595,6 +604,25 @@ class Slots:
 PLAY_HOLD_POLL_S = float(os.environ.get("SLOTS_PLAY_HOLD_POLL_S") or 3)
 
 
+def kept_back():
+    """(Stage 1602) Why this Mac's slots are kept back now, whatever our own runs hold (those are waited for in the queue): a
+    person plays, the hold for one still has slots, or memory is short; "" where nothing does. play_hold's process lives
+    on after a game, so whether it runs says nothing."""
+    if who := playing.people():
+        return f"a person plays ({playing.said(who)})"
+    if n := play_held(state_dir()):
+        return f"{n} slots are still held for a person's play"
+    return "this Mac is short of memory" if memory_cap.short() else ""
+
+
+def free(argv):
+    """(Stage 1602) kept_back() for a script: "yes" and 0, or "no: why" and 1; --wait: once it is yes."""
+    while (why := kept_back()) and "--wait" in argv:
+        time.sleep(PLAY_HOLD_POLL_S)
+    print(f"no: {why}" if why else "yes")
+    return 1 if why else 0
+
+
 def play_held(d):
     """(Stage 1590) The slots play_hold has now."""
     h = read_json(os.path.join(d, "play_hold.json"), None)
@@ -605,14 +633,16 @@ def play_hold():
     """(Stage 1590) A worktree runs its own slots.py, and one without Stage 1586 knows nothing of a person's game: while a
     person plays this process holds the slots past PLAY_SLOTS and the GPU's lock, as each comes free, which every copy
     heeds. Copies from here on do not count its slots against theirs. One a machine; the conductor starts it. The user's own
-    GPU run (gpu_user.json) has the GPU from it at once. Its own file changed: it starts again on the new one."""
+    GPU run (gpu_user.json) has the GPU from it at once. One of its files changed: it starts again on the new ones."""
     d = state_dir()
     lock = open(os.path.join(d, "play_hold.lock"), "a")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         return 0  # (one runs)
-    me, mine = os.path.abspath(__file__), os.path.getmtime(os.path.abspath(__file__))
+    me = os.path.abspath(__file__)
+    parts = [me, os.path.abspath(playing.__file__), os.path.abspath(memory_cap.__file__)]  # (Stage 1592: what it runs on)
+    mine = [os.path.getmtime(f) for f in parts]
     memory_cap.guard("the play guard's hold", again=[sys.executable, "-I", me, "play-hold"])
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     slots, gpu_fd, since = {}, None, None
@@ -646,10 +676,10 @@ def play_hold():
     try:
         while True:
             try:
-                changed = os.path.getmtime(me)
+                changed = [os.path.getmtime(f) for f in parts]
             except OSError:
                 changed = mine
-            if changed != mine and time.time() - changed > 5:  # (whole by then)
+            if changed != mine and time.time() - max(changed) > 5:  # (whole by then)
                 let_go()
                 os.execv(sys.executable, [sys.executable, "-I", me, "play-hold"])
             if playing.people():
@@ -973,9 +1003,29 @@ def run(argv):
     # (Stage 834: a SLOTS_FIRST run over the cap holds none: it divided by zero, and every train's recheck and the
     # user's own `make run` with it failed whenever every slot was held, 12-22 22:36)
     if got < need and not over and not USER:  # (Stage 988) the user's own run keeps every job it asked for
-        cmd = with_jobs(cmd, asked, got) or cmd  # (Stage 1586: or it reads SLOTS_HELD)
+        whole, cmd = cmd, with_jobs(cmd, asked, got) or cmd  # (Stage 1586: or it reads SLOTS_HELD)
         print(f"slots: {name}: starts on {got} (asked {need}): no wait for the rest", file=sys.stderr, flush=True)
-    tree, peak = None, None
+    tree, peak, widened = None, None, None
+    # (Stage 1602) a build cut to what a person's play left goes on wider once they stop
+    narrow = opts["build"] and got < need and most_now < SLOTS and not (over or USER or in_quick) and with_jobs(whole, asked, got)
+
+    def wider():
+        """Once: the build's command and environment for the slots free now, where they at least double its own and nobody
+        who asked before it waits for them."""
+        nonlocal got, widened
+        if widened or playing.people() or memory_cap.short() or user_running(s):
+            return None
+        if any((q.get("asked") or 0) < asked_q["asked"] for _, q in s.queue()):
+            return None
+        more = s.widen(need - got, min(got, need - got))
+        if not more:
+            return None
+        widened = {"from": got, "after_s": round(time.time() - t1, 1)}
+        got += more
+        write_holder(hpath, {**(read_json(hpath, {}) or {}), "slots": got})
+        print(f"slots: {name}: nobody plays now: goes on with {got} slots (it had {widened['from']})", file=sys.stderr, flush=True)
+        return (with_jobs(whole, asked, got) if got < need else whole), dict(env, SLOTS_HELD=str(got))
+
     t1 = time.time()
     try:
         env = dict(os.environ, SLOTS_HELD=str(got))
@@ -985,7 +1035,7 @@ def run(argv):
             heal_deps(opts["build"], name)
             env = tree_env(opts["build"], env)
         # (Stage 1586) its memory watched and capped; paused while the machine is short of it (not the user's own)
-        rc, peak = memory_cap.run_job(cmd, env=env, name=name, pauses=not USER)
+        rc, peak = memory_cap.run_job(cmd, env=env, name=name, pauses=not USER, again=wider if narrow else None)
     except KeyboardInterrupt:
         rc = 130
     finally:
@@ -1006,7 +1056,7 @@ def run(argv):
         except OSError:
             pass
     log({"at": int(t0), "key": key, "kind": opts["kind"], "slots": got, "asked": need, "quick": in_quick or None,
-         "wait_s": round(wait_s, 1),
+         "wait_s": round(wait_s, 1), **({"widened": widened} if widened else {}),
          "run_s": round(run_s, 1), "rc": rc, "estimate": est and round(est, 1), "local": local or None,
          "wait_est": round(min(wait0, 1e6), 1),
          "reason": os.environ.get("REASON") if local else None, "worktree": os.path.basename(ROOT),
@@ -1994,7 +2044,10 @@ def self_test_1590():
     with tempfile.TemporaryDirectory() as d:
         flag = os.path.join(d, "playing")
         env = dict(os.environ, SLOTS_DIR=d, PLAYING="flag", PLAYING_FLAG=flag, PLAYING_ASKED_S="0.1", SLOTS_GPU_POLL_S="0.05",
-                   SLOTS_PLAY_HOLD_POLL_S="0.1", LOCAL_SLOTS="10", SLOTS_PLAYING="4", LOCAL="only", REASON="a test", MEMORY_TELL="0")
+                   SLOTS_PLAY_HOLD_POLL_S="0.1", LOCAL_SLOTS="10", SLOTS_PLAYING="4", LOCAL="only", REASON="a test", MEMORY_TELL="0",
+                   MEMORY_FREE_FILE=os.path.join(d, "memory"))
+        with open(os.path.join(d, "memory"), "w") as f:
+            f.write("90")
         for k in ("GPU_HELD", "SLOTS_HELD", "SLOTS_USER"):
             env.pop(k, None)
 
@@ -2026,6 +2079,10 @@ def self_test_1590():
             for fd in held:
                 os.close(fd)
             until(lambda: play_held(d) == 6 and free() == 4, "and the rest as it comes free, six in all")
+            asked = lambda: subprocess.run([*me, "free"], env=env, capture_output=True, text=True, timeout=30)  # (Stage 1602)
+            got = asked()
+            assert got.returncode == 1 and got.stdout.startswith("no: a person plays"), got
+            waits = subprocess.Popen([*me, "free", "--wait"], env=env, stdout=subprocess.PIPE, text=True)
             assert subprocess.run([*me, "play-hold"], env=env, timeout=30).returncode == 0, "a second one ends"
             cut = subprocess.run([*me, "run", "--slots", "5", "--kind", "build", "--name", "cut", "--", "echo", "-j", "5"], env=env,
                                  capture_output=True, text=True, timeout=60)
@@ -2036,12 +2093,58 @@ def self_test_1590():
             until(lambda: not gpu_free(), "the GPU held again after the user's own run")
             os.unlink(flag)
             until(lambda: free() == 10 and gpu_free() and play_held(d) == 0, "the game closed: all let go")
+            assert waits.communicate(timeout=30)[0].strip() == "yes" and waits.returncode == 0, "it waited for the end"
+            got = asked()
+            assert p.poll() is None and (got.returncode, got.stdout.strip()) == (0, "yes"), "the hold lives on, holding nothing"
             open(flag, "w").close()
             until(lambda: free() == 4, "a second game")
         finally:
             p.terminate()
             p.wait(timeout=30)
         assert free() == 10 and gpu_free() and not Slots(d).holders(), "ended: all let go"
+
+
+def self_test_1602():
+    """A build begun on the slots a person's play leaves goes on wider once they stop: what it made is made once, each part is
+    there at the end, and it holds what it uses; one that asked before it is not passed."""
+    import shutil
+    import tempfile
+    if not shutil.which("ninja") or not shutil.which("cmake"):
+        return
+    me = [sys.executable, "-I", os.path.abspath(__file__)]
+    for ahead in (False, True):
+        with tempfile.TemporaryDirectory() as d:
+            flag, tree = os.path.join(d, "playing"), os.path.join(d, "tree")
+            os.mkdir(tree)
+            parts = [f"p{i}.o" for i in range(12)]
+            with open(os.path.join(tree, "build.ninja"), "w") as f:
+                f.write("rule part\n  command = : -o $out ; echo $out >> made && sleep 0.5 && touch $out\n"
+                        + "".join(f"build {p}: part\n" for p in parts))
+            with open(os.path.join(tree, "CMakeCache.txt"), "w") as f:
+                f.write(f"CMAKE_PROJECT_NAME:STATIC=t\nCMAKE_GENERATOR:INTERNAL=Ninja\nCMAKE_MAKE_PROGRAM:FILEPATH={shutil.which('ninja')}\n")
+            open(flag, "w").close()
+            env = dict(os.environ, SLOTS_DIR=d, PLAYING="flag", PLAYING_FLAG=flag, PLAYING_ASKED_S="0.1", LOCAL_SLOTS="10",
+                       SLOTS_PLAYING="1", LOCAL="only", REASON="a test", MEMORY_TELL="0")
+            for k in ("SLOTS_HELD", "SLOTS_USER", TREES_ENV):
+                env.pop(k, None)
+            Slots(d)
+            p = subprocess.Popen([*me, "run", "--slots", "6", "--kind", "build", "--name", "b", "--build", tree, "--",
+                                  "cmake", "--build", tree, "-j", "6"], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            t0 = time.time()
+            while not os.path.exists(os.path.join(tree, "p0.o")) and p.poll() is None and time.time() - t0 < 30:
+                time.sleep(0.03)
+            if ahead:  # (one that asked before the build did, for more than play leaves)
+                write_holder(os.path.join(d, "queue", f"0-{os.getpid()}.json"),
+                             {"pid": os.getpid(), "name": "first", "slots": 10, "least": 10, "asked": t0 - 60})
+            os.unlink(flag)
+            out, err = p.communicate(timeout=60)
+            assert p.returncode == 0, (out, err)
+            made = open(os.path.join(tree, "made")).read().split()
+            assert all(os.path.exists(os.path.join(tree, x)) for x in parts), (out, err)
+            assert "starts on 1 (asked 5)" in err, err
+            assert ("goes on with 5 slots (it had 1)" in err) == (not ahead), (ahead, err)
+            assert len(made) <= len(parts) + (0 if ahead else 1), (made, "only what it stopped at is made again")
+            assert Slots(d).free_files() == SLOTS, "all let go"
 
 
 def self_test_1586():
@@ -2158,6 +2261,7 @@ def self_test():
         os.environ.pop(k, None)
     os.environ["PLAYING"] = "0"  # (Stage 1586: nor does who plays here, now, matter to them)
     self_test_1590()
+    self_test_1602()
     self_test_1586()
     self_test_883()
     self_test_856()
@@ -2355,6 +2459,8 @@ def main(argv):
         return run(argv[1:])
     if argv[0] == "gpu":
         return gpu(argv[1:])
+    if argv[0] == "free":
+        return free(argv[1:])
     if argv[0] == "play-hold":
         return play_hold()
     if argv[0] == "status":

@@ -21,6 +21,7 @@ Kept on this Mac, in ~/Library/Caches/chem-game-v2/inbox/ (CHEM_INBOX: another):
 taste.md (the inbox session's notes on what the user cares about, kept by it).
 """
 import argparse
+import contextlib
 import fcntl
 import json
 import os
@@ -156,6 +157,15 @@ def ask(summary, look="", question="", evidence="", kind="signoff", cwd=None, no
     entry = {"id": open_one["id"] if open_one else next_id(), "at": now or time.time(), "kind": kind,
              "summary": summary, "look": look, "question": question,
              "evidence": [p for p in re.split(r"[,\s]+", evidence or "") if p], "status": "open", "history": [], **ctx}
+    if kind == "signoff":  # (Stage 1591) which models wrote it, by the session's own record: the review gate's question
+        import review_gate
+        try:
+            entry["author"] = review_gate.author("HEAD", root())
+            entry["review"] = review_gate.brief(entry)
+        except (review_gate.Unknown, OSError) as e:
+            entry["review"] = f"its author is not known ({e})"
+        import kernel_run
+        entry["kernel"] = kernel_run.said(ctx.get("head") or "HEAD", cwd or os.getcwd())  # (Stage 1599)
     if open_one:
         entry["history"] = open_one.get("history", []) + [{"at": entry["at"], "by": "session", "verdict": "asked again"}]
     save(entry)
@@ -218,9 +228,11 @@ NEVER_PROVISIONAL = ("money", "a test or a limit loosened or dropped", "a slower
                      "third-party content published")
 
 
-def decide(n, verdict, why, by="inbox", provisional=""):
+def decide(n, verdict, why, by="inbox", provisional="", review_override=""):
     """The inbox's verdict on request N (or the user's: BY="user"), kept in its history and in verdicts.jsonl. (Stage
-    737) An escalation with PROVISIONAL: what the session goes on with until the user answers."""
+    737) An escalation with PROVISIONAL: what the session goes on with until the user answers. (Stage 1591) A sign-off that
+    lands, signed or provisional, needs the review its stage needs, at the commit asked (tools/review_gate.py), or
+    REVIEW_OVERRIDE, the inbox's reason to go without, kept with the verdict and told to the user."""
     e = load(n)
     if provisional and verdict != "escalated":
         raise ValueError("provisional goes with an escalation alone (signed or answered need none)")
@@ -231,6 +243,22 @@ def decide(n, verdict, why, by="inbox", provisional=""):
         raise ValueError("a verdict says why (the user reads it, and the inbox learns from it)")
     if e["status"] in FINAL and by == "inbox":
         raise ValueError(f"request {n} is {e['status']} already")
+    if kind_of(e) == "signoff" and (verdict == "signed" or provisional.strip()):
+        import review_gate
+        over = review_override.strip()
+        if over:
+            if len(over) < review_gate.OVERRIDE_LEAST:
+                raise ValueError(f"a review overridden says why ({review_gate.OVERRIDE_LEAST} letters or more: the user reads it)")
+            e["review_override"] = {"why": over, "by": by, "at": time.time(), "head": e.get("head")}
+        lacks = review_gate.lock(e, signing=by)
+        if lacks:
+            raise ValueError(f"not signed: {lacks}")
+        if over:
+            why = f"{why} REVIEW OVERRIDDEN: {over}"
+        import kernel_run
+        e["kernel"] = kernel_run.said(e.get("head") or "")  # (Stage 1599) looked at again: a run may have ended since the ask
+        if not e["kernel"][0]:
+            print(f"!! inbox: request {n}: {e['kernel'][1]}", file=sys.stderr)
     e["status"] = verdict
     e["by"] = by
     e["why"] = why
@@ -443,6 +471,10 @@ def brief(e, whole=False):
         lines.append(f"    question: {e['question']}")
     if e.get("look"):
         lines.append(f"    to look: {e['look']}")
+    if e.get("review"):
+        lines.append(f"    review: {e['review']}")
+    if (e.get("kernel") or [1, ""])[1]:
+        lines.append(f"    {'kernel' if e['kernel'][0] else '!! kernel'}: {e['kernel'][1]}")
     lines.append(f"    changed: {e.get('stat')}; records moved: {len(e.get('records_moved', []))}; pictures' records: "
                  f"{len(e.get('pictures_moved', []))}; approvals listed: {len(e.get('approvals', []))}"
                  + ("; UNCOMMITTED changes in its worktree" if e.get("dirty") else ""))
@@ -519,6 +551,11 @@ def self_test_1018():
 
 
 def self_test():
+    import review_gate
+    review_gate.off_for_tests()  # (Stage 1591)
+    import kernel_run
+    kernel_words = [(True, "")]  # (Stage 1599) their commits are made up: what is found is the test's to say
+    kernel_run.said = lambda *a, **k: kernel_words[-1]
     self_test_988()
     self_test_1018()
     # (Stage 678) the Makefile's `text`: a text given to make reaches its tool letter by letter ("$10 a month" was "0 a month")
@@ -559,7 +596,12 @@ def self_test():
         import io
         s = io.StringIO()
         assert wait(n, most_h=0, poll_s=0, out=s) == 3 and "brought to the user" in s.getvalue(), s.getvalue()
-        decide(n, "signed", "the user looked: fine", by="user")
+        kernel_words.append((False, "it changes the kernel and no run of every puzzle is found"))  # (Stage 1599)
+        with contextlib.redirect_stderr(io.StringIO()) as warned:
+            decide(n, "signed", "the user looked: fine", by="user")
+        assert "no run of every puzzle" in warned.getvalue() and load(n)["status"] == "signed", "warned, not refused"
+        assert "!! kernel: it changes the kernel" in brief(load(n)), brief(load(n))
+        kernel_words.pop()
         s = io.StringIO()
         assert wait(cwd=repo, poll_s=0, out=s) == 0 and "signed by the user" in s.getvalue(), s.getvalue()
         assert "make land at once" in s.getvalue() and "wait for nothing else" in s.getvalue(), s.getvalue()  # (Stage 614)
@@ -721,6 +763,7 @@ def main(argv):
     dd.add_argument("verdict", choices=VERDICTS)
     dd.add_argument("--why", required=True)
     dd.add_argument("--provisional", default="", help="(Stage 737) with escalated: what the session goes on with meanwhile")
+    dd.add_argument("--review-override", default="", help="(Stage 1591) signed without the review it needs: why")
     u = sub.add_parser("user")
     u.add_argument("id", type=int)
     u.add_argument("verdict", choices=("signed", "rejected", "answered", "note"))
@@ -740,6 +783,10 @@ def main(argv):
             import ask_complete
             by = []
             lacks = ask_complete.missing(os.getcwd(), by)
+            import review_gate
+            unreviewed = review_gate.refuses_ask()  # (Stage 1591)
+            if unreviewed:
+                lacks = [*lacks, f"not reviewed: {unreviewed}"]
             if lacks and not args.incomplete:
                 for s in lacks:
                     print(f"!! ask: {s}", file=sys.stderr)
@@ -777,7 +824,11 @@ def main(argv):
             verdict, why = auto_sign.consider(load(n), os.getcwd(), incomplete=bool(getattr(args, "incomplete", "")),
                                               runs_said=os.environ.get("RUNS_SAID") == "1")
             if verdict == "signed":
-                e = decide(n, "signed", why)
+                try:
+                    e = decide(n, "signed", why)
+                except ValueError as err:  # (Stage 1591)
+                    print(f"inbox: left for the inbox's hand: {err}")
+                    return 0
                 print(f"inbox: request {n} {why}")
                 said = queue_signed(e)  # (Stage 1018)
                 if said:
@@ -813,7 +864,11 @@ def main(argv):
         for n, was in alarms_again(only=args.id):  # (Stage 817) answered already as the same alarm was: kept so
             print(f"inbox: request {n} answered as {was} was (the same alarm, asked again); this verdict not taken")
             return 0
-        e = decide(args.id, args.verdict, args.why, provisional=args.provisional)
+        try:
+            e = decide(args.id, args.verdict, args.why, provisional=args.provisional, review_override=args.review_override)
+        except ValueError as err:
+            print(f"inbox: {err}", file=sys.stderr)
+            return 1
         print(f"inbox: request {e['id']} {e['status']}" + (" (gone on with provisionally)" if e.get("provisional") else ""))
         said = queue_signed(e)  # (Stage 1018)
         if said:
