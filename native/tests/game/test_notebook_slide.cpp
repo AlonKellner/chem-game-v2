@@ -5,6 +5,7 @@
 // the tutorial cut to the steps that bring the flame there: the burner opened, the viewer's probe in the flame, barium
 // in it, and Ba written in the notebook.
 #include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
 #include "lab/smooth.hpp"
 #include "lab/smooth_screen.hpp"
 #include "lab/ui.hpp"
@@ -16,10 +17,41 @@
 
 #include <nlohmann/json.hpp>
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <utility>
 #include <vector>
+
+namespace {
+
+// what drew a body of a scene, by its signature (IDS's x: ui_compose's `who/role`), as chem_tool smooth's role_of but
+// over the roles a flame test's bench draws (its probe's too); its signature where none is found
+std::string drawn_by(const lab::OpticsScene &scene, int body, const lab::Lab &lab) {
+	namespace L = lab::optics_layout;
+	if (body < 0 || scene.table.empty() || body >= static_cast<int>(scene.table[0])) {
+		return "the wall";
+	}
+	const float *r = &scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::RECT) * 4];
+	const float t = scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::IDS) * 4];
+	const std::string box = " [" + std::to_string(static_cast<int>(r[0])) + "," + std::to_string(static_cast<int>(r[1])) + " " + std::to_string(static_cast<int>(r[2])) + "x" + std::to_string(static_cast<int>(r[3])) + "]";
+	std::vector<std::string> roles{ "body", "flame", "flame_inner", "flame_soot", "face", "print", "lamp", "cap", "handle", "head", "tube", "stopper", "strip", "wire", "port", "sense port",
+		"button", "label", "probe handle", "soot", "fuel", "wick", "collar", "outlet", "steam", "vapour" };
+	for (int k = 0; k < 6; ++k) {
+		roles.push_back("probe ring " + std::to_string(k));
+		roles.push_back("probe cable " + std::to_string(k));
+	}
+	for (const lab::ItemView &item : lab.view().items) {
+		for (const std::string &role : roles) {
+			if (t == static_cast<float>(1 + (std::hash<std::string>{}(item.id + "/" + role) % ((1u << 20) - 1)))) {
+				return item.id + "/" + role + box;
+			}
+		}
+	}
+	return "signature " + std::to_string(static_cast<long long>(t)) + box;
+}
+
+} // namespace
 
 TEST_CASE("notebook slides: the flames experiment played at a person's pace from barium put in the flame to Ba written in the notebook: nothing on the bench changes at once (Stage 1571)") {
 	std::vector<lab::SmoothExcluded> declared;
@@ -51,6 +83,7 @@ TEST_CASE("notebook slides: the flames experiment played at a person's pace from
 	std::vector<std::pair<double, int>> stepped; // (the walk's seconds as each step began)
 	double walked_s = 0.0;
 	int played = 0;
+	bool notebook_open = false;
 	pupil->on_frame = [&](double seconds) {
 		++played;
 		const int step = pupil->tutorial().step;
@@ -65,6 +98,7 @@ TEST_CASE("notebook slides: the flames experiment played at a person's pace from
 				return ui;
 			});
 			walk = std::make_unique<lab::SmoothWalk>(*screen, lab::SmoothMeasure{}, excluded);
+			walk->keep_scenes(true);
 		}
 		if (!walk) {
 			pupil->ui->frame(seconds);
@@ -75,6 +109,12 @@ TEST_CASE("notebook slides: the flames experiment played at a person's pace from
 		}
 		walk->frame(seconds);
 		walked_s += seconds;
+		float nx = 0.0f, ny = 0.0f;
+		const bool open = pupil->ui->locate("notebook:write:label", nx, ny);
+		if (open != notebook_open) {
+			notebook_open = open;
+			MESSAGE("the notebook " << (open ? "opened" : "shut") << " by " << walked_s << " s of the walk");
+		}
 	};
 	REQUIRE_MESSAGE(lab::play_as_person(*pupil, 600.0, why), why);
 	REQUIRE(walk != nullptr);
@@ -87,7 +127,11 @@ TEST_CASE("notebook slides: the flames experiment played at a person's pace from
 			step = at <= f.screen_s + 1.0e-9 ? s : step;
 		}
 		MESSAGE("changed at once at " << f.screen_s << " s of the walk (step " << step << " of the cut tutorial), a frame of " << f.frame_s * 1.0e9 << " ns: the tile at " << f.move.x << "," << f.move.y
-				<< ", " << f.move.samples << " samples, " << f.move.eye << " on the eye, " << f.move.tiles << " tiles, body " << f.move.body << "; " << f.alike << " alike; excluded: " << f.excluded);
+				<< ", " << f.move.samples << " samples, " << f.move.eye << " on the eye, " << f.move.tiles << " tiles, body " << f.move.body << " ("
+				<< (f.before && f.after ? drawn_by(f.move.body_after ? *f.after : *f.before, f.move.body, pupil->ui->lab()) : std::string("?")) << "); " << f.alike << " alike; excluded: " << f.excluded);
+		for (const auto &[id, what] : f.move.differ) {
+			MESSAGE("  differs: signature " << static_cast<long long>(id) << ", its numbers " << what);
+		}
 	}
 	MESSAGE(played << " frames played, " << report.frames << " walked over " << walked_s << " s; " << report.violations() << " violations, " << report.unresolved << " unresolved");
 	CHECK(screen->failure() == "");
