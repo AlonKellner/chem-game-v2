@@ -243,7 +243,7 @@ int carry_study(int argc, char **argv) {
 				rows.add(mark, i, t);
 				if (std::getenv("PROBE1578") != nullptr && i >= 290 && i <= 316) { // PROBE1578
 					std::printf("Q1578 i%d panel0 %.1f %.1f %.1f %.1f panel1 %.1f %.1f %.1f %.1f carries %d box %.0f %.0f %.0f %.0f rev %llu share %.3f judged %d changed %lld ghost %lld hole %lld lag %lld off %lld over %lld\n", i,
-						scene.panels[0][0], scene.panels[0][1], scene.panels[0][2], scene.panels[0][3], scene.panels[1][0], scene.panels[1][1], scene.panels[1][2], scene.panels[1][3],
+						scene.table[(6 + 0) * 4 + 0], scene.table[(6 + 0) * 4 + 1], scene.table[(6 + 0) * 4 + 2], scene.table[(6 + 0) * 4 + 3], scene.table[(6 + 1) * 4 + 0], scene.table[(6 + 1) * 4 + 1], scene.table[(6 + 1) * 4 + 2], scene.table[(6 + 1) * 4 + 3],
 						scene.carry_count, scene.carry_box[0], scene.carry_box[1], scene.carry_box[2], scene.carry_box[3], static_cast<unsigned long long>(scene.revision), p.ui->booknotes_state().drawn[0],
 						t.judged ? 1 : 0, static_cast<long long>(t.changed), static_cast<long long>(t.ghost), static_cast<long long>(t.hole), static_cast<long long>(t.lagging), static_cast<long long>(t.off), static_cast<long long>(t.over));
 				}
