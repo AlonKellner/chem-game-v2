@@ -1,6 +1,7 @@
 // (Stage 1607, docs/TDD_1607_THE_SUBJECT_IN_VIEW.md) The guard of the tests that zoom to a thing (tests/support/reach.hpp) fires where
 // the thing, or the room for a flame over its burner, is past the screen, and nowhere else.
-#include "doctest.h"
+#include <doctest/doctest.h>
+
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 #include "reach.hpp"
