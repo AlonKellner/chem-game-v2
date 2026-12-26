@@ -124,6 +124,9 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 				add(std::string("notebook:") + n + std::to_string(k));
 			}
 		}
+		for (const ListRow &r : list_rows()) { // (Stage 1173) the log's rows, the chart's
+			add("notebook:" + r.name);
+		}
 	}
 	// (Stage 1277, §13.27) the compendium's search, chips and rows, while its page is shown
 	if (compendium_shown()) {
@@ -134,6 +137,18 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		for (const compendium::Row &r : comp().rows) {
 			add("compendium:" + r.species);
 			add("compendium:open:" + r.species); // (Stage 1295) its "›": its page
+		}
+	}
+	for (std::string &n : ref_names()) { // (Stage 1486, §13.35) a reference table's rows, markers, "why", while its page is shown
+		add(std::move(n));
+	}
+	// (Stage 1411, §13.33) the table's slots, while it is shown (Stage 1487: its switch retired)
+	if (ptable_shown()) {
+		for (int z = 1; z <= ptable::SLOTS; ++z) {
+			add("ptable:" + std::to_string(z));
+		}
+		for (const ptable::Block &b : ptable::BLOCKS) {
+			add(std::string("ptable:") + b.name);
 		}
 	}
 	for (std::string &n : page_names()) {
@@ -273,8 +288,16 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		}
 	}
 	for (const NameSpot &s : names_shown()) {
+		if (s.level == 0 && pt_at(s.box.cx(), s.box.cy()) > 0) {
+			continue; // (Stage 1411) an open slot's element: the slot is its name of the screen ("ptable:<z>"), its card the element's
+		}
 		if (std::find(out.begin(), out.end(), s.name) == out.end()) {
 			add(s.name); // (Stage 1254, §13.26) the names painted, a panel's and an open card's
+		}
+	}
+	for (const NameCard &c : name_cards) {
+		if (c.name.starts_with("name:") && card_of_structure(std::string_view(c.name).substr(5)) == &c) {
+			add("card:structure:" + c.name.substr(5)); // (Stage 1423) an open card's structure picture
 		}
 	}
 	return out;

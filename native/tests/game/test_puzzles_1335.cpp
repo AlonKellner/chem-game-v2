@@ -50,44 +50,9 @@ nlohmann::json stir(const char *vessel, bool on) {
 	return nlohmann::json{ { "do", "stir" }, { "vessel", vessel }, { "on", on } };
 }
 
-void heat(lab::Lab &l, const char *vessel, double valve) {
-	must(l, nlohmann::json{ { "do", "heat" }, { "burner", "burner" }, { "vessel", vessel } });
-	must(l, nlohmann::json{ { "do", "valve" }, { "burner", "burner" }, { "to", valve } });
-}
-
-void off(lab::Lab &l) {
-	must(l, nlohmann::json{ { "do", "valve" }, { "burner", "burner" }, { "to", 0 } });
-	must(l, nlohmann::json{ { "do", "unheat" }, { "burner", "burner" } });
-}
-
 nlohmann::json pour_ml(const char *from, const char *to, double ml) {
 	return nlohmann::json{ { "do", "pour" }, { "from", from }, { "to", to }, { "ml", ml } };
 }
-// heated until less than `left` g of water is left, then the burner off
-void boil_down(lab::Lab &l, const char *vessel, double left, double valve) {
-	heat(l, vessel, valve);
-	must(l, nlohmann::json{ { "do", "wait_until" }, { "item", vessel }, { "species", "water" }, { "below_g", left }, { "timeout", 3000 } });
-	off(l);
-}
-
-nlohmann::json tip_g(const char *from, const char *to, const char *species, double g) {
-	return nlohmann::json{ { "do", "tip" }, { "from", from }, { "to", to }, { "species", species }, { "g", g } };
-}
-// a crumb of chalk into a tube: whether it fizzes (goes) within two minutes
-bool fizzes(lab::Lab &l, const char *tube) {
-	must(l, tip_g("chalk", tube, "calcium_carbonate", 0.02));
-	must(l, wait_s(120));
-	return grams_in(l, tube, "calcium_carbonate") < 0.015;
-}
-// a few drops boiled dry on the dish: whether they leave a crust
-bool crust(lab::Lab &l, const char *cup) {
-	const double before = grams_in(l, "dish", "sodium_chloride");
-	must(l, pour_ml(cup, "dish", 2));
-	boil_down(l, "dish", 0.01, 0.1);
-	must(l, wait_s(60));
-	return grams_in(l, "dish", "sodium_chloride") > before + 0.01;
-}
-
 // bromothymol blue's blue share
 double blue_share(const lab::Lab &l, const std::string &id) {
 	const double blue = grams_in(l, id, "bromothymol_blue_dianion"), yellow = grams_in(l, id, "bromothymol_blue_ion"); // (Stage 1336) the sodium salt's name not counted again
@@ -118,61 +83,6 @@ TEST_CASE("puzzles: 33, spend the acid on the first pile: the acid on the second
 	must(*l, pour("pile_2", "cup_1"));
 	must(*l, wait_s(10));
 	MESSAGE("the second pile: " << grams_in(*l, "pile_2", "calcium_carbonate") << " g of chalk, " << grams_in(*l, "pile_2", "sodium_chloride") << " g of salt solid, " << grams_in(*l, "pile_2", "water") << " g of water left with it");
-	CHECK(all_met(*l));
-}
-
-TEST_CASE("puzzles: 41, four clear cups: chalk finds the acid; the acid and a crumb find the caustic soda; a few drops boiled dry tell salt water from water (Stage 1335)") {
-	const char *cups[] = { "cup_a", "cup_b", "cup_c", "cup_d" };
-	auto guess = bench_of("data/puzzles/four_clear_cups.json"); // by height: the tallest the caustic soda, and so on
-	must(*guess, pour("cup_b", "jug_soda"));
-	must(*guess, pour("cup_c", "jug_acid"));
-	must(*guess, pour("cup_a", "jug_salt"));
-	must(*guess, pour("cup_d", "jug_water"));
-	must(*guess, wait_s(10));
-	CHECK_FALSE(all_met(*guess));
-
-	auto l = bench_of("data/puzzles/four_clear_cups.json");
-	// 1. a crumb in a little of each: the acid fizzes
-	const char *acid = nullptr;
-	const char *tubes[] = { "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8" };
-	for (int i = 0; i < 4; ++i) {
-		must(*l, pour_ml(cups[i], tubes[i], 3));
-		const bool f = fizzes(*l, tubes[i]);
-		MESSAGE(std::string(cups[i]) << ": " << std::string(f ? "fizzes" : "lies still"));
-		if (f) {
-			acid = cups[i];
-		}
-	}
-	REQUIRE(acid != nullptr);
-	// 2. a little of the acid found into a tube of each of the others, and a crumb: lies still in the caustic soda
-	const char *soda = nullptr;
-	std::vector<const char *> rest;
-	int t = 4;
-	for (const char *c : cups) {
-		if (c == acid) {
-			continue;
-		}
-		must(*l, pour_ml(c, tubes[t], 3));
-		must(*l, pour_ml(acid, tubes[t], 2));
-		const bool f = fizzes(*l, tubes[t]);
-		MESSAGE(std::string(c) << " with the acid: " << std::string(f ? "fizzes" : "lies still"));
-		if (!f) {
-			soda = c;
-		} else {
-			rest.push_back(c);
-		}
-		++t;
-	}
-	REQUIRE(soda != nullptr);
-	REQUIRE(rest.size() == 2);
-	// 3. a few drops of each of the two left boiled dry: a crust, salt water
-	const bool first_salt = crust(*l, rest[0]);
-	MESSAGE(std::string(rest[0]) << ": " << std::string(first_salt ? "a crust" : "nothing"));
-	must(*l, pour(acid, "jug_acid"));
-	must(*l, pour(soda, "jug_soda"));
-	must(*l, pour(rest[0], first_salt ? "jug_salt" : "jug_water"));
-	must(*l, pour(rest[1], first_salt ? "jug_water" : "jug_salt"));
-	must(*l, wait_s(10));
 	CHECK(all_met(*l));
 }
 

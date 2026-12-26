@@ -92,15 +92,25 @@ TEST_CASE("calculator screen: the notebook's tabs, the reference's pages from th
 	float x = 0, y = 0;
 	CHECK_FALSE(p.ui->locate("notebook:calc:mass", x, y)); // the notebook's own tab first
 	p.click("notebook:tab:reference");
-	p.click("notebook:ref:elements");
-	CHECK(p.drawn("Cu  63.546 g/mol"));
+	const auto eased = [&p] { // (Stage 1487) the compendium's list and table ease one into the other (SM1, FOCUS_FADE_S)
+		for (int k = 0; k < 20; ++k) {
+			p.ui->frame(1.0 / 60.0);
+		}
+	};
+	p.click("notebook:ref:elements"); // (Stage 1487: the compendium's periodic table, Stage 58's page of weights gone)
+	eased();
+	CHECK(p.drawn("Compendium: periodic table"));
+	CHECK_FALSE(p.drawn("Cu  63.546 g/mol"));
 	p.click("notebook:ref:compendium"); // (Stage 1277: the species' table became the compendium, the substances met)
+	eased();
 	CHECK(p.drawn("substances not yet met stay hidden"));
 	p.click("notebook:ref:reactions");
+	eased(); // (Stage 1486: a page change fades in, SM1)
 	CHECK(p.drawn("CuO(s) + H2SO4(aq) -> CuSO4(aq) + H2O(l)"));
 	CHECK(p.drawn("first order, Ea 147.6 kJ/mol"));
-	p.click("notebook:ref:solubility");
-	CHECK(p.drawn("19.7")); // g per 100 g of water at 20 C: the model's own 19.66 (Stage 341)
+	p.click("notebook:ref:solubility"); // (Stage 1486: Stage 58's copper sulfate page is the solubility table, one row of it: its pages test_reference_pages.cpp)
+	eased();
+	CHECK(p.drawn("g/100 g"));
 	p.click("notebook:tab:calculator");
 	p.click("notebook:calc:mass");
 	p.click("notebook:calc:field:0");

@@ -58,7 +58,7 @@
 			"minutes": 4
 		},
 		"boyle": {
-			"screen_s": 99.1,
+			"screen_s": 100.4,
 			"reading_s": 181.5,
 			"minutes": 5
 		},
@@ -218,7 +218,7 @@
 			"minutes": 7
 		},
 		"henry": {
-			"screen_s": 2592.6,
+			"screen_s": 2592.9,
 			"reading_s": 300.5,
 			"minutes": 48
 		},
