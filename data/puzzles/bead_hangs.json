@@ -1,0 +1,16 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 19 (Stage 1465; PUZZLE_WALKTHROUGHS.md, iteration 4): the bead that hangs. A tall glass (a 100 mL measuring cylinder) with a nylon bead (5 mm, 0.074 g, nylon 66 at 1.14 g/mL) on its floor; a cup of 30 mL of full salt water (26 %, 1.20 g/mL, as density_column.json's); a jug of water. The bead floats in the salt water and sinks in the water: the salt water first, the water laid gently over it, and the bead hangs at their boundary.",
+	"grid": [56, 30],
+	"room": {"celsius": 20},
+	"items": [
+		{"id": "glass", "kind": "vessel", "glassware": "measuring_cylinder", "volume_ml": 100, "wall": "glass", "wall_g": 120, "at": [10, 18], "label": "a tall glass", "contents": {"nylon_66": {"g": 0.074, "particles": 1}}},
+		{"id": "salt_water", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [18, 23], "label": "full salt water", "contents": {"water": {"g": 26.58}, "sodium_chloride_aq": {"mol": 0.15975}}},
+		{"id": "jug", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [24, 22], "label": "water", "contents": {"water": {"g": 100}}}
+	],
+	"goals": [
+		{"id": "hangs", "name": "the bead in the middle, ten minutes", "slot": 1, "item": "glass", "for_s": 600, "terms": [
+			{"quantity": {"what": "nylon_66", "measure": "rests_ml"}, "compare": "between", "values": [15, 25]}
+		]}
+	]
+}
