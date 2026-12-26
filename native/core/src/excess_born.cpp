@@ -16,7 +16,9 @@ constexpr double BORN = 1.602176634e-19 * 1.602176634e-19 * 6.02214076e23 / (8.0
 // between its table's points at the pair's own fraction, times the square of the pair's share of the liquids (Kohler 1960):
 // two liquids alone read the table, and a trace of a third moves it by a trace; and its derivative by each of the mixture's
 // liquids' amount, per quantum (`slopes`, indexed as its liquids; exact: what each liquid's share of Born's term is)
-double mixture_dielectric(const SpeciesTable &table, const Mix &mix, std::array<double, LIQUID_KINDS> *slopes = nullptr) {
+// (Stage 1589: `curves`, asked with them: its second derivatives, exact but at a table's own points, where it bends)
+double mixture_dielectric(const SpeciesTable &table, const Mix &mix, std::array<double, LIQUID_KINDS> *slopes = nullptr,
+		std::array<std::array<double, LIQUID_KINDS>, LIQUID_KINDS> *curves = nullptr) {
 	const SolutionDef &model = table.solution();
 	double total = 0.0, weighted = 0.0;
 	std::array<double, LIQUID_KINDS> own{}; // each liquid's own, nought where it is not in it
@@ -42,6 +44,11 @@ double mixture_dielectric(const SpeciesTable &table, const Mix &mix, std::array<
 	for (int k = 0; slopes != nullptr && k < mix.liquid_kinds; ++k) {
 		const double e = own[static_cast<size_t>(k)];
 		(*slopes)[static_cast<size_t>(k)] = e > 0.0 ? (e - mean) / total : 0.0;
+	}
+	for (size_t k = 0; curves != nullptr && k < LIQUID_KINDS; ++k) {
+		for (size_t l = 0; l < LIQUID_KINDS; ++l) {
+			(*curves)[k][l] = own[k] > 0.0 && own[l] > 0.0 ? -(own[k] + own[l] - 2.0 * mean) / (total * total) : 0.0;
+		}
 	}
 	for (const LiquidPairDef &p : model.liquid_pairs) {
 		const auto &t = p.dielectric;
@@ -69,6 +76,19 @@ double mixture_dielectric(const SpeciesTable &table, const Mix &mix, std::array<
 				const double in = k == a || k == b ? 1.0 : 0.0; // d share / d n_k = (in - share) / N
 				const double dx = k == a ? (1.0 - x) / pair : k == b ? -x / pair : 0.0;
 				(*slopes)[static_cast<size_t>(k)] += 2.0 * share * (in - share) / total * off + share * share * (slope - (ea - eb)) * dx;
+			}
+		}
+		for (int k = 0; curves != nullptr && k < mix.liquid_kinds; ++k) { // share^2 off(x)'s, off straight in x
+			for (int l = 0; l < mix.liquid_kinds; ++l) {
+				if (!(own[static_cast<size_t>(k)] > 0.0 && own[static_cast<size_t>(l)] > 0.0)) {
+					continue;
+				}
+				const auto in = [&](int i) { return i == a || i == b ? 1.0 : 0.0; };
+				const auto dx = [&](int i) { return i == a ? (1.0 - x) / pair : i == b ? -x / pair : 0.0; };
+				const double sk = (in(k) - share) / total, sl = (in(l) - share) / total, skl = -(in(k) + in(l) - 2.0 * share) / (total * total);
+				const double xkl = in(k) * in(l) == 0.0 ? 0.0 : (k == l ? (k == a ? -2.0 * (1.0 - x) : 2.0 * x) : 2.0 * x - 1.0) / (pair * pair);
+				const double bend = slope - (ea - eb);
+				(*curves)[static_cast<size_t>(k)][static_cast<size_t>(l)] += 2.0 * (sk * sl + share * skl) * off + 2.0 * share * bend * (sk * dx(l) + sl * dx(k)) + share * share * bend * xkl;
 			}
 		}
 	}
@@ -125,6 +145,37 @@ public:
 		std::array<double, LIQUID_KINDS> slopes{}; // (Stage 132: its slopes with it, not asked twice)
 		const double eps = mixture_dielectric(table, mix, &slopes);
 		add_born(table, mix, subset, eps, slopes);
+	}
+	// its energy C (1 / eps - 1 / eps_water), C = sum_j BORN z_j^2 / r_j n_j: by an ion and a liquid -c_j eps_k / eps^2, by two
+	// liquids C (2 eps_k eps_l / eps^3 - eps_kl / eps^2)
+	void slopes(const SpeciesTable &table, const Mix &mix, Slopes &out) const override {
+		if (!(mix.solvent > 0.0 && mix.dissolved > 0.0 && mixed_solvent(table, mix))) {
+			return;
+		}
+		std::array<double, LIQUID_KINDS> first{};
+		std::array<std::array<double, LIQUID_KINDS>, LIQUID_KINDS> second{};
+		const double eps = mixture_dielectric(table, mix, &first, &second);
+		const size_t ions = out.of.size();
+		double whole = 0.0;
+		for (size_t i = 0; i < ions; ++i) {
+			const IonDef &ion = table.solution().ions[out.of[i]];
+			const double z = static_cast<double>(ion.charge), n = mix.particles[out.of[i]];
+			if (z == 0.0 || !(ion.born_radius > 0.0) || !(n > 0.0)) {
+				continue;
+			}
+			const double own = BORN * z * z / ion.born_radius;
+			whole += own * n;
+			for (size_t k = 0; k < out.liquids; ++k) {
+				const double by = -own * first[k] / (eps * eps);
+				out.at(i, ions + k) += by;
+				out.at(ions + k, i) += by;
+			}
+		}
+		for (size_t k = 0; k < out.liquids; ++k) {
+			for (size_t l = 0; l < out.liquids; ++l) {
+				out.at(ions + k, ions + l) += whole * (2.0 * first[k] * first[l] / eps - second[k][l]) / (eps * eps);
+			}
+		}
 	}
 };
 
