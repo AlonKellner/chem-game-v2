@@ -21,10 +21,11 @@ No test was blind. What each compares, its limits and its zoom are as they were.
 ## What holds now
 
 `tests/support/reach.hpp`: `cut_off(ui, "item:flask")` says which parts of a thing are not seen, `flame_cut_off(ui, "item:burner")` whether the
-burner's top and a burner's height over it are. Each listed test requires it empty after its zoom, so a later change of the bench's
+burner's top and four times its height over it are. Each listed test requires it empty after its zoom, so a later change of the bench's
 layout that hides a subject fails there, by name. Both ask for places alone: nothing is drawn and no count of rays moves.
 
-`test_subject_in_view.cpp` holds that both fire on a zoom that cuts, and not in the whole view.
+`test_subject_in_view.cpp` holds that both fire on a zoom that cuts, and not in the whole view nor on a zoom of 16 that leaves the
+beaker whole.
 
 ## Beside it: the CHANGELOG's title
 

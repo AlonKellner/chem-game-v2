@@ -32,11 +32,11 @@ inline std::string cut_off(const lab::Ui &ui, const std::string &what, const std
 }
 
 // The same for a flame over BURNER ("item:burner"): the burner's top and middle are seen (its foot may be past the screen's), and
-// over its top there is as much of the screen as the burner is tall.
+// over its top there is four times its height of the screen.
 inline std::string flame_cut_off(const lab::Ui &ui, const std::string &burner) {
 	std::string out = cut_off(ui, burner, { "0.5,0.0", "0.0,0.5", "0.5,0.5", "1.0,0.5" });
 	float x = 0.0f, top = 0.0f, middle = 0.0f;
-	if (out.empty() && ui.locate(burner + "@0.5,0.0", x, top) && ui.locate(burner + "@0.5,0.5", x, middle) && top < 2.0f * (middle - top)) {
+	if (out.empty() && ui.locate(burner + "@0.5,0.0", x, top) && ui.locate(burner + "@0.5,0.5", x, middle) && top < 8.0f * (middle - top)) {
 		out = "the flame over " + burner + " may pass the screen's top: the burner's top at " + std::to_string(static_cast<int>(top)) + ", " + std::to_string(static_cast<int>(2.0f * (middle - top))) + " px tall";
 	}
 	return out;

@@ -31,21 +31,26 @@ void zoomed(lab::Ui &ui, const std::string &at, float dy, float by) {
 
 } // namespace
 
-TEST_CASE("subject in view: a beaker is seen whole in the whole view, and told cut off once the zoom leaves its top past the screen (Stage 1607)") {
+TEST_CASE("subject in view: a beaker is seen whole in the whole view, and told cut off once the zoom leaves its foot past the screen (Stage 1607)") {
 	const std::unique_ptr<lab::Ui> ui = opened("data/benches/precipitate.json");
 	CHECK(reach::cut_off(*ui, "item:beaker") == "");
-	zoomed(*ui, "item:beaker@0.5,0.95", 0.0f, 16.0f);
+	zoomed(*ui, "item:beaker@0.5,1.0", 0.0f, 16.0f); // (some 900 px tall, about its foot: whole still)
+	CHECK(reach::cut_off(*ui, "item:beaker") == "");
+	ui->whole_view();
+	ui->frame(1.0 / 60.0);
+	zoomed(*ui, "item:beaker@0.5,0.0", 0.0f, 16.0f); // (about its top: its foot some 900 px under it)
 	const std::string said = reach::cut_off(*ui, "item:beaker");
-	MESSAGE("zoomed 16x about its foot: " << said);
-	CHECK(said.find("0.5,0.0") != std::string::npos);
+	MESSAGE("zoomed 16x about its top: " << said);
+	CHECK(said.find("0.5,1.0") != std::string::npos);
 	CHECK(reach::cut_off(*ui, "item:nothing_here") != "");
 }
 
 TEST_CASE("subject in view: a burner's flame is told cut off where the zoom leaves no room over the burner (Stage 1607)") {
 	const std::unique_ptr<lab::Ui> ui = opened("data/benches/flames.json");
 	CHECK(reach::flame_cut_off(*ui, "item:burner") == "");
-	zoomed(*ui, "item:burner@0.5,0.9", 0.0f, 8.0f);
+	zoomed(*ui, "item:burner@0.5,1.0", 21.0f, 16.0f); // (about a point under it: the burner high on the screen, seen whole)
+	CHECK(reach::cut_off(*ui, "item:burner") == "");
 	const std::string said = reach::flame_cut_off(*ui, "item:burner");
-	MESSAGE("zoomed 8x about its foot: " << said);
-	CHECK(said != "");
+	MESSAGE("zoomed 16x about a point under it: " << said);
+	CHECK(said.find("may pass the screen's top") != std::string::npos);
 }
