@@ -148,7 +148,7 @@ TEST_CASE("PROBE plume reset roads (Stage 1560)") {
 	const double frame = 1.0 / 60.0;
 	const char *vessels[] = { "stirred", "still", "tall", "big", "for_iron", "indicator", "for_ethanol", "for_cyclohexane" };
 	const char *taps[] = { "burette_cu_strong", "burette_cu_weak", "burette_permanganate", "burette_permanganate_weak", "burette_iron", "burette_base", "burette_ethanol", "burette_cyclohexane" };
-	for (int mode = 0; mode < 3; ++mode) {
+	for (int mode = 0; mode < 5; ++mode) {
 		pupil::Pupil p;
 		open(p);
 		const auto run = [&](int n) {
@@ -192,15 +192,31 @@ TEST_CASE("PROBE plume reset roads (Stage 1560)") {
 			p.click("reset");
 		} else if (mode == 1) {
 			REQUIRE(p.ui->press("reset"));
-		} else {
+		} else if (mode == 2) {
 			p.click("reset");
 			p.ui->pointer(1450.0f, 600.0f, false);
+		} else if (mode == 3) {
+			p.click("reset");
+			p.ui->key(lab::Ui::KeyEscape);
+		} else {
+			p.ui->frame(frame); // the reset with the frame's own scene made first, then
+			const auto sp = point(p, "stirred", 0.85);
+			MESSAGE("stirred's point " << sp[0] << "," << sp[1] << " is " << p.ui->name_at(static_cast<float>(sp[0]), static_cast<float>(sp[1])));
+			p.click("reset");
+		}
+		{
+			const auto sp = point(p, "stirred", 0.85), sq = point(p, "stirred", 0.55);
+			MESSAGE("mode " << mode << " after the press: " << sp[0] << "," << sp[1] << " is " << p.ui->name_at(static_cast<float>(sp[0]), static_cast<float>(sp[1])) << "; " << sq[0] << "," << sq[1] << " is " << p.ui->name_at(static_cast<float>(sq[0]), static_cast<float>(sq[1])));
 		}
 		for (int k = 1; k <= 6; ++k) {
 			run(1);
 			std::string line;
 			for (size_t i = 0; i < 8; ++i) {
 				line += std::string(" ") + vessels[i] + "=" + std::to_string(apart(seen(vessels[i]), fresh[i]));
+			}
+			{
+				const Seen st = seen("stirred");
+				line += " | stirred now " + std::to_string(st[0][0]) + "," + std::to_string(st[0][1]) + "," + std::to_string(st[0][2]) + " / " + std::to_string(st[1][0]) + "," + std::to_string(st[1][1]) + "," + std::to_string(st[1][2]) + " fresh " + std::to_string(fresh[0][0][0]) + "," + std::to_string(fresh[0][0][1]) + "," + std::to_string(fresh[0][0][2]) + " / " + std::to_string(fresh[0][1][0]) + "," + std::to_string(fresh[0][1][1]) + "," + std::to_string(fresh[0][1][2]);
 			}
 			MESSAGE("mode " << mode << " k " << k << " paused " << p.ui->paused() << ":" << line);
 		}
