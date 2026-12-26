@@ -22,7 +22,7 @@ New here: an ore, its rock left behind, and its grade.
 | malachite | 0.834 g, 3.772 mmol | 7.54 mmol of copper, 0.4794 g: puzzle 74's 0.6 g of oxide |
 | quartz sand | 1.666 g | 2.500 g of rock: a third malachite, 19.17 % copper |
 | sulfuric acid | 10 mmol in 60 g of water | Cu2CO3(OH)2 + 4 H+: 15.1 mmol of 20 |
-| iron dust | 0.6 g, 10.7 mmol | copper takes 7.54, the acid left about 2.5: some over, to be cleaned off |
+| iron dust, 200 mesh (75 um) | 0.6 g, 10.7 mmol | copper takes 7.54, the acid left about 2.5: some over, to be cleaned off |
 | hydrochloric acid | 15 mL of 2 M | far more than the iron left needs |
 
 The reactions are the lab's: malachite in acid (Nicol 2018), iron and copper ions, iron in acid, each held to its source by its
@@ -56,7 +56,9 @@ tutorial's wait: the whirlpool of a stirred vessel gone in the frame its pour wa
 blue flask dark in the frame the iron was tipped in (37.8). Small copies of the lesson told the causes apart. So:
 
 - before each of the two filterings the stirrer is stopped and the liquid comes to rest (`turning` false);
-- the flask is stirred first and the iron goes in after (37 to under 5 in the copy), at 1x;
+- the flask is stirred first and the iron goes in after, at 1x (37.8 to 6.8), and the iron is a 200-mesh powder, grains of
+  75 micrometres and not 30: it greys the water less (none left), and the copper takes about half an hour of the lab's to come
+  out, not ten minutes;
 - a pour is done when the vessel holds a film alone, not with its last 2 mL on the way;
 - the clock is sped up only to wait, as a check of the step's own (`speed_at_least` 10), and slowed before glass is lifted.
 
