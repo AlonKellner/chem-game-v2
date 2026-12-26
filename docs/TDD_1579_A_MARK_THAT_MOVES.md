@@ -9,9 +9,12 @@ flask) to 2026-12-26, when Stage 779 made it move again. For four days the check
 no worse than the one before 12-22. `tools/carry_record.py` now says a mark in which every one of its seven figures is zero, measured or recorded,
 and fails; it writes no such record, approved or not. Of the six records kept, only this row was empty.
 
-The row itself, and `all`'s `jump_share` that follows from it: the user's answer to request 1644 (below).
+The row itself is the user's word (2026-12-26, request 1644, B): `across`, and the `jump_share` of `all` that follows from it (4.59), are put back as they
+stood before 12-22 (092074372f's parent). Main's figures of today hold against them: share 2.53 (2.69 kept), its worst 16.67 (15.03, 17.28 allowed), holes 9 (8,
+11 allowed), jumps 4.2 (4.51); `all`'s jumps 4.35 (4.59). No other row moves, nor any limit. The GPU's record stays: it was never empty.
 
-O50 is apart from the record: frame 308 of `across` breaks it (9 of 92 pixels, 8 % allowed), and that is Screen's to mend in the drawing.
+O50 is apart from the record: frame 308 of `across` breaks it (9 of 92 pixels, 8 % allowed), and that is mended in the drawing by Stage 1578. Until it lands,
+`carry_record` fails on main for that one line.
 
 ## Two reads
 
