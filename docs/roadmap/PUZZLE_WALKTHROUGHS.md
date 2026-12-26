@@ -1042,16 +1042,15 @@ chalk on the paper).
 
 ### 52. Sharp, or deep? (R) (the user's 35, second part)
 **Asked:** dissolve all of the chalk in one of the two cups. *Bench: two dishes of 4 g of chalk; two cups of 50 mL, a strong acid (1 M,
-pH 0.0) and a thick vinegar (5 M, pH 2.0); two pinches of rust.* (Round 3: the strong acid made stronger; the amounts below are iteration
-3's and are set again when it is built: A stops with 1.49 g left, B takes all 4 g within a minute.)
-**First:** which bites harder? Rust tells (50): it dissolves in 5 mL of the first (pH 0.8) and lies whole in the second (pH 2.4). So the
-chalk goes in the first. About a quarter of it is eaten (0.45 g), then nothing: 1.55 g lie there.
+pH 0.0) and a thick vinegar (5 M, pH 2.0); two pinches of rust.*
+**First:** which bites harder? Rust tells (50): it dissolves in 5 mL of the first (pH 0.1) and lies whole in the second (pH 2.0). So the
+chalk goes in the first. It fizzes hard, and more than half of it is eaten (2.25 g), then nothing: 1.75 g lie there.
 **Then:** the rust told how sour the cup is *now*. It did not tell how much acid there is behind it (34).
-**Solved:** a fresh portion of chalk into the vinegar. It fizzes gently and keeps on until all 2 g are gone.
+**Solved:** a fresh portion of chalk into the vinegar. It keeps on until all 4 g are gone.
 *A strong acid shows all it has at once. A weak one holds most of it back, and lets it out as it is used.*
 
 The goal is handed in (slot 1), so it does not name a cup. The chalk spent in the first cup is no loss: the second dish is fresh (Flow's
-Stage 1309). The vinegar poured onto the first cup's 1.55 g also solves it, the same lesson from the other side.
+Stage 1309). The vinegar poured onto the first cup's leftover chalk also solves it, the same lesson from the other side.
 
 **Run:** both (Flow's Stage 1308, 2026-12-25).
 
@@ -1059,6 +1058,9 @@ Stage 1309). The vinegar poured onto the first cup's 1.55 g also solves it, the 
 mol), cup B 5 M vinegar (pH 2.0, 0.25 mol), 4 g of chalk in each dish. A stops with 1.49 g left; B takes all 4 g within a minute. With 2 g
 both cups would take it all, and the puzzle would break. The goal's calcium doubles, to about 0.040 mol. Whether the stronger fizz foams
 over is to be run.
+Built and run (Flow's Stage 1509): A takes the rust (pH 0.09) and stops with 1.75 g of chalk left after its 5 mL sample; B leaves 89 %
+of the rust (pH 2.03) and takes all 4 g within 5 minutes; nothing foams over. The chalk has no rate law yet (it is at its balance where
+acid meets it), so B fizzes as fast as A, not gently: only the "how much" half of the lesson stands until Chem gives chalk a rate.
 
 **Built (Puzzle's Stage 1483):** both cups wear a mystery tag, "dissolves all the chalk?" (a choice for the Inbox; Stage 1416 proposed "the
 strong acid"); solved, the vinegar's ticks, the strong acid's crosses with what it held. The cup handed in takes its tag with it.
