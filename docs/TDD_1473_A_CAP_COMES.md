@@ -21,8 +21,20 @@ merge (410adea591^1) with only 783's walk change put in.
 | combustion_ideal 5 (79) | found | gone | found | lamp/flame: the cap whole and the flame gone in one frame | this stage's: mended below |
 | spectra 2, 5, 7, 9 | found | gone | found | each lamp's tube (lamp_h, lamp_he, lamp_hg, lamp_ne) as the probe goes on it | Screen's |
 | rates 6, 7, 13, 14, 20 (a25, a35, a45) | found | gone | found (a25 6 and 7, 77.4; the walk stopped at 471 s) | the cuvettes | Screen's (a vessel's) |
-| effusion 8 | found | gone | ROWS_EFFUSION | air_s/handle (a syringe's plunger handle) | ROWS_EFFUSION_WHOSE |
-| henry 2, specific_heat 16, vacuum 15, batch_settling 3 | ROWS_REST | | | | |
+| effusion 8 | found | gone | found (the same: 10.5, 17 tiles) | air_s/handle (a syringe's plunger handle) | Torch's: the next stage (below) |
+| henry 2 (10.5, 15 tiles) | found | | found (the same three frames) | co2/handle (a syringe's plunger handle), at the step's first frames, the lab's clock at 0 | Torch's: effusion 8's family, the next stage |
+| specific_heat 16, vacuum 15, batch_settling 3 | not walked here: specific_heat's walk took over 7 min on this Mac and stopped at 27 s; vacuum's and batch_settling's were refused (the Mac's slots taken past 5 min) | | | | walked again on main after Stage 1326 |
+
+### Effusion 8 and henry 2: the next stage's
+
+At step 8's first frame ("Watch the plungers", 110.13 s into the play, the lab's clock still at 0), after the five caps
+came off in step 7, the air syringe's plunger handle changes by 10.5 on the eye metric in a frame of one tick (6 samples
+of the tile at 320, 576), and 16 other tiles faintly with it; the walk names no cause. The picture: the handle's top edge
+drawn a shade apart, its place the same. It stood before the merge (410adea591^1 with 783's walk change alone walks the
+same row), so it is none of the five stages', and it is no small, clear mend: what of the screen changes as the step
+begins (a panel shut, the notebook, the exposure's meter over what they covered) is the next stage's to find, with a
+person-paced test of step 7 into step 8. Henry's step 2 is the same family: the carbon dioxide syringe's handle, 10.5
+on the eye over 15 tiles in its first three frames, before the merge as well.
 
 ## The mend: the cap comes as a screw cap does
 
