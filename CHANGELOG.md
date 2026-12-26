@@ -1,9 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1558; a label is constant by default)
-
-- **The user's rule (2026-12-26): most labels are pre-written and constant:** they do not change when the contents do, so a puzzle controls exactly what a label says. Main already behaves so (no label reads the contents; no auto-updating kind exists); the rule is in GAME_SPEC §13.10 and the walkthroughs, and `test_label_constant.cpp` holds the words through pours (puzzle 2, 37). `docs/TDD_1558_LABELS_CONSTANT.md`. Docs and a test; no record moves.
-
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
@@ -259,6 +255,10 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1580.4 (2026-12-26, Stage 1558; a label is constant by default)
+
+- **The user's rule (2026-12-26): most labels are pre-written and constant:** they do not change when the contents do, so a puzzle controls exactly what a label says. Main already behaves so (no label reads the contents; no auto-updating kind exists); the rule is in GAME_SPEC §13.10 and the walkthroughs, and `test_label_constant.cpp` holds the words through pours (puzzle 2, 37). `docs/TDD_1558_LABELS_CONSTANT.md`. Docs and a test; no record moves.
 
 ## 0.1580.3 (2026-12-26, Stage 1555; the puzzle benches give their reference tables)
 
