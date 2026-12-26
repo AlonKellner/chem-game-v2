@@ -1055,6 +1055,7 @@ struct Ui::Impl {
 	bool names_unpin(); // (Esc) false where none was pinned
 	bool names_moving() const; // a rest on a name counting to its card, or a card fading: the screen's clock is wanted each frame
 	bool card_covers(float x, float y) const; // a point of the screen under an open card (one fading out covers nothing)
+	bool badge_covers(float x, float y) const; // (Stage 1525) a point of the screen a reaction sign's badge takes a press at
 	// the nearest part of a name's area (`area`, the layout's; x, y its point on the screen, moved there) that `covered`
 	// leaves seen and name_at names; false for none
 	bool part_seen(std::string_view what, const Rect &area, float &x, float &y, const std::function<bool(float, float)> &covered) const;

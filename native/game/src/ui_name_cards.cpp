@@ -327,6 +327,12 @@ auto Ui::Impl::card_covers(float x, float y) const -> bool {
 	return std::any_of(name_cards.begin(), name_cards.end(), [&](const NameCard &c) { return c.open && c.at.has(x, y); });
 }
 
+// (Stage 1525, §13.24) a badge drawn over another vessel takes the press there (Stage 1367: the badge's box is exactly the
+// badge), so that part of the vessel is not the hand's: as names_shown gives the badges to names_press
+auto Ui::Impl::badge_covers(float x, float y) const -> bool {
+	return std::any_of(sign_badges.begin(), sign_badges.end(), [&](const SignBadge &b) { return b.takes() && b.box.has(x, y); });
+}
+
 // (Stage 1254, Screen's review; Stage 1191's search for the right button's held details) the part of a name's area that
 // is seen, nearest its middle: of a few across it, one `covered` leaves and name_at still names; false where none is
 auto Ui::Impl::part_seen(std::string_view what, const Rect &area, float &x, float &y, const std::function<bool(float, float)> &covered) const -> bool {
