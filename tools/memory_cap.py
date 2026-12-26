@@ -249,8 +249,14 @@ def end_tree(pid, grace=GRACE_S):
     signalled(reversed(mine), signal.SIGKILL)
 
 
-def run_job(cmd, env=None, name="", most_gb=None, look_s=None, popen=subprocess.Popen, pauses=True):
-    """CMD run and watched: (its return code, its Watch)."""
+def ninjas(pid):
+    """The ninja processes under PID."""
+    return [p for p in under(pid) if os.path.basename(program(p)) == "ninja"]
+
+
+def run_job(cmd, env=None, name="", most_gb=None, look_s=None, popen=subprocess.Popen, pauses=True, again=None):
+    """CMD run and watched: (its return code, its Watch). AGAIN (Stage 1602): asked at each look while ninja runs under it; the
+    (command, environment) it gives is started in CMD's place once ninja has stopped: what ninja had made stays made."""
     p = popen(cmd, env=env)
     w = Watch(p, name, most_gb, pauses=pauses)
     try:
@@ -261,6 +267,12 @@ def run_job(cmd, env=None, name="", most_gb=None, look_s=None, popen=subprocess.
                 pass
             if w.look() is not None:
                 return CAPPED, w
+            if again and w.since is None and (at := ninjas(p.pid)) and (new := again()):
+                signalled(at, signal.SIGINT)  # (ninja alone: it ends its compilers and takes away what they half made)
+                if p.wait() == 0:
+                    return 0, w  # (it was done as it was asked)
+                p = popen(new[0], env=new[1])
+                w.p, w.peak.pid = p, p.pid
     except BaseException:
         w.resume()
         if p.poll() is None:  # (Ctrl-C reaches it too: as subprocess.run, a moment for it, then ended)
