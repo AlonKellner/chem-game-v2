@@ -28,6 +28,8 @@ nothing). Kinds:
   out_of_queue    a branch the train left out, not queued again
   known_wrong     (Stage 1475) a known wrong on main: native/tests/known_wrongs.json's rows of one id (its tests, the user's
                   word, its owner and what ends it), a wait while the user's word stands; gone when its rows are
+  no_ratio        (Stage 1598) a short experiment of main's data/pace.json with no ratio in tools/ci/pace_arm.json: the gate's
+                  ARM job holds it to nothing, so no behaviour stage's ask is complete without a count of it on the Mac
   held_in_queue   a queued branch the conductor holds because a stage under it is not queued itself, for HELD_S
   queued_behind   (Stage 1197) a branch queued at a commit its owner has pushed past, by BEHIND_S: the train takes the older
   hold_cycle      (Stage 1044) queued branches that hold each other, at any depth and by any kinds of hold (behind one it
@@ -632,6 +634,27 @@ def of_known_wrongs(rows, now):
 	return out
 
 
+def of_ratios(pace, table, now):
+	"""(Stage 1598) A row for the short experiments of PACE (data/pace.json) that TABLE (tools/ci/pace_arm.json) has no ratio of,
+	or not of every count (the tap, 2026-12-26: each behaviour stage's ask fell back to the Mac)."""
+	import check_pace
+	none = sorted(i for i in check_pace.shorts(pace["experiments"])
+	              if any(k not in table["ratios"].get(i, {}) for k in ("work_all", "work_most", "x100_work_all", "x100_work_most")))
+	return {"no_ratio:pace_arm": error("no_ratio", now, f"{len(none)} short experiment{'s have' if len(none) > 1 else ' has'} no whole ratio in "
+	        f"tools/ci/pace_arm.json ({', '.join(none[:8])}): no behaviour stage's gate counts its whole pace; `tools/pace_arm.py ratios --write` "
+	        "once three of main's tips have counted it, as a stage", owner="Watch", causes=none)} if none else {}
+
+
+def ratios_now(now):
+	here, got = os.path.dirname(os.path.abspath(__file__)), []
+	for path in ("data/pace.json", "tools/ci/pace_arm.json"):
+		r = subprocess.run(["git", "show", f"origin/main:{path}"], cwd=here, capture_output=True, text=True)
+		if r.returncode != 0:
+			raise OSError(r.stderr.strip()[:200])
+		got.append(json.loads(r.stdout))
+	return of_ratios(*got, now)
+
+
 def known_wrongs_now(now):
 	"""main's registry (none before Stage 1475 is on main: no rows)."""
 	here = os.path.dirname(os.path.abspath(__file__))
@@ -890,13 +913,14 @@ def gather(now):
 	       overruns(local_holders(), now), memory_cap.large()))
 	source("repo", None, lambda: upkeep_now(now))
 	source("known_wrongs", None, lambda: known_wrongs_now(now))
+	source("ratios", None, lambda: ratios_now(now))
 	return one_cause(out, queue), read
 
 
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land", "land_held": "land",
              "conductor_down": "land", "lane_idle": "lanes", "main_fails": "main_fails", "main_entry": "main_known", "hold_cycle": "cycles", "queued_behind": "behind", "signed_idle": "inbox", "alarm_open": "inbox", "asks_open": "inbox", "main_hold": "machine",
-             "repo_upkeep": "repo", "known_wrong": "known_wrongs", "slots_refused": "machine", "disk_low": "machine", "memory_high": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
+             "repo_upkeep": "repo", "known_wrong": "known_wrongs", "no_ratio": "ratios", "slots_refused": "machine", "disk_low": "machine", "memory_high": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
 
 # --- the ledger
@@ -1534,6 +1558,12 @@ def self_test():
 	led["open"].pop(k)
 	assert reported(led, "main: alum's parts", "Watch", False, now + 9) and len(led["open"]) == 2
 	# (Stage 1475) main's known wrongs: one row an id, its owner the row's, a wait
+	# (Stage 1598) 2026-12-26: the tap landed with no ratio
+	whole = dict.fromkeys(("work_all", "work_most", "x100_work_all", "x100_work_most"), 0.9)
+	two = {"experiments": {"beer": {"work_all": 5}, "tap": {"work_all": 4}, "in_parts": {"work_all": 9, "parts": 2}}}
+	fires("no_ratio", nr := of_ratios(two, {"ratios": {"beer": whole}}, now), of_ratios(two, {"ratios": {"beer": whole, "tap": whole}}, now))
+	assert nr["no_ratio:pace_arm"]["causes"] == ["tap"], nr
+	assert of_ratios(two, {"ratios": {"beer": whole, "tap": {"work_all": 0.9}}}, now), "not of every count"
 	kw = of_known_wrongs([{"id": "a_b", "file": "native/tests/t.cpp", "lines": [7], "owner": "Torch", "until": "T-X-1", "decided": "the user"},
 	                      {"id": "a_b", "file": "native/tests/u.cpp", "lines": [9], "owner": "Torch", "decided": "the user"}], now)
 	fires("known_wrong", kw, of_known_wrongs([], now))

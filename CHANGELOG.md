@@ -2,7 +2,7 @@
 
 ## Unreleased (2026-12-26, Stage 1597; a known-wrong row: the carried bottle's frame 308)
 
-- `docs/TDD_1597_ACROSS_KNOWN_WRONG.md`. GAME_SPEC 0.1596.3, §18 O50. The user's word (q1699, 2026-12-26): "Approved,
+- `docs/TDD_1597_ACROSS_KNOWN_WRONG.md`. GAME_SPEC 0.1599.1, §18 O50. The user's word (q1699, 2026-12-26): "Approved,
   mark frame 308 known-wrong with Screen as owner." `carry_record` lets be the `across` mark's O50 holes on frame 308 alone, at most 12 % (the CPU's record and the
   GPU's, `carried_gpu`): the O50 line only, and nothing wider: any other frame, clause, share or mark fails as before,
   and every figure of the row is held (the GPU's hole_most and jump_share stay failing: a question for the user). The study
@@ -264,6 +264,16 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1599.0 (2026-12-26, Stage 1599; the kernel's change runs every puzzle)
+
+- A stage that changes the kernel runs every puzzle's and experiment's test on the runners before its ask (`make
+  kernel-check`), and the ask names that run (`docs/TDD_1599_THE_KERNEL_RUNS_EVERY_PUZZLE.md`). No record moves.
+
+## 0.1598.0 (2026-12-26, Stage 1598; the tap's pace counted in the gate)
+
+- The ARM pace ratios are made again, the tap's among them, so a behaviour stage's gate counts its whole pace, and an
+  experiment with no ratio is an error of `make errors` (`docs/TDD_1598_THE_TAPS_RATIO.md`). No record moves.
 
 ## 0.1596.1 (2026-12-26, Stage 1591; the review gate)
 
