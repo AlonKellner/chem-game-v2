@@ -1,0 +1,19 @@
+{
+ "branch": "stage-1186",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "bash tools/scratch1186/strips.sh {item} $OUT",
+ "items": [
+  "still",
+  "stirred"
+ ],
+ "kind": "cmd",
+ "made": 1798298448,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "bash tools/scratch1186/strips.sh {item} $OUT",
+ "worktree": "drop-splash"
+}

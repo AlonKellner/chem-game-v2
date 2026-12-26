@@ -1,0 +1,81 @@
+diff --git a/native/tests/game/drop_bench.hpp b/native/tests/game/drop_bench.hpp
+index b0ad491eb8..53044c9131 100644
+--- a/native/tests/game/drop_bench.hpp
++++ b/native/tests/game/drop_bench.hpp
+@@ -319,25 +319,27 @@ inline double colour_step(const Body &a, const Body &b) {
+ struct Strip {
+ 	std::vector<std::vector<uint8_t>> frames;
+ 	int w = 0, h = 0;
++	int from_row = -1;
+ 	void add(Drip &d) {
+ 		if (std::getenv("DROP_SHOTS") == nullptr) {
+ 			return;
+ 		}
++		const int first_row = from_row >= 0 ? from_row : d.first_row;
+ 		constexpr int UP = 3; // (every other pixel, each drawn as STEP x STEP of UP: the truth's pixel is dear; DROP_SHOTS_STEP=1 every one)
+ 		const int STEP = std::getenv("DROP_SHOTS_STEP") != nullptr ? std::clamp(std::atoi(std::getenv("DROP_SHOTS_STEP")), 1, 4) : 2;
+ 		const bool pass = std::getenv("DROP_SHOTS_PASS") != nullptr; // (Stage 1190: as the screen's own pass shows it)
+ 		const lab::OpticsScene &s = d.p.ui->optics();
+ 		const int x0 = d.left - 6, x1 = d.right + 6;
+-		w = (x1 - x0 + 1) * UP, h = (d.last_row - d.first_row + 1) * UP;
+-		const std::vector<Laid> laid = laid_over(d.p.ui->draw(), static_cast<float>(x0), static_cast<float>(x1), static_cast<float>(d.first_row), static_cast<float>(d.last_row));
++		w = (x1 - x0 + 1) * UP, h = (d.last_row - first_row + 1) * UP;
++		const std::vector<Laid> laid = laid_over(d.p.ui->draw(), static_cast<float>(x0), static_cast<float>(x1), static_cast<float>(first_row), static_cast<float>(d.last_row));
+ 		std::vector<uint8_t> out(static_cast<size_t>(w * h) * 3);
+-		for (int y = d.first_row; y <= d.last_row; y += STEP) {
++		for (int y = first_row; y <= d.last_row; y += STEP) {
+ 			for (int x = x0; x <= x1; x += STEP) {
+ 				const Rgb c = pass ? shown(s, x, y) : seen(s, laid, x, y);
+-				for (int dy = 0; dy < UP * STEP && (y - d.first_row) * UP + dy < h; ++dy) {
++				for (int dy = 0; dy < UP * STEP && (y - first_row) * UP + dy < h; ++dy) {
+ 					for (int dx = 0; dx < UP * STEP && (x - x0) * UP + dx < w; ++dx) {
+ 						for (size_t k = 0; k < 3; ++k) {
+-							out[static_cast<size_t>(((y - d.first_row) * UP + dy) * w + (x - x0) * UP + dx) * 3 + k] = static_cast<uint8_t>(std::clamp(c[k] * 255.0 + 0.5, 0.0, 255.0));
++							out[static_cast<size_t>(((y - first_row) * UP + dy) * w + (x - x0) * UP + dx) * 3 + k] = static_cast<uint8_t>(std::clamp(c[k] * 255.0 + 0.5, 0.0, 255.0));
+ 						}
+ 					}
+ 				}
+@@ -471,8 +473,10 @@ inline Handovers follow(Drip &d, const std::string &shots, int plume_frames, boo
+ 			if (on_hanging) {
+ 				on_hanging(d);
+ 			}
+-			strip.frames.clear(); // (its last frame hanging alone)
+-			strip.add(d);
++			if (std::getenv("DROP_SHOTS_WINDOW") == nullptr) {
++				strip.frames.clear(); // (its last frame hanging alone)
++				strip.add(d);
++			}
+ 		} else if (!landed && air) {
+ 			const Body aloft = darkest(d.bodies(static_cast<int>((*air)[0]) - 3, std::min(static_cast<int>((*air)[1]) + 3, static_cast<int>(sf.at) + 2)));
+ 			if (!fell) {
+@@ -514,7 +518,9 @@ inline Handovers follow(Drip &d, const std::string &shots, int plume_frames, boo
+ 			}
+ 			out.fell_last = was_aloft.any && aloft.any ? aloft.middle - was_aloft.middle : 0.0f;
+ 			was_aloft = aloft;
+-			strip.add(d);
++			if (std::getenv("DROP_SHOTS_WINDOW") == nullptr) {
++				strip.add(d);
++			}
+ 		} else if (fell) {
+ 			if (!landed) {
+ 				trace("landed");
+@@ -549,13 +555,18 @@ inline Handovers follow(Drip &d, const std::string &shots, int plume_frames, boo
+ 						out.above_surface = std::max(out.above_surface, sf.at - b.top);
+ 					}
+ 				}
+-				if (since_landed < 12 * fine || since_landed % (6 * fine) == 0) { // (Stage 1186: each frame of its splash)
++				if (std::getenv("DROP_SHOTS_WINDOW") == nullptr && (since_landed < 12 * fine || since_landed % (6 * fine) == 0)) { // (Stage 1186: each frame of its splash)
+ 					strip.add(d);
+ 				}
+ 				if (since_landed == 6 * fine) {
+ 					Strip::wide(d, shots + "_plume_6");
+ 				}
+ 			}
++			if (std::getenv("DROP_SHOTS_WINDOW") != nullptr && since_landed >= 4 * fine && since_landed <= 18 * fine && since_landed % 2 == 0) {
++				strip.from_row = std::max(static_cast<int>(sf.at) - 6, d.first_row); // (scratch: 33 to 150 ms, every other 1/120 s frame, the surface down)
++				strip.add(d);
++				std::fprintf(stderr, "strip frame %d at %.1f ms\n", static_cast<int>(strip.frames.size()), since_landed * d.frame_s * 1000.0);
++			}
+ 			double column = 0.0;
+ 			for (int y = static_cast<int>(sf.at); y <= d.last_row; y += 3) {
+ 				const Rgb t = d.through(s, y);
