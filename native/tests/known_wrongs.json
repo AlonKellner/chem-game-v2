@@ -341,6 +341,19 @@
    "why": "at 2x about the flask's square the carried flask's flight crosses more of the screen, and 11,614 beams are traced again of 14,677 for every move everywhere (79 %, the check half)",
    "until": "mended by Screen's Stage 1537",
    "decided": "the user, 2026-12-26 (via the Inbox, q1598, 09:10 UTC): A, 779 lands with test_kept.cpp:321 marked known wrong (\"Recommendations approved\")"
+  },
+  {
+   "id": "balloon_fill_grid_lag",
+   "file": "native/tests/game/test_balloon.cpp",
+   "case": "balloon: filled at a person's pace, its pixels on the pass's own frames never jump and are never torn (SM1, O50) (Stage 1429)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Screen",
+   "why": "at 1x the worst frame changes 8.97 % (5.94 % before main's Stage 779 screen) against the 5 % written before reading: the bench's grid seen through the balloon's lens lags by the renderer's history rule (Stages 316/1241)",
+   "until": "Screen's history-rule stage",
+   "decided": "the user, 2026-12-26 (q1628, via the Inbox): known wrong, owner Screen, until Screen's history-rule stage"
   }
  ]
 }

@@ -397,7 +397,7 @@ TEST_CASE("balloon: filled at a person's pace, its pixels on the pass's own fram
 	}
 	MESSAGE(judged << " frames judged; the most jumped " << worst_jump * 100.0 << " %");
 	CHECK(judged >= 30);
-	// KNOWN WRONG (Stage 1429; the user, 2026-12-26 (q1628): known wrong, owner Screen, until Screen's history-rule stage):
+	// KNOWN WRONG balloon_fill_grid_lag (Stage 1429; the user, 2026-12-26 (q1628): known wrong, owner Screen, until Screen's history-rule stage):
 	// 5.94 % against the 5 % written before it was read (8.97 % after merging main of 2026-12-26, its screen Stage 779's).
 	// No pixel is behind at 1x (each is stepped every frame); the places that jump are the bench's grid seen through the lens
 	// and the row on the flask's mouth, trailing by the history rule (Stages 316, 1241: a pixel whose rays moved and whose
