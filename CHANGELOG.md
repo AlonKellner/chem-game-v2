@@ -256,6 +256,16 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1562.0 (2026-12-26, Stage 1562; the compendium's four views designed: elements, compounds, mixtures, reactions and phenomena)
+
+- `docs/roadmap/COMPENDIUM_VIEWS.md`, `docs/TDD_1562_COMPENDIUM_VIEWS.md`, GAME_SPEC §13.27 (a pointer; version
+  0.1557.3). The user's decision of 2026-12-26 (via the Inbox), written as a design: each view's entry, its general
+  rule of classification from the data, discovery, filters (the labels and the state at 25 C as a facet, one page for
+  ice, water and steam), links, tabs, a "periodic table" button, SM1, a11y, one search, the progress keys; mixtures as
+  a sourced `data/mixtures.json` (solutions and air; steel waits for a kernel alloys stage, named, not faked);
+  stages A to F proposed with invariants CV1 to CV5, `docs/roadmap/COMPENDIUM.md` and `ROADMAP.md` (T-COMPEND) updated.
+  Documents only: no code, no test, no record moves.
+
 ## 0.1557.3 (2026-12-25, Stage 1475; every known wrong in one registry)
 
 - **Every known wrong has the user's word and an owner** (QA, Q-3; the Inbox's ask; `docs/TDD_1475_KNOWN_WRONGS.md`):
