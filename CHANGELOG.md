@@ -398,7 +398,7 @@
   view again (use-after-free at the spoken "The tap stopped: N mL" line when a running tap is stopped by its key). It takes
   what it needs as values before `act`; the figures are the same. No record moves.
 
-## 0.1604.6 (2026-12-26, Stage 1513; the goal strip: a bench's handed-in goals on the HUD, the user's q1559)
+## 0.1602.1 (2026-12-26, Stage 1513; the goal strip: a bench's handed-in goals on the HUD, the user's q1559)
 
 - A bench's handed-in game goals stand as chips in the room's top-left corner (the user's B, dark chips, a percent,
   only the goals handed in): each its target sign, its name, a bar and its state in words; counted by terms where the
