@@ -1775,8 +1775,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		// (Stage 290: a panel's on the screen's own pixels, as it is at any view)
 		const bool panel_px = room.panel_pixel > 0.0 && (static_cast<uint32_t>(body.hidden) & (1u << 23)) != 0; // (the pixel source's PANEL_BIT)
 		const double px = panel_px ? room.panel_pixel : room.pixel, px0 = panel_px ? 0.0 : room.pixel_x0;
-		put(at + RECT, 0, v.glassware.empty() ? body.x : body.on_its_way ? static_cast<double>(body.x) + body.axis_off : px0 + std::round((body.x + body.w / 2.0 - px0) / px) * px - body.w / 2.0);
-		put(at + RECT, 1, body.y);
+		// (Stage 1578) on its way, on the screen's whole pixel each way: what the pass carries goes by whole pixels (Stage 578),
+		// and the vessel with it, so no edge in it stands part of a pixel from where its picture was carried
+		const bool on_whole = !v.glassware.empty() && body.on_its_way && body.angle == 0.0f && !body.flipped; // (a turned one is carried by no move)
+		const double body_y = on_whole ? std::round(static_cast<double>(body.y)) : static_cast<double>(body.y);
+		put(at + RECT, 0, v.glassware.empty() ? body.x : on_whole ? std::round(static_cast<double>(body.x) + body.axis_off) : px0 + std::round((body.x + body.w / 2.0 - px0) / px) * px - body.w / 2.0);
+		put(at + RECT, 1, body_y);
 		put(at + RECT, 2, body.w);
 		put(at + RECT, 3, body.h);
 		{
@@ -1785,14 +1789,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// path go by it); the tracers go by where it stands upright, turned back.
 			double *lie = &lies[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS) * SHAPE_BLOCK * 4];
 			const double upright_x = body.angle != 0.0f && !body.flipped ? body.x : t[static_cast<size_t>(at + RECT) * 4], angle = body.flipped ? PI : body.angle;
-			const double pivot_x = body.flipped ? upright_x + body.w / 2.0 : body.pivot_x, pivot_y = body.flipped ? body.y + body.h / 2.0 : body.pivot_y;
+			const double pivot_x = body.flipped ? upright_x + body.w / 2.0 : body.pivot_x, pivot_y = body.flipped ? body_y + body.h / 2.0 : body.pivot_y;
 			lie[3] = angle;
 			lie[4] = pivot_x;
 			lie[5] = pivot_y;
 			lie[6] = std::cos(angle);
 			lie[7] = std::sin(angle);
 			lie[8] = upright_x;
-			lie[9] = body.y;
+			lie[9] = body_y;
 			lie[10] = body.w;
 			lie[11] = body.h;
 			lie[12] = -lie[7];

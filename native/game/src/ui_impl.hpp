@@ -1068,7 +1068,6 @@ struct Ui::Impl {
 	float hit_shift(Drawer d) const;
 	bool sliding(Drawer d) const { return slides(d) && drawn_share[static_cast<size_t>(d)] > 0.0 && drawn_share[static_cast<size_t>(d)] < 1.0; }
 	void panels_slide(double seconds); // (Stage 1326) each toward where the hand has it, by seconds (1e300: there)
-	bool carried_over(const Rect &at) const; // (Stage 1578) what the hand carries over it, a margin round
 	// a point of the screen within an open panel: moved into its space (true); a point of a panel's space: moved onto the
 	// screen where the panel is open (true), left as it is where it is shut (false)
 	bool to_panel(float &x, float &y, bool through_right = false) const;

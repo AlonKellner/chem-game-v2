@@ -374,9 +374,12 @@ TEST_CASE("tear: an opaque thing carried before two bottles ends the view of eve
 	CHECK(bottle > 400 / (sparse() * sparse()));
 }
 
-TEST_CASE("tear: a bottle carried while the Supplies panel slides shut behind it: O50 holds through the slide, what the bottle bends moving beneath it (Stage 1578)") {
-	// (main's carry check, run 51955733474: frame 308 of "across", the second of the panel's slide (Stage 1326), 9 of 92
-	// pixels a hole: the bottle's picture carried with it, though the panel's ruling it bends had moved beneath it)
+TEST_CASE("tear: a bottle gliding by sub-pixel steps: its liquid's surface and scale marks hold O50 (Stage 1578)") {
+	// (main's carry check, run 51955733474: frame 308 of "across", 9 of 92 pixels a hole, one row of samples on the carried
+	// dichromate's liquid surface. The bottle glides x 7.64 and y 0.278 pixels a frame and its picture is carried by whole
+	// pixels (Stage 578): an edge within it, the surface, a scale mark, its outline, stood up to half a pixel off until traced.
+	// A carried pixel whose path differs within the rest the whole pixels leave starts again at once (carry_at). The count of
+	// frames the panel slides is kept: the play's slide (Stage 1326) is in these frames, and the glide must hold through it)
 	Across a;
 	a.find(90);
 	a.open();

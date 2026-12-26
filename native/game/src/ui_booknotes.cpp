@@ -355,31 +355,8 @@ auto Ui::Impl::panels_slide(double seconds) -> void {
 	for (const Drawer d : { Drawer::Supplies, Drawer::Storage }) {
 		double &in = drawn_share[static_cast<size_t>(d)];
 		const double aim = drawer_shown(d) ? 1.0 : 0.0, step = seconds > 0.0 ? seconds / PANEL_SLIDE_S : 0.0;
-		if (aim < in && seconds < 1e299 && carried_over(drawn_open(d))) {
-			continue; // (Stage 1578) shutting, it waits while what the hand carries is over it (see carried_over)
-		}
 		in = aim > in ? std::min(aim, in + step) : std::max(aim, in - step);
 	}
-}
-
-// (Stage 1578, SM1/O50) what the hand carries over a panel's drawn place, a margin round it: glass bends what lies beside
-// it into its picture, and the picture carried with it is the panel's as it lay when the hand took it; the panel moving
-// beneath it, the carried picture would be wrong. So a panel shutting waits until what is carried has left it.
-auto Ui::Impl::carried_over(const Rect &at) const -> bool {
-	if (!(at.w > 0.0f)) {
-		return false;
-	}
-	constexpr float MARGIN = 64.0f; // (px: what a bottle's glass bends in from beside it)
-	for (size_t i = 0; i < view.items.size(); ++i) {
-		if (!hand_has(static_cast<int>(i))) {
-			continue;
-		}
-		const Rect r = drawn(static_cast<int>(i));
-		if (r.x - MARGIN < at.x + at.w && at.x < r.x + r.w + MARGIN && r.y - MARGIN < at.y + at.h && at.y < r.y + r.h + MARGIN) {
-			return true;
-		}
-	}
-	return false;
 }
 
 std::array<int, 4> Ui::booknotes_open() const { return booknotes_state().open; }
