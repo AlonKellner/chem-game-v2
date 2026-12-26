@@ -77,8 +77,22 @@ inline bool rest_on_pill(lab::Ui &ui, const std::string &what, float &from_x, fl
 // (Stage 1382) A control on a puzzle's help card, or what the card tells (`what` empty), the card folded to its tab: the
 // tab first, as a person opens it. One place for every test whose hand goes to the card (next, previous, a hint, the
 // walk-through) or reads it (its title, the tables it gives).
+// The hand goes by the tab whenever it is not on the card already: the card open by the keys alone folds as the hand
+// moves off it, as it does for a person.
+inline bool on_help_card(const std::string &name) {
+	for (const char *part : { "puzzle:", "hint:", "walkthrough:", "given:", "booknote:help" }) {
+		if (name.rfind(part, 0) == 0) {
+			return true;
+		}
+	}
+	return false;
+}
+
 inline bool rest_on_help(lab::Ui &ui, const std::string &what, float &from_x, float &from_y) {
-	return rest_on_note(ui, "booknote:help", what, from_x, from_y);
+	if (!what.empty() && (!on_help_card(what) || on_help_card(ui.name_at(from_x, from_y)))) {
+		return false; // (not the card's; or the hand on it already, which keeps it open)
+	}
+	return rest_on_note(ui, "booknote:help", "", from_x, from_y);
 }
 
 // The name found as a hand that jumps finds it (a test's click: no frames between): where it is now; else the panel it is
