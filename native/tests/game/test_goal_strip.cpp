@@ -2,9 +2,9 @@
 // goals handed in) a bench's handed-in goals on the HUD, and the lab's one change under it: a handed-in amount
 // measured from an empty slot's 0
 #include "lab/lab.hpp"
+#include "lab/play.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
-#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -217,7 +217,8 @@ TEST_CASE("goal strip: a panel opened over the strip's corner takes the presses 
 	REQUIRE(element(*ui, "goals:co2").has_value()); // (the bench's goals handed in: the strip stands)
 	for (const char *what : { "debug", "debug:export" }) {
 		float x = 0, y = 0;
-		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what);
+		const bool seen = lab::bring_into_sight(*ui, what) && ui->locate(what, x, y); // (as the host's reveal does: cg_ui_reveal)
+		REQUIRE_MESSAGE(seen, what);
 		ui->pointer(x, y, true);
 		ui->pointer(x, y, false);
 	}
