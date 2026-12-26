@@ -256,6 +256,14 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1580.5 (2026-12-26, Stage 1561; a hand pour is never smaller than one drop of that liquid off that lip)
+
+- `docs/TDD_1561_THE_LEAST_POUR.md`, GAME_SPEC §13 "A pour's least". An `"ml"` or `"about"` pour under one drop (Tate's law,
+  Stage 174: `lip_drop_m3`) pours the drop, or all there is, with one warning, folded when told again; over it, as
+  asked. The drop follows the liquid and its temperature (a bottle's lip: water 20 C 0.078 mL, 60 C 0.070; ethanol 20 C 0.019, 60 C 0.015: ethanol's is 0.24 of water's, (tension/density)^1.5 by hand).
+  The only scripted pours under it are 45's four 0.05 mL "from dropper" (a beaker, a lip's drop) and 48's fourteen 0.05 mL
+  from a cup: each now gives a drop (PZ1 plays on). Records moved: listed in the TDD.
+
 ## 0.1580.4 (2026-12-26, Stage 1558; a label is constant by default)
 
 - **The user's rule (2026-12-26): most labels are pre-written and constant:** they do not change when the contents do, so a puzzle controls exactly what a label says. Main already behaves so (no label reads the contents; no auto-updating kind exists); the rule is in GAME_SPEC §13.10 and the walkthroughs, and `test_label_constant.cpp` holds the words through pours (puzzle 2, 37). `docs/TDD_1558_LABELS_CONSTANT.md`. Docs and a test; no record moves.

@@ -193,6 +193,7 @@ constexpr std::size_t STRATA_MOST = 8; // (Stage 473) a sediment's strata at mos
 // its temperature grows without bound): what it gives is work, and the second law holds as it is checked (T1, T2).
 // (the mains: chem::WORK_KELVIN, a reservoir of work)
 constexpr double GENTLE_POUR = 2e-6; // m^3/s: a gentle pour's trickle down the wall (a design value)
+constexpr double LEAST_DROP_BOUND_M3 = 0.3e-6; // m^3: above any drop the law gives a pouring lip (Stage 1561: water's, under a wide face, 0.22 mL), so a larger request skips it
 // a pouring lip, an outlet, a cap over the mouth it runs into, m (Stage 51: the screen's 10 pixels at its scale; a
 // design value)
 constexpr double LIP_GAP = 0.01;
