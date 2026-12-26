@@ -551,8 +551,10 @@ public:
 		std::array<int, 2> resting{};
 		std::array<double, 2> rested_s{};
 	};
-	Booknotes booknotes_open() const;
-	void set_booknotes_open(const Booknotes &notes);
+	std::array<int, 4> booknotes_open() const;
+	void set_booknotes_open(const std::array<int, 4> &open);
+	Booknotes booknotes_state() const; // (Stage 1326) and where each panel stands in its slide and a rest begun
+	void set_booknotes_state(const Booknotes &notes);
 	void set_replaying(bool on);
 	bool replaying() const;
 	// the screen's clock between the journal's checkpoints (five minutes, as opened; a test's shorter)

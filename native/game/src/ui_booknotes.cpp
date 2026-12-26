@@ -359,7 +359,17 @@ auto Ui::Impl::panels_slide(double seconds) -> void {
 	}
 }
 
-Ui::Booknotes Ui::booknotes_open() const {
+std::array<int, 4> Ui::booknotes_open() const { return booknotes_state().open; }
+
+void Ui::set_booknotes_open(const std::array<int, 4> &open) { // (Stage 1326) settled where it stands, no rest begun
+	Booknotes notes = booknotes_state();
+	notes.open = open;
+	notes.resting = {};
+	notes.rested_s = {};
+	set_booknotes_state(notes);
+}
+
+Ui::Booknotes Ui::booknotes_state() const {
 	const Impl &m = *impl_;
 	Booknotes out;
 	out.open = { static_cast<int>(m.left_notes.hover), static_cast<int>(m.left_notes.pinned), static_cast<int>(m.right_notes.hover), static_cast<int>(m.right_notes.pinned) };
@@ -369,7 +379,7 @@ Ui::Booknotes Ui::booknotes_open() const {
 	return out;
 }
 
-void Ui::set_booknotes_open(const Booknotes &notes) {
+void Ui::set_booknotes_state(const Booknotes &notes) {
 	Impl &m = *impl_;
 	m.collect();
 	m.left_notes = { static_cast<Impl::Drawer>(notes.open[0]), static_cast<Impl::Drawer>(notes.open[1]) };
