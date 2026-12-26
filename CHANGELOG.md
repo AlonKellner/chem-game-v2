@@ -1,13 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1469; every bench run by chem_tool run)
-
-- **Every bench is run to its closing report** (QA, after Stage 1446; Watch's proposal;
-  `docs/TDD_1469_EVERY_BENCH_RUN.md`): ctest `chem_tool_run_every_bench` runs each bench in data/benches for 2 s by
-  `chem_tool run`, each to its closing report with its totals unchanged, every failure named; 118 benches in 7 s. A
-  bench that aborts as it opens, as one with a balance did, now fails the gate.
-  - **No record moves**: a test alone.
-
 ## Unreleased (2026-12-25, Stage 1432; the calculators' form: typed formulas, units checked, CA1)
 
 - `docs/TDD_1432_CALCULATORS_FORM.md`, GAME_SPEC §13.34, §18 CA1; stage A of the player-built calculators
@@ -238,6 +230,14 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1521.15 (2026-12-25, Stage 1469; every bench run by chem_tool run)
+
+- **Every bench is run to its closing report** (QA, after Stage 1446; Watch's proposal;
+  `docs/TDD_1469_EVERY_BENCH_RUN.md`): ctest `chem_tool_run_every_bench` runs each bench in data/benches for 2 s by
+  `chem_tool run`, each to its closing report with its totals unchanged, every failure named; 118 benches in 7 s. A
+  bench that aborts as it opens, as one with a balance did, now fails the gate.
+  - **No record moves**: a test alone.
 
 ## 0.1521.14 (2026-12-25, Stage 1514; the reactions tab keeps a bench's secret)
 
