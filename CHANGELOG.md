@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1590; the play guard's hold)
+
+- While a person plays on this Mac, one process holds the slots past four and the GPU, so the worktrees' older copies of
+  `tools/slots.py` keep to the play guard as well (`docs/TDD_1590_OLDER_COPIES_TOO.md`). No record moves.
+
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
