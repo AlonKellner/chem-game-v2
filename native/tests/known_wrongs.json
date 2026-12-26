@@ -353,7 +353,7 @@
    "owner": "Screen",
    "why": "at 1x the worst frame changes 8.97 % (5.94 % before main's Stage 779 screen) against the 5 % written before reading: the bench's grid seen through the balloon's lens lags by the renderer's history rule (Stages 316/1241)",
    "until": "Screen's history-rule stage",
-   "decided": "the user, 2026-12-26 (q1628, via the Inbox): known wrong, owner Screen, until Screen's history-rule stage"
+   "decided": "the user, 2026-12-26 (via the Inbox, q1655): A: known wrong at 8.97 %, owner Screen, until Screen's history-rule stage (first q1628)"
   },
   {
    "id": "balloon_jump_lag",
@@ -366,7 +366,7 @@
    "owner": "Torch",
    "why": "after a 600x jump, 610 pixels traced that very frame still show the balloon's earlier shape (from 13,934; limit 0): turns, fill, idling, rest, the history rule, the lean pass, held beams and the kept record ruled out; the relays or a part of the trace reading the pixel's own estimate untested",
    "until": "Stage 1552",
-   "decided": "the user, 2026-12-26 (q1655, via the Inbox): all recommendations approved: known wrong until Stage 1552, owner Torch"
+   "decided": "the user, 2026-12-26 (via the Inbox, q1655): A: known wrong until Stage 1552, owner Torch"
   }
  ]
 }
