@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1567.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1567.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8938,7 +8938,8 @@ does not judge the player: it says what is wanted, and whether what is there mee
 - **The goal strip** (Stage 1513, `docs/TDD_1513_GOAL_STRIP.md`; R-UI-4; the user's q1559: the corner stack, dark
   chips, a percent, only the goals handed in). A bench's game goals handed in to a slot (none with an `item`: its label
   carries it) stand on the HUD as chips, 320 by 52, stacked in the room's top-left corner at (12, 76), 6 apart, four a
-  column; right of a left panel that is open, easing there. Each chip: its fill and edge dark and opaque, the goal's
+  column; right of a left panel that is open, easing there; while a shadow lab stands (§13, Stage 300), under its
+  switch's row, 8 apart, easing there (Stage 1574: it covered "both"). Each chip: its fill and edge dark and opaque, the goal's
   target sign, its name (cut at 36 characters), its way as a bar, and its state in words at the right: "open", "NN %",
   "n of m" (counted), "not met", or "met" with a tick box. A goal reading what the bench keeps (§13.10's classes,
   Stage 1517; or `card_values` false) is counted by terms met, in segments, never an amount; a goal `"shown": "box"` has

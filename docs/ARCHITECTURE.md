@@ -1184,6 +1184,7 @@ header. The clauses stage by stage follow, a section a layer.
   `names_press` gives a keyboard's press (`kb_pressing`) to its focus alone. Tests:
   `test_badge_covers.cpp`.
 - (Stage 1513, `docs/TDD_1513_GOAL_STRIP.md`, GAME_SPEC §13.5 "The goal strip") `ui_impl.hpp`: `GoalChip`, `strip_goals`,
+- (Stage 1574, `docs/TDD_1574_STRIP_UNDER_SWITCH.md`) `ui_impl.hpp`: `goal_strip_y()`, `goal_strip_shown_y`: the strip under the shadow lab's switch while a pair stands, eased.
   `goal_chip_rect`, `goal_counted`, `goal_way`, `goal_state`, `ease_goal_strip`, `paint_goal_strip`, `goal_strip_press`,
   `open_goal_slot`, `goal_chip_of` (`src/ui_goal_strip.cpp`); `secret_class` shared (`src/ui_paint.cpp`); `lab.hpp`:
   `Goal::shown`; `lab_items.cpp`: a slot goal's amount term measured from 0.

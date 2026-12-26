@@ -3851,9 +3851,10 @@ struct Ui::Impl {
 	};
 	std::vector<GoalChip> goal_chips;
 	const Lab *goal_chips_of = nullptr; // the lab they are of (a bench just opened shows them at once)
-	float goal_strip_alpha = 0.0f, goal_strip_shown_x = 12.0f;
+	float goal_strip_alpha = 0.0f, goal_strip_shown_x = 12.0f, goal_strip_shown_y = 76.0f; // (Stage 1574: y)
 	std::vector<const Goal *> strip_goals() const;
 	float goal_strip_x() const;
+	float goal_strip_y() const; // (Stage 1574)
 	Rect goal_chip_rect(std::size_t k) const;
 	bool goal_counted(const Goal &g, const std::string &held) const;
 	std::string held_in_slot(int slot) const;

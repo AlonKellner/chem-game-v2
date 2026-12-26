@@ -45,6 +45,15 @@ auto Ui::Impl::strip_goals() const -> std::vector<const Goal *> {
 }
 
 // where the stack begins: the room's top-left corner, right of a left panel that is open
+// (Stage 1574) its top: 76, or under the shadow lab's switch while a pair stands (it covered "both": Playtest's find)
+auto Ui::Impl::goal_strip_y() const -> float {
+	if (lab && lab.held->ideal() != nullptr) {
+		const Rect s = shadow_rect(0);
+		return std::max(76.0f, s.y + s.h + 8.0f);
+	}
+	return 76.0f;
+}
+
 auto Ui::Impl::goal_strip_x() const -> float {
 	float x = 12.0f;
 	for (const Drawer d : { Drawer::Supplies, Drawer::Circuit }) {
@@ -61,7 +70,7 @@ auto Ui::Impl::goal_strip_x() const -> float {
 
 auto Ui::Impl::goal_chip_rect(std::size_t k) const -> Rect {
 	const std::size_t row = k % GOAL_CHIPS_A_COLUMN, column = k / GOAL_CHIPS_A_COLUMN;
-	return Rect{ goal_strip_shown_x + static_cast<float>(column) * (GOAL_CHIP_W + 12.0f), 76.0f + static_cast<float>(row) * (GOAL_CHIP_H + 6.0f), GOAL_CHIP_W, GOAL_CHIP_H };
+	return Rect{ goal_strip_shown_x + static_cast<float>(column) * (GOAL_CHIP_W + 12.0f), goal_strip_shown_y + static_cast<float>(row) * (GOAL_CHIP_H + 6.0f), GOAL_CHIP_W, GOAL_CHIP_H };
 }
 
 // whether the bench keeps what a goal's terms read from a player (§13.10, Stage 1517's classes): then it is counted by
@@ -138,6 +147,7 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 		goal_chips_of = now;
 		goal_chips.clear();
 		goal_strip_shown_x = goal_strip_x();
+		goal_strip_shown_y = goal_strip_y();
 		goal_strip_alpha = drawer_shown(Drawer::Storage) ? 0.0f : 1.0f;
 		for (const Goal *g : goals) {
 			int n = 0;
@@ -156,6 +166,9 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 	const float k = 1.0f - static_cast<float>(chem::portable::pow(0.05, static_cast<double>(dt) / 0.15)); // most of the way in 0.15 s
 	const float step = std::clamp((to_x - goal_strip_shown_x) * k, -1500.0f * dt, 1500.0f * dt);
 	goal_strip_shown_x = std::fabs(to_x - goal_strip_shown_x) < 0.25f ? to_x : goal_strip_shown_x + step;
+	const float to_y = goal_strip_y(); // (Stage 1574) eased the same way
+	const float step_y = std::clamp((to_y - goal_strip_shown_y) * k, -1500.0f * dt, 1500.0f * dt);
+	goal_strip_shown_y = std::fabs(to_y - goal_strip_shown_y) < 0.25f ? to_y : goal_strip_shown_y + step_y;
 	std::vector<GoalChip> next;
 	for (const Goal *g : goals) {
 		auto it = std::find_if(goal_chips.begin(), goal_chips.end(), [&](const GoalChip &c) { return c.id == g->id; });
@@ -173,7 +186,7 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 
 auto Ui::Impl::goal_strip_moving() const -> bool {
 	const float target_alpha = drawer_shown(Drawer::Storage) || spoil_shown() != nullptr ? 0.0f : 1.0f;
-	if (goal_strip_alpha != target_alpha || goal_strip_shown_x != goal_strip_x()) {
+	if (goal_strip_alpha != target_alpha || goal_strip_shown_x != goal_strip_x() || goal_strip_shown_y != goal_strip_y()) {
 		return !goal_chips.empty();
 	}
 	const std::vector<const Goal *> goals = strip_goals();
