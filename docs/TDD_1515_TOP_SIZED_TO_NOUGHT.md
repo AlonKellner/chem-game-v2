@@ -59,7 +59,15 @@ Limits written with the tests, before any run:
   sized (they warm, they react), by far less than a hundredth of a vessel. Its self-test, in the same kernel test: the
   top put back to the vessel's size, and CL1 fires.
 
-Before and after: listed here once run.
+Before and after, the kernel's test (`test_brim.cpp`, "layers standing in a column's brim band leave its top no room"):
+
+| | the top | its gas | the test |
+|---|---|---|---|
+| main's rule (its `strata.cpp` and `sim.cpp` under this stage's test and CL1) | 74.55 mL, the whole vessel's | not reached | fails at step 0 on the new clause: "CL1: step 0: column 1 of 7.455e-05 m^3 has a top of 7.455e-05 m^3 over layers that hold 7.59669e-05 m^3: they leave it none" |
+| the mend | 7.455e-8 mL (a billionth of the vessel) | 0 mol at step 0 and at step 59 | passes, and the brim's other nine cases (1550 assertions) |
+
+The air itself (73.6 mL in the lab's beaker, §1) is the trace's figure; the kernel's test under main's rule stops at
+the invariant before its own count of the gas. The lab's test (`test_brim_band.cpp`) is run by the gate.
 
 ## 5. Records
 
