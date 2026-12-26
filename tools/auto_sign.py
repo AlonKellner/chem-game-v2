@@ -10,6 +10,11 @@ Signed when ALL hold:
   (e) a sign-off (not a question), asked complete: no INCOMPLETE, no RUNS_SAID=1.
 Left for the inbox's hand, said why in the log: every 5th that would be signed, and any that touches HAND (the train,
 the gate's workflow, the inbox and this rule themselves). AUTO_SIGN=0: none signed by rule.
+(Stage 1521) A pause every session reads (inbox/sign_pause.json): until its time, all of them wait for the inbox's hand.
+
+  auto_sign.py pause MINUTES WHY   (make sign-pause MINUTES=60 WHY='...'; PAUSE_MOST minutes at most)
+  auto_sign.py resume              (make sign-pause OFF=1)
+  auto_sign.py paused              (make sign-pause: whether one holds)
 Each, signed or left, is logged in ~/Library/Caches/chem-game-v2/inbox/auto_signed.log.
 """
 import json
@@ -128,6 +133,49 @@ def log(entry, verdict, why):
         f.write(f"{time.strftime('%m-%d %H:%M', time.gmtime())}\t{entry.get('id')}\t{entry.get('branch')}\t{tag}\t{why}\n")
 
 
+PAUSE_MOST = 180  # (Stage 1521) minutes: a pause forgotten ends by itself
+
+
+def pause_path():
+    return os.path.join(os.path.dirname(log_path()), "sign_pause.json")
+
+
+def pause(minutes, why, now=None):
+    """(Stage 1521) Nothing signed by rule for MINUTES (PAUSE_MOST at most), and WHY; what was said."""
+    now = time.time() if now is None else now
+    minutes = min(int(minutes), PAUSE_MOST)
+    if minutes <= 0 or not why.strip():
+        raise ValueError("a pause needs its minutes and why")
+    os.makedirs(os.path.dirname(pause_path()), exist_ok=True)
+    tmp = f"{pause_path()}.{os.getpid()}"
+    with open(tmp, "w") as f:
+        json.dump({"until": now + 60 * minutes, "why": why.strip()}, f)
+    os.replace(tmp, pause_path())
+    return paused(now)
+
+
+def paused(now=None):
+    """(Stage 1521) The pause that holds, in words, or "". A file that cannot be read holds: the hand is the safe side."""
+    now = time.time() if now is None else now
+    try:
+        with open(pause_path()) as f:
+            p = json.load(f)
+        if now >= float(p["until"]):
+            return ""
+        return f"signing by rule paused until {time.strftime('%H:%M', time.gmtime(p['until']))} UTC: {p.get('why')}"
+    except FileNotFoundError:
+        return ""
+    except (OSError, ValueError, KeyError, TypeError):
+        return f"signing by rule paused: {pause_path()} cannot be read (make sign-pause OFF=1 removes it)"
+
+
+def resume():
+    try:
+        os.unlink(pause_path())
+    except FileNotFoundError:
+        pass
+
+
 RULES = ("tools/auto_sign.py", "tools/inbox.py", "tools/ask_runs.py")
 
 
@@ -148,6 +196,9 @@ def consider(entry, cwd=None, incomplete=False, runs_said=False):
     """(Called by inbox.py ask) ENTRY judged by rule: (verdict, why); nothing signed where AUTO_SIGN=0."""
     if os.environ.get("AUTO_SIGN", "1") == "0":
         return "hand", "AUTO_SIGN=0"
+    if paused():
+        log(entry, "hand", paused())
+        return "hand", paused()
     if not rules_live():
         return "hand", "the signing rules here are not main's own (a branch's auto_sign.py, inbox.py or ask_runs.py)"
     files = changed(cwd)
@@ -208,10 +259,44 @@ def self_test():
         os.environ["AUTO_SIGN"] = "0"
         assert consider(e, d) == ("hand", "AUTO_SIGN=0")
         os.environ.pop("AUTO_SIGN")
+        # (Stage 1521) a pause: read by every session, over by itself, never longer than PAUSE_MOST, ended at once by hand
+        assert paused() == "" and "1504 first" in pause(30, "1504 first", now=1000.0)
+        assert paused(now=1000.0 + 29 * 60) and paused(now=1000.0 + 30 * 60) == ""
+        pause(10 ** 6, "x", now=1000.0)
+        assert paused(now=1000.0 + 60 * PAUSE_MOST - 1) and paused(now=1000.0 + 60 * PAUSE_MOST) == ""
+        pause(30, "1504 first")
+        verdict, why = consider(e, d)
+        assert verdict == "hand" and "1504 first" in why and signed_so_far() == 2, (verdict, why)
+        with open(pause_path(), "w") as f:
+            f.write("{")
+        assert "cannot be read" in paused()
+        resume(), resume()
+        assert paused() == ""
+        for bad in ((0, "x"), (5, " ")):
+            try:
+                pause(*bad)
+                raise SystemExit(f"a pause of {bad} was taken")
+            except ValueError:
+                pass
         os.environ.pop("CHEM_INBOX")
     print("auto_sign: self-test ok")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(self_test() if sys.argv[1:2] == ["--self-test"] else 2)
+    a = sys.argv[1:]
+    if a[:1] == ["--self-test"]:
+        sys.exit(self_test())
+    if a[:1] == ["pause"] and len(a) == 3 and a[1].isdigit():  # (Stage 1521)
+        try:
+            print(f"auto_sign: {pause(a[1], a[2])}")
+        except ValueError as err:
+            sys.exit(f"auto_sign: {err}")
+    elif a == ["resume"]:
+        resume()
+        print("auto_sign: no pause: routine tooling is signed by rule")
+    elif a == ["paused"]:
+        print(f"auto_sign: {paused() or 'no pause: routine tooling is signed by rule'}")
+    else:
+        print(__doc__)
+        sys.exit(2)

@@ -220,6 +220,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1521.0 (2026-12-26, Stage 1521; the signing by rule can be paused for all)
+
+- **`make sign-pause MINUTES=60 WHY='...'`** (tooling): until then every routine tooling ask, from any session, waits for
+  the inbox's hand; 180 minutes at most, so one forgotten ends by itself; `OFF=1` ends it.
+
 ## 0.1504.1 (2026-12-25, Stage 1470; puzzle 19a, heavier water)
 
 - **Puzzle 19a, heavier water** (`docs/TDD_1470_HEAVIER_WATER.md`): four cups alike, 50 mL each, two of salt water and two of
