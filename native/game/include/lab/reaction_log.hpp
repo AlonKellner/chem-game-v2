@@ -12,11 +12,16 @@
 
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
 
 namespace lab {
+
+// (Stage 1514, R-LESSON-2) what the bench a row was seen on kept from the player: nothing; what it makes (a puzzle's
+// "products_hidden", §13.24); or everything (a secret bench not yet solved, Stage 1170: no substance named)
+enum class Hidden : uint8_t { None, Products, All };
 
 struct LoggedReaction {
 	std::string equation; // as its sign wrote it (§13.24: in formula units where it gives them, else in ions)
@@ -24,20 +29,25 @@ struct LoggedReaction {
 	std::string vessel; // where it was first seen: the vessel's label, else its id
 	std::string bench; // the experiment it was seen in ("": the free lab)
 	int64_t ticks = 0; // and when: the lab's clock then
+	// (Stage 1514) what its bench kept from view when it was seen; seen again on a bench that keeps less, lowered to that
+	Hidden hidden = Hidden::None;
 	bool operator==(const LoggedReaction &) const = default;
 };
 
 struct ReactionLog {
 	std::vector<LoggedReaction> rows; // oldest first
 	// (§13.29) each sign of a vessel on the bench that is running and in whole numbers, logged where its equation is not
-	// yet (a sign in shares changes its numbers as its rates do: no one process); how many were
+	// yet (a sign in shares changes its numbers as its rates do: no one process); how many were. (Stage 1514) a row
+	// logged with what the bench kept from view (LabView::secret: All; products_hidden: Products); one logged already,
+	// seen on a bench that keeps less, has its `hidden` lowered (counted as none added)
 	size_t see(const LabView &view, const std::string &bench);
 	bool has(std::string_view equation) const;
 	bool operator==(const ReactionLog &) const = default;
 };
 
 // chem-progress/1's "reactions": each row {"equation", "heat_kj_mol" (null: not known), "vessel", "bench", "ticks"}, oldest
-// first; read back, false with the reason for what is not one
+// first; (Stage 1514) and "hidden" ("products", "all") where it is not none, so an older file is written back as it was;
+// read back, false with the reason for what is not one
 nlohmann::json log_json(const ReactionLog &log);
 bool log_from_json(const nlohmann::json &rows, ReactionLog &out, std::string &why);
 
@@ -51,5 +61,10 @@ std::vector<typeset::Run> equation_runs(std::string_view equation, uint32_t colo
 std::string table_formula(std::string_view written, const chem::SpeciesTable &table);
 // a row's heat as said: "-17.8 kJ/mol" (U+2212 for the minus), or "not known"
 std::string heat_said(const LoggedReaction &row);
+
+// (Stage 1514, §13.29, R-LESSON-2) what a row shows now: its `hidden`, or None once its bench is solved (its id in
+// progress's "done"; the free lab's "" never is). The log's tab shows a row so: All, SECRET_WORDS and its heat, no
+// equation and no names; Products, what it takes and "?" for what it makes (signs::equation_runs' products_hidden)
+Hidden shown_as(const LoggedReaction &row, const std::set<std::string> &done);
 
 } // namespace lab

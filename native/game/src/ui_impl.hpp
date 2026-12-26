@@ -1063,6 +1063,7 @@ struct Ui::Impl {
 	bool names_unpin(); // (Esc) false where none was pinned
 	bool names_moving() const; // a rest on a name counting to its card, or a card fading: the screen's clock is wanted each frame
 	bool card_covers(float x, float y) const; // a point of the screen under an open card (one fading out covers nothing)
+	bool badge_covers(float x, float y) const; // (Stage 1525) a point of the screen a reaction sign's badge takes a press at
 	// the nearest part of a name's area (`area`, the layout's; x, y its point on the screen, moved there) that `covered`
 	// leaves seen and name_at names; false for none
 	bool part_seen(std::string_view what, const Rect &area, float &x, float &y, const std::function<bool(float, float)> &covered) const;
@@ -2759,6 +2760,7 @@ struct Ui::Impl {
 	std::vector<ListRow> list_rows() const; // the tab shown's (none on another)
 	float log_row_height(const LoggedReaction &r) const;
 	std::vector<typeset::Run> log_row_runs(const LoggedReaction &r) const;
+	std::string log_row_words(const LoggedReaction &r) const; // (Stage 1514) its equation in words, as it may be told (shown_as)
 	double list_height(int tab) const; // all its rows, px
 	bool list_rect(const std::string &name, Rect &r) const;
 	std::string bench_id() const;
