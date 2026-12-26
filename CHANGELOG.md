@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1602; the Mac used in full once a game ends)
-
-- A build begun on the few slots a person's play leaves goes on wider once they stop, and `slots.py free` tells a script
-  whether this Mac may be used in full (`docs/TDD_1602_AFTER_THE_GAME.md`). No record moves.
-
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
@@ -260,6 +255,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1602.0 (2026-12-26, Stage 1602; the Mac used in full once a game ends)
+
+- A build begun on the few slots a person's play leaves goes on wider once they stop, and `slots.py free` tells a script
+  whether this Mac may be used in full (`docs/TDD_1602_AFTER_THE_GAME.md`). No record moves.
 
 ## 0.1599.0 (2026-12-26, Stage 1599; the kernel's change runs every puzzle)
 
