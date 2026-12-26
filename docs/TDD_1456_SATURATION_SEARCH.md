@@ -110,3 +110,31 @@ differs (the conductivity 1.6 % and 1.0 % lower); from step 6 on, with all of it
 its resolution. The other three were not traced reading by reading: each holds a crystal with a dissolved species
 (the buffer's salts, barium sulfate, the capillary's none: its one reading moves in its sixteenth figure, a sum's
 order), and a search one of whose steps was refused before goes on now (§3).
+
+### Made again on main's merge of 2026-12-26 (after the sign-off; records alone, no code)
+
+The train put the stage out twice: first because `ammine`'s person run could not be played on main (not this stage's;
+mended on main by Stage 1533), then because both sides had made `ammine`'s record, the merge took main's whole and a
+check of it failed before the train made it again. So main (8a2e1cf397) was merged here, without a conflict, and the
+four records made again on the runners on f18e44e151 (run of 02:50 UTC), each read against main's record of today and
+against the one signed (25f4049cb9):
+
+| record | against main's of today | against the one signed |
+|---|---|---|
+| `ammine` | 7690 readings moved; beyond a resolution: the beaker's conductivity at steps 4 and 5 (3.27 and 2.07, as above) and, **new**, the ice bath's water and ice from step 23 on (169.596173 to 169.567671 g, 2.85; 290.473721 to 290.502215 g, 2.85; 30 lines); the next 0.121 | 4433 moved; the bath's water and ice from step 23 on by 2.71 (169.594744 to 169.567671 g); every other 0.079 or less |
+| `sulfate` | 282 moved, none past 0.001 of a resolution | 1125 moved, the crucible's temperature at step 21 by 3.59 (88.7845 to 88.4256 C): Stage 1364's move, landed since and listed by it, not this stage's |
+| `buffer` | 538 moved, the most 0.62 (the buffer's temperature at step 5, 21.1178 to 21.1801 C; its conductivity 0.24, the 0.12 % above) | the same to the last figure but 95 in their sixteenth |
+| `capillary` | 1, in its sixteenth figure | the same |
+
+**The bath's 27 mg, what moves it.** Not this stage alone (signed: 0.143 of a resolution there) and not main alone
+(`ammine` on Stage 1478's merge with main 37ab1e2e05, without this stage: the same as main's record, digest for digest;
+run by Critic): the two together. Read step by step, the merged record is the signed one to the last figure through
+step 21 and within 0.003 of a resolution at step 22 (single quanta of trace ions in the drying cake differ: the copper
+hydroxide ion 7 quanta signed, 8 merged and on main). Step 23 is a wait that ends when the crucible passes 19.5 C: it
+ends at 19.500129 C signed and at 19.500068 C merged, and the strict play is 3575 s signed (and on main) and 3574 s
+merged. So the wait ends one check earlier, a second of the bench's time at its 60 times, and the ice bath beside it,
+which melts 23.06 g in that wait, has melted 27 mg less: a shift of some 1e-4 K in the crucible, a thousandth of its own
+resolution, is 2.7 resolutions of the bath read after a wait that ends on a crossing. Inferred from the readings and the
+two play times, not from a traced run; which of the 46 stages landed since the signed base supplies the quantum was not
+sought (six builds). Nothing of the physics is known to be righter either way: the record is made again and its 30 new
+lines are **listed for the user** with the two declared before (`make approvals`).
