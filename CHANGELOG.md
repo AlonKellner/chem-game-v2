@@ -6,25 +6,6 @@
   a pair stands the strip's top is the switch's row's foot and 8 px, eased there as its x is (SM1). Test:
   `test_goal_strip.cpp`, "both" pressed at a person's pace with goals handed in.
 
-## Unreleased (2026-12-26, Stage 1293; a salt flame's side and plume held to the photographs, the flames' data worked out from the tables)
-
-- `docs/TDD_1293_SALT_GLOW.md`, GAME_SPEC §12.5 "A flame's fields". The user's q1558 and q1604. A salt flame's side
-  already falls at the photographs' 0.80 decades a millimetre by their own method (`photo_fall.py`): held by a test at
-  0.64 to 0.96. The salt's plume over the flame's own glow, read in one image as on the photographs (q1604): main's
-  sodium 27.3 mm, held at 9 to 33 mm. SM1 as a salt's load fades and as the lights are dragged over it: held.
-- QA's Q-19 (a to d): `data/flame.json` no longer types what the tables hold. `chem_datagen` works out each fuel's
-  molar mass (its species' formula by `elements.json`), its diffusivity in air (its species'; ethanol 1.2e-5 to
-  1.29e-5, methane 2.2e-5 to 2.21e-5), a liquid fuel's boiling point (dG = 0 between its liquid and vapour: 351.16,
-  337.38, 355.07 K against the typed 351.4, 337.8, 355.5) and the air's viscosity and its power of T (`walls.json`'s air:
-  1.576e-5, T^1.702 against 1.6e-5, T^1.7), writes `generated/flame.json` and embeds it (`flame_data.hpp.in` retired);
-  `chem_flamegen`, `tools/flame_fields.py` and `tools/flame_study.py` read the build's. Every rung solved once on the
-  runners (170, in the store). The records it moves: listed in the TDD.
-- The dip's ramp (a dipped salt coming in as its loop heats) was built, read and moved to Stage 1575: from its first
-  frame the flame still stepped (a feed that starts at a finite rate puts 1/60 of the drop into an empty flame), and the
-  flame held at most 0.58 of the drop (copper's chloride blue, calcium's colour and the flames lesson's viewer moved). The
-  dip is main's here.
-- `FLAME_SHOTS=DIR` writes the eight flames lit and at 1 %, named by their place alone.
-
 ## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
 
 - A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
@@ -280,6 +261,25 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1592.9 (2026-12-26, Stage 1293; a salt flame's side and plume held to the photographs, the flames' data worked out from the tables)
+
+- `docs/TDD_1293_SALT_GLOW.md`, GAME_SPEC §12.5 "A flame's fields". The user's q1558 and q1604. A salt flame's side
+  already falls at the photographs' 0.80 decades a millimetre by their own method (`photo_fall.py`): held by a test at
+  0.64 to 0.96. The salt's plume over the flame's own glow, read in one image as on the photographs (q1604): main's
+  sodium 27.3 mm, held at 9 to 33 mm. SM1 as a salt's load fades and as the lights are dragged over it: held.
+- QA's Q-19 (a to d): `data/flame.json` no longer types what the tables hold. `chem_datagen` works out each fuel's
+  molar mass (its species' formula by `elements.json`), its diffusivity in air (its species'; ethanol 1.2e-5 to
+  1.29e-5, methane 2.2e-5 to 2.21e-5), a liquid fuel's boiling point (dG = 0 between its liquid and vapour: 351.16,
+  337.38, 355.07 K against the typed 351.4, 337.8, 355.5) and the air's viscosity and its power of T (`walls.json`'s air:
+  1.576e-5, T^1.702 against 1.6e-5, T^1.7), writes `generated/flame.json` and embeds it (`flame_data.hpp.in` retired);
+  `chem_flamegen`, `tools/flame_fields.py` and `tools/flame_study.py` read the build's. Every rung solved once on the
+  runners (170, in the store). The records it moves: listed in the TDD.
+- The dip's ramp (a dipped salt coming in as its loop heats) was built, read and moved to Stage 1575: from its first
+  frame the flame still stepped (a feed that starts at a finite rate puts 1/60 of the drop into an empty flame), and the
+  flame held at most 0.58 of the drop (copper's chloride blue, calcium's colour and the flames lesson's viewer moved). The
+  dip is main's here.
+- `FLAME_SHOTS=DIR` writes the eight flames lit and at 1 %, named by their place alone.
 
 ## 0.1592.8 (2026-12-26, Stage 1588; puzzle 65a, blue into brown)
 
