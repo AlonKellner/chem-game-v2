@@ -119,9 +119,9 @@ Flame bunsen(ff::Point at, float cx, float base, float wide, bool one) {
 		b.kelvin = 2200.0;
 		b.field = &f.field.grid;
 		b.field_hash = 7;
-		b.field_x = { blend.xyz[0][0], blend.xyz[0][1], blend.xyz[0][2], blend.xyz[0][3] }; // (Stage 1293: the pass's four slots)
-		b.field_weights = { blend.xyz[1][0], blend.xyz[1][1], blend.xyz[1][2], blend.xyz[1][3] }; // (Stage 1293: the pass's four slots)
-		b.field_z = { blend.xyz[2][0], blend.xyz[2][1], blend.xyz[2][2], blend.xyz[2][3] }; // (Stage 1293: the pass's four slots)
+		b.field_x = blend.xyz[0];
+		b.field_weights = blend.xyz[1];
+		b.field_z = blend.xyz[2];
 		b.field_hz = ff::flicker_hz("bunsen");
 		b.light = parts[k].light;
 		b.light_to = parts[k].light_to;

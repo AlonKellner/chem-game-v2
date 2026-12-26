@@ -1980,11 +1980,9 @@ auto Ui::Impl::compose() -> void {
 			// (Stage 314, GAME_SPEC §12.5 "A flame moves") its cycle, and each channel's luminance a unit of its column
 			b.field_wave = held.moving ? &held.field.wave : nullptr;
 			b.field_hz = flame_field::flicker_hz(flame_kind(v));
-			// (Stage 498: and its hue; Stage 1293: the pass's four slots, its first four channels: its glow is a body's own)
-			const auto shown = [](const std::array<float, flame_field::CHANNELS> &c) { return std::array<float, 4>{ c[0], c[1], c[2], c[3] }; };
-			b.field_x = shown(blend.xyz[0]);
-			b.field_weights = shown(blend.xyz[1]);
-			b.field_z = shown(blend.xyz[2]);
+			b.field_x = blend.xyz[0]; // (Stage 498: and its hue)
+			b.field_weights = blend.xyz[1];
+			b.field_z = blend.xyz[2];
 			if (held.field.total(flame_field::SOOT) > 0.0) {
 				b.field_parts[static_cast<size_t>(b.field_part_count++)] = part(flame_field::SOOT, flame_field::SOOT, "flame_soot");
 			}
@@ -2581,48 +2579,31 @@ auto Ui::Impl::compose() -> void {
 					}
 					std::array<double, 401> &g = flame_glows[v.id];
 					g = flame::glow(load, drawn_as.flame_c + 273.15);
-					// (Stage 1293, GAME_SPEC §12.5 "A flame's fields") its metals glow by heat where its burner's stream is
-					// hot (its field's fifth column, GLOW), not in its mantle's sheet: a body of its own over the flame's box
-					// (its light a layer of a pixel's path, in front of the flame's own), its field the flame's, its channel
-					// the glow
-					static_assert(flame_field::GLOW == optics_layout::FIELD_GLOW && flame_field::GRID == optics_layout::FIELD_FLOATS);
-					const OpticsBody flame_body = bodies[k];
-					FlameField &held = flame_fields[v.id];
-					const size_t glows = thing(who, "flame_glow", OpticsBody::Cone, Rect{ flame_body.x, flame_body.y, flame_body.w, flame_body.h }, 0.0f, nullptr, nullptr, in_hand);
-					OpticsBody &b = bodies[glows];
-					b.kelvin = flame_body.kelvin;
-					b.field = &held.field.grid;
-					b.field_hash = held.hash ^ 0x9e3779b97f4a7c15ULL;
-					b.field_channel = flame_field::GLOW;
-					b.field_lwir = -1;
-					b.field_scale = flame_px_m(r, drawn_as) * f.on; // (its look's light 1: its column's metres in pixels; Stage 588: as it comes and goes)
-					b.field_wave = flame_body.field_wave;
-					b.field_hz = flame_body.field_hz;
-					b.glow_add = &g;
+					bodies[k].glow_add = &g;
+					flame_field::Blend lit = flame_field::blend(flame_kind(v), flame_param(v)); // (Stage 498: its weights with theirs)
 					{
-						// (Stage 1222) the glow is its light where its column is the most (a pixel's light its glow times its path,
-						// in pixels: its column times the body's scale): so much the glow over that path, and each pixel its share
-						// of it as its column is of the most, at any zoom
+						// (Stage 1222, GAME_SPEC §12.5) the glow is its light where the flame's mantle is thickest (a pixel's light
+						// its glow times its mantle's path, in pixels: its column times the body's scale): so much the glow over
+						// that path, and each pixel its share of it as its column is of the most, at any zoom
+						const flame_field::Field &field = flame_fields[v.id].field;
 						float most = 0.0f;
 						for (int z = 0; z < flame_field::GRID_Z; ++z) {
 							for (int x = 0; x < flame_field::GRID_X; ++x) {
-								most = std::max(most, held.field.at(x, z, flame_field::GLOW));
+								most = std::max(most, field.at(x, z, flame_field::MANTLE));
 							}
 						}
-						const double path = flame_px_m(r, drawn_as) * static_cast<double>(most);
+						const double path = lit.light[flame_field::MANTLE] * flame_px_m(r, drawn_as) * static_cast<double>(most);
 						for (double &x : g) {
 							x = path > 0.0 ? x / path : 0.0;
 						}
 					}
-					// (Stage 314, 498) its weights by the pass's slots: its glow's in the first's place
-					flame_field::Blend lit = flame_field::blend(flame_kind(v), flame_param(v));
-					flame_field::add_light(lit, flame_field::GLOW, g);
-					b.field_x = { lit.xyz[0][flame_field::GLOW], 0.0f, 0.0f, 0.0f };
-					b.field_weights = { lit.xyz[1][flame_field::GLOW], 0.0f, 0.0f, 0.0f };
-					b.field_z = { lit.xyz[2][flame_field::GLOW], 0.0f, 0.0f, 0.0f };
+					flame_field::add_light(lit, flame_field::MANTLE, g);
+					bodies[k].field_x = lit.xyz[0];
+					bodies[k].field_weights = lit.xyz[1];
+					bodies[k].field_z = lit.xyz[2];
 					std::vector<std::pair<double, double>> &cut = flame_spikes[v.id];
 					cut = flame::spikes(load, drawn_as.flame_c + 273.15);
-					b.glow_spikes = &cut;
+					bodies[k].glow_spikes = &cut;
 				}
 			}
 		} else if (is_part_kind(v.kind) && (v.place == "bench" || (v.place == "trash" && i == trash_top()))) {

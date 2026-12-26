@@ -95,9 +95,9 @@ Flame bunsen_at(ff::Point valve, double gap_m, float cx, float base, float wide)
 		b.toward = blend.toward[static_cast<size_t>(channel)];
 		b.field_lwir_row = row;
 		b.field_lwir_factor = lwir >= 0 ? look.light[static_cast<size_t>(lwir)] / blend.light[static_cast<size_t>(channel)] : 1.0;
-		b.field_x = { blend.xyz[0][0], blend.xyz[0][1], blend.xyz[0][2], blend.xyz[0][3] }; // (Stage 1293: the pass's four slots)
-		b.field_weights = { blend.xyz[1][0], blend.xyz[1][1], blend.xyz[1][2], blend.xyz[1][3] }; // (Stage 1293: the pass's four slots)
-		b.field_z = { blend.xyz[2][0], blend.xyz[2][1], blend.xyz[2][2], blend.xyz[2][3] }; // (Stage 1293: the pass's four slots)
+		b.field_x = blend.xyz[0];
+		b.field_weights = blend.xyz[1];
+		b.field_z = blend.xyz[2];
 		f.bodies.push_back(b);
 	};
 	body(ff::MANTLE, ff::HOT, "flame_blue", 3);

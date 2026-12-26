@@ -1433,11 +1433,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	int image_next = 0;
 	// (Stage 313) the flames' fields, and where each begins in the images' buffer
 	struct FieldAt {
-		const std::array<float, FIELD_FLOATS> *grid;
-		const std::array<std::array<float, FIELD_FLOATS>, 6> *wave;
+		const std::array<float, 3072> *grid;
+		const std::array<std::array<float, 3072>, 6> *wave;
 		uint64_t hash;
 		int start, body;
-		bool glow; // (Stage 1293) its fifth channel written in its first's place
 	};
 	std::vector<FieldAt> fields;
 	// (Stage 345) the vessels' prints, and where each begins in the images' buffer (its strokes written apart, below)
@@ -1588,19 +1587,19 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// was the body after it: a flame's next part, the same box and cycle, so it held; a cloud, last, read nothing)
 				int start = -1, first = count - 1;
 				for (const FieldAt &f : fields) {
-					if (f.grid == body.field && f.glow == (body.field_channel == FIELD_GLOW)) {
+					if (f.grid == body.field) {
 						start = f.start;
 						first = f.body;
 					}
 				}
 				if (start < 0) {
 					start = image_next;
-					fields.push_back(FieldAt{ body.field, body.field_wave, body.field_hash, start, first, body.field_channel == FIELD_GLOW });
+					fields.push_back(FieldAt{ body.field, body.field_wave, body.field_hash, start, first });
 					image_next += FIELD_VECS;
 				}
 				put(at + MORE, 0, start);
 				put(at + MORE, 1, body.field_absorb != nullptr ? 5.0 : body.field_cloud ? 4.0 : 3.0); // (Stage 369: a cloud's grid, across its whole width; Stage 382: 5, a gas that absorbs)
-				put(at + MORE, 2, (body.field_channel == FIELD_GLOW ? 0 : body.field_channel) + 4 * (body.field_lwir + 1)); // (Stage 1293: the fifth in the first's place)
+				put(at + MORE, 2, body.field_channel + 4 * (body.field_lwir + 1));
 				put(at + MORE, 3, body.field_scale);
 				// (Stage 314) its cycle: its flame's first body, how fast it puffs (none: it stands still); each channel's weight
 				put(at + FLAME_CYCLE, 0, first);
@@ -3582,19 +3581,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				}
 			}
 			for (const FieldAt &f : fields) {
-				// (Stage 1293) four channels a cell, the pass's vec4: the first four, or the fifth alone in the first's place
-				const auto put_block = [&](const std::array<float, FIELD_FLOATS> &g, size_t block) {
-					float *to = scene.images.data() + (static_cast<size_t>(f.start) + block * 16 * 48) * 4;
-					for (size_t cell = 0; cell < 16 * 48; ++cell) {
-						const float *from = g.data() + cell * FIELD_CHANNELS;
-						for (size_t c = 0; c < 4; ++c) {
-							to[cell * 4 + c] = f.glow ? (c == 0 ? from[FIELD_GLOW] : 0.0f) : from[c];
-						}
-					}
-				};
-				put_block(*f.grid, 0);
+				std::copy(f.grid->begin(), f.grid->end(), scene.images.begin() + static_cast<std::ptrdiff_t>(f.start) * 4);
 				for (size_t w = 0; f.wave != nullptr && w < f.wave->size(); ++w) {
-					put_block((*f.wave)[w], w + 1);
+					std::copy((*f.wave)[w].begin(), (*f.wave)[w].end(), scene.images.begin() + (static_cast<std::ptrdiff_t>(f.start) + static_cast<std::ptrdiff_t>(w + 1) * 16 * 48) * 4);
 				}
 			}
 			scene.images_key = key;

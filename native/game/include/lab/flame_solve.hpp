@@ -17,15 +17,13 @@ namespace lab::flame_field {
 // changes it, and every rung is solved again. Held by lab_tests' "flame_revision" (a sample of every kind of rung solved
 // again, to its last bit, whenever the solver's sources change) and by the weekly uncached run (every rung). Revision 1
 // is the source digest the rungs were keyed by before (Stage 481's), so no rung was solved again for it.
-inline constexpr const char *SOLVER_REVISION = "f5779b25c5ad2dc58a60bd8339c91f6f882a9c7f5be5eb7548d8e56a7d477400"; // (Stage 1293: the fifth column, its side as photographed)
+inline constexpr const char *SOLVER_REVISION = "3909861dd8e151fab2752d553de45528e3f2d0e3a71731a4517b2ca54cb3e32b";
 
 // what lies along a line of sight through a flame, a channel each: its premixed inner cone (a Bunsen's, open to its
 // air), its mantle (the sheet where its fuel meets the air: its light the chemiluminescence of what burns there), its
-// soot (what glows by heat), and its hot gas (what the long-wave sees; later its shimmer); (Stage 1293) and its burner's
-// stream glowing by heat (what a salt in it glows by: the stream's density, its share of the gas, times the Boltzmann
-// factor of a 589 nm line at the gas's temperature, over its value at 2000 K; the soot's own law at its own light)
-enum Channel : int { INNER = 0, MANTLE = 1, SOOT = 2, HOT = 3, GLOW = 4 };
-inline constexpr int CHANNELS = 5;
+// soot (what glows by heat), and its hot gas (what the long-wave sees; later its shimmer)
+enum Channel : int { INNER = 0, MANTLE = 1, SOOT = 2, HOT = 3 };
+inline constexpr int CHANNELS = 4;
 inline constexpr int GRID_X = 16; // across: half its width, from its axis out
 inline constexpr int GRID_Z = 48; // up: its height, from its burner
 inline constexpr int GRID = GRID_X * GRID_Z * CHANNELS; // [z][x][channel]
@@ -109,7 +107,6 @@ struct Data {
 		return nullptr;
 	}
 	double puff_hz_sqrt_m = 1.5; // (Stage 314) Cetegen and Ahmed's (a steam cloud's puffs)
-	double salt_edge_per_m = 800.0; // (Stage 1293) a salt flame's light at its side: decades a metre past 60 % of its row's most (photographed)
 	double wick_kg_s = 0.0, wick_radius = 0.0;
 	// (Stage 1014) a spirit burner's: its flame solved with its flicker damped away (a wick's small flame in still air
 	// stands still), its domain its own least height (its soot ends inside it). What was read for them, apart from the

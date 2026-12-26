@@ -119,7 +119,7 @@ Rung tiled(const Grid &g, const Rung &hole) {
 		// a merged gas's: of one flame's columns at this height, the disc as wide and as bright at its middle that holds
 		// as much (a top hat of radius a: its column at its middle 2 a e, its columns across it pi a^2 e)
 		std::array<double, CHANNELS> e{}, a{};
-		for (const int c : { MANTLE, SOOT, HOT, GLOW }) { // (Stage 1293: and its burner's stream, glowing, one gas)
+		for (const int c : { MANTLE, SOOT, HOT }) {
 			double all = 0.0;
 			for (int i = 0; i < GRID_X; ++i) {
 				all += 2.0 * read_grid(hole.mean, c, (i + 0.5) / GRID_X, up) * hw / GRID_X;
@@ -773,7 +773,6 @@ const Look &look(const std::string &name) {
 		put(INNER, m.inner_light * (1.0 - cone_soot_share(name, m.reference)) * across * ratio(4, 0), most(m.reference, INNER));
 		put(SOOT, m.soot_light * cone_soot_share(name, soot_param) * across * ratio(3, 2), most(soot_param, SOOT));
 		put(HOT, across, most(m.reference, HOT));
-		l.light[GLOW] = 1.0; // (Stage 1293) its burner's stream's glow in its own units: a salt's light drawn by its share of its most
 	}
 	return made.emplace(name, l).first->second;
 }

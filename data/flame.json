@@ -815,12 +815,6 @@
 		"settle_s": 0.8,
 		"average_s": 1.0,
 		"puff_hz_sqrt_m": 1.5,
-		"salt_edge": {
-			"note": "(Stage 1293) A salt flame's light at its side, past where its column falls to 60 % of its row's most, outward: it falls `decades_mm` decades a millimetre, measured on real salt flames photographed (Skyr's sodium and lithium on Wikimedia Commons, CC BY 4.0: linear luminance less the background, the log10's slope where the light stands between 3 % and 60 % of each row's peak, docs/TDD_1332_GLARE.md \u00a75), between `least_decades_mm` and `most_decades_mm` by the photographs' scale (6 to 12 px a mm), their camera making at most a quarter of it",
-			"decades_mm": 0.8,
-			"least_decades_mm": 0.5,
-			"most_decades_mm": 1.3
-		},
 		"cycle_held": 0.4,
 		"floor_across": 16,
 		"quench_mm": 1.9,
