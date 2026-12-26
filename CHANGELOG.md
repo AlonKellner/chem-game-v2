@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-26, Stage 1607; a zoomed test sees its subject)
-
-- The tests that zoom to a flask or a flame require that it is on the screen; none was found blind
-  (`docs/TDD_1607_THE_SUBJECT_IN_VIEW.md`). Tests alone; no record moves.
-- This file's title is at its first line again, once: a merge had left it among the entries. The merge tool puts it there and the
-  lint holds it.
-
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
@@ -270,6 +263,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1607.0 (2026-12-26, Stage 1607; a zoomed test sees its subject)
+
+- The tests that zoom to a flask or a flame require that it is on the screen; none was found blind
+  (`docs/TDD_1607_THE_SUBJECT_IN_VIEW.md`). Tests alone; no record moves.
+- This file's title is at its first line again, once: a merge had left it among the entries. The merge tool puts it there and the
+  lint holds it.
 
 ## 0.1606.0 (2026-12-26, Stage 1606; 55a's goals hold the solid apart from its water, an exploit closed)
 
