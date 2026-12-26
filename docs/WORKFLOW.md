@@ -43,7 +43,7 @@ make gates-full                 # before a release: every sample, every entry un
 make pre-land                   # optional (Stage 306): main merged into a scratch copy, its fast tier, then CI's full gate on it, before the sign-off (15-30 min); for a stage whose merge with main is in doubt
 make land                       # at the user's sign-off: the branch queued (Stage 276); a conductor lands every queued branch together, merged on main, on one CI full gate, the stage's only one (Stage 306; none again where a pre-land's merge passed), halved on a failure; the sessions' records re-made on the train within resolution (Stage 277); LAND_TRAIN=0: one land alone, LAND_CI=0, GitHub down: the local fast tier alone
 make land-status                # (Stage 277) the land queue, the train on its way, the last day's outcomes (every make says its branch's)
-make claim TOPIC='...'          # (Stage 448) the next free stage number, claimed (N=: one asked; Stage 453: in a stage-N worktree, N); make claims lists them: no message needed
+make claim TOPIC='...'          # (Stage 448) the next free stage number, claimed (N=: one asked; Stage 453: in a stage-N worktree, N; Stage 1554: where N is claimed, a new topic's is a new number); make claims lists them: no message needed
 make news                       # (Stage 448) the lands of the last day and what to do after merging main (every make says those since its last)
 make gpu-study RUN='./s.sh'     # (Stage 448) a study of many GPU runs holding the GPU once (MOST=7200 its limit, slots.py renew; QUIET=90); slots.py holder: who holds it
 make land-check                 # what merging main would leave (every gate prints it as a line)
@@ -948,6 +948,8 @@ which the train does (main's verification runs it as ever).
     free where no claim, branch (local or origin's) or worktree `stage-N`, "Stage N" in main's history, or
     `docs/TDD_N_*` holds it. `make claims` lists the last 14 days' claims.
     (Stage 453) In a `stage-N` worktree, `make claim` claims N: its own branch and worktree do not hold it against it.
+    (Stage 1554) Where N is claimed already, a claim of another topic there gets the next free number; and `make claim`
+    says its number alone, with no news of the lands before it.
   - **Each land is news.** The train writes it down at the land, and every make in a worktree prints the lands since
     that worktree's last make (`!! news: ...`), with what to do after merging main: `make budgets` after a shader
     change, main's record files whole where they conflict, merge main soon after a tools change. `make news` lists
