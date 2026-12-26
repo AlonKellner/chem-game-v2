@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1364; sal ammoniac heated leaves as two gases)
-
-- `docs/TDD_1364_SAL_AMMONIAC_HEATED.md`. Heated dry, sal ammoniac parts into ammonia and hydrogen chloride and is gone, as fast as the two spread away through the air. Before, a gram of it reached
-  546 °C and stayed whole. The surface law carries several gases off a solid together; iodine's is as it was.
-- New: `hydrogen_chloride`, `ammonium_chloride_dissociation`, `hydrogen_chloride_dissolution`. Hydrochloric acid holds the gas over it as measured (Bates and Kirschman 1919) up to 5 mol/kg. It harms who breathes it.
-- Known wrong: the salt's pressure is 15 to 26 % over the measured. The white solid does not yet settle on cool glass.
-
 ## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
 
 - `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1. The user's item 53 (the inbox's answer to question 1384): a
@@ -221,6 +214,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1521.3 (2026-12-25, Stage 1364; sal ammoniac heated leaves as two gases)
+
+- `docs/TDD_1364_SAL_AMMONIAC_HEATED.md`. Heated dry, sal ammoniac parts into ammonia and hydrogen chloride and is gone, as fast as the two spread away through the air. Before, a gram of it reached
+  546 °C and stayed whole. The surface law carries several gases off a solid together; iodine's is as it was.
+- New: `hydrogen_chloride`, `ammonium_chloride_dissociation`, `hydrogen_chloride_dissolution`. Hydrochloric acid holds the gas over it as measured (Bates and Kirschman 1919) up to 5 mol/kg. It harms who breathes it.
+- Known wrong: the salt's pressure is 15 to 26 % over the measured. The white solid does not yet settle on cool glass.
 
 ## 0.1521.2 (2026-12-25, Stage 1507; a quick check that main fails too is main's fault)
 
