@@ -56,6 +56,17 @@ activity coefficient's slope, a later stage's (1589's second derivatives).
   "The liquor through": 10279 all_steps against 6433), on a scratch merge of this stage with Stage 1345: unchanged.
   Not paid by this stage; they are another cause (Pack traces yield's step 14).
 
+## The settlings' corpus (Stage 149)
+
+The branch's gate found 28 of the 1,534 kept settlings (`native/tests/data/corpus/settled.jsonl`) leaving another state
+or another count of rounds: those of `alum` (step 6 "Sulfuric acid", step 5 "Until the foil is gone"), `ammine`
+(step 12 "Pour it through", steps 7 and 9) and `precipitate`. Each line's outcome is made again from the same cell, as
+Stages 539's, 850's, 1135's and 1364's were; no cell is changed. 14 lines changed in their words (the other 14 settle
+to what they left, in the same rounds). The most: `alum` step 6, 65,341 quanta (65 nmol) of aluminium hydroxide, in
+15 rounds against 9, and 59,014 quanta in 14 against 30; `ammine` step 12, 18,305 quanta (18 nmol) of ammonium ion; the
+two of `precipitate` by one quantum. Alum's lines move by under 1e-7 mol, ammine's by under 2e-8 mol: within what the
+experiments' instruments read. The corpus test passes on the remade sample (runner run 52000200086).
+
 ## What is left
 
 - 9 of 308 solves still never settle (before: 310 of 408).
