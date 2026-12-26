@@ -7,6 +7,7 @@
 #include "lab/walls.hpp"
 
 #include "chem/builtin_ids.hpp"
+#include "chem/conduit.hpp"
 #include "chem/optics.hpp"
 #include "chem/species.hpp"
 #include "chem/thermo.hpp"
@@ -27,7 +28,6 @@ constexpr double PI = 3.14159265358979323846;
 constexpr double KELVIN = 273.15;
 
 struct Data {
-	double b = 0.0, mu = 0.0, b2 = 0.0, tc = 0.0;
 	double c0 = 0.0, bubbly = 0.0, slug = 0.0; // (Stage 768) the drift flux's
 	double foam_s = 0.0, foam_gas = 0.0; // (Stage 881) a soap's foam's lifetime and gas share
 	double held_k = 0.0, air_sites = 0.0, diffusivity = 0.0; // (Stage 802) bumping's
@@ -38,11 +38,6 @@ const Data &data() {
 	static const Data d = [] {
 		Data out;
 		const nlohmann::json j = nlohmann::json::parse(BOILING_JSON);
-		const nlohmann::json &s = j.at("surface_tension");
-		out.b = s.at("b_mn_m").get<double>() * 1e-3;
-		out.mu = s.at("mu").get<double>();
-		out.b2 = s.at("b2").get<double>();
-		out.tc = s.at("tc_k").get<double>();
 		const nlohmann::json &drift = j.at("drift_flux");
 		out.c0 = drift.at("c0").get<double>();
 		out.bubbly = drift.at("bubbly").get<double>();
@@ -111,10 +106,10 @@ double efficiency() {
 	return medium().efficiency;
 }
 
+// (Stage 1452) water's against its vapour: the core's, data/flow.json's IAPWS release, its one home (it stood in
+// data/boiling.json too, the same formula and numbers in mN/m)
 double surface_tension(double kelvin) {
-	const Data &d = data();
-	const double t = std::max(1.0 - kelvin / d.tc, 0.0);
-	return d.b * chem::portable::pow(t, d.mu) * (1.0 + d.b2 * t);
+	return chem::surface_tension(kelvin);
 }
 
 const Surface &surface(std::string_view name) {

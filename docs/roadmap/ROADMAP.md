@@ -532,8 +532,8 @@ sees starts with a question to the inbox carrying pictures or mock-ups; each des
 | T-SOUND-2 | **Slender glass's clink:** a test tube, measuring cylinder, pipette or burette set down or tapped rings in its beam-bending modes (n = 1, a free-free tube's, lowered by its liquid), solved at build time beside the shell's (n, 0) table (Stage 745 solved only those: 7 kHz and up for slender glass); a round flask's base modes (n = 0, 1) the same way. The inbox, request 310 (2026-12-22): the next item. Stage 781: the beam modes (n 1, two of them) built beside the shell's; left, a round flask's base (n 0, 1) and a thermometer's stem. | S | T-SOUND-1 | R-SOUND-1 |
 | T-EVAL-1 | **The engine's evaluation, the protocol:** the list of published experiments, its split, the test set sealed (`docs/EVALUATION.md`). Stage 681. **Done: Stage 681.** | S (docs) | — | R-EVAL-1 |
 | T-EVAL-2 | **The scorer and the development cases.** Stage 690 (`tools/evaluate.py`). **Done: Stage 690.** | M | T-EVAL-1 | R-EVAL-1 |
-| T-EVAL-3 | **The validation cases,** reported in full to the sessions that mend the engine. Year1's. **Open.** | M | T-EVAL-2 | R-EVAL-1 |
-| T-EVAL-4 | **The test set's first score** (`EVALUATION.md` §7). Year1's. **Open.** | S | T-EVAL-3 | R-EVAL-1 |
+| T-EVAL-3 | **The validation cases,** reported in full to the sessions that mend the engine. Critic's (Year1's until 2026-12-25). **Open.** | M | T-EVAL-2 | R-EVAL-1 |
+| T-EVAL-4 | **The test set's first score** (`EVALUATION.md` §7). Critic's (Year1's until 2026-12-25). **Open.** | S | T-EVAL-3 | R-EVAL-1 |
 | T-AGENT-1 | **The game played by text:** the tutorial's words in the element tree (Stage 685), `chem_tool play` and `tools/play.py` (Stage 686). **Done: Stages 685, 686.** | M | — | R-AGENT-1 |
 | T-AGENT-2 | **A model as the beginner:** `tools/beginner.py`, a closed-off run on the user's plan, by hand only (Stage 688). **Done: Stage 688.** | M | T-AGENT-1 | R-AGENT-1 |
 | T-AGENT-3 | **The beginner on puzzles,** once some can be played (the user, 2026-12-21: "let's try puzzles once they are actually ready"); asked of the inbox then. Dev's. **Open.** | S | T-LESSON-2 | R-AGENT-1 |
@@ -610,7 +610,8 @@ a session opens only when one closes; the first spare slot goes to T-HEAD-1.
 
 | Session | Tracks |
 |---|---|
-| Year1 | T-Y1, T-EVAL; "more" with Pack |
+| Year1 | T-Y1; "more" with Pack |
+| Critic | T-EVAL (from 2026-12-25, the user's word through the inbox; Year1 built T-EVAL-1 and 2), and the science review (its ledger of proven findings, each mended as a stage) |
 | Pack | T-FND, T-GEN, T-PACK, T-LIQ, T-LIC-1 (and T-ED-6, T-LAB-5 and T-REN-1, as parts of T-PACK); "more" with Year1 |
 | Sep | T-SEP (closing; T-SEP-14 to Torch) |
 | Torch | T-BURN, T-PLUME (with T-SEP-14) |

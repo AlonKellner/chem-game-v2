@@ -58,6 +58,9 @@ and now keeps a drop, or the other way. What a player notices: a beaker poured o
 | heating_curve | the jar the cubes came from, step 4 | 4.21 °C | 5.57 °C; its last 0.2 mg of melt goes with the ice |
 | gravimetric | water in the crucible, step 12 | 20.69 g | 20.62 g; 0.070 g stays in the beaker |
 
+(Added by Stage 1364) `copper_cycle` also loses its fourth warning, "funnel's glass is strained: 59 %". It was a false one: the funnel's glass stood at 23, 52 and 54 °C with its contents at 60.5 °C, a strain of 4 %, and read 59 %
+only 0.02 s after it was tipped empty with 3 mg left in it.
+
 `ammine` moves by 0.8 of a resolution at most, `sulfate` by 0.04; `iodine_clock`, `quota` and `yield` not at all.
 
 **copper_cycle's warmer beaker** is an older rule's doing (Stages 111 and 548): a vessel that holds a liquid trades its air by diffusion alone, and by buoyancy only once its liquid is
