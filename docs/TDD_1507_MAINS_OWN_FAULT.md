@@ -12,3 +12,6 @@ main held one (Stage 1465's; found at 23:15, cited by Stage 1504).
 - **The cost** falls on a refused ask alone: one more checkout, and the checks that failed.
 
 Test: `quick_checks_self_test` holds a fault of the branch's, one of both, and one of neither.
+
+A limit (Watch): where main fails a check and the branch adds a fault of its own to the same check, both are said to be main's. The
+branch learns of its own once main is mended; the gate is refused either way.
