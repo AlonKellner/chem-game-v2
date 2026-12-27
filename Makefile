@@ -523,8 +523,9 @@ ci-compare:
 	@python3 -I tools/ci.py compare
 
 # `schema` writes each format's JSON Schema into data/schema/ (Stage 143, GAME_SPEC §13.8) from lab/schema.hpp's
-# tables: a changed format is reviewed as a golden is (lab_tests holds the files to the tables)
-schema: core
+# tables: a changed format is reviewed as a golden is (lab_tests holds the files to the tables); (Stage 1675) chem_tool
+# alone is built, not the tests' binaries with it
+schema: chem-tool
 	$(BUILD_CORE)/chem_tool schema --write data/schema
 
 # ------------------------------------------------------------------ sessions
