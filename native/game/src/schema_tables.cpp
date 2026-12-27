@@ -195,6 +195,7 @@ std::vector<Key> matter(std::initializer_list<Key> own) {
 		K("sides", OBJECT).of_(sides()).d("(Stage 112) set out split: a left and a right column under its top"),
 		K("one_of", ARRAY).el(OBJECT).of_(contents()).d("(Stage 85) an unknown: one of these contents, chosen once by the bench's seed"),
 		K("coolant", OBJECT).of_(coolant()).d("a reservoir it loses heat to (a condenser's jacket)"),
+		K("boiled_out", BOOL).d("its water begins with none of the air's oxygen, as after boiling (it begins with what the air gives it otherwise)"),
 	};
 	keys.insert(keys.end(), own.begin(), own.end());
 	return keys;
@@ -688,10 +689,12 @@ const Object &command() {
 		} };
 	static const Object shake{ .name = "shake",
 		.keys = {
-			K("vessel", STRING).req().d("(Stage 560) a stoppered or capped vessel, moved up and down by hand"),
+			K("vessel", STRING).req().d("(Stage 560) a vessel moved by hand: shut, it is shaken; open, it is carried"),
 			K("on", BOOL).d("shaken, or let be"),
-			K("m_s", NUMBER).in(0, 5).u("m/s").d("how fast it moves at its fastest (1.6)"),
+			K("m_s", NUMBER).in(0, 5).u("m/s").d("how fast it moves at its fastest (1.6); a shut vessel's stirring"),
 			K("per_s", NUMBER).in(0, 10).u("1/s").d("how many times a second it goes up and down (4)"),
+			K("m_s2", NUMBER).in(0, 20).u("m/s2").d("(Stage 1637) how hard the hand accelerates it; an open one's liquid tilts by atan(a/g) and what rides over its lip is lost (0)"),
+			K("for_s", NUMBER).in(0, 10).u("s").d("(Stage 1637) and for how long: the lab spends it a step at a time, so a bench saved in the middle of a shake ends it too (0)"),
 		} };
 	static const Object divider{ .name = "divider",
 		.keys = {

@@ -415,6 +415,8 @@ header. The clauses stage by stage follow, a section a layer.
   `docs/TDD_1616_LANDING_SCENE.md`: `optics_compose` re-homes a held body that meets one of the bench's to the bench's
   layer at its own depth; `optics_pixel.glsl`'s and `optics_reference.cpp`'s layer walk meets a layer's flat things by
   depth, a mirror's and a branch's rays their own layer's (`own_flats`); the kept beams' signatures hold them);
+  Stage 1636 (`docs/TDD_1636_SM1_ROWS.md`): what stood on the bench's layer in the scene before stays there while its
+  picture is over a bar of the bench's (`optics_compose`'s `kept`); `optics_part`, a drawn part's body by its `who/role`;
   Stage 96: a tube's section is a body (`OpticsTube`, `OpticsBody::tubing` with its stretch; `OpticsScene::sections`), its shape with its pieces and its slugs in the shapes' buffer, its tags by its path and its slugs, its footprints the tracing passes' rectangles and the grid's squares; a bridge, a member of every layer it goes through and met by a ray once (`OpticsBody::layer_to`; GAME_SPEC §12.3, Tubing layers);
   Stage 740 (a screen square's bodies, `docs/TDD_740_SQUARE_SLOTS.md`): `optics_scene.hpp`'s `GRID_SLOTS` 31 in `GRID_VECS` 8 (the shader's alike); past them the furthest still goes.
   Stage 96: a tube's slug its own liquid's colour (`OpticsTube::Slug::layer`: a band of the body along the path, read by `tube_along` in the per-pixel source); a torus met by a ray along its axis solved from where the ray is level with its tube's circle;
@@ -537,6 +539,20 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 714 (glass that cracks, `docs/TDD_714_GLASS_CRACKS.md`): `shock.hpp` (new, pure: `shock::Material` and `data/walls.json`'s `shock` (`material`, `materials`, `rated_kelvin`, `crack`, `warn_share`), `Props`, `props`, `effusivity`, `water_effusivity`, `stiffness`, `contact_share`, `rated_strength`, `strength`; a wall's three readings: `slab`/`through`, `onset`/`relax_s`, `shell_beta`/`hoop`; `slit_m3_s`; `Row`, `check_CR1`); `lab_strain.cpp` (new: `strain_walls` after `relieve_pressure`, `crack`, `set_cracks` after `set_outlets`, `warn_pour_shock` at a pour's start, `wall_material`); `lab_impl.hpp`'s `Item::strain`, `strain_most`, `onset_k`, `onset_was`, `hoop_k`, `hoop_cm`, `hoop_made`, `profile_made`, `strain_warned`, `cracked`, `crack_cm`, `crack_ticks`, `cracked_at` (saved: `cracked` and its three); `lab.hpp`'s `ItemView::strain`, `cracked`, `crack_cm`, `crack_grown`; `optics_print.hpp`'s `print::crack` (drawn by `ui_compose.cpp` as a print of `ground_glass`).
   Stage 1220 (what the air does to the person at the bench, `docs/TDD_1220_WHAT_IS_BREATHED.md`): `breath.hpp` (new, pure: `breath::Limits` and `data/breath.json`'s limits (`gases`, `of`), `exposure::Law`, `harm_rate`, `room_share`, `lungs_rate`); `LabView::lungs`, `room_air`, `unsafe`; `Lab::Impl::breathe`, `unsafe_says` (`src/lab_safety.cpp`, new), its state `lungs`, `lungs_said`, `room_said` (saved `since(1220)`), `air_bar` worked out again each step; `Ui::Impl::paint_safety`, `safety_rect`, `safety_bar` (`safety:lungs`, `safety:room`); `knobs::Knob::SafetyAir`.
   Stage 1550 (the safety gear and the person's four bars, `docs/TDD_1550_THE_GEAR.md`): `breath::mask_stops` (`data/breath.json`'s `mask`: the gases a worn mask takes away, a declared simplification); `LabView::eyes`, `body`, `hands`, `worn`; `Lab::Impl::cmd_wear` (`src/lab_commands.cpp`, `wear` and `take_off`), its state `eyes_bar`, `body_bar`, `hands_bar` (so named: `hands` is the hand's count of amounts, Stage 340), their `_said` levels, `worn` and the bench's `gear` (saved as `bar_eyes`, `bar_body`, `bar_hands`, `worn`, `gear`, each only where it differs from a fresh bench); `breathed_air` gains a `lungs_share` out-parameter so a mask filters what reaches the person and never the room's own bar; `measure`/`Lab::Impl::reading` gain the quantities `lungs`, `eyes`, `body`, `hands` (the person's, naming no item) and `square_x`, `square_y` (a vessel's, only while it stands on the bench); `tests/game/test_gear.cpp` (new).
+  Stage 1637 (a carried vessel spills what rides up its wall, `docs/TDD_1637_THE_SPILL.md`): `Lab::Impl::carry_swell`
+  turns the hand's acceleration into the volume the vessel no longer holds, and `Lab::Impl::carry_clock` spends the second
+  the key asked for, a step at a time, AFTER the step it acted in (the steps being adaptive, one quiet step can be a whole
+  second). `Item::carried_for_s` is saved with it, so a bench saved mid-shake loads with that much left and ends it itself
+  (D2); the hand letting go ends it sooner, which only the screen can say. `Shaking::key_open` keeps a clock with its own
+  motion, a carry's or a stir's, since one `shake` command says both and a stopper put in under a shake ends it.
+  The SCREEN does not report a hand's carry: `Ui::Impl::carry_give` and `carry_ends` (`src/ui_shake.cpp`) are the key's alone,
+  since reading the acceleration from the pointer's path gave an ordinary drag the whole 20 m/s² bound (measured; the stage's
+  TDD). A carried vessel's own arm, and with it a hand's carry, waits for a stage of its own.
+  (`src/lab_boilover.cpp`) turns the hand's acceleration into a tilt, `atan(a / g)`, and asks `contents::held_at` what the
+  vessel still holds; the difference is added to the cell's `swell`, so the kernel's own `overflow()` spills it over the brim
+  and Stage 264's coat and Stage 265's puddles carry it. `Item::carried_m_s2` holds the hand's acceleration; `cmd_shake`
+  (`src/lab_commands.cpp`) no longer refuses an open vessel, and `Ui::Impl::carry_give` (`src/ui_shake.cpp`) measures the
+  acceleration as the rms second difference of the pointer's own 0.6 s of positions.
   Stage 1551 (the burn, and why gloves matter, `docs/TDD_1551_THE_BURN.md`): `burn.hpp` (new, pure: `burn::Material`, `burn::Skin`, `burn::Damage`, `effusivity`, `contact_celsius`, `damage_rate`, `hands_rate`, `threshold_celsius`, `gloves_stop`, over `data/burn.json`), `burn.cpp`; `lab_safety.cpp`'s `held_burn` (the hottest thing in the hand, its harm fed to the one bar law); `native/CMakeLists.txt` embeds `data/burn.json` as `lab/burn_data.hpp`
   Stage 1570 (the person's pill, `docs/TDD_1570_GEAR_PILL.md`): `Ui::Impl::GEAR` pairs each piece with the bar it guards; `gear_rect`, `person_bar` and `ROOM_PILL` lay the pill out, `paint_gear` draws a piece (worn, not worn, greyed), `gear_press` wears or takes off by the lab's commands; `Ui::locate` and the tree name `gear:<piece>` and `safety:<part>`.
   Stage 1559 (a marked place on the bench and the hand, `docs/TDD_1559_MARKS.md`): `Kind::Mark` (kinds.cpp, clamped, taking no room in `standing_in` or a move), `Item::in_hand` (state_tables), `cmd_hand` (`lift`, `set_down`), the readings `on_mark` and `in_hand` (conditions.cpp, lab_items.cpp); the screen's `tell_hand` (ui_controls.cpp), `body_mark` (ui_kinds.cpp), `paint_marks` and `mark_chip` (ui_paint.cpp); a surface's logistic `rise` (tables' media.cpp).
@@ -1199,6 +1215,7 @@ header. The clauses stage by stage follow, a section a layer.
   `paint_name_cards` draw no picture for content without one; the badges in `names_shown`, `locate_area`, the tree
   (`ui_a11y.cpp`: in the group `bench`, `control_of` its vessel's, a button, its label and value its panel's).
   Tests: `test_reaction_signs_screen.cpp`.
+- (Stage 1652, `docs/TDD_1652_CARD_STYLE.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `CARD_SURFACE`, `CARD_BORDER`, `INSET_FILL`, `INSET_EDGE`; `floating_card` and `inset_box`, the one look of every card and its boxes (name cards, hover card, the burner's knob card, source boxes, goal chips, page boxes).
 - (Stage 1525, `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24) `ui_impl.hpp`: `badge_covers` (`src/ui_name_cards.cpp`), counted
   by `Ui::locate_screen`'s `covered` beside `card_covers`: a badge over another vessel covers it for the hand;
   `names_press` gives a keyboard's press (`kb_pressing`) to its focus alone. Tests:
@@ -1382,8 +1399,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1542, `docs/TDD_1542_SIGNS_ALONG_THE_STEPS.md`, GAME_SPEC §13.24, §18 RS3) `src/lab_signs.cpp`: a joined group whose terms fit no whole numbers is cut at its most unlike species and the larger side carries the smaller's amount (`make_groups`, the cut and peel), each reaction alone where no cut is left; H+ or OH- taken up is paired only where `ions_held` holds it; `sign_untold` (`lab_impl.hpp`) keeps what a too-small sign turned, so it is told again only after `TOLD_GROWTH`; `check_RS3` gains the whole-coefficient clause. Tests: `test_sign_truth.cpp`, `test_secret_log.cpp`.
   `BUILD_UP_SHARE`, `TOLD_SHARE`; `ItemView::untold` and `Lab::Kept::untold` (the changes of the signs not told, RS1's
   third term), `check_RS3`. `src/lab_signs.cpp`: signs_of joins reactions by a species only where it builds up by no more
-  than `BUILD_UP_SHARE` of what passes through it; a solid going to its ions is written in ions (dissolving); `salt_text`
-  (hydrogen's count joins an anion's own: H2CO3); `least_whole` caps its coefficients; a sign under `TOLD_SHARE` of the
+  than `BUILD_UP_SHARE` of what passes through it; a solid going to its ions is written in ions (dissolving); `salt_spelt`
+  (hydrogen's count joins an anion's own: H2CO3) behind `lab::pairing_text` (Stage 1633: a pairing as the species table spells it, by the ions a species is made of), `lab::spelt_as_table` (a formula so, RS3's and the log's) and `lab::respelt_equation` (an equation's terms so; a loaded log's rows); `least_whole` caps its coefficients; a sign under `TOLD_SHARE` of the
   vessel's largest, or under a micromole a lab minute, is not told. `ItemView::untold_w`; `ui_signs.cpp`'s `follow_signs` gives badges to signs by the largest overlap first. Tests: `test_sign_truth.cpp`, `test_reaction_signs_screen.cpp`.
 - (Stage 1581, `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, GAME_SPEC §13.27) `compendium.hpp`: `STATE_FILTERS`, `compound_rows`
   (the compounds' list: one row per substance, no element's simple substance, ions where asked, the state at 25 C the row's
@@ -1669,6 +1686,9 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 727 (`docs/TDD_727_SAND.md`): `species.json`'s `quartz` (sand: SiO2, its form `quartz`, beside `glass`), its rows in `optics/media.json`, `grains.json`, `sources.json`, `simplifications.json` (`sand_inert`); `native/tests/game/test_sand.cpp`.
   Stage 800 (`docs/TDD_800_SULFUR_FAMILY.md`): `species.json`'s `sulfur`, `sulfur_dioxide`, `sulfur_dioxide_aq`, `bisulfite_ion`, `sulfite_ion`; `reactions.json`'s `sulfur_dioxide_dissolution`, `sulfurous_acid_dissociation`, `bisulfite_deprotonation`; their rows in `optics/media.json`, `grains.json`, `sources.json`, `simplifications.json` (`sulfur_dioxide_species`, `sulfur_unchanged`).
   Stage 827 (`docs/TDD_827_LEAD_CHLORIDE_IODATE_TARTAR.md`): `species.json`'s lead(II) and its chloro complexes, iodate, the tartrates and their three salts; `reactions.json`'s six steps; lead's pairs in `solutions.json`; `salts.cpp`'s `pairs_ions` (a solid's ions are never such a complex).
+  Stage 830 (`docs/TDD_830_DISSOLVED_OXYGEN.md`): `species.json`'s `oxygen_aq`, `reactions.json`'s `oxygen_dissolution`; `native/tests/test_dissolved_oxygen.cpp`.
+  Stage 890 (`docs/TDD_890_IRON_RUSTS.md`): `reactions.json`'s `iron_rusts` and five `iron_ii_..._oxidation`; `sim.hpp`'s `guide_needs_`, the gases whose use a cell must allow before
+  they limit its step; `native/tests/test_rusting.cpp`.
   Stage 1594 (`docs/TDD_1594_IODIC_ACID.md`): `species.json`'s `iodic_acid_aq`, `reactions.json`'s `iodic_acid_dissociation`; no code.
   Stage 880 (`docs/TDD_880_TESTED_RANGE.md`): a salt's `tested` (`salts.cpp`, `SpeciesDef::tested`; nothing in the kernel reads it), and the lab's warning past it (`Lab::Impl::past_tested`, `lab_step.cpp`).
   Stage 951 (`docs/TDD_951_TARTAR_AT_A_RATE.md`): `reactions.json`'s `potassium_hydrogen_tartrate_crystallization`, listed, so the reader makes no precipitation of it.
@@ -1893,6 +1913,8 @@ header. The clauses stage by stage follow, a section a layer.
   the plan); `verify-main.yml`'s two-hourly runs take it.
 - (Stage 397, `docs/TDD_397_EARLY_RUN.md`) `tools/train.py`'s `push_early`, `cancel_early`, `EARLY`, `LAND_EARLY` (`make_train`'s
   `early`, `prepare`'s `ref`: CI's run on a train's merged tip while its points are checked).
+- (Stage 1659, `docs/TDD_1659_SANITIZERS_IN_24.md`) `tools/ci.py`'s `SANITIZER_MOST`, `run_failures`' `unended` (from
+  `tools/gate_cache.py write_results`), `tools/errors.py`'s `incomplete` (`of_runs`: the `main_red` row's INCOMPLETE).
 - (Stage 391, `docs/TDD_391_SANITIZERS_YIELD.md`) `tools/ci.py`'s `SANITIZER_YIELD`, `parallel_of`, `shards`' `parallel=`
   (`.github/workflows/gate.yml`'s build output `parallel`: the shard matrix's `max-parallel`).
 - (Stage 390, `docs/TDD_390_PASS_AT_BOTH_KEYS.md`) `tools/gate_cache.py`'s `key_list`, `read_outside` (`select`: a

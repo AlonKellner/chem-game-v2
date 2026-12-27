@@ -420,7 +420,7 @@ Record<Item> make_item_record() {
 	// (Stage 1464: and where its brim is near, for its brim was worked out with them: a load that worked them out again
 	// would work the brim out again too, from the liquid as it is then, not as it was)
 	f.push_back(tuple<Item>("swirl_holds", { num<Item>("swirl_for", ITEM(swirl_for)), num<Item>("swirl_most", ITEM(swirl_most)), num<Item>("swirl_lifts", ITEM(swirl_lifts)), num<Item>("settles", ITEM(settles)) })
-			.when([swirls](const Item &x) { return swirls(x) || x.brim_near; })
+			.when([swirls](const Item &x) { return swirls(x) || x.brim_near || x.shaken > 0.0; }) // (Stage 890: kept while shaken)
 			.since(32));
 	// (Stage 1464) what the room to its brim allows its stir, worked out with swirl_most (none: room enough), and the share
 	// that fits as last worked out and for what (asked again past a part in a hundred thousand: saved, so a save resumes as
@@ -546,6 +546,13 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("rise_floc_m", IN(rise.floc_m)).when([](const Item &x) { return x.rise.floc_m > 0.0; }).since(485));
 	f.push_back(num<Item>("jet_j", ITEM(jet_j)).when([](const Item &x) { return x.jet_j > 0.0; }).since(316));
 	f.push_back(num<Item>("shaken", ITEM(shaken)).when([](const Item &x) { return x.shaken > 0.0; }).since(560)); // a hand's shake, W/kg
+	// (Stage 1637) and how hard the hand carrying it accelerates it, m/s^2: its liquid tilts by atan(a / g) and what rides over its lip is lost
+	// (Stage 1637) a hand's carry IS the bench's own, because the lab carries it out: told once, with how long it lasts,
+	// and counted down each step. So a bench saved in the middle of one loads with that much left and ends it itself
+	// (Watch's review: dropped from the save, a loaded bench would stand level where the one never saved stays tilted,
+	// and D2 asks that the two go on alike). What ends it early is the hand letting go, which the screen says
+	f.push_back(num<Item>("carried", ITEM(carried_m_s2)).when([](const Item &x) { return x.carried_m_s2 > 0.0; }).since(1637));
+	f.push_back(num<Item>("carried_for", ITEM(carried_for_s)).when([](const Item &x) { return x.carried_for_s > 0.0; }).since(1637));
 	// (Stage 473) its sediment's strata, and what of its held-up solids arrived at a point: its shape, what the eye sees
 	// (no step and no reading reads them, so the digest does not)
 	f.push_back(list<Item>("strata", ITEM(strata), stratum_record).when([](const Item &x) { return !x.strata.empty(); }).since(473).not_digested());

@@ -8,6 +8,12 @@
   demo lesson at step 15). Each view now has its own entry. A balloon asked again at the same state is now
   answered with no solving or comparing (a counter, `Ui::balloon_compares`, in the test); no behaviour of the picture moves.
 
+## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
+
+- `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
+  Krause from 0 to 40 °C. Nothing is oxidised by it yet. A swirl that has died is forgotten, so a lab saved after it and
+  loaded goes on as the one that was not (D2).
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
@@ -278,6 +284,129 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1659.0 (2026-12-27, Stage 1659; main's sanitizers in 24 parts, and a run that did not end says so)
+
+- `docs/TDD_1659_SANITIZERS_IN_24.md`. Main's sanitizers are dealt to 24 parts, 16 at once at most: at 16 parts, 1,058 of 4,750 entries
+  never started on 2026-12-27. A run whose shards ran out of time is said as INCOMPLETE in `make errors`, and forgives no train. Tooling only.
+
+## 0.1657.3 (2026-12-27, Stage 1637; an open vessel shaken by the key spills, instead of being refused)
+
+- **A shake lasts the second it was asked for, and the LAB counts it down.** Watch pressed S once and
+  found the vessel still tilted 1 800 frames later: `shake_key`'s open branch returned before setting the
+  key's clock, so nothing ended a carry but letting go -- and the same omission left a vessel shaken
+  *where it stands* doing nothing at all, trading main's honest refusal for silence. The end went in the
+  lab rather than the screen because of the save (Watch's argument): a bench saved mid-shake must load
+  with that much of it left and end it itself, or it stands tilted for good while the bench it was copied
+  from stood level a moment later. `Item::carried_for_s` is saved and spent a step at a time -- after the
+  step it acted in, since the lab's steps are adaptive and one quiet step can be a whole second, which
+  spent first left nothing to spill at all. A bench saved three tenths into a shake and the bench it came
+  from hold 25.61871469694766 mL each. A clock belongs to its motion, too: a stopper put in under a
+  running shake ends it, where before an open vessel's leftover second became a stoppered one's stir and
+  Stage 560's two presses shook for three seconds.
+- **What the command's bound costs, measured, where it was claimed to cost nothing.** A key shake is near
+  4 g and is cut to the bound's 2 g; this stage said in four places that the cut cost nothing, "since
+  past about 1 g a vessel empties whatever the number". Through the same `held_at` the law reads, a 50 mL
+  beaker holding 74.6 mL to the brim holds 21.4 mL at 2 g and 7.0 mL at 4 g: a hand in earnest empties it
+  about three times as far. It is a named simplification toward less spilling, and the test now measures
+  both figures. The bound is still not widened to fit a number already seen.
+- Stage 560 refused to shake an open vessel -- "it is open: shaken, it would spill; a stopper in its
+  mouth first" -- because nothing modelled the spill. The promise is kept now rather than deleted: the
+  hand's acceleration settles the surface at `tan(turn) = a / g`, so what the vessel holds below its lip
+  at that turn (`contents::held_at`, the very function a pour asks) is all it holds, and the difference
+  is what it NO LONGER HOLDS -- a `swell`, as the kernel already means the word. The kernel's own
+  `overflow()` then takes the excess over the brim, the coat runs it down the outside, the floor catches
+  it. **This stage carries no liquid anywhere**: it says only that the vessel holds less. One measurement
+  of the hand's motion, two consequences -- shut it stirs (Stage 560, unchanged), open it spills.
+  Stage 560's two tests that asserted the refusal now assert the spill (`docs/TDD_1637_THE_SPILL.md`,
+  R-SAFE-4).
+- It holds to its own law with nothing fitted: the loss over a half-second carry measured 3.0712 mL
+  against the law's 3.0691 cm³, a tenth of a per cent apart.
+- **The screen's reading of the hand is NOT in this stage, and the gate is why.** The acceleration was
+  read from the pointer's path; a person-paced run of oil_and_water then could not get past its first
+  step, and watching the commands showed why -- an ordinary drag gave 20 m/s², the bound, 2 g, a 63°
+  again and again, flickering to nothing between. A pointer leaves one place and arrives at another with
+  nothing in between, and an arm cannot; no bound on that number mends it, since a one-frame jump
+  saturates whatever bound it is given. **It did not spill the oil**: measured with the volume
+  printed on every telling, the beaker holds 40.0303 mL throughout (40 mL sits low in it, and a swell
+  spills nothing while the liquid still fits under the lip). The oil never LEAVES its beaker, and step 1 asks
+  for 25 g of it in the blue one, so the pour never happens though the gestures are made; why it does not
+  is **not established** (a suspect, untested: the telling refreshed the screen the next click reads). A
+  claim that a command every frame stops the clock was made here and is **withdrawn, measured**: sixty
+  accepted commands over sixty frames take the clock the same sixty steps as an idle bench (70 → 130),
+  so there is no such hazard. The
+  input is wrong, not its size, so it is out:
+  the hand tells the lab nothing about a carry, exactly as before. Measured after: a drag across the
+  bench spills nothing (40.03032 mL before, 40.03033 after). **A carried vessel needs an arm of its
+  own** -- its own speed and acceleration, the cursor pulling it rather than placing it -- which is a
+  stage with a look to approve, and the inbox's to weigh.
+- In main that refusal could be reached only by the shake KEY (a hand's drag never sent a shake for an
+  open vessel at all), so the promise is kept exactly where it was made.
+- Said to the lab, not through `act()`, by Stage 1559's rule that "a hand is no gesture of its own".
+- No golden record moves (measured over the whole catalogue before the carry came out, and the person
+  runs after).
+
+## 0.1657.2 (2026-12-27, Stage 1652; one look for every card)
+
+- **Every card floating over the room has one look** (GAME_SPEC §13.26, "One look for every card";
+  `docs/TDD_1652_CARD_STYLE.md`; the user's play of 2026-12-27, item 5f): the vessel's hover card, the name card and
+  a source's box in a page or a table share one surface, edge and corner radius (`floating_card`; the hover card
+  loses the shadow it had: a shadow cannot fade with a card); a goal's
+  chip and a page's boxes share one inset look (`inset_box`). Before, four sets of colours and a square name card
+  against a rounded hover card. Test: `test_card_style.cpp`, at a person's pace.
+
+## 0.1657.1 (2026-12-27, Stage 1634; puzzle 25: a stirred unseeded cup starts by itself, and the puzzle says so)
+
+- Goals review (PZ1): run on the old goal, the cold cup stirred with no seed gives 2.2 g by 25 min and 2.5 g by 30: physics, kept; the explanation and the walk-through say it, and a test holds the measured numbers (`docs/TDD_1634_GOALS_REVIEW_25.md`). No kernel change, no record.
+
+## 0.1657.0 (2026-12-27, Stage 1657; make kernel-check runs the boiling layers too)
+
+- `docs/TDD_1599_THE_KERNEL_RUNS_EVERY_PUZZLE.md`. `lab_tests.layers_boil*` joins every puzzle and experiment in the run a kernel stage makes
+  before its ask: Stage 890 broke it, and no check before the land ran it. What is still left out is listed, with its cost. Tooling only.
+
+## 0.1656.0 (2026-12-27, Stage 1656; the shadow's reviewer is shown the ask and the user's answers)
+
+- `docs/TDD_1642_THE_SHADOW.md`. `make review-shadow` gives its reviewer the signed ask and the user's cited answers; a finding that such an
+  answer allows is kept as minor. Tooling only; the review gate is not changed.
+
+## 0.1650.3 (2026-12-27, Stage 1636; what was lifted leaves the bench's layer only where nothing is under it)
+
+- **What was lifted leaves the bench's layer only where nothing is under it** (GAME_SPEC 0.1632.0, §12.3 "A layer is
+  only a depth"; `docs/TDD_1636_SM1_ROWS.md`): in flames, the barium lifted from under the viewer's probe cable went up
+  to the hand's layer at once, and the cable seen through it changed at once (main's walk 52045730524, step 21, by
+  110.9 over 2 tiles). What stood on the bench's layer in the scene before stays there while its picture is over a
+  bar of the bench's (a rod, a clamp, a probe's cable), as a bar seen through glass is traced one way within a layer
+  and another from the layer in front. Test: `test_sm1_rows.cpp`, the barium carried at a person's
+  pace; the walk's helper shared (`sm1_walk.hpp`); `chem_tool smooth` names a probe's parts.
+
+## 0.1650.2 (2026-12-23, Stage 890; iron rusts, and iron(II) turns to rust, by the oxygen in its water)
+
+- `docs/TDD_890_IRON_RUSTS.md`. Iron in water under air loses about 0.1 mm a year, none with no oxygen; iron(II) goes to iron(III) hydroxide by
+  King 1998's five routes, in minutes above pH 8 and hardly at all in acid. Within a factor of 3 at five of six measured points.
+- Known wrong: iron(II) at pH 7 in water with no carbonate goes 8 times too slowly.
+- A gas dissolved in a cell where nothing can use it no longer shortens the step.
+- 129 readings in eight experiments pass their resolution, none of a report's: most in `henry` (its flask 791 to 741 kPa, the air's oxygen dissolving)
+  and `triiodide`; `activity_series`'s iron(II) sulfate reads 0.03 of a pH lower, by a trace of rust.
+- Known wrong: in a film dried to the edge of the activity model's range iron(II) rusts at about half its rate.
+
+## 0.1650.1 (2026-12-27, Stage 1646; a click that was never played)
+
+- **copper_ore's lesson is 14 minutes, not 42**: its drying step's click on 60x was never played, since the step had nothing but a
+  wait. It asks for the clock now, as the lesson's other fast steps do. A test refuses such a step (eight others are listed, owed), and
+  `make ask` names a lesson made more than a quarter longer (`docs/TDD_1646_A_CLICK_NEVER_PLAYED.md`).
+
+## 0.1650.0 (2026-12-27, Stage 1650; the main checkout off main)
+
+- Tooling only: `make errors` says when the main checkout is not on `main`, where a train that passed is pushed and never settled
+  (`docs/TDD_1650_CHECKOUT_OFF_MAIN.md`).
+
+## 0.1643.2 (2026-12-27, Stage 1633; the acid in a reaction sign is written as the species table writes it)
+
+- `docs/TDD_1633_ACID_SPELLING.md`, GAME_SPEC §13.24, §18 RS3. Chalk in acetic acid told `CaCO3(s) + 2 HCH3COO(aq) -> ...`
+  (Stage 1542 had taken that spelling for retired: it was not); a salt or acid a sign pairs from two ions is now written as the
+  table's neutral species of the same atoms where there is one (`CH3COOH`), else as paired. RS3 holds every term of a sign
+  to it. The pairing is matched by the ions a species is made of (so a covalent isomer is never one), the spellings are made by the table's serial, and a loaded log's rows are respelt (one row for the old and the new spelling); the pairings it respells are named in the TDD. A doc edit from the Inbox: the owed read of stage C's air and limewater sources is stage D's own science review's,
+  on two conditions (`docs/roadmap/COMPENDIUM_VIEWS.md`, `docs/TDD_1622_MIXTURES_DATA.md`). No record moves.
 
 ## 0.1643.1 (2026-12-27, Stage 1642; the shadow)
 

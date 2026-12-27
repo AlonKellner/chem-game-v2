@@ -204,6 +204,11 @@ constexpr Rect BENCH{ 400, 440, static_cast<float>(glass::BENCH_W_PX), static_ca
 // (Stage 779, the mockup) a narrow tab on the screen's edge, its name upright
 constexpr float BOOKNOTE_W = 40, BOOKNOTE_H = 112, BOOKNOTE_TOP = 300, BOOKNOTE_GAP = 20; // a booknote, its column's top, the gap to its panel
 constexpr float CARD_RADIUS = 12, CARD_SHADOW = 14; // (Stage 779) a panel's card: its corners, its shadow's reach
+// (Stage 1652, GAME_SPEC §13.26, the user's play of 2026-12-27: "many style mismatches") the look of a card that floats over the
+// room (a vessel's hover card, a name card, a page's preview, a layer's card): its surface and its edge; and of a box inset in
+// one (a goal's chip, a page's boxes): its fill and its edge. Every such card is drawn by `floating_card`, every box by `inset_box`
+constexpr uint32_t CARD_SURFACE = 0x2b2f36ff, CARD_BORDER = 0x5a6270ff, INSET_FILL = 0x30353cff, INSET_EDGE = 0x4a5260ff;
+constexpr float INSET_RADIUS = 6;
 // (Stage 779, the mockup; inbox q335 a) the clock's pill at the screen's top right, a booknote: under it the menu, a card
 // of what the top bar held (the experiments, pause, the speed, check every step, reset, the notebook, lights, debug,
 // notices), laid out in a space of its own as every panel is (5 of PANEL_SPACE)
@@ -1920,18 +1925,29 @@ struct Ui::Impl {
 	struct Shaking {
 		std::string who, next; // what is shaken; what a key was last pressed for
 		std::vector<std::array<double, 3>> seen;
+	double m_s2 = 0.0; // (Stage 1637) the carry's acceleration as the lab was last told it, m/s^2
 		double at_s = 0.0, w_kg = 0.0;
 		double key_since = 0.0, key_left = 0.0;
+		// (Stage 1637) which motion the key's clock is running for: an OPEN vessel is carried hard and spills, a shut one
+		// is stirred. A stopper put in, or taken out, under a running shake ends it -- the clock belongs to the motion
+		bool key_open = false;
 		bool standing = false; // a key's shake of what stands, not of what is in hand (that ends as it is put down)
 		bool asked = false; // a tutorial's step asked for it since it was picked up: it may be put down where the hand likes
 	} shaking;
 	static constexpr double KEY_M_S = 1.6, KEY_PER_S = 4.0; // (the command's own)
+	// (Stage 1637) the most acceleration the lab is told of, m/s^2: the `shake` command's own bound, about 2 g. A hand's
+	// hardest shake is nearer 4 g (2 pi KEY_PER_S KEY_M_S), and is cut to this, which makes the spill smaller and not the
+	// same: a 50 mL beaker holds 21.4 mL at 2 g and 7.0 at 4 g. A named simplification; the bound stands as written
+	// (Stage 1637) the most a hand is taken to accelerate a vessel it carries; the key uses it, the pointer no longer does
+	static constexpr double MOST_M_S2 = 20.0;
 	bool shakes_by_hand() const; // whether what is in hand could be shaken (shut or not)
 	int key_shakes() const; // what S shakes: what is in hand, or with nothing in hand the one vessel chosen (-1: nothing)
 	bool shake_asked() const; // whether a tutorial's step, if one leads, asks for a shake
 	bool shake_key(); // S pressed: a second more of it; false: nothing to shake
 	void shake_frame(double seconds);
 	void shake_give(double m_s, double per_s);
+	void carry_give(double m_s2, double for_s);
+	void carry_ends(); // (Stage 1637) the carry over: the lab told, not a gesture made // (Stage 1637) an OPEN vessel in hand: how hard it is being accelerated
 	float shake_offset(int index) const; // how far a key's shake has it from the hand, or from where it stands (over it), px down
 	bool putting_down = false; // a press while carrying: its release puts it down
 	// A press over a vessel: a pour by hand (Stage 27; Stage 31). What is in hand goes from the hand to where its
@@ -4289,6 +4305,24 @@ struct Ui::Impl {
 			list.commands.back().width = std::max(2.0f, radius);
 			list.commands.back().count = shadow;
 		}
+	}
+	// (Stage 1652) a card floating over the room, in the one look: its surface, rounded corners and edge, all at `share` of
+	// their strength (a card fading in or out). No shadow: the host paints a shadow at a fixed strength, so one under a card
+	// fading in would stand at once (SM1); the edge sets the card off the room
+	void floating_card(const Rect &r, float share = 1.0f) {
+		const auto weak = [share](uint32_t colour) {
+			return (colour & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(colour & 0xffu) * std::clamp(share, 0.0f, 1.0f)));
+		};
+		card(r, weak(CARD_SURFACE), CARD_RADIUS);
+		rounded_outline(r, weak(CARD_BORDER), CARD_RADIUS, 1.0f);
+	}
+	// (Stage 1652) a box inset in a card, in the one look: its fill and its edge, rounded alike, at `share`
+	void inset_box(const Rect &r, float share = 1.0f, uint32_t fill = INSET_FILL, uint32_t edge = INSET_EDGE) {
+		const auto weak = [share](uint32_t colour) {
+			return (colour & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(colour & 0xffu) * std::clamp(share, 0.0f, 1.0f)));
+		};
+		card(r, weak(fill), INSET_RADIUS);
+		rounded_outline(r, weak(edge), INSET_RADIUS, 1.0f);
 	}
 	// (Stage 61) a picture over a rectangle, as the screen paints it: no part of the room (the pass never sees it)
 	void image(const Rect &r, const Picture &p);
