@@ -4,7 +4,6 @@
 // mechanism: a hash of every command the notebook paints over its body (its type, colour, widths, places, texts: the bits of
 // each), in five states at a person's pace, and the places the screen finds its search, its chips, its button, its rows
 // and a slot of the table at, from the sums the base made them by. Compiles on the base: it uses nothing of the tab.
-#define REFBODY_BASE
 #include "reference_hand.hpp"
 
 #include "lab/compendium.hpp"

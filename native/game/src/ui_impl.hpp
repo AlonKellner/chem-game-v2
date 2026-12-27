@@ -517,8 +517,29 @@ constexpr Rect NOTEBOOK{ DETAILS_X - 540, 64, 530, 1010 }; // the notebook (Stag
 // own is the identity (s 1, no offset, dh = NOTEBOOK.h): nothing of it moves. A host wider than the design keeps s 1 and
 // is centred; one narrower scales (s = width / 530) down to REF_MIN_S, past which it is `usable` no more (a note is drawn in
 // its place, nothing answers a press); a taller host lengthens the design (dh = 100 + height / s: the list's window and
-// the page's view grow, nothing else), a shorter one is usable down to REF_MIN_H design px of body.
-constexpr float REF_DESIGN_W = NOTEBOOK.w, REF_MIN_S = 0.6f, REF_MIN_H = 420.0f;
+// the page's view grow, nothing else), a shorter one is usable down to REF_MIN_H design px of body (computed below).
+//
+// The least a body needs is COMPUTED, from the layout's own constants (reflayout::), so that a later layout change moves the floor: each
+// body's design height is the offset of its foot line from the body's top, and the floor is the largest of them. The periodic table is
+// the tallest: its last row ends at PT_Y + 8 rows + the f-block's gap + a tile, and its foot line stands under it. The list needs its
+// header and chips (LIST_TOP) and three rows in its window; a page needs its view to hold its title and a row of fields. A part of a page
+// taller than its view (a calculator's answer) is held to the view by its own rule (page_part_shown, painted clamped to the view).
+namespace reflayout {
+constexpr float BODY_TOP = 100.0f; // the design body's top, from the notebook's (the reference page's strip above it)
+constexpr float PT_PITCH_X = 27.0f, PT_PITCH_Y = 43.0f, PT_W = 25.0f, PT_H = 40.0f, PT_F_GAP = 12.0f, PT_FOOT_ROOM = 24.0f; // the table's tiles; the foot line's room under the last row
+constexpr float PT_Y_OFF = 196.0f; // the first row's top, from the notebook's
+constexpr int PT_LAST_ROW = ptable::BLOCKS[std::size(ptable::BLOCKS) - 1].row + 2; // (the f-block's second row)
+constexpr float COMP_ROW = 44.0f;
+constexpr float LIST_TOP = 280.0f, LIST_FOOT = 38.0f; // the list's window: its top from the notebook's, and the foot under it (dh - LIST_TOP - LIST_FOOT)
+constexpr float LIST_MIN_ROWS = 3.0f;
+constexpr float PAGE_TOP = 142.0f, PAGE_FOOT = 36.0f, PAGE_MIN_VIEW = 160.0f; // the page's view
+constexpr float table_body() { return PT_Y_OFF + static_cast<float>(PT_LAST_ROW) * PT_PITCH_Y + PT_F_GAP + PT_H + PT_FOOT_ROOM - BODY_TOP; }
+constexpr float list_body() { return LIST_TOP + LIST_MIN_ROWS * COMP_ROW + LIST_FOOT - BODY_TOP; }
+constexpr float page_body() { return PAGE_TOP + PAGE_MIN_VIEW + PAGE_FOOT - BODY_TOP; }
+constexpr float most(float a, float b) { return a > b ? a : b; }
+constexpr float least_body() { return most(table_body(), most(list_body(), page_body())); } // the design body's least height
+} // namespace reflayout
+constexpr float REF_DESIGN_W = NOTEBOOK.w, REF_MIN_S = 0.6f, REF_MIN_H = reflayout::least_body();
 constexpr Rect REF_DESIGN{ NOTEBOOK.x, NOTEBOOK.y + 100, NOTEBOOK.w, NOTEBOOK.h - 100 };
 struct RefMap {
 	Rect host; // where the body is shown on the screen
@@ -1361,14 +1382,14 @@ struct Ui::Impl {
 	std::string comp_label; // a label chip chosen; "" none
 	float comp_from = 0.0f, comp_to = 0.0f; // the list's scroll, px: shown from `from` toward `to` since `comp_since` (SM1)
 	double comp_since = 0.0;
-	static constexpr float COMP_ROW = 44.0f, COMP_HEAD = 26.0f, COMP_FADE_PX = 14.0f;
+	static constexpr float COMP_ROW = reflayout::COMP_ROW, COMP_HEAD = 26.0f, COMP_FADE_PX = 14.0f;
 	// (Stage 1649) the body's design height of the host in hand (ref_cur), the notebook's where none is: the list's window, the page's
 	// view and the foot stand on it (the notebook's 1010: COMP_LIST 692 tall, PAGE_VIEW NOTEBOOK.h - 178)
 	float ref_dh() const;
 	float ref_ux(float x) const { return ref_cur != nullptr ? ref_cur->ux(x) : x; } // a point of the screen in the host's design (the notebook's: itself)
 	float ref_uy(float y) const { return ref_cur != nullptr ? ref_cur->uy(y) : y; }
 	Rect ref_to_screen(const Rect &r) const { return ref_cur != nullptr ? ref_cur->to_host(r) : r; } // a box of the host's design on the screen (Stage 1649: a name's spot, a card's word)
-	Rect comp_list() const { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 280, NOTEBOOK.w - 40, ref_dh() - 318.0f }; }
+	Rect comp_list() const { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + reflayout::LIST_TOP, NOTEBOOK.w - 40, ref_dh() - reflayout::LIST_TOP - reflayout::LIST_FOOT }; }
 	static Rect comp_search(); // (Stage 1411; Stage 1487: the views' switch retired, the field the full width)
 	bool compendium_shown() const { return comp_views_shown() && !comp_table; } // (the list: no page over it, Stage 1295; the tab's choice, Stage 1411)
 	struct CompEntry { // a line of the list: a letter's head or a row, at `y` from the list's top
@@ -1453,8 +1474,8 @@ struct Ui::Impl {
 	std::map<int, double> pt_dot_since; // a slot's "new" dot seen: when (its fade out)
 	int pt_rest_z = 0; // the slot the pointer (or the keys' focus) rests on, since pt_rest_since; 0 none
 	double pt_rest_since = 0.0;
-	static constexpr float PT_PITCH_X = 27.0f, PT_PITCH_Y = 43.0f, PT_W = 25.0f, PT_H = 40.0f, PT_F_GAP = 12.0f;
-	static constexpr float PT_X = NOTEBOOK.x + 23, PT_Y = NOTEBOOK.y + 196;
+	static constexpr float PT_PITCH_X = reflayout::PT_PITCH_X, PT_PITCH_Y = reflayout::PT_PITCH_Y, PT_W = reflayout::PT_W, PT_H = reflayout::PT_H, PT_F_GAP = reflayout::PT_F_GAP;
+	static constexpr float PT_X = NOTEBOOK.x + 23, PT_Y = NOTEBOOK.y + reflayout::PT_Y_OFF;
 	static Rect pt_cell(int column, int row); // a place of the table on the screen (column 1 to 18, row 0 to 8)
 	std::vector<ptable::Slot> pt_slots() const; // the 118, as the memory and the sources have them
 	int pt_at(float x, float y) const; // the slot at a point of the design while the table is shown; 0 none
@@ -1483,7 +1504,7 @@ struct Ui::Impl {
 	mutable std::shared_ptr<const page::Works> works_read;
 	const page::Works &works() const;
 	const chemdata::Sources *sources_now() const; // trust_data.sources, read once
-	Rect page_view() const { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 142, NOTEBOOK.w - 40, ref_dh() - 178.0f }; }
+	Rect page_view() const { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + reflayout::PAGE_TOP, NOTEBOOK.w - 40, ref_dh() - reflayout::PAGE_TOP - reflayout::PAGE_FOOT }; }
 	static Rect page_back() { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 110, 84, 28 }; } // (Stage 1486: under the strip's second row)
 	bool page_shown() const { return body_hosted() && !page_open.empty(); }
 	struct PagePart { // a part of the page, its rectangle on the page (x the screen's, y from the page's top)
@@ -1549,6 +1570,7 @@ struct Ui::Impl {
 	// in conditions, run as a Job off the frame, its result eased in
 	std::string pred_with; // the second substance chosen ("" none)
 	bool pred_picking = false; // its search open, typed into
+	bool pred_over = false; // (Stage 1649) its list stands over its button, not under it: decided as the search opens, kept while it is open (SM1)
 	std::string pred_query;
 	float pred_pick_from = 0.0f; // the search's share when it last turned (it fades as a card)
 	double pred_pick_since = 0.0;
@@ -1582,6 +1604,8 @@ struct Ui::Impl {
 	Rect pred_list_rect() const; // the search, over the page under its "with"
 	Rect pred_choice_rect(size_t k) const;
 	Rect pred_search_rect() const;
+	static float pred_most_h(); // the room the longest list takes, its box
+	bool pred_overflows() const; // the longest list would leave the page's view under the button
 	void pred_reset(); // a new page: the defaults, nothing chosen, nothing asked
 	void pred_run(); // the conditions asked of a Job
 	void pred_follow(); // with each frame: an answer taken, the height eased toward what is laid

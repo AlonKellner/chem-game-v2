@@ -195,21 +195,32 @@ auto Ui::Impl::pred_choices() const -> std::vector<std::string> {
 	return out;
 }
 
-// (Stage 1649, RB1) the search hangs under its "with" button; where that would leave the page's view (a body in a rectangle, or a page
-// scrolled with the button low) it stands over the button instead, and where it fits in neither it is held within the view. The room it
-// takes is the most the list can take, so that it does not jump as the typing narrows it (SM1)
+// (Stage 1649, RB1, SM1) the search hangs under its "with" button; where the most it can take (8 rows and its note) would leave the page's
+// view as it OPENS, it stands over the button instead (pred_over: decided once, kept while it is open, so that a page scrolled under it
+// moves it as it moves the button, never at once from one side to the other), and it is held within the view. The room it takes is the
+// most, not its rows', so it does not jump as the typing narrows it
+auto Ui::Impl::pred_most_h() -> float {
+	return 6.0f + FIELD_H + 4.0f + static_cast<float>(PRED_LIST_MOST) * PRED_ROW + 4.0f + 22.0f; // (the box's margin over the field; under its last row, and its note)
+}
+
+auto Ui::Impl::pred_overflows() const -> bool {
+	for (const PagePart &p : page_now().parts) {
+		if (p.name == "page:predict:with") {
+			const Rect w = page_rect(p), v = page_view();
+			return w.y + w.h + 4.0f - 6.0f + pred_most_h() > v.y + v.h;
+		}
+	}
+	return false;
+}
+
 auto Ui::Impl::pred_search_rect() const -> Rect {
 	for (const PagePart &p : page_now().parts) {
 		if (p.name == "page:predict:with") {
 			const Rect w = page_rect(p), v = page_view();
-			constexpr float ABOVE_LIST = 6.0f, BELOW_LIST = 4.0f + 22.0f; // (the list box's margin over the field; under its last row, and its note)
-			const float most = ABOVE_LIST + FIELD_H + 4.0f + static_cast<float>(PRED_LIST_MOST) * PRED_ROW + BELOW_LIST;
-			float top = w.y + w.h + 4.0f - ABOVE_LIST; // the list box's top, under the button
-			if (top + most > v.y + v.h) {
-				top = w.y - 4.0f - most; // over it
-			}
-			top = std::max(v.y, std::min(top, v.y + v.h - most)); // (and held in the view, the top the one that stays)
-			return Rect{ w.x, top + ABOVE_LIST, PRED_LIST_W, FIELD_H };
+			const float most = pred_most_h();
+			float top = pred_over ? w.y - 4.0f - most : w.y + w.h + 4.0f - 6.0f; // the list box's top: over the button, or under it
+			top = std::max(v.y, std::min(top, v.y + v.h - most)); // (held in the view, the top the one that stays)
+			return Rect{ w.x, top + 6.0f, PRED_LIST_W, FIELD_H };
 		}
 	}
 	return Rect{};
@@ -315,6 +326,7 @@ auto Ui::Impl::pred_write() -> void {
 auto Ui::Impl::pred_part_press(const PagePart &p) -> bool {
 	if (p.name == "page:predict:with") {
 		pred_picking = !pred_picking;
+		pred_over = pred_picking && pred_overflows(); // (the side it opens on)
 		pred_pick_from = cards::share(pred_pick_from, !pred_picking, pred_pick_since, a11y_clock);
 		pred_pick_since = a11y_clock;
 		pred_query.clear();

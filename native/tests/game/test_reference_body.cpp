@@ -2,7 +2,7 @@
 // S5 of the screen-information redesign, q1792): the compendium's body drawn into a rectangle the screen gives (Screen's right-edge
 // reference tab), with its presses, its names and its scroll, from one state shared with the notebook's reference page. Played at a
 // person's pace: the pointer goes where a hand goes, a frame at a time, and finds a thing only where the screen shows it.
-#include "reference_hand.hpp"
+#include "reference_tab.hpp"
 
 #include "lab/compendium.hpp"
 #include "lab/periodic_table.hpp"
@@ -17,8 +17,8 @@ namespace {
 
 const Box TALL{ 1500.0f, 60.0f, 380.0f, 900.0f }; // a tall narrow one at the right edge
 const Box MID{ 1500.0f, 60.0f, 380.0f, 500.0f }; // half as tall: a page scrolls in it
-const Box LEAST{ 1500.0f, 60.0f, 320.0f, 310.0f }; // the least that shows: 60% of the width, and the table's height at that scale (310 px: 516 design px)
-const Box UNDER_H{ 1500.0f, 60.0f, 320.0f, 309.0f }; // a pixel under it in height
+const Box LEAST{ 1500.0f, 60.0f, 320.0f, 312.0f }; // the least that shows at 320 wide: the table's height (516 design px) at that scale, 311.6 px
+const Box UNDER_H{ 1500.0f, 60.0f, 320.0f, 311.0f }; // a pixel under it in height (515 design px)
 const Box UNDER_W{ 1500.0f, 60.0f, 317.0f, 700.0f }; // and in width (a scale under 60%)
 const Box SMALL{ 900.0f, 300.0f, 330.0f, 420.0f }; // a small one: 62% of the body's width, 70% of its height
 
@@ -45,7 +45,7 @@ void check_within(Hand &hand, const Box &box, const std::string &what) {
 TEST_CASE("reference body: RB1 fires on a body that draws or answers outside its rectangle, and holds for one that does not (Stage 1649)") {
 	Hand hand;
 	hand.remember(progress_of(many(), {}));
-	hand.tab(TALL);
+	tab(hand, TALL);
 	hand.pause(0.5);
 	const Extra body = body_of(hand, TALL);
 	REQUIRE(body.count > 5);
@@ -84,7 +84,7 @@ TEST_CASE("reference body: the list in a tall narrow rectangle at the right edge
 	Hand hand;
 	hand.remember(progress_of(many(), {}));
 	CHECK_FALSE(hand.seen("compendium:search")); // (the notebook shut, the tab not given)
-	hand.tab(TALL);
+	tab(hand, TALL);
 	hand.pause(0.5);
 	REQUIRE(hand.seen("compendium:search"));
 	CHECK(hand.seen("compendium:ptable"));
@@ -102,12 +102,12 @@ TEST_CASE("reference body: the list in a tall narrow rectangle at the right edge
 		CHECK_MESSAGE((e.x >= TALL.x - 0.75f && e.x + e.w <= TALL.x + TALL.w + 0.75f && e.y >= TALL.y - 0.75f && e.y + e.h <= TALL.y + TALL.h + 0.75f), e.name << " is outside the tab");
 	}
 	check_within(hand, TALL, "the list in the tall one");
-	hand.tab(SMALL);
+	tab(hand, SMALL);
 	hand.pause(0.5);
 	CHECK(hand.seen("compendium:search"));
 	check_within(hand, SMALL, "the list in the small one");
 	// the body's own text is smaller in the narrower one: its scale is the width's
-	hand.tab(TALL);
+	tab(hand, TALL);
 	hand.pause(0.3);
 	float title = 0.0f;
 	{
@@ -126,7 +126,7 @@ TEST_CASE("reference body: a rectangle too small for the body says so, finds not
 	hand.remember(progress_of(many(), {}));
 	const Box narrow{ 1500.0f, 60.0f, 300.0f, 900.0f }, low{ 1000.0f, 60.0f, 530.0f, 300.0f };
 	for (const Box &box : { narrow, low }) {
-		hand.tab(box);
+		tab(hand, box);
 		hand.pause(0.5);
 		CHECK_FALSE(hand.seen("compendium:search"));
 		CHECK_FALSE(hand.seen("compendium:ptable"));
@@ -142,13 +142,13 @@ TEST_CASE("reference body: a rectangle too small for the body says so, finds not
 		CHECK(hand.ui->compendium_page().empty());
 	}
 	// the least that shows (every body of it: the next test): 60% of the width (320 px of 530) and the table's height (LEAST.h)
-	hand.tab(LEAST);
+	tab(hand, LEAST);
 	hand.pause(0.3);
 	CHECK(hand.seen("compendium:search"));
 	check_within(hand, LEAST, "the least");
 	// and a pixel under it, in either way: too small
 	for (const Box &box : { UNDER_H, UNDER_W }) {
-		hand.tab(box);
+		tab(hand, box);
 		hand.pause(0.3);
 		CHECK_FALSE(hand.seen("compendium:search"));
 		CHECK_FALSE(hand.seen("compendium:ptable"));
@@ -161,7 +161,7 @@ TEST_CASE("reference body: a rectangle too small for the body says so, finds not
 TEST_CASE("reference body: a search, a chip, a row's page, back, the door to the table, a slot's page, and back to the list, all pressed in the tab at a person's pace: the notebook is left shut (Stage 1649)") {
 	Hand hand;
 	hand.remember(progress_of(many(), { "Cu", "H", "O", "Fe", "C" }));
-	hand.tab(TALL);
+	tab(hand, TALL);
 	hand.pause(0.5);
 	const size_t all = hand.ui->compendium_rows().size();
 	// the list's own chips: solids only, then all again
@@ -220,13 +220,13 @@ TEST_CASE("reference body: a search, a chip, a row's page, back, the door to the
 TEST_CASE("reference body: the table fits the rectangle: its 118 slots and its two f-block rows lie within it, scaled by the width, the smallest rectangle too (RB1) (Stage 1649)") {
 	Hand hand;
 	hand.remember(progress_of(many(), { "Cu", "H", "O", "Fe", "C", "Na" }));
-	hand.tab(TALL);
+	tab(hand, TALL);
 	hand.pause(0.3);
 	hand.press("compendium:ptable");
 	hand.pause(1.0);
 	REQUIRE(hand.ui->compendium_view() == "periodic table");
 	for (const Box &box : { TALL, SMALL }) {
-		hand.tab(box);
+		tab(hand, box);
 		hand.pause(0.5);
 		float x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f;
 		REQUIRE(hand.seen("ptable:1", x0, y0));
@@ -242,7 +242,7 @@ TEST_CASE("reference body: the table fits the rectangle: its 118 slots and its t
 		check_within(hand, box, "the table");
 	}
 	// a slot's cell is the notebook's 25 x 40 at the scale
-	hand.tab(TALL);
+	tab(hand, TALL);
 	hand.pause(0.3);
 	bool matched = false;
 	for (const lab::a11y::Element &e : hand.ui->elements()) {
@@ -261,7 +261,7 @@ TEST_CASE("reference body: one state in two hosts: a page opened in the tab is t
 	hand.open_compendium();
 	hand.press("notebook:close");
 	hand.pause(0.5);
-	hand.tab(TALL); // (800..1330 the notebook's, 1500..1880 the tab's: side by side)
+	tab(hand, TALL); // (800..1330 the notebook's, 1500..1880 the tab's: side by side)
 	hand.pause(0.5);
 	CHECK(hand.count_prefix("Compounds you have met") == 1);
 	// a page opened in the tab: the notebook, opened after it, shows the page
@@ -302,7 +302,7 @@ TEST_CASE("reference body: one state in two hosts: a page opened in the tab is t
 TEST_CASE("reference body: the wheel scrolls the list under the pointer in the tab, a row a notch, and a page's view (Stage 1649)") {
 	Hand hand;
 	hand.remember(progress_of(many(), {}));
-	hand.tab(MID);
+	tab(hand, MID);
 	hand.pause(0.5);
 	const std::vector<std::string> rows = hand.ui->compendium_rows();
 	REQUIRE(rows.size() > 12);
@@ -337,7 +337,7 @@ TEST_CASE("reference body: the wheel scrolls the list under the pointer in the t
 TEST_CASE("reference body: a name in the tab opens its card beside the tab, on the screen, not over it (Stage 1649)") {
 	Hand hand;
 	hand.remember(progress_of(many(), {}));
-	hand.tab(TALL);
+	tab(hand, TALL);
 	hand.pause(0.5);
 	hand.press("compendium:search");
 	hand.type("wat");
@@ -370,7 +370,7 @@ TEST_CASE("reference body: a name in the tab opens its card beside the tab, on t
 TEST_CASE("reference body: at a person's pace, the door to the table in the tab eases: the list and the button fade out as the table fades in, no frame's jump (SM1) (Stage 1649)") {
 	Hand hand;
 	hand.remember(progress_of(many(), { "Cu", "H", "O" }));
-	hand.tab(TALL);
+	tab(hand, TALL);
 	hand.pause(0.5);
 	float bx = 0.0f, by = 0.0f;
 	REQUIRE(hand.seen("compendium:ptable", bx, by));
@@ -418,7 +418,7 @@ TEST_CASE("reference body: at a person's pace, the door to the table in the tab 
 TEST_CASE("reference body: a tab given and shut draws nothing and finds nothing, and the notebook alone shows the body as it did (Stage 1649)") {
 	Hand hand;
 	hand.remember(progress_of(many(), {}));
-	hand.tab(TALL, false);
+	tab(hand, TALL, false);
 	hand.pause(0.3);
 	CHECK_FALSE(hand.seen("compendium:search"));
 	hand.open_compendium();
@@ -426,7 +426,7 @@ TEST_CASE("reference body: a tab given and shut draws nothing and finds nothing,
 	float sx = 0.0f, sy = 0.0f;
 	REQUIRE(hand.seen("compendium:search", sx, sy));
 	CHECK_FALSE(TALL.has(sx, sy));
-	hand.tab(TALL, true);
+	tab(hand, TALL, true);
 	hand.pause(0.3);
 	float tx = 0.0f, ty = 0.0f;
 	REQUIRE(hand.seen("compendium:search", tx, ty));
@@ -492,7 +492,7 @@ void check_answer_painted(Hand &hand, const Box &box, const std::string &what) {
 // silver nitrate's page, in the tab, the notebook shut
 void open_silver(Hand &hand) {
 	hand.remember(progress_of({ "silver_nitrate_aq", "sodium_chloride_aq" }, {}));
-	hand.tab(MID);
+	tab(hand, MID);
 	hand.pause(0.5);
 	hand.press("compendium:search");
 	hand.type("agno");
@@ -616,7 +616,7 @@ TEST_CASE("reference body: a calculator's answer in the tab: a grey name not yet
 TEST_CASE("reference body: a page's door to another page in the tab (page:goto) and its source's box on a property row (Stage 1649)") {
 	Hand hand;
 	hand.remember(progress_of(many(), { "Cu" }));
-	hand.tab(TALL);
+	tab(hand, TALL);
 	hand.pause(0.5);
 	hand.press("compendium:ptable");
 	hand.pause(1.0);
@@ -681,7 +681,7 @@ TEST_CASE("reference body: the tab covers the room: a burner card's knob and the
 TEST_CASE("reference body: at the least rectangle every body lies within it: the list, the table, an element's page, a substance's page, the calculator's search open, a source's box; a pixel under it says 'too small' and answers nothing (RB1) (Stage 1649)") {
 	Hand hand;
 	hand.remember(progress_of(many(), { "Cu", "H", "O", "Fe", "C", "Na" }));
-	hand.tab(LEAST);
+	tab(hand, LEAST);
 	hand.pause(0.5);
 	check_within(hand, LEAST, "the list at the least");
 	hand.press("compendium:ptable");
@@ -709,7 +709,7 @@ TEST_CASE("reference body: at the least rectangle every body lies within it: the
 	check_within(hand, LEAST, "a substance's page at the least");
 	// a pixel under: nothing found, nothing answered
 	for (const Box &box : { UNDER_H, UNDER_W }) {
-		hand.tab(box);
+		tab(hand, box);
 		hand.pause(0.3);
 		CHECK_FALSE(hand.seen("page:back"));
 		const std::string page = hand.ui->compendium_page();
@@ -723,7 +723,7 @@ TEST_CASE("reference body: at the least rectangle every body lies within it: the
 TEST_CASE("reference body: at the least rectangle a calculator's search open and a source's box open, and an answer's box painted whole of what is in view (RB1) (Stage 1649)") {
 	Hand hand;
 	hand.remember(progress_of({ "silver_nitrate_aq", "sodium_chloride_aq" }, {}));
-	hand.tab(LEAST);
+	tab(hand, LEAST);
 	hand.pause(0.5);
 	hand.press("compendium:search");
 	hand.type("agno");
@@ -750,7 +750,7 @@ TEST_CASE("reference body: at the least rectangle a calculator's search open and
 TEST_CASE("reference body: a long source in the least rectangle: its box is held within the tab, above or below its marker (RB1) (Stage 1649)") {
 	Hand hand;
 	hand.remember(progress_of({ "sodium_chloride", "potassium_nitrate_aq" }, {}));
-	hand.tab(LEAST);
+	tab(hand, LEAST);
 	hand.pause(0.5);
 	hand.press("compendium:search");
 	hand.type("nacl");
@@ -809,4 +809,42 @@ TEST_CASE("reference body: with the search open a page scrolled under it moves t
 		}
 	}
 	CHECK_MESSAGE(worst <= 8.0f, "the list moved " << worst << " px in a frame");
+}
+
+TEST_CASE("reference body: the least rectangle is computed from the layout, not chosen: the table's last row and its foot line stand within it, tight to it; the API says where it is (Stage 1649)") {
+	Hand hand;
+	hand.remember(progress_of(many(), { "Cu", "H", "O", "Fe", "C", "Na" }));
+	tab(hand, TALL);
+	hand.pause(0.3);
+	hand.press("compendium:ptable");
+	hand.pause(1.0);
+	REQUIRE(hand.ui->compendium_view() == "periodic table");
+	// where the table's last row ends in the body's own px (lawrencium: the actinides' row), from the tab it is drawn in
+	const float s_tall = TALL.w / 530.0f;
+	float cx = 0.0f, cy = 0.0f;
+	REQUIRE(hand.seen("ptable:103", cx, cy));
+	const float last_bottom = (cy + 20.0f * s_tall - TALL.y) / s_tall;
+	float lw = 0.0f, lh = 0.0f;
+	lab::Ui::reference_least(320.0f, lw, lh);
+	CHECK(lw == doctest::Approx(320.0f));
+	const float body = lh / (lw / 530.0f); // the body's design px at the least
+	// the foot line (12 px) stands under the last row, and the floor is no taller than that and its room (a table made taller than the floor
+	// moves this, or the floor)
+	CHECK_MESSAGE(body >= last_bottom + 12.0f, "the floor " << body << " design px; the last row ends at " << last_bottom);
+	CHECK_MESSAGE(body <= last_bottom + 36.0f, "the floor " << body << " design px; the last row ends at " << last_bottom << ": the floor is not tight");
+	// the floor's own rectangle shows the body, a pixel under it does not, and the width's floor is the same by scale
+	const Box at{ 1500.0f, 60.0f, lw, lh + 0.5f }, under{ 1500.0f, 60.0f, lw, lh - 1.0f };
+	tab(hand, at);
+	hand.pause(0.3);
+	CHECK(hand.seen("ptable:103"));
+	check_within(hand, at, "the table at the floor the API gives");
+	tab(hand, under);
+	hand.pause(0.3);
+	CHECK_FALSE(hand.seen("ptable:103"));
+	// the list and a page need no more than the table: the list's window holds rows, a page's view its title and fields (RB1 at the floor)
+	lab::Ui::reference_least(530.0f, lw, lh);
+	CHECK(lw == doctest::Approx(530.0f));
+	CHECK(lh == doctest::Approx(body)); // (at the body's own width the design is the px)
+	lab::Ui::reference_least(100.0f, lw, lh);
+	CHECK(lw == doctest::Approx(318.0f).epsilon(0.001)); // (a narrower one is raised to 60%)
 }

@@ -6,9 +6,12 @@
   screen-information redesign, q1792). The list, a substance's or an element's page and the periodic table are laid out once, in the notebook's own
   coordinates, and shown in any rectangle the screen gives by a uniform scale (`Ui::set_reference_tab`; the notebook's reference page is the identity
   case: no command of it moves, pinned against the base). One state in two hosts: a page opened in the tab is the page the notebook shows, a search, a
-  chip, a scroll, the door the same. Presses, names, the wheel and the cards work in the rectangle; a rectangle under 60% of the body's width or 420
-  design px of its height says "too small". A host without the reference strip has the table's own "compounds" button (`ptable:compounds`). No
-  behaviour of the notebook changes: no digest, no record moves.
+  chip, a scroll, the door the same. Presses, names, the wheel and the cards work in the rectangle; a rectangle under 60% of the body's width or under the
+  height its tallest body needs (computed from the layout's constants: the table's last row and its foot line, 516 design px; `Ui::reference_least`)
+  says "too small". A calculator's answer taller than the page's view is painted as far as the view, and a source's box is held within it. A host without the reference strip has the table's own "compounds" button (`ptable:compounds`). The
+  notebook's reference page is pinned against the base and changes in one place: with the calculator's "with ..." search open and its button low
+  on the page (the longest list would not fit under it), the list stands over the button, the side decided as the search opens and kept while it
+  is open (it was under the button always, and could pass the view's foot). No digest, no record moves.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

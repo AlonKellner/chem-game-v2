@@ -136,9 +136,6 @@ struct Hand {
 		}
 		return n;
 	}
-#ifndef REFBODY_BASE // (the pins' file compiles on a base that has no tab)
-	void tab(const Box &b, bool open = true) { ui->set_reference_tab(b.x, b.y, b.w, b.h, open); }
-#endif
 };
 
 inline std::string progress_of(const std::vector<std::string> &met, const std::vector<std::string> &looked) {
@@ -216,34 +213,5 @@ inline std::string check_RB1_names(const std::vector<lab::a11y::Element> &tree, 
 	return {};
 }
 
-#ifndef REFBODY_BASE
-// what the body added to the screen's draw list: the commands a tab's opening puts in (first, count), from two paints of the same state
-struct Extra {
-	lab::DrawList list; // the list WITH the body
-	size_t first = 0, count = 0;
-};
-
-inline Extra body_of(Hand &hand, const Box &box) {
-	hand.tab(box, false);
-	const lab::DrawList without = hand.ui->draw();
-	hand.tab(box, true);
-	Extra out;
-	out.list = hand.ui->draw();
-	const auto same = [](const lab::DrawCommand &a, const lab::DrawCommand &b) { return std::memcmp(&a, &b, sizeof a) == 0; };
-	const size_t n = without.commands.size(), m = out.list.commands.size();
-	REQUIRE(m >= n);
-	size_t i = 0;
-	while (i < n && same(without.commands[i], out.list.commands[i])) {
-		++i;
-	}
-	out.first = i;
-	out.count = m - n;
-	for (size_t k = i + out.count; k < m; ++k) { // (all else as it was)
-		REQUIRE_MESSAGE(same(out.list.commands[k], without.commands[k - out.count]), "the tab changed more than its own commands, at " << k);
-	}
-	return out;
-}
-
-#endif
 
 } // namespace refbody

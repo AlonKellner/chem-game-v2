@@ -2,7 +2,7 @@
 
 Session Year1, S5 of the Inbox-approved screen-information redesign (q1792): Screen puts the compendium in a right-edge reference
 tab outside the notebook (where the `details` panel is today); this stage gives it the body to put there. GAME_SPEC §13.27 (the list),
-§13.28 (a page), §13.33 (the periodic table), §18 RB1. A refactor for the notebook: no behaviour of it changes, no digest, no record moves.
+§13.28 (a page), §13.33 (the periodic table), §18 RB1. A refactor for the notebook: its pixels are pinned against the base and move in one place only (below: the calculator's search list, where its button is low), no digest, no record moves.
 
 ## The mechanism
 
@@ -16,7 +16,7 @@ pixel-identical. A **host** is a rectangle of the screen; `RefMap` (`ui_impl.hpp
 s  = host.w >= 530 ? 1 : host.w / 530           (a wider host keeps the size and is centred: ox = (w - 530) / 2)
 x' = host.x + ox + (x - DESIGN.x) * s           y' = host.y + (y - DESIGN.y) * s
 dh = 100 + host.h / s                           (a taller host lengthens the list's window and the page's view, nothing else)
-usable  <=>  s >= 0.6  and  host.h / s >= 420
+usable  <=>  s >= 0.6  and  host.h / s >= REF_MIN_H     (REF_MIN_H computed: 516 design px, below)
 ```
 
 The notebook's host is the identity (`identity()`: no command is touched). Painting the body into a host is: paint in the design under
@@ -27,11 +27,22 @@ do not). A press at a point of the screen is the point in the design, given to t
 go to the host the pointer is in. Because the geometry is the design's, the table scales by the rule above and not by a number of its
 own: a cell of the tab (380 px wide: `s` 0.717) is 25 x 40 at `s`.
 
-**How small a rectangle may be.** Below `s` 0.6 (318 px of the 530) or under 420 design px of height (252 px at 0.6) the host is not
-`usable`: it draws a single word, "too small" (nothing at all in under 70 x 20 px), finds no name and answers no press. This is one
-rule for the list, the page and the table (the page's calculators need the 490 px of its view at 0.6, the table its 484: both
-fit at the floor; the text is 60% of its size at the least, 7 px numbers on the table's tiles 4 px: legible only as a map, as its
-own scale says). The least that shows in the tests is 320 x 255.
+**How small a rectangle may be: a computed floor.** Below `s` 0.6 (318 px of the 530), or under `REF_MIN_H` design px of height, the host is
+not `usable`: it draws a single word, "too small" (nothing at all in under 70 x 20 px), finds no name and answers no press. `REF_MIN_H` is
+not chosen but derived (`reflayout::least_body()` in `ui_impl.hpp`), the largest of three bodies' needs, each from the constants the layout
+itself uses (`Impl::PT_*`, `COMP_ROW`, `comp_list()` and `page_view()` are written from the same `reflayout::` constants, so that a layout
+change moves the floor): the table: its first row at 196 from the notebook's top, 8 rows of 43, the f-block's gap 12 and a tile 40, and a
+24 px room for its foot line, from the body's top (100): **516**; the list: its header and chips (280) and three rows of its window and its
+foot, 350; a page: its view's top (142), 160 px of view and its foot, 238. The table is the tallest, so the floor is 516 design px: 311.6
+px at 320 wide (`Ui::reference_least(width, w, h)` gives it to Screen). The earlier floor, 420, was a number chosen: the table's last
+row (ending 492 below the body's top) and its foot line were painted and found below a 255 px tab (the review of cbe8a5b73's second
+round, RB1); this stage had written "both fit at the floor", which was false. **Which rule:** the floor is raised (the table does not scroll):
+a table that scrolled would be a second way to hold the table, and the least is not large (312 px of a screen's 1080). A part of a page
+taller than its view (a calculator's answer, 490 design px at its most, against a view of 438 at the floor) is not covered by the floor, it
+is held to the view by its own rule: `page_part_shown` fades a part by how far it passes the view beyond what its height must, and a box
+taller than its view is painted as far as the view (ground and outline clamped to it, its title where it stands, fading as a line does);
+its fields and answer lines are parts of their own with their own fades. In the notebook's view (732) no part is taller, so nothing there
+changes. The text is 60% of its size at the least (7 px numbers on the tiles 4 px: legible only as a map, as its own scale says).
 
 **One state.** The page open and its back trail, the list's query, chips, ions, label, scroll and ease, the door, the table's marks and
 their eases, the typing focus are the lab's one `Ui::Impl` state; each host paints it. A page opened in the tab is the page the notebook
@@ -88,15 +99,24 @@ notebook, so their values are the same: 692 and 832 tall).
   (remote run 52112487439: the five hashes read off its failures against pins of 0) and then pinned; the tip passes it unchanged.
 - `test_reference_body.cpp`: RB1 and its self-test (a command moved out, a text made large, a name found elsewhere: each fires); the list
   in a tall narrow rectangle (1500, 60, 380 x 900) and a small one (330 x 420) with every slot found and nothing drawn outside; a rectangle
-  too small (300 wide, 300 tall) says so, finds nothing and answers nothing, and the least (320 x 255) shows; presses in the tab at a
+  too small (300 wide, 300 tall) says so, finds nothing and answers nothing, and the least (320 x 312: the floor at 320 wide) shows, a pixel under it in height and in width says "too small"; presses in the tab at a
   person's pace (the chips, a search, a row's page, back, the door, a slot's page, the way back) with the notebook left shut; the table's
   118 slots, the f-block rows and the two blocks inside the rectangle, a slot's cell the notebook's at the scale; one state in two hosts
   (a page opened in the tab, the notebook opened after it showing the same page, the query and the door in both); the wheel in the tab (a
   row a notch, scaled) and a page scrolled; a name's card beside the tab, on the screen, its "open the page" opening the page in the tab and
   not the notebook; the door's ease in the tab and the table's button back, frame by frame (SM1: no alpha jumps by more than a step of its
   ease); a tab given and shut draws and finds nothing.
-- `reference_hand.hpp`: the shared hand, `check_RB1` (commands) and `check_RB1_names` (the tree), `body_of` (the commands the tab added, from
-  two paints of one state).
+- Added by the second review round (the review of 9447ccaa3): every body at the least rectangle (the list, the table with its last slot,
+  an element's page, a substance's page, the calculator's search open, a source's box) within it (RB1), and a pixel under it too small; an
+  answer's box taller than the view painted (its ground found in the tab's commands) at the least; a long source (the K and Q facts of a
+  reaction) opened with its marker at three heights of the least tab, its box within it; the search open with the page scrolled under it,
+  frame by frame (SM1): no frame moves the list by more than 8 px (it moves as the button does); the floor from the layout: the table's
+  last slot's row, drawn, lies under the floor by no more than its foot line's room, and the floor is tight to it
+  (`reference body: the least rectangle is computed from the layout ...`), the API's own rectangle shows the table and a pixel under it
+  does not.
+- `reference_hand.hpp` / `reference_tab.hpp`: the shared hand, `check_RB1` (commands) and `check_RB1_names` (the tree), `body_of` (the commands the tab added, from
+  two paints of one state). The tab-only pieces (`tab`, `Extra`, `body_of`) are in `reference_tab.hpp`, which the pins' file does not include: the one
+  `refbody::Hand` is the same in every test file of the program (one definition; the first form had it with and without `tab` under a macro).
 
 ## Failed first
 
@@ -164,9 +184,43 @@ read). In 483b0131b: (1) `check_RB1`: "the search open, its button low: command 
 `covered("item:burner")` empty and "the knob under the tab took the press: valve 1". Seven assertions failed of 3797; the rest of the file
 passed (the tab's other presses, the wheel in its new tab, `page:goto` and the source's box).
 
+## The second review (of 9447ccaa3): six findings, one round
+
+1. **The floor was a number, and wrong.** 420 design px held the list, not the table (its last row ends 492 under the body's top, its foot
+   line under that): at 320 x 255 the f-block and the foot were painted and found below the tab. The floor is now computed (see "How small a
+   rectangle may be"), `Ui::reference_least` tells it, a test derives the table's extent from what is drawn and holds the floor to it, tight.
+   The false "both fit at the floor" is corrected above.
+2. **The least rectangle with every body**: the list, the table (its last slot found within), an element's page, a substance's page, the
+   search open, a source's box (RB1), and a pixel under it (in height, in width): "too small", nothing found, nothing answered.
+3. **The search list's side jumped** (330 design px, in one frame, as a scrolled page's button passed the line where the longest list no
+   longer fit under it): the side is decided as the search opens (`pred_over`, from `pred_overflows`) and kept while it is open; the list is
+   held within the view, so it moves as the button moves and then stays at the view's edge. A frame-by-frame test scrolls the page under the
+   open search. The notebook's reference page changes here and only here (the opening line, the CHANGELOG and GAME_SPEC §13.33 say so): with
+   the search opened with the button low, the list is over it.
+4. **A source's box above its marker** was not bounded at the top: held within the view (`page_cite_rect`), as the search is.
+5. **A part taller than its view** (the calculator's answer, its box with it) lost its ground, outline and title: `page_part_shown` and the
+   Box's painting now hold such a part to the view (above). At the new floor the view is 438 design px and the answers tried (silver
+   nitrate with sodium chloride; sodium chloride with potassium nitrate, "it would go back", with its K and Q) have boxes the view holds, so
+   the test that their ground is painted passed on the unmended code too: the rule is a defence for an answer taller than any tried, and no
+   state reachable in the tests exercises it (unproven, below).
+6. **One `Hand` in every file** (ODR): the tab's pieces moved to `reference_tab.hpp`; the macro is gone.
+
+**Failed first** (the new tests alone, on the tip 9447ccaa3's sources: remote runs `47a39f19d` (GitHub 52130446893) and `f7b8a4735`
+(GitHub 52131285170); `42609d525` (52129868352) before them stopped at a test of mine that did not scroll to the run button): in
+`f7b8a4735`, seven assertions of 4882: (1) a rectangle a pixel under the new floor (320 x 311) still shows the list and the door
+(`compendium:search`, `compendium:ptable` seen, 71 commands drawn) and the one under it in width a page's "back" is found; (3) "the list
+moved 224.017 px in a frame" (the allowed 8); (4) "the K source open at 0.45: the cite's box at 1570, 49.7, 229 x 164 is outside 1500, 60, 320 x
+310" (its top above the tab: 10 px over). Not shown failing on the tip: (2) at the least itself (the table fits 312 px: the tip's floor
+fails it only below 311, which (1) shows) and (5) (above). The floor test and the ODR split do not compile or are not seen on the tip (the
+API is new).
+
 ## Unproven / open
 
 - The tab's own panel (background, title, the button that opens it) is Screen's: the body's commands are tested within the rectangle given.
 - The table at 60% has 7 px numbers at 4 px; a person's reading of that is Screen's judgement of the tab's width (the user judges by eye).
 - Two hosts with different heights share the list's scroll (design px): at the shorter one the scroll is clamped to its own most, so a
   scroll set in the taller one shows clamped in the shorter.
+- A calculator's answer taller than its view (438 design px at the floor): the rule that holds its box to the view is untested by any state
+  reachable here (no answer tried is that tall); its pieces (`page_part_shown`'s slack, the Box's clamp) are read, not run, in a short tab.
+- The floor's foot-line room (24 px) is a layout constant (`reflayout::PT_FOOT_ROOM`); a later change of the table's foot must move it, and
+  the floor test holds the foot line to within 36 px of the last row, not to a drawn foot.

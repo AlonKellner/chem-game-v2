@@ -11421,8 +11421,12 @@ mock-up). It goes with the notebook, as the list and the pages do (§13.27, §13
   another (`Ui::set_reference_tab`). The state is one: the page open and its back trail, the list's search, chips and
   scroll, the door, the table's marks: a page opened in the tab is the page the notebook shows. A rectangle scales
   the body by its width (530 px its own: wider keeps the size and centres; narrower scales, not below 60%), lengthens
-  its list's window and its page's view by its height, and is too small below that or under 420 design px of height:
-  it says "too small" and finds and answers nothing. A press in the tab opens a page there and leaves the notebook as it
+  its list's window and its page's view by its height, and is too small below that or under the height its tallest
+  body needs, which is computed from the layout's own constants (the table's last row and its foot line: 516 design px;
+  `Ui::reference_least`): it says "too small" and finds and answers nothing. A part of a page taller than its view (a
+  calculator's answer) is painted as far as the view; a source's box and the "with" search's list are held within the view,
+  the list's side (under its button, or over it where the longest list would not fit under) decided as the search opens and
+  kept while it is open. In the notebook these two are the only changes: where the button is low, the list stands over it. A press in the tab opens a page there and leaves the notebook as it
   is; a host without the reference strip has its own way from the table back to the list, `ptable:compounds`. Nothing
   the body draws, and no name it is found at, is outside its rectangle (RB1).
 

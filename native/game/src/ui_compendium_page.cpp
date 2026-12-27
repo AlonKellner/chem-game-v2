@@ -437,7 +437,13 @@ auto Ui::Impl::page_scroll_by(float by) -> void {
 }
 
 auto Ui::Impl::page_part_shown(const Rect &r) const -> float {
-	const float out = std::max({ 0.0f, page_view().y - r.y, r.y + r.h - (page_view().y + page_view().h) });
+	// (Stage 1649) a part taller than the view (a calculator's answer in a short tab) can never be wholly in it: it fades by how far it
+	// passes the view beyond what its own height must (a part the view holds, as it did: the same)
+	const float slack = std::max(0.0f, r.h - page_view().h);
+	const float out = std::max({ 0.0f, page_view().y - r.y - slack, r.y + r.h - (page_view().y + page_view().h) - slack });
+	if (slack > 0.0f && (r.y >= page_view().y + page_view().h || r.y + r.h <= page_view().y)) {
+		return 0.0f; // (none of it in view)
+	}
 	return std::clamp(1.0f - out / COMP_FADE_PX, 0.0f, 1.0f);
 }
 
@@ -621,7 +627,8 @@ auto Ui::Impl::page_cite_rect() const -> Rect {
 			const Rect m = page_rect(p);
 			const size_t lines = wrapped(page_cite_text(page_cite), 54).size();
 			const float h = 20.0f + 18.0f * static_cast<float>(lines);
-			const float top = m.y + m.h + 4.0f + h > page_view().y + page_view().h ? m.y - 4.0f - h : m.y + m.h + 4.0f; // (above where it would pass the view)
+			float top = m.y + m.h + 4.0f + h > page_view().y + page_view().h ? m.y - 4.0f - h : m.y + m.h + 4.0f; // (above where it would pass the view)
+			top = std::max(page_view().y, std::min(top, page_view().y + page_view().h - h)); // (Stage 1649, RB1: and held within it, the top the one that stays)
 			return Rect{ m.x + m.w - CITE_W, top, CITE_W, h };
 		}
 	}
@@ -936,9 +943,13 @@ auto Ui::Impl::paint_page() -> void {
 			break;
 		}
 		case PagePart::Box: {
-			rect_fill(r, faded(BOX_FILL, a));
-			outline(r, faded(BOX_EDGE, a), 1);
-			text_in(r.x + 12.0f, r.y + 20.0f, p.text, faded(INK, a), 14.0f, typeset::Face::Bold);
+			// (Stage 1649, RB1) the part of it in the view: a box taller than the view is painted as far as the view, its title where it stands
+			const float in_top = std::max(r.y, page_view().y), in_foot = std::min(r.y + r.h, page_view().y + page_view().h);
+			const Rect g = r.h > page_view().h && in_foot > in_top ? Rect{ r.x, in_top, r.w, in_foot - in_top } : r;
+			rect_fill(g, faded(BOX_FILL, a));
+			outline(g, faded(BOX_EDGE, a), 1);
+			const float title = r.h > page_view().h ? a * page_part_shown(Rect{ r.x, r.y, r.w, 24.0f }) : a; // (a taller box's title leaves as a line does)
+			text_in(r.x + 12.0f, r.y + 20.0f, p.text, faded(INK, title), 14.0f, typeset::Face::Bold);
 			const double M = k.sub.g_per_mol;
 			if (p.text == "making a solution") {
 				const std::optional<double> c = number("molarity"), v = number("volume");

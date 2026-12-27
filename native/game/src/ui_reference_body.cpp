@@ -193,4 +193,9 @@ void Ui::set_reference_tab(float x, float y, float w, float h, bool open) {
 	impl_->ref_tab_open = open && std::isfinite(x) && std::isfinite(y) && std::isfinite(w) && std::isfinite(h);
 }
 
+void Ui::reference_least(float width, float &least_w, float &least_h) {
+	least_w = std::max(width, REF_MIN_S * REF_DESIGN_W);
+	least_h = REF_MIN_H * std::min(1.0f, least_w / REF_DESIGN_W);
+}
+
 } // namespace lab
