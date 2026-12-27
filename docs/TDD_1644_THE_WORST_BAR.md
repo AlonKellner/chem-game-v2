@@ -312,6 +312,7 @@ By taking each mend out and running it on a runner:
 | --- | --- |
 | everything mended | **passes**, jumps 0, both drawn at full strength |
 | the corner card's fade out | **fails**: "the reason went 1 to 0 in one frame" at taking it again |
+| the reset's clearing out | **fails**: the old card at 0.97 on the fresh bench, and 0.93 two seconds on |
 | the chip's `(1 - c.lost)` factor out | *claimed* to fail, and it could not: see below |
 
 **And the row I had to take back.** I wrote that taking out the chip's `(1 - c.lost)` factor failed with "the
