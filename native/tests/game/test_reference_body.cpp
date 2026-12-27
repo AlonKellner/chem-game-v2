@@ -561,8 +561,10 @@ TEST_CASE("reference body: a calculator's answer in the tab: a grey name not yet
 	REQUIRE(hand.card("name:silver_chloride") != nullptr);
 	{ // (its card stands beside the tab, level with the name pressed: its word is where the tab shows it)
 		const lab::Ui::NameCardView *c = hand.card("name:silver_chloride");
-		CHECK_MESSAGE((c->x + c->w <= MID.x + 40.0f && c->x + c->w >= MID.x - 40.0f) || (c->x >= MID.x + MID.w - 40.0f && c->x <= MID.x + MID.w + 40.0f), "the card at " << c->x << ", " << c->w << " is not beside the tab");
-		CHECK_MESSAGE(c->y - 8.0f <= uy && uy <= c->y + c->h + 8.0f, "the card (" << c->y << ", " << c->h << ") is not level with the name at " << uy);
+		const bool left = c->x + c->w <= MID.x + 40.0f && c->x + c->w >= MID.x - 40.0f, right = c->x >= MID.x + MID.w - 40.0f && c->x <= MID.x + MID.w + 40.0f;
+		CHECK_MESSAGE((left || right), "the card at " << c->x << ", " << c->w << " is not beside the tab");
+		const bool level = c->y - 8.0f <= uy && uy <= c->y + c->h + 8.0f;
+		CHECK_MESSAGE(level, "the card (" << c->y << ", " << c->h << ") is not level with the name at " << uy);
 	}
 	const std::vector<std::string> after = hand.ui->met_substances();
 	CHECK(std::find(after.begin(), after.end(), "silver_chloride") != after.end());
