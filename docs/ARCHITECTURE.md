@@ -1430,7 +1430,7 @@ header. The clauses stage by stage follow, a section a layer.
   `paint_reference_tab` (the tab's place in the screen's presses and paints). `comp_list()` and `page_view()` replace the constants
   `COMP_LIST` and `PAGE_VIEW` (they stand on `ref_dh()`, the host's design height; the notebook's 1010); `body_hosted()` (the notebook's reference page or
   the tab) replaces the notebook test in `comp_views_shown`, `page_shown`. `Ui::set_reference_tab(x, y, w, h, open)` (`ui.hpp`) gives the
-  rectangle. A host without the reference strip has `ptable:compounds` (`pt_back_rect`). The notebook paints and presses as before. Tests:
+  rectangle. A host without the reference strip has `ptable:compounds` (`pt_back_rect`). The notebook paints and presses as before (the calculator's "with" list too: main's place in the notebook, held within the view in the tab alone, `pred_search_rect`). Tests:
   `test_reference_body.cpp`, `test_reference_body_pins.cpp` (the notebook's commands, pinned on the base), `reference_hand.hpp`.
 
 ## `native/capi/`

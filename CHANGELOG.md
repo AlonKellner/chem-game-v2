@@ -9,9 +9,7 @@
   chip, a scroll, the door the same. Presses, names, the wheel and the cards work in the rectangle; a rectangle under 60% of the body's width or under the
   height its tallest body needs (computed from the layout's constants: the table's last row and its foot line, 516 design px; `Ui::reference_least`)
   says "too small". A calculator's answer taller than the page's view is painted as far as the view, and a source's box is held within it. A host without the reference strip has the table's own "compounds" button (`ptable:compounds`). The
-  notebook's reference page is pinned against the base and changes in one place: with the calculator's "with ..." search open and its button low
-  on the page (the longest list would not fit under it), the list stands over the button, the side decided as the search opens and kept while it
-  is open, its foot on the button, its rows eased as the typing narrows or grows it, its choices shown as the eased box holds them (it was under the button always, and could pass the view's foot). Typing has one place: a press outside the body gives up the body's focuses (the compendium's search, a page's field, the "with" search), one in the tab the notebook's. No digest, no record moves.
+  notebook changes NOTHING: its reference page is pinned against the base (every command of its list, a search, a page, the table and an element's page, and the calculator's "with ..." search open with its button as the page opens and with the page read down), and a "with" choice is picked by the pointer in the notebook, in the tab and in a pair side by side. In the tab only, the "with" search's list is held within the body's view. No digest, no record moves.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

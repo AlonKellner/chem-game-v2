@@ -11462,9 +11462,7 @@ mock-up). It goes with the notebook, as the list and the pages do (§13.27, §13
   its list's window and its page's view by its height, and is too small below that or under the height its tallest
   body needs, which is computed from the layout's own constants (the table's last row and its foot line: 516 design px;
   `Ui::reference_least`): it says "too small" and finds and answers nothing. A part of a page taller than its view (a
-  calculator's answer) is painted as far as the view; a source's box and the "with" search's list are held within the view,
-  the list's side (under its button, or over it where the longest list would not fit under) decided as the search opens and
-  kept while it is open (over its button its foot is on the button, its rows eased as the typing narrows it). Typing has one place: a press outside the body gives up the body's focuses, one in the tab the notebook's. In the notebook these are the only changes: where the button is low, the list stands over it; where two hosts show the body, the focus is where the press fell. A press in the tab opens a page there and leaves the notebook as it
+  calculator's answer) is painted as far as the view; a source's box is held within it, and in the tab the "with" search's list is held within the view (shifted up by what it would take below it); in the notebook the list is where it was, under its button. The notebook changes nothing. A press in the tab opens a page there and leaves the notebook as it
   is; a host without the reference strip has its own way from the table back to the list, `ptable:compounds`. Nothing
   the body draws, and no name it is found at, is outside its rectangle (RB1).
 

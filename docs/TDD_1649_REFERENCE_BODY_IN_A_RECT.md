@@ -2,7 +2,7 @@
 
 Session Year1, S5 of the Inbox-approved screen-information redesign (q1792): Screen puts the compendium in a right-edge reference
 tab outside the notebook (where the `details` panel is today); this stage gives it the body to put there. GAME_SPEC §13.27 (the list),
-§13.28 (a page), §13.33 (the periodic table), §18 RB1. A refactor for the notebook: its pixels are pinned against the base and move in one place only (below: the calculator's search list, where its button is low), no digest, no record moves.
+§13.28 (a page), §13.33 (the periodic table), §18 RB1. A refactor for the notebook: its pixels are pinned against the base and move nowhere (the calculator's search list, which an earlier form of this stage moved, is main's again in the notebook: "The cut" below), no digest, no record moves.
 
 ## The mechanism
 
@@ -79,7 +79,7 @@ Screen's tab owns its button, its open and close, its placement and its panel; i
 (the whole tab's, or what is under its title: the body fills it) and `open`, and `paint_reference_tab` / `ref_tab_press` are already in the
 paint and press sequences (`ui_paint.cpp` after `paint_notebook`; `ui_press.cpp` after `notebook_press`): move those two calls
 where its panel is painted and pressed. The names found in it are `compendium:*`, `ptable:*` and `page:*` as in the notebook, the tree's
-rectangles the host's. Typed keys (the search, a page's calculator) need nothing: the body's typing is the lab's one focus. **Not
+rectangles the host's. Typed keys (the search, a page's calculator) need nothing: the body's typing is the lab's one focus (its limit with two hosts: "The cut"). **Not
 done:** the keyboard's Tab order and focus ring over the tab's names are the notebook's (`names()` lists them while the body is shown
 in either; Screen's tab decides where its group sits in the order); `Ui::periodic_table()`'s slot views are the notebook's design
 rectangles, not the tab's (the tests find a slot of the tab by `locate("ptable:<z>")`).
@@ -190,6 +190,8 @@ passed (the tab's other presses, the wheel in its new tab, `page:goto` and the s
 
 ## The second review (of 9447ccaa3): six findings, one round
 
+(Its finding 3, the list's side latched as the search opens, is CUT: see "The cut" below.)
+
 1. **The floor was a number, and wrong.** 420 design px held the list, not the table (its last row ends 492 under the body's top, its foot
    line under that): at 320 x 255 the f-block and the foot were painted and found below the tab. The floor is now computed (see "How small a
    rectangle may be"), `Ui::reference_least` tells it, a test derives the table's extent from what is drawn and holds the floor to it, tight.
@@ -225,6 +227,8 @@ the commit gate on c20e1c83a (GitHub 52137495085) passed.
 
 ## The third review (of 3219ba15a): two majors, three minors, one round
 
+(Its findings 1, 2 and 3, the side kept through the fade, the single place for typing and the eased list over a low button, are CUT: see "The cut" below. Findings 4 and 5 stay.)
+
 1. **The side was reset as the search shut** (`pred_over = pred_picking && ...` ran on the closing press too, so a list over a low button
    fell to the under side while it faded: 44 px in one frame). Now `pred_over`, the rows and the query are set only as the search OPENS and
    kept through the fade; the closing press no longer clears the query (the fading list is the list that was there). Tested frame by frame
@@ -255,6 +259,8 @@ commit gate on the tip (GitHub 52145920665) passed.
 
 ## The fourth review (of c6e7b54e4): one blocker, one major, one minor
 
+(All three belong to the cut list work: see "The cut" below; the honesty pass's rows for the list, the shut search and the focus go with it.)
+
 1. **The list jumped as rows were added** (BLOCKER): over its button, `pred_rows()` eased from 1 while the room it kept in the view took the
    number of choices at once (8), so the box's top went up 178 px in a frame and, for the 0.15 s, the foot was off the button and all
    eight choices were painted under a box sized for one. Now the room is taken from the eased rows alone, and the choices shown are as many
@@ -284,6 +290,51 @@ Supplies search, whose handler is before the compendium's in `type`): it guards,
   a button that appeared at once, which was not tried.
 - the least rectangle at every width: yes (run 19fa39b49, 529.26).
 
+
+## The cut (the Judge's order, the user's authority relayed, 2026-12-27)
+
+The list work had grown past the stage: four review rounds on the calculator's "with ..." search list (where it stands, how it eases, whose
+typing it is) and one real regression it caused. The stage lands the Rect mechanism alone; the notebook changes NOTHING.
+
+**Cut (returned to main's code, `ui_predict.cpp` is main's but for the two mappings below):** the list's side latched as the search opens
+(`pred_over`, `pred_overflows`, `pred_most_h`); the list's foot on the button and its eased rows (`pred_rows`, `pred_rows_aim`, `pred_shown`);
+the query and side kept through the fade; `ref_focus_press` (a press outside the body gives up the body's focuses, one in the tab the
+notebook's). Their tests went with them (the search shut by its button, Esc or a press elsewhere; the list gaining and losing rows over a low
+button; typing to the field pressed last; a press outside the body before an early handler). The whole work stands unchanged on
+`origin/stage-1649-list-work` at a2c9b2a561 (not pushed to again).
+
+**Kept (the Rect mechanism's):** the hover row and the grey name's spot mapped between the screen and the host's design (`ref_ux`/`ref_uy`,
+`ref_to_screen`); the tab's own press path; `page_view()`, `comp_list()`.
+
+**The list's place.** In the notebook it is main's, exactly: its field 4 px under the "with" button, the box under it. Main's list can pass the
+notebook's view's foot where the button is low (nothing holds it there), so "exactly as main" wins in the notebook and the clamp is not applied
+there: the notebook's own host (the identity map) takes none. In any other host (the tab) the list's top is shifted up by what it would take
+below the body's view (and not above the view's top): one rule, continuous in the page's scroll, so the list stays within the tab (RB1; the
+tests keep the search open with its button low in a tab, and at the least rectangle). Pinned: `test_reference_body_pins.cpp`'s search pin hashes
+the notebook's commands with the search open, the button as the page opens and the page read down, the numbers made on origin/main.
+
+**Typing, honestly.** With no exclusivity rule: the compendium's search and a page's fields take letters before the notebook's calculator,
+planner and note fields (the order of `Ui::type`), as on main in the notebook. A press in the body sets the body's focus, a press in a notebook
+field gives the body's up (the notebook's own code, as on main). A press in the tab on something that is not a field leaves a notebook field's
+focus as it was; a press elsewhere on the screen than the notebook leaves the body's focus, so with the tab open and a body field focused,
+letters typed after a press on, say, a knob still go to that field. That limit is the list stage's.
+
+**Checked in this stage:** the "with" choice is picked by the pointer in the notebook, in the tab and in a pair side by side, as on main
+(three person-paced tests; the pair's is a bench that opens `both`, its notebook pressed through `window_to_half`). No test existing on main
+is changed (the stage's tests are all new files).
+
+**Findings left for the list stage** (the last review's, with the earlier rounds'; the work stands on `origin/stage-1649-list-work` a2c9b2a561):
+1. The focus rule read the window's point before `window_to_half`, so in a side-by-side pair every press on the notebook counted as outside
+   the body and a "with" choice could not be picked (the regression).
+2. The old test limits must not widen (6 px field top, 1.0 px foot, three rounds), and the eight-row case beside it needs a limit derived,
+   not measured.
+3. and 4. As relayed by the Judge, the same kind as 2 (a limit chosen from the run; a case that could not fail): the stage's order did not
+   carry their text, to be read in the review of a2c9b2a561.
+5. The reason given for 10 px was wrong: seven rows of 30 design px at 0.717 over 9 frames is about 16.7 px a frame; a one-key 1 to 8 case is needed.
+Earlier rounds, one line each: (round 1) the search's choices below the tab's foot and the grey name's card placed by the design; (round 2) the
+side of the list jumped as a scrolled page's button passed the line where the longest list no longer fit under it, a floor that was a number;
+(round 3) the side reset as the search shut, typing with no single place, the list placed for eight rows whatever it held; (round 4) the list
+jumped as rows were added (the room taken at once, the rows eased), a narrowing test that could not fail, the focus rule after earlier handlers.
 
 ## Unproven / open
 
