@@ -493,6 +493,17 @@
 				"worst": 52.4,
 				"work_all": 19006131998,
 				"work_most": 1731932186
+			},
+			"owed": {
+				"why": "since Stage 1345 (Chem's word, listed for the inbox in its ask, 2026-12-27): a filtered solid stays wet (Stage 773), so the copper is washed on its funnel and dried in a 110 C oven before it is weighed",
+				"all_steps": 10086,
+				"work_all": 151222279079,
+				"work_most": 1885167605,
+				"x100": {
+					"all_steps": 2813,
+					"work_all": 36214841410,
+					"work_most": 1768718820
+				}
 			}
 		},
 		"crystal_violet": {
@@ -531,14 +542,14 @@
 			},
 			"work_why": "Stage 1167: the lesson is longer, dry crystals need a filter, four more steps (the inbox, question 1126, 2026-12-24)",
 			"owed": {
-				"why": "Stage 1167: at 100x the lesson is four gestures longer, dry crystals need a filter (accepted under the inbox pace authority, q1126 and q1389, 2026-12-25); owed to Speed's steps work; and since Stage 773 (q1310, q1392): Stage 1375 (the demo's bench at main's cost a step) owes the dearer steps of its four new items; the longer lesson (Dry on the suction, q1310 (a)) is accepted",
-				"all_steps": 10277,
-				"work_all": 93445429801,
-				"work_most": 2828918853,
+				"why": "Stage 1167: at 100x the lesson is four gestures longer, dry crystals need a filter (accepted under the inbox pace authority, q1126 and q1389, 2026-12-25); owed to Speed's steps work; and since Stage 773 (q1310, q1392): Stage 1375 (the demo's bench at main's cost a step) owes the dearer steps of its four new items; the longer lesson (Dry on the suction, q1310 (a)) is accepted; and since Stage 1345 (listed for the inbox in its ask, 2026-12-27): demo's filters keep their liquor (Stage 773) and its dried crystals settle at the activity model's edge (step 39)",
+				"all_steps": 10279,
+				"work_all": 91599286846,
+				"work_most": 2775146050,
 				"x100": {
-					"all_steps": 4738,
-					"work_all": 35027815410,
-					"work_most": 2587489118
+					"all_steps": 4736,
+					"work_all": 34942808092,
+					"work_most": 2569499335
 				}
 			}
 		},
@@ -1966,12 +1977,16 @@
 			},
 			"work_why": "Stage 773 (filter cake on Stage 1167's kept liquor) and Stage 1345 (the film settle that pays its (b)): the longer lesson's share and real transients of the kept liquor on hot gauze, accepted by the inbox under its pace authority (q1310 (a), q1392)",
 			"owed": {
-				"why": "since Stage 773 (q1310 (a), q1392): the lessons' steps are longer by their filter, wash and drying; accepted, no stage owes them back",
-				"all_steps": 4588,
-				"most_steps": 383,
+				"why": "since Stage 773 (q1310 (a), q1392): the lessons' steps are longer by their filter, wash and drying; accepted, no stage owes them back; and since Stage 773 and Stage 1345 (q1310 (a), q1392; 1345's rise listed for the inbox in its ask, 2026-12-27): step 14's 3.9 mg of liquor left in the cake flashes off the beaker's 473 K floor, every solve there settling (717 of 717; with the slopes held at 1, 120 of 169 gave up and the step count stood still)",
+				"all_steps": 5134,
+				"most_steps": 649,
+				"work_all": 62598887735,
+				"work_most": 8821768145,
 				"x100": {
-					"all_steps": 2519,
-					"most_steps": 383
+					"all_steps": 3092,
+					"most_steps": 649,
+					"work_all": 38435566172,
+					"work_most": 8721264603
 				}
 			}
 		}

@@ -8707,7 +8707,9 @@ so the sessions' records are unchanged.
       gas), purity (`purity`), and for a solid its particle count (`count`) and size (`size`);
     - **the vessel**: its temperature (`celsius`), its pressure (`kpa`, Stage 28: an open one's is
       the room's), its liquid's pH (`ph`, Stage 43: while it holds one; a goal's term can read
-      it too), the mass of all it holds (`mass_g`), its liquid (`liquid_ml`), its solids
+      it too), the mass of all it holds (`mass_g`), its liquid (`liquid_ml`), its liquid over what
+      its paper, its residue's pores or a settled bed keep (`free_ml`, Stage 1345: 0 once drained, the
+      figure a lesson's `drained` reads, so a goal can ask for a solid apart from its water), its solids
       (`solid_ml`), its solids and liquids (`condensed_ml`), its gas (`gas_ml`); how high its
       bubbles reach over its floor (`bubbles_cm`, Stage 45: its liquid's depth where they reach the
       surface, 0 with none; while it holds a liquid);

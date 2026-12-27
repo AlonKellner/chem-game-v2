@@ -342,3 +342,21 @@ the pump's free-air flow, but both cannot hold at once, since a pump that passes
 Balanced, the frit's 22 L/min a bar against a pump whose flow falls with the absolute pressure at its inlet gives about
 0.23 bar and 5.2 L/min where the law has 6.67: some 30 % too much air. That pump line is an estimate, since the source
 gives only the free-air flow (400 L/h) and no curve. A small later stage.
+
+### Puzzle 55a's water: `free_ml` (Puzzle's goal, changed with Puzzle's word, 2026-12-27)
+
+Stage 1606 (main, 12-26) gave each of 55a's five goals a term, water at most 1 g on the handed-in item (puzzle 71's
+`base_leaves` allowance), so a cup handed in whole is not met; its TDD left "whether a filtered cake's water stays within
+it" to the runner. Under 773 a filter paper keeps its pores' liquor: the five funnels handed in 1.30 to 1.39 g each, every
+solid there in full and alone, and all five goals failed (puzzles_1585.1, .2, puzzle_solutions.1; kernel-check run
+52049470216, 378 entries, these 3 failed).
+
+Chem proposed and Puzzle accepted: the term reads the liquid over what the item's paper, its residue's pores or a settled
+bed keep, the very figure 773's `drained` reads (`kept_ml` in conditions.cpp, one function for both, and the drop at a
+tip, 0.1 mL), as a new item quantity `free_ml` (GAME_SPEC §13.3); each goal's clause is `free_ml at most 1`, the number
+unchanged. A goal has no "or" and no flag term, so `drained` itself could not stand in it.
+- A 20 g cup handed in whole: some 20 mL free, refused (1606's test, unchanged).
+- A cup poured off its settled bed: its bed's pores kept, met (1606's test, unchanged).
+- A funnel lifted off with its liquor still on the paper (37 g): refused; the same funnel drained, 1.3 g in its paper: met
+  (a new test).
+55a is the only bench whose goals read `free_ml`.

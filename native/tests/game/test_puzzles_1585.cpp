@@ -176,3 +176,25 @@ TEST_CASE("puzzles: 55a, make these solids: the solid settled and its water pour
 	must(*l, nlohmann::json{ { "do", "submit" }, { "item", "blue" }, { "slot", 3 } });
 	CHECK(met(*l, "blue_flakes"));
 }
+
+TEST_CASE("puzzles: 55a, make these solids: a funnel handed in with its liquor still standing on the paper meets no goal; drained, the same funnel does, the paper's pores still wet (Stage 1345)") {
+	// (Stage 1345, with Puzzle's word: the goals' water is the liquid over what the paper, its residue's pores or a settled bed
+	// keep, `free_ml`, what `drained` reads: since Stage 773 a filter paper keeps its pores' liquor, some 1.3 g)
+	auto l = bench();
+	mixed(*l, "soda_3", "zinc");
+	must(*l, nlohmann::json{ { "do", "attach" }, { "item", "funnel_5" }, { "to", "flask_2" } });
+	must(*l, pour("zinc", "funnel_5"));
+	must(*l, tip("zinc", "funnel_5", "zinc_hydroxide"));
+	must(*l, nlohmann::json{ { "do", "detach" }, { "item", "funnel_5" } });
+	const double flooded = grams_in(*l, "funnel_5", "water");
+	MESSAGE("the funnel lifted off flooded: " << flooded << " g of water");
+	CHECK(flooded > 3.0); // (its liquor still standing on the paper)
+	must(*l, nlohmann::json{ { "do", "submit" }, { "item", "funnel_5" }, { "slot", 5 } });
+	CHECK_FALSE(met(*l, "zinc_white"));
+
+	auto drained = bench();
+	mixed(*drained, "soda_3", "zinc");
+	filtered_and_handed_in(*drained, "zinc", "funnel_5", "flask_2", 5);
+	CHECK(grams_in(*drained, "funnel_5", "water") > 1.0); // (the paper's pores keep more than 1 g: the water alone would refuse it)
+	CHECK(met(*drained, "zinc_white"));
+}

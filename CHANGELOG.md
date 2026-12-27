@@ -18,6 +18,11 @@
   unchanged).
 - alum's and ammine's cakes dry on the suction about an hour sooner: 773's measured frit air, capped by the pump, is
   some 6 to 7 times what main's water chart gave.
+- Puzzle 55a's goals (Puzzle's, changed with Puzzle's word): the water on a handed-in item is read as `free_ml`, the
+  liquid over what its paper, residue or settled bed keep (what `drained` reads), at most 1 as before; a filter paper's
+  wet pores (some 1.3 g) no longer refuse a solid separated on it.
+- Pace (owed, listed for the inbox): yield 1138 to 5134 steps (step 14's flash), demo 6433 to 10279, copper_ore 7990 to
+  10086 (the wash and the oven).
 
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
