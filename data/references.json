@@ -1328,6 +1328,31 @@
 			"DOI": "10.1021/je960178u"
 		},
 		{
+			"id": "cenelec2007hot",
+			"type": "standard",
+			"title": "CENELEC Guide 29: Temperatures of hot surfaces likely to be touched. Guidance document for technical committees and manufacturers",
+			"author": [
+				{
+					"literal": "CENELEC"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2007,
+						4
+					]
+				]
+			},
+			"edition": "1",
+			"URL": "https://boss.cenelec.eu/media/Guides/CLC/29_cenelecguide29.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source: Table A.1's five material rows and Annex C's thermal properties read from the PDF's own text layer (2026-12-27). Most of the guide is scanned images, and its short-contact burn thresholds (Figures A.2 to A.6) are drawings that were NOT read. It carries EN ISO 13732-1:2006's numbers, which is paywalled"
+			}
+		},
+		{
 			"id": "chase1998janaf",
 			"type": "book",
 			"title": "NIST-JANAF Thermochemical Tables, 4th edition",
@@ -2258,6 +2283,38 @@
 			},
 			"custom": {
 				"access": "second-hand: through NSRDS-NBS 36",
+				"licence": "us_gov"
+			}
+		},
+		{
+			"id": "escalante1990corrosion",
+			"type": "report",
+			"title": "Effect of oxygen transport and resistivity of the environment on the corrosion of steel",
+			"author": [
+				{
+					"family": "Escalante",
+					"given": "E."
+				},
+				{
+					"family": "Oka",
+					"given": "T."
+				},
+				{
+					"family": "Bertocci",
+					"given": "U."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1990
+					]
+				]
+			},
+			"publisher": "National Institute of Standards and Technology, NISTIR 90-4266",
+			"DOI": "10.6028/nist.ir.90-4266",
+			"custom": {
+				"access": "open copy",
 				"licence": "us_gov"
 			}
 		},
@@ -3289,6 +3346,33 @@
 			"custom": {
 				"access": "second-hand: as quoted in the doc",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "henriques1947studies",
+			"type": "article-journal",
+			"title": "Studies of thermal injury: the predictability and the significance of thermally induced rate processes leading to irreversible epidermal injury",
+			"author": [
+				{
+					"family": "Henriques"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1947
+					]
+				]
+			},
+			"container-title": "Archives of Pathology",
+			"volume": "43",
+			"issue": "5",
+			"page": "489-502",
+			"PMID": "20243514",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "the citation only, through Europe PMC (2026-12-27): Arch Pathol 43(5):489-502, May 1947, PMID 20243514. The PAPER WAS NOT READ and its record carries no abstract, so nothing read here shows that IT reports the constants this lab uses: the Arrhenius form exp(226.78 - 75000/T), with omega 1 at necrosis of the basal epidermal layer and 0.53 at reversible injury, was taken from later works that quote it, and only checked for self-consistency (ln(3.1e98) = 226.8, and 75000 x 8.314 = 6.24e5 J/mol, about 1.5e5 cal/mol). This entry is owed a reading of the original, and docs/TDD_1551_THE_BURN.md says so"
 			}
 		},
 		{
@@ -4466,6 +4550,33 @@
 			"DOI": "10.1021/ja01356a010"
 		},
 		{
+			"id": "king1998carbonate",
+			"type": "article-journal",
+			"title": "Role of carbonate speciation on the oxidation rate of Fe(II) in aquatic systems",
+			"author": [
+				{
+					"family": "King",
+					"given": "D. Whitney"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1998
+					]
+				]
+			},
+			"container-title": "Environmental Science & Technology",
+			"volume": "32",
+			"issue": "19",
+			"page": "2997-3003",
+			"DOI": "10.1021/es980206o",
+			"custom": {
+				"access": "second-hand: as Pham and Waite (2008) give it",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "kingbright2026wp7113id",
 			"type": "report",
 			"title": "WP7113ID datasheet (DSAF0012 Rev V.14A)",
@@ -5530,6 +5641,41 @@
 			}
 		},
 		{
+			"id": "millero1987oxidation",
+			"type": "article-journal",
+			"title": "The oxidation kinetics of Fe(II) in seawater",
+			"author": [
+				{
+					"family": "Millero",
+					"given": "Frank J."
+				},
+				{
+					"family": "Sotolongo",
+					"given": "Sara"
+				},
+				{
+					"family": "Izaguirre",
+					"given": "Miguel"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1987
+					]
+				]
+			},
+			"container-title": "Geochimica et Cosmochimica Acta",
+			"volume": "51",
+			"issue": "4",
+			"page": "793-801",
+			"DOI": "10.1016/0016-7037(87)90093-7",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "millero2007activity",
 			"type": "article-journal",
 			"title": "The activity coefficients of Fe(III) hydroxide complexes in NaCl and NaClO4 solutions",
@@ -6437,6 +6583,37 @@
 			},
 			"custom": {
 				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "pham2008oxygenation",
+			"type": "article-journal",
+			"title": "Oxygenation of Fe(II) in natural waters revisited: Kinetic modeling approaches, rate constant estimation and the importance of various reaction pathways",
+			"author": [
+				{
+					"family": "Pham",
+					"given": "A. Ninh"
+				},
+				{
+					"family": "Waite",
+					"given": "T. David"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2008
+					]
+				]
+			},
+			"container-title": "Geochimica et Cosmochimica Acta",
+			"volume": "72",
+			"issue": "15",
+			"page": "3616-3630",
+			"DOI": "10.1016/j.gca.2008.05.032",
+			"custom": {
+				"access": "open copy",
 				"licence": "facts"
 			}
 		},
@@ -7735,6 +7912,54 @@
 			"custom": {
 				"access": "unstated",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "shilco2019normative",
+			"type": "article-journal",
+			"title": "Normative surface skin temperature changes due to blood redistribution: A prospective study",
+			"author": [
+				{
+					"family": "Shilco"
+				},
+				{
+					"family": "Roitblat"
+				},
+				{
+					"family": "Buchris"
+				},
+				{
+					"family": "Hanai"
+				},
+				{
+					"family": "Cohensedgh"
+				},
+				{
+					"family": "Frig-Levinson"
+				},
+				{
+					"family": "Burger"
+				},
+				{
+					"family": "Shterenshis"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2019
+					]
+				]
+			},
+			"container-title": "Journal of Thermal Biology",
+			"volume": "80",
+			"page": "82-88",
+			"DOI": "10.1016/j.jtherbio.2019.01.009",
+			"PMID": "30784492",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "the abstract, through Europe PMC (2026-12-27): 'The normal temperature was 29.1 +- 0.6 C for the middle fingers and 27.8 +- 0.7 C for the toes', from 500 volunteers and 6000 hand readings at normal room temperature. Not open access and the full text was NOT read, so no instrument or ambient temperature is attached to the figure"
 			}
 		},
 		{

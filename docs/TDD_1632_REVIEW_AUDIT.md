@@ -44,9 +44,9 @@ First reading, 2026-12-27, over 16 h: Opus 0.40 % of a week's use a game landing
 
 ## Its own cost
 
-At most $7.50 an audit, about 1 % of a week's use over seven days, $3 of it kept for the decisions. **That buys one or two stages a day,
-not the design's four to six**: Fable's whole reviews have cost $2 to $9 each. The order puts the ones that must be seen first, and the
-request says how many were left. `IF_DUE=1` runs at most once in 20 h, a failed audit counted.
+$15 for each of the first three audits, then what the last one asked for, between $5 and about 2 % of a week's use over seven days (the
+Inbox, request 1776; Stage 1635). $5 of it is kept for the decisions (Stage 1638). Fable's whole reviews have cost $2 to $9 each, so that looks at about
+four stages. The order puts the ones that must be seen first, and the request says how many were left. One audit runs at a time. `IF_DUE=1` runs at most once in 20 h, a failed audit counted.
 
 ## Tests
 

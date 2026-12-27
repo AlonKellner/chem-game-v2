@@ -304,6 +304,11 @@ configure_file(game/calculators_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/cal
 file(READ "${CHEM_DATA_DIR}/knobs.json" CHEM_KNOBS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/knobs.json")
 configure_file(game/knobs_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/knobs_data.hpp" @ONLY)
+# What a hot thing does to the hands that hold it (data/burn.json, GAME_SPEC §13.24, Stage 1551), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/burn.json" CHEM_BURN_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/burn.json")
+configure_file(game/burn_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/burn_data.hpp" @ONLY)
+
 # What a gas does to the person at the bench (data/breath.json, GAME_SPEC §13.24, Stage 1220), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/breath.json" CHEM_BREATH_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/breath.json")
@@ -1511,6 +1516,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME review_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_gate.py --self-test)
     # (Stage 1632) tools/review_audit.py: the reviews' daily audit, its scorecard, what became of each block
     add_test(NAME review_audit_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_audit.py --self-test)
+    # (Stage 1642) tools/review_shadow.py: twenty unreviewed Opus stages read after they landed
+    add_test(NAME review_shadow_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_shadow.py --self-test)
     # (Stage 1599) tools/kernel_run.py: a kernel stage's ask names its run of every puzzle and experiment
     add_test(NAME kernel_run_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/kernel_run.py --self-test)
     # (Stage 1627) tools/ask_gate.py: a sign-off's gate looked for, not taken from its author's words

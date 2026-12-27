@@ -100,7 +100,7 @@ The first and fourth failed on main first (the first: the same fault as the 107 
 ## Left out
 
 - `CaCO3(s) + 2 HCH3COO(aq)`: an acid paired with a carboxylate is written H-first (`HCH3COO`), where the table's
-  species is `CH3COOH`. The equation is true; its spelling is a cosmetic of `salt_text`, its own stage.
+  species is `CH3COOH`. The equation is true; its spelling is a cosmetic of `salt_text`, its own stage: Stage 1633 (`docs/TDD_1633_ACID_SPELLING.md`).
 - The report's 45/46 equation was not reproduced (see above).
 
 ## Records

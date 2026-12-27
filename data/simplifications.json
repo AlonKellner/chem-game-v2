@@ -854,6 +854,55 @@
 			"error": "Chlorine takes a few hundredths of a second to react with water at 25 C, longer in the cold; bromine past its solubility, 34 g/L, stays dissolved here; bleach kept hot, or bromine in base, would go on to chlorate and bromate; bromine's solubility in 1 mol/L of bromide is 8 % low"
 		},
 		{
+			"id": "dissolved_oxygen",
+			"about": "model",
+			"touches": [
+				"species:oxygen_aq"
+			],
+			"text": "Oxygen dissolves at Henry's equilibrium with the gas in its cell (Stage 830); no salt lowers it, nitrogen does not dissolve, and what is dissolved oxidises nothing yet but by the listed reactions",
+			"error": "In sea water (35 g/kg of salt) a fifth less oxygen dissolves at 25 °C; water met by air takes hours to fill where it stands still, and minutes stirred, where the game's surface fills at once; warmed water gives off no bubbles of air's nitrogen"
+		},
+		{
+			"id": "iron_rusting",
+			"about": "model",
+			"touches": [
+				"reaction:iron_rusts"
+			],
+			"text": "Iron rusts all over at one rate, set by one measurement on steel in still aerated salt water at 23 °C (Stage 890): first order in dissolved oxygen, no change with temperature or salt, no pits, no passive film, and no rust layer slowing it",
+			"error": "The measured rate spans 7.6 to 10 µA/cm², its middle taken. Oxygen's way to the metal stands in series with it, so the whole rate is below the measured one, by half where the two are equal. Fresh iron rusts faster than one months old; warm water's rate is not known here"
+		},
+		{
+			"id": "iron_ii_oxidation_routes",
+			"about": "model",
+			"touches": [
+				"reaction:iron_ii_oxidation",
+				"reaction:iron_ii_hydroxo_oxidation",
+				"reaction:iron_ii_alkaline_oxidation",
+				"reaction:iron_ii_carbonate_oxidation",
+				"reaction:iron_ii_mixed_oxidation"
+			],
+			"text": "Iron(II) is oxidised by oxygen as the sum over Fe2+, FeOH+, dissolved Fe(OH)2, Fe(CO3)2 2- and Fe(CO3)(OH)-, by one set of constants for micromolar iron at an ionic strength of 0.1 (Stage 890); the iron that carbonate and chloride hold in slower forms is counted as free, and the superoxide and peroxide made on the way, and rust's own speeding of it are left out",
+			"error": "Three published sets differ by up to 70 times in the constant for dissolved Fe(OH)2. Under pH 7, iron at nanomolar levels goes up to a hundred times faster than here; strong salt slows it several times more than here. Held to six measured points it is within a factor of 3 at five: 0.4 to 1.2 of the rate in salt water with 2 mM of bicarbonate (pH 7.4 to 8.05) and 0.85 in almost pure water at pH 8; there at pH 7 it is 8 times too slow, no cause known"
+		},
+		{
+			"id": "iron_rust_at_range_edge",
+			"about": "model",
+			"touches": [
+				"reaction:iron_ii_hydroxo_oxidation"
+			],
+			"text": "At the edge of the activity model's range (an ionic strength of 20 mol/kg) no reaction may make a solution stronger (Stages 85, 130), so there iron(II) is oxidised by the bare ion alone: the faster route, by FeOH+, stops (Stage 890)",
+			"error": "Too slow, never too fast: a film of iron(II) chloride drying at 60 C for 300 s oxidises 346 nmol of its iron where the rate law comes to 683"
+		},
+		{
+			"id": "zinc_in_acid_purity",
+			"about": "model",
+			"touches": [
+				"reaction:zinc_in_acid"
+			],
+			"text": "Zinc dissolves in acid at the rate measured for 99.99 % zinc in still 1 M hydrochloric acid, first order in the acid by design; what a bottle's granules hold besides zinc, copper put out on them and the stirring of the acid do not speed it",
+			"error": "Less pure zinc is said to go faster: 99.3 % sheet in 0.5 M hydrochloric acid at 30 C lost about 11 times as much over a day (Ali and others 2014), zinc wired to a copper plate in sulfuric acid 6 times as much as alone (Stanojevic and others 2005), a disc turned at 1600 rpm 15 to 20 times (Hauser 1984). No rate of a bottle's granules in 1 to 5 M acid was found: a hydrogen generator here may be some ten times too slow"
+		},
+		{
 			"id": "copper_hydrolysis_cuoh",
 			"about": "model",
 			"touches": [
@@ -2176,6 +2225,15 @@
 			],
 			"text": "(Stage 773) A drained cake on its suction flask is dried by the pump's free-air flow, 6.67 L a minute of the room's air, the least of it and what the frit passes at the pump's full suction; the cake's dewatering is still reckoned at that full suction, 0.85 bar",
 			"error": "With air through it the frit holds only some 100 mbar across it, so the pump draws a little less (its inlet under the atmosphere's: some 10 % less) and the cake sees less suction than its 0.85 bar (for a crop of millimetre crystals, far over its breakthrough pressure either way); the flask's own volume, its pressure's settling and the pump's water temperature are not modelled"
+		},
+		{
+			"id": "gloves_stop_the_burn",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "(Stage 1551) A worn glove takes ALL of the burn of anything the hand holds, however hot and however long, and never wears out: it is a switch on the hands' bar, as a worn gas mask is on the lungs' (Stage 1550, gas_mask_stops), and not a material of its own thickness and rating",
+			"error": "Always too kind, by an amount this stage cannot put a number on: a real glove has a breakthrough time, so a hot thing held long enough burns through one (EN 407 grades contact heat by exactly that time, which this model gives as infinite); it has a thickness and a conductivity, so it slows the heat rather than stopping it, and the skin under it still warms; and it covers the palm, not the wrist or forearm a tall beaker touches. The direction is one way -- gloved hands are never hurt here where real ones would be -- so a puzzle solved in gloves may be unsolvable in life"
 		}
 	]
 }

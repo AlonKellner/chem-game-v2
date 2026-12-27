@@ -59,7 +59,7 @@ The flicker: the 1/50 share (`TOLD_SHARE`) is measured against the vessel's larg
   lime water): the pairing of one ion does not make a sign's formula where the other is not held. A turn of 2 % was first
   taken as held: it brought the `Ca(OH)2` back at 2 s and 6 s, the failing case that fixed the tenth. Else the sign is in
   ions, the same discipline as 1541's rule 3 for H+ or OH- made. Chalk in hydrochloric acid still reads `CaCO3(s) + 2 HCl(aq)`
-  while there is acid; weak acetic acid (H+ a thousandth of its acetate) is in ions, which retires the `HCH3COO` spelling 1541
+  while there is acid; weak acetic acid (H+ a thousandth of its acetate) is in ions, which was taken to retire the `HCH3COO` spelling (it did not: Stage 1633, `docs/TDD_1633_ACID_SPELLING.md`) 1541
   left out. The cut above is not made for the calculator's whole run (`tell_all`): its intermediates summed over a run are not
   a bench's moment, and `test_predict.cpp`'s CP1 (the calculator's net processes are the bench's, 10 % allowed) held the
   bench's sign at 86 % of the prediction's 100 % when it was cut.

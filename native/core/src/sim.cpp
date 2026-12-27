@@ -59,7 +59,9 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 	walls_.clear();
 	dry_rated_.clear();
 	dry_slot_.clear();
+	dry_gases_.clear();
 	boils_.clear();
+	guide_gases_.clear(); // (Stage 890: the guide's tables are of the reactions: made again at the next guided step)
 	dry_solver_ = EquilibriumSolver();
 	for (Reaction &r : reactions) {
 		if (r.table() != &world_.species()) {
@@ -143,7 +145,9 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 			}
 		}
 		for (size_t r = 0; r < reactions_.size(); ++r) {
-			bool solution = true, solid = false;
+			// (Stage 890) a crystal's own, at its surface: not a reaction of the solution's that makes a solid at its own rate (rust from
+			// iron(II) and oxygen), which a drying film would take to its balance at once
+			bool solution = laws_[r]->surface, solid = false;
 			for (const Term &t : reactions_[r].terms()) {
 				const SpeciesDef &def = table.species(t.species);
 				const bool of_solution = def.phase == Phase::Aqueous || (def.phase == Phase::Liquid && def.dissolves);
@@ -162,6 +166,20 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 			}
 		}
 		if (!dry_rated_.empty()) {
+			// (Stage 830) and the dissolved gases none of these names (oxygen): their own exchange with the gas, after the solver's own
+			for (size_t e = 0; e < equilibria_.size(); ++e) {
+				const std::span<const Term> terms = equilibria_[e].terms();
+				if (terms.size() != 2) {
+					continue;
+				}
+				const bool first = table.species(terms[0].species).phase == Phase::Aqueous;
+				const Term &dissolved = terms[first ? 0 : 1], &gas = terms[first ? 1 : 0];
+				if (table.species(dissolved.species).phase == Phase::Aqueous && table.species(gas.species).phase == Phase::Gas &&
+						std::none_of(dry.begin(), dry.end(), [&](const Reaction &r) { return r.nu(dissolved.species) != 0; })) {
+					dry_gases_.emplace_back(dry.size() + dry_gases_.size(), e);
+					dry_slot_.push_back(reactions_.size() + e);
+				}
+			}
 			dry_solver_ = EquilibriumSolver(std::move(dry));
 		}
 	}
@@ -292,8 +310,6 @@ namespace {
 constexpr double DRY_EDGE = 0.999;
 // (Stage 563) the least part of a cell's liquid that leaves with the salt it held as the two go together (boiled_out)
 constexpr double LEAST_BOILED_OUT = 1.0 / 256.0;
-// ... and the least liquid beside the cell's gas (quanta each) that is dried so
-constexpr double FILM_BESIDE_GAS = 1e-4;
 // (Stage 256) the passes of a solve and a dry solve a step's settling takes at most
 constexpr int DRY_PASSES = 8;
 
@@ -539,6 +555,18 @@ int64_t Simulation::settled_reach(CellId cell, const Reaction &reaction, bool fo
 	for (int i = 1; i < TRIES && least / 8 > 0; ++i) {
 		least /= 8;
 	}
+	// (Stage 890) Of a reaction whose species no fast equilibrium names (a metal and its melt), the solve moves nothing it
+	// reads but the cell's temperature and its liquids' shares, by the least's own trace: where its affinity is turned after
+	// the least by more than those could, the answer is the solve's, and none is made
+	if (std::none_of(equilibria_.begin(), equilibria_.end(), [&](const Reaction &fast) {
+			return std::any_of(reaction.terms().begin(), reaction.terms().end(), [&](const Term &t) { return fast.nu(t.species) != 0; });
+		})) {
+		const AffinityProbe alone(table, state, reaction.terms(), &meta);
+		double a = 0.0;
+		if (alone.at(static_cast<double>(forward ? least : -least), a) && (forward ? a : -a) < -0.01 * GAS_CONSTANT * alone.temperature()) {
+			return 0;
+		}
+	}
 	const Held at_least = least > 0 ? holds(least) : Held::No;
 	if (at_least == Held::No) {
 		return 0;
@@ -558,15 +586,12 @@ int64_t Simulation::settled_reach(CellId cell, const Reaction &reaction, bool fo
 // where the two together gain: an extent x of a crystallization gives back the solvent its ions needed at the edge,
 // n = (K/2 sum nu z^2) / MOST - its own. The edge's own first-order condition, A_crystal + n A_boiling > 0, picks the salt
 // and says whether there is anything to take; of the extents from all of it down by quarters, the most whose cell gains
-// entropy. A film the gas over it outnumbers ten thousand to one (micrograms) keeps its last solvent at the edge.
+// entropy. (Stage 890: a film its gas outnumbered ten thousand to one kept its last solvent, the solver having given up on
+// a trace of acid under much gas; it measured the film's traces by the gas, and no longer does)
 Settling Simulation::boiled_out(CellId cell, const CellState &state) const {
 	Settling none;
 	const SpeciesTable &table = world_.species();
 	const CellMeta &meta = world_.meta(cell);
-	const CellMixtures mix = cell_mixtures(table, state);
-	if (mix.liquid < FILM_BESIDE_GAS * mix.gas) {
-		return none;
-	}
 	double boils = 0.0; // the most any solvent gains by leaving, J/mol
 	size_t leaves = equilibria_.size(); // its equilibrium
 	bool leaves_forward = false;
@@ -622,7 +647,7 @@ Settling Simulation::boiled_out(CellId cell, const CellState &state) const {
 	const Reaction &reaction = reactions_[best], &boiling = equilibria_[leaves];
 	const Term &solvent = boiling.terms()[table.species(boiling.terms()[0].species).phase == Phase::Liquid ? 0 : 1];
 	const double before = entropy(table, state, thermal_state(table, state, &meta).temperature, &meta);
-	const double least = LEAST_BOILED_OUT * mix.liquid;
+	const double least = LEAST_BOILED_OUT * cell_mixtures(table, state).liquid;
 	for (int64_t take = feasible_extent(state, reaction.terms(), true); take > 0; take /= 4) {
 		CellState trial = state;
 		for (const Term &t : reaction.terms()) {
@@ -641,7 +666,12 @@ Settling Simulation::boiled_out(CellId cell, const CellState &state) const {
 			break; // (less of the salt frees less)
 		}
 		const auto each = static_cast<int64_t>(solvent.nu < 0 ? -solvent.nu : solvent.nu);
-		const int64_t goes = std::min(static_cast<int64_t>(freed) - (left.ionic > 0.0 ? 1 : 0), static_cast<int64_t>(trial.amount[static_cast<size_t>(solvent.species.index)])) / each;
+		// (Stage 830, invariant X2) a quantum of it stays for whatever is still dissolved: ions, or a gas that has no charge (oxygen)
+		bool solute = false;
+		for (size_t s = trial.amount.first(); s < trial.amount.size() && !solute; s = trial.amount.after(s)) {
+			solute = trial.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Aqueous;
+		}
+		const int64_t goes = std::min(static_cast<int64_t>(freed) - (solute ? 1 : 0), static_cast<int64_t>(trial.amount[static_cast<size_t>(solvent.species.index)])) / each;
 		if (goes <= 0) {
 			break;
 		}
@@ -921,7 +951,7 @@ void Simulation::react(bool again) {
 			std::optional<AffinityProbe> began_probe;
 			double ra = a;
 			if (stepped) {
-				began_probe.emplace(table, began_state, reaction.terms(), began_thermal, &world_.meta(cell), began_mix);
+				began_probe.emplace(table, began_state, reaction.terms(), began_thermal, &world_.meta(cell), began_mix, rest_of(cell));
 				double b = 0.0;
 				if (began_probe->at(0.0, b) && b == b && b != 0.0 && (b > 0.0) == forward) {
 					ra = b;
@@ -4024,21 +4054,9 @@ bool Simulation::project(CellId cell) {
 	if (solving_) {
 		const CellMeta &m = world_.meta(cell);
 		const bool pressed = m.pressed && m.layer && (m.over != 0.0 || m.cushion > 0.0);
-		// (Stage 1345) a speck of liquid, fewer quanta than the guide's GUIDE_QUANTA (the dozen quanta of water a dried dish
-		// keeps on its salt, its ions a quantum each): no solution the activity model can say, and the solve crawled to it
-		// in 30 to 70 part steps a step. The step's own settling, a reaction at a time to its quanta, takes it. Only a speck
-		// with ions in it: one of a liquid and neutral solutes the model says, and its solve takes its last quanta whole
-		// (an acetone puddle's on the plate, with the carbon dioxide it held: a reaction at a time, the gas let out into its
-		// cell, it stood 57 K under the room and was gone 1200 s late)
-		int64_t speck_liquid = 0;
-		bool ions = false;
-		for (size_t s2 = state.amount.first(); s2 < state.amount.size(); s2 = state.amount.after(s2)) {
-			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s2) });
-			speck_liquid += d.phase == Phase::Liquid && !d.wall ? state.amount[s2] : 0;
-			ions = ions || (d.phase == Phase::Aqueous && d.charge != 0 && state.amount[s2] > 0);
-		}
-		const bool a_speck = ions && speck_liquid > 0 && speck_liquid < GUIDE_QUANTA;
-		if (!thermal(cell).sealed && !pressed && !a_speck) {
+		// (Stage 890) A speck of liquid with ions in it is solved as any film: Stage 1345 left it to the step's own settling,
+		// the solve having crawled to it, its dissolved traces measured by the cell's gas; measured by its solvent, it answers
+		if (!thermal(cell).sealed && !pressed) {
 			// a settling taken: its change made, a new solid as its grains, its extents told as the flows (§13.6); `place`: each
 			// of its solver's reactions' place among the flows
 			const auto take = [&](const Settling &settling, const auto &place) {
@@ -4083,11 +4101,65 @@ bool Simulation::project(CellId cell) {
 			const auto as_dry = [&](size_t reaction) { return dry_slot_[reaction]; };
 			const auto at_edge = [&] {
 				const CellMixtures &mixed = mixtures(cell);
-				return !dry_rated_.empty() && mixed.liquid > 0.0 && mixed.ionic >= DRY_EDGE * MOST_IONIC_STRENGTH;
+				return !dry_rated_.empty() && mixed.liquid > 0.0 && mixed.ionic >= std::min(DRY_EDGE, 1.0 - 1.0 / mixed.liquid) * MOST_IONIC_STRENGTH;
 			};
 			const auto dry = [&] {
 				if (!at_edge()) {
 					return false;
+				}
+				// (Stage 830) a dissolved gas that no crystal takes goes out of the film first, or nothing could crystallize to its last (to
+				// the dry solver what cannot leave keeps its liquid): what liquid is left takes up its own of it in the solve that follows
+				std::optional<CellState> degassed;
+				std::vector<std::pair<size_t, int64_t>> out;
+				for (const auto &[place, e] : dry_gases_) {
+					const std::span<const Term> terms = equilibria_[e].terms();
+					const Term &dissolved = terms[table.species(terms[0].species).phase == Phase::Aqueous ? 0 : 1];
+					const int64_t extent = -state.amount[static_cast<size_t>(dissolved.species.index)] / dissolved.nu;
+					if (extent == 0) {
+						continue;
+					}
+					if (!degassed) {
+						degassed = state;
+					}
+					for (const Term &t : terms) {
+						degassed->amount[static_cast<size_t>(t.species.index)] += t.nu * extent;
+					}
+					out.emplace_back(place, extent);
+				}
+				if (degassed) {
+					// (driving the gas out is no gain of its own: it is taken only with what crystallizes after it, and where the two
+					// together gain entropy, by T1's own bound: Stage 1187's measure. If not, the gas stays: what crystallized is taken
+					// with it put back, for it has no charge and the crystals' balance hardly reads it, where that gains entropy and
+					// liquid is left to hold it; else the film is solved again with its gas in it. In alum's hot dish the gas stayed at
+					// every one of 61511 passes: solved twice, that part of alum cost 1.39 of what it did)
+					Settling both = dry_solver_.settle(table, *degassed, &m);
+					if (both.solved && both.moved) {
+						const Thermal began = thermal_state(table, state, &m);
+						const double s0 = began.defined ? entropy(table, state, began.temperature, &m) : 0.0;
+						const auto gains = [&](const CellState &after) {
+							const Thermal ends = thermal_state(table, after, &m);
+							const double s1 = ends.defined ? entropy(table, after, ends.temperature, &m) : 0.0;
+							return began.defined && ends.defined && s1 >= s0 - (1e-9 + 8e-16 * (std::fabs(s0) + std::fabs(s1)));
+						};
+						if (gains(both.after)) {
+							both.extents.insert(both.extents.end(), out.begin(), out.end());
+							return take(both, as_dry);
+						}
+						int64_t solvent = 0, gas = 0;
+						for (size_t s2 = both.after.amount.first(); s2 < both.after.amount.size(); s2 = both.after.amount.after(s2)) {
+							const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s2) });
+							solvent += d.phase == Phase::Liquid && d.dissolves ? both.after.amount[s2] : 0;
+						}
+						for (const auto &[place, extent] : out) {
+							gas += std::abs(extent);
+							for (const Term &t : equilibria_[dry_slot_[place] - reactions_.size()].terms()) {
+								both.after.amount[static_cast<size_t>(t.species.index)] -= t.nu * extent;
+							}
+						}
+						if (solvent > gas && gains(both.after)) {
+							return take(both, as_dry);
+						}
+					}
 				}
 				const Settling settling = dry_solver_.settle(table, state, &m);
 				return settling.solved && settling.moved && take(settling, as_dry);
@@ -4107,7 +4179,20 @@ bool Simulation::project(CellId cell) {
 						all += quanta[s2];
 					}
 				}
-				return kinds > 1 && all < 1e6;
+				if (kinds < 2 || all < 1e6) {
+					return kinds > 1;
+				}
+				// (Stage 830) nor where the liquid that dissolves is itself a trace (the water an oil holds) and what is dissolved in it
+				// is a quantum or so (its oxygen): made whole, that moves the liquid's activity by its share of it, past what P1 allows
+				double solvent = 0.0, off = 0.0;
+				for (size_t s2 = 0; s2 < quanta.size(); ++s2) {
+					if (quanta[s2] > 0.0) {
+						const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s2) });
+						solvent += d.phase == Phase::Liquid && d.dissolves ? quanta[s2] : 0.0;
+						off += d.phase == Phase::Aqueous && quanta[s2] < 1e6 ? std::fabs(quanta[s2] - std::round(quanta[s2])) : 0.0;
+					}
+				}
+				return solvent > 0.0 && off > 1e-6 * solvent;
 			};
 			// (Stage 572) whether the cell holds a liquid that dissolves: a solve plans what can be there from what is, so
 			// one that makes the first of it (dew into an oil) leaves what it dissolves dormant, and is solved again
@@ -5752,6 +5837,35 @@ void Simulation::guide_before() {
 				}
 			}
 		}
+		// (Stage 830) one that nothing else could take or make in the cell only follows its gas: the gas's own share holds it,
+		// and nothing else reads it (carbon dioxide's makes the ions a conductivity reads, so it keeps its own).
+		// (Stage 890) for each other reaction that names it, what else that needs on either side (the solvent apart): where one
+		// of each side's is not there, it cannot run (rusting, where there is no iron)
+		guide_follows_.assign(guide_dissolved_gas_.size(), -1);
+		guide_needs_.assign(guide_dissolved_gas_.size(), {});
+		for (const std::vector<Reaction> *all : { &reactions_, &equilibria_ }) {
+			for (const Reaction &r : *all) {
+				for (size_t k = 0; k < r.terms().size(); ++k) {
+					const auto s = static_cast<size_t>(r.terms()[k].species.index);
+					if (guide_dissolved_gas_[s] == 0) {
+						continue;
+					}
+					if (all == &equilibria_ && r.terms().size() == 2 && guide_follows_[s] < 0 && species_table.species(r.terms()[1 - k].species).phase == Phase::Gas) {
+						guide_follows_[s] = r.terms()[1 - k].species.index; // (its own exchange)
+						continue;
+					}
+					for (const bool consumed : { true, false }) {
+						std::vector<int32_t> needs;
+						for (const Term &term : r.terms()) {
+							if ((term.nu < 0) == consumed && static_cast<size_t>(term.species.index) != s && species_table.species(term.species).phase != Phase::Liquid) {
+								needs.push_back(term.species.index);
+							}
+						}
+						guide_needs_[s].push_back(std::move(needs));
+					}
+				}
+			}
+		}
 		// (Stage 195) a vapour and its liquid: a fast equilibrium of the two alone (water's evaporation, ethanol's), each
 		// vapour a bit of a cell's mask (guide_after); past 32 of them, a vapour is held as one over its liquid everywhere
 		guide_gas_words_.assign((static_cast<size_t>(species_table.species_count()) + 63) / 64, 0);
@@ -5803,7 +5917,14 @@ bool guide_spent(int64_t began_with, double took) {
 
 void Simulation::guide_after() {
 	const double KELVIN = guide_limits_.kelvin, HIDDEN = guide_limits_.hidden, SHARE = guide_limits_.share;
-	const auto dissolved_gas = [&](size_t s) { return s < guide_dissolved_gas_.size() && guide_dissolved_gas_[s] != 0; };
+	// (Stage 830) a dissolved gas that nothing else there could take or make (Stage 890: by what each other reaction of it needs beside
+	// it, `there` telling what is there) only follows its gas: it makes no ions, and away from its gas it is as any solute
+	const auto alone = [&](size_t s, const auto &there) {
+		return s < guide_follows_.size() && guide_follows_[s] >= 0 && std::none_of(guide_needs_[s].begin(), guide_needs_[s].end(), [&](const std::vector<int32_t> &needs) {
+			return std::all_of(needs.begin(), needs.end(), [&](int32_t other) { return there(static_cast<size_t>(other)); });
+		});
+	};
+	const auto dissolved_gas = [&](size_t s, const auto &there) { return s < guide_dissolved_gas_.size() && guide_dissolved_gas_[s] != 0 && !alone(s, there); };
 	changed_ = Change{};
 	const size_t cells = std::min(guide_cells_.size(), static_cast<size_t>(world_.cell_count()));
 	// (Stage 441) the heat the walls' dew drew from a gas its own liquid holds (Deposited::held), J: its liquid evaporated
@@ -6462,10 +6583,14 @@ void Simulation::guide_after() {
 			const double loosely = took[c] != 0 ? guide_limits_.apart : guide_limits_.measured;
 			for (const int32_t sp : either) {
 				const auto s = static_cast<size_t>(sp);
+				const auto here = [&](size_t other) { return now[other] > 0; };
+				if (alone(s, here) && here(static_cast<size_t>(guide_follows_[s]))) {
+					continue; // (Stage 830) it follows its gas, here beside it, and nothing else here could take or make it
+				}
 				if (s < n && now[s] != g.amount[s] && counted(c, s)) {
 					const bool is_gas = table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas;
 					const double gas_limit = is_gas ? gas_share(c, s, liquid_in(s, now)) : SHARE;
-					const double limit = is_gas ? gas_limit : loose ? loosely : dissolved_gas(s) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
+					const double limit = is_gas ? gas_limit : loose ? loosely : dissolved_gas(s, here) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
 					const double d = std::fabs(static_cast<double>(now[s] - g.amount[s]));
 					if (is_gas && burned_here(static_cast<int32_t>(c), sp)) {
 						continue; // (Stage 515: burned as its mouth brought it: noted above by what crossed)
@@ -6575,7 +6700,8 @@ void Simulation::guide_after() {
 				const int32_t bit = s < guide_vapour_bit_.size() ? guide_vapour_bit_[s] : -1;
 				const auto l = bit >= 0 ? static_cast<size_t>(guide_vapour_liquid_[static_cast<size_t>(bit)]) : SIZE_MAX;
 				const bool liquid_here = l < species && (sums[l * 2] > 0 || sums[l * 2 + 1] > 0);
-				const double limit = is_gas ? gas_share(static_cast<size_t>(tops[group]), s, liquid_here) : loose ? loosely : dissolved_gas(s) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
+				const auto here = [&](size_t other) { return sums[other * 2 + 1] > 0; };
+				const double limit = is_gas ? gas_share(static_cast<size_t>(tops[group]), s, liquid_here) : loose ? loosely : dissolved_gas(s, here) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
 				const int64_t of = is_gas ? std::max(whole_gas, std::max(was, is)) : std::max(was, is);
 				const double share = std::fabs(static_cast<double>(is - was)) / (limit * std::max(is_gas ? floor : trace_floor(s, floor, total, static_cast<int32_t>(tops[group]), is < was, wet, [&](size_t sp) { return sp < species && static_cast<double>(std::max(sums[sp * 2], sums[sp * 2 + 1])) > floor; }, trace_solution), static_cast<double>(of)));
 				if (share > changed_.share) {
