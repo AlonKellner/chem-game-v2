@@ -67,3 +67,7 @@ elsewhere in its last quanta, not a changed reading.
 
 The pace (the Mac, sulfate, the dearest of Stage 1393's gains): the rule costs 0.1 % at 10x and 0.7 % at 100x against
 main with the rule off (1.399 G to 1.400 G; 1.2455 G to 1.254 G; its whole 69.03 G to 69.23 G).
+
+## Findings left in Stage 1600 (Stage 1595, dropped)
+
+The measured cause and what a mend at the crawl exit did not cure: `docs/TDD_1600_THE_LIQUIDS_OWN_SLOPE.md`, "What is left".

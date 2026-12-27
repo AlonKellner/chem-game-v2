@@ -276,6 +276,14 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1614.6 (2026-12-27, Stage 1600; the joint solve's matrix holds a liquid's own slope)
+
+- `docs/TDD_1600_THE_LIQUIDS_OWN_SLOPE.md`. `Simulation::solve_together` summed Aqueous and Gas species only in its
+  matrix, so iodine with a second liquid had no slope of its own there (a finite difference of the matrix: 13.228 times
+  it, against 1 + n_aq / n_l = 13.26). Its Newton overshot, and 98 % of triiodide's solves ran their 32 iterations and
+  settled nothing. A liquid species' slope, 1/n minus 1/N over the cell's liquid, is in it. 98 of 408 solves
+  settled before, 299 of 308 after (a scratch count of settled solves); triiodide's dearest step 187.4 G to 16.4 G instructions.
+
 ## 0.1618.0 (2026-12-27, Stage 1618; a copy of the item)
 
 - **Tests** (`docs/TDD_1618_A_COPY_OF_THE_ITEM.md`): `test_marks.cpp` read items out of a view that was already gone (main's memory
