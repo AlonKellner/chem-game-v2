@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1628; a sign-off is signed by main's tools)
+
+- **`make inbox-decide` runs on main's own tools**: an older checkout of main is moved to main first, and from any other tree nothing is
+  signed (tools only; `docs/TDD_1628_SIGNED_BY_MAINS_TOOLS.md`). The inbox's worktree had signed for a morning without the day's rules.
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
