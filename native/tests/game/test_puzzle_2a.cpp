@@ -560,3 +560,90 @@ TEST_CASE("at a person's pace: a goal of the person's own is lost on its chip, a
 	}
 	CHECK_MESSAGE(heard, "the chip is not heard as lost in the tree");
 }
+
+// (Stage 1644) HOW STRONGLY IT IS DRAWN, every frame, which is Watch's instrument kept as a test. The mend this stage
+// made to the corner card -- that it fades instead of vanishing -- went in with NO test behind it: four attempts each
+// passed with the mend taken out, because the lab learns the hand is full at its next STEP, and on a quiet bench that
+// is most of a second, so a gate's lag swallowed the whole fade. Watch's way round it: read the drawn ALPHA each
+// frame, not whether the words are there. A lag moves where a fade begins; it never changes its slope. So a step of
+// more than 0.12 in one frame is a thing that appeared or vanished, whatever the lag did.
+//
+// It is also the test that catches the chip's own mark, which Watch found by playing this bench frame by frame: at a
+// set-down a SECOND "lost" stood in ink at full strength beside the red one fading in, for fourteen frames, because
+// the words the chip crossfades out of were asked for WITH the loss (so they read "lost" too) and were faded only by
+// 1 - met, never by 1 - lost.
+TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one frame (Stage 1644)") {
+	const nlohmann::json puzzle = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
+	nlohmann::json mine = puzzle;
+	mine["goals"].push_back(nlohmann::json{ { "id", "unhurt" }, { "name", "nothing reached your hands" }, { "slot", 4 },
+		{ "terms", nlohmann::json::array({ nlohmann::json{ { "quantity", nlohmann::json{ { "what", "hands" }, { "measure", "of itself" } } },
+			{ "compare", "at_least" }, { "value", 0.99 } } }) } });
+	std::string why;
+	std::unique_ptr<lab::Ui> shown_ui = lab::Ui::open(mine.dump(), why);
+	REQUIRE_MESSAGE(shown_ui != nullptr, why);
+	lab::Ui &ui = *shown_ui;
+	// what is drawn of the two things this stage puts on the screen, 0 to 1: the chip's word and the corner's reason
+	float was_word = -1.0f, was_reason = -1.0f, most_word = 0.0f, most_reason = 0.0f;
+	int jumps = 0;
+	const auto look = [&](const char *phase) {
+		float word = 0.0f, reason = 0.0f;
+		const lab::DrawList &d = ui.draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type != lab::DrawCommand::Text) {
+				continue;
+			}
+			const std::string s(d.text.data() + c.first, static_cast<size_t>(c.count));
+			const float a = static_cast<float>(c.color & 0xffu) / 255.0f;
+			if (s == "lost") {
+				word = std::max(word, a);
+			}
+			if (s.find("omething reached") != std::string::npos) {
+				reason = std::max(reason, a);
+			}
+		}
+		if (was_word >= 0.0f && std::fabs(word - was_word) > 0.12f) {
+			++jumps;
+			MESSAGE("JUMP (" << phase << "): the word \"lost\" went " << was_word << " to " << word << " in one frame");
+		}
+		if (was_reason >= 0.0f && std::fabs(reason - was_reason) > 0.12f) {
+			++jumps;
+			MESSAGE("JUMP (" << phase << "): the reason went " << was_reason << " to " << reason << " in one frame");
+		}
+		was_word = word;
+		was_reason = reason;
+		most_word = std::max(most_word, word);
+		most_reason = std::max(most_reason, reason);
+	};
+	float px = 0.0f, py = 0.0f, ix = 0.0f, iy = 0.0f;
+	for (int f = 0; f < 30; ++f) {
+		ui.frame(1.0 / 60.0);
+		look("before");
+	}
+	REQUIRE(ui.locate("item:hot", ix, iy));
+	walk(ui, px, py, ix, iy);
+	click(ui, ix, iy); // the hot beaker bare-handed: the goal is lost, and nothing of it may show while it is carried
+	for (int f = 0; f < 120; ++f) {
+		ui.frame(1.0 / 60.0);
+		look("carried");
+	}
+	float mx = 0.0f, my = 0.0f;
+	REQUIRE(ui.locate("item:spot_c", mx, my));
+	walk(ui, px, py, mx, my, 50);
+	click(ui, mx, my); // set down: all of it comes in, and must come in by fading
+	for (int f = 0; f < 90; ++f) {
+		ui.frame(1.0 / 60.0);
+		look("set down");
+	}
+	// pick it up again: the fade the other way, which is the mend that had no test
+	walk(ui, px, py, ix, iy, 30);
+	click(ui, ix, iy);
+	for (int f = 0; f < 90; ++f) {
+		ui.frame(1.0 / 60.0);
+		look("picked up again");
+	}
+	MESSAGE("the strongest each was drawn: the word " << most_word << ", the reason " << most_reason << "; jumps " << jumps);
+	// and a run where neither was ever drawn would pass every check above it
+	CHECK_MESSAGE(most_word > 0.9f, "the chip's word was never drawn at full strength: this run proves nothing");
+	CHECK_MESSAGE(most_reason > 0.9f, "the reason was never drawn at full strength: this run proves nothing");
+	CHECK_MESSAGE(jumps == 0, jumps << " things appeared or vanished in a single frame (SM1: nothing on the bench changes at once)");
+}

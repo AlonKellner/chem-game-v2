@@ -4052,7 +4052,7 @@ struct Ui::Impl {
 	bool goal_counted(const Goal &g, const std::string &held) const;
 	std::string held_in_slot(int slot) const;
 	float goal_way(const Goal &g, int &met_terms) const;
-	std::string goal_state(const Goal &g) const;
+	std::string goal_state(const Goal &g, bool with_loss = true) const;
 	void ease_goal_strip(double seconds);
 	bool goal_strip_moving() const;
 	bool goal_strip_on() const;

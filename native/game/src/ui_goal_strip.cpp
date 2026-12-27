@@ -120,12 +120,15 @@ auto Ui::Impl::goal_way(const Goal &g, int &met_terms) const -> float {
 
 // its state in words, as the tree says it and the chip shows it: open, NN %, n of m terms met, not met (a box), met,
 // lost (Stage 1644: never to be met again)
-auto Ui::Impl::goal_state(const Goal &g) const -> std::string {
+auto Ui::Impl::goal_state(const Goal &g, bool with_loss) const -> std::string {
 	const std::string held = held_in_slot(g.slot);
 	if (g.met) {
 		return "met";
 	}
-	if (g.lost && lost_shown()) {
+	// (Stage 1644, Watch's frame-by-frame play) with_loss false: the words it would wear if it were not lost, which is
+	// what the chip crossfades OUT of as the red "lost" comes in. Asking for them with the loss in gave "lost" twice
+	// over, once in ink at full strength beside the red one, for fourteen frames.
+	if (with_loss && g.lost && lost_shown()) {
 		return "lost"; // (Stage 1644) it can never be met again: said in the tree exactly as it is drawn on the chip
 	}
 	if (held.empty()) {
@@ -301,9 +304,12 @@ auto Ui::Impl::paint_goal_strip() -> void {
 		if (c.met < 1.0f && c.lost < 1.0f) { // (Stage 1644) faded by 1 - c.lost, not cut away the frame `lost` turns on
 			// (met and still crossfading: the words it had as its way reached the end)
 			const std::size_t n = g.terms.size();
-			const std::string shown = !g.met ? state : g.shown == "box" ? std::string("not met") : goal_counted(g, held) ? std::to_string(n) + " of " + std::to_string(n) : std::string("100 %");
+			const std::string shown = !g.met ? goal_state(g, false) : g.shown == "box" ? std::string("not met") : goal_counted(g, held) ? std::to_string(n) + " of " + std::to_string(n) : std::string("100 %");
 			const std::size_t cut = shown.find(" terms");
-			text(wx, r.y + 42.0f, cut == std::string::npos ? shown : shown.substr(0, cut), faded(short_of || g.met ? INK : DIM, a * (1.0f - c.met)), 13);
+			// faded by BOTH: as it is met (the tick's crossfade) and as it is lost (the red "lost"'s). Watch's play
+			// found the second factor missing, so at a set-down the old words stood at full strength in ink beside
+			// the red ones fading in, and at a pick-up they came back at full strength over the red fading out.
+			text(wx, r.y + 42.0f, cut == std::string::npos ? shown : shown.substr(0, cut), faded(short_of || g.met ? INK : DIM, a * (1.0f - c.met) * (1.0f - c.lost)), 13);
 		}
 	}
 }

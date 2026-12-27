@@ -276,3 +276,30 @@ the set-down, and measured a fade that never began. It is in the code and read b
 - **The dead floor branch and the semi-infinite declaration from 1551's review are NOT in this stage.**
   They are real (confirmed: `wall_material` wants exactly three rings, so the `rings.size() > 1 ? 1 : 0`
   fallback cannot run) and they wait for the gloves-on-hot-benches stage.
+
+## What Watch's frame-by-frame play found
+
+Watch played the strip bench reading the drawn **opacity** of every text, frame by frame, which is the
+instrument this stage needed and did not have.
+
+**The mend with no test works.** At a pick-up on a failed bench the labels' "lost" goes 1 to 0 in 9 frames
+and the reason 1 to 0 in 30; back at a set-down in 9 and 30. No step over 0.12 on the 2a bench. The 10 px
+leap at pick-up is gone, and what is left is the row's own 2.5 px easing.
+
+**And it found a mark of this stage's own.** At a set-down a SECOND "lost" appeared, in ink and at full
+strength, beside the red one fading in, and stood 14 frames. Two causes, both mine:
+
+- the words the chip crossfades *out of* were asked for with the loss in (`goal_state(g)`), and that already
+  says "lost";
+- their alpha was `a * (1 - c.met)` where the comment beside it said they fade by `1 - c.lost`.
+
+So `goal_state` now takes `with_loss`, and the chip asks for the words the goal would wear if it were not
+lost, faded by `(1 - c.met) * (1 - c.lost)`. At a pick-up the same alpha was drawing the old words at full
+strength over the red fading out; the same factor ends that too. **No bench or puzzle in `data/` writes such
+a goal**, so no player sees it today -- but it is this stage's own mark and it is mended here.
+
+**The instrument is now a test**: "nothing of a lost goal appears or vanishes in one frame". It reads the
+drawn alpha of the chip's word and the corner's reason at every frame through carry, set-down and pick-up,
+fails on a step over 0.12, and checks that each was drawn at full strength at some point -- a run where
+neither was ever drawn would otherwise pass everything in it. A lag moves where a fade begins and never
+changes its slope, which is why reading the alpha works where reading the words did not.
