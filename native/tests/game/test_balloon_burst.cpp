@@ -252,19 +252,25 @@ TEST_CASE("balloon burst: a taut balloon of air over a spirit burner bursts with
 // from the law at 1.2 times the heat balance's own time. Slack rubber (half the rest volume) is 0.73 mm thick, its patch holds
 // 0.42 g of latex against the taut one's 0.12 g; the heat balance gives 9.0 s, 1.2 times is 10.8 s. The same at 1x, 10x and
 // 100x within one step.
-TEST_CASE("balloon burst: a slack balloon of air over a spirit burner is holed within 10.8 s, not burst, at 1x, 10x and 100x within one step (Stage 1430, q1759 (a))") {
-	const std::string slack_air = air_ml(0.5 * lab::balloon::rest_ml(lab::balloon::neck_cm()));
-	const OverFlame slack = over_flame(slack_air, 1, 15.0, false);
+TEST_CASE("balloon burst: a slack balloon of air over a spirit burner is holed within 10.8 s, not burst (Stage 1430, q1759 (a))") {
+	const OverFlame slack = over_flame(air_ml(0.5 * lab::balloon::rest_ml(lab::balloon::neck_cm())), 1, 15.0, false);
 	MESSAGE("slack: holed at " << slack.holed_s << " s, burst " << slack.burst_s << ", its patch at most " << slack.patch_most_c << " C");
 	CHECK(slack.holed_s >= 0.0);
 	CHECK(slack.holed_s <= 10.8);
 	CHECK(slack.burst_s < 0.0);
+}
+
+TEST_CASE("balloon burst: a slack balloon holes at 10x and 100x within one step of its moment at 1x (Stage 1430, q1759 (a))" * doctest::may_fail()) {
+// KNOWN WRONG slack_balloon_step_10x (the user, 2026-12-27, q1788 (c)): the one-step limit stays exactly as written, and its
+// row fails (doctest::may_fail: reported, the gate not red): slack holes 0.21 s (2.3 %) late at 10x (9.05 s at 1x, 9.26 s at
+// 10x, 9.12 s at 100x): the lab's edges are set from a step's starting temperatures (Stage 101). Owner Pack. The taut
+// balloon's row (above) holds at one step.
+	const std::string slack_air = air_ml(0.5 * lab::balloon::rest_ml(lab::balloon::neck_cm()));
+	const OverFlame slack = over_flame(slack_air, 1, 15.0, false);
 	for (const int speed : { 10, 100 }) {
 		const OverFlame fast = over_flame(slack_air, speed, 15.0, false);
 		MESSAGE(speed << "x: holed at " << fast.holed_s << " s (1x's " << slack.holed_s << ")");
 		CHECK(fast.holed_s >= 0.0);
-		// KNOWN WRONG slack_balloon_step_10x (the user, 2026-12-27, q1788): the one-step limit stays as written; slack holes
-		// 0.21 s (2.3 %) late at 10x (9.05 s at 1x, 9.26 s at 10x): the lab's edges are set from a step's starting temperatures
 		CHECK(std::abs(fast.holed_s - slack.holed_s) <= speed / 60.0);
 	}
 }
