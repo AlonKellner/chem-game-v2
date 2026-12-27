@@ -1763,16 +1763,17 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 		x.kind = e.value("kind", "");
 		x.section = e.value("section", "");
 		x.explain = e.value("explain", "");
-		// (Stage 1365) its number in the walk-throughs, before its title: the user's notes, the reports and the docs use one
+		// (Stage 1365) its number in the walk-throughs; (Stage 1648, the user 2026-12-27: "the index should be the actual index along
+		// the sequence") only the docs' label now: the screen numbers a puzzle by its place in the list (Ui::puzzles), so none is
+		// skipped and none is lettered
 		if (e.contains("number")) {
-			// (Stage 1470) or digits and one lower-case letter ("19a"): a puzzle put between two until the one renumbering
+			// (Stage 1470) or digits and one lower-case letter ("19a"): a puzzle put between two, in the docs
 			std::string n = e.at("number").is_string() ? e.at("number").get<std::string>() : std::to_string(e.at("number").get<int64_t>());
 			const bool lettered = n.size() >= 2 && n.back() >= 'a' && n.back() <= 'z';
 			if (n.empty() || !std::all_of(n.begin(), n.end() - (lettered ? 1 : 0), [](char c) { return c >= '0' && c <= '9'; }) || (e.at("number").is_string() && !lettered)) {
 				why = "experiment " + x.id + ": a number is a whole number, or its digits and one lower-case letter (\"19a\")";
 				return false;
 			}
-			x.title = n + ". " + x.title;
 		}
 		for (const json &h : e.value("hints", json::array())) {
 			x.hints.push_back(h.get<std::string>());
@@ -1845,8 +1846,10 @@ bool Ui::puzzles(std::string_view catalogue_json, std::string &why, const std::f
 			return false;
 		}
 	}
+	int place = 0;
 	for (Impl::Experiment &x : out) {
 		x.puzzle = true; // (Stage 1180)
+		x.title = std::to_string(++place) + ". " + x.title; // (Stage 1648) its place in the sequence, kept so by the list itself
 	}
 	m.puzzles = std::move(out);
 	m.sections = std::move(sections);
