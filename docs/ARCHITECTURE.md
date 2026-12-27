@@ -2057,6 +2057,8 @@ header. The clauses stage by stage follow, a section a layer.
   a directory hold the files of `data/` added since the map; `tools/gate_cache.py` runs the readers of changed data beside the cover
 - (Stage 1672, `docs/TDD_1672_THE_QUICK_ONES_RUN.md`) `tools/gate_cache.py`'s `quick_first`: a branch's gate runs every test
   case of 1 s or less the change reaches, whatever its cover holds (`GATE_COVER_QUICK_S`).
+- (Stage 1675, `docs/TDD_1675_A_REVIEW_IS_READ_ONLY.md`) `tools/review_gate.py`'s `save` keeps a review read-only; its author's
+  answers go in `reviews/answers/`.
 - (Stage 1674, `docs/TDD_1674_FOUR_THREADS_FOR_THE_PICTURES.md`) `tools/landing_kind.py`: a landing told as the game's, a fix
   or tooling by the files it changed; read by `tools/efficiency.py` and `tools/review_audit.py`.
 - (Stage 1355, `docs/TDD_1355_A_SMALLER_TREE.md`) `native/CMakeLists.txt`: `chem_lab` names the objects of `chem_lab_objects` and what

@@ -436,6 +436,9 @@ def self_test():
             t.reviewed(tip)
             path = os.path.join(R.folder(), f"{tip}.json")
             good = open(path).read()
+            # (Stage 1675) a review kept is read-only: 1644's author wrote the answers into the record itself, and it read as corrupted
+            assert os.stat(path).st_mode & 0o222 == 0, "a review kept can be written into"
+            os.chmod(path, 0o644)  # (what is not whole is refused all the same)
             for bad, word in ((good.replace('"cost_usd": 1.0', '"cost_usd": 0.5'), "changed since it was made"), (good[:200], "corrupted"),
                               ("[]", "corrupted"), (good.replace('"verdict"', '"verdikt"'), "a field missing")):
                 assert bad != good
