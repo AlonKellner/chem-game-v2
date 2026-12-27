@@ -50,7 +50,8 @@ FIELDS = {"format": int, "sha": str, "branch": str, "base": str, "since": str, "
           "duration_s": (int, float), "at": (int, float), "digest": str}
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["verdict", "summary", "findings", "judged"], "properties": {
     "judged": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["n", "judges", "why"], "properties": {
-        "n": {"type": "integer"}, "judges": {"type": "string", "enum": ["stricter", "same", "less", "cannot_tell"]}, "why": {"type": "string"}}}},
+        "n": {"type": "integer"}, "judges": {"type": "string", "enum": ["stricter", "same", "less", "cannot_tell"]}, "why": {"type": "string"},
+        "cover_lost": {"type": "boolean"}}}},
     "verdict": {"type": "string", "enum": list(VERDICTS)}, "summary": {"type": "string"},
     "findings": {"type": "array", "items": {
         "type": "object", "additionalProperties": False, "required": ["severity", "category", "file", "line", "text"], "properties": {
@@ -307,9 +308,10 @@ def whole_for(since, sha, routing):
     return f"{n} lines changed since, over {DELTA_MOST}" if n > DELTA_MOST else ""
 
 
-def judging(frm, sha, routing):
+def judging(frm, sha, routing, spans=None):
     """(Stage 1619) The places from FRM to SHA where a line that judges was changed or taken out, or a skip put in: what the
-    reviewer must call stricter, the same or less strict, one by one. [{n, file, line, was, now}]"""
+    reviewer must call stricter, the same or less strict, one by one. [{n, file, line, was, now}]; SPANS, a list: each one's lines in FRM, what they
+    were, what stands there now, whole"""
     out, file, hunk = [], "", None
 
     def close():
@@ -320,18 +322,49 @@ def judging(frm, sha, routing):
         if any(map(said, hunk["was"])) or any(re.search(r"should_fail|may_fail|skip|SKIP", line) for line in hunk["now"]):
             short = lambda lines: [line[:400] for line in lines[:40]]
             out.append({"n": len(out) + 1, "file": file, "line": hunk["line"], "was": short(hunk["was"]), "now": short(hunk["now"])})
+            if spans is not None:
+                spans.append((range(hunk["from"], hunk["from"] + len(hunk["was"])), hunk["was"], hunk["now"]))
     read = [f for f in read_of(frm, sha, routing) if not f.endswith(".md")]
     for line in git("diff", "-U0", "--no-renames", frm, sha, "--", *read).splitlines() if read else []:
         if line.startswith("diff --git "):
             close()
             hunk, file = None, line.rsplit(" b/", 1)[-1]
-        elif m := re.match(r"@@ -\d+(?:,\d+)? \+(\d+)", line):
+        elif m := re.match(r"@@ -(\d+)(?:,\d+)? \+(\d+)", line):
             close()
-            hunk = {"line": int(m[1]), "was": [], "now": []}
+            hunk = {"line": int(m[2]), "from": int(m[1]), "was": [], "now": []}
         elif hunk is not None and line[:1] in "+-":
             hunk["was" if line[0] == "-" else "now"].append(line[1:].strip())
     close()
     return out
+
+
+def added_in(base, frm, file):
+    """The line numbers of FILE in FRM that BASE does not have."""
+    return {n for m in re.finditer(r"(?m)^@@ -\S+ \+(\d+)(?:,(\d+))? @@", git("diff", "-U0", "--no-renames", base, frm, "--", file))
+            for n in range(int(m[1]), int(m[1]) + int(m[2] or 1))}
+
+
+def to_judge(since, base, frm, sha, branch, routing):
+    """(Stage 1668; the user, 2026-12-27) The places a review of SHA must answer for. What judges is compared with MAIN: going on from
+    the review of SINCE, a place taken out whose every line the stage itself had added, none of them ever on main, is "own", and may
+    go where the reviewer says no real cover is lost. Taken out, not changed: with a line of code in its place, or a line like one of
+    its own but for the numbers put anywhere in the file, it is a limit or a check made another, and blocks as any (a limit is never
+    widened after its numbers, a stage's own neither). A file with such a place is then also held to main's own lines, whole: a
+    limit of main's made stricter, reviewed, and then taken out is main's limit taken out."""
+    spans = []
+    items = judging(frm, sha, routing, spans)
+    if not since or any(stands_on(sha, branch)):  # (another stage's lines, not on main yet, are not this one's to drop)
+        return items
+    new = {f: added_in(base, frm, f) for f in {i["file"] for i in items}}
+    shape = lambda line: re.sub(r"[\d.]+", "#", line.split("//")[0]).strip()
+    put = {f: {shape(line[1:]) for line in git("diff", "-U0", "--no-renames", frm, sha, "--", f).splitlines() if line[:1] == "+" and line[:3] != "+++"} for f in new}
+    code = lambda lines: [line for line in lines if line and not line.startswith(("//", "#"))]
+    own = [i for i, (span, was, now) in zip(items, spans) if was and set(span) <= new[i["file"]] and not code(now)
+           and not any(re.search(r"\w", shape(line)) and shape(line) in put[i["file"]] for line in was)]
+    files = {i["file"] for i in own}
+    against = [{**i, "against": "main"} for i in judging(base, sha, routing) if i["file"] in files] if own else []
+    rest = [i for i in items if i not in own]
+    return [{**i, "n": n + 1} for n, i in enumerate(rest + against + [{**i, "own": True} for i in own])]
 
 
 def changed(since, sha):
@@ -559,7 +592,7 @@ def not_ready(sha, before, without_gate=""):
     return out
 
 
-def message(sha, branch, base, since, frm, before, routing, tree, on=""):
+def message(sha, branch, base, since, frm, before, routing, tree, on="", items=()):
     """What the reviewer is given: the change, its papers, and, going on from a review, that one's findings."""
     files = [f for f in git("diff", "--name-only", "--no-renames", frm, sha).splitlines() if f]
     read = read_of(frm, sha, routing)
@@ -595,23 +628,26 @@ def message(sha, branch, base, since, frm, before, routing, tree, on=""):
         if theirs:
             out.append("What main changed since then in the files this stage touches. It is reviewed and landed: read it for what the "
                        "stage's own code now gets wrong.\n<main>\n" + given(theirs, "REVIEW_MAIN.patch") + "\n</main>")
-    if items := judging(frm, sha, routing):
+    if items:
         out.append(f"{len(items)} places changed a line that judges, or a limit. In `judged`, say of each by its n whether what stands now "
                    "judges stricter, the same or less than before, or that you cannot tell:\n" + json.dumps(items, indent=1, ensure_ascii=False))
+        if any(i.get("own") for i in items):
+            out.append("Those marked \"own\" were added by this stage itself since main, were never on main, and are now taken out: there say also in `cover_lost` "
+                       "whether real cover is lost. Those marked \"against\": \"main\" are the same files held to main: there `was` is main's.")
     out.append("The diff:\n<diff>\n" + diff + "\n</diff>")
     return "\n\n".join(out)
 
 
 def weighed(said, items):
     """(Stages 1619 and 1620; the inbox, 2026-12-27) SAID with a blocker for every one of ITEMS that judges less than before,
-    whatever its reason: that is the user's word alone. The second: those nobody could tell, or not answered for."""
+    whatever its reason: that is the user's word alone. (Stage 1668) Not for the stage's own taken out, where no cover is lost. The second: those nobody could tell, or not answered for."""
     by = {}
     for j in said.get("judged") or []:
-        by[j["n"]] = j if by.get(j["n"], j)["judges"] == j["judges"] else {**j, "judges": "cannot_tell"}  # (said twice, two ways)
+        by[j["n"]] = j if by.get(j["n"], j)["judges"] == j["judges"] and by.get(j["n"], j).get("cover_lost") == j.get("cover_lost") else {**j, "judges": "cannot_tell"}  # (said twice, two ways)
     less = [{"severity": "blocker", "category": "judges less", "file": i["file"], "line": i["line"],
              "text": "What stands here judges less strictly than before, which the user's own recorded word alone allows, cited in the ask. "
              + by[i["n"]]["why"]}
-            for i in items if i["n"] in by and by[i["n"]]["judges"] == "less"]
+            for i in items if i["n"] in by and by[i["n"]]["judges"] == "less" and not (i.get("own") and by[i["n"]].get("cover_lost") is False)]
     unsure = [i for i in items if i["n"] not in by or by[i["n"]]["judges"] == "cannot_tell"]
     return {**said, "findings": less + said["findings"], "verdict": "block" if less else said["verdict"]}, unsure
 
@@ -675,8 +711,8 @@ def once(sha, branch, since, before, routing, texts, version, whole, without_gat
     t0 = time.time()
     try:
         git("worktree", "add", "-q", "--detach", tree, sha)
-        text = message(sha, branch, base, since, frm, before, routing, tree, on)
-        items = judging(frm, sha, routing)
+        items = to_judge(since, base, frm, sha, branch, routing)
+        text = message(sha, branch, base, since, frm, before, routing, tree, on, items)
         r = subprocess.run(command(route, texts[version][1]), cwd=tree, input=text, capture_output=True, text=True, env=clean_env(),
                            timeout=RUN_MOST_S)
         try:
