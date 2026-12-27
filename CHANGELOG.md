@@ -2,6 +2,7 @@
 
 ## Unreleased (2026-12-27, Stage 1655; iron's rusting held per area, its texts say what the model gives)
 
+- `lab_tests.layers_boil.1` and `layers_boil_user.3` known wrong since Stage 890 (the user, 2026-12-27): a dissolved air gas brings the lower layer to its bubble point, and the bubbles' share of work at the interface (Stage 1192) overturns the layers before they boil; until a sourced law for what bubbles stir across a density step.
 - Stage 890's pace owed by the inbox's word (1801/1802, q1812): ammine x100 work_most 1.32 of its record and rates 1.24, both measured; specific_heat x100 work_most held at 656 M under Stage 1049's debt.
 - `docs/TDD_1655_IRON_RATE_PER_AREA.md`. A lump of iron in still aerated water rusts at 3.3 uA/cm2 (0.038 mm a year), held
   beside NISTIR 90-4266's 7.6 to 10; the texts said a tenth of a millimetre. Stage 890 took the measured whole rate for the

@@ -58,3 +58,27 @@ row naming 890 apart from the older debt it sits beside. Measured on this branch
 The ammine row goes into its open debt (Stage 1345's, which already raised its steps). The rates row is a new debt,
 "since Stage 890; Pack owes the fix". specific_heat's is the figure the inbox set: main read 653.3, 653.9 and 654.5 M
 over its last three holds, so 654.5 M would keep ringing.
+
+## The boiling layers, known wrong since Stage 890 (the user, 2026-12-27 17:27 UTC, via the Judge)
+
+`lab_tests.layers_boil.1` and `lab_tests.layers_boil_user.3` have failed on main since Stage 890. They are marked
+`doctest::may_fail`, each with its row in `native/tests/known_wrongs.json` (owner Pack), until a sourced law for what a
+bubble stream stirs across a density step. Their limits are untouched. Traced on main just before 890, with only 890's
+data added:
+
+- The cause is any dissolved air gas. Adding `oxygen_aq` alone fails the test, and so does a dummy dissolved N2; a dummy
+  solid passes. The air's gas reaches the lower layer through the upper one: 2.0 to 3.2 umol between 87 and 99.5 C,
+  before any gas crosses the interface.
+- With it, the lower layer reaches its bubble point some 1.5 K under its boiling point. Its O2 bubbles carry about 20
+  times their volume of steam, and the gas crossing the interface rises from 1e-8 to 1.6e-5 mol per 300 frames.
+- Stage 1192 spends 0.2 of the bubbles' work (Linden's stirrer share) at the interface. Across a step of about
+  10 kg/m3 that exchanges some 35 times the gas volume: about 17 mL per 200 frames. That cools the lower layer by about
+  2 K per 200 frames and brings the upper layer's O2 down faster than the bubbles strip it. The lower layer stalls near
+  99.5 C and the two overturn at frame 7920, before it boils.
+- With only that bubble exchange held off, the test passes: the lower layer boils at frame 6887, as before 890 (6889).
+  Before 890 the same mixing began at true boiling, and the test ended five seconds later.
+- Stage 1666 (branch `stage-1666`, not landed) tried two paths: Darwin's drift (half the gas volume crosses with the
+  bubbles), and the rest of the work stirring by Deardorff, Willis and Stockton's step law. The stirring path still
+  exchanged about 35 times the drift at Ri* of about 6, and the layers merged at frame 7740.
+- What would mend it: a measured share of a sparse bubble stream's work that reaches the step, rather than dying in the
+  bubbles' wakes. Chen and Cardoso 2000 (Chem. Eng. Sci. 55, 2585), not yet read, is the closest source.
