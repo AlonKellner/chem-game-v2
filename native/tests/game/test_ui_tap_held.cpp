@@ -13,6 +13,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cstdio>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -45,6 +46,9 @@ struct Bench {
 			if (ui->locate("held:beaker", x, y)) {
 				if (last.x >= 0.0f) {
 					most_jump = std::max(most_jump, std::hypot(x - last.x, y - last.y));
+					if (std::hypot(x - last.x, y - last.y) > 40.0f) { // TRACE (Stage 1669, to be taken out)
+						std::fprintf(stderr, "TRACE jump %g: (%g, %g) -> (%g, %g) view %g (%g, %g) hand (%g, %g)\n", std::hypot(x - last.x, y - last.y), last.x, last.y, x, y, ui->view().scale, ui->view().x, ui->view().y, at.x, at.y);
+					}
 				}
 				last = { x, y };
 			}

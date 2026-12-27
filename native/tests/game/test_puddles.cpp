@@ -12,6 +12,7 @@
 #include "reach.hpp"
 
 #include <doctest/doctest.h>
+#include <cstdio>
 
 #include <algorithm>
 #include <cmath>
@@ -280,6 +281,7 @@ TEST_CASE("puddles: drawn at a person's pace, each puddle lies on the floor's pl
 		MESSAGE(p.id << " drawn " << b.w << " px long, " << b.h << " px high, its foot at " << b.foot() << ", the plate's top " << plate.y);
 		CHECK(std::fabs(b.foot() - plate.y) < 1.5f);
 		CHECK(b.w == doctest::Approx(2.0 * p.radius_cm * px_cm).epsilon(0.1));
+		std::fprintf(stderr, "TRACE puddle scale %g plate.w %g b.h %g thick_cm %g px_cm %g\n", ui->view().scale, plate.w, b.h, p.thick_cm, px_cm);
 		CHECK(b.h < 4.0f);
 	}
 	// b's grows at a hand's pour until it meets a's: drawn, frame by frame
