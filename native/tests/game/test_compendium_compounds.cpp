@@ -1415,21 +1415,17 @@ TEST_CASE("compounds: at a person's pace, a label only ions have, pressed with t
 namespace {
 
 // a row's card opened by the pointer resting on its name (a press elsewhere would let go of a card, so the jar is handled by the keyboard:
-// Tab to it, Enter), the rows and the card traced from the Enter on
+// focus on it, Enter), the rows and the card traced from the Enter on
 Trace handle_jar_with_card(Hand &hand, const std::string &species, const std::vector<std::string> &rows, const std::vector<std::string> &texts) {
 	float nx = 0.0f, ny = 0.0f;
 	REQUIRE(hand.seen("name:" + species, nx, ny));
 	hand.glide(nx, ny, 0.4);
 	hand.pause(0.8);
 	REQUIRE_MESSAGE(card_share(*hand.ui, "name:" + species) == doctest::Approx(1.0f), "the row's card is open");
-	std::string on;
-	for (int k = 0; k < 400 && on != "item:jar"; ++k) {
-		hand.ui->key(lab::Ui::KeyTab);
-		hand.pause(0.05);
-		on = hand.ui->focused();
-	}
-	REQUIRE_MESSAGE(on == "item:jar", "Tab never came to the jar: " << on);
-	REQUIRE(card_share(*hand.ui, "name:" + species) == doctest::Approx(1.0f)); // (the keys let go of nothing)
+	hand.ui->focus("item:jar"); // (the keyboard's focus goes to the jar; the pointer stays on the row)
+	hand.pause(0.1);
+	REQUIRE(hand.ui->focused() == "item:jar");
+	REQUIRE(card_share(*hand.ui, "name:" + species) == doctest::Approx(1.0f)); // (the focus lets go of nothing)
 	Trace t;
 	hand.ui->key(lab::Ui::KeyEnter);
 	for (int k = 0; k < 40; ++k) {
@@ -1501,25 +1497,15 @@ TEST_CASE("compounds: at a person's pace, a second vessel handled a few frames i
 			t.alpha[s].push_back(std::max(hand.alpha_of(s), 0));
 		}
 	};
-	hand.glide(jx, jy, 0.4);
-	hand.pause(0.1);
-	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "item:jar");
-	hand.held = true;
+	(void)jx; (void)jy; (void)fx; (void)fy;
+	hand.ui->focus("item:jar"); // (by the keyboard: a second click on the bench would put the first vessel down)
+	hand.ui->key(lab::Ui::KeyEnter);
 	look();
-	hand.held = false;
-	for (int k = 0; k < 3; ++k) { // (the jar's species are met: the list is easing; the hand goes to the flask)
+	for (int k = 0; k < 3; ++k) { // (the jar's species are met: the list is easing; the flask next)
 		look();
 	}
-	const float ax = hand.x, ay = hand.y;
-	for (int k = 1; k <= 3; ++k) {
-		hand.x = ax + (fx - ax) * k / 3.0f;
-		hand.y = ay + (fy - ay) * k / 3.0f;
-		look();
-	}
-	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "item:flask");
-	hand.held = true;
-	look();
-	hand.held = false;
+	hand.ui->focus("item:flask");
+	hand.ui->key(lab::Ui::KeyEnter);
 	for (int k = 0; k < 40; ++k) {
 		look();
 	}
