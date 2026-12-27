@@ -570,6 +570,19 @@ int64_t Ui::waits() const {
 	return impl_->waits;
 }
 
+int64_t Ui::balloon_asks() const {
+	return impl_->balloon_asks;
+}
+
+int64_t Ui::item_asks() const {
+	return impl_->item_asks;
+}
+
+void Ui::set_balloon_hold_legacy(bool on) {
+	impl_->balloon_hold_legacy = on;
+	impl_->balloon_drawn.clear();
+}
+
 int64_t Ui::balloon_compares() const {
 	return impl_->balloon_compares;
 }

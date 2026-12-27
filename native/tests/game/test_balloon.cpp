@@ -6,6 +6,7 @@
 #include "lab/optics_scene.hpp"
 #include "lab/tear.hpp"
 #include "reach.hpp"
+#include "lab/play.hpp"
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
@@ -431,4 +432,66 @@ TEST_CASE("balloon: a pointer move over a bench with a filled balloon and a burn
 		ui->pointer(x + static_cast<float>(k & 1), y + 1.0f, false);
 	}
 	CHECK(ui->balloon_compares() == before);
+}
+
+// (Stage 1647, the user played puzzle 35: "the frame rate was very low, especially moving, placing and joining things") its
+// own moves at a person's pace, a pointer move and a frame each step: for each action, what the balloon's shape was asked,
+// compared, and what the hit tests swept, as the fix leaves it and as Stage 1429's hold left it (a test switch). Counts only.
+namespace {
+struct Spent {
+	std::string action;
+	int64_t asks = 0, compares = 0, sweeps = 0;
+};
+std::vector<Spent> play_35(bool legacy) {
+	std::string why;
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/puzzles/balloon_full.json");
+	std::stringstream text;
+	text << in.rdbuf();
+	auto ui = lab::Ui::open(text.str(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_balloon_hold_legacy(legacy);
+	std::vector<Spent> out;
+	const auto act = [&](const std::string &name, const auto &gesture) {
+		const int64_t a = ui->balloon_asks(), c = ui->balloon_compares(), i = ui->item_asks();
+		gesture();
+		for (int k = 0; k < 30; ++k) { // (half a second at 60 Hz, the pointer moving)
+			ui->pointer(600.0f + static_cast<float>(k), 500.0f, false);
+			ui->frame(1.0 / 60.0);
+		}
+		out.push_back({ name, ui->balloon_asks() - a, ui->balloon_compares() - c, ui->item_asks() - i });
+	};
+	std::string missed;
+	act("pour the acid into the flask", [&] { lab::drag(*ui, "item:acid", "item:flask", missed); });
+	act("join the balloon to the flask", [&] { lab::drag(*ui, "item:balloon", "item:flask", missed); });
+	act("tip the chalk into the flask", [&] { lab::drag(*ui, "item:chalk", "item:flask", missed); });
+	act("the fizz fills the balloon (2 s)", [&] {
+		for (int k = 0; k < 120; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+	});
+	float x = 0.0f, y = 0.0f;
+	if (reach::locate(*ui, "item:burner", x, y)) {
+		act("rest on the burner: its card up", [&] {
+			ui->pointer(x, y, false);
+			for (int k = 0; k < 15; ++k) {
+				ui->frame(1.0 / 60.0);
+			}
+		});
+	}
+	return out;
+}
+} // namespace
+
+TEST_CASE("balloon: puzzle 35 played action by action, the balloon's shape is compared far less than the hold of Stage 1429 did (Stage 1647)") {
+	const std::vector<Spent> now = play_35(false), before = play_35(true);
+	REQUIRE(now.size() == before.size());
+	int64_t compared_now = 0, compared_before = 0;
+	for (size_t k = 0; k < now.size(); ++k) {
+		MESSAGE(now[k].action << ": shape asked " << before[k].asks << " -> " << now[k].asks << " times, compared " << before[k].compares << " -> "
+			<< now[k].compares << ", items swept by hit tests " << before[k].sweeps << " -> " << now[k].sweeps);
+		compared_now += now[k].compares;
+		compared_before += before[k].compares;
+	}
+	CHECK(compared_now <= compared_before);
+	CHECK(compared_now <= 4 * static_cast<int64_t>(now.size()) * 30); // (at most a compare or two a frame: the fill itself)
 }
