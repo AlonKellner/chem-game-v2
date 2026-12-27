@@ -80,10 +80,12 @@ share of its drop in the flame at the end is over exp(-feed / fade), the fade's 
 
 The loop steps at 1/480 s, as the physics that cleared sodium's walk (section 5) was made. The gate's pace read
 (`qualitative` step 7, the flame test) was 1.26 of its record, past its 25 % margin; the cost is cut at its cause
-instead: `loop_after` finds, once per call, each metal's salt (the map lookups by name were four a step each), its
-Fuller factor and the two heat films' sizes; once per step the air at the film's temperature, for the wire's heat, the
-drop's heat and the salt's film together (it was found three times). Nothing computed changes but the order of a product
-(Fuller's law's constants are multiplied before the temperature's power). `steps_per_s` stays a parameter (default 480);
+instead, bit for bit (nothing computed changes): `loop_after` finds once per call each metal's salt, its Fuller factor
+and the two heat films' sizes (the map lookups by name were four a step each), and keeps the wire's heat and each metal's
+rate while the wire's temperature does not move: a wet drop holds it at its boiling point for the seconds of its drying,
+so most of the loop's steps repeat the one before. (A first cut, finding the film's air once a step and no more, left the
+gate's pace at 1.27: the cost is the portable `pow`s of the correlations, not the lookups.) Fuller's law's constants are
+multiplied before the temperature's power, an order of a product. `steps_per_s` stays a parameter (default 480);
 `flames: a loop's heating and leaving are the same at 120 steps a second as at 480` still holds the loop's numerics
 (its spent time within 5 %), which says the 480 is no finer than the physics needs, not that it is changed.
 

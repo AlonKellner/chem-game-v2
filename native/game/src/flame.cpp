@@ -1159,12 +1159,19 @@ void loop_after(Bead &bead, std::vector<std::pair<std::string, double>> &load, c
 	struct Own {
 		const Data::Salt *salt;
 		double fuller;
+		double at_k = -1.0, rate = 0.0; // (its rate per m2 at the wire's temperature `at_k`: found again only where that moves)
 	};
 	std::map<std::string, Own> own;
 	for (const auto &[el, mol] : bead.metals) {
 		const Data::Salt *x = binds(el) ? nullptr : salt_of(el);
 		own[el] = Own{ x, x != nullptr ? fuller_factor(x) : 0.0 };
 	}
+	// (the wire's heat at the temperature `heat_k`, wet or dry: a wet drop holds the wire at its boiling point for seconds,
+	// every input of the heat and of the salt's rate the same step to step, so what was found is kept, bit for bit)
+	double heat_k = -1.0, heat_w_k = 0.0;
+	bool heat_wet = false;
+	walls::Air air_here;
+	double air_k = -1.0; // (the wire's temperature `air_here` is the film's air for)
 	int n = 0;
 	for (; n < steps && !bead.metals.empty(); ++n) {
 		// its heat: through its wire, a cylinder across the burnt gas's stream, and wet, its drop's too, a film across the
@@ -1173,8 +1180,14 @@ void loop_after(Bead &bead, std::vector<std::pair<std::string, double>> &load, c
 		if (!wet) {
 			bead.water_mol = 0.0;
 		}
-		const walls::Air air_here = walls::air_at(0.5 * (bead.kelvin + gas_k)); // (the film's air, once for the heat and the salt)
-		const double w_k = tip_w_in(wire, bead.kelvin, gas_k, speed_m_s, air_here) * wire_m2 + (wet ? tip_w_in(film, bead.kelvin, gas_k, speed_m_s, air_here) * film_m2 : 0.0);
+		if (bead.kelvin != heat_k || wet != heat_wet) {
+			air_here = walls::air_at(0.5 * (bead.kelvin + gas_k)); // (the film's air, once for the heat)
+			air_k = bead.kelvin;
+			heat_w_k = tip_w_in(wire, bead.kelvin, gas_k, speed_m_s, air_here) * wire_m2 + (wet ? tip_w_in(film, bead.kelvin, gas_k, speed_m_s, air_here) * film_m2 : 0.0);
+			heat_k = bead.kelvin;
+			heat_wet = wet;
+		}
+		const double w_k = heat_w_k;
 		constexpr double SIGMA = 5.670374419e-8; // W/m^2 K^4 (CODATA 2018)
 		const double room = room_k, t2 = bead.kelvin * bead.kelvin;
 		double joules = (w_k * (gas_k - bead.kelvin) - loop_emissivity(bead.kelvin) * SIGMA * wire_m2 * (t2 * t2 - room * room * room * room)) * dt;
@@ -1206,11 +1219,18 @@ void loop_after(Bead &bead, std::vector<std::pair<std::string, double>> &load, c
 			if (binds(el)) {
 				continue;
 			}
-			const Own &o = own.at(el);
-			const double kinetic = kinetic_of(o.salt, bead.kelvin), p = vapour_of(o.salt, bead.kelvin);
-			const double across = p > 0.0 ? film_of(o.fuller, p, bead.kelvin, gas_k, speed_m_s, air_here) : 0.0;
-			const double rate = kinetic > 0.0 && across > 0.0 ? 1.0 / (1.0 / kinetic + 1.0 / across) : 0.0; // (resistances add)
-			const double leaves = std::min(mol, rate * wire_m2 * dt);
+			Own &o = own.at(el);
+			if (bead.kelvin != o.at_k) {
+				const double kinetic = kinetic_of(o.salt, bead.kelvin), p = vapour_of(o.salt, bead.kelvin);
+				if (bead.kelvin != air_k) { // (the film's air at the wire's temperature now, where the heat's was for the step's start)
+					air_here = walls::air_at(0.5 * (bead.kelvin + gas_k));
+					air_k = bead.kelvin;
+				}
+				const double across = p > 0.0 ? film_of(o.fuller, p, bead.kelvin, gas_k, speed_m_s, air_here) : 0.0;
+				o.rate = kinetic > 0.0 && across > 0.0 ? 1.0 / (1.0 / kinetic + 1.0 / across) : 0.0; // (resistances add)
+				o.at_k = bead.kelvin;
+			}
+			const double leaves = std::min(mol, o.rate * wire_m2 * dt);
 			metals += mol;
 			left += leaves;
 			mol -= leaves;
