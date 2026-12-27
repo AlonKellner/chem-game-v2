@@ -269,3 +269,36 @@ TEST_CASE("a cursor that jumps spills nothing, and the clock runs on through a c
 	CHECK_MESSAGE(step_carry_to > step_carry_from, "the lab's clock stands while a vessel is carried");
 	CHECK(oil_ml() == doctest::Approx(before).epsilon(0.001)); // (a cursor's jump is no hand's acceleration)
 }
+
+// (Stage 1637) DOES A COMMAND EVERY FRAME STOP THE CLOCK? I claimed it did, from a person-paced run that
+// printed step 0 with nothing paused. Watch pointed out that a lesson's clock stands by design while a
+// step waits for its gesture (Ui::clock_held()), which gives those same two numbers, so the claim was not
+// established. This case asks the question where no lesson can answer for it: a bench with no tutorial,
+// an accepted command on every frame, and the clock watched.
+TEST_CASE("a command on every frame and the clock: the hazard asked for, on a bench with no lesson (Stage 1637)") {
+	std::unique_ptr<lab::Ui> ui = open("data/benches/oil_and_water.json");
+	for (int f = 0; f < 10; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const int64_t quiet_from = ui->lab().step();
+	for (int f = 0; f < 60; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const int64_t quiet_to = ui->lab().step();
+	MESSAGE("with nothing asked of it, 60 frames took the step " << quiet_from << " -> " << quiet_to
+																<< " (clock_held " << ui->clock_held() << ")");
+	REQUIRE_MESSAGE(quiet_to > quiet_from, "this bench's clock does not run at all: the case cannot ask its question");
+	std::string why;
+	const int64_t asked_from = ui->lab().step();
+	int taken = 0;
+	for (int f = 0; f < 60; ++f) {
+		// an accepted command, every frame: a shake told to a vessel that is not held is taken and changes nothing
+		taken += ui->lab().command(R"({"do":"shake","vessel":"oil","on":false})", why) ? 1 : 0;
+		ui->frame(1.0 / 60.0);
+	}
+	const int64_t asked_to = ui->lab().step();
+	MESSAGE(taken << " commands taken over 60 frames took the step " << asked_from << " -> " << asked_to
+				  << " (clock_held " << ui->clock_held() << ")");
+	CHECK_MESSAGE(taken == 60, "the commands were not all taken: the case did not ask what it meant to");
+	CHECK_MESSAGE(asked_to > asked_from, "A COMMAND EVERY FRAME STOPS THE LAB'S CLOCK (the hazard: tell the error ledger)");
+}

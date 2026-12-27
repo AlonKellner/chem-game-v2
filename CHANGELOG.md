@@ -19,12 +19,15 @@
   step, and watching the commands showed why -- an ordinary drag gave 20 m/s², the bound, 2 g, a 63°
   again and again, flickering to nothing between. A pointer leaves one place and arrives at another with
   nothing in between, and an arm cannot; no bound on that number mends it, since a one-frame jump
-  saturates whatever bound it is given. **What it broke was the clock, not the liquid**: measured with
-  the volume and the step printed on every telling, the oil holds 40.0303 mL throughout (40 mL sits low
-  in that beaker, and a swell spills nothing while the liquid fits under the lip) and the step stays at
-  0 through all 285 of them -- a command accepted every frame leaves the lab no frame to finish a step
-  in. That hazard is in the error ledger, since nothing warns of it. The input is wrong, not its size,
-  so it is out:
+  saturates whatever bound it is given. **It did not spill the oil**: measured with the volume
+  printed on every telling, the beaker holds 40.0303 mL throughout (40 mL sits low in it, and a swell
+  spills nothing while the liquid still fits under the lip). The oil never LEAVES its beaker, and step 1 asks
+  for 25 g of it in the blue one, so the pour never happens though the gestures are made; why it does not
+  is **not established** (a suspect, untested: the telling refreshed the screen the next click reads). A
+  claim that a command every frame stops the clock was made here and is **withdrawn, measured**: sixty
+  accepted commands over sixty frames take the clock the same sixty steps as an idle bench (70 → 130),
+  so there is no such hazard. The
+  input is wrong, not its size, so it is out:
   the hand tells the lab nothing about a carry, exactly as before. Measured after: a drag across the
   bench spills nothing (40.03032 mL before, 40.03033 after). **A carried vessel needs an arm of its
   own** -- its own speed and acceleration, the cursor pulling it rather than placing it -- which is a

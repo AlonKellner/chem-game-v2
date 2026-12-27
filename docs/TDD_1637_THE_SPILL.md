@@ -161,15 +161,33 @@ carry: m_s2 20.00, oil holds 40.0303 mL, step 0, paused 0      (285 of them)
 nothing while the liquid still fits under the lip. That is why both drag tests lost nothing too: the two
 measurements never disagreed, only my story about them.
 
-**The step stays at 0 through all 285 tellings**, with nothing paused. That is the failure: a command
-accepted on every frame leaves the lab no frame in which to finish a step, so the clock stands and the
-lesson waits for ever. My own drag test saw the clock run on (35 → 55) because `carry_give` tells the
-lab only where the number has changed by a quarter, and a smooth drag hardly changes it -- the harness's
-jumping pointer flickers 0 → 20 → 0 → 11, so nearly every frame was a telling.
+The step stays at 0 through all 285 tellings, with nothing paused, and **I wrote here that this proved a
+command every frame leaves the lab no frame to finish a step in. It proves no such thing, and Watch said
+so before it could go any further.** A lesson's clock also stands BY DESIGN while a step waits for its
+gesture (`Ui::clock_held()`, apart from `paused()`), and that hold alone gives the same two numbers. My
+line printed `paused` and never `clock_held`, so it cannot tell the two apart. That is the third time in
+this stage I have offered a mechanism I had not measured.
 
-**This is a hazard beyond this stage**, and it is in the error ledger: a lab command sent every frame
-stops the clock. Nothing warns of it, and the stage that does it next will see "the clock stands" and
-hunt a spill, as I did.
+**So I took the reading Watch asked for, and there is NO SUCH HAZARD.** On a bench with no lesson at all,
+sixty accepted commands over sixty frames took the clock from step 70 to step 130, `clock_held` false
+throughout -- the same sixty steps the bench takes when nothing is asked of it (10 → 70). A command every
+frame does not stop the clock. The case is in `test_spill.cpp` and stays there, because the claim is the
+kind that gets believed: it sounded like a mechanism and it was a coincidence of two numbers.
+
+### What is measured, and where it stops
+
+- The pointer gives an ordinary drag the whole 20 m/s² bound, flickering to nothing between.
+- The oil **never leaves its beaker**: 40.0303 mL through all 285 tellings. Step 1's check asks for 25 g
+  of dodecane in the blue beaker, so **the pour never happens** -- the gestures are made and nothing is
+  poured.
+- With the per-frame telling out, the run passes; with it in, it fails.
+
+**Why the pour does not happen is not established.** The telling called `refresh()` on nearly every frame,
+which rebuilds the screen the run's next click reads, and that is the obvious suspect -- and it is a
+suspect, not a finding, and I have not tested it. It needs no answer here: the telling is gone.
+
+**The decision never rested on the mechanism.** A cursor jump read as 2 g is the wrong input whatever it
+goes on to break, and that is measured.
 
 So the pointer-derived carry is **out of this stage**, and the hand tells the lab nothing about a carry,
 exactly as before. Two things were tried against the failure and withdrawn when they did not mend it:
