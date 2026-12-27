@@ -71,3 +71,30 @@ TEST_CASE("depth-true: a test tube in front of a beaker draws alike on the hand'
 	CHECK(alone == 0);
 }
 
+
+TEST_CASE("depth-true: a test tube in front of a clamp's bar draws alike on the hand's layer and on the bench's as far in front (Stage 1616)") {
+	const lab::ItemView tube = shown(R"({"id": "tube", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [20, 10], "contents": {"water": {"g": 5}}})");
+	const float gap = room().gap_px;
+	const auto picture = [&](int layer, float depth) {
+		lab::OpticsBody bar;
+		bar.shape = lab::OpticsBody::Bar;
+		bar.size = 2.5f;
+		bar.surface = "burner_metal";
+		bar.x0 = 800.0f;
+		bar.y0 = 600.0f;
+		bar.x1 = 940.0f;
+		bar.y1 = 600.0f;
+		lab::OpticsBody t{ &tube, 900.0f, 420.0f, 60.0f, 440.0f };
+		t.layer = layer;
+		t.depth = depth;
+		lab::OpticsScene scene;
+		lab::optics_compose(scene, room(), { bar, t });
+		return lab::SmoothPicture(scene);
+	};
+	lab::SmoothPicture hand = picture(1, 0.0f), bench = picture(0, -gap);
+	const auto [over, over_most] = differ(hand, bench, 900, 580, 960, 620); // (the bar's end behind the tube)
+	const auto [alone, alone_most] = differ(hand, bench, 800, 580, 896, 620); // (the bar by itself)
+	MESSAGE("the bar behind the tube: " << over << " samples differ, by up to " << over_most << "; by itself: " << alone << ", by up to " << alone_most);
+	CHECK(over == 0);
+	CHECK(alone == 0);
+}
