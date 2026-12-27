@@ -53,8 +53,8 @@
 		{
 			"id": "back",
 			"title": "Cold gives back, fire gives back",
-			"summary": "A full liquid gives back what it has no room for: cold takes room from saltpetre, and boiling takes the water from salt. A crystal needs a first crystal of its own kind. A little of a cup tells about all of it.",
-			"explain": "Water holds only so much of a dissolved solid, and how much can change with temperature. Saltpetre is far more soluble in hot water than in cold, so cooling brings much of it out, while table salt stays near 36 g in 100 g of water. For salt the way back is to remove the water: it boils off as steam, and the salt, which does not boil away, is left behind. Cooled water can hold more than it has room for and stay clear, until a crystal of the same kind is put in for the rest to grow on. A dissolved solid is also spread evenly through its water, so a few drops boiled dry show what the whole cup holds."
+			"summary": "A full liquid gives back what it has no room for: cold takes room from saltpetre, and boiling takes the water from salt. A crystal starts far sooner on a first crystal of its own kind. A little of a cup tells about all of it.",
+			"explain": "Water holds only so much of a dissolved solid, and how much can change with temperature. Saltpetre is far more soluble in hot water than in cold, so cooling brings much of it out, while table salt stays near 36 g in 100 g of water. For salt the way back is to remove the water: it boils off as steam, and the salt, which does not boil away, is left behind. Cooled water can hold more than it has room for and stay clear for a while. A crystal of the same kind put in gives the rest something to grow on, and it starts far sooner than the cup does by itself. A dissolved solid is also spread evenly through its water, so a few drops boiled dry show what the whole cup holds."
 		},
 		{
 			"id": "room",
@@ -468,7 +468,7 @@
 				"The cold water holds more than it has room for, yet nothing comes. When saltpetre came back before, there were grains at the bottom. What is in the two dishes?",
 				"Cool the cup in the ice bath, tip in the saltpetre's pinch and stir. When grams lie at the bottom, take the cup out and pour it through the funnel."
 			],
-			"explain": "First: the ice bath, as before. Nothing comes. The water is cold, and still clear: it holds more than it should. Then: what was different when saltpetre came back before? The grains at the bottom. And on the bench are two dishes with a pinch each. Solved: the salt's pinch, and stir: nothing. The saltpetre's pinch, and stir: crystals run out from it, and in ten minutes about 2.5 g lie in the cup. Take the cup out of the bath, and filter. A crystal needs one of its own kind to start on."
+			"explain": "First: the ice bath, as before. Nothing comes. The water is cold, and still clear: it holds more than it should. Then: what was different when saltpetre came back before? The grains at the bottom. And on the bench are two dishes with a pinch each. Solved: the salt's pinch, and stir: nothing for twenty minutes. The saltpetre's pinch, and stir: crystals run out from it, and in ten minutes about 2.5 g lie in the cup. Take the cup out of the bath, and filter. A crystal starts far sooner on one of its own kind: a clear cold cup, stirred a long while with no seed, starts by itself too, but only after some twenty minutes."
 		},
 		{
 			"id": "salt_fire",
