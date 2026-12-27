@@ -175,9 +175,15 @@ pattern: **I had built the rule in one place and told it in three, and only gate
 - **A spoil's terms say the mistake**, so `!meets(...)` is true for them exactly when the bench has gone
   wrong. `keep_worst` runs over spoils as well as goals, so a spoil reading "hands below 0.99" would have
   marked its goal lost at the quiet check on opening and swallowed the once-only telling for the bench's
-  real goals on that bar. Only a term that asks for AT LEAST a value can be fallen past, and only those
-  are read now. No bench in `data/` writes such a spoil; the review found it by reading, before a player
-  could.
+  real goals on that bar. **Superseded twice over, and the history is the point:** reading only
+  `at_least` and `above` terms was the first mend, and it took the symptom for the cause -- it also took
+  a GOAL asking a bar to be `between` 0.99 and 1 out of the reckoning, against the rule this stage
+  states. `keep_worst` no longer runs over spoils at all. Then the third round found that dropping the
+  operator guard let a goal asking the bar to be LOW (`at_most`, `below`) be marked lost with the bar
+  whole at 1, since a worst meets such a term trivially; so a `fallen` reckoning asks the term's own
+  shape -- at_least and above by `meets`, between by its floor, everything else never. Measured with the
+  guard taken out: `hands_low` lost and "Something reached your hands" drawn on an untouched bench.
+  No bench in `data/` writes either kind; all three rounds found this by reading.
 - **`goal_progress` still read the bar as it stands**, so the progress chip on a lost goal climbed back
   as the bar healed -- to a half, for 2a's held goals, on a goal that can never be met. It is judged by
   the same `min(now, worst)` `goal_holds` uses, and a lost goal's progress is 0.
@@ -238,6 +244,28 @@ goal at all -- only a spoil may leave both out, which is why the latent fault wa
 spoils. And a second goal in the same case asks the bar to be `between` 0.99 and 1, which the first mend
 of the spoils fault would have robbed of its worst: it is lost with the rest now, so the rule the spec
 states is the rule the code keeps.
+
+### A third round, and one thing it asked for that I could not test
+
+The third review found no blocker, two majors and four minors, and all six were true.
+
+The first major is the one worth keeping: **dropping the operator guard had an inverse**. A goal asking
+a bar to be LOW -- `at_most`, `below` -- is met by its worst trivially, so reading every comparison as
+"the worst must meet it" marks such a goal lost at the quiet check on opening, with the bar whole at 1,
+and draws "Something reached your hands" on a bench where nothing has. So the reckoning asks the term's
+own shape: at_least and above by `meets`, between by its floor, everything else never. **Measured by
+taking it out again**: `hands_low` lost and the sentence drawn, two checks failing in the run.
+
+The second major is the SM1 fault one layer over from the label's: at a pick-up the corner card vanished
+in a single frame, because `goal_lost_line()` empties in the gate's own frame and `goal_lost_draw()`
+returns on `says.empty()`, so the 0.5 s ease was built and never seen. The card keeps its last words
+while the alpha eases, and the chip's state word fades by `1 - c.lost` instead of being cut.
+
+**That second mend has no test, and I am saying so rather than dressing it up.** Four attempts, all of
+which passed with the mend removed: the lab learns the hand is full at its next STEP, which on a quiet
+bench can be most of a second, so at the frame level the gate's lag and the fade are not separable with
+the tools I have. One attempt clicked bare bench, having walked back to where the beaker had been before
+the set-down, and measured a fade that never began. It is in the code and read by eye; the test is owed.
 
 ## What is left out, named
 

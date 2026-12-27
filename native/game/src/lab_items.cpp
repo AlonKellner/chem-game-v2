@@ -697,8 +697,25 @@ auto Lab::Impl::keep_worst(Goal &g, std::map<std::string, std::pair<bool, bool>>
 		// carry a term in every goal on the bench (2a's three all ask of all four), so the telling below is per bar
 		// and not per term, or a player would be told the same thing three times in the same frame.
 		std::pair<bool, bool> &seen = fell[t.quantity.what];
-		seen.first = seen.first || (was >= 0.0 && !meets(t.comparison, was, std::nullopt));
-		const bool past = !meets(t.comparison, t.worst, std::nullopt);
+		// FALLEN PAST, not merely unmet. A worst is the LOWEST the bar has read, so it tells of a fall only where the
+		// term asks the bar to be HIGH: at_least, above, or between (its lower bound). Read for any comparison -- which
+		// is where dropping the first round's operator guard left it -- a goal asking hands `below` or `at_most` 0.5,
+		// or `between` 0.5 and 0.8, is marked lost at the quiet check on opening with the bar whole at 1, the screen
+		// says "Something reached your hands" of a bench where nothing has, and `seen.first` swallows the real telling
+		// for that bar. No bench in data/ writes such a goal; the stage's own review found it by reading, twice over.
+		const auto fallen = [&](double worst) {
+			switch (t.comparison.op) {
+				case Comparison::AtLeast:
+				case Comparison::Above:
+					return !meets(t.comparison, worst, std::nullopt);
+				case Comparison::Between:
+					return worst < t.comparison.a; // under the range's floor; over its top is no fall
+				default:
+					return false; // a term asking the bar to be low is met by its worst, and cannot be fallen past
+			}
+		};
+		seen.first = seen.first || (was >= 0.0 && fallen(was));
+		const bool past = fallen(t.worst);
 		seen.second = seen.second || past;
 		// (Stage 1644) and the goal itself is lost for good, with the lab's own words for why (drawn under the strip)
 		if (past) {

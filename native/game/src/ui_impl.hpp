@@ -4038,6 +4038,8 @@ struct Ui::Impl {
 	std::vector<const Goal *> strip_goals() const;
 	float goal_lost_alpha = 0.0f; // (Stage 1644) the line under the strip saying why a goal is lost, eased
 	std::string goal_lost_line() const;
+	std::string goal_lost_words() const; // (Stage 1644) its words with no gate on them: what the fade keeps showing
+	mutable std::string goal_lost_said; // the last words shown, kept while goal_lost_alpha eases back to nought
 	// (Stage 1644) whether a LOST verdict may be shown at all: never while the hand still carries something, so a player
 	// is not read a verdict they are still acting on. The one reckoning for all three places that show it -- the label's
 	// cross and word, the strip chip's state, and both of their values in the accessibility tree. It was in only one of

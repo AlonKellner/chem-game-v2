@@ -347,7 +347,9 @@ auto Ui::Impl::paint_labels() -> void {
 		// second line as a held one does, and read as the whole card the name and the box dropped out of the top row and
 		// the word "lost" sat on the bottom outline. Reading `lost` here was worse still: the gate on the empty hand turns
 		// it off at a pick-up while the height is still easing, so the name and its box leapt 9 px at every pick-up on a
-		// failed bench (SM1: nothing on the bench changes at once). For an ordinary label h IS H, so nothing else moves
+		// failed bench (SM1: nothing on the bench changes at once). For a plain label h IS H, so nothing else moves; a
+		// MARKER (Shape::Disc) is H + 2 high, and min(h, H) puts its first row's middle where a plain label's sits,
+		// which is what the row is for -- it is the whole card that is taller, not the row
 		const float x = r.x, y = r.y, w = r.w, h = r.h, cy = y + std::min(h, H) / 2;
 		const float sx0 = x + SIGN / 2; // the sign's middle
 		// its outline and what fills it

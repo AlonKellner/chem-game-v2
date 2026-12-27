@@ -192,6 +192,8 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 	goal_chips = std::move(next);
 	// (Stage 1644) the line under the strip eases in over 0.5 s, and is gone while a hand carries
 	const float lost_to = goal_lost_line().empty() ? 0.0f : 1.0f;
+	goal_lost_said = lost_to > 0.0f ? goal_lost_line() : goal_lost_said; // (kept for the fade, cleared when it is done)
+	goal_lost_said = goal_lost_alpha <= 0.0f && lost_to <= 0.0f ? std::string() : goal_lost_said;
 	goal_lost_alpha = lost_to > goal_lost_alpha ? std::min(lost_to, goal_lost_alpha + dt / 0.5f) : std::max(lost_to, goal_lost_alpha - dt / 0.5f);
 }
 
@@ -255,7 +257,9 @@ auto Ui::Impl::paint_goal_strip() -> void {
 		text(r.x + 30.0f, r.y + 21.0f, words, faded(INK, a), 14);
 		// its way: a bar, or a segment a term where the bench keeps what they read, or a box's empty or full bar
 		const Rect bar{ r.x + 10.0f, r.y + 34.0f, 224.0f, 8.0f };
-		// (Stage 1644) lost, the bar keeps its fill and dims: drained, since a lost goal's progress is 0, and no longer leads anywhere
+		// (Stage 1644) LOST: the bar drains and dims. `goal_progress` sets a lost goal's progress to 0, so `goal_way`
+		// reads empty and the fill eases down to nothing, dimmed as it goes -- a bar that no longer leads anywhere.
+		// (it said "keeps its fill and dims" when this stage began, which the progress mend made false)
 		const uint32_t fill_colour = faded(mix(mix(STEEL, GOOD, c.met), DIM, c.lost), a);
 		const std::string held = held_in_slot(g.slot);
 		if (g.shown != "box" && goal_counted(g, held) && !g.terms.empty()) {
@@ -294,7 +298,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 			line(box.x + 12.0f, box.y + 4.0f, box.x + 4.0f, box.y + 12.0f, faded(0xffffffffu, a * c.lost), 2.0f);
 			text(wx + 22.0f, r.y + 42.0f, "lost", faded(BAD, a * c.lost), 13);
 		}
-		if (c.met < 1.0f && !(c.lost > 0.0f)) {
+		if (c.met < 1.0f && c.lost < 1.0f) { // (Stage 1644) faded by 1 - c.lost, not cut away the frame `lost` turns on
 			// (met and still crossfading: the words it had as its way reached the end)
 			const std::size_t n = g.terms.size();
 			const std::string shown = !g.met ? state : g.shown == "box" ? std::string("not met") : goal_counted(g, held) ? std::to_string(n) + " of " + std::to_string(n) : std::string("100 %");
@@ -311,6 +315,18 @@ auto Ui::Impl::paint_goal_strip() -> void {
 //
 // IT WAITS FOR AN EMPTY HAND. Nothing of it appears mid-carry: the lab says it at once (its notice), and the strip
 // shows it at the first frame the hand holds nothing, so a player is never read a verdict while still acting on it.
+// (Stage 1644) the words themselves, whatever is shown of them: `goal_lost_said` keeps the last ones while the fade
+// runs, since a card that returns empty the moment the hand fills has nothing left to ease out with (the stage's own
+// review, third round: the ease was built and then never seen, because this gate ran before it).
+auto Ui::Impl::goal_lost_words() const -> std::string {
+	for (const Goal &g : view.goals) {
+		if (g.game && g.lost && !g.lost_says.empty()) {
+			return g.lost_says;
+		}
+	}
+	return std::string();
+}
+
 auto Ui::Impl::goal_lost_line() const -> std::string {
 	if (!lost_shown()) { // (what the lab was last told the hand holds: tell_hand's own reckoning, not the cursor's)
 		return std::string();
@@ -328,7 +344,9 @@ auto Ui::Impl::goal_lost_line() const -> std::string {
 }
 
 void Ui::Impl::goal_lost_draw() {
-	const std::string says = goal_lost_line();
+	// the words the card still shows: kept while the alpha eases out, so a pick-up fades the card instead of cutting it
+	// the words the card still shows: kept while the alpha eases out, so a pick-up fades the card instead of cutting it
+	const std::string says = goal_lost_alpha > 0.0f && goal_lost_line().empty() ? goal_lost_said : goal_lost_line();
 	// (with no chip standing, the strip's own alpha is nought and the corner is still the right place: the line carries
 	// its own fade, and hides with Storage or a card as the chips do)
 	const float a = (goal_chips.empty() ? (drawer_shown(Drawer::Storage) || spoil_shown() != nullptr ? 0.0f : 1.0f) : goal_strip_alpha) * goal_lost_alpha;

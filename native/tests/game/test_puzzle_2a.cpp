@@ -169,7 +169,9 @@ TEST_CASE("puzzle 2a: bare-handed, heat reaches the hands however quickly the ho
 		const auto hot = std::find_if(goals.begin(), goals.end(), [](const lab::Goal &g) { return g.id == "hot_on_c"; });
 		REQUIRE(hot != goals.end());
 		const std::string hands = element(*ui, "safety:hands")->value;
-		MESSAGE((gloves ? "gloves: " : "bare: ") << "hands " << hands << ", goal met " << hot->met);
+		// std::string, not a ternary of two literals: that is a `const char *` either way, and doctest streams it as the
+		// POINTER -- this very line printed "0x1053de376hands 88 % of itself" until it was read
+		MESSAGE(std::string(gloves ? "gloves: " : "bare: ") << "hands " << hands << ", goal met " << hot->met);
 		CHECK(hot->met == gloves);
 		CHECK((hands.rfind("100 %", 0) == 0) == gloves);
 	}
@@ -487,6 +489,13 @@ TEST_CASE("at a person's pace: a goal of the person's own is lost on its chip, a
 	mine["goals"].push_back(nlohmann::json{ { "id", "unhurt_between" }, { "name", "your hands between 0.99 and 1" },
 		{ "slot", 5 },
 		{ "terms", nlohmann::json::array({ term("between", nlohmann::json{ { "values", nlohmann::json::array({ 0.99, 1.0 }) } }) }) } });
+	// (third review) A GOAL ASKING THE BAR TO BE LOW. A worst is the LOWEST a bar has read, so it tells of a FALL only
+	// where the term asks the bar to be high. Read for any comparison -- which is where dropping the first round's
+	// operator guard left it -- this goal is marked lost at the quiet check on opening with the hands whole at 1, and
+	// the screen says "Something reached your hands" of a bench where nothing has. No bench in data/ writes such a goal,
+	// so only a bench written here can hold the mend to it.
+	mine["goals"].push_back(nlohmann::json{ { "id", "hands_low" }, { "name", "your hands at most half" }, { "slot", 6 },
+		{ "terms", nlohmann::json::array({ term("at_most", nlohmann::json{ { "value", 0.5 } }) }) } });
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(mine.dump(), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -512,6 +521,8 @@ TEST_CASE("at a person's pace: a goal of the person's own is lost on its chip, a
 		FAIL("no goal " << id);
 		return false;
 	};
+	CHECK_FALSE_MESSAGE(lost_of("hands_low"), "a goal asking the hands to be AT MOST half was lost with the bar whole at 1");
+	CHECK_FALSE_MESSAGE(says("Something reached your"), "the bench said something reached the hands before anything had");
 	// the person's goals are ON THE STRIP, which is what makes this bench worth having
 	bool chipped = false;
 	for (const lab::a11y::Element &e : ui->elements()) {
@@ -540,7 +551,9 @@ TEST_CASE("at a person's pace: a goal of the person's own is lost on its chip, a
 	for (int f = 0; f < 60; ++f) {
 		ui->frame(1.0 / 60.0);
 	}
-	CHECK_MESSAGE(says("lost"), "the chip does not say the goal is lost once the hand is empty");
+	// NOT a search for "lost" anywhere in the frame: 2a's own three vessel labels say it too, so that would pass with
+	// the chip drawing nothing at all. The chip is read through the tree, by its own name, below.
+	CHECK_MESSAGE(says("Something reached your hands"), "the reason is not drawn once the hand is empty");
 	CHECK_MESSAGE(says("Something reached your hands"), "the reason is not drawn once the hand is empty");
 	bool heard = false;
 	for (const lab::a11y::Element &e : ui->elements()) {
