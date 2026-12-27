@@ -1,0 +1,15 @@
+{
+ "branch": "HEAD",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "timeout 900 native/build-core/lab_tests -tc=\"watchsaid1663*\" > $OUT/said.txt 2>&1; grep -q \"PLAY COST\" $OUT/said.txt",
+ "kind": "cmd",
+ "made": 1798391771,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "timeout 900 native/build-core/lab_tests -tc=\"watchsaid1663*\" > $OUT/said.txt 2>&1; grep -q \"PLAY COST\" $OUT/said.txt",
+ "worktree": "watch11"
+}
