@@ -346,3 +346,20 @@ rule leave the strain at 1.09 and 0.84 as before).
 The cold drops on a dry 130 C glass dish cracking it is Stage 714's model as it stands; the 15-quanta film was what
 spared it. The two walks let the dish cool to 60 C before the next drops (and check it is whole). For the strain's
 owner: a contact's share does not weigh how much liquid makes it (a film of 15 quanta wets the whole face).
+
+## separating_funnel's shake, 1.46 times its instructions (pace-hold, 2026-12-27)
+
+Bisected over the branch's first parents: 5.80 G (the dearest sample's instructions) before main's merge of Stage 1345's
+land, 7.44 G after it (main alone 5.22 G, the record 5.11 G). Taking each of main's kernel and lab merges out of the
+branch's tip again: Stage 1464 (a stir near the brim) alone brought it back to 5.84 G.
+
+The cause is this branch's, Stage 830's D2 mend (`set_stirring`): a vessel with no swirl and nothing held up forgot what
+its swirl could hold, so a save that does not tell of it loads as the running lab. A shaken funnel has no swirl (a hand's
+shake is work, not a turning), so it forgot it every step and worked it out again every step: since Stage 1464 its brim
+too, some twenty lyings of its two liquids each time (2,800 times in the tutorial's shake). Main never forgets it, and
+worked it out once.
+
+The mend: a shaken vessel keeps it, and its save tells of it then (`state_tables.cpp`, swirl_holds while shaken), so D2
+holds as before. separating_funnel 1.085 of its record (5.52 G); no reading moved, its digest did (records made again).
+Held by `separating funnel: shaken, what its swirl could hold is kept and saved, and a lab saved mid-shake goes on as
+the one that was not (Stage 890)`, and Stage 830's own D2 case.
