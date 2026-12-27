@@ -1,13 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-27, Stage 1647; a balloon's shape held for each view alone)
-
-- `docs/TDD_1647_A_BALLOON_HELD_FOR_EACH_VIEW.md`. Fix forward of Stage 1429: a pointer move over a bench with a filled
-  balloon and a burner's card up cost about 309 ms: the cabinet's balloon (0 mL) and the outbox's (792 mL) bear one id and took
-  turns on one held shape, so every hit test solved afresh and compared (10680 compares, 16020 solves for ten moves on the
-  demo lesson at step 15). Each view of a balloon (by id and place) now has its own entry (a real and an ideal lab side by side still share one). A balloon asked again at the same state is now
-  answered with no solving or comparing (a counter, `Ui::balloon_compares`, in the test); no behaviour of the picture moves.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -284,6 +276,14 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1662.5 (2026-12-27, Stage 1647; a balloon's shape held for each view alone)
+
+- `docs/TDD_1647_A_BALLOON_HELD_FOR_EACH_VIEW.md`. Fix forward of Stage 1429: a pointer move over a bench with a filled
+  balloon and a burner's card up cost about 309 ms: the cabinet's balloon (0 mL) and the outbox's (792 mL) bear one id and took
+  turns on one held shape, so every hit test solved afresh and compared (10680 compares, 16020 solves for ten moves on the
+  demo lesson at step 15). Each view of a balloon (by id and place) now has its own entry (a real and an ideal lab side by side still share one). A balloon asked again at the same state is now
+  answered with no solving or comparing (a counter, `Ui::balloon_compares`, in the test); no behaviour of the picture moves.
 
 ## 0.1662.4 (2026-12-27, Stage 1660; copper_cycle's shares are measured again)
 
