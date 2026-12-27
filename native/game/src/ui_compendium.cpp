@@ -36,7 +36,7 @@ auto Ui::Impl::meet(std::string_view species) -> void {
 		if (shown) {
 			const std::vector<compendium::Row> after = compendium::compound_rows(table_of(view.table), memory.met, comp_query, comp_filter, comp_label, comp_ions);
 			const CompKept &before = comp(); // (the cache: the list before this species, the stamp not yet moved)
-			lays_anew = after.empty() || before.rows.size() != after.size() ||
+			lays_anew = comp_label_keys(memory.met) != before.labels || after.empty() || before.rows.size() != after.size() ||
 					!std::equal(after.begin(), after.end(), before.rows.begin(), [](const compendium::Row &a, const compendium::Row &b) { return a.species == b.species; });
 		}
 		if (lays_anew) {
@@ -131,7 +131,7 @@ auto Ui::Impl::comp() const -> const CompKept & {
 		y += COMP_ROW;
 	}
 	k.height = y;
-	const std::vector<compendium::Row> all = compendium::compound_rows(table, memory.met, {}, 0, {}, true); // (mend, SM1: the label chips are of every substance met, ions too, whatever the ions chip says, so pressing it changes none of them)
+	// (mend, SM1: the label chips are of every substance met, ions too, whatever the ions chip says, so pressing it changes none of them)
 	k.met = compendium::compound_rows(table, memory.met).size(); // (review: compounds alone, so the number does not change with the ions chip)
 	k.empty_line.clear();
 	k.empty_hint.clear();
@@ -148,31 +148,29 @@ auto Ui::Impl::comp() const -> const CompKept & {
 		k.empty_line = bare && !elements && !ions && k.met == 0 ? "nothing met yet: handle a vessel on the bench, or read a name's card" : bare ? "no compound met yet" : "no compound you have met matches";
 		k.empty_hint = hint; // (its own line: the longest, 50 characters, is some 330 px of the 490 the list has)
 	}
-	k.labels.clear();
-	for (const compendium::LabelRule &rule : compendium::label_rules()) {
-		const bool had = std::any_of(all.begin(), all.end(), [&](const compendium::Row &r) { return std::find(r.labels.begin(), r.labels.end(), rule.id) != r.labels.end(); });
-		if (had || rule.id == comp_label) {
-			k.labels.push_back(rule.id);
-		}
-	}
+	k.labels = comp_label_keys(memory.met);
 	return k;
 }
 
-auto Ui::Impl::comp_chips() const -> std::vector<std::pair<std::string, Rect>> {
+auto Ui::Impl::comp_label_keys(const std::set<std::string> &met) const -> std::vector<std::string> {
+	const std::vector<compendium::Row> all = compendium::compound_rows(table_of(view.table), met, {}, 0, {}, true);
+	std::vector<std::string> out;
+	for (const compendium::LabelRule &rule : compendium::label_rules()) {
+		const bool had = std::any_of(all.begin(), all.end(), [&](const compendium::Row &r) { return std::find(r.labels.begin(), r.labels.end(), rule.id) != r.labels.end(); });
+		if (had || rule.id == comp_label) {
+			out.push_back(rule.id);
+		}
+	}
+	return out;
+}
+
+auto Ui::Impl::comp_label_layout(const std::vector<std::string> &labels) -> std::vector<std::pair<std::string, Rect>> {
 	std::vector<std::pair<std::string, Rect>> out;
 	const float left = NOTEBOOK.x + 20, right = NOTEBOOK.x + NOTEBOOK.w - 20;
-	float x = left, y = NOTEBOOK.y + 176;
-	for (int k = 0; k <= compendium::STATE_FILTER_COUNT; ++k) { // (Stage 1581: the state at 25 C, then the "ions" chip)
-		const char *word = k < compendium::STATE_FILTER_COUNT ? compendium::STATE_FILTERS[k] : "ions";
-		const float w = static_cast<float>(typeset::width(word, 13.0f)) + 14.0f;
-		out.emplace_back(std::string("compendium:filter:") + word, Rect{ x, y, w, CHIP_H });
-		x += w + CHIP_GAP;
-	}
-	// the labels' chips under them, in as many rows as they take (two at most: past them, the search finds a label)
-	x = left;
-	y += CHIP_H + 8.0f;
+	// the labels' chips under the state chips, in as many rows as they take (two at most: past them, the search finds a label)
+	float x = left, y = NOTEBOOK.y + 176 + CHIP_H + 8.0f;
 	int line = 0;
-	for (const std::string &l : comp().labels) {
+	for (const std::string &l : labels) {
 		const float w = static_cast<float>(typeset::width(l, 12.0f)) + 12.0f;
 		if (x + w > right) {
 			if (++line == 2) {
@@ -183,6 +181,38 @@ auto Ui::Impl::comp_chips() const -> std::vector<std::pair<std::string, Rect>> {
 		}
 		out.emplace_back("compendium:label:" + l, Rect{ x, y, w, LABEL_H });
 		x += w + CHIP_GAP;
+	}
+	return out;
+}
+
+auto Ui::Impl::comp_chip_alpha(const std::string &name) const -> float {
+	const float t = comp_swap_t();
+	if (t >= 1.0f) {
+		return 1.0f;
+	}
+	const auto was = comp_chip_prev.find(name);
+	const float a0 = was == comp_chip_prev.end() ? 0.0f : was->second.a;
+	return a0 + (1.0f - a0) * t;
+}
+
+auto Ui::Impl::comp_chips() const -> std::vector<std::pair<std::string, Rect>> {
+	std::vector<std::pair<std::string, Rect>> out;
+	const float left = NOTEBOOK.x + 20;
+	float x = left;
+	const float y = NOTEBOOK.y + 176;
+	for (int k = 0; k <= compendium::STATE_FILTER_COUNT; ++k) { // (Stage 1581: the state at 25 C, then the "ions" chip)
+		const char *word = k < compendium::STATE_FILTER_COUNT ? compendium::STATE_FILTERS[k] : "ions";
+		const float w = static_cast<float>(typeset::width(word, 13.0f)) + 14.0f;
+		out.emplace_back(std::string("compendium:filter:") + word, Rect{ x, y, w, CHIP_H });
+		x += w + CHIP_GAP;
+	}
+	const float t = comp_swap_t();
+	for (auto &[name, r] : comp_label_layout(comp().labels)) { // (Stage 1613) a label chip is where it is shown now: eased from where it stood
+		if (const auto was = comp_chip_prev.find(name); t < 1.0f && was != comp_chip_prev.end()) {
+			r.x += (was->second.r.x - r.x) * (1.0f - t);
+			r.y += (was->second.r.y - r.y) * (1.0f - t);
+		}
+		out.emplace_back(name, r);
 	}
 	return out;
 }
@@ -270,6 +300,22 @@ auto Ui::Impl::comp_changed(bool to_top) -> void {
 		}
 		comp_lines = std::move(lines);
 	}
+	{ // (Stage 1613, SM1) the label chips as shown now (the old list's, eased as they are), and the ones still leaving, each at its strength
+		std::map<std::string, CompChip> chips;
+		for (const auto &[name, r] : comp_chips()) {
+			if (name.starts_with("compendium:label:")) {
+				chips[name] = CompChip{ r, comp_chip_alpha(name) };
+			}
+		}
+		if (t < 1.0f) {
+			for (const auto &[name, c] : comp_chip_prev) {
+				if (chips.count(name) == 0 && c.a * (1.0f - t) >= 0.002f) {
+					chips[name] = CompChip{ c.r, c.a * (1.0f - t) };
+				}
+			}
+		}
+		comp_chip_prev = std::move(chips);
+	}
 	comp_prev = std::move(kept);
 	comp_prev_y = std::move(y);
 	comp_prev_a = std::move(a);
@@ -340,8 +386,10 @@ auto Ui::Impl::comp_press(float x, float y) -> bool {
 			comp_label = comp_label == l ? std::string() : l; // (pressed again: let go)
 			if (!comp_label.empty() && compendium::compound_rows(table_of(view.table), memory.met, {}, 0, comp_label, false).empty()) {
 				comp_ions = true; // (mend: a label only ions have, "cation", turns the ions chip on, as the same chip on an ion's page does)
-				comp_filter = 0; // (Stage 1613: whether the chip was on or not: "solids" held with "ions" on gave an empty list) // (and, as that chip does, lets go of the state and the search: an ion is no solid, the list is not left empty by them)
-				comp_query.clear();
+				if (compendium::compound_rows(table_of(view.table), memory.met, comp_query, comp_filter, comp_label, true).empty()) { // (Stage 1613: the state and the search are let go only where they would leave the list empty: an ion is no solid)
+					comp_filter = 0;
+					comp_query.clear();
+				}
 			}
 		}
 		comp_changed();
@@ -480,7 +528,24 @@ auto Ui::Impl::paint_compendium() -> void {
 		const bool filter = name.starts_with("compendium:filter:");
 		const std::string label = filter ? name.substr(18) : name.substr(17);
 		const bool on = filter ? (label == "ions" ? comp_ions : label == compendium::STATE_FILTERS[comp_filter]) : label == comp_label;
+		const size_t c0 = list.commands.size();
 		button(r, label, on, filter ? 13.0f : 12.0f);
+		if (!filter) {
+			fade_commands(c0, comp_chip_alpha(name)); // (Stage 1613, SM1: a new chip comes in, the others hold)
+		}
+	}
+	if (const float t = comp_swap_t(); t < 1.0f) { // the chips that left fade out where they stood
+		std::set<std::string> now;
+		for (const auto &[name, r] : comp_chips()) {
+			now.insert(name);
+		}
+		for (const auto &[name, c] : comp_chip_prev) {
+			if (now.count(name) == 0) {
+				const size_t c0 = list.commands.size();
+				button(c.r, name.substr(17), false, 12.0f);
+				fade_commands(c0, c.a * (1.0f - t));
+			}
+		}
 	}
 	if (ptable_door()) {
 		button(comp_ptable_rect(), "periodic table", false, 13.0f); // (Stage 1581)

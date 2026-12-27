@@ -6,10 +6,14 @@
   vessel that meets a new species laid the list anew at once (new rows at full strength, the rows below 44 px or more down in a
   frame, the empty line gone in a frame). `meet()` now records the shown list as a search's change does (`comp_changed(false)`):
   new rows fade in, rows below glide, the empty line fades, the scroll stays. Minors: the page's key holds the door to the
-  periodic table and a `page:slot` press with the door shut does nothing; a label only ions have lets go of the state filter with
-  "ions" already on; the calculator tab names "compounds"; the 1581 entry's version and `ui_compendium.cpp`'s header corrected.
-  Review: the swap starts only where the list's rows (or an empty list's lines) really change, so an ion with the chip off or an
-  element's simple substance met moves nothing and shuts no card; a row that stays in its place keeps its name's spot through a swap,
+  periodic table and a `page:slot` press with the door shut does nothing; a label only ions have turns "ions" on and lets go of the state
+  filter with "ions" already on; the calculator tab names "compounds"; the 1581 entry's version and `ui_compendium.cpp`'s header corrected.
+  Review: the swap starts only where the list's rows, the label chips or an empty list's lines really change; a species that adds
+  neither a row nor a chip (an element's simple substance, say) moves nothing and shuts no card. The label chips ease by their
+  names as the rows do (a new chip fades in, one that goes fades out, the others glide), so the first ion met with the ions chip
+  off, which adds the "ion" and "cation" chips, eases them in. A row that stays in its place keeps its name's spot through a swap,
+  so a card open on it stays. A label only ions have lets go of the state filter and the search only where they would leave the
+  list empty.
   so a card open on it stays. Tests: `test_compendium_compounds.cpp`, `test_reference_pages.cpp`, `test_calculator_screen.cpp`.
 
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)

@@ -11185,8 +11185,9 @@ page (row d), and a list of all would tell what the player has not met.
   A press on a row pins its substance's card; its "›" at the row's right end opens its page (§13.28, Stage 1295).
   (Stage 1613, SM1) A species met while the list is open (a vessel handled, a card read) lays the list anew as a search's change does:
   the new rows fade in, the rows below glide to their places, a line of an empty list fades out (each over `FOCUS_FADE_S`), and the
-  list stays where it is scrolled (a search or a chip sends it to the top; a species met does not). A label only ions have lets go of the state
-  filter whether or not "ions" was on. The calculator tab names the strip's entry as "compounds".
+  list stays where it is scrolled (a search or a chip sends it to the top; a species met does not). A label only ions have turns "ions" on (whether or not it was) and lets go of the state filter and the search
+  only where they would leave the list empty. The label chips ease as the rows do: a new chip fades in, one that goes fades out, the
+  others glide, each by its name; a species met that adds neither a row nor a chip moves nothing. The calculator tab names the strip's entry as "compounds".
 - **Labels** (`data/labels.json`, `lab::compendium::labels_of`): each a rule over the species table's own facts, never a
   label written against a substance; the rules are the file's, in its order, from the IUPAC Gold Book (acid, base by the
   conjugate pair; ion, cation, anion, element) and Red Book (salt, hydroxide, oxide, hydrate; the collective names alkali
