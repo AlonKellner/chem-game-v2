@@ -11504,7 +11504,7 @@ and "metals", a row for each metal met so far.
   table spells its terms now (`lab::respelt_equation`: an old file's `HCH3COO` is `CH3COOH`), and two rows that come to one
   equation are one row, the first seen, with what was kept from view the less of the two. A limit: a loaded row is respelt by
   the built-in table, a sign by its lab's own, so a lab of another table set may log a row a loaded file spelt otherwise as a
-  second row; the shipped table is the only one in play.
+  second row; nothing goes wrong today: a model (data/experiments.json lists the dev model; the models panel opens the bench on its own loaded table set) patches only numbers and so keeps every formula.
 - **What a row keeps from view** (Stage 1514, `docs/TDD_1514_SECRET_LOG.md`; R-LESSON-2): what its bench kept from view
   when it was seen (`lab::Hidden`; progress's "hidden": "all" on a secret bench not yet solved, "products" on one with
   `products_hidden`, written only where it applies), lowered when the same reaction is seen again on a bench that keeps

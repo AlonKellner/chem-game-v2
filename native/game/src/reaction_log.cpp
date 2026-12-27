@@ -111,7 +111,7 @@ bool log_from_json(const nlohmann::json &rows, ReactionLog &out, std::string &wh
 			return false;
 		}
 		LoggedReaction row;
-		row.equation = respelt_equation(builtin_table(), r.at("equation").get<std::string>()); // (Stage 1633) as the table spells it now: an old row is the same reaction (by the built-in table: a lab of a loaded table set spells its signs by its own, so its rows may differ from a loaded file's; the shipped table is the only one)
+		row.equation = respelt_equation(builtin_table(), r.at("equation").get<std::string>()); // (Stage 1633) as the table spells it now: an old row is the same reaction (by the built-in table: a lab of a loaded table set spells its signs by its own, so its rows may differ from a loaded file's; nothing goes wrong today: a model patches only numbers, so every formula stays)
 		if (r.contains("heat_kj_mol") && r.at("heat_kj_mol").is_number()) {
 			row.heat_j_mol = std::round(r.at("heat_kj_mol").get<double>() * 100.0) * 10.0; // (to 0.01 kJ/mol, as logged: written back the same)
 		} else if (r.contains("heat_kj_mol") && !r.at("heat_kj_mol").is_null()) {
