@@ -286,6 +286,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1624.0 (2026-12-27, Stage 1624; 55a's whole-cup test holds each pair's own solid)
+
+- The whole-cup test of puzzle 55a names each pair's solid and its goal's own minimum, so a cup handed in whole misses its goal
+  by its water alone for all five pairs (`docs/TDD_1624_WHOLE_CUP_OWN_SOLID.md`). Test only; no record moves.
+
 ## 0.1621.3 (2026-12-25, Stage 1345; a dried film settles in a few rounds)
 
 - `docs/TDD_1345_TRACE_FILM_SETTLE.md`. A dried microgram film at the activity model's edge is solved to the edge and
