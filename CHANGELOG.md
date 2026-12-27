@@ -271,6 +271,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1630.1 (2026-12-27, Stage 1625; the least pour off an outlet's own tip)
+
+- A pour of less than one drop from a vessel with an outlet (a pipette) now gives the drop of its own tip's rim (Tate's law,
+  Harkins and Brown's factor; the 0.2 mL pipette: 0.042 mL of water), not a wide lip's 0.078 mL; the law is held to the
+  pharmacopoeia's medicine dropper (3 mm tip, 45 to 55 mg: 47 mg). Dropper stage A; no record moves
+  (`docs/TDD_1625_LEAST_POUR_AT_THE_TIP.md`).
+
 ## 0.1630.0 (2026-12-27, Stage 1630; a failure of main is told from a list read now)
 
 - **An alarm that main fails a test reads main's failures again before it is told** (tools only; `docs/TDD_1630_READ_BEFORE_TOLD.md`):
