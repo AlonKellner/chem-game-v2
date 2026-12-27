@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1635; the audit names its own budget)
+
+- **The daily audit has $15 for its first three runs, then what it asks for itself, within bounds; one runs at a time** (tools only;
+  `docs/TDD_1632_REVIEW_AUDIT.md`, "Its own cost").
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
