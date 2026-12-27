@@ -4,7 +4,8 @@
 
 - **Every card floating over the room has one look** (GAME_SPEC §13.26, "One look for every card";
   `docs/TDD_1652_CARD_STYLE.md`; the user's play of 2026-12-27, item 5f): the vessel's hover card, the name card and
-  a source's box in a page or a table share one surface, edge, corner radius and shadow (`floating_card`); a goal's
+  a source's box in a page or a table share one surface, edge and corner radius (`floating_card`; the hover card
+  loses the shadow it had: a shadow cannot fade with a card); a goal's
   chip and a page's boxes share one inset look (`inset_box`). Before, four sets of colours and a square name card
   against a rounded hover card. Test: `test_card_style.cpp`, at a person's pace.
 

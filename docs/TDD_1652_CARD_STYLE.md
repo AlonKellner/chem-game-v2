@@ -16,7 +16,7 @@ GAME_SPEC §13.26 "One look for every card". The user's play of 2026-12-27, item
 the room (`floating_card(rect, share)`: surface and edge, each at `share` for a card easing in or out; no shadow: the host
 paints one at a fixed strength, so under a card fading in it would stand at once, Opus review of a85b04a81), and
 `INSET_FILL`, `INSET_EDGE`, `INSET_RADIUS` for a box inside one (`inset_box(rect, share, fill, edge)`). The hover card,
-the name card (and its inner edges), the page's and the table's source boxes use the first; the goal chip (its edge
+the burner's knob card, the name card (and its inner edges), the page's and the table's source boxes use the first; the goal chip (its edge
 still mixing toward green as the goal is met) and the page's boxes use the second. The panels (cabinet, menu, details,
 notebook) are left as they are: they are the screen's own surfaces, not cards floating over it.
 
@@ -35,3 +35,7 @@ Next: S2 the layers bar's boundaries, then S5, S3, S4, S6, S7, S8 (q1792).
 - The test now also reads a name card part way through its fade: its surface is weaker than at rest, and it draws no shadow.
 - The prediction search list keeps its accent edge (it marks the list in use): the spec says so.
 - The section is §13.26 (the comment and the test header said §13.28).
+
+Second review (PASS, three minors): the CHANGELOG, the spec's list and ARCHITECTURE now name the knob card and the lost
+shadow. Left: a test of the knob card, the source boxes, chips and page boxes (all go through the same two helpers
+`floating_card` and `inset_box`; a test of the helpers' draw commands is the test_card_style one).

@@ -11226,7 +11226,7 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
   label "structure of <scientific name>" and its value the card's names and formula in words (Stage 1423).
 
 **One look for every card** (Stage 1652, `docs/TDD_1652_CARD_STYLE.md`; the user's play of 2026-12-27: "many style
-mismatches"): a card that floats over the room (a vessel's hover card, a name card, a source's box in a page or a table,
+mismatches"): a card that floats over the room (a vessel's hover card, a burner's knob card, a name card, a source's box in a page or a table,
 and what the information design adds: a layer's card, a page's preview) is drawn by `Ui::Impl::floating_card`: one
 surface, one edge and one corner radius, all faded with the card as it eases in or out (no shadow: the host paints a shadow at a
 fixed strength, so one under a card fading in would stand at once). A box inset in a

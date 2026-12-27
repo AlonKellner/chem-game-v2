@@ -1,6 +1,6 @@
 // One look for every card that floats over the room (Stage 1652, GAME_SPEC §13.26; docs/TDD_1652_CARD_STYLE.md; the
 // user's play, 2026-12-27: "many style mismatches"): the hover card beside a vessel and a name card beside a word are
-// drawn with the same fill, the same rounded corners and shadow, and the same edge, read off the screen's own draw list
+// drawn with the same fill, the same rounded corners, shadow (none) and edge, and the same edge, read off the screen's own draw list
 // at a person's pace (the pointer eased onto its mark, then at rest).
 #include "lab/play.hpp"
 #include "lab/ui.hpp"
