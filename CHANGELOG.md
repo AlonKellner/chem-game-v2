@@ -277,6 +277,15 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1668.2 (2026-12-27, Stage 1655; iron's rusting held per area, its texts say what the model gives)
+
+- `lab_tests.layers_boil.1` and `layers_boil_user.3` known wrong since Stage 890 (the user, 2026-12-27): a dissolved air gas brings the lower layer to its bubble point, and the bubbles' share of work at the interface (Stage 1192) overturns the layers before they boil; until a sourced law for what bubbles stir across a density step.
+- Stage 890's pace owed by the inbox's word (1801/1802, q1812): ammine x100 work_most 1.32 of its record and rates 1.24, both measured; specific_heat x100 work_most held at 656 M under Stage 1049's debt.
+- `docs/TDD_1655_IRON_RATE_PER_AREA.md`. A lump of iron in still aerated water rusts at 3.3 uA/cm2 (0.038 mm a year), held
+  beside NISTIR 90-4266's 7.6 to 10; the texts said a tenth of a millimetre. Stage 890 took the measured whole rate for the
+  surface's step and put transport in series again. The reaction's explanation, the simplification and the changelog now
+  say what the game gives; the test replaces one that only multiplied the constant back out.
+
 ## 0.1668.1 (2026-12-27, Stage 1664; a dropper over a vessel offers "let a drop go")
 
 - `docs/TDD_1664_THE_HANDS_PRESS.md`. A filled dropper (or marked pipette) carried over a vessel offers the chip "let a drop go": each press lets one drop of the tip's law go (`drop`, Stage 1631), the chips staying; no slider or amount for it, and they close with the last drop. Gesture `drop_a_drop`; the `do drop` excuse is gone. No other behaviour changes.
@@ -424,7 +433,7 @@
 
 ## 0.1650.2 (2026-12-23, Stage 890; iron rusts, and iron(II) turns to rust, by the oxygen in its water)
 
-- `docs/TDD_890_IRON_RUSTS.md`. Iron in water under air loses about 0.1 mm a year, none with no oxygen; iron(II) goes to iron(III) hydroxide by
+- `docs/TDD_890_IRON_RUSTS.md`. Iron in water under air loses some 0.04 mm a year (a 2.8 g lump in still water; the measured steel about 0.1: Stage 1655), none with no oxygen; iron(II) goes to iron(III) hydroxide by
   King 1998's five routes, in minutes above pH 8 and hardly at all in acid. Within a factor of 3 at five of six measured points.
 - Known wrong: iron(II) at pH 7 in water with no carbonate goes 8 times too slowly.
 - A gas dissolved in a cell where nothing can use it no longer shortens the step.
