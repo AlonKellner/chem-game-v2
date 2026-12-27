@@ -278,6 +278,15 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1630.0 (2026-12-27, Stage 1630; a failure of main is told from a list read now)
+
+- **An alarm that main fails a test reads main's failures again before it is told** (tools only; `docs/TDD_1630_READ_BEFORE_TOLD.md`):
+  two rang seven minutes after the run that passed their entries had ended, from a list read before it.
+
+## 0.1629.0 (2026-12-27, Stage 1629; the 400 C crucible written into puzzle 70)
+
+- Docs only: puzzle 70's walk-through entry gains the 400 C crucible the user moved there from 2a ("78 C glass beaker, 400 C crucible to 70", 2026-12-26); built with 70, after the hood. No data, no code, no record (`docs/TDD_1629_CRUCIBLE_TO_70.md`).
+
 ## 0.1628.2 (2026-12-26, Stage 1615; puzzle 2a, Carry it safely: the first puzzle)
 
 - The user's first puzzle (2026-12-26): before any pour, move things and meet the safety gear. `data/puzzles/carry_safely.json`: an empty beaker, a beaker of 1 M hydrochloric acid, a glass beaker of hot water (78 C to start; Mishap sets it from the wall's measured temperature, Stage 1551), three yellow marks A, B and C (Stage 1559), the four pieces of gear on the bench (Stages 1550, 1570), three goals (each beaker on its mark for 2 s, with the four bars at least half). It is the game's first puzzle: a new first section "safety" and a first entry number 2a in `data/puzzles.json` (the letter stays until the one renumbering). The first form: nothing can hurt yet: the hot water's burn is Stage 1551's (gloves), the acid's splash the spill stage's (goggles, coat). `test_puzzle_2a.cpp` (the list opens with it, the bench, a person carries the three beakers with gloves on, a wrong mark does not meet a goal), PZ1's steps. No record moves.
