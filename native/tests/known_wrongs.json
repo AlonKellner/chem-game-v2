@@ -440,6 +440,45 @@
    "why": "the dry time against nitrogen's within 5 %, warned and not held: potassium alum melts in its own crystal water at 92.5 C, and the kernel melts it only into a liquid already there, so a run whose acid film is boiled out by 355 s is dry then (the alum solid to 149 C) and one whose film survives is dry at 710 s (docs/TDD_890_IRON_RUSTS.md)",
    "until": "C-14 under T-CORE-5: potassium alum melting in its own water at 92.5 C",
    "decided": "the user, 2026-12-27, to the Inbox"
+  },
+  {
+   "id": "iron_rust_still_water_diffusion",
+   "file": "native/tests/test_rusting.cpp",
+   "case": "measured: a lump of iron in still aerated water at 23 C loses iron per area at NISTIR 90-4266's rate (Stage 1655)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Pack",
+   "why": "a 2.8 g lump in still aerated water at 23 C rusts at 3.3 uA/cm2 (0.038 mm a year), under half NISTIR 90-4266's 7.6 to 10: the measured whole rate is taken for the surface's step with oxygen's diffusion in series again, and in still water the kernel has no convection of its own (docs/TDD_1655_IRON_RATE_PER_AREA.md)",
+   "until": "a sourced law for transport in still water (natural convection at a corroding surface), or a source for the surface step apart from transport",
+   "decided": "the user, 2026-12-27 (via the Inbox): \"Iron rust known-wrong: recommendation approved\""
+  },
+  {
+   "id": "layers_boil_bubbles_stir_across_step",
+   "file": "native/tests/game/test_layers_boil.cpp",
+   "case": "layers boil: the two-layer beaker on a lit burner at a person's pace boils with its bubbles drawn and moving, its surface moving by no more than SM1's pixel a frame, its layers not merging and parting frame to frame (Stage 1051)",
+   "kinds": [
+    "may_fail",
+    "said"
+   ],
+   "owner": "Pack",
+   "why": "since Stage 890: a dissolved air gas (oxygen_aq) brings the lower layer to its bubble point some 1.5 K under its boiling point; the bubbles' work, 0.2 of it spent at the interface (Stage 1192), exchanges some 35 times their gas volume across the step, so the lower layer stalls and the two overturn before it boils (docs/TDD_1655_IRON_RATE_PER_AREA.md; Stage 1666's Darwin drift with the step's own law did not close it)",
+   "until": "a sourced law for what a bubble stream stirs across a density step",
+   "decided": "the user, 2026-12-27 (via the Judge): \"Recommendations approved.\" (17:27 UTC): known wrong until a sourced law for what a bubble stream stirs across a density step"
+  },
+  {
+   "id": "layers_boil_front_bubbles_stir_across_step",
+   "file": "native/tests/game/test_layers_boil_user.cpp",
+   "case": "layers boil drawn front: the user's two-layer beaker heated to a boil, the front drawn between its layers widens on screen while its bubbles cross it (Stage 1380)",
+   "kinds": [
+    "may_fail",
+    "said"
+   ],
+   "owner": "Pack",
+   "why": "since Stage 890: a dissolved air gas (oxygen_aq) brings the lower layer to its bubble point some 1.5 K under its boiling point; the bubbles' work, 0.2 of it spent at the interface (Stage 1192), exchanges some 35 times their gas volume across the step, so the lower layer stalls and the two overturn before it boils (docs/TDD_1655_IRON_RATE_PER_AREA.md; Stage 1666's Darwin drift with the step's own law did not close it)",
+   "until": "a sourced law for what a bubble stream stirs across a density step",
+   "decided": "the user, 2026-12-27 (via the Judge): \"Recommendations approved.\" (17:27 UTC): known wrong until a sourced law for what a bubble stream stirs across a density step"
   }
  ]
 }

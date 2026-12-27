@@ -392,7 +392,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 		return;
 	}
 	if (panel) {
-		if (pour_slider().has(x, y) && view.items[static_cast<size_t>(from)].kind != "burner" && view.items[static_cast<size_t>(from)].liquid_ml > 0.0) {
+		if (pour_slider().has(x, y) && view.items[static_cast<size_t>(from)].kind != "burner" && !has_chip("drop") && view.items[static_cast<size_t>(from)].liquid_ml > 0.0) {
 			if (guided() && !asks_click("panel:pour") && !asks_click("panel:slider@")) {
 				not_now();
 				return;
@@ -479,6 +479,16 @@ auto Ui::Impl::press(float x, float y) -> void {
 			if (allowed_click("panel:bridge") && act({ { "do", "bridge" }, { "item", name }, { "from", id(from) }, { "to", id(to) } })) {
 				panel = false;
 				put_back();
+			}
+			return;
+		}
+		if (has_chip("drop") && chip_rect("drop").has(x, y)) { // (Stage 1664) one press of a dropper's bulb: one drop; the chips stay for the next press
+			if (allowed_click("panel:drop")) {
+				act({ { "do", "drop" }, { "from", id(from) }, { "to", id(to) } });
+				if (!has_chip("drop")) { // (the last drop went: nothing to press, nothing to type; it is put back as the heat chip's is)
+					panel = false;
+					put_back();
+				}
 			}
 			return;
 		}
