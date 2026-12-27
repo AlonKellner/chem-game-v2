@@ -277,6 +277,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1668.1 (2026-12-27, Stage 1664; a dropper over a vessel offers "let a drop go")
+
+- `docs/TDD_1664_THE_HANDS_PRESS.md`. A filled dropper (or marked pipette) carried over a vessel offers the chip "let a drop go": each press lets one drop of the tip's law go (`drop`, Stage 1631), the chips staying; no slider or amount for it, and they close with the last drop. Gesture `drop_a_drop`; the `do drop` excuse is gone. No other behaviour changes.
+
 ## 0.1668.0 (2026-12-27, Stage 1668; what judges is compared with main)
 
 - `docs/TDD_1668_JUDGED_AGAINST_MAIN.md`. A re-review no longer blocks a stage for dropping a test it had added itself and that was never on
