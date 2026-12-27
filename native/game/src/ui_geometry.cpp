@@ -74,7 +74,7 @@ auto Ui::Impl::balloon_shape(const ItemView &v) const -> std::shared_ptr<const g
 	++balloon_asks;
 	// (Stage 1647) the cabinet's balloon (0 mL) and one on the bench or in the outbox (792 mL) bear one id and were asked in turn:
 	// each its own entry (by where it stands), or each ask found the other's shape held and compared and solved afresh
-	const std::string key = v.id + '\x01' + v.place;
+	const std::string key = balloon_hold_legacy ? v.id : v.id + '\x01' + v.place;
 	if (v.kind != "balloon" || v.burst) {
 		balloon_drawn.erase(key);
 		return nullptr;

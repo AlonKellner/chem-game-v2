@@ -15,7 +15,7 @@ The states log (the test, on the demo lesson played through step 15, every state
 pointer moves) answers: TWO states, not one. The cabinet's balloon (place "cabinet", 0.0000 mL) and the one in the outbox
 (place "outbox", 792.0505 mL) bear one id, and the two take turns on one entry. Each ask finds the other's shape held, solves
 afresh and compares (10.2 cm apart: over the quarter pixel), overwrites the held, and the next ask does the same. As Stage
-1429 left it: 10680 compares and 16020 solves anew for ten moves (1068 compares a move), 303 ms a move on a runner.
+1429 left it: 10680 compares and 16020 solves anew for ten moves (1068 compares a move), 303 ms a move on a runner (the gate's runner, with Stage 1647's hold: 21 to 33 ms a move, 0 solves anew, 0 compares; the 10680 hit-test sweeps a move that remain are the burner card's `covers_any`, for a stage of its own).
 Watch's reading was right. (A run with the entry keyed by id alone and a memo of the last ask failed in the same way: the
 memo is lost at each turn.)
 
