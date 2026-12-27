@@ -148,3 +148,96 @@ TEST_CASE("apart: O37 fires on parts read apart without their corrections' rays 
 	}
 	CHECK(fired != "");
 }
+
+// DIAG (Stage 1681, throwaway): which globals a part's begin resets must it not, for parts read apart to read as in place
+namespace {
+using Mask = std::pair<uint64_t, uint64_t>;
+// the first frame (or -1) at which each mask's frames part from the whole's, over the play at twice the step
+std::vector<int> replay(const std::vector<Mask> &masks, int until) {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
+	to_mark(*ui, play, "settled");
+	lab::OpticsFrames whole{ STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP };
+	whole.split(true);
+	whole.fresh(true);
+	std::vector<std::unique_ptr<lab::OpticsFrames>> parts;
+	for (const Mask &m : masks) {
+		parts.push_back(std::make_unique<lab::OpticsFrames>(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP));
+		parts.back()->split(true);
+		parts.back()->apart(true, false);
+		parts.back()->fresh(true);
+		parts.back()->diag(m.first, m.second);
+	}
+	std::vector<int> first(masks.size(), -1);
+	for (int f = 0; f < 6; ++f) {
+		const lab::OpticsScene sc = ui->optics();
+		whole.frame(sc);
+		for (auto &p : parts) {
+			p->frame(sc);
+		}
+	}
+	for (int i = 0; i < until && play.next(*ui) && play.mark() != "rest"; ++i) {
+		ui->frame(2.0 / 120.0);
+		const lab::OpticsScene now = ui->optics();
+		whole.frame(now);
+		for (size_t k = 0; k < parts.size(); ++k) {
+			parts[k]->frame(now);
+			if (first[k] < 0 && !lab::check_O37(whole, *parts[k], now, STEP / 2, STEP / 2, 1920, 1080, STEP).empty()) {
+				first[k] = i;
+			}
+		}
+	}
+	return first;
+}
+} // namespace
+
+TEST_CASE("apart: DIAG which globals") {
+	const uint64_t ALL = ~0ull;
+	std::vector<int> bits;
+	for (int b = 0; b < 128; ++b) {
+		bits.push_back(b);
+	}
+	const auto mask_of = [](const std::vector<int> &set) {
+		Mask m{ 0, 0 };
+		for (int b : set) {
+			(b < 64 ? m.first : m.second) |= 1ull << (b % 64);
+		}
+		return m;
+	};
+	for (int round = 0; round < 8 && bits.size() > 1; ++round) {
+		std::vector<std::vector<int>> groups;
+		const size_t n = bits.size(), g = n < 4 ? n : 4;
+		for (size_t k = 0; k < g; ++k) {
+			groups.emplace_back(bits.begin() + static_cast<long>(n * k / g), bits.begin() + static_cast<long>(n * (k + 1) / g));
+		}
+		std::vector<Mask> masks;
+		for (const auto &s : groups) {
+			masks.push_back(mask_of(s));
+		}
+		masks.push_back(round == 0 ? Mask{ ALL, ALL } : mask_of(bits)); // (the set so far: must hold)
+		masks.push_back(Mask{ 0, 0 });
+		const std::vector<int> first = replay(masks, 560);
+		std::string line;
+		for (size_t k = 0; k < first.size(); ++k) {
+			line += std::to_string(first[k]) + " ";
+		}
+		MESSAGE("DIAG round ", round, " set of ", n, " -> first fails (groups..., whole set, none): ", line);
+		int pick = -1;
+		for (size_t k = 0; k < groups.size() && pick < 0; ++k) {
+			pick = first[k] < 0 ? static_cast<int>(k) : -1;
+		}
+		if (pick < 0) {
+			MESSAGE("DIAG no single group holds; stop");
+			break;
+		}
+		bits = groups[static_cast<size_t>(pick)];
+	}
+	std::string names;
+	for (int b : bits) {
+		names += std::to_string(b) + ":" + lab::OpticsFrames::diag_name(b) + " ";
+	}
+	MESSAGE("DIAG leaking globals: ", names);
+}

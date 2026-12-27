@@ -1150,6 +1150,8 @@ public:
 		aparting_ = on;
 		apart_blind_ = blind;
 	}
+	void diag(uint64_t lo, uint64_t hi) { keep_lo_ = lo; keep_hi_ = hi; }
+	static const char *diag_name(int n);
 	// (Stage 221) each frame's pixels stepped in full, recorded into `into` (cleared at each frame; null: none)
 	void study(std::vector<OpticsPixelWork> *into) { study_ = into; }
 	// (Stage 221) the rays' budget, a frame's points over the whole screen (the GPU's governor's; optics_layout::RAY_POINTS
@@ -1254,6 +1256,7 @@ private:
 	bool sharing_ = true;
 	bool splitting_ = false, lean_blind_ = false;
 	bool aparting_ = false, apart_blind_ = false;
+	uint64_t keep_lo_ = 0, keep_hi_ = 0;
 	std::vector<OpticsPixelWork> *study_ = nullptr;
 	double ray_points_ = optics_layout::RAY_POINTS;
 	bool fresh_ = false, stale_ = false;

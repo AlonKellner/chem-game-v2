@@ -310,6 +310,14 @@ inline void glare_set(int i, const vec3 &c) {
 inline real glare_head(int i) {
 	return glare_heads[i];
 }
+// DIAG (Stage 1681, throwaway): globals a part's begin does not reset, by index (masks lo, hi), and their names
+thread_local uint64_t diag_lo = 0, diag_hi = 0;
+thread_local bool diag_on = false;
+static const char *diag_names_store[256];
+inline bool diag_keep(int n, const char *name) {
+	diag_names_store[n] = name;
+	return diag_on && (n < 64 ? ((diag_lo >> n) & 1u) : n < 128 ? ((diag_hi >> (n - 64)) & 1u) : 0u);
+}
 #define OPTICS_CORRECTIONS_APART 1
 #define CORRECTIONS_IN_PLACE (!parts_frames)
 #include "../shader/optics_pixel.glsl"
@@ -870,7 +878,9 @@ struct Frames final : OpticsFramesCore {
 						const bool took_traced = beam_deferred;
 						lean = parts_finished(lean, [&] {
 							if (f.fresh) { // (a part is an invocation of the parts pass: its globals as declared)
+								diag_lo = f.keep_lo; diag_hi = f.keep_hi; diag_on = true;
 								globals_fresh();
+								diag_on = false;
 								at(x, y);
 								kept_slot = 0;
 								kept_read = f.keeping;
@@ -918,7 +928,9 @@ struct Frames final : OpticsFramesCore {
 						const bool took_traced = beam_deferred;
 						st = parts_finished(st, [&] {
 							if (f.fresh) { // (Stage 242) a part is an invocation of the parts pass: its globals as declared
+								diag_lo = f.keep_lo; diag_hi = f.keep_hi; diag_on = true;
 								globals_fresh();
+								diag_on = false;
 								at(x, y);
 								kept_slot = 0;
 								kept_read = f.keeping;

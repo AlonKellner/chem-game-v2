@@ -2704,6 +2704,10 @@ OpticsFrames::~OpticsFrames() {
 	delete core_;
 }
 
+const char *OpticsFrames::diag_name(int n) {
+	return n >= 0 && n < 256 && shader::diag_names_store[n] != nullptr ? shader::diag_names_store[n] : "?";
+}
+
 void OpticsFrames::frame(const OpticsScene &scene) {
 	OpticsFramesCore::Frame f;
 	f.number = frame_;
@@ -2713,6 +2717,8 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.splitting = splitting_;
 	f.apart = aparting_;
 	f.apart_blind = apart_blind_;
+	f.keep_lo = keep_lo_;
+	f.keep_hi = keep_hi_;
 	f.lean_blind = lean_blind_;
 	f.study = study_;
 	f.ray_points = ray_points_;
