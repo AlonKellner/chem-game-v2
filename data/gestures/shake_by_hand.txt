@@ -1,0 +1,5 @@
+given {"do": "attach", "item": "stopper", "to": "funnel"}
+move <item:funnel>
+click
+move 900,500
+move 900,430 900,570 900,430 900,570 900,430 900,570 900,430 900,570 in 1.2

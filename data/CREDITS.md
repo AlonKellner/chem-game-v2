@@ -28,6 +28,8 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `species.json`: the NBS tables (Wagman et al. 1982), the ao rows: Li+ p. 2-290 (-278.49, 13.4), Sr2+ p. 2-276 (-545.80, -32.6)
 - `species.json`: OBIGT (CHNOSZ inorganic_aq.csv lines 2 and 9; Shock and Helgeson 1988): Li+ 14.2 cal, -0.87 cm3; Sr2+ -10.05 cal, -17.41 cm3; on the model's footing, Cp - 216.35 z, V - 16.74 z
 - `solutions.json`: the CRC Handbook (Vanysek), 1.029e-9 and 0.791e-9 m2/s at 25 C (PHREEQC's -dw within 0.4 %)
+- `glassware.json`: (Stage 773) Wakeman's capillary pressure curve of a filter cake, as three readable sources give it: the breakthrough constant 4.6 and the pore size distribution index 5 (sand's), S_inf = 0.155 (1 + 0.031 N_cap^-0.49) over N_cap 1e-5 to 0.14 (a Virginia Tech dissertation's chapter 5, Surface Chemistry in Filtration, pp. 198-199, eqs. 21-24; Urwin et al. 2023, Chem. Eng. Res. Des. 196, p. 738, eqs. 16, 18-20; le Roux 2003, MEng dissertation, Potchefstroom, pp. 18-19 and 23)
+- `glassware.json`: (Stage 773) a porosity-4 frit's dry air, some 19 L/min through a 30 mm disc at 850 mbar, read off its maker's chart (ROBU VitraPOR, Flowrate / Pressure Calculation, Durchflussraten 12/2010 Rev. A, p. 2): 19 / 7.07 cm2 / 0.85 bar = 3.2 L/min/cm2/bar; a water jet pump's free air, approx. 400 L/h at 3.5 bar water supply, 12 C (BRAND, water jet pumps PP): 6.67 L/min
 - `flame.json`: NIST ASD levels: each atom's ground term's 2J+1 (Na, K, Li, Cu 2S1/2: 2; Ca, Sr, Ba 1S0: 1), the partition function taken as it at 2200 K
 - `flame.json`: methane's laminar flame speed at phi 0.7, 1.0, 1.3 in air at 298 K, 1 atm (FFCM-1's targets, Smith, Tao and Wang 2016); its rich limit, the upper flammability limit 15 % by volume (Coward and Jones, USBM Bulletin 503)
 - `flame.json`: standard properties: stoichiometry, adiabatic flame temperatures, air at 300 K. (Stage 1293, QA's Q-19) derived, not typed: each fuel's molar mass, its diffusivity in air, a liquid fuel's boiling point and the air's viscosity and its power of T are worked out at build (chem_datagen) from its species' formula by elements.json's weights, species.json's air_diffusion and thermo (where the liquid's and the vapour's Gibbs energies meet) and walls.json's air
@@ -256,6 +258,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `glassware.json`: ISO 4788:2005 Table 1 (10 / 25 / 100 mL class A: +-0.1 / +-0.25 / +-0.5 mL, subdivisions 0.2 / 0.5 / 1 mL, at most 140 / 170 / 260 mm, the top at least 20 / 25 / 35 mm over the highest line); 29 mm DURAN's 100 mL; the 10 and 25 mL's diameters calibrated, their bores from the nominal volume over the scale
 - `glassware.json`: an 8 oz expanded-polystyrene cup as a cup maker lists it (81 mm across its top, 51 mm its base, 89 mm high), its wall about 2.5 mm (J. Chem. Educ. 2025, 102, 1281: 5.09 mm for two nested cups)
 - `glassware.json`: Whatman grade 1 qualitative filter paper (Cytiva; Sigma-Aldrich's, Avantor's and Fisher Scientific's listings): a Herzberg filtration speed of 150 s, the time for 100 mL of prefiltered water at 20 C to pass 10 cm2 of the paper under a constant 10 cm head (Cytiva, Principles of laboratory filtration); particle retention 11 um at 98 %
+- `glassware.json`: Whatman grade 1 qualitative filter paper (Cytiva's datasheet and its filtration product guide; Sigma-Aldrich's and Fisher Scientific's listings): a nominal thickness of 180 um and a basis weight of 87 g/m2 (Avantor's listing 88 g/m2). Its pores' share, 1 - 87 g/m2 / (180 um x 1.5 g/cm3) = 0.678, is derived from them, not measured: a drained 110 mm circle holds 1.16 mL of water (Stage 773)
 - `optics/media.json`: ice's normal emissivity over 8-14 um, 1 - R from Warren and Brandt 2008's n + ik (J. Geophys. Res. 113, D14220; IOP_2008_ASCIItable.dat, 32 rows): 0.970 averaged over the band, 0.94 to 0.99 across it
 - `optics/media.json`: crushed ice white and flat across the visible, under fine snow's measured albedo of 0.96-0.98 (Grenfell, Warren and Mullen 1994), its grains larger
 - `glassware.json`: conical centrifuge tubes of borosilicate glass with screw caps, the makers' listings (read 2026-12-12): Corning's PYREX 8082-15, 15 mL, O.D. 17, length 134 mm (approx.), a 15-415 thread, graduated from the tip; Kimble's KIMAX 0553832C (Fisher Scientific's listing), 50 mL, 29 mm across, 147 mm long, a 24-410 thread, max RCF 2980 (Stage 423)
@@ -726,10 +729,11 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [boudreau1997models] Boudreau (1997). Diagenetic Models and Their Implementation.
 - [brand2026intramark] BRAND (2026). [BLAUBRAND intraMARK disposable micropipettes, cat. 708757].
 - [brand2026stirbar] BRAND (2026). [PTFE-coated magnetic stirring bar 137120, 25 x 6 mm, listing].
+- [brand2026waterjet] BRAND GMBH + CO KG (2026). [Water jet pumps PP, listing]. https://shop.brand.de (accessed 2026-12-23)
 - [britter1979plume] Britter, R. E. (1979). The spread of a negatively buoyant plume in a calm environment. Atmospheric Environment 13(9), 1241-1247. https://doi.org/10.1016/0004-6981(79)90078-7
 - [brown1998structural] Brown, C. P.; Duda, R. O. (1998). A structural model for binaural sound synthesis. IEEE Transactions on Speech and Audio Processing 6(5), 476-488. https://doi.org/10.1109/89.709673
 - [buck2002ph] Buck (2002). Measurement of pH. Definition, standards, and procedures (IUPAC Recommendations 2002). Pure and Applied Chemistry 74, 2169-2200. https://doi.org/10.1351/pac200274112169
-- [buckingham1920efflux] Buckingham, E.; Edwards, J. D. (1920). Efflux of gases through small orifices (359). Scientific Papers of the Bureau of Standards 15, 573. https://doi.org/10.6028/nbsscipaper.023
+- [buckingham1920efflux] Buckingham, E.; Edwards, J. D. (1920). Efflux of gases through small orifices (359). Scientific Papers of the Bureau of Standards 15, 573. National Bureau of Standards. https://doi.org/10.6028/nbsscipaper.023
 - [bugajski1986magnesium] Bugajski; Gamsjäger (1986). Dissolution kinetics of MgO in aqueous, acidic media. Monatshefte für Chemie Chemical Monthly 117, 763-772. https://doi.org/10.1007/bf00810067
 - [burns1966persulfate] Burns (1966). [Thesis on the persulfate-iodide reaction]. Oregon State University.
 - [butt1996magnesium] Butt; et al. (1996). Kinetics of Thermal Dehydroxylation and Carbonation of Magnesium Hydroxide. Journal of the American Ceramic Society 79, 1892-1898. https://doi.org/10.1111/j.1151-2916.1996.tb08010.x
@@ -865,6 +869,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [lemmon2004dodecane] Lemmon; Huber (2004). Thermodynamic Properties ofn-Dodecane. Energy & Fuels 18, 960-967. https://doi.org/10.1021/ef0341062
 - [lemmon2006acetone] Lemmon; Span (2006). Short Fundamental Equations of State for 20 Industrial Fluids. Journal of Chemical & Engineering Data 51, 785-850. https://doi.org/10.1021/je050186n
 - [leonard2026slide] Leonard; Vandewalle (2026). [Sliding of dew drops on a vertical glass slide]. https://arxiv.org/abs/2602.17390
+- [leroux2003dewatering] le Roux, M. (2003). An investigation into an improved method of dewatering fine coal. North-West University (Potchefstroom).
 - [levanov2018peroxide] Levanov; et al. (2018). [Kinetics of hydrogen peroxide's decomposition: a teaching manual]. Moscow State University. https://chem.msu.ru/rus/teaching/levanov-etal-kinetics-h2o2-i.pdf
 - [li1974diffusion] Li; Gregory (1974). [Diffusion of ions in sea water and in deep-sea sediments]. Geochim. Cosmochim. Acta 38, 703.
 - [li2018vle] Li (2018). [Isobaric vapour-liquid equilibria of ethanol and cyclohexane]. Fluid Phase Equilib. 476, 103.
@@ -949,6 +954,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [roald1950magnesium] Roald (1950). [Dissolution of magnesium in hydrochloric acid]. Lehigh University.
 - [robie1995thermodynamic] Robie; Hemingway (1995). Thermodynamic properties of minerals and related substances at 298.15 K and 1 bar (10^5 pascals) pressure and at higher temperatures. U.S. Geological Survey, Bulletin 2131. https://digital.library.unt.edu/ark:/67531/metadc1114954/
 - [robinson1959electrolyte] Robinson; Stokes (1959). Electrolyte Solutions.
+- [robu2010vitrapor] ROBU Glasfilter-Geräte GmbH (2010). VitraPOR Sinterfilter: Flowrate / Pressure Calculation (Durchflussraten 12/2010 Rev. A).
 - [roelofsen1894solubility] Roelofsen (1894). [Solubility of potassium hydrogen tartrate with temperature].
 - [rolfs1997crystallization] Rolfs; Lacmann; Kipp (1997). Crystallization of potassium nitrate (KNO3) in aqueous solution I. Growth kinetics of the pure system. Journal of Crystal Growth 171, 174-182. https://doi.org/10.1016/s0022-0248(96)00430-7
 - [rommelfanger2022criterion] Rommelfanger; et al. (2022). A simple criterion and experiments for onset of flocculation in kaolin clay suspensions. https://doi.org/10.48550/arXiv.2203.15545
@@ -984,6 +990,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [staples1981activity] Staples (1981). Activity and osmotic coefficients of aqueous sulfuric acid at 298.15 K. Journal of Physical and Chemical Reference Data 10, 779-798. https://doi.org/10.1063/1.555648
 - [stewart1963evaporites] Stewart (1963). Marine evaporites. U.S. Geological Survey, Professional Paper 440-Y. https://pubs.usgs.gov/pp/0440y/report.pdf
 - [strickland1970cementation] Strickland; Lawson (1970). [Kinetics of metal cementation]. Proc. Aust. IMM.
+- [sun2005true] Sun, C. C. (2005). True density of microcrystalline cellulose. Journal of Pharmaceutical Sciences 94(10), 2132-2134.
 - [sun2019alum] Sun (2019). [Thermal decomposition of potassium alum]. Molecules 24, 363.
 - [swenson2008iodic] Swenson, D. M.; Woolley, E. M. (2008). Apparent molar volumes and apparent molar heat capacities of aqueous KI, HIO3, NaIO3, and KIO3 at temperatures from 278.15 K to 393.15 K and at the pressure 0.35 MPa. The Journal of Chemical Thermodynamics 40, 54-66. https://doi.org/10.1016/j.jct.2007.05.008
 - [takahashi1966iodine] Takahashi (1966). Experiments on Adsorption of Radioactive Iodine Vapor on Small Metallic Fume Particles. Journal of Nuclear Science and Technology 3, 401-403. https://doi.org/10.3327/jnst.3.401
@@ -1003,6 +1010,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [trittschack2013brucite] Trittschack; Grobety; Brodard (2013). Kinetics of the chrysotile and brucite dehydroxylation reaction: a combined non-isothermal/isothermal thermogravimetric analysis and high-temperature X-ray powder diffraction study. Physics and Chemistry of Minerals 41, 197-214. https://doi.org/10.1007/s00269-013-0638-9
 - [urbinavillalba2013charge] Urbina-Villalba; Di Scipio; García-Valera (2013). [Charge of surfactant-covered oil drops]. https://arxiv.org/abs/1401.1088
 - [urrejola2011copper] Urrejola; Sanchez; Hervello (2011). Solubilities of Sodium, Potassium, and Copper(II) Sulfates in Ethanol−Water Solutions. Journal of Chemical & Engineering Data 56, 2687-2691. https://doi.org/10.1021/je100979d
+- [urwin2023digital] Urwin (2023). Digital process design to define and deliver pharmaceutical particle attributes. Chemical Engineering Research and Design 196, 726-749.
 - [uspatent2019fowkes] United States Patent and Trademark Office (2019). US patent 10,233,334 (US 10233334).
 - [uspatent2021syringe] United States Patent and Trademark Office (2021). US patent 11007299 B2 (US 11007299 B2).
 - [vali2008freezing] Vali (2008). Repeatability and randomness in heterogeneous freezing nucleation. Atmospheric Chemistry and Physics 8, 5017-5031. https://doi.org/10.5194/acp-8-5017-2008
@@ -1012,6 +1020,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [vernier2026tmpbta] Vernier (2026). TMP-BTA temperature probe manual.
 - [vo2016needle] Vo (2016). The Biomechanics and Optimization of the Needle-Syringe System for Injecting Triamcinolone Acetonide into Keloids. J. Med. Eng..
 - [vonende1901solubility] von Ende (1901). Über das Verhalten der Bleisalze in Lösungen. Zeitschrift für anorganische Chemie 26, 129-166. https://doi.org/10.1002/zaac.19010260110
+- [vt2026filtration] Virginia Tech (2026). Surface Chemistry in Filtration (chapter 5 of a dissertation). https://vtechworks.lib.vt.edu/handle/10919/26604
 - [wagman1982nbs] Wagman, D. D.; et al. (1982). The NBS tables of chemical thermodynamic properties: selected values for inorganic and C1 and C2 organic substances in SI units. Journal of Physical and Chemical Reference Data 11(Suppl. 2). https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf
 - [wang2009copper] Wang; Cho (2009). Oxidation behavior of pure copper in oxygen and/or water vapor at intermediate temperature. ISIJ International 49, 1926-1931. https://www.jstage.jst.go.jp/article/isijinternational/49/12/49_12_1926/_pdf
 - [warren2019surfactant] Warren; Shin; Stone (2019). Diffusiophoresis in ionic surfactants: effect of micelle formation. Soft Matter 15, 278-288. https://doi.org/10.1039/c8sm01472h

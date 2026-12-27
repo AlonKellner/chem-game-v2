@@ -1,0 +1,6 @@
+type ]
+says 2x
+type [
+says 1x
+type ]
+says 2x

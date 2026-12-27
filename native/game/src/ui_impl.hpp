@@ -1324,11 +1324,21 @@ struct Ui::Impl {
 	};
 	mutable CompKept comp_kept;
 	const CompKept &comp() const; // the list as it stands (kept by memory_stamp and the table)
-	std::vector<std::pair<std::string, Rect>> comp_chips() const; // "compendium:filter:<chip>", "compendium:label:<label>"
+	std::vector<std::pair<std::string, Rect>> comp_chips() const; // "compendium:filter:<chip>", "compendium:label:<label>" (a label chip where it is shown now: eased from where it stood, Stage 1613)
+	// (Stage 1613, SM1) the label chips ease by key as the rows do: each keeps its place and strength when the rows last changed (comp_chip_prev, the ones
+	// still leaving included), a new one fades in, a leaving one out, the others glide
+	struct CompChip {
+		Rect r;
+		float a = 1.0f;
+	};
+	std::map<std::string, CompChip> comp_chip_prev;
+	static std::vector<std::pair<std::string, Rect>> comp_label_layout(const std::vector<std::string> &labels); // where each label chip lies (the target)
+	std::vector<std::string> comp_label_keys(const std::set<std::string> &met) const; // the label chips the substances MET give, ions counted, the held label always
+	float comp_chip_alpha(const std::string &name) const; // a label chip's strength now
 	float comp_scroll() const; // the scroll shown now
 	float comp_most() const { return std::max(0.0f, comp().height - COMP_LIST.h); }
 	void comp_scroll_by(float by);
-	void comp_changed(); // the rows changed (a search, a chip): back to the top
+	void comp_changed(bool to_top = true); // the rows changed (a search, a chip: back to the top; a species met: TO_TOP false, the scroll kept)
 	Rect comp_entry_rect(const CompEntry &e) const; // where it is drawn now
 	float comp_shown(const Rect &r) const; // how much of it shows: 1 within the list, fading to 0 COMP_FADE_PX past its edge
 	bool comp_row_rect(std::string_view species, Rect &r) const; // a row all within the list: where; false otherwise
@@ -3315,6 +3325,7 @@ struct Ui::Impl {
 	};
 	std::vector<InTheWay> in_the_way;
 	std::string last_take; // the last supply taken out, as its command
+	std::optional<std::set<std::string>> commands_seen; // (Stage 1438) Ui::take_commands: none until it is asked
 	bool clearing = false; // a gesture not asked for, its next command taken only where it clears
 	bool cleared = false; // it did: the rest of the gesture is its own
 	static constexpr size_t MOST_IN_THE_WAY = 4;
@@ -3636,7 +3647,7 @@ struct Ui::Impl {
 	static bool has_mark(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->mark; }
 	// a filter funnel drained, its residue on its paper (Stage 59): carried onto a vessel, it is scraped into it, not
 	// stood on it
-	static bool residue_only(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->paper_herzberg_s > 0.0 && v.solid_ml > 0.0 && !(v.liquid_ml > 0.1); } // (a drained paper holds a drop or two)
+	static bool residue_only(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->paper_herzberg_s > 0.0 && v.solid_ml > 0.0 && !(v.liquid_ml > std::max(glass_of(v)->drained_ml(v.solid_ml), glass_of(v)->holds_ml + v.pores_ml) + 0.1); } // (a drained paper holds its pores' water and its residue's, Stage 773, and a drop or two)
 	// a burner's valve, or a vessel's cap set upside down over another (Stage 27): one slider, shut to open; and a
 	// burette's stopcock (Stage 52)
 	bool valve_rect(int index, Rect &r) const;

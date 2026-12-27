@@ -206,6 +206,11 @@ auto Ui::Impl::refresh_face() -> void {
 		cabinet_tabs |= themes::of(s, !lab_view.limits.withholds("ph")); // (Stage 246: none by pH where it is withheld)
 	}
 	view = composed(lab_view, supplies_query, capture_only, tab_shown(cabinet_tab) ? cabinet_tab : static_cast<int>(themes::All));
+	// (Stage 1438) fewer things than there were (another tab of Supplies, another bench): one last pointed at or chosen past
+	// their end is no more
+	const int things = static_cast<int>(view.items.size());
+	hover = hover < things ? hover : -1;
+	selected = selected < things ? selected : -1;
 	cabinet_count = 0;
 	for (const ItemView &v : view.items) {
 		cabinet_count += v.place == "cabinet" && v.kind != "tray" ? 1 : 0;
@@ -376,7 +381,7 @@ auto Ui::Impl::notebook_rect(const std::string &what) -> Rect {
 	}
 	if (what == "calc:compendium") { // (Stage 1404; Screen) the line's link: what two substances do is on a page of the compendium
 		const float lead = static_cast<float>(typeset::width(CALC_TO_PAGE, 13.0f));
-		return Rect{ NOTEBOOK.x + 20 + lead, NOTEBOOK.y + 906, static_cast<float>(typeset::width("compendium", 13.0f, typeset::Face::Bold)) + 4.0f, 24 };
+		return Rect{ NOTEBOOK.x + 20 + lead, NOTEBOOK.y + 906, static_cast<float>(typeset::width("compounds", 13.0f, typeset::Face::Bold)) + 4.0f, 24 };
 	}
 	if (what.rfind("calc:field:", 0) == 0) {
 		const int k = std::atoi(what.c_str() + 11);

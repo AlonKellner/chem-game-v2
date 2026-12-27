@@ -1574,6 +1574,8 @@ struct Lab::Impl {
 	// (Stage 485) the sediment's alone, m^3: its solids (`solid_m3` in all) but what is held up; where some rest off its
 	// floor, what its strata hold
 	double sediment_m3(const Item &x, double solid_m3) const;
+	// (Stage 773) the pressure across a bed `depth_m` deep: its liquid's weight, and a suction flask's pump under a frit
+	double drop_across(const Item &x, double depth_m) const;
 	double turn_of(const Item &x) const {
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 		return g != nullptr && x.pours_into >= 0 && !x.inverted ? x.tilt * contents::full_tilt(*g, 1) : x.pours_into >= 0 && x.inverted ? PI : 0.0;
@@ -1692,6 +1694,9 @@ struct Lab::Impl {
 	double bed_keeps_m3(const Item &x) const;
 	// (Stage 1167) solids tipped out of a bed, `solids_m3` of them, take their share of what its pores keep: added to `moved`
 	void wet_with(const Item &x, double solids_m3, std::vector<SpeciesAmount> &moved) const;
+	// (Stage 773) m^3 of its liquid that its solids keep, drained: a filter's cake as its drain leaves it (cake_keeps_m3,
+	// less its paper's or frit's own), any other vessel's bed by bed_keeps_m3; none with no liquid
+	double solids_keep_m3(const Item &x) const;
 	double lip_drop_m3(const Item &x) const; // (Stage 1167) a drop of its liquid off a wet lip, as a dribble's are
 	static constexpr int64_t ALOFT_SLICE = static_cast<int64_t>(chem::TICKS_PER_SECOND / 120.0); // what leaves as a stream is kept in lengths of this
 	static constexpr int ALOFT_MOST = 256;

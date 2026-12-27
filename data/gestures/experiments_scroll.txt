@@ -1,0 +1,6 @@
+move <booknote:clock>
+move <menu:experiments>
+click
+move <experiment:fizz>
+wheel down 3
+says +

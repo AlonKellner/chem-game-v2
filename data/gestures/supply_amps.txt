@@ -1,0 +1,5 @@
+move <item:psu>
+click right
+type 0.5
+move <amps:psu>
+click
