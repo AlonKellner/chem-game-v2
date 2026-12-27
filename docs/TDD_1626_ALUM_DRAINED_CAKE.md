@@ -43,3 +43,23 @@ As made: alum's verify records (17 readings), its points (the last at the draine
 dearer than what it owed: the most steps in a sample 1718 (1520 owed), at 100x all its steps 6761 (6361 owed): the
 same carried acid film Stage 773 brought and Stage 1376 owes the fix of, held longer by the drying to 0.02 g. Recorded
 as owed (the ceilings as they were), for the inbox to accept or send back.
+
+## The yield: both plays, step by step
+
+The long case's yield check (`held > 0.75 * 8.791`, Stage 341 at 77 %) reads 6.512 g of crystals, 74.1 %, on the
+drained play (the balance's 75.02 %). Each step's crystals in the crucible (g; the liquid over them, mL):
+
+| step | main's play | the drained play |
+|---|---|---|
+| 12 the rest poured in (cold liquor) | 6.581 (21.4) | 6.581 (21.4) |
+| 13 until it has run through | 6.499 (6.65) | 6.493 (1.26) |
+| 14 washed (10 mL of ethanol) | **6.893** (14.8) | 6.513 (9.9) |
+| 17 the second wash run through | 6.893 (6.17) | 6.513 (4.34) |
+| 18 dried on the suction | 6.799 (0.10) | 6.501 (0.020) |
+| 19 back to the room | 6.788 | 6.506 |
+
+On main the ethanol met 6.6 mL of the mother liquor over the cake and salted 0.39 g of alum out of it onto the cake,
+with that liquor's acid: the acid the gram tipped then took to the heat. Drained, that alum stays in the filtrate. Both
+plays lose 0.088 g to the first drain, as the cake warms from 3.4 to 5 C in its liquor. Main's 77 % counted the alum
+the wash salted out of unwashed liquor; the floor's 0.75 is with the user (the inbox, 2026-12-27: (b) recommended,
+0.73 the drained play's).
