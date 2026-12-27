@@ -583,6 +583,8 @@ def tooling_changed(root=None, only=TOOLING):
 
 
 COVER_OWN_S = float(os.environ.get("GATE_COVER_OWN_S", "300") or 0)  # (Stage 1340) of a branch's gate, over its shards
+# (Stage 1672) a test case of this many seconds or fewer runs whatever the cover holds; 0: the cover chooses among all
+COVER_QUICK_S = float(os.environ.get("GATE_COVER_QUICK_S", "1") or 0)
 OWN_MOST = 150  # (Stage 678) a data file more entries read than this is no entry's own (data/benches/lab.json: 352)
 
 
@@ -786,6 +788,15 @@ def cover_pool(run, held, build, failing=()):
     return [n for n in run if n in held and (n not in failing if asan else n.startswith(CASES))]
 
 
+def quick_first(pool, held, cost_of, most_s):
+    """(Stage 1672) Of POOL, the entries of MOST_S seconds or fewer, which the cover never leaves out: (those, the rest, what
+    those run of HELD). The cover counts the lines a test runs, not what it judges of them: lab_tests.schema.4 (0.02 s) holds
+    data/schema/ to the formats' own words, was left out where a stage changed a word, and failed on its train (2026-12-27)."""
+    quick = [n for n in pool if cost_of(n) <= most_s] if most_s > 0 else []
+    mine = set(quick)
+    return quick, [n for n in pool if n not in mine], set().union(*(held[n] for n in quick)) if quick else set()
+
+
 def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, local=0.0):
     build = os.path.abspath(build)
     # (Stage 68) --limit FILE:S, as many as asked: no entry that took more than S seconds where FILE measured it
@@ -982,6 +993,12 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
                 print(f"gate_cache: {len(mine)} entries that read the data the branch changed run whatever the cover holds "
                       f"({sum(map(cost_of, mine)):.0f} s of their quiet cost)"
                       + (f"; {over} more of them past {COVER_OWN_S:g} s" if over else ""), flush=True)
+            # (Stage 1672) and the quick ones; what they run the others need not
+            quick, pool, ran = quick_first(pool, held, cost_of, COVER_QUICK_S)
+            done = done | ran
+            if quick:
+                print(f"gate_cache: {len(quick)} test cases of {COVER_QUICK_S:g} s or fewer run whatever the cover holds "
+                      f"({sum(map(cost_of, quick)):.0f} s of their quiet cost)", flush=True)
         chosen = set(impact.cover_select(pool, held, cost_of, done))
         spared = [n for n in pool if n not in chosen]
         if spared:

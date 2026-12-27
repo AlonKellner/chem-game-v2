@@ -1,0 +1,9 @@
+given {"do": "fill", "item": "pipette", "from": "cup_1"}
+move <item:pipette>
+click
+move <item:t1>
+click right
+move <panel:drop>
+click
+wait 1
+click
