@@ -506,14 +506,14 @@
 				"work_most": 1731932186
 			},
 			"owed": {
-				"why": "since Stage 1345 (Chem's word, listed for the inbox in its ask, 2026-12-27): a filtered solid stays wet (Stage 773), so the copper is washed on its funnel and dried in a 110 C oven before it is weighed",
-				"all_steps": 10086,
-				"work_all": 151222279079,
-				"work_most": 1885167605,
+				"why": "since Stage 1345 (Chem's word, listed for the inbox in its ask, 2026-12-27): a filtered solid stays wet (Stage 773), so the copper is washed on its funnel and dried in a 110 C oven before it is weighed; and since Stage 890 (the inbox, 2026-12-27): 1.11 of what was owed (work_all; at 100x all_steps 1.12), its wash at step 21, under the same debt",
+				"all_steps": 10211,
+				"work_all": 168348671810,
+				"work_most": 2254127692,
 				"x100": {
-					"all_steps": 2813,
-					"work_all": 36214841410,
-					"work_most": 1768718820
+					"all_steps": 3146,
+					"work_all": 44017349910,
+					"work_most": 2134573005
 				}
 			}
 		},
@@ -1068,12 +1068,12 @@
 				"work_most": 885117983
 			},
 			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 16539618368,
-				"work_most": 1220598744,
+				"why": "since Stage 591; Wall owes the fix; and since Stage 890 (the inbox, 2026-12-27): 1.35 of the record (main 1.31), at step 16, under Wall's debt",
+				"work_all": 17259843875,
+				"work_most": 1276752530,
 				"x100": {
-					"work_all": 8685052607,
-					"work_most": 1137369968
+					"work_all": 9276668197,
+					"work_most": 1198321751
 				}
 			}
 		},
@@ -1997,16 +1997,16 @@
 			},
 			"work_why": "Stage 773 (filter cake on Stage 1167's kept liquor) and Stage 1345 (the film settle that pays its (b)): the longer lesson's share and real transients of the kept liquor on hot gauze, accepted by the inbox under its pace authority (q1310 (a), q1392)",
 			"owed": {
-				"why": "since Stage 773 (q1310 (a), q1392): the lessons' steps are longer by their filter, wash and drying; accepted, no stage owes them back; and since Stage 773 and Stage 1345 (q1310 (a), q1392; 1345's rise listed for the inbox in its ask, 2026-12-27): step 14's 3.9 mg of liquor left in the cake flashes off the beaker's 473 K floor, every solve there settling (717 of 717; with the slopes held at 1, 120 of 169 gave up and the step count stood still)",
-				"all_steps": 5134,
-				"most_steps": 649,
-				"work_all": 62598887735,
-				"work_most": 8821768145,
+				"why": "since Stage 773 (q1310 (a), q1392): the lessons' steps are longer by their filter, wash and drying; accepted, no stage owes them back; and since Stage 773 and Stage 1345 (q1310 (a), q1392; 1345's rise listed for the inbox in its ask, 2026-12-27): step 14's 3.9 mg of liquor left in the cake flashes off the beaker's 473 K floor, every solve there settling (717 of 717; with the slopes held at 1, 120 of 169 gave up and the step count stood still); and since Stage 890 (the inbox, 2026-12-27): 1.07 of what was owed (work_most, step 14), under the same debt",
+				"all_steps": 5209,
+				"most_steps": 653,
+				"work_all": 63555644826,
+				"work_most": 9431744807,
 				"x100": {
-					"all_steps": 3092,
-					"most_steps": 649,
-					"work_all": 38435566172,
-					"work_most": 8721264603
+					"all_steps": 3037,
+					"most_steps": 653,
+					"work_all": 38723937319,
+					"work_most": 9321486334
 				}
 			}
 		}
