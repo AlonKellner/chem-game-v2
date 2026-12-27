@@ -1424,6 +1424,31 @@ auto Ui::Impl::caps_follow() -> void {
 	std::erase_if(caps, [&](const auto &c) { return here.count(c.first) == 0; });
 }
 
+// (Stage 1623) the radius a balloon's neck is drawn at now, cm
+double Ui::Impl::Neck::at(double now) const {
+	const double u = std::clamp((now - since) / NECK_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
+	return from_cm + (to_cm - from_cm) * e;
+}
+
+auto Ui::Impl::necks_follow() -> void {
+	std::set<std::string> here;
+	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if (v.kind != "balloon" || v.burst) {
+			continue;
+		}
+		here.insert(v.id);
+		const double held_cm = balloon_mouth_cm(v);
+		const auto at = necks.find(v.id);
+		if (at == necks.end()) { // (first seen: as it is, so one put on a mouth later is rolled onto it over NECK_S)
+			necks[v.id] = Neck{ held_cm, -1.0e9, held_cm };
+		} else if (at->second.to_cm != held_cm) { // (taken off half way: back from there)
+			at->second = Neck{ held_cm, clock, at->second.at(clock) };
+		}
+	}
+	std::erase_if(necks, [&](const auto &n) { return here.count(n.first) == 0; });
+}
+
 auto Ui::Impl::cap_share(const ItemView &v) const -> float {
 	const auto at = caps.find(v.id);
 	return at != caps.end() ? static_cast<float>(at->second.share(clock)) : cap_on(v) ? 1.0f : 0.0f;
@@ -1780,6 +1805,7 @@ auto Ui::Impl::supports_follow() -> void {
 	}
 	lids_follow();
 	caps_follow();
+	necks_follow(); // (Stage 1623)
 	rotoring_follow();
 	bench_seen = true;
 	for (auto at = supports.begin(); at != supports.end();) {
@@ -1797,7 +1823,8 @@ bool Ui::Impl::unfolding() const {
 	return (drag >= 0 && clock - taken_at < UNFOLD_S) || !landings.empty() ||
 			std::any_of(nearness.begin(), nearness.end(), [this](const auto &n) { return clock - n.second.since < HAND_S; }) || std::any_of(supports.begin(), supports.end(), [this](const auto &s) { return clock - s.second.since < UNFOLD_S; }) ||
 			std::any_of(lids.begin(), lids.end(), [this](const auto &l) { return clock - l.second.since < LID_S; }) ||
-			std::any_of(caps.begin(), caps.end(), [this](const auto &c) { return clock - c.second.since < CAP_S; }) || !rotoring.empty() || arriving();
+			std::any_of(caps.begin(), caps.end(), [this](const auto &c) { return clock - c.second.since < CAP_S; }) ||
+			std::any_of(necks.begin(), necks.end(), [this](const auto &n) { return clock - n.second.since < NECK_S; }) || !rotoring.empty() || arriving();
 }
 
 auto Ui::Impl::compose() -> void {
