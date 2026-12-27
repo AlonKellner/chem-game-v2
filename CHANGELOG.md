@@ -1,5 +1,35 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1637; a carried vessel spills what rides up its wall)
+
+- A hand that moves a vessel accelerates its liquid, so the surface settles at `tan(turn) = a / g` to
+  the vessel, and what it holds below its lip at that turn -- `contents::held_at`, the very function a
+  pour asks -- is all it holds. The difference is what it NO LONGER HOLDS, which is what the kernel's
+  `swell` already means, so the kernel's own `overflow()` takes the excess over the brim, the coat
+  runs it down the outside and the floor catches it. **This stage carries no liquid anywhere**: it
+  says only that the vessel holds less (`docs/TDD_1637_THE_SPILL.md`, R-SAFE-4).
+- **A refusal made good on, rather than deleted.** `shake` refused an open vessel -- "it is open:
+  shaken, it would spill; a stopper in its mouth first" -- because nothing modelled the spill. One
+  measurement of the hand's motion now has two consequences: shut it stirs (Stage 560, unchanged),
+  open it spills. By key as well as by hand, since one motion cannot be a refusal by key and a spill
+  by hand. **Stage 560's own tests change deliberately**: two asserted that refusal and now assert
+  the spill.
+- It holds to its own law with nothing fitted: a brim-full 50 mL beaker carried at 1 m/s² should hold
+  3.0691 cm³ less and loses 3.0712 mL. A closed form holds `held_at` itself to account at small
+  turns, `pi r^3 tan(turn)`, agreeing to a tenth (its lip and spout). Carried it loses 1.54 mL a
+  second; set down, 0.0011. Half full, it loses nothing at the same carry.
+- `m_s2` is bounded 0 to 20 m/s² in the command's schema, written before any number came back. A key
+  shake wants about 4 g; **the bound was not raised to fit it** -- widening a limit after seeing a
+  number is loosening it -- and the cut costs nothing, since past about 1 g an open vessel empties
+  whatever the number.
+- No golden record moves, measured and not assumed: `make verify-record` over the whole catalogue
+  leaves every file under `bench/` untouched. (I first wrote this line from reasoning -- no experiment
+  carries an open vessel, so none could spill -- which is the same reasoning that put a false record
+  claim in Stage 1551's draft ask. The reasoning was right this time; it was still not evidence.)
+- Left out and named: the harm a spill does (the GHS gives the pH threshold but no rate; inbox q1784
+  made it its own stage), the stirring of an open vessel, and any slosh -- the surface takes its tilt
+  at once, and a real slosh can throw liquid from a vessel the steady tilt would hold.
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's

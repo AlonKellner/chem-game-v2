@@ -1,0 +1,110 @@
+# Stage 1637: a carried vessel spills what rides up its wall
+
+**Requirement:** R-SAFE-4 (T-SAFE-4). **Design approved:** inbox q1774, option (A), the tilt law alone.
+
+## The law
+
+A hand that moves a vessel accelerates its liquid. The surface settles square to where gravity and
+that acceleration stand together, so to the vessel it is tilted by
+
+    tan(turn) = a / g
+
+and what the vessel holds below its lip at that turn is `contents::held_at(vessel, turn, side)`. The
+rest has nowhere to be.
+
+That is the whole of it. **Nothing in this stage carries liquid anywhere**: it says only that the
+vessel holds less, and the lab's settled paths do the rest.
+
+## What it reuses, and why it would have been wrong to build
+
+| what | where it already was | what I nearly wrote instead |
+|---|---|---|
+| the retained volume at a tilt | `contents::held_at` (Stage 33, what a pour asks) | `r * tan(turn)` against the freeboard |
+| the excess leaving over the lip | the kernel's `overflow()` (`sim.cpp:2757`) | a path of my own |
+| it running down the outside | the vessel's coat, `follow_coats` (Stage 264) | - |
+| it reaching the floor | `puddle_at` (Stage 265) | a puddle call of my own |
+| "the vessel holds less" | the kernel's `swell`, whose own words are "its liquid holds that much less under its volume and its brim" | a new field in the kernel |
+| a second contributor to a vessel's swell | `lab_bump.cpp:99` already does it, with `max` | a first one |
+
+**The approved design said `r * tan(turn)` against the freeboard, and I did not build that.** It is an
+approximation of what `held_at` answers exactly, on the vessel's real shape rather than a cylinder's,
+and a second approximation of a settled function is the special case the standing rule forbids. The
+departure is the same law, computed exactly. It is declared in the ask rather than slipped in.
+
+## A refusal made good on, rather than deleted
+
+`shake` refused an open vessel: **"\<id\> is open: shaken, it would spill; a stopper in its mouth
+first"** (Stage 560). That refusal existed BECAUSE nothing modelled the spill, and it promised
+exactly what this stage builds. So the stage retires it by keeping its promise.
+
+One measurement of the hand's motion, two consequences:
+
+- **shut**: the motion is lost in the liquid at each stroke's ends and stirs it (Stage 560, unchanged)
+- **open**: it tilts the surface, and what rides over the lip is lost (this stage)
+
+**Both paths, not one.** Pressing `s` on an open vessel also said "a stopper in its mouth first". One
+motion cannot be a refusal by key and a spill by hand without being precisely the special case the
+rules forbid, so the key spills it too.
+
+**Stage 560's own tests change, deliberately**: two of them asserted that refusal, one on the command
+and one on the key press. Both now assert that the command is taken and that nothing is said about
+stoppers. A test another stage wrote now says the opposite of what it said. That is the point of the
+stage, and it is named in the ask.
+
+## What the UI measures
+
+It already kept the hand's positions over the last 0.6 s (`Shaking::seen`, {t, x cm, y cm}) and made
+an rms speed and a stroke rate from them. It now also makes the **rms acceleration** over the same
+window, from the second difference of those same positions, and tells the lab through the `shake`
+command it was already sending. No new command, no new input, no new history.
+
+## The bound, written before the numbers
+
+`m_s2` is bounded 0 to 20 m/s^2 in the command's schema -- about 2 g, past anything a hand does to a
+full beaker -- and that bound was written before any number came back from the UI.
+
+A key shake then turned out to want more: at `KEY_M_S` reversing `KEY_PER_S` times a second the
+acceleration is `2 pi f v`, about 4 g. **The bound was not raised to fit it.** Widening a limit after
+seeing a number is loosening it, so the key's 4 g is cut to the bound instead. The cut costs nothing:
+past about 1 g an open vessel's surface already stands past its lip and it empties whatever the
+number, so 2 g and 4 g agree where it matters. If that reasoning is wrong, the mend is a stage that
+widens the bound on purpose, not a quiet edit here.
+
+## What the tests prove, and what they do not
+
+**The law against itself, with nothing fitted.** A brim-full 50 mL beaker carried at 1 m/s^2 should
+hold `held_at(0) - held_at(turn)` = 3.0691 cm^3 less. It loses 3.0712 mL -- 0.07 % apart.
+
+**The law against a closed form, which holds `held_at` itself to account.** A brim-full cylinder
+turned by `turn` keeps what lies under the plane through its low rim point; across the disc that
+plane falls from nothing at the low rim to `2 r tan(turn)` at the high one, so its mean depth under
+the brim is `r tan(turn)`, at the centre, and the loss is `pi r^3 tan(turn)`. For the 250 mL beaker
+that is 16.08 cm^3 against `held_at`'s 14.59 -- a tenth apart, which is its lip and its spout, a
+beaker being no true cylinder.
+
+**A carry is not a leak.** Carried, it loses 1.54 mL a second; set down, 0.0011.
+
+**The freeboard takes a gentle carry.** The same beaker half full loses nothing at the same carry.
+
+**GLOBAL CONSERVATION IS NOT RE-PROVED HERE, and the test says so in as many words.** This bench
+holds warm water, which goes on evaporating into the air for as long as the test runs, so what
+leaves the vessels is always a little more than what reaches the floor (3.120 against 3.073 mL over
+50 s). I first wrote the check as a conservation check, watched it fail by 1.5 %, and chased the gap
+rather than widening the tolerance: 0.071 mL of it was liquid still in the coat, in transit down the
+outside, and the rest was evaporation. That the brim's own path loses nothing is **Stage 264's**
+test, and this stage does not pretend to prove it again.
+
+## What is left out, named
+
+- **The harm a spill does is not in this stage** (inbox q1784). The GHS gives the threshold -- a
+  mixture of pH 2 or less, or 11.5 or more, is corrosive -- but no rate at all: its corrosion is
+  "irreversible damage ... following the application of a test substance for up to 4 hours", and 2a's
+  carry is twelve seconds. A rate invented here would be a number nobody measured, so it waits for
+  the inbox's answer rather than being chosen to make a puzzle fail.
+- **The stirring of an open vessel.** Shaken open, it spills; the stirring Stage 560 measured is
+  still only a shut vessel's. An open vessel shaken hard empties before the question arises.
+- **No slosh.** The surface settles at its tilt at once, with no wave running back and forth. A
+  carried vessel's liquid really does slosh, and a slosh can throw liquid out of a vessel that the
+  steady tilt would have held.
+- **The tilt is the hand's acceleration alone.** A vessel tipped by a clumsy grip, or knocked, or
+  dropped, is not this stage: q1774 put dropping (B) and tipping over nothing (C) on the roadmap.
