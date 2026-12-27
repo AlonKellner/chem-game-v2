@@ -1,0 +1,5 @@
+given {"do": "valve", "burner": "burner", "to": 0.6}
+move <item:sodium>
+click
+move <item:burner>
+click

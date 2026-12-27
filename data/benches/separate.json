@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Separating a mixture (GAME_SPEC §13, Stage 59; docs/CURRICULUM.md, experiment 3): 2.000 g of copper sulfate pentahydrate mixed with an unknown mass of copper oxide (0.6 to 1.4 g, drawn by the seed). Read by instruments: water dissolves the sulfate and not the oxide; filtered, the oxide stays on the paper, is scraped into a tared dish and weighed.",
+	"note": "Separating a mixture (GAME_SPEC §13, Stage 59; docs/CURRICULUM.md, experiment 3): 2.000 g of copper sulfate pentahydrate mixed with an unknown mass of copper oxide (0.6 to 1.4 g, drawn by the seed). Read by instruments: water dissolves the sulfate and not the oxide; filtered, the oxide stays on the paper, is washed with water, scraped into a tared dish, dried in an oven at 110 C (Stage 773: it comes off wet with its pores' filtrate) and weighed.",
 	"readings": "instruments",
 	"seed": 121,
 	"grid": [56, 30],
@@ -82,6 +82,13 @@
 					"g": 450
 				}
 			}
+		},
+		{
+			"id": "oven",
+			"kind": "oven",
+			"celsius": 110,
+			"conductance": 0.3,
+			"at": [42, 24]
 		}
 	]
 }

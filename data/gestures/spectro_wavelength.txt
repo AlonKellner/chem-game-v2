@@ -1,0 +1,4 @@
+move <item:spec1>
+click right
+move <nm:spec1@600>
+click

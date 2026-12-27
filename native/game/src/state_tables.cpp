@@ -272,6 +272,9 @@ Record<Item> make_item_record() {
 	f.push_back(truth<Item>("submitted", ITEM(submitted)).always().req().not_digested());
 	f.push_back(truth<Item>("burst", ITEM(burst)).always().req());
 	f.push_back(truth<Item>("clamped", ITEM(clamped)).when([](const Item &x) { return x.clamped; }).since(1199));
+	// (Stage 1559) what is in the hand: saved, so a lab opened again goes on as it would have (its goals' timing reads it),
+	// and not digested, as a hand that only holds changes nothing; the screen sets down at its first frame what it does not carry
+	f.push_back(truth<Item>("in_hand", ITEM(in_hand)).when([](const Item &x) { return x.in_hand; }).since(1559).not_digested());
 	f.push_back(whole<Item>("col", ITEM(col)).always().req().not_digested());
 	f.push_back(whole<Item>("row", ITEM(row)).always().req().not_digested());
 	// (written always since they came; read where they are, an older save without them taking their defaults)
@@ -415,9 +418,17 @@ Record<Item> make_item_record() {
 	const auto swirls = [](const Item &x) { return x.swirl > 0.0 || x.suspended > 0.0; };
 	f.push_back(num<Item>("swirl", ITEM(swirl)).when(swirls).since(32));
 	f.push_back(num<Item>("suspended", ITEM(suspended)).when(swirls).since(32));
+	// (Stage 1464: and where its brim is near, for its brim was worked out with them: a load that worked them out again
+	// would work the brim out again too, from the liquid as it is then, not as it was)
 	f.push_back(tuple<Item>("swirl_holds", { num<Item>("swirl_for", ITEM(swirl_for)), num<Item>("swirl_most", ITEM(swirl_most)), num<Item>("swirl_lifts", ITEM(swirl_lifts)), num<Item>("settles", ITEM(settles)) })
-			.when(swirls)
+			.when([swirls](const Item &x) { return swirls(x) || x.brim_near; })
 			.since(32));
+	// (Stage 1464) what the room to its brim allows its stir, worked out with swirl_most (none: room enough), and the share
+	// that fits as last worked out and for what (asked again past a part in a hundred thousand: saved, so a save resumes as
+	// the run went on)
+	f.push_back(tuple<Item>("brim", { truth<Item>("near", ITEM(brim_near)), num<Item>("margin_cm", ITEM(brim_margin_cm)), num<Item>("deep", ITEM(brim_deep)), num<Item>("power", ITEM(brim_power)), num<Item>("cap_share", ITEM(cap_share)), num<Item>("cap_cm3", ITEM(cap_cm3)), num<Item>("cap_turn", ITEM(cap_turn)) })
+			.when([](const Item &x) { return x.brim_near; })
+			.since(1464));
 	// (Stage 316) its sinking solids' zones (below 0: all lie, as a bench sets them out and a dry vessel holds them), and its
 	// fine grains' flocs (what its solids are is read from it each step)
 	f.push_back(num<Item>("lying_m3", ITEM(lying_m3)).when([](const Item &x) { return x.lying_m3 >= 0.0; }).since(316));
@@ -677,6 +688,7 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "strain", "hoop_k", "hoop_cm", "hoop_made", "profile_made" }, "(Stage 714) its glass's stress read again from its cells each step, its hoop reading a cache of its profile"));
 	f.push_back(derived<Item>({ "boil_safe_cm3", "boil_safe_w" }, "(Stage 989) a liquid and a heat under which the vessel was found not to boil over, for warn_boil_over (a cache: read again past either)"));
 	f.push_back(derived<Item>({ "boil_read_step", "floor_read", "boil_read" }, "(Stage 953) its floor and its boil as swell_liquids read them this step, for bump_liquids after it in the same step (a cache: read again where its step is not this one)"));
+	f.push_back(derived<Item>({ "brim_cm3", "cap_exact" }, "(Stage 1464) its glass's capacity to the brim, worked out once (a property of its glass); whether its cap is the halvings' or a share known to fit (a load takes it as the latter: what is drawn is the same either way)"));
 	f.push_back(derived<Item>({ "walls_knobs" }, "its wall's knobs as its walls were last worked out at (Stage 271): worked out again at a loaded lab's first step"));
 	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing", "room_faces", "oven_faces", "oven_cell", "sky", "sky_sought" },
 		"a vessel's wall's contacts, found again from the world's edges at its first step (Stage 53, 71, 80)"));
@@ -1590,6 +1602,7 @@ Record<Goal> make_goal_record() {
 		whole<Goal>("since", &Goal::since, "since").when([](const Goal &g) { return g.for_s > 0.0; }).since(1169),
 		text<Goal>("hint", &Goal::hint, "hint").when([](const Goal &g) { return !g.hint.empty(); }).since(1209),
 		truth<Goal>("spoilt", &Goal::spoilt, "spoilt").when([](const Goal &g) { return g.spoilt; }).since(1209),
+		text<Goal>("shown", &Goal::shown, "shown").when([](const Goal &g) { return g.shown != "bar"; }).since(1513),
 		derived<Goal>({ "progress" }, "(Stage 1227) how near it is, worked out again from its terms' readings each step and after a load") });
 }
 
@@ -1841,6 +1854,63 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(num<M>("lungs", LAB(lungs)).when([](const M &m) { return m.lungs != 1.0; }).since(1220));
 	f.push_back(whole<M>("lungs_said", LAB(lungs_said)).when([](const M &m) { return m.lungs_said != 0; }).since(1220));
 	f.push_back(whole<M>("room_said", LAB(room_said)).when([](const M &m) { return m.room_said != 0; }).since(1220));
+	// (Stage 1550, GAME_SPEC §13.24) the person's other three bars and what they wear. Saved as bar_* because `hands`
+	// is already the hand's count of amounts (Stage 340). A bench where nobody was hurt and nothing worn saves as
+	// before, so every save made until now reads unchanged.
+	f.push_back(num<M>("bar_eyes", LAB(eyes_bar)).when([](const M &m) { return m.eyes_bar != 1.0; }).since(1550));
+	f.push_back(num<M>("bar_body", LAB(body_bar)).when([](const M &m) { return m.body_bar != 1.0; }).since(1550));
+	f.push_back(num<M>("bar_hands", LAB(hands_bar)).when([](const M &m) { return m.hands_bar != 1.0; }).since(1550));
+	f.push_back(whole<M>("eyes_said", LAB(eyes_said)).when([](const M &m) { return m.eyes_said != 0; }).since(1550));
+	f.push_back(whole<M>("body_said", LAB(body_said)).when([](const M &m) { return m.body_said != 0; }).since(1550));
+	f.push_back(whole<M>("hands_said", LAB(hands_said)).when([](const M &m) { return m.hands_said != 0; }).since(1550));
+	f.push_back(custom<M>(
+			"worn", { "worn" }, schema::ARRAY, [](const M &m) { return !m.worn.empty(); },
+			[](const M &m, const Ctx &) {
+				json out = json::array();
+				for (const std::string &g : m.worn) { // (a set: in its own order, so two equal labs save alike)
+					out.push_back(g);
+				}
+				return out;
+			},
+			[](const json &j, M &m, const Ctx &) {
+				if (!j.is_array()) {
+					return false;
+				}
+				m.worn.clear();
+				for (const json &g : j) {
+					if (!g.is_string()) {
+						return false;
+					}
+					m.worn.insert(g.get<std::string>());
+				}
+				return true;
+			})
+					.since(1550));
+	// (Stage 1550) and what the bench OFFERS to wear, or a loaded lab could take its goggles off and never put them on
+	// again
+	f.push_back(custom<M>(
+			"gear", { "gear" }, schema::ARRAY, [](const M &m) { return !m.gear.empty(); },
+			[](const M &m, const Ctx &) {
+				json out = json::array();
+				for (const std::string &g : m.gear) {
+					out.push_back(g);
+				}
+				return out;
+			},
+			[](const json &j, M &m, const Ctx &) {
+				if (!j.is_array()) {
+					return false;
+				}
+				m.gear.clear();
+				for (const json &g : j) {
+					if (!g.is_string()) {
+						return false;
+					}
+					m.gear.insert(g.get<std::string>());
+				}
+				return true;
+			})
+					.since(1550));
 	f.push_back(knobs_field<M>().since(269)); // (Stage 269, GAME_SPEC §13.19) the bench's knobs: a lab with none saves as before
 	// (Stage 360, GAME_SPEC §13.19) the bench's areas, in their order (the later over one it overlaps): a lab with none
 	// saves as before

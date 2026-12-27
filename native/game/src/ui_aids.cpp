@@ -301,7 +301,7 @@ auto Ui::Impl::paint_calculator() -> void {
 	// (Stage 1404, §13.32; Screen: no eighth tab, so it is found) what two substances do: on a substance's page
 	const Rect link = notebook_rect("calc:compendium");
 	text_in(NOTEBOOK.x + 20, link.y + 17.0f, CALC_TO_PAGE, DIM, 13.0f, typeset::Face::Regular);
-	text_in(link.x, link.y + 17.0f, "compendium", cards::ACCENT, 13.0f, typeset::Face::Bold);
+	text_in(link.x, link.y + 17.0f, "compounds", cards::ACCENT, 13.0f, typeset::Face::Bold);
 	line(link.x, link.y + 20.0f, link.x + link.w - 4.0f, link.y + 20.0f, cards::ACCENT, 1);
 	text_in(link.x + link.w - 2.0f, link.y + 17.0f, ")", DIM, 13.0f, typeset::Face::Regular);
 }
@@ -310,7 +310,7 @@ auto Ui::Impl::paint_reference() -> void {
 	// (Stage 1486) the strip: the pages the bench gives, in two rows (what has been met, the tables)
 	for (int k = 0; k < PAGE_COUNT; ++k) {
 		if (Rect strip; ref_button(k, strip)) {
-			button(strip, PAGES[k], ref_chosen(k), 13); // (Stage 1487: "elements" the compendium's table)
+			button(strip, page_word(k), ref_chosen(k), 13); // (Stage 1487: "elements" the compendium's table)
 		}
 	}
 	if (!ref_given(reference_page)) {

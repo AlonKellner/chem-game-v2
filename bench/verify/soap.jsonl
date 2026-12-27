@@ -3,11 +3,11 @@
 {"digest":"0039ff48180beca9d06763e6745a627035f5ef4bcfb39d69374ec75d9977e252","do":"step 3: Cap the four tubes","i":2,"step":28}
 {"digest":"0039ff48180beca9d06763e6745a627035f5ef4bcfb39d69374ec75d9977e252","do":"step 4: Follow the four boundaries, and the rotor","i":3,"step":28}
 {"digest":"5b7e30f2a9ffdd52af5927089affd104e9d213cba763e7d82982557436cd9966","do":"step 5: Shake tube A","i":4,"step":113}
-{"digest":"0ff41b461ec445bf4d46f20ab99246e2fea9f8c44ba13b07142597d8e0dfa994","do":"step 6: Shake tube B","i":5,"step":114}
-{"digest":"11d27bc8ce629b148dec25081574efadc86a361edfa5ef9acb7c15a8625daf8f","do":"step 7: Shake tube C","i":6,"step":227}
-{"digest":"71073ac00ffe464586224088727ef398b562f4273d1188c677ca998652e492fa","do":"step 8: Shake tube D","i":7,"step":450}
-{"digest":"2bd69baf59e04e144c072bdcacf0126b9c2b53c4698d97c0c9e8fdc83430318a","do":"step 9: Tube C and the balance in the centrifuge","i":8,"step":450}
-{"digest":"98b38e067af00a498d30d20f08b1efe7bf8a3f8aec0e617797b9d959de4a4c57","do":"step 10: Three minutes at 3000 rpm","i":9,"step":450}
-{"digest":"750ebd618c6e5998cd3508e53cf61131a1dc0260da3b26fb6d82e5af52783060","do":"step 11: Watch them","i":10,"step":12497}
-{"digest":"7ff8d0316967a001404967aa12b1fbbfb0dc1c06c63b967570b3938b8124b0cd","do":"step 12: Out of the centrifuge","i":11,"step":12497}
-{"digest":"7ff8d0316967a001404967aa12b1fbbfb0dc1c06c63b967570b3938b8124b0cd","do":"the report","i":12,"step":12497}
+{"digest":"8bb03c22c93504baa552de8f22ca40a5804503aa417500dbdc62b7b6b9184427","do":"step 6: Shake tube B","i":5,"step":114}
+{"digest":"5c6e8bd6fc588b1406e2f4e937fcc9310311ea230bb24c404939ef3099be61f2","do":"step 7: Shake tube C","i":6,"step":227}
+{"digest":"374a938350cc09d8cf8bf1de4c0a5f0805d1cd74b217e5c7e12c5f0909efe9e5","do":"step 8: Shake tube D","i":7,"step":450}
+{"digest":"57c5b9493e9bc41e4916e0679452175d125ff9738bcff3747fcad14017a2663a","do":"step 9: Tube C and the balance in the centrifuge","i":8,"step":450}
+{"digest":"c1a3c85966e44049c23be75569f8c0dd044bbc8d2e79a1d9947daa9487caff01","do":"step 10: Three minutes at 3000 rpm","i":9,"step":450}
+{"digest":"38eddc35c2d9e3374436f5d6cf87b702b2a8972da7eab57c437ecbd1e56e2870","do":"step 11: Watch them","i":10,"step":12497}
+{"digest":"30a1e959d3214052f346f4d8f6b747a5c6e41aed139a3a48ed7ae86147c4d624","do":"step 12: Out of the centrifuge","i":11,"step":12497}
+{"digest":"30a1e959d3214052f346f4d8f6b747a5c6e41aed139a3a48ed7ae86147c4d624","do":"the report","i":12,"step":12497}

@@ -1,0 +1,4 @@
+move <item:flask>
+press
+move <item:scale>
+release

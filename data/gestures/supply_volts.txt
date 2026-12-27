@@ -1,0 +1,5 @@
+move <item:psu>
+click right
+type 6
+move <volts:psu>
+click

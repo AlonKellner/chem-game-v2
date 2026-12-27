@@ -1590,6 +1590,13 @@ def self_test_337():
                          failures=lambda run: fails[run], ancestor=lambda a, b: True, log=lambda a, b: merges.get((a, b), ""))
     assert list(got) == ["r.8"] and got["r.8"]["since"] == "m3" and got["r.8"]["passed"] == "m1", got
     assert got["r.8"]["stages"] == ["305", "313", "331"] and got["r.8"]["since_at"] == "2026-12-08T18:00:00Z", got
+    # (Stage 1596) lay.10, 2026-12-26: main failed it in the ordinary run and under the sanitizer: known in each
+    both_fail = {"/main.yml": ("core", "2026-12-26T14:00:00Z"), "verify-main.yml": ("asan", "2026-12-26T12:28:33Z")}
+    of = lambda p: next(w for w in both_fail if w in p) if "runs?" in p and "remote" not in p else None
+    got = known_failures("m5", lookup=lambda p: {"workflow_runs": [{"id": of(p), "head_sha": "m5", "conclusion": "failure", "created_at": both_fail[of(p)][1]}] if of(p) else []},
+                         failures=lambda run: {"entries": {both_fail[run][0]: ["lay.10"]}, "ran": {both_fail[run][0]: ["lay.10"]}},
+                         ancestor=lambda a, b: True, log=lambda a, b: "", first_parent=lambda sha: set())
+    assert got["lay.10"]["trees"] == ["asan", "core"] and got["lay.10"]["since_at"] == "2026-12-26T12:28:33Z", got
     # (Stage 849) 33 cancelled in a row over the failed one (verify-main.yml, 2026-12-22) hide nothing: pages as GitHub's
     lost = [{"id": 100 + i, "head_sha": "m5", "conclusion": "cancelled", "created_at": f"2026-12-09T{i % 24:02d}:00:00Z"} for i in range(33)]
     paged = lambda p: {"workflow_runs": (lost + runs["main.yml"] if "/main.yml" in p else [])[:int(re.search(r"per_page=(\d+)", p).group(1))]}
@@ -2963,6 +2970,11 @@ def landed_stages(since, until, log=None):
 NEWEST_JUDGED = None
 
 
+def run_kinds(info):
+    """(Stage 1596) The kinds of run a known failure's row INFO holds for ("core", "asan"): [] for one that holds in any."""
+    return list(info.get("trees") or ([info["tree"]] if info.get("tree") else []))
+
+
 def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None, depth=KNOWN_RUNS, first_parent=None, before=None, say=None):
     """(Stage 337) Main's known failures: the entries the newest finished run of each of main's verifications
     (KNOWN_WORKFLOWS) on main up to MAIN_SHA failed, {entry: {"workflow", "tree", "run", "since" (the first of its
@@ -3003,8 +3015,11 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
                         "since": since["head_sha"],
                         "since_at": since.get("created_at", ""), "passed": passed,
                         "stages": landed_stages(passed, since["head_sha"], log)}
+                # (Stage 1596) each kind of run that fails it, "trees": one alone was kept, and hid the other's
+                trees = sorted({tree, *run_kinds(known.get(n, {}))})
                 if n not in known or info["since_at"] < known[n]["since_at"]:
                     known[n] = info
+                known[n]["trees"] = trees
     # (Stage 1360) when main's newest judged run began (the earliest, of its workflows): what it cleared was mended by then
     NEWEST_JUDGED = min((w.get("created_at", "") for w in newest_runs), default="") or None
     shown = remote_known(main_sha, r, lookup, failures, first_parent)

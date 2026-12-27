@@ -132,11 +132,9 @@ On labels and in lessons, every substance is named by its everyday name, its sci
 ## Move things, and wear the gear
 
 ### 2a. Carry it safely (I) (new, the user's round 3 on 70; the FIRST puzzle, before any pour: the user 2026-12-26)
-**Asked:** move three things to their marked places across the lab. *Bench: an empty beaker; a beaker of strong acid; a crucible just off
-the flame, at 400 °C; the four pieces of gear on a hook: goggles, a lab coat, gloves, a gas mask. Each piece has its own health bar: eyes,
+**Asked:** move three things to their marked places across the lab. *Bench: an empty beaker; a beaker of 1 M hydrochloric acid; a beaker of hot water, at 78 °C (the 400 °C crucible is puzzle 70's: glass skin damage from 70 °C in 10 s, NASA OCHMO-TB-009); the four pieces of gear on a hook: goggles, a lab coat, gloves, a gas mask. Each piece has its own health bar: eyes,
 body, hands, lungs.*
-**First:** pick up the empty beaker and carry it: nothing happens. The acid next: a splash on the way, and the hands' bar and the eyes' bar
-drop. The crucible: the hands' bar falls fast.
+**First:** pick up the empty beaker and carry it: nothing happens. The acid next: in the first form nothing drops yet; the splash (the spill stage) and the burn (Stage 1551) come next, and then the hands' bar and the eyes' bar fall.
 **Then:** each bar is a part of the person, and each piece of gear guards one of them.
 **Solved:** goggles, coat and gloves on, then the three carried. The bars stay green.
 *Each part of you has its own guard. Put it on before you need it.*
@@ -258,13 +256,13 @@ far.
 
 **Round 3:** this is where the speed-up is first offered: the minute of waiting can pass in a few seconds.
 
-### 7. The cloud that never settles (R) (the user's 7, second way)
+### 7. Catch it on the way (R) (the user's 7, second way)
 **Asked:** 40 mL of clear water. *Bench: 50 mL of water clouded with fine clay; an empty cup; a funnel with paper.*
-**First:** wait and pour, as in 6. A minute, ten minutes: the cloud is as thick as it was, all the way down. Every pour is cloudy.
-**Then:** the chalk in 6 sank because its grains were coarse. This clay hangs in the water everywhere, not in a layer at the bottom. No pour can
+**First:** wait and pour, as in 6. A minute, ten minutes: the cloud is as thick as it was, all the way down. Every pour is cloudy. (No wait of minutes clears it; about two hours would, by the physics, and cost the player the time: measured in Stage 1608, 0.077 g of clay still carried over after one hour, none after two.)
+**Then:** the chalk in 6 sank because its grains were coarse. This clay hangs in the water everywhere, not in a layer at the bottom. No pour of minutes can
 leave it behind. Something has to catch it on the way.
 **Solved:** paper in the funnel, the cloudy water through it. The clay stays on the paper, and the water runs through clear.
-*Grains too fine to sink can still be caught. Paper stops a solid, wherever it hangs.*
+*Grains too fine to wait for can still be caught. Paper stops a solid, wherever it hangs.*
 
 **Run:** the clay is Chem's `kaolinite` (Stage 1166, on main): stirred into clean water, 96 % is still up after ten minutes and 77 % after an
 hour. A little salt clumps it (1.2 mM of table salt: none left up in ten to twenty minutes), so this cup holds clean water. Only written: the
@@ -305,7 +303,7 @@ paper.
 
 **Run:** both.
 
-**Section summary:** what sinks can be waited for. What is too fine to sink, or will not sink, is stopped on paper. What dissolves goes
+**Section summary:** what sinks can be waited for. What is too fine to wait for, or will not sink, is stopped on paper. What dissolves goes
 through the paper, so choose the liquid that takes what you do not want. A wet solid keeps some of its liquid: rinse it, little and often.
 
 ## A liquid gets full
@@ -631,7 +629,7 @@ With the pipette (a few drops) in their place (Flow's Stage 1451): 0.2 mL of eac
 salt cup and none from water; the six cups gave 1.19 mL in all, not 12.
 
 ### 27a. Full or not (T) (new, the user's round 3)
-**Asked:** the cups of full salt water into one jug, the cups of water into the other. *Bench: four clear cups, alike in height; a pipette; a
+**Asked:** the cups of full salt water into one jug, the cups of water into the other. *Bench: four clear cups, of different heights as in 27; a pipette; a
 jar of table salt; test tubes. Weights kept (as in 27).*
 **First:** boil a sample, as in 27: a crust from two of them. But the cups of water here are not plain: they are thin salt water, and they
 crust too.
@@ -640,7 +638,7 @@ crust too.
 full ones are those it lies in.
 *Uses 11 and 27. A full liquid says so by refusing more.*
 
-**Run:** only written.
+**Run:** Stage 1609 (`docs/TDD_1609_FULL_OR_NOT.md`): the pinch lies in the full cups and is gone in the thin ones.
 
 **Labels** (Stage 1416, q1464): each of the six cups wears a mystery tag, "salt water?", the same on each; solved, the three salt
 cups' tags tick, the others' cross with what they held.
@@ -999,7 +997,7 @@ A thinner acid alone does not turn green on the engine: the lab's water holds th
 near 5.3 to 6, yellow.
 
 **Run:** both. Built and run (Flow's Stage 1335, 2026-12-25): the strong soda's smallest pour (0.05 mL of 1 M) takes the cup to pH 11.0,
-blue. The goal is the green's middle, pH 6.8 to 7.4 (decided with Flow, 2026-12-25; Flow's Stage 1336). Soda thinned a hundred times, in 0.05 mL pours: pH 5.6
+blue. The goal is the green's middle, pH 6.8 to 7.4 (decided with Flow, 2026-12-25; Flow's Stage 1336). Soda thinned a hundred times, in 0.05 mL pours (Stage 1569: a pour is never under one drop, 0.078 mL, so drops: pH 5.16 after 6 drops, 6.19 after 7, 6.89 after 9, 7.08 after 10, 7.36 after 12, 7.59 after 14: drops 9 to 12 are the green, four drops of room), as first built: pH 5.6
 at 0.50 mL, 6.73 at 0.65, 6.89 at 0.70, 7.13 at 0.80, 7.41 at 0.95, 7.65 at 1.10: about 0.28 mL of room. Thinned ten thousand times it
 never gets there: the air's carbon dioxide in the lab's water holds soda that thin near pH 7 (6.8 after 120 mL, 6.95 by 195 mL), as real
 water does.
@@ -1471,6 +1469,12 @@ The lines are tight on purpose: nothing to joke and play with (the user). The sa
 **Round 3:** the gear comes much earlier, in 2a "Carry it safely" (I), so 70 extends it to gases and the hood. There are four pieces, each
 guarding one thing with its own health bar, never a shared one: goggles (eyes), a lab coat (body), gloves (hands), a gas mask (lungs). Here
 the mask is the new piece, and the hood. Mishap designs the gear (asked of the user first).
+
+**The hot crucible (the user, 2026-12-26 15:10: "78 C glass beaker, 400 C crucible to 70"; added in Stage 1629):** 2a's hot item is a 78 C glass
+beaker (its wall measured by Mishap, Stage 1551); the 400 C crucible, just off the flame, that the walk-through of 2a first had, belongs to
+70. The burner's crucible goes with it: carried bare-handed, the hands' bar falls fast (a crucible at 400 C is far above any skin's limit;
+glass skin damage begins at 70 C in 10 s, NASA OCHMO-TB-009). The plain gloves of 2a are no guard at 400 C (a common lab glove melts or burns there): what holds it is crucible tongs, a tool, or a heat-resistant glove, a piece the gear lacks; Mishap chooses, with the user. It is built with 70, last in the safety
+track, after the hood.
 
 ### 71. The base that leaves (R)
 **Asked:** table salt with no sal ammoniac in it. *Bench: 3 g of table salt and 1 g of sal ammoniac as one white powder; water; a small cup of

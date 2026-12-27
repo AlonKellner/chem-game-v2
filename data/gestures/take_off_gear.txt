@@ -1,0 +1,5 @@
+move <gear:goggles>
+click
+move <gear:goggles>
+click
+says not worn

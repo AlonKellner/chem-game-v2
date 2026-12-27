@@ -62,7 +62,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	}
 	for (const char *n : { "cabinet", "trash", "trash:empty", "outbox", "pause", "check", "reset", "tutorial:strict", "notices", "notices:close", "debug", "lights",
 			     "notebook", "circuit:create", "circuit:close", "circuit:up", "readout:probe:holder", "search:supplies", "search:storage", "speed:1", "tubing:new",
-			     "choose:wire", "choose:reset", "report:check", "predict:make", "view:fit", "view:whole", "shadow:real", "shadow:ideal", "shadow:both", "safety:lungs", "safety:room" }) {
+			     "choose:wire", "choose:reset", "report:check", "predict:make", "view:fit", "view:whole", "shadow:real", "shadow:ideal", "shadow:both", "safety:lungs", "safety:eyes", "safety:body", "safety:hands", "gear:goggles", "gear:lab_coat", "gear:gloves", "gear:gas_mask", "safety:room" }) {
 		add(n);
 	}
 	for (int k = 0; k < 4; ++k) {
@@ -131,6 +131,9 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	// (Stage 1277, §13.27) the compendium's search, chips and rows, while its page is shown
 	if (compendium_shown()) {
 		add("compendium:search");
+		if (ptable_door()) {
+			add("compendium:ptable");
+		} // (Stage 1581) the "periodic table" button atop the list
 		for (const auto &[name, r] : comp_chips()) {
 			add(name);
 		}
@@ -307,6 +310,13 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 // volume (plunger:<id>@<mL>); an item carried is put on what stands on the bench, not on itself or what is stored
 // (Stage 1191) where the details the right button opened, not yet gone to, hold nothing: what lies under them, as a
 // press there shuts them and goes on to it (Ui::Impl::press), and as `locate` finds it there (under_panel)
+std::vector<std::string> Ui::take_commands() {
+	impl_->collect();
+	const std::set<std::string> seen = impl_->commands_seen.value_or(std::set<std::string>());
+	impl_->commands_seen.emplace();
+	return { seen.begin(), seen.end() };
+}
+
 auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::string {
 	std::string named = name_through(x, y, begun, false);
 	if (named.empty() && under_details_by_right(Drawer::Details) && drawer_shown(Drawer::Details) && panel_open(Drawer::Details).has(x, y)) {

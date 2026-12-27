@@ -1,0 +1,5 @@
+move <item:air>
+click right
+type 12
+move <hold:air>
+click

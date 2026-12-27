@@ -458,6 +458,15 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			}
 			impl->instruments = impl->instruments || impl->limits.instruments; // (a file's readings, as the bench's own)
 		}
+		// (Stage 1550) the safety gear this bench offers. Nothing may be worn that the bench does not put out, so a
+		// puzzle that means you to go without goggles simply does not hang any on the wall.
+		if (bench.contains("gear")) {
+			for (const auto &g : bench.at("gear")) {
+				if (g.is_string()) {
+					impl->gear.insert(g.get<std::string>());
+				}
+			}
+		}
 		if (bench.contains("grid")) {
 			impl->cols = bench.at("grid").at(0).get<int>();
 			impl->rows = bench.at("grid").at(1).get<int>();
@@ -523,7 +532,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 					item.col += j.value("hangs", false) ? 0 : Impl::tap_shift_squares();
 					item.hangs = true;
 				}
-				if (!impl->on_grid(item.col, item.row, item.w, item.h) || impl->standing_in(item.col, item.row, item.w, item.h) >= 0) {
+				if (!impl->on_grid(item.col, item.row, item.w, item.h) || (kind != "mark" && impl->standing_in(item.col, item.row, item.w, item.h) >= 0)) { // (Stage 1559: anything may stand over a mark, listed before it or after)
 					why = "item \"" + item.id + "\" stands off the bench's grid, or where something else stands";
 					return nullptr;
 				}
@@ -1234,6 +1243,13 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				}
 				g.for_s = j.at("for_s").get<double>();
 			}
+			if (j.contains("shown")) { // (Stage 1513) how the goal strip shows its way
+				if (!j.at("shown").is_string() || (j.at("shown") != "bar" && j.at("shown") != "box")) {
+					why = "the bench's goal \"" + g.id + "\": its \"shown\" is \"bar\" or \"box\"";
+					return nullptr;
+				}
+				g.shown = j.at("shown").get<std::string>();
+			}
 			if (impl->find_goal(g.id) >= 0 || impl->goal_in(g.slot) >= 0 || impl->find(g.id) >= 0) {
 				why = "the bench's goal \"" + g.id + "\" shares its id or its slot";
 				return nullptr;
@@ -1666,6 +1682,12 @@ LabView Lab::view() const {
 	out.lungs = m.lungs; // (Stage 1220) the person at the bench
 	double breathed_harm = 0.0; // (its harm is the step's, not the view's)
 	out.room_air = m.breathed_air(breathed_harm);
+	// (Stage 1550) the person's other three bars and what they are wearing
+	out.eyes = m.eyes_bar;
+	out.body = m.body_bar;
+	out.hands = m.hands_bar;
+	out.worn.assign(m.worn.begin(), m.worn.end());
+	out.gear.assign(m.gear.begin(), m.gear.end());
 	out.unsafe = m.unsafe();
 	{
 		const auto gases_of = [&](chem::CellId cell, std::map<std::string, double> &into) {

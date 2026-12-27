@@ -201,8 +201,9 @@ else()
 endif()
 add_custom_command(
     OUTPUT "${CHEM_GEN_DIR}/builtin_tables.cpp" "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GEN_DIR}/builtin_flow.cpp" "${CHEM_GEN_DIR}/include/chem/builtin_ids.hpp"
+        "${CHEM_GEN_DIR}/flame.json" "${CHEM_GEN_DIR}/lab_include/lab/flame_data.hpp" # (Stage 1293: data/flame.json worked out from the tables)
     COMMAND chem_datagen "${CHEM_DATA_DIR}" "${CHEM_GEN_DIR}"
-    DEPENDS chem_datagen "${CHEM_DATA_DIR}/elements.json" "${CHEM_DATA_DIR}/species.json" "${CHEM_DATA_DIR}/reactions.json" "${CHEM_DATA_DIR}/solutions.json" "${CHEM_DATA_DIR}/liquids.json" "${CHEM_DATA_DIR}/flow.json" "${CHEM_DATA_DIR}/electrodes.json" "${CHEM_DATA_DIR}/estimators.json"
+    DEPENDS chem_datagen "${CHEM_DATA_DIR}/flame.json" "${CHEM_DATA_DIR}/walls.json" "${CHEM_DATA_DIR}/elements.json" "${CHEM_DATA_DIR}/species.json" "${CHEM_DATA_DIR}/reactions.json" "${CHEM_DATA_DIR}/solutions.json" "${CHEM_DATA_DIR}/liquids.json" "${CHEM_DATA_DIR}/flow.json" "${CHEM_DATA_DIR}/electrodes.json" "${CHEM_DATA_DIR}/estimators.json"
             "${CHEM_DATA_DIR}/optics/media.json" "${CHEM_DATA_DIR}/optics/cie_1931_2deg.csv" "${CHEM_DATA_DIR}/optics/d65.csv"
             "${CHEM_DATA_DIR}/optics/flame_ch.csv" "${CHEM_DATA_DIR}/optics/flame_c2.csv" "${CHEM_DATA_DIR}/optics/flame_co2.csv" # (Stage 498)
             "${CHEM_DATA_DIR}/optics/flame_soot.csv" # (Stage 535)
@@ -260,10 +261,8 @@ configure_file(game/walls_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/walls_dat
 file(READ "${CHEM_DATA_DIR}/thermal.json" CHEM_THERMAL_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/thermal.json")
 configure_file(game/thermal_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/thermal_data.hpp" @ONLY)
-# A flame's lines and bands (data/flame.json, GAME_SPEC §12, Stage 82), embedded the same way.
-file(READ "${CHEM_DATA_DIR}/flame.json" CHEM_FLAME_JSON)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/flame.json")
-configure_file(game/flame_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/flame_data.hpp" @ONLY)
+# A flame's lines and bands (data/flame.json, GAME_SPEC §12, Stage 82): (Stage 1293) embedded by chem_datagen, above, with
+# what it derives from the tables (its fuels' molar masses, diffusivities and boiling points; its air's viscosity) worked out.
 # Heat shimmer's constants (data/shimmer.json, GAME_SPEC §12.5 Heat shimmer, Stage 319), embedded the same way (apart
 # from data/flame.json, so they are not chem_flamegen's: a change to them solves no flame again).
 file(READ "${CHEM_DATA_DIR}/shimmer.json" CHEM_SHIMMER_JSON)
@@ -389,6 +388,28 @@ add_custom_command(
     COMMAND chem_glassgen "${CHEM_GLASSWARE_BUILT}"
     DEPENDS chem_glassgen "${CHEM_DATA_DIR}/glassware.json"
     COMMENT "Making every shape of the glassware table (data/glassware.json)")
+# (Stage 1429, GAME_SPEC §13 A balloon's shape) a balloon's rubber simulated on each mouth at each volume of
+# data/balloon.json at build time: chem_balloongen compiles the membrane's solver (balloon_solve.cpp) as the lab does, and
+# writes each shape's few numbers out to the last bit; balloon.cpp reads them back. test_balloon.cpp holds the solver to its
+# source and the numbers to the solver.
+if(EMSCRIPTEN)
+    add_executable(chem_balloongen IMPORTED)
+    set_target_properties(chem_balloongen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_balloongen")
+else()
+    add_executable(chem_balloongen datagen/balloongen.cpp game/src/balloon_solve.cpp core/src/math.cpp)
+    target_include_directories(chem_balloongen PRIVATE game/include core/include)
+    target_include_directories(chem_balloongen SYSTEM PRIVATE extern)
+    set_target_properties(chem_balloongen PROPERTIES POSITION_INDEPENDENT_CODE ON) # (compiled as chem_lab's)
+    chem_apply_flags(chem_balloongen)
+    chem_unsanitized(chem_balloongen)
+endif()
+set(CHEM_BALLOON_BUILT "${CHEM_GEN_DIR}/lab_include/lab/balloon_built.inc")
+add_custom_command(
+    OUTPUT "${CHEM_BALLOON_BUILT}"
+    COMMAND chem_balloongen "${CHEM_BALLOON_BUILT}" --data "${CHEM_DATA_DIR}/balloon.json" --walls "${CHEM_DATA_DIR}/instruments.json"
+    DEPENDS chem_balloongen "${CHEM_DATA_DIR}/balloon.json" "${CHEM_DATA_DIR}/instruments.json"
+    COMMENT "A balloon's shapes on each mouth at each volume (data/balloon.json)"
+    VERBATIM)
 # Every burner's ladder of flame fields solved at build time (Stage 313, GAME_SPEC §12.5): chem_flamegen compiles
 # the solver (flame_solve.cpp, Stage 481: apart from the ladders' reading) as the lab does, solves each rung (side by
 # side), and writes them out to the last bit;
@@ -397,7 +418,8 @@ if(EMSCRIPTEN)
     add_executable(chem_flamegen IMPORTED)
     set_target_properties(chem_flamegen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_flamegen")
 else()
-    add_executable(chem_flamegen datagen/flamegen.cpp game/src/flame_solve.cpp game/src/flame_solve_data.cpp core/src/math.cpp game/src/sha256.cpp)
+    add_executable(chem_flamegen datagen/flamegen.cpp game/src/flame_solve.cpp game/src/flame_solve_data.cpp core/src/math.cpp game/src/sha256.cpp
+        "${CHEM_GEN_DIR}/lab_include/lab/flame_data.hpp") # (Stage 1293: chem_datagen's)
     # (Stage 481) the solver's sources, from the repository's root: their text is each rung's key (with what of the
     # data it read); its self-test holds that they include nothing of the repository's the list leaves out
     target_include_directories(chem_flamegen PRIVATE game/include core/include "${CHEM_GEN_DIR}/lab_include")
@@ -434,9 +456,9 @@ set(CHEM_FLAME_FIELD_BUILT "${CHEM_GEN_DIR}/lab_include/lab/flame_field_built.in
 set(CHEM_GEN_CACHE_DIR "${CHEM_CCACHE_DIR}/chem-gen" CACHE PATH "the generators' outputs kept by their inputs (Stages 354, 481)")
 add_custom_command(
     OUTPUT "${CHEM_FLAME_FIELD_BUILT}"
-    COMMAND chem_flamegen "${CHEM_FLAME_FIELD_BUILT}" --data "${CHEM_DATA_DIR}/flame.json"
+    COMMAND chem_flamegen "${CHEM_FLAME_FIELD_BUILT}" --data "${CHEM_GEN_DIR}/flame.json" # (Stage 1293: worked out)
         --cache "${CHEM_GEN_CACHE_DIR}/flame-rungs" --root "${CMAKE_SOURCE_DIR}/.."
-    DEPENDS chem_flamegen "${CHEM_DATA_DIR}/flame.json"
+    DEPENDS chem_flamegen "${CHEM_GEN_DIR}/flame.json"
     COMMENT "Every burner's ladder of flame fields (data/flame.json): its rungs from the cache, or solved"
     VERBATIM)
 set(CHEM_DROP_PLUME_BUILT "${CHEM_GEN_DIR}/lab_include/lab/drop_plume_built.inc")
@@ -455,13 +477,14 @@ file(GLOB CHEM_RENDERER_FILES CONFIGURE_DEPENDS RELATIVE "${CMAKE_SOURCE_DIR}/..
     "${CMAKE_SOURCE_DIR}/game/src/colour.cpp" "${CMAKE_SOURCE_DIR}/game/include/lab/colour.hpp"
     "${CMAKE_SOURCE_DIR}/game/src/contents.cpp" "${CMAKE_SOURCE_DIR}/game/include/lab/contents.hpp"
     "${CMAKE_SOURCE_DIR}/game/src/glassware.cpp" "${CMAKE_SOURCE_DIR}/game/include/lab/glassware.hpp"
+    "${CMAKE_SOURCE_DIR}/game/src/balloon*" "${CMAKE_SOURCE_DIR}/game/include/lab/balloon*" "${CHEM_DATA_DIR}/balloon.json"
     "${CMAKE_SOURCE_DIR}/core/src/optics.cpp" "${CMAKE_SOURCE_DIR}/core/include/chem/optics.hpp"
     "${CMAKE_SOURCE_DIR}/core/src/math.cpp" "${CMAKE_SOURCE_DIR}/core/include/chem/math.hpp"
     "${CHEM_DATA_DIR}/optics/*")
 list(SORT CHEM_RENDERER_FILES)
-set(CHEM_RENDERER_NAMES ${CHEM_RENDERER_FILES} "generated/builtin_optics.cpp" "generated/glassware_built.inc" "generated/flame_field_built.inc" "generated/drop_plume_built.inc")
+set(CHEM_RENDERER_NAMES ${CHEM_RENDERER_FILES} "generated/builtin_optics.cpp" "generated/glassware_built.inc" "generated/flame_field_built.inc" "generated/drop_plume_built.inc" "generated/balloon_built.inc")
 list(TRANSFORM CHEM_RENDERER_FILES PREPEND "${CMAKE_SOURCE_DIR}/../")
-list(APPEND CHEM_RENDERER_FILES "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}")
+list(APPEND CHEM_RENDERER_FILES "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}" "${CHEM_BALLOON_BUILT}")
 set(CHEM_RENDERER_KEY "${CHEM_GEN_DIR}/lab_include/lab/renderer_key.hpp")
 # (Stage 1472, docs/TDD_1472_A_LONG_COMMAND.md) the lists read from a file, never the command's own words: Windows's cmd.exe
 # takes 8191 characters, and a new spectrum's two names passed them (ctest custom_command_length holds every such command)
@@ -498,7 +521,7 @@ add_custom_command(
 # (Stage 1355, docs/TDD_1355_A_SMALLER_TREE.md) linked from its objects, never from an archive: libchem_lab.a was every object a
 # second time in each build tree (0.7 GB, 83 GB over the machine's 116). chem_lab names the objects and what they need, for
 # whatever links it, itself or through chem_capi (whose own archive does not take them).
-add_library(chem_lab_objects OBJECT ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}" "${CHEM_CATALOGUE_NAMES}")
+add_library(chem_lab_objects OBJECT ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_BALLOON_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}" "${CHEM_CATALOGUE_NAMES}")
 target_include_directories(chem_lab_objects PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
 # (Stage 247, `make pass-cpu-profile`) the per-pixel source's functions kept as functions in the single-precision
 # build: only what is marked inline is put in line (the arithmetic's own small helpers are; the source's functions
@@ -1295,7 +1318,7 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME known_wrongs COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/known_wrongs.py --check)
     add_test(NAME known_wrongs_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/known_wrongs.py --self-test)
     foreach(t known_wrongs known_wrongs_self_test)
-        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/known_wrongs.py" "reads:native/tests")
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/known_wrongs.py" "reads:native/tests" "reads:tools/carry_record.py") # (Stage 1597: a tool's own rows)
     endforeach()
     # (Stage 1443) the living docs cite only tests that exist (tools/check_doc_tests.py): a renamed or removed TEST_CASE
     # left GAME_SPEC.md, docs/DATA_SOURCES.md and docs/WORKFLOW.md naming eight tests that were not there
@@ -1484,6 +1507,12 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME docs_only_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/docs_only.py --self-test)
     # (Stage 599) tools/inbox.py: sign-off requests, their verdicts, the user's kept
     add_test(NAME inbox_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/inbox.py --self-test)
+    # (Stage 1591) tools/review_gate.py: a stage that needs a review and has none that passes is neither signed nor landed
+    add_test(NAME review_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_gate.py --self-test)
+    # (Stage 1599) tools/kernel_run.py: a kernel stage's ask names its run of every puzzle and experiment
+    add_test(NAME kernel_run_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/kernel_run.py --self-test)
+    # (Stage 1627) tools/ask_gate.py: a sign-off's gate looked for, not taken from its author's words
+    add_test(NAME ask_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ask_gate.py --self-test)
     # (Stage 822) GAME_SPEC §18's ids and names, as the lab names a failure by them (made as it builds)
     add_test(NAME catalogue_names_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/catalogue_names.py --self-test)
     add_test(NAME said_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/said.py --self-test)
@@ -1495,6 +1524,9 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME usage_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/usage.py --self-test)
     # (Stage 849) tools/errors.py: the ledger of what is red, stuck or wasting: every kind fires on its signal alone
     add_test(NAME errors_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/errors.py --self-test)
+    # (Stage 1438) tools/gestures.py: what is owed and since when, and data/gestures.json as it writes it
+    add_test(NAME gestures_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gestures.py --self-test)
+    add_test(NAME gestures_list COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gestures.py check)
     # (Stage 1125) one maintenance of the shared repository at a time
     add_test(NAME git_upkeep_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/git_upkeep.py --self-test)
     # (Stage 686) the game kept open between a session's shell calls, played by text
@@ -1554,6 +1586,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 210) tools/slots.py: the machine's slots taken and freed, a build's and a run's estimates, the report
     add_test(NAME slots_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/slots.py --self-test)
     set_property(TEST slots_self_test APPEND PROPERTY LABELS "reads:tools/slots.py") # (Stage 1543)
+    # (Stage 1586) who plays on this Mac, and what our processes take of its memory
+    add_test(NAME playing_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/playing.py --self-test)
+    add_test(NAME memory_cap_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/memory_cap.py --self-test)
     # (Stage 516) tools/quiet_godot.py: an application run by a tool on the GPU shows no window, takes no focus, at no one's pace
     add_test(NAME quiet_godot_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/quiet_godot.py --self-test)
     # (Stage 448) tools/peers.py: a stage number claimed once, the lands said once at a worktree's make

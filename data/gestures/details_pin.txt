@@ -1,0 +1,4 @@
+move <booknote:supplies>
+click
+says pinned
+click

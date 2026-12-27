@@ -14,6 +14,7 @@
 #include "chem/math.hpp"
 #include "chem/thermo.hpp"
 
+#include "equilibrium_plan.hpp"
 #include "thermo_detail.hpp"
 
 #include <algorithm>
@@ -28,43 +29,11 @@
 
 namespace chem {
 
-namespace {
-
-// the most rounds a solve is given since its phases last changed (the corpus's cells that come to rest do in 37 at the
-// most), and the most in a row that take less than a thousandth of their step (a cell the rounds do not lead out of: a
-// liquid alone far over its boiling point; a cell that comes to rest crawls for fewer): past either there is no answer,
-// and the cell is the step's own settling's. (Stage 403) A change of its phases (a solid joins or goes, a liquid or a
-// gas forms, the range's bound holds or lets go) is a solve begun again from where it stands, and is given its rounds
-// again, to ROUNDS_MOST in all: until then a film's second solid, joining at round 42, came to rest at the 64th or
-// not, as the last bit fell (the opening of 6 mol/kg copper sulfate: its pentahydrate, or Cu(OH)2 by the step's own)
-constexpr int ROUNDS = 64;
-constexpr int ROUNDS_MOST = 256;
-constexpr int CRAWL = 16;
-// (Stage 1532) the part of a solid a round leaves that is only its numbers' rounding: a few units in the last place
-constexpr double SPENT = 1e-15;
-// (Stage 1532) the share of a quantum under which an answer's amount is of a species that is not there
-constexpr double TRACE_QUANTA = 1e-3;
-// (Stage 562) a round that would take every liquid there by more than this many powers of e is taking the liquid away: the
-// cell is tried without it. The rounds alone never come to that: an amount known by its logarithm is never nought
-constexpr double GOING = 5.0;
-constexpr double SEED = 1e-9; // quanta: what a species that could be there and is not starts at
-constexpr double MAJOR = 1e-8; // a share of the reacting matter over which a species is no trace
-// quanta: a full round that moves no species by this is rest. What is left of the series is then a few hundredths of
-// a quantum: less than the whole numbers the answer is made into can tell
-constexpr double REST = 0.1;
-// quanta: a species of fewer is small: a quantum of it is a difference (two are more than a millionth of it)
-constexpr int64_t SMALL = 2000000;
-enum Sum : size_t { GAS = 0, SOLVENT = 1, LIQUID = 2, DISSOLVED = 3, SUMS = 4 };
-// (Stage 532) the liquids' second stratum's sum and those after it, behind the four: LIQUID is the first's
-constexpr size_t SUMS_MOST = SUMS + LIQUID_KINDS - 1;
-// (Stage 1393) a secant of a species' own activity coefficient is read across a move of its logarithm of at least this
-// share of the logarithms' size: the square root of the doubles' epsilon, a finite difference's least step
-constexpr double SECANT_LEAST = 1.4901161193847656e-08;
-constexpr size_t stratum_sum(size_t p) { return p == 0 ? static_cast<size_t>(LIQUID) : SUMS + p - 1; }
+namespace detail {
 
 // a x = b by elimination, each row over its largest entry first and the largest pivot of a column taken; false
 // where a column has none. The answer in b.
-bool solve(std::vector<double> &a, std::vector<double> &b, size_t n) {
+bool eliminate(std::vector<double> &a, std::vector<double> &b, size_t n) {
 	for (size_t i = 0; i < n; ++i) {
 		double most = 0.0;
 		for (size_t k = 0; k < n; ++k) {
@@ -128,7 +97,7 @@ void order_of(const std::vector<double> &amount, std::vector<size_t> &order) {
 	std::stable_sort(order.begin(), order.end(), [&](size_t p, size_t q) { return amount[p] > amount[q]; });
 }
 
-std::vector<std::vector<double>> in_basis(const std::vector<std::vector<int64_t>> &conserved, const std::vector<size_t> &order, std::vector<size_t> *leads = nullptr) {
+std::vector<std::vector<double>> in_basis(const std::vector<std::vector<int64_t>> &conserved, const std::vector<size_t> &order, std::vector<size_t> *leads) {
 	const size_t c = conserved.size(), n = c > 0 ? conserved[0].size() : 0;
 	std::vector<std::vector<double>> out(c, std::vector<double>(n, 0.0));
 	for (size_t j = 0; j < c; ++j) {
@@ -170,6 +139,57 @@ std::vector<std::vector<double>> in_basis(const std::vector<std::vector<int64_t>
 	}
 	return out;
 }
+
+} // namespace detail
+
+using detail::eliminate;
+using detail::in_basis;
+using detail::order_of;
+
+namespace {
+
+// the most rounds a solve is given since its phases last changed (the corpus's cells that come to rest do in 37 at the
+// most), and the most in a row that take less than a thousandth of their step (a cell the rounds do not lead out of: a
+// liquid alone far over its boiling point; a cell that comes to rest crawls for fewer): past either there is no answer,
+// and the cell is the step's own settling's. (Stage 403) A change of its phases (a solid joins or goes, a liquid or a
+// gas forms, the range's bound holds or lets go) is a solve begun again from where it stands, and is given its rounds
+// again, to ROUNDS_MOST in all: until then a film's second solid, joining at round 42, came to rest at the 64th or
+// not, as the last bit fell (the opening of 6 mol/kg copper sulfate: its pentahydrate, or Cu(OH)2 by the step's own)
+constexpr int ROUNDS = 64;
+constexpr int ROUNDS_MOST = 256;
+constexpr int CRAWL = 16;
+// (Stage 1345) a part of the range's measure (its sums, whatever their sign) past its edge the numbers cannot tell: a
+// cell let go at the edge stands at it to a part in 1e16, either side
+constexpr double EDGE_NOISE = 1e-12;
+// (Stage 1345) the halvings that find where a round's step meets the edge (to a part in 2^40 of the step)
+constexpr int TO_EDGE = 40;
+// (Stage 1532) the part of a solid a round leaves that is only its numbers' rounding: a few units in the last place
+constexpr double SPENT = 1e-15;
+// (Stage 1532) the share of a quantum under which an answer's amount is of a species that is not there
+constexpr double TRACE_QUANTA = 1e-3;
+// (Stage 562) a round that would take every liquid there by more than this many powers of e is taking the liquid away: the
+// cell is tried without it. The rounds alone never come to that: an amount known by its logarithm is never nought
+constexpr double GOING = 5.0;
+constexpr double SEED = 1e-9; // quanta: what a species that could be there and is not starts at
+constexpr double MAJOR = 1e-8; // a share of the reacting matter over which a species is no trace
+// quanta: a full round that moves no species by this is rest. What is left of the series is then a few hundredths of
+// a quantum: less than the whole numbers the answer is made into can tell
+constexpr double REST = 0.1;
+// quanta: a species of fewer is small: a quantum of it is a difference (two are more than a millionth of it)
+constexpr int64_t SMALL = 2000000;
+enum Sum : size_t { GAS = 0, SOLVENT = 1, LIQUID = 2, DISSOLVED = 3, SUMS = 4 };
+// (Stage 532) the liquids' second stratum's sum and those after it, behind the four: LIQUID is the first's
+constexpr size_t SUMS_MOST = SUMS + LIQUID_KINDS - 1;
+// (Stage 1393) a secant of a species' own activity coefficient is read across a move of its logarithm of at least this
+// share of the logarithms' size: the square root of the doubles' epsilon, a finite difference's least step
+constexpr double SECANT_LEAST = 1.4901161193847656e-08;
+// (Stage 1577) A secant is read across a temperature that moved by under this share of itself. Over a change dT the
+// log activity moves by about (h_excess / RT)(dT / T) with h_excess / RT of order one to ten in a strong film, so at
+// a thousandth the temperature's share is of the order of 1e-3 to 1e-2, small beside the change of ln n the slope is
+// read over. Chosen from that; seen on puzzle 40's failing film (swings of 0.1 to 0.5 of itself): 1e-4 and 1e-3 pass,
+// 1e-2 fails (its rounds' smaller swings still read a slope off the temperature's)
+constexpr double SAME_KELVIN = 1e-3;
+constexpr size_t stratum_sum(size_t p) { return p == 0 ? static_cast<size_t>(LIQUID) : SUMS + p - 1; }
 
 // The conserved sums in a basis in which they are of whole numbers: in_basis's (the species there is most of), and
 // where a species stands in a sum with a fraction (the sum's own species holds two of it: a dimer leading its
@@ -305,23 +325,6 @@ bool below_cell(const SpeciesTable &table, const CellState &cell, const std::vec
 }
 
 } // namespace
-
-// What a solve needs of a holding (which species are over nought): the same for every cell of it.
-struct EquilibriumSolver::Plan {
-	bool gas = false, liquid = false, solvent = false; // the mixtures such a cell holds
-	std::vector<size_t> live; // the reactions that can go in it, of the solver's
-	Components comp; // of those (their invariant factors unfound)
-	std::string why; // not empty: no solve of such a cell
-	std::vector<size_t> at; // each reacting species' place in the table
-	std::vector<char> solid, reacts; // each reacting species: a solid; each of the table's: reacting
-	std::vector<double> range; // each reacting species' weight in the ionic strength's bound (open())
-	std::vector<std::vector<std::pair<size_t, int>>> terms; // each live reaction's: a reacting species and its number
-	std::vector<size_t> held; // the species that can be over nought in a solve of it: those there and the reacting, ascending
-	// a change's extents (settle()): the independent reactions' `rank` species of their own (`pivots`, reacting species),
-	// and what makes extents of the change at those: extent k = sum over j of change[pivots[j]] * extents[j * rank + k]
-	std::vector<size_t> pivots;
-	std::vector<double> extents;
-};
 
 std::shared_ptr<const EquilibriumSolver::Plan> EquilibriumSolver::plan_of(const SpeciesTable &table, const CellState &cell, const std::vector<char> *fixed) {
 	const auto count = static_cast<size_t>(table.species_count());
@@ -625,7 +628,10 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 	// (Stage 1393) each species' own activity coefficient's slope, d ln gamma over d ln n, as the last round's change found
 	// it (a secant): 1 + it, the round's slope of that species steepened by it, never flattened (stiff); and what the
 	// round its slope was last read at left (its amount's, its activity's and its sums' logarithms)
-	std::vector<double> stiff(reacting, 1.0), was_lna(reacting, 0.0), was_lnm(reacting, 0.0), was_sums(reacting, 0.0);
+	std::vector<double> stiff(reacting, 1.0), was_lna(reacting, 0.0), was_lnm(reacting, 0.0), was_sums(reacting, 0.0), was_kelvin(reacting, 0.0);
+	// (Stage 1345) what its own move did to the liquid's ionic strength over those two readings (own), the slope read there
+	// before its credit (slope_read), and its amount at the last reading (was_m)
+	std::vector<double> own(reacting, 0.0), slope_read(reacting, 0.0), was_m(reacting, 0.0);
 	std::vector<char> seen(reacting, 0), old_slope(reacting, 0); // (old_slope: its slope this round is an older one)
 	std::vector<detail::Presence> presence(count, detail::Presence::Present);
 	std::vector<std::array<double, SUMS_MOST>> k(reacting), w(reacting);
@@ -663,6 +669,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 	double best = INFINITY;
 	int stale = 0;
 	int crawled = 0;
+	bool released = false; // (Stage 1345) the edge's hold let go at the crawl's end, once a solve
 	std::vector<double> before; // the round before's step, where it was a full one of the species this one is of
 	bool paired = false;
 	const bool trace = std::getenv("CHEM_EQ_TRACE") != nullptr; // (a look at the rounds, while the solve is made)
@@ -770,12 +777,15 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			}
 		}
 		double beyond = range_apart; // how far past the range the cell stands, mol (under nought: within it)
+		double measure = std::fabs(range_apart); // (Stage 1345) the range's sums, whatever their sign: what `beyond` is a difference of
 		for (size_t r = 0; r < reacting; ++r) {
 			if (active[r] && !solid[r]) {
 				beyond += range[r] * m[r];
+				measure += std::fabs(range[r] * m[r]);
 			}
 		}
-		if (!bound && beyond > 0.0) {
+		// (Stage 1345) past it by more than the numbers can tell (EDGE_NOISE of the measure)
+		if (!bound && beyond > EDGE_NOISE * measure) {
 			// a round took it past the range (a liquid going with its ions still in it): held from here
 			bound = true;
 			phases_from = out.rounds;
@@ -817,6 +827,19 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 		// activity's change less the ideal part, over its amount's), steepens its slope: its step is the ideal one over
 		// 1 + it. A turn that flattens (a dilute ion's coefficient falling as the ionic strength grows) is left to the
 		// ideal slope, which overshoots nothing there
+		// (Stage 1345, GAME_SPEC §8) A species' own slope is its own move's: a trace's activity turns with the others' ionic
+		// strength while its own amount moves it by nothing (its true own slope is its amount times the excess's second
+		// derivative, nought with it), and a secant gave it all of that turn (separate's dried dish: a hydrogen ion of 6e-19
+		// mol read 6e5, the rounds after crawled to their last). So the slope read is credited by what its own move did to
+		// the ionic strength over the same two readings, an ion's z^2 |change| over the sum of z^2 n, the solvent's the
+		// change of its logarithm, a neutral solute's or a gas's none, over the largest such move in the cell: the main
+		// ions of a film move together and keep 1393's damping together; a trace keeps next to none. (An approximation of
+		// the diagonal: Stage 1589's second derivatives of the excess give it exactly, and T-CORE-6 can take it from them)
+		double ions_z2 = 0.0, own_most = 0.0;
+		for (size_t r = 0; r < reacting; ++r) {
+			ions_z2 += !solid[r] && active[r] && def[r]->phase == Phase::Aqueous && m[r] > 0.0 ? double(def[r]->charge) * def[r]->charge * m[r] : 0.0;
+			slope_read[r] = -1.0; // (none read this round)
+		}
 		for (size_t r = 0; r < reacting; ++r) {
 			// (a liquid's species among strata that do not mix is shared by them, each its share: its activity is one
 			// stratum's and its amount all of theirs, so the one over the other is no coefficient's slope; Stage 532)
@@ -841,16 +864,30 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			old_slope[r] = 0;
 			if (!seen[r]) {
 				seen[r] = 1;
+			} else if (std::fabs(kelvin - was_kelvin[r]) > SAME_KELVIN * kelvin) {
+				stiff[r] = 1.0; // (the activity's change since was the temperature's too: no slope of the amount's own is read from it)
 			} else if (std::fabs(lnm - was_lnm[r]) > least) {
 				const double moved_n = lnm - was_lnm[r], ideal = moved_n - (of_sums - was_sums[r]);
-				stiff[r] = 1.0 + std::max(0.0, ((lna - was_lna[r]) - ideal) / moved_n);
+				slope_read[r] = std::max(0.0, ((lna - was_lna[r]) - ideal) / moved_n);
+				const double z2 = double(def[r]->charge) * def[r]->charge;
+				own[r] = def[r]->phase == Phase::Liquid ? std::fabs(moved_n)
+					: def[r]->phase == Phase::Aqueous && z2 > 0.0 && ions_z2 > 0.0 ? z2 * std::fabs(m[r] - was_m[r]) / ions_z2
+																	 : 0.0;
+				own_most = std::max(own_most, own[r]);
 			} else {
 				old_slope[r] = 1;
 				continue; // (its last slope kept, and the point it is read from)
 			}
 			was_lnm[r] = lnm;
+			was_m[r] = m[r];
 			was_lna[r] = lna;
 			was_sums[r] = of_sums;
+			was_kelvin[r] = kelvin;
+		}
+		for (size_t r = 0; r < reacting; ++r) { // (Stage 1345) each slope read, credited by its own move's share (a kept one keeps its credited value)
+			if (slope_read[r] >= 0.0) {
+				stiff[r] = 1.0 + (own_most > 0.0 ? own[r] / own_most : 0.0) * slope_read[r];
+			}
 		}
 		const size_t n = c + kinds + solids + (bound ? 1 : 0) + 1, last = n - 1, edge = last - 1; // (edge: the bound's column, where it holds)
 		a.assign(n * n, 0.0);
@@ -946,7 +983,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			}
 		}
 		a[last * n + last] += capacity;
-		if (!solve(a, x, n)) {
+		if (!eliminate(a, x, n)) {
 			out.why = "the round's system has no answer";
 			return out;
 		}
@@ -1071,6 +1108,31 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 				}
 			}
 		}
+		// (Stage 1345) A step that would take a cell within the range past its edge is taken to the edge, and held there from
+		// the next round: the ideal slope's step, its coefficients' turn unseen, took a film at the edge far past it (its
+		// water up a sixth, its last nitrate dissolved), and a score of part steps came back. copper_cycle's dish, 48 ug of
+		// water among four salts at 20 mol/kg, settled in 57 to 75 rounds a solve; where the step meets the edge, in 8
+		bool to_edge = false;
+		if (!bound && beyond < 0.0) {
+			const auto past = [&](double t) {
+				double b = range_apart;
+				for (size_t r = 0; r < reacting; ++r) {
+					if (active[r] && !solid[r]) {
+						b += range[r] * m[r] * exp(std::max(t * step[r], -30.0));
+					}
+				}
+				return b;
+			};
+			if (past(take) > EDGE_NOISE * measure) {
+				double inside = 0.0, beyond_at = take;
+				for (int halving = 0; halving < TO_EDGE; ++halving) {
+					const double mid = 0.5 * (inside + beyond_at);
+					(past(mid) > 0.0 ? beyond_at : inside) = mid;
+				}
+				take = inside;
+				to_edge = true;
+			}
+		}
 		paired = take == 1.0;
 		if (paired) {
 			before = step;
@@ -1104,6 +1166,13 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 				out.quanta[at[r]] *= exp(std::max(take * step[r], -30.0));
 			}
 		}
+		if (to_edge) {
+			bound = true; // (held at the edge it was taken to)
+			phases_from = out.rounds;
+			best = INFINITY;
+			paired = false;
+			stale = 0;
+		}
 		if (trace) {
 			size_t there = 0;
 			for (size_t r = 0; r < reacting; ++r) {
@@ -1128,6 +1197,20 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			stale = moved < 2.0 && moved > 0.5 * best ? stale + 1 : 0;
 			crawled = take < 1e-3 ? crawled + 1 : 0;
 			if (crawled >= CRAWL) {
+				// (Stage 1345) a cell held at the activity model's edge whose hold pulls the other way is let go only at rest,
+				// and rounds of part steps never come to it (separate's dried dish: held from its first round, x at the
+				// edge -45 from its third, each round taking 5e-4 of its step to the last): let go once, the rounds go on
+				// from there, and the exit is as it was after. (Once in the whole of chem_tests: that dish)
+				if (bound && x[edge] < 0.0 && !released) {
+					released = true;
+					bound = false;
+					crawled = 0;
+					best = INFINITY;
+					paired = false;
+					stale = 0;
+					phases_from = out.rounds;
+					continue;
+				}
 				out.why = "the rounds take next to nothing of their steps";
 				return out;
 			}
@@ -1165,6 +1248,10 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			best = INFINITY;
 			paired = false;
 			stale = 0;
+			// (Stage 1345) and the range's hold judged again with its phases: let go where it pulls the other way. A
+			// film held at the edge, its salt joining to crystallize, kept its ions there with its water fixed (the dry
+			// solve's): the rounds crawled to nothing of their steps
+			bound = bound && !(x[edge] < 0.0);
 			continue;
 		}
 		// the range: let go where what holds the cell at its edge would pull the other way
@@ -1269,12 +1356,21 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 }
 
 Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &cell, const CellMeta *meta) {
+	return settled(table, cell, meta, false);
+}
+
+Settling EquilibriumSolver::settle_by_slopes(const SpeciesTable &table, const CellState &cell, const CellMeta *meta) {
+	return settled(table, cell, meta, true);
+}
+
+Settling EquilibriumSolver::settled(const SpeciesTable &table, const CellState &cell, const CellMeta *meta, bool slopes) {
 	Settling out;
 	out.after = cell;
 	// (Stage 428) a layer at its head: its pressure and each condensed species' potential with it
 	const double head = meta != nullptr && meta->layer && !meta->reservoir ? meta->head : 0.0;
 	const double room = meta != nullptr ? (head != 0.0 ? meta->room + head : meta->room) : P_ATMOSPHERE;
-	out.solve = open(table, cell, room, nullptr, head);
+	const auto solve_of = [&](const CellState &of, const std::vector<char> *fixed) { return slopes ? solve(table, of, meta, fixed) : open(table, of, room, fixed, head); };
+	out.solve = solve_of(cell, nullptr);
 	if (!out.solve.converged) {
 		out.why = out.solve.why;
 		return out;
@@ -1670,7 +1766,7 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 			first.amount = amounts;
 			const std::shared_ptr<const Plan> second = plan_of(table, first, &fixed);
 			if (!second->live.empty() && second->why.empty()) {
-				const Equilibrium again = open(table, first, room, &fixed, head);
+				const Equilibrium again = solve_of(first, &fixed);
 				SparseCounts finer = amounts;
 				std::vector<char> theirs(count, 0);
 				std::string why;

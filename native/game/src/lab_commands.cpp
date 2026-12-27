@@ -75,6 +75,10 @@ const Command COMMANDS[] = {
 	{ "divider", &Lab::Impl::cmd_divider, 0 },
 	{ "tie", &Lab::Impl::cmd_tie, 0 }, // (Stage 900)
 	{ "untie", &Lab::Impl::cmd_tie, 0 },
+	{ "wear", &Lab::Impl::cmd_wear, 0 }, // (Stage 1550)
+	{ "take_off", &Lab::Impl::cmd_wear, 0 },
+	{ "lift", &Lab::Impl::cmd_hand, LIFTS }, // (Stage 1559)
+	{ "set_down", &Lab::Impl::cmd_hand, TRASH_OK }, // (a thing carried to the trash is set down there)
 	{ "hold", &Lab::Impl::cmd_hold, 0 },
 	{ "invert", &Lab::Impl::cmd_hold, 0 },
 	{ "unpour", &Lab::Impl::cmd_unpour, 0 },
@@ -480,7 +484,7 @@ bool Lab::Impl::cmd_move(const json &c, std::string &why) {
 		int col = 0, row = 0, w = 0, h = 0;
 		footprint(thing, col, row, w, h);
 		for (int other = 0; other < n + static_cast<int>(parts.size()); ++other) {
-			if (std::find(moving.begin(), moving.end(), other) != moving.end() || (other < n && (items[static_cast<size_t>(other)].place != Place::Bench || items[static_cast<size_t>(other)].col < 0))) {
+			if (std::find(moving.begin(), moving.end(), other) != moving.end() || (other < n && (items[static_cast<size_t>(other)].place != Place::Bench || items[static_cast<size_t>(other)].col < 0 || items[static_cast<size_t>(other)].kind == Kind::Mark))) { // (Stage 1559: a mark takes no room)
 				continue;
 			}
 			int oc = 0, orow = 0, ow = 0, oh = 0;
@@ -1912,6 +1916,57 @@ bool Lab::Impl::cmd_divider(const json &c, std::string &why) {
 }
 
 // `tie`, `untie` (GAME_SPEC §13; Stage 900, §6 "A membrane between two vessels")
+// (Stage 1550, GAME_SPEC §13.24) the safety gear put on or taken off. It is worn on the person rather than stood on a
+// square, so it is reached from anywhere on the bench: reaching for your goggles is not a thing a puzzle should make
+// anyone walk for. A bench offers what it offers; nothing may be worn that it does not.
+bool Lab::Impl::cmd_wear(const json &c, std::string &why) {
+	const std::string what = c.at("do").get<std::string>();
+	const std::string piece = c.contains("gear") && c.at("gear").is_string() ? c.at("gear").get<std::string>() : std::string();
+	if (gear.count(piece) == 0) {
+		why = refuse("no_gear_here", "this bench has no \"{name}\" to wear", { { "name", piece } });
+		return false;
+	}
+	if (what == "take_off") {
+		if (worn.count(piece) == 0) {
+			why = refuse("not_worn", "\"{name}\" is not being worn", { { "name", piece } });
+			return false;
+		}
+		worn.erase(piece);
+		return true;
+	}
+	if (worn.count(piece) != 0) {
+		why = refuse("already_worn", "\"{name}\" is already being worn", { { "name", piece } });
+		return false;
+	}
+	worn.insert(piece);
+	return true;
+}
+
+// (Stage 1559, GAME_SPEC §13.24 "A marked place on the bench") the person's hand: a thing lifted from the bench, carried
+// where the screen's hand takes it (a move), and set down. The screen says so; the lab keeps it (saved, not digested): what stands is
+// read where it stands (Stage 1550's squares, a mark), what is in the hand is not; Mishap's burn reads what is held.
+bool Lab::Impl::cmd_hand(const json &c, std::string &why) {
+	const bool lift = c.at("do").get<std::string>() == "lift";
+	const std::string id = c.contains("item") && c.at("item").is_string() ? c.at("item").get<std::string>() : std::string();
+	const int at = id.empty() ? -1 : find(id);
+	if (at < 0) {
+		why = refuse("no_such_item_hand", "there is no such item to {value}: {id}", { { "value", lift ? "lift" : "set down" }, { "id", id } });
+		return false;
+	}
+	Item &x = items[static_cast<size_t>(at)];
+	if (x.kind == Kind::Mark || (lift && x.place != Place::Bench)) { // (set down wherever it went: stowed, trashed)
+		why = refuse("not_lifted_from_bench", "\"{id}\" is not a thing on the bench a hand lifts", { { "id", id } });
+		return false;
+	}
+	if (lift == x.in_hand) {
+		why = lift ? refuse("in_hand_already", "\"{id}\" is in the hand already", { { "id", id } }) : refuse("not_in_hand", "\"{id}\" is not in the hand", { { "id", id } });
+		return false;
+	}
+	x.in_hand = lift;
+	detect_goals(false); // (a goal held for a time is timed from the putting down itself, not from the next step's end)
+	return true;
+}
+
 bool Lab::Impl::cmd_tie(const json &c, std::string &why) {
 	// a membrane tied over a vessel's mouth (a thistle funnel's bell, stood stem up): stood in another's liquid, water
 	// crosses it by its chemical potential (set_mouths); or untied

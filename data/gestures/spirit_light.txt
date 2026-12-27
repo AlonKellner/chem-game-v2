@@ -1,0 +1,4 @@
+move <item:lamp>
+click right
+move <light:lamp>
+click

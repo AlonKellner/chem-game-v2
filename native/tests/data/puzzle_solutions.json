@@ -1,6 +1,54 @@
 {
 	"format": "chem-puzzle-solutions/1",
 	"solutions": {
+		"carry_safely": [
+			{
+				"do": "wear",
+				"gear": "goggles"
+			},
+			{
+				"do": "wear",
+				"gear": "lab_coat"
+			},
+			{
+				"do": "wear",
+				"gear": "gloves"
+			},
+			{
+				"do": "move",
+				"items": [
+					"empty"
+				],
+				"by": [
+					21,
+					0
+				]
+			},
+			{
+				"do": "move",
+				"items": [
+					"acid"
+				],
+				"by": [
+					22,
+					0
+				]
+			},
+			{
+				"do": "move",
+				"items": [
+					"hot"
+				],
+				"by": [
+					23,
+					0
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 3
+			}
+		],
 		"pour_apart": [
 			{
 				"do": "pour",
@@ -1735,6 +1783,350 @@
 						"do": "pour",
 						"from": "cup_6",
 						"to": "jug_water",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 10
+					}
+				]
+			}
+		},
+		"full_or_not": {
+			"ways": {
+				"a pinch of salt in a few drops": [
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_1"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "t1",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "tip",
+						"from": "salt",
+						"to": "t1",
+						"species": "sodium_chloride",
+						"g": 0.02
+					},
+					{
+						"do": "stir",
+						"vessel": "t1",
+						"on": true
+					},
+					{
+						"do": "wait",
+						"seconds": 300
+					},
+					{
+						"do": "stir",
+						"vessel": "t1",
+						"on": false
+					},
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_2"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "t2",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "tip",
+						"from": "salt",
+						"to": "t2",
+						"species": "sodium_chloride",
+						"g": 0.02
+					},
+					{
+						"do": "stir",
+						"vessel": "t2",
+						"on": true
+					},
+					{
+						"do": "wait",
+						"seconds": 300
+					},
+					{
+						"do": "stir",
+						"vessel": "t2",
+						"on": false
+					},
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_3"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "t3",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "tip",
+						"from": "salt",
+						"to": "t3",
+						"species": "sodium_chloride",
+						"g": 0.02
+					},
+					{
+						"do": "stir",
+						"vessel": "t3",
+						"on": true
+					},
+					{
+						"do": "wait",
+						"seconds": 300
+					},
+					{
+						"do": "stir",
+						"vessel": "t3",
+						"on": false
+					},
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_4"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "t4",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "tip",
+						"from": "salt",
+						"to": "t4",
+						"species": "sodium_chloride",
+						"g": 0.02
+					},
+					{
+						"do": "stir",
+						"vessel": "t4",
+						"on": true
+					},
+					{
+						"do": "wait",
+						"seconds": 300
+					},
+					{
+						"do": "stir",
+						"vessel": "t4",
+						"on": false
+					},
+					{
+						"do": "pour",
+						"from": "cup_1",
+						"to": "jug_thin",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_2",
+						"to": "jug_full",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_3",
+						"to": "jug_full",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_4",
+						"to": "jug_thin",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 10
+					}
+				],
+				"the pipette's drops weighed": [
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_1"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "t1",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_2"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "t2",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_3"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "t3",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "fill",
+						"item": "pipette",
+						"from": "cup_4"
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"do": "pour",
+						"from": "pipette",
+						"to": "t4",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 5
+					},
+					{
+						"weigh": "t1",
+						"as": "t1"
+					},
+					{
+						"weigh": "t2",
+						"as": "t2"
+					},
+					{
+						"weigh": "t3",
+						"as": "t3"
+					},
+					{
+						"weigh": "t4",
+						"as": "t4"
+					},
+					{
+						"expect": {
+							"heavier": "t2",
+							"than": "t1",
+							"by_g": 0.004
+						}
+					},
+					{
+						"expect": {
+							"heavier": "t2",
+							"than": "t4",
+							"by_g": 0.004
+						}
+					},
+					{
+						"expect": {
+							"heavier": "t3",
+							"than": "t1",
+							"by_g": 0.004
+						}
+					},
+					{
+						"expect": {
+							"heavier": "t3",
+							"than": "t4",
+							"by_g": 0.004
+						}
+					},
+					{
+						"do": "pour",
+						"from": "cup_1",
+						"to": "jug_thin",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_2",
+						"to": "jug_full",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_3",
+						"to": "jug_full",
+						"all": true
+					},
+					{
+						"do": "pour",
+						"from": "cup_4",
+						"to": "jug_thin",
 						"all": true
 					},
 					{
@@ -3729,46 +4121,6 @@
 			{
 				"do": "wait",
 				"seconds": 30
-			},
-			{
-				"do": "pour",
-				"from": "cup_1",
-				"to": "cup",
-				"ml": 0.05
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "pour",
-				"from": "cup_1",
-				"to": "cup",
-				"ml": 0.05
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "pour",
-				"from": "cup_1",
-				"to": "cup",
-				"ml": 0.05
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "pour",
-				"from": "cup_1",
-				"to": "cup",
-				"ml": 0.05
-			},
-			{
-				"do": "wait",
-				"seconds": 30
 			}
 		],
 		"rust_clean": [
@@ -4827,6 +5179,58 @@
 			{
 				"do": "unpour",
 				"item": "blue"
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			}
+		],
+		"blue_into_brown": [
+			{
+				"do": "tip",
+				"from": "flakes",
+				"to": "water",
+				"species": "copper_hydroxide",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "water",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 600
+			},
+			{
+				"do": "stir",
+				"vessel": "water",
+				"on": false
+			},
+			{
+				"do": "attach",
+				"item": "funnel",
+				"to": "flask"
+			},
+			{
+				"do": "pour",
+				"from": "water",
+				"to": "funnel",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "water",
+				"to": "funnel",
+				"species": "iron_iii_hydroxide",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "water",
+				"to": "funnel",
+				"species": "copper_hydroxide",
+				"all": true
 			},
 			{
 				"do": "wait",
@@ -7632,6 +8036,303 @@
 			{
 				"do": "wait",
 				"seconds": 5
+			}
+		],
+		"make_solids": [
+			{
+				"do": "pour",
+				"from": "soda_water",
+				"to": "calcium",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "calcium",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 120
+			},
+			{
+				"do": "stir",
+				"vessel": "calcium",
+				"on": false
+			},
+			{
+				"do": "wait",
+				"seconds": 30
+			},
+			{
+				"do": "attach",
+				"item": "funnel_1",
+				"to": "flask_1"
+			},
+			{
+				"do": "pour",
+				"from": "calcium",
+				"to": "funnel_1",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "calcium",
+				"to": "funnel_1",
+				"species": "calcium_carbonate",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			},
+			{
+				"do": "detach",
+				"item": "funnel_1"
+			},
+			{
+				"do": "wait",
+				"seconds": 30
+			},
+			{
+				"do": "submit",
+				"item": "funnel_1",
+				"slot": 1
+			},
+			{
+				"do": "pour",
+				"from": "baryta",
+				"to": "sulfuric",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "sulfuric",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 120
+			},
+			{
+				"do": "stir",
+				"vessel": "sulfuric",
+				"on": false
+			},
+			{
+				"do": "wait",
+				"seconds": 30
+			},
+			{
+				"do": "attach",
+				"item": "funnel_2",
+				"to": "flask_1"
+			},
+			{
+				"do": "pour",
+				"from": "sulfuric",
+				"to": "funnel_2",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "sulfuric",
+				"to": "funnel_2",
+				"species": "barium_sulfate",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			},
+			{
+				"do": "detach",
+				"item": "funnel_2"
+			},
+			{
+				"do": "wait",
+				"seconds": 30
+			},
+			{
+				"do": "submit",
+				"item": "funnel_2",
+				"slot": 2
+			},
+			{
+				"do": "pour",
+				"from": "soda_1",
+				"to": "blue",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "blue",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 120
+			},
+			{
+				"do": "stir",
+				"vessel": "blue",
+				"on": false
+			},
+			{
+				"do": "wait",
+				"seconds": 30
+			},
+			{
+				"do": "attach",
+				"item": "funnel_3",
+				"to": "flask_1"
+			},
+			{
+				"do": "pour",
+				"from": "blue",
+				"to": "funnel_3",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "blue",
+				"to": "funnel_3",
+				"species": "copper_hydroxide",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			},
+			{
+				"do": "detach",
+				"item": "funnel_3"
+			},
+			{
+				"do": "wait",
+				"seconds": 30
+			},
+			{
+				"do": "submit",
+				"item": "funnel_3",
+				"slot": 3
+			},
+			{
+				"do": "pour",
+				"from": "soda_2",
+				"to": "brown",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "brown",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 120
+			},
+			{
+				"do": "stir",
+				"vessel": "brown",
+				"on": false
+			},
+			{
+				"do": "wait",
+				"seconds": 30
+			},
+			{
+				"do": "attach",
+				"item": "funnel_4",
+				"to": "flask_2"
+			},
+			{
+				"do": "pour",
+				"from": "brown",
+				"to": "funnel_4",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "brown",
+				"to": "funnel_4",
+				"species": "iron_iii_hydroxide",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			},
+			{
+				"do": "detach",
+				"item": "funnel_4"
+			},
+			{
+				"do": "wait",
+				"seconds": 30
+			},
+			{
+				"do": "submit",
+				"item": "funnel_4",
+				"slot": 4
+			},
+			{
+				"do": "pour",
+				"from": "soda_3",
+				"to": "zinc",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "zinc",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 120
+			},
+			{
+				"do": "stir",
+				"vessel": "zinc",
+				"on": false
+			},
+			{
+				"do": "wait",
+				"seconds": 30
+			},
+			{
+				"do": "attach",
+				"item": "funnel_5",
+				"to": "flask_2"
+			},
+			{
+				"do": "pour",
+				"from": "zinc",
+				"to": "funnel_5",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "zinc",
+				"to": "funnel_5",
+				"species": "zinc_hydroxide",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			},
+			{
+				"do": "detach",
+				"item": "funnel_5"
+			},
+			{
+				"do": "wait",
+				"seconds": 30
+			},
+			{
+				"do": "submit",
+				"item": "funnel_5",
+				"slot": 5
 			}
 		]
 	}

@@ -17,6 +17,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -151,6 +152,15 @@ TEST_CASE("puzzles: a spoilt bench at a person's pace: the acid poured onto the 
 	CHECK(p.drawn("Hint: Water and acid never part"));
 	REQUIRE(p.ui->locate("spoilt:again", x, y));
 	CHECK(p.ui->locate("spoilt:on", x, y));
+	std::set<std::string> told; // (Stage 1438) told, to who plays by the keyboard, a reader or by hand: the card takes every press
+	for (const lab::a11y::Element &e : p.ui->elements()) {
+		told.insert(e.name);
+		if (e.name == "spoilt:card") {
+			CHECK(e.label == "The bench is spoilt");
+			CHECK(e.value.find("Hint: Water and acid never part") != std::string::npos);
+		}
+	}
+	CHECK(told == std::set<std::string>{ "spoilt:card", "spoilt:again", "spoilt:on" });
 	click("spoilt:again"); // a fresh start
 	p.frames(30);
 	CHECK_FALSE(p.drawn("The bench is spoilt"));

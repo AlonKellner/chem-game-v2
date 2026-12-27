@@ -1,0 +1,4 @@
+move <item:beaker>
+click right
+move <divider:beaker>
+click

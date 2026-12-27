@@ -120,6 +120,11 @@ auto Ui::Impl::rect(int index) const -> Rect {
 		const float mouth = mouth_px(v.on) + (v.lid_mm > 0.0 ? 10.0f : 4.0f);
 		return Rect{ holder.cx() - mouth / 2, holder.y - (v.lid_mm > 0.0 ? h - 2.0f : h * 0.5f), mouth, h };
 	}
+	if (v.place == "on" && v.on >= 0 && v.kind == "balloon" && !v.burst) {
+		// (Stage 1429) its neck held round the mouth: its rectangle's foot at the rim
+		const Rect holder = rect(v.on);
+		return Rect{ holder.cx() - w / 2, holder.y - h, w, h };
+	}
 	if (v.place == "on" && v.on >= 0) {
 		const Rect holder = rect(v.on);
 		// (Stage 437) a piece of glassware resting on the mouth: sunk in it till its outside meets the mouth
@@ -283,7 +288,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 	float nearest_d = 0.0f;
 	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
 		const std::string &place = view.items[static_cast<size_t>(i)].place;
-		if (i == except || view.items[static_cast<size_t>(i)].kind == "tray" || (on_bench && !in_reach(view.items[static_cast<size_t>(i)])) ||
+		if (i == except || view.items[static_cast<size_t>(i)].kind == "tray" || view.items[static_cast<size_t>(i)].kind == "mark" || (on_bench && !in_reach(view.items[static_cast<size_t>(i)])) ||
 				!visible(i) || (place == "in") != in_front) {
 			continue;
 		}
@@ -332,7 +337,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 			bool covered = false;
 			for (int o = 0; o < static_cast<int>(view.items.size()) && !covered && pillar.has(x, y); ++o) {
 				const std::string &op = view.items[static_cast<size_t>(o)].place;
-				if (o != i && o != except && view.items[static_cast<size_t>(o)].kind != "tray" && visible(o) && (op == "in") == in_front) {
+				if (o != i && o != except && view.items[static_cast<size_t>(o)].kind != "tray" && view.items[static_cast<size_t>(o)].kind != "mark" && visible(o) && (op == "in") == in_front) { // (Stage 1559: a tape covers nothing)
 					Rect c = rect(o);
 					c.x -= m;
 					c.y -= m;
@@ -1094,6 +1099,9 @@ auto Ui::Impl::act(const json &command) -> bool {
 	if (ok) {
 		cleared = cleared || tried;
 		clearing = false;
+		if (commands_seen) {
+			commands_seen->insert(command.value("do", "")); // (Stage 1438)
+		}
 		if (command.value("do", "") == "take") {
 			last_take = text;
 		}
@@ -1101,6 +1109,43 @@ auto Ui::Impl::act(const json &command) -> bool {
 		keep_refusal(command);
 	}
 	return acted(ok, why);
+}
+
+// (Stage 1559, GAME_SPEC §13.24 "A marked place on the bench") the lab keeps what is in the person's hand: what the
+// screen carries is lifted, what it no longer carries set down, however the carry ended (put down, put back, stowed,
+// a fresh start). Said to the lab, not through act: a hand is no gesture of its own, and says nothing.
+auto Ui::Impl::tell_hand() -> void {
+	// (not while a bench is authored, whose time stands and whose moves are its file's; nor while a command runs beside the
+	// frames, which the lab is busy with: told when it is done, as the hand is then)
+	if (!lab || shown_scene || author.on || beside_running()) {
+		return;
+	}
+	// what is carried, picked up by a click or dragged with the button held: the item in hand, and with it every item of a
+	// selection carried by it (§13.1)
+	const bool carried = (carrying || moved) && !marquee && drag >= 0 && drag < static_cast<int>(view.items.size());
+	if (carried && !hand_carry_on) {
+		hand_refused.clear(); // (a new carry: what was refused in the last may be asked once again)
+	}
+	bool told = false;
+	for (size_t k = 0; k < view.items.size(); ++k) {
+		const ItemView &v = view.items[k];
+		const int i = static_cast<int>(k);
+		const bool in = carried && (i == drag || (carrying_group_of(drag) && chosen(i)));
+		// (a part, a mark or a clamped thing is no thing a hand lifts: never asked; and a hand command the lab refused is not
+		// asked again until a new carry begins, so a refusal is one journal line, not one a frame)
+		if (v.in_hand != in && (!in || (v.place == "bench" && !v.clamped && !is_part_kind(v.kind))) && v.kind != "mark" && !hand_refused.contains(v.id)) {
+			std::string why;
+			if (lab->command(json{ { "do", in ? "lift" : "set_down" }, { "item", v.id } }.dump(), why)) {
+				told = true;
+			} else {
+				hand_refused.insert(v.id);
+			}
+		}
+	}
+	hand_carry_on = carried;
+	if (told) {
+		refresh();
+	}
 }
 
 auto Ui::Impl::acted(bool ok, const std::string &why) -> bool {
@@ -1212,7 +1257,14 @@ auto Ui::Impl::own_place(int index, float x, float y) const -> bool {
 	// (Stage 557) back where it was taken, it is seen as it was there: at an instrument's middle, by the same shift
 	const int col = std::clamp(static_cast<int>((x - anchor_shift - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));
 	const int row = std::clamp(static_cast<int>((y - BENCH.y) / square()) - anchor_r, 0, std::max(0, view.rows - v.h));
-	return BENCH.has(x, y) && col == v.col && row == v.row;
+	if (!BENCH.has(x, y) || col != v.col || row != v.row) {
+		return false;
+	}
+	// (Stage 1612) over a mark's tape it does not stand on, its own place is not where it goes: let go there, it is
+	// snapped onto the mark (snap_to_mark), as anything let go on a tape is
+	int at_col = col, at_row = row;
+	snap_to_mark(x, y, v, at_col, at_row);
+	return at_col == v.col && at_row == v.row;
 }
 
 auto Ui::Impl::take_marquee() -> void {
@@ -1222,7 +1274,7 @@ auto Ui::Impl::take_marquee() -> void {
 	}
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
-		if (v.place != "bench" || v.kind == "tray" || v.col < 0 || chosen(i)) {
+		if (v.place != "bench" || v.kind == "tray" || v.kind == "mark" || v.col < 0 || chosen(i)) { // (Stage 1559: a mark is the bench's, never taken)
 			continue;
 		}
 		const Rect f = foot(v);
@@ -2042,8 +2094,9 @@ auto Ui::Impl::drop_group(int index, float x, float y) -> void {
 		message = "A selection moves along the bench together, or back to the cabinet; one item at a time goes anywhere else";
 		return;
 	}
-	const int col = std::clamp(static_cast<int>((x - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));
-	const int row = std::clamp(static_cast<int>((y - BENCH.y) / square()) - anchor_r, 0, std::max(0, view.rows - v.h));
+	int col = std::clamp(static_cast<int>((x - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));
+	int row = std::clamp(static_cast<int>((y - BENCH.y) / square()) - anchor_r, 0, std::max(0, view.rows - v.h));
+	snap_to_mark(x, y, v, col, row); // (Stage 1612) let go on a tape: the one carrying the rest stands on it, the rest move with it
 	json names = json::array();
 	for (const int i : standing) {
 		names.push_back(id(i));
