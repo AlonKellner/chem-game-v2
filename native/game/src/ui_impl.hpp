@@ -1016,7 +1016,7 @@ struct Ui::Impl {
 		}
 		BenchText &operator=(const char *s) { return *this = std::string(s); }
 		static uint64_t next() {
-			static uint64_t n = 0;
+			static std::atomic<uint64_t> n{ 0 }; // (Stage 1676: a screen on another thread counts on it too)
 			return ++n;
 		}
 	};
