@@ -56,8 +56,8 @@ struct Mixture {
 	std::string rule;
 };
 
-// A trace in a vessel, g: under it a substance is not held (§13.27's 0.05 mg). The literal 0.00005 repeats the literal `TRACE_G` of ui_compendium.cpp (the screen's), left
-// there on purpose: stage D unifies the two in one place when Memory reads mixtures. Until then a change to one is not seen by the other.
+// A trace in a vessel, g: under it a substance is not held (§13.27's 0.05 mg). The bare literal 0.00005 also stands in ui_compendium.cpp, names.cpp, ui_readout.cpp and ui_booknotes.cpp, left
+// there on purpose: stage D unifies them in one place when Memory reads mixtures. Until then a change to one is not seen by the other.
 inline constexpr double TRACE_G = 0.00005;
 
 // JSON read as the file's rows against TABLE: a row with no source, with fewer than two components, with a component TABLE lacks, with an id

@@ -245,7 +245,7 @@ M one mechanism, L several.
 |---|---|---|---|---|
 | A | T-COMPEND-A | The substance and its kind, engine-free: `kind_of`, `substance_of`, `states_of`, the state at 25 °C, rows over substances with the state facet; CV1, CV5 | M | Year1 |
 | B | T-COMPEND-B | The compounds view: the tab's word, the list over substances, the facet chips, the substance page's states section, the elements' "as a substance" section, the "periodic table" button | M | Year1, Screen reviews |
-| C | T-COMPEND-C | `data/mixtures.json`: the schema, the loader, solutions and air with their sources, the gate test; CV2 | M | Year1 (Critic may check the sources later: the Inbox's word, request 1755) |
+| C | T-COMPEND-C | `data/mixtures.json`: the schema, the loader, solutions and air with their sources, the gate test; CV2 | M | Year1 (Critic may check the brine reading later: the Inbox's word, request 1755; the air and limewater sources are owed a read before D unless the Inbox waives it) |
 | D | T-COMPEND-D | The mixtures view: recognizer, `met_mixtures` in progress, the tab, the page, links in and out; CV3 | M | Year1, Screen reviews |
 | E | T-COMPEND-E | One search over the views and the "also in ..." line; CV4 | S | Year1, Screen reviews |
 | F | T-COMPEND-F | Reactions and phenomena: its own design first (kinds, the phenomena log), then the view | L | Year1, after A to E |
@@ -270,7 +270,7 @@ rows, `schema_tables.cpp`, `native/game/src/mixtures.cpp`/`include/lab/mixtures.
 embed; tests `native/tests/game/test_mixtures.cpp`: each row at its source's conditions (dry air's fractions; a named
 solution's range makeable by the model), the id space unique over species and mixtures, a row without source or with a
 component the table lacks refused, the CV2 self-test. **Needs first**: nothing of A (the file reads species only);
-Critic may check the sources later (the Inbox's rejection of request 1755, 2026-12-27: "Critic may check it later"; Critic was not reachable when stage C was asked).
+Critic may check the brine reading later (the Inbox's rejection of request 1755, 2026-12-27: "Critic may check it later"); the air and limewater sources are owed Critic's read before D unless the Inbox waives it; Critic was not reachable when stage C was asked.
 
 **D. Files**: `compendium.hpp/.cpp` (`Memory::met_mixtures`, `meet_mixture`, `mixtures_met(view)`), `ui.cpp`
 (progress round trip), `ui_compendium.cpp`, `ui_compendium_page.cpp` (the mixture page), names (`{name:id}`), tests

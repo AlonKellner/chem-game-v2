@@ -1,7 +1,7 @@
 # TDD 1622: the named mixtures' data (stage C of the four views)
 
 `docs/roadmap/COMPENDIUM_VIEWS.md` section 3 and stage C (T-COMPEND-C), the design `docs/TDD_1562_COMPENDIUM_VIEWS.md`, on stage A's
-conventions (`docs/TDD_1563_COMPENDIUM_SUBSTANCES.md`). A data stage: GAME_SPEC §13.27, §18 CV2. Session Year1; Critic may check the sources later: the design's condition (3), "Critic reads the mixtures' sources at stage C" (`docs/TDD_1562_COMPENDIUM_VIEWS.md`), was not met by a read: Critic was not reachable (not among the live sessions) when the stage was asked, and the Inbox's rejection of request 1755 (2026-12-27) states the word: "state the brine reading as the stated choice it is (Critic may check it later)". Nothing on the screen and nothing in `Memory`: the view is stage D.
+conventions (`docs/TDD_1563_COMPENDIUM_SUBSTANCES.md`). A data stage: GAME_SPEC §13.27, §18 CV2. Session Year1; Critic may check the sources later: the design's condition (3), "Critic reads the mixtures' sources at stage C" (`docs/TDD_1562_COMPENDIUM_VIEWS.md`), was not met by a read: Critic was not reachable (not among the live sessions) when the stage was asked, and the Inbox's rejection of request 1755 (2026-12-27) states the word for the brine reading: "state the brine reading as the stated choice it is (Critic may check it later)". That word covers the brine reading; Critic's read of the air and limewater sources has neither been done nor waived in words: it is owed before stage D shows a name unless the Inbox confirms the wider waiver (named in the ask). Nothing on the screen and nothing in `Memory`: the view is stage D.
 
 ## What is built
 
