@@ -606,3 +606,84 @@ TEST_CASE("puzzle next: on a zoomed view a vessel carried over its place is drop
 	const bool at_pointer = std::abs(card->x - x) < 300.0f && card->y < 300.0f;
 	CHECK_MESSAGE(at_pointer, held << "'s card is at " << card->x << ", " << card->y << ", the pointer at " << x << ", " << y);
 }
+
+// the catalogue's first puzzle on another bench (a syringe's, Boyle's), solved by progress or not: the same room, with the button or without
+static std::unique_ptr<lab::Ui> on_bench(const std::string &bench, bool solved) {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
+	nlohmann::json catalogue = nlohmann::json::parse(pupil::puzzles_from_one());
+	for (nlohmann::json &e : catalogue.at("experiments")) {
+		if (e.at("id") == "pour_apart") {
+			e["bench"] = bench;
+			e["tutorial"] = nullptr;
+		}
+	}
+	REQUIRE_MESSAGE(ui->puzzles(catalogue.dump(), why, data_file), why);
+	REQUIRE(ui->set_progress(solved ? R"({"format": "chem-progress/1", "done": ["pour_apart"]})" : R"({"format": "chem-progress/1", "done": []})", why));
+	REQUIRE_MESSAGE(ui->choose("pour_apart", why), why);
+	frames(*ui, 60);
+	return ui;
+}
+
+// a press-and-hold drag of a syringe's plunger across the button's place, on a zoomed view: the plunger goes where the
+// same drag takes it with no button (the puzzle unsolved), whatever the room's layout is under the pointer
+static std::string plunged_across(bool solved, std::string &digest_before) {
+	std::unique_ptr<lab::Ui> ui = on_bench("benches/boyle.json", solved);
+	ui->zoom(300.0f, 1000.0f, 2.0f);
+	frames(*ui, 60);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("plunger:s", x, y));
+	ui->pan(400.0f - x, 250.0f - y); // the handle carried to where no button is: the press is the plunger's
+	frames(*ui, 60);
+	REQUIRE(ui->locate("plunger:s", x, y));
+	CHECK(there(*ui, "puzzle:next_solved") == solved);
+	digest_before = ui->lab().digest();
+	ui->pointer(x, y, false);
+	frames(*ui, 1);
+	ui->pointer(x, y, true);
+	frames(*ui, 1);
+	for (int f = 1; f <= 30; ++f) { // held down, across to the button's place
+		const float t = static_cast<float>(f) / 30.0f;
+		ui->pointer(x + (970.0f - x) * t, y + (83.0f - y) * t, true);
+		frames(*ui, 1);
+	}
+	frames(*ui, 5);
+	ui->pointer(970.0f, 83.0f, false);
+	frames(*ui, 10);
+	CHECK(ui->experiment() == "pour_apart");
+	return ui->lab().digest();
+}
+
+TEST_CASE("puzzle next: a plunger held down and dragged across its place on a zoomed view follows the pointer as it does with no button (Stage 1670)") {
+	std::string before_a, before_b;
+	const std::string with_button = plunged_across(true, before_a);
+	const std::string without = plunged_across(false, before_b);
+	CHECK(before_a == before_b);
+	CHECK(without != before_b); // the drag moved the plunger at all
+	CHECK(with_button == without);
+}
+
+// the same with a marquee drawn from an empty place of the bench across the button's place: what it takes is what it takes with no button
+TEST_CASE("puzzle next: a marquee held down and dragged across its place on a zoomed view takes what it takes with no button (Stage 1670)") {
+	std::vector<std::string> taken[2];
+	for (int k = 0; k < 2; ++k) {
+		std::unique_ptr<lab::Ui> ui = on_bench("puzzles/pour_apart.json", k == 0);
+		ui->zoom(300.0f, 1000.0f, 2.0f);
+		frames(*ui, 60);
+		ui->pointer(60.0f, 1040.0f, false);
+		frames(*ui, 1);
+		ui->pointer(60.0f, 1040.0f, true);
+		frames(*ui, 1);
+		for (int f = 1; f <= 30; ++f) {
+			const float t = static_cast<float>(f) / 30.0f;
+			ui->pointer(60.0f + 910.0f * t, 1040.0f - 957.0f * t, true);
+			frames(*ui, 1);
+		}
+		ui->pointer(970.0f, 83.0f, false);
+		frames(*ui, 10);
+		taken[k] = ui->selection();
+	}
+	CHECK(taken[0] == taken[1]);
+}
