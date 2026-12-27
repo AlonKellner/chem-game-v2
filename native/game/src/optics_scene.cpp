@@ -1394,6 +1394,18 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			return b.shape == OpticsBody::Bar ? std::array<float, 4>{ std::min(b.x0, b.x1) - b.size, std::min(b.y0, b.y1) - b.size, std::max(b.x0, b.x1) + b.size, std::max(b.y0, b.y1) + b.size } : box_of(i);
 		};
 		const auto meets = [&](size_t i, size_t j) {
+			// (glassware and bars alone: what bends the light, and what holds it; the bench's top and an instrument's case are
+			// met by their depth wherever they are, Stage 1616's flat things)
+			const bool solid_i = bends_in(i) || resolved[i].shape == OpticsBody::Bar, solid_j = bends_in(j) || resolved[j].shape == OpticsBody::Bar;
+			if (!solid_i || !solid_j) {
+				// a flat thing (the bench's top, an instrument's case: met by its plane) meets what its plane passes through
+				if (!solid_i && !solid_j) {
+					return false;
+				}
+				const size_t f = solid_i ? j : i, g = solid_i ? i : j;
+				const std::array<float, 4> a = box(f), b = box(g);
+				return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3] && std::fabs(z_of(f) - z_of(g)) < deep(g);
+			}
 			// (seen from above, a round body's foot a disc about its axis; a bar's a box: where they could touch in the room)
 			const std::array<float, 4> a = box(i), b = box(j);
 			const bool bars = resolved[i].shape == OpticsBody::Bar || resolved[j].shape == OpticsBody::Bar;
@@ -4174,7 +4186,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		if (!(other[1] < rect[1] + rect[3] + 1.0f && other[1] + other[3] + 1.0f > rect[1]) || o == b) {
 			return false;
 		}
-		if (there != layer || root[static_cast<size_t>(o)] == root[static_cast<size_t>(b)]) {
+		// (Stage 1616) a flat thing of its own layer: its rays meet it by its depth, bent (as they meet one of another layer)
+		const bool flat = !(t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 3] > 0.5f);
+		if (there != layer || root[static_cast<size_t>(o)] == root[static_cast<size_t>(b)] || flat) {
 			return true;
 		}
 		// (Stage 441) and a coat on glass of its own layer, its own glass's first: its drops and crystals turn the line where
@@ -4184,7 +4198,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	};
 	const auto mirrored = [&](int o, int b, float layer) {
 		const float there = t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 1];
-		return group_clear[static_cast<size_t>(root[static_cast<size_t>(b)])] && there != layer;
+		const bool flat = !(t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 3] > 0.5f); // (Stage 1616: its own layer's too)
+		return group_clear[static_cast<size_t>(root[static_cast<size_t>(b)])] && (there != layer || flat);
 	};
 	const auto every = [&](int b) { return group_mirror[static_cast<size_t>(root[static_cast<size_t>(b)])]; };
 	bool groups = false; // (Stage 114) whether any complex has more than one body
