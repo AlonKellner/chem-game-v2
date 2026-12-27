@@ -49,7 +49,7 @@ const Display *display(const std::string &what) {
 }
 
 bool fixed(const std::string &what) {
-	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" || what == "collar" ||
+	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "free_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" || what == "collar" ||
 			what == "lungs" || what == "eyes" || what == "body" || what == "hands" || // (Stage 1550) the person's bars
 			what == "square_x" || what == "square_y" || // (Stage 1550) where a vessel stands
 			what == "on_mark" || what == "in_hand" || // (Stage 1559) a vessel stands on a mark; a thing in the hand
@@ -127,6 +127,17 @@ bool unit_mol(const chem::SpeciesTable &table, const std::vector<SubstanceView> 
 const chem::SpeciesTable &table_of_item(const LabView &view, const ItemView &v) {
 	return table_of(v.table != nullptr ? v.table : view.table);
 }
+
+// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) the liquid V's paper, its residue's pores or a settled bed keep
+// when drained: a frit's cake its pores as far as the pump leaves them full (pores_ml, cake_saturation); a paper's all of
+// them; a cup with no paper its bed's (pores_ml). `drained` and `free_ml` (Stage 1345) read this one figure
+double kept_ml(const ItemView &v) {
+	const glass::Vessel *g = v.kind == "vessel" && !v.glassware.empty() ? glass::find(v.glassware, v.nominal_ml) : nullptr;
+	const double sucked = (g != nullptr ? g->holds_ml : 0.0) + v.pores_ml;
+	return g != nullptr && g->frit_area > 0.0 ? sucked : std::max(g != nullptr ? g->drained_ml(v.solid_ml) : 0.0, sucked);
+}
+// (Stage 773) a drop at a drained funnel's tip, over what it keeps
+constexpr double DRAINED_DROP_ML = 0.1;
 
 } // namespace
 
@@ -344,6 +355,9 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 	}
 	if (q.what == "liquid_ml") {
 		return v->liquid_ml;
+	}
+	if (q.what == "free_ml") { // (Stage 1345, GAME_SPEC §13.3) its liquid over what `drained` lets it keep: 0 once drained
+		return v->kind == "vessel" ? std::optional<double>(std::max(v->liquid_ml - kept_ml(*v) - DRAINED_DROP_ML, 0.0)) : std::nullopt;
 	}
 	if (q.what == "solid_ml") { // its solids, not its wall (§13.3, Stage 26)
 		return v->solid_ml;
@@ -765,6 +779,8 @@ std::string label(const LabView &view, const Quantity &q) {
 		what = "solids and liquids";
 	} else if (q.what == "liquid_ml") {
 		what = "liquid";
+	} else if (q.what == "free_ml") {
+		what = "liquid a filter does not keep";
 	} else if (q.what == "solid_ml") {
 		what = "solids";
 	} else if (q.what == "mass_g") {
@@ -1331,6 +1347,11 @@ bool holds(const Cond &c, const CondContext &x) {
 	}
 	if ((c.liquid_above_ml && !(v.liquid_ml > *c.liquid_above_ml)) || (c.liquid_below_ml && !(v.liquid_ml < *c.liquid_below_ml))) {
 		return false;
+	}
+	if (c.drained) { // (Stage 773) what its paper and its residue keep, and a drop at its tip
+		if (!(v.liquid_ml < kept_ml(v) + DRAINED_DROP_ML) != !*c.drained) {
+			return false;
+		}
 	}
 	if (!c.species.empty()) {
 		const double g = grams(v, c.species) + (c.walls.value_or(false) ? grams_on_walls(v, c.species) : 0.0);

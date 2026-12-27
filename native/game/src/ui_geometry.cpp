@@ -74,7 +74,10 @@ auto Ui::Impl::balloon_shape(const ItemView &v) const -> std::shared_ptr<const g
 		balloon_drawn.erase(v.id);
 		return nullptr;
 	}
-	std::shared_ptr<const glass::Vessel> now = balloon::vessel(v.gas_ml + v.condensed_ml, balloon_mouth_cm(v), rubber_g(v));
+	// (Stage 1623, SM1) its neck at the radius it is drawn at: rolled onto a mouth or off it over NECK_S
+	const auto neck = necks.find(v.id);
+	const double mouth = neck != necks.end() ? neck->second.at(clock) : balloon_mouth_cm(v);
+	std::shared_ptr<const glass::Vessel> now = balloon::vessel(v.gas_ml + v.condensed_ml, mouth, rubber_g(v));
 	// (GAME_SPEC §13 A balloon's shape) held while it moves by no more than a quarter of the screen's pixel at the view (SM1:
 	// the picture within that of the shape it holds), so a balloon filling by a sliver a frame is not traced anew each frame
 	std::shared_ptr<const glass::Vessel> &held = balloon_drawn[v.id];
