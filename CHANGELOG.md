@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1656; the shadow's reviewer is shown the ask and the user's answers)
+
+- `docs/TDD_1642_THE_SHADOW.md`. `make review-shadow` gives its reviewer the signed ask and the user's cited answers; a finding that such an
+  answer allows is kept as minor. Tooling only; the review gate is not changed.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
