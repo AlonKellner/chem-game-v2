@@ -1,9 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-27, Stage 1634; puzzle 25: a stirred unseeded cup starts by itself, and the puzzle says so)
-
-- Goals review (PZ1): run on the old goal, the cold cup stirred with no seed gives 2.2 g by 25 min and 2.5 g by 30: physics, kept; the explanation and the walk-through say it, and a test holds the measured numbers (`docs/TDD_1634_GOALS_REVIEW_25.md`). No kernel change, no record.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -280,6 +276,10 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1657.1 (2026-12-27, Stage 1634; puzzle 25: a stirred unseeded cup starts by itself, and the puzzle says so)
+
+- Goals review (PZ1): run on the old goal, the cold cup stirred with no seed gives 2.2 g by 25 min and 2.5 g by 30: physics, kept; the explanation and the walk-through say it, and a test holds the measured numbers (`docs/TDD_1634_GOALS_REVIEW_25.md`). No kernel change, no record.
 
 ## 0.1657.0 (2026-12-27, Stage 1657; make kernel-check runs the boiling layers too)
 
