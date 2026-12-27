@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1616; a layer is only a depth)
+
+- **A layer is only a depth** (GAME_SPEC 0.1620.2, §12 "A ray is followed layer by layer";
+  `docs/TDD_1616_LANDING_SCENE.md`; inbox q1736 A, folding 1587): a held body that meets a body of the bench in the
+  room is traced on the bench's layer at its own depth (`optics_scene.cpp`'s re-home); a layer's flat things are met by
+  depth against the complex a ray goes through, and a reflected or branched ray meets its own layer's (pass and
+  truth); a complex's trace starts before its nearest member; the hand's ease is kept to a landing's end
+  (`ui_compose.cpp`). Peroxide's landings, crystal_violet's and seed's are smooth on the walk; frame time on the carry
+  play is under its baseline at every mark. Re-aimed, listed for the user: O25's self-test moves the frame two pixels,
+  not one (`test_lwir.cpp`). Tests: `test_depth_true.cpp` (a tube in front of a beaker and of a clamp's bar),
+  `test_emptied_tube.cpp` (peroxide's landing ends).
+
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
