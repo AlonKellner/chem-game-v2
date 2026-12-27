@@ -27,6 +27,41 @@ def finding(severity, text="it is wrong"):
     return {"severity": severity, "category": "c", "file": "a.cpp", "line": 1, "text": text}
 
 
+def stopped(d, run_dir):
+    """The model's own call, before a stand-in for claude that keeps a record as it does and stops on its dollars."""
+    bin_, where = os.path.join(d, "bin"), os.path.join(G.PROJECTS, "-x-audit")
+    os.makedirs(bin_); os.makedirs(where, exist_ok=True)
+    with open(os.path.join(bin_, "claude"), "w") as f:
+        f.write('#!/bin/sh\ncat > /dev/null\necho "$@" > "%s/argv"\ncat "%s/out"\n' % (d, d))
+    os.chmod(os.path.join(bin_, "claude"), 0o755)
+    schema = A.shape(summary=A.TEXT)
+    use = lambda i, said, model=A.MODEL: {"type": "assistant", "message": {"model": model, "content": [{"type": "tool_use", "id": i, "name": "StructuredOutput", "input": said}]}}
+    result = lambda i, words: {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": i, "content": words}]}}
+    task, ok, no = {"type": "user", "message": {"content": "TASK"}}, "Structured output provided successfully", "Output does not match required schema: x"
+    path = os.environ["PATH"]
+
+    def call(record, before=0.0, **out):
+        with open(os.path.join(where, "sid.jsonl"), "w") as f:
+            f.writelines(json.dumps(e) + "\n" for e in record)
+        json.dump({"session_id": "sid", "is_error": True, "subtype": "error_max_budget_usd", "total_cost_usd": 3.0, "modelUsage": {A.MODEL: {}}, **out}, open(os.path.join(d, "out"), "w"))
+        os.environ["PATH"] = bin_ + os.pathsep + path
+        try:
+            return A.ask_model("s", "t", schema, run_dir, 1.5, resume="sid" if before else None, before=before)
+        except G.Unknown as e:
+            return None, None, e.usd
+        finally:
+            os.environ["PATH"] = path
+    good = {"summary": "whole"}
+    assert call([task, use("a", {}), result("a", no), use("b", good), result("b", ok)]) == (good, "sid", 3.0), "a finished answer thrown away"
+    for record in ([task, use("a", good)], [task, use("a", good), result("a", no)], [task, use("a", {"x": 1}), result("a", ok)],
+                   [task, use("a", good, "claude-haiku-5-5"), result("a", ok)], [task, use("a", good), result("a", ok), task], []):
+        assert call(record) == (None, None, 3.0), record
+    # another failure is no answer, whatever its record holds; and a resumed run counts the dollars before it once
+    assert call([task, use("a", good), result("a", ok)], subtype="error_during_execution")[0] is None
+    got = call([], before=1.25, is_error=False, subtype="success", structured_output=good)
+    assert got == (good, "sid", 1.75) and "--max-budget-usd 2.75" in open(os.path.join(d, "argv")).read(), got
+
+
 def self_test():
     saved = {k: getattr(G, k) for k in ("ROOT", "REPO", "PROJECTS", "MAIN")}, os.environ.get("CHEM_INBOX")
     with tempfile.TemporaryDirectory() as d:
@@ -41,6 +76,7 @@ def self_test():
             now = time.time()
             write = lambda name, text: open(os.path.join(repo, name), "w", encoding="utf-8").write(text)
             write("a.cpp", "0\n"); write("tools/review/" + A.PROMPT, "audit well\n")
+            write("tools/review/required.json", '{"whose": "the user"}')
             write("tools/review/routing.json", json.dumps({"order": ["full"], "routes": {}, "default": "full", "rules": [], "not_read": []}))
             g("init", "-q", "-b", "main"); g("add", "-A"); g("commit", "-qm", "base")
             shas = {}
@@ -113,9 +149,9 @@ def self_test():
             fails, given = set(), {}
             open(os.path.join(box, "efficiency.log"), "w").write("usage on pace\n")
 
-            def auditor(system, text, schema, cwd, most, resume=None):
+            def auditor(system, text, schema, cwd, most, resume=None, before=0.0):
                 task = text.split()[1].strip(".")
-                asked.append((task, text, most, resume, os.path.exists(os.path.join(cwd, "a.cpp"))))
+                asked.append((task, text, most, resume, os.path.exists(os.path.join(cwd, "a.cpp")), before))
                 if task == "DAY":
                     given.update({n: open(os.path.join(cwd, "AUDIT", n), encoding="utf-8").read() for n in os.listdir(os.path.join(cwd, "AUDIT")) if n != "reviews"})
                 if task in fails:
@@ -134,6 +170,8 @@ def self_test():
                 fails.clear(); os.remove(os.path.join(G.folder(), "audits.jsonl")); asked.clear()
                 assert run(if_due=True) == 0
             tasks = [a[0] for a in asked]
+            assert asked[1][5] == 1.0 and '"default": "full"' in asked[-1][1] and '"whose": "the user"' in asked[-1][1], "the day's decision without the rules it decides on"
+            assert asked[-1][2] >= A.DECIDE_USD and f"${asked[-1][2]:.2f}" in asked[-1][1][:80], asked[-1][1][:80]
             assert tasks[-1] == "DAY" and tasks[:2] == ["BLIND", "COMPARE"] and asked[1][3] == "sess" and asked[0][4], tasks
             assert "it is wrong" not in asked[0][1] and "no finding" not in asked[0][1], "told of its reviews before it judged"
             assert "Mend all, then ask" in asked[-1][1] and "nobody said it" in asked[-1][1] and shas[1, 0] in asked[-1][1]
@@ -153,6 +191,12 @@ def self_test():
             assert A.blocks()[0]["outcome"] == "confirmed" and A.card(now)["audit_usd"] > 0
             with contextlib.redirect_stdout(io.StringIO()) as said:
                 assert run(if_due=True) == 0 and "not due" in said.getvalue() and len(put) == 1
+            # a compare that fails leaves what was seen blind
+            fails.add("COMPARE")
+            one = A.looked_at(dict(lands[0]), "x", "s", A.runs(), auditor)
+            fails.clear()
+            assert one["failed"] and one["blind"]["findings"] and one["cost_usd"] == 1.25, one
+            stopped(d, run_dir=repo)
             # its budget: the first three's, then its own word within the bounds; one at a time
             said_ = lambda *usd: [{"said": {"budget_usd": u}} for u in usd] + [{"failed": "x"}]
             assert [A.budget(said_(*u)) for u in ((), (9, 9), (9, 9, 9), (9, 9, 1), (9, 9, 99))] == [15, 15, 9, 5, 2 * A.PCT_USD / 7]

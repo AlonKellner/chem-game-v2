@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1638; the audit keeps a finished answer)
+
+- **The daily audit keeps an answer given as its dollars ran out, counts a resumed run's dollars once, and reads who reviews what
+  before it decides** (tools only; `docs/TDD_1638_THE_AUDIT_KEEPS_ITS_ANSWER.md`).
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
