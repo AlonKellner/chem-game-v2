@@ -12,7 +12,7 @@ background sessions (.claude/settings.json), so that no session sits idle with n
            (Stage 747) and those sent off with & or nohup, whose end wakes nobody: run_in_background instead.
            (The Inbox, 2026-12-22: Screen sat 32 minutes in a foreground sleep 2900, Pack 22 in a foreground make land.)
 
-Neither acts outside a background session (no CLAUDE_JOB_DIR), nor in the Inbox's (SKIP), and stop can't loop: it says
+Neither acts outside a background session (no CLAUDE_JOB_DIR), nor in the Judge's (SKIP), and stop can't loop: it says
 nothing where Claude Code says the session is already stopping because of a hook (stop_hook_active), and says each
 WAITING once. Either one failing lets the session go on (exit 0): a hook never stops work by its own fault.
 
@@ -26,7 +26,7 @@ import re
 import sys
 import tempfile
 
-SKIP = ("Inbox",)
+SKIP = ("Judge", "Inbox")  # (Stage 1661: the signing session's name, and the one before)
 WAIT_MOST_S = int(os.environ.get("HOOK_WAIT_MOST_S", "240"))
 SAID = "stop_hook_said.json"
 
@@ -160,8 +160,9 @@ def self_test():
 		assert stop({}) is None
 		st(inFlight={"tasks": 0, "wake": {"at": 1}})
 		assert stop({}) is None
-		st(name="Inbox")
-		assert stop({}) is None and pretool({"tool_input": {"command": "sleep 2900"}}) is None
+		for name in ("Judge", "Inbox"):
+			st(name=name)
+			assert stop({}) is None and pretool({"tool_input": {"command": "sleep 2900"}}) is None, name
 		st()
 		bad = ["sleep 2900", "make land PRIORITY=1", "make -s ask-wait ID=4", "python3 -I tools/remote.py wait run/x/y",
 		       "while true; do sleep 30; done", "for i in $(seq 1 60); do grep -q x f && break; sleep 30; done",

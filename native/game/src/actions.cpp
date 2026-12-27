@@ -131,9 +131,9 @@ std::vector<PairAction> actions(const ItemView &v, const ItemView &t, bool instr
 	}
 	if (has_outlet(v) && t.kind == "vessel" && !residue_only(v)) {
 		// (Stage 52) a pipette, empty, draws to its mark from what it is dipped into; full, or a burette, stands on the
-		// vessel, its tip in the mouth, and drains into it (Stage 85: empty is no more than its tolerance)
-		const glass::Vessel *made = v.glassware == "pipette" ? glass_of(v) : nullptr;
-		out.push_back(made != nullptr && !(v.condensed_ml > made->tolerance_ml) ? drop_of("fill", "Draw it up") : drop_of("deliver", "Its tip in the mouth"));
+		// vessel, its tip in the mouth, and drains into it (Stage 85, 1631: empty is no more than its `empty_ml`)
+		const glass::Vessel *made = glass::drawing(v.glassware, v.nominal_ml);
+		out.push_back(made != nullptr && !(v.condensed_ml > made->empty_ml) ? drop_of("fill", "Draw it up") : drop_of("deliver", "Its tip in the mouth"));
 		return out;
 	}
 	if (is_stand(t) && takes_on(t)) {
