@@ -18,8 +18,10 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <functional>
+#include <map>
 #include <memory>
 #include <set>
 #include <string>
@@ -1217,4 +1219,459 @@ TEST_CASE("compounds: at a person's pace, an empty list's hint and message ease 
 	CHECK_MESSAGE(worst(chip_h) <= step, "the hint going out by a chip moved " << worst(chip_h) << " in a frame");
 	CHECK_MESSAGE(worst(chip_m) <= step, "the message moved " << worst(chip_m) << " in a frame");
 	CHECK(chip_h.back() == 0);
+}
+
+// ---- Stage 1613 (SM1): a species met while the list is open lays it anew as a search's change does: the new rows ease in, the rows below
+// glide, an empty line fades, the scroll stays where it is. The species is met as the game meets them: the jar handled on the bench
+// (a press on "item:jar" is the lab's meet_frame), the notebook open beside it.
+namespace {
+
+struct Trace {
+	std::map<std::string, std::vector<float>> y; // a row's top each frame it is on the screen (-1000 where it is not)
+	std::map<std::string, std::vector<int>> alpha; // a text's alpha each frame (0 where it is not drawn)
+	std::vector<float> card; // (Stage 1613) the share of the card named CARD each frame (0 where there is none)
+	std::vector<std::map<std::string, std::array<float, 3>>> chips; // (Stage 1613) each frame, each text drawn on the label chips' lines: x, y, alpha
+};
+
+// the texts drawn on the label chips' two lines (the notebook's top 64 + 176 + 34 on, above the list at 64 + 280)
+std::map<std::string, std::array<float, 3>> chip_texts(Hand &hand) {
+	std::map<std::string, std::array<float, 3>> out;
+	const lab::DrawList &list = hand.ui->draw();
+	for (const lab::DrawCommand &c : list.commands) {
+		if (c.type == lab::DrawCommand::Text && c.y > 270.0f && c.y < 335.0f && c.x > 800.0f) {
+			out[list.text.c_str() + c.first] = { c.x, c.y, static_cast<float>(c.color & 0xffu) };
+		}
+	}
+	return out;
+}
+
+float card_share(const lab::Ui &ui, const std::string &name) {
+	for (const lab::Ui::NameCardView &c : ui.name_cards()) {
+		if (c.name == name) {
+			return c.share;
+		}
+	}
+	return 0.0f;
+}
+
+// the hand to the jar and a press on it, every frame from the first of the glide to FRAMES after the press looked at (the lab
+// meets what it handles in whichever frame it does: the trace holds them all)
+Trace handle_jar(Hand &hand, const std::vector<std::string> &rows, const std::vector<std::string> &texts, int frames, const std::string &card = {}) {
+	float jx = 0.0f, jy = 0.0f;
+	REQUIRE_MESSAGE(hand.seen("item:jar", jx, jy), "the jar is not on the screen");
+	Trace t;
+	const auto look = [&] {
+		hand.frame();
+		for (const std::string &r : rows) {
+			float px = 0.0f, py = 0.0f;
+			t.y[r].push_back(hand.seen("compendium:" + r, px, py) ? py : -1000.0f);
+		}
+		for (const std::string &s : texts) {
+			t.alpha[s].push_back(std::max(hand.alpha_of(s), 0));
+		}
+		if (!card.empty()) {
+			t.card.push_back(card_share(*hand.ui, card));
+		}
+		t.chips.push_back(chip_texts(hand));
+	};
+	const float ax = hand.x, ay = hand.y;
+	for (int k = 1; k <= 24; ++k) { // (the glide, 0.4 s)
+		const double u = k / 24.0;
+		const float e = static_cast<float>(u * u * u * (10.0 - 15.0 * u + 6.0 * u * u));
+		hand.x = ax + (jx - ax) * e;
+		hand.y = ay + (jy - ay) * e;
+		look();
+	}
+	for (int k = 0; k < 6; ++k) {
+		look();
+	}
+	REQUIRE_MESSAGE(hand.ui->name_at(hand.x, hand.y) == "item:jar", "at the jar: " << hand.ui->name_at(hand.x, hand.y));
+	for (int k = 0; k < frames; ++k) {
+		hand.held = k == 0;
+		look();
+	}
+	hand.held = false;
+	return t;
+}
+
+const int STEP_1613 = static_cast<int>(std::ceil(255.0 * (1.0 / 60.0) / 0.15)) + 3; // (the views' own limit: a card's fade)
+
+// the label chips frame by frame: none comes, goes or jumps at once (its strength by the views' step, its place by a step of the glide)
+void check_chips(const Trace &t) {
+	for (size_t k = 1; k < t.chips.size(); ++k) {
+		std::set<std::string> names;
+		for (const auto &[n, v] : t.chips[k]) {
+			names.insert(n);
+		}
+		for (const auto &[n, v] : t.chips[k - 1]) {
+			names.insert(n);
+		}
+		for (const std::string &n : names) {
+			const auto now = t.chips[k].find(n), was = t.chips[k - 1].find(n);
+			const float a1 = now == t.chips[k].end() ? 0.0f : now->second[2], a0 = was == t.chips[k - 1].end() ? 0.0f : was->second[2];
+			CHECK_MESSAGE(std::fabs(a1 - a0) <= static_cast<float>(STEP_1613), "chip \"" << n << "\", frame " << k << ": alpha " << a0 << " to " << a1);
+			if (now != t.chips[k].end() && was != t.chips[k - 1].end()) {
+				CHECK_MESSAGE((std::fabs(now->second[0] - was->second[0]) <= 30.0f && std::fabs(now->second[1] - was->second[1]) <= 30.0f), "chip \"" << n << "\", frame " << k << " moved at once");
+			}
+		}
+	}
+}
+
+bool chips_changed(const Trace &t) { // the chips drawn at the end are not the ones drawn at the start
+	std::set<std::string> a, b;
+	for (const auto &[n, v] : t.chips.front()) {
+		a.insert(n);
+	}
+	for (const auto &[n, v] : t.chips.back()) {
+		b.insert(n);
+	}
+	return a != b;
+}
+
+void check_eased(const Trace &t) {
+	for (const auto &[text, a] : t.alpha) {
+		for (size_t k = 1; k < a.size(); ++k) {
+			CHECK_MESSAGE(std::abs(a[k] - a[k - 1]) <= STEP_1613, text << ", frame " << k << ": " << a[k - 1] << " to " << a[k]);
+		}
+	}
+	for (const auto &[row, ys] : t.y) {
+		for (size_t k = 1; k < ys.size(); ++k) {
+			if (ys[k] > -999.0f && ys[k - 1] > -999.0f) {
+				CHECK_MESSAGE(std::fabs(ys[k] - ys[k - 1]) <= 44.0f * 6.0f / 9.0f, row << " jumped " << std::fabs(ys[k] - ys[k - 1]) << " px in frame " << k);
+			}
+		}
+	}
+}
+
+} // namespace
+
+TEST_CASE("compounds: at a person's pace, a species met with the list open eases in: the new row fades in, the rows below glide down, none changes at once (SM1) (Stage 1613)") {
+	Hand hand;
+	hand.remember({ "water" });
+	hand.open_compounds();
+	REQUIRE(hand.has_row("water"));
+	REQUIRE_FALSE(hand.has_row("malachite"));
+	float wx = 0.0f, wy0 = 0.0f;
+	REQUIRE(hand.seen("compendium:water", wx, wy0));
+	const Trace t = handle_jar(hand, { "water", "malachite" }, { "water", "malachite" }, 40);
+	REQUIRE(hand.has_row("malachite"));
+	check_eased(t);
+	// the new row came in over frames (not at full strength in one), and the row below went down by the new rows' room, over frames
+	const std::vector<int> &m = t.alpha.at("malachite");
+	CHECK(m.back() == 255);
+	CHECK(std::count_if(m.begin(), m.end(), [](int a) { return a > 0 && a < 255; }) >= 4);
+	const std::vector<float> &w = t.y.at("water");
+	REQUIRE(w.back() > -999.0f);
+	CHECK(w.back() >= wy0 + 44.0f); // (malachite's row, and its letter's head, above it)
+	CHECK(std::count_if(w.begin() + 1, w.end(), [&](float y) { return y > wy0 + 0.5f && y < w.back() - 0.5f; }) >= 4);
+	const std::vector<int> &wa = t.alpha.at("water");
+	CHECK(*std::min_element(wa.begin(), wa.end()) == 255); // (it stays)
+}
+
+TEST_CASE("compounds: at a person's pace, a species met into an empty list fades the empty line out as the row fades in (SM1) (Stage 1613)") {
+	Hand hand;
+	hand.remember({});
+	hand.open_compounds();
+	const std::string line = "nothing met yet: handle a vessel on the bench, or read a name's card";
+	REQUIRE(hand.alpha_of(line) == 255);
+	const Trace t = handle_jar(hand, { "malachite" }, { line, "malachite" }, 40);
+	REQUIRE(hand.has_row("malachite"));
+	check_eased(t);
+	const std::vector<int> &l = t.alpha.at(line);
+	CHECK(l.back() == 0);
+	CHECK(std::count_if(l.begin(), l.end(), [](int a) { return a > 0 && a < 255; }) >= 4); // (faded, not cut)
+	CHECK(t.alpha.at("malachite").back() == 255);
+}
+
+TEST_CASE("compounds: at a person's pace, a species met with the list scrolled keeps the scroll: no row is sent to the top (SM1) (Stage 1613)") {
+	Hand hand;
+	std::vector<std::string> met{ "sodium_chloride", "sodium_chloride_aq", "copper_sulfate_pentahydrate", "copper_sulfate", "water", "hydrochloric_acid_aq", "sodium_hydroxide_aq", "calcium_carbonate",
+		"copper_oxide", "carbon_dioxide", "silver_chloride", "barium_sulfate", "acetic_acid_aq", "ammonia_aq", "ethanol", "sodium_bicarbonate", "sodium_carbonate", "potassium_nitrate", "calcium_hydroxide" };
+	hand.remember(met);
+	hand.open_compounds();
+	std::vector<std::string> in_sight;
+	for (const std::string &r : hand.ui->compendium_rows()) {
+		in_sight.push_back(r);
+	}
+	REQUIRE(in_sight.size() >= 14); // (more than the list holds: it scrolls)
+	float lx = 0.0f, ly = 0.0f;
+	REQUIRE(hand.seen("compendium:" + in_sight.front(), lx, ly));
+	hand.glide(lx + 80.0f, ly, 0.4);
+	for (int notch = 0; notch < 6; ++notch) { // (a person's wheel: a notch a tenth of a second)
+		hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
+		hand.pause(0.1);
+	}
+	hand.pause(0.8);
+	std::string watched;
+	float start = 0.0f;
+	for (const std::string &r : in_sight) { // the last of the rows wholly in sight: the one the scroll took the most
+		float px = 0.0f, py = 0.0f;
+		if (hand.seen("compendium:" + r, px, py) && py > 200.0f && py < 800.0f) {
+			watched = r;
+			start = py;
+		}
+	}
+	REQUIRE_FALSE(watched.empty());
+	REQUIRE_FALSE(hand.seen("compendium:" + in_sight.front())); // (the first rows are scrolled out of sight)
+	const Trace t = handle_jar(hand, { watched }, { watched }, 40);
+	REQUIRE(hand.has_row("malachite"));
+	check_eased(t);
+	const std::vector<float> &ys = t.y.at(watched);
+	REQUIRE_MESSAGE(ys.back() > -999.0f, watched << " left the list: sent to the top");
+	CHECK_MESSAGE(std::fabs(ys.back() - start) <= 80.0f, watched << " moved " << ys.back() - start << " px: the list was not left where it was"); // (at most the new row and its head: 70 px; sent to the top, it would be most of the six notches, 264)
+}
+
+TEST_CASE("compounds: at a person's pace, the keyboard reaches the periodic table button, and Enter on it opens the table as the press does (Stage 1613)") {
+	Hand hand;
+	hand.remember(met_things());
+	hand.open_compounds();
+	std::string reached;
+	for (int k = 0; k < 400 && reached != "compendium:ptable"; ++k) {
+		hand.ui->key(lab::Ui::KeyTab);
+		hand.pause(0.05);
+		reached = hand.ui->focused();
+	}
+	REQUIRE_MESSAGE(reached == "compendium:ptable", "Tab never came to the button: " << reached);
+	hand.ui->key(lab::Ui::KeyEnter);
+	hand.pause(0.4);
+	CHECK(hand.ui->compendium_view() == "periodic table");
+	CHECK(hand.seen("ptable:29"));
+	// and the table's slots are reached by Tab on from there
+	std::string on;
+	for (int k = 0; k < 400 && on.rfind("ptable:", 0) != 0; ++k) {
+		hand.ui->key(lab::Ui::KeyTab);
+		hand.pause(0.05);
+		on = hand.ui->focused();
+	}
+	CHECK_MESSAGE(on.rfind("ptable:", 0) == 0, "Tab never came to a slot of the table: " << on);
+}
+
+TEST_CASE("compounds: at a person's pace, a label only ions have, pressed with the ions chip already on and a state filter held, lists the ion (Stage 1613)") {
+	Hand hand;
+	hand.remember(met_things());
+	hand.open_compounds();
+	hand.press("compendium:filter:ions");
+	hand.press("compendium:filter:solids");
+	hand.press("compendium:label:anion");
+	CHECK(hand.has_row("sulfate_ion"));
+	CHECK_FALSE(hand.ui->compendium_rows().empty());
+	CHECK(hand.alpha_of("no compound you have met matches") < 0);
+}
+
+// ---- Stage 1613 (review): a species met lays the list anew only where its rows or lines really change; a card open on a row that stays stays
+namespace {
+
+// a row's card opened by the pointer resting on its name (a press elsewhere would let go of a card, so the jar is handled by the keyboard:
+// focus on it, Enter), the rows and the card traced from the Enter on
+Trace handle_jar_with_card(Hand &hand, const std::string &species, const std::vector<std::string> &rows, const std::vector<std::string> &texts) {
+	float nx = 0.0f, ny = 0.0f;
+	REQUIRE(hand.seen("name:" + species, nx, ny));
+	hand.glide(nx, ny, 0.4);
+	hand.pause(0.8);
+	REQUIRE_MESSAGE(card_share(*hand.ui, "name:" + species) == doctest::Approx(1.0f), "the row's card is open");
+	hand.ui->focus("item:jar"); // (the keyboard's focus goes to the jar; the pointer stays on the row)
+	hand.pause(0.1);
+	REQUIRE(hand.ui->focused() == "item:jar");
+	REQUIRE(card_share(*hand.ui, "name:" + species) == doctest::Approx(1.0f)); // (the focus lets go of nothing)
+	Trace t;
+	hand.ui->key(lab::Ui::KeyEnter);
+	for (int k = 0; k < 40; ++k) {
+		hand.frame();
+		for (const std::string &r : rows) {
+			float px = 0.0f, py = 0.0f;
+			t.y[r].push_back(hand.seen("compendium:" + r, px, py) ? py : -1000.0f);
+		}
+		for (const std::string &s : texts) {
+			t.alpha[s].push_back(std::max(hand.alpha_of(s), 0));
+		}
+		t.card.push_back(card_share(*hand.ui, "name:" + species));
+	}
+	return t;
+}
+
+} // namespace
+
+TEST_CASE("compounds: at a person's pace, a species that adds no row met with a row's card open changes nothing: the card stays, no row eases (SM1) (Stage 1613)") {
+	Hand hand;
+	hand.remember({ "malachite", "carbon_dioxide", "steam" }); // (the jar then meets its air's nitrogen and oxygen alone: elements' simple substances, no row)
+	hand.open_compounds();
+	const std::vector<std::string> before = hand.ui->compendium_rows();
+	const Trace t = handle_jar_with_card(hand, "malachite", { "malachite" }, { "malachite" });
+	const std::vector<std::string> met = hand.ui->met_substances();
+	REQUIRE(std::find(met.begin(), met.end(), "nitrogen") != met.end()); // (it was met: the stamp moved)
+	CHECK(hand.ui->compendium_rows() == before);
+	for (size_t k = 0; k < t.card.size(); ++k) {
+		CHECK_MESSAGE(t.card[k] == doctest::Approx(1.0f), "the card, frame " << k << ": " << t.card[k]);
+	}
+	for (const int a : t.alpha.at("malachite")) {
+		CHECK(a == 255);
+	}
+	for (const float y : t.y.at("malachite")) {
+		CHECK(y == doctest::Approx(t.y.at("malachite").front()));
+	}
+}
+
+TEST_CASE("compounds: at a person's pace, a compound met that adds rows under a row whose card is open: the card stays with its row, the new rows ease (SM1) (Stage 1613)") {
+	Hand hand;
+	hand.remember({ "ethanol" }); // ("alcohol": first of the list; the jar's malachite, carbon dioxide and water vapour come in under it)
+	hand.open_compounds();
+	const Trace t = handle_jar_with_card(hand, "ethanol", { "ethanol", "malachite" }, { "alcohol", "malachite" });
+	REQUIRE(hand.has_row("malachite"));
+	check_eased(t);
+	for (size_t k = 0; k < t.card.size(); ++k) {
+		CHECK_MESSAGE(t.card[k] == doctest::Approx(1.0f), "the card, frame " << k << ": " << t.card[k]);
+	}
+	CHECK(t.alpha.at("malachite").back() == 255);
+}
+
+TEST_CASE("compounds: at a person's pace, with a state chip held, species met in one frame that add no row come before one that does: the row still eases in (SM1) (Stage 1613, review)") {
+	for (const char *chip : { "gases", "liquids" }) {
+		CAPTURE(chip);
+		const bool gases = std::string(chip) == "gases";
+		Hand hand;
+		hand.remember({ gases ? "ammonia" : "ethanol" });
+		hand.open_compounds();
+		hand.press(std::string("compendium:filter:") + chip);
+		const std::string added = gases ? "carbon_dioxide" : "steam"; // (the jar's malachite, a solid, adds no row under either chip: the next species of its frame does)
+		REQUIRE_FALSE(hand.has_row(added));
+		const Trace t = handle_jar(hand, { gases ? "ammonia" : "ethanol", added }, { gases ? "carbon dioxide" : "water vapour" }, 40);
+		REQUIRE(hand.has_row(added));
+		check_eased(t);
+		const std::vector<int> &a = t.alpha.at(gases ? "carbon dioxide" : "water vapour");
+		CHECK(a.back() == 255);
+		CHECK(std::count_if(a.begin(), a.end(), [](int v) { return v > 0 && v < 255; }) >= 4); // (faded in, not at full strength at once)
+	}
+}
+
+TEST_CASE("compounds: at a person's pace, a second vessel that adds a row, handled a few frames into the first one's ease: the swap goes on, no row jumps (SM1) (Stage 1613, review)") {
+	Hand hand("data/benches/demo.json"); // (the demo bench: the jar's malachite, then the acid's water and sulfuric acid: each a row of its own; both left of the notebook)
+	hand.remember({ "ethanol" });
+	hand.open_compounds();
+	Trace t;
+	const std::vector<std::string> rows{ "ethanol", "malachite", "water", "sulfuric_acid_aq" };
+	const std::vector<std::string> texts{ "alcohol", "malachite" }; // (the rows' positions are watched for all; "water" and "sulfuric acid" are also words of the selected vessel's readout, so their text alone says nothing of the list)
+	const auto look = [&] {
+		hand.frame();
+		for (const std::string &r : rows) {
+			float px = 0.0f, py = 0.0f;
+			t.y[r].push_back(hand.seen("compendium:" + r, px, py) ? py : -1000.0f);
+		}
+		for (const std::string &s : texts) {
+			t.alpha[s].push_back(std::max(hand.alpha_of(s), 0));
+		}
+	};
+	hand.ui->focus("item:jar");
+	hand.pause(0.1);
+	hand.ui->key(lab::Ui::KeyEnter);
+	for (int k = 0; k < 30 && !hand.has_row("malachite"); ++k) { // (until the jar's species are met: its row is there, the swap under way)
+		look();
+	}
+	REQUIRE(hand.has_row("malachite"));
+	const size_t met_first = hand.ui->met_substances().size();
+	hand.ui->key(lab::Ui::KeyEscape); // (the jar let go, as a person puts it down)
+	look();
+	hand.ui->focus("item:acid");
+	look();
+	hand.ui->key(lab::Ui::KeyEnter);
+	for (int k = 0; k < 40; ++k) {
+		look();
+	}
+	CAPTURE(met_first);
+	REQUIRE_MESSAGE(hand.ui->met_substances().size() > met_first, "the second vessel met nothing new");
+	REQUIRE(hand.has_row("water"));
+	check_eased(t);
+}
+
+// ---- Stage 1613 (review): the label chips ease as the rows do
+TEST_CASE("compounds: at a person's pace, a species met that brings a new label chip eases it in, the others gliding, none at once (SM1) (Stage 1613, chips)") {
+	Hand hand("data/benches/demo.json");
+	hand.remember({ "water" });
+	hand.open_compounds();
+	const Trace t = handle_jar(hand, { "water", "malachite" }, { "malachite" }, 40);
+	REQUIRE(hand.has_row("malachite"));
+	REQUIRE(chips_changed(t)); // (malachite, a salt and a carbonate, brings chips water lacks)
+	check_chips(t);
+}
+
+TEST_CASE("compounds: at a person's pace, the first ion met with the ions chip off eases in the ion chips, the ions' own adding no row (SM1) (Stage 1613, chips)") {
+	Hand hand("data/benches/demo.json");
+	hand.remember({ "water", "sulfuric_acid_aq" }); // (the acid's vessel then meets its ions alone: no row, but the chips "ion", "cation", "anion")
+	hand.open_compounds();
+	const std::vector<std::string> before = hand.ui->compendium_rows();
+	Trace t;
+	const auto look = [&] {
+		hand.frame();
+		t.chips.push_back(chip_texts(hand));
+	};
+	hand.ui->focus("item:acid");
+	hand.pause(0.1);
+	look();
+	hand.ui->key(lab::Ui::KeyEnter);
+	for (int k = 0; k < 40; ++k) {
+		look();
+	}
+	MESSAGE("rows before " << before.size() << ", after " << hand.ui->compendium_rows().size()); // (the acid vessel's air may add a row too: the chips are what this test traces)
+	REQUIRE(chips_changed(t));
+	check_chips(t);
+}
+
+TEST_CASE("compounds: at a person's pace, with ions on, a label only ions have keeps the search and the state filter where they already match the ion (Stage 1613, review)") {
+	Hand hand;
+	hand.remember(met_things());
+	hand.open_compounds();
+	hand.press("compendium:filter:ions");
+	hand.press("compendium:filter:in solution");
+	hand.press("compendium:search");
+	for (const char c : std::string("sul")) {
+		hand.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+		hand.pause(0.1);
+	}
+	hand.ui->key(lab::Ui::KeyEnter);
+	hand.pause(0.4);
+	REQUIRE(hand.has_row("sulfate_ion"));
+	hand.press("compendium:label:anion");
+	CHECK(hand.has_row("sulfate_ion"));
+	CHECK(hand.alpha_of("sul") > 0); // (the search stays typed)
+	CHECK(hand.ui->compendium_rows().size() <= 2); // (and the filter held: only what "sul" and "in solution" leave)
+}
+
+// ---- Stage 1613 (the Inbox's rejection of 1740): ONLY the chips change. Everything the acid vessel meets but its ions is met first, so the
+// vessel's next species are ions alone: no row is added, a label chip is ("ion", "cation", "anion"). meet()'s chip comparison is what starts the ease.
+TEST_CASE("compounds: at a person's pace, a species met that adds label chips and no row eases the chips in, the rows untouched (SM1) (Stage 1613, chips only)") {
+	const chem::SpeciesTable &table = lab::builtin_table();
+	std::vector<std::string> before_met; // (what the acid vessel meets on a bench of its own)
+	{
+		Hand first("data/benches/demo.json");
+		first.ui->focus("item:acid");
+		first.pause(0.1);
+		first.ui->key(lab::Ui::KeyEnter);
+		first.pause(1.0);
+		before_met = first.ui->met_substances();
+	}
+	std::vector<std::string> remembered, ions;
+	for (const std::string &s : before_met) {
+		(cp::kind_of(table, s) == cp::Kind::Ion ? ions : remembered).push_back(s);
+	}
+	REQUIRE_FALSE(ions.empty()); // (the vessel does meet an ion)
+	Hand hand("data/benches/demo.json");
+	hand.remember(remembered);
+	hand.open_compounds();
+	const std::vector<std::string> rows = hand.ui->compendium_rows();
+	Trace t;
+	const auto look = [&] {
+		hand.frame();
+		t.chips.push_back(chip_texts(hand));
+	};
+	hand.ui->focus("item:acid");
+	hand.pause(0.1);
+	look();
+	hand.ui->key(lab::Ui::KeyEnter);
+	for (int k = 0; k < 40; ++k) {
+		look();
+	}
+	const std::vector<std::string> met = hand.ui->met_substances();
+	REQUIRE(met.size() > remembered.size()); // (the ions were met)
+	CHECK(hand.ui->compendium_rows() == rows); // (no row changed: only the chips)
+	REQUIRE(chips_changed(t));
+	check_chips(t);
 }
