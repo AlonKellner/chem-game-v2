@@ -68,7 +68,7 @@ TEST_CASE("tutorial: followed with its own gestures, step by step, it completes 
 	// GAME_SPEC §17: done when
 	CHECK(p.item("balloon").submitted);
 	CHECK(p.item("beaker").submitted);
-	CHECK(p.item("flask").submitted);
+	CHECK(p.item("crucible").submitted); // (Stage 773: the crystals handed in on their filter crucible)
 	// (Stage 591, the user 2026-12-20: 0.75 g. The wall's profile reads its neck colder than a 1 cm ring's mean did, as the
 	// half-millimetre reference has it: more of the malachite's steam lies there as dew, and more CO2 stays in the flask in its
 	// place, 0.218 g of 0.994 g, the total as it was: 0.776 g in the balloon)
@@ -77,11 +77,11 @@ TEST_CASE("tutorial: followed with its own gestures, step by step, it completes 
 	// slows at its end, the sulfate made holding the last of the acid as bisulfate, and the flask is warm meanwhile;
 	// Stage 321: the mixing terms lower the copper-laden acid's free hydrogen ions, the oxide's rate's driver: 24.9 g)
 	CHECK(p.grams("beaker", "water") > 24.0);
-	CHECK(p.grams("flask", "copper_sulfate_pentahydrate") > 8.9);
+	CHECK(p.grams("crucible", "copper_sulfate_pentahydrate") > 8.9);
 	CHECK(p.ui->lab().view().conserved);
 	REQUIRE(p.tutorial().results.size() == 4);
 	CHECK(p.drawn("Tutorial complete"));
-	CHECK(p.drawn("crystals in the flask: "));
+	CHECK(p.drawn("crystals in the crucible: "));
 	CHECK(p.ui->tutorial()->gestures().empty());
 	for (const std::string &r : p.tutorial().results) {
 		MESSAGE(r);
@@ -131,7 +131,7 @@ TEST_CASE("tutorial: played as a person plays it, slowly, at the speed it asks f
 		}
 	}
 	REQUIRE(p.tutorial().state == TutorialView::Complete);
-	CHECK(p.grams("flask", "copper_sulfate_pentahydrate") > 8.0);
+	CHECK(p.grams("crucible", "copper_sulfate_pentahydrate") > 8.0);
 	for (const std::string &r : p.tutorial().results) {
 		MESSAGE(r);
 	}
@@ -276,6 +276,29 @@ TEST_CASE("tutorial: a failure ends the run until a restart (Stage 12)") {
 		CHECK(t->view().state == TutorialView::Failed);
 		CHECK(t->view().failure.find("more than water") != std::string::npos);
 	}
+}
+
+TEST_CASE("tutorial: the demo's crystals are handed in in the crucible: the flask, the suction flask, a wet crucible and an empty one each fail with their own line (Stage 773)") {
+	std::string why;
+	const auto failure = [&](std::initializer_list<const char *> commands) {
+		std::unique_ptr<lab::Lab> l = lab::Lab::open(read("data/benches/lab.json"), why);
+		REQUIRE(l != nullptr);
+		std::unique_ptr<lab::Tutorial> t = lab::Tutorial::open(read("data/tutorials/demo.json"), l->view(), why);
+		REQUIRE_MESSAGE(t != nullptr, why);
+		for (const char *c : commands) {
+			REQUIRE_MESSAGE(l->command(c, why), c << ": " << why);
+			t->follow(l->view(), 1.0, l->failed());
+		}
+		REQUIRE(t->view().state == TutorialView::Failed);
+		return t->view().failure;
+	};
+	CHECK(failure({ R"({"do": "place", "item": "flask", "at": [10, 8]})", R"({"do": "submit", "item": "flask"})" }).find("the crucible of crystals go in") != std::string::npos);
+	CHECK(failure({ R"({"do": "place", "item": "suction", "at": [10, 8]})", R"({"do": "submit", "item": "suction"})" }).find("the crucible of crystals go in") != std::string::npos);
+	CHECK(failure({ R"({"do": "place", "item": "crucible", "at": [10, 8]})", R"({"do": "place", "item": "water_bottle", "at": [18, 8]})",
+				  R"({"do": "pour", "from": "water_bottle", "to": "crucible", "ml": 2})", R"({"do": "submit", "item": "crucible"})" })
+				  .find("before its crystals were dry") != std::string::npos);
+	CHECK(failure({ R"({"do": "place", "item": "crucible", "at": [10, 8]})", R"({"do": "submit", "item": "crucible"})" }).find("crucible was handed in without its crystals") !=
+		  std::string::npos);
 }
 
 TEST_CASE("tutorial: a report whose answer the notebook is too short for yet opens, as a game kept half way does; one that names what is not there does not (Stage 529)") {
