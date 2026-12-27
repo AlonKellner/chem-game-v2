@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1670; a solved puzzle shows its next button)
+
+- **A solved puzzle shows a "next puzzle" button** (GAME_SPEC §13.7 "In sequence", §18 NX1; `docs/TDD_1670_NEXT_AFTER_SOLVED.md`; the user's
+  play note 13): the "next" that lived in the help card, folded to a tab and shown only with the order switch on, was never
+  seen. Now while the puzzle shown is solved a button stands in the room's top strip, fades in over 0.25 s, and opens the
+  next puzzle in the catalogue's order (the last puzzle's reads "back to the puzzles" and opens the list), with the order
+  switch on or off. Tests: `test_puzzle_next_1670.cpp`, at a person's pace.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
