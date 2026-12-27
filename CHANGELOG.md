@@ -281,6 +281,10 @@
 
 - **A bar of two sides** (GAME_SPEC §13.26, "The bar's two sides"; `docs/TDD_1665_BAR_TWO_SIDES.md`; the user, 2026-12-27: "two copies or sides, with a small gap"): every bar (pour, target, tap, card) is two columns 8 px apart: the left evenly spaced in mL as before, the right evenly spaced in layers (the bed, each layer and the air over them one slot each, a line between every two, the layer the pointer is on outlined, the target line at its place on both). Its writing stays out of the pair. The target's reading by side is S2c. Test: `test_bar_boundaries.cpp`, at a person's pace.
 
+## 0.1672.2 (2026-12-27, Stage 1648; a puzzle's number is its place in the sequence)
+
+- The user, 2026-12-27: "the index should be the actual index along the sequence". The screen numbers the puzzles 1 to N by their place in the list (no "2a", no jumps), renumbering as the list changes; the `number` in `data/puzzles.json` is now the walk-through label of the docs, not shown. `docs/roadmap/PUZZLE_PLACES.md` maps them (`tools/puzzle_places.py`). `docs/TDD_1648_NUMBERS_BY_PLACE.md`.
+
 ## 0.1672.1 (2026-12-27, Stage 1671; a dry layer that holds only gas)
 
 - `docs/TDD_1671_A_DRY_LAYER_OF_GAS.md`. A layer of a vessel that had lost its liquid and still held a trace of gas made the kernel go round

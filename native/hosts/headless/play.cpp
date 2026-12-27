@@ -74,7 +74,7 @@ std::string report_of(lab::TextPlayer &player, const std::string &id, const std:
 } // namespace
 
 // play EXPERIMENT [--catalogue FILE] [--actions N] [--script FILE] [--journal OUT] [--report OUT] [--framed]
-// play --sequence [PUZZLE] [--progress FILE] ...: (Stage 1435) the puzzles in sequence, from PUZZLE (an id or its number;
+// play --sequence [PUZZLE] [--progress FILE] ...: (Stage 1435) the puzzles in sequence, from PUZZLE (an id or its place in the sequence, as the screen numbers it;
 // every one before it let in) or from the first not solved; FILE's progress read at the start (made if missing) and written
 // at each change, never the player's own; without it, a fresh start in memory
 // exit 0: the play ended (however it went); 2: it could not begin, or a file could not be written
@@ -145,9 +145,10 @@ int play(int argc, char **argv) {
 		const nlohmann::json none = nlohmann::json::array();
 		const nlohmann::json &all = list.is_object() && list.contains("experiments") ? list.at("experiments") : none;
 		const nlohmann::json done = progress.is_object() ? progress.value("done", nlohmann::json::array()) : nlohmann::json::array();
+		int place = 0;
 		for (const auto &e : all) {
 			const std::string pid = e.value("id", std::string());
-			const bool numbered = e.contains("number") && e["number"].is_number_integer() && std::to_string(e["number"].get<int64_t>()) == id;
+			const bool numbered = std::to_string(++place) == id; // (Stage 1648) its place in the sequence, as the screen numbers it
 			if (!id.empty() && (pid == id || numbered)) {
 				id = pid;
 				if (progress.is_object()) {
