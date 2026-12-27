@@ -222,12 +222,6 @@ void Pupil::move(float x0, float y0, float x1, float y1, bool down) {
 
 bool Pupil::person(const TutorialGesture &g, std::string &why) {
 	frames(90); // reading the card, finding the thing
-	if (std::getenv("CHEM_PERSON_TRACE") != nullptr) {
-		const View v = ui->view();
-		float qx = -1, qy = -1;
-		const bool found = ui->locate(g.what, qx, qy);
-		std::fprintf(stderr, "person gesture %s%s: view %g (%g, %g) located %d (%g, %g)\n", g.what.c_str(), g.drag ? (" to " + g.to).c_str() : "", v.scale, v.x, v.y, found ? 1 : 0, qx, qy);
-	}
 	if (!g.type.empty()) {
 		for (const char c : g.type) {
 			ui->key(Ui::KeyText, static_cast<uint32_t>(c));
@@ -333,15 +327,6 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 			return false;
 		}
 		frames(30);
-		if (std::getenv("CHEM_PERSON_TRACE") != nullptr) {
-			float fx = -1, fy = -1;
-			const bool bar = ui->locate(g.what, fx, fy);
-			const View v = ui->view();
-			for (const ItemView &it : LabView(ui->lab().view()).items) {
-				std::fprintf(stderr, "  item %s %s col %d row %d runs_into '%s'\n", it.id.c_str(), it.place.c_str(), it.col, it.row, it.runs_into.c_str());
-			}
-			std::fprintf(stderr, "person fill: view %g (%g, %g) vessel (%g, %g) bar %d at (%g, %g)\n", v.scale, v.x, v.y, vx, vy, bar ? 1 : 0, fx, fy);
-		}
 	}
 	if (!reach(g.what, x0, y0, false)) {
 		why = "not on the screen: " + g.what + where();
@@ -350,10 +335,6 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 	if (g.what.rfind("fill:", 0) == 0) {
 		x1 = x0; // (Stage 1412: pressed where the bar's height is)
 		y1 = y0;
-	}
-	const bool trace_fill = std::getenv("CHEM_PERSON_TRACE") != nullptr && g.what.rfind("fill:", 0) == 0;
-	if (trace_fill) {
-		std::fprintf(stderr, "  before press at (%g, %g): %s\n", x0, y0, ui->stand_trace().c_str());
 	}
 	if (g.what.rfind("item:", 0) == 0 || g.what.rfind("supply:", 0) == 0) { // (Stage 1206: a supply by its own name, as an item)
 		// an item is carried (Stage 27): a click picks it up, it follows the pointer, a click puts it down (onto a vessel
@@ -383,14 +364,6 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 	}
 	ui->pointer(x0, y0, true);
 	frame(1.0 / 60.0);
-	if (trace_fill) {
-		std::fprintf(stderr, "  after press: %s | message '%s' failed %d step %lld\n", ui->stand_trace().c_str(), ui->message().c_str(), ui->lab().failed() ? 1 : 0, static_cast<long long>(ui->lab().step()));
-		for (const ItemView &it : LabView(ui->lab().view()).items) {
-			if (it.kind == "water_tap" || it.id == "beaker_250ml") {
-				std::fprintf(stderr, "    %s cap %g liquid_ml %g runs_into '%s'\n", it.id.c_str(), it.cap, it.liquid_ml, it.runs_into.c_str());
-			}
-		}
-	}
 	if (g.drag && !reach(g.to, x1, y1, true)) { // (Stage 679: found again, a panel shut as it was taken)
 		ui->pointer(px, py, false);
 		why = "not on the screen: " + g.to + where();
@@ -415,15 +388,6 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 	}
 	ui->pointer(x1, y1, false);
 	frame(1.0 / 60.0);
-	if (trace_fill) {
-		frames(60);
-		std::fprintf(stderr, "  one second after: %s | step %lld\n", ui->stand_trace().c_str(), static_cast<long long>(ui->lab().step()));
-		for (const ItemView &it : LabView(ui->lab().view()).items) {
-			if (it.kind == "water_tap" || it.id == "beaker_250ml") {
-				std::fprintf(stderr, "    %s cap %g liquid_ml %g\n", it.id.c_str(), it.cap, it.liquid_ml);
-			}
-		}
-	}
 	return true;
 }
 

@@ -720,7 +720,6 @@ public:
 	bool flame_floor(std::string_view burner, double &gap_m, int &over) const;
 	// (Stage 290) whether a name is the bench's and lies past the view now (its "whole" would show it)
 	bool past_view(std::string_view what) const;
-	std::string stand_trace() const; // (Stage 1669, a diagnostic) the standing vessel's fill bar's state: what the pointer is on, the bar's rectangle
 	// (Stage 234, GAME_SPEC §13.11) its inverse: the name of what is at a place of the screen ("" for nothing named), as
 	// a tutorial's gesture names it; `from` where a drag began, "" for a press (a probe's: a place within an item, a
 	// plunger's: a volume; an item carried: what stands on the bench)
