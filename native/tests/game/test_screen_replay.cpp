@@ -109,11 +109,13 @@ TEST_CASE("screen replay: a play recorded through the screen (a bench set up, a 
 	CHECK(frames > 1);
 	std::unique_ptr<lab::ScreenReplay> replay = lab::ScreenReplay::open(r.journal, why);
 	REQUIRE_MESSAGE(replay != nullptr, why);
-	CHECK(replay->frames() == r.frames);
+	// (Stage 1673: a hand's pour is recorded in its rounds, each a frame of the journal: the frames it holds are the "f" lines, as many as were played or more)
+	CHECK(replay->frames() == frames);
+	CHECK(frames >= static_cast<size_t>(r.frames));
 	CHECK_MESSAGE(replay->verify(), "record " << replay->differs_at() << ": " << replay->difference());
 	CHECK(replay->over());
 	CHECK(replay->ui().lab().digest() == r.digest);
-	CHECK(replay->frame() == r.frames);
+	CHECK(replay->frame() == frames);
 	// and the lab's layer alone, headless, as before (D5)
 	std::unique_ptr<lab::Replay> lab_only = lab::Replay::open(r.journal, why);
 	REQUIRE(lab_only != nullptr);
