@@ -317,3 +317,31 @@ TEST_CASE("tap stand: by the keys at a person's pace, the tap stopped by its sto
 	CHECK(std::fabs(spoken - held_then) <= 0.05 * held_then + 2.0);
 	CHECK(b.times_said() == 0); // (the fill line is not said: it was stopped short)
 }
+
+TEST_CASE("tap stand: at a person's pace, a press on the layers' column (the second side of its bar) starts no fill; one on the mL column does (Stage 1665)") {
+	Bench b;
+	float bx = 0.0f, by = 0.0f;
+	REQUIRE(b.ui->locate("item:beaker", bx, by));
+	b.go(bx, by, false);
+	b.frames(30);
+	REQUIRE(b.shown());
+	float tx = 0.0f, ty = 0.0f;
+	REQUIRE(b.ui->locate("bar:tap", tx, ty)); // (the mL column's middle: 14 px in; the layers' column starts 36 px in)
+	const float layers_x = tx + 24.0f; // (2 px into the layers' column)
+	b.go(layers_x, ty, false);
+	b.frames(10);
+	b.ui->pointer(layers_x, ty, true);
+	b.frames(2);
+	b.ui->pointer(layers_x, ty, false);
+	b.frames(240);
+	CHECK_MESSAGE(b.item("beaker").liquid_ml == doctest::Approx(0.0), "nothing filled from a press on the layers' column");
+	CHECK(b.times_said() == 0);
+	b.go(tx, ty, false);
+	b.frames(10);
+	b.ui->pointer(tx, ty, true);
+	b.frames(2);
+	b.ui->pointer(tx, ty, false);
+	b.go(tx + 300.0f, ty + 200.0f, false);
+	b.frames(600);
+	CHECK_MESSAGE(b.item("beaker").liquid_ml > 10.0, "the mL column's press fills it");
+}

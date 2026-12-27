@@ -751,13 +751,18 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		std::vector<int> &held = slot_layers[bar.item];
 		held.assign(slots, -1);
 		const int count = static_cast<int>(layers.size());
-		int lowest = -1;
 		for (const Band &b : bands) {
-			const int at = v.layers.empty() ? 0 : count - 1 - b.k;
-			held[std::min(b.slot, slots - 1)] = at;
-			lowest = lowest < 0 ? at : lowest;
+			held[std::min(b.slot, slots - 1)] = v.layers.empty() ? 0 : count - 1 - b.k;
 		}
-		if (bed_ml > 0.0 && !held.empty() && lowest >= 0) {
+		if (bed_ml > 0.0 && !held.empty()) {
+			// (the bed's slot: the lowest layer with liquid, or the lowest layer when none; 0 for one liquid)
+			int lowest = v.layers.empty() ? 0 : count - 1;
+			for (size_t k = v.layers.size(); k-- > 0;) {
+				if (v.layers[k].liquid_ml > 0.0) {
+					lowest = static_cast<int>(k);
+					break;
+				}
+			}
 			held[0] = lowest;
 		}
 	}

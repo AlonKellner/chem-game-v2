@@ -183,7 +183,7 @@ TEST_CASE("bar boundaries: at a person's pace, a pour's target bar has its lines
 		REQUIRE_MESSAGE(play.missed().empty(), play.missed());
 	}
 	const Marks m = marks_of(*ui, -1); // (both bars, both sides)
-	// (a pair: some line's x, and a line of the same height 36 px right of it, one for each column)
+	// (a pair: some line's x, and another line's x 36 px right of it, one for each column; the heights differ by design: a volume, a slot)
 	size_t pairs = 0;
 	for (const lab::DrawCommand &a : m.lines) {
 		for (const lab::DrawCommand &b : m.lines) {
@@ -338,17 +338,31 @@ TEST_CASE("bar boundaries: at a person's pace, the pointer on the layers' column
 			ui->draw();
 		}
 	};
-	// the pointer first on the mL column in the liquid, then on the layers' column in the liquid's slot (the lower half)
-	const lab::DrawCommand &f = ml.fills[0], &g = by.fills[0];
-	point(f.x + 0.5f * f.w, f.y + 0.5f * f.h);
-	const std::vector<std::string> from_ml = words(*ui);
-	point(g.x + 0.5f * g.w, g.y + 0.5f * g.h);
-	const std::vector<std::string> from_layers = words(*ui);
-	std::vector<std::string> only;
-	std::set_symmetric_difference(from_ml.begin(), from_ml.end(), from_layers.begin(), from_layers.end(), std::back_inserter(only));
-	std::string diff;
-	for (const std::string &w : only) {
-		diff += "[" + w + "]";
+	// the pointer first over the vessel above its liquid (no layer told yet: the card lacks "its liquid"), then straight onto the
+	// layers' column in the liquid's slot (the lower half), where the card tells it
+	float vx = 0.0f, vy = 0.0f;
+	REQUIRE(ui->locate("item:v", vx, vy));
+	float top_y = vy;
+	const auto has = [&](const char *w) {
+		const std::vector<std::string> all = words(*ui);
+		return std::find(all.begin(), all.end(), std::string(w)) != all.end();
+	};
+	// (up the vessel from its middle until the card is shown without a layer told: over the vessel, above its liquid)
+	const auto card_shown = [&]() {
+		const std::vector<std::string> all = words(*ui);
+		return std::any_of(all.begin(), all.end(), [](const std::string &w) { return w.rfind("liquid ", 0) == 0; });
+	};
+	bool above = false;
+	for (float up = 20.0f; up <= 200.0f && !above; up += 12.0f) {
+		top_y = vy - up;
+		point(vx, top_y);
+		above = card_shown() && !has("its liquid");
 	}
-	CHECK_MESSAGE(from_ml == from_layers, "the same words from either column over the liquid; differing: ", diff);
+	REQUIRE_MESSAGE(above, "the pointer over the vessel above its liquid, the card shown, no layer told");
+	const lab::DrawCommand &f = ml.fills[0], &g = by.fills[0];
+	point(g.x + 0.5f * g.w, g.y + 0.5f * g.h);
+	CHECK_MESSAGE(has("its liquid"), "the layers' column tells the liquid");
+	point(vx, top_y);
+	point(f.x + 0.5f * f.w, f.y + 0.5f * f.h);
+	CHECK_MESSAGE(has("its liquid"), "the mL column tells the same, straight from the same start");
 }
