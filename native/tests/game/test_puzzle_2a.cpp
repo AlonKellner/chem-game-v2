@@ -554,7 +554,6 @@ TEST_CASE("at a person's pace: a goal of the person's own is lost on its chip, a
 	// NOT a search for "lost" anywhere in the frame: 2a's own three vessel labels say it too, so that would pass with
 	// the chip drawing nothing at all. The chip is read through the tree, by its own name, below.
 	CHECK_MESSAGE(says("Something reached your hands"), "the reason is not drawn once the hand is empty");
-	CHECK_MESSAGE(says("Something reached your hands"), "the reason is not drawn once the hand is empty");
 	bool heard = false;
 	for (const lab::a11y::Element &e : ui->elements()) {
 		heard = heard || (e.name == "goals:unhurt" && e.value.find("lost") != std::string::npos);

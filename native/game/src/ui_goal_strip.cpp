@@ -345,7 +345,6 @@ auto Ui::Impl::goal_lost_line() const -> std::string {
 
 void Ui::Impl::goal_lost_draw() {
 	// the words the card still shows: kept while the alpha eases out, so a pick-up fades the card instead of cutting it
-	// the words the card still shows: kept while the alpha eases out, so a pick-up fades the card instead of cutting it
 	const std::string says = goal_lost_alpha > 0.0f && goal_lost_line().empty() ? goal_lost_said : goal_lost_line();
 	// (with no chip standing, the strip's own alpha is nought and the corner is still the right place: the line carries
 	// its own fade, and hides with Storage or a card as the chips do)
