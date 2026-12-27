@@ -340,7 +340,7 @@ jumped as rows were added (the room taken at once, the rows eased), a narrowing 
 
 1. **BLOCKER: the source box's clamp ran in the notebook too**, so on a long page (oxygen's) the box, once its marker scrolled away, stayed
    at the top of the notebook's view over the rows and took presses on their "›": "the notebook changes nothing" was false. The clamp (and
-   the list's) now runs only outside the notebook's host. The notebook's source box is pinned (`test_reference_body_pins.cpp`: oxygen's page,
+   the list's) now runs only outside the notebook's host. The notebook's source box is pinned (`test_reference_body_pins.cpp`: copper's page,
    a source open, read down a little, read to the end; numbers made on origin/main).
 2. **MAJOR: in a tab the box stayed at the view's edge after its marker left**, nothing showing what it belonged to, covering controls that
    `locate` still reported. In a tab the box now shows as much as its marker is in the view (`page_cite_share`: the part's own fade by how
@@ -354,6 +354,20 @@ jumped as rows were added (the room taken at once, the rows eased), a narrowing 
    a tab at the notebook's corner and width would have lost its "compounds" button and the clamps. `RefMap::notebook` is an explicit flag,
    set by the notebook's own paint and press path alone (`ref_map_of(REF_DESIGN, true)`); `identity()` stays what the arithmetic needs
    (the same map). A test puts a tab at the notebook's corner and size: the table has its button back, the search list is held within it.
+
+### The same review's second pass (of f8639acd1): one major, three minors
+
+1. **MAJOR: the source-box test asked the tree and `locate`, never what is painted.** It now reads the box's texts from the draw list: at full
+   alpha with the marker in view, none drawn once the marker is out, and the alpha's step a frame bounded as the fade's own formula says
+   (`1 - out / COMP_FADE_PX`, 14 design px: a page step of d design px moves it by 255 d / 14; d is the greatest step the marker made in
+   view, and must be under 14 or the test says so). Shown failing with `* page_cite_share()` dropped from the paint.
+2. **`page_cite_share` was 1 in a tab with no marker on the page** while `page_cite_rect` is empty at the design's corner: an empty card painted
+   outside the tab for the ~0.15 s the box fades after "work it out" is pressed again. It is 0 there (the notebook's stays 1: main's); a test
+   asks the answer again with a source open and checks RB1 on each frame.
+3. **Docs and the press.** The pin is on copper's page (the TDD said oxygen's). The box is pressed only while wholly shown, as it is found
+   and listed (`page_press`: `page_cite_share() >= 1`); a press on a half-faded box goes to what lies under it (a test).
+4. **`details_foot` was put back only where the map is not the identity**: a tab at the notebook's corner and width left the buttons' foot in
+   the details column's. It is put back for every host; the corner test also reads the tab as the list comes back.
 
 The pair test is still not shown to fail: the preserved list-work tip, which has the focus bug, passed it (run 124de9614), and no corruption of the cut
 code was tried; it guards the pick on main's behaviour and nothing more is claimed.

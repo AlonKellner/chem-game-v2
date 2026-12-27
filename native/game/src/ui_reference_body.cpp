@@ -118,8 +118,8 @@ auto Ui::Impl::paint_reference_body(const Rect &host) -> void {
 		for (size_t k = s0; k < name_spots.size(); ++k) {
 			name_spots[k].box = m.to_host(name_spots[k].box);
 		}
-		details_foot = foot;
 	}
+	details_foot = foot; // (every host puts it back: it has nothing to do with the map's arithmetic)
 }
 
 auto Ui::Impl::press_reference_body(const Rect &host, float x, float y) -> bool {

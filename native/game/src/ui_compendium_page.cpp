@@ -635,8 +635,11 @@ auto Ui::Impl::page_cite_marker(Rect &m) const -> bool {
 // (the part's own fade by how far it passes), and is found and pressed no more than that
 auto Ui::Impl::page_cite_share() const -> float {
 	Rect m;
-	if (in_notebook_host() || !page_cite_marker(m)) {
+	if (in_notebook_host()) {
 		return 1.0f;
+	}
+	if (!page_cite_marker(m)) {
+		return 0.0f; // (no marker on the page: its box has nothing to be beside, and is not drawn at the design's corner)
 	}
 	return page_part_shown(m);
 }
@@ -688,7 +691,7 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 		page_back_to();
 		return true;
 	}
-	if (page_cite_open && page_cite_share() > 0.0f && page_cite_rect().has(x, y)) {
+	if (page_cite_open && page_cite_share() >= 1.0f && page_cite_rect().has(x, y)) { // (wholly shown, as it is found: a half-faded box takes no press)
 		return true; // (its box read: it stays)
 	}
 	const double now = a11y_clock;

@@ -975,7 +975,40 @@ std::string cite_name(Hand &hand) {
 
 } // namespace
 
-TEST_CASE("reference body: in the tab a source's box shows only while its marker is in the view: it goes as the marker scrolls out, is not found, and comes back with the marker (SM1) (Stage 1649)") {
+namespace {
+
+// the texts the open source's box draws, read where its element's rectangle is (empty where it is not in the tree)
+std::set<std::string> box_texts(Hand &hand, const std::string &cite) {
+	std::set<std::string> out;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		if (e.name != cite) {
+			continue;
+		}
+		const lab::DrawList &list = hand.ui->draw();
+		for (const lab::DrawCommand &c : list.commands) {
+			if (c.type == lab::DrawCommand::Text && c.x >= e.x && c.x <= e.x + e.w && c.y >= e.y && c.y <= e.y + e.h) {
+				out.insert(list.text.c_str() + c.first);
+			}
+		}
+	}
+	return out;
+}
+
+// how strongly the box's texts are drawn now (the greatest alpha of any of them, 0 where none is drawn)
+int box_alpha(Hand &hand, const std::set<std::string> &texts) {
+	int a = 0;
+	const lab::DrawList &list = hand.ui->draw();
+	for (const lab::DrawCommand &c : list.commands) {
+		if (c.type == lab::DrawCommand::Text && texts.count(list.text.c_str() + c.first) != 0) {
+			a = std::max(a, static_cast<int>(c.color & 0xffu));
+		}
+	}
+	return a;
+}
+
+} // namespace
+
+TEST_CASE("reference body: in the tab a source's box shows only while its marker is in the view: no text of it is drawn once the marker is out, it fades as the marker passes the view's edge, and it comes back with the marker (SM1) (Stage 1649)") {
 	Hand hand;
 	open_copper(hand, MID);
 	REQUIRE(wheel_to(hand, MID, "page:source:molar_mass", 0.2f * MID.h, 0.5f * MID.h));
@@ -986,21 +1019,49 @@ TEST_CASE("reference body: in the tab a source's box shows only while its marker
 	float cx = 0.0f, cy = 0.0f;
 	CHECK(hand.seen(cite, cx, cy));
 	check_within(hand, MID, "the box and its marker in view");
-	// the page read on, a notch at a time, until the marker is out of the view
+	const std::set<std::string> texts = box_texts(hand, cite);
+	REQUIRE_MESSAGE(!texts.empty(), "no text is drawn in the box's rectangle");
+	CHECK(box_alpha(hand, texts) >= 250);
+	// the page read on, a notch at a time and a frame at a time, until the marker is out of the view. The box's alpha follows the fade of a part
+	// passing the view's edge: 1 - out / COMP_FADE_PX, out in design px; the page moves by at most the greatest step the marker made in view,
+	// so the alpha moves by at most 255 * step / (scale * 14) a frame (and a step under the fade's width keeps it a fade)
 	hand.glide(MID.x + MID.w * 0.5f, MID.y + MID.h * 0.5f, 0.3);
+	const float scale = MID.w / 530.0f;
+	float step = 0.0f, last_y = -1.0f;
+	int last_a = box_alpha(hand, texts), worst = 0, frames_left = 0;
 	bool gone = false;
 	for (int notch = 0; notch < 60 && !gone; ++notch) {
 		hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
-		hand.pause(0.45);
+		for (int k = 0; k < 30; ++k) {
+			hand.frame();
+			float my = 0.0f, mx = 0.0f;
+			if (hand.seen("page:source:molar_mass", mx, my)) {
+				step = last_y >= 0.0f ? std::max(step, std::fabs(my - last_y)) : step;
+				last_y = my;
+			} else {
+				last_y = -1.0f;
+				++frames_left;
+			}
+			const int a = box_alpha(hand, texts);
+			worst = std::max(worst, std::abs(a - last_a));
+			last_a = a;
+		}
 		gone = !hand.seen("page:source:molar_mass");
 	}
 	REQUIRE_MESSAGE(gone, "the marker never left the view");
+	CHECK_MESSAGE(frames_left > 0, "the marker was never out of view in a frame");
+	const float design_step = step / scale;
+	const bool fine = design_step > 0.0f && design_step < 14.0f;
+	REQUIRE_MESSAGE(fine, "the page moved " << design_step << " design px a frame: not a step under the fade's width (14)");
+	const int bound = static_cast<int>(std::ceil(255.0f * design_step / 14.0f)) + 2;
+	CHECK_MESSAGE(worst <= bound, "the box's alpha moved " << worst << " in a frame as its marker left, a step of " << design_step << " design px allows " << bound);
 	for (int k = 0; k < 3; ++k) { // (a little further: not even its edge)
 		hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
 		hand.pause(0.45);
 	}
 	CHECK_MESSAGE(cite_name(hand) == "", "the box is still in the tree after its marker left the view: " << cite_name(hand));
 	CHECK_FALSE(hand.seen(cite));
+	CHECK_MESSAGE(box_alpha(hand, texts) == 0, "the box's text is still drawn (alpha " << box_alpha(hand, texts) << ") with its marker out of the view");
 	check_within(hand, MID, "the marker out of view");
 	// read back: the marker returns, and the box open with it
 	bool back = false;
@@ -1012,7 +1073,96 @@ TEST_CASE("reference body: in the tab a source's box shows only while its marker
 	REQUIRE(back);
 	hand.pause(0.6);
 	CHECK_MESSAGE(cite_name(hand) == cite, "the box did not come back with its marker");
+	CHECK(box_alpha(hand, texts) >= 250);
 	check_within(hand, MID, "the marker back in view");
+}
+
+TEST_CASE("reference body: a press on a source's box that is half faded, its marker at the view's edge, is not taken by the box: it goes to what lies under it (Stage 1649)") {
+	Hand hand;
+	open_copper(hand, MID);
+	REQUIRE(wheel_to(hand, MID, "page:source:molar_mass", 0.2f * MID.h, 0.5f * MID.h));
+	hand.press("page:source:molar_mass");
+	hand.pause(0.6);
+	const std::string cite = cite_name(hand);
+	REQUIRE(cite != "");
+	const std::set<std::string> texts = box_texts(hand, cite);
+	REQUIRE(!texts.empty());
+	float bx = 0.0f, by = 0.0f;
+	REQUIRE(hand.seen(cite, bx, by));
+	// the page moved a pixel at a time (the pointer over the tab), until the box is half faded
+	hand.glide(MID.x + MID.w * 0.5f, MID.y + MID.h * 0.5f, 0.3);
+	bool half = false;
+	for (int px = 0; px < 600 && !half; ++px) {
+		hand.ui->pan(0.0f, -1.0f);
+		hand.pause(0.5);
+		const int a = box_alpha(hand, texts);
+		half = a >= 70 && a <= 185;
+	}
+	REQUIRE_MESSAGE(half, "the box was never half faded at rest");
+	// its place: where its text is drawn, as the screen shows it
+	float tx = 0.0f, ty = 0.0f;
+	{
+		const lab::DrawList &list = hand.ui->draw();
+		for (const lab::DrawCommand &c : list.commands) {
+			if (c.type == lab::DrawCommand::Text && texts.count(list.text.c_str() + c.first) != 0) {
+				tx = c.x + 12.0f;
+				ty = c.y - 4.0f;
+				break;
+			}
+		}
+	}
+	REQUIRE(MID.has(tx, ty));
+	hand.glide(tx, ty, 0.4);
+	hand.pause(0.1);
+	hand.click();
+	hand.pause(0.6);
+	// the page read back until the marker is in view: the box that took the press would be open still, and it was not the box's to take
+	bool back = false;
+	for (int notch = 0; notch < 80 && !back; ++notch) {
+		hand.ui->zoom(hand.x, hand.y, 1.1f);
+		hand.pause(0.45);
+		back = hand.seen("page:source:molar_mass");
+	}
+	REQUIRE(back);
+	hand.pause(0.6);
+	CHECK_MESSAGE(cite_name(hand) != cite, "the half-faded box took the press: it is open still");
+}
+
+TEST_CASE("reference body: a source open inside a calculator's answer, the answer worked out again: no card is painted outside the tab as the marker goes (RB1) (Stage 1649)") {
+	Hand hand;
+	open_silver(hand);
+	REQUIRE(wheel_to(hand, MID, "page:predict:with", 0.0f, 0.4f * MID.h));
+	hand.press("page:predict:with");
+	hand.type("nacl");
+	hand.pause(0.5);
+	hand.press("page:predict:pick:sodium_chloride_aq");
+	REQUIRE(wheel_to(hand, MID, "page:predict:run", 0.0f, 0.9f * MID.h));
+	hand.press("page:predict:run");
+	REQUIRE(wait_answer(hand, MID));
+	hand.pause(0.8);
+	REQUIRE(wheel_to(hand, MID, "page:source:predict:share:0", 0.0f, 0.9f * MID.h));
+	hand.press("page:source:predict:share:0");
+	hand.pause(0.6);
+	REQUIRE(cite_name(hand) != "");
+	// the conditions changed and the answer asked again: its parts go at once, the box fading as it goes
+	REQUIRE(wheel_to(hand, MID, "page:calc:minutes", 0.0f, 0.9f * MID.h));
+	hand.press("page:calc:minutes");
+	hand.type("7");
+	hand.ui->key(lab::Ui::KeyEnter);
+	hand.pause(0.1);
+	REQUIRE(wheel_to(hand, MID, "page:predict:run", 0.0f, 0.9f * MID.h));
+	float rx = 0.0f, ry = 0.0f;
+	REQUIRE(hand.seen("page:predict:run", rx, ry));
+	hand.glide(rx, ry, 0.4);
+	hand.pause(0.1);
+	hand.held = true;
+	for (int k = 0; k < 40; ++k) {
+		hand.frame();
+		hand.held = false;
+		const Extra body = body_of(hand, MID);
+		const std::string bad = check_RB1(body.list, body.first, body.count, MID);
+		CHECK_MESSAGE(bad == "", "frame " << k << " after the press: " << bad);
+	}
 }
 
 TEST_CASE("reference body: a tab at the notebook's own corner and size is a tab: the table has its button back to the list, and the search list is held within it (Stage 1649)") {
@@ -1041,6 +1191,11 @@ TEST_CASE("reference body: a tab at the notebook's own corner and size is a tab:
 	hand.type("nacl");
 	hand.pause(1.0);
 	check_within(hand, corner, "the search open, its button low in a tab at the notebook's corner");
+	// (the body's buttons are no part of the details' column, here too: the screen is the same with the tab shut as open, but for the tab's own commands)
+	hand.press("page:predict:with"); // (shut)
+	hand.press("page:back");
+	hand.pause(0.6);
+	check_within(hand, corner, "the list again, in a tab at the notebook's corner");
 }
 
 TEST_CASE("reference body: with the notebook and the tab both showing the page, a grey name pressed in the notebook has its card at the notebook's name, not at the tab's (Stage 1649)") {
