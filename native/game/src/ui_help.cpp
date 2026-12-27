@@ -118,7 +118,7 @@ auto Ui::Impl::help_layout_as(bool open) const -> std::vector<HelpPart> {
 		button_at("summary:close", "close", 80, "");
 		row_end();
 	} else {
-		words("", "", { e->title }, GUIDE); // (Stage 1365) its number and title: "48. Green"
+		words("", "", { e->title }, GUIDE); // (Stage 1365) its place and title: "45. Green"
 		if (sequence) { // (Stage 1435, §13.7 "In sequence") where each goes, or why it is locked
 			const int before = puzzle_beside(shown_k, -1), after = puzzle_beside(shown_k, 1);
 			const std::string lock_before = puzzle_lock(before);
