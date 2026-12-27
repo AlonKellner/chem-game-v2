@@ -413,12 +413,39 @@ TEST_CASE("balloon: filled at a person's pace, its pixels on the pass's own fram
 
 // (Stage 1647, a fault on main since Stage 1429: with a filled balloon on the bench and a burner's card up, a pointer move cost
 // 309 ms) every hit test re-solved and compared outlines (a Supplies copy sharing the id: not on this bench); a move that changes no balloon's state compares none. Counts, never milliseconds.
-TEST_CASE("balloon: a pointer move over a bench with a filled balloon and a burner's card up compares no balloon shape (Stage 1647)") {
+TEST_CASE("balloon: on the lab bench with a filled balloon taken from the cabinet, a burner lit and its card up, a pointer move compares no balloon shape (Stage 1647)") {
+	// Watch's measure: data/benches/lab.json (every item a supply: the cabinet's balloon and the bench's copy bear one id);
+	// the flask, chalk and acid, the balloon on, filled by the fizz; the burner under it, lit, its card up
 	const auto moves = [](bool legacy) {
-		std::unique_ptr<lab::Ui> ui = fizzing();
+		std::string why;
+		std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/lab.json");
+		std::stringstream text;
+		text << in.rdbuf();
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(text.str(), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
 		ui->set_balloon_hold_legacy(legacy);
-		for (int k = 0; k < 30; ++k) {
+		const auto must = [&](const nlohmann::json &command) {
+			std::string said;
+			REQUIRE_MESSAGE(ui->lab().command(command.dump(), said), command.dump() << ": " << said);
+		};
+		must({ { "do", "take" }, { "supply", "flask" }, { "at", { 20, 22 } } });
+		must({ { "do", "take" }, { "supply", "chalk" }, { "at", { 12, 23 } } });
+		must({ { "do", "take" }, { "supply", "hydrochloric" }, { "at", { 6, 23 } } });
+		must({ { "do", "take" }, { "supply", "balloon" }, { "at", { 26, 25 } } });
+		must({ { "do", "take" }, { "supply", "burner" }, { "at", { 34, 27 } } });
+		must({ { "do", "tip" }, { "from", "chalk" }, { "to", "flask" }, { "species", "calcium_carbonate" }, { "all", true } });
+		must({ { "do", "pour" }, { "from", "hydrochloric" }, { "to", "flask" }, { "ml", 40 } });
+		must({ { "do", "attach" }, { "item", "balloon" }, { "to", "flask" } });
+		must({ { "do", "heat" }, { "burner", "burner" }, { "vessel", "flask" } });
+		must({ { "do", "valve" }, { "burner", "burner" }, { "to", 0.3 } });
+		for (int k = 0; k < 120; ++k) {
 			ui->frame(1.0 / 60.0);
+		}
+		double gas = 0.0;
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			if (v.kind == "balloon") {
+				gas = std::max(gas, v.gas_ml);
+			}
 		}
 		float x = 0.0f, y = 0.0f;
 		REQUIRE(reach::locate(*ui, "item:burner", x, y));
@@ -426,17 +453,22 @@ TEST_CASE("balloon: a pointer move over a bench with a filled balloon and a burn
 		for (int k = 0; k < 15; ++k) { // (a quarter second's rest: its card follows the pointer, Stage 779)
 			ui->frame(1.0 / 60.0);
 		}
+		float kx = 0.0f, ky = 0.0f;
+		REQUIRE_MESSAGE(ui->locate("knob:gas:burner@0", kx, ky), "the burner's card is up");
 		ui->pointer(x + 1.0f, y, false); // (settled: every shape asked for once at this state)
-		const int64_t before = ui->balloon_compares(), asked = ui->item_asks();
-		for (int k = 0; k < 5; ++k) {
+		const int64_t before = ui->balloon_compares(), swept = ui->item_asks();
+		for (int k = 0; k < 10; ++k) {
 			ui->pointer(x + static_cast<float>(k & 1), y + 1.0f, false);
 		}
-		std::fprintf(stderr, "[1647] five pointer moves, burner card up (hold of 1429: %d): compared %lld, items swept %lld\n", legacy ? 1 : 0,
-			static_cast<long long>(ui->balloon_compares() - before), static_cast<long long>(ui->item_asks() - asked));
-		return ui->balloon_compares() - before;
+		const int64_t compared = ui->balloon_compares() - before;
+		std::fprintf(stderr, "[1647] lab bench, balloon %.0f mL, burner card up, ten pointer moves (hold of 1429: %d): compared %lld, items swept %lld\n", gas,
+			legacy ? 1 : 0, static_cast<long long>(compared), static_cast<long long>(ui->item_asks() - swept));
+		CHECK(gas > 50.0); // (a filled balloon)
+		return compared;
 	};
-	CHECK(moves(false) == 0);
-	moves(true);
+	const int64_t fixed = moves(false), legacy = moves(true);
+	CHECK(fixed == 0);
+	CHECK_MESSAGE(legacy > 100, "the hold of Stage 1429 compared " << legacy << " times: the scenario does not reproduce the fault"); // (Watch: hundreds)
 }
 
 // (Stage 1647, the user played puzzle 35: "the frame rate was very low, especially moving, placing and joining things") its
@@ -466,16 +498,18 @@ std::vector<Spent> play_35(bool legacy) {
 		out.push_back({ name, ui->balloon_asks() - a, ui->balloon_compares() - c, ui->item_asks() - i });
 	};
 	std::string missed;
-	act("pour the acid into the flask", [&] { lab::drag(*ui, "item:acid", "item:flask", missed); });
-	act("join the balloon to the flask", [&] { lab::drag(*ui, "item:balloon", "item:flask", missed); });
-	act("tip the chalk into the flask", [&] { lab::drag(*ui, "item:chalk", "item:flask", missed); });
+	const auto lands = [&](bool landed) { CHECK_MESSAGE(landed, "a gesture did not land: " << missed); };
+	act("pour the acid into the flask", [&] { lands(lab::drag(*ui, "item:acid", "item:flask", missed)); });
+	act("join the balloon to the flask", [&] { lands(lab::drag(*ui, "item:balloon", "item:flask", missed)); });
+	act("tip the chalk into the flask", [&] { lands(lab::drag(*ui, "item:chalk", "item:flask", missed)); });
 	act("the fizz fills the balloon (2 s)", [&] {
 		for (int k = 0; k < 120; ++k) {
 			ui->frame(1.0 / 60.0);
 		}
 	});
 	float x = 0.0f, y = 0.0f;
-	if (reach::locate(*ui, "item:burner", x, y)) {
+	REQUIRE(reach::locate(*ui, "item:burner", x, y));
+	{
 		act("rest on the burner: its card up", [&] {
 			ui->pointer(x, y, false);
 			for (int k = 0; k < 15; ++k) {
