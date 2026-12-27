@@ -1173,9 +1173,14 @@ TEST_CASE("reference body: a source open inside a calculator's answer, the answe
 	const auto t0 = std::chrono::steady_clock::now();
 	int frames = 0;
 	bool answered = false;
-	while (std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() < 20.0) { // (the answer comes in the wall's time: every frame till it is back)
+	// (the box fades for about 0.15 s, the first nine frames: it is in those that a card without its marker would be painted; the loop reads every frame till the answer is back)
+	while (std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() < 20.0) {
 		hand.frame();
 		hand.held = false;
+		if (frames == 0) { // (the press was taken: a second run is started, its old answer and its parts gone in the first frame)
+			CHECK_FALSE(hand.seen("page:predict:result"));
+			CHECK_FALSE(hand.seen("page:source:predict:share:0"));
+		}
 		const Extra body = body_of(hand, MID);
 		const std::string bad = check_RB1(body.list, body.first, body.count, MID);
 		CHECK_MESSAGE(bad == "", "frame " << frames << " after the press: " << bad);
@@ -1215,7 +1220,11 @@ TEST_CASE("reference body: a tab at the notebook's own corner and size is a tab:
 	hand.type("nacl");
 	hand.pause(1.0);
 	check_within(hand, corner, "the search open, its button low in a tab at the notebook's corner");
-
+	hand.ui->key(lab::Ui::KeyEscape); // (the search shut: it stands over its button here)
+	hand.pause(0.6);
+	hand.press("page:back");
+	hand.pause(0.6);
+	check_within(hand, corner, "the list again, in a tab at the notebook's corner");
 }
 
 TEST_CASE("reference body: with the notebook and the tab both showing the page, a grey name pressed in the notebook has its card at the notebook's name, not at the tab's (Stage 1649)") {
