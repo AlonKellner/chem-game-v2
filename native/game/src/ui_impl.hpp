@@ -2133,7 +2133,7 @@ struct Ui::Impl {
 	std::string plain_name(int index) const; // an item's id as it is said: "cup c"
 	double segment_ml = -1.0; // what was in it as it began to run; under nought: nothing has run since the last was said
 	void say_poured(double held, double runs_ml_s);
-	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed);
+	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
 	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours
 	static uint32_t ink_colour(const std::string &ink);
 	const float *scene_row(int set, int which) const; // a set's row of the scene made (null: none)

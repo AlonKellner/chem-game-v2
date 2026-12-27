@@ -285,6 +285,40 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1662.4 (2026-12-27, Stage 1660; copper_cycle's shares are measured again)
+
+- `docs/TDD_1660_THE_FIRST_THAT_PLAYS.md`. Where an experiment does not play with every reason off, `chem_tool shares` looks for the first
+  reason whose being on lets it play, and now stops there. It says each run's CPU, lab time and why it did not play. No lab behaviour changes.
+
+## 0.1662.3 (2026-12-27, Stage 1658; the layers bar has its boundaries)
+
+- **A line between every two layers of a vessel's bar** (GAME_SPEC §13.26, "The layers bar's boundaries";
+  `docs/TDD_1658_BAR_BOUNDARIES.md`; the user's play of 2026-12-27, item 5d): the bar of a hover card or a pour has a 1 px line of the
+  ink that contrasts with the two layers it divides between every two of them (and its bed and the liquid over it), so
+  two layers of one colour show their boundary; the layer the pointer is on is outlined in the same ink. Tests:
+  `test_bar_boundaries.cpp`, at a person's pace; `test_card_style.cpp` now also reads the burner's knob card and a goal's chip
+  (the minors of 1652's review).
+
+## 0.1662.2 (2026-12-27, Stage 1654; the texts of 27, 40 and 41 say to let the dish cool)
+
+- Since Stage 890 a dish boiled dry breaks on cold water; the hints and explanations of puzzles 27 (hold_salt), 40 (salt_from_two) and 41 (four_clear_cups) now tell the player to let it cool between cups. A test holds the words (`docs/TDD_1654_LET_THE_DISH_COOL.md`).
+
+## 0.1662.1 (2026-12-27, Stage 1631; a dropper and its drop)
+
+- A glass Pasteur dropper (a design row: 150 mm, 1 mL, 7 mm across) and a command `drop` (`from`, `to`): one press lets one drop of its
+  tip's law go (Stage 1625; about 46 mg of water), all it holds if less; an empty press warns and does nothing; a vessel with no outlet is
+  refused. Dropper stage B, its lab half (`docs/TDD_1631_DROPPER_AND_DROP.md`); the screen's press and its gesture follow in a stage of their own. No digest moves; `data/glass_modes.json` gains the dropper's row (made again by `chem_tool glass-modes`, the other rows as they were).
+
+## 0.1662.0 (2026-12-27, Stage 1662; CLAUDE.md names the Front and the Judge)
+
+- `CLAUDE.md`, "Sessions": the user reads the Front session, and the session that answers `make ask` is written to as "Judge" (Stage 1661).
+  The user's own word, 2026-12-27 15:07Z: "Tell Judge to make the edit when it needs to. I approve." No tool, test or limit changes.
+
+## 0.1661.0 (2026-12-27, Stage 1661; the signing session is named "Judge")
+
+- `docs/TDD_1661_JUDGE.md`. The tools take "Judge" and "Inbox" for the session that answers `make ask`; the queue is the inbox as ever. Tooling
+  only.
+
 ## 0.1659.0 (2026-12-27, Stage 1659; main's sanitizers in 24 parts, and a run that did not end says so)
 
 - `docs/TDD_1659_SANITIZERS_IN_24.md`. Main's sanitizers are dealt to 24 parts, 16 at once at most: at 16 parts, 1,058 of 4,750 entries
@@ -349,7 +383,7 @@
 ## 0.1657.2 (2026-12-27, Stage 1652; one look for every card)
 
 - **Every card floating over the room has one look** (GAME_SPEC §13.26, "One look for every card";
-  `docs/TDD_1652_CARD_STYLE.md`; the user's play of 2026-12-27, item 5f): the vessel's hover card, the name card and
+  `docs/TDD_1652_CARD_STYLE.md`; the user's play of 2026-12-27, item 5f): the vessel's hover card, the burner's knob card, the name card and
   a source's box in a page or a table share one surface, edge and corner radius (`floating_card`; the hover card
   loses the shadow it had: a shadow cannot fade with a card); a goal's
   chip and a page's boxes share one inset look (`inset_box`). Before, four sets of colours and a square name card

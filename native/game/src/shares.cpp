@@ -95,6 +95,7 @@ struct Ran {
 	std::string why;
 	std::vector<double> f, truth;
 	double cpu_s = 0.0;
+	double lab_s = 0.0; // of the lab's time the run took
 };
 
 } // namespace
@@ -205,6 +206,28 @@ std::string to_json(const Shares &shares) {
 	}
 	j["experiments"] = all;
 	return j.dump(1) + "\n";
+}
+
+size_t first_that_plays(size_t n, int jobs, const std::function<bool(size_t)> &plays) {
+	std::atomic<size_t> next{ 0 }, first{ n };
+	const auto work = [&] {
+		for (size_t i = next++; i < first.load(); i = next++) {
+			if (plays(i)) {
+				size_t was = first.load();
+				while (i < was && !first.compare_exchange_weak(was, i)) {
+				}
+			}
+		}
+	};
+	std::vector<std::thread> threads;
+	for (int t = 1; t < std::min(jobs, static_cast<int>(n)); ++t) {
+		threads.emplace_back(work);
+	}
+	work();
+	for (std::thread &t : threads) {
+		t.join();
+	}
+	return first.load();
 }
 
 std::vector<double> shapley(int n, const std::vector<double> &f) {
@@ -402,6 +425,9 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 				}
 			}
 		}
+		if (run != nullptr) {
+			r.lab_s = run->seconds;
+		}
 		if (run == nullptr || !run->ok || run->readings.empty()) {
 			r.why = !opened ? no : run == nullptr ? std::string("no strict run") : run->why.empty() ? std::string("no report") : run->why;
 		} else {
@@ -421,7 +447,14 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 		const std::lock_guard<std::mutex> hold(lock);
 		ran[mask] = std::move(r);
 		if (options.progress) {
-			options.progress(id + ": run " + std::to_string(ran.size()) + (ran[mask].ok ? "" : " (not played)"));
+			const Ran &d = ran[mask];
+			std::string off;
+			for (size_t i = 0; i < n_reasons; ++i) {
+				off += (mask & (Mask{ 1 } << i)) != 0 ? "1" : "0";
+			}
+			char took[96];
+			std::snprintf(took, sizeof(took), ", %.0f s of CPU, %.0f s of the lab's", d.cpu_s, d.lab_s);
+			options.progress(id + ": run " + std::to_string(ran.size()) + " " + off + took + (d.ok ? "" : " (not played: " + d.why + ")"));
 		}
 	};
 	const auto play_all = [&](const std::vector<Mask> &masks) {
@@ -461,6 +494,7 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 	// the subjects: where it does not play with every reason off, each reason off alone that stops it
 	Mask reasons_mask = every;
 	bool solos = false;
+	size_t passed_over = 0; // (Stage 1660) the runs the search below spared: counted for the players' budget as before, so they stay who they were
 	if (!ran[every].ok) {
 		if (double(n_reasons) * run_s > 4.0 * options.budget.cpu_s) {
 			out.unmeasured = "with every reason off it does not play (" + ran[every].why + "), and finding which reason it needs is beyond its budget";
@@ -491,17 +525,31 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 					on_alone.push_back(reasons_mask & ~bit(i));
 				}
 			}
-			play_all(on_alone);
-			for (size_t i = 0; i < n_reasons; ++i) {
-				if ((reasons_mask & bit(i)) != 0 && ran[reasons_mask & ~bit(i)].ok) {
-					out.subjects.push_back(out.reasons[i]);
-					reasons_mask &= ~bit(i);
-					break;
-				}
+			// (Stage 1660) the first alone is asked for, so none after it is played: copper_cycle's was the second of 34, each of
+			// four minutes of CPU, and its measuring never came to its end on a runner
+			std::vector<char> had(on_alone.size(), 0); // (played above already: a reason off alone, where two are left)
+			for (size_t k = 0; k < on_alone.size(); ++k) {
+				had[k] = ran.count(on_alone[k]) != 0 ? 1 : 0;
 			}
-			if (on_alone.empty() || std::none_of(on_alone.begin(), on_alone.end(), [&](Mask m) { return ran[m].ok; })) {
+			const size_t first = first_that_plays(on_alone.size(), options.jobs, [&](size_t k) {
+				if (!had[k]) {
+					play(on_alone[k]);
+				}
+				const std::lock_guard<std::mutex> hold(lock);
+				return ran[on_alone[k]].ok;
+			});
+			if (first == on_alone.size()) {
 				break; // (no one reason on lets it play)
 			}
+			for (size_t k = first + 1; k < on_alone.size(); ++k) { // (begun beside it or not, by the threads: none counts)
+				if (!had[k]) {
+					ran.erase(on_alone[k]);
+					++passed_over;
+				}
+			}
+			const size_t i = static_cast<size_t>(std::countr_zero(reasons_mask & ~on_alone[first]));
+			out.subjects.push_back(out.reasons[i]);
+			reasons_mask = on_alone[first];
 		}
 		if (!ran[reasons_mask].ok) {
 			out.unmeasured = "with every reason off but its subjects, it does not play: " + ran[reasons_mask].why;
@@ -572,7 +620,7 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 			}
 			std::stable_sort(effect.begin(), effect.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
 			// (at least two players where two reasons move it: four runs more, whatever the subjects' search spent)
-			const int p = most_players(std::max(budget_runs - static_cast<double>(ran.size()), 4.0));
+			const int p = most_players(std::max(budget_runs - static_cast<double>(ran.size() + passed_over), 4.0));
 			for (size_t j = 0; j < effect.size(); ++j) {
 				const std::string &k = out.reasons[effect[j].second];
 				if (effect.size() <= static_cast<size_t>(p) || j + 1 < static_cast<size_t>(p)) {
@@ -599,7 +647,7 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 				}
 				it->knobs.push_back(out.reasons[i]);
 			}
-			const int p = most_players(std::max(budget_runs - static_cast<double>(ran.size()), 4.0));
+			const int p = most_players(std::max(budget_runs - static_cast<double>(ran.size() + passed_over), 4.0));
 			while (groups.size() > static_cast<size_t>(p)) { // the two smallest made one
 				std::stable_sort(groups.begin(), groups.end(), [](const Player &a, const Player &b) { return a.knobs.size() > b.knobs.size(); });
 				Player last = groups.back();
