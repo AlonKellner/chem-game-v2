@@ -62,6 +62,65 @@ def stopped(d, run_dir):
     assert got == (good, "sid", 1.75) and "--max-budget-usd 2.75" in open(os.path.join(d, "argv")).read(), got
 
 
+def shadowed(box, repo, write, g, request, now):
+    """(Stage 1642) The shadow: which landings it reads, what it keeps and where, when it stops, and the audit's word on it."""
+    import review_shadow as S
+    os.makedirs(os.path.join(repo, "native", "game"), exist_ok=True)
+    write("tools/review/routing.json", json.dumps({"order": ["full"], "routes": {"full": {"model": "claude-opus-5-6", "effort": "high", "most_usd": 12}}, "default": "full",
+                                                   "rules": [], "not_read": []}))
+    write("tools/review/prompt_v1.md", "review well\n"); g("add", "-A"); g("commit", "-qm", "a prompt")
+
+    def land(n, subject, file="native/game/a.cpp"):
+        g("checkout", "-qb", f"stage-{n}"); write(file, f"{n}\n"); g("add", "-A"); g("commit", "-qm", f"Stage {n}: x")
+        g("checkout", "-q", "main"); g("merge", "-q", "--no-ff", "-m", f"Merge Stage {n}: {subject}", f"stage-{n}")
+    # read: an Opus game stage; not: a Sonnet one, a reviewed one, a fix, one that changes no game file
+    for n, subject, model, file in ((21, "a flask", "claude-opus-5-6", "native/game/a.cpp"), (22, "a cup", "claude-sonnet-5-5", "native/game/a.cpp"),
+                                    (23, "a dish", "claude-opus-5-6", "native/game/a.cpp"), (24, "a red fix", "claude-opus-5-6", "native/game/a.cpp"),
+                                    (25, "a page", "claude-opus-5-6", "tools/p.py"), (26, "a rod", "claude-opus-5-6", "native/game/a.cpp")):
+        land(n, subject, file); request(n, n, model, "s2")
+    A.keep("runs.jsonl", {"at": now, "sha": "a" * 40, "branch": "stage-23", "since": "", "route": "full", "model": "claude-opus-5-6", "cost_usd": 1.0, "verdict": "pass", "findings": {}})
+    assert [x["n"] for x in S.due([], start=now - 9000)] == [21, 26], [x["n"] for x in S.due([], start=now - 9000)]
+    assert S.due([{"stage": 21}, {"stage": 26}], start=now - 9000) == [] == S.due([], start=now + 9000)
+    asked, told = [], []
+
+    def opus(route, system, text, tree):
+        asked.append((route["model"], system, text, os.path.exists(os.path.join(tree, "native", "game", "a.cpp"))))
+        if len(asked) == 2:
+            return {"is_error": True, "subtype": "error_max_budget_usd", "total_cost_usd": 12.0}
+        return {"structured_output": {"summary": "s", "verdict": "pass", "findings": [finding("blocker"), finding("minor")], "judged": []}, "modelUsage": {route["model"]: {}}, "total_cost_usd": 1.5}
+    runs = len(A.runs())
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        assert S.run(ask=opus, say=told.append, start=now - 9000) == 0 == S.run(ask=opus, say=told.append, start=now - 9000)
+    assert len(asked) == 2 and asked[0][0] == "claude-opus-5-6" and asked[0][1] == "review well" and "+21" in asked[0][2] and asked[0][3], asked
+    a, b = A.lines(S.path())
+    assert (a["stage"], a["verdict"], b["stage"], b["cost_usd"]) == (21, "block", 26, 12.0) and "budget" in b["failed"] and told == [a], (a, b)
+    # it blocks nothing: no record where the gate looks, no run of the gate's
+    assert not os.path.exists(os.path.join(G.folder(), f"{a['sha']}.json")) and len(A.runs()) == runs
+    assert "1 of 20 read, $13.50 of $35; 1 with a blocker, 0 confirmed, 1 not judged" in out.getvalue(), out.getvalue()
+    assert not [n for n in os.listdir(G.folder()) if n.startswith("tree-")]
+    # the audit is given it to judge, and its word is kept
+    said = {"outcomes": [{"sha": a["sha"], "outcome": "confirmed", "why": "read"}], "decisions": [], "look_at": [], "budget_usd": 9, "note": "", "summary": "s"}
+    words, texts = [], []
+
+    def auditor(system, text, schema, cwd, most, resume=None, before=0.0):
+        texts.append(text)
+        return (said, "x", 1.0) if text.startswith("TASK: DAY") else ({"summary": "", "findings": [], "missed": [], "wrong": [], "grade": "good", "why": ""}, "x", 9.0)
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert A.run(ask_one=auditor, put=lambda w: words.append(w) or 79, now=now + 200000) == 0
+    assert a["sha"] in texts[-1] and "the shadow of unreviewed Opus stages: 1 of 20 read" in texts[-1] and "1 of 20 read" in words[0], texts[-1][-900:]
+    assert S.blocks()[0]["outcome"] == "confirmed" and "1 confirmed, 0 not judged" in S.line()
+    assert "confirmed 1" in A.card_text(A.card(now)), "the shadow counted among the gate's own blocks"
+    # it stops at twenty, and at its dollars; what it then says
+    row = lambda n, **k: {"at": now, "stage": n, "sha": f"{n:040d}", "model": "m", "cost_usd": 1.0, "verdict": "pass", "findings": [], **k}
+    assert not S.over([row(n) for n in range(19)]) and S.over([row(n) for n in range(20)]) and S.over([row(1, cost_usd=35.0)])
+    assert not S.over([row(n, failed="x") for n in range(30)]) and "so it is dropped" in S.line([row(n) for n in range(20)])
+    with contextlib.redirect_stdout(io.StringIO()):
+        for n in range(20):
+            A.keep("shadow.jsonl", row(100 + n))
+        land(27, "a tap"); request(27, 27, "claude-opus-5-6", "s2")
+        assert S.run(ask=opus, start=now - 9000) == 0 and len(asked) == 2, "read past its end"
+
+
 def self_test():
     saved = {k: getattr(G, k) for k in ("ROOT", "REPO", "PROJECTS", "MAIN")}, os.environ.get("CHEM_INBOX")
     with tempfile.TemporaryDirectory() as d:
@@ -213,6 +272,10 @@ def self_test():
                 assert A.run(ask_one=auditor, put=lambda words: 78, now=now + 86400) == 0
             assert "Stage 1 as it landed" in asked[0][1] and "follow the trains" in asked[-1][1], [a[1][:60] for a in asked]
             assert not [n for n in os.listdir(G.folder()) if n.startswith("tree-")] and len(g("worktree", "list").splitlines()) == 1
+            G.load = load
+            A.keep("runs.jsonl", {"at": now, "sha": "b" * 40, "branch": "stage-9", "since": "", "route": "full", "model": "claude-opus-5-6", "cost_usd": 0, "without_gate": "the pace-hold is the Mac's"})
+            assert "(WITHOUT_GATE): 1; stage-9: the pace-hold is the Mac's" in A.card_text(A.card(now)), A.card_text(A.card(now))
+            shadowed(box, repo, write, g, request, now)
         finally:
             for k, v in saved[0].items():
                 setattr(G, k, v)

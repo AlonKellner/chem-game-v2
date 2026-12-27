@@ -842,7 +842,7 @@ shares-smoke: core
 # (Stage 1591, docs/TDD_1591_REVIEW_GATE.md; the user, 2026-12-26) the review a cheaper model's stage needs before its ask: make
 # review in its worktree, committed, in the background (some minutes; AGAIN=1: anew); make review-show [SHA=]; make review-check
 # [B=stage-N] whether a sign-off would be refused for it. The inbox's own way past it: make inbox-decide ... REVIEW_OVERRIDE='why'
-.PHONY: review review-show review-check review-audit review-card
+.PHONY: review review-show review-check review-audit review-card review-shadow
 review:
 	@python3 -I tools/review_gate.py run $(if $(filter 1,$(AGAIN)),--again) $(if $(WITHOUT_GATE),--without-gate "$(WITHOUT_GATE)")
 review-show:
@@ -855,6 +855,9 @@ review-audit:
 	@python3 -I tools/review_audit.py run $(if $(filter 1,$(IF_DUE)),--if-due)
 review-card:
 	@python3 -I tools/review_audit.py card $(if $(HOURS),--hours $(HOURS))
+# (Stage 1642, docs/TDD_1642_THE_SHADOW.md) Opus reads the unreviewed Opus stages landed since the last call, blocking nothing (SHOW=1: findings)
+review-shadow:
+	@python3 -I tools/review_shadow.py $(if $(filter 1,$(SHOW)),show,run)
 # (Stage 599, docs/TDD_599_INBOX.md; the user, 2026-12-19) a stage's sign-off asked of the inbox, not of the user
 # in its session: make ask SUMMARY='...' [LOOK='cd ... && make run'] [QUESTION='...'] [EVIDENCE='a.png,b.png'], then
 # make ask-wait in the background (exit 0: signed, then the sign-off commit and make land; 1: rejected, its why).

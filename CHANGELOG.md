@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1642; the shadow)
+
+- **`make review-shadow`: twenty Opus game stages that landed with no review are read by Opus after they land, blocking nothing**, to
+  learn whether such a review is worth its cost; the scorecard says which reviews were made before a gate (tools only;
+  `docs/TDD_1642_THE_SHADOW.md`).
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
