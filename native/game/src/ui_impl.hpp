@@ -4087,6 +4087,10 @@ struct Ui::Impl {
 	std::string goal_state(const Goal &g) const;
 	void ease_goal_strip(double seconds);
 	bool goal_strip_moving() const;
+	// (Stage 1663, found in review) the held-back line eases too, so a frame is kept while it does: without this
+	// `at_rest()` let `keep_frame` return before `ease_held_back`, and on a bench whose step outlasts a frame the
+	// line came up in jumps and stood past its three seconds.
+	bool held_back_moving() const { return held_back_alpha > 0.0f || !lab_view.held_back.empty(); }
 	bool goal_strip_on() const;
 	bool goal_strip_told() const;
 	void paint_goal_strip();

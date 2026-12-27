@@ -232,8 +232,16 @@ TEST_CASE("shaken by hand: the cylinder in hand moved quickly up and down clouds
 	// hand. Pressing s on an open vessel shakes it, and what rides over its lip is lost.
 	// (Stage 1663) `message().find("stopper")` passes on SILENCE as well as on a shake, so it cannot tell the reversal
 	// from a key that does nothing -- which is the very thing Watch's play of Stage 1637 found twice. The press must
-	// leave the vessel shaken, and that is what is read here now.
+	// leave the vessel shaken, so the lab's own record of the hand's motion is read: `cmd_shake` writes "carry" for an
+	// OPEN vessel (and "shake" only for a shut one, which is why `shaken_w_kg` reads 0 here and cannot be the test).
 	CHECK(open.message().find("stopper") == std::string::npos);
+	double shake_work = 0.0;
+	for (const lab::ControlSetting &c : open.lab().view().controls) {
+		if (c.item == "tube" && (c.control == "carry" || c.control == "shake")) {
+			shake_work = std::max(shake_work, c.value);
+		}
+	}
+	CHECK_MESSAGE(shake_work > 0.0, "s on the open tube left no motion in the lab's own record: a dead key would pass the rest of this case");
 	double was = 0.0;
 	for (const lab::ItemView &v : open.lab().view().items) {
 		was = v.id == "tube" ? v.liquid_ml : was;

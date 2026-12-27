@@ -49,8 +49,11 @@
   their mend, and the line's place, time and easing are Watch's measurements, in the TDD.
   Once a SHAKE: the words are forgotten as the cap passes, or a second shake would have said nothing. A glassware id
   is spaced for reading ("measuring cylinder"), and with two beakers on a bench the line does not say which.
-- Watch's sweep kept as a test: the thirteen benches a shake stopped before this stage, every vessel of each shaken at
-  20 m/s2 (13 opened, 76 shaken, 0 stopped). Hand-picked cases had named two of the thirteen.
+- Watch's sweep kept as a test: twelve of the thirteen benches a shake stopped before this stage, with oil_and_water
+  beside them, every vessel of each shaken at 20 m/s2 (13 opened, 76 shaken, 0 stopped). **battery, the thirteenth, is
+  not among them and is not mended**: it is left out by name, with its reason, in that case and in the sweep over every
+  bench, whose titles both say so; its stop is Watch's row and the next kernel stage's to mend. Hand-picked cases had
+  named two of the thirteen.
 - Of the 19.60 mL that leaves the bath, 0.0696 g of water is not where the view can find it, while the lab's own total
   mass is kept to sixteen digits. Reported, not explained: the count has two known holes (the ice is not all in it, and
   the room's air reads exactly 0 either way), so nothing is claimed about where it went.

@@ -822,7 +822,7 @@ TEST_CASE("the twelve benches whose shake stopped by V2 before this stage are qu
 // and it is this one that answers for a bench written after today. Watch swept these by hand at nine strengths (1, 3,
 // 5, 8, 10, 12, 15, 18 and 20 m/s2) and found them quiet; what is kept here is the strongest, which is the one that
 // broke them before this stage.
-TEST_CASE("every bench and puzzle, every vessel shaken at once, is quiet (Stage 1663)") {
+TEST_CASE("every bench and puzzle but battery, every vessel shaken at once, is quiet (Stage 1663)") {
 	std::vector<std::string> benches;
 	for (const char *dir : { "data/benches", "data/puzzles" }) {
 		for (const auto &e : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/" + dir)) {

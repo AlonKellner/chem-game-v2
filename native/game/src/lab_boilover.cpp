@@ -361,8 +361,9 @@ auto Lab::Impl::swell_room(const Item &x) const -> double {
 	// within a step: MATTER ARRIVES ON THEM -- water or vapour freezing on, a salt coming out of its solution (not
 	// warming: in this kernel a solid's molar volume is the table's constant at every temperature). Drawn exactly,
 	// heating_curve's ice grew 0.0015 mL in a step and alum's 0.0012 mL, and V2 reported both -- the lab stopped for a
-	// tenth of the volume of a drop. (The walls' own glass runs nowhere either, Stage 441, and `solid_m3` counts it
-	// with the solids.)
+	// tenth of the volume of a drop. (The walls' own glass runs nowhere either, Stage 441, and `solid_m3` does NOT
+	// count it -- it skips `def.wall`, lab_pouring.cpp:131 -- which costs the cap nothing, because `volumes_of` leaves
+	// the walls out of the condensed volume V2 reads as well: the two sides of the comparison agree.)
 	double packed = solid_m3(x.cell); // (not `room`: Impl's own field of that name is the lab's room cell)
 	for (const std::vector<CellId> &chain : chains_of(x)) {
 		for (const CellId &c : chain) {
@@ -395,9 +396,13 @@ auto Lab::Impl::holds_solid(const Item &x) const -> bool {
 auto Lab::Impl::set_swells() -> void {
 	for (Item &x : items) {
 		// the boil's swell and the carry's stand together: a vessel carried while it foams holds less for both reasons
-		const double want = x.swell + carry_swell(x);
-		// never below the swell already standing: the cap holds a new tilt back, it does not undo a boil
-		const double swell = std::min(want, std::max(swell_room(x), x.swell));
+		const double carried = carry_swell(x);
+		const double want = x.swell + carried;
+		// never below the swell already standing: the cap holds a new tilt back, it does not undo a boil.
+		// (Stage 1663, found in review) `swell_room` scans every cell of the column and builds the chains' vectors, so
+		// it is asked for only where a carry asks for more than the boil already has: with none, `want` is `x.swell`
+		// and the cap cannot bind, whatever the room is.
+		const double swell = carried > 0.0 ? std::min(want, std::max(swell_room(x), x.swell)) : want;
 		if (x.kind == Kind::Vessel && !x.retired && x.cell.index >= 0 && world().meta(x.cell).swell != swell) {
 			world().set_swell(x.cell, swell);
 		}

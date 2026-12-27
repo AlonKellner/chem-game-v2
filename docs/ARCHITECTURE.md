@@ -552,7 +552,9 @@ header. The clauses stage by stage follow, a section a layer.
   `Lab::Impl::swell_room` is the room above what cannot run out, and `set_swells` caps the SUM of the swells at it --
   `spill_out` moves liquid and aqueous species only, so a deeper tilt puts a cell past its brim with no way back and V2
   reports it (measured: `heating_curve`'s ice beaker and `alum`'s ice bath both stopped the lab at step 0). The cap is
-  drawn at `meta.volume`, not `volume + brim`, a brim being a liquid's bulge that a cell of solids alone has none of, and
+  drawn at the COLUMN's own volume (`meta.column_volume`, which the top cell carries for the whole column, and
+  `meta.volume` only where there is none), less every cell's solids, not at the top cell's `volume + brim`, a brim
+  being a liquid's bulge that a cell of solids alone has none of, and
   leaves `SOLID_ROOM_SHARE` (1e-3) of the solids' volume for their own movement within a step. It never cuts back a swell
   already standing, so a boil-over keeps its numbers, and `Item::swell_capped` (saved, not derived: the telling reads this
   step's value against the last one, so a bench saved mid-shake would tell a second time, D2) keeps the telling to once a

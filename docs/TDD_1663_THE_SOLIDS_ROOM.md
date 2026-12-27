@@ -393,3 +393,19 @@ temperature, so warming grows nothing, and the measured growth is matter arrivin
 salt leaving its solution). The cost of the share was written as "a tenth of a millilitre" where it is 0.44 mL of
 alum's 436 mL of ice, as this document and the changelog both already said. And the water-count case still said the
 room's air "is where it turns out to go", a claim the same case withdraws thirty lines further down.
+
+**The second review's seven, all taken.** It passed the stage and named seven things, every one of them true:
+
+| What it found | What it is now |
+| --- | --- |
+| The sweep's title did not say that battery is left out | `every bench and puzzle but battery, every vessel shaken at once, is quiet` |
+| The changelog's sweep bullet read as if battery were mended | It names battery as not mended, with its owner, beside the twelve and oil_and_water |
+| `docs/ARCHITECTURE.md` said the cap is drawn at `meta.volume` | It says the COLUMN's own volume, less every cell's solids -- the top cell's `volume` was the very fault the first review found |
+| A comment said `solid_m3` counts the walls' glass with the solids | It does not (it skips `def.wall`, lab_pouring.cpp:131), and the cap is still right because `volumes_of` skips the walls too (thermo.cpp:59) -- I read both before writing it down |
+| `at_rest()` did not list the held-back line's own ease | `held_back_moving()` sits beside `goal_strip_moving()`, so a step that outlasts a frame no longer returns before `ease_held_back` |
+| test_shaken's comment claimed the press must leave the vessel shaken, where the checks would pass for a dead key | It reads the "carry" record in `view().controls`, the same sign the other two cases use |
+| `swell_room` was worked out for every item on every step, though with no carry the cap cannot bind | It is asked for only where `carry_swell(x)` is above nought |
+
+The one thing it asked for and did not get: a row in `native/tests/known_wrongs.json` for battery's stop. A known-wrong
+row is the user's to grant, through the inbox, and Watch's mend (Stage 1680) is already on a runner, so the exclusion
+is named in both titles and in the prose here instead, and the ask puts the row to the inbox in case 1680 slips.
