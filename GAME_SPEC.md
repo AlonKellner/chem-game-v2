@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1614.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1620.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2783,6 +2783,7 @@ The solve's answer is made a state, and a step can take it:
   last round. A species shared by strata that do not mix keeps the ideal slope: its activity is one stratum's, its
   amount all of theirs. A full round that moves nothing by a tenth of a quantum is rest; so are rounds at the
   numbers' floor, under two quanta and no better than the best, two in a row whether whole or part (Stage 321).
+  The joint solve of project()'s rounds (Stage 63) has the same slopes in its matrix for a liquid species as for a gas: ln x = ln n − ln N over the cell's liquid (what the affinity reads), so a solute that crosses into a second liquid (iodine into its own) has its own 1/n there, beside the aqueous and gas species' (Stage 1600), in a cell with two or more liquid species (one has no mixture: its slope is nought, and its solve is kept as it was); the mixture's own excess slope (NRTL) and an activity coefficient's ionic-strength slope are not in it (a pair of ions sharing hydrogen ion, hypobromous acid and hypobromite, differs from a finite difference by 9 %, 8.7 % and, in the smallest of their entries, 60 %; every entry of the table whose affinities are defined is within 3 % (a limit set beforehand) and the difference's own step error, the iodine's own diagonal among them, held in `chem_tests`' equilibrium test of Stage 1600).
 **A cell's speciation** (Stage 161, `docs/TDD_161_READ.md`; T-CORE-6's third part). The state is whole amounts;
 what reads a species of a few quanta wants a real number. `Simulation::speciation` gives a cell's species in real
 numbers: the solve's answer of the cell as it stands, where the solve is the cell's (an open cell, solving on, an
@@ -11077,9 +11078,9 @@ limits and by how much of it is in the air.
     for a clamped thing, and never asked for a part or a clamped thing, nor again within a carry once refused; `set_down`
     names what is in the trash too). `lift` and `set_down` are the journal's and no step of the procedure (the report, the replay
     library's chapters, the run comparison). The hand is told only of what is lifted from the bench: a copy taken from Supplies, or a
-    tube lifted out of a bath, reads `in_hand` 0 while it is carried. A single thing let go with the pointer on a
-    mark's tape stands on the mark by its foot, however it was held (a selection let go moves by the pointer, as any
-    selection does). A mark
+    tube lifted out of a bath, reads `in_hand` 0 while it is carried. A thing let go with the pointer on a mark's
+    tape stands on the mark by its foot, however it was held (Stage 1612: a selection's by the one carrying it, the
+    rest moved with it; and one let go on its own place over a tape it does not stand on is set on it). A mark
     is never taken: a press on it takes nothing, and a rectangle drawn over it takes what stands about it. A thing in the hand reads `in_hand` 1, and nothing of
     where it stands (`square_x`, `square_y`, `on_mark` 0): the lab's fact, not the screen's, which Stage 1551's burn
     reads with what is worn.

@@ -264,6 +264,44 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1620.1 (2026-12-27, Stage 1620; a loosened test blocks, whatever the reason)
+
+- **A stage's first review blocks a loosened test too, whatever reason is given** (tools only;
+  `docs/TDD_1620_WHATEVER_THE_REASON.md`): every changed check or limit is listed for the reviewer, and one that judges less than
+  before is a blocker; the user's own recorded word alone clears it.
+
+## 0.1619.1 (2026-12-27, Stage 1619; a review goes on from the last one)
+
+- **A stage's next review reads what is new since the last one, over a conflict with main too** (tools only;
+  `docs/TDD_1619_GOING_ON.md`): 13 of 34 repeats had started over because GAME_SPEC's version line conflicts. The reviewer sees how
+  each conflict was settled and what main changed in the stage's files, and says of each changed check or limit whether it judges
+  less: one that does blocks. Over 300 lines, or a change to `known_wrongs.json`, the stage is read whole.
+
+## 0.1614.6 (2026-12-27, Stage 1600; the joint solve's matrix holds a liquid's own slope)
+
+- `docs/TDD_1600_THE_LIQUIDS_OWN_SLOPE.md`. `Simulation::solve_together` summed Aqueous and Gas species only in its
+  matrix, so iodine with a second liquid had no slope of its own there (a finite difference of the matrix: 13.228 times
+  it, against 1 + n_aq / n_l = 13.26). Its Newton overshot, and 98 % of triiodide's solves ran their 32 iterations and
+  settled nothing. A liquid species' slope, 1/n minus 1/N over the cell's liquid, is in it. 98 of 408 solves
+  settled before, 299 of 308 after (a scratch count of settled solves); triiodide's dearest step 187.4 G to 16.4 G instructions.
+
+## 0.1618.0 (2026-12-27, Stage 1618; a copy of the item)
+
+- **Tests** (`docs/TDD_1618_A_COPY_OF_THE_ITEM.md`): `test_marks.cpp` read items out of a view that was already gone (main's memory
+  run); its helper gives a copy. No game code, no data.
+
+## 0.1614.5 (2026-12-26, Stage 1608; puzzle 7: waiting two hours clears the cloud, and the puzzle says so)
+
+- The goals review (PZ1; an exploit is claimed only after it is run) found a second road in puzzle 7: waiting two hours, then pouring the top off by hand into the flask, meets the goal with no paper (0 g of clay in the flask; 0.162 g after ten minutes and 0.077 g after one hour; measured by the hour, since the review found the first figure, 'days', false). The Inbox, for the user's simulationist rule (no spoils rule, no named clock): keep it, as physics that costs the player their time. So the walkthrough and the hints say "no wait of minutes clears it; the paper does in seconds", `test_puzzle_goals_1608.cpp` holds the hours (ten minutes and one hour do not meet the goal, two hours do), and the title "The cloud that never settles", now literally false, becomes "Catch it on the way" (proposed; the Inbox judges). Data text and a test; no record moves.
+
+## 0.1614.4 (2026-12-27, Stage 1612; a selection let go on a mark's tape)
+
+- `docs/TDD_1612_TAPE_SNAP_GROUP.md`. GAME_SPEC 0.1614.3, §13.24 "The hand". Stage 1559's last review: the tape's snap was a
+  single thing's drop. Now a chosen pair let go with the pointer on a tape stands the one carrying it on the mark, the
+  other moved with it, and a cup standing a row low over a tape, taken through the tape and let go on it again, is set
+  on the mark (its own place is not where it goes there). Test: `test_marks.cpp`, at a person's pace, both failing on
+  1559's controls.
+
 ## 0.1614.2 (2026-12-26, Stage 1581; the compendium's compounds view: T-COMPEND-B)
 
 - `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, GAME_SPEC §13.27 (version 0.1607.1) and CV1's list clause (`check_CV1_rows`). The
