@@ -281,7 +281,7 @@ TEST_CASE("puzzle help: at a person's pace: puzzle 1 opened from the list, two h
 // (Stage 1648, the user, 2026-12-27) the list's rows by place, found by a hand: the clock's menu, the puzzles, and the row of puzzle 2
 // pressed at a person's pace opens the puzzle the row says is "2."
 TEST_CASE("puzzle help: at a person's pace: the list's rows are numbered by place, and the row pressed opens the puzzle it names (Stage 1648)") {
-	std::unique_ptr<lab::Ui> ui = screen();
+	std::unique_ptr<lab::Ui> ui = screen(nlohmann::json::parse(pupil::read("data/puzzles.json"))); // (the whole catalogue: 2a first, so the places and the labels differ)
 	float at_x = 960.0f, at_y = 540.0f;
 	const auto go = [&](const std::string &what) {
 		std::vector<std::array<float, 2>> way;
@@ -322,6 +322,9 @@ TEST_CASE("puzzle help: at a person's pace: the list's rows are numbered by plac
 	REQUIRE(rows.size() >= 3);
 	for (size_t i = 0; i < 3; ++i) {
 		CHECK_MESSAGE(rows[i].title.rfind(std::to_string(i + 1) + ". ", 0) == 0, rows[i].title);
+		const auto el = std::find_if(ui->elements().begin(), ui->elements().end(), [&](const lab::a11y::Element &e) { return e.name == "experiment:" + rows[i].id; });
+		REQUIRE(el != ui->elements().end());
+		CHECK_MESSAGE(el->label.find(rows[i].title) != std::string::npos, "the row drawn says \"" << el->label << "\", not \"" << rows[i].title << "\"");
 	}
 	go("experiment:" + rows[1].id);
 	ui->frame(1.0 / 60.0);

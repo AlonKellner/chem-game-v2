@@ -17,4 +17,4 @@ a puzzle taken out renumbers the next with no gap; the map file is what the cata
 
 **Records:** none (no digest moves).
 
-**Not tested, told:** `chem_tool play --sequence N` (place, Stage 1648) has no test of its own: the headless tool's tests are not run against a catalogue here; it counts places over the same array `Ui::puzzles` numbers. An owed line.
+**Not tested, told:** `chem_tool play --sequence N` (place, Stage 1648) has no test of its own: `chem_tool_play_puzzle` (native/CMakeLists.txt) plays `pour_apart` by id, not by `--sequence`. A ctest that plays `--sequence 4` and checks `two_in_one` opens is an owed line; the flag counts places over the same array `Ui::puzzles` numbers.
