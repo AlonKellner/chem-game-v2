@@ -183,7 +183,7 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 			act({ { "do", "sample" }, { t.kind, t.id }, { "from", v.id } });
 		} else if (has_outlet(v) && t.kind == "vessel" && !residue_only(v)) {
 			// (Stage 52) a pipette, empty, draws to its mark from what it is dipped into; full, or a burette, stands on
-			// the vessel, its tip in the mouth, and drains into it. (Stage 85) Empty is no more than its tolerance: what
+			// the vessel, its tip in the mouth, and drains into it. (Stage 85, 1631) Empty is no more than its `empty_ml` (a pipette's tolerance; a dropper's, under a drop): what
 			// stays in a drained tip, a few hundredths of a microlitre, is not a pipette to drain again
 			const glass::Vessel *made = glass::drawing(v.glassware, v.nominal_ml);
 			if (made != nullptr && !(v.condensed_ml > made->empty_ml)) {

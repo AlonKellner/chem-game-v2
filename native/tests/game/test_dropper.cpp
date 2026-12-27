@@ -184,8 +184,9 @@ namespace {
 // the dropper holding `g` grams of water, carried by the hand onto a cup of water: what it holds after, and what the cup does
 struct Carried {
 	double held_ml = 0.0, cup_before_ml = 0.0, cup_after_ml = 0.0;
+	bool stands = false; // (its tip in the cup: it drains into it)
 };
-Carried carried(double g) {
+Carried carried(double g, const char *species = "water") {
 	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/puzzles/full_or_not.json");
 	std::ostringstream text;
 	text << in.rdbuf();
@@ -196,7 +197,7 @@ Carried carried(double g) {
 			i["glassware"] = "dropper";
 			i["volume_ml"] = 1.0;
 			if (g > 0.0) {
-				i["contents"] = json{ { "water", json{ { "g", g } } } };
+				i["contents"] = json{ { species, json{ { "g", g } } } };
 			} else {
 				i.erase("contents");
 			}
@@ -234,6 +235,7 @@ Carried carried(double g) {
 	for (const lab::ItemView &v : hand.ui().lab().view().items) {
 		if (v.id == "pipette") {
 			out.held_ml = v.condensed_ml;
+			out.stands = v.drains_to >= 0;
 		} else if (v.id == "cup_1") {
 			out.cup_after_ml = v.condensed_ml;
 		}
@@ -251,6 +253,15 @@ TEST_CASE("dropper: on the screen, an empty dropper carried onto a cup is drawn 
 TEST_CASE("dropper: on the screen, a dropper holding its last two drops, or one of ethanol's, is no empty one: carried onto a cup it is stood to drain, not filled over (Stage 1631)") {
 	const Carried two = carried(0.09); // (two drops of water, 46 mg each)
 	MESSAGE("two drops: the dropper holds " << two.held_ml << " mL, the cup " << two.cup_before_ml << " to " << two.cup_after_ml << " mL");
+	CHECK(two.stands);
 	CHECK(two.held_ml < 0.2);
 	CHECK(two.cup_after_ml >= two.cup_before_ml - 1e-3); // (nothing drawn out of the cup: a fill over would take 0.9 mL; a thousandth is the evaporation of the seconds it stood)
+}
+
+TEST_CASE("dropper: on the screen, its last drop of ethanol (0.017 mL, under any threshold made for water) is no empty dropper either: it is stood to drain (Stage 1631)") {
+	const Carried one = carried(0.012, "ethanol"); // (a drop's 0.015 mL: 0.012 g)
+	MESSAGE("one drop of ethanol: the dropper holds " << one.held_ml << " mL, stands " << one.stands);
+	CHECK(one.stands);
+	CHECK(one.held_ml < 0.05);
+	CHECK(one.cup_after_ml >= one.cup_before_ml - 1e-3);
 }
