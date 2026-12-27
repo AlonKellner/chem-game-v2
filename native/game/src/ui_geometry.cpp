@@ -140,7 +140,13 @@ auto Ui::Impl::balloon_shape(const ItemView &v) const -> std::shared_ptr<const g
 		const double s = balloon_snap(v);
 		const BalloonSnaps::BalloonDrawn &d = balloon_entry(v);
 		const double from_ml = d.ml > 0.0 ? d.ml : balloon::torn_ml(), from_mouth = d.ml > 0.0 ? d.mouth_cm : balloon::neck_cm();
-		return balloon::vessel(balloon::between_ml(from_ml, balloon::torn_ml(), s), from_mouth + (balloon::neck_cm() - from_mouth) * s, rubber_g(v));
+		const double shown_ml = balloon::between_ml(from_ml, balloon::torn_ml(), s);
+		if (balloon_log) { // (Stage 1430) what a bursting balloon is drawn as, each frame it differs
+			char text[160];
+			std::snprintf(text, sizeof text, "id %s place %s burst drawn %.4f mL", v.id.c_str(), v.place.c_str(), shown_ml);
+			balloon_states.insert(text);
+		}
+		return balloon::vessel(shown_ml, from_mouth + (balloon::neck_cm() - from_mouth) * s, rubber_g(v));
 	}
 	// (Stage 1623, SM1) its neck at the radius it is drawn at: rolled onto a mouth or off it over NECK_S
 	const auto neck = necks.find(v.id);

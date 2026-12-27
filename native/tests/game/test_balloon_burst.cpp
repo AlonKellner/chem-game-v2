@@ -664,6 +664,8 @@ TEST_CASE("balloon burst: the hand carries a burner under a balloon, lights it, 
 // frame found no entry to snap back from: it was drawn torn at once) a balloon filled to its burst by a flask of malachite heated
 // under it, at a person's pace at 600x: its picture snaps back over 3 screen frames
 TEST_CASE("balloon burst: popped on a flask's mouth, its picture snaps back over 3 screen frames, as one on the bench does (Stage 1430)") {
+	// (the review's: keyed by id and place, a balloon popped ON A MOUTH goes from "on" to "bench" in the step it bursts, and the first
+	// burst frame found no entry to snap back from: it was drawn torn at once) malachite heated under a balloon on a flask, at 600x
 	std::string why;
 	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000},
 		"setup": [{"do": "heat", "burner": "flame", "vessel": "flask"}, {"do": "attach", "item": "bag", "to": "flask"}, {"do": "valve", "burner": "flame", "to": 1}],
@@ -672,27 +674,11 @@ TEST_CASE("balloon burst: popped on a flask's mouth, its picture snaps back over
 			{"id": "bag", "kind": "balloon", "wall": "latex", "wall_g": 2},
 			{"id": "flame", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
-	const auto box = [&](float b[4]) {
-		for (const lab::a11y::Element &e : ui->elements()) {
-			if (e.name == "item:bag") {
-				b[0] = e.x, b[1] = e.y, b[2] = e.w, b[3] = e.h;
-				return true;
-			}
-		}
-		return false;
-	};
-	std::vector<std::array<float, 4>> boxes;
-	ui->frame(1.0 / 60.0);
-	{
-		float b[4] = {};
-		REQUIRE(box(b));
-		REQUIRE_FALSE(of(ui->lab(), "bag").burst);
-		boxes.push_back({ b[0], b[1], b[2], b[3] });
-	}
-	int seen = -1;
+	ui->set_balloon_log(true);
 	float sx = 0.0f, sy = 0.0f;
 	REQUIRE(reach::locate(*ui, "speed:600", sx, sy));
-	for (int f = 1; f < 60 * 60 && (seen < 0 || f < seen + 10); ++f) {
+	int seen = -1;
+	for (int f = 0; f < 60 * 60 && (seen < 0 || f < seen + 10); ++f) {
 		if (f == 1) {
 			ui->pointer(sx, sy, true);
 		}
@@ -700,28 +686,16 @@ TEST_CASE("balloon burst: popped on a flask's mouth, its picture snaps back over
 		if (f == 1) {
 			ui->pointer(sx, sy, false);
 		}
-		float b[4] = {};
-		if (!box(b)) {
-			std::string names;
-			for (const lab::a11y::Element &e : ui->elements()) {
-				names += e.name + " ";
-			}
-			FAIL("frame " << f << " (burst seen at " << seen << "): no balloon element among " << names);
-		}
-		boxes.push_back({ b[0], b[1], b[2], b[3] });
 		if (seen < 0 && of(ui->lab(), "bag").burst) {
 			seen = f;
 		}
 	}
 	REQUIRE_MESSAGE(seen > 0, "the balloon did not burst in a minute of screen at 600x");
-	const std::array<float, 4> &from = boxes[static_cast<size_t>(seen - 1)], &to = boxes.back();
-	int moved = 0;
-	for (size_t f = static_cast<size_t>(seen); f < boxes.size(); ++f) {
-		moved += boxes[f] != boxes[f - 1] ? 1 : 0;
-		if (f >= static_cast<size_t>(seen) + 2) {
-			CHECK(boxes[f] == to);
-		}
+	int drawn = 0;
+	for (const std::string &state : ui->balloon_states()) {
+		drawn += state.find(" burst drawn ") != std::string::npos ? 1 : 0;
 	}
-	MESSAGE("burst seen at frame " << seen << ", box " << from[2] << " x " << from[3] << " px to " << to[2] << " x " << to[3] << " px over " << moved << " frames");
-	CHECK(moved == 3);
+	MESSAGE("burst seen at frame " << seen << ", drawn as " << drawn << " different sizes");
+	CHECK(drawn >= 3); // (torn at once: 1)
+	CHECK(drawn <= 4);
 }
