@@ -1502,7 +1502,7 @@ TEST_CASE("compounds: at a person's pace, a second vessel that adds a row, handl
 	hand.open_compounds();
 	Trace t;
 	const std::vector<std::string> rows{ "ethanol", "malachite", "water", "sulfuric_acid_aq" };
-	const std::vector<std::string> texts{ "alcohol", "malachite", "water", "sulfuric acid" };
+	const std::vector<std::string> texts{ "alcohol", "malachite" }; // (the rows' positions are watched for all; "water" and "sulfuric acid" are also words of the selected vessel's readout, so their text alone says nothing of the list)
 	const auto look = [&] {
 		hand.frame();
 		for (const std::string &r : rows) {
