@@ -484,3 +484,212 @@ TEST_CASE("bar boundaries: at a person's pace, every word of mL on a pour's bars
 	}
 	mL_words_left_of_the_mL_column(*ui, false);
 }
+
+// (Stage 1678, S2c) the layered beaker in hand over the green bottle, the button held, read at a person's pace: its pour bar
+// stands at x 678.1 (mL) and 714.1 (layers) on the layers bench
+namespace {
+
+struct Pouring {
+	std::unique_ptr<lab::Ui> ui;
+	float x = 0.0f, y = 0.0f;
+	Pouring() {
+		std::string why;
+		ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+		lab::Play play;
+		REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, {"to": "experiment:layers", "button": "click"},
+			{"to": "view:whole", "frames": 20, "button": "click"}, {"to": "item:beaker", "frames": 20, "button": "click"}, {"to": "item:green", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 60}]})", play, why), why);
+		while (play.next(*ui)) {
+			ui->frame(1.0 / 60.0);
+			ui->draw();
+			REQUIRE_MESSAGE(play.missed().empty(), play.missed());
+		}
+		x = 760.0f;
+		y = 800.0f;
+		reach(x, y, 0.5, 0.2); // (the pointer comes to the bar's layers' column, the button held)
+	}
+	void frame() {
+		ui->pointer(x, y, true);
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+	}
+	void reach(float tx, float ty, double seconds, double rest) {
+		const float ax = x, ay = y;
+		const int n = std::max(1, static_cast<int>(std::lround(seconds * 60.0)));
+		for (int k = 1; k <= n; ++k) {
+			const double t = static_cast<double>(k) / n, s = t * t * t * (10.0 - 15.0 * t + 6.0 * t * t);
+			x = ax + (tx - ax) * static_cast<float>(s);
+			y = ay + (ty - ay) * static_cast<float>(s);
+			frame();
+		}
+		for (int k = 0; k < static_cast<int>(std::lround(rest * 60.0)); ++k) {
+			frame();
+		}
+	}
+};
+
+// the centre heights of the target lines (28 wide, 3 tall) at a column's x, and of its 1 px boundary lines (26 wide)
+std::vector<float> levels_at(lab::Ui &ui, float col) {
+	std::vector<float> ys;
+	for (const lab::DrawCommand &c : ui.draw().commands) {
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 28.0f) < 0.01f && std::fabs(c.h - 3.0f) < 0.01f && std::fabs(c.x + 1.0f - col) < 0.6f) {
+			ys.push_back(c.y + 1.5f);
+		}
+	}
+	return ys;
+}
+std::vector<float> bounds_at(lab::Ui &ui, float col) {
+	std::vector<float> ys;
+	const std::vector<float> lv = levels_at(ui, col);
+	for (const lab::DrawCommand &c : ui.draw().commands) {
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f && std::fabs(c.x - col) < 0.6f && std::none_of(lv.begin(), lv.end(), [&](float l) { return std::fabs(l - (c.y + 0.5f)) < 0.01f; })) {
+			ys.push_back(c.y + 0.5f);
+		}
+	}
+	std::sort(ys.begin(), ys.end());
+	return ys;
+}
+
+} // namespace
+
+TEST_CASE("bar target by side: at a person's pace, the pointer on the layers' column of a pour's bar puts the mL line at the same volume as the line it is on (Stage 1678)") {
+	Pouring p;
+	const float ml_col = 678.1f, layer_col = 714.1f;
+	std::vector<float> b_ml = bounds_at(*p.ui, ml_col), b_ly = bounds_at(*p.ui, layer_col);
+	REQUIRE_MESSAGE((b_ml.size() >= 1 && b_ly.size() >= 1), "the beaker's target bar has its lines: ", b_ml.size(), ", ", b_ly.size());
+	// the pointer on the first boundary of the layers' column, a few pixels off it: the target stands at that boundary on both columns
+	const float at = b_ly.back() + 3.0f; // (the lowest boundary on the layers' column)
+	p.reach(725.0f, at, 0.6, 0.6);
+	const std::vector<float> lv_ml = levels_at(*p.ui, ml_col), lv_ly = levels_at(*p.ui, layer_col);
+	REQUIRE_MESSAGE((lv_ml.size() == 1 && lv_ly.size() == 1), "one target line on each column: ", lv_ml.size(), ", ", lv_ly.size());
+	CHECK_MESSAGE(std::fabs(lv_ly[0] - b_ly.back()) < 0.6f, "the layers' line stands on the boundary the pointer locked onto: ", lv_ly[0], " against ", b_ly.back());
+	CHECK_MESSAGE(std::fabs(lv_ml[0] - b_ml.back()) < 0.6f, "the mL line stands at that boundary's volume: ", lv_ml[0], " against ", b_ml.back());
+}
+
+TEST_CASE("bar target by side: at a person's pace, part way up a layer the layers' column puts the mL line part way up the layer's volumes (Stage 1678)") {
+	Pouring p;
+	const float ml_col = 678.1f, layer_col = 714.1f;
+	const std::vector<float> b_ml = bounds_at(*p.ui, ml_col), b_ly = bounds_at(*p.ui, layer_col);
+	REQUIRE(b_ml.size() >= 1);
+	REQUIRE(b_ly.size() >= 2);
+	// the top layer's top on the mL column: its fill's top
+	float top_ml = 1.0e9f;
+	for (const lab::DrawCommand &c : p.ui->draw().commands) {
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && c.h > 1.5f && std::fabs(c.x - ml_col) < 0.6f) {
+			top_ml = std::min(top_ml, c.y);
+		}
+	}
+	// halfway up the layers' column's second slot (the top layer's: from its lower boundary to the next, far from either: no lock)
+	const float at = 0.5f * (b_ly[b_ly.size() - 1] + b_ly[b_ly.size() - 2]);
+	p.reach(725.0f, at, 0.6, 0.6);
+	const std::vector<float> lv_ml = levels_at(*p.ui, ml_col), lv_ly = levels_at(*p.ui, layer_col);
+	REQUIRE(lv_ml.size() == 1);
+	REQUIRE(lv_ly.size() == 1);
+	CHECK_MESSAGE(std::fabs(lv_ly[0] - at) < 1.5f, "the layers' line under the pointer: ", lv_ly[0], " against ", at);
+	const float want = 0.5f * (b_ml.back() + top_ml);
+	CHECK_MESSAGE(std::fabs(lv_ml[0] - want) < 1.5f, "the mL line half way between the same two boundaries' volumes: ", lv_ml[0], " against ", want);
+}
+
+namespace {
+
+std::vector<std::string> words_of(lab::Ui &ui) {
+	std::vector<std::string> w;
+	const lab::DrawList &d = ui.draw();
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && c.first >= 0 && static_cast<size_t>(c.first) < d.text.size()) {
+			w.emplace_back(d.text.c_str() + c.first);
+		}
+	}
+	return w;
+}
+bool says(lab::Ui &ui, const std::string &part) {
+	const std::vector<std::string> w = words_of(ui);
+	return std::any_of(w.begin(), w.end(), [&](const std::string &s) { return s.find(part) != std::string::npos; });
+}
+
+} // namespace
+
+TEST_CASE("bar target by side: at a person's pace, the target's words are a percentage of the layer on the layers' column and mL on the mL column (Stage 1678)") {
+	Pouring p;
+	p.reach(690.0f, 735.0f, 0.5, 0.5); // (the mL column)
+	CHECK_MESSAGE(says(*p.ui, " mL left"), "mL words on the mL column");
+	CHECK_MESSAGE(!says(*p.ui, "% of"), "no percentage on the mL column");
+	p.reach(725.0f, 735.6f, 0.3, 0.6); // (the layers' column, the middle of the top layer's slot)
+	CHECK_MESSAGE(says(*p.ui, "50% of the layer"), "half of the layer on the layers' column");
+	CHECK_MESSAGE(!says(*p.ui, " mL left"), "no mL words on the layers' column");
+}
+
+TEST_CASE("bar target by side: at a person's pace, the line is eased when the pointer crosses from one column to the other (SM1, Stage 1678)") {
+	Pouring p;
+	const float ml_col = 678.1f;
+	p.reach(690.0f, 735.0f, 0.5, 0.6);
+	const std::vector<float> was = levels_at(*p.ui, ml_col);
+	REQUIRE(was.size() == 1);
+	float last = was[0], biggest = 0.0f, moved = 0.0f;
+	for (int k = 0; k < 40; ++k) { // (across at a person's pace: 36 px in 0.15 s, then still)
+		const float tx = k < 9 ? 690.0f + 35.0f * static_cast<float>(k + 1) / 9.0f : 725.0f;
+		p.x = tx;
+		p.frame();
+		const std::vector<float> now = levels_at(*p.ui, ml_col);
+		REQUIRE(now.size() == 1);
+		biggest = std::max(biggest, std::fabs(now[0] - last));
+		moved += std::fabs(now[0] - last);
+		last = now[0];
+	}
+	CHECK_MESSAGE(moved > 20.0f, "the mL line moves to the other column's volume: ", moved);
+	CHECK_MESSAGE(biggest < 8.0f, "no frame moves the line by more than 8 px: ", biggest);
+}
+
+TEST_CASE("bar target by side: at a person's pace, every boundary between layers has a wedge each side of its line on both columns (Stage 1678, the user's play note 7)") {
+	Pouring p;
+	p.reach(725.0f, 735.0f, 0.5, 0.5);
+	const lab::DrawList &d = p.ui->draw();
+	for (const float col : { 678.1f, 714.1f }) {
+		const std::vector<float> bs = bounds_at(*p.ui, col);
+		REQUIRE_MESSAGE(!bs.empty(), "boundaries on column ", col);
+		for (const float y : bs) {
+			int wedges = 0;
+			for (const lab::DrawCommand &c : d.commands) {
+				if (c.type == lab::DrawCommand::Polygon && c.count == 3) {
+					const size_t at = 2 * static_cast<size_t>(c.first); // (`first` counts points: a pair of floats each)
+					const float cx = (d.points[at] + d.points[at + 2] + d.points[at + 4]) / 3.0f;
+					const float cy = d.points[at + 3];
+					wedges += cx > col - 1.0f && cx < col + 28.0f && std::fabs(cy - y) < 0.6f ? 1 : 0;
+				}
+			}
+			CHECK_MESSAGE(wedges >= 4, "a wedge pair (edge and ink) each side of the boundary at ", y, " on column ", col, ": ", wedges);
+		}
+	}
+}
+
+TEST_CASE("bar target by side: at a person's pace, the layers' column's slots ease when a layer is poured away and the count of slots falls (SM1, Stage 1678)") {
+	Pouring p;
+	const float layer_col = 714.1f;
+	const std::vector<float> b_ly = bounds_at(*p.ui, layer_col);
+	REQUIRE(b_ly.size() >= 2);
+	p.reach(725.0f, b_ly.back() + 3.0f, 0.6, 0.0); // (the lowest boundary: the top layer is to be poured away)
+	const auto top_of_fills = [&]() {
+		float top = 0.0f; // (the sum of the fills' heights: what a layer's slot poured away would change at once)
+		size_t n = 0;
+		for (const lab::DrawCommand &c : p.ui->draw().commands) {
+			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && c.h > 1.5f && std::fabs(c.x - layer_col) < 0.6f) {
+				top += c.h;
+				++n;
+			}
+		}
+		return std::pair<float, size_t>(top, n);
+	};
+	const size_t before = top_of_fills().second;
+	float biggest = 0.0f, last = top_of_fills().first;
+	int after = 0;
+	for (int k = 0; k < 60 * 40 && after < 60; ++k) { // (up to 40 s: until a layer's slot is gone, and a second after)
+		p.frame();
+		const std::pair<float, size_t> now = top_of_fills();
+		biggest = std::max(biggest, std::fabs(now.first - last));
+		last = now.first;
+		after += now.second < before ? 1 : 0;
+	}
+	REQUIRE_MESSAGE(after > 0, "a layer was poured away: ", before, " slots with fills at first");
+	CHECK_MESSAGE(biggest < 8.0f, "no frame changes the coloured height by 8 px or more as the count falls: ", biggest);
+}

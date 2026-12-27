@@ -867,10 +867,10 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		if (!down) {
 			m.chips_hover(screen_x, screen_y, x, y); // (Stage 738) the pair's chips, under something carried
 		}
-		const float was_y = m.pointer_screen_y;
+		const float was_y = m.pointer_screen_y, was_x = m.pointer_screen_x;
 		m.pointer_screen_y = screen_y;
 		m.pointer_screen_x = screen_x;
-		if ((m.pouring || m.tap_fill >= 0) && m.bar_on && down && screen_y != was_y) { // (Stage 1398: or a tap's fill)
+		if ((m.pouring || m.tap_fill >= 0) && m.bar_on && down && (screen_y != was_y || screen_x != was_x)) { // (Stage 1398: or a tap's fill; Stage 1678: across to the other column at one height)
 			m.bar_follow(screen_y); // (Stage 345) a hand's pour: the bar's target at the pointer's height on the screen, as it moves
 		}
 		if (pressed) {

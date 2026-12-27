@@ -324,7 +324,7 @@ TEST_CASE("tap stand: by the keys at a person's pace, the tap stopped by its sto
 	CHECK(b.times_said() == 0); // (the fill line is not said: it was stopped short)
 }
 
-TEST_CASE("tap stand: at a person's pace, a press on the layers' column (the second side of its bar) starts no fill; one on the mL column does (Stage 1665)") {
+TEST_CASE("tap stand: at a person's pace, a press on the layers' column (the second side of its bar) is taken from what lies under it and fills by its own scale, as one on the mL column does (Stages 1665, 1678)") {
 	Bench b(JARCOL);
 	float bx = 0.0f, by = 0.0f;
 	REQUIRE(b.ui->locate("item:beaker", bx, by));
@@ -342,16 +342,8 @@ TEST_CASE("tap stand: at a person's pace, a press on the layers' column (the sec
 	b.ui->pointer(layers_x, ty, true);
 	b.frames(2);
 	b.ui->pointer(layers_x, ty, false);
-	b.frames(240);
-	CHECK_MESSAGE(b.ui->selected() != "jar", "the press on the layers' column is taken, not passed to what lies under it, selected: ", b.ui->selected());
-	CHECK_MESSAGE(b.item("beaker").liquid_ml == doctest::Approx(0.0), "nothing filled from a press on the layers' column");
-	CHECK(b.times_said() == 0);
-	b.go(tx, ty, false);
-	b.frames(10);
-	b.ui->pointer(tx, ty, true);
-	b.frames(2);
-	b.ui->pointer(tx, ty, false);
-	b.go(tx + 300.0f, ty + 200.0f, false);
+	b.go(layers_x + 300.0f, ty + 200.0f, false);
 	b.frames(600);
-	CHECK_MESSAGE(b.item("beaker").liquid_ml > 10.0, "the mL column's press fills it");
+	CHECK_MESSAGE(b.ui->selected() != "jar", "the press on the layers' column is taken, not passed to what lies under it, selected: ", b.ui->selected());
+	CHECK_MESSAGE(b.item("beaker").liquid_ml > 10.0, "the press on the layers' column fills it (Stage 1678: read by its own scale)");
 }

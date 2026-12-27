@@ -1677,6 +1677,18 @@ auto Ui::Impl::bar_target(float y) const -> double {
 	// what it pours into, the target bar (what it is to hold after, so what is to be left); between them, its foot
 	const std::optional<Bar> into = into_bar();
 	const bool by_into = into && y >= into->top();
+	// (Stage 1678, S2c; the user: "the target line follows the cursor's side ... a pour aimed at a right-side boundary stops exactly at it")
+	// the pointer on a bar's layers' column reads its slots by their own scale (a boundary within a third of a slot is the boundary, else
+	// a whole share of the layer); never a pour of less than one pourable drop, nor a target of less than one
+	if (const Bar &on = by_into ? *into : *pour; pointer_on_layers(on) && y >= on.top() - 1.0f && y <= on.foot + 1.0f) {
+		const double e = std::min(layers_ml_at(on, y), on.capacity);
+		const double held = view.items[static_cast<size_t>(drag)].held_ml();
+		double at = std::clamp(by_into ? into0 + from0 - e : e, 0.0, most);
+		if (held - at > 0.0 && held - at < BAR_NEAR_ML) {
+			at = held;
+		}
+		return at > 0.0 && at < BAR_NEAR_ML ? 0.0 : at;
+	}
 	const auto y_on = [&](double left_ml) { return by_into ? into->y_of(into0 + from0 - left_ml) : pour->y_of(left_ml); };
 	double ml = 0.0;
 	if (by_into) {

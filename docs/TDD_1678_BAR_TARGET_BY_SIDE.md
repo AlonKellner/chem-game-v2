@@ -1,0 +1,38 @@
+# Stage 1678: the bar's target by side (S2c of the screen-information design, q1792)
+
+GAME_SPEC §13.26 "The target by side". The user, 2026-12-27: "the target line follows the pointer's side: mL on the left, a
+percentage of the layer at that height on the right, on every bar"; "a pour aimed at a right-side boundary stops exactly at it";
+"never a target smaller than one pourable drop"; play note 7: "a visible mark around any value where the target line will snap".
+
+## After
+
+- `pointer_on_layers(bar)`: the pointer's x within the layers' column and half the gap each side. `layers_ml_at(bar, y)`: the
+  volume at height y by the layers' scale: slot t = (foot − y) / slot height, locked onto a boundary within
+  min(`LAYER_SNAP_PX`, a third of a slot), else a whole-percent share of the slot. `layers_share` is its inverse (slot, share, kind).
+- `bar_target` (the pour and its into-bar), `bar_line` (a tap's fill, a standing vessel's) and the `fill:<id>@<mark>` name read
+  the layers' column that way; a target within `BAR_NEAR_ML` (one drop) of what is held, or of 0, is that. A press on the layers'
+  column of a standing vessel's bar now fills (Stage 1665 swallowed it; its test is rewritten, `test_ui_tap_stand.cpp`).
+- `paint_bar(..., driven)`: on a driven bar the words read by side ("50% of the layer" / "of the bed" / "of the air"), the
+  target eased over 0.25 s when the side changes (`bar_cross`), the slots' edges eased over 0.4 s when the count changes
+  (`slot_ease`; a layer poured away collapses into the brim in its own colour), and a wedge (edge, ink) each side of every
+  boundary on both columns.
+- `ui.cpp`: a pointer moving across columns at one height follows (it only followed a change of y).
+
+| Phase | What | Test (`test_bar_boundaries.cpp`, at a person's pace) |
+|---|---|---|
+| 1 | the pointer on the layers' column locks the pour bar's line onto the lowest boundary; the mL line stands at the same volume | "puts the mL line at the same volume as the line it is on" |
+| 2 | part way up a layer: the share's volume | "part way up a layer" |
+| 3 | the words: mL left, "50% of the layer" right | "the target's words are a percentage…" |
+| 4 | crossing sides, no frame moves the line 8 px | "the line is eased when the pointer crosses" (fails with the ease at 1 ms: 35 px) |
+| 5 | a wedge pair each side of every boundary on both columns | "every boundary … has a wedge" |
+| 6 | a layer poured away: the coloured height changes under 8 px a frame | "slots ease when a layer is poured away" (fails without the ghost: 149 px) |
+| 7 | a press on the layers' column fills | `test_ui_tap_stand.cpp` |
+
+Fail first: the two volume tests fail with the right-side branch off (layers line 751.998 vs 785.6).
+No record moves.
+
+## Not done, named
+
+- The bed's slot has no outline when hovered (the bed is not a layer the card names; the exception stands).
+- With the volume hidden the left side gives no numbers: the hidden-facts stage that follows.
+- The into-bar's target cannot lie on a boundary below its liquid top (it is clamped to what it holds): the tests use the held vessel's pour bar.
