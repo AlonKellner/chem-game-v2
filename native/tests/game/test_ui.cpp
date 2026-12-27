@@ -2857,7 +2857,7 @@ TEST_CASE("ui: a person pours the top of a layered beaker to a mark by its bar: 
 		p.ui->pointer(pour.fx + shake(f), pour.fy + (to50 - pour.fy) * static_cast<float>(k) / 30.0f + shake(f + 3), true);
 		p.ui->frame(1.0 / 60.0);
 	}
-	hold(30 + 30 + 30, pour.fx, to50); // its half second, the approach's end, then a half second into the pour (the lab's clock twice as fast)
+	hold(30 + 30 + 15, pour.fx, to50); // its half second, the approach's end, then a half second into the pour (the lab's clock twice as fast)
 	const double pouring = left();
 	CHECK(pouring < full - 1.0); // (shaking within the snap did not keep its second from passing)
 	CHECK(p.item("beaker").pours_ml_s > 0.0);
@@ -3167,7 +3167,7 @@ TEST_CASE("ui: a dry powder poured by hand has its bar as a liquid has, its bed 
 		const lab::ItemView v = s.p.item("dry");
 		most = std::max(most, v.pours_solid_ml_s);
 		streamed = streamed || (v.pours_solid_ml_s > 0.0 && s.streams_from_lip());
-		if (k < 50) {
+		if (k < 25) {
 			CHECK(v.pours_solid_ml_s == 0.0); // (the approach, and the bar's second: nothing runs)
 		}
 	}

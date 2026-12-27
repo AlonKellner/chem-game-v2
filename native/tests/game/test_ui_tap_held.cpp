@@ -106,7 +106,7 @@ TEST_CASE("tap held: a beaker carried to the tap and pressed over it goes under 
 	CHECK(b.item("water_tap").cap == 0.0);
 	CHECK(b.item("beaker").liquid_ml == 0.0);
 	b.go(b.at.x, b.at.y - 90.0f, true); // the line raised, held down
-	b.frames(30); // (moved within its second: not yet)
+	b.frames(15); // (moved within its half second: not yet)
 	CHECK(b.item("water_tap").cap == 0.0);
 	b.frames(420);
 	const double got = b.item("beaker").liquid_ml;
@@ -136,7 +136,7 @@ TEST_CASE("tap held: moved mid-fill the tap shuts until it is still again; let g
 	b.frames(3);
 	CHECK(b.item("water_tap").cap == 0.0);
 	const double moved = b.item("beaker").liquid_ml;
-	b.frames(75); // still again: filling on
+	b.frames(45); // still again: filling on
 	CHECK(b.item("water_tap").cap > 0.0);
 	CHECK(b.item("beaker").liquid_ml > moved + 1.0);
 	b.most_jump = 0.0f;
