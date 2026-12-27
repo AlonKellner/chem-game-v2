@@ -103,10 +103,11 @@ TEST_CASE("apart: frames whose kept beams' parts are read apart are the frames r
 	}
 }
 
-// (Stage 1681) the same play, its frames sampled at the other phases of the four: a play's frames the old sampling never read
-// (Stage 1673's quicker pour reached one: a ray's leftover edge_skip read by the next ray of the same pixel, in place only)
-TEST_CASE("apart: the cost play's frames at every phase of the fours are the frames read with the parts in place (O37) (Stage 1681)") {
-	for (int phase = 1; phase < 4; ++phase) {
+// (Stage 1681) the same play read at other frames: every frame of its pour to its rest, and at twice the step (a pour at twice
+// the pace reached a pixel whose parts read apart and in place parted: the bubbles' cache, kept by a point alone, answered
+// for another layer's flocs when a pixel's parts share it in place)
+TEST_CASE("apart: the cost play's every frame, and at twice the step, are the frames read with the parts in place (O37) (Stage 1681)") {
+	for (int stride = 1; stride <= 2; ++stride) {
 		std::string why;
 		std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
@@ -118,13 +119,11 @@ TEST_CASE("apart: the cost play's frames at every phase of the fours are the fra
 			pair.frame(ui->optics());
 		}
 		for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "rest"; ++i) {
-			ui->frame(1.0 / 120.0);
-			if (i % 4 == phase) {
-				const lab::OpticsScene now = ui->optics();
-				pair.frame(now);
-				INFO("phase ", phase, ", frame ", i);
-				REQUIRE(pair.o37(now) == "");
-			}
+			ui->frame(stride / 120.0);
+			const lab::OpticsScene now = ui->optics();
+			pair.frame(now);
+			INFO("step ", stride, "/120 s, frame ", i);
+			REQUIRE(pair.o37(now) == "");
 		}
 	}
 }
