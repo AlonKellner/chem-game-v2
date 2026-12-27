@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1640; the Version line settles itself)
+
+- **A merge of main takes main's Version line by itself, and `make ask` refuses a branch that edited it** (tools only;
+  `docs/TDD_1640_THE_VERSION_LINE_SETTLES_ITSELF.md`).
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
