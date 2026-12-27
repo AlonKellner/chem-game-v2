@@ -34,6 +34,14 @@ std::unique_ptr<lab::Ui> screen(bool shipped = false) {
 	return ui;
 }
 
+// the hand taken off the clock's menu and over the bench, until the menu has folded: the next glide goes by the pill again
+void away(lab::Ui &ui) {
+	ui.pointer(960.0f, 700.0f, false);
+	for (int f = 0; f < 60; ++f) {
+		ui.frame(1.0 / 60.0);
+	}
+}
+
 void frames(lab::Ui &ui, int n) {
 	for (int f = 0; f < n; ++f) {
 		ui.frame(1.0 / 60.0);
@@ -247,13 +255,14 @@ TEST_CASE("puzzle next: a menu, the notebook or the open help card covers it (it
 	CHECK(drawn_share(*ui, "next puzzle") == 0.0f);
 	ui->key(lab::Ui::KeyEscape); // shut again
 	frames(*ui, 10);
-	frames(*ui, 30);
+	away(*ui);
 	REQUIRE(there(*ui, "puzzle:next_solved"));
 	glide_press(*ui, "notebook");
 	CHECK_FALSE(there(*ui, "puzzle:next_solved"));
 	CHECK(drawn_share(*ui, "next puzzle") == 0.0f);
+	away(*ui);
 	glide_press(*ui, "notebook");
-	frames(*ui, 30);
+	away(*ui);
 	REQUIRE(there(*ui, "puzzle:next_solved"));
 	// the help card opened by a hand on its tab: it is over the button's place, which fades without a jump
 	float fx = 960.0f, fy = 540.0f;
