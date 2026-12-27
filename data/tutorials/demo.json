@@ -358,7 +358,7 @@
 		}
 	],
 	"fails": [
-		{"text": "The balloon burst: it took more gas than its 3 L. Press reset to start again.", "when": {"item": "balloon", "burst": true}},
+		{"text": "The balloon burst: its rubber was stretched past what it holds, or heated through. Press reset to start again.", "when": {"item": "balloon", "burst": true}},
 		{"text": "The acid went in before the malachite had broken down. Under the liquid it never gets hot enough to. Press reset to start again.",
 			"when": {"all": [{"item": "flask", "species": "malachite", "above_g": 0.005}, {"item": "flask", "liquid_above_ml": 1}]}},
 		{"text": "The crystals overheated: they lost their water of crystallisation and turned to white copper sulfate. Press reset to start again.",

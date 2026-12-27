@@ -402,3 +402,32 @@ its owner.
   rounding left in an empty cell (T3).
 - Left open (named in the review, not this stage's): the first remote run held the mends and the tests together, so the tests were not
   seen to fail before the mends (the hole's and the hand's mends are the ones that may have passed before them).
+
+### The third review's majors, mended (2026-12-27)
+
+- **The snap-back's memory by place** (the same fault class as Stage 1647's): `balloon_last` was keyed by id alone, so the cabinet's
+  balloon and the outbox's, one id, reset each other's burst and volume when asked in turn. Keyed as Stage 1647's hold is
+  (`balloon_key`: id and place, `balloon_hold_legacy` switching it back). Test: after step 15 of the demo lesson the memory holds two
+  entries (it held one: written first, seen to fail on the runners).
+- **`pop_balloon` and a world already booked**: a transfer of the step before it (a puddle merging, a stream landing) makes every
+  connect and disconnect refuse (`MidStep`); the torn edge and the flask's mouth were then silently not made, the balloon marked burst
+  still full, and BB1 stopped the lab. `burst_balloons` now waits for the next step's boundary when the world is mid-step (its volume is
+  still over the limit, its patch still past its fail temperature, so it is found again). Cost: during a pour whose every step books a
+  transfer a pop waits as long as the pour does. Test: heated through beside a cup poured out, the balloon ends burst and empty and the
+  lab runs on.
+- **The demo's fail text** no longer says "its 3 L" (the law's limit is about 4.1 to 4.4 L on a mouth and a flame can burst it too):
+  "its rubber was stretched past what it holds, or heated through". It carries no figure, so it cannot be out of step with the law.
+- **`fail_c` 357.75 C** is filed `estimated` in `data/sources.json` (its own entry: the onset of mass loss of a latex film under
+  nitrogen, read from a secondary summary of the paper, declared secondary and an upper bound), the break and the strength stay
+  `measured` (the abstract's). GAME_SPEC §20 has the row (`balloon_fail_upper_bound`: a real balloon pops sooner than the lab's 3 s and
+  9 s). The paper's own table and Thomas and Whittle's critical temperature are still not read.
+- **The in-step test** takes the lab one step at a time (`most_steps` 1) and holds the burst to the steps actually taken (the longest
+  of the two runs') and 2 % of the time; it reports the longest step at each speed. The spirit burner's rows stay as written (the user's
+  word, q1788 (c)): a lit spirit burner holds its steps to 1/60 s.
+
+### q1480's pictures not built
+
+q1480 chose "the hole shown on precomputed burst shapes". **Not built**: a holed balloon is drawn whole, and a torn one as its rubber
+slack at its rest lengths (the snap-back of three frames). A hole's edge or a torn neck is an outline change of the glass profile the
+optics trace (an open pole in the rubber's surface, TDD 1430's open question 7, simplification `balloon_tear_undrawn`), well over a
+small addition to `balloon_shape`: it is a stage of its own, for the user to put as a follow-up.

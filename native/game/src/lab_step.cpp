@@ -947,6 +947,12 @@ auto Lab::Impl::shatter(size_t i, double kpa) -> void {
 }
 
 auto Lab::Impl::burst_balloons() -> void {
+	// (Stage 1430) a transfer of this step already booked the world (a puddle merged, a stream landed): no edge can be made or closed
+	// now, and a balloon torn with no edge would stay full and marked burst (BB1): its pop, and the closing of a torn edge, wait for the
+	// next step's boundary (its volume is still over its rubber's limit, its patch still past its fail temperature)
+	if (world().mid_step()) {
+		return;
+	}
 	// (Stage 1430) a balloon burst in an earlier step has its torn edge closed now, before any transfer of this step books the
 	// world as stepping (a disconnect between steps only)
 	for (Item &bag : items) {
