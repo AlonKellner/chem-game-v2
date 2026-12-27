@@ -20,7 +20,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 KERNEL = "native/core/"
-RE = r"^lab_tests\.[a-z_]*(puzzle|experiment)"
+# (Stage 1657) and the two-layer beaker's boil (some 9 runner-minutes): Stage 890 broke it, and a train leaves it out as too long
+RE = r"^lab_tests\.([a-z_]*(puzzle|experiment)|layers_boil)"
 REQUEST = ".remote/request.json"
 NARROWS = ("tc", "ltc", "lsf", "sparse", "asan")  # a request with one of these ran fewer, or something else
 MAIN = "origin/main"
@@ -125,8 +126,9 @@ def self_test():
     import re
     import tempfile
     assert all(re.search(RE, n) for n in ("lab_tests.puzzles_1301.2", "lab_tests.puzzle_help.1", "lab_tests.experiments.7",
-                                          "lab_tests.experiments_e.3", "lab_tests.tap_experiment.1"))
-    assert not any(re.search(RE, n) for n in ("lab_tests.lay.10", "chem_tests.solve.1", "verify_golden.alum.0"))
+                                          "lab_tests.experiments_e.3", "lab_tests.tap_experiment.1",
+                                          "lab_tests.layers_boil.1", "lab_tests.layers_boil_line.1", "lab_tests.layers_boil_user.3"))
+    assert not any(re.search(RE, n) for n in ("lab_tests.lay.10", "lab_tests.layers.2", "chem_tests.solve.1", "verify_golden.alum.0"))
     import remote
     names = {"lab_tests.puzzles.1", "lab_tests.experiments.7"}
     assert not remote.regex_unmatched(RE, names), "the remote tool reads the regex, and finds its entries"
