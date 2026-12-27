@@ -3,7 +3,8 @@
 to (docs/ARCHITECTURE.md, docs/roadmap/REQUIREMENTS.md): git's own three-way merge, and where both sides added lines
 at one place (the base had none there), both kept, ours first (the same lines added by both, once). A hunk where
 either side changed or removed a line the base had stays a conflict, marked as git marks it: an edit of the same
-row by two stages is a person's to merge.
+row by two stages is a person's to merge. (Stage 1640) But GAME_SPEC.md's Version line: the land writes it, so what is
+merged in (main, or the train's tip: theirs) has the right one, as the train settles it (train.version_hunks_settled).
 
     merge_added.py BASE OURS THEIRS PATH     (git: %O %A %B %P; the result written to OURS; exit 1 on a conflict)
     merge_added.py --self-test
@@ -65,8 +66,12 @@ def lines_alone_at(path):
     return r.returncode == 0 and r.stdout.strip().endswith(": set")
 
 
-def resolve(text, theirs_first=False, lines_alone=False):
-    """git merge-file --diff3's output with every both-added hunk resolved: (text, conflicts left)."""
+VERSION = re.compile(r"^Version \d+\.\d+\.\d+\b")
+
+
+def resolve(text, theirs_first=False, lines_alone=False, versions=False):
+    """git merge-file --diff3's output with every both-added hunk resolved, and with VERSIONS one of the Version line alone:
+    (text, conflicts left)."""
     out, left = [], 0
     lines = text.splitlines(keepends=True)
     i = 0
@@ -93,6 +98,8 @@ def resolve(text, theirs_first=False, lines_alone=False):
         if not base:
             first, then = (theirs, ours) if theirs_first else (ours, theirs)
             out += combined(first, then, lines_alone)
+        elif versions and [len(x) for x in (ours, base, theirs)] == [1, 1, 1] and all(VERSION.match(x) for x in ours + base + theirs):
+            out += theirs
         else:
             left += 1
             out += [start] + ours + [marks.get("base", BASE + "base\n")] + base + [marks.get("mid", MID + "\n")] + theirs + [end]
@@ -105,7 +112,7 @@ def merge(base, ours, theirs, path):
     if r.returncode < 0 or r.returncode > 127:
         print(f"merge_added: git merge-file failed on {path}", file=sys.stderr)
         return 2
-    text, left = resolve(r.stdout, path in WRITTEN, lines_alone_at(path))
+    text, left = resolve(r.stdout, path in WRITTEN, lines_alone_at(path), path == "GAME_SPEC.md")
     with open(ours, "w") as f:
         f.write(text)
     if left:
@@ -163,6 +170,15 @@ def self_test():
         # one side's edit, the other's addition elsewhere: git's own merge
         b, o, t = files(base, base.replace("- one", "- one!"), base + "- end\n")
         assert merge(b, o, t, "doc") == 0 and open(o).read() == base.replace("- one", "- one!") + "- end\n"
+        # (Stage 1640) the Version line changed on both sides: what is merged in has it; in another file, or with another line
+        # changed beside it, a conflict as before
+        spec = lambda v, more="": f"# Spec\n\nVersion 0.{v}.0 (history: `CHANGELOG.md`).{more}\n\n# A\n- one\n"
+        b, o, t = files(spec(1), spec(3) + "- ours\n", spec(2) + "- theirs\n")
+        assert merge(b, o, t, "GAME_SPEC.md") == 0 and open(o).read() == spec(2) + "- theirs\n- ours\n", open(o).read()
+        b, o, t = files(spec(1), spec(3), spec(2))
+        assert merge(b, o, t, "docs/ARCHITECTURE.md") == 1
+        b, o, t = files(spec(1), spec(3).replace("# A", "# B"), spec(2).replace("# A", "# C"))
+        assert merge(b, o, t, "GAME_SPEC.md") == 1 and "<<<<<<<" in open(o).read()
     print("merge_added: self-test ok")
     return 0
 
