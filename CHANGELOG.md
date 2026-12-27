@@ -24,12 +24,14 @@
   `docs/roadmap/PUZZLE_WALKTHROUGHS.md`.
 - Gloves take ALL of the burn, however hot and however long, and never wear out: declared in
   `data/simplifications.json` (`gloves_stop_the_burn`), always too kind and in one direction only.
-- Two golden records move, and only in what the lab SAYS: copper_cycle's `warning 4 s` (0 to 238.5 s,
-  a fourth warning standing) and yield's `danger 1 s` and `danger 2 s` (0 to 171.8 s, the bar at
-  nought). Not one chemistry reading moves in either -- no mass, no temperature, no pressure -- and
-  both experiments still end well. Their benches put out no gear, so the person cannot put gloves on
-  while handling hot glass; whether the catalogue's benches should carry gloves is not this stage's
-  to settle.
+- Five experiments' digests move, each at a step where a hand holds a hot vessel: copper_cycle (10,
+  from step 10 "Pour it through"), yield (9, from step 13), copper_ore (2), quota (2) and
+  specific_heat (2, at "50 mL of warm water"). Only **yield**'s readings pass their resolution -- 22
+  of them, all notice TIMINGS and not measurements (`danger 1 s` and `warning 2 s`, 0 to 171.6 s),
+  since `record.cpp` keys a notice as `<level> <place> s`. Not one non-notice reading moves in any of
+  the five: no mass, no temperature, no pressure, no concentration, and every experiment still ends
+  well. Those benches put out no gear, so the person cannot put gloves on while pouring something
+  hot; whether the catalogue's benches should carry gloves is not this stage's to settle.
 - `data/burn.json`, new, every number sourced in `data/sources.json`: the skin's own conductivity, capacity and
   density and the four material groups from CENELEC Guide 29's Annex C and Table A.1; the hand's undisturbed 29.1 °C
   from a study of about 6000 hand readings, taken over the trunk's 33.5-36.9 °C because the law is steep in it; the

@@ -93,6 +93,69 @@ nobody has to guess later.
 ## What this moves in the records, and why
 
 This stage DOES move golden records -- I expected it to move none, and the branch's own gate proved
+me wrong before the ask. The figures below are the MENDED law's, measured by `make verify-record`
+over the whole catalogue (the gate runs only the entries it judges a change to reach, so the full
+pass was run to find any it missed).
+
+**Five experiments' digests move, and every one of them at a step where a hand holds a hot vessel:**
+
+| experiment | digests | where | its readings |
+|---|---|---|---|
+| copper_cycle | 10 | step 10 "Pour it through" onward | all within resolution |
+| yield | 9 | step 13 "Pour it through" onward | 22 BEYOND resolution |
+| copper_ore | 2 | step 18 "Pour it through" | all within resolution |
+| quota | 2 | step 12 "The liquor through" | all within resolution |
+| specific_heat | 2 | step 3 "50 mL of warm water", step 6 "Mixed in the cup" | all within resolution |
+
+**Only yield's readings pass their resolution**, so only yield's record goes to the user
+(`make approvals`) after the land; the other four were made again and are listed here, as the rule
+for a reading moved WITHIN its resolution has it.
+
+**Every moved reading is a NOTICE TIMING, not a measurement.** `native/game/src/record.cpp` keys each
+notice as `<its level> <its place> s`, holding how long that notice has stood, so what moved is the
+lab's own speech and not its chemistry. In yield: `danger 1 s` (11 readings) and `warning 2 s`
+(9 readings), each 0 before and 171.6 s now. **Not one non-notice reading moved in any of the five**
+-- no mass, no temperature, no pressure, no concentration -- and every experiment still ends well.
+
+**What the mend changed here.** Under the first, wrong law (the contents' temperature, the floor
+counted) copper_cycle's readings ALSO passed their resolution and yield's two notices were both at
+danger. Reading the gripped wall instead left copper_cycle inside its resolutions and turned one of
+yield's two notices from a danger into a warning. The mend is gentler as well as righter, which is
+what reading the correct surface should do.
+
+**Why they burn at all.** Those benches put out no gear (`gear` is absent from
+`data/benches/copper_cycle.json`), so the person cannot put gloves on while pouring something hot.
+That holds for every experiment in the catalogue that handles hot glass. Nothing breaks -- a bar at
+nought warns and no more until the hood's stage (GAME_SPEC §13.24, q1171) -- but whether those
+benches should carry gloves is a question this stage does not answer and should not decide alone.
+
+One part reads harsher than it is: a vessel at only 45 °C also drains the bar, slowly, over a long
+experiment. That sounds wrong until one notices CENELEC Guide 29's own 8-hour contact threshold is
+43 °C. The slow end of this law is the standard's own, and the gate test pins it.
+
+## What is owed, and what was not read
+
+Three sources carry this stage, and they were checked to three different depths. The TDD says which is which so
+nobody has to guess later.
+
+- **CENELEC Guide 29** was read at the source, but only partly: Table A.1's five material rows and Annex C's thermal
+  properties came out of the PDF's own text layer. Most of the guide is scanned images, and its short-contact
+  thresholds -- Figures A.2 to A.6 -- are **drawings**, which were not read and cannot be. That matters more than it
+  sounds: a carry lasts about ten seconds, and the shortest contact the guide gives in NUMBERS is one minute. Nothing
+  here holds the law at the duration the game actually asks of it.
+- **Shilco et al. 2019** was checked at its abstract, through Europe PMC, which carries the sentence this lab's hand
+  temperature comes from. The paper is not open access and the full text was not read, so no instrument and no ambient
+  temperature are attached to the 29.1 °C.
+- **Henriques 1947** was checked only as a citation -- Arch Pathol 43(5):489-502, PMID 20243514. **The paper was not
+  read**, and its Europe PMC record has no abstract, so nothing read here shows that paper reports the constants used.
+  They were taken from later works that quote it and checked only against each other: ln(3.1e98) = 226.8, and
+  75000 x 8.314 = 6.24e5 J/mol, about 1.5e5 cal/mol. A reading of the original is owed. Were those constants wrong,
+  every number this stage prints would be wrong together, and the gate test against CENELEC's own thresholds is the
+  only thing standing between that and the game -- which is why that test exists.
+
+## What this moves in the records, and why
+
+This stage DOES move golden records -- I expected it to move none, and the branch's own gate proved
 me wrong before the ask. What moved is narrow and worth stating exactly.
 
 Two experiments' records moved: **copper_cycle** (13 readings) and **yield** (33 on the gate's run,
