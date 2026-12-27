@@ -9,9 +9,6 @@
 #include <cstdlib>
 #include <string>
 #include <cstring>
-#if !defined(_WIN32)
-#include <stdlib.h> // getloadavg (Stage 1653)
-#endif
 
 #include <godot_cpp/classes/audio_server.hpp>
 #include <godot_cpp/classes/audio_stream_generator.hpp>
@@ -1430,7 +1427,7 @@ void ChemLab::note_frame(uint64_t now_usec, double frame_ms) {
 #if !defined(_WIN32)
 	if (load_usec_ == 0 || now_usec - load_usec_ >= 1'000'000) {
 		double l[1];
-		load_ = getloadavg(l, 1) == 1 ? l[0] : -1.0;
+		load_ = ::getloadavg(l, 1) == 1 ? l[0] : -1.0;
 		load_usec_ = now_usec;
 	}
 #endif
