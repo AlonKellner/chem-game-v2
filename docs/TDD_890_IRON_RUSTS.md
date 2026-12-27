@@ -358,6 +358,31 @@ step with no liquid, are as they were.
 - emulsion, extraction, separating_funnel, soap, triiodide: digests only, no reading moved; cause: the swirl a shaken
   vessel can hold kept while it is shaken (`set_stirring`).
 
+## Every record against main (2026-12-27: main f54c9a60f, the merge base, against 6888d6925)
+
+The branch changes 205 record files: 198 in `bench/verify` of 98 experiments, `shares_pending.txt`, and the sessions' six files,
+`demo` and `pressure` (made again on 12-25, `demo` within its instruments' resolution, `pressure` one reading beyond).
+Of the 98, 86 move their digests and readings within their resolution only: alkaline_earths, antacid, batch_settling, battery, beer, bell_jar, boiling, boiling_point, buffer, calorimeter, capillary, carbonate_curve, charles, combustion, combustion_ideal, conductivity, crystal_violet, density_column, dilution, divider, dumas, electroplating, emulsion, entropy, ethanol_rises, extraction, fizz, flames, freezing_ideal, galvanic_cell, glassware, gravimetric, hardness, heating_curve, hydrogen_volume, iodide_electrolysis, iodine_clock, isopycnic, job, kc, lechatelier, magnesium_oxide, metal_unknown, mixtures, molar_volume, mountain, nernst, neutralisation, oil_and_water, partial_molar_volume, peroxide, precipitate, prepare, qualitative, quota, rate, rates, redox_titration, salts_ph, sedimentation_equilibrium, sedimentation_velocity, seed, separate, separating_funnel, settle_or_spin, siphon, size_by_settling, soap, solubility, solution_heat, specific_heat, spin_a_solution, spin_law, standard, standard_addition, standardise, sulfate, tap, thermometer, thermometer_ideal, titration, titration_curve, torricelli, vacuum, vapour, vinegar.
+
+Twelve move readings beyond it (`make approvals` lists them). Traced: where this document or 830's names the cause.
+Otherwise the stage's own changes, not separated experiment by experiment: 830's dissolved oxygen in every aqueous
+liquid, iron(II) oxidised by it, and the trace solved against its own solvent with its film dried to a quantum.
+
+| Experiment | Beyond | The most, of its resolution | The reading | Cause |
+|---|---|---|---|---|
+| henry | 16 | 497 | step 1, co2 kPa 790.6 to 740.9 (and ctrl kPa) | traced: the air's oxygen dissolves (830's TDD) |
+| triiodide | 64 | 41 | step 22, funnel_2 uS/cm 176.8 to 140.3 (and its water, beaker_b's) | the drained funnel holds as before Stage 712 (above); not traced further |
+| yield | 33 | 27 | step 21 "Until it is dry", beaker 36.74 to 34.00 C (funnel, flask water, nitrogen) | not traced: a drying funnel's film |
+| demo | 34 | 24 | step 34 "Let it cool", bath water 213.32 to 213.09 g (and its ice) | not traced: the ice bath |
+| copper_ore | 39 | 6.0 | step 20 "Until it has drained", funnel_2 water 1.226 to 1.286 g (its pH, uS/cm) | not traced: a draining funnel's film |
+| copper_cycle | 16 | 5.6 | step 16 "Until it has drained", funnel 27.98 to 27.42 C (dish, beaker) | not traced: a draining funnel's film |
+| activity_series | 7 | 3.1 | step 7, iron_sulfate pH 5.719 to 5.687 (tube d2 alike) | traced: iron(II) oxidised by the oxygen (above) |
+| alum | 32 | 2.2 | step 20, bath ice 124.029 to 124.052 g (its water, the dish, three warnings' times) | traced: the acid film against its own water (above); the bath not traced |
+| ammine | 30 | 1.5 | step 23, bath water 167.511 to 167.495 g (and its ice) | not traced: the ice bath |
+| syringes | 2 | 1.4 | step 5, water_b water 56.4999 to 56.514 g | listed in 830's TDD: its dissolved oxygen |
+| freezing_point | 6 | 1.4 | step 14, bath water 102.346 to 102.360 g (and its ice) | not traced: the ice bath |
+| ksp | 2 | 1.3 | step 25, flask_b pH 5.160 to 5.147 | listed in 830's TDD: its dissolved oxygen |
+
 ## Pace on the merged tip (2026-12-27): two rises accepted by the inbox
 
 - demo: the gate's ARM pace (run 52097602372) found it dearer than main beside it. Counted on the Mac at the gate's main
