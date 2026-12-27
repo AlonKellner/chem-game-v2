@@ -4810,9 +4810,6 @@ bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 	}
 	const CellState &source = world_.snapshot_cell(up);
 	const Thermal source_thermal = this->thermal(up);
-	if (!source_thermal.defined) {
-		return false;
-	}
 	// the parent's gas, and its heat capacity per mole
 	double source_gas = 0.0, capacity = 0.0;
 	for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
@@ -4822,6 +4819,12 @@ bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 			source_gas += mol;
 			capacity += mol * def.cp;
 		}
+	}
+	if (!source_thermal.defined) {
+		// (Stage 1430) a parent that holds nothing at all (a balloon's cell, its rubber now cells of its own) has no heat capacity,
+		// and no gas: the cell it draws from held no more gas, starved
+		starved_[c] = source_gas > 0.0 ? starved_[c] : 1;
+		return false;
 	}
 	if (!(source_gas > 0.0)) {
 		starved_[c] = 1;

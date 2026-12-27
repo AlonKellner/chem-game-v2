@@ -58,11 +58,13 @@ std::string all(const lab::Lab &l) {
 // Stage 68)
 
 TEST_CASE("notices: warnings and dangers: a balloon nearly full, then bursting; a flask boiled dry; a spill into the tray (Stage 16)") {
-	// the balloon: malachite heated hard under it, a small balloon
+	// the balloon: malachite heated hard under it. (Stage 1430) A balloon bursts at the law's stretch on its mouth (4.1 L on
+	// the neck's: no capacity of the bench's), so the charge is the larger: 50 g of malachite, 0.23 mol of carbon dioxide, which
+	// the test's 5 g was a tenth of when the balloon was said to burst at 450 mL
 	std::string why;
 	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
-		{"id": "flask", "at": [0, 0], "kind": "vessel", "volume_ml": 250, "wall": "glass", "wall_g": 100, "loss": 0.9, "contents": {"malachite": {"g": 5, "particles": 2500000}}},
-		{"id": "bag", "kind": "balloon", "wall": "latex", "wall_g": 2, "loss": 0.5, "capacity_ml": 450},
+		{"id": "flask", "at": [0, 0], "kind": "vessel", "volume_ml": 250, "wall": "glass", "wall_g": 100, "loss": 0.9, "contents": {"malachite": {"g": 50, "particles": 25000000}}},
+		{"id": "bag", "kind": "balloon", "wall": "latex", "wall_g": 2, "loss": 0.5},
 		{"id": "flame", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})",
 			why);
 	REQUIRE_MESSAGE(l != nullptr, why);

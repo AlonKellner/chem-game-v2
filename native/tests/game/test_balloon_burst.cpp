@@ -402,3 +402,29 @@ TEST_CASE("balloon burst: popped over a flame frame by frame at a person's pace,
 		CHECK(moved == 3);
 	}
 }
+
+// DIAG-1430 (temporary)
+TEST_CASE("zzdiag balloon holed time by speed") {
+	const std::string slack_air = air_ml(0.5 * lab::balloon::rest_ml(lab::balloon::neck_cm()));
+	for (const int speed : { 1, 2, 3, 5, 10, 20, 50, 100 }) {
+		std::string why;
+		auto l = lab::Lab::open(balloon_bench(slack_air), why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		REQUIRE(l->command(R"({"do": "heat", "burner": "lamp", "vessel": "balloon"})", why));
+		REQUIRE(l->command(R"({"do": "light", "burner": "lamp"})", why));
+		const double start = clock_s(*l);
+		lab::Lab::RunOptions o;
+		o.longest = lab::STEP_TICKS * speed;
+		int64_t steps0 = l->step();
+		double holed = -1.0, share_at_1 = -1.0;
+		for (int frame = 0; frame * speed < 15.0 * 60.0 && holed < 0.0; ++frame) {
+			REQUIRE(l->run(lab::STEP_TICKS * speed, why, o));
+			const lab::ItemView v = of(*l, "balloon");
+			if (frame == 0 || frame * speed < 60) {
+				MESSAGE("speed " << speed << " frame " << frame << " t " << clock_s(*l) - start << " rubber_c " << v.rubber_c[0] << " " << v.rubber_c[1] << " steps " << l->step() - steps0);
+			}
+			holed = l->event_seconds("balloon", "holed");
+		}
+		MESSAGE("SPEED " << speed << ": holed at " << holed - start << " s, " << l->step() - steps0 << " steps, ran " << clock_s(*l) - start << " s");
+	}
+}
