@@ -105,7 +105,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 n = len([f for f in os.listdir(here) if f.startswith("told")])
 open(os.path.join(here, f"told{n}"), "w").write(told)
 said = json.load(open(os.path.join(here, "answers.json")))[n]
-assert ("judged" in json.loads(at("--json-schema"))["required"]) == ("This goes on from a review" in told)
+assert "judged" in json.loads(at("--json-schema"))["required"]
 sid = f"66666666-6666-6666-6666-66666666660{n}"
 with open(os.path.join(here, "projects", "p", sid + ".jsonl"), "w") as f:
     f.write(json.dumps({"type": "assistant", "timestamp": "2099-01-01T00:00:00.000Z", "message": {"model": at("--model"), "content": told}}, separators=(",", ":")) + "\\n")
@@ -160,7 +160,7 @@ def goes_on(t, d, refused, taken):
         f.write(CLAUDE)
     os.chmod(os.path.join(d, "claude"), 0o755)
     with open(os.path.join(d, "answers.json"), "w") as f:
-        json.dump([j("cannot_tell", "same"), {}, j("less")], f)
+        json.dump([j("cannot_tell", "same"), {}, j("less"), {**j("less"), "judged": [{"n": 1, "judges": "less", "why": "Noise; the TDD says so."}]}], f)
     path, os.environ["PATH"] = os.environ["PATH"], d + os.pathsep + os.environ["PATH"]
     out = io.StringIO()
     try:
@@ -168,14 +168,23 @@ def goes_on(t, d, refused, taken):
             assert R.run() == 0, out.getvalue()
             blocked = t.put("wider", {"native/tests/a.cpp": "CHECK(x < 0.9);\nCHECK(y);\nCHECK(z);\n"})
             assert R.run() == 1, out.getvalue()
+            refused(t.ask(), "blocks it (1 blocker)")
+            # (Stage 1620) the same in a stage's first review, the reviewer's own verdict a pass and a reason written down
+            reasoned = t.branch({"native/tests/a.cpp": "CHECK(x < 0.5);\nCHECK(y);\n", "docs/TDD_9.md": "The limit is 0.5: the reading is noisy.\n"})
+            assert R.run() == 1, out.getvalue()
     finally:
         os.environ["PATH"] = path
-    told = [open(os.path.join(d, f"told{n}")).read() for n in range(3)]
-    assert "2 places changed a line that judges" in told[0] and "goes on from" not in told[1] and "1 places changed" in told[2], out.getvalue()
-    rows = [json.loads(line) for line in open(os.path.join(R.folder(), "runs.jsonl"))][-3:]
-    assert [(r["since"], bool(r["whole"]), r["unsure"], r["verdict"]) for r in rows] == [(met, False, 1, "pass"), ("", True, 0, "pass"), (tip, False, 0, "block")], rows
+    told = [open(os.path.join(d, f"told{n}")).read() for n in range(4)]
+    assert "2 places changed a line that judges" in told[0] and "goes on from" not in told[1] and "1 places changed" in told[2] and "1 places changed" in told[3], out.getvalue()
+    rows = [json.loads(line) for line in open(os.path.join(R.folder(), "runs.jsonl"))][-4:]
+    assert [(r["since"], bool(r["whole"]), r["unsure"], r["verdict"]) for r in rows] == [(met, False, 1, "pass"), ("", True, 2, "pass"), (tip, False, 0, "block"),
+                                                                              ("", True, 0, "block")], rows
     assert all(r["files"] and r["lines"] for r in rows) and R.load(tip)["since"] == "" and R.load(blocked)["since"] == tip
-    refused(t.ask(), "blocks it (1 blocker)")
+    assert [f["severity"] for f in R.load(tip)["findings"]] == ["major", "major"], "read whole, and still not told: said"
+    assert "user's own recorded word" in R.load(reasoned)["findings"][0]["text"]
+    e = t.ask()
+    refused(e, "blocks it (1 blocker)")
+    taken(e, review_override="the user, 2026-12-27, request 9: this limit may be 0.5")
 
 
 def self_test():

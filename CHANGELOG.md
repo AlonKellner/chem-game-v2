@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1620; a loosened test blocks, whatever the reason)
+
+- **A stage's first review blocks a loosened test too, whatever reason is given** (tools only;
+  `docs/TDD_1620_WHATEVER_THE_REASON.md`): every changed check or limit is listed for the reviewer, and one that judges less than
+  before is a blocker; the user's own recorded word alone clears it.
+
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";

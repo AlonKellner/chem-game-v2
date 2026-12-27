@@ -44,4 +44,4 @@ Tried on Stage 1613's own history: its four repeats read 168, 98, 256 and 47 lin
 
 - The lines that judge are found by their words, and in tests by their numbers. A test weakened in another way is for the reviewer to
   find; the instructions (`prompt_v2.md`) ask for it.
-- A whole review still lets a widened limit pass where a reason is given (prompt v1's words, kept).
+- A whole review still lets a widened limit pass where a reason is given (prompt v1's words, kept). Mended by Stage 1620.
