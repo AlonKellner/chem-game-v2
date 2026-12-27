@@ -18,7 +18,7 @@
 			"minutes": 26
 		},
 		"ammine": {
-			"screen_s": 678.4,
+			"screen_s": 677.1,
 			"reading_s": 589.5,
 			"minutes": 21
 		},
@@ -223,7 +223,7 @@
 			"minutes": 7
 		},
 		"henry": {
-			"screen_s": 2592.9,
+			"screen_s": 2595.2,
 			"reading_s": 300.5,
 			"minutes": 48
 		},
@@ -378,7 +378,7 @@
 			"minutes": 4
 		},
 		"sedimentation_velocity": {
-			"screen_s": 62.5,
+			"screen_s": 65.9,
 			"reading_s": 161.0,
 			"minutes": 4
 		},
