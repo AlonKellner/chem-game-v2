@@ -733,6 +733,11 @@ const Object &command() {
 			K("about", BOOL).d("by hand: about that much, missed by the seed"),
 			K("gentle", BOOL).d("(Stage 47) down the wall, laid as a layer of its own"),
 		} };
+	static const Object drop{ .name = "drop",
+		.keys = {
+			K("from", STRING).req().d("(Stage 1631) a dropper, a pipette or a burette: one press of its bulb"),
+			K("to", STRING).d("the vessel the drop falls into (none: the one it is held over)"),
+		} };
 	static const Object tip{ .name = "tip",
 		.keys = {
 			K("from", STRING).req().d("(Stage 50) the vessel tipped"),
@@ -1006,6 +1011,7 @@ const Object &command() {
 			{ "cap", &cap },
 			{ "pump", &pump },
 			{ "pour", &pour },
+			{ "drop", &drop },
 			{ "tip", &tip },
 			{ "fill", &fill_to },
 			{ "under", &under },

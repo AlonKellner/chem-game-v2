@@ -1,11 +1,12 @@
 // One look for every card that floats over the room (Stage 1652, GAME_SPEC §13.26; docs/TDD_1652_CARD_STYLE.md; the
 // user's play, 2026-12-27: "many style mismatches"): the hover card beside a vessel and a name card beside a word are
-// drawn with the same fill, the same rounded corners, shadow (none) and edge, and the same edge, read off the screen's own draw list
-// at a person's pace (the pointer eased onto its mark, then at rest).
+// drawn with the same fill, rounded corners, shadow (none) and edge, as are a burner's knob card; a goal's chip is the one inset
+// look; all read off the screen's own draw list at a person's pace (the pointer eased onto its mark, then at rest).
 #include "lab/play.hpp"
 #include "lab/ui.hpp"
 
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -149,4 +150,81 @@ TEST_CASE("card style: at a person's pace, a vessel's hover card and a word's na
 	CHECK(hover.edge_colour != 0);
 	CHECK(hover.edge_colour == named.edge_colour);
 	CHECK(hover.edge_radius == named.edge_radius);
+}
+
+TEST_CASE("card style: at a person's pace, a burner's knob card is the hover card's look, and a goal's chip is a rounded inset with its own edge and no shadow (Stage 1652; the review's minor, Stage 1658)") {
+	// the demo bench (as test_booknotes reads it): the beaker's hover card, then the burner's, the pointer eased on and at rest
+	Look hover, knob;
+	{
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->whole_view();
+		float px = 960.0f, py = 140.0f;
+		const auto reach_to = [&](float tx, float ty) {
+			const float ax = px, ay = py;
+			for (int k = 1; k <= 60 + 90; ++k) {
+				const double t = std::min(1.0, static_cast<double>(k) / 60.0), s = t * t * t * (10.0 - 15.0 * t + 6.0 * t * t);
+				px = ax + (tx - ax) * static_cast<float>(s);
+				py = ay + (ty - ay) * static_cast<float>(s);
+				ui->pointer(px, py, false);
+				ui->frame(1.0 / 60.0);
+				ui->draw();
+			}
+		};
+		float vx = 0.0f, vy = 0.0f, bx = 0.0f, by = 0.0f, kx = 0.0f, ky = 0.0f;
+		REQUIRE(reach::locate(*ui, "item:beaker", vx, vy));
+		reach_to(vx, vy);
+		const lab::DrawList &d = ui->draw();
+		const lab::DrawCommand *card = nullptr;
+		for (const lab::DrawCommand &t : d.commands) {
+			if (t.type != lab::DrawCommand::Text || std::string(&d.text[static_cast<size_t>(t.first)]) != "beaker") {
+				continue;
+			}
+			for (const lab::DrawCommand &c : d.commands) {
+				const bool about = c.type == lab::DrawCommand::Rect && c.width >= 2.0f && c.w >= 120.0f && t.x >= c.x && t.x <= c.x + c.w && t.y >= c.y && t.y <= c.y + 48.0f;
+				card = about && (card == nullptr || c.w * c.h < card->w * card->h) ? &c : card;
+			}
+		}
+		REQUIRE_MESSAGE(card != nullptr, "a hover card for the beaker");
+		hover = look_at(*ui, card->x, card->y, card->w, card->h);
+		reach_to(700.0f, 90.0f); // (away: the wall over the bench, so the beaker's card is gone before the burner is hovered)
+		REQUIRE(reach::locate(*ui, "item:burner", bx, by));
+		reach_to(bx, by);
+		REQUIRE_MESSAGE(ui->locate("knob:gas:burner@0", kx, ky), "the hovered burner's card");
+		const lab::DrawList &e = ui->draw();
+		const lab::DrawCommand *k = nullptr; // (the smallest rounded card about its gas knob)
+		for (const lab::DrawCommand &c : e.commands) {
+			if (c.type == lab::DrawCommand::Rect && c.width >= 2.0f && c.w >= 60.0f && kx >= c.x && kx <= c.x + c.w && ky >= c.y && ky <= c.y + c.h) {
+				k = k == nullptr || c.w * c.h < k->w * k->h ? &c : k;
+			}
+		}
+		REQUIRE_MESSAGE(k != nullptr, "a card for the burner");
+		knob = look_at(*ui, k->x, k->y, k->w, k->h);
+	}
+	REQUIRE(hover.found);
+	REQUIRE(knob.found);
+	CHECK(hover.fill == knob.fill);
+	CHECK(hover.radius == knob.radius);
+	CHECK(knob.shadow == 0);
+	CHECK(hover.edge_colour == knob.edge_colour);
+	// a goal's chip: the corner stack's first, 320 by 52 at (12, 76), rounded, edged, no shadow
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
+		{"id": "dish", "at": [0, 0], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "loss": 0.3,
+		 "contents": {"copper": {"g": 0.54, "particles": 10000000}}}],
+	"goals": [{"id": "red", "name": "the copper, pure", "slot": 1, "terms": [
+		{"quantity": {"what": "copper", "measure": "g"}, "compare": "at_least", "value": 0.9}]}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+	}
+	const Look chip = look_at(*ui, 12.0f, 76.0f, 320.0f, 52.0f);
+	REQUIRE(chip.found);
+	CHECK(chip.radius > 0.0f);
+	CHECK(chip.shadow == 0);
+	CHECK(chip.edge_colour != 0);
+	CHECK(chip.edge_radius == chip.radius);
+	CHECK(chip.radius != hover.radius); // (the inset's own corners, not the card's)
 }

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1661.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1662.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3632,6 +3632,7 @@ any angle about the eye's axis:
   millimetres an hour, and a pinch of salt clumps them, which then settle by the zones as any flocs. What has clumped
   stays so. A solid not listed sticks as its size says. A filter keeps a clay as it keeps every solid.
 - **A pour's least** (Stage 1561; `Lab::Impl::cmd_pour`, `lip_drop_m3`; the user, 2026-12-26: "a hand pour is controlled only to the resolution of what it is poured from or measured by, with a lower bound: nothing smaller than one pourable drop"). An `"ml"` or `"about"` pour of less than one drop of the source's liquid off its lip (Tate's law with Harkins and Brown's correction, Stage 174, its liquid's own tension and density at its own temperature; a water drop off a bottle's lip at 20 C, 0.078 mL; ethanol's 0.019 mL) gives that drop, or all the vessel holds if less, told once as a warning ("the least a pour gives is one drop: 0.078 mL of this", folded when told again), not refused (the user's rule: warn, don't refuse). A request over it is poured as asked: a floor, not whole drops (0.1 mL is 0.1 mL though it is 1.3 drops); `"all"` and a held pour's `"rate"` are no request under a drop. The lip's rim is chosen (the liquid's capillary length, Stage 174: no source was read for a drop leaving a beaker's lip), and the rule leans on it. (Stage 1625) A vessel with a delivery outlet (a pipette, a burette: its liquid is let out at its tip, to a standard's delivery time; a funnel's stem is none, a funnel tipped to pour leaves over its mouth) gives, for a request under a drop, the drop of its own tip's rim (the outlet's rim of Stage 174: its bore and the glass about it, `TIP_GLASS`, a design number), a finer tip a smaller drop (the 0.2 mL pipette's 0.55 mm tip: 0.042 mL of water, 0.015 mL of ethanol); a held `rate` pour of the same vessel stays a tilted lip's, the dropper's own by-hand drop is the next stage's. The tip's law is held to the pharmacopoeia's medicine dropper (USP <1101>: a round tip about 3 mm across outside, water in drops of 45 to 55 mg; the law gives 47 mg), `docs/DATA_SOURCES.md` "The medicine dropper". A hand's own step (a vessel's `graduation_ml`, the pour bar's) is a stage of the screen's, not this.
+- **A dropper** (Stage 1631; `data/glassware.json` "dropper", `Lab::Impl::cmd_drop`; the Inbox's design, 2026-12-27): a glass Pasteur dropper, 150 mm tall, 7 mm outside, holding 1 mL, emptying in 5 s (a design row, `data/sources.json`: its tip's bore is what that time gives, as a pipette's, Stage 52). The command `{"do": "drop", "from": dropper, "to": vessel}` is one press of its bulb: one drop of the tip's law (A pour's least, Stage 1625; about 46 mg of water), or all it holds if less, told nothing; an empty press is warned ("is empty: nothing to drop") and does nothing (warn, don't refuse); a vessel with no delivery outlet is refused. One law for every outlet: a pipette or a burette lets a drop go the same way. Its mark is its nominal 1 mL (what it holds within the row's 0.1 mL, per item; no class is named, so the readout gives its spread without one, "+-0.10"), kept without a ring (a Pasteur dropper has none), so that `fill` draws it up to it and, empty (it keeps under `empty_ml`, 0.005 mL, less than a drop of any liquid off its tip, ethanol's 0.017 mL too), the screen offers "Draw it up" as for a pipette (a design choice, until the bulb's press is a mechanism of its own). A liquid with no drop on record (no surface tension or density) is refused in those words. The hand's press (the screen), its gesture and its person-paced test are a stage of their own.
 - **A settling suspension: Kynch's zones** (Stage 316 phase 10, the user's choice at the fourth look, 2026-12-13, in
   place of phase 9's column of layer cells, which parted and merged and so flickered). A vessel's sinking solids (those
   heavier than its liquid, of many grains) are in three zones of its one liquid cell, its state (`Item::lying_m3`,
@@ -11268,6 +11269,11 @@ and what the information design adds: a layer's card, a page's preview) is drawn
 surface, one edge and one corner radius, all faded with the card as it eases in or out (no shadow: the host paints a shadow at a
 fixed strength, so one under a card fading in would stand at once). A box inset in a
 card (a goal's chip, a page's boxes) is drawn by `inset_box`: one fill, one edge. The prediction page's search list keeps its own accent edge: it marks the list in use, not a card.
+
+**The layers bar's boundaries** (Stage 1658, `docs/TDD_1658_BAR_BOUNDARIES.md`; the user's play of 2026-12-27, item 5d): the bar
+(`paint_bar`) draws a 1 px line across it at every boundary between two of its layers (the bed's top included), in the ink
+that contrasts with the two (dark over light layers, light over dark), so layers of one colour are told apart; the layer
+the pointer is on (the card's, as `layer_at_ml` has it) is outlined in the same ink.
 
 ### 13.27 The compendium
 
