@@ -1898,6 +1898,8 @@ header. The clauses stage by stage follow, a section a layer.
   the plan); `verify-main.yml`'s two-hourly runs take it.
 - (Stage 397, `docs/TDD_397_EARLY_RUN.md`) `tools/train.py`'s `push_early`, `cancel_early`, `EARLY`, `LAND_EARLY` (`make_train`'s
   `early`, `prepare`'s `ref`: CI's run on a train's merged tip while its points are checked).
+- (Stage 1659, `docs/TDD_1659_SANITIZERS_IN_24.md`) `tools/ci.py`'s `SANITIZER_MOST`, `run_failures`' `unended` (from
+  `tools/gate_cache.py write_results`), `tools/errors.py`'s `incomplete` (`of_runs`: the `main_red` row's INCOMPLETE).
 - (Stage 391, `docs/TDD_391_SANITIZERS_YIELD.md`) `tools/ci.py`'s `SANITIZER_YIELD`, `parallel_of`, `shards`' `parallel=`
   (`.github/workflows/gate.yml`'s build output `parallel`: the shard matrix's `max-parallel`).
 - (Stage 390, `docs/TDD_390_PASS_AT_BOTH_KEYS.md`) `tools/gate_cache.py`'s `key_list`, `read_outside` (`select`: a
