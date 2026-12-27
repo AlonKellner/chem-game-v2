@@ -137,3 +137,17 @@ it. The ease is now kept while the thing lands. Peroxide's landing test passes (
 
 No mark rises. (Fewer layers to walk where a carried thing is over the bench: its complex is traced once, on the bench's
 layer; some of the fall may be the machine's own state, one turn each.)
+
+## The gate, and the split (inbox, 2026-12-27)
+
+The branch's lab gate (run 52036650358): 10 entries failed. A complex's members can now stand a layer's gap apart in
+depth, and the tracer's complexes were made for one layer. Mended: a complex's trace starts before the nearest of its
+members (O9 on the rays test's held beaker passes). Open: O7 over bands (the beams' reading) all over the held beaker;
+stream O9; viewer O17; and the tests built on what is in hand being its own layer (665 tear, 518 kept, 557, 652, the
+walks' groups); crystal_violet's landing at 69.75 s (7 samples) and seed's at 15.00 s (5).
+
+The inbox accepted the split: first the tracer's complexes whose members stand apart in depth (pass and truth agree:
+O7, O9), landing green with no change to the game; then the re-home and the landing gate. Its conditions on the second:
+each test re-aimed at the new truth keeps its strictness (no limit widened, no row excused, no compared frame dropped;
+any such change is the user's word); each test's before and after listed in the ask; crystal_violet's and seed's
+landings smooth before it lands.
