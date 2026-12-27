@@ -36,3 +36,10 @@ No record moves.
 - The bed's slot has no outline when hovered (the bed is not a layer the card names; the exception stands).
 - With the volume hidden the left side gives no numbers: the hidden-facts stage that follows.
 - The into-bar's target cannot lie on a boundary below its liquid top (it is clamped to what it holds): the tests use the held vessel's pour bar.
+
+## Review round one (bc79d40cc, BLOCK; answers in the inbox's `reviews/answers/`)
+
+- The layers' scale a pointer reads is frozen when a pour or a tap's fill begins (`scale_edges`), so a pour aimed at a boundary or part way up a layer keeps its volume while the layers pour away and a hand's pixel moves it; the drawn line still follows the live layers. Tests: `test_bar_boundaries.cpp` "stops exactly at it" (30 s, a shaking hand) and "part way up a layer leaves" (a nudge mid-pour); they fail with the freeze off.
+- A part-way target moves with the hand by about 1 % of a slot a pixel (a whole share): a pour only runs when the line stays still for a second, so a shaking hand part way up a layer is as at any other height of the mL column; a boundary's lock (24 px at most) holds against a shake.
+- A tap's fill measures from where what the vessel holds stands on the layers' column (`layers_y_of`); no separate test with a layered vessel held under a tap (the tap stand's bench has none).
+- A press's name locks as the press does; the wedges are on driven bars only; the words are a share only when the pointer is at the bar's height (a tap's fill excepted).

@@ -693,3 +693,86 @@ TEST_CASE("bar target by side: at a person's pace, the layers' column's slots ea
 	REQUIRE_MESSAGE(after > 0, "a layer was poured away: ", before, " slots with fills at first");
 	CHECK_MESSAGE(biggest < 8.0f, "no frame changes the coloured height by 8 px or more as the count falls: ", biggest);
 }
+
+namespace {
+
+double held_by(lab::Ui &ui, const std::string &id) {
+	const lab::LabView view = ui.lab().view();
+	const lab::ItemView *v = lab::item_of(view, id);
+	REQUIRE_MESSAGE(v != nullptr, id);
+	return v->held_ml();
+}
+std::vector<double> layers_of(lab::Ui &ui, const std::string &id) {
+	const lab::LabView view = ui.lab().view();
+	const lab::ItemView *v = lab::item_of(view, id);
+	REQUIRE_MESSAGE(v != nullptr, id);
+	std::vector<double> ml;
+	for (const auto &l : v->layers) {
+		ml.push_back(l.liquid_ml);
+	}
+	return ml;
+}
+
+} // namespace
+
+TEST_CASE("bar target by side: at a person's pace, a pour aimed at a boundary on the layers' column stops exactly at it, a hand's shake of a pixel or two not moving it (Stage 1678)") {
+	Pouring p;
+	const std::vector<double> before = layers_of(*p.ui, "beaker");
+	const double held0 = held_by(*p.ui, "beaker");
+	REQUIRE(before.size() >= 2);
+	const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
+	REQUIRE(bs.size() >= 2);
+	const float at = bs.back() + 4.0f; // (the boundary between the two layers (the other is the liquid's surface): the top layer is to go)
+	p.reach(725.0f, at, 0.5, 0.3);
+	for (int k = 0; k < 60 * 30; ++k) { // (30 s, the hand shaking by a pixel or two)
+		p.x = 725.0f + static_cast<float>(k % 3) - 1.0f;
+		p.y = at + static_cast<float>((k / 2) % 3) - 1.0f;
+		p.frame();
+	}
+	const double want = before[0]; // (the bottom layer: the list is from the foot)
+	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - want) < 0.5, "what is left is the bottom layer's ", want, " of ", held0, " mL, left ", held_by(*p.ui, "beaker"));
+}
+
+TEST_CASE("bar target by side: at a person's pace, a pour aimed part way up a layer leaves that share of it, a hand's shake not moving it (Stage 1678)") {
+	Pouring p;
+	const std::vector<double> before = layers_of(*p.ui, "beaker");
+	REQUIRE(before.size() >= 2);
+	const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
+	REQUIRE(bs.size() >= 2);
+	const float mid = bs.back() + 0.5f * (bs.back() - bs.front()); // (halfway up the bottom layer's slot: slots of one height)
+	p.reach(725.0f, mid, 0.5, 0.3);
+	for (int k = 0; k < 60 * 12; ++k) {
+		p.frame(); // (held still: the pour runs, the layers pouring away under the line)
+	}
+	for (int k = 0; k < 60 * 20; ++k) {
+		p.y = mid + (k < 2 ? 1.0f : 0.0f); // (a pixel's nudge mid-pour, then still again)
+		p.frame();
+	}
+	const double want = 0.5 * before[0];
+	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - want) < 1.0, "what is left is half the bottom layer: ", want, " mL, left ", held_by(*p.ui, "beaker"));
+}
+
+TEST_CASE("bar target by side: at a person's pace, a hovered vessel's card bar has no snap wedges, as it has no target to lock (Stage 1678)") {
+	Person p("layers");
+	const auto triangles = [&]() {
+		int n = 0;
+		for (const lab::DrawCommand &c : p.ui->draw().commands) {
+			n += c.type == lab::DrawCommand::Polygon && c.count == 3 ? 1 : 0;
+		}
+		return n;
+	};
+	p.reach(40.0f, 40.0f, 0.5, 0.5);
+	const int away = triangles();
+	float vx = 0.0f, vy = 0.0f;
+	REQUIRE(p.ui->locate("item:beaker", vx, vy));
+	p.reach(vx, vy, 0.7, 0.8);
+	CHECK_MESSAGE(triangles() == away, "triangles with the card open ", triangles(), ", without ", away);
+}
+
+TEST_CASE("bar target by side: at a person's pace, the words are mL when the pointer is on the layers' column's x but off the bar's height (Stage 1678)") {
+	Pouring p;
+	p.reach(725.0f, 735.6f, 0.3, 0.6);
+	REQUIRE(says(*p.ui, "% of the layer"));
+	p.reach(725.0f, 300.0f, 0.5, 0.3); // (far above the bar: the target is the bar's top as the keys or the mL read it)
+	CHECK_MESSAGE(!says(*p.ui, "% of"), "no share of a layer for a pointer off the bar");
+}

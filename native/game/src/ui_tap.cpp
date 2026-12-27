@@ -146,7 +146,8 @@ auto Ui::Impl::tap_bar_target(float y) const -> double {
 	}
 	// the pointer's height from the press moves the line from what it holds (the press is on the tap, over the bar)
 	const double has = std::min(view.items[static_cast<size_t>(bar->item)].held_ml(), bar->capacity);
-	return bar_line(*bar, has, bar->y_of(has) + (y - bar_y));
+	// (the line moves by the pointer's height from the press, from where what it holds stands on the scale the pointer reads)
+	return bar_line(*bar, has, (pointer_on_layers(*bar) ? layers_y_of(*bar, has) : bar->y_of(has)) + (y - bar_y));
 }
 
 auto Ui::Impl::tap_fill_frame(double seconds) -> void {

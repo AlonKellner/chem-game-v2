@@ -2150,6 +2150,11 @@ struct Ui::Impl {
 	// (Stage 1678, S2c) the layers' column read by its own scale: its slots' edges, the pointer's side, the volume at a height on it
 	void bar_volumes(const Bar &bar, std::vector<double> &layers, double &bed_ml) const;
 	std::vector<double> bar_edges(const Bar &bar, bool *bed = nullptr, bool *air = nullptr) const;
+	// (Stage 1678) the scale a pointer reads by: bar_edges as they were when a pour or a tap's fill began, held while it runs, so the
+	// volume a pointer chose does not move as the contents change under it
+	mutable std::map<int, std::pair<std::vector<double>, std::pair<bool, bool>>> frozen_scale;
+	std::vector<double> scale_edges(const Bar&, bool* bed = nullptr, bool* air = nullptr) const;
+	float layers_y_of(const Bar&, double ml) const; // (the height on the layers' column of a volume, by the pointer's scale)
 	bool pointer_on_layers(const Bar &bar) const;
 	double layers_ml_at(const Bar &bar, float y, bool lock = true) const;
 	double layers_share(const Bar &bar, double ml, size_t &slot, int &kind) const;

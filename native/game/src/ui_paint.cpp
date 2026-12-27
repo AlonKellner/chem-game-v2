@@ -688,6 +688,27 @@ auto Ui::Impl::bar_edges(const Bar &bar, bool *bed, bool *air) const -> std::vec
 	return edges;
 }
 
+// (Stage 1678) the scale a pointer reads by (see `frozen_scale`): the live one until a pour or a tap's fill begins, then as it was then
+auto Ui::Impl::scale_edges(const Bar &bar, bool *bed, bool *air) const -> std::vector<double> {
+	if (!pouring && tap_fill < 0) {
+		frozen_scale.clear();
+		return bar_edges(bar, bed, air);
+	}
+	auto at = frozen_scale.find(bar.item);
+	if (at == frozen_scale.end()) {
+		bool b = false, a = false;
+		std::vector<double> e = bar_edges(bar, &b, &a);
+		at = frozen_scale.emplace(bar.item, std::make_pair(std::move(e), std::make_pair(b, a))).first;
+	}
+	if (bed != nullptr) {
+		*bed = at->second.second.first;
+	}
+	if (air != nullptr) {
+		*air = at->second.second.second;
+	}
+	return at->second.first;
+}
+
 // the pointer over the layers' column (it and the half gap either side)
 auto Ui::Impl::pointer_on_layers(const Bar &bar) const -> bool {
 	const float rx = bar.left + BAR_W + BAR_SIDE_GAP;
@@ -697,7 +718,7 @@ auto Ui::Impl::pointer_on_layers(const Bar &bar) const -> bool {
 // the volume at a height on the layers' column, true mL: evenly spaced slots, a volume linear up each, to a whole share of it;
 // `lock`: within a slot's third (24 px at most) of a boundary the boundary itself ("a pour aimed at it stops exactly at it")
 auto Ui::Impl::layers_ml_at(const Bar &bar, float y, bool lock) const -> double {
-	const std::vector<double> edges = bar_edges(bar);
+	const std::vector<double> edges = scale_edges(bar);
 	const size_t slots = edges.size() - 1;
 	const float slot_px = bar.px / static_cast<float>(std::max<size_t>(slots, 1));
 	const float t = std::clamp((bar.foot - y) / slot_px, 0.0f, static_cast<float>(slots));
@@ -713,7 +734,7 @@ auto Ui::Impl::layers_ml_at(const Bar &bar, float y, bool lock) const -> double 
 // what a volume is on the layers' column: the slot it lies in (a boundary belongs to the slot under it), its share up it, what it is
 auto Ui::Impl::layers_share(const Bar &bar, double ml, size_t &slot, int &kind) const -> double {
 	bool bed = false, air = false;
-	const std::vector<double> edges = bar_edges(bar, &bed, &air);
+	const std::vector<double> edges = scale_edges(bar, &bed, &air);
 	const size_t slots = edges.size() - 1;
 	slot = 0;
 	while (slot + 1 < slots && ml > edges[slot + 1] + 1e-9) {
@@ -722,6 +743,14 @@ auto Ui::Impl::layers_share(const Bar &bar, double ml, size_t &slot, int &kind) 
 	kind = bed && slot == 0 ? 1 : air && slot + 1 == slots ? 2 : 0; // (0 a layer, 1 the bed, 2 the air)
 	const double span = edges[slot + 1] - edges[slot];
 	return span > 0.0 ? std::clamp((ml - edges[slot]) / span, 0.0, 1.0) : 0.0;
+}
+
+auto Ui::Impl::layers_y_of(const Bar &bar, double ml) const -> float {
+	size_t slot = 0;
+	int kind = 0;
+	const double share = layers_share(bar, ml, slot, kind);
+	const size_t slots = scale_edges(bar).size() - 1;
+	return bar.foot - (static_cast<float>(slot) + static_cast<float>(share)) * bar.px / static_cast<float>(std::max<size_t>(slots, 1));
 }
 
 auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &says_in, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined, bool driven) -> void {
@@ -935,7 +964,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	// (Stage 1678, S2c; the user, 2026-12-27: "the target line follows the cursor's side: mL on the left, a percentage of the layer at that
 	// height on the right") a bar a pointer drives words its target by the side the pointer is on; the line eased (SM1) from where it was
 	// drawn when the pointer crossed to the other side, its two columns reading the one volume
-	const bool right = driven && pointer_on_layers(bar);
+	const bool right = driven && pointer_on_layers(bar) && (tap_fill >= 0 || (pointer_screen_y >= bar.top() - 1.0f && pointer_screen_y <= bar.foot + 1.0f)); // (a tap's fill is pressed on the tap, over the bar)
 	if (driven) {
 		BarCross &c = bar_cross[bar.item];
 		if (a11y_clock - c.seen > 0.5 || a11y_clock < c.seen) {
@@ -964,7 +993,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	edged_line(rx + 1, layer_y(target_ml), BAR_W - 2, line); // (the same target on the layers' side)
 	// (Stage 1678, the user's play note 7: "a visible mark around any value where the target line will snap") a boundary between two
 	// layers is where a pour's line locks: a small wedge each side of it on both columns, in the line's own edge and ink
-	for (size_t k = 0; k < bounds.size(); ++k) {
+	for (size_t k = 0; driven && k < bounds.size(); ++k) {
 		const float by[2] = { bar.y_of(bounds[k]), edge_y(k + 1) };
 		const float bx[2] = { left, rx };
 		for (int c = 0; c < 2; ++c) {
