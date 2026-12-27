@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1634",
+ "command": "make check LSF=test_puzzle_goals_1634.cpp",
+ "kind": "cmd",
+ "made": 1798371001,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "make check LSF=test_puzzle_goals_1634.cpp",
+ "worktree": "stage-1634"
+}
