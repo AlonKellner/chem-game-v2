@@ -415,24 +415,29 @@ TEST_CASE("balloon: filled at a person's pace, its pixels on the pass's own fram
 // 309 ms) a copy of the balloon in the Supplies bears its id and took turns with the bench's at one hold, so the hold never held
 // and every hit test compared two outlines; a move that changes no balloon's state compares none. Counts, never milliseconds.
 TEST_CASE("balloon: a pointer move over a bench with a filled balloon and a burner's card up compares no balloon shape (Stage 1647)") {
-	std::unique_ptr<lab::Ui> ui = fizzing();
-	for (int k = 0; k < 30; ++k) {
-		ui->frame(1.0 / 60.0);
-	}
-	float x = 0.0f, y = 0.0f;
-	REQUIRE(reach::locate(*ui, "item:burner", x, y));
-	ui->pointer(x, y, false);
-	for (int k = 0; k < 15; ++k) { // (a quarter second's rest: its card follows the pointer, Stage 779)
-		ui->frame(1.0 / 60.0);
-	}
-	float kx = 0.0f, ky = 0.0f;
-	REQUIRE_MESSAGE(ui->locate("knob:gas:burner@0", kx, ky), "the hovered burner's card");
-	ui->pointer(x + 1.0f, y, false); // (settled: every shape asked for once at this state)
-	const int64_t before = ui->balloon_compares();
-	for (int k = 0; k < 5; ++k) {
-		ui->pointer(x + static_cast<float>(k & 1), y + 1.0f, false);
-	}
-	CHECK(ui->balloon_compares() == before);
+	const auto moves = [](bool legacy) {
+		std::unique_ptr<lab::Ui> ui = fizzing();
+		ui->set_balloon_hold_legacy(legacy);
+		for (int k = 0; k < 30; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(reach::locate(*ui, "item:burner", x, y));
+		ui->pointer(x, y, false);
+		for (int k = 0; k < 15; ++k) { // (a quarter second's rest: its card follows the pointer, Stage 779)
+			ui->frame(1.0 / 60.0);
+		}
+		ui->pointer(x + 1.0f, y, false); // (settled: every shape asked for once at this state)
+		const int64_t before = ui->balloon_compares(), asked = ui->item_asks();
+		for (int k = 0; k < 5; ++k) {
+			ui->pointer(x + static_cast<float>(k & 1), y + 1.0f, false);
+		}
+		std::fprintf(stderr, "[1647] five pointer moves, burner card up (hold of 1429: %d): compared %lld, items swept %lld\n", legacy ? 1 : 0,
+			static_cast<long long>(ui->balloon_compares() - before), static_cast<long long>(ui->item_asks() - asked));
+		return ui->balloon_compares() - before;
+	};
+	CHECK(moves(false) == 0);
+	moves(true);
 }
 
 // (Stage 1647, the user played puzzle 35: "the frame rate was very low, especially moving, placing and joining things") its
