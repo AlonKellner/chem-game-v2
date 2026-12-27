@@ -320,6 +320,9 @@ Held held_over_cup(double g, bool lift = true) {
 	}
 	b["items"] = kept;
 	b.erase("goals");
+	if (!lift) {
+		b["readings"] = "instruments"; // (the readout by instruments: a mark's spread, not its exact volume)
+	}
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(b.dump(), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
