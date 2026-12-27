@@ -121,10 +121,13 @@ auto Ui::Impl::follow_labels() -> void {
 					if (g.item == v.id) {
 						wear(g.name, g.met);
 						w.labels.back().goal = g.id;
-						// (Stage 1644) lost: the word goes on a second line, so the label grows for it as a wrong guess does
-						w.labels.back().lost = g.lost;
+						// (Stage 1644) lost: the word goes on a second line, so the label grows for it as a wrong guess does.
+						// NOT WHILE THE HAND CARRIES: the mark and its reason appear together, at the first frame the hand
+						// is empty, or the player reads a verdict with no reason beside it on the vessel still in their hand
+						const bool lost = g.lost && lost_shown();
+						w.labels.back().lost = lost;
 						w.labels.back().lost_says = g.lost_says;
-						if (g.lost) {
+						if (lost) {
 							w.labels.back().h += SECOND;
 						}
 					}
@@ -338,7 +341,9 @@ auto Ui::Impl::paint_labels() -> void {
 		const labels::Type &t = labels::TYPES[static_cast<size_t>(l.type)];
 		const uint32_t fill = faded(t.fill, l.alpha), edge = faded(t.edge, l.alpha), ink = faded(t.ink, l.alpha), white = faded(0xffffffffu, l.alpha);
 		const Rect r = l.rect();
-		const float x = r.x, y = r.y, w = r.w, h = r.h, cy = y + (l.held.empty() ? h : std::min(h, H)) / 2;
+		// (Stage 1644) a LOST label has a second line too, as a held one does, so its first row is a row and not the whole
+		// card: read as the whole, the name and the box dropped out of the top row and the word "lost" sat on the bottom outline
+		const float x = r.x, y = r.y, w = r.w, h = r.h, cy = y + (l.held.empty() && !l.lost ? h : std::min(h, H)) / 2;
 		const float sx0 = x + SIGN / 2; // the sign's middle
 		// its outline and what fills it
 		switch (t.shape) {

@@ -313,7 +313,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 // IT WAITS FOR AN EMPTY HAND. Nothing of it appears mid-carry: the lab says it at once (its notice), and the strip
 // shows it at the first frame the hand holds nothing, so a player is never read a verdict while still acting on it.
 auto Ui::Impl::goal_lost_line() const -> std::string {
-	if (hand_carry_on) { // (what the lab was last told the hand holds: tell_hand's own reckoning, not the cursor's)
+	if (!lost_shown()) { // (what the lab was last told the hand holds: tell_hand's own reckoning, not the cursor's)
 		return std::string();
 	}
 	// EVERY goal of the bench, not only the strip's chips: puzzle 2a's three goals each name a vessel, and a vessel's own

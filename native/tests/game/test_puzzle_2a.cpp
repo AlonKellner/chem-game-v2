@@ -303,8 +303,15 @@ TEST_CASE("puzzle 2a: the screen says the goal is lost and why, with no menu ope
 	walk(*ui, px, py, ix, iy);
 	click(*ui, ix, iy);
 	walk(*ui, px, py, mx, my, 50);
-	// WHILE IT IS STILL IN HAND, nothing of the verdict is drawn: a player is not read one while still acting on it
-	CHECK_FALSE_MESSAGE(screen_says("Something reached your"), "the verdict was drawn mid-carry, with the beaker in hand");
+	// WHILE IT IS STILL IN HAND, NOTHING OF THE VERDICT IS ANYWHERE: not the reason, not the word on a label, not a
+	// value in the tree. The first version of this check looked only for the reason's own words, and so passed while
+	// the three labels carried the cross and the word "lost" with no reason beside them -- which is the very thing the
+	// spec says never happens, and which the stage's own review caught by reading. Both halves are checked now.
+	CHECK_FALSE_MESSAGE(screen_says("Something reached your"), "the reason was drawn mid-carry, with the beaker in hand");
+	CHECK_FALSE_MESSAGE(screen_says("lost"), "a label said the goal was lost mid-carry, with no reason beside it");
+	for (const lab::a11y::Element &e : ui->elements()) {
+		CHECK_FALSE_MESSAGE(e.value.find("lost") == 0, "the tree read the verdict mid-carry: " << e.name);
+	}
 	click(*ui, mx, my);
 	for (int f = 0; f < 60; ++f) { // (the line eases in over 0.5 s once the hand is empty)
 		ui->frame(1.0 / 60.0);
@@ -348,4 +355,106 @@ TEST_CASE("puzzle 2a: the screen says the goal is lost and why, with no menu ope
 		}
 	}
 	CHECK_MESSAGE(all.find("Something reached your") == std::string::npos, "gloved, the screen still said something reached the hands");
+}
+
+// (Stage 1644) SAVED AFTER A BURN AND LOADED WITH THE BAR HEALED, the goal is still lost. The spec and the TDD both say
+// `worst` is saved for exactly this, and nothing proved it: the stage's own review found the claim standing on no test.
+// It is the whole point of keeping the worst -- a player who fails, saves, and comes back must not find the puzzle
+// passed by the bars having filled while the file sat on disk.
+TEST_CASE("puzzle 2a: a bench saved after a burn and loaded with its bar whole again keeps the goal lost (Stage 1644)") {
+	auto ui = opened();
+	float px = 960.0f, py = 540.0f;
+	float ix = 0.0f, iy = 0.0f;
+	REQUIRE(ui->locate("item:hot", ix, iy));
+	walk(*ui, px, py, ix, iy);
+	click(*ui, ix, iy); // the hot beaker taken bare-handed
+	for (int f = 0; f < 120; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	float mx = 0.0f, my = 0.0f;
+	REQUIRE(ui->locate("item:spot_c", mx, my));
+	walk(*ui, px, py, mx, my, 50);
+	click(*ui, mx, my);
+	for (int f = 0; f < 60; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const auto lost_goals = [](const lab::Lab &l) {
+		int n = 0;
+		for (const lab::Goal &g : l.view().goals) {
+			n += g.lost ? 1 : 0;
+		}
+		return n;
+	};
+	REQUIRE_MESSAGE(lost_goals(ui->lab()) > 0, "nothing was lost by carrying the hot beaker bare-handed");
+	std::string why;
+	const std::string burnt = ui->lab().save();
+	// the bars heal in the save's own lab first, so the loaded one opens with them whole
+	for (int f = 0; f < 60 * 400; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const std::string healed = ui->lab().save();
+	std::unique_ptr<lab::Lab> again = lab::Lab::load(healed, why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	const auto hands = element(*ui, "safety:hands");
+	REQUIRE(hands.has_value());
+	MESSAGE("saved with the hands healed to " << hands->value << ", loaded: " << lost_goals(*again) << " goals still lost");
+	// the bar is whole again in the save, and the goal is still lost in the bench made from it -- BEFORE a single step,
+	// which is what a player meets when they load a failed bench with its clock stopped. MEASURED AGAINST ITS OWN
+	// ABSENCE: with `keep_worst` taken out of the load, this reads 0 goals lost where it reads 3, so the case fails
+	// without the mend rather than passing either way
+	CHECK_MESSAGE(lost_goals(*again) > 0, "loaded with the bar healed, the goal forgot the burn: worst was not kept");
+	bool any_met = false;
+	for (const lab::Goal &g : again->view().goals) {
+		any_met = any_met || g.met;
+	}
+	CHECK_FALSE_MESSAGE(any_met, "a goal is met on the loaded bench: the save let waiting undo the burn");
+	// and it still says why, from the loaded bench's own reckoning
+	for (const lab::Goal &g : again->view().goals) {
+		if (g.lost) {
+			CHECK_MESSAGE(!g.lost_says.empty(), "the loaded bench knows the goal is lost but has no words for why");
+		}
+	}
+}
+
+// (Stage 1644) A SPOIL THAT NAMES NEITHER AN ITEM NOR A SLOT is about the PERSON, and now holds. Before this stage
+// `goal_holds` resolved a vessel before it read anything, so such a spoil -- or such a goal -- could never hold at all:
+// a bench could declare "the hands have been hurt" and would be told nothing for ever. No puzzle in `data/` writes one,
+// which is why the mend had no test and the stage's own review called that out. The bench is built here rather than
+// added to the data, since nothing in the game needs one yet and a puzzle nobody plays is a puzzle nobody maintains.
+TEST_CASE("a spoil that names neither item nor slot is read of the person, and spoils the bench when a bar falls (Stage 1644)") {
+	const nlohmann::json puzzle = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
+	nlohmann::json mine = puzzle;
+	mine["spoils"] = nlohmann::json::array({ nlohmann::json{
+		{ "id", "hands_hurt" },
+		{ "name", "something reached the hands" },
+		{ "hint", "Hold the hot beaker with the gloves on." },
+		{ "terms", nlohmann::json::array({ nlohmann::json{
+			{ "quantity", nlohmann::json{ { "what", "hands" }, { "measure", "of itself" } } },
+			{ "compare", "below" },
+			{ "value", 0.99 } } }) } } });
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(mine.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const auto spoilt = [&]() {
+		for (const lab::Goal &g : ui->lab().view().spoils) {
+			if (g.id == "hands_hurt" && g.met) {
+				return true;
+			}
+		}
+		return false;
+	};
+	// at the opening, with the hands whole, it is NOT spoilt: a bar at 1 is not below 0.99
+	CHECK_FALSE_MESSAGE(spoilt(), "the bench was spoilt before anything was touched");
+	float px = 960.0f, py = 540.0f, ix = 0.0f, iy = 0.0f;
+	REQUIRE(ui->locate("item:hot", ix, iy));
+	walk(*ui, px, py, ix, iy);
+	click(*ui, ix, iy); // the hot beaker, bare-handed
+	for (int f = 0; f < 120; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	MESSAGE("with the hot beaker carried bare-handed, the person's own spoil reads " << (spoilt() ? std::string("spoilt") : std::string("not spoilt")));
+	CHECK_MESSAGE(spoilt(), "a spoil of the person's own never fired, though the hands fell past what it names");
 }

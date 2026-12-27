@@ -646,9 +646,15 @@ auto Lab::Impl::goal_progress(Goal &g) const -> void {
 			// holds, 0: 0.54 g of the 0.9 asked handed in at once is 60 %, not where its first hand-in stood
 			t.from = g.item.empty() && amount_asked(t) ? 0.0 : *v;
 		}
-		least = std::min(least, v ? term_progress(t, *v) : 0.0);
+		// (Stage 1644) a safety bar's progress is judged by its WORST, as goal_holds judges it: read as it stands, the
+		// chip on a lost goal climbed back as the bar healed -- to a half for 2a's held goals, with the beaker on its
+		// mark and the goal unmeetable for ever. The two must answer from the same reading or the screen contradicts itself
+		const std::optional<double> judged = v && t.worst >= 0.0 && safety_bar(t.quantity.what) ? std::optional<double>(std::min(*v, t.worst)) : v;
+		least = std::min(least, judged ? term_progress(t, *judged) : 0.0);
 	}
-	if (g.met) {
+	if (g.lost) {
+		g.progress = 0.0; // (Stage 1644) nothing is nearer than nothing when it can never be met again
+	} else if (g.met) {
 		g.progress = 1.0;
 	} else if (g.for_s > 0.0) { // (Stage 1169's held goals) half its terms, half its time
 		const double held = g.since >= 0 ? std::clamp(static_cast<double>(world().ticks() - g.since) / (g.for_s * TICKS_PER_SECOND), 0.0, 1.0) : 0.0;
@@ -679,6 +685,14 @@ auto Lab::Impl::keep_worst(Goal &g, std::map<std::string, std::pair<bool, bool>>
 	const std::string of = i >= 0 ? items[static_cast<size_t>(i)].id : std::string();
 	for (GoalTerm &t : g.terms) {
 		if (!safety_bar(t.quantity.what)) {
+			continue;
+		}
+		// (Stage 1644) ONLY A TERM THAT ASKS FOR AT LEAST A VALUE can be fallen past. A spoil's terms say the MISTAKE --
+		// "hands below 0.99" -- so for them `meets` is true exactly when the bench has gone wrong, and reading them the
+		// same way would mark a goal lost at the quiet check on opening, with four whole bars read as already fallen,
+		// and would swallow the once-only telling for the bench's real goals on those bars. No bench writes a goal that
+		// way today; the stage's own review found it by reading, before one could (`keep_worst` runs over spoils too)
+		if (t.comparison.op != Comparison::AtLeast && t.comparison.op != Comparison::Above) {
 			continue;
 		}
 		const std::optional<double> v = reading(Quantity{ of, t.quantity.what, t.quantity.measure });

@@ -541,7 +541,7 @@ header. The clauses stage by stage follow, a section a layer.
   one of the person's four bars has read while the bench has been open, `Lab::Impl::keep_worst` and `safety_bar`
   (`src/lab_items.cpp`) fill it before the goals and spoils are judged, and `goal_holds` judges a safety term by it. The
   `keep_worst` also gathers, per bar, whether it had already fallen past what is asked and whether it has now, so
-  `detect_goals` tells the player once for the bench ("Your hands are down to 89 %... Start the puzzle again.") and not
+  `detect_goals` tells the player once for the bench ("Something reached your hands... Start the puzzle again.") and not
   once for every goal that names that bar. The
   `Goal::lost` and `lost_says` (`include/lab/lab.hpp`) carry a goal that can never be met again and the lab's own words
   for why, said in one place (`said_fell`). The screen shows them where that goal is drawn: `ui_labels.cpp` crosses the

@@ -19,6 +19,19 @@
   injury (`data/burn.json` puts reversible injury at a bar of 47 %). Puzzle's half, merged.
 - The inbox's data-only route was tried first and does not fit: four spoils at 0.99 fire on the FIRST
   touch, and the spoilt card then covers the screen mid-carry, hiding the goal strip and the bars.
+- **The stage's own review found ten true things, and the worst of them was that the verdict appeared
+  mid-carry after all.** The rule was built in one place and told in three -- the label, the strip's chip
+  and the accessibility tree -- and only the strip's corner line asked whether the hand was empty. So a
+  bare-handed carry in 2a put "lost" on all three labels with the beaker still in hand and no reason
+  beside it, and a screen-reader player was read the whole verdict mid-carry; both are what the spec says
+  never happens. `Ui::Impl::lost_shown()` is now the one reckoning all three ask, and the mid-carry test,
+  which had passed by searching only for the reason's words, checks the drawn word and every element's
+  value too. Also mended: a spoil's terms state the mistake, so only a term asking for at least a value
+  can be "fallen past" (a spoil reading "hands below 0.99" would have marked its goal lost at the opening
+  and swallowed the real telling); `goal_progress` judged by the bar as it stands, so a lost goal's chip
+  climbed back as the bar healed; a load that keeps its notices skipped `detect`, so a failed bench loaded
+  with its clock stopped showed no cross and no reason until the first step (measured against its absence:
+  0 goals lost where it now reads 3); and a lost label's second line sat on its bottom outline.
 - **The player is told where they are looking**, which took three goes to get right. Watch read the drawn
   text and found the first version said nothing at all on the screen: the lab held the notice, the game
   draws notices only in the clock's menu, and that menu is shut in this puzzle -- while my test read

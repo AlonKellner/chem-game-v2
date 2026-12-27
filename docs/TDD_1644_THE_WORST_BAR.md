@@ -81,11 +81,11 @@ A player who had failed saw four bars at 100 %, every beaker on its mark, three 
 nothing said at all. In one of the first puzzles that reads as a broken game, so the lab says it once,
 where a bar first falls past what is asked of it:
 
-> Your hands are down to 89 %, and this puzzle asks that nothing reaches them. Waiting does not take
-> it back. Start the puzzle again.
+> Something reached your hands, and this puzzle asks that nothing does. Waiting does not take it back.
+> Start the puzzle again.
 
-An ordinary warning notice, no card. The share is formatted by the same `"%.0f %%"` the bar itself
-uses, so the lab's words and the bar's own never disagree.
+An ordinary warning notice, no card, and no figure in it -- see "the words carry no figure" below,
+which is why: an earlier draft said "down to 89 %" and the screen showed it reading 97 %.
 
 **Once for the bench, not once for each goal.** All three of 2a's goals carry a term for all four bars,
 so a telling per term would have said the same thing three times in one frame. `keep_worst` gathers,
@@ -158,6 +158,47 @@ words reach the screen by finding them among the frame's Text commands. A surfac
 into a child list, or a block that draws no text at all, would have to keep that case passing honestly
 -- and if anyone ever mends that case by reading `view().notices` again, the stage has lost its point
 entirely. The case says so in its own comment.
+
+## What the stage's own review found, all of it real
+
+The review (`make review`, opus at high) returned two blockers, four majors and four minors, and every
+one of them was a true thing about the code. They are worth listing, because the pattern in them is one
+pattern: **I had built the rule in one place and told it in three, and only gated one of the three.**
+
+- **Blockers (both the same fault).** The spec and this document said neither the mark nor its reason
+  appears while the hand still carries something, and only `goal_lost_line` asked. The label's own cross
+  and word were ungated, so a bare-handed carry in 2a put "lost" on all three labels with the hot beaker
+  still in hand and no reason anywhere -- and the accessibility tree, reading the label's state, read the
+  whole verdict aloud mid-carry. There is now ONE reckoning, `Ui::Impl::lost_shown()`, which all three
+  ask. **My own mid-carry test passed through this**, because it searched only for the reason's words;
+  it now checks the drawn word and every element's value as well.
+- **A spoil's terms say the mistake**, so `!meets(...)` is true for them exactly when the bench has gone
+  wrong. `keep_worst` runs over spoils as well as goals, so a spoil reading "hands below 0.99" would have
+  marked its goal lost at the quiet check on opening and swallowed the once-only telling for the bench's
+  real goals on that bar. Only a term that asks for AT LEAST a value can be fallen past, and only those
+  are read now. No bench in `data/` writes such a spoil; the review found it by reading, before a player
+  could.
+- **`goal_progress` still read the bar as it stands**, so the progress chip on a lost goal climbed back
+  as the bar healed -- to a half, for 2a's held goals, on a goal that can never be met. It is judged by
+  the same `min(now, worst)` `goal_holds` uses, and a lost goal's progress is 0.
+- **A load that keeps its notices skips `detect`**, so a failed bench loaded with its clock stopped
+  showed its goals merely unmet, with no cross and no reason, until the first step. `keep_worst` now runs
+  beside `goal_progress` on the load. **Measured against its own absence**: with it taken out, the new
+  save-and-load case reads 0 goals lost where it reads 3.
+- **The label's second line sat on the bottom outline.** `cy` took the whole card as one row unless the
+  label had a held line; a lost label has a second line too, so the name and the box dropped out of the
+  top row and "lost" fell on the edge.
+- **Two claims with no test**, both now written: a bench saved after a burn and loaded with its bar whole
+  again keeps the goal lost (the spec claims `worst` is saved for exactly this, and nothing proved it),
+  and a spoil naming neither item nor slot, which is the latent fault this stage mended and which no
+  puzzle in `data/` exercises. The second builds its bench in the test rather than adding a puzzle
+  nobody plays.
+- **Stale words elsewhere**: `test_burn.cpp`'s case was titled "bare hands cannot meet carry_safely's
+  goals" and said they ask "every bar at least a half". They ask 0.99, and this stage's whole subject is
+  that the bar at the end is not what decides it -- that test reads only the bar after a chosen hold, so
+  the title now says what it measures. GAME_SPEC said the lab names "the bar and its share" five lines
+  above the line saying the words hold no figure, and my insert had broken the clause's bullet into
+  loose text.
 
 ## What is left out, named
 
