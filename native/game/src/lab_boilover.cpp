@@ -7,7 +7,10 @@
 #include "chem/math.hpp"
 
 #include "chem/emulsion.hpp"
+#include "chem/quantity.hpp"
 #include "lab/bubbles.hpp"
+#include "lab/contents.hpp"
+#include "lab/glassware.hpp"
 
 #include <algorithm>
 #include <cmath>
