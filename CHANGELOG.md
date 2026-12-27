@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1658; the layers bar has its boundaries)
+
+- **A line between every two layers of a vessel's bar** (GAME_SPEC §13.26, "The layers bar's boundaries";
+  `docs/TDD_1658_BAR_BOUNDARIES.md`; the user's play of 2026-12-27, item 5d): the bar of a hover card or a pour has a 1 px line of the
+  ink that contrasts with the two layers it divides between every two of them (and its bed and the liquid over it), so
+  two layers of one colour show their boundary; the layer the pointer is on is outlined in the same ink. Tests:
+  `test_bar_boundaries.cpp`, at a person's pace; `test_card_style.cpp` now also reads the burner's knob card and a goal's chip
+  (the minors of 1652's review).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -280,7 +289,7 @@
 ## 0.1657.2 (2026-12-27, Stage 1652; one look for every card)
 
 - **Every card floating over the room has one look** (GAME_SPEC §13.26, "One look for every card";
-  `docs/TDD_1652_CARD_STYLE.md`; the user's play of 2026-12-27, item 5f): the vessel's hover card, the name card and
+  `docs/TDD_1652_CARD_STYLE.md`; the user's play of 2026-12-27, item 5f): the vessel's hover card, the burner's knob card, the name card and
   a source's box in a page or a table share one surface, edge and corner radius (`floating_card`; the hover card
   loses the shadow it had: a shadow cannot fade with a card); a goal's
   chip and a page's boxes share one inset look (`inset_box`). Before, four sets of colours and a square name card

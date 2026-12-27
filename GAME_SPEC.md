@@ -11243,6 +11243,11 @@ surface, one edge and one corner radius, all faded with the card as it eases in 
 fixed strength, so one under a card fading in would stand at once). A box inset in a
 card (a goal's chip, a page's boxes) is drawn by `inset_box`: one fill, one edge. The prediction page's search list keeps its own accent edge: it marks the list in use, not a card.
 
+**The layers bar's boundaries** (Stage 1658, `docs/TDD_1658_BAR_BOUNDARIES.md`; the user's play of 2026-12-27, item 5d): the bar
+(`paint_bar`) draws a 1 px line across it at every boundary between two of its layers (the bed's top included), in the ink
+that contrasts with the two (dark over light layers, light over dark), so layers of one colour are told apart; the layer
+the pointer is on (the card's, as `layer_at_ml` has it) is outlined in the same ink.
+
 ### 13.27 The compendium
 
 (Stage 1562, designed, not built: the compendium gets four views, elements, compounds, mixtures, and reactions and phenomena, one to a tab: `docs/roadmap/COMPENDIUM_VIEWS.md`.)
