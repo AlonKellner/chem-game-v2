@@ -1455,7 +1455,8 @@ struct Ui::Impl {
 	static constexpr float PT_X = NOTEBOOK.x + 23, PT_Y = NOTEBOOK.y + 196;
 	static Rect pt_cell(int column, int row); // a place of the table on the screen (column 1 to 18, row 0 to 8)
 	std::vector<ptable::Slot> pt_slots() const; // the 118, as the memory and the sources have them
-	int pt_at(float x, float y) const; // the slot at a point of the screen while the table is shown; 0 none
+	int pt_at(float x, float y) const; // the slot at a point of the design while the table is shown; 0 none
+	int pt_at_screen(float x, float y) const; // (Stage 1649) the slot at a point of the screen, in whichever host shows the table there; 0 none
 	float pt_share(const ptable::Slot &s) const; // its element's share shown (0 its "?"; to 1 as it fades open)
 	float pt_dot(const ptable::Slot &s) const; // its "new" dot's share
 	void pt_frame(); // each frame: a slot rested on (REST_S) is seen, its dot fading out

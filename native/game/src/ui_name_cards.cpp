@@ -343,7 +343,7 @@ auto Ui::Impl::names_press(float x, float y, bool may_take) -> bool {
 				names_unpin();
 				return true;
 			}
-			if (const int z = it->level == 0 ? pt_at(x, y) : 0; z > 0) { // (Stage 1411, §13.33) an open slot of the periodic table: its page
+			if (const int z = it->level == 0 ? pt_at_screen(x, y) : 0; z > 0) { // (Stage 1411, §13.33) an open slot of the periodic table: its page
 				pt_open(z);
 				names_unpin();
 				return true;

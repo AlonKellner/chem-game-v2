@@ -99,7 +99,7 @@ auto Ui::Impl::room_at(float x, float y) const -> bool {
 			(!opened.empty() && circuit_panel().has(x, y))) { // (Stage 738: the hovered pair's chips, the screen's; Stage 1191: the right button's details, still held, cover only what they hold)
 		return false;
 	}
-	return !(notices_open && NOTICES.has(x, y)) && !(debug_shown() && DEBUG.has(x, y)) && !(notebook_open && NOTEBOOK.has(x, y)) && !(scanning() >= 0 && SCAN.has(x, y)) && !menu;
+	return !(notices_open && NOTICES.has(x, y)) && !(debug_shown() && DEBUG.has(x, y)) && !(notebook_open && NOTEBOOK.has(x, y)) && !(tab_live() && ref_tab_rect.has(x, y)) && !(scanning() >= 0 && SCAN.has(x, y)) && !menu; // (Stage 1649: nor the reference tab's)
 }
 
 auto Ui::Impl::room_name(std::string_view what) const -> bool {

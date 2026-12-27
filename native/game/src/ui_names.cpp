@@ -294,7 +294,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		}
 	}
 	for (const NameSpot &s : names_shown()) {
-		if (s.level == 0 && pt_at(s.box.cx(), s.box.cy()) > 0) {
+		if (s.level == 0 && pt_at_screen(s.box.cx(), s.box.cy()) > 0) {
 			continue; // (Stage 1411) an open slot's element: the slot is its name of the screen ("ptable:<z>"), its card the element's
 		}
 		if (std::find(out.begin(), out.end(), s.name) == out.end()) {

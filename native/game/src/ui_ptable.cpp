@@ -120,6 +120,19 @@ auto Ui::Impl::pt_at(float x, float y) const -> int {
 	return 0;
 }
 
+auto Ui::Impl::pt_at_screen(float x, float y) const -> int {
+	for (const RefMap &host : ref_hosts()) {
+		if (!host.host.has(x, y)) {
+			continue;
+		}
+		const RefScope scope(*this, &host);
+		if (const int z = pt_at(host.ux(x), host.uy(y)); z != 0) {
+			return z;
+		}
+	}
+	return 0;
+}
+
 auto Ui::Impl::pt_share(const ptable::Slot &s) const -> float {
 	if (!s.open) {
 		return 0.0f;
@@ -148,12 +161,7 @@ auto Ui::Impl::pt_frame() -> void {
 		if (kb_shown && starts(kb_focus, "ptable:")) {
 			z = std::atoi(kb_focus.c_str() + 7);
 		} else {
-			for (const RefMap &host : ref_hosts()) { // (Stage 1649) the slot under the pointer in the notebook's table or the tab's
-				const RefScope scope(*this, &host);
-				if (host.host.has(name_px, name_py) && (z = pt_at(host.ux(name_px), host.uy(name_py))) != 0) {
-					break;
-				}
-			}
+			z = pt_at_screen(name_px, name_py); // (Stage 1649) the slot under the pointer in the notebook's table or the tab's
 		}
 	}
 	if (z != pt_rest_z) {

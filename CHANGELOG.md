@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1649; the compendium's body drawn into any rectangle of the screen)
+
+- **The compendium's body, in a rectangle** (GAME_SPEC §13.27, §13.28, §13.33, §18 RB1; `docs/TDD_1649_REFERENCE_BODY_IN_A_RECT.md`; S5 of the
+  screen-information redesign, q1792). The list, a substance's or an element's page and the periodic table are laid out once, in the notebook's own
+  coordinates, and shown in any rectangle the screen gives by a uniform scale (`Ui::set_reference_tab`; the notebook's reference page is the identity
+  case: no command of it moves, pinned against the base). One state in two hosts: a page opened in the tab is the page the notebook shows, a search, a
+  chip, a scroll, the door the same. Presses, names, the wheel and the cards work in the rectangle; a rectangle under 60% of the body's width or 420
+  design px of its height says "too small". A host without the reference strip has the table's own "compounds" button (`ptable:compounds`). No
+  behaviour of the notebook changes: no digest, no record moves.
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
