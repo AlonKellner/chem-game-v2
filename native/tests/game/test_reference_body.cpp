@@ -977,9 +977,10 @@ std::string cite_name(Hand &hand) {
 
 namespace {
 
-// the texts the open source's box draws, read where its element's rectangle is (empty where it is not in the tree)
-std::set<std::string> box_texts(Hand &hand, const std::string &cite) {
-	std::set<std::string> out;
+// the texts the open source's box draws, and nothing under it: those in its element's rectangle that are not drawn with the box shut (the page's
+// own rows lie under it). The box is shut by its marker and opened again.
+std::set<std::string> box_texts(Hand &hand, const std::string &cite, const std::string &marker) {
+	std::set<std::string> within;
 	for (const lab::a11y::Element &e : hand.ui->elements()) {
 		if (e.name != cite) {
 			continue;
@@ -987,11 +988,23 @@ std::set<std::string> box_texts(Hand &hand, const std::string &cite) {
 		const lab::DrawList &list = hand.ui->draw();
 		for (const lab::DrawCommand &c : list.commands) {
 			if (c.type == lab::DrawCommand::Text && c.x >= e.x && c.x <= e.x + e.w && c.y >= e.y && c.y <= e.y + e.h) {
-				out.insert(list.text.c_str() + c.first);
+				within.insert(list.text.c_str() + c.first);
 			}
 		}
 	}
-	return out;
+	hand.press(marker); // (shut)
+	hand.pause(0.8);
+	{
+		const lab::DrawList &list = hand.ui->draw();
+		for (const lab::DrawCommand &c : list.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				within.erase(list.text.c_str() + c.first);
+			}
+		}
+	}
+	hand.press(marker); // (open again)
+	hand.pause(0.8);
+	return within;
 }
 
 // how strongly the box's texts are drawn now (the greatest alpha of any of them, 0 where none is drawn)
@@ -1019,7 +1032,7 @@ TEST_CASE("reference body: in the tab a source's box shows only while its marker
 	float cx = 0.0f, cy = 0.0f;
 	CHECK(hand.seen(cite, cx, cy));
 	check_within(hand, MID, "the box and its marker in view");
-	const std::set<std::string> texts = box_texts(hand, cite);
+	const std::set<std::string> texts = box_texts(hand, cite, "page:source:molar_mass");
 	REQUIRE_MESSAGE(!texts.empty(), "no text is drawn in the box's rectangle");
 	CHECK(box_alpha(hand, texts) >= 250);
 	// the page read on, a notch at a time and a frame at a time, until the marker is out of the view. The box's alpha follows the fade of a part
@@ -1085,7 +1098,7 @@ TEST_CASE("reference body: a press on a source's box that is half faded, its mar
 	hand.pause(0.6);
 	const std::string cite = cite_name(hand);
 	REQUIRE(cite != "");
-	const std::set<std::string> texts = box_texts(hand, cite);
+	const std::set<std::string> texts = box_texts(hand, cite, "page:source:molar_mass");
 	REQUIRE(!texts.empty());
 	float bx = 0.0f, by = 0.0f;
 	REQUIRE(hand.seen(cite, bx, by));
