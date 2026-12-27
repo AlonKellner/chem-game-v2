@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """(Stage 730, docs/TDD_730_SESSIONS_STUCK.md; Flow's bottleneck list, item 5, the Inbox's yes 2026-12-22) The sessions that
-sit idle while what they wait on has ended: for the Inbox to wake them. In the 36 hours to 2026-12-22 11:00 about 37
+sit idle while what they wait on has ended: for the Judge to wake them. In the 36 hours to 2026-12-22 11:00 about 37
 session-hours went so: Sep sat 330 minutes after its walks had finished, Torch 142 when a watch did not wake it.
 
 A session is a background job of Claude's (~/.claude/jobs/<id>/state.json: its name, its tempo, what it has in flight and
@@ -26,7 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 GRACE_S = float(os.environ.get("STUCK_GRACE_S", "600"))  # what ended this long ago and the session still idle
-SKIP = ("Inbox",)  # (the user's own session: it waits on the user by design)
+SKIP = ("Judge", "Inbox")  # (the signing session: it waits on the user by design; (Stage 1661) "Inbox" its name before)
 
 
 def jobs_dir():
@@ -165,6 +165,7 @@ def self_test():
 		{"name": "Wall", "tempo": "idle", "state": "working", "updated": t0 - 1800, "tasks": 1, "wake": t0 + 60, "detail": ""},
 		{"name": "Pack", "tempo": "active", "state": "working", "updated": t0 - 9000, "tasks": 0, "wake": None, "detail": ""},
 		{"name": "Inbox", "tempo": "idle", "state": "working", "updated": t0 - 9000, "tasks": 0, "wake": None, "detail": ""},
+		{"name": "Judge", "tempo": "idle", "state": "working", "updated": t0 - 9000, "tasks": 0, "wake": None, "detail": ""},
 		{"name": "Dev", "tempo": "idle", "state": "working", "updated": t0 - 1800, "tasks": 1, "wake": None, "detail": ""}]
 	lines = {"Torch": {"waiting": "inbox question 223; the 648 walk run/stage-648/2851dc0d0", "branch": "stage-721"},
 	         "Wall": {"waiting": "request 99 and the land", "branch": "stage-712"},

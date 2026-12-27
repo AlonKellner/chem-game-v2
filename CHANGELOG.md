@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## Unreleased (2026-12-27, Stage 1661; the signing session is named "Judge")
+
+- `docs/TDD_1661_JUDGE.md`. The tools take "Judge" and "Inbox" for the session that answers `make ask`; the queue is the inbox as ever. Tooling
+  only.
+
 ## 0.1657.1 (2026-12-27, Stage 1634; puzzle 25: a stirred unseeded cup starts by itself, and the puzzle says so)
 
 - Goals review (PZ1): run on the old goal, the cold cup stirred with no seed gives 2.2 g by 25 min and 2.5 g by 30: physics, kept; the explanation and the walk-through say it, and a test holds the measured numbers (`docs/TDD_1634_GOALS_REVIEW_25.md`). No kernel change, no record.
