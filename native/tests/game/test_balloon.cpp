@@ -420,7 +420,7 @@ TEST_CASE("balloon: after step 15 of the demo lesson, with the balloon handed in
 	// (the balloon filled by the breakdown, taken off and handed in at the outbox, the burner lit under a flask); then the
 	// pointer rests on the burner (its card up) and moves. Counts of balloon_moved_cm's calls, never milliseconds
 	const auto moves = [](bool legacy) {
-		Pupil p("data/benches/lab.json", "data/tutorials/demo.json");
+		pupil::Pupil p("data/benches/lab.json", "data/tutorials/demo.json");
 		p.ui->set_balloon_hold_legacy(legacy);
 		p.last_step = 14;
 		std::string why;
