@@ -1034,13 +1034,20 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 				d += k[r][s] * x[c + s];
 			}
 			step[r] = d / stiff[r]; // (Stage 1393)
-			if (m[r] > MAJOR * matter) {
-				most = std::max(most, std::fabs(d));
-			} else if (d > 0.0) {
-				// a trace may grow to a ten-thousandth of the matter in a round, no further
-				const double room = log(1e-4 * matter / m[r]);
-				if (d > room) {
-					take = std::min(take, room > 0.0 ? room / d : 1e-3);
+			// (Stage 890) A dissolved species is a trace or not, and grows as one, against its solvent, by its share of it
+			// (its change less its solvent's): against the cell's matter, a film's ions under much gas were all traces, and
+			// one grew in a round to a ten-thousandth of the cell (separate's dried dish: copper's ion 6,000 times its 11
+			// quanta of water, then hydroxide at 1e-89 and a crawl). A liquid and a gas are measured by the cell's matter: a
+			// liquid forming from its seed is the whole of its own mixture
+			const bool in_solvent = def[r]->phase == Phase::Aqueous && total[SOLVENT] > 0.0;
+			const double mixture = in_solvent ? total[SOLVENT] : matter, by_share = in_solvent ? d - x[c + SOLVENT] : d;
+			if (m[r] > MAJOR * mixture) {
+				most = std::max(most, std::fabs(by_share));
+			} else if (by_share > 0.0) {
+				// a trace may grow to a ten-thousandth of its mixture in a round, no further
+				const double room = log(1e-4 * mixture / m[r]);
+				if (by_share > room) {
+					take = std::min(take, room > 0.0 ? room / by_share : 1e-3);
 				}
 			}
 		}

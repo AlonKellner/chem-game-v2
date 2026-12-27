@@ -204,6 +204,11 @@ constexpr Rect BENCH{ 400, 440, static_cast<float>(glass::BENCH_W_PX), static_ca
 // (Stage 779, the mockup) a narrow tab on the screen's edge, its name upright
 constexpr float BOOKNOTE_W = 40, BOOKNOTE_H = 112, BOOKNOTE_TOP = 300, BOOKNOTE_GAP = 20; // a booknote, its column's top, the gap to its panel
 constexpr float CARD_RADIUS = 12, CARD_SHADOW = 14; // (Stage 779) a panel's card: its corners, its shadow's reach
+// (Stage 1652, GAME_SPEC §13.26, the user's play of 2026-12-27: "many style mismatches") the look of a card that floats over the
+// room (a vessel's hover card, a name card, a page's preview, a layer's card): its surface and its edge; and of a box inset in
+// one (a goal's chip, a page's boxes): its fill and its edge. Every such card is drawn by `floating_card`, every box by `inset_box`
+constexpr uint32_t CARD_SURFACE = 0x2b2f36ff, CARD_BORDER = 0x5a6270ff, INSET_FILL = 0x30353cff, INSET_EDGE = 0x4a5260ff;
+constexpr float INSET_RADIUS = 6;
 // (Stage 779, the mockup; inbox q335 a) the clock's pill at the screen's top right, a booknote: under it the menu, a card
 // of what the top bar held (the experiments, pause, the speed, check every step, reset, the notebook, lights, debug,
 // notices), laid out in a space of its own as every panel is (5 of PANEL_SPACE)
@@ -4289,6 +4294,24 @@ struct Ui::Impl {
 			list.commands.back().width = std::max(2.0f, radius);
 			list.commands.back().count = shadow;
 		}
+	}
+	// (Stage 1652) a card floating over the room, in the one look: its surface, rounded corners and edge, all at `share` of
+	// their strength (a card fading in or out). No shadow: the host paints a shadow at a fixed strength, so one under a card
+	// fading in would stand at once (SM1); the edge sets the card off the room
+	void floating_card(const Rect &r, float share = 1.0f) {
+		const auto weak = [share](uint32_t colour) {
+			return (colour & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(colour & 0xffu) * std::clamp(share, 0.0f, 1.0f)));
+		};
+		card(r, weak(CARD_SURFACE), CARD_RADIUS);
+		rounded_outline(r, weak(CARD_BORDER), CARD_RADIUS, 1.0f);
+	}
+	// (Stage 1652) a box inset in a card, in the one look: its fill and its edge, rounded alike, at `share`
+	void inset_box(const Rect &r, float share = 1.0f, uint32_t fill = INSET_FILL, uint32_t edge = INSET_EDGE) {
+		const auto weak = [share](uint32_t colour) {
+			return (colour & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(colour & 0xffu) * std::clamp(share, 0.0f, 1.0f)));
+		};
+		card(r, weak(fill), INSET_RADIUS);
+		rounded_outline(r, weak(edge), INSET_RADIUS, 1.0f);
 	}
 	// (Stage 61) a picture over a rectangle, as the screen paints it: no part of the room (the pass never sees it)
 	void image(const Rect &r, const Picture &p);

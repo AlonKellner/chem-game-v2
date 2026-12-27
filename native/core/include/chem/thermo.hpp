@@ -6,6 +6,7 @@
 
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <span>
 
 // What a cell's conserved state implies (GAME_SPEC §4.1, §4.2, §4.6): its heat

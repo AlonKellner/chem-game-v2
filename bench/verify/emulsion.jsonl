@@ -1,17 +1,17 @@
-{"digest":"ad5faac75c124beec3292fde6eb0bebac493ed898db9019b100e8b1cdef3cdda","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"87e70cef1fff1a11ef9092419f5358c479f1d9180f6190cd6bf9abf30768341a","do":"step 2: Pour the oil on","i":1,"step":61}
-{"digest":"d4ae8dfd072987adcf38ec61d17ee17348bf00b5e035f88650c081163e568614","do":"step 3: Close the cylinder","i":2,"step":61}
-{"digest":"d4ae8dfd072987adcf38ec61d17ee17348bf00b5e035f88650c081163e568614","do":"step 4: Follow the boundary","i":3,"step":61}
-{"digest":"ebeab5cb8f496d27fc3bf43552390d49c5c0f24ddae0708e9ff44bd719464053","do":"step 5: Shake it","i":4,"step":333}
-{"digest":"e8b1387f2a7d2b7efde5b142532fe4843d6abe79b83c09e3b2b36b58bcf2347c","do":"step 6: Let it stand","i":5,"step":515}
-{"digest":"ba65f77c97d755f73c394c1dfcc716ca1651172c7ebe059eedadd0d03d9ee11f","do":"step 7: Watch it clear","i":6,"step":3516}
-{"digest":"6399dbc2ef6fcb4625927ce666d09cff0c1c3476973a67e3aeee89a456c8f07a","do":"step 8: Cap both tubes","i":7,"step":3516}
-{"digest":"6399dbc2ef6fcb4625927ce666d09cff0c1c3476973a67e3aeee89a456c8f07a","do":"step 9: Follow both boundaries, and the rotor","i":8,"step":3516}
-{"digest":"21b7e6482bb086fa6f969590c69df7c7c559d1af02c0a5a8b29ddc096c760a0a","do":"step 10: Shake tube A","i":9,"step":3693}
-{"digest":"1d0586689ef2f53e4cc07cb764ea773c9a938a38ef014d3bed569dab89c91b51","do":"step 11: Shake tube B","i":10,"step":3870}
-{"digest":"32947b482afc40316aecd9e682cb64c02cc35741691d6b616bb7c4791149b9e2","do":"step 12: Tube A and the balance in the centrifuge","i":11,"step":3870}
-{"digest":"5b8a4250f37595591617c2d86283c85ff8ca3b1f4b4764324dac5ad151281b6d","do":"step 13: A minute at 3000 rpm","i":12,"step":3870}
-{"digest":"159197b38e46afead2842f500db80c85df4994696706985d782acad17fc2960c","do":"step 14: Both clear","i":13,"step":6249}
-{"digest":"4ee4bdcd5e50a6224d9567bec000359ec929e8eb64ee2dd9816662ca6dc10542","do":"step 15: Until it stops","i":14,"step":8671}
-{"digest":"86251752dab3eaad6bb0dc988358ce6dc54e44dac69bbb1034dc58d0447bf83d","do":"step 16: Out of the centrifuge","i":15,"step":8671}
-{"digest":"86251752dab3eaad6bb0dc988358ce6dc54e44dac69bbb1034dc58d0447bf83d","do":"the report","i":16,"step":8671}
+{"digest":"e62b262f28c739247dd54f8ae780a076d79de35e020692e315ffda21ed358515","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"2ea6959381aac1e5b1df5485d0a8982ff22c20c68c96f282f77d0ad9ff79e7eb","do":"step 2: Pour the oil on","i":1,"step":61}
+{"digest":"a0494e9c7929442e0a735e2eb08a9f43cc59d2d6922ba53e21df3e19cb73b05b","do":"step 3: Close the cylinder","i":2,"step":61}
+{"digest":"a0494e9c7929442e0a735e2eb08a9f43cc59d2d6922ba53e21df3e19cb73b05b","do":"step 4: Follow the boundary","i":3,"step":61}
+{"digest":"0065a61195f479ede8898939fac6ac74b9465f243c8d44b1e44641d13ba18116","do":"step 5: Shake it","i":4,"step":333}
+{"digest":"c7811e3af3f7866ca872ce3a5eaec581f1c568ee908c5dcab63584b61fb73786","do":"step 6: Let it stand","i":5,"step":516}
+{"digest":"32f8578da16101b703a6d8e4abc6e4c7d0ac535e382fb8f63f82ab27a37e2dc1","do":"step 7: Watch it clear","i":6,"step":3517}
+{"digest":"50802c45993f4821464bd722966d94f899fb09cfcb2c6b40bd42aa38eb52d5be","do":"step 8: Cap both tubes","i":7,"step":3517}
+{"digest":"50802c45993f4821464bd722966d94f899fb09cfcb2c6b40bd42aa38eb52d5be","do":"step 9: Follow both boundaries, and the rotor","i":8,"step":3517}
+{"digest":"0c60a16f9514bf3d9b4c6e4c6011240d50b4d69fec71d623d9aaf87ebdd58c37","do":"step 10: Shake tube A","i":9,"step":3694}
+{"digest":"aeb5c9dabb7b6a325fbc0a0846a81c30ccaf767820c1b7c9a98bbf36b99ad5f8","do":"step 11: Shake tube B","i":10,"step":3871}
+{"digest":"7c436c9a0aff56a6d12a6453f1edfc86b1d98833ce9851e40a1f91ede4a3a629","do":"step 12: Tube A and the balance in the centrifuge","i":11,"step":3871}
+{"digest":"82fef35f6523fe5d1e3ab5227876bcfca64d2d5017b8040202e98513a2b09ada","do":"step 13: A minute at 3000 rpm","i":12,"step":3871}
+{"digest":"21f629ecd2c4026ed82ebd33cdf4b4e87b85a3131caaf6bb88f1081bc4a8f934","do":"step 14: Both clear","i":13,"step":6250}
+{"digest":"edfc393b87c8a92c59c217c8f2d949904f897083358ef1e85b19826432e131a6","do":"step 15: Until it stops","i":14,"step":8672}
+{"digest":"f39a6cdf3d661bcd62ce86f2136d140e7aba64e9094bd3548692c5ce2a7e2911","do":"step 16: Out of the centrifuge","i":15,"step":8672}
+{"digest":"f39a6cdf3d661bcd62ce86f2136d140e7aba64e9094bd3548692c5ce2a7e2911","do":"the report","i":16,"step":8672}
