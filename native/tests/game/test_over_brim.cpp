@@ -316,7 +316,6 @@ TEST_CASE("over the brim: a lab saved with liquid on a wall loads and goes on as
 TEST_CASE("over the brim: poured by hand past a dish's brim, the hand's stream reaches the dish every frame, without a jump, and its rivulet runs from the brim to the bench every frame it pours over (Stage 264)") {
 	auto ui = open("data/benches/specific_heat.json");
 	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 55})");
-	ui->key(lab::Ui::KeyText, static_cast<uint32_t>('[')); // (Stage 1673: the clock at half its speed, a hand's pour at twice it: the lab's steps a frame as they were, whose frame-by-frame drawing this holds)
 	for (int f = 0; f < 30; ++f) {
 		ui->frame(1.0 / 60.0);
 	}
@@ -334,10 +333,10 @@ TEST_CASE("over the brim: poured by hand past a dish's brim, the hand's stream r
 	ui->pointer(tx, ty, true); // held over it: pouring by hand
 	float foot = -1.0f, most_foot = 0.0f, top = -1.0f, most_top = 0.0f;
 	int ran = 0;
-	for (int f = 0; f < 330; ++f) { // (Stage 345: held still, its pour half a second of the lab's clock later)
+	for (int f = 0; f < 165; ++f) { // (Stage 345: held still, its pour half a second of the lab's clock later; Stage 1673: at twice the clock's speed, half the frames)
 		ui->frame(1.0 / 60.0);
 		const Box s = box(ui->optics(), "cold~stream");
-		if (f >= 70) { // (its first bit landed)
+		if (f >= 35) { // (its first bit landed)
 			REQUIRE_MESSAGE(s.body >= 0, "frame " << f << ": no stream");
 			if (foot >= 0.0f) {
 				most_foot = std::max(most_foot, std::fabs(s.foot() - foot));
@@ -362,7 +361,7 @@ TEST_CASE("over the brim: poured by hand past a dish's brim, the hand's stream r
 	CHECK(most_foot < 3.0f);
 	// (the user's look: a stream into a full vessel stopped short of it; it reaches its surface, at its brim)
 	CHECK(std::fabs(foot - dish.y) < 2.0f);
-	CHECK(ran > 200);
+	CHECK(ran > 100); // (Stage 1673: the same span of the lab's clock, in half the frames)
 	// (its top: where it comes over the brim, as high over it as it is thick, so a little higher as the hand's rate grows;
 	// never begun again down the wall)
 	CHECK(most_top < 0.1f * dish.h);
