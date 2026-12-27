@@ -663,9 +663,10 @@ static std::unique_ptr<lab::Ui> on_bench(const std::string &bench, bool solved) 
 // same drag takes it with no button (the puzzle unsolved), whatever the room's layout is under the pointer
 static std::string plunged_across(bool solved, std::string &digest_before) {
 	std::unique_ptr<lab::Ui> ui = on_bench("benches/boyle.json", solved);
-	ui->zoom(300.0f, 1000.0f, 2.0f);
-	frames(*ui, 60);
 	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("plunger:s", x, y));
+	ui->zoom(x, y, 2.0f); // zoomed about the handle: it stays in view
+	frames(*ui, 60);
 	REQUIRE(ui->locate("plunger:s", x, y));
 	ui->pan(400.0f - x, 250.0f - y); // the handle carried to where no button is: the press is the plunger's
 	frames(*ui, 60);

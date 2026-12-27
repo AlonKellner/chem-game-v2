@@ -267,7 +267,7 @@ auto Ui::Impl::right_holds(float x, float y) const -> bool {
 }
 
 auto Ui::Impl::under_panel(float x, float y, bool held) const -> bool {
-	return booknote_at(x, y) || help_at(x, y) || (next_at(x, y) && !hand_busy()) || panel_over(x, y, held) != Drawer::None; // (Stage 1171: and the help's card) (Stage 1670: and the next button, while the hand is empty: with something in hand or dragged the point is the room's, where the thing goes)
+	return booknote_at(x, y) || help_at(x, y) || (next_at(x, y) && !hand_busy()) || panel_over(x, y, held) != Drawer::None; // (Stage 1171: and the help's card) (Stage 1670: and the next button, while the hand is empty and the pointer up: otherwise the point is the room's, where the thing goes)
 }
 
 auto Ui::Impl::panel_over(float x, float y, bool held) const -> Drawer {
