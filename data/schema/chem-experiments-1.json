@@ -5438,6 +5438,14 @@
           "description": "the species of above_g, below_g, purity_above",
           "type": "string"
         },
+        "in": {
+          "description": "(Stage 1682) of a water tap: above_g and below_g read what its sink holds, or what has gone down its drain, of the species",
+          "type": "string",
+          "enum": [
+            "sink",
+            "drain"
+          ]
+        },
         "walls": {
           "description": "(Stage 441) above_g and below_g count what its walls hold too (dew, crystals): dry to its glass",
           "type": "boolean"
