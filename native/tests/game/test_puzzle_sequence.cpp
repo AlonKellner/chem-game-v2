@@ -233,9 +233,9 @@ TEST_CASE("puzzle sequence: on the shipped list 2a, Carry it safely, is the firs
 	ui->frame(1.0 / 60.0);
 	REQUIRE(ui->puzzle_list().front().id == "carry_safely");
 	list(*ui);
-	CHECK_FALSE(has(said(*ui, "experiment:carry_safely"), "locked"));
+	CHECK(has(said(*ui, "experiment:carry_safely"), "open"));
 	CHECK(has(said(*ui, "experiment:pour_apart"), "locked: solve " + title_of(*ui, "carry_safely") + " first"));
 	REQUIRE(ui->set_progress(R"({"format": "chem-progress/1", "done": ["carry_safely"], "in_order": true})", why));
 	ui->frame(1.0 / 60.0);
-	CHECK_FALSE(has(said(*ui, "experiment:pour_apart"), "locked"));
+	CHECK(has(said(*ui, "experiment:pour_apart"), "open"));
 }
