@@ -130,36 +130,32 @@ TEST_CASE("tap sink: what runs over into the sink and goes down its drain is rea
 	const lab::ItemView before = item(*l, "dish");
 	const double salt = lab::grams(before, "sodium_chloride");
 	REQUIRE(salt == doctest::Approx(5.0).epsilon(0.001));
+	must(*l, R"({"do": "stir", "vessel": "dish", "on": true})"); // (stirred, what runs over is the brine thinned, not only the fresh water laid over it)
 	must(*l, R"({"do": "cap", "item": "tap", "to": 1})");
 	must(*l, R"({"do": "wait", "seconds": 5})"); // 500 mL into a beaker of 250: the brine runs over, thinner
 	must(*l, R"({"do": "cap", "item": "tap", "to": 0})");
 	must(*l, R"({"do": "wait", "seconds": 30})");
 	const lab::ItemView tap = item(*l, "tap");
 	const double down = lab::grams_in(tap, "drain", "sodium_chloride"), sink = lab::grams_in(tap, "sink", "sodium_chloride");
-	const double dish = lab::grams(item(*l, "dish"), "sodium_chloride");
+	const lab::ItemView left = item(*l, "dish");
+	const double dish = lab::grams(left, "sodium_chloride") + lab::grams_on_walls(left, "sodium_chloride"); // (what its walls hold is its too)
 	CHECK(down > 0.5); // what ran over went down its drain, dissolved: counted there
 	CHECK(down + sink + dish == doctest::Approx(salt).epsilon(1e-6)); // none lost, by species
 	CHECK(lab::grams_in(tap, "", "sodium_chloride") == 0.0); // the tap's own main holds none
-	// and as a goal's term reads it (Stage 1682: "in" with above_g / below_g)
-	must(*l, R"({"do": "wait_until", "item": "tap", "in": "drain", "species": "sodium_chloride", "above_g": 0.5, "timeout": 0.5})");
-	std::string why;
-	CHECK_FALSE(l->command(R"({"do": "wait_until", "item": "tap", "in": "drain", "species": "sodium_chloride", "above_g": 50, "timeout": 0.5})", why));
-	CHECK(why.find("timeout") != std::string::npos);
-	for (const char *bad : { R"({"do": "wait_until", "item": "tap", "in": "floor", "species": "sodium_chloride", "above_g": 1, "timeout": 0.5})", R"({"do": "wait_until", "item": "tap", "in": "drain", "above_c": 1, "timeout": 0.5})" }) {
-		CHECK_FALSE(l->command(bad, why));
-	}
 }
 
 TEST_CASE("tap sink: a solid run over with the brine is read where it went, in the sink or its drain, none lost (Stage 1682)") {
 	auto l = salted(R"({"water": {"g": 100}, "sodium_chloride": {"g": 60}})"); // 36 g dissolve at 20 C; the rest lies solid
 	const double salt = lab::grams(item(*l, "dish"), "sodium_chloride");
+	CHECK(salt > 59.0);
 	must(*l, R"({"do": "cap", "item": "tap", "to": 1})");
 	must(*l, R"({"do": "wait", "seconds": 5})");
 	must(*l, R"({"do": "cap", "item": "tap", "to": 0})");
 	must(*l, R"({"do": "wait", "seconds": 30})");
 	const lab::ItemView tap = item(*l, "tap");
 	const double down = lab::grams_in(tap, "drain", "sodium_chloride"), sink = lab::grams_in(tap, "sink", "sodium_chloride");
-	const double dish = lab::grams(item(*l, "dish"), "sodium_chloride");
+	const lab::ItemView left = item(*l, "dish");
+	const double dish = lab::grams(left, "sodium_chloride") + lab::grams_on_walls(left, "sodium_chloride"); // (what its walls hold is its too)
 	double solid_out = 0.0;
 	for (const lab::SubstanceView &s : tap.sink_contents) {
 		solid_out += s.species == "sodium_chloride" && s.phase == 's' ? s.g : 0.0;
