@@ -27,13 +27,17 @@ constexpr uint32_t ROW_FILL = 0x2c4a55ffu, SOLID = 0xd8d8d8ffu, LIQUID = 0x64a8f
 } // namespace
 
 auto Ui::Impl::meet(std::string_view species) -> void {
+	const bool shown = compendium_shown();
+	if (shown) {
+		comp(); // (Stage 1613: the list as it stands BEFORE this species: an earlier species of the frame that changed no row moved the stamp, and the cache is rebuilt here, without this one)
+	}
 	if (memory.meet(table_of(view.table), species)) {
 		bool lays_anew = false; // (Stage 1613, SM1) the list open: whether its rows, or an empty list's lines, really change (an ion with the chip off, an element's simple substance change none: nothing eases, no card is shut)
-		if (compendium_shown()) {
+		if (shown) {
 			const std::vector<compendium::Row> after = compendium::compound_rows(table_of(view.table), memory.met, comp_query, comp_filter, comp_label, comp_ions);
-			const CompKept &shown = comp(); // (the cache still holds the list shown: the stamp not yet moved)
-			lays_anew = after.empty() || shown.rows.size() != after.size() ||
-					!std::equal(after.begin(), after.end(), shown.rows.begin(), [](const compendium::Row &a, const compendium::Row &b) { return a.species == b.species; });
+			const CompKept &before = comp(); // (the cache: the list before this species, the stamp not yet moved)
+			lays_anew = after.empty() || before.rows.size() != after.size() ||
+					!std::equal(after.begin(), after.end(), before.rows.begin(), [](const compendium::Row &a, const compendium::Row &b) { return a.species == b.species; });
 		}
 		if (lays_anew) {
 			comp_changed(false); // (the new rows ease in as a search's change does, the scroll kept)

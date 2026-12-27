@@ -2,7 +2,7 @@
 
 ## Unreleased (2026-12-26, Stage 1613; the compendium's list lays out smoothly when a species is met, and the review's five minors)
 
-- **A species met with the list open eases in** (GAME_SPEC 0.1614.5, §13.27; `docs/TDD_1613_COMPENDIUM_LIST_RELAYOUT.md`): picking up a
+- **A species met with the list open eases in** (GAME_SPEC 0.1618.1, §13.27; `docs/TDD_1613_COMPENDIUM_LIST_RELAYOUT.md`): picking up a
   vessel that meets a new species laid the list anew at once (new rows at full strength, the rows below 44 px or more down in a
   frame, the empty line gone in a frame). `meet()` now records the shown list as a search's change does (`comp_changed(false)`):
   new rows fade in, rows below glide, the empty line fades, the scroll stays. Minors: the page's key holds the door to the
@@ -275,6 +275,15 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1618.0 (2026-12-27, Stage 1618; a copy of the item)
+
+- **Tests** (`docs/TDD_1618_A_COPY_OF_THE_ITEM.md`): `test_marks.cpp` read items out of a view that was already gone (main's memory
+  run); its helper gives a copy. No game code, no data.
+
+## 0.1614.5 (2026-12-26, Stage 1608; puzzle 7: waiting two hours clears the cloud, and the puzzle says so)
+
+- The goals review (PZ1; an exploit is claimed only after it is run) found a second road in puzzle 7: waiting two hours, then pouring the top off by hand into the flask, meets the goal with no paper (0 g of clay in the flask; 0.162 g after ten minutes and 0.077 g after one hour; measured by the hour, since the review found the first figure, 'days', false). The Inbox, for the user's simulationist rule (no spoils rule, no named clock): keep it, as physics that costs the player their time. So the walkthrough and the hints say "no wait of minutes clears it; the paper does in seconds", `test_puzzle_goals_1608.cpp` holds the hours (ten minutes and one hour do not meet the goal, two hours do), and the title "The cloud that never settles", now literally false, becomes "Catch it on the way" (proposed; the Inbox judges). Data text and a test; no record moves.
 
 ## 0.1614.4 (2026-12-27, Stage 1612; a selection let go on a mark's tape)
 

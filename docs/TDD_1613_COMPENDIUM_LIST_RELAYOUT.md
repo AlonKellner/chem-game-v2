@@ -9,8 +9,8 @@ GAME_SPEC §13.27; the user's rule SM1: a jump is made smooth in its stage.
    beside the bench a vessel picked up that met a new species laid the list anew at once. `meet()` now calls
    `comp_changed(false)` while the list is shown (the cache still holds the list shown, the stamp not yet moved): the one mechanism
    a search uses (new rows fade in from 0, rows that stay glide from where they stood, the empty list's lines ease by their words),
-   with its `to_top` false so the scroll is kept. Several species in one frame go through it each; the second records the list the first
-   made at alpha 0 for its new rows, so nothing is shown at once.
+   with its `to_top` false so the scroll is kept. Each species of a frame that adds a row goes through it (see the review of 66caa9159); a later one records the list the earlier one
+   made, its new rows at alpha 0, so nothing is shown at once.
 2. **Minors.** (1) `page_now()`'s key holds `ptable_door()`. (2) A `page:slot:` chip is matched on its own: with the door shut it does
    nothing (it no longer falls to the label branch). (3) A label only ions have lets go of the state filter, the search and the label's
    emptiness test whether or not "ions" was on. (4) The calculator tab's link reads "compounds" (its id `calc:compendium` stays).
@@ -49,6 +49,19 @@ section's quote says "compounds", the blank line after the Version line is back.
 Tests (`test_compendium_compounds.cpp`): a species that adds no row met with a row's card open (card stays, nothing eases); rows added
 under a row whose card is open (card stays, new rows ease); a second vessel handled three frames into the first one's ease (no jump).
 Failed first on the previous tip (a remote run of the new tests on it, sources reverted): the first two, the card shut by its fade
-(share 1 to 0 over nine frames). The third passed there (it is a guard: the ghosts already carried a change inside a change). UNPROVEN: that the flask's Enter, with the jar selected, meets its contents
-(the run showed it met nothing new), so a second meeting inside the first one's ease is not shown by this test; the jar's five species met in one frame
-(each a `comp_changed` call on the one before's) are what the ease tests hold. The card tests hand the jar by the keyboard focus and Enter (a press elsewhere lets go of a card).
+(share 1 to 0 over nine frames). The card tests hand the jar by the keyboard focus and Enter (a press elsewhere lets go of a card).
+
+## The review of 66caa9159 (a blocker in the mend)
+
+`meet()` read the list shown from the cache AFTER `memory.meet` had inserted the species, and the cache holds the old list only while the
+stamp has not moved. A species of the frame that changed no row had moved the stamp (the else branch), so for the next species `comp()`
+rebuilt with it in, `after` equalled `shown`, and its new row appeared at full strength with the rows below jumping (the 'gases' chip held,
+the jar: malachite adds no row, then carbon dioxide cuts in). Mended: `meet()` calls `comp()` BEFORE `memory.meet`, so the cache is the list
+as it stood before this species whatever the earlier species of the frame did; the comparison is against it. In the code, within one frame,
+the first species that adds a row calls `comp_changed(false)`; each later species that adds a row calls it again on the list the one before
+left (its new rows at alpha 0, as the ghosts and `comp_prev_a` carry); species that add no row only move the stamp.
+
+Tests: the 'gases' and the 'liquids' chip held with the jar handled (a no-row species, malachite, then a row-adding one in the same frame);
+a second vessel (the buffer bench's salt, then its acid) handled inside the first one's ease, REQUIRING that the met count grew. Which failed
+first on 66caa9159 is in the report of the early run.
+

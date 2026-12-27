@@ -1477,16 +1477,32 @@ TEST_CASE("compounds: at a person's pace, a compound met that adds rows under a 
 	CHECK(t.alpha.at("malachite").back() == 255);
 }
 
-TEST_CASE("compounds: at a person's pace, a second vessel handled a few frames into the first one's ease: no row jumps, no text changes at once (SM1) (Stage 1613)") {
-	Hand hand;
-	hand.remember({ "calcium_carbonate" });
+TEST_CASE("compounds: at a person's pace, with a state chip held, species met in one frame that add no row come before one that does: the row still eases in (SM1) (Stage 1613, review)") {
+	for (const char *chip : { "gases", "liquids" }) {
+		CAPTURE(chip);
+		const bool gases = std::string(chip) == "gases";
+		Hand hand;
+		hand.remember({ gases ? "ammonia" : "ethanol" });
+		hand.open_compounds();
+		hand.press(std::string("compendium:filter:") + chip);
+		const std::string added = gases ? "carbon_dioxide" : "steam"; // (the jar's malachite, a solid, adds no row under either chip: the next species of its frame does)
+		REQUIRE_FALSE(hand.has_row(added));
+		const Trace t = handle_jar(hand, { gases ? "ammonia" : "ethanol", added }, { gases ? "carbon dioxide" : "water vapour" }, 40);
+		REQUIRE(hand.has_row(added));
+		check_eased(t);
+		const std::vector<int> &a = t.alpha.at(gases ? "carbon dioxide" : "water vapour");
+		CHECK(a.back() == 255);
+		CHECK(std::count_if(a.begin(), a.end(), [](int v) { return v > 0 && v < 255; }) >= 4); // (faded in, not at full strength at once)
+	}
+}
+
+TEST_CASE("compounds: at a person's pace, a second vessel that adds a row, handled a few frames into the first one's ease: the swap goes on, no row jumps (SM1) (Stage 1613, review)") {
+	Hand hand("data/benches/buffer.json"); // (the salt's sodium acetate, then the acetic acid: each a row of its own)
+	hand.remember({ "ethanol" });
 	hand.open_compounds();
-	float jx = 0.0f, jy = 0.0f, fx = 0.0f, fy = 0.0f;
-	REQUIRE(hand.seen("item:jar", jx, jy));
-	REQUIRE(hand.seen("item:flask", fx, fy));
 	Trace t;
-	const std::vector<std::string> rows{ "calcium_carbonate", "malachite", "sulfuric_acid_aq", "water" };
-	const std::vector<std::string> texts{ "calcium carbonate", "malachite", "sulfuric acid", "water" };
+	const std::vector<std::string> rows{ "ethanol", "sodium_acetate", "acetic_acid_aq" };
+	const std::vector<std::string> texts{ "alcohol", "sodium acetate", "vinegar", "acetic acid" };
 	const auto look = [&] {
 		hand.frame();
 		for (const std::string &r : rows) {
@@ -1497,23 +1513,25 @@ TEST_CASE("compounds: at a person's pace, a second vessel handled a few frames i
 			t.alpha[s].push_back(std::max(hand.alpha_of(s), 0));
 		}
 	};
-	(void)jx; (void)jy; (void)fx; (void)fy;
-	hand.ui->focus("item:jar"); // (by the keyboard: a second click on the bench would put the first vessel down)
+	hand.ui->focus("item:salt");
+	hand.pause(0.1);
 	hand.ui->key(lab::Ui::KeyEnter);
 	look();
-	for (int k = 0; k < 3; ++k) { // (the jar's species are met: the list is easing; the flask next)
+	for (int k = 0; k < 2; ++k) {
 		look();
 	}
-	const size_t met_by_jar = hand.ui->met_substances().size();
-	hand.ui->focus("item:flask");
+	const size_t met_first = hand.ui->met_substances().size();
+	REQUIRE(hand.has_row("sodium_acetate")); // (the first vessel's row: the swap is under way)
+	hand.ui->focus("item:acid");
 	look();
 	hand.ui->key(lab::Ui::KeyEnter);
 	for (int k = 0; k < 40; ++k) {
 		look();
 	}
-	REQUIRE(hand.has_row("malachite"));
-	// (whether the flask's Enter meets its contents with the jar selected is the lab's; the run that wrote this showed it met nothing, so the second
-	// meeting is NOT proven here: the jar's five species in one frame, and the card tests, are what hold)
-	MESSAGE("met by the jar: " << met_by_jar << ", at the end: " << hand.ui->met_substances().size());
+	REQUIRE_MESSAGE(hand.ui->met_substances().size() > met_first, "the second vessel met nothing new");
+	REQUIRE(hand.has_row("acetic_acid_aq"));
 	check_eased(t);
+	for (const auto &[text, a] : t.alpha) {
+		CHECK_MESSAGE(*std::max_element(a.begin(), a.end()) <= 255, text);
+	}
 }
