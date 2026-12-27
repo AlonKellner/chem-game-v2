@@ -1,8 +1,8 @@
 # TDD 1625: the least pour off an outlet's own tip (dropper, stage A)
 
 The Inbox's dropper design (2026-12-27; the physics answered by the Inbox, Chem reads the Fable review later): Stage 1561's floor
-(a pour under one drop gives the drop) took the drop of a wide lip for every vessel. A vessel with an outlet lets its drops go off
-its tip, whose rim Stage 174 already used to make its drops. One law, no case for any vessel.
+(a pour under one drop gives the drop) took the drop of a wide lip for every vessel. A vessel with a delivery outlet lets its drops go off
+its tip, whose rim Stage 174 already used to make its drops. One law for every delivery outlet, no case for any vessel.
 
 ## What changes
 

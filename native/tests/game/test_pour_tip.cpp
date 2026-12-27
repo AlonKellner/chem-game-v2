@@ -1,7 +1,7 @@
 // (Stage 1625) The least a pour gives, off an outlet's own tip (GAME_SPEC §13 "A pour's least", §11 Drops, Stage 174): a pour
-// request under one drop, from a vessel with an outlet (a pipette), gives the drop that hangs from the outlet's tip (its bore and the
-// glass about it, Tate's law with Harkins and Brown's factor), not the drop of a wide lip: one law for every outlet, a finer tip
-// a smaller drop. Told as a warning once (warn, don't refuse). The expected drop is the law's own, from the glassware's tip.
+// request under one drop, from a vessel with a delivery outlet (a pipette, a burette), gives the drop that hangs from the outlet's tip (its
+// bore and the glass about it, Tate's law with Harkins and Brown's factor), not the drop of a wide lip: one law for every delivery
+// outlet, a finer tip a smaller drop; a funnel's stem is none, and a funnel's least is the lip's. Told as a warning once (warn, don't refuse). The expected drop is the law's own, from the glassware's tip.
 #include <doctest/doctest.h>
 
 #include <cmath>
@@ -125,7 +125,8 @@ TEST_CASE("pour tip: a funnel's stem is no delivery outlet: a funnel's least is 
 		const double nominal = std::string(kind) == "separating_funnel" ? 250.0 : 100.0;
 		const Drop d = drop_of(kind, nominal, "water", 20.0);
 		MESSAGE(kind << ": drop told " << d.told_ml << " mL");
-		CHECK(d.told_ml == doctest::Approx(0.078).epsilon(0.03)); // (the lip's drop of water as told, 0.077 to 0.078 mL: not the tip law's 0.086 and 0.099 a funnel's stem would give, nor a pipette's 0.042)
+		CHECK(d.told_ml >= 0.0765);
+		CHECK(d.told_ml <= 0.0805); // (the lip's drop of water as told, 0.077 to 0.078 mL: not the tip law's 0.086 and 0.099 a funnel's stem would give, nor a pipette's 0.042) 
 	}
 }
 
