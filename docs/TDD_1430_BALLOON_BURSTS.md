@@ -1,7 +1,8 @@
-# TDD 1430: a balloon's bursts, by stretch and by heat (DRAFT, the plan)
+# TDD 1430: a balloon's bursts, by stretch and by heat
 
-GAME_SPEC §13 "A balloon bursts", "A balloon's shape"; §12.3; §6 "The wall". A draft written before Stage 1429 is signed:
-nothing here is built. Its kernel parts (the rubber's own heat, the hole's flow) are for Chem's review before any code.
+GAME_SPEC §13 "A balloon bursts", "A balloon's shape"; §12.3; §6 "The wall". Built in Stage 1430 (the plan was written before
+Stage 1429 was signed; its kernel parts, the rubber's own heat and the hole's flow, were for Chem's review). The sections
+below the plan are what was built; "Open, asked" and what follows it are what the gates and the review found.
 
 ## The goal
 
@@ -304,3 +305,43 @@ The balloon's rubber as cells of its own and its capacity at the law's limit mov
 reading from its step 8 on, 86 of its readings lines, each within its instrument's resolution) and `fizz` (its digest only:
 its readings are as they were). No reading moved beyond its resolution: `make approvals` lists nothing for the user. The
 sessions' records (`bench/sessions/demo`, `pressure`) are the Mac's: made again after this line.
+
+### The review's findings (2026-12-27), mended
+
+- **An empty balloon read -273.15 C**: its gas cell holds nothing (its latex is the two rubber cells). `Lab::Impl::kelvin(Item)`
+  reads a balloon's rubber where its gas cell holds nothing; the view and the report use it. Test: every bench with a balloon.
+- **The torn edge**: the transfer through it books the step, so a disconnect after it was refused (MidStep) and a second balloon
+  popping in the same step could connect nothing. Now every torn edge is made before any gas moves, kept as the balloon's
+  `hole`, and closed at the next step's start. Test: two balloons popping in one step.
+- **A holed balloon is not attached** ("has a hole melted in it: it would hold nothing"); one already on a flask stays and leaks.
+- **The slack rubber's 0.73 mm against 0.47 mm at rest**: rubber is incompressible, so stretched it thins (thickness times area
+  conserved) but slack it does not thicken as its drawn area falls: it folds. The drawn limp sleeve (30 cm2) is smaller than the
+  rest shape's (46 cm2), so the latex over it is gathered, 0.42 g under the flame's patch on a slack balloon against 0.28 g if
+  it were a flat sheet of the sleeve's area. Kept, declared (`balloon_slack_folds`, GAME_SPEC §20): the slack balloon's 9 s
+  holes later than a flat sheet's would, in proportion to that latex.
+- **The burst volume**: also held, for every mouth, against a free sphere of the same law at its limit (stretch from
+  2 l^2 + l^-4 = 3 + Jm, V = 4/3 pi (r0 l)^3, some 4410 mL): within 10 % under it, not over by more than 1 %; a mouth clamps its
+  neighbourhood, so a little less than the free sphere. Independent of the generator's line through its last four shapes.
+- **357.75 C** is read from a secondary summary of the paper, labelled so in `data/sources.json` and DATA_SOURCES; `strength_mpa`
+  and `break_pct` are held by the gate only.
+- **`tools/pass_budget.json`** is main's: a budgets run on this Mac moved it by 470 instructions with no shader in the diff (a
+  local toolchain's difference), so it is not taken.
+- **Plan rows dropped, said here**: (1) "a hole with air at the room's temperature in it loses within 1 % of none": the hole's
+  test holds the carbon dioxide's rate against the orifice law instead, and the air case is not built (the lab's exchange is
+  two-way by density: air at the room's temperature and the room's density exchanges none by that law, not tested apart); (2) "no
+  `capacity_ml` in any data file": held by the bench warning test (a bench naming one is warned and the key ignored); no scan
+  of every data file was written; (3) "the fizz filling a balloon to its pop at a person's pace, 60 Hz": the snap-back test is
+  frame by frame over a flame's pop at 1x and 600x; the fizz's own pop at 60 Hz is not played apart.
+
+### For the ask (the words it must cite)
+
+- **q1788 (c)** (the user, via the Inbox, 2026-12-27, "Balloon: Recommendation approved"): the slack balloon's 10x row
+  (`balloon burst: a slack balloon holes at 10x and 100x within one step of its moment at 1x`) is a known wrong, limit as
+  written, `doctest::may_fail`, owner Pack, row `slack_balloon_step_10x` in `native/tests/known_wrongs.json`, until a kernel stage
+  mends the step coupling (edges set from a step's starting temperatures, Stage 101); the taut balloon's row holds at one step.
+- **q1759 (a)** (the user, via the Inbox, 2026-12-27): the slack balloon's hole limit re-set from the law at 1.2 times the heat
+  balance's own time, 10.8 s (it was 5 s, written before any number), the 1x/10x/100x agreement kept within one step, and the
+  ordering check (slack holes later than taut, 2.4 to 3.5 times: the patches' latex ratio 3.5, measured 2.9).
+- **Pack's word** (2026-12-27): the hole test's reference is the orifice law at the kernel's convention (the two cells' mean
+  temperatures as the step began, `sim.cpp` 3103-3104, Stages 50, 101, 111), the unchanged 5 % limit: the lab loses hot gas 10.5 %
+  faster than the orifice at the gas's own concentration, which is the kernel's settled two-way exchange, not touched here.

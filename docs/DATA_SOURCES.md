@@ -6746,7 +6746,8 @@ GAME_SPEC §13 "A balloon bursts". Read 2026-12-25 to 2026-12-27. `data/balloon.
 - **A latex balloon film**: Chang-In et al. 2026, Polymers 18(4) 438, doi 10.3390/polym18040438 (CC BY) [@changin2026latex]:
   a natural rubber latex film, ASTM D412 type C at 500 mm/min, tensile strength 22.13 MPa and elongation at break 1153 %
   (its abstract, verbatim); its thermogravimetry under nitrogen at 10 K/min, onset of loss 357.75 C, fastest 384.15 C (the
-  onset read from a summary). The lab bursts a balloon by stretch at the Gent-Gent law's own limit (I1 = 3 + Jm, a stretch
+  onset read from a secondary summary of the paper, not from its text: secondary, declared; `break_pct` and `strength_mpa` are the
+  source's own record, read by no code, only held by the gate against it). The lab bursts a balloon by stretch at the Gent-Gent law's own limit (I1 = 3 + Jm, a stretch
   of 5.31 each way), short of the film's break in one-way tension (a stretch of 12.53, I1 157): the gate (`balloon burst:
   by stretch at the law's own limit on each mouth, short of a latex film's break`) holds the film's break past the law's
   limit at its own conditions (uniaxial, I1 = l^2 + 2 / l). Its fail temperature is the onset, declared an upper bound.

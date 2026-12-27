@@ -1,7 +1,8 @@
 // A balloon's bursts (GAME_SPEC §13 "A balloon bursts", Stage 1430; docs/TDD_1430_BALLOON_BURSTS.md): by stretch at the
 // law's own limit on its mouth, by heat through a rubber of its own (a patch the flame washes and the rest), found inside
-// the step; a hole in slack rubber leaking by density; BB1; its picture's snap-back in screen frames. Every limit here was
-// written before the number it holds was read.
+// the step; a hole in slack rubber leaking by density; BB1; its picture's snap-back in screen frames. Limits were written before the
+// numbers they hold were read, except those the TDD names as re-set from a law after (the slack balloon's 10.8 s, q1759 (a);
+// the hole test's reference, Pack's word) and the one known wrong (slack_balloon_step_10x, q1788).
 #include "lab/balloon.hpp"
 #include "lab/balloon_solve.hpp"
 #include "lab/lab.hpp"
@@ -16,6 +17,7 @@
 #include <array>
 #include <cmath>
 #include <fstream>
+#include <iterator>
 #include <memory>
 #include <numbers>
 #include <string>
@@ -160,6 +162,23 @@ TEST_CASE("balloon burst: by stretch at the law's own limit on each mouth, short
 	// (beside it: the same last shape scaled as a sphere would be, V as I1^3/2, for the TDD)
 	MESSAGE("1 cm mouth: found here " << here << " mL, stored " << lab::balloon::burst_ml(1.0) << " mL; a sphere's scaling of its last shape " << last.back().ml * std::pow((3.0 + jm) / most_i1(last.back()), 1.5) << " mL");
 	CHECK(lab::balloon::burst_ml(1.0) == doctest::Approx(here).epsilon(0.005));
+	// (the review's, independent of the generator) every mouth's burst volume against a free sphere of the same rubber at the same
+	// law's limit: equibiaxial stretch l with I1 = 2 l^2 + 1 / l^4 = 3 + Jm, V = 4/3 pi (r0 l)^3 (r0 the rest radius). A mouth
+	// clamps its neighbourhood, so the balloon stretches a little less than the free sphere: within 10 % under it, and not over
+	// it by more than 1 % (the generator's straight line past its last solved shape)
+	{
+		double lo = 1.0, hi = 20.0; // 2 l^2 + l^-4 rises with l: bisected
+		for (int k = 0; k < 80; ++k) {
+			const double mid = 0.5 * (lo + hi);
+			(2.0 * mid * mid + 1.0 / (mid * mid * mid * mid) < 3.0 + jm ? lo : hi) = mid;
+		}
+		const double r = j.at("rest").at("radius_cm").get<double>() * lo, sphere_ml = 4.0 / 3.0 * PI * r * r * r;
+		for (const lab::balloon::Burst &b : lab::balloon::bursts()) {
+			MESSAGE("mouth " << b.mouth_cm << " cm: " << b.burst_ml << " mL, " << b.burst_ml / sphere_ml << " of a free sphere's " << sphere_ml << " mL");
+			CHECK(b.burst_ml >= 0.90 * sphere_ml);
+			CHECK(b.burst_ml <= 1.01 * sphere_ml);
+		}
+	}
 	// a latex film's break (Chang-In et al. 2026: 1153 % in uniaxial tension, ASTM D412 type C) lies past the law's limit:
 	// stretch 12.53, I1 = l^2 + 2 / l
 	const double l = 1.0 + j.at("film").at("break_pct").get<double>() / 100.0;
@@ -191,6 +210,75 @@ TEST_CASE("balloon burst: filled past its burst on its mouth, it bursts in that 
 		CHECK(of(*l, "balloon").burst == (past > 1.0));
 		CHECK(of(*l, "balloon").capacity_ml == doctest::Approx(lab::balloon::burst_ml(lab::balloon::neck_cm())));
 	}
+}
+
+// (Stage 1430, the review) an empty balloon's gas cell holds nothing, so it has no temperature of its own: the view and the
+// report read its rubber's, never absolute zero; on the benches that carry a balloon (the demo, the fizz, the lab, puzzle 35)
+TEST_CASE("balloon burst: an empty or burst balloon reads its rubber's temperature, never absolute zero, on every bench that has one (Stage 1430)") {
+	for (const char *path : { "data/benches/demo.json", "data/benches/fizz.json", "data/benches/lab.json", "data/puzzles/balloon_full.json" }) {
+		std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + path);
+		REQUIRE_MESSAGE(static_cast<bool>(in), path);
+		const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+		std::string why;
+		auto l = lab::Lab::open(text, why);
+		REQUIRE_MESSAGE(l != nullptr, path << ": " << why);
+		REQUIRE_MESSAGE(l->advance(30, why), why);
+		int bags = 0;
+		for (const lab::ItemView &v : l->view().items) {
+			if (v.kind == "balloon") {
+				++bags;
+				MESSAGE(path << ": " << v.id << " at " << v.celsius << " C, holding " << v.gas_ml << " mL");
+				CHECK(v.celsius > -50.0);
+			}
+		}
+		CHECK(bags > 0);
+		const nlohmann::json report = nlohmann::json::parse(l->report());
+		for (const nlohmann::json &item : report.at("items")) {
+			if (item.at("kind") == "balloon") {
+				CHECK(item.at("celsius").get<double>() > -50.0);
+			}
+		}
+	}
+}
+
+// (Stage 1430, the review) two balloons popping in the same step: each torn edge made before any gas moves, each balloon holds
+// no gas after (BB1 holds on every step), the edges closed by the next step
+TEST_CASE("balloon burst: two balloons filled past their burst pop in the same step, each empty after it (Stage 1430)") {
+	const double mol = lab::balloon::burst_ml(lab::balloon::neck_cm()) * 1.001 * 1e-6 * 101325.0 / (8.314462618 * 293.15);
+	const std::string contents = R"({"nitrogen": {"mol": )" + std::to_string(mol) + "}}";
+	std::string why;
+	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "one", "kind": "balloon", "wall": "latex", "wall_g": 2, "at": [8, 7], "contents": )" + contents + R"(},
+		{"id": "two", "kind": "balloon", "wall": "latex", "wall_g": 2, "at": [16, 7], "contents": )" + contents + "}]}", why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	for (int k = 0; k < 20; ++k) {
+		REQUIRE_MESSAGE(l->advance(1, why), why);
+		REQUIRE(!l->failed());
+	}
+	for (const char *id : { "one", "two" }) {
+		CHECK(of(*l, id).burst);
+		CHECK(gas_g(of(*l, id)) == 0.0);
+	}
+}
+
+// (Stage 1430, the review) a balloon with a hole melted in it holds nothing on a mouth: it is not attached
+TEST_CASE("balloon burst: a holed balloon cannot be put on a flask (Stage 1430)") {
+	std::string why;
+	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "lamp", "kind": "spirit_burner", "fuel_g": 30, "at": [4, 12]},
+		{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [22, 9]},
+		{"id": "balloon", "kind": "balloon", "wall": "latex", "wall_g": 2, "at": [16, 7], "contents": )" + air_ml(0.5 * lab::balloon::rest_ml(lab::balloon::neck_cm())) + "}]}", why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "heat", "burner": "lamp", "vessel": "balloon"})", why), why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "light", "burner": "lamp"})", why), why);
+	for (int k = 0; k < 20 && l->event_seconds("balloon", "holed") < 0.0; ++k) {
+		REQUIRE_MESSAGE(l->run(lab::STEP_TICKS * 60, why), why);
+	}
+	REQUIRE(l->event_seconds("balloon", "holed") >= 0.0);
+	REQUIRE_MESSAGE(l->command(R"({"do": "unheat", "burner": "lamp"})", why), why);
+	CHECK_FALSE(l->command(R"({"do": "attach", "item": "balloon", "to": "flask"})", why));
+	MESSAGE("refused: " << why);
+	CHECK(why.find("hole") != std::string::npos);
 }
 
 // (docs/DATA_SOURCES.md "A balloon bursts (Stage 1430)") the film's numbers held to their sources at the sources' own conditions:
