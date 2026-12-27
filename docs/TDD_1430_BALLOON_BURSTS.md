@@ -346,3 +346,14 @@ sessions' records (`bench/sessions/demo`, `pressure`) are the Mac's: made again 
 - **Pack's word** (2026-12-27): the hole test's reference is the orifice law at the kernel's convention (the two cells' mean
   temperatures as the step began, `sim.cpp` 3103-3104, Stages 50, 101, 111), the unchanged 5 % limit: the lab loses hot gas 10.5 %
   faster than the orifice at the gas's own concentration, which is the kernel's settled two-way exchange, not touched here.
+
+### Records made again after the review's mends (2026-12-27)
+
+The torn edges closed a step later, the empty balloon's temperature and the shape read to a hundredth of the volume moved the
+digests again (`make verify-record` on the runners, `make sessions` here). Within resolution: every reading of every
+experiment but one. **Beyond resolution, for the user (`make approvals`, Stage 1430: demo)**: the demo's ice bath, steps 34 to 47
+("Let bath..." to "A t..."): the bath's water 213.32 g to 213.08 g and its ice 246.73 g to 246.97 g (0.24 g, 0.11 % of the bath, 23.8 of
+the reading's resolution; 23 lines, 2390 readings moved in all, the rest within). The cause is the balloon's shape read to a
+hundredth of its volume (its area within 0.7 %) where the first records read it to a thousandth: the heat the flask's balloon
+passes to the room moved by that much into the bath. The thousandth was within resolution but `fizz` was then 1.25 of its pace
+record at the 100x cap (the gate's `pace` job failed); the hundredth brings it under, at this cost.
