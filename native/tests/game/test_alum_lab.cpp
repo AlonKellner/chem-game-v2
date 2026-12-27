@@ -158,8 +158,10 @@ TEST_CASE("experiment alum: followed with its own gestures, strict, the foil mak
 	MESSAGE("alum collected: " << alum << " g (the crystals " << held << " g), " << 100.0 * alum / 8.791 << " % of 8.791 g");
 	// (Stage 341) the crystals 77 % of the foil's alum, the report's 79.5 % (80.2 and 81.0 before): alum's activities in
 	// its acid liquor at the cold bath's temperature keep more of it dissolved; in water alone it saturates at Seidell's
-	// (test_alum.cpp, every 10 C within 0.06 of its index)
-	CHECK(held > 0.75 * 8.791);
+	// (test_alum.cpp, every 10 C within 0.06 of its index). (Stage 1626, the user's word of 2026-12-27) 74.1 % since the cake
+	// is drained before its washes: main's 77 % counted 0.39 g of alum the ethanol wash salted out of the 6.6 mL of
+	// unwashed liquor left over it, with that liquor's acid (docs/TDD_1626_ALUM_DRAINED_CAKE.md, both plays)
+	CHECK(held > 0.73 * 8.791);
 	CHECK(alum > held - 0.01); // dry: the balance weighs the alum, and the liquor's salts dried on it
 	CHECK(alum < held + 0.3); // (Stage 297: and the potassium sulfate the ethanol wash brings out of the liquor, some 0.12 g)
 	const double x = (water / 18.015) / (burnt / 258.2067);
@@ -303,4 +305,31 @@ TEST_CASE("a cake on its suction flask washed with portions of water keeps (1 / 
 		}
 	}
 	CHECK(l->view().conserved);
+}
+
+TEST_CASE("experiment alum: its cake washed and drained as the tutorial says, the alum tipped from it carries less of the liquor's water than the report tells apart (Stage 1626)") {
+	// (Stage 773) a filter keeps its pores' liquor, and a tip takes its share of it. Each "until it has run through" had
+	// waited for 10.5 mL in the crucible, some 6.5 mL of liquor over a 0.66 mL cake: each 10 mL of ethanol then left some
+	// 40 % of the acid, and the dried cake held 0.10 g of water with it. The gram tipped took 0.015 g of that water to the
+	// heat, and the report's water (to 0.006 g) called the balance's honest figure off
+	pupil::Pupil p("data/benches/alum.json", "data/tutorials/alum.json");
+	std::string why;
+	double carried = -1.0, cake = -1.0;
+	const auto water_in = [&](const std::string &id) {
+		double g = 0.0;
+		for (const lab::SubstanceView &sv : p.item(id).contents) {
+			g += sv.species == "water" && sv.phase == 'l' ? sv.g : 0.0;
+		}
+		return g;
+	};
+	REQUIRE(lab::follow_through(p, 20000, why, nullptr, [&](int, const std::string &title) {
+		if (title == "Weighed" && cake < 0.0) {
+			cake = water_in("crucible");
+		} else if (title == "About 1 g of your alum") {
+			carried = water_in("dish");
+		}
+	}));
+	MESSAGE("the dried cake's water " << cake << " g; the tip carried " << carried << " g of it");
+	REQUIRE(carried >= 0.0);
+	CHECK(carried < 0.006); // (the report's tolerance on the water given off)
 }
