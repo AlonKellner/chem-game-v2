@@ -32,7 +32,8 @@ namespace {
 
 // the display shoulder's own knee, read from its line in the shader (optics_pixel.glsl SHOULDER_KNEE), not typed a second time: the user,
 // q1838, 2026-12-27 23:11Z: "Recommendation approved" (a pixel between 0.85857 and 0.86 is moved by the shoulder, so 0.86 let the wall check fail)
-double shoulder_knee() {
+double shoulder_knee() { // (read once, at its first use in a test, never at the binary's start)
+	static const double knee = [] {
 	const std::string src = pupil::read("native/game/shader/optics_pixel.glsl");
 	const std::string key = "const float SHOULDER_KNEE = ";
 	const size_t at = src.find(key);
@@ -40,8 +41,10 @@ double shoulder_knee() {
 		throw std::runtime_error("SHOULDER_KNEE is gone from the shader");
 	}
 	return std::stod(src.substr(at + key.size()));
+	}();
+	return knee;
 }
-const double KNEE = shoulder_knee();
+
 const double MOVED = lab::SmoothMeasure{}.moved;
 
 lab::CieLab shown_of(const double rgb[3]) {
@@ -110,7 +113,7 @@ void paced(const char *salt, bool edges = true) {
 			td_least[k] = std::min(td_least[k], td);
 			td_most[k] = std::max(td_most[k], td);
 			lab::optics_display_light(c, level, exposure);
-			if (std::max({ kept[0], kept[1], kept[2] }) < KNEE && y_of(kept) < 1.0 && td < 100.0) {
+			if (std::max({ kept[0], kept[1], kept[2] }) < shoulder_knee() && y_of(kept) < 1.0 && td < 100.0) {
 				++wall;
 				wall_moved += (c[0] != kept[0] || c[1] != kept[1] || c[2] != kept[2]) ? 1 : 0;
 			}
