@@ -23,15 +23,21 @@ using nlohmann::json;
 
 namespace {
 
+constexpr int JARCOL = 25; // (the grid column of a jar that stands under the bar's layers' column)
+
 struct Bench {
 	std::unique_ptr<lab::Ui> ui;
 	lab::hand::Point at{ 960.0f, 1000.0f };
 	uint32_t nth = 0;
 	std::string said;
-	Bench() {
+	explicit Bench(int jar_col = -1) {
 		const json items = json::array({ { { "id", "water_tap" }, { "kind", "water_tap" }, { "at", { 20, 12 } }, { "hangs", true } },
 			{ { "id", "beaker" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 100 }, { "at", { 21, 16 } } } });
-		const json bench = { { "format", "chem-bench/2" }, { "grid", { 56, 30 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } }, { "items", items } };
+		json all = items;
+		if (jar_col >= 0) { // (Stage 1665) a vessel to stand under the bar's second column: a press not taken would choose it
+			all.push_back({ { "id", "jar" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 100 }, { "at", { jar_col, 16 } } });
+		}
+		const json bench = { { "format", "chem-bench/2" }, { "grid", { 56, 30 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } }, { "items", all } };
 		std::string why;
 		ui = lab::Ui::open(bench.dump(), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
@@ -316,4 +322,36 @@ TEST_CASE("tap stand: by the keys at a person's pace, the tap stopped by its sto
 	CHECK(spoken > 1.0);
 	CHECK(std::fabs(spoken - held_then) <= 0.05 * held_then + 2.0);
 	CHECK(b.times_said() == 0); // (the fill line is not said: it was stopped short)
+}
+
+TEST_CASE("tap stand: at a person's pace, a press on the layers' column (the second side of its bar) starts no fill; one on the mL column does (Stage 1665)") {
+	Bench b(JARCOL);
+	float bx = 0.0f, by = 0.0f;
+	REQUIRE(b.ui->locate("item:beaker", bx, by));
+	b.go(bx, by, false);
+	b.frames(60);
+	REQUIRE(b.shown());
+	float tx = 0.0f, ty = 0.0f;
+	REQUIRE(b.ui->locate("bar:tap", tx, ty)); // (the mL column's middle: 14 px in; the layers' column starts 36 px in)
+	const float layers_x = tx + 24.0f; // (2 px into the layers' column)
+	float jx = 0.0f, jy = 0.0f;
+	REQUIRE(b.ui->locate("item:jar", jx, jy));
+	REQUIRE_MESSAGE(std::fabs(jx - layers_x) < 30.0f, "the jar stands under the layers' column: its middle ", jx, ", the press ", layers_x, ", the beaker ", bx, ", the bar ", tx);
+	b.go(layers_x, ty, false);
+	b.frames(10);
+	b.ui->pointer(layers_x, ty, true);
+	b.frames(2);
+	b.ui->pointer(layers_x, ty, false);
+	b.frames(240);
+	CHECK_MESSAGE(b.ui->selected() != "jar", "the press on the layers' column is taken, not passed to what lies under it, selected: ", b.ui->selected());
+	CHECK_MESSAGE(b.item("beaker").liquid_ml == doctest::Approx(0.0), "nothing filled from a press on the layers' column");
+	CHECK(b.times_said() == 0);
+	b.go(tx, ty, false);
+	b.frames(10);
+	b.ui->pointer(tx, ty, true);
+	b.frames(2);
+	b.ui->pointer(tx, ty, false);
+	b.go(tx + 300.0f, ty + 200.0f, false);
+	b.frames(600);
+	CHECK_MESSAGE(b.item("beaker").liquid_ml > 10.0, "the mL column's press fills it");
 }

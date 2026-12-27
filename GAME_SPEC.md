@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1672.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1675.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -11287,6 +11287,8 @@ card (a goal's chip, a page's boxes) is drawn by `inset_box`: one fill, one edge
 (`paint_bar`) draws a 1 px line across it at every boundary between two of its layers (the bed's top included), in the ink
 that contrasts with the two (dark over light layers, light over dark), so layers of one colour are told apart; the layer
 the pointer is on (the card's, as `layer_at_ml` has it) is outlined in the same ink.
+
+**The bar's two sides** (Stage 1665, `docs/TDD_1665_BAR_TWO_SIDES.md`; the user, 2026-12-27): every bar drawn by `paint_bar` is two columns of one height, `BAR_SIDE_GAP` (8 px) apart: the left linear in mL (its marks, as before), the right in layers: its bed, each layer and the air over them one slot of one height each, a line between every two, the layer the pointer is on outlined on both, the target line at its place on both. A bar left of its vessel has its pair's width (`BAR_FULL`) beside it. Every mL word, stub and mark's number stands left of the mL column, on every bar and card (`BAR_WRITE` of room: a bar right of its vessel stands that far out; a card's bar stands that far in), and nothing in mL touches the layers' column. The target's reading by the side the pointer is on (mL left, a share of the layer right) follows (S2c).
 
 ### 13.27 The compendium
 
