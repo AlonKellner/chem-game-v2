@@ -319,9 +319,7 @@ Shape ball(double radius);
 // base, cm. Its straight pieces are cones (cylinders, flat rings), its arcs tori (spheres where centred on
 // the axis); the outside has air beyond it and glass within, the inside glass beyond and the core within.
 Shape revolved(const glass::Vessel &vessel);
-// The same, made once for each vessel and kept. (Stage 1623, SM1) Kept by its shape, not its place in memory alone: a
-// vessel made while the screen runs (a balloon's rubber, made afresh as it fills) is let go, and another may be made where
-// it lay; its kept shape is made again where its pieces are not the ones it was made of.
+// The same, made once for each vessel and kept (Stage 1623, SM1: by its place in memory and its serial, Vessel::Serial).
 const Shape &revolved_of(const glass::Vessel &vessel);
 // (Stage 96, GAME_SPEC §12.3, Bent cylinders) A tube's glass from its path (metres: x across, y away from the eye, z
 // up), its bore and its wall (metres): a run a piece with an outer and an inner cylinder, an arc a piece with an

@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <cmath>
 #include <memory>
@@ -752,6 +753,17 @@ std::vector<std::unique_ptr<Vessel>> &kept_made() {
 }
 
 } // namespace
+
+// (Stage 1623) each vessel made or copied numbered anew
+namespace {
+std::atomic<uint64_t> serials{ 0 };
+}
+Vessel::Serial::Serial() : id(serials.fetch_add(1, std::memory_order_relaxed) + 1) {}
+Vessel::Serial::Serial(const Serial &) : Serial() {}
+Vessel::Serial &Vessel::Serial::operator=(const Serial &) {
+	id = serials.fetch_add(1, std::memory_order_relaxed) + 1;
+	return *this;
+}
 
 bool kept(const Vessel *v) {
 	// (Stage 680) once kept, kept as long as the program: each thread remembers those it has asked, no lock and no search

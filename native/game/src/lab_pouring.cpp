@@ -4064,7 +4064,7 @@ auto Lab::Impl::may_run_over(const Item &x, const glass::Vessel &g) const -> boo
 		return false; // (as by_hand: nothing runs)
 	}
 	struct Held {
-		const glass::Vessel *vessel = nullptr;
+		glass::Known vessel; // (Stage 1623: and its serial)
 		double turn = 0.0, holds = 0.0;
 	};
 	thread_local Held last;
