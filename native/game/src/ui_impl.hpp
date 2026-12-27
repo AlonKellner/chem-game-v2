@@ -1009,6 +1009,7 @@ struct Ui::Impl {
 	OpticsScene scene;
 	float phase_was = -1.0f; // (Stage 233) the phase the last frame drew at
 	std::string message;
+	std::string held_back_said; // (Stage 1663) the held-back line we last put in `message`, so only ours is cleared
 	// (Stage 300, GAME_SPEC §13.20) a pair's toggle: the ideal lab drawn (where the lab has one); (Stage 301) what the lab
 	// not shown last refused is its face's message (other_face), said when it is shown
 	bool ideal_shown = false;

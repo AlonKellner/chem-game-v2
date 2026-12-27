@@ -1385,6 +1385,17 @@ void Ui::frame(double seconds) {
 		}
 		if (!ok) {
 			m.message = why;
+		} else if (const std::string held = m.lab->view().held_back; held != m.held_back_said) {
+			// (Stage 1663) and what the lab took but held back: shown where a refusal's reason is shown, since an
+			// Event notice alone is read only in the notices panel and the player sees nothing at all. A refusal
+			// wins, being the stronger news. When the cap passes, the line goes with it -- but only if it is still
+			// the line we put there, so a refusal that landed meanwhile is not wiped by our own passing.
+			if (!held.empty()) {
+				m.message = held;
+			} else if (m.message == m.held_back_said) {
+				m.message.clear();
+			}
+			m.held_back_said = held;
 		}
 		cut = ok && !stopped && (done < owed || m.replay_cut == 0) ? done : -1;
 	} else if (m.paused) {

@@ -1610,6 +1610,15 @@ LabView Lab::view() const {
 	}
 	const Totals now = totals(table, m.world().snapshot());
 	out.conserved = check_C9(m.genesis, m.supplied, m.retired, now).empty(); // (Stage 61: across the boundary)
+	// (Stage 1663) and what it is holding back of a command it took: the first vessel whose tilt its own solids cap,
+	// in the player's words. It stands while the cap stands, so the screen can show it as a refusal's reason is shown.
+	out.held_back.clear();
+	for (const Item &x : m.items) {
+		if (x.swell_capped) {
+			out.held_back = "the solids stay packed in " + x.id;
+			break;
+		}
+	}
 	out.room_celsius = m.world().meta(m.room).reservoir_temperature - 273.15; // GAME_SPEC §12.4 (Stage 46)
 	out.instruments = m.instruments; // (Stage 50)
 	out.products_hidden = m.products_hidden; // (Stage 1367)

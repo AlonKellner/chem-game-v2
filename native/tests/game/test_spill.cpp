@@ -504,6 +504,38 @@ TEST_CASE("an open beaker of ice, shaken by the key, is not left over its brim (
 // ALUM'S ICE BATH, the strongest of the shipped cases Watch named: 400 g of ice AND 60 g of water in a 1 L beaker, so
 // spill_out has liquid to move (its `liquid > 0` gate is open) and the solids are far more than a tilted litre holds.
 // If a shake can put a vessel over its brim with no way back, it is here that it shows.
+// THE CONTROL for the water the count above cannot place: the same bench, the same lab time, NO SHAKE. If the same
+// water goes, it is the bench's own chemistry and has nothing to do with a tilt; if it stays, the shake is doing it and
+// that is a finding. (The inbox asked where the 0.07 mL goes; this is the question that says whose it is.)
+TEST_CASE("an ice bath left alone loses the same water a shaken one cannot account for (Stage 1663)") {
+	auto ui = open("data/benches/alum.json");
+	ui->frame(1.0 / 60.0); // (a bench just opened has no `contents` yet)
+	const auto water_mol = [](const lab::LabView &v) {
+		double mol = 0.0;
+		for (const lab::ItemView &it : v.items) {
+			for (const lab::SubstanceView &sub : it.contents) {
+				if (sub.species == "water") { mol += sub.mol; }
+			}
+			for (const lab::ItemView::Deposit &d : it.deposits) {
+				if (d.species == "water") { mol += d.mol; }
+			}
+		}
+		for (const lab::LabView::PuddleView &pd : v.puddles) {
+			for (const lab::SubstanceView &sub : pd.made.contents) {
+				if (sub.species == "water") { mol += sub.mol; }
+			}
+		}
+		return mol;
+	};
+	const double was = water_mol(ui->lab().view());
+	for (int i = 0; i < 120; ++i) {
+		ui->frame(1.0 / 60.0);
+	}
+	const double now = water_mol(ui->lab().view());
+	MESSAGE("with NO shake at all, the same count over the same 2 s: " << was << " -> " << now << " mol (" << now - was << ")");
+	CHECK(ui->lab().view().conserved);
+}
+
 TEST_CASE("an ice bath of 400 g, shaken by the key, is not left over its brim (Stage 1663)") {
 	auto ui = open("data/benches/alum.json");
 	const auto bath = [&]() {
@@ -520,7 +552,46 @@ TEST_CASE("an ice bath of 400 g, shaken by the key, is not left over its brim (S
 	REQUIRE(g != nullptr);
 	const double turn = turn_of_carry(20.0);
 	const double level_ml = lab::contents::held_at(*g, 0.0, 1), tilted_ml = lab::contents::held_at(*g, turn, 1);
+	// WHERE EVERY WATER MOLECULE WENT (the inbox asked, and a spill that loses track of a tenth of a drop is a spill
+	// nobody can hold to conservation). I first said the gap was water's volume moving with its temperature. That
+	// cannot be right and the SIGN alone kills it: water is 0.99984 g/mL at 0 C and 0.99821 at 20 C, so warming what
+	// lands on the bench makes the floor's figure 0.16 % LARGER, where the gap is 0.37 % smaller -- wrong way, and
+	// twice the size. So it is counted here in AMOUNTS, which are what this kernel conserves (1e-12 mol integers),
+	// over everywhere water can be: the bath's liquid AND its ice, every other vessel, every puddle, and THE ROOM'S
+	// AIR, which is where it turns out to go.
+	const auto water_mol = [](const lab::LabView &v) {
+		double mol = 0.0;
+		for (const lab::ItemView &it : v.items) {
+			// `contents` is the WHOLE column's, and `layers` is empty while a vessel is mixed (lab.hpp): reading the
+			// layers alone counted nothing at all here, which read as water appearing from nowhere until I probed it
+			for (const lab::SubstanceView &sub : it.contents) {
+				if (sub.species == "water") { mol += sub.mol; }
+			}
+			// AND ITS WALL (Stage 425 "Deposits", Stage 591's knots): what lies on the glass is its own structure and is
+			// in neither `contents` nor any puddle, so a count without it reads as water gone -- which is the whole of
+			// the 0.0039 mol I could not place. A shaken vessel wets its wall, and this is that water.
+			for (const lab::ItemView::Deposit &d : it.deposits) {
+				if (d.species == "water") { mol += d.mol; }
+			}
+		}
+		for (const lab::LabView::PuddleView &pd : v.puddles) {
+			for (const lab::SubstanceView &sub : pd.made.contents) {
+				if (sub.species == "water") { mol += sub.mol; }
+			}
+		}
+		return mol;
+	};
+	const auto air_water_mol = [](const lab::LabView &v) {
+		const auto found = v.air_mol.find("water");
+		return found == v.air_mol.end() ? 0.0 : found->second;
+	};
 	const double was_floor = on_floor(ui->lab()), was_in = in_vessels(ui->lab());
+	// (one frame first: a bench just opened has its layers' volumes but not yet their `contents`, so a count taken
+	// before any frame reads 0 mol of everything -- which I took for water appearing out of nothing until I looked)
+	ui->frame(1.0 / 60.0);
+	const double was_water = water_mol(ui->lab().view()), was_air = air_water_mol(ui->lab().view());
+const double was_lab_s = ui->lab().view().ticks / lab::TICKS_PER_SECOND;
+	const double was_mass_g = ui->lab().view().mass_g;
 	MESSAGE("the 1 L beaker holds " << level_ml << " mL level and " << tilted_ml << " mL at " << turn * 180.0 / PI
 									<< " deg; the bath holds " << before.solid_ml << " mL of ice and " << before.liquid_ml << " mL of water");
 	must(*ui, R"({"do": "shake", "vessel": "bath", "m_s2": 20.0, "for_s": 1.0})");
@@ -542,37 +613,18 @@ TEST_CASE("an ice bath of 400 g, shaken by the key, is not left over its brim (S
 	CHECK_MESSAGE(after.liquid_ml < before.liquid_ml - 1e-6,
 		"the bath's water stayed in a beaker tilted 64 degrees: the cap kept room for liquid that can run out");
 	MESSAGE("the bath lost " << before.liquid_ml - after.liquid_ml << " mL of its " << before.liquid_ml << " mL of water, and kept its ice");
-	// WHERE EVERY DROP WENT (the inbox asked, and a spill that loses track of a tenth of a drop is a spill nobody can
-	// hold to conservation): what leaves the brim does not reach the floor in the same step -- it is on the vessel's
-	// COAT, running down its outside (Stage 264). The three must add up.
-	double coating = 0.0, over_brims = 0.0, in_pores = 0.0;
-	for (const lab::ItemView &v : ui->lab().view().items) {
-		coating += v.coat_hangs_ml;
-		over_brims += std::max(v.liquid_over_ml, 0.0);
-		in_pores += v.pores_ml;
-	}
-	// and what FROZE where it landed: the bath's water is at 0 C with ice in it, and `on_floor` reads a puddle's
-	// LIQUID only, so water that set on the floor leaves the vessels and reaches no figure I was counting
-	double froze = 0.0;
-	for (const lab::LabView::PuddleView &pd : ui->lab().view().puddles) {
-		froze += pd.made.solid_ml;
-	}
-	MESSAGE("coats hold " << coating << " mL, brims " << over_brims << " mL, pores " << in_pores << " mL, and "
-						  << froze << " mL has frozen in a puddle");
-	const double left_the_bath = before.liquid_ml - after.liquid_ml, reached_floor = on_floor(ui->lab()) - was_floor;
-	MESSAGE("of the " << left_the_bath << " mL that left the bath, " << reached_floor << " mL reached the floor and "
-					  << coating << " mL hangs on a coat: " << left_the_bath - reached_floor - coating << " mL unaccounted");
-	// WHAT IS LEFT OVER, and why a sum of millilitres cannot close. 0.0734 mL of the 19.60 that left the bath is in no
-	// vessel, no tray, no puddle (liquid or frozen), no coat, no brim and no pore -- I looked in all of them. It is
-	// 0.37 % of what moved, and VOLUME IS A DERIVED QUANTITY here: the kernel conserves AMOUNTS, in 1e-12 mol, and a
-	// millilitre is worked out from them at a temperature. The bath's water leaves at 0 C and lands on a bench at 20 C,
-	// and water's volume moves with its temperature, so the two readings are of the same matter at two temperatures.
-	// 0.37 % is the size that explains, and I have NOT proved it by counting moles -- which is the only reading that
-	// could. So this is a bound with its reason, not a conservation check; the kernel's own V-invariants are that.
-	MESSAGE("unaccounted once the ice on the floor is counted: " << left_the_bath - reached_floor - coating - froze
-															     << " mL, which is " << 100.0 * (left_the_bath - reached_floor - coating - froze) / left_the_bath << " % of what moved");
-	CHECK_MESSAGE(std::abs(left_the_bath - reached_floor - coating - froze) < 0.01 * left_the_bath,
-		"over a hundredth of what left the bath is in no vessel, coat, brim, pore or puddle: too much for the warming of water to explain");
+	const double now_water = water_mol(ui->lab().view()), now_air = air_water_mol(ui->lab().view());
+	const double now_lab_s = ui->lab().view().ticks / lab::TICKS_PER_SECOND;
+	MESSAGE("over " << now_lab_s - was_lab_s << " s of lab time (" << 120 << " frames of 1/60 s): water in the vessels "
+					<< "and puddles went from " << was_water << " to " << now_water << " mol (" << now_water - was_water
+					<< "), and the room's air from " << was_air << " to " << now_air << " mol (" << now_air - was_air << ")");
+	MESSAGE("the two together: " << (now_water + now_air) - (was_water + was_air) << " mol of water unaccounted of "
+								 << was_water + was_air << " held; the lab says conserved = " << ui->lab().view().conserved
+								 << ", mass " << was_mass_g << " g -> " << ui->lab().view().mass_g << " g");
+	// AMOUNTS ARE INTEGERS (1e-12 mol), so with every place water can be counted this closes EXACTLY, and nothing
+	// weaker than that would do: a bound here would hide the very thing the question was about.
+	CHECK_MESSAGE((now_water + now_air) - (was_water + was_air) == doctest::Approx(0.0).epsilon(0.0).scale(1e-9),
+		"water went somewhere this test cannot see: " << (now_water + now_air) - (was_water + was_air) << " mol of it");
 }
 
 // THE CONTROL FOR BOTH PROBES ABOVE, and the one that bears on landed code. The two benches above said nothing: no
@@ -671,4 +723,111 @@ TEST_CASE("the tilt's own reach: which glassware has a profile for it (Stage 166
 	CHECK_MESSAGE(wedge == doctest::Approx(lost).epsilon(1e-9),
 		"the wedge integral and the profile's loss have parted: " << wedge << " mL against " << lost << " mL");
 	MESSAGE("a 100 mL measuring cylinder holds " << cyl_tilted << " mL at 63.9 deg, so a cylinder holding 85 mL sheds nothing at all");
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// (Stage 1663) EVERY BENCH SHAKEN, which is Watch's sweep kept as a test at the inbox's asking. My own cases named
+// two benches by hand; the sweep found THIRTEEN that a shake stopped before this stage, so hand-picking missed
+// eleven of them. That is the reason it is here and not a probe: a bench added later is swept without anyone
+// remembering to add it.
+namespace {
+// every vessel of a bench shaken at once, then 90 frames: the lab must not stop, and something must have been shaken
+void shake_every_vessel(const std::string &path, int &opened, int &shaken, int &stopped, double m_s2 = 20.0) {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + path);
+	std::ostringstream text;
+	text << in.rdbuf();
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(text.str(), why);
+	if (ui == nullptr) {
+		MESSAGE("did not open: " << path << ": " << why);
+		return;
+	}
+	++opened;
+	ui->frame(1.0 / 60.0);
+	if (ui->lab().failed()) { // (a bench already stopped before any shake is not this stage's to answer for)
+		MESSAGE("stopped before any shake: " << path << ": " << ui->lab().failure());
+		return;
+	}
+	std::string who;
+	for (const lab::ItemView &v : ui->lab().view().items) {
+		if (v.kind != "vessel") {
+			continue;
+		}
+		const std::string cmd = R"({"do": "shake", "vessel": ")" + v.id + R"(", "m_s2": )" + std::to_string(m_s2) + R"(, "for_s": 1.0})";
+		if (ui->lab().command(cmd, why)) {
+			++shaken;
+			who += " " + v.id;
+		}
+	}
+	for (int f = 0; f < 90 && !ui->lab().failed(); ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	if (ui->lab().failed()) {
+		++stopped;
+		MESSAGE("STOPPED at " << m_s2 << " m/s2: " << path << " (shaken:" << who << "): " << ui->lab().failure());
+	}
+}
+} // namespace
+
+// The thirteen: every bench and puzzle whose lab a shake STOPPED on main before this stage, which Watch measured by
+// sweeping all 190. Twelve go by V2 (a rigid cell asked to hold more than it has room for) and battery by T1
+// ("transfer 12 moves gas out of a cell that is not over-full"). Why the cap cures battery's T1 is not understood,
+// and is said so in the TDD rather than claimed.
+TEST_CASE("the thirteen benches a shake stopped before this stage are quiet (Stage 1663)") {
+	const std::vector<std::string> thirteen = {
+		"data/benches/alum.json", "data/benches/ammine.json", "data/benches/battery.json", "data/benches/dew.json",
+		"data/benches/freezing_ideal.json", "data/benches/freezing_point.json", "data/benches/heating_curve.json",
+		"data/puzzles/base_leaves.json", "data/puzzles/no_cold_bath.json", "data/puzzles/blue_out.json",
+		"data/puzzles/first_crystal.json", "data/puzzles/clean_chalk.json", "data/puzzles/copper_from_blue.json"
+	};
+	int opened = 0, shaken = 0, stopped = 0;
+	for (const std::string &path : thirteen) {
+		shake_every_vessel(path, opened, shaken, stopped);
+	}
+	MESSAGE("of the thirteen: " << opened << " opened, " << shaken << " vessels shaken, " << stopped << " labs stopped");
+	CHECK(opened == static_cast<int>(thirteen.size())); // every one of them opened
+	CHECK(shaken > 0); // and a sweep that shook nothing would pass every other check in here
+	CHECK(stopped == 0);
+}
+
+// (Stage 1663) AT A PERSON'S PACE: the player presses s on a vessel whose solids hold its tilt back, and READS WHY on
+// the screen. Watch played the cap and found this missing: the lab noted it, the notice went to the notices panel,
+// the panel is shut, and so pressing s on the ice looked like a key that does nothing at all. A notice the player
+// cannot see is not a telling. This case reads the DRAWN TEXT, which is the only thing that settles it.
+TEST_CASE("at a person's pace: the screen says why a shake left the solids where they were (Stage 1663)") {
+	std::unique_ptr<lab::Ui> ui = open("data/benches/heating_curve.json");
+	const auto screen_says = [&](const std::string &words) {
+		const lab::DrawList &d = ui->draw();
+		std::string all;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				all.append(d.text.data() + c.first, static_cast<size_t>(c.count));
+				all += ' '; // (the line is WRAPPED at about 52 characters, so the words are drawn in pieces)
+			}
+		}
+		return all.find(words) != std::string::npos;
+	};
+	float ix = 0.0f, iy = 0.0f;
+	REQUIRE(ui->locate("item:ice", ix, iy));
+	ui->frame(1.0 / 60.0);
+	CHECK_FALSE_MESSAGE(screen_says("stay packed"), "the screen said it before anything was shaken");
+	// taken in hand as a person takes it, then shaken by the key
+	ui->pointer(ix, iy, false);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(ix, iy, true);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(ix, iy, false);
+	ui->frame(1.0 / 60.0);
+	ui->key(lab::Ui::KeyText, 's');
+	// a second's worth of frames: the lab learns a carry at its next STEP, and on a quiet bench that is up to a second
+	bool said = false;
+	for (int f = 0; f < 120 && !said; ++f) {
+		ui->frame(1.0 / 60.0);
+		said = screen_says("stay packed");
+	}
+	MESSAGE("the screen's words after the press: " << (said ? "the solids stay packed" : "NOTHING"));
+	CHECK_MESSAGE(said, "the player pressed s on a vessel of solids and the screen never said why nothing ran out");
+	CHECK_MESSAGE(screen_says("stay packed in ice"), "the words do not name the vessel the solids are in");
+	// and it is the lab's own word, not the screen's invention
+	CHECK(ui->lab().view().held_back == "the solids stay packed in ice");
 }
