@@ -320,8 +320,8 @@ TEST_CASE("text player: hold keeps the button down: what is in hand pours by han
 		return -1.0;
 	};
 	// (a second is spent in turning it until its liquid is at its lip)
-	const double shorter = poured("hold item:empty 2.5"), longer = poured("hold item:empty 3.5");
-	INFO("held 2.5 s " << shorter << " mL, 3.5 s " << longer << " mL");
+	const double shorter = poured("hold item:empty 1.25"), longer = poured("hold item:empty 1.75"); // (Stage 1673: a pour twice as quick, the user, 2026-12-27, play note 8: the same pours in half the seconds, past its half second to the lip)
+	INFO("held 1.25 s " << shorter << " mL, 1.75 s " << longer << " mL");
 	CHECK(shorter > 0.0);
 	CHECK(longer > shorter + 5.0);
 	CHECK(poured("click item:empty") == 0.0);

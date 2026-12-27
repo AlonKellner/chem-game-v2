@@ -138,7 +138,7 @@ void hover(lab::Pupil &p) {
 	p.ui->pointer(x, y, false, 0); // (a click picks it up, Stage 27)
 	REQUIRE(p.ui->locate("item:big", x, y));
 	float cx = 0, cy = 0;
-	for (int k = 1; k <= 10; ++k) { // passing over: none yet (Stage 738: shown once the hand has rested on it)
+	for (int k = 1; k <= 5; ++k) { // passing over: none yet (Stage 738: shown once the hand has rested on it; Stage 1673: 0.15 s)
 		p.ui->pointer(x, y, false, 0);
 		p.frame(1.0 / 60.0);
 	}
@@ -175,7 +175,7 @@ TEST_CASE("the pair's chips: carried over a vessel they are shown beside it; a c
 		float x = 0, y = 0;
 		REQUIRE(p->ui->locate("panel:pour", x, y));
 		p->ui->pointer(x, y, true, 0);
-		for (int k = 0; k < 180; ++k) {
+		for (int k = 0; k < 90; ++k) { // (Stage 1673: three seconds of the lab's, at twice its speed)
 			p->ui->pointer(x, y, true, 0);
 			p->frame(1.0 / 60.0);
 		}

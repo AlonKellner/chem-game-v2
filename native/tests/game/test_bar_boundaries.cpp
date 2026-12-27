@@ -164,7 +164,7 @@ TEST_CASE("bar boundaries: at a person's pace, a pour's target bar has its lines
 	lab::Play play;
 	// the bottle of green taken by hand to the layered beaker and turned to pour, the button held there
 	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, {"to": "experiment:layers", "button": "click"},
-		{"to": "view:whole", "frames": 20, "button": "click"}, {"to": "item:green", "frames": 20, "button": "click"}, {"to": "item:beaker", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 60}]})", play, why), why);
+		{"to": "view:whole", "frames": 20, "button": "click"}, {"to": "item:green", "frames": 20, "button": "click"}, {"to": "item:beaker", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 30}]})", play, why), why);
 	while (play.next(*ui)) {
 		ui->frame(1.0 / 60.0);
 		ui->draw();
