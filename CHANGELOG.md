@@ -264,6 +264,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1621.0 (2026-12-27, Stage 1621; a branch is reviewed by main's own tool)
+
+- **`make review` runs main's review tool, whatever copy the branch has** (tools only; `docs/TDD_1621_MAINS_OWN_TOOL.md`): a branch from
+  before a rule was told of it and not held to it. The lock refuses a review that was not asked about the changed checks.
+
 ## 0.1620.3 (2026-12-26, Stage 1613; the compendium's list lays out smoothly when a species is met, and the review's five minors)
 
 - **A species met with the list open eases in** (GAME_SPEC 0.1618.1, §13.27; `docs/TDD_1613_COMPENDIUM_LIST_RELAYOUT.md`): picking up a

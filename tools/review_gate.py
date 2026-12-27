@@ -23,12 +23,13 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REPO = ROOT  # (a test's: another repository)
+REPO = os.environ.get("CHEM_REVIEW_REPO") or ROOT  # (Stage 1621: main's tool on a branch's worktree; a test's: another repository)
 PROJECTS = os.path.expanduser("~/.claude/projects")  # (the same)
 MAIN = "origin/main"
 DIR = "tools/review"
@@ -357,6 +358,10 @@ def sound(rec, routing, texts, depth=0):
         return f"no run of {rec['model']} on this commit is found for it (session {rec['session'][:8] or 'none'})"
     if shown_too := not_fresh(text):
         return f"its reviewer was not fresh: it was shown {shown_too}"
+    if rec["prompt"] not in ("v1", "v2") and "judged" not in rec:  # (Stage 1621: made by a branch's older tool, told of main's rules)
+        frm = own_tree(rec["since"], rec["sha"]) if rec["since"] else git("merge-base", MAIN, rec["sha"])
+        if n := len(judging(frm, rec["sha"], routing)):
+            return f"its reviewer was not asked about {n} changed places that judge (a tool from before Stage 1621): merge main, then make review"
     if rec["since"]:
         if depth >= CHAIN_MOST:
             return f"more than {CHAIN_MOST} re-reviews on one whole review"
@@ -543,7 +548,7 @@ def record_of(got, sha, branch, base, since, prompt, route_name, route, took):
         raise Unknown(f"the run was answered by {sorted(got.get('modelUsage') or {})}, not {route['model']}")
     verdict = "block" if any(f["severity"] == "blocker" for f in said["findings"]) else said["verdict"]
     return {"format": 1, "sha": sha, "branch": branch, "base": base, "since": since, "verdict": verdict, "summary": said["summary"],
-            "findings": said["findings"], "prompt": prompt[0], "prompt_sha256": prompt[1], "route": route_name, "model": route["model"],
+            "findings": said["findings"], "judged": said.get("judged") or [], "prompt": prompt[0], "prompt_sha256": prompt[1], "route": route_name, "model": route["model"],
             "effort": route["effort"], "session": got.get("session_id") or "", "usage": got.get("usage") or {},
             "cost_usd": got.get("total_cost_usd") or 0, "duration_s": round(took, 1), "at": time.time()}
 
@@ -585,11 +590,28 @@ def once(sha, branch, since, before, routing, texts, version, whole):
         shutil.rmtree(tree, ignore_errors=True)
 
 
+def by_main(again):
+    """(Stage 1621) make review by main's own tool, where this branch has another: its exit code; None where this one is main's.
+    The instructions come from main, and a branch from before a rule would be told of it and not hold it."""
+    mine, theirs = (git("rev-parse", "-q", "--verify", f"{rev}:tools/review_gate.py", ok=(0, 1)) for rev in ("HEAD", MAIN))
+    if os.environ.get("CHEM_REVIEW_REPO") or mine == theirs or not theirs or not live():
+        return None
+    with tempfile.TemporaryDirectory() as d:
+        pack = os.path.join(d, "tools.tar")
+        git("archive", "-o", pack, MAIN, "tools")
+        subprocess.run(["tar", "-xf", pack, "-C", d], check=True)
+        print("review: by main's own tool, this branch's is another", flush=True)
+        return subprocess.run([sys.executable, "-I", os.path.join(d, "tools", "review_gate.py"), "run", *(["--again"] if again else [])],
+                              cwd=REPO, env={**os.environ, "CHEM_REVIEW_REPO": REPO}).returncode
+
+
 def run(again=False):
     if git("status", "--porcelain", "--untracked-files=no"):
         print("review: the tree has changes not committed: a review is of a commit")
         return 2
     git("fetch", "-q", "origin", "main", ok=(0, 1, 128))
+    if (rc := by_main(again)) is not None:
+        return rc
     sha, branch = full("HEAD"), git("symbolic-ref", "--short", "-q", "HEAD", ok=(0, 1))
     rev = MAIN if live() else "HEAD"  # (before the gate itself is on main: this branch's own rules)
     routing, texts = rules("routing.json", rev), prompts(rev)
