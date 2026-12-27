@@ -734,12 +734,22 @@ TEST_CASE("at a person's pace: a bench opened again carries nothing of the last 
 		return most;
 	};
 
-	// LOSE IT: the hot beaker in a bare hand, which is what this puzzle asks nobody to do
+	// LOSE IT: the hot beaker in a bare hand, which is what this puzzle asks nobody to do -- and then SET IT DOWN,
+	// since nothing of a loss is shown while the thing is carried (`lost_shown()`), so the card appears at the
+	// set-down and not at the pick-up. My first version of this case waited 240 frames with the beaker still in hand
+	// and failed on "the goal was never lost", which is the case telling me the truth about the screen.
+	const auto click = [&](float x, float y) {
+		ui.pointer(x, y, true);
+		ui.frame(1.0 / 60.0);
+		ui.pointer(x, y, false);
+		ui.frame(1.0 / 60.0);
+	};
 	float ix = 0.0f, iy = 0.0f;
 	REQUIRE(ui.locate("item:hot", ix, iy));
-	ui.pointer(ix, iy, true);
-	ui.frame(1.0 / 60.0);
-	ui.pointer(ix, iy, false);
+	click(ix, iy);
+	float mx = 0.0f, my = 0.0f;
+	REQUIRE(ui.locate("item:spot_c", mx, my));
+	click(mx, my);
 	bool told = false;
 	for (int f = 0; f < 240 && !told; ++f) {
 		ui.frame(1.0 / 60.0);
