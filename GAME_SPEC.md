@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1614.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1614.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -11077,9 +11077,9 @@ limits and by how much of it is in the air.
     for a clamped thing, and never asked for a part or a clamped thing, nor again within a carry once refused; `set_down`
     names what is in the trash too). `lift` and `set_down` are the journal's and no step of the procedure (the report, the replay
     library's chapters, the run comparison). The hand is told only of what is lifted from the bench: a copy taken from Supplies, or a
-    tube lifted out of a bath, reads `in_hand` 0 while it is carried. A single thing let go with the pointer on a
-    mark's tape stands on the mark by its foot, however it was held (a selection let go moves by the pointer, as any
-    selection does). A mark
+    tube lifted out of a bath, reads `in_hand` 0 while it is carried. A thing let go with the pointer on a mark's
+    tape stands on the mark by its foot, however it was held (Stage 1612: a selection's by the one carrying it, the
+    rest moved with it; and one let go on its own place over a tape it does not stand on is set on it). A mark
     is never taken: a press on it takes nothing, and a rectangle drawn over it takes what stands about it. A thing in the hand reads `in_hand` 1, and nothing of
     where it stands (`square_x`, `square_y`, `on_mark` 0): the lab's fact, not the screen's, which Stage 1551's burn
     reads with what is worn.
