@@ -1480,6 +1480,7 @@ void Ui::Impl::draw_lab() {
 		m.paint_keep();
 		m.paint_minimised(); // (Stage 1124)
 		m.paint_preparing(); // (Stage 197)
+		m.paint_frame_log(); // (Stage 1653)
 		m.paint_focus(); // (Stage 262)
 		return;
 	}
@@ -1500,6 +1501,7 @@ void Ui::Impl::draw_lab() {
 	m.paint_name_cards(); // (Stage 1254) the names' cards, over the panels
 	m.paint_minimised(); // (Stage 1124)
 	m.paint_preparing(); // (Stage 197)
+	m.paint_frame_log(); // (Stage 1653)
 	m.paint_focus(); // (Stage 262: over everything)
 }
 
@@ -2237,6 +2239,19 @@ void Ui::key(Key key, uint32_t codepoint) {
 	if (impl_->kept_for_later([this, key, codepoint] { this->key(key, codepoint); })) { // (Stage 527)
 		return;
 	}
+	if (key == KeyFrameLog || key == KeyFrameLogSave) { // (Stage 1653) a view of the host's frames: no lab action, recorded nowhere
+		std::string path, why;
+		if (key == KeyFrameLogSave) {
+			write_frame_log(path, why);
+		} else {
+			impl_->frame_log_on = !impl_->frame_log_on;
+			impl_->frame_log_used = true;
+			if (!impl_->frame_log_on) {
+				write_frame_log(path, why);
+			}
+		}
+		return;
+	}
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	if (impl_->side_by) { // (Stage 250) side by side takes every key, recording none: Escape back to the comparison
 		if (key == KeyEscape) {
@@ -2930,6 +2945,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	// (Stage 200) the closing question's answers; the list's replays, and each kept journal in it; a replay's bar
 	if (what == "journal:keep" || what == "journal:discard") {
 		return !m.keep_question.empty() && centre(Impl::keep_button(what == "journal:keep"));
+	}
+	if (what == "frame_log") { // (Stage 1653)
+		return m.frame_log_on && centre(Impl::frame_log_card());
 	}
 	if (what == "spoilt:card") { // (Stage 1438)
 		return m.spoil_shown() != nullptr && centre(Impl::spoil_card());

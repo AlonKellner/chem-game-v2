@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1653; the game reports its own frame times)
+
+- `docs/TDD_1653_FRAME_LOG.md`. F3 shows a corner overlay (fps, ms mean/p95/max, window pixels, display scale, load average),
+  off as opened; a ring of the last 600 frames is kept and written to `<cache>/chem-game-v2/frame_log/<stamp>.json` when
+  the overlay goes off, on F4 and at exit. It separates a slow pass from a large window from a loaded machine at the
+  user's own setup. No behaviour moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

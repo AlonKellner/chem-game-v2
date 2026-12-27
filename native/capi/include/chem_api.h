@@ -635,7 +635,17 @@ CG_API const char *cg_ui_pack_journal(cg_ui *ui, const char *name);
 /* (Stage 262, GAME_SPEC §13.18) the keyboard's focus: Tab, Shift+Tab, the arrows, the menu key (Shift+Enter); a space is
  * CG_KEY_TEXT ' ' (it presses the focus where no field is typed into). */
 enum { CG_KEY_TEXT = 0, CG_KEY_BACKSPACE = 1, CG_KEY_ENTER = 2, CG_KEY_ESCAPE = 3, CG_KEY_UNDO = 4, CG_KEY_VIEW = 5, CG_KEY_TAB = 6, CG_KEY_BACKTAB = 7, CG_KEY_UP = 8,
-	CG_KEY_DOWN = 9, CG_KEY_LEFT = 10, CG_KEY_RIGHT = 11, CG_KEY_MENU = 12 };
+	CG_KEY_DOWN = 9, CG_KEY_LEFT = 10, CG_KEY_RIGHT = 11, CG_KEY_MENU = 12,
+	CG_KEY_FRAME_LOG = 13, CG_KEY_FRAME_LOG_SAVE = 14 };
+/* (Stage 1653, lab/frame_log.hpp; docs/TDD_1653_FRAME_LOG.md) The game's own frame times. cg_ui_frame_note: a frame as the
+ * host measured it (ms, the window's size in pixels, the display's scale, the machine's load average: negative unknown),
+ * once a frame. CG_KEY_FRAME_LOG (F3) shows or hides the corner (off as opened; its file written as it goes off),
+ * CG_KEY_FRAME_LOG_SAVE (F4) writes the file now. cg_ui_frame_log_dir: the folder and the stamp the file is named by
+ * (<dir>/<stamp>.json). cg_ui_frame_log_write: the file now, once the overlay has been on (`always` nonzero: whether or
+ * not); CG_OK, or CG_ERR_REFUSED (cg_last_error says why) where it could not be written. */
+CG_API void cg_ui_frame_note(cg_ui *ui, double ms, int32_t width, int32_t height, double scale, double load);
+CG_API void cg_ui_frame_log_dir(cg_ui *ui, const char *dir, const char *stamp);
+CG_API cg_status cg_ui_frame_log_write(cg_ui *ui, int32_t always);
 /* (Stage 262) Accessibility (lab/a11y.hpp). cg_ui_elements: the screen's element tree as JSON ([{name, role, label,
  * value, state, actions, rect: [x, y, w, h], group}], in reading order; borrowed until the next call that hands out
  * text). cg_ui_focus: the keyboard's focus to an element by its name (a screen reader's focus moved there).

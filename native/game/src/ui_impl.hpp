@@ -756,6 +756,12 @@ struct Ui::Impl {
 	static Rect mini_box() { return Rect{ mini_card().x + 140, mini_card().y + 196, 30, 30 }; }
 	bool mini_press(float x, float y, bool pressed);
 	void paint_minimised();
+	// (Stage 1653) the frame-time overlay: the ring of the host's frames, its corner, its file's place
+	FrameLog frame_log;
+	bool frame_log_on = false, frame_log_used = false;
+	std::string frame_log_dir, frame_log_stamp;
+	static Rect frame_log_card() { return Rect{ 1590, 960, 326, 116 }; }
+	void paint_frame_log();
 	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench") a declared mistake met: its card, the mistake named and its hint, and
 	// "start again" (the bench fresh, as the clock's reset opens it) or "go on" (the card away, the bench as it is); the
 	// spoils told (gone on from), the press that answered it

@@ -663,6 +663,29 @@ void cg_ui_set_governor(cg_ui *ui, double target_ms, double ceiling) {
 	}
 }
 
+void cg_ui_frame_note(cg_ui *ui, double ms, int32_t width, int32_t height, double scale, double load) {
+	if (ui != nullptr) {
+		ui->ui->frame_note(lab::FrameSample{ ms, width, height, scale, load });
+	}
+}
+
+void cg_ui_frame_log_dir(cg_ui *ui, const char *dir, const char *stamp) {
+	if (ui != nullptr && dir != nullptr && stamp != nullptr) {
+		ui->ui->set_frame_log_dir(dir, stamp);
+	}
+}
+
+cg_status cg_ui_frame_log_write(cg_ui *ui, int32_t always) {
+	if (ui == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_frame_log_write: null ui");
+	}
+	std::string path, why;
+	if (!ui->ui->write_frame_log(path, why, always == 0)) {
+		return always == 0 && why == "no file asked for" ? CG_OK : fail(CG_ERR_REFUSED, why.c_str());
+	}
+	return CG_OK;
+}
+
 double cg_ui_frame_cost(cg_ui *ui, double frame_ms, double cpu_ms) {
 	if (ui == nullptr) {
 		return lab::optics_layout::RAY_POINTS;
@@ -1131,7 +1154,7 @@ void cg_ui_view(cg_ui *ui, float view[3]) {
 }
 
 void cg_ui_key(cg_ui *ui, int32_t key, uint32_t codepoint) {
-	if (ui == nullptr || key < CG_KEY_TEXT || key > CG_KEY_MENU) {
+	if (ui == nullptr || key < CG_KEY_TEXT || key > CG_KEY_FRAME_LOG_SAVE) {
 		return;
 	}
 	try {
