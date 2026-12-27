@@ -264,7 +264,7 @@ far.
 **Then:** the chalk in 6 sank because its grains were coarse. This clay hangs in the water everywhere, not in a layer at the bottom. No pour of minutes can
 leave it behind. Something has to catch it on the way.
 **Solved:** paper in the funnel, the cloudy water through it. The clay stays on the paper, and the water runs through clear.
-*Grains too fine to sink can still be caught. Paper stops a solid, wherever it hangs.*
+*Grains too fine to wait for can still be caught. Paper stops a solid, wherever it hangs.*
 
 **Run:** the clay is Chem's `kaolinite` (Stage 1166, on main): stirred into clean water, 96 % is still up after ten minutes and 77 % after an
 hour. A little salt clumps it (1.2 mM of table salt: none left up in ten to twenty minutes), so this cup holds clean water. Only written: the
@@ -305,7 +305,7 @@ paper.
 
 **Run:** both.
 
-**Section summary:** what sinks can be waited for. What is too fine to sink, or will not sink, is stopped on paper. What dissolves goes
+**Section summary:** what sinks can be waited for. What is too fine to wait for, or will not sink, is stopped on paper. What dissolves goes
 through the paper, so choose the liquid that takes what you do not want. A wet solid keeps some of its liquid: rinse it, little and often.
 
 ## A liquid gets full
