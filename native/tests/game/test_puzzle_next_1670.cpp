@@ -601,5 +601,11 @@ TEST_CASE("puzzle next: on a zoomed view a vessel carried over its place is drop
 	CHECK(ui->experiment() == "pour_apart"); // the press was not the button's
 	// it came to rest under the pointer, that is under the button: told covered by it, offered nowhere else
 	// (at the raw point the room's layout would have carried it away: it came to rest at x 499 there)
-	CHECK_MESSAGE(ui->covered(held).find("next puzzle button") != std::string::npos, held << " is covered by \"" << ui->covered(held) << "\"");
+	std::string seen_as;
+	for (const lab::a11y::Element &e : ui->elements()) {
+		if (e.name.find("acid") != std::string::npos || e.name.rfind("held:", 0) == 0) {
+			seen_as += e.name + " (" + std::to_string(static_cast<int>(e.x)) + ", " + std::to_string(static_cast<int>(e.y)) + ") ";
+		}
+	}
+	CHECK_MESSAGE(ui->covered(held).find("next puzzle button") != std::string::npos, held << " is covered by \"" << ui->covered(held) << "\"; the tree has " << seen_as);
 }
