@@ -35,4 +35,20 @@ Before a case had two screens at once, the game's state shared between threads w
 The game itself has a lab on a second thread, where the recorder plays a recording back (Stage 234), so the first could be met
 by a player in principle. No failure is known to come from it. The numbers made are the same.
 
-SANITIZER
+## Under the thread sanitizer
+
+Run 52170561220 (Linux, `LAB_SPARSE=30`, two threads): the puzzles whole (22713 checks) and the recorder's part 1 of 8 (822),
+both passed to their end. The recorder's other seven parts were not played under it. The recorder's part had no report. The
+puzzles had one, at the control block of a `weak_ptr` that `pattern_of` (`lab_items.cpp`) keeps:
+`expired()` read on one thread under the table's lock, the block freed on the other when its last `shared_ptr` goes.
+
+It is a false report, by this evidence:
+
+- The table is read and changed only under its lock, and a `shared_ptr` may be let go on any thread beside another's `weak_ptr`.
+- Thirty lines with that shape and none of the game's code (a map of `weak_ptr` under a mutex, its expired ones erased, the
+  `shared_ptr` let go outside) give the same report, frame for frame, on the same runner and compiler with libc++, and none with
+  GNU's library (run 52179485277).
+- The reason, as we read it: libc++'s count of weak owners is let go inside `libc++.so`, which is not built with the sanitizer,
+  so it does not see the two threads meet there.
+
+Nothing was changed for it. No standing run of ours uses this sanitizer; the next one by hand will meet the same report.
