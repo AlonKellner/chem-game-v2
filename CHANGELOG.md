@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1632; the reviews are audited each day)
+
+- **`make review-audit`: once a day Fable looks at landed stages afresh, says what each blocking review was worth, and decides which
+  ideas for cheaper reviews are built** (tools only; `docs/TDD_1632_REVIEW_AUDIT.md`). It changes no rule by itself: what it decides is
+  asked of the inbox, and what lessens a review waits for the user. `make review-card` prints the cost of a game landing by the model
+  that wrote it.
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
