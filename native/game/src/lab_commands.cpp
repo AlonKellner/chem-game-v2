@@ -2110,7 +2110,7 @@ bool Lab::Impl::cmd_drop(const json &c, std::string &why) {
 	}
 	const double there = liquid_m3(x) - bed_keeps_m3(x);
 	if (!(there > 0.0)) {
-		note(Notice::Warning, x.id, text_of("\"%s\" is empty: nothing to drop", x.id.c_str()));
+		note(Notice::Warning, x.id, "\"" + x.id + "\" is empty: nothing to drop");
 		return true;
 	}
 	const double drop = std::min(lip_drop_m3(x), there);
