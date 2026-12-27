@@ -48,7 +48,13 @@ main (5 to 6). So a body's look where it meets the bench depends on its layer it
 past: on the hand's layer, at the bench's depth (behind_hand eases it there, Stage 557), it is not drawn as on the
 bench until the frame its layer switches. The mend belongs where the pass treats a body of layer 0 against the bench
 (its contact with it, what the bench shows of it) and a body of another layer otherwise: by its depth, not its layer
-number. Not yet found in the shader.
+number. Not in the shader's own tests of a layer (`through_hand` is the panels' alone). Most likely the complexes
+(optics_scene.cpp, Stage 114): bodies of one layer that overlap are traced together, by their true shapes; a body on
+another layer is met before or after them, wholly in front or behind, whatever its depth. A tube landing beside a
+flask's base, or a syringe in its clamp, is traced alone and in front to its last frame, and with them from the next.
+The mend: join a landing body to the complexes it overlaps by its depth (eased, Stage 557) rather than by its layer
+number, so that nothing changes on the frame the number does. That is the ground of claim 1587 (opaque and glass by
+depth) too: do them as one.
 
 Was: which of the scene's numbers the tile's samples read differ (the clamp bar's and its syringe's bodies, by their
 items, before and after), then why a landing changes them.
