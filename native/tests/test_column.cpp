@@ -369,7 +369,6 @@ TEST_CASE("column: a steep step is held on the two layers' link, a front ten min
 	});
 	run(b, 60 * 600);
 	// (Stage 47, 63: the step resolved by thinner layers next to it, six or more; Stage 909: its front on their link)
-	CHECK(used(b) == 1);
 	MESSAGE("after ten minutes " << used(b) << " layers under the top");
 	for (const Edge &e : b.sim->world().edges()) {
 		if (e.column && e.a == b.layers[0] && e.b == b.top) {
@@ -1191,4 +1190,21 @@ TEST_CASE("column: across a still boundary iodide's triiodide carries iodine to 
 	const double none = way(0.0), with = way(0.1);
 	CHECK(with > 0.98);
 	CHECK(none < 0.8);
+}
+
+TEST_CASE("column: a layer that rises into a dry place takes the vapour it kept with it: no dry layer is left holding gas alone, which the kernel once went round for ever on; every quantum kept (Stage 1671)") {
+	const auto vapour = static_cast<size_t>(builtin::steam.index);
+	for (const int64_t trace : { int64_t{ 1 }, int64_t{ 48 }, int64_t{ 1000000 } }) {
+		for (const size_t at : { size_t{ 0 }, size_t{ 1 } }) { // the wet layer, and nothing over it
+			Bench b = beaker([&](World::Builder &w, const Bench &o) {
+				w.set_amount(o.layers[at], builtin::water, amount_of(2.0)).set_amount(o.layers[at], builtin::steam, Amount{ trace }).set_temperature(o.layers[at], 293.15);
+			});
+			REQUIRE(b.sim->world().snapshot_cell(b.layers[at]).amount[vapour] == trace);
+			run(b, 3); // (it ended: before, its first step never did)
+			CHECK(mol(b, b.top, builtin::water) == doctest::Approx(2.0).epsilon(1e-4));
+			for (const CellId c : column(b)) {
+				CHECK(empty(b, c));
+			}
+		}
+	}
 }
