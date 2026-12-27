@@ -1295,6 +1295,9 @@
         "shaken": {
           "type": "string"
         },
+        "carried": {
+          "type": "string"
+        },
         "strata": {
           "type": "array",
           "items": {
