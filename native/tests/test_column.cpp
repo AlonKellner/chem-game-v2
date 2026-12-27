@@ -1192,3 +1192,25 @@ TEST_CASE("column: across a still boundary iodide's triiodide carries iodine to 
 	CHECK(with > 0.98);
 	CHECK(none < 0.8);
 }
+
+TEST_CASE("column: a layer that rises into a dry place takes the vapour it kept with it: no dry layer is left holding gas alone, which the kernel once went round for ever on; every quantum kept (Stage 1671)") {
+	const auto vapour = static_cast<size_t>(builtin::steam.index);
+	for (const int64_t trace : { int64_t{ 1 }, int64_t{ 48 }, int64_t{ 1000000 } }) {
+		for (const size_t at : { size_t{ 0 }, size_t{ 1 } }) { // the wet layer, and nothing over it
+			Bench b = beaker([&](World::Builder &w, const Bench &o) {
+				w.set_temperature(o.top, 293.15); // (the beaker's own glass)
+				w.set_amount(o.layers[at], builtin::water, amount_of(2.0)).set_amount(o.layers[at], builtin::steam, Amount{ trace }).set_temperature(o.layers[at], 293.15);
+			});
+			REQUIRE(b.sim->world().snapshot_cell(b.layers[at]).amount[vapour] == trace);
+			run(b, 3); // (it ended: before, its first step never did)
+			// all of it, what has dried into the air over it too (its ions some 1e-9 mol)
+			const double wet = mol(b, b.top, builtin::water), damp = mol(b, b.top, builtin::steam) + mol(b, b.air, builtin::steam);
+			CHECK(wet + damp == doctest::Approx(2.0 + static_cast<double>(trace) * MOL_PER_QUANTUM).epsilon(1e-7));
+			CHECK(wet > 1000.0 * damp);
+			CHECK(kelvin(b, b.top) == doctest::Approx(293.15).epsilon(1e-3));
+			for (const CellId c : column(b)) {
+				CHECK(empty(b, c));
+			}
+		}
+	}
+}

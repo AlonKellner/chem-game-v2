@@ -163,7 +163,7 @@
           "type": "string"
         },
         "number": {
-          "description": "(Stage 1365) a puzzle's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md, shown before its title; (Stage 1470) or its digits and one lower-case letter, \"19a\", until the one renumbering",
+          "description": "(Stage 1365) a puzzle's walk-through label: its heading's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md; (Stage 1470) or its digits and one lower-case letter, \"19a\"; (Stage 1648) not shown: the screen numbers a puzzle by its place in the list",
           "type": [
             "integer",
             "string"
@@ -3745,6 +3745,28 @@
             "gentle": {
               "description": "(Stage 47) down the wall, laid as a layer of its own",
               "type": "boolean"
+            }
+          },
+          "required": [
+            "do",
+            "from"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "drop",
+          "properties": {
+            "do": {
+              "const": "drop"
+            },
+            "from": {
+              "description": "(Stage 1631) a dropper, a pipette or a burette: one press of its bulb",
+              "type": "string"
+            },
+            "to": {
+              "description": "the vessel the drop falls into (none: the one it is held over)",
+              "type": "string"
             }
           },
           "required": [
