@@ -6774,6 +6774,18 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 		reach = 1.01 * box.x + 0.1;
 		middle = vec3(0.0, box.z, box.w);
 	}
+	if (!alone && body >= 0) {
+		// (Stage 1616) a complex's members where they stand in the room, one in front of another by as much as a layer's gap:
+		// from before the nearest of them
+		for (int k = 1; k < group_count(body) && k < 4; k++) {
+			int m = body + k;
+			vec4 mr = scene_vec(HEADER_VECS + m * BODY_VECS);
+			float mz = -scene_vec(HEADER_VECS + m * BODY_VECS + 5).y * scene_vec(3).x + depth_of(m);
+			if (abs(mz - z_axis) > 1.0e-3) {
+				reach = max(reach, 1.01 * (abs(mz - z_axis) + sqrt(mr.z * mr.z * 0.25 + mr.w * mr.w * 0.25)) * cm + 0.1);
+			}
+		}
+	}
 	float back = reach - dot3(vec3(middle.x - p.x, middle.y - p.y, middle.z - p.z), u);
 	vec3 o = vec3(p.x - back * u.x, p.y - back * u.y, p.z - back * u.z);
 	if (from_here.x > -0.5) {
