@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1656.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1657.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -11235,6 +11235,13 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
   right button's held details), and none, not on the screen: a tutorial's or a pupil's press never lands on the card.
   A card's structure picture is an element of the tree, `card:structure:<species>` (a region, the group `names`), its
   label "structure of <scientific name>" and its value the card's names and formula in words (Stage 1423).
+
+**One look for every card** (Stage 1652, `docs/TDD_1652_CARD_STYLE.md`; the user's play of 2026-12-27: "many style
+mismatches"): a card that floats over the room (a vessel's hover card, a burner's knob card, a name card, a source's box in a page or a table,
+and what the information design adds: a layer's card, a page's preview) is drawn by `Ui::Impl::floating_card`: one
+surface, one edge and one corner radius, all faded with the card as it eases in or out (no shadow: the host paints a shadow at a
+fixed strength, so one under a card fading in would stand at once). A box inset in a
+card (a goal's chip, a page's boxes) is drawn by `inset_box`: one fill, one edge. The prediction page's search list keeps its own accent edge: it marks the list in use, not a card.
 
 ### 13.27 The compendium
 

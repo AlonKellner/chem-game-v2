@@ -277,6 +277,24 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1657.2 (2026-12-27, Stage 1652; one look for every card)
+
+- **Every card floating over the room has one look** (GAME_SPEC §13.26, "One look for every card";
+  `docs/TDD_1652_CARD_STYLE.md`; the user's play of 2026-12-27, item 5f): the vessel's hover card, the name card and
+  a source's box in a page or a table share one surface, edge and corner radius (`floating_card`; the hover card
+  loses the shadow it had: a shadow cannot fade with a card); a goal's
+  chip and a page's boxes share one inset look (`inset_box`). Before, four sets of colours and a square name card
+  against a rounded hover card. Test: `test_card_style.cpp`, at a person's pace.
+
+## 0.1657.1 (2026-12-27, Stage 1634; puzzle 25: a stirred unseeded cup starts by itself, and the puzzle says so)
+
+- Goals review (PZ1): run on the old goal, the cold cup stirred with no seed gives 2.2 g by 25 min and 2.5 g by 30: physics, kept; the explanation and the walk-through say it, and a test holds the measured numbers (`docs/TDD_1634_GOALS_REVIEW_25.md`). No kernel change, no record.
+
+## 0.1657.0 (2026-12-27, Stage 1657; make kernel-check runs the boiling layers too)
+
+- `docs/TDD_1599_THE_KERNEL_RUNS_EVERY_PUZZLE.md`. `lab_tests.layers_boil*` joins every puzzle and experiment in the run a kernel stage makes
+  before its ask: Stage 890 broke it, and no check before the land ran it. What is still left out is listed, with its cost. Tooling only.
+
 ## 0.1656.0 (2026-12-27, Stage 1656; the shadow's reviewer is shown the ask and the user's answers)
 
 - `docs/TDD_1642_THE_SHADOW.md`. `make review-shadow` gives its reviewer the signed ask and the user's cited answers; a finding that such an

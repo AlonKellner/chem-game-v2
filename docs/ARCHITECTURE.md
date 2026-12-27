@@ -1201,6 +1201,7 @@ header. The clauses stage by stage follow, a section a layer.
   `paint_name_cards` draw no picture for content without one; the badges in `names_shown`, `locate_area`, the tree
   (`ui_a11y.cpp`: in the group `bench`, `control_of` its vessel's, a button, its label and value its panel's).
   Tests: `test_reaction_signs_screen.cpp`.
+- (Stage 1652, `docs/TDD_1652_CARD_STYLE.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `CARD_SURFACE`, `CARD_BORDER`, `INSET_FILL`, `INSET_EDGE`; `floating_card` and `inset_box`, the one look of every card and its boxes (name cards, hover card, the burner's knob card, source boxes, goal chips, page boxes).
 - (Stage 1525, `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24) `ui_impl.hpp`: `badge_covers` (`src/ui_name_cards.cpp`), counted
   by `Ui::locate_screen`'s `covered` beside `card_covers`: a badge over another vessel covers it for the hand;
   `names_press` gives a keyboard's press (`kb_pressing`) to its focus alone. Tests:
