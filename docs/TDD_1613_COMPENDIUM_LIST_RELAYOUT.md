@@ -62,6 +62,26 @@ the first species that adds a row calls `comp_changed(false)`; each later specie
 left (its new rows at alpha 0, as the ghosts and `comp_prev_a` carry); species that add no row only move the stamp.
 
 Tests: the 'gases' and the 'liquids' chip held with the jar handled (a no-row species, malachite, then a row-adding one in the same frame);
-a second vessel (the buffer bench's salt, then its acid) handled inside the first one's ease, REQUIRING that the met count grew. Which failed
-first on 66caa9159 is in the report of the early run.
+a second vessel (the buffer bench's salt, then its acid) handled inside the first one's ease, REQUIRING that the met count grew. Early run on a worktree snapshot of 4cc3e281a-era
+code with the mend reverted (run id `run/stage-1613/88fbf502f`): the 'gases' and 'liquids' chip cases both FAILED (alpha jumps of the new row, and the
+row not easing in over at least 4 frames); the second-vessel test did NOT fail there, it stopped at an earlier REQUIRE (the buffer bench's salt was never met by
+the keyboard), so it is a guard, not shown to fail first. It was then rebuilt on the demo bench (the fizz flask stands under the notebook, so a press at its
+centre hit the notebook), where its REQUIRE that the second vessel met something new holds.
 
+
+## The review of 4cc3e281a: the label chips
+
+The label chips above the list were rebuilt from every substance met and painted at full strength at their new places, so a species met
+brought a chip in, or pushed the others, in one frame; `meet()` compared the rows only. Mended through the rows' own mechanism: `comp_changed`
+records each label chip as shown now (`comp_chip_prev`: its place, its strength, the ones still leaving too); a chip is drawn where it is shown
+now (eased from where it stood, by its name), at its strength (a new one in from 0), and a chip that went fades out where it stood (not pressable).
+`meet()` compares the rows AND the chip keys (`comp_label_keys`) against the list shown, so the first ion met with the ions chip off, which adds
+"ion", "cation", "anion", starts the ease. A species that adds neither a row nor a chip still only moves the stamp.
+
+The minor: with "ions" on, an ion-only label clears the state filter and the search only where they would leave the list empty.
+
+Tests (`test_compendium_compounds.cpp`; early run `run/stage-1613/49e6e4163` on the code before this mend, ui_compendium.cpp and ui_impl.hpp reverted):
+water met then the jar (chip texts and places traced frame by frame): FAILED there (the "acid", "oxide", "salt" chips 0 to 255 in one frame);
+the first ion met with the ions chip off (the acid vessel, by the keyboard): FAILED there (the "ion", "cation", "anion", "base", "oxide" chips 0 to 255 in
+the first frame); 'sul' typed and 'in solution' held with ions on, then "anion": FAILED there (the search cleared). The test of the ion chips first
+claimed that no row changes; the run showed the acid vessel's species change a row too, so it traces the chips and says so.
