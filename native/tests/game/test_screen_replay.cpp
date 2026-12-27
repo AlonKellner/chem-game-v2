@@ -97,12 +97,13 @@ TEST_CASE("screen replay: a play recorded through the screen (a bench set up, a 
 	const Recorded r = record_play("data/plays/cost.json", false, 0.0, 300.0);
 	std::string why;
 	// every line of its formats, the screen's layer with them (GAME_SPEC §13.8)
-	size_t inputs = 0, frames = 0;
+	size_t inputs = 0, frames = 0, journal_frames = 0;
 	for (const json &l : lines_of(r.journal)) {
 		if (l.contains("r")) {
 			CHECK_MESSAGE(lab::schema::check(l.dump(), "chem-journal-record", why), why);
 			inputs += l.at("r") == "in" ? 1 : 0;
 			frames += l.at("r") == "f" ? 1 : 0;
+			journal_frames += l.at("r") == "f" && l.at("s").is_array() ? l.at("s").size() : 0; // (a run of frames: each of its seconds)
 		}
 	}
 	CHECK(inputs > 10);
@@ -110,12 +111,12 @@ TEST_CASE("screen replay: a play recorded through the screen (a bench set up, a 
 	std::unique_ptr<lab::ScreenReplay> replay = lab::ScreenReplay::open(r.journal, why);
 	REQUIRE_MESSAGE(replay != nullptr, why);
 	// (Stage 1673: a hand's pour is recorded in its rounds, each a frame of the journal: the frames it holds are the "f" lines, as many as were played or more)
-	CHECK(replay->frames() == frames);
-	CHECK(frames >= static_cast<size_t>(r.frames));
+	CHECK(static_cast<size_t>(replay->frames()) == journal_frames);
+	CHECK(journal_frames >= static_cast<size_t>(r.frames));
 	CHECK_MESSAGE(replay->verify(), "record " << replay->differs_at() << ": " << replay->difference());
 	CHECK(replay->over());
 	CHECK(replay->ui().lab().digest() == r.digest);
-	CHECK(replay->frame() == frames);
+	CHECK(static_cast<size_t>(replay->frame()) == journal_frames);
 	// and the lab's layer alone, headless, as before (D5)
 	std::unique_ptr<lab::Replay> lab_only = lab::Replay::open(r.journal, why);
 	REQUIRE(lab_only != nullptr);
