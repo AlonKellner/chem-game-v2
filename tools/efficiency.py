@@ -6,10 +6,13 @@ that every session reads the number: `make efficiency`.
   python3 -I tools/efficiency.py              # the number now, for any session: nothing written, usage as last measured
   python3 -I tools/efficiency.py --record [--usage]   # the inbox's hourly run: efficiency.log and efficiency.json written
                                               # (--usage asks `claude -p /usage` with haiku: about one small call)
-Game stages: main's first-parent "Merge Stage" commits whose subject does not say tooling / no behaviour.
+Game stages: main's first-parent "Merge Stage" commits that changed the game's own files (tools/landing_kind.py, Stage 1674).
 Thresholds were set before reading today's numbers: change them only on the user's word.
 """
 import json, os, re, subprocess, sys, time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import landing_kind  # noqa: E402
 
 HERE = os.path.expanduser("~/Library/Caches/chem-game-v2/inbox")  # (the inbox's state, shared by every worktree)
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -38,7 +41,6 @@ QUEUE_OLDEST_H = 6       # a queued stage older than this: alert
 USAGE_LOW = 85           # on pace for under this % at the reset: alert (the user wants about 100 %)
 USAGE_HIGH = 100         # on pace past this before the reset: alert (100 % stops every session)
 
-TOOLING = re.compile(r"tooling only|no behaviour|tooling:|\(tooling", re.I)
 
 
 def sh(cmd, cwd=REPO, timeout=90):
@@ -50,19 +52,9 @@ def sh(cmd, cwd=REPO, timeout=90):
 
 def landed(now):
 	sh(["git", "fetch", "-q", "origin", "main"])
-	out = sh(["git", "log", "origin/main", "--first-parent", "--merges", "--since=@%d" % min(now - 2 * 86400, WINDOW_START),
-	          "--format=%ct\t%s"])
-	rows = []
-	for line in out.splitlines():
-		t, _, s = line.partition("\t")
-		m = re.match(r"Merge Stage (\S+?):?\s", s)
-		if m:
-			rows.append((int(t), m.group(1), not TOOLING.search(s)))
-	seen, uniq = set(), []
-	for t, n, game in rows:
-		if n not in seen:
-			seen.add(n)
-			uniq.append((t, n, game))
+	out = sh(["git", "log", "origin/main", "--first-parent", "--merges", "--since=@%d" % min(now - 2 * 86400, WINDOW_START)]
+	         + landing_kind.ARGS)
+	uniq = [(t, n, kind != "tooling") for t, n, kind in landing_kind.rows(out)]
 	def count(a, b, game_only):
 		return sum(1 for t, _, g in uniq if a <= t < b and (g or not game_only))
 	return {"all_win": count(WINDOW_START, now + 1, False), "game_win": count(WINDOW_START, now + 1, True),

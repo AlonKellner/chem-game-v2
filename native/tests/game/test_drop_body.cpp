@@ -645,6 +645,8 @@ TEST_CASE("drop as one body, person-paced: a copper sulfate drop into still wate
 
 // (Stage 1190; the user: "the landing plume must draw for every drop") a landing is a drop's by its own arrival: Stage
 // 716 read it from whether the tap still dripped as it landed, so one drop with its tap shut behind it drew no plume
+// (Stage 1674) 390 to 700 s on one thread beside others; 107 s on four alone, every number the same
+// ctest: threads 4
 TEST_CASE("drop as one body, person-paced: one copper sulfate drop, its tap shut as it lets go, lands as a drop and its plume is drawn (Stage 1190)") {
 	Drip d("burette_cu_weak", "still", false);
 	const Handovers h = follow(d, "shut", 31, true);
@@ -655,6 +657,8 @@ TEST_CASE("drop as one body, person-paced: one copper sulfate drop, its tap shut
 	CHECK(colour_step(h.last_aloft, h.first_plume) < 0.1);
 }
 
+// (Stage 1674) 320 to 700 s on one thread beside others, once past its 900 s; 142 s on four alone, every number the same
+// ctest: threads 4
 TEST_CASE("drop as one body, person-paced: over stirred water the drop meets the stir's cone where it is, and its plume begins there and fades by the stir's blend time (Stage 1190)") {
 	Drip d("burette_cu_strong", "stirred", true);
 	const double blend_s = d.p.item("stirred").blend_s;

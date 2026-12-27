@@ -24,7 +24,7 @@ IDEAS = """# Ideas
 
 
 def finding(severity, text="it is wrong"):
-    return {"severity": severity, "category": "c", "file": "a.cpp", "line": 1, "text": text}
+    return {"severity": severity, "category": "c", "file": "native/game/a.cpp", "line": 1, "text": text}
 
 
 def stopped(d, run_dir):
@@ -149,7 +149,7 @@ def self_test():
     saved = {k: getattr(G, k) for k in ("ROOT", "REPO", "PROJECTS", "MAIN")}, os.environ.get("CHEM_INBOX")
     with tempfile.TemporaryDirectory() as d:
         repo, box = os.path.join(d, "repo"), os.path.join(d, "inbox")
-        os.makedirs(os.path.join(repo, "tools", "review")); os.makedirs(os.path.join(box, "requests")); os.makedirs(os.path.join(box, "reviews"))
+        os.makedirs(os.path.join(repo, "tools", "review")); os.makedirs(os.path.join(repo, "native", "game")); os.makedirs(os.path.join(box, "requests")); os.makedirs(os.path.join(box, "reviews"))
         g = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
         try:
             os.environ["CHEM_INBOX"] = box
@@ -158,7 +158,7 @@ def self_test():
             assert A.inbox_root() == box, (A.inbox_root(), box)
             now = time.time()
             write = lambda name, text: open(os.path.join(repo, name), "w", encoding="utf-8").write(text)
-            write("a.cpp", "0\n"); write("tools/review/" + A.PROMPT, "audit well\n")
+            write("native/game/a.cpp", "0\n"); write("tools/review/" + A.PROMPT, "audit well\n")
             write("tools/review/required.json", '{"whose": "the user"}')
             write("tools/review/routing.json", json.dumps({"order": ["full"], "routes": {}, "default": "full", "rules": [], "not_read": []}))
             g("init", "-q", "-b", "main"); g("add", "-A"); g("commit", "-qm", "base")
@@ -167,7 +167,7 @@ def self_test():
             def land(n, subject, commits=1):
                 g("checkout", "-qb", f"stage-{n}")
                 for k in range(commits):
-                    write("a.cpp", f"{n} {k}\n"); g("commit", "-qam", f"Stage {n}: {k}")
+                    write("native/game/a.cpp", f"{n} {k}\n"); g("commit", "-qam", f"Stage {n}: {k}")
                     shas[n, k] = g("rev-parse", "HEAD")
                 g("checkout", "-q", "main"); g("merge", "-q", "--no-ff", "-m", f"Merge Stage {n}: {subject}", f"stage-{n}")
             land(1, "a new puzzle", 2); land(2, "the pour made right: fix"); land(3, "tools only: x"); land(4, "a flask")
@@ -209,7 +209,7 @@ def self_test():
             assert price("claude-fable", 28, 0, 133556, 1434623, 24910) == 3.420445, price("claude-fable", 28, 0, 133556, 1434623, 24910)
 
             b, = A.blocks(spent=A.answers(0))
-            assert (b["changed"], b["rounds_to_pass"], b["reviews_to_pass_usd"], b["author_usd_at_most"], b["other_findings"]) == (["a.cpp"], 1, 0.5, 10.0, 1), b
+            assert (b["changed"], b["rounds_to_pass"], b["reviews_to_pass_usd"], b["author_usd_at_most"], b["other_findings"]) == (["native/game/a.cpp"], 1, 0.5, 10.0, 1), b
             c = A.card(now)
             s, o = c["by_model"]["claude-sonnet"], c["by_model"]["claude-opus"]
             assert (s["game"], s["author_usd"], s["review_usd"], s["usd_per_game_landing"]) == (2, 10.0, 3.5, 6.75), s
@@ -218,6 +218,8 @@ def self_test():
 
             lands = A.landings(now - 9000)
             assert {x["n"]: x["kind"] for x in lands} == {1: "game", 2: "fix", 3: "tooling", 4: "game"}, lands
+            import landing_kind  # (Stage 1674) told by the files a merge changed: a subject of the game's with a test alone is tooling
+            assert landing_kind.kind("Merge Stage 5: a dish", ["native/tests/game/test_a.cpp"]) == "tooling"
             order = A.sample(lands, A.runs(), A.requests(), 7)
             assert {x["n"] for x, _ in order[:2]} == {2, 4} and [x["n"] for x, _ in order[2:]] == [1], order  # must: 2 broke main, 4 large with no finding
             assert order == A.sample(lands, A.runs(), A.requests(), 7) and [x["n"] for x, _ in A.sample(lands, A.runs(), A.requests(), 7, {2, 4})] == [1]
@@ -234,7 +236,7 @@ def self_test():
 
             def auditor(system, text, schema, cwd, most, resume=None, before=0.0):
                 task = text.split()[1].strip(".")
-                asked.append((task, text, most, resume, os.path.exists(os.path.join(cwd, "a.cpp")), before))
+                asked.append((task, text, most, resume, os.path.exists(os.path.join(cwd, "native/game/a.cpp")), before))
                 if task == "DAY":
                     given.update({n: open(os.path.join(cwd, "AUDIT", n), encoding="utf-8").read() for n in os.listdir(os.path.join(cwd, "AUDIT")) if n != "reviews"})
                 if task in fails:
