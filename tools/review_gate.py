@@ -526,6 +526,15 @@ def newest(branch):
     return max(mine, key=lambda e: float(e.get("at") or 0)) if mine else None
 
 
+def judged(branch, entry, tip=None):
+    """(Stage 1614) Which commit `check BRANCH` spoke of: the one last asked about, and not the branch's tip where that is newer."""
+    if not entry:
+        return f" (no ask of {branch}: this worktree's own commit)"
+    tip, head = tip or full(branch), str(entry.get("head") or "")
+    said = f" (of request {entry.get('id')}, at {head[:9]}"
+    return said + (")" if head and tip.startswith(head) else f"; {branch} is at {tip[:9]} now, NOT judged: make review-check in its worktree)")
+
+
 def off_for_tests():
     """The self-tests of the tools that ask the lock (their stages and commits are made up): it asks nothing in this process.
     review_gate_test.py asks the real one through each of them."""
@@ -557,7 +566,8 @@ def main(argv):
         if argv[:1] == ["check"]:
             e = newest(argv[1]) if len(argv) > 1 else None
             why = lock(e) if e else refuses_ask()
-            print(f"review: refused: {why}" if why else "review: nothing in the way" if live() else "review: the gate is not on main yet")
+            print((f"review: refused: {why}" if why else "review: nothing in the way" if live() else "review: the gate is not on main yet")
+                  + (judged(argv[1], e) if len(argv) > 1 else ""))
             return 1 if why else 0
     except Unknown as e:
         print(f"review: {e}")
