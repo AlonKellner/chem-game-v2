@@ -1761,16 +1761,17 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 		x.kind = e.value("kind", "");
 		x.section = e.value("section", "");
 		x.explain = e.value("explain", "");
-		// (Stage 1365) its number in the walk-throughs, before its title: the user's notes, the reports and the docs use one
+		// (Stage 1365) its number in the walk-throughs; (Stage 1648, the user 2026-12-27: "the index should be the actual index along
+		// the sequence") only the docs' label now: the screen numbers a puzzle by its place in the list (Ui::puzzles), so none is
+		// skipped and none is lettered
 		if (e.contains("number")) {
-			// (Stage 1470) or digits and one lower-case letter ("19a"): a puzzle put between two until the one renumbering
+			// (Stage 1470) or digits and one lower-case letter ("19a"): a puzzle put between two, in the docs
 			std::string n = e.at("number").is_string() ? e.at("number").get<std::string>() : std::to_string(e.at("number").get<int64_t>());
 			const bool lettered = n.size() >= 2 && n.back() >= 'a' && n.back() <= 'z';
 			if (n.empty() || !std::all_of(n.begin(), n.end() - (lettered ? 1 : 0), [](char c) { return c >= '0' && c <= '9'; }) || (e.at("number").is_string() && !lettered)) {
 				why = "experiment " + x.id + ": a number is a whole number, or its digits and one lower-case letter (\"19a\")";
 				return false;
 			}
-			x.title = n + ". " + x.title;
 		}
 		for (const json &h : e.value("hints", json::array())) {
 			x.hints.push_back(h.get<std::string>());
@@ -1843,8 +1844,10 @@ bool Ui::puzzles(std::string_view catalogue_json, std::string &why, const std::f
 			return false;
 		}
 	}
+	int place = 0;
 	for (Impl::Experiment &x : out) {
 		x.puzzle = true; // (Stage 1180)
+		x.title = std::to_string(++place) + ". " + x.title; // (Stage 1648) its place in the sequence, kept so by the list itself
 	}
 	m.puzzles = std::move(out);
 	m.sections = std::move(sections);
@@ -3628,7 +3631,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	// (Stage 686) each found where paint_panel draws it: no button of the menu's unseen in the element tree; and, with no
 	// liquid left, where the tutorial's step asks for it ("pour it all again": the press sets the vessel back, Stage 256)
 	const ItemView &source = m.view.items[static_cast<size_t>(m.pair_from())];
-	const bool pours = source.kind != "burner" && source.liquid_ml > 0.0; // (Stage 783: a burner's fuel is not poured)
+	const bool pours = source.kind != "burner" && !m.has_chip("drop") && source.liquid_ml > 0.0; /* (Stage 1664: nor a dropper's, which lets drops go: no slider) */ // (Stage 783: a burner's fuel is not poured)
 	const auto pours_or_asked = [&](const char *click) { return pours || (m.tutorial && m.asks_click(click)); };
 	if (what == "panel:pour") {
 		return pours_or_asked("panel:pour") && centre(m.pour_button());
@@ -3654,11 +3657,14 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "panel:stand") { // (Stage 71)
 		return m.could_stand() && centre(m.stand_button());
 	}
+	if (what == "panel:drop") { // (Stage 1664)
+		return m.has_chip("drop") && centre(m.chip_rect("drop"));
+	}
 	if (what == "panel:heat") { // (Stage 783)
 		return m.has_chip("heat") && centre(m.chip_rect("heat"));
 	}
 	if (what == "panel:amount") { // (Stage 50)
-		return m.panel && m.view.items[static_cast<size_t>(m.pair_from())].kind != "burner" && centre(m.amount_field());
+		return m.panel && m.view.items[static_cast<size_t>(m.pair_from())].kind != "burner" && !m.has_chip("drop") && centre(m.amount_field());
 	}
 	if (pours_or_asked("panel:slider@") && after("panel:slider@", rest)) {
 		const Rect r = m.pour_slider();
