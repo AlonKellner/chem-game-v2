@@ -51,44 +51,50 @@ TEST_CASE("smooth: a test tube of a millilitre emptied at once is drawn emptying
 	CHECK(most <= lab::SmoothMeasure{}.most);
 }
 
+#include "lab/optics_scene.hpp"
 #include "lab/verify.hpp"
 #include "pupil.hpp"
 
-// (Stage 1616) where the walk found it: crystal_violet played as a person, its step 6 ("The hydroxide in, stirred"):
-// t2 poured into c2 from the hand and set down; no frame of the second after it changes a tile about t2 at once
-TEST_CASE("smooth: crystal_violet's t2, poured from the hand and set down, is drawn emptying to nothing, no frame changing a tile about it at once (Stage 1616)") {
-	pupil::Pupil p("data/benches/crystal_violet.json", "data/tutorials/crystal_violet.json");
+namespace {
+
+// (Stage 1616) an experiment played as a person to its step `last`: on each frame where the last body on the hand's layer
+// leaves it (the scene's nearest layer goes down: a landing's end, nothing moving on it), the most samples of a tile
+// changed at once (the walk's measure); and how many such frames there were
+std::pair<int, int> landing_ends(const char *bench, const char *tutorial, int last) {
+	pupil::Pupil p(bench, tutorial);
 	std::unique_ptr<lab::SmoothPicture> was;
-	double emptied = -1.0;
-	int most = 0;
+	float nearest = 0.0f;
+	int most = 0, ends = 0;
 	p.on_frame = [&](double s) {
 		p.ui->frame(s);
-		const lab::LabView v = p.ui->lab().view();
-		const auto t2 = std::find_if(v.items.begin(), v.items.end(), [](const lab::ItemView &x) { return x.id == "t2"; });
-		REQUIRE(t2 != v.items.end());
-		if (emptied < 0.0 && !(t2->liquid_ml > 0.0)) {
-			emptied = p.screen_s;
-		}
-		if (emptied < 0.0 || p.screen_s > emptied + 1.0) {
-			was.reset();
-			return;
-		}
 		auto now = std::make_unique<lab::SmoothPicture>(p.ui->optics());
-		float cx = 0.0f, cy = 0.0f;
-		if (was != nullptr && p.ui->locate("item:t2", cx, cy)) {
+		const float is = now->scene().table[3 * 4 + 1];
+		if (was != nullptr && is < nearest) {
+			++ends;
 			const lab::SmoothMove m = lab::smooth_move(*was, *now, lab::SmoothMeasure{}, nullptr, lab::SmoothAbout::All);
 			for (const lab::SmoothMove::Tile &t : m.moved_tiles) {
-				if (t.samples > lab::SmoothMeasure{}.most && t.y >= 928) {
-					MESSAGE("t2 at (" << cx << ", " << cy << ") at " << p.screen_s - emptied << " s after t2 emptied: " << t.samples << " samples of the tile at (" << t.x << ", " << t.y << ")");
-					most = std::max(most, t.samples);
+				if (t.samples > lab::SmoothMeasure{}.most) {
+					MESSAGE(std::string(bench) << ": a landing's end at " << p.screen_s << " s: " << t.samples << " samples of the tile at (" << t.x << ", " << t.y << ")");
 				}
+				most = std::max(most, t.samples);
 			}
 		}
+		nearest = is;
 		was = std::move(now);
 	};
 	std::string why;
-	p.last_step = 6;
+	p.last_step = last;
 	CHECK_MESSAGE(lab::play_as_person(p, 3600, why), why);
-	CHECK(emptied > 0.0);
+	return { most, ends };
+}
+
+} // namespace
+
+// (Stage 1616) where the walk found it: peroxide's syringes put on their flasks and its tubes set down (steps 1 to 4; the
+// walk's rows at 21.27, 32.51 and 43.74 s, 73.5 to 75 in one tile by a clamp's bar, and t3's at 38.97 s, each a frame
+// where a landing ends). On main every landing's end there changes a tile at once (5 to 8 samples).
+TEST_CASE("smooth: as a person plays peroxide, a landing's end (the last body leaving the hand's layer) changes no tile at once (Stage 1616)") {
+	const auto [most, ends] = landing_ends("data/benches/peroxide.json", "data/tutorials/peroxide.json", 5);
+	CHECK(ends > 0);
 	CHECK(most <= lab::SmoothMeasure{}.most);
 }

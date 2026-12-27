@@ -36,7 +36,13 @@ before and after differ by:
 
 Ruled out by experiment on that frame: complexes split four at a time (whole complexes: the jump stays), and the eye
 ray's start before the nearest layer (shader lines 7565, 8153: fixed at the frontmost layer, the jump stays).
-Next: which of the scene's numbers the tile's samples read differ (the clamp bar's and its syringe's bodies, by their
+Found (by the bodies over peroxide's tile, matched by their rectangles across the frame): the syringe's three bodies
+are on layer 1, the hand's, until 32.50, and on layer 0 from it (REFRACT's y, 1 to 0); nothing else of theirs changes
+but their ids' key. A body landing ends with its layer switched at once: what overlaps it on the bench (the clamp's
+bar by its syringe) is seen past it otherwise from that frame. Proven by a test that fails on it: every landing's end in
+peroxide changes a tile at once, the walk's four rows among them (`test_emptied_tube.cpp`, its last case).
+
+Was: which of the scene's numbers the tile's samples read differ (the clamp bar's and its syringe's bodies, by their
 items, before and after), then why a landing changes them.
 
 ## Reproduction
