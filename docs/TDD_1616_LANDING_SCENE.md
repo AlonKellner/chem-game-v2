@@ -178,3 +178,7 @@ landings smooth before it lands.
 - The walk on 9c241428f (before the last two): peroxide no row; crystal_violet's t2 and its step-6 rows gone, its step-8
   rows (c1, c2) as main's record has them (bench/smooth/crystal_violet.json); seed's landing rows gone, its step-6
   "stirred" row main's (the stir's spin-up, Stage 1610, Chem's law).
+
+Frame time again, governed, on 04e147ab7 (the re-home by where things meet; frame ms): across 3.79, before another 3.65,
+set down 3.62, close 4.45, to pour 3.65, pour 4.47, upright 4.02: every mark under the baseline (4.69, 4.26, 4.36,
+4.80, 4.10, 5.42, 4.95).
