@@ -376,7 +376,7 @@ auto Ui::Impl::notebook_rect(const std::string &what) -> Rect {
 	}
 	if (what == "calc:compendium") { // (Stage 1404; Screen) the line's link: what two substances do is on a page of the compendium
 		const float lead = static_cast<float>(typeset::width(CALC_TO_PAGE, 13.0f));
-		return Rect{ NOTEBOOK.x + 20 + lead, NOTEBOOK.y + 906, static_cast<float>(typeset::width("compendium", 13.0f, typeset::Face::Bold)) + 4.0f, 24 };
+		return Rect{ NOTEBOOK.x + 20 + lead, NOTEBOOK.y + 906, static_cast<float>(typeset::width("compounds", 13.0f, typeset::Face::Bold)) + 4.0f, 24 };
 	}
 	if (what.rfind("calc:field:", 0) == 0) {
 		const int k = std::atoi(what.c_str() + 11);

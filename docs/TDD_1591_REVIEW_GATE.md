@@ -55,7 +55,7 @@ and in `verdicts.jsonl`, for that commit alone. The Inbox tells the user of each
 `make ask` puts the review into the request, and refuses to ask where one is needed and missing (`INCOMPLETE='why'` as for the rest).
 
 A re-review reads what is new since the last one, main's changes left out, with that one's findings to be settled; five at most on
-one whole review.
+one whole review. Since Stage 1619 over a conflict with main too, and within limits: `docs/TDD_1619_GOING_ON.md`.
 
 ## Tests
 
