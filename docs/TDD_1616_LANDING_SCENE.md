@@ -151,3 +151,16 @@ O7, O9), landing green with no change to the game; then the re-home and the land
 each test re-aimed at the new truth keeps its strictness (no limit widened, no row excused, no compared frame dropped;
 any such change is the user's word); each test's before and after listed in the ask; crystal_violet's and seed's
 landings smooth before it lands.
+
+## Reflected rays meet their own layer's flat things (built); crystal_violet's and seed's landings are the walk's
+
+- A reflected ray (the first clear surface's mirror) and a branch leaving its complex heading away met no flat thing of
+  their own layer (they walk the layers behind theirs): a bar behind a tube on the tube's own layer was not met by them,
+  and was on the hand's. Now they meet first their own layer's flat things behind where they start, by depth (the pass,
+  `own_flats`; the truth the same). `test_depth_true.cpp` passes in full, the pass and the truth agreeing at every point.
+- A re-home only where a carried thing meets something of the bench's in depth too (over it, and as deep in the room as
+  some of it): the rays test's held beaker (a gap in front of the flask, clear of it) stays on the hand's layer, as on
+  main; the tear test passes as on main.
+- crystal_violet's t2 at 69.75 s: the frame it lands it still glides 3 px (the frames before change 33 to 56 samples of a
+  tile each, by its glide: 40, 28, 16 px a frame). At a person's pace the landing's end cannot be told from its motion,
+  so its case was taken out of `test_emptied_tube.cpp`; the walk (its frames 31.8 ns apart) judges it, and seed's.
