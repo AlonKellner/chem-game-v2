@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <fstream>
 #include <memory>
 #include <numbers>
@@ -489,6 +490,9 @@ TEST_CASE("balloon: puzzle 35 played action by action, the balloon's shape is co
 	for (size_t k = 0; k < now.size(); ++k) {
 		MESSAGE(now[k].action << ": shape asked " << before[k].asks << " -> " << now[k].asks << " times, compared " << before[k].compares << " -> "
 			<< now[k].compares << ", items swept by hit tests " << before[k].sweeps << " -> " << now[k].sweeps);
+		std::fprintf(stderr, "[1647] %s: asked %lld -> %lld, compared %lld -> %lld, swept %lld -> %lld\n", now[k].action.c_str(), static_cast<long long>(before[k].asks),
+			static_cast<long long>(now[k].asks), static_cast<long long>(before[k].compares), static_cast<long long>(now[k].compares), static_cast<long long>(before[k].sweeps),
+			static_cast<long long>(now[k].sweeps));
 		compared_now += now[k].compares;
 		compared_before += before[k].compares;
 	}
