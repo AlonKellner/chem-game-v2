@@ -1401,7 +1401,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			if (resolved[i].shaped != nullptr || resolved[j].shaped != nullptr) {
 				continue;
 			}
-			if (bends_in(j) && resolved[j].layer == resolved[i].layer && (stands_in(i) == static_cast<int>(j) || stands_in(j) == static_cast<int>(i) || (!cut && overlaps(i, j)))) {
+			// (Stage 1616, inbox q1736: a layer only a depth) the hand's and the bench's glassware that overlap are one complex,
+			// each at its own depth: one carried in front of another is traced with it as it is once it stands by it
+			const bool hand_or_bench = resolved[i].layer <= 1 && resolved[j].layer <= 1 && resolved[i].tubing == nullptr && resolved[j].tubing == nullptr;
+			if (bends_in(j) && (resolved[j].layer == resolved[i].layer || hand_or_bench) && (stands_in(i) == static_cast<int>(j) || stands_in(j) == static_cast<int>(i) || (!cut && overlaps(i, j)))) {
 				joined[find(i)] = find(j);
 			}
 		}
@@ -1412,6 +1415,20 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		std::map<size_t, std::vector<size_t>> sets;
 		for (size_t i = 0; i < many; ++i) {
 			sets[find(i)].push_back(i);
+		}
+		// (Stage 1616) a complex of the hand's and the bench's on the bench's layer, each body where it stands in the room
+		for (const auto &[key, members] : sets) {
+			(void)key;
+			int lowest = OPTICS_LAYERS;
+			for (const size_t m : members) {
+				lowest = std::min(lowest, resolved[m].layer < 0 ? 0 : resolved[m].layer);
+			}
+			for (const size_t m : members) {
+				if (resolved[m].layer > lowest) {
+					resolved[m].depth -= static_cast<float>(static_cast<double>(resolved[m].layer - lowest) * room.gap_px);
+					resolved[m].layer = lowest;
+				}
+			}
 		}
 		for (auto &[key, members] : sets) {
 			(void)key;
@@ -1558,7 +1575,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		if (count == MAX_BODIES || (body.item == nullptr && !thing) || (body.shape != OpticsBody::Bar && (!(body.w > 0.0f) || !(body.h > 0.0f)))) {
 			continue;
 		}
-		nearest = std::max(nearest, layer_of(body));
+		nearest = std::max(nearest, layer_of(bodies[static_cast<size_t>(each - resolved.data())])); // (Stage 1616: as given: one of the hand's in a complex of the bench's is the hand's still)
 		if (thing) {
 			// a thing of the lab that is no vessel (Stage 22): a shape, of a set of spectra things share
 			const int at = HEADER_VECS + count * BODY_VECS;

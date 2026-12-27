@@ -86,3 +86,16 @@ alone part is alike and the overlap is not: 862 samples differ, by up to 62.9 (L
 
 Baseline, governed (`make pass-times PLAY=data/plays/carried.json GOVERNED=1`, the Mac, on 1056d7199): across 4.69 ms
 (mean 5.44, worst 10.32), before another 4.26, set down 4.36, close 4.80, to pour 4.10, pour 5.42, upright 4.95.
+
+## Step 1 (built): the hand's and the bench's glassware that overlap are one complex, each at its own depth
+
+optics_scene.cpp (Stage 114's complexes): glassware of the hand's layer and of the bench's that overlap join, and the
+complex stands on the bench's layer, each body at its depth there (`depth - (layer - lowest) * gap`: where it stands in
+the room is unchanged). Tubing keeps its own layers (the user's Stage 96 rule). The header's nearest layer is taken from
+the bodies as given (one of the hand's in a bench complex is still the hand's: the eye's start does not move as it
+passes over things). `test_depth_true.cpp` passes (0 samples differ).
+
+The landing test is as on main (the same six frames, 5 to 8 samples): what is left is a flat thing (a clamp's bar, a
+stand's base) and glassware of one layer. Stage 114's walk: "nothing meets another thing of its own layer", so on the
+hand's layer the syringe's glass shows the bar behind it bent, and on the bench's not at all. Step 2: a layer's flat
+things met by a ray in its complex by their depth, as those of a layer behind are.
