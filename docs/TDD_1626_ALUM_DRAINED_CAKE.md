@@ -38,3 +38,8 @@ The 0.1 of the long case and the report's tolerances are as they were.
 ## Records
 
 Alum's verify records, pace parts and times are made again: the drains and the drying are longer.
+
+As made: alum's verify records (17 readings), its points (the last at the drained, dried cake), its times. Its pace is
+dearer than what it owed: the most steps in a sample 1718 (1520 owed), at 100x all its steps 6761 (6361 owed): the
+same carried acid film Stage 773 brought and Stage 1376 owes the fix of, held longer by the drying to 0.02 g. Recorded
+as owed (the ceilings as they were), for the inbox to accept or send back.

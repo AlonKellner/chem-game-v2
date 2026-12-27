@@ -43,105 +43,122 @@
 			}
 		},
 		"alum": {
-			"all_steps": 19152,
+			"all_steps": 16848,
 			"most_steps": 233,
-			"samples": 261,
+			"samples": 215,
 			"worst": 22.1,
 			"work_all": 365203832671,
 			"work_most": 4404937032,
 			"x100": {
 				"all_steps": 4440,
 				"most_steps": 215,
-				"samples": 261,
+				"samples": 215,
 				"worst": 26.5,
 				"work_all": 83360326170,
 				"work_most": 4287867074
 			},
 			"parts": [
 				{
-					"all_steps": 5344,
-					"most_steps": 233,
-					"samples": 82,
-					"work_all": 87506683847,
-					"work_most": 4017000305,
+					"all_steps": 4729,
+					"most_steps": 213,
+					"samples": 71,
+					"work_all": 74486340420,
+					"work_most": 3414193695,
 					"x100": {
-						"all_steps": 1458,
-						"most_steps": 215,
-						"samples": 82,
-						"work_all": 22859303949,
-						"work_most": 3481659279
+						"all_steps": 1524,
+						"most_steps": 219,
+						"samples": 71,
+						"work_all": 22535055382,
+						"work_most": 3336249703
 					},
-					"points": "c762891a85a33c6ba0d85971088f1242c89c"
+					"points": "a0e3fdf853b6a70a23e832750a65a490abc4"
 				},
 				{
-					"all_steps": 3660,
+					"all_steps": 3060,
 					"most_steps": 60,
-					"samples": 61,
-					"work_all": 65276935802,
+					"samples": 51,
+					"work_all": 58303277557,
 					"work_most": 1128097933,
 					"x100": {
-						"all_steps": 557,
+						"all_steps": 574,
 						"most_steps": 10,
-						"samples": 61,
+						"samples": 51,
 						"work_all": 10062220355,
 						"work_most": 174498717
 					},
-					"points": "c762891a85a33c6ba0d85971088f1242c89c"
+					"points": "a0e3fdf853b6a70a23e832750a65a490abc4",
+					"owed": {
+						"why": "since Stage 773; Stage 1376 owes the fix (the inbox, q1310 and q1392): alum's carried acid film holds the guide; and since Stage 1626 (its cake drained before each wash and dried to 0.02 g of water: the same film, held longer), the same fix owed",
+						"x100": {
+							"most_steps": 18,
+							"work_all": 10414303397,
+							"work_most": 311630058
+						}
+					}
 				},
 				{
-					"all_steps": 3603,
+					"all_steps": 2886,
 					"most_steps": 63,
-					"samples": 60,
-					"work_all": 57291215687,
+					"samples": 48,
+					"work_all": 50816629404,
 					"work_most": 949992938,
 					"x100": {
-						"all_steps": 596,
+						"all_steps": 590,
 						"most_steps": 12,
-						"samples": 60,
+						"samples": 48,
 						"work_all": 10172465007,
 						"work_most": 172873821
 					},
-					"points": "c762891a85a33c6ba0d85971088f1242c89c"
+					"points": "a0e3fdf853b6a70a23e832750a65a490abc4",
+					"owed": {
+						"why": "since Stage 773; Stage 1376 owes the fix (the inbox, q1310 and q1392): alum's carried acid film holds the guide; and since Stage 1626 (its cake drained before each wash and dried to 0.02 g of water: the same film, held longer), the same fix owed",
+						"work_all": 50816629404,
+						"work_most": 1341584097,
+						"x100": {
+							"most_steps": 27,
+							"work_all": 11407672945,
+							"work_most": 456896512
+						}
+					}
 				},
 				{
-					"all_steps": 5718,
+					"all_steps": 6056,
 					"most_steps": 159,
-					"samples": 57,
+					"samples": 43,
 					"work_all": 112663299198,
 					"work_most": 4325841656,
 					"x100": {
 						"all_steps": 1370,
 						"most_steps": 155,
-						"samples": 57,
+						"samples": 43,
 						"work_all": 30578680652,
 						"work_most": 4209115682
 					},
-					"points": "c762891a85a33c6ba0d85971088f1242c89c",
+					"points": "a0e3fdf853b6a70a23e832750a65a490abc4",
 					"owed": {
-						"why": "since Stage 773 (the inbox, q1310 and q1392): alum's carried acid film holds the guide; Stage 1376 (the guide judging a species by its components' share) owes the fix",
-						"all_steps": 6485,
-						"most_steps": 1520,
-						"work_all": 191073405633,
-						"work_most": 57372604196,
+						"why": "since Stage 773 (the inbox, q1310 and q1392): alum's carried acid film holds the guide; Stage 1376 (the guide judging a species by its components' share) owes the fix; and since Stage 773; Stage 1376 owes the fix (the inbox, q1310 and q1392): alum's carried acid film holds the guide; and since Stage 1626 (its cake drained before each wash and dried to 0.02 g of water: the same film, held longer), the same fix owed",
+						"most_steps": 1718,
+						"work_all": 208814716717,
+						"work_most": 71014549355,
 						"x100": {
-							"all_steps": 3737,
-							"most_steps": 1526,
-							"work_all": 130686371414,
-							"work_most": 57391902086
+							"all_steps": 4035,
+							"most_steps": 1718,
+							"work_all": 159538007455,
+							"work_most": 71008338654
 						}
 					}
 				}
 			],
 			"owed": {
-				"why": "since Stage 773; Stage 1376 owes the fix (the inbox, q1392); and since Stage 773 (the inbox, q1310 and q1392): alum's carried acid film holds the guide; Stage 1376 (the guide judging a species by its components' share) owes the fix",
-				"most_steps": 1520,
-				"work_all": 401941498446,
-				"work_most": 57346965146,
+				"why": "since Stage 773 (the inbox, q1310 and q1392): alum's carried acid film holds the guide; Stage 1376 (the guide judging a species by its components' share) owes the fix; and since Stage 1626 (its cake drained before each wash and dried to 0.02 g of water: the same film, held longer), the same fix owed",
+				"most_steps": 1718,
+				"work_all": 394562474158,
+				"work_most": 70985453385,
 				"x100": {
-					"all_steps": 6361,
-					"most_steps": 1526,
-					"work_all": 173948768247,
-					"work_most": 57352781418
+					"all_steps": 6761,
+					"most_steps": 1718,
+					"work_all": 204506884412,
+					"work_most": 70994556206
 				}
 			}
 		},
