@@ -379,7 +379,32 @@ code and named the recipe instead: 2a plus a slot-only goal (no `item`, so `stri
 in, and the bars left to heal.
 
 That case is now in the stage -- "a lost goal's bar stays empty while its bars heal (Stage 1644)" -- and it reads the
-rectangles drawn in the chip's bar row before the loss and after 4 s of healing, with the chip's own "lost" at full
+rectangles drawn in the chip's bar row before the loss and after the healing, with the chip's own "lost" at full
 strength as the proof that the strip was drawn at all. What stays true of the old paragraph is only this: every
 puzzle in `data/puzzles` whose goal can be lost carries a vessel, so a player meets this on no shipped bench today;
 the case builds the bench it needs, as the one-frame case already did.
+
+**And the case as first written still proved nothing** (found in the fourth review, which read it against the code
+instead of against my account of it). Three things were missing, each of them enough on its own to let the case pass
+with `goal_way`'s mend taken out:
+
+| What was missing | Why the case passed without the mend | What it does now |
+| --- | --- | --- |
+| Card values were shown (2a declares no limits) | `goal_counted` is false, so the bar never takes the by-terms path the mend guards -- it read `g.progress`, which `goal_progress` had already set to 0 | The bench sets `limits.card_values` false |
+| Slot 4 was empty | `goal_way` reads a term only of what is held, so with nothing handed in it counts none met and fills nothing, mend or no mend | `{"do": "submit", "item": "empty", "slot": 4}` |
+| The hands had 4 s to heal, at 1/600 a second | The term asks 0.99, so the present reading could not meet it either way | It runs frames until `view().hands >= 0.995`, waiting on the reading itself, and REQUIREs that it got there |
+
+So the mend's cover is real now: the term IS met by the present reading, the slot IS full, the by-terms path IS taken,
+and the only thing keeping the bar empty is `goal_way`'s own `g.lost` branch.
+
+**The fourth review's other four.** The Storage slot was told in three places (changelog, architecture, the comment on
+`goal_lost_eased`) to read the one eased share, and it did not: `paint_slots` read the raw `g->lost && lost_shown()`,
+so with Storage open on a failed bench the slot's word, its dot and its "now" line turned over in one frame at every
+set-down and pick-up, while the pill beside them eased -- this stage's own SM1 instrument catching this stage for the
+second time. The slot reads `lost_eased` now; a word cannot crossfade as a colour can, so the two words are drawn over
+each other, each at its own share, as the goal chip's own words already were. The `data/sources.json` entry for 2a
+still said each goal asks "each bar of the person at least 0.5 (half)", which this stage raised to 0.99 in twelve
+terms: the entry says 0.99, with its ground (a rule of the bench, not a threshold of injury; what hurts the person is
+sourced where it was). A goal label's "progress" chip still read "0 %" of a goal lost for good, in the tree as on the
+screen, where the changelog says a lost goal is drawn as lost in every place a goal is drawn: it says "lost", behind
+`lost_shown()`. And a merge had left three lines of a replaced sentence in the changelog, which are gone.

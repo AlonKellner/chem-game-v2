@@ -557,6 +557,12 @@ auto Ui::Impl::ring_value(const HudLabel &l, const std::string &action) const ->
 			continue;
 		}
 		if (action == "progress") {
+			// (Stage 1644, found in the second review) a lost goal reads "lost" here too, on the screen and in the
+			// tree: "0 %" is what a goal not yet begun reads, and the changelog says a lost goal is drawn as lost in
+			// every place a goal is drawn. Behind `lost_shown()`, as every other telling of the loss is.
+			if (g.lost && lost_shown()) {
+				return "lost";
+			}
 			return g.met ? std::string("met") : text_of("%.0f %%", std::floor(100.0 * g.progress));
 		}
 		if (action == "counts") {

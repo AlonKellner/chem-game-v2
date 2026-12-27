@@ -145,7 +145,9 @@ TEST_CASE("puzzle 2a: set down in the wrong place, a beaker leaves its goal unme
 // (Stage 1645) the second form: the hot beaker (82 C, Stage 1551) puts heat into a bare hand, and the goals hold the bars whole: "no heat reaches the hands", a lab rule, not a claim that a small reading is an injury
 TEST_CASE("puzzle 2a: bare-handed, heat reaches the hands however quickly the hot beaker is carried, and its goal stays unmet; with gloves it is met (Stage 1645)") {
 	for (const bool gloves : { false, true }) {
-		INFO((gloves ? "gloves on" : "bare hands")); // (doctest builds a message by <<: a bare ternary does not parse)
+		// std::string, not two literals: a ternary of them is a `const char *`, which doctest streams as the POINTER --
+		// this very line logged "0x105d9edf7" beside each of its messages until the fourth review's run was read.
+		INFO(std::string(gloves ? "gloves on" : "bare hands"));
 		auto ui = opened();
 		float px = 960.0f, py = 540.0f, ix = 0.0f, iy = 0.0f, mx = 0.0f, my = 0.0f;
 		if (gloves) {
@@ -1040,8 +1042,13 @@ TEST_CASE("at a person's pace: with Storage open a lost slot says lost, and the 
 // the card's own "Waiting does not take it back".
 TEST_CASE("at a person's pace: a lost goal's bar stays empty while its bars heal (Stage 1644)") {
 	nlohmann::json mine = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
+	// (Stage 1644, found in the second review) THREE things this case lacked, each of which made it pass with the mend
+	// taken out: card values hidden, so `goal_counted` takes the by-terms path at all; a vessel handed into the slot,
+	// without which `goal_way` reads no term and counts none met; and the hands healed past the 0.99 the term asks, so
+	// that the present readings DO meet it and an unmended `goal_way` has something to fill the bar with.
+	mine["limits"] = nlohmann::json{ { "card_values", false } };
 	mine["goals"].push_back(nlohmann::json{ { "id", "unhurt" }, { "name", "nothing reached your hands" }, { "slot", 4 },
-		{ "terms", nlohmann::json::array({ nlohmann::json{ { "quantity", nlohmann::json{ { "what", "hands" }, { "measure", "of itself" } } },
+		{ "terms", nlohmann::json::array({ nlohmann::json{ { "quantity", nlohmann::json{ { "what", "hands" } } },
 			{ "compare", "at_least" }, { "value", 0.99 } } }) } });
 	std::string why;
 	std::unique_ptr<lab::Ui> shown_ui = lab::Ui::open(mine.dump(), why);
@@ -1085,9 +1092,19 @@ TEST_CASE("at a person's pace: a lost goal's bar stays empty while its bars heal
 	REQUIRE(ui.locate("item:spot_c", mx, my));
 	walk(ui, px, py, mx, my, 50);
 	click(ui, mx, my);
-	for (int f = 0; f < 240; ++f) { // 4 s: the hands heal, and a lost goal must not heal with them
+	// the vessel handed into the slot: with the slot empty `goal_way` reads no term at all and counts none met, so the
+	// bar is empty whatever the mend does, which is how this case passed without it.
+	std::string why_in;
+	REQUIRE_MESSAGE(ui.lab().command(R"({"do": "submit", "item": "empty", "slot": 4})", why_in), why_in);
+	// and the hands healed PAST what the term asks (1/600 a second, data/breath.json), waited for by the reading
+	// itself rather than a guessed count of frames. The bar is read from the lab, not from the screen.
+	int healing = 0;
+	for (; healing < 60 * 60 * 20 && ui.lab().view().hands < 0.995; ++healing) {
 		ui.frame(1.0 / 60.0);
 	}
+	const double healed = ui.lab().view().hands;
+	REQUIRE_MESSAGE(healed >= 0.995, "the hands never healed past what the goal asks: " << healed << " after "
+										<< healing / 60 << " s, so an unmended goal_way would have nothing to fill with");
 	// `view()` HANDS BACK A VALUE: a pointer into the vector a range-for bound would dangle the moment the loop ended,
 	// and reading it gave `lost=false, progress=0` of a goal the screen was drawing as lost in the same frame.
 	const std::vector<lab::Goal> goals_now = ui.lab().view().goals;
@@ -1095,8 +1112,12 @@ TEST_CASE("at a person's pace: a lost goal's bar stays empty while its bars heal
 	REQUIRE_MESSAGE(found != goals_now.end(), "the slot-only goal is not on the bench");
 	const lab::Goal *lost = &*found;
 	const int after = bars();
-	MESSAGE("the slot-only goal: lost=" << lost->lost << ", progress=" << lost->progress << "; bar rectangles "
-					 << before << " before, " << after << " after; the chip says lost at " << says("lost"));
+	MESSAGE("the slot-only goal: lost=" << lost->lost << ", progress=" << lost->progress << ", hands " << healed
+					 << " after " << healing / 60 << " s of healing; bar rectangles " << before << " before, " << after
+					 << " after; the chip says lost at " << says("lost"));
+	// what the term itself now reads, so the counterfactual is named in the record and not only in the TDD: this term
+	// IS met by the present reading, and only `goal_way`'s own `g.lost` branch keeps it out of the bar.
+	REQUIRE_MESSAGE(found->terms.size() == 1, "the slot-only goal lost its term");
 	CHECK_MESSAGE(lost->lost, "a bare hand on the 82 C beaker did not lose the slot-only goal");
 	CHECK_MESSAGE(lost->progress == 0.0, "the lab still gives a lost goal progress: " << lost->progress);
 	CHECK_MESSAGE(says("lost") > 0.9f, "the chip never said lost: the strip was not drawn, and the bar below proves nothing");

@@ -34,15 +34,22 @@
   walk and a click run among them, and had to pick the beaker up where it now STANDS, since looking up its place once
   and clicking the bare bench later left the hand empty and the card with nothing to fade. The old sentence's tail
   read as nonsense, a merge of two drafts; this is what it meant to say.
-  OLDTAILwatch every frame
-  itself, and had to pick the beaker up where it now STANDS, since looking up its place once and clicking the bare
-  bench later left the hand empty and the card with nothing to fade.
 - A lost goal's bar stops healing, and the rest of the review's findings: `goal_way` returns none for a lost goal (a
   goal counted by terms read its way from the present readings alone, so its segments filled again as the bar healed,
   against the card's own "Waiting does not take it back"); `short_of` is reckoned from the words actually drawn, since
   a lost goal with an empty slot turned its fading "open" from DIM to INK in one frame at a set-down -- this stage's
   own instrument catching this stage; a label's disc is centred on itself, not on its first row, so it no longer sits
   a pixel proud of its own rect; and `goal_lost_line` calls `goal_lost_words` instead of repeating its loop.
+- The fourth review's five, all taken. **The Storage slot is eased like everything else**: `paint_slots` read the raw
+  flag where the changelog, the architecture and its own comment all said it read the one eased share, so with Storage
+  open on a failed bench its word, its dot and its "now" line turned over in a single frame at every set-down and
+  pick-up (SM1) -- it reads `lost_eased` now, drawing the old word and "lost" over each other at their own shares,
+  since a word cannot crossfade as a colour can. **A goal label's "progress" chip says "lost"** instead of "0 %", on
+  the screen and in the tree. `data/sources.json` says the bench asks 0.99 of each bar, where it still said 0.5
+  (half), with its ground: a rule of the bench, not a threshold of injury. Three lines a merge had left behind in this
+  entry are gone. And **the lost goal's bar case, which passed with the mend taken out**, now hides the bench's card
+  values, hands a vessel into the slot and waits for the hands to heal past 0.99 by the reading itself -- without all
+  three, the by-terms path the mend guards was never taken at all.
 - A bench opened again carries nothing of the last one's loss. Remembering the card's words so they could outlive
   their line (above) made them outlive their BENCH as well: the frame a bench opens takes its own branch and returns
   before the card's easing, so a player obeying the card's own "Start the puzzle again" met the old loss on the fresh

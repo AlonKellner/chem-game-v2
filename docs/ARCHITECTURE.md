@@ -550,13 +550,16 @@ header. The clauses stage by stage follow, a section a layer.
   says the bench was once solved -- set from `all_goals_met` at any detection, and never cleared, because the lift that
   scalds a hand takes the beaker off its mark in the same command and the goals read "not met" at every fall). The screen shows them where that goal is drawn -- EVERY place one is drawn: the goals' pill
   (`Ui::Impl::paint_goals_pill`, `src/ui_booknotes.cpp`) crossfades an open ring into a red cross for a lost goal,
-  Storage's slot (`src/ui_paint.cpp`) says "lost" and never draws a term's "now" line in green on one, `ui_labels.cpp` crosses the
+  Storage's slot (`src/ui_paint.cpp`) crossfades "lost" over the word it had, by that same eased share, and never draws a
+  term's "now" line in green on one, `ui_labels.cpp` crosses the
   box a met goal ticks and writes "lost" on the label's second line, and `Ui::Impl::goal_lost_draw` (`ui_goal_strip.cpp`)
   puts the reason at the strip's corner, with no chip needed under it (puzzle 2a's goals are all on labels, so its strip
   is empty) and only once `hand_carry_on` is false, so nothing is read to a player mid-carry. What each of the three
   draws of a loss is ONE eased share per goal id, `Ui::Impl::goal_lost_eased` and `lost_eased` (`src/ui_impl.hpp`),
   crossfaded over 0.25 s in `ease_goal_strip` for every game goal of the bench and not for the strip's own alone: it
-  lived in `GoalChip`, which a goal carrying a vessel never has, so the pill and the slot changed in one frame (SM1). The
+  lived in `GoalChip`, which a goal carrying a vessel never has, so the pill and the slot changed in one frame (SM1), and
+  the slot went on reading the raw flag for a round after that (the second review found it; a word is crossfaded by
+  drawing both, each at its own share, since a string cannot be eased as a colour can). The
   same function now lets a goal or spoil that names neither item nor slot hold, reading its terms with no item: those are
   the person's own quantities, and such a goal could never hold before.
   Stage 1637 (a carried vessel spills what rides up its wall, `docs/TDD_1637_THE_SPILL.md`): `Lab::Impl::carry_swell`
