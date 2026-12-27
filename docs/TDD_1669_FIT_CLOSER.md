@@ -33,6 +33,16 @@ proportion, a grid-wide one at the grid, and the top bar and the booknotes' colu
 
 Fail first (on main): the wheel took each bench to 1x (no scale above 1), and the fit's margin was 0.25.
 
+## The way to a bar (the gate's `verify_golden.tap`, person mode)
+
+With the closer fit the `tap` lesson opens at the 4x cap and its drop target `square:40,16` is no longer in the first view,
+so the person presses "whole" and the second step's bar press is at 1x. Traced on the runners: at 1x the vessel under the
+tap is 46 px wide and its drawn body is narrower than the gap to its bar, so a hand going straight from the vessel to its
+bar crossed a place that was neither (`stand_vessel` -1 at the press, the bar gone, no fill). A real player's hand does the
+same. Mended in `tap_stand_frame` (`ui_tap.cpp`): the bar's hover zone is the hull of the vessel as drawn and the bar's zone,
+a general rule (the way to a control is the control's), not a lesson's. The golden is not re-recorded, no limit widened.
+Test: `test_fit_closer.cpp`, the whole view, a hand from up-left to the vessel, rested, straight to the bar, a press: the tap opens.
+
 ## Tests whose measure changed (the user, play note 4, 2026-12-27)
 
 `test_view.cpp`: the Stage 290 fit case (name, the fitted scale `ROOM_W / (460 * 1.1)` from `1.5`, the box's left edge at
