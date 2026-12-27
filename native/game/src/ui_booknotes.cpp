@@ -753,7 +753,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			const auto c = card_colours.find(v.id);
 			const std::vector<uint32_t> colours = c != card_colours.end() ? c->second.first : std::vector<uint32_t>{ tint.value_or(0xc8dcf0ffu) };
 			const double held = v.held_ml();
-			paint_bar(bar, std::min(held, bar.capacity), text_of("%.0f mL", held * bar.scale), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR);
+			paint_bar(bar, std::min(held, bar.capacity), text_of("%.0f mL", held * bar.scale), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR, hud_layer_of == i ? hud_layer : -1);
 			hud_bars.emplace_back(i, bar);
 		}
 		const auto fit = [](const std::string &t, size_t most) { return t.size() > most ? t.substr(0, most - 1) + "." : t; };
