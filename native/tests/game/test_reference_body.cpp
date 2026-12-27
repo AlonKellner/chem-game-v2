@@ -472,11 +472,19 @@ bool wait_answer(Hand &hand, const Box &box) {
 		std::this_thread::sleep_for(std::chrono::milliseconds(16));
 	}
 	hand.pause(1.0);
-	return element_of(hand, "page:predict:result").has_value() && wheel_to(hand, box, "page:predict:result", 0.0f, 0.6f * box.h);
+	return element_of(hand, "page:predict:result").has_value() && wheel_to(hand, box, "page:predict:result", 0.0f, box.h);
 }
 
 // an answer shown in the tab: its box's ground is painted (a box taller than the view too), and everything the tab drew is within it (RB1)
 void check_answer_painted(Hand &hand, const Box &box, const std::string &what) {
+	// the page scrolled back up to the box's top (a part fades as it passes the view's edge: its ground is there where it is in view)
+	hand.glide(box.x + box.w * 0.5f, box.y + box.h * 0.5f, 0.3);
+	float px = 0.0f, py = 0.0f;
+	for (int notch = 0; notch < 120 && !(hand.seen("page:predict:with", px, py) && box.has(px, py) && py <= box.y + 0.35f * box.h); ++notch) {
+		hand.ui->zoom(hand.x, hand.y, 1.1f);
+		hand.pause(0.45);
+	}
+	REQUIRE_MESSAGE(hand.seen("page:predict:with", px, py), what << ": the box's top is not reached");
 	const Extra body = body_of(hand, box);
 	CHECK_MESSAGE(check_RB1(body.list, body.first, body.count, box) == "", what << ": " << check_RB1(body.list, body.first, body.count, box));
 	const float s = std::min(1.0f, box.w / 530.0f);
