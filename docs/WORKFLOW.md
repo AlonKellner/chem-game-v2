@@ -259,7 +259,8 @@ answered, in the background; `AGAIN=1` anew; `WITHOUT_GATE='why'`, Stage 1639), 
 `make review-check [B=stage-N]`: whether a sign-off would be refused for it, and why. `make review-audit` (Stage 1632): the day's audit
 by Fable; `make review-card`: what the reviews cost and were worth. `make review-shadow [SHOW=1]` (Stage 1642): twenty
 unreviewed Opus stages read after they land, blocking nothing. `tools/review/`: `required.json` who needs one
-(the user's file), `routing.json` who reviews what, `prompt_vN.md` what the reviewer is told. The inbox goes past it with a reason
+(the user's file), `routing.json` who reviews what, `prompt_vN.md` what the reviewer is told. (Stage 1668) What judges is compared with main: a test the
+stage added itself, never on main, may go where the reviewer says no cover is lost. The inbox goes past it with a reason
 alone: `make inbox-decide ... REVIEW_OVERRIDE='why'`.
 
 ## Sign-off: the inbox (Stage 599)
@@ -606,7 +607,7 @@ nor is replaced by it.
   wait for that branch to land, merge main, then make land again; the sign-off stands). About a second a branch;
   `LAND_CONFLICTS=0` queues it all the same.
   (Stage 870) **A branch's own gate runs the cover** (the tests that between them run every line; those the map does not
-  hold, the golden records and the scripts all run) and the Godot suite only where the branch changes what it tests: its
+  hold, the golden records and the scripts all run; (Stage 1672) and every test case of 1 s or less, `GATE_COVER_QUICK_S`) and the Godot suite only where the branch changes what it tests: its
   train runs what is left.
   (Stage 447) **A branch whose own gate failed boards no train.** Its own gate is CI's commit gate on its tip (stage.yml,
   the branch merged with main), or on the nearest commit below it whose gate judged something, every commit since it

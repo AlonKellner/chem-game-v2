@@ -85,6 +85,7 @@ const Command COMMANDS[] = {
 	{ "cap", &Lab::Impl::cmd_cap, 0 },
 	{ "pump", &Lab::Impl::cmd_pump, 0 },
 	{ "pour", &Lab::Impl::cmd_pour, 0 },
+	{ "drop", &Lab::Impl::cmd_drop, 0 }, // (Stage 1631)
 	{ "tip", &Lab::Impl::cmd_tip, 0 },
 	{ "fill", &Lab::Impl::cmd_fill, 0 },
 	{ "under", &Lab::Impl::cmd_under, 0 },
@@ -2104,6 +2105,49 @@ bool Lab::Impl::cmd_pump(const json &c, std::string &why) {
 		return false;
 	}
 	return true;
+}
+
+// `drop` (Stage 1631, GAME_SPEC §13 A dropper): one press of a dropper's bulb over a vessel lets one drop go off its tip: the drop of
+// its tip's law (`lip_drop_m3`, Stage 1625), or all it holds if less, no warning; an empty one warns and does nothing (the user's
+// rule: warn, don't refuse). A press of a vessel with no delivery outlet is refused: no tip to hold a drop.
+bool Lab::Impl::cmd_drop(const json &c, std::string &why) {
+	int from = -1, to = -1;
+	if (!item(c, "from", Kind::Vessel, from, why)) {
+		return false;
+	}
+	if (c.contains("to") && !item(c, "to", Kind::Vessel, to, why)) { // (named, whether it holds anything or not: an empty press answers as a full one)
+		return false;
+	}
+	const Item &x = items[static_cast<size_t>(from)];
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	if (g == nullptr || !(g->outlet && g->delivery_s > 0.0)) {
+		why = refuse("has_no_tip_to_drop_from", "\"{id}\" has no tip to let a drop go from", { { "id", x.id } });
+		return false;
+	}
+	if (to < 0 && x.pours_into < 0) {
+		why = refuse("not_over_vessel_name_one", "\"{id}\" is not over a vessel: name one, \"to\"", { { "id", x.id } });
+		return false;
+	}
+	const double there = liquid_m3(x) - bed_keeps_m3(x);
+	if (!(there > 0.0)) {
+		note(Notice::Warning, x.id, "\"" + x.id + "\" is empty: nothing to drop");
+		return true;
+	}
+	if (!(lip_drop_m3(x) > 0.0)) {
+		why = refuse("no_drop_known_for_this_liquid", "\"{id}\" holds a liquid whose drop is not known (no surface tension or density on record)", { { "id", x.id } });
+		return false;
+	}
+	const double drop = std::min(lip_drop_m3(x), there);
+	json pour = { { "do", "pour" }, { "from", c.at("from") } };
+	if (c.contains("to")) {
+		pour["to"] = c.at("to");
+	}
+	if (drop < there) {
+		pour["ml"] = drop * 1.0e6;
+	} else {
+		pour["all"] = true; // (the last drop: all it holds)
+	}
+	return cmd_pour(pour, why);
 }
 
 // `pour` (GAME_SPEC §13)

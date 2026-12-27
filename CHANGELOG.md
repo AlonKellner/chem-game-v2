@@ -290,6 +290,66 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1672.0 (2026-12-27, Stage 1672; a quick test is never left out of a branch's gate)
+
+- `docs/TDD_1672_THE_QUICK_ONES_RUN.md`. A branch's gate runs every test case of 1 s or less that the change reaches; its
+  cover chooses among the slower ones alone. Stage 1648's gate had left out the one that failed on its train. Tooling alone.
+
+## 0.1668.2 (2026-12-27, Stage 1655; iron's rusting held per area, its texts say what the model gives)
+
+- `lab_tests.layers_boil.1` and `layers_boil_user.3` known wrong since Stage 890 (the user, 2026-12-27): a dissolved air gas brings the lower layer to its bubble point, and the bubbles' share of work at the interface (Stage 1192) overturns the layers before they boil; until a sourced law for what bubbles stir across a density step.
+- Stage 890's pace owed by the inbox's word (1801/1802, q1812): ammine x100 work_most 1.32 of its record and rates 1.24, both measured; specific_heat x100 work_most held at 656 M under Stage 1049's debt.
+- `docs/TDD_1655_IRON_RATE_PER_AREA.md`. A lump of iron in still aerated water rusts at 3.3 uA/cm2 (0.038 mm a year), held
+  beside NISTIR 90-4266's 7.6 to 10; the texts said a tenth of a millimetre. Stage 890 took the measured whole rate for the
+  surface's step and put transport in series again. The reaction's explanation, the simplification and the changelog now
+  say what the game gives; the test replaces one that only multiplied the constant back out.
+
+## 0.1668.1 (2026-12-27, Stage 1664; a dropper over a vessel offers "let a drop go")
+
+- `docs/TDD_1664_THE_HANDS_PRESS.md`. A filled dropper (or marked pipette) carried over a vessel offers the chip "let a drop go": each press lets one drop of the tip's law go (`drop`, Stage 1631), the chips staying; no slider or amount for it, and they close with the last drop. Gesture `drop_a_drop`; the `do drop` excuse is gone. No other behaviour changes.
+
+## 0.1668.0 (2026-12-27, Stage 1668; what judges is compared with main)
+
+- `docs/TDD_1668_JUDGED_AGAINST_MAIN.md`. A re-review no longer blocks a stage for dropping a test it had added itself and that was never on
+  main, where the reviewer says no real cover is lost (the user, 2026-12-27). What is on main blocks as before. Tooling alone.
+
+## 0.1662.5 (2026-12-27, Stage 1647; a balloon's shape held for each view alone)
+
+- `docs/TDD_1647_A_BALLOON_HELD_FOR_EACH_VIEW.md`. Fix forward of Stage 1429: a pointer move over a bench with a filled
+  balloon and a burner's card up cost about 309 ms: the cabinet's balloon (0 mL) and the outbox's (792 mL) bear one id and took
+  turns on one held shape, so every hit test solved afresh and compared (10680 compares, 16020 solves for ten moves on the
+  demo lesson at step 15). Each view of a balloon (by id and place) now has its own entry (a real and an ideal lab side by side still share one). A balloon asked again at the same state is now
+  answered with no solving or comparing (a counter, `Ui::balloon_compares`, in the test); no behaviour of the picture moves.
+
+## 0.1662.4 (2026-12-27, Stage 1660; copper_cycle's shares are measured again)
+
+- `docs/TDD_1660_THE_FIRST_THAT_PLAYS.md`. Where an experiment does not play with every reason off, `chem_tool shares` looks for the first
+  reason whose being on lets it play, and now stops there. It says each run's CPU, lab time and why it did not play. No lab behaviour changes.
+
+## 0.1662.3 (2026-12-27, Stage 1658; the layers bar has its boundaries)
+
+- **A line between every two layers of a vessel's bar** (GAME_SPEC §13.26, "The layers bar's boundaries";
+  `docs/TDD_1658_BAR_BOUNDARIES.md`; the user's play of 2026-12-27, item 5d): the bar of a hover card or a pour has a 1 px line of the
+  ink that contrasts with the two layers it divides between every two of them (and its bed and the liquid over it), so
+  two layers of one colour show their boundary; the layer the pointer is on is outlined in the same ink. Tests:
+  `test_bar_boundaries.cpp`, at a person's pace; `test_card_style.cpp` now also reads the burner's knob card and a goal's chip
+  (the minors of 1652's review).
+
+## 0.1662.2 (2026-12-27, Stage 1654; the texts of 27, 40 and 41 say to let the dish cool)
+
+- Since Stage 890 a dish boiled dry breaks on cold water; the hints and explanations of puzzles 27 (hold_salt), 40 (salt_from_two) and 41 (four_clear_cups) now tell the player to let it cool between cups. A test holds the words (`docs/TDD_1654_LET_THE_DISH_COOL.md`).
+
+## 0.1662.1 (2026-12-27, Stage 1631; a dropper and its drop)
+
+- A glass Pasteur dropper (a design row: 150 mm, 1 mL, 7 mm across) and a command `drop` (`from`, `to`): one press lets one drop of its
+  tip's law go (Stage 1625; about 46 mg of water), all it holds if less; an empty press warns and does nothing; a vessel with no outlet is
+  refused. Dropper stage B, its lab half (`docs/TDD_1631_DROPPER_AND_DROP.md`); the screen's press and its gesture follow in a stage of their own. No digest moves; `data/glass_modes.json` gains the dropper's row (made again by `chem_tool glass-modes`, the other rows as they were).
+
+## 0.1662.0 (2026-12-27, Stage 1662; CLAUDE.md names the Front and the Judge)
+
+- `CLAUDE.md`, "Sessions": the user reads the Front session, and the session that answers `make ask` is written to as "Judge" (Stage 1661).
+  The user's own word, 2026-12-27 15:07Z: "Tell Judge to make the edit when it needs to. I approve." No tool, test or limit changes.
+
 ## 0.1661.0 (2026-12-27, Stage 1661; the signing session is named "Judge")
 
 - `docs/TDD_1661_JUDGE.md`. The tools take "Judge" and "Inbox" for the session that answers `make ask`; the queue is the inbox as ever. Tooling
@@ -359,7 +419,7 @@
 ## 0.1657.2 (2026-12-27, Stage 1652; one look for every card)
 
 - **Every card floating over the room has one look** (GAME_SPEC §13.26, "One look for every card";
-  `docs/TDD_1652_CARD_STYLE.md`; the user's play of 2026-12-27, item 5f): the vessel's hover card, the name card and
+  `docs/TDD_1652_CARD_STYLE.md`; the user's play of 2026-12-27, item 5f): the vessel's hover card, the burner's knob card, the name card and
   a source's box in a page or a table share one surface, edge and corner radius (`floating_card`; the hover card
   loses the shadow it had: a shadow cannot fade with a card); a goal's
   chip and a page's boxes share one inset look (`inset_box`). Before, four sets of colours and a square name card
@@ -391,7 +451,7 @@
 
 ## 0.1650.2 (2026-12-23, Stage 890; iron rusts, and iron(II) turns to rust, by the oxygen in its water)
 
-- `docs/TDD_890_IRON_RUSTS.md`. Iron in water under air loses about 0.1 mm a year, none with no oxygen; iron(II) goes to iron(III) hydroxide by
+- `docs/TDD_890_IRON_RUSTS.md`. Iron in water under air loses some 0.04 mm a year (a 2.8 g lump in still water; the measured steel about 0.1: Stage 1655), none with no oxygen; iron(II) goes to iron(III) hydroxide by
   King 1998's five routes, in minutes above pH 8 and hardly at all in acid. Within a factor of 3 at five of six measured points.
 - Known wrong: iron(II) at pH 7 in water with no carbonate goes 8 times too slowly.
 - A gas dissolved in a cell where nothing can use it no longer shortens the step.
