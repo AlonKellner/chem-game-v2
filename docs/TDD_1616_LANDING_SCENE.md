@@ -72,3 +72,17 @@ items, before and after), then why a landing changes them.
 `Pupil::on_frame`), each frame's `SmoothPicture` of `Ui::optics()` compared with the last (`lab::smooth_move`). It
 finds the t2 rows (the tiles the tube glides through count too: the walk's truth leaves a moving body's own; this
 measure does not yet).
+
+## The design (inbox q1736, 2026-12-27: A)
+
+One depth-true pass: bodies that overlap on the screen are traced together by their own depths whatever layer they
+are on; a layer is only a depth (claim 1587 done with it). Conditions: the governed frame time on the carry plays
+before and after (any mark up past ~5 %: back to the inbox before landing); the landing test the gate; the 7 rows
+walked again; split into stages that each land green past two days.
+
+The pass's own test (`test_depth_true.cpp`): a test tube 120 px in front of a beaker, on the hand's layer, and the same
+on the bench's layer at depth -120, read over where it is in front of the beaker and where it stands alone. On main the
+alone part is alike and the overlap is not: 862 samples differ, by up to 62.9 (L*a*b*).
+
+Baseline, governed (`make pass-times PLAY=data/plays/carried.json GOVERNED=1`, the Mac, on 1056d7199): across 4.69 ms
+(mean 5.44, worst 10.32), before another 4.26, set down 4.36, close 4.80, to pour 4.10, pour 5.42, upright 4.95.
