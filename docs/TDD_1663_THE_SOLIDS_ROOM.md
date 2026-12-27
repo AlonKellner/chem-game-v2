@@ -349,8 +349,26 @@ cannot make it pass silently. Nothing asserts battery's stop, and there is no `m
 the solids' room, and it holds battery to the two things that are the room's -- it has no solid, and the solids' line
 is never told of it.
 
-Watch has also agreed that their 190-bench sweep's "0 stopped" is not evidence for the cap, and will run it again on
-this tip counting which benches were ever capped and how much solid each held, so a cap with no solid shows.
+Watch agreed that their 190-bench sweep's "0 stopped" was not evidence for the cap, and ran it again counting which
+vessels were capped and what each held (**run 52181619516**, on `2d25bc6d74` with their own Stage 1680 on it, so
+battery is in it and quiet): **190 benches, 1095 vessels shaken at 20 m/s^2, no lab stopped, and 18 vessels capped --
+every one of them packed with ice or cubes, and not one without solids told the line.** Their readings, solid / liquid
+in mL before the shake:
+
+| where | vessel | solid | liquid |
+| --- | --- | --- | --- |
+| benches | alum bath, ammine bath | 436.3 each | 60.0 each |
+| benches | dew frosted | 138.4 | 15.0 |
+| benches | freezing_ideal bath, freezing_point bath | 120.0 each | 15.0 each |
+| benches | heating_curve cubes | 21.8 | 0.0 |
+| benches | heating_curve ice | 109.1 | 0.0 |
+| puzzles | base_leaves, blue_out, clean_chalk, copper_from_blue, first_crystal: bath | 109.1 each | 15.0 each |
+| puzzles | both_alone, cold_back, salt_fire: bath | 327.3 each | 100.0 each |
+| puzzles | four_clear_cups bath | 654.5 | 200.0 |
+| puzzles | no_cold_bath bowl | 120.0 | 15.0 |
+| puzzles | water_three_ways bath | 94.3 | 48.4 |
+
+Its two limits, in Watch's words: every vessel of a bench is shaken at once, for one second, and at one strength.
 
 **The share was measured at one speed.** SOLID_ROOM_SHARE was set from the solids' drift in a step on two benches at
 1x, where a step is at most 1/60 s, and the longest step grows with the clock's speed. A drift of 1.4e-5 a step would
