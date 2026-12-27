@@ -6,6 +6,10 @@ and code are of the highest possible standard, and the cost effectiveness of the
 the ideas the Inbox wrote down: "make sure that the daily Fable efficiency review knows about it. Fable will decide which should be
 implemented and how to maximize the efficiency."
 
+And, the same day: "Fable should have complete freedom. It may decide to build something completely different or explore things that were
+not planned for it. The Fable audit should prioritize the non-fix game landings per week above all, it should not adhere to your [the
+Inbox's] preferences if it decides against them."
+
 ## An audit (`make review-audit`, `tools/review_audit.py`)
 
 1. **The sample**: landings of the last 48 h, none twice, in an order drawn by a seed that is kept. First those that must be looked at:
@@ -13,13 +17,17 @@ implemented and how to maximize the efficiency."
    turns one passed by its first review, one blocked on its way, and one a trusted model wrote with no review, to compare with.
 2. **Blind, then beside**: Fable judges a stage by its change alone, told nothing of its reviews. Only then, in the same session, is it
    shown them and what main did since: what they missed, what they got wrong, a grade.
-3. **The day's decisions**: it is given the scorecard, every block not judged yet, the stages it looked at, and the ideas' file whole
-   (`inbox/review_efficiency_ideas.md`). That file is an input of every audit: where it cannot be read, no audit is made. For each block:
-   confirmed, refuted, petty, or not to be told. For each idea: implement and how, try beside, reject, or wait, with the numbers.
-4. **What it leaves**: its decisions written under each idea in that file, its own ideas at the list's end, and one request to the Inbox
-   that holds everything. **It changes no rule.** Each change is a stage, which the Inbox orders. One that lessens what a cheaper model's
-   stage must pass is marked as waiting for the user: by Fable's own word, and by the tool wherever `required.json` or `routing.json` is
-   named.
+3. **The day's decisions**, with one objective: non-fix game landings a week. Fable is given the scorecard, every block not judged yet, the
+   stages it looked at and the ideas' file whole (`inbox/review_efficiency_ideas.md`: an input of every audit, and none is made where it
+   cannot be read), as suggestions. It reads what else it wants: main's whole tree, and beside it `AUDIT/`, copies of the records: every
+   landing of 14 days with its kind, cost and hours from ask to land; spending by session and model; the reviews and their runs; the
+   efficiency log; the trains' log; every verdict. It decides whatever it finds worth deciding, in the reviews or outside them: implement
+   and how, try beside, reject, or wait, with the numbers. For each block: confirmed, refuted, petty, or not to be told.
+4. **It carries itself on**: it may name landed stages it wants to look at next time, which come first, and it leaves itself a note.
+5. **What it leaves**: its decisions written under each idea in that file, its own at the list's end, and one request to the Inbox that
+   holds everything. **It changes no rule by itself**: each change is a stage. Two decisions alone go to the user, at once: one that would
+   let a cheaper model's stage land without a passing Opus or Fable review, and one that would change `required.json`. The tool marks the
+   second by itself.
 
 ## What is recorded
 
@@ -44,7 +52,8 @@ request says how many were left. `IF_DUE=1` runs at most once in 20 h, a failed 
 
 `review_audit.py --self-test`, on a repository, reviews and sessions of its own, Fable played by the test: an answer counted once at its
 model's price; what follows a block; the sample's order, the same for the same seed; an auditor not told of the reviews before it has
-judged; no audit without the ideas' file; marks under the right idea and nothing else changed; a failed audit changes nothing and is
+judged; no audit without the ideas' file; the records
+it is given; its note and the stages it asked for, brought back the next day; marks under the right idea and nothing else changed; a failed audit changes nothing and is
 not tried again that day. Tried once on Stage 1625 with Haiku in Fable's place ($0.02).
 
 ## Left out

@@ -2,9 +2,9 @@
 
 ## Unreleased (2026-12-27, Stage 1632; the reviews are audited each day)
 
-- **`make review-audit`: once a day Fable looks at landed stages afresh, says what each blocking review was worth, and decides which
-  ideas for cheaper reviews are built** (tools only; `docs/TDD_1632_REVIEW_AUDIT.md`). It changes no rule by itself: what it decides is
-  asked of the inbox, and what lessens a review waits for the user. `make review-card` prints the cost of a game landing by the model
+- **`make review-audit`: once a day Fable looks at landed stages afresh, says what each blocking review was worth, and decides, free of
+  any plan, what would land the most game stages a week** (tools only; `docs/TDD_1632_REVIEW_AUDIT.md`). It changes no rule by itself:
+  each decision is a stage; the user's own two rules on reviews are the user's to change. `make review-card` prints the cost of a game landing by the model
   that wrote it.
 
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)

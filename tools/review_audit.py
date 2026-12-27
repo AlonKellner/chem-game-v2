@@ -8,10 +8,13 @@
 
 The user, 2026-12-26: "randomly sample some of the reviews each day, and inspect them with ... Fable, whose goal will be to
 improve the review process"; 2026-12-27, of the Inbox's ideas (inbox/review_efficiency_ideas.md): "make sure that the daily
-Fable efficiency review knows about it. Fable will decide which should be implemented and how to maximize the efficiency."
+Fable efficiency review knows about it", and: "Fable should have complete freedom. It may decide to build something completely
+different or explore things that were not planned for it. The Fable audit should prioritize the non-fix game landings per week above
+all, it should not adhere to your [the Inbox's] preferences if it decides against them."
 
 An audit changes no rule by itself. It writes down, marks its decisions in the ideas' file and asks the Inbox; a change is a
-stage of its own. One that lessens what a cheaper model's stage must pass goes to the user first.
+stage of its own. One that would change a rule of the user's own (a cheaper model's stage never lands unreviewed; required.json)
+goes to the user at once.
 """
 import collections
 import glob
@@ -22,7 +25,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -46,7 +48,7 @@ TOOLING = re.compile(r"tooling only|tools only|no behaviour|tooling:|\(tooling",
 FIX = re.compile(r"fix|mend|repair|restor|put back|fail|regression|broke|\bbug|wrong|finding C-|ledger [A-Z]-|leak|known failure|\bred\b", re.I)  # (its sessions_plan.py's)
 OUTCOMES = ("confirmed", "refuted", "petty", "cannot_tell")
 DECISIONS = ("implement", "shadow", "reject", "wait")
-USERS = ("tools/review/required.json", "tools/review/routing.json")
+USERS = "required.json"
 
 
 def inbox_root():
@@ -134,6 +136,21 @@ def answers(since):
                 when = time.mktime(time.strptime(at[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone
                 out.append((when, session, m["model"], sum((a or 0) * p for a, p in zip(n, price)) / 1e6))
     return sorted(out)
+
+
+def title(session):
+    """The name a session was last given, by its own record; its id's start where it has none."""
+    path, got = G.transcript(session), session[:8]
+    if path:
+        with open(path, "rb") as f:
+            for row in f:
+                if b'"customTitle"' in row or b'"agentName"' in row:
+                    try:
+                        e = json.loads(row)
+                    except ValueError:
+                        continue
+                    got = e.get("customTitle") or e.get("agentName") or got
+    return got
 
 
 # ---- what became of each block (idea 7)
@@ -278,12 +295,13 @@ def card_text(c):
 
 # ---- the sample
 
-def sample(lands, rows, asks, seed, done=()):
-    """[(landing, why)] in the order they are looked at, by SEED: those that must be, then by turns a reviewed one that passed,
+def sample(lands, rows, asks, seed, done=(), wanted=()):
+    """[(landing, why)] in the order they are looked at, by SEED: those the last audit WANTED, those that must be, then by turns a reviewed one that passed,
     one that was blocked on its way, and one a trusted model wrote with no review, to compare with. DONE: audited before."""
     rng = random.Random(seed)
     bad = broke(asks, 0)
-    lands = [x for x in lands if x["n"] not in done]
+    first = [(x, "the last audit asked for it") for x in lands if x["n"] in wanted]
+    lands = [x for x in lands if x["n"] not in done and x["n"] not in wanted]
     mine = {x["n"]: [r for r in rows if number(r["branch"]) == x["n"] and r.get("verdict")] for x in lands}
     must, pools = [], {"passed by its first review": [], "blocked on its way": [], "not reviewed, to compare with": []}
     for x in lands:
@@ -305,7 +323,7 @@ def sample(lands, rows, asks, seed, done=()):
     for p in pools.values():
         rng.shuffle(p)
     turns = [(pools[k][i], k) for i in range(max(map(len, pools.values()), default=0)) for k in names if i < len(pools[k])]
-    return must + turns
+    return first + must + turns
 
 
 # ---- the auditor
@@ -318,14 +336,14 @@ def shape(**fields):
     return {"type": "object", "additionalProperties": False, "required": list(fields), "properties": fields}
 
 
-TEXT, FLAG = {"type": "string"}, {"type": "boolean"}
+TEXT = {"type": "string"}
 BLIND = shape(summary=TEXT, findings=FINDINGS)
 COMPARE = shape(missed=FINDINGS, wrong={"type": "array", "items": shape(finding=TEXT, why=TEXT)}, grade={"type": "string", "enum": ["good", "fair", "poor"]}, why=TEXT)
 DAY = shape(
     outcomes={"type": "array", "items": shape(sha=TEXT, outcome={"type": "string", "enum": list(OUTCOMES)}, why=TEXT)},
-    ideas={"type": "array", "items": shape(n={"type": "integer"}, decision={"type": "string", "enum": list(DECISIONS)}, how=TEXT, numbers=TEXT, lessens=FLAG)},
-    new_ideas={"type": "array", "items": shape(title=TEXT, decision={"type": "string", "enum": list(DECISIONS)}, how=TEXT, numbers=TEXT, lessens=FLAG)},
-    edits={"type": "array", "items": shape(file=TEXT, change=TEXT, why=TEXT, lessens=FLAG)}, summary=TEXT)
+    decisions={"type": "array", "items": shape(idea={"type": "integer"}, title=TEXT, decision={"type": "string", "enum": list(DECISIONS)},
+                                               how=TEXT, numbers=TEXT, users_word={"type": "boolean"})},
+    look_at={"type": "array", "items": {"type": "integer"}}, note=TEXT, summary=TEXT)
 
 
 def ask_model(system, text, schema, cwd, most, resume=None):
@@ -389,16 +407,14 @@ def ideas_path():
     return os.path.join(inbox_root(), "review_efficiency_ideas.md")
 
 
-def held(row):
-    """Whether a decision waits for the user: it lessens what a cheaper model's stage must pass, by the auditor's word, or it
-    changes who is reviewed or by whom."""
-    words = " ".join(str(row.get(k) or "") for k in ("file", "how", "change", "title"))
-    return bool(row.get("lessens")) or any(os.path.basename(u) in words for u in USERS)
+def held(d):
+    """Whether decision D waits for the user: it would change one of the user's own two rules, by the auditor's word or because
+    it names their file."""
+    return d["decision"] in ("implement", "shadow") and (bool(d["users_word"]) or USERS in f"{d['title']} {d['how']}")
 
 
-def marked(text, day, ideas, new_ideas):
-    """TEXT, the ideas' file, with each decision written under its idea, and the new ones at the list's end. A decision on an
-    idea the file does not hold is left out here (the request says it)."""
+def marked(text, day, decisions):
+    """TEXT, the ideas' file, with each decision written under its idea, and those on none at the list's end."""
     line = lambda d: (f"   - **{day}, Fable: {d['decision']}.** {' '.join(d['how'].split())} Numbers: {' '.join(d['numbers'].split())}"
                       + (" (Waits for the user's word.)" if held(d) else "") + "\n")
     rows, heads = text.splitlines(keepends=True), {}
@@ -415,9 +431,11 @@ def marked(text, day, ideas, new_ideas):
         while not rows[j - 1].strip():
             j -= 1
         ends[n] = j
-    put = {ends[d["n"]]: line(d) for d in ideas if d["n"] in ends}
-    last = max(heads)
-    more = "".join(f"{last + 1 + k}. **{d['title'].rstrip('.')}.** (Fable's own, {day}.)\n{line(d)}" for k, d in enumerate(new_ideas))
+    put, own, last = {}, [d for d in decisions if d["idea"] not in ends], max(heads)
+    for d in decisions:
+        if d["idea"] in ends:
+            put[ends[d["idea"]]] = put.get(ends[d["idea"]], "") + line(d)
+    more = "".join(f"{last + 1 + k}. **{d['title'].rstrip('.')}.** (Fable's own, {day}.)\n{line(d)}" for k, d in enumerate(own))
     end = max(ends.values())
     put[end] = put.get(end, "") + more
     out = []
@@ -432,10 +450,9 @@ def marked(text, day, ideas, new_ideas):
 
 def told(day, said, looked, c, usd, seed, left):
     """The request's words."""
-    out = [f"REVIEW AUDIT of {day} (Fable, ${usd:.2f}, seed {seed}). {said['summary']}", "", "SCORECARD", card_text(c), "", "DECISIONS ON THE IDEAS (marked in review_efficiency_ideas.md)"]
-    row = lambda name, d: f"- {name}: {d['decision'].upper()}. {d['how']} [{d['numbers']}]" + (" WAITS FOR THE USER: it lessens what a cheaper model's stage must pass, or changes who reviews." if held(d) and d["decision"] in ("implement", "shadow") else "")
-    out += [row(f"idea {d['n']}", d) for d in said["ideas"]] + [row(f"new: {d['title']}", d) for d in said["new_ideas"]] or ["- none changed"]
-    out += ["", "EDITS PROPOSED (none is made yet: each is a stage)"] + ([f"- {e['file']}: {e['change']} Why: {e['why']}" + (" WAITS FOR THE USER." if held(e) else "") for e in said["edits"]] or ["- none"])
+    out = [f"REVIEW AUDIT of {day} (Fable, ${usd:.2f}, seed {seed}). {said['summary']}", "", "SCORECARD", card_text(c), "", "DECISIONS (marked in review_efficiency_ideas.md; none is made yet: each is a stage)"]
+    out += [("- idea %d" % d["idea"] if d["idea"] else "- its own") + f", {d['title']}: {d['decision'].upper()}. {d['how']} [{d['numbers']}]"
+            + (" FOR THE USER, AT ONCE: it would change one of the user's own rules." if held(d) else "") for d in said["decisions"]] or ["- none"]
     out += ["", "STAGES LOOKED AT"]
     for s in looked:
         out.append(f"- {s['stage']} ({s['why_sampled']}, ${s['cost_usd']:.2f}): " + (f"no answer: {s['failed']}" if "failed" in s else
@@ -446,13 +463,57 @@ def told(day, said, looked, c, usd, seed, left):
     return "\n".join(out)
 
 
-def decide_message(c, done, looked, ideas):
+RECORDS = {
+    "ideas.md": "the Inbox's suggestions and your earlier decisions on them", "scorecard.jsonl": "each audit's scorecard, the newest last",
+    "landings.tsv": "every landing of 14 days: when, stage, kind (game, fix, tooling), who wrote it (kept since 2026-12-26 only), hours from the first ask to the land, times asked, reviews, their dollars, what it was",
+    "spending.tsv": "dollars at list price by day, session and model, over 72 h (the Inbox, resting sessions and tools' sessions too)",
+    "runs.jsonl": "every review run: route, model, effort, cost, lines read, verdict", "reviews/": "the reviews themselves, a file a commit",
+    "notes.jsonl": "notes on reviews by hand", "outcomes.jsonl": "what you said of each block", "audits.jsonl": "your earlier audits whole",
+    "efficiency.log": "the hourly monitor: usage, landings, alarms", "efficiency.json": "its state, the usage history in it", "METRIC.md": "the target, as written on 2026-12-23",
+    "sessions_plan.py": "how many sessions are kept working, and why", "review_gate_design.md": "the review gate as designed", "verdicts.jsonl": "every request's verdict and why",
+    "train.log": "the land trains' log: what failed, what waited"}
+
+
+def desk(tree, c, rows, asks, spent, now):
+    """The records an audit may read, copied into TREE's AUDIT/: what it does there touches nothing."""
+    d = os.path.join(tree, "AUDIT")
+    os.makedirs(d)
+    root, reviews = inbox_root(), G.folder()
+    shutil.copytree(reviews, os.path.join(d, "reviews"), ignore=lambda at, names: [n for n in names if os.path.isdir(os.path.join(at, n)) or not n.endswith(".json")])
+    for name, at in {**{n: os.path.join(reviews, n) for n in ("scorecard.jsonl", "runs.jsonl", "notes.jsonl", "outcomes.jsonl", "audits.jsonl")},
+                     **{n: os.path.join(root, n) for n in ("efficiency.log", "efficiency.json", "METRIC.md", "sessions_plan.py", "review_gate_design.md", "verdicts.jsonl")},
+                     "ideas.md": ideas_path(), "train.log": os.path.join(os.path.dirname(root), "land", "train.log")}.items():
+        if os.path.exists(at):
+            shutil.copy(at, os.path.join(d, name))
+    with open(os.path.join(d, "scorecard.jsonl"), "a", encoding="utf-8") as f:
+        f.write(json.dumps(c) + "\n")
+    utc = lambda t, form="%m-%d %H:%M": time.strftime(form, time.gmtime(t))
+    with open(os.path.join(d, "landings.tsv"), "w", encoding="utf-8") as f:
+        for x in landings(now - 14 * 86400):
+            mine = [e for e in asks if e.get("stage") == x["n"] and e.get("kind", "signoff") == "signoff"]
+            first = min((h["at"] for e in mine for h in [e, *e.get("history", [])] if h.get("at")), default=None)
+            again = sum(len([h for h in e.get("history", []) if h.get("verdict") == "asked again"]) + 1 for e in mine)
+            got = [r for r in rows if number(r["branch"]) == x["n"]]
+            f.write("\t".join(map(str, (utc(x["at"]), x["n"], x["kind"], written_by(x["n"], asks)[0], round((x["at"] - first) / 3600, 1) if first else "", again,
+                                        len(got), round(sum(r.get("cost_usd") or 0 for r in got), 2), x["subject"]))) + "\n")
+    names = {s: title(s) for s in {s for _, s, _, _ in spent}}
+    sums = collections.Counter()
+    for at, session, model, usd in spent:
+        sums[utc(at, "%m-%d"), names[session], model] += usd
+    with open(os.path.join(d, "spending.tsv"), "w", encoding="utf-8") as f:
+        f.writelines(f"{day}\t{who}\t{model}\t{usd:.2f}\n" for (day, who, model), usd in sorted(sums.items()))
+    with open(os.path.join(d, "README.md"), "w", encoding="utf-8") as f:
+        f.writelines(f"- {n}: {what}{'' if os.path.exists(os.path.join(d, n)) else ' (none yet)'}\n" for n, what in RECORDS.items())
+
+
+def decide_message(c, done, looked, ideas, note=""):
     fresh = [b for b in done if "outcome" not in b]
     return ("TASK: DAY.\n\n<scorecard>\n" + card_text(c) + "\n</scorecard>\n\nBlocks not judged yet; give an outcome for every one, by its sha:\n<blocks>\n"
             + json.dumps(fresh, indent=1, ensure_ascii=False) + "\n</blocks>\n\nBlocks judged on earlier days: "
             + json.dumps([{k: b.get(k) for k in ("sha", "branch", "route", "cost_usd", "rounds_to_pass", "reviews_to_pass_usd", "outcome")} for b in done if "outcome" in b])
             + "\n\nThe stages you looked at today:\n<looked>\n" + json.dumps(looked, indent=1, ensure_ascii=False)
-            + "\n</looked>\n\nThe ideas, with what was decided before:\n<ideas>\n" + ideas + "\n</ideas>")
+            + "\n</looked>\n\nThe ideas, with what was decided before:\n<ideas>\n" + ideas + "\n</ideas>"
+            + "\n\nYour note from the last audit: " + (note or "none, this is the first."))
 
 
 def run(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
@@ -473,7 +534,9 @@ def run(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
     spent = answers(now - CARD_H * 3600) if spent is None else spent
     done = blocks(rows, asks, spent)
     c = card(now, rows=rows, asks=asks, spent=spent, done=done)
-    order = sample(landings(now - SAMPLE_H * 3600), rows, asks, seed, {s for a in before for s in a.get("stages", [])})
+    last = next((a["said"] for a in reversed(before) if a.get("said")), {})
+    wanted = [x for x in landings(now - 14 * 86400) if x["n"] in last.get("look_at", []) and x["at"] < now - SAMPLE_H * 3600]
+    order = sample(wanted + landings(now - SAMPLE_H * 3600), rows, asks, seed, {s for a in before for s in a.get("stages", [])}, last.get("look_at", []))
     looked, usd = [], 0.0
     while order and usd + SAMPLE_USD * 0.8 <= DAY_USD - DECIDE_USD:
         x, why = order.pop(0)
@@ -481,13 +544,18 @@ def run(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
         looked.append(looked_at(x, why, system, rows, ask_one))
         usd += looked[-1]["cost_usd"]
     row = {"at": now, "day": day, "seed": seed, "model": MODEL, "effort": EFFORT, "prompt": PROMPT, "stages": [s["stage"] for s in looked if "failed" not in s], "looked": looked}
-    with tempfile.TemporaryDirectory() as d:
-        try:
-            said, _, cost = ask_one(system, decide_message(c, done, looked, ideas), DAY, d, max(DECIDE_USD, DAY_USD - usd))
-        except G.Unknown as e:
-            keep("audits.jsonl", {**row, "cost_usd": round(usd + getattr(e, "usd", 0), 4), "asked": None, "failed": str(e)})
-            print(f"!! review-audit: {e}: nothing decided", file=sys.stderr)
-            return 2
+    tree = os.path.join(G.folder(), f"tree-audit-day-{os.getpid()}")
+    try:
+        G.git("worktree", "add", "-q", "--detach", tree, G.MAIN)
+        desk(tree, c, rows, asks, spent, now)
+        said, _, cost = ask_one(system, decide_message(c, done, looked, ideas, last.get("note", "")), DAY, tree, max(DECIDE_USD, DAY_USD - usd))
+    except G.Unknown as e:
+        keep("audits.jsonl", {**row, "cost_usd": round(usd + getattr(e, "usd", 0), 4), "asked": None, "failed": str(e)})
+        print(f"!! review-audit: {e}: nothing decided", file=sys.stderr)
+        return 2
+    finally:
+        subprocess.run(["git", "worktree", "remove", "--force", tree], cwd=G.REPO, capture_output=True)
+        shutil.rmtree(tree, ignore_errors=True)
     usd += cost
     fresh = {b["sha"]: b for b in done if "outcome" not in b}
     for o in {o["sha"]: o for o in said["outcomes"] if o["sha"] in fresh}.values():
@@ -495,7 +563,7 @@ def run(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
     c = card(now, rows=rows, asks=asks, spent=spent)
     keep("scorecard.jsonl", c)
     try:  # read again: the inbox writes in it too
-        text = marked(open(ideas_path(), encoding="utf-8").read(), day, said["ideas"], said["new_ideas"])
+        text = marked(open(ideas_path(), encoding="utf-8").read(), day, said["decisions"])
         with open(ideas_path() + ".new", "w", encoding="utf-8") as f:
             f.write(text)
         os.replace(ideas_path() + ".new", ideas_path())
@@ -503,7 +571,7 @@ def run(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
         print(f"!! review-audit: the ideas' file is not marked: {e}", file=sys.stderr)
     if put is None:
         import inbox
-        put = lambda words: inbox.ask(words, question="Which of these do you order built? What is marked WAITS FOR THE USER is the user's to say.", kind="question", cwd=G.REPO)
+        put = lambda words: inbox.ask(words, question="Which of these do you order built? What is marked FOR THE USER goes to them at once.", kind="question", cwd=G.REPO)
     words = told(day, said, looked, c, usd, seed, len(order))
     n = put(words)
     keep("audits.jsonl", {**row, "cost_usd": round(usd, 4), "asked": n, "said": said, "not_looked_at": len(order)})

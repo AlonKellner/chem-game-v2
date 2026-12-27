@@ -10,6 +10,7 @@ import time
 import review_audit as A
 import review_gate as G
 
+S1 = "0" * 8 + "-1111-2222-3333-" + "4" * 12  # (a session's id)
 IDEAS = """# Ideas
 
 1. **Mend all, then ask.** Today a review
@@ -65,8 +66,8 @@ def self_test():
             def request(i, n, model, session, **more):
                 json.dump({"id": i, "at": now - 8000 + i, "stage": n, "branch": f"stage-{n}", "summary": "", "author": {"session": session, "models": {model: 5}}, **more},
                           open(os.path.join(box, "requests", f"{i}.json"), "w"))
-            request(11, 1, "claude-sonnet-5-5", "s1"); request(12, 2, "claude-opus-5-6", "s2"); request(13, 3, "claude-opus-5-6", "s3")
-            request(14, 4, "claude-sonnet-5-5", "s1")
+            request(11, 1, "claude-sonnet-5-5", S1); request(12, 2, "claude-opus-5-6", "s2"); request(13, 3, "claude-opus-5-6", "s3")
+            request(14, 4, "claude-sonnet-5-5", S1)
             json.dump({"id": 15, "at": now, "stage": None, "branch": "", "summary": "ALARM: main fails x for 4 h. Owner: Stage 2 (Flow, worktree flow)."},
                       open(os.path.join(box, "requests", "15.json"), "w"))
 
@@ -77,12 +78,13 @@ def self_test():
                     f.write(json.dumps({"type": "assistant", "requestId": i, "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(at)),
                                         "message": {"id": i, "model": model, "usage": use}}) + "\n")
             for _ in range(2):
-                answered("-x-chem-game-v2", "s1.jsonl", "a", "claude-sonnet-5-5", now - 5000, output_tokens=1_000_000)
-            answered("-x-chem-game-v2", "s1.jsonl", "b", "claude-sonnet-5-5", now - 90000, output_tokens=1_000_000)  # before any author was kept
+                answered("-x-chem-game-v2", f"{S1}.jsonl", "a", "claude-sonnet-5-5", now - 5000, output_tokens=1_000_000)
+            answered("-x-chem-game-v2", f"{S1}.jsonl", "b", "claude-sonnet-5-5", now - 90000, output_tokens=1_000_000)  # before any author was kept
             answered("-x-chem-game-v2", "s3.jsonl", "c", "claude-opus-5-6", now - 5000, output_tokens=1_000_000)   # landed tools alone
             answered("-x-chem-game-v2-inbox-reviews-tree-1", "r.jsonl", "d", "claude-opus-5-6", now - 5000, output_tokens=1_000_000)
             got = A.answers(now - 6000)
-            assert [(s, round(c, 2)) for _, s, _, c in got] == [("s1", 10.0), ("s3", 20.0)], got
+            assert [(s, round(c, 2)) for _, s, _, c in got] == [(S1, 10.0), ("s3", 20.0)], got
+            open(os.path.join(G.PROJECTS, "-x-chem-game-v2", f"{S1}.jsonl"), "a").write(json.dumps({"type": "x", "customTitle": "Year1"}) + "\n")
             price = lambda m, *n: round(sum(a * p for a, p in zip(n, A.PRICES[m])) / 1e6, 6)
             assert price("claude-opus", 4, 0, 3887, 12154, 801) == 0.049563, "the price of a run in runs.jsonl"  # ($0.0495628)
             assert price("claude-fable", 28, 0, 133556, 1434623, 24910) == 3.420445, price("claude-fable", 28, 0, 133556, 1434623, 24910)
@@ -103,16 +105,19 @@ def self_test():
 
             # the audit whole: the ideas' file is what it is given, its decisions are marked there and asked of the inbox
             asked, answers = [], {
-                "ideas": [{"n": 1, "decision": "implement", "how": "refuse a round\nwith no mend", "numbers": "4 rounds", "lessens": False},
-                          {"n": 9, "decision": "reject", "how": "no such idea", "numbers": "-", "lessens": False}],
-                "new_ideas": [{"title": "Read less", "decision": "shadow", "how": "change routing.json", "numbers": "1 case", "lessens": False}],
+                "decisions": [{"idea": 1, "title": "Mend all", "decision": "implement", "how": "refuse a round\nwith no mend", "numbers": "4 rounds", "users_word": False},
+                              {"idea": 0, "title": "Fewer sessions", "decision": "shadow", "how": "drop a name from required.json", "numbers": "1 case", "users_word": False}],
+                "look_at": [1], "note": "follow the trains",
                 "outcomes": [{"sha": shas[1, 0], "outcome": "confirmed", "why": "true"}, {"sha": "f" * 40, "outcome": "petty", "why": "not in the list"}],
-                "edits": [{"file": "tools/review/prompt_v3.md", "change": "add x", "why": "y", "lessens": True}], "summary": "They work."}
-            fails = set()
+                "summary": "They work."}
+            fails, given = set(), {}
+            open(os.path.join(box, "efficiency.log"), "w").write("usage on pace\n")
 
             def auditor(system, text, schema, cwd, most, resume=None):
                 task = text.split()[1].strip(".")
                 asked.append((task, text, most, resume, os.path.exists(os.path.join(cwd, "a.cpp"))))
+                if task == "DAY":
+                    given.update({n: open(os.path.join(cwd, "AUDIT", n), encoding="utf-8").read() for n in os.listdir(os.path.join(cwd, "AUDIT")) if n != "reviews"})
                 if task in fails:
                     e = G.Unknown("no answer"); e.usd = 0.25
                     raise e
@@ -135,17 +140,26 @@ def self_test():
             assert sum(1.0 for _ in tasks) <= A.DAY_USD, tasks
             text = open(A.ideas_path(), encoding="utf-8").read()
             assert "each commit.\n   - **" in text and "Fable: implement.** refuse a round with no mend Numbers: 4 rounds\n2. **Narrower" in text, text
-            assert "3. **Read less.** (Fable's own" in text and text.index("3. **Read less") < text.index("## When to drop it"), text
-            assert "(Waits for the user's word.)" in text and "no such idea" not in text and text.endswith("1. Costs as much as Opus.\n"), text
+            assert "3. **Fewer sessions.** (Fable's own" in text and text.index("3. **Fewer") < text.index("## When to drop it"), text
+            assert "(Waits for the user's word.)" in text and text.endswith("1. Costs as much as Opus.\n"), text
+            assert asked[-1][4] and given["efficiency.log"] == "usage on pace\n" and "- train.log" in given["README.md"] and "(none yet)" in given["README.md"], given.keys()
+            assert "\tYear1\tclaude-sonnet-5-5\t10.00" in given["spending.tsv"] and "\t1\tgame\tclaude-sonnet\t" in given["landings.tsv"], given
+            assert "none, this is the first" in asked[-1][1]
             words, = put
-            for part in ("They work.", "idea 1: IMPLEMENT", "WAITS FOR THE USER", "nobody said it", "right 100%", "idea 9"):
+            for part in ("They work.", "idea 1, Mend all: IMPLEMENT", "FOR THE USER, AT ONCE", "nobody said it", "right 100%"):
                 assert part in words, (part, words)
             out = A.lines(os.path.join(G.folder(), "outcomes.jsonl"))
             assert [(x["sha"], x["outcome"]) for x in out] == [(shas[1, 0], "confirmed")], out
             assert A.blocks()[0]["outcome"] == "confirmed" and A.card(now)["audit_usd"] > 0
             with contextlib.redirect_stdout(io.StringIO()) as said:
                 assert run(if_due=True) == 0 and "not due" in said.getvalue() and len(put) == 1
-            assert not A.held({"how": "read twice", "lessens": False}) and A.held({"file": "tools/review/required.json", "lessens": False})
+            d_ = {"title": "x", "how": "a lighter route in routing.json", "decision": "implement", "users_word": False}
+            assert not A.held(d_) and A.held({**d_, "users_word": True}) and A.held({**d_, "how": "required.json"}) and not A.held({**d_, "users_word": True, "decision": "reject"})
+            # the next audit: its own note comes back, and the stage it asked for is looked at first, though looked at before
+            asked.clear()
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert A.run(ask_one=auditor, put=lambda words: 78, now=now + 86400) == 0
+            assert "Stage 1 as it landed" in asked[0][1] and "follow the trains" in asked[-1][1], [a[1][:60] for a in asked]
             assert not [n for n in os.listdir(G.folder()) if n.startswith("tree-")] and len(g("worktree", "list").splitlines()) == 1
         finally:
             for k, v in saved[0].items():
