@@ -109,6 +109,11 @@ it, and 1577's rule does not mend it. This stage leaves it.
 
 ## What is left
 
+- The matrix has not been held against a finite difference in the funnel's mixed liquid (cyclohexane with iodine_l at the bench's
+  amounts), where triiodide's 22,636 failing solves were profiled and the left-out excess (NRTL) slope is largest: both
+  tests use water with iodine_l. Triiodide's pace record (instructions -91 % most step, -62 % all) is the only guard there.
+  Owed: a probe case in that flask. The comment above `solve_together` still gives the ideal solution's slope without the
+  liquid term or the `mixture` gate (a clause, owed with the next change of `native/core`).
 - 9 of 308 solves still never settle (before: 310 of 408).
 - The ionic-strength slope of the hypobromous / hypobromite pair (above) and the excess slope.
 - Stage 1577 / 1595 findings, written here as Chem asked: the film of puzzle 40's last solve (3.4 mmol: water
