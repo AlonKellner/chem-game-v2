@@ -438,6 +438,7 @@ TEST_CASE("balloon: on the lab bench with a filled balloon taken from the cabine
 		must({ { "do", "attach" }, { "item", "balloon" }, { "to", "flask" } });
 		must({ { "do", "heat" }, { "burner", "burner" }, { "vessel", "flask" } });
 		must({ { "do", "valve" }, { "burner", "burner" }, { "to", 0.3 } });
+		must({ { "do", "wait" }, { "seconds", 300 } }); // (the fizz fills the balloon: the lab's clock, not the screen's frames)
 		for (int k = 0; k < 120; ++k) {
 			ui->frame(1.0 / 60.0);
 		}
@@ -463,7 +464,7 @@ TEST_CASE("balloon: on the lab bench with a filled balloon taken from the cabine
 		const int64_t compared = ui->balloon_compares() - before;
 		std::fprintf(stderr, "[1647] lab bench, balloon %.0f mL, burner card up, ten pointer moves (hold of 1429: %d): compared %lld, items swept %lld\n", gas,
 			legacy ? 1 : 0, static_cast<long long>(compared), static_cast<long long>(ui->item_asks() - swept));
-		CHECK(gas > 50.0); // (a filled balloon)
+		REQUIRE_MESSAGE(gas > 50.0, "a filled balloon: " << gas << " mL");
 		return compared;
 	};
 	const int64_t fixed = moves(false), legacy = moves(true);
