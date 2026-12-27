@@ -74,10 +74,10 @@ Drop drop_of(double nominal, const std::string &liquid, double g) {
 }
 // Tate's law, corrected, at the glassware's own tip, for water at 20 C (72.8 mN/m, 998.2 kg/m3)
 double law_ml(double nominal, double tension, double density) {
-	const glass::Vessel *g = glass::find("pipette", nominal);
+	const lab::glass::Vessel *g = lab::glass::find("pipette", nominal);
 	REQUIRE(g != nullptr);
-	const drops::Liquid of{ tension, density, 1.0e-3 };
-	return drops::drop_cm3(of, drops::rim_cm(of, 0.5 * g->tip_bore + TIP_GLASS_CM));
+	const lab::drops::Liquid of{ tension, density, 1.0e-3 };
+	return lab::drops::drop_cm3(of, lab::drops::rim_cm(of, 0.5 * g->tip_bore + TIP_GLASS_CM));
 }
 
 } // namespace
@@ -85,7 +85,7 @@ double law_ml(double nominal, double tension, double density) {
 TEST_CASE("pour tip: a pour under one drop from a pipette gives the drop of its own tip, finer than a lip's, for each of the three pipettes (Stage 1625)") {
 	for (const double nominal : { 0.2, 5.0, 10.0 }) {
 		CAPTURE(nominal);
-		const glass::Vessel *g = glass::find("pipette", nominal);
+		const lab::glass::Vessel *g = lab::glass::find("pipette", nominal);
 		REQUIRE(g != nullptr);
 		const Drop d = drop_of(nominal, "water", 0.15);
 		MESSAGE(nominal << " mL pipette: tip bore " << g->tip_bore * 10.0 << " mm, drop told " << d.told_ml << " mL, left " << d.left_g * 1000.0 << " mg, law " << law_ml(nominal, 0.0728, 998.2) << " mL");
