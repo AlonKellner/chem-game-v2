@@ -646,6 +646,63 @@
 			]
 		},
 		{
+			"title": "Wash it",
+			"text": "Slow time to 1x. Pick up the water, right-click the funnel, type 10 and click \"pour\".",
+			"why": "The paper and the copper hold acid and iron salts in their pores: they would dry onto the copper and weigh with it, and they keep it damp. Water washes them through.",
+			"checks": [
+				{
+					"text": "washed once",
+					"when": {
+						"item": "water",
+						"species": "water",
+						"below_g": 176
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:1"
+				},
+				{
+					"drag": [
+						"item:water",
+						"item:funnel_2"
+					]
+				},
+				{
+					"type": "10"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Until it has drained again",
+			"text": "Speed up time to 60x, and wait while the wash water drips through.",
+			"checks": [
+				{
+					"text": "the clock at 10x or more",
+					"when": {
+						"speed_at_least": 10
+					}
+				},
+				{
+					"text": "the funnel drained",
+					"wait": true,
+					"when": {
+						"item": "funnel_2",
+						"drained": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:60"
+				}
+			]
+		},
+		{
 			"title": "The dish on the balance",
 			"text": "Slow time to 1x again. Pick up the dish and click the balance; right-click the balance and tare it.",
 			"checks": [
