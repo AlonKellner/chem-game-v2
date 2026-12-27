@@ -363,11 +363,11 @@ jumped as rows were added (the room taken at once, the rows eased), a narrowing 
    view, and must be under 14 or the test says so). Shown failing with `* page_cite_share()` dropped from the paint.
 2. **`page_cite_share` was 1 in a tab with no marker on the page** while `page_cite_rect` is empty at the design's corner: an empty card painted
    outside the tab for the ~0.15 s the box fades after "work it out" is pressed again. It is 0 there (the notebook's stays 1: main's); a test
-   asks the answer again with a source open and checks RB1 on each frame.
+   presses "work it out" directly with a source's box open and clear of the button (no field pressed first: a field's press shuts the box through `shut_cite` before the marker goes) and checks RB1 on each frame until the answer is back. Shown failing with `page_cite_share` returning 1 for a missing marker: an empty card is painted at 926, -57, outside the tab, in every frame (run ff41af0a8).
 3. **Docs and the press.** The pin is on copper's page (the TDD said oxygen's). The box is pressed only while wholly shown, as it is found
    and listed (`page_press`: `page_cite_share() >= 1`); a press on a half-faded box goes to what lies under it (a test).
 4. **`details_foot` was put back only where the map is not the identity**: a tab at the notebook's corner and width left the buttons' foot in
-   the details column's. It is put back for every host; the corner test also reads the tab as the list comes back.
+   the details column's. It is put back for every host. The mend has no visible effect and no test: `paint_readout` runs before the tab in `paint_screen_own` and sets `details_foot` to 0 on each paint, so a leftover foot changes nothing drawn (the corner test checks the "compounds" button and the search list there, not the foot).
 
 The pair test is still not shown to fail: the preserved list-work tip, which has the focus bug, passed it (run 124de9614), and no corruption of the cut
 code was tried; it guards the pick on main's behaviour and nothing more is claimed.
