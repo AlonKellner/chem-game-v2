@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1668; what judges is compared with main)
+
+- `docs/TDD_1668_JUDGED_AGAINST_MAIN.md`. A re-review no longer blocks a stage for dropping a test it had added itself and that was never on
+  main, where the reviewer says no real cover is lost (the user, 2026-12-27). What is on main blocks as before. Tooling alone.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
