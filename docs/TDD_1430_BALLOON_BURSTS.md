@@ -292,7 +292,7 @@ thread, and the volume ladder's logarithms are made once.
   gas): marked so in `fill`. V1 is unchanged. Passes with the chalk first, the balloon after.
 - **Stage 16's notices test**: the balloon bursts at the law's stretch on its mouth (4.1 L on the neck's), not at the bench's
   450 mL: its charge is 50 g of malachite, not 5 g (its intent unchanged: a warning at 80 %, then a burst, once each).
-- **The slack balloon at 10x, open (for the coordinator's call)**: holed at 9.052 s at 1x and 2x, 9.090 at 3x, 9.202 at 5x,
+- **The slack balloon at 10x, a known wrong** (the user, 2026-12-27, q1788 (c): the one-step limit stays exactly as written, the case fails as written; owner Pack, row `slack_balloon_step_10x` in `native/tests/known_wrongs.json`, until a kernel stage mends the step coupling, edges set from a step's starting temperatures, Stage 101): holed at 9.052 s at 1x and 2x, 9.090 at 3x, 9.202 at 5x,
   9.264 at 10x and 20x, 9.125 at 50x, 9.120 at 100x. The run's steps are about one frame whatever the cap (598 steps in 9.07 s
   at 1x, 614 in 9.33 s at 10x), so "within one step" in the test (the cap, speed / 60 s) is not the step actually taken: the
   disagreement, 0.21 s of 9.05 (2.3 %), is the lab's own step dependence (edges set from each step's starting temperatures,

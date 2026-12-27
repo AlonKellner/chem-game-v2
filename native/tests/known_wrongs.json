@@ -377,8 +377,8 @@
    "why": "the humidity a dry salt takes up water from, against Greenspan 1977, limit 2 points: ammonium chloride 74.6 for 78.6 %, magnesium chloride 29.4 for 32.8, strontium chloride 68.3 for 70.9: their data dissolves too much of them (docs/TDD_1593_A_SALT_IN_DAMP_AIR.md, 5)",
    "until": "finding C-14, what holds past the activities' measured range, and those salts' solubilities (Chem)",
    "decided": "the user, 2026-12-26 (via the Inbox, q1704): approved on its recommendation, the 2-point limit kept"
-   },
-   {
+  },
+  {
    "id": "balloon_fill_grid_lag",
    "file": "native/tests/game/test_balloon.cpp",
    "case": "balloon: filled at a person's pace, its pixels on the pass's own frames never jump and are never torn (SM1, O50) (Stage 1429)",
@@ -403,6 +403,18 @@
    "why": "after a 600x jump, 610 pixels traced that very frame still show the balloon's earlier shape (from 13,934; limit 0): turns, fill, idling, rest, the history rule, the lean pass, held beams and the kept record ruled out; the relays or a part of the trace reading the pixel's own estimate untested",
    "until": "Stage 1552",
    "decided": "the user, 2026-12-26 (via the Inbox, q1655): A: known wrong until Stage 1552, owner Torch"
+  },
+  {
+   "id": "slack_balloon_step_10x",
+   "file": "native/tests/game/test_balloon_burst.cpp",
+   "case": "balloon burst: a slack balloon of air over a spirit burner is holed within 10.8 s, not burst, at 1x, 10x and 100x within one step (Stage 1430, q1759 (a))",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Pack",
+   "why": "the slack balloon over a spirit burner is holed at 9.052 s at 1x and 2x, 9.090 at 3x, 9.202 at 5x, 9.264 at 10x and 20x, 9.125 at 50x, 9.120 at 100x: 0.21 s (2.3 %) late at 10x, 1.27 of the one step the limit allows (the taut balloon's row holds at one step, within 0.03 s); the limit is untouched and the case fails as written",
+   "until": "a kernel stage mends the step coupling (edges set from a step's starting temperatures, Stage 101)",
+   "decided": "the user, 2026-12-27, q1788"
   }
  ]
 }

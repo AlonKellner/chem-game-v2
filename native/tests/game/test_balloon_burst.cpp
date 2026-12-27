@@ -263,6 +263,8 @@ TEST_CASE("balloon burst: a slack balloon of air over a spirit burner is holed w
 		const OverFlame fast = over_flame(slack_air, speed, 15.0, false);
 		MESSAGE(speed << "x: holed at " << fast.holed_s << " s (1x's " << slack.holed_s << ")");
 		CHECK(fast.holed_s >= 0.0);
+		// KNOWN WRONG slack_balloon_step_10x (the user, 2026-12-27, q1788): the one-step limit stays as written; slack holes
+		// 0.21 s (2.3 %) late at 10x (9.05 s at 1x, 9.26 s at 10x): the lab's edges are set from a step's starting temperatures
 		CHECK(std::abs(fast.holed_s - slack.holed_s) <= speed / 60.0);
 	}
 }
