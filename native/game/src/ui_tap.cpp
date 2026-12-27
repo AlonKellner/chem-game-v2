@@ -245,9 +245,8 @@ auto Ui::Impl::tap_stand_frame(double) -> void {
 		over = -1; // (Stage 1412) a strict tutorial's: where its step asks for the vessel's bar
 	}
 	const std::optional<Bar> bar = bar_beside(stand_vessel, stand_tap);
-<<<<<<< HEAD
-	Rect zone = bar ? bar->box() : Rect{};
-	zone = Rect{ zone.x - BAR_GAP, zone.y - BAR_GAP, zone.w + 2.0f * BAR_GAP, zone.h + 2.0f * BAR_GAP };
+	Rect zone = bar ? bar->pair() : Rect{};
+	zone = Rect{ zone.x - BAR_GAP - BAR_WRITE, zone.y - BAR_GAP, zone.w + 2.0f * BAR_GAP + BAR_WRITE, zone.h + 2.0f * BAR_GAP }; // (Stage 1665: with the writing's room on the mL column's left, where the hand comes from its vessel)
 	// (Stage 1669) the way from the vessel to its bar is the bar's too: the hull of the vessel as drawn and the bar's zone, so a
 	// hand that goes from one to the other by the straight way (a small vessel seen whole, its body narrower than the gap)
 	// does not lose the bar on the way
@@ -259,11 +258,6 @@ auto Ui::Impl::tap_stand_frame(double) -> void {
 		hull = Rect{ hl, ht, hr - hl, hb - ht };
 	}
 	const bool on_bar = bar && empty && !kb_shown && hull.has(pointer_screen_x, pointer_screen_y);
-=======
-	Rect zone = bar ? bar->pair() : Rect{};
-	zone = Rect{ zone.x - BAR_GAP - BAR_WRITE, zone.y - BAR_GAP, zone.w + 2.0f * BAR_GAP + BAR_WRITE, zone.h + 2.0f * BAR_GAP }; // (Stage 1665: with the writing's room on the mL column's left, where the hand comes from its vessel)
-	const bool on_bar = bar && empty && !kb_shown && zone.has(pointer_screen_x, pointer_screen_y);
->>>>>>> origin/main
 	if (over != stand_hover) {
 		stand_hover = over;
 		stand_hover_since = clock;
