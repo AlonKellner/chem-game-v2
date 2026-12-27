@@ -1867,16 +1867,23 @@ bool Lab::Impl::cmd_shake(const json &c, std::string &why) {
 		return false;
 	}
 	const bool on = c.value("on", true);
-	if (on && !shut(x)) {
-		why = refuse("shake_open", "\"{id}\" is open: shaken, it would spill; a stopper in its mouth first", { { "id", x.id } });
-		return false;
-	}
 	if (!on_bench(x, why) || !boundary(why)) {
 		return false;
 	}
 	const double m_s = number(c, "m_s", SHAKE_M_S), per_s = number(c, "per_s", SHAKE_PER_S);
-	x.shaken = on ? per_s * m_s * m_s : 0.0;
+	// (Stage 1637) ONE MEASUREMENT OF THE HAND'S MOTION, TWO CONSEQUENCES. Shut, the motion is lost in the liquid at
+	// each stroke's ends and stirs it (above). Open, it tilts the surface and what rides over the lip leaves: the hand's
+	// acceleration is what tilts it, and `carry_swell` turns that into the volume the vessel no longer holds. Until this
+	// stage an open vessel was REFUSED here, with "shaken, it would spill; a stopper in its mouth first" -- a promise the
+	// lab could not keep, because nothing modelled the spill. It keeps it now, so the refusal is gone.
+	const double m_s2 = number(c, "m_s2", 0.0), for_s = number(c, "for_s", 0.0);
+	x.shaken = on && shut(x) ? per_s * m_s * m_s : 0.0;
+	x.carried_m_s2 = on ? std::max(m_s2, 0.0) : 0.0;
+	x.carried_for_s = on ? std::max(for_s, 0.0) : 0.0; // (Stage 1637) for how long, the lab's own to count down
 	record(x.id, "shake", x.shaken, "player");
+	if (!shut(x)) {
+		record(x.id, "carry", x.carried_m_s2, "player");
+	}
 	return true;
 }
 

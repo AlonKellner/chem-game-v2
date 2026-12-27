@@ -736,7 +736,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		const bool right = e.x + e.w + 48.0f + w <= 1880.0f;
 		const float x = right ? e.x + e.w + 48.0f : e.x - 48.0f - w, y = std::clamp(e.y + e.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h);
 		line(right ? e.x + e.w + 8.0f : e.x - 8.0f, e.y + e.h / 2.0f, right ? x : x + w, y + h / 2.0f, rgba(60, 62, 66), 2.0f); // (its leader)
-		card(Rect{ x, y, w, h }, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW));
+		floating_card(Rect{ x, y, w, h });
 		hud_cards.emplace_back(i, Rect{ x, y, w, h });
 		if (g != nullptr && g->capacity() > 0.0) {
 			// (Stage 779, inbox request 587, the user: "the focus HUD's bars ... must have the same look and features" as the
@@ -781,7 +781,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		const ItemView &b = view.items[static_cast<size_t>(c.burner)];
 		const Rect r = on_screen(drawn(c.burner));
 		line(c.left ? r.x - 6.0f : r.x + r.w + 6.0f, r.y + r.h / 2.0f, c.left ? c.card.x + c.card.w : c.card.x, c.card.y + c.card.h / 2.0f, rgba(60, 62, 66), 2.0f);
-		card(c.card, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW));
+		floating_card(c.card);
 		hud_cards.emplace_back(i, c.card);
 		paint_knob(c.gas_x, c.knob_y, b.valve, "gas", b.valve > 0.0);
 		if (b.gas) {
