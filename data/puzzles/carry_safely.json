@@ -51,8 +51,7 @@
 			"labels": [
 				{
 					"type": "given",
-					"text": "strong hydrochloric acid, 1 M",
-					"right": false
+					"text": "strong hydrochloric acid, 1 M"
 				}
 			],
 			"contents": {
@@ -84,8 +83,7 @@
 			"labels": [
 				{
 					"type": "given",
-					"text": "hot water",
-					"right": false
+					"text": "hot water"
 				}
 			],
 			"contents": {
