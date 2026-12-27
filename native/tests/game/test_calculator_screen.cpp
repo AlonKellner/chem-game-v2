@@ -514,6 +514,19 @@ TEST_CASE("calculator screen: offered in the free lab, off in a puzzle unless it
 	hand.press("notebook");
 	hand.press("notebook:tab:calculator");
 	CHECK(hand.drawn("what one substance does with another: on its page (the "));
+	{ // (Stage 1613: the strip's own word for the entry it names, drawn as a text of its own; no tab of that name)
+		const lab::DrawList &list = hand.ui->draw();
+		int compounds = 0, compendium = 0;
+		for (const lab::DrawCommand &c : list.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				const std::string t = list.text.c_str() + c.first;
+				compounds += t == "compounds" ? 1 : 0;
+				compendium += t == "compendium" ? 1 : 0;
+			}
+		}
+		CHECK(compounds == 1);
+		CHECK(compendium == 0);
+	}
 	hand.press("notebook:calc:compendium");
 	CHECK(hand.seen("compendium:search"));
 }
