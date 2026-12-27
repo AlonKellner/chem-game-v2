@@ -17,7 +17,7 @@
 		{
 			"id": "wait",
 			"title": "Wait, or stop it on the paper",
-			"summary": "What sinks can be waited for. What is too fine to sink, or will not sink, is stopped on paper. What dissolves goes through the paper, so choose the liquid that takes what you do not want.",
+			"summary": "What sinks can be waited for. What is too fine to wait for, or will not sink, is stopped on paper. What dissolves goes through the paper, so choose the liquid that takes what you do not want.",
 			"explain": "A solid that has not dissolved is still there as grains, and grains heavier than the water sink. How fast they sink depends strongly on their size: a coarse grain drops in moments, while a grain a few thousandths of a millimetre across can hang for hours, because the water drags on it and the jostling of the molecules keeps it up. Paper is a mat of fibres with fine gaps: it holds back grains, but dissolved things are spread through the liquid as single ions or molecules and pass straight through. So the liquid decides what stays behind. Water pulls apart salt but not iodine; oil takes iodine but not salt."
 		},
 		{
@@ -210,7 +210,7 @@
 		},
 		{
 			"id": "cloud",
-			"title": "The cloud that never settles",
+			"title": "Catch it on the way",
 			"number": 7,
 			"summary": "40 mL of clear water.",
 			"kind": "R",
@@ -218,11 +218,11 @@
 			"bench": "puzzles/cloud.json",
 			"tutorial": null,
 			"hints": [
-				"Try waiting, then pouring gently into the empty cup. Does the cloud ever sink?",
-				"These grains are so fine that they hang all through the water, so no pour can leave them behind. Something has to catch them on the way.",
+				"Try waiting a few minutes, then pouring gently into the empty cup. Does the cloud sink?",
+				"These grains are so fine that they hang all through the water, so no pour of minutes can leave them behind. Something has to catch them on the way.",
 				"Put the funnel with paper over the flask and pour the cloudy water through it."
 			],
-			"explain": "First: wait, then pour gently. However long you wait, the cloud hangs all through the water, and every pour is cloudy. Then: the chalk sank because its grains were coarse. This clay is far finer and hardly sinks, so it has to be caught on the way. Solved: put the funnel with paper over the flask and pour the cloudy water through it. The clay stays on the paper, and clear water runs into the flask. Grains too fine to sink can still be caught. Paper stops a solid, wherever it hangs."
+			"explain": "First: wait, then pour gently. Wait ten minutes, and the cloud still hangs all through the water, and every pour is cloudy. Then: the chalk sank because its grains were coarse. This clay is far finer and sinks only over hours (about two), so it has to be caught on the way: no wait of minutes clears it, and the paper does in seconds. Solved: put the funnel with paper over the flask and pour the cloudy water through it. The clay stays on the paper, and clear water runs into the flask. Grains too fine to wait for can still be caught. Paper stops a solid, wherever it hangs."
 		},
 		{
 			"id": "swap",
