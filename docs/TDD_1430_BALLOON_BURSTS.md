@@ -369,3 +369,30 @@ the records this branch made before the merge, the demo's ice bath, steps 34 to 
 `lab_tests.layers_boil_user.3` and `layers_boil.1` fail on main's own gate (run 52114923348, "main's gate after a land", at
 b3c4d3282, the land of Stage 890) and in this branch's kernel-check; they are Stage 890's, not this stage's, and are left to
 its owner.
+
+### Decided (the answers the user and Pack gave; not argued here)
+
+- **q1788 (c)**, the user via the Inbox, 2026-12-27 ("Balloon: Recommendation approved"): the one-step limit stays exactly as written;
+  the slack balloon's 10x row is a known wrong (`slack_balloon_step_10x`, owner Pack) until a kernel stage mends the step coupling; the
+  taut balloon's row holds at one step.
+- **q1759 (a)**, the user via the Inbox, 2026-12-27: the slack balloon's hole limit is 1.2 times the heat balance's time, 10.8 s, with
+  the 1x/10x/100x agreement within one step, and the ordering check (slack holes later than taut by 2.4 to 3.5, the patches' latex 3.5).
+- **Pack's ruling**, 2026-12-27: the hole test's reference is the orifice law at the kernel's mean-temperature convention, the 5 % limit
+  unchanged.
+
+### The review's majors, mended (2026-12-27, second review, on f1e38c8f1)
+
+- **A plain burner and an oven give the balloon the heat patch too**: the patch is by exposure. `cmd_heat` sets a balloon's `patch_m2`
+  to all of it where the heater has no flame of its own to reach it (neither gas nor spirit), `cmd_unheat` clears it; a gas or a spirit
+  flame's reach is still set each step (`reached_m2`). Test: a plain burner bursts a taut balloon, an oven warms it without a burst.
+- **A holed patch stops heating**: `set_rubbers` takes no flame to a holed balloon (its patch's latex goes back to the rest, the edge
+  to it carries nothing). Test: after the hole the gas does not warm further and the rest of the rubber stays under the fail temperature.
+- **A hand reaches the heat burst**: a burner dropped on a balloon heats it (`ui_press.cpp`, as for a flask). Test: the lamp carried onto
+  the balloon at a person's pace, struck, the balloon bursts.
+- **The in-step burst**: a plain burner's steps are not held to 1/60 s (a lit spirit burner's are), so the 10x and 100x frames are long
+  steps. Test: the burst within 2 % and one 1x step of 1x's.
+- **`capacity_ml` rows in `test_lab.cpp`**: gone from both benches; the balloon test reads the rubber's own limit.
+- **The enthalpy residue (minor)**: a balloon holding only gas lets all its energy go with its gas (as `follow_puddles` does), no
+  rounding left in an empty cell (T3).
+- Left open (named in the review, not this stage's): the first remote run held the mends and the tests together, so the tests were not
+  seen to fail before the mends (the hole's and the hand's mends are the ones that may have passed before them).

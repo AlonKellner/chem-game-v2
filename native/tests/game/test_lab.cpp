@@ -1,5 +1,6 @@
 // The lab layer (GAME_SPEC §13): a bench driven by commands.
 #include "lab/lab.hpp"
+#include "lab/balloon.hpp"
 #include "lab/glassware.hpp"
 #include "lab/sha256.hpp"
 #include "lab/tables.hpp"
@@ -304,7 +305,7 @@ const char *const SMALL = R"({"format": "chem-bench/1", "grid": [4, 2], "room": 
 	{"id": "flask", "at": [1, 0], "kind": "vessel", "volume_ml": 250, "wall": "glass", "wall_g": 100, "loss": 0.9, "contents": {"water": {"g": 60}}},
 	{"id": "cup", "kind": "vessel", "volume_ml": 20, "wall": "glass", "wall_g": 15, "loss": 0.3},
 	{"id": "tube", "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 50, "loss": 0.1, "coolant": {"celsius": 15, "conductance": 10}},
-	{"id": "bag", "kind": "balloon", "wall": "latex", "wall_g": 2, "loss": 0.5, "capacity_ml": 300},
+	{"id": "bag", "kind": "balloon", "wall": "latex", "wall_g": 2},
 	{"id": "flame", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})";
 
 std::unique_ptr<lab::Lab> small_bench() {
@@ -360,7 +361,7 @@ TEST_CASE("lab: on a bench of squares, an item stands on a footprint of them, an
 		{"id": "flask", "at": [4, 1], "kind": "vessel", "volume_ml": 250, "wall": "glass", "wall_g": 100, "loss": 0.9, "contents": {"water": {"g": 60}}},
 		{"id": "cup", "kind": "vessel", "volume_ml": 20, "wall": "glass", "wall_g": 15, "loss": 0.3},
 		{"id": "tube", "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 50, "loss": 0.1, "coolant": {"celsius": 15, "conductance": 10}},
-		{"id": "bag", "kind": "balloon", "wall": "latex", "wall_g": 2, "loss": 0.5, "capacity_ml": 300},
+		{"id": "bag", "kind": "balloon", "wall": "latex", "wall_g": 2},
 		{"id": "slab", "kind": "vessel", "volume_ml": 20, "size": [5, 1], "wall": "glass", "wall_g": 15, "loss": 0.3},
 		{"id": "flame", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})";
 	std::string why;
@@ -443,7 +444,7 @@ TEST_CASE("lab: a balloon filled past its capacity bursts, and its gas is the ro
 	REQUIRE(run(*lab, R"({"do": "heat", "burner": "flame", "vessel": "flask"})"));
 	REQUIRE(run(*lab, R"({"do": "attach", "item": "bag", "to": "flask"})"));
 	REQUIRE(run(*lab, R"({"do": "valve", "burner": "flame", "to": 1})"));
-	// 60 g of water boiling into a 300 mL balloon in a 20 C room: steam condenses in
+	// 60 g of water boiling into a balloon in a 20 C room: steam condenses in
 	// it, but the flask's air and the steam on its way fill it
 	REQUIRE(run(*lab, R"({"do": "wait", "seconds": 400})", &why));
 	const json report = json::parse(lab->report());
@@ -454,7 +455,7 @@ TEST_CASE("lab: a balloon filled past its capacity bursts, and its gas is the ro
 	CHECK(bag.at("burst").get<bool>());
 	CHECK(bag.at("on").is_null());
 	CHECK(bag.at("gas_ml").get<double>() == 0.0); // its gas went to the room
-	CHECK(bag.at("gas_ml").get<double>() + bag.at("condensed_ml").get<double>() <= 300.0);
+	CHECK(bag.at("gas_ml").get<double>() + bag.at("condensed_ml").get<double>() <= lab::balloon::burst_ml(lab::balloon::neck_cm())); // (its rubber's own limit on its mouth, Stage 1430)
 	CHECK(report.at("conserved").at("unchanged").get<bool>());
 	CHECK_FALSE(lab->failed()); // the flask was never sealed: its mouth opened as the balloon came off
 	CHECK_FALSE(run(*lab, R"({"do": "attach", "item": "bag", "to": "flask"})", &why));

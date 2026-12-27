@@ -81,6 +81,7 @@ auto Lab::Impl::set_rubbers() -> void {
 		for (const Item &y : items) {
 			flamed = flamed || (y.kind == Kind::Burner && y.under == static_cast<int>(i) && y.heats.index >= 0 && world().edges()[static_cast<size_t>(y.heats.index)].open);
 		}
+		flamed = flamed && x.hole.index < 0; // (holed: its patch melted away, and no heat goes into a patch that is gone)
 		const CellState &inside = world().snapshot_cell(x.cell);
 		const double gas_k = kelvin(x.cell);
 		const Fill fill = fill_of(table(), inside, gas_k, &world().open_meta());

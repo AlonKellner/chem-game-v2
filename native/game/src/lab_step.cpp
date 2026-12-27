@@ -1000,14 +1000,18 @@ auto Lab::Impl::burst_balloons() -> void {
 		}
 		const CellState &cell = world().snapshot_cell(bag.cell);
 		std::vector<SpeciesAmount> gas;
+		bool rest = false; // (something that is not gas stays: its water)
 		for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 			if (cell.amount[s] > 0 && table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
 				gas.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ cell.amount[s] } });
+			} else if (cell.amount[s] > 0) {
+				rest = true;
 			}
 		}
 		if (!gas.empty()) {
+			// all it holds goes with the whole of its gas, its energy too: no rounding's residue left in an empty cell (T3)
 			const double t = kelvin(bag.cell);
-			world().transfer(bag.hole, bag.cell, gas, enthalpy_carried(table(), gas, t));
+			world().transfer(bag.hole, bag.cell, gas, rest ? enthalpy_carried(table(), gas, t) : Energy{ cell.energy });
 		}
 		mid_step = true;
 	}

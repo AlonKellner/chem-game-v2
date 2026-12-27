@@ -498,3 +498,131 @@ TEST_CASE("balloon burst: popped over a flame frame by frame at a person's pace,
 		CHECK(moved == 3);
 	}
 }
+
+// (Stage 1430, the review's mends) the rubber's patch is by exposure, not by the flame object: a plain burner (1927 C, 0.25 W/K)
+// under a taut balloon bursts it as a spirit burner's flame does, and an oven (110 C) warms it with no burst.
+TEST_CASE("balloon burst: a plain burner under a taut balloon bursts it, an oven under it only warms it (Stage 1430)") {
+	const auto under = [&](const std::string &heater, double seconds, bool &burst, double &gas_c) {
+		std::string why;
+		auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "hob", "at": [4, 12], )" + heater + R"(},
+			{"id": "balloon", "kind": "balloon", "wall": "latex", "wall_g": 2, "at": [16, 7], "contents": )" + air_ml(500.0) + R"(}]})", why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		REQUIRE_MESSAGE(l->command(R"({"do": "heat", "burner": "hob", "vessel": "balloon"})", why), why);
+		l->command(R"({"do": "valve", "burner": "hob", "to": 1})", why); // (an oven has no valve to turn: refused, and already on)
+		for (int s = 0; s < static_cast<int>(seconds) && l->event_seconds("balloon", "burst") < 0.0; ++s) {
+			REQUIRE_MESSAGE(l->run(lab::STEP_TICKS * 60, why), why);
+			REQUIRE(!l->failed());
+		}
+		burst = l->event_seconds("balloon", "burst") >= 0.0;
+		gas_c = of(*l, "balloon").celsius;
+	};
+	bool burst = false;
+	double gas_c = 0.0;
+	under(R"("kind": "burner", "celsius": 1927, "conductance": 0.25)", 60.0, burst, gas_c);
+	CHECK_MESSAGE(burst, "a plain burner burst it: " << burst);
+	under(R"("kind": "oven", "celsius": 110, "conductance": 0.3)", 300.0, burst, gas_c);
+	CHECK_FALSE(burst);
+	CHECK_MESSAGE(gas_c > 50.0, "its gas warmed by the oven: " << gas_c << " C");
+}
+
+// a holed patch is gone: no heat goes into it, so the gas (and what it heats) does not go on warming past the hole
+TEST_CASE("balloon burst: once holed, a slack balloon takes no more heat into its patch (Stage 1430)") {
+	std::string why;
+	auto l = lab::Lab::open(balloon_bench(air_ml(0.5 * lab::balloon::rest_ml(lab::balloon::neck_cm()))), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	REQUIRE(l->command(R"({"do": "heat", "burner": "lamp", "vessel": "balloon"})", why));
+	REQUIRE(l->command(R"({"do": "light", "burner": "lamp"})", why));
+	lab::Lab::RunOptions o;
+	for (int f = 0; f < 60 * 30 && l->event_seconds("balloon", "holed") < 0.0; ++f) {
+		REQUIRE_MESSAGE(l->run(lab::STEP_TICKS, why, o), why);
+	}
+	REQUIRE(l->event_seconds("balloon", "holed") >= 0.0);
+	const double at_hole = of(*l, "balloon").celsius;
+	double rest_most = -1e9;
+	for (int f = 0; f < 60 * 20; ++f) {
+		REQUIRE_MESSAGE(l->run(lab::STEP_TICKS, why, o), why);
+		const lab::ItemView v = of(*l, "balloon");
+		rest_most = std::max(rest_most, v.rubber_c[0]);
+	}
+	const lab::ItemView v = of(*l, "balloon");
+	MESSAGE("at the hole " << at_hole << " C; 20 s after " << v.celsius << " C, its rest of rubber at most " << rest_most << " C");
+	CHECK(v.celsius <= at_hole + 1.0);
+	CHECK(rest_most < lab::balloon::fail_kelvin() - 273.15);
+}
+
+// the moment found inside a step: a plain burner's steps are not held to 1/60 s (a lit spirit burner's are), so the frame at
+// 10x and 100x is one long step, and fail_rubbers' search places the burst where the short steps of 1x put it, within the
+// 1x step and 2 % of the time (the step actually taken is the frame's, at most)
+TEST_CASE("balloon burst: a taut balloon over a plain burner bursts where 1x puts it when its steps are long (Stage 1430)") {
+	const auto burst_at = [&](int speed) {
+		std::string why;
+		auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "hob", "at": [4, 12], "kind": "burner", "celsius": 1927, "conductance": 0.25},
+			{"id": "balloon", "kind": "balloon", "wall": "latex", "wall_g": 2, "at": [16, 7], "contents": )" + air_ml(500.0) + R"(}]})", why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		REQUIRE_MESSAGE(l->command(R"({"do": "heat", "burner": "hob", "vessel": "balloon"})", why), why);
+		REQUIRE_MESSAGE(l->command(R"({"do": "valve", "burner": "hob", "to": 1})", why), why);
+		lab::Lab::RunOptions o;
+		o.longest = lab::STEP_TICKS * speed;
+		for (int f = 0; f * speed < 60 * 60 && l->event_seconds("balloon", "burst") < 0.0; ++f) {
+			REQUIRE_MESSAGE(l->run(lab::STEP_TICKS * speed, why, o), why);
+		}
+		return l->event_seconds("balloon", "burst");
+	};
+	const double one = burst_at(1);
+	REQUIRE(one > 0.0);
+	for (const int speed : { 10, 100 }) {
+		const double fast = burst_at(speed);
+		MESSAGE(speed << "x: burst at " << fast << " s, 1x's " << one);
+		CHECK(fast > 0.0);
+		CHECK(std::abs(fast - one) <= 0.02 * one + 1.0 / 60.0);
+	}
+}
+
+// a person's hand: the lamp carried onto the balloon, struck, and the balloon watched to its burst, at a person's pace
+TEST_CASE("balloon burst: the hand carries a burner under a balloon, lights it, and the balloon bursts (Stage 1430)") {
+	std::string why;
+	auto ui = lab::Ui::open(balloon_bench(air_ml(500.0)), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	float x = 960.0f, y = 20.0f;
+	const auto frames = [&](int n, bool down) {
+		for (int k = 0; k < n; ++k) {
+			ui->pointer(x, y, down);
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	const auto glide = [&](const std::string &what, bool down) {
+		std::vector<std::array<float, 2>> way;
+		REQUIRE_MESSAGE(reach::way_to(*ui, what, x, y, down, way), "not on the screen: " << what);
+		for (const auto &to : way) {
+			const float from_x = x, from_y = y;
+			for (int k = 1; k <= 45; ++k) {
+				x = from_x + (to[0] - from_x) * static_cast<float>(k) / 45.0f;
+				y = from_y + (to[1] - from_y) * static_cast<float>(k) / 45.0f;
+				frames(1, down);
+			}
+		}
+	};
+	glide("item:lamp", false);
+	frames(30, false);
+	frames(6, true); // taken up
+	glide("item:balloon", true);
+	frames(6, true);
+	frames(1, false); // let go over it
+	frames(30, false);
+	bool under = false;
+	for (const lab::ItemView &v : ui->lab().view().items) {
+		under = under || (v.id == "lamp" && v.place == "under");
+	}
+	REQUIRE_MESSAGE(under, "the lamp is not under the balloon: " << ui->message());
+	glide("light:lamp", false);
+	frames(30, false);
+	frames(1, true);
+	frames(6, true);
+	frames(1, false);
+	for (int f = 0; f < 60 * 20 && !of(ui->lab(), "balloon").burst; ++f) {
+		frames(1, false);
+	}
+	CHECK(of(ui->lab(), "balloon").burst);
+}

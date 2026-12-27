@@ -173,7 +173,7 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 			return;
 		}
 		if (v.kind == "burner") {
-			if (t.kind == "vessel") {
+			if (t.kind == "vessel" || t.kind == "balloon") { // (Stage 1430: a balloon's rubber is heated as a flask's glass is)
 				act({ { "do", "heat" }, { "burner", v.id }, { "vessel", t.id } });
 			} else if (const UiKind *on = stand_kind(t.kind); on != nullptr && on->stand->any && v.spirit && takes_on(t)) {
 				act({ { "do", on->stand->on }, { on->name, t.id }, { on->stand->held, v.id }, { "onto", true } }); // (Stage 124) on its pan (Stage 185: a stand's)
