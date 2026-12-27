@@ -16,3 +16,5 @@ a puzzle taken out renumbers the next with no gap; the map file is what the cata
 `test_puzzle_2a.cpp` and `test_puzzles_1470.cpp` read the new titles.
 
 **Records:** none (no digest moves).
+
+**Not tested, told:** `chem_tool play --sequence N` (place, Stage 1648) has no test of its own: the headless tool's tests are not run against a catalogue here; it counts places over the same array `Ui::puzzles` numbers. An owed line.

@@ -9246,13 +9246,13 @@ stand on.
   **In sequence** (Stage 1435, `docs/TDD_1435_PUZZLE_SEQUENCE.md`; the user's R-PUZ-SEQ). The puzzles' list has a
   switch, "in order", off by default (every puzzle open, as above). On, a puzzle is open when it is solved, is the
   first, follows a solved one, or comes no later than the one the player was let in up to (`"reached"`, a headless
-  start at puzzle N); any other is locked, and its row says so ("locked: solve 2. One cup short first"), a press on it
+  start at puzzle N); any other is locked, and its row says so ("locked: solve 3. One cup short first"), a press on it
   saying why and opening nothing. The puzzle's card has "previous" and "next", each telling where it goes or why it
   is locked; next opens only once this puzzle is solved, however it was solved. Solving says once "Solved. Next is
   open: <title>", and a puzzle opened by them says its title and goals. A solved puzzle stays solved; previous and
   next open the bench fresh; reset resets this puzzle alone. The switch and `"reached"` are kept in chem-progress/1
   (`"in_order"`, `"reached"`), so a restart keeps them. `chem_tool play --sequence [PUZZLE] --progress FILE` plays it
-  headless: from PUZZLE (an id or its number) or the first not solved, FILE read at the start and written at each
+  headless: from PUZZLE (an id or its place in the sequence) or the first not solved, FILE read at the start and written at each
   change.
   **Every one can be solved** (Stage 1439, §18 PZ1; the user's R-PUZ-SEQ, so a playtester's failure is about teaching, never
   about a puzzle that cannot be finished): each listed puzzle has a solution in `native/tests/data/puzzle_solutions.json`,
