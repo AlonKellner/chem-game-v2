@@ -1,0 +1,19 @@
+{
+ "branch": "stage-1430",
+ "kind": "check",
+ "made": 1798394173,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^lab_tests\\.([a-z_]*(puzzle|experiment)|layers_boil)",
+ "reuse": {
+  "branch": "stage-1430",
+  "gate": "b63ac960e0e6f8882e5f249d7ff7a122d02ea7dc",
+  "main": "c186a88367d80135e7c1daa1340614dcade4d90e",
+  "run": 52142836543
+ },
+ "sparse": 3,
+ "version": 1,
+ "what": "check regex=^lab_tests\\.([a-z_]*(puzzle|experiment)|layers_boil)",
+ "worktree": "burst"
+}
