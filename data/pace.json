@@ -501,10 +501,10 @@
 			"all_steps": 2709,
 			"most_steps": 663,
 			"owed": {
-				"why": "since Stage 773 (q1310 (a), q1392): the lessons' steps are longer by their filter, wash and drying; accepted, no stage owes them back",
+				"why": "since Stage 773 (q1310 (a), q1392): the lessons' steps are longer by their filter, wash and drying; accepted, no stage owes them back; and since Stage 890 (the inbox, 2026-12-27): +3 steps at 100x, the trace solved against its own solvent",
 				"all_steps": 4683,
 				"x100": {
-					"all_steps": 2680
+					"all_steps": 2683
 				}
 			}
 		},

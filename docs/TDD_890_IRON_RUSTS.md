@@ -367,6 +367,9 @@ step with no liquid, are as they were.
   as owed under Stage 1167's debt; a cheaper solve is optimization work.
 - alum: its second part's busiest sample at 100 times 18 to 24 steps (its points cut again), its whole cheaper (16848 to
   16777 steps); accepted by the inbox (2026-12-27) under Stage 1376's debt.
+- copper_cycle: at 100 times 2683 steps, 3 over the 2680 owed (the gate's verify_golden, run 52101629133); main within it,
+  890 the same digest, the same 4683 steps at 10 times and the same busiest sample (663). Owed under Stage 773's debt by
+  the inbox's word (2026-12-27), which takes any further such hair (5 % or less) the same way, each listed here.
 
 ## A dish dried to its last quantum cracks under the next drops (kernel-check, run 52070081618)
 
