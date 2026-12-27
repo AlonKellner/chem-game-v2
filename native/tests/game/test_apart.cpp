@@ -93,18 +93,14 @@ TEST_CASE("apart: frames whose kept beams' parts are read apart are the frames r
 	MESSAGE("a change of colour alone: ", pair.apart.corrections(), " corrections, ", pair.apart.rays(), " rays");
 	CHECK(pair.apart.corrections() > 0);
 	// and on through the play: a vessel carried, poured, stirred
-	int bad = 0;
 	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "rest"; ++i) {
 		ui->frame(1.0 / 120.0);
 		if (i % 4 == 0) {
 			const lab::OpticsScene now = ui->optics();
 			pair.frame(now);
-			const std::string o = pair.o37(now);
-			if (o != "") { MESSAGE("DIAG i=" << i << " mark=" << play.mark() << " " << o.substr(0, 60)); ++bad; }
+			REQUIRE(pair.o37(now) == "");
 		}
 	}
-	MESSAGE("DIAG bad=" << bad);
-	CHECK(bad == 0);
 }
 
 TEST_CASE("apart: O37 fires on parts read apart without their corrections' rays (Stage 221)") {
