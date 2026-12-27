@@ -15,6 +15,7 @@
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <filesystem>
 #include <fstream>
 #include <memory>
 #include <sstream>
@@ -504,10 +505,10 @@ TEST_CASE("an open beaker of ice, shaken by the key, is not left over its brim (
 // ALUM'S ICE BATH, the strongest of the shipped cases Watch named: 400 g of ice AND 60 g of water in a 1 L beaker, so
 // spill_out has liquid to move (its `liquid > 0` gate is open) and the solids are far more than a tilted litre holds.
 // If a shake can put a vessel over its brim with no way back, it is here that it shows.
-// THE CONTROL for the water the count above cannot place: the same bench, the same lab time, NO SHAKE. If the same
-// water goes, it is the bench's own chemistry and has nothing to do with a tilt; if it stays, the shake is doing it and
-// that is a finding. (The inbox asked where the 0.07 mL goes; this is the question that says whose it is.)
-TEST_CASE("an ice bath left alone loses the same water a shaken one cannot account for (Stage 1663)") {
+// THE CONTROL for the water the count above cannot place: the same bench, the same lab time, NO SHAKE. Note what it
+// does: the sum RISES by 8.2e-05 mol with nothing added to the bench, which by itself says something outside the sum
+// is feeding it -- melting ice would. So this case is here to show the COUNT's own behaviour, not to convict a shake.
+TEST_CASE("what a count through the view can and cannot see of an ice bath's water (Stage 1663)") {
 	auto ui = open("data/benches/alum.json");
 	ui->frame(1.0 / 60.0); // (a bench just opened has no `contents` yet)
 	const auto water_mol = [](const lab::LabView &v) {
@@ -534,6 +535,10 @@ TEST_CASE("an ice bath left alone loses the same water a shaken one cannot accou
 	const double now = water_mol(ui->lab().view());
 	MESSAGE("with NO shake at all, the same count over the same 2 s: " << was << " -> " << now << " mol (" << now - was << ")");
 	CHECK(ui->lab().view().conserved);
+	// It RISES, and that is the point of keeping it: a sum of water that grows on a bench nothing was added to is a
+	// sum with something outside it, so the figure the shaken case reports is a figure about this COUNT as much as
+	// about the water. Held loosely on purpose -- what is pinned is the sign, not the size.
+	CHECK_MESSAGE(now >= was, "the count fell on a bench left alone, which would make it a different question");
 }
 
 TEST_CASE("an ice bath of 400 g, shaken by the key, is not left over its brim (Stage 1663)") {
@@ -567,9 +572,9 @@ TEST_CASE("an ice bath of 400 g, shaken by the key, is not left over its brim (S
 			for (const lab::SubstanceView &sub : it.contents) {
 				if (sub.species == "water") { mol += sub.mol; }
 			}
-			// AND ITS WALL (Stage 425 "Deposits", Stage 591's knots): what lies on the glass is its own structure and is
-			// in neither `contents` nor any puddle, so a count without it reads as water gone -- which is the whole of
-			// the 0.0039 mol I could not place. A shaken vessel wets its wall, and this is that water.
+			// AND ITS WALL (Stage 425 "Deposits", Stage 591's knots): what lies on the glass is its own structure and
+			// is in neither `contents` nor any puddle. Counting it moved the gap by 0.00008 mol of the 0.0039, so the
+			// wall is NOT where the rest of it is; it is counted because leaving it out would be a hole by choice.
 			for (const lab::ItemView::Deposit &d : it.deposits) {
 				if (d.species == "water") { mol += d.mol; }
 			}
@@ -621,10 +626,21 @@ const double was_lab_s = ui->lab().view().ticks / lab::TICKS_PER_SECOND;
 	MESSAGE("the two together: " << (now_water + now_air) - (was_water + was_air) << " mol of water unaccounted of "
 								 << was_water + was_air << " held; the lab says conserved = " << ui->lab().view().conserved
 								 << ", mass " << was_mass_g << " g -> " << ui->lab().view().mass_g << " g");
-	// AMOUNTS ARE INTEGERS (1e-12 mol), so with every place water can be counted this closes EXACTLY, and nothing
-	// weaker than that would do: a bound here would hide the very thing the question was about.
-	CHECK_MESSAGE((now_water + now_air) - (was_water + was_air) == doctest::Approx(0.0).epsilon(0.0).scale(1e-9),
-		"water went somewhere this test cannot see: " << (now_water + now_air) - (was_water + was_air) << " mol of it");
+	// WHAT THIS COUNT DOES AND DOES NOT SHOW. 0.0039 mol of water (0.0696 g) is not where the VIEW can find it after
+	// the shake, and the lab's own total mass is 31417.27966696917 g before and after, equal to sixteen digits, so
+	// nothing has left the lab. Beyond that the count PROVES NOTHING, and two gaps in it say why (the inbox found
+	// both, against my own reading of them):
+	//   - the sum reads about 19.18 mol where the bath alone should hold some 25.5 (436 mL of ice is near 400 g, 22
+	//     mol, and 60 mL of water 3.3 more), so the ICE is not in it, or not all of it -- and water that FREEZES
+	//     would then read as water gone;
+	//   - the room's air reads exactly 0 before AND after, on a bench with open water for two seconds. That is a
+	//     reading that sees nothing, not a room holding no vapour.
+	// So it is not asserted here as a loss, nor as anything else: the figure is reported, and the one check made is
+	// the one the lab itself can answer for. Counting every species that holds water, in kernel amounts, cell by cell
+	// and not through the view, is the run that would settle it, and it is written down for later rather than guessed.
+	CHECK_MESSAGE(ui->lab().view().mass_g == doctest::Approx(was_mass_g).epsilon(0.0).scale(1e-9),
+		"the lab's own total mass moved, which is the one reading here that would mean matter was lost");
+	CHECK(ui->lab().view().conserved);
 }
 
 // THE CONTROL FOR BOTH PROBES ABOVE, and the one that bears on landed code. The two benches above said nothing: no
@@ -728,8 +744,8 @@ TEST_CASE("the tilt's own reach: which glassware has a profile for it (Stage 166
 // ---------------------------------------------------------------------------------------------------------------
 // (Stage 1663) EVERY BENCH SHAKEN, which is Watch's sweep kept as a test at the inbox's asking. My own cases named
 // two benches by hand; the sweep found THIRTEEN that a shake stopped before this stage, so hand-picking missed
-// eleven of them. That is the reason it is here and not a probe: a bench added later is swept without anyone
-// remembering to add it.
+// eleven of them. Hence two cases: the thirteen by name, which is cheap enough for the gate, and every bench and
+// puzzle in the directories, which is the one that sweeps a bench added later without anyone remembering to add it.
 namespace {
 // every vessel of a bench shaken at once, then 90 frames: the lab must not stop, and something must have been shaken
 void shake_every_vessel(const std::string &path, int &opened, int &shaken, int &stopped, double m_s2 = 20.0) {
@@ -790,44 +806,85 @@ TEST_CASE("the thirteen benches a shake stopped before this stage are quiet (Sta
 	CHECK(stopped == 0);
 }
 
+// AND ALL OF THEM, over the directories rather than a list: the case above is the gate's, this one is the long tier's,
+// and it is this one that answers for a bench written after today. Watch swept these by hand at nine strengths (1, 3,
+// 5, 8, 10, 12, 15, 18 and 20 m/s2) and found them quiet; what is kept here is the strongest, which is the one that
+// broke them before this stage.
+TEST_CASE("every bench and puzzle, every vessel shaken at once, is quiet (Stage 1663)") {
+	std::vector<std::string> benches;
+	for (const char *dir : { "data/benches", "data/puzzles" }) {
+		for (const auto &e : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/" + dir)) {
+			if (e.path().extension() == ".json") {
+				benches.push_back(std::string(dir) + "/" + e.path().filename().string());
+			}
+		}
+	}
+	std::sort(benches.begin(), benches.end()); // (the same order every run, so a failure is read the same way twice)
+	REQUIRE(benches.size() > 100); // a sweep over an empty directory passes everything in it
+	int opened = 0, shaken = 0, stopped = 0;
+	for (const std::string &path : benches) {
+		shake_every_vessel(path, opened, shaken, stopped);
+	}
+	MESSAGE("of all " << benches.size() << ": " << opened << " opened, " << shaken << " vessels shaken, " << stopped << " labs stopped");
+	CHECK(opened == static_cast<int>(benches.size()));
+	CHECK(shaken > 0);
+	CHECK(stopped == 0);
+}
+
 // (Stage 1663) AT A PERSON'S PACE: the player presses s on a vessel whose solids hold its tilt back, and READS WHY on
 // the screen. Watch played the cap and found this missing: the lab noted it, the notice went to the notices panel,
 // the panel is shut, and so pressing s on the ice looked like a key that does nothing at all. A notice the player
 // cannot see is not a telling. This case reads the DRAWN TEXT, which is the only thing that settles it.
+//
+// BOTH WAYS ROUND THE THREAD, and that is not a flourish: my first mend sat in Ui::frame after the threaded path's
+// own `return`, so it never ran in the real game -- the Godot host puts the lab on its own thread -- while this very
+// test, which runs unthreaded by default, passed. Watch found that by reading the code, no test could have. So the
+// case runs with the thread on and off, and the mend now sits where both ways pass.
 TEST_CASE("at a person's pace: the screen says why a shake left the solids where they were (Stage 1663)") {
-	std::unique_ptr<lab::Ui> ui = open("data/benches/heating_curve.json");
-	const auto screen_says = [&](const std::string &words) {
-		const lab::DrawList &d = ui->draw();
-		std::string all;
-		for (const lab::DrawCommand &c : d.commands) {
-			if (c.type == lab::DrawCommand::Text) {
-				all.append(d.text.data() + c.first, static_cast<size_t>(c.count));
-				all += ' '; // (the line is WRAPPED at about 52 characters, so the words are drawn in pieces)
+	for (const bool threaded : { false, true }) {
+		CAPTURE(threaded);
+		std::unique_ptr<lab::Ui> ui = open("data/benches/heating_curve.json");
+		ui->set_threaded(threaded);
+		const auto screen_says = [&](const std::string &words) {
+			const lab::DrawList &d = ui->draw();
+			std::string all;
+			for (const lab::DrawCommand &c : d.commands) {
+				if (c.type == lab::DrawCommand::Text) {
+					all.append(d.text.data() + c.first, static_cast<size_t>(c.count));
+					all += ' '; // (the line is WRAPPED at about 52 characters, so the words are drawn in pieces)
+				}
 			}
-		}
-		return all.find(words) != std::string::npos;
-	};
-	float ix = 0.0f, iy = 0.0f;
-	REQUIRE(ui->locate("item:ice", ix, iy));
-	ui->frame(1.0 / 60.0);
-	CHECK_FALSE_MESSAGE(screen_says("stay packed"), "the screen said it before anything was shaken");
-	// taken in hand as a person takes it, then shaken by the key
-	ui->pointer(ix, iy, false);
-	ui->frame(1.0 / 60.0);
-	ui->pointer(ix, iy, true);
-	ui->frame(1.0 / 60.0);
-	ui->pointer(ix, iy, false);
-	ui->frame(1.0 / 60.0);
-	ui->key(lab::Ui::KeyText, 's');
-	// a second's worth of frames: the lab learns a carry at its next STEP, and on a quiet bench that is up to a second
-	bool said = false;
-	for (int f = 0; f < 120 && !said; ++f) {
+			return all.find(words) != std::string::npos;
+		};
+		float ix = 0.0f, iy = 0.0f;
+		REQUIRE(ui->locate("item:ice", ix, iy));
 		ui->frame(1.0 / 60.0);
-		said = screen_says("stay packed");
+		CHECK_FALSE_MESSAGE(screen_says("stay packed"), "the screen said it before anything was shaken");
+		// taken in hand as a person takes it, then shaken by the key
+		ui->pointer(ix, iy, false);
+		ui->frame(1.0 / 60.0);
+		ui->pointer(ix, iy, true);
+		ui->frame(1.0 / 60.0);
+		ui->pointer(ix, iy, false);
+		ui->frame(1.0 / 60.0);
+		ui->key(lab::Ui::KeyText, 's');
+		// a second's worth of frames: the lab learns a carry at its next STEP, and on a quiet bench that is up to a
+		// second; with the thread on, the steps and their view come back at the next thing asked of the screen
+		bool said = false;
+		for (int f = 0; f < 180 && !said; ++f) {
+			ui->frame(1.0 / 60.0);
+			said = screen_says("stay packed");
+		}
+		MESSAGE("thread " << (threaded ? "on" : "off") << ": the screen's words after the press: " << (said ? "the solids stay packed" : "NOTHING"));
+		CHECK_MESSAGE(said, "the player pressed s on a vessel of solids and the screen never said why nothing ran out");
+		// and the words name the GLASSWARE, not the bench's own id for it ("ice"), which would read as solids in ice
+		CHECK_MESSAGE(screen_says("packed in the beaker"), "the words do not name the vessel as the player sees it");
+		CHECK(ui->lab().view().held_back == "the solids stay packed in the beaker");
+		// IT STAYS UP long enough to read, as a refusal's reason does: the cap itself passes about a second after the
+		// press, and a line that clears itself with the cap is the same fault over again (Watch asked for this)
+		for (int f = 0; f < 120; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+		CHECK_MESSAGE(screen_says("stay packed"), "the words went with the cap, two seconds on, before a person could read them");
 	}
-	MESSAGE("the screen's words after the press: " << (said ? "the solids stay packed" : "NOTHING"));
-	CHECK_MESSAGE(said, "the player pressed s on a vessel of solids and the screen never said why nothing ran out");
-	CHECK_MESSAGE(screen_says("stay packed in ice"), "the words do not name the vessel the solids are in");
-	// and it is the lab's own word, not the screen's invention
-	CHECK(ui->lab().view().held_back == "the solids stay packed in ice");
 }

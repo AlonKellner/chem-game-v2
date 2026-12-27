@@ -368,7 +368,7 @@ auto Lab::Impl::set_swells() -> void {
 		// the silence back in another place.
 		const bool capped = x.kind == Kind::Vessel && !x.retired && swell < want - 1e-12;
 		if (capped && !x.swell_capped) {
-			note(Notice::Event, x.id, "the solids stay packed in " + x.id);
+			note(Notice::Event, x.id, "the solids stay packed in the " + (x.glassware.empty() ? x.id : x.glassware));
 		}
 		x.swell_capped = capped;
 	}

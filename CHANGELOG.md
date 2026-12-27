@@ -14,7 +14,15 @@
   of solids alone has none; drawn exactly at the solids, the solids' own movement within a step (0.0015 mL of ice in
   heating_curve, 0.0012 mL in alum) still stopped the lab. The share is a cost as well as a guard -- at 1 %, my first
   figure, it kept 4.36 mL of alum's water in; at 1e-3 it keeps 0.44 mL and still covers 70 times the drift.
-- Not silently: when the cap holds a tilt back, the lab says the solids stay packed where they are, once a shake.
+- Not silently: when the cap holds a tilt back, the lab says what it HELD BACK of the command it took
+  (`LabView::held_back`) and the screen shows it where a refusal's reason goes -- "the solids stay packed in ice".
+  All 22 of the lab's Event notices reach the screen nowhere, so this is a general line rather than one notice made
+  special: refused, and taken but not in full. No golden moves, since before this stage such a shake stopped the lab.
+- Watch's sweep kept as a test: the thirteen benches a shake stopped before this stage, every vessel of each shaken at
+  20 m/s2 (13 opened, 76 shaken, 0 stopped). Hand-picked cases had named two of the thirteen.
+- Of the 19.60 mL that leaves the bath, 0.0696 g of water is not where the view can find it, while the lab's own total
+  mass is kept to sixteen digits. Reported, not explained: the count has two known holes (the ice is not all in it, and
+  the room's air reads exactly 0 either way), so nothing is claimed about where it went.
 - Two tests of Stage 1637 mended: one checked `why` for the word "stopper" on a command that succeeded, where `why`
   is left empty, so it passed for every success and could never fail. Both now say what is true of the vessel they
   read -- a 100 mL measuring cylinder, whose profile holds 105.67 mL at 63.9 degrees, so 85 mL in it sheds nothing.

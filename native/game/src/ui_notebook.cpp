@@ -199,6 +199,16 @@ auto Ui::Impl::refresh_face() -> void {
 		}
 		viewed = stamp;
 	}
+	// (Stage 1663) what the lab held back of a command it took, in the player's words: shown where a refusal's reason
+	// is shown, since an Event notice alone is read only in the notices panel, which is shut, and the player sees
+	// nothing at all. Here because both ways pass through here, threaded and not, and because the view is ALREADY
+	// made: reading it in Ui::frame built the whole view, totals and all, on every stepped frame to read one string.
+	// It stays up as a refusal's reason does, rather than going when the cap goes about a second later -- a line that
+	// clears itself before it can be read is the fault over again.
+	if (const std::string &held = lab_view.held_back; !held.empty() && held != held_back_said) {
+		message = held;
+		held_back_said = held;
+	}
 	supply_base = static_cast<int>(lab_view.items.size());
 	// (Stage 241) the tabs with something in them on this bench (the parts', and the glass tubing's, always)
 	cabinet_tabs = (1u << themes::All) | (1u << themes::Glass) | (1u << themes::Parts);

@@ -1615,7 +1615,11 @@ LabView Lab::view() const {
 	out.held_back.clear();
 	for (const Item &x : m.items) {
 		if (x.swell_capped) {
-			out.held_back = "the solids stay packed in " + x.id;
+			// its GLASSWARE, not its id: the id is a bench's own word for it ("ice", "bath"), and "the solids stay
+			// packed in ice" reads as solids packed inside ice. Where a bench gives no glassware the id is all there
+			// is. With two beakers on a bench "the beaker" does not say which, and that is a real limit of this line:
+			// it is named in the TDD rather than papered over, and wants whatever the labels stage settles on.
+			out.held_back = "the solids stay packed in the " + (x.glassware.empty() ? x.id : x.glassware);
 			break;
 		}
 	}

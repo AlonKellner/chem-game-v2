@@ -135,3 +135,34 @@ the tilt passes both by. They go with the solids' own design.
 ice really does slide out of a beaker turned 64°, and `spill_out` moves no solid anywhere in the kernel.
 It is a kernel stage with an angle of repose to source, conservation to keep and somewhere for the solids
 to land, and its design goes to the inbox before anything is built. It does not hold anything else up.
+
+## The 0.07 g the view cannot place
+
+The inbox asked where the water goes that leaves the alum bath and does not reach the floor: 0.0733732412 mL
+of the 19.60 that left it. The honest answer is that **the view cannot place it**, and that the lab's own
+total mass is kept.
+
+Counted in amounts -- each item's `contents` (the whole column's; `layers` is empty while a vessel is mixed),
+every wall deposit, every puddle, and the room's air -- water over the shaken bench goes from
+19.183883445091002 to 19.180018913203 mol, 0.003864531888 mol or **0.0696 g**. The lab reports
+`conserved = true`, and its total mass is **31417.27966696917 g before and after, equal to sixteen digits**,
+so nothing has left the lab.
+
+I first wrote that water's volume moving with its temperature explained it. It cannot: water is 0.99984 g/mL
+at 0 °C and 0.99821 at 20 °C, so warming what lands on the bench makes the floor's figure 0.16 % **larger**,
+where the gap is 0.37 % smaller -- wrong sign, and twice the size. Then, with the air reading 0 and a quiet
+control losing nothing, I wrote that a shake causes a loss and that it is not the vapour. **Both of those are
+also wrong**, and the inbox found why in my own numbers:
+
+- the sum reads about **19.18 mol** where the bath alone should hold some **25.5** (436 mL of ice is near
+  400 g, 22 mol; 60 mL of water is 3.3 more), so the ice is not in the sum, or not all of it -- and water
+  that **freezes** would then read as water gone;
+- the room's air reads **exactly 0 before and after**, on a bench with open water for two seconds. That is a
+  reading that sees nothing, not a room holding no vapour;
+- the control **rises** by 8.2e-05 mol on a bench nothing was added to, which says by itself that something
+  outside the sum is feeding it.
+
+So what stands is: **0.07 g not located by the view, total mass kept, and a count with two known holes.**
+The test says exactly that and asserts only what the lab can answer for -- its total mass. What would settle
+it is one run counting every species that holds water (ice, vapour, hydrates) in kernel amounts, cell by
+cell, not through the view. That is written in the handover, unrun.
