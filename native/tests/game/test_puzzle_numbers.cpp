@@ -13,6 +13,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -52,7 +53,7 @@ TEST_CASE("puzzle numbers: each puzzle has its walk-through's number and title, 
 	}
 }
 
-TEST_CASE("puzzle numbers: the list and the card show a puzzle's number before its title, at a person's pace (Stage 1365)") {
+TEST_CASE("puzzle numbers: the screen numbers a puzzle by its place in the list, whole and in order, whatever the docs' label (Stage 1648)") {
 	std::string why;
 	lab::Pupil p;
 	p.ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
@@ -60,6 +61,16 @@ TEST_CASE("puzzle numbers: the list and the card show a puzzle's number before i
 	REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
 	REQUIRE_MESSAGE(p.ui->puzzles(pupil::read("data/puzzles.json"), why, data_file), why);
 	p.frames(2);
+	const auto listed = p.ui->puzzle_list();
+	REQUIRE(listed.size() >= 70);
+	const nlohmann::json catalogue = nlohmann::json::parse(pupil::read("data/puzzles.json"));
+	for (size_t i = 0; i < listed.size(); ++i) {
+		const std::string place = std::to_string(i + 1) + ". ";
+		CHECK_MESSAGE(listed[i].title.rfind(place, 0) == 0, listed[i].id << " is at place " << i + 1 << ": \"" << listed[i].title << "\"");
+		CHECK_MESSAGE(listed[i].title.find_first_of("abcdefghijklmnopqrstuvwxyz", 0) > place.size() - 1, "no lettered number: " << listed[i].title);
+		CHECK_MESSAGE(listed[i].id == catalogue.at("experiments")[i].at("id").get<std::string>(), "the list is the catalogue's order");
+	}
+	CHECK(listed.front().title == "1. Carry it safely");
 	const auto click = [&](const std::string &what) {
 		lab::TutorialGesture g;
 		g.what = what;
@@ -68,16 +79,46 @@ TEST_CASE("puzzle numbers: the list and the card show a puzzle's number before i
 	};
 	click("menu:experiments");
 	click("menu:puzzles");
-	CHECK(p.drawn("1. The top layer first")); // the list's first row (a row far down is not in sight)
-	const auto listed = p.ui->puzzle_list();
-	const auto green = std::find_if(listed.begin(), listed.end(), [](const lab::PuzzleView &v) { return v.id == "green"; });
-	REQUIRE(green != listed.end());
-	CHECK(green->title == "48. Green");
-	const auto lettered = std::find_if(listed.begin(), listed.end(), [](const lab::PuzzleView &v) { return v.id == "heavier_water"; });
-	REQUIRE(lettered != listed.end());
-	CHECK(lettered->title == "19a. Heavier water"); // (Stage 1470) a puzzle put between two, by its letter
+	CHECK(p.drawn("1. Carry it safely")); // the list's first row (a row far down is not in sight)
+	const auto blue = std::find_if(listed.begin(), listed.end(), [](const lab::PuzzleView &v) { return v.id == "blue_yellow_blue"; });
+	REQUIRE(blue != listed.end());
 	click("experiment:blue_yellow_blue");
 	float hx = 960.0f, hy = 540.0f;
 	CHECK(reach::rest_on_help(*p.ui, "", hx, hy)); // (Stage 1382) its help card, folded to its tab: the tab first
-	CHECK(p.drawn("43. Blue, yellow, blue")); // its help card
+	CHECK(p.drawn(blue->title)); // its help card, by the place it has
+}
+
+TEST_CASE("puzzle numbers: a puzzle taken out of the catalogue renumbers those after it, and one put in takes its place (Stage 1648)") {
+	nlohmann::json catalogue = nlohmann::json::parse(pupil::read("data/puzzles.json"));
+	auto &list = catalogue.at("experiments");
+	const std::string gone = list[3].at("id").get<std::string>(), after = list[4].at("id").get<std::string>();
+	list.erase(list.begin() + 3);
+	std::string why;
+	auto ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
+	REQUIRE_MESSAGE(ui->puzzles(catalogue.dump(), why, data_file), why);
+	const auto listed = ui->puzzle_list();
+	REQUIRE(listed.size() == list.size());
+	CHECK(listed[3].id == after);
+	CHECK(listed[3].title.rfind("4. ", 0) == 0); // what was fifth is fourth now, with no gap
+	CHECK(std::none_of(listed.begin(), listed.end(), [&](const lab::PuzzleView &v) { return v.id == gone; }));
+}
+
+TEST_CASE("puzzle numbers: docs/roadmap/PUZZLE_PLACES.md maps each place to its walk-through label, id and title, as data/puzzles.json has them (Stage 1648)") {
+	const nlohmann::json catalogue = nlohmann::json::parse(pupil::read("data/puzzles.json"));
+	std::istringstream doc(pupil::read("docs/roadmap/PUZZLE_PLACES.md"));
+	std::vector<std::string> rows;
+	for (std::string line; std::getline(doc, line);) {
+		if (line.rfind("| ", 0) == 0 && line.find("| place ") != 0) {
+			rows.push_back(line);
+		}
+	}
+	REQUIRE(rows.size() == catalogue.at("experiments").size());
+	for (size_t i = 0; i < rows.size(); ++i) {
+		const nlohmann::json &e = catalogue.at("experiments")[i];
+		const std::string n = e.at("number").is_string() ? e.at("number").get<std::string>() : std::to_string(e.at("number").get<int>());
+		const std::string want = "| " + std::to_string(i + 1) + " | " + n + " | " + e.at("id").get<std::string>() + " | " + e.at("title").get<std::string>() + " |";
+		CHECK_MESSAGE(rows[i] == want, "the map says " << rows[i] << ", the catalogue " << want << ": python3 -I tools/puzzle_places.py --write");
+	}
 }

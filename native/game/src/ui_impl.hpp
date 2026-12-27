@@ -2400,6 +2400,7 @@ struct Ui::Impl {
 	// the experiments (§13.7, Stage 41): the catalogue, the one shown (-1: none of it), the list open
 	struct Experiment {
 		std::string id, title, summary, bench, tutorial;
+		std::string walkthrough; // (Stage 1648) its heading's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md ("19a"): a label of the docs, not shown
 		std::string bench_path, tutorial_path; // (Stage 223) as the catalogue names them ("" inlined or none) // bench and tutorial as JSON ("" for no tutorial)
 		std::string scene; // or a scene of the optics alone (Stage 47: "prism", the prism and the grating), no bench
 		std::vector<std::string> words; // (Stage 78) what the list's search matches (lab/search.hpp)

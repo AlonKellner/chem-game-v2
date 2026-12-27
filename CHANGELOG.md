@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1648; a puzzle's number is its place in the sequence)
+
+- The user, 2026-12-27: "the index should be the actual index along the sequence". The screen numbers the puzzles 1 to N by their place in the list (no "2a", no jumps), renumbering as the list changes; the `number` in `data/puzzles.json` is now the walk-through label of the docs, not shown. `docs/roadmap/PUZZLE_PLACES.md` maps them (`tools/puzzle_places.py`). `docs/TDD_1648_NUMBERS_BY_PLACE.md`.
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
