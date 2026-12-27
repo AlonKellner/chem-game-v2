@@ -122,16 +122,15 @@ std::string named(const lab::OpticsScene &scene, int body, const lab::Lab &lab) 
 
 // (Stage 664) what drew a body: its item and its role (ui_compose's `who/role`, the scene's signature, IDS's x), or ""
 std::string role_of(const lab::OpticsScene &scene, int body, const lab::Lab &lab) {
-	namespace L = lab::optics_layout;
 	if (body < 0 || scene.table.empty() || body >= static_cast<int>(scene.table[0])) {
 		return "";
 	}
-	const float tag = scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::IDS) * 4];
 	static const char *const roles[] = { "body", "button", "cap", "clamp", "collar", "face", "flame", "flame_inner", "flame_soot", "fuel", "handle", "head", "lamp", "leg left", "leg right", "outlet",
-		"plunger", "port", "print", "sense port", "soot", "stand base", "stand rod", "steam", "stopcock", "stopper", "strip", "thermocouple", "time", "tube", "vapour", "wick" };
+		"plunger", "port", "print", "probe cable 0", "probe cable 1", "probe cable 2", "probe cable 3", "probe cable 4", "probe cable 5", "probe handle", "probe ring 0", "probe ring 1", "probe ring 2",
+		"probe ring 3", "probe ring 4", "probe ring 5", "sense port", "soot", "stand base", "stand rod", "steam", "stopcock", "stopper", "strip", "thermocouple", "time", "tube", "vapour", "wick" };
 	for (const lab::ItemView &item : lab.view().items) {
 		for (const char *role : roles) {
-			if (tag == static_cast<float>(1 + (std::hash<std::string>{}(item.id + "/" + role) % ((1u << 20) - 1)))) {
+			if (lab::optics_part(scene, item.id + "/" + role) == body) { // (Stage 1636: and a viewer's probe's, Stage 42)
 				return item.id + "/" + role;
 			}
 		}

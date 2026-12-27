@@ -6,10 +6,22 @@
 
 #include "chem/builtin_ids.hpp"
 #include "chem/grades.hpp"
+#include "chem/math.hpp"
 
 #include <algorithm>
 
 namespace lab {
+
+namespace {
+
+// (Stage 830) the oxygen a kilogram of water holds under `pa` of it at `kelvin`, mol/kg: Henry's constant by the two species' own rows (GAME_SPEC §9)
+double air_oxygen(const SpeciesTable &table, SpeciesId gas, SpeciesId dissolved, double kelvin, double pa) {
+	const SpeciesDef &g = table.species(gas), &d = table.species(dissolved);
+	const double cp = d.cp - g.cp, h = d.hf - g.hf + cp * (kelvin - T0), s = d.s0 - g.s0 + cp * chem::portable::log(kelvin / T0);
+	return pa > 0.0 ? chem::portable::exp(-(h - kelvin * s) / (GAS_CONSTANT * kelvin)) * pa * 1e-5 : 0.0;
+}
+
+} // namespace
 
 inline namespace lab_impl {
 
@@ -930,6 +942,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				const size_t pick = rolled_pick(list.size(), impl->seed, item.id); // (Stage 230: the pick named, lab/unknowns.hpp)
 				holds.push_back({ item.cell, &list.at(pick) });
 			}
+			const bool boiled_out = j.value("boiled_out", false);
 			std::map<int32_t, int64_t> own; // what its own cell holds, by species: its air is added to it (Stage 65)
 			std::map<int32_t, int64_t> all; // (Stage 1292) what it holds in all its cells, as declared: no air
 			for (const auto &[into, what] : holds) {
@@ -968,9 +981,23 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 						condensed += mol * molar_volume_at(table, def, item_kelvin); // at its temperature, as it is set (Stage 67)
 					}
 				}
+				// (Stage 830, GAME_SPEC §6 Gases dissolve) its water has stood in the room's air: it begins with the oxygen that air gives
+				// it, unless its item says `boiled_out`, or its own contents say how much
+				const SpeciesId o2 = table.find("oxygen"), o2_aq = table.find("oxygen_aq");
+				bool aired = false;
+				if (const auto wet = taken.find(builtin::water.index); wet != taken.end() && wet->second > 0 && table.has(o2) && table.has(o2_aq) && !taken.contains(o2_aq.index) && !boiled_out) {
+					const double mol = air_oxygen(table, o2, o2_aq, item_kelvin, 0.21 * (1.0 - co2) * (room_pa - bubbles::saturation_pressure(item_kelvin, &table))) * static_cast<double>(wet->second) *
+							MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(builtin::water)) * 1e-9;
+					if (mol > 0.0) {
+						taken[o2_aq.index] = amount(mol).quanta;
+						aired = true;
+					}
+				}
 				for (const auto &[index, quanta] : taken) {
 					b.set_amount(into, SpeciesId{ index }, Amount{ quanta });
-					all[index] += quanta;
+					if (!aired || index != o2_aq.index) { // (Stage 1292's answer: what the bench put in, not its air's oxygen)
+						all[index] += quanta;
+					}
 				}
 				if (!sized.grades.empty()) {
 					b.set_grades(into, sized.grades);

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1643.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1657.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2959,7 +2959,11 @@ at PHREEQC's measured constant: 0.1 mol/kg of the acid holds 0.073 mol/kg of bis
   6.865; carbonate 9.987 against 10.012; 0.05 mol/kg KHP 3.987 against 4.005), and the salts' pH (sodium acetate
   basic, ammonium chloride acid).
 - **Gases dissolve by Henry's law**: CO₂ and NH₃ between a solution and the gas over it, a fast equilibrium; a layer
-  with no gas makes a bubble only when what is dissolved exceeds what 1 atm of it holds.
+  with no gas makes a bubble only when what is dissolved exceeds what 1 atm of it holds. (Stage 830,
+  `docs/TDD_830_DISSOLVED_OXYGEN.md`) Oxygen too: 8.3 mg in a litre under air at 25 °C.
+- **Dissolved oxygen rusts iron** (Stage 890, `docs/TDD_890_IRON_RUSTS.md`): the metal to iron(II) and hydroxide at 0.000848 mol/m²/s for a molal of
+  oxygen (NISTIR 90-4266, 23 °C), in series with its transport; iron(II) to iron(III) hydroxide by the sum over Fe²⁺, FeOH⁺, Fe(OH)₂, Fe(CO₃)₂²⁻ and
+  Fe(CO₃)(OH)⁻ (King 1998): hardly at all in acid, in minutes above pH 8. A dissolved gas that nothing in its cell can use does not limit the step.
 - **The indicators** are weak acids whose forms absorb as measured (their spectra read from published plots):
   phenolphthalein colourless to pH 8, pink above 9.5; bromothymol blue yellow, green near 7, blue; methyl red red to
   yellow about 5. Each is a trace beside what it reads, and in pure water a trace of it is itself the acid.
@@ -5484,7 +5488,14 @@ of every ray through its area, and its colour is their average (a box filter).
     other), it is traced on the bench's layer at its own depth, with what it meets: a tube let go
     into a beaker stands in it and in front of the clamp's bar as it is in the room. A flat thing of
     a layer is met by its depth against the complex a ray goes through (in front of it, within it,
-    behind it), and a reflected or branched ray meets its own layer's flat things too.
+    behind it) where that complex's glassware stands off the layer's plane (what was let down
+    there), and a reflected or branched ray meets its own layer's flat things too only where
+    such glassware stands. What stood on the bench's layer in the scene before (lifted from it, or
+    let down by the rule above) stays there while its picture is over a bar of the bench's (a rod, a
+    clamp, a probe's cable): it goes up to the hand's layer only where none is under it, as a bar
+    seen through glass is traced one way within a layer and another from the layer in front (Stage
+    1636: the barium lifted from under a viewer's probe cable). Over the bench's glassware it goes
+    up as it is lifted: there the two ways agree, and it stays out of the bench's complexes.
   - **A ray is followed layer by layer:** from the eye straight in; at each layer, nearest first,
     the body its line meets there is traced through its own surfaces, and the ray goes on from
     where it leaves as it leaves, aslant up and down as well as across, to the nearest body of
@@ -6811,7 +6822,7 @@ cabinet, unlimited). Items:
   (`glassware`: a kind of `data/glassware.json` and its nominal capacity, `volume_ml`): its volume
   is the glassware's capacity to the brim, and its wall's and floor's thicknesses are the
   glassware's (§12.3, Stage 24). It starts open to the room's air and full of it. One with a
-  `coolant` is a condenser.
+  `coolant` is a condenser. An item's water begins with the oxygen the room's air gives it (Stage 830); `boiled_out`: with none.
 - **balloon:** an elastic cell with a wall, and a capacity.
 - **burner:** a Bunsen burner (Stage 514, below): `gas_ml_min`, its gas with its valve wide open (a laboratory
   Bunsen's 1750 mL/min of methane where it says none); and what it is with its gas's burning off (H11, §13.19), a
@@ -11040,6 +11051,16 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   counter-ion it pairs with, or turns a tenth (`TURNED_SHARE`) of it over the seconds read, else it stays an ion (no Ca(OH)2 over chalk under water). A sign judged too small to tell is told
   again only after it has grown by `TOLD_GROWTH` (2), so a vessel's steam is not told for the seconds its freezing turns to
   melting. RS3 reads every sign of every puzzle's solution along its steps.
+- **A compound spelt as the table spells it (Stage 1633, RS3).** A salt or acid the sign pairs from two ions (`lab::pairing_text`) is
+  written as the species table writes its compound where the table has a neutral dissolved species made of those ions (its
+  retired formula unit, or an acid by its basis: the same master ions, counted) and of the pairing's atoms: an acid paired
+  with a carboxylate is `CH3COOH`, never the pairing's `HCH3COO`; sodium and acetate `CH3COONa`; potassium and hydrogen
+  phthalate `KHC8H4O4`. A pairing the table has no such species for keeps the pairing's spelling (`Ca(CH3COO)2`, `H2CO3`: the
+  table's carbonic acid is `CO2`, other atoms), a spelling the table has (`HCl`) is never changed, and a covalent isomer of a
+  pairing (crystal violet's carbinol, `C25H31N3O`, has the atoms of its ion with hydroxide) is made of no ions and is never
+  its spelling. RS3 holds every term of a sign to the table's spelling by atoms (`lab::spelt_as_table`: a formula the table
+  has stands, else the table's ionic species of its atoms): its known limit, a text knowing no ions, is that two ionic
+  species of one set of atoms and different ions would be named by the first. The spellings are made once a table, by its serial.
 - **Its heat**: its reactions' heats (ΔH = Σ ν hf at 25 °C, §4.1) times their extents, as the watts it gives now
   (positive while it warms), and per mole of the equation shown. Where a species in them has no formation enthalpy, or
   one the build estimated (`SpeciesDef::hf_estimated`: a salt's from an entropy estimated by its volume, a phase made
@@ -11228,6 +11249,13 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
   right button's held details), and none, not on the screen: a tutorial's or a pupil's press never lands on the card.
   A card's structure picture is an element of the tree, `card:structure:<species>` (a region, the group `names`), its
   label "structure of <scientific name>" and its value the card's names and formula in words (Stage 1423).
+
+**One look for every card** (Stage 1652, `docs/TDD_1652_CARD_STYLE.md`; the user's play of 2026-12-27: "many style
+mismatches"): a card that floats over the room (a vessel's hover card, a burner's knob card, a name card, a source's box in a page or a table,
+and what the information design adds: a layer's card, a page's preview) is drawn by `Ui::Impl::floating_card`: one
+surface, one edge and one corner radius, all faded with the card as it eases in or out (no shadow: the host paints a shadow at a
+fixed strength, so one under a card fading in would stand at once). A box inset in a
+card (a goal's chip, a page's boxes) is drawn by `inset_box`: one fill, one edge. The prediction page's search list keeps its own accent edge: it marks the list in use, not a card.
 
 ### 13.27 The compendium
 
@@ -11504,7 +11532,11 @@ and "metals", a row for each metal met so far.
   do: it is no one process yet). Each net process once, by its equation as the sign writes it (in formula units where it
   gives them): its heat per mole of that equation (or "not known", as the sign says), the vessel it was first seen in
   and the lab's clock then, and the experiment. Kept with progress: `chem-progress/1`'s "reactions", written only
-  where it holds a row, so an old file is read and written back as it was.
+  where it holds a row, so an old file is read and written back as it was. (Stage 1633) A row's equation is read as the
+  table spells its terms now (`lab::respelt_equation`: an old file's `HCH3COO` is `CH3COOH`), and two rows that come to one
+  equation are one row, the first seen, with what was kept from view the less of the two. A limit: a loaded row is respelt by
+  the built-in table, a sign by its lab's own, so a lab of another table set may log a row a loaded file spelt otherwise as a
+  second row; nothing goes wrong today: a model (data/experiments.json lists the dev model; the models panel opens the bench on its own loaded table set) patches only numbers and so keeps every formula.
 - **What a row keeps from view** (Stage 1514, `docs/TDD_1514_SECRET_LOG.md`; R-LESSON-2): what its bench kept from view
   when it was seen (`lab::Hidden`; progress's "hidden": "all" on a secret bench not yet solved, "products" on one with
   `products_hidden`, written only where it applies), lowered when the same reaction is seen again on a bench that keeps
@@ -12062,7 +12094,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | MC1 | The metal chart is the engine's (Stage 1173; §13.29; `lab::check_MC1`, `lab/metal_chart.hpp`): `data/metal_chart.json`, made again from the tables' equilibria, has the same rows, ions and solids in the same order, each edge's pH within 0.01 of the file's (both there or neither) and the same ammonia note (ctest `metal_chart_drift`, lab_tests); the self-test moves a row's edge by 0.05, an amphoteric metal's by 0.2 and drops it, drops a row, and turns a note | 0.01 pH | 1173 |
 | AB1 | The acid chart is the engine's (Stage 1368; §13.30; `lab::check_AB1`, `lab/acid_chart.hpp`): `data/acid_chart.json`, made again from the tables' equilibria and free energies, has the same rows, forms and steps in the same order, each pKa within 0.01 of the file's, each step's colour change and measured pKa (`data/acid_constants.json`'s) the same (ctest `acid_chart_drift`, lab_tests); the self-test moves a pKa by 0.05, drops a row, swaps a row's forms, turns a colour change and moves a measured pKa | 0.01 | 1368 |
 | RS2 | A sign never comes or goes at once (Stage 1367; §13.24; `lab::signs::check_RS2`, `lab/sign_cards.hpp`): a badge's share frame by frame stays within 0 and 1 and moves no more than a frame's part of its quicker fade (a quarter second, the carry's) from the frame before, from nothing at its first; held in the person-paced tests of a sign starting, a vessel carried and set down and a zoom; the self-test fires on a sign come at once, gone at once, a jump and a share past 1 | a hundredth | 1367 |
-| RS3 | A sign tells one reaction (Stage 1531; §13.24; `lab::check_RS3`, `lab/lab.hpp`): no term on both sides of an equation (a spectator, a species that does not change), no coefficient over 12, no doubled hydrogen ("HHCO3"); (Stage 1541) H+ and OH- never on opposite sides of one equation, a formula on both sides in two phases only where the sign is that phase change alone; (Stage 1542) no coefficient that is not a whole number; the self-test puts a spectator on both sides, a 73, an HHCO3, H+ with OH- across, and a CO2(aq) used up with CO2(g) made into a trace, and a "0.358 HCO3-" | exact | 1531, 1541, 1542 |
+| RS3 | A sign tells one reaction (Stage 1531; §13.24; `lab::check_RS3`, `lab/lab.hpp`): no term on both sides of an equation (a spectator, a species that does not change), no coefficient over 12, no doubled hydrogen ("HHCO3"); (Stage 1541) H+ and OH- never on opposite sides of one equation, a formula on both sides in two phases only where the sign is that phase change alone; (Stage 1542) no coefficient that is not a whole number; (Stage 1633) no formula the species table does not spell as written where it has a neutral species made of ions (a retired unit or an acid by its basis) of the same atoms (`HCH3COO`, `NaCH3COO`); the self-test puts a spectator on both sides, a 73, an HHCO3, H+ with OH- across, and a CO2(aq) used up with CO2(g) made into a trace, a "0.358 HCO3-", and an `HCH3COO` | exact | 1531, 1541, 1542, 1633 |
 | S1 | No NaN or infinity in any output | exact | 2 |
 | TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel (a drawn mark's, Stage 1173's arrow, its fixed width in em on the same 64th), a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
 | NC1 | A name's card never comes or goes in one frame (Stage 1254; §13.26; `lab::cards::check_NC1`, `lab/name_cards.hpp`; SM1 on the screen's cards): its share shown, frame by frame, is within 0 and 1 and moves by no more than a frame's part of `FOCUS_FADE_S` (and a hundredth), from nothing before its first frame; held by the person-paced tests `name cards: at a person's pace, ...` over a card opened, travelled to, left and nested. **Self-test:** fires on a card come at once, one gone at once and a share past 1 (`name cards: NC1 holds a fade and fires on ...`) | 1/100 of the share | 1254 |
@@ -12293,6 +12325,11 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | The salts grow at copper sulfate's pentahydrate's rate (Stage 64, a stand-in); sodium acetate's trihydrate and the phosphates' hydrates are not in the tables | A solution boiled down or cooled crystallises them at a rate no measurement gave; saturated sodium acetate comes out anhydrous |
 | Ammonia and carbon dioxide at Henry's equilibrium with the gas in their cell (Stage 64) | An open vessel's headspace trades with the room at its mouth (Stage 50); what is dissolved meets the headspace at once, where a real surface takes minutes |
 | Bromine's and chlorine's reactions in water are at their balance at once, and there is no liquid bromine; BrCl, Cl3-, chlorate and bromate, and the light that slowly turns chlorine water to acid and oxygen, are left out (Stage 898) | Chlorine takes a few hundredths of a second to react with water at 25 C, longer in the cold; bromine past its solubility, 34 g/L, stays dissolved here; bleach kept hot, or bromine in base, would go on to chlorate and bromate; bromine's solubility in 1 mol/L of bromide is 8 % low |
+| Oxygen dissolves at Henry's equilibrium with the gas in its cell (Stage 830); no salt lowers it, nitrogen does not dissolve, and what is dissolved oxidises nothing yet but by the listed reactions | In sea water (35 g/kg of salt) a fifth less oxygen dissolves at 25 °C; water met by air takes hours to fill where it stands still, and minutes stirred, where the game's surface fills at once; warmed water gives off no bubbles of air's nitrogen |
+| Iron rusts all over at one rate, set by one measurement on steel in still aerated salt water at 23 °C (Stage 890): first order in dissolved oxygen, no change with temperature or salt, no pits, no passive film, and no rust layer slowing it | The measured rate spans 7.6 to 10 µA/cm², its middle taken. Oxygen's way to the metal stands in series with it, so the whole rate is below the measured one, by half where the two are equal. Fresh iron rusts faster than one months old; warm water's rate is not known here |
+| Iron(II) is oxidised by oxygen as the sum over Fe2+, FeOH+, dissolved Fe(OH)2, Fe(CO3)2 2- and Fe(CO3)(OH)-, by one set of constants for micromolar iron at an ionic strength of 0.1 (Stage 890); the iron that carbonate and chloride hold in slower forms is counted as free, and the superoxide and peroxide made on the way, and rust's own speeding of it are left out | Three published sets differ by up to 70 times in the constant for dissolved Fe(OH)2. Under pH 7, iron at nanomolar levels goes up to a hundred times faster than here; strong salt slows it several times more than here. Held to six measured points it is within a factor of 3 at five: 0.4 to 1.2 of the rate in salt water with 2 mM of bicarbonate (pH 7.4 to 8.05) and 0.85 in almost pure water at pH 8; there at pH 7 it is 8 times too slow, no cause known |
+| At the edge of the activity model's range (an ionic strength of 20 mol/kg) no reaction may make a solution stronger (Stages 85, 130), so there iron(II) is oxidised by the bare ion alone: the faster route, by FeOH+, stops (Stage 890) | Too slow, never too fast: a film of iron(II) chloride drying at 60 C for 300 s oxidises 346 nmol of its iron where the rate law comes to 683 |
+| Zinc dissolves in acid at the rate measured for 99.99 % zinc in still 1 M hydrochloric acid, first order in the acid by design; what a bottle's granules hold besides zinc, copper put out on them and the stirring of the acid do not speed it | Less pure zinc is said to go faster: 99.3 % sheet in 0.5 M hydrochloric acid at 30 C lost about 11 times as much over a day (Ali and others 2014), zinc wired to a copper plate in sulfuric acid 6 times as much as alone (Stanojevic and others 2005), a disc turned at 1600 rpm 15 to 20 times (Hauser 1984). No rate of a bottle's granules in 1 to 5 M acid was found: a hydrogen generator here may be some ten times too slow |
 | Copper's hydrolysis to CuOH⁺ alone (Stage 63); no dimer Cu₂(OH)₂²⁺; one basic copper sulfate, brochantite (Stage 256) | 0.5 mol/kg copper sulfate reads pH 4.8, a real one about 4. The dimer, at MINTEQ's constant with no interaction parameters, held most of the copper in a solution boiled down, so it is left out. Brochantite, Cu₄SO₄(OH)₆ (Stage 256), grows only on crystals of its own, which a solution dried out gives it: a solution with too little base gives the hydroxide, where a real one gives the basic salt; antlerite and the other basic salts are not in the tables |
 | Past an ionic strength of 20 mol/kg the equilibria among dissolved species alone stand (Stage 63); no reaction takes a solution past it (Stage 85, Stage 256); at it, a solution's crystallizations are at their balance (Stage 256) | A solution boiled nearly dry gives up its salts as the tables' solids and its water leaves, a few passes a step, down to a film of picograms; a salt with no solid in the tables (lithium chloride) is boiled down to a syrup at that strength and no drier, heating on with its water held; a salt more soluble than that dissolves no further (ammonium nitrate above 12 °C: 20 mol/kg, a real one 24 at 20 °C) |
 | Copper hydroxide turns to oxide at the dry solid's rate, in water too (Stage 44) | In a strong base the real one dissolves as Cu(OH)₄²⁻ and comes back as the oxide in minutes; here a boiled suspension takes half an hour, as in water |

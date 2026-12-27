@@ -128,6 +128,8 @@ def context(cwd=None):
         "files": files[:200],
         "records_moved": [f for f in files if f.startswith(("bench/", "data/pace.json", "data/times.json"))][:60],
         "pictures_moved": [f for f in files if f.startswith(("bench/o4", "bench/carry", "bench/smooth"))][:40],
+        "lessons_longer": lessons_longer(git("show", f"{base}:data/times.json", cwd=cwd), git("show", "HEAD:data/times.json", cwd=cwd))
+        if "data/times.json" in files else [],
         "tdds": [f for f in files if re.match(r"docs/TDD_\d+", f)],
         "changelog": changelog[:60],
         "approvals": [{"what": e.get("what"), "lines": e.get("ranked") or e.get("lines", [])[:20]} for e in pending],
@@ -487,6 +489,24 @@ def verdict_of(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout):
         time.sleep(poll_s)
 
 
+LONGER = 1.25
+
+
+def lessons_longer(before, now):
+    """(Stage 1646) Lessons a branch makes more than a quarter longer (data/times.json's text, on main and on the branch), each with both
+    figures: said, never refused. Stage 1345 took copper_ore from 11 to 42 min, and nothing showed it to who signed."""
+    try:
+        was, is_ = (json.loads(t)["experiments"] for t in (before, now))
+    except (ValueError, KeyError, TypeError):
+        return []
+
+    def whole(t):
+        return t.get("screen_s", 0) + t.get("reading_s", 0)
+    longer = [(whole(t) / whole(was[i]), i) for i, t in is_.items() if i in was and whole(was[i]) > 0 and whole(t) > LONGER * whole(was[i])]
+    return [f"{i}: {was[i].get('minutes')} to {is_[i].get('minutes')} min (on the screen {was[i].get('screen_s', 0):.0f} to {is_[i].get('screen_s', 0):.0f} s, "
+            f"reading {was[i].get('reading_s', 0):.0f} to {is_[i].get('reading_s', 0):.0f} s)" for _, i in sorted(longer, reverse=True)]
+
+
 def brief(e, whole=False):
     when = time.strftime("%m-%d %H:%M", time.localtime(e["at"]))
     lines = [f"[{e['id']}] {when} Stage {e.get('stage')}{' QUESTION' if kind_of(e) == 'question' else ''} "
@@ -504,6 +524,7 @@ def brief(e, whole=False):
     lines.append(f"    changed: {e.get('stat')}; records moved: {len(e.get('records_moved', []))}; pictures' records: "
                  f"{len(e.get('pictures_moved', []))}; approvals listed: {len(e.get('approvals', []))}"
                  + ("; UNCOMMITTED changes in its worktree" if e.get("dirty") else ""))
+    lines += [f"    !! lesson longer: {x}" for x in e.get("lessons_longer") or []]
     if whole:
         for k in ("tdds", "evidence", "commits", "changelog", "records_moved", "pictures_moved", "approvals", "history", "files"):
             if e.get(k):
@@ -651,7 +672,19 @@ def self_test_1628():
         assert "not main's" in on_mains_tools(tree)[0]
 
 
+def self_test_1646():
+    t = {"experiments": {"ore": {"screen_s": 337.2, "reading_s": 350.5, "minutes": 11}, "a": {"screen_s": 100, "reading_s": 100, "minutes": 3}}}
+    u = {"experiments": {"ore": {"screen_s": 2101.9, "reading_s": 432.5, "minutes": 42}, "a": {"screen_s": 125, "reading_s": 125, "minutes": 4},
+                         "new": {"screen_s": 900, "reading_s": 9, "minutes": 15}}}  # (a: a quarter exactly; new: no figure to be longer than)
+    said = lessons_longer(json.dumps(t), json.dumps(u))
+    assert said == ["ore: 11 to 42 min (on the screen 337 to 2102 s, reading 350 to 432 s)"], said
+    assert lessons_longer("", json.dumps(u)) == [] and lessons_longer(json.dumps(u), json.dumps(t)) == []
+    e = {"id": 1, "at": 0, "status": "open", "lessons_longer": said}
+    assert "!! lesson longer: ore: 11 to 42 min" in brief(e) and "longer" not in brief(dict(e, lessons_longer=[]))
+
+
 def self_test():
+    self_test_1646()
     import review_gate
     review_gate.off_for_tests()  # (Stage 1591)
     import kernel_run
