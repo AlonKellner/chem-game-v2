@@ -844,7 +844,7 @@ shares-smoke: core
 # [B=stage-N] whether a sign-off would be refused for it. The inbox's own way past it: make inbox-decide ... REVIEW_OVERRIDE='why'
 .PHONY: review review-show review-check review-audit review-card
 review:
-	@python3 -I tools/review_gate.py run $(if $(filter 1,$(AGAIN)),--again)
+	@python3 -I tools/review_gate.py run $(if $(filter 1,$(AGAIN)),--again) $(if $(WITHOUT_GATE),--without-gate "$(WITHOUT_GATE)")
 review-show:
 	@python3 -I tools/review_gate.py show $(SHA)
 review-check:
