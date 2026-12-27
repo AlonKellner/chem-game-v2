@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1661.0 (2026-12-27, Stage 1661; the signing session is named "Judge")
+
+- `docs/TDD_1661_JUDGE.md`. The tools take "Judge" and "Inbox" for the session that answers `make ask`; the queue is the inbox as ever. Tooling
+  only.
+
 ## 0.1659.0 (2026-12-27, Stage 1659; main's sanitizers in 24 parts, and a run that did not end says so)
 
 - `docs/TDD_1659_SANITIZERS_IN_24.md`. Main's sanitizers are dealt to 24 parts, 16 at once at most: at 16 parts, 1,058 of 4,750 entries
