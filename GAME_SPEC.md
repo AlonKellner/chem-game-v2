@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1621.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1630.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3631,7 +3631,7 @@ any angle about the eye's axis:
   inverse of the stability ratio). So kaolinite's 1.5 µm grains stay up in clean water, falling as grains, a few
   millimetres an hour, and a pinch of salt clumps them, which then settle by the zones as any flocs. What has clumped
   stays so. A solid not listed sticks as its size says. A filter keeps a clay as it keeps every solid.
-- **A pour's least** (Stage 1561; `Lab::Impl::cmd_pour`, `lip_drop_m3`; the user, 2026-12-26: "a hand pour is controlled only to the resolution of what it is poured from or measured by, with a lower bound: nothing smaller than one pourable drop"). An `"ml"` or `"about"` pour of less than one drop of the source's liquid off its lip (Tate's law with Harkins and Brown's correction, Stage 174, its liquid's own tension and density at its own temperature; a water drop off a bottle's lip at 20 C, 0.078 mL; ethanol's 0.019 mL) gives that drop, or all the vessel holds if less, told once as a warning ("the least a pour gives is one drop: 0.078 mL of this", folded when told again), not refused (the user's rule: warn, don't refuse). A request over it is poured as asked: a floor, not whole drops (0.1 mL is 0.1 mL though it is 1.3 drops); `"all"` and a held pour's `"rate"` are no request under a drop. The lip's rim is chosen (the liquid's capillary length, Stage 174: no source was read for a drop leaving a beaker's lip), and the rule leans on it. A hand's own step (a vessel's `graduation_ml`, the pour bar's) is a stage of the screen's, not this.
+- **A pour's least** (Stage 1561; `Lab::Impl::cmd_pour`, `lip_drop_m3`; the user, 2026-12-26: "a hand pour is controlled only to the resolution of what it is poured from or measured by, with a lower bound: nothing smaller than one pourable drop"). An `"ml"` or `"about"` pour of less than one drop of the source's liquid off its lip (Tate's law with Harkins and Brown's correction, Stage 174, its liquid's own tension and density at its own temperature; a water drop off a bottle's lip at 20 C, 0.078 mL; ethanol's 0.019 mL) gives that drop, or all the vessel holds if less, told once as a warning ("the least a pour gives is one drop: 0.078 mL of this", folded when told again), not refused (the user's rule: warn, don't refuse). A request over it is poured as asked: a floor, not whole drops (0.1 mL is 0.1 mL though it is 1.3 drops); `"all"` and a held pour's `"rate"` are no request under a drop. The lip's rim is chosen (the liquid's capillary length, Stage 174: no source was read for a drop leaving a beaker's lip), and the rule leans on it. (Stage 1625) A vessel with a delivery outlet (a pipette, a burette: its liquid is let out at its tip, to a standard's delivery time; a funnel's stem is none, a funnel tipped to pour leaves over its mouth) gives, for a request under a drop, the drop of its own tip's rim (the outlet's rim of Stage 174: its bore and the glass about it, `TIP_GLASS`, a design number), a finer tip a smaller drop (the 0.2 mL pipette's 0.55 mm tip: 0.042 mL of water, 0.015 mL of ethanol); a held `rate` pour of the same vessel stays a tilted lip's, the dropper's own by-hand drop is the next stage's. The tip's law is held to the pharmacopoeia's medicine dropper (USP <1101>: a round tip about 3 mm across outside, water in drops of 45 to 55 mg; the law gives 47 mg), `docs/DATA_SOURCES.md` "The medicine dropper". A hand's own step (a vessel's `graduation_ml`, the pour bar's) is a stage of the screen's, not this.
 - **A settling suspension: Kynch's zones** (Stage 316 phase 10, the user's choice at the fourth look, 2026-12-13, in
   place of phase 9's column of layer cells, which parted and merged and so flickered). A vessel's sinking solids (those
   heavier than its liquid, of many grains) are in three zones of its one liquid cell, its state (`Item::lying_m3`,
@@ -5482,6 +5482,13 @@ of every ray through its area, and its colour is their average (a box filter).
     hand keeps it). A body's own scale gives only
     its lengths in centimetres: what its liquid absorbs along a chord, its glass's share of its
     radius. A vessel picked up sees the wall from a gap further.
+  - **A layer is only a depth** (Stage 1616, the user's word through the Inbox, q1736): where a held
+    body meets a body of the bench in the room (glassware and bars by their feet seen from above,
+    a flat thing such as the bench's top or an instrument's case by its plane passing through the
+    other), it is traced on the bench's layer at its own depth, with what it meets: a tube let go
+    into a beaker stands in it and in front of the clamp's bar as it is in the room. A flat thing of
+    a layer is met by its depth against the complex a ray goes through (in front of it, within it,
+    behind it), and a reflected or branched ray meets its own layer's flat things too.
   - **A ray is followed layer by layer:** from the eye straight in; at each layer, nearest first,
     the body its line meets there is traced through its own surfaces, and the ray goes on from
     where it leaves as it leaves, aslant up and down as well as across, to the nearest body of
@@ -7835,7 +7842,9 @@ input to them, and a session script is a list of them.
 - **A balloon's shape** (Stage 1429, `lab/balloon.hpp`, `docs/TDD_1429_BALLOON_SHAPES.md`): its rubber is a thin
   hyperelastic membrane (Gent-Gent, Mangan and Destrade 2015 fitted to Merritt and Weinhaus's balloon), at rest a sphere
   of 1.9173 cm with an opening of its neck's 5 mm at its foot, its neck held at the mouth it is on (a mouth's outside
-  radius, its own where it is on none). Its shapes are simulated at build time (`chem_balloongen`, `data/balloon.json`:
+  radius, its own where it is on none). (Stage 1623, `SM1`) Put on a mouth or taken off one, its neck is drawn rolled
+  from the radius it was drawn at to the one it is held at over 0.3 s of the screen's clock, as a screw cap is put on
+  (the lab's is on or off at once). Its rubber, made afresh as it fills, is a vessel of its own to all that is worked out of a vessel's shape and kept (by its place in memory and a serial each vessel is made with), never one that lay there before. Its shapes are simulated at build time (`chem_balloongen`, `data/balloon.json`:
   its least strain energy at its volume, on mouths 0.5 to 2.5 cm across at 48 volumes from 1 to 4000 mL) and kept as a
   few numbers each (its meridian's length, its angle's Chebyshev series of 12 terms, its thinning's of 5), never a grid of
   points; at runtime they are interpolated (by the mouth, and by the volume's logarithm) and drawn, its heights drawn out

@@ -255,6 +255,11 @@ def decide(n, verdict, why, by="inbox", provisional="", review_override=""):
             raise ValueError(f"not signed: {lacks}")
         if over:
             why = f"{why} REVIEW OVERRIDDEN: {over}"
+        if by != "user":  # (Stage 1627) looked for again here: an ask made with a branch's older tools said nothing of it
+            import ask_gate
+            e["gate"] = ask_gate.look(e.get("head") or "")
+            if not e["gate"]["ok"] and not re.search(r"\bgate", why, re.I):
+                raise ValueError(f"not signed: {e['gate']['said']}. Signed without it, the why names the gate and the reason")
         import kernel_run
         e["kernel"] = kernel_run.said(e.get("head") or "")  # (Stage 1599) looked at again: a run may have ended since the ask
         if not e["kernel"][0]:
@@ -359,6 +364,27 @@ def commit_signoff(e, cwd=None):
 # 752 12 h). The tip asked is the one queued; a session that moved on follows today's rules (a changed tip is a new
 # ask or a land again). INBOX_QUEUE_ON_SIGN=0: the session's own make land alone, as before.
 QUEUE_ON_SIGN = os.environ.get("INBOX_QUEUE_ON_SIGN", "1")
+
+
+def on_mains_tools(here=None, main="origin/main"):
+    """(Stage 1628; the inbox, 2026-12-27) Whether the worktree HERE has main's own tools: ("", False); ("", True) where it had
+    others and was moved to main (a clean, detached checkout of an older main: the inbox's), to be started again; (why, False)
+    where it was not. A signature by older tools asks less than main does: four stages of rules stood unasked that morning."""
+    here = here or ROOT
+    run = lambda *a: subprocess.run(["git", *a], cwd=here, capture_output=True, text=True)
+    run("fetch", "-q", "origin", "main")  # (GitHub not answering: held to the main last seen)
+    if run("diff", "--quiet", main, "--", "tools").returncode == 0:
+        return "", False
+    old = "its tools are not main's: "
+    if run("status", "--porcelain", "--untracked-files=no").stdout.strip():
+        return old + "it has changes of its own, not committed", False
+    if run("symbolic-ref", "-q", "HEAD").returncode == 0:
+        return old + "it stands on a branch", False
+    if run("merge-base", "--is-ancestor", "HEAD", main).returncode != 0:
+        return old + "it stands on a commit that is not main's", False
+    if run("checkout", "-q", "--detach", main).returncode != 0 or run("diff", "--quiet", main, "--", "tools").returncode != 0:
+        return old + "it could not be moved to main", False
+    return "", True
 
 
 def queue_signed(e, start=None, resolve=None):
@@ -550,12 +576,91 @@ def self_test_1018():
                 os.environ["CHEM_INBOX"] = saved
 
 
+def self_test_1627():
+    """make ask and the signature look for the gate themselves."""
+    import io
+    import ask_gate
+    was, here, saved, found = ask_gate.look, os.getcwd(), os.environ.get("CHEM_INBOX"), {"ok": False, "said": "its gate still runs on abc (run 5)"}
+    ask_gate.look = lambda *a, **k: dict(found)
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as repo:
+        os.environ["CHEM_INBOX"] = d
+        try:
+            os.chdir(repo)
+            for a in (("init", "-q", "-b", "stage-5"), ("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x")):
+                subprocess.run(["git", *a], check=True, capture_output=True)
+
+            def asks(summary, *more):
+                with contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()):
+                    return main(["ask", "--summary", summary, *more]) or 0, err.getvalue()
+            code, said = asks("Stage 5: y.")
+            assert code == 1 and "still runs" in said and not requests(), said
+            code, said = asks("Stage 5: y. Branch gate passed.", "--incomplete", "in a hurry")  # (request 1760's words)
+            assert code == 1 and "Branch gate passed" in said and "does not excuse" in said and not requests(), said
+            code, said = asks("Stage 5: y.", "--incomplete", "main is red, and this mends it")
+            assert code == 0 and "still runs on abc" in requests()[0]["summary"], said
+            n = requests()[0]["id"]
+            for provisional in ("", "go on"):
+                try:
+                    decide(n, "escalated" if provisional else "signed", "good", provisional=provisional)
+                    raise SystemExit("signed with no gate and no reason")
+                except ValueError as e:
+                    assert "still runs" in str(e), e
+            assert load(n)["status"] == "open"
+            decide(n, "signed", "main is red: without its gate, the train's own judges it")
+            found.update(ok=True, said="Gate found by the tool: passed on abc (run 5).")
+            assert asks("Stage 5: z. Branch gate passed.")[0] == 0
+            e = next(r for r in requests() if r["status"] == "open")
+            assert "found by the tool: passed on abc (run 5)" in e["summary"] and decide(e["id"], "signed", "good")["gate"]["ok"]
+        finally:
+            os.chdir(here)
+            ask_gate.look = was
+            os.environ.pop("CHEM_INBOX") if saved is None else os.environ.__setitem__("CHEM_INBOX", saved)
+
+
+def self_test_1628():
+    """A verdict from a worktree on an older main is given by main's tools; from any other tree nothing is signed."""
+    with tempfile.TemporaryDirectory() as d:
+        tree = os.path.join(d, "tree")
+        g = lambda *a, cwd=tree: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+        g("init", "-q", "-b", "main", tree, cwd=d)
+        os.makedirs(os.path.join(tree, "tools"))
+        write = lambda text: open(os.path.join(tree, "tools", "inbox.py"), "w").write(text)
+        body = open(os.path.abspath(__file__), encoding="utf-8").read()
+        write(body)
+        g("add", "-A"); g("commit", "-qm", "older")
+        older = g("rev-parse", "HEAD")
+        write("import sys\nprint('MAIN', sys.argv[1:])\n")
+        g("commit", "-qam", "newer")
+        g("update-ref", "refs/remotes/origin/main", "HEAD")
+        decides = lambda verdict: subprocess.run([sys.executable, "-I", os.path.join(tree, "tools", "inbox.py"), "decide", "5", verdict, "--why", "a b"],
+                                                 cwd=d, capture_output=True, text=True, env={**os.environ, "CHEM_INBOX": os.path.join(d, "inbox")})
+        assert on_mains_tools(tree) == ("", False)
+        g("checkout", "-q", "--detach", older)
+        r = decides("signed")
+        assert r.stdout.splitlines()[-1] == "MAIN ['decide', '5', 'signed', '--why', 'a b']" and "moved to main" in r.stdout, (r.stdout, r.stderr)
+        assert g("rev-parse", "HEAD") == g("rev-parse", "origin/main")
+        # a branch, changes of its own, a commit that is not main's: not moved, and not signed
+        g("checkout", "-q", "-b", "stage-1", older)
+        r = decides("signed")
+        assert r.returncode == 1 and "stands on a branch" in r.stderr and g("rev-parse", "HEAD") == older, (r.stdout, r.stderr)
+        g("checkout", "-q", "--detach", older)
+        write(body + "# mine\n")
+        r = decides("signed")
+        assert r.returncode == 1 and "changes of its own" in r.stderr and "# mine" in open(os.path.join(tree, "tools", "inbox.py")).read(), r.stderr
+        g("commit", "-qam", "mine")
+        assert "not main's" in on_mains_tools(tree)[0]
+
+
 def self_test():
     import review_gate
     review_gate.off_for_tests()  # (Stage 1591)
     import kernel_run
     kernel_words = [(True, "")]  # (Stage 1599) their commits are made up: what is found is the test's to say
     kernel_run.said = lambda *a, **k: kernel_words[-1]
+    import ask_gate
+    self_test_1627()
+    self_test_1628()
+    ask_gate.off_for_tests()  # (Stage 1627)
     self_test_988()
     self_test_1018()
     # (Stage 678) the Makefile's `text`: a text given to make reaches its tool letter by letter ("$10 a month" was "0 a month")
@@ -787,6 +892,15 @@ def main(argv):
             unreviewed = review_gate.refuses_ask()  # (Stage 1591)
             if unreviewed:
                 lacks = [*lacks, f"not reviewed: {unreviewed}"]
+            import ask_gate  # (Stage 1627) the gate looked for, not taken from the author's words
+            gate = ask_gate.look("HEAD", os.getcwd())
+            if not gate["ok"]:
+                false = ask_gate.false_claim(" ".join([args.summary, args.question, args.evidence, args.incomplete]), os.getcwd())
+                if false:
+                    print(f"!! ask: it says {false!r}, and {gate['said']}. A gate that passed is named by its run or its commit\n"
+                          "inbox: not asked: INCOMPLETE does not excuse a claim that does not hold", file=sys.stderr)
+                    return 1
+                lacks = [*lacks, gate["said"]]
             if lacks and not args.incomplete:
                 for s in lacks:
                     print(f"!! ask: {s}", file=sys.stderr)
@@ -797,6 +911,8 @@ def main(argv):
                 args.summary += f" INCOMPLETE, asked anyway: {'; '.join(lacks)}. Why: {args.incomplete}"
             if by:
                 args.summary += f" {by[0]}"  # (Stage 1323) which machine held its pace
+            if gate["ok"]:
+                args.summary += f" {gate['said']}"
         # (Stage 1015) a gate run the ask cites: what it reached, said in the ask; a sign-off citing one that compared
         # no golden (stopped in its build, still running) is refused
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -861,6 +977,13 @@ def main(argv):
         print(brief(load(args.id), whole=True))
         return 0
     if args.cmd == "decide":
+        why, moved = on_mains_tools()
+        if moved:
+            print("inbox: this worktree was moved to main: the verdict is given by main's own tools", flush=True)
+            os.execv(sys.executable, [sys.executable, "-I", os.path.abspath(__file__), *argv])
+        if why and (args.verdict == "signed" or args.provisional.strip()):
+            print(f"inbox: not signed from {ROOT}: {why}. In the inbox's worktree: git fetch && git switch --detach origin/main", file=sys.stderr)
+            return 1
         for n, was in alarms_again(only=args.id):  # (Stage 817) answered already as the same alarm was: kept so
             print(f"inbox: request {n} answered as {was} was (the same alarm, asked again); this verdict not taken")
             return 0

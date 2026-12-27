@@ -411,7 +411,10 @@ header. The clauses stage by stage follow, a section a layer.
   `optics_scene.hpp`: the renderer's scene from live state (`optics_compose`: bodies, spectra at 1 nm, lines, the room light's energy table, each body's shape as surfaces with how it lies and what lies in it, the wall as a table of exact integrals;
   a screen, a slab that emits its image through three primaries (Stage 42: the images' buffer, `check_O17`;
   `optics_point`, one ray's light at a point, and `check_O18`, the view a similarity);
-  `OpticsBody::layer`: what is held stands a gap nearer the eye, in one world of the screen's pixels;
+  `OpticsBody::layer`: what is held stands a gap nearer the eye, in one world of the screen's pixels (Stage 1616,
+  `docs/TDD_1616_LANDING_SCENE.md`: `optics_compose` re-homes a held body that meets one of the bench's to the bench's
+  layer at its own depth; `optics_pixel.glsl`'s and `optics_reference.cpp`'s layer walk meets a layer's flat things by
+  depth, a mirror's and a branch's rays their own layer's (`own_flats`); the kept beams' signatures hold them);
   Stage 96: a tube's section is a body (`OpticsTube`, `OpticsBody::tubing` with its stretch; `OpticsScene::sections`), its shape with its pieces and its slugs in the shapes' buffer, its tags by its path and its slugs, its footprints the tracing passes' rectangles and the grid's squares; a bridge, a member of every layer it goes through and met by a ray once (`OpticsBody::layer_to`; GAME_SPEC §12.3, Tubing layers);
   Stage 740 (a screen square's bodies, `docs/TDD_740_SQUARE_SLOTS.md`): `optics_scene.hpp`'s `GRID_SLOTS` 31 in `GRID_VECS` 8 (the shader's alike); past them the furthest still goes.
   Stage 96: a tube's slug its own liquid's colour (`OpticsTube::Slug::layer`: a band of the body along the path, read by `tube_along` in the per-pixel source); a torus met by a ray along its axis solved from where the ray is level with its tube's circle;
