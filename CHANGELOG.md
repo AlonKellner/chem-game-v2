@@ -271,6 +271,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1630.0 (2026-12-27, Stage 1630; a failure of main is told from a list read now)
+
+- **An alarm that main fails a test reads main's failures again before it is told** (tools only; `docs/TDD_1630_READ_BEFORE_TOLD.md`):
+  two rang seven minutes after the run that passed their entries had ended, from a list read before it.
+
 ## 0.1629.0 (2026-12-27, Stage 1629; the 400 C crucible written into puzzle 70)
 
 - Docs only: puzzle 70's walk-through entry gains the 400 C crucible the user moved there from 2a ("78 C glass beaker, 400 C crucible to 70", 2026-12-26); built with 70, after the hood. No data, no code, no record (`docs/TDD_1629_CRUCIBLE_TO_70.md`).
