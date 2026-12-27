@@ -132,11 +132,9 @@ On labels and in lessons, every substance is named by its everyday name, its sci
 ## Move things, and wear the gear
 
 ### 2a. Carry it safely (I) (new, the user's round 3 on 70; the FIRST puzzle, before any pour: the user 2026-12-26)
-**Asked:** move three things to their marked places across the lab. *Bench: an empty beaker; a beaker of strong acid; a crucible just off
-the flame, at 400 °C; the four pieces of gear on a hook: goggles, a lab coat, gloves, a gas mask. Each piece has its own health bar: eyes,
+**Asked:** move three things to their marked places across the lab. *Bench: an empty beaker; a beaker of 1 M hydrochloric acid; a beaker of hot water, at 78 °C (the 400 °C crucible is puzzle 70's: glass skin damage from 70 °C in 10 s, NASA OCHMO-TB-009); the four pieces of gear on a hook: goggles, a lab coat, gloves, a gas mask. Each piece has its own health bar: eyes,
 body, hands, lungs.*
-**First:** pick up the empty beaker and carry it: nothing happens. The acid next: a splash on the way, and the hands' bar and the eyes' bar
-drop. The crucible: the hands' bar falls fast.
+**First:** pick up the empty beaker and carry it: nothing happens. The acid next: in the first form nothing drops yet; the splash (the spill stage) and the burn (Stage 1551) come next, and then the hands' bar and the eyes' bar fall.
 **Then:** each bar is a part of the person, and each piece of gear guards one of them.
 **Solved:** goggles, coat and gloves on, then the three carried. The bars stay green.
 *Each part of you has its own guard. Put it on before you need it.*
