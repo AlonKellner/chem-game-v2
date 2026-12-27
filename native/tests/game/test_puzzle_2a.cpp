@@ -1,6 +1,6 @@
 // (Stage 1615; docs/roadmap/PUZZLE_WALKTHROUGHS.md "Move things, and wear the gear", 2a "Carry it safely"; the user's first puzzle,
 // before any pour): it opens the list, its bench puts out the four pieces of gear and three marks, and a person carries each
-// beaker to its mark with the bars above half. The first form: nothing here hurts yet (the hot water's burn is Stage 1551's).
+// beaker to its mark with the four bars whole. The second form (Stage 1645): the bench's rule is that no heat reaches the hands (every bar at least 0.99).
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
@@ -142,8 +142,8 @@ TEST_CASE("puzzle 2a: set down in the wrong place, a beaker leaves its goal unme
 	CHECK_FALSE(acid->met);
 }
 
-// (Stage 1645) the second form: the hot beaker (82 C, Stage 1551) burns a bare hand, and the goals hold the bars whole
-TEST_CASE("puzzle 2a: bare-handed, the hot beaker burns however quickly it is carried, and its goal stays unmet; with gloves it is met (Stage 1645)") {
+// (Stage 1645) the second form: the hot beaker (82 C, Stage 1551) puts heat into a bare hand, and the goals hold the bars whole: "no heat reaches the hands", a lab rule, not a claim that a small reading is an injury
+TEST_CASE("puzzle 2a: bare-handed, heat reaches the hands however quickly the hot beaker is carried, and its goal stays unmet; with gloves it is met (Stage 1645)") {
 	for (const bool gloves : { false, true }) {
 		INFO(gloves ? "gloves on" : "bare hands");
 		auto ui = opened();
@@ -162,7 +162,7 @@ TEST_CASE("puzzle 2a: bare-handed, the hot beaker burns however quickly it is ca
 		click(*ui, mx, my);
 		ui->frame(1.0 / 60.0);
 		CHECK(element(*ui, "item:spot_c")->value == "on it: hot");
-		for (int f = 0; f < 600; ++f) { // ten seconds more: the hand's burn does not mend
+		for (int f = 0; f < 600; ++f) { // ten seconds more: the hands' bar heals slowly (1/600 a second); the worst state is Stage 1644's rule, so this test reads right after the carry and ten seconds on
 			ui->frame(1.0 / 60.0);
 		}
 		const auto goals = ui->lab().view().goals;
