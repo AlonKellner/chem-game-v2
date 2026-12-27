@@ -82,7 +82,7 @@ usage is off, so 100 % stops every session).
 **The user reads the inbox session alone** (Stage 617, the user, 2026-12-20: "by default I will no longer read sessions
 except for the Inbox session"). Never assume the user reads your session: write nothing there for them to act on.
 Everything for the user goes to the inbox, which decides on their behalf or relays it: sign-offs and questions by `make
-ask`, anything else (a finding, a status, a warning, a problem) by SendMessage to "Inbox". Only when the inbox points
+ask`, anything else (a finding, a status, a warning, a problem) by SendMessage to "Judge", the session that answers it (Stage 1661; "Inbox" until it has switched names). Only when the inbox points
 the user to your session do they talk to you there.
 
 **Every question for the user is asked of the inbox first, and waited for** (Stage 609, the user, 2026-12-20: "everything

@@ -28,7 +28,7 @@ bool starts(std::string_view s, std::string_view prefix) {
 	return s.substr(0, prefix.size()) == prefix;
 }
 
-constexpr uint32_t ROW_FILL = 0x2c4a55ffu, CITE_FILL = 0x2b2f36ffu, CITE_EDGE = 0x5a6270ffu;
+constexpr uint32_t ROW_FILL = 0x2c4a55ffu;
 constexpr float CITE_W = 380.0f, EDGE_FADE_PX = 14.0f, STRIP_ROW_H = 24.0f, STRIP_GAP = 8.0f;
 
 // a table's name as it is in the tree's groups and names
@@ -833,8 +833,7 @@ auto Ui::Impl::paint_ref_page(int page) -> void {
 		const size_t k = static_cast<size_t>(std::atoi(ref_cite.c_str()));
 		if (share > 0.0f && k < t.rows.size()) {
 			const Rect box = ref_cite_rect(t, k);
-			rect_fill(box, faded(CITE_FILL, share));
-			outline(box, faded(CITE_EDGE, share), 1);
+			floating_card(box, share);
 			float y = box.y + 22.0f;
 			for (const std::string &l : ref_cite_lines(t, k)) {
 				text_in(box.x + 10.0f, y, l, faded(INK, share), 12.0f, typeset::Face::Regular);
