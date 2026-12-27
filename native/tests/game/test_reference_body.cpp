@@ -1040,13 +1040,16 @@ TEST_CASE("reference body: the least rectangle at any width shows the body: the 
 	hand.remember(progress_of(many(), {}));
 	int refused = 0, tried = 0;
 	float first_refused = 0.0f;
-	for (float w = 318.0f; w < 700.0f; w += 0.37f) {
+	hand.frame();
+	// every width a hundredth of a px apart (a float's rounding in the last bit refuses one in 21 000 of them: 529.26 was one), asked of the tree
+	for (int k = 31800; k < 70000; ++k) {
+		const float w = static_cast<float>(k) / 100.0f;
 		float lw = 0.0f, lh = 0.0f;
 		lab::Ui::reference_least(w, lw, lh);
 		tab(hand, Box{ 1200.0f, 40.0f, lw, lh });
-		hand.frame();
+		float px = 0.0f, py = 0.0f;
 		++tried;
-		if (!hand.seen("compendium:search")) {
+		if (!hand.ui->locate("compendium:search", px, py)) {
 			first_refused = refused == 0 ? w : first_refused;
 			++refused;
 		}
