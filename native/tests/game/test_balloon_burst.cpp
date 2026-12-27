@@ -416,7 +416,7 @@ TEST_CASE("zzdiag balloon holed time by speed") {
 		lab::Lab::RunOptions o;
 		o.longest = lab::STEP_TICKS * speed;
 		int64_t steps0 = l->step();
-		double holed = -1.0, share_at_1 = -1.0;
+		double holed = -1.0;
 		for (int frame = 0; frame * speed < 15.0 * 60.0 && holed < 0.0; ++frame) {
 			REQUIRE(l->run(lab::STEP_TICKS * speed, why, o));
 			const lab::ItemView v = of(*l, "balloon");
