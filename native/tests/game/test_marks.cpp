@@ -64,13 +64,14 @@ std::optional<double> read(const lab::Lab &l, const std::string &item, const std
 	return lab::measure(l.view(), q);
 }
 
-const lab::ItemView *item(const lab::Lab &l, const std::string &id) {
+// (a copy: Lab::view() makes its items anew, and they are gone with it)
+std::optional<lab::ItemView> item(const lab::Lab &l, const std::string &id) {
 	for (const lab::ItemView &v : l.view().items) {
 		if (v.id == id) {
-			return &v;
+			return v;
 		}
 	}
-	return nullptr;
+	return std::nullopt;
 }
 
 } // namespace
