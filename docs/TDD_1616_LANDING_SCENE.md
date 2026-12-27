@@ -53,7 +53,14 @@ number. Not in the shader's own tests of a layer (`through_hand` is the panels' 
 another layer is met before or after them, wholly in front or behind, whatever its depth. A tube landing beside a
 flask's base, or a syringe in its clamp, is traced alone and in front to its last frame, and with them from the next.
 The mend: join a landing body to the complexes it overlaps by its depth (eased, Stage 557) rather than by its layer
-number, so that nothing changes on the frame the number does. That is the ground of claim 1587 (opaque and glass by
+number, so that nothing changes on the frame the number does. Tried (walked on GitHub, run 52033920812): one let go on the bench's layer from its let-go, its depth eased as on the
+hand's. The landing ends' rows are gone (peroxide's four, its t2's, crystal_violet's t2, seed's two), and as many come
+at the let-go, larger (peroxide 22 to 28 samples, crystal_violet's cuvettes 13 to 14, seed 11 to 14). So moving the
+switch moves the jump: a body traced on its own layer in front and the same body traced with what it overlaps, at
+the same depth, are drawn otherwise. Reverted. The pass must draw them alike: a body met on a layer in front, wholly
+before what is behind, and the same body in one complex with it where their depths are apart, are the same picture
+only if the complex's trace keeps each body's own depth and the layered walk bends what it meets behind as the
+complex would. That is the ground of claim 1587 (opaque and glass by
 depth) too: do them as one.
 
 Was: which of the scene's numbers the tile's samples read differ (the clamp bar's and its syringe's bodies, by their
