@@ -200,7 +200,7 @@ TEST_CASE("flames: a dipped drop's salt comes into the flame from nought as its 
 		for (; f < 36000 && !burner().flame_bead.empty(); ++f) {
 			REQUIRE_MESSAGE(l->command(R"({"do": "wait", "seconds": 0.016666666666666666})", why), why);
 			const double now = sum(burner().flame_load, el);
-			rose = rose && now >= was;
+			rose = rose && (burner().flame_bead.empty() || now >= was); // (the frame the loop is spent in: its last crumb is less than the flame's fade of the rest)
 			first_s = first_s < 0.0 && now > 1e-4 * drop ? (f + 1) / 60.0 : first_s;
 			was = now;
 		}
@@ -210,4 +210,26 @@ TEST_CASE("flames: a dipped drop's salt comes into the flame from nought as its 
 		CHECK(was > 0.9 * drop);
 		REQUIRE_MESSAGE(l->command(R"({"do": "wait", "seconds": 60})", why), why);
 	}
+}
+
+TEST_CASE("measured: a dipped loop's salt crosses its film at Fuller's diffusivity and a cylinder's Sherwood number, in series with Hertz and Knudsen's evaporation (Stage 1575)") {
+	// Fuller, Schettler and Giddings's law by hand (a salt of 58.443 g/mol, chlorine's 38.4 volume, air's 19.7 and 28.96): 1200 K
+	const double mab = 2.0 / (1.0 / 58.443 + 1.0 / 28.96), across = std::cbrt(38.4) + std::cbrt(19.7);
+	const double by_hand = 1e-4 * 0.00143 * std::pow(1200.0, 1.75) / (1.01325 * std::sqrt(mab) * across * across);
+	CHECK(lab::flame::salt_diffusivity_m2_s("Na", 1200.0) == doctest::Approx(by_hand).epsilon(1e-9));
+	// a vapour of 58 g/mol in air at 1200 K: about 2 cm2/s (1e-4 m2/s, within a factor of 2)
+	CHECK(by_hand > 1e-4);
+	CHECK(by_hand < 4e-4);
+	// the film's rate is a Sherwood number of order one over its diameter: a wire of 0.5 mm at 1 m/s
+	const double film = lab::flame::salt_film_mol_m2_s("Na", 1300.0, 1900.0, 1.0);
+	const double kinetic = lab::flame::salt_leaves_mol_m2_s("Na", 1300.0);
+	const double both = lab::flame::salt_leaves_in_film_mol_m2_s("Na", 1300.0, 1900.0, 1.0);
+	CHECK(film > 0.0);
+	CHECK(both == doctest::Approx(1.0 / (1.0 / kinetic + 1.0 / film)).epsilon(1e-12));
+	CHECK(both < kinetic);
+	CHECK(both < film);
+	// a still gas: the free convection's, never nothing
+	CHECK(lab::flame::salt_film_mol_m2_s("Na", 1300.0, 1900.0, 0.0) > 0.0);
+	// where its vapour pressure is far under the film's limit it leaves as Hertz and Knudsen's alone
+	CHECK(lab::flame::salt_leaves_in_film_mol_m2_s("Na", 600.0, 1900.0, 1.0) == doctest::Approx(lab::flame::salt_leaves_mol_m2_s("Na", 600.0)).epsilon(1e-3));
 }

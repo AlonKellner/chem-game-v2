@@ -1296,6 +1296,15 @@
 			"error": "A loop's flame test is seen for a few seconds (a second to some ten, by how wet the loop is and how hot its wire); the 1/e time 3 s could be a factor of 2 either way, and with it how long the light is seen"
 		},
 		{
+			"id": "flame_loop_film",
+			"about": "model",
+			"touches": [
+				"kind:burner"
+			],
+			"text": "(Stage 1575) A dipped loop's salt leaves its crust at Hertz and Knudsen's free evaporation in series with the diffusion across its wire's film into the flame (resistances add): the film's Sherwood number is the wire's Nusselt number (Churchill and Bernstein's, Churchill and Chu's) with the Schmidt number for the Prandtl, its diffusivity Fuller, Schettler and Giddings's for a vapour at chlorine's diffusion volume in air (the burnt gas taken as air), the gas's bulk free of the vapour. Every salt's vapour is its chloride's monomer; the dimers are left out, and a crust of many layers or a drop still wet shields nothing more.",
+			"error": "The diffusion volume of 20 to 70 moves the diffusivity some 15 % either way; the wire's film in the flame's turbulence is thinner or thicker by a tenth or two: the salt's light comes in a few tenths of a second sooner or later"
+		},
+		{
 			"id": "flame_loop_wire",
 			"about": "model",
 			"touches": [

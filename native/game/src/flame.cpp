@@ -72,6 +72,9 @@ struct Data {
 	};
 	struct Loop {
 		double loop_m = 0.0, wire_m = 0.0, wire_j_k = 0.0;
+		// (Stage 1575) the film: Fuller, Schettler and Giddings's constants and air's volume and mass, the diffusion volume
+		// every salt's vapour is taken at
+		double fuller_constant = 0.0, fuller_power = 0.0, air_volume = 0.0, air_mass = 0.0, vapour_volume = 0.0;
 		std::string like;
 		std::map<std::string, Salt> salts;
 	} loop;
@@ -272,6 +275,12 @@ const Data &data() {
 			const double wire_m3 = 0.25 * 3.14159265358979323846 * o.loop.wire_m * o.loop.wire_m * 3.14159265358979323846 * o.loop.loop_m;
 			o.loop.wire_j_k = wire_m3 * l.at("wire").at("density_g_cm3").get<double>() * 1e3 * l.at("wire").at("cp_j_kg_k").get<double>();
 			o.loop.like = l.at("like").get<std::string>();
+			const nlohmann::json &film = l.at("film");
+			o.loop.fuller_constant = film.at("constant").get<double>();
+			o.loop.fuller_power = film.at("power").get<double>();
+			o.loop.air_volume = film.at("air_volume").get<double>();
+			o.loop.air_mass = film.at("air_mass").get<double>();
+			o.loop.vapour_volume = film.at("vapour_volume").get<double>();
 			const std::vector<double> kelvin = l.at("kelvin").get<std::vector<double>>();
 			for (const auto &[el, salt] : l.at("salts").items()) {
 				Data::Salt x;
@@ -1046,6 +1055,45 @@ std::vector<std::pair<double, double>> salt_rows(const std::string &element) {
 	return found == data().loop.salts.end() ? std::vector<std::pair<double, double>>{} : found->second.rows;
 }
 
+double salt_diffusivity_m2_s(const std::string &element, double kelvin) {
+	const Data::Salt *s = salt_of(element);
+	if (s == nullptr || !(kelvin > 0.0)) {
+		return 0.0;
+	}
+	const Data::Loop &l = data().loop;
+	const double mass_a = s->kg_mol * 1e3, mass_ab = 2.0 / (1.0 / mass_a + 1.0 / l.air_mass);
+	const double across = chem::portable::pow(l.vapour_volume, 1.0 / 3.0) + chem::portable::pow(l.air_volume, 1.0 / 3.0);
+	return 1e-4 * l.fuller_constant * chem::portable::pow(kelvin, l.fuller_power) / (1.01325 * std::sqrt(mass_ab) * across * across); // (cm2/s, bar: Stage 519's law)
+}
+
+double salt_film_mol_m2_s(const std::string &element, double wire_k, double gas_k, double speed_m_s) {
+	const double p = salt_vapour_pa(element, wire_k);
+	if (!(p > 0.0) || !(gas_k > 0.0)) {
+		return 0.0;
+	}
+	using chem::portable::pow;
+	const Data::Loop &l = data().loop;
+	const double d = l.wire_m, film = 0.5 * (wire_k + gas_k), third = 1.0 / 3.0;
+	const walls::Air a = walls::air_at(film);
+	const double diff = salt_diffusivity_m2_s(element, film), sc = a.nu / diff;
+	// Sherwood: Churchill and Bernstein's cylinder across a stream and Churchill and Chu's free one, the heat's laws with the
+	// Schmidt number for the Prandtl (the analogy; Ra from the film's buoyancy over its viscosity and diffusivity)
+	double forced = 0.0;
+	if (speed_m_s > 0.0) {
+		const double re = speed_m_s * d / a.nu;
+		forced = 0.3 + 0.62 * std::sqrt(re) * pow(sc, third) / pow(1.0 + pow(0.4 / sc, 2.0 * third), 0.25) * pow(1.0 + pow(re / 282000.0, 0.625), 0.8);
+	}
+	const double ra = chem::STANDARD_GRAVITY * std::abs(wire_k - gas_k) / film * d * d * d / (a.nu * diff);
+	const double free = pow(0.6 + 0.387 * pow(ra, 1.0 / 6.0) / pow(1.0 + pow(0.559 / sc, 9.0 / 16.0), 8.0 / 27.0), 2.0);
+	const double sh = pow(forced * forced * forced + free * free * free, third);
+	return sh * diff / d * p / (GAS_R * wire_k); // (the vapour's concentration at the surface, the bulk's none)
+}
+
+double salt_leaves_in_film_mol_m2_s(const std::string &element, double wire_k, double gas_k, double speed_m_s) {
+	const double kinetic = salt_leaves_mol_m2_s(element, wire_k), film = salt_film_mol_m2_s(element, wire_k, gas_k, speed_m_s);
+	return kinetic > 0.0 && film > 0.0 ? 1.0 / (1.0 / kinetic + 1.0 / film) : 0.0; // (resistances add)
+}
+
 void loop_after(Bead &bead, std::vector<std::pair<std::string, double>> &load, const DropWater &water, double gas_k, double speed_m_s, double seconds) {
 	if (bead.metals.empty() || !(seconds > 0.0)) {
 		return;
@@ -1092,7 +1140,7 @@ void loop_after(Bead &bead, std::vector<std::pair<std::string, double>> &load, c
 			if (binds(el)) {
 				continue;
 			}
-			const double leaves = std::min(mol, salt_leaves_mol_m2_s(el, bead.kelvin) * wire_m2 * dt);
+			const double leaves = std::min(mol, salt_leaves_in_film_mol_m2_s(el, bead.kelvin, gas_k, speed_m_s) * wire_m2 * dt);
 			metals += mol;
 			left += leaves;
 			mol -= leaves;

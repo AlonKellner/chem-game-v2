@@ -6506,6 +6506,15 @@ GAME_SPEC §13 (flame_test). Read 2026-12-27 (`docs/TDD_1575_SALT_DIP.md`). `dat
 - **How fast it leaves**: Hertz and Knudsen's free evaporation, p / √(2π M R T) mol/m² s (M, the formula's, from CIAAW's
   weights), from a crust over the loop's wire (π² × wire × loop, 19.7 mm²) until it is spent. Declared:
   `data/simplifications.json` `flame_loop_evaporation` (every metal as its chloride; the dimers left out).
+- **The film** (Stage 1575): into a flame's gas the salt does not leave in a vacuum's way: its vapour diffuses across the
+  wire's boundary layer. Resistances add: 1/J = 1/J_kinetic + 1/J_film, J_film = Sh D / d times the vapour's concentration
+  at the wire (p / R T). Sh: Churchill and Bernstein's cylinder across the stream and Churchill and Chu's free one (the
+  loop's heat as the safety burner's, Stage 608) with the Schmidt number nu / D for the Prandtl. D: Fuller, Schettler and
+  Giddings's law as estimators.json/fuller has it (Stage 519: its constants 0.00143, 1.75, air 19.7 and 28.96, read from
+  the same source, CC BY), at the film's temperature and one atmosphere, the burnt gas taken as air. Declared: every salt's
+  vapour at chlorine's diffusion volume, 38.4 (`design`: no volume for a metal halide's vapour; D moves some 15 % over
+  20 to 70), `flame_loop_film`. Gate: `measured: a dipped loop's salt crosses its film at Fuller's diffusivity and a
+  cylinder's Sherwood number, in series with Hertz and Knudsen's evaporation (Stage 1575)`.
 - **The loop**: Albers and Fletcher's calibrated 4 mm loop (the one model/drop_ml's 10 µL is from), of platinum wire 0.5 mm
   thick: the diameter an estimate (`design`): neither Wikipedia's Flame test nor its Inoculation loop gives a wire's
   gauge, and no supplier's page was read. Platinum at 20 C: 21.452 g/cm³, 132.561 J/(kg K) (Wikipedia, Platinum, citing
