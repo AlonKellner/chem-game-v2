@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1633; the acid in a reaction sign is written as the species table writes it)
+
+- `docs/TDD_1633_ACID_SPELLING.md`, GAME_SPEC §13.24, §18 RS3. Chalk in acetic acid told `CaCO3(s) + 2 HCH3COO(aq) -> ...`
+  (Stage 1542 had taken that spelling for retired: it was not); a salt or acid a sign pairs from two ions is now written as the
+  table's neutral species of the same atoms where there is one (`CH3COOH`), else as paired. RS3 holds every term of a sign
+  to it. A doc edit from the Inbox: the owed read of stage C's air and limewater sources is stage D's own science review's,
+  on two conditions (`docs/roadmap/COMPENDIUM_VIEWS.md`, `docs/TDD_1622_MIXTURES_DATA.md`). No record moves.
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
