@@ -723,6 +723,7 @@ TEST_CASE("reference body: at the least rectangle a calculator's search open and
 	hand.pause(1.0);
 	check_within(hand, LEAST, "the search open at the least");
 	hand.press("page:predict:pick:sodium_chloride_aq");
+	REQUIRE(wheel_to(hand, LEAST, "page:predict:run", 0.0f, 0.9f * LEAST.h));
 	hand.press("page:predict:run");
 	REQUIRE(wait_for(hand, "page:predict:result", 20.0));
 	hand.pause(1.0);
@@ -756,6 +757,7 @@ TEST_CASE("reference body: a long source in the least rectangle: its box is held
 	hand.type("potassium");
 	hand.pause(0.5);
 	hand.press("page:predict:pick:potassium_nitrate_aq");
+	REQUIRE(wheel_to(hand, LEAST, "page:predict:run", 0.0f, 0.9f * LEAST.h));
 	hand.press("page:predict:run");
 	REQUIRE(wait_for(hand, "page:predict:result", 20.0));
 	hand.pause(1.0);
