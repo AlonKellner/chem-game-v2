@@ -1376,7 +1376,8 @@ header. The clauses stage by stage follow, a section a layer.
   its rubber's most stretched point reaches the law's limit, `BURST_ML` from `chem_balloongen`), `Burst`, `bursts`,
   `fail_kelvin`, `rubber_cm3`, `torn_ml`, `between_ml`, `BurstRow`, `check_BB1`. `src/lab_rubber.cpp`: a balloon's rubber as
   two wall cells (`Item::patch`, `Item::rubber`, their edges; saved since 1430), `set_rubbers` before the step (the patch's
-  latex moved by `transfer` to the flame's reach, every edge's conductance, a hole's exchange), `fail_rubbers` after it (the
+  share, every edge's conductance, a hole's exchange), `move_rubbers` last before it (the latex moved by `transfer` after
+  every edge is set: a transfer holds the edges), `fail_rubbers` after it (the
   moment in the step its patch passed its fail temperature); `lab_step.cpp`'s `burst_balloons` and `pop_balloon`; `heat`
   takes a balloon (its patch the flame's edge). `lab.hpp`: `ItemView::rubber_c`, `hole_mm`, `Lab::event_seconds`.
   `ui_impl.hpp`: `balloon_snap`, `balloon_box` (a burst balloon's picture over 3 of the screen's frames). Test:

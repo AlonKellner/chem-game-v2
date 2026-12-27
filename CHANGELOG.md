@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1430; a balloon bursts by stretch, by its rubber's heat, and its picture snaps back)
+
+- `docs/TDD_1430_BALLOON_BURSTS.md`, GAME_SPEC §13 "A balloon bursts", §18 BB1. A balloon's capacity is where its rubber
+  bursts by stretch on its mouth, the law's own limit I1 = 3 + Jm (`BURST_ML` from `chem_balloongen`, some 4.17 L on a
+  1 cm mouth, extrapolated: the solver stops near I1 48); a bench's `capacity_ml` and a balloon's `loss` are warned of and
+  ignored. Its rubber is two wall cells, a patch the flame washes and the rest (latex 0.13 W/m K, emittance 0.95, a film
+  breaking at 1153 % and 22.13 MPa, failing at 357.75 C, declared an upper bound); the flame's heat is inside the step's
+  solve and the failure's moment found in the step: taut it bursts (2.5 to 3.2 s over a spirit burner, the same at 1x,
+  10x and 100x within a step), slack a hole is melted and its gas leaves by density; a balloon of 200 g of water keeps its
+  patch at 64 C for 120 s. A burst bag holds no gas (BB1, with its self-test). Its picture snaps back over 3 of the
+  screen's frames at any speed. Open: the slack limit (9.0 s against 5 s written before), asked of the user; the hole
+  test's reference corrected before landing to the kernel's mean temperature (Pack), its 5 % unchanged. Records with a balloon move (the TDD's list).
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's

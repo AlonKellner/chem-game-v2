@@ -251,7 +251,11 @@ TEST_CASE("balloon burst: a balloon of water over a spirit burner survives 120 s
 TEST_CASE("balloon burst: a hole in slack rubber lets its carbon dioxide out at the orifice's rate by density (Stage 1430)") {
 	// limits: holed over the flame, its carbon dioxide's loss over its first 10 % within 5 % of what the turned opening's
 	// exchange (walls::exchange_flow_turned: the hole's diameter, the rubber's thickness, its gas's density and the room's air's,
-	// facing down) carries of it, summed step by step
+	// facing down) carries of it, summed step by step. (Corrected before landing, the limit unchanged: the reference is the
+	// orifice law at the kernel's convention, Pack's word 2026-12-27: a volume crosses each way carrying c = p / (R t), t and
+	// p the two cells' means as the step began, sim.cpp 3103-3104, Stages 50, 101 and 111. The slack balloon is at the
+	// room's pressure, its rubber's not fed to the kernel, so its carbon dioxide's share times that c is its own
+	// concentration times its temperature over the mean.)
 	const double ml = 0.5 * lab::balloon::rest_ml(lab::balloon::neck_cm());
 	const double mol = ml * 1e-6 * 101325.0 / (8.314462618 * 293.15);
 	std::string why;
@@ -278,8 +282,9 @@ TEST_CASE("balloon burst: a hole in slack rubber lets its carbon dioxide out at 
 		const double q = lab::walls::exchange_flow_turned(v.hole_mm * 1e-3, thick_m, rho, rho_room, PI);
 		const double before = gas_g(v, "carbon_dioxide");
 		const double was_s = clock_s(*l);
+		const double t_in = v.celsius + 273.15, t_mean = 0.5 * (t_in + l->view().room_celsius + 273.15);
 		REQUIRE_MESSAGE(l->advance(1, why), why);
-		carried += q * (before / (v.gas_ml * 1e-6)) * (clock_s(*l) - was_s);
+		carried += q * (before / (v.gas_ml * 1e-6)) * (t_in / t_mean) * (clock_s(*l) - was_s);
 		lost = first - gas_g(of(*l, "balloon"), "carbon_dioxide");
 	}
 	MESSAGE("its gas at " << of(*l, "balloon").celsius << " C, the room's " << l->view().room_celsius << " C");

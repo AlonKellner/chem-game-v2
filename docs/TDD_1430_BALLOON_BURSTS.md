@@ -238,3 +238,37 @@ The two wall cells, linked like glass's rings, are the right form; build it.
 5. **The rubber's pressure stays in Chem's stage.** The slack hole leaks by density. Known limit: a burst balloon's
    gas leaves without the push its rubber would have given.
 Screen leads the look (the ask goes through Screen); Chem reviews the physics once these tests are in.
+
+## Build (2026-12-27)
+
+- **The burst stretch**: `chem_balloongen` walks each mouth's family to its last shapes (I1 near 45.5; Newton's stops near
+  48) and carries a least-squares line of volume against the rubber's most I1, over its last 4 shapes, to 3 + Jm = 56.33:
+  4105.6, 4165.3, 4212.4, 4263.7 and 4436.7 mL on the 0.5 to 2.5 cm mouths (a sphere's scaling of the last shape: 4213 mL
+  on 1 cm). Not Chem's "about 3 L": the family ends near 3.06 L, the limit lies a further third beyond. `BURST_ML`,
+  `REACHED_I1`, `FAIL_K` in the generated `.inc`; simplification `balloon_burst_extrapolated`.
+- **The rubber**: `src/lab_rubber.cpp`. `set_rubbers` finds the patch's share (the flame's reached area over the rubber's,
+  `patch_m2`) and sets every edge from the patch's and the rest's latex as they will be; `move_rubbers` moves the latex by
+  `transfer` last before the step. Built first in one pass, the transfer left the world mid-step and every edge set after
+  it was refused (`Refusal::MidStep`): the wet patch had no link to its water (358 C, burst) and the hole exchanged nothing
+  (some 1,500 times under its orifice). `fail_rubbers` finds the moment in the step from the patch's relaxation to its
+  edges' mean (logarithmic, linear where it does not apply). An empty balloon's gas cell is given no temperature and no
+  loss edge (a bench naming them warned, not refused).
+- **The picture**: `balloon_snap` counts the screen's frames from the first that shows it burst; the shape is drawn
+  between the last whole one and the torn one by the volume's cube root; `balloon_box` moves only its foot's middle (its
+  size is its shape's: lerped again it moved 0.55 of the whole on the last frame).
+- **Results** (`test_balloon_burst.cpp`): stretch, past and under the burst, BB1's self-test, warned keys, taut air
+  burst at 3.13 / 3.14 / 3.16 s at 1x / 10x / 100x (within a step), the water balloon's patch at most 64.1 C over 120 s at
+  all three, the snap-back over 3 frames at 1x and 600x (the 600x frame of the click holds the pop): pass. 1429's 9 pass.
+
+### Open, asked (2026-12-27)
+
+1. **The slack limit** (the user, through the Inbox): "holed within 5 s" was written before any number and from no law.
+   The slack balloon (half its rest volume, 16 mL) is holed at 9.04 s: its 2 g of rubber gathered on 30 cm² is 0.73 mm
+   thick, its patch 0.42 g against the taut one's 0.12 g (0.072 mm), 3.5 times the heat to 358 C; 9.0 s against 3.1 s.
+   The limit is not changed here.
+2. **The hole's rate**, settled (Pack, kernel co-owner, 2026-12-27): the test's reference corrected before landing, its
+   5 % limit unchanged. Its carbon dioxide's loss was 0.003073 g against the orifice's 0.002780 g (10.5 %) when the
+   reference carried the balloon's gas at its own temperature. The kernel's exchange is two-way, a volume each way
+   carrying c = p / (R t), t and p the two cells' means as the step began (`sim.cpp` 3103-3104; Stages 50, 101, 111): its
+   settled convention, not touched. The gas at 91.6 C, the room at 20 C: 364.8 / 329.0 = 1.109, measured 1.105. The
+   reference is now the orifice law at that convention (the slack balloon at the room's pressure, its rubber's not fed).

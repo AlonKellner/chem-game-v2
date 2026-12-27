@@ -83,6 +83,9 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `species.json`: the CRC Handbook (84th ed.) heat capacities at 25 C, Al 24.20 and Pb 26.65 J/mol K, and densities 2.70 and 11.34 g/cm3; CODATA's entropies, 28.30 and 64.80; an element's formation nought
 - `species.json`, `instruments.json`: CoorsTek's Ceramic Material Properties chart (2017), its porcelain: 5.0 W/m K (ASTM C408), 2.40 g/cm3 (ASTM C20)
 - `species.json`: porcelain's heat capacity: none read for it (unsourced tables give 0.6 to 1.07 J/g K); CoorsTek's mullite's, 950 J/kg K at 100 C (ASTM E1269), per mole of mullite Al6Si2O13 (426.05 g/mol), 404.7 J/mol K; a wall never reacts, its formation and entropy nought (latex's, foam's)
+- `species.json`: (Stage 1430) natural rubber's thermal conductivity, 0.13 W/m K: The Engineering ToolBox, Thermal conductivity of common materials (polyisoprene, natural rubber); its specific heat table's 1880 J/kg K agrees with NETZSCH's 1.91 J/g K (species.json's cp). A balloon's rubber, one temperature through its thickness (k / t some 1300 W/m^2 K at 0.1 mm)
+- `walls.json`: (Stage 1430) a balloon's latex's emittance, 0.95, the infrared thermometry tables' rubber (Fluke's; the optics' lwir rubber already); none read hot, held there
+- `balloon.json`: (Stage 1430) Chang-In et al. 2026 (Polymers 18(4) 438, CC BY): a natural rubber latex balloon film, ASTM D412 type C at 500 mm/min, tensile strength 22.13 MPa and elongation at break 1153 % (its abstract); its thermogravimetry under nitrogen at 10 K/min, its onset of loss 357.75 C (the rubber's fail temperature, declared an upper bound: a stretched film fails sooner, Thomas and Whittle 1970 finding natural rubber's strength falling sharply at a critical temperature that depends on its crosslinking, its value not read)
 - `walls.json`: glazed porcelain's emittance, 0.92 at 20 C, as the infrared thermometry tables give it (Mikron, Calex, Fluke, Omega); none read at a burner's temperatures, held there
 - `glassware.json`: a 30 mL wide-form porcelain crucible as CoorsTek lists it (66136: 50 mm across its top, 31 mm high)
 - `reactions.json`: Ea 148 kJ/mol (Nie, Schoenitz and Dreizin 2016, J. Phys. Chem. C 120, 974: powder in O2, 350 to 650 C); the prefactor calibrated to Wu et al. 2022's bulk magnesium at 500 C in air (Corros. Sci. 195, Table 3: 9.43e-3 t^2.06 mg/cm2, its mean over 22 h, 5.49 mg/cm2)
@@ -739,6 +742,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [butt1996magnesium] Butt; et al. (1996). Kinetics of Thermal Dehydroxylation and Carbonation of Magnesium Hydroxide. Journal of the American Ceramic Society 79, 1892-1898. https://doi.org/10.1111/j.1151-2916.1996.tb08010.x
 - [calex2026emissivity] Calex (2026). [Infrared thermometry emissivity table].
 - [cantrel1997iodine] Cantrel; Chaouche; Chopin-Dumas (1997). Diffusion Coefficients of Molecular Iodine in Aqueous Solutions. Journal of Chemical & Engineering Data 42, 216-220. https://doi.org/10.1021/je960178u
+- [changin2026latex] Chang-In (2026). Natural rubber latex balloon films: mechanical and thermal properties. Polymers 18(4), 438. https://doi.org/10.3390/polym18040438
 - [chase1998janaf] Chase (1998). NIST-JANAF Thermochemical Tables, 4th edition. https://janaf.nist.gov
 - [chemeo2026sucrose] Chemeo (2026). Sucrose - Water mixture data. https://www.chemeo.com/mid/11-166-f/Sucrose_Water (accessed 2026-12-23)
 - [cheng2011diffusion] Cheng, K.; et al. (2011). Modeling exposure close to air pollution sources in naturally ventilated residences: association of turbulent diffusion coefficient with air change rate. Environmental Science & Technology 45(9), 4016-4022. https://doi.org/10.1021/es103080p
@@ -1003,9 +1007,11 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [thakore2021foam] Thakore; et al. (2021). High temperature stability of aqueous foams for potential application in enhanced geothermal system (EGS) (SGP-TR-218). Proceedings, 46th Workshop on Geothermal Reservoir Engineering. Stanford University. https://pangea.stanford.edu/ERE/db/GeoConf/papers/SGW/2021/Thakore.pdf
 - [thanh2019streaming] Thanh; et al. (2019). [Glass bead packs' porosity and formation factor]. Geophys. J. Int. 219, 866-876. https://arxiv.org/abs/1908.10601
 - [thermochimie2026sit] ThermoChimie (2026). ThermoChimie database (as PHREEQC's sit.dat holds it).
+- [thomas1970rupture] Thomas; Whittle (1970). Tensile Rupture of Rubber. Rubber Chemistry and Technology 43, 222-228.
 - [thompson2004crystalviolet] Thompson; Ting (2004). A Simple, Inexpensive Water-Jacketed Cuvette for the Spectronic 20. Journal of Chemical Education 81, 1341. https://doi.org/10.1021/ed081p1341
 - [tiesinga2021codata] Tiesinga; et al. (2021). CODATA recommended values of the fundamental physical constants: 2018. Reviews of Modern Physics 93, 025010. https://doi.org/10.1103/RevModPhys.93.025010
 - [toolbox2026airviscosity] Engineering ToolBox (2026). Air - Dynamic and Kinematic Viscosity. (accessed 2026-11-27)
+- [toolbox2026conductivity] Engineering ToolBox (2026). Thermal Conductivity of Common Materials. (accessed 2026-12-25)
 - [toolbox2026dielectric] Engineering ToolBox (2026). [Table of liquids' dielectric constants]. (accessed 2026-11-28)
 - [trittschack2013brucite] Trittschack; Grobety; Brodard (2013). Kinetics of the chrysotile and brucite dehydroxylation reaction: a combined non-isothermal/isothermal thermogravimetric analysis and high-temperature X-ray powder diffraction study. Physics and Chemistry of Minerals 41, 197-214. https://doi.org/10.1007/s00269-013-0638-9
 - [urbinavillalba2013charge] Urbina-Villalba; Di Scipio; García-Valera (2013). [Charge of surfactant-covered oil drops]. https://arxiv.org/abs/1401.1088

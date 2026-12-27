@@ -1425,6 +1425,44 @@
         "held_under": {
           "type": "integer"
         },
+        "patch": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "rubber": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "patch_in": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "rubber_in": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "patch_out": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "rubber_out": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "along_rubber": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "patch_m2": {
+          "type": "string"
+        },
+        "hole": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "hole_m": {
+          "type": "string"
+        },
         "label": {
           "type": "string"
         },

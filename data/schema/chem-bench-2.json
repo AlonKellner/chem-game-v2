@@ -423,7 +423,7 @@
               "$ref": "#/$defs/coolant"
             },
             "capacity_ml": {
-              "description": "what it holds before it is taut [mL]",
+              "description": "(Stage 1430) warned of and ignored: a balloon bursts where its rubber does on its mouth [mL]",
               "type": "number"
             }
           },
