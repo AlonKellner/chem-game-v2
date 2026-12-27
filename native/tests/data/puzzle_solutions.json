@@ -1,6 +1,54 @@
 {
 	"format": "chem-puzzle-solutions/1",
 	"solutions": {
+		"carry_safely": [
+			{
+				"do": "wear",
+				"gear": "goggles"
+			},
+			{
+				"do": "wear",
+				"gear": "lab_coat"
+			},
+			{
+				"do": "wear",
+				"gear": "gloves"
+			},
+			{
+				"do": "move",
+				"items": [
+					"empty"
+				],
+				"by": [
+					21,
+					0
+				]
+			},
+			{
+				"do": "move",
+				"items": [
+					"acid"
+				],
+				"by": [
+					22,
+					0
+				]
+			},
+			{
+				"do": "move",
+				"items": [
+					"hot"
+				],
+				"by": [
+					23,
+					0
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 3
+			}
+		],
 		"pour_apart": [
 			{
 				"do": "pour",
