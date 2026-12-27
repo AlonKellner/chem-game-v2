@@ -86,7 +86,7 @@ auto Ui::Impl::bar_beside(int vessel, int tap) const -> std::optional<Bar> {
 	const Rect at = drawn(vessel), pillar = tap_pillar(rect(tap));
 	bar.out = at.cx() < pillar.cx() ? -1 : 1;
 	bar.foot = sy(at.y + at.h);
-	bar.left = bar.out > 0 ? sx(at.x + at.w) + BAR_GAP : sx(at.x) - BAR_GAP - BAR_W;
+	bar.left = bar.out > 0 ? sx(at.x + at.w) + BAR_GAP : sx(at.x) - BAR_GAP - BAR_FULL;
 	return bar;
 }
 

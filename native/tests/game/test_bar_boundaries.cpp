@@ -63,10 +63,21 @@ struct Marks {
 	std::vector<lab::DrawCommand> fills; // (the bar's liquid bands: its inner width)
 };
 
-Marks marks_of(lab::Ui &ui) {
+// (Stage 1665) a bar has two columns, 36 px apart (28 and a gap of 8): side 0 the mL column (the left), side 1 the layers'
+Marks marks_of(lab::Ui &ui, int side = 0) {
 	Marks m;
 	const lab::DrawList &d = ui.draw();
+	float x0 = 1.0e9f; // the left column's inner rectangles' left
 	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && (std::fabs(c.h - 1.0f) < 0.01f || c.h > 1.5f)) {
+			x0 = std::min(x0, c.x);
+		}
+	}
+	const float want = x0 + 36.0f * static_cast<float>(side);
+	for (const lab::DrawCommand &c : d.commands) {
+		if (side >= 0 && ((c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.x - want) > 0.01f) || (c.type == lab::DrawCommand::Outline && std::fabs(c.w - 24.0f) < 0.01f && std::fabs(c.x - want - 1.0f) > 0.01f))) {
+			continue;
+		}
 		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f) {
 			// (the bar's own level line is edged by a 3 px rect of the bar's width + 2 about it: not a boundary)
 			const bool level = std::any_of(d.commands.begin(), d.commands.end(), [&](const lab::DrawCommand &e) { return e.type == lab::DrawCommand::Rect && std::fabs(e.w - 28.0f) < 0.01f && std::fabs(e.h - 3.0f) < 0.01f && std::fabs(e.y + 1.5f - (c.y + 0.5f)) < 0.01f; });
@@ -170,8 +181,40 @@ TEST_CASE("bar boundaries: at a person's pace, a pour's target bar has its lines
 		ui->draw();
 		REQUIRE_MESSAGE(play.missed().empty(), play.missed());
 	}
-	const Marks m = marks_of(*ui);
+	const Marks m = marks_of(*ui, -1); // (both bars, both sides)
 	CHECK_MESSAGE(!m.fills.empty(), "a bar is drawn while the green is poured");
 	CHECK_MESSAGE(!m.lines.empty(), "the target bar of the layered beaker has its boundary line");
 	CHECK_MESSAGE(m.outlines.empty(), "no layer outlined on a pour's bars: ", m.outlines.size());
+}
+
+TEST_CASE("bar boundaries: at a person's pace, a bar has a second side with its layers evenly spaced (Stage 1665)") {
+	Person p("layers");
+	float vx = 0.0f, vy = 0.0f;
+	REQUIRE(p.ui->locate("item:beaker", vx, vy));
+	const lab::LabView v = p.ui->lab().view();
+	const auto it = std::find_if(v.items.begin(), v.items.end(), [](const lab::ItemView &i) { return i.id == "beaker"; });
+	REQUIRE(it != v.items.end());
+	const size_t layers = it->layers.size();
+	REQUIRE(layers >= 2);
+	p.reach(vx, vy, 0.7, 0.8);
+	const Marks ml = marks_of(*p.ui, 0), by_layer = marks_of(*p.ui, 1);
+	REQUIRE_MESSAGE(by_layer.lines.size() == layers - 1, "the second side has a line between every two layers: ", by_layer.lines.size());
+	REQUIRE(by_layer.fills.size() >= layers);
+	// its slots are all one height: the lines are evenly spaced, and the foot to the first the same
+	std::vector<float> ys;
+	for (const lab::DrawCommand &l : by_layer.lines) {
+		ys.push_back(l.y);
+	}
+	std::sort(ys.begin(), ys.end());
+	for (size_t k = 1; k < ys.size(); ++k) {
+		CHECK_MESSAGE(std::fabs((ys[k] - ys[k - 1]) - by_layer.fills[0].h) < 1.0f, "layers evenly spaced: ", ys[k] - ys[k - 1], " against ", by_layer.fills[0].h);
+	}
+	// and not the mL side's spacing, unless its layers are as even (the two sides are two scales)
+	CHECK(ml.lines.size() == by_layer.lines.size());
+	// the pointer on a layer outlines it on both sides
+	float tx = 0.0f, ty = 0.0f;
+	REQUIRE(p.ui->locate("card-layer:beaker@0", tx, ty));
+	p.reach(tx, ty, 0.8, 0.6);
+	CHECK_MESSAGE(marks_of(*p.ui, 0).outlines.size() == 1, "outlined on the mL side");
+	CHECK_MESSAGE(marks_of(*p.ui, 1).outlines.size() == 1, "outlined on the layers' side");
 }
