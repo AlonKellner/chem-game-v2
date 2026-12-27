@@ -1910,14 +1910,22 @@ Shape revolved(const glass::Vessel &vessel) {
 }
 
 const Shape &revolved_of(const glass::Vessel &vessel) {
+	// (Stage 1623) each with the pieces it was made of: a vessel let go and another made where it lay is not it
+	struct Kept {
+		glass::Chain outside, inside;
+		std::unique_ptr<Shape> shape;
+	};
 	static std::mutex lock;
-	static std::map<const glass::Vessel *, std::unique_ptr<Shape>> made;
+	static std::map<const glass::Vessel *, Kept> made;
 	const std::lock_guard<std::mutex> hold(lock);
-	std::unique_ptr<Shape> &s = made[&vessel];
-	if (!s) {
-		s = std::make_unique<Shape>(revolved(vessel));
+	Kept &k = made[&vessel];
+	// (the glassware's table's are never let go: kept by its place, Stage 591's rule)
+	if (!k.shape || (!glass::kept(&vessel) && (k.outside != vessel.outside || k.inside != vessel.inside))) {
+		k.outside = vessel.outside;
+		k.inside = vessel.inside;
+		k.shape = std::make_unique<Shape>(revolved(vessel));
 	}
-	return *s;
+	return *k.shape;
 }
 
 } // namespace lab::trace
