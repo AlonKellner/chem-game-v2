@@ -1310,7 +1310,7 @@
 			"touches": [
 				"kind:burner"
 			],
-			"text": "(Stage 1575) A dipped loop is 0.5 mm platinum wire, an estimate (no measured loop wire's diameter found), its heat capacity platinum's at 20 C at every temperature, and it takes heat from the burnt gas by convection alone: its radiation to the room is left out, and the burnt gas's properties past 1000 K are air's at 1000 K (walls.json's table ends there). Wet, its drop is a film across the loop taking heat on its two faces beside the wire",
+			"text": "(Stage 1575) A dipped loop is 0.5 mm platinum wire, an estimate (no measured loop wire's diameter found), its heat capacity platinum's at 20 C at every temperature, and it takes heat from the burnt gas by convection alone: its radiation to the room is Foote's total emissivity (Stage 1575), and the burnt gas's properties past 1000 K are air's at 1000 K (walls.json's table ends there). Wet, its drop is a film across the loop taking heat on its two faces beside the wire",
 			"error": "A loop of 0.3 to 1 mm wire heats some 2 to 0.5 times as fast once dry; platinum's heat capacity rises some 15 % to 1500 K, and its radiation (an emissivity of about 0.1 to 0.2) takes a tenth or so of what the gas gives it there: the salt's light comes in a few tenths of a second sooner or later, its colour unchanged"
 		},
 		{

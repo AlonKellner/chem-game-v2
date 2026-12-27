@@ -74,6 +74,8 @@ double salt_leaves_mol_m2_s(const std::string &element, double kelvin);
 // its diffusion volume declared (data/flame.json loop/film); what its vapour pressure at the wire's temperature drives
 // across the wire's film into a flame at `gas_k` (Sherwood by Churchill and Bernstein's, Churchill and Chu's), mol/m2 s;
 // and what leaves with the two in series, Hertz and Knudsen's and the film's (resistances add)
+// (Stage 1575) platinum's total emissivity at a temperature: Foote's Table 1, straight between its rows
+double loop_emissivity(double kelvin);
 double salt_diffusivity_m2_s(const std::string &element, double kelvin);
 double salt_film_mol_m2_s(const std::string &element, double wire_k, double gas_k, double speed_m_s);
 double salt_leaves_in_film_mol_m2_s(const std::string &element, double wire_k, double gas_k, double speed_m_s);

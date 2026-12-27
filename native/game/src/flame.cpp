@@ -74,6 +74,7 @@ struct Data {
 		double loop_m = 0.0, wire_m = 0.0, wire_j_k = 0.0;
 		// (Stage 1575) the film: Fuller, Schettler and Giddings's constants and air's volume and mass, the diffusion volume
 		// every salt's vapour is taken at
+		std::vector<std::pair<double, double>> emissivity; // (Stage 1575) platinum's total emissivity: K, e (Foote 1915's Table 1)
 		double fuller_constant = 0.0, fuller_power = 0.0, air_volume = 0.0, air_mass = 0.0, vapour_volume = 0.0;
 		std::string like;
 		std::map<std::string, Salt> salts;
@@ -275,6 +276,13 @@ const Data &data() {
 			const double wire_m3 = 0.25 * 3.14159265358979323846 * o.loop.wire_m * o.loop.wire_m * 3.14159265358979323846 * o.loop.loop_m;
 			o.loop.wire_j_k = wire_m3 * l.at("wire").at("density_g_cm3").get<double>() * 1e3 * l.at("wire").at("cp_j_kg_k").get<double>();
 			o.loop.like = l.at("like").get<std::string>();
+			{
+				const nlohmann::json &e = l.at("emissivity");
+				const std::vector<double> c = e.at("celsius").get<std::vector<double>>(), v = e.at("value").get<std::vector<double>>();
+				for (size_t k = 0; k < c.size(); ++k) {
+					o.loop.emissivity.emplace_back(c[k] + 273.15, v.at(k));
+				}
+			}
 			const nlohmann::json &film = l.at("film");
 			o.loop.fuller_constant = film.at("constant").get<double>();
 			o.loop.fuller_power = film.at("power").get<double>();
@@ -1055,6 +1063,20 @@ std::vector<std::pair<double, double>> salt_rows(const std::string &element) {
 	return found == data().loop.salts.end() ? std::vector<std::pair<double, double>>{} : found->second.rows;
 }
 
+double loop_emissivity(double kelvin) {
+	const auto &rows = data().loop.emissivity;
+	if (rows.size() < 2) {
+		return 0.0;
+	}
+	size_t k = 0; // (straight between the two rows about it, the nearest two past the ends)
+	while (k + 2 < rows.size() && rows[k + 1].first < kelvin) {
+		++k;
+	}
+	const auto &[t0, e0] = rows[k];
+	const auto &[t1, e1] = rows[k + 1];
+	return std::max(e0 + (e1 - e0) * (kelvin - t0) / (t1 - t0), 0.0);
+}
+
 double salt_diffusivity_m2_s(const std::string &element, double kelvin) {
 	const Data::Salt *s = salt_of(element);
 	if (s == nullptr || !(kelvin > 0.0)) {
@@ -1111,7 +1133,9 @@ void loop_after(Bead &bead, std::vector<std::pair<std::string, double>> &load, c
 		wire.diameter = l.wire_m;
 		film.diameter = l.loop_m;
 		const double w_k = tip_w_m2_k(wire, bead.kelvin, gas_k, speed_m_s) * wire_m2 + (wet ? tip_w_m2_k(film, bead.kelvin, gas_k, speed_m_s) * film_m2 : 0.0);
-		double joules = w_k * (gas_k - bead.kelvin) * dt;
+		constexpr double SIGMA = 5.670374419e-8; // W/m^2 K^4 (CODATA 2018)
+		const double room = data().feed_room_k, t2 = bead.kelvin * bead.kelvin;
+		double joules = (w_k * (gas_k - bead.kelvin) - loop_emissivity(bead.kelvin) * SIGMA * wire_m2 * (t2 * t2 - room * room * room * room)) * dt;
 		if (wet) {
 			const double c = l.wire_j_k + bead.water_mol * water.cp;
 			if (bead.kelvin < water.boil_k) {

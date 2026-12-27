@@ -233,3 +233,12 @@ TEST_CASE("measured: a dipped loop's salt crosses its film at Fuller's diffusivi
 	// the film is the slower of the two by far (a vapour crosses a wire's film at about a metre a second, leaves a crust at hundreds): it alone sets the rate
 	CHECK(both == doctest::Approx(film).epsilon(0.05));
 }
+
+TEST_CASE("measured: a hot platinum wire radiates Foote's total emissivity, slowing its heating (Stage 1575)") {
+	// Foote 1915, Table 1: 0.030 at 0 C, 0.124 at 1000 C, 0.162 at 1500 C, 0.175 at 1700 C; straight between its rows
+	CHECK(lab::flame::loop_emissivity(273.15) == doctest::Approx(0.030).epsilon(1e-9));
+	CHECK(lab::flame::loop_emissivity(1273.15) == doctest::Approx(0.124).epsilon(1e-9));
+	CHECK(lab::flame::loop_emissivity(1773.15) == doctest::Approx(0.162).epsilon(1e-9));
+	CHECK(lab::flame::loop_emissivity(1973.15) == doctest::Approx(0.175).epsilon(1e-9));
+	CHECK(lab::flame::loop_emissivity(1323.15) == doctest::Approx(0.1276).epsilon(1e-9)); // (50 C on from 1000 C)
+}

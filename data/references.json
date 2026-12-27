@@ -2665,6 +2665,34 @@
 			"DOI": "10.1021/acs.jpcc.9b04704"
 		},
 		{
+			"id": "foote1915emissivity",
+			"type": "article-journal",
+			"title": "The emissivity of metals and oxides. III. The total emissivity of platinum and the relation between total emissivity and resistivity",
+			"author": [
+				{
+					"family": "Foote",
+					"given": "Paul D."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1915
+					]
+				]
+			},
+			"container-title": "Bulletin of the Bureau of Standards",
+			"volume": "11",
+			"issue": "4",
+			"page": "607-612",
+			"URL": "https://nvlpubs.nist.gov/nistpubs/bulletin/11/nbsbulletinv11n4p607_A2b.pdf",
+			"custom": {
+				"access": "read in full",
+				"licence": "facts",
+				"checked": "Table 1, total emissivity of platinum, 0 to 1700 C (2026-12-27, NIST's scan)"
+			}
+		},
+		{
 			"id": "fuller1966method",
 			"type": "article-journal",
 			"title": "New method for prediction of binary gas-phase diffusion coefficients",

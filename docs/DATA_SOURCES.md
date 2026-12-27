@@ -6515,6 +6515,11 @@ GAME_SPEC §13 (flame_test). Read 2026-12-27 (`docs/TDD_1575_SALT_DIP.md`). `dat
   vapour at chlorine's diffusion volume, 38.4 (`design`: no volume for a metal halide's vapour; D moves some 15 % over
   20 to 70), `flame_loop_film`. Gate: `measured: a dipped loop's salt crosses its film at Fuller's diffusivity and a
   cylinder's Sherwood number, in series with Hertz and Knudsen's evaporation (Stage 1575)`.
+- **Its radiation** (Stage 1575): the hot wire gives heat to the room, emissivity(T) sigma A (T^4 - T_room^4), A the wire's
+  surface, T_room `feed/room_k`: platinum's total emissivity from Foote, Bull. Bur. Standards 11 (1915) 607-612, Table 1
+  [@foote1915emissivity] (0.030 at 0 C to 0.175 at 1700 C, in 100 C steps, +-0.01 by the paper's own account; read
+  2026-12-27 from NIST's scan), straight between its rows. It was the term `flame_loop_wire` declared left out. Gate:
+  `measured: a hot platinum wire radiates Foote's total emissivity, slowing its heating (Stage 1575)`.
 - **The loop**: Albers and Fletcher's calibrated 4 mm loop (the one model/drop_ml's 10 µL is from), of platinum wire 0.5 mm
   thick: the diameter an estimate (`design`): neither Wikipedia's Flame test nor its Inoculation loop gives a wire's
   gauge, and no supplier's page was read. Platinum at 20 C: 21.452 g/cm³, 132.561 J/(kg K) (Wikipedia, Platinum, citing
