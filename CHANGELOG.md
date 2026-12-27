@@ -277,6 +277,20 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1662.4 (2026-12-27, Stage 1660; copper_cycle's shares are measured again)
+
+- `docs/TDD_1660_THE_FIRST_THAT_PLAYS.md`. Where an experiment does not play with every reason off, `chem_tool shares` looks for the first
+  reason whose being on lets it play, and now stops there. It says each run's CPU, lab time and why it did not play. No lab behaviour changes.
+
+## 0.1662.3 (2026-12-27, Stage 1658; the layers bar has its boundaries)
+
+- **A line between every two layers of a vessel's bar** (GAME_SPEC §13.26, "The layers bar's boundaries";
+  `docs/TDD_1658_BAR_BOUNDARIES.md`; the user's play of 2026-12-27, item 5d): the bar of a hover card or a pour has a 1 px line of the
+  ink that contrasts with the two layers it divides between every two of them (and its bed and the liquid over it), so
+  two layers of one colour show their boundary; the layer the pointer is on is outlined in the same ink. Tests:
+  `test_bar_boundaries.cpp`, at a person's pace; `test_card_style.cpp` now also reads the burner's knob card and a goal's chip
+  (the minors of 1652's review).
+
 ## 0.1662.2 (2026-12-27, Stage 1654; the texts of 27, 40 and 41 say to let the dish cool)
 
 - Since Stage 890 a dish boiled dry breaks on cold water; the hints and explanations of puzzles 27 (hold_salt), 40 (salt_from_two) and 41 (four_clear_cups) now tell the player to let it cool between cups. A test holds the words (`docs/TDD_1654_LET_THE_DISH_COOL.md`).
@@ -361,7 +375,7 @@
 ## 0.1657.2 (2026-12-27, Stage 1652; one look for every card)
 
 - **Every card floating over the room has one look** (GAME_SPEC §13.26, "One look for every card";
-  `docs/TDD_1652_CARD_STYLE.md`; the user's play of 2026-12-27, item 5f): the vessel's hover card, the name card and
+  `docs/TDD_1652_CARD_STYLE.md`; the user's play of 2026-12-27, item 5f): the vessel's hover card, the burner's knob card, the name card and
   a source's box in a page or a table share one surface, edge and corner radius (`floating_card`; the hover card
   loses the shadow it had: a shadow cannot fade with a card); a goal's
   chip and a page's boxes share one inset look (`inset_box`). Before, four sets of colours and a square name card

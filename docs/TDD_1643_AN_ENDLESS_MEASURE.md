@@ -12,6 +12,7 @@ time, and such a run costs many times that before its wait is given up.
   `data/shares.json`, whose old entry would have been merged as its new one.
 - `follow()` says what it did not measure to the error ledger (`tell`).
 
+**(Stage 1660: this was wrong. Every run ends; a search played some 32 runs of four minutes each for nothing: `docs/TDD_1660_THE_FIRST_THAT_PLAYS.md`.)**
 **Not mended here**: copper_cycle's own measuring still does not end within its budget. That is `native/game/src/shares.cpp`'s: a run given up
 past some times the whole run's CPU, as "does not play". Until then its shares stay pending, as the list says.
 

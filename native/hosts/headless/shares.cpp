@@ -84,6 +84,9 @@ int shares(int argc, char **argv) {
 	std::vector<std::string> ids;
 	lab::shares::Options options;
 	options.jobs = std::max(1, static_cast<int>(std::thread::hardware_concurrency()));
+	options.progress = [](const std::string &line) { // (Stage 1660) a measuring that never ended had said nothing of why
+		std::fprintf(stderr, "%s\n", line.c_str());
+	};
 	for (int i = 0; i < argc; ++i) {
 		const bool more = i + 1 < argc;
 		if (std::strcmp(argv[i], "--data") == 0 && more) {
