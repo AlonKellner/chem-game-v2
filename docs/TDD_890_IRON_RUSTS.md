@@ -300,3 +300,35 @@ one quantum of a 378-quanta film is 0.26 %, so the whole-number cell can stand j
 Allowed to a quantum of the liquid (as X3 has allowed since Stage 563), every run dries, the acid gone as KHSO4 and
 Al2(SO4)3. A film of more than a thousand quanta reads as before. Owed: the dry time is two-valued (near 365 s or 708 s, by
 whether the last speck goes before the liquor's second portion), and the invariant's 5 % between gases fails in two of six.
+
+### The mend as built (the inbox's word, 2026-12-27: all three parts, on conditions)
+
+- **The rule** is in both solves: `open()` (equilibrium.cpp, a dissolved species' `mixture` its solvent's sum and its
+  change `by_share` less its solvent's) and Stage 1589's (`of_mixture`: an aqueous species' `sums.solvent`).
+- **The two guards are gone, and each one's own case is a test:**
+  - 1345's speck: film_settle's first case. With the rule taken back out (main's solve) and the skip gone, separate's dried
+    dish has no answer ("the rounds take next to nothing of their steps") and its settling gives up 1 of 1 solves, so with
+    2000 more quanta of water; with the rule, every speck answers and none is given up.
+  - Stage 563's: film_settle's third case, 4,000 and 40,000 quanta of water as 10 mol/kg sulfuric acid under 1.4e10 of air.
+    It answers with the rule and without it, at 298, 330, 373, 420 and 450 K: its stated reason ("the solver gives up on a
+    trace of acid under much gas") had gone before this stage. What the guard still did was keep the alum film's last
+    solvent from boiled_out, the one thing residue_dries.4 needed undone.
+- **film_settle's rule check** (it asked that a speck with ions take no solve) now asks what replaced it, more strictly:
+  every speck is solved, ions in it or not, none given up, under GUIDE_QUANTA and with 2000 more quanta of water.
+- **The edge to a quantum:** `at_edge` holds at `min(DRY_EDGE, 1 - 1/liquid) * MOST_IONIC_STRENGTH`, the liquid in
+  quanta. Over 1000 quanta 1 - 1/liquid > 0.999 = DRY_EDGE, and a film reads as before; under it the tolerance is a
+  quantum of its water (378 quanta: 0.26 %, the speck's 19.97 at the edge), the same allowance X3 has made since 563.
+
+### residue_dries.4's two dry times (a question for the user, through the inbox)
+
+With the mend every run dries, none giving up a solve: by nitrogen, air and oxygen, 0.7 times the liquor 707, 362 and 710
+s; 1.0 times 361, 389 and 389; 1.3 times 366, 710 and 367. The invariant takes the first step with no liquid, and its 5 %
+(unchanged) fails where the two of a pair part. Each run is one of two paths of the same process:
+
+- At 400 K the alum dehydrates and feeds the edge film in bursts (130e6 quanta of alum to burnt alum in one step, the film
+  2.43e6 to 4.50e6 quanta, T down 4.7 K), and boiled_out empties it between them.
+- **A** (361 to 389 s): a boil-out takes the whole film in a gap, where that whole extent gains entropy; a hair decides it
+  (1.0 times: taken whole in nitrogen at 2.498e6 quanta, in part in air at 2.436e6, then refilled).
+- **B** (707 to 710 s): none does; the alum is gone by 440 s, and the acid film dries by its own evaporation at the edge,
+  2.9e6 to 553 to 3 to none quanta as it warms from 405 to 494 K. A hot bisulfate film keeping its water is the nearer the
+  bench.
