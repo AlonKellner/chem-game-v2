@@ -1066,7 +1066,7 @@ auto Ui::Impl::chip_hold_frame() -> void {
 }
 
 auto Ui::Impl::type_amount(Ui::Key key, uint32_t codepoint) -> void {
-	if (from >= 0 && view.items[static_cast<size_t>(from)].kind == "burner") { // (Stage 783: no amount to type)
+	if (from >= 0 && (view.items[static_cast<size_t>(from)].kind == "burner" || has_chip("drop"))) { // (Stage 783: no amount to type; Stage 1664: nor for a dropper's drops)
 		panel = key != Ui::KeyEscape;
 		return;
 	}
