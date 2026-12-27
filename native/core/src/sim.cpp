@@ -4470,7 +4470,8 @@ bool Simulation::solve_together(CellId cell) {
 				// Richardson's (4 D(h) - D(2h)) / 3, whose error is the next order, 0.8 (h / lowest)^4 of the slope for a
 				// logarithm (the step's own, beside the matrix's)
 				const int64_t h = std::max<int64_t>(10, static_cast<int64_t>(1e-3 * lowest));
-				probe.bound[j] = 0.8 * std::pow(static_cast<double>(h) / lowest, 4.0);
+				const double ratio = static_cast<double>(h) / lowest;
+				probe.bound[j] = 0.8 * (ratio * ratio) * (ratio * ratio);
 				double col[4][MOST] = {};
 				bool okay = true, def[4][MOST] = {};
 				for (int side = 0; side < 4 && okay; ++side) {
