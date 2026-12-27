@@ -4393,7 +4393,7 @@ bool Simulation::solve_together(CellId cell) {
 	}
 	// (Stage 132) the species the system's reactions name, ascending, and the cell's gases: what an iteration's sums
 	// and its damping read (every other species' change is nought, and its amount stands), in the order they were read
-	std::vector<size_t> involved, gases;
+	std::vector<size_t> involved, gases, liquids; // (Stage 1600) the cell's liquid species too: its one mixture's slope
 	{
 		std::vector<char> named(x.size(), 0);
 		for (size_t r = 0; r < k; ++r) {
@@ -4412,12 +4412,18 @@ bool Simulation::solve_together(CellId cell) {
 		std::sort(some.begin(), some.end());
 		some.erase(std::unique(some.begin(), some.end()), some.end());
 		for (const size_t q : some) {
-			if (table.species(SpeciesId{ static_cast<int32_t>(q) }).phase == Phase::Gas) {
+			const SpeciesDef &sd = table.species(SpeciesId{ static_cast<int32_t>(q) });
+			if (sd.phase == Phase::Gas) {
 				gases.push_back(q);
+			} else if (sd.phase == Phase::Liquid && !sd.wall) {
+				liquids.push_back(q);
 			}
 		}
 	}
+	// (Stage 1600) one liquid species alone is no mixture: its ln x is nought, so its slope is nought, as before
+	const bool mixture = liquids.size() >= 2;
 	bool settled = false;
+	++joint_tried_;
 	for (int iteration = 0; iteration < 32; ++iteration) {
 		size_t n = 0;
 		for (size_t r = 0; r < k; ++r) {
@@ -4445,32 +4451,109 @@ bool Simulation::solve_together(CellId cell) {
 		for (const size_t q : gases) {
 			gas_total += x[q];
 		}
+		// (Stage 1600) and a liquid species' ln x = ln n - ln N over the cell's liquid (what affinities() reads of every
+		// liquid, in one mixture): the same slope as a gas's, so a solute that crosses into a second liquid (iodine into
+		// its own: the matrix held a thirteenth of its slope, so the step was thirteen times too long) is in the matrix
+		double liquid_total = 0.0;
+		for (const size_t q : liquids) {
+			liquid_total += mixture ? x[q] : 0.0;
+		}
 		bool within = true;
 		for (size_t i = 0; i < n; ++i) {
 			const Reaction &ri = equilibria_[which[on[i]]];
 			for (size_t j = 0; j < n; ++j) {
 				const Reaction &rj = equilibria_[which[on[j]]];
-				double sum = 0.0, gas_i = 0.0, gas_j = 0.0;
+				double sum = 0.0, gas_i = 0.0, gas_j = 0.0, liquid_i = 0.0, liquid_j = 0.0;
 				const std::span<const Term> terms_i = ri.terms();
 				for (size_t u = 0; u < terms_i.size(); ++u) {
 					const Term &tr = terms_i[u];
 					const Phase phase = table.species(tr.species).phase;
-					if (phase != Phase::Aqueous && phase != Phase::Gas) {
+					if (phase != Phase::Aqueous && phase != Phase::Gas && !(mixture && phase == Phase::Liquid)) {
 						continue;
 					}
 					sum += static_cast<double>(tr.nu) * static_cast<double>(nu_of[on[i]][on[j]][u]) / x[static_cast<size_t>(tr.species.index)];
 					gas_i += phase == Phase::Gas ? static_cast<double>(tr.nu) : 0.0;
+					liquid_i += phase == Phase::Liquid ? static_cast<double>(tr.nu) : 0.0;
 				}
 				for (const Term &tr : rj.terms()) {
-					gas_j += table.species(tr.species).phase == Phase::Gas ? static_cast<double>(tr.nu) : 0.0;
+					const Phase phase = table.species(tr.species).phase;
+					gas_j += phase == Phase::Gas ? static_cast<double>(tr.nu) : 0.0;
+					liquid_j += phase == Phase::Liquid ? static_cast<double>(tr.nu) : 0.0;
 				}
 				if (gas_total > 0.0) {
 					sum -= gas_i * gas_j / gas_total;
+				}
+				if (liquid_total > 0.0) {
+					sum -= liquid_i * liquid_j / liquid_total;
 				}
 				m[i][j] = -rt * sum;
 			}
 			m[i][n] = -a[on[i]];
 			within = within && std::fabs(a[on[i]]) <= std::fabs(m[i][i]); // within a quantum of it
+		}
+		if (probe_joint_ && iteration == 0) {
+			// (Stage 1600) the slopes beside central differences of the affinities, for a test
+			JointProbe probe;
+			probe.slope.assign(n * n, 0.0);
+			probe.central.assign(n * n, std::nan(""));
+			std::array<std::span<const Term>, MOST> spans{};
+			for (size_t i = 0; i < n; ++i) {
+				std::string name;
+				for (const Term &tr : equilibria_[which[on[i]]].terms()) {
+					name += (name.empty() ? "" : " ") + std::string(table.species(tr.species).id);
+				}
+				probe.reaction.push_back(name);
+				spans[i] = equilibria_[which[on[i]]].terms();
+				for (size_t j = 0; j < n; ++j) {
+					probe.slope[i * n + j] = m[i][j];
+				}
+			}
+			probe.defined.assign(n * n, 0);
+			probe.bound.assign(n, 0.0);
+			for (size_t j = 0; j < n; ++j) {
+				double lowest = 1e300;
+				for (const Term &tr : spans[j]) {
+					const double xs = x[static_cast<size_t>(tr.species.index)];
+					if (tr.nu != 0 && xs > 0.0) {
+						lowest = std::min(lowest, xs);
+					}
+				}
+				// the step is a thousandth of the scarcest species (at least ten quanta); a central difference at h and at 2h,
+				// Richardson's (4 D(h) - D(2h)) / 3, whose error is the next order, 0.8 (h / lowest)^4 of the slope for a
+				// logarithm (the step's own, beside the matrix's)
+				const int64_t h = std::max<int64_t>(10, static_cast<int64_t>(1e-3 * lowest));
+				const double ratio = static_cast<double>(h) / lowest;
+				probe.bound[j] = 0.8 * (ratio * ratio) * (ratio * ratio);
+				double col[4][MOST] = {};
+				bool okay = true, def[4][MOST] = {};
+				for (int side = 0; side < 4 && okay; ++side) {
+					const int64_t shift = (side < 2 ? 1 : 2) * h * (side % 2 == 0 ? 1 : -1);
+					CellState moved = here;
+					for (const Term &tr : spans[j]) {
+						const size_t qi = static_cast<size_t>(tr.species.index);
+						const int64_t nq = static_cast<int64_t>(moved.amount[qi]) + static_cast<int64_t>(tr.nu) * shift;
+						okay = okay && nq >= 1;
+						moved.amount[qi] = std::max<int64_t>(nq, 1);
+					}
+					std::array<double, MOST> f2{};
+					std::array<bool, MOST> d2{};
+					affinities(table, moved, std::span<const std::span<const Term>>(spans.data(), n), t, &meta, std::span<double>(f2.data(), n), std::span<bool>(d2.data(), n));
+					for (size_t i = 0; i < n; ++i) {
+						col[side][i] = f2[i];
+						def[side][i] = d2[i];
+					}
+				}
+				for (size_t i = 0; i < n && okay; ++i) {
+					if (!(def[0][i] && def[1][i] && def[2][i] && def[3][i])) {
+						continue; // (an affinity undefined at a step: no difference to read)
+					}
+					const double d1 = (col[0][i] - col[1][i]) / (2.0 * static_cast<double>(h));
+					const double d2h = (col[2][i] - col[3][i]) / (4.0 * static_cast<double>(h));
+					probe.central[i * n + j] = (4.0 * d1 - d2h) / 3.0;
+					probe.defined[i * n + j] = 1;
+				}
+			}
+			joint_probes_.push_back(std::move(probe));
 		}
 		if (within) {
 			settled = true;
@@ -4663,6 +4746,7 @@ bool Simulation::solve_together(CellId cell) {
 			break;
 		}
 	}
+	joint_settled_ += any ? 1 : 0; // (those that moved something)
 	return any;
 }
 
