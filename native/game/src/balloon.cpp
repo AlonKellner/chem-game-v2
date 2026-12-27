@@ -8,6 +8,7 @@
 #include "lab/balloon_built.inc"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <map>
@@ -45,11 +46,14 @@ solve::Shape shape_at(double ml, double mouth) {
 	int im = 0, iv = 0;
 	double tm = 0.0, tv = 0.0;
 	between(b::MOUTH_CM, b::MOUTHS, mouth, im, tm);
-	double logs[b::VOLUMES];
-	for (int k = 0; k < b::VOLUMES; ++k) {
-		logs[k] = pm::log(b::VOLUME_ML[k]);
-	}
-	between(logs, b::VOLUMES, pm::log(std::max(ml, b::VOLUME_ML[0])), iv, tv);
+	static const std::array<double, b::VOLUMES> logs = [] {
+		std::array<double, b::VOLUMES> l{};
+		for (int k = 0; k < b::VOLUMES; ++k) {
+			l[static_cast<size_t>(k)] = pm::log(b::VOLUME_ML[k]);
+		}
+		return l;
+	}();
+	between(logs.data(), b::VOLUMES, pm::log(std::max(ml, b::VOLUME_ML[0])), iv, tv);
 	solve::Shape s{};
 	for (int k = 0; k < solve::SHAPE_NUMBERS; ++k) {
 		const double a = b::SHAPES[im][iv][k] + (b::SHAPES[im][iv + 1][k] - b::SHAPES[im][iv][k]) * tv;
@@ -161,6 +165,28 @@ Profile profile(double ml, double mouth_cm) {
 	}
 	p.height = p.points.back().y;
 	return p;
+}
+
+Profile step_profile(double ml, double mouth_cm) {
+	struct Entry {
+		long long key = 0;
+		double mouth = -1.0;
+		Profile p;
+	};
+	thread_local Entry memo[8];
+	thread_local unsigned next = 0;
+	const double held = std::max(ml, b::VOLUME_ML[0]);
+	const long long key = static_cast<long long>(pm::log(held) * 1000.0 + 0.5);
+	for (const Entry &e : memo) {
+		if (e.mouth == mouth_cm && e.key == key) {
+			return e.p;
+		}
+	}
+	Entry &e = memo[next++ % 8];
+	e.key = key;
+	e.mouth = mouth_cm;
+	e.p = profile(pm::exp(static_cast<double>(key) / 1000.0), mouth_cm);
+	return e.p;
 }
 
 namespace {

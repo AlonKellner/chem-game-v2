@@ -276,3 +276,10 @@ Screen leads the look (the ask goes through Screen); Chem reviews the physics on
    carrying c = p / (R t), t and p the two cells' means as the step began (`sim.cpp` 3103-3104; Stages 50, 101, 111): its
    settled convention, not touched. The gas at 91.6 C, the room at 20 C: 364.8 / 329.0 = 1.109, measured 1.105. The
    reference is now the orifice law at that convention (the slack balloon at the room's pressure, its rubber's not fed).
+
+### Pace (found by the first gate, 2026-12-27)
+
+`demo` cost 3.2 times its record in instructions (98.8 G against 31.07 G, step counts unchanged) and `fizz` 1.26 times at the
+100x cap: `set_rubbers` and the burner's `reached_m2` each read the balloon's shape every step (`balloon::profile`: 48
+logarithms and two 96-piece profiles). `balloon::step_profile` is that at the held volume to a thousandth, remembered per
+thread, and the volume ladder's logarithms are made once.

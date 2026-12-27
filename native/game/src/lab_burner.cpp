@@ -34,7 +34,7 @@ auto Lab::Impl::heated_k(const Item &x) const -> double {
 auto Lab::Impl::reached_m2(const flame::Flame &f, const Item &v) const -> double {
 	if (v.kind == Kind::Bag) { // (Stage 1430) a balloon: its shape's, as a cylinder as wide and as tall
 		const Fill fill = fill_of(table(), world().snapshot_cell(v.cell), kelvin(v.cell), &world().open_meta());
-		const balloon::Profile p = balloon::profile(v.burst ? balloon::torn_ml() : (fill.gas + fill.condensed) * 1e6, bag_mouth_cm(v));
+		const balloon::Profile p = balloon::step_profile(v.burst ? balloon::torn_ml() : (fill.gas + fill.condensed) * 1e6, bag_mouth_cm(v));
 		return flame::reached_m2(f, p.widest * 1e-2, p.height * 1e-2);
 	}
 	const glass::Vessel *g = glass::find(v.glassware, v.nominal_ml);

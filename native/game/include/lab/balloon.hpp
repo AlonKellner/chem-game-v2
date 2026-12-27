@@ -27,6 +27,10 @@ struct Profile {
 inline constexpr int CORNERS = 16;
 // The profile of a balloon holding `ml` of gas on a mouth of radius `mouth_cm` (its outside, where the neck is held).
 Profile profile(double ml, double mouth_cm);
+// (Stage 1430, pace) the same at the volume held to a thousandth (its area and height are read each step by the rubber and the
+// burner: a pure function of the held volume and the mouth, remembered per thread, so a balloon changing by less than a
+// thousandth in a step is not traced anew)
+Profile step_profile(double ml, double mouth_cm);
 // The neck's own radius at rest, cm (a balloon on no mouth is held at it), and the rest shape's radius (Merritt & Weinhaus's)
 double neck_cm();
 double rest_cm();
