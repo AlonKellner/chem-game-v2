@@ -121,7 +121,7 @@ TEST_CASE("puzzles: 19a, heavier water: a cup chosen tells neither what it holds
 	CHECK(told);
 }
 
-TEST_CASE("puzzle numbers: a puzzle put between two is numbered with its letter, \"19a\"; any other string is refused (Stage 1470)") {
+TEST_CASE("puzzle numbers: a puzzle put between two in the docs has the label \"19a\" (not shown: the screen numbers by place, Stage 1648); any other string is refused (Stage 1470)") {
 	const auto data_file = [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); };
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
@@ -131,7 +131,8 @@ TEST_CASE("puzzle numbers: a puzzle put between two is numbered with its letter,
 	const auto listed = ui->puzzle_list();
 	const auto mine = std::find_if(listed.begin(), listed.end(), [](const lab::PuzzleView &v) { return v.id == "heavier_water"; });
 	REQUIRE(mine != listed.end());
-	CHECK(mine->title == "19a. Heavier water");
+	CHECK(mine->title.find("a. Heavier water") == std::string::npos); // (Stage 1648) the docs' label is not shown
+	CHECK(mine->title.rfind(std::to_string(mine - listed.begin() + 1) + ". Heavier water", 0) == 0);
 	for (const char *bad : { "19A", "a", "19ab", "" }) {
 		CAPTURE(bad);
 		for (nlohmann::json &e : catalogue["experiments"]) {
