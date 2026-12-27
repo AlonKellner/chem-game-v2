@@ -134,6 +134,10 @@ rectangle is now no part of the room, as the notebook's is); (2) a press on an o
 `pt_at` of a point of the screen, in the design's coordinates (`pt_at_screen`: the host that shows the table at that point). After them:
 run d21ce8bad (GitHub 52114060217), 22 test files, 256 cases, 92948 assertions, all passed, the notebook's pins unchanged; the cut tests (`lab_tests.a11y.(1|3|10)`, `a11y_twins.3`, `secret_log.(2|3)`, six entries) passed in run 0e99107ab (52116488260); the commit gate on the merged tip 70813edef6 (stage.yml run 52116590046) passed.
 
+**Re-pinned once, after merging main (Stage 1652's rounded inset boxes, `inset_box`, drew the page's calculator boxes differently)**: the
+page's hash and the element page's moved to 0xa004c72d7cd7f480 and 0xae0aa3be7843f348, and the pins (with these) were run on a worktree
+of origin/main alone, without this stage's code: see the runs. The list, search and table pins did not move.
+
 **The pins are this stage's proof, not a standing record**: they hold the notebook's compendium as 17e1aa5268 painted it (a page of water,
 copper's page and the table's tiles among them), so a later stage that changes what a page says re-pins them in its own TDD, as it
 re-makes any golden; a stage that changes no page moves none.

@@ -464,16 +464,15 @@ bool wheel_to(Hand &hand, const Box &box, const std::string &what, float below, 
 	return false;
 }
 
-bool wait_for(Hand &hand, const std::string &what, double most_s) {
+// the answer, waited for as it comes (the job's time is the wall's) and brought into the tab's view by the wheel, as a person reads on
+bool wait_answer(Hand &hand, const Box &box) {
 	const auto t0 = std::chrono::steady_clock::now();
-	while (std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() < most_s) {
-		if (hand.seen(what)) {
-			return true;
-		}
+	while (!element_of(hand, "page:predict:result") && std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() < 20.0) {
 		hand.frame();
 		std::this_thread::sleep_for(std::chrono::milliseconds(16));
 	}
-	return hand.seen(what);
+	hand.pause(1.0);
+	return element_of(hand, "page:predict:result").has_value() && wheel_to(hand, box, "page:predict:result", 0.0f, 0.6f * box.h);
 }
 
 // an answer shown in the tab: its box's ground is painted (a box taller than the view too), and everything the tab drew is within it (RB1)
@@ -573,7 +572,7 @@ TEST_CASE("reference body: a calculator's answer in the tab: a grey name not yet
 	hand.pause(0.5);
 	hand.press("page:predict:pick:sodium_chloride_aq");
 	hand.press("page:predict:run");
-	REQUIRE(wait_for(hand, "page:predict:result", 20.0));
+	REQUIRE(wait_answer(hand, MID));
 	hand.pause(0.8);
 	const std::vector<std::string> before = hand.ui->met_substances();
 	CHECK(std::find(before.begin(), before.end(), "silver_chloride") == before.end());
@@ -738,7 +737,7 @@ TEST_CASE("reference body: at the least rectangle a calculator's search open and
 	hand.press("page:predict:pick:sodium_chloride_aq");
 	REQUIRE(wheel_to(hand, LEAST, "page:predict:run", 0.0f, 0.9f * LEAST.h));
 	hand.press("page:predict:run");
-	REQUIRE(wait_for(hand, "page:predict:result", 20.0));
+	REQUIRE(wait_answer(hand, LEAST));
 	hand.pause(1.0);
 	check_answer_painted(hand, LEAST, "the silver chloride answer at the least");
 	REQUIRE(wheel_to(hand, LEAST, "page:source:predict:share:0", 0.0f, 0.9f * LEAST.h));
@@ -764,7 +763,7 @@ TEST_CASE("reference body: a long source in the least rectangle: its box is held
 	hand.press("page:predict:pick:potassium_nitrate_aq");
 	REQUIRE(wheel_to(hand, LEAST, "page:predict:run", 0.0f, 0.9f * LEAST.h));
 	hand.press("page:predict:run");
-	REQUIRE(wait_for(hand, "page:predict:result", 20.0));
+	REQUIRE(wait_answer(hand, LEAST));
 	hand.pause(1.0);
 	check_answer_painted(hand, LEAST, "the K against Q answer at the least");
 	// the K source's marker brought down the tab from below, at three heights of it (the lowest first): its box, a long one, within the tab
