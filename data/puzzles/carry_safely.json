@@ -141,28 +141,28 @@
 						"what": "hands"
 					},
 					"compare": "at_least",
-					"value": 0.5
+					"value": 0.99
 				},
 				{
 					"quantity": {
 						"what": "eyes"
 					},
 					"compare": "at_least",
-					"value": 0.5
+					"value": 0.99
 				},
 				{
 					"quantity": {
 						"what": "body"
 					},
 					"compare": "at_least",
-					"value": 0.5
+					"value": 0.99
 				},
 				{
 					"quantity": {
 						"what": "lungs"
 					},
 					"compare": "at_least",
-					"value": 0.5
+					"value": 0.99
 				}
 			]
 		},
@@ -186,28 +186,28 @@
 						"what": "hands"
 					},
 					"compare": "at_least",
-					"value": 0.5
+					"value": 0.99
 				},
 				{
 					"quantity": {
 						"what": "eyes"
 					},
 					"compare": "at_least",
-					"value": 0.5
+					"value": 0.99
 				},
 				{
 					"quantity": {
 						"what": "body"
 					},
 					"compare": "at_least",
-					"value": 0.5
+					"value": 0.99
 				},
 				{
 					"quantity": {
 						"what": "lungs"
 					},
 					"compare": "at_least",
-					"value": 0.5
+					"value": 0.99
 				}
 			]
 		},
@@ -231,28 +231,28 @@
 						"what": "hands"
 					},
 					"compare": "at_least",
-					"value": 0.5
+					"value": 0.99
 				},
 				{
 					"quantity": {
 						"what": "eyes"
 					},
 					"compare": "at_least",
-					"value": 0.5
+					"value": 0.99
 				},
 				{
 					"quantity": {
 						"what": "body"
 					},
 					"compare": "at_least",
-					"value": 0.5
+					"value": 0.99
 				},
 				{
 					"quantity": {
 						"what": "lungs"
 					},
 					"compare": "at_least",
-					"value": 0.5
+					"value": 0.99
 				}
 			]
 		}

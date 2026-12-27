@@ -131,6 +131,8 @@ TEST_CASE("puzzle 2a: set down in the wrong place, a beaker leaves its goal unme
 	click(*ui, ix, iy);
 	walk(*ui, px, py, mx, my, 50);
 	click(*ui, mx, my);
+	ui->frame(1.0 / 60.0);
+	CHECK(element(*ui, "item:spot_a")->value == "on it: acid"); // (it did stand there: the goal is unmet for the place)
 	for (int f = 0; f < 200; ++f) {
 		ui->frame(1.0 / 60.0);
 	}
@@ -138,4 +140,37 @@ TEST_CASE("puzzle 2a: set down in the wrong place, a beaker leaves its goal unme
 	const auto acid = std::find_if(goals.begin(), goals.end(), [](const lab::Goal &g) { return g.id == "acid_on_b"; });
 	REQUIRE(acid != goals.end());
 	CHECK_FALSE(acid->met);
+}
+
+// (Stage 1645) the second form: the hot beaker (82 C, Stage 1551) burns a bare hand, and the goals hold the bars whole
+TEST_CASE("puzzle 2a: bare-handed, the hot beaker burns however quickly it is carried, and its goal stays unmet; with gloves it is met (Stage 1645)") {
+	for (const bool gloves : { false, true }) {
+		INFO(gloves ? "gloves on" : "bare hands");
+		auto ui = opened();
+		float px = 960.0f, py = 540.0f, ix = 0.0f, iy = 0.0f, mx = 0.0f, my = 0.0f;
+		if (gloves) {
+			float gx = 0.0f, gy = 0.0f;
+			REQUIRE(ui->locate("gear:gloves", gx, gy));
+			walk(*ui, px, py, gx, gy);
+			click(*ui, gx, gy);
+		}
+		REQUIRE(ui->locate("item:hot", ix, iy));
+		REQUIRE(ui->locate("item:spot_c", mx, my));
+		walk(*ui, px, py, ix, iy);
+		click(*ui, ix, iy);
+		walk(*ui, px, py, mx, my, 50); // 0.83 s: the quickest a person carries it across the bench
+		click(*ui, mx, my);
+		ui->frame(1.0 / 60.0);
+		CHECK(element(*ui, "item:spot_c")->value == "on it: hot");
+		for (int f = 0; f < 600; ++f) { // ten seconds more: the hand's burn does not mend
+			ui->frame(1.0 / 60.0);
+		}
+		const auto goals = ui->lab().view().goals;
+		const auto hot = std::find_if(goals.begin(), goals.end(), [](const lab::Goal &g) { return g.id == "hot_on_c"; });
+		REQUIRE(hot != goals.end());
+		const std::string hands = element(*ui, "safety:hands")->value;
+		MESSAGE((gloves ? "gloves: " : "bare: ") << "hands " << hands << ", goal met " << hot->met);
+		CHECK(hot->met == gloves);
+		CHECK((hands.rfind("100 %", 0) == 0) == gloves);
+	}
 }
