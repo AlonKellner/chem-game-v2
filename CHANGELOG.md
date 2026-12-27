@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1671; a dry layer that holds only gas)
+
+- `docs/TDD_1671_A_DRY_LAYER_OF_GAS.md`. A layer of a vessel that had lost its liquid and still held a trace of gas made the kernel go round
+  for ever, and the lab stood still. Its gas now goes up with the rest of it. No record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

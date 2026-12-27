@@ -369,6 +369,7 @@ TEST_CASE("column: a steep step is held on the two layers' link, a front ten min
 	});
 	run(b, 60 * 600);
 	// (Stage 47, 63: the step resolved by thinner layers next to it, six or more; Stage 909: its front on their link)
+	CHECK(used(b) == 1);
 	MESSAGE("after ten minutes " << used(b) << " layers under the top");
 	for (const Edge &e : b.sim->world().edges()) {
 		if (e.column && e.a == b.layers[0] && e.b == b.top) {
