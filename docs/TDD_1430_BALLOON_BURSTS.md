@@ -283,3 +283,17 @@ Screen leads the look (the ask goes through Screen); Chem reviews the physics on
 100x cap: `set_rubbers` and the burner's `reached_m2` each read the balloon's shape every step (`balloon::profile`: 48
 logarithms and two 96-piece profiles). `balloon::step_profile` is that at the held volume to a thousandth, remembered per
 thread, and the volume ladder's logarithms are made once.
+
+### The first gate's failures (2026-12-27), mended and open
+
+- **Puzzle 35 (V1, "rigid cell under-full")**: a balloon's cell now holds only its gas (its latex is the two rubber cells), so
+  a bag with no gas holds nothing at all and has no heat capacity. `Simulation::fill` returned at once on such a parent, leaving
+  the flask under-full and unmarked. A parent that holds no gas is the starved case (the cell it draws from held no more
+  gas): marked so in `fill`. V1 is unchanged. Passes with the chalk first, the balloon after.
+- **Stage 16's notices test**: the balloon bursts at the law's stretch on its mouth (4.1 L on the neck's), not at the bench's
+  450 mL: its charge is 50 g of malachite, not 5 g (its intent unchanged: a warning at 80 %, then a burst, once each).
+- **The slack balloon at 10x, open (for the coordinator's call)**: holed at 9.052 s at 1x and 2x, 9.090 at 3x, 9.202 at 5x,
+  9.264 at 10x and 20x, 9.125 at 50x, 9.120 at 100x. The run's steps are about one frame whatever the cap (598 steps in 9.07 s
+  at 1x, 614 in 9.33 s at 10x), so "within one step" in the test (the cap, speed / 60 s) is not the step actually taken: the
+  disagreement, 0.21 s of 9.05 (2.3 %), is the lab's own step dependence (edges set from each step's starting temperatures,
+  the patch's latex a step behind the flame's reach), not a burst-moment search error (the taut one agrees within 0.03 s).
