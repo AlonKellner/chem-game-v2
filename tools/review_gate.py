@@ -254,6 +254,7 @@ def save(rec):
         os.replace(path, f"{path[:-5]}.{int(time.time())}.old")
     with open(path + ".tmp", "w", encoding="utf-8") as f:
         json.dump(rec, f, indent=1, sort_keys=True)
+    os.chmod(path + ".tmp", 0o444)  # (Stage 1675) read, never written: its author's answers go in reviews/answers/
     os.replace(path + ".tmp", path)
     return path
 
