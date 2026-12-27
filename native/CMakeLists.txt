@@ -1516,6 +1516,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME review_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_gate.py --self-test)
     # (Stage 1632) tools/review_audit.py: the reviews' daily audit, its scorecard, what became of each block
     add_test(NAME review_audit_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_audit.py --self-test)
+    # (Stage 1674) tools/landing_kind.py: a landing told as the game's, a fix or tooling by the files it changed
+    add_test(NAME landing_kind_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/landing_kind.py --self-test)
     # (Stage 1642) tools/review_shadow.py: twenty unreviewed Opus stages read after they landed
     add_test(NAME review_shadow_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_shadow.py --self-test)
     # (Stage 1599) tools/kernel_run.py: a kernel stage's ask names its run of every puzzle and experiment

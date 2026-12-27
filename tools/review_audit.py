@@ -29,6 +29,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import landing_kind  # noqa: E402
 import review_gate as G  # noqa: E402
 
 MODEL, EFFORT = "claude-fable-5-2", "high"
@@ -46,8 +47,6 @@ PCT_USD = 54.0              # dollars at list price a % of the week's use (the I
 # dollars a million tokens (input, a cache write for 5 minutes, for an hour, a cache read, output), list prices of 2026-12-10;
 # they give back the costs of the runs in runs.jsonl
 PRICES = {"claude-opus": (4, 5, 8, .2, 20), "claude-fable": (8, 10, 16, .2, 40), "claude-sonnet": (2, 2.5, 4, .1, 10), "claude-haiku": (.1, .125, .2, .01, .5)}
-TOOLING = re.compile(r"tooling only|tools only|no behaviour|tooling:|\(tooling", re.I)  # (the inbox's efficiency.py's)
-FIX = re.compile(r"fix|mend|repair|restor|put back|fail|regression|broke|\bbug|wrong|finding C-|ledger [A-Z]-|leak|known failure|\bred\b", re.I)  # (its sessions_plan.py's)
 OUTCOMES = ("confirmed", "refuted", "petty", "cannot_tell")
 DECISIONS = ("implement", "shadow", "reject", "wait")
 USERS = "required.json"
@@ -205,12 +204,13 @@ def blocks(rows=None, asks=None, spent=()):
 def landings(since):
     """[{n, sha, at, subject, kind}] of main's landings from SINCE on, the newest first; kind: game, fix or tooling."""
     out, seen = [], set()
-    for row in G.git("log", G.MAIN, "--first-parent", "--merges", f"--since=@{int(since)}", "--format=%H%x1f%ct%x1f%s").splitlines():
-        sha, at, subject = row.split("\x1f")
+    # (Stage 1674: each merge with the files it changed, by which its kind is told; \x1e and \x1f are white space to git()'s strip)
+    for row in G.git("log", G.MAIN, "--first-parent", "--merges", f"--since=@{int(since)}", "-m", "--name-only", "--format=%x01%H%x02%ct%x02%s%x02").split("\x01")[1:]:
+        sha, at, subject, files = row.split("\x02")
         m = re.match(r"Merge Stage (\d+)[a-z]?\b:?\s*(.*)", subject)
         if m and int(m[1]) not in seen:
             seen.add(int(m[1]))
-            kind = "tooling" if TOOLING.search(subject) else "fix" if FIX.search(m[2]) else "game"
+            kind = landing_kind.kind(subject, files.split())
             out.append({"n": int(m[1]), "sha": sha, "at": int(at), "subject": m[2][:240], "kind": kind})
     return out
 
