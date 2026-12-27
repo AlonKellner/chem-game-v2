@@ -736,7 +736,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		const bool right = e.x + e.w + 48.0f + w <= 1880.0f;
 		const float x = right ? e.x + e.w + 48.0f : e.x - 48.0f - w, y = std::clamp(e.y + e.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h);
 		line(right ? e.x + e.w + 8.0f : e.x - 8.0f, e.y + e.h / 2.0f, right ? x : x + w, y + h / 2.0f, rgba(60, 62, 66), 2.0f); // (its leader)
-		card(Rect{ x, y, w, h }, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW));
+		floating_card(Rect{ x, y, w, h });
 		hud_cards.emplace_back(i, Rect{ x, y, w, h });
 		if (g != nullptr && g->capacity() > 0.0) {
 			// (Stage 779, inbox request 587, the user: "the focus HUD's bars ... must have the same look and features" as the
