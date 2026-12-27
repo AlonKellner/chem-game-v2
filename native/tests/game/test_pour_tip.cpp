@@ -119,3 +119,15 @@ TEST_CASE("pour tip: ethanol's drop off the same tip is the law's, smaller than 
 	CHECK(spirit.told_ml == doctest::Approx(law_ml(0.2, 0.0223, 789.0)).epsilon(0.05));
 	CHECK(spirit.told_ml < water);
 }
+
+TEST_CASE("pour tip: the law at the pharmacopoeia's medicine dropper, a round tip 3 mm across outside, gives drops of water of 45 to 55 mg (Stage 1625)") {
+	// (USP32-NF27 <1101> Medicine Droppers, p. 604: "constricted at the delivery end to a round opening having an external diameter of about
+	// 3 mm" and "delivers water in drops each of which weighs between 45 mg and 55 mg", held vertically; no temperature given: water at
+	// 20 C, 72.8 mN/m and 998.2 kg/m3. docs/DATA_SOURCES.md, "The medicine dropper")
+	const lab::drops::Liquid water{ 0.0728, 998.2, 1.0e-3 };
+	const double rim_cm = 0.5 * 0.30; // (the outside radius: a wetting liquid hangs from the outer rim, Harkins and Brown's own use)
+	const double mg = lab::drops::drop_cm3(water, lab::drops::rim_cm(water, rim_cm)) * 998.2;
+	MESSAGE("the medicine dropper's drop of water by the law: " << mg << " mg (USP: 45 to 55)");
+	CHECK(mg >= 45.0);
+	CHECK(mg <= 55.0);
+}

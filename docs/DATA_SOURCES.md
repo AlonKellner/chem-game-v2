@@ -3855,6 +3855,18 @@ at its own edge (the puddle has one temperature), and a contact line that recede
 pool's shape as it dries). Confidence: good for a drop to a few millimetres in still air. For a puddle of centimetres
 it is a lower bound, by a factor of up to a few in a room's air.
 
+## The medicine dropper (Stage 1625)
+
+GAME_SPEC §13 "A pour's least". `native/tests/game/test_pour_tip.cpp`, the case "the law at the pharmacopoeia's medicine dropper".
+Read 2026-12-27 from a free copy of the chapter at drugfuture.com (a third party's mirror, not USP's own site; no copyright notice
+on the page): **USP32-NF27 <1101> Medicine Droppers**, p. 604 (Pharmacopeial Forum 30(6) p. 2137): "constricted at the delivery
+end to a round opening having an external diameter of about 3 mm" and "The dropper, when held vertically, delivers water in drops
+each of which weighs between 45 mg and 55 mg". The page states no temperature and no drops per mL (about 20 per mL follows from
+the weight, 1 g/mL). It is the law's gate: Tate's law with Harkins and Brown's factor (Stage 174) at the outside radius of that tip
+(1.5 mm), for water at 20 C (72.8 mN/m, 998.2 kg/m3), must give a drop of 45 to 55 mg. The law is held to the standard's
+conditions where the standard gives them, and its absent temperature is taken as a room's. The same law gives the lab's pipettes
+their drops (0.55 to 0.68 mm tips, 0.042 to 0.043 mL of water, Stage 1625).
+
 ## Drops (Stage 174)
 
 GAME_SPEC §11, Drops. Read 2026-12-04. `data/drops.json`; `lab/drops.hpp`.
