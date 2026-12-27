@@ -313,6 +313,12 @@ int main(void) {
 	 * tubing's after it */
 	const float *cup = optics.table + 4 * (12 + 8 * 7); /* (Stage 721: a source its seven vectors) */ /* (after the header: its twelve vec4s, Stage 78; Stage 290: ten and eleven; Stage 319: twelve; Stage 380: eight sources of heat, five each; Stage 706: six) */
 	if (optics.rectangle_count < 1 || optics.rectangles == NULL || optics.rectangles[0] > cup[0] || optics.rectangles[1] > cup[1] || optics.rectangles[2] < cup[0] + cup[2] || optics.rectangles[3] < cup[1] + cup[3]) {
+		fprintf(stderr, "TRACE rectangle_count %d rect0 (%g, %g, %g, %g) cup (%g, %g, %g, %g) view (%g, %g, %g) view_now (%g, %g, %g) room (%g, %g, %g, %g) body_count %g\n", (int)optics.rectangle_count,
+				optics.rectangles != NULL ? optics.rectangles[0] : -1.0f, optics.rectangles != NULL ? optics.rectangles[1] : -1.0f, optics.rectangles != NULL ? optics.rectangles[2] : -1.0f, optics.rectangles != NULL ? optics.rectangles[3] : -1.0f,
+				cup[0], cup[1], cup[2], cup[3], optics.view[0], optics.view[1], optics.view[2], optics.view_now[0], optics.view_now[1], optics.view_now[2], optics.room[0], optics.room[1], optics.room[2], optics.room[3], optics.table[0]);
+		for (int k = 0; k < (int)optics.rectangle_count && k < 4; ++k) {
+			fprintf(stderr, "TRACE rectangle %d (%g, %g, %g, %g)\n", k, optics.rectangles[4 * k], optics.rectangles[4 * k + 1], optics.rectangles[4 * k + 2], optics.rectangles[4 * k + 3]);
+		}
 		fprintf(stderr, "the optical pass's scene does not name the cup's rectangle for the pass over what bends\n");
 		return 1;
 	}
