@@ -461,3 +461,114 @@ TEST_CASE("at a person's pace: s on an open vessel that stands spills it where i
 		<< at_real << " mL at a real key shake's " << real_m_s2 << " m/s2 (76.3 deg)");
 	CHECK_MESSAGE(at_real < at_bound, "the bound is not a simplification toward less spilling, as the comment claims");
 }
+
+// ---- (Stage 1663) THE SOLIDS THE TILT LEAVES NO ROOM FOR
+//
+// Stage 1637's swell is read off the GLASSWARE alone: held_at(level) - held_at(turn), what a tilted vessel can hold.
+// What it holds is another matter. `spill_out` moves liquid; with solids alone it returns 0 and says so -- "solids
+// alone: nothing can run out (V2 reports it)" (sim.cpp) -- so a vessel whose SOLIDS outlast the tilted room has no way
+// back under its brim, and V2 is the invariant that says a vessel is not over it. Watch read this in the code and left
+// it to me; this case is the probe, written before any mend, and it names the benches it would reach: heating_curve's
+// 100 g of crushed ice (about 109 mL in a 250 mL beaker, which the key's 20 m/s^2 leaves about 90 mL of).
+TEST_CASE("an open beaker of ice, shaken by the key, is not left over its brim (Stage 1663)") {
+	auto ui = open("data/benches/heating_curve.json");
+	const auto room = [&](const char *id) {
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			if (v.id == id) {
+				return v;
+			}
+		}
+		FAIL("no item " << id);
+		return lab::ItemView{};
+	};
+	const lab::ItemView before = room("ice");
+	const lab::glass::Vessel *g = lab::glass::find(before.glassware, before.nominal_ml);
+	REQUIRE(g != nullptr);
+	const double turn = turn_of_carry(20.0); // the key's own bound, MOST_M_S2
+	const double level_ml = lab::contents::held_at(*g, 0.0, 1), tilted_ml = lab::contents::held_at(*g, turn, 1);
+	MESSAGE("the 250 mL beaker holds " << level_ml << " mL level and " << tilted_ml << " mL at " << turn * 180.0 / PI
+									   << " deg; it holds " << before.solid_ml << " mL of ice and " << before.liquid_ml << " mL of water");
+	must(*ui, R"({"do": "shake", "vessel": "ice", "m_s2": 20.0, "for_s": 1.0})");
+	for (int i = 0; i < 120; ++i) { // FRAMES, as the control below does and as the game does: a lab stepped straight
+		ui->frame(1.0 / 60.0); // may step untraced, and an untraced step is not a checked one (lab_step.cpp)
+	}
+	const lab::ItemView after = room("ice");
+	MESSAGE("after the shake: " << after.solid_ml << " mL of solid, " << after.liquid_ml << " mL of liquid, in a vessel the tilt leaves " << tilted_ml << " mL of");
+	CHECK_MESSAGE(after.solid_ml + after.liquid_ml <= level_ml,
+		"the vessel is over its own brim after a shake, which is what V2 forbids");
+	// AND THE LAB ITSELF: a violation is reported through its own status, not an abort ("the lab checks, and reports
+	// through its own status", lab.cpp), so a probe that reads volumes alone sees a stopped lab as a quiet one
+	CHECK_MESSAGE(!ui->lab().failed(), "the lab stopped: " << ui->lab().failure());
+}
+
+// ALUM'S ICE BATH, the strongest of the shipped cases Watch named: 400 g of ice AND 60 g of water in a 1 L beaker, so
+// spill_out has liquid to move (its `liquid > 0` gate is open) and the solids are far more than a tilted litre holds.
+// If a shake can put a vessel over its brim with no way back, it is here that it shows.
+TEST_CASE("an ice bath of 400 g, shaken by the key, is not left over its brim (Stage 1663)") {
+	auto ui = open("data/benches/alum.json");
+	const auto bath = [&]() {
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			if (v.id == "bath") {
+				return v;
+			}
+		}
+		FAIL("no bath");
+		return lab::ItemView{};
+	};
+	const lab::ItemView before = bath();
+	const lab::glass::Vessel *g = lab::glass::find(before.glassware, before.nominal_ml);
+	REQUIRE(g != nullptr);
+	const double turn = turn_of_carry(20.0);
+	const double level_ml = lab::contents::held_at(*g, 0.0, 1), tilted_ml = lab::contents::held_at(*g, turn, 1);
+	const double was_floor = on_floor(ui->lab()), was_in = in_vessels(ui->lab());
+	MESSAGE("the 1 L beaker holds " << level_ml << " mL level and " << tilted_ml << " mL at " << turn * 180.0 / PI
+									<< " deg; the bath holds " << before.solid_ml << " mL of ice and " << before.liquid_ml << " mL of water");
+	must(*ui, R"({"do": "shake", "vessel": "bath", "m_s2": 20.0, "for_s": 1.0})");
+	for (int i = 0; i < 120; ++i) {
+		ui->frame(1.0 / 60.0);
+	}
+	const lab::ItemView after = bath();
+	MESSAGE("after the shake: " << after.solid_ml << " mL of solid and " << after.liquid_ml << " mL of liquid; the floor took "
+								<< on_floor(ui->lab()) - was_floor << " mL, and the vessels hold " << in_vessels(ui->lab()) - was_in << " mL less");
+	CHECK_MESSAGE(after.solid_ml + after.liquid_ml <= level_ml,
+		"the vessel is over its own brim after a shake, which is what V2 forbids");
+	CHECK_MESSAGE(!ui->lab().failed(), "the lab stopped: " << ui->lab().failure());
+}
+
+// THE CONTROL FOR BOTH PROBES ABOVE, and the one that bears on landed code. The two benches above said nothing: no
+// spill, no stop. That is either V2 keeping quiet over a vessel 100 mL past its brim, or my command never reaching the
+// law at all -- and the difference matters, because Stage 1637's own passing cases send `shake` with NO for_s, while
+// the key always sends one. If a for_s kills the carry, those cases pass for a reason the game never meets.
+//
+// specific_heat's dish is the vessel Stage 1637 measured: brim-full, and it spills at 1 m/s^2. The same command with
+// for_s must spill the same, or the clock ends the carry before the tilt is ever read.
+TEST_CASE("the carry that spills does so with a for_s too, as the key always sends one (Stage 1663)") {
+	// prepared exactly as the Stage 1637 case above prepares it: poured past the brim and LEFT TO SETTLE, so that what
+	// the carry costs is the only thing still moving. My first try at this control skipped the fill and read the floor
+	// after four lab steps, and measured 0 mL for both -- a dish that was never brim-full, spilling nothing, through a
+	// coat that had not had time to run down. It proved nothing, and read as though it proved the law dead.
+	const auto spilt = [](bool with_for_s) {
+		auto ui = open("data/benches/specific_heat.json");
+		ui->frame(1.0 / 60.0);
+		must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 100})");
+		double settled = -1.0;
+		for (int i = 0; i < 3000 && settled < 0.0; ++i) {
+			const double was = on_floor(ui->lab());
+			ui->frame(1.0 / 60.0);
+			settled = i > 60 && on_floor(ui->lab()) - was < 1e-7 ? on_floor(ui->lab()) : -1.0;
+		}
+		REQUIRE_MESSAGE(settled >= 0.0, "the pour never stopped running over the brim");
+		const double was_in = in_vessels(ui->lab());
+		must(*ui, with_for_s ? R"({"do": "shake", "vessel": "dish", "m_s2": 1.0, "for_s": 1.0})"
+							 : R"({"do": "shake", "vessel": "dish", "m_s2": 1.0})");
+		for (int i = 0; i < 120; ++i) {
+			ui->frame(1.0 / 60.0);
+		}
+		REQUIRE_MESSAGE(!ui->lab().failed(), "the lab stopped: " << ui->lab().failure());
+		return was_in - in_vessels(ui->lab()); // what the vessels hold less of: over the lip, coat or floor
+	};
+	const double without = spilt(false), with = spilt(true);
+	MESSAGE("the dish loses " << without << " mL with no for_s, and " << with << " mL with for_s 1.0");
+	CHECK_MESSAGE(without > 0.0, "the vessel Stage 1637 measured no longer spills at all, so this control proves nothing");
+	CHECK_MESSAGE(with > 0.0, "a for_s ended the carry before the tilt was read: the key's own command spills nothing");
+}
