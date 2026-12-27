@@ -1374,7 +1374,7 @@ TEST_CASE("ui: a vessel carried over another is poured by hand: held, it goes to
 		CHECK(lie[5] < flask_y);
 		CHECK(lab::check_O1(scene) == "");
 	}
-	for (int k = 0; k < 149; ++k) {
+	for (int k = 0; k < 75; ++k) { // (Stage 1673: three seconds of the lab's clock, at twice its speed)
 		p.ui->frame(1.0 / 60.0);
 	}
 	// three seconds held (Stage 172, 174: a hand's pace): its liquid over the lip and running, toward the most a pour
@@ -1388,7 +1388,7 @@ TEST_CASE("ui: a vessel carried over another is poured by hand: held, it goes to
 	CHECK(running > 5.0);
 	const double held_at = p.item("acid").tilt;
 	p.ui->pointer(fx, fy, false); // let go: it turns back upright, and the pour ends in the hand
-	for (int k = 0; k < 20; ++k) {
+	for (int k = 0; k < 10; ++k) {
 		p.ui->frame(1.0 / 60.0);
 	}
 	// (Stage 174: slowly while its liquid runs, the stream dying away; then fast)
@@ -1571,8 +1571,8 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 		// was 85 px/s in a frame where the lip's film took hold of its last drops; 2 now)
 		const Smooth held = smooth_of(std::vector<HandFrame>(frames.begin() + arrived, frames.begin() + 480));
 		MESSAGE("held at its pouring place: its turning's speed changed by " << held.turning << " deg/s in a frame at the most, its middle's by " << held.moving << " px/s");
-		CHECK(held.turning < 10.0); // (5.2: where the approach hands over to the plan, its follower starting from rest)
-		CHECK(held.moving < 10.0);
+		CHECK(held.turning < 10.0 * lab::HAND_POUR_PACE); // (Stage 1673: per frame, the same smoothness in half the time; 5.2 at the old pace: where the approach hands over to the plan, its follower starting from rest)
+		CHECK(held.moving < 10.0 * lab::HAND_POUR_PACE);
 	}
 }
 
@@ -1928,7 +1928,7 @@ TEST_CASE("ui: a pour by hand held still waits the bar's second at the lip, noth
 	{
 		BarPour b;
 		double most = 0.0;
-		for (int k = 0; k < 50; ++k) { // (the approach, and the rest of the second: still)
+		for (int k = 0; k < 25; ++k) { // (the approach: still)
 			b.frames(1, b.fx, b.fy);
 			most = std::max(most, b.flow());
 		}
@@ -1956,18 +1956,18 @@ TEST_CASE("ui: a pour by hand held still waits the bar's second at the lip, noth
 TEST_CASE("ui: moved while it pours, the hand's pour stops at the lip until the pointer holds still for the bar's second, then pours on to the new mark; above what is left, nothing runs (Stage 345)") {
 	BarPour b;
 	const double capacity = lab::glass::find("bottle", 500)->capacity();
-	b.frames(150, b.fx, b.fy); // pouring all of it (a second and a half into its five)
+	b.frames(75, b.fx, b.fy); // pouring all of it (a second and a half of the lab's into its five)
 	REQUIRE(b.flow() > 1.0);
 	const double moved_at = b.printed();
 	const float y = b.mark_y(50.0);
 	b.frames(1, b.fx, y); // moved to the 50 mark
-	b.frames(50, b.fx, y); // what ran dies away (0.6 s), the bottle at the lip
+	b.frames(25, b.fx, y); // what ran dies away (0.6 s of the lab's), the bottle at the lip
 	CHECK(b.p.item("acid").pours_ml_s == 0.0); // (the lip's last drops may still fall)
 	CHECK(b.p.item("acid").drips_ml_s < 0.5);
 	CHECK(b.p.item("acid").pours_into >= 0);
 	const double stopped = b.printed();
 	CHECK(stopped < moved_at);
-	b.frames(8, b.fx, y);
+	b.frames(2, b.fx, y);
 	CHECK(b.flow() == 0.0);
 	CHECK(std::fabs(b.printed() - stopped) < 0.05); // (nothing runs while it waits: its second is not yet over)
 	b.frames(450, b.fx, y); // its second held, then on to the mark
@@ -2030,9 +2030,9 @@ TEST_CASE("ui: the pour bar is filled with what is in the bottle, to its volume 
 	CHECK(b.target_y() == doctest::Approx(b.bar_y(stops[2])).epsilon(1e-4));
 	b.p.ui->key(lab::Ui::KeyDown);
 	CHECK(b.target_y() == doctest::Approx(b.bar_y(stops[1])).epsilon(1e-4));
-	b.frames(50, b.fx, b.fy);
-	CHECK(b.flow() == 0.0); // (its second, from the last key)
-	b.frames(150, b.fx, b.fy);
+	b.frames(25, b.fx, b.fy);
+	CHECK(b.flow() == 0.0); // (its half second, from the last key)
+	b.frames(60, b.fx, b.fy);
 	CHECK(b.flow() > 0.0);
 	CHECK(fill_top() > b.foot - static_cast<float>(held / g->capacity() * 300.0) + 5.0f); // (fallen as it pours)
 	b.frames(300, b.fx, b.fy);
@@ -2370,7 +2370,7 @@ TEST_CASE("ui: a hand goes to its pouring place, and back to the hand, in the sa
 		const lab::ItemView there = p.item("acid");
 		CHECK(there.head_cm > 0.0); // at its lip
 		CHECK(frames.back().angle == doctest::Approx(frames[frames.size() - 2].angle).epsilon(1.0e-3)); // and come to rest there
-		CHECK(frames.back().lab_s == doctest::Approx(31.0 / 60.0 * speed).epsilon(0.05)); // the lab's clock at its own speed meanwhile
+		CHECK(frames.back().lab_s == doctest::Approx(31.0 / 60.0 * speed * lab::HAND_POUR_PACE).epsilon(0.05)); // the lab's clock at its own speed meanwhile
 		p.ui->pointer(fx, fy, false); // let go before anything has run: straight back
 		for (int k = 0; k < 31; ++k) {
 			p.ui->frame(1.0 / 60.0);
@@ -2857,7 +2857,7 @@ TEST_CASE("ui: a person pours the top of a layered beaker to a mark by its bar: 
 		p.ui->pointer(pour.fx + shake(f), pour.fy + (to50 - pour.fy) * static_cast<float>(k) / 30.0f + shake(f + 3), true);
 		p.ui->frame(1.0 / 60.0);
 	}
-	hold(60 + 30 + 60, pour.fx, to50); // its second, the approach's end, then a second into the pour
+	hold(30 + 30 + 30, pour.fx, to50); // its half second, the approach's end, then a half second into the pour (the lab's clock twice as fast)
 	const double pouring = left();
 	CHECK(pouring < full - 1.0); // (shaking within the snap did not keep its second from passing)
 	CHECK(p.item("beaker").pours_ml_s > 0.0);
@@ -2888,6 +2888,7 @@ TEST_CASE("ui: a layered vessel poured by hand: its stream is the layer at its l
 	// the bottom liquid or some mixture ... the visual color of the stream and drops are wrong"
 	LayeredPour pour;
 	Player &p = pour.p;
+	p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>('[')); // (Stage 1673: half the clock, at twice its speed while a hand pours: the stream as it ran at a pace of the frames')
 	std::vector<float> green, blue;
 	{
 		// the beaker's bands: the blue at the bottom, the green at the top (and between them, where the two meet, what
@@ -2966,6 +2967,7 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 		CAPTURE(seconds);
 		LayeredPour pour;
 		Player &p = pour.p;
+		p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>('[')); // (Stage 1673: half the clock, at twice its speed while a hand pours: the stream as it ran at a pace of the frames')
 		std::vector<double> fronts; // where the blue's first is along the stream, cm, frame by frame
 		for (int f = 0; f < static_cast<int>(6.0 / seconds) && fronts.size() < 40; ++f) { // (Stage 345: its bar's second first)
 			p.ui->pointer(pour.fx, pour.fy, true);
