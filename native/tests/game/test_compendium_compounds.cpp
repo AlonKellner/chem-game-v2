@@ -1634,3 +1634,44 @@ TEST_CASE("compounds: at a person's pace, with ions on, a label only ions have k
 	CHECK(hand.alpha_of("sul") > 0); // (the search stays typed)
 	CHECK(hand.ui->compendium_rows().size() <= 2); // (and the filter held: only what "sul" and "in solution" leave)
 }
+
+// ---- Stage 1613 (the Inbox's rejection of 1740): ONLY the chips change. Everything the acid vessel meets but its ions is met first, so the
+// vessel's next species are ions alone: no row is added, a label chip is ("ion", "cation", "anion"). meet()'s chip comparison is what starts the ease.
+TEST_CASE("compounds: at a person's pace, a species met that adds label chips and no row eases the chips in, the rows untouched (SM1) (Stage 1613, chips only)") {
+	const chem::SpeciesTable &table = lab::builtin_table();
+	std::vector<std::string> before_met; // (what the acid vessel meets on a bench of its own)
+	{
+		Hand first("data/benches/demo.json");
+		first.ui->focus("item:acid");
+		first.pause(0.1);
+		first.ui->key(lab::Ui::KeyEnter);
+		first.pause(1.0);
+		before_met = first.ui->met_substances();
+	}
+	std::vector<std::string> remembered, ions;
+	for (const std::string &s : before_met) {
+		(cp::kind_of(table, s) == cp::Kind::Ion ? ions : remembered).push_back(s);
+	}
+	REQUIRE_FALSE(ions.empty()); // (the vessel does meet an ion)
+	Hand hand("data/benches/demo.json");
+	hand.remember(remembered);
+	hand.open_compounds();
+	const std::vector<std::string> rows = hand.ui->compendium_rows();
+	Trace t;
+	const auto look = [&] {
+		hand.frame();
+		t.chips.push_back(chip_texts(hand));
+	};
+	hand.ui->focus("item:acid");
+	hand.pause(0.1);
+	look();
+	hand.ui->key(lab::Ui::KeyEnter);
+	for (int k = 0; k < 40; ++k) {
+		look();
+	}
+	const std::vector<std::string> met = hand.ui->met_substances();
+	REQUIRE(met.size() > remembered.size()); // (the ions were met)
+	CHECK(hand.ui->compendium_rows() == rows); // (no row changed: only the chips)
+	REQUIRE(chips_changed(t));
+	check_chips(t);
+}
