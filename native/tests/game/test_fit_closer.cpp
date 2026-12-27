@@ -54,7 +54,7 @@ TEST_CASE("fit: the farthest zoom out shows the level's grid whole and no more, 
 		Person p(bench);
 		const lab::LabView &lv = p.ui->lab().view();
 		const float square = std::min(1120.0f / static_cast<float>(lv.cols), 600.0f / static_cast<float>(lv.rows));
-		const float gw = static_cast<float>(lv.cols) * square, gh = static_cast<float>(lv.rows) * square + BENCH_FRONT;
+		const float gw = static_cast<float>(lv.cols) * square, gh = std::min(static_cast<float>(lv.rows) * square + BENCH_FRONT, ROOM_Y + ROOM_H - BENCH_Y);
 		CAPTURE(lv.cols);
 		CAPTURE(lv.rows);
 		// a person's wheel, a notch at a time, out as far as the game allows, about three points of the screen
@@ -113,7 +113,7 @@ TEST_CASE("fit: the view's fit leaves a twentieth of what it fits on every side,
 		const lab::LabView &lv = p.ui->lab().view();
 		const float square = std::min(1120.0f / static_cast<float>(lv.cols), 600.0f / static_cast<float>(lv.rows));
 		// the first view is the grid whole: a lesson's squares are all in view, and no zoom out goes past it
-		CHECK(first.scale == doctest::Approx(std::min(ROOM_W / (static_cast<float>(lv.cols) * square), ROOM_H / (static_cast<float>(lv.rows) * square + BENCH_FRONT))).epsilon(0.002));
+		CHECK(first.scale == doctest::Approx(std::min(ROOM_W / (static_cast<float>(lv.cols) * square), ROOM_H / (std::min(static_cast<float>(lv.rows) * square + BENCH_FRONT, ROOM_Y + ROOM_H - BENCH_Y)))).epsilon(0.002));
 	}
 }
 
@@ -162,7 +162,7 @@ TEST_CASE("fit: the fit command on a compact bench is closer than the opening vi
 		const lab::View first = p.ui->view();
 		const lab::LabView &lv = p.ui->lab().view();
 		const float square = std::min(1120.0f / static_cast<float>(lv.cols), 600.0f / static_cast<float>(lv.rows));
-		const float least = std::min(ROOM_W / (static_cast<float>(lv.cols) * square), ROOM_H / (static_cast<float>(lv.rows) * square + BENCH_FRONT));
+		const float least = std::min(ROOM_W / (static_cast<float>(lv.cols) * square), ROOM_H / (std::min(static_cast<float>(lv.rows) * square + BENCH_FRONT, ROOM_Y + ROOM_H - BENCH_Y)));
 		// zoomed away, then "fit" pressed as a hand does
 		p.ui->zoom(960.0f, 600.0f, 2.0f);
 		p.pause(0.5);
@@ -193,7 +193,7 @@ TEST_CASE("fit: 'whole' is the grid whole, no more; at the farthest zoom out and
 		const lab::View first = p.ui->view();
 		const lab::LabView &lv = p.ui->lab().view();
 		const float square = std::min(1120.0f / static_cast<float>(lv.cols), 600.0f / static_cast<float>(lv.rows));
-		const float gw = static_cast<float>(lv.cols) * square, gh = static_cast<float>(lv.rows) * square + BENCH_FRONT;
+		const float gw = static_cast<float>(lv.cols) * square, gh = std::min(static_cast<float>(lv.rows) * square + BENCH_FRONT, ROOM_Y + ROOM_H - BENCH_Y);
 		p.ui->zoom(960.0f, 600.0f, 3.0f);
 		p.pause(0.5);
 		float wx = 0, wy = 0;

@@ -76,6 +76,11 @@ auto Ui::Impl::view_limit() const -> ViewRoom {
 		r = std::max(r, placed->x + placed->w);
 		b = std::max(b, placed->y + placed->h);
 	}
+	// (the room's own layout is all there is to show: no bound past it, so a view kept within the room, as a resume's, is the same)
+	l = std::max(l, VIEW_ROOM.x);
+	t = std::max(t, VIEW_ROOM.y);
+	r = std::min(r, VIEW_ROOM.x + VIEW_ROOM.w);
+	b = std::min(b, VIEW_ROOM.y + VIEW_ROOM.h);
 	return ViewRoom{ l, t, r - l, b - t };
 }
 
