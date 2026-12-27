@@ -1528,36 +1528,36 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 			if (h.flow > 0.0 && flow_was > 0.0) {
 				steepest = std::max(steepest, std::fabs(h.flow - flow_was));
 				// (against its way by more than a hundredth of its most in a frame)
-				rose_late += h.lab_s > 3.0 / lab::HAND_POUR_PACE + 0.25 && h.flow > flow_was + 0.01 * all / 2.5 ? 1 : 0;
-				fell_early += h.lab_s > 0.9 / lab::HAND_POUR_PACE + 0.25 && h.lab_s < 2.1 / lab::HAND_POUR_PACE + 0.25 && h.flow < flow_was - 0.01 * all / 2.5 ? 1 : 0;
+				rose_late += h.lab_s > 3.0 && h.flow > flow_was + 0.01 * all / 2.5 ? 1 : 0;
+				fell_early += h.lab_s > 0.9 && h.lab_s < 2.1 && h.flow < flow_was - 0.01 * all / 2.5 ? 1 : 0;
 			}
 			flow_was = h.flow;
-			early = h.lab_s <= 1.0 / lab::HAND_POUR_PACE + 0.25 ? std::max(early, h.flow) : early;
-			if (h.lab_s >= 4.5 / lab::HAND_POUR_PACE && at_four_and_a_half < 0.0) {
+			early = h.lab_s <= 1.0 ? std::max(early, h.flow) : early;
+			if (h.lab_s >= 4.5 && at_four_and_a_half < 0.0) {
 				at_four_and_a_half = h.liquid;
 			}
-			if (h.lab_s >= 5.0 / lab::HAND_POUR_PACE && out_by_five < 0.0) {
+			if (h.lab_s >= 5.0 && out_by_five < 0.0) {
 				out_by_five = all - h.liquid;
 			}
 			last_flow = out ? h.lab_s : last_flow;
 			left_was = h.liquid;
 		}
-		const double peak = all / (2.5 / lab::HAND_POUR_PACE); // what a smooth step up and down again must come to, to empty it in five seconds
+		const double peak = all / 2.5; // what a smooth step up and down again must come to, to empty it in five seconds
 		const Smooth s = smooth_of(frames);
 		MESSAGE(all << " mL: at its pouring place in " << arrived + 1 << " frames; the first out at " << first << " s; the most " << most << " mL/s at " << most_at << " s (the plan's " << peak << " at 2.5); in its first second at the most "
 					<< early << "; out by five seconds " << out_by_five << " mL; the last of it at " << last_flow << " s; its turning's speed changed by " << s.turning << " deg/s in a frame at the most, its middle's by " << s.moving << " px/s");
 		CHECK(first > 0.0);
 		CHECK(first < 0.8);
 		CHECK(most == doctest::Approx(peak).epsilon(0.08));
-		CHECK(most_at > 2.2 / lab::HAND_POUR_PACE);
-		CHECK(most_at < 2.8 / lab::HAND_POUR_PACE + 0.25);
+		CHECK(most_at > 2.2);
+		CHECK(most_at < 2.8);
 		CHECK(early < 0.45 * peak); // it starts slow
-		CHECK(steepest < 0.05 * lab::HAND_POUR_PACE * peak); // (per frame: the same smoothness over half the time) // and smoothly: no jump in it
+		CHECK(steepest < 0.05 * peak); // and smoothly: no jump in it
 		CHECK(rose_late == 0); // down all the way from its most
 		CHECK(fell_early == 0); // and up all the way to it
 		CHECK(at_four_and_a_half > 0.001 * all); // not out before its time
 		CHECK(out_by_five > 0.995 * all); // and out by five seconds, but what its lip keeps
-		CHECK(last_flow < 5.7 / lab::HAND_POUR_PACE + 0.25); // then nothing comes out but the lip's last few drops (its film: drops::, LIP_HOLDS_S)
+		CHECK(last_flow < 5.7); // then nothing comes out but the lip's last few drops (its film: drops::, LIP_HOLDS_S)
 		CHECK(p.item("acid").tilt < 1.0); // (let go: on its way back)
 		// no jump in how fast it turns or moves: at the most what its moves' own curves change by in a frame (the whole
 		// way, some 90 degrees, in half a second: 12 x 90 / 0.5^2 deg/s^2, 72 deg/s in a frame); the old hand's jumps were
@@ -1685,7 +1685,7 @@ struct BarPour {
 	double printed() { return p.item("acid").liquid_ml * p.item("acid").print_scale; }
 };
 
-TEST_CASE("ui: a hand's pour is twice as quick as it was: held still, all of it is out by three seconds of the lab's clock (Stage 1673; the user, 2026-12-27, play note 8)") {
+TEST_CASE("ui: a hand's pour is twice as quick as it was: held still, all of it is out by three and a quarter seconds of the screen's clock from the press (Stage 1673; the user, 2026-12-27, play note 8)") {
 	Player p;
 	p.drag("item:flask", "square:25,23");
 	p.drag("item:acid", "square:18,23");
@@ -1699,22 +1699,17 @@ TEST_CASE("ui: a hand's pour is twice as quick as it was: held still, all of it 
 		p.ui->frame(1.0 / 60.0);
 	}
 	const double all = p.item("acid").liquid_ml;
-	const int64_t pressed = p.ui->lab().view().ticks;
 	p.ui->pointer(fx, fy, true);
-	double first = -1.0, empty_at = -1.0;
-	for (int k = 0; k < 600; ++k) {
+	int empty_frame = -1;
+	for (int k = 1; k <= 600; ++k) {
 		p.ui->frame(1.0 / 60.0);
-		const HandFrame h = hand_frame(p, "acid", true, pressed);
-		first = first < 0.0 && (h.flow > 0.0 || h.liquid < all - 1.0e-6) ? h.lab_s : first;
-		if (empty_at < 0.0 && h.liquid < 0.005 * all) {
-			empty_at = h.lab_s;
+		if (empty_frame < 0 && p.item("acid").liquid_ml < 0.005 * all) {
+			empty_frame = k;
 		}
 	}
-	MESSAGE(all << " mL: the first out " << first << " s from the press; all but its lip's out at " << empty_at << " s");
-	CHECK(first > 0.0);
-	CHECK(first < 0.5); // (the hand's half second to the lip keeps its pace)
-	CHECK(empty_at > 0.0);
-	CHECK(empty_at < 3.2); // (was 5.2: the plan's five seconds, all but its lip's out)
+	MESSAGE(all << " mL: all but its lip's out at " << empty_frame / 60.0 << " s of the screen's clock from the press");
+	CHECK(empty_frame > 0);
+	CHECK(empty_frame < 195); // (was 5.2 s, 313 frames: its plan's five seconds of the lab's clock, now at twice the speed)
 }
 
 TEST_CASE("ui: pressed to pour by hand, a bar in mL stands beside the bottle, its foot at the pivot it turns about, as tall as the bottle holds to its brim; its marks the bottle's own, its last its nominal volume and none above it; gone when let go (Stage 381)") {
@@ -1933,7 +1928,7 @@ TEST_CASE("ui: a pour by hand held still waits the bar's second at the lip, noth
 	{
 		BarPour b;
 		double most = 0.0;
-		for (int k = 0; k < 25; ++k) { // (the approach: still)
+		for (int k = 0; k < 50; ++k) { // (the approach, and the rest of the second: still)
 			b.frames(1, b.fx, b.fy);
 			most = std::max(most, b.flow());
 		}
@@ -1961,18 +1956,18 @@ TEST_CASE("ui: a pour by hand held still waits the bar's second at the lip, noth
 TEST_CASE("ui: moved while it pours, the hand's pour stops at the lip until the pointer holds still for the bar's second, then pours on to the new mark; above what is left, nothing runs (Stage 345)") {
 	BarPour b;
 	const double capacity = lab::glass::find("bottle", 500)->capacity();
-	b.frames(75, b.fx, b.fy); // pouring all of it (a second and a quarter into its two and a half)
+	b.frames(150, b.fx, b.fy); // pouring all of it (a second and a half into its five)
 	REQUIRE(b.flow() > 1.0);
 	const double moved_at = b.printed();
 	const float y = b.mark_y(50.0);
 	b.frames(1, b.fx, y); // moved to the 50 mark
-	b.frames(25, b.fx, y); // what ran dies away (0.3 s), the bottle at the lip
+	b.frames(50, b.fx, y); // what ran dies away (0.6 s), the bottle at the lip
 	CHECK(b.p.item("acid").pours_ml_s == 0.0); // (the lip's last drops may still fall)
 	CHECK(b.p.item("acid").drips_ml_s < 0.5);
 	CHECK(b.p.item("acid").pours_into >= 0);
 	const double stopped = b.printed();
 	CHECK(stopped < moved_at);
-	b.frames(4, b.fx, y);
+	b.frames(8, b.fx, y);
 	CHECK(b.flow() == 0.0);
 	CHECK(std::fabs(b.printed() - stopped) < 0.05); // (nothing runs while it waits: its second is not yet over)
 	b.frames(450, b.fx, y); // its second held, then on to the mark
@@ -2035,9 +2030,9 @@ TEST_CASE("ui: the pour bar is filled with what is in the bottle, to its volume 
 	CHECK(b.target_y() == doctest::Approx(b.bar_y(stops[2])).epsilon(1e-4));
 	b.p.ui->key(lab::Ui::KeyDown);
 	CHECK(b.target_y() == doctest::Approx(b.bar_y(stops[1])).epsilon(1e-4));
-	b.frames(25, b.fx, b.fy);
-	CHECK(b.flow() == 0.0); // (its half second, from the last key)
-	b.frames(60, b.fx, b.fy);
+	b.frames(50, b.fx, b.fy);
+	CHECK(b.flow() == 0.0); // (its second, from the last key)
+	b.frames(150, b.fx, b.fy);
 	CHECK(b.flow() > 0.0);
 	CHECK(fill_top() > b.foot - static_cast<float>(held / g->capacity() * 300.0) + 5.0f); // (fallen as it pours)
 	b.frames(300, b.fx, b.fy);

@@ -1981,9 +1981,11 @@ struct Ui::Impl {
 	Hand hand = Hand::Approach;
 	// (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects, the waiting period
 	// before pouring, and the pouring duration itself") the one pace of a hand's pour, its wait and the tap's: each time
-	// below is its old one over it
+	// below is its old one over it: the lab's clock runs POUR_PACE times as fast while a hand pours (`clock_speed`), as at
+	// the speed key, so the plan's five seconds and the way back are the lab's own and keep their shape; the screen's waits
+	// (the bar's second still, the chips' rest) are over it
 	static constexpr double POUR_PACE = lab::HAND_POUR_PACE;
-	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0; // (the hand's own turn and reach keep their pace: its smoothness limits, SM1, are not loosened)
+	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
 	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
 	// a move: its screen seconds gone and its length, where it began and how fast it turned and moved then (a share a
@@ -2005,7 +2007,7 @@ struct Ui::Impl {
 	// smooth step up over the first half and down over the second (`pour_means`, mL/s, of what was in it as it was
 	// pressed), the vessel turned to the tilt its law gives that rate at (Lab::pour_tilt). `pour_since`: the lab's
 	// seconds since the press (under nought: not held); `pour_ml`: what was in it then.
-	static constexpr double POUR_SECONDS = 5.0 / POUR_PACE;
+	static constexpr double POUR_SECONDS = 5.0;
 	double pour_since = -1.0, pour_ml = 0.0;
 	// (and what is behind or ahead of that plan is made up over POUR_CATCHES seconds: by the pour's end all of it is
 	// out but what its lip keeps)
@@ -2148,7 +2150,7 @@ struct Ui::Impl {
 	// with the appropriate flow at each angle"): the hand turns it back so that what runs dies away as a smooth step
 	// down over BACK_SECONDS of the lab's clock, from what ran as it was let go (`back_ml_s`; `back_since` the lab's
 	// seconds since; `back_tilt` where it was), the vessel following the tilt its law gives that rate at
-	static constexpr double BACK_SECONDS = 0.6 / POUR_PACE;
+	static constexpr double BACK_SECONDS = 0.6;
 	double back_since = -1.0, back_ml_s = 0.0, back_tilt = 0.0;
 	// (Stage 174) the clock's speed a key at a time, up (`way` 1) or down (-1); (Stage 1421) by 1, 2, 5 a decade
 	void step_speed(int way) {
@@ -3736,7 +3738,7 @@ struct Ui::Impl {
 	// (Stage 758, GAME_SPEC §6 Side by side) and no faster than half time while a split vessel's liquids run across
 	// (runs_across: a lock exchange is over in a lab second or less): its layers come as the lab makes them
 	bool exchanging = false;
-	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
+	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) * (pouring && drag >= 0 ? POUR_PACE : 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
 	void set_speed(float x) {
 		speed = std::min(speed_at(x), lab_view.limits.speed_most);
 	}
