@@ -662,6 +662,7 @@ with tempfile.TemporaryDirectory() as home:
         check("ends itself: the cut and the never started are not among those that ran", r["ran"] == ["good", "bad"])
         check("ends itself: the cut entry's floor, no other's",
               list(r["timeouts"]) == ["long"] and 1.0 < r["timeouts"]["long"] < 10.0)
+        check("ends itself: its results name what it did not end (Stage 1659)", r["unended"] == ["late", "long"])
         plan = os.path.join(home, "plan.json")
         json.dump({"shards": [run]}, open(plan, "w"))
         gate_cache.CACHE, gate_cache.COSTS = os.path.join(home, "merged.json"), os.path.join(home, "costs2")
@@ -673,7 +674,7 @@ with tempfile.TemporaryDirectory() as home:
               and "!! failed: long" not in said and "!! never ran: long, late" in said)
         check("ends itself: the next plan knows the floor", gate_cache.timeouts_of("build-asan").get("long", 0) > 1.0)
         gate_cache.execute(build, ["good", "late"], keys, {}, 1, out, cost={}, most_s=60.0)
-        check("ends itself: a run inside its time is as any", json.load(open(out))["ok"] == ["good", "late"])
+        check("ends itself: a run inside its time is as any", json.load(open(out))["ok"] == ["good", "late"] and "unended" not in json.load(open(out)))
     finally:
         gate_cache.CACHE, gate_cache.COSTS, gate_cache.RETRY, gate_cache.LIMITS_ON = saved
 

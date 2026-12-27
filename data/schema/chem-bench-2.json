@@ -3235,7 +3235,7 @@
               "const": "shake"
             },
             "vessel": {
-              "description": "(Stage 560) a stoppered or capped vessel, moved up and down by hand",
+              "description": "(Stage 560) a vessel moved by hand: shut, it is shaken; open, it is carried",
               "type": "string"
             },
             "on": {
@@ -3243,13 +3243,25 @@
               "type": "boolean"
             },
             "m_s": {
-              "description": "how fast it moves at its fastest (1.6) [m/s]",
+              "description": "how fast it moves at its fastest (1.6); a shut vessel's stirring [m/s]",
               "type": "number",
               "minimum": 0.0,
               "maximum": 5.0
             },
             "per_s": {
               "description": "how many times a second it goes up and down (4) [1/s]",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 10.0
+            },
+            "m_s2": {
+              "description": "(Stage 1637) how hard the hand accelerates it; an open one's liquid tilts by atan(a/g) and what rides over its lip is lost (0) [m/s2]",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 20.0
+            },
+            "for_s": {
+              "description": "(Stage 1637) and for how long: the lab spends it a step at a time, so a bench saved in the middle of a shake ends it too (0) [s]",
               "type": "number",
               "minimum": 0.0,
               "maximum": 10.0
@@ -3560,6 +3572,28 @@
             "gentle": {
               "description": "(Stage 47) down the wall, laid as a layer of its own",
               "type": "boolean"
+            }
+          },
+          "required": [
+            "do",
+            "from"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "drop",
+          "properties": {
+            "do": {
+              "const": "drop"
+            },
+            "from": {
+              "description": "(Stage 1631) a dropper, a pipette or a burette: one press of its bulb",
+              "type": "string"
+            },
+            "to": {
+              "description": "the vessel the drop falls into (none: the one it is held over)",
+              "type": "string"
             }
           },
           "required": [

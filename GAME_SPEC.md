@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1650.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1662.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3632,6 +3632,7 @@ any angle about the eye's axis:
   millimetres an hour, and a pinch of salt clumps them, which then settle by the zones as any flocs. What has clumped
   stays so. A solid not listed sticks as its size says. A filter keeps a clay as it keeps every solid.
 - **A pour's least** (Stage 1561; `Lab::Impl::cmd_pour`, `lip_drop_m3`; the user, 2026-12-26: "a hand pour is controlled only to the resolution of what it is poured from or measured by, with a lower bound: nothing smaller than one pourable drop"). An `"ml"` or `"about"` pour of less than one drop of the source's liquid off its lip (Tate's law with Harkins and Brown's correction, Stage 174, its liquid's own tension and density at its own temperature; a water drop off a bottle's lip at 20 C, 0.078 mL; ethanol's 0.019 mL) gives that drop, or all the vessel holds if less, told once as a warning ("the least a pour gives is one drop: 0.078 mL of this", folded when told again), not refused (the user's rule: warn, don't refuse). A request over it is poured as asked: a floor, not whole drops (0.1 mL is 0.1 mL though it is 1.3 drops); `"all"` and a held pour's `"rate"` are no request under a drop. The lip's rim is chosen (the liquid's capillary length, Stage 174: no source was read for a drop leaving a beaker's lip), and the rule leans on it. (Stage 1625) A vessel with a delivery outlet (a pipette, a burette: its liquid is let out at its tip, to a standard's delivery time; a funnel's stem is none, a funnel tipped to pour leaves over its mouth) gives, for a request under a drop, the drop of its own tip's rim (the outlet's rim of Stage 174: its bore and the glass about it, `TIP_GLASS`, a design number), a finer tip a smaller drop (the 0.2 mL pipette's 0.55 mm tip: 0.042 mL of water, 0.015 mL of ethanol); a held `rate` pour of the same vessel stays a tilted lip's, the dropper's own by-hand drop is the next stage's. The tip's law is held to the pharmacopoeia's medicine dropper (USP <1101>: a round tip about 3 mm across outside, water in drops of 45 to 55 mg; the law gives 47 mg), `docs/DATA_SOURCES.md` "The medicine dropper". A hand's own step (a vessel's `graduation_ml`, the pour bar's) is a stage of the screen's, not this.
+- **A dropper** (Stage 1631; `data/glassware.json` "dropper", `Lab::Impl::cmd_drop`; the Inbox's design, 2026-12-27): a glass Pasteur dropper, 150 mm tall, 7 mm outside, holding 1 mL, emptying in 5 s (a design row, `data/sources.json`: its tip's bore is what that time gives, as a pipette's, Stage 52). The command `{"do": "drop", "from": dropper, "to": vessel}` is one press of its bulb: one drop of the tip's law (A pour's least, Stage 1625; about 46 mg of water), or all it holds if less, told nothing; an empty press is warned ("is empty: nothing to drop") and does nothing (warn, don't refuse); a vessel with no delivery outlet is refused. One law for every outlet: a pipette or a burette lets a drop go the same way. Its mark is its nominal 1 mL (what it holds within the row's 0.1 mL, per item; no class is named, so the readout gives its spread without one, "+-0.10"), kept without a ring (a Pasteur dropper has none), so that `fill` draws it up to it and, empty (it keeps under `empty_ml`, 0.005 mL, less than a drop of any liquid off its tip, ethanol's 0.017 mL too), the screen offers "Draw it up" as for a pipette (a design choice, until the bulb's press is a mechanism of its own). A liquid with no drop on record (no surface tension or density) is refused in those words. The hand's press (the screen), its gesture and its person-paced test are a stage of their own.
 - **A settling suspension: Kynch's zones** (Stage 316 phase 10, the user's choice at the fourth look, 2026-12-13, in
   place of phase 9's column of layer cells, which parted and merged and so flickered). A vessel's sinking solids (those
   heavier than its liquid, of many grains) are in three zones of its one liquid cell, its state (`Item::lying_m3`,
@@ -7610,7 +7611,7 @@ input to them, and a session script is a list of them.
 | `snuff` | `burner` | (Stage 124) a spirit burner's cap put on: its wick fed nothing more, its flame goes out |
 | `flame_test` | `burner`, `from` | (Stage 82, §12.5) a loop's drop of `from`'s liquid in the burner's flame: each shown element's atoms in the drop join the flame's load, fading in 3 s (Stage 85: every metal of its positive ions held, those with lines coloured; a burner's `flame_umol` reads them). Refused for a burner not lit, a lamp or an oven, and a vessel with no liquid |
 | `stir` | `vessel`, `on` | stirring: the vessel's mixing is 3 while on (§7) |
-| `shake` | `vessel`, `on`, `m_s`, `per_s` | (Stage 560) a shut vessel moved up and down by hand, `m_s` at its fastest (1.6) and `per_s` times a second (4), until `on` is false (§13 Shaken by hand) |
+| `shake` | `vessel`, `on`, `m_s`, `per_s`, `m_s2` | (Stage 560) a vessel moved by hand: shut it is shaken, open it is carried and spills (Stage 1637), `m_s` at its fastest (1.6) and `per_s` times a second (4), until `on` is false (§13 Shaken by hand) |
 | `pour` | `from`, `to`, `ml` or `all`; `about` | moves liquid, with what is dissolved in it in proportion, and its enthalpy; with `about` (Stage 50), the hand's amount (Readings) |
 | `tip` | `from`, `to`, `species`, `g` or `all`; `about` | moves a solid, with its particles in proportion; with no `species` (Stage 50), the solids in proportion to their masses; with `about`, the hand's amount |
 | `weigh` | `balance`, `vessel`, `onto` | (Stage 50) puts the balance under the vessel where the vessel stands, from the bench or straight from the cabinet; with `onto`, sets the vessel on the balance where the balance stands (its foot on the balance's, centred), from the bench or the cabinet, as `place` moves it. Refused under a vessel with a burner or a balance under it, and over anything the vessel would stand on. (Stage 124) A spirit burner is weighed as a vessel is, its bottle's fuel and its glass; a weighed one goes under nothing until it is off the balance |
@@ -8414,12 +8415,37 @@ tree names each chip `panel:<name>`, so every player reaches what the rule gives
 | drag from a part's port (or a monitor's sensing port) onto a part, a vessel, a burner (Stage 278: or click the port, then click where it ends; Escape lets it go) | `wire`, or the rig's settings: `rig` |
 
 **Shaken by hand** (Stage 560; `docs/TDD_560_DROPS_THAT_PART.md`; the user's choice: by hand, moving it; `src/ui_shake.cpp`). A
-vessel on the bench that is shut (a stopper in its mouth, or its cap screwed on) and in hand is shaken by moving it.
+vessel on the bench in hand is moved by hand. **One measurement of that motion, two consequences** (Stage 1637): shut (a stopper
+in its mouth, or its cap screwed on) it is shaken, and the motion stirs its liquid; open, the motion tilts its surface and what
+rides over its lip is lost. Until Stage 1637 an open vessel was refused here -- "it is open: shaken, it would spill; a stopper in
+its mouth first" -- a promise the lab could not keep, because nothing modelled the spill; it keeps it now. In main that
+refusal could be reached only by the shake key, and the key is where it is kept (the hand's own carry: below).
 - *The hand's motion* is read from the pointer over its last 0.6 s, in the bench's centimetres: three turns back of 1.5 cm or
   more within it, at 0.3 W/kg or more, are a shake; its fastest speed is √2 of its mean square's root, its strokes a second half
   its turns. The lab is told again where the power changes by a quarter. Fewer than two turns, or put down, it is over.
 - *The power* is f v² a kilogram of its liquid: each stroke's motion is lost in the liquid at its two ends. It comes along the
   stirrer's edge, stirs as a stirrer's does (§6, §7), holds solids up, and makes drops of one liquid in another (§6 Drops).
+- *A shake by the key spills an open vessel* (Stage 1637, R-SAFE-4 in part; `docs/TDD_1637_THE_SPILL.md`;
+  `carry_swell`). A CARRY DOES NOT, the screen having no measure of an arm (below): the law is the carry's and the key is
+  what asks it of the lab. A hand that moves a vessel accelerates
+  its liquid, so the surface settles square to gravity and that acceleration together: to the vessel it is tilted by
+  tan(turn) = a / g. What it holds below its lip at that turn is §13's own `held_at`, the function a pour asks -- the same
+  shape, not a cylinder's approximation of it -- and the difference is what it NO LONGER HOLDS. That is what a cell's `swell`
+  already means (§4), so the excess goes over the brim by §11's own path, down the outside as the vessel's coat and onto the
+  floor (§11 Over the brim, Stage 265). Nothing here carries liquid: the vessel holds less, and the settled paths do the rest.
+  A vessel with freeboard to spare loses nothing, which is why a half-full beaker may be carried and a brim-full one may not.
+  The acceleration is told to the lab up to 20 m/s² (about 2 g). A key's shake is near 4 g and is cut to that bound, which
+  **makes the spill smaller than a real shake's**: a 50 mL beaker holding 74.6 mL to the brim holds 21.4 mL at 2 g and 7.0 mL
+  at 4 g, so a hand in earnest empties it about three times as far. A named simplification, and the bound is not widened to
+  fit a number already seen. No slosh: the surface takes its tilt at once.
+- *The hand's own carry is not read from the pointer* (Stage 1637, measured). It was, as the rms of the second difference of
+  the pointer's 0.6 s of positions, and an ordinary drag across the bench gave 20 m/s² -- the bound itself -- again and again,
+  flickering to nothing between, because a pointer leaves one place and arrives at another with nothing in between and an arm
+  cannot. At 2 g a surface tilts 63° and a beaker empties, so a lesson's first step could not be finished. No bound mends it:
+  a one-frame jump saturates whatever bound it is given, and a bound chosen to let a drag survive would be chosen to make a
+  test pass. So the key alone tells the lab of a carry, as it alone was refused for one; a hand's drag tells it nothing and
+  spills nothing. **A carried vessel is owed an arm of its own** -- its own speed and acceleration, the cursor pulling it
+  rather than placing it -- so that what the screen reports is a motion an arm could make; that waits for its own stage.
 - *S* shakes what is in hand, or with nothing in hand the one vessel chosen (lifted from where it stands and set down there), for a second at 1.6 m/s, four times a second, 6.4 cm each way: 40 m/s² at its ends (people shaking a
   bottle: 20 to 80). Pressed again, a second more.
 - The clock runs at 1x at the most meanwhile, its steps a sixtieth of a second, as for a pour by hand. Open, it is not shaken: a
@@ -11235,6 +11261,18 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
   right button's held details), and none, not on the screen: a tutorial's or a pupil's press never lands on the card.
   A card's structure picture is an element of the tree, `card:structure:<species>` (a region, the group `names`), its
   label "structure of <scientific name>" and its value the card's names and formula in words (Stage 1423).
+
+**One look for every card** (Stage 1652, `docs/TDD_1652_CARD_STYLE.md`; the user's play of 2026-12-27: "many style
+mismatches"): a card that floats over the room (a vessel's hover card, a burner's knob card, a name card, a source's box in a page or a table,
+and what the information design adds: a layer's card, a page's preview) is drawn by `Ui::Impl::floating_card`: one
+surface, one edge and one corner radius, all faded with the card as it eases in or out (no shadow: the host paints a shadow at a
+fixed strength, so one under a card fading in would stand at once). A box inset in a
+card (a goal's chip, a page's boxes) is drawn by `inset_box`: one fill, one edge. The prediction page's search list keeps its own accent edge: it marks the list in use, not a card.
+
+**The layers bar's boundaries** (Stage 1658, `docs/TDD_1658_BAR_BOUNDARIES.md`; the user's play of 2026-12-27, item 5d): the bar
+(`paint_bar`) draws a 1 px line across it at every boundary between two of its layers (the bed's top included), in the ink
+that contrasts with the two (dark over light layers, light over dark), so layers of one colour are told apart; the layer
+the pointer is on (the card's, as `layer_at_ml` has it) is outlined in the same ink.
 
 ### 13.27 The compendium
 

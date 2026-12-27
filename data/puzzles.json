@@ -53,8 +53,8 @@
 		{
 			"id": "back",
 			"title": "Cold gives back, fire gives back",
-			"summary": "A full liquid gives back what it has no room for: cold takes room from saltpetre, and boiling takes the water from salt. A crystal needs a first crystal of its own kind. A little of a cup tells about all of it.",
-			"explain": "Water holds only so much of a dissolved solid, and how much can change with temperature. Saltpetre is far more soluble in hot water than in cold, so cooling brings much of it out, while table salt stays near 36 g in 100 g of water. For salt the way back is to remove the water: it boils off as steam, and the salt, which does not boil away, is left behind. Cooled water can hold more than it has room for and stay clear, until a crystal of the same kind is put in for the rest to grow on. A dissolved solid is also spread evenly through its water, so a few drops boiled dry show what the whole cup holds."
+			"summary": "A full liquid gives back what it has no room for: cold takes room from saltpetre, and boiling takes the water from salt. A crystal starts far sooner on a first crystal of its own kind. A little of a cup tells about all of it.",
+			"explain": "Water holds only so much of a dissolved solid, and how much can change with temperature. Saltpetre is far more soluble in hot water than in cold, so cooling brings much of it out, while table salt stays near 36 g in 100 g of water. For salt the way back is to remove the water: it boils off as steam, and the salt, which does not boil away, is left behind. Cooled water can hold more than it has room for and stay clear for a while. A crystal of the same kind put in gives the rest something to grow on, and it starts far sooner than the cup does by itself. A dissolved solid is also spread evenly through its water, so a few drops boiled dry show what the whole cup holds."
 		},
 		{
 			"id": "room",
@@ -468,7 +468,7 @@
 				"The cold water holds more than it has room for, yet nothing comes. When saltpetre came back before, there were grains at the bottom. What is in the two dishes?",
 				"Cool the cup in the ice bath, tip in the saltpetre's pinch and stir. When grams lie at the bottom, take the cup out and pour it through the funnel."
 			],
-			"explain": "First: the ice bath, as before. Nothing comes. The water is cold, and still clear: it holds more than it should. Then: what was different when saltpetre came back before? The grains at the bottom. And on the bench are two dishes with a pinch each. Solved: the salt's pinch, and stir: nothing. The saltpetre's pinch, and stir: crystals run out from it, and in ten minutes about 2.5 g lie in the cup. Take the cup out of the bath, and filter. A crystal needs one of its own kind to start on."
+			"explain": "First: the ice bath, as before. Nothing comes. The water is cold, and still clear: it holds more than it should. Then: what was different when saltpetre came back before? The grains at the bottom. And on the bench are two dishes with a pinch each. Solved: the salt's pinch, and stir: nothing for twenty minutes. The saltpetre's pinch, and stir: crystals run out from it, and in ten minutes about 2.5 g lie in the cup. Take the cup out of the bath, and filter. A crystal starts far sooner on one of its own kind: a clear cold cup, stirred a long while with no seed, starts by itself too, but only after some twenty minutes."
 		},
 		{
 			"id": "salt_fire",
@@ -498,9 +498,9 @@
 			"hints": [
 				"Boil one cup over the burner and see what stays. Then think about whether that cup can still go into its jug.",
 				"A cup boiled away is lost to its jug. But the salt is spread all through the water, so you need not boil the whole cup to see it.",
-				"Pour a few drops of each cup into the dish, one cup at a time, and boil it dry: a new white crust means salt water. Then pour each cup into its jug."
+				"Pour a few drops of each cup into the dish, one cup at a time, and boil it dry: a new white crust means salt water. Let the dish cool before the next cup: a dish boiled dry is far over 100 C, and cold water on it breaks it. Then pour each cup into its jug."
 			],
-			"explain": "First: boil a whole cup. A white crust shows it was salt water, but the cup is gone and the jug goes short. Then: a few drops are just the same mixture as the whole cup. Solved: put about 2 mL of each cup in the dish and boil it dry, one at a time. Salt water leaves a crust, water leaves nothing. An old crust stays in the dish, so look for more of it. Then pour each cup into its jug. A little of a cup tells about all of it."
+			"explain": "First: boil a whole cup. A white crust shows it was salt water, but the cup is gone and the jug goes short. Then: a few drops are just the same mixture as the whole cup. Solved: put about 2 mL of each cup in the dish and boil it dry, one at a time, letting the dish cool before the next: a dish boiled dry is far over 100 C and cold water on it breaks it. Salt water leaves a crust, water leaves nothing. An old crust stays in the dish, so look for more of it. Then pour each cup into its jug. A little of a cup tells about all of it."
 		},
 		{
 			"id": "full_or_not",
@@ -752,11 +752,11 @@
 			"bench": "puzzles/salt_from_two.json",
 			"tutorial": null,
 			"hints": [
-				"Boil a little of the acid in the dish until no more steam comes, and do the same with a little of the soda. Is either one salt?",
+				"Boil a little of the acid in the dish until no more steam comes, let the dish cool, and do the same with a little of the soda. Is either one salt?",
 				"Neither liquid has salt in it. But when an acid and a base undo each other they do not vanish: they become something.",
-				"Pour all of the acid and all of the soda into the dish, and boil it dry over the burner."
+				"Let the dish cool, then pour all of the acid and all of the soda into it, and boil it dry over the burner."
 			],
-			"explain": "First: boiled alone, the acid and the soda each leave at most a syrup, never dry salt. Then: they undo each other. What do they become? Solved: pour all of both into the dish. A crumb of chalk now lies in it unharmed. Boil it dry: 2.32 g of white table salt. Acid and base together make a salt and water."
+			"explain": "First: boiled alone, the acid and the soda each leave at most a syrup, never dry salt. Then: they undo each other. What do they become? Solved: let the dish cool, then pour all of both into it. A crumb of chalk now lies in it unharmed. Boil it dry: 2.32 g of white table salt. Acid and base together make a salt and water."
 		},
 		{
 			"id": "four_clear_cups",
@@ -770,9 +770,9 @@
 			"hints": [
 				"Keep the cups clean and test a little of each in a tube. Which one can a crumb of chalk pick out?",
 				"Once a cup has a name it is a tool. What could the one you know do to an unknown so that the chalk answers again? Boiling tells water from what holds a salt. And which salt gives itself back in the cold?",
-				"Chalk finds the acid. Add some of it to the tubes where the crumb lay still: the one that stays still is soda. Boil drops of the last three dry: no crust is water. Boil a little of each crusting cup down to a third, let it cool, then stir it in the ice bath: crystals mean saltpetre."
+				"Chalk finds the acid. Add some of it to the tubes where the crumb lay still: the one that stays still is soda. Boil drops of the last three dry, one cup at a time, letting the dish cool between (cold water on a hot dry dish breaks it): no crust is water. Boil a little of each crusting cup down to a third, let it cool, then stir it in the ice bath: crystals mean saltpetre."
 			],
-			"explain": "First: a crumb in a little of each. Only the acid fizzes. Then: a cup you have named is a tool. Solved: to the tubes where the crumb lay still, add some of that acid. Where the chalk still lies still, the acid was used up: caustic soda. Boil a few drops of each of the last three dry. Nothing is water; salt water and saltpetre water both leave a crust. The cold alone brings nothing back from either: neither is full. Boil a little of each down to a third, let it cool, and stir it in the ice: crystals grow only from the saltpetre, which water holds far less of cold. Pour each cup into its jug. Test a little, and let each answer help with the next."
+			"explain": "First: a crumb in a little of each. Only the acid fizzes. Then: a cup you have named is a tool. Solved: to the tubes where the crumb lay still, add some of that acid. Where the chalk still lies still, the acid was used up: caustic soda. Boil a few drops of each of the last three dry, one at a time, letting the dish cool before the next. Nothing is water; salt water and saltpetre water both leave a crust. The cold alone brings nothing back from either: neither is full. Boil a little of each down to a third, let it cool, and stir it in the ice: crystals grow only from the saltpetre, which water holds far less of cold. Pour each cup into its jug. Test a little, and let each answer help with the next."
 		},
 		{
 			"id": "blue_yellow_blue",

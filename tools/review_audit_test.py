@@ -62,6 +62,30 @@ def stopped(d, run_dir):
     assert got == (good, "sid", 1.75) and "--max-budget-usd 2.75" in open(os.path.join(d, "argv")).read(), got
 
 
+def worded(repo):
+    """(Stage 1656) What the shadow's reviewer is given of the ask and the user's answers, and what an answer allows: itself alone."""
+    import review_shadow as S
+    asks = [{"id": 101, "kind": "question", "status": "answered", "stage": 7, "question": "read later?", "by": "user", "why": "User: A"},
+            {"id": 102, "kind": "question", "status": "answered", "stage": 7, "question": "skip it?", "by": "inbox", "why": "yes"},
+            {"id": 103, "kind": "question", "status": "answered", "stage": 9, "question": "a wider limit?", "by": "user", "why": "no"},
+            {"id": 104, "kind": "question", "status": "answered", "stage": 9, "question": "not about it", "by": "user", "why": "B"},
+            {"id": 105, "kind": "question", "status": "open", "stage": 7, "question": "not answered yet"},
+            {"id": 106, "kind": "signoff", "status": "signed", "stage": 7, "summary": "iron rusts", "why": "as question 103 has it"}]
+    text, ids = S.words(7, repo, ["docs/TDD_7_GONE.md"], asks)
+    assert ids == {101, 103} and "iron rusts" in text and "skip it?" in text and "not about it" not in text and "not answered yet" not in text, (ids, text)
+    assert S.words(8, repo, [], asks) == ("", set())
+    assert [m[1] for m in S.CITED.finditer("q1215 C; questions 1235 and 1236; 1300 mL; request 1791")] == ["1215", "1235 and 1236", "1791"]
+    covered = lambda text, severity="blocker": S.by_the_users_word(finding(severity, text), ids)
+    item = [{"n": 1, "file": "t.cpp", "line": 3}]
+    said = lambda why: G.weighed({"findings": [], "verdict": "pass", "judged": [{"n": 1, "judges": "less", "why": why}]}, item)[0]["findings"][0]
+    kept = S.by_the_users_word(said("The user's word, question 101: a second later"), ids)
+    assert (kept["severity"], kept["was"], kept["word"]) == ("minor", "blocker", 101), kept
+    assert covered("The user's word, question 103: it is so")["severity"] == "minor"
+    # the inbox's answer, one it was not given, none named, and one only spoken of further on: each a blocker still
+    for text in ("The user's word, question 102: skipped", "The user's word, question 104: x", "It is wrong", "No answer allows it. The user's word, question 101: is of another test"):
+        assert covered(text)["severity"] == "blocker" == S.by_the_users_word(said(text), ids)["severity"], text
+
+
 def shadowed(box, repo, write, g, request, now):
     """(Stage 1642) The shadow: which landings it reads, what it keeps and where, when it stops, and the audit's word on it."""
     import review_shadow as S
@@ -275,6 +299,7 @@ def self_test():
             G.load = load
             A.keep("runs.jsonl", {"at": now, "sha": "b" * 40, "branch": "stage-9", "since": "", "route": "full", "model": "claude-opus-5-6", "cost_usd": 0, "without_gate": "the pace-hold is the Mac's"})
             assert "(WITHOUT_GATE): 1; stage-9: the pace-hold is the Mac's" in A.card_text(A.card(now)), A.card_text(A.card(now))
+            worded(repo)
             shadowed(box, repo, write, g, request, now)
         finally:
             for k, v in saved[0].items():

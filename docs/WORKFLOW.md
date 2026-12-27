@@ -49,7 +49,7 @@ make gpu-study RUN='./s.sh'     # (Stage 448) a study of many GPU runs holding t
 make land-check                 # what merging main would leave (every gate prints it as a line)
 make conflicts B=stage-N ONTO='stage-M'  # any branch's conflicts with main and with others, leaving no mark (Stage 1479)
 make flame-fields               # (Stage 481) the flame fields' rungs the cache lacks (a change to the solver or its data) solved on the runners and kept here: the build then solves none
-make kernel-check               # (Stage 1599) native/core changed: every puzzle's and experiment's test on the runners, before the ask
+make kernel-check               # (Stage 1599) native/core changed: every puzzle's and experiment's test, and the boiling layers (Stage 1657), on the runners, before the ask
 make remote-check AREA=lab      # (Stage 210) the same on GitHub's runners (LTC=, TC=, RE=, ASAN=1; Linux): what would take this machine past 5 min; (Stage 417) with no filter, the branch's own CI gate waited for (THOROUGH=1: every entry at every sample) (Stage 1481) each part of the filter must reach a test, or the check is refused (here) or fails (on the runners), naming it; a gate never asked exits 4, its last line `NOT ASKED:`
 make core DEBUG_INFO=full       # (Stage 1355) this tree with every variable for a debugger (-g); without it functions, files and lines, a third of the bytes. Give it at each make: the next one without it builds the tree back
 make remote CMD='...{item}' ITEMS=@experiments   # a command per item in shards on the runners; files back in wip/remote/
@@ -978,12 +978,12 @@ which the train does (main's verification runs it as ever).
     change, main's record files whole where they conflict, merge main soon after a tools change. `make news` lists
     the last day's. A peer is messaged only for what the news does not say.
 - **Alarms** (Stage 628, `docs/TDD_628_ALARMS_WITH_OWNERS.md`): a known failure open on main past 3 h, and a branch
-  left out of the queue past 3 h, are put to the Inbox with their owner and said at every make in the owner's worktree
+  left out of the queue past 3 h, are put to the Judge with their owner and said at every make in the owner's worktree
   (`!! alarm`). `make alarms` lists what holds.
 - **Errors** (Stage 849, `docs/TDD_849_ERRORS_LEDGER.md`): `make errors` lists everything red, stuck or wasting (a failed
   gate or train, a run past its time, main red or unverified, a signed stage going nowhere, lands stalled), each with its
   owner, its age and what to do next. The session Watch keeps it: it tells the owner (`tools/errors.py told`, `ack`,
-  `escalated`), and the Inbox where nobody answers. `WAIT=1`, in the background, ends when something is due.
+  `escalated`), and the Judge where nobody answers. `WAIT=1`, in the background, ends when something is due.
 - Pushing a workflow needs `gh`'s `workflow` scope (`gh auth refresh -h github.com -s workflow`).
 - **One reader asks GitHub for every session** (Stage 626, `docs/TDD_626_ONE_CI_READER.md`). GitHub limits the
   questions a minute across the account, and the conductor shares that limit with every session. So every tool here

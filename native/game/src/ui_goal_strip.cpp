@@ -28,7 +28,7 @@ uint32_t mix(uint32_t a, uint32_t b, float t) {
 	return out;
 }
 
-constexpr uint32_t CHIP_FILL = 0x23272dffu, CHIP_EDGE = 0x4a525cffu, TRACK = 0x3a4048ffu, STEEL = 0x8fa6bdffu, SIGN_BLUE = 0x8fb8e0ffu, TICK_BOX = 0x1a8a3affu;
+constexpr uint32_t TRACK = 0x3a4048ffu, STEEL = 0x8fa6bdffu, SIGN_BLUE = 0x8fb8e0ffu, TICK_BOX = 0x1a8a3affu;
 constexpr std::size_t NAME_MOST = 36; // characters on the chip; the tree says all of it
 
 } // namespace
@@ -224,12 +224,11 @@ auto Ui::Impl::paint_goal_strip() -> void {
 		const Goal &g = *goals[k];
 		const GoalChip &c = goal_chips[k];
 		const Rect r = goal_chip_rect(k);
-		rect_fill(r, faded(CHIP_FILL, a));
-		outline(r, faded(mix(CHIP_EDGE, GOOD, c.met), a), 1.0f);
+		inset_box(r, a, INSET_FILL, mix(INSET_EDGE, GOOD, c.met));
 		// its target sign, the one a goal's label wears on a vessel (label_types: goal, Sign::Target)
 		const float sx = r.x + 16.0f, sy = r.y + 16.0f;
 		circle(sx, sy, 8.0f, faded(SIGN_BLUE, a));
-		circle(sx, sy, 6.0f, faded(CHIP_FILL, a));
+		circle(sx, sy, 6.0f, faded(INSET_FILL, a));
 		circle(sx, sy, 3.0f, faded(SIGN_BLUE, a));
 		std::string words = g.name;
 		if (words.size() > NAME_MOST) {
