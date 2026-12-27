@@ -687,6 +687,13 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	for (double &ml : layers) {
 		ml = liquids > 0.0 ? ml * over_bed / liquids : 0.0;
 	}
+	struct Band {
+		int k;
+		float hi, lo;
+		uint32_t colour;
+	};
+	std::vector<uint32_t> bound_colours; // (the colour of what ends at each bound)
+	std::vector<Band> bands;
 	double under = 0.0;
 	std::vector<double> bounds; // (each layer's top: the boundaries between its liquids, and its surface)
 	if (bed_ml > 0.0) {
@@ -696,6 +703,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		}
 		under = bed_ml;
 		bounds.push_back(std::min(under, capacity));
+		bound_colours.push_back(bed);
 	}
 	for (size_t k = 0; k < layers.size(); ++k) {
 		// (Stage 381) each layer its band's colour from the bottom; where the scene was made with a layer more or fewer
@@ -708,6 +716,25 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		under += layers[k];
 		if (layers[k] > 0.0) {
 			bounds.push_back(std::min(under, capacity));
+			bands.push_back(Band{ static_cast<int>(k), std::min(hi, lo), lo, colour });
+			bound_colours.push_back(colour);
+		}
+	}
+	// (Stage 1658, the user's play of 2026-12-27, item 5d: "clear boundaries even between same-colour layers") a 1 px line of
+	// the ink that contrasts with the two layers it divides between every two of them (and the bed and the liquid over it):
+	// the layers' colours may be one, their boundary is not; the layer the pointer is on is outlined in the same ink
+	const auto luma = [](uint32_t c) { return (0.299 * static_cast<double>(c >> 24) + 0.587 * static_cast<double>((c >> 16) & 0xff) + 0.114 * static_cast<double>((c >> 8) & 0xff)) / 255.0; };
+	const auto ink_for = [&](uint32_t a, uint32_t b) { return 0.5 * (luma(a) + luma(b)) > 0.5 ? rgba(24, 28, 34, 230) : rgba(250, 250, 252, 230); };
+	for (size_t k = 0; k + 1 < bounds.size(); ++k) {
+		const float y = bar.y_of(bounds[k]);
+		rect_fill(Rect{ left + 1, y - 0.5f, BAR_W - 2, 1.0f }, ink_for(bound_colours[k], bound_colours[k + 1]));
+	}
+	if (hud_layer >= 0 && hud_layer_of == bar.item && v.layers.size() > 1) {
+		const int want = static_cast<int>(v.layers.size()) - 1 - hud_layer; // (the view's layers are from the top, the bar's from the bottom)
+		for (const Band &b : bands) {
+			if (b.k == want && b.lo - b.hi >= 2.0f) {
+				outline(Rect{ left + 2, b.hi + 1, BAR_W - 4, b.lo - b.hi - 1 }, ink_for(b.colour, b.colour), 2.0f);
+			}
 		}
 	}
 	// the target: a level line across the bar, inside it (the user, 2026-12-09: "always horizontal ... on the bar, along
