@@ -4,7 +4,8 @@
 
 - `docs/TDD_1669_FIT_CLOSER.md` (the user, play note 4, 2026-12-27). `fit`, Home and a play's first view leave a twentieth
   of what they fit on every side (from a quarter); the farthest zoom out shows the level's grid whole and no more
-  (`view_least`, `Impl::view_limit`), not the screen's whole room.
+  (`view_least`, `Impl::view_limit`), not the screen's whole room. A behaviour change: an author (author mode) opens on the grid whole
+  (`default_view`, `author_open`), and the way from a vessel under the tap to its fill bar is the bar's (`tap_stand_frame`).
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
