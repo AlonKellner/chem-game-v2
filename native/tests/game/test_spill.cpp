@@ -1073,18 +1073,22 @@ TEST_CASE("a shake at the fastest clock leaves the solids' room enough (Stage 16
 			ui->frame(1.0 / 60.0);
 			ui->pointer(ix, iy, false);
 			ui->key(lab::Ui::KeyText, 's');
-			// count a shake only where the vessel really was shaken: a press that did nothing would otherwise pass
-			// (found in review). The sign is `shaken_w_kg`, the shake's own work -- NOT `tilt`, which a measured run
-			// showed reads 0 throughout a shake (the shake is not a tilt of the vessel on the bench).
-			double most_work = 0.0;
+			// count a shake only where the lab really took one: a press that did nothing would otherwise pass (found
+			// in review). The sign is the lab's OWN RECORD of the hand's motion, `view().controls` -- "shake" for a
+			// stoppered vessel and "carry" for an open one. Two readings were tried first and both are blind here:
+			// `tilt`, which a measured run showed reads 0 throughout a shake (a shake is not a tilt of the vessel on
+			// the bench), and `shaken_w_kg`, which `cmd_shake` sets only for a SHUT vessel (lab_commands.cpp: `x.shaken
+			// = on && shut(x) ? ... : 0.0`) -- every vessel on these two benches is open, so it read 0 for all of them
+			// at 1x as well as at 600x. The record is set by the same command for either kind.
 			const std::string id = it.id;
+			double most_work = 0.0;
+			for (const lab::ControlSetting &c : ui->lab().view().controls) {
+				if (c.item == id && (c.control == "carry" || c.control == "shake")) {
+					most_work = std::max(most_work, c.value);
+				}
+			}
 			for (int f = 0; f < 60; ++f) {
 				ui->frame(1.0 / 60.0);
-				for (const lab::ItemView &y : ui->lab().view().items) {
-					if (y.id == id) {
-						most_work = std::max(most_work, y.shaken_w_kg);
-					}
-				}
 			}
 			if (most_work > 0.0) {
 				++shaken;
