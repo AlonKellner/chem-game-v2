@@ -114,7 +114,7 @@ TEST_CASE("pour tip: a pour under one drop from a delivery outlet gives the drop
 		CHECK(d.told_ml > 0.0);
 		CHECK(d.told_ml == doctest::Approx(law_ml(o.kind, o.nominal, 0.0728, 998.2)).epsilon(0.03));
 		CHECK(d.left_g * 1000.0 == doctest::Approx(d.told_ml * 998.2e-3 * 1e3).epsilon(0.03)); // (the mass of the drop told: 998 mg per mL)
-		CHECK(d.told_ml <= 0.078 + 1e-9); // (water's drop off a beaker's lip, 0.078 mL: a tip lets a finer drop go, or at most the lip's)
+		CHECK(d.told_ml < 0.077); // (finer than water's drop off a beaker's lip, 0.0768 mL)
 	}
 }
 
@@ -125,7 +125,7 @@ TEST_CASE("pour tip: a funnel's stem is no delivery outlet: a funnel's least is 
 		const double nominal = std::string(kind) == "separating_funnel" ? 250.0 : 100.0;
 		const Drop d = drop_of(kind, nominal, "water", 20.0);
 		MESSAGE(kind << ": drop told " << d.told_ml << " mL");
-		CHECK(d.told_ml >= 0.0765); // (the lip's drop of water, 0.0768 mL)
+		CHECK(d.told_ml == doctest::Approx(0.078).epsilon(0.03)); // (the lip's drop of water as told, 0.077 to 0.078 mL: not the tip law's 0.086 and 0.099 a funnel's stem would give, nor a pipette's 0.042)
 	}
 }
 

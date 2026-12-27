@@ -11,7 +11,7 @@ its tip, whose rim Stage 174 already used to make its drops. One law, no case fo
   Tate's law with Harkins and Brown's factor at that tip's rim: half its bore and the glass about it (`TIP_GLASS`), the outer
   rim, a wetting liquid's. Any other vessel: as before (the rim a drop of that liquid's own length lets be).
 - Tests (`native/tests/game/test_pour_tip.cpp`): the 0.2, 5 and 10 mL pipettes (tips 0.55, 0.58, 0.68 mm, from their delivery
-  times) give water drops of 0.042, 0.042, 0.043 mL (the 25 mL pipette and the burette likewise), each the law's within 3 %, and the bottle's loss the notice's drop;
+  times) give water drops of 0.042, 0.042, 0.043 mL (the 25 mL pipette: 0.86 mm bore, 0.046 mL; the 50 mL burette: 0.69 mm, 0.043 mL; the law's within 3 % for each), each the law's within 3 %, and the bottle's loss the notice's drop;
   ethanol's off the 0.2 mL tip 0.015 mL, the law's within 5 %, under water's. The law at the pharmacopoeia's medicine dropper
   (3 mm outside, USP32-NF27 <1101>: drops of water of 45 to 55 mg) gives 47.4 mg (`docs/DATA_SOURCES.md`, "The medicine
   dropper").
@@ -20,7 +20,7 @@ its tip, whose rim Stage 174 already used to make its drops. One law, no case fo
   is not the data's outside diameter (the review: the 0.2 mL pipette's rim, 2.5 mm across, is wider than its 2.4 mm capillary;
   the 5 and 10 mL pipettes' `jet_diameter_mm` of 3.0 is not used): the drops are 5 to 15 % off by it, and a cleaner rim, from the
   glassware's own outside, is the lab's outlets' to change at once, drips included, not this stage's. 0.5 and 1.2 mm are not tips
-  the lab holds; the four pipettes' 0.55 to 0.7 mm and the burette's, and the medicine dropper's 1.5 mm outer radius, bracket the use.
+  the lab holds; the four pipettes' 0.55, 0.58, 0.68 and 0.86 mm, the burette's 0.69 mm, and the medicine dropper's 1.5 mm outer radius, bracket the use.
 - Callers of `lip_drop_m3`: cmd_pour's least (Stage 1561) and its `last_drop` check of a bed dissolving under its liquid (Stage 1167,
   `lab_commands.cpp`), both a hand's request, so both read the tip.
 - Not changed: a held `rate` pour of a pipette is tilted over its lip (`set_pours`, `by_hand`): it drips the lip's drops. The
