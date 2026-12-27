@@ -147,6 +147,16 @@ double fountain_reach(double momentum, double buoyancy);
 // h: A / 2 g alpha Q h / c_p, `heat_w` the heat into its floor (W), `alpha` its liquid's expansion (1/K), `height` (m),
 // `specific_heat` (J/kg K), `field` the gravity there (m/s^2). Independent of the step and of the area
 double penetrative_power(double heat_w, double alpha, double height, double specific_heat, double field);
+// (Stage 1666, GAME_SPEC §6 Mixed by work) The liquid a bubble of volume `gas_m3` carries with it across a plane it rises
+// through, m^3: Darwin's drift (1953, Proc. Camb. Phil. Soc. 49, 342-354), a body's drift volume in potential flow its
+// added mass over the liquid's density, half its volume for a sphere. A theorem, not a measurement: a real bubble of a few
+// millimetres drags a wake too
+double bubble_drift(double gas_m3);
+// (Stage 1666) What bubbles' work `work_j` stirring a layer they rise through takes across a density step bounding it, J
+// of the column's potential energy: the step's own law, a layer driven by a buoyancy flux at its floor (Deardorff, Willis
+// and Stockton's, as penetrative_power: the gas's buoyancy flux B = g Q_G / A does rho B h A of work a second over its
+// height h, and A / 2 of that goes to the step)
+double bubbles_entrain(double work_j);
 // (Stage 112, GAME_SPEC §6, Side by side) a vessel split into a left and a right column at `share` of its round
 // cross-section (the left's, at every height): the partition's offset from the axis over the radius (-1 to 1, the
 // left of it the share), and its length across a cross-section of `area`, m

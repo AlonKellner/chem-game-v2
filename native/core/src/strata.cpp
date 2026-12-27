@@ -1941,6 +1941,18 @@ double penetrative_power(double heat_w, double alpha, double height, double spec
 	return heat_w > 0.0 && alpha > 0.0 && height > 0.0 && specific_heat > 0.0 ? 0.5 * PENETRATIVE_ENTRAINMENT * field * alpha * heat_w * height / specific_heat : 0.0;
 }
 
+// (Stage 1666) a sphere's added mass is half the liquid it displaces (Lamb, Hydrodynamics, art. 92), its drift the same
+// (Darwin 1953)
+constexpr double SPHERE_ADDED_MASS = 0.5;
+
+double bubble_drift(double gas_m3) {
+	return gas_m3 > 0.0 ? SPHERE_ADDED_MASS * gas_m3 : 0.0;
+}
+
+double bubbles_entrain(double work_j) {
+	return work_j > 0.0 ? 0.5 * PENETRATIVE_ENTRAINMENT * work_j : 0.0;
+}
+
 double fountain_reach(double momentum, double buoyancy) {
 	return momentum > 0.0 && buoyancy > 0.0 ? FOUNTAIN_HEIGHT * chem::pow(momentum, 0.75) / std::sqrt(buoyancy) : 0.0;
 }
@@ -3103,6 +3115,7 @@ void Simulation::stratify(const Column &col) {
 	struct Eddy { // (Stage 1380) the gas's dispersion across the interface under a layer, m^2/s, and the two it was between
 		Who over, under;
 		double k = 0.0;
+		double drift_m3 = 0.0; // (Stage 1666) the liquid of the lower its gas carries across with it (Darwin's drift)
 	};
 	std::vector<Eddy> eddy(n);
 	if (!world_.ideal(Ideal::Bubbling, col.top) && std::any_of(rose.begin(), rose.end(), [](double m) { return m > 0.0; })) { // (Stage 270: M off, none)
@@ -3138,7 +3151,8 @@ void Simulation::stratify(const Column &col) {
 			}
 			const double u_gas = rose[p + 1] * GAS_CONSTANT * gas_t.temperature / gas_pa / (across_m2 * step_seconds_);
 			const double paid = rho_under > rho_over ? MIXING_EFFICIENCY * u_gas * (rho_over * at.thick(p) + rho_under * at.thick(p + 1)) / (rho_under - rho_over) : std::numeric_limits<double>::infinity();
-			eddy[p] = Eddy{ who[p], who[p + 1], std::min(axial_dispersion(u_gas, 2.0 * std::sqrt(across_m2 / 3.14159265358979323846)), paid) };
+			eddy[p] = Eddy{ who[p], who[p + 1], std::min(axial_dispersion(u_gas, 2.0 * std::sqrt(across_m2 / 3.14159265358979323846)), paid),
+				bubble_drift(rose[p + 1] * GAS_CONSTANT * gas_t.temperature / gas_pa) };
 		}
 	}
 	// the layers in use stay together under the top: one with no liquid over it rises into that place. (Stage 532) Into
@@ -3641,11 +3655,77 @@ void Simulation::stratify(const Column &col) {
 	// their share of the work; a stirrer pays its own share as ever)
 	const double bubbles_from = weighs && bubbled > 0.0 ? column_potential(col, surface) : 0.0;
 	const double bubbles_share = bubbled > 0.0 ? bubbled / (world_.meta(col.top).stirring * step_seconds_ * col.share + bubbled) : 0.0;
+	// (Stage 1666, GAME_SPEC §6 Mixed by work) Two paths, not one share. What crosses a density step with the gas is its
+	// drift (bubble_drift: the lower layer's liquid in the bubbles' wake, half their volume, Darwin's), an exchange of that
+	// volume between the two, its potential energy paid from the bubbles' work and never more than it; the rest of their
+	// work stirs the layers they rise through, and what that takes across a step goes by the step's own law
+	// (bubbles_entrain, Deardorff, Willis and Stockton's), so a weak step still gives way as before and a strong one lets
+	// little more than the drift across
+	double drift_j = 0.0;
+	for (const Eddy &crossed : eddy) {
+		size_t i = n;
+		for (size_t p = 0; p + 1 < n; ++p) {
+			if (crossed.drift_m3 > 0.0 && crossed.over == who[p] && crossed.under == who[p + 1] && liquid(p) && liquid(p + 1)) {
+				i = p;
+				break;
+			}
+		}
+		double up = 0.0, down = 0.0;
+		const double vu = i < n ? solution_m3(table, state(i), volume_kelvin(i)) : 0.0, vl = i < n ? solution_m3(table, state(i + 1), volume_kelvin(i + 1)) : 0.0;
+		if (i == n || !(vu > 0.0) || !(vl > 0.0) || !liquid_density(table, state(i), kelvin(i), up) || !liquid_density(table, state(i + 1), kelvin(i + 1), down)) {
+			continue;
+		}
+		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
+		const double field = field_at(world_.meta(col.top), at.top[0] - 0.5 * (at.middle[i] + at.middle[i + 1]));
+		const double whole = vu * vl / (vu + vl);
+		double q = std::min(crossed.drift_m3, whole);
+		double per_m3 = field * (down > up ? down - up : 0.0) * (at.middle[i] - at.middle[i + 1]);
+		if (per_m3 > 0.0 && q > 0.0) {
+			per_m3 = std::max(per_m3 + mixing_work(i, q, whole, vu, vl, up, down, field) / q, 0.0);
+		}
+		if (per_m3 > 0.0) {
+			q = std::min(q, std::max(bubbled - drift_j, 0.0) / per_m3); // (the step gains no more than the bubbles' work)
+		}
+		if (!(q > 0.0)) {
+			continue;
+		}
+		drift_j += per_m3 * q;
+		const PhaseMask wet = phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous);
+		const double tu = kelvin(i), tl = kelvin(i + 1);
+		const auto share_of = [&](size_t from, double share) {
+			std::vector<SpeciesAmount> amounts;
+			const CellState &c = state(from);
+			for (size_t sp = c.amount.first(); sp < c.amount.size(); sp = c.amount.after(sp)) {
+				const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(sp) });
+				const auto part = static_cast<int64_t>(static_cast<double>(c.amount[sp]) * share);
+				if (c.amount[sp] > 0 && !d.wall && (wet & phase_bit(d.phase)) != 0 && part > 0) {
+					amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(sp) }, Amount{ part } });
+				}
+			}
+			return amounts;
+		};
+		const std::vector<SpeciesAmount> sinks = share_of(i, q / vu), rises = share_of(i + 1, q / vl);
+		if (!sinks.empty()) {
+			const Energy energy = carried_from(i, sinks, tu);
+			const double m3 = moved_m3;
+			const Refusal refused = transfer(col.up[i], col.cells[i], sinks, energy);
+			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+			moved_with(i, i + 1, m3);
+		}
+		if (!rises.empty()) {
+			const Energy energy = carried_from(i + 1, rises, tl);
+			const double m3 = moved_m3;
+			const Refusal refused = transfer(col.up[i], col.cells[i + 1], rises, energy);
+			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+			moved_with(i + 1, i, m3);
+		}
+	}
+	const double stirred_j = bubbles_entrain(std::max(bubbled - drift_j, 0.0));
 	if (blending.top.index >= 0) {
-		blending.share = blend(MIXING_EFFICIENCY * world_.meta(col.top).stirring * step_seconds_ * col.share + MIXING_EFFICIENCY * bubbled, cap); // (Stage 112: a side's share of it)
+		blending.share = blend(MIXING_EFFICIENCY * world_.meta(col.top).stirring * step_seconds_ * col.share + stirred_j, cap); // (Stage 112: a side's share of it)
 		blended_.push_back(blending);
 	} else {
-		mix(MIXING_EFFICIENCY * world_.meta(col.top).stirring * step_seconds_ * col.share + MIXING_EFFICIENCY * bubbled, false); // (Stage 112: a side's share of it)
+		mix(MIXING_EFFICIENCY * world_.meta(col.top).stirring * step_seconds_ * col.share + stirred_j, false); // (Stage 112: a side's share of it)
 	}
 	if (weighs && bubbled > 0.0) {
 		unweighed += (bubbles_from - column_potential(col, surface)) * bubbles_share;
