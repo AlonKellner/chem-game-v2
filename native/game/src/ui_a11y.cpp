@@ -103,9 +103,6 @@ a11y::Role role_of(std::string_view name) {
 		}
 		return Role::Button;
 	}
-	if (name == "ptable:compounds") {
-		return Role::Button; // (Stage 1649) a host without the strip: the table's way back to the list
-	}
 	if (name == "ptable:lanthanides" || name == "ptable:actinides") {
 		return Role::Region; // (Stage 1411, §13.33) group 3's place in periods 6 and 7: words to read
 	}
@@ -344,9 +341,6 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 	}
 	if (notebook_open) {
 		out.emplace_back("notebook", NOTEBOOK);
-	}
-	if (tab_live()) {
-		out.emplace_back("reference tab", ref_tab_rect); // (Stage 1649) the screen's right-edge tab, over the room
 	}
 	if (scanning() >= 0) { // (Stage 546)
 		out.emplace_back("scan", SCAN);
@@ -872,9 +866,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				}
 			}
 		}
-		if (name == "ptable:compounds") {
-			e.label = "compounds"; // (Stage 1649) the table's button back to the list
-		} else if (starts(name, "ptable:")) { // (Stage 1411, §13.33) a slot: its element where it is open; a hidden one, nothing of it (PT1)
+		if (starts(name, "ptable:")) { // (Stage 1411, §13.33) a slot: its element where it is open; a hidden one, nothing of it (PT1)
 			pt_said(name, e.label, e.value);
 		}
 		if (starts(name, "reference:")) { // (Stage 1486) a reference table's row, marker or "why": in words

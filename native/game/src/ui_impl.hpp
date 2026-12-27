@@ -515,58 +515,6 @@ constexpr Rect NOTICES{ DETAILS_X, 64, 520, 700 }; // the notices, over the read
 constexpr Rect DEBUG{ LEFT_OPEN, 64, 520, 1016 }; // the debug panel (§13.6; Stage 679: the debug view, on the left, the lab's middle clear between it and the details it keeps open; under Supplies or Storage open, it is not shown: Ui::Impl::debug_shown)
 constexpr Rect SCAN{ DETAILS_X - 540, 64, 530, 330 }; // (Stage 546) an analytical ultracentrifuge's scan, while it is chosen: where the notebook opens over it
 constexpr Rect NOTEBOOK{ DETAILS_X - 540, 64, 530, 1010 }; // the notebook (Stage 54), over the bench's right: beside the readout and a report
-
-// (Stage 1649, GAME_SPEC §13.27, §13.28, §13.33) the compendium's body (the list, a page, the periodic table) is laid out ONCE, in
-// the notebook's own coordinates (its DESIGN body: 530 px across, from NOTEBOOK.y + 100 down by `dh` - 100), and shown in any
-// rectangle by a uniform scale: x' = host.x + ox + (x - DESIGN.x) * s, y' = host.y + (y - DESIGN.y) * s. The notebook's
-// own is the identity (s 1, no offset, dh = NOTEBOOK.h): nothing of it moves. A host wider than the design keeps s 1 and
-// is centred; one narrower scales (s = width / 530) down to REF_MIN_S, past which it is `usable` no more (a note is drawn in
-// its place, nothing answers a press); a taller host lengthens the design (dh = 100 + height / s: the list's window and
-// the page's view grow, nothing else), a shorter one is usable down to REF_MIN_H design px of body (computed below).
-//
-// The least a body needs is COMPUTED, from the layout's own constants (reflayout::), so that a later layout change moves the floor: each
-// body's design height is the offset of its foot line from the body's top, and the floor is the largest of them. The periodic table is
-// the tallest: its last row ends at PT_Y + 8 rows + the f-block's gap + a tile, and its foot line stands under it. The list needs its
-// header and chips (LIST_TOP) and three rows in its window; a page needs its view to hold its title and a row of fields. A part of a page
-// taller than its view (a calculator's answer) is held to the view by its own rule (page_part_shown, painted clamped to the view).
-namespace reflayout {
-constexpr float BODY_TOP = 100.0f; // the design body's top, from the notebook's (the reference page's strip above it)
-constexpr float PT_PITCH_X = 27.0f, PT_PITCH_Y = 43.0f, PT_W = 25.0f, PT_H = 40.0f, PT_F_GAP = 12.0f, PT_FOOT_ROOM = 24.0f; // the table's tiles; the foot line's room under the last row
-constexpr float PT_Y_OFF = 196.0f; // the first row's top, from the notebook's
-constexpr int PT_LAST_ROW = ptable::BLOCKS[std::size(ptable::BLOCKS) - 1].row + 2; // (the f-block's second row)
-constexpr float COMP_ROW = 44.0f;
-constexpr float LIST_TOP = 280.0f, LIST_FOOT = 38.0f; // the list's window: its top from the notebook's, and the foot under it (dh - LIST_TOP - LIST_FOOT)
-constexpr float LIST_MIN_ROWS = 3.0f;
-constexpr float PAGE_TOP = 142.0f, PAGE_FOOT = 36.0f, PAGE_MIN_VIEW = 160.0f; // the page's view
-constexpr float table_body() { return PT_Y_OFF + static_cast<float>(PT_LAST_ROW) * PT_PITCH_Y + PT_F_GAP + PT_H + PT_FOOT_ROOM - BODY_TOP; }
-constexpr float list_body() { return LIST_TOP + LIST_MIN_ROWS * COMP_ROW + LIST_FOOT - BODY_TOP; }
-constexpr float page_body() { return PAGE_TOP + PAGE_MIN_VIEW + PAGE_FOOT - BODY_TOP; }
-constexpr float most(float a, float b) { return a > b ? a : b; }
-constexpr float least_body() { return most(table_body(), most(list_body(), page_body())); } // the design body's least height
-} // namespace reflayout
-constexpr float REF_DESIGN_W = NOTEBOOK.w, REF_MIN_S = 0.6f, REF_MIN_H = reflayout::least_body();
-constexpr Rect REF_DESIGN{ NOTEBOOK.x, NOTEBOOK.y + 100, NOTEBOOK.w, NOTEBOOK.h - 100 };
-struct RefMap {
-	Rect host; // where the body is shown on the screen
-	float s = 1.0f, ox = 0.0f, dh = NOTEBOOK.h; // its scale, its centring's offset, its design's height (the notebook's)
-	bool usable = true; // large enough to show: s at least REF_MIN_S, its design body at least REF_MIN_H tall
-	bool identity() const { return s == 1.0f && ox == 0.0f && host.x == REF_DESIGN.x && host.y == REF_DESIGN.y; }
-	float fx(float x) const { return identity() ? x : host.x + ox + (x - REF_DESIGN.x) * s; }
-	float fy(float y) const { return identity() ? y : host.y + (y - REF_DESIGN.y) * s; }
-	float ux(float x) const { return identity() ? x : REF_DESIGN.x + (x - host.x - ox) / s; }
-	float uy(float y) const { return identity() ? y : REF_DESIGN.y + (y - host.y) / s; }
-	Rect to_host(const Rect &r) const { return identity() ? r : Rect{ fx(r.x), fy(r.y), r.w * s, r.h * s }; }
-};
-inline RefMap ref_map_of(const Rect &host) {
-	RefMap m;
-	m.host = host;
-	m.s = host.w >= REF_DESIGN_W ? 1.0f : host.w / REF_DESIGN_W;
-	m.ox = host.w > REF_DESIGN_W ? (host.w - REF_DESIGN_W) / 2.0f : 0.0f;
-	m.dh = 100.0f + host.h / m.s;
-	constexpr float SLACK = 1.0f - 1.0e-5f; // (a rectangle the API returns as the least is not refused by a rounding in the last bit of a float)
-	m.usable = m.s >= REF_MIN_S * SLACK && host.h > 0.0f && host.h / m.s >= REF_MIN_H * SLACK;
-	return m;
-}
 constexpr Comparison::Op OPS[] = { Comparison::Above, Comparison::Below, Comparison::AtLeast, Comparison::AtMost, Comparison::Reaches, Comparison::Between, Comparison::Outside };
 constexpr const char *OP_KEYS[] = { "above", "below", "at_least", "at_most", "reaches", "between", "outside" };
 constexpr const char *SIDES[] = { "on", "off", "change" };
@@ -1352,50 +1300,14 @@ struct Ui::Impl {
 	void meet(std::string_view species); // a species met, its elements not (a look is a card's)
 	void meet_frame(); // each frame: what a vessel the player handles holds on the bench, met; the elements' table seen
 	void meet_card(const std::string &name); // a card opened (read): its substance met, its elements looked at
-	// ---- (Stage 1649, GAME_SPEC §13.27-§13.33, docs/TDD_1649_REFERENCE_BODY_IN_A_RECT.md) the body in a rectangle: the notebook's reference page
-	// (notebook_open, the reference tab, its "compounds" or "elements" entry) is one host, a rectangle the screen gives (Screen's right-edge tab:
-	// set_reference_tab) another; both show the ONE state (reference's page_open and trail, comp_table, comp_query, the scrolls). The body is
-	// painted by paint_reference_body(host), pressed by press_reference_body(host, x, y); each works in the notebook's coordinates under a RefScope
-	bool nb_body() const { return notebook_open && notebook_tab == 2 && reference_page == 1; } // (the notebook shows the compendium's body)
-	Rect ref_tab_rect; // the tab's body rectangle on the screen, where the screen last put it
-	bool ref_tab_open = false;
-	bool tab_live() const { return ref_tab_open && ref_map_of(ref_tab_rect).usable; } // (the tab shows the body now)
-	bool tab_covers(float x, float y) const { return tab_live() && ref_tab_rect.has(x, y); } // (the tab is drawn over the room there: one cover for the room, its knobs and the tree)
-	mutable const RefMap *ref_cur = nullptr; // the host a RefScope is working in (null: the default's: the notebook's, or the tab's where it alone shows)
-	bool body_hosted() const { return nb_body() || tab_live(); } // (the notebook's own reference page, or the tab the screen gave and opened: set_reference_tab)
-	std::vector<RefMap> ref_hosts() const; // the hosts showing the body now, the notebook's first
-	const RefMap *ref_host_at(float x, float y, RefMap &out) const; // the host showing the body at a point of the screen, in `out`
-	struct RefScope { // (works in a host's coordinates while it lives; nests)
-		const Impl &m;
-		const RefMap *was;
-		RefScope(const Impl &impl, const RefMap *host) : m(impl), was(impl.ref_cur) { impl.ref_cur = host; }
-		~RefScope() { m.ref_cur = was; }
-		RefScope(const RefScope &) = delete;
-		RefScope &operator=(const RefScope &) = delete;
-	};
-	void paint_ref_body(); // the compendium's body in the notebook's coordinates: a page, else the list or the table
-	void paint_reference_body(const Rect &host); // ... in `host` (to the draw list), its names laid there
-	bool press_reference_body(const Rect &host, float x, float y); // a press at a point of the screen: the body's own presses; true where it fell on `host`
-	bool body_locate(std::string_view what, Rect &r) const; // "compendium:...", "ptable:...", "page:..." in the notebook's coordinates, while the body is shown
-	bool ref_tab_press(float x, float y); // the tab's, in the order of the screen's presses
-	void paint_reference_tab(); // where the screen paints it
-	bool ref_has_strip() const { return ref_cur != nullptr ? ref_cur->identity() : (nb_body() || !tab_live()); } // (the notebook's reference strip chooses the list or the table; a host without it has its own switch)
-	static Rect pt_back_rect(); // the table's "compounds" button, where the list has its "periodic table"
-	Rect ref_panel_at(float x, float y) const; // the panel (the notebook's, the tab's) the body is shown in at a point; empty where none
 	std::string comp_query;
 	bool comp_focus = false; // the search field typed into
 	int comp_filter = 0; // compendium::STATE_FILTERS' (Stage 1581)
 	std::string comp_label; // a label chip chosen; "" none
 	float comp_from = 0.0f, comp_to = 0.0f; // the list's scroll, px: shown from `from` toward `to` since `comp_since` (SM1)
 	double comp_since = 0.0;
-	static constexpr float COMP_ROW = reflayout::COMP_ROW, COMP_HEAD = 26.0f, COMP_FADE_PX = 14.0f;
-	// (Stage 1649) the body's design height of the host in hand (ref_cur), the notebook's where none is: the list's window, the page's
-	// view and the foot stand on it (the notebook's 1010: COMP_LIST 692 tall, PAGE_VIEW NOTEBOOK.h - 178)
-	float ref_dh() const;
-	float ref_ux(float x) const { return ref_cur != nullptr ? ref_cur->ux(x) : x; } // a point of the screen in the host's design (the notebook's: itself)
-	float ref_uy(float y) const { return ref_cur != nullptr ? ref_cur->uy(y) : y; }
-	Rect ref_to_screen(const Rect &r) const { return ref_cur != nullptr ? ref_cur->to_host(r) : r; } // a box of the host's design on the screen (Stage 1649: a name's spot, a card's word)
-	Rect comp_list() const { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + reflayout::LIST_TOP, NOTEBOOK.w - 40, ref_dh() - reflayout::LIST_TOP - reflayout::LIST_FOOT }; }
+	static constexpr float COMP_ROW = 44.0f, COMP_HEAD = 26.0f, COMP_FADE_PX = 14.0f;
+	static constexpr Rect COMP_LIST{ NOTEBOOK.x + 20, NOTEBOOK.y + 280, NOTEBOOK.w - 40, 692 };
 	static Rect comp_search(); // (Stage 1411; Stage 1487: the views' switch retired, the field the full width)
 	bool compendium_shown() const { return comp_views_shown() && !comp_table; } // (the list: no page over it, Stage 1295; the tab's choice, Stage 1411)
 	struct CompEntry { // a line of the list: a letter's head or a row, at `y` from the list's top
@@ -1429,7 +1341,7 @@ struct Ui::Impl {
 	std::vector<std::string> comp_label_keys(const std::set<std::string> &met) const; // the label chips the substances MET give, ions counted, the held label always
 	float comp_chip_alpha(const std::string &name) const; // a label chip's strength now
 	float comp_scroll() const; // the scroll shown now
-	float comp_most() const { return std::max(0.0f, comp().height - comp_list().h); }
+	float comp_most() const { return std::max(0.0f, comp().height - COMP_LIST.h); }
 	void comp_scroll_by(float by);
 	void comp_changed(bool to_top = true); // the rows changed (a search, a chip: back to the top; a species met: TO_TOP false, the scroll kept)
 	Rect comp_entry_rect(const CompEntry &e) const; // where it is drawn now
@@ -1465,7 +1377,7 @@ struct Ui::Impl {
 	bool comp_table = false; // the entry's choice: "elements" the table, "compendium" the list
 	float comp_view_from = 0.0f; // the table's share shown (0 the list, 1 the table) at comp_view_since, eased toward comp_table (SM1)
 	double comp_view_since = -1.0e9;
-	bool comp_views_shown() const { return body_hosted() && page_open.empty(); } // (the list or the table: no page over them)
+	bool comp_views_shown() const { return notebook_open && notebook_tab == 2 && reference_page == 1 && page_open.empty(); } // (the list or the table: no page over them)
 	bool ptable_door() const { return ref_given(0); } // (review) the doors to the periodic table (its button, an element's slot link, an element's label chip) are the strip's "elements" entry's: not given in a puzzle
 	bool ptable_shown() const { return comp_views_shown() && comp_table; }
 	float comp_view_share() const; // the table's share shown now
@@ -1480,12 +1392,11 @@ struct Ui::Impl {
 	std::map<int, double> pt_dot_since; // a slot's "new" dot seen: when (its fade out)
 	int pt_rest_z = 0; // the slot the pointer (or the keys' focus) rests on, since pt_rest_since; 0 none
 	double pt_rest_since = 0.0;
-	static constexpr float PT_PITCH_X = reflayout::PT_PITCH_X, PT_PITCH_Y = reflayout::PT_PITCH_Y, PT_W = reflayout::PT_W, PT_H = reflayout::PT_H, PT_F_GAP = reflayout::PT_F_GAP;
-	static constexpr float PT_X = NOTEBOOK.x + 23, PT_Y = NOTEBOOK.y + reflayout::PT_Y_OFF;
+	static constexpr float PT_PITCH_X = 27.0f, PT_PITCH_Y = 43.0f, PT_W = 25.0f, PT_H = 40.0f, PT_F_GAP = 12.0f;
+	static constexpr float PT_X = NOTEBOOK.x + 23, PT_Y = NOTEBOOK.y + 196;
 	static Rect pt_cell(int column, int row); // a place of the table on the screen (column 1 to 18, row 0 to 8)
 	std::vector<ptable::Slot> pt_slots() const; // the 118, as the memory and the sources have them
-	int pt_at(float x, float y) const; // the slot at a point of the design while the table is shown; 0 none
-	int pt_at_screen(float x, float y) const; // (Stage 1649) the slot at a point of the screen, in whichever host shows the table there; 0 none
+	int pt_at(float x, float y) const; // the slot at a point of the screen while the table is shown; 0 none
 	float pt_share(const ptable::Slot &s) const; // its element's share shown (0 its "?"; to 1 as it fades open)
 	float pt_dot(const ptable::Slot &s) const; // its "new" dot's share
 	void pt_frame(); // each frame: a slot rested on (REST_S) is seen, its dot fading out
@@ -1510,9 +1421,9 @@ struct Ui::Impl {
 	mutable std::shared_ptr<const page::Works> works_read;
 	const page::Works &works() const;
 	const chemdata::Sources *sources_now() const; // trust_data.sources, read once
-	Rect page_view() const { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + reflayout::PAGE_TOP, NOTEBOOK.w - 40, ref_dh() - reflayout::PAGE_TOP - reflayout::PAGE_FOOT }; }
+	static constexpr Rect PAGE_VIEW{ NOTEBOOK.x + 20, NOTEBOOK.y + 142, NOTEBOOK.w - 40, NOTEBOOK.h - 178 };
 	static Rect page_back() { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 110, 84, 28 }; } // (Stage 1486: under the strip's second row)
-	bool page_shown() const { return body_hosted() && !page_open.empty(); }
+	bool page_shown() const { return notebook_open && notebook_tab == 2 && reference_page == 1 && !page_open.empty(); }
 	struct PagePart { // a part of the page, its rectangle on the page (x the screen's, y from the page's top)
 		// (Stage 1404) Runs: words in runs (a name's hover among them); a prediction's: Pred (its box, the result's
 		// state: working, the verdict), a toggle chip, a button, a line of its result
@@ -1549,9 +1460,9 @@ struct Ui::Impl {
 	std::string seen_key() const; // (Stage 1488) what the page's reactions stand on: the log's rows, what each hides, what was solved
 	const PageKept &page_now() const; // the page as it stands (kept by its name, the memory and the sources)
 	float page_scroll() const;
-	float page_most() const { return std::max(0.0f, page_now().height + pred_shift() - page_view().h); }
+	float page_most() const { return std::max(0.0f, page_now().height + pred_shift() - PAGE_VIEW.h); }
 	void page_scroll_by(float by);
-	Rect page_rect(const PagePart &p) const { return Rect{ p.r.x, page_view().y + p.r.y - page_scroll() + (p.layer >= 2 ? pred_shift() : 0.0f) + seen_dy(p), p.r.w, p.r.h }; }
+	Rect page_rect(const PagePart &p) const { return Rect{ p.r.x, PAGE_VIEW.y + p.r.y - page_scroll() + (p.layer >= 2 ? pred_shift() : 0.0f) + seen_dy(p), p.r.w, p.r.h }; }
 	// (Stage 1488, §13.28) the reactions seen, as the log grows with the page open (SM1): a part's layer 3 a seen row's (its
 	// index the row's), 4 a row new since the page was last laid (faded in), 5 what is under the rows. Each row's top and the
 	// rows' foot as last laid; what each row and what is under them still has to move, eased to nought from `seen_since`

@@ -1,0 +1,13 @@
+{
+ "branch": "stage-1649",
+ "kind": "check",
+ "lsf": "test_reference_body_pins.cpp",
+ "ltc": "reference body: the notebook*",
+ "made": 1798398010,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check ltc=reference body: the notebook* lsf=test_reference_body_pins.cpp",
+ "worktree": "stage-1649"
+}

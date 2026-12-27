@@ -209,8 +209,8 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 				away = panel_open(d);
 			}
 		}
-		if (const Rect shown_in = ref_panel_at(word.box.cx(), word.box.cy()); card.drawer == Drawer::None && shown_in.w > 0.0f) {
-			away = shown_in; // (Stage 1277) a name in the notebook (the compendium's rows): its card beside the notebook; (Stage 1649) or the reference tab
+		if (card.drawer == Drawer::None && notebook_open && NOTEBOOK.has(word.box.cx(), word.box.cy())) {
+			away = NOTEBOOK; // (Stage 1277) a name in the notebook (the compendium's rows): its card beside the notebook
 		}
 	} else {
 		for (const NameCard &c : name_cards) {
@@ -251,7 +251,7 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 		return r.x >= 4.0f && r.x + r.w <= 1916.0f && r.y >= top && r.y + r.h <= bottom && !meets(r, word.box) &&
 				std::none_of(vessels.begin(), vessels.end(), [&](const Rect &v) { return meets(r, v); });
 	};
-	const bool by_word = word.level == 0 && card.drawer == Drawer::None && !(ref_panel_at(word.box.cx(), word.box.cy()).w > 0.0f); // (a panel's word's card stays beside its panel)
+	const bool by_word = word.level == 0 && card.drawer == Drawer::None && !(notebook_open && NOTEBOOK.has(word.box.cx(), word.box.cy())); // (a panel's word's card stays beside its panel)
 	if (by_word && !free(card.at)) {
 		const float other = to_left ? away.x + away.w + CARD_GAP : away.x - CARD_GAP - w, under_x = std::clamp(word.box.x - CARD_PAD, 4.0f, 1916.0f - w);
 		for (const Rect &r : { Rect{ other, y, w, h }, Rect{ under_x, word.box.y - CARD_GAP - h, w, h }, Rect{ under_x, word.box.y + word.box.h + CARD_GAP, w, h } }) {
@@ -342,7 +342,7 @@ auto Ui::Impl::names_press(float x, float y, bool may_take) -> bool {
 				names_unpin();
 				return true;
 			}
-			if (const int z = it->level == 0 ? pt_at_screen(x, y) : 0; z > 0) { // (Stage 1411, §13.33) an open slot of the periodic table: its page
+			if (const int z = it->level == 0 ? pt_at(x, y) : 0; z > 0) { // (Stage 1411, §13.33) an open slot of the periodic table: its page
 				pt_open(z);
 				names_unpin();
 				return true;
