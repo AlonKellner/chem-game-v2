@@ -716,14 +716,24 @@
 			]
 		},
 		{
-			"title": "Let it cool",
-			"text": "Speed up time to 60x, and wait until the dish is back at the room's temperature.",
-			"why": "Warm air over the dish is lighter than the room's, so the balance reads low. Never weigh anything warm.",
+			"title": "Let it dry",
+			"text": "Speed up time to 60x and watch the copper dry: point at the dish, its water falls to nothing.",
+			"why": "The paper gave up its copper wet: weighed now, it would read high by the water still in it. And warm air over a dish is lighter than the room's, so the balance reads low: never weigh anything warm.",
 			"checks": [
 				{
 					"text": "the clock at 10x or more",
 					"when": {
 						"speed_at_least": 10
+					}
+				},
+				{
+					"text": "dry",
+					"wait": true,
+					"when": {
+						"item": "dish",
+						"species": "water",
+						"below_g": 0.0005,
+						"walls": true
 					}
 				},
 				{
