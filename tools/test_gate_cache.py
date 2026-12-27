@@ -461,6 +461,16 @@ check("reached: an entry that sets up or needs a fixture is not run alone",
 check("reached: a script entry (no binary of the tree) is not",
       gate_cache.reached_key("s.1", {}, {}, ["/usr/bin/python3"], "/b", None, {}, [], {}, True) is None)
 
+# (Stage 1543) a train plays every lesson its change reaches; a branch's gate and a change of the tools alone: as before
+listing1543 = {"tests": [L815("verify_golden.ammine.person"), L815("verify_golden.alum.person"), L815("verify_golden.ammine.0"),
+                         L815("verify_keys.ammine"), L815("lab_tests.a.1")]}
+lessons1543 = {"verify_golden.ammine.person", "verify_golden.alum.person"}
+for what, message, changed, want in (
+        ("a train of the game", "Merge Stage 9: x", ["native/game/src/ui.cpp"], lessons1543), ("a train, its change not known", "Merge Stage 9: x", None, lessons1543),
+        ("a train of the tools", "Merge Stage 9: x", ["tools/train.py", "docs/x.md"], set()),
+        ("a branch's gate", "", ["native/game/src/ui.cpp"], set()), ("no message at all", None, ["data/species.json"], set())):
+    check(f"lessons: {what}: {len(want)}", gate_cache.lessons_must(listing1543, message, changed) == want)
+
 # (Stage 1299) chem_tool_play_puzzle: a script that runs the tree's own tool and names nothing it reads is told apart
 with tempfile.TemporaryDirectory() as d:
     d = os.path.realpath(d)
@@ -470,6 +480,100 @@ with tempfile.TemporaryDirectory() as d:
           gate_cache.reached_key("p.1", {}, {}, runs1299, d, None, {}, [], {}, True) == "")
     check("untold: a binary's entry the impact map has no row for",
           gate_cache.reached_key("p.2", {}, {}, [os.path.join(d, "chem_tool")], d, None, {}, [], {}, True) == "")
+
+# (Stage 1520) a script entry is keyed by the scripts it runs, whatever its labels name: a small repository and ctest's own
+# list of it, selected as a gate selects. 1453 and 1481 changed remote.py, and its self-test, whose labels name two
+# other files, was a hit both times
+with tempfile.TemporaryDirectory() as d:
+    d = os.path.realpath(d)
+    build = os.path.join(d, "native", "build-core")
+    os.makedirs(build)
+    os.makedirs(os.path.join(d, "tools"))
+    os.makedirs(os.path.join(d, "data"))
+
+    def put1520(path, text):
+        with open(os.path.join(d, path), "w") as f:
+            f.write(text)
+        for table in (gate_cache._script_text, gate_cache.sha_file.__defaults__[0]):
+            table.clear()  # (a gate is a process of its own)
+    put1520("tools/check.py", "def main():\n    import helper\n    return helper.x\n# runs tools/run_by_path.sh\n")
+    put1520("tools/helper.py", "from deeper import x\n")
+    put1520("tools/deeper.py", "x = 1\n")
+    put1520("tools/run_by_path.sh", "true\n")
+    put1520("tools/other.py", "y = 1\n")
+    put1520("data/told.json", "{}\n")
+    put1520("native/build-core/CTestTestfile.cmake",
+            f'add_test(own.1 "{sys.executable}" "-I" "{d}/tools/check.py" "--self-test")\n'
+            'set_tests_properties(own.1 PROPERTIES LABELS "reads:data/told.json")\n'
+            f'add_test(own.2 "/bin/sh" "-c" "python3 \\"{d}/tools/check.py\\" --x")\n'
+            'set_tests_properties(own.2 PROPERTIES LABELS "reads:data/told.json")\n')
+    for a in (["init", "-q"], ["add", "tools", "data"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x"]):
+        subprocess.run(["git", "-C", d, *a], check=True, capture_output=True)
+    was = gate_cache.ROOT, gate_cache.CACHE, os.environ.get("GATE_IMPACT")
+    gate_cache.ROOT, gate_cache.CACHE = d, os.path.join(d, "cache.json")
+    os.environ["GATE_IMPACT"] = "0"
+
+    def runs1520(passes=False):
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = gate_cache.select(build, 1, None, True)
+        if passes:
+            kept = gate_cache.load()
+            for n in got.run:
+                gate_cache.record(kept, gate_cache.entry_of(build, n), got.keys[n], True)
+            with open(gate_cache.CACHE, "w") as f:
+                json.dump(kept, f)
+        return sorted(got.run)
+    try:
+        check("own script: never passed, both run", runs1520(passes=True) == ["own.1", "own.2"])
+        check("own script: nothing changed, both are hits", runs1520() == [])
+        put1520("tools/other.py", "y = 2\n")
+        check("own script: a script neither uses changed: hits", runs1520() == [])
+        for path, text in (("tools/check.py", "def main():\n    import helper\n    return 2\n# runs tools/run_by_path.sh\n"),
+                           ("tools/helper.py", "from deeper import x\nz = 1\n"), ("tools/deeper.py", "x = 2\n"),
+                           ("tools/run_by_path.sh", "false\n"), ("data/told.json", "[]\n")):
+            put1520(path, text)
+            check(f"own script: {path} changed is no hit, its labels on something else", runs1520(passes=True) == ["own.1", "own.2"])
+            check(f"own script: {path} as it is now passed: hits", runs1520() == [])
+        # (Stage 1543) over the limit: a script test runs where the change reaches it, and is a hit where it has passed; a
+        # train runs the lesson past every budget. own.1 is 52 s, the lesson 94 s, the budget 60 s
+        put1520("native/build-core/chem_tool", "x")
+        open(os.path.join(build, "CTestTestfile.cmake"), "a").write(
+            f'add_test(verify_golden.ammine.person "/bin/sh" "-c" "\\"{build}/chem_tool\\" verify ammine")\n'
+            'set_tests_properties(verify_golden.ammine.person PROPERTIES LABELS "reads:data/told.json")\n')
+        costs = os.path.join(d, "costs.txt")
+        open(costs, "w").write("own.1 1 52.0\nown.2 1 1.0\nverify_golden.ammine.person 1 94.0\n---\n")
+        most, gate_cache.REACHED_MOST_S = gate_cache.REACHED_MOST_S, 60.0
+        os.environ["GATE_IMPACT"], told = "1", os.environ.pop("GATE_MESSAGE", None)
+        # (a map of its own: a runner's shard has none, and with none nothing over the limit is told to be reached)
+        maps, base = os.environ.get("IMPACT_FILE"), os.environ.pop("GATE_BASE", None)
+        os.environ["IMPACT_FILE"] = os.path.join(d, "map.json")
+        open(os.environ["IMPACT_FILE"], "w").write(json.dumps({"verify_golden.ammine.person": {
+            "version": impact.VERSION, "sources": [], "data": ["data/told.json"], "test_file": None}}))
+        limited = lambda: sorted(gate_cache.select(build, 1, None, True, limits=[(costs, 11.0)]).run)
+        with contextlib.redirect_stdout(io.StringIO()):
+            as_it_was = limited()
+            put1520("tools/deeper.py", "x = 3\n")
+            changed = limited()
+            os.environ["GATE_MESSAGE"] = "Merge Stage 9: x"
+            train = limited()
+        gate_cache.REACHED_MOST_S = most
+        os.environ.pop("GATE_MESSAGE")
+        os.environ.pop("IMPACT_FILE")
+        for name, value in (("GATE_MESSAGE", told), ("IMPACT_FILE", maps), ("GATE_BASE", base)):
+            if value is not None:
+                os.environ[name] = value
+        check(f"long script test: passed as it is, no run: {as_it_was}", "own.1" not in as_it_was)
+        check(f"long script test: its script changed, it runs: {changed}", "own.1" in changed and "own.2" in changed)
+        check("lesson: past the budget, left out of a branch's gate", "verify_golden.ammine.person" not in as_it_was + changed)
+        check(f"lesson: a train runs it: {train}", "verify_golden.ammine.person" in train)
+        check("own script: one a label names already adds nothing (its passes stay)",
+              gate_cache.reads_of([f"{d}/tools/deeper.py"], {"LABELS": ["reads:tools"]}, d) == ["tools"])
+        check("own script: no label, no key (it always runs)", gate_cache.reads_of([f"{d}/tools/check.py"], {}, d) == [])
+    finally:
+        gate_cache.ROOT, gate_cache.CACHE = was[:2]
+        os.environ.pop("GATE_IMPACT", None)
+        if was[2] is not None:
+            os.environ["GATE_IMPACT"] = was[2]
 
 # (Stage 346) each entry's own time limit, from its cost: written at the end of ctest's file, made again each run
 # (Stage 379) the limits' bounds as the release tree's: the sanitizers' tree runs this with GATE_LIMIT_MAX_S=7200

@@ -74,29 +74,6 @@ void attach(lab::Lab &l) {
 
 } // namespace
 
-TEST_CASE("puzzles: 52's second portion: the strong acid tried first, a fresh portion into the vinegar meets it; or the vinegar into the strong acid's cup (Stage 1309)") {
-	const auto first = [](lab::Lab &l) {
-		must(l, tip("chalk", "cup_a", "calcium_carbonate"));
-		must(l, stir("cup_a", true));
-		must(l, wait_s(1800));
-		CHECK(grams_in(l, "cup_a", "calcium_carbonate") > 1.0);
-	};
-	auto fresh = bench_of("data/puzzles/sharp_or_deep.json");
-	first(*fresh);
-	must(*fresh, tip("chalk_2", "cup_b", "calcium_carbonate"));
-	must(*fresh, stir("cup_b", true));
-	must(*fresh, wait_s(1800));
-	must(*fresh, nlohmann::json{ { "do", "submit" }, { "item", "cup_b" }, { "slot", 1 } });
-	CHECK(all_met(*fresh));
-	auto joined = bench_of("data/puzzles/sharp_or_deep.json");
-	first(*joined);
-	must(*joined, pour("cup_b", "cup_a"));
-	must(*joined, wait_s(1800));
-	MESSAGE("the vinegar into A: " << grams_in(*joined, "cup_a", "calcium_carbonate") << " g of chalk left");
-	must(*joined, nlohmann::json{ { "do", "submit" }, { "item", "cup_a" }, { "slot", 1 } });
-	CHECK(all_met(*joined));
-}
-
 TEST_CASE("puzzles: 54, the chalk off the rust with only a strong acid: the acid alone or with table salt eats the rust; with vinegar's salt it turns to vinegar and leaves the rust (Stage 1309)") {
 	const auto play = [](const char *salt, const char *species) {
 		auto l = bench_of("data/puzzles/chalk_off_rust.json");

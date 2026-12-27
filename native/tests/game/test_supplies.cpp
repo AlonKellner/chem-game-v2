@@ -324,28 +324,39 @@ TEST_CASE("search: Supplies found with a word misspelt or in part, what it finds
 namespace {
 
 // a bench whose only supply is a beaker of water
-const char *const ONE_SUPPLY = R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
-	{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "contents": {"water": {"g": 100}}}]})";
+// (Stage 779, the mockup: a supply vessel is a tile the screen paints, no picture; a burner's box is still its picture)
+const char *const ONE_BURNER = R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+	{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})";
+
+// (Stage 779) Supplies open as a hand opens it to reach the burner's box, the pointer left in the card; where the box is
+void open_supplies(lab::Ui &ui, float &x, float &y) {
+	REQUIRE(reach::locate(ui, "item:burner", x, y));
+	ui.frame(1.0 / 60.0);
+}
+
+// how many bodies the screen's scene holds (a box drawn live is a burner's several; its picture, none)
+int bodies_of(const lab::OpticsScene &scene) {
+	return scene.table.empty() ? 0 : static_cast<int>(scene.table[0]);
+}
 
 } // namespace
 
 TEST_CASE("pictures: a supply's box is its picture, captured once of it alone, painted by the screen under the pass as the pass drew it there, and no body of the pass; given back, none is captured again (Stage 61)") {
 	std::string why;
-	auto ui = lab::Ui::open(ONE_SUPPLY, why);
+	auto ui = lab::Ui::open(ONE_BURNER, why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
-	// (Stage 679) Supplies open: the pointer over its booknote, then in the cabinet, which opens 124 px from the edge
-	float nx = 0, ny = 0;
-	REQUIRE(ui->locate("booknote:supplies", nx, ny));
-	ui->pointer(nx, ny, false);
-	ui->pointer(300.0f, ny, false);
-	ui->frame(1.0 / 60.0);
+	float bx = 0, by = 0;
+	open_supplies(*ui, bx, by); // (Stage 779: as a hand opens it)
 	// drawn live by the pass until it has its picture
 	const lab::OpticsScene &live_scene = ui->optics();
-	CHECK(lab::optics_body(live_scene, "supply:beaker") >= 0);
+	const int live_bodies = bodies_of(live_scene);
+	REQUIRE(live_bodies > 0);
+	const int x0 = static_cast<int>(bx) - 60, y0 = static_cast<int>(by) - 120, x1 = static_cast<int>(bx) + 60, y1 = static_cast<int>(by) + 40; // (about its tile: its picture over its name)
+	const float cx = bx, cy = by;
 	std::vector<std::array<double, 4>> live;
-	for (int y = 164; y < 260; y += 7) { // (its box: Stage 241, under the cabinet's tabs)
-		for (int x = 136; x < 232; x += 7) {
+	for (int y = y0; y < y1; y += 7) { // (its box, where the pass draws it)
+		for (int x = x0; x < x1; x += 7) {
 			std::array<double, 4> rgba{};
 			lab::optics_pixel(live_scene, x, y, rgba.data());
 			live.push_back(rgba);
@@ -358,23 +369,25 @@ TEST_CASE("pictures: a supply's box is its picture, captured once of it alone, p
 	CHECK_FALSE(ui->pictures_changed());
 	ui->frame(1.0 / 60.0);
 	// (the user: a picture in the scene was seen, a screen's three primaries, through the rims of what was held)
-	CHECK(lab::optics_body(ui->optics(), "supply:beaker") < 0);
+	const int pictured_bodies = bodies_of(ui->optics());
+	CHECK(pictured_bodies < live_bodies);
 	const lab::DrawList &list = ui->draw();
 	const lab::DrawCommand *painted = nullptr;
-	for (int k = 0; k < list.above; ++k) {
-		const lab::DrawCommand &c = list.commands[static_cast<size_t>(k)];
-		// (Stage 246: the beaker's box's, not a part's after it)
-		painted = c.type == lab::DrawCommand::Image && c.x <= 184.0f && c.x + c.w >= 184.0f && c.y <= 212.0f && c.y + c.h >= 212.0f ? &c : painted;
+	for (size_t k = 0; k < list.commands.size(); ++k) { // (Stage 779: Supplies a card over the room, its pictures with it)
+		const lab::DrawCommand &c = list.commands[k];
+		// (Stage 246: the box's own, not a part's after it)
+		// (Stage 779: the tile's picture over its name, the hand's place on the tile under the picture: the picture over it)
+		painted = c.type == lab::DrawCommand::Image && c.x <= cx && c.x + c.w >= cx && c.y <= cy && (painted == nullptr || c.y > painted->y) ? &c : painted;
 	}
-	REQUIRE(painted != nullptr); // under the pass
+	REQUIRE(painted != nullptr); // (painted by the screen)
 	const lab::DrawImage &picture = list.images[static_cast<size_t>(painted->first)];
 	REQUIRE(picture.rgb != nullptr);
 	double worst = 0.0;
 	size_t k = 0;
-	for (int y = 164; y < 260; y += 7) {
-		for (int x = 136; x < 232; x += 7, ++k) {
-			if (live[k][3] < 0.999) {
-				continue; // (where the pass drew nothing the picture holds the wall as painted)
+	for (int y = y0; y < y1; y += 7) {
+		for (int x = x0; x < x1; x += 7, ++k) {
+			if (live[k][3] < 0.999 || static_cast<float>(x) < painted->x || static_cast<float>(x) >= painted->x + painted->w || static_cast<float>(y) < painted->y || static_cast<float>(y) >= painted->y + painted->h) {
+				continue; // (where the pass drew nothing the picture holds the wall as painted; off the picture, not its)
 			}
 			const int px = static_cast<int>((static_cast<float>(x) - painted->x) * static_cast<float>(picture.w) / painted->w);
 			const int py = static_cast<int>((static_cast<float>(y) - painted->y) * static_cast<float>(picture.h) / painted->h);
@@ -387,14 +400,18 @@ TEST_CASE("pictures: a supply's box is its picture, captured once of it alone, p
 	MESSAGE("the picture against the pass: worst " << worst);
 	CHECK(worst < 1.5 / 255.0);
 	// given back to a screen of the same bench, it is painted at once, and nothing is captured
-	auto again = lab::Ui::open(ONE_SUPPLY, why);
+	auto again = lab::Ui::open(ONE_BURNER, why);
 	REQUIRE(again != nullptr);
 	again->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	REQUIRE_MESSAGE(again->add_pictures(kept, why), why);
 	again->capture_pictures(); // (it has every one: none to capture)
 	CHECK_FALSE(again->pictures_changed());
 	again->frame(1.0 / 60.0);
-	CHECK(lab::optics_body(again->optics(), "supply:beaker") < 0);
+	{
+		float ax = 0, ay = 0;
+		open_supplies(*again, ax, ay);
+	}
+	CHECK(bodies_of(again->optics()) == pictured_bodies);
 }
 
 TEST_CASE("pictures: a picture's key holds the renderer's, a hash of every file it is rendered by, so a picture built by another renderer is captured again (Stage 86)") {
@@ -412,15 +429,17 @@ TEST_CASE("pictures: a picture's key holds the renderer's, a hash of every file 
 	CHECK(lab::RENDERER_FILES >= 30);
 	// the pictures a screen gives say whose they are; given back, they are this renderer's
 	std::string why;
-	auto ui = lab::Ui::open(ONE_SUPPLY, why);
+	auto ui = lab::Ui::open(ONE_BURNER, why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
-	ui->frame(1.0 / 60.0);
+	float bx = 0, by = 0;
+	open_supplies(*ui, bx, by);
+	const int live_bodies = bodies_of(ui->optics());
 	ui->capture_pictures();
 	const std::string kept = ui->pictures();
 	const std::string said = std::string("\"renderer\":\"") + lab::RENDERER_KEY + "\"";
 	REQUIRE(kept.find(said) != std::string::npos);
-	auto again = lab::Ui::open(ONE_SUPPLY, why);
+	auto again = lab::Ui::open(ONE_BURNER, why);
 	REQUIRE(again != nullptr);
 	again->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	REQUIRE_MESSAGE(again->add_pictures(kept, why), why);
@@ -437,12 +456,13 @@ TEST_CASE("pictures: a picture's key holds the renderer's, a hash of every file 
 		} else {
 			theirs.replace(at, said.size(), other);
 		}
-		auto fresh = lab::Ui::open(ONE_SUPPLY, why);
+		auto fresh = lab::Ui::open(ONE_BURNER, why);
 		REQUIRE(fresh != nullptr);
 		fresh->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 		REQUIRE_MESSAGE(fresh->add_pictures(theirs, why), why);
-		fresh->frame(1.0 / 60.0);
-		CHECK(lab::optics_body(fresh->optics(), "supply:beaker") >= 0); // (drawn live by the pass: no picture of its own)
+		float fx = 0, fy = 0;
+		open_supplies(*fresh, fx, fy);
+		CHECK(bodies_of(fresh->optics()) == live_bodies); // (drawn live by the pass: no picture of its own)
 		fresh->capture_pictures();
 		CHECK(fresh->pictures_changed());
 		const std::string given = fresh->pictures();
@@ -478,6 +498,9 @@ TEST_CASE("supplies: a supply pressed is its copy in hand at its full size, simu
 	CHECK(ui->lab().last_taken() == "flask");
 	CHECK(ui->lab().digest() != start);
 	ui->pointer(sx, sy, false);
+	for (int k = 0; k < 60; ++k) { // (Stage 779: a person's second over the square, the hand's ease from its tile done)
+		ui->frame(1.0 / 60.0);
+	}
 	const float in_hand = body_width(*ui, "flask");
 	{
 		// (the user: it was drawn off the screen, held by its storage slot's place, not by where its box was pressed)
@@ -503,7 +526,9 @@ TEST_CASE("supplies: a supply pressed is its copy in hand at its full size, simu
 	ui->pointer(sx, sy, false);
 	ui->pointer(sx, sy, true);
 	ui->pointer(sx, sy, false);
-	ui->frame(1.0 / 60.0);
+	for (int k = 0; k < 60; ++k) { // (Stage 779: its landing's ease done)
+		ui->frame(1.0 / 60.0);
+	}
 	bool placed = false;
 	for (const lab::ItemView &v : ui->lab().view().items) {
 		placed = placed || (v.id == "flask" && v.place == "bench");
@@ -645,6 +670,7 @@ TEST_CASE("supplies: a flask held over Supplies sees through its glass exactly w
 		ui->pointer(fx, fy, true);
 		ui->pointer(fx, fy, false);
 		ui->pointer(x, y, false);
+		ui->hand_rests(lab::BOOKNOTE_REST_S); // (Stage 1326: held there, as a hand holds it: Supplies where it settles)
 		return glass_colours(*ui);
 	};
 	// the free lab, its boxes under the flask; and a lab whose only supply is the flask, its parts searched away (nothing
@@ -773,24 +799,28 @@ TEST_CASE("pictures: a supply's picture leaves the screen's scene as it was: the
 	// (a picture's scene was composed into the screen's own: the next one, told from the picture's, had every body new,
 	// so the pass traced every kept beam again, and what changed between the two was lost)
 	static const char *const TWO = R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
-	{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "contents": {"water": {"g": 100}}},
-	{"id": "flask", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "conical_flask", "wall_g": 100, "contents": {"water": {"g": 50}}}]})";
+	{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [12, 7], "contents": {"water": {"g": 100}}},
+	{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})";
+	// (Stage 779, the mockup: a supply vessel is a tile the screen paints, never a body of the screen's scene: the supply
+	// burner's picture made, its bodies gone from the scene, the beaker on the bench is what must be told as it was)
 	namespace L = lab::optics_layout;
 	std::string why;
 	auto ui = lab::Ui::open(TWO, why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	ui->frame(1.0 / 60.0);
-	const int beaker = lab::optics_body(ui->optics(), "supply:beaker");
+	const int beaker = lab::optics_body(ui->optics(), "beaker");
 	REQUIRE(beaker >= 0);
+	const int bodies = static_cast<int>(ui->optics().table[0]);
 	const auto content = [&](const lab::OpticsScene &scene, int b, int k) { return scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + static_cast<size_t>(k)]; };
 	REQUIRE(content(ui->optics(), beaker, 2) > 0.5); // (what lies in it is given: its content tag is its)
-	REQUIRE(ui->capture_picture("flask"));
+	REQUIRE(ui->capture_picture("burner"));
 	ui->frame(1.0 / 60.0);
 	const lab::OpticsScene &after = ui->optics();
-	const int still = lab::optics_body(after, "supply:beaker");
-	REQUIRE(still >= 0); // (not captured: drawn live)
-	// (the flask now a picture, the scene is told from the screen's last: the beaker in it, as it was; from the picture's,
-	// the beaker was new to it, -1)
+	REQUIRE(static_cast<int>(after.table[0]) < bodies); // (the burner's box a picture: its bodies gone, every lie told again)
+	const int still = lab::optics_body(after, "beaker");
+	REQUIRE(still >= 0);
+	// (the burner now a picture, the scene is told from the screen's last: the beaker in it, as it was; from the
+	// picture's, the beaker was new to it, -1)
 	CHECK(content(after, still, 31) == content(after, still, 30));
 }

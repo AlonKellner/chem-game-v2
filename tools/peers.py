@@ -139,18 +139,20 @@ def own_held(held, own):
 
 def claim(topic="", asked=None, who=None, held=None, now=None, own=None, cwd=None):
     """A number claimed under the lock: (n, None), or (None, what holds the one asked). (Stage 453) In a worktree whose
-    branch is stage-N (OWN), N is the one asked where none is, and its own branch and worktree do not hold it."""
+    branch is stage-N (OWN), N is the one asked where none is, and its own branch and worktree do not hold it. (Stage 1554)
+    Where N is claimed already, a claim of another TOPIC there is a new stage's: the next free number, never N again."""
     now = time.time() if now is None else now
     cwd = cwd or os.getcwd()
     who = who or os.environ.get("PEERS_WHO") or os.path.basename(cwd)
     held = taken_in_repo() if held is None else held
     own = own_stage(cwd) if own is None else (own or None)
-    if own is not None and asked is None:
-        asked = own
-    if asked == own:
-        held = own_held(held, own)
     with Locked():
         claims = read_json(path("claims.json"), [])
+        if own is not None and asked is None and not any(
+                c["n"] == own and topic and c.get("topic") != topic and (c.get("who") == who or c.get("cwd") == cwd) for c in claims):
+            asked = own
+        if asked is not None and asked == own:
+            held = own_held(held, own)
         mine = [c for c in claims if c["n"] == asked and (c.get("who") == who or c.get("cwd") == cwd)]
         if asked is not None and mine:  # (Stage 453) one's own claim again: it stands, nothing written
             return asked, None
@@ -284,6 +286,14 @@ def self_test():
             n8, why8 = claim("z", asked=447, held=held, who="Flame", own=447, cwd="/w/flame")
             if n8 is not None or "claimed by Dev" not in why8:
                 bad.append(f"the worktree's own number another's claim: {n8} {why8}")
+            # (Stage 1554) a new topic in a worktree whose own number is claimed: a new number, not that one again
+            kept = read_json(path("claims.json"), [])
+            top = max([*held, *(c["n"] for c in kept)])
+            new = [claim(topic, held=held, who="Dev", own=447, cwd=cwd) for topic, cwd in
+                   (("compile", "/w/dev"), ("", "/w/dev"), ("the follow-up", "/w/dev"), ("the follow-up's own", "/w/dev"))]
+            if new != [(447, None), (447, None), (top + 1, None), (top + 2, None)]:
+                bad.append(f"claims in a worktree whose own number is claimed: {new}, {top} the most before")
+            write_json(path("claims.json"), kept)
             n9, why9 = claim("z", held=held, who="Flame", own=446, cwd="/w/flame")
             if n9 is not None or "main's history" not in why9:
                 bad.append(f"the worktree's own number landed: {n9} {why9}")
@@ -348,7 +358,7 @@ def main(argv):
         if n is None:
             print(f"peers: Stage {asked or own} is taken: {why}", file=sys.stderr)
             return 1
-        print(f"Stage {n} claimed" + (" for this worktree's branch" if n == own else
+        print(f"Stage {n} claimed" + (" for this worktree's branch: its number, no new one (another topic: a new one)" if n == own else
                                       f" (the branch: git worktree add -b stage-{n} .claude/worktrees/stage-{n} origin/main)")
               + "; make claims lists the claims")
         return 0

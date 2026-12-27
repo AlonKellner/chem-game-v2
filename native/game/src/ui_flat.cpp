@@ -99,9 +99,6 @@ auto Ui::Impl::body_set(size_t b) const -> int {
 // 381) and the target bar's, the vessel it pours into
 auto Ui::Impl::bar_capture(const std::vector<OpticsBody> &bodies) -> void {
 	using namespace optics_layout;
-	if (!pouring || !bar_on || drag < 0 || drag >= static_cast<int>(view.items.size())) {
-		return;
-	}
 	const auto capture = [&](int index, std::vector<uint32_t> &colours, uint32_t &bed) {
 		if (index < 0 || index >= static_cast<int>(view.items.size())) {
 			return;
@@ -133,6 +130,16 @@ auto Ui::Impl::bar_capture(const std::vector<OpticsBody> &bodies) -> void {
 			return;
 		}
 	};
+	// (Stage 779) each card's bar, as a pour's
+	card_colours.clear();
+	for (const int k : hud_items()) {
+		auto &[colours, bed] = card_colours[view.items[static_cast<size_t>(k)].id];
+		bed = BED_COLOUR;
+		capture(k, colours, bed);
+	}
+	if (!(pouring || tap_fill >= 0) || !bar_on || drag < 0 || drag >= static_cast<int>(view.items.size())) { // (Stage 1398: a tap's fill too)
+		return;
+	}
 	capture(drag, bar_colours, bar_bed);
 	capture(pour_over, into_colours, into_bed);
 }

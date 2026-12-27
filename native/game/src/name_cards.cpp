@@ -110,6 +110,7 @@ bool content_of(std::string_view name, const chem::SpeciesTable &table, Content 
 		}
 		out.element = e;
 		out.label = e->name;
+		out.scientific = e->name;
 		out.over.push_back(Line{ { run(e->name, ACCENT, typeset::Face::Bold) }, 20.0f });
 		out.under.push_back(Line{ { run("symbol " + e->symbol, INK) }, 15.0f });
 		out.under.push_back(Line{ { run("atomic number " + std::to_string(e->z), INK) }, 15.0f });
@@ -134,6 +135,7 @@ bool content_of(std::string_view name, const chem::SpeciesTable &table, Content 
 	}
 	const std::string everyday = n != nullptr ? n->everyday : std::string();
 	out.label = everyday.empty() ? scientific : everyday;
+	out.scientific = scientific;
 	out.over.push_back(Line{ { run(out.label, ACCENT, typeset::Face::Bold) }, 20.0f });
 	if (!everyday.empty()) {
 		out.over.push_back(Line{ { run(scientific, INK) }, 15.0f });
@@ -141,7 +143,13 @@ bool content_of(std::string_view name, const chem::SpeciesTable &table, Content 
 	out.formula = typeset::formula_runs(formula, INK, 0);
 	Line made{ { run("made of", DIM) }, 15.0f };
 	std::vector<std::string> names;
-	for (const std::string &symbol : elements_in(formula)) {
+	const std::vector<std::string> symbols = elements_in(formula);
+	for (const std::string &symbol : symbols) {
+		if (!names.empty()) { // (Stage 1423, Screen's find) a comma after the name before, on its line, no name's part
+			typeset::Run comma = run(",", DIM);
+			comma.glued = true;
+			made.runs.push_back(std::move(comma));
+		}
 		const ElementFacts *e = element_of(symbol);
 		const std::string word = e != nullptr && !e->name.empty() ? e->name : symbol;
 		names.push_back(word);

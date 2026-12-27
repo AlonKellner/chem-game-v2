@@ -22,6 +22,8 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (Stage 1586) python3 -I leaves the script's own directory out
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EVERY_S = 20 * 3600     # (a day less what a quiet hour moves)
 LATEST_S = 48 * 3600    # then whether the Mac is quiet or not
@@ -108,6 +110,12 @@ def judged(code, out, s, sha, now):
         return {**s, "failed_at": now, "why": out.strip()[-300:]}
     lines = [l.strip()[3:] for l in out.splitlines() if l.startswith("  !! pace:")]
     new = {"at": now, "sha": sha, "ok": code == 0, "said": lines, "held": sha if code == 0 else s.get("held", "")}
+    # (Stage 1501) the rows at the edge of their limit, as the last passing hold left them: an alarm on one names who left it there
+    edge = re.search(r"^check_pace: edge (\{.*\})$", out, re.M)
+    if code == 0 and edge:
+        new["edge"] = json.loads(edge.group(1))
+    elif code != 0 and s.get("edge"):
+        new["edge"] = s["edge"]
     if code != 0:
         same = s.get("ok") is False and s.get("since")
         new["since"] = s["since"] if same else sha
@@ -166,6 +174,14 @@ def run():
     return code
 
 
+def held_off(people=None, short=None):
+    """(Stage 1586) Whether it is not begun now: a person plays on this Mac, or its memory is short. The next make asks again."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import memory_cap
+    import playing
+    return bool((people or playing.people)()) or (short or memory_cap.short)()
+
+
 def banner():
     """At a make: a run started (its own process) where one is due."""
     if sys.platform != "darwin" or os.environ.get("CI"):
@@ -175,6 +191,8 @@ def banner():
         return False
     tip = git("rev-parse", "origin/main").stdout.strip()
     if not due(s, tip, time.time(), busy, lambda: moved_at(s.get("sha"), tip)):
+        return False
+    if held_off():
         return False
     os.makedirs(folder(), exist_ok=True)
     with open(os.path.join(folder(), "daily.log"), "a") as log:
@@ -200,16 +218,22 @@ def alarm(s, owner_said, stages=None, now=None):
     if s.get("ok") is not False or (time.time() if now is None else now) - s.get("narrowing", 0) < NARROW_WAIT_S:
         return []
     stages = stages_of(s.get("blamed") or lands_between(s.get("held"), s["sha"])) if stages is None else stages
+    # (Stage 1501, q1523) a row found dearer that stood at the edge: the stage that last owed it, beside those that tipped it
+    edged = [(i, e) for i, e in ((i, (s.get("edge") or {}).get(i)) for i in dearer_ids(s.get("said") or [])) if e and e.get("owed_by")]
+    left = "".join(f" {i} stood at {e['of_limit']} of its limit since Stage {e['owed_by']} (its debt paid there); the stage that "
+                   f"tipped it may own only its last part." for i, e in edged)
+    owners = [f"stage-{n}" for n in stages] + [f"stage-{e['owed_by']}" for _, e in edged if e["owed_by"] not in stages]
     # (Stage 908) the newest six named, and the others said: request 555 named six of 32, read as all there were
     who = ", ".join(owner_said(n) for n in stages[:6]) + (f", or {len(stages) - 6} more landed since it held" if len(stages) > 6 else "") or "Dev (no run before it held: which stage made it dearer is to be found)"
-    return [(f"pace:{s['since'][:12]}", [f"stage-{n}" for n in stages],
+    return [(f"pace:{s['since'][:12]}", list(dict.fromkeys(owners)),
              f"ALARM: on main at {s['sha'][:9]} a long experiment costs over a quarter more than its record: {'; '.join(s['said'][:4])}"
              + (f" and {len(s['said']) - 4} more" if len(s["said"]) > 4 else "") + f". Last held at {s.get('held', '')[:9] or 'none'}. Owner: "
-             + ("one of: " if len(stages) > 1 else "") + who + ".",
+             + ("one of: " if len(stages) > 1 else "") + who + "." + left,
              "Tell the owner to make it cheaper (a new stage); a slower pace is the user's alone to accept.")]
 
 
 def self_test():
+    assert held_off(lambda: [(1, "a game")], lambda: False) and held_off(list, lambda: True) and not held_off(list, lambda: False)
     day, never = 86400, lambda: (_ for _ in ()).throw(AssertionError("asked"))
     s = {"at": 10 * day, "sha": "a", "ok": True, "held": "a"}
     assert not due(s, "b", 10 * day + 3600, never), "a day has not passed"
@@ -254,6 +278,15 @@ def self_test():
     assert judged(1, bad, {**b, "blamed": ["x"]}, "c", 6)["blamed"] == ["x"] and "blamed" not in judged(1, bad, s, "b", 5)
     many = alarm(c, said, list(range(601, 609)))[0]  # (Stage 908) the six newest named are not all: said
     assert "Stage 606, or 2 more landed since it held" in many[2] and "607" not in many[2] and len(many[1]) == 8 and "more landed" not in got[0][2], many
+    # (Stage 1501, failing until built: TDD 1501) a row the last passing hold had at the edge names the stage that last owed it
+    edge_out = ok + '\ncheck_pace: edge {"ksp": {"at": "x100 work_most", "of_limit": 0.983, "owed_by": 591}}'
+    e = judged(0, edge_out, s, "b", 5)
+    assert e["edge"] == {"ksp": {"at": "x100 work_most", "of_limit": 0.983, "owed_by": 591}}, e
+    f = judged(1, bad, e, "c", 6)
+    assert f["edge"] == e["edge"], "the last passing hold's edge kept"
+    tipped = alarm(f, said, [1307])[0]
+    assert "stage-591" in tipped[1] and "stage-1307" in tipped[1] and "ksp stood at 0.983 of its limit since Stage 591" in tipped[2], tipped
+    assert "since Stage" not in alarm(c, said, [1307])[0][2], "not at the edge: as before"
     print("pace_daily: self-test ok")
     return 0
 

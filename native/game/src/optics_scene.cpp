@@ -4176,6 +4176,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				h = fnv(other, 4 * sizeof(float), h);
 				h = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4], 4 * sizeof(float), h);
 				h = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + IDS) * 4], 2 * sizeof(float), h);
+				// (Stage 1293) and its bubbles (its vec4s 6 and 8): in no signature of its own, its pixels keyed by what they see of
+				// them, and the rays that reach it from here see them wherever they meet it
+				h = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + STEAM_VEC) * 4], 4 * sizeof(float), h);
+				h = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + 8) * 4], 4 * sizeof(float), h);
 			}
 		}
 		put(HEADER_VECS + b * BODY_VECS + SET, 2, lower ? tag(h) : 0.0);
@@ -4446,6 +4450,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(CARRY_BASE + 1 + carries, 0, b);
 				put(CARRY_BASE + 1 + carries, 1, dx);
 				put(CARRY_BASE + 1 + carries, 2, dy);
+				put(CARRY_BASE + 1 + carries, 3, 0.0);
 				++carries;
 				for (const double back : { 0.0, 1.0 }) {
 					carried_in[0] = std::min(carried_in[0], static_cast<double>(is[0]) - back * dx - 2.0);
@@ -4454,6 +4459,66 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					carried_in[3] = std::max(carried_in[3], static_cast<double>(is[1]) + is[3] - back * dy + 2.0);
 				}
 			}
+			// (Stage 1429, "What moves is shown where it is": reshaped) and each body that bends the view, as turned and of the
+			// same form as it was, whose shape changed in its own frame (a balloon filling; not a body carried, nor one growing
+			// on the screen as it is lifted nearer, which is its motion): its rectangle and its made height and width (cm) in
+			// the last RESHAPE_KEPT scenes kept, and the fewest scenes back its own size differed and its outline stood more than
+			// RESHAPED_PX from where it is (`behind`). A pixel last traced that
+			// long ago or longer shows a shape that is not this one by more than a pixel, a tile's turn up to 8 frames apart, at
+			// whatever pace it grows; as a pixel's over another when a carry moved what shows through it, it takes the same turns
+			// of their own and the fill (Stage 583) until traced. Said as a carry of no distance, marked (its w), `behind` its y
+			std::vector<std::vector<float>> outlines(static_cast<size_t>(count));
+			for (int b = 0; b < count; ++b) {
+				const int o = before[static_cast<size_t>(b)];
+				const size_t at = static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4;
+				std::vector<float> &kept = outlines[static_cast<size_t>(b)];
+				const glass::Vessel *made = scene.vessels[static_cast<size_t>(b)];
+				kept.assign(&t[at + RECT * 4], &t[at + RECT * 4] + 4);
+				kept.push_back(made != nullptr ? static_cast<float>(made->height) : 0.0f);
+				kept.push_back(made != nullptr ? static_cast<float>(made->diameter) : 0.0f);
+				if (o < 0 || !same_view || !(t[at + REFRACT * 4 + 3] > 0.5f) || static_cast<size_t>(o) >= scene.outlines.size()) {
+					continue;
+				}
+				const size_t was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
+				if (t[at + FORM * 4] != scene.table[was_at + FORM * 4] || lie_of(lies, b)[3] != lie_of(scene.lies, o)[3]) {
+					continue; // (another form, or turned: what it was is no outline of it)
+				}
+				const std::vector<float> &was = scene.outlines[static_cast<size_t>(o)];
+				kept.insert(kept.end(), was.begin(), was.begin() + static_cast<std::ptrdiff_t>(std::min(was.size(), static_cast<size_t>(OUTLINE_FLOATS * (RESHAPE_KEPT - 1)))));
+				const float *is = &t[at + RECT * 4];
+				const double tall = kept[4], wide = kept[5];
+				int behind = 0;
+				for (size_t k = OUTLINE_FLOATS; k + OUTLINE_FLOATS <= kept.size() && behind == 0 && tall > 0.0 && wide > 0.0; k += OUTLINE_FLOATS) {
+					const float *then = &kept[k];
+					// (how far its outline's edges stood from where they are, where its own size differed: a body of one size,
+					// carried or lifted nearer, none)
+					const double drift = std::max({ std::abs(static_cast<double>(is[0]) - then[0]), std::abs(static_cast<double>(is[1]) - then[1]),
+							std::abs(static_cast<double>(is[0]) + is[2] - then[0] - then[2]), std::abs(static_cast<double>(is[1]) + is[3] - then[1] - then[3]) });
+					if (drift > RESHAPED_PX && (static_cast<float>(tall) != then[4] || static_cast<float>(wide) != then[5])) {
+						behind = static_cast<int>(k / OUTLINE_FLOATS);
+					}
+				}
+				bool carried = false;
+				for (int c = 0; c < carries; ++c) {
+					carried = carried || static_cast<int>(t[static_cast<size_t>(CARRY_BASE + 1 + c) * 4]) == b;
+				}
+				if (behind == 0 || carried || carries >= CARRY_MOST) {
+					continue;
+				}
+				put(CARRY_BASE + 1 + carries, 0, b);
+				put(CARRY_BASE + 1 + carries, 1, behind);
+				put(CARRY_BASE + 1 + carries, 2, 0.0);
+				put(CARRY_BASE + 1 + carries, 3, 1.0);
+				++carries;
+				const float *then = &kept[static_cast<size_t>(behind) * OUTLINE_FLOATS];
+				for (const float *r : { is, then }) {
+					carried_in[0] = std::min(carried_in[0], static_cast<double>(r[0]) - 2.0);
+					carried_in[1] = std::min(carried_in[1], static_cast<double>(r[1]) - 2.0);
+					carried_in[2] = std::max(carried_in[2], static_cast<double>(r[0]) + r[2] + 2.0);
+					carried_in[3] = std::max(carried_in[3], static_cast<double>(r[1]) + r[3] + 2.0);
+				}
+			}
+			scene.outlines = std::move(outlines);
 			put(CARRY_BASE, 0, carries);
 			scene.carry_count = carries;
 			scene.carry_from = scene.revision;
@@ -4668,6 +4733,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					look = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4], 2 * sizeof(float), look);
 					look = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4 + 3], sizeof(float), look);
 					look = fnv(&content_tag[static_cast<size_t>(o)], sizeof(float), look);
+					look = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + STEAM_VEC) * 4], 4 * sizeof(float), look); // (Stage 1293: its bubbles, as SET's z)
+					look = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + 8) * 4], 4 * sizeof(float), look);
 					lay = fnv(&o, sizeof o, lay); // (Stage 553: all of it but where what it holds lies, and where it stands)
 					lay = fnv(&colour_tag[static_cast<size_t>(o)], sizeof(float), lay);
 					lay = fnv(ids, sizeof(float), lay);

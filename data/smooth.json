@@ -11,6 +11,11 @@
       "id": "displays",
       "what": "An instrument's display: a balance's or a meter's screen, a thermal camera's.",
       "why": "What a display shows is symbols, digits and a picture made for reading, and a real display puts a new reading up whole. Its pixels are not judged; how many differed on one is counted in each walk's report."
+    },
+    {
+      "id": "indicator_lamps",
+      "what": "An indicator lamp: a part's alarm lamp (a monitor's, a timer's), a pump's run lamp.",
+      "why": "A real indicator LED rises faster than a tick of the lab's clock: lit or out, it is a switch. Only the lamp's own pixels are not judged (what it lights about it is), and how many differed on one is counted in each walk's report. The user's words: \"There could be exceptions, like a light switch turning on, but they should be rare and explicitly excluded\"; settled through the inbox on 2026-12-25 (\"Recommendations approved\", option A of Stage 1466's question: indicator lamps beside displays)."
     }
   ]
 }

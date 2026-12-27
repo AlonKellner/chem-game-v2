@@ -78,6 +78,10 @@ struct Hand {
 	}
 	void press(const std::string &what) {
 		float px = 0.0f, py = 0.0f;
+		if (!seen(what) && seen("booknote:clock", px, py)) {
+			glide(px, py, 0.4); // (Stage 779) the notebook in the clock's menu: the hand rests on its pill, as a person's does
+			pause(0.4);
+		}
 		REQUIRE_MESSAGE(seen(what, px, py), what << " not on the screen");
 		glide(px, py, 0.4);
 		pause(0.1);
@@ -263,6 +267,13 @@ TEST_CASE("calculator screen: at a person's pace, the hand opens a page, picks t
 	CHECK(said->value.find("silver chloride") != std::string::npos);
 	CHECK(hand.drawn("They react"));
 	CHECK(hand.drawn("how far"));
+	// the answer's last lines may stand under the view's foot: a person reads on with the wheel until the line is in view
+	// (not by a count of notches: Stage 1488 moved the page's end, and the count that was enough no longer was)
+	for (int notch = 0; notch < 20 && !hand.drawn("falls "); ++notch) {
+		hand.ui->zoom(1100.0f, 600.0f, 1.0f / 1.1f);
+		hand.pause(0.12);
+	}
+	hand.pause(0.3);
 	CHECK(hand.drawn("falls "));
 	// its numbers' sources: each a marker, read unopened by the tree (whether in view or not)
 	REQUIRE(hand.element("page:source:predict:share:0"));
@@ -300,9 +311,11 @@ TEST_CASE("calculator screen: at a person's pace, a long prediction shows \"work
 	// a part under the calculator, watched each frame: the reactions' hook
 	float rx = 0.0f, ry = 0.0f;
 	REQUIRE(hand.seen("page:reactions", rx, ry));
+	// (Stage 1456) the job held at its start, so what the screen shows while one runs hangs on no pair's cost (this one,
+	// a solid dissolving into a base, took 6.6 s as one lump and takes 0.2 s in Storage's grains): under 0.3 s of the
+	// screen's clock nothing is shown; past it, "working", faded in, and the bench goes on
+	hand.ui->hold_predictions(true);
 	hand.press("page:predict:run");
-	// (about 3 s of one core: a solid dissolving into a base, the longest of the data's pairs) frames at once, under 0.3
-	// s of the screen's clock: nothing shown yet; past it, "working", faded in
 	std::vector<float> ys;
 	bool working = false, answered = false;
 	double slowest_ms = 0.0;
@@ -317,6 +330,15 @@ TEST_CASE("calculator screen: at a person's pace, a long prediction shows \"work
 		watch();
 	}
 	CHECK_FALSE(hand.seen("page:predict:working")); // (under 0.3 s: nothing shown)
+	for (int k = 0; k < 90; ++k) { // (a second and a half of the screen's clock, the job still held)
+		const auto f0 = std::chrono::steady_clock::now();
+		hand.frame();
+		slowest_ms = std::max(slowest_ms, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - f0).count());
+		watch();
+		working = working || hand.seen("page:predict:working");
+		CHECK_FALSE(hand.seen("page:predict:result"));
+	}
+	hand.ui->hold_predictions(false);
 	const auto t0 = std::chrono::steady_clock::now();
 	while (std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() < 60.0 && !answered) {
 		const auto f0 = std::chrono::steady_clock::now();
@@ -350,7 +372,8 @@ TEST_CASE("calculator screen: at a person's pace, why not, in words: none the la
 		std::vector<std::string> markers;
 	};
 	for (const Case &c : { Case{ "pet", "pmma", "Nothing the lab knows joins them", "not a claim about nature", { "page:source:predict:reach" } },
-		     Case{ "iron_ii_sulfate_aq", "zinc", "It would go, but slowly", "too little to see", { "page:source:predict:cold", "page:source:predict:hot" } },
+		     // (Stage 1456; Year1's word: it was zinc in iron(II) sulfate, slow only as one lump; iron in the acid is slow in grains too)
+		     Case{ "hydrochloric_acid_aq", "iron", "It would go, but slowly", "too little to see", { "page:source:predict:cold", "page:source:predict:hot" } },
 		     Case{ "sodium_chloride", "potassium_nitrate_aq", "It would go back", "Q is under K", { "page:source:predict:k", "page:source:predict:q" } } }) {
 		CAPTURE(c.page);
 		Hand hand;
@@ -365,6 +388,7 @@ TEST_CASE("calculator screen: at a person's pace, why not, in words: none the la
 		const std::string said = hand.element("page:predict:result")->value;
 		CHECK(said.find(c.title) != std::string::npos);
 		CHECK_MESSAGE(said.find(c.words) != std::string::npos, said);
+		MESSAGE(c.page << " with " << c.with << ": " << said);
 		hand.down_to("page:predict:note");
 		for (const std::string &m : c.markers) {
 			REQUIRE_MESSAGE(hand.seen(m), m);

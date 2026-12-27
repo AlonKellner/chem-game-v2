@@ -2,9 +2,11 @@
 // Lab opened from a bench of one vessel and run on the bench's kernel, its net processes over the whole run read as the
 // reaction signs make them (§13.24); where none joins the two substances, why not, with its numbers and their sources.
 #include "lab/predict.hpp"
+#include "lab/reference_tables.hpp"
 #include "lab/calculator.hpp"
 #include "lab/conditions.hpp"
 #include "lab/glassware.hpp"
+#include "lab/palette.hpp"
 
 #include "chem/formula.hpp"
 #include "chem/math.hpp"
@@ -20,6 +22,7 @@
 #include <cstring>
 #include <limits>
 #include <system_error>
+#include <thread>
 
 #if defined(__unix__) || defined(__APPLE__)
 #include <pthread.h>
@@ -88,18 +91,34 @@ nlohmann::json vessel(const std::string &id, int col, double ml, const nlohmann:
 		{ "contents", contents } };
 }
 
-std::string tube_bench(const Ask &ask, double celsius, const std::string &add_species, bool b_dissolved) {
+// (Stage 1456) so much of a substance as the tube takes it: a solid in the grains Storage's jar hands it out in
+// (lab/palette.hpp: so many particles to so many grams), as the bench would have it. It stood as one lump, which dissolves
+// by its film in hours; only the saturation search's fault (a step thrown past a hydrate's turn) dissolved one in time.
+nlohmann::json amount_of(const chem::SpeciesTable &table, const std::string &species, double mol) {
+	nlohmann::json out = { { "mol", mol } };
+	const chem::SpeciesId id = table.find(species);
+	if (table.has(id) && table.species(id).phase == Phase::Solid) {
+		const nlohmann::json jar = jar_amount(table, species);
+		if (jar.is_object() && jar.contains("particles") && jar.contains("g")) {
+			const double grams = mol * static_cast<double>(table.molar_mass_ug(id)) * 1e-6;
+			out["particles"] = std::max<int64_t>(1, static_cast<int64_t>(std::llround(jar.at("particles").get<double>() * grams / jar.at("g").get<double>())));
+		}
+	}
+	return out;
+}
+
+std::string tube_bench(const Ask &ask, const chem::SpeciesTable &table, double celsius, const std::string &add_species, bool b_dissolved) {
 	const double carried_g = b_dissolved ? CARRIER_SHARE * ask.water_g : 0.0;
 	nlohmann::json tube = nlohmann::json::object(), carrier = nlohmann::json::object();
 	tube["water"] = { { "g", ask.water_g - carried_g } };
-	tube[ask.a] = { { "mol", ask.mol_a } };
+	tube[ask.a] = amount_of(table, ask.a, ask.mol_a);
 	if (!add_species.empty()) {
 		tube[add_species] = { { "mol", ask.add_mol } };
 	}
 	if (carried_g > 0.0) {
 		carrier["water"] = { { "g", carried_g } };
 	}
-	carrier[ask.b] = { { "mol", ask.mol_b } };
+	carrier[ask.b] = amount_of(table, ask.b, ask.mol_b);
 	const double ml = beaker_for(ask.water_g), carrier_ml = beaker_for(std::max(carried_g, 10.0)); // (dry: a little)
 	if (ml == 0.0 || carrier_ml == 0.0) {
 		return {};
@@ -136,7 +155,7 @@ Tube run_tube(const Ask &ask, const Tables &tables, double celsius, double secon
 	std::string why;
 	const chem::SpeciesDef &b = tables.species->species(tables.species->find(ask.b));
 	const bool b_dissolved = b.phase == Phase::Aqueous;
-	const std::string bench = tube_bench(ask, celsius, add_species, b_dissolved);
+	const std::string bench = tube_bench(ask, *tables.species, celsius, add_species, b_dissolved);
 	if (bench.empty()) {
 		t.why = "no beaker the lab offers holds " + number(ask.water_g, "%.4g") + " g of water";
 		return t;
@@ -386,6 +405,45 @@ std::map<std::string, double> held(const Lab &lab, std::span<const std::string> 
 	return out;
 }
 
+// (Stage 1544) how many of HUB (the hydrogen or the hydroxide ion) each species gives up of its own, by the fast
+// equilibria, step after step: acetic acid one hydrogen ion, phosphoric acid three; magnesium hydroxide two hydroxide ions
+// (it makes water of two hydrogen ions alone); 0 where none. Not one taken from the water: Mg2+ + H2O -> MgOH+ + H+
+std::vector<int32_t> gives(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, int32_t hub) {
+	const int32_t proton = table.find("hydrogen_ion").index, water = table.find("water").index;
+	std::vector<int32_t> out(static_cast<size_t>(table.species_count()), 0);
+	std::vector<std::pair<int32_t, int32_t>> steps; // the giver, and what is left of it
+	for (const chem::Reaction &r : reactions) {
+		if (r.kinetics().law != chem::Kinetics::Law::Equilibrium && r.kinetics().law != chem::Kinetics::Law::None) {
+			continue; // (one with a rate)
+		}
+		for (const bool reactants : { true, false }) {
+			const auto from = side(r, reactants), to = side(r, !reactants);
+			const auto in = [](const auto &terms, int32_t sp) { return std::find_if(terms.begin(), terms.end(), [&](const auto &x) { return x.first == sp; }); };
+			if (from.size() == 1 && to.size() == 2 && from[0].second == 1 && !hub_id(table, from[0].first) && in(to, hub) != to.end() && in(to, hub)->second == 1) {
+				const auto &left = to[to[0].first == hub ? 1 : 0];
+				if (!hub_id(table, left.first) && left.second == 1) {
+					steps.emplace_back(from[0].first, left.first);
+				}
+			} else if (hub != proton && from.size() == 2 && in(from, proton) != from.end() && in(to, water) != to.end()) {
+				const auto &base = from[from[0].first == proton ? 1 : 0];
+				if (!hub_id(table, base.first) && base.second == 1) {
+					out[static_cast<size_t>(base.first)] = std::max(out[static_cast<size_t>(base.first)], in(from, proton)->second);
+				}
+			}
+		}
+	}
+	bool moved = true;
+	for (int pass = 0; pass < 8 && moved; ++pass) { // (no acid here gives more)
+		moved = false;
+		for (const auto &[giver, left] : steps) {
+			const int32_t n = out[static_cast<size_t>(left)] + 1;
+			moved = moved || n > out[static_cast<size_t>(giver)];
+			out[static_cast<size_t>(giver)] = std::max(out[static_cast<size_t>(giver)], n);
+		}
+	}
+	return out;
+}
+
 std::vector<Process> processes_of(const Lab &lab, std::span<const std::string> items, const std::map<std::string, double> &start, const compendium::Memory *met) {
 	std::vector<Process> out;
 	const Lab::Kept totals = lab.kept(items);
@@ -430,11 +488,38 @@ std::vector<Process> processes_of(const Lab &lab, std::span<const std::string> i
 			if (mol >= 0.0 || id == "water" || std::find(p.took.begin(), p.took.end(), formula) == p.took.end()) {
 				continue;
 			}
-			const double there = std::max(at(start, id), -mol + at(end, id));
+			double there = std::max(at(start, id), -mol + at(end, id));
+			std::string of = id;
+			// (Stage 1544) a hydrogen (or a hydroxide) ion past what was free at the start is what an acid (a solid hydroxide)
+			// held: where those that give it up fell by as much as is missing, they were there for it, and run short
+			if ((id == "hydrogen_ion" || id == "hydroxide_ion") && -mol > at(start, id) * (1.0 + SEEN_SHARE)) {
+				const std::vector<int32_t> each = gives(table, lab.tables().reactions, table.find(id).index);
+				double gave = 0.0, had = 0.0, most = 0.0;
+				std::string holder;
+				for (size_t s = 0; s < each.size(); ++s) {
+					if (each[s] == 0) {
+						continue;
+					}
+					const std::string giver(table.species(SpeciesId{ static_cast<int32_t>(s) }).id);
+					const double was = at(start, giver), fell = was - at(end, giver);
+					gave += each[s] * fell; // (what a first step leaves holds the rest still)
+					if (fell > 0.0) {
+						had += each[s] * was;
+						if (was > most) {
+							most = was;
+							holder = giver;
+						}
+					}
+				}
+				if (!holder.empty() && gave >= (-mol - at(start, id)) * (1.0 - SEEN_SHARE)) {
+					there = at(start, id) + had;
+					of = holder;
+				}
+			}
 			const double share = there > 0.0 ? std::min(1.0, -mol / there) : 1.0;
 			if (share > p.share) {
 				p.share = share;
-				p.scarcer = id;
+				p.scarcer = of;
 				took_most = -mol;
 			}
 		}
@@ -466,6 +551,13 @@ std::set<int32_t> family(const chem::SpeciesTable &table, std::span<const chem::
 	std::set<int32_t> fam{ s.index };
 	for (const auto &[ion, count] : table.as_species(s)) {
 		fam.insert(ion.index);
+	}
+	// (Stage 1544) and the hydrogen or hydroxide ion it gives up of its own, as hydrochloric acid's is of its ions
+	for (const char *ion : { "hydrogen_ion", "hydroxide_ion" }) {
+		const std::vector<int32_t> each = gives(table, reactions, table.find(ion).index);
+		if (std::any_of(fam.begin(), fam.end(), [&](int32_t s) { return each[static_cast<size_t>(s)] > 0; })) {
+			fam.insert(table.find(ion).index);
+		}
 	}
 	// (the hubs, water and its ions, are free on a side and never added: every substance's water has them)
 	for (bool grew = true; grew;) {
@@ -1037,11 +1129,7 @@ Note note_of(const chem::SpeciesTable &table, const Result &r, const Ask &ask) {
 }
 
 bool calculator_allowed(std::string_view bench_json, Where where) {
-	const nlohmann::json bench = nlohmann::json::parse(bench_json, nullptr, false);
-	if (bench.is_object() && bench.contains("tools") && bench["tools"].is_array()) {
-		return std::any_of(bench["tools"].begin(), bench["tools"].end(), [](const nlohmann::json &t) { return t.is_string() && t.get<std::string>() == "calculator"; });
-	}
-	return where != Where::puzzle;
+	return reftab::given(bench_json, where).calculator; // (Stage 1433: one rule for every aid a bench gives)
 }
 
 // ---- the job: a worker thread of its own
@@ -1054,6 +1142,7 @@ struct Job::State {
 	std::atomic<bool> done{ false };
 	double ms = 0.0;
 	bool joined = false;
+	const std::atomic<bool> *held = nullptr; // (Stage 1456) a test's hold on its start
 #ifdef LAB_PREDICT_PTHREAD
 	pthread_t thread{};
 #elif defined(_WIN32)
@@ -1062,6 +1151,9 @@ struct Job::State {
 	std::thread thread;
 #endif
 	void work() {
+		while (held != nullptr && held->load(std::memory_order_acquire)) {
+			std::this_thread::sleep_for(std::chrono::milliseconds(1));
+		}
 		const auto t0 = std::chrono::steady_clock::now();
 		result = predict(ask, tables, met ? &*met : nullptr, sources);
 		ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
@@ -1087,9 +1179,10 @@ namespace {
 constexpr size_t JOB_STACK = size_t{ 8 } << 20;
 } // namespace
 
-Job::Job(Ask ask, Tables tables, std::optional<compendium::Memory> met, const chemdata::Sources *sources) :
+Job::Job(Ask ask, Tables tables, std::optional<compendium::Memory> met, const chemdata::Sources *sources, const std::atomic<bool> *held) :
 		state_(std::make_unique<State>()) {
 	State &s = *state_;
+	s.held = held;
 	s.ask = std::move(ask);
 	s.tables = tables;
 	s.met = std::move(met);

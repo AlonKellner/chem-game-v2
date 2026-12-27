@@ -1600,7 +1600,7 @@ bool column_held_off(const StepTrace &trace, const Chains &chains, size_t top) {
 	return false;
 }
 
-Violations check_L1(const SpeciesTable &table, const StepTrace &trace) {
+Violations check_CL1(const SpeciesTable &table, const StepTrace &trace) {
 	Violations out;
 	const size_t cells = trace.after.cells.size();
 	const Chains chains = chains_of(trace);
@@ -1619,7 +1619,7 @@ Violations check_L1(const SpeciesTable &table, const StepTrace &trace) {
 				const CellState &c = trace.after.cells[static_cast<size_t>(at)];
 				const bool none = std::all_of(c.amount.begin(), c.amount.end(), [](int64_t a) { return a == 0; });
 				if (!none && gap) {
-					out.push_back(text("L1: step %lld: layer %lld of column %lld holds something under an empty layer", static_cast<long long>(trace.step), static_cast<long long>(at),
+					out.push_back(text("CL1: step %lld: layer %lld of column %lld holds something under an empty layer", static_cast<long long>(trace.step), static_cast<long long>(at),
 							static_cast<long long>(top)));
 					break;
 				}
@@ -1634,7 +1634,7 @@ Violations check_L1(const SpeciesTable &table, const StepTrace &trace) {
 		const double holds = m.sealed ? m.column_volume : std::max(m.column_volume + m.brim - m.swell, 0.0); // (Stage 768)
 		if (m.column_volume > 0.0 && (m.volume > m.column_volume * (1.0 + 1e-12) || held > holds * (1.0 + 1e-9))) {
 			char buffer[240];
-			std::snprintf(buffer, sizeof buffer, "L1: step %lld: column %lld of %.6g m^3 has a top of %.6g m^3 and holds %.6g m^3 of solids and liquids", static_cast<long long>(trace.step),
+			std::snprintf(buffer, sizeof buffer, "CL1: step %lld: column %lld of %.6g m^3 has a top of %.6g m^3 and holds %.6g m^3 of solids and liquids", static_cast<long long>(trace.step),
 					static_cast<long long>(top), m.column_volume, m.volume, held);
 			out.push_back(buffer);
 		}
@@ -1642,7 +1642,7 @@ Violations check_L1(const SpeciesTable &table, const StepTrace &trace) {
 	return out;
 }
 
-Violations check_L2(const SpeciesTable &table, const StepTrace &trace) {
+Violations check_CL2(const SpeciesTable &table, const StepTrace &trace) {
 	Violations out;
 	const size_t cells = trace.after.cells.size();
 	if (trace.meta.size() != cells) {
@@ -1658,7 +1658,7 @@ Violations check_L2(const SpeciesTable &table, const StepTrace &trace) {
 		const bool split = heads.size() == 2;
 		const bool kept = !column_held_off(trace, chains, top); // (Stage 266: what its contents are is stratifying's)
 		if (heads.size() > 2) {
-			out.push_back(text("L2: step %lld: column %lld has %lld sides", static_cast<long long>(trace.step), static_cast<long long>(top), static_cast<long long>(heads.size())));
+			out.push_back(text("CL2: step %lld: column %lld has %lld sides", static_cast<long long>(trace.step), static_cast<long long>(top), static_cast<long long>(heads.size())));
 			continue;
 		}
 		double shares = 0.0;
@@ -1675,7 +1675,7 @@ Violations check_L2(const SpeciesTable &table, const StepTrace &trace) {
 				side_of[static_cast<size_t>(at)] = static_cast<int32_t>(k);
 				if (m.share != head.share || m.side != head.side || m.held != head.held || !(m.divider == head.divider) || (split ? !(m.share > 0.0) : m.share != 0.0) ||
 						(!split && m.divider.thickness != 0.0)) {
-					out.push_back(text("L2: step %lld: layer %lld of column %lld stands on another side, or another share, than its column's head", static_cast<long long>(trace.step),
+					out.push_back(text("CL2: step %lld: layer %lld of column %lld stands on another side, or another share, than its column's head", static_cast<long long>(trace.step),
 							static_cast<long long>(at), static_cast<long long>(top)));
 					break;
 				}
@@ -1700,13 +1700,13 @@ Violations check_L2(const SpeciesTable &table, const StepTrace &trace) {
 			}();
 			if (kept && split && other_holds && whole > 0.0 && held > head.share * whole * (1.0 + 1e-9)) {
 				char buffer[200];
-				std::snprintf(buffer, sizeof buffer, "L2: step %lld: a side of column %lld holds %.6g m^3, past its share of the vessel", static_cast<long long>(trace.step),
+				std::snprintf(buffer, sizeof buffer, "CL2: step %lld: a side of column %lld holds %.6g m^3, past its share of the vessel", static_cast<long long>(trace.step),
 						static_cast<long long>(top), held);
 				out.push_back(buffer);
 			}
 		}
 		if (split && (std::fabs(shares - 1.0) > 1e-12 || sides != 3)) {
-			out.push_back(text("L2: step %lld: the two sides of column %lld are not a left and a right that share it whole", static_cast<long long>(trace.step), static_cast<long long>(top)));
+			out.push_back(text("CL2: step %lld: the two sides of column %lld are not a left and a right that share it whole", static_cast<long long>(trace.step), static_cast<long long>(top)));
 		}
 	}
 	// a side edge joins a layer to one beside it: of one vessel, on the other side
@@ -1717,14 +1717,14 @@ Violations check_L2(const SpeciesTable &table, const StepTrace &trace) {
 		}
 		const auto a = static_cast<size_t>(e.a.index), b = static_cast<size_t>(e.b.index);
 		if (a >= cells || b >= cells || top_of[a] < 0 || top_of[a] != top_of[b] || side_of[a] == side_of[b] || e.column) {
-			out.push_back(text("L2: step %lld: side edge %lld joins no two layers beside each other", static_cast<long long>(trace.step), static_cast<long long>(i)));
+			out.push_back(text("CL2: step %lld: side edge %lld joins no two layers beside each other", static_cast<long long>(trace.step), static_cast<long long>(i)));
 		}
 	}
 	return out;
 }
 
-// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") L3: a mouth's terms and its membrane edges
-Violations check_L3(const SpeciesTable &, const StepTrace &trace) {
+// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") CL3: a mouth's terms and its membrane edges
+Violations check_CL3(const SpeciesTable &, const StepTrace &trace) {
 	Violations out;
 	const size_t cells = trace.after.cells.size();
 	if (trace.meta.size() != cells) {
@@ -1764,7 +1764,7 @@ Violations check_L3(const SpeciesTable &, const StepTrace &trace) {
 				std::isfinite(mouth.area) && mouth.membrane.water_permeability > 0.0;
 		good[top] = ok ? 1 : 0;
 		if (!ok) {
-			out.push_back(text("L3: step %lld: column %lld's mouth is into no other whole vessel's liquid, or its height, area or membrane is none", static_cast<long long>(trace.step),
+			out.push_back(text("CL3: step %lld: column %lld's mouth is into no other whole vessel's liquid, or its height, area or membrane is none", static_cast<long long>(trace.step),
 					static_cast<long long>(top)));
 		}
 	}
@@ -1777,7 +1777,7 @@ Violations check_L3(const SpeciesTable &, const StepTrace &trace) {
 		const auto a = static_cast<size_t>(e.a.index), b = static_cast<size_t>(e.b.index);
 		const int32_t ta = a < cells ? top_of[a] : -1, tb = b < cells ? top_of[b] : -1;
 		if (ta < 0 || tb < 0 || ta == tb || trace.meta[static_cast<size_t>(ta)].mouth.into != tb || !good[static_cast<size_t>(ta)] || e.column || e.side || e.phases != PHASES_LIQUID) {
-			out.push_back(text("L3: step %lld: membrane edge %lld joins no mouth's column to the one it stands in", static_cast<long long>(trace.step), static_cast<long long>(i)));
+			out.push_back(text("CL3: step %lld: membrane edge %lld joins no mouth's column to the one it stands in", static_cast<long long>(trace.step), static_cast<long long>(i)));
 		}
 	}
 	return out;
@@ -3492,7 +3492,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_X4, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_L3, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_EM1, check_BL1, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1, check_BF1, check_BF2, check_FP1, check_CC1 }) { // (Stage 1041: CC1, the field split gone)
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_X4, check_S1, check_V1, check_V3, check_V4, check_CL1, check_CL2, check_CL3, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_EM1, check_BL1, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1, check_BF1, check_BF2, check_FP1, check_CC1 }) { // (Stage 1041: CC1, the field split gone)
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}

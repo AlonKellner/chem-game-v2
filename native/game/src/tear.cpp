@@ -429,6 +429,15 @@ void TearMarks::add(const std::string &mark, int frame, const TearFrame &t) {
 			if (m->o50++ == 0) {
 				m->o50_first = "frame " + std::to_string(frame) + ": " + broken;
 			}
+			// every clause the frame breaks (check_O50 tells the first alone), and the holes' share where they are one
+			const TearLimits l{};
+			const double changed = static_cast<double>(t.changed);
+			const bool ghost = t.ghost > l.few && static_cast<double>(t.ghost) > l.ghosts * changed;
+			const bool hole = t.hole > l.few && static_cast<double>(t.hole) > l.holes * changed;
+			const bool share = t.torn() > l.few && t.share() > l.share;
+			std::string clauses = std::string(ghost ? "+ghost" : "") + (hole ? "+hole" : "") + (share ? "+share" : "");
+			clauses = clauses.empty() ? std::string("share") : clauses.substr(1);
+			m->o50_frames.push_back({ frame, clauses, 100.0 * (hole ? static_cast<double>(t.hole) : ghost ? static_cast<double>(t.ghost) : t.share() * changed) / std::max(changed, 1.0) });
 		}
 		if (rest) {
 			++m->rest_frames;
@@ -516,6 +525,15 @@ std::string TearMarks::record(const std::string &id, int step) const {
 				m.rest_frames > 0 ? 100.0 * m.rest_share_sum / static_cast<double>(m.rest_frames) : 0.0, m.rest_over_frames > 0 ? 100.0 * m.rest_over_share_sum / static_cast<double>(m.rest_over_frames) : 0.0,
 				100.0 * m.jump_sum / n, 100.0 * m.jump_worst, m.over_frames > 0 ? 100.0 * m.over_jump_sum / static_cast<double>(m.over_frames) : 0.0);
 		record += row;
+		if (m.o50 > 0) { // (Stage 1597) the frames O50 does not hold in, before the row's closing brace
+			std::string frames = ", \"o50_frames\": [";
+			for (size_t k = 0; k < m.o50_frames.size(); ++k) {
+				char one[96];
+				std::snprintf(one, sizeof one, "%s[%d, \"%s\", %.2f]", k ? ", " : "", m.o50_frames[k].frame, m.o50_frames[k].clause.c_str(), m.o50_frames[k].percent);
+				frames += one;
+			}
+			record.insert(record.size() - 1, frames + "]");
+		}
 		first = false;
 	}
 	return record + "}}\n";

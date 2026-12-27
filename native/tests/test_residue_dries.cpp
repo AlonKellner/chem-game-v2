@@ -3,7 +3,8 @@
 // These cases print what the kernel holds: the water's activity, its effective vapour pressure against the gas's,
 // the ionic strength against the activity model's range (MOST_IONIC_STRENGTH), each step. (Stage 944, part 1) The real
 // exits: anhydrous aluminium sulfate and burnt alum crystallize out of a solution at the range's edge; the acid's own way
-// out, and the water a solution keeps there, are not this stage's (ROADMAP T-CORE-PSC).
+// out, and the water a solution keeps there, are not this stage's (ROADMAP T-CORE-PSC). (Stage 1393) The alum's residue
+// gives its water up: its joint solve no longer swings at the range's edge.
 #include "tables.hpp"
 #include "chem/builtin_ids.hpp"
 #include "chem/sim.hpp"
@@ -90,6 +91,22 @@ void report(const Simulation &sim, const std::string &label) {
 	MESSAGE(label << ": AlOH2+ " << mol_of(st, aluminium_hydroxo_ion) / std::max(kg, 1e-30) << " m; affinities: " << off);
 }
 
+// (Stage 1393) the quanta of hydrogen atoms the cell holds, in every species
+int64_t hydrogen_quanta(const Simulation &sim) {
+	const SpeciesTable &table = builtin_species();
+	int h = -1;
+	for (int e = 0; e < table.element_count(); ++e) {
+		h = table.element(e).symbol == "H" ? e : h;
+	}
+	REQUIRE(h >= 0);
+	const CellState &st = sim.world().snapshot_cell(CellId{ 0 });
+	int64_t held = 0;
+	for (int s = 0; s < table.species_count(); ++s) {
+		held += st.amount[static_cast<size_t>(s)] * table.species(SpeciesId{ s }).atoms[static_cast<size_t>(h)];
+	}
+	return held;
+}
+
 double water_g(const Simulation &sim) {
 	return mol_of(sim.world().snapshot_cell(CellId{ 0 }), builtin::water) * 18.015;
 }
@@ -113,7 +130,7 @@ TEST_CASE("diagnosis: dilute sulfuric acid in dry air at 450 C keeps its water a
 	CHECK(water_g(sim) > 1e-3); // the fault, T-CORE-PSC's: the water stays (a fix turns this round)
 }
 
-TEST_CASE("diagnosis: alum's residue held at 447 C gives its aluminium up as burnt alum, and keeps some of its liquid water with the potassium and the acid (Stage 944)") {
+TEST_CASE("alum's residue held at 447 C gives its aluminium up as burnt alum, and its liquid water to the air (Stages 944, 1393)") {
 	// what the crucible holds on Stage 773's branch (inbox q608): 0.163 g of water, Al(OH)3 0.092 g, KHSO4 0.341 g, and
 	// the rest of a gram of alum's aluminium and sulfate dissolved (0.93 mmol Al3+, 1.71 mmol of sulfate, charge balanced
 	// by the bisulfate), in 0.5 mol of dry air, at 447 C
@@ -123,6 +140,8 @@ TEST_CASE("diagnosis: alum's residue held at 447 C gives its aluminium up as bur
 			720.15, 720.15, 1e6, 0.5);
 	sim.set_step_seconds(1.0);
 	report(sim, "residue, start");
+	const int64_t hydrogen_was = hydrogen_quanta(sim);
+	const double steam_mol = mol_of(sim.world().snapshot_cell(CellId{ 0 }), steam), water_mol = mol_of(sim.world().snapshot_cell(CellId{ 0 }), water);
 	for (int step = 1; step <= 300; ++step) {
 		sim.step();
 		if (step % 60 == 0) {
@@ -131,7 +150,15 @@ TEST_CASE("diagnosis: alum's residue held at 447 C gives its aluminium up as bur
 	}
 	// (part 1) the dissolved aluminium has a solid to go to: none of it is left in the liquid
 	CHECK(mol_of(sim.world().snapshot_cell(CellId{ 0 }), aluminium_ion) < 1e-9);
-	CHECK(water_g(sim) > 1e-3); // the fault, T-CORE-PSC's: the potassium and the acid keep their water at the edge
+	// (Stage 1393, part 2) Stage 944 found 0.163 g of the liquid's water kept at the range's edge with the potassium and
+	// the acid (T-CORE-PSC's fault: the joint solve of the strong film swung to its last round and gave up). Steepened
+	// by each species' own activity coefficient it comes to rest: KHSO4 at 447 C keeps no liquid water. Dried, not
+	// lost: every hydrogen atom is still the cell's, and the water went to the air as steam
+	CHECK(water_g(sim) < 1e-3);
+	CHECK(hydrogen_quanta(sim) == hydrogen_was);
+	const double steam_now = mol_of(sim.world().snapshot_cell(CellId{ 0 }), steam);
+	MESSAGE("steam " << steam_mol << " to " << steam_now << " mol; the liquid's water " << water_mol << " mol");
+	CHECK(steam_now - steam_mol > 0.9 * water_mol);
 }
 
 TEST_CASE("a gram of alum and 15 mg of its acid liquor heated to 447 C dry: the liquor's aluminium comes out of it with no potassium to take it (Stage 944)") {

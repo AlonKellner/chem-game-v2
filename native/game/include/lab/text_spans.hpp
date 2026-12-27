@@ -17,6 +17,14 @@ class SpeciesTable;
 
 namespace lab::typeset {
 
+// (Stage 1173, §13.29) a mark drawn as lines in place of text, a fixed width in ems of its run's size: the reaction arrow,
+// which the bundled face has not (a Line, its shaft, and a Polygon, its head)
+enum class Mark : int32_t { None = 0, Arrow = 1 };
+inline constexpr float ARROW_EM = 1.25f; // its width
+inline constexpr float ARROW_AXIS_EM = 0.32f; // its shaft over the baseline: the middle of the face's "+"
+inline constexpr float ARROW_HEAD_EM = 0.32f; // its head's length; half as high on each side of the shaft
+inline constexpr float ARROW_PAD_EM = 0.12f; // room at each end
+
 struct Run {
 	std::string text;
 	Face face = Face::Regular;
@@ -28,13 +36,14 @@ struct Run {
 	std::string hover; // "" none; else the name Ui::locate and Ui::name_at know its box by (a name's "name:<species>")
 	bool glued = false; // on the line of the run before it, always (a word's subscript, a name's formula)
 	float gap_em = 0.0f; // room before it, in ems of the line's size
+	Mark mark = Mark::None; // (Stage 1173) a mark in place of its text (its text then "")
 	bool operator==(const Run &) const = default;
 };
 
 // a run's size and its baseline's drop below the line's (negative: lifted), at a line of `size` pixels
 float size_of(const Run &r, float size);
 float drop_of(const Run &r, float size);
-// TX1: a run's width, its text's advances at its size (its gap apart)
+// TX1: a run's width, its text's advances at its size (its gap apart); a mark's, its fixed ems at its size
 double width_of(const Run &r, float size);
 // a line's width: each run's gap and width
 double width_of(std::span<const Run> line, float size);
@@ -47,16 +56,22 @@ struct Placed {
 // a line of runs from (x, y), y its baseline: each run where it is drawn, one after another
 std::vector<Placed> lay(std::span<const Run> line, float x, float y, float size);
 // TX1 (§18): a line laid from x is its advances: each run's size its level's, its width its text's advances at that
-// size, its x where the one before ends and its gap; "" when it holds, else what fails (starting "TX1")
+// size (a mark's, its fixed ems: Stage 1173), its x where the one before ends and its gap; "" when it holds, else what fails (starting "TX1")
 std::string check_TX1(std::span<const Run> line, std::span<const Placed> laid, float x, float size);
 // the box a laid run covers on the screen: its face's ascender over its baseline to its descender under
 struct Box {
 	float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
 };
 Box box_of(const Run &r, const Placed &p);
+// (Stage 1173) an arrow mark laid at `p`: its shaft from (x0, y) to (x1, y), its head the triangle (x1, y), (hx, y - hh),
+// (hx, y + hh), its lines `stroke` wide
+struct ArrowShape {
+	float x0 = 0.0f, x1 = 0.0f, y = 0.0f, hx = 0.0f, hh = 0.0f, stroke = 1.0f;
+};
+ArrowShape arrow_of(const Placed &p);
 
 // runs wrapped into lines no wider than `width` at `size` (a word wider alone has a line of its own): a run is broken only
-// at its spaces, a run with a hover name never, a glued run never from the one before; the spaces at a break dropped
+// at its spaces, a run with a hover name never (nor a mark), a glued run never from the one before; the spaces at a break dropped
 std::vector<std::vector<Run>> wrap(std::span<const Run> runs, float size, float width);
 
 // a block of runs: wrapped to `width` (wrap) and each line laid from x, its first baseline y, the next LINE_EM of the size

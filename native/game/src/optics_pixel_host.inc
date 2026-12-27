@@ -78,6 +78,10 @@ inline vec4 scene_vec(int i) {
 inline real display_exposure() {
 	return static_cast<real>(current->exposure);
 }
+// (Stage 1275) the room's lights' level the scene is shown at (its white 100 cd/m2 at 1)
+inline real display_level() {
+	return static_cast<real>(current->lights_level);
+}
 inline real row_value(int i) {
 	return current->rows[static_cast<size_t>(i)];
 }
@@ -294,6 +298,18 @@ inline vec4 anchor_vec(int which, int x, int y) {
 // (Stage 352) where they are, a part that cannot be put apart has no correction, as on the GPU's full pass
 // (parts_frames: the pixel's step is the full pass's of frames that read parts apart, a sensor's display's too)
 thread_local bool parts_apart = false, parts_blind = false, parts_frames = false;
+// (Stage 1332) the glare's store and head (lab::optics_glare_drawn's: the GPU's are its buffer's)
+thread_local std::vector<vec3> *glare_store = nullptr;
+thread_local const real *glare_heads = nullptr;
+inline vec3 glare_get(int i) {
+	return (*glare_store)[static_cast<size_t>(i)];
+}
+inline void glare_set(int i, const vec3 &c) {
+	(*glare_store)[static_cast<size_t>(i)] = c;
+}
+inline real glare_head(int i) {
+	return glare_heads[i];
+}
 #define OPTICS_CORRECTIONS_APART 1
 #define CORRECTIONS_IN_PLACE (!parts_frames)
 #include "../shader/optics_pixel.glsl"
@@ -555,10 +571,13 @@ struct Frames final : OpticsFramesCore {
 				if (!carried_from(from.key)) {
 					continue; // (the wall's: nothing of the body's to carry)
 				}
+				if (to_double(carry_reshaped) > 0.0 && !carry_behind(real(i < waited_.size() ? static_cast<double>(waited_[i]) : 0.0))) {
+					continue; // (Stage 1429: reshaped, and stepped since its outline stood a pixel away: it goes on as it is)
+				}
 				// (Stage 583) one over another body whose carried picture is not the one that stood here: marked (the wall's
 				// stood here: so too); a free move's pixels are not (carry_over: carry_at's, this pixel's)
 				const PixelState &here = was[static_cast<size_t>(row - r0) * static_cast<size_t>(across) + static_cast<size_t>(col - c0)];
-				const bool apart = carry_over && (!carried_from(here.key) || seen_apart(seen_plain(from), seen_plain(here)));
+				const bool apart = to_double(carry_reshaped) > 0.0 || (carry_over && (!carried_from(here.key) || seen_apart(seen_plain(from), seen_plain(here)))); // (Stage 1429: or reshaped)
 				states_[i].s = carried_state(from, carry_key);
 				if (apart) {
 					states_[i].s.key.w = CARRIED_APART;
@@ -796,10 +815,13 @@ struct Frames final : OpticsFramesCore {
 						// sample's as many times over; how many came before it as below)
 						// (Stage 583) one that looks through a carried vessel and another that stood, its carried picture not the
 						// one that stood at its place: among its own, by their count
-						const bool urgent = f.carry && to_double(st.key.w) == to_double(CARRIED_APART) && carried_over_another(q);
+						const bool urgent = f.carry && to_double(st.key.w) == to_double(CARRIED_APART) && (carried_over_another(q) || carried_reshaped(q)); // (Stage 1429: or reshaped)
 						const double whole = static_cast<double>(step_) * step_, before_it = static_cast<double>((urgent ? urgent_of : moved_of)[static_cast<size_t>(row)]++) * h_;
 						const real found = real(f.turns_unforeseen ? 0.0 : before_it * whole);
-						const real stride = urgent ? urgent_stride(real(f.urgent_kept * whole), found) : moved_stride(real(f.moved_kept * whole), found);
+						// (Stage 1429) one behind its reshaped body: traced at once, a neighbour's picture through a lens that grew being
+						// what stood here before (the fill's, a pixel or two aside)
+						const bool behind_reshaped = urgent && carried_reshaped(q);
+						const real stride = behind_reshaped ? real(1.0) : urgent ? urgent_stride(real(f.urgent_kept * whole), found) : moved_stride(real(f.moved_kept * whole), found);
 						const int turn_frame = f.turns_blind ? 0 : f.number;
 						if (!(urgent && f.urgent_interleaved ? interleaved_turn(col, row, turn_frame, stride) : colour_turn(centre, turn_frame, stride))) {
 							st.aux.w = 0.0;

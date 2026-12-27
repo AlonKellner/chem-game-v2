@@ -169,11 +169,14 @@ TEST_CASE("deposits: with no iodine no iodine deposits: what its walls take is t
 	auto l = open(false);
 	ok(*l, R"({"do": "stand", "item": "finger", "in": "beaker"})");
 	ok(*l, R"({"do": "wait", "seconds": 30})");
+	int water = 0; // (Stage 1508) the name's second half: with no deposit at all its one check passed with none
 	for (const lab::ItemView &v : l->view().items) {
 		for (const lab::ItemView::Deposit &d : v.deposits) {
 			CHECK(d.species != "iodine");
+			water += d.species == "water" ? 1 : 0;
 		}
 	}
+	CHECK(water > 0);
 }
 
 // (Stage 425, decision 6) a deposit's crystals come and grow through size nought: its coat grown in small steps, every

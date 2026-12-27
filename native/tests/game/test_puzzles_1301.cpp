@@ -95,13 +95,17 @@ TEST_CASE("puzzles: 39, hot without a fire: the water leaves saltpetre lying, an
 	CHECK(all_met(*l));
 }
 
-TEST_CASE("puzzles: 40, salt from two that bite: the acid boiled alone and the soda boiled alone each stay a syrup with no salt; both into the dish boil dry to 2.3 g of table salt (Stage 1301)") {
+TEST_CASE("puzzles: 40, salt from two that bite: the acid boiled alone goes whole and the soda boiled alone stays a syrup, neither with any salt; both into the dish boil dry to 2.3 g of table salt (Stage 1301)") {
 	for (const char *one : { "acid", "soda" }) {
 		auto l = bench_of("data/puzzles/salt_from_two.json");
 		heat(*l, one, 0.3);
 		must(*l, wait_s(1800));
 		MESSAGE(std::string(one) << " boiled alone: " << grams_in(*l, one, "water") << " g of water, " << grams_in(*l, one, "sodium_chloride") << " g of salt");
-		CHECK(grams_in(*l, one, "water") > 1);
+		if (std::string(one) == "acid") {
+			CHECK(grams_in(*l, one, "water") < 1e-3); // (Stage 1364: its hydrogen chloride leaves with its water)
+		} else {
+			CHECK(grams_in(*l, one, "water") > 1);
+		}
 		CHECK(grams_in(*l, one, "sodium_chloride") == 0);
 		CHECK_FALSE(all_met(*l));
 	}

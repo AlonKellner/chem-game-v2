@@ -1046,7 +1046,9 @@ TEST_CASE("experiment quota: followed with its own gestures, strict, planned fro
 	}
 	const double crop = p.grams("dish", "copper_sulfate_pentahydrate"), share = truth_of(p, p.ui->tutorial()->report()[1].truth);
 	MESSAGE("malachite " << malachite << " g (the plan's 1.90); the crop " << crop << " g, " << share << " % of the copper");
-	CHECK(malachite == doctest::Approx(1.90).epsilon(0.12)); // a hand's within 10 %
+	// a hand's within 10 % (Stage 1508: as a relative Approx of 0.12 it held -12 % to +13.6 %)
+	CHECK(malachite > 1.90 * 0.9);
+	CHECK(malachite < 1.90 * 1.1);
 	CHECK(crop > 2.4);
 	// the paper keeps the crystals (Stage 174: but what forms in the filtrate on its way down through the air, under a
 	// microgram)

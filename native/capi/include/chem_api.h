@@ -305,15 +305,17 @@ CG_API const char *cg_ui_playing(cg_ui *ui);
 CG_API const char *cg_ui_play_shot(cg_ui *ui);
 
 enum {
-	CG_DRAW_RECT = 0, /* x, y, w, h: filled */
-	CG_DRAW_OUTLINE = 1, /* x, y, w, h; width */
+	CG_DRAW_RECT = 0, /* x, y, w, h: filled. (Stage 779) width from 2 up: its corners' radius; count: a soft shadow's reach */
+	CG_DRAW_OUTLINE = 1, /* x, y, w, h; width. (Stage 779) count from 1 up: its corners' radius */
 	CG_DRAW_LINE = 2, /* from (x, y) to (w, h); width */
 	CG_DRAW_POLYGON = 3, /* points[2 * first .. 2 * (first + count)): filled */
 	CG_DRAW_CIRCLE = 4, /* centre x, y; radius w: filled */
 	CG_DRAW_TEXT = 5, /* text + first, count bytes (also NUL-ended); baseline starts at x, y; size h; (Stage 1240) w its
 	                     font (data/fonts/, Open Sans, kerning off): 0 the screen's own text, SemiBold as Godot draws its
 	                     fallback; 1 a run in the regular face (SemiBold), 2 a run in the bold (Bold), each glyph placed on
-	                     a quarter pixel at every size, so a run is as wide as its advances (cg_text_width) */
+	                     a quarter pixel at every size, so a run is as wide as its advances (cg_text_width). (Stage 779)
+	                     width: 1 plain, 2 bold (the bold face), 3 turned a quarter (reading upward, about its start), 4 bold
+	                     and turned */
 	CG_DRAW_IMAGE = 6 /* (Stage 61) images[first] stretched over x, y, w, h: a picture the screen paints */
 };
 
@@ -445,6 +447,9 @@ typedef struct cg_optics {
 	int32_t carry_count;
 	uint64_t carry_from;
 	float carry_box[4];
+	/* Stage 1332 (GAME_SPEC §12.5 "A light past the display's white"): the angle a pass's pixel subtends at the eye of a
+	 * person at the bench, in degrees, for the eye's glare (cg_optics_glare_head); 0: none drawn. */
+	float eye_deg_per_px;
 } cg_optics;
 
 /* A host whose pass traces its rays live keeps each pixel's beams between frames
@@ -460,6 +465,26 @@ typedef struct cg_optics {
 
 /* Borrowed until the next call on this ui. */
 CG_API cg_status cg_ui_optics(cg_ui *ui, cg_optics *out);
+
+/* Stage 1332 (GAME_SPEC §12.5): the eye's glare, as a host's pass draws it (the per-pixel source's glare steps): its head
+ * (CG_OPTICS_GLARE_HEAD floats: each of its pyramid's levels' weights, fitted to CIE 135/1999's total glare equation as
+ * the reference has it at `deg_per_px` over a width x height picture; how many levels, at most CG_OPTICS_GLARE_MOST; the
+ * picture's size; its Gaussians' taps). */
+#define CG_OPTICS_GLARE_HEAD 24
+#define CG_OPTICS_GLARE_MOST 12
+CG_API cg_status cg_optics_glare_head(float deg_per_px, int32_t width, int32_t height, float *head, int32_t count);
+
+/* Stage 1332: a host's glare held to the reference (lab::optics_glare_veil): from its light past the display's white
+ * (`excess`, 3 floats a pixel, linear, as the eye takes it) and the veil it drew of it (`veil`, the same), width x height,
+ * at `deg_per_px`; on the row where that light is brightest, at 0.1, 0.3, 0.6, 1 and 2 degrees left of its first pixel
+ * past the white, the most the two veils' luminances stand apart, in a share of the reference's (`worst`), and each. */
+typedef struct cg_optics_glare_check {
+	uint32_t size; /* sizeof(cg_optics_glare_check), set by the caller */
+	int32_t row, edge; /* the row and its first pixel past the white (-1: none) */
+	float worst;
+	float drawn[5], reference[5]; /* at each angle (0 where it is off the picture) */
+} cg_optics_glare_check;
+CG_API cg_status cg_optics_glare_held(const float *excess, const float *veil, int32_t width, int32_t height, float deg_per_px, cg_optics_glare_check *out);
 
 /* A host's picture of the optical pass alone, the whole screen (width x height
  * pixels of 4 bytes, red first, rows from the top), settled, held to the

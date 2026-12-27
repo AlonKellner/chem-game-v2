@@ -495,9 +495,36 @@ TEST_CASE("O9: a ray's passing and chords magnified past any tracer are excused 
 	}
 	ui->frame(1.0 / 60.0);
 	const OpticsScene &scene = ui->optics();
+	// (Stage 779: the bench seen closer by default, the ray found at (917, 699) at Stage 1100's view is elsewhere) the first
+	// pixel of the bath, row by row, with a ray excused: found by the row, then by halving it
+	int px = -1, py = -1;
+	{
+		const int body = lab::optics_body(scene, "bath");
+		REQUIRE(body >= 0);
+		using namespace lab::optics_layout;
+		const float *r = &scene.table[static_cast<size_t>(HEADER_VECS + body * BODY_VECS + RECT) * 4];
+		const int bx0 = static_cast<int>(r[0]), bx1 = static_cast<int>(r[0] + r[2]), by0 = static_cast<int>(r[1]), by1 = static_cast<int>(r[1] + r[3]);
+		for (int y = by0; y < by1 && py < 0; ++y) {
+			int64_t n = 0;
+			lab::check_O9(scene, bx0, y, bx1, y + 1, 1, nullptr, &n);
+			if (n < 1) {
+				continue;
+			}
+			int a = bx0, b = bx1; // [a, b) holds one
+			while (b - a > 1) {
+				const int m = (a + b) / 2;
+				int64_t k = 0;
+				lab::check_O9(scene, a, y, m, y + 1, 1, nullptr, &k);
+				(k >= 1 ? b : a) = m;
+			}
+			px = a;
+			py = y;
+		}
+	}
+	REQUIRE_MESSAGE(px >= 0, "no ray of the ice bath excused");
 	int64_t excused = 0;
-	const std::string said = lab::check_O9(scene, 917, 699, 918, 700, 1, nullptr, &excused);
-	MESSAGE("the pixel at (917, 699): \"" << said << "\", " << excused << " of its rays excused");
+	const std::string said = lab::check_O9(scene, px, py, px + 1, py + 1, 1, nullptr, &excused);
+	MESSAGE("the pixel at (" << px << ", " << py << "): \"" << said << "\", " << excused << " of its rays excused");
 	CHECK((said == "" || said.find("O9: of ") == 0));
 	CHECK(excused >= 1);
 	// its chord a centimetre longer than the truth's: past what the truth's own ray moves
@@ -508,7 +535,7 @@ TEST_CASE("O9: a ray's passing and chords magnified past any tracer are excused 
 		}
 		return r;
 	};
-	CHECK(lab::check_O9(scene, 917, 699, 918, 700, 1, far_off).find("O9: the ray at") == 0);
+	CHECK(lab::check_O9(scene, px, py, px + 1, py + 1, 1, far_off).find("O9: the ray at") == 0);
 	// every chord longer by two thousandths of itself (of a centimetre, where it is shorter): an ordinary ray, not
 	// magnified, fires at the thousandth as before
 	const auto longer = [](const OpticsScene &of, double x, double y, double nm) {

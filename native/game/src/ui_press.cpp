@@ -17,6 +17,20 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 	--dropping;
 }
 
+// (Stage 1559, GAME_SPEC §13.24) a thing let go with the pointer on a mark's tape stands on the mark: its foot row the
+// mark's, its columns over it. However it was held (by its middle, its rim), the tape under the pointer is where it goes
+auto Ui::Impl::snap_to_mark(float x, float y, const ItemView &v, int &col, int &row) const -> void {
+	for (size_t m = 0; m < view.items.size(); ++m) {
+		const ItemView &k = view.items[m];
+		if (k.kind != "mark" || k.place != "bench" || k.col < 0 || !rect(static_cast<int>(m)).has(x, y) || v.kind == "mark") {
+			continue;
+		}
+		row = std::clamp(k.row - v.h + 1, 0, std::max(0, view.rows - v.h));
+		col = std::clamp(std::clamp(col, k.col - v.w + 1, k.col), 0, std::max(0, view.cols - v.w));
+		return;
+	}
+}
+
 auto Ui::Impl::said_back() -> void {
 	if (!put_down || message.empty()) {
 		return;
@@ -250,8 +264,10 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 	if (BENCH.has(x, y)) {
 		// the square under the pointer takes the square of the footprint it was held by, the whole of it on the bench
 		const int col = std::clamp(static_cast<int>((x - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));
-		const int row = std::clamp(static_cast<int>((y - BENCH.y) / square()) - anchor_r, 0, std::max(0, view.rows - v.h));
-		act({ { "do", "place" }, { "item", v.id }, { "at", { col, row } } });
+		int row = std::clamp(static_cast<int>((y - BENCH.y) / square()) - anchor_r, 0, std::max(0, view.rows - v.h));
+		int at_col = col;
+		snap_to_mark(x, y, v, at_col, row); // (Stage 1559) let go on a mark's tape: stood on it, by its foot
+		act({ { "do", "place" }, { "item", v.id }, { "at", { at_col, row } } });
 	}
 }
 
@@ -280,6 +296,14 @@ auto Ui::Impl::press(float x, float y) -> void {
 	}
 	if (chips_press(x, y)) {
 		return; // (Stage 738) a press on the hovered pair's chips, over everything: pinned, and theirs
+	}
+	// (Stage 779, inbox request 673, the user: "the burner controls still can't be used") a burner's card is drawn over the
+	// bench and what stands on it: a press on its knob or on it is the card's, before anything the card covers takes it
+	if (draft.edit == Draft::None && knob_press(screen_px, screen_py)) {
+		return;
+	}
+	if (!(mods & Ui::ModRight) && press_stand_bar()) {
+		return; // (Stage 1400) a press on a standing vessel's fill bar: filled to it
 	}
 	if (framing >= 0 && frame_in_hand) {
 		drop_frame(framing, x, y); // a frame in hand (Stage 48): this press is where it goes
@@ -421,7 +445,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 				}
 				// all of it, or the grams typed (Stage 50; from a vessel with no liquid); by instruments the solids, by hand
 				json command = { { "do", "tip" }, { "from", id(from) }, { "to", id(to) } };
-				if (species != "solid" || !(view.instruments || lab_view.secret)) { // (Stage 1170)
+				if (species != "solid") { // (Stage 1170; Stage 1511: "the solid", a mix's or by instruments, all its solids in proportion)
 					command["species"] = species;
 				}
 				if (const std::optional<double> g = typed(); g && !amount_in_ml()) {
@@ -514,6 +538,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 	}
 	if (fit_button_shown() && fit_rect().has(x, y)) {
 		set_view(default_view());
+		return;
+	}
+	if (!author.on && gear_press(x, y)) { // (Stage 1570) a piece of gear in the person's pill: worn or taken off
 		return;
 	}
 	if (pause_rect().has(x, y)) {
@@ -733,6 +760,10 @@ auto Ui::Impl::press(float x, float y) -> void {
 		// (Stage 71) over its own place in the vessel it stands in: put down there, not poured into it
 		const ItemView &held = view.items[static_cast<size_t>(drag)];
 		const bool own = target >= 0 && !held.stands_in.empty() && view.items[static_cast<size_t>(target)].id == held.stands_in && own_place(drag, x, y);
+		// (Stage 1398) pressed over a water tap with a vessel in hand: held under its nozzle, filled to its bar's line
+		if (!pouring && tap_fill < 0 && !(mods & Ui::ModRight) && target >= 0 && target < supply_base && view.items[static_cast<size_t>(target)].kind == "water_tap" && begin_tap_fill(target)) {
+			return;
+		}
 		if (pouring) {
 			// let go and pressed again before it was back in the hand: over the vessel it poured into, it tilts again; (Stage
 			// 1338, Playtest) over another it can pour into, it comes back first and pours there from the hand, never on

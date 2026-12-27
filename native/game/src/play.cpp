@@ -63,10 +63,11 @@ static bool in_cabinet(std::string_view what) {
 // them first (an empty place of the top bar: they shut)
 static bool behind_booknote(Ui &ui, std::string_view what, bool down) {
 	float x = 0.0f, y = 0.0f;
-	for (const char *note : { "booknote:supplies", "booknote:storage", "booknote:details" }) {
+	for (const char *note : { "booknote:supplies", "booknote:storage", "booknote:details", "booknote:clock" }) {
 		float bx = 0.0f, by = 0.0f;
 		if (ui.locate(note, bx, by)) {
 			ui.pointer(bx, by, down);
+			ui.hand_rests(BOOKNOTE_REST_S); // (Stage 1326: its panel opens once the hand rests on it)
 			if (ui.locate(what, x, y)) {
 				return true;
 			}
@@ -85,13 +86,17 @@ std::vector<float> way_by_note(Ui &ui, std::string_view what, float x, float y, 
 	}
 	if (px >= 3000.0f) {
 		const int k = static_cast<int>(px / 4000.0f);
-		const char *note = k == 1 ? "booknote:supplies" : k == 2 ? "booknote:storage" : k == 3 ? "booknote:details" : nullptr;
+		const char *note = k == 1 ? "booknote:supplies" : k == 2 ? "booknote:storage" : k == 3 ? "booknote:details" : k == 5 ? "booknote:clock" : nullptr;
 		float bx = 0.0f, by = 0.0f;
 		if (note != nullptr && ui.locate(note, bx, by)) {
 			// (into the panel beside it, on the side it opens to: a split screen's details open left of their note mid-screen)
 			ui.pointer(bx, by, down);
+			ui.hand_rests(BOOKNOTE_REST_S); // (Stage 1326)
 			const bool right = !ui.locate(what, px, py) || px > bx;
 			ui.pointer(x, y, down);
+			if (k == 5) {
+				return { bx, by, bx, by + 60.0f }; // (Stage 779: the clock's menu opens under its pill)
+			}
 			return { bx, by, right ? bx + 90.0f : bx - 90.0f, by };
 		}
 		return {};
@@ -125,6 +130,18 @@ bool tap(Ui &ui, const std::string &what, std::string &missed) {
 		const std::string item = what.substr(what.find(':') + 1);
 		if (!tap(ui, "item:" + item.substr(0, item.find('@')), missed)) {
 			return false;
+		}
+	}
+	if (what.rfind("fill:", 0) == 0 && !ui.locate(what, x, y)) {
+		// (Stage 1412) a standing vessel's fill bar is shown once a hand has rested on the vessel: there first, a moment
+		const std::string vessel = "item:" + what.substr(5, what.find('@') == std::string::npos ? std::string::npos : what.find('@') - 5);
+		if (!ui.locate(vessel, x, y)) {
+			missed = vessel;
+			return false;
+		}
+		ui.pointer(x, y, false);
+		for (int k = 0; k < 24; ++k) {
+			ui.frame(1.0 / 60.0);
 		}
 	}
 	if (what.rfind("experiment:", 0) == 0 || what.rfind("trust:", 0) == 0 || !ui.locate(what, x, y)) {
@@ -279,6 +296,7 @@ bool scroll_to(Ui &ui, std::string_view what) {
 	const bool part = in_cabinet(what) && what.substr(0, 5) != "item:"; // (Stage 241: the parts' boxes, in the cabinet)
 	if (in_cabinet(what) && ui.locate("booknote:supplies", wx, wy)) {
 		ui.pointer(wx, wy, false); // (Stage 679) Supplies opened, to be looked through
+		ui.hand_rests(BOOKNOTE_REST_S); // (Stage 1326)
 	}
 	if (in_cabinet(what) && ui.locate("cabinet:scroll", wx, wy)) {
 		// an item scrolled out of the cabinet's sight: the wheel over the cabinet, a row a notch, down then up, no more
@@ -509,6 +527,7 @@ bool Play::next(Ui &ui, double seconds) {
 		from_x_ = to_x_ = x_;
 		from_y_ = to_y_ = y_;
 		via_.clear();
+		rested_ = false;
 		if (!step.placed && !step.to.empty() && step.to.rfind("busiest", 0) != 0) {
 			via_ = way_by_note(ui, step.to, x_, y_, down_);
 		}
@@ -540,6 +559,11 @@ bool Play::next(Ui &ui, double seconds) {
 		const float t = s - static_cast<float>(i);
 		x_ = way[2 * i] + (way[2 * i + 2] - way[2 * i]) * t;
 		y_ = way[2 * i + 1] + (way[2 * i + 3] - way[2 * i + 1]) * t;
+		if (!rested_ && i >= 1) { // (Stage 1326) at its first point, a jump's rest (the lab's time standing): a booknote's panel opens
+			ui.pointer(way[2], way[3], down_);
+			ui.hand_rests(BOOKNOTE_REST_S);
+			rested_ = true;
+		}
 	}
 	if (float mx = 0.0f, my = 0.0f; step.middle && ui.locate("view:middle", mx, my)) {
 		// (Stage 537) the view moved under the pointer, the thing with it: by as much a frame as is left of the way

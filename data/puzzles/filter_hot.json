@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:solubility"],
 	"note": "Puzzle 23 (Stage 1334; PUZZLE_WALKTHROUGHS.md, iteration 3): filter it hot. 14 g of saltpetre and 2 g of sand mixed; 20 g of water; a burner; a funnel with paper over a flask: cold water holds about 6 g of the saltpetre (31.6 g in 100 g at 20 C), hot water all of it.",
 	"grid": [
 		56,

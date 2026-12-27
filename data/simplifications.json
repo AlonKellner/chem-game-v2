@@ -428,8 +428,8 @@
 				"species:iodine",
 				"species:iodine_vapour"
 			],
-			"text": "Iodine (Stage 382): its crystals and its vapour ideal, each with a constant heat capacity (NIST-JANAF's at 25 C); the crystals equal spheres giving their vapour as it diffuses from each through still air (Maxwell's law), their surface's own step with a sticking coefficient of one; the cell's gas one mixture, as rich at the crystals as at the mouth; no liquid iodine and no iodine in water",
-			"error": "Its vapour pressure within 0.5 % of JANAF's from 25 to 77 C and 3 % of the triple point's 12.07 kPa; real crystals, flat and clumped, a share slower or faster than spheres of their mass, and stirred or warm air faster than still; crystals heated past 113.6 C stay crystals; crystals in water neither dissolve (0.33 g/L) nor give the water a colour"
+			"text": "Iodine (Stage 382): its crystals and its vapour ideal, each with a constant heat capacity (NIST-JANAF's at 25 C); the crystals equal spheres giving their vapour as it diffuses from each through still air (Maxwell's law), their surface's own step with a sticking coefficient of one; the cell's gas one mixture, as rich at the crystals as at the mouth (Stage 1455: its liquid, melting at 113.6 C, and its solution in water are species since Stage 572: their own rows, liquid_mist_without_nuclei and iodine_oil_one_temperature)",
+			"error": "Its vapour pressure within 0.5 % of JANAF's from 25 to 77 C and 3 % of the triple point's 12.07 kPa; real crystals, flat and clumped, a share slower or faster than spheres of their mass, and stirred or warm air faster than still"
 		},
 		{
 			"id": "phases_made",
@@ -525,7 +525,7 @@
 				"phase:solid"
 			],
 			"text": "A bed of grains seen through where its grains turn aside little (Stage 490): a haze of them along the line of sight's chord through its heap, by Kubelka and Munk's two fluxes, its transport scattering 1.5 φ t / D (each grain's surface by Mie and its inner bubbles; one size, the grains' mean by count); its grains' absorption from their k where sourced (ice), else their dry row; its pores wet to the level its liquid fills them to, dry over it (no capillary fringe over that: a vessel does not drain)",
-			"error": "A bed's grains are a haze, not lenses: no glint or edge of a single piece of ice is drawn, and what lies behind a bed is seen as through a haze, not bent by each piece; the line of sight's chord is the pixel's straight one, not the ray's bent one; light trapped under a damp bed's free surface (Lekner and Dorf) is not drawn, as no bed is seen from above; a floating solid lies as a bed on the floor"
+			"error": "A bed's grains are a haze, not lenses: no glint or edge of a single piece of ice is drawn, and what lies behind a bed is seen as through a haze, not bent by each piece; the line of sight's chord is the pixel's straight one, not the ray's bent one; light trapped under a damp bed's free surface (Lekner and Dorf) is not drawn, as no bed is seen from above; a floating solid lies as a bed on the floor; known wrong (Stage 779): crushed ice out of its meltwater, read at one pixel of the first view with the bench at the screen's foot, is 2.76 L* lighter than the ice under the water, short of the 3 asked (95.03 against 92.27; 96.21 in the view before)"
 		},
 		{
 			"id": "long_wave_range",
@@ -683,6 +683,15 @@
 			"error": "A stir bar in an unbaffled beaker swirls more than it blends: no measured blend time for one was found, and a real beaker likely blends slower; tall or squat liquids (H/T far from 1) blend in the same law's time; a pour's jet keeps its own law (Stage 51)"
 		},
 		{
+			"id": "stir_near_the_brim",
+			"about": "model",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "A stir near the brim (Stage 1464): a stirred cup's vortex hangs no deeper than its free one does in the share of the room left over a margin of one capillary length of its liquid (2.7 mm of water) to the rise its free one makes (a bar turned slower makes its dip and its rim's rise shallower together, both as its speed squared), and its rim keeps that margin under the pouring lip; the bar gives the free power times that depth's share to the one and a half (a turbulent stirrer's power as its speed cubed). A cup too full for any such vortex is stirred at the floor: the power of a vortex one capillary length deep, with its surface all but flat, though so shallow a dip would take less by the same law: the game's choice, a bar that still mixes without disturbing its surface (the user's words). The share and the power are worked out as its liquid's volume changes by a part in two hundred, the share that fits at every picture",
+			"error": "The floor's power and the margin are the game's: no measured speed at which a bar's vortex stays under a surface's tension was found. The drawn vortex is a cone that widens as it deepens, its rim rising as its share cubed where the law has it rise as its depth: under the cap the drawn rise is under the law's, and the rim keeps the margin by its own bound besides. Where a beaker begins to stir more gently rests on the free vortex, which is always the largest that fits (the stir's 0.015 J is more than any small cup's largest cone holds; unsourced, ledger C-23): a smaller true vortex would soften the stir only fuller than the 64 % it does now. The floor's stir blends by Grenville and Nienow's turbulent law, which holds only above an impeller Reynolds number of ten thousand (Fořt and Jirout 2011, as they cite it); a weak stir is below it (puzzle 4's brim-full cup at some 1,400, its power number taken as 1) and so blends too fast there: Grenville's transitional law (his 1992 thesis, as Yu 2023, Loughborough, sets it out: Po^(1/3) Re = 183 / sqrt(Fo), below Po^(1/3) Re = 6440; no lower bound stated) would have cup A blend in some 24 s for the turbulent law's 6, both with the liquid as deep as the cup is wide: its own stage, since every weak stir and landing would move"
+		},
+		{
 			"id": "plume_drawn",
 			"about": "picture",
 			"touches": [
@@ -772,8 +781,8 @@
 				"species:silver",
 				"species:aluminium"
 			],
-			"text": "Metals and precipitates (Stage 76): a precipitate forms and dissolves at once (a fast equilibrium), as one form (the fresh precipitate's, not its aged one), its grains of one size; no complex (zincate and aluminate in a strong base, silver's and copper's with ammonia: step E's next stage); silver chloride does not grey in light; FeOH²⁺'s absorption past 390 nm its band's tail, not measured; iron(III) hydroxide's heat capacity Kopp's; the activity model's pairs 25 °C's",
-			"error": "Calcite's and gypsum's solubility products within 0.08 of wateq4f's to 50 °C, 0.16 at 80; saturated calcium hydroxide 0.07 low in pH at 50 °C; zinc and aluminium hydroxides do not redissolve in excess base"
+			"text": "Metals and precipitates (Stage 76): a precipitate forms and dissolves at once (a fast equilibrium), as one form (the fresh precipitate's, not its aged one), its grains of one size; (Stage 1455: the complexes, zincate and aluminate in a strong base and silver's and copper's ammines, are species since Stage 81); silver chloride does not grey in light; FeOH²⁺'s absorption past 390 nm its band's tail, not measured; iron(III) hydroxide's heat capacity Kopp's; the activity model's pairs 25 °C's",
+			"error": "Calcite's and gypsum's solubility products within 0.08 of wateq4f's to 50 °C, 0.16 at 80; saturated calcium hydroxide 0.07 low in pH at 50 °C"
 		},
 		{
 			"id": "conductivity_one_ion",
@@ -1248,7 +1257,34 @@
 				"kind:burner"
 			],
 			"text": "(Stage 1222) A salt flame's light is Planck's law at the flame's temperature times each line's equivalent width (a Doppler line's curve of growth) where the flame's mantle is thickest, and each pixel's a share of it as its mantle's column is of the most; a molecule's bands a share of sodium's light (calibrated); the eye adapts to the room's light alone",
-			"error": "The salt's atoms lie as the mantle's light does (no field of their own: in a real flame they fill the burnt gas up its plume as well); a pixel's light goes as its column, not by the curve of growth along its own path (a thin edge's lines the more taken back); the depth is a photometer's feed (Jenway's uptake, Harvey's 5 %) through the bench burner's bore, (Stage 1296) its free atoms' share of it, whatever burner shows it; the plain flame's own brightness is calibrated (no absolute luminance of a Bunsen flame read); a flame large in the view does not close the eye at all, nor dazzle; known wrong: where it is brighter than the display's white (a sodium flame's middle, 1.5 room whites, its red some 3; barium's and strontium's bands more) it is scaled pixel by pixel to the display's brightest, and its core drawn flat (281 of a sodium flame's 2632 pixels within the display; at least half was the limit), until the display's highlight roll-off"
+			"error": "The salt's atoms lie as the mantle's light does (no field of their own: in a real flame they fill the burnt gas up its plume as well); a pixel's light goes as its column, not by the curve of growth along its own path (a thin edge's lines the more taken back); the depth is a photometer's feed (Jenway's uptake, Harvey's 5 %) through the bench burner's bore, (Stage 1296) its free atoms' share of it, whatever burner shows it; the plain flame's own brightness is calibrated (no absolute luminance of a Bunsen flame read); a flame large in the view does not close the eye at all, nor dazzle; known wrong: where it is brighter than the display's white (a sodium flame's middle, 1.5 room whites, its red some 3; barium's and strontium's bands more) it is shown on the display's shoulder (Stage 1275), its core shaded by about 1 L* across its decades and nearly flat (Stage 1491, the user's q1552: of a sodium flame's 2632 pixels all shown under the display's white, none in its truth; at least half the limit); a drop's glow 39.9 room whites against Stage 1222's estimate of under 10, kept (a real 0.1 M sodium flame is that bright)"
+		},
+		{
+			"id": "display_bezold_bruecke",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "(Stage 1275) A light is shown of the hue it is seen as (Bezold-Bruecke): Purdy's measured shift of a spectral light's matching wavelength across 100 to 1000 trolands (its luminance through a pupil open to the room's white, Watson and Yellott's), as far as its retinal illuminance passes the display's of it (a 100 cd/m2 display, a pupil open to it), on its OKLab hue, its lightness and chroma kept, after the spectrum and its colorimetry",
+			"error": "Purdy measured one decade, 100 to 1000 trolands: past 1000 the shift is held at his decade's, not carried further (no measurement read beyond it; carried over the decades past the room's white it turned a green flame lime); a light the display shows brighter than it is (the eye's adaptation) is not shifted back; the pupil is Watson and Yellott's for both eyes, a field 60 degrees across and an eye of 25, read through a library's code, not the paper; trolands without the Stiles-Crawford effect; a colour is moved as the spectral light of its OKLab hue would be (a pale colour as a pure one); the purples, unmeasured, move as the spectrum's ends do by their place between them"
+		},
+		{
+			"id": "display_shoulder",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "(Stage 1275) Light past the display's white is rolled off on a shoulder (BT.2446-1 Method C's form: linear to a knee, then logarithmic, continuous in slope) on its brightest channel, its hue and chroma kept: the room's white at 95 % of the display's signal (BT.2408-9), 1000 room whites the display's white; before it, past the room's white, its CIELAB chroma is lowered toward a grey at 1000 room whites (BT.2446-1 6.1.8's whitening, the user's choice), its lightness and hue kept",
+			"error": "Light past 1000 room whites is shown flat; everything brighter than the knee (0.86 of the display's white, a lit white paper or a glint) is shown up to 5 % of the signal dimmer than before; a sodium flame's core shades by about 1 L* across its decades, so a salt flame's edge stays as sharp as its light (the eye's veil past it is drawn over it: display_glare)"
+		},
+		{
+			"id": "display_glare",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "(Stage 1275, drawn since Stage 1332) The eye's glare of the light past the display's white (CIE 135/1999's total glare equation; age 25, pigmentation 0.5, the person half a metre from the bench) is drawn as a pyramid's levels, each blurred by a Gaussian of 1.2 of its pixels (the finest by one of 0.5 too), weighted by least squares to Stage 1275's sum of Gaussians, as many levels as reach the screen's diagonal or 30 degrees, the nearer; its light is each pixel's own as the meter's pass reads it (not the bubbles, the relays or the shimmer laid over it after), kept in half precision",
+			"error": "The veil is within a tenth of the equation's at 0.1 to 2 degrees from a light, a light anywhere in a pixel; past 30 degrees (or the screen's edge) none is drawn, where the equation's is some ten thousandth of its at 0.1 degrees; a light under a bubble or a relayed light has no veil of its own; the age, the pigmentation and the eye's distance are the game's"
 		},
 		{
 			"id": "flame_loop_feed",
@@ -1439,7 +1475,7 @@
 				"all"
 			],
 			"text": "On the GPU, pixels whose work a frame cannot hold wait their turn as they are (Stage 382, 464, 495, 511; §12.3): one with no kept rays and one whose rays moved are traced again in turns, a view just come to rest shows the picture carried until each pixel's turn, 32 frames at most, and one whose content alone changed (a liquid's colour, a bath's temperature at each step) is coloured again on its tile's turn, the stride set by the rays' budget, eight frames at most",
-			"error": "A changing vessel seen close shows its content up to seven frames (a twentieth of a second) behind, tile by tile (2 by 32 pixels); at the fitted view, and whenever the changed pixels fit the budget, none waits"
+			"error": "A changing vessel seen close shows its content up to seven frames (a twentieth of a second) behind, tile by tile (2 by 32 pixels); at the fitted view, and whenever the changed pixels fit the budget, none waits; known wrong (Stage 779): a change that fills few of the screen's rows (the flask seen at 2x, a third of them) counts the pixels before each as its row's times every row, three times too many, and a third of it waits a frame or more though the budget has room, the last coloured in the eighth frame"
 		},
 		{
 			"id": "heap_first_grain",
@@ -1932,7 +1968,7 @@
 				"species:hydrogen_tartrate_ion",
 				"species:tartaric_acid_aq"
 			],
-			"text": "(Stage 827) Lead(II) in water is Pb2+, its four chloro complexes and PbOH+; lead's other salts and hydroxides, the complexes tartrate makes with metals and iodic acid's undissociated form are left out; hydrogen's pairs with PbCl3- and PbCl4 2- are sodium's, a stand-in; the other new ions have no interaction parameters (Debye and Hückel's law alone), iodate has no diffusion coefficient, and the tartrates take no room",
+			"text": "(Stage 827) Lead(II) in water is Pb2+, its four chloro complexes and PbOH+; lead's other salts and hydroxides, and the complexes tartrate makes with metals are left out; hydrogen's pairs with PbCl3- and PbCl4 2- are sodium's, a stand-in; the other new ions have no interaction parameters (Debye and Hückel's law alone), iodate has no diffusion coefficient, and the tartrates take no room",
 			"error": "Lead ions meeting sulfate, iodide or carbonate stay clear, where real ones give a precipitate at once; in hydrochloric acid lead chloride dissolves 28 % too much at 0.5 N, 1.5 times too much at 1 N, 2.5 times at 2 N, 4 times at 3 N and over 12 times at 5 N (von Ende 1901); in water at 95 °C 16 % too little (Lichty); cream of tartar at 80 °C 22 % too little (one old series)"
 		},
 		{
@@ -2041,9 +2077,68 @@
 		{"id": "burner_stood_as_drawn", "about": "model", "touches": ["kind:spirit_burner"], "text": "(Stage 783) A spirit burner stands in a vessel as a cylinder 34 mm across and 29 mm tall, its size as the screen draws it, though its bottle holds 60 mL (a real lamp's is some 50 to 60 mm across); its plume leaves by the vessel's mouth at once, none of its heat into the vessel's gas but what its zone's own gas carries back", "error": "It fits in a 50 mL beaker a real lamp would not; the gas of a narrow vessel it burns in is cooler than it would be, its carbon dioxide stirred less by the flame's heat"},
 		{"id": "kno3_breeding_stirring", "about": "model", "touches": ["reaction:potassium_nitrate_crystallization"], "text": "(Stage 1294) Saltpetre's crystals breed in proportion to the stirring's power per kg, the game's form for every bred crystal (Stage 66). Miller and Rawlings' measured law, B = exp(17.142) S^1.78 mu3, has no stirring term: theirs is one vessel's, its stirring taken as 0.3 W/kg", "error": "Stirred harder or gentler than 0.3 W/kg, the crystals bred go up or down in proportion; a real crystalliser's breeding grows more slowly with the stirrer's speed than its power does, and depends on the impeller"},
 		{"id": "front_widened_by_bubbles_alone", "about": "model", "touches": ["phase:liquid"], "text": "(Stage 1380) The front between two layers is widened by an eddy diffusivity only where gas crosses it: a bubble column's axial dispersion at the gas's superficial velocity across it (Kato and Nishiwaki 1971), no more than the bubbles' work in the two layers pays for (MIXING_EFFICIENCY of it, as the blend's). A lower layer heated from below and entraining the one over it (Stage 1192: Deardorff, Willis and Stockton) leaves the front at its molecular width", "error": "A front eroded by penetrative convection has some thickness of its own (entrainment's interfaces are found sharp, but not a molecule's width); none is cited, so while a boiling beaker's lower layer heats, its bubbles collapsing below the front, the front stays some half a millimetre wide, widening only in the last seconds, when the bubbles cross it"},
+		{
+			"id": "sal_ammoniac_one_crystal",
+			"about": "model",
+			"touches": [
+				"species:ammonium_chloride"
+			],
+			"text": "(Stage 1364) Sal ammoniac is one crystal with one heat capacity at every temperature. The real salt changes its crystal at 184 C, taking 3.9 kJ/mol, and its heat capacity grows as it warms",
+			"error": "Heated, its vapour reaches a measured pressure 3.5 K early at 250 C, 6.9 at 300 and 8.1 at 350: 15 to 26 % too much at one temperature. It holds one atmosphere at 329.6 C, measured 337.6"
+		},
+		{
+			"id": "sal_ammoniac_leaves_freely",
+			"about": "model",
+			"touches": [
+				"reaction:ammonium_chloride_dissociation"
+			],
+			"text": "(Stage 1364) Every molecule of ammonia and hydrogen chloride that strikes sal ammoniac's crystals sticks, and they leave as freely: only their spreading through the air holds them back. No measured sticking coefficient was found, and one study's abstract says the surface is far slower",
+			"error": "Heated sal ammoniac may leave faster than the real salt does; by how much is not known"
+		},
+		{
+			"id": "sal_ammoniac_no_white_crust",
+			"about": "model",
+			"touches": [
+				"reaction:ammonium_chloride_dissociation"
+			],
+			"text": "(Stage 1364) The ammonia and hydrogen chloride of heated sal ammoniac stay gases as they cool in the air: no white smoke forms, and no white crust on cool glass",
+			"error": "All of the salt driven off leaves as gas; really it comes back as a white solid on what is cool nearby; how much of it was not looked up"
+		},
+		{
+			"id": "strong_acid_vapour_high",
+			"about": "model",
+			"touches": [
+				"species:hydrogen_chloride"
+			],
+			"text": "(Stage 1364) The hydrogen chloride over hydrochloric acid follows from the ions' activity, whose law was fitted to weaker solutions",
+			"error": "Right within 0.1 % at 3.2 and 5.0 mol/kg at 25 C; 14 % too much at 7.1 mol/kg and 40 % at 10, and more in the strongest acid; over boiling salt water, its acid a trace, 9 % too little at 1 mol/kg of salt and 6 % at 4.7"
+		},
 		{"id": "balloon_neck_rest", "about": "picture", "touches": ["kind:balloon"], "text": "(Stage 1429) A balloon's neck is 5 mm in radius at rest, a choice (a party balloon's is some 4 to 6 mm; none read); on a wider mouth its rim is stretched to the mouth's outside, on a narrower one held at its own", "error": "Its neck's stretch on a mouth, and so how thin its rubber is drawn there, is right in kind; a real neck rolled over a lip is thicker where it is rolled"},
 		{"id": "balloon_limp_sleeve", "about": "picture", "touches": ["kind:balloon"], "text": "(Stage 1429) Under the volume at which its rubber is taut (a pressure over it of 400 Pa, some 32 mL) a balloon is drawn as a limp sleeve: its least taut shape drawn in toward a flat disc on the mouth, its volume what it holds; how slack rubber folds and falls is not simulated", "error": "A nearly empty balloon stands up as a small dome where a real one flops over the mouth"},
 		{"id": "balloon_rest_pair", "about": "picture", "touches": ["kind:balloon"], "text": "(Stage 1429) A balloon's rest shape is Merritt and Weinhaus's balloon, a sphere of 1.9173 cm, and its rubber the palette's 2 g, so 0.47 mm thick at rest; the two are not one real balloon (by Mangan and Destrade's fit, a modulus near 350 kPa, that sphere's rubber would weigh some 0.34 g), and no real party balloon's rest size and mass were found in one source", "error": "Its shapes are its own sphere's (a 2 g, 10-inch balloon is wider at rest and holds some 8 L before it bursts); its rubber's thickness, and so its absorbance, is the 2 g's"},
-		{"id": "balloon_rubber_at_one_atmosphere", "about": "model", "touches": ["kind:balloon"], "text": "(Stage 1429) The rubber's pressure on the gas, the simulated shell's (some 1.3 to 1.9 kPa over the room's for the shapes drawn), is not fed to the kernel: its bag stays a slack cell at the room's pressure", "error": "A balloon's gas is 1 to 2 % denser than the room's in a real one; its volume, for a given gas, 1 to 2 % larger in the lab"}
+		{"id": "balloon_rubber_at_one_atmosphere", "about": "model", "touches": ["kind:balloon"], "text": "(Stage 1429) The rubber's pressure on the gas, the simulated shell's (some 1.3 to 1.9 kPa over the room's for the shapes drawn), is not fed to the kernel: its bag stays a slack cell at the room's pressure", "error": "A balloon's gas is 1 to 2 % denser than the room's in a real one; its volume, for a given gas, 1 to 2 % larger in the lab"},
+		{
+			"id": "iodic_acid_dilute",
+			"about": "model",
+			"touches": [
+				"species:iodic_acid_aq",
+				"reaction:iodic_acid_dissociation"
+			],
+			"text": "(Stage 1594) Iodic acid is one dissolved molecule and its ions; the pairs and chains its molecules make in a strong solution, and its solid, are left out; its heat capacity is one number, 87 J/(mol K), where the measurements ask for less in a weak solution and more in a strong one",
+			"error": "Its particles counted by their effect on the freezing point are 7 % too many at 0.10 mol/kg, 12 % at 0.26 and 20 % at 0.44 (Groschuff 1905), and about three times too many at 6.7 mol/kg; a strong solution never gives crystals"
+		},
+		{
+			"id": "gas_mask_stops",
+			"about": "model",
+			"touches": [
+				"species:ammonia",
+				"species:bromine_vapour",
+				"species:chlorine",
+				"species:hydrogen_chloride",
+				"species:sulfur_dioxide"
+			],
+			"text": "(Stage 1550) A worn gas mask takes away ALL the harm of the gases named in data/breath.json's `mask`, which are every gas this lab gives limits for: the acid gases and ammonia, the class a cartridge respirator is rated for. Read from no filter's own rating. What no filter can hold is named and never stopped (carbon dioxide goes through a cartridge; too little oxygen is not cured by a mask at all). A mask spares the person and never the room.",
+			"error": "Always too kind, and by an unmeasured amount: a real cartridge passes a rising share of the gas from the moment it is opened, is rated for a protection factor of 10 to 50 rather than for everything, and leaks at the face seal; nothing is modelled of any of that, so a masked person here is safer than a masked person anywhere. To be read against NIOSH's Pocket Guide, which gives each gas its own respirator recommendations and the concentration above which no cartridge is allowed at all"
+		}
 	]
 }

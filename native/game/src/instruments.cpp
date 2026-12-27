@@ -2,6 +2,7 @@
 #include "lab/instruments.hpp"
 #include "chem/math.hpp"
 #include "lab/instruments_data.hpp"
+#include "lab/shock.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -109,6 +110,10 @@ const Data &data() {
 		o.hand_speed = j.at("hand_speed_m_s").get<double>();
 		for (const auto &[name, density] : j.at("walls_g_cm3").items()) {
 			o.walls.emplace_back(name, density.get<double>());
+		}
+		// (Stage 1452) borosilicate glass's: data/walls.json's, its one home (shock's materials)
+		if (const shock::Material *glass = shock::material("glass"); glass && glass->density > 0.0) {
+			o.walls.emplace_back("glass", glass->density / 1000.0);
 		}
 		return o;
 	}();

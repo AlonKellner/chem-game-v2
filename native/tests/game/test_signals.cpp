@@ -537,12 +537,13 @@ TEST_CASE("signals: three monitors cost little at 600x (Stage 13)") {
 	// (Stage 168) The frame's own work fell by three tenths (6.9 % of it before, 10.3 % of the less now: the monitors'
 	// work is what it was): under 0.15 of the frame as it is, the same work held
 	// (Stage 191) Held where the work is counted in instructions; where it is not (a CI runner's virtual Mac gives no
-	// count, and work_done reads the thread's CPU time: 20 % there, a clock's, the caches' and the VM's), reported
+	// count, and work_done reads the thread's CPU time: 20 % there, a clock's, the caches' and the VM's), reported:
+	// unmeasurable there, so a report, not a limit marked wrong (Stage 1475; the user, 2026-12-25, via the Inbox)
 #ifndef CHEM_SANITIZED
 	if (lab::work_is_instructions()) {
 		CHECK(with.work / without.work - 1.0 < 0.15);
 	} else {
-		WARN(with.work / without.work - 1.0 < 0.15);
+		MESSAGE("work counted by the clock, not instructions: the monitors' share " << with.work / without.work - 1.0 << ", 0.15 held where instructions are counted");
 	}
 #endif
 }

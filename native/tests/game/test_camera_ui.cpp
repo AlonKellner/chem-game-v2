@@ -12,6 +12,7 @@
 
 #include <cmath>
 #include <fstream>
+#include <map>
 #include <set>
 #include <sstream>
 #include <string>
@@ -247,6 +248,32 @@ TEST_CASE("camera: every control in its readout does what it says (Stage 48)") {
 	CHECK(!h.item("camera").thermal.frame_room);
 }
 
+// (Stage 1454, Playtest: "arctic" set white_hot, "iron" arctic, "white" black_hot, "black" ironbow) each palette's button
+// says its own palette's short name, as a person reads it and the press then sets that palette
+TEST_CASE("camera: at a person's pace, each palette button is labelled by the palette it sets (Stage 1454)") {
+	Hand h;
+	set_up(h);
+	h.click("item:camera");
+	const std::map<std::string, std::string> words = { { "arctic", "arctic" }, { "black_hot", "black" }, { "ironbow", "iron" }, { "rainbow", "rainbow" }, { "white_hot", "white" } };
+	for (const std::string &p : lab::thermal_palette_names()) {
+		CAPTURE(p);
+		REQUIRE(words.count(p) == 1);
+		float bx = 0, by = 0;
+		h.point("readout:camera:palette:" + p, bx, by);
+		const lab::DrawList &d = h.ui->draw();
+		std::string said;
+		for (const lab::DrawCommand &c : d.commands) { // the words drawn on the button: a text starting inside its box
+			if (c.type == lab::DrawCommand::Text && std::abs(c.x - bx) < 43.0f && std::abs(c.y - by) < 14.0f) {
+				said = d.text.c_str() + c.first;
+			}
+		}
+		CHECK(said == words.at(p));
+		h.click("readout:camera:palette:" + p);
+		h.pause(0.5);
+		CHECK(h.item("camera").thermal.palette == p);
+	}
+}
+
 TEST_CASE("camera: the cabinet scrolls, a row a notch or by its bar, and every item is in a box of one size (Stage 48)") {
 	// the lab's bench with six stoppers more: fourteen rows' worth of items is more than the cabinet shows
 	std::string bench = read("data/benches/lab.json");
@@ -254,7 +281,7 @@ TEST_CASE("camera: the cabinet scrolls, a row a notch or by its bar, and every i
 	const size_t at = bench.find(camera);
 	REQUIRE(at != std::string::npos);
 	std::string more;
-	for (int k = 1; k <= 6; ++k) {
+	for (int k = 1; k <= 30; ++k) { // (Stage 779: four columns, thirty)
 		more += ",\n\t\t{\"id\": \"plug" + std::to_string(k) + "\", \"kind\": \"stopper\", \"wall\": \"latex\", \"wall_g\": 8, \"hold_n\": 30, \"loss\": 0.1}";
 	}
 	bench.insert(at + camera.size(), more);
@@ -263,32 +290,33 @@ TEST_CASE("camera: the cabinet scrolls, a row a notch or by its bar, and every i
 	// every item on the screen is in a box 100 px square (as large as fits it); the last are below the fold
 	float x = 0, y = 0;
 	CHECK(reach::locate(*h.ui, "item:flask", x, y));
-	CHECK(!h.ui->locate("item:plug6", x, y));
+	CHECK(!h.ui->locate("item:plug30", x, y));
 	// the wheel over the cabinet: a row a notch (Stage 679: Supplies opened by its booknote, the cabinet 124 px right)
 	h.move_to("booknote:supplies", 20);
+	h.pause(0.2); // (Stage 1326: rested on, as a hand rests, it opens)
 	h.move_to(244.0f, 330.0f, 10);
 	h.move_to(244.0f, 500.0f, 20);
-	for (int k = 0; k < 4; ++k) {
+	for (int k = 0; k < 20 && !h.ui->locate("item:plug30", x, y); ++k) { // (Stage 779: as many notches as it takes)
 		h.ui->zoom(h.x, h.y, 0.8f);
 		h.pause(0.2);
 	}
-	CHECK(reach::locate(*h.ui, "item:plug6", x, y));
+	CHECK(reach::locate(*h.ui, "item:plug30", x, y));
 	CHECK(!h.ui->locate("item:flask", x, y));
 	// and back by the bar, dragged to its top, slowly
-	h.move_to(358.0f, 700.0f, 30);
+	h.move_to(562.0f, 700.0f, 30); // (Stage 779: the bar at the cabinet card's right edge)
 	h.press();
-	h.move_to(358.0f, 100.0f, 60);
+	h.move_to(562.0f, 100.0f, 60);
 	h.release();
 	CHECK(reach::locate(*h.ui, "item:flask", x, y));
 	// an item taken from the cabinet's lowest row after scrolling down to it
 	h.move_to(244.0f, 500.0f, 20);
-	for (int k = 0; k < 4; ++k) {
+	for (int k = 0; k < 20 && !h.ui->locate("item:plug30", x, y); ++k) {
 		h.ui->zoom(h.x, h.y, 0.8f);
 		h.pause(0.2);
 	}
-	h.click("item:plug6");
+	h.click("item:plug30");
 	h.click("square:5,5");
-	CHECK(h.item("plug6").place == "bench");
+	CHECK(h.item("plug30").place == "bench");
 }
 
 TEST_CASE("cabinet: a script's hand scrolls to an item the cabinet holds out of sight, down to it and back up, by the wheel alone (lab::scroll_to, cg_ui_reveal: what screenshot.gd clicks) (Stage 101)") {
@@ -297,22 +325,22 @@ TEST_CASE("cabinet: a script's hand scrolls to an item the cabinet holds out of 
 	const size_t at = bench.find(camera);
 	REQUIRE(at != std::string::npos);
 	std::string more;
-	for (int k = 1; k <= 6; ++k) {
+	for (int k = 1; k <= 30; ++k) { // (Stage 779: four columns, thirty)
 		more += ",\n\t\t{\"id\": \"plug" + std::to_string(k) + "\", \"kind\": \"stopper\", \"wall\": \"latex\", \"wall_g\": 8, \"hold_n\": 30, \"loss\": 0.1}";
 	}
 	bench.insert(at + camera.size(), more);
 	Hand h(bench);
 	h.pause(0.3);
 	float x = 0, y = 0;
-	REQUIRE(!h.ui->locate("item:plug6", x, y));
-	CHECK(lab::scroll_to(*h.ui, "item:plug6")); // (down to it)
-	CHECK(reach::locate(*h.ui, "item:plug6", x, y));
+	REQUIRE(!h.ui->locate("item:plug30", x, y));
+	CHECK(lab::scroll_to(*h.ui, "item:plug30")); // (down to it)
+	CHECK(reach::locate(*h.ui, "item:plug30", x, y));
 	CHECK(!h.ui->locate("item:flask", x, y));
 	CHECK(lab::scroll_to(*h.ui, "item:flask")); // (and back up)
 	CHECK(reach::locate(*h.ui, "item:flask", x, y));
-	CHECK(lab::scroll_to(*h.ui, "item:plug6"));
-	h.click("item:plug6");
+	CHECK(lab::scroll_to(*h.ui, "item:plug30"));
+	h.click("item:plug30");
 	h.click("square:5,5");
-	CHECK(h.item("plug6").place == "bench");
+	CHECK(h.item("plug30").place == "bench");
 	CHECK_FALSE(lab::scroll_to(*h.ui, "item:nothing")); // (what is nowhere: bounded, and false)
 }

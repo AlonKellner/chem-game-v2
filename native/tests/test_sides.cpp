@@ -3,7 +3,7 @@
 // the two together again, every quantum kept; what differs across relaxes as what differs over and under does: the
 // heavier side runs under the lighter at a lock exchange's rate (Rotunno, Klemp, Bryan and Muraki 2011), heat is conducted
 // across the overlap of two layers, the surfaces stand at one level, and two sides alike are one again unless held
-// apart. Every invariant holds at every step; L2 fires on a corrupted trace.
+// apart. Every invariant holds at every step; CL2 fires on a corrupted trace.
 #include "tables.hpp"
 #include "chem/builtin_ids.hpp"
 #include "chem/invariants.hpp"
@@ -401,17 +401,17 @@ TEST_CASE("sides: two sides alike are one again, unless they are held apart; a s
 	CHECK(sealed.sim->split_vessel(sealed.top, 0.5, true) == Refusal::BadValue);
 }
 
-TEST_CASE("invariants: L2 fires on a layer on another side than its column's, a side past its share, and a side edge within one side (Stage 112)") {
+TEST_CASE("invariants: CL2 fires on a layer on another side than its column's, a side past its share, and a side edge within one side (Stage 112)") {
 	Bench b = split_beaker(0.5, [](World::Builder &w, Bench &x) {
 		water(w, x.left[0], 50.0, 293.15);
 		w.set_amount(x.left[0], builtin::copper_sulfate_aq, amount_of(0.075));
 		water(w, x.right[0], 50.0, 293.15);
 	});
 	const StepTrace good = b.sim->step();
-	REQUIRE(check_L2(builtin_species(), good).empty());
+	REQUIRE(check_CL2(builtin_species(), good).empty());
 	StepTrace other = good;
 	other.meta[static_cast<size_t>(b.left[1].index)].side = 1;
-	CHECK_FALSE(check_L2(builtin_species(), other).empty());
+	CHECK_FALSE(check_CL2(builtin_species(), other).empty());
 	StepTrace past = good;
 	CellId fullest = b.left[0];
 	for (const CellId c : b.left) {
@@ -421,12 +421,12 @@ TEST_CASE("invariants: L2 fires on a layer on another side than its column's, a 
 	for (const CellId c : b.left) {
 		past.after.cells[static_cast<size_t>(c.index)] = past.after.cells[static_cast<size_t>(fullest.index)];
 	}
-	CHECK_FALSE(check_L2(builtin_species(), past).empty());
+	CHECK_FALSE(check_CL2(builtin_species(), past).empty());
 	StepTrace within = good;
 	Edge e{ b.left[0], b.left[1], PHASES_LIQUID, true, 0.0 };
 	e.side = true;
 	within.edges.push_back(e);
-	CHECK_FALSE(check_L2(builtin_species(), within).empty());
+	CHECK_FALSE(check_CL2(builtin_species(), within).empty());
 }
 
 TEST_CASE("sides: a syringe on a tube from a split beaker's foot draws what stands lowest there, from both sides, every invariant on every step (Stage 112)") {
@@ -559,7 +559,7 @@ TEST_CASE("measured: a porous divider holds two solutions side by side, what is 
 	CHECK((!b.sim->is_split(b.top) || side_copper(b, 1) / total > 0.3));
 }
 
-TEST_CASE("sides: a divider's slab conducts heat in series with the liquid on either side; L2 fires on a layer whose divider is not its column's (Stage 112)") {
+TEST_CASE("sides: a divider's slab conducts heat in series with the liquid on either side; CL2 fires on a layer whose divider is not its column's (Stage 112)") {
 	Bench b = split_beaker(0.5, [](World::Builder &w, Bench &x) {
 		water(w, x.left[0], 50.0, 303.15);
 		water(w, x.right[0], 50.0, 293.15);
@@ -577,10 +577,10 @@ TEST_CASE("sides: a divider's slab conducts heat in series with the liquid on ei
 		}
 	}
 	CHECK(g == doctest::Approx(expected).epsilon(1e-9));
-	REQUIRE(check_L2(builtin_species(), good).empty());
+	REQUIRE(check_CL2(builtin_species(), good).empty());
 	StepTrace other = good;
 	other.meta[static_cast<size_t>(b.right[2].index)].divider.thickness = 1e-3;
-	CHECK_FALSE(check_L2(builtin_species(), other).empty());
+	CHECK_FALSE(check_CL2(builtin_species(), other).empty());
 	run(b, 60);
 	CHECK(b.sim->is_split(b.top)); // (held while it stands, though water is beside water)
 	Bench unsplit = beaker([](World::Builder &w, Bench &x) { water(w, x.top, 50.0, 293.15); });

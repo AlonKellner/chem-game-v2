@@ -68,7 +68,7 @@
 	"shock": {
 		"rated_kelvin": 293.15,
 		"materials": {
-			"glass": {"e_gpa": 63, "poisson": 0.2, "expansion_per_k": 3.3e-6, "rated_dt_k": 100},
+			"glass": {"e_gpa": 63, "poisson": 0.2, "expansion_per_k": 3.3e-6, "rated_dt_k": 100, "density_g_cm3": 2.23},
 			"porcelain": {"e_gpa": 104, "poisson": 0.22, "expansion_per_k": 4.9e-6, "rated_dt_k": 300},
 			"soda_lime": {"e_gpa": 72, "poisson": 0.2, "expansion_per_k": 9.1e-6, "strength_as": "glass", "conductivity": 1.0, "density_g_cm3": 2.5, "cp_j_kg_k": 800},
 			"fused_silica": {"e_gpa": 71.7, "poisson": 0.17, "expansion_per_k": 0.55e-6, "strength_as": "glass", "conductivity": 1.3, "density_g_cm3": 2.203, "cp_j_kg_k": 754}

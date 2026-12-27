@@ -57,12 +57,12 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	std::vector<std::string> out;
 	const auto add = [&](std::string name) { out.push_back(std::move(name)); };
 	// the screen's own
-	for (const char *n : { "booknote:supplies", "booknote:storage", "booknote:details" }) {
+	for (const char *n : { "booknote:supplies", "booknote:storage", "booknote:details", "booknote:clock" }) {
 		add(n); // (Stage 679) the panels' booknotes, on the screen's edges
 	}
 	for (const char *n : { "cabinet", "trash", "trash:empty", "outbox", "pause", "check", "reset", "tutorial:strict", "notices", "notices:close", "debug", "lights",
 			     "notebook", "circuit:create", "circuit:close", "circuit:up", "readout:probe:holder", "search:supplies", "search:storage", "speed:1", "tubing:new",
-			     "choose:wire", "choose:reset", "report:check", "predict:make", "view:fit", "view:whole", "shadow:real", "shadow:ideal", "shadow:both", "safety:lungs", "safety:room" }) {
+			     "choose:wire", "choose:reset", "report:check", "predict:make", "view:fit", "view:whole", "shadow:real", "shadow:ideal", "shadow:both", "safety:lungs", "safety:eyes", "safety:body", "safety:hands", "gear:goggles", "gear:lab_coat", "gear:gloves", "gear:gas_mask", "safety:room" }) {
 		add(n);
 	}
 	for (int k = 0; k < 4; ++k) {
@@ -107,7 +107,8 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	for (const char *n : KINDS) {
 		add(std::string("notebook:calc:") + n);
 	}
-	for (const char *n : { "export", "submit", "merge", "save", "write:label", "write:value", "write", "calc:prev", "calc:next", "calc:note", "calc:compendium", "plan:target", "plan:grams",
+	// (Stage 1462) no "submit" nor "merge": names with no place on the notebook, told at 6,6 where nothing is painted
+	for (const char *n : { "export", "save", "write:label", "write:value", "write", "calc:prev", "calc:next", "calc:note", "calc:compendium", "plan:target", "plan:grams",
 			     "plan:purity", "plan:add", "plan:remove", "plan:goal" }) {
 		add(std::string("notebook:") + n);
 	}
@@ -123,16 +124,34 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 				add(std::string("notebook:") + n + std::to_string(k));
 			}
 		}
+		for (const ListRow &r : list_rows()) { // (Stage 1173) the log's rows, the chart's
+			add("notebook:" + r.name);
+		}
 	}
 	// (Stage 1277, §13.27) the compendium's search, chips and rows, while its page is shown
 	if (compendium_shown()) {
 		add("compendium:search");
+		if (ptable_door()) {
+			add("compendium:ptable");
+		} // (Stage 1581) the "periodic table" button atop the list
 		for (const auto &[name, r] : comp_chips()) {
 			add(name);
 		}
 		for (const compendium::Row &r : comp().rows) {
 			add("compendium:" + r.species);
 			add("compendium:open:" + r.species); // (Stage 1295) its "›": its page
+		}
+	}
+	for (std::string &n : ref_names()) { // (Stage 1486, §13.35) a reference table's rows, markers, "why", while its page is shown
+		add(std::move(n));
+	}
+	// (Stage 1411, §13.33) the table's slots, while it is shown (Stage 1487: its switch retired)
+	if (ptable_shown()) {
+		for (int z = 1; z <= ptable::SLOTS; ++z) {
+			add("ptable:" + std::to_string(z));
+		}
+		for (const ptable::Block &b : ptable::BLOCKS) {
+			add(std::string("ptable:") + b.name);
 		}
 	}
 	for (std::string &n : page_names()) {
@@ -272,8 +291,16 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		}
 	}
 	for (const NameSpot &s : names_shown()) {
+		if (s.level == 0 && pt_at(s.box.cx(), s.box.cy()) > 0) {
+			continue; // (Stage 1411) an open slot's element: the slot is its name of the screen ("ptable:<z>"), its card the element's
+		}
 		if (std::find(out.begin(), out.end(), s.name) == out.end()) {
 			add(s.name); // (Stage 1254, §13.26) the names painted, a panel's and an open card's
+		}
+	}
+	for (const NameCard &c : name_cards) {
+		if (c.name.starts_with("name:") && card_of_structure(std::string_view(c.name).substr(5)) == &c) {
+			add("card:structure:" + c.name.substr(5)); // (Stage 1423) an open card's structure picture
 		}
 	}
 	return out;
@@ -293,7 +320,7 @@ auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::s
 
 auto Ui::Impl::name_through(float x, float y, std::string_view begun, bool through_right) const -> std::string {
 	// (Stage 679) a booknote's own; over an open panel, its space's (nothing of the room under it)
-	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Menu }) {
 		if (booknote_rect(d).has(x, y)) {
 			return std::string("booknote:") + booknote_name(d);
 		}
@@ -342,6 +369,14 @@ auto Ui::Impl::name_through(float x, float y, std::string_view begun, bool throu
 		float ox = 0.0f, oy = 0.0f;
 		if (mm && !(locate_area("item:" + id(in), ox, oy, nullptr) && chem::portable::hypot(static_cast<double>(ox - x), static_cast<double>(oy - y)) <= 3.0)) {
 			return "depth:" + id(in) + ":" + text_of("%.0f", *mm);
+		}
+	}
+	// (Stage 1573) a standing vessel's fill bar, as `locate` has it (Stage 1412's `fill:<id>@<mark>`): the mark under the hand,
+	// by the vessel's print, to the mL its marks read; the bar's keys' stop is `fill:<id>` alone
+	if (tap_fill < 0 && stand_vessel >= 0) {
+		if (const std::optional<Bar> bar = tap_bar(); bar && bar->scale > 0.0 && x >= bar->left && x <= bar->left + BAR_W && y >= bar->top() && y <= bar->foot) { // (its ends are its marks 0 and brim)
+			const double marks = std::clamp(bar->ml_at(y), 0.0, bar->capacity) * bar->scale;
+			return "fill:" + id(stand_vessel) + "@" + std::to_string(std::lround(marks));
 		}
 	}
 	std::vector<std::string> names = names_now();

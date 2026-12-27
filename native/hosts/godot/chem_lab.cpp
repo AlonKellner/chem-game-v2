@@ -87,6 +87,7 @@ void ChemLab::_notification(int what) {
 		quit_after_ = true;
 		close_asked();
 	} else if (what == NOTIFICATION_EXIT_TREE) {
+		looks_.clear(); // (Stage 779: the bold face's shaped texts and the cards' looks were left at exit, never let go)
 		// (Stage 797) the sound ended and let go before the player is freed: its playback is not held past it
 		if (sound_player_ != nullptr) {
 			sound_player_->stop();
@@ -1055,7 +1056,12 @@ void ChemLab::_process(double delta) {
 			return;
 		}
 		// a picture the play asks for (Stage 42): taken once the frame is painted, into LAB_SHOTS (or user://)
-		if (shot_wait_ > 0 && --shot_wait_ == 0 && get_viewport() != nullptr) {
+		for (std::pair<godot::String, int> &asked : shots_asked_) {
+			--asked.second;
+		}
+		if (!shots_asked_.empty() && shots_asked_.front().second <= 0 && get_viewport() != nullptr) {
+			shot_ = shots_asked_.front().first;
+			shots_asked_.pop_front();
 			const godot::String dir = godot::OS::get_singleton()->has_environment("LAB_SHOTS") ? godot::OS::get_singleton()->get_environment("LAB_SHOTS") : godot::String("user://");
 			const godot::Ref<godot::Image> image = get_viewport()->get_texture()->get_image();
 			if (image.is_valid()) {
@@ -1117,8 +1123,7 @@ void ChemLab::_process(double delta) {
 		}
 		const char *shot = cg_ui_play_shot(ui_);
 		if (shot != nullptr && shot[0] != '\0') {
-			shot_ = godot::String::utf8(shot);
-			shot_wait_ = 3;
+			shots_asked_.emplace_back(godot::String::utf8(shot), 3);
 			if (godot::OS::get_singleton()->has_environment("LAB_SHOT_PARITY")) {
 				set_flat_visible(false); // (painted without it for the two frames before the picture)
 			}
@@ -1914,6 +1919,7 @@ void ChemLab::optics_frame() {
 			anchored_ = true;
 		}
 		compute_.resample(optics.view_now, anchor_view_, optics.room, false);
+		compute_.glare(optics.view_now, anchor_view_, optics.room, true); // (Stage 1332: the eye's glare, the frame's last)
 		pass_ms_ = static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - composed) / 1000.0;
 		static const int moving_tear_step = std::getenv("LAB_TEAR") != nullptr ? std::atoi(std::getenv("LAB_TEAR")) : 0;
 		if (moving_tear_step > 0) {
@@ -1936,6 +1942,8 @@ void ChemLab::optics_frame() {
 		}
 		compute_.run(optics_budget_, true);
 	}
+	compute_.set_probe_mark(mark_.utf8().get_data());
+	compute_.glare(optics.view, optics.view, optics.room, false); // (Stage 1332: the eye's glare, the frame's last)
 	// (Stage 511: by the object's id and the method's name, which Godot looks up when the totals come, some frames on;
 	// callable_mp keeps the pointer, and a lab freed meanwhile was called through it)
 	compute_.ask_back(godot::Callable(this, "rays_told"));
@@ -2089,6 +2097,7 @@ void ChemLab::side_optics_frame() {
 				side_anchored_[k] = true;
 			}
 			pass->resample(optics.view_now, side_anchor_view_[k], optics.room, false);
+			pass->glare(optics.view_now, side_anchor_view_[k], optics.room, true); // (Stage 1332)
 			passed();
 			continue;
 		}
@@ -2098,6 +2107,7 @@ void ChemLab::side_optics_frame() {
 		}
 		pass->set_frame_seconds(frame_seconds_); // (Stage 280)
 		pass->run(optics_budget_);
+		pass->glare(optics.view, optics.view, optics.room, false); // (Stage 1332)
 		passed();
 	}
 }
@@ -2136,7 +2146,7 @@ void ChemLab::paint_side(int64_t run) {
 	cg_draw_list list;
 	list.size = sizeof list;
 	if (drawn(screen, 1 + static_cast<int>(run), false, list)) {
-		paint_list(sides_[run], list, false, &textures_);
+		paint_list(sides_[run], list, false, &textures_, &looks_);
 	}
 	paint_ms_ += static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - began) / 1000.0; // (Stage 502)
 }
@@ -2151,7 +2161,7 @@ void ChemLab::paint_side_over(int64_t run) {
 	cg_draw_list list;
 	list.size = sizeof list;
 	if (drawn(screen, 1 + static_cast<int>(run), true, list)) {
-		paint_list(side_over_[run], list, true, &textures_);
+		paint_list(side_over_[run], list, true, &textures_, &looks_);
 	}
 	paint_ms_ += static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - began) / 1000.0; // (Stage 502)
 }
@@ -2164,7 +2174,7 @@ void ChemLab::paint(godot::CanvasItem *on, bool above) {
 	cg_draw_list list;
 	list.size = sizeof list;
 	if (drawn(ui_, 0, above, list)) {
-		paint_list(on, list, above, &textures_);
+		paint_list(on, list, above, &textures_, &looks_);
 	}
 	paint_ms_ += static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - began) / 1000.0;
 }

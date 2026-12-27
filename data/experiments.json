@@ -674,6 +674,13 @@
 			"tutorial": "tutorials/copper_cycle.json"
 		},
 		{
+			"id": "copper_ore",
+			"title": "Copper from green rock",
+			"summary": "Measured: crushed green rock leached with acid, filtered from its sand, its copper brought out by iron dust, cleaned of iron, filtered and weighed: how much of the rock is copper. A guess first.",
+			"bench": "benches/copper_ore.json",
+			"tutorial": "tutorials/copper_ore.json"
+		},
+		{
 			"id": "magnesium_oxide",
 			"title": "The formula of magnesium oxide",
 			"summary": "Magnesium ribbon burned in a porcelain crucible, its lid lifted now and then, weighed before and after: the moles of magnesium and of oxygen, one to one. Where the crucible's oxygen runs out, a little nitride; the air and a few drops of water see to it.",
@@ -819,6 +826,13 @@
 			"summary": "A mercury thermometer stood in hot water, run twice side by side: as it is, and in its ideal lab, where the thermometer holds no heat. The real one climbs over a minute; the ideal one reads the water at once.",
 			"bench": "benches/thermometer_ideal.json",
 			"tutorial": "tutorials/thermometer_ideal.json"
+		},
+		{
+			"id": "tap",
+			"title": "Filling from the tap",
+			"summary": "A laboratory tap over its sink. A beaker standing under it is filled to a mark chosen on its bar, the tap easing and shutting itself there; a smaller beaker set in its place is filled the same way.",
+			"bench": "benches/tap.json",
+			"tutorial": "tutorials/tap.json"
 		}
 	]
 }

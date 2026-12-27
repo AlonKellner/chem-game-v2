@@ -270,6 +270,9 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 	if (type_compendium(key, codepoint)) {
 		return; // (Stage 1277) the compendium's search
 	}
+	if (type_reference(key)) {
+		return; // (Stage 1486) a table's source box, shut by Esc
+	}
 	if (type_predict(key, codepoint) || type_report(key, codepoint)) {
 		return; // a prediction's field (Stage 55), the report's (Stage 54)
 	}
@@ -335,8 +338,8 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 	if (draft.edit == Draft::None) {
 		if (key == Ui::KeyText && (codepoint == '[' || codepoint == ']' || codepoint == '-' || codepoint == '=' || codepoint == '+')) {
 			// (Stage 174; the user, 2026-12-05: "I want to be able to speed up and down time with a keyboard shortcut")
-			// the clock's speed to the slider's next stop: ] or + faster, [ or - slower; the player's at any time, as
-			// the slider is (a hand at work still runs at real time at the most)
+			// the clock's speed to its next stop, 1, 2, 5 a decade (Stage 1421): ] or + faster, [ or - slower; the
+			// player's at any time, as the slider is (a hand at work still runs at real time at the most)
 			step_speed(codepoint == '[' || codepoint == '-' ? -1 : 1);
 			return;
 		}

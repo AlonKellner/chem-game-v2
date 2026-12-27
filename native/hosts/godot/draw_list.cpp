@@ -4,6 +4,7 @@
 #include <godot_cpp/classes/font.hpp>
 #include <godot_cpp/classes/font_file.hpp>
 #include <godot_cpp/classes/font_variation.hpp>
+#include <godot_cpp/classes/style_box_flat.hpp>
 #include <godot_cpp/classes/global_constants.hpp>
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
@@ -16,6 +17,8 @@
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/rect2.hpp>
 
+#include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <unordered_map>
 
@@ -91,6 +94,47 @@ godot::Ref<godot::Font> bundled(const char *file, bool quarter) {
 } // namespace
 
 namespace {
+// (Stage 779, inbox request 587) a rounded outline's look, made once for its colour, radius and width: nothing filled
+godot::Ref<godot::StyleBoxFlat> ring_of(Looks &looks, uint32_t rgba, int radius, int width) {
+	const uint64_t key = (static_cast<uint64_t>(rgba) << 32) ^ (static_cast<uint64_t>(radius & 0xffff) << 16) ^ static_cast<uint64_t>(width & 0xffff);
+	auto found = looks.rings.find(key);
+	if (found != looks.rings.end()) {
+		return found->second;
+	}
+	godot::Ref<godot::StyleBoxFlat> box;
+	box.instantiate();
+	box->set_draw_center(false);
+	box->set_border_color(colour(rgba));
+	box->set_border_width_all(std::max(width, 1));
+	box->set_corner_radius_all(radius);
+	box->set_corner_detail(8);
+	box->set_anti_aliased(true);
+	looks.rings.emplace(key, box);
+	return box;
+}
+
+// (Stage 779, the mockup) a rounded card's look, made once for its colour, radius and shadow
+godot::Ref<godot::StyleBoxFlat> card_of(Looks &looks, uint32_t rgba, int radius, int shadow) {
+	const uint64_t key = (static_cast<uint64_t>(rgba) << 32) ^ (static_cast<uint64_t>(radius & 0xffff) << 16) ^ static_cast<uint64_t>(shadow & 0xffff);
+	auto found = looks.cards.find(key);
+	if (found != looks.cards.end()) {
+		return found->second;
+	}
+	godot::Ref<godot::StyleBoxFlat> box;
+	box.instantiate();
+	box->set_bg_color(colour(rgba));
+	box->set_corner_radius_all(radius);
+	box->set_corner_detail(8);
+	box->set_anti_aliased(true);
+	if (shadow > 0) {
+		box->set_shadow_size(shadow);
+		box->set_shadow_offset(godot::Vector2(0.0f, 0.4f * static_cast<float>(shadow)));
+		box->set_shadow_color(godot::Color(0.0f, 0.0f, 0.0f, 0.28f));
+	}
+	looks.cards.emplace(key, box);
+	return box;
+}
+
 godot::Ref<godot::Font> fonts[3]; // (made at the first draw, let go as the extension is: release_fonts)
 } // namespace
 
@@ -109,17 +153,27 @@ void release_fonts() {
 	}
 }
 
-void paint_list(godot::CanvasItem *on, const cg_draw_list &list, bool above, Textures *textures) {
+void paint_list(godot::CanvasItem *on, const cg_draw_list &list, bool above, Textures *textures, Looks *looks) {
+	Looks made_here; // (a painter that keeps none: made for this list alone, let go after it)
+	Looks &kept = looks != nullptr ? *looks : made_here;
 	const godot::Ref<godot::Font> own = screen_font(0), regular = screen_font(1), bold = screen_font(2);
 	for (int32_t i = above ? list.above : 0; i < (above ? list.command_count : list.above); ++i) {
 		const cg_draw_command &c = list.commands[i];
 		const godot::Color color = colour(c.color);
 		switch (c.type) {
 			case CG_DRAW_RECT:
-				on->draw_rect(godot::Rect2(c.x, c.y, c.w, c.h), color, true);
+				if (c.width >= 2.0f) { // (Stage 779) a card: rounded, its soft shadow
+					on->draw_style_box(card_of(kept, c.color, static_cast<int>(c.width), c.count), godot::Rect2(c.x, c.y, c.w, c.h));
+				} else {
+					on->draw_rect(godot::Rect2(c.x, c.y, c.w, c.h), color, true);
+				}
 				break;
 			case CG_DRAW_OUTLINE:
-				on->draw_rect(godot::Rect2(c.x, c.y, c.w, c.h), color, false, c.width);
+				if (c.count > 0) { // (Stage 779) its corners rounded by `count` px
+					on->draw_style_box(ring_of(kept, c.color, c.count, static_cast<int>(std::lround(c.width))), godot::Rect2(c.x, c.y, c.w, c.h));
+				} else {
+					on->draw_rect(godot::Rect2(c.x, c.y, c.w, c.h), color, false, c.width);
+				}
 				break;
 			case CG_DRAW_LINE:
 				on->draw_line(godot::Vector2(c.x, c.y), godot::Vector2(c.w, c.h), color, c.width);
@@ -139,8 +193,16 @@ void paint_list(godot::CanvasItem *on, const cg_draw_list &list, bool above, Tex
 			case CG_DRAW_TEXT: {
 				const godot::Ref<godot::Font> &font = c.w >= 1.5f ? bold : c.w >= 0.5f ? regular : own; // (Stage 1240: w its font)
 				if (font.is_valid()) {
-					on->draw_string(font, godot::Vector2(c.x, c.y), godot::String::utf8(list.text + c.first, c.count), godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0f,
-							static_cast<int>(c.h), color);
+					const int style = static_cast<int>(c.width + 0.5f); // (Stage 779) 1 plain, 2 bold, 3 turned, 4 both
+					const godot::Ref<godot::Font> &face = (style == 2 || style == 4) && bold.is_valid() ? bold : font; // (Stage 1240's bold face)
+					const godot::String said = godot::String::utf8(list.text + c.first, c.count);
+					if (style >= 3) {
+						on->draw_set_transform(godot::Vector2(c.x, c.y), -1.5707963267948966f);
+						on->draw_string(face, godot::Vector2(0.0f, 0.0f), said, godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0f, static_cast<int>(c.h), color);
+						on->draw_set_transform(godot::Vector2(0.0f, 0.0f), 0.0f);
+					} else {
+						on->draw_string(face, godot::Vector2(c.x, c.y), said, godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0f, static_cast<int>(c.h), color);
+					}
 				}
 				break;
 			}

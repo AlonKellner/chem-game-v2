@@ -103,8 +103,15 @@ const Reaction &coming_out(SpeciesId solid) {
 	FAIL("nothing makes " << table.species(solid).id);
 	return builtin_reactions().front();
 }
+// (Stage 1456) what else is dissolved in the kilogram of water, mol of each: a solution that is not the salt's own
+using Beside = std::vector<std::pair<std::string, double>>;
+void put_beside(CellState &cell, const Beside &beside) {
+	for (const auto &[id, mol] : beside) {
+		put_amount(builtin_species(), cell, species(id), static_cast<int64_t>(mol * 1e12));
+	}
+}
 // the affinity of its coming out of its own solution, m of it in a kilogram of water
-double over(const Reaction &r, double molality, double celsius) {
+double over(const Reaction &r, double molality, double celsius, const Beside &beside = {}) {
 	const SpeciesTable &table = builtin_species();
 	CellState cell;
 	cell.amount.assign(static_cast<size_t>(table.species_count()), 0);
@@ -115,26 +122,133 @@ double over(const Reaction &r, double molality, double celsius) {
 		}
 	}
 	put_amount(table, cell, species("water"), static_cast<int64_t>(55.508 * 1e12));
+	put_beside(cell, beside);
 	bool defined = false;
 	const double a = affinity(table, cell, r.terms(), celsius + 273.15, defined);
 	REQUIRE(defined);
 	return a;
 }
 // how much a kilogram of water holds: climbed to from a dilute solution, as a solution that takes it up is
-double holds(const Reaction &r, double celsius) {
+double holds(const Reaction &r, double celsius, const Beside &beside = {}) {
 	double hi = 1e-3;
-	while (hi < 200.0 && over(r, hi, celsius) <= 0.0) {
+	while (hi < 200.0 && over(r, hi, celsius, beside) <= 0.0) {
 		hi *= 1.05;
 	}
 	double lo = hi / 1.05;
 	for (int k = 0; k < 30; ++k) {
 		const double m = 0.5 * (lo + hi);
-		(over(r, m, celsius) > 0.0 ? hi : lo) = m;
+		(over(r, m, celsius, beside) > 0.0 ? hi : lo) = m;
 	}
 	return lo;
 }
 
+// (Stage 1456) what the film carries from a crystal of it, mol/m^2/s, into m of it in a kilogram of water: a tenth of a
+// mole of the solid in a hundred grains
+double film(const Reaction &r, SpeciesId solid, double molality, double celsius, const Beside &beside = {}) {
+	const SpeciesTable &table = builtin_species();
+	CellState cell;
+	cell.amount.assign(static_cast<size_t>(table.species_count()), 0);
+	cell.particles.assign(static_cast<size_t>(table.species_count()), 0);
+	for (const Term &t : r.terms()) {
+		if (table.species(t.species).phase == Phase::Aqueous) {
+			put_amount(table, cell, t.species, static_cast<int64_t>(molality * -t.nu * 1e12));
+		}
+	}
+	put_amount(table, cell, species("water"), static_cast<int64_t>(55.508 * 1e12));
+	put_amount(table, cell, solid, static_cast<int64_t>(0.1 * 1e12));
+	put_beside(cell, beside);
+	cell.particles[static_cast<size_t>(solid.index)] = 100;
+	bool defined = false;
+	const double a = affinity(table, cell, r.terms(), celsius + 273.15, defined);
+	REQUIRE(defined);
+	REQUIRE(a < 0.0); // it dissolves
+	const SurfaceSteps steps = surface_steps(table, cell, r, celsius + 273.15, a, 0.0);
+	REQUIRE(steps.transported);
+	return steps.transport;
+}
+
 } // namespace
+
+TEST_CASE("a crystal dissolving: the film's gap is to the salt's own saturation from any solution under it, a hydrate's from a dilute one too (Stage 1456)") {
+	// The film carries D Sh / d (C_eq - C) (GAME_SPEC §7, Surface law), C_eq where the crystal's affinity is nought with
+	// the water held: one C_eq for one water and one temperature, so from two solutions of the salt in a kilogram of
+	// water J(m1) / J(m2) = (m* - m1) / (m* - m2), m* what the water holds (`holds`, this file's own climb). The search's
+	// own tolerance is 2 % in C_eq (a last step under 0.02 in ln n); with m at most a quarter of m*, under 3 % here: held
+	// to 5 %. A hydrate's affinity turns down past its own composition (55.5 / n mol/kg: each mole takes n of water), and
+	// a search thrown past that turn gave a dilute solution a C_eq of e^14 times its own
+	struct Row {
+		const char *id;
+		double celsius;
+	};
+	for (const Row &row : { Row{ "magnesium_sulfate_heptahydrate", 55.0 }, Row{ "magnesium_sulfate_heptahydrate", 25.0 }, Row{ "iron_ii_sulfate_heptahydrate", 50.0 },
+				 Row{ "zinc_sulfate_heptahydrate", 30.0 }, Row{ "sodium_sulfate_decahydrate", 30.0 }, Row{ "sodium_sulfate_decahydrate", 15.0 }, Row{ "calcium_chloride_hexahydrate", 20.0 },
+				 Row{ "potassium_nitrate", 25.0 }, Row{ "potassium_iodide", 25.0 } }) {
+		const SpeciesId solid = species(row.id);
+		const Reaction &r = coming_out(solid);
+		const double most = holds(r, row.celsius);
+		const double reference = film(r, solid, most / 4.0, row.celsius);
+		REQUIRE(reference > 0.0);
+		for (const double share : { 1e-4, 1e-3, 0.01, 0.02, 0.05, 0.1, 0.2 }) {
+			const double m = most * share;
+			const double j = film(r, solid, m, row.celsius);
+			CAPTURE(std::string(row.id));
+			CAPTURE(row.celsius);
+			CAPTURE(m);
+			CAPTURE(most);
+			CHECK(j / reference == doctest::Approx((most - m) / (most - most / 4.0)).epsilon(0.05));
+		}
+	}
+}
+
+TEST_CASE("a crystal dissolving into a solution that uses up its ion: the film's gap is to the crystal's own saturation in that solution, from one quantum of its ion on (Stage 1456)") {
+	// Blue vitriol under caustic soda (the calculator's pair, Stage 1404; Watch's case): the hydroxide takes the copper
+	// out as fast as it comes, so the liquid by the crystal holds next to none of its ion, down to a single quantum. C_eq
+	// is still one number for one solution, "all else held": where the crystal's own affinity is nought with the soda
+	// beside it, found here by this file's own climb (`holds`, the soda in the water). J(m1) / J(m2) = (m* - m1) /
+	// (m* - m2), held to 5 % as above. The search thrown past the hydrate's turn gave the one quantum a C_eq of e^13
+	// times the saturation's, and the lump in the calculator's tube went at fifteen times its film's rate
+	const SpeciesId solid = species("copper_sulfate_pentahydrate");
+	const Reaction &r = coming_out(solid);
+	for (const double soda : { 0.1, 1.0, 2.0 }) {
+		const Beside beside = { { "sodium_ion", soda }, { "hydroxide_ion", soda } };
+		const double most = holds(r, 25.0, beside);
+		MESSAGE("beside " << soda << " mol/kg of caustic soda a kilogram of water holds " << most << " mol of blue vitriol's ions (" << holds(r, 25.0) << " alone)");
+		const double reference = film(r, solid, most / 4.0, 25.0, beside);
+		REQUIRE(reference > 0.0);
+		for (const double m : { 1e-12, 1e-9, 1e-6, most * 1e-3, most * 0.01, most * 0.1, most * 0.2 }) {
+			CAPTURE(soda);
+			CAPTURE(m);
+			CAPTURE(most);
+			CHECK(film(r, solid, m, 25.0, beside) / reference == doctest::Approx((most - m) / (most - most / 4.0)).epsilon(0.05));
+		}
+	}
+}
+
+TEST_CASE("a crystal dissolving: a hydrate past its own melting has no saturation under its own composition, and the film's gap is to that composition (Stage 1456)") {
+	// Sodium sulfate decahydrate at 45 C, 12.6 K over where it melts in its own water: its affinity to come out stays
+	// under nought up to its turn (by 55.5 / 10 mol/kg) and falls again past it. The gap is then to the turn, the
+	// crystal's own composition at its face: J(m1) / J(m2) = (m_turn - m1) / (m_turn - m2), the turn found here by
+	// halving on the affinity's rise; held to 5 % (the search's last step, under 0.02 in ln n)
+	const SpeciesId solid = species("sodium_sulfate_decahydrate");
+	const Reaction &r = coming_out(solid);
+	const double celsius = 45.0;
+	double lo = 1.0, hi = 12.0;
+	for (int k = 0; k < 40; ++k) {
+		const double m = 0.5 * (lo + hi);
+		(over(r, m * 1.001, celsius) > over(r, m, celsius) ? lo : hi) = m;
+	}
+	const double turn = lo;
+	MESSAGE("the decahydrate's affinity to come out turns at " << turn << " mol/kg, " << over(r, turn, celsius) << " J/mol there");
+	REQUIRE(turn > 2.0);
+	REQUIRE(turn < 11.0);
+	REQUIRE(over(r, turn, celsius) < 0.0); // no saturation under it
+	const double reference = film(r, solid, turn / 2.0, celsius);
+	REQUIRE(reference > 0.0);
+	for (const double share : { 1e-3, 0.02, 0.1, 0.25, 0.75 }) {
+		CAPTURE(share);
+		CHECK(film(r, solid, turn * share, celsius) / reference == doctest::Approx((1.0 - share) / 0.5).epsilon(0.05));
+	}
+}
 
 TEST_CASE("measured: water holds as much of each soluble salt as was measured, over its crystal's own temperatures (Stage 563)") {
 	for (const Curve &c : curves()) {

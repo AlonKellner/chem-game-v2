@@ -1,0 +1,21 @@
+{
+	"format": "chem-calculators/1",
+	"note": "The calculators the game gives (GAME_SPEC §13.34, Stage 1432; docs/roadmap/CALCULATORS.md): Stage 58's fixed sums in the one form a puzzle's and a player's take ({name, inputs: [{name, unit, source}], results: [{name, unit, formula}]}), held equal to lab::calc's sums by test; and the constants a formula may name, CODATA 2018's (the SI's defining constants and what follows from them exactly). The limiting reagent stays a view: a reaction is no quantity an input holds, and a least-of is no formula's.",
+	"constants": [
+		{"symbol": "R", "name": "the molar gas constant", "value": 8.31446261815324, "unit": "J/(mol K)"},
+		{"symbol": "F", "name": "the Faraday constant", "value": 96485.33212331, "unit": "C/mol"},
+		{"symbol": "N_A", "name": "the Avogadro constant", "value": 6.02214076e23, "unit": "1/mol"}
+	],
+	"calculators": [
+		{"name": "Amount from a mass", "inputs": [{"name": "mass", "unit": "g"}, {"name": "molar mass", "unit": "g/mol", "source": "shown"}],
+			"results": [{"name": "amount", "unit": "mol", "formula": "mass ÷ molar mass"}]},
+		{"name": "Mass from an amount", "inputs": [{"name": "amount", "unit": "mol"}, {"name": "molar mass", "unit": "g/mol", "source": "shown"}],
+			"results": [{"name": "mass", "unit": "g", "formula": "amount × molar mass"}]},
+		{"name": "Making a solution", "inputs": [{"name": "concentration", "unit": "M"}, {"name": "volume", "unit": "mL"}, {"name": "molar mass", "unit": "g/mol", "source": "shown"}],
+			"results": [{"name": "mass to weigh", "unit": "g", "formula": "concentration × volume × molar mass"}]},
+		{"name": "Dilution", "inputs": [{"name": "stock concentration", "unit": "M", "source": "shown"}, {"name": "wanted concentration", "unit": "M"}, {"name": "final volume", "unit": "mL"}],
+			"results": [{"name": "stock volume", "unit": "mL", "formula": "wanted concentration × final volume ÷ stock concentration"}]},
+		{"name": "Percent yield", "inputs": [{"name": "mass made", "unit": "g", "source": "reading"}, {"name": "theoretical mass", "unit": "g"}],
+			"results": [{"name": "yield", "unit": "%", "formula": "mass made ÷ theoretical mass"}]}
+	]
+}

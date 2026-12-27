@@ -8,6 +8,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -73,9 +74,13 @@ std::string report_of(lab::TextPlayer &player, const std::string &id, const std:
 } // namespace
 
 // play EXPERIMENT [--catalogue FILE] [--actions N] [--script FILE] [--journal OUT] [--report OUT] [--framed]
+// play --sequence [PUZZLE] [--progress FILE] ...: (Stage 1435) the puzzles in sequence, from PUZZLE (an id or its number;
+// every one before it let in) or from the first not solved; FILE's progress read at the start (made if missing) and written
+// at each change, never the player's own; without it, a fresh start in memory
 // exit 0: the play ended (however it went); 2: it could not begin, or a file could not be written
 int play(int argc, char **argv) {
-	std::string id, catalogue_file = std::string(CHEM_REPO_ROOT) + "/data/experiments.json", script, journal_out, report_out;
+	std::string id, catalogue_file = std::string(CHEM_REPO_ROOT) + "/data/experiments.json", script, journal_out, report_out, progress_file;
+	bool sequence = false; // (Stage 1435)
 	lab::TextLimits limits;
 	bool framed = false; // (each answer ended by a NUL, for a program that reads it)
 	bool by_hand = false; // (Stage 1039) gestures at places, in place of names
@@ -104,14 +109,20 @@ int play(int argc, char **argv) {
 			framed = true;
 		} else if (std::strcmp(argv[i], "--hand") == 0) {
 			by_hand = true;
+		} else if (std::strcmp(argv[i], "--sequence") == 0) {
+			sequence = true;
+		} else if (std::strcmp(argv[i], "--progress") == 0) {
+			value(progress_file);
 		} else if (argv[i][0] != '-' && id.empty()) {
 			id = argv[i];
 		} else {
 			good = false;
 		}
 	}
-	if (!good || id.empty()) {
-		std::fprintf(stderr, "usage: chem_tool play EXPERIMENT [--catalogue FILE] [--actions N] [--script FILE] [--journal OUT] [--report OUT] [--hand] [--framed]\n%s", lab::TextPlayer::help().c_str());
+	if (!good || (id.empty() && !sequence)) {
+		std::fprintf(stderr, "usage: chem_tool play EXPERIMENT [--catalogue FILE] [--actions N] [--script FILE] [--journal OUT] [--report OUT] [--progress FILE] [--hand] [--framed]\n"
+							 "       chem_tool play --sequence [PUZZLE] [--progress FILE] ...\n%s",
+				lab::TextPlayer::help().c_str());
 		return 2;
 	}
 	const std::filesystem::path dir = std::filesystem::path(catalogue_file).parent_path();
@@ -123,6 +134,39 @@ int play(int argc, char **argv) {
 	}
 	// (Stage 1218) the puzzles' catalogue beside the experiments', as the Godot host reads it: their list, their solved mark
 	const std::optional<std::string> puzzles = read(dir / "puzzles.json");
+	// (Stage 1435) the progress: the file's where it has one, else a fresh start; in sequence, the puzzle by its number
+	// or id, every one before it let in; or the first not solved
+	nlohmann::json progress = nlohmann::json{ { "format", "chem-progress/1" }, { "done", nlohmann::json::array() } };
+	if (const std::optional<std::string> kept = progress_file.empty() ? std::nullopt : read(progress_file)) {
+		progress = nlohmann::json::parse(*kept, nullptr, false);
+	}
+	if (sequence) {
+		const nlohmann::json list = puzzles ? nlohmann::json::parse(*puzzles, nullptr, false) : nlohmann::json();
+		const nlohmann::json none = nlohmann::json::array();
+		const nlohmann::json &all = list.is_object() && list.contains("experiments") ? list.at("experiments") : none;
+		const nlohmann::json done = progress.is_object() ? progress.value("done", nlohmann::json::array()) : nlohmann::json::array();
+		for (const auto &e : all) {
+			const std::string pid = e.value("id", std::string());
+			const bool numbered = e.contains("number") && e["number"].is_number_integer() && std::to_string(e["number"].get<int64_t>()) == id;
+			if (!id.empty() && (pid == id || numbered)) {
+				id = pid;
+				if (progress.is_object()) {
+					progress["reached"] = pid;
+				}
+				break;
+			}
+			if (id.empty() && std::find(done.begin(), done.end(), nlohmann::json(pid)) == done.end()) {
+				id = pid;
+				break;
+			}
+		}
+		if (id.empty() && !all.empty()) {
+			id = all.back().value("id", std::string()); // (all solved: the last)
+		}
+		if (progress.is_object()) {
+			progress["in_order"] = true;
+		}
+	}
 	for (const std::optional<std::string> &text : { puzzles, catalogue }) {
 		const nlohmann::json list = text ? nlohmann::json::parse(*text, nullptr, false) : nlohmann::json();
 		for (const auto &e : list.is_object() ? list.value("experiments", nlohmann::json::array()) : nlohmann::json::array()) {
@@ -143,10 +187,15 @@ int play(int argc, char **argv) {
 	};
 	const std::optional<std::string> bench = read(dir / bench_file);
 	std::unique_ptr<lab::Ui> ui = bench ? lab::Ui::open(*bench, why) : nullptr;
-	if (!ui || !prepare(*ui) || !ui->choose(id, why)) {
+	if (!ui || !prepare(*ui) || !ui->set_progress(progress.dump(), why) || !ui->choose(id, why)) {
 		std::fprintf(stderr, "chem_tool play: %s does not open: %s\n", id.c_str(), why.c_str());
 		return 2;
 	}
+	if (!progress_file.empty() && !write(progress_file, ui->progress())) { // (Stage 1435) made where missing
+		std::fprintf(stderr, "chem_tool play: %s cannot be written\n", progress_file.c_str());
+		return 2;
+	}
+	progress = nlohmann::json::parse(ui->progress());
 	// (Stage 1039) --hand: gestures at places of the screen, in place of names
 	const std::unique_ptr<lab::TextPlayer> made = by_hand ? std::make_unique<lab::HandPlayer>(std::move(ui), limits, "chem_tool play --hand") : std::make_unique<lab::TextPlayer>(std::move(ui), limits, "chem_tool play");
 	lab::TextPlayer &player = *made;
@@ -178,6 +227,13 @@ int play(int argc, char **argv) {
 			std::printf("> %s\n", line.c_str());
 		}
 		say(player.act(line));
+		if (const std::string now = player.ui().progress(); !progress_file.empty() && now != progress.dump()) {
+			progress = nlohmann::json::parse(now); // (Stage 1435) kept at each change: the next player takes it up
+			if (!write(progress_file, now)) {
+				std::fprintf(stderr, "chem_tool play: %s cannot be written\n", progress_file.c_str());
+				return 2;
+			}
+		}
 	}
 	if (!journal_out.empty() && !write(journal_out, player.journal())) {
 		std::fprintf(stderr, "chem_tool play: %s cannot be written\n", journal_out.c_str());

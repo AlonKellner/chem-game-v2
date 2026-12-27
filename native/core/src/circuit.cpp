@@ -559,7 +559,9 @@ void Simulation::conduct() {
 			// each way's limit, by what it uses (§9): an ion by its reaching a vertical surface by natural convection over
 			// its height; a gas, none (Stage 139: no gas is dissolved, so a couple runs only the way that makes its gas);
 			// a solid or the solvent, no limit
-			const auto convected = [&](SpeciesId species) {
+			// (Stage 1445) the ion's flux times the charge one of it carries through the couple, n F / |nu|: Faraday's law
+			// at the surface (2 H+ a molecule, 3 I- a triiodide)
+			const auto convected = [&](SpeciesId species, int32_t ions) {
 				const SolventPoint water = cell_liquid_at(table, cell, kelvin);
 				const double rho = column_density(c.layer, kelvin);
 				const double d_ion = ion_diffusion(table, static_cast<size_t>(table.species(species).ions[0].ion), kelvin);
@@ -570,7 +572,7 @@ void Simulation::conduct() {
 				const ConvectionLaw &law = table.electrodes().convection();
 				const double sh = law.a * pow(sc * gr, law.power);
 				const double c_ion = std::max(molality(table, probe, species), 1e-6) * 1000.0; // mol/m^3 (a kilogram of water a litre)
-				return static_cast<double>(half.electrons()) * FARADAY * d_ion * c_ion * sh / h;
+				return static_cast<double>(half.electrons()) / static_cast<double>(ions < 0 ? -ions : ions) * FARADAY * d_ion * c_ion * sh / h;
 			};
 			for (const bool reduction : { true, false }) {
 				double limit = NO_LIMIT;
@@ -582,7 +584,7 @@ void Simulation::conduct() {
 					if (d.phase == Phase::Gas) {
 						limit = 0.0;
 					} else if (d.phase == Phase::Aqueous && limit == NO_LIMIT) {
-						limit = convected(t.species);
+						limit = convected(t.species, t.nu);
 					}
 				}
 				(reduction ? b.limit_c : b.limit_a) = limit;

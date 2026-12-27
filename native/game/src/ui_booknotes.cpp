@@ -22,7 +22,7 @@ auto Ui::Impl::booknotes(bool left) -> std::vector<Drawer> {
 	if (left) {
 		return { Drawer::Supplies, Drawer::Storage };
 	}
-	return { Drawer::Details };
+	return { Drawer::Menu, Drawer::Details };
 }
 
 auto Ui::Impl::drawer_shown(Drawer d) const -> bool {
@@ -49,6 +49,8 @@ auto Ui::Impl::space_of(Drawer d) -> float {
 		return 3 * PANEL_SPACE;
 	case Drawer::Circuit:
 		return 4 * PANEL_SPACE;
+	case Drawer::Menu:
+		return 5 * PANEL_SPACE;
 	case Drawer::None:
 		break;
 	}
@@ -68,6 +70,8 @@ auto Ui::Impl::drawer_in(float x) -> Drawer {
 		return Drawer::Details;
 	case 4:
 		return Drawer::Circuit;
+	case 5:
+		return Drawer::Menu;
 	default:
 		break;
 	}
@@ -89,6 +93,9 @@ auto Ui::Impl::panel_open(Drawer d) const -> Rect {
 	case Drawer::Details:
 		r = READOUT;
 		break;
+	case Drawer::Menu:
+		r = MENU_CARD;
+		break;
 	case Drawer::None:
 		return r;
 	}
@@ -96,12 +103,58 @@ auto Ui::Impl::panel_open(Drawer d) const -> Rect {
 	return r;
 }
 
+auto Ui::Impl::drawn_shown(Drawer d) const -> bool {
+	return slides(d) ? drawn_share[static_cast<size_t>(d)] > 0.0 : drawer_shown(d);
+}
+
+auto Ui::Impl::drawn_shift(Drawer d) const -> float {
+	if (!slides(d)) {
+		return space_of(d);
+	}
+	// (eased: smooth at both ends; the left's past the screen's left edge, the details' past its right, at 0)
+	const double t = std::clamp(drawn_share[static_cast<size_t>(d)], 0.0, 1.0), e = t * t * (3.0 - 2.0 * t);
+	const Rect open = panel_open(d);
+	const float away = on_left(d) ? open.x + open.w : open.x - 1920.0f;
+	return space_of(d) + static_cast<float>(1.0 - e) * away;
+}
+
+auto Ui::Impl::drawn_open(Drawer d) const -> Rect {
+	if (!drawn_shown(d)) {
+		return Rect{};
+	}
+	Rect r = panel_open(d);
+	r.x -= drawn_shift(d) - space_of(d);
+	return r;
+}
+
+// (sliding shut it is shut: nothing of it pressed or named, as a shut panel's; it is only drawn going)
+auto Ui::Impl::hit_open(Drawer d) const -> Rect {
+	return !drawer_shown(d) ? Rect{} : sliding(d) ? drawn_open(d) : panel_open(d);
+}
+
+auto Ui::Impl::hit_shift(Drawer d) const -> float {
+	return drawer_shown(d) && sliding(d) ? drawn_shift(d) : space_of(d);
+}
+
 auto Ui::Impl::to_panel(float &x, float &y, bool through_right) const -> bool {
-	for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) { // (an opened circuit over Storage)
+	for (const Drawer d : { Drawer::Menu, Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) { // (an opened circuit over Storage)
 		// (Stage 1191) `through_right`: the details the right button opened, not yet gone to, passed (what lies under them)
-		if (drawer_shown(d) && panel_open(d).has(x, y) && !(through_right && under_details_by_right(d))) {
-			x += space_of(d);
+		// (Stage 1326) sliding in, it passes over the booknotes at its edge: they stay theirs (on_booknote), so a press on the
+		// tab the hand went to pins its panel at once, as it does a frame before the rest opens it or once it has settled
+		if (hit_open(d).has(x, y) && !(through_right && under_details_by_right(d)) && !(sliding(d) && on_booknote(x, y))) { // (as drawn, sliding)
+			x += hit_shift(d);
 			return true;
+		}
+	}
+	return false;
+}
+
+auto Ui::Impl::on_booknote(float x, float y) -> bool {
+	for (const bool left : { true, false }) {
+		for (const Drawer d : booknotes(left)) {
+			if (booknote_rect(d).has(x, y)) { // (where booknote_press takes a press)
+				return true;
+			}
 		}
 	}
 	return false;
@@ -113,10 +166,10 @@ auto Ui::Impl::from_panel(float &x, float &y) const -> bool {
 	if (d == Drawer::None) {
 		return true;
 	}
-	if (!drawer_shown(d)) {
+	if (!(hit_open(d).w > 0.0f)) {
 		return false;
 	}
-	x -= space_of(d);
+	x -= hit_shift(d); // (Stage 1326: as drawn, sliding)
 	return true;
 }
 
@@ -136,6 +189,9 @@ auto Ui::Impl::booknote_rect(Drawer d) -> Rect {
 	const bool left = on_left(d);
 	for (const Drawer n : booknotes(left)) {
 		if (n == d) {
+			if (d == Drawer::Menu) {
+				return CLOCK_PILL; // (Stage 779: the clock's pill, its menu under it)
+			}
 			const float top = d == Drawer::Storage ? OUTBOX.y + 8.0f : BOOKNOTE_TOP + 8.0f;
 			return Rect{ left ? 0.0f : 1920.0f - BOOKNOTE_W, top, BOOKNOTE_W, BOOKNOTE_H };
 		}
@@ -151,6 +207,8 @@ auto Ui::Impl::booknote_name(Drawer d) -> const char * {
 		return "storage";
 	case Drawer::Details:
 		return "details";
+	case Drawer::Menu:
+		return "clock";
 	case Drawer::Circuit:
 	case Drawer::None:
 		break;
@@ -213,10 +271,10 @@ auto Ui::Impl::under_panel(float x, float y, bool held) const -> bool {
 }
 
 auto Ui::Impl::panel_over(float x, float y, bool held) const -> Drawer {
-	for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+	for (const Drawer d : { Drawer::Menu, Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
 		// (Stage 1028) the details the right button opened, `held` false: what lies under them is found there, as a press on
 		// it shuts them
-		if (drawer_shown(d) && panel_open(d).has(x, y) && (held || !under_details_by_right(d))) {
+		if (hit_open(d).has(x, y) && (held || !under_details_by_right(d)) && !(sliding(d) && on_booknote(x, y))) { // (Stage 1326: as drawn, sliding)
 			return d;
 		}
 	}
@@ -224,6 +282,9 @@ auto Ui::Impl::panel_over(float x, float y, bool held) const -> Drawer {
 }
 
 auto Ui::Impl::booknotes_hover(float x, float y) -> void {
+	note_px = x;
+	note_py = y;
+	help_follow(x, y); // (Stage 1382) the puzzle's help card, folded to its tab
 	if (const Drawer d = drawer_in(x); d != Drawer::None) {
 		if (d != Drawer::Circuit) {
 			side_of(d).hover = d; // (a point of a panel's own space, as the keys press there: it stays open)
@@ -238,17 +299,27 @@ auto Ui::Impl::booknotes_hover(float x, float y) -> void {
 				over = d;
 			}
 		}
+		// (Stage 1326) over a booknote its panel opens once the pointer has rested there (booknotes_rest): one brushed on the
+		// way elsewhere opens nothing (the supplies' opened and shut in 70 ms at a tutorial step's start, a person's hand
+		// crossing its tab); while it rests, what is open on its side is kept
 		if (over != Drawer::None) {
-			side.hover = over;
+			if (over == side.hover) {
+				side.resting = Drawer::None;
+			} else if (side.resting != over) {
+				side.resting = over;
+				side.rest_since = notes_clock;
+			}
 			continue;
 		}
+		side.resting = Drawer::None;
 		if (side.hover == Drawer::None) {
 			continue;
 		}
 		// kept while the pointer is over the open panel, its tab, or the gap between them at the panel's height: the hand
 		// gone off it toward the bench, with what it took or with nothing, it shuts, the bench it covered seen again
-		// (pinned, it stays)
-		const Rect open = panel_open(side.hover);
+		// (pinned, it stays). (Stage 779) And over the gap between its tab and the panel whichever way it opens: the clock's
+		// menu, under its pill, shut as a hand went down from the pill into it, over the few pixels between them
+		const Rect open = panel_open(side.hover), tab = tab_of(booknote_rect(side.hover));
 		const Rect reach = left ? Rect{ 0.0f, open.y, open.x + open.w, open.h } : Rect{ open.x, open.y, 1920.0f - open.x, open.h };
 		if (!left && side.hover == Drawer::Details && details_by_right) { // (Stage 1028) opened by the right button
 			// (held while the pointer goes to them; once on what they hold, as any hovered panel. Stage 1191: over what lies under
@@ -257,22 +328,70 @@ auto Ui::Impl::booknotes_hover(float x, float y) -> void {
 			details_by_right = !reach.has(x, y) || at_right_press(x, y) || !right_holds(x, y);
 			continue;
 		}
-		if (!reach.has(x, y) && !tab_of(booknote_rect(side.hover)).has(x, y) && !name_holds(side.hover, x, y)) {
+		if (!fold_keeps(tab, open, reach, x, y) && !name_holds(side.hover, x, y)) { // (Stage 1382: the rule the help's card keeps too)
 			side.hover = Drawer::None; // (Stage 1254: kept while a card of a name in it holds the pointer, or is pinned)
 		}
 	}
 }
 
-std::array<int, 4> Ui::booknotes_open() const {
-	const Impl &m = *impl_;
-	return { static_cast<int>(m.left_notes.hover), static_cast<int>(m.left_notes.pinned), static_cast<int>(m.right_notes.hover), static_cast<int>(m.right_notes.pinned) };
+auto Ui::Impl::booknotes_rest(double seconds) -> void {
+	notes_clock += seconds > 0.0 ? seconds : 0.0;
+	for (Side *side : { &left_notes, &right_notes }) {
+		if (side->resting == Drawer::None) {
+			continue;
+		}
+		if (!booknote_rect(side->resting).has(note_px, note_py)) {
+			side->resting = Drawer::None;
+		} else if (notes_clock - side->rest_since >= BOOKNOTE_REST_S - 1e-9) {
+			side->hover = side->resting;
+			side->resting = Drawer::None;
+		}
+	}
+	help_rest(); // (Stage 1382) the help card's tab by the same rest
+	panels_slide(seconds);
 }
 
-void Ui::set_booknotes_open(const std::array<int, 4> &open) {
+auto Ui::Impl::panels_slide(double seconds) -> void {
+	for (const Drawer d : { Drawer::Supplies, Drawer::Storage }) {
+		double &in = drawn_share[static_cast<size_t>(d)];
+		const double aim = drawer_shown(d) ? 1.0 : 0.0, step = seconds > 0.0 ? seconds / PANEL_SLIDE_S : 0.0;
+		in = aim > in ? std::min(aim, in + step) : std::max(aim, in - step);
+	}
+}
+
+std::array<int, 4> Ui::booknotes_open() const { return booknotes_state().open; }
+
+void Ui::set_booknotes_open(const std::array<int, 4> &open) { // (Stage 1326) settled where it stands, no rest begun
+	Booknotes notes = booknotes_state();
+	notes.open = open;
+	notes.resting = {};
+	notes.rested_s = {};
+	set_booknotes_state(notes);
+}
+
+Ui::Booknotes Ui::booknotes_state() const {
+	const Impl &m = *impl_;
+	Booknotes out;
+	out.open = { static_cast<int>(m.left_notes.hover), static_cast<int>(m.left_notes.pinned), static_cast<int>(m.right_notes.hover), static_cast<int>(m.right_notes.pinned) };
+	out.drawn = { m.drawn_share[static_cast<size_t>(Impl::Drawer::Supplies)], m.drawn_share[static_cast<size_t>(Impl::Drawer::Storage)] };
+	out.resting = { static_cast<int>(m.left_notes.resting), static_cast<int>(m.right_notes.resting) };
+	out.rested_s = { m.notes_clock - m.left_notes.rest_since, m.notes_clock - m.right_notes.rest_since };
+	return out;
+}
+
+void Ui::set_booknotes_state(const Booknotes &notes) {
 	Impl &m = *impl_;
 	m.collect();
-	m.left_notes = { static_cast<Impl::Drawer>(open[0]), static_cast<Impl::Drawer>(open[1]) };
-	m.right_notes = { static_cast<Impl::Drawer>(open[2]), static_cast<Impl::Drawer>(open[3]) };
+	m.left_notes = { static_cast<Impl::Drawer>(notes.open[0]), static_cast<Impl::Drawer>(notes.open[1]) };
+	m.right_notes = { static_cast<Impl::Drawer>(notes.open[2]), static_cast<Impl::Drawer>(notes.open[3]) };
+	// (Stage 1326) and where they stand in their slide, and a rest on a booknote begun: a walk's screen placed mid-slide
+	// draws the panel where the one it stands for drew it, and opens it when that one would
+	m.drawn_share[static_cast<size_t>(Impl::Drawer::Supplies)] = notes.drawn[0];
+	m.drawn_share[static_cast<size_t>(Impl::Drawer::Storage)] = notes.drawn[1];
+	m.left_notes.resting = static_cast<Impl::Drawer>(notes.resting[0]);
+	m.right_notes.resting = static_cast<Impl::Drawer>(notes.resting[1]);
+	m.left_notes.rest_since = m.notes_clock - notes.rested_s[0];
+	m.right_notes.rest_since = m.notes_clock - notes.rested_s[1];
 }
 
 auto Ui::Impl::booknote_press(float x, float y) -> bool {
@@ -282,6 +401,7 @@ auto Ui::Impl::booknote_press(float x, float y) -> bool {
 				Side &side = side_of(d);
 				side.pinned = side.pinned == d ? Drawer::None : d;
 				side.hover = d;
+				panels_slide(1e300); // (Stage 1326) a press is no brush: where it leaves the panels, at once
 				return true;
 			}
 		}
@@ -294,17 +414,497 @@ auto Ui::Impl::paint_booknotes() -> void {
 		const std::vector<Drawer> notes = booknotes(left);
 		for (const Drawer d : notes) {
 			const Rect r = booknote_rect(d);
-			rect_fill(tab_of(r), PANEL_FILL);
-			if (drawer_shown(d)) {
-				rect_fill(r, BUTTON_ON); // (the tree reads it so: on)
+			if (d == Drawer::Menu) {
+				paint_clock_pill();
+				continue;
 			}
+			// (Stage 779, the mockup) a rounded tab from the edge, its shadow soft; its name upright, bold
+			card(r, drawer_shown(d) ? BUTTON_ON : PANEL_FILL, 10.0f, 6); // (the tree reads it so: on)
 			const std::string label = booknote_label(d);
-			text(r.cx() - 4.2f * static_cast<float>(label.size()), r.y + 30.0f, label, INK, 15);
+			bold(r.cx() + 6.0f, r.cy() + 4.3f * static_cast<float>(label.size()), label, INK, 16, true);
 			if (side_of(d).pinned == d) {
 				circle(left ? r.x + r.w - 14.0f : r.x + 14.0f, r.y + 10.0f, 3.0f, INK); // (pinned open)
 			}
 		}
 	}
+}
+
+// (Stage 779, the mockup; inbox q335) the clock's pill: running or paused, the lab's time, its speed; the menu's booknote
+auto Ui::Impl::paint_clock_pill() -> void {
+	const Rect r = CLOCK_PILL;
+	card(r, drawer_shown(Drawer::Menu) ? BUTTON_ON : BACKGROUND, r.h / 2.0f, 8); // (the tree reads it so: on)
+	const float cy = r.cy();
+	if (paused) {
+		rect_fill(Rect{ r.x + 18, cy - 8, 4, 16 }, INK);
+		rect_fill(Rect{ r.x + 26, cy - 8, 4, 16 }, INK);
+	} else {
+		polygon({ r.x + 18, cy - 9, r.x + 18, cy + 9, r.x + 32, cy }, GOOD);
+	}
+	bold(r.x + 44, cy + 7, clock_shown(seconds_of_ticks(view.ticks), speed), INK, 19);
+	text(r.x + r.w - 64, cy + 6, speed_text(speed_now()), DIM, 16);
+	if (right_notes.pinned == Drawer::Menu) {
+		circle(r.x + r.w - 12, r.y + 10, 3.0f, INK); // (pinned open)
+	}
+}
+
+// (Stage 779, the mockup) the goals at a glance, at the top left: each its name, ticked once met, a ring while open
+auto Ui::Impl::paint_goals_pill() -> void {
+	std::vector<std::pair<std::string, bool>> goals;
+	for (int k = 1; k <= storage_count(); ++k) {
+		if (const Goal *g = goal_of(k); g != nullptr && g->game) {
+			goals.emplace_back(g->name, g->met);
+		}
+	}
+	if (goals.empty()) {
+		return;
+	}
+	float w = 16;
+	for (const auto &[name, met] : goals) {
+		w += 22 + 9.2f * static_cast<float>(name.size()) + 14;
+	}
+	const Rect r{ GOALS_PILL_AT.x, GOALS_PILL_AT.y, w, GOALS_PILL_AT.h };
+	card(r, BACKGROUND, 10.0f, 8);
+	float x = r.x + 16;
+	const float cy = r.cy();
+	for (const auto &[name, met] : goals) {
+		if (met) {
+			line(x, cy, x + 5, cy + 6, GOOD, 3.0f);
+			line(x + 5, cy + 6, x + 14, cy - 7, GOOD, 3.0f);
+		} else {
+			circle(x + 7, cy, 6.0f, DIM);
+			circle(x + 7, cy, 4.0f, BACKGROUND);
+		}
+		x += 22;
+		bold(x, cy + 6, name, INK, 17);
+		x += 9.2f * static_cast<float>(name.size()) + 14;
+	}
+}
+
+// (Stage 779, the mockup) a knob: its track a ring, the share turned an arc of it in green, its pointer, its name and share
+auto Ui::Impl::paint_knob(float cx, float cy, double share, const std::string &name, bool lit) -> void {
+	constexpr double PI = 3.14159265358979323846;
+	circle(cx, cy, 30.0f, BUTTON);
+	circle(cx, cy, 26.0f, rgba(150, 152, 156));
+	const auto at = [&](double s, float r, float &x, float &y) {
+		const double a = (225.0 - 270.0 * s) * PI / 180.0;
+		x = cx + r * static_cast<float>(chem::portable::cos(a));
+		y = cy - r * static_cast<float>(chem::portable::sin(a));
+	};
+	float ax = 0.0f, ay = 0.0f;
+	at(0.0, 36.0f, ax, ay);
+	for (int k = 1; k <= 36; ++k) {
+		float x = 0.0f, y = 0.0f;
+		at(static_cast<double>(k) / 36.0, 36.0f, x, y);
+		line(ax, ay, x, y, static_cast<double>(k) / 36.0 <= share + 1e-9 ? (lit ? GOOD : DIM) : GRID, 5.0f);
+		ax = x, ay = y;
+	}
+	float x = 0.0f, y = 0.0f;
+	at(share, 20.0f, x, y);
+	line(cx, cy, x, y, BACKGROUND, 4.0f);
+	bold(cx - 4.6f * static_cast<float>(name.size()) - 20.0f, cy + 62.0f, name, INK, 16);
+	text(cx - 4.6f * static_cast<float>(name.size()) - 14.0f + 9.2f * static_cast<float>(name.size()), cy + 62.0f, text_of("%.0f %%", 100.0 * share), DIM, 15);
+}
+
+// (Stage 779, inbox request 587, the user: "hovering an element opens its HUD even when it is not in focus") the items whose
+// card is drawn: the one in focus, then the one the pointer is over (or over its card), where that is another
+auto Ui::Impl::hud_items() const -> std::vector<int> {
+	std::vector<int> out;
+	if (debug_open || drawer_shown(Drawer::Details) || drag >= 0 || author.on) {
+		return out; // (the details open tell it in full)
+	}
+	if (const std::vector<int> chosen = focus_chosen(); !chosen.empty()) {
+		out.push_back(chosen.front());
+	}
+	if (hud_hover >= 0 && hud_hover < supply_base && hud_hover < static_cast<int>(view.items.size()) && visible(hud_hover) && (out.empty() || out.front() != hud_hover)) {
+		out.push_back(hud_hover);
+	}
+	return out;
+}
+
+// (Stage 779) the item the pointer is over, kept while it is over that item's cards (to reach a knob on one)
+// (Stage 779, inbox request 673, the user: "the burner controls still can't be used"; the details "can stay up and
+// flicker while the cursor is above the vessel") a hand on its way crosses other things: the card shown changes only
+// once the pointer has stayed with another thing (or with nothing) HOVER_SWITCH_S, so a card is never lost on the way
+// to it, nor another's flashed up on the way; the layer told is the last one pointed at (on the bar or in the glass),
+// kept while its card is
+auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
+	int want = hud_hover, layer = -1; // (what the pointer is with now, and the layer it points at there)
+	bool found = false;
+	for (const auto &[k, bar] : hud_bars) { // (on a card's bar: the layer at its height)
+		if (Rect{ bar.left - 6.0f, bar.top(), BAR_W + 12.0f, bar.px }.has(x, y) && k < static_cast<int>(view.items.size())) {
+			want = k;
+			layer = layer_at_ml(view.items[static_cast<size_t>(k)], bar.ml_at(y));
+			found = true;
+			break;
+		}
+	}
+	// (on a card shown, or within reach of it: the card's own item kept, never what stands behind the card; a burner's card
+	// where it stands now, painted or not)
+	std::vector<std::pair<int, Rect>> cards = hud_cards;
+	for (const int k : hud_items()) {
+		if (BurnerCard c; burner_card(k, c)) {
+			cards.emplace_back(k, c.card);
+		}
+	}
+	for (size_t n = 0; !found && n < cards.size(); ++n) {
+		const auto &[k, r] = cards[n];
+		if (Rect{ r.x - 12.0f, r.y - 12.0f, r.w + 24.0f, r.h + 24.0f }.has(x, y)) {
+			const std::vector<int> chosen = focus_chosen();
+			want = chosen.empty() || chosen.front() != k ? k : hud_hover;
+			found = true;
+		}
+	}
+	if (const int at = found ? -1 : item_at(lx, ly); at >= 0 && at < supply_base) {
+		want = at;
+		found = true;
+		// (in the vessel itself, upright: the layer at the pointer's height in its glass; over what it holds, the last kept)
+		const ItemView &v = view.items[static_cast<size_t>(at)];
+		const glass::Vessel *g = v.kind == "vessel" ? glass_of(v) : nullptr;
+		const Rect e = on_screen(drawn(at));
+		if (g != nullptr && std::fabs(v.tilt) < 0.05 && e.h > 0.0f && g->height > 0.0) {
+			const double up = std::clamp(static_cast<double>((e.y + e.h - y) / e.h), 0.0, 1.0) * g->height;
+			layer = layer_at_ml(v, g->volume_below(up));
+		}
+	}
+	if (!found) {
+		const bool on_its_card = hud_hover >= 0 && std::any_of(cards.begin(), cards.end(), [&](const std::pair<int, Rect> &c) { return c.first == hud_hover && Rect{ c.second.x - 48.0f, c.second.y - 12.0f, c.second.w + 96.0f, c.second.h + 24.0f }.has(x, y); });
+		want = on_its_card || (knob_turning && valve_drag >= 0) ? hud_hover : -1;
+	}
+	if (want == hud_hover) {
+		hud_pending = HUD_NONE;
+		if (layer >= 0 && want >= 0) {
+			hud_layer_of = want;
+			hud_layer = layer;
+		}
+	} else {
+		if (hud_pending != want) {
+			hud_pending = want;
+			hud_pending_since = clock;
+		}
+		hud_pending_layer = layer;
+	}
+	hud_hover_settle();
+}
+
+// (Stage 779) the thing the pointer has stayed with HOVER_SWITCH_S becomes the one whose card is shown
+auto Ui::Impl::hud_hover_settle() -> void {
+	if (hud_pending == HUD_NONE || clock - hud_pending_since < HOVER_SWITCH_S) {
+		return;
+	}
+	hud_hover = hud_pending;
+	hud_pending = HUD_NONE;
+	hud_layer_of = hud_pending_layer >= 0 && hud_hover >= 0 ? hud_hover : -1;
+	hud_layer = hud_layer_of >= 0 ? hud_pending_layer : -1;
+}
+
+// (Stage 779) the layer at `ml` up a vessel's column (its liquid's layers from the bottom, each its solution and its solids,
+// the whole as tall as what it holds): its index in the view's layers, from the top; 0 a vessel of one liquid; -1 over it
+auto Ui::Impl::layer_at_ml(const ItemView &v, double ml) const -> int {
+	const double held = v.held_ml();
+	if (!(held > 0.0) || ml < 0.0 || ml > held) {
+		return -1;
+	}
+	if (v.layers.size() <= 1) {
+		return 0;
+	}
+	double whole = 0.0;
+	for (const LayerView &l : v.layers) {
+		whole += std::max(l.solution_ml(), 0.0) + std::max(l.solid_ml, 0.0);
+	}
+	if (!(whole > 0.0)) {
+		return 0;
+	}
+	double under = 0.0;
+	for (size_t k = v.layers.size(); k-- > 0;) {
+		const LayerView &l = v.layers[k];
+		under += (std::max(l.solution_ml(), 0.0) + std::max(l.solid_ml, 0.0)) * held / whole;
+		if (ml <= under) {
+			return static_cast<int>(k);
+		}
+	}
+	return 0;
+}
+
+auto Ui::Impl::paint_focus_card() -> void {
+	hud_hover_settle(); // (a pointer at rest: what it has stayed with, shown once it has stayed long enough)
+	hud_cards.clear();
+	hud_bars.clear();
+	for (const int i : hud_items()) {
+		paint_item_card(i);
+	}
+}
+
+auto Ui::Impl::paint_item_card(int i) -> void {
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	const Rect e = on_screen(drawn(i));
+	std::vector<Told> told;
+	if (told_of(i, told) && !told.empty()) {
+		// the card, as the mockup's: its name; the first reading large (the temperature, as told), the rest of that line under
+		// it; then what is in it, beside an accent, its lines as told; a vessel's level a gauge in its contents' colour
+		const glass::Vessel *g = v.kind == "vessel" ? glass_of(v) : nullptr;
+		const std::optional<uint32_t> tint = g != nullptr ? contents_rgb(lab_table(), v) : std::nullopt;
+		// (Stage 779, inbox request 583) what is in it before what is over it: its gases (their volume told whole above) after
+		// its liquid's and its solids' species, and what does not fit said to be there, so a beaker of acid never reads as
+		// pure water (its ions cut off under the air's)
+		std::vector<const Told *> rest, gases;
+		for (size_t k = 1; k < told.size(); ++k) {
+			if (!told[k].spectrum && !told[k].text.empty()) {
+				(told[k].text.find("(g)  ") != std::string::npos ? gases : rest).push_back(&told[k]);
+			}
+		}
+		rest.insert(rest.end(), gases.begin(), gases.end());
+		// (Stage 779, inbox request 587, the user: "details by level") a vessel's card tells it at its own level: what it holds
+		// whole (its liquid, its solids, its gas, its mass), not each species; the layer the pointer is over tells its own
+		// (its volume, its temperature, what is in it); the details panel tells all
+		std::vector<Told> level;
+		if (g != nullptr) {
+			const auto species = [](const std::string &t) {
+				return t.find(")  ") != std::string::npos && (t.find(" g") != std::string::npos);
+			};
+			std::vector<const Told *> kept;
+			for (const Told *t : rest) {
+				if (!species(t->text) && t->text.find("mL gas, ") == std::string::npos) {
+					kept.push_back(t);
+				}
+			}
+			const bool measured = view.instruments;
+			if (hud_layer_of == i && hud_layer >= 0) {
+				const bool one = v.layers.size() <= 1;
+				const LayerView *l = !v.layers.empty() ? &v.layers[static_cast<size_t>(std::min<int>(hud_layer, static_cast<int>(v.layers.size()) - 1))] : nullptr;
+				level.push_back(Told{ one ? std::string("its liquid") : text_of("layer %.0f", static_cast<double>(hud_layer + 1)) + text_of(" of %.0f", static_cast<double>(v.layers.size())) + (hud_layer == 0 ? ", the top" : hud_layer + 1 == static_cast<int>(v.layers.size()) ? ", the bottom" : ""), INK, 15, false });
+				if (l != nullptr && !measured) {
+					level.push_back(Told{ text_of("%.1f mL", l->solution_ml()) + text_of(", %.1f C", l->celsius) + (l->solid_ml > 0.0 ? text_of(", %.2f mL solids", l->solid_ml) : std::string()), DIM, 15, false });
+				}
+				std::vector<SubstanceView> in;
+				if (!measured) {
+					for (const SubstanceView &c : l != nullptr && !l->contents.empty() ? l->contents : v.contents) {
+						if (!c.wall && c.phase != 'g' && !(c.phase == 'a' && c.g < 0.00005)) {
+							in.push_back(c);
+						}
+					}
+				}
+				std::stable_sort(in.begin(), in.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.g > b.g; });
+				for (const SubstanceView &c : in) {
+					level.push_back(Told{ c.formula + "(" + (c.phase == 'a' ? std::string("aq") : std::string(1, c.phase)) + ")" + text_of("  %.4f g", c.g), DIM, 15, false });
+				}
+			} else if (!measured) {
+				double liquid_g = 0.0, solid_g = 0.0, gas_g = 0.0;
+				for (const SubstanceView &c : v.contents) {
+					(c.phase == 'g' ? gas_g : c.phase == 's' ? solid_g : liquid_g) += c.wall ? 0.0 : c.g;
+				}
+				if (v.liquid_ml > 0.0) {
+					level.push_back(Told{ text_of("liquid %.1f mL", v.liquid_ml) + text_of(", %.2f g", liquid_g) + (v.layers.size() > 1 ? text_of(" in %.0f layers", static_cast<double>(v.layers.size())) : std::string()), INK, 15, false });
+				}
+				if (solid_g > 0.0) {
+					level.push_back(Told{ text_of("solids %.2f mL", v.solid_ml) + text_of(", %.3f g", solid_g), DIM, 15, false });
+				}
+				level.push_back(Told{ text_of("gas %.1f mL", v.gas_ml) + text_of(", %.4f g", gas_g), DIM, 15, false });
+				level.push_back(Told{ text_of("mass %.2f g", liquid_g + solid_g + gas_g) + (v.liquid_ml > 0.0 ? std::string(": point at a layer for what is in it") : std::string()), DIM, 15, false });
+			}
+			rest.clear();
+			for (const Told &t : level) {
+				rest.push_back(&t);
+			}
+			if (hud_layer_of != i || hud_layer < 0) {
+				rest.insert(rest.end(), kept.begin(), kept.end());
+			}
+		}
+		Told more;
+		if (rest.size() > CARD_LINES) {
+			more = Told{ text_of("and %.0f more: the details tell all", static_cast<double>(rest.size() - (CARD_LINES - 1))), DIM, 15, false };
+			rest.resize(CARD_LINES - 1);
+			rest.push_back(&more);
+		}
+		const std::string &first = told.front().text;
+		const size_t comma = first.find(", ");
+		const std::string big = first.substr(0, comma), under = comma == std::string::npos ? std::string() : first.substr(comma + 2);
+		size_t widest = std::max(v.id.size(), under.size());
+		for (const Told *t : rest) {
+			widest = std::max(widest, t->text.size());
+		}
+		const float left = g != nullptr ? 170.0f : 22.0f; // (right of its bar and the bar's notes)
+		// (Stage 779, inbox request 673, the user: "the details change height and content as the cursor moves onto them") a
+		// vessel's card one size, whatever level it tells: as large as its most lines, so it never moves under the pointer
+		// (its bar with it) as what it tells changes
+		const float w = g != nullptr ? 520.0f : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
+		const float h = g != nullptr ? 118.0f + 22.0f * static_cast<float>(CARD_LINES) + 10.0f : std::max(118.0f + 22.0f * static_cast<float>(rest.size()) + (rest.empty() ? 0.0f : 10.0f), 150.0f);
+		const bool right = e.x + e.w + 48.0f + w <= 1880.0f;
+		const float x = right ? e.x + e.w + 48.0f : e.x - 48.0f - w, y = std::clamp(e.y + e.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h);
+		line(right ? e.x + e.w + 8.0f : e.x - 8.0f, e.y + e.h / 2.0f, right ? x : x + w, y + h / 2.0f, rgba(60, 62, 66), 2.0f); // (its leader)
+		card(Rect{ x, y, w, h }, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW));
+		hud_cards.emplace_back(i, Rect{ x, y, w, h });
+		if (g != nullptr && g->capacity() > 0.0) {
+			// (Stage 779, inbox request 587, the user: "the focus HUD's bars ... must have the same look and features" as the
+			// pouring bar) the pour's bar: its layers in their colours as the pass has them, its bed, its marks, what it holds
+			Bar bar;
+			bar.item = i;
+			bar.g = g;
+			bar.capacity = g->capacity();
+			bar.scale = v.print_scale > 0.0 ? v.print_scale : 1.0;
+			bar.out = 1;
+			bar.left = x + 22.0f;
+			bar.px = h - 40.0f;
+			bar.foot = y + h - 20.0f;
+			const auto c = card_colours.find(v.id);
+			const std::vector<uint32_t> colours = c != card_colours.end() ? c->second.first : std::vector<uint32_t>{ tint.value_or(0xc8dcf0ffu) };
+			const double held = v.held_ml();
+			paint_bar(bar, std::min(held, bar.capacity), text_of("%.0f mL", held * bar.scale), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR);
+			hud_bars.emplace_back(i, bar);
+		}
+		const auto fit = [](const std::string &t, size_t most) { return t.size() > most ? t.substr(0, most - 1) + "." : t; };
+		const size_t most = static_cast<size_t>((w - left - 20.0f) / 7.4f);
+		text(x + left, y + 30.0f, fit(v.id, most), DIM, 15);
+		bold(x + left, y + 64.0f, fit(big, most / 2), INK, 30);
+		text(x + left, y + 90.0f, fit(under, most), DIM, 15);
+		if (!rest.empty()) {
+			const float top = y + 104.0f;
+			rect_fill(Rect{ x + left, top, 3.0f, 22.0f * static_cast<float>(rest.size()) + 4.0f }, GOOD);
+			float ty = top + 17.0f;
+			for (size_t k = 0; k < rest.size(); ++k) {
+				const Told &t = *rest[k];
+				if (k == 0) {
+					bold(x + left + 14.0f, ty, fit(t.text, most - 2), INK, 15);
+				} else {
+					text(x + left + 14.0f, ty, fit(t.text, most - 2), t.color != 0 && t.color != INK ? t.color : DIM, 15);
+				}
+				ty += 22.0f;
+			}
+		}
+	}
+	// a burner chosen, or under what is chosen: its gas and air, two knobs on a card beside it
+	if (BurnerCard c; burner_card(i, c)) {
+		const ItemView &b = view.items[static_cast<size_t>(c.burner)];
+		const Rect r = on_screen(drawn(c.burner));
+		line(c.left ? r.x - 6.0f : r.x + r.w + 6.0f, r.y + r.h / 2.0f, c.left ? c.card.x + c.card.w : c.card.x, c.card.y + c.card.h / 2.0f, rgba(60, 62, 66), 2.0f);
+		card(c.card, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW));
+		hud_cards.emplace_back(i, c.card);
+		paint_knob(c.gas_x, c.knob_y, b.valve, "gas", b.valve > 0.0);
+		if (b.gas) {
+			paint_knob(c.air_x, c.knob_y, b.air, "air", b.collared || b.valve > 0.0);
+		}
+	}
+}
+
+// (Stage 779, the user: "I can't control burners at all") the burner card's place: the burner chosen, or under what is
+// chosen, and its knobs' centres; none while the card is not drawn
+auto Ui::Impl::burner_card(int i, BurnerCard &out) const -> bool {
+	if (i < 0 || i >= static_cast<int>(view.items.size())) {
+		return false;
+	}
+	const Rect e = on_screen(drawn(i));
+	for (size_t j = 0; j < view.items.size() && static_cast<int>(j) < supply_base; ++j) {
+		const ItemView &b = view.items[j];
+		if (b.kind != "burner" || b.spirit || !b.lamp.empty()) {
+			continue;
+		}
+		const Rect r = on_screen(drawn(static_cast<int>(j)));
+		const bool under = static_cast<int>(j) == i || (r.x < e.x + e.w && r.x + r.w > e.x && r.y >= e.y + e.h * 0.5f);
+		if (!under) {
+			continue;
+		}
+		const float w = b.gas ? 250.0f : 130.0f, h = 140.0f;
+		out.burner = static_cast<int>(j);
+		// (Stage 779: verify's boiling_point, the solution's stand under the card) beside it where it covers nothing on the
+		// bench: its left, its right, then each a card's height higher; none clear, its left as before
+		const auto covers_any = [&](const Rect &q) {
+			for (int u = 0; u <= 16; ++u) { // (every 16 px or so: a stand's rod is not missed)
+				for (int v = 0; v <= 9; ++v) {
+					// (the card is the screen's; what stands on the bench, the room's layout's)
+					float qx = q.x + q.w * static_cast<float>(u) / 16.0f, qy = q.y + q.h * static_cast<float>(v) / 9.0f;
+					if (zoomed() && room_at(qx, qy)) {
+						const float sx = qx;
+						qx = layout_x(vw, VIEW_ROOM, sx);
+						qy = layout_y(vw, VIEW_ROOM, qy);
+					}
+					const int at = item_at(qx, qy);
+					if (at >= 0 && at != static_cast<int>(j)) {
+						return true;
+					}
+				}
+			}
+			return false;
+		};
+		const float mid = std::clamp(r.y + r.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h);
+		struct Place {
+			bool left;
+			float y;
+		};
+		const Place places[] = { { true, mid }, { false, mid }, { true, std::max(mid - h - 20.0f, 72.0f) }, { false, std::max(mid - h - 20.0f, 72.0f) } };
+		const auto rect_at = [&](const Place &at) { return Rect{ at.left ? r.x - 40.0f - w : r.x + r.w + 40.0f, at.y, w, h }; };
+		const auto fits = [&](const Place &at) { return at.left ? r.x - 40.0f - w >= 60.0f : r.x + r.w + 40.0f + w <= 1860.0f; };
+		const Place *chosen_place = nullptr;
+		for (const Place &each : places) {
+			if (fits(each) && !covers_any(rect_at(each))) {
+				chosen_place = &each;
+				break;
+			}
+		}
+		const Place fallback{ r.x - 40.0f - w >= 60.0f, mid };
+		const Place &place = chosen_place != nullptr ? *chosen_place : fallback;
+		out.left = place.left;
+		out.card = rect_at(place);
+		out.gas_x = out.card.x + 65.0f;
+		out.air_x = out.card.x + 185.0f;
+		out.knob_y = out.card.y + 56.0f;
+		return true;
+	}
+	return false;
+}
+
+// (Stage 779) a knob's share at a place about its centre: its arc runs from 225 degrees (none) clockwise through 270 to
+// -45 (all), as paint_knob draws it; a place in the gap under it goes to the nearer end
+auto Ui::Impl::knob_share(float cx, float cy, float x, float y) -> double {
+	const double a = chem::portable::atan2(static_cast<double>(cy - y), static_cast<double>(x - cx)) * 180.0 / STREAM_PI;
+	double d = 225.0 - a;
+	d = d - 360.0 * std::floor(d / 360.0);
+	return d <= 270.0 ? d / 270.0 : d < 315.0 ? 1.0 : 0.0;
+}
+
+// (Stage 779) a press on a burner card's knob takes it, and the knob follows the pointer about its centre till it is let go
+auto Ui::Impl::knob_press(float x, float y) -> bool {
+	if (mods & Ui::ModRight) {
+		return false; // (a knob is turned by the left button: the right one is the menu of what lies under the card)
+	}
+	// (Stage 779: entropy's step 7, its "+ T" under a burner's card) what is drawn over the cards takes its own presses:
+	// an open panel, a booknote, the notebook, the notices, the debug view
+	if (under_panel(x, y) || notebook_button().has(x, y) || (notebook_open && NOTEBOOK.has(x, y)) || (notices_open && NOTICES.has(x, y)) || (debug_open && DEBUG.has(x, y))) {
+		return false;
+	}
+	BurnerCard c;
+	const std::vector<int> cards = hud_items();
+	if (!std::any_of(cards.begin(), cards.end(), [&](int i) {
+		    BurnerCard k;
+		    if (!burner_card(i, k)) {
+			    return false;
+		    }
+		    const bool near = k.card.has(x, y) || chem::portable::hypot(x - k.gas_x, y - k.knob_y) <= KNOB_REACH || chem::portable::hypot(x - k.air_x, y - k.knob_y) <= KNOB_REACH;
+		    c = near ? k : c;
+		    return near;
+	    })) {
+		return false;
+	}
+	const bool gas = chem::portable::hypot(x - c.gas_x, y - c.knob_y) <= KNOB_REACH;
+	const bool air = view.items[static_cast<size_t>(c.burner)].gas && chem::portable::hypot(x - c.air_x, y - c.knob_y) <= KNOB_REACH;
+	if (!gas && !air) {
+		return false; // (off its knobs a press goes on to what is under the card, as before it had knobs)
+	}
+	if (!allowed_click((gas ? "valve:" : "collar:") + id(c.burner) + "@")) {
+		return true;
+	}
+	valve_drag = c.burner;
+	collar_drag = air && !gas;
+	knob_turning = true;
+	turn_knob(x, y);
+	return true;
+}
+
+auto Ui::Impl::turn_knob(float x, float y) -> void {
+	BurnerCard c;
+	if (!burner_card(valve_drag, c) || c.burner != valve_drag) {
+		return;
+	}
+	const double share = knob_share(collar_drag ? c.air_x : c.gas_x, c.knob_y, x, y);
+	act({ { "do", collar_drag ? "collar" : "valve" }, { "burner", id(valve_drag) }, { "to", share } });
 }
 
 auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
@@ -327,19 +927,19 @@ auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
 		DrawCommand c = painted.commands[k];
 		if (c.type == DrawCommand::Line) {
 			const Drawer a = drawer_in(c.x), b = drawer_in(c.w);
-			if (a != Drawer::None && b != Drawer::None && !drawer_shown(a) && !drawer_shown(b)) {
+			if (a != Drawer::None && b != Drawer::None && !drawn_shown(a) && !drawn_shown(b)) {
 				continue; // (all of it within shut panels)
 			}
-			if (a != Drawer::None) {
-				if (drawer_shown(a)) {
-					c.x -= space_of(a);
+			if (a != Drawer::None) { // (Stage 1326: where it is drawn, sliding)
+				if (drawn_shown(a)) {
+					c.x -= drawn_shift(a);
 				} else {
 					noted(a, c.x, c.y);
 				}
 			}
 			if (b != Drawer::None) {
-				if (drawer_shown(b)) {
-					c.w -= space_of(b);
+				if (drawn_shown(b)) {
+					c.w -= drawn_shift(b);
 				} else {
 					noted(b, c.w, c.h);
 				}
@@ -353,10 +953,13 @@ auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
 			out.commands.push_back(c);
 			continue;
 		}
-		if (!drawer_shown(d)) {
+		if (!drawn_shown(d)) {
 			continue;
 		}
-		const float dx = space_of(d);
+		if (c.type == DrawCommand::Text && !drawer_shown(d)) {
+			continue; // (Stage 1326) sliding shut it is shut: its words go at once, as its names leave the tree (D28)
+		}
+		const float dx = drawn_shift(d); // (Stage 1326: where it is drawn, sliding)
 		if (c.type == DrawCommand::Polygon) {
 			for (int32_t p = 0; p < c.count; ++p) {
 				out.points[2 * static_cast<size_t>(c.first + p)] -= dx;

@@ -3,6 +3,7 @@
 // why not in three kinds with their numbers and sources; only what was met may be asked; a job off the frame; a bench's
 // "tools"; and CP1, the calculator's prediction the bench's own, over every pair the data's tutorials and puzzles mix.
 #include "lab/lab.hpp"
+#include "lab/palette.hpp"
 #include "lab/predict.hpp"
 #include "lab/tables.hpp"
 
@@ -108,27 +109,83 @@ TEST_CASE("calculator: (a) the lab knows no process that joins them, said as the
 	}
 }
 
-TEST_CASE("calculator: (b) zinc in iron(II) sulfate goes, but slowly: an hour at 25 and at 80 C, by its own rate law (Stage 1391)") {
-	const Result r = ask("iron_ii_sulfate_aq", "zinc", nullptr, &sources());
+TEST_CASE("calculator: (b) iron in hydrochloric acid goes, but slowly: an hour at 25 and at 80 C, by its own rate law (Stage 1391)") {
+	// (Stage 1456; Year1's word) the pair was zinc in iron(II) sulfate, slow only while the tube held the zinc as one
+	// lump: in Storage's grains its own law turns 49 % of it in the ten minutes. Iron in the acid is slow in grains too
+	const Result r = ask("hydrochloric_acid_aq", "iron", nullptr, &sources());
 	MESSAGE(lab::predict::to_json(r));
 	REQUIRE(r.kind == Kind::slow);
-	CHECK(r.reaction == "zinc_displaces_iron");
-	CHECK(r.reaction_equation == "Zn(s) + Fe2+(aq) -> Zn2+(aq) + Fe(s)");
+	CHECK(r.reaction == "iron_in_acid");
+	CHECK(r.reaction_equation == "Fe(s) + 2 H+(aq) -> Fe2+(aq) + H2(g)");
 	CHECK(r.tubes == 3);
-	CHECK(r.share_cold > 0.0); // (some 0.04 % of the iron(II) in an hour at 25 C, 0.29 % at 80 C: slow indeed)
+	CHECK(r.share_cold > 0.0); // (some 0.9 % of the acid in an hour at 25 C, 89 % at 80 C: its 92 kJ/mol)
 	CHECK(r.share_cold < lab::predict::SEEN_SHARE);
 	CHECK(r.share_hot > 2.0 * r.share_cold);
 	CHECK(has(r.why, "in an hour"));
 	// what it stands on: its law's own numbers in data/reactions.json, each with its entry
 	REQUIRE(r.sources.size() == 2);
-	CHECK(r.sources[0].path == "reactions.json/reactions/zinc_displaces_iron/kinetics/prefactor");
-	CHECK(r.sources[1].path == "reactions.json/reactions/zinc_displaces_iron/kinetics/activation_kj");
+	CHECK(r.sources[0].path == "reactions.json/reactions/iron_in_acid/kinetics/prefactor");
+	CHECK(r.sources[1].path == "reactions.json/reactions/iron_in_acid/kinetics/activation_kj");
 	for (const lab::predict::Cite &c : r.sources) {
 		CHECK_MESSAGE(!c.kind.empty(), c.path);
 	}
 	// in the ten minutes asked, under what is seen
 	for (const Process &p : r.processes) {
 		CHECK_MESSAGE(!(p.joins && p.seen), p.ionic);
+	}
+}
+
+TEST_CASE("calculator: a weak acid joins what its hydrogen ions take, as a strong one does; a salt's metal ion does not (Stage 1544)") {
+	// acetic acid with magnesium and with its oxide, tartaric acid with zinc: never "no process joins them"
+	for (const auto &[a, b, by] : { std::tuple{ "magnesium", "acetic_acid_aq", "magnesium_in_acid" }, std::tuple{ "magnesium_oxide", "acetic_acid_aq", "magnesium_oxide_dissolution" }, std::tuple{ "zinc", "tartaric_acid_aq", "zinc_in_acid" } }) {
+		const Result r = ask(a, b);
+		MESSAGE(std::string(a), " + ", std::string(b), ": ", std::string(lab::predict::name_of(r.kind)), "; ", r.why);
+		CHECK((r.kind == Kind::reacts || r.kind == Kind::slow));
+		if (r.kind == Kind::slow) {
+			CHECK(r.reaction == by);
+			CHECK(r.share_hot > r.share_cold);
+		} else if (const Process *p = joining(r); p != nullptr) {
+			CHECK(std::find(p->reactions.begin(), p->reactions.end(), by) != p->reactions.end());
+			// told by the acid's 0.1 mol, one hydrogen ion each, not by the few free at a time (93 % of those had passed)
+			double solid = 0.0;
+			for (const auto &[id, mol] : p->changes) {
+				solid = id == a ? -mol : solid;
+			}
+			REQUIRE(solid > 0.0);
+			CHECK(p->scarcer == b);
+			CHECK(p->share == doctest::Approx(2.0 * solid / 0.1).epsilon(0.05));
+		}
+	}
+	// a weak acid and a hydroxide that is a solid: what the one gives up meets what the other does
+	for (const auto &[a, b] : { std::pair{ "magnesium_hydroxide", "acetic_acid_aq" }, std::pair{ "calcium_hydroxide", "acetic_acid_aq" }, std::pair{ "magnesium_hydroxide", "hydrochloric_acid_aq" } }) {
+		const Result r = ask(a, b);
+		MESSAGE(std::string(a), " + ", std::string(b), ": ", std::string(lab::predict::name_of(r.kind)), "; ", r.why);
+		CHECK(r.kind == Kind::reacts);
+		if (std::string(b) == "acetic_acid_aq" && joining(r) != nullptr) { // all of its 0.1 mol, and half of the hydroxide
+			CHECK(joining(r)->scarcer == b);
+			CHECK(joining(r)->share > 0.98);
+		}
+	}
+	// copper gives no hydrogen to an acid, weak or strong; table salt has none to give
+	for (const auto &[a, b] : { std::pair{ "copper", "acetic_acid_aq" }, std::pair{ "magnesium", "sodium_chloride_aq" } }) {
+		const Result r = ask(a, b);
+		MESSAGE(std::string(a), " + ", std::string(b), ": ", std::string(lab::predict::name_of(r.kind)), "; ", r.why);
+		CHECK(r.kind != Kind::reacts);
+		CHECK(r.kind != Kind::slow);
+	}
+	const chem::SpeciesTable &table = *lab::builtin_tables().species;
+	const auto gives = [&](const char *id, const char *ion = "hydrogen_ion") { return lab::predict::family(table, lab::builtin_tables().reactions, table.find(id)).count(table.find(ion).index) > 0; };
+	for (const char *id : { "copper_hydroxide", "magnesium_hydroxide", "sodium_hydroxide_aq" }) {
+		CHECK_MESSAGE(gives(id, "hydroxide_ion"), id);
+	}
+	for (const char *id : { "magnesium", "sodium_chloride_aq", "acetic_acid_aq", "calcium_carbonate" }) {
+		CHECK_MESSAGE(!gives(id, "hydroxide_ion"), id);
+	}
+	for (const char *id : { "acetic_acid_aq", "phosphoric_acid_aq", "sulfuric_acid_aq", "tartaric_acid_aq" }) {
+		CHECK_MESSAGE(gives(id), id);
+	}
+	for (const char *id : { "sodium_chloride_aq", "sodium_hydroxide_aq", "copper_sulfate_aq", "iron_ii_sulfate_aq", "magnesium_oxide" }) {
+		CHECK_MESSAGE(!gives(id), id);
 	}
 }
 
@@ -263,6 +320,7 @@ TEST_CASE("calculator: a lab's kept totals are no state: the same steps, the sam
 	v.id = "flask";
 	v.reactions = k.processes;
 	v.reacted = k.reacted;
+	v.untold = k.untold;
 	CHECK(lab::check_RS1(v).empty());
 }
 
@@ -366,6 +424,17 @@ std::vector<Process> on_a_bench(const Ask &q, std::string &why) {
 	const double carried_g = dissolved ? lab::predict::CARRIER_SHARE * q.water_g : 0.0;
 	const auto beaker = [&](const std::string &id, int col, const std::string &species, double mol, double ml, double water_g) {
 		nlohmann::json contents = { { species, { { "mol", mol } } } };
+		// (Stage 1456) a solid as Storage's jar hands it out (so many grains to so many grams), as a player has it and as
+		// the calculator's tube now takes it: both stood as one lump, which dissolves by its film in hours
+		const chem::SpeciesTable &table = *lab::builtin_tables().species;
+		const chem::SpeciesId sid = table.find(species);
+		if (table.species(sid).phase == chem::Phase::Solid) {
+			const nlohmann::json jar = lab::jar_amount(table, species);
+			if (jar.is_object() && jar.contains("particles")) {
+				const double grams = mol * static_cast<double>(table.molar_mass_ug(sid)) * 1e-6;
+				contents[species]["particles"] = std::max<int64_t>(1, static_cast<int64_t>(std::llround(jar.at("particles").get<double>() * grams / jar.at("g").get<double>())));
+			}
+		}
 		if (water_g > 0.0) {
 			contents["water"] = { { "g", water_g } };
 		}

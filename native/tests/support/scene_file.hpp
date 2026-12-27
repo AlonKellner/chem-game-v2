@@ -61,12 +61,12 @@ struct Reader {
 
 } // namespace detail
 
-inline constexpr uint64_t MAGIC = 0x4865637332656863ull; // "chem2sceH" (Stage 1429: a balloon's shape; Stage 578: its carries; Stage 441: the coats as drawn; Stage 564: what waits of a slight move; Stage 550: the squares' revision; Stage 549: what the open panels hide; Stage 518: the looks its records stand by; Stage 496: the sets whose colours are held; Stage 431: the bodies that drew a heap; Stage 314's span; Stage 233's phase; Stage 244: each body's slot; Stage 61's wall behind glass; Stage 294: the screen's own wall; Stage 333: the wall past the screen)
+inline constexpr uint64_t MAGIC = 0x4965637332656863ull; // "chem2sceI" (Stage 1429: a balloon's shape, the bodies' outlines; Stage 578: its carries; Stage 441: the coats as drawn; Stage 564: what waits of a slight move; Stage 550: the squares' revision; Stage 549: what the open panels hide; Stage 518: the looks its records stand by; Stage 496: the sets whose colours are held; Stage 431: the bodies that drew a heap; Stage 314's span; Stage 233's phase; Stage 244: each body's slot; Stage 61's wall behind glass; Stage 294: the screen's own wall; Stage 333: the wall past the screen)
 
 // (lab::OpticsScene's size where this was written: a member added there changes it, and this asks for it here)
 template <size_t N>
 struct SceneSize {
-	static_assert(N == 1048, "lab::OpticsScene has changed: write and read its new members here, then set its size");
+	static_assert(N == 1072, "lab::OpticsScene has changed: write and read its new members here, then set its size");
 };
 inline constexpr SceneSize<sizeof(lab::OpticsScene)> scene_size{};
 
@@ -113,6 +113,10 @@ inline std::string write(const lab::OpticsScene &s) {
 	put(out, s.carry_count); // (Stage 578)
 	put(out, s.carry_from);
 	for (const float v : s.carry_box) {
+		put(out, v);
+	}
+	put(out, static_cast<uint64_t>(s.outlines.size())); // (Stage 1429)
+	for (const std::vector<float> &v : s.outlines) {
 		put(out, v);
 	}
 	put(out, static_cast<uint64_t>(s.vessels.size()));
@@ -230,6 +234,17 @@ inline bool read(const std::string &in, lab::OpticsScene &s) {
 	r.get(s.carry_from);
 	for (float &v : s.carry_box) {
 		r.get(v);
+	}
+	{ // (Stage 1429)
+		uint64_t n = 0;
+		r.get(n);
+		if (!r.ok || n > 4096) {
+			return false;
+		}
+		s.outlines.resize(static_cast<size_t>(n));
+		for (std::vector<float> &v : s.outlines) {
+			r.get(v);
+		}
 	}
 	uint64_t vessels = 0;
 	r.get(vessels);

@@ -148,18 +148,18 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 // The change of the world's entropy over the step, in J/K (what T2 bounds).
 double entropy_change(const SpeciesTable &table, const StepTrace &trace);
 
-// L1 (Stage 47): a vessel's column holds together: the layers in use are one run under its top (nothing under an
+// CL1 (Stage 47; L1 until Stage 1444): a vessel's column holds together: the layers in use are one run under its top (nothing under an
 // empty layer), and the top is no larger than the vessel, nor does the column hold more than fits in it.
-Violations check_L1(const SpeciesTable &table, const StepTrace &trace);
-// L2 (Stage 112, GAME_SPEC §6, Side by side): a vessel split side by side is a left and a right column under its one
+Violations check_CL1(const SpeciesTable &table, const StepTrace &trace);
+// CL2 (Stage 112, GAME_SPEC §6, Side by side; L2 until Stage 1444): a vessel split side by side is a left and a right column under its one
 // top, every layer of each on its column's side at its share, the two shares the whole; neither holds more than its
 // share of the vessel while the other holds anything; a side edge joins two layers of one vessel on its two sides.
-Violations check_L2(const SpeciesTable &table, const StepTrace &trace);
-// L3 (Stage 900, GAME_SPEC §6 "A membrane between two vessels"): a column's mouth set in another's liquid is into another
+Violations check_CL2(const SpeciesTable &table, const StepTrace &trace);
+// CL3 (Stage 900, GAME_SPEC §6 "A membrane between two vessels"; L3 until Stage 1444): a column's mouth set in another's liquid is into another
 // vessel's top, neither split nor frozen, at a height within it, its area and its membrane's L_p above nought; an open
 // membrane edge joins a cell of such a mouth's column to a cell of the column it stands in, liquid alone, never a
 // column's edge or a side's.
-Violations check_L3(const SpeciesTable &table, const StepTrace &trace);
+Violations check_CL3(const SpeciesTable &table, const StepTrace &trace);
 
 // E1 (Stage 50): a gas exchanged along an edge (an open vessel's mouth) moves only down its mole fraction's difference,
 // along an open edge that exchanges gas and joins the two cells, and no further than to equal fractions.

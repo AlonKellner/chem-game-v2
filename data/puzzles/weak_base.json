@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:metals"],
 	"note": "Puzzle 69 (Stage 1316; PUZZLE_WALKTHROUGHS.md, iteration 3): the base that cannot go too far. 50 g of water with 4 mmol of aluminium chloride and 2 mmol of iron(III) nitrate (the brown hides the white); 40 mmol each of caustic soda and ammonia in 50 g of water; a funnel with paper over a flask: all of the soda takes the white back; ammonia never goes above about pH 10 (R12 a17: 0.272 of 0.312 g).",
 	"grid": [
 		56,

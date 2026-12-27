@@ -44,15 +44,6 @@ bool all_met(const lab::Lab &l) {
 	return !g.empty() && std::all_of(g.begin(), g.end(), [](const lab::Goal &x) { return x.met; });
 }
 
-
-
-nlohmann::json pour_ml(const std::string &from, const std::string &to, double ml) {
-	return nlohmann::json{ { "do", "pour" }, { "from", from }, { "to", to }, { "ml", ml } };
-}
-
-nlohmann::json tip(const char *from, const char *to, const char *species) {
-	return nlohmann::json{ { "do", "tip" }, { "from", from }, { "to", to }, { "species", species }, { "all", true } };
-}
 nlohmann::json stir(const char *vessel, bool on) {
 	return nlohmann::json{ { "do", "stir" }, { "vessel", vessel }, { "on", on } };
 }
@@ -88,27 +79,4 @@ TEST_CASE("puzzles: 51, rust, whole and clean: the strong acid takes the rust to
 	CHECK_FALSE(all_met(*water));
 	auto vinegar = play("vinegar");
 	CHECK(all_met(*vinegar));
-}
-
-TEST_CASE("puzzles: 52, sharp or deep: rust dissolves in the thin strong acid and lies in the vinegar, yet the strong acid eats only a quarter of the chalk and the vinegar all of it (Stage 1308)") {
-	const auto play = [](const char *cup) {
-		auto l = bench_of("data/puzzles/sharp_or_deep.json");
-		must(*l, pour_ml(cup, "t1", 5));
-		must(*l, tip("rust_1", "t1", "iron_iii_hydroxide"));
-		must(*l, wait_s(300));
-		MESSAGE(cup << ": rust in 5 mL, " << grams_in(*l, "t1", "iron_iii_hydroxide") << " g left (pH " << item(*l, cup).ph.value_or(-1) << ")");
-		must(*l, tip("chalk", cup, "calcium_carbonate"));
-		must(*l, stir(cup, true));
-		must(*l, wait_s(1800));
-		MESSAGE("  the chalk in: " << grams_in(*l, cup, "calcium_carbonate") << " g left");
-		must(*l, nlohmann::json{ { "do", "submit" }, { "item", cup }, { "slot", 1 } });
-		return l;
-	};
-	auto sharp = play("cup_a");
-	CHECK(grams_in(*sharp, "t1", "iron_iii_hydroxide") < 0.001);
-	CHECK(grams_in(*sharp, "cup_a", "calcium_carbonate") > 1.0);
-	CHECK_FALSE(all_met(*sharp));
-	auto deep = play("cup_b");
-	CHECK(grams_in(*deep, "t1", "iron_iii_hydroxide") > 0.019);
-	CHECK(all_met(*deep));
 }

@@ -308,7 +308,7 @@ TEST_CASE("goals: on the screen: a slot for each, a drop onto a slot, the player
 	CHECK(ui->draw().text.find(std::string("\0met\0", 5)) == std::string::npos); // nothing met yet
 	// a notice part hears one goal, by its id
 	click("tab:parts"); // (Stage 241: the parts, the cabinet's, in their tab)
-	drag("drawer:notice", "square:0,0");
+	drag("drawer:notice", "square:10,0"); // (Stage 779: right of the Supplies card, 512 px wide)
 	click("edit:level:event");
 	click("edit:item:crystals");
 	click("edit:set");
@@ -578,4 +578,51 @@ TEST_CASE("goals: a goal's progress runs from where its terms were first read to
 	must(*h, R"({"do": "wait", "seconds": 35})");
 	REQUIRE(h->view().goals[0].met);
 	CHECK(h->view().goals[0].progress == 1.0);
+}
+
+// (Stage 1517, GAME_SPEC §13.10; Screen's find for Stage 1513) a slot tells no live value its bench keeps: puzzle 52's
+// cup carried by hand to its slot, the slot saying its words and "not met", and no "now" of the calcium it holds
+TEST_CASE("goals: at a person's pace, a secret bench's slot tells no live value of what it keeps: 52's cup handed in by hand says no calcium (Stage 1517)") {
+	const std::string bench = read("data/puzzles/sharp_or_deep.json");
+	std::string why;
+	lab::Pupil p;
+	p.ui = lab::Ui::open(bench, why);
+	REQUIRE_MESSAGE(p.ui != nullptr, why);
+	REQUIRE(p.ui->lab().view().secret);
+	p.frames(2);
+	lab::TutorialGesture g;
+	g.drag = true;
+	g.what = "item:cup_b";
+	g.to = "slot:1";
+	REQUIRE_MESSAGE(p.person(g, why), why);
+	p.frames(120);
+	int slot = -1;
+	for (const lab::ItemView &v : p.ui->lab().view().items) {
+		slot = v.id == "cup_b" ? v.slot : slot;
+	}
+	REQUIRE(slot == 1);
+	p.frames(60);
+	CHECK(p.drawn("not met"));
+	CHECK_FALSE(p.drawn(std::string(1, '\0') + "now ")); // (the slot's live line, "now 0 mol", is not drawn)
+	CHECK(p.ui->lab().view().secret);
+}
+
+// (Stage 1517) PZ-like self-test: the same bench with its secret taken off tells the slot's live value again, so the
+// check above would see a "now" were it drawn
+TEST_CASE("goals: at a person's pace, the same slot on the bench made plain tells its live value, so the check sees one when it is drawn (Stage 1517)") {
+	nlohmann::json bench = nlohmann::json::parse(read("data/puzzles/sharp_or_deep.json"));
+	bench.erase("limits");
+	std::string why;
+	lab::Pupil p;
+	p.ui = lab::Ui::open(bench.dump(), why);
+	REQUIRE_MESSAGE(p.ui != nullptr, why);
+	REQUIRE_FALSE(p.ui->lab().view().secret);
+	p.frames(2);
+	lab::TutorialGesture g;
+	g.drag = true;
+	g.what = "item:cup_b";
+	g.to = "slot:1";
+	REQUIRE_MESSAGE(p.person(g, why), why);
+	p.frames(180);
+	CHECK(p.drawn(std::string(1, '\0') + "now "));
 }

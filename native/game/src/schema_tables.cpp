@@ -272,6 +272,8 @@ const Object &item() {
 	static const Object density_meter{ .name = "a portable density meter" }; // (Stage 474)
 	static const Object water_tap{ .name = "a water tap on its main", // (Stage 1164)
 		.keys = { K("hangs", BOOL).d("(Stage 1386) its \"at\" is where what hangs over its sink is, its nozzle at its middle; none: a bench from before, its \"at\" its foot's, its spout reach_squares past it, placed so its spout stays there") } };
+	static const Object mark{ .name = "a mark: a square of yellow tape on the bench, its letter its label (Stage 1559, §13.24)",
+		.keys = { K("label", STRING).req().d("(Stage 1559) its letter, the author's: shown as it is, whatever stands there") } };
 	static const Object supply{ .name = "a bench supply",
 		.keys = {
 			K("volts", NUMBER).u("V").d("(Stage 151) its voltage at the start, 0 to 30"),
@@ -311,6 +313,7 @@ const Object &item() {
 			{ "ultracentrifuge", &ultracentrifuge },
 			{ "analytical_ultracentrifuge", &analytical },
 			{ "water_tap", &water_tap },
+			{ "mark", &mark },
 		},
 		.doc = "an item of equipment (GAME_SPEC §13), by its kind" };
 	return o;
@@ -359,6 +362,7 @@ const Object &goal() {
 			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met"),
 			K("item", STRING).d("(Stage 1169) a vessel of the bench judged where it stands (a jug); its slot shows the goal and takes no hand-in"),
 			K("for_s", NUMBER).u("s").d("(Stage 1169) met once its terms have held this long without a break, on the lab's clock"),
+			K("shown", STRING).d("(Stage 1513) how the goal strip shows its way: \"bar\" (its progress, the default) or \"box\" (open, not met or met: a hand-in judged whole)"),
 		} };
 	return o;
 }
@@ -414,6 +418,19 @@ const Object &limits() {
 	return o;
 }
 
+// (Stage 1433, §13.35) a reference table given with the rows it shows, each by its key (a species' id, a solution's name)
+const Object &tool_rows() {
+	static const Object o{ .name = "the reference rows",
+		.keys = {
+			K("reference:densities", ARRAY).el(STRING).d("the densities' rows it shows"),
+			K("reference:solubility", ARRAY).el(STRING).d("the solubility's rows it shows"),
+			K("reference:dyes", ARRAY).el(STRING).d("the dyes' rows it shows"),
+			K("reference:metals", ARRAY).el(STRING).d("the metals' rows it shows"),
+		},
+		.doc = "(Stage 1433, §13.35) reference tables, each with the rows it shows (a puzzle's: only those, so a table gives no mystery away)" };
+	return o;
+}
+
 const Object &bench() {
 	static const Object o{ .name = "a bench",
 		.keys = {
@@ -423,6 +440,9 @@ const Object &bench() {
 			K("readings", STRING).words({ "truth", "instruments" }).d("(Stage 50) readings true, or an instrument's"),
 			K("seed", UNSIGNED).d("what draws its unknowns and a hand's misses"),
 			K("grid", ARRAY).el(INTEGER).len(2).d("its squares [columns, rows]"),
+			K("gear", ARRAY)
+					.el(STRING)
+					.d("(Stage 1550) the safety gear this bench offers, to be worn: goggles, lab_coat, gloves, gas_mask"),
 			K("items", ARRAY).req().el(OBJECT).of_(item()).d("its equipment; one with no square is a supply"),
 			K("goals", ARRAY).el(OBJECT).of_(goal()).d("(§13.5) the game's goals"),
 			K("spoils", ARRAY).el(OBJECT).of_(spoil()).d("(Stage 1209, §13.5) the mistakes that spoil the bench, each with its hint"),
@@ -433,7 +453,8 @@ const Object &bench() {
 			K("laws", OBJECT).of_(law_settings()).d("(Stage 386, §7) its reactions' laws where it sets them, over its tables' and K1's"),
 			K("shadow", OBJECT).of_(shadow_made()).d("(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run"),
 			K("model", OBJECT).of_(model_named()).d("(Stage 1225, §4.1) the model it was made with, as the editor writes it (none: the official model, any version); on another it is warned of, and opens"),
-			K("tools", ARRAY).el(STRING).words({ "calculator" }).d("(Stage 1391, §13.32) the study aids it offers (none said: the calculator everywhere but in a puzzle)"),
+			K("tools", ARRAY).el(STRING | OBJECT).words({ "calculator", "reference:densities", "reference:solubility", "reference:dyes", "reference:metals" }).of_(tool_rows()).d("(Stage 1391, §13.32) the study aids it offers (none said: every aid but in a puzzle, where none); (Stage 1433, §13.35) a reference table by its name, or with the rows it shows"),
+			K("products_hidden", BOOL).d("(Stage 1367, §13.24) true: its reaction signs' panels name what each consumes, and \"?\" for what forms"),
 		},
 		.doc = "chem-bench/2 (GAME_SPEC §13): the room, the items and what they hold" };
 	return o;
@@ -720,7 +741,7 @@ const Object &command() {
 		} };
 	static const Object fill_to{ .name = "fill",
 		.keys = {
-			K("item", STRING).d("(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`)"),
+			K("item", STRING).d("(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`); (Stage 1398) with `tap`: a vessel held in hand under its spout, filled though its place on the bench is elsewhere"),
 			K("from", STRING).d("the vessel it is filled from"),
 			K("at_mm", NUMBER).u("mm").d("(Stage 474) where its tip stands, over the vessel's inside floor: drawn from there by height"),
 			K("tap", STRING).d("(Stage 1378) a water tap: the vessel under its spout filled from it to `to_ml`, the tap shut as it is reached"),
@@ -745,6 +766,15 @@ const Object &command() {
 			K("membrane", STRING).req().d("the membrane, by its name (data/walls.json's membranes)"),
 		} };
 	static const Object untie{ .name = "untie", .keys = { K("item", STRING).req().d("(Stage 900) the vessel its membrane is taken off, standing in nothing") } };
+	// (Stage 1550, GAME_SPEC §13.24) the safety gear: worn on the person, not stood on a square, so it is named by its
+	// kind and no square is given. The bench says which pieces it offers (`gear`).
+	static const Object wear{ .name = "wear",
+		.keys = { K("gear", STRING).req().words({ "goggles", "lab_coat", "gloves", "gas_mask" }).d("(Stage 1550) the piece put on") } };
+	// (Stage 1559, GAME_SPEC §13.24) the person's hand: what the screen carries, lifted, and set down where it goes
+	static const Object lift{ .name = "lift", .keys = { K("item", STRING).req().d("(Stage 1559) the thing on the bench taken into the hand (the screen's carry)") } };
+	static const Object set_down{ .name = "set_down", .keys = { K("item", STRING).req().d("(Stage 1559) the thing in the hand set down, where it now stands") } };
+	static const Object take_off{ .name = "take_off",
+		.keys = { K("gear", STRING).req().words({ "goggles", "lab_coat", "gloves", "gas_mask" }).d("(Stage 1550) the piece taken off") } };
 	static const Object lead{ .name = "lead",
 		.keys = {
 			K("a", STRING).req().d("(Stage 110) one end: an electrode, a multimeter's terminal (meter.com, meter.v; Stage 151 meter.a, its mA input), a supply's (psu.pos, psu.neg), an LED's (led.anode, led.cathode; Stage 140) or a resistor's (r.a, r.b)"),
@@ -963,6 +993,10 @@ const Object &command() {
 			{ "divider", &divider },
 			{ "tie", &tie },
 			{ "untie", &untie },
+			{ "wear", &wear },
+			{ "take_off", &take_off },
+			{ "lift", &lift },
+			{ "set_down", &set_down },
 			{ "hold", &hold },
 			{ "invert", &invert },
 			{ "unpour", &unpour },
@@ -1298,7 +1332,7 @@ const Object &experiments() {
 			K("section", STRING).d("(Stage 1174) a puzzle's section, by its id"),
 			K("hints", ARRAY).el(STRING).d("(Stage 1174) a puzzle's hints, asked for one at a time (session Puzzle's help layer)"),
 			K("explain", STRING).d("(Stage 1174) a puzzle's optional walk-through of its solution"),
-			K("number", INTEGER).d("(Stage 1365) a puzzle's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md, shown before its title"),
+			K("number", INTEGER | STRING).d("(Stage 1365) a puzzle's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md, shown before its title; (Stage 1470) or its digits and one lower-case letter, \"19a\", until the one renumbering"),
 		} };
 	static const Object section{ .name = "a section of the puzzles",
 		.keys = {
@@ -1450,7 +1484,7 @@ const Object &times() {
 const Object &smooth() {
 	static const Object cause{ .name = "a cause excluded",
 		.keys = {
-			K("id", STRING).req().words({ "room_lights", "displays" }).d("the cause, as the game knows it (lab::smooth_known_causes)"),
+			K("id", STRING).req().words({ "room_lights", "displays", "indicator_lamps" }).d("the cause, as the game knows it (lab::smooth_known_causes)"),
 			K("what", STRING).req().d("what it is"),
 			K("why", STRING).req().d("why what it changes may change at once"),
 		} };
@@ -1642,6 +1676,7 @@ const Object &journal_record() {
 			K("v", ARRAY).el(NUMBER).len(2).d("the view moved by a hand: dx, dy"),
 			K("o", ARRAY).el(NUMBER).d("the view back to the experiment's first view: what is placed, fitted (no numbers; Stage 290: until then, the room whole)"),
 			K("w", ARRAY).el(NUMBER).d("(Stage 290) the view seen whole again (no numbers)"),
+			K("h", ARRAY).el(NUMBER).len(1).u("s").d("(Stage 1326) a jump's hand rested where it is, the lab standing (Ui::hand_rests): a booknote rested on opens"),
 		} };
 	static const Object f{ .name = "f",
 		.keys = { K("s", ARRAY).req().el(NUMBER).d("frames, three numbers a run of equal ones: the length in seconds, how many, the ticks a frame cut short ran (-1: not cut)") } };
