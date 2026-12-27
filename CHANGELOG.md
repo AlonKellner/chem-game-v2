@@ -1,14 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-27, Stage 1658; the layers bar has its boundaries)
-
-- **A line between every two layers of a vessel's bar** (GAME_SPEC §13.26, "The layers bar's boundaries";
-  `docs/TDD_1658_BAR_BOUNDARIES.md`; the user's play of 2026-12-27, item 5d): the bar of a hover card or a pour has a 1 px line of the
-  ink that contrasts with the two layers it divides between every two of them (and its bed and the liquid over it), so
-  two layers of one colour show their boundary; the layer the pointer is on is outlined in the same ink. Tests:
-  `test_bar_boundaries.cpp`, at a person's pace; `test_card_style.cpp` now also reads the burner's knob card and a goal's chip
-  (the minors of 1652's review).
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -285,6 +276,15 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1662.3 (2026-12-27, Stage 1658; the layers bar has its boundaries)
+
+- **A line between every two layers of a vessel's bar** (GAME_SPEC §13.26, "The layers bar's boundaries";
+  `docs/TDD_1658_BAR_BOUNDARIES.md`; the user's play of 2026-12-27, item 5d): the bar of a hover card or a pour has a 1 px line of the
+  ink that contrasts with the two layers it divides between every two of them (and its bed and the liquid over it), so
+  two layers of one colour show their boundary; the layer the pointer is on is outlined in the same ink. Tests:
+  `test_bar_boundaries.cpp`, at a person's pace; `test_card_style.cpp` now also reads the burner's knob card and a goal's chip
+  (the minors of 1652's review).
 
 ## 0.1662.2 (2026-12-27, Stage 1654; the texts of 27, 40 and 41 say to let the dish cool)
 
