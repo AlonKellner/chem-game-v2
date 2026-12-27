@@ -1219,6 +1219,7 @@ header. The clauses stage by stage follow, a section a layer.
   Tests: `test_reaction_signs_screen.cpp`.
 - (Stage 1652, `docs/TDD_1652_CARD_STYLE.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `CARD_SURFACE`, `CARD_BORDER`, `INSET_FILL`, `INSET_EDGE`; `floating_card` and `inset_box`, the one look of every card and its boxes (name cards, hover card, the burner's knob card, source boxes, goal chips, page boxes).
 - (Stage 1658, `docs/TDD_1658_BAR_BOUNDARIES.md`, GAME_SPEC §13.26) `ui_paint.cpp` `paint_bar`: a 1 px contrasting line at every boundary between two layers of a bar, and the pointer's layer outlined (`hud_layer`, `hud_layer_of`).
+- (Stage 1665, `docs/TDD_1665_BAR_TWO_SIDES.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `BAR_SIDE_GAP`, `BAR_FULL`; `paint_bar` draws the layers' column (`rx`, `layer_y`) beside the mL column (`Bar::left` stays the mL column).
 - (Stage 1525, `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24) `ui_impl.hpp`: `badge_covers` (`src/ui_name_cards.cpp`), counted
   by `Ui::locate_screen`'s `covered` beside `card_covers`: a badge over another vessel covers it for the hand;
   `names_press` gives a keyboard's press (`kb_pressing`) to its focus alone. Tests:
