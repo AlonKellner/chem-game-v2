@@ -881,7 +881,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 		last = from->first - 1;
 		// (Stage 1616, inbox q1736: a layer only a depth) heading away, its own layer's flat things behind where it starts
 		// first, by their depth (the pass's own_flats)
-		own_flats = from->branch == nullptr && line.uz > 0.05;
+		own_flats = from->branch == nullptr && line.uz > 0.05 && shader::layer_apart(from->first, from->hi);
 		if (own_flats) {
 			last = from->hi;
 		}
@@ -900,7 +900,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 			}
 			done = !g.out;
 			// (Stage 1616) leaving heading away: its own layer's flat things behind where it left first (the pass's own_flats)
-			own_flats = !done && !g.solid && line.uz > 0.05;
+			own_flats = !done && !g.solid && line.uz > 0.05 && shader::layer_apart(from->first, from->hi);
 			if (own_flats) {
 				last = from->hi;
 			}
@@ -1050,7 +1050,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 				continue;
 			}
 			double cross_k = arrive.x + (zk - arrive.z) * arrive.ux / arrive.uz, cross_ky = arrive.y + (zk - arrive.z) * arrive.uy / arrive.uz;
-			if (hit >= 0 && k != hit && !bends(k)) {
+			if (hit >= 0 && k != hit && !bends(k) && shader::stands_apart(hit)) { // (the pass's own)
 				if (zk > in_z && zk < hit_line.z) {
 					const double along_it = std::clamp((zk - in_z) / std::max(hit_line.z - in_z, 1.0e-6), 0.0, 1.0);
 					cross_k = in_x + (hit_line.x - in_x) * along_it;

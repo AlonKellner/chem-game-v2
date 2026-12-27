@@ -207,3 +207,21 @@ row; the rows left are main's, older than its records (bench/smooth, 2026-12-21)
 - `test_lwir.cpp`, "a sensor's display a pixel off its frame is told, on the hot face's sharp edge against the room"
   (new): O25's claim kept at one pixel and the limit 8, on the face alone (`Camera::bare`, no vessel standing in it):
   on its place nothing is told; a pixel off, the pixel (129, 300) is 107.77 from its truth.
+
+## The train's flocs_lab.4: a burner under a beaker (2026-12-27)
+
+- The train (local tier, 04:48) failed `test_flocs_lab.cpp`'s "a cloud born in a coloured liquid is seen as its own
+  colour" (Stage 316, the user's look of 2026-12-10), which the branch's gate had left out by its cover. The reading that
+  moved was the blue solution's before the pour: L 81.3, chroma 27.2 against main's L 66.0, chroma 48.7.
+- The cause, proven by swapping one block back to main's: the layer walk met a flat thing of the complex's own layer by its
+  depth against every complex. The precipitate bench's burner (two flat bodies over the beaker's rectangle, 181 by 198 and
+  45 by 147 px) stands at the bench's plane, at the beaker's depth: rays that leave through the beaker's floor were met
+  with it inside the beaker, and the liquid looked lighter and greyer. A flat thing is a plane at its layer's; what stands
+  under a vessel is behind no vessel's floor in that model.
+- The mend: a layer's flat things are met by their depth only against a complex standing off its layer's plane
+  (`stands_apart`: one of its first bodies at a depth of its own, which only the re-home gives), and a reflected or branched
+  ray meets its own layer's flat things only where glassware of that layer stands off its plane (`layer_apart`). Against
+  everything on its plane, the walk is main's. Pass and truth alike. A first try, a flat thing met by depth where it
+  overlaps the complex and lies within its depth, still met the burner (it overlaps the beaker on the screen).
+- The kept test through cost.json (Stage 401's worst settled difference, under 4) read 4.12 at one pixel with the first
+  mend alone (legs' own flats left everywhere); with both, it passes.

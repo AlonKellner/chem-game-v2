@@ -422,12 +422,9 @@ TEST_CASE("long-wave: a sensor's display shows its frame's long-wave light, sett
 	const double glass = rgba[0];
 	MESSAGE("the display shows the hot face at " << face << ", the vessel's glass at " << glass);
 	CHECK(face > glass);
-	// it fires: the frame two pixels off (what the display shows is of the frame's place, pixel for pixel). (Stage 1616: a
-	// pixel off fired before; since the vessel's later branches meet the face slab that stands in it by its depth, a pixel
-	// off is at most 7.8 from its truth on the eye metric, under O25's 8, at the face's edge within the vessel; listed for
-	// the user, inbox q1736's condition)
+	// it fires: the frame a pixel off (what the display shows is of the frame's place, pixel for pixel)
 	Camera moved;
-	moved.relay.frame_x += 2.0f;
+	moved.relay.frame_x += 1.0f;
 	const OpticsScene off = compose(room(0), moved.bodies());
 	CHECK(lab::check_O25(off, frames, 100, 300, 140, 330, 1) != "");
 	// and what lies beyond is in its key: the face hotter, the display reads it again and settles to it
