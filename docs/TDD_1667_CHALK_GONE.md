@@ -6,12 +6,12 @@ the rim with 11 % of its calcium, so the goal's "calcium at least 0.0098 mol" (9
 said no with the chalk gone. The walk (the water off, then the acid) met both goals; the chalk poured... stays in A (a pour carries no
 solid), which is correctly not gone; the chalk tipped into the acid cup is judged in the acid cup, not in A.
 
-**What:** the calcium term is at least 0.005 mol (half of the chalk): the chalk is dissolved in A, not carried off. The water kept in
-B is the other goal's, and still fails after the acid's spill. `test_puzzle_no_room_1667.cpp` holds the three roads.
+**What:** the calcium term is at least 0.0085 mol (85 % of the chalk; the worst real spill, the acid onto the full cup, keeps 89 %): the chalk is dissolved in A, not carried off. Judge's road: half of the chalk tipped out undissolved (0.5 g into B), the rest dissolved, gives 0.005 mol and is no win; a player may still tip out up to 15 % (a pinch) and win, which is the spill's own size. The water kept in
+B is the other goal's, and still fails after the acid's spill. `test_puzzle_no_room_1667.cpp` holds four roads: the spill (chalk gone yes, water kept no), the walk (both), half tipped out (no win) and no acid (no).
 
 **Every other goal that asks for something gone:** a survey of every puzzle's goals that pair a solid "at most 0.1 g" with an ion
 "at least" (12 goals in 10 puzzles: 3 two_in_one, 5 nothing_takes, 8 swap, 11 too_much_salt, 21 too_little_water, 22 one_burner,
 39 hot_without_fire, 52 sharp_or_deep and 4 itself): each judges one vessel that is poured into or stirred, with no road that
-spills the solution, apart from 4. Not run for each (told).
+spills the solution, apart from 4. The 12 goals are not run for the spill (told, Judge: no need).
 
 **Records:** none (a goal's threshold moves no digest; the walk is unchanged).

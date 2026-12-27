@@ -1,8 +1,8 @@
 // (Stage 1667, the user's play of 2026-12-27, note 11: "The 'chalk gone' check doesn't work. I dissolve the chalk in the acid but
 // nothing happens.") Run on the runner on the OLD goal: acid poured onto the full cup A dissolves all the chalk (0 g left) but pushes
 // 10 g of the solution over the rim, with 11 % of the calcium, so the goal's "calcium at least 0.0098 mol" failed and "the chalk gone"
-// said no. The goal asks the chalk gone from A by dissolving (calcium at least half of the chalk's 0.00999 mol), not that none was
-// spilled: the water kept in B is the other goal's. The walk (water off, acid on) meets both; the chalk left in A (the acid poured
+// said no. The goal asks the chalk gone from A by dissolving (calcium at least 0.0085 mol, 85 % of the chalk's 0.00999: just under the worst real spill, the acid poured onto the full
+// cup, which keeps 89 %), not that none was spilled: the water kept in B is the other goal's. The walk (water off, acid on) meets both; the chalk left in A (the acid poured
 // into the water's cup after the chalk stayed) does not.
 #include "lab/lab.hpp"
 #include "pupil.hpp"
@@ -58,6 +58,13 @@ TEST_CASE("puzzle 4: the chalk is gone when it is dissolved in the cup, whether 
 		run(*l, wait_s(600));
 		CHECK(met(*l, "chalk_gone"));
 		CHECK(met(*l, "water_kept"));
+	}
+	{ // half of the chalk tipped out undissolved, the rest dissolved by the acid on the full cup: not a win
+		auto l = bench();
+		run(*l, nlohmann::json{ { "do", "tip" }, { "from", "cup_a" }, { "to", "cup_b" }, { "species", "calcium_carbonate" }, { "g", 0.5 } });
+		run(*l, pour("acid", "cup_a"));
+		run(*l, wait_s(600));
+		CHECK_FALSE(met(*l, "chalk_gone"));
 	}
 	{ // the water off, and no acid: the chalk lies in A: not gone
 		auto l = bench();

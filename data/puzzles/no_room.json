@@ -87,7 +87,7 @@
 						"measure": "mol"
 					},
 					"compare": "at_least",
-					"value": 0.005
+					"value": 0.0085
 				}
 			]
 		},
