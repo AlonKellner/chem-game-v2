@@ -290,6 +290,20 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1679.1 (2026-12-27, Stage 1676; the recorder's legs and the puzzles' solutions, two at a time)
+
+- `docs/TDD_1676_A_SCREEN_A_THREAD.md`. `recorder.1` and `puzzle_solutions.1`, cut at or near their limit of 900 s, play on two
+  threads, a screen each; nothing they play is left out. Two tables of the game shared between threads have a guard.
+
+## 0.1679.0 (2026-12-27, Stage 1679; the Windows build made again)
+
+- `docs/TDD_1679_WINDOWS_BUILDS.md`. Stage 1653's frame log left a parameter unused where the platform has no load average, and
+  the Windows build of the Godot host refuses that. The load is said unknown there in the same code now. No other platform changes.
+
+## 0.1675.1 (2026-12-27, Stage 1665; every bar has two sides)
+
+- **A bar of two sides** (GAME_SPEC §13.26, "The bar's two sides"; `docs/TDD_1665_BAR_TWO_SIDES.md`; the user, 2026-12-27: "two copies or sides, with a small gap"): every bar (pour, target, tap, card) is two columns 8 px apart: the left evenly spaced in mL as before, the right evenly spaced in layers (the bed, each layer and the air over them one slot each, a line between every two, the layer the pointer is on outlined, the target line at its place on both). Its writing stays out of the pair. The target's reading by side is S2c. Test: `test_bar_boundaries.cpp`, at a person's pace.
+
 ## 0.1675.0 (2026-12-27, Stage 1675; a review kept is not written into)
 
 - `docs/TDD_1675_A_REVIEW_IS_READ_ONLY.md`. A review's record is saved read-only, so answers written into it by mistake are

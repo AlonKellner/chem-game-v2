@@ -1557,7 +1557,7 @@ auto Ui::Impl::pour_bar() const -> std::optional<Bar> {
 	bar.out = -pour_side;
 	bar.foot = sy(bar_pivot_y);
 	const float pivot = sx(bar_pivot_x), r = std::fabs(sx(bar_pivot_x + bar_turn_r) - pivot);
-	bar.left = bar.out > 0 ? pivot + r + BAR_GAP : pivot - r - BAR_GAP - BAR_W;
+	bar.left = bar.out > 0 ? pivot + r + BAR_GAP + BAR_WRITE : pivot - r - BAR_GAP - BAR_FULL;
 	return bar;
 }
 
@@ -1578,7 +1578,7 @@ auto Ui::Impl::into_bar() const -> std::optional<Bar> {
 	const Rect over = rect(pour_over);
 	bar.out = pour_side;
 	bar.foot = sy(over.y) + BAR_PX;
-	bar.left = bar.out > 0 ? sx(over.x + over.w) + BAR_GAP : sx(over.x) - BAR_GAP - BAR_W;
+	bar.left = bar.out > 0 ? sx(over.x + over.w) + BAR_GAP + BAR_WRITE : sx(over.x) - BAR_GAP - BAR_FULL;
 	return bar;
 }
 
