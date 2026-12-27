@@ -1679,6 +1679,9 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 727 (`docs/TDD_727_SAND.md`): `species.json`'s `quartz` (sand: SiO2, its form `quartz`, beside `glass`), its rows in `optics/media.json`, `grains.json`, `sources.json`, `simplifications.json` (`sand_inert`); `native/tests/game/test_sand.cpp`.
   Stage 800 (`docs/TDD_800_SULFUR_FAMILY.md`): `species.json`'s `sulfur`, `sulfur_dioxide`, `sulfur_dioxide_aq`, `bisulfite_ion`, `sulfite_ion`; `reactions.json`'s `sulfur_dioxide_dissolution`, `sulfurous_acid_dissociation`, `bisulfite_deprotonation`; their rows in `optics/media.json`, `grains.json`, `sources.json`, `simplifications.json` (`sulfur_dioxide_species`, `sulfur_unchanged`).
   Stage 827 (`docs/TDD_827_LEAD_CHLORIDE_IODATE_TARTAR.md`): `species.json`'s lead(II) and its chloro complexes, iodate, the tartrates and their three salts; `reactions.json`'s six steps; lead's pairs in `solutions.json`; `salts.cpp`'s `pairs_ions` (a solid's ions are never such a complex).
+  Stage 830 (`docs/TDD_830_DISSOLVED_OXYGEN.md`): `species.json`'s `oxygen_aq`, `reactions.json`'s `oxygen_dissolution`; `native/tests/test_dissolved_oxygen.cpp`.
+  Stage 890 (`docs/TDD_890_IRON_RUSTS.md`): `reactions.json`'s `iron_rusts` and five `iron_ii_..._oxidation`; `sim.hpp`'s `guide_needs_`, the gases whose use a cell must allow before
+  they limit its step; `native/tests/test_rusting.cpp`.
   Stage 1594 (`docs/TDD_1594_IODIC_ACID.md`): `species.json`'s `iodic_acid_aq`, `reactions.json`'s `iodic_acid_dissociation`; no code.
   Stage 880 (`docs/TDD_880_TESTED_RANGE.md`): a salt's `tested` (`salts.cpp`, `SpeciesDef::tested`; nothing in the kernel reads it), and the lab's warning past it (`Lab::Impl::past_tested`, `lab_step.cpp`).
   Stage 951 (`docs/TDD_951_TARTAR_AT_A_RATE.md`): `reactions.json`'s `potassium_hydrogen_tartrate_crystallization`, listed, so the reader makes no precipitation of it.
