@@ -500,8 +500,13 @@ void check_answer_painted(Hand &hand, const Box &box, const std::string &what) {
 }
 
 // silver nitrate's page, in the tab, the notebook shut
-void open_silver(Hand &hand) {
-	hand.remember(progress_of({ "silver_nitrate_aq", "sodium_chloride_aq" }, {}));
+void open_silver(Hand &hand, bool many_met = false) {
+	std::vector<std::string> met{ "silver_nitrate_aq", "sodium_chloride_aq" };
+	if (many_met) { // (the search offers eight: a list that grows and shrinks as the typing goes)
+		met = many();
+		met.push_back("silver_nitrate_aq");
+	}
+	hand.remember(progress_of(met, {}));
 	tab(hand, MID);
 	hand.pause(0.5);
 	hand.press("compendium:search");
@@ -932,55 +937,66 @@ TEST_CASE("reference body: the search list shut by its own button, Esc or a pres
 	}
 }
 
-TEST_CASE("reference body: the list over a low button stands on it, its foot at the button, and narrowing it as the typing goes moves its top by a step a frame (SM1) (Stage 1649)") {
+TEST_CASE("reference body: the list over a low button stands on it, its foot at the button, and gains and loses rows as the typing goes: its foot stays, its top moves by a step a frame (SM1) (Stage 1649)") {
 	Hand hand;
-	open_silver(hand);
+	open_silver(hand, true);
 	REQUIRE(wheel_to(hand, MID, "page:predict:with", 0.8f * MID.h, 0.9f * MID.h));
 	hand.press("page:predict:with");
 	hand.pause(1.0);
 	float bx = 0.0f, by = 0.0f;
 	REQUIRE(hand.seen("page:predict:with", bx, by));
 	const float s = MID.w / 530.0f;
-	// with one or two matches the list's foot is at the button, not a list of eight rows above it
-	hand.type("nacl");
-	hand.pause(1.0);
+	const auto offered = [&]() {
+		int n = 0;
+		for (const lab::a11y::Element &e : hand.ui->elements()) {
+			n += e.name.rfind("page:predict:pick:", 0) == 0 ? 1 : 0;
+		}
+		return n;
+	};
+	// eight rows to start, the foot of the box on the button
+	REQUIRE(offered() == 8);
 	const float foot = list_foot_y(hand);
 	REQUIRE(foot > 0.0f);
 	const bool near = by - foot >= 0.0f && by - foot <= 60.0f * s;
 	CHECK_MESSAGE(near, "the list's foot note is at " << foot << ", the button at " << by);
-	// the search field's own y (its query as typed) per frame, while each letter is deleted and typed again: the list takes more rows and fewer
-	float worst = 0.0f;
-	float last = text_y(hand, "nacl_");
-	REQUIRE(last > 0.0f);
-	std::string query = "nacl";
-	for (int round = 0; round < 3; ++round) {
-		for (const lab::Ui::Key key : { lab::Ui::KeyBackspace, lab::Ui::KeyBackspace, lab::Ui::KeyBackspace, lab::Ui::KeyBackspace }) {
-			hand.ui->key(key);
-			query.pop_back();
-			for (int k = 0; k < 14; ++k) {
-				hand.frame();
-				const float y = text_y(hand, query + "_");
-				if (y >= 0.0f) {
-					worst = std::max(worst, std::fabs(y - last));
-					last = y;
-				}
+	// a letter at a time to fewer rows, then a letter deleted at a time back to eight: each frame, the foot where it was and the field's top
+	// by a step (a row is 30 design px; eased over 9 frames it is some 2.4 px a frame at this scale)
+	float worst_top = 0.0f, worst_foot = 0.0f;
+	std::string query;
+	float last_top = text_y(hand, "_");
+	REQUIRE(last_top > 0.0f);
+	int fewest = 8, most_after = 0;
+	const auto frames = [&]() {
+		for (int k = 0; k < 16; ++k) {
+			hand.frame();
+			const float y = text_y(hand, query + "_");
+			if (y >= 0.0f) {
+				worst_top = std::max(worst_top, std::fabs(y - last_top));
+				last_top = y;
+			}
+			const float f = list_foot_y(hand);
+			if (f >= 0.0f) {
+				worst_foot = std::max(worst_foot, std::fabs(f - foot));
 			}
 		}
-		for (const char c : std::string("nacl")) {
-			hand.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
-			query += c;
-			for (int k = 0; k < 14; ++k) {
-				hand.frame();
-				const float y = text_y(hand, query + "_");
-				if (y >= 0.0f) {
-					worst = std::max(worst, std::fabs(y - last));
-					last = y;
-				}
-			}
-		}
+	};
+	for (const char c : std::string("nacl")) {
+		hand.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+		query += c;
+		frames();
+		fewest = std::min(fewest, offered());
 	}
-	CHECK_MESSAGE(worst <= 6.0f, "the search field moved " << worst << " px in a frame as the list narrowed or grew");
-	CHECK_MESSAGE(std::fabs(list_foot_y(hand) - foot) <= 1.0f, "the list's foot is not where it was: " << list_foot_y(hand) << " against " << foot);
+	CHECK_MESSAGE(fewest < 8, "typing \"nacl\" left " << fewest << " rows: no row was taken away");
+	for (int k = 0; k < 4; ++k) {
+		hand.ui->key(lab::Ui::KeyBackspace);
+		query.pop_back();
+		frames();
+		most_after = std::max(most_after, offered());
+	}
+	CHECK_MESSAGE(most_after == 8, "deleting the letters brought back " << most_after << " rows, not eight");
+	CHECK_MESSAGE(worst_top <= 6.0f, "the search field moved " << worst_top << " px in a frame as the list narrowed or grew");
+	CHECK_MESSAGE(worst_foot <= 1.5f, "the list's foot moved " << worst_foot << " px: it is not on the button as rows come and go");
+	check_within(hand, MID, "the list grown again");
 }
 
 TEST_CASE("reference body: typing goes to the field pressed last, in the notebook or in the tab, the other's focus given up (Stage 1649)") {
@@ -1054,4 +1070,56 @@ TEST_CASE("reference body: the least rectangle at any width shows the body: the 
 		}
 	}
 	CHECK_MESSAGE(refused == 0, refused << " of " << tried << " widths' least rectangles are refused, the first at " << first_refused);
+}
+
+TEST_CASE("reference body: a press outside the body gives up its focus before any handler that takes the press: a Supplies search, a burner's knob (Stage 1649)") {
+	Hand hand("data/benches/demo.json");
+	hand.remember(progress_of(many(), {}));
+	tab(hand, TALL);
+	hand.pause(0.5);
+	hand.press("compendium:search");
+	hand.type("wat");
+	hand.pause(0.8);
+	const size_t found = hand.ui->compendium_rows().size();
+	const size_t all = [&]() {
+		hand.ui->key(lab::Ui::KeyBackspace);
+		hand.ui->key(lab::Ui::KeyBackspace);
+		hand.ui->key(lab::Ui::KeyBackspace);
+		hand.pause(0.8);
+		const size_t n = hand.ui->compendium_rows().size();
+		for (const char c : std::string("wat")) {
+			hand.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+		}
+		hand.pause(0.8);
+		return n;
+	}();
+	REQUIRE(found < all);
+	// the Supplies search: its press is a handler of its own that returns; the letters that follow are its, not the compendium's
+	hand.press("booknote:supplies");
+	hand.press("search:supplies");
+	hand.type("zz");
+	hand.ui->key(lab::Ui::KeyEnter);
+	hand.pause(0.5);
+	CHECK_MESSAGE(hand.ui->compendium_rows().size() == found, "the compendium's search took letters typed in the Supplies search: " << hand.ui->compendium_rows().size() << " rows, " << found << " before");
+	// a burner's knob, pressed after the compendium's search was pressed again
+	hand.press("booknote:supplies"); // (shut again)
+	float bx = 0.0f, by = 0.0f;
+	REQUIRE(hand.seen("item:burner", bx, by));
+	hand.ui->pointer(bx, by, false, lab::Ui::ModShift); // (chosen, not taken up)
+	hand.ui->pointer(bx, by, true, lab::Ui::ModShift);
+	hand.ui->pointer(bx, by, false, lab::Ui::ModShift);
+	hand.x = 960.0f;
+	hand.y = 200.0f;
+	hand.pause(0.3);
+	float kx = 0.0f, ky = 0.0f;
+	REQUIRE(hand.ui->locate("knob:gas:burner@0", kx, ky));
+	REQUIRE_FALSE(TALL.has(kx, ky));
+	hand.press("compendium:search");
+	hand.glide(kx, ky, 0.4);
+	hand.pause(0.1);
+	hand.click();
+	hand.pause(0.2);
+	hand.type("zz");
+	hand.pause(0.5);
+	CHECK_MESSAGE(hand.ui->compendium_rows().size() == found, "the compendium's search took letters typed after a knob was pressed: " << hand.ui->compendium_rows().size() << " rows, " << found << " before");
 }
