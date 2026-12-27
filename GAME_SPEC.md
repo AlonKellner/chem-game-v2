@@ -11225,10 +11225,10 @@ page (row d), and a list of all would tell what the player has not met.
 - **The mixtures' data** (Stage 1622, `docs/TDD_1622_MIXTURES_DATA.md`; stage C of `docs/roadmap/COMPENDIUM_VIEWS.md`): the named blends the
   mixtures view will list are the rows of `data/mixtures.json` (`chem-mixtures/1`, embedded at build; `lab/mixtures.hpp`): dry air, brine and
   limewater, each with a source (`data/references.json`), two or more components that are species of the table and an id no species has (CV2). The
-  loader refuses a row that has not; a source's constituent the table lacks (argon in air) is `omitted`, never renormalised. One recognizer
+  loader refuses a row that has not; a source's constituent a row does not hold (argon, which the table lacks; helium, hydrogen and methane, which it has, at a part in a million of air) is `omitted`, never renormalised. One recognizer
   for each kind of row (`recognizes_solution`: the vessel's liquid is the solvent, only the row's solutes are dissolved and the named one's mass
-  fraction or molality is in range; `recognizes_gas`: each component's mole fraction, the ignored steam left out, within the tolerance of its
-  share), a trace under 0.05 mg held for none; no branch for a mixture. The screen and `Memory` do not read it yet (stage D).
+  fraction or molality is in range; `recognizes_gas`: each component's mole fraction, the ignored steam left out, within its own relative tolerance (data) of its
+  share, the rest at most the row's `foreign`; a solution's dissolved matter other than its solutes at most the same `foreign` of the dissolved mass), a trace under 0.05 mg held for none; no branch for a mixture. The screen and `Memory` do not read it yet (stage D).
 
 ### 13.28 A substance's page and an element's page
 

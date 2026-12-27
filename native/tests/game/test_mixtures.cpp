@@ -15,7 +15,10 @@
 #include <nlohmann/json.hpp>
 
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 #include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -54,9 +57,24 @@ json file() {
 	return json::parse(lab::mixtures_data::MIXTURES_JSON);
 }
 
+// the ids of data/references.json's works
+const std::set<std::string> &works() {
+	static const std::set<std::string> ids = [] {
+		std::ifstream in(std::filesystem::path(CHEM_REPO_ROOT) / "data" / "references.json");
+		std::ostringstream text;
+		text << in.rdbuf();
+		std::set<std::string> out;
+		for (const json &r : json::parse(text.str()).at("references")) {
+			out.insert(r.at("id").get<std::string>());
+		}
+		return out;
+	}();
+	return ids;
+}
+
 std::string refused(const json &f, std::string &why) {
 	why.clear();
-	CHECK_FALSE(mx::read(f.dump(), lab::builtin_table(), why).has_value());
+	CHECK_FALSE(mx::read(f.dump(), lab::builtin_table(), why, &works()).has_value());
 	return why;
 }
 
@@ -157,10 +175,46 @@ TEST_CASE("measured: the model makes the named brine and limewater at 25 C: salt
 	CHECK(testing::formula_mol(builtin_species(), lime, id::calcium_hydroxide) > 0.05); // the lime lies: saturated
 }
 
+TEST_CASE("measured: the rows' numbers are the sources' and the choices stated, pinned (Stage 1622)") {
+	// brine: USGS's 35,000 ppm by weight (the Water Science School's reading; the mg/L page's is about 0.034), sodium chloride, no upper end
+	const mx::Proportions &b = row("brine").proportions;
+	CHECK(b.solute == "sodium_chloride");
+	CHECK(b.basis == "mass_fraction");
+	REQUIRE(b.min.has_value());
+	CHECK(*b.min == doctest::Approx(0.035).epsilon(1e-12));
+	CHECK_FALSE(b.max.has_value());
+	// limewater: nine tenths (a choice) of NIST SRM 2193b's 0.0203 mol/kg, calcium hydroxide, no upper end
+	const mx::Proportions &l = row("limewater").proportions;
+	CHECK(l.solute == "calcium_hydroxide");
+	CHECK(l.basis == "molality");
+	REQUIRE(l.min.has_value());
+	CHECK(*l.min == doctest::Approx(0.9 * 0.0203).epsilon(1e-3));
+	CHECK(*l.min == doctest::Approx(0.01827).epsilon(1e-12));
+	CHECK_FALSE(l.max.has_value());
+	// the stated choices: each share's relative tolerance, the foreign share
+	const mx::Proportions &a = row("air").proportions;
+	REQUIRE(a.fractions.size() == 3);
+	CHECK(a.fractions[0].tolerance == doctest::Approx(0.01).epsilon(1e-12));
+	CHECK(a.fractions[1].tolerance == doctest::Approx(0.03).epsilon(1e-12));
+	CHECK(a.fractions[2].tolerance == doctest::Approx(0.5).epsilon(1e-12));
+	for (const char *id : { "air", "brine", "limewater" }) {
+		CHECK(row(id).proportions.foreign == doctest::Approx(0.01).epsilon(1e-12));
+	}
+	// the two readings of the brine: 35 g a litre of a 3.4 % salt water (about 1.02 kg) is 0.034 by mass, the by-weight page's 0.035 within a thousandth of it
+	CHECK(std::fabs(*b.min - 35.0 / 1020.0) < 0.001);
+	// every work a row names is one of data/references.json's
+	for (const mx::Mixture &m : mx::all()) {
+		for (const std::string &w : m.source) {
+			CHECK_MESSAGE(works().count(w) == 1, m.id << " names " << w);
+		}
+	}
+	CHECK(mx::check_CV2(lab::builtin_table(), mx::all(), &works()).empty());
+}
+
 TEST_CASE("mixtures: a row with no source, one component, a component the table lacks, a species' id, a repeated id or a kind with no recognizer is refused, never filled in (Stage 1622)") {
 	const chem::SpeciesTable &table = lab::builtin_table();
 	std::string why;
-	CHECK(mx::read(lab::mixtures_data::MIXTURES_JSON, table, why).has_value());
+	CHECK(mx::read(lab::mixtures_data::MIXTURES_JSON, table, why, &works()).has_value());
 	json f = file();
 	f["mixtures"][1]["source"] = json::array();
 	CHECK(refused(f, why).find("CV2: brine has no source") != std::string::npos);
@@ -194,6 +248,32 @@ TEST_CASE("mixtures: a row with no source, one component, a component the table 
 	f = file();
 	f["mixtures"][2].erase("rule");
 	CHECK(refused(f, why).find("a row cannot be read") != std::string::npos);
+	// (the review's) a gas giving one component's fraction twice and another's not at all
+	f = file();
+	f["mixtures"][0]["proportions"]["fractions"][1]["species"] = "nitrogen";
+	CHECK(refused(f, why).find("each of its components' fraction once") != std::string::npos);
+	// an ignored gas the table lacks, a source no work of references.json
+	f = file();
+	f["mixtures"][0]["proportions"]["ignore"] = json::array({ "unobtainium" });
+	CHECK(refused(f, why).find("it ignores unobtainium, which the table lacks") != std::string::npos);
+	f = file();
+	f["mixtures"][1]["source"] = json::array({ "nobody1999nothing" });
+	CHECK(refused(f, why).find("has the source nobody1999nothing, which data/references.json lacks") != std::string::npos);
+	// a solute with no dissolved form, a lower end above the upper
+	f = file();
+	f["mixtures"][1]["components"][1]["species"] = "iron";
+	f["mixtures"][1]["proportions"]["solute"] = "iron";
+	CHECK(refused(f, why).find("its solute iron has no dissolved form") != std::string::npos);
+	f = file();
+	f["mixtures"][1]["proportions"]["max"] = 0.01;
+	CHECK(refused(f, why).find("lower end") != std::string::npos);
+	// a share with no tolerance, a row with no `foreign`
+	f = file();
+	f["mixtures"][0]["proportions"]["fractions"][2].erase("tolerance");
+	CHECK(refused(f, why).find("a row cannot be read") != std::string::npos);
+	f = file();
+	f["mixtures"][0]["proportions"].erase("foreign");
+	CHECK(refused(f, why).find("`foreign`") != std::string::npos);
 }
 
 TEST_CASE("mixtures: the recognizer of each kind says a beaker of salt water is brine, limewater limewater, an air-like gas air, and an arbitrary blend nothing (Stage 1622)") {
@@ -233,6 +313,14 @@ TEST_CASE("mixtures: the recognizer of each kind says a beaker of salt water is 
 	// air: the lab's three gases at the table's air's shares (the steam beside it is not counted), and the blends that are not
 	std::vector<lab::SubstanceView> air = { held("nitrogen", 'g', 0.788), held("oxygen", 'g', 0.2112), held("carbon_dioxide", 'g', 0.0004), held("steam", 'g', 0.02) };
 	CHECK(names(air) == Names{ "air" });
+	// (the review's) the small share is judged as a small one: the real three-gas air, with the room's 420 ppm, passes; no carbon dioxide, or 25 times the
+	// source's (1 % of the gas), or twice it, does not; the lab's two-gas 79/21 air is not the row's
+	CHECK(names({ held("nitrogen", 'g', 0.7882), held("oxygen", 'g', 0.2114), held("carbon_dioxide", 'g', 420e-6) }) == Names{ "air" });
+	CHECK(names({ held("nitrogen", 'g', 0.7882), held("oxygen", 'g', 0.2114) }).empty());
+	CHECK(names({ held("nitrogen", 'g', 0.79), held("oxygen", 'g', 0.21) }).empty());
+	CHECK(names({ held("nitrogen", 'g', 0.78), held("oxygen", 'g', 0.21), held("carbon_dioxide", 'g', 0.01) }).empty());
+	CHECK(names({ held("nitrogen", 'g', 0.7882), held("oxygen", 'g', 0.2114), held("carbon_dioxide", 'g', 0.0008) }).empty());
+	CHECK(names({ held("nitrogen", 'g', 0.7882), held("oxygen", 'g', 0.2114), held("carbon_dioxide", 'g', 0.0003) }) == Names{ "air" }); // 25 % low: within its 50 %
 	CHECK(names({ held("nitrogen", 'g', 0.5), held("oxygen", 'g', 0.5) }).empty());
 	CHECK(names({ held("nitrogen", 'g', 1.0) }).empty());
 	CHECK(names({ held("nitrogen", 'g', 0.788), held("oxygen", 'g', 0.2112), held("helium", 'g', 0.3) }).empty());
@@ -279,4 +367,7 @@ TEST_CASE("mixtures: CV2 holds on the file's rows and fires on a corrupted table
 	bad = good;
 	bad[0].source = { "" };
 	fires(bad, "has no source");
+	bad = good;
+	bad[0].source = { "nobody1999nothing" };
+	CHECK(mx::check_CV2(table, bad, &works()).find("which data/references.json lacks") != std::string::npos);
 }

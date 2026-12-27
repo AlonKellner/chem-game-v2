@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -27,6 +28,7 @@ struct Component {
 struct Fraction {
 	std::string species;
 	double x = 0.0; // its mole fraction, the source's own
+	double tolerance = 0.0; // how far a vessel's share may lie from the row's, relative to it (a stated choice, data/sources.json)
 };
 
 struct Omitted {
@@ -42,7 +44,7 @@ struct Proportions {
 	std::vector<Fraction> fractions;
 	std::vector<Omitted> omitted;
 	std::vector<std::string> ignore; // gases not counted (the dry basis)
-	double tolerance = 0.0;
+	double foreign = 0.0; // the most of a vessel's gas, or of its dissolved mass, that is none of the row's (a stated choice)
 	double total = 0.0; // the source's own sum of fractions and omitted
 };
 
@@ -54,20 +56,21 @@ struct Mixture {
 	std::string rule;
 };
 
-// A trace in a vessel, g: under it a substance is not held (§13.27's 0.05 mg)
+// A trace in a vessel, g: under it a substance is not held (§13.27's 0.05 mg; the same figure as ui_compendium.cpp's, which is the screen's and stays
+// there: stage D moves both to one place when Memory reads mixtures)
 inline constexpr double TRACE_G = 0.00005;
 
 // JSON read as the file's rows against TABLE: a row with no source, with fewer than two components, with a component TABLE lacks, with an id
 // that is a species' or another row's, of no known kind or with proportions its kind cannot read is REFUSED (nothing returned, WHY says
 // which and why). A row is never filled in.
-std::optional<std::vector<Mixture>> read(std::string_view json, const chem::SpeciesTable &table, std::string &why);
+std::optional<std::vector<Mixture>> read(std::string_view json, const chem::SpeciesTable &table, std::string &why, const std::set<std::string> *works = nullptr);
 // the build's rows (data/mixtures.json, embedded) against the lab's table
 const std::vector<Mixture> &all();
 const Mixture *find(std::string_view id);
 
 // Whether CONTENTS (a vessel's, as its view lists them) are the mixture, by the recognizer of its kind: no branch for a mixture.
-// A solution: the vessel's liquids are the solvent, what is dissolved is the solutes alone, and the named solute's amount lies in the range.
-// A gas: every component's mole fraction, of the gas held less the ignored, is within the tolerance of the row's share of the components.
+// A solution: the vessel's liquids are the solvent, what is dissolved is the solutes alone (but `foreign` of the dissolved mass), and the named solute's amount lies in the range.
+// A gas: every component's mole fraction, of the gas held less the ignored, is within its tolerance (relative) of the row's share of the components, and the rest at most `foreign`.
 bool recognizes(const Mixture &row, const std::vector<SubstanceView> &contents, const chem::SpeciesTable &table);
 bool recognizes_solution(const Mixture &row, const std::vector<SubstanceView> &contents, const chem::SpeciesTable &table);
 bool recognizes_gas(const Mixture &row, const std::vector<SubstanceView> &contents, const chem::SpeciesTable &table);
@@ -75,9 +78,9 @@ bool recognizes_gas(const Mixture &row, const std::vector<SubstanceView> &conten
 // a row's components as links to their pages: the species ids, in the row's order
 std::vector<std::string> links(const Mixture &row);
 
-// CV2 (§18): each row has a source, two or more components each a species of TABLE, and an id no species has (nor another row);
+// CV2 (§18): each row has a source (each a work of WORKS, the ids of data/references.json, where given), two or more components each a species of TABLE, and an id no species has (nor another row);
 // "" where it holds, else what fails (starting "CV2")
-std::string check_CV2(const chem::SpeciesTable &table, std::span<const Mixture> rows);
+std::string check_CV2(const chem::SpeciesTable &table, std::span<const Mixture> rows, const std::set<std::string> *works = nullptr);
 
 } // namespace mixtures
 } // namespace lab

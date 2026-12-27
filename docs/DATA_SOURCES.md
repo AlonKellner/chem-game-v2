@@ -6727,13 +6727,15 @@ Nothing is fitted: a number is a source's or a choice named as one (`data/source
   gives their sum, 1 − 2.9e-6, "presumably due to minor rounding errors" in the source it takes them from. Argon's 9.332 mmol/mol is the paper's own new value (KRISS,
   LNE). The CO₂ is the paper's assumed background for laboratory air ("if not measured, one normally assumes 400 µmol/mol"), not a measurement of the
   atmosphere's, which is higher today. The row holds nitrogen, oxygen and carbon dioxide, the species of the table; argon, the noble gases and the trace
-  gases are `omitted`, kept with their fractions so that the row's own total is checked, never renormalised.
-  The recognizer's tolerance (0.01) is a choice, not a source's.
+  gases are `omitted`, kept with their fractions so that the row's own total is checked, never renormalised: argon because the table lacks it, the rest (helium,
+  hydrogen and methane are species of the table) because each is a part in a million or less of air, which a vessel is not asked to hold.
+  The recognizer's relative tolerances (nitrogen 1 %, oxygen 3 %, carbon dioxide 50 %) and the `foreign` share (1 % of a vessel's gas or dissolved mass) are choices, not a source's.
 - **Brine**: USGS, "National Brackish Groundwater Assessment: Sources of Dissolved Solids in Brackish Groundwater" (archived 2025-02-02): "Brine is water that contains
   very large amounts of dissolved salts (total dissolved-solids concentration greater than 35,000 milligrams per liter)"; and the Water Science School's "Saline Water
   and Salinity" (archived 2025-08-01): the concentration is "the amount (by weight) of salt in water, as expressed in parts per million", 10,000 ppm is one percent,
   highly saline water 10,000 to 35,000 ppm, the ocean about 35,000 ppm. Read here as 0.035 by mass of sodium chloride, the salt it names as the common one. The
-  threshold is read in mg/L by the one page and in ppm by weight by the other (the two differ by the solution's density, about 2 % here); no upper end is stated, and
+  threshold is read in mg/L by the one page and in ppm by weight by the other: 35,000 mg/L of a sodium chloride solution is about 0.034 by mass (35 g in some 1.02 kg), 2 % under
+  the by-weight page's 0.035, which the row takes. The two are the sources' own statements and differ; no upper end is stated, and
   the model's saturation (IUPAC-NIST SDS 47, 6.157 mol/kg at 25 °C, Stage 64) is the one found where it lies.
 - **Limewater**: NIST, Certificate of Analysis of SRM 2193b (23 December 2024), p. 2: "approximately 1 week is required to obtain a truly saturated solution
   (0.0203 mol kg-1)" of Ca(OH)₂ at 25 °C. The row counts from nine tenths of it (a choice: the certificate says a day's mixing leaves a pH 0.02 low), with no upper end.

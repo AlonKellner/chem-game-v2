@@ -1473,6 +1473,7 @@ const Object &mixtures() {
 		.keys = {
 			K("species", STRING).req().d("a component's species id"),
 			K("x", NUMBER).req().d("its mole fraction as the source states it"),
+			K("tolerance", NUMBER).req().d("how far a vessel's share of it may lie from the row's, relative to the row's (a stated choice)"),
 		} };
 	static const Object omitted{ .name = "a constituent left out",
 		.keys = {
@@ -1488,7 +1489,7 @@ const Object &mixtures() {
 			K("fractions", ARRAY).el(OBJECT).of_(fraction).d("a gas's components' mole fractions"),
 			K("omitted", ARRAY).el(OBJECT).of_(omitted).d("the source's other constituents, left out of the components"),
 			K("ignore", ARRAY).el(STRING).d("a gas's species not counted (the dry basis)"),
-			K("tolerance", NUMBER).d("a gas's: how far a component's share may lie from the row's, as a fraction"),
+			K("foreign", NUMBER).d("the most of a gas, or of a solution's dissolved mass, that is none of the row's (a stated choice)"),
 			K("total", NUMBER).d("a gas's: the source's own sum of its fractions and the omitted"),
 		} };
 	static const Object row{ .name = "a mixture",

@@ -50,7 +50,7 @@ double molar_g(const chem::SpeciesTable &table, const std::string &id) {
 
 } // namespace
 
-std::string check_CV2(const chem::SpeciesTable &table, std::span<const Mixture> rows) {
+std::string check_CV2(const chem::SpeciesTable &table, std::span<const Mixture> rows, const std::set<std::string> *works) {
 	std::set<std::string> ids;
 	for (const Mixture &m : rows) {
 		if (m.id.empty()) {
@@ -65,6 +65,13 @@ std::string check_CV2(const chem::SpeciesTable &table, std::span<const Mixture> 
 		if (m.source.empty() || std::any_of(m.source.begin(), m.source.end(), [](const std::string &s) { return s.empty(); })) {
 			return "CV2: " + m.id + " has no source";
 		}
+		if (works != nullptr) {
+			for (const std::string &w : m.source) {
+				if (works->count(w) == 0) {
+					return "CV2: " + m.id + " has the source " + w + ", which data/references.json lacks";
+				}
+			}
+		}
 		if (m.components.size() < 2) {
 			return "CV2: " + m.id + " has " + std::to_string(m.components.size()) + " component" + (m.components.size() == 1 ? "" : "s") + ", a mixture has two or more";
 		}
@@ -77,7 +84,7 @@ std::string check_CV2(const chem::SpeciesTable &table, std::span<const Mixture> 
 	return {};
 }
 
-std::optional<std::vector<Mixture>> read(std::string_view json, const chem::SpeciesTable &table, std::string &why) {
+std::optional<std::vector<Mixture>> read(std::string_view json, const chem::SpeciesTable &table, std::string &why, const std::set<std::string> *works) {
 	std::vector<Mixture> rows;
 	try {
 		const nlohmann::json file = nlohmann::json::parse(json);
@@ -105,13 +112,13 @@ std::optional<std::vector<Mixture>> read(std::string_view json, const chem::Spec
 				q.max = p.at("max").get<double>();
 			}
 			for (const nlohmann::json &f : p.value("fractions", nlohmann::json::array())) {
-				q.fractions.push_back(Fraction{ f.at("species").get<std::string>(), f.at("x").get<double>() });
+				q.fractions.push_back(Fraction{ f.at("species").get<std::string>(), f.at("x").get<double>(), f.at("tolerance").get<double>() });
 			}
 			for (const nlohmann::json &o : p.value("omitted", nlohmann::json::array())) {
 				q.omitted.push_back(Omitted{ o.at("constituent").get<std::string>(), o.at("x").get<double>() });
 			}
 			q.ignore = p.value("ignore", std::vector<std::string>());
-			q.tolerance = p.value("tolerance", 0.0);
+			q.foreign = p.value("foreign", 0.0);
 			q.total = p.value("total", 0.0);
 			m.source = r.value("source", std::vector<std::string>());
 			m.rule = r.at("rule").get<std::string>();
@@ -121,7 +128,7 @@ std::optional<std::vector<Mixture>> read(std::string_view json, const chem::Spec
 		why = std::string("a row cannot be read: ") + e.what();
 		return std::nullopt;
 	}
-	if (std::string cv2 = check_CV2(table, rows); !cv2.empty()) {
+	if (std::string cv2 = check_CV2(table, rows, works); !cv2.empty()) {
 		why = cv2;
 		return std::nullopt;
 	}
@@ -136,12 +143,33 @@ std::optional<std::vector<Mixture>> read(std::string_view json, const chem::Spec
 				why = m.id + ": a solution's proportions name a solute among its components, a basis (mass_fraction or molality) and a bound";
 				return std::nullopt;
 			}
-		} else if (m.kind == "gas") {
-			const bool covered = !q.fractions.empty() && q.fractions.size() == m.components.size()
-				&& std::all_of(q.fractions.begin(), q.fractions.end(), [&](const Fraction &f) { return part_of(m, "gas", f.species); });
-			if (!covered || q.tolerance <= 0.0) {
-				why = m.id + ": a gas's proportions give each component's fraction and a tolerance";
+			if (q.min && q.max && *q.min > *q.max) {
+				why = m.id + ": a solution's lower end " + std::to_string(*q.min) + " is above its upper end " + std::to_string(*q.max);
 				return std::nullopt;
+			}
+			if (dissolved_forms(table, q.solute).empty()) {
+				why = m.id + ": its solute " + q.solute + " has no dissolved form (a species of its substance in data/names.json that is dissolved), so no vessel can hold it dissolved";
+				return std::nullopt;
+			}
+			if (q.foreign <= 0.0 || q.foreign >= 1.0) {
+				why = m.id + ": a solution's proportions give `foreign`, the share of the dissolved mass that may be none of its solutes, between 0 and 1";
+				return std::nullopt;
+			}
+		} else if (m.kind == "gas") {
+			std::set<std::string> given;
+			bool each = !q.fractions.empty();
+			for (const Fraction &f : q.fractions) {
+				each = each && given.insert(f.species).second && part_of(m, "gas", f.species) && f.x > 0.0 && f.tolerance > 0.0;
+			}
+			if (!each || given.size() != m.components.size() || q.foreign <= 0.0 || q.foreign >= 1.0 || std::any_of(m.components.begin(), m.components.end(), [](const Component &c) { return c.part != "gas"; })) {
+				why = m.id + ": a gas's proportions give each of its components' fraction once, with a tolerance, and `foreign` between 0 and 1";
+				return std::nullopt;
+			}
+			for (const std::string &g : q.ignore) {
+				if (!is_species(table, g)) {
+					why = m.id + ": it ignores " + g + ", which the table lacks";
+					return std::nullopt;
+				}
 			}
 		} else {
 			why = m.id + ": no kind \"" + m.kind + "\"";
@@ -205,7 +233,7 @@ bool recognizes_solution(const Mixture &row, const std::vector<SubstanceView> &c
 	for (const SubstanceView &s : contents) {
 		dissolved_g += !s.wall && s.phase == 'a' ? s.g : 0.0;
 	}
-	if (named_g < TRACE_G || dissolved_g - solutes_g > std::max(TRACE_G, 0.01 * dissolved_g)) {
+	if (named_g < TRACE_G || dissolved_g - solutes_g > std::max(TRACE_G, p.foreign * dissolved_g)) {
 		return false; // the solute is a trace, or something else is dissolved too
 	}
 	const double value = p.basis == "molality" ? named_mol / (solvent_g * 1e-3) : named_g / (named_g + solvent_g);
@@ -234,11 +262,12 @@ bool recognizes_gas(const Mixture &row, const std::vector<SubstanceView> &conten
 	for (const Fraction &f : p.fractions) {
 		const double x = mol[f.species] / total_mol;
 		held += x;
-		if (std::fabs(x - f.x / shares) > p.tolerance) {
-			return false;
+		const double share = f.x / shares;
+		if (std::fabs(x - share) > f.tolerance * share) {
+			return false; // a share beyond its own relative tolerance, a small one judged as a small one
 		}
 	}
-	return 1.0 - held <= p.tolerance; // nothing else beyond the tolerance
+	return 1.0 - held <= p.foreign; // nothing else beyond what the row allows
 }
 
 bool recognizes(const Mixture &row, const std::vector<SubstanceView> &contents, const chem::SpeciesTable &table) {

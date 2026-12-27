@@ -159,8 +159,8 @@
             "type": "string"
           }
         },
-        "tolerance": {
-          "description": "a gas's: how far a component's share may lie from the row's, as a fraction",
+        "foreign": {
+          "description": "the most of a gas, or of a solution's dissolved mass, that is none of the row's (a stated choice)",
           "type": "number"
         },
         "total": {
@@ -181,11 +181,16 @@
         "x": {
           "description": "its mole fraction as the source states it",
           "type": "number"
+        },
+        "tolerance": {
+          "description": "how far a vessel's share of it may lie from the row's, relative to the row's (a stated choice)",
+          "type": "number"
         }
       },
       "required": [
         "species",
-        "x"
+        "x",
+        "tolerance"
       ],
       "additionalProperties": false
     },
