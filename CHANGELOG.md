@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-27, Stage 1643; an endless measuring loses no other's)
-
-- **After a land, one experiment whose shares never end is stopped at 45 min, loses no other's result, and is said in the error ledger**
-  (tools only; `docs/TDD_1643_AN_ENDLESS_MEASURE.md`).
-
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
@@ -275,6 +270,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1643.0 (2026-12-27, Stage 1643; an endless measuring loses no other's)
+
+- **After a land, one experiment whose shares never end is stopped at 45 min, loses no other's result, and is said in the error ledger**
+  (tools only; `docs/TDD_1643_AN_ENDLESS_MEASURE.md`).
 
 ## 0.1641.1 (2026-12-27, Stage 1551; the burn, and why gloves matter)
 
