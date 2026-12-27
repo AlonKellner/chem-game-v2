@@ -337,6 +337,9 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 			float fx = -1, fy = -1;
 			const bool bar = ui->locate(g.what, fx, fy);
 			const View v = ui->view();
+			for (const ItemView &it : ui->lab().view().items) {
+				std::fprintf(stderr, "  item %s %s col %d row %d runs_into '%s'\n", it.id.c_str(), it.place.c_str(), it.col, it.row, it.runs_into.c_str());
+			}
 			std::fprintf(stderr, "person fill: view %g (%g, %g) vessel (%g, %g) bar %d at (%g, %g)\n", v.scale, v.x, v.y, vx, vy, bar ? 1 : 0, fx, fy);
 		}
 	}
