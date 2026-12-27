@@ -622,6 +622,19 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("fill_most", ITEM(fill_most)).when([](const Item &x) { return x.fill_to_ml > 0.0; }).since(1378));
 	f.push_back(whole<Item>("fill_into", ITEM(fill_into)).when([](const Item &x) { return x.fill_to_ml > 0.0; }).since(1378));
 	f.push_back(whole<Item>("held_under", ITEM(held_under)).when([](const Item &x) { return x.held_under >= 0; }).since(1398));
+	// (Stage 1430, GAME_SPEC §13 "A balloon bursts") a balloon's rubber, two wall cells of its own, their edges; a hole melted
+	// in it and the area the flame under it washed (none: a lab saved before, its latex in its gas's cell)
+	const auto rubbered = [](const Item &x) { return x.rubber.index >= 0; };
+	f.push_back(ref<Item>("patch", ITEM(patch)).when(rubbered).since(1430));
+	f.push_back(ref<Item>("rubber", ITEM(rubber)).when(rubbered).since(1430));
+	f.push_back(ref<Item>("patch_in", ITEM(patch_in)).when(rubbered).since(1430));
+	f.push_back(ref<Item>("rubber_in", ITEM(rubber_in)).when(rubbered).since(1430));
+	f.push_back(ref<Item>("patch_out", ITEM(patch_out)).when(rubbered).since(1430));
+	f.push_back(ref<Item>("rubber_out", ITEM(rubber_out)).when(rubbered).since(1430));
+	f.push_back(ref<Item>("along_rubber", ITEM(along_rubber)).when(rubbered).since(1430));
+	f.push_back(num<Item>("patch_m2", ITEM(patch_m2)).when([](const Item &x) { return x.patch_m2 > 0.0; }).since(1430));
+	f.push_back(ref<Item>("hole", ITEM(hole)).when([](const Item &x) { return x.hole.index >= 0; }).since(1430));
+	f.push_back(num<Item>("hole_m", ITEM(hole_m)).when([](const Item &x) { return x.hole_m > 0.0; }).since(1430));
 
 	// a vessel's label; a burette's stopcock and a thermometer by instruments (Stage 52)
 	f.push_back(text<Item>("label", ITEM(label)).not_digested());

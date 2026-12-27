@@ -96,6 +96,48 @@ std::vector<Stored> stored() {
 	return out;
 }
 
+double burst_ml(double mouth_cm) {
+	int i = 0;
+	double t = 0.0;
+	between(b::MOUTH_CM, b::MOUTHS, mouth_cm, i, t);
+	return b::BURST_ML[i] + (b::BURST_ML[i + 1] - b::BURST_ML[i]) * t;
+}
+
+std::vector<Burst> bursts() {
+	std::vector<Burst> out;
+	for (int m = 0; m < b::MOUTHS; ++m) {
+		out.push_back({ b::MOUTH_CM[m], b::BURST_ML[m], b::MOST_ML[m], b::REACHED_I1[m] });
+	}
+	return out;
+}
+
+double fail_kelvin() {
+	return b::FAIL_K;
+}
+
+double rubber_cm3(double wall_g) {
+	return wall_g / b::LATEX_G_CM3;
+}
+
+double torn_ml() {
+	return b::VOLUME_ML[0];
+}
+
+double between_ml(double from_ml, double to_ml, double share) {
+	const double a = pm::cbrt(std::max(from_ml, 0.0)), c = pm::cbrt(std::max(to_ml, 0.0)), s = std::clamp(share, 0.0, 1.0);
+	const double r = a + (c - a) * s;
+	return r * r * r;
+}
+
+std::string check_BB1(const std::vector<BurstRow> &rows) {
+	for (const BurstRow &r : rows) {
+		if (r.burst_before && r.gas_quanta > 0) {
+			return "BB1: " + r.id + " burst in an earlier step and holds " + std::to_string(r.gas_quanta) + " quanta of gas";
+		}
+	}
+	return {};
+}
+
 double least_ml() {
 	return b::VOLUME_ML[0];
 }

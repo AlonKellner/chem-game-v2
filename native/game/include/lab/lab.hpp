@@ -498,7 +498,11 @@ struct ItemView {
 	bool thermometer = false;
 	double reads_c = 0.0, thread_cm = 0.0;
 	double volume_ml = 0.0; // a vessel's own
-	double capacity_ml = 0.0; // a balloon's
+	double capacity_ml = 0.0; // a balloon's (Stage 1430: where its rubber bursts on its mouth)
+	// (Stage 1430, GAME_SPEC §13 "A balloon bursts") a balloon's rubber: the rest's temperature and its patch's (the rubber a
+	// flame under it washes; none: the rest's), C; a hole melted in it, its diameter, mm (0: none)
+	std::vector<double> rubber_c;
+	double hole_mm = 0.0;
 	double wall_mm = 0.0; // a vessel's wall, how thick: what is seen through it bends by it (§12.3)
 	double floor_mm = 0.0; // and its floor, glass all through: seen from the side it bends as a rod does
 	std::string glassware; // a vessel made to a standard (§12.3, Stage 24): its kind (lab/glassware.hpp), or none
@@ -1151,6 +1155,8 @@ public:
 	ItemDebug debug(const std::string &item) const;
 	// What is where, measured (JSON; GAME_SPEC §13: reports are functions of state).
 	std::string report() const;
+	// (Stage 1430) the lab's time at an item's first event of a kind ("burst", "holed"), s; below nought: none
+	double event_seconds(std::string_view item, std::string_view what) const;
 	// SHA-256 of the whole state: amounts, energies, particles, the processes'
 	// carried remainders, the connections, the step. Equal digests are equal states.
 	std::string digest() const;

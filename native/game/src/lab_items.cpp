@@ -283,6 +283,11 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 	x.mouth = edge_of(x.mouth);
 	x.heats = edge_of(x.heats);
 	x.joint = edge_of(x.joint);
+	x.rubber = cell_of(x.rubber); // (Stage 1430) a balloon's rubber
+	x.patch = cell_of(x.patch);
+	for (EdgeId *e : { &x.patch_in, &x.rubber_in, &x.patch_out, &x.rubber_out, &x.along_rubber, &x.hole }) {
+		*e = edge_of(*e);
+	}
 	x.pour = edge_of(x.pour);
 	x.stirs = edge_of(x.stirs);
 	x.plunges = edge_of(x.plunges);

@@ -123,7 +123,7 @@ auto Ui::Impl::rect(int index) const -> Rect {
 	if (v.place == "on" && v.on >= 0 && v.kind == "balloon" && !v.burst) {
 		// (Stage 1429) its neck held round the mouth: its rectangle's foot at the rim
 		const Rect holder = rect(v.on);
-		return Rect{ holder.cx() - w / 2, holder.y - h, w, h };
+		return balloon_box(v, Rect{ holder.cx() - w / 2, holder.y - h, w, h }); // (Stage 1430: kept for its snap-back)
 	}
 	if (v.place == "on" && v.on >= 0) {
 		const Rect holder = rect(v.on);
@@ -199,7 +199,8 @@ auto Ui::Impl::rect(int index) const -> Rect {
 			middle = foot(other).cx();
 		}
 	}
-	return Rect{ middle - w / 2, c.y + c.h - stand_px(lift_of(index)) - h, w, h };
+	const Rect standing{ middle - w / 2, c.y + c.h - stand_px(lift_of(index)) - h, w, h };
+	return v.kind == "balloon" ? balloon_box(v, standing) : standing; // (Stage 1430: a balloon's snap-back)
 }
 
 auto Ui::Impl::lift_of(int index) const -> float {

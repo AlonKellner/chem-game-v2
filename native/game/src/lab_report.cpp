@@ -356,6 +356,15 @@ ItemDebug Lab::debug(const std::string &id) const {
 	return out;
 }
 
+double Lab::event_seconds(std::string_view item, std::string_view what) const {
+	for (const Event &e : impl_->events) {
+		if (e.item == item && e.what == what) {
+			return seconds_of_ticks(e.ticks);
+		}
+	}
+	return -1.0;
+}
+
 std::string Lab::report() const {
 	const Impl &m = *impl_;
 	const SpeciesTable &table = m.table();
@@ -423,7 +432,7 @@ std::string Lab::report() const {
 		}
 		if (item.kind == Kind::Bag) {
 			j["burst"] = item.burst;
-			j["capacity_ml"] = item.capacity * 1e6;
+			j["capacity_ml"] = m.bag_capacity_m3(item) * 1e6; // (Stage 1430: its burst on its mouth)
 		}
 		j["submitted"] = item.submitted;
 		if (item.slot > 0) {

@@ -354,13 +354,18 @@ auto Lab::Impl::set_spirits() -> void {
 			const double air_k = kelvin(air), wall_k = heated_k(x);
 			const flame::Flame f = flame::burnt(s, kg_s / kg_mol, flame::burnt_j_mol(table(), flame::fuel_gas(table(), s.fuel)), x.spirit.radiant_fraction, air_k);
 			if (f.kelvin > wall_k) {
-				const double share = knob_on(x, knobs::Knob::BurnerExhaust) ? flame::taken_share(f, reached_m2(f, items[static_cast<size_t>(x.under)]), wall_k) : 1.0;
+				Item &v = items[static_cast<size_t>(x.under)];
+				const double m2 = reached_m2(f, v);
+				v.patch_m2 = v.kind == Kind::Bag ? m2 : 0.0; // (Stage 1430: a balloon's patch, next step)
+				const double share = knob_on(x, knobs::Knob::BurnerExhaust) ? flame::taken_share(f, m2, wall_k) : 1.0;
 				into = share * f.carries_w_k;
 				plume *= std::max(1.0 - share * (f.kelvin - wall_k) / (f.kelvin - air_k), 0.0);
 			}
 		}
 		set_if(x.spirit.plume, plume);
-		if (over) {
+		if (over && items[static_cast<size_t>(x.under)].kind == Kind::Bag && items[static_cast<size_t>(x.under)].patch.index >= 0 && !world().snapshot_cell(items[static_cast<size_t>(x.under)].patch).amount.any()) {
+			set_if(x.heats, 0.0); // (Stage 1430) a balloon's patch not yet made: none
+		} else if (over) {
 			// (Stage 271, H9 off) with its plume's and its light's conductances, held off where they lead (set_knobs' masks)
 			set_if(x.heats, into + (knob_on(x, knobs::Knob::BurnerLosses) ? 0.0 : plume + light));
 		}

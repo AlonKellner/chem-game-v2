@@ -702,7 +702,22 @@ struct Item : Air {
 	bool retired = false;
 	int col = -1, row = -1; // on the bench: its footprint's top-left square
 	int w = 1, h = 1; // its footprint, in squares (GAME_SPEC §13)
-	double capacity = 0.0; // a balloon: the volume at which it bursts, m^3
+	double capacity = 0.0; // a balloon: the volume at which it bursts, m^3 (Stage 1430: on the mouth it is held at, set each step)
+	// (Stage 1430, GAME_SPEC §13 "A balloon bursts") a balloon's rubber as two wall cells of its own, as a vessel's glass is
+	// rings: `patch`, the rubber the flame under it washes (empty with none), and `rubber`, the rest; their edges to its gas's
+	// cell (`patch_in`, `rubber_in`), to the room by their own outsides (`patch_out`, `rubber_out`) and between them along the
+	// rubber (`along_rubber`, a glass edge: its latex moves across it as the flame's reach does). None: a lab saved before,
+	// its latex in its gas's cell
+	CellId patch, rubber;
+	EdgeId patch_in, rubber_in, patch_out, rubber_out, along_rubber;
+	// (Stage 1430) a hole melted in slack rubber: its gas's edge to the room's air through it, and its diameter, m; the area of
+	// its rubber the flame under it washed at the last step, m^2 (the burner's pass)
+	EdgeId hole;
+	double hole_m = 0.0, patch_m2 = 0.0;
+	// (Stage 1430; not state) its patch's temperature as the step began, K, and the moment in the step its patch passed its
+	// rubber's fail temperature, in ticks (-1: none)
+	double patch_k_before = 0.0;
+	int64_t failed_at = -1;
 	double wall_mm = 0.0; // a vessel: how thick its wall is, for what is seen through it (GAME_SPEC §12.3); its heat is its wall's mass
 	double floor_mm = 0.0; // and its floor: glass all through, seen from the side
 	// a vessel made as a piece of glassware (GAME_SPEC §12.3, Stage 24): its kind and nominal capacity; its
@@ -2070,8 +2085,19 @@ struct Lab::Impl {
 	void shatter(size_t i, double kpa);
 
 	// A balloon filled past its capacity bursts (GAME_SPEC §13): it comes off
-	// whatever it is on, and its gas is the room's. Between steps.
+	// whatever it is on, and its gas is the room's. Between steps. (Stage 1430) Or its patch passed its rubber's fail
+	// temperature in the step: taut, it bursts so; slack, a hole is melted in it, its gas let out through it by its density
 	void burst_balloons();
+	void pop_balloon(Item &bag, int64_t at, const std::string &why);
+	// (Stage 1430, GAME_SPEC §13 "A balloon bursts"; lab_rubber.cpp) a balloon's rubber: the mouth it is held at, cm, and the
+	// volume it bursts at there, m^3; before each step its patch's share of its latex moved to what the flame under it
+	// washes and their edges set (a hole's flow too); after it, the moment in the step its patch passed its fail temperature
+	double bag_mouth_cm(const Item &x) const;
+	double bag_capacity_m3(const Item &x) const;
+	void set_rubbers();
+	void fail_rubbers();
+	// (Stage 1430) its rubber's latex, g: in its two cells (a lab saved before: its gas's cell)
+	double rubber_g(const Item &x) const;
 
 	// what stands on any of the squares of a footprint at (col, row), other
 	// than `except`; -1 for nothing

@@ -2673,8 +2673,8 @@ auto Lab::Impl::follow_columns() -> void {
 			continue;
 		}
 		const Item &v = items[static_cast<size_t>(b.under)];
-		if (!v.rings.empty()) {
-			continue; // it heats its floor (Stage 53)
+		if (!v.rings.empty() || v.patch.index >= 0) {
+			continue; // it heats its floor (Stage 53); (Stage 1430) a balloon's patch
 		}
 		CellId target = v.cell;
 		for (const CellId c : layers_of(v)) {

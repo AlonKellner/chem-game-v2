@@ -69,11 +69,52 @@ auto Ui::Impl::balloon_moved_cm(const glass::Vessel &a, const glass::Vessel &b) 
 	return std::max(from(pa, pb), from(pb, pa));
 }
 
+auto Ui::Impl::balloon_snap(const ItemView &v) const -> double {
+	BalloonDrawn &d = balloon_last[v.id];
+	if (!v.burst) {
+		d.burst = false;
+		return 1.0;
+	}
+	if (!d.burst) {
+		d.burst = true;
+		d.burst_frame = frames_made;
+	}
+	// (the first frame shown burst its first share: the torn shape whole on the SNAP_FRAMES-th; none drawn whole before, at once)
+	return d.ml > 0.0 ? std::min(static_cast<double>(frames_made - d.burst_frame + 1) / SNAP_FRAMES, 1.0) : 1.0;
+}
+
+auto Ui::Impl::balloon_box(const ItemView &v, const Rect &own) const -> Rect {
+	BalloonDrawn &d = balloon_last[v.id];
+	if (!v.burst) {
+		d.box = own;
+		d.boxed = true;
+		return own;
+	}
+	const float s = static_cast<float>(balloon_snap(v));
+	if (!d.boxed || s >= 1.0f) {
+		return own;
+	}
+	return Rect{ d.box.x + (own.x - d.box.x) * s, d.box.y + (own.y - d.box.y) * s, d.box.w + (own.w - d.box.w) * s, d.box.h + (own.h - d.box.h) * s };
+}
+
 auto Ui::Impl::balloon_shape(const ItemView &v) const -> std::shared_ptr<const glass::Vessel> {
-	if (v.kind != "balloon" || v.burst) {
+	if (v.kind != "balloon") {
 		balloon_drawn.erase(v.id);
 		return nullptr;
 	}
+	if (v.burst) {
+		// (Stage 1430, GAME_SPEC §13 "A balloon bursts") torn: back at its rest lengths, slack on its neck; drawn from the shape
+		// last drawn whole to that over the screen's SNAP_FRAMES frames (by the volume's cube root, the mouth straight)
+		balloon_drawn.erase(v.id);
+		const double s = balloon_snap(v);
+		const BalloonDrawn &d = balloon_last[v.id];
+		const double from_ml = d.ml > 0.0 ? d.ml : balloon::torn_ml(), from_mouth = d.ml > 0.0 ? d.mouth_cm : balloon::neck_cm();
+		return balloon::vessel(balloon::between_ml(from_ml, balloon::torn_ml(), s), from_mouth + (balloon::neck_cm() - from_mouth) * s, rubber_g(v));
+	}
+	balloon_snap(v);
+	BalloonDrawn &last = balloon_last[v.id];
+	last.ml = v.gas_ml + v.condensed_ml;
+	last.mouth_cm = balloon_mouth_cm(v);
 	std::shared_ptr<const glass::Vessel> now = balloon::vessel(v.gas_ml + v.condensed_ml, balloon_mouth_cm(v), rubber_g(v));
 	// (GAME_SPEC §13 A balloon's shape) held while it moves by no more than a quarter of the screen's pixel at the view (SM1:
 	// the picture within that of the shape it holds), so a balloon filling by a sliver a frame is not traced anew each frame
@@ -151,8 +192,6 @@ auto Ui::Impl::size_of(const ItemView &v, float &w, float &h) const -> void {
 	} else if (v.kind == "stopper") { // a rubber bung (Stage 28)
 		w = 24;
 		h = 16;
-	} else if (v.kind == "balloon" && v.burst) {
-		w = h = 20.0f;
 	} else if (v.kind == "balloon") {
 		// (Stage 1429, GAME_SPEC §13 A balloon's shape) its simulated shape at what it holds, on its mouth, at glassware's scale
 		// (its rubber's outside: what the optics draws in this box)

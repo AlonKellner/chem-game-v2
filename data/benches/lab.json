@@ -27,9 +27,7 @@
 			"id": "balloon",
 			"kind": "balloon",
 			"wall": "latex",
-			"wall_g": 2,
-			"loss": 0.5,
-			"capacity_ml": 3000
+			"wall_g": 2
 		},
 		{
 			"id": "condenser",

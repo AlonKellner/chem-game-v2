@@ -7821,7 +7821,22 @@ input to them, and a session script is a list of them.
   refused with the reason, naming the mouth.
 - **A balloon bursts** when its contents pass its capacity: it comes off the vessel it is on
   (whose mouth opens to the room), its gas is the room's, and it cannot be used again. The report
-  lists it among the lab's events.
+  lists it among the lab's events. (Stage 1430, `docs/TDD_1430_BALLOON_BURSTS.md`) Its capacity is where its rubber bursts
+  by stretch on the mouth it is held at: where the most stretched point of its simulated rubber reaches the law's own limit,
+  I1 = 3 + Jm (`balloon::burst_ml`, found at build: the solver stops short, near I1 48, and the family's last shapes' line in
+  I1 is carried to the limit; some 4.2 L on a 1 cm mouth). A latex film stretched one way goes much further (1153 %): the
+  burst is the law's, not a measured balloon's. A bench's `capacity_ml` and a balloon's `loss` are warned of and ignored.
+  Its rubber is two wall cells of its own, as a vessel's glass is rings (§6 "The wall"): a **patch**, the rubber the flame
+  under it washes (the flame's reached area; empty with none), and the rest, its latex moved between them by `transfer`;
+  each passes heat to its gas, to any liquid against it (a floor's convection and boiling at the patch), to the room by its
+  own outside (latex 0.13 W/m K, emittance 0.95) and to the other along the rubber. `heat` puts a burner under a balloon
+  standing on the bench, its flame's edge to the patch (inside the step's heat solve). Its patch past its rubber's fail
+  temperature, 357.75 C (a latex balloon film's thermogravimetric onset, declared an upper bound), at the moment found
+  inside the step: taut (over its rest volume on its mouth) it bursts so; slack, a hole the patch's size is melted, its gas
+  exchanged with the room's air through it by density (a turned opening, `walls::exchange_flow_turned`, facing down; the
+  rubber's own pressure not fed to the kernel, §20). A balloon of water over a flame survives by its patch's own balance,
+  with no rule for it. Its picture snaps back to its torn shape (its rest's, slack on its neck; the tear not drawn) over 3
+  of the screen's frames from the first that shows it burst, at any speed. BB1 (§18).
 - **A balloon's shape** (Stage 1429, `lab/balloon.hpp`, `docs/TDD_1429_BALLOON_SHAPES.md`): its rubber is a thin
   hyperelastic membrane (Gent-Gent, Mangan and Destrade 2015 fitted to Merritt and Weinhaus's balloon), at rest a sphere
   of 1.9173 cm with an opening of its neck's 5 mm at its foot, its neck held at the mouth it is on (a mouth's outside
@@ -11961,6 +11976,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | WP3 | A wall's profile keeps the maximum principle (Stage 591; §6 "The wall"; `walls::check_WP3`, `lab/wall_profile.hpp`): at 65 heights over each wall cell and at each knot it lies between the lowest and the highest of what its glass touches and holds (its foot, its two cells, what each stretch exchanges with inside and out), each a half-hundredth of a kelvin wider (the grid its temperatures are read on). Checked on every checked step of the lab. It fires on the profile of the cells' own sources alone where a crucible's wall is warmed fast over a burner (its rim at −28 °C, the room at 20 °C), and on a knot read over the highest | 1e-6 K | 591 |
 | WP2 | What lies on a wall lies at its knots, each side its own (Stage 591; §6 "The wall"; `lab::check_WP2`, `lab/lab.hpp`; `walls::check_WP2_sides`, `lab/wall_profile.hpp`): each deposit's 32 knots (inside and outside each a deposit) sum to what lies on its side of its cell, none less than nothing, none on a knot the other wall cell owns; and in each checked step what lies inside and outside each knot moved by its own side's faces' rows alone. It fires on a sum changed, a knot moved to the other cell, a knot made negative, a face's row laid on the other side and dew taken from the other side | 1e-9 of the amount; 1e-9 of what moved | 591 |
 | CR1 | Glass cracks only at its strength (Stage 714; §6 "Glass that cracks"; `shock::check_CR1`, `lab/shock.hpp`): each vessel's stress over its glass's strength stands under 1, or it cracked at a share of at least 1, or W3 is off for it (its glass unbreakable). Checked on every checked step of the lab. It fires on a vessel cracked under its strength and on one standing past it uncracked | exact | 714 |
+| BB1 | A burst balloon holds no gas (Stage 1430; §13 "A balloon bursts"; `balloon::check_BB1`, `lab/balloon.hpp`): a balloon that burst in an earlier step holds not one quantum of gas, its gas the room's in the step it burst and nothing let back in. Checked on every checked step of the lab. It fires on a burst balloon that keeps a quantum of gas | exact | 1430 |
 | G1 | Every control of the lab is as its last setting left it, a rig's or the player's (§13.3): a vessel's stirring, a burner's valve | exact | 13 |
 | G2 | Every part's signal is its own condition while its inputs, as they were at the end of the step before, let it; an alarm sends none | exact | 13 |
 | G3 | A controller's level is within 0 and 1, and 0 while its inputs do not let it or it is untuned; its signal is its level above 0 | exact | 26 |

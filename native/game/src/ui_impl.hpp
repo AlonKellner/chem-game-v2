@@ -3399,6 +3399,21 @@ struct Ui::Impl {
 	// quarter of the screen's pixel at the view since (what its rays were traced through is kept the while)
 	mutable std::map<std::string, std::shared_ptr<const glass::Vessel>> balloon_drawn;
 	static double balloon_moved_cm(const glass::Vessel &a, const glass::Vessel &b);
+	// (Stage 1430, GAME_SPEC §13 "A balloon bursts") each balloon as the screen last drew it whole (its volume, its mouth, its
+	// box), and the screen's frame it was first shown burst: its picture snaps back from that to its torn shape over
+	// SNAP_FRAMES of the screen's frames, whatever the lab's speed (SM1; Stage 902's crack is timed so)
+	struct BalloonDrawn {
+		double ml = 0.0, mouth_cm = 0.0;
+		Rect box{};
+		bool boxed = false, burst = false;
+		uint64_t burst_frame = 0;
+	};
+	static constexpr int SNAP_FRAMES = 3;
+	mutable std::map<std::string, BalloonDrawn> balloon_last;
+	// the share of its snap-back drawn this frame (1: whole, or none to draw)
+	double balloon_snap(const ItemView &v) const;
+	// its box this frame: a whole balloon's kept; a burst one's carried from its last whole box to its own by its snap-back
+	Rect balloon_box(const ItemView &v, const Rect &own) const;
 
 	// ---- the spectral viewer (GAME_SPEC §13.1, Stage 42; Stage 185 its parts' rectangles: ui_kinds.hpp)
 	// A place of an item in its own frame (0 to 1 across and down its rectangle, upright) on the screen, as it is

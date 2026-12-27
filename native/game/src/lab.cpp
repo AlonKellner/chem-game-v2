@@ -240,6 +240,7 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why, co
 }
 
 std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, const Tables &tables) {
+	std::vector<std::string> ignored_keys; // (Stage 1430) what a bench names that is warned of and ignored
 	json bench;
 	try {
 		bench = json::parse(bench_json, nullptr, true, true);
@@ -704,7 +705,13 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				why = "item \"" + item.id + "\": a stopper's bore and its length are not negative, a bore's length over nought";
 				return nullptr;
 			}
-			item.capacity = item.kind == Kind::Bag ? number(j, "capacity_ml", 3000.0) * 1e-6 : 0.0;
+			// (Stage 1430, GAME_SPEC §13 "A balloon bursts") a balloon's capacity is where its rubber bursts on its mouth (set
+			// each step): a bench's "capacity_ml" warned of and ignored, and its "loss" (its rubber loses by its own outside)
+			item.capacity = 0.0;
+			if (item.kind == Kind::Bag && (j.contains("capacity_ml") || j.contains("loss"))) {
+				ignored_keys.push_back(item.id + std::string(j.contains("capacity_ml") ? ": its capacity is where its rubber bursts on its mouth: \"capacity_ml\" is ignored" : "") +
+					(j.contains("loss") ? std::string(j.contains("capacity_ml") ? ", and" : ":") + " its rubber loses to the room by its own outside: \"loss\" is ignored" : ""));
+			}
 			double volume = item.kind == Kind::Vessel ? j.at("volume_ml").get<double>() * 1e-6 : 0.0;
 			item.nominal_ml = item.kind == Kind::Vessel ? j.at("volume_ml").get<double>() : 0.0;
 			const glass::Vessel *made = nullptr;
@@ -871,6 +878,18 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 						item.contacts.push_back(Item::Contact{ k, c, b.add_edge(item.rings[k], c, PHASES_NONE, 0.0) });
 					}
 				}
+			} else if (item.kind == Kind::Bag) {
+				// (Stage 1430, GAME_SPEC §13 "A balloon bursts") its rubber as two wall cells of its own, as glass is rings: its
+				// patch (empty until a flame washes it) and the rest; each to its gas, to the room, and to the other along it
+				// (their conductances set each step: set_rubbers)
+				item.rubber = b.add_cell(item.id + ".rubber");
+				item.patch = b.add_cell(item.id + ".patch");
+				b.set_amount(item.rubber, wall, amount(wall_mol)).set_temperature(item.rubber, item_kelvin);
+				item.rubber_in = b.add_edge(item.rubber, item.cell, PHASES_NONE, 0.0);
+				item.patch_in = b.add_edge(item.patch, item.cell, PHASES_NONE, 0.0);
+				item.rubber_out = b.add_edge(item.rubber, impl->room, PHASES_NONE, 0.0);
+				item.patch_out = b.add_edge(item.patch, impl->room, PHASES_NONE, 0.0);
+				item.along_rubber = b.add_edge(item.rubber, item.patch, PHASES_NONE, 0.0);
 			} else {
 				b.set_amount(item.cell, wall, amount(wall_mol));
 			}
@@ -1240,6 +1259,9 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		}
 	}
 	impl->detect(true); // what is there from the start is not news
+	for (const std::string &said : ignored_keys) { // (Stage 1430) warned of, the bench opened all the same
+		impl->note(Notice::Warning, said.substr(0, said.find(':')), said);
+	}
 	// (Stage 1292, GAME_SPEC §13.10) a mystery label on a bench that is not secret never resolves, its vessel's contents
 	// being told anyway: warned of, the bench opened all the same
 	for (const Item &x : impl->items) {

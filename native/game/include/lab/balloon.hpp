@@ -2,7 +2,9 @@
 
 #include "lab/glassware.hpp"
 
+#include <cstdint>
 #include <memory>
+#include <string>
 #include <vector>
 
 // A balloon's shape (GAME_SPEC §13 "A balloon's shape", Stage 1429): its rubber, a thin hyperelastic membrane (Gent-Gent,
@@ -51,5 +53,35 @@ std::shared_ptr<const glass::Vessel> vessel(double ml, double mouth_cm, double w
 // what a balloon's glass was made of (a scene written to a file names it so, and is read back by `vessel`); false for any
 // glass `vessel` did not make (its kind not "balloon")
 bool made_of(const glass::Vessel &v, double &ml, double &mouth_cm, double &wall_g);
+
+// (Stage 1430, GAME_SPEC §13 "A balloon bursts") the volume at which it bursts by stretch on a mouth, mL: where the most
+// stretched point of its simulated rubber reaches the law's own limit, I1 = 3 + Jm (found at build, BURST_ML)
+double burst_ml(double mouth_cm);
+// (Stage 1430, the tests') each stored mouth's: its burst, the most its simulated family reaches (MOST_ML), mL, and the most
+// any point of that last shape is stretched (I1)
+struct Burst {
+	double mouth_cm = 0.0, burst_ml = 0.0, most_ml = 0.0, reached_i1 = 0.0;
+};
+std::vector<Burst> bursts();
+// (Stage 1430) the temperature its rubber fails at, K: a patch of it past it melts a hole (data/balloon.json "film": the
+// thermogravimetric onset of a latex balloon's film, declared an upper bound)
+double fail_kelvin();
+// (Stage 1430) `wall_g` of latex's volume, cm^3 (its density)
+double rubber_cm3(double wall_g);
+// (Stage 1430) the volume a torn balloon's rubber is drawn at, mL: back at its rest lengths, slack on its mouth (the least
+// of its shapes; its tear not drawn: data/simplifications.json balloon_tear_undrawn)
+double torn_ml();
+// (Stage 1430) a picture's volume `share` of the way from one volume to another (0 to 1), mL: straight in the volume's
+// cube root, the balloon's size (its snap-back's frames)
+double between_ml(double from_ml, double to_ml, double share);
+
+// (Stage 1430, GAME_SPEC §18 BB1) a burst balloon holds no gas after the step it burst in: each balloon's id, whether it
+// burst before this step, and the quanta of gas its bag holds now. "" where it holds; else the first that does not
+struct BurstRow {
+	std::string id;
+	bool burst_before = false;
+	int64_t gas_quanta = 0;
+};
+std::string check_BB1(const std::vector<BurstRow> &rows);
 
 } // namespace lab::balloon

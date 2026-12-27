@@ -6626,6 +6626,29 @@ natural rubber for different wavelengths*, J. Res. Natl. Bur. Stand. 43, 57-64 (
 some -3.7e-4 per K, not used (the room's 20 C moves it by 0.002). The test `balloon: latex's index is Wood and Tilton's`
 holds the table to those rows. A balloon's latex is compounded and pigmented; its index is taken as the raw rubber's.
 
+## A balloon bursts (Stage 1430)
+
+GAME_SPEC §13 "A balloon bursts". Read 2026-12-25 to 2026-12-27. `data/balloon.json` "film", `data/species.json` latex's
+`conductivity`, `data/walls.json` latex's emittance; `docs/TDD_1430_BALLOON_BURSTS.md`.
+
+- **A latex balloon film**: Chang-In et al. 2026, Polymers 18(4) 438, doi 10.3390/polym18040438 (CC BY) [@changin2026latex]:
+  a natural rubber latex film, ASTM D412 type C at 500 mm/min, tensile strength 22.13 MPa and elongation at break 1153 %
+  (its abstract, verbatim); its thermogravimetry under nitrogen at 10 K/min, onset of loss 357.75 C, fastest 384.15 C (the
+  onset read from a summary). The lab bursts a balloon by stretch at the Gent-Gent law's own limit (I1 = 3 + Jm, a stretch
+  of 5.31 each way), short of the film's break in one-way tension (a stretch of 12.53, I1 157): the gate (`balloon burst:
+  by stretch at the law's own limit on each mouth, short of a latex film's break`) holds the film's break past the law's
+  limit at its own conditions (uniaxial, I1 = l^2 + 2 / l). Its fail temperature is the onset, declared an upper bound.
+- **The strength falling with temperature**: Thomas and Whittle 1970, *Tensile rupture of rubber*, Rubber Chem. Technol.
+  43, 222-228 [@thomas1970rupture], from its abstract and a 2026 paper citing it: natural rubber's tensile strength changes
+  abruptly (within some 20 K) at a critical temperature that depends on its crosslinking and its curing, tearing above it
+  and crack growth below; the critical temperature's value was not read. **The open risk** (Chem's review): if it lies near
+  100 to 130 C for a balloon's latex, a stretched balloon fails there, not at 358 C; a balloon of water stays safe only if
+  its wet patch stays under it (the gate: never past 110 C).
+- **Latex's conductivity**: The Engineering ToolBox, *Thermal conductivity of common materials*, "polyisoprene natural
+  rubber 0.13" W/m K [@toolbox2026conductivity]; its specific heat table's 1880 J/kg K agrees with NETZSCH's 1.91 J/g K
+  (latex's cp, already the species'). **Its emittance** 0.95, Fluke's rubber [@fluke2017emissivity] (calibrated: none read
+  hot).
+
 ## Structures from PubChem (Stage 1423)
 
 A substance's card and page draw its structure (GAME_SPEC §13.26, `docs/roadmap/COMPENDIUM.md` row e, point 4 as the

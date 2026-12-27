@@ -74,6 +74,17 @@ std::vector<solve::Solved> family(const solve::Rubber &rubber, const solve::Rest
 	return down;
 }
 
+// (Stage 1430, GAME_SPEC §13 "A balloon bursts") the most any point of a solved membrane is stretched, as the law's first
+// invariant I1 = l1^2 + l2^2 + 1 / (l1 l2)^2 (the law's own limit: 3 + Jm)
+double most_i1(const solve::Solved &s) {
+	double most = 3.0;
+	for (size_t k = 0; k < s.l1.size(); ++k) {
+		const double a = s.l1[k], b = s.l2[k];
+		most = std::max(most, a * a + b * b + 1.0 / (a * a * b * b));
+	}
+	return most;
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -112,7 +123,7 @@ int main(int argc, char **argv) {
 	}
 	const double ratio = walk.at("ratio").get<double>(), from_ml = walk.at("from_ml").get<double>(), least_pa = walk.at("least_pa").get<double>();
 	std::vector<std::vector<Node>> nodes(mouths.size());
-	std::vector<double> rest_ml(mouths.size()), most_ml(mouths.size());
+	std::vector<double> rest_ml(mouths.size()), most_ml(mouths.size()), burst_ml(mouths.size()), reached_i1(mouths.size());
 	for (size_t m = 0; m < mouths.size(); ++m) {
 		const double mouth = mouths[m];
 		const std::vector<solve::Solved> walked = family(rubber, rest, mouth, from_ml, ratio, least_pa, most * ratio);
@@ -122,6 +133,26 @@ int main(int argc, char **argv) {
 		}
 		rest_ml[m] = walked.front().ml;
 		most_ml[m] = walked.back().ml;
+		// (Stage 1430) its burst: where its most stretched point reaches the law's own limit, I1 = 3 + Jm. Newton's stops short
+		// of it (some 48 of 56.33: the law stiffens without end there), so the volume is the family's last BURST_FIT shapes'
+		// straight line in I1 carried to the limit (their least squares)
+		constexpr size_t BURST_FIT = 4;
+		double n = 0.0, sx = 0.0, sy = 0.0, sxx = 0.0, sxy = 0.0;
+		for (size_t k = walked.size() - std::min(BURST_FIT, walked.size()); k < walked.size(); ++k) {
+			const double x = most_i1(walked[k]), y = walked[k].ml;
+			n += 1.0;
+			sx += x;
+			sy += y;
+			sxx += x * x;
+			sxy += x * y;
+		}
+		const double slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+		reached_i1[m] = most_i1(walked.back());
+		burst_ml[m] = (sy - slope * sx) / n + slope * (3.0 + rubber.jm);
+		if (!(burst_ml[m] >= most_ml[m])) {
+			std::fprintf(stderr, "chem_balloongen: no burst past the most on the mouth of %g cm\n", mouth);
+			return 1;
+		}
 		for (const double v : volumes) {
 			Node node;
 			solve::Solved at;
@@ -162,11 +193,12 @@ int main(int argc, char **argv) {
 		}
 	}
 	std::ostringstream o;
-	o << "// Made by chem_balloongen (Stage 1429) from data/balloon.json: do not edit.\n";
+	o << "// Made by chem_balloongen (Stage 1429, 1430) from data/balloon.json: do not edit.\n";
 	o << "namespace lab::balloon::built {\n";
 	o << "inline constexpr int MOUTHS = " << mouths.size() << ", VOLUMES = " << volumes.size() << ";\n";
 	o << "inline constexpr double REST_CM = " << hex(rest.radius) << ", NECK_CM = " << hex(rest.neck) << ", LATEX_G_CM3 = " << hex(latex) << ", REST_AREA_CM2 = " << hex(area)
 	  << ", CURVE_CM = " << hex(j.at("curve_mm").get<double>() / 10.0) << ";\n";
+	o << "inline constexpr double FAIL_K = " << hex(j.at("film").at("fail_c").get<double>() + 273.15) << ";\n"; // (Stage 1430)
 	const auto list = [&](const char *name, const std::vector<double> &v) {
 		o << "inline constexpr double " << name << "[] = { ";
 		for (const double x : v) {
@@ -178,6 +210,8 @@ int main(int argc, char **argv) {
 	list("VOLUME_ML", volumes);
 	list("REST_ML", rest_ml);
 	list("MOST_ML", most_ml);
+	list("BURST_ML", burst_ml); // (Stage 1430)
+	list("REACHED_I1", reached_i1);
 	o << "inline constexpr double SHAPES[" << mouths.size() << "][" << volumes.size() << "][" << solve::SHAPE_NUMBERS << "] = {\n";
 	for (const std::vector<Node> &row : nodes) {
 		o << "\t{\n";

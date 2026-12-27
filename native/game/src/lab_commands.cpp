@@ -1214,7 +1214,8 @@ bool Lab::Impl::cmd_heat(const json &c, std::string &why) {
 		}
 	}
 	const Item &heated = items[static_cast<size_t>(vessel)];
-	const CellId over = heated.rings.empty() ? heated.cell : heated.rings.front(); // (its floor, Stage 53)
+	// (its floor, Stage 53; Stage 1430: a balloon's patch, the rubber its flame washes)
+	const CellId over = heated.kind == Kind::Bag && heated.patch.index >= 0 ? heated.patch : heated.rings.empty() ? heated.cell : heated.rings.front();
 	if (world().connect(over, flame_cell(flame), PHASES_NONE, &flame.heats, flame.gas.on ? 0.0 : flame.full * flame.valve) != Refusal::None) {
 		why = refuse("burner_cannot_go", "the burner cannot go there");
 		return false;

@@ -139,6 +139,10 @@ auto Lab::Impl::own_cells(const Item &x) const -> std::vector<CellId> {
 		out.push_back(x.cell);
 	}
 	out.insert(out.end(), x.rings.begin(), x.rings.end());
+	if (x.rubber.index >= 0) { // (Stage 1430) a balloon's rubber
+		out.push_back(x.rubber);
+		out.push_back(x.patch);
+	}
 	if (x.spirit.on) { // (Stage 124) a spirit burner's wick's top and bottle
 		out.push_back(x.spirit.wick);
 		out.push_back(x.spirit.fuel);

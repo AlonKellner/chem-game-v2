@@ -323,7 +323,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 1293 (QA's Q-19): `flame_worked_out` writes `generated/flame.json` and `lab/flame_data.hpp` (`FLAME_JSON`; the CMake template retired): `data/flame.json` with each fuel's molar mass, diffusivity and boiling point from its `species`/`liquid` rows and the air's viscosity and power of T from `data/walls.json`; `chem_flamegen` reads that file.
 - (Stage 313) `chem_flamegen` (`flamegen.cpp`): each burner's ladder of flame fields solved from `data/flame.json` "field" on threads (`flame_field::solve`), written as `lab/flame_field_built.inc` (hex floats); `FLAMEGEN_PREVIEW=path` a picture of its rungs. Under Emscripten an imported host tool (`CHEM_HOST_TOOLS`, as `chem_glassgen`).
 - (Stage 314) `chem_flamegen` writes each rung's cycle too: its harmonics' grids (none where it stands still) and what they hold (`captured`); the log says so for each rung.
-- (Stage 1429) `chem_balloongen` (`balloongen.cpp`): a balloon's rubber settled on each mouth of `data/balloon.json` at each of its volumes (`balloon::solve::settle`, the latex's density from `data/instruments.json`), each shape kept as its few numbers (`balloon::solve::fit`), written as `lab/balloon_built.inc` (hex floats, with each fit's worst distance and the rubber's pressure); `balloon.cpp` reads it. Under Emscripten an imported host tool (`CHEM_HOST_TOOLS`).
+- (Stage 1429) `chem_balloongen` (`balloongen.cpp`): a balloon's rubber settled on each mouth of `data/balloon.json` at each of its volumes (`balloon::solve::settle`, the latex's density from `data/instruments.json`), each shape kept as its few numbers (`balloon::solve::fit`), written as `lab/balloon_built.inc` (hex floats, with each fit's worst distance and the rubber's pressure; Stage 1430: each mouth's burst, `BURST_ML`, and the rubber's fail temperature); `balloon.cpp` reads it. Under Emscripten an imported host tool (`CHEM_HOST_TOOLS`).
 - (Stage 345) `chem_glassgen` writes each shape's print and marks (`VESSEL_SIZE` 592 under libc++, 608 under libstdc++).
 - (Stage 320) `chem_flamegen` solves each Bunsen rung again against a floor at each of `floors`' shares of its free box's height, after the free rungs, into `Kind::floor_shares` and `Kind::floors`; `FLAMEGEN_PREVIEW` draws a row a list, each floor a grey line.
 - (Stage 354, `docs/TDD_354_GENERATED_ONCE.md`) `cmake/cached_gen.cmake`: the flame fields' rule runs `chem_flamegen` through it, keyed by the generator's objects (`$<TARGET_OBJECTS>`), the system and the compiler; kept in `CHEM_GEN_CACHE_DIR` (`chem-gen/` in the compiler cache's directory, the newest six); `CHEM_GEN_CACHE` on, off or check (`gate.yml`: check on the run without the result cache); `cmake/cached_gen_test.cmake` (ctest `cached_gen_self_test`). Not under Emscripten (an imported host tool).
@@ -1367,6 +1367,15 @@ header. The clauses stage by stage follow, a section a layer.
   `OpticsBody::shaped`, `OpticsScene::shaped` (a balloon's vessel traced by `trace::revolved`, its wall's row per cm over
   `curve_cm`, keyed by its shape); `ui_impl.hpp`: `balloon_mouth_cm`, `rubber_g`, `balloon_shape`; `size_of` and `rect`
   a balloon's profile on its mouth; `ui_flat.cpp` its outline. Test: `test_balloon.cpp`.
+- (Stage 1430, `docs/TDD_1430_BALLOON_BURSTS.md`, GAME_SPEC §13 "A balloon bursts", §18 BB1) `balloon.hpp`: `burst_ml` (where
+  its rubber's most stretched point reaches the law's limit, `BURST_ML` from `chem_balloongen`), `Burst`, `bursts`,
+  `fail_kelvin`, `rubber_cm3`, `torn_ml`, `between_ml`, `BurstRow`, `check_BB1`. `src/lab_rubber.cpp`: a balloon's rubber as
+  two wall cells (`Item::patch`, `Item::rubber`, their edges; saved since 1430), `set_rubbers` before the step (the patch's
+  latex moved by `transfer` to the flame's reach, every edge's conductance, a hole's exchange), `fail_rubbers` after it (the
+  moment in the step its patch passed its fail temperature); `lab_step.cpp`'s `burst_balloons` and `pop_balloon`; `heat`
+  takes a balloon (its patch the flame's edge). `lab.hpp`: `ItemView::rubber_c`, `hole_mm`, `Lab::event_seconds`.
+  `ui_impl.hpp`: `balloon_snap`, `balloon_box` (a burst balloon's picture over 3 of the screen's frames). Test:
+  `test_balloon_burst.cpp`.
 
 - (Stage 1531, `docs/TDD_1531_TRUTHFUL_SIGNS.md`, GAME_SPEC §13.24, §18 RS3) `lab.hpp`: `ReactionSign::MOST_COEFFICIENT`,
 - (Stage 1541, `docs/TDD_1541_SIGNS_PAST_THE_FIRST_SECONDS.md`, GAME_SPEC §13.24, §18 RS3) `src/lab_signs.cpp`: the water-ions reaction goes to a joined group only for the amount that cancels its surplus ion, the rest a sign of its own; a phase change joined so that one formula is used up and made in two phases is a sign of its own; a sign forming H+ or OH- is written in ions; `check_RS3` gains two clauses. Tests: `test_sign_truth.cpp`.

@@ -213,7 +213,7 @@ const Object &item() {
 			K("fill", OBJECT).of_(fill_shares()).d("(Stage 780) the gas that fills what its contents leave, its species by their mole fractions, where the room's air would (a syringe filled from a cylinder)"),
 			K("membrane", STRING).d("(Stage 900) a membrane tied over its mouth, by its name (data/walls.json's membranes): stood in another's liquid, its mouth there"),
 		}) };
-	static const Object balloon{ .name = "a balloon", .keys = matter({ K("capacity_ml", NUMBER).u("mL").d("what it holds before it is taut") }) };
+	static const Object balloon{ .name = "a balloon", .keys = matter({ K("capacity_ml", NUMBER).u("mL").d("(Stage 1430) warned of and ignored: a balloon bursts where its rubber does on its mouth") }) };
 	static const Object stopper{ .name = "a stopper",
 		.keys = matter({
 			K("hold_n", NUMBER).u("N").d("the force that holds it in a mouth"),

@@ -1301,6 +1301,32 @@
 			"DOI": "10.1021/je960178u"
 		},
 		{
+			"id": "changin2026latex",
+			"type": "article-journal",
+			"title": "Natural rubber latex balloon films: mechanical and thermal properties",
+			"author": [
+				{
+					"family": "Chang-In"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"container-title": "Polymers",
+			"volume": "18",
+			"issue": "4",
+			"page": "438",
+			"DOI": "10.3390/polym18040438",
+			"custom": {
+				"access": "open access",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "chase1998janaf",
 			"type": "book",
 			"title": "NIST-JANAF Thermochemical Tables, 4th edition",
@@ -8310,6 +8336,33 @@
 			}
 		},
 		{
+			"id": "thomas1970rupture",
+			"type": "article-journal",
+			"title": "Tensile Rupture of Rubber",
+			"author": [
+				{
+					"family": "Thomas"
+				},
+				{
+					"family": "Whittle"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1970
+					]
+				]
+			},
+			"container-title": "Rubber Chemistry and Technology",
+			"volume": "43",
+			"page": "222-228",
+			"custom": {
+				"access": "abstract",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "thompson2004crystalviolet",
 			"type": "article-journal",
 			"title": "A Simple, Inexpensive Water-Jacketed Cuvette for the Spectronic 20",
@@ -8456,6 +8509,32 @@
 						2026,
 						11,
 						27
+					]
+				]
+			},
+			"custom": {
+				"access": "database",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "toolbox2026conductivity",
+			"type": "webpage",
+			"title": "Thermal Conductivity of Common Materials",
+			"publisher": "Engineering ToolBox",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						25
 					]
 				]
 			},

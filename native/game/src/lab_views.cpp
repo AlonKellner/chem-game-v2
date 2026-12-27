@@ -686,7 +686,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.floor_air_w = outside[1];
 		v.outside_k = outside[2];
 	}
-	v.capacity_ml = item.capacity * 1e6;
+	v.capacity_ml = item.kind == Kind::Bag ? m.bag_capacity_m3(item) * 1e6 : item.capacity * 1e6; // (Stage 1430: its burst on its mouth)
 	v.wall_mm = item.wall_mm;
 	v.floor_mm = item.floor_mm;
 	v.glassware = item.glassware;
@@ -773,6 +773,12 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		if (item.stands_in >= 0) {
 			v.stands_in = m.items[static_cast<size_t>(item.stands_in)].id;
 		}
+		if (item.rubber.index >= 0) { // (Stage 1430) a balloon's rubber: its two cells, their temperatures, its hole
+			v.wall_g += m.rubber_g(item);
+			const double rest_c = m.kelvin(item.rubber) - 273.15;
+			v.rubber_c = { rest_c, m.world().snapshot_cell(item.patch).amount.any() ? m.kelvin(item.patch) - 273.15 : rest_c };
+			v.hole_mm = item.hole.index >= 0 ? item.hole_m * 1e3 : 0.0;
+		}
 		for (const CellId ring : item.rings) { // (Stage 812) its wall's glass: what its rings hold
 			m.world().snapshot_cell(ring).amount.each([&](size_t k, int64_t n) {
 				const SpeciesId s{ static_cast<int32_t>(k) };
@@ -856,6 +862,29 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			v.liquid_ml += liquids * 1e6;
 			v.solutes_mixing_ml = (chem::volume_of_mixing(table, cell, kelvin > 0.0 ? kelvin : T0, true) - liquids) * 1e6; // (Stage 460)
 			v.liquids_mixing_ml = liquids * 1e6;
+		}
+		// (Stage 1430) a balloon's rubber, in its two cells: a row of each wall species, as when it was in its gas's cell
+		if (item.rubber.index >= 0) {
+			std::map<int32_t, int64_t> wall;
+			for (const CellId r : { item.rubber, item.patch }) {
+				const CellState &rc = m.world().snapshot_cell(r);
+				for (size_t s = rc.amount.first(); s < rc.amount.size(); s = rc.amount.after(s)) {
+					if (rc.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).wall) {
+						wall[static_cast<int32_t>(s)] += rc.amount[s];
+					}
+				}
+			}
+			for (const auto &[s, q] : wall) {
+				const SpeciesDef &def = table.species(SpeciesId{ s });
+				SubstanceView row;
+				row.species = std::string(def.id);
+				row.formula = chem::written(def.formula);
+				row.phase = PHASE[static_cast<int>(def.phase)];
+				row.wall = true;
+				row.mol = static_cast<double>(q) * MOL_PER_QUANTUM;
+				row.g = row.mol * static_cast<double>(table.molar_mass_ug(SpeciesId{ s })) * 1e-6;
+				v.contents.push_back(row);
+			}
 		}
 		// its wall, in its rings (Stage 53): a row of each wall species, as when its glass was in its own cell
 		if (!item.rings.empty()) {
