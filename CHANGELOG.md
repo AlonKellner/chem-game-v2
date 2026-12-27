@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-27, Stage 1675; a review kept is not written into)
-
-- `docs/TDD_1675_A_REVIEW_IS_READ_ONLY.md`. A review's record is saved read-only, so answers written into it by mistake are
-  refused at once and not found later as a corrupted review. `make schema` builds `chem_tool` alone. Tooling alone.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -281,6 +276,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1675.0 (2026-12-27, Stage 1675; a review kept is not written into)
+
+- `docs/TDD_1675_A_REVIEW_IS_READ_ONLY.md`. A review's record is saved read-only, so answers written into it by mistake are
+  refused at once and not found later as a corrupted review. `make schema` builds `chem_tool` alone. Tooling alone.
 
 ## 0.1674.1 (2026-12-27, Stage 1667; puzzle 4's chalk gone is met when the chalk is dissolved)
 
