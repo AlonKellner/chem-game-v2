@@ -548,6 +548,13 @@ header. The clauses stage by stage follow, a section a layer.
   The SCREEN does not report a hand's carry: `Ui::Impl::carry_give` and `carry_ends` (`src/ui_shake.cpp`) are the key's alone,
   since reading the acceleration from the pointer's path gave an ordinary drag the whole 20 m/s² bound (measured; the stage's
   TDD). A carried vessel's own arm, and with it a hand's carry, waits for a stage of its own.
+  Stage 1663 (a tilt never asks a vessel to hold less than its solids do, `docs/TDD_1663_THE_SOLIDS_ROOM.md`):
+  `Lab::Impl::swell_room` is the room above what cannot run out, and `set_swells` caps the SUM of the swells at it --
+  `spill_out` moves liquid and aqueous species only, so a deeper tilt puts a cell past its brim with no way back and V2
+  reports it (measured: `heating_curve`'s ice beaker and `alum`'s ice bath both stopped the lab at step 0). The cap is
+  drawn at `meta.volume`, not `volume + brim`, a brim being a liquid's bulge that a cell of solids alone has none of, and
+  leaves `SOLID_ROOM_SHARE` (1e-3) of the solids' volume for their own movement within a step. It never cuts back a swell
+  already standing, so a boil-over keeps its numbers, and `Item::swell_capped` keeps the telling to once a shake.
   (`src/lab_boilover.cpp`) turns the hand's acceleration into a tilt, `atan(a / g)`, and asks `contents::held_at` what the
   vessel still holds; the difference is added to the cell's `swell`, so the kernel's own `overflow()` spills it over the brim
   and Stage 264's coat and Stage 265's puddles carry it. `Item::carried_m_s2` holds the hand's acceleration; `cmd_shake`

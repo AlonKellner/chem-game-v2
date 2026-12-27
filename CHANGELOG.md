@@ -1,5 +1,26 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1663; a tilt never asks a vessel to hold less than its solids do)
+
+- A vessel of solids shaken by the key no longer stops the lab. Stage 1637's tilt reads the glassware alone, and
+  `spill_out` moves no solids, so a deep enough tilt put a vessel past its brim with no way back: V2 reported it at
+  step 0 on `heating_curve`'s crushed-ice beaker (109 mL of ice where the tilt leaves 86) and on `alum`'s and
+  `ammine`'s 400 g ice baths (436 mL of ice and 60 mL of water where it leaves 308).
+- The swell is capped at the room above what cannot run out, over the SUM of the swells so every path to one is held
+  to it, and never below a swell already standing, so a boil-over under way keeps its numbers. The liquid above the
+  solids still spills: alum's bath loses 19.60 mL of its water and keeps its ice, and `specific_heat`'s dish loses
+  the 3.0711 mL Stage 1637 measured.
+- The cap is drawn at the vessel's volume and a thousandth of its solids over. A brim is a liquid's bulge and a cell
+  of solids alone has none; drawn exactly at the solids, the solids' own movement within a step (0.0015 mL of ice in
+  heating_curve, 0.0012 mL in alum) still stopped the lab. The share is a cost as well as a guard -- at 1 %, my first
+  figure, it kept 4.36 mL of alum's water in; at 1e-3 it keeps 0.44 mL and still covers 70 times the drift.
+- Not silently: when the cap holds a tilt back, the lab says the solids stay packed where they are, once a shake.
+- Two tests of Stage 1637 mended: one checked `why` for the word "stopper" on a command that succeeded, where `why`
+  is left empty, so it passed for every success and could never fail. Both now say what is true of the vessel they
+  read -- a 100 mL measuring cylinder, whose profile holds 105.67 mL at 63.9 degrees, so 85 mL in it sheds nothing.
+- That figure is pinned and questioned (1811): a plain cylinder shedding a tenth at 64 degrees, where a 250 mL beaker
+  sheds three quarters, is not explained. A test tube and a foam cup have no profile at all, and the tilt passes both by.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

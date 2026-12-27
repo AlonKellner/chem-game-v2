@@ -1,0 +1,116 @@
+# Stage 1663 — a tilt never asks a vessel to hold less than its solids do
+
+Stage 1637 let an open vessel spill when a hand shakes it, where Stage 560 had refused the press. This
+stage is its mend: **what spills is liquid**, and a tilt deep enough to leave no room for the SOLIDS puts
+a vessel past its brim with no way back.
+
+## What was wrong, measured before it was believed
+
+Watch read it in Stage 1637's diff and left it to me, and it is a crash on shipped benches. Pressing `s`
+on an open vessel of solids at the key's own bound (20 m/s², a tilt of 63.9°):
+
+| bench | vessel | holds | the tilt leaves | what the lab did |
+|---|---|---|---|---|
+| `heating_curve` | 250 mL beaker, crushed ice | 109.08 mL | 86.21 mL | **V2, step 0, lab stopped** |
+| `alum`, `ammine` | 1 L beaker, 400 g ice bath | 436.34 mL + 60.01 mL water | 307.80 mL | **V2, step 0, lab stopped** |
+
+```
+V2: step 0: rigid cell 2 of 0.000330388 m^3 holds 0.000109086 m^3 of solids and liquids
+V2: step 0: rigid cell 14 of 0.00115712 m^3 holds 0.000436338 m^3 of solids and liquids
+```
+
+The cause is two laws that do not know about each other. `carry_swell` reads the GLASSWARE -- `held_at`
+level less `held_at` tilted -- and never what the vessel holds; `spill_out` gives the room back by moving
+liquid and aqueous species, moves no solid, and says so where it gives up: *"solids alone: nothing can
+run out (V2 reports it)"*.
+
+## Three probes that measured nothing first
+
+Each is written into the test that replaced it, because each is a way to pass while proving nothing:
+
+1. **A filter with a comma in it ran ZERO cases** and exited 2 -- doctest splits `-tc` at commas, so the
+   title's comma made two filters matching nothing. "0 passed, 0 failed" with an error code reads like a
+   failure to shrug at.
+2. **Four `lab().step()` calls instead of frames.** A lab stepped straight may step UNTRACED, and an
+   untraced step is not a checked one, so the stopped lab looked perfectly quiet. A probe for an
+   invariant that does not run the invariant is worse than no probe.
+3. **Reading `on_floor()` after a shake with no fill first.** `specific_heat`'s dish was never brim-full,
+   nothing spilled, and the coat had no time to run down: 0 mL, which read as "the law is dead".
+
+The control that settles (2) and (3) is in the same file: the dish loses **3.0711498986545394 mL** with
+no `for_s` and **3.071149850871052 mL** with `for_s` 1.0. The carry is live, and the key's own extra
+argument changes nothing -- so Stage 1637's cases that omit `for_s` are not passing for a reason the game
+never meets, which I had wondered about since the key always sends one.
+
+## The mend (the inbox's own design, question 1809)
+
+The swell is capped at the room above what cannot run out -- **not** at everything the vessel holds, so
+the liquid above the solids still spills. It is capped over the SUM of the swells, in `set_swells` and
+not inside `carry_swell`, so every path to a swell is held to it; and never below a swell already
+standing, so a boil-over under way keeps every number it had.
+
+Two things the measurement taught, both written where the code is:
+
+- **A brim is a liquid's bulge**, and a cell of solids alone has none: V2 reckons such a cell by its
+  volume less its swell. Drawn at `volume + brim` the beaker still stopped the lab, and the 17.67 mL of
+  brim was room the solids never had.
+- **The solids are not still within a step.** Drawn exactly at them, `heating_curve`'s ice grew 0.0015 mL
+  in a step and `alum`'s 0.0012 mL, and V2 reported both: the lab stopped over a tenth of the volume of a
+  drop. So the cap leaves a share of the solids' own volume for that movement.
+
+`SOLID_ROOM_SHARE` is **1e-3**, and the honest order is worth saying: it was set AFTER measuring the
+movement (1.4e-5 of its volume in one bench, 2.7e-6 in the other), so it is some 70 times the larger. My
+first figure was 1 %, chosen as "invisible" without measuring what it cost: measured, it kept **4.36 mL**
+of alum's water in, which is 1 % of 436 mL of ice and not invisible at all. At 1e-3 it keeps 0.44 mL. The
+room kept back is room the liquid does not spill from, so the share is a cost as well as a guard.
+
+**Not silently.** The inbox asked for it and the stage's own history demands it: Stage 560 refused this
+press without a word, Stage 1637 reversed that, and a cap that said nothing would put the silence back in
+another place. When the cap holds a tilt back the lab says *the solids in <vessel> stay packed where they
+are: shaken, they ride the tilt instead of running out* -- once a shake, not every step.
+
+## What it is held to
+
+- `heating_curve` and `alum`, shaken by the key at its own bound: **V2 quiet**, the ice kept.
+- `alum`'s bath loses **19.60 mL** of its 60.01 mL of water and keeps its 436 mL of ice -- the mixed case
+  the cap must not swallow. A cap at everything the vessel holds would keep both, and the bath would ride
+  a 64° tilt with its water sitting level in it.
+- `specific_heat`'s dish: 3.0711 mL, Stage 1637's own figure, unchanged.
+- 23 cases, 14 572 assertions across `test_spill.cpp` and `test_shaken.cpp`.
+
+## Watch's two weak tests, and what mending them turned up
+
+`test_shaken.cpp:69` checked `why` for the word "stopper" on a command that SUCCEEDED -- and `why` is
+left as it was on a success, so the check passed for every success and could never have failed. It read
+as a guard and guarded nothing.
+
+**My first mend of it was no better.** It read the vessel's liquid and asked for any loss at all, and
+passed on **7.3e-5 mL of evaporation**: the same vacuity in a new coat. The vessel those two tests read
+is a 100 mL measuring cylinder, and its profile holds 105.67 mL at 63.9°, so 85 mL in it sheds nothing
+whatever the key does. Both tests now say what is TRUE of that vessel, with the figure, and the spill
+itself is measured where a vessel can spill: a beaker.
+
+## What is left out, named
+
+**The cylinder's own figure, question 1811.** `held_at` at 63.9°, measured today:
+
+| glassware | level | tilted | shed |
+|---|---|---|---|
+| beaker 50 mL | 74.55 | 21.42 | 71 % |
+| beaker 250 mL | 330.39 | 86.21 | 74 % |
+| conical flask 250 mL | 351.39 | 318.09 | 9 % |
+| measuring cylinder 100 mL | 117.37 | 105.67 | 10 % |
+| test tube 20 mL | — | — | **no profile: the tilt passes it by** |
+| foam cup 250 mL | — | — | **no profile: the tilt passes it by** |
+
+A plain cylinder shedding a tenth where a beaker sheds three quarters is not something I can explain. By
+hand the wedge a 64° tilt cuts off a 117 mL cylinder 3.8 cm across is about 44 mL, leaving some 73 mL and
+not 106. Either my reckoning is wrong or the profile is. No bench spills from a cylinder, so nothing in
+the game is wrong because of it today; the figure is pinned to 1e-9 in a test so it cannot move
+unnoticed, and the question is with the inbox. The two **no profile** rows belong with it: a test tube and
+a foam cup are carried by hand all the time.
+
+**Solids leaving a tilted vessel** -- option B of question 1809, which this cap stands in for. Crushed
+ice really does slide out of a beaker turned 64°, and `spill_out` moves no solid anywhere in the kernel.
+It is a kernel stage with an angle of repose to source, conservation to keep and somewhere for the solids
+to land, and its design goes to the inbox before anything is built. It does not hold anything else up.
