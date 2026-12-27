@@ -2016,6 +2016,9 @@ Record<Lab::Impl> make_bench_record() {
 		}).since(214));
 	// (Stage 1170, R-LESSON-2) a secret bench solved: written once it is
 	f.push_back(truth<M>("solved", LAB(secret_solved)).when([](const M &m) { return m.secret_solved; }).since(1170).not_digested());
+	// (Stage 1644) the bench was once solved, whatever a later loss unmeets: read where a lost safety goal is worded,
+	// so a solved player is never told to start the puzzle again. Written once it is true, and never cleared.
+	f.push_back(truth<M>("solved_once", LAB(solved_once)).when([](const M &m) { return m.solved_once; }).since(1644).not_digested());
 	f.push_back(object<M>("notebook", { list<M>("pages", LAB(notebook), page_record), list<M>("loggers", LAB(loggers), logger_record) })
 			.when([](const M &m) { return !m.notebook.empty() || !m.loggers.empty(); })
 			.since(54)

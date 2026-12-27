@@ -781,3 +781,324 @@ TEST_CASE("at a person's pace: a bench opened again carries nothing of the last 
 	}
 	CHECK_MESSAGE(worst < 0.05f, "the old card came back on the fresh bench over the next two seconds, at " << worst);
 }
+
+// A PUZZLE SOLVED IS NOT UNSOLVED BY A BURN (Stage 1644, found in review twice). The player solves 2a in gloves,
+// takes the gloves off and lifts the hot beaker: their hand is scalded, the safety goal falls and is said to have
+// fallen -- but they are NOT told to start the puzzle again, because they have already done the puzzle.
+//
+// The first round of this read the goals as they stood at the fall, and the reviewer showed that can never be true:
+// lifting the beaker takes it off its mark in the SAME command that scalds the hand, so `hot_on_c` is already unmet
+// when the loss is worded. The mend is a latch, `solved_once`, set at any detection where every game goal is met and
+// never cleared. This case plays exactly the path the reviewer named, and it is the counterfactual too: with the
+// latch read as the goals again, the lift's words carry "Start the puzzle again." and the case fails.
+TEST_CASE("puzzle 2a: a puzzle solved in gloves, then a bare hand on the hot beaker: the loss is said, and no start again (Stage 1644)") {
+	auto ui = opened();
+	float px = 960.0f, py = 540.0f, gx = 0.0f, gy = 0.0f;
+	REQUIRE(ui->locate("gear:gloves", gx, gy));
+	walk(*ui, px, py, gx, gy);
+	click(*ui, gx, gy);
+	REQUIRE(element(*ui, "gear:gloves")->value == "worn");
+	const struct { const char *item, *mark; } trips[] = { { "empty", "spot_a" }, { "acid", "spot_b" }, { "hot", "spot_c" } };
+	for (const auto &t : trips) {
+		float ix = 0.0f, iy = 0.0f, mx = 0.0f, my = 0.0f;
+		REQUIRE(ui->locate(std::string("item:") + t.item, ix, iy));
+		REQUIRE(ui->locate(std::string("item:") + t.mark, mx, my));
+		walk(*ui, px, py, ix, iy);
+		click(*ui, ix, iy);
+		walk(*ui, px, py, mx, my, 50);
+		click(*ui, mx, my);
+		ui->frame(1.0 / 60.0);
+	}
+	for (int f = 0; f < 200; ++f) { // (their 2 s: the goals are met and the puzzle is solved)
+		ui->frame(1.0 / 60.0);
+	}
+	for (const lab::Goal &g : ui->lab().view().goals) {
+		REQUIRE_MESSAGE(g.met, "the puzzle was not solved first: " << g.name);
+	}
+	// the gloves come off, and the hot beaker is lifted bare-handed
+	walk(*ui, px, py, gx, gy);
+	click(*ui, gx, gy);
+	REQUIRE(element(*ui, "gear:gloves")->value != "worn");
+	float hx = 0.0f, hy = 0.0f;
+	REQUIRE(ui->locate("item:hot", hx, hy));
+	walk(*ui, px, py, hx, hy);
+	click(*ui, hx, hy); // picked up bare-handed: the heat goes into the hand
+	for (int f = 0; f < 400; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	// the loss happened, and it is worded
+	std::string says;
+	bool lost = false;
+	for (const lab::Goal &g : ui->lab().view().goals) {
+		if (g.lost) {
+			lost = true;
+			if (!g.lost_says.empty()) {
+				says = g.lost_says;
+			}
+		}
+	}
+	std::string noticed;
+	for (const lab::Notice &n : ui->lab().view().notices) {
+		if (n.says.find("reached your") != std::string::npos) {
+			noticed = n.says;
+		}
+	}
+	MESSAGE("after the burn: lost=" << lost << ", the goal says [" << says << "], the notice says [" << noticed << "]");
+	CHECK_MESSAGE(lost, "a bare hand on the 82 C beaker did not lose the goal, so this case proves nothing");
+	CHECK_MESSAGE(!says.empty(), "the lost goal said nothing at all");
+	CHECK_MESSAGE(says.find("reached your") != std::string::npos, "the loss is still said: " << says);
+	CHECK_MESSAGE(says.find("Start the puzzle again") == std::string::npos,
+			  "a player who solved the puzzle was told to start it again: " << says);
+	CHECK_MESSAGE(noticed.find("Start the puzzle again") == std::string::npos,
+			  "the notice told a player who solved the puzzle to start it again: " << noticed);
+}
+
+// THE GOALS PILL, which this round gave a red cross and a red name and no easing at all (Stage 1644, found in review:
+// "the pill's ring turns to a red cross and its name from INK to BAD in one frame at a set-down, and back in one frame
+// at every pick-up"). The chips were eased for the same toggle and the pill was not, and the one-frame case above never
+// looked at it. The mend is one eased share per goal id, `goal_lost_eased`, which the chip, the Storage slot and the
+// pill all read; this case watches the pill's own name through a loss and a pick-up, frame by frame.
+//
+// The pill stands at GOALS_PILL_AT, well above the bench, and draws each goal's name in bold: INK while open, BAD when
+// lost, and mixed between the two as the share eases. The reading is that name's REDNESS, (red - blue) / 255 of its
+// colour, which is 0 in ink and 1 in BAD -- not an alpha, since the pill does not fade.
+TEST_CASE("at a person's pace: the goals pill eases its lost mark, and never crosses in one frame (Stage 1644)") {
+	const nlohmann::json puzzle = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
+	std::string why;
+	std::unique_ptr<lab::Ui> shown_ui = lab::Ui::open(puzzle.dump(), why);
+	REQUIRE_MESSAGE(shown_ui != nullptr, why);
+	lab::Ui &ui = *shown_ui;
+	float was_red = -1.0f, most_red = 0.0f, least_red = 1.0f;
+	int jumps = 0, between = 0; // between: frames where the mark was part way, which a one-frame switch never has
+	// THE READING IS THE CROSS'S OWN ALPHA, which IS the eased share: the cross is drawn `faded(BAD, lost)`, so its
+	// opacity runs 0 to 1 as the share does. The name's colour was tried first and it cannot be read as a share --
+	// `mix(INK, BAD, 1)` is BAD, whose own (red - blue) is 0.588, so a full cross read 0.588 and no threshold near 1
+	// could ever pass. (The pill's goals are the STORAGE SLOTS' goals: 2a's safety goal carries an `item`, so
+	// `strip_goals` leaves it out and no chip draws it at all -- the pill and Storage are all a player has of it,
+	// which is why the pill's one-frame cross mattered.)
+	const auto look = [&](const char *phase) {
+		float red = 0.0f;
+		const lab::DrawList &d = ui.draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			// the pill sits at GOALS_PILL_AT (y 16, 40 tall) and its mark is drawn at the row's middle, 3 px wide
+			if (c.type != lab::DrawCommand::Line || c.y < 20.0f || c.y > 56.0f || c.width < 2.5f) {
+				continue;
+			}
+			const float r = static_cast<float>((c.color >> 24) & 0xffu), g = static_cast<float>((c.color >> 16) & 0xffu);
+			if (r <= g) {
+				continue; // the green tick of a met goal, not the red cross of a lost one
+			}
+			red = std::max(red, static_cast<float>(c.color & 0xffu) / 255.0f);
+		}
+		if (was_red >= 0.0f && std::fabs(red - was_red) > 0.12f) {
+			++jumps;
+			MESSAGE("JUMP (" << std::string(phase) << "): the pill went " << was_red << " to " << red << " in one frame");
+		}
+		if (red > 0.1f && red < 0.9f) {
+			++between;
+		}
+		was_red = red;
+		most_red = std::max(most_red, red);
+		least_red = std::min(least_red, red);
+	};
+	float px = 0.0f, py = 0.0f, ix = 0.0f, iy = 0.0f;
+	const auto step = [&](const char *phase) {
+		ui.frame(1.0 / 60.0);
+		look(phase);
+	};
+	const auto walk_seen = [&](float x, float y, int frames, const char *phase) {
+		for (int f = 1; f <= frames; ++f) {
+			const float s = static_cast<float>(f) / static_cast<float>(frames);
+			ui.pointer(px + (x - px) * s, py + (y - py) * s, false);
+			step(phase);
+		}
+		px = x;
+		py = y;
+	};
+	const auto click_seen = [&](float x, float y, const char *phase) {
+		ui.pointer(x, y, true);
+		step(phase);
+		ui.pointer(x, y, false);
+		step(phase);
+	};
+	for (int f = 0; f < 30; ++f) {
+		step("before");
+	}
+	REQUIRE(ui.locate("item:hot", ix, iy));
+	walk_seen(ix, iy, 24, "reaching for it");
+	click_seen(ix, iy, "taking it"); // bare-handed: the goal is lost, but nothing of it shows while carried
+	for (int f = 0; f < 120; ++f) {
+		step("carried");
+	}
+	float mx = 0.0f, my = 0.0f;
+	REQUIRE(ui.locate("item:spot_c", mx, my));
+	walk_seen(mx, my, 50, "carrying it over");
+	click_seen(mx, my, "setting it down"); // the cross comes in here, and must come in by easing
+	for (int f = 0; f < 90; ++f) {
+		step("set down");
+	}
+	REQUIRE(ui.locate("item:hot", ix, iy));
+	walk_seen(ix, iy, 30, "reaching again");
+	click_seen(ix, iy, "taking it again"); // and goes out again, the same way
+	for (int f = 0; f < 90; ++f) {
+		step("picked up again");
+	}
+	MESSAGE("the pill's mark: least " << least_red << ", most " << most_red << ", part-way frames " << between << ", jumps " << jumps);
+	CHECK_MESSAGE(most_red > 0.9f, "the pill never showed the loss at all: this run proves nothing");
+	CHECK_MESSAGE(least_red < 0.1f, "the pill showed the loss from the first frame: the run never had a before");
+	CHECK_MESSAGE(between >= 8, "the pill's mark was never part way (" << between << " frames): it switched, it did not ease");
+	CHECK_MESSAGE(jumps == 0, jumps << " one-frame changes in the goals pill (SM1: nothing on the bench changes at once)");
+	CHECK_MESSAGE(was_red < 0.1f, "the pill still says lost with the beaker in hand: the pick-up took nothing");
+}
+
+// STORAGE'S SLOTS AND THE CORNER CARD WITH STORAGE OPEN (Stage 1644, found in review: "not the slot's lost and red now,
+// nor the card's fade when Storage opens with no chips"; the comment at ui_goal_strip.cpp claimed a gap this round
+// closed, and no test ever opened Storage). A lost goal's slot says "lost", not "open" or "not met", and the corner
+// card saying why fades away with the strip as Storage comes over it.
+TEST_CASE("at a person's pace: with Storage open a lost slot says lost, and the corner card fades away (Stage 1644)") {
+	const nlohmann::json puzzle = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
+	std::string why;
+	std::unique_ptr<lab::Ui> shown_ui = lab::Ui::open(puzzle.dump(), why);
+	REQUIRE_MESSAGE(shown_ui != nullptr, why);
+	lab::Ui &ui = *shown_ui;
+	// the loss first: the hot beaker lifted bare-handed and set down again, so the loss is shown and not mid-carry
+	float px = 960.0f, py = 540.0f, ix = 0.0f, iy = 0.0f, mx = 0.0f, my = 0.0f;
+	REQUIRE(ui.locate("item:hot", ix, iy));
+	walk(ui, px, py, ix, iy);
+	click(ui, ix, iy);
+	for (int f = 0; f < 120; ++f) {
+		ui.frame(1.0 / 60.0);
+	}
+	REQUIRE(ui.locate("item:spot_c", mx, my));
+	walk(ui, px, py, mx, my, 50);
+	click(ui, mx, my);
+	for (int f = 0; f < 90; ++f) {
+		ui.frame(1.0 / 60.0);
+	}
+	const auto words = [&](float below, float above) {
+		std::vector<std::pair<std::string, float>> out;
+		const lab::DrawList &d = ui.draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text && c.y > below && c.y < above) {
+				out.emplace_back(std::string(d.text.data() + c.first, static_cast<size_t>(c.count)),
+						static_cast<float>(c.color & 0xffu) / 255.0f);
+			}
+		}
+		return out;
+	};
+	const auto reason_alpha = [&]() {
+		float a = 0.0f;
+		for (const auto &[s, share] : words(0.0f, 2000.0f)) {
+			if (s.find("omething reached") != std::string::npos) {
+				a = std::max(a, share);
+			}
+		}
+		return a;
+	};
+	REQUIRE_MESSAGE(reason_alpha() > 0.9f, "the corner card was not up before Storage opened: this case proves nothing");
+	// Storage opens: its booknote, pressed
+	float bx = 0.0f, by = 0.0f;
+	REQUIRE(ui.locate("booknote:storage", bx, by));
+	walk(ui, px, py, bx, by);
+	ui.pointer(bx, by, true);
+	ui.frame(1.0 / 60.0);
+	ui.pointer(bx, by, false);
+	float was = reason_alpha();
+	int jumps = 0;
+	for (int f = 0; f < 90; ++f) {
+		ui.frame(1.0 / 60.0);
+		const float now = reason_alpha();
+		if (std::fabs(now - was) > 0.12f) {
+			++jumps;
+			MESSAGE("JUMP: the corner card went " << was << " to " << now << " in one frame as Storage opened");
+		}
+		was = now;
+	}
+	// the slot's own word, among Storage's cards: "lost", and never "open" or "not met" of a goal that cannot be met
+	bool said_lost = false, said_open = false;
+	for (const auto &[s, share] : words(0.0f, 2000.0f)) {
+		said_lost = said_lost || s == "lost";
+		said_open = said_open || s == "open";
+	}
+	MESSAGE("with Storage open: the card at " << was << ", lost=" << said_lost << ", open=" << said_open << ", jumps " << jumps);
+	CHECK_MESSAGE(said_lost, "no slot said lost with Storage open: the drawer did not open, or the slot kept its old word");
+	CHECK_MESSAGE(!said_open, "a slot still says open of a goal that can never be met again");
+	CHECK_MESSAGE(was < 0.05f, "the corner card still stands at " << was << " with Storage open over it");
+	CHECK_MESSAGE(jumps == 0, jumps << " one-frame changes in the corner card as Storage opened (SM1)");
+}
+
+// A LOST GOAL'S BAR, which this stage's `goal_way` mend holds empty and which I twice said could not be tested
+// (Stage 1644, found in review: "2a plus a slot-only goal, with card values hidden and a vessel handed in, should show
+// the segments"). My six earlier runs read no chip at all and I blamed the spoilt card's fade -- but 2a declares no
+// spoils, `spoil_shown()` reads only a bench's declared spoils, and this stage's own one-frame case needs the chip's
+// words at full strength. The reviewer was right: the chip is there, and the reading is its bar.
+//
+// The bench is 2a with a slot-only safety goal, which `strip_goals` keeps (no `item`) and so draws a chip for. The
+// goal is lost by a bare hand on the hot beaker; then a vessel is handed into its slot and the bars heal for 4 s. The
+// bar's row is read by counting the rectangles drawn in it: a track for each term always, and a fill over it only
+// where that term's share is above nothing. Without the mend `goal_way` reads the healed bar and fills again, against
+// the card's own "Waiting does not take it back".
+TEST_CASE("at a person's pace: a lost goal's bar stays empty while its bars heal (Stage 1644)") {
+	nlohmann::json mine = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
+	mine["goals"].push_back(nlohmann::json{ { "id", "unhurt" }, { "name", "nothing reached your hands" }, { "slot", 4 },
+		{ "terms", nlohmann::json::array({ nlohmann::json{ { "quantity", nlohmann::json{ { "what", "hands" }, { "measure", "of itself" } } },
+			{ "compare", "at_least" }, { "value", 0.99 } } }) } });
+	std::string why;
+	std::unique_ptr<lab::Ui> shown_ui = lab::Ui::open(mine.dump(), why);
+	REQUIRE_MESSAGE(shown_ui != nullptr, why);
+	lab::Ui &ui = *shown_ui;
+	// the bar's row of the chip: rectangles drawn between the strip's rows, counted. The strip stands at the top left
+	// and each chip is 56 tall, so a window of the whole strip is enough: what matters is the count before and after.
+	const auto bars = [&]() {
+		int n = 0;
+		const lab::DrawList &d = ui.draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Rect && c.x < 260.0f && c.y > 76.0f && c.y < 400.0f && c.h < 12.0f) {
+				++n;
+			}
+		}
+		return n;
+	};
+	const auto says = [&](const char *word) {
+		const lab::DrawList &d = ui.draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text && c.y < 400.0f && c.x < 300.0f
+					&& std::string(d.text.data() + c.first, static_cast<size_t>(c.count)) == word) {
+				return static_cast<float>(c.color & 0xffu) / 255.0f;
+			}
+		}
+		return 0.0f;
+	};
+	float px = 960.0f, py = 540.0f, ix = 0.0f, iy = 0.0f, mx = 0.0f, my = 0.0f;
+	for (int f = 0; f < 30; ++f) {
+		ui.frame(1.0 / 60.0);
+	}
+	const int before = bars();
+	REQUIRE_MESSAGE(before > 0, "no chip was drawn at all before the loss: this case proves nothing");
+	// the hot beaker, bare-handed, and set down again so the loss may be shown
+	REQUIRE(ui.locate("item:hot", ix, iy));
+	walk(ui, px, py, ix, iy);
+	click(ui, ix, iy);
+	for (int f = 0; f < 120; ++f) {
+		ui.frame(1.0 / 60.0);
+	}
+	REQUIRE(ui.locate("item:spot_c", mx, my));
+	walk(ui, px, py, mx, my, 50);
+	click(ui, mx, my);
+	for (int f = 0; f < 240; ++f) { // 4 s: the hands heal, and a lost goal must not heal with them
+		ui.frame(1.0 / 60.0);
+	}
+	// `view()` HANDS BACK A VALUE: a pointer into the vector a range-for bound would dangle the moment the loop ended,
+	// and reading it gave `lost=false, progress=0` of a goal the screen was drawing as lost in the same frame.
+	const std::vector<lab::Goal> goals_now = ui.lab().view().goals;
+	const auto found = std::find_if(goals_now.begin(), goals_now.end(), [](const lab::Goal &g) { return g.id == "unhurt"; });
+	REQUIRE_MESSAGE(found != goals_now.end(), "the slot-only goal is not on the bench");
+	const lab::Goal *lost = &*found;
+	const int after = bars();
+	MESSAGE("the slot-only goal: lost=" << lost->lost << ", progress=" << lost->progress << "; bar rectangles "
+					 << before << " before, " << after << " after; the chip says lost at " << says("lost"));
+	CHECK_MESSAGE(lost->lost, "a bare hand on the 82 C beaker did not lose the slot-only goal");
+	CHECK_MESSAGE(lost->progress == 0.0, "the lab still gives a lost goal progress: " << lost->progress);
+	CHECK_MESSAGE(says("lost") > 0.9f, "the chip never said lost: the strip was not drawn, and the bar below proves nothing");
+	CHECK_MESSAGE(after <= before, "the lost goal's bar filled again as the hands healed: " << before << " rectangles to " << after);
+}

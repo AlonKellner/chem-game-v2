@@ -4066,8 +4066,16 @@ struct Ui::Impl {
 		std::string id;
 		float fill = 0.0f; // its way as drawn, eased toward the goal's
 		float met = 0.0f; // 0 to 1: met, crossfaded
-		float lost = 0.0f; // (Stage 1644) 0 to 1: lost for good, crossfaded the same way
 	};
+	// (Stage 1644, found in review) EVERY game goal's lost mark, 0 to 1, crossfaded over 0.25 s: ONE share per goal id,
+	// since the strip's chip, the Storage slot and the goals' pill all draw the same change and must not disagree. It
+	// lived in GoalChip, which only the strip's own goals have, so the pill's ring turned to a red cross in one frame
+	// (SM1). Keyed by goal id; a goal not in it reads 0.
+	std::map<std::string, float> goal_lost_eased;
+	float lost_eased(const Goal &g) const {
+		const auto it = goal_lost_eased.find(g.id);
+		return it == goal_lost_eased.end() ? 0.0f : it->second;
+	}
 	std::vector<GoalChip> goal_chips;
 	const Lab *goal_chips_of = nullptr; // the lab they are of (a bench just opened shows them at once)
 	float goal_strip_alpha = 0.0f, goal_strip_shown_x = 12.0f, goal_strip_shown_y = 76.0f; // (Stage 1574: y)

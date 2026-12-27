@@ -8,7 +8,17 @@
   pill draws a red cross, the slot says "lost", the "now" line is red; all three behind the same `lost_shown()` as the
   rest, so nothing of a loss shows while the hand still carries the thing.
 - A player who has already solved the bench is no longer told to "Start the puzzle again" when a bar falls afterwards:
-  the loss stands and is still said, the last sentence goes.
+  the loss stands and is still said, the last sentence goes. It is read from a SAVED latch, `solved_once`, set at any
+  detection where every game goal is met: the first round read the goals as they stood at the fall, which the review
+  showed can never be true, since the lift that scalds the hand takes the beaker off its mark in the same command. A
+  case plays the path: 2a solved in gloves, the gloves off, the beaker lifted bare-handed, and no "start again".
+- The goals' pill eases its lost mark over the same 0.25 s as the strip's chips, instead of crossing in one frame at
+  every set-down and uncrossing at every pick-up (SM1, found in review). There is now ONE eased share per goal id,
+  `goal_lost_eased`, which the chip, the Storage slot and the pill all read; it lived in the chip's own struct, which
+  only the strip's own goals have, and 2a's safety goal carries a vessel and so has no chip at all. Three more cases
+  read the pill frame by frame, open Storage over the corner card, and hold a lost goal's bar empty while its bars
+  heal -- the last of which I twice said could not be written, with a reason (the spoilt card's fade) the review
+  showed was false: 2a declares no spoils, so no card ever stood over its strip.
 - The corner card's reason fades with the strip's own alpha whether or not there are chips, so opening Storage on a
   bench with none (puzzle 2a) no longer cuts it away in a single frame, and SM1 is told of that ease.
 - The chip's crossfade: the words a lost goal would wear if it were not lost, faded by `(1 - met) * (1 - lost)`. Asked
@@ -19,7 +29,12 @@
   frame"), and with both in it passes. I had claimed here, in the TDD and in the test that taking the chip's
   `1 - lost` factor out failed too; the review showed it could not, since that factor fades the chip's state word
   ("open" on this bench) while the reading watched "lost" alone, and of the counterfactual runs I kept none holds the
-  line I quoted. The case now reads the "open" as well, and tells the chip's words from the bench labels' by place. **The corner card's fade is held at last**, at the sixth attempt -- the test had to watch every frame
+  line I quoted. The case now reads the "open" as well, and tells the chip's words from the bench labels' by place.
+  **The corner card's fade is held at last**, at the sixth attempt -- the test had to look at EVERY frame, the ones a
+  walk and a click run among them, and had to pick the beaker up where it now STANDS, since looking up its place once
+  and clicking the bare bench later left the hand empty and the card with nothing to fade. The old sentence's tail
+  read as nonsense, a merge of two drafts; this is what it meant to say.
+  OLDTAILwatch every frame
   itself, and had to pick the beaker up where it now STANDS, since looking up its place once and clicking the bare
   bench later left the hand empty and the card with nothing to fade.
 - A lost goal's bar stops healing, and the rest of the review's findings: `goal_way` returns none for a lost goal (a

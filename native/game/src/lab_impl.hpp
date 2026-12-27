@@ -1193,6 +1193,11 @@ struct Lab::Impl {
 	Limits limits;
 	// (Stage 1170, R-LESSON-2) a secret bench's goals were met: its vessels tell what they hold from then on
 	bool secret_solved = false;
+	// (Stage 1644, found in review) the bench was ONCE solved: every game goal met at some detection. A latch, saved,
+	// because a loss unmeets the goals that were met -- lifting the hot beaker takes it off its mark in the same
+	// command that scalds the hand -- so reading the goals at the fall always says "not solved" and tells a player who
+	// has solved the puzzle to start it again.
+	bool solved_once = false;
 	void open_if_solved();
 	bool secret_now() const { return limits.secret && !secret_solved; }
 	// the notebook (Stage 54): what was recorded, and the loggers

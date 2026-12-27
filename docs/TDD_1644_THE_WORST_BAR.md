@@ -369,14 +369,17 @@ that does not exist; and the loss no longer tells a player who has already solve
 
 ### What is left out of this stage, measured and named
 
-**A lost goal's bar cannot be read on any bench that exists.** Watch asked for a case that fails without the
-`goal_way` mend -- a lost goal's chip filling its bar again. Six runs say it cannot be written against a shipped
-bench. While a goal is lost its spoilt card stands, and the strip's alpha eases to 0 while that card stands, so no
-chip is painted at all: a case that located the chip, pressed on for 240 frames and counted the rectangles in the
-bar's row read 0 where five bare segments were expected, and a probe found no chip text anywhere on the screen. Nor
-is there a bench to put it on: every puzzle in `data/puzzles` whose goal can be lost is a vessel goal, drawn on its
-label, and not one has a goal without a vessel carrying a safety term. The mend is still right -- `goal_way`
-reporting progress for a goal that can never be met is wrong whatever draws it -- but what it prevents is not
-reachable by a player today. A case for it needs a bench built for the purpose and a locatable "go on"
-(`locate("spoilt:on")` fails even while the card stands). The reset counterfactual, which IS player-visible, is in
-the stage and fires.
+**A lost goal's bar is tested, and my reason for leaving it out was false** (found in review, third round). I wrote
+here and in the CHANGELOG that it could not be read on any bench that exists: "while a goal is lost its spoilt card
+stands, and the strip's alpha eases to 0 while that card stands, so no chip is painted at all". That is untrue.
+`spoil_shown()` reads only the spoils a bench DECLARES, and 2a declares none, so no card ever stood over 2a's strip
+-- and this stage's own one-frame case needs the chip's "lost" drawn above 0.9, which it could not be if the strip
+were faded away. Six runs read no chip and I explained them with a mechanism I never checked; the reviewer read the
+code and named the recipe instead: 2a plus a slot-only goal (no `item`, so `strip_goals` keeps it), a vessel handed
+in, and the bars left to heal.
+
+That case is now in the stage -- "a lost goal's bar stays empty while its bars heal (Stage 1644)" -- and it reads the
+rectangles drawn in the chip's bar row before the loss and after 4 s of healing, with the chip's own "lost" at full
+strength as the proof that the strip was drawn at all. What stays true of the old paragraph is only this: every
+puzzle in `data/puzzles` whose goal can be lost carries a vessel, so a player meets this on no shipped bench today;
+the case builds the bench it needs, as the one-frame case already did.

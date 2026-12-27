@@ -664,14 +664,8 @@ auto Lab::Impl::goal_progress(Goal &g) const -> void {
 	}
 }
 
-// (Stage 1644) why a safety goal is lost, in one place: said as a notice when it first falls, and drawn under the goal
-// strip for as long as it stands, so the screen can never word it differently from the lab (inbox q1793).
-//
-// NO FIGURE. It was "down to 89 %", and read off the screen it said 97 %: the words are made at the first frame past
-// what is asked, while the bar goes on falling. A share said once at a crossing is wrong a frame later, and the bar
-// drawn beside these words is where a share belongs. Saying none also spares "Your body ARE down to".
-// every game goal of the bench met, as the last detection left them: the bench was solved when this loss happened
-// (Stage 1644). A bench with no game goals is not "solved", so it keeps the sentence.
+// every game goal of the bench met, as this detection leaves them (Stage 1644): what the `solved_once` latch is set
+// from. A bench with no game goals is never "solved", so it keeps the sentence.
 auto Lab::Impl::all_goals_met() const -> bool {
 	bool any = false;
 	for (const Goal &g : goals) {
@@ -686,9 +680,18 @@ auto Lab::Impl::all_goals_met() const -> bool {
 	return any;
 }
 
-// AND NOT "START AGAIN" OF A BENCH ALREADY SOLVED (Stage 1644, found in review): a player who solves 2a in gloves and
-// then picks the hot beaker up bare-handed kept the solve, and telling them to start the puzzle again is untrue. The
-// loss still stands and is still said; only the last sentence goes, and only where every goal of the bench was met.
+// (Stage 1644) why a safety goal is lost, in one place: said as a notice when it first falls, and drawn under the goal
+// strip for as long as it stands, so the screen can never word it differently from the lab (inbox q1793).
+//
+// NO FIGURE. It was "down to 89 %", and read off the screen it said 97 %: the words are made at the first frame past
+// what is asked, while the bar goes on falling. A share said once at a crossing is wrong a frame later, and the bar
+// drawn beside these words is where a share belongs. Saying none also spares "Your body ARE down to".
+//
+// AND NOT "START AGAIN" OF A BENCH ALREADY SOLVED (Stage 1644, found in review twice): a player who solves 2a in
+// gloves and then picks the hot beaker up bare-handed kept the solve, and telling them to start the puzzle again is
+// untrue. The loss still stands and is still said; only the last sentence goes. `solved` is the `solved_once` LATCH
+// and not the goals as they stand: the lift that scalds the hand takes the beaker off its mark in the same command,
+// so the goals read "not met" at every fall and reading them here told a solved player to start again anyway.
 auto Lab::Impl::said_fell(const std::string &what, bool solved) -> std::string {
 	const std::string said = "Something reached your " + what + ", and this puzzle asks that nothing does. Waiting does not take it back.";
 	return solved ? said : said + " Start the puzzle again.";
@@ -740,7 +743,7 @@ auto Lab::Impl::keep_worst(Goal &g, std::map<std::string, std::pair<bool, bool>>
 		// (Stage 1644) and the goal itself is lost for good, with the lab's own words for why (drawn under the strip)
 		if (past) {
 			g.lost = true;
-			g.lost_says = said_fell(t.quantity.what, all_goals_met());
+			g.lost_says = said_fell(t.quantity.what, solved_once);
 		}
 	}
 }
@@ -767,7 +770,7 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 	for (const auto &[what, seen] : fell) {
 		const auto &[before, now] = seen;
 		if (now && !before && !quiet) {
-			note(Notice::Warning, std::string(), said_fell(what, all_goals_met()));
+			note(Notice::Warning, std::string(), said_fell(what, solved_once));
 		}
 	}
 	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench") a declared mistake: met once, the bench spoilt for good (until it is
@@ -798,6 +801,12 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 			}
 		}
 		goal_progress(g); // (Stage 1227)
+	}
+	// (Stage 1644, found in review) the latch: once every game goal has been met at one detection, the bench stays
+	// SOLVED for the rest of the run, whatever a later loss unmeets. It is read where the loss is worded, and nothing
+	// clears it: a solve is not undone by scalding a hand.
+	if (all_goals_met()) {
+		solved_once = true;
 	}
 }
 

@@ -170,8 +170,13 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 			c.id = g->id;
 			c.fill = goal_way(*g, n);
 			c.met = g->met ? 1.0f : 0.0f;
-			c.lost = g->lost && lost_shown() ? 1.0f : 0.0f; // (Stage 1644)
 			goal_chips.push_back(c);
+		}
+		goal_lost_eased.clear(); // (Stage 1644) this bench's own, at once, for every game goal the screen can draw
+		for (const Goal &g : view.goals) {
+			if (g.game) {
+				goal_lost_eased[g.id] = g.lost && lost_shown() ? 1.0f : 0.0f;
+			}
 		}
 		// (Stage 1644, found in review) AND THE CARD, which this branch used to leave standing: the same Impl is kept
 		// across a reset and a choice from the list (`begin()`, ui_reports.cpp), and the easing below never runs on
@@ -201,12 +206,22 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 		c.fill = std::fabs(way - c.fill) < 0.002f ? way : c.fill + fill_step;
 		const float met_to = g->met ? 1.0f : 0.0f;
 		c.met = met_to > c.met ? std::min(met_to, c.met + dt / 0.25f) : std::max(met_to, c.met - dt / 0.25f);
-		// (Stage 1644) and lost for good, crossfaded over the same 0.25 s as met, since it is the same kind of change
-		const float lost_to = g->lost && lost_shown() ? 1.0f : 0.0f; // (Stage 1644) never mid-carry, as the label and the line
-		c.lost = lost_to > c.lost ? std::min(lost_to, c.lost + dt / 0.25f) : std::max(lost_to, c.lost - dt / 0.25f);
 		next.push_back(c);
 	}
 	goal_chips = std::move(next);
+	// (Stage 1644) and lost for good, crossfaded over the same 0.25 s as met, since it is the same kind of change --
+	// for EVERY game goal, whether the strip draws it or Storage and the pill do (found in review: the pill crossed in
+	// one frame). Never mid-carry, as the label and the line are not.
+	std::map<std::string, float> lost_next;
+	for (const Goal &g : view.goals) {
+		if (!g.game) {
+			continue;
+		}
+		const float was = lost_eased(g);
+		const float lost_to = g.lost && lost_shown() ? 1.0f : 0.0f;
+		lost_next[g.id] = lost_to > was ? std::min(lost_to, was + dt / 0.25f) : std::max(lost_to, was - dt / 0.25f);
+	}
+	goal_lost_eased = std::move(lost_next);
 	// (Stage 1644) the line under the strip eases in over 0.5 s, and is gone while a hand carries
 	const float lost_to = goal_lost_line().empty() ? 0.0f : 1.0f;
 	goal_lost_said = lost_to > 0.0f ? goal_lost_line() : goal_lost_said; // (kept for the fade, cleared when it is done)
@@ -227,8 +242,13 @@ auto Ui::Impl::goal_strip_moving() const -> bool {
 	const std::vector<const Goal *> goals = strip_goals();
 	for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
 		int n = 0;
-		if (goal_chips[k].fill != goal_way(*goals[k], n) || goal_chips[k].met != (goals[k]->met ? 1.0f : 0.0f)
-				|| goal_chips[k].lost != (goals[k]->lost && lost_shown() ? 1.0f : 0.0f)) {
+		if (goal_chips[k].fill != goal_way(*goals[k], n) || goal_chips[k].met != (goals[k]->met ? 1.0f : 0.0f)) {
+			return true;
+		}
+	}
+	// (Stage 1644) and any game goal's lost mark still crossfading, the pill's and Storage's among them
+	for (const Goal &g : view.goals) {
+		if (g.game && lost_eased(g) != (g.lost && lost_shown() ? 1.0f : 0.0f)) {
 			return true;
 		}
 	}
@@ -279,7 +299,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 		// (Stage 1644) LOST: the bar drains and dims. `goal_progress` sets a lost goal's progress to 0, so `goal_way`
 		// reads empty and the fill eases down to nothing, dimmed as it goes -- a bar that no longer leads anywhere.
 		// (it said "keeps its fill and dims" when this stage began, which the progress mend made false)
-		const uint32_t fill_colour = faded(mix(mix(STEEL, GOOD, c.met), DIM, c.lost), a);
+		const uint32_t fill_colour = faded(mix(mix(STEEL, GOOD, c.met), DIM, lost_eased(g)), a);
 		const std::string held = held_in_slot(g.slot);
 		if (g.shown != "box" && goal_counted(g, held) && !g.terms.empty()) {
 			const float n = static_cast<float>(g.terms.size()), gap = 4.0f, seg = (bar.w - gap * (n - 1.0f)) / n;
@@ -312,16 +332,16 @@ auto Ui::Impl::paint_goal_strip() -> void {
 			line(box.x + 7.0f, box.y + 12.0f, box.x + 13.0f, box.y + 4.0f, faded(0xffffffffu, a * c.met), 2.0f);
 			text(wx + 22.0f, r.y + 42.0f, "met", faded(GOOD, a * c.met), 13);
 		}
-		if (c.lost > 0.0f) {
+		if (const float lost = lost_eased(g); lost > 0.0f) {
 			// (Stage 1644, inbox q1793) a box with a cross where met draws its tick, and the word beside it: colour is
 			// never alone, so the cross and "lost" say it twice over
 			const Rect box{ wx, r.y + 29.0f, 16.0f, 16.0f };
-			rect_fill(box, faded(BAD, a * c.lost));
-			line(box.x + 4.0f, box.y + 4.0f, box.x + 12.0f, box.y + 12.0f, faded(0xffffffffu, a * c.lost), 2.0f);
-			line(box.x + 12.0f, box.y + 4.0f, box.x + 4.0f, box.y + 12.0f, faded(0xffffffffu, a * c.lost), 2.0f);
-			text(wx + 22.0f, r.y + 42.0f, "lost", faded(BAD, a * c.lost), 13);
+			rect_fill(box, faded(BAD, a * lost));
+			line(box.x + 4.0f, box.y + 4.0f, box.x + 12.0f, box.y + 12.0f, faded(0xffffffffu, a * lost), 2.0f);
+			line(box.x + 12.0f, box.y + 4.0f, box.x + 4.0f, box.y + 12.0f, faded(0xffffffffu, a * lost), 2.0f);
+			text(wx + 22.0f, r.y + 42.0f, "lost", faded(BAD, a * lost), 13);
 		}
-		if (c.met < 1.0f && c.lost < 1.0f) { // (Stage 1644) faded by 1 - c.lost, not cut away the frame `lost` turns on
+		if (c.met < 1.0f && lost_eased(g) < 1.0f) { // (Stage 1644) faded by 1 - the lost share, not cut away the frame `lost` turns on
 			// (met and still crossfading: the words it had as its way reached the end)
 			const std::size_t n = g.terms.size();
 			const std::string shown = !g.met ? goal_state(g, false) : g.shown == "box" ? std::string("not met") : goal_counted(g, held) ? std::to_string(n) + " of " + std::to_string(n) : std::string("100 %");
@@ -329,7 +349,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 			// faded by BOTH: as it is met (the tick's crossfade) and as it is lost (the red "lost"'s). Watch's play
 			// found the second factor missing, so at a set-down the old words stood at full strength in ink beside
 			// the red ones fading in, and at a pick-up they came back at full strength over the red fading out.
-			text(wx, r.y + 42.0f, cut == std::string::npos ? shown : shown.substr(0, cut), faded(short_of || g.met ? INK : DIM, a * (1.0f - c.met) * (1.0f - c.lost)), 13);
+			text(wx, r.y + 42.0f, cut == std::string::npos ? shown : shown.substr(0, cut), faded(short_of || g.met ? INK : DIM, a * (1.0f - c.met) * (1.0f - lost_eased(g))), 13);
 		}
 	}
 }
