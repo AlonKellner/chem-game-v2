@@ -1198,11 +1198,13 @@ TEST_CASE("column: a layer that rises into a dry place takes the vapour it kept 
 	for (const int64_t trace : { int64_t{ 1 }, int64_t{ 48 }, int64_t{ 1000000 } }) {
 		for (const size_t at : { size_t{ 0 }, size_t{ 1 } }) { // the wet layer, and nothing over it
 			Bench b = beaker([&](World::Builder &w, const Bench &o) {
+				w.set_temperature(o.top, 293.15); // (the beaker's own glass)
 				w.set_amount(o.layers[at], builtin::water, amount_of(2.0)).set_amount(o.layers[at], builtin::steam, Amount{ trace }).set_temperature(o.layers[at], 293.15);
 			});
 			REQUIRE(b.sim->world().snapshot_cell(b.layers[at]).amount[vapour] == trace);
 			run(b, 3); // (it ended: before, its first step never did)
 			CHECK(mol(b, b.top, builtin::water) == doctest::Approx(2.0).epsilon(1e-4));
+			CHECK(kelvin(b, b.top) == doctest::Approx(293.15).epsilon(1e-3));
 			for (const CellId c : column(b)) {
 				CHECK(empty(b, c));
 			}
