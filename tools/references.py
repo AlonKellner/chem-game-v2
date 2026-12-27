@@ -208,10 +208,20 @@ def main_todo():
     return None if kept is None else kept.get("entries", [])
 
 
-def behind_main(ref=None):
+def commit(rev):
+    """REV's commit, or "" where git cannot say."""
+    return subprocess.run(["git", "rev-parse", "-q", "--verify", rev + "^{commit}"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+
+
+def behind_main(ref=None, commit=commit):
     """(Stage 1184) Whether this tree may be behind main: not on a train (land/..., main merged into it), nor where git
-    says main is in it. A runner's checkout has no history to say: behind, and the train's gate holds it after."""
-    if (ref if ref is not None else os.environ.get("GITHUB_REF_NAME", "")).startswith(("land/", "main")):
+    says main is in it. A runner's checkout has no history to say: behind, and the train's gate holds it after.
+    (Stage 1614) A run of main itself is behind where its commit is no longer main's newest: a slow one gets here hours later."""
+    ref = ref if ref is not None else os.environ.get("GITHUB_REF_NAME", "")
+    if ref == "main":
+        head, newest = commit("HEAD"), commit("origin/main")
+        return bool(head and newest) and head != newest
+    if ref.startswith("land/"):
         return False
     return subprocess.run(["git", "merge-base", "--is-ancestor", "origin/main", "HEAD"], cwd=ROOT, capture_output=True).returncode != 0
 
@@ -336,7 +346,11 @@ def self_test():
     assert problems(refs, wide, {"entries": ["b.json/{y,z}"]}, {}, [], [], main_cited={"b.json/z"}) == [], "main cites part of it"
     assert problems(refs, sources, todo, {}, [], [], main_cited={"q.json/q"}), "a key main has not cited: still fails"
     assert problems(refs, sources, todo, {}, [], []), "on a train (main_cited none): still fails"
-    assert not behind_main("land/train-2") and not behind_main("main"), "a train has main in it: held in full"
+    at = lambda head, main: lambda rev: {"HEAD": head, "origin/main": main}[rev]
+    assert not behind_main("land/train-2", at("a", "b")), "a train has main in it: held in full"
+    assert not behind_main("main", at("a", "a")), "main's newest commit: held in full (Stage 1614)"
+    assert behind_main("main", at("a", "b")), "main has moved on since this run's commit (Stage 1614)"
+    assert not behind_main("main", at("a", "")) and not behind_main("main", at("", "b")), "git cannot say: held in full"
     for bad, what in (({"DOI": "doi:10.1/x"}, "malformed"), ({"type": "blog"}, "type 'blog'"), ({"title": ""}, "no title"),
                       ({"issued": {}}, "no year"), ({"author": []}, "no author"), ({"id": "Wagman82"}, "id 'Wagman82'"),
                       ({"custom": {"access": "somehow"}}, "custom.access"), ({"URL": "", "container-title": ""}, "not findable"),

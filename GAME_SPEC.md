@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1609.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1614.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -11055,14 +11055,45 @@ limits and by how much of it is in the air.
     (`data/simplifications.json`, `gas_mask_stops`): no breakthrough time, no cartridge class, no face-seal leak. What
     a filter cannot hold is named and never stopped (carbon dioxide passes one; too little oxygen is not cured by one).
   - **Where a vessel stands** (`square_x`, `square_y`): read only while it stands on the bench, so a goal may ask for
-    one at a marked place. A vessel in the cabinet, the outbox or the trash, on another's mouth or standing in one
-    reads nothing. The lab is not told that a vessel is being CARRIED: the carry is the screen's (§13.10, `carrying`)
-    and reaches the lab only as the `move` that puts the vessel down, so a vessel in the hand still reads the square it
-    LEFT, never the one it is held over. A goal asking for a mark is therefore not met by carrying a cup across it, and
-    is met once it is put down, its `for_s` (§13.5) timing the standing. A cup LIFTED off a mark goes on reading that
-    mark until it is set down elsewhere.
+    one at a marked place. A vessel held, carried, in the cabinet, the outbox or the trash, on another's mouth or
+    standing in one reads nothing, so a cup carried over a mark can never count as placed and a goal's `for_s` (§13.5)
+    times the putting down alone.
+  - **A marked place on the bench** (Stage 1559, `docs/TDD_1559_MARKS.md`; puzzle 2a, Puzzle's design): an item of
+    kind `mark`, `{"id": "spot_a", "kind": "mark", "at": [c, r], "label": "A"}`, one square, the bench's own (clamped:
+    never lifted, moved or put away) and taking no room: anything may stand over it. It is drawn by the pass as a
+    square of yellow vinyl tape 1 cm wide laid 2 mm in from its square's edges, behind what stands on it
+    (`surfaces.tape_yellow`, a measured yellow pigment's reflectance: `docs/DATA_SOURCES.md` "A mark's tape"); its
+    letter is the author's label, a dark chip of the screen's own in the square's middle, the same whatever stands
+    there. One colour and one size for every mark. The quantity `on_mark`, its measure the mark's id: 1 while the item
+    STANDS on the bench (where a vessel stands, above) with the mark's square under its foot (its footprint's bottom
+    row, where its body stands; the rows above are its height's room), 0 otherwise, and
+    nothing of a mark the bench does not hold. The tree tells a mark as an item: "mark A", its value "nothing stands on
+    it" or "on it: <name>".
+  - **The hand** (Stage 1559): the lab keeps what is in the person's hand, `Item::in_hand`, as the screen tells
+    it: saved, so a lab opened again goes on as it would have (its goals' timing reads the hand), and not digested, so
+    a hand that only holds moves no digest; the screen sets down, at its first frame, what it does not carry. The
+    commands `lift` and `set_down` (`{"do": "lift", "item": id}`) say so; the screen sends them with each pointer as
+    its carry begins and ends, however it ends (put down, put back, stowed, a fresh start), for the item in hand and
+    every item of a selection carried with it, picked up by a click or dragged; a lift is a lifting command (refused
+    for a clamped thing, and never asked for a part or a clamped thing, nor again within a carry once refused; `set_down`
+    names what is in the trash too). `lift` and `set_down` are the journal's and no step of the procedure (the report, the replay
+    library's chapters, the run comparison). The hand is told only of what is lifted from the bench: a copy taken from Supplies, or a
+    tube lifted out of a bath, reads `in_hand` 0 while it is carried. A single thing let go with the pointer on a
+    mark's tape stands on the mark by its foot, however it was held (a selection let go moves by the pointer, as any
+    selection does). A mark
+    is never taken: a press on it takes nothing, and a rectangle drawn over it takes what stands about it. A thing in the hand reads `in_hand` 1, and nothing of
+    where it stands (`square_x`, `square_y`, `on_mark` 0): the lab's fact, not the screen's, which Stage 1551's burn
+    reads with what is worn.
   - Of the four pieces only the mask has a cause when this lands: the gloves wait on the burn table (Stage 1551) and
     the goggles and coat on the spill stage. The other three are worn and inert until then, and the lab says so.
+- **The person's pill** (Stage 1570, `docs/TDD_1570_GEAR_PILL.md`; the user, q1664 A, 2026-12-26): the four bars
+  in one pill left of the clock's, each beside the piece of gear that guards it, two by two: goggles and eyes, the
+  lab coat and body; gloves and hands, the gas mask and lungs. A click on a piece wears it, a second takes it off
+  (`wear`, `take_off`). Worn, the piece is drawn solid with a tick; not worn, its outline; a piece the bench does not
+  put out, its outline greyed, and a click on it changes nothing. There is no glow: the HUD's icons are flat (round 3).
+  The room's air is a bar in a pill of its own, further left: a mask spares the person, not the room. The tree says
+  each piece (`gear:goggles` ... `gear:gas_mask`: "worn", "not worn" or "not on this bench") and whose each bar is
+  (`safety:eyes`, `safety:body`, `safety:hands`, `safety:lungs`, `safety:room`).
 - **The lungs' bar** (`LabView::lungs`, state): full at 1. Over a gas's short-term limit it falls by how far over the
   air is, as a share of the way from that limit to the IDLH, over the law's `empty_s`: air at the IDLH empties it in
   thirty seconds, twice as far over twice as fast. Under the long-term limits it fills again over `recover_s`, ten
@@ -11142,12 +11173,12 @@ page (row d), and a list of all would tell what the player has not met.
   the element's own; looked at, it is new until its slot in the periodic table is seen (§13.33, Stage 1411). Both are kept with progress
   (§13.1's Progress, `chem-progress/1`). A substance not met is in no row and no count; a name of it in a lesson still
   opens its card.
-- **The page** (`Ui::compendium_rows`, `ui_compendium.cpp`): its title "Compendium: substances you have met (N)"; a search
+- **The page** (`Ui::compendium_rows`, `ui_compendium.cpp`): its title "Compounds you have met (N)" (Stage 1581: N the compounds met, whatever the search, the chips or the ions chip); a search
   field, as the notebook's (every search's `lab::search`: words of the everyday and scientific names, the formula as
-  written and in lower case, the labels); filter chips, all · solids · liquids · gases · dissolved · elements, one at a
-  time, and a chip for each label the met substances have, pressed to hold and pressed again to let go. The rows,
+  written and in lower case, the labels); filter chips (Stage 1581: the state at 25 C, all · solids · liquids · gases · in solution, one at a
+  time, and "ions"; the species' phases and "elements" are gone), and a chip for each label the met substances have, pressed to hold and pressed again to let go. The rows,
   sorted by their first name, are grouped under its first letter: the name in the accent (a name of §13.26, resting on it
-  opens its card), the scientific name, the formula in runs (§13.25) and a small mark of its phase; under them, its
+  opens its card), the scientific name, the formula in runs (§13.25) and a small mark of its species' phase; under them, its
   labels. The rows scroll by the wheel or a drag over them, and by the arrows from the keyboard, a row's height a notch,
   eased over `FOCUS_FADE_S` from where they are (SM1), never past the first row or the last; a row is never shrunk, one
   part out of the list fades over 14 px; a footer counts the rows below and says "substances not yet met stay hidden".
@@ -11169,8 +11200,22 @@ page (row d), and a list of all would tell what the player has not met.
   the species that share one scientific name (`data/names.json`) and one formula: water, ice and steam are one, a hydrate its
   own (`substances`, `substance_of`); an element's allotropes are together in `simple_substances`. Its **state at 25 C** is the
   species not dissolved of lowest standard Gibbs energy per formula unit (hf - T s0 of the table's own thermo), the declared
-  phase where none has thermo, "dissolved" where all it has is dissolved. CV1, CV5. The compendium's list does not use them
-  yet (the compounds view, stage B).
+  phase where none has thermo, "dissolved" where all it has is dissolved. CV1, CV5.
+- **The compounds view** (Stage 1581, `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`; stage B): the compendium's tab reads "compounds"
+  (its id `notebook:ref:compendium` is kept). Its list is over substances (`lab::compendium::compound_rows`): a substance
+  once whichever of its states the player met (water, ice and steam one row, the species of the state at 25 C where it is met, else the first met, its name, mark and words that species' own: steam met alone is "water vapour", a gas, filed under liquids), with the labels of any of its species
+  and found by any name of a species met, an element's simple substance none (iron is on the periodic table only; it is a section "AS A SUBSTANCE" of
+  its element's page), an ion only behind the "ions" chip (off). The filter chips are the state at 25 C (all, solids, liquids,
+  gases: the substance's, not the species'; in solution: the rows whose species is a solution, a gas's or a salt's (hydrochloric acid is no gas) or what the lab holds only so; only an element's simple substance can lack a told state (bromine), and it is no row of this list), "ions", and the sourced labels as before (acid, base, salt, ...). A state at 25 C is told only where the table can tell the
+  stable phase at 25 C and 1 bar: a substance held only dissolved (no dry species of its formula or of its formula with water of crystallisation in the table, whatever its name; never an ion) reads "this lab keeps it only in solution" (a limit of the game's table, not a
+  fact about laboratories; a dissolved lead(II) chloride or iron(II) sulfate says no such thing, nor does an ion's page), an element's stable form is its standard state (hf 0: bromine's vapour, with no liquid in the table, tells
+  none), a compound's two or more dry rows are told by their Gibbs energies and its lone dry row by its declared phase (carbon dioxide, a gas). A compound's page says "at 25 C: <state>" beside its own phase where it is told. The title's number counts compounds alone (ions are not counted whatever the chip); an empty list speaks of compounds and points to the periodic table or the ions chip where what is met is an element or an ion.
+  The label chips are of every substance met, ions too, whatever the ions chip says (pressing it changes none of them; a label only ions have turns it on). A substance's page lists each other state met ("OTHER STATES YOU HAVE MET", each a link to its page, which keeps its own reactions seen). A label chip on a page: an element's goes to the periodic table, an ion's turns "ions" on, a compound's filters the list; the
+  page's header counts what the list counts. The "periodic table" button (`compendium:ptable`) atop the list (and an element's slot link and its label chips: the strip's "elements" entry's doors, none in a puzzle that does not give it)
+  opens the very view the strip's "elements" opens, eased as it is. An element's page has "on the periodic table"
+  (`page:slot:<symbol>`), back to the table. SM1: a change of rows (a search, a chip) eases: a row that stays moves from where it
+  stood, one that goes fades out where it stood, one that comes fades in over `FOCUS_FADE_S`. CV1 (the list's clause,
+  `check_CV1_rows`).
 
 ### 13.28 A substance's page and an element's page
 
@@ -11185,8 +11230,14 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   element's page (`page:goto:<species>`). A page read meets its substance, or looks at its element (§13.27). "‹ back"
   (`page:back`) or Esc goes to the page it was opened from, then to the list, its scroll as it was left; the compendium's
   page button pressed again goes to the list at once.
+- **An element's page** (`lab::page::element_page`; Stage 1581): its simple substances met ("AS A SUBSTANCE": iron; O2 and O3 together; each `page:goto:`),
+  "on the periodic table" (`page:slot:<symbol>`, the strip's "elements" entry's door: none in a puzzle that does not give it), and "COMPOUNDS AND
+  IONS YOU HAVE MET WITH <ELEMENT>", a substance once.
 - **A substance's page** (`lab::page::substance_page`, `lab/compendium_page.hpp`): its everyday and scientific names, its
-  formula in runs (§13.25), its phase and its labels as chips (a label's press: the list, filtered by it), "made of" each
+  formula in runs (§13.25), its phase, (Stage 1581) its substance's state at 25 C ("at 25 °C: gas"; a dissolved species' page names the substance
+  whose state it is; none where the table tells none; "this lab keeps it only in solution" only where the lab has no dry species of the formula or
+  a hydrate of it, and of no ion) and its labels as chips (a label's press: the list, filtered by it; an element's label goes to the periodic table, an
+  ion's turns "ions" on), then "OTHER STATES YOU HAVE MET" (each other met species of its substance, its phase said, `page:goto:<species>`: a folded row opens one species' page, the others are one press on), "made of" each
   element by name (a name of §13.26: its card, and from it the element's page), and its structure picture
   (`page:structure:<species>`, §13.26's, Stage 1423) at full size: bonds of 28 px where its box, from 120 px to 320 px
   tall, lets them (a substance with none: the formula, large). Then its properties, each row with its source's marker: the molar mass (from the
@@ -11929,10 +11980,11 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | S1 | No NaN or infinity in any output | exact | 2 |
 | TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel (a drawn mark's, Stage 1173's arrow, its fixed width in em on the same 64th), a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
 | NC1 | A name's card never comes or goes in one frame (Stage 1254; §13.26; `lab::cards::check_NC1`, `lab/name_cards.hpp`; SM1 on the screen's cards): its share shown, frame by frame, is within 0 and 1 and moves by no more than a frame's part of `FOCUS_FADE_S` (and a hundredth), from nothing before its first frame; held by the person-paced tests `name cards: at a person's pace, ...` over a card opened, travelled to, left and nested. **Self-test:** fires on a card come at once, one gone at once and a share past 1 (`name cards: NC1 holds a fade and fires on ...`) | 1/100 of the share | 1254 |
-| LB1 | A label is its rule's (Stage 1277; §13.27; `lab::compendium::check_LB1`, `lab/compendium.hpp`): every label a compendium row shows is one `data/labels.json` states, each in the rules' order, and every label the rules give the substance is shown, none missing; the gate reads the formula's rules (ion, element, oxide, hydrate) again from `data/species.json` and holds every substance of a puzzle's or an experiment's bench to a label, but a listed few. **Self-test:** fires on a label no rule gives and on a rule's label missing (`compendium: LB1 fires on ...`) | exact | 1277 |
+| LB1 | A label is its rule's (Stage 1277; §13.27; `lab::compendium::check_LB1`, `lab/compendium.hpp`): every label a compendium row shows is one `data/labels.json` states, each in the rules' order, and every label the rules give the substance is shown, none missing; the gate reads the formula's rules (ion, element, oxide, hydrate) again from `data/species.json` and holds every substance of a puzzle's or an experiment's bench to a label, but a listed few. (Stage 1581) the compounds' list's rows are judged by their substance: a row shows the labels of any of its substance's species (`check_LB1_rows`), so ammonia's gas is a base for its solution's sake. **Self-test:** fires on a label no rule gives and on a rule's label missing, in the species' rows and in the compounds' (`compendium: LB1 fires on ...`) | exact | 1277 |
 | PG1 | Every fact on a page has its source (Stage 1295; §13.28; `lab::page::check_PG1`, `lab/compendium_page.hpp`): each fact a compendium page shows stands on values of the data, and each of those has an entry of `data/sources.json` that is a claim (measured, calibrated or estimated) and names its source, every work it cites in `data/references.json` (an entry not yet migrated: its own words); a fact any of whose values lacks one is left off; held over every species' and every element's page. **Self-test:** fires on a value with no entry, a design's, an entry citing no work, a work not in the registry, an unmigrated entry with no words, and a fact on no value (`pages: PG1 fires on ...`) | exact | 1295 |
 | CV1 | Each species is exactly one of an element's simple substance, a compound or an ion, from its atoms and charge alone (Stage 1563; §13.27; `lab::compendium::check_CV1`, `lab/compendium.hpp`): every species of the table is given one kind, the one its atoms and charge give it (neutral with one element, neutral with two or more, charged); each substance's species are of its kind, an element's simple substance neutral and of its element alone, a compound none of an element's. **Self-test:** fires on a kind changed, a species dropped or given twice, a compound among an element's, an element's page naming none (`compendium substances: CV1 holds ... and fires on ...`) | exact | 1563 |
-| CV5 | A substance has one page whatever its states, and its state at 25 C is its own (Stage 1563; §13.27; `lab::compendium::check_CV5`): no two pages share a scientific name and a formula, each keepable species is on one page, a page's species share its name and formula, its state's species is one of them and its letter that species' phase (`a` only where all it has is dissolved), and no non-dissolved species of it has a lower standard Gibbs energy. **Self-test:** fires on ice and water on two pages, a state that is none of the page's species, steam given as water's state, a state letter that is not its species' phase, a species on two pages, a page dropped (`compendium substances: CV5 holds ... and fires on ...`) | exact (1e-9 J/mol) | 1563 |
+| CV5 | A substance has one page whatever its states, and its state at 25 C is its own (Stage 1563; §13.27; `lab::compendium::check_CV5`): no two pages share a scientific name and a formula, each keepable species is on one page, a page's species share its name and formula, its state's species is one of them and its letter that species' phase (`a` only where all it has is dissolved; Stage 1581: `n` where the table cannot tell the stable phase, a lone vapour row or an element not in its standard state, and a state told that it could not tell fails it), and no non-dissolved species of it has a lower standard Gibbs energy. **Self-test:** fires on ice and water on two pages, a state that is none of the page's species, steam given as water's state, a state letter that is not its species' phase, a species on two pages, a page dropped (`compendium substances: CV5 holds ... and fires on ...`) | exact (1e-9 J/mol) | 1563 |
+| CV1r | The compounds' list holds only substances of kind compound (ion where its chip is on), never an element's simple substance, each substance once, each at its state at 25 C (Stage 1581; §13.27; `lab::compendium::check_CV1_rows`, the list clause of CV1): an element among the rows, an ion with the chip off, a substance twice or a wrong state fails it. **Self-test:** fires on each of those (`compounds: CV1's list clause holds and fires on a corrupted list`; `test_compendium_compounds.cpp`) | exact | 1581 |
 | PG2 | A page lists the reactions seen with its substance, and no secret (Stage 1488; §13.28; `lab::check_PG2`, `lab/reaction_log.hpp`): the rows a substance's page lists are every row of the reaction log that takes or makes it and may be shown on its page (`lab::shown_as`: a row of a secret bench not yet solved on no page, one hiding its products not on a page of what it makes), each once, the newest first; checked as each page is laid; the self-test lists a row that holds no substance of it, misses one, lists one twice, lists them oldest first, names a row the log has not, lists a secret row, and lists a row hiding its products on its product's page | exact | 1488 |
 | LG1 | A row of the reaction log's tab never changes its height or its top at once (Stage 1488, SM1; §13.29; `lab::check_LG1`, `lab/reaction_log.hpp`): a row's height eases from where it stood to what its words now need (its bench solved: a secret row's one line of words becomes its equation), the rows under it moving with it and the scroll limit with the total; one row's height or top, frame by frame, moves no more than 600 px a second times the frame (10 px at 60 a second); held in the person-paced test of a puzzle solved with the tab open; the self-test fires on a row jumped at once, a jump back, and a height that is not a number | a hundredth | 1488 |
 | PT1 | A hidden slot of the periodic table shows nothing of its element (Stage 1411; §13.33; `lab::ptable::check_PT1`, `lab/periodic_table.hpp`): no word drawn in a hidden slot's rectangle, nor its tree's label or value, is its element's symbol, name or standard atomic weight (any element `data/elements.json` has of its number); held on the screen with every element of the file looked at but four, each slot's drawn text and tree words. **Self-test:** fires on a hidden slot told by its name, its symbol drawn and its weight drawn (`periodic table: PT1 holds ... and fires on ...`) | exact | 1411 |
