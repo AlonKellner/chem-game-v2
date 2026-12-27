@@ -41,7 +41,7 @@ a table that scrolled would be a second way to hold the table, and the least is 
 taller than its view (a calculator's answer, 490 design px at its most, against a view of 438 at the floor) is not covered by the floor, it
 is held to the view by its own rule: `page_part_shown` fades a part by how far it passes the view beyond what its height must, and a box
 taller than its view is painted as far as the view (ground and outline clamped to it, its title where it stands, fading as a line does);
-its fields and answer lines are parts of their own with their own fades. In the notebook's view (732) no part is taller, so nothing there
+its fields and answer lines are parts of their own with their own fades. In the notebook's view (832: NOTEBOOK.h 1010 less 178) no part is taller, so nothing there
 changes. The text is 60% of its size at the least (7 px numbers on the tiles 4 px: legible only as a map, as its own scale says).
 
 **One state.** The page open and its back trail, the list's query, chips, ions, label, scroll and ease, the door, the table's marks and
@@ -222,6 +222,32 @@ API is new).
 (GitHub 52132003876: the pins of the page and the element page moved with main's Stage 1652, and two of my tests did not scroll to the answer);
 the cut a11y and secret_log tests d1862730a (52132120439) passed; the new tests and the pins 06ec7ac (4.3 min) passed on the tip c20e1c83a;
 the commit gate on c20e1c83a (GitHub 52137495085) passed.
+
+## The third review (of 3219ba15a): two majors, three minors, one round
+
+1. **The side was reset as the search shut** (`pred_over = pred_picking && ...` ran on the closing press too, so a list over a low button
+   fell to the under side while it faded: 44 px in one frame). Now `pred_over`, the rows and the query are set only as the search OPENS and
+   kept through the fade; the closing press no longer clears the query (the fading list is the list that was there). Tested frame by frame
+   for the three ways it shuts: its own button, Esc, a press elsewhere on the page.
+2. **Typing had no single place** with the tab and the notebook both open. One rule (`ref_focus_press`, run before the screen's press chain):
+   a press outside the body (anywhere else, the notebook's own fields too) gives up the body's focuses (`comp_focus`, `page_focus`, the open
+   "with" search, shut as a press elsewhere shuts it); a press on the body in the tab gives up the notebook's (`note_focus`, `calc_focus`,
+   `plan_focus`). Typed letters then land in the field pressed last: tested both ways for the compendium's search, a page's field and the
+   open "with" search against the notebook's calculator field.
+3. **The list over its button was placed for eight rows** whatever it held (190-220 px above the button with one or two matches): over the
+   button, the box's FOOT is anchored to it and the rows it takes are eased (`pred_rows`, `FOCUS_FADE_S`) as the typing changes how many it
+   holds, so its top moves by a step a frame (tested: the search field's y per frame while letters are deleted and typed: at most 6 px).
+   Under its button the list is as it was.
+4. **A float's last bit** refused the least rectangle at 529.26 (one width in 38 200 a hundredth apart): `usable` allows 1e-5 of slack on the
+   scale and on the height; the test asks the API for every width from 318 to 700 in hundredths and adds nothing to what it returns.
+5. **Docs**: ARCHITECTURE says 516 (`reflayout::least_body`), and the notebook's page view is 832 here (1010 less 178), not 732.
+
+**Failed first** (the new tests alone on the unmended sources: runs `ca0a49c80` (GitHub 52141207296) and `19fa39b49` (52141880260)): (1) "the
+list moved 44 px in a frame while it faded"; (3) "the list's foot note is at 331, the button at 503"; (2) "the tab's search took letters typed in the
+notebook's field: 0 rows, 1 before" and "the notebook's field says ''"; (4) "1 of 38200 widths' least rectangles are refused, the first at 529.26"
+(found by the same arithmetic in float before the run). Not failing on the unmended code: the narrowing frames test (the search field did
+not move on the unmended code, whose box stood for eight rows always; it holds the step on the mended) and Esc and a press elsewhere (they
+never reset the side: the tests cover them as the paths the latch must keep).
 
 ## Unproven / open
 

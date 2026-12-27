@@ -374,6 +374,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 			return;
 		}
 	}
+	ref_focus_press(x, y); // (Stage 1649) the focus is where the press fell: the body's or the notebook's fields
 	if (notices_press(x, y) || debug_press(x, y) || notebook_press(x, y) || ref_tab_press(x, y) || press_scan(scanning(), x, y) || predict_press(x, y) || report_press(x, y)) {
 		return; // the notices and the debug panel are the player's, like the clock, under a tutorial too
 	}

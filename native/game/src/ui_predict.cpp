@@ -213,13 +213,37 @@ auto Ui::Impl::pred_overflows() const -> bool {
 	return false;
 }
 
+// (Stage 1649, SM1) over its button the list's FOOT stands on the button, so that a list of one or two rows is by it, not eight rows' height
+// away: the rows it takes are eased (FOCUS_FADE_S) as the typing changes how many it holds, and its top moves by a step a frame
+auto Ui::Impl::pred_rows() const -> float {
+	const float t = static_cast<float>(std::clamp((a11y_clock - pred_rows_since) / static_cast<double>(FOCUS_FADE_S), 0.0, 1.0));
+	return pred_rows_from + (pred_rows_to - pred_rows_from) * t;
+}
+
+auto Ui::Impl::pred_rows_aim(bool at_once) -> void {
+	const float n = static_cast<float>(std::max<size_t>(1, pred_choices().size()));
+	if (at_once) {
+		pred_rows_from = pred_rows_to = n;
+		pred_rows_since = a11y_clock;
+	} else if (n != pred_rows_to) {
+		pred_rows_from = pred_rows();
+		pred_rows_to = n;
+		pred_rows_since = a11y_clock;
+	}
+}
+
 auto Ui::Impl::pred_search_rect() const -> Rect {
 	for (const PagePart &p : page_now().parts) {
 		if (p.name == "page:predict:with") {
 			const Rect w = page_rect(p), v = page_view();
-			const float most = pred_most_h();
-			float top = pred_over ? w.y - 4.0f - most : w.y + w.h + 4.0f - 6.0f; // the list box's top: over the button, or under it
-			top = std::max(v.y, std::min(top, v.y + v.h - most)); // (held in the view, the top the one that stays)
+			float top = w.y + w.h + 4.0f - 6.0f; // the list box's top: under the button
+			float room = pred_most_h(); // and the room it keeps in the view
+			if (pred_over) { // over it: the box's foot on the button
+				const float rows = pred_rows();
+				top = w.y - 4.0f - (6.0f + FIELD_H + 4.0f + 22.0f + rows * PRED_ROW);
+				room = 6.0f + FIELD_H + 4.0f + 22.0f + std::max(rows, static_cast<float>(pred_choices().size())) * PRED_ROW;
+			}
+			top = std::max(v.y, std::min(top, v.y + v.h - room)); // (held in the view, the top the one that stays)
 			return Rect{ w.x, top + 6.0f, PRED_LIST_W, FIELD_H };
 		}
 	}
@@ -233,8 +257,8 @@ auto Ui::Impl::pred_choice_rect(size_t k) const -> Rect {
 
 auto Ui::Impl::pred_list_rect() const -> Rect {
 	const Rect s = pred_search_rect();
-	const size_t n = std::max<size_t>(1, pred_choices().size());
-	return Rect{ s.x - 6.0f, s.y - 6.0f, PRED_LIST_W + 12.0f, s.h + 10.0f + static_cast<float>(n) * PRED_ROW + 22.0f };
+	const float n = pred_over ? pred_rows() : static_cast<float>(std::max<size_t>(1, pred_choices().size()));
+	return Rect{ s.x - 6.0f, s.y - 6.0f, PRED_LIST_W + 12.0f, s.h + 10.0f + n * PRED_ROW + 22.0f };
 }
 
 auto Ui::Impl::pred_press(float x, float y) -> bool {
@@ -326,10 +350,13 @@ auto Ui::Impl::pred_write() -> void {
 auto Ui::Impl::pred_part_press(const PagePart &p) -> bool {
 	if (p.name == "page:predict:with") {
 		pred_picking = !pred_picking;
-		pred_over = pred_picking && pred_overflows(); // (the side it opens on)
 		pred_pick_from = cards::share(pred_pick_from, !pred_picking, pred_pick_since, a11y_clock);
 		pred_pick_since = a11y_clock;
-		pred_query.clear();
+		if (pred_picking) { // (as it OPENS: its side, its rows; shut, it fades as it stood: the side and the query are kept through the fade)
+			pred_query.clear();
+			pred_over = pred_overflows();
+			pred_rows_aim(true);
+		}
 		page_focus.clear();
 		return true;
 	}
@@ -661,6 +688,9 @@ auto Ui::Impl::pred_lay(PageKept &k, float x0, float W, float &y) const -> void 
 auto Ui::Impl::pred_paint(const PageKept &k) -> void {
 	const double now = a11y_clock;
 	const float share = cards::share(pred_pick_from, pred_picking, pred_pick_since, now);
+	if (pred_picking) {
+		pred_rows_aim(false); // (the typing may have changed how many it holds)
+	}
 	if (share <= 0.0f || !k.pred_offered) {
 		return;
 	}
