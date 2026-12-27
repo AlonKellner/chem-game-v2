@@ -100,7 +100,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 	}
 	k = PageKept{};
 	k.key = key;
-	const float x0 = PAGE_VIEW.x, W = PAGE_VIEW.w;
+	const float x0 = page_view().x, W = page_view().w;
 	float y = 0.0f;
 	const auto add = [&](PagePart::Kind kind, std::string name, Rect r, std::string text = {}, size_t index = 0, uint32_t color = INK, float size = 13.0f) {
 		k.parts.push_back(PagePart{ kind, std::move(name), r, std::move(text), index, color, size, {}, 0 });
@@ -437,7 +437,7 @@ auto Ui::Impl::page_scroll_by(float by) -> void {
 }
 
 auto Ui::Impl::page_part_shown(const Rect &r) const -> float {
-	const float out = std::max({ 0.0f, PAGE_VIEW.y - r.y, r.y + r.h - (PAGE_VIEW.y + PAGE_VIEW.h) });
+	const float out = std::max({ 0.0f, page_view().y - r.y, r.y + r.h - (page_view().y + page_view().h) });
 	return std::clamp(1.0f - out / COMP_FADE_PX, 0.0f, 1.0f);
 }
 
@@ -450,7 +450,7 @@ auto Ui::Impl::page_locate(std::string_view what, Rect &r) const -> bool {
 		return true;
 	}
 	if (what == "page:" + page_open) {
-		r = PAGE_VIEW; // (the page itself)
+		r = page_view(); // (the page itself)
 		return true;
 	}
 	if (starts(what, "page:cite:")) {
@@ -474,7 +474,7 @@ auto Ui::Impl::page_locate(std::string_view what, Rect &r) const -> bool {
 		if (!p.name.empty() && p.name == what) {
 			r = page_rect(p);
 			if (p.name == "page:predict:result") { // (Stage 1404) the answer, a region: where it shows, faded in
-				const float top = std::max(r.y, PAGE_VIEW.y), foot = std::min({ r.y + r.h, PAGE_VIEW.y + PAGE_VIEW.h, pred_area_bottom() });
+				const float top = std::max(r.y, page_view().y), foot = std::min({ r.y + r.h, page_view().y + page_view().h, pred_area_bottom() });
 				r = Rect{ r.x, top, r.w, foot - top };
 				return pred_share() >= 1.0f && r.h >= 20.0f;
 			}
@@ -484,7 +484,7 @@ auto Ui::Impl::page_locate(std::string_view what, Rect &r) const -> bool {
 			if (p.layer == 4 && seen_t() < 1.0f) {
 				return false; // (Stage 1488) a reaction newly seen, found once it is faded in
 			}
-			return r.y >= PAGE_VIEW.y - 0.5f && r.y + r.h <= PAGE_VIEW.y + PAGE_VIEW.h + 0.5f; // (all of it in the view)
+			return r.y >= page_view().y - 0.5f && r.y + r.h <= page_view().y + page_view().h + 0.5f; // (all of it in the view)
 		}
 	}
 	return false;
@@ -497,7 +497,7 @@ auto Ui::Impl::pred_area_bottom() const -> float {
 			return b.y + b.h + pred_shift() - 10.0f;
 		}
 	}
-	return PAGE_VIEW.y + PAGE_VIEW.h;
+	return page_view().y + page_view().h;
 }
 
 auto Ui::Impl::pred_whole(const Rect &r) const -> bool {
@@ -548,11 +548,13 @@ auto Ui::Impl::open_page(const std::string &which) -> void {
 		page_trail.clear(); // (from the list or a card elsewhere: back is to the list)
 	}
 	page_open = which;
-	notebook_open = true;
-	notices_open = false;
-	debug_open = false;
-	notebook_tab = 2;
-	reference_page = 1;
+	if (!tab_live()) { // (Stage 1649: where the reference tab shows the body, the page shows there and the notebook is left as it is)
+		notebook_open = true;
+		notices_open = false;
+		debug_open = false;
+		notebook_tab = 2;
+		reference_page = 1;
+	}
 	comp_focus = false;
 	note_focus = 0;
 	calc_focus = -1;
@@ -619,7 +621,7 @@ auto Ui::Impl::page_cite_rect() const -> Rect {
 			const Rect m = page_rect(p);
 			const size_t lines = wrapped(page_cite_text(page_cite), 54).size();
 			const float h = 20.0f + 18.0f * static_cast<float>(lines);
-			const float top = m.y + m.h + 4.0f + h > PAGE_VIEW.y + PAGE_VIEW.h ? m.y - 4.0f - h : m.y + m.h + 4.0f; // (above where it would pass the view)
+			const float top = m.y + m.h + 4.0f + h > page_view().y + page_view().h ? m.y - 4.0f - h : m.y + m.h + 4.0f; // (above where it would pass the view)
 			return Rect{ m.x + m.w - CITE_W, top, CITE_W, h };
 		}
 	}
@@ -758,7 +760,7 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 		return true;
 	}
 	shut_cite();
-	return PAGE_VIEW.has(x, y);
+	return page_view().has(x, y);
 }
 
 auto Ui::Impl::type_page(Ui::Key key, uint32_t codepoint) -> bool {
@@ -1079,7 +1081,7 @@ auto Ui::Impl::paint_page() -> void {
 		}
 	}
 	if (k.parts.empty()) {
-		text(PAGE_VIEW.x, PAGE_VIEW.y + 24, "no page for this", DIM, 14);
+		text(page_view().x, page_view().y + 24, "no page for this", DIM, 14);
 	}
 }
 

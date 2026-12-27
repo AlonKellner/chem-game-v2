@@ -328,11 +328,9 @@ auto Ui::Impl::paint_reference() -> void {
 		}
 		const size_t c0 = list.commands.size(), s0 = name_spots.size();
 		if (k == 1) { // (Stage 1487: the "elements" entry is the compendium's periodic table, Stage 58's page gone)
-			if (page_shown()) {
-				paint_page(); // (Stage 1295, §13.28) a substance's or an element's page, in the list's place
-			} else {
-				paint_comp_views(); // (Stage 1277, §13.27) the substances met, in place of the species' table; (Stage 1411, §13.33) or the periodic table
-			}
+			const RefMap nb = ref_map_of(REF_DESIGN); // (Stage 1649) the notebook is the body's identity host: its own design
+			const RefScope scope(*this, &nb);
+			paint_ref_body(); // the compendium's body: a page, else the list or the table
 		} else if (k == 2) {
 			float y = y0;
 			for (const chem::Reaction &r : lab_reactions()) {

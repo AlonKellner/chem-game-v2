@@ -1029,6 +1029,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 	paint_notices();
 	paint_scan(); // (Stage 546)
 	paint_notebook();
+	paint_reference_tab(); // (Stage 1649) the compendium's body in the rectangle the screen gave it, if it did
 	paint_debug();
 	if (chips_shown()) {
 		paint_panel(); // (Stage 738: pinned, or the hovered pair's)

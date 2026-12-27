@@ -43,6 +43,11 @@ auto Ui::Impl::comp_search() -> Rect {
 	return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 132, NOTEBOOK.w - 40, 32 };
 }
 
+auto Ui::Impl::pt_back_rect() -> Rect {
+	const float w = static_cast<float>(typeset::width("compounds", 13.0f)) + 14.0f;
+	return Rect{ NOTEBOOK.x + NOTEBOOK.w - 20.0f - w, NOTEBOOK.y + 109.0f, w, 20.0f };
+}
+
 auto Ui::Impl::comp_view_share() const -> float {
 	const float toward = comp_table ? 1.0f : 0.0f;
 	const float t = static_cast<float>(std::clamp((a11y_clock - comp_view_since) / FOCUS_FADE_S, 0.0, 1.0));
@@ -140,7 +145,16 @@ auto Ui::Impl::pt_dot(const ptable::Slot &s) const -> float {
 auto Ui::Impl::pt_frame() -> void {
 	int z = 0;
 	if (ptable_shown()) {
-		z = kb_shown && starts(kb_focus, "ptable:") ? std::atoi(kb_focus.c_str() + 7) : pt_at(name_px, name_py);
+		if (kb_shown && starts(kb_focus, "ptable:")) {
+			z = std::atoi(kb_focus.c_str() + 7);
+		} else {
+			for (const RefMap &host : ref_hosts()) { // (Stage 1649) the slot under the pointer in the notebook's table or the tab's
+				const RefScope scope(*this, &host);
+				if (host.host.has(name_px, name_py) && (z = pt_at(host.ux(name_px), host.uy(name_py))) != 0) {
+					break;
+				}
+			}
+		}
 	}
 	if (z != pt_rest_z) {
 		pt_rest_z = z;
@@ -172,6 +186,10 @@ auto Ui::Impl::pt_open(int z) -> void {
 }
 
 auto Ui::Impl::pt_press(float x, float y) -> bool {
+	if (ptable_shown() && !ref_has_strip() && pt_back_rect().has(x, y)) { // (Stage 1649) a host without the strip: back to the list, eased as the strip's "compounds" eases it
+		comp_choose(false, true);
+		return true;
+	}
 	const int z = pt_at(x, y);
 	if (z > 0) {
 		pt_open(z); // (a hidden slot: nothing)
@@ -184,6 +202,10 @@ auto Ui::Impl::pt_locate(std::string_view what, Rect &r) const -> bool {
 		return false;
 	}
 	const std::string_view rest = what.substr(7);
+	if (rest == "compounds") { // (Stage 1649) a host without the strip: its way back to the list
+		r = pt_back_rect();
+		return !ref_has_strip();
+	}
 	for (const ptable::Block &b : ptable::BLOCKS) {
 		if (rest == b.name) {
 			r = pt_cell(3, b.row);
@@ -227,6 +249,9 @@ auto Ui::Impl::paint_ptable() -> void {
 	text_in(x0, NOTEBOOK.y + 120, "Compendium: periodic table", INK, 17.0f, typeset::Face::Bold);
 	text_in(x0, NOTEBOOK.y + 154, text_of("%.0f", static_cast<double>(found)) + " of 118 found", INK, 14.0f, typeset::Face::Regular);
 	text_in(x0, NOTEBOOK.y + 182, "A slot opens when you meet its element and look at it.", DIM, 12.0f, typeset::Face::Regular);
+	if (!ref_has_strip()) {
+		button(pt_back_rect(), "compounds", false, 13.0f); // (Stage 1649) a host without the strip: its way back to the list
+	}
 	// the f-block's two rows: their names at the left; group 3's place above them, its numbers only
 	for (const ptable::Block &b : ptable::BLOCKS) {
 		const Rect row = pt_cell(1, b.row + 2);
@@ -270,7 +295,7 @@ auto Ui::Impl::paint_ptable() -> void {
 	// the foot: what the marks mean
 	const std::string left = "? not found yet  \xC2\xB7  ", mid = "new, until you rest on it  \xC2\xB7  a press opens its page";
 	const float lw = static_cast<float>(typeset::width(left, 12.0f)), mw = static_cast<float>(typeset::width(mid, 12.0f));
-	const float fx = NOTEBOOK.x + (NOTEBOOK.w - (lw + 10.0f + mw)) / 2.0f, fy = NOTEBOOK.y + NOTEBOOK.h - 12.0f;
+	const float fx = NOTEBOOK.x + (NOTEBOOK.w - (lw + 10.0f + mw)) / 2.0f, fy = NOTEBOOK.y + ref_dh() - 12.0f;
 	text_in(fx, fy, left, DIM, 12.0f, typeset::Face::Regular);
 	circle(fx + lw + 3.0f, fy - 4.0f, 2.5f, cards::ACCENT);
 	text_in(fx + lw + 10.0f, fy, mid, DIM, 12.0f, typeset::Face::Regular);
