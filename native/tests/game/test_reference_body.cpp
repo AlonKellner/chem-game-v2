@@ -17,6 +17,9 @@ namespace {
 
 const Box TALL{ 1500.0f, 60.0f, 380.0f, 900.0f }; // a tall narrow one at the right edge
 const Box MID{ 1500.0f, 60.0f, 380.0f, 500.0f }; // half as tall: a page scrolls in it
+const Box LEAST{ 1500.0f, 60.0f, 320.0f, 310.0f }; // the least that shows: 60% of the width, and the table's height at that scale (310 px: 516 design px)
+const Box UNDER_H{ 1500.0f, 60.0f, 320.0f, 309.0f }; // a pixel under it in height
+const Box UNDER_W{ 1500.0f, 60.0f, 317.0f, 700.0f }; // and in width (a scale under 60%)
 const Box SMALL{ 900.0f, 300.0f, 330.0f, 420.0f }; // a small one: 62% of the body's width, 70% of its height
 
 std::vector<lab::a11y::Element> in_body(Hand &hand) {
@@ -138,12 +141,21 @@ TEST_CASE("reference body: a rectangle too small for the body says so, finds not
 		CHECK(hand.ui->compendium_view() == before);
 		CHECK(hand.ui->compendium_page().empty());
 	}
-	// the least that shows: 60% of the width (320 px of 530), 420 design px of height (255 of them)
-	const Box least{ 1500.0f, 60.0f, 320.0f, 255.0f };
-	hand.tab(least);
+	// the least that shows (every body of it: the next test): 60% of the width (320 px of 530) and the table's height (LEAST.h)
+	hand.tab(LEAST);
 	hand.pause(0.3);
 	CHECK(hand.seen("compendium:search"));
-	check_within(hand, least, "the least");
+	check_within(hand, LEAST, "the least");
+	// and a pixel under it, in either way: too small
+	for (const Box &box : { UNDER_H, UNDER_W }) {
+		hand.tab(box);
+		hand.pause(0.3);
+		CHECK_FALSE(hand.seen("compendium:search"));
+		CHECK_FALSE(hand.seen("compendium:ptable"));
+		const Extra body = body_of(hand, box);
+		CHECK(check_RB1(body.list, body.first, body.count, box) == "");
+		CHECK(body.count <= 2);
+	}
 }
 
 TEST_CASE("reference body: a search, a chip, a row's page, back, the door to the table, a slot's page, and back to the list, all pressed in the tab at a person's pace: the notebook is left shut (Stage 1649)") {
@@ -651,4 +663,144 @@ TEST_CASE("reference body: the tab covers the room: a burner card's knob and the
 	ui->pointer(kx + 40.0f, ky + 40.0f, false);
 	ui->frame(1.0 / 60.0);
 	CHECK_MESSAGE(valve() == doctest::Approx(0.0), "the knob under the tab took the press: valve " << valve());
+}
+
+TEST_CASE("reference body: at the least rectangle every body lies within it: the list, the table, an element's page, a substance's page, the calculator's search open, a source's box; a pixel under it says 'too small' and answers nothing (RB1) (Stage 1649)") {
+	Hand hand;
+	hand.remember(progress_of(many(), { "Cu", "H", "O", "Fe", "C", "Na" }));
+	hand.tab(LEAST);
+	hand.pause(0.5);
+	check_within(hand, LEAST, "the list at the least");
+	hand.press("compendium:ptable");
+	hand.pause(1.0);
+	REQUIRE(hand.ui->compendium_view() == "periodic table");
+	check_within(hand, LEAST, "the table at the least");
+	// the table's last slot (lawrencium) is found within it
+	float lx = 0.0f, ly = 0.0f;
+	REQUIRE(hand.seen("ptable:103", lx, ly));
+	CHECK_MESSAGE(LEAST.has(lx, ly + 0.5f * 40.0f * LEAST.w / 530.0f), "the last row at " << lx << ", " << ly);
+	hand.press("ptable:29");
+	hand.pause(0.5);
+	REQUIRE(hand.ui->compendium_page() == "element:Cu");
+	check_within(hand, LEAST, "an element's page at the least");
+	hand.press("page:back");
+	hand.pause(0.5);
+	hand.press("ptable:compounds");
+	hand.pause(1.0);
+	hand.press("compendium:search");
+	hand.type("wat");
+	hand.pause(1.0);
+	hand.press("compendium:open:water");
+	hand.pause(0.5);
+	REQUIRE(hand.ui->compendium_page() == "water");
+	check_within(hand, LEAST, "a substance's page at the least");
+	// a pixel under: nothing found, nothing answered
+	for (const Box &box : { UNDER_H, UNDER_W }) {
+		hand.tab(box);
+		hand.pause(0.3);
+		CHECK_FALSE(hand.seen("page:back"));
+		const std::string page = hand.ui->compendium_page();
+		hand.x = box.x + 100.0f;
+		hand.y = box.y + 100.0f;
+		hand.click();
+		CHECK(hand.ui->compendium_page() == page);
+	}
+}
+
+TEST_CASE("reference body: at the least rectangle a calculator's search open and a source's box open, and an answer's box painted whole of what is in view (RB1) (Stage 1649)") {
+	Hand hand;
+	hand.remember(progress_of({ "silver_nitrate_aq", "sodium_chloride_aq" }, {}));
+	hand.tab(LEAST);
+	hand.pause(0.5);
+	hand.press("compendium:search");
+	hand.type("agno");
+	hand.pause(1.0);
+	hand.press("compendium:open:silver_nitrate_aq");
+	hand.pause(0.5);
+	REQUIRE(wheel_to(hand, LEAST, "page:predict:with", 0.0f, 0.5f * LEAST.h));
+	hand.press("page:predict:with");
+	hand.type("nacl");
+	hand.pause(1.0);
+	check_within(hand, LEAST, "the search open at the least");
+	hand.press("page:predict:pick:sodium_chloride_aq");
+	hand.press("page:predict:run");
+	REQUIRE(wait_for(hand, "page:predict:result", 20.0));
+	hand.pause(1.0);
+	// the answer's box is taller than the view: its ground and outline are painted, within the tab
+	const Extra body = body_of(hand, LEAST);
+	CHECK(check_RB1(body.list, body.first, body.count, LEAST) == "");
+	bool ground = false;
+	for (size_t k = body.first; k < body.first + body.count; ++k) {
+		const lab::DrawCommand &c = body.list.commands[k];
+		ground = ground || (c.type == lab::DrawCommand::Rect && c.w >= 0.9f * 490.0f * LEAST.w / 530.0f && c.h >= 100.0f * LEAST.w / 530.0f);
+	}
+	CHECK_MESSAGE(ground, "no ground of the answer's box is painted");
+	REQUIRE(wheel_to(hand, LEAST, "page:source:predict:share:0", 0.0f, 0.9f * LEAST.h));
+	hand.press("page:source:predict:share:0");
+	hand.pause(0.6);
+	check_within(hand, LEAST, "a source's box open at the least");
+}
+
+TEST_CASE("reference body: a long source in the least rectangle: its box is held within the tab, above or below its marker (RB1) (Stage 1649)") {
+	Hand hand;
+	hand.remember(progress_of({ "sodium_chloride", "potassium_nitrate_aq" }, {}));
+	hand.tab(LEAST);
+	hand.pause(0.5);
+	hand.press("compendium:search");
+	hand.type("nacl");
+	hand.pause(1.0);
+	hand.press("compendium:open:sodium_chloride");
+	hand.pause(0.5);
+	REQUIRE(wheel_to(hand, LEAST, "page:predict:with", 0.0f, 0.5f * LEAST.h));
+	hand.press("page:predict:with");
+	hand.type("potassium");
+	hand.pause(0.5);
+	hand.press("page:predict:pick:potassium_nitrate_aq");
+	hand.press("page:predict:run");
+	REQUIRE(wait_for(hand, "page:predict:result", 20.0));
+	hand.pause(1.0);
+	// the sources' markers in the middle of the view, one after another: each box within the tab
+	int opened = 0;
+	for (const char *marker : { "page:source:predict:k", "page:source:predict:q" }) {
+		for (const float at : { 0.3f, 0.5f, 0.7f }) {
+			if (!wheel_to(hand, LEAST, marker, at * LEAST.h, (at + 0.06f) * LEAST.h)) {
+				continue;
+			}
+			hand.press(marker);
+			hand.pause(0.6);
+			++opened;
+			check_within(hand, LEAST, std::string(marker) + " open at " + std::to_string(at));
+			hand.press(marker); // (shut again)
+			hand.pause(0.4);
+		}
+	}
+	CHECK(opened >= 1);
+}
+
+TEST_CASE("reference body: with the search open a page scrolled under it moves the list as the button moves: no frame jumps it (SM1) (Stage 1649)") {
+	Hand hand;
+	open_silver(hand);
+	REQUIRE(wheel_to(hand, MID, "page:predict:with", 0.2f * MID.h, 0.45f * MID.h)); // (the list opens under the button)
+	hand.press("page:predict:with");
+	hand.type("nacl");
+	hand.pause(1.0);
+	float lx = 0.0f, ly = 0.0f, bx = 0.0f, by = 0.0f;
+	REQUIRE(hand.seen("page:predict:pick:sodium_chloride_aq", lx, ly));
+	REQUIRE(hand.seen("page:predict:with", bx, by));
+	CHECK(ly > by);
+	// the page scrolled back up (the button goes down the tab, past where the list would no longer fit under it), a frame at a time
+	hand.glide(MID.x + MID.w * 0.5f, MID.y + MID.h * 0.5f, 0.3);
+	float worst = 0.0f, last = ly;
+	for (int notch = 0; notch < 14; ++notch) {
+		hand.ui->zoom(hand.x, hand.y, 1.1f);
+		for (int k = 0; k < 20; ++k) {
+			hand.frame();
+			float nx = 0.0f, ny = 0.0f;
+			if (hand.seen("page:predict:pick:sodium_chloride_aq", nx, ny)) {
+				worst = std::max(worst, std::fabs(ny - last));
+				last = ny;
+			}
+		}
+	}
+	CHECK_MESSAGE(worst <= 8.0f, "the list moved " << worst << " px in a frame");
 }
