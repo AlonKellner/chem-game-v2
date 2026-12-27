@@ -947,6 +947,9 @@ struct OpticsRay {
 };
 // which body of the scene an item is (by its id, as its tag was made from it), or -1
 int optics_body(const OpticsScene &scene, const std::string &id);
+// (Stage 1636) which body of the scene a part drawn of an item is (its `who/role`, as ui_compose names it: a probe's
+// "viewer/probe cable 3"), or -1
+int optics_part(const OpticsScene &scene, const std::string &who_role);
 // by the pass's own tracer (native/game/shader/optics_pixel.glsl, in float64), and by the truth's
 OpticsRay optics_ray(const OpticsScene &scene, double x, double y, double nm);
 // (Stage 114) the same ray by the walk the GPU runs where no body stands in another (the per-pixel source compiled

@@ -277,6 +277,16 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1650.3 (2026-12-27, Stage 1636; what was lifted leaves the bench's layer only where nothing is under it)
+
+- **What was lifted leaves the bench's layer only where nothing is under it** (GAME_SPEC 0.1632.0, §12.3 "A layer is
+  only a depth"; `docs/TDD_1636_SM1_ROWS.md`): in flames, the barium lifted from under the viewer's probe cable went up
+  to the hand's layer at once, and the cable seen through it changed at once (main's walk 52045730524, step 21, by
+  110.9 over 2 tiles). What stood on the bench's layer in the scene before stays there while its picture is over a
+  bar of the bench's (a rod, a clamp, a probe's cable), as a bar seen through glass is traced one way within a layer
+  and another from the layer in front. Test: `test_sm1_rows.cpp`, the barium carried at a person's
+  pace; the walk's helper shared (`sm1_walk.hpp`); `chem_tool smooth` names a probe's parts.
+
 ## 0.1650.2 (2026-12-23, Stage 890; iron rusts, and iron(II) turns to rust, by the oxygen in its water)
 
 - `docs/TDD_890_IRON_RUSTS.md`. Iron in water under air loses about 0.1 mm a year, none with no oxygen; iron(II) goes to iron(III) hydroxide by
