@@ -86,4 +86,8 @@ gate passed with it; the tool itself was not run). The 1 % `foreign` share and t
 
 ## Proof the tests can fail
 
-(Filled from the run named below.)
+A worktree snapshot of the last round's tests with `mixtures.cpp` changed so that the foreign check is always true (the solution's `dissolved - solutes` test dropped, the gas's
+remainder test returning true) and a share's tolerance of 1 or more accepted, run on the runners as `make remote-check LTC='*(Stage 1622)*'` (GitHub Actions run 52061238660,
+`run/stage-1622/b814b7ba4`): 2 of 7 cases failed, 5 assertions: helium at 1.3 % of the gas still read as air; a second salt at 2 % of the dissolved mass (and the older 46 % case)
+still read as brine; a share tolerance of 1 not refused. The good file passed the same filter after it (see the runs of the last round). The cases that `foreign` alone decides
+cannot pass with the check removed.
