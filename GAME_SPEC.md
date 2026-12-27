@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1672.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1672.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9245,11 +9245,12 @@ stand on.
   and a `"section"` the catalogue has, and may give `"hints"` (asked for one at a time) and `"explain"` (an optional
   walk-through of its solution), which session Puzzle's help layer writes and draws. Each puzzle is opened as an
   experiment is, and a catalogue with one that is not, or one without a kind or a known section, is refused whole.
-  (Stage 1365, the user's look of 2026-12-25) A puzzle's `"number"` is its number in the walk-throughs, shown before its
-  title in the list and on its card ("48. Green"), so the user's notes, the reports and the docs use one number; every
-  number and title is held to the walk-throughs' headings by a test, and changes only with the user's word. (Stage 1470) A
-  puzzle put between two carries the walk-throughs' letter, its number a string of digits and one lower-case letter
-  ("19a. Heavier water"), until the one renumbering; any other string is refused.
+  (Stage 1365, the user's look of 2026-12-25) A puzzle's `"number"` is its number in the walk-throughs, a label of the docs
+  (held to the walk-throughs' headings by a test; Stage 1470: digits and one lower-case letter, "19a", for one put between two).
+  (Stage 1648, the user, 2026-12-27: "the index should be the actual index along the sequence") the screen does not show that
+  label: it numbers the puzzles 1 to N by their place in the list, kept so by the list itself ("1. Carry it safely"), renumbering
+  as a puzzle is added, removed or moved; saves, hints and code key by id, and `docs/roadmap/PUZZLE_PLACES.md` maps place, label,
+  id and title (held by a test). `chem_tool play --sequence N` takes the place too.
   Solved is chem-progress/1's, as an experiment's done (`Ui::puzzle_list`). Its benches are in `data/puzzles/`, their
   goals on bench vessels (§13.5). The first two: `pour_apart` (1, three liquids, three cups) and `one_cup_short` (2,
   one cup short), each solved in `test_puzzles.cpp` by its walkthrough's steps.
@@ -9271,13 +9272,13 @@ stand on.
   **In sequence** (Stage 1435, `docs/TDD_1435_PUZZLE_SEQUENCE.md`; the user's R-PUZ-SEQ). The puzzles' list has a
   switch, "in order", off by default (every puzzle open, as above). On, a puzzle is open when it is solved, is the
   first, follows a solved one, or comes no later than the one the player was let in up to (`"reached"`, a headless
-  start at puzzle N); any other is locked, and its row says so ("locked: solve 2. One cup short first"), a press on it
+  start at puzzle N); any other is locked, and its row says so ("locked: solve 3. One cup short first"), a press on it
   saying why and opening nothing. The puzzle's card has "previous" and "next", each telling where it goes or why it
   is locked; next opens only once this puzzle is solved, however it was solved. Solving says once "Solved. Next is
   open: <title>", and a puzzle opened by them says its title and goals. A solved puzzle stays solved; previous and
   next open the bench fresh; reset resets this puzzle alone. The switch and `"reached"` are kept in chem-progress/1
   (`"in_order"`, `"reached"`), so a restart keeps them. `chem_tool play --sequence [PUZZLE] --progress FILE` plays it
-  headless: from PUZZLE (an id or its number) or the first not solved, FILE read at the start and written at each
+  headless: from PUZZLE (an id or its place in the sequence) or the first not solved, FILE read at the start and written at each
   change.
   **Every one can be solved** (Stage 1439, §18 PZ1; the user's R-PUZ-SEQ, so a playtester's failure is about teaching, never
   about a puzzle that cannot be finished): each listed puzzle has a solution in `native/tests/data/puzzle_solutions.json`,
