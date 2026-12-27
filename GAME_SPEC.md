@@ -9050,7 +9050,16 @@ does not judge the player: it says what is wanted, and whether what is there mee
   "blue", "purplish blue", "grey"): 1 where daylight through the vessel's liquid is named so, 0 where not, none without a
   liquid. A goal's term asks it with `at_least 1` (is) or `below 1` (is not); its slot says "is purplish blue" or "is not
   yellowish pink", and with a vessel in it, the colour it is now. Another name is refused, naming the 29.
-- **A spoilt bench** (Stage 1209, `docs/TDD_1209_SPOILT_BENCH.md`; puzzle system 7, the user's iteration-2 notes: "a
+- **A safety goal** (Stage 1644; `docs/TDD_1644_THE_WORST_BAR.md`). A goal's term whose quantity is one of the person's four
+bars (§13.24) is judged by the WORST that bar has read while the bench has been open, not by its reading of the moment: the
+bars fill again once nothing is harming the person, so a goal read in the moment is met again minutes after a burn, and a
+puzzle could be passed by standing still. What a safety goal asks is that nothing reached the person at all, so it asks of
+the worst (`GoalTerm::worst`, saved). Only the person's bars: a beaker lifted off its mark and set back is no mistake
+remembered for ever. A goal or a spoil that names neither an item nor a slot is about the PERSON, and its terms are read
+with no item -- before Stage 1644 such a goal could never hold at all, a bench being able to declare "no heat reaches the
+hands" and be told nothing.
+
+**A spoilt bench** (Stage 1209, `docs/TDD_1209_SPOILT_BENCH.md`; puzzle system 7, the user's iteration-2 notes: "a
   ruined bench offers a hint that fits the mistake"; the inbox's answer to q1084: declared failures only). A bench may
   list `"spoils"`: mistakes it declares, each with a goal's terms, `item` and `for_s`, no slot, and a `"hint"`. Once
   one is met the bench is spoilt for good (pouring back does not mend it), said once as a warning ("the bench is

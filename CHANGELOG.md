@@ -1,5 +1,28 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1644; a safety goal judged by its bar's worst, and puzzle 2a mended)
+
+- **Stage 1551's claim that bare hands can no longer carry 2a's beaker was false.** Watch played the
+  puzzle and read the goals: a bare carry of 0.83 to 4 s leaves the hands at 88 to 51 %, never under
+  the old goal's half, and all three goals were met every time; and after a 12 s carry that does empty
+  the bar, 330 s of standing still heals it and the goals pass again. Stage 1551's own test held the
+  beaker for a chosen 12 s and read the BAR it was built around, so it could only confirm the number
+  already believed.
+- **The burn law does not move**: a one-second grip of 82 °C glass truly does little, and punishing it
+  would be tuning. What was wrong is the judging. A term whose quantity is one of the person's four
+  bars is now judged by the WORST that bar has read while the bench has been open (`GoalTerm::worst`,
+  saved), so a bar that fills again cannot pass a puzzle by standing still. Only the person's bars.
+- **A latent defect mended**: `goal_holds` resolved a vessel first and returned false when there was
+  none, so a goal or spoil naming no item and no slot could never hold -- a bench could declare "no
+  heat reaches the hands" and be told nothing at all. Its terms are now read with no item.
+- 2a's goals are at 0.99, worded "no heat reaches the hands": a rule of the bench, never a claim of
+  injury (`data/burn.json` puts reversible injury at a bar of 47 %). Puzzle's half, merged.
+- The inbox's data-only route was tried first and does not fit: four spoils at 0.99 fire on the FIRST
+  touch, and the spoilt card then covers the screen mid-carry, hiding the goal strip and the bars.
+- Bare-handed the hands read 89 % and the goals are unmet; after 400 s standing still the bar is whole
+  and the goals are still unmet; gloved, they are met. The other puzzle suites pass unchanged (38
+  cases, 7316 assertions).
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
