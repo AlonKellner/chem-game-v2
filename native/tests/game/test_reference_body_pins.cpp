@@ -139,3 +139,58 @@ TEST_CASE("reference body: the notebook's compendium is what it was: its list, a
 	REQUIRE(other.ui->compendium_page() == "element:Cu");
 	pinned(other, "an element's page", PIN_ELEMENT);
 }
+
+namespace {
+
+// the notebook's silver nitrate page, opened by the hand (the notebook's own, no tab)
+void open_silver_in_notebook(Hand &hand) {
+	hand.remember(progress_of({ "silver_nitrate_aq", "sodium_chloride_aq" }, {}));
+	hand.open_compendium();
+	hand.pause(0.5);
+	hand.press("compendium:search");
+	hand.type("agno");
+	hand.pause(1.0);
+	hand.press("compendium:open:silver_nitrate_aq");
+	hand.pause(0.5);
+	REQUIRE(hand.ui->compendium_page() == "silver_nitrate_aq");
+}
+
+// the page read down by the wheel, a notch at a time, as far as it goes (the button is as low in the notebook's view as it can be)
+void read_down(Hand &hand) {
+	const Origin o = origin_of(hand);
+	hand.glide(o.x + 265.0f, o.y + 500.0f, 0.3);
+	for (int notch = 0; notch < 40; ++notch) {
+		hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
+		hand.pause(0.45);
+	}
+}
+
+// the pins of the search over the notebook's page, made on origin/main before the stage's list was touched: the button (a) as it stands as the page opens, (b) the page read down
+constexpr uint64_t PIN_WITH_HIGH = 0x0ull, PIN_WITH_LOW = 0x0ull;
+
+} // namespace
+
+TEST_CASE("reference body: the notebook's \"with\" search is where main put it: the list's commands, with the button as the page opens and with the page read down (Stage 1649)") {
+	for (const bool low : { false, true }) {
+		CAPTURE(low);
+		Hand hand;
+		open_silver_in_notebook(hand);
+		if (low) {
+			read_down(hand);
+		}
+		float bx = 0.0f, by = 0.0f;
+		REQUIRE(hand.seen("page:predict:with", bx, by));
+		hand.press("page:predict:with");
+		hand.type("nacl");
+		hand.pause(1.0);
+		float sx = 0.0f, sy = 0.0f, px = 0.0f, py = 0.0f;
+		REQUIRE(hand.seen("page:predict:search", sx, sy));
+		REQUIRE(hand.seen("page:predict:pick:sodium_chloride_aq", px, py));
+		const Origin o = origin_of(hand);
+		MESSAGE((low ? "read down" : "as opened") << ": the button at " << bx - o.x << ", " << by - o.y << "; the search at " << sx - o.x << ", " << sy - o.y << "; the choice at " << px - o.x << ", " << py - o.y);
+		// the list hangs under its button, as main's sums put it: the field 4 px under the button's foot, the first row under the field
+		CHECK(sy > by);
+		CHECK(py > sy);
+		pinned(hand, low ? "the search, the page read down" : "the search, the page as opened", low ? PIN_WITH_LOW : PIN_WITH_HIGH);
+	}
+}

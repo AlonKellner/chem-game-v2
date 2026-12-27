@@ -886,3 +886,57 @@ TEST_CASE("reference body: the least rectangle at any width shows the body: the 
 	CHECK_MESSAGE(refused == 0, refused << " of " << tried << " widths' least rectangles are refused, the first at " << first_refused);
 }
 
+namespace {
+
+// the "with" choice picked by the pointer, as main does it: its button pressed, "nacl" typed, the choice found where the screen shows it and
+// pressed; the list shuts and the button says the choice (Stage 1649: main's behaviour, in every host the body is shown in)
+void pick_with_choice(Hand &hand) {
+	hand.press("page:predict:with");
+	hand.type("nacl");
+	hand.pause(1.0);
+	REQUIRE_MESSAGE(hand.seen("page:predict:pick:sodium_chloride_aq"), "the search offers no sodium chloride");
+	hand.press("page:predict:pick:sodium_chloride_aq");
+	hand.pause(0.5);
+	const std::optional<lab::a11y::Element> with = element_of(hand, "page:predict:with");
+	REQUIRE(with.has_value());
+	CHECK_MESSAGE(with->value != "", "the \"with\" choice was not taken: its button says nothing");
+	CHECK_FALSE(hand.seen("page:predict:pick:sodium_chloride_aq"));
+}
+
+} // namespace
+
+TEST_CASE("reference body: the \"with\" choice is picked by the pointer in the notebook, as on main (Stage 1649)") {
+	Hand hand;
+	hand.remember(progress_of({ "silver_nitrate_aq", "sodium_chloride_aq" }, {}));
+	hand.open_compendium();
+	hand.pause(0.5);
+	hand.press("compendium:search");
+	hand.type("agno");
+	hand.pause(1.0);
+	hand.press("compendium:open:silver_nitrate_aq");
+	hand.pause(0.5);
+	REQUIRE(hand.ui->compendium_page() == "silver_nitrate_aq");
+	pick_with_choice(hand);
+}
+
+TEST_CASE("reference body: the \"with\" choice is picked by the pointer in the tab, as on main in the notebook (Stage 1649)") {
+	Hand hand;
+	open_silver(hand);
+	pick_with_choice(hand);
+	check_within(hand, MID, "the second chosen");
+}
+
+TEST_CASE("reference body: the \"with\" choice is picked by the pointer in the notebook of a pair side by side, as on main: a press is a half's point, not the window's (Stage 1649)") {
+	Hand hand("data/benches/combustion_ideal.json");
+	REQUIRE_MESSAGE(nlohmann::json::parse(hand.ui->screen_work()).value("sides_shown", false), "the bench opened no pair side by side");
+	hand.remember(progress_of({ "silver_nitrate_aq", "sodium_chloride_aq" }, {}));
+	hand.open_compendium();
+	hand.pause(0.5);
+	hand.press("compendium:search");
+	hand.type("agno");
+	hand.pause(1.0);
+	hand.press("compendium:open:silver_nitrate_aq");
+	hand.pause(0.5);
+	REQUIRE(hand.ui->compendium_page() == "silver_nitrate_aq");
+	pick_with_choice(hand);
+}
