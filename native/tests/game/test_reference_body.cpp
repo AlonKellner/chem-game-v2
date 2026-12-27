@@ -1055,7 +1055,7 @@ TEST_CASE("reference body: in the tab a source's box shows only while its marker
 	REQUIRE_MESSAGE(fine, "the page moved " << design_step << " design px a frame: not a step under the fade's width (14)");
 	const int bound = static_cast<int>(std::ceil(255.0f * design_step / 14.0f)) + 2;
 	CHECK_MESSAGE(worst <= bound, "the box's alpha moved " << worst << " in a frame as its marker left, a step of " << design_step << " design px allows " << bound);
-	for (int k = 0; k < 3; ++k) { // (a little further: not even its edge)
+	for (int k = 0; k < 40; ++k) { // (the page read to its end: the marker, near its top, wholly out of the view, not at its edge)
 		hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
 		hand.pause(0.45);
 	}
@@ -1116,16 +1116,9 @@ TEST_CASE("reference body: a press on a source's box that is half faded, its mar
 	hand.pause(0.1);
 	hand.click();
 	hand.pause(0.6);
-	// the page read back until the marker is in view: the box that took the press would be open still, and it was not the box's to take
-	bool back = false;
-	for (int notch = 0; notch < 80 && !back; ++notch) {
-		hand.ui->zoom(hand.x, hand.y, 1.1f);
-		hand.pause(0.45);
-		back = hand.seen("page:source:molar_mass");
-	}
-	REQUIRE(back);
-	hand.pause(0.6);
-	CHECK_MESSAGE(cite_name(hand) != cite, "the half-faded box took the press: it is open still");
+	// the press went to what lies under the box: the box is shut and fades out (a box that took the press is open, half faded, still)
+	const int after = box_alpha(hand, texts);
+	CHECK_MESSAGE(after == 0, "the half-faded box took the press: its text is still drawn at alpha " << after);
 }
 
 TEST_CASE("reference body: a source open inside a calculator's answer, the answer worked out again: no card is painted outside the tab as the marker goes (RB1) (Stage 1649)") {
@@ -1156,13 +1149,23 @@ TEST_CASE("reference body: a source open inside a calculator's answer, the answe
 	hand.glide(rx, ry, 0.4);
 	hand.pause(0.1);
 	hand.held = true;
-	for (int k = 0; k < 40; ++k) {
+	const auto t0 = std::chrono::steady_clock::now();
+	int frames = 0;
+	bool answered = false;
+	while (std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() < 20.0) { // (the answer comes in the wall's time: every frame till it is back)
 		hand.frame();
 		hand.held = false;
 		const Extra body = body_of(hand, MID);
 		const std::string bad = check_RB1(body.list, body.first, body.count, MID);
-		CHECK_MESSAGE(bad == "", "frame " << k << " after the press: " << bad);
+		CHECK_MESSAGE(bad == "", "frame " << frames << " after the press: " << bad);
+		++frames;
+		if (frames > 30 && hand.seen("page:predict:result")) {
+			answered = true;
+			break;
+		}
+		std::this_thread::sleep_for(std::chrono::milliseconds(16));
 	}
+	CHECK(answered);
 }
 
 TEST_CASE("reference body: a tab at the notebook's own corner and size is a tab: the table has its button back to the list, and the search list is held within it (Stage 1649)") {
@@ -1192,7 +1195,8 @@ TEST_CASE("reference body: a tab at the notebook's own corner and size is a tab:
 	hand.pause(1.0);
 	check_within(hand, corner, "the search open, its button low in a tab at the notebook's corner");
 	// (the body's buttons are no part of the details' column, here too: the screen is the same with the tab shut as open, but for the tab's own commands)
-	hand.press("page:predict:with"); // (shut)
+	hand.ui->key(lab::Ui::KeyEscape); // (the search shut: it stands over its button here)
+	hand.pause(0.6);
 	hand.press("page:back");
 	hand.pause(0.6);
 	check_within(hand, corner, "the list again, in a tab at the notebook's corner");
