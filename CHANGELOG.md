@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1662.4 (2026-12-27, Stage 1660; copper_cycle's shares are measured again)
+
+- `docs/TDD_1660_THE_FIRST_THAT_PLAYS.md`. Where an experiment does not play with every reason off, `chem_tool shares` looks for the first
+  reason whose being on lets it play, and now stops there. It says each run's CPU, lab time and why it did not play. No lab behaviour changes.
+
 ## 0.1662.3 (2026-12-27, Stage 1658; the layers bar has its boundaries)
 
 - **A line between every two layers of a vessel's bar** (GAME_SPEC §13.26, "The layers bar's boundaries";
