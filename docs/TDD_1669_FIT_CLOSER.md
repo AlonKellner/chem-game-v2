@@ -63,7 +63,9 @@ gestures_4 `spectro_take_out`, ...). Each was a lesson or a test needing a squar
 the screen, so the rule is the user's own: "the grid is the definition of the level bounds" and "on most levels, the default
 view fits the entire grid": `default_view` fits the level's bounds (`view_limit`: the grid and what is placed past it)
 with `FIT_MARGIN` (a twentieth), where the screen allows, never farther than the grid whole, so the opening view of a level with
-something placed is the grid whole (1.58x for a 56 x 30 grid), the farthest zoom out. No test's measure changed for it: the three
+something placed is the grid whole (1.58x for a 56 x 30 grid), the farthest zoom out. **The fit command is a second view** (note 4's third part, "fit should be closer"): the top bar's "fit" (`Impl::fit_view`) is what is placed with `FIT_MARGIN` (a twentieth of its size) more on every side, no closer than `FIT_MOST`, never wider than the grid, and is shown wherever the view is not it (also at the opening view when the content is compact); Home, Ctrl/Cmd+0 and a reset are the opening view (the grid whole). Not done: a lesson's active target squares are not yet added to the fit's box. `test_view.cpp`'s Stage 42 case changed with it (the user, play note 4, 2026-12-27): at the first view "fit" is shown (it was hidden: the fit was the first view), and pressed it is closer than the first view (`>` its scale, `<= FIT_MOST`; it was `== first`). The 'whole' button is unchanged (1x, the screen's whole room: the user's note on the farthest zoom is the wheel's and the hand's; to ask).
+
+No other test's measure changed: the three
 tests changed in the first mend (`ui_tap_held`, `puddles`, `knob_area_screen`) and the author mode's own first view are
 back as they were on main. Nothing is special-cased: an empty bench opens as before (its middle, 2x).
 
