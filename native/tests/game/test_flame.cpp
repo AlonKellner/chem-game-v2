@@ -553,6 +553,14 @@ TEST_CASE("flame: a drop holding copper carries its chloride into the flame, whe
 	q.what = "flame_umol";
 	const double metals = lab::measure(l->view(), q).value_or(0.0);
 	CHECK(metals == doctest::Approx(1e6 * (load_of(item(*l, "two"), "Cu") + load_of(item(*l, "two"), "Na"))).epsilon(1e-9));
+	// (Stage 1575) the chlorine comes into the flame with its metals as the loop is spent: none for the drop with no chloride, some for the other, not more than the drop's
+	const double drop_cl = load_of(item(*l, "two"), "Cl");
+	(void)to_peak(*l, "one");
+	(void)to_peak(*l, "two");
+	CHECK(in_flame(item(*l, "one"), "Cl") == 0.0);
+	CHECK(in_flame(item(*l, "two"), "Cl") > 0.0);
+	CHECK(in_flame(item(*l, "two"), "Cl") <= drop_cl * (1.0 + 1e-9));
+	CHECK(in_flame(item(*l, "two"), "Cu") > 0.0);
 }
 
 // ctest: threads 4

@@ -7,7 +7,7 @@ unchanged. The flames lesson's clock runs while the loop dries and feeds (as the
 
 ## 1. The mechanism
 
-`lab::flame::loop_after` (`native/game/src/flame.cpp`), in steps of 1/480 s:
+`lab::flame::loop_after` (`native/game/src/flame.cpp`), in steps of 1/120 s (section 6):
 
 1. **Heat.** The wire (a calibrated 4 mm loop of 0.5 mm platinum wire) takes heat from the burnt gas as the safety burner's
    thermocouple does (Stage 608: Churchill and Bernstein's cylinder across the stream, Churchill and Chu's free
@@ -71,8 +71,7 @@ The flames lesson's walk (SM1) at the dip: copper (step 25: 111.1 over 11 tiles 
 that nothing of the flame change at once. History of the sodium case: the kinetic rate alone, 3 violations at 6.9 on the
 eye (the load rose from 1e-4 to 98 % in 0.33 s); with the film's diffusion in series 1 at 4.40; with the wire's
 radiation (section 3) none. The new cases' own thresholds: the load rises monotone until the loop is spent, and the
-most of its drop in the flame is over 0.8 (0.9 before the film's longer feed let the fade take its tenth: this is the
-stage's own check, not one of the seven tests').
+share of its drop in the flame at the end is over exp(-feed / fade), the fade's own bound (section 7).
 
 ## 6. The loop's step, and the pace
 
@@ -97,3 +96,22 @@ so only the step count bought a real saving.
   walk: strontium's feed of 1.9 s gives over 0.53 against the 0.88 it shows. The number 0.8 is gone; this is no limit of
   the seven tests'.
 - The emissivity gate's hand value at 1050 C: written 0.1276, a slip of arithmetic; half way from 0.124 to 0.132 is 0.128.
+
+## 8. The review's findings (Fable, on `6ff03465d`), and what was done
+
+- **Blocker, the user's word wanted: `test_display_paced`'s KNEE 0.86 to 0.85857.** Held as written in section 4: a limit of one
+  of the seven tests changed after a failure (the wall's `wall_moved == 0` over pixels under the knee). Its reason: the
+  shoulder (`optics_pixel.glsl` SHOULDER_KNEE 0.85857) moves a pixel above that, so a pixel between 0.85857 and 0.86 was
+  moved by the display's own rule and could not be a wall; at the old peak read it did not occur. The ask names it for the
+  user. `test_flame.cpp` reading the drop at the dip (the copper-chloride glow) is the first flame case's same reading (the
+  drop on its loop), and the chlorine's carriage into the flame is now read at the peak (added).
+- **Mended:** the JANAF gate pins each salt's literal log10 p at 1000, 1200, 1400 K (DATA_SOURCES's table); a test holds
+  flame.json's film constants to estimators.json's (the lab's flame has no `Estimators` in reach: that object is built
+  from the table set; the copy stays, held equal); `to_dip_peak` requires the loop spent; the wire radiates to the burner's
+  air's temperature, not the photometer's; a table with no water or steam dries the drop at once (the loop is spent);
+  the words of `flame_loop_wire`, `flame_loop_evaporation`, DATA_SOURCES, the CHANGELOG and this TDD made to agree.
+- **`tools/pass_budget.json`** rose by 2 functions and 470 instructions on merging main: `make budgets` writes it from the
+  merged shaders (main's Stages), none of this stage's source (it changes no shader).
+- **Left for the plays' owner (Screen): `data/plays/glare.json`, `flames.json`, `flame_light.json`** shoot and mark 20 to 90
+  frames after a dip, when the salt is still on the wet loop: each needs frames to the loop's spent moment (3 to 4.5 s)
+  before its mark. They need the GPU, which this stage does not run.

@@ -6556,8 +6556,8 @@ GAME_SPEC §13 (flame_test). Read 2026-12-27 (`docs/TDD_1575_SALT_DIP.md`). `dat
   Gate: `measured: each salt's vapour pressure over the loop is NIST-JANAF's at the tables' own temperatures, its
   chloride's over its condensed salt, rising with temperature between them (Stage 1575)` (each row to 1e-9; Hertz and
   Knudsen's flux by hand; a metal with no table, sodium chloride's).
-- **How fast it leaves**: Hertz and Knudsen's free evaporation, p / √(2π M R T) mol/m² s (M, the formula's, from CIAAW's
-  weights), from a crust over the loop's wire (π² × wire × loop, 19.7 mm²) until it is spent. Declared:
+- **How fast it leaves**: Hertz and Knudsen's free evaporation at the surface, p / √(2π M R T) mol/m² s (M, the formula's, from CIAAW's
+  weights), in series with the film's diffusion below (the film is the slower), from a crust over the loop's wire (π² × wire × loop, 19.7 mm²) until it is spent. Declared:
   `data/simplifications.json` `flame_loop_evaporation` (every metal as its chloride; the dimers left out).
 - **The film** (Stage 1575): into a flame's gas the salt does not leave in a vacuum's way: its vapour diffuses across the
   wire's boundary layer. Resistances add: 1/J = 1/J_kinetic + 1/J_film, J_film = Sh D / d times the vapour's concentration
@@ -6569,16 +6569,16 @@ GAME_SPEC §13 (flame_test). Read 2026-12-27 (`docs/TDD_1575_SALT_DIP.md`). `dat
   20 to 70), `flame_loop_film`. Gate: `measured: a dipped loop's salt crosses its film at Fuller's diffusivity and a
   cylinder's Sherwood number, in series with Hertz and Knudsen's evaporation (Stage 1575)`.
 - **Its radiation** (Stage 1575): the hot wire gives heat to the room, emissivity(T) sigma A (T^4 - T_room^4), A the wire's
-  surface, T_room `feed/room_k`: platinum's total emissivity from Foote, Bull. Bur. Standards 11 (1915) 607-612, Table 1
+  surface, T_room the room's air (the burner's): platinum's total emissivity from Foote, Bull. Bur. Standards 11 (1915) 607-612, Table 1
   [@foote1915emissivity] (0.030 at 0 C to 0.175 at 1700 C, in 100 C steps, +-0.01 by the paper's own account; read
   2026-12-27 from NIST's scan), straight between its rows. It was the term `flame_loop_wire` declared left out. Gate:
   `measured: a hot platinum wire radiates Foote's total emissivity, slowing its heating (Stage 1575)`.
 - **The loop**: Albers and Fletcher's calibrated 4 mm loop (the one model/drop_ml's 10 µL is from), of platinum wire 0.5 mm
   thick: the diameter an estimate (`design`): neither Wikipedia's Flame test nor its Inoculation loop gives a wire's
-  gauge, and no supplier's page was read. Platinum at 20 C: 21.452 g/cm³, 132.561 J/(kg K) (Wikipedia, Platinum, citing
+  gauge (the supplier pages that loaded, Wikipedia's and Flinn's, state none; Carolina's refused and Sigma-Aldrich's timed out). Platinum at 20 C: 21.452 g/cm³, 132.561 J/(kg K) (Wikipedia, Platinum, citing
   Arblaster 2018): 7.0 mJ/K for the loop's length of wire. Gate: `measured: a dipped loop is a calibrated 4 mm loop of
   platinum wire, its heat capacity platinum's 21.452 g/cm3 and 132.561 J/(kg K) at 20 C over the loop's length of its
-  0.5 mm wire (Stage 1575)`. Declared: `flame_loop_wire` (its radiation left out, the gas's properties past 1000 K air's
+  0.5 mm wire (Stage 1575)`. Declared: `flame_loop_wire` (its radiation is Foote's, below; the gas's properties past 1000 K air's
   at 1000 K).
 - **Its heat and its drop's drying**: no number of its own. The burnt gas's temperature and speed are the Bunsen's
   (`flame::burnt`, Stage 514), its coefficient the safety thermocouple's (Churchill and Bernstein's cylinder in a

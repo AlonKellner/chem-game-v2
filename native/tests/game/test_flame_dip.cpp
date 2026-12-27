@@ -17,7 +17,10 @@
 
 #include <doctest/doctest.h>
 
+#include <array>
 #include <atomic>
+#include <map>
+#include <nlohmann/json.hpp>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -135,6 +138,14 @@ TEST_CASE("flames: sodium dipped into the flame at a person's pace comes into it
 TEST_CASE("measured: each salt's vapour pressure over the loop is NIST-JANAF's at the tables' own temperatures, its chloride's over its condensed salt, rising with temperature between them (Stage 1575)") {
 	// log10 p (bar) = the gas's log Kf less the condensed salt's: NaCl Cl-056/Cl-055, KCl Cl-039/Cl-038, LiCl
 	// Cl-044/Cl-043, CaCl2 Ca-012/Ca-011, SrCl2 Cl-122/Cl-121, BaCl2 Ba-016/Ba-015, CuCl Cl-012/Cl-011
+	// the literal log10 p (bar) at 1000, 1200 and 1400 K, DATA_SOURCES.md's table of them (made from the tables by hand, apart from the data)
+	const std::map<std::string, std::array<double, 3>> literal = { { "Na", { -4.212, -2.499, -1.386 } }, { "K", { -3.880, -2.268, -1.203 } }, { "Li", { -3.683, -2.152, -1.089 } },
+		{ "Ca", { -7.658, -5.155, -3.463 } }, { "Sr", { -8.690, -5.911, -4.069 } }, { "Ba", { -8.810, -5.855, -3.985 } }, { "Cu", { -4.927, -3.199, -2.001 } } };
+	for (const auto &[el, want] : literal) {
+		for (size_t k = 0; k < 3; ++k) {
+			CHECK(std::log10(lab::flame::salt_vapour_pa(el, 1000.0 + 200.0 * static_cast<double>(k)) / 1e5) == doctest::Approx(want[k]).epsilon(1e-3));
+		}
+	}
 	for (const char *el : { "Na", "K", "Li", "Ca", "Sr", "Ba", "Cu" }) {
 		const std::vector<std::pair<double, double>> rows = lab::flame::salt_rows(el);
 		REQUIRE(rows.size() == 3);
@@ -260,7 +271,7 @@ TEST_CASE("flames: a loop's heating and leaving are the same at 120 steps a seco
 			std::vector<std::pair<std::string, double>> load;
 			double t = 0.0;
 			for (; t < 60.0 && !bead.metals.empty(); t += 0.05) {
-				lab::flame::loop_after(bead, load, water, 1900.0, 1.0, 0.05, k == 0 ? 480.0 : 120.0);
+				lab::flame::loop_after(bead, load, water, 1900.0, 1.0, 0.05, 293.15, k == 0 ? 480.0 : 120.0);
 			}
 			spent_at[k] = t;
 		}
@@ -269,4 +280,14 @@ TEST_CASE("flames: a loop's heating and leaving are the same at 120 steps a seco
 		CHECK(spent_at[0] < 60.0);
 		CHECK(spent_at[1] == doctest::Approx(spent_at[0]).epsilon(0.05));
 	}
+}
+
+TEST_CASE("measured: the film's Fuller constants are estimators.json's own, and Fuller's law gives the table's chlorine in air (Stage 1575)") {
+	// flame.json's loop/film copies estimators.json/fuller's constants (the lab's flame has no estimator in reach): they must not drift
+	const nlohmann::json est = nlohmann::json::parse(pupil::read("data/estimators.json")).at("fuller");
+	const nlohmann::json flame = nlohmann::json::parse(pupil::read("data/flame.json")).at("model").at("loop").at("film");
+	for (const char *k : { "constant", "power", "air_volume", "air_mass" }) {
+		CHECK(flame.at(k).get<double>() == est.at(k).get<double>());
+	}
+	CHECK(flame.at("vapour_volume").get<double>() == est.at("molecules").at("Cl2").get<double>());
 }

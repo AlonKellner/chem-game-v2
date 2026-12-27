@@ -1116,7 +1116,7 @@ double salt_leaves_in_film_mol_m2_s(const std::string &element, double wire_k, d
 	return kinetic > 0.0 && film > 0.0 ? 1.0 / (1.0 / kinetic + 1.0 / film) : 0.0; // (resistances add)
 }
 
-void loop_after(Bead &bead, std::vector<std::pair<std::string, double>> &load, const DropWater &water, double gas_k, double speed_m_s, double seconds, double steps_per_s) {
+void loop_after(Bead &bead, std::vector<std::pair<std::string, double>> &load, const DropWater &water, double gas_k, double speed_m_s, double seconds, double room_k, double steps_per_s) {
 	if (bead.metals.empty() || !(seconds > 0.0)) {
 		return;
 	}
@@ -1128,13 +1128,16 @@ void loop_after(Bead &bead, std::vector<std::pair<std::string, double>> &load, c
 	for (; n < steps && !bead.metals.empty(); ++n) {
 		// its heat: through its wire, a cylinder across the burnt gas's stream, and wet, its drop's too, a film across the
 		// loop (its two faces, the loop's breadth across the stream). Its water warms to its boiling point, then boils
-		const bool wet = bead.water_mol > 0.0;
+		const bool wet = bead.water_mol > 0.0 && water.boil_k > 0.0 && water.boils_j_mol > 0.0; // (a table with no water or steam: the drop dries at once)
+		if (!wet) {
+			bead.water_mol = 0.0;
+		}
 		Safety wire, film;
 		wire.diameter = l.wire_m;
 		film.diameter = l.loop_m;
 		const double w_k = tip_w_m2_k(wire, bead.kelvin, gas_k, speed_m_s) * wire_m2 + (wet ? tip_w_m2_k(film, bead.kelvin, gas_k, speed_m_s) * film_m2 : 0.0);
 		constexpr double SIGMA = 5.670374419e-8; // W/m^2 K^4 (CODATA 2018)
-		const double room = data().feed_room_k, t2 = bead.kelvin * bead.kelvin;
+		const double room = room_k, t2 = bead.kelvin * bead.kelvin;
 		double joules = (w_k * (gas_k - bead.kelvin) - loop_emissivity(bead.kelvin) * SIGMA * wire_m2 * (t2 * t2 - room * room * room * room)) * dt;
 		if (wet) {
 			const double c = l.wire_j_k + bead.water_mol * water.cp;

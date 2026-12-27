@@ -10,6 +10,8 @@
 #include "lab/a11y.hpp"
 #include "lab/ui.hpp"
 
+#include <doctest/doctest.h>
+
 #include <array>
 #include <string>
 #include <vector>
@@ -31,6 +33,7 @@ inline double to_dip_peak(lab::Ui &ui) {
 	for (; f < 36000 && loaded(); ++f) {
 		ui.frame(1.0 / 60.0);
 	}
+	REQUIRE_MESSAGE(!loaded(), "its loop never came to be spent");
 	return f / 60.0;
 }
 
