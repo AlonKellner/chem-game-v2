@@ -297,3 +297,10 @@ thread, and the volume ladder's logarithms are made once.
   at 1x, 614 in 9.33 s at 10x), so "within one step" in the test (the cap, speed / 60 s) is not the step actually taken: the
   disagreement, 0.21 s of 9.05 (2.3 %), is the lab's own step dependence (edges set from each step's starting temperatures,
   the patch's latex a step behind the flame's reach), not a burst-moment search error (the taut one agrees within 0.03 s).
+
+### Records made again (2026-12-27, on the runners: `make verify-record`)
+
+The balloon's rubber as cells of its own and its capacity at the law's limit move two experiments' digests: `demo` (every
+reading from its step 8 on, 86 of its readings lines, each within its instrument's resolution) and `fizz` (its digest only:
+its readings are as they were). No reading moved beyond its resolution: `make approvals` lists nothing for the user. The
+sessions' records (`bench/sessions/demo`, `pressure`) are the Mac's: made again after this line.
