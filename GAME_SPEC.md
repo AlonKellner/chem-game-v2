@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1621.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1620.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -11183,6 +11183,11 @@ page (row d), and a list of all would tell what the player has not met.
   eased over `FOCUS_FADE_S` from where they are (SM1), never past the first row or the last; a row is never shrunk, one
   part out of the list fades over 14 px; a footer counts the rows below and says "substances not yet met stay hidden".
   A press on a row pins its substance's card; its "›" at the row's right end opens its page (§13.28, Stage 1295).
+  (Stage 1613, SM1) A species met while the list is open (a vessel handled, a card read) lays the list anew as a search's change does:
+  the new rows fade in, the rows below glide to their places, a line of an empty list fades out (each over `FOCUS_FADE_S`), and the
+  list stays where it is scrolled (a search or a chip sends it to the top; a species met does not). A label only ions have turns "ions" on (whether or not it was) and lets go of the state filter and the search
+  only where they would leave the list empty. The label chips ease as the rows do: a new chip fades in, one that goes fades out, the
+  others glide, each by its name; a species met that adds neither a row nor a chip moves nothing. The calculator tab names the strip's entry as "compounds".
 - **Labels** (`data/labels.json`, `lab::compendium::labels_of`): each a rule over the species table's own facts, never a
   label written against a substance; the rules are the file's, in its order, from the IUPAC Gold Book (acid, base by the
   conjugate pair; ion, cation, anion, element) and Red Book (salt, hydroxide, oxide, hydrate; the collective names alkali
@@ -11386,7 +11391,7 @@ The prediction is the lab's side (Stage 1391); its screen, on a substance's page
   filled green kept for the action, "work it out" (`page:predict:run`). A page whose own substance may not be asked (an
   ion, a gas, water) says why in the box. No notebook tab: with Stage 1368's short tabs the row ends 4 px before the
   close ×, so the calculator tab carries one line instead, "what one substance does with another: on its page (the
-  compendium)", its last word a link to the compendium (`notebook:calc:compendium`).
+  compounds)", its last word, the strip's own word for the entry, a link to the compendium list (`notebook:calc:compendium`).
 - **Run off the frame**: "work it out" starts a `Job` with the player's memory and the sources. Past 0.3 s of the screen's
   clock with no answer, "working it out" fades in (`page:predict:working`, a turning quarter); the answer fades in where it
   was (0.3 s) and the parts under the box move as its height eases, at most 420 px a second (7 px a frame), never at once

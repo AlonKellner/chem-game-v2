@@ -680,3 +680,38 @@ TEST_CASE("reference pages: at a person's pace, the empty list's hint names the 
 	CHECK_MESSAGE(hand.alpha_of("elements: the periodic table") < 0, "the hint names a door the puzzle does not give");
 	CHECK(hand.alpha_of("no compound met yet") > 0);
 }
+
+// (Stage 1613, review 2) a page left open from the free lab into a puzzle that gives the calculator (so the prediction's key does not move) but not
+// "elements": the page's key holds the door, so the slot link is gone, and a press on it (by its name) does nothing: never a label's press
+TEST_CASE("reference pages: at a person's pace, an element's page left open into a puzzle that withholds the periodic table loses its slot link, and a press on its name does nothing (Stage 1613)") {
+	Hand hand;
+	std::string why;
+	REQUIRE_MESSAGE(hand.ui->set_progress(R"({"format":"chem-progress/1","done":[],"met":["copper_oxide","copper","water"]})", why), why);
+	hand.open_reference();
+	hand.press("notebook:ref:compendium");
+	hand.press("compendium:open:copper_oxide");
+	REQUIRE(hand.ui->compendium_page() == "copper_oxide");
+	float nx = 0.0f, ny = 0.0f;
+	REQUIRE(hand.seen("element:Cu", nx, ny));
+	hand.glide(nx, ny, 0.4);
+	hand.pause(0.6);
+	float ox = 0.0f, oy = 0.0f;
+	REQUIRE(hand.seen("page:open:element:Cu", ox, oy));
+	hand.glide(ox, oy, 0.4);
+	hand.pause(0.1);
+	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "page:open:element:Cu");
+	hand.click();
+	hand.pause(0.3);
+	REQUIRE(hand.ui->compendium_page() == "element:Cu");
+	REQUIRE(hand.seen("page:slot:Cu")); // (the free lab's door, on the page as it is built)
+	hand.press("notebook:close");
+	hand.open_puzzle(nlohmann::json::array({ "calculator" }));
+	hand.open_reference();
+	hand.pause(0.5);
+	REQUIRE_MESSAGE(hand.ui->compendium_page() == "element:Cu", "the page was not left open: " << hand.ui->compendium_page());
+	CHECK_FALSE(hand.seen("page:slot:Cu"));
+	hand.ui->press("page:slot:Cu");
+	hand.pause(0.5);
+	CHECK(hand.ui->compendium_page() == "element:Cu"); // (nothing happened: the page stays, no label's list)
+	CHECK(hand.ui->compendium_view() == "substances");
+}
