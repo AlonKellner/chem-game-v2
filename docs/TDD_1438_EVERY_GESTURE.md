@@ -60,3 +60,19 @@ Protective equipment and a fume hood are no gestures on main (Mishap, 2026-12-25
 ## Records
 
 None moves: marks are kept by the player by hand alone, and the screen keeps its commands only once asked.
+
+## Main merged after 779 (2026-12-27)
+
+- Main's gear (Stages 1550, 1559, 1570) puts the person's pill first in the Tab order: `focus_back` says "goggles",
+  `focus_keys` and `focus_arrows` take their old paths seven stops on.
+- `do lift`, `do set_down`: no gesture: the screen tells the lab what is in the hand (Stage 1559, `tell_hand`);
+  taking up and putting down are `take_up` and `put_down`.
+- `do wear`, `do take_off`, `gear`: not played, while no bench offers gear (each piece "not on this bench"; tested in
+  `test_gear_pill.cpp`, `test_gear.cpp`). The inbox's condition (q1748): the excuse ends by itself. `test_gestures.cpp`,
+  "wearing gear is excused as not played only while no bench offers gear", fails once any JSON under `data/` (its schemas
+  aside) holds a `gear` list that is not empty while the three are excused, naming Playtest to add the rows and scripts
+  (Puzzle's 2a, "Carry it safely", the first bench with gloves, after Mishap's 1551). Its self-test: a bench offering
+  gloves with the excuses kept is told; none offering, nothing. Planted on fizz (`"gear": ["gloves"]`), it fired on all
+  three.
+- Records: the times made again on the merged tip moved only main's drift (flames, oxygen_chlorate, specific_heat, as on
+  1616's merged tip): `data/times.json` stays main's.

@@ -4,9 +4,11 @@
 #include "pupil.hpp"
 
 #include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <regex>
 #include <set>
 #include <string>
@@ -25,6 +27,52 @@ gestures::List listed() {
 	std::optional<gestures::List> list = gestures::read(pupil::read("data/gestures.json"), why);
 	REQUIRE_MESSAGE(list.has_value(), why);
 	return *list;
+}
+
+// (Stage 1438, the inbox's condition q1748) wear, take_off and gear are excused as not played only while no bench offers
+// gear: the benches (any JSON under data/ but its schemas) with a "gear" list that is not empty
+std::vector<std::string> offering_gear() {
+	std::vector<std::string> out;
+	const std::filesystem::path root = std::filesystem::path(CHEM_REPO_ROOT) / "data";
+	for (const auto &f : std::filesystem::recursive_directory_iterator(root)) {
+		if (f.path().extension() != ".json" || f.path().string().find("/schema/") != std::string::npos) {
+			continue;
+		}
+		std::ifstream in(f.path());
+		const nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
+		bool offers = false;
+		const auto walk = [&](const auto &self, const nlohmann::json &v) -> void {
+			if (v.is_object()) {
+				for (auto it = v.begin(); it != v.end() && !offers; ++it) {
+					offers = (it.key() == "gear" && it.value().is_array() && !it.value().empty()) || offers;
+					self(self, it.value());
+				}
+			} else if (v.is_array()) {
+				for (const nlohmann::json &e : v) {
+					self(self, e);
+				}
+			}
+		};
+		walk(walk, j);
+		if (offers) {
+			out.push_back(std::filesystem::relative(f.path(), root.parent_path()).string());
+		}
+	}
+	return out;
+}
+
+std::vector<std::string> gear_excuses_expired(const gestures::List &list, const std::vector<std::string> &offering) {
+	std::vector<std::string> out;
+	if (offering.empty()) {
+		return out;
+	}
+	for (const char *excused : { "do wear", "do take_off", "gear" }) {
+		if (list.not_played.count(excused) != 0) {
+			out.push_back(std::string("\"") + excused + "\" is excused as not played, but " + offering.front() +
+				      " offers gear: Playtest adds its row and script (data/gestures.json), and the excuse goes");
+		}
+	}
+	return out;
 }
 
 gestures::Played played(const std::string &at, const std::string &script, const std::vector<std::string> &marks) {
@@ -109,4 +157,18 @@ TEST_CASE("gestures: a script whose gesture does nothing, does another thing, or
 	CHECK_MESSAGE(gone.why.find("is not on the screen") != std::string::npos, gone.why);
 	CHECK(!played("fizz", "release\n", {}).ok);
 	CHECK(!played("fizz", "move 700,300\ngiven {\"do\": \"wait\", \"seconds\": 1}\n", {}).ok);
+}
+
+TEST_CASE("gestures: wearing gear is excused as not played only while no bench offers gear (Stage 1438, inbox q1748)") {
+	for (const std::string &line : gear_excuses_expired(listed(), offering_gear())) {
+		CHECK_MESSAGE(false, line);
+	}
+	// it fires: a bench that offers gloves while the three are still excused
+	gestures::List list;
+	list.not_played["do wear"] = "no bench offers gear";
+	list.not_played["gear"] = "a piece of gear's";
+	const std::vector<std::string> told = gear_excuses_expired(list, { "data/benches/carry_it_safely.json" });
+	REQUIRE(told.size() == 2);
+	CHECK(told[0].find("Playtest") != std::string::npos);
+	CHECK(gear_excuses_expired(list, {}).empty());
 }
