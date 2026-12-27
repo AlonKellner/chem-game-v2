@@ -130,7 +130,7 @@ def self_test():
                                           "lab_tests.layers_boil.1", "lab_tests.layers_boil_line.1", "lab_tests.layers_boil_user.3"))
     assert not any(re.search(RE, n) for n in ("lab_tests.lay.10", "lab_tests.layers.2", "chem_tests.solve.1", "verify_golden.alum.0"))
     import remote
-    names = {"lab_tests.puzzles.1", "lab_tests.experiments.7"}
+    names = {"lab_tests.puzzles.1", "lab_tests.experiments.7", "lab_tests.layers_boil.1"}
     assert not remote.regex_unmatched(RE, names), "the remote tool reads the regex, and finds its entries"
     with tempfile.TemporaryDirectory() as d:
         g = lambda *a: git("-c", "user.name=t", "-c", "user.email=t@t", *a, cwd=d)
