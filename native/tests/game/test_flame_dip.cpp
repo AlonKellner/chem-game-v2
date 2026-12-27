@@ -207,7 +207,7 @@ TEST_CASE("flames: a dipped drop's salt comes into the flame from nought as its 
 		WARN_MESSAGE(false, name << ": a ten-thousandth of its drop in the flame " << first_s << " s after the dip, its most " << was / drop << " of it at " << f / 60.0 << " s");
 		CHECK(rose);
 		CHECK(first_s > 0.0);
-		CHECK(was > 0.9 * drop);
+		CHECK(was > 0.8 * drop); // (the flame's fade, 3 s, takes some tenth of what the loop feeds in the 3 to 4 s it takes)
 		REQUIRE_MESSAGE(l->command(R"({"do": "wait", "seconds": 60})", why), why);
 	}
 }
@@ -240,5 +240,5 @@ TEST_CASE("measured: a hot platinum wire radiates Foote's total emissivity, slow
 	CHECK(lab::flame::loop_emissivity(1273.15) == doctest::Approx(0.124).epsilon(1e-9));
 	CHECK(lab::flame::loop_emissivity(1773.15) == doctest::Approx(0.162).epsilon(1e-9));
 	CHECK(lab::flame::loop_emissivity(1973.15) == doctest::Approx(0.175).epsilon(1e-9));
-	CHECK(lab::flame::loop_emissivity(1323.15) == doctest::Approx(0.1276).epsilon(1e-9)); // (50 C on from 1000 C)
+	CHECK(lab::flame::loop_emissivity(1323.15) == doctest::Approx(0.128).epsilon(1e-9)); // (50 C on from 1000 C: half way to 0.132)
 }

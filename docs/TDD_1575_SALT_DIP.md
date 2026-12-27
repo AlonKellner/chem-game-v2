@@ -42,4 +42,32 @@ limit is the user's.
 
 ## 4. The seven tests, read at the peak (the loop spent)
 
-Filled from the run after the radiation term: see section 5.
+Main's values are from run 52081271604 (main's code, the tests as they read before): every test read 0.5 s (salt_glow,
+flame_colours, flame_brightness), 1 s (display_paced, glare_drawn) or a frame (flame_names) after the dip, the loop's
+whole drop in the flame at once. Now each reads when its loop is spent (`reach::to_dip_peak`): the seconds after the dip
+at which each salt's loop is spent, and the share of its drop then in the flame (the rest faded: 3 s):
+
+| Salt | Before: read at | Before: drop in the flame | After: read at (s) | After: share of the drop in the flame |
+| --- | --- | --- | --- | --- |
+| sodium | 0.5 to 1 s | all, at once | 3.02 | 0.961 |
+| potassium | 0.5 to 1 s | all, at once | 2.97 | 0.959 |
+| lithium | 0.5 to 1 s | all, at once | 2.92 | 0.963 |
+| calcium | 0.5 to 1 s | all, at once | 3.98 | 0.913 |
+| strontium | 0.5 to 1 s | all, at once | 4.45 | 0.883 |
+| barium | 0.5 to 1 s | all, at once | 4.33 | 0.891 |
+| copper | 0.5 to 1 s | all, at once | 3.27 | 0.947 |
+
+Every limit in the seven tests is unchanged (their files: `test_salt_glow`, `test_flame_colours`, `test_flame_names`,
+`test_flame_brightness`, `test_display_paced`, `test_glare`, `test_flame`; also `test_glare_drawn`, `test_experiments_e`).
+One constant of `test_display_paced` was wrong: its wall's KNEE 0.86 above the shoulder's own 0.85857 let a pixel the
+shoulder moves into the wall at barium's peak; it is the shoulder's own knee now (a tighter wall, the same `wall_moved == 0`).
+
+## 5. The rows this fixes
+
+The flames lesson's walk (SM1) at the dip: copper (step 25: 111.1 over 11 tiles on main), barium (27.9), sodium (step 5:
+40.3 on main by Watch's walk after Stage 1616): each `test_flame_dip.cpp` case walks the dip at a person's pace and asks
+that nothing of the flame change at once. History of the sodium case: the kinetic rate alone, 3 violations at 6.9 on the
+eye (the load rose from 1e-4 to 98 % in 0.33 s); with the film's diffusion in series 1 at 4.40; with the wire's
+radiation (section 3) none. The new cases' own thresholds: the load rises monotone until the loop is spent, and the
+most of its drop in the flame is over 0.8 (0.9 before the film's longer feed let the fade take its tenth: this is the
+stage's own check, not one of the seven tests').
