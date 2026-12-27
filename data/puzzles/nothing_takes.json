@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 5 (Stage 1250; PUZZLE_WALKTHROUGHS.md, iteration 3): what nothing takes. A dish each of table salt, chalk and sand (quartz, Stage 727), 1 g each; water; acid: the salt into the water, the chalk into the acid, the sand handed in. (Stage 1677, the user's note 12) Salt dissolves in the acid too, so the goals now keep each liquid for its own solid: the water cup holds none of the chalk's calcium (at most 0.0005 mol, a pinch's worth) and the acid cup none of the salt's sodium (at most 0.0005 mol, 0.03 g of salt: a pinch to test passes, a gram does not).",
+	"note": "Puzzle 5 (Stage 1250; PUZZLE_WALKTHROUGHS.md, iteration 3): what nothing takes. A dish each of table salt, chalk and sand (quartz, Stage 727), 1 g each; water; acid: the salt into the water, the chalk into the acid, the sand handed in. (Stage 1677, the user's note 12) Salt dissolves in the acid too, so the goals now keep each liquid for its own solid: the water cup holds none of the chalk's calcium (at most 0.0005 mol, a pinch's worth) and the acid cup none of the salt's sodium (at most 0.0005 mol, 0.03 g of salt: a pinch to test passes, a gram does not). The salt's sodium floor is 0.016 mol (it was 0.0168, 98 % of the gram) so the pinch of it tried in the acid, 0.02 g, leaves enough for the water.",
 	"room": {
 		"celsius": 20
 	},
@@ -153,7 +153,7 @@
 						"measure": "mol"
 					},
 					"compare": "at_least",
-					"value": 0.0168
+					"value": 0.016
 				},
 				{
 					"quantity": {
