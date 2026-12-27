@@ -385,6 +385,7 @@ struct Camera {
 	ItemView warm = vessel("warm", 250.0, 100.0, 60.0);
 	lab::OpticsRelay relay = grey_relay(180.0f, 140.0f);
 	double face_kelvin = 343.15; // (within the palette's span)
+	bool bare = false;           // (Stage 1616) the face alone, no vessel standing in it: its edge against the room sharp
 	std::vector<OpticsBody> bodies() const {
 		OpticsBody case_body = thing(OpticsBody::Slab, 96, 296, 48, 38, "viewer_case", 0.0);
 		case_body.hidden = 1;
@@ -392,6 +393,9 @@ struct Camera {
 		display.size = 1.0f;
 		display.hidden = 1;
 		display.relay = &relay;
+		if (bare) {
+			return { thing(OpticsBody::Slab, 150, 110, 60, 60, "part_face", face_kelvin), case_body, display };
+		}
 		return { thing(OpticsBody::Slab, 150, 110, 60, 60, "part_face", face_kelvin), OpticsBody{ &warm, 200, 100, 90, 112.5f }, case_body, display };
 	}
 };
@@ -435,6 +439,28 @@ TEST_CASE("long-wave: a sensor's display shows its frame's long-wave light, sett
 		frames.frame(hot);
 	}
 	CHECK(lab::check_O25(hot, frames, 100, 300, 140, 330, step) == "");
+}
+
+TEST_CASE("long-wave: a sensor's display a pixel off its frame is told, on the hot face's sharp edge against the room (O25, Stage 1616)") {
+	// (Stage 1616, the inbox on request 1749) O25's claim that a frame a pixel off fires, kept at a pixel and the limit 8: the
+	// face with no vessel standing in it, its right edge against the room in the frame (x 210 of 180 to 220)
+	Camera cam;
+	cam.bare = true;
+	const OpticsScene scene = compose(room(0), cam.bodies());
+	lab::OpticsFrames frames(100, 300, 40, 30);
+	for (int f = 0; f < 60; ++f) {
+		frames.frame(scene);
+	}
+	CHECK(frames.asked() == 0.0); // settled
+	// on its place, nothing is told
+	CHECK(lab::check_O25(scene, frames, 100, 300, 140, 330, 1) == "");
+	// a pixel off, it is
+	Camera moved;
+	moved.bare = true;
+	moved.relay.frame_x += 1.0f;
+	const std::string told = lab::check_O25(compose(room(0), moved.bodies()), frames, 100, 300, 140, 330, 1);
+	MESSAGE(told);
+	CHECK(told != "");
 }
 
 TEST_CASE("long-wave: a sensor's display read as the GPU reads it, with no correction traced in its own step, is what it was, settled to its truth (O25, Stage 352)") {

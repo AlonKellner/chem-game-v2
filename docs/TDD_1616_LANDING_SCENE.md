@@ -198,3 +198,12 @@ Siphon and solution_heat walked on main's tip (5810b5895a) the same way: every r
 step 3 bodies 5 and 6, solution_heat's step 10 cool by 69.9 over 60 samples, its steps 11 and 12); main has more (siphon's
 step 3 body 33 by 74.1 and step 4 s; solution_heat's steps 7 and 9, the stirred body 40 and the salts). The stage adds no
 row; the rows left are main's, older than its records (bench/smooth, 2026-12-21), each to its owner's smoothing.
+
+## O25's self-test: both cases (the inbox on request 1749)
+
+- `test_lwir.cpp`, "a sensor's display shows its frame's long-wave light" (Stage 46): the frame moved two pixels, not one,
+  on the hot face's edge inside the warm vessel (a pixel off is now at most 7.8 from its truth there, the limit 8; the
+  vessel's branched rays meet the face slab standing in it by its depth). Listed for the user.
+- `test_lwir.cpp`, "a sensor's display a pixel off its frame is told, on the hot face's sharp edge against the room"
+  (new): O25's claim kept at one pixel and the limit 8, on the face alone (`Camera::bare`, no vessel standing in it):
+  on its place nothing is told; a pixel off, the pixel (129, 300) is 107.77 from its truth.
