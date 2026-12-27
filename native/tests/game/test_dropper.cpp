@@ -92,12 +92,13 @@ TEST_CASE("dropper: each press lets one drop of the tip's law go, told nothing (
 	CHECK(one * 1000.0 < 60.0);
 	std::string why;
 	double there = grams_of(*l, "pipette");
+	const double tube0 = grams_of(*l, "t1"), start = there;
 	for (int press = 1; press <= 5; ++press) {
 		CAPTURE(press);
 		REQUIRE_MESSAGE(l->command(json{ { "do", "drop" }, { "from", "pipette" }, { "to", "t1" } }.dump(), why), why);
 		const double now = grams_of(*l, "pipette");
 		CHECK(there - now == doctest::Approx(one).epsilon(0.03));
-		CHECK(grams_of(*l, "t1") == doctest::Approx(0.5 - now).epsilon(0.03)); // (what the dropper lost is what the tube has)
+		CHECK(grams_of(*l, "t1") - tube0 == doctest::Approx(start - now).epsilon(0.03)); // (what the dropper lost is what the tube has)
 		CHECK_FALSE(told(*l, "pipette", "one drop"));
 		CHECK_FALSE(told(*l, "pipette", "empty"));
 		there = now;
@@ -107,9 +108,11 @@ TEST_CASE("dropper: each press lets one drop of the tip's law go, told nothing (
 TEST_CASE("dropper: the last drop is all it holds; an empty press warns and does nothing (Stage 1631)") {
 	auto l = bench(0.01); // less than one drop
 	std::string why;
+	const double tube0 = grams_of(*l, "t1");
 	REQUIRE_MESSAGE(l->command(json{ { "do", "drop" }, { "from", "pipette" }, { "to", "t1" } }.dump(), why), why);
+	MESSAGE("after the last drop: the dropper holds " << grams_of(*l, "pipette") << " g, the tube gained " << grams_of(*l, "t1") - tube0 << " g");
 	CHECK(grams_of(*l, "pipette") < 1e-6);
-	CHECK(grams_of(*l, "t1") == doctest::Approx(0.01).epsilon(0.05));
+	CHECK(grams_of(*l, "t1") - tube0 == doctest::Approx(0.01).epsilon(0.05));
 	const double tube = grams_of(*l, "t1");
 	REQUIRE_MESSAGE(l->command(json{ { "do", "drop" }, { "from", "pipette" }, { "to", "t1" } }.dump(), why), why); // warned, not refused
 	CHECK(told(*l, "pipette", "empty"));

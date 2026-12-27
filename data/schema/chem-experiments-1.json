@@ -3731,6 +3731,28 @@
         },
         {
           "type": "object",
+          "description": "drop",
+          "properties": {
+            "do": {
+              "const": "drop"
+            },
+            "from": {
+              "description": "(Stage 1631) a dropper, a pipette or a burette: one press of its bulb",
+              "type": "string"
+            },
+            "to": {
+              "description": "the vessel the drop falls into (none: the one it is held over)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "from"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "tip",
           "properties": {
             "do": {
