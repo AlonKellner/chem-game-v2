@@ -150,7 +150,7 @@ bool Ui::Impl::batch_done() {
 
 bool Ui::Impl::at_rest() const {
 	return !(down || drag >= 0 || carrying || putting_down || pouring || tap_fill >= 0 || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
-		room_level != room_set || names_moving() || signs_moving() || goal_strip_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
+		room_level != room_set || names_moving() || signs_moving() || goal_strip_moving() || next_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
 		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || a11y_clock - comp_swap_since < FOCUS_FADE_S || lists_moving() || // (Stage 1277: the compendium's rows scrolling; Stage 1173: the log's and the chart's lists easing)
 		pred_moving()); // (Stage 1404: the calculator's job running, its answer easing in)
 }
@@ -778,6 +778,12 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.py = y;
 			return;
 		}
+		if (down && !m.down && m.drag < 0 && m.next_press(x, y)) { // (Stage 1670) a solved puzzle's "next puzzle"
+			m.down = down;
+			m.px = x;
+			m.py = y;
+			return;
+		}
 		if (down && !m.down && m.drag < 0 && m.goal_strip_press(x, y)) { // (Stage 1513) a goal's chip: Storage at its slot
 			m.down = down;
 			m.px = x;
@@ -1234,6 +1240,7 @@ void Ui::frame(double seconds) {
 	m.meet_frame(); // (Stage 1277) what a handled vessel holds, met
 	m.say_step(); // (Stage 685) and a tutorial's step as it comes
 	m.ease_lists(seconds); // (Stage 1173) the notebook's log and chart scrolled, eased
+	m.ease_next(seconds); // (Stage 1670) a solved puzzle's "next puzzle", faded in
 	m.ease_goal_strip(seconds); // (Stage 1513) the goal strip's chips to their goals, eased
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
 	// with what the frames owe: a screen replay seeks from it
@@ -2903,6 +2910,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "spoilt:card") { // (Stage 1438)
 		return m.spoil_shown() != nullptr && centre(Impl::spoil_card());
+	}
+	if (what == "puzzle:next_solved") { // (Stage 1670)
+		return m.next_told() && centre(NEXT_SOLVED);
 	}
 	if (what.substr(0, 6) == "goals:") { // (Stage 1513) a goal's chip on the strip
 		Rect r;

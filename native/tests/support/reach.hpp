@@ -109,6 +109,9 @@ inline bool rest_on_pill(lab::Ui &ui, const std::string &what, float &from_x, fl
 // The hand goes by the tab whenever it is not on the card already: the card open by the keys alone folds as the hand
 // moves off it, as it does for a person.
 inline bool on_help_card(const std::string &name) {
+	if (name == "puzzle:next_solved") {
+		return false; // (Stage 1670) the solved puzzle's own button, on the room's top: not the card's
+	}
 	for (const char *part : { "puzzle:", "hint:", "walkthrough:", "given:", "booknote:help" }) {
 		if (name.rfind(part, 0) == 0) {
 			return true;

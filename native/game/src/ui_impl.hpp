@@ -214,6 +214,11 @@ constexpr float INSET_RADIUS = 6;
 // notices), laid out in a space of its own as every panel is (5 of PANEL_SPACE)
 constexpr Rect CLOCK_PILL{ 1920 - 24 - 220, 16, 220, 40 };
 constexpr Rect GOALS_PILL_AT{ 24, 16, 0, 40 }; // (its width the goals')
+// (Stage 1670, GAME_SPEC §13.7 "In sequence"; the user's play note 13) the button a solved puzzle shows, "next puzzle" (the last
+// puzzle's: "back to the puzzles"): in the strip of the room's top between the pills (above y 62) and the panels' tops
+// (92), right of the goal strip's chips and the shadow lab's switch (left of x 340) and the help tab (700 to 820), left
+// of the pills' 1070 and of the details (1340) and a right-edge tab's (1500): over no part of the bench (440 down)
+constexpr Rect NEXT_SOLVED{ 860, 66, 220, 34 };
 constexpr float MENU_X = 5 * 4000 + 1920 - 24 - 344; // (PANEL_SPACE's 5: the menu's space)
 constexpr Rect MENU_CARD{ MENU_X, 62, 344, 400 };
 constexpr float LEFT_OPEN = BOOKNOTE_W + BOOKNOTE_GAP, RIGHT_OPEN = 1920 - BOOKNOTE_W - BOOKNOTE_GAP; // where the panels of each side open from
@@ -4052,6 +4057,19 @@ struct Ui::Impl {
 	void paint_goal_strip();
 	bool goal_strip_press(float x, float y);
 	void open_goal_slot(int slot);
+	// ---- (Stage 1670, GAME_SPEC §13.7 "In sequence") the button a solved puzzle shows (ui_help.cpp)
+	float next_alpha = 0.0f; // its share, eased: it fades in as the goals first hold, out as the card or a panel covers it
+	int next_of = -1; // the puzzle it stands for (another opened: it starts again from nothing)
+	bool next_covered() const; // a menu, the notebook, a drawer or the like over the top strip
+	bool next_wanted() const; // the puzzle shown solved, and the strip clear
+	bool next_told() const; // wanted and drawn: located, in the tree, pressed
+	bool next_is_last() const;
+	std::string next_label() const;
+	void ease_next(double seconds);
+	bool next_moving() const;
+	void paint_next();
+	bool next_press(float x, float y);
+	void speak_puzzle(int k); // its number and title, and its goals, said
 	const Goal *goal_chip_of(const std::string &name, Rect &r) const;
 	// the first free slot, without a goal first: where a drop on "outbox" goes, as a submit with none
 	int free_slot() const;

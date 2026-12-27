@@ -212,6 +212,9 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 			add("goals:" + c.id);
 		}
 	}
+	if (next_told()) {
+		add("puzzle:next_solved"); // (Stage 1670) after the goal strip: a solved puzzle's "next puzzle"
+	}
 	for (const HudLabel &l : hud_labels) { // (Stage 1245)
 		add(l.name);
 		if (const LabelRing *ring = open_ring(); ring != nullptr && ring->label == l.name) { // (Stage 1246)
@@ -692,6 +695,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		} else if (Rect chip_at; const Goal *strip_goal = starts(name, "goals:") ? goal_chip_of(name, chip_at) : nullptr) {
 			e.label = strip_goal->name; // (Stage 1513) a goal's chip: its whole name, its state (as its target, not its eased fill)
 			e.value = goal_state(*strip_goal);
+		} else if (name == "puzzle:next_solved") {
+			e.label = next_label(); // (Stage 1670) what the press does, in words
+			const int after = puzzle_beside(shown_k, 1);
+			e.value = after < 0 ? "opens the puzzles' list: this is the last puzzle" : "opens " + catalogue[static_cast<size_t>(after)].title;
 		} else if (name == "notebook:close") {
 			e.label = "close"; // (Stage 1173) its "×" said in words
 		} else if (starts(name, "notebook:tab:")) {
