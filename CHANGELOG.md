@@ -5,7 +5,7 @@
 - `docs/TDD_1633_ACID_SPELLING.md`, GAME_SPEC §13.24, §18 RS3. Chalk in acetic acid told `CaCO3(s) + 2 HCH3COO(aq) -> ...`
   (Stage 1542 had taken that spelling for retired: it was not); a salt or acid a sign pairs from two ions is now written as the
   table's neutral species of the same atoms where there is one (`CH3COOH`), else as paired. RS3 holds every term of a sign
-  to it. A doc edit from the Inbox: the owed read of stage C's air and limewater sources is stage D's own science review's,
+  to it. The pairing is matched by the ions a species is made of (so a covalent isomer is never one), the spellings are made by the table's serial, and a loaded log's rows are respelt (one row for the old and the new spelling); the pairings it respells are named in the TDD. A doc edit from the Inbox: the owed read of stage C's air and limewater sources is stage D's own science review's,
   on two conditions (`docs/roadmap/COMPENDIUM_VIEWS.md`, `docs/TDD_1622_MIXTURES_DATA.md`). No record moves.
 
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
