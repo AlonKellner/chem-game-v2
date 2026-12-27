@@ -5487,9 +5487,11 @@ of every ray through its area, and its colour is their average (a box filter).
     behind it) where that complex's glassware stands off the layer's plane (what was let down
     there), and a reflected or branched ray meets its own layer's flat things too only where
     such glassware stands. What stood on the bench's layer in the scene before (lifted from it, or
-    let down by the rule above) stays there while its picture is over anything of the bench's that
-    holds or bends the light: it goes up to the hand's layer only where nothing is under it, so the
-    layer changes no pixel (Stage 1636: the barium lifted from under a viewer's probe cable).
+    let down by the rule above) stays there while its picture is over a bar of the bench's (a rod, a
+    clamp, a probe's cable): it goes up to the hand's layer only where none is under it, as a bar
+    seen through glass is traced one way within a layer and another from the layer in front (Stage
+    1636: the barium lifted from under a viewer's probe cable). Over the bench's glassware it goes
+    up as it is lifted: there the two ways agree, and it stays out of the bench's complexes.
   - **A ray is followed layer by layer:** from the eye straight in; at each layer, nearest first,
     the body its line meets there is traced through its own surfaces, and the ray goes on from
     where it leaves as it leaves, aslant up and down as well as across, to the nearest body of

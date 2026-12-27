@@ -1425,9 +1425,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			return id.substr(0, id.find('~'));
 		};
 		// (Stage 1636) what stood on the bench's layer in the scene before, lifted from it or let down by the rule above,
-		// stays there while its picture is over anything of the bench's that holds or bends the light: it goes up to the
-		// hand's layer only where nothing is under it, so the layer, only a depth, changes no pixel (flames: the barium
-		// lifted from under the probe's cable, the cable seen through it two ways)
+		// stays there while its picture is over a bar of the bench's (a rod, a clamp, a probe's cable): it goes up to the
+		// hand's layer only where none is under it, as a bar seen through glass is traced one way within a layer and
+		// another from the layer in front (flames: the barium lifted from under the probe's cable, 12 against 35). Not
+		// over glassware: a held body over the bench's vessels is traced alike from either layer (Stage 1616's tests),
+		// and joined to them it would make the bench's complexes the hand's (Stage 114's walks)
 		const auto tag_of = [&](size_t i) {
 			const OpticsBody &b = resolved[i];
 			return b.named != nullptr ? tag(fnv(b.named, std::strlen(b.named))) : tag(fnv(b.item->id.data(), b.item->id.size()));
@@ -1446,7 +1448,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			return false;
 		};
 		const auto over = [&](size_t i, size_t j) {
-			if (!(bends_in(j) || resolved[j].shape == OpticsBody::Bar)) {
+			if (resolved[j].shape != OpticsBody::Bar) {
 				return false;
 			}
 			const std::array<float, 4> a = box(i), b = box(j);

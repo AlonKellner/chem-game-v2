@@ -28,9 +28,14 @@ traced within the bench's layer it read 12, from the hand's layer on through to 
 room, two pictures: a layer is only a depth, so the layer must change no pixel.
 
 The rule: what stood on the bench's layer in the scene before (found by its tag in the scene before) stays there
-while its picture is over anything of the bench's that holds or bends the light (glassware, bars; by their boxes). It
-goes up to the hand's layer only where nothing is under it, so the change shows nowhere. Down, it is still 1616's
-rule (it meets one of the bench's).
+while its picture is over a bar of the bench's (a rod, a clamp, a probe's cable; by their boxes). It goes up to the
+hand's layer only where none is under it, so the change shows nowhere. Down, it is still 1616's rule (it meets one of
+the bench's).
+
+First built over glassware too; the branch's gate (run 52099754963) failed Stage 114's walks.1.1: on the cost play's
+bench a bottle held over the beaker it pours into stayed on the bench's layer and joined the beaker's complex
+(`scene.groups`), so the bench's complexes became the hand's. Over glassware the two traces agree (1616's tests), so
+the rule keeps to bars, where they do not.
 
 Fail first: on main, the barium's walk found body 52 (the cable, `optics_part(scene, "viewer/probe cable 2")`) by
 110.9 over 2 tiles; with the rule, none. One row stays in that window: body 4, the burner's flame, at step 22's
