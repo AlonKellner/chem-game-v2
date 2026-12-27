@@ -29,16 +29,32 @@ std::unique_ptr<lab::Lab> bench(double nominal, const std::string &liquid, doubl
 	std::ostringstream text;
 	text << in.rdbuf();
 	json b = json::parse(text.str());
+	json kept = json::array();
 	for (json &i : b.at("items")) {
 		if (i.at("id") == "pipette") {
 			i["volume_ml"] = nominal;
 			i["contents"] = json{ { liquid, json{ { "g", g } } } };
+			kept.push_back(i);
+		} else if (i.at("id") == "t1") {
+			kept.push_back(i);
 		}
 	}
+	b["items"] = kept;
+	b.erase("goals");
 	std::string why;
-	auto l = lab::Lab::open(b.dump(), why);
-	REQUIRE_MESSAGE(l != nullptr, why);
-	return l;
+	// (a taller pipette stands where its height fits the grid: the first row that opens)
+	for (const int row : { 29, 27, 25, 23, 21 }) {
+		for (json &i : b.at("items")) {
+			if (i.at("id") == "pipette") {
+				i["at"] = json::array({ 30, row });
+			}
+		}
+		if (auto l = lab::Lab::open(b.dump(), why)) {
+			return l;
+		}
+	}
+	FAIL("the pipette stands nowhere: " << why);
+	return nullptr;
 }
 // the drop (mL) the lab says one pour under a drop gives from the pipette, and what left it (g)
 struct Drop {
