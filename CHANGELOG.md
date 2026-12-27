@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1659.0 (2026-12-27, Stage 1659; main's sanitizers in 24 parts, and a run that did not end says so)
+
+- `docs/TDD_1659_SANITIZERS_IN_24.md`. Main's sanitizers are dealt to 24 parts, 16 at once at most: at 16 parts, 1,058 of 4,750 entries
+  never started on 2026-12-27. A run whose shards ran out of time is said as INCOMPLETE in `make errors`, and forgives no train. Tooling only.
+
 ## 0.1657.3 (2026-12-27, Stage 1637; an open vessel shaken by the key spills, instead of being refused)
 
 - **A shake lasts the second it was asked for, and the LAB counts it down.** Watch pressed S once and

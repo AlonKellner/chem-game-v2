@@ -1479,7 +1479,7 @@ def execute(build, run, keys, ident, jobs, results_out=None, cost=None, most_s=0
         update(changes)
         share_costs(build)
     if results_out:
-        write_results(results_out, build, [n for n in run if n not in unended], keys, ident, ok, times, flaky, cut, failing if run else ())
+        write_results(results_out, build, [n for n in run if n not in unended], keys, ident, ok, times, flaky, cut, failing if run else (), unended)
     return status
 
 
@@ -1869,7 +1869,7 @@ def union(files):
     return len(added)
 
 
-def write_results(path, build, run, keys, ident, ok, times, flaky=(), cut=None, failing=()):
+def write_results(path, build, run, keys, ident, ok, times, flaky=(), cut=None, failing=(), unended=()):
     """(Stage 191) A run's outcome for merge-state: each entry run, its key, whether it passed; the passed entries'
     seconds by case; the tree's measured costs of what ran. (Stage 346) FLAKY: failed, then passed when run once
     more: passed for the run's verdict (in "ok"), said apart ("flaky"), never cached as passed."""
@@ -1881,6 +1881,8 @@ def write_results(path, build, run, keys, ident, ok, times, flaky=(), cut=None, 
            "timeouts": dict(cut or {})}  # (Stage 385) by case: the seconds each was cut at
     if failing:
         out["failing"] = list(failing)  # (Stage 1210) by case: those that failed
+    if unended:
+        out["unended"] = sorted(unended)  # (Stage 1659) asked for, and cut or never started when the shard ended itself
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w") as f:
         json.dump(out, f, indent=0, sort_keys=True)
