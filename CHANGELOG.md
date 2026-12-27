@@ -2,13 +2,15 @@
 
 ## Unreleased (2026-12-26, Stage 1613; the compendium's list lays out smoothly when a species is met, and the review's five minors)
 
-- **A species met with the list open eases in** (GAME_SPEC 0.1614.3, §13.27; `docs/TDD_1613_COMPENDIUM_LIST_RELAYOUT.md`): picking up a
+- **A species met with the list open eases in** (GAME_SPEC 0.1614.5, §13.27; `docs/TDD_1613_COMPENDIUM_LIST_RELAYOUT.md`): picking up a
   vessel that meets a new species laid the list anew at once (new rows at full strength, the rows below 44 px or more down in a
   frame, the empty line gone in a frame). `meet()` now records the shown list as a search's change does (`comp_changed(false)`):
   new rows fade in, rows below glide, the empty line fades, the scroll stays. Minors: the page's key holds the door to the
   periodic table and a `page:slot` press with the door shut does nothing; a label only ions have lets go of the state filter with
   "ions" already on; the calculator tab names "compounds"; the 1581 entry's version and `ui_compendium.cpp`'s header corrected.
-  Tests: `test_compendium_compounds.cpp`, `test_reference_pages.cpp`, `test_calculator_screen.cpp`.
+  Review: the swap starts only where the list's rows (or an empty list's lines) really change, so an ion with the chip off or an
+  element's simple substance met moves nothing and shuts no card; a row that stays in its place keeps its name's spot through a swap,
+  so a card open on it stays. Tests: `test_compendium_compounds.cpp`, `test_reference_pages.cpp`, `test_calculator_screen.cpp`.
 
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
@@ -273,6 +275,14 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1614.4 (2026-12-27, Stage 1612; a selection let go on a mark's tape)
+
+- `docs/TDD_1612_TAPE_SNAP_GROUP.md`. GAME_SPEC 0.1614.3, §13.24 "The hand". Stage 1559's last review: the tape's snap was a
+  single thing's drop. Now a chosen pair let go with the pointer on a tape stands the one carrying it on the mark, the
+  other moved with it, and a cup standing a row low over a tape, taken through the tape and let go on it again, is set
+  on the mark (its own place is not where it goes there). Test: `test_marks.cpp`, at a person's pace, both failing on
+  1559's controls.
 
 ## 0.1614.2 (2026-12-26, Stage 1581; the compendium's compounds view: T-COMPEND-B)
 
