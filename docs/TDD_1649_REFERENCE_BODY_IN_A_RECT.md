@@ -136,7 +136,7 @@ run d21ce8bad (GitHub 52114060217), 22 test files, 256 cases, 92948 assertions, 
 
 **Re-pinned once, after merging main (Stage 1652's rounded inset boxes, `inset_box`, drew the page's calculator boxes differently)**: the
 page's hash and the element page's moved to 0xa004c72d7cd7f480 and 0xae0aa3be7843f348, and the pins (with these) were run on a worktree
-of origin/main alone, without this stage's code: see the runs. The list, search and table pins did not move.
+of origin/main alone, without this stage's code: run 15da93d92 (GitHub 52134486561), all five held. The list, search and table pins did not move.
 
 **The pins are this stage's proof, not a standing record**: they hold the notebook's compendium as 17e1aa5268 painted it (a page of water,
 copper's page and the table's tiles among them), so a later stage that changes what a page says re-pins them in its own TDD, as it
@@ -217,6 +217,11 @@ moved 224.017 px in a frame" (the allowed 8); (4) "the K source open at 0.45: th
 310" (its top above the tab: 10 px over). Not shown failing on the tip: (2) at the least itself (the table fits 312 px: the tip's floor
 fails it only below 311, which (1) shows) and (5) (above). The floor test and the ODR split do not compile or are not seen on the tip (the
 API is new).
+
+**Runs of the second round**: early (new tests on the old sources) 47a39f19d and f7b8a4735, above; the batch with main merged 0c89f61cc
+(GitHub 52132003876: the pins of the page and the element page moved with main's Stage 1652, and two of my tests did not scroll to the answer);
+the cut a11y and secret_log tests d1862730a (52132120439) passed; the new tests and the pins 06ec7ac (4.3 min) passed on the tip c20e1c83a;
+the commit gate on c20e1c83a (GitHub 52137495085) passed.
 
 ## Unproven / open
 
