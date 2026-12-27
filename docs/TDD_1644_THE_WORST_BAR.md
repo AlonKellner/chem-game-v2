@@ -303,25 +303,31 @@ drawn alpha of the chip's word and the corner's reason at every frame through ca
 fails on a step over 0.12, and checks that each was drawn at full strength at some point -- a run where
 neither was ever drawn would otherwise pass everything in it.
 
-### What it catches, and what it does not
+### What it catches, measured
 
-Measured by taking each mend out and running it on a runner, three runs:
+By taking each mend out and running it on a runner:
 
 | the tree | the run |
 | --- | --- |
 | everything mended | **passes**, jumps 0, both drawn at full strength |
+| the corner card's fade out | **fails**: "the reason went 1 to 0 in one frame" at taking it again |
 | the chip's `(1 - c.lost)` factor out | **fails**: "the word lost went 0 to 1 in one frame" at setting it down |
-| the corner card's fade out | **passes** |
 
-So it earns its place for Watch's chip mark. **It does not cover the card's fade**, which is the fifth test
-written for that mend and the fifth to pass with the mend removed. The reason is now understood, and it is
-not the lag's size: the lab learns the hand is full at its next STEP, up to a second on a quiet bench, so
-`goal_lost_line()` keeps returning the line while the alpha eases out, and by the time it empties the alpha
-is already nought -- there is nothing left to cut, so there is nothing for an alpha reading to see. What
-would show it is a bench stepping often enough for the line to empty mid-fade, and no bench in `data/` is
-one. The mend stays in, on Watch's play of it (1 to 0 in 30 frames, seen), and is **stated as untested**.
+**So the card's fade is held at last**, at the sixth attempt. That is the part worth writing down, because it
+took two wrong turns of mine and a reading by Watch to get there:
 
-I also had to mend the test itself: it first used the file's own `walk()` and `click()`, which step the lab
-inside themselves, so frames went unobserved and a fade crossing them read as a jump. It failed on the
-mended tip as well as on the counterfactual -- which is how the fault was found, since Watch's own play of
-the bench was clean. Every frame is looked at now.
+1. The case first used the file's own `walk()` and `click()`, which step the lab inside themselves, so frames
+   went unobserved and a fade crossing them read as a jump. It failed on the mended tree as well as on the
+   counterfactual -- which is how that fault surfaced, Watch's own play of the bench having been clean.
+2. With that put right it **passed with the card's mend removed**, and I wrote in this document, in the
+   changelog and in the test that the fade could not be tested, explaining it with a story: the lab learns
+   the hand is full at its next step, so the line outlives the fade and leaves nothing to cut. **The story
+   was wrong.** `goal_lost_alpha` only begins to fall once `goal_lost_line()` is empty
+   (`ui_goal_strip.cpp:197-200`), so the alpha cannot already be nought while the line is still returned.
+   Watch read that off the code and found the real reason: the beaker's place was looked up ONCE, before the
+   first pick-up, so the second "pick-up" clicked bare bench where it used to stand. The hand stayed empty
+   and the card never had to fade.
+
+The place is looked up again now, and two checks at the end hold that the hand really did take it up: without
+them a pick-up that grasps nothing leaves everything standing and the whole case passes, which is what it did.
+

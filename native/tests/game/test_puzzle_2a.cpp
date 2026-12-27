@@ -565,16 +565,19 @@ TEST_CASE("at a person's pace: a goal of the person's own is lost on its chip, a
 // frame, not whether the words are there. A step of more than 0.12 in one frame is a thing that appeared or vanished.
 //
 // WHAT IT CATCHES, measured by taking each mend out and running it on a runner:
+//   - THE CORNER CARD'S FADE, which four earlier tests of mine could not hold and which this one missed twice before
+//     it was pointed at the right thing. Without it: "the reason went 1 to 0 in one frame" at taking it again.
 //   - the chip's crossfade (Watch's mark: a second "lost" in ink at full strength beside the red one at a set-down).
-//     Without the `1 - c.lost` factor the run FAILS, "the word lost went 0 to 1 in one frame" at setting it down.
+//     Without the `1 - c.lost` factor: "the word lost went 0 to 1 in one frame" at setting it down.
 //   - with everything mended it passes, both drawn at full strength, no step over 0.12.
 //
-// WHAT IT DOES NOT CATCH, and this is the honest part: the corner card's own fade. Taking that mend out, this test
-// still PASSES -- the fifth attempt at a test for it and the fifth to pass with it removed. The reason is now clear
-// and is not the lag's size: the lab learns the hand is full at its next STEP, up to a second on a quiet bench, so
-// `goal_lost_line()` goes on returning the line while the alpha eases out, and by the time it empties the alpha is
-// already nought. There is nothing left to cut, so nothing for any alpha reading to see. A bench that steps often
-// enough for the line to empty mid-fade is what would show it, and no bench in data/ is such a bench.
+// WHY IT MISSED THE CARD TWICE, since that is the lesson and not the mend: first my own walk and click left frames
+// unobserved, so a fade crossing them read as a jump and the case failed on the mended tree as well. Then, with that
+// put right, it passed with the mend REMOVED -- because the beaker's place was looked up once, before the first
+// pick-up, and the second "pick-up" clicked the bare bench where it used to stand. The hand stayed empty and the card
+// never had to fade at all. I explained that pass with a story about the lab's step outliving the fade; the story was
+// wrong (the alpha only starts falling once the line is empty, ui_goal_strip.cpp:197-200), and Watch read the real
+// reason off the code. Hence the two checks at the end that the hand really did take it up again.
 TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one frame (Stage 1644)") {
 	const nlohmann::json puzzle = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
 	nlohmann::json mine = puzzle;
@@ -657,7 +660,11 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 	for (int f = 0; f < 90; ++f) {
 		step("set down");
 	}
-	// pick it up again: the fade the other way, which is the mend that had no test
+	// pick it up again: the fade the other way, which is the mend that had no test. ITS PLACE IS LOOKED UP AGAIN --
+	// the beaker now stands on spot_c, and walking to where it used to stand clicked bare bench, so the hand stayed
+	// empty and the card never had to fade at all. That is why the counterfactual passed, and Watch read it off the
+	// code while I was busy explaining it with a wrong story about the lab's step.
+	REQUIRE(ui.locate("item:hot", ix, iy));
 	walk_seen(ix, iy, 30, "reaching again");
 	click_seen(ix, iy, "taking it again");
 	for (int f = 0; f < 90; ++f) {
@@ -668,4 +675,8 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 	CHECK_MESSAGE(most_word > 0.9f, "the chip's word was never drawn at full strength: this run proves nothing");
 	CHECK_MESSAGE(most_reason > 0.9f, "the reason was never drawn at full strength: this run proves nothing");
 	CHECK_MESSAGE(jumps == 0, jumps << " things appeared or vanished in a single frame (SM1: nothing on the bench changes at once)");
+	// and the hand really did take it up again at the end: both are gone from the screen. Without this a pick-up that
+	// grasped nothing leaves everything standing and the whole case passes, which is exactly what it did.
+	CHECK_MESSAGE(was_reason < 0.05f, "the reason is still drawn with the beaker in hand: the pick-up took nothing");
+	CHECK_MESSAGE(was_word < 0.05f, "the chip still says lost with the beaker in hand: the pick-up took nothing");
 }
