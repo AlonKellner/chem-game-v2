@@ -776,8 +776,10 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		}
 		if (item.rubber.index >= 0) { // (Stage 1430) a balloon's rubber: its two cells, their temperatures, its hole
 			v.wall_g += m.rubber_g(item);
-			const double rest_c = m.kelvin(item.rubber) - 273.15;
-			v.rubber_c = { rest_c, m.world().snapshot_cell(item.patch).amount.any() ? m.kelvin(item.patch) - 273.15 : rest_c };
+			// (a cell with no latex has no temperature: it reads the other's, as an oven's patch holds all of it)
+			const bool in_rest = m.world().snapshot_cell(item.rubber).amount.any(), in_patch = item.patch.index >= 0 && m.world().snapshot_cell(item.patch).amount.any();
+			const double rest_c = (in_rest || !in_patch ? m.kelvin(item.rubber) : m.kelvin(item.patch)) - 273.15;
+			v.rubber_c = { rest_c, in_patch ? m.kelvin(item.patch) - 273.15 : rest_c };
 			v.hole_mm = item.hole.index >= 0 ? item.hole_m * 1e3 : 0.0;
 		}
 		for (const CellId ring : item.rings) { // (Stage 812) its wall's glass: what its rings hold
