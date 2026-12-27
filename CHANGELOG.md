@@ -1,5 +1,28 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1551; the burn, and why gloves matter)
+
+- `docs/TDD_1551_THE_BURN.md`. GAME_SPEC §13.24. A hot thing now burns the hands that hold it, by two measured laws
+  and no third: the skin settles between itself and what it touches, each weighted by its thermal effusivity
+  sqrt(k rho c) (the square root of CENELEC Guide 29 §3.3's thermal inertia), and the Henriques-Moritz damage integral
+  runs at that temperature. The hands' bar IS one less that damage, so it empties at necrosis of the basal epidermal
+  layer and passes half near the reversible injury Henriques named -- no bar law of its own, and it falls and fills by
+  the same rule as the other three (Stage 1220).
+- Held to the standard's own numbers: the law reproduces why CENELEC Guide 29 Table A.1's burn thresholds run lowest
+  for metal (51 °C at 1 min), then glass (56 °C), then plastics and wood (60 °C) -- at ONE surface temperature of
+  60 °C it puts the skin at 56.7 °C against steel, 44.3 °C against glass and 38.7 °C against plastic. It does NOT
+  reproduce their calibration: the damage it computes at each group's own threshold spans a factor of about 1700. Both
+  are recorded in the TDD, and the test asserts only what the law can honestly claim.
+- Puzzle 2a "Carry it safely" (Stage 1615) could be solved with bare hands, which its review raised as a major. It no
+  longer can: carrying its 78 °C beaker bare puts the skin at 53 °C and takes the hands' bar to 0.46, under the half
+  every one of its goals asks for, where gloved hands end at exactly 1.
+- Gloves take ALL of the burn, however hot and however long, and never wear out: declared in
+  `data/simplifications.json` (`gloves_stop_the_burn`), always too kind and in one direction only.
+- `data/burn.json`, new, every number sourced in `data/sources.json`: the skin's own conductivity, capacity and
+  density and the four material groups from CENELEC Guide 29's Annex C and Table A.1; the hand's undisturbed 29.1 °C
+  from a study of about 6000 hand readings, taken over the trunk's 33.5-36.9 °C because the law is steep in it; the
+  Henriques-Moritz constants from the 1947 papers.
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's

@@ -11084,6 +11084,20 @@ limits and by how much of it is in the air.
     whatever is on your face. Which gases it stops is a declared simplification, not a filter's measured rating
     (`data/simplifications.json`, `gas_mask_stops`): no breakthrough time, no cartridge class, no face-seal leak. What
     a filter cannot hold is named and never stopped (carbon dioxide passes one; too little oxygen is not cured by one).
+  - **A hot thing burns the hands that hold it** (Stage 1551, `docs/TDD_1551_THE_BURN.md`; the user, 2026-12-27,
+    because puzzle 2a's review found bare hands also solved it): two measured laws and no third. Where the skin
+    settles is a weighted mean of its own temperature and the surface's, each weighted by its thermal effusivity
+    sqrt(k rho c) -- the square root of the thermal inertia CENELEC Guide 29 §3.3 defines -- so steel at 60 °C gives
+    the skin 57 °C where plastic at 60 °C gives it 39 °C, which is why that guide's own burn thresholds are lowest for
+    metal and highest for plastics and wood. What that does to the skin is the Henriques-Moritz damage integral at
+    that temperature, `omega = integral exp(ln_a - Ea/RT) dt`, and **the hands' bar is one less omega**: it empties
+    exactly at necrosis of the basal epidermal layer and passes half near the reversible injury Henriques named. It
+    then falls and fills by the same law as every other bar. The law is steep as burns are: 2a's 78 °C beaker puts the
+    skin at 53 °C and halves the bar in about 11 s, where 90 °C halves it twenty times faster. A vessel's contents sit
+    within kelvins of its wall (Stage 589), so the contents' temperature is what the hand touches, and every wall
+    wired to a hand here is borosilicate -- `data/burn.json` holds steel's and plastic's numbers and the guide's four
+    material groups for the law's own gate test, not yet for a crucible or a spatula. **Gloves take all of it away**,
+    a declared simplification as the mask's is (`gloves_stop_the_burn`): no breakthrough time, no thickness, no wrist.
   - **Where a vessel stands** (`square_x`, `square_y`): read only while it stands on the bench, so a goal may ask for
     one at a marked place. A vessel held, carried, in the cabinet, the outbox or the trash, on another's mouth or
     standing in one reads nothing, so a cup carried over a mark can never count as placed and a goal's `for_s` (§13.5)

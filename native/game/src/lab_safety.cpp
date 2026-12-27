@@ -1,6 +1,7 @@
 // Safety: what the air does to the person at the bench (GAME_SPEC §13.24, Stage 1220,
 // docs/TDD_1220_WHAT_IS_BREATHED.md). The law and the limits are lab/breath.hpp's; here is what the lab breathes.
 #include "lab/breath.hpp"
+#include "lab/burn.hpp"
 #include "lab/knobs.hpp"
 #include "lab_impl.hpp"
 
@@ -58,6 +59,30 @@ auto Lab::Impl::breathed_air(double &harm, double *lungs_share) const -> double 
 
 // (Stage 1220) the person at the bench breathes a step of it: the room's bar is the air's own, the lungs' is what they
 // have taken in, which only time and cleaner air give back.
+// (Stage 1551) What the hands are holding takes from their bar: the hottest thing in the hand, by its wall's own
+// material and temperature (GAME_SPEC §13.24). A vessel's contents sit within kelvins of its wall (Stage 589), so the
+// contents' temperature is what the hand touches. Gloves take it all away, a declared simplification as the mask's is.
+auto Lab::Impl::held_burn() const -> double {
+	if (worn.count("gloves") != 0 && burn::gloves_stop()) {
+		return 0.0;
+	}
+	double worst = 0.0;
+	for (const Item &i : items) {
+		if (!i.in_hand) {
+			continue;
+		}
+		// its own temperature, by the reading every vessel already answers (Stage 48); a thing with none cannot burn
+		const std::optional<double> c = reading(Quantity{ i.id, "celsius", "" });
+		if (!c) {
+			continue;
+		}
+		// (every vessel's wall here is the borosilicate the guide calls Pyrex; a crucible's porcelain and a metal
+		// spatula wait on the stage that gives them their own wall, and burn.json already holds the groups for it)
+		worst = std::max(worst, burn::hands_rate("glass", *c));
+	}
+	return worst;
+}
+
 auto Lab::Impl::breathe(double seconds) -> void {
 	const auto set = knobs.find(knobs::id_of(knobs::Knob::SafetyAir));
 	if (set != knobs.end() && !set->second) { // the knob off: they breathe nothing, and no bar moves (W5)
@@ -68,12 +93,13 @@ auto Lab::Impl::breathe(double seconds) -> void {
 	double harm = 0.0, share = 0.0;
 	const double room_now = breathed_air(harm, &share);
 	lungs = std::clamp(lungs - breath::lungs_rate(harm, share) * seconds, 0.0, 1.0);
-	// (Stage 1550) the other three take the SAME law, with no harm of their own yet: the gloves wait on the burn table
-	// (Stage 1551) and the goggles and coat on the spill stage. So they stand at 1, and where a later stage harms one
-	// it fills again by this one rule and not a second that merely resembles it.
+	// (Stage 1550) the other two take the SAME law, with no harm of their own yet: the goggles and the coat wait on the
+	// spill stage. So they stand at 1, and where it harms one they fill again by this one rule and not a second that
+	// merely resembles it.
 	eyes_bar = std::clamp(eyes_bar - breath::lungs_rate(0.0, 0.0) * seconds, 0.0, 1.0);
 	body_bar = std::clamp(body_bar - breath::lungs_rate(0.0, 0.0) * seconds, 0.0, 1.0);
-	hands_bar = std::clamp(hands_bar - breath::lungs_rate(0.0, 0.0) * seconds, 0.0, 1.0);
+	// (Stage 1551) and the hands take it with the burn of what they hold as their harm: the same law, the same filling.
+	hands_bar = std::clamp(hands_bar - breath::lungs_rate(held_burn(), 0.0) * seconds, 0.0, 1.0);
 	// said once as each bar passes a share of itself, and again where it has filled back over it (Stage 1220)
 	const auto spoke = [&](double now, int &said, const char *whose, const char *falling) {
 		const breath::Law &law = breath::law();

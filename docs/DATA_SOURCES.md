@@ -6400,6 +6400,59 @@ over it is as a share of the way to the IDLH, so air at the IDLH empties it in `
 limit it fills again over `recover_s` (600 s); between them it stands. Gases add, as a mixture's exposures do (the
 additive rule). `warn_share` and `danger_share` are where the bench says so.
 
+## What a hot thing does to the hands (Stage 1551)
+
+GAME_SPEC §13.24. Read 2026-12-27. `data/burn.json`; `lab::burn`.
+
+**CENELEC Guide 29**, *Temperatures of hot surfaces likely to be touched*, Edition 1 / April 2007, **read** at
+`https://boss.cenelec.eu/media/Guides/CLC/29_cenelecguide29.pdf`. It says of itself that the data in its Annex A "is
+based on measurement methods described in EN ISO 13732-1:2006" -- the standard itself is paywalled, and this guide is
+the free document that carries its numbers. Most of its pages are scanned images; the tables below were read from the
+text layers that are not.
+
+Its **Table A.1**, "Burn threshold for longer contact times" -- the surface temperature of the thing touched at which
+a burn begins, copied as printed:
+
+| Material | 1 min | 10 min | 8 h and longer |
+|---|---|---|---|
+| Uncoated metal | 51 °C | 48 °C | 43 °C |
+| Coated metal | 51 °C | 48 °C | 43 °C |
+| Ceramics, glass and stone materials | 56 °C | 48 °C | 43 °C |
+| Plastics | 60 °C | 48 °C | 43 °C |
+| Wood | 60 °C | 48 °C | 43 °C |
+
+with its own note that "Interpolation shall be made for contact periods between the values given in the table", which
+`burn::threshold_celsius` does. Its **Annex C**, "Thermal properties of selected materials", gives conductivity,
+specific thermal capacity and density, of which this lab takes four rows: `Skin (avg.)` 0,55 W/(m·K), 4,6 kJ/(kg·K),
+0,9 Mg/m³; `glass Pyrex` 1,13, 0,838, 2,25 (lab glassware is borosilicate); `steel` 45,3, 0,461, 7,8; and
+`Plastics (avg.)` 0,25, 1,55, 1,2. Its **§3.3** defines thermal inertia as the product of those three, which is the
+square of the effusivity a contact temperature weighs by, and its **§4.5** places a material it does not name into one
+of its four groups by that inertia -- which is why this lab keeps steel's and plastic's numbers although only glass is
+wired to a hand. Its **§3.11** defines the skin temperature as the temperature 80 µm below the skin's surface.
+
+**The hand's own temperature**, 29,1 °C: a prospective study of about 6000 hand readings gives the middle fingers a
+mean of 29,1 ± 0,6 °C and the toes 27,8 ± 0,7 °C, with posture moving fingers over about 27 to 31 °C. The trunk's
+33,5-36,9 °C is the figure usually quoted for "skin", and is **not** the one taken here: the damage law is steep, and
+the trunk's temperature would burn a hand some four times faster than the hand's own does.
+
+**The damage law**: Henriques and Moritz, *Studies of thermal injury*, Am J Pathol 1947 -- the Arrhenius damage
+integral `omega = integral exp(ln_a - Ea/RT) dt` over the skin's temperature in kelvin, with `ln_a` 226,78 the natural
+log of the 3,1e98 s⁻¹ frequency factor and `Ea/R` 75000 K (so `Ea` ≈ 6,24e5 J/mol). Henriques set omega 1 at complete
+necrosis of the basal epidermal layer and 0,53 at reversible epidermal injury.
+
+**Held to the source's own numbers** (`burn: held to CENELEC Guide 29's own burn thresholds (Stage 1551)`): Table A.1's
+glass row at each of its three contact periods and the interpolation between them, and that at every group's own
+threshold the damage this law computes is real but well short of half a bar -- a burn's onset being far from necrosis.
+
+**What this law does not reproduce.** It gets the guide's material ORDERING right, and for the right reason: at one
+surface temperature of 60 °C it puts the skin at 56,7 °C against steel, 44,3 °C against glass and 38,7 °C against
+plastic, which is why metal's threshold is the lowest and wood's the highest. It does **not** get their calibration
+right: the damage at each group's own 1 min threshold spans a factor of about 1700 (0,115 for metal, 1,05e-3 for
+glass, 6,7e-5 for plastic), so if those thresholds all mark one severity, this law disagrees that they do. Two causes
+are known and neither is mended: the guide's skin temperature is measured 80 µm down, cooler than the contact
+temperature used here, and its thresholds under one minute are **drawings** (Figures A.2 to A.6) rather than numbers,
+so nothing holds this law at the ten-second contact a carry actually lasts -- the very range puzzle 2a turns on.
+
 ## Salt flames held to their spectra (Stage 1195)
 GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flame.json` "bands", "model"; `lab::flame`.
 - **Meyerriecks and Kosanke**, "Color values and spectra of the principal emitters in colored flames", J. Pyrotechnics

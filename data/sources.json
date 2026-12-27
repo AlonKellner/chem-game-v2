@@ -1466,6 +1466,52 @@
 		{"data": ["balloon.json/rubber/{c1_pa,c2_pa,jm}", "balloon.json/source/{rest_radius_cm,thickness_mm}"], "measured": "Mangan and Destrade 2015 (Int. J. Non-Linear Mech. 68, 52), Table 1: the Gent-Gent strain energy's constants fitted to Merritt and Weinhaus 1978's balloon (rest radius 1.9173 cm), at the thickness they assume for it, 0.5 mm; read from the open copy (arXiv 2009.08752). Merritt and Weinhaus's own points are not open: the test holds the solver to the published fit's pressure curve, not to the balloon's", "licence": "facts", "doc": ["A balloon's rubber (Stage 1429)", "Mangan and Destrade"], "tests": ["balloon: the simulated rubber is Mangan and Destrade's balloon at its own conditions (Stage 1429)"], "refs": ["mangan2015gent", "merritt1978balloon"]},
 		{"data": ["balloon.json/rest/radius_cm"], "estimated": "Merritt and Weinhaus's balloon's rest radius, 1.9173 cm, taken for the palette's: no party balloon's rest size and mass were found in one source; the shape depends on it only through the volume it starts at", "method": "stand_in", "error": "not scored: a 10-inch balloon of 2 g is some 2.5 cm in radius at rest", "licence": "facts", "doc": ["A balloon's rubber (Stage 1429)", "Merritt and Weinhaus"], "refs": ["merritt1978balloon"]},
 		{"data": ["balloon.json/rest/{neck_cm,wall_g}", "balloon.json/curve_mm", "balloon.json/mouths_cm/#", "balloon.json/volumes_ml/*", "balloon.json/walk/*"], "design": "(Stage 1429) the balloon's neck at rest 5 mm in radius (a party balloon's is some 4 to 6 mm: none read); its rubber's mass the palette's 2 g; the latex curve's thickness its rest thickness at that mass, 0.47 mm (the calibrated colour a balloon's at rest); the mouths simulated 0.5 to 2.5 cm (the lab's flasks' and tubes' mouths); 48 volumes from 1 to 4000 mL, geometric; the family walked from 45 mL by 2 % steps, slack under 400 Pa", "refs": []},
-		{"data": ["optics/media.json/indices/latex/table/**"], "measured": "Wood and Tilton 1949 (J. Res. NBS 43, 57, RP2004), Table 6: pale crepe natural rubber by the prism method at 25 C, its index at the C, D, e, F and g lines", "licence": "us_gov", "doc": ["Latex's index (Stage 1429)", "Wood and Tilton"], "tests": ["balloon: latex's index is Wood and Tilton's (Stage 1429)"], "refs": ["wood1949rubber"]}
+		{"data": ["optics/media.json/indices/latex/table/**"], "measured": "Wood and Tilton 1949 (J. Res. NBS 43, 57, RP2004), Table 6: pale crepe natural rubber by the prism method at 25 C, its index at the C, D, e, F and g lines", "licence": "us_gov", "doc": ["Latex's index (Stage 1429)", "Wood and Tilton"], "tests": ["balloon: latex's index is Wood and Tilton's (Stage 1429)"], "refs": ["wood1949rubber"]},
+		{
+			"data": [
+				"burn.json/skin/{conductivity,specific_heat,density,depth_um}",
+				"burn.json/materials/#/{conductivity,specific_heat,density,group}",
+				"burn.json/thresholds_s",
+				"burn.json/thresholds_celsius/#"
+			],
+			"measured": "(Stage 1551) CENELEC Guide 29, 'Temperatures of hot surfaces likely to be touched', Edition 1 / April 2007, whose Annex A data is based on the measurement methods of EN ISO 13732-1:2006. Annex C, 'Thermal properties of selected materials': the conductivity, specific thermal capacity and density of 'Skin (avg.)' (0.55 W/(m K), 4.6e3 J/(kg K), 0.9e3 kg/m3), of 'glass Pyrex' (1.13, 0.838e3, 2.25e3), of steel (45.3, 0.461e3, 7.8e3) and of 'Plastics (avg.)' (0.25, 1.55e3, 1.2e3); its 3.3 defines thermal inertia as the product of the three, which is the square of the effusivity a contact temperature weighs by, and its 4.5 places a material it does not name into one of four groups by that inertia. Table A.1, 'Burn threshold for longer contact times': the surface temperature at which a burn begins, for contact periods of 1 min, 10 min, and 8 h and longer -- uncoated and coated metal 51, 48, 43 C; ceramics, glass and stone 56, 48, 43; plastics and wood 60, 48, 43 -- with interpolation between them as the guide says shall be made. Its 3.11 defines the skin temperature as that 80 um below the surface",
+			"licence": "facts",
+			"doc": [
+				"What a hot thing does to the hands (Stage 1551)",
+				"burn"
+			],
+			"tests": [
+				"burn: the skin settles between itself and what it touches, by their thermal inertia (Stage 1551)",
+				"burn: held to CENELEC Guide 29's own burn thresholds (Stage 1551)"
+			]
+		},
+		{
+			"data": [
+				"burn.json/skin/hand_celsius"
+			],
+			"measured": "(Stage 1551) The hand's own undisturbed skin, which is cooler than the trunk's 33.5 to 36.9 C: a prospective study of about 6000 hand readings gives the middle fingers a mean of 29.1 +- 0.6 C (and the toes 27.8 +- 0.7), with posture moving fingers over about 27 to 31 C. Taken as the hand that holds a beaker, not the trunk, because the contact temperature is weighted against it and the damage law is steep in it: the trunk's figure would burn a hand some four times faster",
+			"licence": "facts",
+			"doc": [
+				"What a hot thing does to the hands (Stage 1551)",
+				"burn"
+			],
+			"tests": [
+				"burn: the law is steep, and nothing under the hand's own warmth hurts it (Stage 1551)"
+			]
+		},
+		{
+			"data": [
+				"burn.json/damage/{ln_a,ea_over_r_kelvin,necrosis_omega,reversible_omega}"
+			],
+			"measured": "(Stage 1551) The Henriques-Moritz thermal damage integral (Henriques and Moritz, 'Studies of thermal injury', Am J Pathol 1947), the Arrhenius form omega = integral of exp(ln_a - Ea/RT) dt over the skin's temperature in kelvin: ln_a 226.78 is the natural log of the 3.1e98 per second frequency factor and 75000 K is Ea/R, so Ea is about 6.24e5 J/mol. Henriques set omega 1 at complete necrosis of the basal epidermal layer and 0.53 at reversible epidermal injury; this lab makes the hands' bar one less omega, so it empties at the first and passes half near the second",
+			"licence": "facts",
+			"doc": [
+				"What a hot thing does to the hands (Stage 1551)",
+				"burn"
+			],
+			"tests": [
+				"burn: a bare hand on 2a's hot beaker loses half its bar in seconds (Stage 1551)"
+			]
+		}
 	]
 }
