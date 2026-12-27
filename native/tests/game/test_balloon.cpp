@@ -412,8 +412,7 @@ TEST_CASE("balloon: filled at a person's pace, its pixels on the pass's own fram
 
 
 // (Stage 1647, a fault on main since Stage 1429: with a filled balloon on the bench and a burner's card up, a pointer move cost
-// 309 ms) a copy of the balloon in the Supplies bears its id and took turns with the bench's at one hold, so the hold never held
-// and every hit test compared two outlines; a move that changes no balloon's state compares none. Counts, never milliseconds.
+// 309 ms) every hit test re-solved and compared outlines (a Supplies copy sharing the id: not on this bench); a move that changes no balloon's state compares none. Counts, never milliseconds.
 TEST_CASE("balloon: a pointer move over a bench with a filled balloon and a burner's card up compares no balloon shape (Stage 1647)") {
 	const auto moves = [](bool legacy) {
 		std::unique_ptr<lab::Ui> ui = fizzing();
@@ -488,7 +487,7 @@ std::vector<Spent> play_35(bool legacy) {
 }
 } // namespace
 
-TEST_CASE("balloon: puzzle 35 played action by action, the balloon's shape is compared far less than the hold of Stage 1429 did (Stage 1647)") {
+TEST_CASE("balloon: puzzle 35 played action by action, the balloon's shape is compared no more than the hold of Stage 1429 did, counts logged (Stage 1647)") {
 	const std::vector<Spent> now = play_35(false), before = play_35(true);
 	REQUIRE(now.size() == before.size());
 	int64_t compared_now = 0, compared_before = 0;
