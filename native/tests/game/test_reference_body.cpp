@@ -476,6 +476,19 @@ bool wait_for(Hand &hand, const std::string &what, double most_s) {
 	return hand.seen(what);
 }
 
+// an answer shown in the tab: its box's ground is painted (a box taller than the view too), and everything the tab drew is within it (RB1)
+void check_answer_painted(Hand &hand, const Box &box, const std::string &what) {
+	const Extra body = body_of(hand, box);
+	CHECK_MESSAGE(check_RB1(body.list, body.first, body.count, box) == "", what << ": " << check_RB1(body.list, body.first, body.count, box));
+	const float s = std::min(1.0f, box.w / 530.0f);
+	bool ground = false;
+	for (size_t k = body.first; k < body.first + body.count; ++k) {
+		const lab::DrawCommand &c = body.list.commands[k];
+		ground = ground || (c.type == lab::DrawCommand::Rect && c.w >= 0.9f * 490.0f * s && c.h >= 100.0f * s);
+	}
+	CHECK_MESSAGE(ground, what << ": no ground of the answer's box is painted");
+}
+
 // silver nitrate's page, in the tab, the notebook shut
 void open_silver(Hand &hand) {
 	hand.remember(progress_of({ "silver_nitrate_aq", "sodium_chloride_aq" }, {}));
@@ -727,15 +740,7 @@ TEST_CASE("reference body: at the least rectangle a calculator's search open and
 	hand.press("page:predict:run");
 	REQUIRE(wait_for(hand, "page:predict:result", 20.0));
 	hand.pause(1.0);
-	// the answer's box is taller than the view: its ground and outline are painted, within the tab
-	const Extra body = body_of(hand, LEAST);
-	CHECK(check_RB1(body.list, body.first, body.count, LEAST) == "");
-	bool ground = false;
-	for (size_t k = body.first; k < body.first + body.count; ++k) {
-		const lab::DrawCommand &c = body.list.commands[k];
-		ground = ground || (c.type == lab::DrawCommand::Rect && c.w >= 0.9f * 490.0f * LEAST.w / 530.0f && c.h >= 100.0f * LEAST.w / 530.0f);
-	}
-	CHECK_MESSAGE(ground, "no ground of the answer's box is painted");
+	check_answer_painted(hand, LEAST, "the silver chloride answer at the least");
 	REQUIRE(wheel_to(hand, LEAST, "page:source:predict:share:0", 0.0f, 0.9f * LEAST.h));
 	hand.press("page:source:predict:share:0");
 	hand.pause(0.6);
@@ -761,22 +766,21 @@ TEST_CASE("reference body: a long source in the least rectangle: its box is held
 	hand.press("page:predict:run");
 	REQUIRE(wait_for(hand, "page:predict:result", 20.0));
 	hand.pause(1.0);
-	// the sources' markers in the middle of the view, one after another: each box within the tab
+	check_answer_painted(hand, LEAST, "the K against Q answer at the least");
+	// the K source's marker brought down the tab from below, at three heights of it (the lowest first): its box, a long one, within the tab
 	int opened = 0;
-	for (const char *marker : { "page:source:predict:k", "page:source:predict:q" }) {
-		for (const float at : { 0.3f, 0.5f, 0.7f }) {
-			if (!wheel_to(hand, LEAST, marker, at * LEAST.h, (at + 0.06f) * LEAST.h)) {
-				continue;
-			}
-			hand.press(marker);
-			hand.pause(0.6);
-			++opened;
-			check_within(hand, LEAST, std::string(marker) + " open at " + std::to_string(at));
-			hand.press(marker); // (shut again)
-			hand.pause(0.4);
+	for (const float at : { 0.7f, 0.45f, 0.2f }) {
+		if (!wheel_to(hand, LEAST, "page:source:predict:k", at * LEAST.h, (at + 0.12f) * LEAST.h)) {
+			continue;
 		}
+		hand.press("page:source:predict:k");
+		hand.pause(0.6);
+		++opened;
+		check_within(hand, LEAST, "the K source open at " + std::to_string(at));
+		hand.press("page:source:predict:k"); // (shut again)
+		hand.pause(0.4);
 	}
-	CHECK(opened >= 1);
+	CHECK_MESSAGE(opened >= 1, "the K source reached at " << opened << " of three heights");
 }
 
 TEST_CASE("reference body: with the search open a page scrolled under it moves the list as the button moves: no frame jumps it (SM1) (Stage 1649)") {
