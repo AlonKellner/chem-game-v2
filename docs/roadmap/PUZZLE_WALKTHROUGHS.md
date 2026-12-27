@@ -567,7 +567,9 @@ cold bath; a funnel; a dish with a pinch of table salt, a dish with a pinch of s
 **Then:** what was different in 24? The grains at the bottom. And on the bench are two dishes with a pinch each.
 **Solved:** the salt's pinch, and stir: nothing. The saltpetre's pinch, and stir: crystals run out from it, and grams of them lie in the cup.
 Take the cup out of the bath, and filter.
-*A crystal needs one of its own kind to start on.*
+*A crystal starts far sooner on one of its own kind.*
+
+**Goals review (Stage 1634, measured):** the other road is real physics: left alone, the cold cup stays clear (0.0006 g in an hour), but stirred with no seed it is clear at 15 min, 0.006 g at 20, 2.2 g at 25 and 2.5 g at 30 min (and the room's stirred cup does nothing). So stirring with no seed also solves it, in about 35 minutes with the 10 min of cooling; the seed does it in about 30. The Inbox's rule for puzzle 7 (a long wait is physics, no spoils rule, no named clock) is followed: the explanation says it true, and `test_puzzle_goals_1634.cpp` holds the numbers.
 
 **Run:** Flow, 2026-12-24 (puzzle system 1): unseeded, the cold full water stays clear (0.00003 g in 40 min in ice), and the salt's grain
 starts nothing: the riddle holds. But the saltpetre's seed grows far too slowly at 0 °C: one grain 2 mg in 20 min, a pinch (0.1 g in 1000
