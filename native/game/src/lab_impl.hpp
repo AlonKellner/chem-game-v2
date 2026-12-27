@@ -716,7 +716,7 @@ struct Item : Air {
 	double hole_m = 0.0, patch_m2 = 0.0;
 	// (Stage 1430; not state) its patch's temperature as the step began, K, and the moment in the step its patch passed its
 	// rubber's fail temperature, in ticks (-1: none)
-	double patch_k_before = 0.0;
+	double patch_k_before = 0.0, patch_share = 0.0; // (and the share of its latex its patch is to hold this step)
 	int64_t failed_at = -1;
 	double wall_mm = 0.0; // a vessel: how thick its wall is, for what is seen through it (GAME_SPEC §12.3); its heat is its wall's mass
 	double floor_mm = 0.0; // and its floor: glass all through, seen from the side
@@ -2095,6 +2095,7 @@ struct Lab::Impl {
 	double bag_mouth_cm(const Item &x) const;
 	double bag_capacity_m3(const Item &x) const;
 	void set_rubbers();
+	void move_rubbers();
 	void fail_rubbers();
 	// (Stage 1430) its rubber's latex, g: in its two cells (a lab saved before: its gas's cell)
 	double rubber_g(const Item &x) const;

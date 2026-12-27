@@ -94,7 +94,10 @@ auto Ui::Impl::balloon_box(const ItemView &v, const Rect &own) const -> Rect {
 	if (!d.boxed || s >= 1.0f) {
 		return own;
 	}
-	return Rect{ d.box.x + (own.x - d.box.x) * s, d.box.y + (own.y - d.box.y) * s, d.box.w + (own.w - d.box.w) * s, d.box.h + (own.h - d.box.h) * s };
+	// (its size is its shape's, already drawn between the two: only where it stands, its foot's middle, moves here, from
+	// where it stood whole to where it lies torn; its size lerped again would move it most on the last frame)
+	const float cx = d.box.cx() + (own.cx() - d.box.cx()) * s, foot = d.box.y + d.box.h + (own.y + own.h - d.box.y - d.box.h) * s;
+	return Rect{ cx - own.w / 2, foot - own.h, own.w, own.h };
 }
 
 auto Ui::Impl::balloon_shape(const ItemView &v) const -> std::shared_ptr<const glass::Vessel> {

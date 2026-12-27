@@ -1035,8 +1035,11 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 					item.mouth = b.add_edge(item.cell, impl->air, PHASES_GAS);
 				}
 			}
-			b.set_temperature(item.cell, item_kelvin);
-			if (item.rings.empty()) { // (a vessel with rings loses heat through them: Stage 53)
+			// (Stage 1430) an empty balloon's gas cell holds nothing to be at a temperature: its rubber has its own cells
+			if (item.rubber.index < 0 || j.contains("contents")) {
+				b.set_temperature(item.cell, item_kelvin);
+			}
+			if (item.rings.empty() && item.rubber.index < 0) { // (a vessel with rings loses heat through them: Stage 53; Stage 1430: a balloon through its rubber)
 				b.add_edge(item.cell, impl->room, PHASES_NONE, number(j, "loss", 0.5));
 			}
 			if (j.contains("coolant")) {

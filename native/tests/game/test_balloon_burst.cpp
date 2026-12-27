@@ -282,6 +282,7 @@ TEST_CASE("balloon burst: a hole in slack rubber lets its carbon dioxide out at 
 		carried += q * (before / (v.gas_ml * 1e-6)) * (clock_s(*l) - was_s);
 		lost = first - gas_g(of(*l, "balloon"), "carbon_dioxide");
 	}
+	MESSAGE("its gas at " << of(*l, "balloon").celsius << " C, the room's " << l->view().room_celsius << " C");
 	MESSAGE("hole " << of(*l, "balloon").hole_mm << " mm: " << lost << " g of " << first << " g lost in " << steps << " steps, the orifice's " << carried << " g");
 	CHECK(lost >= 0.1 * first);
 	CHECK(lost == doctest::Approx(carried).epsilon(0.05));
@@ -295,13 +296,6 @@ TEST_CASE("balloon burst: popped over a flame frame by frame at a person's pace,
 		std::string why;
 		auto ui = lab::Ui::open(balloon_bench(air_ml(500.0), R"([{"do": "heat", "burner": "lamp", "vessel": "balloon"}, {"do": "light", "burner": "lamp"}])"), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
-		if (speed == 600) {
-			float x = 0.0f, y = 0.0f;
-			REQUIRE(reach::locate(*ui, "speed:600", x, y));
-			ui->pointer(x, y, true);
-			ui->frame(1.0 / 60.0);
-			ui->pointer(x, y, false);
-		}
 		const auto box = [&](float b[4]) {
 			for (const lab::a11y::Element &e : ui->elements()) {
 				if (e.name == "item:balloon") {
@@ -311,10 +305,27 @@ TEST_CASE("balloon burst: popped over a flame frame by frame at a person's pace,
 			}
 			return false;
 		};
+		// (a frame drawn whole at 1x first, as a person sees it before choosing 600x: at 600x the frame of the click may
+		// hold the pop, its 10 s of the lab)
 		std::vector<std::array<float, 4>> boxes;
+		ui->frame(1.0 / 60.0);
+		{
+			float b[4] = {};
+			REQUIRE(box(b));
+			REQUIRE_FALSE(of(ui->lab(), "balloon").burst);
+			boxes.push_back({ b[0], b[1], b[2], b[3] });
+		}
 		int seen = -1;
-		for (int f = 0; f < 60 * 20 && (seen < 0 || f < seen + 10); ++f) {
+		float sx = 0.0f, sy = 0.0f;
+		REQUIRE(reach::locate(*ui, "speed:" + std::to_string(speed), sx, sy));
+		for (int f = 1; f < 60 * 20 && (seen < 0 || f < seen + 10); ++f) {
+			if (f == 1 && speed != 1) {
+				ui->pointer(sx, sy, true);
+			}
 			ui->frame(1.0 / 60.0);
+			if (f == 1 && speed != 1) {
+				ui->pointer(sx, sy, false);
+			}
 			float b[4] = {};
 			REQUIRE(box(b));
 			boxes.push_back({ b[0], b[1], b[2], b[3] });
