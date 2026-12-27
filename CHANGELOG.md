@@ -1,17 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-27, Stage 1616; a layer is only a depth)
-
-- **A layer is only a depth** (GAME_SPEC 0.1628.3, §12 "A ray is followed layer by layer";
-  `docs/TDD_1616_LANDING_SCENE.md`; inbox q1736 A, folding 1587): a held body that meets a body of the bench in the
-  room is traced on the bench's layer at its own depth (`optics_scene.cpp`'s re-home); a layer's flat things are met by
-  depth against the complex a ray goes through, and a reflected or branched ray meets its own layer's (pass and
-  truth); a complex's trace starts before its nearest member; the hand's ease is kept to a landing's end
-  (`ui_compose.cpp`). Peroxide's landings, crystal_violet's and seed's are smooth on the walk; frame time on the carry
-  play is under its baseline at every mark. Re-aimed, listed for the user: O25's self-test moves the frame two pixels,
-  not one (`test_lwir.cpp`). Tests: `test_depth_true.cpp` (a tube in front of a beaker and of a clamp's bar),
-  `test_emptied_tube.cpp` (peroxide's landing ends).
-
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
@@ -282,6 +270,18 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1630.3 (2026-12-27, Stage 1616; a layer is only a depth)
+
+- **A layer is only a depth** (GAME_SPEC 0.1628.3, §12 "A ray is followed layer by layer";
+  `docs/TDD_1616_LANDING_SCENE.md`; inbox q1736 A, folding 1587): a held body that meets a body of the bench in the
+  room is traced on the bench's layer at its own depth (`optics_scene.cpp`'s re-home); a layer's flat things are met by
+  depth against the complex a ray goes through, and a reflected or branched ray meets its own layer's (pass and
+  truth); a complex's trace starts before its nearest member; the hand's ease is kept to a landing's end
+  (`ui_compose.cpp`). Peroxide's landings, crystal_violet's and seed's are smooth on the walk; frame time on the carry
+  play is under its baseline at every mark. Re-aimed, listed for the user: O25's self-test moves the frame two pixels,
+  not one (`test_lwir.cpp`). Tests: `test_depth_true.cpp` (a tube in front of a beaker and of a clamp's bar),
+  `test_emptied_tube.cpp` (peroxide's landing ends).
 
 ## 0.1630.2 (2026-12-27, Stage 1626; alum's cake drained before each wash)
 
