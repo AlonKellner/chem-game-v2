@@ -271,6 +271,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1650.0 (2026-12-27, Stage 1650; the main checkout off main)
+
+- Tooling only: `make errors` says when the main checkout is not on `main`, where a train that passed is pushed and never settled
+  (`docs/TDD_1650_CHECKOUT_OFF_MAIN.md`).
+
 ## 0.1643.2 (2026-12-27, Stage 1633; the acid in a reaction sign is written as the species table writes it)
 
 - `docs/TDD_1633_ACID_SPELLING.md`, GAME_SPEC §13.24, §18 RS3. Chalk in acetic acid told `CaCO3(s) + 2 HCH3COO(aq) -> ...`
