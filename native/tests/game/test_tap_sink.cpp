@@ -3,6 +3,7 @@
 // accounted for
 #include <doctest/doctest.h>
 
+#include "lab/conditions.hpp"
 #include "lab/lab.hpp"
 
 #include <memory>
