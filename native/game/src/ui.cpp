@@ -2853,6 +2853,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		covers(bar->box());
 		return centre(bar->box());
 	}
+	if (what == "puzzle:next_solved") { // (Stage 1670: before the card's own "puzzle:" names)
+		return m.next_told() && centre(NEXT_SOLVED);
+	}
 	if (what == "hint" || what == "walkthrough" || what.substr(0, 5) == "hint:" || what.substr(0, 12) == "walkthrough:" || what.substr(0, 8) == "summary:" || what.substr(0, 7) == "puzzle:" || what.substr(0, 6) == "given:") { // (Stage 1435: next, previous)
 		Rect r; // (Stage 1171) the puzzles' help
 		return m.help_rect(what, r) && centre(r);
@@ -2910,9 +2913,6 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "spoilt:card") { // (Stage 1438)
 		return m.spoil_shown() != nullptr && centre(Impl::spoil_card());
-	}
-	if (what == "puzzle:next_solved") { // (Stage 1670)
-		return m.next_told() && centre(NEXT_SOLVED);
 	}
 	if (what.substr(0, 6) == "goals:") { // (Stage 1513) a goal's chip on the strip
 		Rect r;
