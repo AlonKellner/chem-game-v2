@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-27, Stage 1621; a branch is reviewed by main's own tool)
-
-- **`make review` runs main's review tool, whatever copy the branch has** (tools only; `docs/TDD_1621_MAINS_OWN_TOOL.md`): a branch from
-  before a rule was told of it and not held to it. The lock refuses a review that was not asked about the changed checks.
-
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
@@ -268,6 +263,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1621.0 (2026-12-27, Stage 1621; a branch is reviewed by main's own tool)
+
+- **`make review` runs main's review tool, whatever copy the branch has** (tools only; `docs/TDD_1621_MAINS_OWN_TOOL.md`): a branch from
+  before a rule was told of it and not held to it. The lock refuses a review that was not asked about the changed checks.
 
 ## 0.1620.3 (2026-12-26, Stage 1613; the compendium's list lays out smoothly when a species is met, and the review's five minors)
 
