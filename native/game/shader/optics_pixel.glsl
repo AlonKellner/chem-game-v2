@@ -7594,7 +7594,10 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 		// turned back toward the eye or sideways: walking the layers in front (the mirror's: from its own layer's, either way)
 		bool back = leg >= 1 && !from_fork && lu.z <= 0.05;
 		bool done = false;
-		int last = leg == 0 ? count - 1 : (leg == 1 ? m_first : b_first) - 1; // heading away: the last body of the layer it comes to next
+		// (Stage 1616, inbox q1736: a layer only a depth) a reflected ray heading away meets first its own layer's flat things
+		// behind where it starts, by their depth, as one of the layer in front of them would
+		bool own_flats = leg >= 1 && !from_fork && !back;
+		int last = leg == 0 ? count - 1 : (own_flats ? (leg == 1 ? m_hi : b_hi) : (leg == 1 ? m_first : b_first) - 1); // heading away: the last body of the layer it comes to next
 		int next_up = leg == 0 ? count : (leg == 1 ? m_hi : b_hi) + 1; // turned back: the first body of the layer in front it comes to next
 		if (back) {
 			lands = false;
@@ -7678,6 +7681,9 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 					continue; // (a complex is met by its first; a branch, by its own)
 				}
 #endif
+				if (own_flats) {
+					continue; // (Stage 1616: its own layer's flat things alone)
+				}
 				if (spans != 0 && group_count(k) <= 1 && (span_bit(k) & spans) != 0) {
 					continue; // (Stage 96) a bridge it has met in another layer, alone in this one: the same vessel
 				}
@@ -7767,7 +7773,9 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 					r.x = 100000.0;
 					r.y = lp.y;
 				} else {
-					last = b_first - 1; // it leaves heading away: the layers behind
+					// it leaves heading away: its own layer's flat things behind where it left (Stage 1616), then the layers behind
+					last = b_hi;
+					own_flats = true;
 				}
 				continue;
 			}
@@ -7894,6 +7902,9 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 					break;
 				}
 				float zk = z + depth_of(k);
+				if (own_flats && (trace_bends(k) || !(zk > ap.z + 1.0e-3))) {
+					continue;
+				}
 				vec2 at_k = vec2(ap.x + (zk - ap.z) * au.x / au.z, ap.y + (zk - ap.z) * au.y / au.z);
 				// (Stage 1616, inbox q1736: a layer only a depth) a flat thing of the layer met by its depth against the complex
 				// the ray met there, as one of another layer is: in front of where the ray went in, on the line as it arrives;
@@ -8176,6 +8187,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 			alone_count = 0;
 #endif
 			last = first - 1;
+			own_flats = false;
 		}
 		if (!ended_in && !cut_off) {
 			// (Stage 518) on to the wall, or back past the nearest layer's front (where a ray from the eye sets out)
