@@ -1186,7 +1186,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1248, `docs/TDD_1248_DRAG_CARRIES.md`, GAME_SPEC §13 Gestures) `ui.cpp` (the pointer): an item pressed and moved past
   a shake is carried (`carrying`, `putting_down`), its release `drop`'s; `CARRY_HOW` gone. Test: `test_puzzles.cpp`.
 - (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`) `ui.hpp`: `Ui::window` (out of sight, minimised or not drawn, is minimised; `window_out`). Tests: `test_sleep.cpp`.
-- (Stage 1653, `docs/TDD_1653_FRAME_LOG.md`) `frame_log.hpp`: `FrameSample`, `FrameStats`, `FrameLog` (`record`, `frames`, `stats`, `overlay_lines`, `to_json`, `write`, `parse`; pure: the host gives the numbers); `ui.hpp`: `Ui::KeyFrameLog` (F3), `KeyFrameLogSave` (F4), `frame_note`, `set_frame_log_dir`, `frame_log_shown`, `write_frame_log`; `src/ui_frame_log.cpp` `paint_frame_log` (the corner, drawn only while on; `locate("frame_log")`). Test: `test_frame_log.cpp`.
+- (Stage 1653, `docs/TDD_1653_FRAME_LOG.md`) `frame_log.hpp`: `FrameSample`, `FrameStats`, `FrameLog` (`record`, `frames`, `stats`, `cpu_rate`, `launch_s`, `overlay_lines`, `to_json`, `write`, `parse`; pure: the host gives the numbers); `ui.hpp`: `Ui::KeyFrameLog` (F3), `KeyFrameLogSave` (F4), `frame_note`, `set_frame_log_dir`, `frame_log_shown`, `write_frame_log`; `src/ui_frame_log.cpp` `paint_frame_log` (the corner, drawn only while on; `locate("frame_log")`). Test: `test_frame_log.cpp`.
 - (Stage 1240, `docs/TDD_1240_FONT_AND_SPANS.md`, GAME_SPEC §13.25) `text_metrics.hpp` (`lab::typeset`: `Face`, `width`,
   `advance`, `advance_units`, `holds`, `decode`; `SUB_SCALE`, `SUB_DROP`, `SUPER_RISE`, `ADVANCE_STEP`), `src/text_metrics.cpp`
   (`data/font_metrics.json` embedded as `lab/font_metrics_data.hpp`, read once); `text_spans.hpp` (`Run`, `lay`, `Placed`,
@@ -1639,7 +1639,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`) `chem_lab.cpp`: `rest` gives the window's mode and
   `window_can_draw` to `cg_ui_window` each frame; `minimise_probe` (`-- --minimise-probe [--watch]`, read by
   `tools/minimise_probe.py`, `make minimise-probe`).
-- (Stage 1653, `docs/TDD_1653_FRAME_LOG.md`) `chem_lab.cpp`: `open_frame_log` (the cache folder, the launch's stamp), `note_frame` (a frame's ms, `window_get_size`, `screen_get_scale`, `getloadavg` once a second, to `cg_ui_frame_note`); F3 and F4 to `cg_ui_key`; the file written at exit. No GDScript.
+- (Stage 1653, `docs/TDD_1653_FRAME_LOG.md`) `chem_lab.cpp`: `open_frame_log` (the cache folder, the launch's stamp), `note_frame` (a frame's ms, `window_get_size`, `screen_get_scale`, `getloadavg` once a second, `std::clock` (the process's CPU), to `cg_ui_frame_note`); F3 and F4 to `cg_ui_key`; the file written at exit. No GDScript.
 - (Stage 1240, `docs/TDD_1240_FONT_AND_SPANS.md`) `draw_list.cpp`: `screen_font` (the bundled Open Sans from
   `res://data/fonts/`, raw or imported, with the fallback font's rendering settings, kerning off: a `FontVariation`; three,
   the screen's own text placed as the fallback (`w` 0) and runs' regular and bold on quarter pixels (`w` 1, 2); let go by
