@@ -310,8 +310,6 @@ namespace {
 constexpr double DRY_EDGE = 0.999;
 // (Stage 563) the least part of a cell's liquid that leaves with the salt it held as the two go together (boiled_out)
 constexpr double LEAST_BOILED_OUT = 1.0 / 256.0;
-// ... and the least liquid beside the cell's gas (quanta each) that is dried so
-constexpr double FILM_BESIDE_GAS = 1e-4;
 // (Stage 256) the passes of a solve and a dry solve a step's settling takes at most
 constexpr int DRY_PASSES = 8;
 
@@ -588,15 +586,12 @@ int64_t Simulation::settled_reach(CellId cell, const Reaction &reaction, bool fo
 // where the two together gain: an extent x of a crystallization gives back the solvent its ions needed at the edge,
 // n = (K/2 sum nu z^2) / MOST - its own. The edge's own first-order condition, A_crystal + n A_boiling > 0, picks the salt
 // and says whether there is anything to take; of the extents from all of it down by quarters, the most whose cell gains
-// entropy. A film the gas over it outnumbers ten thousand to one (micrograms) keeps its last solvent at the edge.
+// entropy. (Stage 890: a film its gas outnumbered ten thousand to one kept its last solvent, the solver having given up on
+// a trace of acid under much gas; it measured the film's traces by the gas, and no longer does)
 Settling Simulation::boiled_out(CellId cell, const CellState &state) const {
 	Settling none;
 	const SpeciesTable &table = world_.species();
 	const CellMeta &meta = world_.meta(cell);
-	const CellMixtures mix = cell_mixtures(table, state);
-	if (mix.liquid < FILM_BESIDE_GAS * mix.gas) {
-		return none;
-	}
 	double boils = 0.0; // the most any solvent gains by leaving, J/mol
 	size_t leaves = equilibria_.size(); // its equilibrium
 	bool leaves_forward = false;
@@ -652,7 +647,7 @@ Settling Simulation::boiled_out(CellId cell, const CellState &state) const {
 	const Reaction &reaction = reactions_[best], &boiling = equilibria_[leaves];
 	const Term &solvent = boiling.terms()[table.species(boiling.terms()[0].species).phase == Phase::Liquid ? 0 : 1];
 	const double before = entropy(table, state, thermal_state(table, state, &meta).temperature, &meta);
-	const double least = LEAST_BOILED_OUT * mix.liquid;
+	const double least = LEAST_BOILED_OUT * cell_mixtures(table, state).liquid;
 	for (int64_t take = feasible_extent(state, reaction.terms(), true); take > 0; take /= 4) {
 		CellState trial = state;
 		for (const Term &t : reaction.terms()) {
@@ -4059,21 +4054,9 @@ bool Simulation::project(CellId cell) {
 	if (solving_) {
 		const CellMeta &m = world_.meta(cell);
 		const bool pressed = m.pressed && m.layer && (m.over != 0.0 || m.cushion > 0.0);
-		// (Stage 1345) a speck of liquid, fewer quanta than the guide's GUIDE_QUANTA (the dozen quanta of water a dried dish
-		// keeps on its salt, its ions a quantum each): no solution the activity model can say, and the solve crawled to it
-		// in 30 to 70 part steps a step. The step's own settling, a reaction at a time to its quanta, takes it. Only a speck
-		// with ions in it: one of a liquid and neutral solutes the model says, and its solve takes its last quanta whole
-		// (an acetone puddle's on the plate, with the carbon dioxide it held: a reaction at a time, the gas let out into its
-		// cell, it stood 57 K under the room and was gone 1200 s late)
-		int64_t speck_liquid = 0;
-		bool ions = false;
-		for (size_t s2 = state.amount.first(); s2 < state.amount.size(); s2 = state.amount.after(s2)) {
-			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s2) });
-			speck_liquid += d.phase == Phase::Liquid && !d.wall ? state.amount[s2] : 0;
-			ions = ions || (d.phase == Phase::Aqueous && d.charge != 0 && state.amount[s2] > 0);
-		}
-		const bool a_speck = ions && speck_liquid > 0 && speck_liquid < GUIDE_QUANTA;
-		if (!thermal(cell).sealed && !pressed && !a_speck) {
+		// (Stage 890) A speck of liquid with ions in it is solved as any film: Stage 1345 left it to the step's own settling,
+		// the solve having crawled to it, its dissolved traces measured by the cell's gas; measured by its solvent, it answers
+		if (!thermal(cell).sealed && !pressed) {
 			// a settling taken: its change made, a new solid as its grains, its extents told as the flows (§13.6); `place`: each
 			// of its solver's reactions' place among the flows
 			const auto take = [&](const Settling &settling, const auto &place) {
@@ -4118,7 +4101,7 @@ bool Simulation::project(CellId cell) {
 			const auto as_dry = [&](size_t reaction) { return dry_slot_[reaction]; };
 			const auto at_edge = [&] {
 				const CellMixtures &mixed = mixtures(cell);
-				return !dry_rated_.empty() && mixed.liquid > 0.0 && mixed.ionic >= DRY_EDGE * MOST_IONIC_STRENGTH;
+				return !dry_rated_.empty() && mixed.liquid > 0.0 && mixed.ionic >= std::min(DRY_EDGE, 1.0 - 1.0 / mixed.liquid) * MOST_IONIC_STRENGTH;
 			};
 			const auto dry = [&] {
 				if (!at_edge()) {
