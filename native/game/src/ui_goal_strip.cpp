@@ -125,8 +125,8 @@ auto Ui::Impl::goal_state(const Goal &g) const -> std::string {
 	if (g.met) {
 		return "met";
 	}
-	if (g.lost) {
-		return "lost"; // (Stage 1644) it can never be met again: said in the tree as it is drawn on the chip
+	if (g.lost && lost_shown()) {
+		return "lost"; // (Stage 1644) it can never be met again: said in the tree exactly as it is drawn on the chip
 	}
 	if (held.empty()) {
 		return "open";
@@ -159,7 +159,7 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 			c.id = g->id;
 			c.fill = goal_way(*g, n);
 			c.met = g->met ? 1.0f : 0.0f;
-			c.lost = g->lost ? 1.0f : 0.0f; // (Stage 1644)
+			c.lost = g->lost && lost_shown() ? 1.0f : 0.0f; // (Stage 1644)
 			goal_chips.push_back(c);
 		}
 		return;
@@ -185,7 +185,7 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 		const float met_to = g->met ? 1.0f : 0.0f;
 		c.met = met_to > c.met ? std::min(met_to, c.met + dt / 0.25f) : std::max(met_to, c.met - dt / 0.25f);
 		// (Stage 1644) and lost for good, crossfaded over the same 0.25 s as met, since it is the same kind of change
-		const float lost_to = g->lost ? 1.0f : 0.0f;
+		const float lost_to = g->lost && lost_shown() ? 1.0f : 0.0f; // (Stage 1644) never mid-carry, as the label and the line
 		c.lost = lost_to > c.lost ? std::min(lost_to, c.lost + dt / 0.25f) : std::max(lost_to, c.lost - dt / 0.25f);
 		next.push_back(c);
 	}
@@ -207,7 +207,7 @@ auto Ui::Impl::goal_strip_moving() const -> bool {
 	for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
 		int n = 0;
 		if (goal_chips[k].fill != goal_way(*goals[k], n) || goal_chips[k].met != (goals[k]->met ? 1.0f : 0.0f)
-				|| goal_chips[k].lost != (goals[k]->lost ? 1.0f : 0.0f)) {
+				|| goal_chips[k].lost != (goals[k]->lost && lost_shown() ? 1.0f : 0.0f)) {
 			return true;
 		}
 	}
@@ -255,7 +255,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 		text(r.x + 30.0f, r.y + 21.0f, words, faded(INK, a), 14);
 		// its way: a bar, or a segment a term where the bench keeps what they read, or a box's empty or full bar
 		const Rect bar{ r.x + 10.0f, r.y + 34.0f, 224.0f, 8.0f };
-		// (Stage 1644) lost, the bar keeps its fill and dims: the way it got is still true, and no longer leads anywhere
+		// (Stage 1644) lost, the bar keeps its fill and dims: drained, since a lost goal's progress is 0, and no longer leads anywhere
 		const uint32_t fill_colour = faded(mix(mix(STEEL, GOOD, c.met), DIM, c.lost), a);
 		const std::string held = held_in_slot(g.slot);
 		if (g.shown != "box" && goal_counted(g, held) && !g.terms.empty()) {

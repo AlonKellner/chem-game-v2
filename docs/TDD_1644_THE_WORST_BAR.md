@@ -147,11 +147,11 @@ the screen can never word it differently from the lab.
 
 ### A conflict already known, with Screen's S1
 
-Stage 1652 (Screen's one card style, in flight) takes `CHIP_FILL` and `CHIP_EDGE` out of
-`ui_goal_strip.cpp` and replaces them with `INSET_FILL`/`INSET_EDGE` behind `inset_box`, and asks that
-this corner block be drawn with `floating_card(rect, share)` instead -- a chip sits IN the strip, this
-sits OVER the bench. **Neither function exists on this stage's base**, so it cannot be written that way
-today; whichever stage lands second moves the line, and it is one line.
+**Settled.** Stage 1652 (Screen's one card style) landed on main at `1c5933e94`, taking `CHIP_FILL` and
+`CHIP_EDGE` out of `ui_goal_strip.cpp`. Main is merged here and the corner block is a
+`floating_card(r, a)` -- the right one of the two, since a floating card sits OVER the bench where a chip
+sits IN the strip and is an `inset_box`. The two branches merged with no text conflict, so nothing
+warned: the compiler did, as Watch predicted it would.
 
 **What matters is not the compile, which fails loudly, but the test.** The person-paced case proves the
 words reach the screen by finding them among the frame's Text commands. A surface that draws its text
@@ -199,6 +199,27 @@ pattern: **I had built the rule in one place and told it in three, and only gate
   the title now says what it measures. GAME_SPEC said the lab names "the bar and its share" five lines
   above the line saying the words hold no figure, and my insert had broken the clause's bullet into
   loose text.
+
+### And a second round of it, on the mend itself
+
+Reviewed again after those answers, and it found the first mend **incomplete in exactly the way I had
+claimed it was complete**: the changelog, this document, the comment on `lost_shown()` and my own
+written answer all said the label, the chip and the tree ask the gate. Only the label and the corner
+line did. The chip's `lost` and `goal_state()`'s `"lost"` were ungated, so a handed-in goal with a
+safety term would have shown the cross and said "lost" mid-carry -- the very thing I had just written
+that the code now prevents. No bench in `data/` has such a goal, so no play could have found it. All
+four places ask it now.
+
+It also found that the gate I had added **broke SM1**: `lost` turns false at every pick-up on a failed
+bench while the label's height is still easing, so reading `lost` for the row's middle made the goal's
+name and box leap 9 px, and the cross and the word vanished in one frame. The row's middle is
+`min(h, H)` whatever the label carries, and the mark has a share of its own (`HudLabel::lost_share`),
+eased as the tick is.
+
+And it caught the first mend of the spoils fault for what it was: **a symptom treated as a cause.** I
+had read only `at_least` and `above` terms, which keeps a spoil out -- and takes a GOAL asking a bar to
+be `between` 0.99 and 1 out with it, against the rule this very stage states. The worsts are goals' own;
+`keep_worst` no longer runs over spoils at all, and a goal keeps its worst whatever it compares.
 
 ## What is left out, named
 

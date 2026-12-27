@@ -687,14 +687,6 @@ auto Lab::Impl::keep_worst(Goal &g, std::map<std::string, std::pair<bool, bool>>
 		if (!safety_bar(t.quantity.what)) {
 			continue;
 		}
-		// (Stage 1644) ONLY A TERM THAT ASKS FOR AT LEAST A VALUE can be fallen past. A spoil's terms say the MISTAKE --
-		// "hands below 0.99" -- so for them `meets` is true exactly when the bench has gone wrong, and reading them the
-		// same way would mark a goal lost at the quiet check on opening, with four whole bars read as already fallen,
-		// and would swallow the once-only telling for the bench's real goals on those bars. No bench writes a goal that
-		// way today; the stage's own review found it by reading, before one could (`keep_worst` runs over spoils too)
-		if (t.comparison.op != Comparison::AtLeast && t.comparison.op != Comparison::Above) {
-			continue;
-		}
 		const std::optional<double> v = reading(Quantity{ of, t.quantity.what, t.quantity.measure });
 		if (!v) {
 			continue;
@@ -726,9 +718,12 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 		g.lost = false; // (Stage 1644) judged afresh from the worsts, which are what is kept
 		g.lost_says.clear();
 	}
-	for (Goal &g : spoils) {
-		keep_worst(g, fell);
-	}
+	// (Stage 1644) THE WORSTS ARE GOALS' OWN. A spoil keeps none: its terms state the MISTAKE -- "hands below 0.99" --
+	// so `meets` is true for a spoil exactly when the bench has gone wrong, and reading one the same way would mark it
+	// lost at the quiet check on opening, with four whole bars read as already fallen, and swallow the once-only telling
+	// for the bench's real goals on those bars. The first mend read only `at_least` and `above` terms, which took the
+	// symptom for the cause: it also cost a GOAL asking a bar to be `between` 0.99 and 1 its worst, and the spec says
+	// every goal term on one of the four bars is judged by its worst. Both rounds of the stage's own review found this.
 	for (Goal &g : goals) {
 		keep_worst(g, fell);
 	}

@@ -2729,6 +2729,10 @@ struct Ui::Impl {
 		// (Stage 1644, inbox q1793 with Screen) its goal lost for good: a cross in the same box a ticked goal ticks, the
 		// word on its second line, and the lab's own sentence heard with it in the tree
 		bool lost = false;
+		// (Stage 1644, SM1) how much of the lost mark is shown, 0 to 1, eased as `tick` is: the gate on the empty hand
+		// turns `lost` off at a pick-up and on again at a set-down, and neither the cross nor the word may appear or
+		// vanish in a single frame (the stage's own review, second round)
+		float lost_share = 0.0f;
 		std::string lost_says;
 		Rect rect() const { return Rect{ ax + dx - w / 2, ay + dy - h, w, h }; }
 	};

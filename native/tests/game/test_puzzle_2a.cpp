@@ -387,7 +387,6 @@ TEST_CASE("puzzle 2a: a bench saved after a burn and loaded with its bar whole a
 	};
 	REQUIRE_MESSAGE(lost_goals(ui->lab()) > 0, "nothing was lost by carrying the hot beaker bare-handed");
 	std::string why;
-	const std::string burnt = ui->lab().save();
 	// the bars heal in the save's own lab first, so the loaded one opens with them whole
 	for (int f = 0; f < 60 * 400; ++f) {
 		ui->frame(1.0 / 60.0);
@@ -398,6 +397,10 @@ TEST_CASE("puzzle 2a: a bench saved after a burn and loaded with its bar whole a
 	const auto hands = element(*ui, "safety:hands");
 	REQUIRE(hands.has_value());
 	MESSAGE("saved with the hands healed to " << hands->value << ", loaded: " << lost_goals(*again) << " goals still lost");
+	// THE BAR REALLY IS WHOLE in the save, checked and not merely printed: under 0.99 the load would mark the goal lost
+	// from the reading of the moment, and the case would pass without `worst` having been saved at all (the review)
+	REQUIRE_MESSAGE(hands->value.find("100 %") != std::string::npos,
+		"the bar had not healed, so this proves nothing about the worst being saved: " << hands->value);
 	// the bar is whole again in the save, and the goal is still lost in the bench made from it -- BEFORE a single step,
 	// which is what a player meets when they load a failed bench with its clock stopped. MEASURED AGAINST ITS OWN
 	// ABSENCE: with `keep_worst` taken out of the load, this reads 0 goals lost where it reads 3, so the case fails
