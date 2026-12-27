@@ -232,6 +232,18 @@ auto Ui::Impl::pred_rows_aim(bool at_once) -> void {
 	}
 }
 
+// the choices it shows: over its button, only as many as its eased box holds (they come as rows are added; none is painted outside the box)
+auto Ui::Impl::pred_shown() const -> std::vector<std::string> {
+	std::vector<std::string> out = pred_choices();
+	if (pred_over) {
+		const size_t room = static_cast<size_t>(std::max(1.0f, std::floor(pred_rows() + 0.001f)));
+		if (out.size() > room) {
+			out.resize(room);
+		}
+	}
+	return out;
+}
+
 auto Ui::Impl::pred_search_rect() const -> Rect {
 	for (const PagePart &p : page_now().parts) {
 		if (p.name == "page:predict:with") {
@@ -241,7 +253,7 @@ auto Ui::Impl::pred_search_rect() const -> Rect {
 			if (pred_over) { // over it: the box's foot on the button
 				const float rows = pred_rows();
 				top = w.y - 4.0f - (6.0f + FIELD_H + 4.0f + 22.0f + rows * PRED_ROW);
-				room = 6.0f + FIELD_H + 4.0f + 22.0f + std::max(rows, static_cast<float>(pred_choices().size())) * PRED_ROW;
+				room = 6.0f + FIELD_H + 4.0f + 22.0f + rows * PRED_ROW; // (the eased rows ALONE: the foot stays on the button as the rows come and go)
 			}
 			top = std::max(v.y, std::min(top, v.y + v.h - room)); // (held in the view, the top the one that stays)
 			return Rect{ w.x, top + 6.0f, PRED_LIST_W, FIELD_H };
@@ -265,7 +277,7 @@ auto Ui::Impl::pred_press(float x, float y) -> bool {
 	if (!pred_picking) {
 		return false;
 	}
-	const std::vector<std::string> choices = pred_choices();
+	const std::vector<std::string> choices = pred_shown();
 	for (size_t k = 0; k < choices.size(); ++k) {
 		if (pred_choice_rect(k).has(x, y)) {
 			pred_with = choices[k];
@@ -704,7 +716,7 @@ auto Ui::Impl::pred_paint(const PageKept &k) -> void {
 	if (pred_query.empty()) {
 		text_in(s.x + 16.0f, s.y + 19.0f, "search what you have met", faded(DIM, share), 13.0f, typeset::Face::Regular);
 	}
-	const std::vector<std::string> choices = pred_choices();
+	const std::vector<std::string> choices = pred_shown();
 	const chem::SpeciesTable &table = table_of(view.table);
 	for (size_t i = 0; i < choices.size(); ++i) {
 		const Rect r = pred_choice_rect(i);

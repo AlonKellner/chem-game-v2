@@ -236,7 +236,7 @@ the commit gate on c20e1c83a (GitHub 52137495085) passed.
    open "with" search against the notebook's calculator field.
 3. **The list over its button was placed for eight rows** whatever it held (190-220 px above the button with one or two matches): over the
    button, the box's FOOT is anchored to it and the rows it takes are eased (`pred_rows`, `FOCUS_FADE_S`) as the typing changes how many it
-   holds, so its top moves by a step a frame (tested: the search field's y per frame while letters are deleted and typed: at most 6 px).
+   holds, so its top moves by a step a frame (see the fourth review: the first form of this took the room of the choices at once, and its test could not fail).
    Under its button the list is as it was.
 4. **A float's last bit** refused the least rectangle at 529.26 (one width in 38 200 a hundredth apart): `usable` allows 1e-5 of slack on the
    scale and on the height; the test asks the API for every width from 318 to 700 in hundredths and adds nothing to what it returns.
@@ -252,6 +252,38 @@ never reset the side: the tests cover them as the paths the latch must keep).
 **Runs of the third round**: the batch with main merged `fix6` (GitHub run of the 21 files; its one failing case was my focus test's own
 reading of the notebook's field, mended), the cut a11y and secret_log tests `42e5cbc48` passed, the new tests alone `2f467f877` passed, the
 commit gate on the tip (GitHub 52145920665) passed.
+
+## The fourth review (of c6e7b54e4): one blocker, one major, one minor
+
+1. **The list jumped as rows were added** (BLOCKER): over its button, `pred_rows()` eased from 1 while the room it kept in the view took the
+   number of choices at once (8), so the box's top went up 178 px in a frame and, for the 0.15 s, the foot was off the button and all
+   eight choices were painted under a box sized for one. Now the room is taken from the eased rows alone, and the choices shown are as many
+   as the eased box holds (`pred_shown()`: the painted rows, the pressed ones, the tree's and the located ones agree): they appear as rows
+   are added, none is outside the box; growth and shrink are the same rule.
+2. **The narrowing test could not fail** (MAJOR): `open_silver` remembered only two substances (the page's own left out), so the search
+   offered 0 or 1 and the rows were 1 for every query. It now remembers `many()` and the silver nitrate (`open_silver(hand, true)`), asserts
+   that eight are offered at the start, that typing "nacl" takes rows away and that deleting the letters brings eight back, and asserts per
+   frame that the box's foot does not move (1.5 px) and the field's top moves at most 6 px.
+3. **A press outside the body gave up the body's focus only after earlier handlers** (MINOR): `ref_focus_press` now runs at the start of
+   `Ui::pointer`'s press edge, before any handler (a booknote, a Supplies search, a knob, a label, a name); a press in the body or in the tab
+   keeps its own focus as designed. Tested with a burner's knob and a Supplies search.
+
+**Failed first** (run `99408e15f`, GitHub 52149746767, the new tests on the unmended sources): the list test "the list's foot moved 20.5
+px: it is not on the button as rows come and go" and "the search field moved 20.5 px in a frame"; the knob "the compendium's search took
+letters typed after a knob was pressed: 0 rows, 1 before". The Supplies search part passed on the unmended code (the letters go to the
+Supplies search, whose handler is before the compendium's in `type`): it guards, it does not fail first.
+
+**An honesty pass over this stage's frame tests** (each: does it fail on the code before its mend?):
+- the grey name's card, frame by frame: yes (run 483b0131b: the card open in 1 of 12 frames).
+- the search under a page scrolled, frame by frame: yes (224 px, runs 47a39f19d, f7b8a4735).
+- the search shut by its own button: yes (44 px, run ca0a49c80); shut by Esc and by a press elsewhere: no, those paths never reset the side
+  (they guard the latch).
+- the list gaining and losing rows: no, before this round (its memory offered no rows to add); yes now (20.5 px, run 99408e15f).
+- the door's ease in the tab and the table's button back (the first round): not shown to fail: the "compounds" button and the strip-less
+  door are new in this stage, so there is no earlier code to fail; the test holds the ease of Stage 1581 the tab reuses, and would fail on
+  a button that appeared at once, which was not tried.
+- the least rectangle at every width: yes (run 19fa39b49, 529.26).
+
 
 ## Unproven / open
 

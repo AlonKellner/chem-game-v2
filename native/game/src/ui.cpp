@@ -646,6 +646,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		Impl &m;
 		~TellHand() { m.tell_hand(); }
 	} tell_hand{ m };
+	if (down && !m.down) {
+		m.ref_focus_press(x, y); // (Stage 1649) typing has one place: before any handler that may take the press, the focus is where it fell
+	}
 	// (Stage 301, GAME_SPEC §13.20) a pair side by side: a point of the window; over a half, the same point of the screen
 	// in that half, the half the pointer is over the one shown (its lab's face). The keys' presses give the screen's own
 	// point, and are recorded so (MOD_SCREEN), as a replay gives them back
