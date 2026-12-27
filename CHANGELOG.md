@@ -277,6 +277,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1674.0 (2026-12-27, Stage 1674; the longest picture tests on four threads, a landing told by its files)
+
+- `docs/TDD_1674_FOUR_THREADS_FOR_THE_PICTURES.md`. Three picture tests of 6 to 12 minutes, two of them cut at their 900 s
+  on slow runners, run on four threads: 2 minutes each, every number the same; the ice bath's three parts on two. A landing is told as the game's, a fix or
+  tooling by the files it changed. Tests and tooling alone.
+
 ## 0.1672.3 (2026-12-27, Stage 1653; the game reports its own frame times)
 
 - `docs/TDD_1653_FRAME_LOG.md`. F3 shows a corner overlay (fps, ms mean/p95/max, window pixels, display scale, load average),
