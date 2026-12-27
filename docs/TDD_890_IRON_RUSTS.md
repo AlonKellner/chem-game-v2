@@ -239,3 +239,29 @@ Two faults of this stage, found by reading and mended, each with a test:
   it is Stage 1544's, applied here to what this stage gathers of each substance's forms. One thing is
   wider: an acid counts as having held more where the ions taken and those still free are more than were free at the start
   (1544 asked it of the taken alone), so little zinc in tartaric acid is told by the acid too, not by its free ions.
+
+## Merged with Stage 1345 (2026-12-27): what its solver rules meet in this stage
+
+Main merged with 1345 (and Chem's 1589, 1593, 1600) in it. The corpus sample stays this stage's own (harvested with Stage
+830's dissolved oxygen, 1608 lines; main's has none); its 38 lines of alum and ammine that 1600 re-made on main are made
+again from the same cells on the merged kernel. Three entries are red, each where 1345's rules meet the dissolved oxygen
+(run 52066858117):
+
+- `residue_dries.4` (830's invariant): alum's acid liquor at 447 C in nitrogen never dries. Before the merge it was dry at
+  357 to 364 s, its last acid gone with the dried alum as 2 KAl(SO4)2 + H2SO4 -> 2 KHSO4 + Al2(SO4)3 (every hydrogen kept:
+  real chemistry, no acid lost). After it, from 351 s the film stands at 8.14e6 quanta of water, losing some 200 a step.
+  Bisected by switching 1345's rules off one at a time: the speck skip, the passes' floor, both, the step to the edge: still
+  wet. The slope share (stiff = 1): dry at 359 s, but 170 solves given up (the fault the share cured in yield, 120 of 169).
+  One plateau step's full solve (355 s, 400 K): from round 40 each round moves 5 to 8 quanta, none better than the best,
+  to the round limit. The last speck stands for a second reason: the step's own settling leaves it at ionic strength 19.95
+  to 19.98, a hair under DRY_EDGE (19.98), so its dry solve never runs, and boiled_out refuses a film its gas outnumbers ten
+  thousand to one (Stage 563).
+- `film_settle.1` (1345's): the reference, the full solve of separate's dried dish, gives no answer once oxygen dissolves in
+  the speck: by round 4 the step drives the hydroxide to 1e-89, then crawls at 3e-8 of a step past the release. The
+  simulation's own settling of the dish is as before (0 species moved).
+- `equilibrium_solve.1` and `.3` (1589's): two of this stage's cells (separating_funnel step 14, a film and a beaker) have no
+  answer: "what was dissolved has no solid to be", "no rest in 64 rounds".
+
+The inbox's answers (2026-12-27): no known wrongs (the user's word alone); the test's reference keeps its dissolved gas; the
+mend is in the solve itself, the slope share's credit near the edge first, the same family as the speck's overshoot. The
+acid's vapour (H2SO4 and SO3 gases, NIST-JANAF) is a stage of its own after this one, not this test's cause.
