@@ -407,7 +407,7 @@
   {
    "id": "slack_balloon_step_10x",
    "file": "native/tests/game/test_balloon_burst.cpp",
-   "case": "balloon burst: a slack balloon holes at 10x and 100x within one step of its moment at 1x (Stage 1430, q1759 (a))",
+   "case": "balloon burst: a slack balloon holes at 10x within one step of its moment at 1x (Stage 1430, q1759 (a))",
    "kinds": [
     "may_fail",
     "said"
