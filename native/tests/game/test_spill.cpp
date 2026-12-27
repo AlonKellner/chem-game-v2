@@ -302,3 +302,38 @@ TEST_CASE("a command on every frame and the clock: the hazard asked for, on a be
 	CHECK_MESSAGE(taken == 60, "the commands were not all taken: the case did not ask what it meant to");
 	CHECK_MESSAGE(asked_to > asked_from, "A COMMAND EVERY FRAME STOPS THE LAB'S CLOCK (the hazard: tell the error ledger)");
 }
+
+// (Stage 1637) AT A PERSON'S PACE: the key pressed on an open vessel, and the liquid gone from it. This is the stage's
+// whole visible claim -- Stage 560 answered that press with "it is open: shaken, it would spill; a stopper in its mouth
+// first", and nothing modelled the spill, so the lab promised what it could not do. It does it now. Played frame by
+// frame at sixty a second, with the vessel read off the screen rather than from the lab's own books.
+TEST_CASE("at a person's pace: s pressed on an open vessel spills it, where it was once refused (Stage 1637)") {
+	std::unique_ptr<lab::Ui> ui = open("data/benches/oil_and_water.json");
+	float ox = 0.0f, oy = 0.0f;
+	REQUIRE(ui->locate("item:oil", ox, oy));
+	const auto oil_ml = [&]() {
+		double ml = 0.0;
+		for (const lab::ItemView &x : ui->lab().view().items) {
+			ml += x.id == "oil" ? x.liquid_ml : 0.0;
+		}
+		return ml;
+	};
+	// taken in hand, as a person takes it: the pointer to it, pressed, released
+	ui->pointer(ox, oy, false);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(ox, oy, true);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(ox, oy, false);
+	ui->frame(1.0 / 60.0);
+	const double before = oil_ml();
+	REQUIRE(before > 1.0);
+	ui->key(lab::Ui::KeyText, 's');
+	// THE REFUSAL IS GONE: nothing is said about a stopper, which is what Stage 560 said here
+	CHECK_MESSAGE(ui->message().find("stopper") == std::string::npos, ui->message());
+	for (int f = 0; f < 120; ++f) { // two seconds of a shake, at a person's own sixty frames a second
+		ui->frame(1.0 / 60.0);
+	}
+	const double after = oil_ml();
+	MESSAGE("shaken open by the key: " << before << " mL before, " << after << " mL after");
+	CHECK_MESSAGE(after < before, "the key shook an open vessel and nothing left it: the refusal was dropped for nothing");
+}
