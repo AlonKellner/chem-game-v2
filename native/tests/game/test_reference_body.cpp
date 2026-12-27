@@ -447,7 +447,7 @@ bool wheel_to(Hand &hand, const Box &box, const std::string &what, float below, 
 			return hand.seen(what, px, py) && box.has(px, py);
 		}
 		hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
-		hand.pause(0.1);
+		hand.pause(0.45); // (the scroll's ease is done: what is seen is where it stands)
 	}
 	return false;
 }
@@ -556,16 +556,27 @@ TEST_CASE("reference body: a calculator's answer in the tab: a grey name not yet
 	check_within(hand, MID, "the answer shown");
 	float ux = 0.0f, uy = 0.0f;
 	REQUIRE(hand.seen("page:predict:unmet:silver_chloride", ux, uy));
-	hand.press("page:predict:unmet:silver_chloride");
-	hand.pause(0.5);
-	REQUIRE(hand.card("name:silver_chloride") != nullptr);
-	{ // (its card stands beside the tab, level with the name pressed: its word is where the tab shows it)
-		const lab::Ui::NameCardView *c = hand.card("name:silver_chloride");
-		const bool left = c->x + c->w <= MID.x + 40.0f && c->x + c->w >= MID.x - 40.0f, right = c->x >= MID.x + MID.w - 40.0f && c->x <= MID.x + MID.w + 40.0f;
-		CHECK_MESSAGE((left || right), "the card at " << c->x << ", " << c->w << " is not beside the tab");
-		const bool level = c->y - 8.0f <= uy && uy <= c->y + c->h + 8.0f;
-		CHECK_MESSAGE(level, "the card (" << c->y << ", " << c->h << ") is not level with the name at " << uy);
+	hand.glide(ux, uy, 0.4);
+	hand.pause(0.1);
+	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "page:predict:unmet:silver_chloride");
+	// the press, frame by frame: from the first frame its card exists it stands beside the tab, level with the name pressed (SM1: it does not
+	// appear at the word's place of the design and move)
+	hand.held = true;
+	int seen_frames = 0;
+	for (int k = 0; k < 12; ++k) {
+		hand.frame();
+		hand.held = false;
+		if (const lab::Ui::NameCardView *c = hand.card("name:silver_chloride")) {
+			++seen_frames;
+			const bool left = c->x + c->w <= MID.x + 40.0f && c->x + c->w >= MID.x - 40.0f, right = c->x >= MID.x + MID.w - 40.0f && c->x <= MID.x + MID.w + 40.0f;
+			CHECK_MESSAGE((left || right), "frame " << k << ": the card at " << c->x << ", " << c->w << " is not beside the tab");
+			const bool level = c->y - 8.0f <= uy && uy <= c->y + c->h + 8.0f;
+			CHECK_MESSAGE(level, "frame " << k << ": the card (" << c->y << ", " << c->h << ") is not level with the name at " << uy);
+		}
 	}
+	CHECK_MESSAGE(seen_frames >= 10, "the card was open in " << seen_frames << " of the 12 frames after the press");
+	hand.pause(0.4);
+	REQUIRE(hand.card("name:silver_chloride") != nullptr);
 	const std::vector<std::string> after = hand.ui->met_substances();
 	CHECK(std::find(after.begin(), after.end(), "silver_chloride") != after.end());
 	hand.pause(1.0);
