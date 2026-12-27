@@ -1911,10 +1911,11 @@ Shape revolved(const glass::Vessel &vessel) {
 
 const Shape &revolved_of(const glass::Vessel &vessel) {
 	static std::mutex lock;
-	static std::map<const glass::Vessel *, std::unique_ptr<Shape>> made;
+	static std::map<const glass::Vessel *, std::pair<uint64_t, std::unique_ptr<Shape>>> made;
 	const std::lock_guard<std::mutex> hold(lock);
-	std::unique_ptr<Shape> &s = made[&vessel];
-	if (!s) {
+	auto &[serial, s] = made[&vessel];
+	if (!s || serial != vessel.serial.id) { // (Stage 1623: another vessel made where one lay is not it)
+		serial = vessel.serial.id;
 		s = std::make_unique<Shape>(revolved(vessel));
 	}
 	return *s;

@@ -148,19 +148,18 @@ TEST_CASE("puzzles: 55a, make these solids: two pairs in one cup (a flask, with 
 TEST_CASE("puzzles: 55a, make these solids: a mixed cup handed in whole, with its water, meets no goal, whichever pair it is (Stage 1585)") {
 	// (the goals hold the solid apart from its water, at most a gram of it, as puzzle 71's `base_leaves` salt goal holds a dried cup's)
 	struct Pair {
-		const char *from, *to, *goal;
+		const char *from, *to, *goal, *solid;
 		int slot;
+		double least_g; // (the goal's own minimum of its solid, data/puzzles/make_solids.json)
 	};
-	for (const Pair &p : { Pair{ "soda_water", "calcium", "chalk", 1 }, Pair{ "baryta", "sulfuric", "barium_white", 2 }, Pair{ "soda_1", "blue", "blue_flakes", 3 },
-			 Pair{ "soda_2", "brown", "rust", 4 }, Pair{ "soda_3", "zinc", "zinc_white", 5 } }) {
+	for (const Pair &p : { Pair{ "soda_water", "calcium", "chalk", "calcium_carbonate", 1, 0.32 }, Pair{ "baryta", "sulfuric", "barium_white", "barium_sulfate", 2, 0.37 },
+			 Pair{ "soda_1", "blue", "blue_flakes", "copper_hydroxide", 3, 0.31 }, Pair{ "soda_2", "brown", "rust", "iron_iii_hydroxide", 4, 0.22 },
+			 Pair{ "soda_3", "zinc", "zinc_white", "zinc_hydroxide", 5, 0.31 } }) {
 		CAPTURE(p.goal);
 		auto l = bench();
 		mixed(*l, p.from, p.to);
-		double solid = 0; // (the cup holds its solid, so the water is why it is not met)
-		for (const char *sp : SOLIDS) {
-			solid += grams_in(*l, p.to, sp);
-		}
-		CHECK(solid > 0.27);
+		// (the cup holds its own solid at the goal's own minimum, so the water is why it is not met)
+		CHECK(grams_in(*l, p.to, p.solid) >= std::max(p.least_g, 0.27)); // (never under the old floor of 0.27 g: the rust goal's own 0.22 g alone would loosen it)
 		must(*l, nlohmann::json{ { "do", "submit" }, { "item", p.to }, { "slot", p.slot } });
 		CHECK_FALSE(met(*l, p.goal));
 	}

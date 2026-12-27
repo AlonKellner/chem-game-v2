@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1621.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1629.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7831,7 +7831,9 @@ input to them, and a session script is a list of them.
 - **A balloon's shape** (Stage 1429, `lab/balloon.hpp`, `docs/TDD_1429_BALLOON_SHAPES.md`): its rubber is a thin
   hyperelastic membrane (Gent-Gent, Mangan and Destrade 2015 fitted to Merritt and Weinhaus's balloon), at rest a sphere
   of 1.9173 cm with an opening of its neck's 5 mm at its foot, its neck held at the mouth it is on (a mouth's outside
-  radius, its own where it is on none). Its shapes are simulated at build time (`chem_balloongen`, `data/balloon.json`:
+  radius, its own where it is on none). (Stage 1623, `SM1`) Put on a mouth or taken off one, its neck is drawn rolled
+  from the radius it was drawn at to the one it is held at over 0.3 s of the screen's clock, as a screw cap is put on
+  (the lab's is on or off at once). Its rubber, made afresh as it fills, is a vessel of its own to all that is worked out of a vessel's shape and kept (by its place in memory and a serial each vessel is made with), never one that lay there before. Its shapes are simulated at build time (`chem_balloongen`, `data/balloon.json`:
   its least strain energy at its volume, on mouths 0.5 to 2.5 cm across at 48 volumes from 1 to 4000 mL) and kept as a
   few numbers each (its meridian's length, its angle's Chebyshev series of 12 terms, its thinning's of 5), never a grid of
   points; at runtime they are interpolated (by the mouth, and by the volume's logarithm) and drawn, its heights drawn out

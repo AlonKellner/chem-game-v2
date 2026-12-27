@@ -2297,6 +2297,16 @@ struct Ui::Impl {
 		double share(double now) const;
 	};
 	std::map<std::string, Cap> caps;
+	// (Stage 1623, GAME_SPEC §13 A balloon's shape, SM1) a balloon's neck as drawn: put on a mouth or taken off it over
+	// NECK_S of the screen's clock, rolled from the radius it was drawn at to the one it is held at (the lab's is on or
+	// off at once), as a screw cap is put on; by the item
+	static constexpr double NECK_S = 0.3;
+	struct Neck {
+		double to_cm = 0.0, since = -1.0e9, from_cm = 0.0; // the radius it is held at, the clock as that changed, and the one drawn then
+		double at(double now) const;
+	};
+	std::map<std::string, Neck> necks;
+	void necks_follow();
 	// (Stage 644, GAME_SPEC §12.8 SM1, §13 centrifuge) a tube going into a centrifuge's rotor or out of it (the lab's is
 	// in or out at once): in, from where it was seen to over the rotor's mouth over HAND_S, in front as a hand has it,
 	// then down into its bucket over INTO_S, behind the housing's front; out, the other way. It changes layer only clear
