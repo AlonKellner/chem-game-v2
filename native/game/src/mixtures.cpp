@@ -159,10 +159,10 @@ std::optional<std::vector<Mixture>> read(std::string_view json, const chem::Spec
 			std::set<std::string> given;
 			bool each = !q.fractions.empty();
 			for (const Fraction &f : q.fractions) {
-				each = each && given.insert(f.species).second && part_of(m, "gas", f.species) && f.x > 0.0 && f.tolerance > 0.0;
+				each = each && given.insert(f.species).second && part_of(m, "gas", f.species) && f.x > 0.0 && f.tolerance > 0.0 && f.tolerance < 1.0; // (at 1 or more a component wholly absent would pass)
 			}
 			if (!each || given.size() != m.components.size() || q.foreign <= 0.0 || q.foreign >= 1.0 || std::any_of(m.components.begin(), m.components.end(), [](const Component &c) { return c.part != "gas"; })) {
-				why = m.id + ": a gas's proportions give each of its components' fraction once, with a tolerance, and `foreign` between 0 and 1";
+				why = m.id + ": a gas's proportions give each of its components' fraction once, with a tolerance between 0 and 1, and `foreign` between 0 and 1";
 				return std::nullopt;
 			}
 			for (const std::string &g : q.ignore) {

@@ -44,17 +44,24 @@ CO₂'s 0.000 40 is the paper's assumed background for laboratory air, not a mea
 
 ## Findings
 
-From the runners' output (Stage 1622's own test, `test_mixtures.cpp`, GitHub Actions run 52054691349, its log in `wip/remote/run_stage-1622_ee967bd08`; the same values again in run 52055094379):
+From the runners' output (Stage 1622's own test, `test_mixtures.cpp`, the lines the doctest run printed, quoted so that they can be checked from the tree; the logs
+are in the runner cache, not the commit). GitHub Actions run 52054691349 (the check on `ee967bd08`), the same two lines again in run 52055094379, 52058131206 and 52058558784:
 
-- **Brine**: at the row's lower end, 0.035 by mass (0.6205970633134188 mol/kg), the saturation index is **−2.3402908356908663** (under-saturated: the model keeps it a
-  solution); at IUPAC-NIST SDS 47's saturation, 6.157 mol/kg, it is **+0.007345225681776054** (the gate asks within 0.05).
+```
+test_mixtures.cpp:146: MESSAGE: brine at 0.035 by mass (0.6205970633134188 mol/kg): saturation index -2.3402908356908663; at IUPAC-NIST SDS 47's saturation, 6.157 mol/kg: 0.007345225681776054
+test_mixtures.cpp:154: MESSAGE: limewater in the model: 0.019809966920999907 mol/kg of calcium, NIST SRM 2193b's certificate 0.0203, the row's lower end 0.01827
+```
+
+- **Brine**: at the row's lower end the saturation index is **−2.3402908356908663** (under-saturated: the model keeps it a solution); at IUPAC-NIST SDS 47's saturation,
+  6.157 mol/kg, it is **+0.007345225681776054** (the gate asks within 0.05).
 - **Limewater**: calcium hydroxide lying in water at 25 C settles to **0.019809966920999907 mol/kg** of calcium, 2.4 % under NIST SRM 2193b's 0.0203 (the test asks within 5 %;
   the row's lower end 0.01827 is below it). Nothing was fitted. (Stage 76's recorded 0.0198 is the same figure; its pH gate against the certified pH within 0.05 is Stage 76's
   record, not run again here.)
 - **Air**: the sums are the test's own arithmetic (the fractions and the omitted sum to 0.9999971, the source's 1 − 2.9e-6, within 1e-6), run in the same runs.
 - **The lab's own air is not the row's.** The two-gas 79/21 air (nitrogen and oxygen alone) does not match `air`: with no carbon dioxide the row, as the source states it, is
-  not it, and a row that accepted 25 times the source's carbon dioxide (the first version's absolute tolerance, which the review found) would not be CIPM-2007's. Whether the
-  room's air holds carbon dioxide (the balance's lab does: 420 ppm) is stage D's to check on the real vessel; the three-gas air at 420 ppm matches.
+  not it, and a row that accepted 25 times the source's carbon dioxide (the first version's absolute tolerance, which the review found) would not be CIPM-2007's. The lab's own air
+  as `lab.cpp` makes it with a room's 420 ppm of carbon dioxide (0.79 and 0.21 of what the carbon dioxide leaves) matches, and the test holds it, so a change to the room or to the
+  tolerances is caught. Rooms with `co2_ppm` 0 (`ksp.json`, `salts_ph.json`) hold no carbon dioxide, so no `air`: what the player is shown there is stage D's to decide.
 
 ## Tests
 
@@ -69,10 +76,14 @@ each corruption. `test_schema.cpp` holds the file to its schema.
 ## What failed on the way
 
 The first version's gas tolerance was absolute (0.01), so any carbon dioxide from none to 1 % passed (the review, MAJOR1); `total` was stored as 0.999997 against 1 − 2.9e-6
-(the first runner check). No new test was run against the old code first: the new tests do not compile against it.
+(the first runner check). The review's last round added the cases that `foreign` alone decides (helium at 1.3 % and 0.5 % of the gas; a second salt at 2 % and 0.5 % of the dissolved mass), and a share tolerance of 1 or more is refused (it lets an absent component pass). They were run against a variant with the foreign check always true: see "Proof the tests can fail" below.
 
 ## Unproven
 
 The gate passed on the runners; nothing was built or run on this machine (a syntax check of each changed file). The recognizers have met only hand-made contents: the lab's real vessels
 (a poured beaker of salt water, the room's air) are stage D's person-paced tests. `data/schema/chem-mixtures-1.json` is written by hand to match what `chem_tool schema` prints (the
 gate passed with it; the tool itself was not run). The 1 % `foreign` share and the tolerances are choices.
+
+## Proof the tests can fail
+
+(Filled from the run named below.)

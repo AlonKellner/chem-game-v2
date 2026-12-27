@@ -201,8 +201,7 @@ TEST_CASE("measured: the rows' numbers are the sources' and the choices stated, 
 	for (const char *id : { "air", "brine", "limewater" }) {
 		CHECK(row(id).proportions.foreign == doctest::Approx(0.01).epsilon(1e-12));
 	}
-	// the two readings of the brine: 35 g a litre of a 3.4 % salt water (about 1.02 kg) is 0.034 by mass, the by-weight page's 0.035 within a thousandth of it
-	CHECK(std::fabs(*b.min - 35.0 / 1020.0) < 0.001);
+	// (the mg/L page's reading, 35 g in about 1.02 kg of a 3.4 % salt water, is about 0.034: the row takes the by-weight page's 0.035; no test of two constants)
 	// every work a row names is one of data/references.json's
 	for (const mx::Mixture &m : mx::all()) {
 		for (const std::string &w : m.source) {
@@ -274,7 +273,14 @@ TEST_CASE("mixtures: a row with no source, one component, a component the table 
 	CHECK(refused(f, why).find("a row cannot be read") != std::string::npos);
 	f = file();
 	f["mixtures"][0]["proportions"].erase("foreign");
-	CHECK(refused(f, why).find("`foreign`") != std::string::npos);
+	CHECK(refused(f, why).find("a gas's proportions") != std::string::npos);
+	f = file();
+	f["mixtures"][1]["proportions"].erase("foreign"); // the solution's branch
+	CHECK(refused(f, why).find("a solution's proportions give `foreign`") != std::string::npos);
+	// a share's tolerance of 1 or more would let a component wholly absent pass
+	f = file();
+	f["mixtures"][0]["proportions"]["fractions"][2]["tolerance"] = 1.0;
+	CHECK(refused(f, why).find("a tolerance between 0 and 1") != std::string::npos);
 }
 
 TEST_CASE("mixtures: the recognizer of each kind says a beaker of salt water is brine, limewater limewater, an air-like gas air, and an arbitrary blend nothing (Stage 1622)") {
@@ -301,6 +307,20 @@ TEST_CASE("mixtures: the recognizer of each kind says a beaker of salt water is 
 	two.push_back(held("potassium_ion", 'a', 0.05));
 	two.push_back(held("nitrate_ion", 'a', 0.05));
 	CHECK(names(two).empty()); // something else dissolved beside the salt
+	// `foreign` decides these: a second salt (potassium nitrate) at 0.5 % of the dissolved mass is brine still, at 2 % it is not; nothing else differs
+	const auto with_second = [&](double share) {
+		std::vector<lab::SubstanceView> v = salt_water(50.0, 0.1, "sodium_ion", 1, "chloride_ion", 1);
+		double dissolved = 0.0;
+		for (const lab::SubstanceView &s : v) {
+			dissolved += s.phase == 'a' ? s.g : 0.0;
+		}
+		const double mol = share / (1.0 - share) * dissolved / 101.10; // KNO3's grams per mole
+		v.push_back(held("potassium_ion", 'a', mol));
+		v.push_back(held("nitrate_ion", 'a', mol));
+		return v;
+	};
+	CHECK(names(with_second(0.005)) == Names{ "brine" });
+	CHECK(names(with_second(0.02)).empty());
 	std::vector<lab::SubstanceView> spirit = salty;
 	spirit.push_back(held("ethanol", 'l', 1.0));
 	CHECK(names(spirit).empty()); // a liquid that is not the solvent
@@ -322,6 +342,11 @@ TEST_CASE("mixtures: the recognizer of each kind says a beaker of salt water is 
 	CHECK(names({ held("nitrogen", 'g', 0.78), held("oxygen", 'g', 0.21), held("carbon_dioxide", 'g', 0.01) }).empty());
 	CHECK(names({ held("nitrogen", 'g', 0.7882), held("oxygen", 'g', 0.2114), held("carbon_dioxide", 'g', 0.0008) }).empty());
 	CHECK(names({ held("nitrogen", 'g', 0.7882), held("oxygen", 'g', 0.2114), held("carbon_dioxide", 'g', 0.0003) }) == Names{ "air" }); // 25 % low: within its 50 %
+	// the lab's own air as lab.cpp makes it with a room's 420 ppm of carbon dioxide: 0.79 and 0.21 of what the carbon dioxide leaves (a change to the room or to the tolerances is caught here)
+	CHECK(names({ held("nitrogen", 'g', 0.79 * (1.0 - 420e-6)), held("oxygen", 'g', 0.21 * (1.0 - 420e-6)), held("carbon_dioxide", 'g', 420e-6) }) == Names{ "air" });
+	// `foreign` decides these (each share is within its own tolerance in both): helium 1.3 % of the gas is not air, 0.5 % is
+	CHECK(names({ held("nitrogen", 'g', 0.781), held("oxygen", 'g', 0.2056), held("carbon_dioxide", 'g', 0.0004), held("helium", 'g', 0.013) }).empty());
+	CHECK(names({ held("nitrogen", 'g', 0.781), held("oxygen", 'g', 0.2056), held("carbon_dioxide", 'g', 0.0004), held("helium", 'g', 0.005) }) == Names{ "air" });
 	CHECK(names({ held("nitrogen", 'g', 0.5), held("oxygen", 'g', 0.5) }).empty());
 	CHECK(names({ held("nitrogen", 'g', 1.0) }).empty());
 	CHECK(names({ held("nitrogen", 'g', 0.788), held("oxygen", 'g', 0.2112), held("helium", 'g', 0.3) }).empty());
