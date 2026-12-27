@@ -358,6 +358,16 @@ step with no liquid, are as they were.
 - emulsion, extraction, separating_funnel, soap, triiodide: digests only, no reading moved; cause: the swirl a shaken
   vessel can hold kept while it is shaken (`set_stirring`).
 
+## Pace on the merged tip (2026-12-27): two rises accepted by the inbox
+
+- demo: the gate's ARM pace (run 52097602372) found it dearer than main beside it. Counted on the Mac at the gate's main
+  (8948845f4) and at 5a903d2d1: work_most 2.762 to 2.900 G instructions (+5.0 %, step 39, "The liquor through"), work_all
+  91.5 to 95.6 G (+4.5 %), at 100 times 2.557 to 2.684 G and 34.8 to 36.4 G; its steps the same (10279 and 10273, the
+  busiest 374). Each step's solves do more: the trace is solved against its own solvent. Accepted by the inbox (2026-12-27)
+  as owed under Stage 1167's debt; a cheaper solve is optimization work.
+- alum: its second part's busiest sample at 100 times 18 to 24 steps (its points cut again), its whole cheaper (16848 to
+  16777 steps); accepted by the inbox (2026-12-27) under Stage 1376's debt.
+
 ## A dish dried to its last quantum cracks under the next drops (kernel-check, run 52070081618)
 
 Puzzles 27 and 41 (`puzzles_1334.3`, `puzzles_1528.1`, `.2`) boil 2 mL drops dry on one dish, then pour the next
