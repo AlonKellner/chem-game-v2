@@ -688,10 +688,11 @@ const Object &command() {
 		} };
 	static const Object shake{ .name = "shake",
 		.keys = {
-			K("vessel", STRING).req().d("(Stage 560) a stoppered or capped vessel, moved up and down by hand"),
+			K("vessel", STRING).req().d("(Stage 560) a vessel moved by hand: shut, it is shaken; open, it is carried"),
 			K("on", BOOL).d("shaken, or let be"),
-			K("m_s", NUMBER).in(0, 5).u("m/s").d("how fast it moves at its fastest (1.6)"),
+			K("m_s", NUMBER).in(0, 5).u("m/s").d("how fast it moves at its fastest (1.6); a shut vessel's stirring"),
 			K("per_s", NUMBER).in(0, 10).u("1/s").d("how many times a second it goes up and down (4)"),
+			K("m_s2", NUMBER).in(0, 20).u("m/s2").d("(Stage 1637) how hard the hand accelerates it; an open one's liquid tilts by atan(a/g) and what rides over its lip is lost (0)"),
 		} };
 	static const Object divider{ .name = "divider",
 		.keys = {
