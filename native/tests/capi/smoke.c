@@ -155,10 +155,8 @@ int main(void) {
 		return 1;
 	}
 	/* Stages 9 and 10: the screen: a draw list in two parts, and the optical pass's table between them */
-	/* (Stage 1669, the user, play note 4, 2026-12-27) a bench opens on its grid whole and no view goes past it: this screen is read at
-	   that view, so its bench is a grid a cup stands in whole (it was 4 x 1 squares of 280 px, a cup 980 px high, read at 1x) */
-	cg_ui *ui = cg_ui_open("{\"format\": \"chem-bench/1\", \"room\": {\"celsius\": 20}, \"grid\": [56, 30], \"items\": ["
-			"{\"id\": \"cup\", \"at\": [24, 19], \"kind\": \"vessel\", \"volume_ml\": 100, \"wall\": \"glass\", \"wall_g\": 50, \"contents\": {\"water\": {\"g\": 20}}}]}");
+	cg_ui *ui = cg_ui_open("{\"format\": \"chem-bench/1\", \"room\": {\"celsius\": 20}, \"grid\": [4, 1], \"items\": ["
+			"{\"id\": \"cup\", \"at\": [1, 0], \"kind\": \"vessel\", \"volume_ml\": 100, \"wall\": \"glass\", \"wall_g\": 50, \"contents\": {\"water\": {\"g\": 20}}}]}");
 	if (ui == NULL) {
 		fprintf(stderr, "the screen did not open: %s\n", cg_last_error());
 		return 1;
@@ -168,14 +166,14 @@ int main(void) {
 		return 1;
 	}
 	{
-		/* Stage 290: opened fitted to the cup; (Stage 1669, the user, play note 4, 2026-12-27) a bench opens on its grid whole, the
-		   farthest view there is, so "whole" is not on the screen of one just opened (it went to 1x, the screen's whole room,
-		   past the grid): where it is shown, pressed as a hand does, it is the same view */
+		/* Stage 290: opened fitted to the cup; its "whole" pressed, as a hand does: the screen this test reads, at 1x */
 		float wx = 0.0f, wy = 0.0f;
-		if (cg_ui_locate(ui, "view:whole", &wx, &wy)) {
-			cg_ui_pointer(ui, wx, wy, CG_POINTER_DOWN);
-			cg_ui_pointer(ui, wx, wy, 0);
+		if (!cg_ui_locate(ui, "view:whole", &wx, &wy)) {
+			fprintf(stderr, "the view's \"whole\" is not on the screen of a bench opened fitted\n");
+			return 1;
 		}
+		cg_ui_pointer(ui, wx, wy, CG_POINTER_DOWN);
+		cg_ui_pointer(ui, wx, wy, 0);
 	}
 	cg_ui_frame(ui, 1.0 / 60.0);
 	/* Stage 145: the bench's exports as a set of named files; none asked for by the button yet */
@@ -348,7 +346,7 @@ int main(void) {
 	}
 	/* Stage 13: signals with the pointer and the keys: a timer of 2 s out of the drawer, an alarm, a wire between them */
 	float x = 0, y = 0, x1 = 0, y1 = 0;
-	const char *drags[][2] = { { "drawer:timer", "square:34,3" }, { "drawer:alarm", "square:38,3" } }; /* (Stage 779: the two right of the Supplies card, 512 px wide, as a hand reveals it) */
+	const char *drags[][2] = { { "drawer:timer", "square:2,0" }, { "drawer:alarm", "square:3,0" } }; /* (Stage 779: the two right of the Supplies card, 512 px wide, as a hand reveals it) */
 	for (int i = 0; i < 2; ++i) {
 		/* (Stage 679) the drawer's box in Supplies, shut behind its booknote: revealed as a hand reaches it */
 		const int revealed = cg_ui_reveal(ui, drags[i][0], &x, &y), to = revealed && cg_ui_locate(ui, drags[i][1], &x1, &y1);

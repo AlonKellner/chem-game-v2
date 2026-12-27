@@ -11,8 +11,9 @@ namespace lab {
 inline constexpr float VIEW_LEAST = 1.0f, VIEW_MOST = 16.0f;
 // (Stage 290, the user's word) an experiment's first view: what is placed with a margin of its size more on every side,
 // no closer than 4x; nothing placed, the room's middle at 2x. (Stage 1669, the user, play note 4, 2026-12-27: "fit should
-// be closer": a twentieth of its size, from a quarter)
-inline constexpr float FIT_MARGIN = 0.05f, FIT_MOST = 4.0f, EMPTY_SCALE = 2.0f;
+// be closer") the top bar's "fit" command: a twentieth of its size
+inline constexpr float FIT_CLOSE = 0.05f;
+inline constexpr float FIT_MARGIN = 0.25f, FIT_MOST = 4.0f, EMPTY_SCALE = 2.0f;
 
 struct ViewRoom {
 	float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;

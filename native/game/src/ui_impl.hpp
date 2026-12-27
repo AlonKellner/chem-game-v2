@@ -1110,7 +1110,7 @@ struct Ui::Impl {
 	// EMPTY_SCALE; Home's, Ctrl/Cmd+0's and the top bar's "fit"
 	View default_view() const;
 	// (Stage 1669, the user, play note 4, 2026-12-27: "fit should be closer") the top bar's "fit": what is placed, a twentieth of
-	// its size more on every side (FIT_MARGIN), no closer than FIT_MOST, never past the level's bounds; the opening view when nothing is placed
+	// its size more on every side (FIT_CLOSE), no closer than FIT_MOST, never wider than the level's bounds; the opening view when nothing is placed
 	View fit_view() const;
 	// (Stage 1669, the user, play note 4, 2026-12-27) the level's bounds: the bench's grid with its front's BENCH_SHOWN px,
 	// and what is placed past it; the farthest zoom out shows no more than this, whole
@@ -3810,8 +3810,8 @@ struct Ui::Impl {
 	// (Stage 779) in the room's bottom right corner, over the bench's front: the clock's pill and its menu above
 	static Rect view_rect() { return Rect{ VIEWED.x + VIEWED.w - 70 - 24, VIEWED.y + VIEWED.h - 40, 64, 28 }; }
 	static Rect fit_rect() { return Rect{ VIEWED.x + VIEWED.w - 128 - 24, VIEWED.y + VIEWED.h - 40, 52, 28 }; }
-	bool view_button_shown() const { return vw != default_view(); } // (Stage 1669) "whole": the grid whole, the opening view, where the view is not it
-	bool fit_button_shown() const { return vw != fit_view(); } // (Stage 1669) "fit": the contents close, where the view is not that
+	bool view_button_shown() const { return zoomed(); }
+	bool fit_button_shown() const { return vw != default_view(); }
 	bool view_buttons_at(float x, float y) const {
 		return (view_button_shown() && view_rect().has(x, y)) || (fit_button_shown() && fit_rect().has(x, y)) ||
 				(lab && lab.held->ideal() != nullptr && (shadow_rect(0).has(x, y) || shadow_rect(1).has(x, y) || shadow_rect(2).has(x, y))); // (Stage 300: a pair's toggle; 301 "both")
