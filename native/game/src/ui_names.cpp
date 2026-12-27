@@ -153,6 +153,9 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		for (const ptable::Block &b : ptable::BLOCKS) {
 			add(std::string("ptable:") + b.name);
 		}
+		if (tab_live()) {
+			add("ptable:compounds"); // (Stage 1649) a host without the strip: the table's way back to the list
+		}
 	}
 	for (std::string &n : page_names()) {
 		add(std::move(n)); // (Stage 1295, §13.28) a page's parts, while it is shown

@@ -77,8 +77,8 @@ std::string hex(uint64_t v) {
 	return buf;
 }
 
-// the pins, made on the base (Stage 1642's main): the list, the list searched, a page, the table, an element's page
-constexpr uint64_t PIN_LIST = 0, PIN_SEARCH = 0, PIN_PAGE = 0, PIN_TABLE = 0, PIN_ELEMENT = 0;
+// the pins, made on the base (main's 17e1aa5268, remote run 52112487439 on the runners, before the mechanism): the list, the list searched, a page, the table, an element's page
+constexpr uint64_t PIN_LIST = 0x4cd914246566130full, PIN_SEARCH = 0x8d320722578c501eull, PIN_PAGE = 0x570cf46f9d10aaa4ull, PIN_TABLE = 0x243c4625f6fa1efcull, PIN_ELEMENT = 0xb74d5e24d0442664ull;
 
 void pinned(Hand &hand, const char *what, uint64_t pin) {
 	const Origin o = origin_of(hand);
