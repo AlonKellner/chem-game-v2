@@ -179,7 +179,7 @@ TEST_CASE("compendium substances: the state at 25 C is the non-dissolved species
 	CHECK(state("oxygen") == 'g');
 	CHECK(state("ethanol") == 'l');
 	CHECK(state("copper_sulfate") == 's');
-	CHECK(state("bromine_vapour") == 'g'); // (the table has no liquid bromine, only its vapour and its solution: a gap in the data, not the rule's)
+	CHECK(state("bromine_vapour") == 'n'); // (the table has no liquid bromine, only its vapour and its solution: its vapour is no standard state, hf 30.9 kJ/mol; none told)
 	CHECK(state("hydrogen_chloride") == 'g'); // (its aqueous state is no state at 25 C: a gas)
 	CHECK(state("sulfuric_acid_aq") == 'a'); // (the table keeps it dissolved only)
 	CHECK(page(table, "sulfuric_acid_aq")->state_species == "sulfuric_acid_aq");

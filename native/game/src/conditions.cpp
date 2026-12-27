@@ -50,6 +50,9 @@ const Display *display(const std::string &what) {
 
 bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" || what == "collar" ||
+			what == "lungs" || what == "eyes" || what == "body" || what == "hands" || // (Stage 1550) the person's bars
+			what == "square_x" || what == "square_y" || // (Stage 1550) where a vessel stands
+			what == "on_mark" || what == "in_hand" || // (Stage 1559) a vessel stands on a mark; a thing in the hand
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
 			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "cloud_ml" || what == "boundary_ml" || what == "drops_mm" || what == "plunger_ml" || what == "reading_c" || what == "hand_n" || what == "locked" ||
 			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts" || what == "amps" || what == "set_volts" || what == "set_amps" || what == "lightness" || what == "absorbance_at" || what == "colour" || what == "labelled" ||
@@ -192,6 +195,59 @@ double purity(const ItemView &v, const std::string &species) {
 }
 
 std::optional<double> measure(const LabView &view, const Quantity &q) {
+	// (Stage 1550, GAME_SPEC §13.24) the person's four bars. They are the PERSON's, not any item's, so the quantity
+	// names no item and whatever item a goal is judged on is ignored here. Each is 1 whole and 0 gone.
+	if (q.what == "lungs") {
+		return view.lungs;
+	}
+	if (q.what == "eyes") {
+		return view.eyes;
+	}
+	if (q.what == "body") {
+		return view.body;
+	}
+	if (q.what == "hands") {
+		return view.hands;
+	}
+	// (Stage 1550) where a vessel STANDS, so a goal can ask for it at a marked place. Nothing is read unless it stands
+	// on the bench: not in the cabinet, the outbox or the trash, not on another's mouth, and not standing in one.
+	// (Stage 1559) nor in the hand: the screen tells the lab of a carry (`lift`, `set_down`), so a vessel carried reads
+	// nothing, never the square it is held over. A goal asking for a mark is therefore not met by carrying a cup across
+	// it, and is met once it is put down; a goal's for_s then times the standing.
+	if (q.what == "square_x" || q.what == "square_y") {
+		for (const ItemView &i : view.items) {
+			if (i.id == q.item) {
+				if (i.place != "bench" || i.col < 0 || i.row < 0 || i.in_hand) { // (Stage 1559: nor what is in the hand)
+					return std::nullopt;
+				}
+				return static_cast<double>(q.what == "square_x" ? i.col : i.row);
+			}
+		}
+		return std::nullopt;
+	}
+	// (Stage 1559, GAME_SPEC §13.24) a thing in the person's hand, as the screen tells the lab (lift, set_down): 1 or 0
+	if (q.what == "in_hand") {
+		for (const ItemView &i : view.items) {
+			if (i.id == q.item) {
+				return i.in_hand ? 1.0 : 0.0;
+			}
+		}
+		return std::nullopt;
+	}
+	// (Stage 1559) 1 while the item STANDS on the bench (Stage 1550's square read) with its foot over the mark named by
+	// `measure`; 0 otherwise. Nothing is read of a mark the bench does not hold.
+	if (q.what == "on_mark") {
+		const ItemView *mark = nullptr, *thing = nullptr;
+		for (const ItemView &i : view.items) {
+			mark = i.id == q.measure && i.kind == "mark" ? &i : mark;
+			thing = i.id == q.item ? &i : thing;
+		}
+		if (mark == nullptr || thing == nullptr) {
+			return std::nullopt;
+		}
+		const bool stands = thing->place == "bench" && thing->col >= 0 && thing->row >= 0 && !thing->in_hand;
+		return stands && stands_on_square(thing->col, thing->row, thing->w, thing->h, mark->col, mark->row) ? 1.0 : 0.0;
+	}
 	if (q.what == "met") { // a goal (§13.5): 1 while it is met
 		for (const Goal &g : view.goals) {
 			if (g.id == q.item) {
@@ -630,6 +686,12 @@ const char *kind_name(QuantityKind kind) {
 	return kind == QuantityKind::Material ? "material" : kind == QuantityKind::Vessel ? "vessel" : "other";
 }
 
+// (Stage 1559) what stands over a square: the footprint's foot row (its body is drawn standing there; the rows above
+// are its height's room), in its columns
+bool stands_on_square(int col, int row, int w, int h, int c, int r) {
+	return c >= col && c < col + w && r == row + h - 1;
+}
+
 std::string unit(const Quantity &q) {
 	if (const Display *d = display(q.what)) {
 		return d->unit;
@@ -682,7 +744,7 @@ std::string unit(const Quantity &q) {
 	if (q.what == "bubbles_cm") {
 		return "cm";
 	}
-	if (q.what == "lightness" || q.what == "absorbance_at" || q.what == "colour" || q.what == "labelled") { // (Stage 288) numbers without a unit
+	if (q.what == "lightness" || q.what == "absorbance_at" || q.what == "colour" || q.what == "labelled" || q.what == "on_mark" || q.what == "in_hand") { // (Stage 288) numbers without a unit (Stage 1559: a mark, the hand)
 		return "";
 	}
 	if (fixed(q.what)) {
@@ -783,6 +845,10 @@ std::string label(const LabView &view, const Quantity &q) {
 		what = "colour";
 	} else if (q.what == "labelled") { // (Stage 1249)
 		what = "your label";
+	} else if (q.what == "on_mark") { // (Stage 1559) a mark by its id, as the author named it
+		what = "on mark " + q.measure;
+	} else if (q.what == "in_hand") {
+		what = "in the hand";
 	} else if (q.what == "absorbance_at") {
 		what = wavelength_of(q) < 0 ? std::string("absorbance") : "absorbance at " + q.measure + " nm";
 	} else if (q.what == "valve") {

@@ -39,6 +39,8 @@ std::vector<std::string> measures_of(const ItemView &item, const std::string &sp
 // "flask: temperature (C)", "flask: H2O(l) (g)"
 std::string label(const LabView &view, const Quantity &q);
 std::string unit(const Quantity &q);
+// (Stage 1559, GAME_SPEC §13.24) whether a footprint (top-left col, row; w by h squares) stands over a square: its foot row
+bool stands_on_square(int col, int row, int w, int h, int c, int r);
 // (Stage 288, GAME_SPEC §13.18) a liquid's colour as a quantity: "lightness" (L* of daylight through it) and
 // "absorbance_at" (at the whole nanometre its measure names, "510"); its wavelength (-1: none, or past 380 to 780)
 bool coloured(const Quantity &q);

@@ -150,8 +150,8 @@ bool Ui::Impl::batch_done() {
 
 bool Ui::Impl::at_rest() const {
 	return !(down || drag >= 0 || carrying || putting_down || pouring || tap_fill >= 0 || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
-		room_level != room_set || names_moving() || signs_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
-		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || lists_moving() || // (Stage 1277: the compendium's rows scrolling; Stage 1173: the log's and the chart's lists easing)
+		room_level != room_set || names_moving() || signs_moving() || goal_strip_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
+		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || a11y_clock - comp_swap_since < FOCUS_FADE_S || lists_moving() || // (Stage 1277: the compendium's rows scrolling; Stage 1173: the log's and the chart's lists easing)
 		pred_moving()); // (Stage 1404: the calculator's job running, its answer easing in)
 }
 
@@ -640,6 +640,12 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	}
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
+	// (Stage 1559) the lab told what is in the hand as the pointer leaves it, in the pointers' own order (a pointer kept
+	// for later, beside a running command, tells it when it is done), not by the frames between
+	struct TellHand {
+		Impl &m;
+		~TellHand() { m.tell_hand(); }
+	} tell_hand{ m };
 	// (Stage 301, GAME_SPEC §13.20) a pair side by side: a point of the window; over a half, the same point of the screen
 	// in that half, the half the pointer is over the one shown (its lab's face). The keys' presses give the screen's own
 	// point, and are recorded so (MOD_SCREEN), as a replay gives them back
@@ -767,6 +773,12 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			return;
 		}
 		if (down && !m.down && m.drag < 0 && m.booknote_press(x, y)) { // (Stage 679) a booknote pressed: its panel pinned, or let go
+			m.down = down;
+			m.px = x;
+			m.py = y;
+			return;
+		}
+		if (down && !m.down && m.drag < 0 && m.goal_strip_press(x, y)) { // (Stage 1513) a goal's chip: Storage at its slot
 			m.down = down;
 			m.px = x;
 			m.py = y;
@@ -1206,6 +1218,7 @@ void Ui::frame(double seconds) {
 	if (m.lab && !m.shown_scene && m.seen().stamp() != m.viewed) {
 		m.refresh(); // (Stage 547) the lab changed behind the screen: seen before the frame, its steps on a thread or not
 	}
+	m.tell_hand(); // (Stage 1559) the lab told what is in the hand (lift, set_down)
 	m.chip_hold_frame(); // (Stage 738) a chip held: a hand's pour
 	m.chips_rest_frame(); // (Stage 738) the hand rested on an element: its chips
 	m.hand_follow(); // (Stage 547) what begins to unfold does at this frame's clock
@@ -1221,6 +1234,7 @@ void Ui::frame(double seconds) {
 	m.meet_frame(); // (Stage 1277) what a handled vessel holds, met
 	m.say_step(); // (Stage 685) and a tutorial's step as it comes
 	m.ease_lists(seconds); // (Stage 1173) the notebook's log and chart scrolled, eased
+	m.ease_goal_strip(seconds); // (Stage 1513) the goal strip's chips to their goals, eased
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
 	// with what the frames owe: a screen replay seeks from it
 	if (m.journal && m.lab && m.screen_due) {
@@ -2753,6 +2767,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		covers(OUTBOX);
 		return true;
 	}
+	if (what == "clock") {
+		return centre(CLOCK_PILL); // (Stage 1570) the clock's pill, the person's pills left of it
+	}
 	if (what == "pause") {
 		return !m.author.on && centre(Impl::pause_rect()); // (Stage 220: the author's bar in its place)
 	}
@@ -2762,8 +2779,16 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "reset") {
 		return !m.author.on && centre(Impl::reset_rect()); // (Stage 220: the author's bar in its place)
 	}
-	if (what == "safety:lungs" || what == "safety:room") { // (Stage 1220) the person's two bars
-		return !m.author.on && centre(Impl::safety_bar(what == "safety:room"));
+	if (what == "safety:room") { // (Stage 1220) the room's bar; (Stage 1570) in its own pill
+		return !m.author.on && centre(Impl::safety_bar(true));
+	}
+	for (int k = 0; k < 4; ++k) { // (Stage 1570) the person's four bars, and the gear beside each
+		if (what == std::string("safety:") + Impl::GEAR[k].part) {
+			return !m.author.on && centre(Impl::person_bar(k));
+		}
+		if (what == std::string("gear:") + Impl::GEAR[k].piece) {
+			return !m.author.on && centre(Impl::gear_rect(k));
+		}
 	}
 	if (what == "shadow:real" || what == "shadow:ideal" || what == "shadow:both") { // (Stage 300) a pair's toggle; (Stage 301) "both"
 		return m.lab->ideal() != nullptr && centre(Impl::shadow_rect(what == "shadow:both" ? 2 : what == "shadow:ideal" ? 1 : 0));
@@ -2875,6 +2900,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	// (Stage 200) the closing question's answers; the list's replays, and each kept journal in it; a replay's bar
 	if (what == "journal:keep" || what == "journal:discard") {
 		return !m.keep_question.empty() && centre(Impl::keep_button(what == "journal:keep"));
+	}
+	if (what.substr(0, 6) == "goals:") { // (Stage 1513) a goal's chip on the strip
+		Rect r;
+		return m.goal_chip_of(std::string(what), r) != nullptr && centre(r);
 	}
 	if (what == "spoilt:again" || what == "spoilt:on") { // (Stage 1209)
 		return m.spoil_shown() != nullptr && centre(Impl::spoil_button(what == "spoilt:again"));
@@ -3483,6 +3512,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		if (rest == "search") {
 			return centre(Impl::comp_search());
+		}
+		if (rest == "ptable") { // (Stage 1581; the strip's "elements" entry's door: not in a puzzle)
+			return m.ptable_door() && centre(Impl::comp_ptable_rect());
 		}
 		for (const auto &[name, r] : m.comp_chips()) {
 			if (name == what) {

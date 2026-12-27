@@ -53,6 +53,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -240,7 +241,7 @@ constexpr PhaseMask HANDLED = static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(P
 // (Stage 110) an electrode: a metal rod, a cell of its metal, that stands in a vessel's liquid; a multimeter: an
 // instrument of two terminals (its com and its v), no cell, no edge
 // (Stage 423) a rack: a test-tube rack, an instrument that holds vessels at its places (kinds.cpp: its entry's `places`)
-enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge, Refractometer, DensityMeter, Ultracentrifuge, Analytical, BlackCard, WaterTap };
+enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge, Refractometer, DensityMeter, Ultracentrifuge, Analytical, BlackCard, WaterTap, Mark };
 // (Stage 508) a machine with a rotor: a bench centrifuge, an ultracentrifuge; its rotor's laws (lab/centrifuge.hpp)
 inline bool spins(Kind k) { return k == Kind::Centrifuge || k == Kind::Ultracentrifuge || k == Kind::Analytical; }
 inline const centrifuge::Rotor &rotor_of(Kind k) { return k == Kind::Analytical ? centrifuge::analytical() : k == Kind::Ultracentrifuge ? centrifuge::ultra() : centrifuge::rotor(); }
@@ -695,6 +696,7 @@ struct Item : Air {
 	int slot = 0; // in the outbox: its slot, 1 to 6 (GAME_SPEC §13.5)
 	Place place = Place::Cabinet;
 	bool clamped = false; // (Stage 1199, GAME_SPEC §13.10) clamped to the bench: never lifted or moved (a puzzle's fixed vessel)
+	bool in_hand = false; // (Stage 1559, GAME_SPEC §13.24) in the person's hand: lifted, not yet set down (the screen says so: lift, set_down)
 	// emptied out of the trash (Stage 61): it has left the world (its cells retired) and is no longer an item; kept
 	// so that indices stand and its id is never given again
 	bool retired = false;
@@ -867,7 +869,7 @@ struct Binned {
 
 // (Stage 177) a double as its bits: bits() and from_bits() are state.hpp's, with the codecs that write the save
 
-const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge", "refractometer", "density_meter", "ultracentrifuge", "analytical_ultracentrifuge", "black_card", "water_tap" };
+const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge", "refractometer", "density_meter", "ultracentrifuge", "analytical_ultracentrifuge", "black_card", "water_tap", "mark" }; // (Stage 1559: mark)
 const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in", "held" };
 
 // A wall's glass (Stage 53): whether it loses to the room by its own outside (its species' conductivity and emittance
@@ -1195,8 +1197,17 @@ struct Lab::Impl {
 	// level each has spoken at, so it is said once (0 nothing, 1 warned, 2 in danger)
 	double lungs = 1.0; // (the room's air is read from the air itself: breathed_air, LabView::room_air)
 	int lungs_said = 0, room_said = 0;
+	// (Stage 1550) the person's other three bars and what they wear. The three heal by the lungs' own law and nothing
+	// harms them yet: the gloves wait on the burn table (Stage 1551), the goggles and coat on the spill stage.
+	// (named *_bar: `hands` is already the hand's count of amounts, Stage 340)
+	double eyes_bar = 1.0, body_bar = 1.0, hands_bar = 1.0;
+	int eyes_said = 0, body_said = 0, hands_said = 0;
+	std::set<std::string> worn; // goggles, lab_coat, gloves, gas_mask
+	std::set<std::string> gear; // what this bench offers to wear
 	void breathe(double seconds);
-	double breathed_air(double &harm) const; // what the air does to them over a step (src/lab_safety.cpp)
+	// what the air does to them over a step (src/lab_safety.cpp). Returns the ROOM's bar, from every gas; `harm` and
+	// `lungs_share` are what reaches the PERSON, so a worn mask filters those two and never the room's (Stage 1550).
+	double breathed_air(double &harm, double *lungs_share = nullptr) const;
 	bool unsafe() const {
 		double harm = 0.0;
 		return lungs <= 0.0 || breathed_air(harm) <= 0.0;
@@ -2655,6 +2666,8 @@ struct Lab::Impl {
 	bool cmd_shake(const json &c, std::string &why); // (Stage 560)
 	bool cmd_divider(const json &c, std::string &why);
 	bool cmd_tie(const json &c, std::string &why); // (Stage 900) `tie`, `untie`
+	bool cmd_wear(const json &c, std::string &why); // (Stage 1550) `wear`, `take_off`
+	bool cmd_hand(const json &c, std::string &why); // (Stage 1559) `lift`, `set_down`
 	bool cmd_hold(const json &c, std::string &why);
 	bool cmd_unpour(const json &c, std::string &why);
 	bool cmd_cap(const json &c, std::string &why);

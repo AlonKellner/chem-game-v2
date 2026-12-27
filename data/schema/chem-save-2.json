@@ -601,6 +601,30 @@
         "room_said": {
           "type": "integer"
         },
+        "bar_eyes": {
+          "type": "string"
+        },
+        "bar_body": {
+          "type": "string"
+        },
+        "bar_hands": {
+          "type": "string"
+        },
+        "eyes_said": {
+          "type": "integer"
+        },
+        "body_said": {
+          "type": "integer"
+        },
+        "hands_said": {
+          "type": "integer"
+        },
+        "worn": {
+          "type": "array"
+        },
+        "gear": {
+          "type": "array"
+        },
         "knobs": {
           "type": "object"
         },
@@ -830,7 +854,8 @@
             "ultracentrifuge",
             "analytical_ultracentrifuge",
             "black_card",
-            "water_tap"
+            "water_tap",
+            "mark"
           ]
         },
         "place": {
@@ -893,6 +918,9 @@
           "type": "boolean"
         },
         "clamped": {
+          "type": "boolean"
+        },
+        "in_hand": {
           "type": "boolean"
         },
         "col": {

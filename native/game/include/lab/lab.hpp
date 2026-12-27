@@ -384,6 +384,7 @@ struct ItemView {
 	bool submitted = false;
 	int slot = 0; // in the outbox: its slot, 1 to 6 (§13.5)
 	bool clamped = false; // (Stage 1199) clamped to the bench: never lifted or moved
+	bool in_hand = false; // (Stage 1559) in the person's hand: lifted, not yet set down
 	bool burst = false; // a balloon, burst; a vessel, broken (its glass burst, Stage 28)
 	// (Stage 714, GAME_SPEC §6 "Glass that cracks") its glass's thermal stress over its strength; cracked, where (cm over
 	// its base: 0 its floor) and how far its crack has grown across the screen's 0.3 s (0 to 1)
@@ -755,6 +756,9 @@ struct Goal {
 	std::string name;
 	int slot = 1; // 1 to 6
 	bool game = false; // the bench's: locked
+	// (Stage 1513, GAME_SPEC §13.5 "The goal strip"; PUZZLES.md §8) how the strip shows its way: "bar" (its progress),
+	// "box" (open, not met or met, nothing between: a hand-in judged whole, whose partial would tell)
+	std::string shown = "bar";
 	std::vector<GoalTerm> terms;
 	bool met = false; // now
 	// (Stage 1169, GAME_SPEC §13.5; puzzle system 2) a bench vessel judged where it stands, not what a slot is handed (a
@@ -851,6 +855,15 @@ struct LabView {
 	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person at the bench: their lungs' health and what the room's air is
 	// worth, each 1 whole and 0 gone; `unsafe` either of them gone (the bench stops for it with the hood's stage)
 	double lungs = 1.0, room_air = 1.0;
+	// (Stage 1550) and the rest of them, each 1 whole and 0 gone, healing by the lungs' own law: their eyes, their
+	// body, their hands. Nothing harms these three yet -- the gloves wait on the burn table (Stage 1551) and the
+	// goggles and coat on the spill -- so they stand at 1 and a goal may already name them.
+	double eyes = 1.0, body = 1.0, hands = 1.0;
+	// (Stage 1550) what they are wearing: goggles, lab_coat, gloves, gas_mask
+	std::vector<std::string> worn;
+	// (Stage 1550) and what this bench OFFERS to wear, so the screen can show a piece the bench lacks as greyed rather
+	// than let it be clicked and refused (Screen's HUD, Stage 1570). Both lists are in their own order.
+	std::vector<std::string> gear;
 	bool unsafe = false;
 	double room_celsius = 20.0; // the room's air (Stage 46: what the long-wave range sees as its light)
 	// readings (GAME_SPEC §13, Readings; Stage 50): by instruments (the readout shows them, not what a vessel holds);

@@ -258,13 +258,13 @@ far.
 
 **Round 3:** this is where the speed-up is first offered: the minute of waiting can pass in a few seconds.
 
-### 7. The cloud that never settles (R) (the user's 7, second way)
+### 7. Catch it on the way (R) (the user's 7, second way)
 **Asked:** 40 mL of clear water. *Bench: 50 mL of water clouded with fine clay; an empty cup; a funnel with paper.*
-**First:** wait and pour, as in 6. A minute, ten minutes: the cloud is as thick as it was, all the way down. Every pour is cloudy.
-**Then:** the chalk in 6 sank because its grains were coarse. This clay hangs in the water everywhere, not in a layer at the bottom. No pour can
+**First:** wait and pour, as in 6. A minute, ten minutes: the cloud is as thick as it was, all the way down. Every pour is cloudy. (No wait of minutes clears it; about two hours would, by the physics, and cost the player the time: measured in Stage 1608, 0.077 g of clay still carried over after one hour, none after two.)
+**Then:** the chalk in 6 sank because its grains were coarse. This clay hangs in the water everywhere, not in a layer at the bottom. No pour of minutes can
 leave it behind. Something has to catch it on the way.
 **Solved:** paper in the funnel, the cloudy water through it. The clay stays on the paper, and the water runs through clear.
-*Grains too fine to sink can still be caught. Paper stops a solid, wherever it hangs.*
+*Grains too fine to wait for can still be caught. Paper stops a solid, wherever it hangs.*
 
 **Run:** the clay is Chem's `kaolinite` (Stage 1166, on main): stirred into clean water, 96 % is still up after ten minutes and 77 % after an
 hour. A little salt clumps it (1.2 mM of table salt: none left up in ten to twenty minutes), so this cup holds clean water. Only written: the
@@ -305,7 +305,7 @@ paper.
 
 **Run:** both.
 
-**Section summary:** what sinks can be waited for. What is too fine to sink, or will not sink, is stopped on paper. What dissolves goes
+**Section summary:** what sinks can be waited for. What is too fine to wait for, or will not sink, is stopped on paper. What dissolves goes
 through the paper, so choose the liquid that takes what you do not want. A wet solid keeps some of its liquid: rinse it, little and often.
 
 ## A liquid gets full
@@ -631,7 +631,7 @@ With the pipette (a few drops) in their place (Flow's Stage 1451): 0.2 mL of eac
 salt cup and none from water; the six cups gave 1.19 mL in all, not 12.
 
 ### 27a. Full or not (T) (new, the user's round 3)
-**Asked:** the cups of full salt water into one jug, the cups of water into the other. *Bench: four clear cups, alike in height; a pipette; a
+**Asked:** the cups of full salt water into one jug, the cups of water into the other. *Bench: four clear cups, of different heights as in 27; a pipette; a
 jar of table salt; test tubes. Weights kept (as in 27).*
 **First:** boil a sample, as in 27: a crust from two of them. But the cups of water here are not plain: they are thin salt water, and they
 crust too.
@@ -640,7 +640,7 @@ crust too.
 full ones are those it lies in.
 *Uses 11 and 27. A full liquid says so by refusing more.*
 
-**Run:** only written.
+**Run:** Stage 1609 (`docs/TDD_1609_FULL_OR_NOT.md`): the pinch lies in the full cups and is gone in the thin ones.
 
 **Labels** (Stage 1416, q1464): each of the six cups wears a mystery tag, "salt water?", the same on each; solved, the three salt
 cups' tags tick, the others' cross with what they held.

@@ -218,6 +218,13 @@
           "minItems": 2,
           "maxItems": 2
         },
+        "gear": {
+          "description": "(Stage 1550) the safety gear this bench offers, to be worn: goggles, lab_coat, gloves, gas_mask",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "items": {
           "description": "its equipment; one with no square is a supply",
           "type": "array",
@@ -1765,6 +1772,55 @@
             "id"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "a mark: a square of yellow tape on the bench, its letter its label (Stage 1559, §13.24)",
+          "properties": {
+            "kind": {
+              "const": "mark"
+            },
+            "id": {
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
+              "type": "string"
+            },
+            "at": {
+              "description": "the square [column, row] it stands on; none: a supply (Stage 61)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "description": "its footprint [columns, rows] (chem-bench/2)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
+            },
+            "label": {
+              "description": "(Stage 1559) its letter, the author's: shown as it is, whatever stands there",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "label"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -1973,6 +2029,10 @@
         "for_s": {
           "description": "(Stage 1169) met once its terms have held this long without a break, on the lab's clock [s]",
           "type": "number"
+        },
+        "shown": {
+          "description": "(Stage 1513) how the goal strip shows its way: \"bar\" (its progress, the default) or \"box\" (open, not met or met: a hand-in judged whole)",
+          "type": "string"
         }
       },
       "required": [
@@ -3420,6 +3480,90 @@
             },
             "item": {
               "description": "(Stage 900) the vessel its membrane is taken off, standing in nothing",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "wear",
+          "properties": {
+            "do": {
+              "const": "wear"
+            },
+            "gear": {
+              "description": "(Stage 1550) the piece put on",
+              "type": "string",
+              "enum": [
+                "goggles",
+                "lab_coat",
+                "gloves",
+                "gas_mask"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "gear"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "take_off",
+          "properties": {
+            "do": {
+              "const": "take_off"
+            },
+            "gear": {
+              "description": "(Stage 1550) the piece taken off",
+              "type": "string",
+              "enum": [
+                "goggles",
+                "lab_coat",
+                "gloves",
+                "gas_mask"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "gear"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "lift",
+          "properties": {
+            "do": {
+              "const": "lift"
+            },
+            "item": {
+              "description": "(Stage 1559) the thing on the bench taken into the hand (the screen's carry)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "set_down",
+          "properties": {
+            "do": {
+              "const": "set_down"
+            },
+            "item": {
+              "description": "(Stage 1559) the thing in the hand set down, where it now stands",
               "type": "string"
             }
           },

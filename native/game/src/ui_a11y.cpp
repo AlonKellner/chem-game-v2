@@ -2,6 +2,7 @@
 // made from the screen's own names (what Ui::locate finds), the rectangles they are found at and what is painted in
 // them; each element's group the screen's region it lies in; an element under an open panel, or on a layer a press
 // does not reach (the list over the lab, the closing question over everything), left out.
+#include "lab/conditions.hpp"
 #include "lab/label_types.hpp"
 #include "lab/names.hpp"
 #include "lab/about.hpp"
@@ -55,6 +56,9 @@ Layer layer_of(std::string_view name) {
 // a name's role, by its family
 a11y::Role role_of(std::string_view name) {
 	using a11y::Role;
+	if (starts(name, "goals:")) {
+		return Role::Item; // (Stage 1513) a goal's chip: read, and pressed to open Storage at its slot
+	}
 	if (starts(name, "label:")) {
 		if (name.ends_with(":edit") || name.ends_with(":remove") || name.ends_with(":counts") || name.ends_with(":progress")) {
 			return Role::Button; // (Stage 1246) its ring's chips
@@ -78,6 +82,9 @@ a11y::Role role_of(std::string_view name) {
 		if (starts(name, f)) {
 			return Role::TextField;
 		}
+	}
+	if (name == "compendium:ptable") {
+		return Role::Button; // (Stage 1581) the "periodic table" button atop the compounds' list
 	}
 	if (starts(name, "compendium:") && name.find(':', 11) == std::string_view::npos && name != "compendium:search") {
 		return Role::Row; // (Stage 1277) a compendium's row
@@ -198,6 +205,11 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	if (spoil_shown() != nullptr) {
 		add("spoilt:again"); // (Stage 1209)
 		add("spoilt:on");
+	}
+	if (goal_strip_told()) { // (Stage 1513) the goal strip's chips, before the bench's labels
+		for (const GoalChip &c : goal_chips) {
+			add("goals:" + c.id);
+		}
 	}
 	for (const HudLabel &l : hud_labels) { // (Stage 1245)
 		add(l.name);
@@ -449,6 +461,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 			return region;
 		}
 	}
+	if (starts(name, "goals:")) {
+		return "goals"; // (Stage 1513) the goal strip, in the room's top-left corner
+	}
 	if (starts(name, "booknote:")) {
 		return "booknotes"; // (Stage 679) on the screen's edges, the panels' tabs
 	}
@@ -664,6 +679,18 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
 				}
 			}
+			if (v.kind == "mark") { // (Stage 1559) a mark: its letter, and what stands on it
+				e.label = "mark " + v.label;
+				e.value = "nothing stands on it";
+				for (const ItemView &x : view.items) {
+					if (x.kind != "mark" && x.place == "bench" && !x.in_hand && x.col >= 0 && stands_on_square(x.col, x.row, x.w, x.h, v.col, v.row)) {
+						e.value = "on it: " + a11y::words_of(x.id);
+					}
+				}
+			}
+		} else if (Rect chip_at; const Goal *strip_goal = starts(name, "goals:") ? goal_chip_of(name, chip_at) : nullptr) {
+			e.label = strip_goal->name; // (Stage 1513) a goal's chip: its whole name, its state (as its target, not its eased fill)
+			e.value = goal_state(*strip_goal);
 		} else if (name == "notebook:close") {
 			e.label = "close"; // (Stage 1173) its "×" said in words
 		} else if (starts(name, "notebook:tab:")) {
@@ -827,6 +854,12 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			cards::Content content;
 			const bool known = cards::content_of(page_of_it.starts_with("element:") ? page_of_it : "name:" + page_of_it, table_of(view.table), content);
 			e.label = "open the page of " + (known ? content.label : page_of_it);
+			if (starts(name, "page:goto:") && page_shown() && !starts(page_open, "element:")) { // (mend) an other state of this page's substance: which state
+				if (const chem::SpeciesId id = table_of(view.table).find(page_of_it); table_of(view.table).has(id)) {
+					const chem::Phase ph = table_of(view.table).species(id).phase;
+					e.label += std::string(", ") + (ph == chem::Phase::Solid ? "solid" : ph == chem::Phase::Liquid ? "liquid" : ph == chem::Phase::Gas ? "gas" : "dissolved");
+				}
+			}
 		}
 		if (starts(name, "ptable:")) { // (Stage 1411, §13.33) a slot: its element where it is open; a hidden one, nothing of it (PT1)
 			pt_said(name, e.label, e.value);
@@ -844,8 +877,12 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		if (starts(name, "safety:")) { // (Stage 1220, GAME_SPEC 13.24) the bar in words: whose it is and how much is left
 			const bool whose_room = name == "safety:room";
-			const double left = whose_room ? view.room_air : view.lungs;
-			e.label = whose_room ? "the room's air" : "your lungs' health";
+			int k = 3;
+			for (int g = 0; g < 4; ++g) {
+				k = name == std::string("safety:") + GEAR[g].part ? g : k;
+			}
+			const double left = whose_room ? view.room_air : part_left(k); // (Stage 1570: the person's four)
+			e.label = whose_room ? "the room's air" : GEAR[k].said;
 			char at[96];
 			std::snprintf(at, sizeof at, "%.0f %% of itself%s", 100.0 * left,
 					left <= 0.0                                ? ", gone"
@@ -853,6 +890,14 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 							: left < lab::breath::law().warn_share   ? ", warned"
 																	 : "");
 			e.value = at;
+		}
+		if (starts(name, "gear:")) { // (Stage 1570) a piece of gear: what it is, and whether it is worn
+			const int k = gear_of(name.substr(5));
+			if (k >= 0) {
+				static constexpr const char *WORDS[4] = { "goggles", "lab coat", "gloves", "gas mask" };
+				e.label = WORDS[k];
+				e.value = !gear_offered(k) ? "not on this bench" : gear_worn(k) ? "worn" : "not worn";
+			}
 		}
 		if (starts(name, "speed:")) {
 			char at[32];

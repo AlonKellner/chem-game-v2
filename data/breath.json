@@ -9,6 +9,11 @@
 		"bromine_vapour": { "rel_ppm": 0.1, "stel_ppm": 0.3, "idlh_ppm": 3 },
 		"hydrogen_chloride": { "rel_ppm": 5, "stel_ppm": 5, "idlh_ppm": 50 }
 	},
+	"mask_note": "What a worn gas mask stops (Stage 1550, GAME_SPEC §13.24): `stops` the gases whose harm a mask takes away from the person entirely -- every gas this lab gives limits for, which are acid gases and ammonia, the class a cartridge respirator is rated for; `passes` what no filter can hold, named so that a later stage giving them limits does not silently inherit a mask that wrongly stops them. Declared, not measured: see `gas_mask_stops` in data/simplifications.json. A mask spares the person and never the room, whose own bar counts every gas.",
+	"mask": {
+		"stops": [ "ammonia", "bromine_vapour", "chlorine", "hydrogen_chloride", "sulfur_dioxide" ],
+		"passes": [ "carbon_dioxide", "oxygen" ]
+	},
 	"dose_note": "The lungs' bar, one for the person, full at 1 and empty at 0 (Stage 1220). Over a gas's short-term limit it falls by how far over it is, as a share of the way from that limit to what is immediately dangerous, divided by empty_s; so breathing air at the IDLH empties it in empty_s seconds, and twice as deep twice as fast. Under the long-term limit it fills again, in recover_s seconds from empty. Between the two limits it stands. Gases add: each one's fall and rise are summed, as a mixture's exposures are.",
 	"dose": {
 		"empty_s": 30,

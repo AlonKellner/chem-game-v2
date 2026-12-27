@@ -15,7 +15,7 @@
 // A cell's fast equilibrium as one solve (GAME_SPEC §8, A cell's equilibrium; docs/TDD_152_EQUILIBRIUM.md): the
 // amounts and the temperature at which no fast reaction of the cell can go, found in the potentials of what those
 // reactions conserve (chem/components.hpp), with the activities the step's affinities are made of. Real numbers
-// throughout: what it gives is not a state. Nothing in the step reads it yet.
+// throughout: what it gives is not a state (settle_open makes one of it, which the step takes since Stage 160).
 namespace chem {
 
 struct Equilibrium {
@@ -24,6 +24,7 @@ struct Equilibrium {
 	std::string why;
 	int rounds = 0;
 	double temperature = 0.0; // K
+	double pressure = 0.0; // Pa (solve()'s alone, its layer's head apart)
 	// each species' amount, in quanta as CellState::amount counts them, real
 	std::vector<double> quanta;
 	// what is left at the answer: the largest affinity over RT among the reactions that can go, and the largest
@@ -84,11 +85,19 @@ public:
 	// (potential_over, at the cell's mixture as it stands); `room_pressure` its pressure with it
 	Equilibrium open(const SpeciesTable &table, const CellState &cell, double room_pressure = P_ATMOSPHERE, const std::vector<char> *fixed = nullptr, double over = 0.0);
 	Settling settle(const SpeciesTable &table, const CellState &cell, const CellMeta *meta = nullptr);
+	// (Stage 1589) the same made of solve(), at the cell's own standing. No step asks it yet (T-CORE-6)
+	Settling settle_by_slopes(const SpeciesTable &table, const CellState &cell, const CellMeta *meta = nullptr);
+	// (Stage 1589, GAME_SPEC §8, The solve's slope) The same cell's answer by Newton's rounds with the activities' own slopes,
+	// each mixture's amount a number that can come to nought: what open() is to give way to (T-CORE-6). No step asks it yet
+	// `meta`: the cell's standing: open at its room's pressure (and its layer's head), sealed at its volume, or a sealed
+	// vessel's layer against its cushion; null: open, a room at one atmosphere
+	Equilibrium solve(const SpeciesTable &table, const CellState &cell, const CellMeta *meta = nullptr, const std::vector<char> *fixed = nullptr);
 	// how many holdings it keeps a plan for
 	size_t plans() const { return plans_.size(); }
 
 private:
 	struct Plan;
+	Settling settled(const SpeciesTable &table, const CellState &cell, const CellMeta *meta, bool slopes); // settle(), by either solve
 	// open()'s rounds. (Stage 562) `dried`: the cell tried without its liquid, what it held the gas's and the solids'; no
 	// answer where a liquid would form
 	Equilibrium open_from(const SpeciesTable &table, const CellState &cell, double room_pressure, const std::vector<char> *fixed, double over, bool dried);
