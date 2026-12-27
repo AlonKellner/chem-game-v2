@@ -200,6 +200,7 @@ public:
 	int64_t views_made() const;
 	// (Stage 1647) how many times a balloon's shape was compared with the one it holds (a test's counter)
 	int64_t balloon_compares() const;
+	size_t balloon_snaps() const; // (Stage 1430) the entries of the snap-back's memory: one for each place a balloon is shown
 	// (Stage 1647) the calls that ask a balloon's shape and the hit tests' sweeps over the items; and a test's switch for the
 	// hold as Stage 1429 made it (one entry for an id, no memory), to count what it cost beside what it costs
 	int64_t balloon_asks() const;

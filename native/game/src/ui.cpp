@@ -596,6 +596,10 @@ void Ui::set_balloon_hold_legacy(bool on) {
 	impl_->balloon_drawn.clear();
 }
 
+size_t Ui::balloon_snaps() const {
+	return impl_->snaps.balloon_last.size();
+}
+
 int64_t Ui::balloon_compares() const {
 	return impl_->balloon_compares;
 }

@@ -576,6 +576,10 @@ TEST_CASE("balloon burst: once holed, a slack balloon takes no more heat into it
 // 100x may be long steps (the guide chooses them, at most the frame's), and fail_rubbers' search places the burst where the
 // short steps of 1x put it, within the 1x step and 2 % of the time
 TEST_CASE("balloon burst: a taut balloon over a burner bursts where 1x puts it when its steps may be long (Stage 1430)") {
+	struct Run {
+		double burst_s = -1.0;
+		int64_t longest_ticks = 0; // the longest step the lab took
+	};
 	const auto burst_at = [&](int speed) {
 		std::string why;
 		auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
@@ -586,18 +590,26 @@ TEST_CASE("balloon burst: a taut balloon over a burner bursts where 1x puts it w
 		REQUIRE_MESSAGE(l->command(R"({"do": "valve", "burner": "hob", "to": 1})", why), why);
 		lab::Lab::RunOptions o;
 		o.longest = lab::STEP_TICKS * speed;
-		for (int f = 0; f * speed < 60 * 60 && l->event_seconds("balloon", "burst") < 0.0; ++f) {
-			REQUIRE_MESSAGE(l->run(lab::STEP_TICKS * speed, why, o), why);
+		o.most_steps = 1; // (one step at a time: its length is what `done` says)
+		Run out;
+		for (int n = 0; n < 60 * 60 * 10 && l->event_seconds("balloon", "burst") < 0.0; ++n) {
+			int64_t done = 0;
+			REQUIRE_MESSAGE(l->run(lab::STEP_TICKS * speed, why, o, &done), why);
+			out.longest_ticks = std::max(out.longest_ticks, done);
 		}
-		return l->event_seconds("balloon", "burst");
+		out.burst_s = l->event_seconds("balloon", "burst");
+		return out;
 	};
-	const double one = burst_at(1);
-	REQUIRE(one > 0.0);
+	const Run one = burst_at(1);
+	REQUIRE(one.burst_s > 0.0);
 	for (const int speed : { 10, 100 }) {
-		const double fast = burst_at(speed);
-		MESSAGE(speed << "x: burst at " << fast << " s, 1x's " << one);
-		CHECK(fast > 0.0);
-		CHECK(std::abs(fast - one) <= 0.02 * one + 1.0 / 60.0);
+		const Run fast = burst_at(speed);
+		const double step_s = static_cast<double>(fast.longest_ticks) / (60.0 * static_cast<double>(lab::STEP_TICKS));
+		MESSAGE(speed << "x: burst at " << fast.burst_s << " s, 1x's " << one.burst_s << "; its longest step " << step_s << " s (1x's " << static_cast<double>(one.longest_ticks) / (60.0 * static_cast<double>(lab::STEP_TICKS)) << ")");
+		CHECK(fast.burst_s > 0.0);
+		CHECK(fast.longest_ticks >= one.longest_ticks); // (the steps taken at the speed are not shorter than 1x's)
+		// within the steps actually taken (the longest of the two runs') and 2 % of the time
+		CHECK(std::abs(fast.burst_s - one.burst_s) <= 0.02 * one.burst_s + step_s + static_cast<double>(one.longest_ticks) / (60.0 * static_cast<double>(lab::STEP_TICKS)));
 	}
 }
 
@@ -646,4 +658,26 @@ TEST_CASE("balloon burst: the hand carries a burner under a balloon, lights it, 
 		frames(1, false);
 	}
 	CHECK(of(ui->lab(), "balloon").burst);
+}
+
+// (the review's: pop_balloon's connects refused after a transfer of the step booked the world) a taut balloon heated through while a
+// cup is poured out onto the bench (its stream and its puddle book transfers in the step): the balloon still ends burst and empty,
+// the lab not stopped by BB1 on a bag marked burst that still holds gas
+TEST_CASE("balloon burst: heated through while a cup is poured out beside it, it still ends burst and empty (Stage 1430)") {
+	std::string why;
+	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "lamp", "kind": "spirit_burner", "fuel_g": 30, "at": [4, 12]},
+		{"id": "cup", "at": [10, 6], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "contents": {"water": {"g": 200}}},
+		{"id": "balloon", "kind": "balloon", "wall": "latex", "wall_g": 2, "at": [20, 7], "contents": )" + air_ml(500.0) + R"(}]})", why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "heat", "burner": "lamp", "vessel": "balloon"})", why), why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "light", "burner": "lamp"})", why), why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "pour", "from": "cup", "rate": 1})", why), why);
+	for (int f = 0; f < 60 * 20 && !l->failed(); ++f) {
+		REQUIRE_MESSAGE(l->run(lab::STEP_TICKS, why), why);
+	}
+	CHECK_MESSAGE(!l->failed(), "the lab stopped: " << l->view().notices.size());
+	CHECK(l->event_seconds("balloon", "burst") >= 0.0);
+	CHECK(of(*l, "balloon").burst);
+	CHECK(gas_g(of(*l, "balloon")) == 0.0);
 }

@@ -3466,6 +3466,8 @@ struct Ui::Impl {
 	BalloonSnaps snaps; // (balloon_last, below the Impl: its own scope, a name of its own to the lines of Stage 1647 beside it)
 	// the share of its snap-back drawn this frame (1: whole, or none to draw)
 	double balloon_snap(const ItemView &v) const;
+	// (Stage 1430, as Stage 1647's hold keys: the cabinet's balloon and the bench's bear one id) the entry a balloon is kept under
+	std::string balloon_key(const ItemView &v) const { return balloon_hold_legacy ? v.id : v.id + '\x01' + v.place; }
 	// its box this frame: a whole balloon's kept; a burst one's carried from its last whole box to its own by its snap-back
 	Rect balloon_box(const ItemView &v, const Rect &own) const;
 

@@ -464,3 +464,16 @@ TEST_CASE("balloon: after step 15 of the demo lesson, with the balloon handed in
 	CHECK(fixed == 0);
 	CHECK_MESSAGE(legacy > 100, "the hold of Stage 1429 compared " << legacy << " times: the scenario does not reproduce the fault"); // (Watch: hundreds)
 }
+
+// (Stage 1430, the same fault class as Stage 1647's) the snap-back's memory is one entry for each place a balloon is shown, not
+// for an id: the cabinet's balloon and the outbox's bear one id, and asked in turn each reset the other's burst and volume
+TEST_CASE("balloon: the snap-back remembers the cabinet's balloon and the outbox's apart, after step 15 of the demo lesson (Stage 1430)") {
+	pupil::Pupil p("data/benches/lab.json", "data/tutorials/demo.json");
+	p.last_step = 14;
+	std::string why;
+	CHECK_MESSAGE(lab::follow_through(p, 3600, why), why);
+	for (int k = 0; k < 3; ++k) {
+		p.ui->frame(1.0 / 60.0);
+	}
+	CHECK(p.ui->balloon_snaps() == 2);
+}
