@@ -7,7 +7,7 @@ unchanged. The flames lesson's clock runs while the loop dries and feeds (as the
 
 ## 1. The mechanism
 
-`lab::flame::loop_after` (`native/game/src/flame.cpp`), in steps of 1/120 s (section 6):
+`lab::flame::loop_after` (`native/game/src/flame.cpp`), in steps of 1/480 s (section 6):
 
 1. **Heat.** The wire (a calibrated 4 mm loop of 0.5 mm platinum wire) takes heat from the burnt gas as the safety burner's
    thermocouple does (Stage 608: Churchill and Bernstein's cylinder across the stream, Churchill and Chu's free
@@ -61,8 +61,11 @@ Every limit in the seven tests is unchanged (their files: `test_salt_glow`, `tes
 `test_flame_brightness`, `test_display_paced`, `test_glare`, `test_flame`; also `test_glare_drawn`, `test_experiments_e`),
 and an eighth reader the gate found: `test_screen_truth` (a burner's element-tree text, "its flame coloured ..."), which reads
 after `reach::to_dip_peak` too (at step 4 the loop has just been dipped; its salt is in the flame only when it is spent).
-One constant of `test_display_paced` was wrong: its wall's KNEE 0.86 above the shoulder's own 0.85857 let a pixel the
-shoulder moves into the wall at barium's peak; it is the shoulder's own knee now (a tighter wall, the same `wall_moved == 0`).
+`test_display_paced`'s measure is as main has it (KNEE 0.86). Open for the user: at barium's peak this test's wall check
+(`wall_moved == 0`) read 2 pixels moved by the display's shoulder, whose own knee is 0.85857 (`optics_pixel.glsl`
+SHOULDER_KNEE): a pixel between 0.85857 and 0.86 is moved by that rule, so with KNEE 0.86 the check fails at the peak
+and with the shoulder's own knee it passes. Changing how the test measures is the user's word, so the constant stands at
+0.86 and the ask names the failure.
 
 ## 5. The rows this fixes
 
@@ -75,17 +78,14 @@ share of its drop in the flame at the end is over exp(-feed / fade), the fade's 
 
 ## 6. The loop's step, and the pace
 
-The gate's pace read (`qualitative` step 7, the flame test) rose to 1.26 of its record, past its 25 % margin: the loop
-ran in 1/480 s steps for the 3 to 4 s of a dip. The loop's step is now `steps_per_s` = 120 (a parameter of
-`loop_after`, 480 before). It is sound because nothing in the loop moves fast: the wire's heating time constant is
-seconds (its conductance over its heat capacity, h A / C, about 0.2 /s; Euler's error at 1/120 s is under a tenth of a percent), the
-drop's warming and boiling are energy-accounted (never more than the heat given), the salt leaving is capped by what the
-crust holds, and its rate follows the wire's temperature, smooth over 8 ms. A test holds it: a 10 uL drop of 1 umol of
-sodium or barium chloride in 1900 K gas at 1 m/s is spent within 5 % of the same time at 120 and at 480 steps a second
-(`flames: a loop's heating and leaving are the same at 120 steps a second as at 480 ...`). The seven-salt table of
-section 4 was read at 480 steps a second; a passing test prints no message, so its times were not read again at 120 (they may move by under a twentieth: the test above). The gate at 120 passed every test and held the pace (88 of 88 experiments; `qualitative` is not at its edge: only `magnesium_oxide`, 0.975, is).
-No separate hoisting was tried first: the film and radiation terms need the wire's temperature, which changes every step,
-so only the step count bought a real saving.
+The loop steps at 1/480 s, as the physics that cleared sodium's walk (section 5) was made. The gate's pace read
+(`qualitative` step 7, the flame test) was 1.26 of its record, past its 25 % margin; the cost is cut at its cause
+instead: `loop_after` finds, once per call, each metal's salt (the map lookups by name were four a step each), its
+Fuller factor and the two heat films' sizes; once per step the air at the film's temperature, for the wire's heat, the
+drop's heat and the salt's film together (it was found three times). Nothing computed changes but the order of a product
+(Fuller's law's constants are multiplied before the temperature's power). `steps_per_s` stays a parameter (default 480);
+`flames: a loop's heating and leaving are the same at 120 steps a second as at 480` still holds the loop's numerics
+(its spent time within 5 %), which says the 480 is no finer than the physics needs, not that it is changed.
 
 ## 7. Two checks of the stage's own new tests, changed after reading (disclosure)
 
@@ -99,12 +99,8 @@ so only the step count bought a real saving.
 
 ## 8. The review's findings (Fable, on `6ff03465d`), and what was done
 
-- **Blocker, the user's word wanted: `test_display_paced`'s KNEE 0.86 to 0.85857.** Held as written in section 4: a limit of one
-  of the seven tests changed after a failure (the wall's `wall_moved == 0` over pixels under the knee). Its reason: the
-  shoulder (`optics_pixel.glsl` SHOULDER_KNEE 0.85857) moves a pixel above that, so a pixel between 0.85857 and 0.86 was
-  moved by the display's own rule and could not be a wall; at the old peak read it did not occur. The ask names it for the
-  user. `test_flame.cpp` reading the drop at the dip (the copper-chloride glow) is the first flame case's same reading (the
-  drop on its loop), and the chlorine's carriage into the flame is now read at the peak (added).
+- **Blocker, the user's word wanted: `test_display_paced`'s KNEE.** Restored to main's 0.86 (section 4). The check then
+  fails at barium's peak (2 pixels the shoulder moves); that is the user's to decide, named in the ask.
 - **Mended:** the JANAF gate pins each salt's literal log10 p at 1000, 1200, 1400 K (DATA_SOURCES's table); a test holds
   flame.json's film constants to estimators.json's (the lab's flame has no `Estimators` in reach: that object is built
   from the table set; the copy stays, held equal); `to_dip_peak` requires the loop spent; the wire radiates to the burner's

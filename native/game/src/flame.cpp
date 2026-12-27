@@ -968,13 +968,11 @@ double jet_share(const Bunsen &b, double over_pa) {
 
 const Safety &safety() { return data().safety; }
 
-double tip_w_m2_k(const Safety &s, double tip_k, double gas_k, double speed_m_s) {
-	if (!(s.diameter > 0.0) || !(tip_k > 0.0) || !(gas_k > 0.0)) {
-		return 0.0;
-	}
+namespace {
+// the heat coefficient with the air at the film's temperature given (the loop's step takes it once for all it needs of it)
+double tip_w_in(const Safety &s, double tip_k, double gas_k, double speed_m_s, const walls::Air &a) {
 	using chem::portable::pow;
 	const double film = 0.5 * (tip_k + gas_k);
-	const walls::Air a = walls::air_at(film);
 	const double third = 1.0 / 3.0;
 	// forced: Churchill and Bernstein's (1977), a cylinder across a stream
 	double forced = 0.0;
@@ -986,6 +984,14 @@ double tip_w_m2_k(const Safety &s, double tip_k, double gas_k, double speed_m_s)
 	const double ra = chem::STANDARD_GRAVITY * std::abs(tip_k - gas_k) / film * s.diameter * s.diameter * s.diameter / (a.nu * a.alpha);
 	const double free = pow(0.6 + 0.387 * pow(ra, 1.0 / 6.0) / pow(1.0 + pow(0.559 / a.pr, 9.0 / 16.0), 8.0 / 27.0), 2.0);
 	return pow(forced * forced * forced + free * free * free, third) * a.k / s.diameter;
+}
+} // namespace
+
+double tip_w_m2_k(const Safety &s, double tip_k, double gas_k, double speed_m_s) {
+	if (!(s.diameter > 0.0) || !(tip_k > 0.0) || !(gas_k > 0.0)) {
+		return 0.0;
+	}
+	return tip_w_in(s, tip_k, gas_k, speed_m_s, walls::air_at(0.5 * (tip_k + gas_k)));
 }
 
 double tip_after(const Safety &s, double tip_k, double gas_k, double speed_m_s, double room_k, double seconds) {
@@ -1026,8 +1032,8 @@ void add_to(std::vector<std::pair<std::string, double>> &load, const std::string
 }
 } // namespace
 
-double salt_vapour_pa(const std::string &element, double kelvin) {
-	const Data::Salt *s = salt_of(element);
+namespace {
+double vapour_of(const Data::Salt *s, double kelvin) {
 	if (s == nullptr || s->rows.size() < 2 || !(kelvin > 0.0)) {
 		return 0.0;
 	}
@@ -1041,13 +1047,23 @@ double salt_vapour_pa(const std::string &element, double kelvin) {
 	constexpr double LN10 = 2.302585092994046;
 	return 1e5 * chem::portable::exp(LN10 * (y0 - b * (1.0 / kelvin - 1.0 / t0))); // (a bar, 1e5 Pa)
 }
+} // namespace
 
-double salt_leaves_mol_m2_s(const std::string &element, double kelvin) {
-	const Data::Salt *s = salt_of(element);
+double salt_vapour_pa(const std::string &element, double kelvin) {
+	return vapour_of(salt_of(element), kelvin);
+}
+
+namespace {
+double kinetic_of(const Data::Salt *s, double kelvin) {
 	if (s == nullptr || !(kelvin > 0.0)) {
 		return 0.0;
 	}
-	return salt_vapour_pa(element, kelvin) / std::sqrt(2.0 * PI_ * s->kg_mol * GAS_R * kelvin);
+	return vapour_of(s, kelvin) / std::sqrt(2.0 * PI_ * s->kg_mol * GAS_R * kelvin);
+}
+} // namespace
+
+double salt_leaves_mol_m2_s(const std::string &element, double kelvin) {
+	return kinetic_of(salt_of(element), kelvin);
 }
 
 double loop_m() {
@@ -1077,27 +1093,21 @@ double loop_emissivity(double kelvin) {
 	return std::max(e0 + (e1 - e0) * (kelvin - t0) / (t1 - t0), 0.0);
 }
 
-double salt_diffusivity_m2_s(const std::string &element, double kelvin) {
-	const Data::Salt *s = salt_of(element);
-	if (s == nullptr || !(kelvin > 0.0)) {
-		return 0.0;
-	}
+namespace {
+// Fuller's law's factor over the temperature's power for a salt: its constants, its pair's reduced mass and volumes
+double fuller_factor(const Data::Salt *s) {
 	const Data::Loop &l = data().loop;
 	const double mass_a = s->kg_mol * 1e3, mass_ab = 2.0 / (1.0 / mass_a + 1.0 / l.air_mass);
 	const double across = chem::portable::pow(l.vapour_volume, 1.0 / 3.0) + chem::portable::pow(l.air_volume, 1.0 / 3.0);
-	return 1e-4 * l.fuller_constant * chem::portable::pow(kelvin, l.fuller_power) / (1.01325 * std::sqrt(mass_ab) * across * across); // (cm2/s, bar: Stage 519's law)
+	return 1e-4 * l.fuller_constant / (1.01325 * std::sqrt(mass_ab) * across * across); // (cm2/s, bar: Stage 519's law)
 }
 
-double salt_film_mol_m2_s(const std::string &element, double wire_k, double gas_k, double speed_m_s) {
-	const double p = salt_vapour_pa(element, wire_k);
-	if (!(p > 0.0) || !(gas_k > 0.0)) {
-		return 0.0;
-	}
+// what crosses the wire's film for a vapour pressure `p` at the wire (mol/m2 s): the air `a` at the film's temperature
+double film_of(double fuller, double p, double wire_k, double gas_k, double speed_m_s, const walls::Air &a) {
 	using chem::portable::pow;
 	const Data::Loop &l = data().loop;
 	const double d = l.wire_m, film = 0.5 * (wire_k + gas_k), third = 1.0 / 3.0;
-	const walls::Air a = walls::air_at(film);
-	const double diff = salt_diffusivity_m2_s(element, film), sc = a.nu / diff;
+	const double diff = fuller * pow(film, l.fuller_power), sc = a.nu / diff;
 	// Sherwood: Churchill and Bernstein's cylinder across a stream and Churchill and Chu's free one, the heat's laws with the
 	// Schmidt number for the Prandtl (the analogy; Ra from the film's buoyancy over its viscosity and diffusivity)
 	double forced = 0.0;
@@ -1109,6 +1119,24 @@ double salt_film_mol_m2_s(const std::string &element, double wire_k, double gas_
 	const double free = pow(0.6 + 0.387 * pow(ra, 1.0 / 6.0) / pow(1.0 + pow(0.559 / sc, 9.0 / 16.0), 8.0 / 27.0), 2.0);
 	const double sh = pow(forced * forced * forced + free * free * free, third);
 	return sh * diff / d * p / (GAS_R * wire_k); // (the vapour's concentration at the surface, the bulk's none)
+}
+} // namespace
+
+double salt_diffusivity_m2_s(const std::string &element, double kelvin) {
+	const Data::Salt *s = salt_of(element);
+	if (s == nullptr || !(kelvin > 0.0)) {
+		return 0.0;
+	}
+	return fuller_factor(s) * chem::portable::pow(kelvin, data().loop.fuller_power);
+}
+
+double salt_film_mol_m2_s(const std::string &element, double wire_k, double gas_k, double speed_m_s) {
+	const Data::Salt *s = salt_of(element);
+	const double p = vapour_of(s, wire_k);
+	if (!(p > 0.0) || !(gas_k > 0.0)) {
+		return 0.0;
+	}
+	return film_of(fuller_factor(s), p, wire_k, gas_k, speed_m_s, walls::air_at(0.5 * (wire_k + gas_k)));
 }
 
 double salt_leaves_in_film_mol_m2_s(const std::string &element, double wire_k, double gas_k, double speed_m_s) {
@@ -1124,6 +1152,19 @@ void loop_after(Bead &bead, std::vector<std::pair<std::string, double>> &load, c
 	const int steps = std::clamp(static_cast<int>(std::ceil(seconds * steps_per_s)), 1, 1 << 20);
 	const double dt = seconds / steps, keep = chem::portable::exp(-dt / fade_s());
 	const double wire_m2 = PI_ * l.wire_m * PI_ * l.loop_m, film_m2 = 2.0 * 0.25 * PI_ * l.loop_m * l.loop_m;
+	// (hoisted from the steps: the two heat films' sizes, each metal's salt and Fuller's factor, found once)
+	Safety wire, film;
+	wire.diameter = l.wire_m;
+	film.diameter = l.loop_m;
+	struct Own {
+		const Data::Salt *salt;
+		double fuller;
+	};
+	std::map<std::string, Own> own;
+	for (const auto &[el, mol] : bead.metals) {
+		const Data::Salt *x = binds(el) ? nullptr : salt_of(el);
+		own[el] = Own{ x, x != nullptr ? fuller_factor(x) : 0.0 };
+	}
 	int n = 0;
 	for (; n < steps && !bead.metals.empty(); ++n) {
 		// its heat: through its wire, a cylinder across the burnt gas's stream, and wet, its drop's too, a film across the
@@ -1132,10 +1173,8 @@ void loop_after(Bead &bead, std::vector<std::pair<std::string, double>> &load, c
 		if (!wet) {
 			bead.water_mol = 0.0;
 		}
-		Safety wire, film;
-		wire.diameter = l.wire_m;
-		film.diameter = l.loop_m;
-		const double w_k = tip_w_m2_k(wire, bead.kelvin, gas_k, speed_m_s) * wire_m2 + (wet ? tip_w_m2_k(film, bead.kelvin, gas_k, speed_m_s) * film_m2 : 0.0);
+		const walls::Air air_here = walls::air_at(0.5 * (bead.kelvin + gas_k)); // (the film's air, once for the heat and the salt)
+		const double w_k = tip_w_in(wire, bead.kelvin, gas_k, speed_m_s, air_here) * wire_m2 + (wet ? tip_w_in(film, bead.kelvin, gas_k, speed_m_s, air_here) * film_m2 : 0.0);
 		constexpr double SIGMA = 5.670374419e-8; // W/m^2 K^4 (CODATA 2018)
 		const double room = room_k, t2 = bead.kelvin * bead.kelvin;
 		double joules = (w_k * (gas_k - bead.kelvin) - loop_emissivity(bead.kelvin) * SIGMA * wire_m2 * (t2 * t2 - room * room * room * room)) * dt;
@@ -1167,7 +1206,11 @@ void loop_after(Bead &bead, std::vector<std::pair<std::string, double>> &load, c
 			if (binds(el)) {
 				continue;
 			}
-			const double leaves = std::min(mol, salt_leaves_in_film_mol_m2_s(el, bead.kelvin, gas_k, speed_m_s) * wire_m2 * dt);
+			const Own &o = own.at(el);
+			const double kinetic = kinetic_of(o.salt, bead.kelvin), p = vapour_of(o.salt, bead.kelvin);
+			const double across = p > 0.0 ? film_of(o.fuller, p, bead.kelvin, gas_k, speed_m_s, air_here) : 0.0;
+			const double rate = kinetic > 0.0 && across > 0.0 ? 1.0 / (1.0 / kinetic + 1.0 / across) : 0.0; // (resistances add)
+			const double leaves = std::min(mol, rate * wire_m2 * dt);
 			metals += mol;
 			left += leaves;
 			mol -= leaves;

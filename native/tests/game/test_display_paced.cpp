@@ -29,7 +29,7 @@
 
 namespace {
 
-constexpr double KNEE = 0.8585720502515688; // the display shoulder's own knee (optics_pixel.glsl SHOULDER_KNEE); 0.86 let a pixel the shoulder moves into the wall (Stage 1575)
+constexpr double KNEE = 0.86;
 const double MOVED = lab::SmoothMeasure{}.moved;
 
 lab::CieLab shown_of(const double rgb[3]) {

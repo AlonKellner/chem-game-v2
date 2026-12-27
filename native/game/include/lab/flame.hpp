@@ -87,9 +87,8 @@ double loop_wire_j_k();
 std::vector<std::pair<double, double>> salt_rows(const std::string &element);
 // the loop `seconds` on in a burnt gas at `gas_k` flowing past it at `speed_m_s`, the wire radiating to a room at `room_k`: its drop's water warms and boils off,
 // its wire heats, and its salt leaves it into the flame's `load` (each element's mol, in order), which fades by fade_s
-// (in steps of 1/`steps_per_s` s at most: 120, the loop's heating and leaving smooth over a hundredth of a second, as a test
-// holds against 480). Spent, its metals are none
-void loop_after(Bead &bead, std::vector<std::pair<std::string, double>> &load, const DropWater &water, double gas_k, double speed_m_s, double seconds, double room_k, double steps_per_s = 120.0);
+// (in steps of 1/`steps_per_s` s at most: 480). Spent, its metals are none
+void loop_after(Bead &bead, std::vector<std::pair<std::string, double>> &load, const DropWater &water, double gas_k, double speed_m_s, double seconds, double room_k, double steps_per_s = 480.0);
 // (Stage 1222) a line's optical depth at its centre (the line `nm` of an element's lines, its Doppler profile's) at the
 // flame's middle, `mol` of the element in the flame (negative: a loop's drop of 0.1 M): from a flame photometer's feed
 // (data/flame.json's "feed") through the bench burner's bore, no salt's colour fitted; and its Voigt damping there, its
