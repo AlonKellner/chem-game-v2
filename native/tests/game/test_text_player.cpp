@@ -603,7 +603,7 @@ TEST_CASE("pour told: by name, a held pour let go says how much went over and wh
 	lab::TextPlayer t(std::move(ui), {}, "test");
 	took(t, "click item:acid");
 	CHECK(!has(took(t, "hold item:cup_a 0.4") + took(t, "wait 2"), "The pour has stopped"));
-	const std::string some = took(t, "hold item:cup_a 3") + took(t, "wait 2");
+	const std::string some = took(t, "hold item:cup_a 1.5") + took(t, "wait 2");
 	INFO(some);
 	const size_t at = some.find("The pour has stopped: ");
 	REQUIRE(at != std::string::npos);

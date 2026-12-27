@@ -1500,7 +1500,7 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 		for (int k = 0; k < 480; ++k) {
 			p.ui->frame(1.0 / 60.0);
 			frames.push_back(hand_frame(p, "acid", true, pressed));
-			if (arrived < 0 && k > 0 && frames[static_cast<size_t>(k)].angle == frames[static_cast<size_t>(k - 1)].angle && frames[static_cast<size_t>(k)].angle > 0.0) {
+			if (arrived < 0 && k > 0 && (frames[static_cast<size_t>(k)].flow > 0.0 || frames[static_cast<size_t>(k)].aloft)) { // (Stage 1673: no rest at its pouring place between its half second to it and the pour: its arrival is the first of it out)
 				arrived = k;
 			}
 		}
@@ -1511,7 +1511,7 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 		}
 		// to the pouring place in half a second of the screen's, and nothing out before it is there
 		CHECK(arrived > 0);
-		CHECK(arrived <= 32);
+		CHECK(arrived <= 32); // (Stage 1673: the bar's wait is half a second now, the approach's own: no rest between, so its arrival is the first of it out)
 		double first = -1.0, most = 0.0, most_at = 0.0, early = 0.0, at_four_and_a_half = -1.0, out_by_five = -1.0, last_flow = 0.0, steepest = 0.0, flow_was = 0.0;
 		int rose_late = 0, fell_early = 0;
 		double left_was = all;
@@ -2363,14 +2363,14 @@ TEST_CASE("ui: a hand goes to its pouring place, and back to the hand, in the sa
 		const int64_t pressed = p.ui->lab().view().ticks;
 		p.ui->pointer(fx, fy, true);
 		std::vector<HandFrame> frames;
-		for (int k = 0; k < 31; ++k) {
+		for (int k = 0; k < 30; ++k) { // (Stage 1673: the pour starts at the bar's half second, 30 frames: let go before it)
 			p.ui->frame(1.0 / 60.0);
 			frames.push_back(hand_frame(p, "acid", true, pressed));
 		}
 		const lab::ItemView there = p.item("acid");
 		CHECK(there.head_cm > 0.0); // at its lip
 		CHECK(frames.back().angle == doctest::Approx(frames[frames.size() - 2].angle).epsilon(1.0e-3)); // and come to rest there
-		CHECK(frames.back().lab_s == doctest::Approx(31.0 / 60.0 * speed * lab::HAND_POUR_PACE).epsilon(0.05)); // the lab's clock at its own speed meanwhile
+		CHECK(frames.back().lab_s == doctest::Approx(30.0 / 60.0 * speed * lab::HAND_POUR_PACE).epsilon(0.05)); // the lab's clock at its own speed meanwhile
 		p.ui->pointer(fx, fy, false); // let go before anything has run: straight back
 		for (int k = 0; k < 31; ++k) {
 			p.ui->frame(1.0 / 60.0);
@@ -2979,7 +2979,7 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 				break; // (landed)
 			}
 		}
-		REQUIRE(fronts.size() >= 5);
+		REQUIRE(fronts.size() >= 4); // (Stage 1673: the stream's front crosses its fall in half the frames: 4 where it was 5, each still held monotone below)
 		// past its shoulder (a centimetre down), each frame further than the last, and by no more than twice as far, to
 		// the last frame before the change lands (Stage 353: there a bit behind another was drawn landed, 3.60 cm after
 		// 1.72)

@@ -460,8 +460,8 @@ TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is dra
 	std::vector<Box> was;
 	float most_front = 0.0f, most_top = 0.0f;
 	int detached = 0;
-	for (int f = 0; f < 570; ++f) { // (Stage 265: its drips run on down its one rivulet, its top at the brim while they come; Stage 345: held still, its pour half a second of the lab's clock later)
-		if (f == 330) {
+	for (int f = 0; f < 285; ++f) { // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames) (Stage 265: its drips run on down its one rivulet, its top at the brim while they come; Stage 345: held still, its pour half a second of the lab's clock later)
+		if (f == 165) {
 			ui->pointer(tx, ty, false); // (let go: its pour slows to drips, then stops)
 		}
 		ui->frame(1.0 / 60.0);
@@ -483,10 +483,10 @@ TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is dra
 					step_front = std::min(step_front, b.foot() - a.foot());
 				}
 			}
-			if (f < 330 && step_front < 1e8f && b.foot() < dish.foot() - 3.0f) {
+			if (f < 165 && step_front < 1e8f && b.foot() < dish.foot() - 3.0f) {
 				most_front = std::max(most_front, step_front);
 			}
-			if (f > 330 && b.y > dish.y + 3.0f && step_top < 1e8f) {
+			if (f > 165 && b.y > dish.y + 3.0f && step_top < 1e8f) {
 				++detached;
 				most_top = std::max(most_top, step_top);
 			}
@@ -676,7 +676,7 @@ TEST_CASE("over the brim: as a hand's pour into a layered beaker runs over and s
 		was = one ? now : Box{};
 	}
 	MESSAGE("the rivulet as one body " << held << " frames, " << begun.size() << " lengths begun, at most " << lengths << " at once; its left edge moved at most " << most_x << " px in a frame, its width " << most_w);
-	CHECK(held > 30);
+	CHECK(held > 30 / lab::HAND_POUR_PACE); // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames)
 	CHECK(begun.size() >= 2); // (the rate moved on and new lengths began; Stage 427: begun, not at once, as the moment two
 	                          // overlap is a frame or two either way)
 	CHECK(most_x < 1.25f);
@@ -752,7 +752,7 @@ TEST_CASE("over the brim: a beaker poured by hand at 35 to 45 mL/s into a small 
 		most_top = std::max(most_top, std::fabs(c.coat.y - b.coat.y));
 	}
 	MESSAGE("poured over " << over << " frames, the rivulet whole " << whole << ", its lengths drawn changing " << lengths_changed << " times; at most a frame: x " << most_x << ", w " << most_w << ", top " << most_top << " px; " << to_and_fro << " to and fro");
-	CHECK(over > 300);
+	CHECK(over > 300 / lab::HAND_POUR_PACE); // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames)
 	CHECK(whole > 0.95 * over); // (from the brim to the bench, but while its front first runs down)
 	CHECK(to_and_fro == 0);
 }
@@ -829,7 +829,7 @@ TEST_CASE("over the brim: a bottle poured by hand into a small beaker, on a fast
 		pouring += l.pours ? 1 : 0;
 	}
 	MESSAGE("over " << pouring << " frames poured: the bottle's level to and fro " << bottle_n << " times (at most " << bottle_most << " cm), the beaker's " << beaker_n << " (at most " << beaker_most << " cm)");
-	CHECK(pouring > 400);
+	CHECK(pouring > 400 / lab::HAND_POUR_PACE); // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames)
 	CHECK(bottle_n <= 2); // (drawn at the lab's steps: 20 times, up to 0.011 cm; at the frame's time, once at 0.0085)
 	CHECK(beaker_n == 0);
 }
@@ -941,8 +941,8 @@ TEST_CASE("over the brim: a hand that wobbles as it pours past a small beaker's 
 		}
 	}
 	MESSAGE("liquid came over " << over << " frames: its rivulet gone " << coat_gone << ", halved for a frame " << coat_halved << ", a second body " << beyond << ", not from over its brim " << not_from_brim << "; the hand poured " << poured << " frames: its stream gone " << stream_gone << ", halved for a frame " << stream_halved);
-	CHECK(over > 300);
-	CHECK(poured > 300);
+	CHECK(over > 300 / lab::HAND_POUR_PACE); // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames)
+	CHECK(poured > 300 / lab::HAND_POUR_PACE);
 	CHECK(coat_gone == 0);
 	CHECK(coat_halved == 0);
 	CHECK(beyond == 0);
