@@ -1,14 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-27, Stage 1652; one look for every card)
-
-- **Every card floating over the room has one look** (GAME_SPEC §13.26, "One look for every card";
-  `docs/TDD_1652_CARD_STYLE.md`; the user's play of 2026-12-27, item 5f): the vessel's hover card, the name card and
-  a source's box in a page or a table share one surface, edge and corner radius (`floating_card`; the hover card
-  loses the shadow it had: a shadow cannot fade with a card); a goal's
-  chip and a page's boxes share one inset look (`inset_box`). Before, four sets of colours and a square name card
-  against a rounded hover card. Test: `test_card_style.cpp`, at a person's pace.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -285,6 +276,15 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1657.2 (2026-12-27, Stage 1652; one look for every card)
+
+- **Every card floating over the room has one look** (GAME_SPEC §13.26, "One look for every card";
+  `docs/TDD_1652_CARD_STYLE.md`; the user's play of 2026-12-27, item 5f): the vessel's hover card, the name card and
+  a source's box in a page or a table share one surface, edge and corner radius (`floating_card`; the hover card
+  loses the shadow it had: a shadow cannot fade with a card); a goal's
+  chip and a page's boxes share one inset look (`inset_box`). Before, four sets of colours and a square name card
+  against a rounded hover card. Test: `test_card_style.cpp`, at a person's pace.
 
 ## 0.1657.1 (2026-12-27, Stage 1634; puzzle 25: a stirred unseeded cup starts by itself, and the puzzle says so)
 
