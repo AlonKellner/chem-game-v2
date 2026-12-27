@@ -340,8 +340,9 @@ void Ui::Impl::goal_lost_draw() {
 	const std::vector<std::string> lines = wrapped(says, 46); // (about 300 px of a 13 px face: the chip less its margins)
 	const float h = 12.0f + static_cast<float>(lines.size()) * 17.0f;
 	const Rect r{ goal_strip_shown_x, top, GOAL_CHIP_W, h };
-	rect_fill(r, faded(CHIP_FILL, a));
-	outline(r, faded(CHIP_EDGE, a), 1.0f);
+	// (Stage 1652, Screen's one card style) a floating card: it sits OVER the bench, where a chip sits IN the strip and
+	// is an inset box. The words stay Text commands drawn inside its rect, which is what the person-paced test reads
+	floating_card(r, a);
 	for (std::size_t k = 0; k < lines.size(); ++k) {
 		text(r.x + 10.0f, r.y + 20.0f + static_cast<float>(k) * 17.0f, lines[k], faded(INK, a), 13);
 	}
