@@ -1,0 +1,69 @@
+// (Stage 1667, the user's play of 2026-12-27, note 11: "The 'chalk gone' check doesn't work. I dissolve the chalk in the acid but
+// nothing happens.") Run on the runner on the OLD goal: acid poured onto the full cup A dissolves all the chalk (0 g left) but pushes
+// 10 g of the solution over the rim, with 11 % of the calcium, so the goal's "calcium at least 0.0098 mol" failed and "the chalk gone"
+// said no. The goal asks the chalk gone from A by dissolving (calcium at least half of the chalk's 0.00999 mol), not that none was
+// spilled: the water kept in B is the other goal's. The walk (water off, acid on) meets both; the chalk left in A (the acid poured
+// into the water's cup after the chalk stayed) does not.
+#include "lab/lab.hpp"
+#include "pupil.hpp"
+
+#include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
+
+#include <memory>
+#include <string>
+
+namespace {
+
+std::unique_ptr<lab::Lab> bench() {
+	std::string why;
+	auto l = lab::Lab::open(pupil::read("data/puzzles/no_room.json"), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	return l;
+}
+void run(lab::Lab &l, const nlohmann::json &c) {
+	std::string why;
+	REQUIRE_MESSAGE(l.command(c.dump(), why), c.dump() << ": " << why);
+}
+nlohmann::json pour(const char *a, const char *b) {
+	return nlohmann::json{ { "do", "pour" }, { "from", a }, { "to", b }, { "all", true } };
+}
+nlohmann::json wait_s(double s) {
+	return nlohmann::json{ { "do", "wait" }, { "seconds", s } };
+}
+bool met(const lab::Lab &l, const char *id) {
+	for (const auto &g : l.view().goals) {
+		if (g.id == id) {
+			return g.met;
+		}
+	}
+	FAIL("no goal " << id);
+	return false;
+}
+
+} // namespace
+
+TEST_CASE("puzzle 4: the chalk is gone when it is dissolved in the cup, whether or not some solution went over the rim (Stage 1667, note 11)") {
+	{ // acid onto the full cup: the chalk dissolves, 10 g spill: the chalk is gone, the water is not kept
+		auto l = bench();
+		run(*l, pour("acid", "cup_a"));
+		run(*l, wait_s(600));
+		CHECK(met(*l, "chalk_gone"));
+		CHECK_FALSE(met(*l, "water_kept"));
+	}
+	{ // the walk: the water off to B, the acid on the chalk: both
+		auto l = bench();
+		run(*l, pour("cup_a", "cup_b"));
+		run(*l, pour("acid", "cup_a"));
+		run(*l, wait_s(600));
+		CHECK(met(*l, "chalk_gone"));
+		CHECK(met(*l, "water_kept"));
+	}
+	{ // the water off, and no acid: the chalk lies in A: not gone
+		auto l = bench();
+		run(*l, pour("cup_a", "cup_b"));
+		run(*l, wait_s(600));
+		CHECK_FALSE(met(*l, "chalk_gone"));
+		CHECK(met(*l, "water_kept"));
+	}
+}
