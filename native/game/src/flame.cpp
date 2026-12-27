@@ -1116,12 +1116,12 @@ double salt_leaves_in_film_mol_m2_s(const std::string &element, double wire_k, d
 	return kinetic > 0.0 && film > 0.0 ? 1.0 / (1.0 / kinetic + 1.0 / film) : 0.0; // (resistances add)
 }
 
-void loop_after(Bead &bead, std::vector<std::pair<std::string, double>> &load, const DropWater &water, double gas_k, double speed_m_s, double seconds) {
+void loop_after(Bead &bead, std::vector<std::pair<std::string, double>> &load, const DropWater &water, double gas_k, double speed_m_s, double seconds, double steps_per_s) {
 	if (bead.metals.empty() || !(seconds > 0.0)) {
 		return;
 	}
 	const Data::Loop &l = data().loop;
-	const int steps = std::clamp(static_cast<int>(std::ceil(seconds * 480.0)), 1, 1 << 20);
+	const int steps = std::clamp(static_cast<int>(std::ceil(seconds * steps_per_s)), 1, 1 << 20);
 	const double dt = seconds / steps, keep = chem::portable::exp(-dt / fade_s());
 	const double wire_m2 = PI_ * l.wire_m * PI_ * l.loop_m, film_m2 = 2.0 * 0.25 * PI_ * l.loop_m * l.loop_m;
 	int n = 0;

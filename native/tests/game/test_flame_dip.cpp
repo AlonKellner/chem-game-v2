@@ -207,7 +207,9 @@ TEST_CASE("flames: a dipped drop's salt comes into the flame from nought as its 
 		MESSAGE(name << ": a ten-thousandth of its drop in the flame " << first_s << " s after the dip, its most " << was / drop << " of it at " << f / 60.0 << " s");
 		CHECK(rose);
 		CHECK(first_s > 0.0);
-		CHECK(was > 0.8 * drop); // (the flame's fade, 3 s, takes some tenth of what the loop feeds in the 3 to 4 s it takes)
+		// what is in the flame when the loop is spent: none of what fed in over the last `feed` seconds has faded more than the flame's fade takes of that long (a bound from the fade itself, not a number tried), and none is more than the drop
+		CHECK(was > std::exp(-(f / 60.0 - first_s) / lab::flame::fade_s()) * drop);
+		CHECK(was <= drop * (1.0 + 1e-9));
 		REQUIRE_MESSAGE(l->command(R"({"do": "wait", "seconds": 60})", why), why);
 	}
 }
@@ -241,4 +243,30 @@ TEST_CASE("measured: a hot platinum wire radiates Foote's total emissivity, slow
 	CHECK(lab::flame::loop_emissivity(1773.15) == doctest::Approx(0.162).epsilon(1e-9));
 	CHECK(lab::flame::loop_emissivity(1973.15) == doctest::Approx(0.175).epsilon(1e-9));
 	CHECK(lab::flame::loop_emissivity(1323.15) == doctest::Approx(0.128).epsilon(1e-9)); // (50 C on from 1000 C: half way to 0.132)
+}
+
+TEST_CASE("flames: a loop's heating and leaving are the same at 120 steps a second as at 480: its salt is spent within a twentieth of the time (Stage 1575)") {
+	lab::flame::DropWater water;
+	water.boil_k = 373.15;
+	water.cp = 75.3;
+	water.boils_j_mol = 40660.0;
+	for (const char *el : { "Na", "Ba" }) {
+		double spent_at[2] = { 0.0, 0.0 };
+		for (int k = 0; k < 2; ++k) {
+			lab::flame::Bead bead;
+			bead.metals = { { el, 1.0e-6 } };
+			bead.kelvin = 293.15;
+			bead.water_mol = 5.5e-4; // (10 uL)
+			std::vector<std::pair<std::string, double>> load;
+			double t = 0.0;
+			for (; t < 60.0 && !bead.metals.empty(); t += 0.05) {
+				lab::flame::loop_after(bead, load, water, 1900.0, 1.0, 0.05, k == 0 ? 480.0 : 120.0);
+			}
+			spent_at[k] = t;
+		}
+		MESSAGE(el << ": spent at " << spent_at[0] << " s (480 a second), " << spent_at[1] << " s (120)");
+		CHECK(spent_at[0] > 0.5);
+		CHECK(spent_at[0] < 60.0);
+		CHECK(spent_at[1] == doctest::Approx(spent_at[0]).epsilon(0.05));
+	}
 }
