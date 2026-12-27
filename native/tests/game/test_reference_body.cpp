@@ -7,7 +7,9 @@
 #include "lab/compendium.hpp"
 #include "lab/periodic_table.hpp"
 
+#include <chrono>
 #include <set>
+#include <thread>
 
 using namespace refbody;
 
@@ -301,8 +303,8 @@ TEST_CASE("reference body: the wheel scrolls the list under the pointer in the t
 	}
 	hand.pause(0.6);
 	CHECK(hand.seen("compendium:" + rows[2], x, y1));
-	CHECK_MESSAGE(y1 < y0 - 20.0f, "the row went from " << y0 << " to " << y1);
-	CHECK(y0 - y1 < 3.0f * 44.0f * 380.0f / 530.0f + 1.0f);
+	// (a row a notch: three notches, three rows of 44 design px, at the tab's scale; the list is far longer than that)
+	CHECK_MESSAGE(y0 - y1 == doctest::Approx(3.0f * 44.0f * 380.0f / 530.0f).epsilon(0.02), "the row went from " << y0 << " to " << y1);
 	check_within(hand, TALL, "the list scrolled");
 	// a page: the wheel scrolls it, its parts stay within the tab's rectangle as they pass its edges
 	hand.press("compendium:open:" + rows[4]);
@@ -421,4 +423,211 @@ TEST_CASE("reference body: a tab given and shut draws nothing and finds nothing,
 	hand.pause(0.5);
 	REQUIRE(hand.seen("compendium:search", tx, ty)); // (the tab's now)
 	CHECK(TALL.has(tx, ty));
+}
+
+namespace {
+
+std::optional<lab::a11y::Element> element_of(Hand &hand, const std::string &name) {
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		if (e.name == name) {
+			return e;
+		}
+	}
+	return std::nullopt;
+}
+
+// the wheel, a person's, over the tab, until a part of the page is seen within the tab and at least FROM_TOP of its height down (or no further than TO_TOP)
+bool wheel_to(Hand &hand, const Box &box, const std::string &what, float below, float above) {
+	hand.glide(box.x + box.w * 0.5f, box.y + box.h * 0.5f, 0.3);
+	float px = 0.0f, py = 0.0f;
+	for (int notch = 0; notch < 120; ++notch) {
+		if (hand.seen(what, px, py) && box.has(px, py) && py >= box.y + below && py <= box.y + above) {
+			hand.pause(0.4);
+			return hand.seen(what, px, py) && box.has(px, py);
+		}
+		hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
+		hand.pause(0.1);
+	}
+	return false;
+}
+
+bool wait_for(Hand &hand, const std::string &what, double most_s) {
+	const auto t0 = std::chrono::steady_clock::now();
+	while (std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() < most_s) {
+		if (hand.seen(what)) {
+			return true;
+		}
+		hand.frame();
+		std::this_thread::sleep_for(std::chrono::milliseconds(16));
+	}
+	return hand.seen(what);
+}
+
+// silver nitrate's page, in the tab, the notebook shut
+void open_silver(Hand &hand) {
+	hand.remember(progress_of({ "silver_nitrate_aq", "sodium_chloride_aq" }, {}));
+	hand.tab(TALL);
+	hand.pause(0.5);
+	hand.press("compendium:search");
+	hand.type("agno");
+	hand.pause(1.0);
+	hand.press("compendium:open:silver_nitrate_aq");
+	hand.pause(0.5);
+	REQUIRE(hand.ui->compendium_page() == "silver_nitrate_aq");
+}
+
+} // namespace
+
+TEST_CASE("reference body: a page's calculator in the tab: its fields typed into, its \"with\" search with the button low in the tab, its choices named and pressed only within the tab (RB1) (Stage 1649)") {
+	Hand hand;
+	open_silver(hand);
+	// the conditions' fields: pressed and typed into, at a person's pace
+	REQUIRE(wheel_to(hand, TALL, "page:predict:with", 0.0f, 400.0f));
+	hand.press("page:calc:minutes");
+	hand.type("5");
+	hand.ui->key(lab::Ui::KeyEnter);
+	hand.pause(0.1);
+	REQUIRE(element_of(hand, "page:calc:minutes"));
+	CHECK(element_of(hand, "page:calc:minutes")->value == "5");
+	hand.press("page:calc:celsius");
+	hand.type("30");
+	hand.ui->key(lab::Ui::KeyEnter);
+	hand.pause(0.1);
+	CHECK(element_of(hand, "page:calc:celsius")->value == "30");
+	// the button low in the tab: the search hangs under it, and must not leave the tab
+	REQUIRE(wheel_to(hand, TALL, "page:predict:with", 0.6f * TALL.h, 0.92f * TALL.h));
+	hand.press("page:predict:with");
+	hand.type("nacl");
+	hand.pause(1.0);
+	check_within(hand, TALL, "the search open, its button low");
+	// every choice is found only within the tab, and a press on it is the tab's
+	bool any = false;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		if (e.name.rfind("page:predict:pick:", 0) == 0) {
+			any = true;
+			CHECK_MESSAGE(TALL.has(e.x + 0.5f * e.w, e.y + 0.5f * e.h), e.name << " is at " << e.x << ", " << e.y << " outside the tab");
+			float px = 0.0f, py = 0.0f;
+			if (hand.ui->locate(e.name, px, py)) {
+				CHECK_MESSAGE(TALL.has(px, py), e.name << " is located at " << px << ", " << py << " outside the tab");
+			}
+		}
+	}
+	CHECK(any);
+	// the pointer over the second choice (or the first): its row lights, where the pointer is
+	float cx = 0.0f, cy = 0.0f;
+	REQUIRE(hand.seen("page:predict:pick:sodium_chloride_aq", cx, cy));
+	hand.glide(TALL.x + 20.0f, TALL.y + 20.0f, 0.3);
+	hand.pause(0.3);
+	const lab::DrawList away = hand.ui->draw();
+	hand.glide(cx, cy, 0.4);
+	hand.pause(0.4);
+	const lab::DrawList over = hand.ui->draw();
+	bool lit = false;
+	for (const lab::DrawCommand &c : over.commands) {
+		if (c.type == lab::DrawCommand::Rect && c.x <= cx && cx < c.x + c.w && c.y <= cy && cy < c.y + c.h) {
+			const bool before = std::any_of(away.commands.begin(), away.commands.end(), [&](const lab::DrawCommand &a) { return std::memcmp(&a, &c, sizeof a) == 0; });
+			lit = lit || !before;
+		}
+	}
+	CHECK_MESSAGE(lit, "the row under the pointer at " << cx << ", " << cy << " is not lit");
+	hand.press("page:predict:pick:sodium_chloride_aq");
+	hand.pause(0.5);
+	REQUIRE(element_of(hand, "page:predict:with"));
+	CHECK(element_of(hand, "page:predict:with")->value != "");
+	CHECK_FALSE(hand.seen("page:predict:pick:sodium_chloride_aq"));
+	check_within(hand, TALL, "the second chosen");
+}
+
+TEST_CASE("reference body: a calculator's answer in the tab: a grey name not yet met is pressed and its card stays open; a source's box opens within the tab (RB1) (Stage 1649)") {
+	Hand hand;
+	open_silver(hand);
+	REQUIRE(wheel_to(hand, TALL, "page:predict:with", 0.0f, 400.0f));
+	hand.press("page:predict:with");
+	hand.type("nacl");
+	hand.pause(0.5);
+	hand.press("page:predict:pick:sodium_chloride_aq");
+	hand.press("page:predict:run");
+	REQUIRE(wait_for(hand, "page:predict:result", 20.0));
+	hand.pause(0.8);
+	const std::vector<std::string> before = hand.ui->met_substances();
+	CHECK(std::find(before.begin(), before.end(), "silver_chloride") == before.end());
+	REQUIRE(wheel_to(hand, TALL, "page:predict:unmet:silver_chloride", 0.0f, 0.9f * TALL.h));
+	check_within(hand, TALL, "the answer shown");
+	hand.press("page:predict:unmet:silver_chloride");
+	hand.pause(0.5);
+	REQUIRE(hand.card("name:silver_chloride") != nullptr);
+	const std::vector<std::string> after = hand.ui->met_substances();
+	CHECK(std::find(after.begin(), after.end(), "silver_chloride") != after.end());
+	hand.pause(1.0);
+	CHECK_MESSAGE(hand.card("name:silver_chloride") != nullptr, "the card closed on the next frames: the word it follows is not where the name stood");
+	// a source's box: pressed, open, within the tab
+	REQUIRE(wheel_to(hand, TALL, "page:source:predict:share:0", 0.0f, 0.9f * TALL.h));
+	hand.press("page:source:predict:share:0");
+	hand.pause(0.6);
+	check_within(hand, TALL, "a source's box open");
+}
+
+TEST_CASE("reference body: a page's door to another page in the tab (page:goto) and its source's box on a property row (Stage 1649)") {
+	Hand hand;
+	hand.remember(progress_of(many(), { "Cu" }));
+	hand.tab(TALL);
+	hand.pause(0.5);
+	hand.press("compendium:ptable");
+	hand.pause(1.0);
+	hand.press("ptable:29");
+	hand.pause(0.5);
+	REQUIRE(hand.ui->compendium_page() == "element:Cu");
+	REQUIRE(wheel_to(hand, TALL, "page:goto:copper", 0.0f, 0.9f * TALL.h));
+	hand.press("page:goto:copper");
+	hand.pause(0.6);
+	CHECK(hand.ui->compendium_page() == "copper");
+	CHECK_FALSE(hand.seen("notebook:close"));
+	REQUIRE(wheel_to(hand, TALL, "page:source:molar_mass", 0.0f, 0.9f * TALL.h));
+	hand.press("page:source:molar_mass");
+	hand.pause(0.6);
+	check_within(hand, TALL, "a property's source open");
+}
+
+TEST_CASE("reference body: the tab covers the room: a burner card's knob and the tree's items under it are not the room's (Stage 1649)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	ui->frame(1.0 / 60.0);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("item:burner", x, y));
+	ui->pointer(x, y, false, lab::Ui::ModShift);
+	ui->pointer(x, y, true, lab::Ui::ModShift);
+	ui->pointer(x, y, false, lab::Ui::ModShift);
+	ui->pointer(960.0f, 200.0f, false);
+	ui->frame(1.0 / 60.0);
+	float kx = 0.0f, ky = 0.0f;
+	REQUIRE(ui->locate("knob:gas:burner@0", kx, ky));
+	REQUIRE(ui->locate("item:burner", x, y));
+	CHECK(ui->covered("item:burner").empty());
+	const auto valve = [&]() {
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			if (v.id == "burner") {
+				return v.valve;
+			}
+		}
+		return -1.0;
+	};
+	// the tab over the knob and the burner
+	const float bx = std::clamp(std::min(kx, x) - 100.0f, 0.0f, 1500.0f), by = std::clamp(std::min(ky, y) - 100.0f, 0.0f, 800.0f);
+	ui->set_reference_tab(bx, by, 380.0f, 500.0f, true);
+	for (int k = 0; k < 20; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	REQUIRE(Box{ bx, by, 380.0f, 500.0f }.has(kx, ky));
+	CHECK_MESSAGE(ui->covered("item:burner") == "reference tab", "covered by: " << ui->covered("item:burner"));
+	ui->pointer(kx, ky, false);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(kx, ky, true);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(kx + 40.0f, ky + 40.0f, true);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(kx + 40.0f, ky + 40.0f, false);
+	ui->frame(1.0 / 60.0);
+	CHECK_MESSAGE(valve() == doctest::Approx(0.0), "the knob under the tab took the press: valve " << valve());
 }
