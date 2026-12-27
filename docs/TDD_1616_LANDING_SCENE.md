@@ -113,3 +113,10 @@ things met by a ray in its complex by their depth, as those of a layer behind ar
 - `test_depth_true.cpp`: both cases pass (the tube before the beaker, the tube before a clamp's bar: 0 samples).
 - The landing test: peroxide's 32.50 is gone; 43.73 7 to 6; 21.27 (7), and the tubes' feet at 16.50, 27.73, 38.97 (5 to 6)
   are left. Next: what those landings change (the first syringe's; a tube's foot).
+
+## Step 3 (built): the hand's ease kept to a landing's end
+
+The tubes' feet (peroxide 16.50, 27.73, 38.97): a tube let go stays on the hand's layer for its landing (`landings`,
+hand_s), but the hand's ease (`nearness`, HAND_S 0.15 s) was dropped once it had run, and with it the depth that put the
+tube as far back as the bench (`behind_hand`): it stood a gap in front of the bench until its last frame there, then at
+it. The ease is now kept while the thing lands. Peroxide's landing test passes (every landing's end: no tile at once).
