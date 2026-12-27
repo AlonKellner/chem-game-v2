@@ -103,6 +103,32 @@ TEST_CASE("apart: frames whose kept beams' parts are read apart are the frames r
 	}
 }
 
+// (Stage 1681) the same play, its frames sampled at the other phases of the four: a play's frames the old sampling never read
+// (Stage 1673's quicker pour reached one: a ray's leftover edge_skip read by the next ray of the same pixel, in place only)
+TEST_CASE("apart: the cost play's frames at every phase of the fours are the frames read with the parts in place (O37) (Stage 1681)") {
+	for (int phase = 1; phase < 4; ++phase) {
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		lab::Play play;
+		REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
+		to_mark(*ui, play, "settled");
+		Pair pair;
+		for (int f = 0; f < 6; ++f) {
+			pair.frame(ui->optics());
+		}
+		for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "rest"; ++i) {
+			ui->frame(1.0 / 120.0);
+			if (i % 4 == phase) {
+				const lab::OpticsScene now = ui->optics();
+				pair.frame(now);
+				INFO("phase ", phase, ", frame ", i);
+				REQUIRE(pair.o37(now) == "");
+			}
+		}
+	}
+}
+
 TEST_CASE("apart: O37 fires on parts read apart without their corrections' rays (Stage 221)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
