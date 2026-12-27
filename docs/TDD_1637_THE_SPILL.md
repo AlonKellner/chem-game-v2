@@ -71,10 +71,16 @@ full beaker -- and that bound was written before any number came back from the U
 
 A key shake then turned out to want more: at `KEY_M_S` reversing `KEY_PER_S` times a second the
 acceleration is `2 pi f v`, about 4 g. **The bound was not raised to fit it.** Widening a limit after
-seeing a number is loosening it, so the key's 4 g is cut to the bound instead. The cut costs nothing:
-past about 1 g an open vessel's surface already stands past its lip and it empties whatever the
-number, so 2 g and 4 g agree where it matters. If that reasoning is wrong, the mend is a stage that
-widens the bound on purpose, not a quiet edit here.
+seeing a number is loosening it, so the key's 4 g is cut to the bound instead.
+
+**What the cut costs, measured, because the first draft of this section said it cost nothing.** It said
+that past about 1 g an open vessel empties whatever the number, so 2 g and 4 g agree where it matters.
+They do not. Through the same `held_at` the law itself reads, a 50 mL beaker holding 74.6 mL to its brim
+holds **21.4 mL at the bound's 63.9°** and **7.0 mL at a real key shake's 76.3°**: a hand in earnest
+empties it about three times as far as this stage lets it. The cut is a **named simplification toward
+less spilling**, and the test measures both figures so that the claim cannot drift from them again.
+Watch found the overclaim by reading the two numbers against each other; it had stood in four places.
+If the bound should be raised, that is a stage that raises it on purpose, not a quiet edit here.
 
 ## What the tests prove, and what they do not
 
@@ -174,7 +180,56 @@ throughout -- the same sixty steps the bench takes when nothing is asked of it (
 frame does not stop the clock. The case is in `test_spill.cpp` and stays there, because the claim is the
 kind that gets believed: it sounded like a mechanism and it was a coincidence of two numbers.
 
-### What is measured, and where it stops
+### A shake lasts a second, and the LAB counts it down
+
+The first version of this stage had no end to a carry at all. Watch took the beaker in hand, pressed S
+once, and found it still accelerating at 20 m/s² after 1, 60, 600 and 1 800 frames: the vessel stayed
+tilted for as long as it was held, holding 25.6 mL of its 40, so anything poured in afterwards would
+have gone over the lip. One line caused it -- the open branch of `shake_key` returned before setting
+`key_left`, so nothing was ever counted down -- and the same omission caused a second fault Watch found
+in the same sitting: with `next` and `standing` unset, a vessel shaken **where it stands** did nothing
+at all, which traded main's honest refusal ("it is open: shaken, it would spill") for silence.
+
+The end could have gone in the screen, beside the shut vessel's stir. **Watch argued it belongs in the
+lab, and that is the version here**, because of the save: the screen's clock is no part of any save, so
+a bench saved mid-shake would have loaded with a vessel tilted and nothing left in the world able to
+end it -- while the bench it was copied from stood level a moment later. D2 asks that a loaded bench go
+on as the one that was never saved.
+
+So a press of the key now *means* "shake this for a second", and the lab carries it out:
+
+- `Item::carried_for_s` is saved, and `Lab::Impl::carry_clock` spends it a step at a time.
+- The command says how long (`for_s`), which the command's own schema now declares; until it did, the
+  lab refused every carry silently and nothing on screen said so (see below).
+- **It is spent after the step it acted in, not before.** Spent first, nothing spilled at all: the lab's
+  steps are adaptive, and on a quiet bench one step can be a whole second, so the shake was over before
+  a single tilt had been read from it.
+- The hand letting go still ends it sooner, because only the screen knows the hand.
+- The screen's own clock now draws the shake and nothing more.
+
+A test saves a bench three tenths of a second into a shake, loads the copy, and runs both for three
+seconds with no screen over the copy at all. They hold **25.61871469694766 mL each**, and the copy's
+shake has ended by its own reckoning.
+
+### A clock belongs to a motion
+
+Stage 560's own test then failed, and rightly: a stopper put into a vessel under a running shake turned
+an open vessel's leftover second into a stoppered one's stir, so its two presses shook for three
+seconds. A carry and a stir are different motions, so `Shaking::key_open` records which motion the clock
+is running for, and a stopper put in or taken out under a shake ends it -- the player presses again.
+The same sitting found that one `shake` command says both things, so a stir turns a carry off and a
+carry turns a stir off; the screen has to know that, or it will later "end" a carry that is already over
+and take a live stir down with it.
+
+### What a silent refusal cost, and what it says about telling the lab directly
+
+The carry is told to the lab **directly, not through `act`**, for Stage 1559's reason: a hand is no
+gesture of its own. The cost of that choice showed itself here. When the `for_s` key was missing from
+the command's schema, every carry was refused, nothing spilled, and **nothing anywhere said why** -- no
+journal entry, no message on screen, because a refusal that is not a gesture is journalled nowhere. It
+took an instrumented build to see it. The choice is still right, and the cost is now written down.
+
+## What is measured, and where it stops
 
 - The pointer gives an ordinary drag the whole 20 m/s² bound, flickering to nothing between.
 - The oil **never leaves its beaker**: 40.0303 mL through all 285 tellings. Step 1's check asks for 25 g

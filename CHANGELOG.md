@@ -2,6 +2,24 @@
 
 ## Unreleased (2026-12-27, Stage 1637; an open vessel shaken by the key spills, instead of being refused)
 
+- **A shake lasts the second it was asked for, and the LAB counts it down.** Watch pressed S once and
+  found the vessel still tilted 1 800 frames later: `shake_key`'s open branch returned before setting the
+  key's clock, so nothing ended a carry but letting go -- and the same omission left a vessel shaken
+  *where it stands* doing nothing at all, trading main's honest refusal for silence. The end went in the
+  lab rather than the screen because of the save (Watch's argument): a bench saved mid-shake must load
+  with that much of it left and end it itself, or it stands tilted for good while the bench it was copied
+  from stood level a moment later. `Item::carried_for_s` is saved and spent a step at a time -- after the
+  step it acted in, since the lab's steps are adaptive and one quiet step can be a whole second, which
+  spent first left nothing to spill at all. A bench saved three tenths into a shake and the bench it came
+  from hold 25.61871469694766 mL each. A clock belongs to its motion, too: a stopper put in under a
+  running shake ends it, where before an open vessel's leftover second became a stoppered one's stir and
+  Stage 560's two presses shook for three seconds.
+- **What the command's bound costs, measured, where it was claimed to cost nothing.** A key shake is near
+  4 g and is cut to the bound's 2 g; this stage said in four places that the cut cost nothing, "since
+  past about 1 g a vessel empties whatever the number". Through the same `held_at` the law reads, a 50 mL
+  beaker holding 74.6 mL to the brim holds 21.4 mL at 2 g and 7.0 mL at 4 g: a hand in earnest empties it
+  about three times as far. It is a named simplification toward less spilling, and the test now measures
+  both figures. The bound is still not widened to fit a number already seen.
 - Stage 560 refused to shake an open vessel -- "it is open: shaken, it would spill; a stopper in its
   mouth first" -- because nothing modelled the spill. The promise is kept now rather than deleted: the
   hand's acceleration settles the surface at `tan(turn) = a / g`, so what the vessel holds below its lip

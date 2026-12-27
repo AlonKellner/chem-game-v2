@@ -327,13 +327,137 @@ TEST_CASE("at a person's pace: s pressed on an open vessel spills it, where it w
 	ui->frame(1.0 / 60.0);
 	const double before = oil_ml();
 	REQUIRE(before > 1.0);
+	const auto carried = [&]() { // what the LAB holds of the carry, which is what a save would hold
+		const std::string save = ui->lab().save();
+		return save.find("\"carried_for\"") != std::string::npos;
+	};
 	ui->key(lab::Ui::KeyText, 's');
 	// THE REFUSAL IS GONE: nothing is said about a stopper, which is what Stage 560 said here
 	CHECK_MESSAGE(ui->message().find("stopper") == std::string::npos, ui->message());
+	CHECK_MESSAGE(carried(), "the press told the lab nothing: the command was refused and the screen said not a word");
 	for (int f = 0; f < 120; ++f) { // two seconds of a shake, at a person's own sixty frames a second
 		ui->frame(1.0 / 60.0);
 	}
 	const double after = oil_ml();
 	MESSAGE("shaken open by the key: " << before << " mL before, " << after << " mL after");
 	CHECK_MESSAGE(after < before, "the key shook an open vessel and nothing left it: the refusal was dropped for nothing");
+	// (Stage 1637) AND THE SHAKE ENDS, which is the half Watch's probe found missing: one press asks for a second of it,
+	// the lab spends that second and the vessel stands level again. Held for thirty more, it holds no carry at all
+	CHECK_MESSAGE(!carried(), "the shake never ended: the vessel is still tilted, and will be for as long as it is held");
+	for (int f = 0; f < 1800; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK_MESSAGE(!carried(), "thirty seconds on, a single press is still shaking it");
+	const double rested = oil_ml();
+	// (within a thousandth of a mL: over those thirty seconds the dodecane loses about 1.5e-4 mL to the room's air, which
+	// is evaporation and not a spill -- a spill here is fourteen millilitres, five orders of magnitude away)
+	CHECK_MESSAGE(rested == doctest::Approx(after).epsilon(1e-4), "it goes on losing liquid after the shake is over");
+	// AND IT HOLDS WHAT IS POURED IN, the harm Watch named: tilted, its 50 mL beaker holds only about 25.6, so a pour
+	// would have gone straight over the lip. Level again, it takes the water and keeps it
+	std::string why;
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "blue", "to": "oil", "ml": 10})", why), why);
+	for (int f = 0; f < 180; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const double poured = oil_ml();
+	MESSAGE("10 mL poured in after the shake: the beaker holds " << poured << " mL, where it held " << rested);
+	CHECK_MESSAGE(poured > rested + 5.0, "what was poured in went over the lip: the vessel was left tilted");
+}
+
+// (Stage 1637) D2: A BENCH SAVED IN THE MIDDLE OF A SHAKE GOES ON AS THE ONE THAT WAS NEVER SAVED. This is why the
+// carry's remaining second is the LAB's and not the screen's: the screen's clock is no part of any save, so a carry
+// ended only by the screen would, on a loaded bench, have had nothing left to end it -- the vessel tilted for good,
+// where the bench it was copied from stood level a moment later. Watch's review asked for this one; it is its own case
+// because it needs no screen at all, only the lab, and the lab is where the answer had to live.
+TEST_CASE("a bench saved in the middle of a hand's shake loads with that much of it left, and ends it (Stage 1637)") {
+	std::unique_ptr<lab::Ui> ui = open("data/benches/oil_and_water.json");
+	float ox = 0.0f, oy = 0.0f;
+	REQUIRE(ui->locate("item:oil", ox, oy));
+	ui->pointer(ox, oy, false);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(ox, oy, true);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(ox, oy, false);
+	ui->frame(1.0 / 60.0);
+	ui->key(lab::Ui::KeyText, 's'); // one press: a second of shaking, which the lab now holds
+	for (int f = 0; f < 18; ++f) { // three tenths of it spent
+		ui->frame(1.0 / 60.0);
+	}
+	// the copy, taken mid-shake, with no screen over it at all
+	std::string why;
+	const std::string mid = ui->lab().save();
+	REQUIRE(mid.find("\"carried_for\"") != std::string::npos);
+	std::unique_ptr<lab::Lab> loaded = lab::Lab::load(mid, why); // (a save is loaded, not opened: open takes a bench)
+	REQUIRE_MESSAGE(loaded != nullptr, why);
+	const auto ml = [](const lab::Lab &l) {
+		double v = 0.0;
+		for (const lab::ItemView &x : l.view().items) {
+			v += x.id == "oil" ? x.liquid_ml : 0.0;
+		}
+		return v;
+	};
+	// both run three seconds, the one under the screen's hand and the one under nobody's
+	for (int f = 0; f < 180; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	REQUIRE_MESSAGE(loaded->advance(180, why), why);
+	MESSAGE("mid-shake, saved: the bench holds " << ml(ui->lab()) << " mL, its copy " << ml(*loaded));
+	CHECK_MESSAGE(ml(*loaded) == doctest::Approx(ml(ui->lab())).epsilon(0.02),
+		"the loaded bench did not go on as the one that was never saved: a state the save lacks");
+	// and the copy's own shake is over too, by its own clock, with no hand and no screen to end it
+	CHECK_MESSAGE(loaded->save().find("\"carried_for\"") == std::string::npos,
+		"the loaded bench is still being shaken by a hand that is not there, and nothing can ever end it");
+}
+
+// (Stage 1637) THE KEY ON A VESSEL THAT STANDS, which Stage 560's key has always allowed: chosen where it stands and
+// shaken, no hand on it. Watch put the beaker down and pressed S, and nothing spilled and nothing was said -- main had
+// at least refused it with "it is open: shaken, it would spill", and this stage took that refusal away. The cause was
+// the same one line: the open branch never set `next` or `standing`, so the frame found nothing to shake. It spills
+// where it stands now, which is no more a special case than the one in hand.
+//
+// It also measures WHAT THE COMMAND'S BOUND COSTS, for the record: a key shake at KEY_M_S reversing KEY_PER_S times a
+// second accelerates the vessel by 2 pi f v = 40.2 m/s^2, and the command's own bound cuts that to 20.
+TEST_CASE("at a person's pace: s on an open vessel that stands spills it where it stands (Stage 1637)") {
+	std::unique_ptr<lab::Ui> ui = open("data/benches/oil_and_water.json");
+	float ox = 0.0f, oy = 0.0f;
+	REQUIRE(ui->locate("item:oil", ox, oy));
+	const auto oil_ml = [&]() {
+		double ml = 0.0;
+		for (const lab::ItemView &x : ui->lab().view().items) {
+			ml += x.id == "oil" ? x.liquid_ml : 0.0;
+		}
+		return ml;
+	};
+	ui->pointer(ox, oy, false); // chosen where it stands: pressed and released, never carried off
+	ui->frame(1.0 / 60.0);
+	ui->pointer(ox, oy, true);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(ox, oy, false);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(ox, oy, true); // and set down again, so no hand is on it
+	ui->frame(1.0 / 60.0);
+	ui->pointer(ox, oy, false);
+	for (int f = 0; f < 60; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const double before = oil_ml();
+	REQUIRE(before > 1.0);
+	ui->key(lab::Ui::KeyText, 's');
+	CHECK_MESSAGE(ui->message().find("stopper") == std::string::npos, ui->message());
+	for (int f = 0; f < 120; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const double after = oil_ml();
+	MESSAGE("shaken where it stands: " << before << " mL before, " << after << " mL after");
+	CHECK_MESSAGE(after < before, "shaken where it stands, nothing left it and nothing was said: a refusal traded for silence");
+	// what the bound costs, from the same shape the law reads
+	const lab::glass::Vessel *g = lab::glass::find("beaker", 50.0);
+	REQUIRE(g != nullptr);
+	const double real_m_s2 = 2.0 * 3.14159265358979323846 * 4.0 * 1.6, bound_m_s2 = 20.0;
+	const double level = lab::contents::held_at(*g, 0.0, 1);
+	const double at_real = lab::contents::held_at(*g, std::atan(real_m_s2 / chem::STANDARD_GRAVITY), 1);
+	const double at_bound = lab::contents::held_at(*g, std::atan(bound_m_s2 / chem::STANDARD_GRAVITY), 1);
+	MESSAGE("a 50 mL beaker holds " << level << " mL level, " << at_bound << " mL at the bound's 20 m/s2 (63.9 deg), "
+		<< at_real << " mL at a real key shake's " << real_m_s2 << " m/s2 (76.3 deg)");
+	CHECK_MESSAGE(at_real < at_bound, "the bound is not a simplification toward less spilling, as the comment claims");
 }

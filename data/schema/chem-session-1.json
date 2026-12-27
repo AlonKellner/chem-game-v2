@@ -1507,6 +1507,12 @@
               "type": "number",
               "minimum": 0.0,
               "maximum": 20.0
+            },
+            "for_s": {
+              "description": "(Stage 1637) and for how long: the lab spends it a step at a time, so a bench saved in the middle of a shake ends it too (0) [s]",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 10.0
             }
           },
           "required": [

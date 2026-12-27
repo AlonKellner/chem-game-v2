@@ -1875,9 +1875,10 @@ bool Lab::Impl::cmd_shake(const json &c, std::string &why) {
 	// acceleration is what tilts it, and `carry_swell` turns that into the volume the vessel no longer holds. Until this
 	// stage an open vessel was REFUSED here, with "shaken, it would spill; a stopper in its mouth first" -- a promise the
 	// lab could not keep, because nothing modelled the spill. It keeps it now, so the refusal is gone.
-	const double m_s2 = number(c, "m_s2", 0.0);
+	const double m_s2 = number(c, "m_s2", 0.0), for_s = number(c, "for_s", 0.0);
 	x.shaken = on && shut(x) ? per_s * m_s * m_s : 0.0;
 	x.carried_m_s2 = on ? std::max(m_s2, 0.0) : 0.0;
+	x.carried_for_s = on ? std::max(for_s, 0.0) : 0.0; // (Stage 1637) for how long, the lab's own to count down
 	record(x.id, "shake", x.shaken, "player");
 	if (!shut(x)) {
 		record(x.id, "carry", x.carried_m_s2, "player");

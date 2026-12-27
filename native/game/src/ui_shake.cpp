@@ -54,13 +54,35 @@ auto Ui::Impl::shake_key() -> bool {
 	// (Stage 1637) OPEN, THE KEY SPILLS IT, as a hand carrying it does. It used to be refused here with "a stopper in
 	// its mouth first"; one motion cannot be a refusal by key and a spill by hand without being a special case. A shake
 	// at KEY_M_S, reversing KEY_PER_S times a second, accelerates it by 2 pi f v -- about 4 g, which the command's own
-	// bound cuts to 2 g. The cut costs nothing: past about 1 g an open vessel's surface stands past its lip and it
-	// empties whatever the number, so the two agree where it matters
+	// bound cuts to 2 g. THE CUT MAKES THE SPILL SMALLER, and is a named simplification, not a free one: a 50 mL beaker
+	// holding 74.6 mL to its brim holds 21.4 at the bound's 63.9 degrees and only 7.0 at a real shake's 76.3, so a hand
+	// in earnest empties it about three times as far. It is cut and not raised because a limit widened after its number
+	// is seen is a limit loosened (TDD 1637); raising it is a stage of its own
 	if (!view.items[static_cast<size_t>(it)].shut) {
+		// (Stage 1637) AN OPEN VESSEL IS CARRIED HARD FOR THE KEY'S OWN SECOND, and the key's clock is the same clock a
+		// shut vessel's stir runs on: one press, one second, ten at most. Without it the carry had no end at all -- the
+		// vessel stayed tilted for as long as it was held, holding 25.6 mL of its 40, so anything poured in afterwards
+		// would have gone over the lip (Watch's probe, 1, 60, 600 and 1800 frames). The bookkeeping below is the shut
+		// branch's, kept here rather than shared, because its last two lines differ and a flag between them would hide it
+		if (shaking.w_kg > 0.0) { // A STIR WAS RUNNING ON IT, shut until now: another motion, so it ends and the clock restarts
+			act({ { "do", "shake" }, { "vessel", shaking.who }, { "on", false } });
+			shaking.w_kg = shaking.key_left = shaking.key_since = 0.0;
+		}
+		if (!(shaking.key_left > 0.0) || shaking.who != id(it)) {
+			shaking.key_left = shaking.key_since = 0.0;
+			shaking.next = id(it);
+			shaking.standing = !shakes_by_hand();
+		}
+		shaking.key_left = std::min(shaking.key_left + KEY_S, KEY_MOST_S);
+		shaking.key_open = true;
 		shaking.who = id(it);
-		shaking.m_s2 = 0.0;
-		carry_give(std::min(2.0 * 3.14159265358979323846 * KEY_PER_S * KEY_M_S, MOST_M_S2));
+		shaking.m_s2 = 0.0; // (a press is always told, since each adds to what the lab has left to do)
+		carry_give(std::min(2.0 * 3.14159265358979323846 * KEY_PER_S * KEY_M_S, MOST_M_S2), shaking.key_left);
 		return true;
+	}
+	if (shaking.m_s2 > 0.0) { // A CARRY WAS RUNNING ON IT, open until now (stoppered since): another motion, ended here
+		carry_ends();
+		shaking.key_left = shaking.key_since = 0.0;
 	}
 	if (!(shaking.key_left > 0.0) || shaking.who != id(it)) {
 		shaking.key_left = shaking.key_since = 0.0;
@@ -68,6 +90,7 @@ auto Ui::Impl::shake_key() -> bool {
 		shaking.standing = !shakes_by_hand();
 	}
 	shaking.key_left = std::min(shaking.key_left + KEY_S, KEY_MOST_S);
+	shaking.key_open = false;
 	if (!paused && (!(shaking.w_kg > 0.0) || shaking.who != id(it))) { // (at once: a tutorial's clock stands until it is shaken)
 		// (Stage 581) another's shake by the key still running ends now, not at the next frame the clock may not give
 		if (shaking.w_kg > 0.0 && item_index(shaking.who) >= 0) {
@@ -90,14 +113,16 @@ auto Ui::Impl::shake_key() -> bool {
 // to be cleared, and closing the panel the player's next click needs. It was written through act() first, and the gate
 // caught it: oil_and_water's person-paced run got three gestures into its first step and stood there, because the
 // `shake on: false` at the end of an ordinary drag disturbed the pour panel the run then clicked.
-auto Ui::Impl::carry_give(double m_s2) -> void {
+auto Ui::Impl::carry_give(double m_s2, double for_s) -> void {
 	if (shaking.m_s2 > 0.0 ? std::fabs(m_s2 / shaking.m_s2 - 1.0) < 0.25 : !(m_s2 > 0.0)) {
 		return;
 	}
 	std::string why;
-	const json command{ { "do", "shake" }, { "vessel", shaking.who }, { "m_s2", std::round(m_s2 * 100.0) / 100.0 } };
+	const json command{ { "do", "shake" }, { "vessel", shaking.who }, { "m_s2", std::round(m_s2 * 100.0) / 100.0 },
+		{ "for_s", std::round(for_s * 100.0) / 100.0 } };
 	if (lab->command(command.dump(), why)) {
 		shaking.m_s2 = m_s2;
+		shaking.w_kg = 0.0; // (Stage 1637) and a carry turns a stir off, by the same one command: an open vessel is not stirred
 		refresh();
 	}
 }
@@ -120,6 +145,10 @@ auto Ui::Impl::shake_give(double m_s, double per_s) -> void {
 	}
 	if (act({ { "do", "shake" }, { "vessel", shaking.who }, { "m_s", std::round(m_s * 100.0) / 100.0 }, { "per_s", std::round(per_s * 100.0) / 100.0 } })) {
 		shaking.w_kg = w;
+		// (Stage 1637) ONE COMMAND SAYS BOTH, so a stir turns a carry off: this one carries no m_s2 and the lab reads an
+		// absent one as none. The screen must know it, or it will later "end" a carry that is already over and take the
+		// stir down with it -- which is how Stage 560's own test failed, with its stoppered tube stirred at 0 W/kg
+		shaking.m_s2 = 0.0;
 	}
 }
 
@@ -156,8 +185,29 @@ auto Ui::Impl::shake_frame(double seconds) -> void {
 	if (shaking.key_left > 0.0) {
 		shaking.key_since += seconds;
 		shaking.key_left = std::max(shaking.key_left - seconds, 0.0);
+		const bool open = !view.items[static_cast<size_t>(it)].shut; // (Stage 1637) carried hard, where a shut one is stirred
+		if (open != shaking.key_open) { // (Stage 1637) A STOPPER PUT IN, OR TAKEN OUT, UNDER A RUNNING SHAKE: the clock
+			// belongs to the motion, and this is another motion, so what was running ends and the player presses again.
+			// Carried over instead, an open vessel's leftover second became a stoppered one's stir -- Stage 560's own
+			// test caught it, its two presses shaking for three seconds
+			if (shaking.m_s2 > 0.0) {
+				carry_ends();
+			} else if (shaking.w_kg > 0.0) {
+				act({ { "do", "shake" }, { "vessel", shaking.who }, { "on", false } });
+			}
+			shaking = Shaking{};
+			return;
+		}
 		if (shaking.key_left > 0.0) {
-			shake_give(KEY_M_S, KEY_PER_S);
+			if (!open) {
+				shake_give(KEY_M_S, KEY_PER_S);
+			}
+			// (Stage 1637) an open vessel is told nothing more: the lab was given the second at the press and spends it
+			// itself, so a bench saved in the middle of one ends it too. This clock is only what the screen draws by
+			return;
+		}
+		if (open) { // (Stage 1637) the key's shake drawn out; the carry itself the lab has already ended, in its own step
+			shaking = Shaking{};
 			return;
 		}
 	}

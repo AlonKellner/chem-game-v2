@@ -8422,9 +8422,10 @@ refusal could be reached only by the shake key, and the key is where it is kept 
   already means (§4), so the excess goes over the brim by §11's own path, down the outside as the vessel's coat and onto the
   floor (§11 Over the brim, Stage 265). Nothing here carries liquid: the vessel holds less, and the settled paths do the rest.
   A vessel with freeboard to spare loses nothing, which is why a half-full beaker may be carried and a brim-full one may not.
-  The acceleration is told to the lab up to 20 m/s² (about 2 g; a key's shake is near 4 g and is cut to it, which costs
-  nothing, since past about 1 g an open vessel's surface stands past its lip and it empties whatever the number). No slosh:
-  the surface takes its tilt at once.
+  The acceleration is told to the lab up to 20 m/s² (about 2 g). A key's shake is near 4 g and is cut to that bound, which
+  **makes the spill smaller than a real shake's**: a 50 mL beaker holding 74.6 mL to the brim holds 21.4 mL at 2 g and 7.0 mL
+  at 4 g, so a hand in earnest empties it about three times as far. A named simplification, and the bound is not widened to
+  fit a number already seen. No slosh: the surface takes its tilt at once.
 - *The hand's own carry is not read from the pointer* (Stage 1637, measured). It was, as the rms of the second difference of
   the pointer's 0.6 s of positions, and an ordinary drag across the bench gave 20 m/s² -- the bound itself -- again and again,
   flickering to nothing between, because a pointer leaves one place and arrives at another with nothing in between and an arm

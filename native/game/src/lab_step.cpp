@@ -745,6 +745,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	tally_signs(); // (Stage 1165, §13.24) what each reaction turned in the step, for the signs
 	follow_grown(); // (Stage 554) what came out of a liquid in the step, in the pores of what lies there
 	follow_coats(); // (Stage 264) what ran over a brim in the step, on its wall
+	carry_clock(); // (Stage 1637) and a hand's shake is that much nearer its end -- AFTER the step it acted in
 	follow_jets(); // (Stage 316) what a stream that landed left turning
 	follow_landings(); // (Stage 716) and what it was, for the screen's streak
 	follow_puddles(); // (Stage 265) what came to the floor: puddles that touch, one
@@ -1014,6 +1015,28 @@ auto Lab::Impl::at_its_place(const Item &x) const -> bool {
 		return !h.retired && h.place == Place::Bench && spins(h.kind) && k != nullptr && x.held_at >= 1 && x.held_at <= k->places;
 	}
 	return !h.retired && h.place == Place::Bench && k != nullptr && x.held_at >= 1 && x.held_at <= k->places && x.col == h.col + x.held_at - 1 && x.row + x.h == h.row + h.h;
+}
+
+// (Stage 1637, GAME_SPEC §13 Shaken by hand) a hand's shake lasts the second it was asked for, and the LAB counts it
+// down: one press of the key says "shake it for a second", and this spends that second a step at a time. It is the lab's
+// and not the screen's so that a save holds it -- a bench saved half a second into a shake loads with half a second of
+// it left and ends it itself, where before, the screen's clock being no part of any save, it stayed tilted for good.
+// A hand letting go ends it sooner, which the screen says, because only the screen knows the hand.
+//
+// IT IS SPENT AFTER THE STEP IT ACTED IN, not before: the lab's steps are adaptive, and on a quiet bench one step can be
+// a whole second or more. Spent first, a second's shake was over before set_swells had read a single tilt from it, and
+// nothing spilled at all -- which is how this order was found.
+auto Lab::Impl::carry_clock() -> void {
+	const double seconds = chem::ticks_seconds(sim->step_ticks()); // (the step's own length, as breathe reads it)
+	for (Item &x : items) {
+		if (!(x.carried_for_s > 0.0)) {
+			continue;
+		}
+		x.carried_for_s = std::max(x.carried_for_s - seconds, 0.0);
+		if (!(x.carried_for_s > 0.0)) {
+			x.carried_m_s2 = 0.0; // its second spent: the vessel stands level again and holds its own full measure
+		}
+	}
 }
 
 auto Lab::Impl::release_held() -> void {
