@@ -1672,8 +1672,9 @@ struct Lab::Impl {
 	bool sites_now(const Item &x) const; // (Stage 802) its floor can start a bubble: air in its cavities, fresh solids, a stirrer, a boil going on
 	void set_swells();
 	double carry_swell(const Item &x) const; // (Stage 1637) what a carried vessel holds LESS of, m^3
+	// (Stage 1663) the room above what cannot run out: the swell's own bound, m^3 (the column's volume less its solids)
 	double swell_room(const Item &x) const;
-	bool holds_solid(const Item &x) const; // (Stage 1663) any solid in its whole column, the cap's line asks this // (Stage 1663) the room above what cannot run out: the swell's own bound, m^3
+	bool holds_solid(const Item &x) const; // (Stage 1663) any solid in its whole column, the cap's line asks this
 	void carry_clock(); // (Stage 1637) what a hand's shake has left of its second, spent a step at a time
 	void follow_coats();
 	void follow_jets(); // (Stage 316)

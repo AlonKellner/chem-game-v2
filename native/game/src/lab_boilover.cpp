@@ -332,8 +332,8 @@ auto Lab::Impl::carry_swell(const Item &x) const -> double {
 // ITS COST, measured and not guessed: the room kept back is room the liquid above the solids does not spill from. At
 // 1 % -- my first figure, chosen as "invisible" without measuring it -- alum's bath lost 15.68 mL of its water where
 // the uncapped tilt lost 20.04 mL, so 4.36 mL stayed in, which is 1 % of 436 mL of ice and not invisible at all. At
-// 1e-3 it is 0.44 mL of that bath's 436 mL of ice, as the TDD and the changelog say, and still 70 times the drift it
-// must cover. (This line read "a tenth of a millilitre", which was neither measured nor proportional: found in review.)
+// 1e-3 it is 0.44 mL of that bath's 436 mL of ice, and still 70 times the drift it must cover. The figures tried and
+// dropped on the way to it are in docs/TDD_1663_THE_SOLIDS_ROOM.md.
 constexpr double SOLID_ROOM_SHARE = 1e-3;
 
 // a glassware id as the player reads it: "measuring_cylinder" is a key, not a name (lab_save.cpp:436, lab_step.cpp:234)
@@ -347,31 +347,22 @@ auto Lab::Impl::swell_room(const Item &x) const -> double {
 		return 0.0;
 	}
 	const CellMeta &meta = world().meta(x.cell);
-	// volume, NOT volume + brim: a brim is the bulge a LIQUID's surface tension holds, and a cell of solids alone has
+	// THE ROOM IS THE COLUMN'S OWN VOLUME, which its top cell carries for the whole of it (`column_volume`,
+	// world.cpp:256 and 828). The top cell's own `volume` is only what is left above the layers, and the cells'
+	// volumes do not sum to the column's either: an unpressed layer's is nought (World::refresh_sealed,
+	// world.cpp:3586-3594 -- a layer is pressed only in a sealed vessel). THE SOLIDS are every cell's, the top's and
+	// every layer's, since ice lying under water is in a layer and not in the top.
+	//
+	// Volume, NOT volume + brim: a brim is the bulge a LIQUID's surface tension holds, and a cell of solids alone has
 	// none, so V2 reckons such a cell by its volume less its swell. Measured: with the cap drawn at volume + brim the
 	// ice beaker still stopped the lab, and the 17.67 mL of brim was room the solids never had.
 	//
 	// AND ROOM FOR THE SOLIDS TO MOVE IN. A cap drawn exactly at the solids leaves none, and the solids are not still
-	// within a step: MATTER ARRIVES ON THEM -- water or vapour freezing on, a salt coming out of its solution. (Not
-	// warming: in this kernel a solid's molar volume is the table's constant at every temperature, so ice at -10 C
-	// does not grow by warming at all. The spec and this comment both said it did, found in review.)
-	// Drawn exactly, heating_curve's ice grew
-	// 0.0015 mL in a step and alum's 0.0012 mL, and V2 reported both -- the lab stopped for a tenth of the volume of a
-	// drop. The cap leaves a share of the solids' own volume for that movement, and no more than it must: the room it
-// keeps back is room the liquid above the solids does not spill from, so the share is a cost as well as a guard.
-	// (the walls' own glass runs nowhere either, Stage 441, and `solid_m3` counts it with the solids)
-	//
-	// THE WHOLE COLUMN, not the top cell (found in review, twice). `x.cell` is only the column's top, so a vessel with
-	// layers -- ice under its water, a split vessel's two sides -- had its solids counted as those of the top layer
-	// alone, which is nought where the ice lies beneath. The room is the whole vessel's, and the solids are every
-	// cell's.
-	//
-	// The room is `column_volume`, which the TOP cell carries for the whole column (world.cpp:256, 828: the top's own
-	// `volume` is only what is left above the layers). Summing every cell's `volume` instead reads nearly nothing:
-	// `World::refresh_sealed` (world.cpp:3586-3594) sets an unpressed layer's volume to 0, and a layer is pressed only
-	// in a sealed vessel, so in an open one every layer below the top reads 0 -- the first mend made the room SMALLER
-	// than the top cell alone, since it still took the layers' solids off. Found in review; the number is measured in
-	// the TDD.
+	// within a step: MATTER ARRIVES ON THEM -- water or vapour freezing on, a salt coming out of its solution (not
+	// warming: in this kernel a solid's molar volume is the table's constant at every temperature). Drawn exactly,
+	// heating_curve's ice grew 0.0015 mL in a step and alum's 0.0012 mL, and V2 reported both -- the lab stopped for a
+	// tenth of the volume of a drop. (The walls' own glass runs nowhere either, Stage 441, and `solid_m3` counts it
+	// with the solids.)
 	double packed = solid_m3(x.cell); // (not `room`: Impl's own field of that name is the lab's room cell)
 	for (const std::vector<CellId> &chain : chains_of(x)) {
 		for (const CellId &c : chain) {
@@ -382,8 +373,8 @@ auto Lab::Impl::swell_room(const Item &x) const -> double {
 	return std::max(inside - packed * (1.0 + SOLID_ROOM_SHARE), 0.0);
 }
 
-// does it hold any solid at all, through its whole column? (found in review: the line below said "the solids stay
-// packed" of a vessel with none in it, where the cap had cut a tilt that asked for more room than the vessel has)
+// does it hold any solid at all, through its whole column? The cap applies to every vessel, but the LINE below is
+// only true where solids are there, so it asks this.
 auto Lab::Impl::holds_solid(const Item &x) const -> bool {
 	if (x.cell.index < 0) {
 		return false;
@@ -414,7 +405,7 @@ auto Lab::Impl::set_swells() -> void {
 		// Stage 560 refused this press without a word and Stage 1637 reversed that; a cap that says nothing would put
 		// the silence back in another place.
 		// and SOLIDS IN IT: a vessel with none can still have its tilt cut, by asking for more room than the vessel
-		// holds, and "the solids stay packed" of an empty pot is a line that is simply untrue (found in review)
+		// holds, while "the solids stay packed" is only ever said of a vessel that holds some
 		const bool capped = x.kind == Kind::Vessel && !x.retired && swell < want - 1e-12 && holds_solid(x);
 		if (capped && !x.swell_capped) {
 			note(Notice::Event, x.id, "the solids stay packed in the " + spaced(x.glassware.empty() ? x.id : x.glassware));

@@ -20,9 +20,11 @@
   figure, it kept 4.36 mL of alum's water in; at 1e-3 it keeps 0.44 mL and still covers 70 times the drift.
   The room is for matter arriving on the solids (water freezing on), not for warming: a solid's molar volume here is
   the table's at every temperature. A shake at the clock's fastest speed, where a step is longest, is held to the same
-  rule, and battery -- the one of the thirteen that stopped by T1, not V2 -- is now read for what it holds rather than
-  credited to this cap: its pots hold no solid, so the solids' rule never touches it, and a T1 there is its own fault
-  with its own owner.
+  rule. The room is the COLUMN'S own volume, which its top cell carries: not the top cell's own (a sliver where layers
+  lie under it) and not the sum of the cells' (an unpressed layer's reads nought), each of which this stage tried first.
+  With the room read truly a shake takes 98.57 mL out of battery's pot1 and 14.41 mL of oil_and_water's oil, where the
+  broken room spilled nothing -- and battery's T1 returns, which the earlier rounds of this stage had credited to the
+  cap as a cure. It is a fault older than this stage, in the spill of a split vessel, and it is recorded as that.
 - Not silently: when the cap holds a tilt back, the lab says what it HELD BACK of the command it took
   (`LabView::held_back`) and the screen shows it where a refusal's reason goes -- "the solids stay packed in ice".
   All 22 of the lab's Event notices reach the screen nowhere, so this is a general line rather than one notice made

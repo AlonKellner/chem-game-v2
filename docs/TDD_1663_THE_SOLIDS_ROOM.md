@@ -304,17 +304,49 @@ passes on that because it asks only that no lab stops, never why.
 So a case now reads the thing itself (`test_spill.cpp`, "the battery bench holds no solid"): what battery holds that
 is solid, whether the solids' line is ever told there, and whether the lab stops.
 
-**And battery's T1 is now measured, not guessed** (`run_stage-1663_1d08dab56`, counterfactual `run_stage-1663_3711c57dd`).
-With the mended cap, battery's two pots read 0 mL of solid, are never told the solids' line, and the lab does not stop.
-With the cap narrowed to vessels that hold solids -- `swell = holds_solid(x) ? min(want, max(room, swell)) : want`, one
-line, all else the same -- battery stops by T1 at step 1 ("transfer 13 moves gas out of a cell that is not over-full")
-and the thirteen-bench sweep goes from 0 stopped to 1. So what quiets battery is not the solids' thousandth at all: it
-is the cap's GENERAL arm, the swell never exceeding the vessel's own volume, which is this same rule with `solids = 0`.
-The cause can now be named: Stage 1637's tilt asked battery's pots for more room than the pots have, and the spill then
-moved gas out of a cell that was not over-full. That is a cure of the cause, not a mask over it -- the uncapped swell
-IS the cause, and capping it is this stage. Should T1 ever return on battery from some other cause, that is a fault of
-its own with its own owner (Watch holds the row), not a line in this stage. Watch has also agreed that their 190-bench sweep's "0 stopped" is not evidence for the cap, and will run it
-again on this tip counting which benches were ever capped and how much solid each held, so a cap with no solid shows.
+**Battery's T1 was MASKED by this stage, not cured, and the mask is now gone.** I wrote in the round before this one
+that the cap was "a cure of the cause, not a mask over it", and that the tilt had asked battery's pots for more room
+than the pots have. Both were false, and the reviewer showed why with the stage's own table: a 250 mL beaker holds
+330.39 mL level and 86.21 tilted, so the tilt asks 244 mL of a 330 mL vessel, and a cap drawn at the whole vessel can
+never bind there. What bound was the broken room -- read from the top cell, which on a split, layered pot is a sliver
+-- so the pot spilled nothing at all and the T1 never came.
+
+With the room read truly (`column_volume`, the column's own) the measurement is this
+(`run_stage-1663_cd9994cbe`, every number from the run):
+
+| vessel | to the brim | liquid before | liquid after a shake | solid | the lab |
+| --- | --- | --- | --- | --- | --- |
+| battery pot1 (split 0.5, 2 layers) | 330.39 mL | 200.59 mL | 102.02 mL | 0 mL | STOPPED, T1 step 1 |
+| battery pot2 | 330.39 mL | 200.59 mL | 200.59 mL (the lab had stopped) | 0 mL | -- |
+| oil_and_water, the oil | 74.55 mL | 40.03 mL | 25.62 mL | 0 mL | quiet |
+| oil_and_water, the water | 330.39 mL | 80.14 mL | 80.14 mL | 0 mL | quiet |
+
+So the spill itself works -- a shake takes 98.57 mL out of pot1 and 14.41 mL of the oil -- and battery alone stops.
+**The T1 is older than this stage**: the thirteen-bench sweep of the first round found battery stopping by T1 on main,
+before any cap existed. It is a fault in the spill of a split vessel, and this stage neither causes it nor cures it;
+what this stage must not do is hide it. Question 1834 asks the inbox whether to record it as a known, owned fault
+(my recommendation: Watch's ledger, Chem's kernel) or to diagnose it inside this stage.
+
+**The repro, handed to Watch** (q1834: the inbox's answer is to land the true room, leave battery out by name, and let
+Watch mend the T1 as the next kernel stage, since it is a fault a player meets):
+
+> Open `data/benches/battery.json`, press `s` on `item:pot1` (one press is a second of shaking, at the key's own
+> 20 m/s^2), step 120 frames of 1/60 s. The lab stops at step 1: "T1: transfer 12 moves gas out of a cell that is not
+> over-full, into one that is not under-full". The pot's liquid goes 200.59 mL to 102.02 mL on the way. The pot is a
+> 250 mL beaker, 330.39 mL to the brim, split 0.5 by a porous divider, two layers, no solid.
+
+What tells the split from the layers: oil_and_water's beaker is layered and not split, spills 14.41 mL of its 40.03 mL
+of oil, and stays quiet. So the fault is in the spill of a SPLIT vessel.
+
+**What this stage's tests now hold, and what they leave out.** The twelve benches that stopped by V2, and
+oil_and_water, are held to not stopping. Battery is left out of that case and of the all-benches sweep BY NAME, with
+its reason and its owner written there, and the sweep requires that battery was in the list to leave out, so a rename
+cannot make it pass silently. Nothing asserts battery's stop, and there is no `may_fail`: this stage is answerable for
+the solids' room, and it holds battery to the two things that are the room's -- it has no solid, and the solids' line
+is never told of it.
+
+Watch has also agreed that their 190-bench sweep's "0 stopped" is not evidence for the cap, and will run it again on
+this tip counting which benches were ever capped and how much solid each held, so a cap with no solid shows.
 
 **The share was measured at one speed.** SOLID_ROOM_SHARE was set from the solids' drift in a step on two benches at
 1x, where a step is at most 1/60 s, and the longest step grows with the clock's speed. A drift of 1.4e-5 a step would
