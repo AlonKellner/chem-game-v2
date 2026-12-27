@@ -539,6 +539,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `calculators.json`: (Stage 1432) CODATA 2018 (Tiesinga, Mohr, Newell and Taylor 2021): the Avogadro constant N_A = 6.022 140 76e23 /mol, one of the SI's defining constants, exact since 2019 with the Boltzmann constant k = 1.380 649e-23 J/K and the elementary charge e = 1.602 176 634e-19 C; the molar gas constant R = N_A k = 8.314 462 618... J/(mol K) and the Faraday constant F = N_A e = 96 485.332 12... C/mol, exact, here to 15 figures
 - `balloon.json`: Mangan and Destrade 2015 (Int. J. Non-Linear Mech. 68, 52), Table 1: the Gent-Gent strain energy's constants fitted to Merritt and Weinhaus 1978's balloon (rest radius 1.9173 cm), at the thickness they assume for it, 0.5 mm; read from the open copy (arXiv 2009.08752). Merritt and Weinhaus's own points are not open: the test holds the solver to the published fit's pressure curve, not to the balloon's
 - `balloon.json`: Merritt and Weinhaus's balloon's rest radius, 1.9173 cm, taken for the palette's: no party balloon's rest size and mass were found in one source; the shape depends on it only through the volume it starts at
+- `mixtures.json`: (Stage 1622) the CIPM-2007 formula's Table 1 (Picard, Davis, Glaser and Fujii 2008, Metrologia 45, 149), the composition of dry air taken as reference: N2 0.780848, O2 0.209390, Ar 0.009332, CO2 0.00040 (the assumed background of laboratory air) and the minor constituents (Ne 18.2e-6, He 5.2e-6, CH4 1.5e-6, Kr 1.1e-6, H2 0.5e-6, N2O 0.3e-6, CO 0.2e-6, Xe 0.1e-6); the text's total, the sum of the fractions, 1 - 2.9e-6
 
 ## Works of the United States government
 
@@ -590,6 +591,7 @@ A work of the United States government (NBS, NIST, USGS, NASA): not subject to c
 - `breath.json`: NIOSH's Pocket Guide to Chemical Hazards, each gas's own page (reviewed 30 October 2019): its NIOSH REL's long-term value (TWA) and short-term value (ST), and its IDLH, in ppm by volume; chlorine is given a fifteen-minute ceiling and no mean, so that ceiling stands as both its limits
 - `breath.json`: NIOSH's Pocket Guide to Chemical Hazards, npgd0332 (reviewed 30 October 2019): REL a ceiling of 5 ppm and no mean, so that ceiling stands as both its limits, as chlorine's does; IDLH 50 ppm (Stage 1364)
 - `optics/media.json`: Wood and Tilton 1949 (J. Res. NBS 43, 57, RP2004), Table 6: pale crepe natural rubber by the prism method at 25 C, its index at the C, D, e, F and g lines
+- `mixtures.json`: (Stage 1622) USGS: brine is water with a total dissolved-solids concentration greater than 35,000 mg/L (National Brackish Groundwater Assessment, 'Sources of Dissolved Solids in Brackish Groundwater'); the Water Science School states its concentrations in ppm by weight (10,000 ppm is one percent) and the ocean's as about 35,000 ppm: 0.035 by mass is that page's reading. The first page's mg/L of a sodium chloride solution is about 0.034 by mass (35 g in some 1.02 kg of solution), 2 % below it: the two statements are the sources' own and differ; the row takes the by-weight one, the round figure, and reads the dissolved salt as sodium chloride, the one the Water Science School names. No upper end: saturation is the model's (IUPAC-NIST SDS 47's 6.157 mol/kg at 25 C, Stage 64)
 
 ## CC BY-NC 4.0
 
@@ -921,6 +923,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [niosh2007chlorine] National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention (2007). NIOSH Pocket Guide to Chemical Hazards: Chlorine. https://www.cdc.gov/niosh/npg/npgd0115.html (accessed 2026-12-24)
 - [niosh2007hydrogenchloride] National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention (2007). NIOSH Pocket Guide to Chemical Hazards: Hydrogen chloride. https://www.cdc.gov/niosh/npg/npgd0332.html (accessed 2026-12-25)
 - [niosh2007sulfurdioxide] National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention (2007). NIOSH Pocket Guide to Chemical Hazards: Sulfur dioxide. https://www.cdc.gov/niosh/npg/npgd0575.html (accessed 2026-12-24)
+- [nist2024srm2193b] National Institute of Standards and Technology (2024). Certificate of Analysis, Standard Reference Material 2193b, Calcium Carbonate (used as saturated calcium hydroxide solution) (pH Standard). https://tsapps.nist.gov/srmext/certificates/2193b.pdf (accessed 2026-12-27)
 - [nist2026srd46] National Institute of Standards and Technology (2026). NIST Critically Selected Stability Constants of Metal Complexes (SRD 46) (46).
 - [nist2026thermoml] National Institute of Standards and Technology (2026). NIST/TRC ThermoML Archive. https://doi.org/10.18434/mds2-2422 (accessed 2026-11-28)
 - [nist2026webbook] National Institute of Standards and Technology (2026). NIST Chemistry WebBook, NIST Standard Reference Database 69. https://webbook.nist.gov (accessed 2026-11-15)
@@ -935,6 +938,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [pascale2012colorchecker] Pascale (2012). ColorChecker 24 spectral data: the average of 30 ColorChecker Classic charts. BabelColor. https://babelcolor.com/colorchecker-2.htm (accessed 2026-12-26)
 - [pfaudler2026hohlglas] Pfaudler NORMAG (2026). Kapitel 5 Hohlglas (DURAN round bottom flasks, narrow neck, with beaded rim). https://gmmpfaudler.com/file/DURAN-Rundkolben--enghalsig-mit-Boerdelrand.pdf (accessed 2026-12-5)
 - [phreeqc2026pitzer] U.S. Geological Survey (2026). PHREEQC version 3 databases (pitzer.dat, phreeqc.dat). https://github.com/usgs-coupled/phreeqc3 (accessed 2026-11-27)
+- [picard2008cipm] Picard, A.; et al. (2008). Revised formula for the density of moist air (CIPM-2007). Metrologia 45, 149-155. https://doi.org/10.1088/0026-1394/45/2/004 (accessed 2026-12-27)
 - [pitzer1973thermodynamics] Pitzer; Mayorga (1973). Thermodynamics of electrolytes. II. Activity and osmotic coefficients for strong electrolytes with one or both ions univalent. The Journal of Physical Chemistry 77, 2300-2308. https://doi.org/10.1021/j100638a009
 - [pitzer1974electrolytes] Pitzer; Mayorga (1974). Thermodynamics of electrolytes. III. Activity and osmotic coefficients for 2?2 electrolytes. Journal of Solution Chemistry 3, 539-546. https://doi.org/10.1007/bf00648138
 - [pitzer1977sulfuric] Pitzer; Roy; Silvester (1977). Thermodynamics of electrolytes. 7. Sulfuric acid. Journal of the American Chemical Society 99(15), 4930-4936. https://doi.org/10.1021/ja00457a008
@@ -1014,6 +1018,8 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [urbinavillalba2013charge] Urbina-Villalba; Di Scipio; García-Valera (2013). [Charge of surfactant-covered oil drops]. https://arxiv.org/abs/1401.1088
 - [urrejola2011copper] Urrejola; Sanchez; Hervello (2011). Solubilities of Sodium, Potassium, and Copper(II) Sulfates in Ethanol−Water Solutions. Journal of Chemical & Engineering Data 56, 2687-2691. https://doi.org/10.1021/je100979d
 - [urwin2023digital] Urwin (2023). Digital process design to define and deliver pharmaceutical particle attributes. Chemical Engineering Research and Design 196, 726-749.
+- [usgs2025brine] U.S. Geological Survey (2025). National Brackish Groundwater Assessment: Sources of Dissolved Solids in Brackish Groundwater. https://www.usgs.gov/mission-areas/water-resources/science/national-brackish-groundwater-assessment-sources-dissolved (accessed 2026-12-27)
+- [usgs2025saline] U.S. Geological Survey (2025). Saline Water and Salinity (Water Science School). https://www.usgs.gov/water-science-school/science/saline-water-and-salinity (accessed 2026-12-27)
 - [uspatent2019fowkes] United States Patent and Trademark Office (2019). US patent 10,233,334 (US 10233334).
 - [uspatent2021syringe] United States Patent and Trademark Office (2021). US patent 11007299 B2 (US 11007299 B2).
 - [vali2008freezing] Vali (2008). Repeatability and randomness in heterogeneous freezing nucleation. Atmospheric Chemistry and Physics 8, 5017-5031. https://doi.org/10.5194/acp-8-5017-2008
