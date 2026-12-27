@@ -10,4 +10,6 @@ check and then missed its goal for lack of solid, not for its water.
   sulfate 0.37, copper hydroxide 0.31, iron(III) hydroxide 0.22, zinc hydroxide 0.31: the first term of each goal in
   `data/puzzles/make_solids.json`); the cup is checked to hold that solid at that minimum before it is handed in whole, so the
   goal's not being met is the water's doing for every pair.
+- The floor is the larger of the goal's own minimum and the old 0.27 g: the rust goal's own minimum (0.22 g) is under the old
+  floor, which stays (the rust pair makes about 0.278 g), so nothing is judged less strictly than before.
 - No data, code or record changes.

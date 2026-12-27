@@ -159,7 +159,7 @@ TEST_CASE("puzzles: 55a, make these solids: a mixed cup handed in whole, with it
 		auto l = bench();
 		mixed(*l, p.from, p.to);
 		// (the cup holds its own solid at the goal's own minimum, so the water is why it is not met)
-		CHECK(grams_in(*l, p.to, p.solid) >= p.least_g);
+		CHECK(grams_in(*l, p.to, p.solid) >= std::max(p.least_g, 0.27)); // (never under the old floor of 0.27 g: the rust goal's own 0.22 g alone would loosen it)
 		must(*l, nlohmann::json{ { "do", "submit" }, { "item", p.to }, { "slot", p.slot } });
 		CHECK_FALSE(met(*l, p.goal));
 	}
