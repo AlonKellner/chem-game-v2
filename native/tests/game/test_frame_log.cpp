@@ -117,7 +117,7 @@ TEST_CASE("frame log: the statistics of a known sequence: mean, nearest-rank p50
 TEST_CASE("frame log: the file written, read back whole: header, window, scale, load a second, and every sample, to a folder of the test's own (Stage 1653)") {
 	lab::FrameLog log;
 	for (int k = 0; k < 700; ++k) { // 100 past the ring
-		log.record(lab::FrameSample{ 10.0 + (k % 7), 1920, 1080, 1.0, k < 400 ? 2.5 : 4.0 });
+		log.record(lab::FrameSample{ 10.0 + (k % 7), 1920, 1080, 1.0, k < 400 ? 2.5 : 4.0, 0.25 + 0.01 * k }); // the process's CPU a frame: 0.01 s
 	}
 	const std::filesystem::path dir = scratch("file") / "nested";
 	std::string path, why;
@@ -138,6 +138,25 @@ TEST_CASE("frame log: the file written, read back whole: header, window, scale, 
 	CHECK(j.at("load_per_second").size() <= 9);
 	CHECK(j.at("load_per_second").at(0) == 2.5); // frame 100 on: the first 300 of those are under 400
 	CHECK(j.at("load_per_second").back() == 4.0);
+	// a second each: its frames and ms, and the CPU the process used in it (0.01 s a frame)
+	const auto &seconds = j.at("seconds");
+	REQUIRE(seconds.size() == j.at("load_per_second").size());
+	double ms = 0.0;
+	int n = 0;
+	for (size_t k = 0; k < seconds.size(); ++k) {
+		const auto &sec = seconds.at(k);
+		ms += sec.at("ms").get<double>();
+		n += sec.at("frames").get<int>();
+		if (k + 1 < seconds.size()) {
+			CHECK(sec.at("ms").get<double>() >= 1000.0); // a second of frame time, to its frame's end
+		}
+	}
+	CHECK(n == 600);
+	CHECK(ms == doctest::Approx(log.stats().mean_ms * 600.0));
+	CHECK(seconds.at(1).at("cpu_s").get<double>() == doctest::Approx(0.01 * seconds.at(1).at("frames").get<int>()));
+	CHECK(seconds.at(1).at("load") == 2.5);
+	CHECK(j.at("launch_s").get<double>() == doctest::Approx(log.launch_s()));
+	CHECK(log.launch_s() > 9.0); // the 700 frames recorded, 100 of them past the ring
 	lab::FrameLog back;
 	REQUIRE_MESSAGE(lab::FrameLog::parse(slurp(path), back, why), why);
 	CHECK(back.frames() == log.frames());
@@ -160,6 +179,22 @@ TEST_CASE("frame log: the corner's lines state the statistics, the window, the s
 	lab::FrameLog unknown;
 	unknown.record(lab::FrameSample{ 8.0, 800, 600, 1.0, -1.0 });
 	CHECK(unknown.overlay_lines().back() == "load: unknown");
+}
+
+TEST_CASE("frame log: the process's own CPU of the last second, a core's share, is a line of the corner where the host gives it (Stage 1653)") {
+	lab::FrameLog log;
+	for (int k = 0; k < 300; ++k) { // 10 ms frames; 4 ms of CPU each: 0.4 of a core
+		log.record(lab::FrameSample{ 10.0, 1920, 1080, 1.0, 1.0, 0.004 * k });
+	}
+	CHECK(log.cpu_rate() == doctest::Approx(0.4));
+	REQUIRE(log.overlay_lines().size() == 5);
+	CHECK(log.overlay_lines()[4] == "this game's cpu: 0.40 of a core");
+	lab::FrameLog unknown;
+	for (int k = 0; k < 30; ++k) {
+		unknown.record(sample(10.0));
+	}
+	CHECK(unknown.cpu_rate() < 0.0);
+	CHECK(unknown.overlay_lines().size() == 4);
 }
 
 TEST_CASE("frame log: off as opened, it draws nothing and adds nothing to the draw list however many frames are noted; F3 shows it, F3 again hides it (Stage 1653)") {
@@ -208,35 +243,65 @@ TEST_CASE("frame log: the overlay's drawn text is the statistics of the frames n
 	CHECK(drawn(*ui, "max 500.0"));
 }
 
-TEST_CASE("frame log: at a person's pace F3 toggles it on the screen's own key path, F4 writes the file, going off writes it, and the exit writes only once it has been on (Stage 1653)") {
+TEST_CASE("frame log: at a person's pace F3 toggles it on the screen's own key path; F4 and F3-off each write a NEW file, said in the corner for 3 s; the exit writes only frames new since the last write (Stage 1653)") {
 	const std::filesystem::path dir = scratch("keys");
 	auto ui = bench();
 	ui->set_frame_log_dir(dir.string(), "run");
 	std::string path, why;
 	CHECK_FALSE(ui->write_frame_log(path, why, true)); // never on: the exit leaves nothing
-	CHECK_FALSE(std::filesystem::exists(dir / "run.json"));
+	CHECK_FALSE(std::filesystem::exists(dir));
 	for (int k = 0; k < 90; ++k) {
 		ui->frame_note(sample(11.0));
 		ui->frame(FRAME_S);
 	}
 	press(*ui, lab::Ui::KeyFrameLog);
 	CHECK(ui->frame_log_shown());
-	CHECK_FALSE(std::filesystem::exists(dir / "run.json")); // on: not written yet
+	CHECK_FALSE(std::filesystem::exists(dir)); // on: not written yet
 	press(*ui, lab::Ui::KeyFrameLogSave);
-	CHECK(std::filesystem::exists(dir / "run.json"));
+	CHECK(std::filesystem::exists(dir / "run_1.json"));
 	CHECK(drawn(*ui, "saved: ")); // where it went is said in the corner
+	CHECK_FALSE(drawn(*ui, "not saved"));
+	CHECK(drawn(*ui, "run_1.json")); // the path's tail, its file's name whole
 	CHECK(ui->frame_log_shown()); // F4 leaves it on
-	std::filesystem::remove(dir / "run.json");
 	ui->frame_note(sample(30.0));
 	press(*ui, lab::Ui::KeyFrameLog);
 	CHECK_FALSE(ui->frame_log_shown());
-	REQUIRE(std::filesystem::exists(dir / "run.json")); // off: written
+	REQUIRE(std::filesystem::exists(dir / "run_2.json")); // off: written, as a file of its own
+	CHECK(std::filesystem::exists(dir / "run_1.json")); // the first, never written over
+	CHECK(drawn(*ui, "run_2.json")); // off, the word of it stands in the corner...
+	frames(*ui, 200); // ...3 s, and then no more
+	CHECK_FALSE(drawn(*ui, "run_2.json"));
+	CHECK_FALSE(drawn(*ui, "saved: "));
 	lab::FrameLog back;
-	REQUIRE_MESSAGE(lab::FrameLog::parse(slurp((dir / "run.json").string()), back, why), why);
+	REQUIRE_MESSAGE(lab::FrameLog::parse(slurp((dir / "run_2.json").string()), back, why), why);
 	CHECK(back.size() == 91);
 	CHECK(back.frames().back().ms == 30.0);
-	std::filesystem::remove(dir / "run.json");
-	CHECK(ui->write_frame_log(path, why, true)); // the exit, after it has been on
-	CHECK(std::filesystem::exists(dir / "run.json"));
+	CHECK(lab::FrameLog::parse(slurp((dir / "run_1.json").string()), back, why));
+	CHECK(back.size() == 90); // what was there when F4 was pressed
+	CHECK_FALSE(ui->write_frame_log(path, why, true)); // the exit: nothing new since the last write
+	CHECK_FALSE(std::filesystem::exists(dir / "run_3.json"));
+	ui->frame_note(sample(12.0));
+	CHECK(ui->write_frame_log(path, why, true)); // the exit, with a frame since
+	CHECK(std::filesystem::exists(dir / "run_3.json"));
+	CHECK(std::filesystem::path(path) == dir / "run_3.json");
+	std::filesystem::remove_all(dir);
+}
+
+TEST_CASE("frame log: a file that cannot be written is said so, and is not counted as a save (Stage 1653)") {
+	const std::filesystem::path dir = scratch("refused");
+	std::filesystem::create_directories(dir);
+	{
+		std::ofstream(dir / "blocker") << "a file where the folder would be";
+	}
+	auto ui = bench();
+	ui->set_frame_log_dir((dir / "blocker" / "inside").string(), "run");
+	ui->frame_note(sample(9.0));
+	press(*ui, lab::Ui::KeyFrameLog);
+	press(*ui, lab::Ui::KeyFrameLogSave);
+	CHECK(drawn(*ui, "not saved: "));
+	CHECK_FALSE(drawn(*ui, "saved: /"));
+	std::string path, why;
+	CHECK_FALSE(ui->write_frame_log(path, why, true)); // still unsaved: the exit tries again, and says why
+	CHECK_FALSE(why.empty());
 	std::filesystem::remove_all(dir);
 }

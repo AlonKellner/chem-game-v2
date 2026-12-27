@@ -17,6 +17,7 @@ struct FrameSample {
 	int32_t w = 0, h = 0; // the window's size, in pixels
 	double scale = 1.0; // the display's scale
 	double load = -1.0; // the machine's one-minute load average at the frame (negative: not known)
+	double cpu_s = -1.0; // (the host's) this process's CPU seconds used since it began, all threads (negative: not known)
 	bool operator==(const FrameSample &) const = default;
 };
 
@@ -32,12 +33,16 @@ public:
 	void record(const FrameSample &sample); // the 601st frame takes the oldest's place
 	size_t size() const { return count_; }
 	uint64_t total() const { return total_; } // frames recorded since the start, kept or not
+	double launch_s() const { return total_ms_ / 1000.0; } // the frames' time since the start, seconds
+	// this process's CPU seconds a second of wall time, over the last second of frames kept (negative: not known)
+	double cpu_rate() const;
 	std::vector<FrameSample> frames() const; // oldest first
 	FrameStats stats() const; // over the frames kept; p50 and p95 the nearest rank
 	// the corner's lines (fps; ms mean/p95/max; window px, scale; load), of the last frame kept
 	std::vector<std::string> overlay_lines() const;
 	// "chem-frame-log/1": {"format", "stamp", "frames": n, "stats": {...}, "window": [w, h], "scale", "load_per_second":
-	// [...] (the load at the first frame of each second of frame time), "samples": [{"ms", "w", "h", "scale", "load"}]}
+	// [...] (the load at the first frame of each second of frame time), "seconds": [{"frames", "ms", "load", "cpu_s"}]
+	// (a second of frame time each: the frames in it, their ms, the load at its first, the process's CPU seconds used in it), "launch_s", "samples": [{"ms", "w", "h", "scale", "load"}]}
 	std::string to_json(std::string_view stamp) const;
 	// <dir>/<stamp>.json (the directory made); false and `why` where it cannot be
 	bool write(const std::string &dir, const std::string &stamp, std::string &path, std::string &why) const;
@@ -48,6 +53,7 @@ private:
 	std::vector<FrameSample> ring_;
 	size_t head_ = 0, count_ = 0; // head_: where the next frame goes
 	uint64_t total_ = 0;
+	double total_ms_ = 0.0;
 };
 
 } // namespace lab

@@ -19,6 +19,7 @@ void FrameLog::record(const FrameSample &sample) {
 	head_ = (head_ + 1) % CAPACITY;
 	count_ = std::min(count_ + 1, CAPACITY);
 	++total_;
+	total_ms_ += sample.ms;
 }
 
 std::vector<FrameSample> FrameLog::frames() const {
@@ -29,6 +30,23 @@ std::vector<FrameSample> FrameLog::frames() const {
 		out.push_back(ring_[(first + k) % CAPACITY]);
 	}
 	return out;
+}
+
+double FrameLog::cpu_rate() const {
+	const std::vector<FrameSample> f = frames();
+	if (f.size() < 2 || f.back().cpu_s < 0.0) {
+		return -1.0;
+	}
+	double ms = 0.0;
+	size_t k = f.size() - 1;
+	while (k > 0 && ms < 1000.0) { // back over the last second, as far as the frames reach
+		ms += f[k].ms;
+		--k;
+	}
+	if (f[k].cpu_s < 0.0 || ms <= 0.0) {
+		return -1.0;
+	}
+	return (f.back().cpu_s - f[k].cpu_s) / (ms / 1000.0);
 }
 
 FrameStats FrameLog::stats() const {
@@ -75,6 +93,9 @@ std::vector<std::string> FrameLog::overlay_lines() const {
 	const FrameSample last = frames().back();
 	out.push_back("window: " + std::to_string(last.w) + "x" + std::to_string(last.h) + " px, scale " + fixed("%.2f", last.scale));
 	out.push_back(last.load >= 0.0 ? "load: " + fixed("%.2f", last.load) : std::string("load: unknown"));
+	if (cpu_rate() >= 0.0) { // this process's own CPU, of the last second: of one core
+		out.push_back("this game's cpu: " + fixed("%.2f", cpu_rate()) + " of a core");
+	}
 	return out;
 }
 
@@ -96,9 +117,38 @@ std::string FrameLog::to_json(std::string_view stamp) const {
 			next += 1000.0;
 		}
 		clock += x.ms;
-		samples.push_back({ { "ms", x.ms }, { "w", x.w }, { "h", x.h }, { "scale", x.scale }, { "load", x.load } });
+		samples.push_back({ { "ms", x.ms }, { "w", x.w }, { "h", x.h }, { "scale", x.scale }, { "load", x.load }, { "cpu_s", x.cpu_s } });
 	}
 	j["load_per_second"] = per_second;
+	j["launch_s"] = launch_s();
+	// a second of frame time each: its frames, their ms, the load at its first frame, the CPU this process used in it
+	nlohmann::json seconds = nlohmann::json::array();
+	double at = 0.0, ref = -1.0, end = -1.0; // ref: the CPU counter before the second's first frame; end: at its last
+	size_t bucket = 0;
+	int count = 0;
+	double ms_sum = 0.0, load_first = -1.0;
+	const auto close = [&] {
+		if (count > 0) {
+			seconds.push_back({ { "frames", count }, { "ms", ms_sum }, { "load", load_first }, { "cpu_s", ref >= 0.0 && end >= 0.0 ? end - ref : -1.0 } });
+		}
+	};
+	for (size_t i = 0; i < f.size(); ++i) {
+		const size_t b = static_cast<size_t>(at / 1000.0);
+		if (count == 0 || b != bucket) {
+			close();
+			bucket = b;
+			count = 0;
+			ms_sum = 0.0;
+			load_first = f[i].load;
+			ref = i == 0 ? f[i].cpu_s : f[i - 1].cpu_s;
+		}
+		++count;
+		ms_sum += f[i].ms;
+		end = f[i].cpu_s;
+		at += f[i].ms;
+	}
+	close();
+	j["seconds"] = seconds;
 	j["samples"] = samples;
 	return j.dump(1);
 }
@@ -130,7 +180,7 @@ bool FrameLog::parse(std::string_view text, FrameLog &out, std::string &why) {
 	}
 	FrameLog log;
 	for (const nlohmann::json &e : j.at("samples")) {
-		log.record(FrameSample{ e.value("ms", 0.0), e.value("w", 0), e.value("h", 0), e.value("scale", 1.0), e.value("load", -1.0) });
+		log.record(FrameSample{ e.value("ms", 0.0), e.value("w", 0), e.value("h", 0), e.value("scale", 1.0), e.value("load", -1.0), e.value("cpu_s", -1.0) });
 	}
 	out = std::move(log);
 	return true;

@@ -4,8 +4,8 @@
 
 - `docs/TDD_1653_FRAME_LOG.md`. F3 shows a corner overlay (fps, ms mean/p95/max, window pixels, display scale, load average),
   off as opened; a ring of the last 600 frames is kept and written to `<cache>/chem-game-v2/frame_log/<stamp>.json` when
-  the overlay goes off, on F4 and at exit. It shows the user's own frame time at their window, scale and load; it
-  does not split a frame by part (the game's CPU work, the pass). No behaviour moves.
+  the overlay goes off, on F4 and at exit. Every save is a new file (`<stamp>_<n>.json`), said in the corner for 3 s; each second of frame time carries the machine's load
+  and this process's own CPU. It shows the user's own frame time at their window, scale and load; it does not split a frame by part (the game's CPU work, the pass). No behaviour moves.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

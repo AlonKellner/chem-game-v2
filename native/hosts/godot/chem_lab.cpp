@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <string>
 #include <cstring>
+#include <ctime>
 
 #include <godot_cpp/classes/audio_server.hpp>
 #include <godot_cpp/classes/audio_stream_generator.hpp>
@@ -1432,8 +1433,14 @@ void ChemLab::note_frame(uint64_t now_usec, double frame_ms) {
 		load_usec_ = now_usec;
 	}
 #endif
+	// this process's CPU seconds, all threads (std::clock is that where the platform keeps it so; Windows: not known)
+#if defined(_WIN32)
+	const double cpu_s = -1.0;
+#else
+	const double cpu_s = static_cast<double>(std::clock()) / static_cast<double>(CLOCKS_PER_SEC);
+#endif
 	const godot::Vector2i size = ds->window_get_size();
-	cg_ui_frame_note(ui_, frame_ms, size.x, size.y, ds->screen_get_scale(), load_);
+	cg_ui_frame_note(ui_, frame_ms, size.x, size.y, ds->screen_get_scale(), load_, cpu_s);
 }
 
 // (Stage 205) the platform's own dialogs, where it has them (none headless) and they are wanted

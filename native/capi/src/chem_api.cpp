@@ -663,9 +663,9 @@ void cg_ui_set_governor(cg_ui *ui, double target_ms, double ceiling) {
 	}
 }
 
-void cg_ui_frame_note(cg_ui *ui, double ms, int32_t width, int32_t height, double scale, double load) {
+void cg_ui_frame_note(cg_ui *ui, double ms, int32_t width, int32_t height, double scale, double load, double cpu_s) {
 	if (ui != nullptr) {
-		ui->ui->frame_note(lab::FrameSample{ ms, width, height, scale, load });
+		ui->ui->frame_note(lab::FrameSample{ ms, width, height, scale, load, cpu_s });
 	}
 }
 
@@ -681,7 +681,7 @@ cg_status cg_ui_frame_log_write(cg_ui *ui, int32_t always) {
 	}
 	std::string path, why;
 	if (!ui->ui->write_frame_log(path, why, always == 0)) {
-		return always == 0 && why == "no file asked for" ? CG_OK : fail(CG_ERR_REFUSED, why.c_str());
+		return always == 0 && (why == "no file asked for" || why == "nothing new to write") ? CG_OK : fail(CG_ERR_REFUSED, why.c_str());
 	}
 	return CG_OK;
 }

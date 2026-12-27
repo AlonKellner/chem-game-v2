@@ -1227,6 +1227,7 @@ void Ui::mark_journal() {
 
 void Ui::frame(double seconds) {
 	Impl &m = *impl_;
+	m.frame_log_said_s = std::max(0.0, m.frame_log_said_s - seconds); // (Stage 1653)
 	if (m.sleep_frame(seconds)) {
 		return; // (Stage 1079) asleep: nothing runs, the lab's clock stands
 	}
@@ -2247,9 +2248,9 @@ void Ui::key(Key key, uint32_t codepoint) {
 			impl_->frame_log_on = !impl_->frame_log_on;
 			impl_->frame_log_used = true;
 		}
-		if (key == KeyFrameLogSave || !impl_->frame_log_on) { // (the file: F4 now, F3 as it goes off)
+		if (key == KeyFrameLogSave || !impl_->frame_log_on) { // (the file: F4 now, F3 as it goes off; said in the corner for 3 s)
 			std::string path, why;
-			impl_->frame_log_said = write_frame_log(path, why) ? "saved: " + path : "not saved: " + why;
+			write_frame_log(path, why);
 		}
 		return;
 	}
