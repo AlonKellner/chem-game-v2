@@ -306,3 +306,39 @@ The worst sample is step 14's first 10 lab seconds, 648 steps, and step 13's pou
 Demo's step 39 on a833b3e9f: its worst sample is 374 steps, its record's own, with 6292 steps over 73 of 76 samples
 against 6433 whole. The 10,279 were measured before the release.
 
+
+### Main merged by hand (Stages 1589, 1593, 1600; 2026-12-27)
+
+equilibrium.cpp takes main's layout (Stage 1589's `detail` namespace) and keeps 1345's EDGE_NOISE and TO_EDGE in the
+solver's constants. The settling still goes through `open()`, the rounds that 1345 changes; 1589's `settle_by_slopes`
+does not reach them (Chem's pre-check). known_wrongs.json keeps both sides' rows. On the merged code with 1600, the
+corpus, film_settle, equilibrium, equilibrium_solve and residue_dries pass (28 entries), so the corpus needs no new lines.
+
+### copper_ore: a filtered solid now stays wet (Chem's word, 2026-12-27)
+
+Stage 1548's copper_ore lesson, from main, waited for its funnels to hold under 0.3 g of water. Under 773 the sand and
+paper keep their pores' liquor, 1.127 g, so the wait never ended.
+- Its two funnels now wait on 773's own `"drained": true`.
+- Its copper then came off the paper wet and weighed 0.5247 g against the truth's 0.4794 g.
+- By Chem's word the copper is now washed on its funnel (two new steps after "Until it has drained"). It then dries in
+  a 110 C oven as yield's (yield's steps 20 to 22, the oven added to the bench), cools, and is weighed on the tared
+  balance. Room air would have taken 3.4 h of lab time.
+- It weighs 0.4714 g of copper: within the report's tolerance (0.01 g of 0.4794, unchanged), and 8 mg under main. That
+  is the copper in the liquor the first funnel's sand keeps (Chem's estimate by hand: about 7 mg).
+
+### Alum's and ammine's drying on the suction: 773's air
+
+In alum, the cake starts step 19 ("Dry on the suction") as main's does (4.227 g ethanol, 0.991 g water, 13.74 C). It is
+dry 3560 s sooner and colder at the end (11.4 C against 14.6 C). Ammine's step 22 has the same signature.
+- **Not the solver.** Every solve of the cake settles on both sides: 73,485 on main and 52,162 on 1345, none failed.
+- **The cause is 773's suction air.** It replaced main's frit water chart scaled by viscosity with the frit's measured
+  dry-air chart, capped by the pump's free-air flow (sources.json: ROBU's chart, BRAND's water jet pump).
+- **By hand,** for the source's 30 mm disc (7.07 cm2): main's air is about 1.0 L/min, and 773's is the pump's 6.67 L/min
+  (the frit would pass 19). That is some 6 to 7 times the air, and the cake dries 1.4 times as fast, because it cools
+  more and its vapour falls.
+
+Left (no change of code here; Chem, 2026-12-27): the law takes the smaller of the frit's flow at the full 0.85 bar and
+the pump's free-air flow, but both cannot hold at once, since a pump that passes its free-air flow has no vacuum left.
+Balanced, the frit's 22 L/min a bar against a pump whose flow falls with the absolute pressure at its inlet gives about
+0.23 bar and 5.2 L/min where the law has 6.67: some 30 % too much air. That pump line is an estimate, since the source
+gives only the free-air flow (400 L/h) and no curve. A small later stage.

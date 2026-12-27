@@ -9,6 +9,15 @@
   speck of liquid with ions in it is left to the step's own settling (one of neutral solutes alone, an acetone
   puddle's last quanta, is solved, and goes at once). copper_cycle's cooling dish settles in 21 to 26 rounds, not 470 to
   640; Stage 773's dearer steps are paid back for copper_cycle and separate, most of yield's.
+- A cell held at the activity model's edge whose hold pulls the other way is let go once at the crawl's end; with
+  Chem's slope share (a species' activity slope credited by its own move), separate's dried dish comes to rest.
+- yield's step 14 is slower by an honest count: the liquor 773 leaves in the cake flashes off the hot beaker's floor,
+  and every solve there settles (with the slopes held at 1, 120 of 169 gave up).
+- copper_ore: a filtered solid now stays wet. Its funnels wait on 773's own "drained", and by Chem's word its copper is
+  washed on the funnel and dried in a 110 C oven before it is weighed (0.4714 g; the truth 0.4794 and its tolerance
+  unchanged).
+- alum's and ammine's cakes dry on the suction about an hour sooner: 773's measured frit air, capped by the pump, is
+  some 6 to 7 times what main's water chart gave.
 
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
