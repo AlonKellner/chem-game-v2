@@ -516,7 +516,8 @@ Whites whites_of(lab::Ui &ui) {
 	for (const lab::ItemView &v : ui.lab().view().items) {
 		float bx = 0.0f, foot = 0.0f, top = 0.0f;
 		if (ui.locate("card-bar:" + v.id + "@0", bx, foot) && ui.locate("card-bar:" + v.id + "@1", bx, top)) {
-			bars.push_back({ bx - 22.0f, top - 6.0f, 80.0f, foot - top + 12.0f }); // (Stage 1665: both columns of the pair, 36 px apart)
+			bars.push_back({ bx - 22.0f, top - 6.0f, 44.0f, foot - top + 12.0f });
+			bars.push_back({ bx + 22.0f, top - 6.0f, 28.0f, foot - top + 12.0f }); // (Stage 1665: only the layers' column's own frame, boundary and target lines, 36 px on)
 		}
 	}
 	for (size_t k = static_cast<size_t>(d.above); k < d.commands.size(); ++k) {

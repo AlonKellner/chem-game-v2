@@ -742,11 +742,11 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		for (const Told *t : rest) {
 			widest = std::max(widest, t->text.size());
 		}
-		const float left = g != nullptr ? 170.0f + (BAR_FULL - BAR_W) : 22.0f; // (right of its bar and the bar's notes; Stage 1665: 36 px more for the second column)
+		const float left = g != nullptr ? 22.0f + BAR_WRITE + BAR_FULL + 16.0f : 22.0f; // (right of its two columns; Stage 1665: the bar's writing is on its left, so the card is wider there)
 		// (Stage 779, inbox request 673, the user: "the details change height and content as the cursor moves onto them") a
 		// vessel's card one size, whatever level it tells: as large as its most lines, so it never moves under the pointer
 		// (its bar with it) as what it tells changes
-		const float w = g != nullptr ? 520.0f + (BAR_FULL - BAR_W) : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
+		const float w = g != nullptr ? left + 350.0f : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
 		const float h = g != nullptr ? 118.0f + 22.0f * static_cast<float>(CARD_LINES) + 10.0f : std::max(118.0f + 22.0f * static_cast<float>(rest.size()) + (rest.empty() ? 0.0f : 10.0f), 150.0f);
 		const bool right = e.x + e.w + 48.0f + w <= 1880.0f;
 		const float x = right ? e.x + e.w + 48.0f : e.x - 48.0f - w, y = std::clamp(e.y + e.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h);
@@ -762,7 +762,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			bar.capacity = g->capacity();
 			bar.scale = v.print_scale > 0.0 ? v.print_scale : 1.0;
 			bar.out = 1;
-			bar.left = x + 22.0f;
+			bar.left = x + 22.0f + BAR_WRITE;
 			bar.px = h - 40.0f;
 			bar.foot = y + h - 20.0f;
 			const auto c = card_colours.find(v.id);

@@ -86,7 +86,7 @@ auto Ui::Impl::bar_beside(int vessel, int tap) const -> std::optional<Bar> {
 	const Rect at = drawn(vessel), pillar = tap_pillar(rect(tap));
 	bar.out = at.cx() < pillar.cx() ? -1 : 1;
 	bar.foot = sy(at.y + at.h);
-	bar.left = bar.out > 0 ? sx(at.x + at.w) + BAR_GAP : sx(at.x) - BAR_GAP - BAR_FULL;
+	bar.left = bar.out > 0 ? sx(at.x + at.w) + BAR_GAP + BAR_WRITE : sx(at.x) - BAR_GAP - BAR_FULL;
 	return bar;
 }
 
@@ -246,7 +246,7 @@ auto Ui::Impl::tap_stand_frame(double) -> void {
 	}
 	const std::optional<Bar> bar = bar_beside(stand_vessel, stand_tap);
 	Rect zone = bar ? bar->pair() : Rect{};
-	zone = Rect{ zone.x - BAR_GAP, zone.y - BAR_GAP, zone.w + 2.0f * BAR_GAP, zone.h + 2.0f * BAR_GAP };
+	zone = Rect{ zone.x - BAR_GAP - BAR_WRITE, zone.y - BAR_GAP, zone.w + 2.0f * BAR_GAP + BAR_WRITE, zone.h + 2.0f * BAR_GAP }; // (Stage 1665: with the writing's room on the mL column's left, where the hand comes from its vessel)
 	const bool on_bar = bar && empty && !kb_shown && zone.has(pointer_screen_x, pointer_screen_y);
 	if (over != stand_hover) {
 		stand_hover = over;
@@ -280,7 +280,7 @@ auto Ui::Impl::press_stand_bar() -> bool {
 	const Rect b = bar->box(); // (the mL column: the layers' column is read by S2c)
 	const Rect zone{ b.x - BAR_GAP, b.y, b.w + BAR_GAP + 0.5f * BAR_SIDE_GAP, b.h }; // (Stage 1665: to half the gap to the layers' column, no further)
 	if (!zone.has(pointer_screen_x, pointer_screen_y)) {
-		return false;
+		return bar->pair().has(pointer_screen_x, pointer_screen_y); // (Stage 1665) a press on the layers' column is taken and does nothing until S2c
 	}
 	const double has = std::min(view.items[static_cast<size_t>(stand_vessel)].held_ml(), bar->capacity);
 	bar_ml = bar_line(*bar, has, pointer_screen_y);

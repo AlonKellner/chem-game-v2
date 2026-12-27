@@ -417,3 +417,70 @@ TEST_CASE("bar boundaries: at a person's pace, the layers' column over a bed und
 	}
 	CHECK_MESSAGE(bottom, "the lowest slot tells layer 2 of 2, the bottom");
 }
+
+namespace {
+
+// (Stage 1665, the user via the inbox: "the mL numbers, notes and stubs stand to the LEFT of the mL column on every bar and card, touching the
+// mL column at their own heights; nothing in mL touches the layers column") each word of mL (the notes "166 mL", "max 250 mL", the marks'
+// numbers) lies wholly left of a mL column, and each note's stub (4 px) ends at that column's left edge, at the word's height
+void mL_words_left_of_the_mL_column(lab::Ui &ui, bool cards) {
+	const lab::DrawList &d = ui.draw();
+	const Marks m = marks_of(ui, -1); // (every bar's, both columns)
+	REQUIRE(!m.fills.empty());
+	std::vector<float> columns; // (a mL column's left edge: its fill's x less the 1 px frame; the layers' column is the one 36 px on from it)
+	for (const lab::DrawCommand &f : m.fills) {
+		const bool layers = std::any_of(m.fills.begin(), m.fills.end(), [&](const lab::DrawCommand &o) { return std::fabs(o.x + 36.0f - f.x) < 0.01f; });
+		if (!layers && std::none_of(columns.begin(), columns.end(), [&](float x) { return std::fabs(x - (f.x - 1.0f)) < 0.01f; })) {
+			columns.push_back(f.x - 1.0f);
+		}
+	}
+	REQUIRE(!columns.empty());
+	size_t words = 0, stubs = 0;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type != lab::DrawCommand::Text || c.first < 0 || static_cast<size_t>(c.first) >= d.text.size() || c.width >= 3.0f) {
+			continue;
+		}
+		const std::string s(d.text.c_str() + c.first);
+		const bool note = s.size() > 3 && s.compare(s.size() - 3, 3, " mL") == 0 && (std::isdigit(static_cast<unsigned char>(s[0])) != 0 || s.rfind("max ", 0) == 0) && s.find(',') == std::string::npos;
+		if (!note || s.find("after") != std::string::npos) { // (a bar's own notes: "166 mL", "max 250 mL")
+			continue;
+		}
+		const float x1 = c.x + 0.58f * c.h * static_cast<float>(s.size());
+		const bool left = std::any_of(columns.begin(), columns.end(), [&](float col) { return x1 <= col - 3.0f && c.x >= col - 150.0f; });
+		CHECK_MESSAGE(left, "'", s, "' (x ", c.x, " to ", x1, ") is not left of a mL column (", columns.size(), " of them, the first at ", columns[0], ")");
+		++words;
+		for (const lab::DrawCommand &r : d.commands) {
+			if (r.type == lab::DrawCommand::Rect && std::fabs(r.w - 4.0f) < 0.01f && std::fabs(r.y + 0.5f - (c.y - 5.0f)) < 1.5f) {
+				stubs += std::any_of(columns.begin(), columns.end(), [&](float col) { return std::fabs(r.x + 4.0f - col) < 0.01f; }) ? 1 : 0;
+			}
+		}
+	}
+	CHECK_MESSAGE(words >= (cards ? 2u : 1u), "words of mL drawn: ", words);
+	CHECK_MESSAGE(stubs >= 1u, "stubs of notes at a mL column's left edge: ", stubs);
+}
+
+} // namespace
+
+TEST_CASE("bar boundaries: at a person's pace, every word of mL on a vessel card's bar is drawn left of the mL column (Stage 1665)") {
+	Person p("layers");
+	float vx = 0.0f, vy = 0.0f;
+	REQUIRE(p.ui->locate("item:beaker", vx, vy));
+	p.reach(vx, vy, 0.7, 0.8);
+	mL_words_left_of_the_mL_column(*p.ui, true);
+}
+
+TEST_CASE("bar boundaries: at a person's pace, every word of mL on a pour's bars is drawn left of the mL column, whichever side the bar is (Stage 1665)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, {"to": "experiment:layers", "button": "click"},
+		{"to": "view:whole", "frames": 20, "button": "click"}, {"to": "item:green", "frames": 20, "button": "click"}, {"to": "item:beaker", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 60}]})", play, why), why);
+	while (play.next(*ui)) {
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+		REQUIRE_MESSAGE(play.missed().empty(), play.missed());
+	}
+	mL_words_left_of_the_mL_column(*ui, false);
+}

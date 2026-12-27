@@ -639,13 +639,11 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	// it's empty", and its text "white with a black outline") Nothing behind it: what is written is white edged in
 	// black, what is marked edged in black, so each is read on the wall and on the bench alike
 	const float left = bar.left, top = bar.top();
-	// (Stage 381) its writing on its side away from its vessel: a bar left of it is written to its left, its marks
-	// from its right side, as in a mirror (a text's width as the screen's font has it, near enough: 0.58 of its size a
-	// character)
-	const bool right = bar.out > 0;
+	// (Stage 1665, the user) its writing always left of the mL column, as the screen's font has a text's width, near
+	// enough: 0.58 of its size a character
 	const float rx = left + BAR_W + BAR_SIDE_GAP; // (Stage 1665) the layers' column, right of the mL column; the writing is out of the pair
 	const auto out_x = [&](float off, const std::string &s, float size) {
-		return right ? left + BAR_FULL + off : left - off - 0.58f * size * static_cast<float>(s.size());
+		return left - off - 0.58f * size * static_cast<float>(s.size()); // (Stage 1665, the user: every mL word left of the mL column)
 	};
 	const auto edged_text = [&](float x, float y, const std::string &s, uint32_t colour, float size) {
 		for (int dx = -1; dx <= 1; ++dx) {
@@ -836,11 +834,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	}
 	for (const Note &n : notes) {
 		if (n.y != ty) {
-			if (right) {
-				edged_line(left + BAR_FULL, n.y, 4, BAR_WRITING); // (outside the pair: never across the layers' column)
-			} else {
-				edged_line(left - 4, n.y, 4, BAR_WRITING); // (a stub out of the bar: never over its numbers)
-			}
+			edged_line(left - 4, n.y, 4, BAR_WRITING); // (a stub out of the mL column, on its left: never over its numbers)
 		}
 		edged_text(out_x(BAR_LABELS, n.says, 13), n.y + 5, n.says, n.colour, 13);
 	}
@@ -855,7 +849,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 			if (m.rank == 0 && px_apart < 2.0f) {
 				continue; // (lines closer than two pixels: the longer ones alone)
 			}
-			edged_line(right ? left : left + BAR_W - long_px, y, long_px, ink);
+			edged_line(left, y, long_px, ink);
 			if (m.label >= 0.0) {
 				const std::string number = text_of("%g", m.label);
 				edged_text(out_x(5, number, 12), y + 4, number, BAR_WRITING, 12);

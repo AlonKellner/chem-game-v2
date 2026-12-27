@@ -26,4 +26,9 @@ preview read the mL column only, up to half the gap (S2c reads the layers' colum
 Fail first: before, no second column (side 1 has no lines). 1658's tests read the mL column (`marks_of(ui, 0)`).
 No record moves. Next: S2c (the target by side, settle, pour stops at a right-side boundary).
 
-Left, named so it is not lost: over a dry powder the card says "its liquid" (main's wording, for S3's card). The focus-outline test's mask in `test_booknotes.cpp` grows from 44 to 80 px: exactly the second column and its margins, as the user's word asks (Inbox to weigh).
+## Round two (the inbox, request 1827; the user's word: mL left, layers right)
+
+- The focus-outline test's mask stays 44 px; a second 28 px mask covers only the layers' column's own lines, at its exact x (`test_booknotes.cpp`).
+- Every mL word, stub and mark's number stands LEFT of the mL column on every bar and card (`BAR_WRITE` = 120 px of room there): a bar right of its vessel is moved 120 px out, a card is 120 px wider on that side, the standing tap's hover zone covers the room. Test: every word of mL on a card's bar and on a pour's bars is left of a mL column, with its stub at the column's edge (fails with the old words' side).
+- A press on the layers' column of a standing vessel's bar is taken and does nothing until S2c (test in `test_ui_tap_stand.cpp`).
+- Left, named so it is not lost: over a dry powder the card says "its liquid" (main's wording, for S3's card); the bed's slot is not outlined; the layers' column's target interpolation is untested; GAME_SPEC §13 pour-bar text lacks a pointer to §13.26 (S2c).
