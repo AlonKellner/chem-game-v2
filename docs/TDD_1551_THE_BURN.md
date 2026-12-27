@@ -89,3 +89,37 @@ nobody has to guess later.
   75000 x 8.314 = 6.24e5 J/mol, about 1.5e5 cal/mol. A reading of the original is owed. Were those constants wrong,
   every number this stage prints would be wrong together, and the gate test against CENELEC's own thresholds is the
   only thing standing between that and the game -- which is why that test exists.
+
+## What this moves in the records, and why
+
+This stage DOES move golden records -- I expected it to move none, and the branch's own gate proved
+me wrong before the ask. What moved is narrow and worth stating exactly.
+
+Two experiments' records moved: **copper_cycle** (13 readings) and **yield** (33 on the gate's run,
+20 on this branch alone). Every one of them is a NOTICE TIMING and not a measurement.
+`native/game/src/record.cpp` keys each notice as `<its level> <its place> s`, holding how long that
+notice has stood, so these readings are the lab's own speech, not its chemistry:
+
+- copper_cycle: `warning 4 s`, 0 before and 238.5 s now -- a fourth warning-level notice now stands,
+  the hands' own ("Your hands is down to N % of itself. Stop what is hurting them and they come
+  back").
+- yield: `danger 1 s` and `danger 2 s`, 0 before and 171.8 s now -- in that experiment the bar
+  reaches NOUGHT, which speaks at danger ("Your hands is gone").
+
+**NOT ONE chemistry reading moved in either.** No mass, no temperature, no pressure, no
+concentration: I checked every moved line in both, and all of them carry a notice key. Both
+experiments still end well (copper_cycle strict: ok, 44 gestures; yield strict: ok, 54 gestures).
+
+**Why they burn.** Both benches put out no gear at all (`gear` absent from
+`data/benches/copper_cycle.json`), so the person CANNOT put gloves on, and both experiments handle
+hot glassware. The bar then drains exactly as this stage's own figures say: against 78 °C
+borosilicate it is half gone in 10.8 s and empty in 21.6 s.
+
+**What follows, beyond this stage.** Every experiment in the catalogue that handles hot glass now
+burns the hands, for the same reason. Nothing breaks -- a bar at nought warns and no more until the
+hood's stage (GAME_SPEC §13.24, q1171), and the chemistry is untouched -- but whether those benches
+should carry gloves is a question this stage does not answer and should not decide alone.
+
+One part of this reads harsher than it is: a vessel at only 45 °C also drains the bar, slowly, over
+a long experiment. That sounds wrong until one notices CENELEC Guide 29's own 8-hour contact
+threshold is 43 °C. The slow end of this law is the standard's own, and the gate test pins it.

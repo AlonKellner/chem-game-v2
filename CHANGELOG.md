@@ -18,6 +18,12 @@
   every one of its goals asks for, where gloved hands end at exactly 1.
 - Gloves take ALL of the burn, however hot and however long, and never wear out: declared in
   `data/simplifications.json` (`gloves_stop_the_burn`), always too kind and in one direction only.
+- Two golden records move, and only in what the lab SAYS: copper_cycle's `warning 4 s` (0 to 238.5 s,
+  a fourth warning standing) and yield's `danger 1 s` and `danger 2 s` (0 to 171.8 s, the bar at
+  nought). Not one chemistry reading moves in either -- no mass, no temperature, no pressure -- and
+  both experiments still end well. Their benches put out no gear, so the person cannot put gloves on
+  while handling hot glass; whether the catalogue's benches should carry gloves is not this stage's
+  to settle.
 - `data/burn.json`, new, every number sourced in `data/sources.json`: the skin's own conductivity, capacity and
   density and the four material groups from CENELEC Guide 29's Annex C and Table A.1; the hand's undisturbed 29.1 °C
   from a study of about 6000 hand readings, taken over the trunk's 33.5-36.9 °C because the law is steep in it; the
