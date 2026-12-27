@@ -1473,7 +1473,7 @@ the mask is the new piece, and the hood. Mishap designs the gear (asked of the u
 **The hot crucible (the user, 2026-12-26 15:10: "78 C glass beaker, 400 C crucible to 70"; added in Stage 1629):** 2a's hot item is a 78 C glass
 beaker (its wall measured by Mishap, Stage 1551); the 400 C crucible, just off the flame, that the walk-through of 2a first had, belongs to
 70. The burner's crucible goes with it: carried bare-handed, the hands' bar falls fast (a crucible at 400 C is far above any skin's limit;
-glass skin damage begins at 70 C in 10 s, NASA OCHMO-TB-009), carried with gloves it does not. It is built with 70, last in the safety
+glass skin damage begins at 70 C in 10 s, NASA OCHMO-TB-009). The plain gloves of 2a are no guard at 400 C (a common lab glove melts or burns there): what holds it is crucible tongs, a tool, or a heat-resistant glove, a piece the gear lacks; Mishap chooses, with the user. It is built with 70, last in the safety
 track, after the hood.
 
 ### 71. The base that leaves (R)
