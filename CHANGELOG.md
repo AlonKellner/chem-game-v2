@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-27, Stage 1653; the game reports its own frame times)
-
-- `docs/TDD_1653_FRAME_LOG.md`. F3 shows a corner overlay (fps, ms mean/p95/max, window pixels, display scale, load average),
-  off as opened; a ring of the last 600 frames is kept and written to `<cache>/chem-game-v2/frame_log/<stamp>_<n>.json` when
-  the overlay goes off, on F4 and at exit. Every save is a new file (`<stamp>_<n>.json`), said in the corner for 3 s; each second of frame time carries the machine's load
-  and this process's own CPU. It shows the user's own frame time at their window, scale and load; it does not split a frame by part (the game's CPU work, the pass). No behaviour moves.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -283,6 +276,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1672.3 (2026-12-27, Stage 1653; the game reports its own frame times)
+
+- `docs/TDD_1653_FRAME_LOG.md`. F3 shows a corner overlay (fps, ms mean/p95/max, window pixels, display scale, load average),
+  off as opened; a ring of the last 600 frames is kept and written to `<cache>/chem-game-v2/frame_log/<stamp>_<n>.json` when
+  the overlay goes off, on F4 and at exit. Every save is a new file (`<stamp>_<n>.json`), said in the corner for 3 s; each second of frame time carries the machine's load
+  and this process's own CPU. It shows the user's own frame time at their window, scale and load; it does not split a frame by part (the game's CPU work, the pass). No behaviour moves.
 
 ## 0.1672.2 (2026-12-27, Stage 1648; a puzzle's number is its place in the sequence)
 
