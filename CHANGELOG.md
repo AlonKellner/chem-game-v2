@@ -275,6 +275,17 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1628.1 (2026-12-27, Stage 1628; a sign-off is signed by main's tools)
+
+- **`make inbox-decide` runs on main's own tools**: an older checkout of main is moved to main first, and from any other tree nothing is
+  signed (tools only; `docs/TDD_1628_SIGNED_BY_MAINS_TOOLS.md`). The inbox's worktree had signed for a morning without the day's rules.
+
+## 0.1627.1 (2026-12-27, Stage 1627; a sign-off's gate is looked for)
+
+- **`make ask` finds the gate that judged what is asked, and says so; a request that claims one that did not pass is refused** (tools
+  only; `docs/TDD_1627_THE_GATE_LOOKED_FOR.md`): Stage 1615 was signed on the words "Branch gate passed", and none had. The inbox's
+  signature looks again.
+
 ## 0.1624.1 (2026-12-27, Stage 1623; a balloon's neck rolled onto a mouth, a vessel made where another lay its own to every kept answer)
 
 - **A balloon put on a mouth rolls its neck onto it** (GAME_SPEC §13 "A balloon's shape", SM1;

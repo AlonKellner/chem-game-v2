@@ -207,6 +207,8 @@ def self_test():
     here = os.path.join(R.ROOT, R.DIR)
     was = (R.REPO, R.PROJECTS, os.environ.get("CHEM_INBOX"))
     kernel_run.said = lambda *a, **k: (True, "")  # (Stage 1599: its own test's)
+    import ask_gate
+    ask_gate.off_for_tests()  # (Stage 1627: the same)
     with tempfile.TemporaryDirectory() as d:
         t = Bench(d)
         R.REPO, R.PROJECTS = t.repo, t.projects
