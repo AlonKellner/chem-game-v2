@@ -386,3 +386,34 @@ TEST_CASE("bar boundaries: at a person's pace, the layers' column over a bed tel
 	CHECK_MESSAGE(wet.none_first, "nothing told over the wet bed's vessel above it");
 	CHECK_MESSAGE(wet.layers_tell, "a wet bed's slot tells");
 }
+
+TEST_CASE("bar boundaries: at a person's pace, the layers' column over a bed under two liquids tells the bottom layer at the bed's slot (Stage 1665)") {
+	std::unique_ptr<lab::Ui> ui = bench_hovered(R"({"id": "v", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22], "layers": [
+		{"cyclohexane": {"g": 25.0}}, {"water": {"g": 60.0}, "quartz": {"g": 60.0, "particles": 10000000}}]})");
+	const lab::LabView v = ui->lab().view();
+	const auto it = std::find_if(v.items.begin(), v.items.end(), [](const lab::ItemView &i) { return i.id == "v"; });
+	REQUIRE(it != v.items.end());
+	REQUIRE_MESSAGE(it->layers.size() == 2, "two layers: ", it->layers.size());
+	const Marks by = marks_of(*ui, 1);
+	REQUIRE(!by.fills.empty());
+	// the lowest fill of the layers' column is the bed's slot (or the bottom layer's when the bed has none): the card says "layer 2 of 2"
+	const lab::DrawCommand *low = &by.fills[0];
+	for (const lab::DrawCommand &c : by.fills) {
+		if (c.y > low->y) {
+			low = &c;
+		}
+	}
+	for (int k = 0; k < 90; ++k) {
+		ui->pointer(low->x + 0.5f * low->w, low->y + 0.5f * low->h, false);
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+	}
+	bool bottom = false;
+	const lab::DrawList &d = ui->draw();
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && c.first >= 0 && static_cast<size_t>(c.first) < d.text.size()) {
+			bottom = bottom || std::string(d.text.c_str() + c.first).rfind("layer 2 of 2", 0) == 0;
+		}
+	}
+	CHECK_MESSAGE(bottom, "the lowest slot tells layer 2 of 2, the bottom");
+}
