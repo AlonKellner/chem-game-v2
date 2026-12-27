@@ -14,9 +14,13 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <set>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -43,6 +47,29 @@ std::optional<std::string> data_file(const std::string &path) {
 }
 
 } // namespace
+
+TEST_CASE("shares: the first reason whose being on lets it play is found, the same on any threads, and none is begun once it is known (Stage 1660)") {
+	for (const int jobs : { 1, 2, 4, 8 }) {
+		for (const std::vector<size_t> &play : { std::vector<size_t>{ 1, 10, 22 }, { 0 }, { 33 }, { 7, 8 }, {} }) { // (the first: copper_cycle's own round of 34)
+			std::atomic<int> asked{ 0 };
+			const size_t first = lab::shares::first_that_plays(34, jobs, [&](size_t i) {
+				++asked;
+				const bool yes = std::find(play.begin(), play.end(), i) != play.end();
+				std::this_thread::sleep_for(std::chrono::milliseconds(i % 3 == 1 ? 6 : 2)); // (a later one may end before an earlier)
+				return yes;
+			});
+			CHECK(first == (play.empty() ? 34 : play.front()));
+			CHECK(asked.load() >= static_cast<int>(std::min<size_t>(first + 1, 34)));
+			if (jobs == 1) {
+				CHECK(asked.load() == static_cast<int>(std::min<size_t>(first + 1, 34)));
+			}
+			if (!play.empty() && play.front() == 1) {
+				CHECK(asked.load() < 34);
+			}
+		}
+	}
+	CHECK(lab::shares::first_that_plays(0, 4, [](size_t) { return true; }) == 0);
+}
 
 TEST_CASE("shares: Shapley's values at their closed forms: additive, an interaction split evenly, a dummy, and efficiency (Stage 332)") {
 	// additive: each its own

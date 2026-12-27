@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <mutex>
 #include <regex>
 
 namespace lab::flame {
@@ -156,11 +157,8 @@ std::array<double, KEPT_N> kept_table(double a) {
 
 const std::array<double, KEPT_N> &kept_at(int k) {
 	static std::array<std::array<double, KEPT_N>, KEPT_AS> tables{};
-	static std::array<bool, KEPT_AS> made{};
-	if (!made[static_cast<size_t>(k)]) {
-		tables[static_cast<size_t>(k)] = kept_table(KEPT_A[k]);
-		made[static_cast<size_t>(k)] = true;
-	}
+	static std::array<std::once_flag, KEPT_AS> made; // (Stage 1676: a recording's playback has a lab on a thread of its own)
+	std::call_once(made[static_cast<size_t>(k)], [&] { tables[static_cast<size_t>(k)] = kept_table(KEPT_A[k]); });
 	return tables[static_cast<size_t>(k)];
 }
 

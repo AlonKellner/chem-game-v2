@@ -733,6 +733,11 @@ const Object &command() {
 			K("about", BOOL).d("by hand: about that much, missed by the seed"),
 			K("gentle", BOOL).d("(Stage 47) down the wall, laid as a layer of its own"),
 		} };
+	static const Object drop{ .name = "drop",
+		.keys = {
+			K("from", STRING).req().d("(Stage 1631) a dropper, a pipette or a burette: one press of its bulb"),
+			K("to", STRING).d("the vessel the drop falls into (none: the one it is held over)"),
+		} };
 	static const Object tip{ .name = "tip",
 		.keys = {
 			K("from", STRING).req().d("(Stage 50) the vessel tipped"),
@@ -1006,6 +1011,7 @@ const Object &command() {
 			{ "cap", &cap },
 			{ "pump", &pump },
 			{ "pour", &pour },
+			{ "drop", &drop },
 			{ "tip", &tip },
 			{ "fill", &fill_to },
 			{ "under", &under },
@@ -1336,7 +1342,7 @@ const Object &experiments() {
 			K("section", STRING).d("(Stage 1174) a puzzle's section, by its id"),
 			K("hints", ARRAY).el(STRING).d("(Stage 1174) a puzzle's hints, asked for one at a time (session Puzzle's help layer)"),
 			K("explain", STRING).d("(Stage 1174) a puzzle's optional walk-through of its solution"),
-			K("number", INTEGER | STRING).d("(Stage 1365) a puzzle's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md, shown before its title; (Stage 1470) or its digits and one lower-case letter, \"19a\", until the one renumbering"),
+			K("number", INTEGER | STRING).d("(Stage 1365) a puzzle's walk-through label: its heading's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md; (Stage 1470) or its digits and one lower-case letter, \"19a\"; (Stage 1648) not shown: the screen numbers a puzzle by its place in the list"),
 		} };
 	static const Object section{ .name = "a section of the puzzles",
 		.keys = {

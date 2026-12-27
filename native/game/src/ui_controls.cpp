@@ -284,6 +284,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench) const -> int
 }
 
 auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_front, bool grown) const -> int {
+	++item_asks;
 	int nearest = -1;
 	float nearest_d = 0.0f;
 	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
@@ -1065,7 +1066,7 @@ auto Ui::Impl::chip_hold_frame() -> void {
 }
 
 auto Ui::Impl::type_amount(Ui::Key key, uint32_t codepoint) -> void {
-	if (from >= 0 && view.items[static_cast<size_t>(from)].kind == "burner") { // (Stage 783: no amount to type)
+	if (from >= 0 && (view.items[static_cast<size_t>(from)].kind == "burner" || has_chip("drop"))) { // (Stage 783: no amount to type; Stage 1664: nor for a dropper's drops)
 		panel = key != Ui::KeyEscape;
 		return;
 	}
@@ -1555,7 +1556,7 @@ auto Ui::Impl::pour_bar() const -> std::optional<Bar> {
 	bar.out = -pour_side;
 	bar.foot = sy(bar_pivot_y);
 	const float pivot = sx(bar_pivot_x), r = std::fabs(sx(bar_pivot_x + bar_turn_r) - pivot);
-	bar.left = bar.out > 0 ? pivot + r + BAR_GAP : pivot - r - BAR_GAP - BAR_W;
+	bar.left = bar.out > 0 ? pivot + r + BAR_GAP + BAR_WRITE : pivot - r - BAR_GAP - BAR_FULL;
 	return bar;
 }
 
@@ -1576,7 +1577,7 @@ auto Ui::Impl::into_bar() const -> std::optional<Bar> {
 	const Rect over = rect(pour_over);
 	bar.out = pour_side;
 	bar.foot = sy(over.y) + BAR_PX;
-	bar.left = bar.out > 0 ? sx(over.x + over.w) + BAR_GAP : sx(over.x) - BAR_GAP - BAR_W;
+	bar.left = bar.out > 0 ? sx(over.x + over.w) + BAR_GAP + BAR_WRITE : sx(over.x) - BAR_GAP - BAR_FULL;
 	return bar;
 }
 

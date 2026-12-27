@@ -631,7 +631,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	}
 }
 
-auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed) -> void {
+auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined) -> void {
 	const ItemView &v = view.items[static_cast<size_t>(bar.item)];
 	const glass::Vessel *g = bar.g;
 	const double capacity = bar.capacity;
@@ -639,12 +639,11 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	// it's empty", and its text "white with a black outline") Nothing behind it: what is written is white edged in
 	// black, what is marked edged in black, so each is read on the wall and on the bench alike
 	const float left = bar.left, top = bar.top();
-	// (Stage 381) its writing on its side away from its vessel: a bar left of it is written to its left, its marks
-	// from its right side, as in a mirror (a text's width as the screen's font has it, near enough: 0.58 of its size a
-	// character)
-	const bool right = bar.out > 0;
+	// (Stage 1665, the user) its writing always left of the mL column, as the screen's font has a text's width, near
+	// enough: 0.58 of its size a character
+	const float rx = left + BAR_W + BAR_SIDE_GAP; // (Stage 1665) the layers' column, right of the mL column; the writing is out of the pair
 	const auto out_x = [&](float off, const std::string &s, float size) {
-		return right ? left + BAR_W + off : left - off - 0.58f * size * static_cast<float>(s.size());
+		return left - off - 0.58f * size * static_cast<float>(s.size()); // (Stage 1665, the user: every mL word left of the mL column)
 	};
 	const auto edged_text = [&](float x, float y, const std::string &s, uint32_t colour, float size) {
 		for (int dx = -1; dx <= 1; ++dx) {
@@ -663,7 +662,9 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	// (Stage 779, inbox request 587, the user: "I like the pouring bar better ... make it look more aligned with the look of the
 	// rest of the mockup") its outline the mockup's soft white, two pixels, its corners rounded as the cards' are; see-through
 	// where it is empty, as the user asked of it (2026-12-09)
-	rounded_outline(Rect{ left, top, BAR_W, bar.px }, frame == GUIDE ? rgba(230, 232, 235) : frame, 6.0f, 2.0f); // (first: what follows is the bar's own)
+	const uint32_t frame_colour = frame == GUIDE ? rgba(230, 232, 235) : frame;
+	rounded_outline(Rect{ left, top, BAR_W, bar.px }, frame_colour, 6.0f, 2.0f); // (first: what follows is the bar's own)
+	rounded_outline(Rect{ rx, top, BAR_W, bar.px }, frame_colour, 6.0f, 2.0f);
 	// its liquid: its layers from the bottom (the view's are from the top), each its colour as the pass has it
 	std::vector<double> layers;
 	if (!v.layers.empty()) {
@@ -687,6 +688,14 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	for (double &ml : layers) {
 		ml = liquids > 0.0 ? ml * over_bed / liquids : 0.0;
 	}
+	struct Band {
+		int k;
+		float hi, lo;
+		uint32_t colour;
+		size_t slot; // its place in the layers' column from the bottom
+	};
+	std::vector<uint32_t> bound_colours; // (the colour of what ends at each bound)
+	std::vector<Band> bands;
 	double under = 0.0;
 	std::vector<double> bounds; // (each layer's top: the boundaries between its liquids, and its surface)
 	if (bed_ml > 0.0) {
@@ -696,6 +705,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		}
 		under = bed_ml;
 		bounds.push_back(std::min(under, capacity));
+		bound_colours.push_back(bed);
 	}
 	for (size_t k = 0; k < layers.size(); ++k) {
 		// (Stage 381) each layer its band's colour from the bottom; where the scene was made with a layer more or fewer
@@ -708,12 +718,90 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		under += layers[k];
 		if (layers[k] > 0.0) {
 			bounds.push_back(std::min(under, capacity));
+			bands.push_back(Band{ static_cast<int>(k), std::min(hi, lo), lo, colour, bounds.size() - 1 });
+			bound_colours.push_back(colour);
+		}
+	}
+	// (Stage 1658, the user's play of 2026-12-27, item 5d: "clear boundaries even between same-colour layers") a 1 px line of
+	// the ink that contrasts with the two layers it divides between every two of them (and the bed and the liquid over it):
+	// the layers' colours may be one, their boundary is not; the layer the pointer is on is outlined in the same ink
+	const auto luma = [](uint32_t c) { return (0.299 * static_cast<double>(c >> 24) + 0.587 * static_cast<double>((c >> 16) & 0xff) + 0.114 * static_cast<double>((c >> 8) & 0xff)) / 255.0; };
+	const auto ink_for = [&](uint32_t a, uint32_t b) { return 0.5 * (luma(a) + luma(b)) > 0.5 ? rgba(24, 28, 34, 230) : rgba(250, 250, 252, 230); };
+	for (size_t k = 0; k + 1 < bounds.size(); ++k) {
+		const float y = bar.y_of(bounds[k]);
+		rect_fill(Rect{ left + 1, y - 0.5f, BAR_W - 2, 1.0f }, ink_for(bound_colours[k], bound_colours[k + 1]));
+	}
+	// (Stage 1665, the user, 2026-12-27: "each bar to have two copies or sides, with a small gap ... the other has evenly spaced
+	// layers") the right side: the bed, each layer and the air over them one slot each, all of one height, each filled to its
+	// colour, a line between every two; `layer_y` is a volume's height on it
+	std::vector<double> edges{ 0.0 };
+	for (double b : bounds) {
+		edges.push_back(b);
+	}
+	if (edges.back() < capacity - 1e-9) {
+		edges.push_back(capacity); // (the air over the liquid: a slot unfilled)
+	}
+	const size_t slots = edges.size() - 1;
+	const float slot_px = bar.px / static_cast<float>(std::max<size_t>(slots, 1));
+	// (Stage 1665) what each slot holds, from the foot, for the pointer to read as drawn: the bed's slot the lowest layer's, a layer's
+	// slot its index in the view's layers (from the top; 0 for one liquid), the air's slot -1
+	{
+		std::vector<int> &held = slot_layers[bar.item];
+		held.assign(slots, -1);
+		const int count = static_cast<int>(layers.size());
+		for (const Band &b : bands) {
+			held[std::min(b.slot, slots - 1)] = v.layers.empty() ? 0 : count - 1 - b.k;
+		}
+		if (bed_ml > 0.0 && !held.empty()) {
+			// (the bed's slot: the lowest layer with liquid, or the lowest layer when none; 0 for one liquid)
+			int lowest = v.layers.empty() ? 0 : count - 1;
+			for (size_t k = v.layers.size(); k-- > 0;) {
+				if (v.layers[k].liquid_ml > 0.0) {
+					lowest = static_cast<int>(k);
+					break;
+				}
+			}
+			held[0] = lowest;
+		}
+	}
+	const auto layer_y = [&](double ml) {
+		ml = std::clamp(ml, 0.0, capacity);
+		size_t i = 0;
+		while (i + 1 < slots && ml > edges[i + 1]) {
+			++i;
+		}
+		const double span = edges[i + 1] - edges[i];
+		const double frac = span > 0.0 ? std::clamp((ml - edges[i]) / span, 0.0, 1.0) : 0.0;
+		return bar.foot - (static_cast<float>(i) + static_cast<float>(frac)) * slot_px;
+	};
+	for (size_t i = 0; i < bound_colours.size() && i < slots; ++i) {
+		rect_fill(Rect{ rx + 1, bar.foot - static_cast<float>(i + 1) * slot_px, BAR_W - 2, slot_px }, bound_colours[i]);
+	}
+	for (size_t i = 0; i < bound_colours.size() && i + 1 < slots; ++i) { // (the top layer and the air over it included)
+		const uint32_t over = i + 1 < bound_colours.size() ? bound_colours[i + 1] : bound_colours[i];
+		rect_fill(Rect{ rx + 1, bar.foot - static_cast<float>(i + 1) * slot_px - 0.5f, BAR_W - 2, 1.0f }, ink_for(bound_colours[i], over));
+	}
+	if (outlined >= 0 && v.layers.size() > 1) {
+		const int want = static_cast<int>(v.layers.size()) - 1 - outlined;
+		for (const Band &b : bands) {
+			if (b.k == want && slot_px >= 2.0f) {
+				outline(Rect{ rx + 2, bar.foot - static_cast<float>(b.slot + 1) * slot_px + 1, BAR_W - 4, slot_px - 1 }, ink_for(b.colour, b.colour), 2.0f);
+			}
+		}
+	}
+	if (outlined >= 0 && v.layers.size() > 1) {
+		const int want = static_cast<int>(v.layers.size()) - 1 - outlined; // (the view's layers are from the top, the bar's from the bottom)
+		for (const Band &b : bands) {
+			if (b.k == want && b.lo - b.hi >= 2.0f) {
+				outline(Rect{ left + 2, b.hi + 1, BAR_W - 4, b.lo - b.hi - 1 }, ink_for(b.colour, b.colour), 2.0f);
+			}
 		}
 	}
 	// the target: a level line across the bar, inside it (the user, 2026-12-09: "always horizontal ... on the bar, along
 	// its width")
 	const float ty = bar.y_of(target_ml);
 	edged_line(left + 1, ty, BAR_W - 2, line);
+	edged_line(rx + 1, layer_y(target_ml), BAR_W - 2, line); // (the same target on the layers' side)
 	// (the user, 2026-12-09) beyond its numbers: the target's volume, each boundary between its liquids and its surface,
 	// and what it holds to its brim; each as its marks read it, the nearer to another left out (the target's first)
 	struct Note {
@@ -746,7 +834,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	}
 	for (const Note &n : notes) {
 		if (n.y != ty) {
-			edged_line(right ? left + BAR_W : left - 4, n.y, 4, BAR_WRITING); // (a stub out of the bar: never over its numbers)
+			edged_line(left - 4, n.y, 4, BAR_WRITING); // (a stub out of the mL column, on its left: never over its numbers)
 		}
 		edged_text(out_x(BAR_LABELS, n.says, 13), n.y + 5, n.says, n.colour, 13);
 	}
@@ -761,7 +849,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 			if (m.rank == 0 && px_apart < 2.0f) {
 				continue; // (lines closer than two pixels: the longer ones alone)
 			}
-			edged_line(right ? left : left + BAR_W - long_px, y, long_px, ink);
+			edged_line(left, y, long_px, ink);
 			if (m.label >= 0.0) {
 				const std::string number = text_of("%g", m.label);
 				edged_text(out_x(5, number, 12), y + 4, number, BAR_WRITING, 12);

@@ -183,10 +183,10 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 			act({ { "do", "sample" }, { t.kind, t.id }, { "from", v.id } });
 		} else if (has_outlet(v) && t.kind == "vessel" && !residue_only(v)) {
 			// (Stage 52) a pipette, empty, draws to its mark from what it is dipped into; full, or a burette, stands on
-			// the vessel, its tip in the mouth, and drains into it. (Stage 85) Empty is no more than its tolerance: what
+			// the vessel, its tip in the mouth, and drains into it. (Stage 85, 1631) Empty is no more than its `empty_ml` (a pipette's tolerance; a dropper's, under a drop): what
 			// stays in a drained tip, a few hundredths of a microlitre, is not a pipette to drain again
-			const glass::Vessel *made = v.glassware == "pipette" ? glass::find(v.glassware, v.nominal_ml) : nullptr;
-			if (made != nullptr && !(v.condensed_ml > made->tolerance_ml)) {
+			const glass::Vessel *made = glass::drawing(v.glassware, v.nominal_ml);
+			if (made != nullptr && !(v.condensed_ml > made->empty_ml)) {
 				// (Stage 474) its tip in the liquid: drawn where it stands
 				const std::optional<double> at = tip_mm(index, target, y - grab_y + rect(index).h); // (its rect's size; it is let go)
 				act(at ? json{ { "do", "fill" }, { "item", v.id }, { "from", t.id }, { "at_mm", *at } } : json{ { "do", "fill" }, { "item", v.id }, { "from", t.id } });
@@ -392,7 +392,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 		return;
 	}
 	if (panel) {
-		if (pour_slider().has(x, y) && view.items[static_cast<size_t>(from)].kind != "burner" && view.items[static_cast<size_t>(from)].liquid_ml > 0.0) {
+		if (pour_slider().has(x, y) && view.items[static_cast<size_t>(from)].kind != "burner" && !has_chip("drop") && view.items[static_cast<size_t>(from)].liquid_ml > 0.0) {
 			if (guided() && !asks_click("panel:pour") && !asks_click("panel:slider@")) {
 				not_now();
 				return;
@@ -479,6 +479,16 @@ auto Ui::Impl::press(float x, float y) -> void {
 			if (allowed_click("panel:bridge") && act({ { "do", "bridge" }, { "item", name }, { "from", id(from) }, { "to", id(to) } })) {
 				panel = false;
 				put_back();
+			}
+			return;
+		}
+		if (has_chip("drop") && chip_rect("drop").has(x, y)) { // (Stage 1664) one press of a dropper's bulb: one drop; the chips stay for the next press
+			if (allowed_click("panel:drop")) {
+				act({ { "do", "drop" }, { "from", id(from) }, { "to", id(to) } });
+				if (!has_chip("drop")) { // (the last drop went: nothing to press, nothing to type; it is put back as the heat chip's is)
+					panel = false;
+					put_back();
+				}
 			}
 			return;
 		}

@@ -1039,6 +1039,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			// how far along it the reading is, to a tenth of a division (one digit past the scale, as it is read)
 			if (g != nullptr && g->tolerance_ml > 0.0) {
 				v.tolerance_ml = g->tolerance_ml;
+				v.classed = g->classed;
 				v.graduation_ml = g->graduation_ml;
 				if (g->mark) {
 					v.mark_ml = m.mark_ml(item);

@@ -343,7 +343,7 @@ doc::Runs procedure_worded(std::string_view command_json) {
 bool procedure_reads(std::string_view command_json) {
 	const json c = parsed(command_json);
 	const std::string verb = str(c, "do");
-	static const char *const READS[] = { "pour", "tip", "fill", "hold", "invert", "unpour", "under", "undrain", "cap" };
+	static const char *const READS[] = { "pour", "drop", "tip", "fill", "hold", "invert", "unpour", "under", "undrain", "cap" };
 	if (verb == "pour" && c.contains("rate")) {
 		return false; // (a hand's pour: read at its hold and its end)
 	}
@@ -539,6 +539,18 @@ std::vector<ProcedureLine> procedure_lines(const std::vector<ProcedureEntry> &pr
 				}
 				open.erase(it);
 			}
+			continue;
+		}
+		if (verb == "drop") { // (Stage 1631) presses of a dropper's bulb: how many, and what they moved
+			const std::string from = str(c, "from");
+			doc::Runs r{ text("pressed "), name(from), text(e.count == 1 ? " over " : " " + std::to_string(e.count) + " times over "), name(str(c, "to")) }; // (presses, not drops: an empty press is one too)
+			const doc::Runs amount = moved(held_of(e, from), held_of(e, from));
+			if (!amount.empty()) {
+				r.push_back(text(": "));
+				r.insert(r.end(), amount.begin(), amount.end());
+			}
+			lines.push_back({ e.ticks, e.until, std::move(r) });
+			dropped.push_back(false);
 			continue;
 		}
 		if (verb == "pour" || verb == "tip") {

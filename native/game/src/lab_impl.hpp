@@ -950,13 +950,13 @@ inline double mol_of(const SpeciesTable &table, SpeciesId id, const json &amount
 bool kind_size(std::string_view kind, int &w, int &h);
 inline void default_size(const std::string &kind, double volume_ml, bool condenser, int &w, int &h, const std::string &glassware = "") {
 	// tall glassware (Stage 52): a burette, a pipette, a cylinder, a volumetric flask stand on narrow, tall footprints
-	if (kind == "vessel" && (glassware == "burette" || glassware == "pipette" || glassware == "measuring_cylinder" || glassware == "volumetric_flask" || glassware == "test_tube" || glassware == "thermometer" || glassware == "centrifuge_tube" || glassware == "ultracentrifuge_tube" || glassware == "sector_cell")) {
+	if (kind == "vessel" && (glassware == "burette" || glassware == "pipette" || glassware == "dropper" || glassware == "measuring_cylinder" || glassware == "volumetric_flask" || glassware == "test_tube" || glassware == "thermometer" || glassware == "centrifuge_tube" || glassware == "ultracentrifuge_tube" || glassware == "sector_cell")) {
 		// (Stage 71) a test tube: one square wide; (Stage 423) a centrifuge tube as one
 		w = glassware == "test_tube" || glassware == "thermometer" || glassware == "centrifuge_tube" || glassware == "ultracentrifuge_tube" || glassware == "sector_cell" ? 1 : 2;
-		w = glassware == "pipette" && volume_ml < 1.0 ? 1 : w; // (Stage 508) a micropipette: 125 mm of capillary
+		w = (glassware == "pipette" && volume_ml < 1.0) || glassware == "dropper" ? 1 : w; // (Stage 508) a micropipette: 125 mm of capillary
 		// (Stage 100) a thermometer: its bulb and its stem over it, 22 cm
 		// (Stage 508) an ultracentrifuge's tube: 51 mm and its cap
-		h = glassware == "sector_cell" ? 1 : glassware == "pipette" && volume_ml < 1.0 ? 5 : glassware == "ultracentrifuge_tube" ? 3 : glassware == "burette" ? 12 : glassware == "pipette" ? 11 : glassware == "thermometer" ? 7 : glassware == "test_tube" || glassware == "centrifuge_tube" ? 6 : volume_ml > 50.0 ? 8 : 6;
+		h = glassware == "sector_cell" ? 1 : glassware == "pipette" && volume_ml < 1.0 ? 5 : glassware == "dropper" ? 6 : glassware == "ultracentrifuge_tube" ? 3 : glassware == "burette" ? 12 : glassware == "pipette" ? 11 : glassware == "thermometer" ? 7 : glassware == "test_tube" || glassware == "centrifuge_tube" ? 6 : volume_ml > 50.0 ? 8 : 6;
 		return;
 	}
 	if (kind == "vessel" && glassware == "separating_funnel") {
@@ -2688,6 +2688,7 @@ struct Lab::Impl {
 	bool cmd_cap(const json &c, std::string &why);
 	bool cmd_pump(const json &c, std::string &why);
 	bool cmd_pour(const json &c, std::string &why);
+	bool cmd_drop(const json &c, std::string &why); // (Stage 1631)
 	bool cmd_tip(const json &c, std::string &why);
 	bool cmd_fill(const json &c, std::string &why);
 	bool cmd_under(const json &c, std::string &why);

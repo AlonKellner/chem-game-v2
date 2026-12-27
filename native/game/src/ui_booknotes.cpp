@@ -535,9 +535,11 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 	const std::vector<int> shown = hud_items();
 	const auto showing_card = [&](int k) { return std::find(shown.begin(), shown.end(), k) != shown.end(); };
 	for (const auto &[k, bar] : hud_bars) { // (on a card's bar: the layer at its height)
-		if (showing_card(k) && Rect{ bar.left - 6.0f, bar.top(), BAR_W + 12.0f, bar.px }.has(x, y) && k < static_cast<int>(view.items.size())) {
+		if (showing_card(k) && Rect{ bar.left - 6.0f, bar.top(), BAR_FULL + 12.0f, bar.px }.has(x, y) && k < static_cast<int>(view.items.size())) {
 			want = k;
-			layer = layer_at_ml(view.items[static_cast<size_t>(k)], bar.ml_at(y));
+			const ItemView &iv = view.items[static_cast<size_t>(k)];
+			// (Stage 1665) the layers' column: its slot's layer, the bed's slot the bottom layer's, the air's none
+			layer = x >= bar.left + BAR_W + 0.5f * BAR_SIDE_GAP ? layer_at_slot(k, bar, y) : layer_at_ml(iv, bar.ml_at(y));
 			found = true;
 			break;
 		}
@@ -600,6 +602,19 @@ auto Ui::Impl::hud_hover_settle() -> void {
 	hud_pending = HUD_NONE;
 	hud_layer_of = hud_pending_layer >= 0 && hud_hover >= 0 ? hud_hover : -1;
 	hud_layer = hud_layer_of >= 0 ? hud_pending_layer : -1;
+}
+
+// (Stage 1665) the layer in the slot at height y of a bar's layers' column, as `paint_bar` last drew its slots (the bed's, each
+// layer's with liquid, the air's, all of one height; it gives the one list both read): -1 in the air or when it was not painted
+auto Ui::Impl::layer_at_slot(int item, const Bar &bar, float y) const -> int {
+	const auto it = slot_layers.find(item);
+	if (it == slot_layers.end() || it->second.empty() || !(bar.px > 0.0f)) {
+		return -1;
+	}
+	const std::vector<int> &held = it->second;
+	const float slot_px = bar.px / static_cast<float>(held.size());
+	const long s = std::clamp(static_cast<long>(std::floor((bar.foot - y) / slot_px)), 0L, static_cast<long>(held.size()) - 1);
+	return held[static_cast<size_t>(s)];
 }
 
 // (Stage 779) the layer at `ml` up a vessel's column (its liquid's layers from the bottom, each its solution and its solids,
@@ -727,11 +742,11 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		for (const Told *t : rest) {
 			widest = std::max(widest, t->text.size());
 		}
-		const float left = g != nullptr ? 170.0f : 22.0f; // (right of its bar and the bar's notes)
+		const float left = g != nullptr ? 22.0f + BAR_WRITE + BAR_FULL + 16.0f : 22.0f; // (right of its two columns; Stage 1665: the bar's writing is on its left, so the card is wider there)
 		// (Stage 779, inbox request 673, the user: "the details change height and content as the cursor moves onto them") a
 		// vessel's card one size, whatever level it tells: as large as its most lines, so it never moves under the pointer
 		// (its bar with it) as what it tells changes
-		const float w = g != nullptr ? 520.0f : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
+		const float w = g != nullptr ? left + 350.0f : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
 		const float h = g != nullptr ? 118.0f + 22.0f * static_cast<float>(CARD_LINES) + 10.0f : std::max(118.0f + 22.0f * static_cast<float>(rest.size()) + (rest.empty() ? 0.0f : 10.0f), 150.0f);
 		const bool right = e.x + e.w + 48.0f + w <= 1880.0f;
 		const float x = right ? e.x + e.w + 48.0f : e.x - 48.0f - w, y = std::clamp(e.y + e.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h);
@@ -747,13 +762,13 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			bar.capacity = g->capacity();
 			bar.scale = v.print_scale > 0.0 ? v.print_scale : 1.0;
 			bar.out = 1;
-			bar.left = x + 22.0f;
+			bar.left = x + 22.0f + BAR_WRITE;
 			bar.px = h - 40.0f;
 			bar.foot = y + h - 20.0f;
 			const auto c = card_colours.find(v.id);
 			const std::vector<uint32_t> colours = c != card_colours.end() ? c->second.first : std::vector<uint32_t>{ tint.value_or(0xc8dcf0ffu) };
 			const double held = v.held_ml();
-			paint_bar(bar, std::min(held, bar.capacity), text_of("%.0f mL", held * bar.scale), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR);
+			paint_bar(bar, std::min(held, bar.capacity), text_of("%.0f mL", held * bar.scale), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR, hud_layer_of == i ? hud_layer : -1);
 			hud_bars.emplace_back(i, bar);
 		}
 		const auto fit = [](const std::string &t, size_t most) { return t.size() > most ? t.substr(0, most - 1) + "." : t; };

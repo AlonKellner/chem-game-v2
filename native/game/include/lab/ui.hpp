@@ -3,6 +3,7 @@
 #include "lab/a11y.hpp"
 #include "lab/colour_names.hpp"
 #include "lab/export.hpp"
+#include "lab/frame_log.hpp"
 #include "lab/lab.hpp"
 #include "lab/level.hpp"
 #include "lab/procedure.hpp"
@@ -131,8 +132,18 @@ public:
 	// press the focus (a field focused takes them as typed). A press so is the press a click at the focus makes, and
 	// recorded as the pointer's.
 	enum Key : int32_t { KeyText = 0, KeyBackspace = 1, KeyEnter = 2, KeyEscape = 3, KeyUndo = 4, KeyView = 5, KeyTab = 6, KeyBackTab = 7, KeyUp = 8, KeyDown = 9, KeyLeft = 10,
-		KeyRight = 11, KeyMenu = 12 };
+		KeyRight = 11, KeyMenu = 12,
+		KeyFrameLog = 13, KeyFrameLogSave = 14 /* (Stage 1653) F3: the frame-time overlay on or off (its file written as it goes off); F4: the file now */ };
 	void key(Key key, uint32_t codepoint = 0);
+	// (Stage 1653, lab/frame_log.hpp) the host's measured frame (its delta, the window in pixels, the display's scale, the
+	// machine's load: negative unknown) into the ring of the last 600; the overlay (off as opened) shows its statistics in a
+	// corner and draws nothing while off. The file's folder and the name it goes by (<stamp>.json): set by the host; written as
+	// the overlay goes off, by KeyFrameLogSave and by write_frame_log (the host's exit: only once the overlay has been on).
+	void frame_note(const FrameSample &sample);
+	void set_frame_log_dir(const std::string &dir, const std::string &stamp);
+	bool frame_log_shown() const;
+	const FrameLog &frame_log() const;
+	bool write_frame_log(std::string &path, std::string &why, bool only_if_used = false);
 	// The view of the room (GAME_SPEC §13.1, Stage 42): a camera on the bench and the wall above it (Stage 290: the
 	// cabinet and the outbox stay as they are, with the top bar, the readout's column and the panels), from 1x (all of
 	// it) to 16x. Zoomed by `factor` about a point of the screen (what is under it stays under it), moved by a hand's
@@ -198,6 +209,16 @@ public:
 	bool command_running() const;
 	// (Stage 512) the lab's views made on the screen's own thread: none of a frame whose steps a thread ran
 	int64_t views_made() const;
+	// (Stage 1647) how many times a balloon's shape was compared with the one it holds (a test's counter)
+	int64_t balloon_compares() const;
+	// (Stage 1647) the calls that ask a balloon's shape and the hit tests' sweeps over the items; and a test's switch for the
+	// hold as Stage 1429 made it (one entry for an id, no memory), to count what it cost beside what it costs
+	int64_t balloon_asks() const;
+	int64_t item_asks() const;
+	void set_balloon_hold_legacy(bool on);
+	int64_t balloon_solves() const; // (Stage 1647) shapes solved anew
+	void set_balloon_log(bool on); // record each state a balloon's shape is asked at
+	std::vector<std::string> balloon_states() const;
 	// The debug infrared view (GAME_SPEC §12.4, Stage 46): the whole picture as an 8-14 um thermal camera sees it, a
 	// temperature a colour (the debug panel's "infrared"); off as opened.
 	void set_infrared(bool on);

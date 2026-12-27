@@ -1,0 +1,486 @@
+// The layers bar's boundaries (Stage 1658, GAME_SPEC §13.26; the user's play, 2026-12-27, item 5d: "layers bar with clear
+// boundaries even between same-colour layers"): a 1 px line of contrasting ink between every two layers of a hovered
+// vessel's bar, and the layer the pointer is on outlined, read off the draw list at a person's pace.
+#include "lab/play.hpp"
+#include "lab/ui.hpp"
+
+#include "pupil.hpp"
+
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <iterator>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace {
+
+struct Person {
+	std::unique_ptr<lab::Ui> ui;
+	float x = 960.0f, y = 140.0f;
+	explicit Person(const std::string &experiment) {
+		std::string why;
+		ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+		lab::Play play;
+		REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, {"to": "experiment:)" + experiment + R"(", "button": "click"}, {"to": [960, 140], "frames": 120}]})", play, why), why);
+		while (play.next(*ui)) {
+			ui->frame(1.0 / 60.0);
+			ui->draw();
+			REQUIRE_MESSAGE(play.missed().empty(), play.missed());
+		}
+	}
+	void frame() {
+		ui->pointer(x, y, false);
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+	}
+	void reach(float tx, float ty, double seconds, double rest) {
+		const float ax = x, ay = y;
+		const int n = std::max(1, static_cast<int>(std::lround(seconds * 60.0)));
+		for (int k = 1; k <= n; ++k) {
+			const double t = static_cast<double>(k) / n, s = t * t * t * (10.0 - 15.0 * t + 6.0 * t * t);
+			x = ax + (tx - ax) * static_cast<float>(s);
+			y = ay + (ty - ay) * static_cast<float>(s);
+			frame();
+		}
+		for (int k = 0; k < static_cast<int>(std::lround(rest * 60.0)); ++k) {
+			frame();
+		}
+	}
+};
+
+double luma(uint32_t c) {
+	return (0.299 * (c >> 24) + 0.587 * ((c >> 16) & 0xff) + 0.114 * ((c >> 8) & 0xff)) / 255.0;
+}
+
+// the bar's boundary lines (1 px tall, the bar's inner width) and the layer outlines (2 px wide, 24 wide), as drawn now
+struct Marks {
+	std::vector<lab::DrawCommand> lines, outlines;
+	std::vector<lab::DrawCommand> fills; // (the bar's liquid bands: its inner width)
+};
+
+// (Stage 1665) a bar has two columns, 36 px apart (28 and a gap of 8): side 0 the mL column (the left), side 1 the layers'
+Marks marks_of(lab::Ui &ui, int side = 0) {
+	Marks m;
+	const lab::DrawList &d = ui.draw();
+	float x0 = 1.0e9f; // the left column's inner rectangles' left
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && (std::fabs(c.h - 1.0f) < 0.01f || c.h > 1.5f)) {
+			x0 = std::min(x0, c.x);
+		}
+	}
+	const float want = x0 + 36.0f * static_cast<float>(side);
+	for (const lab::DrawCommand &c : d.commands) {
+		if (side >= 0 && ((c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.x - want) > 0.01f) || (c.type == lab::DrawCommand::Outline && std::fabs(c.w - 24.0f) < 0.01f && std::fabs(c.x - want - 1.0f) > 0.01f))) {
+			continue;
+		}
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f) {
+			// (the bar's own level line is edged by a 3 px rect of the bar's width + 2 about it: not a boundary)
+			const bool level = std::any_of(d.commands.begin(), d.commands.end(), [&](const lab::DrawCommand &e) { return e.type == lab::DrawCommand::Rect && std::fabs(e.w - 28.0f) < 0.01f && std::fabs(e.h - 3.0f) < 0.01f && std::fabs(e.y + 1.5f - (c.y + 0.5f)) < 0.01f; });
+			if (!level) {
+				m.lines.push_back(c);
+			}
+		} else if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && c.h > 1.5f) {
+			m.fills.push_back(c);
+		} else if (c.type == lab::DrawCommand::Outline && std::fabs(c.w - 24.0f) < 0.01f) {
+			m.outlines.push_back(c);
+		}
+	}
+	return m;
+}
+
+} // namespace
+
+TEST_CASE("bar boundaries: at a person's pace, a hovered vessel's bar has a contrasting line between every two layers, and the layer the pointer is on outlined (Stage 1658)") {
+	Person p("layers");
+	float vx = 0.0f, vy = 0.0f;
+	REQUIRE_MESSAGE(p.ui->locate("item:beaker", vx, vy), "the beaker on the layers bench");
+	const lab::LabView v = p.ui->lab().view();
+	const auto it = std::find_if(v.items.begin(), v.items.end(), [](const lab::ItemView &i) { return i.id == "beaker"; });
+	REQUIRE(it != v.items.end());
+	const size_t layers = it->layers.size();
+	REQUIRE(layers >= 2);
+	p.reach(vx, vy, 0.7, 0.8);
+	const Marks at_rest = marks_of(*p.ui);
+	CHECK_MESSAGE(at_rest.lines.size() == layers - 1, "a line between every two of its ", layers, " layers: ", at_rest.lines.size());
+	// each line is told from the band it divides: its ink differs from the fill beside it by luma
+	for (const lab::DrawCommand &l : at_rest.lines) {
+		bool beside = false;
+		for (const lab::DrawCommand &f : at_rest.fills) {
+			if (std::fabs(f.y + f.h - l.y - 0.5f) < 1.5f || std::fabs(f.y - l.y - 0.5f) < 1.5f) {
+				beside = true;
+				CHECK_MESSAGE(std::fabs(luma(l.color) - luma(f.color)) > 0.3, "the line's ink contrasts with the layer it divides");
+			}
+		}
+		CHECK(beside);
+	}
+	// the pointer on the bar's top layer, then its bottom: one layer outlined each time, and it moves
+	float tx = 0.0f, ty = 0.0f, bx = 0.0f, by = 0.0f;
+	REQUIRE_MESSAGE(p.ui->locate("card-layer:beaker@0", tx, ty), "the card's top layer");
+	REQUIRE_MESSAGE(p.ui->locate("card-layer:beaker@" + std::to_string(layers - 1), bx, by), "the card's bottom layer");
+	p.reach(tx, ty, 0.8, 0.6);
+	const Marks top = marks_of(*p.ui);
+	REQUIRE_MESSAGE(top.outlines.size() == 1, "the layer under the pointer outlined: ", top.outlines.size());
+	p.reach(bx, by, 1.0, 0.6);
+	const Marks bottom = marks_of(*p.ui);
+	REQUIRE_MESSAGE(bottom.outlines.size() == 1, "the bottom layer outlined: ", bottom.outlines.size());
+	CHECK_MESSAGE(bottom.outlines[0].y > top.outlines[0].y + 4.0f, "the outline went down the bar with the pointer");
+}
+
+namespace {
+
+std::unique_ptr<lab::Ui> bench_hovered(const std::string &items) {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [)" + items + "]}", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	float x = 960.0f, y = 140.0f, tx = 0.0f, ty = 0.0f;
+	REQUIRE(ui->locate("item:v", tx, ty));
+	const float ax = x, ay = y;
+	for (int k = 1; k <= 150; ++k) {
+		const double t = std::min(1.0, k / 42.0), e = t * t * t * (10.0 - 15.0 * t + 6.0 * t * t);
+		x = ax + (tx - ax) * static_cast<float>(e);
+		y = ay + (ty - ay) * static_cast<float>(e);
+		ui->pointer(x, y, false);
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+	}
+	return ui;
+}
+
+} // namespace
+
+TEST_CASE("bar boundaries: at a person's pace, two layers of one colour have their line, and a bed has one under its liquid (Stage 1658)") {
+	// two layers of nickel sulfate, 0.064 and 0.066 mol in 80 g of water: the same green to the eye
+	std::unique_ptr<lab::Ui> two = bench_hovered(R"({"id": "v", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22], "layers": [
+		{"water": {"g": 80.0}, "nickel_sulfate_aq": {"mol": 0.064}}, {"water": {"g": 80.0}, "nickel_sulfate_aq": {"mol": 0.066}}]})");
+	const Marks a = marks_of(*two);
+	CHECK_MESSAGE(a.lines.size() == 1, "one line between two layers of one colour: ", a.lines.size());
+	// a bed: sand under water
+	std::unique_ptr<lab::Ui> bed = bench_hovered(R"({"id": "v", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22],
+		"contents": {"water": {"g": 80.0}, "quartz": {"g": 60.0, "particles": 10000000}}})");
+	const Marks b = marks_of(*bed);
+	CHECK_MESSAGE(b.lines.size() == 1, "one line between the bed and the liquid over it: ", b.lines.size());
+}
+
+TEST_CASE("bar boundaries: at a person's pace, a pour's target bar has its lines and no layer outlined (Stage 1658)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+	lab::Play play;
+	// the bottle of green taken by hand to the layered beaker and turned to pour, the button held there
+	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, {"to": "experiment:layers", "button": "click"},
+		{"to": "view:whole", "frames": 20, "button": "click"}, {"to": "item:green", "frames": 20, "button": "click"}, {"to": "item:beaker", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 60}]})", play, why), why);
+	while (play.next(*ui)) {
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+		REQUIRE_MESSAGE(play.missed().empty(), play.missed());
+	}
+	const Marks m = marks_of(*ui, -1); // (both bars, both sides)
+	// (a pair: some line's x, and another line's x 36 px right of it, one for each column; the heights differ by design: a volume, a slot)
+	size_t pairs = 0;
+	for (const lab::DrawCommand &a : m.lines) {
+		for (const lab::DrawCommand &b : m.lines) {
+			if (std::fabs(b.x - a.x - 36.0f) < 0.01f) {
+				++pairs;
+			}
+		}
+	}
+	CHECK_MESSAGE(pairs >= size_t(1), "a boundary line on each of the target bar's two columns, 36 px apart: ", pairs);
+	CHECK_MESSAGE(!m.fills.empty(), "a bar is drawn while the green is poured");
+	CHECK_MESSAGE(!m.lines.empty(), "the target bar of the layered beaker has its boundary line");
+	CHECK_MESSAGE(m.outlines.empty(), "no layer outlined on a pour's bars: ", m.outlines.size());
+}
+
+TEST_CASE("bar boundaries: at a person's pace, a bar has a second side with its layers evenly spaced (Stage 1665)") {
+	Person p("layers");
+	float vx = 0.0f, vy = 0.0f;
+	REQUIRE(p.ui->locate("item:beaker", vx, vy));
+	const lab::LabView v = p.ui->lab().view();
+	const auto it = std::find_if(v.items.begin(), v.items.end(), [](const lab::ItemView &i) { return i.id == "beaker"; });
+	REQUIRE(it != v.items.end());
+	const size_t layers = it->layers.size();
+	REQUIRE(layers >= 2);
+	p.reach(vx, vy, 0.7, 0.8);
+	const Marks ml = marks_of(*p.ui, 0), by_layer = marks_of(*p.ui, 1);
+	// (the line under the air is the target line's place when the card's bar is at what it holds: edged over, not counted)
+	REQUIRE_MESSAGE(by_layer.lines.size() == layers - 1, "the second side has a line between every two layers: ", by_layer.lines.size());
+	REQUIRE(by_layer.fills.size() >= layers);
+	// its slots are all one height: the lines are evenly spaced, and the foot to the first the same
+	std::vector<float> ys;
+	for (const lab::DrawCommand &l : by_layer.lines) {
+		ys.push_back(l.y);
+	}
+	std::sort(ys.begin(), ys.end());
+	for (size_t k = 1; k < ys.size(); ++k) {
+		CHECK_MESSAGE(std::fabs((ys[k] - ys[k - 1]) - by_layer.fills[0].h) < 1.0f, "layers evenly spaced: ", ys[k] - ys[k - 1], " against ", by_layer.fills[0].h);
+	}
+	CHECK(ml.lines.size() == by_layer.lines.size());
+	// the pointer on a layer outlines it on both sides
+	float tx = 0.0f, ty = 0.0f;
+	REQUIRE(p.ui->locate("card-layer:beaker@0", tx, ty));
+	p.reach(tx, ty, 0.8, 0.6);
+	CHECK_MESSAGE(marks_of(*p.ui, 0).outlines.size() == 1, "outlined on the mL side");
+	CHECK_MESSAGE(marks_of(*p.ui, 1).outlines.size() == 1, "outlined on the layers' side");
+}
+
+TEST_CASE("bar boundaries: at a person's pace, the layers' side gives three unequal layers one height each, the mL side their volumes (Stage 1665)") {
+	std::unique_ptr<lab::Ui> three = bench_hovered(R"({"id": "v", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22], "layers": [
+		{"mercury": {"g": 300.0}}, {"water": {"g": 90.0}}, {"cyclohexane": {"g": 25.0}}]})");
+	const lab::LabView v = three->lab().view();
+	const auto it = std::find_if(v.items.begin(), v.items.end(), [](const lab::ItemView &i) { return i.id == "v"; });
+	REQUIRE(it != v.items.end());
+	REQUIRE_MESSAGE(it->layers.size() == 3, "three layers: ", it->layers.size());
+	const Marks ml = marks_of(*three, 0), by_layer = marks_of(*three, 1);
+	REQUIRE(by_layer.fills.size() == 3);
+	REQUIRE(by_layer.lines.size() == 2); // (the line under the air is the target's)
+	// the slots: three layers and the air, each a quarter of the bar
+	const float slot = by_layer.fills[0].h;
+	for (const lab::DrawCommand &f : by_layer.fills) {
+		CHECK_MESSAGE(std::fabs(f.h - slot) < 0.6f, "one height for every layer: ", f.h, " against ", slot);
+	}
+	std::vector<float> a, b;
+	for (const lab::DrawCommand &l : by_layer.lines) {
+		a.push_back(l.y);
+	}
+	for (const lab::DrawCommand &l : ml.lines) {
+		b.push_back(l.y);
+	}
+	std::sort(a.begin(), a.end());
+	std::sort(b.begin(), b.end());
+	REQUIRE(b.size() == 2);
+	CHECK_MESSAGE(std::fabs((a[1] - a[0]) - slot) < 0.6f, "the lines a slot apart");
+	CHECK_MESSAGE(std::fabs((b[1] - b[0]) - slot) > 3.0f, "the mL side's lines are at the volumes, not at a slot: ", b[1] - b[0], " against ", slot);
+}
+
+TEST_CASE("bar boundaries: at a person's pace, the pointer on the layers' column picks the layer of its slot (Stage 1665)") {
+	Person p("layers");
+	float vx = 0.0f, vy = 0.0f, bx = 0.0f, foot = 0.0f, top = 0.0f;
+	REQUIRE(p.ui->locate("item:beaker", vx, vy));
+	p.reach(vx, vy, 0.7, 0.8); // (the card and its bar shown)
+	REQUIRE(p.ui->locate("card-bar:beaker@0", bx, foot));
+	REQUIRE(p.ui->locate("card-bar:beaker@1", bx, top));
+	const float px = foot - top, col = bx + 36.0f; // (the layers' column: 36 px right of the mL column's middle)
+	// the beaker's two layers and the air over them: three slots, the lowest slot the bottom layer's, the next the top layer's
+	p.reach(col, foot - px / 6.0f, 0.8, 0.6);
+	const Marks low = marks_of(*p.ui, 1);
+	REQUIRE_MESSAGE(low.outlines.size() == 1, "the slot's layer outlined on the layers' side: ", low.outlines.size());
+	p.reach(col, foot - px / 2.0f, 0.8, 0.6);
+	const Marks mid = marks_of(*p.ui, 1);
+	REQUIRE_MESSAGE(mid.outlines.size() == 1, "the next slot's layer outlined: ", mid.outlines.size());
+	CHECK_MESSAGE(mid.outlines[0].y < low.outlines[0].y - 4.0f, "the outline went up a slot with the pointer");
+	// (over the air slot the last layer is kept, as over a vessel top with nothing)
+	p.reach(col, foot - px * 5.0f / 6.0f, 0.8, 0.6);
+	CHECK_MESSAGE(marks_of(*p.ui, 1).outlines.size() == mid.outlines.size(), "the last layer kept over the air");
+}
+
+TEST_CASE("bar boundaries: at a person's pace, no word of a vessel card's bar notes lies over another of its words (Stage 1665)") {
+	Person p("layers");
+	float vx = 0.0f, vy = 0.0f;
+	REQUIRE(p.ui->locate("item:beaker", vx, vy));
+	p.reach(vx, vy, 0.7, 0.8);
+	const lab::DrawList &d = p.ui->draw();
+	// a word's box: from its x, 0.5 of its size wide a character (as the screen lays them out: 13 px at size 15 is the widest)
+	struct Box { float x0, x1, y0, y1; std::string s; };
+	std::vector<Box> words;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && c.first >= 0 && static_cast<size_t>(c.first) < d.text.size()) {
+			const std::string s(d.text.c_str() + c.first);
+			if (!s.empty() && c.width < 3.0f) { // (plain or bold, not turned)
+				words.push_back({ c.x, c.x + 0.55f * c.h * static_cast<float>(s.size()), c.y - 0.8f * c.h, c.y + 0.2f * c.h, s });
+			}
+		}
+	}
+	REQUIRE(words.size() > 4);
+	for (size_t i = 0; i < words.size(); ++i) {
+		for (size_t j = i + 1; j < words.size(); ++j) {
+			const Box &a = words[i], &b = words[j];
+			if (a.s == b.s) {
+				continue; // (a word drawn twice, edged)
+			}
+			const bool over = a.x0 < b.x1 - 2.0f && b.x0 < a.x1 - 2.0f && a.y0 < b.y1 - 3.0f && b.y0 < a.y1 - 3.0f;
+			CHECK_MESSAGE(!over, "words over each other: '", a.s, "' and '", b.s, "'");
+		}
+	}
+}
+
+namespace {
+
+// (Stage 1665) a vessel's card from a fresh start: no layer told over the vessel above what it holds; then the pointer straight onto the
+// layers' column at its lowest slot, and the card tells a layer (one liquid: "its liquid"); then from the mL column, again from a start
+struct Told2 {
+	bool none_first = false, layers_tell = false, none_again = false, ml_tells = false;
+};
+
+Told2 told_from_both_columns(const std::string &contents) {
+	Told2 r;
+	std::unique_ptr<lab::Ui> ui = bench_hovered(R"({"id": "v", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22], "contents": )" + contents + "}");
+	const Marks ml = marks_of(*ui, 0), by = marks_of(*ui, 1);
+	REQUIRE(!ml.fills.empty());
+	REQUIRE(!by.fills.empty());
+	const auto has = [&](const std::string &word, bool prefix) {
+		const lab::DrawList &d = ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text && c.first >= 0 && static_cast<size_t>(c.first) < d.text.size()) {
+				const std::string t(d.text.c_str() + c.first);
+				if (prefix ? t.rfind(word, 0) == 0 : t == word) {
+					return true;
+				}
+			}
+		}
+		return false;
+	};
+	const auto point = [&](float x, float y) {
+		for (int k = 0; k < 90; ++k) {
+			ui->pointer(x, y, false);
+			ui->frame(1.0 / 60.0);
+			ui->draw();
+		}
+	};
+	float vx = 0.0f, vy = 0.0f;
+	REQUIRE(ui->locate("item:v", vx, vy));
+	// (the card shown with no layer told: up the vessel from its middle; the card says its mass whenever it is shown)
+	const auto above = [&]() {
+		point(vx + 900.0f, vy + 300.0f); // (away: the card gone)
+		for (float up = 20.0f; up <= 200.0f; up += 12.0f) {
+			point(vx, vy - up);
+			if (has("mass ", true) && !has("its liquid", false)) {
+				return vy - up;
+			}
+		}
+		return -1.0f;
+	};
+	const lab::DrawCommand &f = ml.fills[0], &g = by.fills[0];
+	const float first = above();
+	r.none_first = first > 0.0f;
+	point(g.x + 0.5f * g.w, g.y + 0.5f * g.h);
+	r.layers_tell = has("its liquid", false);
+	r.none_again = above() > 0.0f;
+	point(f.x + 0.5f * f.w, f.y + 0.5f * f.h);
+	r.ml_tells = has("its liquid", false);
+	return r;
+}
+
+} // namespace
+
+TEST_CASE("bar boundaries: at a person's pace, the pointer on the layers' column over a vessel of one liquid tells it, as the mL column does (Stage 1665)") {
+	const Told2 t = told_from_both_columns(R"({"water": {"g": 120.0}})");
+	CHECK_MESSAGE(t.none_first, "nothing told over the vessel above its liquid");
+	CHECK_MESSAGE(t.layers_tell, "the layers' column tells the liquid");
+	CHECK_MESSAGE(t.none_again, "nothing told again from a start");
+	CHECK_MESSAGE(t.ml_tells, "the mL column tells it too");
+}
+
+TEST_CASE("bar boundaries: at a person's pace, the layers' column over a bed tells a layer even where it holds no liquid or all of it in its gaps (Stage 1665)") {
+	// a dry powder: a bed and no liquid; and a wet bed: its water in its gaps, none standing over it
+	const Told2 dry = told_from_both_columns(R"({"quartz": {"g": 60.0, "particles": 10000000}})");
+	CHECK_MESSAGE(dry.none_first, "nothing told over the dry bed's vessel above it");
+	CHECK_MESSAGE(dry.layers_tell, "a dry bed's slot tells");
+	const Told2 wet = told_from_both_columns(R"({"water": {"g": 12.0}, "quartz": {"g": 100.0, "particles": 10000000}})");
+	CHECK_MESSAGE(wet.none_first, "nothing told over the wet bed's vessel above it");
+	CHECK_MESSAGE(wet.layers_tell, "a wet bed's slot tells");
+}
+
+TEST_CASE("bar boundaries: at a person's pace, the layers' column over a bed under two liquids tells the bottom layer at the bed's slot (Stage 1665)") {
+	std::unique_ptr<lab::Ui> ui = bench_hovered(R"({"id": "v", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22], "layers": [
+		{"cyclohexane": {"g": 25.0}}, {"water": {"g": 60.0}, "quartz": {"g": 60.0, "particles": 10000000}}]})");
+	const lab::LabView v = ui->lab().view();
+	const auto it = std::find_if(v.items.begin(), v.items.end(), [](const lab::ItemView &i) { return i.id == "v"; });
+	REQUIRE(it != v.items.end());
+	REQUIRE_MESSAGE(it->layers.size() == 2, "two layers: ", it->layers.size());
+	const Marks by = marks_of(*ui, 1);
+	REQUIRE(!by.fills.empty());
+	// the lowest fill of the layers' column is the bed's slot (or the bottom layer's when the bed has none): the card says "layer 2 of 2"
+	const lab::DrawCommand *low = &by.fills[0];
+	for (const lab::DrawCommand &c : by.fills) {
+		if (c.y > low->y) {
+			low = &c;
+		}
+	}
+	for (int k = 0; k < 90; ++k) {
+		ui->pointer(low->x + 0.5f * low->w, low->y + 0.5f * low->h, false);
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+	}
+	bool bottom = false;
+	const lab::DrawList &d = ui->draw();
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && c.first >= 0 && static_cast<size_t>(c.first) < d.text.size()) {
+			bottom = bottom || std::string(d.text.c_str() + c.first).rfind("layer 2 of 2", 0) == 0;
+		}
+	}
+	CHECK_MESSAGE(bottom, "the lowest slot tells layer 2 of 2, the bottom");
+}
+
+namespace {
+
+// (Stage 1665, the user via the inbox: "the mL numbers, notes and stubs stand to the LEFT of the mL column on every bar and card, touching the
+// mL column at their own heights; nothing in mL touches the layers column") each word of mL (the notes "166 mL", "max 250 mL", the marks'
+// numbers) lies wholly left of a mL column, and each note's stub (4 px) ends at that column's left edge, at the word's height
+void mL_words_left_of_the_mL_column(lab::Ui &ui, bool cards) {
+	const lab::DrawList &d = ui.draw();
+	const Marks m = marks_of(ui, -1); // (every bar's, both columns)
+	REQUIRE(!m.fills.empty());
+	std::vector<float> columns; // (a mL column's left edge: its fill's x less the 1 px frame; the layers' column is the one 36 px on from it)
+	for (const lab::DrawCommand &f : m.fills) {
+		const bool layers = std::any_of(m.fills.begin(), m.fills.end(), [&](const lab::DrawCommand &o) { return std::fabs(o.x + 36.0f - f.x) < 0.01f; });
+		if (!layers && std::none_of(columns.begin(), columns.end(), [&](float x) { return std::fabs(x - (f.x - 1.0f)) < 0.01f; })) {
+			columns.push_back(f.x - 1.0f);
+		}
+	}
+	REQUIRE(!columns.empty());
+	size_t words = 0, stubs = 0;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type != lab::DrawCommand::Text || c.first < 0 || static_cast<size_t>(c.first) >= d.text.size() || c.width >= 3.0f) {
+			continue;
+		}
+		const std::string s(d.text.c_str() + c.first);
+		const bool note = s.size() > 3 && s.compare(s.size() - 3, 3, " mL") == 0 && (std::isdigit(static_cast<unsigned char>(s[0])) != 0 || s.rfind("max ", 0) == 0) && s.find(',') == std::string::npos;
+		if (!note || s.find("after") != std::string::npos) { // (a bar's own notes: "166 mL", "max 250 mL")
+			continue;
+		}
+		const float x1 = c.x + 0.58f * c.h * static_cast<float>(s.size());
+		const bool left = std::any_of(columns.begin(), columns.end(), [&](float col) { return x1 <= col - 3.0f && c.x >= col - 150.0f; });
+		CHECK_MESSAGE(left, "'", s, "' (x ", c.x, " to ", x1, ") is not left of a mL column (", columns.size(), " of them, the first at ", columns[0], ")");
+		++words;
+		for (const lab::DrawCommand &r : d.commands) {
+			if (r.type == lab::DrawCommand::Rect && std::fabs(r.w - 4.0f) < 0.01f && std::fabs(r.y + 0.5f - (c.y - 5.0f)) < 1.5f) {
+				stubs += std::any_of(columns.begin(), columns.end(), [&](float col) { return std::fabs(r.x + 4.0f - col) < 0.01f; }) ? 1 : 0;
+			}
+		}
+	}
+	CHECK_MESSAGE(words >= (cards ? 2u : 1u), "words of mL drawn: ", words);
+	CHECK_MESSAGE(stubs >= 1u, "stubs of notes at a mL column's left edge: ", stubs);
+}
+
+} // namespace
+
+TEST_CASE("bar boundaries: at a person's pace, every word of mL on a vessel card's bar is drawn left of the mL column (Stage 1665)") {
+	Person p("layers");
+	float vx = 0.0f, vy = 0.0f;
+	REQUIRE(p.ui->locate("item:beaker", vx, vy));
+	p.reach(vx, vy, 0.7, 0.8);
+	mL_words_left_of_the_mL_column(*p.ui, true);
+}
+
+TEST_CASE("bar boundaries: at a person's pace, every word of mL on a pour's bars is drawn left of the mL column, whichever side the bar is (Stage 1665)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, {"to": "experiment:layers", "button": "click"},
+		{"to": "view:whole", "frames": 20, "button": "click"}, {"to": "item:green", "frames": 20, "button": "click"}, {"to": "item:beaker", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 60}]})", play, why), why);
+	while (play.next(*ui)) {
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+		REQUIRE_MESSAGE(play.missed().empty(), play.missed());
+	}
+	mL_words_left_of_the_mL_column(*ui, false);
+}

@@ -628,6 +628,7 @@ struct ItemView {
 	// volumetric glass (Stage 52): its class A tolerance and its scale's divisions, mL; a mark's true volume (a pipette's,
 	// a volumetric flask's); a burette's reading down from its zero line, the truth (`read_ml` the instrument's)
 	double tolerance_ml = 0.0, graduation_ml = 0.0;
+	bool classed = true; // (Stage 1631) its tolerance is a class's (the readout says "class A"); false: a design row's
 	std::optional<double> mark_ml, scale_ml;
 	// (Stage 345, GAME_SPEC §12.3, A vessel's print) its print's scale: a value printed on it stands at its true volume
 	// over this, as its readings by its marks have it (its marks' error, its class's tolerance, from the seed); 1: true
