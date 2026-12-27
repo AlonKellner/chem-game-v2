@@ -42,6 +42,9 @@ auto Ui::Impl::paint_frame_log() -> void {
 		text(c.x + 10, y, line, INK, 16);
 		y += 24;
 	}
+	if (!frame_log_said.empty()) { // where the last file went (F4), or why not
+		text(c.x + 10, y, frame_log_said.size() > 52 ? "..." + frame_log_said.substr(frame_log_said.size() - 49) : frame_log_said, INK, 14);
+	}
 }
 
 } // namespace lab

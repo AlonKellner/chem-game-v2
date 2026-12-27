@@ -31,17 +31,31 @@ One file a launch, written over each time. `chem-frame-log/1`:
 
 ## How to read it, and what it settles
 
-Ask the user to press F3 at the slow moment (puzzle 35: carrying the balloon or the acid), then F3 again, and send the file.
+Ask the user to press F3 at the slow moment (puzzle 35: carrying the balloon or the acid), then F3 again, and send the file
+(F4 says, in the corner, where it wrote it: `saved: <path>`, or why not).
 
-- `stats.mean_ms` and `p95_ms` against 8.4 ms (the study's 1920x1080 figure): the same, and the slowness is not the pass.
-- `window` and `scale`: the cost of a pass follows pixels. A window at scale 2 (a Retina 3024x1964) draws 3.2 times the
-  pixels of 1920x1080: a frame near 27 ms there at the same per-pixel cost is the pass, and the answer is the window.
-- `load_per_second` against the machine's cores: a load over the core count (others running) with the study's window
-  size means the machine, not the game. Frames slow only where the load is high: load.
-- p95 and max far over the mean, with the mean near 8 ms: a few hitches, not a slow pass (look at where in `samples`).
-- Frames alternating near 16.7 ms pairs (`frame-rate-by-mean`) are a 60 Hz display's, not slowness.
+The 8.4 ms a frame at 1920x1080 is the study's figure: `make pass-times` on the study's GPU, nobody playing, the passes
+waited for (Stage 1651's note, on its own branch). It is the study's cost of a frame at rest-to-moving marks, not a
+display-limited frame (a 60 Hz display shows 16.7 ms whatever the cost).
 
-So the three causes separate: the pass (frame time follows `window` and `scale` at low load), the window size, the load.
+The optical pass is always traced at 1920x1080 (`OpticsCompute::WIDTH` x `HEIGHT`) and only stretched to the window: so
+the window's size does NOT scale the pass. What scales with the window is the stretch and the screen's own painting, which
+are small beside the pass. Read the file by what it separates:
+
+- `mean_ms` and `p95_ms` against 8.4 ms, with `load_per_second` low (well under the core count): the same as the study
+  means the game is as we measured and the slowness the user sees is the display (see below) or a moment our marks miss
+  (look in `samples` for where the slow frames are). Much higher with the load low: the user's GPU or settings are slower
+  than the study's; the pass is the cost, whatever the window.
+- `load_per_second` over the core count while the frames are slow, the same window and a low load elsewhere in the file:
+  the machine, not the game. Frames slow only in the seconds the load is high: load.
+- `window` and `scale` differing from 1920x1080 at 1: a window far larger or at scale 2 costs the stretch and the screen's
+  painting more (a few ms), not a re-traced pass. A frame time that changes with the window between two files of the same
+  play, at the same load, is that cost.
+- p95 and max far over the mean, the mean near 8 ms: a few hitches, not a slow pass.
+- Frames in 16.7 ms pairs: a 60 Hz display's pacing, not slowness.
+
+So the file separates the pass (slow at a low load, whatever the window), the machine's load (slow where the load is
+high), and the window (frame time moving with `window` and `scale` between files, the pass's own part unmoved).
 
 ## Tests (Stage 1653, `test_frame_log.cpp`)
 

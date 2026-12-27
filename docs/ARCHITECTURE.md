@@ -1635,11 +1635,11 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 622) `optics_compute.cpp`: `LAB_SECOND_RATIO=N` written as `OPTICS_SECOND_RATIO_ASKED` (1: every second colour read, for timing).
 - (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `chem_lab.cpp`: `log_failure` (`cg_ui_failure` once to Godot's log).
 - (Stage 1079, `docs/TDD_1079_SLEEP.md`) `chem_lab.cpp`: `rest` (asleep: low-processor mode, nothing made; a minimised window
-- (Stage 1653, `docs/TDD_1653_FRAME_LOG.md`) `chem_lab.cpp`: `open_frame_log` (the cache folder, the launch's stamp), `note_frame` (a frame's ms, `window_get_size`, `screen_get_scale`, `getloadavg` once a second, to `cg_ui_frame_note`); F3 and F4 to `cg_ui_key`; the file written at exit. No GDScript.
   sleeps; Stage 1124: as the player's setting says, `cg_ui_minimised`), `sleep_probe` (`-- --sleep-probe`, read by `tools/sleep_cost.py`), `asleep` (bound for GUT); `play_sound` says a silent feed.
 - (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`) `chem_lab.cpp`: `rest` gives the window's mode and
   `window_can_draw` to `cg_ui_window` each frame; `minimise_probe` (`-- --minimise-probe [--watch]`, read by
   `tools/minimise_probe.py`, `make minimise-probe`).
+- (Stage 1653, `docs/TDD_1653_FRAME_LOG.md`) `chem_lab.cpp`: `open_frame_log` (the cache folder, the launch's stamp), `note_frame` (a frame's ms, `window_get_size`, `screen_get_scale`, `getloadavg` once a second, to `cg_ui_frame_note`); F3 and F4 to `cg_ui_key`; the file written at exit. No GDScript.
 - (Stage 1240, `docs/TDD_1240_FONT_AND_SPANS.md`) `draw_list.cpp`: `screen_font` (the bundled Open Sans from
   `res://data/fonts/`, raw or imported, with the fallback font's rendering settings, kerning off: a `FontVariation`; three,
   the screen's own text placed as the fallback (`w` 0) and runs' regular and bold on quarter pixels (`w` 1, 2); let go by

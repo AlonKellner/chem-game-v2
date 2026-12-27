@@ -759,8 +759,8 @@ struct Ui::Impl {
 	// (Stage 1653) the frame-time overlay: the ring of the host's frames, its corner, its file's place
 	FrameLog frame_log;
 	bool frame_log_on = false, frame_log_used = false;
-	std::string frame_log_dir, frame_log_stamp;
-	static Rect frame_log_card() { return Rect{ 1590, 960, 326, 116 }; }
+	std::string frame_log_dir, frame_log_stamp, frame_log_said; // said: where the file went, or why not
+	static Rect frame_log_card() { return Rect{ 1490, 936, 426, 140 }; }
 	void paint_frame_log();
 	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench") a declared mistake met: its card, the mistake named and its hint, and
 	// "start again" (the bench fresh, as the clock's reset opens it) or "go on" (the card away, the bench as it is); the

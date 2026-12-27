@@ -2240,15 +2240,13 @@ void Ui::key(Key key, uint32_t codepoint) {
 		return;
 	}
 	if (key == KeyFrameLog || key == KeyFrameLogSave) { // (Stage 1653) a view of the host's frames: no lab action, recorded nowhere
-		std::string path, why;
-		if (key == KeyFrameLogSave) {
-			write_frame_log(path, why);
-		} else {
+		if (key == KeyFrameLog) {
 			impl_->frame_log_on = !impl_->frame_log_on;
 			impl_->frame_log_used = true;
-			if (!impl_->frame_log_on) {
-				write_frame_log(path, why);
-			}
+		}
+		if (key == KeyFrameLogSave || !impl_->frame_log_on) { // (the file: F4 now, F3 as it goes off)
+			std::string path, why;
+			impl_->frame_log_said = write_frame_log(path, why) ? "saved: " + path : "not saved: " + why;
 		}
 		return;
 	}

@@ -224,6 +224,7 @@ TEST_CASE("frame log: at a person's pace F3 toggles it on the screen's own key p
 	CHECK_FALSE(std::filesystem::exists(dir / "run.json")); // on: not written yet
 	press(*ui, lab::Ui::KeyFrameLogSave);
 	CHECK(std::filesystem::exists(dir / "run.json"));
+	CHECK(drawn(*ui, "saved: ")); // where it went is said in the corner
 	CHECK(ui->frame_log_shown()); // F4 leaves it on
 	std::filesystem::remove(dir / "run.json");
 	ui->frame_note(sample(30.0));

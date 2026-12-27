@@ -391,6 +391,7 @@ void ChemLab::close_replay() {
 	main_ui_ = nullptr;
 	cg_replay_close(replay_);
 	replay_ = nullptr;
+	last_usec_ = 0; // (Stage 1653) the replay's minutes are no frame of the lab's
 	down_ = false;
 }
 
