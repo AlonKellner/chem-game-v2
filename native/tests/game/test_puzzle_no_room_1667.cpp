@@ -31,6 +31,14 @@ nlohmann::json pour(const char *a, const char *b) {
 nlohmann::json wait_s(double s) {
 	return nlohmann::json{ { "do", "wait" }, { "seconds", s } };
 }
+double grams_in(const lab::Lab &l, const char *id, const char *species) {
+	for (const auto &i : l.view().items) {
+		if (i.id == id) {
+			return lab::grams(i, species);
+		}
+	}
+	return -1;
+}
 bool met(const lab::Lab &l, const char *id) {
 	for (const auto &g : l.view().goals) {
 		if (g.id == id) {
@@ -66,12 +74,14 @@ TEST_CASE("puzzle 4: the chalk is gone when it is dissolved in the cup, whether 
 		run(*l, wait_s(600));
 		CHECK_FALSE(met(*l, "chalk_gone"));
 	}
-	{ // chalk carried over to B with the water (the review's road): B's water is not clean
+	{ // a little chalk (0.1 g) carried to B with the water, the rest dissolved: only B's chalk term refuses the win
 		auto l = bench();
-		run(*l, nlohmann::json{ { "do", "tip" }, { "from", "cup_a" }, { "to", "cup_b" }, { "species", "calcium_carbonate" }, { "g", 0.3 } });
+		run(*l, nlohmann::json{ { "do", "tip" }, { "from", "cup_a" }, { "to", "cup_b" }, { "species", "calcium_carbonate" }, { "g", 0.1 } });
 		run(*l, pour("cup_a", "cup_b"));
 		run(*l, pour("acid", "cup_a"));
 		run(*l, wait_s(600));
+		CHECK(met(*l, "chalk_gone"));
+		CHECK(grams_in(*l, "cup_b", "water") >= 69.0);
 		CHECK_FALSE(met(*l, "water_kept"));
 	}
 	{ // the water off, and no acid: the chalk lies in A: not gone

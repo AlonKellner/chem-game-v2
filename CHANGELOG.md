@@ -2,7 +2,7 @@
 
 ## Unreleased (2026-12-27, Stage 1667; puzzle 4's chalk gone is met when the chalk is dissolved)
 
-- The user's note 11: the acid poured onto the full cup dissolved all the chalk but the goal "the chalk gone" said no, because the spill took 11 % of the calcium over the rim and the goal asked 98 %. It asks 85 % now (dissolved, not carried off; half of the chalk tipped out is no win). `docs/TDD_1667_CHALK_GONE.md`.
+- The user's note 11: the acid poured onto the full cup dissolved all the chalk but the goal "the chalk gone" said no, because the spill took 11 % of the calcium over the rim and the goal asked 98 %. It asks 85 % now (dissolved, not carried off; half of the chalk tipped out is no win), and B's clean water also asks chalk at most 0.02 g. `docs/TDD_1667_CHALK_GONE.md`.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
