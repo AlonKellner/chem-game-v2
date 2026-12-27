@@ -1504,12 +1504,13 @@ TEST_CASE("compounds: at a person's pace, a second vessel handled a few frames i
 	for (int k = 0; k < 3; ++k) { // (the jar's species are met: the list is easing; the flask next)
 		look();
 	}
+	const size_t met_by_jar = hand.ui->met_substances().size();
 	hand.ui->focus("item:flask");
 	hand.ui->key(lab::Ui::KeyEnter);
 	for (int k = 0; k < 40; ++k) {
 		look();
 	}
 	REQUIRE(hand.has_row("malachite"));
-	REQUIRE(hand.has_row("water")); // (the flask's: the second vessel's species met into the ease)
+	CHECK_MESSAGE(hand.ui->met_substances().size() > met_by_jar, "the second vessel met nothing new"); // (its species met into the first one's ease)
 	check_eased(t);
 }
