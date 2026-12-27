@@ -379,15 +379,15 @@ namespace {
 // integrated along it (the midpoint's, SUBSTEPS to each part), then its rim moved onto the mouth (the miss shared along it
 // by the square of the share)
 constexpr int SUBSTEPS = 16;
-void draw(const Shape &shape, double mouth, const std::vector<double> &at, std::vector<double> &r, std::vector<double> &y, std::vector<double> &thinned) {
+void draw(const Shape &shape, double mouth, const std::vector<double> &at, std::vector<double> &r, std::vector<double> &y, std::vector<double> &thinned, int substeps) {
 	const double length = shape[0];
 	r.assign(at.size(), 0.0);
 	y.assign(at.size(), 0.0);
 	thinned.assign(at.size(), 1.0);
 	double rr = 0.0, yy = 0.0, was = 0.0;
 	for (size_t i = 0; i < at.size(); ++i) {
-		const double h = (at[i] - was) / SUBSTEPS;
-		for (int k = 0; k < SUBSTEPS; ++k) {
+		const double h = (at[i] - was) / substeps;
+		for (int k = 0; k < substeps; ++k) {
 			const double phi = series<PHI_TERMS>(&shape[1], was + (k + 0.5) * h);
 			rr += length * h * pm::cos(phi);
 			yy += length * h * pm::sin(phi);
@@ -437,7 +437,7 @@ Shape fit(const Solved &solved, double mouth, double &worst) {
 	std::copy(a.begin(), a.end(), shape.begin() + 1);
 	std::copy(b.begin(), b.end(), shape.begin() + 1 + PHI_TERMS);
 	std::vector<double> r, y, t;
-	draw(shape, mouth, u, r, y, t);
+	draw(shape, mouth, u, r, y, t, SUBSTEPS);
 	worst = 0.0;
 	for (size_t i = 0; i < n; ++i) {
 		worst = std::max(worst, pm::hypot(r[i] - solved.r[i], y[i] - solved.y[i]));
@@ -445,12 +445,12 @@ Shape fit(const Solved &solved, double mouth, double &worst) {
 	return shape;
 }
 
-void profile_of(const Shape &shape, double mouth, int n, std::vector<double> &r, std::vector<double> &y, std::vector<double> &thinned) {
+void profile_of(const Shape &shape, double mouth, int n, std::vector<double> &r, std::vector<double> &y, std::vector<double> &thinned, int substeps) {
 	std::vector<double> at(static_cast<size_t>(n) + 1);
 	for (int j = 0; j <= n; ++j) {
 		at[static_cast<size_t>(j)] = static_cast<double>(j) / n;
 	}
-	draw(shape, mouth, at, r, y, thinned);
+	draw(shape, mouth, at, r, y, thinned, substeps);
 }
 
 double volume_of(const std::vector<double> &r, const std::vector<double> &y) {

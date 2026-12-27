@@ -151,7 +151,7 @@ Profile profile(double ml, double mouth_cm) {
 	const double held = std::max(ml, b::VOLUME_ML[0]);
 	const solve::Shape s = shape_at(held, mouth);
 	std::vector<double> r, y, thin;
-	solve::profile_of(s, mouth_cm, FINE, r, y, thin);
+	solve::profile_of(s, mouth_cm, FINE, r, y, thin, 4); // (the volume by the midpoint rule, 4 to a piece of 1/96)
 	// its height drawn out or in till it holds what it holds (its numbers between two volumes hold between them)
 	const double stretch = held / std::max(solve::volume_of(r, y), 1e-12);
 	Profile p;
@@ -176,7 +176,7 @@ Profile step_profile(double ml, double mouth_cm) {
 	thread_local Entry memo[8];
 	thread_local unsigned next = 0;
 	const double held = std::max(ml, b::VOLUME_ML[0]);
-	const long long key = static_cast<long long>(pm::log(held) * 100.0 + 0.5);
+	const long long key = static_cast<long long>(pm::log(held) * 1000.0 + 0.5);
 	for (const Entry &e : memo) {
 		if (e.mouth == mouth_cm && e.key == key) {
 			return e.p;
@@ -185,7 +185,7 @@ Profile step_profile(double ml, double mouth_cm) {
 	Entry &e = memo[next++ % 8];
 	e.key = key;
 	e.mouth = mouth_cm;
-	e.p = profile(pm::exp(static_cast<double>(key) / 100.0), mouth_cm);
+	e.p = profile(pm::exp(static_cast<double>(key) / 1000.0), mouth_cm);
 	return e.p;
 }
 

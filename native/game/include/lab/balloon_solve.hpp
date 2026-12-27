@@ -53,7 +53,7 @@ using Shape = std::array<double, SHAPE_NUMBERS>;
 // fitted by least squares to a solved membrane on a mouth (its rim's radius); `worst` the fit's greatest distance from it, cm
 Shape fit(const Solved &solved, double mouth, double &worst);
 // the shape's profile at n + 1 places from its top to its rim: r, y (down from its top), and the thinning
-void profile_of(const Shape &shape, double mouth, int n, std::vector<double> &r, std::vector<double> &y, std::vector<double> &thinned);
+void profile_of(const Shape &shape, double mouth, int n, std::vector<double> &r, std::vector<double> &y, std::vector<double> &thinned, int substeps = 16);
 // the volume a profile holds over its rim's plane, mL
 double volume_of(const std::vector<double> &r, const std::vector<double> &y);
 
