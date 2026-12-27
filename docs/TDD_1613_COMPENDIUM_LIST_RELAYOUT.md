@@ -12,8 +12,8 @@ GAME_SPEC §13.27; the user's rule SM1: a jump is made smooth in its stage.
    with its `to_top` false so the scroll is kept. Each species of a frame that adds a row goes through it (see the review of 66caa9159); a later one records the list the earlier one
    made, its new rows at alpha 0, so nothing is shown at once.
 2. **Minors.** (1) `page_now()`'s key holds `ptable_door()`. (2) A `page:slot:` chip is matched on its own: with the door shut it does
-   nothing (it no longer falls to the label branch). (3) A label only ions have lets go of the state filter, the search and the label's
-   emptiness test whether or not "ions" was on. (4) The calculator tab's link reads "compounds" (its id `calc:compendium` stays).
+   nothing (it no longer falls to the label branch). (3) A label only ions have turns "ions" on and lets go of the state filter and the search only where they would leave the list
+   empty (see "The review of 4cc3e281a" below; the first draft let go of them whether or not "ions" was on). (4) The calculator tab's link reads "compounds" (its id `calc:compendium` stays).
    (5) Docs: the 1581 CHANGELOG entry's version (0.1609.1), the header comment of `ui_compendium.cpp`.
 3. **Item C, the keyboard path of "periodic table".** Tested: Tab reaches `compendium:ptable`, Enter opens the table, Tab on reaches a slot.
    The button is a plain a11y button, so no change was needed for the view; "focus lands on the table's first slot" is NOT built (see below).

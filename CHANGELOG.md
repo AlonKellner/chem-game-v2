@@ -14,7 +14,7 @@
   off, which adds the "ion" and "cation" chips, eases them in. A row that stays in its place keeps its name's spot through a swap,
   so a card open on it stays. A label only ions have lets go of the state filter and the search only where they would leave the
   list empty.
-  so a card open on it stays. Tests: `test_compendium_compounds.cpp`, `test_reference_pages.cpp`, `test_calculator_screen.cpp`.
+  Tests: `test_compendium_compounds.cpp`, `test_reference_pages.cpp`, `test_calculator_screen.cpp`.
 
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
