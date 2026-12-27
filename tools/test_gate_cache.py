@@ -796,6 +796,20 @@ check("own: past the seconds given, said", gate_cache.own_first(run, reach, one,
     "native/tests/game/test_beer.cpp", "native/tests/test_sim.cpp"], 3)[1:] == (
         [n for n in run if n != "chem_tests.sim"], 1))
 
+# (Stage 1672) a quick test case is never left out by the cover: it judges what the lines say, not that they ran
+quick_costs = {"lab_tests.schema.4": 0.02, "lab_tests.edge.1": 1.0, "lab_tests.slow.1": 1.01, "lab_tests.slow.2": 9.0}
+quick_held = {"lab_tests.schema.4": {1, 2}, "lab_tests.edge.1": {3}, "lab_tests.slow.1": {1, 2, 3}, "lab_tests.slow.2": {3, 4}}
+quick, others, ran = gate_cache.quick_first(list(quick_costs), quick_held, quick_costs.get, 1.0)
+check("quick: those of the seconds given or fewer, the rest left to the cover, and what they run",
+      (quick, others, ran) == (["lab_tests.schema.4", "lab_tests.edge.1"], ["lab_tests.slow.1", "lab_tests.slow.2"], {1, 2, 3}))
+check("quick: the cover alone leaves such a one out", "lab_tests.schema.4" not in impact.cover_select(
+    ["lab_tests.schema.4", "lab_tests.slow.1"], {"lab_tests.schema.4": {1}, "lab_tests.slow.1": {1, 2, 3}}, quick_costs.get))
+check("quick: a slow one whose every line the quick ones run is not chosen beside them",
+      impact.cover_select(others, quick_held, quick_costs.get, ran) == ["lab_tests.slow.2"])
+check("quick: 0 leaves all to the cover", gate_cache.quick_first(list(quick_costs), quick_held, quick_costs.get, 0) == (
+    [], list(quick_costs), set()))
+check("quick: one never measured is not taken for quick", gate_cache.UNMEASURED_S > gate_cache.COVER_QUICK_S > 0)
+
 # (Stage 678) the runners' costs: fetched from the newest full gate that has them, once a day, a failure tried again later
 def runners_gh(calls, has):
     def gh(*args):

@@ -607,7 +607,7 @@ nor is replaced by it.
   wait for that branch to land, merge main, then make land again; the sign-off stands). About a second a branch;
   `LAND_CONFLICTS=0` queues it all the same.
   (Stage 870) **A branch's own gate runs the cover** (the tests that between them run every line; those the map does not
-  hold, the golden records and the scripts all run) and the Godot suite only where the branch changes what it tests: its
+  hold, the golden records and the scripts all run; (Stage 1672) and every test case of 1 s or less, `GATE_COVER_QUICK_S`) and the Godot suite only where the branch changes what it tests: its
   train runs what is left.
   (Stage 447) **A branch whose own gate failed boards no train.** Its own gate is CI's commit gate on its tip (stage.yml,
   the branch merged with main), or on the nearest commit below it whose gate judged something, every commit since it

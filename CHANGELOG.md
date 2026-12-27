@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1672.0 (2026-12-27, Stage 1672; a quick test is never left out of a branch's gate)
+
+- `docs/TDD_1672_THE_QUICK_ONES_RUN.md`. A branch's gate runs every test case of 1 s or less that the change reaches; its
+  cover chooses among the slower ones alone. Stage 1648's gate had left out the one that failed on its train. Tooling alone.
+
 ## 0.1668.2 (2026-12-27, Stage 1655; iron's rusting held per area, its texts say what the model gives)
 
 - `lab_tests.layers_boil.1` and `layers_boil_user.3` known wrong since Stage 890 (the user, 2026-12-27): a dissolved air gas brings the lower layer to its bubble point, and the bubbles' share of work at the interface (Stage 1192) overturns the layers before they boil; until a sourced law for what bubbles stir across a density step.
