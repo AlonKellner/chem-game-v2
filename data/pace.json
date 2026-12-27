@@ -1842,15 +1842,15 @@
 			"most_steps": 673,
 			"samples": 49,
 			"worst": 0.6,
-			"work_all": 366793063178,
-			"work_most": 187383794578,
+			"work_all": 140869125939,
+			"work_most": 16434763591,
 			"x100": {
 				"all_steps": 4005,
 				"most_steps": 673,
 				"samples": 49,
 				"worst": 0.6,
-				"work_all": 305183466032,
-				"work_most": 186599617485
+				"work_all": 79844912174,
+				"work_most": 16013538280
 			}
 		},
 		"vacuum": {
