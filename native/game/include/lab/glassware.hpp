@@ -102,6 +102,8 @@ struct Vessel {
 	// its foot (a burette's, a pipette's) and its tip's bore, cm, made to give the standard's delivery time `delivery_s`
 	// (Torricelli's, the orifice's Cd, from its zero line or its mark to empty); a burette's zero line, cm over its tip
 	double tolerance_ml = 0.0, graduation_ml = 0.0, delivery_s = 0.0, tip_bore = 0.0, zero = 0.0;
+	double empty_ml = 0.0; // (Stage 1631) what a drained tip keeps: no more is an empty one, which draws up (a pipette's: its tolerance; a dropper's: under a drop of any liquid)
+	bool classed = true; // a class's tolerance (ISO 648, 385...); false: a design row's spread, no class named
 	double tap = 0.0; // (Stage 569) where its liquid's head is over, cm over its base: its stopcock's, its stem dry under it (a separating funnel's); 0: its tip
 	bool outlet = false;
 	bool mark = false; // one mark it is filled to (a pipette's, a volumetric flask's)
@@ -223,6 +225,9 @@ double burst_default();
 std::optional<Vessel> make(std::string_view kind, double nominal_ml, std::string &why);
 // The same, made once and kept: null if there is no such row.
 const Vessel *find(std::string_view kind, double nominal_ml);
+// (Stage 1631) the glassware that is drawn up to its one mark through its tip (a pipette, a dropper: an outlet with a mark; a burette has no mark,
+// a volumetric flask no outlet), or null: the one reading of the data that the screen and the offers share
+const Vessel *drawing(std::string_view kind, double nominal_ml);
 // (Stage 591) whether `v` is one `find` made and keeps: its shape never changes and its address is never another's (what
 // is worked out of its shape may be kept by its address)
 bool kept(const Vessel *v);

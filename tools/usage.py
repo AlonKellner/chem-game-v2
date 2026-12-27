@@ -183,7 +183,7 @@ def self_test():
             f.write(line("b", "r2", "2026-12-10T10:00:00Z", "/w/one", output_tokens=999999))  # (before the week)
             f.write(json.dumps({"timestamp": "2026-12-20T11:00:00Z", "message": {"role": "user", "content": "x"}}) + "\n")
         with open(os.path.join(root, "s3.jsonl"), "w") as f:
-            f.write(json.dumps({"type": "custom-title", "customTitle": "Inbox"}) + "\n")
+            f.write(json.dumps({"type": "custom-title", "customTitle": "Judge"}) + "\n")
             f.write(line("f", "r6", "2026-12-21T12:00:00Z", "/w/one", output_tokens=10))
         with open(os.path.join(root, "s1", "subagents", "agent-x.jsonl"), "w") as f:
             f.write(line("c", "r3", "2026-12-21T10:00:00Z", "/w/one", cache_creation={"ephemeral_1h_input_tokens": 1000000}))
@@ -191,7 +191,7 @@ def self_test():
             f.write(line("e", "r5", "2026-12-21T12:00:00Z", "/w/two", cache_creation_input_tokens=500000))
         got = read(os.path.join(d, "projects"), "2026-12-19T01:00")
         assert sorted(got) == ["s1", "s2", "s3"], got
-        assert name_of("s3", got["s3"], {"/w/one": "Dev"}) == "Inbox"  # (its own name before a worktree's)
+        assert name_of("s3", got["s3"], {"/w/one": "Dev"}) == "Judge"  # (its own name before a worktree's)
         assert got["s1"]["use"]["calls"] == 2 and got["s1"]["subagents"] == 1, got["s1"]  # (a repeated answer once)
         assert abs(weight(got["s1"]["use"]) - (10 * 4 + 1e6 * 0.2 + 1000 * 20 + 1e6 * 8) / 1e6) < 1e-9
         assert got["s2"]["use"]["w1h"] == 500000  # (no split: an hour's write, as the client writes)

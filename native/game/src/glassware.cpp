@@ -850,6 +850,11 @@ const Vessel *find(std::string_view kind, double nominal_ml) {
 	return made.back().get();
 }
 
+const Vessel *drawing(std::string_view kind, double nominal_ml) {
+	const Vessel *v = find(kind, nominal_ml);
+	return v != nullptr && v->outlet && v->mark ? v : nullptr;
+}
+
 namespace {
 
 // its kind's row and its size's in data/glassware.json; null where there is none
@@ -936,6 +941,8 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 	v.tolerance_ml = row->value("tolerance_ml", 0.0);
 	v.graduation_ml = row->value("graduation_ml", 0.0);
 	v.delivery_s = row->value("delivery_s", 0.0);
+	v.empty_ml = row->value("empty_ml", v.tolerance_ml);
+	v.classed = row->value("classed", true);
 	v.outlet = k->value("outlet", false);
 	v.mark = k->value("mark", false);
 	v.floor = v.wall * k->at("floor_per_wall").get<double>();
@@ -1036,7 +1043,7 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 		c = { { { 0.0, 0.0 }, 0.0, v.floor }, { { rj, 0.0 }, 0.0, std::min(t, 0.8 * rj) }, { { rj, jet }, 0.2, std::min(t, 0.8 * rj) }, { { R, jet + 0.6 * cock }, 0.3, t },
 			{ { R, H }, 0.0, t } };
 		v.zero = H - mm("zero_mm");
-	} else if (kind == "pipette" && row->contains("mark_mm")) {
+	} else if ((kind == "pipette" || kind == "dropper") && row->contains("mark_mm")) {
 		// (Stage 508) ISO 7550: a micropipette, a straight glass capillary
 		v.floor = 0.02;
 		c = { { { 0.0, 0.0 }, 0.0, v.floor }, { { R, 0.0 }, 0.0, t }, { { R, H }, 0.0, t } };
