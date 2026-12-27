@@ -85,3 +85,23 @@ water met then the jar (chip texts and places traced frame by frame): FAILED the
 the first ion met with the ions chip off (the acid vessel, by the keyboard): FAILED there (the "ion", "cation", "anion", "base", "oxide" chips 0 to 255 in
 the first frame); 'sul' typed and 'in solution' held with ions on, then "anion": FAILED there (the search cleared). The test of the ion chips first
 claimed that no row changes; the run showed the acid vessel's species change a row too, so it traces the chips and says so.
+
+## The Inbox's rejection of 1740 (the chips-only case)
+
+The ion-chip and jar tests of the chip mend pass with `meet()`'s `comp_label_keys(memory.met) != before.labels` comparison deleted, since a row
+(carbon dioxide, malachite, the acid) comes first in them and starts the swap. The test `a species met that adds label chips and no row eases the
+chips in, the rows untouched` (`chips only`) isolates the chips: a first bench meets what the acid vessel meets (`met_substances`); a second remembers all of it
+but the ions (`compendium::kind_of` is Ion), so the vessel's next species are ions alone; it REQUIRES that an ion was met, that the rows are the same after
+(`compendium_rows()` equal), that the chips drawn changed, and that none comes, goes or jumps in a frame (`check_chips`).
+
+PROOF it needs the comparison: one remote run on a worktree snapshot with `comp_label_keys(memory.met) != before.labels ||` deleted from `meet()`
+(run id `run/stage-1613/9ba81977f`; filters `*chips only*`, `*brings a new label chip*`, `*first ion met with the ions chip off*`). Result: of the three cases `chips only` FAILED (the "anion", "base", "cation" and "ion" chips 0 to 255 in the first frame, "oxide" moved at once; its
+rows-unchanged check held), and the jar test and the acid-bottle test PASSED, as they should (a row starts their swap): 2 passed, 1 failed, 5 assertions failed.
+On the real code all three pass (the wide check below).
+
+## The pace hold
+
+`make pace-hold` (docs/WORKFLOW.md) is the Mac's: `tools/check_pace.py --hold chem_tool` counts the short experiments' instructions (the kernel's, by
+`chem_tool pace`), about a minute, and holds them to `data/pace.json`; it is for a change that moved the game or its data. This stage changes the screen
+(`native/game/src/ui_*.cpp`) alone: no experiment's instructions can move. The gate's own ARM pace job (`gate (commit) / pace`, on with the repository
+variable `CI_PACE_ARM=1`, `tools/pace_arm.py due`) is remote and ran green on the previous tip's gate (run 52045303176); the final tip's gate runs it again.
