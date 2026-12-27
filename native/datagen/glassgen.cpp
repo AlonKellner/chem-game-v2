@@ -24,9 +24,9 @@ namespace {
 // (Stage 212) libc++ (the Mac's) lays a std::string out in 24 bytes, libstdc++ and MSVC's library in 32
 // (Stage 1623: its serial, a number each vessel is made with, not written)
 #ifdef _LIBCPP_VERSION
-inline constexpr size_t VESSEL_SIZE = 672;
-#else
 inline constexpr size_t VESSEL_SIZE = 688;
+#else
+inline constexpr size_t VESSEL_SIZE = 704;
 #endif
 template <size_t N>
 struct VesselSize {
@@ -73,10 +73,12 @@ std::string shape(const Vessel &v, int n) {
 	d("tolerance_ml", v.tolerance_ml);
 	d("graduation_ml", v.graduation_ml);
 	d("delivery_s", v.delivery_s);
+	d("empty_ml", v.empty_ml);
 	d("tap", v.tap);
 	d("tip_bore", v.tip_bore);
 	d("zero", v.zero);
 	b("outlet", v.outlet);
+	b("classed", v.classed);
 	b("mark", v.mark);
 	d("stem", v.stem);
 	d("cone_half_angle", v.cone_half_angle);
