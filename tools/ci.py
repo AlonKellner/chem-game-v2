@@ -114,7 +114,8 @@ def shards(plan_path, tree=None, ref=None, train=None, others=None):
     held = [i for i, s in enumerate(plan["shards"]) if s]
     out = f"shards={json.dumps(held)}\nempty={'true' if not held else 'false'}"
     if tree is not None:
-        out += f"\nparallel={parallel_of(tree, ref or '', len(held), train, others)}"
+        k = parallel_of(tree, ref or '', len(held), train, others)
+        out += f"\nparallel={min(k, SANITIZER_MOST) if tree == 'asan' else k}"
     return out
 
 
@@ -122,6 +123,8 @@ def shards(plan_path, tree=None, ref=None, train=None, others=None):
 # many shards at a time while a land train's gate runs or waits: an hour a shard, ten of them, they held the runners a train's shards waited for (TDD 391: 12-10 01:31, ten of verify-main's and four of main's of the
 # seventeen running; 110 of the 369 minutes 63 trains' shards waited, six or more sanitizer shards running)
 SANITIZER_YIELD = 3
+# (Stage 1659, docs/TDD_1659_SANITIZERS_IN_24.md) and never more at once than this, however many parts they are dealt to
+SANITIZER_MOST = 16
 # (Stage 934, docs/TDD_934_MAIN_WITHIN_THE_HOUR.md) main's gate after a land never fewer than this: it alone surely runs
 # the long entries a train leaves out, and GitHub holds it to the share it was told when its build ended. Told one (12-23
 # 06:57), its 12 shards ran one after the other, two and a half hours, every later land's run waiting behind it
@@ -1527,7 +1530,13 @@ def self_test_337():
     got = run_failures(9, lambda p: next(v for k_, v in api.items() if p.split("?")[0].endswith(k_)),
                        fetcher([{"kind": "build-core", "ran": ["a"], "ok": ["a"], "left": {"limit": ["l"], "cover": ["z", "y"]}},
                                 {"kind": "build-core", "ran": ["b"], "ok": ["b"]}]), cache=False)
-    assert got["left"] == {"limit": ["l"], "cover": ["y", "z"]} and got["only_tests"], got
+    assert got["left"] == {"limit": ["l"], "cover": ["y", "z"]} and got["only_tests"] and got["unended"] == 0, got
+    # (Stage 1659) verify-main's run 52086438507: four shards out of time, one failure main knows: not a run of known failures alone
+    api["runs/9/jobs"] = {"jobs": [job("g / shard-linux (0)", "failure", ["run"]), job("g / shard-linux (1)", "failure", ["run"])]}
+    got = run_failures(9, lambda p: next(v for k_, v in api.items() if p.split("?")[0].endswith(k_)),
+                       fetcher([{"kind": "build-asan", "ran": ["a"], "ok": [], "unended": ["c", "d"]},
+                                {"kind": "build-asan", "ran": ["b"], "ok": ["b"], "unended": ["e"]}]), cache=False)
+    assert got["unended"] == 3 and not got["only_tests"] and got["entries"] == {"asan": ["a"]} and "3 entries never ended" in got["why"][0], got
     # (Stage 1395) 5757f3040's run, 2026-12-25 14:07: three compile jobs refused by GitHub's rate limit, which the run goes on
     # without: nothing failed; and beside a shard's failed entries they are no failure of their own
     refused = [job(f"g / compile ({k})", "failure", ["Run python3 -I tools/split_build.py due"]) for k in (1, 2, 3)]
@@ -2569,6 +2578,13 @@ def self_test_391_shares():
         assert parallel_of("asan", "refs/heads/land/train", 10, lambda: True, none) == 10
         assert parallel_of("asan", "refs/heads/main", 2, lambda: True, none) == 2 and parallel_of("asan", "", 0, lambda: True, none) == 1
 
+        # (Stage 1659) main's sanitizers in 24 parts, 16 at once at most; every other tree's as many as it is given
+        with tempfile.TemporaryDirectory() as d:
+            many = os.path.join(d, "plan.json")
+            json.dump({"shards": [["x"]] * 24}, open(many, "w"))
+            assert shards(many, "asan", "refs/heads/land/train").endswith(f"parallel={SANITIZER_MOST}") and SANITIZER_MOST == 16
+            assert shards(many, "core", "refs/heads/land/train").endswith("parallel=24")
+
         # (Stage 938) the quick checks stop a gate where one failed that is not main's own, or they left nothing
         with tempfile.TemporaryDirectory() as d:
             q = os.path.join(d, "linux-first.json")
@@ -2886,8 +2902,8 @@ def results_failed(results):
 
 def run_failures(run, lookup=None, fetch=None, cache=True):
     """What a gate's workflow run RUN failed on: {"entries": {tree: [failed]}, "ran": {tree: [ran]}, "only_tests":
-    every failure an entry's (ENTRY_STEPS; every shard that ran left its results), "why": what else failed, "sha",
-    "created_at", "conclusion"}. LOOKUP(path) the API's JSON, FETCH(run, pattern, dir) artifacts downloaded (tests give
+    every failure an entry's (ENTRY_STEPS; every shard that ran left its results), "why": what else failed, "unended": how many entries
+    never ended (Stage 1659), "sha", "created_at", "conclusion"}. LOOKUP(path) the API's JSON, FETCH(run, pattern, dir) artifacts downloaded (tests give
     their own). A finished run's kept in ~/Library/Caches/chem-game-v2/ci_failures/."""
     path = os.path.join(failures_dir(), f"{run}.json")
     if cache:
@@ -2941,6 +2957,9 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
     missing = max(0, shards - (len(results) - quick))
     if missing:
         why.append(f"{missing} of {shards} shards left no results")
+    unended = [len(r_["unended"]) for r_ in results if r_.get("unended")]
+    if unended:  # (Stage 1659) not a run that failed on its entries alone: what never ended is known by nobody, and forgiven by none
+        why.append(f"{sum(unended)} entries never ended ({len(unended)} shards out of time)")
     entries, ran = results_failed(results)
     flaky = sorted({n for r_ in results for n in r_.get("flaky", [])})  # (Stage 346) passed when run once more
     # (Stage 415) the run failed on its runners alone: no entry failed, and every job that failed did so making its
@@ -2950,7 +2969,7 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
     for r_ in results:
         for k, names in (r_.get("left") or {}).items():
             left[k] = sorted(set(left.get(k, [])) | set(names))
-    out = {"entries": entries, "ran": ran, **({"left": left} if left else {}), "flaky": flaky, "only_tests": not why, "infra": infra, "why": why,
+    out = {"entries": entries, "ran": ran, **({"left": left} if left else {}), "unended": sum(unended), "flaky": flaky, "only_tests": not why, "infra": infra, "why": why,
            "sha": info.get("head_sha", ""),
            "created_at": info.get("created_at", ""), "conclusion": info.get("conclusion")}
     if cache and info.get("status") == "completed":

@@ -611,6 +611,14 @@ struct Item : Air {
 	bool landed_drops = false;
 	// (Stage 560, GAME_SPEC §13 Shaken by hand) the power a hand shaking it gives each kilogram of its liquid, W/kg (0: not)
 	double shaken = 0.0;
+	// (Stage 1637, GAME_SPEC §13 A carry spills) how hard the hand that carries it is accelerating it, m/s^2 (0: still, or
+	// standing on the bench). The liquid settles at tan(turn) = a / g to the vessel, so the vessel holds less: `carry_swell`
+	double carried_m_s2 = 0.0;
+	// (Stage 1637) and how much longer it lasts, s: THE LAB'S OWN CLOCK, counted down each step. A press of the key asks
+	// for a second of shaking and says so, and the lab carries it out, so a bench saved in the middle of one loads with
+	// that much of it left and ends it in its own time (D2: a loaded bench goes on as the one that was never saved).
+	// Without it the carry's only end was the screen's, which no save holds, and a loaded bench stayed tilted for good
+	double carried_for_s = 0.0;
 	// (Stage 473, GAME_SPEC §11 A sediment as strata) what lies, as the deposits it arrived in, from the floor up: each its
 	// solids' volume (m^3), where its grains arrived (a point across the floor, `u` -1 to 1 of the room a pile there
 	// leaves, or rain over all of it) and the steepest it stands (tan: a powder's repose; a sludge's none). And what of
@@ -940,13 +948,13 @@ inline double mol_of(const SpeciesTable &table, SpeciesId id, const json &amount
 bool kind_size(std::string_view kind, int &w, int &h);
 inline void default_size(const std::string &kind, double volume_ml, bool condenser, int &w, int &h, const std::string &glassware = "") {
 	// tall glassware (Stage 52): a burette, a pipette, a cylinder, a volumetric flask stand on narrow, tall footprints
-	if (kind == "vessel" && (glassware == "burette" || glassware == "pipette" || glassware == "measuring_cylinder" || glassware == "volumetric_flask" || glassware == "test_tube" || glassware == "thermometer" || glassware == "centrifuge_tube" || glassware == "ultracentrifuge_tube" || glassware == "sector_cell")) {
+	if (kind == "vessel" && (glassware == "burette" || glassware == "pipette" || glassware == "dropper" || glassware == "measuring_cylinder" || glassware == "volumetric_flask" || glassware == "test_tube" || glassware == "thermometer" || glassware == "centrifuge_tube" || glassware == "ultracentrifuge_tube" || glassware == "sector_cell")) {
 		// (Stage 71) a test tube: one square wide; (Stage 423) a centrifuge tube as one
 		w = glassware == "test_tube" || glassware == "thermometer" || glassware == "centrifuge_tube" || glassware == "ultracentrifuge_tube" || glassware == "sector_cell" ? 1 : 2;
-		w = glassware == "pipette" && volume_ml < 1.0 ? 1 : w; // (Stage 508) a micropipette: 125 mm of capillary
+		w = (glassware == "pipette" && volume_ml < 1.0) || glassware == "dropper" ? 1 : w; // (Stage 508) a micropipette: 125 mm of capillary
 		// (Stage 100) a thermometer: its bulb and its stem over it, 22 cm
 		// (Stage 508) an ultracentrifuge's tube: 51 mm and its cap
-		h = glassware == "sector_cell" ? 1 : glassware == "pipette" && volume_ml < 1.0 ? 5 : glassware == "ultracentrifuge_tube" ? 3 : glassware == "burette" ? 12 : glassware == "pipette" ? 11 : glassware == "thermometer" ? 7 : glassware == "test_tube" || glassware == "centrifuge_tube" ? 6 : volume_ml > 50.0 ? 8 : 6;
+		h = glassware == "sector_cell" ? 1 : glassware == "pipette" && volume_ml < 1.0 ? 5 : glassware == "dropper" ? 6 : glassware == "ultracentrifuge_tube" ? 3 : glassware == "burette" ? 12 : glassware == "pipette" ? 11 : glassware == "thermometer" ? 7 : glassware == "test_tube" || glassware == "centrifuge_tube" ? 6 : volume_ml > 50.0 ? 8 : 6;
 		return;
 	}
 	if (kind == "vessel" && glassware == "separating_funnel") {
@@ -1666,6 +1674,8 @@ struct Lab::Impl {
 	void bump_liquids(); // (Stage 802)
 	bool sites_now(const Item &x) const; // (Stage 802) its floor can start a bubble: air in its cavities, fresh solids, a stirrer, a boil going on
 	void set_swells();
+	double carry_swell(const Item &x) const; // (Stage 1637) what a carried vessel holds LESS of, m^3
+	void carry_clock(); // (Stage 1637) what a hand's shake has left of its second, spent a step at a time
 	void follow_coats();
 	void follow_jets(); // (Stage 316)
 	void follow_landings(); // (Stage 716) what landed in each vessel, for the screen's streak
@@ -2681,6 +2691,7 @@ struct Lab::Impl {
 	bool cmd_cap(const json &c, std::string &why);
 	bool cmd_pump(const json &c, std::string &why);
 	bool cmd_pour(const json &c, std::string &why);
+	bool cmd_drop(const json &c, std::string &why); // (Stage 1631)
 	bool cmd_tip(const json &c, std::string &why);
 	bool cmd_fill(const json &c, std::string &why);
 	bool cmd_under(const json &c, std::string &why);

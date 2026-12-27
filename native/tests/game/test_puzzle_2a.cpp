@@ -66,7 +66,7 @@ TEST_CASE("puzzle 2a: the game's list opens with it: the first puzzle listed is 
 	const auto listed = ui->puzzle_list();
 	REQUIRE(!listed.empty());
 	CHECK(listed.front().id == "carry_safely");
-	CHECK(listed.front().title == "2a. Carry it safely");
+	CHECK(listed.front().title == "1. Carry it safely");
 	const nlohmann::json catalogue = nlohmann::json::parse(pupil::read("data/puzzles.json"));
 	CHECK(catalogue.at("sections").front().at("id") == "safety");
 	CHECK(catalogue.at("experiments").front().at("section") == "safety");

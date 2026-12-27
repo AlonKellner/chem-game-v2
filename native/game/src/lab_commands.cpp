@@ -85,6 +85,7 @@ const Command COMMANDS[] = {
 	{ "cap", &Lab::Impl::cmd_cap, 0 },
 	{ "pump", &Lab::Impl::cmd_pump, 0 },
 	{ "pour", &Lab::Impl::cmd_pour, 0 },
+	{ "drop", &Lab::Impl::cmd_drop, 0 }, // (Stage 1631)
 	{ "tip", &Lab::Impl::cmd_tip, 0 },
 	{ "fill", &Lab::Impl::cmd_fill, 0 },
 	{ "under", &Lab::Impl::cmd_under, 0 },
@@ -1866,16 +1867,23 @@ bool Lab::Impl::cmd_shake(const json &c, std::string &why) {
 		return false;
 	}
 	const bool on = c.value("on", true);
-	if (on && !shut(x)) {
-		why = refuse("shake_open", "\"{id}\" is open: shaken, it would spill; a stopper in its mouth first", { { "id", x.id } });
-		return false;
-	}
 	if (!on_bench(x, why) || !boundary(why)) {
 		return false;
 	}
 	const double m_s = number(c, "m_s", SHAKE_M_S), per_s = number(c, "per_s", SHAKE_PER_S);
-	x.shaken = on ? per_s * m_s * m_s : 0.0;
+	// (Stage 1637) ONE MEASUREMENT OF THE HAND'S MOTION, TWO CONSEQUENCES. Shut, the motion is lost in the liquid at
+	// each stroke's ends and stirs it (above). Open, it tilts the surface and what rides over the lip leaves: the hand's
+	// acceleration is what tilts it, and `carry_swell` turns that into the volume the vessel no longer holds. Until this
+	// stage an open vessel was REFUSED here, with "shaken, it would spill; a stopper in its mouth first" -- a promise the
+	// lab could not keep, because nothing modelled the spill. It keeps it now, so the refusal is gone.
+	const double m_s2 = number(c, "m_s2", 0.0), for_s = number(c, "for_s", 0.0);
+	x.shaken = on && shut(x) ? per_s * m_s * m_s : 0.0;
+	x.carried_m_s2 = on ? std::max(m_s2, 0.0) : 0.0;
+	x.carried_for_s = on ? std::max(for_s, 0.0) : 0.0; // (Stage 1637) for how long, the lab's own to count down
 	record(x.id, "shake", x.shaken, "player");
+	if (!shut(x)) {
+		record(x.id, "carry", x.carried_m_s2, "player");
+	}
 	return true;
 }
 
@@ -2091,6 +2099,49 @@ bool Lab::Impl::cmd_pump(const json &c, std::string &why) {
 		return false;
 	}
 	return true;
+}
+
+// `drop` (Stage 1631, GAME_SPEC §13 A dropper): one press of a dropper's bulb over a vessel lets one drop go off its tip: the drop of
+// its tip's law (`lip_drop_m3`, Stage 1625), or all it holds if less, no warning; an empty one warns and does nothing (the user's
+// rule: warn, don't refuse). A press of a vessel with no delivery outlet is refused: no tip to hold a drop.
+bool Lab::Impl::cmd_drop(const json &c, std::string &why) {
+	int from = -1, to = -1;
+	if (!item(c, "from", Kind::Vessel, from, why)) {
+		return false;
+	}
+	if (c.contains("to") && !item(c, "to", Kind::Vessel, to, why)) { // (named, whether it holds anything or not: an empty press answers as a full one)
+		return false;
+	}
+	const Item &x = items[static_cast<size_t>(from)];
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	if (g == nullptr || !(g->outlet && g->delivery_s > 0.0)) {
+		why = refuse("has_no_tip_to_drop_from", "\"{id}\" has no tip to let a drop go from", { { "id", x.id } });
+		return false;
+	}
+	if (to < 0 && x.pours_into < 0) {
+		why = refuse("not_over_vessel_name_one", "\"{id}\" is not over a vessel: name one, \"to\"", { { "id", x.id } });
+		return false;
+	}
+	const double there = liquid_m3(x) - bed_keeps_m3(x);
+	if (!(there > 0.0)) {
+		note(Notice::Warning, x.id, "\"" + x.id + "\" is empty: nothing to drop");
+		return true;
+	}
+	if (!(lip_drop_m3(x) > 0.0)) {
+		why = refuse("no_drop_known_for_this_liquid", "\"{id}\" holds a liquid whose drop is not known (no surface tension or density on record)", { { "id", x.id } });
+		return false;
+	}
+	const double drop = std::min(lip_drop_m3(x), there);
+	json pour = { { "do", "pour" }, { "from", c.at("from") } };
+	if (c.contains("to")) {
+		pour["to"] = c.at("to");
+	}
+	if (drop < there) {
+		pour["ml"] = drop * 1.0e6;
+	} else {
+		pour["all"] = true; // (the last drop: all it holds)
+	}
+	return cmd_pour(pour, why);
 }
 
 // `pour` (GAME_SPEC §13)

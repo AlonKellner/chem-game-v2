@@ -533,14 +533,14 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 		}
 		// volumetric glass (Stage 52): a burette's reading from its zero line; a mark, and how the liquid stands to it
 		if (v.scale_ml) {
-			told(measured && v.read_ml ? text_of(v.read_exact ? "reads %.4f mL from its zero line" : "reads %.2f mL from its zero line", *v.read_ml) + (v.glass_true ? std::string(" (true)") : text_of(" (class A, +-%.2f)", v.tolerance_ml))
+			told(measured && v.read_ml ? text_of(v.read_exact ? "reads %.4f mL from its zero line" : "reads %.2f mL from its zero line", *v.read_ml) + (v.glass_true ? std::string(" (true)") : !v.classed ? text_of(" (+-%.2f)", v.tolerance_ml) : text_of(" (class A, +-%.2f)", v.tolerance_ml))
 									  : text_of("%.3f mL from its zero line", *v.scale_ml),
 					INK, 16);
 		}
 		if (v.mark_ml) {
 			const double off = v.condensed_ml - *v.mark_ml;
 			const double near = 0.002; // (as close as an eye sets a meniscus on a mark)
-			std::string says = std::fabs(off) <= near ? (measured ? text_of("at its mark: %.2f mL", v.nominal_ml) + (v.glass_true ? std::string(" (true)") : text_of(" (class A, +-%.2f)", v.tolerance_ml)) : text_of("at its mark: %.4f mL", *v.mark_ml))
+			std::string says = std::fabs(off) <= near ? (measured ? text_of("at its mark: %.2f mL", v.nominal_ml) + (v.glass_true ? std::string(" (true)") : !v.classed ? text_of(" (+-%.2f)", v.tolerance_ml) : text_of(" (class A, +-%.2f)", v.tolerance_ml)) : text_of("at its mark: %.4f mL", *v.mark_ml))
 					: off < 0.0 ? (measured ? std::string("under its mark") : text_of("%.3f mL under its mark", -off))
 								: (measured ? std::string("over its mark") : text_of("%.3f mL over its mark", off));
 			if (!(v.condensed_ml > 0.0)) {
@@ -1141,7 +1141,7 @@ auto Ui::Impl::paint_panel() -> void {
 	// the amount typed (Stage 50): what a pour or a tip aims at; by instruments, a hand's
 	const Rect field = amount_field();
 	const std::optional<double> asked = typed();
-	if (source.liquid_ml > 0.0 && source.kind != "burner") { // (Stage 783: a burner's fuel is not poured)
+	if (source.liquid_ml > 0.0 && source.kind != "burner" && !has_chip("drop")) { // (Stage 783: a burner's fuel is not poured; Stage 1664: nor a dropper's, which lets drops go)
 		const Rect s = pour_slider();
 		const double shown = asked ? std::min(*asked, source.liquid_ml) / source.liquid_ml : pour_fraction;
 		rect_fill(s, BUTTON);
@@ -1154,7 +1154,7 @@ auto Ui::Impl::paint_panel() -> void {
 			text(s.x, s.y - 6, asked ? text_of("%.1f mL", *asked) + text_of(" of %.1f mL", source.liquid_ml) : text_of("%.1f mL of %.1f mL", source.liquid_ml * pour_fraction, source.liquid_ml), DIM, 14);
 		}
 	}
-	if (panel && source.kind != "burner") { // (hovered: an amount is typed once they are pinned; Stage 783: a burner has none)
+	if (panel && source.kind != "burner" && !has_chip("drop")) { // (hovered: an amount is typed once they are pinned; Stage 783: a burner has none, Stage 1664: nor a dropper)
 		rect_fill(field, rgba(24, 24, 24));
 		outline(field, amount.empty() ? GRID : GUIDE, amount.empty() ? 1.0f : 2.0f);
 		text(field.x + 8, field.y + 21, amount.empty() ? (amount_in_ml() ? "type mL" : "type g") : amount + (amount_in_ml() ? " mL" : " g") + "_", amount.empty() ? DIM : INK, 15);
