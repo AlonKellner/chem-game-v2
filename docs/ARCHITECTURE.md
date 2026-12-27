@@ -1383,8 +1383,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1542, `docs/TDD_1542_SIGNS_ALONG_THE_STEPS.md`, GAME_SPEC §13.24, §18 RS3) `src/lab_signs.cpp`: a joined group whose terms fit no whole numbers is cut at its most unlike species and the larger side carries the smaller's amount (`make_groups`, the cut and peel), each reaction alone where no cut is left; H+ or OH- taken up is paired only where `ions_held` holds it; `sign_untold` (`lab_impl.hpp`) keeps what a too-small sign turned, so it is told again only after `TOLD_GROWTH`; `check_RS3` gains the whole-coefficient clause. Tests: `test_sign_truth.cpp`, `test_secret_log.cpp`.
   `BUILD_UP_SHARE`, `TOLD_SHARE`; `ItemView::untold` and `Lab::Kept::untold` (the changes of the signs not told, RS1's
   third term), `check_RS3`. `src/lab_signs.cpp`: signs_of joins reactions by a species only where it builds up by no more
-  than `BUILD_UP_SHARE` of what passes through it; a solid going to its ions is written in ions (dissolving); `salt_text`
-  (hydrogen's count joins an anion's own: H2CO3); `least_whole` caps its coefficients; a sign under `TOLD_SHARE` of the
+  than `BUILD_UP_SHARE` of what passes through it; a solid going to its ions is written in ions (dissolving); `salt_spelt`
+  (hydrogen's count joins an anion's own: H2CO3) behind `lab::pairing_text` (Stage 1633: a pairing as the species table spells it, by the ions a species is made of), `lab::spelt_as_table` (a formula so, RS3's and the log's) and `lab::respelt_equation` (an equation's terms so; a loaded log's rows); `least_whole` caps its coefficients; a sign under `TOLD_SHARE` of the
   vessel's largest, or under a micromole a lab minute, is not told. `ItemView::untold_w`; `ui_signs.cpp`'s `follow_signs` gives badges to signs by the largest overlap first. Tests: `test_sign_truth.cpp`, `test_reaction_signs_screen.cpp`.
 - (Stage 1581, `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, GAME_SPEC §13.27) `compendium.hpp`: `STATE_FILTERS`, `compound_rows`
   (the compounds' list: one row per substance, no element's simple substance, ions where asked, the state at 25 C the row's
