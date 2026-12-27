@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1681; a part read apart reads its pixel's bubbles where its step did)
+
+- `docs/TDD_1681_PART_READS_ITS_BUBBLES.md`. A kept beam's part read apart (the GPU's parts pass, the CPU's `parts_finished`) began with
+  its pixel's bubble place forgotten, and read a vessel's bubbles where its ray met them, not at the pixel as the step does:
+  a small difference in a few pixels (O37 at (900, 980) in the cost play under a quicker pour). Each part now sets it from its
+  pixel's path. A new O37 test reads every frame and a doubled step of the cost play; it fails on main before the mend.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
