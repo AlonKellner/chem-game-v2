@@ -1,5 +1,7 @@
 """The self-test of tools/review_gate.py (Stage 1591): a repository, an inbox and sessions' records of its own; the locks asked are
 the real ones, inbox.decide, land.signed_off and the train's unreviewed."""
+import contextlib
+import io
 import json
 import os
 import subprocess
@@ -32,11 +34,11 @@ class Bench:
         self.session(FLOW, SONNET)
         self.session(CHEM, OPUS)
 
-    def git(self, *a):
+    def git(self, *a, ok=(0,)):
         when = f"{self.clock} +0000"
         r = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *a], cwd=self.repo,
                            capture_output=True, text=True, env=dict(os.environ, GIT_AUTHOR_DATE=when, GIT_COMMITTER_DATE=when))
-        assert r.returncode == 0, (a, r.stderr)
+        assert r.returncode in ok, (a, r.stderr)
         return r.stdout.strip()
 
     def put(self, message, files, model=SONNET):
@@ -93,6 +95,96 @@ class Bench:
 
 
 BLOCKER = {"severity": "blocker", "category": "correctness", "file": "a", "line": 1, "text": "wrong"}
+
+
+CLAUDE = """#!/usr/bin/env python3
+import json, os, sys
+args, told = sys.argv[1:], sys.stdin.read()
+at = lambda k: args[args.index(k) + 1]
+here = os.path.dirname(os.path.abspath(__file__))
+n = len([f for f in os.listdir(here) if f.startswith("told")])
+open(os.path.join(here, f"told{n}"), "w").write(told)
+said = json.load(open(os.path.join(here, "answers.json")))[n]
+assert "judged" in json.loads(at("--json-schema"))["required"]
+sid = f"66666666-6666-6666-6666-66666666660{n}"
+with open(os.path.join(here, "projects", "p", sid + ".jsonl"), "w") as f:
+    f.write(json.dumps({"type": "assistant", "timestamp": "2099-01-01T00:00:00.000Z", "message": {"model": at("--model"), "content": told}}, separators=(",", ":")) + "\\n")
+print(json.dumps({"structured_output": {"summary": "s", "findings": [], "verdict": "pass", **said}, "modelUsage": {at("--model"): {}}, "session_id": sid,
+                  "total_cost_usd": 0.5, "usage": {}, "subtype": "success"}))
+"""
+
+
+def goes_on(t, d, refused, taken):
+    """(Stage 1619) A re-review: over a conflict with main, whole again where it must be, and a test that judges less."""
+    routing = R.rules("routing.json")
+    many = "".join(f"line {i}\n" for i in range(9))
+    t.main("a spec, a test", {"SPEC.md": "Version 1\n" + many, "native/tests/a.cpp": "CHECK(x < 0.1);\nCHECK(y);\n", "tools/z.py": "1\n"})
+    first = t.branch({"SPEC.md": "Version 2\n" + many, "tools/x.py": "20\n"})
+    t.reviewed(first)
+    t.main("another stage", {"SPEC.md": "Version 3\n" + many, "tools/x.py": "3\n", "tools/z.py": "2\n"})
+    t.git("merge", "-q", "--no-commit", "origin/main", ok=(0, 1))
+    met = t.put(f"Stage {t.stage}: main merged", {"SPEC.md": "Version 4\n" + many, "tools/x.py": "20\n"})
+    # the conflict's own files alone, both sides shown; main's other file is main's
+    assert R.merged(first, met)[1] == ["SPEC.md", "tools/x.py"] and R.changed(first, met) == ["SPEC.md", "tools/x.py"]
+    diff = R.git("diff", R.own_tree(first, met), met, "--", "SPEC.md")
+    assert all(f"-Version {n}" in diff for n in (2, 3)) and "+Version 4" in diff, diff
+    refused(t.ask(), "stale")
+    t.reviewed(met, since=first)
+    taken(t.ask())
+    # what must be read whole, whatever its record says
+    for files, word in (({"tools/x.py": "1\n" * 400}, "over 300"), ({"native/tests/known_wrongs.json": "{}\n"}, "known_wrongs.json changed")):
+        t.git("checkout", "-q", "-B", f"stage-{t.stage}", met)
+        tip = t.put("more", files)
+        assert word in R.whole_for(met, tip, routing), R.whole_for(met, tip, routing)
+        t.reviewed(tip, since=met, prompt="v2", prompt_sha256=R.prompts()["v2"][0])
+        refused(t.ask(), word)
+        t.reviewed(tip)
+        taken(t.ask())
+    t.git("checkout", "-q", "-B", f"stage-{t.stage}", met)
+    tip = t.put("records", {"data/pace.json": "1\n" * 400, "tools/x.py": "21\n"})
+    assert R.whole_for(met, tip, routing) == "", "records are not counted"
+    # the places that judge: a limit widened, a check gone, a skip put in; not a new check, not a document
+    tip = t.put("tests", {"native/tests/a.cpp": "CHECK(x < 0.5);\nCHECK(y);\nCHECK(z);\n", "native/tests/b.cpp": "TEST_CASE(\"b\" * doctest::skip()) {\n",
+                          "docs/a.md": "CHECK\n"})
+    items = R.judging(R.own_tree(met, tip), tip, routing)
+    assert [(i["file"], i["line"], i["was"][:1]) for i in items] == [("native/tests/a.cpp", 1, ["CHECK(x < 0.1);"]), ("native/tests/b.cpp", 1, [])], items
+    j = lambda *how: {"verdict": "pass", "findings": [], "judged": [{"n": n + 1, "judges": h, "why": "w"} for n, h in enumerate(how)]}
+    got, unsure = R.weighed(j("less", "same"), items)
+    assert got["verdict"] == "block" and got["findings"][0]["severity"] == "blocker" and not unsure
+    assert R.weighed(j("stricter", "same"), items) == (j("stricter", "same"), [])
+    assert [i["n"] for i in R.weighed(j("same"), items)[1]] == [2] and [i["n"] for i in R.weighed(j("cannot_tell", "same"), items)[1]] == [1]
+    assert R.weighed({**j("less"), "judged": j("less")["judged"] + j("same")["judged"]}, items[:1])[1], "said two ways"
+
+    # make review itself, with a stand-in for the reviewer: goes on; where it cannot tell, the stage whole; less: blocked
+    with open(os.path.join(d, "claude"), "w") as f:
+        f.write(CLAUDE)
+    os.chmod(os.path.join(d, "claude"), 0o755)
+    with open(os.path.join(d, "answers.json"), "w") as f:
+        json.dump([j("cannot_tell", "same"), {}, j("less"), {**j("less"), "judged": [{"n": 1, "judges": "less", "why": "Noise; the TDD says so."}]}], f)
+    path, os.environ["PATH"] = os.environ["PATH"], d + os.pathsep + os.environ["PATH"]
+    out = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out):
+            assert R.run() == 0, out.getvalue()
+            blocked = t.put("wider", {"native/tests/a.cpp": "CHECK(x < 0.9);\nCHECK(y);\nCHECK(z);\n"})
+            assert R.run() == 1, out.getvalue()
+            refused(t.ask(), "blocks it (1 blocker)")
+            # (Stage 1620) the same in a stage's first review, the reviewer's own verdict a pass and a reason written down
+            reasoned = t.branch({"native/tests/a.cpp": "CHECK(x < 0.5);\nCHECK(y);\n", "docs/TDD_9.md": "The limit is 0.5: the reading is noisy.\n"})
+            assert R.run() == 1, out.getvalue()
+    finally:
+        os.environ["PATH"] = path
+    told = [open(os.path.join(d, f"told{n}")).read() for n in range(4)]
+    assert "2 places changed a line that judges" in told[0] and "goes on from" not in told[1] and "1 places changed" in told[2] and "1 places changed" in told[3], out.getvalue()
+    rows = [json.loads(line) for line in open(os.path.join(R.folder(), "runs.jsonl"))][-4:]
+    assert [(r["since"], bool(r["whole"]), r["unsure"], r["verdict"]) for r in rows] == [(met, False, 1, "pass"), ("", True, 2, "pass"), (tip, False, 0, "block"),
+                                                                              ("", True, 0, "block")], rows
+    assert all(r["files"] and r["lines"] for r in rows) and R.load(tip)["since"] == "" and R.load(blocked)["since"] == tip
+    assert [f["severity"] for f in R.load(tip)["findings"]] == ["major", "major"], "read whole, and still not told: said"
+    assert "user's own recorded word" in R.load(reasoned)["findings"][0]["text"]
+    e = t.ask()
+    refused(e, "blocks it (1 blocker)")
+    taken(e, review_override="the user, 2026-12-27, request 9: this limit may be 0.5")
 
 
 def self_test():
@@ -201,6 +293,7 @@ def self_test():
                 f.write(good)
             t.main("both change it", {"tools/x.py": "9\n"})
             assert R.own_tree(tip, later) is not None, "main is not merged in: read against the reviewed commit itself"
+            goes_on(t, d, refused, taken)
 
             # who needs one: the session's name, its models, a commit's; not known, one is needed
             t.branch({"tools/x.py": "5\n"}, OPUS)
@@ -274,7 +367,7 @@ def self_test():
                     pass
             for got in (said, {"subtype": "error_max_budget_usd", "total_cost_usd": 1.2}):  # (each run's cost, one with no review too)
                 R.spent(tip, "b", "", "full", route, "v1", got, 60.0)
-            rows = [json.loads(line) for line in open(os.path.join(R.folder(), "runs.jsonl"))]
+            rows = [json.loads(line) for line in open(os.path.join(R.folder(), "runs.jsonl"))][-2:]
             assert [(x["cost_usd"], x["verdict"], x["findings"]["blocker"]) for x in rows] == [(0.4, "pass", 1), (1.2, None, 0)], rows
             assert R.clean_env({"CLAUDE_CODE_SESSION_ID": "x", "CLAUDECODE": "1", "HOME": "/h", "GIT_DIR": "g"}) == {
                 "HOME": "/h", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
