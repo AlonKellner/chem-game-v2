@@ -8424,8 +8424,10 @@ refusal could be reached only by the shake key, and the key is where it is kept 
   leave no room for the SOLIDS would put a vessel past its brim with no way back, and V2 reports exactly that. The room the
   solids need is kept back, the liquid above them still runs over, and the player is told once a shake that the solids stay
   packed where they are. The room kept is a cost as well as a guard -- it is room the liquid does not spill from -- so it is
-  the solids' own volume and a thousandth of it over, which is the room they need to move in within a step (ice warms and
-  expands; water freezes onto it) and no more.
+  the solids' own volume and a thousandth of it over, which is the room they need to move in within a step (matter arrives on
+  them: water or vapour freezing on, a salt leaving its solution -- not warming, since a solid's molar volume here is the
+  table's at every temperature) and no more. The room and the solids are the WHOLE column's, every cell of it, not the top
+  cell's alone, and a vessel holding no solid has its swell capped at its own volume, which is the same rule with none in it.
 - *The hand's motion* is read from the pointer over its last 0.6 s, in the bench's centimetres: three turns back of 1.5 cm or
   more within it, at 0.3 W/kg or more, are a shake; its fastest speed is √2 of its mean square's root, its strokes a second half
   its turns. The lab is told again where the power changes by a quarter. Fewer than two turns, or put down, it is over.

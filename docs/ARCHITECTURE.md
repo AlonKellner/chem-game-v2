@@ -559,7 +559,8 @@ header. The clauses stage by stage follow, a section a layer.
   shake. `LabView::held_back` is what the lab held back of a command it TOOK, the other half of `message`'s refusal: picked
   up in `refresh_face` (`src/ui_notebook.cpp`), where the threaded and unthreaded ways both pass and the view is already
   made, let go the moment the lab holds nothing back, and PAINTED by `Ui::Impl::paint_held_back` (`src/ui_goal_strip.cpp`,
-  eased by `ease_held_back`) under the bench and over the room -- `message` itself is painted only inside the Details
+  eased by `ease_held_back`) ABOVE the bench and over the room (`BENCH.y - 20`: under it the baseline fell 8 px below
+  a 1080-high screen, and the test passed because an off-screen command is still in the draw list) -- `message` itself is painted only inside the Details
   panel, which is shut, so a line there is set and never drawn (every refusal's reason on main has that fault; Screen is
   building one notice line for all of them, and this becomes a call to it).
   (`src/lab_boilover.cpp`) turns the hand's acceleration into a tilt, `atan(a / g)`, and asks `contents::held_at` what the

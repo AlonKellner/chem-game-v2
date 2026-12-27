@@ -562,8 +562,10 @@ TEST_CASE("an ice bath of 400 g, shaken by the key, is not left over its brim (S
 	// cannot be right and the SIGN alone kills it: water is 0.99984 g/mL at 0 C and 0.99821 at 20 C, so warming what
 	// lands on the bench makes the floor's figure 0.16 % LARGER, where the gap is 0.37 % smaller -- wrong way, and
 	// twice the size. So it is counted here in AMOUNTS, which are what this kernel conserves (1e-12 mol integers),
-	// over everywhere water can be: the bath's liquid AND its ice, every other vessel, every puddle, and THE ROOM'S
-	// AIR, which is where it turns out to go.
+	// over everywhere water can be: the bath's liquid AND its ice, every other vessel, every puddle, and the room's
+	// air -- which reads exactly 0 before and after, so it is NOT where the gap went either. (This line said the air
+	// "is where it turns out to go", a claim the same case withdraws thirty lines further down: found in review. What
+	// became of the 0.07 g is still unknown, and the count below has two known holes.)
 	const auto water_mol = [](const lab::LabView &v) {
 		double mol = 0.0;
 		for (const lab::ItemView &it : v.items) {
@@ -1021,4 +1023,94 @@ TEST_CASE("at a person's pace: a bench opened again says nothing the last one he
 	}
 	CHECK_MESSAGE(!came_back, "the old words came back on the fresh bench, which held nothing back");
 	CHECK(ui->lab().view().held_back.empty());
+}
+
+// AT THE FASTEST CLOCK (Stage 1663, found in review). SOLID_ROOM_SHARE was set from the solids' drift in a step on two
+// benches, and every other shake case here runs at 1x, where a step is at most 1/60 s. The longest step grows with the
+// clock's speed, so a drift that fits in a thousandth at 1x need not fit at 600x -- and a vessel of solids alone has no
+// brim to absorb what does not fit, which is how V2 stopped these benches before the cap. So: the two benches the share
+// was measured on, shaken at the fastest speed the clock offers, and the lab must not stop.
+TEST_CASE("a shake at the fastest clock leaves the solids' room enough (Stage 1663)") {
+	for (const char *bench : { "data/benches/heating_curve.json", "data/benches/alum.json" }) {
+		CAPTURE(bench);
+		std::unique_ptr<lab::Ui> ui = open(bench);
+		float sx = 0.0f, sy = 0.0f;
+		REQUIRE(reach::locate(*ui, "speed:600", sx, sy)); // (Stage 779: the speed lives in the clock's menu)
+		ui->pointer(sx, sy, true);
+		ui->frame(1.0 / 60.0);
+		ui->pointer(sx, sy, false);
+		ui->frame(1.0 / 60.0);
+		REQUIRE(ui->speed() == doctest::Approx(600.0));
+
+		int shaken = 0;
+		for (const lab::ItemView &it : ui->lab().view().items) {
+			if (it.kind != "vessel") {
+				continue;
+			}
+			float ix = 0.0f, iy = 0.0f;
+			if (!ui->locate(std::string("item:") + it.id, ix, iy)) {
+				continue;
+			}
+			ui->pointer(ix, iy, true);
+			ui->frame(1.0 / 60.0);
+			ui->pointer(ix, iy, false);
+			ui->key(lab::Ui::KeyText, 's');
+			for (int f = 0; f < 60; ++f) {
+				ui->frame(1.0 / 60.0);
+			}
+			++shaken;
+			ui->pointer(ix, iy, true); // (set it down again before the next one)
+			ui->frame(1.0 / 60.0);
+			ui->pointer(ix, iy, false);
+			ui->frame(1.0 / 60.0);
+		}
+		MESSAGE("at " << ui->speed() << "x: " << shaken << " vessels shaken, failed=" << ui->lab().failed());
+		CHECK(shaken > 0);
+		CHECK_MESSAGE(!ui->lab().failed(), "the lab stopped at the fastest clock: " << ui->lab().failure());
+	}
+}
+
+// BATTERY'S T1, which this stage must not be credited with curing (Stage 1663, found in review). Before the cap a shake
+// of battery's bench stopped the lab by T1 ("transfer 12 moves gas out of a cell that is not over-full"), not by V2 like
+// the other twelve, and I wrote that the cure "is not understood" -- in a comment that said the TDD explains it, while
+// the TDD never mentioned battery at all. The reviewer drew the inference I had not: battery's pots hold no solid, so a
+// cap reckoned from solids could only have stopped the spill altogether. This case reads the thing itself rather than
+// the outcome: what battery holds that is solid, and whether its swell is capped at all now that the line asks for
+// solids. A bench with no solid must never be capped by the solids' rule, and if T1 then returns it is a fault of its
+// own with its own cause, not a line in this stage (Watch owns that row).
+TEST_CASE("the battery bench holds no solid, so the cap for solids never touches it (Stage 1663)") {
+	std::unique_ptr<lab::Ui> ui = open("data/benches/battery.json");
+	double solid_ml = 0.0;
+	int vessels = 0, shaken = 0;
+	for (const lab::ItemView &it : ui->lab().view().items) {
+		if (it.kind != "vessel") {
+			continue;
+		}
+		++vessels;
+		solid_ml += it.solid_ml;
+		float ix = 0.0f, iy = 0.0f;
+		if (!ui->locate(std::string("item:") + it.id, ix, iy)) {
+			continue;
+		}
+		ui->pointer(ix, iy, true);
+		ui->frame(1.0 / 60.0);
+		ui->pointer(ix, iy, false);
+		ui->key(lab::Ui::KeyText, 's');
+		for (int f = 0; f < 120; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+		++shaken;
+		ui->pointer(ix, iy, true);
+		ui->frame(1.0 / 60.0);
+		ui->pointer(ix, iy, false);
+		ui->frame(1.0 / 60.0);
+	}
+	MESSAGE("battery: " << vessels << " vessels, " << shaken << " shaken, solid " << solid_ml << " mL, held back ["
+			  << ui->lab().view().held_back << "], failed=" << ui->lab().failed());
+	CHECK(shaken > 0);
+	CHECK_MESSAGE(solid_ml == doctest::Approx(0.0).epsilon(1e-9), "battery holds solids after all: the account below is wrong");
+	CHECK_MESSAGE(ui->lab().view().held_back.empty(), "the solids' line was told of a bench with no solids in it");
+	// NOT a claim that the bench is sound: if T1 returns here it is its own fault, owned and diagnosed on its own
+	INFO("if this fails by T1, that is the fault the cap was masking: " << ui->lab().failure());
+	CHECK(!ui->lab().failed());
 }

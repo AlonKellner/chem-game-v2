@@ -10,10 +10,19 @@
   to it, and never below a swell already standing, so a boil-over under way keeps its numbers. The liquid above the
   solids still spills: alum's bath loses 19.60 mL of its water and keeps its ice, and `specific_heat`'s dish loses
   the 3.0711 mL Stage 1637 measured.
+- The cap is drawn at the WHOLE COLUMN's room and a thousandth of its solids over -- every cell of it, since a vessel's
+  `cell` is only the column's top and a bath's ice commonly lies beneath its water, where the solids read as nought
+  (found in review, after every green run this stage had). A vessel holding no solid has its swell capped at its own
+  volume, the same rule with none in it, and is never told the solids' line, which would simply be untrue there.
 - The cap is drawn at the vessel's volume and a thousandth of its solids over. A brim is a liquid's bulge and a cell
   of solids alone has none; drawn exactly at the solids, the solids' own movement within a step (0.0015 mL of ice in
   heating_curve, 0.0012 mL in alum) still stopped the lab. The share is a cost as well as a guard -- at 1 %, my first
   figure, it kept 4.36 mL of alum's water in; at 1e-3 it keeps 0.44 mL and still covers 70 times the drift.
+  The room is for matter arriving on the solids (water freezing on), not for warming: a solid's molar volume here is
+  the table's at every temperature. A shake at the clock's fastest speed, where a step is longest, is held to the same
+  rule, and battery -- the one of the thirteen that stopped by T1, not V2 -- is now read for what it holds rather than
+  credited to this cap: its pots hold no solid, so the solids' rule never touches it, and a T1 there is its own fault
+  with its own owner.
 - Not silently: when the cap holds a tilt back, the lab says what it HELD BACK of the command it took
   (`LabView::held_back`) and the screen shows it where a refusal's reason goes -- "the solids stay packed in ice".
   All 22 of the lab's Event notices reach the screen nowhere, so this is a general line rather than one notice made

@@ -273,3 +273,58 @@ bath, thread on and off, all four alike:
 - **time**: drawn from frame 1 to frame 269; at half strength or more for 240 frames (4.0 s), full for 213
 - **ease**: at most 9 of 255 in a frame, in and out (SM1)
 - a second shake says it again, the same
+
+## What the review found, and what it cost me to learn
+
+The whole review (claude-opus-5-6, full, 2.7 min, $2.24) came back BLOCK on `928e489d8`, with two blockers that were
+both mine and both real. They are written here in full because each is a thing I asserted without measuring.
+
+**The cap read one cell of a column.** `swell_room` asked `world().meta(x.cell)` for the room and `solid_m3(x.cell)`
+for the solids, and `x.cell` is only the column's TOP. A vessel with layers -- ice under its water, a split vessel's
+two sides -- therefore had its solids counted as the top layer's alone, which is nought wherever the ice lies
+beneath. The benches this stage exists for are exactly the benches with ice in them, so the cap was being drawn from
+the wrong number on the cases it was built for, and every green run I had was green for the wrong reason. It now sums
+`chains_of(x)` and the top cell: the room is the whole vessel's volume, the solids every cell's.
+
+**The line was told of vessels with no solids.** `capped` was set whenever the swell was cut, and a vessel holding
+nothing solid can still have its tilt cut -- by asking for more room than the vessel has at all. So "the solids stay
+packed in the pot" could be said of a pot with no solid in it, which is not a warning but a falsehood. The cap now
+asks `holds_solid(x)` (the whole column again) before it says anything. The cap itself still applies with no solids
+in the vessel, where it reduces to "the swell never exceeds the vessel's own volume"; that is the same rule with
+`solids = 0`, and the spec says so.
+
+**Battery's T1, which this stage must not be credited with curing.** Of the thirteen benches a shake stopped on main,
+twelve stopped by V2 and battery by T1. I wrote in the sweep's comment that why the cap cures battery "is not
+understood, and is said so in the TDD rather than claimed" -- and the TDD, until this paragraph, never mentioned
+battery, T1 or the thirteen at all. The claim about my own document was false, which is the same fault as the two
+blockers in a smaller place. The reviewer also drew the inference I had not: battery's pots hold no solid, so a cap
+reckoned from solids could not have cured anything -- it could only have stopped the spill from happening. The sweep
+passes on that because it asks only that no lab stops, never why.
+
+So a case now reads the thing itself (`test_spill.cpp`, "the battery bench holds no solid"): what battery holds that
+is solid, whether the solids' line is ever told there, and whether the lab stops.
+
+**And battery's T1 is now measured, not guessed** (`run_stage-1663_1d08dab56`, counterfactual `run_stage-1663_3711c57dd`).
+With the mended cap, battery's two pots read 0 mL of solid, are never told the solids' line, and the lab does not stop.
+With the cap narrowed to vessels that hold solids -- `swell = holds_solid(x) ? min(want, max(room, swell)) : want`, one
+line, all else the same -- battery stops by T1 at step 1 ("transfer 13 moves gas out of a cell that is not over-full")
+and the thirteen-bench sweep goes from 0 stopped to 1. So what quiets battery is not the solids' thousandth at all: it
+is the cap's GENERAL arm, the swell never exceeding the vessel's own volume, which is this same rule with `solids = 0`.
+The cause can now be named: Stage 1637's tilt asked battery's pots for more room than the pots have, and the spill then
+moved gas out of a cell that was not over-full. That is a cure of the cause, not a mask over it -- the uncapped swell
+IS the cause, and capping it is this stage. Should T1 ever return on battery from some other cause, that is a fault of
+its own with its own owner (Watch holds the row), not a line in this stage. Watch has also agreed that their 190-bench sweep's "0 stopped" is not evidence for the cap, and will run it
+again on this tip counting which benches were ever capped and how much solid each held, so a cap with no solid shows.
+
+**The share was measured at one speed.** SOLID_ROOM_SHARE was set from the solids' drift in a step on two benches at
+1x, where a step is at most 1/60 s, and the longest step grows with the clock's speed. A drift of 1.4e-5 a step would
+pass a thousandth at 600x if it grows with the step, and a vessel of solids alone has no brim to absorb what does not
+fit -- which is how V2 stopped these benches in the first place. A case now shakes heating_curve and alum at the
+clock's fastest speed and holds the lab to not stopping.
+
+**Three smaller corrections, each a sentence I could not support.** The spare thousandth was explained, in the spec
+and in the code, by "ice warms and expands": in this kernel a solid's molar volume is the table's at every
+temperature, so warming grows nothing, and the measured growth is matter arriving (water or vapour freezing on, a
+salt leaving its solution). The cost of the share was written as "a tenth of a millilitre" where it is 0.44 mL of
+alum's 436 mL of ice, as this document and the changelog both already said. And the water-count case still said the
+room's air "is where it turns out to go", a claim the same case withdraws thirty lines further down.
