@@ -368,19 +368,25 @@ auto Ui::Impl::paint_labels() -> void {
 			circle(x + w - h / 2, cy, h / 2, fill);
 			rect_fill(Rect{ x + h / 2, y, w - h, h }, fill);
 			break;
-		case labels::Shape::Disc:
+		case labels::Shape::Disc: {
+			// (Stage 1644, found in review, and my earlier answer mended only the comment) THE DISC IS CENTRED ON
+			// ITSELF, not on the first row. A marker is H + 2 high and its circles have radius h / 2, so drawn about
+			// `cy` -- the first row's middle, y + 15 -- they spanned y - 1 to y + 31 of a rect running y to y + 32:
+			// a pixel proud at the top, and on a drawn-out disc the round ends out of line with the straight part.
+			const float dy = y + h / 2; // (its own middle, so the ends and the bar agree at every height of the ease)
 			if (w <= h + 0.5f) {
-				circle(r.cx(), cy, h / 2, edge);
-				circle(r.cx(), cy, h / 2 - 2, fill);
+				circle(r.cx(), dy, h / 2, edge);
+				circle(r.cx(), dy, h / 2 - 2, fill);
 			} else { // (a longer mark: the disc drawn out)
-				circle(x + h / 2, cy, h / 2, edge);
-				circle(x + w - h / 2, cy, h / 2, edge);
+				circle(x + h / 2, dy, h / 2, edge);
+				circle(x + w - h / 2, dy, h / 2, edge);
 				rect_fill(Rect{ x + h / 2, y, w - h, h }, edge);
-				circle(x + h / 2, cy, h / 2 - 2, fill);
-				circle(x + w - h / 2, cy, h / 2 - 2, fill);
+				circle(x + h / 2, dy, h / 2 - 2, fill);
+				circle(x + w - h / 2, dy, h / 2 - 2, fill);
 				rect_fill(Rect{ x + h / 2, y + 2, w - h, h - 4 }, fill);
 			}
 			break;
+		}
 		case labels::Shape::Folded: {
 			constexpr float FOLD = 9.0f;
 			polygon({ x, y, x + w - FOLD, y, x + w, y + FOLD, x + w, y + h, x, y + h }, fill);

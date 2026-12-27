@@ -13,6 +13,12 @@
   line I quoted. The case now reads the "open" as well, and tells the chip's words from the bench labels' by place. **The corner card's fade is held at last**, at the sixth attempt -- the test had to watch every frame
   itself, and had to pick the beaker up where it now STANDS, since looking up its place once and clicking the bare
   bench later left the hand empty and the card with nothing to fade.
+- A lost goal's bar stops healing, and the rest of the review's findings: `goal_way` returns none for a lost goal (a
+  goal counted by terms read its way from the present readings alone, so its segments filled again as the bar healed,
+  against the card's own "Waiting does not take it back"); `short_of` is reckoned from the words actually drawn, since
+  a lost goal with an empty slot turned its fading "open" from DIM to INK in one frame at a set-down -- this stage's
+  own instrument catching this stage; a label's disc is centred on itself, not on its first row, so it no longer sits
+  a pixel proud of its own rect; and `goal_lost_line` calls `goal_lost_words` instead of repeating its loop.
 - A bench opened again carries nothing of the last one's loss. Remembering the card's words so they could outlive
   their line (above) made them outlive their BENCH as well: the frame a bench opens takes its own branch and returns
   before the card's easing, so a player obeying the card's own "Start the puzzle again" met the old loss on the fresh

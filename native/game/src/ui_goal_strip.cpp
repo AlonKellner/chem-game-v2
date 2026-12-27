@@ -109,6 +109,14 @@ auto Ui::Impl::goal_way(const Goal &g, int &met_terms) const -> float {
 		met_terms = static_cast<int>(g.terms.size());
 		return 1.0f;
 	}
+	// (Stage 1644, found in review) and a LOST goal's way is none. A goal counted by terms reads its way from the
+	// present readings and never looks at `progress`, so with a vessel back in the slot a lost goal's segments filled
+	// again as the bar healed -- against the card's own "Waiting does not take it back". The comment beside the bar
+	// said this was already so because progress is 0; that was true of a progress goal alone.
+	if (g.lost) {
+		met_terms = 0;
+		return 0.0f;
+	}
 	if (g.shown == "box") {
 		return 0.0f;
 	}
@@ -288,7 +296,11 @@ auto Ui::Impl::paint_goal_strip() -> void {
 			}
 		}
 		// its state at the right, in words (colour is never alone): open, NN %, n of m, not met, met with a tick box
-		const std::string state = goal_state(g);
+		// (Stage 1644, found in review) reckoned from the words actually DRAWN, `goal_state(g, false)`, and not from
+		// the state with the loss in: a lost goal with an empty slot drew its fading "open" in INK where a moment
+		// before it was DIM, a colour turning over in one frame at the set-down and back at the pick-up. That is this
+		// stage's own instrument (SM1) catching this stage, which is a fair thing to have happen.
+		const std::string state = goal_state(g, false);
 		const bool short_of = state != "open" && !g.met;
 		const float wx = r.x + r.w - 70.0f;
 		if (c.met > 0.0f) {
@@ -347,12 +359,7 @@ auto Ui::Impl::goal_lost_line() const -> std::string {
 	// goal is drawn on its label, so its strip is empty. The reason still belongs at the strip's corner, which is the
 	// place the game keeps for goal news whether or not a chip is standing there (measured: without this the words
 	// never reach the screen in the one puzzle they were asked for).
-	for (const Goal &g : view.goals) {
-		if (g.game && g.lost && !g.lost_says.empty()) {
-			return g.lost_says;
-		}
-	}
-	return std::string();
+	return goal_lost_words(); // (found in review: the same loop stood twice, and goal_lost_words was called by nothing)
 }
 
 void Ui::Impl::goal_lost_draw() {
