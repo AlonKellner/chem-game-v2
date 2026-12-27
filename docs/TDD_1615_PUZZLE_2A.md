@@ -16,3 +16,5 @@
 
 
 **Mended after the review:** the acid is concentrated (63 g of water and 1.0 mol of HCl, 12 M; 1 M was not corrosive), the last hint and the solution wear the coat as well, test_puzzle_guide.cpp reads the list from puzzle 1, and the all-puzzles hints test (Stage 1484) reads the whole catalogue, 2a included. **The crucible became a beaker of hot water:** the walk-through's 400 C crucible is puzzle 70's (NASA OCHMO-TB-009: glass skin damage from 70 C in 10 s); 2a's hot item is a beaker of water at 78 C, whose wall Mishap measures in 1551. **Known, as asked by the user (first form ships as ready):** nothing on this bench moves a bar yet, so bare hands also solve it; Stage 1551 (the hot beaker burns) and the spill stage make the gear needed, and the test holding 2a first stays.
+
+**Found on the runner:** with the acid concentrated, carrying it open with no mask takes the lungs' bar to about 97 % (the kernel's own fumes, nothing scripted); the goals ask 50 %, so 2a is solved either way, and the third hint names the mask.
