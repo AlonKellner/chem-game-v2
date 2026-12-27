@@ -166,14 +166,14 @@ int main(void) {
 		return 1;
 	}
 	{
-		/* Stage 290: opened fitted to the cup; its "whole" pressed, as a hand does: the screen this test reads, at 1x */
+		/* Stage 290: opened fitted to the cup; (Stage 1669, the user, play note 4, 2026-12-27) a bench opens on its grid whole, the
+		   farthest view there is, so "whole" is not on the screen of one just opened (it went to 1x, the screen's whole room,
+		   past the grid): where it is shown, pressed as a hand does, it is the same view */
 		float wx = 0.0f, wy = 0.0f;
-		if (!cg_ui_locate(ui, "view:whole", &wx, &wy)) {
-			fprintf(stderr, "the view's \"whole\" is not on the screen of a bench opened fitted\n");
-			return 1;
+		if (cg_ui_locate(ui, "view:whole", &wx, &wy)) {
+			cg_ui_pointer(ui, wx, wy, CG_POINTER_DOWN);
+			cg_ui_pointer(ui, wx, wy, 0);
 		}
-		cg_ui_pointer(ui, wx, wy, CG_POINTER_DOWN);
-		cg_ui_pointer(ui, wx, wy, 0);
 	}
 	cg_ui_frame(ui, 1.0 / 60.0);
 	/* Stage 145: the bench's exports as a set of named files; none asked for by the button yet */
