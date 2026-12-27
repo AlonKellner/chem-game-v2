@@ -738,18 +738,17 @@ TEST_CASE("at a person's pace: a bench opened again carries nothing of the last 
 	// since nothing of a loss is shown while the thing is carried (`lost_shown()`), so the card appears at the
 	// set-down and not at the pick-up. My first version of this case waited 240 frames with the beaker still in hand
 	// and failed on "the goal was never lost", which is the case telling me the truth about the screen.
-	const auto click = [&](float x, float y) {
-		ui.pointer(x, y, true);
-		ui.frame(1.0 / 60.0);
-		ui.pointer(x, y, false);
-		ui.frame(1.0 / 60.0);
-	};
+	// through the file's own walk and click: a press where the pointer has not walked takes nothing, which my own
+	// two-frame click found out the hard way, twice (the hand follows the pointer over frames, it does not teleport)
+	float px = 960.0f, py = 540.0f;
 	float ix = 0.0f, iy = 0.0f;
 	REQUIRE(ui.locate("item:hot", ix, iy));
-	click(ix, iy);
+	walk(ui, px, py, ix, iy);
+	click(ui, ix, iy);
 	float mx = 0.0f, my = 0.0f;
 	REQUIRE(ui.locate("item:spot_c", mx, my));
-	click(mx, my);
+	walk(ui, px, py, mx, my, 50);
+	click(ui, mx, my);
 	bool told = false;
 	for (int f = 0; f < 240 && !told; ++f) {
 		ui.frame(1.0 / 60.0);
@@ -757,7 +756,15 @@ TEST_CASE("at a person's pace: a bench opened again carries nothing of the last 
 	}
 	REQUIRE_MESSAGE(told, "the goal was never lost, so a reset proves nothing");
 
-	// AND START AGAIN, as the card itself tells the player to
+	// AND START AGAIN, as the card itself tells the player to. The reset button is not on the screen until the
+	// clock's menu card is out (Stage 779), so its pill is hovered first -- the same thing Stage 1663's own reset
+	// case had to learn an hour ago, which is twice I have written a case that looked for a button in a shut panel.
+	float cx = 0.0f, cy = 0.0f;
+	REQUIRE(ui.locate("booknote:clock", cx, cy));
+	ui.pointer(cx, cy, false);
+	for (int f = 0; f < 30; ++f) {
+		ui.frame(1.0 / 60.0);
+	}
 	float rx = 0.0f, ry = 0.0f;
 	REQUIRE(ui.locate("reset", rx, ry));
 	ui.pointer(rx, ry, true);
