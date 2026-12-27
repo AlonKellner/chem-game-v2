@@ -29,7 +29,7 @@
 
 namespace {
 
-constexpr double KNEE = 0.86;
+constexpr double KNEE = 0.8585720502515688; // the display shoulder's own knee (optics_pixel.glsl SHOULDER_KNEE); 0.86 let a pixel the shoulder moves into the wall (Stage 1575)
 const double MOVED = lab::SmoothMeasure{}.moved;
 
 lab::CieLab shown_of(const double rgb[3]) {
@@ -51,7 +51,7 @@ void paced(const char *salt, bool edges = true) {
 		ui->frame(1.0 / 60.0);
 	}
 	REQUIRE_MESSAGE(ui->lab().command(std::string(R"({"do": "flame_test", "burner": "burner", "from": ")") + salt + "\"}", why), why);
-	MESSAGE(salt << ": at its light's most " << reach::to_dip_peak(*ui) << " s after the dip"); // (Stage 1575: a second after it before)
+	MESSAGE(std::string(salt) << ": at its light's most " << reach::to_dip_peak(*ui) << " s after the dip"); // (Stage 1575: a second after it before)
 	float bx = 0.0f, by = 0.0f;
 	REQUIRE(ui->locate("item:burner", bx, by));
 	ui->zoom(bx, by - 40.0f, 2.0f);

@@ -123,6 +123,15 @@ TEST_CASE("flames: barium dipped into the flame at a person's pace comes into it
 	CHECK_MESSAGE(w.in_flame == 0, w.verdict);
 }
 
+TEST_CASE("flames: sodium dipped into the flame at a person's pace comes into its light from nought: nothing of the flame changes at once (Stage 1575)") {
+	// Watch's walk after Stage 1616: step 5 (sodium), the flame by 40.3 as the salt entered it at once
+	const Walked w = walked(4, 120);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.in_flame == 0, w.verdict);
+}
+
 TEST_CASE("measured: each salt's vapour pressure over the loop is NIST-JANAF's at the tables' own temperatures, its chloride's over its condensed salt, rising with temperature between them (Stage 1575)") {
 	// log10 p (bar) = the gas's log Kf less the condensed salt's: NaCl Cl-056/Cl-055, KCl Cl-039/Cl-038, LiCl
 	// Cl-044/Cl-043, CaCl2 Ca-012/Ca-011, SrCl2 Cl-122/Cl-121, BaCl2 Ba-016/Ba-015, CuCl Cl-012/Cl-011
@@ -178,8 +187,9 @@ TEST_CASE("flames: a dipped drop's salt comes into the flame from nought as its 
 	};
 	REQUIRE_MESSAGE(l->command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
 	REQUIRE_MESSAGE(l->command(R"({"do": "wait", "seconds": 2})", why), why);
-	for (const char *salt : { "sodium", "copper", "barium", "calcium" }) {
-		const std::string el = std::string(salt) == "sodium" ? "Na" : std::string(salt) == "copper" ? "Cu" : std::string(salt) == "barium" ? "Ba" : "Ca";
+	for (const char *salt : { "sodium", "potassium", "lithium", "calcium", "strontium", "barium", "copper" }) {
+		const std::string name = salt;
+		const std::string el = name == "sodium" ? "Na" : name == "potassium" ? "K" : name == "lithium" ? "Li" : name == "copper" ? "Cu" : name == "barium" ? "Ba" : name == "strontium" ? "Sr" : "Ca";
 		REQUIRE_MESSAGE(l->command(std::string(R"({"do": "flame_test", "burner": "burner", "from": ")") + salt + "\"}", why), why);
 		const double drop = sum(burner().flame_bead, el);
 		REQUIRE(drop > 0.0);
@@ -194,7 +204,7 @@ TEST_CASE("flames: a dipped drop's salt comes into the flame from nought as its 
 			first_s = first_s < 0.0 && now > 1e-4 * drop ? (f + 1) / 60.0 : first_s;
 			was = now;
 		}
-		MESSAGE(salt << ": a ten-thousandth of its drop in the flame " << first_s << " s after the dip, its most " << was / drop << " of it at " << f / 60.0 << " s");
+		WARN_MESSAGE(false, name << ": a ten-thousandth of its drop in the flame " << first_s << " s after the dip, its most " << was / drop << " of it at " << f / 60.0 << " s");
 		CHECK(rose);
 		CHECK(first_s > 0.0);
 		CHECK(was > 0.9 * drop);
