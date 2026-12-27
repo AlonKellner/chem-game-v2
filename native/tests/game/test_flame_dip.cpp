@@ -1,0 +1,118 @@
+// A salt dipped into a flame, walked for SM1 at a person's pace (Stage 1575, GAME_SPEC §13 flame_test, §18 SM1;
+// docs/TDD_1293_SALT_GLOW.md F.4). Main's smooth walk (run 52005635878 at a340e1cc1, q1746) found the flames tutorial's
+// step 25 ("Cu's band in the notebook") changed at once, 111.1 on the eye over 11 tiles for 5 frames: the flame as
+// copper enters it (Stage 1623's runner walk; Stage 1571's probe found barium's the same, 27.9 over 11 tiles). Played
+// here as chem_tool smooth plays it (lab::play_as_person, the screens' clock a quarter millisecond a call) and walked as
+// it walks (SmoothScreen, SmoothWalk, SmoothMeasure{}: the walk's own limits), from the dip's step, the hand at rest,
+// over the step after it: what changed at once in the flame's column over the burner is counted.
+#include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
+#include "lab/smooth.hpp"
+#include "lab/smooth_screen.hpp"
+#include "lab/ui.hpp"
+#include "lab/verify.hpp"
+
+#include "pupil.hpp"
+
+#include <doctest/doctest.h>
+
+#include <atomic>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace {
+
+struct Walked {
+	lab::SmoothReport report;
+	std::string verdict, failure;
+	int in_flame = 0; // of what changed at once, what lay in the flame's column over the burner
+};
+
+// The flames tutorial played as a person plays it; walked from the first frame of step `dip` (1 its first) with the hand
+// at rest, through the dip, and `after` frames of the step after it (a step that asks for a gesture holds the lab's
+// clock: frames, not the lab's seconds), then the play stopped
+Walked walked(int dip, int after) {
+	std::vector<lab::SmoothExcluded> declared;
+	std::vector<std::string> excluded;
+	std::string refused;
+	REQUIRE_MESSAGE(lab::smooth_excluded(pupil::read("data/smooth.json"), declared, refused), refused);
+	for (const lab::SmoothExcluded &e : declared) {
+		excluded.push_back(e.id);
+	}
+	const std::string bench = pupil::read("data/benches/flames.json"), tutorial = pupil::read("data/tutorials/flames.json");
+	double clock_ms = 0.0; // (the screens' clock, the same each run: chem_tool smooth's)
+	const auto clock = [&clock_ms] { return clock_ms += 0.25; };
+	std::string why;
+	std::unique_ptr<lab::Pupil> pupil = lab::Pupil::open(bench, tutorial, true, why);
+	REQUIRE_MESSAGE(pupil != nullptr, why);
+	pupil->ui->set_clock(clock);
+	std::unique_ptr<lab::SmoothScreen> screen;
+	std::unique_ptr<lab::SmoothWalk> walk;
+	std::atomic<bool> stop{ false };
+	pupil->stop = &stop;
+	Walked out;
+	int frames_after = 0;
+	float bx = 0.0f, by = 0.0f; // the burner, where the screen last showed it
+	pupil->on_frame = [&](double seconds) {
+		if (!walk && pupil->tutorial().step + 1 == dip && !pupil->ui->hand_busy()) {
+			screen = std::make_unique<lab::SmoothScreen>(*pupil->ui, [&] {
+				std::string no;
+				std::unique_ptr<lab::Pupil> other = lab::Pupil::open(bench, tutorial, true, no);
+				std::unique_ptr<lab::Ui> fresh = other ? std::move(other->ui) : nullptr;
+				if (fresh) {
+					fresh->set_clock(clock);
+				}
+				return fresh;
+			});
+			walk = std::make_unique<lab::SmoothWalk>(*screen, lab::SmoothMeasure{}, excluded);
+			walk->keep_scenes(true);
+		}
+		if (walk && !stop.load()) {
+			walk->frame(seconds);
+			(void)pupil->ui->locate("item:burner", bx, by);
+			frames_after += pupil->tutorial().step + 1 > dip ? 1 : 0;
+			if (pupil->tutorial().step + 1 > dip + 1 || frames_after >= after) {
+				stop.store(true);
+			}
+		} else {
+			pupil->ui->frame(seconds);
+		}
+	};
+	lab::play_as_person(*pupil, 600.0, why); // (stopped: false, by design)
+	REQUIRE_MESSAGE(walk != nullptr, "step " << dip << " never stood with the hand at rest");
+	walk->finish();
+	out.report = walk->report();
+	for (const lab::SmoothFound &f : out.report.found) {
+		// the flame's column: a burner's width each side of it, from its foot to some 400 px over it
+		const bool flame = f.move.x + 32 > static_cast<int>(bx) - 96 && f.move.x < static_cast<int>(bx) + 96 && f.move.y + 32 > static_cast<int>(by) - 400 && f.move.y < static_cast<int>(by) + 32;
+		MESSAGE("changed at once at " << f.lab_s << " s of the lab's clock (" << f.screen_s << " s of the walk), a frame of " << f.frame_s * 1.0e9 << " ns: the tile at " << f.move.x << ","
+				<< f.move.y << ", " << f.move.samples << " samples, " << f.move.eye << " on the eye, " << f.move.tiles << " tiles, body " << f.move.body << "; " << f.alike << " alike"
+				<< (flame ? " (in the flame)" : "") << (f.excluded.empty() ? "" : " excluded: " + f.excluded));
+		out.in_flame += f.excluded.empty() && flame ? 1 : 0;
+	}
+	MESSAGE(out.report.frames << " frames walked; the burner at " << bx << "," << by << "; " << out.report.violations() << " violations, " << out.report.unresolved << " unresolved");
+	out.verdict = lab::check_SM1(out.report);
+	out.failure = screen->failure();
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("flames: copper dipped into the flame at a person's pace comes into its light from nought: nothing of the flame changes at once (Stage 1575)") {
+	// main's walk (run 52005635878): step 25's first frames, the flame by 111.1 over 11 tiles as copper entered it
+	const Walked w = walked(24, 120);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.in_flame == 0, w.verdict);
+}
+
+TEST_CASE("flames: barium dipped into the flame at a person's pace comes into its light from nought: nothing of the flame changes at once (Stage 1575)") {
+	// Stage 1571's probe: the flame by 27.9 over 11 tiles at 4.80 s of the flames tutorial's play, as barium entered it
+	const Walked w = walked(21, 120);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.in_flame == 0, w.verdict);
+}
