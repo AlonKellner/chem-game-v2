@@ -281,6 +281,19 @@
 
 - **A bar of two sides** (GAME_SPEC §13.26, "The bar's two sides"; `docs/TDD_1665_BAR_TWO_SIDES.md`; the user, 2026-12-27: "two copies or sides, with a small gap"): every bar (pour, target, tap, card) is two columns 8 px apart: the left evenly spaced in mL as before, the right evenly spaced in layers (the bed, each layer and the air over them one slot each, a line between every two, the layer the pointer is on outlined, the target line at its place on both). Its writing stays out of the pair. The target's reading by side is S2c. Test: `test_bar_boundaries.cpp`, at a person's pace.
 
+## 0.1668.0 (2026-12-27, Stage 1668; what judges is compared with main)
+
+- `docs/TDD_1668_JUDGED_AGAINST_MAIN.md`. A re-review no longer blocks a stage for dropping a test it had added itself and that was never on
+  main, where the reviewer says no real cover is lost (the user, 2026-12-27). What is on main blocks as before. Tooling alone.
+
+## 0.1662.5 (2026-12-27, Stage 1647; a balloon's shape held for each view alone)
+
+- `docs/TDD_1647_A_BALLOON_HELD_FOR_EACH_VIEW.md`. Fix forward of Stage 1429: a pointer move over a bench with a filled
+  balloon and a burner's card up cost about 309 ms: the cabinet's balloon (0 mL) and the outbox's (792 mL) bear one id and took
+  turns on one held shape, so every hit test solved afresh and compared (10680 compares, 16020 solves for ten moves on the
+  demo lesson at step 15). Each view of a balloon (by id and place) now has its own entry (a real and an ideal lab side by side still share one). A balloon asked again at the same state is now
+  answered with no solving or comparing (a counter, `Ui::balloon_compares`, in the test); no behaviour of the picture moves.
+
 ## 0.1662.4 (2026-12-27, Stage 1660; copper_cycle's shares are measured again)
 
 - `docs/TDD_1660_THE_FIRST_THAT_PLAYS.md`. Where an experiment does not play with every reason off, `chem_tool shares` looks for the first
