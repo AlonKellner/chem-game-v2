@@ -1470,9 +1470,12 @@
 		{
 			"data": [
 				"burn.json/skin/{conductivity,specific_heat,density,depth_um}",
-				"burn.json/materials/#/{conductivity,specific_heat,density,group}",
-				"burn.json/thresholds_s",
-				"burn.json/thresholds_celsius/#"
+				"burn.json/materials/{glass,steel,plastic}/{conductivity,specific_heat,density}",
+				"burn.json/thresholds_s/#",
+				"burn.json/thresholds_celsius/{uncoated_metal,coated_metal,ceramics_glass_stone,plastics,wood}/#"
+			],
+			"refs": [
+				"cenelec2007hot"
 			],
 			"measured": "(Stage 1551) CENELEC Guide 29, 'Temperatures of hot surfaces likely to be touched', Edition 1 / April 2007, whose Annex A data is based on the measurement methods of EN ISO 13732-1:2006. Annex C, 'Thermal properties of selected materials': the conductivity, specific thermal capacity and density of 'Skin (avg.)' (0.55 W/(m K), 4.6e3 J/(kg K), 0.9e3 kg/m3), of 'glass Pyrex' (1.13, 0.838e3, 2.25e3), of steel (45.3, 0.461e3, 7.8e3) and of 'Plastics (avg.)' (0.25, 1.55e3, 1.2e3); its 3.3 defines thermal inertia as the product of the three, which is the square of the effusivity a contact temperature weighs by, and its 4.5 places a material it does not name into one of four groups by that inertia. Table A.1, 'Burn threshold for longer contact times': the surface temperature at which a burn begins, for contact periods of 1 min, 10 min, and 8 h and longer -- uncoated and coated metal 51, 48, 43 C; ceramics, glass and stone 56, 48, 43; plastics and wood 60, 48, 43 -- with interpolation between them as the guide says shall be made. Its 3.11 defines the skin temperature as that 80 um below the surface",
 			"licence": "facts",
@@ -1489,6 +1492,9 @@
 			"data": [
 				"burn.json/skin/hand_celsius"
 			],
+			"refs": [
+				"shilco2019normative"
+			],
 			"measured": "(Stage 1551) The hand's own undisturbed skin, which is cooler than the trunk's 33.5 to 36.9 C: a prospective study of about 6000 hand readings gives the middle fingers a mean of 29.1 +- 0.6 C (and the toes 27.8 +- 0.7), with posture moving fingers over about 27 to 31 C. Taken as the hand that holds a beaker, not the trunk, because the contact temperature is weighted against it and the damage law is steep in it: the trunk's figure would burn a hand some four times faster",
 			"licence": "facts",
 			"doc": [
@@ -1502,6 +1508,9 @@
 		{
 			"data": [
 				"burn.json/damage/{ln_a,ea_over_r_kelvin,necrosis_omega,reversible_omega}"
+			],
+			"refs": [
+				"henriques1947studies"
 			],
 			"measured": "(Stage 1551) The Henriques-Moritz thermal damage integral (Henriques and Moritz, 'Studies of thermal injury', Am J Pathol 1947), the Arrhenius form omega = integral of exp(ln_a - Ea/RT) dt over the skin's temperature in kelvin: ln_a 226.78 is the natural log of the 3.1e98 per second frequency factor and 75000 K is Ea/R, so Ea is about 6.24e5 J/mol. Henriques set omega 1 at complete necrosis of the basal epidermal layer and 0.53 at reversible epidermal injury; this lab makes the hands' bar one less omega, so it empties at the first and passes half near the second",
 			"licence": "facts",

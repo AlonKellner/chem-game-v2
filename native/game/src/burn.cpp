@@ -3,6 +3,8 @@
 
 #include "lab/burn_data.hpp"
 
+#include "chem/math.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <nlohmann/json.hpp>
@@ -77,7 +79,8 @@ double damage_rate(double skin_celsius) {
 	if (skin_celsius <= skin().hand_celsius) {
 		return 0.0;
 	}
-	const double rate = std::exp(d.ln_a - d.ea_over_r_kelvin / kelvin);
+	// (the lab takes chem::portable, not the C library's math: one answer on every machine, Stage 254)
+	const double rate = chem::portable::exp(d.ln_a - d.ea_over_r_kelvin / kelvin);
 	return std::isfinite(rate) ? rate : 0.0;
 }
 

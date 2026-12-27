@@ -69,3 +69,23 @@ stage owes a glove that heats through.
 - **A hand is a hand.** No left and right, no palm against fingertips, no forearm against a tall beaker.
 - **Nothing under a minute is held to a source.** See above: the guide draws those thresholds instead of tabulating
   them, and this law's behaviour over a 10 s carry -- the very thing 2a turns on -- is therefore its own.
+
+## What is owed, and what was not read
+
+Three sources carry this stage, and they were checked to three different depths. The TDD says which is which so
+nobody has to guess later.
+
+- **CENELEC Guide 29** was read at the source, but only partly: Table A.1's five material rows and Annex C's thermal
+  properties came out of the PDF's own text layer. Most of the guide is scanned images, and its short-contact
+  thresholds -- Figures A.2 to A.6 -- are **drawings**, which were not read and cannot be. That matters more than it
+  sounds: a carry lasts about ten seconds, and the shortest contact the guide gives in NUMBERS is one minute. Nothing
+  here holds the law at the duration the game actually asks of it.
+- **Shilco et al. 2019** was checked at its abstract, through Europe PMC, which carries the sentence this lab's hand
+  temperature comes from. The paper is not open access and the full text was not read, so no instrument and no ambient
+  temperature are attached to the 29.1 °C.
+- **Henriques 1947** was checked only as a citation -- Arch Pathol 43(5):489-502, PMID 20243514. **The paper was not
+  read**, and its Europe PMC record has no abstract, so nothing read here shows that paper reports the constants used.
+  They were taken from later works that quote it and checked only against each other: ln(3.1e98) = 226.8, and
+  75000 x 8.314 = 6.24e5 J/mol, about 1.5e5 cal/mol. A reading of the original is owed. Were those constants wrong,
+  every number this stage prints would be wrong together, and the gate test against CENELEC's own thresholds is the
+  only thing standing between that and the game -- which is why that test exists.
