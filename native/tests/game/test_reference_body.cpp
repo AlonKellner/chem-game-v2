@@ -16,6 +16,7 @@ using namespace refbody;
 namespace {
 
 const Box TALL{ 1500.0f, 60.0f, 380.0f, 900.0f }; // a tall narrow one at the right edge
+const Box MID{ 1500.0f, 60.0f, 380.0f, 500.0f }; // half as tall: a page scrolls in it
 const Box SMALL{ 900.0f, 300.0f, 330.0f, 420.0f }; // a small one: 62% of the body's width, 70% of its height
 
 std::vector<lab::a11y::Element> in_body(Hand &hand) {
@@ -289,7 +290,7 @@ TEST_CASE("reference body: one state in two hosts: a page opened in the tab is t
 TEST_CASE("reference body: the wheel scrolls the list under the pointer in the tab, a row a notch, and a page's view (Stage 1649)") {
 	Hand hand;
 	hand.remember(progress_of(many(), {}));
-	hand.tab(TALL);
+	hand.tab(MID);
 	hand.pause(0.5);
 	const std::vector<std::string> rows = hand.ui->compendium_rows();
 	REQUIRE(rows.size() > 12);
@@ -305,20 +306,20 @@ TEST_CASE("reference body: the wheel scrolls the list under the pointer in the t
 	CHECK(hand.seen("compendium:" + rows[2], x, y1));
 	// (a row a notch: three notches, three rows of 44 design px, at the tab's scale; the list is far longer than that)
 	CHECK_MESSAGE(y0 - y1 == doctest::Approx(3.0f * 44.0f * 380.0f / 530.0f).epsilon(0.02), "the row went from " << y0 << " to " << y1);
-	check_within(hand, TALL, "the list scrolled");
+	check_within(hand, MID, "the list scrolled");
 	// a page: the wheel scrolls it, its parts stay within the tab's rectangle as they pass its edges
 	hand.press("compendium:open:" + rows[4]);
 	hand.pause(0.5);
 	REQUIRE_FALSE(hand.ui->compendium_page().empty());
 	float bx = 0.0f, by0 = 0.0f;
 	REQUIRE(hand.seen("page:back", bx, by0));
-	hand.glide(TALL.x + 190.0f, TALL.y + 450.0f, 0.4);
+	hand.glide(MID.x + 190.0f, MID.y + 450.0f, 0.4);
 	for (int k = 0; k < 4; ++k) {
 		hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
 		hand.pause(0.15);
 	}
 	hand.pause(0.8);
-	check_within(hand, TALL, "a page scrolled");
+	check_within(hand, MID, "a page scrolled");
 }
 
 TEST_CASE("reference body: a name in the tab opens its card beside the tab, on the screen, not over it (Stage 1649)") {
@@ -436,7 +437,7 @@ std::optional<lab::a11y::Element> element_of(Hand &hand, const std::string &name
 	return std::nullopt;
 }
 
-// the wheel, a person's, over the tab, until a part of the page is seen within the tab and at least FROM_TOP of its height down (or no further than TO_TOP)
+// the wheel, a person's, over the tab, until a part of the page is seen within the tab, BELOW px down it and no further than ABOVE px
 bool wheel_to(Hand &hand, const Box &box, const std::string &what, float below, float above) {
 	hand.glide(box.x + box.w * 0.5f, box.y + box.h * 0.5f, 0.3);
 	float px = 0.0f, py = 0.0f;
@@ -466,7 +467,7 @@ bool wait_for(Hand &hand, const std::string &what, double most_s) {
 // silver nitrate's page, in the tab, the notebook shut
 void open_silver(Hand &hand) {
 	hand.remember(progress_of({ "silver_nitrate_aq", "sodium_chloride_aq" }, {}));
-	hand.tab(TALL);
+	hand.tab(MID);
 	hand.pause(0.5);
 	hand.press("compendium:search");
 	hand.type("agno");
@@ -481,8 +482,56 @@ void open_silver(Hand &hand) {
 TEST_CASE("reference body: a page's calculator in the tab: its fields typed into, its \"with\" search with the button low in the tab, its choices named and pressed only within the tab (RB1) (Stage 1649)") {
 	Hand hand;
 	open_silver(hand);
+	// the button low in the tab: the search hangs under it, and must not leave the tab
+	REQUIRE(wheel_to(hand, MID, "page:predict:with", 0.62f * MID.h, 0.92f * MID.h));
+	hand.press("page:predict:with");
+	hand.type("nacl");
+	hand.pause(1.0);
+	check_within(hand, MID, "the search open, its button low");
+	// every choice is found only within the tab, and a press on it is the tab's
+	bool any = false;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		if (e.name.rfind("page:predict:pick:", 0) == 0) {
+			any = true;
+			CHECK_MESSAGE(MID.has(e.x + 0.5f * e.w, e.y + 0.5f * e.h), e.name << " is at " << e.x << ", " << e.y << " outside the tab");
+			float px = 0.0f, py = 0.0f;
+			if (hand.ui->locate(e.name, px, py)) {
+				CHECK_MESSAGE(MID.has(px, py), e.name << " is located at " << px << ", " << py << " outside the tab");
+			}
+		}
+	}
+	CHECK(any);
+	// the pointer over the choice: its row lights, where the pointer is
+	float cx = 0.0f, cy = 0.0f;
+	REQUIRE(hand.seen("page:predict:pick:sodium_chloride_aq", cx, cy));
+	REQUIRE(MID.has(cx, cy));
+	hand.glide(MID.x + 20.0f, MID.y + 20.0f, 0.3);
+	hand.pause(0.3);
+	const lab::DrawList away = hand.ui->draw();
+	hand.glide(cx, cy, 0.4);
+	hand.pause(0.4);
+	const lab::DrawList over = hand.ui->draw();
+	bool lit = false;
+	for (const lab::DrawCommand &c : over.commands) {
+		if (c.type == lab::DrawCommand::Rect && c.x <= cx && cx < c.x + c.w && c.y <= cy && cy < c.y + c.h) {
+			const bool before = std::any_of(away.commands.begin(), away.commands.end(), [&](const lab::DrawCommand &o) { return std::memcmp(&o, &c, sizeof o) == 0; });
+			lit = lit || !before;
+		}
+	}
+	CHECK_MESSAGE(lit, "the row under the pointer at " << cx << ", " << cy << " is not lit");
+	hand.press("page:predict:pick:sodium_chloride_aq");
+	hand.pause(0.5);
+	REQUIRE(element_of(hand, "page:predict:with"));
+	CHECK(element_of(hand, "page:predict:with")->value != "");
+	CHECK_FALSE(hand.seen("page:predict:pick:sodium_chloride_aq"));
+	check_within(hand, MID, "the second chosen");
+}
+
+TEST_CASE("reference body: a calculator's answer in the tab: a grey name not yet met is pressed and its card stays open; a source's box opens within the tab (RB1) (Stage 1649)") {
+	Hand hand;
+	open_silver(hand);
+	REQUIRE(wheel_to(hand, MID, "page:predict:with", 0.0f, 0.4f * MID.h));
 	// the conditions' fields: pressed and typed into, at a person's pace
-	REQUIRE(wheel_to(hand, TALL, "page:predict:with", 0.0f, 400.0f));
 	hand.press("page:calc:minutes");
 	hand.type("5");
 	hand.ui->key(lab::Ui::KeyEnter);
@@ -494,54 +543,6 @@ TEST_CASE("reference body: a page's calculator in the tab: its fields typed into
 	hand.ui->key(lab::Ui::KeyEnter);
 	hand.pause(0.1);
 	CHECK(element_of(hand, "page:calc:celsius")->value == "30");
-	// the button low in the tab: the search hangs under it, and must not leave the tab
-	REQUIRE(wheel_to(hand, TALL, "page:predict:with", 0.6f * TALL.h, 0.92f * TALL.h));
-	hand.press("page:predict:with");
-	hand.type("nacl");
-	hand.pause(1.0);
-	check_within(hand, TALL, "the search open, its button low");
-	// every choice is found only within the tab, and a press on it is the tab's
-	bool any = false;
-	for (const lab::a11y::Element &e : hand.ui->elements()) {
-		if (e.name.rfind("page:predict:pick:", 0) == 0) {
-			any = true;
-			CHECK_MESSAGE(TALL.has(e.x + 0.5f * e.w, e.y + 0.5f * e.h), e.name << " is at " << e.x << ", " << e.y << " outside the tab");
-			float px = 0.0f, py = 0.0f;
-			if (hand.ui->locate(e.name, px, py)) {
-				CHECK_MESSAGE(TALL.has(px, py), e.name << " is located at " << px << ", " << py << " outside the tab");
-			}
-		}
-	}
-	CHECK(any);
-	// the pointer over the second choice (or the first): its row lights, where the pointer is
-	float cx = 0.0f, cy = 0.0f;
-	REQUIRE(hand.seen("page:predict:pick:sodium_chloride_aq", cx, cy));
-	hand.glide(TALL.x + 20.0f, TALL.y + 20.0f, 0.3);
-	hand.pause(0.3);
-	const lab::DrawList away = hand.ui->draw();
-	hand.glide(cx, cy, 0.4);
-	hand.pause(0.4);
-	const lab::DrawList over = hand.ui->draw();
-	bool lit = false;
-	for (const lab::DrawCommand &c : over.commands) {
-		if (c.type == lab::DrawCommand::Rect && c.x <= cx && cx < c.x + c.w && c.y <= cy && cy < c.y + c.h) {
-			const bool before = std::any_of(away.commands.begin(), away.commands.end(), [&](const lab::DrawCommand &a) { return std::memcmp(&a, &c, sizeof a) == 0; });
-			lit = lit || !before;
-		}
-	}
-	CHECK_MESSAGE(lit, "the row under the pointer at " << cx << ", " << cy << " is not lit");
-	hand.press("page:predict:pick:sodium_chloride_aq");
-	hand.pause(0.5);
-	REQUIRE(element_of(hand, "page:predict:with"));
-	CHECK(element_of(hand, "page:predict:with")->value != "");
-	CHECK_FALSE(hand.seen("page:predict:pick:sodium_chloride_aq"));
-	check_within(hand, TALL, "the second chosen");
-}
-
-TEST_CASE("reference body: a calculator's answer in the tab: a grey name not yet met is pressed and its card stays open; a source's box opens within the tab (RB1) (Stage 1649)") {
-	Hand hand;
-	open_silver(hand);
-	REQUIRE(wheel_to(hand, TALL, "page:predict:with", 0.0f, 400.0f));
 	hand.press("page:predict:with");
 	hand.type("nacl");
 	hand.pause(0.5);
@@ -551,8 +552,8 @@ TEST_CASE("reference body: a calculator's answer in the tab: a grey name not yet
 	hand.pause(0.8);
 	const std::vector<std::string> before = hand.ui->met_substances();
 	CHECK(std::find(before.begin(), before.end(), "silver_chloride") == before.end());
-	REQUIRE(wheel_to(hand, TALL, "page:predict:unmet:silver_chloride", 0.0f, 0.9f * TALL.h));
-	check_within(hand, TALL, "the answer shown");
+	REQUIRE(wheel_to(hand, MID, "page:predict:unmet:silver_chloride", 0.0f, 0.9f * MID.h));
+	check_within(hand, MID, "the answer shown");
 	hand.press("page:predict:unmet:silver_chloride");
 	hand.pause(0.5);
 	REQUIRE(hand.card("name:silver_chloride") != nullptr);
@@ -561,10 +562,10 @@ TEST_CASE("reference body: a calculator's answer in the tab: a grey name not yet
 	hand.pause(1.0);
 	CHECK_MESSAGE(hand.card("name:silver_chloride") != nullptr, "the card closed on the next frames: the word it follows is not where the name stood");
 	// a source's box: pressed, open, within the tab
-	REQUIRE(wheel_to(hand, TALL, "page:source:predict:share:0", 0.0f, 0.9f * TALL.h));
+	REQUIRE(wheel_to(hand, MID, "page:source:predict:share:0", 0.0f, 0.9f * MID.h));
 	hand.press("page:source:predict:share:0");
 	hand.pause(0.6);
-	check_within(hand, TALL, "a source's box open");
+	check_within(hand, MID, "a source's box open");
 }
 
 TEST_CASE("reference body: a page's door to another page in the tab (page:goto) and its source's box on a property row (Stage 1649)") {
