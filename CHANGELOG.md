@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1655; iron's rusting held per area, its texts say what the model gives)
+
+- `docs/TDD_1655_IRON_RATE_PER_AREA.md`. A lump of iron in still aerated water rusts at 3.3 uA/cm2 (0.038 mm a year), held
+  beside NISTIR 90-4266's 7.6 to 10; the texts said a tenth of a millimetre. Stage 890 took the measured whole rate for the
+  surface's step and put transport in series again. The reaction's explanation, the simplification and the changelog now
+  say what the game gives; the test replaces one that only multiplied the constant back out.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -289,7 +296,7 @@
 
 ## 0.1650.2 (2026-12-23, Stage 890; iron rusts, and iron(II) turns to rust, by the oxygen in its water)
 
-- `docs/TDD_890_IRON_RUSTS.md`. Iron in water under air loses about 0.1 mm a year, none with no oxygen; iron(II) goes to iron(III) hydroxide by
+- `docs/TDD_890_IRON_RUSTS.md`. Iron in water under air loses some 0.04 mm a year (a 2.8 g lump in still water; the measured steel about 0.1: Stage 1655), none with no oxygen; iron(II) goes to iron(III) hydroxide by
   King 1998's five routes, in minutes above pH 8 and hardly at all in acid. Within a factor of 3 at five of six measured points.
 - Known wrong: iron(II) at pH 7 in water with no carbonate goes 8 times too slowly.
 - A gas dissolved in a cell where nothing can use it no longer shortens the step.

@@ -51,14 +51,16 @@ double iron_left(bool air, double seconds) {
 
 } // namespace
 
-TEST_CASE("measured: iron rusts at NISTIR 90-4266's rate in aerated water at 23 C (Stage 890)") {
-	// Escalante, Oka and Bertocci 1990, Fig. 15, p. 29: 7.6 to 10 uA/cm2, 4 F a reaction. The constant came from here: a check
-	// that it was carried over, no validation
-	const double t = 296.15, mg = std::exp(-139.34411 + 1.575701e5 / t - 6.642308e7 / (t * t) + 1.243800e10 / (t * t * t) - 8.621949e11 / (t * t * t * t));
-	const double held = mg / 31.998e3 / 0.99754; // mol/kg (Benson and Krause)
-	const Kinetics &k = builtin_reactions()[static_cast<size_t>(reaction::iron_rusts)].kinetics();
-	const double micro = k.prefactor * std::exp(-k.activation / (GAS_CONSTANT * t)) * held * 4.0 * 96485.33 * 1e6 / 1e4;
-	MESSAGE("iron in aerated water at 23 C: " << micro << " uA/cm2 at its surface (7.6 to 10 measured)");
+TEST_CASE("measured: a lump of iron in still aerated water at 23 C loses iron per area at NISTIR 90-4266's rate (Stage 1655)") {
+	// Escalante, Oka and Bertocci 1990, Fig. 15, p. 29: 7.6 to 10 uA/cm2, the whole rate in still aerated water. The lump's own
+	// loss over a day, per the area of its sphere (rate_surface.cpp's: (36 pi)^(1/3) (n v)^(2/3)), 4 F a reaction of 2 Fe:
+	// 2 F a mol of iron
+	const double day = 86400.0, n = 0.05, lost = n - iron_left(true, day);
+	const double v = 55.845e-3 / 7874.0; // m^3/mol (the iron's molar volume)
+	const double area = std::cbrt(36.0 * M_PI) * std::pow(n * v, 2.0 / 3.0); // m^2
+	const double micro = lost * 2.0 * 96485.33 / area / day * 1e6 / 1e4; // uA/cm2
+	MESSAGE("a 2.8 g lump in still aerated water at 23 C: " << lost * 1e6 << " umol of iron a day from " << area * 1e4 << " cm2: " << micro << " uA/cm2 (7.6 to 10 measured), "
+				<< micro * 1e-6 / (2.0 * 96485.33) * 55.845 / 7.874 * 10.0 * 86400.0 * 365.25 << " mm a year");
 	CHECK(micro > 7.6);
 	CHECK(micro < 10.0);
 }
