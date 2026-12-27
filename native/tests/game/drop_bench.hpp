@@ -162,7 +162,8 @@ struct Drip {
 	float tip = 0.0f, drop_px = 0.0f, level = 0.0f;
 	std::vector<Laid> laid;
 
-	Drip(const std::string &from, const std::string &into, bool settle) : burette(from), beaker(into) {
+	// (Stage 1186) `floor_seen`: its beaker's floor on the screen too (the splash's plume is read as it sinks, down to it)
+	Drip(const std::string &from, const std::string &into, bool settle, bool floor_seen = false) : burette(from), beaker(into) {
 		open(p);
 		run(1);
 		// (closer, as a person looks at one drop: four times, about the beaker's top two fifths, so that the tip, a stirred
@@ -173,7 +174,12 @@ struct Drip {
 			const lab::OpticsScene &s = p.ui->optics();
 			const Box b = box(s, beaker);
 			const char *zoom = std::getenv("DROP_ZOOM"); // (a look at another zoom: DROP_ZOOM=1)
-			p.ui->zoom(b.x + 0.5f * b.w, b.y + 0.4f * b.h, zoom != nullptr ? static_cast<float>(std::atof(zoom)) : 4.0f);
+			const float factor = zoom != nullptr ? static_cast<float>(std::atof(zoom)) : 4.0f;
+			// (Stage 1186: the point under the zoom stays where it is, and what is below it goes four times as far down: about the
+			// top two fifths, the beaker's floor fell some 20 px under the screen's last row, and a drop's liquid sinking to it
+			// went off the screen. Its floor seen: about a point low enough that its foot is on the screen, 4 px over its last row)
+			const float about = b.y + 0.4f * b.h, foot = b.y + b.h, last = 1080.0f - 4.0f; // (the screen: 1920 x 1080, lab/ui.hpp)
+			p.ui->zoom(b.x + 0.5f * b.w, floor_seen && factor > 1.0f ? std::max(about, (factor * foot - last) / (factor - 1.0f)) : about, factor);
 		}
 		p.click("item:" + burette);
 		run(29);

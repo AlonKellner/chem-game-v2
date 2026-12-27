@@ -496,7 +496,7 @@ void held(const Watch &w, const Law &law, bool clear) {
 }
 
 void watch(const char *from, const char *into, bool stirred, bool clear, const char *shots, const char *what) {
-	Drip d(from, into, stirred);
+	Drip d(from, into, stirred, true); // (its floor on the screen: the drop's liquid is read as it sinks, down to it)
 	d.frame_s = 1.0 / 120.0; // (the user, q1312 A: frames of 1/120 s, as the SM1 walk halves them)
 	{ // (its plume read as it sinks, down to the vessel's floor: over a stirred cone's foot the hand-overs' rows end some 7 mm under it)
 		const Box b = box(d.p.ui->optics(), d.beaker);
