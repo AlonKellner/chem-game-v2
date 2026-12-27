@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1650.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1656.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5489,7 +5489,14 @@ of every ray through its area, and its colour is their average (a box filter).
     other), it is traced on the bench's layer at its own depth, with what it meets: a tube let go
     into a beaker stands in it and in front of the clamp's bar as it is in the room. A flat thing of
     a layer is met by its depth against the complex a ray goes through (in front of it, within it,
-    behind it), and a reflected or branched ray meets its own layer's flat things too.
+    behind it) where that complex's glassware stands off the layer's plane (what was let down
+    there), and a reflected or branched ray meets its own layer's flat things too only where
+    such glassware stands. What stood on the bench's layer in the scene before (lifted from it, or
+    let down by the rule above) stays there while its picture is over a bar of the bench's (a rod, a
+    clamp, a probe's cable): it goes up to the hand's layer only where none is under it, as a bar
+    seen through glass is traced one way within a layer and another from the layer in front (Stage
+    1636: the barium lifted from under a viewer's probe cable). Over the bench's glassware it goes
+    up as it is lifted: there the two ways agree, and it stays out of the bench's complexes.
   - **A ray is followed layer by layer:** from the eye straight in; at each layer, nearest first,
     the body its line meets there is traced through its own surfaces, and the ray goes on from
     where it leaves as it leaves, aslant up and down as well as across, to the nearest body of

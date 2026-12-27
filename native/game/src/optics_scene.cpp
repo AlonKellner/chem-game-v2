@@ -1424,7 +1424,40 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const std::string &id = resolved[i].item->id;
 			return id.substr(0, id.find('~'));
 		};
-		std::vector<char> down(many, 0);
+		// (Stage 1636) what stood on the bench's layer in the scene before, lifted from it or let down by the rule above,
+		// stays there while its picture is over a bar of the bench's (a rod, a clamp, a probe's cable): it goes up to the
+		// hand's layer only where none is under it, as a bar seen through glass is traced one way within a layer and
+		// another from the layer in front (flames: the barium lifted from under the probe's cable, 12 against 35). Not
+		// over glassware: a held body over the bench's vessels is traced alike from either layer (Stage 1616's tests),
+		// and joined to them it would make the bench's complexes the hand's (Stage 114's walks)
+		const auto tag_of = [&](size_t i) {
+			const OpticsBody &b = resolved[i];
+			return b.named != nullptr ? tag(fnv(b.named, std::strlen(b.named))) : tag(fnv(b.item->id.data(), b.item->id.size()));
+		};
+		const auto was_down = [&](size_t i) {
+			if (resolved[i].item == nullptr || scene.table.empty()) {
+				return false;
+			}
+			const float wanted = tag_of(i);
+			const int before = static_cast<int>(scene.table[0]);
+			for (int b = 0; b < before; ++b) {
+				if (scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + IDS) * 4] == wanted) {
+					return scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4 + 1] < 0.5f;
+				}
+			}
+			return false;
+		};
+		const auto over = [&](size_t i, size_t j) {
+			if (resolved[j].shape != OpticsBody::Bar) {
+				return false;
+			}
+			const std::array<float, 4> a = box(i), b = box(j);
+			return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+		};
+		std::vector<char> down(many, 0), kept(many, 0);
+		for (size_t i = 0; i < many; ++i) {
+			kept[i] = resolved[i].layer == 1 && plain(i) && was_down(i) ? 1 : 0;
+		}
 		for (bool more = true; more;) {
 			more = false;
 			for (size_t i = 0; i < many; ++i) {
@@ -1443,7 +1476,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					continue;
 				}
 				for (size_t j = 0; j < many && !down[i]; ++j) {
-					if (j != i && plain(j) && (resolved[j].layer == 0 || down[j]) && meets(i, j)) {
+					if (j != i && plain(j) && (resolved[j].layer == 0 || down[j]) && (meets(i, j) || (kept[i] && family(j) != family(i) && over(i, j)))) {
 						down[i] = 1;
 						more = true;
 					}
@@ -5165,11 +5198,12 @@ void optics_shapes(OpticsScene &scene) {
 	}
 }
 
-int optics_body(const OpticsScene &scene, const std::string &id) {
+namespace {
+
+int body_tagged(const OpticsScene &scene, float wanted) {
 	if (scene.table.empty()) {
 		return -1;
 	}
-	const float wanted = tag(fnv(id.data(), id.size()));
 	const int count = static_cast<int>(scene.table[0]);
 	for (int b = 0; b < count; ++b) {
 		if (scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + IDS) * 4] == wanted) {
@@ -5177,6 +5211,16 @@ int optics_body(const OpticsScene &scene, const std::string &id) {
 		}
 	}
 	return -1;
+}
+
+} // namespace
+
+int optics_body(const OpticsScene &scene, const std::string &id) {
+	return body_tagged(scene, tag(fnv(id.data(), id.size())));
+}
+
+int optics_part(const OpticsScene &scene, const std::string &who_role) {
+	return body_tagged(scene, tag(std::hash<std::string>{}(who_role))); // (ui_compose's bodies' ids)
 }
 
 // The wall as a table (GAME_SPEC §12.3; lab/optics_scene.hpp lays it out).
