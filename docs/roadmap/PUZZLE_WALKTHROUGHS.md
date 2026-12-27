@@ -132,11 +132,9 @@ On labels and in lessons, every substance is named by its everyday name, its sci
 ## Move things, and wear the gear
 
 ### 2a. Carry it safely (I) (new, the user's round 3 on 70; the FIRST puzzle, before any pour: the user 2026-12-26)
-**Asked:** move three things to their marked places across the lab. *Bench: an empty beaker; a beaker of strong acid; a crucible just off
-the flame, at 400 °C; the four pieces of gear on a hook: goggles, a lab coat, gloves, a gas mask. Each piece has its own health bar: eyes,
+**Asked:** move three things to their marked places across the lab. *Bench: an empty beaker; a beaker of 1 M hydrochloric acid; a beaker of hot water, at 78 °C (the 400 °C crucible is puzzle 70's: glass skin damage from 70 °C in 10 s, NASA OCHMO-TB-009); the four pieces of gear on a hook: goggles, a lab coat, gloves, a gas mask. Each piece has its own health bar: eyes,
 body, hands, lungs.*
-**First:** pick up the empty beaker and carry it: nothing happens. The acid next: a splash on the way, and the hands' bar and the eyes' bar
-drop. The crucible: the hands' bar falls fast.
+**First:** pick up the empty beaker and carry it: nothing happens. The acid next: in the first form nothing drops yet; the splash (the spill stage) and the burn (Stage 1551) come next, and then the hands' bar and the eyes' bar fall.
 **Then:** each bar is a part of the person, and each piece of gear guards one of them.
 **Solved:** goggles, coat and gloves on, then the three carried. The bars stay green.
 *Each part of you has its own guard. Put it on before you need it.*
@@ -1471,6 +1469,12 @@ The lines are tight on purpose: nothing to joke and play with (the user). The sa
 **Round 3:** the gear comes much earlier, in 2a "Carry it safely" (I), so 70 extends it to gases and the hood. There are four pieces, each
 guarding one thing with its own health bar, never a shared one: goggles (eyes), a lab coat (body), gloves (hands), a gas mask (lungs). Here
 the mask is the new piece, and the hood. Mishap designs the gear (asked of the user first).
+
+**The hot crucible (the user, 2026-12-26 15:10: "78 C glass beaker, 400 C crucible to 70"; added in Stage 1629):** 2a's hot item is a 78 C glass
+beaker (its wall measured by Mishap, Stage 1551); the 400 C crucible, just off the flame, that the walk-through of 2a first had, belongs to
+70. The burner's crucible goes with it: carried bare-handed, the hands' bar falls fast (a crucible at 400 C is far above any skin's limit;
+glass skin damage begins at 70 C in 10 s, NASA OCHMO-TB-009). The plain gloves of 2a are no guard at 400 C (a common lab glove melts or burns there): what holds it is crucible tongs, a tool, or a heat-resistant glove, a piece the gear lacks; Mishap chooses, with the user. It is built with 70, last in the safety
+track, after the hood.
 
 ### 71. The base that leaves (R)
 **Asked:** table salt with no sal ammoniac in it. *Bench: 3 g of table salt and 1 g of sal ammoniac as one white powder; water; a small cup of
