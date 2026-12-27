@@ -47,7 +47,7 @@ What NX1 holds, and does not: the button's rect is over no goal chip, booknote, 
 view; a bench zoomed in may lie under it: the room's view fills the screen under the bar, and a floating card lies over the
 room. The fade by rects is tested with the goal editor (opened from Storage's slot 4, over the home) and the notices panel (over a button pushed right by two columns of chips); the chip ring is by the rule alone, not tested. Three columns of chips (9 slot goals; none ships: the most is 5) would push the button past the right-edge tab at 1500 and no rule moves it back.
 
-What lies under the button is covered: `next_at` joins `under_panel`, `Ui::covered` and `a11y_regions`, so a bench item panned or zoomed under it is told covered and left out of the tree as under the help card, and a press there is the button's (it is on top; `next_press` comes first). The press guard is `hand_busy` (a thing in hand, a drag, a part being made; the card's own press keeps its older guard, a carried thing, a drag or a part being made, so a tube being laid is ended by a press off the bench as before, not held by the card): a press with something in hand goes where the thing goes. Not only the press: with the hand busy the button does not cover the pointer's own point either (`under_panel` leaves `next_at` out), so on a zoomed view `Ui::pointer` still turns the point into the room's layout and a vessel let go over the button's place lands under the pointer; the tree and `Ui::covered` still tell an item under it covered. A HUD label that meets the button (`label_covered` reads `a11y_regions`) leaves the tree as under any floating card: that is how covers work; NX1 and its sweep now name `label:` as well, and the sweep finds no label in the tree over the button in any shipped puzzle (a covered label leaves the tree, so this shows the cover holds, not that none is covered). A label whose stack rises to the button's row is covered, not moved.
+What lies under the button is covered: `next_at` joins `under_panel`, `Ui::covered` and `a11y_regions`, so a bench item panned or zoomed under it is told covered and left out of the tree as under the help card, and a press there is the button's (it is on top; `next_press` comes first). The press guard is `hand_busy` (a thing in hand, a drag, a part being made, or the pointer already down: a press-and-hold drag of a plunger, a line, a probe, a camera's frame or a marquee began elsewhere; `down` is the pointer's state before the event). The card's own press keeps its older guard, a carried thing, a drag or a part being made, which leaves `laying` out: while a tube is laid a press on the card is the card's, as before this stage, and the tube goes on being laid: a press with something in hand goes where the thing goes. Not only the press: with the hand busy the button does not cover the pointer's own point either (`under_panel` leaves `next_at` out), so on a zoomed view `Ui::pointer` still turns the point into the room's layout and a vessel let go over the button's place lands under the pointer; the tree and `Ui::covered` still tell an item under it covered. A HUD label that meets the button (`label_covered` reads `a11y_regions`) leaves the tree as under any floating card: that is how covers work; NX1 and its sweep now name `label:` as well, and the sweep finds no label in the tree over the button in any shipped puzzle (a covered label leaves the tree, so this shows the cover holds, not that none is covered). A label whose stack rises to the button's row is covered, not moved.
 
 ## Tests (`test_puzzle_next_1670.cpp`, at a person's pace)
 
@@ -62,9 +62,20 @@ What lies under the button is covered: `next_at` joins `under_panel`, `Ui::cover
 4. A menu and the notebook cover it; the open help card does not.
 5. NX1 over every shipped puzzle opened with all solved (the sweep), and on a bench with a slot goal (`copper_round`'s chip) with Supplies shut and open (the chip and the button both
    required present), on a bench with none, both in the tree (which is in reading order: the button's row, the strip's top, comes first); and its self-test, entering each of the
-   three families (chip, booknote, item) and requiring it to fire.
+   three families (chip, booknote, item) and a synthetic HUD label under the button, requiring each to fire. The sweep also
+   compares each puzzle's labels told before the button with those after it (`lost_labels`): a label the button took out is
+   reported, never accepted; its own self-test hands it a tree with a label the other lacks. Found: none lost in a shipped puzzle.
 6. The card pinned: the button stands and opens the next puzzle; the hand to Storage's booknote at a person's pace: no frame
    moves the button by more than the ease's step, and Storage open and pinned by a chip's press leave it standing.
+7. The goal editor over it: fades by the ease's step, leaves the tree, a press there is the editor's; the notices panel over
+   a button pushed right by two columns of chips: fades, leaves the tree, and a press where it stood leaves the puzzle open.
+8. A bench item panned or zoomed under it is told covered, not offered, and a press there is the button's.
+9. On a zoomed view a vessel carried (picked up by a click) over its place is let go under the pointer (its name card stands
+   at the pointer), not at the raw screen point (x 499 before the fix).
+10. On a zoomed view a syringe's plunger held down and dragged across its place, and a marquee drawn across it, end in the
+    state the same drag ends in with no button (the puzzle unsolved): the digest, and the selection. Not tested: a line, a
+    probe, a camera's frame or tubing in hand over the button (the guard `down` covers them as it does the plunger and the
+    marquee; none has a case), and a part being made.
 
 ## Fail first
 

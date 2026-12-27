@@ -4091,7 +4091,7 @@ struct Ui::Impl {
 	bool next_modal() const; // a menu, the notebook, a scene, a question: the screen is another's
 	bool next_under() const; // a panel really over its rect (rects intersect)
 	bool next_at(float x, float y) const; // (x, y) on the button, while it is told: what lies under it is covered
-	bool hand_busy() const { return hand_full() || drag >= 0 || making >= 0; } // something in hand or being dragged: a press goes where it goes (the card's and the button's one guard)
+	bool hand_busy() const { return hand_full() || drag >= 0 || making >= 0 || down; } // something in hand or being dragged, or the pointer already down (a press-and-hold drag of a plunger, a line, a probe, a frame, a marquee began elsewhere): the button's one guard, so the pointer's point stays the room's and a press goes where the thing goes (the help card keeps its own, older guard)
 	bool next_wanted() const; // the puzzle shown solved, and nothing over its place
 	bool next_told() const; // wanted and drawn: located, in the tree, pressed
 	bool next_is_last() const;

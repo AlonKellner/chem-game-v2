@@ -171,7 +171,7 @@ auto Ui::Impl::help_at(float x, float y) const -> bool {
 
 // a press on the card (the screen's own point) is the card's
 auto Ui::Impl::help_press(float x, float y) -> bool {
-	if (carrying || drag >= 0 || making >= 0) { // (its own guard since Stage 1382: a tube being laid is ended by a press off the bench, not held by the card)
+	if (carrying || drag >= 0 || making >= 0) { // (its own guard, not hand_busy's: it leaves `laying` out, so while a tube is laid a press on the card is the card's and the tube goes on being laid, as before Stage 1670)
 		return false; // with something in hand, a press is where it goes
 	}
 	const std::vector<HelpPart> parts = help_layout();

@@ -162,6 +162,17 @@ std::string nx1(const lab::a11y::Element &b, const std::vector<lab::a11y::Elemen
 	return {};
 }
 
+// the HUD labels of one tree that the other no longer has: what the button, told after them, took out of it
+std::vector<std::string> lost_labels(const std::vector<lab::a11y::Element> &before, const std::vector<lab::a11y::Element> &after) {
+	std::vector<std::string> lost;
+	for (const lab::a11y::Element &e : before) {
+		if (e.name.rfind("label:", 0) == 0 && std::none_of(after.begin(), after.end(), [&](const lab::a11y::Element &o) { return o.name == e.name; })) {
+			lost.push_back(e.name);
+		}
+	}
+	return lost;
+}
+
 // how many of the tree's elements are goal chips
 int chips_in(const std::vector<lab::a11y::Element> &tree) {
 	return static_cast<int>(std::count_if(tree.begin(), tree.end(), [](const lab::a11y::Element &e) { return e.name.rfind("goals:", 0) == 0; }));
@@ -373,6 +384,19 @@ TEST_CASE("puzzle next: NX1 fires on a button over a goal chip, a booknote or an
 		}
 	}
 	CHECK(entered == 3); // each family's branch was entered
+	// a HUD label laid under the button (no shipped bench has one there): the label family's branch
+	lab::a11y::Element label;
+	label.name = "label:synthetic";
+	label.x = b.x + 4.0f;
+	label.y = b.y + 4.0f;
+	label.w = 40.0f;
+	label.h = 20.0f;
+	std::vector<lab::a11y::Element> with_label = tree;
+	with_label.push_back(label);
+	CHECK_MESSAGE(!nx1(b, with_label).empty(), "NX1 did not fire on a label");
+	// and the labels lost to it: a label told before the button stood and not after is reported
+	CHECK(lost_labels(with_label, tree) == std::vector<std::string>{ "label:synthetic" });
+	CHECK(lost_labels(tree, tree).empty());
 }
 
 TEST_CASE("puzzle next: the card pinned open does not hide the button; the hand reaching Storage's booknote or a chip pinning it does not drop it (Stage 1670)") {
@@ -526,7 +550,15 @@ TEST_CASE("puzzle next: NX1 over every shipped puzzle, each opened with all of t
 	REQUIRE(ui->set_progress(progress.dump(), why));
 	for (const std::string &id : ids) {
 		REQUIRE_MESSAGE(ui->choose(id, why), id << ": " << why);
+		// the labels told while the button is not yet: what the button, told after them, may not take out
+		std::vector<lab::a11y::Element> before;
+		for (int f = 0; f < 45 && !there(*ui, "puzzle:next_solved"); ++f) {
+			frames(*ui, 1);
+			before = ui->elements();
+		}
 		frames(*ui, 45);
+		const std::vector<std::string> lost = lost_labels(before, ui->elements());
+		CHECK_MESSAGE(lost.empty(), id << ": a label the button took out: " << (lost.empty() ? std::string() : lost.front()));
 		const std::optional<lab::a11y::Element> b = element(*ui, "puzzle:next_solved");
 		REQUIRE_MESSAGE(b, id << ": no button");
 		CHECK_MESSAGE(nx1(*b, ui->elements()).empty(), id << ": " << nx1(*b, ui->elements()));
