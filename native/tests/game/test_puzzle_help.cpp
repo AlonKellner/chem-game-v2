@@ -322,8 +322,9 @@ TEST_CASE("puzzle help: at a person's pace: the list's rows are numbered by plac
 	REQUIRE(rows.size() >= 3);
 	for (size_t i = 0; i < 3; ++i) {
 		CHECK_MESSAGE(rows[i].title.rfind(std::to_string(i + 1) + ". ", 0) == 0, rows[i].title);
-		const auto el = std::find_if(ui->elements().begin(), ui->elements().end(), [&](const lab::a11y::Element &e) { return e.name == "experiment:" + rows[i].id; });
-		REQUIRE(el != ui->elements().end());
+		const std::vector<lab::a11y::Element> tree = ui->elements(); // (one copy: each call makes a new one)
+		const auto el = std::find_if(tree.begin(), tree.end(), [&](const lab::a11y::Element &e) { return e.name == "experiment:" + rows[i].id; });
+		REQUIRE(el != tree.end());
 		CHECK_MESSAGE(el->label.find(rows[i].title) != std::string::npos, "the row drawn says \"" << el->label << "\", not \"" << rows[i].title << "\"");
 	}
 	go("experiment:" + rows[1].id);
