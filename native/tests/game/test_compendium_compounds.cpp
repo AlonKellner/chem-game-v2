@@ -1500,6 +1500,6 @@ TEST_CASE("compounds: at a person's pace, a second vessel handled a few frames i
 		look();
 	}
 	REQUIRE(hand.has_row("malachite"));
-	REQUIRE(hand.has_row("sulfuric_acid_aq"));
+	REQUIRE(hand.has_row("water")); // (the flask's: the second vessel's species met into the ease)
 	check_eased(t);
 }

@@ -36,3 +36,18 @@ only from the hand's rest and so missed the jump; the traces now start with the 
 
 - Focus after Enter on the button is not moved to the table's first slot (the reference strip's entry does not either); a follow-up.
 - Whether the jar's press in a test meets in the same frame as in the game is the lab's `meet_frame`, as the older tests use it.
+
+## The review of b0b370f23 (a regression this stage introduced)
+
+Every species newly met started a swap, even one that changes no row (an ion with the chip off, an element's simple substance); during
+a swap no row had a name spot, so `names_follow` shut and unpinned a card open on a row. Mended: `meet()` compares the rows the list
+would have (`compound_rows` over the memory as it now is) to the shown list and swaps only where they differ (an empty list always swaps:
+its lines may change); and a row that stays where it stood keeps its name spot through a swap, so a card open on it stays (a row that
+moves has no spot: its card shuts by its own fade, as a word moved further than 2 px always does). The two spec minors: the calculator
+section's quote says "compounds", the blank line after the Version line is back.
+
+Tests (`test_compendium_compounds.cpp`): a species that adds no row met with a row's card open (card stays, nothing eases); rows added
+under a row whose card is open (card stays, new rows ease); a second vessel handled three frames into the first one's ease (no jump).
+Failed first on the previous tip (a remote run of the new tests on it, sources reverted): the first two, the card shut by its fade
+(share 1 to 0 over nine frames). The third passed there (it is a guard: the ghosts already carried a change inside a change); its first
+form asked for a sulfuric acid row the flask does not give, and asks for water's.
