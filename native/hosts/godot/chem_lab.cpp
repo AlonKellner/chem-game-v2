@@ -1426,13 +1426,15 @@ void ChemLab::note_frame(uint64_t now_usec, double frame_ms) {
 	if (ds == nullptr || ui_ == nullptr) {
 		return;
 	}
-#if !defined(_WIN32)
 	if (load_usec_ == 0 || now_usec - load_usec_ >= 1'000'000) {
+#if defined(_WIN32)
+		load_ = -1.0; // (not known there)
+#else
 		double l[1];
 		load_ = ::getloadavg(l, 1) == 1 ? l[0] : -1.0;
+#endif
 		load_usec_ = now_usec;
 	}
-#endif
 	// this process's CPU seconds, all threads (std::clock is that where the platform keeps it so; Windows: not known)
 #if defined(_WIN32)
 	const double cpu_s = -1.0;
