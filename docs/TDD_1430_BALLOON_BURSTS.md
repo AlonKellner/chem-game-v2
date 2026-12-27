@@ -282,9 +282,18 @@ Screen leads the look (the ask goes through Screen); Chem reviews the physics on
 
 `demo` cost 3.2 times its record in instructions (98.8 G against 31.07 G, step counts unchanged) and `fizz` 1.26 times at the
 100x cap: `set_rubbers` and the burner's `reached_m2` each read the balloon's shape every step (`balloon::profile`: 48
-logarithms and two 96-piece profiles). `balloon::step_profile` is that at the held volume to a hundredth (a thousandth was not enough for `fizz`, whose balloon
-fills each step: 1.25 of its record at the 100x cap), remembered per
-thread, and the volume ladder's logarithms are made once.
+logarithms, a 96-piece profile for the volume at 16 substeps a piece, and a 16-piece one for the corners). Mended at the cost,
+the physics at its precision (a hundredth-volume cache was tried and dropped: it moved the demo's bath, and a coarser shape
+trades physics for speed):
+
+- the volume ladder's logarithms are made once (a table), not 48 per call;
+- the stretch's volume is measured with 4 substeps a piece of 1/96 (the midpoint rule; 1536 trig pairs became 384), the
+  corners at the old 16;
+- `balloon::step_profile`: the same profile at the held volume to a thousandth (0.07 % of its area), remembered per thread,
+  so the two readers of one step trace it once, and a balloon holding still not at all.
+
+`fizz`'s balloon fills every step, so the memo cannot save it; its cut is the first two. The measured figure is the gate's
+`pace` job on the final tip (below).
 
 ### The first gate's failures (2026-12-27), mended and open
 
@@ -349,11 +358,14 @@ sessions' records (`bench/sessions/demo`, `pressure`) are the Mac's: made again 
 
 ### Records made again after the review's mends (2026-12-27)
 
-The torn edges closed a step later, the empty balloon's temperature and the shape read to a hundredth of the volume moved the
-digests again (`make verify-record` on the runners, `make sessions` here). Within resolution: every reading of every
-experiment but one. **Beyond resolution, for the user (`make approvals`, Stage 1430: demo)**: the demo's ice bath, steps 34 to 47
-("Let bath..." to "A t..."): the bath's water 213.32 g to 213.08 g and its ice 246.73 g to 246.97 g (0.24 g, 0.11 % of the bath, 23.8 of
-the reading's resolution; 23 lines, 2390 readings moved in all, the rest within). The cause is the balloon's shape read to a
-hundredth of its volume (its area within 0.7 %) where the first records read it to a thousandth: the heat the flask's balloon
-passes to the room moved by that much into the bath. The thousandth was within resolution but `fizz` was then 1.25 of its pace
-record at the 100x cap (the gate's `pace` job failed); the hundredth brings it under, at this cost.
+`make verify-record` on the runners (run 52131613839) and `make sessions` here, at the thousandth. Measured against main's
+records (which hold Stage 890's iron rusting, merged in): every reading of `demo` and `fizz` within its resolution (the most:
+0.73 of a resolution, the flask's temperature at step 8; `fizz` unmoved). Nothing beyond resolution is Stage 1430's. (Against
+the records this branch made before the merge, the demo's ice bath, steps 34 to 47, is 23.7 resolutions off: that is Stage
+890's, already on main, not this stage's; `make approvals` lists "Stage 1430: demo" from that comparison.)
+
+### Main's own red, ignored
+
+`lab_tests.layers_boil_user.3` and `layers_boil.1` fail on main's own gate (run 52114923348, "main's gate after a land", at
+b3c4d3282, the land of Stage 890) and in this branch's kernel-check; they are Stage 890's, not this stage's, and are left to
+its owner.
