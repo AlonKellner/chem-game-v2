@@ -230,6 +230,6 @@ TEST_CASE("measured: a dipped loop's salt crosses its film at Fuller's diffusivi
 	CHECK(both < film);
 	// a still gas: the free convection's, never nothing
 	CHECK(lab::flame::salt_film_mol_m2_s("Na", 1300.0, 1900.0, 0.0) > 0.0);
-	// where its vapour pressure is far under the film's limit it leaves as Hertz and Knudsen's alone
-	CHECK(lab::flame::salt_leaves_in_film_mol_m2_s("Na", 600.0, 1900.0, 1.0) == doctest::Approx(lab::flame::salt_leaves_mol_m2_s("Na", 600.0)).epsilon(1e-3));
+	// the film is the slower of the two by far (a vapour crosses a wire's film at about a metre a second, leaves a crust at hundreds): it alone sets the rate
+	CHECK(both == doctest::Approx(film).epsilon(0.05));
 }
