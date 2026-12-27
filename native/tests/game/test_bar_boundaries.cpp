@@ -310,26 +310,31 @@ TEST_CASE("bar boundaries: at a person's pace, no word of a vessel card's bar no
 	}
 }
 
-TEST_CASE("bar boundaries: at a person's pace, the pointer on the layers' column over a vessel of one liquid tells what the mL column tells (Stage 1665)") {
-	std::unique_ptr<lab::Ui> ui = bench_hovered(R"({"id": "v", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22],
-		"contents": {"water": {"g": 120.0}}})");
-	// the card's bar: the mL column's fills and the layers' (36 px right), the foot the lowest fill's bottom
+namespace {
+
+// (Stage 1665) a vessel's card from a fresh start: no layer told over the vessel above what it holds; then the pointer straight onto the
+// layers' column at its lowest slot, and the card tells a layer (one liquid: "its liquid"); then from the mL column, again from a start
+struct Told2 {
+	bool none_first = false, layers_tell = false, none_again = false, ml_tells = false;
+};
+
+Told2 told_from_both_columns(const std::string &contents) {
+	Told2 r;
+	std::unique_ptr<lab::Ui> ui = bench_hovered(R"({"id": "v", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22], "contents": )" + contents + "}");
 	const Marks ml = marks_of(*ui, 0), by = marks_of(*ui, 1);
 	REQUIRE(!ml.fills.empty());
 	REQUIRE(!by.fills.empty());
-	const auto words = [](lab::Ui &u) {
-		std::vector<std::string> w;
-		const lab::DrawList &d = u.draw();
+	const auto has = [&](const std::string &word, bool prefix) {
+		const lab::DrawList &d = ui->draw();
 		for (const lab::DrawCommand &c : d.commands) {
 			if (c.type == lab::DrawCommand::Text && c.first >= 0 && static_cast<size_t>(c.first) < d.text.size()) {
 				const std::string t(d.text.c_str() + c.first);
-				if (t.size() < 3 || t[2] != ':') { // (the clock's own reading moves)
-					w.push_back(t);
+				if (prefix ? t.rfind(word, 0) == 0 : t == word) {
+					return true;
 				}
 			}
 		}
-		std::sort(w.begin(), w.end());
-		return w;
+		return false;
 	};
 	const auto point = [&](float x, float y) {
 		for (int k = 0; k < 90; ++k) {
@@ -338,31 +343,44 @@ TEST_CASE("bar boundaries: at a person's pace, the pointer on the layers' column
 			ui->draw();
 		}
 	};
-	// the pointer first over the vessel above its liquid (no layer told yet: the card lacks "its liquid"), then straight onto the
-	// layers' column in the liquid's slot (the lower half), where the card tells it
 	float vx = 0.0f, vy = 0.0f;
 	REQUIRE(ui->locate("item:v", vx, vy));
-	float top_y = vy;
-	const auto has = [&](const char *w) {
-		const std::vector<std::string> all = words(*ui);
-		return std::find(all.begin(), all.end(), std::string(w)) != all.end();
+	// (the card shown with no layer told: up the vessel from its middle; the card says its mass whenever it is shown)
+	const auto above = [&]() {
+		point(vx + 900.0f, vy + 300.0f); // (away: the card gone)
+		for (float up = 20.0f; up <= 200.0f; up += 12.0f) {
+			point(vx, vy - up);
+			if (has("mass ", true) && !has("its liquid", false)) {
+				return vy - up;
+			}
+		}
+		return -1.0f;
 	};
-	// (up the vessel from its middle until the card is shown without a layer told: over the vessel, above its liquid)
-	const auto card_shown = [&]() {
-		const std::vector<std::string> all = words(*ui);
-		return std::any_of(all.begin(), all.end(), [](const std::string &w) { return w.rfind("liquid ", 0) == 0; });
-	};
-	bool above = false;
-	for (float up = 20.0f; up <= 200.0f && !above; up += 12.0f) {
-		top_y = vy - up;
-		point(vx, top_y);
-		above = card_shown() && !has("its liquid");
-	}
-	REQUIRE_MESSAGE(above, "the pointer over the vessel above its liquid, the card shown, no layer told");
 	const lab::DrawCommand &f = ml.fills[0], &g = by.fills[0];
+	const float first = above();
+	r.none_first = first > 0.0f;
 	point(g.x + 0.5f * g.w, g.y + 0.5f * g.h);
-	CHECK_MESSAGE(has("its liquid"), "the layers' column tells the liquid");
-	point(vx, top_y);
+	r.layers_tell = has("its liquid", false);
+	r.none_again = above() > 0.0f;
 	point(f.x + 0.5f * f.w, f.y + 0.5f * f.h);
-	CHECK_MESSAGE(has("its liquid"), "the mL column tells the same, straight from the same start");
+	r.ml_tells = has("its liquid", false);
+	return r;
+}
+
+} // namespace
+
+TEST_CASE("bar boundaries: at a person's pace, the pointer on the layers' column over a vessel of one liquid tells it, as the mL column does (Stage 1665)") {
+	const Told2 t = told_from_both_columns(R"({"water": {"g": 120.0}})");
+	CHECK_MESSAGE(t.none_first, "nothing told over the vessel above its liquid");
+	CHECK_MESSAGE(t.layers_tell, "the layers' column tells the liquid");
+	CHECK_MESSAGE(t.none_again, "nothing told again from a start");
+	CHECK_MESSAGE(t.ml_tells, "the mL column tells it too");
+}
+
+TEST_CASE("bar boundaries: at a person's pace, the layers' column over a bed tells a layer even where it holds no liquid or all of it in its gaps (Stage 1665)") {
+	// a dry powder: a bed and no liquid; and a wet bed: its water in its gaps, none standing over it
+	const Told2 dry = told_from_both_columns(R"({"quartz": {"g": 60.0, "particles": 10000000}})");
+	CHECK_MESSAGE(dry.layers_tell, "a dry bed's slot tells");
+	const Told2 wet = told_from_both_columns(R"({"water": {"g": 12.0}, "quartz": {"g": 100.0, "particles": 10000000}})");
+	CHECK_MESSAGE(wet.layers_tell, "a wet bed's slot tells");
 }
