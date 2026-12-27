@@ -1,8 +1,7 @@
-given {"do": "take", "supply": "dropper_1ml", "at": [30, 14]}
-given {"do": "fill", "item": "dropper_1ml", "from": "jar"}
-move <item:dropper_1ml>
+given {"do": "fill", "item": "pipette", "from": "cup_1"}
+move <item:pipette>
 click
-move <item:flask>
+move <item:t1>
 click right
 move <panel:drop>
 click

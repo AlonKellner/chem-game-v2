@@ -48,7 +48,7 @@
 		{"id": "take_from_supplies", "since": 679, "at": "fizz", "does": "open Supplies at the screen's edge, take a thing out and stand it on the bench", "marks": ["click item", "do place"]},
 		{"id": "balloon_on", "since": 27, "at": "fizz", "does": "put a balloon on a vessel's mouth", "marks": ["click item", "do attach"]},
 		{"id": "balloon_off", "since": 27, "at": "fizz", "does": "take a balloon off a vessel's mouth", "marks": ["do detach"]},
-		{"id": "drop_a_drop", "since": 1664, "at": "fizz", "does": "let one drop go from a dropper held over a vessel: the right button pins its chips, a press of \"let a drop go\" lets one drop go, as often as it is pressed", "marks": ["right item", "click panel", "do drop"]},
+		{"id": "drop_a_drop", "since": 1664, "at": "full_or_not", "does": "let one drop go from a dropper (or any pipette or burette, one law) held over a vessel: the right button pins its chips, a press of \"let a drop go\" lets one drop go, as often as it is pressed", "marks": ["right item", "click panel", "do drop"]},
 		{"id": "pour_menu", "since": 738, "at": "separating_funnel", "does": "right-click a vessel with another in hand and pour an amount from the menu", "marks": ["right item", "click panel", "do pour"]},
 		{"id": "pour_menu_amount", "since": 50, "at": "separating_funnel", "does": "type how much to pour in the pour menu, and Enter", "marks": ["right item", "key text", "do pour"]},
 		{"id": "pour_menu_slider", "since": 27, "at": "separating_funnel", "does": "set how much to pour on the menu's slider", "marks": ["drag panel", "do pour"]},
