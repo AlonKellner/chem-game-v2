@@ -304,3 +304,30 @@ TEST_CASE("a cake on its suction flask washed with portions of water keeps (1 / 
 	}
 	CHECK(l->view().conserved);
 }
+
+TEST_CASE("experiment alum: its cake washed and drained as the tutorial says, the alum tipped from it carries less of the liquor's water than the report tells apart (Stage 1626)") {
+	// (Stage 773) a filter keeps its pores' liquor, and a tip takes its share of it. Each "until it has run through" had
+	// waited for 10.5 mL in the crucible, some 6.5 mL of liquor over a 0.66 mL cake: each 10 mL of ethanol then left some
+	// 40 % of the acid, and the dried cake held 0.10 g of water with it. The gram tipped took 0.015 g of that water to the
+	// heat, and the report's water (to 0.006 g) called the balance's honest figure off
+	pupil::Pupil p("data/benches/alum.json", "data/tutorials/alum.json");
+	std::string why;
+	double carried = -1.0, cake = -1.0;
+	const auto water_in = [&](const std::string &id) {
+		double g = 0.0;
+		for (const lab::SubstanceView &sv : p.item(id).contents) {
+			g += sv.species == "water" && sv.phase == 'l' ? sv.g : 0.0;
+		}
+		return g;
+	};
+	REQUIRE(lab::follow_through(p, 20000, why, nullptr, [&](int, const std::string &title) {
+		if (title == "Weighed" && cake < 0.0) {
+			cake = water_in("crucible");
+		} else if (title == "About 1 g of your alum") {
+			carried = water_in("dish");
+		}
+	}));
+	MESSAGE("the dried cake's water " << cake << " g; the tip carried " << carried << " g of it");
+	REQUIRE(carried >= 0.0);
+	CHECK(carried < 0.006); // (the report's tolerance on the water given off)
+}
