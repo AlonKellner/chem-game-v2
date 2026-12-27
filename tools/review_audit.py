@@ -17,6 +17,7 @@ stage of its own. One that would change a rule of the user's own (a cheaper mode
 goes to the user at once.
 """
 import collections
+import fcntl
 import glob
 import json
 import os
@@ -32,7 +33,8 @@ import review_gate as G  # noqa: E402
 
 MODEL, EFFORT = "claude-fable-5-2", "high"
 PROMPT = "audit_v1.md"      # in tools/review, read from main as the reviewer's is
-DAY_USD = 7.5               # an audit in all: about 1 % of a week's use over seven days ($54 a % on 2026-12-27)
+FIRST_USD, FIRST = 15.0, 3  # (Stage 1635; the inbox, request 1776) an audit in all, the first three; then what the last one named
+LEAST_USD, MOST_PCT = 5.0, 2.0  # its bounds: enough to decide, and about 2 % of a week's use over seven days
 DECIDE_USD = 3.0            # of it, kept for the day's decisions
 SAMPLE_USD = 3.0            # a sampled stage's most, both its turns; a new one is begun only with this left
 DUE_H = 20.0
@@ -332,6 +334,14 @@ FINDINGS = {"type": "array", "items": {"type": "object", "additionalProperties":
     "severity": {"type": "string", "enum": list(G.SEVERITIES)}, "file": {"type": "string"}, "line": {"type": "integer"}, "text": {"type": "string"}}}}
 
 
+def budget(before):
+    """The dollars this audit has, by the audits BEFORE it: the last one's own word after the first three, within its bounds."""
+    whole = [a["said"] for a in before if a.get("said")]
+    if len(whole) < FIRST:
+        return FIRST_USD
+    return min(max(float(whole[-1].get("budget_usd") or FIRST_USD), LEAST_USD), MOST_PCT * PCT_USD / 7)
+
+
 def shape(**fields):
     return {"type": "object", "additionalProperties": False, "required": list(fields), "properties": fields}
 
@@ -343,7 +353,7 @@ DAY = shape(
     outcomes={"type": "array", "items": shape(sha=TEXT, outcome={"type": "string", "enum": list(OUTCOMES)}, why=TEXT)},
     decisions={"type": "array", "items": shape(idea={"type": "integer"}, title=TEXT, decision={"type": "string", "enum": list(DECISIONS)},
                                                how=TEXT, numbers=TEXT, users_word={"type": "boolean"})},
-    look_at={"type": "array", "items": {"type": "integer"}}, note=TEXT, summary=TEXT)
+    look_at={"type": "array", "items": {"type": "integer"}}, budget_usd={"type": "number"}, note=TEXT, summary=TEXT)
 
 
 def ask_model(system, text, schema, cwd, most, resume=None):
@@ -448,7 +458,7 @@ def marked(text, day, decisions):
     return "".join(out)
 
 
-def told(day, said, looked, c, usd, seed, left):
+def told(day, said, looked, c, usd, seed, left, most):
     """The request's words."""
     out = [f"REVIEW AUDIT of {day} (Fable, ${usd:.2f}, seed {seed}). {said['summary']}", "", "SCORECARD", card_text(c), "", "DECISIONS (marked in review_efficiency_ideas.md; none is made yet: each is a stage)"]
     out += [("- idea %d" % d["idea"] if d["idea"] else "- its own") + f", {d['title']}: {d['decision'].upper()}. {d['how']} [{d['numbers']}]"
@@ -459,7 +469,8 @@ def told(day, said, looked, c, usd, seed, left):
                    f"{s['grade']}; missed {len(s['missed'])}, wrong {len(s['wrong'])}. {s['why']}"))
         out += [f"    missed, {f['severity']}: {f['file']}:{f['line']} {f['text']}" for f in s.get("missed", []) if f["severity"] != "minor"]
     if left:
-        out.append(f"- not looked at, the audit's ${DAY_USD} being spent: {left} more of the sample")
+        out.append(f"- not looked at, the audit's ${most:.2f} being spent: {left} more of the sample")
+    out.append(f"\nIts budget: ${most:.2f}; for the next it asks ${said['budget_usd']:.2f} (its own word counts from audit {FIRST + 1} on, ${MOST_PCT * PCT_USD / 7:.2f} at most).")
     return "\n".join(out)
 
 
@@ -516,7 +527,19 @@ def decide_message(c, done, looked, ideas, note=""):
             + "\n\nYour note from the last audit: " + (note or "none, this is the first."))
 
 
-def run(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
+def run(if_due=False, **more):
+    """One audit at a time on the machine: a run is noted when it ends, so another would not see it."""
+    os.makedirs(G.folder(), exist_ok=True)
+    with open(os.path.join(G.folder(), "audit.lock"), "w") as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            print("review-audit: one is running")
+            return 0
+        return audit(if_due, **more)
+
+
+def audit(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
     now = now or time.time()
     before = lines(os.path.join(G.folder(), "audits.jsonl"))
     if if_due and any(now - a["at"] < DUE_H * 3600 for a in before):  # (one that failed too: each hour's try would cost a day's)
@@ -537,8 +560,8 @@ def run(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
     last = next((a["said"] for a in reversed(before) if a.get("said")), {})
     wanted = [x for x in landings(now - 14 * 86400) if x["n"] in last.get("look_at", []) and x["at"] < now - SAMPLE_H * 3600]
     order = sample(wanted + landings(now - SAMPLE_H * 3600), rows, asks, seed, {s for a in before for s in a.get("stages", [])}, last.get("look_at", []))
-    looked, usd = [], 0.0
-    while order and usd + SAMPLE_USD * 0.8 <= DAY_USD - DECIDE_USD:
+    looked, usd, most = [], 0.0, budget(before)
+    while order and usd + SAMPLE_USD * 0.8 <= most - DECIDE_USD:
         x, why = order.pop(0)
         print(f"review-audit: Stage {x['n']} ({why})", flush=True)
         looked.append(looked_at(x, why, system, rows, ask_one))
@@ -548,7 +571,7 @@ def run(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
     try:
         G.git("worktree", "add", "-q", "--detach", tree, G.MAIN)
         desk(tree, c, rows, asks, spent, now)
-        said, _, cost = ask_one(system, decide_message(c, done, looked, ideas, last.get("note", "")), DAY, tree, max(DECIDE_USD, DAY_USD - usd))
+        said, _, cost = ask_one(system, decide_message(c, done, looked, ideas, last.get("note", "")), DAY, tree, max(DECIDE_USD, most - usd))
     except G.Unknown as e:
         keep("audits.jsonl", {**row, "cost_usd": round(usd + getattr(e, "usd", 0), 4), "asked": None, "failed": str(e)})
         print(f"!! review-audit: {e}: nothing decided", file=sys.stderr)
@@ -572,7 +595,7 @@ def run(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
     if put is None:
         import inbox
         put = lambda words: inbox.ask(words, question="Which of these do you order built? What is marked FOR THE USER goes to them at once.", kind="question", cwd=G.REPO)
-    words = told(day, said, looked, c, usd, seed, len(order))
+    words = told(day, said, looked, c, usd, seed, len(order), most)
     n = put(words)
     keep("audits.jsonl", {**row, "cost_usd": round(usd, 4), "asked": n, "said": said, "not_looked_at": len(order)})
     print(words + f"\nreview-audit: request {n} in the inbox")
