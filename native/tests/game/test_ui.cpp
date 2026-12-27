@@ -1685,7 +1685,7 @@ struct BarPour {
 	double printed() { return p.item("acid").liquid_ml * p.item("acid").print_scale; }
 };
 
-TEST_CASE("ui: a hand's pour is twice as quick as it was: held still, the pour begins within a second of the press and all of it is out by three and a half seconds of the lab's clock (Stage 1673; the user, 2026-12-27, play note 8)") {
+TEST_CASE("ui: a hand's pour is twice as quick as it was: held still, the first of it is out within a fifth of a second of the press and all of it is out by three seconds of the lab's clock (Stage 1673; the user, 2026-12-27, play note 8)") {
 	Player p;
 	p.drag("item:flask", "square:25,23");
 	p.drag("item:acid", "square:18,23");
@@ -1712,9 +1712,9 @@ TEST_CASE("ui: a hand's pour is twice as quick as it was: held still, the pour b
 	}
 	MESSAGE(all << " mL: the first out " << first << " s from the press; all but its lip's out at " << empty_at << " s");
 	CHECK(first > 0.0);
-	CHECK(first < 1.4); // (was 2.1: its second, its half second to the lip, then the plan's start)
+	CHECK(first < 0.2); // (was 0.32: the hand's half second to the lip, then the plan's start)
 	CHECK(empty_at > 0.0);
-	CHECK(empty_at < 3.8); // (was 6.5: the bar's second, then the plan's five seconds)
+	CHECK(empty_at < 3.0); // (was 5.2: the plan's five seconds, all but its lip's out)
 }
 
 TEST_CASE("ui: pressed to pour by hand, a bar in mL stands beside the bottle, its foot at the pivot it turns about, as tall as the bottle holds to its brim; its marks the bottle's own, its last its nominal volume and none above it; gone when let go (Stage 381)") {

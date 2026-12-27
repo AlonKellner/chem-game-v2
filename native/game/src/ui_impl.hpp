@@ -1979,7 +1979,11 @@ struct Ui::Impl {
 	//   does, the vessel staying), until the pour bar's target has held for its second; then Pours to it
 	enum class Hand { Approach, Pours, Back, Return, Waits };
 	Hand hand = Hand::Approach;
-	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
+	// (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects, the waiting period
+	// before pouring, and the pouring duration itself") the one pace of a hand's pour, its wait and the tap's: each time
+	// below is its old one over it
+	static constexpr double POUR_PACE = 2.0;
+	static constexpr double MOVE_SECONDS = 0.5 / POUR_PACE, FOLLOW_RATE = 12.0;
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
 	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
 	// a move: its screen seconds gone and its length, where it began and how fast it turned and moved then (a share a
@@ -2001,7 +2005,7 @@ struct Ui::Impl {
 	// smooth step up over the first half and down over the second (`pour_means`, mL/s, of what was in it as it was
 	// pressed), the vessel turned to the tilt its law gives that rate at (Lab::pour_tilt). `pour_since`: the lab's
 	// seconds since the press (under nought: not held); `pour_ml`: what was in it then.
-	static constexpr double POUR_SECONDS = 5.0;
+	static constexpr double POUR_SECONDS = 5.0 / POUR_PACE;
 	double pour_since = -1.0, pour_ml = 0.0;
 	// (and what is behind or ahead of that plan is made up over POUR_CATCHES seconds: by the pour's end all of it is
 	// out but what its lip keeps)
@@ -2029,7 +2033,7 @@ struct Ui::Impl {
 	double bar_ml = 0.0, bar_still_s = 0.0;
 	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40;
 	static constexpr uint32_t BAR_WRITING = 0xffffffff, BAR_EDGE = 0x000000ff; // (the user, 2026-12-09: white edged in black)
-	static constexpr double STILL_S = 1.0;
+	static constexpr double STILL_S = 1.0 / POUR_PACE;
 	// within this of its target what is in it is at it (mL): a segment begins only for more
 	static constexpr double BAR_NEAR_ML = 0.05;
 	// the bar's colours, from the bottom up: its liquid's layers as the pass has them (captured where the scene is made)
@@ -2144,7 +2148,7 @@ struct Ui::Impl {
 	// with the appropriate flow at each angle"): the hand turns it back so that what runs dies away as a smooth step
 	// down over BACK_SECONDS of the lab's clock, from what ran as it was let go (`back_ml_s`; `back_since` the lab's
 	// seconds since; `back_tilt` where it was), the vessel following the tilt its law gives that rate at
-	static constexpr double BACK_SECONDS = 0.6;
+	static constexpr double BACK_SECONDS = 0.6 / POUR_PACE;
 	double back_since = -1.0, back_ml_s = 0.0, back_tilt = 0.0;
 	// (Stage 174) the clock's speed a key at a time, up (`way` 1) or down (-1); (Stage 1421) by 1, 2, 5 a decade
 	void step_speed(int way) {
@@ -2382,7 +2386,7 @@ struct Ui::Impl {
 	int hover_to = -1;
 	int hover_at = -1; // (Stage 738) the element the hand is over, and since when (the screen's clock)
 	double hover_since = 0.0;
-	static constexpr double CHIPS_REST_S = 0.3;
+	static constexpr double CHIPS_REST_S = 0.3 / POUR_PACE;
 	int chips_shut = -1; // (Stage 738) the element whose chips were closed (a pour, cancel, Escape): none again until the pointer leaves it
 	std::string chip_held;
 	double chip_since = 0.0, chip_from_ml = -1.0;
