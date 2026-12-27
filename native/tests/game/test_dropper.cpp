@@ -252,5 +252,5 @@ TEST_CASE("dropper: on the screen, a dropper holding its last two drops, or one 
 	const Carried two = carried(0.09); // (two drops of water, 46 mg each)
 	MESSAGE("two drops: the dropper holds " << two.held_ml << " mL, the cup " << two.cup_before_ml << " to " << two.cup_after_ml << " mL");
 	CHECK(two.held_ml < 0.2);
-	CHECK(two.cup_after_ml >= two.cup_before_ml - 1e-9); // (nothing drawn out of the cup)
+	CHECK(two.cup_after_ml >= two.cup_before_ml - 1e-3); // (nothing drawn out of the cup: a fill over would take 0.9 mL; a thousandth is the evaporation of the seconds it stood)
 }
