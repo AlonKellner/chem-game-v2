@@ -1203,7 +1203,10 @@ TEST_CASE("column: a layer that rises into a dry place takes the vapour it kept 
 			});
 			REQUIRE(b.sim->world().snapshot_cell(b.layers[at]).amount[vapour] == trace);
 			run(b, 3); // (it ended: before, its first step never did)
-			CHECK(mol(b, b.top, builtin::water) == doctest::Approx(2.0).epsilon(1e-4));
+			// all of it, what has dried into the air over it too (its ions some 1e-9 mol)
+			const double wet = mol(b, b.top, builtin::water), damp = mol(b, b.top, builtin::steam) + mol(b, b.air, builtin::steam);
+			CHECK(wet + damp == doctest::Approx(2.0 + static_cast<double>(trace) * MOL_PER_QUANTUM).epsilon(1e-7));
+			CHECK(wet > 1000.0 * damp);
 			CHECK(kelvin(b, b.top) == doctest::Approx(293.15).epsilon(1e-3));
 			for (const CellId c : column(b)) {
 				CHECK(empty(b, c));
