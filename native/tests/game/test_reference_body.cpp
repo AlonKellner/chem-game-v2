@@ -1062,6 +1062,11 @@ TEST_CASE("reference body: with the notebook and the tab both showing the page, 
 	hand.type("nacl");
 	hand.pause(0.5);
 	hand.press("page:predict:pick:sodium_chloride_aq");
+	hand.glide(MID.x + MID.w * 0.5f, MID.y + MID.h * 0.5f, 0.3);
+	for (int notch = 0; notch < 40 && !hand.seen("page:predict:run"); ++notch) { // (the run button is below the notebook's view too: read on by the tab's wheel)
+		hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
+		hand.pause(0.45);
+	}
 	hand.press("page:predict:run");
 	REQUIRE(wait_answer(hand, MID));
 	hand.pause(0.8);
