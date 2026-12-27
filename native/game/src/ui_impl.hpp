@@ -1925,18 +1925,29 @@ struct Ui::Impl {
 	struct Shaking {
 		std::string who, next; // what is shaken; what a key was last pressed for
 		std::vector<std::array<double, 3>> seen;
+	double m_s2 = 0.0; // (Stage 1637) the carry's acceleration as the lab was last told it, m/s^2
 		double at_s = 0.0, w_kg = 0.0;
 		double key_since = 0.0, key_left = 0.0;
+		// (Stage 1637) which motion the key's clock is running for: an OPEN vessel is carried hard and spills, a shut one
+		// is stirred. A stopper put in, or taken out, under a running shake ends it -- the clock belongs to the motion
+		bool key_open = false;
 		bool standing = false; // a key's shake of what stands, not of what is in hand (that ends as it is put down)
 		bool asked = false; // a tutorial's step asked for it since it was picked up: it may be put down where the hand likes
 	} shaking;
 	static constexpr double KEY_M_S = 1.6, KEY_PER_S = 4.0; // (the command's own)
+	// (Stage 1637) the most acceleration the lab is told of, m/s^2: the `shake` command's own bound, about 2 g. A hand's
+	// hardest shake is nearer 4 g (2 pi KEY_PER_S KEY_M_S), and is cut to this, which makes the spill smaller and not the
+	// same: a 50 mL beaker holds 21.4 mL at 2 g and 7.0 at 4 g. A named simplification; the bound stands as written
+	// (Stage 1637) the most a hand is taken to accelerate a vessel it carries; the key uses it, the pointer no longer does
+	static constexpr double MOST_M_S2 = 20.0;
 	bool shakes_by_hand() const; // whether what is in hand could be shaken (shut or not)
 	int key_shakes() const; // what S shakes: what is in hand, or with nothing in hand the one vessel chosen (-1: nothing)
 	bool shake_asked() const; // whether a tutorial's step, if one leads, asks for a shake
 	bool shake_key(); // S pressed: a second more of it; false: nothing to shake
 	void shake_frame(double seconds);
 	void shake_give(double m_s, double per_s);
+	void carry_give(double m_s2, double for_s);
+	void carry_ends(); // (Stage 1637) the carry over: the lab told, not a gesture made // (Stage 1637) an OPEN vessel in hand: how hard it is being accelerated
 	float shake_offset(int index) const; // how far a key's shake has it from the hand, or from where it stands (over it), px down
 	bool putting_down = false; // a press while carrying: its release puts it down
 	// A press over a vessel: a pour by hand (Stage 27; Stage 31). What is in hand goes from the hand to where its
