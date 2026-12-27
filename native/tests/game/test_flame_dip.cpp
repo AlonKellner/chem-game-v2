@@ -204,7 +204,7 @@ TEST_CASE("flames: a dipped drop's salt comes into the flame from nought as its 
 			first_s = first_s < 0.0 && now > 1e-4 * drop ? (f + 1) / 60.0 : first_s;
 			was = now;
 		}
-		WARN_MESSAGE(false, name << ": a ten-thousandth of its drop in the flame " << first_s << " s after the dip, its most " << was / drop << " of it at " << f / 60.0 << " s");
+		MESSAGE(name << ": a ten-thousandth of its drop in the flame " << first_s << " s after the dip, its most " << was / drop << " of it at " << f / 60.0 << " s");
 		CHECK(rose);
 		CHECK(first_s > 0.0);
 		CHECK(was > 0.8 * drop); // (the flame's fade, 3 s, takes some tenth of what the loop feeds in the 3 to 4 s it takes)
