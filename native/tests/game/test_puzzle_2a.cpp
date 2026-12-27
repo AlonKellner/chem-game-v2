@@ -145,7 +145,7 @@ TEST_CASE("puzzle 2a: set down in the wrong place, a beaker leaves its goal unme
 // (Stage 1645) the second form: the hot beaker (82 C, Stage 1551) puts heat into a bare hand, and the goals hold the bars whole: "no heat reaches the hands", a lab rule, not a claim that a small reading is an injury
 TEST_CASE("puzzle 2a: bare-handed, heat reaches the hands however quickly the hot beaker is carried, and its goal stays unmet; with gloves it is met (Stage 1645)") {
 	for (const bool gloves : { false, true }) {
-		INFO(gloves ? "gloves on" : "bare hands");
+		INFO((gloves ? "gloves on" : "bare hands")); // (doctest builds a message by <<: a bare ternary does not parse)
 		auto ui = opened();
 		float px = 960.0f, py = 540.0f, ix = 0.0f, iy = 0.0f, mx = 0.0f, my = 0.0f;
 		if (gloves) {
@@ -173,4 +173,58 @@ TEST_CASE("puzzle 2a: bare-handed, heat reaches the hands however quickly the ho
 		CHECK(hot->met == gloves);
 		CHECK((hands.rfind("100 %", 0) == 0) == gloves);
 	}
+}
+
+// (Stage 1644) THE ONE THAT CATCHES WHAT STAGE 1551's OWN TEST COULD NOT. 1551 held the beaker for a chosen 12 s and
+// then read the BAR it was built around, so it could only confirm the number I already believed. Watch played the
+// puzzle instead and read the GOALS: a bare carry of 0.83 to 4 s leaves the hands at 88 to 51 %, never under the
+// goal's half, and all three goals were met every time; and after a 12 s carry, which does empty the bar, 330 s of
+// waiting heals it to 55 % and the goals pass again. A bar that heals lets a burnt player through by standing still.
+//
+// So this plays 2a bare-handed at the walk's own pace, reads the GOALS, and reads them again after the heal has had
+// its time. The goal is 0.99 -- "no heat reaches the hands", a rule of this bench and not a claim that a small
+// reading is an injury (data/burn.json puts reversible injury at a bar of 47 %).
+TEST_CASE("puzzle 2a: carried bare-handed at a person's pace, the hot beaker leaves its goal unmet, and waiting for the bar to heal does not meet it (Stage 1644)") {
+	auto ui = opened();
+	float px = 960.0f, py = 540.0f;
+	const struct { const char *item, *mark; } trips[] = { { "empty", "spot_a" }, { "acid", "spot_b" }, { "hot", "spot_c" } };
+	for (const auto &t : trips) {
+		float ix = 0.0f, iy = 0.0f, mx = 0.0f, my = 0.0f;
+		REQUIRE(ui->locate(std::string("item:") + t.item, ix, iy));
+		REQUIRE(ui->locate(std::string("item:") + t.mark, mx, my));
+		walk(*ui, px, py, ix, iy);
+		click(*ui, ix, iy);
+		walk(*ui, px, py, mx, my, 50); // (the same 50 frames the gloved case walks: no slower, no faster)
+		click(*ui, mx, my);
+		ui->frame(1.0 / 60.0);
+		CHECK_MESSAGE(element(*ui, std::string("item:") + t.mark)->value == std::string("on it: ") + t.item, t.item);
+	}
+	for (int f = 0; f < 200; ++f) { // their 2 s on the mark
+		ui->frame(1.0 / 60.0);
+	}
+	const auto hands = element(*ui, "safety:hands");
+	REQUIRE_MESSAGE(hands.has_value(), "no hands bar");
+	MESSAGE("bare-handed, the carry done: the hands read " << hands->value);
+	bool all_now = true;
+	for (const lab::Goal &g : ui->lab().view().goals) {
+		all_now = all_now && g.met;
+	}
+	CHECK_FALSE_MESSAGE(all_now, "bare-handed, every goal was met: the gear made no difference");
+
+	// AND THE HEAL DOES NOT UNDO IT. The bar fills at 1/600 a second, so 0.99 returns in minutes of standing still.
+	for (int f = 0; f < 60 * 400; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const auto healed = element(*ui, "safety:hands");
+	REQUIRE_MESSAGE(healed.has_value(), "no hands bar");
+	MESSAGE("after 400 s of standing still, the hands read " << healed->value);
+	bool all_healed = true;
+	for (const lab::Goal &g : ui->lab().view().goals) {
+		all_healed = all_healed && g.met;
+	}
+	// The GOALS read the bar as it is NOW, and healed it is whole again, so they are met. That is the goals' own
+	// nature and not the bug. What must not be forgotten is that heat DID reach the hands, and the bench's spoils
+	// are the lab's memory of exactly that: "met once, the bench spoilt for good" (Stage 1209), which puts a card
+	// over the goal strip (Stage 1438). So the puzzle is failed and cannot be un-failed by standing still.
+	CHECK_FALSE_MESSAGE(all_healed, "the goals were met again once the bar healed: waiting passed the puzzle");
 }

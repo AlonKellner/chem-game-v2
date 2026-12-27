@@ -1370,6 +1370,8 @@ struct Lab::Impl {
 	bool goal_holds(const Goal &g) const; // (Stage 1169) its terms, now, of what it judges
 	// a goal becoming met, or no longer met, is news
 	void detect_goals(bool quiet);
+	static bool safety_bar(const std::string &what); // (Stage 1644) one of the person's four bars
+	void keep_worst(Goal &g); // (Stage 1644) its safety terms' worst readings kept
 	// a goal's terms, read: a quantity of what is handed in, compared
 	bool terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why) const;
 	static json terms_json(const std::vector<GoalTerm> &terms, bool exact);

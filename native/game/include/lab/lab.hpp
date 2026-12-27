@@ -749,6 +749,10 @@ struct GoalTerm {
 	// measured from (history: saved)
 	bool started = false;
 	double from = 0.0;
+	// (Stage 1644, GAME_SPEC §13.5 "A safety goal") THE WORST ITS QUANTITY HAS READ while the bench has been open,
+	// for the person's four bars alone (§13.24): a safety goal is judged by that and not by the reading of the
+	// moment, so that a bar which fills again cannot pass a puzzle by standing still. -1: nothing read yet (history)
+	double worst = -1.0;
 	bool operator==(const GoalTerm &) const = default;
 };
 struct Goal {

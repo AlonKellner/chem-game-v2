@@ -1589,7 +1589,8 @@ Record<GoalTerm> make_term_record() {
 			word<T>("compare", IN(comparison.op), op_name, op_of).always().req(), num<T>("value", IN(comparison.a)).when([two](const T &t) { return !two(t); }),
 			tuple<T>("values", { num<T>("a", IN(comparison.a)), num<T>("b", IN(comparison.b)) }).when(two),
 			truth<T>("started", &T::started, "started").when([](const T &t) { return t.started; }).since(1227),
-			num<T>("from", &T::from, "from").when([](const T &t) { return t.started; }).since(1227) });
+			num<T>("from", &T::from, "from").when([](const T &t) { return t.started; }).since(1227),
+			num<T>("worst", &T::worst, "worst").when([](const T &t) { return t.worst >= 0.0; }).since(1644) });
 }
 
 Record<Goal> make_goal_record() {

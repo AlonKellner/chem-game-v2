@@ -552,12 +552,26 @@ auto Lab::Impl::held_in(int slot) const -> int {
 
 auto Lab::Impl::goal_holds(const Goal &g) const -> bool {
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item); // (Stage 1169) a bench vessel where it stands
-	if (i < 0 || g.terms.empty()) {
+	// (Stage 1644) A GOAL ABOUT THE PERSON NEEDS NO VESSEL. The four bars (§13.24) are the person's, not a vessel's:
+	// `reading` takes them whatever item is named, so a goal or spoil that names no item and no slot was asking about
+	// the person all along -- and until now could never hold, since `i` was -1 and it returned false here. A bench
+	// could therefore declare "no heat reaches the hands" and be told nothing. With no item named, the terms are read
+	// with no item, which is what the person's own quantities want.
+	const bool of_person = g.item.empty() && g.slot <= 0;
+	if ((i < 0 && !of_person) || g.terms.empty()) {
 		return false;
 	}
+	const std::string of = i >= 0 ? items[static_cast<size_t>(i)].id : std::string();
 	for (const GoalTerm &t : g.terms) {
-		const std::optional<double> v = reading(Quantity{ items[static_cast<size_t>(i)].id, t.quantity.what, t.quantity.measure });
-		if (!v || !meets(t.comparison, *v, std::nullopt)) {
+		const std::optional<double> v = reading(Quantity{ of, t.quantity.what, t.quantity.measure });
+		// (Stage 1644) A SAFETY TERM IS JUDGED BY THE WORST ITS BAR HAS READ, not by its reading now. The four bars
+		// fill again when nothing is harming the person (Stage 1550), so a goal read in the moment is met again a few
+		// minutes after a burn -- Watch played puzzle 2a bare-handed and found exactly that: the hands emptied, and
+		// 330 s of standing still took every goal back to met. What a safety goal asks is that nothing reached the
+		// person AT ALL, so it asks of the worst. Only the person's bars: a beaker lifted off its mark and put back
+		// is not a mistake remembered for ever.
+		const double judged = safety_bar(t.quantity.what) && t.worst >= 0.0 ? std::min(*v, t.worst) : v.value_or(0.0);
+		if (!v || !meets(t.comparison, judged, std::nullopt)) {
 			return false;
 		}
 	}
@@ -640,7 +654,33 @@ auto Lab::Impl::goal_progress(Goal &g) const -> void {
 	}
 }
 
+// (Stage 1644, GAME_SPEC §13.24) the person's own four, which fill again and so are judged by their worst
+auto Lab::Impl::safety_bar(const std::string &what) -> bool {
+	return what == "hands" || what == "eyes" || what == "body" || what == "lungs";
+}
+
+// (Stage 1644) every safety term's worst reading kept, before the goals and spoils are judged by it
+auto Lab::Impl::keep_worst(Goal &g) -> void {
+	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
+	const std::string of = i >= 0 ? items[static_cast<size_t>(i)].id : std::string();
+	for (GoalTerm &t : g.terms) {
+		if (!safety_bar(t.quantity.what)) {
+			continue;
+		}
+		const std::optional<double> v = reading(Quantity{ of, t.quantity.what, t.quantity.measure });
+		if (v) {
+			t.worst = t.worst < 0.0 ? *v : std::min(t.worst, *v);
+		}
+	}
+}
+
 auto Lab::Impl::detect_goals(bool quiet) -> void {
+	for (Goal &g : spoils) {
+		keep_worst(g);
+	}
+	for (Goal &g : goals) {
+		keep_worst(g);
+	}
 	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench") a declared mistake: met once, the bench spoilt for good (until it is
 	// opened afresh), said once
 	for (Goal &g : spoils) {
