@@ -135,7 +135,7 @@
 	"goals": [
 		{
 			"id": "salt_in",
-			"name": "the salt dissolved",
+			"name": "the salt dissolved in the water, no chalk in it",
 			"slot": 1,
 			"item": "water",
 			"terms": [
@@ -167,7 +167,7 @@
 		},
 		{
 			"id": "chalk_in",
-			"name": "the chalk dissolved",
+			"name": "the chalk dissolved in the acid, no salt in it",
 			"slot": 2,
 			"item": "acid",
 			"terms": [

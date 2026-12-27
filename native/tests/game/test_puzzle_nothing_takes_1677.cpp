@@ -49,6 +49,16 @@ bool met(const lab::Lab &l, const char *id) {
 
 } // namespace
 
+TEST_CASE("puzzle 5: the goals' own drawn words say each liquid is for its own solid, before the player errs (Stage 1677, Judge)") {
+	auto l = bench();
+	std::string salt, chalk;
+	for (const auto &g : l->view().goals) {
+		(g.id == "salt_in" ? salt : g.id == "chalk_in" ? chalk : std::string()) = g.name;
+	}
+	CHECK(salt == "the salt dissolved in the water, no chalk in it");
+	CHECK(chalk == "the chalk dissolved in the acid, no salt in it");
+}
+
 TEST_CASE("puzzle 5: each liquid is kept for its own solid: the salt in the acid is no win, a pinch tried there is (Stage 1677, note 12)") {
 	{ // all of the salt and the chalk into the acid: the water has no purpose, and the goals say so
 		auto l = bench();
