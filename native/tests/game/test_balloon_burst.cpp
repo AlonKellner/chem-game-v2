@@ -668,7 +668,7 @@ TEST_CASE("balloon burst: heated through while a cup is poured into another besi
 	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "lamp", "kind": "spirit_burner", "fuel_g": 30, "at": [4, 12]},
 		{"id": "cup", "at": [10, 6], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "contents": {"water": {"g": 200}}},
-		{"id": "under", "at": [14, 6], "kind": "vessel", "volume_ml": 400, "wall": "glass", "glassware": "beaker", "wall_g": 90},
+		{"id": "under", "at": [14, 6], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80},
 		{"id": "balloon", "kind": "balloon", "wall": "latex", "wall_g": 2, "at": [20, 7], "contents": )" + air_ml(500.0) + R"(}]})", why);
 	REQUIRE_MESSAGE(l != nullptr, why);
 	REQUIRE_MESSAGE(l->command(R"({"do": "heat", "burner": "lamp", "vessel": "balloon"})", why), why);

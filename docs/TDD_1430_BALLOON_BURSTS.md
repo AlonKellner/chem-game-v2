@@ -413,8 +413,9 @@ its owner.
   connect and disconnect refuse (`MidStep`); the torn edge and the flask's mouth were then silently not made, the balloon marked burst
   still full, and BB1 stopped the lab. `burst_balloons` now waits for the next step's boundary when the world is mid-step (its volume is
   still over the limit, its patch still past its fail temperature, so it is found again). Cost: during a pour whose every step books a
-  transfer a pop waits as long as the pour does. Test: heated through beside a cup poured out, the balloon ends burst and empty and the
-  lab runs on.
+  transfer a pop waits as long as the pour does. Test: heated through beside a cup poured into another, the balloon ends burst and empty and the
+  lab runs on (**not seen to fail first**: the run made without the mend refused the test's own bench, a 400 mL beaker the standard has
+  not; the bench is mended and the test seen only passing, with the mend; whether a pour's steps book before the pop is not shown).
 - **The demo's fail text** no longer says "its 3 L" (the law's limit is about 4.1 to 4.4 L on a mouth and a flame can burst it too):
   "its rubber was stretched past what it holds, or heated through". It carries no figure, so it cannot be out of step with the law.
 - **`fail_c` 357.75 C** is filed `estimated` in `data/sources.json` (its own entry: the onset of mass loss of a latex film under
