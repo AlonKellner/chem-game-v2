@@ -1,0 +1,9 @@
+move <booknote:storage>
+wait 1
+move <goal:1>
+click
+move <edit:name>
+click
+type some water
+move <edit:set>
+click

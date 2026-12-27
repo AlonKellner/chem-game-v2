@@ -1,0 +1,11 @@
+move <booknote:clock>
+move <menu:experiments>
+click
+move <menu:settings>
+click
+move <settings:scope:new>
+click
+move <square:20,20>
+press
+move <square:28,26>
+release

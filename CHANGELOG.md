@@ -2,7 +2,7 @@
 
 ## Unreleased (2026-12-27, Stage 1622; compendium stage C: the named mixtures' data, `data/mixtures.json`)
 
-- **The named mixtures are a file of sourced rows** (GAME_SPEC 0.1621.1, §13.27 "The mixtures' data", §18 CV2; `docs/TDD_1622_MIXTURES_DATA.md`,
+- **The named mixtures are a file of sourced rows** (GAME_SPEC 0.1621.3, §13.27 "The mixtures' data", §18 CV2; `docs/TDD_1622_MIXTURES_DATA.md`,
   `docs/roadmap/COMPENDIUM_VIEWS.md` stage C): `data/mixtures.json` (`chem-mixtures/1`, embedded at build, read by `lab/mixtures.hpp`) holds dry air
   (CIPM-2007's Table 1: nitrogen, oxygen and carbon dioxide, argon and the trace gases left out and said), brine (USGS: above 35,000 ppm by weight,
   read as sodium chloride) and limewater (NIST SRM 2193b: calcium hydroxide saturated at 25 C, 0.0203 mol/kg), each with its works in
@@ -274,6 +274,21 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1621.2 (2026-12-25, Stage 1438; every gesture of the screen listed and played by hand)
+
+- **Every gesture has a row and a script** (the user, 2026-12-25: "every single hand gesture feature is tested by a
+  playtester"): `data/gestures.json`, `data/gestures/`. A command of the lab's or a control of the screen's in no row
+  fails a gate (GAME_SPEC §13.21, D36), and so does a script whose gesture no longer works.
+- **What a beginner has still to play** is told by `make gestures`, and is an error of the ledger after three days (seven for the
+  gestures the list lands with).
+- **A spoilt puzzle's card is told** to who plays by the keyboard, a screen reader or by hand: it takes every press, and
+  until now nothing said that it was there.
+- **A crash mended**: another tab of Supplies chosen, or another bench opened, after pointing at a thing late in the list
+  made the details read past the list's end.
+- The player by hand is told a label, a puzzle's hint and its walk-through where it points at them (they were told as the
+  bench's square behind them), and can click with the shift key held (`click shift`).
+- No record moves: a game played by a person keeps no marks.
 
 ## 0.1621.0 (2026-12-27, Stage 1621; a branch is reviewed by main's own tool)
 

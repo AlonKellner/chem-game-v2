@@ -1,0 +1,5 @@
+given {"do": "plunger", "item": "air", "ml": 12}
+move <item:air>
+click right
+move <free:air>
+click
