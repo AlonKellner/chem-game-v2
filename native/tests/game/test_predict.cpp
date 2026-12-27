@@ -135,6 +135,30 @@ TEST_CASE("calculator: (b) iron in hydrochloric acid goes, but slowly: an hour a
 	}
 }
 
+TEST_CASE("calculator: how far a process went is told by what the vessels held of it at the start, never by what came on the way: rusting's hydroxide and the air's oxygen (Stage 890)") {
+	// zinc in iron(II) sulfate, and iron in hydrochloric acid: the air's oxygen dissolves and rusts the iron(II), so the
+	// tube's processes take oxygen and hydroxide too, each used up as fast as it comes, and FeOH+, a form of the iron(II)
+	for (const auto &[a, b] : { std::pair{ "iron_ii_sulfate_aq", "zinc" }, std::pair{ "hydrochloric_acid_aq", "iron" } }) {
+		const Result r = ask(a, b);
+		REQUIRE(!r.processes.empty());
+		for (const Process &p : r.processes) {
+			MESSAGE(std::string(b), ": ", p.ionic, "; the scarcer ", p.scarcer, ", ", p.share);
+			if (!p.joins) {
+				continue;
+			}
+			for (const char *no : { "hydroxide_ion", "oxygen", "oxygen_aq", "iron_ii_hydroxo_ion" }) {
+				CHECK_MESSAGE(p.scarcer != no, b);
+			}
+			// its share is of the 0.1 mol there at the start (Stage 1456's grains: the zinc goes in minutes, the iron does not)
+			for (const auto &[id, mol] : p.changes) {
+				if (id == p.scarcer) {
+					CHECK(p.share == doctest::Approx(-mol / 0.1).epsilon(0.05));
+				}
+			}
+		}
+	}
+}
+
 TEST_CASE("calculator: a weak acid joins what its hydrogen ions take, as a strong one does; a salt's metal ion does not (Stage 1544)") {
 	// acetic acid with magnesium and with its oxide, tartaric acid with zinc: never "no process joins them"
 	for (const auto &[a, b, by] : { std::tuple{ "magnesium", "acetic_acid_aq", "magnesium_in_acid" }, std::tuple{ "magnesium_oxide", "acetic_acid_aq", "magnesium_oxide_dissolution" }, std::tuple{ "zinc", "tartaric_acid_aq", "zinc_in_acid" } }) {

@@ -416,6 +416,43 @@
    "why": "the slack balloon over a spirit burner is holed at 9.052 s at 1x and 2x, 9.090 at 3x, 9.202 at 5x, 9.264 at 10x and 20x, 9.125 at 50x, 9.120 at 100x: 0.21 s (2.3 %) late at 10x, 1.27 of the one step the limit allows (the taut balloon's row holds at one step, within 0.03 s); the limit is untouched and the case fails as written",
    "until": "a kernel stage mends the step coupling (edges set from a step's starting temperatures, Stage 101)",
    "decided": "the user, 2026-12-27, q1788"
+  },
+  {
+   "id": "iron_ii_oxidation_ph7",
+   "file": "native/tests/test_rusting.cpp",
+   "case": "measured: micromolar iron(II) is oxidised by oxygen as Santana-Casiano and Mundra measured, within a factor of 3 at five points of six (Stage 890)",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Pack",
+   "why": "at Mundra's pH 7 with no carbonate, iron(II) is oxidised at 0.13 of the measured rate (8 times too slow), said and not held; the other five points within a factor of 3; no cause found (docs/TDD_890_IRON_RUSTS.md)",
+   "until": "a stage finds iron(II)'s oxidation route at pH 7",
+   "decided": "the user, 2026-12-27 (via the Inbox): \"Recommendations approved\""
+  },
+  {
+   "id": "drying_acid_film_rusts_half",
+   "file": "native/tests/test_rusting.cpp",
+   "case": "rusting: a drying film whose acid leaves as gas rusts no faster than its rate law (Stage 890)",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Chem",
+   "why": "a drying film whose acid leaves as gas oxidises about half the iron its rate law does (346 of 683 nmol): at the activity model's edge one of the two routes stops, said and not held (docs/TDD_890_IRON_RUSTS.md)",
+   "until": "the activity model past its edge (C-14, under T-CORE-5)",
+   "decided": "the user, 2026-12-27 (via the Inbox): \"Recommendations approved\""
+  },
+  {
+   "id": "alum_melts_only_into_a_film",
+   "file": "native/tests/test_residue_dries.cpp",
+   "case": "invariant: a film dries out whether or not the air over it holds a gas that dissolves in it, as soon and with no more solves given up (Stage 830)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Chem",
+   "why": "the dry time against nitrogen's within 5 %, warned and not held: potassium alum melts in its own crystal water at 92.5 C, and the kernel melts it only into a liquid already there, so a run whose acid film is boiled out by 355 s is dry then (the alum solid to 149 C) and one whose film survives is dry at 710 s (docs/TDD_890_IRON_RUSTS.md)",
+   "until": "C-14 under T-CORE-5: potassium alum melting in its own water at 92.5 C",
+   "decided": "the user, 2026-12-27, to the Inbox"
   }
  ]
 }

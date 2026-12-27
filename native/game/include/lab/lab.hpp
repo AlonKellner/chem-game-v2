@@ -1,6 +1,7 @@
 #pragma once
 
 #include "chem/quantity.hpp"
+#include "chem/species.hpp"
 #include "lab/cloud.hpp"
 #include "lab/limits.hpp"
 #include "lab/reasons.hpp"
@@ -709,9 +710,18 @@ std::string check_WP2(const ItemView &v);
 // it holds; else what fails
 std::string check_RS1(const ItemView &v);
 // (Stage 1531, GAME_SPEC §18 RS3) a sign tells one reaction: no term on both sides of its equation (a spectator, a species
-// that does not change), no coefficient over ReactionSign::MOST_COEFFICIENT, no doubled hydrogen ("HHCO3"). "" where it
-// holds; else what fails
+// that does not change), no coefficient over ReactionSign::MOST_COEFFICIENT, no doubled hydrogen ("HHCO3"), (Stage 1633) no
+// formula the table spells otherwise ("HCH3COO" for CH3COOH). "" where it holds; else what fails
 std::string check_RS3(const ItemView &v);
+// (Stage 1633, §13.24) how the species table spells a compound a sign pairs from two ions: the formula of its neutral dissolved
+// species made of those ions (by their masters and atoms: an isomer made of no ions is never one), else the pairing's own
+// (cation first, hydrogens joined). `spelt_as_table` the same for a formula written (a loaded log's row, RS3's term): itself
+// where the table has it, else the table's ionic species of its atoms. `respelt_equation` an equation's terms so. A table's
+// spellings are made once (`spelling_builds` counts them, a test reads it)
+std::string pairing_text(const chem::SpeciesTable &table, chem::SpeciesId cation, int64_t n_cation, chem::SpeciesId anion, int64_t n_anion);
+std::string spelt_as_table(const chem::SpeciesTable &table, const std::string &formula);
+std::string respelt_equation(const chem::SpeciesTable &table, const std::string &equation);
+size_t spelling_builds();
 // (Stage 661, GAME_SPEC §18 H4) a block is held where it froze until it melts: between two views of one vessel a step or
 // more apart, a block is off its floor only once it has let go, and it lets go only where its solid fell (it melted at
 // its faces). "" where it holds; else what fails

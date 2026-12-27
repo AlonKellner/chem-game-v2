@@ -278,6 +278,10 @@
               "description": "a reservoir it loses heat to (a condenser's jacket)",
               "$ref": "#/$defs/coolant"
             },
+            "boiled_out": {
+              "description": "its water begins with none of the air's oxygen, as after boiling (it begins with what the air gives it otherwise)",
+              "type": "boolean"
+            },
             "volume_ml": {
               "description": "its nominal volume: with glassware, which of its sizes [mL]",
               "type": "number"
@@ -422,6 +426,10 @@
               "description": "a reservoir it loses heat to (a condenser's jacket)",
               "$ref": "#/$defs/coolant"
             },
+            "boiled_out": {
+              "description": "its water begins with none of the air's oxygen, as after boiling (it begins with what the air gives it otherwise)",
+              "type": "boolean"
+            },
             "capacity_ml": {
               "description": "(Stage 1430) warned of and ignored: a balloon bursts where its rubber does on its mouth [mL]",
               "type": "number"
@@ -532,6 +540,10 @@
             "coolant": {
               "description": "a reservoir it loses heat to (a condenser's jacket)",
               "$ref": "#/$defs/coolant"
+            },
+            "boiled_out": {
+              "description": "its water begins with none of the air's oxygen, as after boiling (it begins with what the air gives it otherwise)",
+              "type": "boolean"
             },
             "hold_n": {
               "description": "the force that holds it in a mouth [N]",

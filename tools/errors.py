@@ -45,6 +45,7 @@ nothing). Kinds:
   asks_open       (Stage 1243) a request the Inbox has not looked at in ASKS_OPEN_S, a row each (Stage 1343)
   disk_low        less than DISK_LOW_GB free on the disk the worktrees and caches are on
   memory_high     (Stage 1586) a process of our programs over 8 GB, under the slots or not (12-23: one Python, 363 GB)
+  checkout_off_main (Stage 1650) the main checkout is not on main: the conductor pushes a train that passed and cannot settle it
   repo_upkeep     (Stage 1131) the shared git repository not tidied (tools/git_upkeep.py), or many maintenances of it at once
   local_overrun   a run that holds the Mac OVERRUN_S past its estimate and OVERRUN_X times it
   local_hung      a run waiting LOCAL_HUNG_S for the Mac's slots, neither queued nor running (2026-12-22: 8 h 39 min)
@@ -138,9 +139,9 @@ PROGRESS_S = 2 * HOUR        # answered and still open: to the Inbox
 READ_EVERY_S = 150.0
 GONE_READS = 2
 BY_HAND = ("reported", "main_fails")   # (Stage 1022) closed by errors.py fixed alone
-BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "memory_high", "hold_cycle", "lane_idle")   # the Inbox is told at once
+BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "memory_high", "hold_cycle", "lane_idle", "checkout_off_main")   # the Inbox is told at once
 # (Stage 1434) the landing tools and this Mac's slots: Watch, their group's lead since 2026-12-25 (inbox/GROUPS.md)
-TOOL_OWNER = {"train_failed": "Watch", "land_held": "Watch", "land_stalled": "Watch", "conductor_down": "Watch", "lane_idle": "Watch", "repo_upkeep": "Watch", "gesture_owed": "Playtest", "gate_loop": "Watch",
+TOOL_OWNER = {"train_failed": "Watch", "land_held": "Watch", "land_stalled": "Watch", "conductor_down": "Watch", "lane_idle": "Watch", "repo_upkeep": "Watch", "checkout_off_main": "Watch", "gesture_owed": "Playtest", "gate_loop": "Watch",
               "main_unverified": "Watch", "slots_refused": "Watch", "local_hung": "Watch", "memory_high": "Watch", "local_overrun": "?", "alarm_open": "Inbox", "asks_open": "Inbox", "source_unread": "Watch"}
 MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms", "samples")  # (Stage 893: Windows, Linux, the web)
 RENAMED = {"dev-cycle": "Watch", "dev": "Watch", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
@@ -747,10 +748,25 @@ def of_upkeep(loose, at_once, now):
 	return {"repo_upkeep": error("repo_upkeep", now, f"the shared git repository: {'; '.join(why)}")} if why else {}
 
 
+def of_checkout(path, on, now):
+	"""(Stage 1650) The main checkout at PATH, ON the branch it is on ("" where on none). 2026-12-27: detached at 11:28, and the
+	train of 12:48 pushed to main and never settled, said in the conductor's log alone."""
+	return {} if on == "main" else {"checkout_off_main": error("checkout_off_main", now, f"{path} is on {on or 'no branch'}, not main: a train that "
+	    "passes is pushed to main and not settled (where git status is clean there: git switch main)")}
+
+
+def checkout_now(now):
+	git = lambda *a: subprocess.run(["git", *a], cwd=os.path.dirname(os.path.abspath(__file__)), check=True, capture_output=True, text=True).stdout
+	path = git("worktree", "list", "--porcelain").splitlines()[0][len("worktree "):]  # (git lists the main one first)
+	if os.environ.get("CI") or os.path.basename(path) != REPOSITORY:
+		return {}
+	return of_checkout(path, git("-C", path, "branch", "--show-current").strip(), now)
+
+
 def upkeep_now(now):
 	said = subprocess.run(["git", "count-objects"], cwd=os.path.dirname(os.path.abspath(__file__)), check=True, capture_output=True, text=True).stdout
 	ps = subprocess.run(["ps", "-axo", "command"], capture_output=True, text=True).stdout
-	return of_upkeep(int(said.split()[0]), len(re.findall(r"^\S*git (?:\S+ )*?maintenance run", ps, re.M)), now)
+	return {**of_upkeep(int(said.split()[0]), len(re.findall(r"^\S*git (?:\S+ )*?maintenance run", ps, re.M)), now), **checkout_now(now)}
 
 
 def of_gestures(late, now):
@@ -939,7 +955,7 @@ def gather(now):
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land", "land_held": "land",
              "conductor_down": "land", "lane_idle": "lanes", "main_fails": "main_fails", "main_entry": "main_known", "hold_cycle": "cycles", "queued_behind": "behind", "signed_idle": "inbox", "alarm_open": "inbox", "asks_open": "inbox", "main_hold": "machine",
-             "repo_upkeep": "repo", "known_wrong": "known_wrongs", "gesture_owed": "gestures", "no_ratio": "ratios", "slots_refused": "machine", "disk_low": "machine", "memory_high": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
+             "repo_upkeep": "repo", "checkout_off_main": "repo", "known_wrong": "known_wrongs", "gesture_owed": "gestures", "no_ratio": "ratios", "slots_refused": "machine", "disk_low": "machine", "memory_high": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
 
 # --- the ledger
@@ -1408,6 +1424,8 @@ def self_test():
 	fires("memory_high", of_machine({}, [], [], now, large=[(5, 250.2, "python3 -I x.py")]), of_machine({}, [], [], now))
 	fires("repo_upkeep", of_upkeep(9000, 110, now), of_upkeep(9000, 1, now), of_upkeep(0, 0, now))
 	fires("repo_upkeep", of_upkeep(30000, 0, now), of_upkeep(12000, 2, now))
+	fires("checkout_off_main", of_checkout("/x", "", now), of_checkout("/x", "main", now))
+	fires("checkout_off_main", of_checkout("/x", "stage-3", now), of_checkout("/x", "main", now))
 	due = {"id": "pour_to_a_line", "owed_why": "the plays went to the puzzles"}
 	fires("gesture_owed", of_gestures([(due, now - 100 * HOUR)], now), of_gestures([], now))
 	assert "the plays went to the puzzles" in of_gestures([(due, now - 100 * HOUR)], now)["gesture_owed"]["what"]
