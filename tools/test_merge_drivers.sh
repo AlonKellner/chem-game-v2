@@ -125,6 +125,19 @@ assert merged("ab", "abp", "bap") == "bap", merged("ab", "abp", "bap")
 assert merged("ab", "abp", "abq") == "abqp", merged("ab", "abp", "abq")
 assert merged("aab", "aabp", "aabq") == "aabqp", merged("aab", "aabp", "aabq")
 EOF
+# (Stage 1640) GAME_SPEC.md's Version line changed on both sides: what is merged in (main) has it
+git switch -q main
+printf '# Spec\n\nVersion 0.1.0 (h).\n\n# A\n' > GAME_SPEC.md
+git add GAME_SPEC.md && git commit -qm "the spec"
+git switch -q -c stage-1640
+printf '# Spec\n\nVersion 0.9.0 (h).\n\n# A\n- mine\n' > GAME_SPEC.md
+git commit -qam "Stage 1640"
+git switch -q main
+printf '# Spec\n\nVersion 0.2.0 (h).\n\n# A\n' > GAME_SPEC.md
+git commit -qam "a land"
+git switch -q stage-1640
+git merge -q --no-edit main > merge.out 2>&1 || { cat merge.out; fail "GAME_SPEC.md: the Version line alone, a conflict"; }
+printf '# Spec\n\nVersion 0.2.0 (h).\n\n# A\n- mine\n' | cmp -s - GAME_SPEC.md || { cat GAME_SPEC.md; fail "GAME_SPEC.md: not main's Version line, or a line lost"; }
 # (Stage 275) docs/ARCHITECTURE.md: both sides add a line at one place: both kept (tools/merge_added.py)
 git switch -q main
 mkdir -p docs

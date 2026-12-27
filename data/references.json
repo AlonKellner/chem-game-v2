@@ -1328,6 +1328,31 @@
 			"DOI": "10.1021/je960178u"
 		},
 		{
+			"id": "cenelec2007hot",
+			"type": "standard",
+			"title": "CENELEC Guide 29: Temperatures of hot surfaces likely to be touched. Guidance document for technical committees and manufacturers",
+			"author": [
+				{
+					"literal": "CENELEC"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2007,
+						4
+					]
+				]
+			},
+			"edition": "1",
+			"URL": "https://boss.cenelec.eu/media/Guides/CLC/29_cenelecguide29.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source: Table A.1's five material rows and Annex C's thermal properties read from the PDF's own text layer (2026-12-27). Most of the guide is scanned images, and its short-contact burn thresholds (Figures A.2 to A.6) are drawings that were NOT read. It carries EN ISO 13732-1:2006's numbers, which is paywalled"
+			}
+		},
+		{
 			"id": "changin2026latex",
 			"type": "article-journal",
 			"title": "Natural rubber latex balloon films: mechanical and thermal properties",
@@ -3315,6 +3340,33 @@
 			"custom": {
 				"access": "second-hand: as quoted in the doc",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "henriques1947studies",
+			"type": "article-journal",
+			"title": "Studies of thermal injury: the predictability and the significance of thermally induced rate processes leading to irreversible epidermal injury",
+			"author": [
+				{
+					"family": "Henriques"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1947
+					]
+				]
+			},
+			"container-title": "Archives of Pathology",
+			"volume": "43",
+			"issue": "5",
+			"page": "489-502",
+			"PMID": "20243514",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "the citation only, through Europe PMC (2026-12-27): Arch Pathol 43(5):489-502, May 1947, PMID 20243514. The PAPER WAS NOT READ and its record carries no abstract, so nothing read here shows that IT reports the constants this lab uses: the Arrhenius form exp(226.78 - 75000/T), with omega 1 at necrosis of the basal epidermal layer and 0.53 at reversible injury, was taken from later works that quote it, and only checked for self-consistency (ln(3.1e98) = 226.8, and 75000 x 8.314 = 6.24e5 J/mol, about 1.5e5 cal/mol). This entry is owed a reading of the original, and docs/TDD_1551_THE_BURN.md says so"
 			}
 		},
 		{
@@ -7761,6 +7813,54 @@
 			"custom": {
 				"access": "unstated",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "shilco2019normative",
+			"type": "article-journal",
+			"title": "Normative surface skin temperature changes due to blood redistribution: A prospective study",
+			"author": [
+				{
+					"family": "Shilco"
+				},
+				{
+					"family": "Roitblat"
+				},
+				{
+					"family": "Buchris"
+				},
+				{
+					"family": "Hanai"
+				},
+				{
+					"family": "Cohensedgh"
+				},
+				{
+					"family": "Frig-Levinson"
+				},
+				{
+					"family": "Burger"
+				},
+				{
+					"family": "Shterenshis"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2019
+					]
+				]
+			},
+			"container-title": "Journal of Thermal Biology",
+			"volume": "80",
+			"page": "82-88",
+			"DOI": "10.1016/j.jtherbio.2019.01.009",
+			"PMID": "30784492",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "the abstract, through Europe PMC (2026-12-27): 'The normal temperature was 29.1 +- 0.6 C for the middle fingers and 27.8 +- 0.7 C for the toes', from 500 volunteers and 6000 hand readings at normal room temperature. Not open access and the full text was NOT read, so no instrument or ambient temperature is attached to the figure"
 			}
 		},
 		{

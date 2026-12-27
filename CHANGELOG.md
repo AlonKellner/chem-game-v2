@@ -284,6 +284,74 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1643.1 (2026-12-27, Stage 1642; the shadow)
+
+- **`make review-shadow`: twenty Opus game stages that landed with no review are read by Opus after they land, blocking nothing**, to
+  learn whether such a review is worth its cost; the scorecard says which reviews were made before a gate (tools only;
+  `docs/TDD_1642_THE_SHADOW.md`).
+
+## 0.1643.0 (2026-12-27, Stage 1643; an endless measuring loses no other's)
+
+- **After a land, one experiment whose shares never end is stopped at 45 min, loses no other's result, and is said in the error ledger**
+  (tools only; `docs/TDD_1643_AN_ENDLESS_MEASURE.md`).
+
+## 0.1641.1 (2026-12-27, Stage 1551; the burn, and why gloves matter)
+
+- `docs/TDD_1551_THE_BURN.md`. GAME_SPEC §13.24. A hot thing now burns the hands that hold it, by two measured laws
+  and no third: the skin settles between itself and what it touches, each weighted by its thermal effusivity
+  sqrt(k rho c) (the square root of CENELEC Guide 29 §3.3's thermal inertia), and the Henriques-Moritz damage integral
+  runs at that temperature. The hands' bar IS one less that damage, so it empties at necrosis of the basal epidermal
+  layer and passes half near the reversible injury Henriques named -- no bar law of its own, and it falls and fills by
+  the same rule as the other three (Stage 1220).
+- Held to the standard's own numbers: the law reproduces why CENELEC Guide 29 Table A.1's burn thresholds run lowest
+  for metal (51 °C at 1 min), then glass (56 °C), then plastics and wood (60 °C) -- at ONE surface temperature of
+  60 °C it puts the skin at 56.7 °C against steel, 44.3 °C against glass and 38.7 °C against plastic. It does NOT
+  reproduce their calibration: the damage it computes at each group's own threshold spans a factor of about 1700. Both
+  are recorded in the TDD, and the test asserts only what the law can honestly claim.
+- Puzzle 2a "Carry it safely" (Stage 1615) could be solved with bare hands, which its review raised as a major. It no
+  longer can: its beaker's water is now 82 °C (Puzzle's file, the temperature its own note left to this stage "from the
+  wall's measured temperature"), and carrying it bare empties the hands' bar well inside the carry, where gloved hands
+  end at exactly 1. At the 78 °C it had, a bare carry cost two fifths of the bar and the puzzle was still solved
+  bare-handed. 82 °C is not a number picked to clear that threshold -- 85 °C and 95 °C clear it too -- but the hottest
+  round value keeping the gripped wall inside the 83.8 °C its own design entry bounds it to: the wall reads the water's
+  own temperature, measured at 81.994 °C against 82 °C water. Everything that named 78 °C moves with it:
+  `data/sources.json`'s design text, `data/puzzles/carry_safely.json`'s note, `docs/TDD_1615_PUZZLE_2A.md` and
+  `docs/roadmap/PUZZLE_WALKTHROUGHS.md`.
+- Gloves take ALL of the burn, however hot and however long, and never wear out: declared in
+  `data/simplifications.json` (`gloves_stop_the_burn`), always too kind and in one direction only.
+- Five experiments' digests move, each at a step where a hand holds a hot vessel: copper_cycle (10,
+  from step 10 "Pour it through"), yield (9, from step 13), copper_ore (2), quota (2) and
+  specific_heat (2, at "50 mL of warm water"). Only **yield**'s readings pass their resolution -- 22
+  of them, all notice TIMINGS and not measurements (`danger 1 s` and `warning 2 s`, 0 to 171.6 s),
+  since `record.cpp` keys a notice as `<level> <place> s`. Not one non-notice reading moves in any of
+  the five: no mass, no temperature, no pressure, no concentration, and every experiment still ends
+  well. Those benches put out no gear, so the person cannot put gloves on while pouring something
+  hot; whether the catalogue's benches should carry gloves is not this stage's to settle.
+- `data/burn.json`, new, every number sourced in `data/sources.json`: the skin's own conductivity, capacity and
+  density and the four material groups from CENELEC Guide 29's Annex C and Table A.1; the hand's undisturbed 29.1 °C
+  from a study of about 6000 hand readings, taken over the trunk's 33.5-36.9 °C because the law is steep in it; the
+  Henriques-Moritz constants from the 1947 papers.
+
+## 0.1641.0 (2026-12-27, Stage 1641; a stacked stage reviewed for what it adds)
+
+- **A stage that stands on another one's passed review is reviewed for what it adds alone; on one not passed it waits** (tools only;
+  `docs/TDD_1641_A_STACKED_STAGE_REVIEWED_ONCE.md`).
+
+## 0.1640.0 (2026-12-27, Stage 1640; the Version line settles itself)
+
+- **A merge of main takes main's Version line by itself, and `make ask` refuses a branch that edited it** (tools only;
+  `docs/TDD_1640_THE_VERSION_LINE_SETTLES_ITSELF.md`).
+
+## 0.1639.0 (2026-12-27, Stage 1639; no review too early)
+
+- **`make review` spends nothing before the stage's gate has passed and the last review's blockers and majors are answered** (tools
+  only; `docs/TDD_1639_NO_REVIEW_TOO_EARLY.md`).
+
+## 0.1638.0 (2026-12-27, Stage 1638; the audit keeps a finished answer)
+
+- **The daily audit keeps an answer given as its dollars ran out, counts a resumed run's dollars once, and reads who reviews what
+  before it decides** (tools only; `docs/TDD_1638_THE_AUDIT_KEEPS_ITS_ANSWER.md`).
+
 ## 0.1635.0 (2026-12-27, Stage 1635; the audit names its own budget)
 
 - **The daily audit has $15 for its first three runs, then what it asks for itself, within bounds; one runs at a time** (tools only;
