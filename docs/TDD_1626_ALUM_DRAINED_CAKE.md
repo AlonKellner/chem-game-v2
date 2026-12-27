@@ -61,5 +61,5 @@ drained play (the balance's 75.02 %). Each step's crystals in the crucible (g; t
 On main the ethanol met 6.6 mL of the mother liquor over the cake and salted 0.39 g of alum out of it onto the cake,
 with that liquor's acid: the acid the gram tipped then took to the heat. Drained, that alum stays in the filtrate. Both
 plays lose 0.088 g to the first drain, as the cake warms from 3.4 to 5 C in its liquor. Main's 77 % counted the alum
-the wash salted out of unwashed liquor; the floor's 0.75 is with the user (the inbox, 2026-12-27: (b) recommended,
-0.73 the drained play's).
+the wash salted out of unwashed liquor; the floor goes to 0.73, the user's word of 2026-12-27 ("Recommendations approved", via the
+inbox), the cause in the test's comment.

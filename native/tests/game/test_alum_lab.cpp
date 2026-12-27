@@ -158,8 +158,10 @@ TEST_CASE("experiment alum: followed with its own gestures, strict, the foil mak
 	MESSAGE("alum collected: " << alum << " g (the crystals " << held << " g), " << 100.0 * alum / 8.791 << " % of 8.791 g");
 	// (Stage 341) the crystals 77 % of the foil's alum, the report's 79.5 % (80.2 and 81.0 before): alum's activities in
 	// its acid liquor at the cold bath's temperature keep more of it dissolved; in water alone it saturates at Seidell's
-	// (test_alum.cpp, every 10 C within 0.06 of its index)
-	CHECK(held > 0.75 * 8.791);
+	// (test_alum.cpp, every 10 C within 0.06 of its index). (Stage 1626, the user's word of 2026-12-27) 74.1 % since the cake
+	// is drained before its washes: main's 77 % counted 0.39 g of alum the ethanol wash salted out of the 6.6 mL of
+	// unwashed liquor left over it, with that liquor's acid (docs/TDD_1626_ALUM_DRAINED_CAKE.md, both plays)
+	CHECK(held > 0.73 * 8.791);
 	CHECK(alum > held - 0.01); // dry: the balance weighs the alum, and the liquor's salts dried on it
 	CHECK(alum < held + 0.3); // (Stage 297: and the potassium sulfate the ethanol wash brings out of the liquor, some 0.12 g)
 	const double x = (water / 18.015) / (burnt / 258.2067);
