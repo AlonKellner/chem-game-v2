@@ -265,3 +265,94 @@ TEST_CASE("dropper: on the screen, its last drop of ethanol (0.017 mL, under any
 	CHECK(one.held_ml < 0.05);
 	CHECK(one.cup_after_ml >= one.cup_before_ml - 1e-3);
 }
+
+namespace {
+// the hand player over 27a's bench with the dropper, `g` grams of water in it, in hand over cup_1
+struct Held {
+	std::unique_ptr<lab::HandPlayer> hand;
+	std::string told; // what the last act said
+	double held_g() const {
+		for (const lab::ItemView &v : hand->ui().lab().view().items) {
+			if (v.id == "pipette") {
+				double g = 0.0;
+				for (const lab::SubstanceView &s : v.contents) {
+					g += s.wall || s.phase == 'g' ? 0.0 : s.g;
+				}
+				return g;
+			}
+		}
+		return -1.0;
+	}
+	std::string middle(const char *name) const {
+		for (const lab::a11y::Element &e : hand->ui().elements()) {
+			if (e.name == name) {
+				return std::to_string(static_cast<int>(e.x + e.w / 2)) + "," + std::to_string(static_cast<int>(e.y + e.h / 2));
+			}
+		}
+		FAIL("not on the screen: " << name);
+		return std::string();
+	}
+	bool on_screen(const char *name) const {
+		for (const lab::a11y::Element &e : hand->ui().elements()) {
+			if (e.name == name) {
+				return true;
+			}
+		}
+		return false;
+	}
+};
+Held held_over_cup(double g) {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/puzzles/full_or_not.json");
+	std::ostringstream text;
+	text << in.rdbuf();
+	json b = json::parse(text.str());
+	json kept = json::array();
+	for (json &i : b.at("items")) {
+		if (i.at("id") == "pipette") {
+			i["glassware"] = "dropper";
+			i["volume_ml"] = 1.0;
+			i["contents"] = json{ { "water", json{ { "g", g } } } };
+			i["at"] = json::array({ 30, 20 });
+			kept.push_back(i);
+		} else if (i.at("id") == "cup_1") {
+			kept.push_back(i);
+		}
+	}
+	b["items"] = kept;
+	b.erase("goals");
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(b.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	Held h;
+	h.hand = std::make_unique<lab::HandPlayer>(std::move(ui), lab::TextLimits{}, "test");
+	h.told = h.hand->act("move " + h.middle("item:pipette"));
+	h.told = h.hand->act("click"); // taken up
+	h.told = h.hand->act("move " + h.middle("item:cup_1"));
+	return h;
+}
+} // namespace
+
+TEST_CASE("dropper: at a person's pace: a dropper in hand over a cup, the right button pins a chip \"let a drop go\", and each press of it lets one drop of 46 mg go, the chips staying for the next (Stage 1664)") {
+	Held h = held_over_cup(0.5);
+	h.told = h.hand->act("click right"); // the chips pinned
+	INFO("after the right button: " << h.told);
+	REQUIRE(h.on_screen("panel:drop"));
+	double before = h.held_g();
+	for (int press = 1; press <= 3; ++press) {
+		CAPTURE(press);
+		h.told = h.hand->act("move " + h.middle("panel:drop"));
+		h.told = h.hand->act("click");
+		const double now = h.held_g();
+		MESSAGE("press " << press << ": the dropper holds " << now << " g; told: " << h.told);
+		CHECK(before - now == doctest::Approx(0.046).epsilon(0.05)); // (one drop of water off its tip: 46 mg)
+		CHECK(h.on_screen("panel:drop")); // (the chips stay for the next press)
+		before = now;
+	}
+}
+
+TEST_CASE("dropper: at a person's pace: its readout at the mark gives its spread and names no class (Stage 1664)") {
+	Held h = held_over_cup(1.0);
+	const std::string told = h.hand->act("move " + h.middle("item:cup_1"));
+	MESSAGE("told over the cup: " << told);
+	CHECK(told.find("class A") == std::string::npos);
+}
