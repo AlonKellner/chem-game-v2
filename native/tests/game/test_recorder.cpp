@@ -18,8 +18,10 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <map>
+#include <mutex>
 #include <thread>
 #include <cmath>
 #include <sstream>
@@ -97,6 +99,7 @@ bool same_gesture(const std::string &played, const std::string &recorded) {
 } // namespace
 
 // ctest: parts 8
+// ctest: threads 2
 TEST_CASE("recorder: every tutorial played while recorded: each name its gestures use is the name found where it is (name_at, the inverse of locate); what is recorded is its gestures; each step's checks proposed false as it began and true as it ends, its own changed checks among them (Stage 234; Stage 299: a parted record's legs, shared by weight; a long wait on from its last point)") {
 	const std::vector<Tutorial> tutorials_all = tutorials();
 	REQUIRE(tutorials_all.size() >= 70);
@@ -114,13 +117,20 @@ TEST_CASE("recorder: every tutorial played while recorded: each name its gesture
 	}
 	const std::vector<int> share = legs::balanced(weights, part().count);
 	std::ostringstream wrong, unproposed;
-	int checked = 0, missed = 0, proposals = 0, owns = 0, owns_missed = 0;
+	std::mutex said; // (Stage 1676: a part's legs dealt between two threads, a screen each; the two streams are theirs together)
+	std::atomic<int> checked{ 0 }, missed{ 0 }, proposals{ 0 }, owns{ 0 }, owns_missed{ 0 };
 	static const char *const FAMILIES[] = { "place", "under", "on", "stands_in", "above_g", "below_g", "above_c", "below_c", "valve_at_least", "valve_at_most", "stirred",
 		"shaken", "cloudy", "capped", "lit", "recorded", "noted", "logging", "speed_at_least" };
+	std::vector<size_t> mine; // this part's, the dearest first
 	for (size_t t = 0; t < all.size(); ++t) {
-		if (share[t] != part().index) {
-			continue;
+		if (share[t] == part().index) {
+			mine.push_back(t);
 		}
+	}
+	std::stable_sort(mine.begin(), mine.end(), [&](size_t x, size_t y) { return weights[x] > weights[y]; });
+	dealt(mine.size(), [&](size_t nth) {
+		const size_t t = mine[nth];
+		const auto began = std::chrono::steady_clock::now();
 		const Tutorial &tu = all[t];
 		const legs::Leg &leg = leg_of[t];
 		CAPTURE(leg.part);
@@ -145,6 +155,7 @@ TEST_CASE("recorder: every tutorial played while recorded: each name its gesture
 			const std::string found = p.ui->name_at(x, y, from);
 			if (!same_place(*p.ui, n, found)) {
 				if (++missed <= 40) {
+					const std::lock_guard<std::mutex> one(said);
 					wrong << tu.id << " step " << p.tutorial().step + 1 << ": " << n << (from.empty() ? "" : " (from " + from + ")") << " found as \"" << found << "\"\n";
 				}
 			}
@@ -209,6 +220,7 @@ TEST_CASE("recorder: every tutorial played while recorded: each name its gesture
 					return c.contains(family) && c.value("item", "") == when.value("item", "");
 				});
 				if (!among && ++owns_missed <= 40) {
+					const std::lock_guard<std::mutex> one(said);
 					unproposed << tu.id << " step " << step + 1 << ": " << when.dump() << " (proposed: " << json(proposed).dump() << ")\n";
 				}
 			}
@@ -231,10 +243,11 @@ TEST_CASE("recorder: every tutorial played while recorded: each name its gesture
 		}
 		CHECK_MESSAGE((k == a.size() && k == b.size()), tu.id << ": recorded " << b.size() << " gestures of " << a.size() << " played; the first apart, gesture " << k + 1 << ": played \""
 								 << (k < a.size() ? a[k] : std::string("(none)")) << "\", recorded \"" << (k < b.size() ? b[k] : std::string("(none)")) << "\"");
-	}
-	MESSAGE(checked << " names checked; " << proposals << " checks proposed; " << owns << " of the tutorials' own changed");
-	CHECK_MESSAGE(owns_missed == 0, owns_missed << " of the tutorials' own checks not proposed:\n" << unproposed.str());
-	CHECK_MESSAGE(missed == 0, missed << " names not found back:\n" << wrong.str());
+		MESSAGE(tu.id << " part " << leg.part << ": " << std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count() << " s");
+	});
+	MESSAGE(checked.load() << " names checked; " << proposals.load() << " checks proposed; " << owns.load() << " of the tutorials' own changed");
+	CHECK_MESSAGE(owns_missed.load() == 0, owns_missed.load() << " of the tutorials' own checks not proposed:\n" << unproposed.str());
+	CHECK_MESSAGE(missed.load() == 0, missed.load() << " names not found back:\n" << wrong.str());
 }
 
 namespace {
